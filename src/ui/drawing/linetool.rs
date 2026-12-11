@@ -54,43 +54,6 @@ pub(crate) struct LineTool {
     pub pulling: bool,
 }
 
-/// Beside the pointer: what the numbers say, and those typed, or what they'd be as it is.
-pub(super) fn paint_line_tool(board: &DrawingBoard, work: &Work, shown: &ShownState, painter: &Painter) {
-    let Some(points) = board.left.line_points() else { return };
-    let Some(c) = board.view2d.cursor else { return };
-    let blue = Color32::from_rgb(0, 110, 230);
-    for (k, h) in &board.line_tool.bends {
-        let Some(p) = points.get(*k) else { continue };
-        let ends = [[p[0] - h[0], p[1] - h[1]], [p[0] + h[0], p[1] + h[1]]].map(|q| board.view2d.to_screen(q));
-        painter.line_segment(ends, Stroke::new(1.0, blue.gamma_multiply(0.6)));
-        for e in ends {
-            painter.circle(e, 3.0, Color32::WHITE, Stroke::new(1.0, blue));
-        }
-    }
-    let trim = crate::cam::toolpath::trim;
-    let round = |v: f64| trim((v * 1000.0).round() / 1000.0);
-    let Some(last) = points.last().copied().filter(|_| !board.line_tool.pulling) else {
-        if !board.typed.is_empty() {
-            board.paint_typed(painter, c, &format!("{} : {}", LineMode::Place.name(), board.typed));
-        }
-        return;
-    };
-    let at = board.view2d.line_point(work, shown, c, Some(last)).0;
-    let (dx, dy) = (at[0] - last[0], at[1] - last[1]);
-    let zero = work.doc.job.origin();
-    let shown = if !board.typed.is_empty() {
-        board.typed.clone()
-    } else {
-        match board.line_tool.mode {
-            LineMode::Length => round(dx.hypot(dy)),
-            LineMode::LengthAngle => format!("{}, {}°", round(dx.hypot(dy)), round(dy.atan2(dx).to_degrees())),
-            LineMode::Place => format!("{}, {}", round(at[0] - zero[0]), round(at[1] - zero[1])),
-            LineMode::Offset => format!("{}, {}", round(dx), round(dy)),
-        }
-    };
-    board.paint_typed(painter, c, &format!("{} : {shown}", board.line_tool.mode.name()));
-}
-
 impl DrawingBoard {
     /// Adds a point to the line being drawn.
     pub(in crate::ui) fn add_line_point(&mut self, at: P) {
@@ -262,4 +225,41 @@ impl LineTool {
                 .collect()
         })
     }
+}
+
+/// Beside the pointer: what the numbers say, and those typed, or what they'd be as it is.
+pub(super) fn paint_line_tool(board: &DrawingBoard, work: &Work, shown: &ShownState, painter: &Painter) {
+    let Some(points) = board.left.line_points() else { return };
+    let Some(c) = board.view2d.cursor else { return };
+    let blue = Color32::from_rgb(0, 110, 230);
+    for (k, h) in &board.line_tool.bends {
+        let Some(p) = points.get(*k) else { continue };
+        let ends = [[p[0] - h[0], p[1] - h[1]], [p[0] + h[0], p[1] + h[1]]].map(|q| board.view2d.to_screen(q));
+        painter.line_segment(ends, Stroke::new(1.0, blue.gamma_multiply(0.6)));
+        for e in ends {
+            painter.circle(e, 3.0, Color32::WHITE, Stroke::new(1.0, blue));
+        }
+    }
+    let trim = crate::cam::toolpath::trim;
+    let round = |v: f64| trim((v * 1000.0).round() / 1000.0);
+    let Some(last) = points.last().copied().filter(|_| !board.line_tool.pulling) else {
+        if !board.typed.is_empty() {
+            board.paint_typed(painter, c, &format!("{} : {}", LineMode::Place.name(), board.typed));
+        }
+        return;
+    };
+    let at = board.view2d.line_point(work, shown, c, Some(last)).0;
+    let (dx, dy) = (at[0] - last[0], at[1] - last[1]);
+    let zero = work.doc.job.origin();
+    let shown = if !board.typed.is_empty() {
+        board.typed.clone()
+    } else {
+        match board.line_tool.mode {
+            LineMode::Length => round(dx.hypot(dy)),
+            LineMode::LengthAngle => format!("{}, {}°", round(dx.hypot(dy)), round(dy.atan2(dx).to_degrees())),
+            LineMode::Place => format!("{}, {}", round(at[0] - zero[0]), round(at[1] - zero[1])),
+            LineMode::Offset => format!("{}, {}", round(dx), round(dy)),
+        }
+    };
+    board.paint_typed(painter, c, &format!("{} : {shown}", board.line_tool.mode.name()));
 }

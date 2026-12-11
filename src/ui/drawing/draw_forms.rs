@@ -11,6 +11,67 @@ use crate::ui::theme::{ACCENT, MUTED, TEXT};
 use crate::ui::*;
 use egui::{vec2, RichText, Sense, TextEdit, Ui};
 
+impl ShapeForms {
+    fn draw_form_size(&mut self, work: &Work, spelling: &mut Spelling, ui: &mut Ui, f: &mut DrawForm, unit: &str) {
+        match f.kind {
+            DrawKind::Circle => self.circle_size_fields(ui, f, unit),
+            DrawKind::Ellipse => ellipse_size_fields(ui, f, unit),
+            DrawKind::Rect => rect_size_fields(ui, f, unit),
+            DrawKind::Polygon => polygon_size_fields(ui, f, unit),
+            DrawKind::Star => star_size_fields(ui, f, unit),
+            DrawKind::Spiral => spiral_size_fields(ui, f, unit),
+            DrawKind::Arc => arc_size_fields(ui, f, unit),
+            DrawKind::Text => spelling.text_fields(work, ui, f, unit),
+            DrawKind::Code => crate::ui::drawing::codes::code_size_fields(work, ui, f, unit),
+            _ => {}
+        }
+    }
+
+    fn circle_size_fields(&mut self, ui: &mut Ui, f: &mut DrawForm, unit: &str) {
+        if let Some(k) = pictured_pills(
+            ui,
+            &[(Some(Pic::Radius), crate::i18n::tr("Radius")), (Some(Pic::Diameter), crate::i18n::tr("Diameter"))],
+            usize::from(f.use_dia),
+        ) {
+            f.use_dia = k == 1;
+            self.circle_use_dia = f.use_dia;
+            // A sum typed for the one is no longer what the box shows.
+            f.formulas.remove("r");
+            f.formulas.remove("d");
+        }
+        ui.horizontal(|ui| {
+            let mut shown = if f.use_dia { f.r * 2.0 } else { f.r };
+            let key = if f.use_dia { "d" } else { "r" };
+            if crate::ui::number_formula(ui, &mut shown, slot(&mut f.formulas, key), 54.0) {
+                f.r = if f.use_dia { shown / 2.0 } else { shown };
+            }
+            ui.label(unit);
+        });
+    }
+}
+
+impl Spelling {
+    /// The text's box, its style and height, filling a chosen shape, and its margin.
+    fn text_fields(&mut self, work: &Work, ui: &mut Ui, f: &mut DrawForm, unit: &str) {
+        ui.add(TextEdit::multiline(&mut f.text).desired_rows(2).desired_width(f32::INFINITY));
+        self.check_spelling(ui, &mut f.text);
+        crate::ui::drawing::fontpick::style_picker(ui, &mut f.text_style, &f.text);
+        labelled_formula(ui, crate::i18n::tr("Height"), 54.0, &mut f.text_height, slot(&mut f.formulas, "text_height"), 54.0, unit);
+        // Filling a shape: the selected shapes that aren't this text.
+        let target = geom::bbox(
+            work.doc
+                .vectors
+                .iter()
+                .filter(|v| work.selection.shapes.contains(&v.id) && Some(v.id) != f.editing && !v.prim.is_text())
+                .flat_map(|v| v.paths.iter()),
+        );
+        fit_text_row(ui, f, target);
+        ui.label(crate::i18n::tr("Margin Size"));
+        text_margin_pills(ui, f);
+        ui.checkbox(&mut f.spread_letters, crate::i18n::tr("Spread the letters to the width"));
+    }
+}
+
 impl App {
     /// Opens the tool the one selected shape was drawn with (or looks drawn with), to change it.
     /// False when it is not a shape a tool can change.
@@ -129,67 +190,6 @@ impl App {
         if form_buttons(&mut self.drawing, ui, crate::i18n::tr("Apply")) {
             self.drawing.apply_draw(&mut self.work, &mut self.shape_windows.codes);
         }
-    }
-}
-
-impl ShapeForms {
-    fn draw_form_size(&mut self, work: &Work, spelling: &mut Spelling, ui: &mut Ui, f: &mut DrawForm, unit: &str) {
-        match f.kind {
-            DrawKind::Circle => self.circle_size_fields(ui, f, unit),
-            DrawKind::Ellipse => ellipse_size_fields(ui, f, unit),
-            DrawKind::Rect => rect_size_fields(ui, f, unit),
-            DrawKind::Polygon => polygon_size_fields(ui, f, unit),
-            DrawKind::Star => star_size_fields(ui, f, unit),
-            DrawKind::Spiral => spiral_size_fields(ui, f, unit),
-            DrawKind::Arc => arc_size_fields(ui, f, unit),
-            DrawKind::Text => spelling.text_fields(work, ui, f, unit),
-            DrawKind::Code => crate::ui::drawing::codes::code_size_fields(work, ui, f, unit),
-            _ => {}
-        }
-    }
-
-    fn circle_size_fields(&mut self, ui: &mut Ui, f: &mut DrawForm, unit: &str) {
-        if let Some(k) = pictured_pills(
-            ui,
-            &[(Some(Pic::Radius), crate::i18n::tr("Radius")), (Some(Pic::Diameter), crate::i18n::tr("Diameter"))],
-            usize::from(f.use_dia),
-        ) {
-            f.use_dia = k == 1;
-            self.circle_use_dia = f.use_dia;
-            // A sum typed for the one is no longer what the box shows.
-            f.formulas.remove("r");
-            f.formulas.remove("d");
-        }
-        ui.horizontal(|ui| {
-            let mut shown = if f.use_dia { f.r * 2.0 } else { f.r };
-            let key = if f.use_dia { "d" } else { "r" };
-            if crate::ui::number_formula(ui, &mut shown, slot(&mut f.formulas, key), 54.0) {
-                f.r = if f.use_dia { shown / 2.0 } else { shown };
-            }
-            ui.label(unit);
-        });
-    }
-}
-
-impl Spelling {
-    /// The text's box, its style and height, filling a chosen shape, and its margin.
-    fn text_fields(&mut self, work: &Work, ui: &mut Ui, f: &mut DrawForm, unit: &str) {
-        ui.add(TextEdit::multiline(&mut f.text).desired_rows(2).desired_width(f32::INFINITY));
-        self.check_spelling(ui, &mut f.text);
-        crate::ui::drawing::fontpick::style_picker(ui, &mut f.text_style, &f.text);
-        labelled_formula(ui, crate::i18n::tr("Height"), 54.0, &mut f.text_height, slot(&mut f.formulas, "text_height"), 54.0, unit);
-        // Filling a shape: the selected shapes that aren't this text.
-        let target = geom::bbox(
-            work.doc
-                .vectors
-                .iter()
-                .filter(|v| work.selection.shapes.contains(&v.id) && Some(v.id) != f.editing && !v.prim.is_text())
-                .flat_map(|v| v.paths.iter()),
-        );
-        fit_text_row(ui, f, target);
-        ui.label(crate::i18n::tr("Margin Size"));
-        text_margin_pills(ui, f);
-        ui.checkbox(&mut f.spread_letters, crate::i18n::tr("Spread the letters to the width"));
     }
 }
 

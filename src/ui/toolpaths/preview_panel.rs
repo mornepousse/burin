@@ -43,6 +43,69 @@ impl Model3d {
     }
 }
 
+impl CarveState {
+    /// What the cut areas are coloured with: the board, one colour, or the toolpath's own.
+    fn cut_areas(&mut self, work: &mut Work, ui: &mut Ui) {
+        ui.label(RichText::new(tr("Cut areas")).size(12.0).color(MUTED()));
+        let chosen = match self.machined {
+            Machined::Material => 0,
+            Machined::Global => 1,
+            Machined::Toolpath => 2,
+        };
+        if let Some(k) = pictured_pills(
+            ui,
+            &[
+                (Some(Pic::CutBoard), tr("as the board")),
+                (Some(Pic::CutOneColour), tr("one colour")),
+                (Some(Pic::CutByToolpath), tr("by toolpath")),
+            ],
+            chosen,
+        ) {
+            self.machined = [Machined::Material, Machined::Global, Machined::Toolpath][k];
+        }
+        match self.machined {
+            Machined::Global => {
+                ui.horizontal(|ui| {
+                    ui.color_edit_button_srgb(&mut self.fill);
+                    if ui.small_button(tr("Give it to every toolpath")).clicked() {
+                        for t in &mut work.doc.toolpaths {
+                            t.color = self.fill;
+                        }
+                    }
+                });
+            }
+            Machined::Toolpath => {
+                ui.horizontal(|ui| {
+                    let mut chosen = work.selection.toolpath.and_then(|i| work.doc.toolpaths.get(i)).map(|t| t.color).unwrap_or(self.fill);
+                    if ui.color_edit_button_srgb(&mut chosen).changed() {
+                        if let Some(tp) = work.selection.toolpath.and_then(|i| work.doc.toolpaths.get_mut(i)) {
+                            tp.color = chosen;
+                        }
+                    }
+                    ui.label(RichText::new(tr("the selected toolpath's colour")).size(11.0).color(MUTED()));
+                });
+            }
+            Machined::Material => {}
+        }
+    }
+}
+
+impl View3d {
+    fn carve_options(&mut self, layout: &mut WindowLayout, ui: &mut Ui) {
+        ui.horizontal(|ui| {
+            ui.checkbox(&mut self.carve.animate, tr("Animate"));
+            ui.checkbox(&mut layout.shown.tool, tr("Show the tool"));
+        });
+        ui.horizontal(|ui| {
+            ui.label(tr("3D quality"));
+            egui::ComboBox::from_id_salt("quality3d")
+                .selected_text(tr(self.surface.quality.name()))
+                .width(100.0)
+                .show_ui(ui, |ui| self.quality_list(ui));
+        });
+    }
+}
+
 impl App {
     pub(super) fn preview_panel(&mut self, ui: &mut Ui) {
         // Burin's own layout: say what to carve, carve it, then a player bar; the looks of the
@@ -133,69 +196,6 @@ fn carve_scope(selection: &Selection, ui: &mut Ui, two: bool) -> usize {
     }
     ui.data_mut(|d| d.insert_temp(scope_id, scope));
     scope
-}
-
-impl CarveState {
-    /// What the cut areas are coloured with: the board, one colour, or the toolpath's own.
-    fn cut_areas(&mut self, work: &mut Work, ui: &mut Ui) {
-        ui.label(RichText::new(tr("Cut areas")).size(12.0).color(MUTED()));
-        let chosen = match self.machined {
-            Machined::Material => 0,
-            Machined::Global => 1,
-            Machined::Toolpath => 2,
-        };
-        if let Some(k) = pictured_pills(
-            ui,
-            &[
-                (Some(Pic::CutBoard), tr("as the board")),
-                (Some(Pic::CutOneColour), tr("one colour")),
-                (Some(Pic::CutByToolpath), tr("by toolpath")),
-            ],
-            chosen,
-        ) {
-            self.machined = [Machined::Material, Machined::Global, Machined::Toolpath][k];
-        }
-        match self.machined {
-            Machined::Global => {
-                ui.horizontal(|ui| {
-                    ui.color_edit_button_srgb(&mut self.fill);
-                    if ui.small_button(tr("Give it to every toolpath")).clicked() {
-                        for t in &mut work.doc.toolpaths {
-                            t.color = self.fill;
-                        }
-                    }
-                });
-            }
-            Machined::Toolpath => {
-                ui.horizontal(|ui| {
-                    let mut chosen = work.selection.toolpath.and_then(|i| work.doc.toolpaths.get(i)).map(|t| t.color).unwrap_or(self.fill);
-                    if ui.color_edit_button_srgb(&mut chosen).changed() {
-                        if let Some(tp) = work.selection.toolpath.and_then(|i| work.doc.toolpaths.get_mut(i)) {
-                            tp.color = chosen;
-                        }
-                    }
-                    ui.label(RichText::new(tr("the selected toolpath's colour")).size(11.0).color(MUTED()));
-                });
-            }
-            Machined::Material => {}
-        }
-    }
-}
-
-impl View3d {
-    fn carve_options(&mut self, layout: &mut WindowLayout, ui: &mut Ui) {
-        ui.horizontal(|ui| {
-            ui.checkbox(&mut self.carve.animate, tr("Animate"));
-            ui.checkbox(&mut layout.shown.tool, tr("Show the tool"));
-        });
-        ui.horizontal(|ui| {
-            ui.label(tr("3D quality"));
-            egui::ComboBox::from_id_salt("quality3d")
-                .selected_text(tr(self.surface.quality.name()))
-                .width(100.0)
-                .show_ui(ui, |ui| self.quality_list(ui));
-        });
-    }
 }
 
 /// The simulation's title.

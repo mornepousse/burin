@@ -21,24 +21,6 @@ pub(crate) struct PassesDialog {
     pub count: usize,
 }
 
-/// What a list of passes looks like after a change: in order, none repeated, ending at full depth.
-pub(super) fn tidy_passes(list: &mut Vec<f64>, start: f64, total: f64) {
-    list.retain(|d| *d > start + crate::geom::SAME && *d < total - crate::geom::SAME);
-    list.push(total);
-    list.sort_by(f64::total_cmp);
-    list.dedup_by(|a, b| (*a - *b).abs() < crate::geom::SAME);
-}
-
-/// Passes from the tool's pass depth: evenly shared, or exact with a shorter last one.
-pub(super) fn passes_by_depth(start: f64, total: f64, pass: f64, exact: bool) -> Vec<f64> {
-    toolpath::passes_for(total - start, pass, exact).into_iter().map(|d| start + d).collect()
-}
-
-pub(super) fn passes_by_count(start: f64, total: f64, count: usize) -> Vec<f64> {
-    let count = count.max(1);
-    (1..=count).map(|i| start + (total - start) * i as f64 / count as f64).collect()
-}
-
 impl ToolpathListState {
     pub(crate) fn open_passes(&mut self, op: &toolpath::Op) {
         let list = toolpath::pass_list(op);
@@ -115,6 +97,24 @@ impl Machining {
             None => self.tp_list.passes_dialog = Some(d),
         }
     }
+}
+
+/// What a list of passes looks like after a change: in order, none repeated, ending at full depth.
+pub(super) fn tidy_passes(list: &mut Vec<f64>, start: f64, total: f64) {
+    list.retain(|d| *d > start + crate::geom::SAME && *d < total - crate::geom::SAME);
+    list.push(total);
+    list.sort_by(f64::total_cmp);
+    list.dedup_by(|a, b| (*a - *b).abs() < crate::geom::SAME);
+}
+
+/// Passes from the tool's pass depth: evenly shared, or exact with a shorter last one.
+pub(super) fn passes_by_depth(start: f64, total: f64, pass: f64, exact: bool) -> Vec<f64> {
+    toolpath::passes_for(total - start, pass, exact).into_iter().map(|d| start + d).collect()
+}
+
+pub(super) fn passes_by_count(start: f64, total: f64, count: usize) -> Vec<f64> {
+    let count = count.max(1);
+    (1..=count).map(|i| start + (total - start) * i as f64 / count as f64).collect()
 }
 
 /// The piece of wood seen from the side, with a line at each pass.

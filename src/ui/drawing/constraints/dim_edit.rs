@@ -23,53 +23,6 @@ pub(crate) struct DimEdit {
     pub menu: Option<usize>,
 }
 
-impl App {
-    /// The small box for typing a dimension's value, next to its label.
-    pub(crate) fn dim_editor(&mut self, ctx: &egui::Context) {
-        let Some(i) = self.drawing.dim.edit else { return };
-        let Some(c) = self.work.doc.constraints.get(i) else {
-            self.drawing.dim.edit = None;
-            return;
-        };
-        let kind = c.kind;
-        let at = self.drawing.view2d.dim_parts(&self.work.doc, c).map_or(pos2(400.0, 300.0), |p| p.label + vec2(14.0, 12.0));
-        // Escape, or a click away from the box, leaves it as it was (and drops a dimension just made).
-        let escape = ctx.input(|i| i.key_pressed(egui::Key::Escape));
-        // The click that made the dimension isn't a click away from its box.
-        let fresh = self.drawing.dim.focus;
-        let (mut done, box_rect) = self.drawing.dim.dim_editor_box(&self.work, ctx, kind, at);
-        // A click away is one on the drawing, outside the box (not on a panel's buttons).
-        let view = self.layout.view_rect;
-        let clicked_away = !fresh
-            && box_rect.is_some_and(|rect| {
-                ctx.input(|i| {
-                    i.pointer.primary_clicked() && i.pointer.interact_pos().is_some_and(|p| !rect.contains(p) && view.contains(p))
-                })
-            });
-        if done.is_none() && (escape || clicked_away) {
-            if self.drawing.dim.just_made {
-                // Made a moment ago: gone again, as if it never was.
-                self.drawing.dim.edit = None;
-                self.drawing.dim.error = None;
-                self.drawing.dim.just_made = false;
-                self.do_undo();
-                self.work.notices.status = crate::i18n::tr("Dimension cancelled.").into();
-            } else {
-                done = Some(false);
-            }
-        }
-        match done {
-            Some(true) => self.drawing.take_typed_dimension(&mut self.work, i),
-            Some(false) => {
-                self.drawing.dim.edit = None;
-                self.drawing.dim.error = None;
-                self.drawing.dim.just_made = false;
-            }
-            None => {}
-        }
-    }
-}
-
 impl DimEdit {
     /// Remembers which end of a dimension stays put when its value changes.
     /// The last thing picked for a rule stays put; the others move to meet it.
@@ -232,6 +185,53 @@ impl DrawingBoard {
             }
             Ok(_) => self.dim.error = Some(work.notices.status.clone()),
             Err(why) => self.dim.error = Some(why),
+        }
+    }
+}
+
+impl App {
+    /// The small box for typing a dimension's value, next to its label.
+    pub(crate) fn dim_editor(&mut self, ctx: &egui::Context) {
+        let Some(i) = self.drawing.dim.edit else { return };
+        let Some(c) = self.work.doc.constraints.get(i) else {
+            self.drawing.dim.edit = None;
+            return;
+        };
+        let kind = c.kind;
+        let at = self.drawing.view2d.dim_parts(&self.work.doc, c).map_or(pos2(400.0, 300.0), |p| p.label + vec2(14.0, 12.0));
+        // Escape, or a click away from the box, leaves it as it was (and drops a dimension just made).
+        let escape = ctx.input(|i| i.key_pressed(egui::Key::Escape));
+        // The click that made the dimension isn't a click away from its box.
+        let fresh = self.drawing.dim.focus;
+        let (mut done, box_rect) = self.drawing.dim.dim_editor_box(&self.work, ctx, kind, at);
+        // A click away is one on the drawing, outside the box (not on a panel's buttons).
+        let view = self.layout.view_rect;
+        let clicked_away = !fresh
+            && box_rect.is_some_and(|rect| {
+                ctx.input(|i| {
+                    i.pointer.primary_clicked() && i.pointer.interact_pos().is_some_and(|p| !rect.contains(p) && view.contains(p))
+                })
+            });
+        if done.is_none() && (escape || clicked_away) {
+            if self.drawing.dim.just_made {
+                // Made a moment ago: gone again, as if it never was.
+                self.drawing.dim.edit = None;
+                self.drawing.dim.error = None;
+                self.drawing.dim.just_made = false;
+                self.do_undo();
+                self.work.notices.status = crate::i18n::tr("Dimension cancelled.").into();
+            } else {
+                done = Some(false);
+            }
+        }
+        match done {
+            Some(true) => self.drawing.take_typed_dimension(&mut self.work, i),
+            Some(false) => {
+                self.drawing.dim.edit = None;
+                self.drawing.dim.error = None;
+                self.drawing.dim.just_made = false;
+            }
+            None => {}
         }
     }
 }

@@ -71,16 +71,6 @@ impl Seen {
     }
 }
 
-/// Whether a point is inside a convex outline.
-fn inside(outline: &[Pos2], p: Pos2) -> bool {
-    let turn = |k: usize| {
-        let (a, b) = (outline[k], outline[(k + 1) % outline.len()]);
-        (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)
-    };
-    let turns: Vec<f32> = (0..outline.len()).map(turn).collect();
-    turns.iter().all(|t| *t >= 0.0) || turns.iter().all(|t| *t <= 0.0)
-}
-
 impl View3d {
     /// The view's buttons and its cube, at the top right of the 3D view.
     pub(super) fn view_controls(&mut self, layout: &mut WindowLayout, ui: &mut Ui, rect: Rect) {
@@ -220,6 +210,16 @@ impl WindowLayout {
             crate::ui::model::viewprefs::save(self.view_prefs());
         }
     }
+}
+
+/// Whether a point is inside a convex outline.
+fn inside(outline: &[Pos2], p: Pos2) -> bool {
+    let turn = |k: usize| {
+        let (a, b) = (outline[k], outline[(k + 1) % outline.len()]);
+        (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)
+    };
+    let turns: Vec<f32> = (0..outline.len()).map(turn).collect();
+    turns.iter().all(|t| *t >= 0.0) || turns.iter().all(|t| *t <= 0.0)
 }
 
 /// The view straight at a side. With perspective, a little from above: the top would not show.

@@ -12,17 +12,6 @@ use crate::ui::panels::note;
 use crate::ui::{card, explain, icon_caps, labelled, pictured_pills, theme, Pic};
 use egui::{Color32, Painter, Pos2, Stroke, TextEdit, Ui};
 
-impl App {
-    /// Opens the form of a text on a curve, with its settings.
-    pub(super) fn open_curve_text(&mut self, id: u64) {
-        self.work.selection.shapes = vec![id];
-        if self.shape_windows.ask_for_its_font(&self.work, id) {
-            return;
-        }
-        self.drawing.start_xform(&self.work, &mut self.layout, Xform::TextOnCurve);
-    }
-}
-
 impl ShapeForms {
     /// The settings of Xform::TextOnCurve.
     pub(super) fn xform_text_on_curve(
@@ -144,6 +133,17 @@ impl DrawingBoard {
                 v.on_curve = None;
             }
         }
+    }
+}
+
+impl App {
+    /// Opens the form of a text on a curve, with its settings.
+    pub(super) fn open_curve_text(&mut self, id: u64) {
+        self.work.selection.shapes = vec![id];
+        if self.shape_windows.ask_for_its_font(&self.work, id) {
+            return;
+        }
+        self.drawing.start_xform(&self.work, &mut self.layout, Xform::TextOnCurve);
     }
 }
 

@@ -23,78 +23,6 @@ pub(in crate::ui) mod zero;
 /// In less room than this, in points, the line of the shapes to cut takes two.
 const ONE_LINE_OF_SHAPES: f32 = 268.0;
 
-impl App {
-    pub(super) fn op_form(&mut self, ui: &mut Ui, mut op: Op, editing: Option<usize>, mut tab: usize, mut error: Option<String>) {
-        let full = ui.available_rect_before_wrap();
-        let unit = self.work.doc.job.unit();
-        self.machining.take_picked_tool(&self.work.doc, &mut op);
-        let mut action = 0;
-        let bar_height = if error.is_some() { 76.0 } else { 44.0 };
-        let (form, bar) = full.split_top_bottom_at_y(full.bottom() - bar_height);
-        ui.scope_builder(egui::UiBuilder::new().max_rect(form), |ui| {
-            egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
-                egui::Frame::new().inner_margin(egui::Margin { left: 14, right: 14, top: 6, bottom: 6 }).show(ui, |ui| {
-                    ui.set_width(full.width() - 30.0);
-                    ui.spacing_mut().item_spacing.y = 6.0;
-                    op_head(ui, &mut op);
-                    if !matches!(op.kind, OpKind::Rough3D | OpKind::Finish3D) {
-                        op_shapes(&mut self.work, ui, unit);
-                    }
-                    op_depths(&mut self.work, ui, &mut op, unit);
-                    self.machining.op_tool(&self.work.doc, ui, &mut op, unit);
-                    self.kind_cards(ui, &mut op, unit, &mut tab);
-                    picked_order_card(ui, &mut op);
-                    self.machining.op_footer(&self.work, ui, &mut op, unit);
-                });
-            });
-        });
-        // Always in view, however long the form above it.
-        ui.scope_builder(egui::UiBuilder::new().max_rect(bar), |ui| {
-            action = op_bar(ui, bar, error.as_deref());
-        });
-        if matches!(self.machining.right, RightMode::Op { .. }) {
-            error = if action == 0 { error } else { None };
-            self.machining.right = RightMode::Op { op: Box::new(op), editing, tab, error };
-        }
-        match action {
-            1 => {
-                let made = self.machining.confirm_depth_then_calculate(&mut self.work, &mut self.model3d);
-                self.show_worked_out(made);
-            }
-            2 => self.machining.right = RightMode::List,
-            _ => {}
-        }
-    }
-
-    /// The cards that belong to the kind of cut.
-    fn kind_cards(&mut self, ui: &mut Ui, op: &mut Op, unit: &str, tab: &mut usize) {
-        match op.kind {
-            OpKind::Profile => self.machining.profile_cards(&self.work, ui, op, unit, tab),
-            OpKind::Pocket => self.machining.pocket_cards(&self.work.doc, ui, op, unit),
-            OpKind::Drill => drill_cards(ui, op, unit),
-            OpKind::Engrave => engrave_cards(ui, op, unit),
-            OpKind::VCarve => self.machining.tool_list.vcarve_cards(&self.work.doc, ui, op, unit),
-            OpKind::Prism => climb_card(ui, op),
-            OpKind::Texture => texture_cards(ui, op, unit),
-            OpKind::Moulding => moulding_cards(ui, op, unit),
-            OpKind::Flute => flute_cards(ui, op),
-            OpKind::Thread => thread_cards(ui, op, unit),
-            OpKind::Photo => self.drawing.pictures.photo_cards(&mut self.work, &mut self.layout, ui, op, unit),
-            OpKind::Chamfer => chamfer_direction_card(ui, op),
-            OpKind::Rough3D => {
-                // As in finishing: each only where the larger ones before it couldn't reach.
-                self.machining.tool_list.clearance_card(&self.work.doc, ui, op, crate::i18n::tr("Larger tools rough first"), true);
-                model_cards(ui, op, unit);
-            }
-            OpKind::Finish3D => {
-                // Larger tools first, the toolpath's own tool only where they couldn't reach.
-                self.machining.tool_list.clearance_card(&self.work.doc, ui, op, crate::i18n::tr("Larger tools finish first"), true);
-                model_cards(ui, op, unit);
-            }
-        }
-    }
-}
-
 impl Machining {
     /// The tool just picked in the tool list goes where it was asked for: the toolpath's own tool,
     /// its clearing tool, or one more smaller clearing tool.
@@ -172,6 +100,78 @@ impl Machining {
                 .wrap(),
             );
         });
+    }
+}
+
+impl App {
+    pub(super) fn op_form(&mut self, ui: &mut Ui, mut op: Op, editing: Option<usize>, mut tab: usize, mut error: Option<String>) {
+        let full = ui.available_rect_before_wrap();
+        let unit = self.work.doc.job.unit();
+        self.machining.take_picked_tool(&self.work.doc, &mut op);
+        let mut action = 0;
+        let bar_height = if error.is_some() { 76.0 } else { 44.0 };
+        let (form, bar) = full.split_top_bottom_at_y(full.bottom() - bar_height);
+        ui.scope_builder(egui::UiBuilder::new().max_rect(form), |ui| {
+            egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
+                egui::Frame::new().inner_margin(egui::Margin { left: 14, right: 14, top: 6, bottom: 6 }).show(ui, |ui| {
+                    ui.set_width(full.width() - 30.0);
+                    ui.spacing_mut().item_spacing.y = 6.0;
+                    op_head(ui, &mut op);
+                    if !matches!(op.kind, OpKind::Rough3D | OpKind::Finish3D) {
+                        op_shapes(&mut self.work, ui, unit);
+                    }
+                    op_depths(&mut self.work, ui, &mut op, unit);
+                    self.machining.op_tool(&self.work.doc, ui, &mut op, unit);
+                    self.kind_cards(ui, &mut op, unit, &mut tab);
+                    picked_order_card(ui, &mut op);
+                    self.machining.op_footer(&self.work, ui, &mut op, unit);
+                });
+            });
+        });
+        // Always in view, however long the form above it.
+        ui.scope_builder(egui::UiBuilder::new().max_rect(bar), |ui| {
+            action = op_bar(ui, bar, error.as_deref());
+        });
+        if matches!(self.machining.right, RightMode::Op { .. }) {
+            error = if action == 0 { error } else { None };
+            self.machining.right = RightMode::Op { op: Box::new(op), editing, tab, error };
+        }
+        match action {
+            1 => {
+                let made = self.machining.confirm_depth_then_calculate(&mut self.work, &mut self.model3d);
+                self.show_worked_out(made);
+            }
+            2 => self.machining.right = RightMode::List,
+            _ => {}
+        }
+    }
+
+    /// The cards that belong to the kind of cut.
+    fn kind_cards(&mut self, ui: &mut Ui, op: &mut Op, unit: &str, tab: &mut usize) {
+        match op.kind {
+            OpKind::Profile => self.machining.profile_cards(&self.work, ui, op, unit, tab),
+            OpKind::Pocket => self.machining.pocket_cards(&self.work.doc, ui, op, unit),
+            OpKind::Drill => drill_cards(ui, op, unit),
+            OpKind::Engrave => engrave_cards(ui, op, unit),
+            OpKind::VCarve => self.machining.tool_list.vcarve_cards(&self.work.doc, ui, op, unit),
+            OpKind::Prism => climb_card(ui, op),
+            OpKind::Texture => texture_cards(ui, op, unit),
+            OpKind::Moulding => moulding_cards(ui, op, unit),
+            OpKind::Flute => flute_cards(ui, op),
+            OpKind::Thread => thread_cards(ui, op, unit),
+            OpKind::Photo => self.drawing.pictures.photo_cards(&mut self.work, &mut self.layout, ui, op, unit),
+            OpKind::Chamfer => chamfer_direction_card(ui, op),
+            OpKind::Rough3D => {
+                // As in finishing: each only where the larger ones before it couldn't reach.
+                self.machining.tool_list.clearance_card(&self.work.doc, ui, op, crate::i18n::tr("Larger tools rough first"), true);
+                model_cards(ui, op, unit);
+            }
+            OpKind::Finish3D => {
+                // Larger tools first, the toolpath's own tool only where they couldn't reach.
+                self.machining.tool_list.clearance_card(&self.work.doc, ui, op, crate::i18n::tr("Larger tools finish first"), true);
+                model_cards(ui, op, unit);
+            }
+        }
     }
 }
 

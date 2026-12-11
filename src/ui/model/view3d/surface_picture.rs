@@ -23,19 +23,9 @@ const PICTURE_SLICE_MS: f32 = 12.0;
 
 /// The fewest pixels of the quick picture, however slow the computer is.
 const FEWEST_QUICK_PIXELS: f32 = 60_000.0;
+
 /// How long a quick picture may take, so that moving the view stays smooth.
 const QUICK_PICTURE_MS: f32 = 22.0;
-
-/// Where the main light comes from. Fixed on the job at the start; when it follows
-/// the viewer, it turns with the view so it stays where it is at the starting view.
-pub(super) fn key_light(cam: &Camera, follows_viewer: bool) -> [f32; 3] {
-    if !follows_viewer {
-        return KEY_LIGHT;
-    }
-    let a = Camera::iso().yaw - cam.yaw;
-    let (s, c) = a.sin_cos();
-    [KEY_LIGHT[0] * c - KEY_LIGHT[1] * s, KEY_LIGHT[0] * s + KEY_LIGHT[1] * c, KEY_LIGHT[2]]
-}
 
 impl View3d {
     /// The light that casts shadows, when shadow shading is on. While it follows the viewer, the
@@ -274,4 +264,15 @@ impl Machining {
             work.doc.job.material
         }
     }
+}
+
+/// Where the main light comes from. Fixed on the job at the start; when it follows
+/// the viewer, it turns with the view so it stays where it is at the starting view.
+pub(super) fn key_light(cam: &Camera, follows_viewer: bool) -> [f32; 3] {
+    if !follows_viewer {
+        return KEY_LIGHT;
+    }
+    let a = Camera::iso().yaw - cam.yaw;
+    let (s, c) = a.sin_cos();
+    [KEY_LIGHT[0] * c - KEY_LIGHT[1] * s, KEY_LIGHT[0] * s + KEY_LIGHT[1] * c, KEY_LIGHT[2]]
 }

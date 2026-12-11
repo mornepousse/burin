@@ -13,37 +13,6 @@ mod window;
 
 pub(crate) use var_copy_form::VarCopyForm;
 
-impl App {
-    /// Makes the copies, or says why it can't.
-    pub(crate) fn make_var_copies(&mut self, f: &VarCopyForm) -> Result<usize, String> {
-        let chosen: Vec<Vector> = self.work.chosen_vectors().cloned().collect();
-        let copies = f.copies.prepare(&self.work.doc, chosen)?;
-        self.work.checkpoint();
-        let count = copies.count;
-        let mut all: Vec<u64> = copies.chosen.iter().map(|v| v.id).collect();
-        let new_ids = match copies.add_to(&mut self.work.doc) {
-            Ok(ids) => ids,
-            Err(why) => {
-                self.do_undo();
-                return Err(why);
-            }
-        };
-        if f.copies.group {
-            // As Copies in a grid: the shapes copied and the copies, one group.
-            all.extend(new_ids.iter().copied());
-            self.drawing.rules.keep(&mut self.work, |work| group_now(work, all));
-        } else if !new_ids.is_empty() {
-            self.work.selection.shapes = new_ids;
-        }
-        self.work.dirty = true;
-        if f.copies.fill_original {
-            self.machining.note_changed_shapes(&mut self.work, &self.drawing);
-        }
-        self.work.notices.status = tn!(count, "{} copy made.", "{} copies made.", count);
-        Ok(count)
-    }
-}
-
 impl ShapeWindows {
     pub(in crate::ui) fn open_var_copy(&mut self, work: &mut Work) {
         if work.selection.shapes.is_empty() {
@@ -74,5 +43,36 @@ impl ShapeWindows {
             below: 200.0,
             place: None,
         });
+    }
+}
+
+impl App {
+    /// Makes the copies, or says why it can't.
+    pub(crate) fn make_var_copies(&mut self, f: &VarCopyForm) -> Result<usize, String> {
+        let chosen: Vec<Vector> = self.work.chosen_vectors().cloned().collect();
+        let copies = f.copies.prepare(&self.work.doc, chosen)?;
+        self.work.checkpoint();
+        let count = copies.count;
+        let mut all: Vec<u64> = copies.chosen.iter().map(|v| v.id).collect();
+        let new_ids = match copies.add_to(&mut self.work.doc) {
+            Ok(ids) => ids,
+            Err(why) => {
+                self.do_undo();
+                return Err(why);
+            }
+        };
+        if f.copies.group {
+            // As Copies in a grid: the shapes copied and the copies, one group.
+            all.extend(new_ids.iter().copied());
+            self.drawing.rules.keep(&mut self.work, |work| group_now(work, all));
+        } else if !new_ids.is_empty() {
+            self.work.selection.shapes = new_ids;
+        }
+        self.work.dirty = true;
+        if f.copies.fill_original {
+            self.machining.note_changed_shapes(&mut self.work, &self.drawing);
+        }
+        self.work.notices.status = tn!(count, "{} copy made.", "{} copies made.", count);
+        Ok(count)
     }
 }

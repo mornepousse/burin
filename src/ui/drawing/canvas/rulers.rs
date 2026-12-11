@@ -15,21 +15,6 @@ struct RulerMarks {
     text_c: egui::Color32,
 }
 
-/// How long tick number `i` is: the longest every sixteenth, shorter at each halving.
-fn tick_len(i: i64) -> f32 {
-    if i % 16 == 0 {
-        10.0
-    } else if i % 8 == 0 {
-        8.0
-    } else if i % 4 == 0 {
-        6.0
-    } else if i % 2 == 0 {
-        4.0
-    } else {
-        2.5
-    }
-}
-
 /// The two scroll bars: their troughs, their thumbs, and the length each one scrolls over.
 struct ScrollBars {
     bar_h: Rect,
@@ -111,6 +96,21 @@ impl View2dState {
             vec2(SCROLL_BAR_WIDTH - 2.0, thumb_h),
         );
         ScrollBars { bar_h, bar_v, total_x, total_y, thumb_w, thumb_h, h_thumb, v_thumb }
+    }
+}
+
+/// How long tick number `i` is: the longest every sixteenth, shorter at each halving.
+fn tick_len(i: i64) -> f32 {
+    if i % 16 == 0 {
+        10.0
+    } else if i % 8 == 0 {
+        8.0
+    } else if i % 4 == 0 {
+        6.0
+    } else if i % 2 == 0 {
+        4.0
+    } else {
+        2.5
     }
 }
 

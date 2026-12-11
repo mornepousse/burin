@@ -20,21 +20,6 @@ pub(crate) struct MachineSetup {
     pub machine: Option<MachineProfile>,
 }
 
-/// A machine's settings, from a model of the list.
-pub(crate) fn profile_of(m: &MachineModel) -> MachineProfile {
-    MachineProfile {
-        name: m.name(),
-        post: m.post.into(),
-        travel: m.travel,
-        rapid: m.rapid,
-        max_feed: m.max_feed,
-        accel: m.accel,
-        spindle: m.spindle,
-        tool_changer: m.tool_changer,
-        notes: String::new(),
-    }
-}
-
 impl MachinesState {
     pub(crate) fn open_machine_setup(&mut self) {
         self.setup = Some(MachineSetup::default());
@@ -57,9 +42,9 @@ impl MachineFiles {
         dialog::tool_window(ctx, tr("Set up your machine"), "machine-setup", &mut open).default_width(430.0).show(ctx, |ui| {
             ui.spacing_mut().item_spacing.y = 6.0;
             match &mut f.machine {
-                None => f.machine = self.posts.machine_choice(ui, &mut f.typed),
+                None => f.machine = self.machine_choice(ui, &mut f.typed),
                 Some(m) => {
-                    if self.posts.machine_check(ui, m, &mut add) {
+                    if self.machine_check(ui, m, &mut add) {
                         f.machine = None;
                     }
                 }
@@ -73,9 +58,7 @@ impl MachineFiles {
             self.machines.setup = Some(f);
         }
     }
-}
 
-impl PostsState {
     /// First the list: the common machines, then the kinds of controller. What was picked, if one was.
     fn machine_choice(&self, ui: &mut egui::Ui, typed: &mut String) -> Option<MachineProfile> {
         let mut picked = None;
@@ -109,8 +92,13 @@ impl PostsState {
                 });
             }
             let words: Vec<String> = typed.to_lowercase().split_whitespace().map(str::to_string).collect();
-            let posts: Vec<String> =
-                self.order().into_iter().map(|k| self.name(k)).filter(|p| words.iter().all(|w| p.to_lowercase().contains(w))).collect();
+            let posts: Vec<String> = self
+                .posts
+                .order()
+                .into_iter()
+                .map(|k| self.posts.name(k))
+                .filter(|p| words.iter().all(|w| p.to_lowercase().contains(w)))
+                .collect();
             if !posts.is_empty() {
                 crate::ui::icon_caps(ui, Icon::SaveTp, tr("Another machine, by what drives it"));
             }
@@ -138,7 +126,7 @@ impl PostsState {
         });
         crate::ui::icon_caps(ui, Icon::SaveTp, tr("Post processor"));
         egui::ComboBox::from_id_salt("setup-post").selected_text(m.post.clone()).width(330.0).show_ui(ui, |ui| {
-            for p in self.order().into_iter().map(|k| self.name(k)) {
+            for p in self.posts.order().into_iter().map(|k| self.posts.name(k)) {
                 ui.selectable_value(&mut m.post, p.clone(), p);
             }
         });
@@ -171,6 +159,21 @@ impl PostsState {
             *v = v.max(0.0);
         }
         back
+    }
+}
+
+/// A machine's settings, from a model of the list.
+pub(crate) fn profile_of(m: &MachineModel) -> MachineProfile {
+    MachineProfile {
+        name: m.name(),
+        post: m.post.into(),
+        travel: m.travel,
+        rapid: m.rapid,
+        max_feed: m.max_feed,
+        accel: m.accel,
+        spindle: m.spindle,
+        tool_changer: m.tool_changer,
+        notes: String::new(),
     }
 }
 

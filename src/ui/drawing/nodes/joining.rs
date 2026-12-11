@@ -9,15 +9,6 @@ use crate::project::Vector;
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
 
-/// The ways of joining two ends, with their pictures and names.
-pub(crate) fn joints() -> [(Joint, Icon, &'static str); 3] {
-    [
-        (Joint::Straight, Icon::Lines, tr("Join the ends with a straight line")),
-        (Joint::Curved, Icon::Curve, tr("Join the ends with a curve")),
-        (Joint::Middle, Icon::Join, tr("Join the ends halfway")),
-    ]
-}
-
 impl DrawingBoard {
     /// Joins the two picked ends: two curves become one, or a curve's own ends close it.
     pub(in crate::ui) fn join_ends(&mut self, work: &mut Work, how: Joint) {
@@ -67,6 +58,15 @@ impl Tool2 {
         };
         (ends(*a) && ends(*b)).then_some([*a, *b])
     }
+}
+
+/// The ways of joining two ends, with their pictures and names.
+pub(crate) fn joints() -> [(Joint, Icon, &'static str); 3] {
+    [
+        (Joint::Straight, Icon::Lines, tr("Join the ends with a straight line")),
+        (Joint::Curved, Icon::Curve, tr("Join the ends with a curve")),
+        (Joint::Middle, Icon::Join, tr("Join the ends halfway")),
+    ]
 }
 
 /// Cuts the curve at the picked point: a closed curve opens there, an open one becomes two

@@ -115,27 +115,6 @@ impl View2dState {
     }
 }
 
-/// A sheet's name and size, as written above it.
-fn sheet_caption(doc: &Doc, k: usize) -> String {
-    let job = doc.sheets().job(k);
-    let unit = job.unit();
-    let n = |v: f64| {
-        let s = format!("{v:.2}");
-        s.trim_end_matches('0').trim_end_matches('.').to_string()
-    };
-    format!("{}   {} × {} × {} {}", doc.sheets().name(k), n(job.width), n(job.height), n(job.thickness), unit)
-}
-
-/// Gives sheet `k` a name (an empty one goes back to "Sheet n").
-pub(super) fn rename_sheet(work: &mut Work, k: usize, name: &str) {
-    if k >= work.doc.sheets().count() || work.doc.sheets().name(k) == name.trim() {
-        return;
-    }
-    work.checkpoint();
-    work.doc.sheets_mut().rename(k, name);
-    work.dirty = true;
-}
-
 impl DrawingBoard {
     /// A copy of sheet `k` after the last one: its material and origin, its shapes and its
     /// toolpaths (which work on the copied shapes). The copy is shown.
@@ -150,90 +129,6 @@ impl DrawingBoard {
             self.view2d.rect = egui::Rect::NOTHING;
         }
         work.dirty = true;
-    }
-}
-
-impl App {
-    /// The sheets' tabs along the bottom of the 2D view: a click shows one, a double click renames
-    /// it, a right click opens its menu; + adds a sheet.
-    pub(super) fn sheet_tabs(&mut self, ui: &mut egui::Ui, view: Rect) {
-        let count = self.work.doc.sheets().count();
-        let mut x = view.left() + 6.0;
-        let y = view.bottom() - 26.0;
-        let active = self.work.doc.active_sheet as usize;
-        let mut show = None;
-        for k in 0..count {
-            let (w, clicked) = self.sheet_tab(ui, k, pos2(x, y), k == active, count);
-            x += w + 3.0;
-            if clicked {
-                show = Some(k);
-            }
-        }
-        let plus = Rect::from_min_size(pos2(x, y), vec2(24.0, 22.0));
-        let resp = ui.interact(plus, ui.scope_id().with("sheet-add"), Sense::click()).on_hover_text(tr("Add a sheet of the job's size"));
-        ui.painter().rect_filled(plus, 5.0, if resp.hovered() { crate::ui::theme::BUTTON_HOVER() } else { crate::ui::theme::CARD() });
-        ui.painter().text(plus.center(), Align2::CENTER_CENTER, "+", FontId::proportional(15.0), crate::ui::theme::TEXT());
-        crate::ui::label_widget(&resp, tr("Add a sheet of the job's size"));
-        if resp.clicked() {
-            self.drawing.add_sheet(&mut self.work, &mut self.model3d);
-        }
-        if let Some(k) = show {
-            self.drawing.show_sheet(&mut self.work, &mut self.model3d, k);
-        }
-    }
-
-    /// The tab of sheet `k`, its top left corner at `at`, lit when `on`. Returns its width, and
-    /// whether a click on it asks for the sheet to be shown.
-    fn sheet_tab(&mut self, ui: &mut egui::Ui, k: usize, at: Pos2, on: bool, count: usize) -> (f32, bool) {
-        let name = self.work.doc.sheets().name(k);
-        let renaming = self.machining.tp_list.sheet_rename.as_ref().is_some_and(|(r, _)| *r == k);
-        let galley = ui.painter().layout_no_wrap(name.clone(), FontId::proportional(12.0), crate::ui::theme::TEXT());
-        let w = if renaming { 130.0 } else { galley.size().x + 18.0 };
-        let r = Rect::from_min_size(at, vec2(w, 22.0));
-        let fill = if on { crate::ui::theme::ACCENT_SOFT() } else { crate::ui::theme::CARD() };
-        ui.painter().rect_filled(r, 5.0, fill);
-        if on {
-            ui.painter().rect_stroke(r, 5.0, Stroke::new(1.2, crate::ui::theme::ACCENT), egui::StrokeKind::Inside);
-        }
-        if renaming {
-            self.machining.tp_list.sheet_name_box(&mut self.work, ui, k, r, w);
-            return (w, false);
-        }
-        let resp = ui.interact(r, ui.scope_id().with(("sheet-tab", k)), Sense::click());
-        let colour = if on { crate::ui::theme::TEXT() } else { crate::ui::theme::MUTED() };
-        ui.painter().galley(pos2(r.left() + 9.0, r.center().y - galley.size().y / 2.0), galley, colour);
-        crate::ui::label_widget(&resp, &name);
-        let mut show = false;
-        if resp.double_clicked() {
-            self.machining.tp_list.sheet_rename = Some((k, name.clone()));
-        } else if resp.clicked() {
-            show = true;
-        }
-        resp.context_menu(|ui| self.sheet_tab_menu(ui, k, &name, count));
-        (w, show)
-    }
-
-    /// What a right click on the tab of sheet `k` offers.
-    fn sheet_tab_menu(&mut self, ui: &mut egui::Ui, k: usize, name: &str, count: usize) {
-        ui.set_min_width(220.0);
-        if crate::ui::worded_button(ui, true, Icon::Edit, tr("Rename sheet")).clicked() {
-            self.machining.tp_list.sheet_rename = Some((k, name.to_string()));
-            ui.close();
-        }
-        if crate::ui::worded_button(ui, true, Icon::JobSetup, tr("Material and origin...")).clicked() {
-            self.drawing.show_sheet(&mut self.work, &mut self.model3d, k);
-            self.open_job_setup();
-            ui.close();
-        }
-        if crate::ui::worded_button(ui, true, Icon::Duplicate, tr("Duplicate sheet")).clicked() {
-            self.drawing.duplicate_sheet(&mut self.work, &mut self.model3d, k);
-            ui.close();
-        }
-        if crate::ui::worded_button(ui, count > 1, Icon::Trash, tr("Delete this sheet with its shapes and toolpaths")).clicked() {
-            self.drawing.show_sheet(&mut self.work, &mut self.model3d, k);
-            self.drawing.delete_sheet(&mut self.work, &mut self.model3d);
-            ui.close();
-        }
     }
 }
 
@@ -326,17 +221,89 @@ impl Machining {
     }
 }
 
-/// What the sheet chip says: the sheet's name and its number among them, or only the number.
-pub(super) fn sheet_chip_label(doc: &Doc, compact: bool) -> String {
-    let (k, count) = (doc.active_sheet as usize + 1, doc.sheets().count());
-    match (compact, count > 1) {
-        (true, _) => format!("{k}/{count}"),
-        (false, true) => format!("{}  ({k}/{count})", doc.sheets().name(k - 1)),
-        (false, false) => doc.sheets().name(0),
-    }
-}
-
 impl App {
+    /// The sheets' tabs along the bottom of the 2D view: a click shows one, a double click renames
+    /// it, a right click opens its menu; + adds a sheet.
+    pub(super) fn sheet_tabs(&mut self, ui: &mut egui::Ui, view: Rect) {
+        let count = self.work.doc.sheets().count();
+        let mut x = view.left() + 6.0;
+        let y = view.bottom() - 26.0;
+        let active = self.work.doc.active_sheet as usize;
+        let mut show = None;
+        for k in 0..count {
+            let (w, clicked) = self.sheet_tab(ui, k, pos2(x, y), k == active, count);
+            x += w + 3.0;
+            if clicked {
+                show = Some(k);
+            }
+        }
+        let plus = Rect::from_min_size(pos2(x, y), vec2(24.0, 22.0));
+        let resp = ui.interact(plus, ui.scope_id().with("sheet-add"), Sense::click()).on_hover_text(tr("Add a sheet of the job's size"));
+        ui.painter().rect_filled(plus, 5.0, if resp.hovered() { crate::ui::theme::BUTTON_HOVER() } else { crate::ui::theme::CARD() });
+        ui.painter().text(plus.center(), Align2::CENTER_CENTER, "+", FontId::proportional(15.0), crate::ui::theme::TEXT());
+        crate::ui::label_widget(&resp, tr("Add a sheet of the job's size"));
+        if resp.clicked() {
+            self.drawing.add_sheet(&mut self.work, &mut self.model3d);
+        }
+        if let Some(k) = show {
+            self.drawing.show_sheet(&mut self.work, &mut self.model3d, k);
+        }
+    }
+
+    /// The tab of sheet `k`, its top left corner at `at`, lit when `on`. Returns its width, and
+    /// whether a click on it asks for the sheet to be shown.
+    fn sheet_tab(&mut self, ui: &mut egui::Ui, k: usize, at: Pos2, on: bool, count: usize) -> (f32, bool) {
+        let name = self.work.doc.sheets().name(k);
+        let renaming = self.machining.tp_list.sheet_rename.as_ref().is_some_and(|(r, _)| *r == k);
+        let galley = ui.painter().layout_no_wrap(name.clone(), FontId::proportional(12.0), crate::ui::theme::TEXT());
+        let w = if renaming { 130.0 } else { galley.size().x + 18.0 };
+        let r = Rect::from_min_size(at, vec2(w, 22.0));
+        let fill = if on { crate::ui::theme::ACCENT_SOFT() } else { crate::ui::theme::CARD() };
+        ui.painter().rect_filled(r, 5.0, fill);
+        if on {
+            ui.painter().rect_stroke(r, 5.0, Stroke::new(1.2, crate::ui::theme::ACCENT), egui::StrokeKind::Inside);
+        }
+        if renaming {
+            self.machining.tp_list.sheet_name_box(&mut self.work, ui, k, r, w);
+            return (w, false);
+        }
+        let resp = ui.interact(r, ui.scope_id().with(("sheet-tab", k)), Sense::click());
+        let colour = if on { crate::ui::theme::TEXT() } else { crate::ui::theme::MUTED() };
+        ui.painter().galley(pos2(r.left() + 9.0, r.center().y - galley.size().y / 2.0), galley, colour);
+        crate::ui::label_widget(&resp, &name);
+        let mut show = false;
+        if resp.double_clicked() {
+            self.machining.tp_list.sheet_rename = Some((k, name.clone()));
+        } else if resp.clicked() {
+            show = true;
+        }
+        resp.context_menu(|ui| self.sheet_tab_menu(ui, k, &name, count));
+        (w, show)
+    }
+
+    /// What a right click on the tab of sheet `k` offers.
+    fn sheet_tab_menu(&mut self, ui: &mut egui::Ui, k: usize, name: &str, count: usize) {
+        ui.set_min_width(220.0);
+        if crate::ui::worded_button(ui, true, Icon::Edit, tr("Rename sheet")).clicked() {
+            self.machining.tp_list.sheet_rename = Some((k, name.to_string()));
+            ui.close();
+        }
+        if crate::ui::worded_button(ui, true, Icon::JobSetup, tr("Material and origin...")).clicked() {
+            self.drawing.show_sheet(&mut self.work, &mut self.model3d, k);
+            self.open_job_setup();
+            ui.close();
+        }
+        if crate::ui::worded_button(ui, true, Icon::Duplicate, tr("Duplicate sheet")).clicked() {
+            self.drawing.duplicate_sheet(&mut self.work, &mut self.model3d, k);
+            ui.close();
+        }
+        if crate::ui::worded_button(ui, count > 1, Icon::Trash, tr("Delete this sheet with its shapes and toolpaths")).clicked() {
+            self.drawing.show_sheet(&mut self.work, &mut self.model3d, k);
+            self.drawing.delete_sheet(&mut self.work, &mut self.model3d);
+            ui.close();
+        }
+    }
+
     /// The sheet chip beside the material's size at the top right: the active sheet's name; a click
     /// lists the sheets to show one, and what can be done with them.
     pub(super) fn sheet_chip(&mut self, ui: &mut egui::Ui, compact: bool) {
@@ -384,6 +351,37 @@ impl App {
             self.drawing.delete_sheet(&mut self.work, &mut self.model3d);
             ui.close();
         }
+    }
+}
+
+/// A sheet's name and size, as written above it.
+fn sheet_caption(doc: &Doc, k: usize) -> String {
+    let job = doc.sheets().job(k);
+    let unit = job.unit();
+    let n = |v: f64| {
+        let s = format!("{v:.2}");
+        s.trim_end_matches('0').trim_end_matches('.').to_string()
+    };
+    format!("{}   {} × {} × {} {}", doc.sheets().name(k), n(job.width), n(job.height), n(job.thickness), unit)
+}
+
+/// Gives sheet `k` a name (an empty one goes back to "Sheet n").
+pub(super) fn rename_sheet(work: &mut Work, k: usize, name: &str) {
+    if k >= work.doc.sheets().count() || work.doc.sheets().name(k) == name.trim() {
+        return;
+    }
+    work.checkpoint();
+    work.doc.sheets_mut().rename(k, name);
+    work.dirty = true;
+}
+
+/// What the sheet chip says: the sheet's name and its number among them, or only the number.
+pub(super) fn sheet_chip_label(doc: &Doc, compact: bool) -> String {
+    let (k, count) = (doc.active_sheet as usize + 1, doc.sheets().count());
+    match (compact, count > 1) {
+        (true, _) => format!("{k}/{count}"),
+        (false, true) => format!("{}  ({k}/{count})", doc.sheets().name(k - 1)),
+        (false, false) => doc.sheets().name(0),
     }
 }
 

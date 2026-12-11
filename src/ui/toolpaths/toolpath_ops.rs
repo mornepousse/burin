@@ -10,21 +10,6 @@ use crate::ui::toolpaths::opdialogs::warn_if_too_deep;
 use crate::ui::toolpaths::recalc::{Finish, StaleState, Task, WorkedOut};
 use std::sync::Arc;
 
-impl App {
-    /// Calculates at once, for what has more to do right after it.
-    pub(crate) fn calculate_op(&mut self) {
-        let made = self.machining.start_calculate(&mut self.work, &mut self.model3d, false);
-        self.show_worked_out(made);
-    }
-
-    /// Goes where a toolpath just made is seen.
-    pub(in crate::ui) fn show_worked_out(&mut self, made: WorkedOut) {
-        if made == WorkedOut::NewToolpath {
-            self.layout.view3d = self.machining.auto_open_3d;
-        }
-    }
-}
-
 impl Machining {
     /// The form's Calculate button, with the progress bar when it takes a while.
     pub(in crate::ui) fn calculate_from_form(&mut self, work: &mut Work, model3d: &mut Model3d) -> WorkedOut {
@@ -259,22 +244,6 @@ impl MachineFiles {
     }
 }
 
-pub(super) fn duplicate_toolpath(work: &mut Work) {
-    let Some(i) = work.selection.toolpath else { return };
-    work.checkpoint();
-    let mut copy = work.doc.toolpaths[i].clone();
-    copy.op.name += crate::i18n::tr(" copy");
-    work.doc.toolpaths.insert(i + 1, copy);
-    work.selection.toolpath = Some(i + 1);
-}
-
-pub(super) fn delete_toolpath(work: &mut Work) {
-    let Some(i) = work.selection.toolpath else { return };
-    work.checkpoint();
-    work.doc.toolpaths.remove(i);
-    work.selection.toolpath = (!work.doc.toolpaths.is_empty()).then(|| i.min(work.doc.toolpaths.len() - 1));
-}
-
 impl StaleState {
     /// After the material's settings were accepted: whether what they changed affects the toolpaths.
     /// If so asks about working them out again; otherwise only looks at how deep they go.
@@ -308,4 +277,35 @@ impl PostsState {
             first.name, other.name
         ))
     }
+}
+
+impl App {
+    /// Calculates at once, for what has more to do right after it.
+    pub(crate) fn calculate_op(&mut self) {
+        let made = self.machining.start_calculate(&mut self.work, &mut self.model3d, false);
+        self.show_worked_out(made);
+    }
+
+    /// Goes where a toolpath just made is seen.
+    pub(in crate::ui) fn show_worked_out(&mut self, made: WorkedOut) {
+        if made == WorkedOut::NewToolpath {
+            self.layout.view3d = self.machining.auto_open_3d;
+        }
+    }
+}
+
+pub(super) fn duplicate_toolpath(work: &mut Work) {
+    let Some(i) = work.selection.toolpath else { return };
+    work.checkpoint();
+    let mut copy = work.doc.toolpaths[i].clone();
+    copy.op.name += crate::i18n::tr(" copy");
+    work.doc.toolpaths.insert(i + 1, copy);
+    work.selection.toolpath = Some(i + 1);
+}
+
+pub(super) fn delete_toolpath(work: &mut Work) {
+    let Some(i) = work.selection.toolpath else { return };
+    work.checkpoint();
+    work.doc.toolpaths.remove(i);
+    work.selection.toolpath = (!work.doc.toolpaths.is_empty()).then(|| i.min(work.doc.toolpaths.len() - 1));
 }

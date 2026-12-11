@@ -32,11 +32,7 @@ pub(crate) struct MergeForm {
     pub problem: Option<String>,
 }
 
-impl ToolpathToolsState {
-    pub(crate) fn open_merge_form(&mut self, doc: &Doc) {
-        self.merge = Some(MergeForm { name: doc.toolpaths.next_merged_name(), problem: None });
-    }
-
+impl MergeChoices {
     /// Makes the merged toolpath, or says why it can't.
     fn merge_visible(&self, work: &mut Work, model3d: &mut Model3d, name: &str) -> Result<(), String> {
         if work.doc.toolpaths.is_empty() {
@@ -88,7 +84,7 @@ impl ToolpathToolsState {
 
     /// The cuts of the chosen toolpaths joined in the order the form asks for.
     fn merged_moves_of(&self, doc: &Doc, chosen: &[usize], metric: bool) -> Arc<Vec<toolpath::Move>> {
-        let c = self.merge_choices;
+        let c = self;
         let choices = OrderChoices {
             selection: false,
             left_to_right: c.left_to_right,
@@ -98,6 +94,12 @@ impl ToolpathToolsState {
         };
         let lists: Vec<&[toolpath::Move]> = chosen.iter().map(|i| doc.toolpaths[*i].moves.as_slice()).collect();
         Arc::new(toolpath::merged_moves(&lists, choices, c.by_part, doc.machine_on_job(), metric))
+    }
+}
+
+impl ToolpathToolsState {
+    pub(crate) fn open_merge_form(&mut self, doc: &Doc) {
+        self.merge = Some(MergeForm { name: doc.toolpaths.next_merged_name(), problem: None });
     }
 
     pub(crate) fn merge_window(&mut self, work: &mut Work, model3d: &mut Model3d, ctx: &egui::Context) {
@@ -151,7 +153,7 @@ impl ToolpathToolsState {
             }
         });
         if merge {
-            match self.merge_visible(work, model3d, &form.name.clone()) {
+            match self.merge_choices.merge_visible(work, model3d, &form.name.clone()) {
                 Ok(()) => return,
                 Err(why) => form.problem = Some(why),
             }

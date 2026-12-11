@@ -19,33 +19,6 @@ mod view;
 /// How wide the right-click menu's rows are, so their keys line up on the right.
 const MENU_WIDTH: f32 = 300.0;
 
-pub(super) fn pictured_row(ui: &mut Ui, icon: Icon, label: &'static str, key: String, enabled: bool) -> bool {
-    let font = egui::FontId::proportional(13.0);
-    let colour = if enabled { crate::ui::theme::TEXT() } else { crate::ui::theme::MUTED() };
-    let words = ui.painter().layout_no_wrap(label.to_string(), font.clone(), colour);
-    let shortcut = ui.painter().layout_no_wrap(key.clone(), egui::FontId::proportional(11.5), crate::ui::theme::MUTED());
-    let width = (30.0 + words.size().x + 24.0 + shortcut.size().x + 8.0).max(MENU_WIDTH);
-    let (r, resp) = ui.allocate_exact_size(egui::vec2(width, 24.0), if enabled { egui::Sense::click() } else { egui::Sense::hover() });
-    if enabled && resp.hovered() {
-        ui.painter().rect_filled(r, 5.0, crate::ui::theme::BUTTON_HOVER());
-    }
-    crate::ui::icons::paint(ui.painter(), egui::Rect::from_min_size(r.min + egui::vec2(6.0, 4.0), egui::vec2(16.0, 16.0)), icon, enabled);
-    ui.painter().galley(egui::pos2(r.min.x + 30.0, r.center().y - words.size().y / 2.0), words, colour);
-    ui.painter().galley(
-        egui::pos2(r.max.x - 8.0 - shortcut.size().x, r.center().y - shortcut.size().y / 2.0),
-        shortcut,
-        crate::ui::theme::MUTED(),
-    );
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, label));
-    if resp.clicked() {
-        crate::ui::crash::note(label);
-        ui.close();
-        true
-    } else {
-        false
-    }
-}
-
 impl App {
     /// The menus, in order.
     pub(super) fn main_menus(&mut self, ui: &mut Ui, work: bool) {
@@ -70,6 +43,33 @@ impl App {
             ui.menu_button(tr("View"), |ui| self.view_menu(ui));
         }
         ui.menu_button(tr("Help"), |ui| help::help_menu(&mut self.help, &mut self.work.notices, ui));
+    }
+}
+
+pub(super) fn pictured_row(ui: &mut Ui, icon: Icon, label: &'static str, key: String, enabled: bool) -> bool {
+    let font = egui::FontId::proportional(13.0);
+    let colour = if enabled { crate::ui::theme::TEXT() } else { crate::ui::theme::MUTED() };
+    let words = ui.painter().layout_no_wrap(label.to_string(), font.clone(), colour);
+    let shortcut = ui.painter().layout_no_wrap(key.clone(), egui::FontId::proportional(11.5), crate::ui::theme::MUTED());
+    let width = (30.0 + words.size().x + 24.0 + shortcut.size().x + 8.0).max(MENU_WIDTH);
+    let (r, resp) = ui.allocate_exact_size(egui::vec2(width, 24.0), if enabled { egui::Sense::click() } else { egui::Sense::hover() });
+    if enabled && resp.hovered() {
+        ui.painter().rect_filled(r, 5.0, crate::ui::theme::BUTTON_HOVER());
+    }
+    crate::ui::icons::paint(ui.painter(), egui::Rect::from_min_size(r.min + egui::vec2(6.0, 4.0), egui::vec2(16.0, 16.0)), icon, enabled);
+    ui.painter().galley(egui::pos2(r.min.x + 30.0, r.center().y - words.size().y / 2.0), words, colour);
+    ui.painter().galley(
+        egui::pos2(r.max.x - 8.0 - shortcut.size().x, r.center().y - shortcut.size().y / 2.0),
+        shortcut,
+        crate::ui::theme::MUTED(),
+    );
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, label));
+    if resp.clicked() {
+        crate::ui::crash::note(label);
+        ui.close();
+        true
+    } else {
+        false
     }
 }
 

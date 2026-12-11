@@ -85,6 +85,58 @@ impl ToolpathToolsState {
     }
 }
 
+impl App {
+    pub(crate) fn array_window(&mut self, ctx: &egui::Context) {
+        let Some(mut form) = self.machining.tp_tools.array.take() else { return };
+        let mut open = true;
+        let mut make = false;
+        let mut close = false;
+        let unit = self.work.doc.job.unit();
+        let sources = self.work.doc.visible_toolpaths();
+        dialog::tool_window_at(
+            tr("Copy Toolpaths in a Grid"),
+            "toolpath-array",
+            &mut open,
+            Align2::RIGHT_TOP,
+            self.layout.beside_card(ctx),
+        )
+        .default_width(340.0)
+        .show(ctx, |ui| {
+            ui.spacing_mut().item_spacing.y = 5.0;
+            crate::ui::icon_caps(ui, crate::ui::icons::Icon::TpProfile, tr("Toolpaths copied (those showing)"));
+            if sources.is_empty() {
+                ui.label(RichText::new(tr("No visible toolpaths!")).color(theme::WARNING));
+            } else {
+                for i in &sources {
+                    let t = &self.work.doc.toolpaths[*i];
+                    ui.label(format!("• {}  ({})", t.op.name, t.op.tool.name));
+                }
+            }
+            ui.separator();
+            array_fields(ui, &mut form, unit, sources.len());
+            ui.add_space(4.0);
+            ui.horizontal(|ui| {
+                if ui.add_enabled(!sources.is_empty(), egui::Button::new(tr("Calculate"))).clicked() {
+                    make = true;
+                }
+                ui.add_space((ui.available_width() - 80.0).max(0.0));
+                if crate::ui::wide(ui, tr("Close"), 74.0).clicked() {
+                    close = true;
+                }
+            });
+        });
+        if make {
+            match make_toolpath_array(&mut self.work, &mut self.model3d, &form) {
+                Ok(()) => return,
+                Err(why) => form.problem = Some(why),
+            }
+        }
+        if open && !close {
+            self.machining.tp_tools.array = Some(form);
+        }
+    }
+}
+
 /// Where each copy goes, in the order they are cut: row by row from the bottom, along each row
 /// one way then back the other, so the tool doesn't run back across the sheet between rows.
 fn array_offsets(doc: &Doc, form: &ArrayForm) -> Vec<P> {
@@ -222,58 +274,6 @@ fn add_array_toolpath(doc: &mut Doc, from: usize, title: String, lists: &[Vec<Mo
         face: src.face,
         sheet: src.sheet,
     });
-}
-
-impl App {
-    pub(crate) fn array_window(&mut self, ctx: &egui::Context) {
-        let Some(mut form) = self.machining.tp_tools.array.take() else { return };
-        let mut open = true;
-        let mut make = false;
-        let mut close = false;
-        let unit = self.work.doc.job.unit();
-        let sources = self.work.doc.visible_toolpaths();
-        dialog::tool_window_at(
-            tr("Copy Toolpaths in a Grid"),
-            "toolpath-array",
-            &mut open,
-            Align2::RIGHT_TOP,
-            self.layout.beside_card(ctx),
-        )
-        .default_width(340.0)
-        .show(ctx, |ui| {
-            ui.spacing_mut().item_spacing.y = 5.0;
-            crate::ui::icon_caps(ui, crate::ui::icons::Icon::TpProfile, tr("Toolpaths copied (those showing)"));
-            if sources.is_empty() {
-                ui.label(RichText::new(tr("No visible toolpaths!")).color(theme::WARNING));
-            } else {
-                for i in &sources {
-                    let t = &self.work.doc.toolpaths[*i];
-                    ui.label(format!("• {}  ({})", t.op.name, t.op.tool.name));
-                }
-            }
-            ui.separator();
-            array_fields(ui, &mut form, unit, sources.len());
-            ui.add_space(4.0);
-            ui.horizontal(|ui| {
-                if ui.add_enabled(!sources.is_empty(), egui::Button::new(tr("Calculate"))).clicked() {
-                    make = true;
-                }
-                ui.add_space((ui.available_width() - 80.0).max(0.0));
-                if crate::ui::wide(ui, tr("Close"), 74.0).clicked() {
-                    close = true;
-                }
-            });
-        });
-        if make {
-            match make_toolpath_array(&mut self.work, &mut self.model3d, &form) {
-                Ok(()) => return,
-                Err(why) => form.problem = Some(why),
-            }
-        }
-        if open && !close {
-            self.machining.tp_tools.array = Some(form);
-        }
-    }
 }
 
 /// The fields of the grid: rows and columns, the step between copies, the order and the name.

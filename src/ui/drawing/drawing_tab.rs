@@ -87,6 +87,37 @@ impl DrawingBoard {
     }
 }
 
+impl LeftForm {
+    pub(in crate::ui) fn open_shape_form(&mut self, work: &Work, layout: &mut WindowLayout, editing: Option<usize>) {
+        let form = match editing.and_then(|i| Some((work.doc.components.get(i)?, i))) {
+            Some((c, i)) => ShapeForm::of(c, i),
+            None => ShapeForm {
+                profile: crate::model3d::relief::Profile::Round,
+                height: work.doc.job.thickness * 0.5,
+                base: 0.0,
+                combine: crate::model3d::relief::Combine::Add,
+                shaping: Default::default(),
+                editing: None,
+            },
+        };
+        layout.left_tab = LeftTab::Modeling;
+        *self = LeftForm::Shape(form);
+    }
+}
+
+impl Model3d {
+    /// Takes the chosen component away, the Delete key's job in the component list.
+    pub(in crate::ui) fn delete_component(&mut self, work: &mut Work) {
+        if let Some(i) = work.selection.component.filter(|&i| i < work.doc.components.len()) {
+            work.checkpoint();
+            work.doc.components.remove(i);
+            work.selection.component = None;
+            work.model_dirty = true;
+            self.view.carve.sim = None;
+        }
+    }
+}
+
 impl App {
     /// The tools, section by section. Their icons go on as many rows as the panel's width asks for:
     /// down to two columns of icons alone.
@@ -387,37 +418,6 @@ impl App {
         ui.add_space(8.0);
         ui.separator();
         self.component_list(ui);
-    }
-}
-
-impl LeftForm {
-    pub(in crate::ui) fn open_shape_form(&mut self, work: &Work, layout: &mut WindowLayout, editing: Option<usize>) {
-        let form = match editing.and_then(|i| Some((work.doc.components.get(i)?, i))) {
-            Some((c, i)) => ShapeForm::of(c, i),
-            None => ShapeForm {
-                profile: crate::model3d::relief::Profile::Round,
-                height: work.doc.job.thickness * 0.5,
-                base: 0.0,
-                combine: crate::model3d::relief::Combine::Add,
-                shaping: Default::default(),
-                editing: None,
-            },
-        };
-        layout.left_tab = LeftTab::Modeling;
-        *self = LeftForm::Shape(form);
-    }
-}
-
-impl Model3d {
-    /// Takes the chosen component away, the Delete key's job in the component list.
-    pub(in crate::ui) fn delete_component(&mut self, work: &mut Work) {
-        if let Some(i) = work.selection.component.filter(|&i| i < work.doc.components.len()) {
-            work.checkpoint();
-            work.doc.components.remove(i);
-            work.selection.component = None;
-            work.model_dirty = true;
-            self.view.carve.sim = None;
-        }
     }
 }
 

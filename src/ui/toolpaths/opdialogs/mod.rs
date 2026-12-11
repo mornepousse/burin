@@ -19,15 +19,6 @@ pub(crate) use passes_dialog::PassesDialog;
 /// How many too-deep toolpaths the warning names one by one, as a count; the rest are summed up as "and N more".
 const TOO_DEEP_NAMED: usize = 12;
 
-impl App {
-    pub(crate) fn op_windows(&mut self, ctx: &egui::Context) {
-        let made = self.machining.through_window(&mut self.work, &mut self.model3d, ctx);
-        self.show_worked_out(made);
-        self.machining.passes_window(&self.work.doc, ctx);
-        self.machining.selector_window(&mut self.work, ctx);
-    }
-}
-
 impl Machining {
     /// Asks before calculating a cut deeper than the material.
     pub(crate) fn confirm_depth_then_calculate(&mut self, work: &mut Work, model3d: &mut Model3d) -> WorkedOut {
@@ -89,6 +80,15 @@ impl Machining {
             None => {}
         }
         WorkedOut::Nothing
+    }
+}
+
+impl App {
+    pub(crate) fn op_windows(&mut self, ctx: &egui::Context) {
+        let made = self.machining.through_window(&mut self.work, &mut self.model3d, ctx);
+        self.show_worked_out(made);
+        self.machining.passes_window(&self.work.doc, ctx);
+        self.machining.selector_window(&mut self.work, ctx);
     }
 }
 

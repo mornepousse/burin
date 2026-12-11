@@ -41,21 +41,6 @@ impl InlayForm {
     }
 }
 
-/// The shapes turned over side to side about the middle of their box, each still a closed loop.
-fn mirrored(paths: &[Path]) -> Vec<Path> {
-    let Some((lo, hi)) = crate::geom::bbox(paths) else { return Vec::new() };
-    let middle = (lo[0] + hi[0]) / 2.0;
-    paths
-        .iter()
-        .map(|p| {
-            let mut pts: Vec<P> = p.pts.iter().map(|q| [2.0 * middle - q[0], q[1]]).collect();
-            // Turned over, a loop runs the other way round: put it back.
-            pts.reverse();
-            Path { pts, closed: p.closed }
-        })
-        .collect()
-}
-
 impl ToolpathToolsState {
     pub(crate) fn open_inlay(&mut self, doc: &Doc) {
         self.inlay = Some(InlayForm::new(doc));
@@ -180,6 +165,21 @@ impl App {
         }
         self.machining.tp_tools.inlay = if open { Some(form) } else { None };
     }
+}
+
+/// The shapes turned over side to side about the middle of their box, each still a closed loop.
+fn mirrored(paths: &[Path]) -> Vec<Path> {
+    let Some((lo, hi)) = crate::geom::bbox(paths) else { return Vec::new() };
+    let middle = (lo[0] + hi[0]) / 2.0;
+    paths
+        .iter()
+        .map(|p| {
+            let mut pts: Vec<P> = p.pts.iter().map(|q| [2.0 * middle - q[0], q[1]]).collect();
+            // Turned over, a loop runs the other way round: put it back.
+            pts.reverse();
+            Path { pts, closed: p.closed }
+        })
+        .collect()
 }
 
 /// The closed shapes among those selected: their ids and their outlines.

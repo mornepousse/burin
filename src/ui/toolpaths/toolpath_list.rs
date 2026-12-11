@@ -11,6 +11,144 @@ use crate::ui::toolpaths::tpgroups::{drop_toolpath, group_visible_toolpaths, tid
 use crate::ui::*;
 use egui::{pos2, vec2, Align2, FontId, Frame, Margin, Rect, RichText, Sense, Stroke, Ui};
 
+impl Machining {
+    /// The toolpaths of the side being worked on, each group under its own line.
+    fn toolpath_rows(&mut self, work: &mut Work, model3d: &mut Model3d, ui: &mut Ui, clicked_edit: &mut Option<usize>) {
+        let mut shown_groups: Vec<String> = Vec::new();
+        for i in 0..work.doc.toolpaths.len() {
+            if !work.doc.side().has_toolpath(&work.doc.toolpaths[i]) {
+                continue;
+            }
+            if let Some(g) = work.doc.toolpaths[i].group.clone() {
+                if shown_groups.contains(&g) {
+                    continue;
+                }
+                shown_groups.push(g.clone());
+                if self.tp_list.group_header(work, model3d, ui, &g) {
+                    let members: Vec<usize> = (i..work.doc.toolpaths.len())
+                        .filter(|k| {
+                            work.doc.toolpaths[*k].group.as_ref() == Some(&g) && work.doc.side().has_toolpath(&work.doc.toolpaths[*k])
+                        })
+                        .collect();
+                    for k in members {
+                        self.toolpath_row(work, ui, k, 22.0, clicked_edit);
+                    }
+                }
+                continue;
+            }
+            self.toolpath_row(work, ui, i, 4.0, clicked_edit);
+        }
+    }
+
+    /// One toolpath's line in the list, set in by `indent`.
+    fn toolpath_row(&mut self, work: &mut Work, ui: &mut Ui, i: usize, indent: f32, clicked_edit: &mut Option<usize>) {
+        if i >= work.doc.toolpaths.len() {
+            return;
+        }
+        let row = ui
+            .horizontal(|ui| {
+                ui.add_space(indent);
+                ui.checkbox(&mut work.doc.toolpaths[i].visible, "");
+                let kind = work.doc.toolpaths[i].op.kind;
+                let (r, kind_resp) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::hover());
+                icons::paint(ui.painter(), r, crate::ui::toolpaths::op_cards::op_icon(kind), true);
+                label_widget(&kind_resp, kind.title());
+                kind_resp.on_hover_text(kind.title());
+                self.toolpath_name(work, ui, i, clicked_edit);
+                allowance_badge(&work.doc, ui, i);
+            })
+            .response;
+        self.tp_list.toolpath_row_drop(ui, &row, i, indent);
+    }
+
+    /// A toolpath's name in its line: clicked to select it, dragged to move it, its menu.
+    fn toolpath_name(&self, work: &mut Work, ui: &mut Ui, i: usize, clicked_edit: &mut Option<usize>) {
+        let name = work.doc.toolpaths[i].op.name.clone();
+        let selected = work.selection.toolpath == Some(i);
+        let behind = self.stale.behind.contains(&i);
+        let colour = if behind {
+            theme::ERROR
+        } else if selected {
+            ACCENT
+        } else {
+            TEXT()
+        };
+        let galley = ui.painter().layout_no_wrap(name.clone(), FontId::proportional(13.5), colour);
+        // Dragged by its name, it moves in the list (and into or out of a group).
+        let (rect, resp) = ui.allocate_exact_size(galley.size() + vec2(6.0, 2.0), Sense::click_and_drag());
+        if resp.drag_started() {
+            egui::DragAndDrop::set_payload(ui.ctx(), i);
+        }
+        if resp.dragged() {
+            ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
+        }
+        if selected {
+            ui.painter().rect_filled(rect, 3.0, theme::ACCENT_SOFT());
+        }
+        ui.painter().galley(rect.min + vec2(3.0, 1.0), galley, TEXT());
+        label_widget(&resp, &name);
+        let resp = if behind {
+            resp.on_hover_text(crate::i18n::tr("Its shapes have changed since it was calculated. Use Recalculate when you're ready."))
+        } else {
+            resp
+        };
+        if resp.clicked() {
+            work.selection.toolpath = Some(i);
+        }
+        if resp.double_clicked() {
+            *clicked_edit = Some(i);
+        }
+        resp.context_menu(|ui| toolpath_group_menu(work, ui, i));
+    }
+}
+
+impl DrawingBoard {
+    /// A sheet's line in the toolpath list: its name and how many toolpaths it has, open when it's
+    /// the sheet shown; a click shows it. True when it's the one shown.
+    fn sheet_header(&mut self, work: &mut Work, model3d: &mut Model3d, ui: &mut Ui, k: usize) -> bool {
+        let active = k == work.doc.active_sheet as usize;
+        let count = work.doc.toolpaths.iter().filter(|t| t.sheet as usize == k).count();
+        let name = work.doc.sheets().name(k);
+        let resp = ui.horizontal(|ui| {
+            let (r, _) = ui.allocate_exact_size(vec2(14.0, 20.0), Sense::hover());
+            let c = r.center();
+            let pts = if active {
+                vec![c + vec2(-4.0, -2.0), c + vec2(4.0, -2.0), c + vec2(0.0, 3.0)]
+            } else {
+                vec![c + vec2(-2.0, -4.0), c + vec2(3.0, 0.0), c + vec2(-2.0, 4.0)]
+            };
+            ui.painter().add(egui::Shape::convex_polygon(pts, if active { ACCENT } else { MUTED() }, Stroke::NONE));
+            let label =
+                ui.add(egui::Label::new(RichText::new(&name).strong().color(if active { ACCENT } else { TEXT() })).sense(Sense::click()));
+            ui.label(RichText::new(format!("({count})")).size(12.0).color(MUTED()));
+            label
+        });
+        let clicked = resp.inner.on_hover_text(crate::i18n::tr("Show this sheet and its toolpaths")).clicked();
+        if clicked && !active {
+            self.show_sheet(work, model3d, k);
+        }
+        active
+    }
+}
+
+impl ToolpathListState {
+    /// Another toolpath dragged over this line: where it would go, and its drop.
+    fn toolpath_row_drop(&mut self, ui: &Ui, row: &egui::Response, i: usize, indent: f32) {
+        // Another toolpath dragged over it: a line where it would go, above or below.
+        if let Some(src) = row.dnd_hover_payload::<usize>() {
+            if *src != i {
+                let below = ui.input(|inp| inp.pointer.hover_pos()).is_some_and(|p| p.y > row.rect.center().y);
+                let y = if below { row.rect.bottom() } else { row.rect.top() };
+                ui.painter().line_segment([pos2(row.rect.left() + indent, y), pos2(row.rect.right(), y)], Stroke::new(2.0, ACCENT));
+            }
+        }
+        if let Some(src) = row.dnd_release_payload::<usize>() {
+            let below = ui.input(|inp| inp.pointer.interact_pos()).is_some_and(|p| p.y > row.rect.center().y);
+            self.drop = Some((*src, crate::ui::toolpaths::tpgroups::TpDrop::Row { target: i, after: below }));
+        }
+    }
+}
+
 impl App {
     /// The toolpaths' panel. Returns where it is, if it's open.
     pub(crate) fn right_panel(&mut self, ui: &mut Ui) -> Option<Rect> {
@@ -199,144 +337,6 @@ pub(super) fn board_layers_card(doc: &mut Doc, ui: &mut Ui) {
         },
     );
     coat_rows(ui, layers, thickness, unit);
-}
-
-impl Machining {
-    /// The toolpaths of the side being worked on, each group under its own line.
-    fn toolpath_rows(&mut self, work: &mut Work, model3d: &mut Model3d, ui: &mut Ui, clicked_edit: &mut Option<usize>) {
-        let mut shown_groups: Vec<String> = Vec::new();
-        for i in 0..work.doc.toolpaths.len() {
-            if !work.doc.side().has_toolpath(&work.doc.toolpaths[i]) {
-                continue;
-            }
-            if let Some(g) = work.doc.toolpaths[i].group.clone() {
-                if shown_groups.contains(&g) {
-                    continue;
-                }
-                shown_groups.push(g.clone());
-                if self.tp_list.group_header(work, model3d, ui, &g) {
-                    let members: Vec<usize> = (i..work.doc.toolpaths.len())
-                        .filter(|k| {
-                            work.doc.toolpaths[*k].group.as_ref() == Some(&g) && work.doc.side().has_toolpath(&work.doc.toolpaths[*k])
-                        })
-                        .collect();
-                    for k in members {
-                        self.toolpath_row(work, ui, k, 22.0, clicked_edit);
-                    }
-                }
-                continue;
-            }
-            self.toolpath_row(work, ui, i, 4.0, clicked_edit);
-        }
-    }
-
-    /// One toolpath's line in the list, set in by `indent`.
-    fn toolpath_row(&mut self, work: &mut Work, ui: &mut Ui, i: usize, indent: f32, clicked_edit: &mut Option<usize>) {
-        if i >= work.doc.toolpaths.len() {
-            return;
-        }
-        let row = ui
-            .horizontal(|ui| {
-                ui.add_space(indent);
-                ui.checkbox(&mut work.doc.toolpaths[i].visible, "");
-                let kind = work.doc.toolpaths[i].op.kind;
-                let (r, kind_resp) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::hover());
-                icons::paint(ui.painter(), r, crate::ui::toolpaths::op_cards::op_icon(kind), true);
-                label_widget(&kind_resp, kind.title());
-                kind_resp.on_hover_text(kind.title());
-                self.toolpath_name(work, ui, i, clicked_edit);
-                allowance_badge(&work.doc, ui, i);
-            })
-            .response;
-        self.tp_list.toolpath_row_drop(ui, &row, i, indent);
-    }
-
-    /// A toolpath's name in its line: clicked to select it, dragged to move it, its menu.
-    fn toolpath_name(&self, work: &mut Work, ui: &mut Ui, i: usize, clicked_edit: &mut Option<usize>) {
-        let name = work.doc.toolpaths[i].op.name.clone();
-        let selected = work.selection.toolpath == Some(i);
-        let behind = self.stale.behind.contains(&i);
-        let colour = if behind {
-            theme::ERROR
-        } else if selected {
-            ACCENT
-        } else {
-            TEXT()
-        };
-        let galley = ui.painter().layout_no_wrap(name.clone(), FontId::proportional(13.5), colour);
-        // Dragged by its name, it moves in the list (and into or out of a group).
-        let (rect, resp) = ui.allocate_exact_size(galley.size() + vec2(6.0, 2.0), Sense::click_and_drag());
-        if resp.drag_started() {
-            egui::DragAndDrop::set_payload(ui.ctx(), i);
-        }
-        if resp.dragged() {
-            ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
-        }
-        if selected {
-            ui.painter().rect_filled(rect, 3.0, theme::ACCENT_SOFT());
-        }
-        ui.painter().galley(rect.min + vec2(3.0, 1.0), galley, TEXT());
-        label_widget(&resp, &name);
-        let resp = if behind {
-            resp.on_hover_text(crate::i18n::tr("Its shapes have changed since it was calculated. Use Recalculate when you're ready."))
-        } else {
-            resp
-        };
-        if resp.clicked() {
-            work.selection.toolpath = Some(i);
-        }
-        if resp.double_clicked() {
-            *clicked_edit = Some(i);
-        }
-        resp.context_menu(|ui| toolpath_group_menu(work, ui, i));
-    }
-}
-
-impl DrawingBoard {
-    /// A sheet's line in the toolpath list: its name and how many toolpaths it has, open when it's
-    /// the sheet shown; a click shows it. True when it's the one shown.
-    fn sheet_header(&mut self, work: &mut Work, model3d: &mut Model3d, ui: &mut Ui, k: usize) -> bool {
-        let active = k == work.doc.active_sheet as usize;
-        let count = work.doc.toolpaths.iter().filter(|t| t.sheet as usize == k).count();
-        let name = work.doc.sheets().name(k);
-        let resp = ui.horizontal(|ui| {
-            let (r, _) = ui.allocate_exact_size(vec2(14.0, 20.0), Sense::hover());
-            let c = r.center();
-            let pts = if active {
-                vec![c + vec2(-4.0, -2.0), c + vec2(4.0, -2.0), c + vec2(0.0, 3.0)]
-            } else {
-                vec![c + vec2(-2.0, -4.0), c + vec2(3.0, 0.0), c + vec2(-2.0, 4.0)]
-            };
-            ui.painter().add(egui::Shape::convex_polygon(pts, if active { ACCENT } else { MUTED() }, Stroke::NONE));
-            let label =
-                ui.add(egui::Label::new(RichText::new(&name).strong().color(if active { ACCENT } else { TEXT() })).sense(Sense::click()));
-            ui.label(RichText::new(format!("({count})")).size(12.0).color(MUTED()));
-            label
-        });
-        let clicked = resp.inner.on_hover_text(crate::i18n::tr("Show this sheet and its toolpaths")).clicked();
-        if clicked && !active {
-            self.show_sheet(work, model3d, k);
-        }
-        active
-    }
-}
-
-impl ToolpathListState {
-    /// Another toolpath dragged over this line: where it would go, and its drop.
-    fn toolpath_row_drop(&mut self, ui: &Ui, row: &egui::Response, i: usize, indent: f32) {
-        // Another toolpath dragged over it: a line where it would go, above or below.
-        if let Some(src) = row.dnd_hover_payload::<usize>() {
-            if *src != i {
-                let below = ui.input(|inp| inp.pointer.hover_pos()).is_some_and(|p| p.y > row.rect.center().y);
-                let y = if below { row.rect.bottom() } else { row.rect.top() };
-                ui.painter().line_segment([pos2(row.rect.left() + indent, y), pos2(row.rect.right(), y)], Stroke::new(2.0, ACCENT));
-            }
-        }
-        if let Some(src) = row.dnd_release_payload::<usize>() {
-            let below = ui.input(|inp| inp.pointer.interact_pos()).is_some_and(|p| p.y > row.rect.center().y);
-            self.drop = Some((*src, crate::ui::toolpaths::tpgroups::TpDrop::Row { target: i, after: below }));
-        }
-    }
 }
 
 /// What the board is made of: one material, painted, plies, or lit from behind.

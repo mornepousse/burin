@@ -9,8 +9,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 /// How often the copy is made when the person hasn't chosen, in seconds.
 const COPY_EVERY_SECONDS: u64 = 120;
+
 /// The copy's file, among the program's own data.
 const COPY_FILE: &str = "recovery.burin";
+
 /// The file beside the copy that holds the path of the project it is a copy of (empty for work
 /// never saved).
 const PROJECT_PATH_FILE: &str = "recovery-path.txt";
@@ -35,33 +37,6 @@ pub(crate) struct RecoveryState {
     written: bool,
     /// The person put off deciding about the last copy: it stays as it is for next time.
     pub left: bool,
-}
-
-pub(crate) fn find(data: &Path) -> Option<Found> {
-    let file = data.join(COPY_FILE);
-    let modified = std::fs::metadata(&file).ok()?.modified().ok()?;
-    let seconds = modified.duration_since(std::time::UNIX_EPOCH).ok()?.as_secs();
-    let project = crate::platform::read_to_string(data.join(PROJECT_PATH_FILE))
-        .ok()
-        .filter(|p| !p.trim().is_empty())
-        .map(|p| PathBuf::from(p.trim()));
-    Some(Found { file, project, saved_at: crate::ui::crash::stamp(seconds) })
-}
-
-pub(crate) fn remove(data: &Path) {
-    let _ = std::fs::remove_file(data.join(COPY_FILE));
-    let _ = std::fs::remove_file(data.join(PROJECT_PATH_FILE));
-}
-
-/// Written beside it first, so that a crash while writing leaves the last good copy.
-pub(crate) fn write(data: &Path, doc: &Doc, project: Option<&Path>) -> Result<(), String> {
-    std::fs::create_dir_all(data).map_err(|e| e.to_string())?;
-    let text = doc.to_text()?;
-    let beside = data.join("recovery.saving");
-    crate::platform::write(&beside, text).map_err(|e| e.to_string())?;
-    std::fs::rename(&beside, data.join(COPY_FILE)).map_err(|e| e.to_string())?;
-    crate::platform::write(data.join(PROJECT_PATH_FILE), project.map_or(String::new(), |p| p.to_string_lossy().to_string()))
-        .map_err(|e| e.to_string())
 }
 
 impl ProjectFiles {
@@ -118,4 +93,31 @@ impl App {
         self.work.notices.status = crate::i18n::tr("Work brought back. Save it to keep it.").into();
         Ok(())
     }
+}
+
+pub(crate) fn find(data: &Path) -> Option<Found> {
+    let file = data.join(COPY_FILE);
+    let modified = std::fs::metadata(&file).ok()?.modified().ok()?;
+    let seconds = modified.duration_since(std::time::UNIX_EPOCH).ok()?.as_secs();
+    let project = crate::platform::read_to_string(data.join(PROJECT_PATH_FILE))
+        .ok()
+        .filter(|p| !p.trim().is_empty())
+        .map(|p| PathBuf::from(p.trim()));
+    Some(Found { file, project, saved_at: crate::ui::crash::stamp(seconds) })
+}
+
+pub(crate) fn remove(data: &Path) {
+    let _ = std::fs::remove_file(data.join(COPY_FILE));
+    let _ = std::fs::remove_file(data.join(PROJECT_PATH_FILE));
+}
+
+/// Written beside it first, so that a crash while writing leaves the last good copy.
+pub(crate) fn write(data: &Path, doc: &Doc, project: Option<&Path>) -> Result<(), String> {
+    std::fs::create_dir_all(data).map_err(|e| e.to_string())?;
+    let text = doc.to_text()?;
+    let beside = data.join("recovery.saving");
+    crate::platform::write(&beside, text).map_err(|e| e.to_string())?;
+    std::fs::rename(&beside, data.join(COPY_FILE)).map_err(|e| e.to_string())?;
+    crate::platform::write(data.join(PROJECT_PATH_FILE), project.map_or(String::new(), |p| p.to_string_lossy().to_string()))
+        .map_err(|e| e.to_string())
 }

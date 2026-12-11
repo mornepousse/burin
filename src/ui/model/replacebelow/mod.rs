@@ -46,19 +46,6 @@ impl ReplaceBelow {
     }
 }
 
-/// The heights with everything under `plane` replaced. With another component, that one shows
-/// wherever the first isn't higher than the plane; otherwise only where the first stood at all.
-fn replaced(heights: &Grid, plane: f64, level: bool, other: Option<&Grid>) -> Grid {
-    let low = plane as f32;
-    let new = |k: usize, h: f32| match other {
-        _ if h >= low && h > 0.0 => h,
-        Some(o) => o.data.get(k).copied().unwrap_or(0.0),
-        None if level && h > 0.0 => low,
-        None => 0.0,
-    };
-    Grid { data: heights.data.iter().enumerate().map(|(k, h)| new(k, *h)).collect(), ..heights.clone() }
-}
-
 impl Model3d {
     pub(crate) fn open_replace_below(&mut self, work: &mut Work, layout: &mut WindowLayout) {
         let comp = match (work.selection.component, work.doc.components.len()) {
@@ -150,4 +137,17 @@ impl Model3d {
         }
         work.dirty = true;
     }
+}
+
+/// The heights with everything under `plane` replaced. With another component, that one shows
+/// wherever the first isn't higher than the plane; otherwise only where the first stood at all.
+fn replaced(heights: &Grid, plane: f64, level: bool, other: Option<&Grid>) -> Grid {
+    let low = plane as f32;
+    let new = |k: usize, h: f32| match other {
+        _ if h >= low && h > 0.0 => h,
+        Some(o) => o.data.get(k).copied().unwrap_or(0.0),
+        None if level && h > 0.0 => low,
+        None => 0.0,
+    };
+    Grid { data: heights.data.iter().enumerate().map(|(k, h)| new(k, *h)).collect(), ..heights.clone() }
 }

@@ -25,15 +25,6 @@ pub(crate) struct TemplateState {
     sizes: Option<Vec<SheetSize>>,
 }
 
-/// The templates kept, by name.
-pub(crate) fn templates() -> Vec<PathBuf> {
-    let Some(entries) = folder().and_then(|f| std::fs::read_dir(f).ok()) else { return Vec::new() };
-    let mut found: Vec<PathBuf> =
-        entries.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("burin"))).collect();
-    found.sort_by_key(|p| p.file_name().map(|n| n.to_string_lossy().to_lowercase()));
-    found
-}
-
 impl ProjectFiles {
     /// Keeps the project as a template of this name: what went wrong otherwise.
     pub(in crate::ui) fn keep_template(&mut self, work: &mut Work, name: &str) -> Result<(), String> {
@@ -169,6 +160,15 @@ impl App {
             Err(e) => self.work.notices.message = Some(e),
         }
     }
+}
+
+/// The templates kept, by name.
+pub(crate) fn templates() -> Vec<PathBuf> {
+    let Some(entries) = folder().and_then(|f| std::fs::read_dir(f).ok()) else { return Vec::new() };
+    let mut found: Vec<PathBuf> =
+        entries.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("burin"))).collect();
+    found.sort_by_key(|p| p.file_name().map(|n| n.to_string_lossy().to_lowercase()));
+    found
 }
 
 /// Where the templates are kept: none in a browser, which has no folders.

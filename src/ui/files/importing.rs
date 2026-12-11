@@ -6,19 +6,18 @@ use std::path::{Path, PathBuf};
 
 /// The pictures Burin reads, by the ends of their names.
 pub(crate) const PICTURES: [&str; 5] = ["png", "jpg", "jpeg", "bmp", "webp"];
+
 /// The drawings, circuit boards apart.
 const DRAWINGS: [&str; 6] = ["svg", "svgz", "dxf", "pdf", "ai", "eps"];
+
 /// The 3D models.
 pub(crate) const MODELS: [&str; 3] = ["stl", "obj", "3mf"];
+
 /// Fonts, and those packed for web pages.
 pub(crate) const FONTS: [&str; 6] = ["ttf", "otf", "ttc", "otc", "woff", "woff2"];
+
 /// Toolpaths made by other programs.
 const TOOLPATHS: [&str; 6] = ["nc", "gcode", "ngc", "tap", "txt", "cnc"];
-
-/// The end of a file's name, in small letters.
-pub(crate) fn ending(path: &Path) -> String {
-    path.extension().map_or(String::new(), |e| e.to_string_lossy().to_ascii_lowercase())
-}
 
 impl App {
     /// The one import button: any file Burin reads, several at once.
@@ -125,4 +124,9 @@ impl App {
             self.work.notices.message = Some(why);
         }
     }
+}
+
+/// The end of a file's name, in small letters.
+pub(crate) fn ending(path: &Path) -> String {
+    path.extension().map_or(String::new(), |e| e.to_string_lossy().to_ascii_lowercase())
 }

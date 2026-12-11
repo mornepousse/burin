@@ -19,6 +19,29 @@ pub(crate) enum TpDrop {
     End,
 }
 
+impl ToolpathListState {
+    pub(crate) fn rename_toolpath_group(&mut self, work: &mut Work, old: &str, new: &str) {
+        let new = new.trim();
+        if new.is_empty() || new == old {
+            return;
+        }
+        // Renamed as another group, it joins it: only with the same tool.
+        if let (Some(a), Some(b)) = (work.doc.toolpath_groups().tool(old, None), work.doc.toolpath_groups().tool(new, None)) {
+            if !a.same_cutter(&b) {
+                work.notices.status =
+                    tf!("{} already holds toolpaths with another tool: a group holds toolpaths with the same tool only.", new);
+                return;
+            }
+        }
+        work.checkpoint();
+        work.doc.toolpath_groups_mut().rename(old, new);
+        if let Some(f) = self.folded.iter_mut().find(|f| *f == old) {
+            *f = new.to_string();
+        }
+        tidy_toolpath_groups(work);
+    }
+}
+
 /// Moves toolpath `src` where it was dropped. The list stays the cutting order, a group's
 /// toolpaths together.
 pub(crate) fn drop_toolpath(work: &mut Work, model3d: &mut Model3d, src: usize, drop: TpDrop) {
@@ -155,27 +178,4 @@ pub(crate) fn delete_toolpath_group(work: &mut Work, model3d: &mut Model3d, name
     work.selection.toolpath = (!work.doc.toolpaths.is_empty()).then(|| members[0].min(work.doc.toolpaths.len() - 1));
     model3d.view.reset_preview();
     work.notices.status = tn!(members.len(), "{} deleted with its {} toolpath.", "{} deleted with its {} toolpaths.", name, members.len());
-}
-
-impl ToolpathListState {
-    pub(crate) fn rename_toolpath_group(&mut self, work: &mut Work, old: &str, new: &str) {
-        let new = new.trim();
-        if new.is_empty() || new == old {
-            return;
-        }
-        // Renamed as another group, it joins it: only with the same tool.
-        if let (Some(a), Some(b)) = (work.doc.toolpath_groups().tool(old, None), work.doc.toolpath_groups().tool(new, None)) {
-            if !a.same_cutter(&b) {
-                work.notices.status =
-                    tf!("{} already holds toolpaths with another tool: a group holds toolpaths with the same tool only.", new);
-                return;
-            }
-        }
-        work.checkpoint();
-        work.doc.toolpath_groups_mut().rename(old, new);
-        if let Some(f) = self.folded.iter_mut().find(|f| *f == old) {
-            *f = new.to_string();
-        }
-        tidy_toolpath_groups(work);
-    }
 }

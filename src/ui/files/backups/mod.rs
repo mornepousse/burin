@@ -47,38 +47,6 @@ pub(crate) struct Version {
     size: u64,
 }
 
-pub(crate) fn load_settings() -> Settings {
-    let text = crate::ui::settings::read("backups.txt").unwrap_or_default();
-    let mut s = Settings::default();
-    for line in text.lines() {
-        match line.split_once('=').map(|(k, v)| (k.trim(), v.trim())) {
-            Some(("on", v)) => s.on = v != "no",
-            Some(("most_mb", v)) => s.most_mb = v.parse().unwrap_or(DEFAULT_MOST_MB).max(1),
-            _ => {}
-        }
-    }
-    s
-}
-
-fn save_settings(s: Settings) {
-    crate::ui::settings::write("backups.txt", format!("on={}\nmost_mb={}\n", if s.on { "yes" } else { "no" }, s.most_mb));
-}
-
-fn folder_for(project: &Path) -> PathBuf {
-    let stem = project.file_stem().map_or_else(|| "project".to_string(), |s| s.to_string_lossy().to_string());
-    project.with_file_name(format!("{stem}-backups"))
-}
-
-/// "5 minutes ago" and the like.
-fn how_long_ago(seconds: u64) -> String {
-    match seconds {
-        s if s < 60 => tr("just now").to_string(),
-        s if s < 3600 => tf!("{} min ago", s / 60),
-        s if s < DAY_SECONDS => tf!("{} h ago", s / 3600),
-        s => tn!(s / DAY_SECONDS, "{} day ago", "{} days ago", s / DAY_SECONDS),
-    }
-}
-
 impl Settings {
     /// Called just before the project's file is written.
     pub(super) fn backup_before_saving(&mut self, path: &Path, new: &[u8]) -> Option<String> {
@@ -161,6 +129,38 @@ impl App {
                 self.files.backups_open = false;
             }
         }
+    }
+}
+
+pub(crate) fn load_settings() -> Settings {
+    let text = crate::ui::settings::read("backups.txt").unwrap_or_default();
+    let mut s = Settings::default();
+    for line in text.lines() {
+        match line.split_once('=').map(|(k, v)| (k.trim(), v.trim())) {
+            Some(("on", v)) => s.on = v != "no",
+            Some(("most_mb", v)) => s.most_mb = v.parse().unwrap_or(DEFAULT_MOST_MB).max(1),
+            _ => {}
+        }
+    }
+    s
+}
+
+fn save_settings(s: Settings) {
+    crate::ui::settings::write("backups.txt", format!("on={}\nmost_mb={}\n", if s.on { "yes" } else { "no" }, s.most_mb));
+}
+
+fn folder_for(project: &Path) -> PathBuf {
+    let stem = project.file_stem().map_or_else(|| "project".to_string(), |s| s.to_string_lossy().to_string());
+    project.with_file_name(format!("{stem}-backups"))
+}
+
+/// "5 minutes ago" and the like.
+fn how_long_ago(seconds: u64) -> String {
+    match seconds {
+        s if s < 60 => tr("just now").to_string(),
+        s if s < 3600 => tf!("{} min ago", s / 60),
+        s if s < DAY_SECONDS => tf!("{} h ago", s / 3600),
+        s => tn!(s / DAY_SECONDS, "{} day ago", "{} days ago", s / DAY_SECONDS),
     }
 }
 

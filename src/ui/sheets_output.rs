@@ -7,6 +7,7 @@ use crate::ui::app::*;
 use crate::ui::toolpaths::machines::MachinesState;
 
 type MovesWithArcs = (Vec<Move>, Option<Vec<crate::cam::arcs::Step>>, Option<toolpath::SlowMoves>);
+
 /// A toolpath's moves as they go in a machine file, and its exact arcs when it keeps them.
 type MovesAndArcs = (Vec<Move>, Option<Vec<crate::cam::arcs::Step>>);
 
@@ -63,86 +64,6 @@ impl DrawingBoard {
         }
         work.dirty = true;
     }
-}
-
-/// Moves the chosen shapes to another sheet, keeping where they are on it.
-pub(super) fn move_selected_to_sheet(work: &mut Work, sheet: usize) {
-    if work.selection.shapes.is_empty() || sheet >= work.doc.sheets().count() || sheet == work.doc.active_sheet as usize {
-        return;
-    }
-    work.checkpoint();
-    let chosen = work.selection.shapes.clone();
-    for v in work.doc.vectors.iter_mut().filter(|v| chosen.contains(&v.id)) {
-        v.sheet = sheet as u8;
-    }
-    work.selection.shapes.clear();
-    work.dirty = true;
-}
-
-/// Moves toolpath `i` to another sheet, out of its group (a group stays on its sheet). On a
-/// sheet whose material differs its moves are behind: Recalculate works them out there.
-pub(super) fn move_toolpath_to_sheet(work: &mut Work, i: usize, sheet: usize) {
-    if i >= work.doc.toolpaths.len() || sheet >= work.doc.sheets().count() || work.doc.toolpaths[i].sheet as usize == sheet {
-        return;
-    }
-    work.checkpoint();
-    let from = work.doc.toolpaths[i].sheet as usize;
-    let t = &mut work.doc.toolpaths[i];
-    t.sheet = sheet as u8;
-    t.group = None;
-    let name = t.op.name.clone();
-    let same = serde_json::to_string(work.doc.sheets().job(from)).ok() == serde_json::to_string(work.doc.sheets().job(sheet)).ok();
-    work.selection.toolpath = None;
-    work.notices.status = if same {
-        tf!("{} moved to {}.", name, work.doc.sheets().name(sheet))
-    } else {
-        tf!("{} moved to {}, whose material differs: recalculate it there before saving.", name, work.doc.sheets().name(sheet))
-    };
-    work.dirty = true;
-}
-
-/// Moves toolpath `i` to the other face of a two-sided job, out of its group. Each face is
-/// drawn as seen from its own side, so the moves stay where they are on the screen.
-pub(super) fn move_toolpath_to_other_face(work: &mut Work, i: usize) {
-    if i >= work.doc.toolpaths.len() || !work.doc.job.two_sided {
-        return;
-    }
-    work.checkpoint();
-    let t = &mut work.doc.toolpaths[i];
-    t.face = 1 - t.face.min(1);
-    t.group = None;
-    let (name, face) = (t.op.name.clone(), t.face);
-    work.selection.toolpath = None;
-    work.notices.status = if face == 0 { tf!("{} moved to the top face.", name) } else { tf!("{} moved to the bottom face.", name) };
-    work.dirty = true;
-}
-
-/// Fast moves go round the no-go zones: within each toolpath, and from one toolpath to the
-/// next, clear of the larger of the two tools. Paths kept as exact arcs stay as they are.
-fn routes_round_no_go(doc: &Doc, chosen: &[&Toolpath], routes: Vec<MovesAndArcs>) -> Vec<MovesAndArcs> {
-    let mut routes = routes;
-    if !doc.no_go.is_empty() {
-        for k in 0..routes.len() {
-            if routes[k].1.is_some() {
-                continue;
-            }
-            let dia = chosen[k].op.tool.dia.max(if k > 0 { chosen[k - 1].op.tool.dia } else { 0.0 });
-            let loops = doc.zone_loops(dia);
-            let mut moves = crate::project::toolpaths::detour(&routes[k].0, &loops);
-            if let (Some(prev), Some(first)) = (k.checked_sub(1).and_then(|j| routes[j].0.last().copied()), moves.first().copied()) {
-                if first.rapid {
-                    let z = prev.p[2].max(first.p[2]);
-                    let link: Vec<Move> = crate::project::toolpaths::way_round([prev.p[0], prev.p[1]], [first.p[0], first.p[1]], &loops)
-                        .into_iter()
-                        .map(|q| Move { p: [q[0], q[1], z], rapid: true, join: false })
-                        .collect();
-                    moves.splice(0..0, link);
-                }
-            }
-            routes[k].0 = moves;
-        }
-    }
-    routes
 }
 
 impl MachineFiles {
@@ -336,6 +257,86 @@ impl OutputState {
             })
             .collect()
     }
+}
+
+/// Moves the chosen shapes to another sheet, keeping where they are on it.
+pub(super) fn move_selected_to_sheet(work: &mut Work, sheet: usize) {
+    if work.selection.shapes.is_empty() || sheet >= work.doc.sheets().count() || sheet == work.doc.active_sheet as usize {
+        return;
+    }
+    work.checkpoint();
+    let chosen = work.selection.shapes.clone();
+    for v in work.doc.vectors.iter_mut().filter(|v| chosen.contains(&v.id)) {
+        v.sheet = sheet as u8;
+    }
+    work.selection.shapes.clear();
+    work.dirty = true;
+}
+
+/// Moves toolpath `i` to another sheet, out of its group (a group stays on its sheet). On a
+/// sheet whose material differs its moves are behind: Recalculate works them out there.
+pub(super) fn move_toolpath_to_sheet(work: &mut Work, i: usize, sheet: usize) {
+    if i >= work.doc.toolpaths.len() || sheet >= work.doc.sheets().count() || work.doc.toolpaths[i].sheet as usize == sheet {
+        return;
+    }
+    work.checkpoint();
+    let from = work.doc.toolpaths[i].sheet as usize;
+    let t = &mut work.doc.toolpaths[i];
+    t.sheet = sheet as u8;
+    t.group = None;
+    let name = t.op.name.clone();
+    let same = serde_json::to_string(work.doc.sheets().job(from)).ok() == serde_json::to_string(work.doc.sheets().job(sheet)).ok();
+    work.selection.toolpath = None;
+    work.notices.status = if same {
+        tf!("{} moved to {}.", name, work.doc.sheets().name(sheet))
+    } else {
+        tf!("{} moved to {}, whose material differs: recalculate it there before saving.", name, work.doc.sheets().name(sheet))
+    };
+    work.dirty = true;
+}
+
+/// Moves toolpath `i` to the other face of a two-sided job, out of its group. Each face is
+/// drawn as seen from its own side, so the moves stay where they are on the screen.
+pub(super) fn move_toolpath_to_other_face(work: &mut Work, i: usize) {
+    if i >= work.doc.toolpaths.len() || !work.doc.job.two_sided {
+        return;
+    }
+    work.checkpoint();
+    let t = &mut work.doc.toolpaths[i];
+    t.face = 1 - t.face.min(1);
+    t.group = None;
+    let (name, face) = (t.op.name.clone(), t.face);
+    work.selection.toolpath = None;
+    work.notices.status = if face == 0 { tf!("{} moved to the top face.", name) } else { tf!("{} moved to the bottom face.", name) };
+    work.dirty = true;
+}
+
+/// Fast moves go round the no-go zones: within each toolpath, and from one toolpath to the
+/// next, clear of the larger of the two tools. Paths kept as exact arcs stay as they are.
+fn routes_round_no_go(doc: &Doc, chosen: &[&Toolpath], routes: Vec<MovesAndArcs>) -> Vec<MovesAndArcs> {
+    let mut routes = routes;
+    if !doc.no_go.is_empty() {
+        for k in 0..routes.len() {
+            if routes[k].1.is_some() {
+                continue;
+            }
+            let dia = chosen[k].op.tool.dia.max(if k > 0 { chosen[k - 1].op.tool.dia } else { 0.0 });
+            let loops = doc.zone_loops(dia);
+            let mut moves = crate::project::toolpaths::detour(&routes[k].0, &loops);
+            if let (Some(prev), Some(first)) = (k.checked_sub(1).and_then(|j| routes[j].0.last().copied()), moves.first().copied()) {
+                if first.rapid {
+                    let z = prev.p[2].max(first.p[2]);
+                    let link: Vec<Move> = crate::project::toolpaths::way_round([prev.p[0], prev.p[1]], [first.p[0], first.p[1]], &loops)
+                        .into_iter()
+                        .map(|q| Move { p: [q[0], q[1], z], rapid: true, join: false })
+                        .collect();
+                    moves.splice(0..0, link);
+                }
+            }
+            routes[k].0 = moves;
+        }
+    }
+    routes
 }
 
 /// The toolpaths with their routes, as the writers of machine files take them.

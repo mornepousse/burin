@@ -13,6 +13,16 @@ mod window;
 
 pub(crate) use plates_form::PlatesForm;
 
+impl ShapeWindows {
+    pub(in crate::ui) fn open_plates(&mut self, work: &mut Work) {
+        if work.selection.shapes.is_empty() {
+            work.notices.status = tr("Select the design of one plate first.").into();
+            return;
+        }
+        self.plates = Some(PlatesForm::new(work.chosen_vectors()));
+    }
+}
+
 impl App {
     /// Lays the plates out and fills their texts, or says why it can't.
     pub(crate) fn make_plates(&mut self, f: &PlatesForm) -> Result<(), String> {
@@ -24,16 +34,6 @@ impl App {
         self.work.notices.status = tn!(count, "{} plate made.", "{} plates made.", count);
         self.machining.note_changed_shapes(&mut self.work, &self.drawing);
         Ok(())
-    }
-}
-
-impl ShapeWindows {
-    pub(in crate::ui) fn open_plates(&mut self, work: &mut Work) {
-        if work.selection.shapes.is_empty() {
-            work.notices.status = tr("Select the design of one plate first.").into();
-            return;
-        }
-        self.plates = Some(PlatesForm::new(work.chosen_vectors()));
     }
 }
 

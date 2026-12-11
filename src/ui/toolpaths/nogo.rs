@@ -13,18 +13,6 @@ use crate::ui::dialog;
 use crate::ui::drawing::canvas::View2dState;
 use egui::RichText;
 
-/// Makes the selected closed shapes no-go zones, in place of any there were.
-fn zones_from_selection(work: &mut Work) {
-    let paths: Vec<Path> = work.selected_paths().into_iter().filter(|p| p.closed && p.pts.len() >= 3).collect();
-    if paths.is_empty() {
-        work.notices.status = tr("Select closed shapes first: the outlines of the clamps or fixtures.").into();
-        return;
-    }
-    work.checkpoint();
-    work.notices.status = tn!(paths.len(), "{} no-go zone.", "{} no-go zones.", paths.len());
-    work.doc.no_go = paths;
-}
-
 impl Machining {
     pub(crate) fn no_go_window(&mut self, work: &mut Work, layout: &WindowLayout, ctx: &egui::Context) {
         if !self.no_go_open {
@@ -88,4 +76,16 @@ impl View2dState {
             }
         }
     }
+}
+
+/// Makes the selected closed shapes no-go zones, in place of any there were.
+fn zones_from_selection(work: &mut Work) {
+    let paths: Vec<Path> = work.selected_paths().into_iter().filter(|p| p.closed && p.pts.len() >= 3).collect();
+    if paths.is_empty() {
+        work.notices.status = tr("Select closed shapes first: the outlines of the clamps or fixtures.").into();
+        return;
+    }
+    work.checkpoint();
+    work.notices.status = tn!(paths.len(), "{} no-go zone.", "{} no-go zones.", paths.len());
+    work.doc.no_go = paths;
 }

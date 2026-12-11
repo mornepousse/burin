@@ -53,36 +53,6 @@ pub(super) struct PaletteState {
     pub action: Option<crate::ui::keys::Action>,
 }
 
-/// Every command with what it's called.
-fn commands() -> Vec<(Command, String)> {
-    let mut out: Vec<(Command, String)> =
-        crate::ui::keys::all_actions().map(|a| (Command::Act(a), crate::ui::keys::action_name(a).to_string())).collect();
-    out.extend(TOOLPATH_KINDS.iter().map(|k| (Command::Toolpath(*k), k.title().to_string())));
-    out.push((Command::Workspace(Persona::Design), tr("Design").to_string()));
-    out.push((Command::Workspace(Persona::Machining), tr("Machining").to_string()));
-    out.push((Command::Preview, tr("Preview toolpaths").to_string()));
-    out.push((Command::SaveToolpaths, tr("Save toolpaths").to_string()));
-    out.push((Command::RecalculateAll, tr("Recalculate all toolpaths").to_string()));
-    out.push((Command::AboutImport, tr("About the import").to_string()));
-    out
-}
-
-/// The commands whose name, or other words for it, hold every word typed, those starting with the first word first.
-fn matching(query: &str) -> Vec<(Command, String)> {
-    let words: Vec<String> = plain(query).split_whitespace().map(String::from).collect();
-    let mut found: Vec<(bool, Command, String)> = commands()
-        .into_iter()
-        .filter(|(command, name)| {
-            let more = if let Command::Act(a) = command { crate::ui::keys::search_words(*a) } else { "" };
-            let name = plain(&format!("{name} {more}"));
-            words.iter().all(|w| name.contains(w.as_str()))
-        })
-        .map(|(c, name)| (words.first().is_some_and(|w| plain(&name).starts_with(w.as_str())), c, name))
-        .collect();
-    found.sort_by_key(|f| !f.0);
-    found.into_iter().map(|(_, c, n)| (c, n)).collect()
-}
-
 impl PaletteState {
     /// The keys of the command search: Up and Down move the chosen line among the `found` shown.
     /// Returns whether Enter and Escape were pressed.
@@ -167,6 +137,36 @@ impl App {
             self.run_command(command);
         }
     }
+}
+
+/// Every command with what it's called.
+fn commands() -> Vec<(Command, String)> {
+    let mut out: Vec<(Command, String)> =
+        crate::ui::keys::all_actions().map(|a| (Command::Act(a), crate::ui::keys::action_name(a).to_string())).collect();
+    out.extend(TOOLPATH_KINDS.iter().map(|k| (Command::Toolpath(*k), k.title().to_string())));
+    out.push((Command::Workspace(Persona::Design), tr("Design").to_string()));
+    out.push((Command::Workspace(Persona::Machining), tr("Machining").to_string()));
+    out.push((Command::Preview, tr("Preview toolpaths").to_string()));
+    out.push((Command::SaveToolpaths, tr("Save toolpaths").to_string()));
+    out.push((Command::RecalculateAll, tr("Recalculate all toolpaths").to_string()));
+    out.push((Command::AboutImport, tr("About the import").to_string()));
+    out
+}
+
+/// The commands whose name, or other words for it, hold every word typed, those starting with the first word first.
+fn matching(query: &str) -> Vec<(Command, String)> {
+    let words: Vec<String> = plain(query).split_whitespace().map(String::from).collect();
+    let mut found: Vec<(bool, Command, String)> = commands()
+        .into_iter()
+        .filter(|(command, name)| {
+            let more = if let Command::Act(a) = command { crate::ui::keys::search_words(*a) } else { "" };
+            let name = plain(&format!("{name} {more}"));
+            words.iter().all(|w| name.contains(w.as_str()))
+        })
+        .map(|(c, name)| (words.first().is_some_and(|w| plain(&name).starts_with(w.as_str())), c, name))
+        .collect();
+    found.sort_by_key(|f| !f.0);
+    found.into_iter().map(|(_, c, n)| (c, n)).collect()
 }
 
 /// Letters without their accents and in small case, so "decaler" finds "Décaler".

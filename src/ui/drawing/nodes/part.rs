@@ -16,11 +16,6 @@ pub(crate) enum Become {
     Smooth,
 }
 
-/// What a part can become, with the pictures and names.
-pub(crate) fn becomes() -> [(Become, Icon, &'static str); 2] {
-    [(Become::Arc, Icon::Arc, tr("Turn this part into an arc")), (Become::Smooth, Icon::Smooth, tr("Smooth this part"))]
-}
-
 impl DrawingBoard {
     /// Makes the parts of lines between the picked points arcs, or smooths them.
     pub(in crate::ui) fn change_parts(&mut self, work: &mut Work, fit: &CurveFitState, into: Become) {
@@ -54,6 +49,11 @@ impl Tool2 {
         let shapes = &work.doc.vectors;
         self.picked_parts(work).into_iter().filter(|p| p.points_inside(shapes) > 0).filter_map(|p| p.line(shapes)).collect()
     }
+}
+
+/// What a part can become, with the pictures and names.
+pub(crate) fn becomes() -> [(Become, Icon, &'static str); 2] {
+    [(Become::Arc, Icon::Arc, tr("Turn this part into an arc")), (Become::Smooth, Icon::Smooth, tr("Smooth this part"))]
 }
 
 /// A line's points with one part changed, and what to say of it.

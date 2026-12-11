@@ -10,15 +10,19 @@ use std::path::{Path, PathBuf};
 /// Set in the context's data when the list of fonts asks for a font's file.
 const WANTED: &str = "font-file-wanted";
 
-/// The button that asks for a font's file. True when it was clicked.
-pub(super) fn font_file_button(ui: &mut egui::Ui) -> bool {
-    let asked = crate::ui::worded_button(ui, true, crate::ui::icons::Icon::Import, tr("Add a font file..."))
-        .on_hover_text(tr("A TTF, OTF or WOFF file: Burin keeps it and lists it with the others, without installing it on the computer."))
-        .clicked();
-    if asked {
-        ui.data_mut(|d| d.insert_temp(egui::Id::unique(WANTED), true));
+impl LeftForm {
+    /// Adds a font's file to the list of fonts, and writes the text being drawn in it.
+    pub(in crate::ui) fn import_font(&mut self, work: &mut Work, path: &Path) -> Result<(), String> {
+        let bytes = crate::platform::read(path).map_err(|e| tf!("Could not open {}: {e}", path.display()))?;
+        let name = path.file_name().map_or_else(String::new, |n| n.to_string_lossy().to_string());
+        use_added_fonts();
+        let family = fonts::add_font(&name, bytes)?;
+        if let LeftForm::Draw(f) = self {
+            f.text_style.font = family.clone();
+        }
+        work.notices.status = tf!("The font {} is in the list of fonts.", family);
+        Ok(())
     }
-    asked
 }
 
 impl App {
@@ -33,19 +37,15 @@ impl App {
     }
 }
 
-impl LeftForm {
-    /// Adds a font's file to the list of fonts, and writes the text being drawn in it.
-    pub(in crate::ui) fn import_font(&mut self, work: &mut Work, path: &Path) -> Result<(), String> {
-        let bytes = crate::platform::read(path).map_err(|e| tf!("Could not open {}: {e}", path.display()))?;
-        let name = path.file_name().map_or_else(String::new, |n| n.to_string_lossy().to_string());
-        use_added_fonts();
-        let family = fonts::add_font(&name, bytes)?;
-        if let LeftForm::Draw(f) = self {
-            f.text_style.font = family.clone();
-        }
-        work.notices.status = tf!("The font {} is in the list of fonts.", family);
-        Ok(())
+/// The button that asks for a font's file. True when it was clicked.
+pub(super) fn font_file_button(ui: &mut egui::Ui) -> bool {
+    let asked = crate::ui::worded_button(ui, true, crate::ui::icons::Icon::Import, tr("Add a font file..."))
+        .on_hover_text(tr("A TTF, OTF or WOFF file: Burin keeps it and lists it with the others, without installing it on the computer."))
+        .clicked();
+    if asked {
+        ui.data_mut(|d| d.insert_temp(egui::Id::unique(WANTED), true));
     }
+    asked
 }
 
 /// Has the fonts added to Burin listed with the computer's: before any font is asked for.

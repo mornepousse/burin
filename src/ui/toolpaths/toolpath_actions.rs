@@ -11,67 +11,6 @@ use crate::ui::toolpaths::toolpath_ops::{delete_toolpath, duplicate_toolpath};
 use crate::ui::{bold, icon_button, icon_row, label_widget, wood_block};
 use egui::{vec2, RichText, Sense, Ui};
 
-impl App {
-    /// The panel's material summary and toolpath tools.
-    pub(super) fn toolpath_ops(&mut self, ui: &mut Ui) {
-        let width = ui.available_width();
-        egui::Frame::new().inner_margin(egui::Margin { left: 14, right: 8, top: 10, bottom: 8 }).show(ui, |ui| {
-            ui.set_width(width - 22.0);
-            ui.spacing_mut().item_spacing.y = 4.0;
-            self.machining.material_summary(&self.work.doc, ui, width);
-            ui.add_space(2.0);
-            heights_note(&self.work.doc, ui);
-            ui.add_space(theme::GAP_SECTION);
-            if self.layout.section_open(ui, crate::i18n::tr("New Toolpath")) {
-                self.machining.new_toolpath_icons(&mut self.work, &mut self.drawing.pictures, ui);
-            }
-            // The tools for toolpaths already made, in blue.
-            crate::ui::icons::set_tint(Some(theme::HUE_BLUE()));
-            self.toolpath_tool_icons(ui);
-        });
-    }
-
-    /// The tools for toolpaths already made.
-    fn toolpath_tool_icons(&mut self, ui: &mut Ui) {
-        let some = self.work.selection.toolpath.is_some();
-        let any = !self.work.doc.toolpaths.is_empty();
-        icon_row(ui, |ui| {
-            if icon_button(ui, Icon::Tools, crate::i18n::tr("Tool list"), true, false).clicked() {
-                self.machining.tool_list.open_tool_list(&self.work.doc, None);
-            }
-            if icon_button(ui, Icon::Edit, crate::i18n::tr("Edit toolpath"), some, false).clicked() {
-                self.machining.edit_toolpath(&mut self.work);
-            }
-            if icon_button(ui, Icon::Duplicate, crate::i18n::tr("Copy toolpath"), some, false).clicked() {
-                duplicate_toolpath(&mut self.work);
-            }
-            if icon_button(ui, Icon::BlockCopy, crate::i18n::tr("Copy Toolpaths in a Grid"), any, self.machining.tp_tools.array.is_some())
-                .clicked()
-            {
-                self.machining.tp_tools.open_array_form(&self.work.doc);
-            }
-            if icon_button(ui, Icon::Trash, crate::i18n::tr("Delete toolpath"), some, false).clicked() {
-                delete_toolpath(&mut self.work);
-            }
-            if icon_button(ui, Icon::Clock, crate::i18n::tr("Machining time"), any, false).clicked() {
-                self.machining.time_open = true;
-            }
-        });
-        icon_row(ui, |ui| {
-            if icon_button(ui, Icon::Preview, crate::i18n::tr("Preview toolpaths"), true, false).clicked() {
-                self.machining.right = RightMode::Preview;
-                self.layout.view3d = true;
-            }
-            if icon_button(ui, Icon::Recalc, crate::i18n::tr("Recalculate all toolpaths"), any, false).clicked() {
-                self.machining.recalculate_all(&mut self.work, &mut self.model3d);
-            }
-            if icon_button(ui, Icon::SaveTp, crate::i18n::tr("Save toolpaths"), true, false).clicked() {
-                self.machining.right = RightMode::Save;
-            }
-        });
-    }
-}
-
 impl Machining {
     /// One card for the material: the slab with its zero, then its size and the zero's place.
     fn material_summary(&mut self, doc: &Doc, ui: &mut Ui, width: f32) {
@@ -155,6 +94,67 @@ impl Machining {
                 if icon_button(ui, icon, tip, true, false).clicked() {
                     self.start_op(work, pictures, kind);
                 }
+            }
+        });
+    }
+}
+
+impl App {
+    /// The panel's material summary and toolpath tools.
+    pub(super) fn toolpath_ops(&mut self, ui: &mut Ui) {
+        let width = ui.available_width();
+        egui::Frame::new().inner_margin(egui::Margin { left: 14, right: 8, top: 10, bottom: 8 }).show(ui, |ui| {
+            ui.set_width(width - 22.0);
+            ui.spacing_mut().item_spacing.y = 4.0;
+            self.machining.material_summary(&self.work.doc, ui, width);
+            ui.add_space(2.0);
+            heights_note(&self.work.doc, ui);
+            ui.add_space(theme::GAP_SECTION);
+            if self.layout.section_open(ui, crate::i18n::tr("New Toolpath")) {
+                self.machining.new_toolpath_icons(&mut self.work, &mut self.drawing.pictures, ui);
+            }
+            // The tools for toolpaths already made, in blue.
+            crate::ui::icons::set_tint(Some(theme::HUE_BLUE()));
+            self.toolpath_tool_icons(ui);
+        });
+    }
+
+    /// The tools for toolpaths already made.
+    fn toolpath_tool_icons(&mut self, ui: &mut Ui) {
+        let some = self.work.selection.toolpath.is_some();
+        let any = !self.work.doc.toolpaths.is_empty();
+        icon_row(ui, |ui| {
+            if icon_button(ui, Icon::Tools, crate::i18n::tr("Tool list"), true, false).clicked() {
+                self.machining.tool_list.open_tool_list(&self.work.doc, None);
+            }
+            if icon_button(ui, Icon::Edit, crate::i18n::tr("Edit toolpath"), some, false).clicked() {
+                self.machining.edit_toolpath(&mut self.work);
+            }
+            if icon_button(ui, Icon::Duplicate, crate::i18n::tr("Copy toolpath"), some, false).clicked() {
+                duplicate_toolpath(&mut self.work);
+            }
+            if icon_button(ui, Icon::BlockCopy, crate::i18n::tr("Copy Toolpaths in a Grid"), any, self.machining.tp_tools.array.is_some())
+                .clicked()
+            {
+                self.machining.tp_tools.open_array_form(&self.work.doc);
+            }
+            if icon_button(ui, Icon::Trash, crate::i18n::tr("Delete toolpath"), some, false).clicked() {
+                delete_toolpath(&mut self.work);
+            }
+            if icon_button(ui, Icon::Clock, crate::i18n::tr("Machining time"), any, false).clicked() {
+                self.machining.time_open = true;
+            }
+        });
+        icon_row(ui, |ui| {
+            if icon_button(ui, Icon::Preview, crate::i18n::tr("Preview toolpaths"), true, false).clicked() {
+                self.machining.right = RightMode::Preview;
+                self.layout.view3d = true;
+            }
+            if icon_button(ui, Icon::Recalc, crate::i18n::tr("Recalculate all toolpaths"), any, false).clicked() {
+                self.machining.recalculate_all(&mut self.work, &mut self.model3d);
+            }
+            if icon_button(ui, Icon::SaveTp, crate::i18n::tr("Save toolpaths"), true, false).clicked() {
+                self.machining.right = RightMode::Save;
             }
         });
     }

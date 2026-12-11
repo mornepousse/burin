@@ -5,15 +5,6 @@ use crate::project::{Doc, Toolpath};
 use crate::ui::app::*;
 use std::hash::{Hash, Hasher};
 
-pub(crate) fn set_group_optimized(work: &mut Work, name: &str, on: bool) {
-    if work.doc.toolpath_groups().is_optimized(name) == on {
-        return;
-    }
-    work.checkpoint();
-    work.doc.toolpath_groups_mut().set_optimized(name, on);
-    work.dirty = true;
-}
-
 impl MachineFiles {
     /// The toolpaths going in the machine file with the optimised groups put in order: in each
     /// such group, the toolpaths of one kind (same cutter and rates) are cut together, the nearest
@@ -48,4 +39,13 @@ impl MachineFiles {
         *self.optimized.borrow_mut() = Some((key, list.clone()));
         Some(list)
     }
+}
+
+pub(crate) fn set_group_optimized(work: &mut Work, name: &str, on: bool) {
+    if work.doc.toolpath_groups().is_optimized(name) == on {
+        return;
+    }
+    work.checkpoint();
+    work.doc.toolpath_groups_mut().set_optimized(name, on);
+    work.dirty = true;
 }

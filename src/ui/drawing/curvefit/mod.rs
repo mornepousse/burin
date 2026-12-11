@@ -14,36 +14,6 @@ pub(crate) use state::CurveFitState;
 pub(in crate::ui::drawing) mod smoothing;
 mod state;
 
-impl App {
-    pub(crate) fn curve_fit_window(&mut self, ctx: &egui::Context) {
-        if !self.shape_windows.curve_fit.open {
-            self.shape_windows.curve_fit.preview = None;
-            return;
-        }
-        self.shape_windows.curve_fit.refresh_smoothing(&self.work);
-        let mut open = true;
-        let mut apply = false;
-        dialog::tool_window(ctx, tr("Smooth Shapes"), "curve-fit", &mut open).default_width(360.0).show(ctx, |ui| {
-            self.shape_windows.curve_fit.curve_fit_settings(&self.work, ui);
-            ui.add_space(6.0);
-            let some = self.shape_windows.curve_fit.smoothing_result(&self.work, ui);
-            ui.add_space(4.0);
-            apply = ui.add_enabled(some, egui::Button::new(tr("Apply"))).clicked();
-        });
-        if apply {
-            self.apply_smoothing();
-        }
-        self.shape_windows.curve_fit.open = open;
-    }
-
-    /// Puts what smoothing makes in place of the chosen shapes, or beside them.
-    pub(crate) fn apply_smoothing(&mut self) {
-        if self.shape_windows.curve_fit.put_smoothing(&mut self.work) {
-            self.machining.note_changed_shapes(&mut self.work, &self.drawing);
-        }
-    }
-}
-
 impl CurveFitState {
     /// Opens the window, on the drawing.
     pub(in crate::ui) fn open_curve_fit(&mut self, layout: &mut WindowLayout) {
@@ -118,5 +88,35 @@ impl CurveFitState {
             );
         }
         some
+    }
+}
+
+impl App {
+    pub(crate) fn curve_fit_window(&mut self, ctx: &egui::Context) {
+        if !self.shape_windows.curve_fit.open {
+            self.shape_windows.curve_fit.preview = None;
+            return;
+        }
+        self.shape_windows.curve_fit.refresh_smoothing(&self.work);
+        let mut open = true;
+        let mut apply = false;
+        dialog::tool_window(ctx, tr("Smooth Shapes"), "curve-fit", &mut open).default_width(360.0).show(ctx, |ui| {
+            self.shape_windows.curve_fit.curve_fit_settings(&self.work, ui);
+            ui.add_space(6.0);
+            let some = self.shape_windows.curve_fit.smoothing_result(&self.work, ui);
+            ui.add_space(4.0);
+            apply = ui.add_enabled(some, egui::Button::new(tr("Apply"))).clicked();
+        });
+        if apply {
+            self.apply_smoothing();
+        }
+        self.shape_windows.curve_fit.open = open;
+    }
+
+    /// Puts what smoothing makes in place of the chosen shapes, or beside them.
+    pub(crate) fn apply_smoothing(&mut self) {
+        if self.shape_windows.curve_fit.put_smoothing(&mut self.work) {
+            self.machining.note_changed_shapes(&mut self.work, &self.drawing);
+        }
     }
 }
