@@ -1,6 +1,7 @@
 //! Rounding a corner under a click: finding the corner, working out the fillet, showing it beforehand.
 
 use crate::geom::{self, corner_points, round_corner, FilletKind, P};
+use crate::project::constraints::hold_fillet;
 use crate::project::Prim;
 use crate::ui::app::*;
 
@@ -19,7 +20,7 @@ impl App {
     pub(crate) fn fillet_at(&mut self, at: P, reach: f64, radius: f64, kind: FilletKind) -> bool {
         let done = self.keep_rules(|a| a.fillet_inner(at, reach, radius, kind));
         if let Some((id, start, end)) = self.rules.new_fillet.take() {
-            self.hold_fillet(id, start, end);
+            hold_fillet(&mut self.doc, id, start, end);
         }
         done
     }

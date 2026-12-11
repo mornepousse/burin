@@ -7,6 +7,7 @@
 
 use crate::formula::{filled, placeholders, read_data, Variable, DATA_MARK};
 use crate::i18n::tr;
+use crate::project::constraints::add_rules_for;
 use crate::project::Vector;
 use crate::ui::app::*;
 use crate::ui::drawing::codes::series::{make_one_size, wrong_code};
@@ -155,7 +156,7 @@ impl App {
             self.doc.sort_out_copied_pieces(&pairs.iter().map(|p| p.1).collect::<Vec<_>>());
             self.doc.join_copies_to_toolpaths(&pairs);
         }
-        if !self.add_rules_for(new_rules, &new_ids) {
+        if !add_rules_for(&mut self.doc, new_rules, &new_ids) {
             self.do_undo();
             return Err(tr("The copies' dimensions can't all be met with these values.").into());
         }
@@ -185,7 +186,7 @@ impl App {
         data: &CopyData,
         count: usize,
     ) -> Result<(Vec<Vector>, Vec<crate::formula::Context>), String> {
-        let base = self.formula_context();
+        let base = self.doc.formula_context();
         // The shapes' size, for a step given as the space between copies.
         let size = self.selected_bbox().map_or([0.0, 0.0], |(lo, hi)| [hi[0] - lo[0], hi[1] - lo[1]]);
         let cols = f.cols.max(1);
@@ -273,7 +274,7 @@ impl App {
                     let shown = crate::formula::evaluate(&r.formula, context)
                         .map_err(|e| tf!("{} ({}): {}", r.kind.name(), r.formula, e.text()))?;
                     // An angle typed as seen at its corner, counted as the rule counts it.
-                    copy.value = self.rule_value(r, shown);
+                    copy.value = r.rule_value(&self.doc, shown);
                     copy.formula.clear();
                 }
                 new_rules.push(copy);

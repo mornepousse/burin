@@ -54,6 +54,23 @@ impl Vector {
         !self.members.is_empty()
     }
 
+    /// What kind of shape it is, in a word.
+    pub fn kind_name(&self) -> &'static str {
+        match self.prim.kind() {
+            Prim::Circle { .. } => crate::base::i18n::tr("Circle"),
+            Prim::Ellipse { .. } => crate::base::i18n::tr("Ellipse"),
+            Prim::Rect { .. } => crate::base::i18n::tr("Rectangle"),
+            Prim::Polygon { .. } => crate::base::i18n::tr("Polygon"),
+            Prim::Star { .. } => crate::base::i18n::tr("Star"),
+            Prim::Arc { .. } => crate::base::i18n::tr("Arc"),
+            Prim::Text { .. } => crate::base::i18n::tr("Text"),
+            Prim::Code { code, .. } => code.kind.name(),
+            Prim::Bezier { .. } => crate::base::i18n::tr("Curve"),
+            _ if self.paths.first().is_some_and(|p| p.closed) => crate::base::i18n::tr("Shape"),
+            _ => crate::base::i18n::tr("Line"),
+        }
+    }
+
     /// The outline of all it covers, as one: overlapping letters of a text, or shapes of a group,
     /// welded, each keeping its own insides.
     pub fn solid_outline(&self) -> Vec<Path> {

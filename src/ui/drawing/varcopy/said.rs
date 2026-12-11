@@ -35,7 +35,7 @@ impl App {
         texts.dedup();
         let (names, lines) = read_data(&f.data, f.titles);
         let data = CopyData { names, lines, data_names: self.data_names(), titles: f.titles };
-        let base = self.formula_context();
+        let base = self.doc.formula_context();
         let (first, last) = (usize::from(!f.fill_original), f.count());
         if last < first {
             return Vec::new();

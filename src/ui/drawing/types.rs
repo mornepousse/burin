@@ -6,14 +6,6 @@ pub(crate) use super::class::Class;
 pub(crate) use super::drag::Drag;
 pub(crate) use super::nest_where::Where;
 
-/// Which way a dimension between two points is measured.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum DimMode {
-    Smart,
-    Horizontal,
-    Vertical,
-}
-
 /// The sheet nesting lays the parts out on.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub enum OnSheet {

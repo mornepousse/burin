@@ -1,10 +1,8 @@
 //! Dimensions: making one from what was clicked, and typing its value in the small box beside it.
 
-use crate::geom::{self};
-use crate::project::constraints::{solve, Kind, Pins};
+use crate::project::constraints::{dimension_for, solve, work_out_dimensions, DimMode, Kind, Pins};
 use crate::project::Elem;
 use crate::ui::app::*;
-use crate::ui::drawing::types::DimMode;
 use crate::ui::icons::Icon;
 use crate::ui::theme;
 use crate::ui::worded_button;
@@ -33,25 +31,11 @@ impl App {
 
     /// Adds the dimension that suits what was clicked, then asks for its value.
     pub(crate) fn make_dimension(&mut self, picks: &[Elem], mode: DimMode) -> bool {
-        let centre = |e: Elem| if let Elem::Round { v } = e { Elem::Centre { v } } else { e };
-        let linear = match mode {
-            DimMode::Smart => Kind::Distance,
-            DimMode::Horizontal => Kind::DistanceX,
-            DimMode::Vertical => Kind::DistanceY,
-        };
-        let is_line = |e: Elem| matches!(e, Elem::Seg { .. });
-        let (kind, items) = match picks {
-            [e] if is_line(*e) => (linear, vec![*e]),
-            [e @ Elem::Round { .. }] => (Kind::Diameter, vec![*e]),
-            [_] => {
+        let Some((kind, items)) = dimension_for(picks, mode) else {
+            if picks.len() == 1 {
                 self.status = crate::i18n::tr("Pick a second point to measure to.").into();
-                return false;
             }
-            [a, b] if is_line(*a) && is_line(*b) => (Kind::Angle, vec![*a, *b]),
-            [a, b] if is_line(*a) => (Kind::LineDistance, vec![centre(*b), *a]),
-            [a, b] if is_line(*b) => (Kind::LineDistance, vec![centre(*a), *b]),
-            [a, b] => (linear, vec![centre(*a), centre(*b)]),
-            _ => return false,
+            return false;
         };
         if !self.add_constraint(kind, items) {
             return false;
@@ -77,32 +61,9 @@ impl App {
         }
     }
 
-    /// Makes the variables a sum names that the document doesn't have, so that the sum comes to
-    /// `value`: one unknown is worked out (the sum taken as a straight line in it), others start at 0.
+    /// Makes the variables a sum names that the document doesn't have, so that the sum comes to `value`.
     fn create_missing_variables(&mut self, sum: &str, value: f64) {
-        let mut made: Vec<String> = Vec::new();
-        loop {
-            let context = self.formula_context();
-            match crate::formula::evaluate(sum, &context) {
-                Err(crate::formula::FormulaError::Unknown(name)) if crate::formula::valid_name(&name) && !made.contains(&name) => {
-                    let with = |v: f64| {
-                        let mut c = context.clone();
-                        c.variables.push(crate::formula::Variable { name: name.clone(), value: v });
-                        crate::formula::evaluate(sum, &c).ok()
-                    };
-                    // The value of this one that gives `value`, if the others are known.
-                    let found = match (with(0.0), with(1.0)) {
-                        (Some(a), Some(b)) if (b - a).abs() > geom::NIL => (value - a) / (b - a),
-                        _ => 0.0,
-                    };
-                    // Tidy: measuring leaves crumbs (10.000000000000002).
-                    let found = (found * 1e6).round() / 1e6;
-                    self.doc.variables.push(crate::formula::Variable { name: name.clone(), value: found });
-                    made.push(name);
-                }
-                _ => break,
-            }
-        }
+        let made = self.doc.create_missing_variables(sum, value);
         if !made.is_empty() {
             self.dirty = true;
             self.status = tf!("New document variable: {}", made.join(", "));
@@ -114,7 +75,7 @@ impl App {
         self.dim.just_made = false;
         if let Some(c) = self.doc.constraints.get(i) {
             self.dim.edit = Some(i);
-            let shown = self.shown_value(c);
+            let shown = c.shown_value(&self.doc);
             self.dim.text =
                 if c.formula.is_empty() { crate::cam::toolpath::trim((shown * 10_000.0).round() / 10_000.0) } else { c.formula.clone() };
             self.dim.focus = true;
@@ -125,7 +86,7 @@ impl App {
     /// the next frame.
     pub(crate) fn set_dimension(&mut self, i: usize, value: f64) -> bool {
         let Some(c) = self.doc.constraints.get(i).cloned() else { return false };
-        let value = if c.kind == Kind::Angle && value.is_finite() && value >= 0.0 { self.rule_value(&c, value) } else { value };
+        let value = if c.kind == Kind::Angle && value.is_finite() && value >= 0.0 { c.rule_value(&self.doc, value) } else { value };
         self.set_rule_value(i, value)
     }
 
@@ -158,38 +119,8 @@ impl App {
     /// Works out again the dimensions typed as sums, with `context`, and lets the drawing follow.
     /// Nothing changes when a sum breaks or the rules can't all be met; it says why.
     pub(crate) fn refresh_dimension_formulas(&mut self, context: &crate::formula::Context) -> Result<usize, String> {
-        let mut trial = self.doc.clone();
-        let mut changed = 0;
-        // Angles typed as seen at their corner.
-        let as_rule: Vec<(usize, f64)> = self
-            .doc
-            .constraints
-            .iter()
-            .enumerate()
-            .filter(|(_, c)| c.kind == Kind::Angle)
-            .filter_map(|(i, c)| self.angle_seen(c).map(|s| (i, s.1)))
-            .collect();
-        for (i, c) in trial.constraints.iter_mut().enumerate().filter(|(_, c)| !c.formula.is_empty() && c.kind.has_value()) {
-            let v = crate::formula::evaluate(&c.formula, context).map_err(|e| tf!("{} ({}): {}", c.kind.name(), c.formula, e.text()))?;
-            let v = match as_rule.iter().find(|(k, _)| *k == i) {
-                Some((_, sign)) => (sign * v).rem_euclid(180.0),
-                None => v,
-            };
-            if (v - c.value).abs() > geom::NIL {
-                c.value = v;
-                changed += 1;
-            }
-        }
-        if changed == 0 {
-            return Ok(0);
-        }
         let pins = self.current_pins();
-        if !solve(&mut trial, &pins) && !solve(&mut trial, &Pins::default()) {
-            return Err(crate::i18n::tr("With these values the drawing's rules can't all be met.").into());
-        }
-        self.doc.vectors = trial.vectors;
-        self.doc.constraints = trial.constraints;
-        Ok(changed)
+        work_out_dimensions(&mut self.doc, context, &pins)
     }
 
     /// The small box for typing a dimension's value, next to its label.
@@ -279,11 +210,11 @@ impl App {
         // A variable named that the document doesn't have yet is made, with the value that
         // leaves the dimension as it is.
         if sum {
-            let current = self.doc.constraints.get(i).map_or(0.0, |c| self.shown_value(c));
+            let current = self.doc.constraints.get(i).map_or(0.0, |c| c.shown_value(&self.doc));
             self.create_missing_variables(&typed, current);
         }
         let value = if sum {
-            crate::formula::evaluate(&typed, &self.formula_context()).map_err(|e| e.text())
+            crate::formula::evaluate(&typed, &self.doc.formula_context()).map_err(|e| e.text())
         } else {
             typed.replace(',', ".").parse::<f64>().map_err(|_| crate::i18n::tr("Type a number, for example 4 or 12.5.").to_string())
         };

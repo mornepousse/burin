@@ -15,7 +15,7 @@ impl App {
         let v = self.doc.vectors.iter().find(|x| x.id == e.vector())?;
         match e {
             Elem::Seg { .. } => {
-                let (a, b) = self.seg_points(e)?;
+                let (a, b) = e.line_in(&self.doc)?;
                 let (pa, pb) = (self.to_screen(a), self.to_screen(b));
                 let mid = pa + (pb - pa) * 0.5;
                 let along = (pb - pa).normalized();
@@ -35,7 +35,7 @@ impl App {
                 Some((at + vec2(11.0, 11.0), vec2(1.0, 0.0)))
             }
             Elem::Node { .. } | Elem::Centre { .. } => {
-                let p = self.element_point(e)?;
+                let p = e.point_in(&self.doc)?;
                 Some((self.to_screen(p) + vec2(12.0, -12.0), vec2(1.0, 0.0)))
             }
         }
@@ -110,12 +110,12 @@ impl App {
     fn highlight_element(&self, painter: &egui::Painter, e: Elem, stroke: Stroke) {
         match e {
             Elem::Node { .. } | Elem::Centre { .. } => {
-                if let Some(p) = self.element_point(e) {
+                if let Some(p) = e.point_in(&self.doc) {
                     painter.circle_filled(self.to_screen(p), 5.0, stroke.color);
                 }
             }
             Elem::Seg { .. } => {
-                if let Some((a, b)) = self.seg_points(e) {
+                if let Some((a, b)) = e.line_in(&self.doc) {
                     painter.line_segment([self.to_screen(a), self.to_screen(b)], stroke);
                 }
             }

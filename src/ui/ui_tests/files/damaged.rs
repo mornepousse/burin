@@ -53,7 +53,7 @@ fn damaged_reliefs_clipart_and_variables_are_turned_down() {
         let _ = crate::ui::model::modeltools::read_clip3d(&as_text(b));
     });
     survives("variables", b"[DocumentVariables]\nVersion=1\n[Variables]\nWidth=12.5\nHeight=3\n", true, |b| {
-        let _ = crate::ui::variables::read_docvars(&as_text(b), &mut Vec::new());
+        let _ = crate::project::read_docvars(&as_text(b), &mut Vec::new());
     });
 }
 

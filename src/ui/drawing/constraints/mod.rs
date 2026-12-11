@@ -14,7 +14,6 @@ mod dim_edit;
 mod dim_parts;
 mod dragging;
 mod form;
-mod measuring;
 mod painting;
 mod picking;
 mod relation_icon;

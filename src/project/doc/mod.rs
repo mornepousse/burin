@@ -15,8 +15,10 @@ mod pieces;
 #[cfg(test)]
 mod saved_tests;
 mod sheets;
+mod variables;
 
 pub use file::{Unreadable, FORMAT};
+pub use variables::variables_problem;
 
 /// Everything saved in a project file.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -142,6 +144,15 @@ impl Doc {
     /// Whether a toolpath belongs to the side being worked on.
     pub fn toolpath_on_side(&self, t: &Toolpath) -> bool {
         t.sheet == self.active_sheet && (!self.job.two_sided || t.face == self.active_face)
+    }
+
+    /// A shape's short name, as the rules list gives it: its kind and its number among those of
+    /// that kind ("Rectangle 1", "Circle 2", "Line 3").
+    pub fn shape_label(&self, id: u64) -> String {
+        let Some(v) = self.vectors.iter().find(|v| v.id == id) else { return "?".into() };
+        let kind = v.kind_name();
+        let number = self.vectors.iter().take_while(|w| w.id != id).filter(|w| w.kind_name() == kind).count() + 1;
+        format!("{kind} {number}")
     }
 
     pub fn add_vector(&mut self, paths: Vec<Path>, prim: Prim) -> u64 {

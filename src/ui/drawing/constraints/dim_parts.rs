@@ -1,6 +1,6 @@
 //! Where a dimension's lines and label are drawn on the sheet.
 
-use crate::geom::{self, P};
+use crate::geom::{self};
 use crate::project::constraints::{round_shape, Constraint, Kind};
 use crate::project::Elem;
 use crate::ui::app::*;
@@ -37,25 +37,9 @@ impl App {
         }
     }
 
-    /// The two points a length dimension measures between.
-    fn dim_ends(&self, c: &Constraint) -> Option<(P, P)> {
-        Some(match (c.kind, c.items.as_slice()) {
-            (Kind::LineDistance, [p, line]) => {
-                let p = self.element_point(*p)?;
-                let (s, e) = self.seg_points(*line)?;
-                let (dx, dy) = (e[0] - s[0], e[1] - s[1]);
-                let t = ((p[0] - s[0]) * dx + (p[1] - s[1]) * dy) / (dx * dx + dy * dy).max(geom::NIL);
-                (p, [s[0] + dx * t, s[1] + dy * t])
-            }
-            (_, [line @ Elem::Seg { .. }]) => self.seg_points(*line)?,
-            (_, [p, q]) => (self.element_point(*p)?, self.element_point(*q)?),
-            _ => return None,
-        })
-    }
-
     /// A length: its two witness lines, the line between them with its arrows, and the label on it.
     fn length_dim_parts(&self, c: &Constraint, place: egui::Vec2, unit_value: String) -> Option<DimParts> {
-        let (a, b) = self.dim_ends(c)?;
+        let (a, b) = c.ends(&self.doc)?;
         let (p, q) = match c.kind {
             Kind::DistanceX => (a, [b[0], a[1]]),
             Kind::DistanceY => (a, [a[0], b[1]]),
@@ -111,7 +95,7 @@ impl App {
 
     /// An angle: the arc between the two lines, going away from where they meet (the angle seen).
     fn angle_dim_parts(&self, c: &Constraint, place: egui::Vec2) -> Option<DimParts> {
-        let (pivot, t1, t2) = self.angle_corner(c)?;
+        let (pivot, t1, t2) = c.angle_corner(&self.doc)?;
         let s = self.to_screen(pivot);
         let wrap = |x: f64| (x + std::f64::consts::PI).rem_euclid(std::f64::consts::TAU) - std::f64::consts::PI;
         let start = t1 as f32;
@@ -125,7 +109,7 @@ impl App {
         }
         let middle = start + sweep / 2.0;
         let label = s + vec2(middle.cos(), -middle.sin()) * (radius + 16.0) + place;
-        Some(DimParts { lines, label, text: format!("{:.2}\u{00B0}", self.shown_value(c)) })
+        Some(DimParts { lines, label, text: format!("{:.2}\u{00B0}", c.shown_value(&self.doc)) })
     }
 
     /// The dimension whose label is under a screen position.

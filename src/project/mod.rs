@@ -17,9 +17,10 @@ mod shape_formulas;
 mod toolpath;
 mod turned_box;
 mod units;
+mod variables_file;
 mod vector;
 
-pub use doc::{Doc, Unreadable, FORMAT};
+pub use doc::{variables_problem, Doc, Unreadable, FORMAT};
 pub use draw_form::{DrawForm, DrawKind};
 pub use elem::Elem;
 pub use fillet_mark::FilletMark;
@@ -32,6 +33,7 @@ pub use shape_formulas::ShapeFormulas;
 pub use toolpath::Toolpath;
 pub use turned_box::{shared_turn, spun, TurnedBox};
 pub use units::{Datum, Units};
+pub use variables_file::{docvars_text, read_docvars, DOCVARS_EXTENSION};
 pub use vector::Vector;
 
 /// Whether a number saved in a project is left out of its file, being 0.

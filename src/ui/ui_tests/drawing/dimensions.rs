@@ -303,7 +303,7 @@ fn an_angle_arc_sits_between_its_lines() {
         assert!(h.state_mut().add_constraint(Kind::Angle, vec![Elem::Seg { v: a, path: 0, seg: 0 }, Elem::Seg { v: b, path: 0, seg: 0 }]));
         h.run();
         let c = h.state().doc.constraints[0].clone();
-        assert!((h.state().shown_value(&c) - 90.0).abs() < 1e-6, "{}", c.value);
+        assert!((c.shown_value(&h.state().doc) - 90.0).abs() < 1e-6, "{}", c.value);
         let parts = h.state().dim_parts(&c).unwrap();
         let corner = h.state().to_screen([100.0, 100.0]);
         // Every point of the arc to the right of the corner and below it on the screen.
@@ -330,7 +330,7 @@ fn an_angle_shows_and_takes_the_angle_seen() {
     h.run();
     let seen = |h: &Harness<'static, App>| {
         let c = h.state().doc.constraints[0].clone();
-        h.state().shown_value(&c)
+        c.shown_value(&h.state().doc)
     };
     let angle = |p: [f64; 2], q: [f64; 2]| (q[1] - p[1]).atan2(q[0] - p[0]);
     let between = (angle([100.0, 50.0], [130.0, 100.0]) - angle([100.0, 50.0], [140.0, 55.0])).to_degrees();

@@ -1,10 +1,10 @@
 //! The file variables are exported to and imported from.
 
-use crate::formula::{self};
-use crate::i18n::tr;
+use crate::base::formula::{self};
+use crate::base::i18n::tr;
 
 /// The extension for a file of document variables.
-pub(super) const DOCVARS_EXTENSION: &str = "DocVars";
+pub const DOCVARS_EXTENSION: &str = "DocVars";
 
 /// The newest version of that file that is read.
 const DOCVARS_VERSION: u32 = 1;
@@ -13,7 +13,7 @@ const DOCVARS_VERSION: u32 = 1;
 const NO_VALUE: f64 = 1.7976931348623157e308;
 
 /// The variables as a `.DocVars` file.
-pub(super) fn docvars_text(rows: &[(String, f64)]) -> String {
+pub fn docvars_text(rows: &[(String, f64)]) -> String {
     let mut out = format!("[DocumentVariables]\nVersion={DOCVARS_VERSION}\n\n[Variables]\n");
     for (name, value) in rows {
         out.push_str(&format!("{}={value}\n", name.trim()));
@@ -23,7 +23,7 @@ pub(super) fn docvars_text(rows: &[(String, f64)]) -> String {
 
 /// Reads a `.DocVars` file into the rows: same name, new value; new names added at the
 /// end. Returns how many were left out for a name that can't be used.
-pub(in crate::ui) fn read_docvars(text: &str, rows: &mut Vec<(String, f64)>) -> Result<usize, String> {
+pub fn read_docvars(text: &str, rows: &mut Vec<(String, f64)>) -> Result<usize, String> {
     let mut section = String::new();
     let mut version = None;
     let mut found = Vec::new();

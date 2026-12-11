@@ -2,8 +2,7 @@
 
 use super::relation_icon;
 use crate::geom::{self};
-use crate::project::constraints::{Constraint, Kind};
-use crate::project::{Elem, Prim, Vector};
+use crate::project::constraints::Kind;
 use crate::ui::app::*;
 use crate::ui::icons::{self, Icon};
 use crate::ui::theme;
@@ -39,57 +38,6 @@ impl App {
                 Color32::from_rgb(120, 170, 250),
             )
         })
-    }
-
-    /// A shape's short name, as the rules list gives it: its kind and its number among those of
-    /// that kind ("Rectangle 1", "Circle 2", "Line 3").
-    pub(crate) fn shape_label(&self, id: u64) -> String {
-        let kind_of = |v: &Vector| -> &'static str {
-            match v.prim.kind() {
-                Prim::Circle { .. } => crate::i18n::tr("Circle"),
-                Prim::Ellipse { .. } => crate::i18n::tr("Ellipse"),
-                Prim::Rect { .. } => crate::i18n::tr("Rectangle"),
-                Prim::Polygon { .. } => crate::i18n::tr("Polygon"),
-                Prim::Star { .. } => crate::i18n::tr("Star"),
-                Prim::Arc { .. } => crate::i18n::tr("Arc"),
-                Prim::Text { .. } => crate::i18n::tr("Text"),
-                Prim::Code { code, .. } => code.kind.name(),
-                Prim::Bezier { .. } => crate::i18n::tr("Curve"),
-                _ if v.paths.first().is_some_and(|p| p.closed) => crate::i18n::tr("Shape"),
-                _ => crate::i18n::tr("Line"),
-            }
-        };
-        let Some(v) = self.doc.vectors.iter().find(|v| v.id == id) else { return "?".into() };
-        let kind = kind_of(v);
-        let number = self.doc.vectors.iter().take_while(|w| w.id != id).filter(|w| kind_of(w) == kind).count() + 1;
-        format!("{kind} {number}")
-    }
-
-    /// What a rule ties, in words: "Rectangle 1, side 2 · Circle 1, centre".
-    fn rule_targets(&self, c: &Constraint) -> String {
-        let part = |e: &Elem| -> String {
-            let shape = self.shape_label(e.vector());
-            match e {
-                Elem::Node { node, .. } => tf!("{}, point {}", shape, node + 1),
-                Elem::Seg { seg, .. } => {
-                    // A line of one side is just the line.
-                    let sides = self
-                        .doc
-                        .vectors
-                        .iter()
-                        .find(|v| v.id == e.vector())
-                        .map_or(0, |v| v.paths.first().map_or(0, |p| p.segments().count()));
-                    if sides <= 1 {
-                        shape
-                    } else {
-                        tf!("{}, side {}", shape, seg + 1)
-                    }
-                }
-                Elem::Centre { .. } => tf!("{}, centre", shape),
-                Elem::Round { .. } => shape,
-            }
-        };
-        c.items.iter().map(part).collect::<Vec<_>>().join(" · ")
     }
 
     /// The rules of the drawing in their own window: what each ties, their values, removing them.
@@ -183,7 +131,7 @@ impl App {
                     ui.set_width(ui.available_width());
                     ui.horizontal(|ui| self.rule_row(ui, i, unit, said));
                     // What it ties, under its name.
-                    let targets = self.rule_targets(&self.doc.constraints[i]);
+                    let targets = self.doc.constraints[i].targets(&self.doc);
                     ui.horizontal(|ui| {
                         ui.add_space(20.0);
                         ui.add(egui::Label::new(egui::RichText::new(targets).size(11.0).color(theme::MUTED())).wrap());
@@ -207,10 +155,10 @@ impl App {
         if kind.has_value() {
             // Shown as seen (an angle at its corner), kept as the rule counts it.
             let rule = self.doc.constraints[i].clone();
-            let mut shown = self.shown_value(&rule);
+            let mut shown = rule.shown_value(&self.doc);
             let mut formula = rule.formula.clone();
             if crate::ui::number_formula(ui, &mut shown, &mut formula, 48.0) {
-                let value = self.rule_value(&rule, shown);
+                let value = rule.rule_value(&self.doc, shown);
                 let c = &mut self.doc.constraints[i];
                 c.value = value;
                 c.formula = formula;

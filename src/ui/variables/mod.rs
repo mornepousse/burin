@@ -8,17 +8,14 @@
 //! `[Variables]`. Reading it refuses a version above 1, then sets
 //! each variable by name: one the document already has takes the file's value, the others are added.
 
-use crate::formula::{self, Variable};
+use crate::formula::Variable;
 use crate::i18n::tr;
+use crate::project::{docvars_text, read_docvars, variables_problem, DOCVARS_EXTENSION};
 use crate::ui::app::App;
 use crate::ui::dialog;
 
-mod docvars_file;
 #[cfg(test)]
 mod tests;
-
-pub(super) use docvars_file::read_docvars;
-use docvars_file::{docvars_text, DOCVARS_EXTENSION};
 
 /// What the window is editing: a copy, put back when it's applied.
 #[derive(Clone, Debug, Default)]
@@ -27,54 +24,18 @@ pub(super) struct VariablesForm {
 }
 
 impl App {
-    /// What sums can use now.
-    pub(super) fn formula_context(&self) -> formula::Context {
-        let job = &self.doc.job;
-        formula::Context {
-            variables: self.doc.variables.clone(),
-            width: job.width,
-            height: job.height,
-            thickness: job.thickness,
-            metric: job.units == crate::project::Units::Mm,
-        }
-    }
-
     pub(super) fn open_variables(&mut self) {
         self.variables_form = Some(VariablesForm { rows: self.doc.variables.iter().map(|v| (v.name.clone(), v.value)).collect() });
-    }
-
-    /// What's wrong with the names in the form, if anything.
-    fn variables_problem(rows: &[(String, f64)]) -> Option<String> {
-        for (i, (name, _)) in rows.iter().enumerate() {
-            let name = name.trim();
-            if !formula::valid_name(name) {
-                return Some(tf!("\"{}\" can't be a name: start with a letter, then use letters, digits or _.", name));
-            }
-            if rows[..i].iter().any(|(n, _)| n.trim() == name) {
-                return Some(tf!("There are two variables called {}.", name));
-            }
-        }
-        None
     }
 
     /// Keeps the variables, and works out again the depths that use them. Returns the names of the
     /// toolpaths whose depths changed, which need recalculating.
     pub(super) fn set_variables(&mut self, variables: Vec<Variable>) -> Result<Vec<String>, String> {
-        let changed: Vec<String> = variables
-            .iter()
-            .filter(|v| self.doc.variables.iter().find(|o| o.name == v.name).is_none_or(|o| o.value != v.value))
-            .map(|v| v.name.clone())
-            .chain(self.doc.variables.iter().filter(|o| !variables.iter().any(|v| v.name == o.name)).map(|o| o.name.clone()))
-            .collect();
-        let mut context = self.formula_context();
+        let changed = self.doc.variables_that_differ(&variables);
+        let mut context = self.doc.formula_context();
         context.variables = variables.clone();
         // All or nothing: a toolpath whose sum would break keeps the variables as they were.
-        let mut ops = Vec::new();
-        for t in &self.doc.toolpaths {
-            let mut op = t.op.clone();
-            let moved = t.op.formulas.apply(&mut op, &context).map_err(|e| tf!("{}: {}", t.op.name, e.text()))?;
-            ops.push((op, moved));
-        }
+        let ops = self.doc.ops_with(&context)?;
         // The shapes typed with sums, worked out again on a copy first: all or nothing too.
         let mut trial = self.doc.clone();
         trial.refresh_shape_formulas(&context)?;
@@ -93,27 +54,12 @@ impl App {
             self.maintain_constraints();
         }
         // The shapes whose lines changed, by a sum of their own or by a rule.
-        let reshaped: Vec<u64> = self
-            .doc
-            .vectors
-            .iter()
-            .filter(|v| before.iter().find(|b| b.id == v.id).is_none_or(|b| b.paths != v.paths))
-            .map(|v| v.id)
-            .collect();
+        let reshaped = self.doc.reshaped_since(&before);
         if !reshaped.is_empty() {
             self.status =
                 tn!(reshaped.len(), "{} shape redrawn with the new values.", "{} shapes redrawn with the new values.", reshaped.len());
         }
-        let mut behind = Vec::new();
-        for (t, (op, moved)) in self.doc.toolpaths.iter_mut().zip(ops) {
-            let uses = changed.iter().any(|name| t.op.formulas.uses(name));
-            t.op = op;
-            // A toolpath on a redrawn shape needs working out again too.
-            let on_reshaped = t.op.source.iter().any(|id| reshaped.contains(id));
-            if moved || uses || on_reshaped {
-                behind.push(t.op.name.clone());
-            }
-        }
+        let behind = self.doc.take_ops(ops, &changed, &reshaped);
         self.dirty = true;
         Ok(behind)
     }
@@ -147,7 +93,7 @@ impl App {
                 }
             });
             ui.add_space(6.0);
-            let problem = App::variables_problem(&form.rows);
+            let problem = variables_problem(&form.rows);
             if let Some(p) = &problem {
                 ui.label(egui::RichText::new(p).color(crate::ui::theme::WARNING));
             }

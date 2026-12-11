@@ -1,11 +1,9 @@
 //! Tests of the drawing's rules; the shapes and readings they share are here.
 
-use super::measuring::geom_line_gap;
 use crate::geom::{self, as_circle, circle, rect, Path, P};
-use crate::project::constraints::{definition, Kind, Want};
+use crate::project::constraints::{definition, geom_line_gap, DimMode, Kind, Want};
 use crate::project::{Elem, Prim};
 use crate::ui::app::*;
-use crate::ui::drawing::types::DimMode;
 use crate::ui::ui_tests::new_job as app;
 
 mod after_trims;

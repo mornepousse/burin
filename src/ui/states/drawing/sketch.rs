@@ -1,11 +1,10 @@
 //! The screens of sketches: rules between shapes, dimensions, and sizes that follow variables.
 
-use crate::project::constraints::Kind;
+use crate::project::constraints::{DimMode, Kind};
 use crate::project::{Elem, Prim};
 use crate::ui::*;
 use crate::{formula, geom};
 use app::LeftForm;
-use drawing::types::DimMode;
 
 pub(in crate::ui::states) fn sketch(app: &mut App) {
     app.new_file();

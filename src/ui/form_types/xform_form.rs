@@ -98,7 +98,7 @@ pub(in crate::ui) struct XformForm {
     pub each: bool,
     pub constraint: Option<crate::project::constraints::Kind>,
     pub smart: bool,
-    pub dim_mode: crate::ui::drawing::types::DimMode,
+    pub dim_mode: crate::project::constraints::DimMode,
     pub envelope_kind: crate::ui::drawing::types::EnvelopeKind,
     /// Bulk edit: the new sizes, and which ones to apply.
     pub bulk_d: f64,
@@ -187,7 +187,7 @@ impl XformForm {
             each: false,
             constraint: None,
             smart: false,
-            dim_mode: crate::ui::drawing::types::DimMode::Smart,
+            dim_mode: crate::project::constraints::DimMode::Smart,
             envelope_kind: crate::ui::drawing::types::EnvelopeKind::BoundingBox,
             bulk_d: 0.0,
             bulk_w: 0.0,

@@ -12,7 +12,7 @@ pub enum Body {
     Rigid,
 }
 
-pub fn body_of(v: &Vector) -> Body {
+pub(crate) fn body_of(v: &Vector) -> Body {
     if let [only] = v.paths.as_slice() {
         if as_circle(only).is_some() {
             return Body::Round;
@@ -35,7 +35,7 @@ pub fn body_of(v: &Vector) -> Body {
 }
 
 /// Whether a rule can hold on to this point of a shape.
-pub fn node_usable(v: &Vector, path: usize, node: usize) -> bool {
+pub(crate) fn node_usable(v: &Vector, path: usize, node: usize) -> bool {
     let Some(p) = v.paths.get(path) else { return false };
     match body_of(v) {
         Body::Nodes => node < p.pts.len(),

@@ -1,6 +1,7 @@
 //! An outline made by trimming keeps working under its rules: it stays closed, arcs stay arcs, new rules can be added.
 
 use super::*;
+use crate::project::constraints::element_at;
 use crate::project::Prim;
 
 /// Two dimensioned rectangles trimmed into one T-shaped outline, as in a real part.
@@ -147,7 +148,7 @@ fn an_arc_can_take_new_rules_after_a_trim() {
     a.doc.constraints.clear();
     assert!(a.trim_at([5.0, 7.0], 0.05, false));
     let _ = cutter;
-    assert_eq!(a.pick_element([5.0, 3.01], 0.05, Want::Circle), Some(Elem::Round { v: d }), "the arc still counts as round");
+    assert_eq!(element_at(&a.doc, [5.0, 3.01], 0.05, Want::Circle), Some(Elem::Round { v: d }), "the arc still counts as round");
     assert!(a.add_constraint(Kind::Concentric, vec![Elem::Round { v: d }, Elem::Round { v: e }]));
     a.maintain_constraints();
     let v = a.doc.vectors.iter().find(|v| v.id == d).unwrap();
@@ -200,7 +201,7 @@ fn new_rules_and_more_changes_keep_working_after_a_trim() {
         .position(|c| c.kind == Kind::Distance && (c.value - 4.0).abs() < 1e-3 && c.items.iter().any(|e| e.vector() == post))
         .unwrap();
     a.doc.constraints.remove(right);
-    let left = a.pick_element([4.0, 6.0], 0.05, Want::Line).expect("the side can still be picked");
+    let left = element_at(&a.doc, [4.0, 6.0], 0.05, Want::Line).expect("the side can still be picked");
     assert_eq!(left.vector(), post);
     assert!(a.make_dimension(&[left], DimMode::Smart));
     a.dim.edit = None;
@@ -254,7 +255,7 @@ fn a_dimension_that_follows_from_the_others_is_refused_and_nothing_changes() {
     let mut a = app();
     let (_, post) = t_shape(&mut a);
     // The post's height is set by a dimension on its right side; its left side can't differ.
-    let left = a.pick_element([4.0, 6.0], 0.05, Want::Line).unwrap();
+    let left = element_at(&a.doc, [4.0, 6.0], 0.05, Want::Line).unwrap();
     let (rules, shape) = (a.doc.constraints.len(), all_points(&a, post));
     assert!(!a.make_dimension(&[left], DimMode::Smart));
     assert!(a.status.contains("already make this true"), "{}", a.status);

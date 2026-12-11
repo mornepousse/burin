@@ -123,7 +123,7 @@ pub(super) struct App {
     /// The Missing Fonts window, while open.
     pub missing_fonts: Option<crate::ui::drawing::missingfonts::MissingFonts>,
     /// The ends the last trim made: which shape, where, and what cut them.
-    pub trim_ends: Vec<(u64, P, crate::project::Elem)>,
+    pub trim_ends: Vec<crate::project::constraints::TrimEnd>,
     pub trim_stroke: Option<crate::ui::drawing::canvas::TrimStroke>,
     /// The pictures placed on the job: their pixels, and the one being traced.
     pub pictures: crate::ui::drawing::bitmap::PicturesState,

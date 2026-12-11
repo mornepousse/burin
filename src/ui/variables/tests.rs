@@ -32,7 +32,7 @@ fn a_docvars_file_must_say_its_version() {
 
 #[test]
 fn names_must_be_good_and_different() {
-    assert!(App::variables_problem(&[("depth".into(), 1.0), ("width2".into(), 2.0)]).is_none());
-    assert!(App::variables_problem(&[("2nd".into(), 1.0)]).is_some());
-    assert!(App::variables_problem(&[("a".into(), 1.0), ("a".into(), 2.0)]).is_some());
+    assert!(variables_problem(&[("depth".into(), 1.0), ("width2".into(), 2.0)]).is_none());
+    assert!(variables_problem(&[("2nd".into(), 1.0)]).is_some());
+    assert!(variables_problem(&[("a".into(), 1.0), ("a".into(), 2.0)]).is_some());
 }

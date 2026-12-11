@@ -1,10 +1,9 @@
 //! The sketch form: what to click next, the dimension tool, the relations as tiles, line types.
 
 use super::relation_icon;
-use crate::project::constraints::{Kind, RELATIONS};
+use crate::project::constraints::{DimMode, Kind, RELATIONS};
 use crate::project::Elem;
 use crate::ui::app::*;
-use crate::ui::drawing::types::DimMode;
 use crate::ui::icons::{self, Icon};
 use crate::ui::theme;
 use crate::ui::{explain, icon_caps, pic_button, pictured_pills, worded_button, Pic};

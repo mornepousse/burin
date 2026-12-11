@@ -228,7 +228,7 @@ fn a_textures_maximums_and_stepover_can_be_sums() {
     let mut op = op.clone();
     op.formulas.texture_depth = "{grain}/3".into();
     op.formulas.stepover = "{grain}/2".into();
-    let context = h.state().formula_context();
+    let context = h.state().doc.formula_context();
     assert!(op.formulas.apply(&mut op.clone(), &context).unwrap());
     op.formulas.clone().apply(&mut op, &context).unwrap();
     assert!((op.tex_cut[1] - 0.1).abs() < 1e-9 && (op.stepover - 0.15).abs() < 1e-9);

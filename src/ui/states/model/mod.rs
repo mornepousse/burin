@@ -417,7 +417,7 @@ pub(super) fn texturesum(app: &mut App) {
     app.view3d = false;
     app.doc.variables = vec![formula::Variable { name: "grain".into(), value: 0.25 }];
     app.start_op(cam::toolpath::OpKind::Texture);
-    let context = app.formula_context();
+    let context = app.doc.formula_context();
     if let RightMode::Op { op, .. } = &mut app.right {
         op.formulas.texture_length = "{grain}*2".into();
         let _ = op.formulas.clone().apply(op, &context);

@@ -1,12 +1,11 @@
 //! The screens of the 2D drawing: shapes drawn, edited, moved and measured.
 
 use super::samples::{self, demo_picture};
-use crate::project::constraints::Kind;
+use crate::project::constraints::{DimMode, Kind};
 use crate::project::{DrawForm, DrawKind, Elem, Prim};
 use crate::ui::*;
 use crate::{cam, geom, model3d};
 use app::{LeftForm, RightMode};
-use drawing::types::DimMode;
 
 mod codes;
 mod sketch;

@@ -3,10 +3,10 @@
 use super::*;
 use crate::cam::toolpath::{move_kind, Move, MoveKind};
 use crate::geom::{circle, ellipse, keep_proportions, rect, turned_degrees, FilletKind, Path};
-use crate::project::constraints::Kind;
+use crate::project::constraints::{DimMode, Kind};
 use crate::project::Elem;
 use crate::ui::drawing::dimhandle::Grip;
-use crate::ui::drawing::types::{DimMode, Drag};
+use crate::ui::drawing::types::Drag;
 use egui::{Key, Modifiers};
 use egui_kittest::kittest::NodeT;
 

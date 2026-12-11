@@ -291,5 +291,5 @@ fn the_rules_list_says_what_each_rule_ties() {
     // The angle rule, among the tiles.
     click(&mut h, Kind::Angle.name());
     assert!(matches!(&h.state().left, LeftForm::Xform(f) if f.constraint == Some(Kind::Angle)));
-    assert_eq!(h.state().shape_label(hole), "Circle 1");
+    assert_eq!(h.state().doc.shape_label(hole), "Circle 1");
 }

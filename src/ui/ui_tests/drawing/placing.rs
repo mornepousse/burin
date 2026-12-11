@@ -4,10 +4,9 @@
 use super::*;
 use crate::codes::{Code, CodeKind};
 use crate::geom::{self, Path};
-use crate::project::constraints::Kind;
+use crate::project::constraints::{DimMode, Kind};
 use crate::project::{Datum, Doc, DrawKind, Elem, Prim};
 use crate::ui::app::{App, XformForm};
-use crate::ui::drawing::types::DimMode;
 
 /// Something done to the chosen shape, which ends up chosen again (or what it made is).
 type Placing = (&'static str, fn(&mut App));

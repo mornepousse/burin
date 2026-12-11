@@ -3,16 +3,30 @@
 //! Each rule nudges the points it involves towards being satisfied, and the rules are repeated
 //! until all of them hold. Points being dragged, and points fixed in place, don't move.
 
+mod adding;
+mod after_edits;
 mod body;
 mod constraint;
+mod dimensions;
+mod dragging;
+mod element_at;
 mod kind;
+mod measuring;
 mod solver;
 mod vars;
 mod want;
 mod write_back;
 
-pub use body::{arc_fit, body_of, node_usable, round_shape, Body};
+pub use adding::{add_rules_for, with_rule};
+pub use after_edits::{attach_trim_ends, follow_edit, hold_fillet, TrimEnd};
+pub use body::{arc_fit, round_shape};
+pub(crate) use body::{body_of, node_usable, Body};
 pub use constraint::Constraint;
+pub use dimensions::{dimension_for, work_out_dimensions};
+pub use dragging::drag_element;
+pub use element_at::element_at;
 pub use kind::{Kind, RELATIONS};
-pub use solver::{collapses, definition, fingerprint, holds, is_implied, solve, square_rectangles, Pins};
-pub use want::Want;
+pub use measuring::geom_line_gap;
+pub(crate) use solver::{collapses, is_implied};
+pub use solver::{definition, fingerprint, holds, solve, square_rectangles, Pins};
+pub use want::{DimMode, Want};

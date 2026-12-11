@@ -177,7 +177,7 @@ fn this_rule_holds(doc: &Doc, rule: &Constraint) -> bool {
 }
 
 /// Whether the rules already there make this one true anyway, wherever the shapes start from.
-pub fn is_implied(doc: &Doc, rule: &Constraint) -> bool {
+pub(crate) fn is_implied(doc: &Doc, rule: &Constraint) -> bool {
     if doc.constraints.is_empty() || !this_rule_holds(doc, rule) {
         return false;
     }
@@ -193,7 +193,7 @@ pub fn is_implied(doc: &Doc, rule: &Constraint) -> bool {
 }
 
 /// Whether a change shrank a side of some shape down to nothing.
-pub fn collapses(before: &Doc, after: &Doc) -> bool {
+pub(crate) fn collapses(before: &Doc, after: &Doc) -> bool {
     let small = before.job.width.max(before.job.height) * 1e-4;
     before.vectors.iter().any(|old| {
         let Some(new) = after.vectors.iter().find(|v| v.id == old.id) else { return false };
