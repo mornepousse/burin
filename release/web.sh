@@ -31,7 +31,7 @@ fi
 SOURCE=$TOOLS/source-web
 rm -rf "$SOURCE"
 mkdir -p "$SOURCE"
-cp -a Cargo.toml Cargo.lock build.rs src release assets "$SOURCE/"
+cp -a Cargo.toml Cargo.lock build.rs src release assets lang "$SOURCE/"
 (cd "$SOURCE" && rustup run "$RUST" cargo build --profile dist --locked --target wasm32-unknown-unknown)
 
 OUT=dist-web

@@ -42,7 +42,7 @@ rustup target list --installed --toolchain "$RUST" | grep -q x86_64-pc-windows-g
 SOURCE=$TOOLS/source
 rm -rf "$SOURCE"
 mkdir -p "$SOURCE"
-cp -a Cargo.toml Cargo.lock build.rs src release assets "$SOURCE/"
+cp -a Cargo.toml Cargo.lock build.rs src release assets lang "$SOURCE/"
 (
     cd "$SOURCE"
     rustup run "$RUST" cargo zigbuild --profile dist --locked --target "x86_64-unknown-linux-gnu.$GLIBC"
