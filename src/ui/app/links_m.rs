@@ -44,10 +44,12 @@ impl App {
         self.drawing.add_sheet(&mut self.work, &mut self.model3d)
     }
 
+    #[cfg(test)]
     pub(in crate::ui) fn delete_sheet(&mut self) {
         self.drawing.delete_sheet(&mut self.work, &mut self.model3d)
     }
 
+    #[cfg(test)]
     pub(in crate::ui) fn move_selected_to_sheet(&mut self, sheet: usize) {
         crate::ui::sheets_output::move_selected_to_sheet(&mut self.work, sheet)
     }
@@ -102,10 +104,6 @@ impl App {
 
     pub(in crate::ui) fn paint_zones(&self, painter: &egui::Painter) {
         self.drawing.view2d.paint_zones(&self.work.doc, painter)
-    }
-
-    pub(in crate::ui) fn zero_card(&mut self, ui: &mut egui::Ui, anchor: crate::project::Datum, unit: &str) {
-        crate::ui::toolpaths::op_forms::zero::zero_card(&mut self.work, ui, anchor, unit)
     }
 
     pub(in crate::ui) fn warn_if_too_deep(&mut self, queue: &[usize]) {

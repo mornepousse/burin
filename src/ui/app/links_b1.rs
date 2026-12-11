@@ -5,8 +5,7 @@ use super::*;
 #[cfg(test)]
 use crate::fonts::TextGap;
 use crate::geom::P;
-use crate::project::Vector;
-use crate::ui::drawing::snap::SnapHit;
+
 use egui::{Pos2, Rect};
 
 impl App {
@@ -16,10 +15,6 @@ impl App {
 
     pub(in crate::ui) fn rotate_handles(&self) -> Vec<Pos2> {
         self.drawing.view2d.rotate_handles(self.handle_box())
-    }
-
-    pub(in crate::ui) fn visible_vectors(&self) -> impl Iterator<Item = &Vector> {
-        crate::ui::drawing::canvas::visible_vectors(&self.work.doc)
     }
 
     pub(in crate::ui) fn pick_edge(&self, at: Pos2) -> Option<u64> {
@@ -58,14 +53,17 @@ impl App {
         self.drawing.view2d.drag_guide(&mut self.work, &self.layout.shown, index, p, down, view);
     }
 
-    pub(in crate::ui) fn smart_snap(&self, w: P) -> Option<SnapHit> {
+    #[cfg(test)]
+    pub(in crate::ui) fn smart_snap(&self, w: P) -> Option<crate::ui::drawing::snap::SnapHit> {
         self.drawing.view2d.smart_snap(&self.work, &self.layout.shown, w)
     }
 
+    #[cfg(test)]
     pub(in crate::ui) fn snapped(&self, w: P) -> P {
         self.drawing.view2d.snapped(&self.work, &self.layout.shown, w)
     }
 
+    #[cfg(test)]
     pub(in crate::ui) fn line_point(&self, w: P, last: Option<P>) -> (P, Option<f64>) {
         self.drawing.view2d.line_point(&self.work, &self.layout.shown, w, last)
     }

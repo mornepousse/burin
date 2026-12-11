@@ -22,7 +22,7 @@ impl App {
         let count = plates.count;
         self.work.selection.shapes = plates.add_to(&mut self.work.doc);
         self.work.notices.status = tn!(count, "{} plate made.", "{} plates made.", count);
-        self.note_changed_shapes();
+        self.machining.note_changed_shapes(&mut self.work, &self.drawing);
         Ok(())
     }
 }

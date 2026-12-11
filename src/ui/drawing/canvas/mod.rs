@@ -1,5 +1,6 @@
 //! The 2D view: rulers, material sheet, shapes and the mouse tools.
 
+use super::guides::guide_menu;
 use super::types::Drag;
 use crate::project::DrawKind;
 use crate::ui::app::{App, LeftForm, Tool2};
@@ -134,7 +135,7 @@ impl App {
             }
             response.context_menu(|ui| match (self.drawing.dim.menu, self.drawing.menu_guide) {
                 (Some(i), _) => self.drawing.rules.dimension_menu(&mut self.work, &mut self.drawing.dim, ui, i),
-                (None, Some(i)) => self.guide_menu(ui, i),
+                (None, Some(i)) => guide_menu(&mut self.drawing, &mut self.work, &mut self.layout.shown, ui, i),
                 (None, None) => self.canvas_menu(ui),
             });
         }

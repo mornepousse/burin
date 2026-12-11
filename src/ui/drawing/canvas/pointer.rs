@@ -55,7 +55,7 @@ impl App {
         if self.open_guide_on_double_click(response, &now) {
             return;
         }
-        if self.drag_dimension(response, pointer, press)
+        if self.drawing.drag_dimension(&mut self.work, &self.layout.shown, response, pointer, press)
             || self.drag_curve_text(response, pointer, press)
             || self.drawing.drag_picture(&mut self.work, &self.layout.shown, response, pointer, press)
         {
@@ -86,8 +86,13 @@ impl App {
             return;
         }
         match self.drawing.tool {
-            Tool2::Measure => self.handle_measure(response, pointer, press),
-            Tool2::Pencil => self.handle_pencil(response, pointer, modifiers.alt),
+            Tool2::Measure => {
+                let section = self.drawing.handle_measure(&mut self.work, &self.layout.shown, response, pointer, press);
+                if let Some((from, to)) = section {
+                    self.model3d.make_section(&mut self.work, from, to);
+                }
+            }
+            Tool2::Pencil => self.drawing.handle_pencil(&mut self.work, &self.layout.shown, response, pointer, modifiers.alt),
             Tool2::ZoomBox => self.drawing.handle_zoom_box(&self.work.doc.job, response, pointer, press, rect),
             Tool2::Nodes => self.handle_nodes(response, pointer, press),
             Tool2::Select | Tool2::Pan => self.handle_select(response, pointer, press, modifiers.shift),
@@ -102,7 +107,7 @@ impl App {
                 .filter(|p| self.drawing.view2d.pick(&self.work, *p).is_none())
                 .and_then(|p| self.drawing.view2d.any_guide_at(&self.work.doc, &self.layout.shown, p))
             {
-                self.open_guide(i);
+                self.drawing.open_guide(&mut self.work, &mut self.layout.shown, i);
                 return true;
             }
         }

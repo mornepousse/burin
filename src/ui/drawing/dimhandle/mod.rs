@@ -5,7 +5,8 @@ use super::types::Drag;
 use crate::geom::{self, P};
 use crate::project::dimension::{dot, left_of, Mark, Span};
 use crate::project::Vector;
-use crate::ui::app::{App, DrawingBoard, LeftForm, Tool2, Work, Xform};
+use crate::ui::app::{DrawingBoard, LeftForm, Tool2, Work, Xform};
+use crate::ui::model::viewprefs::ShownState;
 use crate::ui::theme;
 use egui::{Color32, Painter, Pos2, Rect, Stroke, StrokeKind};
 
@@ -13,31 +14,40 @@ mod types;
 
 pub(crate) use types::{Grip, Pull};
 
-impl App {
+impl DrawingBoard {
     /// Changes the chosen dimension by dragging one of its handles: whether the pointer was taken
     /// up by that.
-    pub(super) fn drag_dimension(&mut self, response: &egui::Response, pointer: Option<Pos2>, press: Option<Pos2>) -> bool {
-        let under = |app: &App, at: Pos2| app.dimension_handles().into_iter().find(|(_, h)| (*h - at).length() < 8.0).map(|(g, _)| g);
-        if response.hover_pos().is_some_and(|p| under(self, p).is_some()) {
+    pub(super) fn drag_dimension(
+        &mut self,
+        work: &mut Work,
+        shown: &ShownState,
+        response: &egui::Response,
+        pointer: Option<Pos2>,
+        press: Option<Pos2>,
+    ) -> bool {
+        let under = |board: &DrawingBoard, work: &Work, at: Pos2| {
+            board.dimension_handles(work).into_iter().find(|(_, h)| (*h - at).length() < 8.0).map(|(g, _)| g)
+        };
+        if response.hover_pos().is_some_and(|p| under(self, work, p).is_some()) {
             response.ctx.set_cursor_icon(egui::CursorIcon::Grab);
         }
-        if let Some((at, grip)) = press.and_then(|p| Some((p, under(self, p)?))) {
-            if let Some((id, mark, span)) = self.drawing.chosen_dimension(&self.work) {
-                let pull = Pull { id, grip, start: self.drawing.view2d.to_world(at), span, place: mark.place, changed: false };
-                self.drawing.view2d.drag = Drag::Dimension(Box::new(pull));
+        if let Some((at, grip)) = press.and_then(|p| Some((p, under(self, work, p)?))) {
+            if let Some((id, mark, span)) = self.chosen_dimension(work) {
+                let pull = Pull { id, grip, start: self.view2d.to_world(at), span, place: mark.place, changed: false };
+                self.view2d.drag = Drag::Dimension(Box::new(pull));
             }
         }
-        let Drag::Dimension(pull) = &self.drawing.view2d.drag else { return false };
+        let Drag::Dimension(pull) = &self.view2d.drag else { return false };
         let pull = Pull::clone(pull);
         if let Some(p) = pointer {
-            let raw = self.drawing.view2d.to_world(p);
-            let to = if pull.grip == Grip::Text { raw } else { self.snapped(raw) };
-            if pull_dimension(&mut self.work, &pull, to) && !pull.changed {
-                self.drawing.view2d.drag = Drag::Dimension(Box::new(Pull { changed: true, ..pull }));
+            let raw = self.view2d.to_world(p);
+            let to = if pull.grip == Grip::Text { raw } else { self.view2d.snapped(work, shown, raw) };
+            if pull_dimension(work, &pull, to) && !pull.changed {
+                self.view2d.drag = Drag::Dimension(Box::new(Pull { changed: true, ..pull }));
             }
         }
         if response.drag_stopped() {
-            self.drawing.view2d.drag = Drag::None;
+            self.view2d.drag = Drag::None;
         }
         true
     }

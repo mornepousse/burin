@@ -1,6 +1,7 @@
 //! Shape editing behind the Drawing tab's forms: transforms, copies, fillets, trimming and more.
 
 use super::curvetextform::set_text_on_curve;
+use super::nesting::nest_selected;
 use super::selection_edit::offset_selected;
 use super::turnedbox::turned_box;
 use crate::project::TurnedBox;
@@ -23,38 +24,38 @@ mod validating;
 #[cfg(test)]
 mod tests;
 
-impl App {
-    pub(crate) fn apply_xform(&mut self) {
-        let LeftForm::Xform(f) = &self.drawing.left else { return };
+impl DrawingBoard {
+    pub(in crate::ui) fn apply_xform(&mut self, work: &mut Work, model3d: &mut Model3d) {
+        let LeftForm::Xform(f) = &self.left else { return };
         let f = f.clone();
         // A texture fills the material when nothing is chosen.
         if f.kind == Xform::WaveTexture {
-            make_wave_texture(&mut self.work, &f);
+            make_wave_texture(work, &f);
             return;
         }
-        let Some((lo, hi)) = self.work.selected_bbox() else {
-            self.work.notices.status = crate::i18n::tr("Select one or more shapes first.").into();
+        let Some((lo, hi)) = work.selected_bbox() else {
+            work.notices.status = crate::i18n::tr("Select one or more shapes first.").into();
             return;
         };
         let at = f.anchor.of_box(lo, hi);
         match f.kind {
             Xform::Move => {
-                self.work.checkpoint();
+                work.checkpoint();
                 let (dx, dy) = if f.absolute { (f.dx - at[0], f.dy - at[1]) } else { (f.dx, f.dy) };
-                self.work.translate_selected(dx, dy);
+                work.translate_selected(dx, dy);
             }
-            Xform::Scale if f.each => scale_each(&mut self.work, &f),
-            Xform::Rotate if f.each => rotate_each(&mut self.work, &f),
-            Xform::Scale => scale_together(&mut self.work, &f),
-            Xform::Rotate => rotate_together(&mut self.work, &f),
-            Xform::Offset => offset_selected(&mut self.work, f.distance, f.outward, f.sharp_corners),
-            Xform::BlockCopy => array_copy(&mut self.work, &mut self.drawing.rules, &f, lo, hi),
-            Xform::CircularCopy => circular_copy(&mut self.work, &mut self.drawing.rules, &f),
-            Xform::CopyAlong => copy_along(&mut self.work, &f),
-            Xform::Join => join_with(&mut self.work, &mut self.drawing.rules, f.distance),
-            Xform::Nest => self.nest_selected(&f),
-            Xform::TextOnCurve => set_text_on_curve(&mut self.work, &f),
-            Xform::WaveTexture => make_wave_texture(&mut self.work, &f),
+            Xform::Scale if f.each => scale_each(work, &f),
+            Xform::Rotate if f.each => rotate_each(work, &f),
+            Xform::Scale => scale_together(work, &f),
+            Xform::Rotate => rotate_together(work, &f),
+            Xform::Offset => offset_selected(work, f.distance, f.outward, f.sharp_corners),
+            Xform::BlockCopy => array_copy(work, &mut self.rules, &f, lo, hi),
+            Xform::CircularCopy => circular_copy(work, &mut self.rules, &f),
+            Xform::CopyAlong => copy_along(work, &f),
+            Xform::Join => join_with(work, &mut self.rules, f.distance),
+            Xform::Nest => nest_selected(self, work, model3d, &f),
+            Xform::TextOnCurve => set_text_on_curve(work, &f),
+            Xform::WaveTexture => make_wave_texture(work, &f),
             _ => {}
         }
     }

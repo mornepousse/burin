@@ -2,7 +2,7 @@
 //! tests still call it by. To be removed once they call it where it is.
 
 use super::*;
-use crate::model3d::relief::{Component, Grid};
+use crate::model3d::relief::Component;
 use crate::model3d::sweep::{ExtrudeForm, SweepForm};
 use crate::project::pictures::Image;
 use crate::ui::model::modeltools::{EmbossForm, TextureForm, TurnForm};
@@ -34,10 +34,6 @@ impl App {
 
     pub(in crate::ui) fn copy_component(&mut self, i: usize) {
         self.model3d.copy_component(&mut self.work, i);
-    }
-
-    pub(in crate::ui) fn component_grid(&self, i: usize) -> Grid {
-        self.work.doc.model().component_heights(i)
     }
 
     pub(in crate::ui) fn open_two_rail_sweep(&mut self) {
@@ -78,10 +74,6 @@ impl App {
 
     pub(in crate::ui) fn reset_component(&mut self, inside: bool) {
         crate::ui::model::modeltools::reset_component(&mut self.work, inside);
-    }
-
-    pub(in crate::ui) fn replace_heights(&mut self, i: usize, grid: &Grid) {
-        crate::ui::model::modeltools::replace_heights(&mut self.work, i, grid);
     }
 
     pub(in crate::ui) fn bake_component(&mut self) {

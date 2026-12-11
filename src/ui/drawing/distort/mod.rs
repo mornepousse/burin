@@ -16,59 +16,60 @@ mod tests;
 /// The Distort Selected Component command.
 pub(crate) const DISTORT_COMPONENT_COMMAND: u32 = 33265;
 
-impl App {
+impl DrawingBoard {
     /// Puts the selection into an envelope.
-    pub(crate) fn apply_envelope(&mut self, kind: EnvelopeKind) -> bool {
-        let (objects, curves) = match envelope_parts(&self.work, kind) {
+    pub(in crate::ui) fn apply_envelope(&mut self, work: &mut Work, kind: EnvelopeKind) -> bool {
+        let (objects, curves) = match envelope_parts(work, kind) {
             Ok(parts) => parts,
             Err(why) => {
-                self.work.notices.status = why;
+                work.notices.status = why;
                 return false;
             }
         };
-        let component = if objects.is_empty() { self.work.selection.component.map(|i| (i, self.component_grid(i))) } else { None };
+        let component =
+            if objects.is_empty() { work.selection.component.map(|i| (i, work.doc.model().component_heights(i))) } else { None };
         let bounds = match &component {
             Some((_, g)) => g.raised_box(),
-            None => geom::bbox(self.work.doc.vectors.iter().filter(|v| objects.contains(&v.id)).flat_map(|v| v.paths.iter())),
+            None => geom::bbox(work.doc.vectors.iter().filter(|v| objects.contains(&v.id)).flat_map(|v| v.paths.iter())),
         };
         let Some((lo, hi)) = bounds else { return false };
-        let shapes = &self.work.doc.vectors;
+        let shapes = &work.doc.vectors;
         let (curves, orig) = (Envelope::between(shapes, &curves, lo, hi), Envelope::ready_to_bend(shapes, &objects, lo, hi));
         // Round turned shapes, their own box.
         let straight = crate::project::TurnedBox { angle: 0.0, lo, hi };
-        let own = matches!(&self.drawing.left, LeftForm::Xform(f) if f.own_box) && kind == EnvelopeKind::BoundingBox && component.is_none();
-        let round = box_turned(&self.work).filter(|_| own).unwrap_or(straight);
+        let own = matches!(&self.left, LeftForm::Xform(f) if f.own_box) && kind == EnvelopeKind::BoundingBox && component.is_none();
+        let round = box_turned(work).filter(|_| own).unwrap_or(straight);
         let (lo, hi, corners) = (round.lo, round.hi, round.corners());
         let envelope = Envelope { orig, lo, hi, corners, curves, angle: round.angle, component };
-        self.drawing.envelope = Some(envelope.clone());
-        self.drawing.rules.keep(&mut self.work, |work| {
+        self.envelope = Some(envelope.clone());
+        self.rules.keep(work, |work| {
             work.checkpoint();
             envelope.bend(&mut work.doc.vectors);
         });
-        self.bend_component(&envelope);
-        self.work.selection.shapes = objects;
-        self.work.notices.status = crate::i18n::tr("Distortion applied.").into();
+        bend_component(work, &envelope);
+        work.selection.shapes = objects;
+        work.notices.status = crate::i18n::tr("Distortion applied.").into();
         true
     }
 
-    /// Bends the component being distorted, when there is one.
-    fn bend_component(&mut self, env: &Envelope) {
-        let Some((i, before)) = &env.component else { return };
-        let warped = env.warp(before);
-        if *i < self.work.doc.components.len() && crate::ui::model::modeltools::surface_from(&warped).is_some() {
-            self.replace_heights(*i, &warped);
-            self.work.selection.component = Some(*i);
-        }
-    }
-
     /// Moves one corner of the envelope.
-    pub(crate) fn move_envelope_corner(&mut self, corner: usize, to: P) {
-        if let Some(env) = &mut self.drawing.envelope {
+    pub(in crate::ui) fn move_envelope_corner(&mut self, work: &mut Work, corner: usize, to: P) {
+        if let Some(env) = &mut self.envelope {
             env.corners[corner] = to;
         }
-        let Some(env) = self.drawing.envelope.clone() else { return };
-        self.bend_component(&env);
-        env.bend(&mut self.work.doc.vectors);
+        let Some(env) = self.envelope.clone() else { return };
+        bend_component(work, &env);
+        env.bend(&mut work.doc.vectors);
+    }
+}
+
+/// Bends the component being distorted, when there is one.
+fn bend_component(work: &mut Work, env: &Envelope) {
+    let Some((i, before)) = &env.component else { return };
+    let warped = env.warp(before);
+    if *i < work.doc.components.len() && crate::ui::model::modeltools::surface_from(&warped).is_some() {
+        crate::ui::model::modeltools::replace_heights(work, *i, &warped);
+        work.selection.component = Some(*i);
     }
 }
 

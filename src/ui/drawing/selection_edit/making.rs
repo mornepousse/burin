@@ -4,61 +4,62 @@ use crate::geom::Path;
 use crate::model3d::relief::Component;
 use crate::project::{DrawKind, Prim, ShapeFormulas};
 use crate::ui::app::*;
+use crate::ui::drawing::codes::CodesState;
 
-impl App {
-    pub(crate) fn apply_draw(&mut self) {
-        let LeftForm::Draw(form) = &self.drawing.left else { return };
+impl DrawingBoard {
+    pub(in crate::ui) fn apply_draw(&mut self, work: &mut Work, codes: &mut CodesState) {
+        let LeftForm::Draw(form) = &self.left else { return };
         let form = form.clone();
         if matches!(form.kind, DrawKind::Polyline | DrawKind::Curve) {
-            self.drawing.finish_line(&mut self.work, false);
+            self.finish_line(work, false);
             return;
         }
         let Some(prim) = form.prim() else { return };
         let paths = prim.paths();
         if paths.is_empty() {
             let why = if form.kind == DrawKind::Code { form.code.shapes().err().map(|e| e.text()) } else { None };
-            self.work.notices.status = why.unwrap_or_else(|| crate::i18n::tr("Type some text first.").into());
+            work.notices.status = why.unwrap_or_else(|| crate::i18n::tr("Type some text first.").into());
             return;
         }
-        self.work.checkpoint();
-        let existing = form.editing.filter(|id| self.work.doc.vectors.iter().any(|v| v.id == *id));
-        let id = match existing.and_then(|id| self.work.doc.vectors.iter_mut().find(|v| v.id == id)) {
+        work.checkpoint();
+        let existing = form.editing.filter(|id| work.doc.vectors.iter().any(|v| v.id == *id));
+        let id = match existing.and_then(|id| work.doc.vectors.iter_mut().find(|v| v.id == id)) {
             Some(v) => {
                 v.paths = paths.clone();
                 v.prim = prim;
                 v.id
             }
-            None => self.work.doc.add_vector(paths.clone(), prim),
+            None => work.doc.add_vector(paths.clone(), prim),
         };
         // The sums it was typed with stay with it, so a variable changed later redraws it.
         let sums: std::collections::BTreeMap<String, String> =
             form.formulas.iter().filter(|(_, v)| !v.trim().is_empty()).map(|(k, v)| (k.clone(), v.clone())).collect();
         if sums.is_empty() {
-            self.work.doc.shape_formulas.remove(&id);
+            work.doc.shape_formulas.remove(&id);
         } else {
-            self.work.doc.shape_formulas.insert(id, ShapeFormulas { values: sums, anchor: form.anchor });
+            work.doc.shape_formulas.insert(id, ShapeFormulas { values: sums, anchor: form.anchor });
         }
-        self.work.selection.shapes = vec![id];
+        work.selection.shapes = vec![id];
         if form.kind == DrawKind::Code {
-            self.shape_windows.codes.note_used(form.code.kind);
+            codes.note_used(form.code.kind);
         }
-        if let (LeftForm::Draw(f), Some(v)) = (&mut self.drawing.left, self.work.doc.vectors.iter().find(|v| v.id == id)) {
+        if let (LeftForm::Draw(f), Some(v)) = (&mut self.left, work.doc.vectors.iter().find(|v| v.id == id)) {
             (f.editing, f.loaded) = (Some(id), Box::new(v.prim.clone()));
         }
         if existing.is_none() {
             return;
         }
         // A rule on the shape has the last word; say so rather than quietly undoing the typing.
-        let ruled = self.work.doc.constraints.iter().any(|c| c.items.iter().any(|e| e.vector() == id));
+        let ruled = work.doc.constraints.iter().any(|c| c.items.iter().any(|e| e.vector() == id));
         if ruled {
-            self.drawing.maintain_constraints(&mut self.work);
+            self.maintain_constraints(work);
         }
-        let now = self.work.doc.vectors.iter().find(|v| v.id == id).cloned();
+        let now = work.doc.vectors.iter().find(|v| v.id == id).cloned();
         if let Some(v) = now.filter(|v| ruled && v.paths != paths) {
-            if let LeftForm::Draw(f) = &mut self.drawing.left {
+            if let LeftForm::Draw(f) = &mut self.left {
                 f.load_shape(&v);
             }
-            self.work.notices.status =
+            work.notices.status =
                 crate::i18n::tr("A rule on this shape kept its size. Change the rule's dimension, or remove the rule.").into();
         }
     }

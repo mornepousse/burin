@@ -1,6 +1,6 @@
 //! The form that opens for a transform (move, scale, rotate, mirror, align, join, fillet, trim...), and the line form.
 
-use super::xform_bulk::rejoin_all;
+use super::xform_bulk::{rejoin_all, xform_distort};
 use super::xform_copies::{xform_block_copy, xform_circular_copy, xform_copy_along};
 use crate::project::shapes::{classify, Class};
 use crate::ui::app::*;
@@ -9,7 +9,7 @@ use crate::ui::{theme, wide};
 use edges::{xform_fillet, xform_join, xform_offset, xform_trim};
 use egui::{vec2, RichText, Sense, Ui};
 use marks::{xform_dimension, xform_wave_texture};
-use placing::{xform_align, xform_mirror, xform_move, xform_rotate, xform_scale};
+use placing::{xform_align, xform_mirror, xform_move, xform_rotate, xform_scale, xform_zero_only};
 
 pub(in crate::ui::drawing) mod edges;
 pub(in crate::ui::drawing) mod line_form;
@@ -61,7 +61,7 @@ impl App {
         match f.kind {
             Xform::WaveTexture => xform_wave_texture(ui, &mut f, some, unit, &mut apply_label),
             // The machine's zero, on its own: what it is, where it is, and where to put it.
-            Xform::Move if f.zero_only => self.xform_zero_only(ui, &mut f, unit, &mut apply_label),
+            Xform::Move if f.zero_only => xform_zero_only(&mut self.work, ui, &mut f, unit, &mut apply_label),
             Xform::Move => xform_move(&self.work, ui, &mut f, unit),
             Xform::Scale => xform_scale(&mut self.work, ui, &mut f, unit),
             Xform::Rotate => xform_rotate(&self.work, ui, &mut f),
@@ -85,7 +85,7 @@ impl App {
                 apply_label = None;
                 self.drawing.rules.constraint_form(&mut self.work, &mut self.drawing.dim, ui, &mut f);
             }
-            Xform::Distort => self.xform_distort(ui, &mut f, &mut apply_label),
+            Xform::Distort => xform_distort(&mut self.drawing, &mut self.work, ui, &mut f, &mut apply_label),
             Xform::TextOnCurve => self.shape_forms.xform_text_on_curve(&mut self.work, ui, &mut f, unit, &mut apply_label),
         }
         if matches!(self.drawing.left, LeftForm::Xform(_)) {
@@ -104,13 +104,13 @@ impl App {
                         ui.spinner();
                         ui.label(crate::i18n::tr("Working it out..."));
                     });
-                } else if self.apply_close(ui, label, enabled) {
+                } else if self.drawing.apply_close(ui, label, enabled) {
                     if matches!(f.kind, Xform::Offset | Xform::WaveTexture) {
                         // Said first, then worked out two frames later, once the window shows it.
                         self.shape_forms.busy_apply = Some(2);
                         ui.ctx().request_repaint();
                     } else {
-                        self.apply_xform();
+                        self.drawing.apply_xform(&mut self.work, &mut self.model3d);
                     }
                 }
             }
@@ -131,7 +131,9 @@ impl App {
             }
         }
     }
+}
 
+impl DrawingBoard {
     fn apply_close(&mut self, ui: &mut Ui, apply: &str, enabled: bool) -> bool {
         // Enter applies.
         let mut pressed = enabled && self.enter_applies(ui);
@@ -144,7 +146,7 @@ impl App {
                 .clicked();
             ui.add_space((ui.available_width() - 80.0).max(0.0));
             if wide(ui, crate::i18n::tr("Close"), 74.0).clicked() {
-                self.drawing.left = LeftForm::None;
+                self.left = LeftForm::None;
             }
         });
         pressed

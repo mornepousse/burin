@@ -2,8 +2,7 @@
 
 use super::pointer::PointerNow;
 use crate::geom::{self, P};
-use crate::project::DrawKind;
-use crate::project::Job;
+use crate::project::{DrawKind, Job};
 use crate::ui::app::{App, DrawingBoard, LeftForm, Work};
 use crate::ui::drawing::types::Drag;
 use crate::ui::model::viewprefs::ShownState;
@@ -107,7 +106,7 @@ impl App {
             return;
         }
         let let_go = response.drag_stopped() || !ui.input(|i| i.pointer.primary_down());
-        if self.pull_line_point(press, pointer, let_go) {
+        if self.drawing.pull_line_point(&self.work, &self.layout.shown, press, pointer, let_go) {
             return;
         }
         if response.double_clicked() {
@@ -156,7 +155,7 @@ impl App {
         }
         if response.clicked() {
             if self.drawing.place_drawn_shape(&self.work, &self.layout.shown, pointer) {
-                self.apply_draw();
+                self.drawing.apply_draw(&mut self.work, &mut self.shape_windows.codes);
             }
             return;
         }
@@ -186,7 +185,7 @@ impl App {
                     _ => false,
                 };
                 if valid {
-                    self.apply_draw();
+                    self.drawing.apply_draw(&mut self.work, &mut self.shape_windows.codes);
                 }
             }
         }

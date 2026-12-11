@@ -4,13 +4,13 @@ use crate::project::shapes::{classify, Class};
 use crate::project::Datum;
 use crate::ui::app::*;
 
-impl App {
+impl Machining {
     /// Toolpaths stay as they are until Recalculate is pressed: this only notes which are out of date,
     /// once the change is over, and says so.
-    pub(crate) fn note_changed_shapes(&mut self) {
-        self.work.doc.pieces_mut().tidy();
-        let dragging = !matches!(self.drawing.view2d.drag, crate::ui::drawing::types::Drag::None);
-        if dragging || self.drawing.nudging || self.machining.recalc.is_some() {
+    pub(in crate::ui) fn note_changed_shapes(&mut self, work: &mut Work, board: &DrawingBoard) {
+        work.doc.pieces_mut().tidy();
+        let dragging = !matches!(board.view2d.drag, crate::ui::drawing::types::Drag::None);
+        if dragging || board.nudging || self.recalc.is_some() {
             return;
         }
         let mut print = 0xcbf2_9ce4_8422_2325u64;
@@ -18,7 +18,7 @@ impl App {
             print ^= v;
             print = print.wrapping_mul(0x100_0000_01b3);
         };
-        for v in &self.work.doc.vectors {
+        for v in &work.doc.vectors {
             eat(v.id);
             eat(u64::from(v.construction));
             eat(v.layer as u64);
@@ -27,25 +27,25 @@ impl App {
                 eat(q[1].to_bits());
             }
         }
-        for t in &self.work.doc.toolpaths {
+        for t in &work.doc.toolpaths {
             eat(std::sync::Arc::as_ptr(&t.moves) as usize as u64);
         }
-        eat(u64::from(self.machining.stale.all));
-        if self.machining.stale.shapes_print == Some(print) {
+        eat(u64::from(self.stale.all));
+        if self.stale.shapes_print == Some(print) {
             return;
         }
-        self.machining.stale.shapes_print = Some(print);
-        let before = self.machining.stale.behind.len();
-        self.machining.stale.behind = self.work.doc.follow_tasks().into_iter().map(|(i, _)| i).collect();
-        if self.machining.stale.all {
-            self.machining.stale.behind = (0..self.work.doc.toolpaths.len()).collect();
+        self.stale.shapes_print = Some(print);
+        let before = self.stale.behind.len();
+        self.stale.behind = work.doc.follow_tasks().into_iter().map(|(i, _)| i).collect();
+        if self.stale.all {
+            self.stale.behind = (0..work.doc.toolpaths.len()).collect();
         }
-        if self.machining.stale.behind.len() > before {
-            self.work.notices.status = tn!(
-                self.machining.stale.behind.len(),
+        if self.stale.behind.len() > before {
+            work.notices.status = tn!(
+                self.stale.behind.len(),
                 "{} toolpath no longer matches its shapes. Use Recalculate when you're ready.",
                 "{} toolpaths no longer match their shapes. Use Recalculate when you're ready.",
-                self.machining.stale.behind.len()
+                self.stale.behind.len()
             );
         }
     }

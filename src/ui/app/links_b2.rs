@@ -123,4 +123,69 @@ impl App {
     pub(in crate::ui) fn delete_picture(&mut self) -> bool {
         self.drawing.delete_picture(&mut self.work, &self.layout.shown)
     }
+
+    pub(in crate::ui) fn add_guide(&mut self) {
+        self.drawing.add_guide(&mut self.work, &mut self.layout.shown)
+    }
+
+    pub(in crate::ui) fn guide_window(&mut self, ctx: &egui::Context) {
+        crate::ui::drawing::guides::guide_window(&mut self.drawing, &mut self.work, &self.layout, ctx)
+    }
+
+    pub(in crate::ui) fn line_tool_keys(&mut self, ctx: &egui::Context) -> bool {
+        self.drawing.line_tool_keys(&mut self.work, &self.layout.shown, ctx)
+    }
+
+    #[cfg(test)]
+    pub(in crate::ui) fn inspected_piece(&self) -> Option<crate::geom::Piece> {
+        self.drawing.measure.inspected_piece(&self.work.doc)
+    }
+
+    pub(in crate::ui) fn measure_panel(&mut self, ui: &mut egui::Ui) {
+        crate::ui::drawing::measure::panel::measure_panel(&mut self.drawing, &mut self.work, ui)
+    }
+
+    pub(in crate::ui) fn finish_pencil(&mut self, alt: bool) {
+        self.drawing.finish_pencil(&mut self.work, &self.layout.shown, alt)
+    }
+
+    pub(in crate::ui) fn pencil_panel(&mut self, ui: &mut egui::Ui) {
+        crate::ui::drawing::pencil::pencil_panel(&mut self.drawing, &mut self.work, ui)
+    }
+
+    pub(in crate::ui) fn note_changed_shapes(&mut self) {
+        self.machining.note_changed_shapes(&mut self.work, &self.drawing)
+    }
+
+    pub(in crate::ui) fn apply_envelope(&mut self, kind: crate::ui::drawing::types::EnvelopeKind) -> bool {
+        self.drawing.apply_envelope(&mut self.work, kind)
+    }
+
+    pub(in crate::ui) fn move_envelope_corner(&mut self, corner: usize, to: crate::geom::P) {
+        self.drawing.move_envelope_corner(&mut self.work, corner, to)
+    }
+
+    pub(in crate::ui) fn selected_shape_tool(&self) -> Option<crate::project::DrawKind> {
+        crate::ui::drawing::draw_forms::selected_shape_tool(&self.work)
+    }
+
+    pub(in crate::ui) fn form_buttons(&mut self, ui: &mut egui::Ui, apply: &str) -> bool {
+        self.drawing.form_buttons(ui, apply)
+    }
+
+    pub(in crate::ui) fn open_shape_form(&mut self, editing: Option<usize>) {
+        self.drawing.open_shape_form(&self.work, &mut self.layout, editing)
+    }
+
+    pub(in crate::ui) fn delete_component(&mut self) {
+        self.model3d.delete_component(&mut self.work)
+    }
+
+    pub(in crate::ui) fn apply_xform(&mut self) {
+        self.drawing.apply_xform(&mut self.work, &mut self.model3d)
+    }
+
+    pub(in crate::ui) fn apply_draw(&mut self) {
+        self.drawing.apply_draw(&mut self.work, &mut self.shape_windows.codes)
+    }
 }

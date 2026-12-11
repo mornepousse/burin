@@ -13,26 +13,24 @@ use crate::ui::{
 };
 use egui::{RichText, Ui};
 
-impl App {
-    /// The machine's zero, on its own: what it is, where it is, and where to put it.
-    pub(super) fn xform_zero_only(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &'static str, apply_label: &mut Option<&'static str>) {
-        card(ui, |ui| {
-            ui.spacing_mut().item_spacing.y = 4.0;
-            let wording = crate::i18n::tr(
-                "The X/Y zero is the point the machine takes as X0 Y0: every position in \
-                the toolpaths' files is counted from it. Put it where you will set the machine's zero on the board: \
-                a corner, the middle, or a point of the selected shapes.",
-            );
-            note(ui, wording);
-            ui.horizontal(|ui| {
-                icon_caps(ui, Icon::Select, crate::i18n::tr("Point of the selection"));
-                ui.add_space(12.0);
-                anchor_grid(ui, &mut f.anchor, crate::i18n::tr("Anchor"));
-            });
+/// The machine's zero, on its own: what it is, where it is, and where to put it.
+pub(super) fn xform_zero_only(work: &mut Work, ui: &mut Ui, f: &mut XformForm, unit: &'static str, apply_label: &mut Option<&'static str>) {
+    card(ui, |ui| {
+        ui.spacing_mut().item_spacing.y = 4.0;
+        let wording = crate::i18n::tr(
+            "The X/Y zero is the point the machine takes as X0 Y0: every position in \
+            the toolpaths' files is counted from it. Put it where you will set the machine's zero on the board: \
+            a corner, the middle, or a point of the selected shapes.",
+        );
+        note(ui, wording);
+        ui.horizontal(|ui| {
+            icon_caps(ui, Icon::Select, crate::i18n::tr("Point of the selection"));
+            ui.add_space(12.0);
+            anchor_grid(ui, &mut f.anchor, crate::i18n::tr("Anchor"));
         });
-        self.zero_card(ui, f.anchor, unit);
-        *apply_label = None;
-    }
+    });
+    crate::ui::toolpaths::op_forms::zero::zero_card(work, ui, f.anchor, unit);
+    *apply_label = None;
 }
 
 /// The settings of Xform::Move.

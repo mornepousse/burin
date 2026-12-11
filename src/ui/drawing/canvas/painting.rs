@@ -8,6 +8,9 @@ use super::paint_tools::{
     paint_shape_in_progress, paint_tool_previews,
 };
 use crate::ui::app::{App, LeftForm, Tool2};
+use crate::ui::drawing::linetool::paint_line_tool;
+use crate::ui::drawing::measure::paint::paint_measure;
+use crate::ui::drawing::pencil::paint_pencil;
 use crate::ui::drawing::pictures::paint_picture_handles;
 use crate::ui::drawing::snap::{paint_guides, paint_snap};
 use crate::ui::theme;
@@ -94,11 +97,11 @@ impl App {
         // What is being drawn right now.
         if let LeftForm::Draw(f) = &self.drawing.left {
             paint_shape_in_progress(&self.drawing, &self.work, &self.layout.shown, self.bent_line(&f.points), painter);
-            self.paint_line_tool(painter);
+            paint_line_tool(&self.drawing, &self.work, &self.layout.shown, painter);
         }
         paint_drag_box(&self.drawing.view2d, ui, painter);
-        self.paint_measure(painter);
-        self.paint_pencil(painter);
+        paint_measure(&self.drawing, &self.work, &self.layout.shown, painter);
+        paint_pencil(&self.drawing, &self.work, painter);
         self.paint_array_preview(painter);
         paint_edit_reticle(&self.drawing, &self.work, painter);
         paint_curve_fit_preview(&self.drawing.view2d, &self.shape_windows.curve_fit, painter);

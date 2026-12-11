@@ -304,10 +304,6 @@ impl App {
         self.shape_windows.codes.code_text_fields(ui, code)
     }
 
-    pub(in crate::ui) fn code_size_fields(&mut self, ui: &mut Ui, f: &mut DrawForm, unit: &str) {
-        crate::ui::drawing::codes::code_size_fields(&self.work, ui, f, unit)
-    }
-
     pub(in crate::ui) fn code_preview(&mut self, ui: &mut Ui, code: &Code) {
         self.shape_windows.codes.code_preview(ui, code)
     }
@@ -397,10 +393,6 @@ impl App {
 
     pub(in crate::ui) fn open_plates(&mut self) {
         self.shape_windows.open_plates(&mut self.work)
-    }
-
-    pub(in crate::ui) fn check_spelling(&mut self, ui: &mut Ui, text: &mut String) {
-        self.shape_windows.spelling.check_spelling(ui, text)
     }
 
     pub(in crate::ui) fn open_var_copy(&mut self) {

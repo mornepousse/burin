@@ -1,6 +1,7 @@
 //! The left panel's drawing forms: choosing a form, the shape forms and their size and place fields.
 
 use super::bitmap::trace_form::trace_form;
+use super::spellcheck::Spelling;
 use crate::fonts::Margin;
 use crate::geom;
 use crate::project::{DrawForm, DrawKind};
@@ -20,17 +21,9 @@ impl App {
             self.open_curve_text(id);
             return true;
         }
-        let Some(kind) = self.selected_shape_tool() else { return false };
+        let Some(kind) = selected_shape_tool(&self.work) else { return false };
         self.start_draw(kind);
         true
-    }
-
-    /// The tool that can change the one selected shape, if there is one.
-    pub(crate) fn selected_shape_tool(&self) -> Option<DrawKind> {
-        let [only] = self.work.selection.shapes.as_slice() else { return None };
-        let v = self.work.doc.vectors.iter().find(|v| v.id == *only)?;
-        let mut kinds = DrawForm::kind_of(v).into_iter().chain([DrawKind::Circle, DrawKind::Ellipse, DrawKind::Rect]);
-        kinds.find(|k| DrawForm::new(*k, &self.work.doc.job).load_shape(v))
     }
 
     pub(crate) fn start_draw(&mut self, kind: DrawKind) {
@@ -73,36 +66,6 @@ impl App {
         }
     }
 
-    /// Whether Enter applies the open form this frame. Not while a
-    /// value typed during a drag is being finished with Enter; in a text of several lines Enter
-    /// starts a new line, so there Ctrl+Enter applies.
-    pub(super) fn enter_applies(&self, ui: &Ui) -> bool {
-        if matches!(
-            self.drawing.view2d.drag,
-            crate::ui::drawing::types::Drag::Move { .. }
-                | crate::ui::drawing::types::Drag::Rotate { .. }
-                | crate::ui::drawing::types::Drag::Scale { .. }
-                | crate::ui::drawing::types::Drag::Node { .. }
-        ) {
-            return false;
-        }
-        let multiline = matches!(&self.drawing.left, LeftForm::Draw(f) if matches!(f.kind, DrawKind::Text | DrawKind::Code))
-            && ui.ctx().text_edit_focused();
-        ui.input(|i| i.key_pressed(egui::Key::Enter) && !i.modifiers.shift && !i.modifiers.alt && (i.modifiers.command || !multiline))
-    }
-
-    pub(crate) fn form_buttons(&mut self, ui: &mut Ui, apply: &str) -> bool {
-        let mut pressed = self.enter_applies(ui);
-        ui.horizontal(|ui| {
-            pressed |= primary(ui, apply, 74.0).clicked();
-            ui.add_space((ui.available_width() - 80.0).max(0.0));
-            if wide(ui, crate::i18n::tr("Close"), 74.0).clicked() {
-                self.drawing.left = LeftForm::None;
-            }
-        });
-        pressed
-    }
-
     fn draw_form(&mut self, ui: &mut Ui, mut f: DrawForm) {
         if matches!(f.kind, DrawKind::Polyline | DrawKind::Curve) {
             self.line_form(ui, f);
@@ -124,14 +87,14 @@ impl App {
         }
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
-            self.draw_form_place(ui, &mut f);
+            draw_form_place(&mut self.work, ui, &mut f);
             ui.add_space(4.0);
             if f.kind == DrawKind::Text {
                 icon_caps(ui, Icon::Text, crate::i18n::tr("Text"));
             } else {
                 icon_caps(ui, Icon::Measure, crate::i18n::tr("Size"));
             }
-            self.draw_form_size(ui, &mut f, unit);
+            self.shape_forms.draw_form_size(&self.work, &mut self.shape_windows.spelling, ui, &mut f, unit);
             if editing {
                 put_back_row(ui, &mut f);
             }
@@ -150,49 +113,58 @@ impl App {
         self.draw_form_keep(ui, f);
     }
 
-    /// Where the shape goes: the starting point of a text, or X and Y of the chosen point of the
-    /// shape's box.
-    fn draw_form_place(&mut self, ui: &mut Ui, f: &mut DrawForm) {
-        let zero = self.work.doc.job.origin();
-        if f.kind == DrawKind::Text {
-            text_start_fields(ui, f, zero);
-            return;
-        }
-        // X and Y place the chosen point of the shape's box (a corner, the middle of a
-        // side, or the middle), counted from the job's zero or from the same point of
-        // the other selected shapes. The shape is still kept by its middle.
-        let reach = f.prim().and_then(|p| geom::bbox(&p.paths()));
-        let others = geom::bbox(self.work.chosen_vectors().filter(|v| Some(v.id) != f.editing).flat_map(|v| v.paths.iter()));
-        let base = others.or(f.reference).map(|(lo, hi)| f.anchor.of_box(lo, hi));
-        if base.is_none() {
-            f.relative = false;
-        }
-        ui.horizontal(|ui| {
-            icon_caps(ui, Icon::Move, crate::i18n::tr("Placed by"));
-            ui.add_space(12.0);
-            crate::ui::panels::anchor_grid(ui, &mut f.anchor, crate::i18n::tr("Placed by"));
-        });
-        let choices =
-            [(Some(Pic::MoveTo), crate::i18n::tr("From the job's zero")), (Some(Pic::MoveBy), crate::i18n::tr("From the selection"))];
-        if let Some(k) = pictured_pills(ui, &choices, usize::from(f.relative)) {
-            f.relative = k == 1 && base.is_some();
-            if k == 1 && base.is_none() {
-                self.work.notices.status = crate::i18n::tr("Select the shape to measure from first, then draw.").into();
+    /// Keeps the typed values for the next time this kind of shape is drawn, then applies them.
+    fn draw_form_keep(&mut self, ui: &mut Ui, mut f: DrawForm) {
+        let same_kind = matches!(&self.drawing.left, LeftForm::Draw(now) if now.kind == f.kind);
+        if same_kind {
+            if let LeftForm::Draw(now) = &self.drawing.left {
+                f.points = now.points.clone();
             }
+            // Kept for the next time this kind of shape is drawn.
+            self.shape_forms.draw_memory.retain(|m| m.kind != f.kind);
+            self.shape_forms.draw_memory.push(f.clone());
+            self.drawing.left = LeftForm::Draw(f);
         }
-        let off = reach.map_or([0.0, 0.0], |(lo, hi)| {
-            let a = f.anchor.of_box(lo, hi);
-            [a[0] - f.c[0], a[1] - f.c[1]]
-        });
-        let from = if f.relative { base.unwrap_or([0.0, 0.0]) } else { zero };
-        let mut at = [f.c[0] + off[0] - from[0], f.c[1] + off[1] - from[1]];
-        let typed = place_boxes(ui, f, &mut at);
-        if typed {
-            f.c = [at[0] + from[0] - off[0], at[1] + from[1] - off[1]];
+        if self.drawing.form_buttons(ui, crate::i18n::tr("Apply")) {
+            self.drawing.apply_draw(&mut self.work, &mut self.shape_windows.codes);
         }
     }
+}
 
-    fn draw_form_size(&mut self, ui: &mut Ui, f: &mut DrawForm, unit: &str) {
+impl DrawingBoard {
+    /// Whether Enter applies the open form this frame. Not while a
+    /// value typed during a drag is being finished with Enter; in a text of several lines Enter
+    /// starts a new line, so there Ctrl+Enter applies.
+    pub(super) fn enter_applies(&self, ui: &Ui) -> bool {
+        if matches!(
+            self.view2d.drag,
+            crate::ui::drawing::types::Drag::Move { .. }
+                | crate::ui::drawing::types::Drag::Rotate { .. }
+                | crate::ui::drawing::types::Drag::Scale { .. }
+                | crate::ui::drawing::types::Drag::Node { .. }
+        ) {
+            return false;
+        }
+        let multiline =
+            matches!(&self.left, LeftForm::Draw(f) if matches!(f.kind, DrawKind::Text | DrawKind::Code)) && ui.ctx().text_edit_focused();
+        ui.input(|i| i.key_pressed(egui::Key::Enter) && !i.modifiers.shift && !i.modifiers.alt && (i.modifiers.command || !multiline))
+    }
+
+    pub(in crate::ui) fn form_buttons(&mut self, ui: &mut Ui, apply: &str) -> bool {
+        let mut pressed = self.enter_applies(ui);
+        ui.horizontal(|ui| {
+            pressed |= primary(ui, apply, 74.0).clicked();
+            ui.add_space((ui.available_width() - 80.0).max(0.0));
+            if wide(ui, crate::i18n::tr("Close"), 74.0).clicked() {
+                self.left = LeftForm::None;
+            }
+        });
+        pressed
+    }
+}
+
+impl ShapeForms {
+    fn draw_form_size(&mut self, work: &Work, spelling: &mut Spelling, ui: &mut Ui, f: &mut DrawForm, unit: &str) {
         match f.kind {
             DrawKind::Circle => self.circle_size_fields(ui, f, unit),
             DrawKind::Ellipse => ellipse_size_fields(ui, f, unit),
@@ -201,8 +173,8 @@ impl App {
             DrawKind::Star => star_size_fields(ui, f, unit),
             DrawKind::Spiral => spiral_size_fields(ui, f, unit),
             DrawKind::Arc => arc_size_fields(ui, f, unit),
-            DrawKind::Text => self.text_fields(ui, f, unit),
-            DrawKind::Code => self.code_size_fields(ui, f, unit),
+            DrawKind::Text => spelling.text_fields(work, ui, f, unit),
+            DrawKind::Code => crate::ui::drawing::codes::code_size_fields(work, ui, f, unit),
             _ => {}
         }
     }
@@ -214,7 +186,7 @@ impl App {
             usize::from(f.use_dia),
         ) {
             f.use_dia = k == 1;
-            self.shape_forms.circle_use_dia = f.use_dia;
+            self.circle_use_dia = f.use_dia;
             // A sum typed for the one is no longer what the box shows.
             f.formulas.remove("r");
             f.formulas.remove("d");
@@ -228,20 +200,21 @@ impl App {
             ui.label(unit);
         });
     }
+}
 
+impl Spelling {
     /// The text's box, its style and height, filling a chosen shape, and its margin.
-    fn text_fields(&mut self, ui: &mut Ui, f: &mut DrawForm, unit: &str) {
+    fn text_fields(&mut self, work: &Work, ui: &mut Ui, f: &mut DrawForm, unit: &str) {
         ui.add(TextEdit::multiline(&mut f.text).desired_rows(2).desired_width(f32::INFINITY));
         self.check_spelling(ui, &mut f.text);
         crate::ui::drawing::fontpick::style_picker(ui, &mut f.text_style, &f.text);
         labelled_formula(ui, crate::i18n::tr("Height"), 54.0, &mut f.text_height, slot(&mut f.formulas, "text_height"), 54.0, unit);
         // Filling a shape: the selected shapes that aren't this text.
         let target = geom::bbox(
-            self.work
-                .doc
+            work.doc
                 .vectors
                 .iter()
-                .filter(|v| self.work.selection.shapes.contains(&v.id) && Some(v.id) != f.editing && !v.prim.is_text())
+                .filter(|v| work.selection.shapes.contains(&v.id) && Some(v.id) != f.editing && !v.prim.is_text())
                 .flat_map(|v| v.paths.iter()),
         );
         fit_text_row(ui, f, target);
@@ -249,22 +222,54 @@ impl App {
         text_margin_pills(ui, f);
         ui.checkbox(&mut f.spread_letters, crate::i18n::tr("Spread the letters to the width"));
     }
+}
 
-    /// Keeps the typed values for the next time this kind of shape is drawn, then applies them.
-    fn draw_form_keep(&mut self, ui: &mut Ui, mut f: DrawForm) {
-        let same_kind = matches!(&self.drawing.left, LeftForm::Draw(now) if now.kind == f.kind);
-        if same_kind {
-            if let LeftForm::Draw(now) = &self.drawing.left {
-                f.points = now.points.clone();
-            }
-            // Kept for the next time this kind of shape is drawn.
-            self.shape_forms.draw_memory.retain(|m| m.kind != f.kind);
-            self.shape_forms.draw_memory.push(f.clone());
-            self.drawing.left = LeftForm::Draw(f);
+/// The tool that can change the one selected shape, if there is one.
+pub(in crate::ui) fn selected_shape_tool(work: &Work) -> Option<DrawKind> {
+    let [only] = work.selection.shapes.as_slice() else { return None };
+    let v = work.doc.vectors.iter().find(|v| v.id == *only)?;
+    let mut kinds = DrawForm::kind_of(v).into_iter().chain([DrawKind::Circle, DrawKind::Ellipse, DrawKind::Rect]);
+    kinds.find(|k| DrawForm::new(*k, &work.doc.job).load_shape(v))
+}
+
+/// Where the shape goes: the starting point of a text, or X and Y of the chosen point of the
+/// shape's box.
+fn draw_form_place(work: &mut Work, ui: &mut Ui, f: &mut DrawForm) {
+    let zero = work.doc.job.origin();
+    if f.kind == DrawKind::Text {
+        text_start_fields(ui, f, zero);
+        return;
+    }
+    // X and Y place the chosen point of the shape's box (a corner, the middle of a
+    // side, or the middle), counted from the job's zero or from the same point of
+    // the other selected shapes. The shape is still kept by its middle.
+    let reach = f.prim().and_then(|p| geom::bbox(&p.paths()));
+    let others = geom::bbox(work.chosen_vectors().filter(|v| Some(v.id) != f.editing).flat_map(|v| v.paths.iter()));
+    let base = others.or(f.reference).map(|(lo, hi)| f.anchor.of_box(lo, hi));
+    if base.is_none() {
+        f.relative = false;
+    }
+    ui.horizontal(|ui| {
+        icon_caps(ui, Icon::Move, crate::i18n::tr("Placed by"));
+        ui.add_space(12.0);
+        crate::ui::panels::anchor_grid(ui, &mut f.anchor, crate::i18n::tr("Placed by"));
+    });
+    let choices = [(Some(Pic::MoveTo), crate::i18n::tr("From the job's zero")), (Some(Pic::MoveBy), crate::i18n::tr("From the selection"))];
+    if let Some(k) = pictured_pills(ui, &choices, usize::from(f.relative)) {
+        f.relative = k == 1 && base.is_some();
+        if k == 1 && base.is_none() {
+            work.notices.status = crate::i18n::tr("Select the shape to measure from first, then draw.").into();
         }
-        if self.form_buttons(ui, crate::i18n::tr("Apply")) {
-            self.apply_draw();
-        }
+    }
+    let off = reach.map_or([0.0, 0.0], |(lo, hi)| {
+        let a = f.anchor.of_box(lo, hi);
+        [a[0] - f.c[0], a[1] - f.c[1]]
+    });
+    let from = if f.relative { base.unwrap_or([0.0, 0.0]) } else { zero };
+    let mut at = [f.c[0] + off[0] - from[0], f.c[1] + off[1] - from[1]];
+    let typed = place_boxes(ui, f, &mut at);
+    if typed {
+        f.c = [at[0] + from[0] - off[0], at[1] + from[1] - off[1]];
     }
 }
 

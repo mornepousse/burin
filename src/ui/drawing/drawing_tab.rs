@@ -1,12 +1,12 @@
 //! The left panel's drawing and modeling tabs: the sections of buttons that start shapes, edits, transforms and sketches.
 
-use super::constraints::relation_icon;
+use super::constraints::{relation_icon, RulesState};
 use crate::geom::BoolOp;
 use crate::project::constraints::RELATIONS;
 use crate::project::DrawKind;
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
-use crate::ui::keys::Action;
+use crate::ui::keys::{Action, Keys};
 use crate::ui::panels::note;
 use crate::ui::{bold, icon_button, icon_button_saying, icon_row, theme};
 use egui::{RichText, Sense, Ui};
@@ -19,7 +19,7 @@ impl App {
         let some = !self.work.selection.shapes.is_empty();
         let many = self.work.selection.shapes.len() >= 2;
         self.shapes_section(ui);
-        self.transform_section(ui, some);
+        transform_section(&mut self.drawing, &self.work, &mut self.layout, ui, some);
         self.edit_shapes_section(ui, some, many);
         self.offset_section(ui, some);
         self.sketch_section(ui, some);
@@ -197,30 +197,11 @@ impl App {
         }
     }
 
-    fn transform_section(&mut self, ui: &mut Ui, some: bool) {
-        if self.layout.section_open(ui, crate::i18n::tr("Move and Size")) {
-            icon_row(ui, |ui| {
-                for (icon, tip, kind) in [
-                    (Icon::Move, crate::i18n::tr("Move"), Xform::Move),
-                    (Icon::Scale, crate::i18n::tr("Set size"), Xform::Scale),
-                    (Icon::Rotate, crate::i18n::tr("Rotate"), Xform::Rotate),
-                    (Icon::Mirror, crate::i18n::tr("Mirror"), Xform::Mirror),
-                    (Icon::Align, crate::i18n::tr("Alignment tools"), Xform::Align),
-                    (Icon::Distort, crate::i18n::tr("Distort object"), Xform::Distort),
-                ] {
-                    if icon_button(ui, icon, tip, some, false).clicked() {
-                        self.drawing.start_xform(&self.work, &mut self.layout, kind);
-                    }
-                }
-            });
-        }
-    }
-
     fn edit_buttons(&mut self, ui: &mut Ui, some: bool, many: bool) {
         let apart = self.can_ungroup();
         let (can_make, in_piece) = (self.can_make_piece(), self.selection_in_piece());
         self.select_and_group_buttons(ui, many, apart);
-        self.piece_buttons(ui, some, can_make, in_piece);
+        piece_buttons(&mut self.work, &mut self.drawing.rules, &self.help.keys, ui, some, can_make, in_piece);
     }
 
     /// The buttons that select, edit points, group and ungroup.
@@ -269,65 +250,6 @@ impl App {
         }
     }
 
-    /// The buttons that make, select, adjust and release a piece, and delete the selection.
-    fn piece_buttons(&mut self, ui: &mut Ui, some: bool, can_make: bool, in_piece: bool) {
-        let wording = tf!(
-            "Make Piece ({})\nEach shape can still be selected alone, for its toolpaths, but moving \
-                one moves them all. A group in the selection comes apart. Select two or more shapes, or a group.",
-            self.help.keys.text(Action::MakePiece)
-        );
-        if icon_button_saying(ui, Icon::MakePiece, crate::i18n::tr("Make Piece"), &wording, can_make, false).clicked() {
-            self.make_piece();
-        }
-        if icon_button_saying(
-            ui,
-            Icon::SelectPiece,
-            crate::i18n::tr("Select Piece"),
-            &tf!("Select Piece ({})\nSelect all the shapes of this piece.", self.help.keys.text(Action::SelectPiece)),
-            in_piece,
-            false,
-        )
-        .clicked()
-        {
-            self.select_piece();
-        }
-        let wording = tf!(
-            "Adjust Alone ({})\nWhile this is on, moving or turning a shape of a piece leaves the \
-                rest where it is, to adjust its place in the piece. Its size can always be changed alone.",
-            self.help.keys.text(Action::AdjustPiece)
-        );
-        if icon_button_saying(
-            ui,
-            Icon::AdjustPiece,
-            crate::i18n::tr("Adjust Alone"),
-            &wording,
-            in_piece || self.work.selection.adjust_piece,
-            self.work.selection.adjust_piece,
-        )
-        .clicked()
-        {
-            self.work.selection.adjust_piece = !self.work.selection.adjust_piece;
-        }
-        if icon_button_saying(
-            ui,
-            Icon::ReleasePiece,
-            crate::i18n::tr("Release Piece"),
-            &tf!(
-                "Release Piece ({})\nThe shapes stay as they are, but no longer move together.",
-                self.help.keys.text(Action::ReleasePiece)
-            ),
-            in_piece,
-            false,
-        )
-        .clicked()
-        {
-            self.release_piece();
-        }
-        if icon_button(ui, Icon::Delete, crate::i18n::tr("Delete"), some, false).clicked() {
-            self.work.delete_selected();
-        }
-    }
-
     fn array_buttons(&mut self, ui: &mut Ui, some: bool) {
         for (icon, tip, kind) in [
             (Icon::BlockCopy, crate::i18n::tr("Array copy"), Xform::BlockCopy),
@@ -344,22 +266,6 @@ impl App {
         }
     }
 
-    pub(crate) fn open_shape_form(&mut self, editing: Option<usize>) {
-        let form = match editing.and_then(|i| Some((self.work.doc.components.get(i)?, i))) {
-            Some((c, i)) => ShapeForm::of(c, i),
-            None => ShapeForm {
-                profile: crate::model3d::relief::Profile::Round,
-                height: self.work.doc.job.thickness * 0.5,
-                base: 0.0,
-                combine: crate::model3d::relief::Combine::Add,
-                shaping: Default::default(),
-                editing: None,
-            },
-        };
-        self.layout.left_tab = LeftTab::Modeling;
-        self.drawing.left = LeftForm::Shape(form);
-    }
-
     pub(crate) fn modeling_tab(&mut self, ui: &mut Ui) {
         let some = !self.work.selection.shapes.is_empty();
         let many = self.work.selection.shapes.len() >= 2;
@@ -367,10 +273,10 @@ impl App {
         if self.layout.section_open(ui, crate::i18n::tr("3D Shapes")) {
             icon_row(ui, |ui| {
                 if icon_button(ui, Icon::Dome, crate::i18n::tr("Create shape from selection"), true, false).clicked() {
-                    self.open_shape_form(None);
+                    self.drawing.open_shape_form(&self.work, &mut self.layout, None);
                 }
                 if icon_button(ui, Icon::Edit, crate::i18n::tr("Edit shape"), comp, false).clicked() {
-                    self.open_shape_form(self.work.selection.component);
+                    self.drawing.open_shape_form(&self.work, &mut self.layout, self.work.selection.component);
                 }
                 if icon_button(ui, Icon::Duplicate, crate::i18n::tr("Copy shape"), comp, false).clicked() {
                     if let Some(i) = self.work.selection.component {
@@ -387,13 +293,13 @@ impl App {
                     self.add_zero_plane();
                 }
                 if icon_button(ui, Icon::Delete, crate::i18n::tr("Delete shape"), comp, false).clicked() {
-                    self.delete_component();
+                    self.model3d.delete_component(&mut self.work);
                 }
             });
             self.shape_tools(ui);
         }
         ui.add_space(theme::GAP_SECTION);
-        self.transform_section(ui, some);
+        transform_section(&mut self.drawing, &self.work, &mut self.layout, ui, some);
         ui.add_space(theme::GAP_SECTION);
         if self.layout.section_open(ui, crate::i18n::tr("Edit Shapes")) {
             icon_row(ui, |ui| self.edit_buttons(ui, some, many));
@@ -406,66 +312,161 @@ impl App {
         ui.separator();
         self.component_list(ui);
     }
+}
 
+impl DrawingBoard {
+    pub(in crate::ui) fn open_shape_form(&mut self, work: &Work, layout: &mut WindowLayout, editing: Option<usize>) {
+        let form = match editing.and_then(|i| Some((work.doc.components.get(i)?, i))) {
+            Some((c, i)) => ShapeForm::of(c, i),
+            None => ShapeForm {
+                profile: crate::model3d::relief::Profile::Round,
+                height: work.doc.job.thickness * 0.5,
+                base: 0.0,
+                combine: crate::model3d::relief::Combine::Add,
+                shaping: Default::default(),
+                editing: None,
+            },
+        };
+        layout.left_tab = LeftTab::Modeling;
+        self.left = LeftForm::Shape(form);
+    }
+}
+
+impl Model3d {
     /// Takes the chosen component away, the Delete key's job in the component list.
-    pub(crate) fn delete_component(&mut self) {
-        if let Some(i) = self.work.selection.component.filter(|&i| i < self.work.doc.components.len()) {
-            self.work.checkpoint();
-            self.work.doc.components.remove(i);
-            self.work.selection.component = None;
-            self.work.model_dirty = true;
-            self.model3d.carve.sim = None;
+    pub(in crate::ui) fn delete_component(&mut self, work: &mut Work) {
+        if let Some(i) = work.selection.component.filter(|&i| i < work.doc.components.len()) {
+            work.checkpoint();
+            work.doc.components.remove(i);
+            work.selection.component = None;
+            work.model_dirty = true;
+            self.carve.sim = None;
         }
     }
+}
 
-    /// The sheets: which one shows, adding and removing them, and sending the chosen shapes to another.
-    pub(super) fn sheets_bar(&mut self, ui: &mut Ui) {
-        let count = self.work.doc.sheets().count();
-        let names: Vec<String> = (0..count).map(|i| self.work.doc.sheets().name(i)).collect();
-        let name = |i: usize| names[i].clone();
-        ui.horizontal(|ui| {
-            bold(ui, crate::i18n::tr("Sheet"));
-            let mut showing = self.work.doc.active_sheet as usize;
-            egui::ComboBox::from_id_salt("sheet").selected_text(name(showing)).width(90.0).show_ui(ui, |ui| {
-                for i in 0..count {
-                    ui.selectable_value(&mut showing, i, name(i));
+fn transform_section(board: &mut DrawingBoard, work: &Work, layout: &mut WindowLayout, ui: &mut Ui, some: bool) {
+    if layout.section_open(ui, crate::i18n::tr("Move and Size")) {
+        icon_row(ui, |ui| {
+            for (icon, tip, kind) in [
+                (Icon::Move, crate::i18n::tr("Move"), Xform::Move),
+                (Icon::Scale, crate::i18n::tr("Set size"), Xform::Scale),
+                (Icon::Rotate, crate::i18n::tr("Rotate"), Xform::Rotate),
+                (Icon::Mirror, crate::i18n::tr("Mirror"), Xform::Mirror),
+                (Icon::Align, crate::i18n::tr("Alignment tools"), Xform::Align),
+                (Icon::Distort, crate::i18n::tr("Distort object"), Xform::Distort),
+            ] {
+                if icon_button(ui, icon, tip, some, false).clicked() {
+                    board.start_xform(work, layout, kind);
                 }
-            });
-            if showing != self.work.doc.active_sheet as usize {
-                self.show_sheet(showing);
-            }
-            if ui.small_button("+").on_hover_text(crate::i18n::tr("Add a sheet of the job's size")).clicked() {
-                self.add_sheet();
-            }
-            if ui
-                .add_enabled(count > 1, egui::Button::new("−").small())
-                .on_hover_text(crate::i18n::tr("Delete this sheet with its shapes and toolpaths"))
-                .clicked()
-            {
-                self.delete_sheet();
             }
         });
-        if count > 1 {
-            let wording = crate::i18n::tr(
-                "Each sheet has its own material, origin, shapes and toolpaths. The others \
-                show greyed beside it: click one to work on it.",
-            );
-            note(ui, wording);
+    }
+}
+
+/// The buttons that make, select, adjust and release a piece, and delete the selection.
+fn piece_buttons(work: &mut Work, rules: &mut RulesState, keys: &Keys, ui: &mut Ui, some: bool, can_make: bool, in_piece: bool) {
+    let wording = tf!(
+        "Make Piece ({})\nEach shape can still be selected alone, for its toolpaths, but moving \
+            one moves them all. A group in the selection comes apart. Select two or more shapes, or a group.",
+        keys.text(Action::MakePiece)
+    );
+    if icon_button_saying(ui, Icon::MakePiece, crate::i18n::tr("Make Piece"), &wording, can_make, false).clicked() {
+        crate::ui::drawing::selection_edit::groups::make_piece(work, rules);
+    }
+    if icon_button_saying(
+        ui,
+        Icon::SelectPiece,
+        crate::i18n::tr("Select Piece"),
+        &tf!("Select Piece ({})\nSelect all the shapes of this piece.", keys.text(Action::SelectPiece)),
+        in_piece,
+        false,
+    )
+    .clicked()
+    {
+        crate::ui::drawing::selection_edit::groups::select_piece(work);
+    }
+    let wording = tf!(
+        "Adjust Alone ({})\nWhile this is on, moving or turning a shape of a piece leaves the \
+            rest where it is, to adjust its place in the piece. Its size can always be changed alone.",
+        keys.text(Action::AdjustPiece)
+    );
+    if icon_button_saying(
+        ui,
+        Icon::AdjustPiece,
+        crate::i18n::tr("Adjust Alone"),
+        &wording,
+        in_piece || work.selection.adjust_piece,
+        work.selection.adjust_piece,
+    )
+    .clicked()
+    {
+        work.selection.adjust_piece = !work.selection.adjust_piece;
+    }
+    if icon_button_saying(
+        ui,
+        Icon::ReleasePiece,
+        crate::i18n::tr("Release Piece"),
+        &tf!("Release Piece ({})\nThe shapes stay as they are, but no longer move together.", keys.text(Action::ReleasePiece)),
+        in_piece,
+        false,
+    )
+    .clicked()
+    {
+        crate::ui::drawing::selection_edit::groups::release_piece(work);
+    }
+    if icon_button(ui, Icon::Delete, crate::i18n::tr("Delete"), some, false).clicked() {
+        work.delete_selected();
+    }
+}
+
+/// The sheets: which one shows, adding and removing them, and sending the chosen shapes to another.
+pub(super) fn sheets_bar(board: &mut DrawingBoard, work: &mut Work, model3d: &mut Model3d, ui: &mut Ui) {
+    let count = work.doc.sheets().count();
+    let names: Vec<String> = (0..count).map(|i| work.doc.sheets().name(i)).collect();
+    let name = |i: usize| names[i].clone();
+    ui.horizontal(|ui| {
+        bold(ui, crate::i18n::tr("Sheet"));
+        let mut showing = work.doc.active_sheet as usize;
+        egui::ComboBox::from_id_salt("sheet").selected_text(name(showing)).width(90.0).show_ui(ui, |ui| {
+            for i in 0..count {
+                ui.selectable_value(&mut showing, i, name(i));
+            }
+        });
+        if showing != work.doc.active_sheet as usize {
+            board.show_sheet(work, model3d, showing);
         }
-        if count > 1 && !self.work.selection.shapes.is_empty() {
-            ui.horizontal(|ui| {
-                ui.label(crate::i18n::tr("Move selection to"));
-                let mut target = self.work.doc.active_sheet as usize;
-                egui::ComboBox::from_id_salt("sheet-move").selected_text(name(target)).width(90.0).show_ui(ui, |ui| {
-                    for i in 0..count {
-                        ui.selectable_value(&mut target, i, name(i));
-                    }
-                });
-                if target != self.work.doc.active_sheet as usize {
-                    self.move_selected_to_sheet(target);
+        if ui.small_button("+").on_hover_text(crate::i18n::tr("Add a sheet of the job's size")).clicked() {
+            board.add_sheet(work, model3d);
+        }
+        if ui
+            .add_enabled(count > 1, egui::Button::new("−").small())
+            .on_hover_text(crate::i18n::tr("Delete this sheet with its shapes and toolpaths"))
+            .clicked()
+        {
+            board.delete_sheet(work, model3d);
+        }
+    });
+    if count > 1 {
+        let wording = crate::i18n::tr(
+            "Each sheet has its own material, origin, shapes and toolpaths. The others \
+            show greyed beside it: click one to work on it.",
+        );
+        note(ui, wording);
+    }
+    if count > 1 && !work.selection.shapes.is_empty() {
+        ui.horizontal(|ui| {
+            ui.label(crate::i18n::tr("Move selection to"));
+            let mut target = work.doc.active_sheet as usize;
+            egui::ComboBox::from_id_salt("sheet-move").selected_text(name(target)).width(90.0).show_ui(ui, |ui| {
+                for i in 0..count {
+                    ui.selectable_value(&mut target, i, name(i));
                 }
             });
-        }
-        ui.separator();
+            if target != work.doc.active_sheet as usize {
+                crate::ui::sheets_output::move_selected_to_sheet(work, target);
+            }
+        });
     }
+    ui.separator();
 }

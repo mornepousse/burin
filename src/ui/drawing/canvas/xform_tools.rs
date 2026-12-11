@@ -77,7 +77,7 @@ impl App {
         }
         if let (Drag::Envelope(i), Some(p)) = (&self.drawing.view2d.drag, now.pointer) {
             let (i, to) = (*i, self.drawing.view2d.snapped(&self.work, &self.layout.shown, self.drawing.view2d.to_world(p)));
-            self.move_envelope_corner(i, to);
+            self.drawing.move_envelope_corner(&mut self.work, i, to);
         }
         if response.drag_stopped() {
             self.drawing.view2d.drag = Drag::None;

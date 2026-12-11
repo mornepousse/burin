@@ -13,18 +13,22 @@ use crate::ui::panels::{anchor_grid, note};
 use crate::ui::{card, labelled, theme};
 use egui::{vec2, Sense, Ui};
 
-impl App {
-    /// The settings of Xform::Distort.
-    pub(super) fn xform_distort(&mut self, ui: &mut Ui, f: &mut XformForm, apply_label: &mut Option<&'static str>) {
-        *apply_label = None;
-        if f.envelope_kind == EnvelopeKind::BoundingBox && self.drawing.envelope.is_none() {
-            own_box_choice(&mut self.work, ui, f);
-        }
-        if self.drawing.create_envelope_card(&self.work, ui, f) {
-            self.apply_envelope(f.envelope_kind);
-        }
-        self.drawing.edit_envelope_card(ui);
+/// The settings of Xform::Distort.
+pub(super) fn xform_distort(
+    board: &mut DrawingBoard,
+    work: &mut Work,
+    ui: &mut Ui,
+    f: &mut XformForm,
+    apply_label: &mut Option<&'static str>,
+) {
+    *apply_label = None;
+    if f.envelope_kind == EnvelopeKind::BoundingBox && board.envelope.is_none() {
+        own_box_choice(work, ui, f);
     }
+    if board.create_envelope_card(work, ui, f) {
+        board.apply_envelope(work, f.envelope_kind);
+    }
+    board.edit_envelope_card(ui);
 }
 
 impl DrawingBoard {

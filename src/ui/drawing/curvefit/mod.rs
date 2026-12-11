@@ -39,7 +39,7 @@ impl App {
     /// Puts what smoothing makes in place of the chosen shapes, or beside them.
     pub(crate) fn apply_smoothing(&mut self) {
         if self.shape_windows.curve_fit.put_smoothing(&mut self.work) {
-            self.note_changed_shapes();
+            self.machining.note_changed_shapes(&mut self.work, &self.drawing);
         }
     }
 }

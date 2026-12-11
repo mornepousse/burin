@@ -37,7 +37,7 @@ impl App {
         }
         self.work.dirty = true;
         if f.copies.fill_original {
-            self.note_changed_shapes();
+            self.machining.note_changed_shapes(&mut self.work, &self.drawing);
         }
         self.work.notices.status = tn!(count, "{} copy made.", "{} copies made.", count);
         Ok(count)
