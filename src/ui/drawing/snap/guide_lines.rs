@@ -23,12 +23,12 @@ impl View2dState {
             return None;
         }
         doc.guides.iter().position(|g| {
-            if !g.is_straight() || self.lens.is_some() {
-                (g.distance(self.to_world(p)) * self.scale as f64) < 5.0
+            if !g.is_straight() || self.camera.lens.is_some() {
+                (g.distance(self.camera.to_world(p)) * self.camera.scale as f64) < 5.0
             } else if g.vertical {
-                (self.to_screen([g.at, 0.0]).x - p.x).abs() < 5.0
+                (self.camera.to_screen([g.at, 0.0]).x - p.x).abs() < 5.0
             } else {
-                (self.to_screen([0.0, g.at]).y - p.y).abs() < 5.0
+                (self.camera.to_screen([0.0, g.at]).y - p.y).abs() < 5.0
             }
         })
     }
@@ -36,7 +36,7 @@ impl View2dState {
     /// Follows a guide being dragged; dropped outside the view, it goes away.
     pub(crate) fn drag_guide(&mut self, work: &mut Work, index: usize, p: Option<egui::Pos2>, down: bool, view: Rect) {
         let Some(p) = p else { return };
-        let world = self.to_world(p);
+        let world = self.camera.to_world(p);
         let (step, zero) = (self.grid_steps().0, work.doc.job.origin());
         let snap = self.snap;
         // It catches on the points of the shapes and of the sheet (corners, middles, centres,
@@ -74,29 +74,29 @@ pub(in crate::ui::drawing) fn paint_guides(view2d: &View2dState, doc: &Doc, pain
     for g in &doc.guides {
         let stroke = if g.locked || view2d.guides_locked { locked } else { stroke };
         // In the 3D view, as far as well past the sheet.
-        if view2d.lens.is_some() {
+        if view2d.camera.lens.is_some() {
             let (o, d) = (g.point(), g.dir());
             let reach = (doc.job.width + doc.job.height) * 0.6;
             let mid = [doc.job.width / 2.0 - o[0], doc.job.height / 2.0 - o[1]];
             let along = mid[0] * d[0] + mid[1] * d[1];
-            let end = |s: f64| view2d.to_screen([o[0] + d[0] * (along + s), o[1] + d[1] * (along + s)]);
+            let end = |s: f64| view2d.camera.to_screen([o[0] + d[0] * (along + s), o[1] + d[1] * (along + s)]);
             painter.extend(crate::ui::drawing::canvas::dashed_within(&[end(-reach), end(reach)], stroke, 8.0, 4.0, painter.clip_rect()));
             continue;
         }
         if !g.is_straight() {
-            if let Some(ends) = guide_ends(g, rect, |p| view2d.to_screen(p)) {
+            if let Some(ends) = guide_ends(g, rect, |p| view2d.camera.to_screen(p)) {
                 painter.extend(crate::ui::drawing::canvas::dashed_within(&ends, stroke, 8.0, 4.0, painter.clip_rect()));
                 // The point it turns about.
-                painter.circle_stroke(view2d.to_screen(g.point()), 3.0, stroke);
+                painter.circle_stroke(view2d.camera.to_screen(g.point()), 3.0, stroke);
             }
             continue;
         }
         let ends = if g.vertical {
             // On a pixel's centre, so the thin line keeps its colour.
-            let x = view2d.to_screen([g.at, 0.0]).x.round() + 0.5;
+            let x = view2d.camera.to_screen([g.at, 0.0]).x.round() + 0.5;
             [pos2(x, rect.top()), pos2(x, rect.bottom())]
         } else {
-            let y = view2d.to_screen([0.0, g.at]).y.round() + 0.5;
+            let y = view2d.camera.to_screen([0.0, g.at]).y.round() + 0.5;
             [pos2(rect.left(), y), pos2(rect.right(), y)]
         };
         painter.extend(crate::ui::drawing::canvas::dashed_within(&ends, stroke, 8.0, 4.0, painter.clip_rect()));

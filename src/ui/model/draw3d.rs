@@ -1,6 +1,6 @@
 //! The drawing in the 3D view: shown on the top of the material, and worked on there with the
 //! same tools as in the 2D view. While it's being worked on, the 2D view's way from the drawing to
-//! the screen goes through the 3D view's (`View2dState::lens`).
+//! the screen goes through the 3D view's (`Camera2d::lens`).
 
 use crate::ui::app::{App, DrawingBoard, LeftForm, Tool2, Work};
 use crate::ui::drawing::{cornerhandle, dimhandle};
@@ -18,16 +18,16 @@ impl DrawingBoard {
             _ => return true,
         }
         let near = |at: Pos2| (at - p).length() < 8.0;
-        self.view2d.pick_edge(work, p).is_some()
-            || self.view2d.pick(work, p).is_some_and(|id| work.selection.shapes.contains(&id))
-            || self.view2d.handle_rects(crate::ui::drawing::canvas::handles::handle_box(work)).iter().any(|(at, _)| near(*at))
-            || self.view2d.rotate_handles(crate::ui::drawing::canvas::handles::handle_box(work)).into_iter().any(near)
-            || (!self.view2d.rotate_handles(crate::ui::drawing::canvas::handles::handle_box(work)).is_empty()
-                && work.rotation_centre().is_some_and(|c| near(self.view2d.to_screen(c))))
+        self.view2d.camera.pick_edge(work, p).is_some()
+            || self.view2d.camera.pick(work, p).is_some_and(|id| work.selection.shapes.contains(&id))
+            || self.view2d.camera.handle_rects(crate::ui::drawing::canvas::handles::handle_box(work)).iter().any(|(at, _)| near(*at))
+            || self.view2d.camera.rotate_handles(crate::ui::drawing::canvas::handles::handle_box(work)).into_iter().any(near)
+            || (!self.view2d.camera.rotate_handles(crate::ui::drawing::canvas::handles::handle_box(work)).is_empty()
+                && work.rotation_centre().is_some_and(|c| near(self.view2d.camera.to_screen(c))))
             || cornerhandle::corner_handles(self, work).into_iter().any(near)
             || dimhandle::dimension_handles(self, work).iter().any(|(_, at)| near(*at))
             || self.curve_text_handle(work).is_some_and(|(_, at)| near(at))
-            || self.rules.dim_at(&work.doc, &self.view2d, p).is_some()
+            || self.rules.dim_at(&work.doc, &self.view2d.camera, p).is_some()
             || self.view2d.guide_at(&work.doc, p).is_some()
     }
 }
@@ -80,14 +80,14 @@ impl App {
 
     /// Does something with the drawing as the 3D view sees it.
     fn through_lens<R>(&mut self, proj: Projection, rect: Rect, f: impl FnOnce(&mut App) -> R) -> R {
-        let (scale, flat_rect) = (self.drawing.view2d.scale, self.drawing.view2d.rect);
-        self.drawing.view2d.lens = Some(proj);
-        self.drawing.view2d.scale = proj.scale();
-        self.drawing.view2d.rect = rect;
+        let (scale, flat_rect) = (self.drawing.view2d.camera.scale, self.drawing.view2d.camera.rect);
+        self.drawing.view2d.camera.lens = Some(proj);
+        self.drawing.view2d.camera.scale = proj.scale();
+        self.drawing.view2d.camera.rect = rect;
         let out = f(self);
-        self.drawing.view2d.lens = None;
-        self.drawing.view2d.scale = scale;
-        self.drawing.view2d.rect = flat_rect;
+        self.drawing.view2d.camera.lens = None;
+        self.drawing.view2d.camera.scale = scale;
+        self.drawing.view2d.camera.rect = flat_rect;
         out
     }
 }

@@ -1,6 +1,6 @@
 //! The rulers along the top and the left of the drawing, and its scroll bars.
 
-use super::{View2dState, SCROLL_BAR_WIDTH};
+use super::{Camera2d, View2dState, SCROLL_BAR_WIDTH};
 use crate::geom::{self};
 use crate::project::{Doc, Job};
 use crate::ui::theme;
@@ -27,7 +27,7 @@ struct ScrollBars {
     v_thumb: Rect,
 }
 
-impl View2dState {
+impl Camera2d {
     pub(super) fn scrollbars(&mut self, job: &Job, ui: &mut egui::Ui, sheet: Rect) {
         let bars = self.scroll_bars(job, sheet);
         let ScrollBars { bar_h, bar_v, total_x, total_y, thumb_w, thumb_h, .. } = bars;
@@ -130,17 +130,17 @@ pub(super) fn paint_rulers(view2d: &View2dState, doc: &Doc, ui: &egui::Ui, full:
     painter.line_segment([top.left_bottom(), top.right_bottom()], edge);
     painter.line_segment([left.right_top(), left.right_bottom()], edge);
 
-    let major = geom::nice_step(170.0 / view2d.scale as f64);
+    let major = geom::nice_step(170.0 / view2d.camera.scale as f64);
     let marks = RulerMarks {
         minor: major / 16.0,
         tick: Stroke::new(1.0, if bottom { theme::SHEET_INK } else { theme::FAINT() }),
         font: FontId::proportional(12.0),
         text_c: if bottom { theme::SHEET_INK } else { theme::MUTED() },
     };
-    paint_top_ruler_marks(view2d, doc, &painter, top, &marks);
-    paint_left_ruler_marks(view2d, doc, &painter, left, &marks);
+    paint_top_ruler_marks(&view2d.camera, doc, &painter, top, &marks);
+    paint_left_ruler_marks(&view2d.camera, doc, &painter, left, &marks);
     if let Some(c) = view2d.cursor {
-        let p = view2d.to_screen(c);
+        let p = view2d.camera.to_screen(c);
         let mark = Stroke::new(1.0, theme::ACCENT);
         painter.line_segment([pos2(p.x, top.top()), pos2(p.x, top.bottom())], mark);
         painter.line_segment([pos2(left.left(), p.y), pos2(left.right(), p.y)], mark);
@@ -148,16 +148,16 @@ pub(super) fn paint_rulers(view2d: &View2dState, doc: &Doc, ui: &egui::Ui, full:
 }
 
 /// The top ruler's ticks and numbers.
-fn paint_top_ruler_marks(view2d: &View2dState, doc: &Doc, painter: &egui::Painter, top: Rect, marks: &RulerMarks) {
+fn paint_top_ruler_marks(camera: &Camera2d, doc: &Doc, painter: &egui::Painter, top: Rect, marks: &RulerMarks) {
     let minor = marks.minor;
     // The numbers count from the job's origin.
     let zero = doc.job.origin();
-    let (x0, x1) = (view2d.to_world(top.left_bottom())[0] - zero[0], view2d.to_world(top.right_bottom())[0] - zero[0]);
+    let (x0, x1) = (camera.to_world(top.left_bottom())[0] - zero[0], camera.to_world(top.right_bottom())[0] - zero[0]);
     let mut i = (x0 / minor).floor() as i64;
     while i as f64 * minor <= x1 {
         let x = i as f64 * minor;
-        let sx = view2d.to_screen([x + zero[0], 0.0]).x;
-        if view2d.scale as f64 * minor >= 3.0 || i % 16 == 0 {
+        let sx = camera.to_screen([x + zero[0], 0.0]).x;
+        if camera.scale as f64 * minor >= 3.0 || i % 16 == 0 {
             painter.line_segment([pos2(sx, top.bottom() - tick_len(i)), pos2(sx, top.bottom())], marks.tick);
         }
         if i % 16 == 0 {
@@ -168,15 +168,15 @@ fn paint_top_ruler_marks(view2d: &View2dState, doc: &Doc, painter: &egui::Painte
 }
 
 /// The left ruler's ticks and numbers, the numbers written upwards.
-fn paint_left_ruler_marks(view2d: &View2dState, doc: &Doc, painter: &egui::Painter, left: Rect, marks: &RulerMarks) {
+fn paint_left_ruler_marks(camera: &Camera2d, doc: &Doc, painter: &egui::Painter, left: Rect, marks: &RulerMarks) {
     let minor = marks.minor;
     let zero = doc.job.origin();
-    let (y0, y1) = (view2d.to_world(left.right_bottom())[1] - zero[1], view2d.to_world(left.right_top())[1] - zero[1]);
+    let (y0, y1) = (camera.to_world(left.right_bottom())[1] - zero[1], camera.to_world(left.right_top())[1] - zero[1]);
     let mut i = (y0 / minor).floor() as i64;
     while i as f64 * minor <= y1 {
         let y = i as f64 * minor;
-        let sy = view2d.to_screen([0.0, y + zero[1]]).y;
-        if view2d.scale as f64 * minor >= 3.0 || i % 16 == 0 {
+        let sy = camera.to_screen([0.0, y + zero[1]]).y;
+        if camera.scale as f64 * minor >= 3.0 || i % 16 == 0 {
             painter.line_segment([pos2(left.right() - tick_len(i), sy), pos2(left.right(), sy)], marks.tick);
         }
         if i % 16 == 0 {

@@ -1,12 +1,12 @@
 //! Which shape is under the pointer, and which a selection box takes.
 
-use super::View2dState;
+use super::Camera2d;
 use crate::geom::{self, P};
 use crate::project::{Doc, Vector};
 use crate::ui::app::{Selection, Work};
 use egui::Pos2;
 
-impl View2dState {
+impl Camera2d {
     /// The shape whose outline is under the pointer.
     pub(crate) fn pick_edge(&self, work: &Work, at: Pos2) -> Option<u64> {
         let w = self.to_world(at);

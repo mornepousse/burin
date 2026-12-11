@@ -88,7 +88,7 @@ pub(super) fn read(a: &App) -> Vec<(&'static str, String)> {
             "carved",
             format!("{} at {} {}", a.model3d.view.carve.sim.is_some(), a.model3d.view.carve.anim.at, a.model3d.view.carve.anim.step),
         ),
-        ("from", format!("{:.0?} to {:.0?}", a.drawing.view2d.to_screen([0.0, 0.0]), a.drawing.view2d.to_screen([1.0, 1.0]))),
+        ("from", format!("{:.0?} to {:.0?}", a.drawing.view2d.camera.to_screen([0.0, 0.0]), a.drawing.view2d.camera.to_screen([1.0, 1.0]))),
         ("status", format!("{:?}", a.work.notices.status)),
         ("message", format!("{:?}", a.work.notices.message)),
         ("undo", format!("{}/{}", a.work.undo.len(), a.work.redo.len())),
@@ -128,12 +128,12 @@ pub(super) fn set_up(a: &mut App, start: Start) {
 
 /// Where a point of the job is on the screen.
 pub(super) fn on_screen(a: &App, at: [f64; 2]) -> Pos2 {
-    a.drawing.view2d.to_screen(at)
+    a.drawing.view2d.camera.to_screen(at)
 }
 
 /// Where the drawing is on the screen.
 pub(super) fn drawing(a: &App) -> Rect {
-    a.drawing.view2d.rect
+    a.drawing.view2d.camera.rect
 }
 
 /// Whether toolpaths are being worked out.

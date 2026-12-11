@@ -25,6 +25,7 @@ mod rules_window;
 mod tests;
 
 pub(crate) use dim_edit::DimEdit;
+pub(in crate::ui) use painting::rule_chips;
 pub(super) use relation_icon::relation_icon;
 pub(crate) use rules_state::RulesState;
 

@@ -71,13 +71,13 @@ pub(in crate::ui) fn dimension_handles(board: &DrawingBoard, work: &Work) -> Vec
     let (p, q) = span.line();
     let mut out = Vec::new();
     if matches!(board.left, LeftForm::None) {
-        out.push((Grip::From, board.view2d.to_screen(span.a)));
-        out.push((Grip::To, board.view2d.to_screen(span.b)));
+        out.push((Grip::From, board.view2d.camera.to_screen(span.a)));
+        out.push((Grip::To, board.view2d.camera.to_screen(span.b)));
     }
-    out.push((Grip::Line, board.view2d.to_screen([(p[0] + q[0]) / 2.0, (p[1] + q[1]) / 2.0])));
+    out.push((Grip::Line, board.view2d.camera.to_screen([(p[0] + q[0]) / 2.0, (p[1] + q[1]) / 2.0])));
     let v = work.doc.vectors.iter().find(|v| v.id == id);
     if let Some((lo, hi)) = v.and_then(|v| geom::bbox(v.paths.get(5..)?)) {
-        out.push((Grip::Text, board.view2d.to_screen([(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0])));
+        out.push((Grip::Text, board.view2d.camera.to_screen([(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0])));
     }
     out
 }
@@ -120,14 +120,14 @@ pub(super) fn drag_dimension(
     }
     if let Some((at, grip)) = press.and_then(|p| Some((p, under(board, work, p)?))) {
         if let Some((id, mark, span)) = chosen_dimension(board, work) {
-            let pull = Pull { id, grip, start: board.view2d.to_world(at), span, place: mark.place, changed: false };
+            let pull = Pull { id, grip, start: board.view2d.camera.to_world(at), span, place: mark.place, changed: false };
             board.view2d.drag = Drag::Dimension(Box::new(pull));
         }
     }
     let Drag::Dimension(pull) = &board.view2d.drag else { return false };
     let pull = Pull::clone(pull);
     if let Some(p) = pointer {
-        let raw = board.view2d.to_world(p);
+        let raw = board.view2d.camera.to_world(p);
         let to = if pull.grip == Grip::Text { raw } else { board.view2d.snapped(work, raw) };
         if pull_dimension(work, &pull, to) && !pull.changed {
             board.view2d.drag = Drag::Dimension(Box::new(Pull { changed: true, ..pull }));

@@ -2,7 +2,7 @@
 
 use super::dashes::dashed_within;
 use super::picking::visible_vectors;
-use super::View2dState;
+use super::Camera2d;
 use crate::geom::{self, Path};
 use crate::project::Doc;
 use crate::ui::app::{DrawingBoard, Work};
@@ -44,13 +44,13 @@ pub(super) fn paint_vectors(board: &DrawingBoard, work: &Work, painter: &egui::P
             PathLook::Plain
         };
         for p in &v.paths {
-            paint_vector_path(&board.view2d, painter, sheet, p, look, line);
+            paint_vector_path(&board.view2d.camera, painter, sheet, p, look, line);
         }
     }
 }
 
-fn paint_vector_path(view2d: &View2dState, painter: &egui::Painter, sheet: Rect, p: &Path, look: PathLook, line: Stroke) {
-    let mut pts = view2d.on_screen(p);
+fn paint_vector_path(camera: &Camera2d, painter: &egui::Painter, sheet: Rect, p: &Path, look: PathLook, line: Stroke) {
+    let mut pts = camera.on_screen(p);
     match look {
         PathLook::Chosen => {
             let dash = Stroke::new(1.2, theme::PICK);
@@ -102,14 +102,14 @@ fn paint_vector_path(view2d: &View2dState, painter: &egui::Painter, sheet: Rect,
 }
 
 /// A frame around each piece with something selected in it.
-pub(super) fn paint_piece_frames(view2d: &View2dState, work: &Work, painter: &egui::Painter) {
+pub(super) fn paint_piece_frames(camera: &Camera2d, work: &Work, painter: &egui::Painter) {
     let mut pieces: Vec<u64> = work.chosen_vectors().filter_map(|v| v.piece).collect();
     pieces.sort_unstable();
     pieces.dedup();
     for piece in pieces {
         let lines = work.doc.vectors.iter().filter(|v| v.piece == Some(piece)).flat_map(|v| v.paths.iter());
         let Some((lo, hi)) = geom::bbox(lines) else { continue };
-        let (a, b) = (view2d.to_screen(lo), view2d.to_screen(hi));
+        let (a, b) = (camera.to_screen(lo), camera.to_screen(hi));
         let frame = Rect::from_two_pos(a, b).expand(7.0);
         let corners = [frame.left_top(), frame.right_top(), frame.right_bottom(), frame.left_bottom(), frame.left_top()];
         painter.extend(dashed_within(&corners, Stroke::new(1.2, theme::PIECE), 7.0, 4.0, painter.clip_rect()));
@@ -127,16 +127,16 @@ pub(super) fn paint_issues(board: &DrawingBoard, painter: &egui::Painter) {
             crate::project::shapes::IssueKind::Overlap => theme::WARNING,
             crate::project::shapes::IssueKind::Intersection => Color32::from_rgb(30, 120, 220),
         };
-        let at = board.view2d.to_screen(issue.at);
+        let at = board.view2d.camera.to_screen(issue.at);
         painter.rect_stroke(Rect::from_center_size(at, vec2(9.0, 9.0)), 1.0, Stroke::new(1.6, colour), StrokeKind::Inside);
     }
 }
 
-pub(super) fn paint_model_outline(view2d: &View2dState, doc: &Doc, painter: &egui::Painter) {
+pub(super) fn paint_model_outline(camera: &Camera2d, doc: &Doc, painter: &egui::Painter) {
     let line = Stroke::new(1.0, Color32::from_rgb(120, 160, 110));
     for c in doc.components.iter().filter(|c| doc.model().has(c)) {
         for p in &c.paths {
-            let mut pts: Vec<Pos2> = p.pts.iter().map(|q| view2d.to_screen(*q)).collect();
+            let mut pts: Vec<Pos2> = p.pts.iter().map(|q| camera.to_screen(*q)).collect();
             if p.closed && !pts.is_empty() {
                 pts.push(pts[0]);
             }

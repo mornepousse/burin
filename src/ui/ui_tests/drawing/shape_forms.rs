@@ -164,8 +164,8 @@ fn circles_keep_the_diameter_go_down_with_a_click_and_drag_to_whole_sizes() {
     click(&mut h, "OK");
     h.state_mut().work.doc.job.units = crate::project::Units::Mm;
     (h.state_mut().work.doc.job.width, h.state_mut().work.doc.job.height) = (200.0, 200.0);
-    h.state_mut().drawing.view2d.auto_fit = true;
-    h.state_mut().drawing.view2d.rect = egui::Rect::NOTHING;
+    h.state_mut().drawing.view2d.camera.auto_fit = true;
+    h.state_mut().drawing.view2d.camera.rect = egui::Rect::NOTHING;
     h.state_mut().drawing.view2d.snap = false;
     h.state_mut().start_draw(crate::project::DrawKind::Circle);
     h.run();
@@ -182,7 +182,7 @@ fn circles_keep_the_diameter_go_down_with_a_click_and_drag_to_whole_sizes() {
     }
     h.run();
     for at in [[50.0, 50.0], [150.0, 50.0]] {
-        let p = h.state().drawing.view2d.to_screen(at);
+        let p = h.state().drawing.view2d.camera.to_screen(at);
         click_at(&mut h, p);
     }
     assert_eq!(h.state().work.doc.vectors.len(), 2, "a circle per click");
@@ -191,7 +191,7 @@ fn circles_keep_the_diameter_go_down_with_a_click_and_drag_to_whole_sizes() {
         assert!(((lo[0] + hi[0]) / 2.0 - at[0]).abs() < 0.5 && (hi[0] - lo[0] - 5.0).abs() < 0.01, "{lo:?} {hi:?}");
     }
     // A dragged one: 2.3 out makes 4.6 across, taken as 5.
-    let (a, b) = (h.state().drawing.view2d.to_screen([100.0, 150.0]), h.state().drawing.view2d.to_screen([102.3, 150.0]));
+    let (a, b) = (h.state().drawing.view2d.camera.to_screen([100.0, 150.0]), h.state().drawing.view2d.camera.to_screen([102.3, 150.0]));
     drag(&mut h, a, b);
     let v = h.state().work.doc.vectors.last().unwrap();
     let (lo, hi) = crate::geom::bbox(&v.paths).unwrap();
@@ -244,7 +244,7 @@ fn dragging_inside_a_rectangles_corner_rounds_it() {
     h.state_mut().work.selection.handles_on = Some(vec![id]);
     h.run();
     let handles = h.state().corner_handles();
-    let scale = h.state().drawing.view2d.scale;
+    let scale = h.state().drawing.view2d.camera.scale;
     // The top right one, inwards: down and to the left.
     drag(&mut h, handles[2], handles[2] + vec2(-scale, scale));
     assert!((corner(&h) - 1.0).abs() < 0.04, "rounded by {}", corner(&h));
@@ -274,7 +274,7 @@ fn an_open_rectangle_form_follows_its_corners_being_dragged() {
     h.state_mut().drawing.left = LeftForm::Draw(form);
     h.run();
     let handles = h.state().corner_handles();
-    let scale = h.state().drawing.view2d.scale;
+    let scale = h.state().drawing.view2d.camera.scale;
     drag(&mut h, handles[1], handles[1] + vec2(-0.5 * scale, -0.5 * scale));
     assert_eq!(h.state().work.doc.vectors.len(), 1, "no new shape drawn");
     let LeftForm::Draw(f) = &h.state().drawing.left else { panic!("the form closed") };

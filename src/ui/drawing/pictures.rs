@@ -81,10 +81,10 @@ impl View2dState {
 impl DrawingBoard {
     /// The topmost picture under a point of the screen.
     fn picture_at(&self, doc: &Doc, p: Pos2) -> Option<usize> {
-        if !self.view2d.pictures_shown || self.view2d.lens.is_some() {
+        if !self.view2d.pictures_shown || self.view2d.camera.lens.is_some() {
             return None;
         }
-        let at = self.view2d.to_world(p);
+        let at = self.view2d.camera.to_world(p);
         (0..doc.bitmaps.len()).rev().find(|i| {
             let b = &doc.bitmaps[*i];
             let outline = self.pictures.picture_tall(doc, *i).map(|tall| Path::closed(b.corners(tall).to_vec()));
@@ -130,7 +130,7 @@ impl DrawingBoard {
         let tracing = matches!(self.left, LeftForm::Trace(_)).then_some(self.pictures.active);
         let free = work.selection.shapes.is_empty() && matches!(self.left, LeftForm::None) && self.tool == Tool2::Select;
         let i = tracing.or(self.pictures.chosen.filter(|_| free))?;
-        work.doc.bitmaps.get(i).is_some_and(|b| b.visible && self.view2d.pictures_shown && self.view2d.lens.is_none()).then_some(i)
+        work.doc.bitmaps.get(i).is_some_and(|b| b.visible && self.view2d.pictures_shown && self.view2d.camera.lens.is_none()).then_some(i)
     }
 
     /// The chosen picture's handles on the screen.
@@ -138,11 +138,11 @@ impl DrawingBoard {
         let Some(i) = self.picture_chosen(work) else { return Vec::new() };
         let Some(tall) = self.pictures.picture_tall(&work.doc, i) else { return Vec::new() };
         let b = &work.doc.bitmaps[i];
-        let corners = b.corners(tall).map(|p| self.view2d.to_screen(p));
+        let corners = b.corners(tall).map(|p| self.view2d.camera.to_screen(p));
         let mut out: Vec<(Part, Pos2)> = corners.iter().enumerate().map(|(k, p)| (Part::Corner(k), *p)).collect();
         let (top, low) = (corners[2].lerp(corners[3], 0.5), corners[0].lerp(corners[1], 0.5));
         out.push((Part::Turn, top + (top - low).normalized() * TURN_HANDLE_RISE));
-        out.push((Part::Whole, self.view2d.to_screen(b.middle(tall))));
+        out.push((Part::Whole, self.view2d.camera.to_screen(b.middle(tall))));
         out
     }
 
@@ -155,7 +155,7 @@ impl DrawingBoard {
         }
         if let (Some(p), Some(part), Some(i)) = (press, press.and_then(near), self.picture_chosen(work)) {
             if let Some(tall) = self.pictures.picture_tall(&work.doc, i) {
-                let held = Held { part, from: self.view2d.to_world(p), was: work.doc.bitmaps[i].clone(), tall };
+                let held = Held { part, from: self.view2d.camera.to_world(p), was: work.doc.bitmaps[i].clone(), tall };
                 work.checkpoint();
                 self.pictures.held = Some(held);
             }
@@ -163,7 +163,7 @@ impl DrawingBoard {
         if let (Some(held), Some(i)) = (self.pictures.held.clone(), self.picture_chosen(work)) {
             if let Some(p) = pointer {
                 let (shift, alt) = response.ctx.input(|i| (i.modifiers.shift, i.modifiers.alt));
-                let now = self.view2d.to_world(p);
+                let now = self.view2d.camera.to_world(p);
                 work.doc.bitmaps[i] = self.view2d.pulled(work, &held, now, shift, alt);
                 work.dirty = true;
                 // What was traced from it no longer lies over it.
@@ -179,7 +179,7 @@ impl DrawingBoard {
         }
         self.pictures.held = None;
         if matches!(self.left, LeftForm::None) && self.tool == Tool2::Select && response.clicked() {
-            let under = pointer.filter(|p| self.view2d.pick(work, *p).is_none()).and_then(|p| self.picture_at(&work.doc, p));
+            let under = pointer.filter(|p| self.view2d.camera.pick(work, *p).is_none()).and_then(|p| self.picture_at(&work.doc, p));
             self.pictures.chosen = under;
             if let Some(i) = under {
                 work.selection.shapes.clear();

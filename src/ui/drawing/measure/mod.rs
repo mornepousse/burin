@@ -27,13 +27,13 @@ impl DrawingBoard {
         press: Option<egui::Pos2>,
     ) -> Option<(P, P)> {
         if let Some(p) = response.hover_pos().or(pointer) {
-            self.measure.cursor = Some(self.view2d.snapped(work, self.view2d.to_world(p)));
+            self.measure.cursor = Some(self.view2d.snapped(work, self.view2d.camera.to_world(p)));
         }
         if self.measure.mode == MeasureMode::Shape {
             if response.clicked() {
                 if let Some(p) = pointer {
-                    let reach = (8.0 / self.view2d.scale) as f64;
-                    self.measure.inspected = edge_near(&work.doc, self.view2d.to_world(p), reach);
+                    let reach = (8.0 / self.view2d.camera.scale) as f64;
+                    self.measure.inspected = edge_near(&work.doc, self.view2d.camera.to_world(p), reach);
                     if self.measure.inspected.is_none() {
                         work.notices.status = tr("Click on the line of a shape.").into();
                     }
@@ -45,7 +45,7 @@ impl DrawingBoard {
         // Two clicks: the first places the first point, the line then follows
         // the pointer, the second click places the other end (the person found holding the button
         // down awkward). Pressing, dragging and letting go far enough away also ends it.
-        let now = pointer.map(|p| self.view2d.snapped(work, self.view2d.to_world(p)));
+        let now = pointer.map(|p| self.view2d.snapped(work, self.view2d.camera.to_world(p)));
         if let (Some((start, _)), Some(now)) = (self.measure.line.filter(|_| self.measure.pending), now) {
             self.measure.line = Some((start, now));
             let d = (now[0] - start[0]).hypot(now[1] - start[1]);
@@ -55,7 +55,7 @@ impl DrawingBoard {
         // A click without moving is no drag: it counts as a press where it was.
         let press = press.or_else(|| response.clicked().then_some(pointer).flatten());
         if let Some(p) = press {
-            let at = self.view2d.snapped(work, self.view2d.to_world(p));
+            let at = self.view2d.snapped(work, self.view2d.camera.to_world(p));
             match self.measure.line.filter(|_| self.measure.pending) {
                 Some((start, _)) => section = self.measure.end(work, start, at),
                 None => {

@@ -28,10 +28,10 @@ pub(in crate::ui::drawing) fn paint_snap(board: &DrawingBoard, work: &Work, pain
     let Some(hit) = board.view2d.smart_snap(work, cursor) else { return };
     let colour = Color32::from_rgb(235, 120, 20);
     let stroke = Stroke::new(1.6, colour);
-    let at = board.view2d.to_screen(hit.at);
+    let at = board.view2d.camera.to_screen(hit.at);
     for from in hit.along.iter().flatten() {
         painter.extend(crate::ui::drawing::canvas::dashed_within(
-            &[board.view2d.to_screen(*from), at],
+            &[board.view2d.camera.to_screen(*from), at],
             Stroke::new(1.0, colour),
             4.0,
             3.0,

@@ -31,8 +31,9 @@ impl DrawingBoard {
     pub(super) fn continue_trim_stroke(&mut self, work: &mut Work, at: Pos2, shift: bool) {
         let Some(stroke) = &self.trim_stroke else {
             self.trim_stroke = Some(TrimStroke { last: at, undo_mark: work.undo.len(), trail: vec![at], trimmed: 0 });
-            let world = self.view2d.to_world(at);
-            let hit = crate::ui::drawing::edit::trimming::trim_at(work, &mut self.rules, world, (8.0 / self.view2d.scale) as f64, shift);
+            let world = self.view2d.camera.to_world(at);
+            let hit =
+                crate::ui::drawing::edit::trimming::trim_at(work, &mut self.rules, world, (8.0 / self.view2d.camera.scale) as f64, shift);
             if let Some(s) = &mut self.trim_stroke {
                 s.trimmed += usize::from(hit);
             }
@@ -45,7 +46,7 @@ impl DrawingBoard {
         }
         // A sweep takes only the lines it really crosses, each where it crosses: passing close to a
         // line (or along the one just cut, near where it was crossed) takes nothing.
-        let (from, to) = (self.view2d.to_world(last), self.view2d.to_world(at));
+        let (from, to) = (self.view2d.camera.to_world(last), self.view2d.camera.to_world(at));
         let mut crossed: Vec<(f64, P)> = Vec::new();
         for v in work.doc.vectors.iter().filter(|v| work.doc.sight().can_pick(v)) {
             for path in &v.paths {
@@ -57,7 +58,7 @@ impl DrawingBoard {
             }
         }
         crossed.sort_by(|x, y| x.0.total_cmp(&y.0));
-        let reach = (0.5 / self.view2d.scale) as f64;
+        let reach = (0.5 / self.view2d.camera.scale) as f64;
         let mut hits = 0;
         for (_, world) in crossed {
             hits += usize::from(crate::ui::drawing::edit::trimming::trim_at(work, &mut self.rules, world, reach, shift));

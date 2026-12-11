@@ -10,7 +10,7 @@ use crate::geom::P;
 use crate::i18n::tr;
 use crate::project::{Doc, Toolpath, Units};
 use crate::ui::app::*;
-use crate::ui::drawing::canvas::View2dState;
+use crate::ui::drawing::canvas::Camera2d;
 use crate::ui::toolpaths::templates::ToolpathToolsState;
 use crate::ui::{dialog, theme};
 use egui::{Align2, Color32, RichText, Stroke};
@@ -58,13 +58,13 @@ impl ToolpathToolsState {
     }
 
     /// The copies' places on the sheet while the window is open: a box round each.
-    pub(crate) fn paint_array_preview(&self, doc: &Doc, view: &View2dState, painter: &egui::Painter) {
+    pub(crate) fn paint_array_preview(&self, doc: &Doc, camera: &Camera2d, painter: &egui::Painter) {
         let Some(form) = &self.array else { return };
         let Some((lo, hi)) = doc.box_of_visible_cuts() else { return };
         let accent = theme::ACCENT;
         for (k, at) in array_offsets(doc, form).iter().enumerate() {
-            let a = view.to_screen([lo[0] + at[0], lo[1] + at[1]]);
-            let b = view.to_screen([hi[0] + at[0], hi[1] + at[1]]);
+            let a = camera.to_screen([lo[0] + at[0], lo[1] + at[1]]);
+            let b = camera.to_screen([hi[0] + at[0], hi[1] + at[1]]);
             let r = egui::Rect::from_two_pos(a, b);
             let colour = if k == 0 { accent } else { Color32::from_rgba_unmultiplied(accent.r(), accent.g(), accent.b(), 160) };
             painter.add(egui::Shape::dashed_line(

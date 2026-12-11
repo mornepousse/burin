@@ -6,11 +6,11 @@
 use crate::i18n::tr;
 use crate::project::{Doc, Vector};
 use crate::ui::app::*;
-use crate::ui::drawing::canvas::View2dState;
+use crate::ui::drawing::canvas::Camera2d;
 use crate::ui::icons::Icon;
 use egui::{pos2, vec2, Align2, Color32, FontId, Pos2, Rect, Sense, Shape, Stroke};
 
-impl View2dState {
+impl Camera2d {
     /// Where sheet `k` is drawn, on the screen.
     pub(super) fn sheet_rect(&self, doc: &Doc, k: usize) -> Rect {
         let job = doc.sheets().job(k);
@@ -25,94 +25,6 @@ impl View2dState {
         }
         (0..doc.sheets().count()).filter(|k| *k != doc.active_sheet as usize).find(|k| self.sheet_rect(doc, *k).contains(p))
     }
-
-    /// The other sheets, greyed, with their shapes and toolpaths; and every sheet's name above it.
-    pub(super) fn paint_other_sheets(&self, doc: &Doc, layout: &WindowLayout, painter: &egui::Painter, hovered: Option<usize>) {
-        let count = doc.sheets().count();
-        if count < 2 {
-            return;
-        }
-        let view = painter.clip_rect();
-        let active = doc.active_sheet as usize;
-        for k in (0..count).filter(|k| *k != active) {
-            let r = self.sheet_rect(doc, k);
-            if !r.expand(30.0).intersects(view) {
-                continue;
-            }
-            let lit = hovered == Some(k);
-            paint_greyed_sheet(painter, r, lit);
-            if layout.shown.vectors {
-                self.paint_sheet_shapes(doc, painter, k, lit);
-            }
-            if layout.shown.toolpaths {
-                self.paint_sheet_cuts(doc, painter, k, lit);
-            }
-            self.paint_sheet_origin(doc, painter, k);
-        }
-        // Every sheet's name and size above it, the one worked on in the accent colour.
-        for k in 0..count {
-            let r = self.sheet_rect(doc, k);
-            if !r.expand(30.0).intersects(view) {
-                continue;
-            }
-            let colour = if k == active { crate::ui::theme::ACCENT } else { crate::ui::theme::MUTED() };
-            painter.text(pos2(r.left(), r.top() - 5.0), Align2::LEFT_BOTTOM, sheet_caption(doc, k), FontId::proportional(12.0), colour);
-        }
-    }
-
-    /// A greyed sheet's shapes, in grey.
-    fn paint_sheet_shapes(&self, doc: &Doc, painter: &egui::Painter, k: usize, lit: bool) {
-        let job = doc.sheets().job(k);
-        let dx = doc.sheets().shift(k);
-        let at = |p: [f64; 2]| self.to_screen([p[0] + dx, p[1]]);
-        let ink = Stroke::new(1.0, Color32::from_rgba_unmultiplied(40, 44, 52, if lit { 230 } else { 170 }));
-        let shown =
-            |v: &&Vector| v.sheet as usize == k && (!job.two_sided || v.face == 0) && doc.layers.get(v.layer).is_none_or(|l| l.visible);
-        for v in doc.vectors.iter().filter(shown) {
-            for p in &v.paths {
-                let pts: Vec<Pos2> = p.pts.iter().map(|q| at(*q)).collect();
-                painter.add(if p.closed { Shape::closed_line(pts, ink) } else { Shape::line(pts, ink) });
-            }
-        }
-    }
-
-    /// A greyed sheet's toolpaths' cuts, faded in their colour.
-    fn paint_sheet_cuts(&self, doc: &Doc, painter: &egui::Painter, k: usize, lit: bool) {
-        let job = doc.sheets().job(k);
-        let dx = doc.sheets().shift(k);
-        let at = |p: [f64; 2]| self.to_screen([p[0] + dx, p[1]]);
-        for t in doc.toolpaths.iter().filter(|t| t.sheet as usize == k && t.visible && (!job.two_sided || t.face == 0)) {
-            let c = Color32::from_rgba_unmultiplied(t.color[0], t.color[1], t.color[2], if lit { 170 } else { 110 });
-            let mut run: Vec<Pos2> = Vec::new();
-            for m in crate::cam::toolpath::working_moves(&t.moves) {
-                if m.rapid {
-                    if run.len() >= 2 {
-                        painter.add(Shape::line(std::mem::take(&mut run), Stroke::new(1.0, c)));
-                    }
-                    run.clear();
-                    continue;
-                }
-                let q = at([m.p[0], m.p[1]]);
-                if run.last().is_none_or(|l: &Pos2| (*l - q).length() >= 1.0) {
-                    run.push(q);
-                }
-            }
-            if run.len() >= 2 {
-                painter.add(Shape::line(run, Stroke::new(1.0, c)));
-            }
-        }
-    }
-
-    /// A greyed sheet's origin, faded.
-    fn paint_sheet_origin(&self, doc: &Doc, painter: &egui::Painter, k: usize) {
-        let dx = doc.sheets().shift(k);
-        let at = |p: [f64; 2]| self.to_screen([p[0] + dx, p[1]]);
-        let o = at(doc.sheets().job(k).origin());
-        let mark = Stroke::new(1.4, Color32::from_rgba_unmultiplied(255, 138, 40, 130));
-        painter.line_segment([o, o + vec2(12.0, 0.0)], mark);
-        painter.line_segment([o, o - vec2(0.0, 12.0)], mark);
-        painter.circle_stroke(o, 4.0, mark);
-    }
 }
 
 impl DrawingBoard {
@@ -125,8 +37,8 @@ impl DrawingBoard {
         work.checkpoint();
         let new = work.doc.duplicate_sheet(k);
         self.show_sheet(work, model3d, new);
-        if self.view2d.auto_fit {
-            self.view2d.rect = egui::Rect::NOTHING;
+        if self.view2d.camera.auto_fit {
+            self.view2d.camera.rect = egui::Rect::NOTHING;
         }
         work.dirty = true;
     }
@@ -431,4 +343,91 @@ fn paint_sheet_chip(painter: &egui::Painter, rect: Rect, lit: bool, galley: std:
         crate::ui::theme::MUTED(),
         Stroke::NONE,
     ));
+}
+
+/// The other sheets, greyed, with their shapes and toolpaths; and every sheet's name above it.
+pub(super) fn paint_other_sheets(camera: &Camera2d, doc: &Doc, layout: &WindowLayout, painter: &egui::Painter, hovered: Option<usize>) {
+    let count = doc.sheets().count();
+    if count < 2 {
+        return;
+    }
+    let view = painter.clip_rect();
+    let active = doc.active_sheet as usize;
+    for k in (0..count).filter(|k| *k != active) {
+        let r = camera.sheet_rect(doc, k);
+        if !r.expand(30.0).intersects(view) {
+            continue;
+        }
+        let lit = hovered == Some(k);
+        paint_greyed_sheet(painter, r, lit);
+        if layout.shown.vectors {
+            paint_sheet_shapes(camera, doc, painter, k, lit);
+        }
+        if layout.shown.toolpaths {
+            paint_sheet_cuts(camera, doc, painter, k, lit);
+        }
+        paint_sheet_origin(camera, doc, painter, k);
+    }
+    // Every sheet's name and size above it, the one worked on in the accent colour.
+    for k in 0..count {
+        let r = camera.sheet_rect(doc, k);
+        if !r.expand(30.0).intersects(view) {
+            continue;
+        }
+        let colour = if k == active { crate::ui::theme::ACCENT } else { crate::ui::theme::MUTED() };
+        painter.text(pos2(r.left(), r.top() - 5.0), Align2::LEFT_BOTTOM, sheet_caption(doc, k), FontId::proportional(12.0), colour);
+    }
+}
+
+/// A greyed sheet's shapes, in grey.
+fn paint_sheet_shapes(camera: &Camera2d, doc: &Doc, painter: &egui::Painter, k: usize, lit: bool) {
+    let job = doc.sheets().job(k);
+    let dx = doc.sheets().shift(k);
+    let at = |p: [f64; 2]| camera.to_screen([p[0] + dx, p[1]]);
+    let ink = Stroke::new(1.0, Color32::from_rgba_unmultiplied(40, 44, 52, if lit { 230 } else { 170 }));
+    let shown = |v: &&Vector| v.sheet as usize == k && (!job.two_sided || v.face == 0) && doc.layers.get(v.layer).is_none_or(|l| l.visible);
+    for v in doc.vectors.iter().filter(shown) {
+        for p in &v.paths {
+            let pts: Vec<Pos2> = p.pts.iter().map(|q| at(*q)).collect();
+            painter.add(if p.closed { Shape::closed_line(pts, ink) } else { Shape::line(pts, ink) });
+        }
+    }
+}
+
+/// A greyed sheet's toolpaths' cuts, faded in their colour.
+fn paint_sheet_cuts(camera: &Camera2d, doc: &Doc, painter: &egui::Painter, k: usize, lit: bool) {
+    let job = doc.sheets().job(k);
+    let dx = doc.sheets().shift(k);
+    let at = |p: [f64; 2]| camera.to_screen([p[0] + dx, p[1]]);
+    for t in doc.toolpaths.iter().filter(|t| t.sheet as usize == k && t.visible && (!job.two_sided || t.face == 0)) {
+        let c = Color32::from_rgba_unmultiplied(t.color[0], t.color[1], t.color[2], if lit { 170 } else { 110 });
+        let mut run: Vec<Pos2> = Vec::new();
+        for m in crate::cam::toolpath::working_moves(&t.moves) {
+            if m.rapid {
+                if run.len() >= 2 {
+                    painter.add(Shape::line(std::mem::take(&mut run), Stroke::new(1.0, c)));
+                }
+                run.clear();
+                continue;
+            }
+            let q = at([m.p[0], m.p[1]]);
+            if run.last().is_none_or(|l: &Pos2| (*l - q).length() >= 1.0) {
+                run.push(q);
+            }
+        }
+        if run.len() >= 2 {
+            painter.add(Shape::line(run, Stroke::new(1.0, c)));
+        }
+    }
+}
+
+/// A greyed sheet's origin, faded.
+fn paint_sheet_origin(camera: &Camera2d, doc: &Doc, painter: &egui::Painter, k: usize) {
+    let dx = doc.sheets().shift(k);
+    let at = |p: [f64; 2]| camera.to_screen([p[0] + dx, p[1]]);
+    let o = at(doc.sheets().job(k).origin());
+    let mark = Stroke::new(1.4, Color32::from_rgba_unmultiplied(255, 138, 40, 130));
+    painter.line_segment([o, o + vec2(12.0, 0.0)], mark);
+    painter.line_segment([o, o - vec2(0.0, 12.0)], mark);
+    painter.circle_stroke(o, 4.0, mark);
 }

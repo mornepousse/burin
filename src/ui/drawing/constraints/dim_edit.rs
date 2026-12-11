@@ -1,5 +1,6 @@
 //! Dimensions: making one from what was clicked, and typing its value in the small box beside it.
 
+use super::dim_parts::DimParts;
 use super::RulesState;
 use crate::formula::Context;
 use crate::project::constraints::{dimension_for, solve, work_out_dimensions, DimMode, Kind, Pins};
@@ -199,7 +200,7 @@ impl App {
             return;
         };
         let kind = c.kind;
-        let at = self.drawing.view2d.dim_parts(&self.work.doc, c).map_or(pos2(400.0, 300.0), |p| p.label + vec2(14.0, 12.0));
+        let at = DimParts::of(&self.drawing.view2d.camera, &self.work.doc, c).map_or(pos2(400.0, 300.0), |p| p.label + vec2(14.0, 12.0));
         // Escape, or a click away from the box, leaves it as it was (and drops a dimension just made).
         let escape = ctx.input(|i| i.key_pressed(egui::Key::Escape));
         // The click that made the dimension isn't a click away from its box.

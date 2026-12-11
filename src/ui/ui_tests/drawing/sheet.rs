@@ -84,7 +84,7 @@ fn another_job_opened_in_the_same_window_is_fitted_to_it() {
     h.state_mut().new_file();
     h.state_mut().drawing.left = LeftForm::None;
     h.run();
-    let small = h.state().drawing.view2d.scale;
+    let small = h.state().drawing.view2d.camera.scale;
     // A job ten times as wide, as another project opened over this one.
     let mut doc = h.state().work.doc.clone();
     doc.job.width *= 10.0;
@@ -93,7 +93,7 @@ fn another_job_opened_in_the_same_window_is_fitted_to_it() {
     h.state_mut().reset_state();
     h.state_mut().layout.screen = Screen::Work;
     h.run();
-    let big = h.state().drawing.view2d.scale;
+    let big = h.state().drawing.view2d.camera.scale;
     assert!(big < small * 0.2, "zoomed out to the new job: {small} then {big}");
 }
 
@@ -115,7 +115,7 @@ fn time_a_frame_with_a_big_drawing() {
         }
         let start = std::time::Instant::now();
         for k in 0..20 {
-            let at = h.state().drawing.view2d.to_screen([3.0 + k as f64 * 0.1, 5.0]);
+            let at = h.state().drawing.view2d.camera.to_screen([3.0 + k as f64 * 0.1, 5.0]);
             h.hover_at(at);
             h.step();
         }
@@ -134,10 +134,10 @@ fn time_a_frame_with_a_big_drawing() {
     h.state_mut().drawing.tool = crate::ui::app::Tool2::Nodes;
     time(&mut h, "node tool");
     h.state_mut().drawing.tool = crate::ui::app::Tool2::Select;
-    h.state_mut().drawing.view2d.auto_fit = false;
-    h.state_mut().drawing.view2d.scale *= 8.0;
+    h.state_mut().drawing.view2d.camera.auto_fit = false;
+    h.state_mut().drawing.view2d.camera.scale *= 8.0;
     time(&mut h, "zoomed in");
-    h.state_mut().drawing.view2d.auto_fit = true;
+    h.state_mut().drawing.view2d.camera.auto_fit = true;
     h.state_mut().work.select_all();
     h.state_mut().start_op(crate::cam::toolpath::OpKind::Pocket);
     time(&mut h, "toolpath form");

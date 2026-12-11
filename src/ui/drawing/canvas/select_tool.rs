@@ -2,7 +2,7 @@
 
 use super::handles::{handle_box, handle_points, BoxHandle};
 use super::picking::{box_picks, box_touches};
-use super::View2dState;
+use super::{Camera2d, View2dState};
 use crate::fonts::TextGap;
 use crate::geom::{self, P};
 use crate::project::{spun, Prim, TurnedBox};
@@ -16,7 +16,7 @@ use egui::Pos2;
 /// How near a gap between letters a click has to be, in pixels on screen.
 const TEXT_GAP_REACH: f32 = 4.0;
 
-impl View2dState {
+impl Camera2d {
     /// The pointer's picture over a handle of `frame`, the chosen shapes' box, and what a click between a text's letters would do.
     fn select_cursor(&self, work: &mut Work, frame: Option<TurnedBox>, response: &egui::Response, p: Pos2) {
         // By the way the handle goes: across, up to the right, up, up to the left.
@@ -73,23 +73,44 @@ impl View2dState {
         }
     }
 
+    /// With one text chosen, the gap between its letters or lines under the pointer.
+    pub(crate) fn text_gap_under(&self, work: &Work, p: Pos2) -> Option<(u64, TextGap)> {
+        let [only] = work.selection.shapes.as_slice() else { return None };
+        let v = work.doc.vectors.iter().find(|v| v.id == *only)?;
+        let (Prim::Text { at, height, text, style }, by) = v.drawn_as()? else { return None };
+        if style.vertical {
+            return None;
+        }
+        let reach = (TEXT_GAP_REACH / self.scale) as f64;
+        // Where that is in the text as it would be written straight.
+        let p = by.undone()?.about(at, self.to_world(p));
+        crate::fonts::gap_at(&text, height, at, &style, p, reach / by.stretch()[0]).map(|g| (v.id, g))
+    }
+}
+
+impl View2dState {
     /// A press: on a handle of `frame`, the chosen shapes' box, it starts resizing or turning, on the selection moving it, elsewhere a box.
     fn begin_select_drag(&mut self, work: &mut Work, frame: Option<TurnedBox>, p: Pos2) {
         // The handle's own place, not its place on screen turned back: the screen rounds it, and a side
         // handle a hair off its anchor would be taken for a corner and stretch the shape a million times.
-        let handle = handle_points(frame).into_iter().enumerate().find(|(_, h)| (self.to_screen(h.place) + h.out - p).length() < 7.0);
+        let handle =
+            handle_points(frame).into_iter().enumerate().find(|(_, h)| (self.camera.to_screen(h.place) + h.out - p).length() < 7.0);
         if let Some((index, BoxHandle { start, anchor, out, .. })) = handle {
             work.checkpoint();
             let orig = work.chosen_vectors().cloned().collect();
             let (middle, angle) = frame.map_or((anchor, 0.0), |b| (b.middle(), b.angle));
             // The first four handles are the corners.
             self.drag = Drag::Scale { anchor, middle, start, corner: index < 4, out, angle, orig };
-        } else if let (Some(centre), true) = (work.rotation_centre(), self.rotate_handles(frame).iter().any(|h| (*h - p).length() < 7.0)) {
+        } else if let (Some(centre), true) =
+            (work.rotation_centre(), self.camera.rotate_handles(frame).iter().any(|h| (*h - p).length() < 7.0))
+        {
             work.checkpoint();
             let moving = work.moving_ids();
             let orig = work.doc.vectors.iter().filter(|v| moving.contains(&v.id)).cloned().collect();
-            self.drag = Drag::Rotate { centre, start: self.to_world(p), orig };
-        } else if !self.rotate_handles(frame).is_empty() && work.rotation_centre().is_some_and(|c| (self.to_screen(c) - p).length() < 7.0) {
+            self.drag = Drag::Rotate { centre, start: self.camera.to_world(p), orig };
+        } else if !self.camera.rotate_handles(frame).is_empty()
+            && work.rotation_centre().is_some_and(|c| (self.camera.to_screen(c) - p).length() < 7.0)
+        {
             self.drag = Drag::RotateCentre;
         } else {
             self.press_off_the_handles(work, p);
@@ -100,7 +121,7 @@ impl View2dState {
     fn press_off_the_handles(&mut self, work: &mut Work, p: Pos2) {
         // Dragging from inside a shape that isn't selected draws a box, so the shapes
         // within a panel can be selected without moving the panel.
-        let hit = self.pick_edge(work, p).or_else(|| self.pick(work, p).filter(|id| work.selection.shapes.contains(id)));
+        let hit = self.camera.pick_edge(work, p).or_else(|| self.camera.pick(work, p).filter(|id| work.selection.shapes.contains(id)));
         match hit {
             // A shape not selected yet is only selected by the first press, even if the
             // pointer then moves: it takes a second press to move it, so a shape isn't
@@ -119,7 +140,7 @@ impl View2dState {
             Some(_) => {
                 work.checkpoint();
                 // Where it was grabbed, as it is: the selection's own points do the catching.
-                let at = self.to_world(p);
+                let at = self.camera.to_world(p);
                 self.drag = Drag::Move { last: at, start: at };
             }
             None => self.drag = Drag::Box(p),
@@ -130,7 +151,7 @@ impl View2dState {
     fn follow_select_drag(&mut self, work: &mut Work, response: &egui::Response, p: Pos2, shift: bool) {
         match self.drag.clone() {
             Drag::Move { last, start } => {
-                let raw = self.to_world(p);
+                let raw = self.camera.to_world(p);
                 let wanted = [raw[0] - start[0], raw[1] - start[1]];
                 let applied = [last[0] - start[0], last[1] - start[1]];
                 let (delta, caught) = self.move_snapped_saying(work, wanted, applied);
@@ -144,7 +165,7 @@ impl View2dState {
                 let alt = response.ctx.input(|i| i.modifiers.alt);
                 // With Shift it grows from its middle.
                 let anchor = if shift { middle } else { anchor };
-                let now = spun(self.snapped(work, self.to_world(p - out)), -angle);
+                let now = spun(self.snapped(work, self.camera.to_world(p - out)), -angle);
                 let now = if corner && !alt { geom::keep_proportions(start, now, anchor) } else { now };
                 // Each way stretches by how far the handle has gone from what stays put; a handle level with it
                 // (exactly: both are the drawing's own numbers) leaves that way alone.
@@ -154,13 +175,13 @@ impl View2dState {
             }
             Drag::Rotate { centre, start, orig } => {
                 let alt = response.ctx.input(|i| i.modifiers.alt);
-                let now = self.to_world(p);
+                let now = self.camera.to_world(p);
                 let degrees = geom::turned_degrees(centre, start, now, alt);
                 work.doc.vectors.turn_from(&orig, centre, degrees);
                 work.notices.status = tf!("Turned {:.1} degrees", degrees);
             }
             Drag::RotateCentre => {
-                let at = self.snapped(work, self.to_world(p));
+                let at = self.snapped(work, self.camera.to_world(p));
                 work.selection.set_rotation_centre(Some(at));
             }
             _ => {}
@@ -220,33 +241,19 @@ impl View2dState {
         }
         (wanted, None)
     }
-
-    /// With one text chosen, the gap between its letters or lines under the pointer.
-    pub(crate) fn text_gap_under(&self, work: &Work, p: Pos2) -> Option<(u64, TextGap)> {
-        let [only] = work.selection.shapes.as_slice() else { return None };
-        let v = work.doc.vectors.iter().find(|v| v.id == *only)?;
-        let (Prim::Text { at, height, text, style }, by) = v.drawn_as()? else { return None };
-        if style.vertical {
-            return None;
-        }
-        let reach = (TEXT_GAP_REACH / self.scale) as f64;
-        // Where that is in the text as it would be written straight.
-        let p = by.undone()?.about(at, self.to_world(p));
-        crate::fonts::gap_at(&text, height, at, &style, p, reach / by.stretch()[0]).map(|g| (v.id, g))
-    }
 }
 
 impl App {
     pub(super) fn handle_select(&mut self, response: &egui::Response, pointer: Option<Pos2>, press: Option<Pos2>, shift: bool) {
         if let Some(p) = response.hover_pos() {
             let frame = handle_box(&self.work);
-            self.drawing.view2d.select_cursor(&mut self.work, frame, response, p);
+            self.drawing.view2d.camera.select_cursor(&mut self.work, frame, response, p);
         }
         if response.double_clicked() && !shift && self.select_double_click(pointer) {
             return;
         }
         if response.clicked() {
-            self.drawing.view2d.select_click(&mut self.work, response, pointer, shift);
+            self.drawing.view2d.camera.select_click(&mut self.work, response, pointer, shift);
             return;
         }
         if let Some(p) = press {
@@ -261,8 +268,12 @@ impl App {
         if response.drag_stopped() {
             if let Drag::Box(start) = self.drawing.view2d.drag {
                 self.work.selection.handles_on = None;
-                let ids =
-                    box_picks(&self.work.doc, self.drawing.view2d.to_world(start), self.drawing.view2d.to_world(p), box_touches(start, p));
+                let ids = box_picks(
+                    &self.work.doc,
+                    self.drawing.view2d.camera.to_world(start),
+                    self.drawing.view2d.camera.to_world(p),
+                    box_touches(start, p),
+                );
                 if !shift {
                     self.work.selection.shapes.clear();
                 }
@@ -279,7 +290,7 @@ impl App {
     /// A double click without Shift. True when it was taken.
     fn select_double_click(&mut self, pointer: Option<Pos2>) -> bool {
         // A double click on a text on a curve opens its settings.
-        let hit = pointer.and_then(|p| self.drawing.view2d.pick(&self.work, p));
+        let hit = pointer.and_then(|p| self.drawing.view2d.camera.pick(&self.work, p));
         if let Some(id) = hit.filter(|id| self.work.doc.vectors.iter().any(|v| v.id == *id && v.on_curve.is_some())) {
             self.work.selection.shapes = vec![id];
             return self.edit_selected_shape();
@@ -287,7 +298,7 @@ impl App {
         // A double click takes in the whole of a piece, without choosing it from the buttons.
         if !self.work.selection.adjust_piece {
             let hit = pointer
-                .and_then(|p| self.drawing.view2d.pick(&self.work, p))
+                .and_then(|p| self.drawing.view2d.camera.pick(&self.work, p))
                 .filter(|id| self.work.doc.vectors.iter().any(|v| v.id == *id && v.piece.is_some()));
             if let Some(id) = hit {
                 self.work.selection.shapes = vec![id];

@@ -56,8 +56,8 @@ impl App {
         self.drawing.left = LeftForm::None;
         self.drawing.tool = Tool2::Select;
         // Fitted again even when the window hasn't changed size: another job opened in it.
-        self.drawing.view2d.auto_fit = true;
-        self.drawing.view2d.rect = egui::Rect::NOTHING;
+        self.drawing.view2d.camera.auto_fit = true;
+        self.drawing.view2d.camera.rect = egui::Rect::NOTHING;
         self.work.path = None;
         self.work.dirty = false;
         self.drawing.measure.line = None;

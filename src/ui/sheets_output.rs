@@ -20,7 +20,7 @@ impl DrawingBoard {
         if sheet != work.doc.active_sheet {
             // The view stays put: the sheet shown is where it was drawn greyed.
             let shift = work.doc.sheets().shift(sheet as usize);
-            self.view2d.origin.x += shift as f32 * self.view2d.scale;
+            self.view2d.camera.shift_right(shift);
             work.doc.sheets_mut().activate(sheet as usize);
             work.selection.shapes.clear();
             work.selection.component = None;
@@ -46,8 +46,8 @@ impl DrawingBoard {
         work.doc.sheets_mut().add(job);
         self.show_sheet(work, model3d, work.doc.sheets().count() - 1);
         // A view that follows the sheets takes in the new one too.
-        if self.view2d.auto_fit {
-            self.view2d.rect = egui::Rect::NOTHING;
+        if self.view2d.camera.auto_fit {
+            self.view2d.camera.rect = egui::Rect::NOTHING;
         }
         work.dirty = true;
     }
@@ -61,8 +61,8 @@ impl DrawingBoard {
         work.doc.remove_active_sheet();
         work.selection.shapes.clear();
         model3d.view.reset_preview();
-        if self.view2d.auto_fit {
-            self.view2d.rect = egui::Rect::NOTHING;
+        if self.view2d.camera.auto_fit {
+            self.view2d.camera.rect = egui::Rect::NOTHING;
         }
         work.dirty = true;
     }

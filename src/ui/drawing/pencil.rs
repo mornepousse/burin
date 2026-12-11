@@ -4,7 +4,7 @@
 //! when letting go) closes it; starting near an end of a selected open line carries that line on.
 //! Its ends catch on points and lines, as the other drawing tools do.
 
-use super::canvas::View2dState;
+use super::canvas::Camera2d;
 use crate::bezier::Anchor;
 use crate::geom::{Path, NEAR, P};
 use crate::i18n::tr;
@@ -41,19 +41,19 @@ impl Default for PencilState {
 
 impl PencilState {
     /// The stroke being drawn, as the curve it would be kept as: its anchors, and its line.
-    fn pencil_fitted(&self, view2d: &View2dState) -> Option<(Vec<Anchor>, Path)> {
+    fn pencil_fitted(&self, camera: &Camera2d) -> Option<(Vec<Anchor>, Path)> {
         if self.stroke.len() < 2 {
             return None;
         }
-        let tol = (self.fidelity / view2d.scale as f64).max(NEAR);
+        let tol = (self.fidelity / camera.scale as f64).max(NEAR);
         let anchors = crate::bezier::fit(&self.stroke, false, tol, PENCIL_CORNER);
         let line = Path::open(crate::bezier::sample(&anchors, false));
         Some((anchors, line))
     }
 
     /// The selected open line with an end near `at`, and whether that end is its start.
-    fn pencil_continues(&self, work: &Work, view2d: &View2dState, at: P) -> Option<(u64, usize, bool)> {
-        let reach = self.continue_px / view2d.scale as f64;
+    fn pencil_continues(&self, work: &Work, camera: &Camera2d, at: P) -> Option<(u64, usize, bool)> {
+        let reach = self.continue_px / camera.scale as f64;
         let mut best: Option<(f64, u64, usize, bool)> = None;
         for v in work.chosen_vectors().filter(|v| work.doc.sight().can_pick(v)) {
             for (pi, p) in v.paths.iter().enumerate().filter(|(_, p)| !p.closed && p.pts.len() >= 2) {
@@ -74,7 +74,7 @@ impl DrawingBoard {
         let down = response.is_pointer_button_down_on() && response.ctx.input(|i| i.pointer.primary_down());
         if down {
             let Some(p) = pointer else { return };
-            let w = self.view2d.to_world(p);
+            let w = self.view2d.camera.to_world(p);
             if self.pencil.stroke.is_empty() {
                 // It starts on a point or line it catches, else where the pen went down.
                 let start = self.view2d.smart_snap(work, w).map_or(w, |h| h.at);
@@ -82,7 +82,7 @@ impl DrawingBoard {
                 return;
             }
             let last = self.pencil.stroke[self.pencil.stroke.len() - 1];
-            let (far, string) = ((self.view2d.to_screen(last) - p).length() as f64, self.pencil.string_px);
+            let (far, string) = ((self.view2d.camera.to_screen(last) - p).length() as f64, self.pencil.string_px);
             if far >= string + 1.5 {
                 // Pulled just near enough for the string to be straight.
                 let k = 1.0 - string / far;
@@ -109,14 +109,14 @@ impl DrawingBoard {
             }
         }
         let length: f64 = stroke.windows(2).map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum();
-        if length * (self.view2d.scale as f64) < 3.0 {
+        if length * (self.view2d.camera.scale as f64) < 3.0 {
             return;
         }
-        let close_reach = self.pencil.close_px / self.view2d.scale as f64;
+        let close_reach = self.pencil.close_px / self.view2d.camera.scale as f64;
         let (start, end) = (stroke[0], stroke[stroke.len() - 1]);
         let ends_meet = (start[0] - end[0]).hypot(start[1] - end[1]) <= close_reach && length > close_reach * 4.0;
-        let tol = (self.pencil.fidelity / self.view2d.scale as f64).max(NEAR);
-        let continues = self.pencil.pencil_continues(work, &self.view2d, start);
+        let tol = (self.pencil.fidelity / self.view2d.camera.scale as f64).max(NEAR);
+        let continues = self.pencil.pencil_continues(work, &self.view2d.camera, start);
         work.checkpoint();
         if let Some(line) = continues {
             // Carried on from the selected line's end: the old line as it was, then the new part.
@@ -192,34 +192,34 @@ pub(super) fn paint_pencil(board: &DrawingBoard, work: &Work, painter: &egui::Pa
         return;
     }
     let accent = crate::ui::theme::ACCENT;
-    if let Some((anchors, path)) = board.pencil.pencil_fitted(&board.view2d) {
-        let pts: Vec<egui::Pos2> = path.pts.iter().map(|q| board.view2d.to_screen(*q)).collect();
+    if let Some((anchors, path)) = board.pencil.pencil_fitted(&board.view2d.camera) {
+        let pts: Vec<egui::Pos2> = path.pts.iter().map(|q| board.view2d.camera.to_screen(*q)).collect();
         painter.add(egui::Shape::line(pts, Stroke::new(2.0, accent)));
         // The string, from the pen to the hand.
         if let (Some(pen), Some(hand)) = (board.pencil.stroke.last(), board.view2d.cursor.filter(|_| board.pencil.string_px > 0.0)) {
-            let (pen, hand) = (board.view2d.to_screen(*pen), board.view2d.to_screen(hand));
+            let (pen, hand) = (board.view2d.camera.to_screen(*pen), board.view2d.camera.to_screen(hand));
             painter.line_segment([pen, hand], Stroke::new(1.0, accent.gamma_multiply(0.5)));
             painter.circle_filled(pen, 3.0, accent);
         }
         // Its anchors as they will be.
         for a in &anchors {
-            let at = board.view2d.to_screen(a.at);
+            let at = board.view2d.camera.to_screen(a.at);
             painter.rect_filled(egui::Rect::from_center_size(at, vec2(5.0, 5.0)), 0.0, Color32::WHITE);
             painter.rect_stroke(egui::Rect::from_center_size(at, vec2(5.0, 5.0)), 0.0, Stroke::new(1.0, accent), egui::StrokeKind::Middle);
         }
         let (start, end) = (board.pencil.stroke[0], board.pencil.stroke[board.pencil.stroke.len() - 1]);
-        let close_reach = board.pencil.close_px / board.view2d.scale as f64;
+        let close_reach = board.pencil.close_px / board.view2d.camera.scale as f64;
         if (start[0] - end[0]).hypot(start[1] - end[1]) <= close_reach && board.pencil.stroke.len() > 8 {
-            painter.circle_stroke(board.view2d.to_screen(start), board.pencil.close_px as f32, Stroke::new(1.5, accent));
+            painter.circle_stroke(board.view2d.camera.to_screen(start), board.pencil.close_px as f32, Stroke::new(1.5, accent));
         }
     } else if let Some(w) = board.view2d.cursor {
         // Before drawing: a small pen point, and a ring on a selected line's end it would carry on.
-        let at = board.view2d.to_screen(w);
+        let at = board.view2d.camera.to_screen(w);
         painter.circle_filled(at, 2.0, accent);
-        if let Some((id, pi, from_start)) = board.pencil.pencil_continues(work, &board.view2d, w) {
+        if let Some((id, pi, from_start)) = board.pencil.pencil_continues(work, &board.view2d.camera, w) {
             if let Some(p) = work.doc.vectors.iter().find(|v| v.id == id).and_then(|v| v.paths.get(pi)) {
                 let end = if from_start { p.pts[0] } else { p.pts[p.pts.len() - 1] };
-                painter.circle_stroke(board.view2d.to_screen(end), 7.0, Stroke::new(1.5, Color32::from_rgb(40, 150, 90)));
+                painter.circle_stroke(board.view2d.camera.to_screen(end), 7.0, Stroke::new(1.5, Color32::from_rgb(40, 150, 90)));
             }
         }
     }

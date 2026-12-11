@@ -1,6 +1,6 @@
 //! Tabs put on a toolpath's shapes by hand: clicking and sliding them, and drawing them.
 
-use super::View2dState;
+use super::{Camera2d, View2dState};
 use crate::cam::toolpath::Op;
 use crate::geom::{self, P};
 use crate::ui::app::RightMode;
@@ -20,8 +20,8 @@ impl View2dState {
     /// along its shape, to the place on it nearest the pointer. A press counts as a click when it
     /// moves no more than 4 pixels, as egui tells clicks from drags.
     pub(super) fn place_tabs(&mut self, right: &mut RightMode, response: &egui::Response, press: Option<Pos2>, pointer: Option<Pos2>) {
-        let reach = (TAB_PICK_PIXELS / self.scale) as f64;
-        let (press, pointer) = (press.map(|p| self.to_world(p)), pointer.map(|p| self.to_world(p)));
+        let reach = (TAB_PICK_PIXELS / self.camera.scale) as f64;
+        let (press, pointer) = (press.map(|p| self.camera.to_world(p)), pointer.map(|p| self.camera.to_world(p)));
         let drag = std::mem::take(&mut self.drag);
         let RightMode::Op { op, .. } = right else {
             self.drag = drag;
@@ -69,10 +69,10 @@ impl View2dState {
 
 /// The tabs put on the drawing, as small bars across the shape where each one stands, its
 /// length along the shape there.
-pub(super) fn paint_tabs(view2d: &View2dState, painter: &egui::Painter, op: &Op, view: Rect) {
-    let half = (op.tab_length / 2.0) as f32 * view2d.scale;
+pub(super) fn paint_tabs(camera: &Camera2d, painter: &egui::Painter, op: &Op, view: Rect) {
+    let half = (op.tab_length / 2.0) as f32 * camera.scale;
     for spot in &op.tab_spots {
-        let c = view2d.to_screen(*spot);
+        let c = camera.to_screen(*spot);
         if !view.contains(c) {
             continue;
         }

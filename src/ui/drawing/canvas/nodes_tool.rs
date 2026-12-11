@@ -1,13 +1,13 @@
 //! The Nodes tool: picking and dragging the points of shapes, and a curve's anchors and handles.
 
-use super::View2dState;
+use super::{Camera2d, View2dState};
 use crate::project::Prim;
 use crate::ui::app::{DrawingBoard, Selection, Work};
 use crate::ui::drawing::nodes::{picks, stretch};
 use crate::ui::drawing::types::Drag;
 use egui::{Pos2, Rect};
 
-impl View2dState {
+impl Camera2d {
     /// The anchor or handle of a selected curve under `p`: (shape, anchor, part).
     fn curve_part_at(&self, work: &Work, p: Pos2) -> Option<(u64, usize, u8)> {
         let mut best: Option<(f32, u64, usize, u8)> = None;
@@ -30,61 +30,11 @@ impl View2dState {
         best.map(|(_, id, k, part)| (id, k, part))
     }
 
-    /// Moves the held part (shape, anchor, which part of it) of a curve to the pointer.
-    fn drag_curve_part(&self, work: &mut Work, response: &egui::Response, (id, k, part): (u64, usize, u8), p: Pos2) {
-        let world = self.snapped(work, self.to_world(p));
-        // Alt breaks a smooth anchor's handles apart.
-        let alt = response.ctx.input(|i| i.modifiers.alt);
-        // The other points picked on the same curve move along with the one held.
-        let along: Vec<usize> = if part == 0 && work.selection.picked_nodes.contains(&(id, k)) {
-            work.selection.picked_nodes.iter().filter(|n| n.0 == id && n.1 != k).map(|n| n.1).collect()
-        } else {
-            Vec::new()
-        };
-        if let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id == id) {
-            if let Prim::Bezier { anchors, closed } = &mut v.prim {
-                if let Some(a) = anchors.get_mut(k) {
-                    let d = [world[0] - a.at[0], world[1] - a.at[1]];
-                    crate::bezier::drag(a, part, world, alt);
-                    for j in along {
-                        if let Some(b) = anchors.get_mut(j) {
-                            let to = [b.at[0] + d[0], b.at[1] + d[1]];
-                            crate::bezier::drag(b, 0, to, false);
-                        }
-                    }
-                }
-                crate::bezier::refresh_smart(anchors, *closed);
-            }
-            v.paths = v.prim.paths();
-        }
-    }
-
     /// Whether a point of a plain shape (not a curve) being edited is under `p`.
     fn plain_point_near(&self, work: &Work, p: Pos2) -> bool {
         work.chosen_vectors()
             .filter(|v| !matches!(v.prim, Prim::Bezier { .. }))
             .any(|v| v.paths.iter().flat_map(|q| &q.pts).any(|q| (self.to_screen(*q) - p).length() < 8.0))
-    }
-
-    /// A press on a point of a plain shape starts dragging the nearest one.
-    fn begin_point_drag(&mut self, work: &mut Work, p: Pos2) {
-        let mut best: Option<(f32, u64, usize, usize)> = None;
-        // Curves are edited by their anchors and handles, not the points drawn along them.
-        for v in work.chosen_vectors().filter(|v| !matches!(v.prim, Prim::Bezier { .. })) {
-            for (pi, path) in v.paths.iter().enumerate() {
-                for (ni, n) in path.pts.iter().enumerate() {
-                    let d = (self.to_screen(*n) - p).length();
-                    if d < 8.0 && best.is_none_or(|b| d < b.0) {
-                        best = Some((d, v.id, pi, ni));
-                    }
-                }
-            }
-        }
-        if let Some((_, id, path, index)) = best {
-            work.checkpoint();
-            let start = work.doc.vectors.iter().find(|v| v.id == id).map_or([0.0, 0.0], |v| v.paths[path].pts[index]);
-            self.drag = Drag::Node { id, path, index, start };
-        }
     }
 
     /// A double click on a curve's anchor makes it smooth, or a corner again; on the line, adds a point.
@@ -139,6 +89,69 @@ impl View2dState {
         work.selection.picked_nodes.clear();
     }
 
+    /// The point of a plain line under `p` that can be picked: (shape, point).
+    fn plain_point_at(&self, work: &Work, p: Pos2) -> Option<(u64, usize)> {
+        let is_curve = |id: u64| work.chosen_vectors().any(|v| v.id == id && matches!(v.prim, Prim::Bezier { .. }));
+        crate::ui::drawing::nodes::picks::pickable_points(work)
+            .filter(|(id, _, _)| !is_curve(*id))
+            .map(|(id, k, at)| ((self.to_screen(at) - p).length(), id, k))
+            .filter(|(d, _, _)| *d < 8.0)
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+            .map(|(_, id, k)| (id, k))
+    }
+}
+
+impl View2dState {
+    /// Moves the held part (shape, anchor, which part of it) of a curve to the pointer.
+    fn drag_curve_part(&self, work: &mut Work, response: &egui::Response, (id, k, part): (u64, usize, u8), p: Pos2) {
+        let world = self.snapped(work, self.camera.to_world(p));
+        // Alt breaks a smooth anchor's handles apart.
+        let alt = response.ctx.input(|i| i.modifiers.alt);
+        // The other points picked on the same curve move along with the one held.
+        let along: Vec<usize> = if part == 0 && work.selection.picked_nodes.contains(&(id, k)) {
+            work.selection.picked_nodes.iter().filter(|n| n.0 == id && n.1 != k).map(|n| n.1).collect()
+        } else {
+            Vec::new()
+        };
+        if let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id == id) {
+            if let Prim::Bezier { anchors, closed } = &mut v.prim {
+                if let Some(a) = anchors.get_mut(k) {
+                    let d = [world[0] - a.at[0], world[1] - a.at[1]];
+                    crate::bezier::drag(a, part, world, alt);
+                    for j in along {
+                        if let Some(b) = anchors.get_mut(j) {
+                            let to = [b.at[0] + d[0], b.at[1] + d[1]];
+                            crate::bezier::drag(b, 0, to, false);
+                        }
+                    }
+                }
+                crate::bezier::refresh_smart(anchors, *closed);
+            }
+            v.paths = v.prim.paths();
+        }
+    }
+
+    /// A press on a point of a plain shape starts dragging the nearest one.
+    fn begin_point_drag(&mut self, work: &mut Work, p: Pos2) {
+        let mut best: Option<(f32, u64, usize, usize)> = None;
+        // Curves are edited by their anchors and handles, not the points drawn along them.
+        for v in work.chosen_vectors().filter(|v| !matches!(v.prim, Prim::Bezier { .. })) {
+            for (pi, path) in v.paths.iter().enumerate() {
+                for (ni, n) in path.pts.iter().enumerate() {
+                    let d = (self.camera.to_screen(*n) - p).length();
+                    if d < 8.0 && best.is_none_or(|b| d < b.0) {
+                        best = Some((d, v.id, pi, ni));
+                    }
+                }
+            }
+        }
+        if let Some((_, id, path, index)) = best {
+            work.checkpoint();
+            let start = work.doc.vectors.iter().find(|v| v.id == id).map_or([0.0, 0.0], |v| v.paths[path].pts[index]);
+            self.drag = Drag::Node { id, path, index, start };
+        }
+    }
+
     /// The drags on a curve follow the pointer: a point or a handle, the box that picks points, a
     /// stretch of line. True when one of them is under way.
     fn follow_curve_drags(&mut self, work: &mut Work, response: &egui::Response, pointer: Option<Pos2>) -> bool {
@@ -155,7 +168,7 @@ impl View2dState {
             if response.drag_stopped() {
                 if let Some(end) = pointer {
                     let shift = response.ctx.input(|i| i.modifiers.shift);
-                    crate::ui::drawing::nodes::pick_nodes_in(work, self, Rect::from_two_pos(start, end), shift);
+                    crate::ui::drawing::nodes::pick_nodes_in(work, &self.camera, Rect::from_two_pos(start, end), shift);
                 }
                 self.drag = Drag::None;
             }
@@ -164,7 +177,7 @@ impl View2dState {
         // A stretch of line dragged whole; Alt bends it, Shift keeps it going straight across or up.
         if let (Drag::Stretch { stretch, start, from }, Some(p)) = (self.drag.clone(), pointer) {
             let keys = response.ctx.input(|i| i.modifiers);
-            let now = self.to_world(p);
+            let now = self.camera.to_world(p);
             let mut d = [now[0] - start[0], now[1] - start[1]];
             if keys.shift {
                 d[if d[0].abs() > d[1].abs() { 1 } else { 0 }] = 0.0;
@@ -178,27 +191,16 @@ impl View2dState {
         false
     }
 
-    /// The point of a plain line under `p` that can be picked: (shape, point).
-    fn plain_point_at(&self, work: &Work, p: Pos2) -> Option<(u64, usize)> {
-        let is_curve = |id: u64| work.chosen_vectors().any(|v| v.id == id && matches!(v.prim, Prim::Bezier { .. }));
-        crate::ui::drawing::nodes::picks::pickable_points(work)
-            .filter(|(id, _, _)| !is_curve(*id))
-            .map(|(id, k, at)| ((self.to_screen(at) - p).length(), id, k))
-            .filter(|(d, _, _)| *d < 8.0)
-            .min_by(|a, b| a.0.total_cmp(&b.0))
-            .map(|(_, id, k)| (id, k))
-    }
-
     /// A press on a stretch of line, away from its points, starts dragging it whole. True when it did.
     fn begin_stretch(&mut self, work: &mut Work, p: Pos2) -> bool {
         if let Some((p, stretch)) = Some(p)
-            .filter(|p| !self.plain_point_near(work, *p))
-            .and_then(|p| Some((p, crate::ui::drawing::nodes::stretch::stretch_under(work, self, p)?)))
+            .filter(|p| !self.camera.plain_point_near(work, *p))
+            .and_then(|p| Some((p, crate::ui::drawing::nodes::stretch::stretch_under(work, &self.camera, p)?)))
         {
             let from = work.chosen_vectors().find(|v| v.id == stretch.id).map(|v| (v.prim.clone(), v.paths.clone()));
             if let Some(from) = from {
                 work.checkpoint();
-                self.drag = Drag::Stretch { stretch, start: self.to_world(p), from: Box::new(from) };
+                self.drag = Drag::Stretch { stretch, start: self.camera.to_world(p), from: Box::new(from) };
                 return true;
             }
         }
@@ -224,15 +226,15 @@ impl Selection {
 
 impl DrawingBoard {
     pub(super) fn handle_nodes(&mut self, work: &mut Work, response: &egui::Response, pointer: Option<Pos2>, press: Option<Pos2>) {
-        if response.double_clicked() && self.view2d.nodes_double_click(work, pointer) {
+        if response.double_clicked() && self.view2d.camera.nodes_double_click(work, pointer) {
             return;
         }
         if response.clicked() {
-            self.view2d.nodes_click(work, response, pointer);
+            self.view2d.camera.nodes_click(work, response, pointer);
             return;
         }
         if let Some(p) = press {
-            if let Some((id, anchor, part)) = self.view2d.curve_part_at(work, p) {
+            if let Some((id, anchor, part)) = self.view2d.camera.curve_part_at(work, p) {
                 // Pressing on a point picks it (Shift adds it to those picked, or takes it out).
                 if part == 0 {
                     let shift = response.ctx.input(|i| i.modifiers.shift);
@@ -240,7 +242,7 @@ impl DrawingBoard {
                 }
                 work.checkpoint();
                 self.view2d.drag = Drag::Handle { id, anchor, part };
-            } else if let Some((id, k)) = self.view2d.plain_point_at(work, p) {
+            } else if let Some((id, k)) = self.view2d.camera.plain_point_at(work, p) {
                 let shift = response.ctx.input(|i| i.modifiers.shift);
                 work.selection.pick_node(id, k, shift);
             }
@@ -252,14 +254,14 @@ impl DrawingBoard {
             return;
         }
         if response.hover_pos().is_some_and(|p| {
-            self.view2d.curve_part_at(work, p).is_none()
-                && !self.view2d.plain_point_near(work, p)
-                && stretch::stretch_under(work, &self.view2d, p).is_some()
+            self.view2d.camera.curve_part_at(work, p).is_none()
+                && !self.view2d.camera.plain_point_near(work, p)
+                && stretch::stretch_under(work, &self.view2d.camera, p).is_some()
         }) {
             response.ctx.set_cursor_icon(egui::CursorIcon::Move);
         }
         if let Some(p) = press {
-            if picks::all_pickable(work) && !self.view2d.plain_point_near(work, p) {
+            if picks::all_pickable(work) && !self.view2d.camera.plain_point_near(work, p) {
                 self.view2d.drag = Drag::NodeBox(p);
                 return;
             }
@@ -273,7 +275,7 @@ impl DrawingBoard {
         }
         if let (Drag::Node { id, path, index, .. }, Some(p)) = (&self.view2d.drag, pointer) {
             let (id, path, index) = (*id, *path, *index);
-            let world = self.view2d.snapped(work, self.view2d.to_world(p));
+            let world = self.view2d.snapped(work, self.view2d.camera.to_world(p));
             // The other points picked on the same shape move along with the one held.
             let along: Vec<usize> = if work.selection.picked_nodes.contains(&(id, index)) {
                 picks::live_picked_nodes(work).iter().filter(|n| n.0 == id && n.1 != index).map(|n| n.1).collect()

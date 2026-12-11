@@ -13,7 +13,7 @@ impl DrawingBoard {
     /// when there was a click to place it at; the shape is then to be made.
     fn place_drawn_shape(&mut self, work: &Work, pointer: Option<Pos2>) -> bool {
         if let (Some(p), LeftForm::Draw(f)) = (pointer, &self.left) {
-            let world = self.view2d.snapped(work, self.view2d.to_world(p));
+            let world = self.view2d.snapped(work, self.view2d.camera.to_world(p));
             let off = if f.kind == DrawKind::Text {
                 [0.0, 0.0]
             } else {
@@ -114,7 +114,7 @@ impl DrawingBoard {
                     LeftForm::Draw(f) => f.points.last().copied(),
                     _ => None,
                 };
-                let world = self.view2d.line_point(work, self.view2d.to_world(p), last).0;
+                let world = self.view2d.line_point(work, self.view2d.camera.to_world(p), last).0;
                 let first = match &self.left {
                     LeftForm::Draw(f) => f.points.first().copied(),
                     _ => None,
@@ -123,7 +123,7 @@ impl DrawingBoard {
                     LeftForm::Draw(f) => f.points.len(),
                     _ => 0,
                 };
-                let closes = first.is_some_and(|f| count >= 3 && (self.view2d.to_screen(f) - p).length() < 8.0);
+                let closes = first.is_some_and(|f| count >= 3 && (self.view2d.camera.to_screen(f) - p).length() < 8.0);
                 if closes {
                     self.finish_line(work, true);
                 } else {
@@ -138,7 +138,7 @@ impl App {
     pub(super) fn handle_draw(&mut self, response: &egui::Response, pointer: Option<Pos2>, press: Option<Pos2>, shift: bool) {
         // Shift + click loads an existing shape into the form.
         if shift && response.clicked() {
-            if let Some(id) = pointer.and_then(|p| self.drawing.view2d.pick(&self.work, p)) {
+            if let Some(id) = pointer.and_then(|p| self.drawing.view2d.camera.pick(&self.work, p)) {
                 let shape = self.work.doc.vectors.iter().find(|v| v.id == id).cloned();
                 if let (Some(shape), LeftForm::Draw(f)) = (shape, &mut self.drawing.left) {
                     if f.load_shape(&shape) {
@@ -159,7 +159,7 @@ impl App {
             return;
         }
         if let Some(p) = press {
-            let start = self.drawing.view2d.snapped(&self.work, self.drawing.view2d.to_world(p));
+            let start = self.drawing.view2d.snapped(&self.work, self.drawing.view2d.camera.to_world(p));
             self.drawing.view2d.drag = Drag::Draw { start };
             if let LeftForm::Draw(f) = &mut self.drawing.left {
                 (f.editing, f.by) = (None, geom::Linear::NONE);
@@ -169,7 +169,7 @@ impl App {
         }
         if let (Drag::Draw { start }, Some(p)) = (&self.drawing.view2d.drag, pointer) {
             let start = *start;
-            let now = self.drawing.view2d.snapped(&self.work, self.drawing.view2d.to_world(p));
+            let now = self.drawing.view2d.snapped(&self.work, self.drawing.view2d.camera.to_world(p));
             self.drawing.size_form_by_drag(&self.work.doc.job, start, now);
             if response.drag_stopped() {
                 self.drawing.view2d.drag = Drag::None;

@@ -18,6 +18,7 @@ use crate::ui::drawing::bitmap::TraceForm;
 use crate::ui::drawing::bulk;
 use crate::ui::drawing::canvas::handles;
 use crate::ui::drawing::constraints::dim_parts::DimParts;
+use crate::ui::drawing::constraints::rule_chips;
 use crate::ui::drawing::cornerhandle;
 use crate::ui::drawing::dimhandle;
 use crate::ui::drawing::dimhandle::Grip;
@@ -58,7 +59,7 @@ impl App {
     }
 
     pub(in crate::ui) fn dim_parts(&self, c: &Constraint) -> Option<DimParts> {
-        self.drawing.view2d.dim_parts(&self.work.doc, c)
+        DimParts::of(&self.drawing.view2d.camera, &self.work.doc, c)
     }
 
     pub(in crate::ui) fn set_construction(&mut self, on: bool) {
@@ -66,7 +67,7 @@ impl App {
     }
 
     pub(in crate::ui) fn rule_chips(&self) -> Vec<(usize, Rect)> {
-        self.drawing.view2d.rule_chips(&self.work.doc)
+        rule_chips(&self.drawing.view2d.camera, &self.work.doc)
     }
 
     pub(in crate::ui) fn sketch_click(&mut self, f: &XformForm, at: P, reach: f64) {
@@ -94,23 +95,23 @@ impl App {
     }
 
     pub(in crate::ui) fn handle_rects(&self) -> Vec<(Pos2, P)> {
-        self.drawing.view2d.handle_rects(handles::handle_box(&self.work))
+        self.drawing.view2d.camera.handle_rects(handles::handle_box(&self.work))
     }
 
     pub(in crate::ui) fn rotate_handles(&self) -> Vec<Pos2> {
-        self.drawing.view2d.rotate_handles(handles::handle_box(&self.work))
+        self.drawing.view2d.camera.rotate_handles(handles::handle_box(&self.work))
     }
 
     pub(in crate::ui) fn text_gap_under(&self, p: Pos2) -> Option<(u64, TextGap)> {
-        self.drawing.view2d.text_gap_under(&self.work, p)
+        self.drawing.view2d.camera.text_gap_under(&self.work, p)
     }
 
     pub(in crate::ui) fn fit_view(&mut self, rect: Rect) {
-        self.drawing.view2d.fit_view(&self.work.doc, rect);
+        self.drawing.view2d.camera.fit_view(&self.work.doc, rect);
     }
 
     pub(in crate::ui) fn zoom_about(&mut self, at: Pos2, factor: f32) {
-        self.drawing.view2d.zoom_about(&self.work.doc.job, at, factor);
+        self.drawing.view2d.camera.zoom_about(&self.work.doc.job, at, factor);
     }
 
     pub(in crate::ui) fn guide_at(&self, p: Pos2) -> Option<usize> {

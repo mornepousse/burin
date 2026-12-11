@@ -1,7 +1,7 @@
 //! The toolpaths over the drawing: thin lines with arrows for their direction and a mark where each starts.
 
 use super::tabs::paint_tabs;
-use super::View2dState;
+use super::Camera2d;
 use crate::cam::toolpath::Op;
 use crate::project::{Doc, Toolpath};
 use crate::ui::app::{Machining, RightMode, Work};
@@ -14,26 +14,26 @@ const ARROW_SPACING: f32 = 72.0;
 /// Moves shorter than this on the screen, in pixels, don't show: they are joined to the next.
 pub(crate) const MOST_UNSEEN_PIXELS: f32 = 1.5;
 
-pub(super) fn paint_toolpaths_2d(view2d: &View2dState, work: &Work, machining: &Machining, painter: &egui::Painter) {
+pub(super) fn paint_toolpaths_2d(camera: &Camera2d, work: &Work, machining: &Machining, painter: &egui::Painter) {
     let view = painter.clip_rect().expand(12.0);
     // The tabs of the toolpath being set up, while they are put by hand.
     if let RightMode::Op { op, .. } = &machining.right {
         if op.tabs && machining.tp_list.placing_tabs {
-            paint_tabs(view2d, painter, op, view);
+            paint_tabs(camera, painter, op, view);
         }
         // A moulding being set up: the strip each rail carves, and its profile picked out.
         if op.kind == crate::cam::toolpath::OpKind::Moulding {
-            paint_moulding_setup(view2d, work, painter, op);
+            paint_moulding_setup(camera, work, painter, op);
         }
     }
     for tp in work.doc.toolpaths.iter().filter(|t| t.visible && work.doc.side().has_toolpath(t)) {
-        paint_toolpath_lines(view2d, painter, tp, view);
+        paint_toolpath_lines(camera, painter, tp, view);
         if tp.op.tabs {
-            paint_tabs(view2d, painter, &tp.op, view);
+            paint_tabs(camera, painter, &tp.op, view);
         }
         if let Some(i) = tp.moves.iter().position(|m| !m.rapid) {
             let start = tp.moves[i.saturating_sub(1)].p;
-            let r = Rect::from_center_size(view2d.to_screen([start[0], start[1]]), vec2(8.0, 8.0));
+            let r = Rect::from_center_size(camera.to_screen([start[0], start[1]]), vec2(8.0, 8.0));
             painter.rect_filled(r, 0.0, Color32::from_rgb(46, 160, 72));
             painter.rect_stroke(r, 0.0, Stroke::new(1.0, theme::SHEET_INK), StrokeKind::Inside);
         }
@@ -41,13 +41,13 @@ pub(super) fn paint_toolpaths_2d(view2d: &View2dState, work: &Work, machining: &
 }
 
 /// Filled: each cut of the shown toolpaths as wide as its tool, to see what will be taken away.
-pub(super) fn paint_solid_previews(view2d: &View2dState, doc: &Doc, painter: &egui::Painter) {
+pub(super) fn paint_solid_previews(camera: &Camera2d, doc: &Doc, painter: &egui::Painter) {
     for tp in doc.toolpaths.iter().filter(|t| t.visible && doc.side().has_toolpath(t)) {
-        let width = (tp.op.tool.dia as f32 * view2d.scale).max(1.0);
+        let width = (tp.op.tool.dia as f32 * camera.scale).max(1.0);
         let fill = Color32::from_rgba_unmultiplied(196, 96, 96, 70);
         let mut run: Vec<Pos2> = Vec::new();
         for m in crate::cam::toolpath::working_moves(&tp.moves) {
-            let q = view2d.to_screen([m.p[0], m.p[1]]);
+            let q = camera.to_screen([m.p[0], m.p[1]]);
             if m.rapid {
                 if run.len() >= 2 {
                     painter.add(egui::Shape::line(std::mem::take(&mut run), Stroke::new(width, fill)));
@@ -65,18 +65,18 @@ pub(super) fn paint_solid_previews(view2d: &View2dState, doc: &Doc, painter: &eg
 }
 
 /// A moulding being set up: the strip each rail carves, dashed, and its profile.
-fn paint_moulding_setup(view2d: &View2dState, work: &Work, painter: &egui::Painter, op: &Op) {
+fn paint_moulding_setup(camera: &Camera2d, work: &Work, painter: &egui::Painter, op: &Op) {
     let mut shaped = op.clone();
     shaped.paths = work.doc.vectors.op_paths(op, &work.selection.shapes, work.doc.model());
     let edge = egui::Stroke::new(1.2, theme::HUE_AMBER());
     for band in crate::cam::toolpath::moulding_band(&shaped) {
         for side in band {
-            let pts: Vec<Pos2> = side.iter().map(|q| view2d.to_screen(*q)).collect();
+            let pts: Vec<Pos2> = side.iter().map(|q| camera.to_screen(*q)).collect();
             painter.add(egui::Shape::dashed_line(&pts, edge, 6.0, 4.0));
         }
     }
     if let Some((profile, _)) = crate::cam::toolpath::moulding_parts(&shaped) {
-        let mut pts: Vec<Pos2> = profile.pts.iter().map(|q| view2d.to_screen(*q)).collect();
+        let mut pts: Vec<Pos2> = profile.pts.iter().map(|q| camera.to_screen(*q)).collect();
         if profile.closed {
             pts.extend(pts.first().copied());
         }
@@ -85,7 +85,7 @@ fn paint_moulding_setup(view2d: &View2dState, work: &Work, painter: &egui::Paint
 }
 
 /// One toolpath's cutting moves as lines, with arrows showing which way the tool goes.
-fn paint_toolpath_lines(view2d: &View2dState, painter: &egui::Painter, tp: &Toolpath, view: Rect) {
+fn paint_toolpath_lines(camera: &Camera2d, painter: &egui::Painter, tp: &Toolpath, view: Rect) {
     let line = Stroke::new(1.0, Color32::from_rgb(196, 96, 96));
     let mut drawn = std::collections::HashSet::new();
     let mut line_points: Vec<Pos2> = Vec::new();
@@ -99,7 +99,7 @@ fn paint_toolpath_lines(view2d: &View2dState, painter: &egui::Painter, tp: &Tool
         }
     };
     for m in crate::cam::toolpath::working_moves(&tp.moves) {
-        let q = view2d.to_screen([m.p[0], m.p[1]]);
+        let q = camera.to_screen([m.p[0], m.p[1]]);
         if m.rapid {
             flush(&mut line_points);
             run = ARROW_SPACING / 2.0;

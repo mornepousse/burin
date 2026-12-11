@@ -7,6 +7,7 @@ use crate::ui::menus::help;
 use egui::{pos2, Rect, Sense};
 use rulers::paint_rulers;
 
+mod camera;
 mod dashes;
 mod draw_tools;
 mod grid;
@@ -30,6 +31,7 @@ mod zoom;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use camera::Camera2d;
 pub(crate) use dashes::dashed_within;
 pub(crate) use paint_toolpaths::{off_to_one_side, MOST_UNSEEN_PIXELS};
 pub(in crate::ui) use picking::visible_vectors;
@@ -49,10 +51,10 @@ impl App {
             pos2(full.left() + RULER_WIDTH + 1.0, full.top() + RULER_WIDTH + 1.0),
             pos2(full.right() - SCROLL_BAR_WIDTH, full.bottom() - SCROLL_BAR_WIDTH),
         );
-        if self.drawing.view2d.auto_fit && sheet_rect != self.drawing.view2d.rect {
-            self.drawing.view2d.fit_view(&self.work.doc, sheet_rect);
+        if self.drawing.view2d.camera.auto_fit && sheet_rect != self.drawing.view2d.camera.rect {
+            self.drawing.view2d.camera.fit_view(&self.work.doc, sheet_rect);
         }
-        self.drawing.view2d.rect = sheet_rect;
+        self.drawing.view2d.camera.rect = sheet_rect;
         self.layout.view_rect = sheet_rect;
 
         let response = ui.allocate_rect(sheet_rect, Sense::click_and_drag());
@@ -99,7 +101,7 @@ impl App {
         self.paint_sheet(ui, sheet_rect);
         self.sheet_tabs(ui, sheet_rect);
         paint_rulers(&self.drawing.view2d, &self.work.doc, ui, full, sheet_rect);
-        self.drawing.view2d.scrollbars(&self.work.doc.job, ui, sheet_rect);
+        self.drawing.view2d.camera.scrollbars(&self.work.doc.job, ui, sheet_rect);
     }
 
     /// What the pointer does to the drawing, its right clicks too.
@@ -119,14 +121,14 @@ impl App {
             // the chosen ones.
             if response.secondary_clicked() {
                 let at = response.interact_pointer_pos();
-                let shape = at.and_then(|p| self.drawing.view2d.pick(&self.work, p));
+                let shape = at.and_then(|p| self.drawing.view2d.camera.pick(&self.work, p));
                 if let Some(id) = shape {
                     if !self.work.selection.shapes.contains(&id) {
                         self.work.selection.shapes = vec![id];
                     }
                 }
                 // On a dimension, or a guide with no shape under it: their own menus.
-                self.drawing.dim.menu = at.and_then(|p| self.drawing.rules.dim_at(&self.work.doc, &self.drawing.view2d, p));
+                self.drawing.dim.menu = at.and_then(|p| self.drawing.rules.dim_at(&self.work.doc, &self.drawing.view2d.camera, p));
                 self.drawing.guides.menu = if shape.is_none() && self.drawing.dim.menu.is_none() {
                     at.and_then(|p| self.drawing.view2d.any_guide_at(&self.work.doc, p))
                 } else {

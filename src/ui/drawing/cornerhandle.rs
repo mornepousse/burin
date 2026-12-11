@@ -48,12 +48,12 @@ pub(in crate::ui) fn corner_handles(board: &DrawingBoard, work: &Work) -> Vec<Po
         return Vec::new();
     };
     let (hw, hh) = (w.abs() / 2.0, h.abs() / 2.0);
-    let scale = board.view2d.scale as f64;
+    let scale = board.view2d.camera.scale as f64;
     if 2.0 * hw.min(hh) * scale < NARROWEST_WITH_HANDLES as f64 {
         return Vec::new();
     }
     let inset = corner.clamp(HANDLE_INSET as f64 / scale, hw.min(hh));
-    INWARDS.iter().map(|[x, y]| board.view2d.to_screen([c[0] - x * (hw - inset), c[1] - y * (hh - inset)])).collect()
+    INWARDS.iter().map(|[x, y]| board.view2d.camera.to_screen([c[0] - x * (hw - inset), c[1] - y * (hh - inset)])).collect()
 }
 
 /// Rounds the chosen rectangle's corners by dragging one of their handles: whether the pointer
@@ -72,13 +72,13 @@ pub(super) fn drag_corners(
     if let Some((p, corner)) = press.and_then(|p| Some((p, under(board, work, p)?))) {
         if let Some(id) = rounding_rect(board, work) {
             if let Some(Prim::Rect { corner: radius, .. }) = work.doc.vectors.iter().find(|v| v.id == id).and_then(upright_rect) {
-                board.view2d.drag = Drag::Corner { id, corner, start: board.view2d.to_world(p), radius, changed: false };
+                board.view2d.drag = Drag::Corner { id, corner, start: board.view2d.camera.to_world(p), radius, changed: false };
             }
         }
     }
     let Drag::Corner { id, corner, start, radius, changed } = board.view2d.drag else { return false };
     if let Some(p) = pointer {
-        let now: P = board.view2d.to_world(p);
+        let now: P = board.view2d.camera.to_world(p);
         let [x, y] = INWARDS[corner];
         let wanted = radius + ((now[0] - start[0]) * x + (now[1] - start[1]) * y) / 2.0;
         // Neat sizes, as when drawing; Alt lets it go free.

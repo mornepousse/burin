@@ -50,7 +50,7 @@ impl WindowLayout {
     /// The same key again goes back to one view, like a maximised window.
     pub(super) fn tile(&mut self, view2d: &mut View2dState, tiling: Tiling) {
         self.tiled = if self.tiled == Some(tiling) { None } else { Some(tiling) };
-        view2d.auto_fit = true;
+        view2d.camera.auto_fit = true;
     }
 
     /// The 2D and 3D tabs, then the layer (or the level) new work goes on. Returns where the layer starts.
@@ -187,7 +187,7 @@ impl App {
             Icon::ZoomFit => self.layout.zoom_to_job(&mut self.drawing, &mut self.model3d),
             Icon::ZoomSel => {
                 let inner = Rect::from_min_max(view.min + vec2(25.0, 25.0), view.max - vec2(16.0, 16.0));
-                self.drawing.view2d.fit_selection(&self.work, inner);
+                self.drawing.view2d.camera.fit_selection(&self.work, inner);
             }
             Icon::ShowVectors => self.layout.shown.vectors = !self.layout.shown.vectors,
             Icon::ShowPaths => self.layout.shown.toolpaths = !self.layout.shown.toolpaths,

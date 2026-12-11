@@ -10,7 +10,7 @@ use crate::project::toolpaths::crossing;
 use crate::project::Doc;
 use crate::ui::app::*;
 use crate::ui::dialog;
-use crate::ui::drawing::canvas::View2dState;
+use crate::ui::drawing::canvas::Camera2d;
 use crate::ui::theme::MUTED;
 use egui::RichText;
 
@@ -44,37 +44,35 @@ impl Machining {
     }
 }
 
-impl View2dState {
-    /// The zones on the 2D drawing: a red outline and a light fill.
-    pub(crate) fn paint_zones(&self, doc: &Doc, painter: &egui::Painter) {
-        let red = egui::Color32::from_rgb(220, 60, 60);
-        for z in &doc.no_go {
-            let pts: Vec<egui::Pos2> = z.pts.iter().map(|p| self.to_screen(*p)).collect();
-            if pts.len() < 3 {
-                continue;
+/// The zones on the 2D drawing: a red outline and a light fill.
+pub(crate) fn paint_zones(camera: &Camera2d, doc: &Doc, painter: &egui::Painter) {
+    let red = egui::Color32::from_rgb(220, 60, 60);
+    for z in &doc.no_go {
+        let pts: Vec<egui::Pos2> = z.pts.iter().map(|p| camera.to_screen(*p)).collect();
+        if pts.len() < 3 {
+            continue;
+        }
+        let mut ring = pts.clone();
+        ring.push(pts[0]);
+        painter.add(egui::Shape::line(ring, egui::Stroke::new(2.0, red)));
+        // Hatched rather than filled: a concave outline can't be filled as one shape.
+        let (lo, hi) = pts.iter().fold((pts[0], pts[0]), |(lo, hi), p| (lo.min(*p), hi.max(*p)));
+        let mut x = lo.x - (hi.y - lo.y);
+        while x < hi.x {
+            let (a, b) = (egui::pos2(x, hi.y), egui::pos2(x + (hi.y - lo.y), lo.y));
+            // The bits of the hatch line inside the zone.
+            let mut ts: Vec<f32> = (0..pts.len())
+                .filter_map(|i| {
+                    let (c, d) = (pts[i], pts[(i + 1) % pts.len()]);
+                    crossing([a.x as f64, a.y as f64], [b.x as f64, b.y as f64], [c.x as f64, c.y as f64], [d.x as f64, d.y as f64])
+                        .map(|t| t as f32)
+                })
+                .collect();
+            ts.sort_by(f32::total_cmp);
+            for pair in ts.as_chunks::<2>().0 {
+                painter.line_segment([a + (b - a) * pair[0], a + (b - a) * pair[1]], egui::Stroke::new(1.0, red.gamma_multiply(0.6)));
             }
-            let mut ring = pts.clone();
-            ring.push(pts[0]);
-            painter.add(egui::Shape::line(ring, egui::Stroke::new(2.0, red)));
-            // Hatched rather than filled: a concave outline can't be filled as one shape.
-            let (lo, hi) = pts.iter().fold((pts[0], pts[0]), |(lo, hi), p| (lo.min(*p), hi.max(*p)));
-            let mut x = lo.x - (hi.y - lo.y);
-            while x < hi.x {
-                let (a, b) = (egui::pos2(x, hi.y), egui::pos2(x + (hi.y - lo.y), lo.y));
-                // The bits of the hatch line inside the zone.
-                let mut ts: Vec<f32> = (0..pts.len())
-                    .filter_map(|i| {
-                        let (c, d) = (pts[i], pts[(i + 1) % pts.len()]);
-                        crossing([a.x as f64, a.y as f64], [b.x as f64, b.y as f64], [c.x as f64, c.y as f64], [d.x as f64, d.y as f64])
-                            .map(|t| t as f32)
-                    })
-                    .collect();
-                ts.sort_by(f32::total_cmp);
-                for pair in ts.as_chunks::<2>().0 {
-                    painter.line_segment([a + (b - a) * pair[0], a + (b - a) * pair[1]], egui::Stroke::new(1.0, red.gamma_multiply(0.6)));
-                }
-                x += 8.0;
-            }
+            x += 8.0;
         }
     }
 }

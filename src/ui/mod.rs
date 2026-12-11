@@ -118,8 +118,8 @@ impl WindowLayout {
             model3d.view.cam.zoom = 1.0;
             model3d.view.cam.pan = egui::Vec2::ZERO;
         } else {
-            drawing.view2d.auto_fit = true;
-            drawing.view2d.rect = Rect::NOTHING;
+            drawing.view2d.camera.auto_fit = true;
+            drawing.view2d.camera.rect = Rect::NOTHING;
         }
     }
 }

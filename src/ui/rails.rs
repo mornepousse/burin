@@ -14,7 +14,7 @@ impl WindowLayout {
     /// Shows one workspace and puts the other's panels away.
     pub(super) fn set_persona(&mut self, drawing: &mut DrawingBoard, machining: &mut Machining, persona: Persona) {
         if self.persona != persona {
-            drawing.view2d.auto_fit = true;
+            drawing.view2d.camera.auto_fit = true;
         }
         self.persona = persona;
         match persona {
@@ -164,7 +164,7 @@ impl WindowLayout {
                 } else {
                     machining.right_open = true;
                 }
-                drawing.view2d.auto_fit = true;
+                drawing.view2d.camera.auto_fit = true;
             }
         });
     }
@@ -201,7 +201,7 @@ impl WindowLayout {
             } else {
                 machining.right_open = false;
             }
-            drawing.view2d.auto_fit = true;
+            drawing.view2d.camera.auto_fit = true;
         }
     }
 }

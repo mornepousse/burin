@@ -128,7 +128,7 @@ fn without_threads_the_sharp_picture_comes_a_slice_at_a_time() {
 fn moving_the_view_shows_a_quick_picture_and_the_sharp_one_comes_after() {
     let mut h = carved_square();
     wait_for_picture(&mut h);
-    let centre = h.state().drawing.view2d.to_screen([0.0, 0.0]);
+    let centre = h.state().drawing.view2d.camera.to_screen([0.0, 0.0]);
     let _ = centre;
     let at = egui::pos2(900.0, 500.0);
     h.hover_at(at);
@@ -239,7 +239,7 @@ fn the_drawing_is_worked_on_in_the_3d_view() {
     let (now, _) = box_of(&h, id);
     assert!((now[0] - lo[0] - 2.0).abs() < 0.15 && (now[1] - lo[1] - 3.0).abs() < 0.15, "{now:?}");
     assert_eq!(h.state().model3d.view.cam.yaw, yaw, "the view stays");
-    assert!(h.state().drawing.view2d.lens.is_none());
+    assert!(h.state().drawing.view2d.camera.lens.is_none());
 }
 
 #[test]

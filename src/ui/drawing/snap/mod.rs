@@ -56,7 +56,7 @@ impl View2dState {
         if self.snap_held_off {
             return None;
         }
-        let px = 1.0 / self.scale as f64;
+        let px = 1.0 / self.camera.scale as f64;
         let (reach, tight) = (reach_px * px, reach_px * 0.625 * px);
         let (guide, slant) = self.guides_near(&work.doc, w, tight);
         if !self.snap_shapes {

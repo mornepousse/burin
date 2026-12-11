@@ -102,13 +102,13 @@ impl App {
         ] {
             if ui.push_id(command, |ui| entry(ui, label, true, Some(keys.text(action)))).inner {
                 self.layout.tiled = Some(tiling);
-                self.drawing.view2d.auto_fit = true;
+                self.drawing.view2d.camera.auto_fit = true;
             }
         }
         // One view at a time: Burin's views don't overlap, so this is the closest it has.
         if ui.push_id(CASCADE_COMMAND, |ui| entry(ui, "Cascade Windows", self.layout.tiled.is_some(), None)).inner {
             self.layout.tiled = None;
-            self.drawing.view2d.auto_fit = true;
+            self.drawing.view2d.camera.auto_fit = true;
         }
     }
 }

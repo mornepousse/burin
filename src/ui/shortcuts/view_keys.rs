@@ -36,7 +36,7 @@ impl WindowLayout {
             } else {
                 self.left_open = !self.left_open;
             }
-            drawing.view2d.auto_fit = true;
+            drawing.view2d.camera.auto_fit = true;
         }
         if k.fired(Action::RightPanel) {
             if self.persona == Persona::Design {
@@ -44,7 +44,7 @@ impl WindowLayout {
             } else {
                 machining.right_open = !machining.right_open;
             }
-            drawing.view2d.auto_fit = true;
+            drawing.view2d.camera.auto_fit = true;
         }
     }
 }

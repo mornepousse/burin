@@ -27,7 +27,7 @@ impl App {
     }
 
     pub(in crate::ui) fn sheet_at(&self, p: Pos2) -> Option<usize> {
-        self.drawing.view2d.sheet_at(&self.work.doc, &self.layout, p)
+        self.drawing.view2d.camera.sheet_at(&self.work.doc, &self.layout, p)
     }
 
     pub(in crate::ui) fn show_sheet(&mut self, sheet: usize) {
@@ -116,7 +116,7 @@ impl App {
     }
 
     pub(in crate::ui) fn sheet_rect(&self, k: usize) -> Rect {
-        self.drawing.view2d.sheet_rect(&self.work.doc, k)
+        self.drawing.view2d.camera.sheet_rect(&self.work.doc, k)
     }
 
     pub(in crate::ui) fn rename_sheet(&mut self, k: usize, name: &str) {

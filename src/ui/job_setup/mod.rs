@@ -21,7 +21,7 @@ impl App {
             self.work.redo.clear();
         }
         self.layout.left_open = true;
-        self.drawing.view2d.auto_fit = true;
+        self.drawing.view2d.camera.auto_fit = true;
         self.layout.view3d = false;
     }
 
@@ -53,8 +53,8 @@ impl App {
             ui.add_space(4.0);
             self.job_setup_buttons(ui);
             if size_changed {
-                self.drawing.view2d.auto_fit = true;
-                self.drawing.view2d.rect = Rect::NOTHING;
+                self.drawing.view2d.camera.auto_fit = true;
+                self.drawing.view2d.camera.rect = Rect::NOTHING;
                 self.model3d.view.carve.sim = None;
                 self.work.model_dirty = true;
             }
@@ -105,8 +105,8 @@ impl App {
             }
         }
         self.drawing.left = LeftForm::None;
-        self.drawing.view2d.auto_fit = true;
-        self.drawing.view2d.rect = Rect::NOTHING;
+        self.drawing.view2d.camera.auto_fit = true;
+        self.drawing.view2d.camera.rect = Rect::NOTHING;
         self.work.model_dirty = true;
         self.model3d.view.carve.sim = None;
         self.model3d.view.bump_surface();
@@ -116,8 +116,8 @@ impl App {
         match std::mem::replace(&mut self.drawing.left, LeftForm::None) {
             LeftForm::Job { backup: Some(doc), .. } => {
                 self.work.doc = *doc;
-                self.drawing.view2d.auto_fit = true;
-                self.drawing.view2d.rect = Rect::NOTHING;
+                self.drawing.view2d.camera.auto_fit = true;
+                self.drawing.view2d.camera.rect = Rect::NOTHING;
                 self.work.model_dirty = true;
                 self.model3d.view.carve.sim = None;
             }

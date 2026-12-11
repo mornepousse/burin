@@ -67,7 +67,7 @@ impl DrawingBoard {
     }
 
     fn paint_typed(&self, painter: &Painter, cursor: P, text: &str) {
-        let at = self.view2d.to_screen(cursor) + vec2(14.0, 46.0);
+        let at = self.view2d.camera.to_screen(cursor) + vec2(14.0, 46.0);
         let colour = if self.typed.is_empty() { theme::MUTED() } else { theme::TEXT() };
         let galley = painter.layout_no_wrap(text.to_string(), FontId::proportional(12.5), colour);
         // Two small arrows before the words: Up and Down change them.
@@ -150,7 +150,7 @@ impl DrawingBoard {
         }
         if let Some(p) = press.filter(|_| lines) {
             let last = self.left.line_points().and_then(|q| q.last().copied());
-            let at = self.view2d.line_point(work, self.view2d.to_world(p), last).0;
+            let at = self.view2d.line_point(work, self.view2d.camera.to_world(p), last).0;
             self.add_line_point(at);
             self.line_tool.pulling = true;
         }
@@ -160,7 +160,7 @@ impl DrawingBoard {
         let Some(k) = self.left.line_points().map_or(0, Vec::len).checked_sub(1) else { return false };
         let at = self.left.line_points().map_or([0.0, 0.0], |q| q[k]);
         if let Some(p) = pointer {
-            let to = self.view2d.to_world(p);
+            let to = self.view2d.camera.to_world(p);
             self.line_tool.bends.insert(k, [to[0] - at[0], to[1] - at[1]]);
         }
         if let_go {
@@ -226,7 +226,7 @@ pub(super) fn paint_line_tool(board: &DrawingBoard, work: &Work, painter: &Paint
     let blue = Color32::from_rgb(0, 110, 230);
     for (k, h) in &board.line_tool.bends {
         let Some(p) = points.get(*k) else { continue };
-        let ends = [[p[0] - h[0], p[1] - h[1]], [p[0] + h[0], p[1] + h[1]]].map(|q| board.view2d.to_screen(q));
+        let ends = [[p[0] - h[0], p[1] - h[1]], [p[0] + h[0], p[1] + h[1]]].map(|q| board.view2d.camera.to_screen(q));
         painter.line_segment(ends, Stroke::new(1.0, blue.gamma_multiply(0.6)));
         for e in ends {
             painter.circle(e, 3.0, Color32::WHITE, Stroke::new(1.0, blue));

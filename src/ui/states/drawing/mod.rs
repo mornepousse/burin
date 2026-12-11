@@ -451,7 +451,7 @@ pub(super) fn anchors(app: &mut App) {
     app.drawing.pencil.stroke =
         (0..=120).map(|i| [100.0 + i as f64 * 3.0, 200.0 + (i as f64 * 0.08).sin() * 60.0 + if i % 3 == 0 { 0.8 } else { 0.0 }]).collect();
     // At the zoom the window will show, as when drawn by hand.
-    app.drawing.view2d.scale = 0.92;
+    app.drawing.view2d.camera.scale = 0.92;
     app.drawing.finish_pencil(&mut app.work, false);
     app.drawing.tool = app::Tool2::Nodes;
     if let Some(id) = app.work.selection.shapes.first().copied() {

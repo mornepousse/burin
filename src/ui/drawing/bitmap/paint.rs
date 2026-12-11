@@ -2,7 +2,7 @@
 
 use super::{Image, PicturesState};
 use crate::ui::app::*;
-use crate::ui::drawing::canvas::View2dState;
+use crate::ui::drawing::canvas::Camera2d;
 use egui::{Color32, Rect, Ui};
 
 /// The largest side a picture is shown at, in pixels; graphics cards refuse very large ones.
@@ -10,7 +10,7 @@ pub(super) const SHOWN_SIDE: usize = 4096;
 
 impl PicturesState {
     /// Draws each picture that shows, faded as it is set to be, or as much as `overlay` says.
-    fn paint(&mut self, work: &mut Work, view2d: &View2dState, ui: &Ui, painter: &egui::Painter, overlay: Option<f32>) {
+    fn paint(&mut self, work: &mut Work, camera: &Camera2d, ui: &Ui, painter: &egui::Painter, overlay: Option<f32>) {
         for i in 0..work.doc.bitmaps.len() {
             let b = work.doc.bitmaps[i].clone();
             if !b.visible {
@@ -25,20 +25,20 @@ impl PicturesState {
             }
             let Some(img) = self.pixels.get(&b.file) else { continue };
             let height = b.width * img.h as f64 / img.w as f64;
-            let rect = Rect::from_two_pos(view2d.to_screen(b.at), view2d.to_screen([b.at[0] + b.width, b.at[1] + height]));
+            let rect = Rect::from_two_pos(camera.to_screen(b.at), camera.to_screen([b.at[0] + b.width, b.at[1] + height]));
             if let Some(tex) = self.textures.get(&b.file) {
                 let tint = Color32::WHITE.gamma_multiply(overlay.unwrap_or(1.0 - b.fade));
-                if view2d.lens.is_some() || b.angle != 0.0 {
+                if camera.lens.is_some() || b.angle != 0.0 {
                     let middle = [b.at[0] + b.width / 2.0, b.at[1] + height / 2.0];
                     let mut sheet = egui::Mesh::with_texture(tex.id());
                     // In squares, for the perspective.
-                    let n: u32 = if view2d.lens.is_some() { 12 } else { 1 };
+                    let n: u32 = if camera.lens.is_some() { 12 } else { 1 };
                     for j in 0..=n {
                         for i in 0..=n {
                             let (u, v) = (i as f32 / n as f32, j as f32 / n as f32);
                             let at = [b.at[0] + b.width * u as f64, b.at[1] + height * (1.0 - v as f64)];
                             let at = crate::cam::photo::turned(at, middle, b.angle);
-                            sheet.vertices.push(egui::epaint::Vertex { pos: view2d.to_screen(at), uv: egui::pos2(u, v), color: tint });
+                            sheet.vertices.push(egui::epaint::Vertex { pos: camera.to_screen(at), uv: egui::pos2(u, v), color: tint });
                             if i < n && j < n {
                                 let k = j * (n + 1) + i;
                                 sheet.add_triangle(k, k + 1, k + n + 1);
@@ -58,11 +58,11 @@ impl PicturesState {
 impl App {
     /// Draws the pictures under everything else on the sheet.
     pub(crate) fn paint_bitmaps(&mut self, ui: &Ui, painter: &egui::Painter) {
-        let overlay = self.model3d.sculpt.as_ref().map(|s| s.overlay).filter(|o| *o > 0.0 && self.drawing.view2d.lens.is_some());
+        let overlay = self.model3d.sculpt.as_ref().map(|s| s.overlay).filter(|o| *o > 0.0 && self.drawing.view2d.camera.lens.is_some());
         if !self.drawing.view2d.pictures_shown && overlay.is_none() {
             return;
         }
-        self.drawing.pictures.paint(&mut self.work, &self.drawing.view2d, ui, painter, overlay);
+        self.drawing.pictures.paint(&mut self.work, &self.drawing.view2d.camera, ui, painter, overlay);
     }
 }
 

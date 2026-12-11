@@ -65,7 +65,7 @@ impl DrawingBoard {
             return None;
         }
         let id = chosen_curve_text(work)?;
-        Some((id, self.view2d.to_screen(curve_text(work, id)?.anchor())))
+        Some((id, self.view2d.camera.to_screen(curve_text(work, id)?.anchor())))
     }
 
     /// Slides a text along its curve by its handle: whether the pointer was taken up by that.
@@ -87,7 +87,7 @@ impl DrawingBoard {
         }
         let Drag::CurveText(id) = self.view2d.drag else { return false };
         if let (Some(p), Some(mut on)) = (pointer, curve_text(work, id).cloned()) {
-            let share = on.share_at(self.view2d.to_world(p));
+            let share = on.share_at(self.view2d.camera.to_world(p));
             on.place = Place::At(share);
             put_on_curve(work, id, on);
             if let LeftForm::Xform(f) = &mut self.left {

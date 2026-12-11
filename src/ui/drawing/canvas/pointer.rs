@@ -17,7 +17,7 @@ impl DrawingBoard {
     /// An existing guide can be picked up, unless a tool or a shape comes first.
     fn pick_up_guide(&mut self, work: &mut Work, now: &PointerNow) -> bool {
         if let Some(p) = now.press {
-            let free = matches!(self.left, LeftForm::None) && self.tool == Tool2::Select && self.view2d.pick(work, p).is_none();
+            let free = matches!(self.left, LeftForm::None) && self.tool == Tool2::Select && self.view2d.camera.pick(work, p).is_none();
             if let Some(i) = self.view2d.guide_at(&work.doc, p).filter(|_| free) {
                 work.checkpoint();
                 self.view2d.drag = Drag::Guide(i);
@@ -31,7 +31,7 @@ impl DrawingBoard {
     fn open_guide_on_double_click(&mut self, work: &mut Work, response: &egui::Response, now: &PointerNow) -> bool {
         if response.double_clicked() && matches!(self.left, LeftForm::None) && self.tool == Tool2::Select {
             if let Some(i) =
-                now.pointer.filter(|p| self.view2d.pick(work, *p).is_none()).and_then(|p| self.view2d.any_guide_at(&work.doc, p))
+                now.pointer.filter(|p| self.view2d.camera.pick(work, *p).is_none()).and_then(|p| self.view2d.any_guide_at(&work.doc, p))
             {
                 self.guides.open_window(work, &mut self.view2d, i);
                 return true;
@@ -44,7 +44,7 @@ impl DrawingBoard {
     fn handle_dimension_label(&mut self, work: &mut Work, response: &egui::Response, now: &PointerNow) -> bool {
         if let Drag::DimLabel { index, last } = self.view2d.drag {
             if let Some(p) = now.pointer {
-                let d = (p - last) / self.view2d.scale;
+                let d = (p - last) / self.view2d.camera.scale;
                 if let Some(c) = work.doc.constraints.get_mut(index) {
                     c.place[0] += d.x as f64;
                     c.place[1] -= d.y as f64;
@@ -57,14 +57,14 @@ impl DrawingBoard {
             return true;
         }
         let trimming = matches!(&self.left, LeftForm::Xform(f) if f.kind == Xform::Trim);
-        if let Some(i) = now.press.filter(|_| !trimming).and_then(|p| self.rules.dim_at(&work.doc, &self.view2d, p)) {
+        if let Some(i) = now.press.filter(|_| !trimming).and_then(|p| self.rules.dim_at(&work.doc, &self.view2d.camera, p)) {
             // `i` was found from the press, so there is one.
             self.view2d.drag = Drag::DimLabel { index: i, last: now.press.unwrap() };
             return true;
         }
         // A click on a dimension opens its value to change it.
         if (response.clicked() || response.double_clicked()) && !trimming {
-            if let Some(i) = now.pointer.and_then(|p| self.rules.dim_at(&work.doc, &self.view2d, p)) {
+            if let Some(i) = now.pointer.and_then(|p| self.rules.dim_at(&work.doc, &self.view2d.camera, p)) {
                 self.dim.open_dimension(work, i);
                 return true;
             }
@@ -77,9 +77,9 @@ impl App {
     pub(super) fn handle_pointer(&mut self, ui: &mut egui::Ui, response: &egui::Response, rect: Rect) {
         let (modifiers, scroll) = ui.input(|i| (i.modifiers, i.smooth_scroll_delta.y));
         let hover = response.hover_pos();
-        self.drawing.view2d.cursor = hover.map(|p| self.drawing.view2d.to_world(p));
-        self.drawing.view2d.zoom_with_wheel(&self.work.doc.job, hover, scroll);
-        if self.drawing.view2d.pan_with_drag(self.drawing.tool, response) {
+        self.drawing.view2d.cursor = hover.map(|p| self.drawing.view2d.camera.to_world(p));
+        self.drawing.view2d.camera.zoom_with_wheel(&self.work.doc.job, hover, scroll);
+        if self.drawing.view2d.camera.pan_with_drag(self.drawing.tool, response) {
             return;
         }
         if self.drawing.tool == Tool2::Pan {
@@ -147,8 +147,8 @@ impl App {
     /// A click on a greyed sheet works on that sheet; the pointer shows it can be clicked.
     fn click_other_sheet(&mut self, response: &egui::Response, now: &PointerNow) -> bool {
         if self.drawing.tool == Tool2::Select {
-            if let Some(k) = now.pointer.and_then(|p| self.drawing.view2d.sheet_at(&self.work.doc, &self.layout, p)) {
-                if self.drawing.view2d.pick(&self.work, now.pointer.unwrap_or_default()).is_none() {
+            if let Some(k) = now.pointer.and_then(|p| self.drawing.view2d.camera.sheet_at(&self.work.doc, &self.layout, p)) {
+                if self.drawing.view2d.camera.pick(&self.work, now.pointer.unwrap_or_default()).is_none() {
                     response.ctx.set_cursor_icon(egui::CursorIcon::PointingHand);
                     if response.clicked() {
                         self.drawing.show_sheet(&mut self.work, &mut self.model3d, k);

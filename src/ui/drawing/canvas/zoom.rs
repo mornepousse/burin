@@ -1,13 +1,13 @@
-//! Where the view looks: fitting, zooming and panning. From the sheet to the screen and back is `View2dState`'s.
+//! Where the view looks: fitting, zooming and panning. From the sheet to the screen and back is in `camera.rs`.
 
-use super::View2dState;
+use super::Camera2d;
 use crate::geom;
 use crate::project::{Doc, Job};
 use crate::ui::app::{DrawingBoard, Tool2, Work};
 use crate::ui::drawing::types::Drag;
 use egui::{pos2, vec2, Pos2, Rect};
 
-impl View2dState {
+impl Camera2d {
     /// Fits the whole sheet in `rect`, with the same small margin as the pictures.
     pub(crate) fn fit_view(&mut self, doc: &Doc, rect: Rect) {
         // Never from a size of nothing or less (a value being typed): the view would have no scale.
@@ -108,11 +108,11 @@ impl DrawingBoard {
                 let bounds = Rect::from_two_pos(*start, p);
                 if bounds.width() > 4.0 && bounds.height() > 4.0 {
                     let factor = (rect.width() / bounds.width()).min(rect.height() / bounds.height());
-                    let world = self.view2d.to_world(bounds.center());
-                    self.view2d.scale = (self.view2d.scale * factor).clamp(self.view2d.least_scale(job), 100_000.0);
-                    let now = self.view2d.to_screen(world);
-                    self.view2d.origin += rect.center() - now;
-                    self.view2d.auto_fit = false;
+                    let world = self.view2d.camera.to_world(bounds.center());
+                    self.view2d.camera.scale = (self.view2d.camera.scale * factor).clamp(self.view2d.camera.least_scale(job), 100_000.0);
+                    let now = self.view2d.camera.to_screen(world);
+                    self.view2d.camera.origin += rect.center() - now;
+                    self.view2d.camera.auto_fit = false;
                 }
             }
             self.view2d.drag = Drag::None;

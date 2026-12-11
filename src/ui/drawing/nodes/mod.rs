@@ -1,7 +1,7 @@
 //! The node tool's panel: what kind of point the picked curve points are (sharp, smooth or smart),
 //! with a button for each kind to change them, and a button to leave the tool.
 
-use super::canvas::View2dState;
+use super::canvas::Camera2d;
 use crate::bezier::Kind;
 use crate::geom::P;
 use crate::i18n::tr;
@@ -89,12 +89,12 @@ pub(in crate::ui) fn delete_picked_nodes(work: &mut Work) {
 
 /// Picks the points of the selected shapes inside `r` (a rectangle on the screen); with `add`,
 /// as well as those already picked.
-pub(super) fn pick_nodes_in(work: &mut Work, view: &View2dState, r: egui::Rect, add: bool) {
+pub(super) fn pick_nodes_in(work: &mut Work, camera: &Camera2d, r: egui::Rect, add: bool) {
     if !add {
         work.selection.picked_nodes.clear();
     }
     let found: Vec<(u64, usize)> =
-        pickable_points(work).filter(|(_, _, at)| r.contains(view.to_screen(*at))).map(|(id, k, _)| (id, k)).collect();
+        pickable_points(work).filter(|(_, _, at)| r.contains(camera.to_screen(*at))).map(|(id, k, _)| (id, k)).collect();
     for n in found {
         if !work.selection.picked_nodes.contains(&n) {
             work.selection.picked_nodes.push(n);

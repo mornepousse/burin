@@ -1,6 +1,6 @@
 //! The handles round the chosen shapes: for resizing, for turning, and the point they turn about.
 
-use super::View2dState;
+use super::Camera2d;
 use crate::geom::P;
 use crate::project::{spun, TurnedBox};
 use crate::ui::app::Work;
@@ -33,7 +33,7 @@ pub(super) struct BoxHandle {
     pub(super) out: Vec2,
 }
 
-impl View2dState {
+impl Camera2d {
     /// The handles for resizing, round the chosen shapes' box `frame` (see `handle_box`), each with the
     /// point that stays put: the corners, then the middles of the sides.
     pub(crate) fn handle_rects(&self, frame: Option<TurnedBox>) -> Vec<(Pos2, P)> {

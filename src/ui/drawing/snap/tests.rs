@@ -7,7 +7,7 @@ use crate::ui::app::App;
 
 fn app() -> App {
     let mut a = crate::ui::ui_tests::new_job();
-    a.drawing.view2d.scale = 50.0;
+    a.drawing.view2d.camera.scale = 50.0;
     a.drawing.view2d.snap = false;
     a
 }
@@ -96,7 +96,7 @@ fn nothing_close_means_no_catch_and_the_reach_follows_the_zoom() {
     let mut a = app();
     square(&mut a, [3.3, 3.3]);
     assert!(a.smart_snap([8.13, 7.27]).is_none());
-    a.drawing.view2d.scale = 500.0;
+    a.drawing.view2d.camera.scale = 500.0;
     assert_eq!(a.smart_snap([2.33, 2.33]).map(|h| h.kind), None, "30 thousandths is 15 pixels here");
 }
 
