@@ -69,20 +69,7 @@ impl ShapeWindows {
 /// Draws every text written in font `from` again in font `to`, where and how it stands.
 pub(in crate::ui) fn replace_font(work: &mut Work, from: &str, to: &str) {
     work.checkpoint();
-    for v in &mut work.doc.vectors {
-        let mut uses = false;
-        v.each(&mut |m| uses |= m.font() == Some(from));
-        if !uses {
-            continue;
-        }
-        v.settle_members();
-        v.each_mut(&mut |m| {
-            if m.font() == Some(from) {
-                m.set_font(to);
-            }
-        });
-        v.refresh_group_paths();
-    }
+    work.doc.vectors.replace_font(from, to);
     work.notices.status = tf!("The texts in {} are now in {}.", from, fonts::shown_name(to));
 }
 

@@ -58,13 +58,7 @@ pub(in crate::ui) fn select_similar(work: &mut Work, tol: f64) {
         work.notices.status = crate::i18n::tr("Select one shape first, then its look-alikes can be found.").into();
         return;
     }
-    let matches: Vec<u64> = work
-        .doc
-        .vectors
-        .iter()
-        .filter(|v| work.doc.sight().can_pick(v) && classify(v).is_some_and(|c| seeds.iter().any(|s| s.same_as(&c, tol))))
-        .map(|v| v.id)
-        .collect();
+    let matches = work.doc.shapes_like(&seeds, tol);
     work.notices.status = tn!(matches.len(), "{} similar shape selected.", "{} similar shapes selected.", matches.len());
     work.selection.shapes = matches;
 }

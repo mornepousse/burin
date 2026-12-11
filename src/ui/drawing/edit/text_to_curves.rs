@@ -1,7 +1,5 @@
 //! Convert Text to Curves: a text becomes plain shapes, one per letter.
 
-use crate::project::shapes::letters_of;
-use crate::project::Prim;
 use crate::ui::app::*;
 use crate::ui::drawing::selection_edit::groups::group_now;
 
@@ -16,18 +14,7 @@ pub(in crate::ui) fn text_to_curves(work: &mut Work) {
     work.checkpoint();
     let mut now_selected: Vec<u64> = work.selection.shapes.iter().copied().filter(|id| !texts.contains(id)).collect();
     for id in texts {
-        let Some(at) = work.doc.vectors.iter().position(|v| v.id == id) else { continue };
-        let text = work.doc.vectors.remove(at);
-        let mut ids = Vec::new();
-        for letter in letters_of(&text.paths) {
-            let new = work.doc.add_vector(letter, Prim::Free);
-            if let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id == new) {
-                v.layer = text.layer;
-                v.sheet = text.sheet;
-                v.face = text.face;
-            }
-            ids.push(new);
-        }
+        let Some(ids) = work.doc.letters_apart(id) else { continue };
         if ids.len() > 1 {
             group_now(work, ids);
             now_selected.extend(work.selection.shapes.iter().copied());

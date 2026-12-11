@@ -1,7 +1,7 @@
 //! A measured dimension drawn as shapes: its lines, arrows and text on their own layer.
 
 use crate::geom::{self, P};
-use crate::project::{Layer, Prim, Vector};
+use crate::project::{Prim, Vector};
 use crate::ui::app::*;
 use crate::ui::drawing::types::DimKind;
 
@@ -28,13 +28,7 @@ pub(in crate::ui) fn add_dimension(work: &mut Work, a: P, b: P, kind: DimKind, f
     work.checkpoint();
     // Under its English name in the projects made in English.
     let name = crate::i18n::tr("Dimensions");
-    let layer = match work.doc.layers.iter().position(|l| l.name == name || l.name == "Dimensions") {
-        Some(i) => i,
-        None => {
-            work.doc.layers.push(Layer::named(name));
-            work.doc.layers.len() - 1
-        }
-    };
+    let layer = work.doc.layer_called(&[name, "Dimensions"]);
     let id = work.doc.new_id();
     work.doc.vectors.push(Vector {
         id,

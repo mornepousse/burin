@@ -26,7 +26,6 @@ pub use envelope::{at_fraction, Envelope};
 pub use fillets::{fillet_preview, FilletPlan};
 pub use groups::ShapeGroupsMut;
 pub use joined::joined_shapes;
-pub use letters::letters_of;
 pub use pieces::{PieceRow, Pieces, PiecesMut};
 pub use smoothing::Smoothing;
 pub use trimming::TrimTarget;

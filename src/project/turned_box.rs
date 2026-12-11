@@ -15,6 +15,16 @@ pub struct TurnedBox {
 }
 
 impl TurnedBox {
+    /// The box round these shapes, turned by `angle` degrees.
+    pub fn round<'a>(shapes: impl Iterator<Item = &'a Vector>, angle: f64) -> Option<TurnedBox> {
+        let mut b: Option<(P, P)> = None;
+        for p in shapes.flat_map(|v| v.paths.iter()).flat_map(|p| p.pts.iter()) {
+            let p = spun(*p, -angle);
+            b = Some(b.map_or((p, p), |(l, h)| ([l[0].min(p[0]), l[1].min(p[1])], [h[0].max(p[0]), h[1].max(p[1])])));
+        }
+        b.map(|(lo, hi)| TurnedBox { angle, lo, hi })
+    }
+
     pub fn is_turned(&self) -> bool {
         self.angle != 0.0
     }

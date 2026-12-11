@@ -62,6 +62,20 @@ impl Smoothing {
 }
 
 impl Doc {
+    /// Puts these lines, each a shape of its own, in the place of shapes; they stay in the piece
+    /// those were all in. The lines' numbers.
+    pub fn put_lines_instead(&mut self, of: &[u64], lines: Vec<Path>) -> Vec<u64> {
+        let piece = self.vectors.shared_piece(of);
+        self.vectors.retain(|v| !of.contains(&v.id));
+        let mut made = Vec::new();
+        for line in lines {
+            let id = self.add_vector(vec![line], Prim::Free);
+            self.vectors.put_in_piece(&[id], piece);
+            made.push(id);
+        }
+        made
+    }
+
     /// Puts a shape in the place of those it is made of: it goes by the first one's number, so it
     /// stays in the toolpaths they are in.
     pub fn replace_shapes(&mut self, from: &[u64], shape: Vector) {

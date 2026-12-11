@@ -2,13 +2,22 @@
 
 use super::{Class, Shapes};
 use crate::geometry::geom::{self, as_circle, is_rectangle, Path, P};
-use crate::project::{Datum, Prim, Sight, Vector};
+use crate::project::{Datum, Doc, Prim, Sight, Vector};
 
 /// A set of alike shapes on the sheet.
 #[derive(Clone, Debug)]
 pub struct SimilarGroup {
     pub class: Class,
     pub ids: Vec<u64>,
+}
+
+impl Doc {
+    /// The shapes that can be picked and are like one of these, within `tol`.
+    pub fn shapes_like(&self, seeds: &[Class], tol: f64) -> Vec<u64> {
+        let sight = self.sight();
+        let like = |v: &Vector| classify(v).is_some_and(|c| seeds.iter().any(|s| s.same_as(&c, tol)));
+        self.vectors.iter().filter(|v| sight.can_pick(v) && like(v)).map(|v| v.id).collect()
+    }
 }
 
 /// What kind of shape it is and its size, told from its lines.

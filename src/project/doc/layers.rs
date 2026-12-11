@@ -1,10 +1,21 @@
 //! The layers of a project: moved in their list, taken out of it, copied.
 
 use super::Doc;
-use crate::project::Vector;
+use crate::project::{Layer, Vector};
 use std::collections::HashMap;
 
 impl Doc {
+    /// The layer that goes by one of these names; a new one, by the first of them, when there is none.
+    pub fn layer_called(&mut self, names: &[&str]) -> usize {
+        match self.layers.iter().position(|l| names.contains(&l.name.as_str())) {
+            Some(i) => i,
+            None => {
+                self.layers.push(Layer::named(names[0]));
+                self.layers.len() - 1
+            }
+        }
+    }
+
     /// How many shapes each layer holds, those in groups too.
     pub fn shapes_per_layer(&self) -> Vec<usize> {
         fn add(v: &Vector, holds: &mut [usize]) {
