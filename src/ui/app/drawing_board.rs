@@ -2,7 +2,7 @@
 
 use super::ToolInHand;
 use crate::ui::drawing::bitmap::PicturesState;
-use crate::ui::drawing::canvas::{TrimStroke, View2dState};
+use crate::ui::drawing::canvas::{TrimTool, View2dState};
 use crate::ui::drawing::constraints::RulesState;
 use crate::ui::drawing::distort::DistortState;
 use crate::ui::drawing::edit::drawing_check::DrawingCheck;
@@ -25,7 +25,7 @@ pub(in crate::ui) struct DrawingBoard {
     /// The measure tool: what it measures and what it has been given.
     pub measure: MeasureState,
     /// The shapes being trimmed as the pointer is dragged over them.
-    pub trim_stroke: Option<TrimStroke>,
+    pub trim: TrimTool,
     /// The menu and the window of a guide.
     pub guides: GuideWindows,
     /// The shape a selection is being bent into, while its form is open.
@@ -45,7 +45,7 @@ impl Default for DrawingBoard {
             in_hand: Default::default(),
             pencil: Default::default(),
             measure: Default::default(),
-            trim_stroke: None,
+            trim: Default::default(),
             guides: Default::default(),
             distort: Default::default(),
             check: Default::default(),

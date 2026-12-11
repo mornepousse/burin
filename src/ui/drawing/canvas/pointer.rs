@@ -89,7 +89,7 @@ impl App {
             self.drawing.in_hand.handle_line_tool(&mut self.work, &self.drawing.view2d, &now);
             return;
         }
-        if self.drawing.handle_xform_tool(&mut self.work, ui, &now) {
+        if self.drawing.handle_xform_tool(&mut self.work, &now) {
             return;
         }
         if cornerhandle::drag_corners(&mut self.drawing, &mut self.work, response, pointer, press) {

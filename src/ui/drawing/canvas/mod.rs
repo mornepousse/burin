@@ -22,7 +22,7 @@ mod pointer;
 mod rulers;
 mod select_tool;
 mod tabs;
-mod trim_stroke;
+mod trim_tool;
 mod typed_values;
 mod view2d_state;
 mod xform_tools;
@@ -36,7 +36,7 @@ pub(crate) use dashes::dashed_within;
 pub(crate) use paint_toolpaths::{off_to_one_side, MOST_UNSEEN_PIXELS};
 pub(in crate::ui) use picking::visible_vectors;
 pub(in crate::ui::drawing) use pointer::PointerNow;
-pub(crate) use trim_stroke::TrimStroke;
+pub(crate) use trim_tool::TrimTool;
 pub(crate) use typed_values::typed_numbers;
 pub(crate) use view2d_state::View2dState;
 

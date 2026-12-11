@@ -42,8 +42,9 @@ pub(super) fn paint_tool_previews(board: &DrawingBoard, painter: &egui::Painter)
             painter.rect_stroke(r, 0.0, Stroke::new(1.0, Color32::WHITE), StrokeKind::Inside);
         }
     }
-    if let Some(stroke) = &board.trim_stroke {
-        painter.add(Shape::line(stroke.trail.clone(), Stroke::new(1.5, theme::PICK)));
+    let trail = board.trim.trail();
+    if !trail.is_empty() {
+        painter.add(Shape::line(trail.to_vec(), Stroke::new(1.5, theme::PICK)));
     }
 }
 

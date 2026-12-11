@@ -8,7 +8,7 @@ use crate::ui::drawing::types::Drag;
 impl DrawingBoard {
     /// The transform forms that work on the drawing area (fillet, trim, distort, rules, dimension).
     /// True when one of them took the pointer.
-    pub(super) fn handle_xform_tool(&mut self, work: &mut Work, ui: &egui::Ui, now: &PointerNow) -> bool {
+    pub(super) fn handle_xform_tool(&mut self, work: &mut Work, now: &PointerNow) -> bool {
         let LeftForm::Xform(f) = &self.in_hand.form else { return false };
         let f = f.clone();
         let reach = (8.0 / self.view2d.camera.scale) as f64;
@@ -18,7 +18,7 @@ impl DrawingBoard {
                 true
             }
             Xform::Trim => {
-                self.handle_trim(work, ui, now, reach);
+                self.handle_trim(work, now);
                 true
             }
             Xform::Distort if self.distort.envelope.as_ref().is_some_and(|e| e.has_handles()) => {
@@ -62,23 +62,6 @@ impl DrawingBoard {
                 if !crate::ui::drawing::filletmarks::refillet_at(work, &mut self.rules, at, reach, f.distance, f.fillet) {
                     crate::ui::drawing::edit::fillets::fillet_at(work, &mut self.rules, at, reach, f.distance, f.fillet);
                 }
-            }
-        }
-    }
-
-    fn handle_trim(&mut self, work: &mut Work, ui: &egui::Ui, now: &PointerNow, reach: f64) {
-        let (down, shift) = ui.input(|i| (i.pointer.primary_down(), i.modifiers.shift));
-        if down && (self.trim_stroke.is_some() || now.response.is_pointer_button_down_on()) {
-            if let Some(p) = now.pointer {
-                self.continue_trim_stroke(work, p, shift);
-            }
-        } else if self.trim_stroke.is_some() {
-            self.finish_trim_stroke(work);
-        } else if now.response.clicked() {
-            // Pressed and released within one frame.
-            if let Some(p) = now.pointer {
-                let at = self.view2d.camera.to_world(p);
-                crate::ui::drawing::edit::trimming::trim_at(work, &mut self.rules, at, reach, shift);
             }
         }
     }
