@@ -145,15 +145,6 @@ impl App {
         toolpath::estimate_seconds(moves, tool, rapid, t.op.dwell)
     }
 
-    /// The fast moves' rate for the usual estimate, in the job's units a minute.
-    pub(super) fn usual_rapid(&self) -> f64 {
-        if self.work.doc.job.units == Units::Inches {
-            toolpath::RAPID_RATE_MM / 25.4
-        } else {
-            toolpath::RAPID_RATE_MM
-        }
-    }
-
     /// The machine in use's fast moves and fastest cut (a minute) and its acceleration (a second
     /// squared), in the job's units; None without a machine, or one whose fast moves aren't given.
     pub(super) fn machine_rates(&self) -> Option<(f64, f64, f64)> {

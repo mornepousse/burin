@@ -123,7 +123,7 @@ impl App {
             self.save_gcode_dialog();
         }
         // Several tools: a file for each, so no file asks for a tool change.
-        if self.tool_files().len() > 1 {
+        if self.work.doc.tool_files().len() > 1 {
             let tooltip = crate::i18n::tr(
                 "The visible toolpaths in their list order, a file for each run of them with the same tool: as few files \
                  as there are tool changes, none with a change in it.",

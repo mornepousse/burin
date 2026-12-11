@@ -22,18 +22,6 @@ pub(super) use file_names::{file_stem_of, report_written, unused_path, with_exte
 pub(super) use output_choices::{load_one_file, save_one_file, OutputChoices};
 
 impl App {
-    /// The toolpaths that cut any of these shapes.
-    fn toolpaths_cutting(&self, shapes: &[u64]) -> Vec<usize> {
-        self.work
-            .doc
-            .toolpaths
-            .iter()
-            .enumerate()
-            .filter(|(_, t)| t.op.source.iter().any(|id| shapes.contains(id)))
-            .map(|(i, _)| i)
-            .collect()
-    }
-
     /// Recalculates what cuts this piece and is out of date. A toolpath shared with other pieces
     /// is worked out for all of them, as it's one toolpath.
     fn recalculate_piece(&mut self, shapes: &[u64]) {
@@ -41,7 +29,7 @@ impl App {
             return;
         }
         self.model3d.refresh_model(&mut self.work);
-        let wanted = self.toolpaths_cutting(shapes);
+        let wanted = self.work.doc.toolpaths_cutting(shapes);
         let tasks: Vec<_> = self.work.doc.follow_tasks().into_iter().filter(|(i, _)| wanted.contains(i)).collect();
         let background = self.machining.background_recalc;
         let queued = tasks.iter().map(|(_, op)| op.name.clone()).collect();
@@ -162,7 +150,7 @@ impl App {
                     self.release_piece();
                 }
             });
-            let cutting = self.toolpaths_cutting(&row.shapes);
+            let cutting = self.work.doc.toolpaths_cutting(&row.shapes);
             let names: Vec<&str> = cutting.iter().map(|i| self.work.doc.toolpaths[*i].op.name.as_str()).collect();
             let text = if names.is_empty() {
                 tn!(row.shapes.len(), "{} shape. No toolpath yet.", "{} shapes. No toolpath yet.", row.shapes.len())

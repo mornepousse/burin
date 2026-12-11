@@ -126,7 +126,7 @@ impl App {
         // why: from the deepest point the carving
         // reached below its start depth, either no flat is wide enough for the clearing
         // tool, or the carving never gets down to the flat depth at all.
-        if let Some(note) = self.empty_flat_clearing(&form, &mut made) {
+        if let Some(note) = crate::project::toolpaths::empty_flat_clearing(&self.work.doc.job, &form, &mut made) {
             self.work.notices.message = Some(note);
         }
         // Asked before calculating when the settings gave the depth; else its moves tell only now.

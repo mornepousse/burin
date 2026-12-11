@@ -25,3 +25,10 @@ impl App {
         self.drawing.start_constraint_form(&self.work, &mut self.layout);
     }
 }
+
+/// About cutting.
+impl App {
+    pub(in crate::ui) fn tool_files(&self) -> Vec<Vec<usize>> {
+        self.work.doc.tool_files()
+    }
+}

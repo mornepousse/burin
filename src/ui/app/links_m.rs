@@ -11,4 +11,8 @@ impl App {
     ) -> std::borrow::Cow<'a, [crate::cam::toolpath::Move]> {
         self.work.doc.moves_round_zones(moves, tool_dia)
     }
+
+    pub(in crate::ui) fn usual_rapid(&self) -> f64 {
+        self.work.doc.job.usual_rapid()
+    }
 }

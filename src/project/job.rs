@@ -119,6 +119,15 @@ impl Job {
         self.width.max(self.height) * 1e-3
     }
 
+    /// The fast moves' rate for the usual estimate, in its units a minute.
+    pub fn usual_rapid(&self) -> f64 {
+        if self.units == Units::Inches {
+            crate::cam::toolpath::RAPID_RATE_MM / 25.4
+        } else {
+            crate::cam::toolpath::RAPID_RATE_MM
+        }
+    }
+
     /// Where a place on one face of the job is on its other face.
     pub fn through(&self, p: P) -> P {
         if self.flip_around_y {

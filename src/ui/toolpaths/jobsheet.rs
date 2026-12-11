@@ -16,7 +16,7 @@ impl App {
         let job = &self.work.doc.job;
         let inches = job.units == Units::Inches;
         let unit = if inches { "\"" } else { " mm" };
-        let rapid = self.usual_rapid();
+        let rapid = self.work.doc.job.usual_rapid();
 
         let mut out = format!(
             "<!doctype html>\n<html><head><meta charset=\"utf-8\"><title>{}</title><style>{JOB_SHEET_STYLE}</style></head><body>\n",

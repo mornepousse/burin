@@ -36,30 +36,10 @@ pub(crate) struct ArrayForm {
 type ArrayCuts = (usize, String, Vec<Vec<Move>>);
 
 impl App {
-    /// The toolpaths that would be copied: those showing, on the side being worked on.
-    fn array_sources(&self) -> Vec<usize> {
-        (0..self.work.doc.toolpaths.len())
-            .filter(|i| self.work.doc.toolpaths[*i].visible && self.work.doc.side().has_toolpath(&self.work.doc.toolpaths[*i]))
-            .collect()
-    }
-
-    /// The box round what the visible toolpaths cut, seen from above.
-    fn array_box(&self) -> Option<(P, P)> {
-        let mut lo = [f64::MAX; 2];
-        let mut hi = [f64::MIN; 2];
-        for i in self.array_sources() {
-            for m in self.work.doc.toolpaths[i].moves.iter().filter(|m| !m.rapid) {
-                lo = [lo[0].min(m.p[0]), lo[1].min(m.p[1])];
-                hi = [hi[0].max(m.p[0]), hi[1].max(m.p[1])];
-            }
-        }
-        (lo[0] <= hi[0]).then_some((lo, hi))
-    }
-
     pub(crate) fn open_array_form(&mut self) {
         // A gap of a tenth of the part (10 mm at least, or half an inch) between copies to begin with.
         let least = if self.work.doc.job.units == Units::Mm { 10.0 } else { 0.5 };
-        let (x, y) = self.array_box().map_or((least * 10.0, least * 10.0), |(lo, hi)| {
+        let (x, y) = self.work.doc.box_of_visible_cuts().map_or((least * 10.0, least * 10.0), |(lo, hi)| {
             let (w, h) = (hi[0] - lo[0], hi[1] - lo[1]);
             (w + (w / 10.0).max(least), h + (h / 10.0).max(least))
         });
@@ -79,7 +59,7 @@ impl App {
     /// Where each copy goes, in the order they are cut: row by row from the bottom, along each row
     /// one way then back the other, so the tool doesn't run back across the sheet between rows.
     fn array_offsets(&self, form: &ArrayForm) -> Vec<P> {
-        let (w, h) = self.array_box().map_or((0.0, 0.0), |(lo, hi)| (hi[0] - lo[0], hi[1] - lo[1]));
+        let (w, h) = self.work.doc.box_of_visible_cuts().map_or((0.0, 0.0), |(lo, hi)| (hi[0] - lo[0], hi[1] - lo[1]));
         let (dx, dy) = if form.gap { (w + form.x, h + form.y) } else { (form.x, form.y) };
         let mut out = Vec::new();
         for r in 0..form.rows.clamp(1, MOST_ROWS_OR_COLUMNS) {
@@ -97,7 +77,7 @@ impl App {
 
     /// Makes the copies, or says why it can't.
     fn make_toolpath_array(&mut self, form: &ArrayForm) -> Result<(), String> {
-        let sources = self.array_sources();
+        let sources = self.work.doc.visible_toolpaths();
         if sources.is_empty() {
             return Err(tr("No visible toolpaths!").into());
         }
@@ -121,7 +101,7 @@ impl App {
             return Err(tr("One row and one column make no copies: ask for more.").into());
         }
         let (dx, dy) = (form.x, form.y);
-        let (w, h) = self.array_box().map_or((0.0, 0.0), |(lo, hi)| (hi[0] - lo[0], hi[1] - lo[1]));
+        let (w, h) = self.work.doc.box_of_visible_cuts().map_or((0.0, 0.0), |(lo, hi)| (hi[0] - lo[0], hi[1] - lo[1]));
         let overlap = if form.gap { dx < 0.0 || dy < 0.0 } else { (form.columns > 1 && dx.abs() < w) || (form.rows > 1 && dy.abs() < h) };
         let name = if form.name.trim().is_empty() { self.work.doc.toolpaths.next_array_name() } else { form.name.trim().to_string() };
         let machine = self.work.doc.machine_on_job();
@@ -219,7 +199,7 @@ impl App {
     /// The copies' places on the sheet while the window is open: a box round each.
     pub(crate) fn paint_array_preview(&self, painter: &egui::Painter) {
         let Some(form) = &self.machining.tp_tools.array else { return };
-        let Some((lo, hi)) = self.array_box() else { return };
+        let Some((lo, hi)) = self.work.doc.box_of_visible_cuts() else { return };
         let accent = theme::ACCENT;
         for (k, at) in self.array_offsets(form).iter().enumerate() {
             let a = self.drawing.view2d.to_screen([lo[0] + at[0], lo[1] + at[1]]);
@@ -248,7 +228,7 @@ impl App {
         let mut make = false;
         let mut close = false;
         let unit = self.work.doc.job.unit();
-        let sources = self.array_sources();
+        let sources = self.work.doc.visible_toolpaths();
         dialog::tool_window_at(tr("Copy Toolpaths in a Grid"), "toolpath-array", &mut open, Align2::RIGHT_TOP, self.beside_card(ctx))
             .default_width(340.0)
             .show(ctx, |ui| {

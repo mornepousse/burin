@@ -3,27 +3,6 @@
 use crate::ui::app::*;
 
 impl App {
-    /// The visible toolpaths of the side shown, in list order, in runs that share a tool: each
-    /// run's places in the list.
-    pub(crate) fn tool_files(&self) -> Vec<Vec<usize>> {
-        let mut runs: Vec<Vec<usize>> = Vec::new();
-        for (i, t) in self
-            .work
-            .doc
-            .toolpaths
-            .iter()
-            .enumerate()
-            .filter(|(_, t)| t.visible && self.work.doc.side().has_toolpath(t) && !t.moves.is_empty())
-        {
-            match runs.last_mut() {
-                // A run is made with its first toolpath in it.
-                Some(run) if self.work.doc.toolpaths[*run.last().unwrap()].op.tool.same_cutter(&t.op.tool) => run.push(i),
-                _ => runs.push(vec![i]),
-            }
-        }
-        runs
-    }
-
     /// The machine file of some toolpaths, as if only they were visible.
     fn gcode_text_of(&mut self, chosen: &[usize], file_name: &str) -> Option<String> {
         let shown: Vec<bool> = self.work.doc.toolpaths.iter().map(|t| t.visible).collect();
@@ -80,7 +59,7 @@ impl App {
     /// Writes the files of `tool_files` into `dir`: how many, and what went wrong.
     pub(crate) fn write_tool_files(&mut self, dir: &std::path::Path, stem: &str, ext: &str) -> (usize, Vec<String>) {
         let (mut written, mut problems) = (0, Vec::new());
-        for (k, run) in self.tool_files().iter().enumerate() {
+        for (k, run) in self.work.doc.tool_files().iter().enumerate() {
             let first = self.work.doc.toolpaths[run[0]].op.name.clone();
             let safe: String = first.chars().map(|c| if c.is_alphanumeric() || " -_().".contains(c) { c } else { '_' }).collect();
             let file = dir.join(format!("{stem} - {} {safe}.{ext}", k + 1));
