@@ -14,7 +14,7 @@ impl App {
         if crate::platform::WEB {
             // A download: the browser keeps it, and there's nothing on disk to back up or replace.
             crate::platform::write(&path, text).map_err(|e| tf!("Could not save {}: {e}", path.display()))?;
-            self.status = tf!("Saved {}", path.display());
+            self.work.notices.status = tf!("Saved {}", path.display());
             self.work.path = Some(path);
             self.work.dirty = false;
             return Ok(());
@@ -28,9 +28,9 @@ impl App {
             let _ = std::fs::remove_file(&beside);
             return Err(tf!("Could not save {}: {e}", path.display()));
         }
-        self.status = tf!("Saved {}", path.display());
+        self.work.notices.status = tf!("Saved {}", path.display());
         if let Some(why) = no_backup {
-            self.status = format!("{}. {why}", self.status);
+            self.work.notices.status = format!("{}. {why}", self.work.notices.status);
         }
         self.remember(path.clone());
         self.work.path = Some(path);
@@ -52,11 +52,11 @@ impl App {
         self.screen = Screen::Work;
         self.recalculate(false);
         self.notice_missing_fonts();
-        self.status = tf!("Opened {}", path.display());
+        self.work.notices.status = tf!("Opened {}", path.display());
         if impossible > 0 {
-            self.status = format!(
+            self.work.notices.status = format!(
                 "{} {}",
-                self.status,
+                self.work.notices.status,
                 tn!(
                     impossible,
                     "{} shape with impossible coordinates was left out (the file may be damaged).",

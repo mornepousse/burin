@@ -109,7 +109,7 @@ impl App {
         if shape_form && response.secondary_clicked() {
             self.close_left_form();
             self.tool = Tool2::Select;
-            self.status = crate::i18n::tr("Form closed.").into();
+            self.work.notices.status = crate::i18n::tr("Form closed.").into();
         }
         if !drawing_line && !shape_form && self.tool != Tool2::Pan {
             // The shape under the pointer is what the menu is about, unless it is already among

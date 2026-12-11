@@ -25,10 +25,10 @@ impl App {
             return false;
         }
         if same {
-            self.status = tr("Corner put back as it was.").into();
+            self.work.notices.status = tr("Corner put back as it was.").into();
         } else if let Some(c) = corner {
             if self.fillet_at(c, reach, radius, kind) {
-                self.status = tr("Fillet changed.").into();
+                self.work.notices.status = tr("Fillet changed.").into();
             }
         }
         true

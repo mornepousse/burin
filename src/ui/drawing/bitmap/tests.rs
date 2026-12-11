@@ -136,10 +136,10 @@ fn a_missing_picture_is_only_searched_for_once() {
         data: None,
     });
     assert!(a.bitmap_image(0).is_none());
-    assert!(a.status.contains("can't be found"));
-    a.status.clear();
+    assert!(a.work.notices.status.contains("can't be found"));
+    a.work.notices.status.clear();
     assert!(a.bitmap_image(0).is_none());
-    assert!(a.status.is_empty(), "not searched again");
+    assert!(a.work.notices.status.is_empty(), "not searched again");
 }
 
 #[test]
@@ -181,7 +181,7 @@ fn apply_adds_vectors_and_undo_takes_them_away() {
     assert!(a.work.doc.vectors.is_empty());
     f.ticked = vec![false, false];
     assert_eq!(a.apply_trace(&f), 0);
-    assert!(a.status.contains("Nothing to trace"));
+    assert!(a.work.notices.status.contains("Nothing to trace"));
 }
 
 #[test]
@@ -312,5 +312,5 @@ fn pictures_load_from_files_and_bad_files_are_explained() {
     std::fs::remove_dir_all(&dir).unwrap();
     a.pictures.pixels.clear();
     assert!(a.bitmap_image(0).is_none());
-    assert!(a.status.contains("can't be found"));
+    assert!(a.work.notices.status.contains("can't be found"));
 }

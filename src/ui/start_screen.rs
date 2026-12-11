@@ -147,7 +147,7 @@ impl App {
                     for path in row {
                         if self.recent_card(ui, path, card_w) {
                             if let Err(e) = self.open_path(path.clone()) {
-                                self.message = Some(e);
+                                self.work.notices.message = Some(e);
                             }
                         }
                     }

@@ -37,7 +37,7 @@ impl App {
                             p
                         });
                     }
-                    Err(e) => self.message = Some(e),
+                    Err(e) => self.work.notices.message = Some(e),
                 }
             }
         }

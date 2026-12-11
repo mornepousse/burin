@@ -266,7 +266,7 @@ fn deep_profile() -> Harness<'static, App> {
     h.state_mut().view3d = false;
     h.state_mut().right = RightMode::List;
     h.run();
-    assert!(h.state().message.is_none(), "already asked when it was calculated");
+    assert!(h.state().work.notices.message.is_none(), "already asked when it was calculated");
     h
 }
 

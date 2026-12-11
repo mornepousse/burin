@@ -220,7 +220,7 @@ impl App {
                     lo[0] < -1e-6 || lo[1] < -1e-6 || hi[0] > w + crate::geom::NEAR || hi[1] > h + crate::geom::NEAR
                 });
 
-                self.status =
+                self.work.notices.status =
                     if outside { tr("Job changed: some shapes are now outside the job.").into() } else { tr("Job changed.").into() };
                 // The form open was just found to be this one, with its backup.
                 let LeftForm::Job { backup: Some(mut before), .. } = std::mem::replace(&mut self.left, LeftForm::None) else {

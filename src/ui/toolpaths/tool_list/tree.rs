@@ -202,7 +202,7 @@ impl App {
                 if let Some(path) = crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Tool list"), &["json"]).pick_file() {
                     match crate::platform::read_to_string(&path).ok().and_then(|t| serde_json::from_str::<Vec<Tool>>(&t).ok()) {
                         Some(more) => tools.extend(more),
-                        None => self.message = Some(tf!("{} is not a tool list.", path.display())),
+                        None => self.work.notices.message = Some(tf!("{} is not a tool list.", path.display())),
                     }
                 }
             }
@@ -214,7 +214,7 @@ impl App {
                 {
                     if let Ok(text) = serde_json::to_string_pretty(&tools) {
                         if let Err(e) = crate::platform::write(&path, text) {
-                            self.message = Some(tf!("Could not write {}: {e}", path.display()));
+                            self.work.notices.message = Some(tf!("Could not write {}: {e}", path.display()));
                         }
                     }
                 }

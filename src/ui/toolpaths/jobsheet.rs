@@ -168,14 +168,14 @@ impl App {
         let path = crate::ui::pieces::with_extension(path, "html");
         match crate::platform::write(&path, self.job_sheet_html(&stem)) {
             Ok(()) => {
-                self.status = tf!("Job sheet saved to {}", path.display());
+                self.work.notices.status = tf!("Job sheet saved to {}", path.display());
                 if open_after {
                     let address = path.to_string_lossy().replace('\\', "/").replace(' ', "%20");
                     let slash = if address.starts_with('/') { "" } else { "/" };
                     ctx.open_url(egui::OpenUrl::new_tab(format!("file://{slash}{address}")));
                 }
             }
-            Err(e) => self.message = Some(tf!("Could not write {}: {e}", path.display())),
+            Err(e) => self.work.notices.message = Some(tf!("Could not write {}: {e}", path.display())),
         }
     }
 }

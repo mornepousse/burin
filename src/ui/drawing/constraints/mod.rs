@@ -56,7 +56,7 @@ impl App {
         self.work.doc.constraints = kept;
         if self.work.doc.constraints.len() != before {
             let gone = before - self.work.doc.constraints.len();
-            self.status = tn!(gone, "Removed {} rule whose shapes changed.", "Removed {} rules whose shapes changed.", gone);
+            self.work.notices.status = tn!(gone, "Removed {} rule whose shapes changed.", "Removed {} rules whose shapes changed.", gone);
         }
         let dragging = !matches!(self.view2d.drag, Drag::None);
         if !dragging {
@@ -81,7 +81,7 @@ impl App {
                 self.rules.failed_print = None;
             } else {
                 self.rules.failed_print = Some(print);
-                self.status = crate::i18n::tr("The rules can't all be met. Undo the last change, or remove a rule.").into();
+                self.work.notices.status = crate::i18n::tr("The rules can't all be met. Undo the last change, or remove a rule.").into();
             }
         }
     }

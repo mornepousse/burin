@@ -128,11 +128,11 @@ impl App {
     fn zones_from_selection(&mut self) {
         let paths: Vec<Path> = self.selected_paths().into_iter().filter(|p| p.closed && p.pts.len() >= 3).collect();
         if paths.is_empty() {
-            self.status = tr("Select closed shapes first: the outlines of the clamps or fixtures.").into();
+            self.work.notices.status = tr("Select closed shapes first: the outlines of the clamps or fixtures.").into();
             return;
         }
         self.checkpoint();
-        self.status = tn!(paths.len(), "{} no-go zone.", "{} no-go zones.", paths.len());
+        self.work.notices.status = tn!(paths.len(), "{} no-go zone.", "{} no-go zones.", paths.len());
         self.work.doc.no_go = paths;
     }
 

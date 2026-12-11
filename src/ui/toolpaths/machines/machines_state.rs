@@ -86,10 +86,10 @@ impl App {
             if self.post_prefers_arcs() {
                 self.output.arcs = true;
             }
-            self.status = tf!("Machine in use: {}.", self.machines.list[i].name);
+            self.work.notices.status = tf!("Machine in use: {}.", self.machines.list[i].name);
         } else {
             // A post processor file that isn't loaded any more: say so rather than write with another.
-            self.status =
+            self.work.notices.status =
                 tf!("Machine in use: {}. Its post processor {} isn't loaded: load it in Machine files.", self.machines.list[i].name, post);
         }
         self.remember_machines();

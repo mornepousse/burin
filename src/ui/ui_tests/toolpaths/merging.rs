@@ -93,8 +93,8 @@ fn a_merged_toolpath_warns_of_rates_and_stays_as_it_is() {
     // Editing is refused, and calculating everything again leaves it alone.
     h.state_mut().work.selection.toolpath = Some(2);
     h.state_mut().edit_toolpath();
-    assert!(h.state().message.as_ref().unwrap().contains("merged"));
-    h.state_mut().message = None;
+    assert!(h.state().work.notices.message.as_ref().unwrap().contains("merged"));
+    h.state_mut().work.notices.message = None;
     h.state_mut().recalculate_all();
     h.run();
     assert_eq!(*h.state().work.doc.toolpaths[2].moves, *moves);

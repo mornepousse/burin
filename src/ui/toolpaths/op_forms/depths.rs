@@ -87,7 +87,7 @@ impl App {
                     if widest > 0.0 {
                         op.cut_depth = widest / half;
                     } else {
-                        self.status = crate::i18n::tr("Select the closed shapes first.").into();
+                        self.work.notices.status = crate::i18n::tr("Select the closed shapes first.").into();
                     }
                 }
             });

@@ -26,14 +26,14 @@ impl App {
         let vectors: Vec<&crate::project::Vector> =
             self.work.selection.shapes.iter().filter_map(|id| self.work.doc.vectors.iter().find(|v| v.id == *id)).collect();
         let Some(path) = vectors.first().and_then(|v| v.paths.first()).cloned() else {
-            self.message = Some(tr("Select a vector to turn or spin.").into());
+            self.work.notices.message = Some(tr("Select a vector to turn or spin.").into());
             return false;
         };
         let j = &self.work.doc.job;
         let mut grid = match turned_grid(&path, form.turn, j.width, j.height, j.points()) {
             Ok(g) => g,
             Err(why) => {
-                self.message = Some(why);
+                self.work.notices.message = Some(why);
                 return false;
             }
         };
@@ -43,7 +43,7 @@ impl App {
             grid.data.iter_mut().for_each(|h| *h *= k);
         }
         let Some((surface, height)) = surface_from(&grid) else {
-            self.message = Some(tr("The vector makes no shape: draw it on the side above the line between its ends.").into());
+            self.work.notices.message = Some(tr("The vector makes no shape: draw it on the side above the line between its ends.").into());
             return false;
         };
         self.checkpoint();

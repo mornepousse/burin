@@ -78,7 +78,7 @@ fn after_trimming_the_outline_stays_closed_when_a_dimension_changes() {
     for _ in 0..3 {
         a.maintain_constraints();
     }
-    assert!(!a.rules.conflict, "{}", a.status);
+    assert!(!a.rules.conflict, "{}", a.work.notices.status);
     assert!(joined(&a, base, post), "the outline opened: {:?} {:?}", ends(&a, base), ends(&a, post));
     assert!(square_corners(&a, base) && square_corners(&a, post));
     // And the base wider too.
@@ -87,7 +87,7 @@ fn after_trimming_the_outline_stays_closed_when_a_dimension_changes() {
     for _ in 0..3 {
         a.maintain_constraints();
     }
-    assert!(!a.rules.conflict, "{}", a.status);
+    assert!(!a.rules.conflict, "{}", a.work.notices.status);
     assert!(joined(&a, base, post), "the outline opened: {:?} {:?}", ends(&a, base), ends(&a, post));
     assert!(square_corners(&a, base) && square_corners(&a, post));
     let (lo, hi) = geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id == base).unwrap().paths).unwrap();
@@ -134,7 +134,7 @@ fn a_cut_circle_stays_a_true_arc_when_its_rules_change() {
     for _ in 0..3 {
         a.maintain_constraints();
     }
-    assert!(!a.rules.conflict, "{}", a.status);
+    assert!(!a.rules.conflict, "{}", a.work.notices.status);
     let v = a.work.doc.vectors.iter().find(|v| v.id == d).unwrap();
     let (c, r) = crate::project::constraints::arc_fit(v).expect("still an arc");
     assert!((r - 3.0).abs() < 1e-2, "{r}");
@@ -171,7 +171,7 @@ fn a_fillet_keeps_its_shape_when_a_dimension_moves_its_edges() {
     for _ in 0..3 {
         a.maintain_constraints();
     }
-    assert!(!a.rules.conflict, "{}", a.status);
+    assert!(!a.rules.conflict, "{}", a.work.notices.status);
     let pts = all_points(&a, plate);
     // Every point of the rounded corner stays half an inch from one centre.
     let arc: Vec<P> = pts.iter().copied().filter(|p| p[0] > 8.5 && p[1] > 6.5).collect();
@@ -226,7 +226,7 @@ fn new_rules_and_more_changes_keep_working_after_a_trim() {
         for _ in 0..3 {
             a.maintain_constraints();
         }
-        assert!(!a.rules.conflict, "{value} {width}: {}", a.status);
+        assert!(!a.rules.conflict, "{value} {width}: {}", a.work.notices.status);
         assert!(joined(&a, base, post), "{value} {width}: {:?} {:?}", ends(&a, base), ends(&a, post));
         assert!(square_corners(&a, base) && square_corners(&a, post), "{value} {width}");
         let (lo, hi) = geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id == post).unwrap().paths).unwrap();
@@ -238,7 +238,7 @@ fn new_rules_and_more_changes_keep_working_after_a_trim() {
         a.do_undo();
         a.maintain_constraints();
     }
-    assert!(!a.rules.conflict, "{}", a.status);
+    assert!(!a.rules.conflict, "{}", a.work.notices.status);
 }
 
 #[test]
@@ -265,7 +265,7 @@ fn a_dimension_that_follows_from_the_others_is_refused_and_nothing_changes() {
     let left = element_at(&a.work.doc, [4.0, 6.0], 0.05, Want::Line).unwrap();
     let (rules, shape) = (a.work.doc.constraints.len(), all_points(&a, post));
     assert!(!a.make_dimension(&[left], DimMode::Smart));
-    assert!(a.status.contains("already make this true"), "{}", a.status);
+    assert!(a.work.notices.status.contains("already make this true"), "{}", a.work.notices.status);
     assert_eq!(a.work.doc.constraints.len(), rules);
     a.maintain_constraints();
     assert!(!a.rules.conflict, "nothing turns red");

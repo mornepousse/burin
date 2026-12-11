@@ -83,7 +83,7 @@ impl App {
         let base = self.work.doc.toolpaths.iter().filter(|t| t.op.name.starts_with(tr("Inlay"))).count() / 2 + 1;
         self.make_inlay_pocket(form, tool.clone(), base, chosen, &shapes)?;
         self.make_inlay_plug(form, tool, base, &shapes)?;
-        self.status = if form.own_sheet {
+        self.work.notices.status = if form.own_sheet {
             tr("Inlay made: the pocket on this sheet, the plug on a new one, turned over.").into()
         } else {
             tr("Inlay made: the pocket and, beside it, the plug turned over.").into()
@@ -191,7 +191,7 @@ impl App {
                     self.tp_tools.inlay = None;
                     return;
                 }
-                Err(e) => self.message = Some(e),
+                Err(e) => self.work.notices.message = Some(e),
             }
         }
         self.tp_tools.inlay = if open { Some(form) } else { None };

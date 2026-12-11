@@ -15,7 +15,7 @@ pub(crate) use var_copy_form::VarCopyForm;
 impl App {
     pub(crate) fn open_var_copy(&mut self) {
         if self.work.selection.shapes.is_empty() {
-            self.status = tr("Select the shapes to copy first.").into();
+            self.work.notices.status = tr("Select the shapes to copy first.").into();
             return;
         }
         // As Copies in a grid starts: 2 by 2, a quarter of the size between copies.
@@ -69,7 +69,7 @@ impl App {
         if f.copies.fill_original {
             self.note_changed_shapes();
         }
-        self.status = tn!(count, "{} copy made.", "{} copies made.", count);
+        self.work.notices.status = tn!(count, "{} copy made.", "{} copies made.", count);
         Ok(count)
     }
 }

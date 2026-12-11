@@ -85,9 +85,9 @@ impl App {
                 self.screen = Screen::Work;
                 self.recalculate(false);
                 self.work.dirty = false;
-                self.status = tf!("A new project from the template {}", title(&path));
+                self.work.notices.status = tf!("A new project from the template {}", title(&path));
             }
-            Err(e) => self.message = Some(e),
+            Err(e) => self.work.notices.message = Some(e),
         }
     }
 
@@ -99,7 +99,7 @@ impl App {
         let wrote = folder().map_or(Ok(()), crate::platform::create_folder).and_then(|()| crate::platform::write(&path, text));
         wrote.map_err(|e| tf!("Could not write {}: {e}", path.display()))?;
         self.thumbs.remove(&path);
-        self.status = tf!("Kept as the template {}", title(&path));
+        self.work.notices.status = tf!("Kept as the template {}", title(&path));
         Ok(())
     }
 
@@ -136,7 +136,7 @@ impl App {
         if keep && place(&name).is_some() {
             match self.keep_template(&name) {
                 Ok(()) => return,
-                Err(e) => self.message = Some(e),
+                Err(e) => self.work.notices.message = Some(e),
             }
         }
         if open && !drop_it {

@@ -13,7 +13,7 @@ impl App {
             self.chosen_vectors().collect()
         };
         let issues = issues(&scope, self.work.doc.job.width.max(self.work.doc.job.height) * 1e-5);
-        self.status = tn!(issues.len(), "Found {} issue.", "Found {} issues.", issues.len());
+        self.work.notices.status = tn!(issues.len(), "Found {} issue.", "Found {} issues.", issues.len());
         self.issues = issues;
     }
 

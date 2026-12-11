@@ -68,7 +68,7 @@ impl App {
         let Some(rail) = items.last().and_then(|v| v.paths.first()).cloned() else { return };
         let others: Vec<Vector> = items[..items.len() - 1].to_vec();
         if !f.copy_circles && others.is_empty() {
-            self.status = crate::i18n::tr("Select the object to copy first, then the shape to copy along.").into();
+            self.work.notices.status = crate::i18n::tr("Select the object to copy first, then the shape to copy along.").into();
             return;
         }
         let mut route = rail.pts.clone();

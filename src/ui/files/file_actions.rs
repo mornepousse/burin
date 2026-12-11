@@ -111,7 +111,7 @@ impl App {
             .pick_file()
         {
             if let Err(e) = self.open_path(path) {
-                self.message = Some(e);
+                self.work.notices.message = Some(e);
             }
         }
     }
@@ -126,7 +126,7 @@ impl App {
         };
         if let Some(path) = target {
             if let Err(e) = self.save_to(path) {
-                self.message = Some(e);
+                self.work.notices.message = Some(e);
             }
         }
     }
@@ -138,15 +138,15 @@ impl App {
             self.selected_paths()
         };
         if paths.is_empty() {
-            self.status = crate::i18n::tr("There are no shapes to export.").into();
+            self.work.notices.status = crate::i18n::tr("There are no shapes to export.").into();
             return;
         }
         if let Some(path) =
             crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Drawing"), &["dxf"]).set_file_name("shapes.dxf").save_file()
         {
             match crate::platform::write(&path, crate::export::dxf_text(&paths)) {
-                Ok(()) => self.status = tf!("Exported {}", path.display()),
-                Err(e) => self.message = Some(tf!("Could not write {}: {e}", path.display())),
+                Ok(()) => self.work.notices.status = tf!("Exported {}", path.display()),
+                Err(e) => self.work.notices.message = Some(tf!("Could not write {}: {e}", path.display())),
             }
         }
     }

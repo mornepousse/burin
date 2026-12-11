@@ -52,7 +52,7 @@ impl App {
                 "Stopped after {done} toolpaths. The others still have their old moves: Recalculate finishes them."
             );
         }
-        self.status = told;
+        self.work.notices.status = told;
         if warn {
             self.warn_of_failures(failed, &reached, queued, stopped);
         }
@@ -87,7 +87,7 @@ impl App {
             names.extend(left);
         }
         let list = names.join("\n");
-        self.message = Some(if stopped {
+        self.work.notices.message = Some(if stopped {
             tf!("Recalculation was cancelled.\n\nPlease check the data for the following toolpaths carefully:\n\n{list}")
         } else {
             tf!("One or more errors occurred while recalculating toolpaths.\n\nPlease check the data for the following toolpaths carefully:\n\n{list}")
@@ -104,7 +104,7 @@ impl App {
         stopped: bool,
     ) -> usize {
         if stopped {
-            self.status = crate::i18n::tr("Stopped. The toolpath wasn't changed.").into();
+            self.work.notices.status = crate::i18n::tr("Stopped. The toolpath wasn't changed.").into();
             return 0;
         }
         let mut made = Vec::with_capacity(results.len());
@@ -127,7 +127,7 @@ impl App {
         // reached below its start depth, either no flat is wide enough for the clearing
         // tool, or the carving never gets down to the flat depth at all.
         if let Some(note) = self.empty_flat_clearing(&form, &mut made) {
-            self.message = Some(note);
+            self.work.notices.message = Some(note);
         }
         // Asked before calculating when the settings gave the depth; else its moves tell only now.
         let asked = toolpath::deepest_cut_in(&form, self.work.doc.job.thickness) > self.work.doc.job.deepest_allowed() + crate::geom::SAME;
@@ -153,7 +153,7 @@ impl App {
                     tp.kept_steps = None;
                     done += 1;
                 }
-                Err(_) => self.status = tf!("{} no longer fits its shapes. Check its tool.", op.name),
+                Err(_) => self.work.notices.status = tf!("{} no longer fits its shapes. Check its tool.", op.name),
             }
         }
         // What was carved in the preview was carved with the old moves.

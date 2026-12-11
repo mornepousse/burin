@@ -56,7 +56,7 @@ fn shrinking_the_job_says_when_shapes_end_up_outside() {
     h.state_mut().work.doc.job.width = 4.0;
     h.run();
     click(&mut h, "OK");
-    assert!(h.state().status.contains("outside the job"), "{}", h.state().status);
+    assert!(h.state().work.notices.status.contains("outside the job"), "{}", h.state().work.notices.status);
 }
 
 /// Dashes are drawn only where the line crosses what shows, however far it reaches.

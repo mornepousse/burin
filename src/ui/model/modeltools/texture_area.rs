@@ -12,7 +12,7 @@ impl App {
     /// or else it fills the job.
     pub(crate) fn open_texture_area(&mut self) {
         if self.work.selection.component.is_none_or(|i| i >= self.work.doc.components.len()) {
-            self.message =
+            self.work.notices.message =
                 Some(tr("Choose the component to repeat in the Modeling tab, and closed shapes to bound it if you like.").into());
             return;
         }
@@ -32,11 +32,11 @@ impl App {
         };
         let mask = relief::raster_mask(&bounds, tile.nx, tile.ny, tile.cell);
         let Some(grid) = texture_grid(&tile, form, lo, &mask) else {
-            self.message = Some(tr("The chosen component has nothing in it to repeat.").into());
+            self.work.notices.message = Some(tr("The chosen component has nothing in it to repeat.").into());
             return false;
         };
         let Some((surface, top)) = surface_from(&grid) else {
-            self.message = Some(tr("After fitting the texture inside its boundary, no areas remained to texture.").into());
+            self.work.notices.message = Some(tr("After fitting the texture inside its boundary, no areas remained to texture.").into());
             return false;
         };
         self.checkpoint();

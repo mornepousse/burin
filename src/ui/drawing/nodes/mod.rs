@@ -76,7 +76,7 @@ impl App {
         let Some(k) = crate::bezier::insert(anchors, *closed, i, t) else { return false };
         v.paths = v.prim.paths();
         self.work.selection.picked_nodes = vec![(id, k)];
-        self.status = tr("Point added.").into();
+        self.work.notices.status = tr("Point added.").into();
         true
     }
 
@@ -112,10 +112,10 @@ impl App {
             }
         }
         self.work.selection.picked_nodes.clear();
-        self.status = tn!(gone, "{} point taken away.", "{} points taken away.", gone);
+        self.work.notices.status = tn!(gone, "{} point taken away.", "{} points taken away.", gone);
         if kept > 0 {
-            self.status += " ";
-            self.status += &tn!(kept, "{} kept: the line needs it.", "{} kept: the line needs them.", kept);
+            self.work.notices.status += " ";
+            self.work.notices.status += &tn!(kept, "{} kept: the line needs it.", "{} kept: the line needs them.", kept);
         }
     }
 

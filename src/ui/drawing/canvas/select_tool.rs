@@ -62,7 +62,8 @@ impl App {
             response.ctx.set_cursor_icon(egui::CursorIcon::Crosshair);
         } else if let Some((_, gap)) = self.text_gap_under(p) {
             // Between letters or lines of the chosen text: a click there moves them.
-            self.status = crate::i18n::tr("Click: closer. Shift: apart. Ctrl: a bigger step. Alt: all the letters of the line.").into();
+            self.work.notices.status =
+                crate::i18n::tr("Click: closer. Shift: apart. Ctrl: a bigger step. Alt: all the letters of the line.").into();
             response.ctx.set_cursor_icon(if matches!(gap, crate::fonts::TextGap::Letter(_)) { ResizeHorizontal } else { ResizeVertical });
         }
     }
@@ -193,7 +194,7 @@ impl App {
                 let applied = [last[0] - start[0], last[1] - start[1]];
                 let (delta, caught) = self.move_snapped_saying(wanted, applied);
                 if let Some(said) = caught {
-                    self.status = said;
+                    self.work.notices.status = said;
                 }
                 self.translate_selected(delta[0] - applied[0], delta[1] - applied[1]);
                 self.view2d.drag = Drag::Move { last: [start[0] + delta[0], start[1] + delta[1]], start };
@@ -215,7 +216,7 @@ impl App {
                 let now = self.to_world(p);
                 let degrees = geom::turned_degrees(centre, start, now, alt);
                 self.turn_from(&orig, centre, degrees);
-                self.status = tf!("Turned {:.1} degrees", degrees);
+                self.work.notices.status = tf!("Turned {:.1} degrees", degrees);
             }
             Drag::RotateCentre => {
                 let at = self.snapped(self.to_world(p));

@@ -422,8 +422,8 @@ fn only_toolpaths_with_the_same_tool_make_a_group() {
     assert!(!h.state().work.doc.toolpath_groups().visible_share_a_tool());
     h.state_mut().group_visible_toolpaths();
     assert!(h.state().work.doc.toolpaths.iter().all(|t| t.group.is_none()));
-    assert!(h.state().message.as_deref().is_some_and(|m| m.contains("Wide bit")));
-    h.state_mut().message = None;
+    assert!(h.state().work.notices.message.as_deref().is_some_and(|m| m.contains("Wide bit")));
+    h.state_mut().work.notices.message = None;
     // With the other one hidden they group.
     h.state_mut().work.doc.toolpaths[2].visible = false;
     h.state_mut().group_visible_toolpaths();
@@ -437,7 +437,7 @@ fn only_toolpaths_with_the_same_tool_make_a_group() {
     h.state_mut().drop_toolpath(other, crate::ui::toolpaths::tpgroups::TpDrop::Row { target: 0, after: true });
     let other = h.state().work.doc.toolpaths.iter().position(|t| t.op.name == "V-carve").unwrap();
     assert!(h.state().work.doc.toolpaths[other].group.is_none());
-    assert!(h.state().status.contains("same tool only"), "{}", h.state().status);
+    assert!(h.state().work.notices.status.contains("same tool only"), "{}", h.state().work.notices.status);
     // Its own group, then renamed as the first group: refused too.
     h.state_mut().put_in_group(other, None);
     let own = h.state().work.doc.toolpaths.iter().find(|t| t.op.name == "V-carve").unwrap().group.clone().unwrap();

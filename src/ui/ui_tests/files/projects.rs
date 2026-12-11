@@ -131,7 +131,7 @@ fn a_crv3d_project_opens_as_a_new_job() {
     assert_eq!((lo, hi), ([10.0, 140.0], [110.0, 190.0]));
     assert_eq!([lo[0] - j.origin()[0], hi[1] - j.origin()[1]], [10.0, -10.0], "as in the file");
     assert!(a.work.path.is_none(), "saving won't overwrite the file it came from");
-    assert!(a.status.contains("3 shapes on 2 layers, 0 toolpaths"), "{}", a.status);
+    assert!(a.work.notices.status.contains("3 shapes on 2 layers, 0 toolpaths"), "{}", a.work.notices.status);
     // Circles are recognised, so the circle tool can edit them.
     assert!(crate::geom::as_circle(&a.work.doc.vectors[1].paths[0]).is_some());
 }
@@ -140,7 +140,7 @@ fn a_crv3d_project_opens_as_a_new_job() {
 fn opening_a_project_brings_its_toolpaths_with_their_tool_settings_and_moves() {
     let a = opened_with_toolpath("tp");
     assert_eq!(a.work.doc.toolpaths.len(), 1);
-    assert!(a.status.contains("1 toolpath."), "{}", a.status);
+    assert!(a.work.notices.status.contains("1 toolpath."), "{}", a.work.notices.status);
     assert!(a.right_open, "the list is shown");
     let t = &a.work.doc.toolpaths[0];
     assert_eq!(t.op.name, "Contour \u{e9}");
@@ -197,7 +197,7 @@ fn a_toolpath_from_a_project_file_follows_its_shape_and_keeps_its_settings() {
     a.recalculate_all();
     a.recalculate_all();
     assert!(std::sync::Arc::ptr_eq(&saved, &a.work.doc.toolpaths[0].moves) || saved == a.work.doc.toolpaths[0].moves);
-    assert!(a.status.contains("kept as saved"), "{}", a.status);
+    assert!(a.work.notices.status.contains("kept as saved"), "{}", a.work.notices.status);
     let id = a.work.doc.toolpaths[0].op.source[0];
     for q in a.work.doc.vectors.iter_mut().filter(|v| v.id == id).flat_map(|v| v.paths.iter_mut()).flat_map(|p| p.pts.iter_mut()) {
         q[0] += 5.0;
@@ -319,7 +319,7 @@ fn a_project_dropped_on_the_window_opens() {
     let mut wrong = harness();
     wrong.input_mut().dropped_files.push(std::sync::Arc::new(DroppedForTest(dir.join("picture.png"))));
     wrong.run();
-    assert!(wrong.state().message.as_ref().unwrap().contains("picture.png"));
+    assert!(wrong.state().work.notices.message.as_ref().unwrap().contains("picture.png"));
 
     // Work not saved is asked about first.
     let mut busy = job_with_square([3.0, 3.0]);
@@ -383,7 +383,7 @@ fn a_file_picked_in_the_web_version_opens_by_its_kind() {
     assert!(h.state().work.doc.vectors.len() > shapes, "a drawing adds its shapes");
 
     h.state_mut().open_picked(dir.join("notes.odt"));
-    assert!(h.state().message.as_ref().is_some_and(|m| m.contains("notes.odt")), "anything else is explained");
+    assert!(h.state().work.notices.message.as_ref().is_some_and(|m| m.contains("notes.odt")), "anything else is explained");
     let _ = std::fs::remove_dir_all(&dir);
     const { assert!(!crate::platform::WEB) };
     assert!(crate::platform::threads(true) >= 1);

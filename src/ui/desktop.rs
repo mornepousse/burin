@@ -352,7 +352,7 @@ fn open_what_was_asked(app: &mut App, mut state: Option<String>) {
         app.new_file();
         app.left = app::LeftForm::None;
         if let Err(why) = app.import_drawing(std::path::Path::new(file)) {
-            app.message = Some(why);
+            app.work.notices.message = Some(why);
         }
         if let Some((lo, hi)) = geom::bbox(app.work.doc.vectors.iter().flat_map(|v| v.paths.iter())) {
             (app.work.doc.job.width, app.work.doc.job.height) =
@@ -363,7 +363,7 @@ fn open_what_was_asked(app: &mut App, mut state: Option<String>) {
     match state.as_deref().and_then(|s| s.strip_prefix("project:")) {
         Some(file) => {
             if let Err(why) = app.open_path(file.into()) {
-                app.message = Some(why);
+                app.work.notices.message = Some(why);
             }
         }
         None => {

@@ -11,7 +11,7 @@ impl App {
         let chosen: Vec<u64> =
             self.work.selection.shapes.iter().copied().filter(|id| self.work.doc.vectors.iter().any(|v| v.id == *id)).collect();
         if chosen.len() < 2 {
-            self.status = crate::i18n::tr("Select two or more shapes to group.").into();
+            self.work.notices.status = crate::i18n::tr("Select two or more shapes to group.").into();
             return;
         }
         self.checkpoint();
@@ -26,14 +26,14 @@ impl App {
     /// Makes a piece of the selection. Groups in it come apart first, so each shape can be chosen.
     pub(crate) fn make_piece(&mut self) {
         if !self.can_make_piece() {
-            self.status = crate::i18n::tr("Select two or more shapes, or a group, to make a piece.").into();
+            self.work.notices.status = crate::i18n::tr("Select two or more shapes, or a group, to make a piece.").into();
             return;
         }
         self.keep_rules(|a| {
             a.checkpoint();
             a.work.doc.make_piece(&mut a.work.selection.shapes);
             let count = a.work.selection.shapes.len();
-            a.status = tf!("Made a piece of {count} shapes: each can be selected alone, and they move together.");
+            a.work.notices.status = tf!("Made a piece of {count} shapes: each can be selected alone, and they move together.");
         });
     }
 
@@ -78,7 +78,7 @@ impl App {
     fn ungroup_inner(&mut self, deep: bool, own_layers: bool) {
         let chosen: Vec<u64> = self.chosen_vectors().filter(|v| v.is_group() || v.paths.len() > 1).map(|v| v.id).collect();
         if chosen.is_empty() {
-            self.status = crate::i18n::tr("Select a group to ungroup.").into();
+            self.work.notices.status = crate::i18n::tr("Select a group to ungroup.").into();
             return;
         }
         self.checkpoint();

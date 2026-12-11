@@ -93,7 +93,7 @@ impl App {
         if (f.file.up, f.file.turn, f.file.piece) != (before.up, before.turn, before.piece) {
             if let Err(why) = f.lay_again(&self.work.doc.job) {
                 f.file = before;
-                self.message = Some(why);
+                self.work.notices.message = Some(why);
             }
         }
     }

@@ -56,7 +56,7 @@ impl App {
             }
         }
         if !wrong.is_empty() {
-            self.message = Some(wrong.join("\n\n"));
+            self.work.notices.message = Some(wrong.join("\n\n"));
         }
     }
 
@@ -117,7 +117,7 @@ impl App {
             _ => self.import_file(&path),
         };
         if let Err(why) = result {
-            self.message = Some(why);
+            self.work.notices.message = Some(why);
         }
     }
 }

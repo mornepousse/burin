@@ -152,9 +152,9 @@ impl App {
                                 self.use_machine(c);
                             }
                             self.remember_machines();
-                            self.status = tn!(n, "{} machine read.", "{} machines read.", n);
+                            self.work.notices.status = tn!(n, "{} machine read.", "{} machines read.", n);
                         }
-                        Err(e) => self.message = Some(tf!("Could not read {}: {e}", path.display())),
+                        Err(e) => self.work.notices.message = Some(tf!("Could not read {}: {e}", path.display())),
                     }
                 }
             }
@@ -164,7 +164,7 @@ impl App {
                 {
                     let text = serde_json::to_string_pretty(&self.machines.list).unwrap_or_default();
                     if let Err(e) = crate::platform::write(&path, text) {
-                        self.message = Some(tf!("Could not write {}: {e}", path.display()));
+                        self.work.notices.message = Some(tf!("Could not write {}: {e}", path.display()));
                     }
                 }
             }

@@ -48,7 +48,7 @@ impl App {
     pub(super) fn make_wave_texture(&mut self, f: &XformForm) {
         let lines = crate::project::shapes::wave_texture::lines(&self.wave_area(), Self::wave_settings(f));
         if lines.is_empty() {
-            self.status = crate::i18n::tr("No texture there: check the spacing and the wave length.").into();
+            self.work.notices.status = crate::i18n::tr("No texture there: check the spacing and the wave length.").into();
             return;
         }
         self.checkpoint();
@@ -71,6 +71,6 @@ impl App {
             }
         }
         self.work.selection.shapes = vec![id];
-        self.status = crate::i18n::tr("Texture made.").into();
+        self.work.notices.status = crate::i18n::tr("Texture made.").into();
     }
 }

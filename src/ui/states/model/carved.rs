@@ -29,7 +29,7 @@ fn three_cuts_carved(app: &mut App) {
     app.right = RightMode::Preview;
     app.view3d = true;
     app.preview(vec![0, 1, 2]);
-    app.message = None;
+    app.work.notices.message = None;
     app.finish_preview();
     for t in &mut app.work.doc.toolpaths {
         t.visible = false;
@@ -130,7 +130,7 @@ pub(in crate::ui::states) fn open_carved_job(app: &mut App, state: &str) {
     let all: Vec<usize> = (0..app.work.doc.toolpaths.len()).collect();
     let started = crate::platform::Instant::now();
     app.preview(all);
-    app.message = None;
+    app.work.notices.message = None;
     // BURIN_CARVE_SHARE stops the carving part way, the tool where it got to.
     // BURIN_CARVE_FRAMES leaves it uncarved: the pictures carve it a step at a time.
     match std::env::var("BURIN_CARVE_SHARE").ok().and_then(|v| v.parse::<f64>().ok()) {

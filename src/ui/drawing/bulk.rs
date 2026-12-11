@@ -9,7 +9,7 @@ impl App {
     pub(crate) fn select_similar(&mut self, tol: f64) {
         let seeds: Vec<Class> = self.chosen_vectors().filter_map(classify).collect();
         if seeds.is_empty() {
-            self.status = crate::i18n::tr("Select one shape first, then its look-alikes can be found.").into();
+            self.work.notices.status = crate::i18n::tr("Select one shape first, then its look-alikes can be found.").into();
             return;
         }
         let matches: Vec<u64> = self
@@ -20,7 +20,7 @@ impl App {
             .filter(|v| self.work.doc.sight().can_pick(v) && classify(v).is_some_and(|c| seeds.iter().any(|s| s.same_as(&c, tol))))
             .map(|v| v.id)
             .collect();
-        self.status = tn!(matches.len(), "{} similar shape selected.", "{} similar shapes selected.", matches.len());
+        self.work.notices.status = tn!(matches.len(), "{} similar shape selected.", "{} similar shapes selected.", matches.len());
         self.work.selection.shapes = matches;
     }
 
@@ -28,12 +28,12 @@ impl App {
     /// A value of `None` leaves that size as it is, or has it follow the other with `in_proportion`.
     pub(crate) fn resize_each(&mut self, d: Option<f64>, w: Option<f64>, h: Option<f64>, anchor: Datum, in_proportion: bool) -> usize {
         if d.is_some_and(|v| v <= 0.0) || w.is_some_and(|v| v <= 0.0) || h.is_some_and(|v| v <= 0.0) {
-            self.status = crate::i18n::tr("Sizes must be above zero.").into();
+            self.work.notices.status = crate::i18n::tr("Sizes must be above zero.").into();
             return 0;
         }
         self.checkpoint();
         let changed = self.work.doc.vectors.resize_each(&self.work.selection.shapes, d, w, h, anchor, in_proportion);
-        self.status = tn!(changed, "Changed {changed} shape.", "Changed {changed} shapes.");
+        self.work.notices.status = tn!(changed, "Changed {changed} shape.", "Changed {changed} shapes.");
         changed
     }
 
@@ -73,7 +73,7 @@ impl App {
             self.stale.behind = (0..self.work.doc.toolpaths.len()).collect();
         }
         if self.stale.behind.len() > before {
-            self.status = tn!(
+            self.work.notices.status = tn!(
                 self.stale.behind.len(),
                 "{} toolpath no longer matches its shapes. Use Recalculate when you're ready.",
                 "{} toolpaths no longer match their shapes. Use Recalculate when you're ready.",

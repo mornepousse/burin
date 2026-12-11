@@ -21,7 +21,7 @@ impl App {
     fn join_inner(&mut self, tolerance: f64) {
         let paths = self.selected_paths();
         if !paths.iter().any(|p| !p.closed) {
-            self.status = crate::i18n::tr("Select open lines to join.").into();
+            self.work.notices.status = crate::i18n::tr("Select open lines to join.").into();
             return;
         }
         self.checkpoint();

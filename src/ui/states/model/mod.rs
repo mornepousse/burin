@@ -30,7 +30,7 @@ pub(super) fn modelimport(app: &mut App) {
     let grid = model3d::relief::compose(&[step(2.5, 0.5), step(7.0, 1.0)], 10.0, 10.0, 10_000)
         .unwrap_or_else(|| model3d::relief::Grid::new(1.0, 1.0, 4, 0.0));
     if let Err(why) = app.open_model_bytes("escalier.stl".into(), &export::stl_bytes(&grid, 20_000)) {
-        app.message = Some(why);
+        app.work.notices.message = Some(why);
     }
 }
 

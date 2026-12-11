@@ -41,7 +41,7 @@ impl App {
         if let LeftForm::Draw(f) = &mut self.left {
             f.text_style.font = family.clone();
         }
-        self.status = tf!("The font {} is in the list of fonts.", family);
+        self.work.notices.status = tf!("The font {} is in the list of fonts.", family);
         Ok(())
     }
 }

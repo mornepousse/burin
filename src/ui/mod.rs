@@ -115,14 +115,14 @@ impl App {
             ctx.all_styles_mut(|s| s.spacing.combo_height = tall);
         }
         if self.work.doc.job.keep_sizes_sane() {
-            self.status = tf!(
+            self.work.notices.status = tf!(
                 "The job's sizes are kept between 1 mm and {} m across, and up to {} m thick.",
                 crate::project::Job::WIDEST_MM / 1000.0,
                 crate::project::Job::THICKEST_MM / 1000.0
             );
         }
-        if self.message.is_none() {
-            self.message = crate::ui::settings::trouble();
+        if self.work.notices.message.is_none() {
+            self.work.notices.message = crate::ui::settings::trouble();
         }
         crate::ui::icons::set_tint(None);
         crate::formula::set_context(self.work.doc.variables.context(&self.work.doc.job));

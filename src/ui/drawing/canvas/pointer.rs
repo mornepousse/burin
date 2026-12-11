@@ -142,7 +142,7 @@ impl App {
                     response.ctx.set_cursor_icon(egui::CursorIcon::PointingHand);
                     if response.clicked() {
                         self.show_sheet(k);
-                        self.status = tf!("Working on sheet {}.", k + 1);
+                        self.work.notices.status = tf!("Working on sheet {}.", k + 1);
                         return true;
                     }
                 }

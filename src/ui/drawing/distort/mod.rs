@@ -70,7 +70,7 @@ impl App {
         let (objects, curves) = match self.envelope_parts(kind) {
             Ok(parts) => parts,
             Err(why) => {
-                self.status = why;
+                self.work.notices.status = why;
                 return false;
             }
         };
@@ -102,7 +102,7 @@ impl App {
             a.redraw_envelope();
         });
         self.work.selection.shapes = objects;
-        self.status = crate::i18n::tr("Distortion applied.").into();
+        self.work.notices.status = crate::i18n::tr("Distortion applied.").into();
         true
     }
 

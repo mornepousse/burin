@@ -17,7 +17,7 @@ fn trimming_a_ruled_rectangle_leaves_the_rest_exactly_where_it_was() {
     for _ in 0..3 {
         a.maintain_constraints();
     }
-    assert!(!a.rules.conflict, "{}", a.status);
+    assert!(!a.rules.conflict, "{}", a.work.notices.status);
     for p in all_points(&a, plate) {
         assert!(on_plate_outline(p), "the drawing moved: {p:?}");
     }
@@ -32,7 +32,7 @@ fn trimming_each_side_in_turn_never_moves_what_is_left() {
         for _ in 0..3 {
             a.maintain_constraints();
         }
-        assert!(!a.rules.conflict, "{at:?}: {}", a.status);
+        assert!(!a.rules.conflict, "{at:?}: {}", a.work.notices.status);
         for p in all_points(&a, plate) {
             assert!(on_plate_outline(p), "trim at {at:?} moved a point to {p:?}");
         }
@@ -74,7 +74,7 @@ fn a_rule_on_a_removed_edge_goes_away_and_says_so() {
     assert!(a.trim_at([2.0, 5.0], 0.1, true), "shift-click deletes the line");
     a.maintain_constraints();
     assert!(a.work.doc.constraints.is_empty());
-    assert!(a.status.contains("rule"), "{}", a.status);
+    assert!(a.work.notices.status.contains("rule"), "{}", a.work.notices.status);
     assert_eq!(pts(&a, keep), vec![[4.0, 5.0], [9.0, 5.0]]);
 }
 
@@ -176,7 +176,7 @@ fn a_fillet_keeps_the_rules_on_the_other_edges() {
     for _ in 0..3 {
         a.maintain_constraints();
     }
-    assert!(!a.rules.conflict, "{}", a.status);
+    assert!(!a.rules.conflict, "{}", a.work.notices.status);
     let (lo, hi) = geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id == plate).unwrap().paths).unwrap();
     assert!(
         (lo[0] - 2.0).abs() < 1e-3 && (hi[0] - 8.0).abs() < 1e-3 && (lo[1] - 3.0).abs() < 1e-3 && (hi[1] - 7.0).abs() < 1e-3,
@@ -193,13 +193,13 @@ fn group_ungroup_and_join_keep_rules_on_the_same_edges() {
     a.work.selection.shapes = vec![l1, l2];
     a.group_selected();
     a.maintain_constraints();
-    assert_eq!(a.work.doc.constraints.len(), 1, "{}", a.status);
+    assert_eq!(a.work.doc.constraints.len(), 1, "{}", a.work.notices.status);
     a.ungroup_selected();
     a.maintain_constraints();
-    assert_eq!(a.work.doc.constraints.len(), 1, "{}", a.status);
+    assert_eq!(a.work.doc.constraints.len(), 1, "{}", a.work.notices.status);
     a.join_with(0.01);
     a.maintain_constraints();
-    assert_eq!(a.work.doc.constraints.len(), 1, "{}", a.status);
+    assert_eq!(a.work.doc.constraints.len(), 1, "{}", a.work.notices.status);
     let v = &a.work.doc.vectors[0];
     assert_eq!(v.paths[0].pts.len(), 3);
     assert!(v.paths[0].pts.iter().any(|p| p[0] == 5.0 && p[1] == 4.0), "the slanted part is untouched");

@@ -35,7 +35,7 @@ impl App {
             self.checkpoint();
             self.work.doc.guides.remove(i);
             self.guide_form = None;
-            self.status = tr("Guide deleted.").into();
+            self.work.notices.status = tr("Guide deleted.").into();
         }
     }
 

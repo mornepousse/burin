@@ -82,7 +82,7 @@ impl App {
             });
             v.refresh_group_paths();
         }
-        self.status = tf!("The texts in {} are now in {}.", from, fonts::shown_name(to));
+        self.work.notices.status = tf!("The texts in {} are now in {}.", from, fonts::shown_name(to));
     }
 }
 

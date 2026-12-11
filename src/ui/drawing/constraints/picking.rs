@@ -37,7 +37,7 @@ impl App {
                     let picks = std::mem::take(&mut self.rules.picks);
                     self.make_dimension(&picks, f.dim_mode);
                 }
-                None => self.status = crate::i18n::tr("Click a line, a circle, or two points to dimension them.").into(),
+                None => self.work.notices.status = crate::i18n::tr("Click a line, a circle, or two points to dimension them.").into(),
             }
         } else if let Some(kind) = f.constraint {
             self.pick_for_constraint(kind, at, reach);
@@ -59,7 +59,7 @@ impl App {
     pub(super) fn pick_for_constraint(&mut self, kind: Kind, at: P, reach: f64) {
         let Some(want) = kind.want(&self.rules.picks) else { return };
         let Some(e) = element_at(&self.work.doc, at, reach, want) else {
-            self.status = kind.prompt().into();
+            self.work.notices.status = kind.prompt().into();
             return;
         };
         if self.rules.picks.contains(&e) {

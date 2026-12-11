@@ -53,7 +53,7 @@ impl App {
                 self.work.doc.toolpaths.insert(at, t);
                 self.work.selection.toolpath = Some(at);
                 self.tidy_toolpath_groups();
-                self.status = tf!("{} moved.", name);
+                self.work.notices.status = tf!("{} moved.", name);
             }
             TpDrop::End => {
                 self.checkpoint();
@@ -79,7 +79,7 @@ impl App {
     fn refuse_group(&mut self, i: usize, name: &str) {
         let tool = self.work.doc.toolpath_groups().tool(name, Some(i)).map(|t| t.name).unwrap_or_default();
         let own = self.work.doc.toolpaths.get(i).map(|t| t.op.tool.name.clone()).unwrap_or_default();
-        self.status = tf!(
+        self.work.notices.status = tf!(
             "{} uses {}, and the toolpaths of {} use {}: a group holds toolpaths with the same tool only.",
             self.work.doc.toolpaths.get(i).map(|t| t.op.name.clone()).unwrap_or_default(),
             own,
@@ -94,7 +94,7 @@ impl App {
             .filter(|i| self.work.doc.toolpaths[*i].visible && self.work.doc.side().has_toolpath(&self.work.doc.toolpaths[*i]))
             .collect();
         if chosen.is_empty() {
-            self.status = tr("No visible toolpaths!").into();
+            self.work.notices.status = tr("No visible toolpaths!").into();
             return;
         }
         if !self.work.doc.toolpath_groups().visible_share_a_tool() {
@@ -105,7 +105,7 @@ impl App {
                     tools.push(name);
                 }
             }
-            self.message = Some(tf!("A group holds toolpaths with the same tool only, and the visible ones use several:\n\n{}\n\nShow only those of one tool, then group them.", tools.join("\n")));
+            self.work.notices.message = Some(tf!("A group holds toolpaths with the same tool only, and the visible ones use several:\n\n{}\n\nShow only those of one tool, then group them.", tools.join("\n")));
             return;
         }
         self.checkpoint();
@@ -114,7 +114,7 @@ impl App {
             self.work.doc.toolpaths[*i].group = Some(name.clone());
         }
         self.tidy_toolpath_groups();
-        self.status = tn!(chosen.len(), "{} toolpath grouped in {}.", "{} toolpaths grouped in {}.", chosen.len(), name);
+        self.work.notices.status = tn!(chosen.len(), "{} toolpath grouped in {}.", "{} toolpaths grouped in {}.", chosen.len(), name);
     }
 
     /// Puts toolpath `i` in group `name` (a new group when None), at the end of that group.
@@ -154,7 +154,8 @@ impl App {
         // Renamed as another group, it joins it: only with the same tool.
         if let (Some(a), Some(b)) = (self.work.doc.toolpath_groups().tool(old, None), self.work.doc.toolpath_groups().tool(new, None)) {
             if !a.same_cutter(&b) {
-                self.status = tf!("{} already holds toolpaths with another tool: a group holds toolpaths with the same tool only.", new);
+                self.work.notices.status =
+                    tf!("{} already holds toolpaths with another tool: a group holds toolpaths with the same tool only.", new);
                 return;
             }
         }
@@ -175,6 +176,7 @@ impl App {
         self.work.doc.toolpath_groups_mut().remove(name);
         self.work.selection.toolpath = (!self.work.doc.toolpaths.is_empty()).then(|| members[0].min(self.work.doc.toolpaths.len() - 1));
         self.reset_preview();
-        self.status = tn!(members.len(), "{} deleted with its {} toolpath.", "{} deleted with its {} toolpaths.", name, members.len());
+        self.work.notices.status =
+            tn!(members.len(), "{} deleted with its {} toolpath.", "{} deleted with its {} toolpaths.", name, members.len());
     }
 }

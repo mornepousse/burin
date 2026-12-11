@@ -23,17 +23,17 @@ impl App {
 
     pub(crate) fn edit_toolpath(&mut self) {
         let Some(i) = self.work.selection.toolpath else {
-            self.status = crate::i18n::tr("Select a toolpath to edit.").into();
+            self.work.notices.status = crate::i18n::tr("Select a toolpath to edit.").into();
             return;
         };
         if self.work.doc.toolpaths[i].op.imported {
-            self.message = Some(
+            self.work.notices.message = Some(
                 crate::i18n::tr("This toolpath was read from another program's file: it can't be edited or calculated again here.").into(),
             );
             return;
         }
         if self.work.doc.toolpaths[i].op.merged {
-            self.message = Some(
+            self.work.notices.message = Some(
                 crate::i18n::tr(
                     "A merged toolpath can't be edited or calculated again. Change the toolpaths it was made from and merge them again.",
                 )
@@ -102,7 +102,7 @@ impl App {
         self.work.selection.toolpath = Some(self.work.doc.toolpaths.keep_calculated(results, editing, side));
         self.right = RightMode::Preview;
         self.view3d = self.auto_open_3d;
-        self.status = crate::i18n::tr("Ready").into();
+        self.work.notices.status = crate::i18n::tr("Ready").into();
     }
 
     pub(crate) fn recalculate_all(&mut self) {
@@ -147,7 +147,7 @@ impl App {
         tasks.sort_by_key(|(at, _)| *at);
         // Nothing made yet: say so in a box.
         if warn && self.work.doc.toolpaths.is_empty() {
-            self.message = Some(
+            self.work.notices.message = Some(
                 crate::i18n::tr("No toolpaths to recalculate.\n\nYou can only recalculate toolpaths which have already been created.")
                     .into(),
             );

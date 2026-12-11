@@ -26,7 +26,7 @@ impl App {
     pub(in crate::ui) fn open_recent_wanted(&mut self) {
         if let Some(path) = self.recent_wanted.take() {
             if let Err(why) = self.open_path(path) {
-                self.message = Some(why);
+                self.work.notices.message = Some(why);
             }
         }
     }
@@ -37,7 +37,7 @@ impl App {
             Some(path) => match incremented(&path) {
                 Some(next) => {
                     if let Err(why) = self.save_to(next) {
-                        self.message = Some(why);
+                        self.work.notices.message = Some(why);
                     }
                 }
                 None => self.dialog_save(true),
@@ -62,7 +62,7 @@ impl App {
         let _ = crate::platform::create_folder(folder);
         let shower = if cfg!(windows) { "explorer" } else { "xdg-open" };
         if let Err(e) = std::process::Command::new(shower).arg(folder).spawn() {
-            self.message = Some(tf!("Could not open {}: {e}", folder.display()));
+            self.work.notices.message = Some(tf!("Could not open {}: {e}", folder.display()));
         }
     }
 

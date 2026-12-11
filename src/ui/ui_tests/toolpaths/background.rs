@@ -16,11 +16,11 @@ fn toolpaths_are_worked_out_away_from_the_window_with_the_same_result() {
     h.step();
     // Away from the window: the frame the button is pressed in doesn't wait for the work. (How
     // soon it ends depends on the machine, so whether it's still going a frame later isn't asked.)
-    assert!(h.state().recalc.is_some() || h.state().status.contains("Recalculated"), "the button starts it");
+    assert!(h.state().recalc.is_some() || h.state().work.notices.status.contains("Recalculated"), "the button starts it");
     wait_for_recalc(&mut h);
     assert!((cut_right_edge(&h) - cut - 1.0).abs() < 0.03);
     assert_eq!(h.state().work.doc.toolpaths[0].op.source, [id]);
-    assert!(h.state().status.contains("Recalculated 1 toolpath"), "{}", h.state().status);
+    assert!(h.state().work.notices.status.contains("Recalculated 1 toolpath"), "{}", h.state().work.notices.status);
     // And the form's Calculate, ending in the preview as it should.
     h.state_mut().work.selection.toolpath = Some(0);
     h.state_mut().edit_toolpath();
@@ -75,7 +75,7 @@ fn a_bar_shows_how_far_it_has_gone_and_nothing_else_can_be_touched() {
     h.step();
     assert!(h.state().recalc.is_none());
     assert!(h.state().work.doc.toolpaths[0].moves.is_empty(), "what came back is kept");
-    assert!(h.state().status.contains("Stopped"), "only one of three came back: {}", h.state().status);
+    assert!(h.state().work.notices.status.contains("Stopped"), "only one of three came back: {}", h.state().work.notices.status);
 }
 
 #[test]
@@ -93,10 +93,10 @@ fn stopping_keeps_the_old_moves_of_what_isnt_finished() {
     h.step();
     assert!(h.state().recalc.is_none());
     assert!(std::sync::Arc::ptr_eq(&before, &h.state().work.doc.toolpaths[0].moves));
-    assert!(h.state().status.contains("Stopped"), "{}", h.state().status);
+    assert!(h.state().work.notices.status.contains("Stopped"), "{}", h.state().work.notices.status);
     assert!(send.send(crate::ui::toolpaths::recalc::Message::Starting(String::new())).is_err(), "the work is told to stop");
     // A box names the toolpaths left unrecalculated.
-    let told = h.state().message.clone().unwrap_or_default();
+    let told = h.state().work.notices.message.clone().unwrap_or_default();
     assert!(told.contains("cancelled") && told.contains("Contour 1") && told.contains("Trous"), "{told}");
 }
 
@@ -105,7 +105,7 @@ fn stopping_keeps_the_old_moves_of_what_isnt_finished() {
 fn recalculating_with_no_toolpaths_says_so() {
     let mut a = App::default();
     a.recalculate_all();
-    assert!(a.message.as_deref().is_some_and(|m| m.contains("No toolpaths to recalculate")), "{:?}", a.message);
+    assert!(a.work.notices.message.as_deref().is_some_and(|m| m.contains("No toolpaths to recalculate")), "{:?}", a.work.notices.message);
 }
 
 #[test]

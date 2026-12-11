@@ -125,7 +125,7 @@ fn part_of_a_line_is_made_an_arc_with_the_node_tool() {
     for k in (0..7).chain(14..28) {
         assert!(now.iter().any(|x| *x == crate::bezier::Anchor::corner(pts[k])), "point {k} as it was");
     }
-    assert!(h.state().status.contains("Arc of radius 1.0 "), "{}", h.state().status);
+    assert!(h.state().work.notices.status.contains("Arc of radius 1.0 "), "{}", h.state().work.notices.status);
     click(&mut h, "Undo");
     assert!(matches!(h.state().work.doc.vectors[0].prim, Prim::Free) && h.state().work.doc.vectors[0].paths[0].pts == pts, "one step back");
 }

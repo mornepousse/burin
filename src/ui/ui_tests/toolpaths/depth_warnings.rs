@@ -36,13 +36,13 @@ fn the_preview_warns_of_toolpaths_now_deeper_than_the_material() {
     let thick = h.state().work.doc.job.thickness;
     profile_on(&mut h, thick);
     click(&mut h, "Calculate");
-    assert!(h.state().message.is_none());
+    assert!(h.state().work.notices.message.is_none());
     h.state_mut().preview(vec![0]);
-    assert!(h.state().message.is_none(), "still fits");
+    assert!(h.state().work.notices.message.is_none(), "still fits");
     h.state_mut().work.doc.job.thickness = thick / 2.0;
     h.state_mut().preview(vec![0]);
     let name = h.state().work.doc.toolpaths[0].op.name.clone();
-    let told = h.state().message.clone().expect("a warning");
+    let told = h.state().work.notices.message.clone().expect("a warning");
     assert!(told.contains("cut through") && told.contains(&name), "{told}");
 }
 
@@ -50,14 +50,14 @@ fn the_preview_warns_of_toolpaths_now_deeper_than_the_material() {
 fn recalculating_warns_of_every_toolpath_past_the_material() {
     let mut h = deep_profile();
     click(&mut h, "Recalculate all toolpaths");
-    let told = h.state().message.clone().expect("a warning");
+    let told = h.state().work.notices.message.clone().expect("a warning");
     assert!(told.contains("cut through") && told.contains("Profile 1") && told.contains("0.53") && told.contains("0.5 "), "{told}");
     assert!(told.contains("sacrificial"), "it may well be meant: {told}");
     // It only warns: the toolpath is still there, and is cleared with OK.
     assert_eq!(h.state().work.doc.toolpaths.len(), 1);
     h.get_all_by_label("OK").last().unwrap().click();
     h.run();
-    assert!(h.state().message.is_none());
+    assert!(h.state().work.notices.message.is_none());
 }
 
 #[test]
@@ -69,16 +69,16 @@ fn recalculating_after_a_shape_changed_warns_too_but_not_within_the_material() {
     h.run();
     h.state_mut().recalculate_all();
     h.run();
-    assert!(h.state().message.as_deref().unwrap_or("").contains("Profile 1"), "{:?}", h.state().message);
+    assert!(h.state().work.notices.message.as_deref().unwrap_or("").contains("Profile 1"), "{:?}", h.state().work.notices.message);
     // Within the material nothing is said.
     let mut h = square_with_profile();
     click(&mut h, "Recalculate all toolpaths");
-    assert!(h.state().message.is_none());
+    assert!(h.state().work.notices.message.is_none());
     for q in h.state_mut().work.doc.vectors[0].paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
         q[0] += 1.0;
     }
     h.run();
-    assert!(h.state().message.is_none());
+    assert!(h.state().work.notices.message.is_none());
 }
 
 #[test]
@@ -95,15 +95,15 @@ fn only_the_toolpaths_that_went_too_deep_and_were_redone_are_named() {
     h.state_mut().right = RightMode::List;
     h.run();
     click(&mut h, "Recalculate all toolpaths");
-    let told = h.state().message.clone().unwrap();
+    let told = h.state().work.notices.message.clone().unwrap();
     assert!(told.contains("Traverse") && !told.contains("Dedans"), "{told}");
-    h.state_mut().message = None;
+    h.state_mut().work.notices.message = None;
     // Moving the other shape redoes only that one: it stays within the material, so nothing is said.
     for q in h.state_mut().work.doc.vectors[1].paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
         q[0] -= 1.0;
     }
     h.run();
-    assert!(h.state().message.is_none(), "{:?}", h.state().message);
+    assert!(h.state().work.notices.message.is_none(), "{:?}", h.state().work.notices.message);
 }
 
 #[test]
@@ -114,11 +114,11 @@ fn a_recalculation_in_the_background_warns_when_it_ends() {
     h.step();
     h.step();
     // On a quick computer it can be done already.
-    assert!(h.state().recalc.is_none() || h.state().message.is_none(), "not before it's done");
+    assert!(h.state().recalc.is_none() || h.state().work.notices.message.is_none(), "not before it's done");
     if h.state().recalc.is_some() {
         wait_for_recalc(&mut h);
     }
-    assert!(h.state().message.as_deref().unwrap_or("").contains("Profile 1"));
+    assert!(h.state().work.notices.message.as_deref().unwrap_or("").contains("Profile 1"));
 }
 
 #[test]
@@ -129,7 +129,7 @@ fn a_long_list_of_toolpaths_past_the_material_fits_the_warning() {
         h.state_mut().work.doc.toolpaths.push(one.clone());
     }
     h.state_mut().warn_if_too_deep(&(0..31).collect::<Vec<_>>());
-    let told = h.state().message.clone().unwrap();
+    let told = h.state().work.notices.message.clone().unwrap();
     assert!(told.contains("and 19 more"), "{told}");
     assert!(told.lines().count() < 25);
 }
@@ -145,11 +145,11 @@ fn a_project_opening_is_not_a_warning_yet() {
     let mut a = App::default();
     a.open_path(file).unwrap();
     std::fs::remove_dir_all(&dir).unwrap();
-    assert!(a.message.is_none());
+    assert!(a.work.notices.message.is_none());
     assert!(!a.work.doc.toolpaths[0].moves.is_empty(), "its moves are worked out again all the same");
     // The preview still tells.
     a.preview(vec![0]);
-    assert!(a.message.as_deref().unwrap_or("").contains("cut through"));
+    assert!(a.work.notices.message.as_deref().unwrap_or("").contains("cut through"));
 }
 
 #[test]
@@ -164,7 +164,7 @@ fn a_toolpath_deeper_than_its_settings_say_warns_from_its_moves() {
         crate::cam::toolpath::Move { p: [1.0, 1.0, -thick - 0.2], rapid: false, join: false },
     ]);
     h.state_mut().warn_if_too_deep(&[0]);
-    assert!(h.state().message.as_deref().unwrap_or("").contains("cut through"), "{:?}", h.state().message);
+    assert!(h.state().work.notices.message.as_deref().unwrap_or("").contains("cut through"), "{:?}", h.state().work.notices.message);
 }
 
 #[test]
@@ -182,7 +182,7 @@ fn a_v_carve_wider_than_the_material_is_deep_stays_within_it_and_warns_of_nothin
     let deep = crate::cam::toolpath::deepest_move(&tp.moves);
     assert!((deep - thick).abs() < 1e-9, "down to the bottom of the material, {thick}, and no further: {deep}");
     assert!(crate::cam::toolpath::deepest_cut_in(&tp.op, thick) <= thick + 1e-9);
-    assert!(!h.state().message.as_deref().unwrap_or("").contains("cut through"), "{:?}", h.state().message);
+    assert!(!h.state().work.notices.message.as_deref().unwrap_or("").contains("cut through"), "{:?}", h.state().work.notices.message);
     // Looked over, it says the material held it back.
     let found = crate::project::toolpaths::check_toolpath(tp, &h.state().work.doc.job, &h.state().work.doc.machine_on_job());
     assert!(found.iter().any(|f| f.text.contains("not thick enough")), "{found:?}");
@@ -198,9 +198,9 @@ fn cutting_into_the_sacrificial_board_brings_no_warning() {
     h.state_mut().right = RightMode::List;
     h.run();
     click(&mut h, "Recalculate all toolpaths");
-    assert!(h.state().message.is_none(), "{:?}", h.state().message);
+    assert!(h.state().work.notices.message.is_none(), "{:?}", h.state().work.notices.message);
     h.state_mut().preview(vec![0]);
-    assert!(h.state().message.is_none(), "{:?}", h.state().message);
+    assert!(h.state().work.notices.message.is_none(), "{:?}", h.state().work.notices.message);
 }
 
 #[test]
@@ -223,7 +223,7 @@ fn going_past_the_board_warns_at_every_step() {
     h.state_mut().right = RightMode::List;
     h.run();
     click(&mut h, "Recalculate all toolpaths");
-    let told = h.state().message.clone().expect("a warning");
+    let told = h.state().work.notices.message.clone().expect("a warning");
     assert!(
         told.contains("through the sacrificial board")
             && told.contains("13.0 mm + board: 3.0 mm = 16.0 mm")
@@ -242,7 +242,7 @@ fn with_no_board_the_warning_starts_at_the_material_and_says_where_to_enter_one(
     h.state_mut().right = RightMode::List;
     h.run();
     click(&mut h, "Recalculate all toolpaths");
-    let told = h.state().message.clone().expect("a warning");
+    let told = h.state().work.notices.message.clone().expect("a warning");
     assert!(told.contains("through the material") && told.contains("job's settings"), "{told}");
 }
 

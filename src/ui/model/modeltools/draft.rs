@@ -14,7 +14,7 @@ impl App {
     /// Opens the Add Draft form, or says why it can't.
     pub(crate) fn open_draft_model(&mut self) {
         if self.model_top().is_none() {
-            self.message =
+            self.work.notices.message =
                 Some(tr("There are no components. There must be one or more components visible to be able to add draft.").into());
             return;
         }
@@ -25,7 +25,7 @@ impl App {
     pub(crate) fn draft_model(&mut self, angle: f64) -> bool {
         let j = &self.work.doc.job;
         let Some(model) = self.work.doc.model().heights(j.points()).filter(|g| g.data.iter().any(|v| *v > 0.0)) else {
-            self.message =
+            self.work.notices.message =
                 Some(tr("There are no components. There must be one or more components visible to be able to add draft.").into());
             return false;
         };

@@ -312,11 +312,12 @@ impl App {
                 problems.push(tf!("{} couldn't be written.", file.display()));
             }
         }
-        self.status = tn!(written, "{} machine file saved, one for each sheet.", "{} machine files saved, one for each sheet.", written);
+        self.work.notices.status =
+            tn!(written, "{} machine file saved, one for each sheet.", "{} machine files saved, one for each sheet.", written);
         if !problems.is_empty() {
-            self.message = Some(tf!("Some sheets weren't saved:\n\n{}", problems.join("\n")));
+            self.work.notices.message = Some(tf!("Some sheets weren't saved:\n\n{}", problems.join("\n")));
         } else if written == 0 {
-            self.message = Some(tr("Tick at least one toolpath in the list to save it.").into());
+            self.work.notices.message = Some(tr("Tick at least one toolpath in the list to save it.").into());
         }
     }
 

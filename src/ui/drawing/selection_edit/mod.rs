@@ -132,7 +132,7 @@ impl App {
     pub(crate) fn offset_selected(&mut self, distance: f64, outward: bool, sharp: bool) {
         let loops: Vec<Vec<P>> = self.selected_paths().into_iter().filter(|p| p.closed && p.pts.len() >= 3).map(|p| p.pts).collect();
         if loops.is_empty() {
-            self.status = crate::i18n::tr("Offset needs a closed shape.").into();
+            self.work.notices.status = crate::i18n::tr("Offset needs a closed shape.").into();
             return;
         }
         let by = if outward { distance.abs() } else { -distance.abs() };
@@ -140,7 +140,7 @@ impl App {
         let sag = geom::arc_sag(self.work.doc.job.units == Units::Mm);
         let loops = crate::geom::regions::grown(&loops, by, sharp, sag);
         if loops.is_empty() {
-            self.status = crate::i18n::tr("That offset leaves nothing: try a smaller distance.").into();
+            self.work.notices.status = crate::i18n::tr("That offset leaves nothing: try a smaller distance.").into();
             return;
         }
         self.checkpoint();

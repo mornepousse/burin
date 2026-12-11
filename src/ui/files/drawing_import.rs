@@ -110,7 +110,7 @@ impl App {
                 note += crate::i18n::tr(" Part of it lies outside the job.");
             }
         }
-        self.status = note;
+        self.work.notices.status = note;
         let doubtful = notice.doubt.as_ref().is_some_and(|d| match d.weight {
             Weight::Slight => false,
             Weight::IfOdd => odd,

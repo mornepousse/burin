@@ -251,7 +251,7 @@ impl App {
             .collect();
         self.work.selection.handles_on = None;
         if self.work.selection.shapes.is_empty() {
-            self.status = tr("No open vectors in design").into();
+            self.work.notices.status = tr("No open vectors in design").into();
         }
     }
 
@@ -298,7 +298,7 @@ impl App {
             }
         }
         if found.is_empty() {
-            self.status = tr("No duplicate vectors in design").into();
+            self.work.notices.status = tr("No duplicate vectors in design").into();
         }
         self.work.selection.shapes = found;
         self.work.selection.handles_on = None;

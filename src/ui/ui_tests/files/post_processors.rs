@@ -113,7 +113,7 @@ fn a_cnc_machine_picks_the_post_checks_the_job_and_times_it() {
     h.state_mut().machines.list[0].post = "Not loaded (*.tap)".into();
     h.state_mut().use_machine(0);
     assert_eq!(h.state().posts.index, 3);
-    assert!(h.state().status.contains("isn't loaded"), "{}", h.state().status);
+    assert!(h.state().work.notices.status.contains("isn't loaded"), "{}", h.state().work.notices.status);
     // Duplicating twice gives each copy a name of its own; a name already taken is pointed out.
     h.state_mut().machines.edit = Some(0);
     h.state_mut().right = RightMode::Machines;
@@ -137,7 +137,7 @@ fn a_cnc_machine_picks_the_post_checks_the_job_and_times_it() {
     let pp = dir.join("mine.pp");
     std::fs::write(&pp, "POST_NAME = \"Mine (*.tap)\"\nFILE_EXTENSION = \"tap\"\nUNITS = \"MM\"\nVAR X_POSITION = [X|C| X|1.3]\nVAR Y_POSITION = [Y|C| Y|1.3]\nVAR Z_POSITION = [Z|C| Z|1.3]\nbegin HEADER\n\"G21\"\nbegin RAPID_MOVE\n\"G0 [X] [Y] [Z]\"\nbegin FEED_MOVE\n\"G1 [X] [Y] [Z]\"\n").unwrap();
     h.state_mut().report_loaded_posts(vec![pp]);
-    assert!(!h.state().posts.loaded.is_empty(), "{:?}", h.state().message);
+    assert!(!h.state().posts.loaded.is_empty(), "{:?}", h.state().work.notices.message);
     assert_eq!(h.state().posts.index, 3, "still the machine's own");
     // Deleting it leaves no machine in use.
     h.run();

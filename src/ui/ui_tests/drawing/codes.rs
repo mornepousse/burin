@@ -126,7 +126,7 @@ fn a_text_that_is_no_code_is_refused_with_the_reason() {
     }
     a.apply_draw();
     assert!(a.work.doc.vectors.is_empty());
-    assert!(a.status.contains("EAN-13"), "{}", a.status);
+    assert!(a.work.notices.status.contains("EAN-13"), "{}", a.work.notices.status);
 }
 
 #[test]

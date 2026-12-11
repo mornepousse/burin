@@ -42,7 +42,7 @@ impl App {
         let is_curve = |v: &&&Vector| !v.prim.is_text() && v.on_curve.is_none();
         let curve = chosen.iter().rev().find(is_curve).and_then(|v| Some((v.id, v.paths.first().cloned()?)));
         let (Some((id, home, text, height, style)), Some((curve, route))) = (text, curve) else {
-            self.status = tr("Select a line of text and the curve to wrap it onto.").into();
+            self.work.notices.status = tr("Select a line of text and the curve to wrap it onto.").into();
             return;
         };
         let place = place_of(f);
@@ -91,7 +91,7 @@ impl App {
             v.on_curve = None;
         }
         self.work.dirty = true;
-        self.status = tr("The text is off its curve, where it was before.").into();
+        self.work.notices.status = tr("The text is off its curve, where it was before.").into();
     }
 
     /// Opens the form of a text on a curve, with its settings.

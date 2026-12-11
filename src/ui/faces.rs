@@ -52,7 +52,7 @@ impl App {
         let (face, count) = (1 - self.work.doc.active_face.min(1), self.chosen_vectors().count());
         self.work.doc.copy_to_other_face(&self.work.selection.shapes);
         self.work.dirty = true;
-        self.status = if face == 0 {
+        self.work.notices.status = if face == 0 {
             tn!(count, "{} shape copied to the top face.", "{} shapes copied to the top face.", count)
         } else {
             tn!(count, "{} shape copied to the bottom face.", "{} shapes copied to the bottom face.", count)
@@ -67,7 +67,7 @@ impl App {
         }
         self.checkpoint();
         let name = self.work.doc.copy_component_to_other_face(i);
-        self.status = if self.work.doc.active_face.min(1) == 1 {
+        self.work.notices.status = if self.work.doc.active_face.min(1) == 1 {
             tf!("{} copied to the top face.", name)
         } else {
             tf!("{} copied to the bottom face.", name)
@@ -85,7 +85,7 @@ impl App {
         }
         self.work.model_dirty = true;
         self.work.dirty = true;
-        self.status =
+        self.work.notices.status =
             if only_here { tr("This 3D shape is now on this face only.") } else { tr("This 3D shape is now on both faces.") }.into();
     }
 }

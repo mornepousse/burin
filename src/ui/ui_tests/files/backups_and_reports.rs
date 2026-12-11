@@ -15,7 +15,7 @@ fn support_details_say_what_helps_and_nothing_private() {
     h.state_mut().support_open = true;
     h.run();
     click(&mut h, "Copy These Details");
-    assert!(h.state().status.contains("Copied"));
+    assert!(h.state().work.notices.status.contains("Copied"));
 }
 
 #[test]
@@ -202,10 +202,10 @@ fn saving_keeps_the_earlier_version_and_it_can_be_opened_again() {
     h.get_all_by_label("Open This Version").next().unwrap().click();
     h.run();
     assert_eq!(h.state().work.doc.vectors.len(), shapes);
-    assert!(h.state().message.as_ref().unwrap().contains("first"));
+    assert!(h.state().work.notices.message.as_ref().unwrap().contains("first"));
 
     // Turned off, nothing more is kept.
-    h.state_mut().message = None;
+    h.state_mut().work.notices.message = None;
     h.state_mut().backup_settings.on = false;
     h.state_mut().work.doc.vectors.clear();
     h.state_mut().save_to(file.clone()).unwrap();

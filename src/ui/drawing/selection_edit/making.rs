@@ -17,7 +17,7 @@ impl App {
         let paths = prim.paths();
         if paths.is_empty() {
             let why = if form.kind == DrawKind::Code { form.code.shapes().err().map(|e| e.text()) } else { None };
-            self.status = why.unwrap_or_else(|| crate::i18n::tr("Type some text first.").into());
+            self.work.notices.status = why.unwrap_or_else(|| crate::i18n::tr("Type some text first.").into());
             return;
         }
         self.checkpoint();
@@ -58,7 +58,8 @@ impl App {
             if let LeftForm::Draw(f) = &mut self.left {
                 f.load_shape(&v);
             }
-            self.status = crate::i18n::tr("A rule on this shape kept its size. Change the rule's dimension, or remove the rule.").into();
+            self.work.notices.status =
+                crate::i18n::tr("A rule on this shape kept its size. Change the rule's dimension, or remove the rule.").into();
         }
     }
 
@@ -104,7 +105,7 @@ impl App {
                 .filter(|p| p.closed)
                 .collect();
             if paths.is_empty() {
-                self.status = crate::i18n::tr("Select a closed shape in the 2D view first.").into();
+                self.work.notices.status = crate::i18n::tr("Select a closed shape in the 2D view first.").into();
                 return;
             }
             self.checkpoint();

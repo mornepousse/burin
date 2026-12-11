@@ -10,7 +10,7 @@ impl App {
     pub(crate) fn text_to_curves(&mut self) {
         let texts: Vec<u64> = self.chosen_vectors().filter(|v| v.prim.is_text()).map(|v| v.id).collect();
         if texts.is_empty() {
-            self.status = crate::i18n::tr("Select a text to convert.").into();
+            self.work.notices.status = crate::i18n::tr("Select a text to convert.").into();
             return;
         }
         self.checkpoint();
@@ -36,6 +36,6 @@ impl App {
             }
         }
         self.work.selection.shapes = now_selected;
-        self.status = crate::i18n::tr("Text converted to curves: its points can be edited now.").into();
+        self.work.notices.status = crate::i18n::tr("Text converted to curves: its points can be edited now.").into();
     }
 }

@@ -20,10 +20,10 @@ impl App {
             Ok(bytes) => {
                 let text = String::from_utf8_lossy(&bytes).to_string();
                 if let Err(why) = self.import_toolpath(&name, &text) {
-                    self.message = Some(why);
+                    self.work.notices.message = Some(why);
                 }
             }
-            Err(e) => self.message = Some(tf!("Could not open {}: {e}", path.display())),
+            Err(e) => self.work.notices.message = Some(tf!("Could not open {}: {e}", path.display())),
         }
     }
 
@@ -71,7 +71,7 @@ impl App {
         self.screen = Screen::Work;
         self.right_open = true;
         self.right = RightMode::Preview;
-        self.status = if read.skipped.is_empty() {
+        self.work.notices.status = if read.skipped.is_empty() {
             tf!("{} imported. Check its tool: Burin can't read that from the file.", name)
         } else {
             tn!(

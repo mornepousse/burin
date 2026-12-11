@@ -73,7 +73,7 @@ fn carved_sample() -> App {
     a.load_sample();
     let all: Vec<usize> = (0..a.work.doc.toolpaths.len()).collect();
     a.preview(all);
-    a.message = None;
+    a.work.notices.message = None;
     a.finish_preview();
     a
 }

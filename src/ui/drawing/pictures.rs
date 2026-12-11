@@ -113,7 +113,8 @@ impl App {
                 self.work.selection.shapes.clear();
                 self.work.selection.handles_on = None;
                 self.pictures.active = i;
-                self.status = tr("Drag its middle to move the picture, a corner to size it, the round handle to turn it.").into();
+                self.work.notices.status =
+                    tr("Drag its middle to move the picture, a corner to size it, the round handle to turn it.").into();
                 return true;
             }
         }
@@ -139,14 +140,14 @@ impl App {
                 let c = [stays[0] + (middle[0] - stays[0]) * grown, stays[1] + (middle[1] - stays[1]) * grown];
                 b.width *= grown;
                 b.at = [c[0] - b.width / 2.0, c[1] - held.tall * grown / 2.0];
-                self.status = tf!("{} wide", format!("{} {}", crate::cam::toolpath::trim(b.width), self.work.doc.job.unit()));
+                self.work.notices.status = tf!("{} wide", format!("{} {}", crate::cam::toolpath::trim(b.width), self.work.doc.job.unit()));
             }
             Part::Turn => {
                 let by = crate::geom::turned_degrees(middle, held.from, now, alt);
                 // From -180 to 180, to a tenth.
                 let angle = (b.angle + by + 180.0).rem_euclid(360.0) - 180.0;
                 b.angle = (angle * 10.0).round() / 10.0;
-                self.status = tf!("Turned {:.1} degrees", b.angle);
+                self.work.notices.status = tf!("Turned {:.1} degrees", b.angle);
             }
         }
         b

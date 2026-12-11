@@ -142,21 +142,21 @@ impl App {
         let parent = path.parent().map(FilePath::to_path_buf).unwrap_or_default();
         let steps = self.carved_piece_files_as(&stem, true);
         if steps.is_empty() {
-            self.message = Some(tr("No part to export: a part is a shape cut right through by a profile.").into());
+            self.work.notices.message = Some(tr("No part to export: a part is a shape cut right through by a profile.").into());
             return;
         }
         let meshes = self.carved_piece_files_as(&stem, false);
         // A web page has no folders: there the files are downloaded one by one.
         let folder = if crate::platform::WEB { parent } else { crate::ui::pieces::unused_path(parent.join(&stem)) };
         if let Err(e) = crate::platform::create_folder(&folder) {
-            self.message = Some(tf!("Could not write {}: {e}", folder.display()));
+            self.work.notices.message = Some(tf!("Could not write {}: {e}", folder.display()));
             return;
         }
         for (files, extension) in [(&steps, "step"), (&meshes, "stl")] {
             for (file, bytes) in files {
                 let target = crate::ui::pieces::unused_path(folder.join(format!("{file}.{extension}")));
                 if let Err(e) = crate::platform::write(&target, bytes) {
-                    self.message = Some(tf!("Could not write {}: {e}", target.display()));
+                    self.work.notices.message = Some(tf!("Could not write {}: {e}", target.display()));
                     return;
                 }
             }
@@ -165,11 +165,11 @@ impl App {
         if let Some(bytes) = self.carved_assembly_step(&stem) {
             let target = crate::ui::pieces::unused_path(folder.join(format!("{stem}-{}.step", tr("assembly"))));
             if let Err(e) = crate::platform::write(&target, &bytes) {
-                self.message = Some(tf!("Could not write {}: {e}", target.display()));
+                self.work.notices.message = Some(tf!("Could not write {}: {e}", target.display()));
                 return;
             }
         }
-        self.status = tn!(
+        self.work.notices.status = tn!(
             steps.len(),
             "Exported {} part as STEP and STL, in millimetres, into {}, and as an assembly",
             "Exported {} parts as STEP and STL, in millimetres, into {}, and all of them as one assembly",

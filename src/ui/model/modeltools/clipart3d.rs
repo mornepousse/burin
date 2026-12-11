@@ -16,7 +16,7 @@ impl App {
         let empty =
             self.work.model.as_ref().is_none_or(|m| m.data.iter().all(|v| *v == 0.0)) && !self.work.doc.components.iter().any(|c| c.whole);
         if self.work.doc.components.is_empty() || empty {
-            self.message = Some(
+            self.work.notices.message = Some(
                 tr("There are no visible components. There must be shapes in the model to be able to export it as 3D clipart.").into(),
             );
             return;
@@ -34,8 +34,10 @@ impl App {
             return;
         };
         match crate::platform::write(&path, clip3d_text(&self.work.doc.components)) {
-            Ok(()) => self.status = tf!("Exported {}", path.display()),
-            Err(e) => self.message = Some(tr("Failed to write clipart data").to_string() + &format!(" ({}: {e})", path.display())),
+            Ok(()) => self.work.notices.status = tf!("Exported {}", path.display()),
+            Err(e) => {
+                self.work.notices.message = Some(tr("Failed to write clipart data").to_string() + &format!(" ({}: {e})", path.display()))
+            }
         }
     }
 

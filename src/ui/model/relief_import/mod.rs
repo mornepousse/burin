@@ -85,7 +85,7 @@ impl App {
             (form.at, form.width, form.base, form.combine) = (map.at, wide, c.base, c.combine);
             form.height = c.height / how.size[2].max(crate::geom::SAME) * view.size[2];
             form.smooth = how.smooth;
-            self.status = tr("This file has been brought in before: the form starts with the same settings.").into();
+            self.work.notices.status = tr("This file has been brought in before: the form starts with the same settings.").into();
         }
         how.size = view.size;
         form.file = how;
@@ -107,7 +107,7 @@ impl App {
         let view = match view {
             Ok(v) => v,
             Err(why) => {
-                self.message = Some(why);
+                self.work.notices.message = Some(why);
                 return;
             }
         };
@@ -123,7 +123,7 @@ impl App {
         c.paths = vec![Outline::closed(rect(mid, width, tall, 0.0))];
         c.height *= scale(2);
         c.file = Some(Box::new(ModelFile { size: view.size, ..*how }));
-        self.status = tf!("{} read again from its file.", c.name);
+        self.work.notices.status = tf!("{} read again from its file.", c.name);
         self.work.model_dirty = true;
         self.work.dirty = true;
     }
@@ -140,7 +140,7 @@ impl App {
             return;
         };
         if let Err(why) = self.open_model_file(&file) {
-            self.message = Some(why);
+            self.work.notices.message = Some(why);
         }
     }
 
@@ -156,7 +156,7 @@ impl App {
         };
         match Image::load(&file) {
             Ok(img) => self.open_relief_picture(short_name(&file), &img),
-            Err(why) => self.message = Some(why),
+            Err(why) => self.work.notices.message = Some(why),
         }
     }
 
@@ -228,7 +228,7 @@ impl App {
         self.carve.sim = None;
         self.view3d = true;
         self.left = LeftForm::None;
-        self.status = tf!("Added {} as a 3D shape.", f.name);
+        self.work.notices.status = tf!("Added {} as a 3D shape.", f.name);
     }
 }
 

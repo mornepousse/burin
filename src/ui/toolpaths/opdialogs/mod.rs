@@ -104,7 +104,7 @@ impl App {
                 crate::i18n::tr("Check that a sacrificial board is under the material and can take this depth. Without one, the tool can damage the machine bed. If there is one, enter its thickness in the job's settings."),
             )
         };
-        self.message = Some(format!("{heading}\n\n{sizes}\n\n{}\n\n{advice}", list.join("\n")));
+        self.work.notices.message = Some(format!("{heading}\n\n{sizes}\n\n{}\n\n{advice}", list.join("\n")));
     }
 
     fn through_window(&mut self, ctx: &egui::Context) {

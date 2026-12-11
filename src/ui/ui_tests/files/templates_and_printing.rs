@@ -58,13 +58,13 @@ fn a_template_asks_about_layers_this_job_does_not_have() {
             break;
         }
     }
-    assert!(!other.state().work.doc.toolpaths[0].moves.is_empty(), "{}", other.state().status);
+    assert!(!other.state().work.doc.toolpaths[0].moves.is_empty(), "{}", other.state().work.notices.status);
 
     // Taking away what lacks a layer can leave nothing, and says so.
     let mut other = start();
     click(&mut other, "Remove their toolpaths");
     assert!(other.state().work.doc.toolpaths.is_empty());
-    assert!(other.state().message.as_ref().unwrap().contains("No toolpaths were left"));
+    assert!(other.state().work.notices.message.as_ref().unwrap().contains("No toolpaths were left"));
 
     // As they are: no shapes yet, to be chosen by editing.
     let mut other = start();
@@ -75,7 +75,7 @@ fn a_template_asks_about_layers_this_job_does_not_have() {
     other.state_mut().recalculate_all();
     other.run();
     assert!(other.state().work.doc.toolpaths[0].moves.is_empty());
-    assert!(other.state().status.contains("can't follow the drawing"), "{}", other.state().status);
+    assert!(other.state().work.notices.status.contains("can't follow the drawing"), "{}", other.state().work.notices.status);
 }
 
 #[test]

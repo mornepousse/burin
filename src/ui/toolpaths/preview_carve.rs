@@ -10,7 +10,7 @@ impl App {
 
     pub(crate) fn preview(&mut self, queue: Vec<usize>) {
         if queue.is_empty() {
-            self.status = crate::i18n::tr("Create a toolpath first.").into();
+            self.work.notices.status = crate::i18n::tr("Create a toolpath first.").into();
             return;
         }
         // A toolpath made before the material got thinner would go through it now.
@@ -155,7 +155,7 @@ impl App {
         let top: Vec<usize> = (0..self.work.doc.toolpaths.len()).filter(|&i| self.work.doc.toolpaths[i].face == face).collect();
         let bottom: Vec<usize> = (0..self.work.doc.toolpaths.len()).filter(|&i| self.work.doc.toolpaths[i].face != face).collect();
         if top.is_empty() && bottom.is_empty() {
-            self.status = crate::i18n::tr("Create a toolpath first.").into();
+            self.work.notices.status = crate::i18n::tr("Create a toolpath first.").into();
             return;
         }
         let points = self.sim_points();

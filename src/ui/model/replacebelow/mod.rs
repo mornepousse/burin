@@ -62,14 +62,14 @@ impl App {
             (Some(i), n) if i < n => i,
             (_, 1) => 0,
             _ => {
-                self.message = Some(tr("Choose a component in the Modeling tab first.").into());
+                self.work.notices.message = Some(tr("Choose a component in the Modeling tab first.").into());
                 return;
             }
         };
         let heights = self.component_grid(comp);
         let top = heights.max() as f64;
         if top <= 0.0 {
-            self.message = Some(tr("The chosen component has nothing in it.").into());
+            self.work.notices.message = Some(tr("The chosen component has nothing in it.").into());
             return;
         }
         self.work.selection.component = Some(comp);
@@ -84,7 +84,7 @@ impl App {
             held: None,
         });
         self.replace_below_now();
-        self.status = tr("Drag the plane in the 3D view, or double-click the height to cut at.").into();
+        self.work.notices.status = tr("Drag the plane in the 3D view, or double-click the height to cut at.").into();
     }
 
     /// Whether the component is still the one the window works on.
@@ -142,7 +142,7 @@ impl App {
         if let Under::Component(i) = r.with {
             if let Some(o) = self.work.doc.components.get_mut(i) {
                 o.visible = false;
-                self.status = tf!("{} is now part of it, and hidden on its own.", o.name);
+                self.work.notices.status = tf!("{} is now part of it, and hidden on its own.", o.name);
             }
         }
         self.work.dirty = true;

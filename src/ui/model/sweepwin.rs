@@ -47,29 +47,30 @@ impl App {
     /// sections, and where two sweeps meet the higher wins.
     pub(crate) fn two_rail_sweep(&mut self, form: &SweepForm) -> bool {
         if form.rails.len() < 2 {
-            self.message = Some(tr("Choose two or more vectors as rails, in left and right pairs, in order.").into());
+            self.work.notices.message = Some(tr("Choose two or more vectors as rails, in left and right pairs, in order.").into());
             return false;
         }
         if form.rails.len() % 2 == 1 {
-            self.message = Some(tr("Rails go in left and right pairs, in order: choose an even number of them.").into());
+            self.work.notices.message = Some(tr("Rails go in left and right pairs, in order: choose an even number of them.").into());
             return false;
         }
         let pairs: Vec<(Path, Path)> =
             form.rails.chunks(2).filter_map(|c| Some((self.first_path(c[0])?, self.first_path(c[1])?))).collect();
         if pairs.is_empty() {
-            self.message = Some(tr("Choose two or more vectors as rails, in left and right pairs, in order.").into());
+            self.work.notices.message = Some(tr("Choose two or more vectors as rails, in left and right pairs, in order.").into());
             return false;
         }
         let sections: Vec<Path> = form.sections.iter().filter_map(|id| self.first_path(*id)).collect();
         if sections.is_empty() {
-            self.message = Some(tr("No cross section is attached to the rails: choose an open vector as the cross section, last.").into());
+            self.work.notices.message =
+                Some(tr("No cross section is attached to the rails: choose an open vector as the cross section, last.").into());
             return false;
         }
         let j = &self.work.doc.job;
         let like = Grid::new(j.width, j.height, j.points(), 0.0);
         let Some(grid) = highest_of_sweeps(&pairs, &sections, form, &like) else { return false };
         let Some((surface, top)) = crate::ui::model::modeltools::surface_from(&grid) else {
-            self.message = Some(tr("Failed to create sweep shape data").into());
+            self.work.notices.message = Some(tr("Failed to create sweep shape data").into());
             return false;
         };
         self.checkpoint();
@@ -134,7 +135,7 @@ impl App {
             if self.work.selection.shapes.len() == 2 && form.rails.len() % 2 == 0 {
                 form.rails.extend_from_slice(&self.work.selection.shapes);
             } else {
-                self.message = Some(tr("Choose exactly two shapes: the left rail, then the right one.").into());
+                self.work.notices.message = Some(tr("Choose exactly two shapes: the left rail, then the right one.").into());
             }
         }
         if apply {
@@ -230,7 +231,7 @@ impl App {
         // The checks, in order: rails first, then a cross
         // section.
         if rails.is_empty() {
-            self.message = Some(tr("Choose one or more vectors as rails.").into());
+            self.work.notices.message = Some(tr("Choose one or more vectors as rails.").into());
             return false;
         }
         // With no cross section the one chosen component is used instead.
@@ -242,7 +243,7 @@ impl App {
             match self.work.selection.component.filter(|c| *c < self.work.doc.components.len()).and_then(|c| Piece::from_grid(sampled(c))) {
                 Some(p) => Some(p),
                 None => {
-                    self.message =
+                    self.work.notices.message =
                         Some(tr("No cross section is attached to the rails: choose an open vector as the cross section, last.").into());
                     return false;
                 }
@@ -254,7 +255,7 @@ impl App {
         let like = Grid::new(j.width, j.height, j.points(), 0.0);
         let Some(grid) = extrude_with(&rails, &sections, piece.as_ref(), form, &like) else { return false };
         let Some((surface, top)) = crate::ui::model::modeltools::surface_from(&grid) else {
-            self.message = Some(tr("Failed to create sweep shape data").into());
+            self.work.notices.message = Some(tr("Failed to create sweep shape data").into());
             return false;
         };
         self.checkpoint();

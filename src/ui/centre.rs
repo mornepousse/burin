@@ -69,7 +69,7 @@ impl App {
         self.work.selection.toolpath = None;
         self.carve.sim = None;
         self.carve.floor = None;
-        self.status =
+        self.work.notices.status =
             if face == 0 { crate::i18n::tr("Working on the top side.") } else { crate::i18n::tr("Working on the bottom side.") }.into();
     }
 
@@ -99,7 +99,7 @@ impl App {
         self.carve.sim = None;
         self.carve.floor = None;
         self.work.dirty = true;
-        self.status = crate::i18n::tr("The two faces have been swapped.").into();
+        self.work.notices.status = crate::i18n::tr("The two faces have been swapped.").into();
     }
 
     /// Change flip direction: the bottom side's shapes are drawn as seen once the block is turned
@@ -378,14 +378,14 @@ impl App {
 
     /// The message to read and close with OK, in the middle of the window.
     fn message_window(&mut self, ctx: &egui::Context) {
-        if let Some(text) = self.message.clone() {
+        if let Some(text) = self.work.notices.message.clone() {
             egui::Window::new("Burin").collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(
                 ctx,
                 |ui| {
                     ui.label(text);
                     ui.vertical_centered(|ui| {
                         if primary(ui, "OK", 74.0).clicked() {
-                            self.message = None;
+                            self.work.notices.message = None;
                         }
                     });
                 },

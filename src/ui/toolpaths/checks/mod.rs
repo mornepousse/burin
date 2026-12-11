@@ -67,8 +67,8 @@ impl App {
     pub(in crate::ui::toolpaths) fn warn_of_codes(&mut self) {
         let Some(tp) = self.work.selection.toolpath.and_then(|i| self.work.doc.toolpaths.get(i)) else { return };
         let spoilt = check_codes(&self.work.doc, tp).into_iter().find(|found| found.level == Level::Danger);
-        if let Some(found) = spoilt.filter(|_| self.message.is_none()) {
-            self.message = Some(found.text);
+        if let Some(found) = spoilt.filter(|_| self.work.notices.message.is_none()) {
+            self.work.notices.message = Some(found.text);
         }
     }
 }

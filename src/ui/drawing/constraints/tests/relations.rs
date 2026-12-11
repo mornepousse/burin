@@ -167,7 +167,7 @@ fn impossible_rules_are_refused_and_change_nothing() {
     assert!(!a.add_constraint(Kind::Coincident, vec![Elem::Centre { v: d1 }, Elem::Centre { v: d2 }]));
     assert_eq!(a.work.doc.constraints.len(), count);
     assert!((circle_of(&a, d2).0[0] - 6.0).abs() < 1e-6);
-    assert!(a.status.contains("can't hold"));
+    assert!(a.work.notices.status.contains("can't hold"));
 }
 
 #[test]

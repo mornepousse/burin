@@ -47,7 +47,7 @@ fn nesting_and_spacing_count_a_piece_once() {
     h.state_mut().apply_xform();
     h.run();
     assert!((left_of(&h, hole) - left_of(&h, outline) - apart).abs() < 1e-9, "a piece isn't pulled apart");
-    assert!(h.state().status.contains('2'), "two parts: {}", h.state().status);
+    assert!(h.state().work.notices.status.contains('2'), "two parts: {}", h.state().work.notices.status);
     // Three holes of one piece are spaced inside it.
     let (mut h, outline, hole, _) = sheet_with_a_piece();
     let add = |h: &mut Harness<'static, App>, x: f64| {
@@ -88,10 +88,10 @@ fn nesting_more_than_fits_adds_sheets() {
     h.state_mut().apply_xform();
     h.run();
     let doc = &h.state().work.doc;
-    assert!(doc.sheets().count() >= 2, "{}", h.state().status);
+    assert!(doc.sheets().count() >= 2, "{}", h.state().work.notices.status);
     let on_second = doc.vectors.iter().filter(|v| v.sheet == 1).count();
     assert!(on_second > 0 && on_second < 12);
-    assert!(h.state().status.contains("sheets"), "{}", h.state().status);
+    assert!(h.state().work.notices.status.contains("sheets"), "{}", h.state().work.notices.status);
     // Every part sits inside the sheet, whichever it is on.
     for v in &doc.vectors {
         let (lo, hi) = crate::geom::bbox(&v.paths).unwrap();
@@ -137,7 +137,7 @@ fn nesting_may_turn_parts() {
     }
     h.state_mut().apply_xform();
     h.run();
-    assert!(inside(&h), "{}", h.state().status);
+    assert!(inside(&h), "{}", h.state().work.notices.status);
     assert_eq!(h.state().work.doc.sheets().count(), 1);
     for v in &h.state().work.doc.vectors {
         let (lo, hi) = crate::geom::bbox(&v.paths).unwrap();
@@ -209,7 +209,7 @@ fn nesting_puts_small_parts_in_holes() {
             assert!(a.1[0] <= b.0[0] || b.1[0] <= a.0[0] || a.1[1] <= b.0[1] || b.1[1] <= a.0[1], "overlap");
         }
     }
-    assert!(h.state().status.contains('4'), "{}", h.state().status);
+    assert!(h.state().work.notices.status.contains('4'), "{}", h.state().work.notices.status);
 }
 
 /// "Last vector is nest boundary": the parts go inside the last shape chosen, which stays put.
@@ -244,7 +244,7 @@ fn nesting_fills_a_chosen_outline() {
             assert!((c[0] - 5.0).hypot(c[1] - 4.5) <= 3.5, "inside the circle: {c:?}");
         }
     }
-    assert!(h.state().status.contains("outline"), "{}", h.state().status);
+    assert!(h.state().work.notices.status.contains("outline"), "{}", h.state().work.notices.status);
 }
 
 /// A turn step of 0 means no turning: such a part gets a full turn.
@@ -293,7 +293,7 @@ fn nesting_by_shape_fits_triangles_together() {
     assert!(h.state().work.doc.sheets().count() > 1, "by their boxes they need two sheets");
     make(&mut h, true);
     let doc = &h.state().work.doc;
-    assert_eq!(doc.sheets().count(), 1, "{}", h.state().status);
+    assert_eq!(doc.sheets().count(), 1, "{}", h.state().work.notices.status);
     let shapes: Vec<&crate::geom::Path> = doc.vectors.iter().map(|v| &v.paths[0]).collect();
     let near = |p: [f64; 2], path: &crate::geom::Path| {
         path.segments()
@@ -330,7 +330,7 @@ fn nesting_leaves_open_lines_alone() {
     h.state_mut().work.selection.shapes = vec![line];
     h.state_mut().start_xform(Xform::Nest);
     h.state_mut().apply_xform();
-    assert!(h.state().status.contains("No suitable parts"), "{}", h.state().status);
+    assert!(h.state().work.notices.status.contains("No suitable parts"), "{}", h.state().work.notices.status);
     let square =
         h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 1.0, 1.0, 0.0))], Prim::Free);
     h.state_mut().work.selection.shapes = vec![line, square];
@@ -355,7 +355,7 @@ fn nesting_makes_the_copies_each_part_asks_for() {
     h.state_mut().start_xform(Xform::Nest);
     h.state_mut().apply_xform();
     let doc = &h.state().work.doc;
-    assert_eq!(doc.vectors.len(), 3, "{}", h.state().status);
+    assert_eq!(doc.vectors.len(), 3, "{}", h.state().work.notices.status);
     assert!(doc.nest_copies.is_empty(), "the count goes back to one");
     let boxes: Vec<_> = doc.vectors.iter().map(|v| crate::geom::bbox(&v.paths).unwrap()).collect();
     for i in 0..3 {
@@ -378,7 +378,7 @@ fn nesting_makes_the_copies_each_part_asks_for() {
         f.into_boundary = true;
     }
     h.state_mut().apply_xform();
-    assert!(h.state().status.contains("open lines"), "{}", h.state().status);
+    assert!(h.state().work.notices.status.contains("open lines"), "{}", h.state().work.notices.status);
 }
 
 /// The copies box shows the count the chosen shapes share, and stays empty when they differ.
@@ -412,7 +412,7 @@ fn nesting_fills_the_room_left_with_copies() {
         h.state_mut().apply_xform();
         let n = none_overlap(h.state(), 0);
         // The sheet is 10 by 10; a square takes 1.25 with its gap, the big one 6.25.
-        assert!((20..=40).contains(&n), "by shape {by_shape}: {n} on the sheet, {}", h.state().status);
+        assert!((20..=40).contains(&n), "by shape {by_shape}: {n} on the sheet, {}", h.state().work.notices.status);
         assert_eq!(h.state().work.doc.sheets().count(), 1);
         assert!(h.state().work.doc.nest_fill.is_empty(), "asked for once");
     }
@@ -438,7 +438,7 @@ fn nesting_goes_on_the_sheet_chosen_and_keeps_clear_of_what_is_there() {
         let f = nest_form(&mut h);
         (f.nest.sheet, f.nest.around, f.by_shape, f.nest_turn) = (OnSheet::Number(1), true, by_shape, false);
         h.state_mut().apply_xform();
-        assert_eq!(none_overlap(h.state(), 1), 4, "by shape {by_shape}: {}", h.state().status);
+        assert_eq!(none_overlap(h.state(), 1), 4, "by shape {by_shape}: {}", h.state().work.notices.status);
         assert_eq!(h.state().work.doc.active_sheet, 1, "the sheet filled is the one shown");
         assert_eq!(h.state().work.selection.shapes.len(), 3);
         // On a new sheet.

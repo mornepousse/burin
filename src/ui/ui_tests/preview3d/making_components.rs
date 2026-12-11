@@ -63,7 +63,7 @@ fn a_vector_is_spun_into_a_component() {
     assert!((c.height - 0.3).abs() < 1e-3, "scaled to the height asked: {}", c.height);
     app.work.selection.shapes.clear();
     assert!(!app.turn_spin(form));
-    assert!(app.message.is_some());
+    assert!(app.work.notices.message.is_some());
 }
 
 #[test]
@@ -85,7 +85,7 @@ fn draft_is_added_as_a_new_component() {
     app.work.model_dirty = true;
     app.model_tools.draft = None;
     app.open_draft_model();
-    assert!(app.model_tools.draft.is_none() && app.message.is_some());
+    assert!(app.model_tools.draft.is_none() && app.work.notices.message.is_some());
 }
 
 #[test]
@@ -97,7 +97,7 @@ fn a_component_is_made_from_the_carve_preview() {
     app.work.doc.components.clear();
     app.work.model_dirty = true;
     assert!(!app.component_from_preview(), "no preview yet");
-    assert!(app.message.take().is_some());
+    assert!(app.work.notices.message.take().is_some());
     let j = app.work.doc.job.clone();
     let mut sim = crate::model3d::relief::Sim::new(j.width, j.height, j.thickness, 40_000);
     let g = &mut sim.grid;
@@ -113,7 +113,7 @@ fn a_component_is_made_from_the_carve_preview() {
     // The model's zero at the material's top: everything carved is below it.
     app.work.doc.machine = app.work.doc.machine.with_gap_below(None).with_gap_above(0.0);
     assert!(!app.component_from_preview());
-    assert!(app.message.take().is_some());
+    assert!(app.work.notices.message.take().is_some());
     // Its zero 0.1 above the bottom: the pocket floor stands 0.1 above it, the uncut top is left out.
     app.work.doc.machine = app.work.doc.machine.with_gap_below(Some(0.1));
     assert!(app.component_from_preview());
@@ -134,7 +134,7 @@ fn an_offset_model_is_added_as_a_new_component() {
     app.open_offset_model();
     assert_eq!(app.model_tools.offset.map(|f| f.distance), Some(crate::ui::model::modeltools::OFFSET_DISTANCE_INCH), "inches at first");
     assert!(!app.offset_model(2.0), "more than 10% of 10 inches");
-    assert!(app.message.take().unwrap().contains("10%"));
+    assert!(app.work.notices.message.take().unwrap().contains("10%"));
     let top = app.model_top().unwrap();
     assert!(app.offset_model(0.125));
     assert_eq!(app.work.doc.components.len(), comps + 1);
@@ -149,7 +149,7 @@ fn an_offset_model_is_added_as_a_new_component() {
     app.work.model_dirty = true;
     app.model_tools.offset = None;
     app.open_offset_model();
-    assert!(app.model_tools.offset.is_none() && app.message.is_some(), "nothing to offset");
+    assert!(app.model_tools.offset.is_none() && app.work.notices.message.is_some(), "nothing to offset");
 }
 
 /// Two Rail Sweep: the first two chosen shapes are the rails, the open ones after them the cross
@@ -200,14 +200,14 @@ fn a_section_extruded_along_a_rail_makes_a_component() {
 fn extrude_checks_rails_then_section_and_uses_every_path() {
     let mut h = job_with_square([5.0, 5.0]);
     h.state_mut().extrude(&crate::model3d::sweep::ExtrudeForm::default());
-    assert!(h.state().message.as_deref().unwrap().contains("rails"));
+    assert!(h.state().work.notices.message.as_deref().unwrap().contains("rails"));
     let two = h.state_mut().work.doc.add_vector(
         vec![crate::geom::Path::open(vec![[1.0, 2.0], [9.0, 2.0]]), crate::geom::Path::open(vec![[1.0, 8.0], [9.0, 8.0]])],
         Prim::Free,
     );
     let form = crate::model3d::sweep::ExtrudeForm { rails: vec![two], ..Default::default() };
     assert!(!h.state_mut().extrude(&form));
-    assert!(h.state().message.as_deref().unwrap().contains("cross section"));
+    assert!(h.state().work.notices.message.as_deref().unwrap().contains("cross section"));
     let bump = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[0.0, 0.0], [0.5, 0.3], [1.0, 0.0]])], Prim::Free);
     assert!(h.state_mut().extrude(&crate::model3d::sweep::ExtrudeForm { sections: vec![bump], ..form }));
     h.state_mut().refresh_model();
@@ -258,7 +258,7 @@ fn two_rail_sweep_sweeps_every_pair_of_rails() {
     let section = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[0.0, 0.0], [0.5, 0.3], [1.0, 0.0]])], Prim::Free);
     let mut form = crate::model3d::sweep::SweepForm { rails: vec![l1, r1, l2], sections: vec![section], ..Default::default() };
     assert!(!h.state_mut().two_rail_sweep(&form));
-    assert!(h.state().message.as_deref().unwrap().contains("pairs"));
+    assert!(h.state().work.notices.message.as_deref().unwrap().contains("pairs"));
     form.rails.push(r2);
     assert!(h.state_mut().two_rail_sweep(&form));
     h.state_mut().refresh_model();

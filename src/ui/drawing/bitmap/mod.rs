@@ -134,7 +134,7 @@ impl App {
                     self.pictures.pixels.insert(file.clone(), img);
                 }
                 Err(_) => {
-                    self.status = tf!("The picture {file} can't be found.");
+                    self.work.notices.status = tf!("The picture {file} can't be found.");
                     self.pictures.missing.insert(file);
                     return None;
                 }

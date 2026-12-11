@@ -520,7 +520,7 @@ mod tests {
             a.calculate_op();
             assert_eq!(a.work.doc.toolpaths.len(), 1, "only the carving is kept ({says})");
             assert_eq!(a.work.doc.toolpaths[0].op.kind, OpKind::VCarve);
-            let note = a.message.clone().unwrap_or_default();
+            let note = a.work.notices.message.clone().unwrap_or_default();
             assert!(note.contains(says), "{note}");
         }
     }

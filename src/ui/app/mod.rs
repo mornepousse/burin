@@ -16,9 +16,11 @@ pub(super) use crate::ui::drawing::selection_edit::*;
 #[allow(unused_imports)]
 pub(super) use crate::ui::files::project_io::*;
 
+pub(super) use notices::Notices;
 pub(super) use selection::Selection;
 pub(super) use work::Work;
 
+mod notices;
 mod selection;
 mod work;
 
@@ -68,7 +70,6 @@ pub(super) struct App {
     pub clipboard_out: Option<String>,
     /// What Burin last put on the computer's clipboard, to tell its own copy from another program's.
     pub clipboard_sent: Option<String>,
-    pub status: String,
     /// The tool list's window, and choosing a tool in it.
     pub tool_list: ToolListState,
     /// The post processors: the formats machine files are written in.
@@ -132,7 +133,6 @@ pub(super) struct App {
     /// The windows that work on toolpaths already made: merging, copying, templates.
     pub tp_tools: crate::ui::toolpaths::templates::ToolpathToolsState,
     pub show_advanced: bool,
-    pub message: Option<String>,
     /// Waiting for an answer about unsaved work before doing this.
     pub leave: Option<Leave>,
 
@@ -247,7 +247,6 @@ impl Default for App {
             clipboard: Vec::new(),
             clipboard_out: None,
             clipboard_sent: None,
-            status: crate::i18n::tr("Ready").into(),
             tool_list: Default::default(),
             posts: Default::default(),
             machines: Default::default(),
@@ -281,7 +280,6 @@ impl Default for App {
             no_go_open: false,
             tp_tools: Default::default(),
             show_advanced: true,
-            message: None,
             measure: Default::default(),
             circle_use_dia: false,
             draw_memory: Vec::new(),

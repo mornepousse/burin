@@ -10,7 +10,7 @@ impl App {
     /// Emboss Component: the chosen component, flattened to the shape of its slopes.
     pub(crate) fn open_emboss(&mut self) {
         if self.work.selection.component.is_none_or(|i| i >= self.work.doc.components.len()) {
-            self.message = Some(tr("Choose the component to emboss in the Modeling tab.").into());
+            self.work.notices.message = Some(tr("Choose the component to emboss in the Modeling tab.").into());
             return;
         }
         self.model_tools.emboss = Some(EmbossForm::default());
@@ -21,13 +21,13 @@ impl App {
         let grid = self.component_grid(i);
         let (lo, hi) = grid.data.iter().filter(|h| **h != 0.0).fold((f32::MAX, f32::MIN), |(l, h), v| (l.min(*v), h.max(*v)));
         if lo > hi {
-            self.message = Some(tr("The chosen component has nothing in it to emboss.").into());
+            self.work.notices.message = Some(tr("The chosen component has nothing in it to emboss.").into());
             return false;
         }
         let grids = emboss_grids(&grid);
         let out = emboss_heights(&grids, &grid, form, lo.min(0.0) as f64, hi as f64);
         let Some((surface, top)) = surface_from(&out) else {
-            self.message = Some(tr("The chosen component has nothing in it to emboss.").into());
+            self.work.notices.message = Some(tr("The chosen component has nothing in it to emboss.").into());
             return false;
         };
         self.checkpoint();

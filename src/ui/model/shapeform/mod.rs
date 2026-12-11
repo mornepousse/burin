@@ -77,7 +77,7 @@ impl App {
             {
                 match self.drawn_curve() {
                     Some(curve) => self.make_shape(Profile::Round, Some(curve)),
-                    None => self.status = tr("Select the closed shape, and an open line for its section.").into(),
+                    None => self.work.notices.status = tr("Select the closed shape, and an open line for its section.").into(),
                 }
             }
         });

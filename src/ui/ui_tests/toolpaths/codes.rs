@@ -35,9 +35,9 @@ fn danger(remark: CodeRemark) -> (Level, String) {
 fn a_tool_too_wide_for_a_code_is_pointed_out() {
     let mut a = job_with("A-0001");
     assert_eq!(pocketed(&mut a, 1.6), [danger(CodeRemark::TooFine)]);
-    assert_eq!(a.message.take().as_deref(), Some(CodeRemark::TooFine.text()));
+    assert_eq!(a.work.notices.message.take().as_deref(), Some(CodeRemark::TooFine.text()));
     assert_eq!(pocketed(&mut a, 1.0), [], "a small tool finishes what the large one left");
-    assert_eq!(a.message, None);
+    assert_eq!(a.work.notices.message, None);
     assert_eq!(check_codes(&a.work.doc, &a.work.doc.toolpaths[0]), [], "and nothing is said of the large one now");
 }
 
@@ -45,7 +45,7 @@ fn a_tool_too_wide_for_a_code_is_pointed_out() {
 fn a_mark_left_in_a_code_is_pointed_out() {
     let mut a = job_with("A-{a}");
     assert_eq!(pocketed(&mut a, 1.0), [danger(CodeRemark::Unfilled)]);
-    assert_eq!(a.message.as_deref(), Some(CodeRemark::Unfilled.text()));
+    assert_eq!(a.work.notices.message.as_deref(), Some(CodeRemark::Unfilled.text()));
 }
 
 /// Made smaller in a group, or mirrored: the code as it stands is what is looked at.

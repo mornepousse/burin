@@ -28,7 +28,7 @@ impl App {
                     let reach = (8.0 / self.view2d.scale) as f64;
                     self.measure.inspected = edge_near(self, self.to_world(p), reach);
                     if self.measure.inspected.is_none() {
-                        self.status = tr("Click on the line of a shape.").into();
+                        self.work.notices.status = tr("Click on the line of a shape.").into();
                     }
                 }
             }
@@ -42,7 +42,7 @@ impl App {
             self.measure.line = Some((start, now));
             let d = (now[0] - start[0]).hypot(now[1] - start[1]);
             let angle = (now[1] - start[1]).atan2(now[0] - start[0]).to_degrees();
-            self.status = tf!("Distance {:.4} {}, angle {angle:.1} degrees", d, self.work.doc.job.unit());
+            self.work.notices.status = tf!("Distance {:.4} {}, angle {angle:.1} degrees", d, self.work.doc.job.unit());
         }
         // A click without moving is no drag: it counts as a press where it was.
         let press = press.or_else(|| response.clicked().then_some(pointer).flatten());
@@ -54,7 +54,7 @@ impl App {
                     self.measure.line = Some((at, at));
                     self.measure.pending = true;
                     self.measure.press = Some(p);
-                    self.status = tr("Click the second point. Escape starts again.").into();
+                    self.work.notices.status = tr("Click the second point. Escape starts again.").into();
                 }
             }
         }
@@ -73,7 +73,7 @@ impl App {
         self.measure.press = None;
         let d = (end[0] - start[0]).hypot(end[1] - start[1]);
         let angle = (end[1] - start[1]).atan2(end[0] - start[0]).to_degrees();
-        self.status = tf!("Distance {:.4} {}, angle {angle:.1} degrees", d, self.work.doc.job.unit());
+        self.work.notices.status = tf!("Distance {:.4} {}, angle {angle:.1} degrees", d, self.work.doc.job.unit());
         if self.measure.mode == MeasureMode::Section {
             self.make_section(start, end);
         }
@@ -85,7 +85,7 @@ impl App {
             self.refresh_model();
         }
         let Some(grid) = self.work.model.as_ref() else {
-            self.status = tr("There is no 3D model to cut through.").into();
+            self.work.notices.status = tr("There is no 3D model to cut through.").into();
             return;
         };
         let Some(path) = section_path(grid, a, b) else { return };
@@ -93,7 +93,7 @@ impl App {
         self.checkpoint();
         let id = self.work.doc.add_vector(vec![path], Prim::Free);
         self.work.selection.shapes = vec![id];
-        self.status = tf!(
+        self.work.notices.status = tf!(
             "Drew the model's section: {} long, {} high at most.",
             crate::cam::toolpath::trim((b[0] - a[0]).hypot(b[1] - a[1])),
             crate::cam::toolpath::trim(high)

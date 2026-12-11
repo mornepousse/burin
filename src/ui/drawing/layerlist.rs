@@ -255,7 +255,7 @@ impl App {
         let (layers, shapes) = (count - kept.len(), before - self.work.doc.vectors.len());
         let layers = tn!(layers, "{layers} layer", "{layers} layers");
         let shapes = tn!(shapes, "{shapes} shape", "{shapes} shapes");
-        self.status = tf!("Deleted: {layers}, {shapes}");
+        self.work.notices.status = tf!("Deleted: {layers}, {shapes}");
     }
 
     /// Copies a layer with all its shapes just below it in the list; the copies are selected and the

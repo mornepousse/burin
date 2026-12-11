@@ -62,7 +62,7 @@ fn a_component_is_smoothed_and_baked() {
     // With nothing selected, it says so.
     app.work.selection.component = None;
     assert!(!app.smooth_component(Default::default()));
-    assert!(app.message.is_some());
+    assert!(app.work.notices.message.is_some());
 }
 
 #[test]
@@ -107,7 +107,7 @@ fn the_model_is_sliced_into_hidden_components_and_boundaries() {
     // As thick as the model: nothing to slice.
     app.work.doc.job.thickness = top + 0.1;
     app.open_slice_model();
-    assert!(app.model_tools.slice.is_none() && app.message.take().is_some());
+    assert!(app.model_tools.slice.is_none() && app.work.notices.message.take().is_some());
     app.work.doc.job.thickness = top / 2.5;
     app.open_slice_model();
     let form = app.model_tools.slice.clone().expect("the form opens");
@@ -143,19 +143,19 @@ fn a_component_is_split_in_two_by_a_vector() {
     app.work.selection.component = Some(1);
     app.work.selection.shapes = Vec::new();
     app.split_component();
-    assert!(app.message.take().is_some());
+    assert!(app.work.notices.message.take().is_some());
     assert_eq!(app.work.doc.components.len(), comps);
     // A line that misses it makes nothing.
     let aside = app.work.doc.add_vector(vec![crate::geom::Path { pts: vec![[0.5, 0.5], [0.5, 9.5]], closed: false }], Prim::Free);
     app.work.selection.shapes = vec![aside];
     app.split_component();
-    assert!(app.message.take().is_some(), "not two areas");
+    assert!(app.work.notices.message.take().is_some(), "not two areas");
     // An open line straight across the disc: a left part and a right one.
     let line = app.work.doc.add_vector(vec![crate::geom::Path { pts: vec![[5.0, 2.0], [5.0, 9.9]], closed: false }], Prim::Free);
     app.work.selection.shapes = vec![line];
     let before = height(app, 1, left);
     app.split_component();
-    assert!(app.message.is_none(), "{:?}", app.message);
+    assert!(app.work.notices.message.is_none(), "{:?}", app.work.notices.message);
     assert_eq!(app.work.doc.components.len(), comps + 1);
     let (a, b) = (height(app, 1, left), height(app, 1, right));
     let (c, d) = (height(app, 2, left), height(app, 2, right));

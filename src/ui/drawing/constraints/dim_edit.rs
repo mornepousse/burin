@@ -33,7 +33,7 @@ impl App {
     pub(crate) fn make_dimension(&mut self, picks: &[Elem], mode: DimMode) -> bool {
         let Some((kind, items)) = dimension_for(picks, mode) else {
             if picks.len() == 1 {
-                self.status = crate::i18n::tr("Pick a second point to measure to.").into();
+                self.work.notices.status = crate::i18n::tr("Pick a second point to measure to.").into();
             }
             return false;
         };
@@ -66,7 +66,7 @@ impl App {
         let made = self.work.doc.variables.create_missing(&self.work.doc.job, sum, value);
         if !made.is_empty() {
             self.work.dirty = true;
-            self.status = tf!("New document variable: {}", made.join(", "));
+            self.work.notices.status = tf!("New document variable: {}", made.join(", "));
         }
     }
 
@@ -94,7 +94,7 @@ impl App {
         let Some(kind) = self.work.doc.constraints.get(i).map(|c| c.kind) else { return false };
         let lowest = if kind == Kind::Angle { 0.0 } else { 1e-6 };
         if !value.is_finite() || value < lowest {
-            self.status = crate::i18n::tr("A dimension needs a value above zero.").into();
+            self.work.notices.status = crate::i18n::tr("A dimension needs a value above zero.").into();
             return false;
         }
         // Try it on a copy first: a value the other rules can't allow is simply refused.
@@ -105,7 +105,7 @@ impl App {
         let pins = self.current_pins();
         self.dim.anchor = saved;
         if !solve(&mut trial, &pins) && !solve(&mut trial, &Pins::default()) {
-            self.status =
+            self.work.notices.status =
                 tf!("{} can't be {} with the other rules. Remove a rule to free it.", kind.name(), crate::cam::toolpath::trim(value));
             return false;
         }
@@ -152,7 +152,7 @@ impl App {
                 self.dim.error = None;
                 self.dim.just_made = false;
                 self.do_undo();
-                self.status = crate::i18n::tr("Dimension cancelled.").into();
+                self.work.notices.status = crate::i18n::tr("Dimension cancelled.").into();
             } else {
                 done = Some(false);
             }
@@ -227,7 +227,7 @@ impl App {
                 self.dim.error = None;
                 self.dim.just_made = false;
             }
-            Ok(_) => self.dim.error = Some(self.status.clone()),
+            Ok(_) => self.dim.error = Some(self.work.notices.status.clone()),
             Err(why) => self.dim.error = Some(why),
         }
     }

@@ -50,7 +50,7 @@ fn duplicates_are_within_the_tolerance_of_a_twentieth_of_a_millimetre() {
     a.work.doc.job.units = Units::Mm;
     a.select_duplicates();
     assert!(a.work.selection.shapes.is_empty());
-    assert_eq!(a.status, "No duplicate vectors in design");
+    assert_eq!(a.work.notices.status, "No duplicate vectors in design");
     let close = a.work.doc.add_vector(square(0.03), Prim::Free);
     let far = a.work.doc.add_vector(square(0.2), Prim::Free);
     a.select_duplicates();
@@ -114,7 +114,7 @@ fn selections_of_the_edit_menu() {
     a.work.doc.layers[0].locked = true;
     a.select_open();
     assert!(a.work.selection.shapes.is_empty());
-    assert_eq!(a.status, "No open vectors in design");
+    assert_eq!(a.work.notices.status, "No open vectors in design");
     a.work.doc.layers[0].locked = false;
     a.work.doc.layers[1].visible = false;
     a.work.selection.shapes = vec![ids[0]];

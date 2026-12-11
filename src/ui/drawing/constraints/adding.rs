@@ -12,12 +12,12 @@ impl App {
                 self.checkpoint();
                 self.work.doc = doc;
                 self.rules.note = None;
-                self.status = tf!("Added the {} rule.", kind.name().to_lowercase());
+                self.work.notices.status = tf!("Added the {} rule.", kind.name().to_lowercase());
                 true
             }
             Err(why) => {
                 self.rules.note = Some(why.clone());
-                self.status = why;
+                self.work.notices.status = why;
                 false
             }
         }

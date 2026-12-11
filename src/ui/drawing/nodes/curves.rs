@@ -29,7 +29,7 @@ impl App {
     pub(super) fn convert_to_curves(&mut self) {
         let ids = self.convertible_to_curves();
         if ids.is_empty() {
-            self.status = tr("Select shapes made of one line, with no drawing rule on them.").into();
+            self.work.notices.status = tr("Select shapes made of one line, with no drawing rule on them.").into();
             return;
         }
         self.checkpoint();
@@ -44,7 +44,7 @@ impl App {
             self.work.doc.shape_formulas.remove(id);
         }
         self.work.doc.fillets.retain(|m| !ids.contains(&m.vector));
-        self.status = tn!(ids.len(), "{} shape made a curve with points.", "{} shapes made curves with points.", ids.len());
+        self.work.notices.status = tn!(ids.len(), "{} shape made a curve with points.", "{} shapes made curves with points.", ids.len());
     }
 
     /// Closes the selected open curves (their ends joined by a straight piece), or opens a closed
@@ -87,6 +87,6 @@ impl App {
             v.paths = v.prim.paths();
         }
         self.work.selection.picked_nodes.clear();
-        self.status = if closed_now > 0 { tr("Line closed.").into() } else { tr("Line opened.").into() };
+        self.work.notices.status = if closed_now > 0 { tr("Line closed.").into() } else { tr("Line opened.").into() };
     }
 }

@@ -130,7 +130,7 @@ impl App {
         let prim = Prim::Bezier { closed: closed && anchors.len() >= 2, anchors };
         let id = self.work.doc.add_vector(prim.paths(), prim);
         self.work.selection.shapes = vec![id];
-        self.status = if closed { tr("Closed shape drawn.").into() } else { tr("Line drawn.").into() };
+        self.work.notices.status = if closed { tr("Closed shape drawn.").into() } else { tr("Line drawn.").into() };
     }
 
     /// Carries the selected line on from its end with the part just drawn, and closes it when asked
@@ -177,7 +177,7 @@ impl App {
             }
         }
         self.work.selection.shapes = vec![id];
-        self.status = tr("Line carried on.").into();
+        self.work.notices.status = tr("Line carried on.").into();
     }
 
     /// The line being drawn, smoothed; and where it began, ringed when letting go there would close it.

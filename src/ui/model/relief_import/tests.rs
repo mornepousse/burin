@@ -199,7 +199,7 @@ fn a_models_file_is_read_again_the_same_way() {
     std::fs::remove_file(&file).unwrap();
     a.work.doc.components[0].file = Some(Box::new(ModelFile { file: file.display().to_string(), ..Default::default() }));
     a.read_model_again(0);
-    assert!(a.message.take().is_some_and(|m| m.contains("Could not read")));
+    assert!(a.work.notices.message.take().is_some_and(|m| m.contains("Could not read")));
 }
 
 #[test]

@@ -102,7 +102,7 @@ impl App {
             }
             Command::RecalculateAll => self.recalculate_all(),
             Command::AboutImport if self.import_notice.any() => self.import_notice.show(),
-            Command::AboutImport => self.status = tr("There is nothing to say of the last import.").into(),
+            Command::AboutImport => self.work.notices.status = tr("There is nothing to say of the last import.").into(),
         }
     }
 

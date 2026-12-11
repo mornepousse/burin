@@ -41,14 +41,14 @@ impl App {
                 }
                 self.view3d = false;
                 self.work.selection.handles_on = Some(self.work.selection.shapes.clone());
-                self.status = tn!(
+                self.work.notices.status = tn!(
                     self.work.selection.shapes.len(),
                     "Pasted {} shape from the clipboard's drawing.",
                     "Pasted {} shapes from the clipboard's drawing.",
                     self.work.selection.shapes.len()
                 );
                 if let Some(left) = d.left_out.sentence() {
-                    self.status += &format!(" {left}");
+                    self.work.notices.status += &format!(" {left}");
                 }
             }
             _ => self.paste(),

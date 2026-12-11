@@ -15,7 +15,7 @@ impl App {
         if let Some(dropped) = follow_edit(&mut self.work.doc, &before) {
             self.rules.failed_print = None;
             if dropped > 0 {
-                self.status = tn!(
+                self.work.notices.status = tn!(
                     dropped,
                     "{dropped} rule on the part that changed was removed.",
                     "{dropped} rules on the part that changed were removed."

@@ -179,7 +179,7 @@ fn fillet_rounds_a_corner_between_two_curves() {
     add(&mut a, vec![Path::closed(pts)]);
     let cusp = [10.0 * 30f64.to_radians().cos(), 0.0];
     // Clicked a little off the corner, nearer the curve's own points.
-    assert!(a.fillet_at([cusp[0] - 0.3, 0.2], 0.5, 1.0, FilletKind::Normal), "{}", a.status);
+    assert!(a.fillet_at([cusp[0] - 0.3, 0.2], 0.5, 1.0, FilletKind::Normal), "{}", a.work.notices.status);
     let path = &a.work.doc.vectors[0].paths[0];
     assert!(path.closed);
     let nearest = path.pts.iter().map(|p| (p[0] - cusp[0]).hypot(p[1] - cusp[1])).fold(f64::MAX, f64::min);
@@ -248,7 +248,7 @@ fn t_bone_goes_along_the_side_clicked() {
     for (click, along_x) in [([3.4, 3.05], true), ([3.05, 3.4], false)] {
         let mut a = app();
         add(&mut a, vec![Path::closed(rect([5.0, 5.0], 4.0, 4.0, 0.0))]);
-        assert!(a.fillet_at(click, 0.6, 0.25, FilletKind::TBone), "{}", a.status);
+        assert!(a.fillet_at(click, 0.6, 0.25, FilletKind::TBone), "{}", a.work.notices.status);
         let (lo, hi) = geom::bbox(&a.work.doc.vectors[0].paths).unwrap();
         // Along the bottom side it bulges below it; along the left side, out to the left.
         if along_x {

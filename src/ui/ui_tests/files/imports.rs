@@ -23,7 +23,7 @@ fn an_svg_file_comes_in_selected_and_at_its_real_size() {
     assert_eq!(h.state().work.undo.len(), steps + 1);
     let (lo, hi) = crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap();
     assert!((hi[0] - lo[0] - 1.0).abs() < 1e-6 && (lo[1] - 0.5).abs() < 1e-6, "{lo:?} {hi:?}");
-    assert!(h.state().status.contains("Left out: texts (1)"), "{}", h.state().status);
+    assert!(h.state().work.notices.status.contains("Left out: texts (1)"), "{}", h.state().work.notices.status);
     let bad = dir.join("empty.svg");
     std::fs::write(&bad, r#"<svg width="2in" height="2in" viewBox="0 0 2 2"/>"#).unwrap();
     assert!(h.state_mut().import_drawing(&bad).unwrap_err().contains("no lines"));
@@ -92,9 +92,9 @@ fn any_files_are_imported_at_once() {
     h.state_mut().import_files(&[drawing, picture.clone(), odd]);
     assert_eq!(h.state().work.doc.vectors.len(), 2);
     assert_eq!((h.state().work.doc.bitmaps.len(), h.state().work.doc.bitmaps[0].name.as_str()), (1, "photo.webp"));
-    assert!(h.state().message.as_ref().is_some_and(|m| m.contains("notes.odt")));
+    assert!(h.state().work.notices.message.as_ref().is_some_and(|m| m.contains("notes.odt")));
     // Dropped on the window, the same.
-    h.state_mut().message = None;
+    h.state_mut().work.notices.message = None;
     h.input_mut().dropped_files.push(std::sync::Arc::new(DroppedForTest(picture)));
     h.run();
     assert_eq!(h.state().work.doc.bitmaps.len(), 2);
@@ -118,7 +118,7 @@ fn an_svgs_pictures_come_in_with_it() {
     std::fs::write(&drawing, format!(r#"<svg width="10in" height="10in" viewBox="0 0 960 960">{all}</svg>"#)).unwrap();
     let mut h = job_with_square([3.0, 3.0]);
     h.state_mut().import_files(&[drawing]);
-    assert_eq!(h.state().message, None);
+    assert_eq!(h.state().work.notices.message, None);
     let b = &h.state().work.doc.bitmaps;
     assert_eq!(b.len(), 2, "one inside, one beside; not the one elsewhere");
     // An inch wide, half as tall, in the middle of its place.
@@ -154,11 +154,11 @@ fn another_programs_machine_file_comes_in_as_a_toolpath_that_stays_as_it_is() {
     let cut: Vec<[f64; 3]> = tp.moves.iter().filter(|m| !m.rapid).map(|m| m.p).collect();
     let zero = h.state().work.doc.job.origin();
     assert!((cut[1][0] - (50.8 + zero[0])).abs() < 1e-9, "inches turned to millimetres: {cut:?}");
-    assert!(h.state().status.contains("Check its tool"));
+    assert!(h.state().work.notices.status.contains("Check its tool"));
     h.state_mut().work.selection.toolpath = Some(h.state().work.doc.toolpaths.len() - 1);
     h.state_mut().edit_toolpath();
-    assert!(h.state().message.as_ref().unwrap().contains("another program"));
-    h.state_mut().message = None;
+    assert!(h.state().work.notices.message.as_ref().unwrap().contains("another program"));
+    h.state_mut().work.notices.message = None;
     h.state_mut().recalculate_all();
     h.run();
     assert_eq!(*h.state().work.doc.toolpaths.last().unwrap().moves, *tp.moves, "recalculating leaves it alone");
@@ -349,7 +349,7 @@ fn imported(name: &str, text: &str) -> (egui_kittest::Harness<'static, App>, boo
 fn the_window_about_an_import_opens_only_for_what_matters() {
     let (h, shown) = imported("plain.svg", r#"<svg width="96" height="48" viewBox="0 0 96 48"><rect width="96" height="48"/></svg>"#);
     assert!(!shown, "a size in dots is only said");
-    let status = &h.state().status;
+    let status = &h.state().work.notices.status;
     assert!(status.contains("96 dots to the inch") && status.contains("It is 25.4 × 12.7 mm."), "{status}");
     assert!(h.state().import_notice.any(), "it can still be opened");
     let (h, shown) = imported("real.svg", r#"<svg width="9mm" height="9mm" viewBox="0 0 9 9"><rect width="9" height="9"/></svg>"#);

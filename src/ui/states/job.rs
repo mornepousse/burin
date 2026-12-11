@@ -143,7 +143,7 @@ fn circle_cut_from_both_sides(app: &mut App) {
     app.work.selection.shapes.clear();
     app.right = RightMode::Preview;
     app.preview_all_sides();
-    app.message = None;
+    app.work.notices.message = None;
     app.finish_preview();
     app.cam = model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 40f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
 }

@@ -167,7 +167,7 @@ fn the_pencil_draws_closes_and_carries_on_lines() {
     // A wavy open line.
     let wave: Vec<[f64; 2]> = (0..=40).map(|i| [2.0 + i as f64 * 0.15, 5.0 + (i as f64 * 0.3).sin()]).collect();
     stroke(&mut h, &wave);
-    assert_eq!(h.state().work.doc.vectors.len(), 1, "{}", h.state().status);
+    assert_eq!(h.state().work.doc.vectors.len(), 1, "{}", h.state().work.notices.status);
     let line = h.state().work.doc.vectors[0].clone();
     assert!(!line.paths[0].closed && line.paths[0].pts.len() >= 3);
     let (lo, hi) = crate::geom::bbox(&line.paths).unwrap();
@@ -181,7 +181,7 @@ fn the_pencil_draws_closes_and_carries_on_lines() {
         .collect();
     stroke(&mut h, &ring);
     assert_eq!(h.state().work.doc.vectors.len(), 2);
-    assert!(h.state().work.doc.vectors[1].paths[0].closed, "{}", h.state().status);
+    assert!(h.state().work.doc.vectors[1].paths[0].closed, "{}", h.state().work.notices.status);
     // From the end of the selected wave: it carries on, no new shape.
     h.state_mut().work.selection.shapes = vec![line.id];
     let end = *line.paths[0].pts.last().unwrap();

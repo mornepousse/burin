@@ -60,12 +60,12 @@ impl App {
         let Some(stroke) = self.trim_stroke.take() else { return };
         // However many pieces went, one undo brings them all back.
         self.work.undo.truncate(stroke.undo_mark + usize::from(stroke.trimmed > 0));
-        if stroke.trimmed > 1 && !self.status.contains(crate::i18n::tr("rule")) {
-            self.status = tf!("Trimmed {} sections.", stroke.trimmed);
+        if stroke.trimmed > 1 && !self.work.notices.status.contains(crate::i18n::tr("rule")) {
+            self.work.notices.status = tf!("Trimmed {} sections.", stroke.trimmed);
         } else if stroke.trimmed > 0
-            && self.status == crate::i18n::tr("That line doesn't cross anything. Hold Shift and click to delete it.")
+            && self.work.notices.status == crate::i18n::tr("That line doesn't cross anything. Hold Shift and click to delete it.")
         {
-            self.status = crate::i18n::tr("Ready").into();
+            self.work.notices.status = crate::i18n::tr("Ready").into();
         }
     }
 }

@@ -101,7 +101,7 @@ impl App {
         self.notice_missing_fonts();
         self.work.path = project;
         self.work.dirty = true;
-        self.status = tf!(
+        self.work.notices.status = tf!(
             "The version from {} is open. Saving makes it the project again; what was saved before is kept as a backup.",
             crate::ui::crash::stamp(version.time)
         );
@@ -133,9 +133,10 @@ impl App {
         if let Some(v) = chosen {
             // Work not saved would go: asked about in the usual way first.
             if self.has_unsaved_work() {
-                self.message = Some(tr("Save or undo your changes first: opening a version replaces what's on screen.").into());
+                self.work.notices.message =
+                    Some(tr("Save or undo your changes first: opening a version replaces what's on screen.").into());
             } else if let Err(why) = self.open_version(&v) {
-                self.message = Some(why);
+                self.work.notices.message = Some(why);
             } else {
                 self.backups_open = false;
             }

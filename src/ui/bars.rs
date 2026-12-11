@@ -206,7 +206,13 @@ impl App {
         let state_width = self.definition_text().map_or(0.0, |(text, colour)| p.layout_no_wrap(text, font.clone(), colour).size().x + 18.0);
         let status_end = (rect.right() - 546.0 - state_width).max(rect.left() + 40.0);
         let status_area = Rect::from_min_max(rect.min, pos2(status_end, rect.bottom()));
-        p.with_clip_rect(status_area).text(rect.left_center() + vec2(2.0, 0.0), Align2::LEFT_CENTER, &self.status, font.clone(), c);
+        p.with_clip_rect(status_area).text(
+            rect.left_center() + vec2(2.0, 0.0),
+            Align2::LEFT_CENTER,
+            &self.work.notices.status,
+            font.clone(),
+            c,
+        );
         let x = rect.right() - 540.0;
         let y = rect.right() - 358.0;
         if self.view2d.grid && !self.view3d {

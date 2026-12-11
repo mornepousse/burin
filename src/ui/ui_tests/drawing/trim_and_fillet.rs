@@ -40,7 +40,7 @@ fn trimming_a_ruled_shape_with_the_mouse_leaves_it_in_place() {
     h.run();
     h.run();
     let a = h.state();
-    assert!(!a.rules.conflict, "{}", a.status);
+    assert!(!a.rules.conflict, "{}", a.work.notices.status);
     let v = a.work.doc.vectors.iter().find(|v| v.id == plate).unwrap();
     let pts: Vec<[f64; 2]> = v.paths.iter().flat_map(|p| p.pts.iter().copied()).collect();
     assert!(pts.iter().any(|p| p[0] == 2.0 && p[1] == 7.0), "the far corner stays: {pts:?}");

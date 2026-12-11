@@ -86,7 +86,7 @@ impl App {
                 let all = ctx.input(|i| i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).collect::<Vec<_>>());
                 self.import_files(&all.into_iter().filter(|p| !project(p)).collect::<Vec<_>>());
             } else {
-                self.message = Some(tf!(
+                self.work.notices.message = Some(tf!(
                     "Burin can open .burin, .crv3d and .crv files, not {}.",
                     path.file_name().map_or(String::new(), |n| n.to_string_lossy().to_string())
                 ));
@@ -129,7 +129,7 @@ impl App {
             ui.add_space(6.0);
             if ui.button(tr("Copy These Details")).clicked() {
                 ui.ctx().copy_text(text.clone());
-                self.status = tr("Copied. Paste this where you were asked for it.").into();
+                self.work.notices.status = tr("Copied. Paste this where you were asked for it.").into();
             }
         });
         self.support_open = open;

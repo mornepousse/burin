@@ -21,7 +21,7 @@ impl App {
         let boundary = match f.into_boundary.then(|| Nesting::outline_among(&items)).transpose() {
             Ok(boundary) => boundary,
             Err(why) => {
-                self.status = why.into();
+                self.work.notices.status = why.into();
                 return;
             }
         };
@@ -37,7 +37,7 @@ impl App {
             self.show_nested(sheet);
         }
         if let Some(said) = said {
-            self.status = said;
+            self.work.notices.status = said;
         }
     }
 

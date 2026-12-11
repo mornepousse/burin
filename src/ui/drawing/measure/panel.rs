@@ -97,7 +97,7 @@ impl App {
             if crate::ui::worded_button(ui, true, Icon::Copy, tr("Copy the values")).clicked() {
                 let text = format!("{} {d:.4} {unit}\t{} {angle:.2}\tX {dx:.4}\tY {dy:.4}", tr("Distance"), tr("Angle"));
                 ui.ctx().copy_text(text);
-                self.status = tr("The values are on the clipboard.").into();
+                self.work.notices.status = tr("The values are on the clipboard.").into();
             }
         });
     }

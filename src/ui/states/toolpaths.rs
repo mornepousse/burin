@@ -35,7 +35,7 @@ pub(super) fn adaptive(app: &mut App) {
     op.ramp_kind = cam::toolpath::RampKind::Spiral;
     let moves = cam::toolpath::generate(&op, machine, &size, None).expect("the demo's toolpath");
     app.keep_calculated(vec![(op, std::sync::Arc::new(moves))], None);
-    app.message = None;
+    app.work.notices.message = None;
     app.work.selection.shapes.clear();
 }
 
@@ -64,7 +64,7 @@ pub(super) fn restpocket(app: &mut App) {
     let a = cam::toolpath::generate(&clear, machine, &size, None).expect("the demo's toolpath");
     let b = cam::toolpath::generate(&rest, machine, &size, None).expect("the demo's toolpath");
     app.keep_calculated(vec![(clear, std::sync::Arc::new(a)), (rest, std::sync::Arc::new(b))], None);
-    app.message = None;
+    app.work.notices.message = None;
     app.view3d = true;
     app.preview(vec![0, 1]);
     app.finish_preview();
@@ -92,7 +92,7 @@ pub(super) fn pocketchain(app: &mut App) {
         })
         .collect();
     app.keep_calculated(made, None);
-    app.message = None;
+    app.work.notices.message = None;
     app.view3d = true;
     app.preview(vec![0, 1, 2]);
     app.finish_preview();

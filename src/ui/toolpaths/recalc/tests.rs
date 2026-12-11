@@ -39,5 +39,5 @@ fn toolpaths_worked_out_side_by_side_are_the_same_as_one_after_another() {
     }
     let after: Vec<Vec<Move>> = a.work.doc.toolpaths.iter().map(|t| t.moves.to_vec()).collect();
     assert_eq!(before, after, "the same moves, on the same toolpaths");
-    assert!(a.status.contains("Recalculated 8 toolpath"), "{}", a.status);
+    assert!(a.work.notices.status.contains("Recalculated 8 toolpath"), "{}", a.work.notices.status);
 }

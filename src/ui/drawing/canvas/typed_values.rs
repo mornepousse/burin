@@ -29,7 +29,7 @@ impl App {
             return false;
         }
         let Some(values) = typed_numbers(&self.typed) else {
-            self.status = tf!("Can't read {} as a value.", self.typed);
+            self.work.notices.status = tf!("Can't read {} as a value.", self.typed);
             self.typed.clear();
             return false;
         };
@@ -37,7 +37,7 @@ impl App {
             Drag::Move { last, start } => self.typed_move(last, start, &values),
             Drag::Rotate { centre, orig, .. } => {
                 self.turn_from(&orig, centre, values[0]);
-                self.status = tf!("Turned {:.1} degrees", values[0]);
+                self.work.notices.status = tf!("Turned {:.1} degrees", values[0]);
             }
             Drag::Node { id, path, index, start } => self.typed_point_move(id, path, index, start, &values),
             Drag::Scale { anchor, angle, orig, .. } => {
@@ -47,7 +47,7 @@ impl App {
                     _ => (1.0, 1.0),
                 };
                 self.stretch_from(&orig, anchor, [sx, sy], angle);
-                self.status = tf!("Resized to {}%", crate::cam::toolpath::trim(sx * 100.0));
+                self.work.notices.status = tf!("Resized to {}%", crate::cam::toolpath::trim(sx * 100.0));
             }
             _ => {}
         }
@@ -72,7 +72,7 @@ impl App {
             _ => so_far,
         };
         self.translate_selected(wanted[0] - so_far[0], wanted[1] - so_far[1]);
-        self.status = tf!("Moved {}, {}", crate::cam::toolpath::trim(wanted[0]), crate::cam::toolpath::trim(wanted[1]));
+        self.work.notices.status = tf!("Moved {}, {}", crate::cam::toolpath::trim(wanted[0]), crate::cam::toolpath::trim(wanted[1]));
     }
 
     /// The point being dragged goes exactly where was typed.
@@ -96,7 +96,8 @@ impl App {
             v.paths[path].pts[index] = wanted;
             v.prim = Prim::Free;
         }
-        self.status = tf!("Moved the point to {}, {}", crate::cam::toolpath::trim(wanted[0]), crate::cam::toolpath::trim(wanted[1]));
+        self.work.notices.status =
+            tf!("Moved the point to {}, {}", crate::cam::toolpath::trim(wanted[0]), crate::cam::toolpath::trim(wanted[1]));
     }
 }
 

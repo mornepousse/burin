@@ -62,7 +62,7 @@ impl App {
                         self.work.doc.shape_formulas.into_form(f);
                         self.work.selection.shapes = vec![id];
                     } else {
-                        self.status = crate::i18n::tr("That shape is a different kind, so this form can't edit it.").into();
+                        self.work.notices.status = crate::i18n::tr("That shape is a different kind, so this form can't edit it.").into();
                     }
                 }
             }

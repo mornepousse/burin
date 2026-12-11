@@ -178,7 +178,7 @@ impl App {
                                 f.plates.separator = Separator::Semicolon;
                             }
                         }
-                        Err(e) => self.message = Some(tf!("Could not read {}: {e}", path.display())),
+                        Err(e) => self.work.notices.message = Some(tf!("Could not read {}: {e}", path.display())),
                     }
                 }
             }

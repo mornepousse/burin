@@ -45,7 +45,7 @@ impl App {
         }
         self.output_choices().save();
         if let Some(problem) = self.output_problem(None) {
-            self.message = Some(problem);
+            self.work.notices.message = Some(problem);
             return;
         }
         if !self.checks.accepted
@@ -55,7 +55,7 @@ impl App {
                 "Check Before Cutting found something dangerous in these toolpaths: look at \
                 it there (Toolpaths menu) before saving them.",
             );
-            self.message = Some(wording.into());
+            self.work.notices.message = Some(wording.into());
             return;
         }
         let ext = self.post_extension(self.posts.index);
@@ -70,9 +70,10 @@ impl App {
         let stem = path.file_stem().map_or_else(|| "toolpaths".to_string(), |s| s.to_string_lossy().to_string());
         let dir = path.parent().map(|p| p.to_path_buf()).unwrap_or_default();
         let (written, problems) = self.write_tool_files(&dir, &stem, &ext);
-        self.status = tn!(written, "{} machine file saved, one for each tool.", "{} machine files saved, one for each tool.", written);
+        self.work.notices.status =
+            tn!(written, "{} machine file saved, one for each tool.", "{} machine files saved, one for each tool.", written);
         if !problems.is_empty() {
-            self.message = Some(tf!("Some files weren't saved:\n\n{}", problems.join("\n")));
+            self.work.notices.message = Some(tf!("Some files weren't saved:\n\n{}", problems.join("\n")));
         }
     }
 
@@ -102,7 +103,7 @@ impl App {
         if missing {
             self.right = RightMode::Save;
             self.right_open = true;
-            self.message = Some(crate::i18n::tr("Choose your machine's format first, in the Machine file panel.").into());
+            self.work.notices.message = Some(crate::i18n::tr("Choose your machine's format first, in the Machine file panel.").into());
         }
         missing
     }
@@ -121,11 +122,11 @@ impl App {
             return;
         }
         if self.gcode_text(only).is_none() {
-            self.message = Some(crate::i18n::tr("Tick at least one toolpath in the list to save it.").into());
+            self.work.notices.message = Some(crate::i18n::tr("Tick at least one toolpath in the list to save it.").into());
             return;
         }
         if let Some(problem) = self.output_problem(only) {
-            self.message = Some(problem);
+            self.work.notices.message = Some(problem);
             return;
         }
         if !self.checks.accepted

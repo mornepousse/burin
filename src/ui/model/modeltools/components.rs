@@ -11,17 +11,18 @@ impl App {
     pub(crate) fn split_component(&mut self) {
         let vectors: Vec<&crate::project::Vector> = self.chosen_vectors().collect();
         let Some(i) = self.work.selection.component.filter(|i| *i < self.work.doc.components.len() && vectors.len() == 1) else {
-            self.message = Some(tr("To split a component, select a single component and a single vector to split with. To split several components, bake them into one first.").into());
+            self.work.notices.message = Some(tr("To split a component, select a single component and a single vector to split with. To split several components, bake them into one first.").into());
             return;
         };
         if !self.work.doc.components[i].visible {
-            self.message = Some(tr("The selected component is not visible. To work with a selected component it must be visible.").into());
+            self.work.notices.message =
+                Some(tr("The selected component is not visible. To work with a selected component it must be visible.").into());
             return;
         }
         let paths = vectors[0].paths.clone();
         let grid = self.component_grid(i);
         let Some(parts) = split_parts(&grid, &paths) else {
-            self.message = Some(tr("The selected vector did not make two components. It must split the component into two separate areas, both holding some of its heights.").into());
+            self.work.notices.message = Some(tr("The selected vector did not make two components. It must split the component into two separate areas, both holding some of its heights.").into());
             return;
         };
         let half = |side: bool| Grid {
@@ -44,7 +45,7 @@ impl App {
             self.work.doc.components.insert(i + 1, other);
         }
         self.work.selection.component = Some(i);
-        self.status = tr("Split the component in two along the vector.").into();
+        self.work.notices.status = tr("Split the component in two along the vector.").into();
     }
 
     pub(crate) fn component_grid(&self, i: usize) -> Grid {
@@ -55,12 +56,12 @@ impl App {
     pub(crate) fn component_from_visible_model(&mut self) {
         self.refresh_model();
         let Some(model) = self.work.model.clone() else {
-            self.message = Some(tr("There must be one or more components visible to be able to create a copy.").into());
+            self.work.notices.message = Some(tr("There must be one or more components visible to be able to create a copy.").into());
             return;
         };
         let (lo, hi) = model.data.iter().fold((f32::MAX, f32::MIN), |(l, h), v| (l.min(*v), h.max(*v)));
         let Some((surface, top)) = surface_from(&model).filter(|_| lo < hi) else {
-            self.message = Some(tr("There must be one or more components visible to be able to create a copy.").into());
+            self.work.notices.message = Some(tr("There must be one or more components visible to be able to create a copy.").into());
             return;
         };
         self.checkpoint();
@@ -80,31 +81,31 @@ impl App {
         self.work.selection.component = Some(self.work.doc.components.len() - 1);
         self.work.model_dirty = true;
         self.work.dirty = true;
-        self.status = tr("Made a component from the visible model; the components it came from are still there.").into();
+        self.work.notices.status = tr("Made a component from the visible model; the components it came from are still there.").into();
     }
 
     pub(crate) fn boundary_around_component(&mut self) {
         let Some(i) = self.work.selection.component.filter(|i| *i < self.work.doc.components.len()) else {
-            self.message = Some(tr("There are no selected components. Select the component to outline first.").into());
+            self.work.notices.message = Some(tr("There are no selected components. Select the component to outline first.").into());
             return;
         };
         let paths = outline_of(&self.component_grid(i));
         if paths.is_empty() {
-            self.status = tr("This component has nothing to outline.").into();
+            self.work.notices.status = tr("This component has nothing to outline.").into();
             return;
         }
         self.checkpoint();
         let id = self.work.doc.add_vector(paths, crate::project::Prim::Free);
         self.work.selection.shapes = vec![id];
         self.work.dirty = true;
-        self.status = tr("Added the outline of the component.").into();
+        self.work.notices.status = tr("Added the outline of the component.").into();
     }
 
     /// Empties the selected component inside, or outside, the selected closed shapes.
     pub(crate) fn reset_component(&mut self, inside: bool) {
         let shapes: Vec<Path> = self.chosen_vectors().flat_map(|v| v.paths.iter().cloned()).filter(|p| p.closed).collect();
         let Some(i) = self.work.selection.component.filter(|i| *i < self.work.doc.components.len() && !shapes.is_empty()) else {
-            self.message = Some(tr("Select a component and at least one closed shape to trim it with.").into());
+            self.work.notices.message = Some(tr("Select a component and at least one closed shape to trim it with.").into());
             return;
         };
         let mut grid = self.component_grid(i);
@@ -144,13 +145,13 @@ impl App {
     /// later changes then work on (this version bakes one component).
     pub(crate) fn bake_component(&mut self) {
         let Some(i) = self.work.selection.component.filter(|i| *i < self.work.doc.components.len()) else {
-            self.message = Some(tr("Select the component to bake first.").into());
+            self.work.notices.message = Some(tr("Select the component to bake first.").into());
             return;
         };
         let grid = self.component_grid(i);
         self.checkpoint();
         self.replace_heights(i, &grid);
-        self.status = tr("The component's shape and heights are baked into it.").into();
+        self.work.notices.status = tr("The component's shape and heights are baked into it.").into();
     }
 
     /// Add Zero Plane: a flat component at height 0 over the whole job,
@@ -176,13 +177,13 @@ impl App {
         self.work.selection.component = Some(0);
         self.work.model_dirty = true;
         self.carve.sim = None;
-        self.status = tr("Added a zero plane under the model: shapes subtracted from it now go below zero.").into();
+        self.work.notices.status = tr("Added a zero plane under the model: shapes subtracted from it now go below zero.").into();
     }
 
     /// Makes a component from the carve preview.
     pub(crate) fn component_from_preview(&mut self) -> bool {
         let Some(sim) = self.carve.sim.as_ref() else {
-            self.message = Some(tr("There's no toolpath preview yet. Preview a toolpath first.").into());
+            self.work.notices.message = Some(tr("There's no toolpath preview yet. Preview a toolpath first.").into());
             return false;
         };
         let j = &self.work.doc.job;
@@ -201,7 +202,8 @@ impl App {
             }
         }
         let Some((surface, top)) = surface_from(&out) else {
-            self.message = Some(tr("The toolpath preview has nothing above the model's zero to make a component from.").into());
+            self.work.notices.message =
+                Some(tr("The toolpath preview has nothing above the model's zero to make a component from.").into());
             return false;
         };
         self.checkpoint();
@@ -220,7 +222,7 @@ impl App {
         self.work.selection.component = Some(self.work.doc.components.len() - 1);
         self.work.model_dirty = true;
         self.work.dirty = true;
-        self.status = tr("Made a component from the toolpath preview.").into();
+        self.work.notices.status = tr("Made a component from the toolpath preview.").into();
         true
     }
 }

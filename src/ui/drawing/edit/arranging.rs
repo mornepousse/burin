@@ -83,7 +83,7 @@ impl App {
         let items = self.selection_in_click_order();
         let Some(target) = items.last().and_then(|v| geom::bbox(&v.paths)) else { return };
         if items.len() < 2 {
-            self.status = crate::i18n::tr("Select the shapes to move, then the one to align to.").into();
+            self.work.notices.status = crate::i18n::tr("Select the shapes to move, then the one to align to.").into();
             return;
         }
         self.checkpoint();
@@ -104,7 +104,7 @@ impl App {
         let items = self.selection_in_click_order();
         let Some((tlo, thi)) = items.last().and_then(|v| geom::bbox(&v.paths)) else { return };
         if items.len() < 2 {
-            self.status = crate::i18n::tr("Select the shapes to move, then the one to align to.").into();
+            self.work.notices.status = crate::i18n::tr("Select the shapes to move, then the one to align to.").into();
             return;
         }
         self.checkpoint();
@@ -130,7 +130,7 @@ impl App {
         let items = self.selection_in_click_order();
         let mut blocks = self.blocks(&items, within);
         if blocks.len() < 3 {
-            self.status = crate::i18n::tr("Select three or more shapes to space them.").into();
+            self.work.notices.status = crate::i18n::tr("Select three or more shapes to space them.").into();
             return;
         }
         let axis = if horizontal { 0 } else { 1 };

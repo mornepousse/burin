@@ -49,10 +49,10 @@ fn a_toolpath_stays_as_it_is_when_its_shape_is_dragged_until_recalculate() {
     h.run();
     assert_eq!(cut_right_edge(&h), before, "moving a shape doesn't recalculate");
     assert_eq!(h.state().stale.behind, [0]);
-    assert!(h.state().status.contains("no longer match"), "{}", h.state().status);
+    assert!(h.state().work.notices.status.contains("no longer match"), "{}", h.state().work.notices.status);
     click(&mut h, "Recalculate all toolpaths");
     assert!((cut_right_edge(&h) - before - 2.0).abs() < 0.03, "{before} then {}", cut_right_edge(&h));
-    assert!(h.state().status.contains("Recalculated 1"), "{}", h.state().status);
+    assert!(h.state().work.notices.status.contains("Recalculated 1"), "{}", h.state().work.notices.status);
     assert!(h.state().stale.behind.is_empty());
     // Undo brings the path back with the shape.
     h.state_mut().do_undo();
@@ -83,7 +83,7 @@ fn recalculating_says_what_it_did_and_clears_the_old_carving() {
     assert!(h.state().carve.sim.is_some());
     h.run();
     click(&mut h, "Recalculate all toolpaths");
-    assert!(h.state().status.contains("Recalculated 1"), "{}", h.state().status);
+    assert!(h.state().work.notices.status.contains("Recalculated 1"), "{}", h.state().work.notices.status);
     assert!(h.state().carve.sim.is_none(), "the carving came from the old moves");
 }
 
@@ -128,7 +128,7 @@ fn a_toolpath_that_cannot_follow_says_so_when_recalculated() {
     a.recalculate_all();
     a.recalculate_all();
     assert_eq!(saved, a.work.doc.toolpaths[0].moves, "kept, not silently emptied");
-    assert!(a.status.contains("can't follow"), "{}", a.status);
+    assert!(a.work.notices.status.contains("can't follow"), "{}", a.work.notices.status);
 }
 
 #[test]

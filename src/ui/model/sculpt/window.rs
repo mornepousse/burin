@@ -106,7 +106,7 @@ impl App {
         }
         if close || !open {
             self.sculpt = None;
-            self.status = tr("Sculpting finished.").into();
+            self.work.notices.status = tr("Sculpting finished.").into();
         }
     }
 }

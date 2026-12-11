@@ -113,7 +113,7 @@ impl App {
             }
         }
         let unit = self.work.doc.job.units.word();
-        self.status = tf!("Corners rounded by {:.3} {}", corner, unit);
+        self.work.notices.status = tf!("Corners rounded by {:.3} {}", corner, unit);
         true
     }
 

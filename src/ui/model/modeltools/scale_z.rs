@@ -15,7 +15,7 @@ impl App {
     /// Scales every visible component's height so the model's highest point is `wanted`.
     pub(crate) fn scale_model_height(&mut self, wanted: f64) -> bool {
         let Some(top) = self.model_top() else {
-            self.message = Some(tr("There must be shapes in the model to be able to scale it.").into());
+            self.work.notices.message = Some(tr("There must be shapes in the model to be able to scale it.").into());
             return false;
         };
         if wanted <= 0.0 {
@@ -76,7 +76,7 @@ impl App {
     pub(crate) fn open_scale_z(&mut self) {
         match self.model_top() {
             Some(top) => self.model_tools.scale_z = Some(top),
-            None => self.message = Some(tr("There must be shapes in the model to be able to scale it.").into()),
+            None => self.work.notices.message = Some(tr("There must be shapes in the model to be able to scale it.").into()),
         }
     }
 }

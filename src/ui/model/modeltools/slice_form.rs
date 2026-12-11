@@ -33,12 +33,12 @@ impl App {
     /// Opens the Slice Model form, or says why there's nothing to slice.
     pub(crate) fn open_slice_model(&mut self) {
         let Some((_, lo, hi)) = self.model_range() else {
-            self.message = Some(tr("The model is empty. There is nothing to slice.").into());
+            self.work.notices.message = Some(tr("The model is empty. There is nothing to slice.").into());
             return;
         };
         let thickness = self.work.doc.job.thickness;
         if hi - lo <= thickness {
-            self.message = Some(tr("The model fits into the material thickness. When the model is no taller than the material, there is no need to slice it.").into());
+            self.work.notices.message = Some(tr("The model fits into the material thickness. When the model is no taller than the material, there is no need to slice it.").into());
             return;
         }
         let count = slice_bands(lo, hi, thickness).len().max(1);
@@ -49,7 +49,7 @@ impl App {
     /// Cuts the visible model into slices, each a component of its own.
     pub(crate) fn slice_model(&mut self, form: SliceForm) -> bool {
         let Some((model, lo, hi)) = self.model_range() else {
-            self.message = Some(tr("The model is empty. There is nothing to slice.").into());
+            self.work.notices.message = Some(tr("The model is empty. There is nothing to slice.").into());
             return false;
         };
         let bands = form.bands(lo, hi);
@@ -68,7 +68,7 @@ impl App {
         }
         self.work.model_dirty = true;
         self.work.dirty = true;
-        self.status = tr("Sliced the model; the slices are hidden components, one per slice.").into();
+        self.work.notices.status = tr("Sliced the model; the slices are hidden components, one per slice.").into();
         true
     }
 

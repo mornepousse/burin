@@ -100,7 +100,8 @@ impl App {
         let colors = self.traced_loops(f);
         let total: usize = colors.iter().map(Vec::len).sum();
         if total == 0 {
-            self.status = crate::i18n::tr("Nothing to trace with these settings. Tick a colour, or lower the noise filter.").into();
+            self.work.notices.status =
+                crate::i18n::tr("Nothing to trace with these settings. Tick a colour, or lower the noise filter.").into();
             return 0;
         }
         self.checkpoint();
@@ -116,7 +117,7 @@ impl App {
                 }
             }
         }
-        self.status = tn!(total, "Traced {total} outline.", "Traced {total} outlines.");
+        self.work.notices.status = tn!(total, "Traced {total} outline.", "Traced {total} outlines.");
         total
     }
 
@@ -135,7 +136,7 @@ impl App {
         let ready = has_bitmap && f.sorted.is_some();
         if ui.add_enabled(ready, egui::Button::new(crate::i18n::tr("Preview")).min_size(vec2(ui.available_width() - 4.0, 20.0))).clicked() {
             f.preview = Arc::new(self.traced_loops(&f).into_iter().flatten().collect());
-            self.status = tn!(f.preview.len(), "{} outline would be made.", "{} outlines would be made.", f.preview.len());
+            self.work.notices.status = tn!(f.preview.len(), "{} outline would be made.", "{} outlines would be made.", f.preview.len());
         }
         let (close, apply) = close_and_apply(ui, ready);
         if apply && self.apply_trace(&f) > 0 {
@@ -200,7 +201,7 @@ impl App {
                     .pick_file()
                 {
                     if let Err(e) = self.import_bitmap(&path) {
-                        self.message = Some(e);
+                        self.work.notices.message = Some(e);
                     }
                 }
             }

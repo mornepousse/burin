@@ -106,7 +106,7 @@ impl App {
         let made = match self.piece_toolpaths(piece, only) {
             Ok(made) => made,
             Err(why) => {
-                self.message = Some(why);
+                self.work.notices.message = Some(why);
                 return;
             }
         };

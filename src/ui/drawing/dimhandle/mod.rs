@@ -102,7 +102,7 @@ impl App {
         self.work.doc.vectors[i].dimension = Some(Box::new(mark));
         self.work.dirty = true;
         let unit = self.work.doc.job.units.word();
-        self.status = tf!("Dimension: {:.3} {}", span.length(), unit);
+        self.work.notices.status = tf!("Dimension: {:.3} {}", span.length(), unit);
         true
     }
 

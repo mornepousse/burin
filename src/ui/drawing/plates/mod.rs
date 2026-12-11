@@ -16,7 +16,7 @@ pub(crate) use plates_form::PlatesForm;
 impl App {
     pub(crate) fn open_plates(&mut self) {
         if self.work.selection.shapes.is_empty() {
-            self.status = tr("Select the design of one plate first.").into();
+            self.work.notices.status = tr("Select the design of one plate first.").into();
             return;
         }
         self.plates = Some(PlatesForm::new(self.chosen_vectors()));
@@ -29,7 +29,7 @@ impl App {
         self.checkpoint();
         let count = plates.count;
         self.work.selection.shapes = plates.add_to(&mut self.work.doc);
-        self.status = tn!(count, "{} plate made.", "{} plates made.", count);
+        self.work.notices.status = tn!(count, "{} plate made.", "{} plates made.", count);
         self.note_changed_shapes();
         Ok(())
     }

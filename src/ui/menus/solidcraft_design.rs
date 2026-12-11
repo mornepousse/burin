@@ -24,7 +24,7 @@ impl App {
             return;
         }
         let Some(script) = self.solidcraft_script() else {
-            self.message = Some(tr("No part to export: a part is a shape cut right through by a profile.").into());
+            self.work.notices.message = Some(tr("No part to export: a part is a shape cut right through by a profile.").into());
             return;
         };
         let stem = self.work.path.as_ref().and_then(|p| p.file_stem()).map_or("parts".to_string(), |s| s.to_string_lossy().to_string());
@@ -37,8 +37,8 @@ impl App {
                 return;
             };
             match crate::platform::write(&path, serde_json::to_vec_pretty(&script).unwrap_or_default()) {
-                Ok(()) => self.message = Some(tf!("SolidCraft isn't on this computer: the parts were saved as a SolidCraft script, {}. Once SolidCraft is installed, it turns it into a design with: solidcraft-cli run {} --save parts.sc", path.display(), path.display())),
-                Err(e) => self.message = Some(tf!("Could not write {}: {e}", path.display())),
+                Ok(()) => self.work.notices.message = Some(tf!("SolidCraft isn't on this computer: the parts were saved as a SolidCraft script, {}. Once SolidCraft is installed, it turns it into a design with: solidcraft-cli run {} --save parts.sc", path.display(), path.display())),
+                Err(e) => self.work.notices.message = Some(tf!("Could not write {}: {e}", path.display())),
             }
             return;
         }
@@ -50,7 +50,7 @@ impl App {
         let path = if path.extension().is_none() { path.with_extension("sc") } else { path };
         let (send, receive) = std::sync::mpsc::channel();
         self.solidcraft_job = Some(receive);
-        self.status = tf!("Building the parts in SolidCraft: {}...", path.display());
+        self.work.notices.status = tf!("Building the parts in SolidCraft: {}...", path.display());
         std::thread::spawn(move || {
             let _ = send.send(crate::ui::solidcraft::write_design(&script, &path).map(|()| path));
         });
@@ -70,12 +70,12 @@ impl App {
                     .stderr(std::process::Stdio::null())
                     .spawn()
                 {
-                    Ok(_) => self.status = tf!("Opened {} in SolidCraft", path.display()),
-                    Err(e) => self.message = Some(tf!("Could not open {}: {e}", path.display())),
+                    Ok(_) => self.work.notices.status = tf!("Opened {} in SolidCraft", path.display()),
+                    Err(e) => self.work.notices.message = Some(tf!("Could not open {}: {e}", path.display())),
                 },
-                None => self.status = tf!("Wrote {}", path.display()),
+                None => self.work.notices.status = tf!("Wrote {}", path.display()),
             },
-            Err(why) => self.message = Some(tf!("SolidCraft could not build the parts: {why}")),
+            Err(why) => self.work.notices.message = Some(tf!("SolidCraft could not build the parts: {why}")),
         }
     }
 }

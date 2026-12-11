@@ -141,7 +141,7 @@ impl App {
         if restore {
             if let Some(found) = self.unsaved.found.take() {
                 if let Err(why) = self.restore_recovery(&found) {
-                    self.message = Some(why);
+                    self.work.notices.message = Some(why);
                 }
             }
         }

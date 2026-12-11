@@ -19,7 +19,7 @@ impl App {
         let plan = match FilletPlan::at(&self.work.doc.vectors, self.work.doc.sight(), at, reach, radius, kind) {
             Ok(plan) => plan,
             Err(why) => {
-                self.status = why.into();
+                self.work.notices.status = why.into();
                 return false;
             }
         };

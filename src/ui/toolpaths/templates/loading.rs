@@ -18,7 +18,7 @@ impl App {
         };
         let read = crate::platform::read_to_string(&path).map_err(|e| e.to_string());
         if let Err(why) = read.and_then(|text| self.load_template(&text)) {
-            self.message = Some(tf!("Could not read this template:\n\n{}", why));
+            self.work.notices.message = Some(tf!("Could not read this template:\n\n{}", why));
         }
     }
 
@@ -54,7 +54,7 @@ impl App {
     /// go on every sheet or only this one.
     pub(super) fn add_template_items(&mut self, items: Vec<Item>) {
         if items.is_empty() {
-            self.message = Some(tr("No toolpaths were left once those for the missing layers were removed.").into());
+            self.work.notices.message = Some(tr("No toolpaths were left once those for the missing layers were removed.").into());
             return;
         }
         if self.work.doc.sheets().count() > 1 {
@@ -78,7 +78,7 @@ impl App {
         self.show_sheet(shown);
         // One step of undo for them all: the one made before the first sheet's.
         self.work.undo.truncate(undo_from + 1);
-        self.status = tn!(
+        self.work.notices.status = tn!(
             self.work.doc.toolpaths.len() - before,
             "{} toolpath loaded from the template, on every sheet. Edit it to choose its shapes, or Recalculate.",
             "{} toolpaths loaded from the template, on every sheet. Edit them to choose their shapes, or Recalculate.",
@@ -129,7 +129,7 @@ impl App {
         self.work.selection.toolpath = Some(self.work.doc.toolpaths.len() - 1);
         self.right_open = true;
         self.right = RightMode::List;
-        self.status = tn!(
+        self.work.notices.status = tn!(
             count,
             "{} toolpath loaded from the template. Edit it to choose its shapes, or Recalculate.",
             "{} toolpaths loaded from the template. Edit them to choose their shapes, or Recalculate.",

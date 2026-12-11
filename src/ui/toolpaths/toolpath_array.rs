@@ -144,7 +144,7 @@ impl App {
         if overlap {
             status = tf!("{} Careful: the copies overlap.", status);
         }
-        self.status = status;
+        self.work.notices.status = status;
         Ok(())
     }
 

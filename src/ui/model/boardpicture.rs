@@ -52,7 +52,7 @@ impl App {
         }
         if let Some(file) = chosen {
             if let Err(why) = self.look_like_picture(&file, carved) {
-                self.message = Some(why);
+                self.work.notices.message = Some(why);
             }
         }
     }

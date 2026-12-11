@@ -21,7 +21,7 @@ impl App {
     /// shapes, each ending at that point.
     pub(super) fn break_at_picked_node(&mut self) {
         let Some((id, k)) = self.the_picked_node() else {
-            self.status = tr("Pick the one point to cut the line at.").into();
+            self.work.notices.status = tr("Pick the one point to cut the line at.").into();
             return;
         };
         let Some(vi) = self.work.doc.vectors.iter().position(|v| v.id == id) else { return };
@@ -41,11 +41,11 @@ impl App {
             v.prim = Prim::Bezier { anchors: list, closed: false };
             v.paths = v.prim.paths();
             self.work.selection.picked_nodes.clear();
-            self.status = tr("Line opened at the point.").into();
+            self.work.notices.status = tr("Line opened at the point.").into();
             return;
         }
         if k == 0 || k + 1 >= n {
-            self.status = tr("That point already ends the line.").into();
+            self.work.notices.status = tr("That point already ends the line.").into();
             return;
         }
         let mut first: Vec<crate::bezier::Anchor> = anchors[..=k].to_vec();
@@ -68,7 +68,7 @@ impl App {
         }
         self.work.selection.shapes = vec![id, other];
         self.work.selection.picked_nodes.clear();
-        self.status = tr("Line cut in two at the point.").into();
+        self.work.notices.status = tr("Line cut in two at the point.").into();
     }
 
     /// The two ends of open curves to join: exactly two points picked, each ending a curve.
@@ -95,7 +95,7 @@ impl App {
         let (Some(first), Some(second)) = (anchors_of(a), anchors_of(b)) else { return };
         let (anchors, closed) = if a == b {
             let Some(loop_) = crate::bezier::close(&first, how) else {
-                self.status = tr("These two ends would enclose nothing.").into();
+                self.work.notices.status = tr("These two ends would enclose nothing.").into();
                 return;
             };
             (loop_, true)
@@ -117,6 +117,6 @@ impl App {
         });
         self.work.selection.shapes = vec![a];
         self.work.selection.picked_nodes.clear();
-        self.status = if closed { tr("Line closed.").into() } else { tr("The two lines are now one.").into() };
+        self.work.notices.status = if closed { tr("Line closed.").into() } else { tr("The two lines are now one.").into() };
     }
 }

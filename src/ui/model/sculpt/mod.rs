@@ -35,20 +35,20 @@ impl App {
             (Some(i), n) if i < n => i,
             (_, 1) => 0,
             _ => {
-                self.message = Some(tr("Choose the component to sculpt in the Modeling tab.").into());
+                self.work.notices.message = Some(tr("Choose the component to sculpt in the Modeling tab.").into());
                 return;
             }
         };
         let grid = self.component_grid(comp);
         if grid.data.iter().all(|h| *h == 0.0) {
-            self.message = Some(tr("The chosen component has nothing in it to sculpt.").into());
+            self.work.notices.message = Some(tr("The chosen component has nothing in it to sculpt.").into());
             return;
         }
         let side = self.work.doc.job.width.min(self.work.doc.job.height);
         self.sculpt = Some(Sculpt::new(comp, grid, side));
         self.work.selection.component = Some(comp);
         self.view3d = true;
-        self.status = tr("Sculpting: drag over the model in the 3D view. Keys 1 to 6 choose the tool.").into();
+        self.work.notices.status = tr("Sculpting: drag over the model in the 3D view. Keys 1 to 6 choose the tool.").into();
     }
 
     /// Sculpts everything shown at once: it's made one component, over the others, which are hidden.

@@ -67,7 +67,7 @@ impl App {
         self.translate_selected(dx * step, dy * step);
         // A key let go within this same frame wouldn't bring another one, and the move would never end.
         ctx.request_repaint();
-        self.status = tf!(
+        self.work.notices.status = tf!(
             "Moved the selection by {} {}. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed.",
             toolpath::trim(step),
             self.work.doc.job.unit()
@@ -106,7 +106,7 @@ impl App {
             self.nudging = true;
         }
         ctx.request_repaint();
-        self.status = tf!("Moved the picked points by {} {}.", toolpath::trim(step), self.work.doc.job.unit());
+        self.work.notices.status = tf!("Moved the picked points by {} {}.", toolpath::trim(step), self.work.doc.job.unit());
     }
 }
 

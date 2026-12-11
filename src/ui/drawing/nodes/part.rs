@@ -49,7 +49,8 @@ impl App {
     pub(crate) fn change_parts(&mut self, into: Become) {
         let mut parts: Vec<Part> = self.picked_parts().into_iter().filter(|p| self.points_inside(*p) > 0).collect();
         if parts.is_empty() {
-            self.status = tr("With the point tool, pick the two ends of the part first: click one, then the other with Shift.").into();
+            self.work.notices.status =
+                tr("With the point tool, pick the two ends of the part first: click one, then the other with Shift.").into();
             return;
         }
         // A loop's points are numbered anew from a part that goes past its start: that one last.
@@ -76,7 +77,7 @@ impl App {
             }
         }
         let Some(said) = said else {
-            self.status = tr("These points are in a straight line: they make no arc.").into();
+            self.work.notices.status = tr("These points are in a straight line: they make no arc.").into();
             return;
         };
         self.checkpoint();
@@ -89,7 +90,7 @@ impl App {
             self.work.doc.fillets.retain(|m| m.vector != id);
         }
         self.work.selection.picked_nodes.clear();
-        self.status = said;
+        self.work.notices.status = said;
     }
 
     /// A line's points with one part changed, and what to say of it.

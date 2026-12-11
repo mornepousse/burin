@@ -102,9 +102,9 @@ fn a_font_file_brought_into_the_job_is_the_one_the_text_is_written_in() {
     h.run();
     let LeftForm::Draw(f) = &h.state().left else { panic!("the text form stays open") };
     assert!(f.text_style.font.starts_with("Ubuntu") && crate::fonts::has_font(&f.text_style.font), "{}", f.text_style.font);
-    assert!(h.state().message.is_none());
+    assert!(h.state().work.notices.message.is_none());
     let broken = scratch_folder("broken-font").join("broken.otf");
     std::fs::write(&broken, "nothing").unwrap();
     h.state_mut().import_files(&[broken]);
-    assert!(h.state().message.as_ref().is_some_and(|m| m.contains("broken.otf")));
+    assert!(h.state().work.notices.message.as_ref().is_some_and(|m| m.contains("broken.otf")));
 }

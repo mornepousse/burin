@@ -113,7 +113,7 @@ impl App {
         self.work.path = found.project.clone();
         self.work.dirty = true;
         self.unsaved.written = true;
-        self.status = crate::i18n::tr("Work brought back. Save it to keep it.").into();
+        self.work.notices.status = crate::i18n::tr("Work brought back. Save it to keep it.").into();
         Ok(())
     }
 }

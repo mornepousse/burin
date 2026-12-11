@@ -53,17 +53,17 @@ impl App {
         if there {
             crate::ui::linuxmenu::remove_from(data);
             crate::ui::linuxmenu::refresh(data);
-            self.status = tr("Burin is no longer in the applications menu.").into();
+            self.work.notices.status = tr("Burin is no longer in the applications menu.").into();
             return;
         }
         let Some(program) = crate::ui::linuxmenu::program_file() else { return };
         match crate::ui::linuxmenu::install_in(data, &program, include_bytes!("../../../release/burin.png")) {
             Ok(()) => {
                 crate::ui::linuxmenu::refresh(data);
-                self.status =
+                self.work.notices.status =
                     tr("Burin is in the applications menu, and opens .burin files. If you move the program, add it again.").into();
             }
-            Err(e) => self.message = Some(e.to_string()),
+            Err(e) => self.work.notices.message = Some(e.to_string()),
         }
     }
 }

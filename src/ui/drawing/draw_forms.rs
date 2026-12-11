@@ -176,7 +176,7 @@ impl App {
         if let Some(k) = pictured_pills(ui, &choices, usize::from(f.relative)) {
             f.relative = k == 1 && base.is_some();
             if k == 1 && base.is_none() {
-                self.status = crate::i18n::tr("Select the shape to measure from first, then draw.").into();
+                self.work.notices.status = crate::i18n::tr("Select the shape to measure from first, then draw.").into();
             }
         }
         let off = reach.map_or([0.0, 0.0], |(lo, hi)| {

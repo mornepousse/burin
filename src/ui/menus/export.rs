@@ -29,7 +29,7 @@ impl App {
     pub(in crate::ui) fn print_drawing(&mut self, ctx: &egui::Context) {
         let paths = self.paths_to_export();
         if paths.is_empty() {
-            self.status = tr("There are no shapes to export.").into();
+            self.work.notices.status = tr("There are no shapes to export.").into();
             return;
         }
         let (_, points) = self.file_units();
@@ -39,8 +39,8 @@ impl App {
             let name = format!("{}.pdf", tr("Drawing"));
             let file = crate::platform::FileDialog::new().add_filter("PDF", &["pdf"]).set_file_name(name).save_file();
             match file.map(|f| crate::platform::write(&f, bytes)) {
-                Some(Ok(())) => self.status = tr("The drawing downloads as a PDF: print it from there.").into(),
-                Some(Err(e)) => self.message = Some(tf!("Could not write {}: {e}", "PDF")),
+                Some(Ok(())) => self.work.notices.status = tr("The drawing downloads as a PDF: print it from there.").into(),
+                Some(Err(e)) => self.work.notices.message = Some(tf!("Could not write {}: {e}", "PDF")),
                 None => {}
             }
             return;
@@ -51,16 +51,16 @@ impl App {
                 let address = file.to_string_lossy().replace('\\', "/").replace(' ', "%20");
                 let slash = if address.starts_with('/') { "" } else { "/" };
                 ctx.open_url(egui::OpenUrl::new_tab(format!("file://{slash}{address}")));
-                self.status = tr("The drawing opens as a PDF, laid out as Print Setup says: print it from there.").into();
+                self.work.notices.status = tr("The drawing opens as a PDF, laid out as Print Setup says: print it from there.").into();
             }
-            Err(e) => self.message = Some(tf!("Could not write {}: {e}", file.display())),
+            Err(e) => self.work.notices.message = Some(tf!("Could not write {}: {e}", file.display())),
         }
     }
 
     pub(super) fn export_drawing_as(&mut self, extension: &str) {
         let paths = self.paths_to_export();
         if paths.is_empty() {
-            self.status = tr("There are no shapes to export.").into();
+            self.work.notices.status = tr("There are no shapes to export.").into();
             return;
         }
         let Some(path) = crate::platform::FileDialog::new()
@@ -80,8 +80,8 @@ impl App {
             _ => crate::export::dxf_text(&paths).into_bytes(),
         };
         match crate::platform::write(&path, bytes) {
-            Ok(()) => self.status = tf!("Exported {}", path.display()),
-            Err(e) => self.message = Some(tf!("Could not write {}: {e}", path.display())),
+            Ok(()) => self.work.notices.status = tf!("Exported {}", path.display()),
+            Err(e) => self.work.notices.message = Some(tf!("Could not write {}: {e}", path.display())),
         }
     }
 
@@ -99,8 +99,8 @@ impl App {
             return;
         };
         match crate::platform::write(&path, stl_bytes(&model, 1_000_000)) {
-            Ok(()) => self.status = tf!("Exported {}", path.display()),
-            Err(e) => self.message = Some(tf!("Could not write {}: {e}", path.display())),
+            Ok(()) => self.work.notices.status = tf!("Exported {}", path.display()),
+            Err(e) => self.work.notices.message = Some(tf!("Could not write {}: {e}", path.display())),
         }
     }
 
@@ -111,8 +111,8 @@ impl App {
             return;
         };
         match grey_picture(&model).save(&path) {
-            Ok(()) => self.status = tf!("Exported {}", path.display()),
-            Err(e) => self.message = Some(tf!("Could not write {}: {e}", path.display())),
+            Ok(()) => self.work.notices.status = tf!("Exported {}", path.display()),
+            Err(e) => self.work.notices.message = Some(tf!("Could not write {}: {e}", path.display())),
         }
     }
 }

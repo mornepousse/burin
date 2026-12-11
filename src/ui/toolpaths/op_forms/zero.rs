@@ -31,7 +31,7 @@ impl App {
                     if let Some(spot) = spot {
                         self.checkpoint();
                         self.work.doc.job.set_origin(spot);
-                        self.status = crate::i18n::tr("Moved the X/Y zero to the selection's anchor.").into();
+                        self.work.notices.status = crate::i18n::tr("Moved the X/Y zero to the selection's anchor.").into();
                     }
                 }
                 if ui.button(crate::i18n::tr("Back to Corner")).clicked() {

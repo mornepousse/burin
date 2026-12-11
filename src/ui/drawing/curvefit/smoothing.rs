@@ -111,7 +111,7 @@ impl App {
                 .collect();
         }
         self.work.selection.picked_nodes.clear();
-        self.status = tf!("Smoothed: {} points before, {} now.", result.before, result.after);
+        self.work.notices.status = tf!("Smoothed: {} points before, {} now.", result.before, result.after);
         self.note_changed_shapes();
     }
 

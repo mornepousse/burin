@@ -1,6 +1,6 @@
 //! `Work`: the project being worked on.
 
-use super::Selection;
+use super::{Notices, Selection};
 use crate::model3d::relief::Grid;
 use crate::project::{Doc, History};
 use std::path::PathBuf;
@@ -29,4 +29,6 @@ pub(in crate::ui) struct Work {
     pub model_dirty: bool,
     /// What is chosen in the project.
     pub selection: Selection,
+    /// What Burin has to say.
+    pub notices: Notices,
 }

@@ -506,8 +506,8 @@ fn the_first_machine_file_waits_for_a_chosen_format() {
     assert!(h.get_by_label("Save the file...").accesskit_node().is_disabled(), "nothing written for a machine nobody chose");
     // Asked for from elsewhere, the form comes up instead.
     h.state_mut().save_gcode_dialog();
-    assert!(h.state().message.as_ref().is_some_and(|m| m.contains("format first")));
-    h.state_mut().message = None;
+    assert!(h.state().work.notices.message.as_ref().is_some_and(|m| m.contains("format first")));
+    h.state_mut().work.notices.message = None;
     h.run();
     // Choosing one, even the first of the list, counts.
     h.get_by_value("Choose your machine's format").click();

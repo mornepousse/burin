@@ -16,7 +16,7 @@ impl App {
         if self.work.undo.back(&mut self.work.doc, &mut self.work.redo) {
             self.after_history();
             self.after_job_history(&was);
-            self.status = crate::i18n::tr("Undid the last change").into();
+            self.work.notices.status = crate::i18n::tr("Undid the last change").into();
         }
     }
 
@@ -25,7 +25,7 @@ impl App {
         if self.work.redo.back(&mut self.work.doc, &mut self.work.undo) {
             self.after_history();
             self.after_job_history(&was);
-            self.status = crate::i18n::tr("Redid the change").into();
+            self.work.notices.status = crate::i18n::tr("Redid the change").into();
         }
     }
 

@@ -56,7 +56,7 @@ impl App {
         // The shapes whose lines changed, by a sum of their own or by a rule.
         let reshaped = self.work.doc.vectors.reshaped_since(&before);
         if !reshaped.is_empty() {
-            self.status =
+            self.work.notices.status =
                 tn!(reshaped.len(), "{} shape redrawn with the new values.", "{} shapes redrawn with the new values.", reshaped.len());
         }
         let behind = self.work.doc.toolpaths.take_ops(ops, &changed, &reshaped);
@@ -115,14 +115,14 @@ impl App {
             match crate::platform::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| read_docvars(&t, rows)) {
                 Ok(0) => {}
                 Ok(skipped) => {
-                    self.message = Some(tn!(
+                    self.work.notices.message = Some(tn!(
                         skipped,
                         "{} variable in the file was left out: a name must start with a letter, then use letters, digits or _.",
                         "{} variables in the file were left out: a name must start with a letter, then use letters, digits or _.",
                         skipped
                     ))
                 }
-                Err(why) => self.message = Some(tf!("Could not read {}: {}", path.display(), why)),
+                Err(why) => self.work.notices.message = Some(tf!("Could not read {}: {}", path.display(), why)),
             }
         }
     }
@@ -134,7 +134,7 @@ impl App {
             crate::platform::FileDialog::new().add_filter(tr("Document Variables"), &[DOCVARS_EXTENSION]).set_file_name(name).save_file()
         {
             if let Err(e) = crate::platform::write(&path, docvars_text(rows)) {
-                self.message = Some(tf!("Could not write {}: {e}", path.display()));
+                self.work.notices.message = Some(tf!("Could not write {}: {e}", path.display()));
             }
         }
     }
@@ -149,7 +149,7 @@ impl App {
             }
             Ok(_) => {}
             Err(why) => {
-                self.message = Some(why);
+                self.work.notices.message = Some(why);
                 self.variables_form = Some(form);
             }
         }

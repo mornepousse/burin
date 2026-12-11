@@ -40,8 +40,8 @@ fn the_interface_can_be_used_in_french() {
     // A message with something filled in.
     h.key_press_modifiers(egui::Modifiers::SHIFT, egui::Key::ArrowRight);
     h.run();
-    assert!(h.state().status.starts_with("Sélection déplacée de"), "{}", h.state().status);
-    assert!(!h.state().status.contains("Moved"));
+    assert!(h.state().work.notices.status.starts_with("Sélection déplacée de"), "{}", h.state().work.notices.status);
+    assert!(!h.state().work.notices.status.contains("Moved"));
     // The saved quality isn't translated, only what's shown of it.
     assert_eq!(h.state().surface.quality.name(), crate::ui::app::Quality3d::Balanced.name());
 }

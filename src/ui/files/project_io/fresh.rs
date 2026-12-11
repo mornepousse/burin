@@ -28,7 +28,7 @@ impl App {
         self.reset_state();
         self.screen = Screen::Work;
         self.left = LeftForm::Job { backup: None, first: true };
-        self.status = crate::i18n::tr("Ready").into();
+        self.work.notices.status = crate::i18n::tr("Ready").into();
     }
 
     pub(crate) fn reset_state(&mut self) {

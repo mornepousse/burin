@@ -23,12 +23,12 @@ impl App {
     fn boolean_inner(&mut self, op: BoolOp) {
         let items: Vec<Vector> = self.chosen_vectors().cloned().collect();
         if !self.can_combine(op) || items.iter().any(|v| v.paths.iter().all(|p| !p.closed)) {
-            self.status = crate::i18n::tr("Select two or more closed shapes.").into();
+            self.work.notices.status = crate::i18n::tr("Select two or more closed shapes.").into();
             return;
         }
         let result = combined(&items, op);
         if result.is_empty() {
-            self.status = crate::i18n::tr("Those shapes don't overlap, so nothing is left.").into();
+            self.work.notices.status = crate::i18n::tr("Those shapes don't overlap, so nothing is left.").into();
             return;
         }
         self.checkpoint();

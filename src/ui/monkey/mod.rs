@@ -123,5 +123,11 @@ fn probe_a_kept_file() {
         "burin" => println!("{:?}", app.open_path(path.clone()).err()),
         _ => app.open_picked(path.clone()),
     }
-    println!("{} shapes, {:?}, {:?} {:?}", app.work.doc.vectors.len(), started.elapsed(), app.message, app.status);
+    println!(
+        "{} shapes, {:?}, {:?} {:?}",
+        app.work.doc.vectors.len(),
+        started.elapsed(),
+        app.work.notices.message,
+        app.work.notices.status
+    );
 }

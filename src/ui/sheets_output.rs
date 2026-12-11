@@ -96,7 +96,7 @@ impl App {
         let same =
             serde_json::to_string(self.work.doc.sheets().job(from)).ok() == serde_json::to_string(self.work.doc.sheets().job(sheet)).ok();
         self.work.selection.toolpath = None;
-        self.status = if same {
+        self.work.notices.status = if same {
             tf!("{} moved to {}.", name, self.work.doc.sheets().name(sheet))
         } else {
             tf!("{} moved to {}, whose material differs: recalculate it there before saving.", name, self.work.doc.sheets().name(sheet))
@@ -116,7 +116,8 @@ impl App {
         t.group = None;
         let (name, face) = (t.op.name.clone(), t.face);
         self.work.selection.toolpath = None;
-        self.status = if face == 0 { tf!("{} moved to the top face.", name) } else { tf!("{} moved to the bottom face.", name) };
+        self.work.notices.status =
+            if face == 0 { tf!("{} moved to the top face.", name) } else { tf!("{} moved to the bottom face.", name) };
         self.work.dirty = true;
     }
 

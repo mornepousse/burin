@@ -58,7 +58,7 @@ impl App {
         let template = match self.template_of(only_selected) {
             Ok(t) => t,
             Err(why) => {
-                self.message = Some(why);
+                self.work.notices.message = Some(why);
                 return;
             }
         };
@@ -80,14 +80,14 @@ impl App {
             .and_then(|text| crate::platform::write(&path, text).map_err(|e| e.to_string()));
         match written {
             Ok(()) => {
-                self.status = tn!(
+                self.work.notices.status = tn!(
                     template.toolpaths.len(),
                     "{} toolpath saved as a template.",
                     "{} toolpaths saved as a template.",
                     template.toolpaths.len()
                 )
             }
-            Err(e) => self.message = Some(tf!("Could not write {}: {e}", path.display())),
+            Err(e) => self.work.notices.message = Some(tf!("Could not write {}: {e}", path.display())),
         }
     }
 }

@@ -23,7 +23,7 @@ impl App {
     pub(crate) fn open_offset_model(&mut self) {
         let flat = self.model_top().is_none();
         if flat {
-            self.message =
+            self.work.notices.message =
                 Some(tr("There are no components visible. There must be one or more components visible to be able to offset.").into());
             return;
         }
@@ -37,7 +37,7 @@ impl App {
         let (w, h) = (j.width, j.height);
         let most = w.min(h) * OFFSET_MOST_SHARE;
         if d.abs() > most {
-            self.message = Some(tf!("The largest offset is 10% of the model's size ({}).", crate::cam::toolpath::trim(most)));
+            self.work.notices.message = Some(tf!("The largest offset is 10% of the model's size ({}).", crate::cam::toolpath::trim(most)));
             return false;
         }
         if d == 0.0 {
@@ -46,13 +46,13 @@ impl App {
         let fine = (w * h / (d.abs() / OFFSET_MOST_CELLS).powi(2)) as usize;
         let points = j.points().min(fine).max(10_000);
         let Some(model) = self.work.doc.model().heights(points).filter(|g| g.data.iter().any(|v| *v > 0.0)) else {
-            self.message =
+            self.work.notices.message =
                 Some(tr("There are no components visible. There must be one or more components visible to be able to offset.").into());
             return false;
         };
         let moved = offset_grid(&model, d);
         let Some((surface, top)) = surface_from(&moved) else {
-            self.message = Some(tr("Nothing of the model is left at this offset.").into());
+            self.work.notices.message = Some(tr("Nothing of the model is left at this offset.").into());
             return false;
         };
         self.checkpoint();

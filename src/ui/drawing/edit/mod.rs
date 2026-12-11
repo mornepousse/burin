@@ -35,7 +35,7 @@ impl App {
             return;
         }
         let Some((lo, hi)) = self.selected_bbox() else {
-            self.status = crate::i18n::tr("Select one or more shapes first.").into();
+            self.work.notices.status = crate::i18n::tr("Select one or more shapes first.").into();
             return;
         };
         let at = f.anchor.of_box(lo, hi);

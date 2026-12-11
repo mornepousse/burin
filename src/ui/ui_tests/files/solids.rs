@@ -8,7 +8,7 @@ use super::*;
 fn the_model_goes_out_as_3d_clipart_and_comes_back() {
     let mut h = job_with_square([2.0, 2.0]);
     h.state_mut().export_3d_clipart();
-    assert!(h.state_mut().message.take().is_some(), "nothing in the model: refused");
+    assert!(h.state_mut().work.notices.message.take().is_some(), "nothing in the model: refused");
     let id = h.state().work.doc.vectors[0].id;
     h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().open_shape_form(None);

@@ -15,7 +15,7 @@ impl App {
         let mut ids: Vec<u64> = self.rules.picks.iter().map(|e| e.vector()).collect();
         ids.extend(self.work.selection.shapes.iter().copied());
         if ids.is_empty() {
-            self.status = crate::i18n::tr("Pick the shapes to change first.").into();
+            self.work.notices.status = crate::i18n::tr("Pick the shapes to change first.").into();
             return;
         }
         self.checkpoint();
@@ -24,7 +24,7 @@ impl App {
             v.construction = on;
             n += 1;
         }
-        self.status = if on {
+        self.work.notices.status = if on {
             tn!(
                 n,
                 "{n} shape is now construction: it guides the drawing but is never cut.",

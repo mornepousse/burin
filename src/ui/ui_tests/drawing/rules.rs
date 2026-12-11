@@ -105,7 +105,7 @@ fn a_rule_on_the_shape_is_explained_when_it_wins() {
     let a = h.state();
     let (_, r) = crate::geom::as_circle(&a.work.doc.vectors[0].paths[0]).unwrap();
     assert!((r - 1.0).abs() < 1e-3, "the rule holds: {r}");
-    assert!(a.status.contains("A rule on this shape"), "{}", a.status);
+    assert!(a.work.notices.status.contains("A rule on this shape"), "{}", a.work.notices.status);
     let LeftForm::Draw(f) = &a.left else { panic!("the form is open") };
     assert!((f.r - 1.0).abs() < 1e-3, "the form shows what is really there: {}", f.r);
 }

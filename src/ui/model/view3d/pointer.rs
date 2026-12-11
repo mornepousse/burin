@@ -85,9 +85,9 @@ impl App {
                 let removed = self.carve.sim.as_mut().is_some_and(|sim| sim.remove_waste(at[0], at[1]));
                 if removed {
                     self.bump_surface();
-                    self.status = crate::i18n::tr("Removed the loose piece").into();
+                    self.work.notices.status = crate::i18n::tr("Removed the loose piece").into();
                 } else {
-                    self.status = crate::i18n::tr("Only pieces that are cut free can be removed.").into();
+                    self.work.notices.status = crate::i18n::tr("Only pieces that are cut free can be removed.").into();
                 }
             }
         }

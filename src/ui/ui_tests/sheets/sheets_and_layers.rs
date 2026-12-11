@@ -201,7 +201,7 @@ fn a_toolpath_moves_to_another_sheet() {
     h.state_mut().move_toolpath_to_sheet(0, other);
     let t = &h.state().work.doc.toolpaths[0];
     assert_eq!((t.sheet as usize, t.group.clone()), (other, None));
-    assert!(h.state().status.contains("moved to"), "{}", h.state().status);
+    assert!(h.state().work.notices.status.contains("moved to"), "{}", h.state().work.notices.status);
     // Undo brings it back.
     h.state_mut().do_undo();
     assert_eq!(h.state().work.doc.toolpaths[0].sheet, 0);

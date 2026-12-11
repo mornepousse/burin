@@ -82,7 +82,7 @@ impl App {
             LevelWish::Clip => {
                 if clip.is_some() {
                     self.work.doc.levels[k].clip = clip;
-                    self.status = tr("The level is clipped to the inside of the shapes.").into();
+                    self.work.notices.status = tr("The level is clipped to the inside of the shapes.").into();
                 }
             }
             LevelWish::ClipAgain => {
@@ -137,7 +137,7 @@ impl App {
             .filter(|p| p.closed)
             .collect();
         if paths.is_empty() {
-            self.status = tr("The shapes it was clipped to are gone: select others, and clip it to those.").into();
+            self.work.notices.status = tr("The shapes it was clipped to are gone: select others, and clip it to those.").into();
         } else {
             self.work.doc.levels[k].clip = Some(Clip { paths, ..old });
         }

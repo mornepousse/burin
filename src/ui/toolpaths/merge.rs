@@ -102,7 +102,8 @@ impl App {
     /// The merged toolpath joins the list, selected, and the status says how many went in.
     fn add_merged_toolpath(&mut self, op: toolpath::Op, moves: Arc<Vec<toolpath::Move>>, merged: usize) {
         let color = self.work.doc.toolpaths.next_colour();
-        self.status = tf!("{} toolpaths merged into {}. They are now hidden, so the file won't cut them twice.", merged, op.name);
+        self.work.notices.status =
+            tf!("{} toolpaths merged into {}. They are now hidden, so the file won't cut them twice.", merged, op.name);
         self.work.doc.toolpaths.push(Toolpath {
             group: None,
             op,

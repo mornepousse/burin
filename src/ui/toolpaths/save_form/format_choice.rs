@@ -227,7 +227,7 @@ impl App {
         let own = tf!("{} (copy)", name.replace(&format!(" (*.{ext})"), ""));
         let text = crate::cam::postp::library::renamed(text, &format!("{own} (*.{ext})"));
         if let Err(e) = crate::platform::write(&path, text) {
-            self.message = Some(tf!("Could not write {}: {e}", path.display()));
+            self.work.notices.message = Some(tf!("Could not write {}: {e}", path.display()));
             return;
         }
         self.report_loaded_posts(vec![path]);
@@ -235,7 +235,7 @@ impl App {
 
     pub(crate) fn report_loaded_posts(&mut self, files: Vec<std::path::PathBuf>) {
         if files.is_empty() {
-            self.message = Some(crate::i18n::tr("That folder has no .pp files.").into());
+            self.work.notices.message = Some(crate::i18n::tr("That folder has no .pp files.").into());
             return;
         }
         let first_new = POSTS.len() + self.posts.loaded.len();
@@ -246,9 +246,9 @@ impl App {
             self.posts.never_chosen = false;
             self.remember_posts();
         }
-        self.status = tn!(added, "Loaded {added} post processor.", "Loaded {added} post processors.");
+        self.work.notices.status = tn!(added, "Loaded {added} post processor.", "Loaded {added} post processors.");
         if !failed.is_empty() {
-            self.message = Some(tn!(
+            self.work.notices.message = Some(tn!(
                 added,
                 "Loaded {added}. These couldn't be read:\n{}",
                 "Loaded {added}. These couldn't be read:\n{}",
