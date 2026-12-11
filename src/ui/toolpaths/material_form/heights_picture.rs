@@ -115,51 +115,43 @@ impl SideView {
     }
 }
 
-impl App {
-    /// The board from the side, in proportion: the sacrificial board under it, the model inside,
-    /// the slow-down and travel heights above it as dashed lines, the start point and the zero.
-    pub(super) fn heights_picture(&self, ui: &mut Ui) {
-        let unit = self.work.doc.job.unit();
-        let job = &self.work.doc.job;
-        let m = &self.work.doc.machine;
-        let w = ui.available_width();
-        let (area, _) = ui.allocate_exact_size(vec2(w, 120.0), Sense::hover());
-        let p = ui.painter_at(area);
-        p.rect_filled(area, 8.0, theme::CARD());
-        let view = SideView::fitting(job, m, area);
-        let (l, r, t) = (view.room.left(), view.room.right(), view.t);
-        let y = |z: f64| view.y(z);
-        if view.board > 0.0 {
-            view.paint_spoil_board(&p);
-        }
-        p.rect(
-            Rect::from_min_max(pos2(l, y(t)), pos2(r, y(0.0))),
-            1.0,
-            egui::Color32::from_rgb(255, 180, 0),
-            egui::Stroke::new(1.0, egui::Color32::from_rgb(90, 28, 0)),
-            egui::StrokeKind::Inside,
-        );
-        if let Some(model) = &self.work.model {
-            view.paint_model(&p, m, model.max() as f64);
-        }
-        view.paint_fast_heights(&p, m);
-        let home = pos2(l + 12.0, y(t + m.home()[2]));
-        p.circle_filled(home, 3.5, theme::ACCENT);
-        p.text(
-            home + vec2(7.0, 0.0),
-            egui::Align2::LEFT_CENTER,
-            crate::i18n::tr("start"),
-            egui::FontId::proportional(10.5),
-            theme::MUTED(),
-        );
-        let zero_y = if job.z_on_bed { y(0.0) } else { y(t) };
-        p.text(pos2(l - 6.0, zero_y), egui::Align2::RIGHT_CENTER, "Z0", egui::FontId::proportional(11.0), theme::TEXT());
-        p.text(
-            pos2(r + 4.0, (y(t) + y(0.0)) / 2.0),
-            egui::Align2::LEFT_CENTER,
-            format!("{} {unit}", toolpath::trim(t)),
-            egui::FontId::proportional(10.5),
-            theme::TEXT(),
-        );
+/// The board from the side, in proportion: the sacrificial board under it, the model inside,
+/// the slow-down and travel heights above it as dashed lines, the start point and the zero.
+pub(super) fn heights_picture(work: &Work, ui: &mut Ui) {
+    let unit = work.doc.job.unit();
+    let job = &work.doc.job;
+    let m = &work.doc.machine;
+    let w = ui.available_width();
+    let (area, _) = ui.allocate_exact_size(vec2(w, 120.0), Sense::hover());
+    let p = ui.painter_at(area);
+    p.rect_filled(area, 8.0, theme::CARD());
+    let view = SideView::fitting(job, m, area);
+    let (l, r, t) = (view.room.left(), view.room.right(), view.t);
+    let y = |z: f64| view.y(z);
+    if view.board > 0.0 {
+        view.paint_spoil_board(&p);
     }
+    p.rect(
+        Rect::from_min_max(pos2(l, y(t)), pos2(r, y(0.0))),
+        1.0,
+        egui::Color32::from_rgb(255, 180, 0),
+        egui::Stroke::new(1.0, egui::Color32::from_rgb(90, 28, 0)),
+        egui::StrokeKind::Inside,
+    );
+    if let Some(model) = &work.model {
+        view.paint_model(&p, m, model.max() as f64);
+    }
+    view.paint_fast_heights(&p, m);
+    let home = pos2(l + 12.0, y(t + m.home()[2]));
+    p.circle_filled(home, 3.5, theme::ACCENT);
+    p.text(home + vec2(7.0, 0.0), egui::Align2::LEFT_CENTER, crate::i18n::tr("start"), egui::FontId::proportional(10.5), theme::MUTED());
+    let zero_y = if job.z_on_bed { y(0.0) } else { y(t) };
+    p.text(pos2(l - 6.0, zero_y), egui::Align2::RIGHT_CENTER, "Z0", egui::FontId::proportional(11.0), theme::TEXT());
+    p.text(
+        pos2(r + 4.0, (y(t) + y(0.0)) / 2.0),
+        egui::Align2::LEFT_CENTER,
+        format!("{} {unit}", toolpath::trim(t)),
+        egui::FontId::proportional(10.5),
+        theme::TEXT(),
+    );
 }

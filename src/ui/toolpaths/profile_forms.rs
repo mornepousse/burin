@@ -2,32 +2,28 @@
 
 use crate::cam::toolpath::{self, Order, RampKind, Side, StartAt};
 use crate::i18n::tr;
+use crate::ui::app::{Machining, Model3d, ToolpathListState, Work};
 use crate::ui::icons::Icon;
 use crate::ui::theme::{ACCENT, INPUT, LINE, MUTED};
 use crate::ui::toolpaths::allowance::allowance_box;
 use crate::ui::*;
 use egui::{pos2, vec2, Rect, RichText, Sense, Stroke, StrokeKind, Ui};
 
-impl App {
-    pub(super) fn profile_cards(&mut self, ui: &mut Ui, op: &mut toolpath::Op, unit: &str, tab: &mut usize) {
+impl Machining {
+    pub(super) fn profile_cards(&mut self, work: &Work, ui: &mut Ui, op: &mut toolpath::Op, unit: &str, tab: &mut usize) {
         // Burin's own layout: pills for the side and the direction, then what to leave on the wall.
         profile_side_card(ui, op, unit);
-        if !self.machining.show_advanced {
+        if !self.show_advanced {
             return;
         }
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 2.0;
             finishing_pass_fields(ui, op, unit);
-            self.tab_fields(ui, op, unit);
+            self.tp_list.tab_fields(ui, op, unit);
         });
         // Open lines: how a line that doesn't close is gone over.
         let has_open = op.paths.iter().any(|p| !p.closed)
-            || self
-                .work
-                .selection
-                .shapes
-                .iter()
-                .any(|id| self.work.doc.vectors.iter().any(|v| v.id == *id && v.paths.iter().any(|p| !p.closed)));
+            || work.selection.shapes.iter().any(|id| work.doc.vectors.iter().any(|v| v.id == *id && v.paths.iter().any(|p| !p.closed)));
         if has_open {
             open_lines_card(ui, op);
         }
@@ -42,7 +38,9 @@ impl App {
             }
         }
     }
+}
 
+impl ToolpathListState {
     /// The tabs that hold the part: whether to leave them, how many and how big.
     fn tab_fields(&mut self, ui: &mut Ui, op: &mut toolpath::Op, unit: &str) {
         ui.checkbox(&mut op.tabs, tr("Tabs to hold the part"));
@@ -74,14 +72,14 @@ impl App {
     /// takes it off, and a tab dragged slides along its shape.
     fn place_tabs_row(&mut self, ui: &mut Ui, op: &mut toolpath::Op) {
         ui.horizontal_wrapped(|ui| {
-            let label = if self.machining.tp_list.placing_tabs { tr("Done placing") } else { tr("Place by hand") };
+            let label = if self.placing_tabs { tr("Done placing") } else { tr("Place by hand") };
             if ui
                 .button(label)
                 .on_hover_text(tr("Click a shape to put a tab there, click a tab to take it off, drag a tab to slide it along"))
                 .clicked()
             {
-                self.machining.tp_list.placing_tabs = !self.machining.tp_list.placing_tabs;
-                if self.machining.tp_list.placing_tabs && op.tab_spots.is_empty() {
+                self.placing_tabs = !self.placing_tabs;
+                if self.placing_tabs && op.tab_spots.is_empty() {
                     op.tab_spots = toolpath::spread_tabs(&op.paths, op.tab_count);
                 }
             }
@@ -89,10 +87,10 @@ impl App {
                 && ui.button(tr("Spread evenly")).on_hover_text(tr("Back to the number of tabs per shape, spread evenly")).clicked()
             {
                 op.tab_spots.clear();
-                self.machining.tp_list.placing_tabs = false;
+                self.placing_tabs = false;
             }
         });
-        if self.machining.tp_list.placing_tabs {
+        if self.placing_tabs {
             ui.label(
                 RichText::new(tr("Click a shape to put a tab there, click a tab to take it off, drag a tab to slide it along"))
                     .size(11.5)
@@ -100,11 +98,13 @@ impl App {
             );
         }
     }
+}
 
+impl Model3d {
     pub(crate) fn quality_list(&mut self, ui: &mut Ui) {
         for q in Quality3d::ALL {
-            if ui.selectable_label(self.model3d.surface.quality == q, tr(q.name())).on_hover_text(q.hint()).clicked() {
-                self.model3d.set_quality(q);
+            if ui.selectable_label(self.surface.quality == q, tr(q.name())).on_hover_text(q.hint()).clicked() {
+                self.set_quality(q);
                 ui.close();
             }
         }

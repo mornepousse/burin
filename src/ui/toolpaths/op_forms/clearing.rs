@@ -1,6 +1,7 @@
 //! The clearing cards of the toolpath form: the larger tools that clear first, and how a pocket or the flats of a V-carve are cleared.
 
 use crate::cam::toolpath::{self, Op, ProfilePass};
+use crate::project::Doc;
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
 use crate::ui::theme;
@@ -8,15 +9,15 @@ use crate::ui::toolpaths::allowance::allowance_box;
 use crate::ui::{card, labelled};
 use egui::{RichText, Ui};
 
-impl App {
+impl ToolListState {
     /// The larger tool used to clear a pocket or the flats of a V-carve.
-    pub(super) fn clearance_card(&mut self, ui: &mut Ui, op: &mut Op, title: &str, enabled: bool) {
+    pub(super) fn clearance_card(&mut self, doc: &Doc, ui: &mut Ui, op: &mut Op, title: &str, enabled: bool) {
         card(ui, |ui| {
             ui.add_enabled_ui(enabled, |ui| {
                 let mut on = op.clearance_tool.is_some();
                 if ui.checkbox(&mut on, title).changed() {
                     if on {
-                        self.machining.tool_list.open_tool_list(&self.work.doc, Some(1));
+                        self.open_tool_list(doc, Some(1));
                     } else {
                         op.clearance_tool = None;
                     }
@@ -25,7 +26,7 @@ impl App {
                 ui.horizontal_wrapped(|ui| {
                     ui.label(RichText::new(first.label()).strong());
                     if ui.small_button(crate::i18n::tr("Change...")).clicked() {
-                        self.machining.tool_list.open_tool_list(&self.work.doc, Some(1));
+                        self.open_tool_list(doc, Some(1));
                     }
                 });
                 // Smaller ones after it, each only where the one before couldn't reach.
@@ -64,38 +65,15 @@ impl App {
                 );
                 if crate::ui::worded_button(ui, true, Icon::Tools, crate::i18n::tr("Add a smaller one...")).on_hover_text(tooltip).clicked()
                 {
-                    self.machining.tool_list.open_tool_list(&self.work.doc, Some(2));
+                    self.open_tool_list(doc, Some(2));
                 }
             });
         });
     }
 
-    pub(super) fn pocket_cards(&mut self, ui: &mut Ui, op: &mut Op, unit: &str) {
-        if self.machining.show_advanced {
-            self.clearance_card(ui, op, crate::i18n::tr("A bigger cutter clears first"), true);
-        }
-        card(ui, |ui| {
-            ui.spacing_mut().item_spacing.y = 4.0;
-            crate::ui::icon_caps(ui, Icon::TpPocket, crate::i18n::tr("Clearing"));
-            clearing_way(ui, op);
-            cut_direction(ui, op);
-            raster_fields(ui, op, unit);
-            allowance_box(ui, &mut op.allowance, &mut op.formulas.allowance, crate::ui::AllowanceOn::Pocket, unit);
-            ui.checkbox(&mut op.ramp, crate::i18n::tr("Ramp down instead of plunging"));
-            let tooltip = crate::i18n::tr(
-                "When the way to the next depth's start runs through what was just cleared, \
-                the tool goes across at that depth and down, instead of lifting: fewer lifts, a shorter time.",
-            );
-            ui.checkbox(&mut op.fewer_lifts, crate::i18n::tr("Stay down from one depth to the next")).on_hover_text(tooltip);
-            if op.ramp {
-                labelled(ui, crate::i18n::tr("over"), theme::LABEL_AUTO, &mut op.ramp_distance, theme::FIELD_OPTION, unit);
-            }
-        });
-    }
-
-    pub(super) fn vcarve_cards(&mut self, ui: &mut Ui, op: &mut Op, unit: &str) {
+    pub(super) fn vcarve_cards(&mut self, doc: &Doc, ui: &mut Ui, op: &mut Op, unit: &str) {
         let flat = op.flat_depth > 0.0;
-        self.clearance_card(ui, op, crate::i18n::tr("A flat cutter clears the flat bottoms"), flat);
+        self.clearance_card(doc, ui, op, crate::i18n::tr("A flat cutter clears the flat bottoms"), flat);
         if flat && op.clearance_tool.is_some() {
             card(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = 4.0;
@@ -135,6 +113,31 @@ impl App {
                 ui.checkbox(&mut op.clear_flat, crate::i18n::tr("Clear the whole flat with this end mill")).on_hover_text(tooltip);
             });
         }
+    }
+}
+
+impl Machining {
+    pub(super) fn pocket_cards(&mut self, doc: &Doc, ui: &mut Ui, op: &mut Op, unit: &str) {
+        if self.show_advanced {
+            self.tool_list.clearance_card(doc, ui, op, crate::i18n::tr("A bigger cutter clears first"), true);
+        }
+        card(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 4.0;
+            crate::ui::icon_caps(ui, Icon::TpPocket, crate::i18n::tr("Clearing"));
+            clearing_way(ui, op);
+            cut_direction(ui, op);
+            raster_fields(ui, op, unit);
+            allowance_box(ui, &mut op.allowance, &mut op.formulas.allowance, crate::ui::AllowanceOn::Pocket, unit);
+            ui.checkbox(&mut op.ramp, crate::i18n::tr("Ramp down instead of plunging"));
+            let tooltip = crate::i18n::tr(
+                "When the way to the next depth's start runs through what was just cleared, \
+                the tool goes across at that depth and down, instead of lifting: fewer lifts, a shorter time.",
+            );
+            ui.checkbox(&mut op.fewer_lifts, crate::i18n::tr("Stay down from one depth to the next")).on_hover_text(tooltip);
+            if op.ramp {
+                labelled(ui, crate::i18n::tr("over"), theme::LABEL_AUTO, &mut op.ramp_distance, theme::FIELD_OPTION, unit);
+            }
+        });
     }
 }
 

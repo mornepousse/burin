@@ -1,6 +1,7 @@
 //! The actions on the toolpaths, under their list on the right panel.
 
 use crate::cam::toolpath::{self, OpKind};
+use crate::project::Doc;
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
 use crate::ui::panels::note;
@@ -16,9 +17,9 @@ impl App {
         egui::Frame::new().inner_margin(egui::Margin { left: 14, right: 8, top: 10, bottom: 8 }).show(ui, |ui| {
             ui.set_width(width - 22.0);
             ui.spacing_mut().item_spacing.y = 4.0;
-            self.material_summary(ui, width);
+            self.machining.material_summary(&self.work.doc, ui, width);
             ui.add_space(2.0);
-            self.heights_note(ui);
+            heights_note(&self.work.doc, ui);
             ui.add_space(theme::GAP_SECTION);
             if self.layout.section_open(ui, crate::i18n::tr("New Toolpath")) {
                 self.new_toolpath_icons(ui);
@@ -27,62 +28,6 @@ impl App {
             crate::ui::icons::set_tint(Some(theme::HUE_BLUE()));
             self.toolpath_tool_icons(ui);
         });
-    }
-
-    /// One card for the material: the slab with its zero, then its size and the zero's place.
-    fn material_summary(&mut self, ui: &mut Ui, width: f32) {
-        // One card for the material: the slab with its zero, then its size and the zero's place.
-        egui::Frame::new()
-            .fill(theme::CARD())
-            .stroke(egui::Stroke::new(1.0, theme::LINE()))
-            .corner_radius(8.0)
-            .inner_margin(egui::Margin::same(8))
-            .show(ui, |ui| {
-                ui.set_width(width - 40.0);
-                ui.horizontal(|ui| {
-                    let (r, resp) = ui.allocate_exact_size(vec2(72.0, 50.0), Sense::click());
-                    wood_block(ui.painter(), r);
-                    let (job, zero) = (&self.work.doc.job, self.work.doc.job.origin());
-                    let (u, v) = (((zero[0] / job.width) as f32).clamp(0.0, 1.0), ((zero[1] / job.height) as f32).clamp(0.0, 1.0));
-                    crate::ui::zero_marker(ui.painter(), crate::ui::wood_top_point(r, u, v));
-                    label_widget(&resp, crate::i18n::tr("X/Y zero"));
-                    if resp.on_hover_text(crate::i18n::tr("Where the machine's X0 Y0 is. Click to change it.")).clicked() {
-                        self.machining.right = RightMode::Material(Box::new(self.work.doc.clone()));
-                    }
-                    ui.add_space(theme::GAP_SECTION);
-                    ui.vertical(|ui| {
-                        bold(ui, crate::i18n::tr("Material"));
-                        let size = format!(
-                            "{} \u{d7} {} \u{d7} {} {}",
-                            toolpath::trim(job.width),
-                            toolpath::trim(job.height),
-                            toolpath::trim(job.thickness),
-                            job.unit()
-                        );
-                        ui.label(RichText::new(size).size(12.0).color(theme::TEXT()));
-                        let text = format!("X0 Y0: {}, {}", toolpath::trim(zero[0]), toolpath::trim(zero[1]));
-                        ui.label(RichText::new(text).size(11.0).color(theme::MUTED()));
-                        if ui.button(crate::i18n::tr("Set ...")).clicked() {
-                            self.machining.right = RightMode::Material(Box::new(self.work.doc.clone()));
-                        }
-                    });
-                });
-            });
-    }
-
-    /// The height fast moves travel at and where the tool starts, on one line.
-    fn heights_note(&self, ui: &mut Ui) {
-        let (safe, home) = (self.work.doc.machine.safe_z(), self.work.doc.machine.home());
-        note(
-            ui,
-            &tf!(
-                "Safe Z: {}   Home: X{} Y{} Z{}",
-                toolpath::trim(safe),
-                toolpath::trim(home[0]),
-                toolpath::trim(home[1]),
-                toolpath::trim(home[2])
-            ),
-        );
     }
 
     /// A button for each kind of toolpath to make, a colour per family.
@@ -169,4 +114,62 @@ impl App {
             }
         });
     }
+}
+
+impl Machining {
+    /// One card for the material: the slab with its zero, then its size and the zero's place.
+    fn material_summary(&mut self, doc: &Doc, ui: &mut Ui, width: f32) {
+        // One card for the material: the slab with its zero, then its size and the zero's place.
+        egui::Frame::new()
+            .fill(theme::CARD())
+            .stroke(egui::Stroke::new(1.0, theme::LINE()))
+            .corner_radius(8.0)
+            .inner_margin(egui::Margin::same(8))
+            .show(ui, |ui| {
+                ui.set_width(width - 40.0);
+                ui.horizontal(|ui| {
+                    let (r, resp) = ui.allocate_exact_size(vec2(72.0, 50.0), Sense::click());
+                    wood_block(ui.painter(), r);
+                    let (job, zero) = (&doc.job, doc.job.origin());
+                    let (u, v) = (((zero[0] / job.width) as f32).clamp(0.0, 1.0), ((zero[1] / job.height) as f32).clamp(0.0, 1.0));
+                    crate::ui::zero_marker(ui.painter(), crate::ui::wood_top_point(r, u, v));
+                    label_widget(&resp, crate::i18n::tr("X/Y zero"));
+                    if resp.on_hover_text(crate::i18n::tr("Where the machine's X0 Y0 is. Click to change it.")).clicked() {
+                        self.right = RightMode::Material(Box::new(doc.clone()));
+                    }
+                    ui.add_space(theme::GAP_SECTION);
+                    ui.vertical(|ui| {
+                        bold(ui, crate::i18n::tr("Material"));
+                        let size = format!(
+                            "{} \u{d7} {} \u{d7} {} {}",
+                            toolpath::trim(job.width),
+                            toolpath::trim(job.height),
+                            toolpath::trim(job.thickness),
+                            job.unit()
+                        );
+                        ui.label(RichText::new(size).size(12.0).color(theme::TEXT()));
+                        let text = format!("X0 Y0: {}, {}", toolpath::trim(zero[0]), toolpath::trim(zero[1]));
+                        ui.label(RichText::new(text).size(11.0).color(theme::MUTED()));
+                        if ui.button(crate::i18n::tr("Set ...")).clicked() {
+                            self.right = RightMode::Material(Box::new(doc.clone()));
+                        }
+                    });
+                });
+            });
+    }
+}
+
+/// The height fast moves travel at and where the tool starts, on one line.
+fn heights_note(doc: &Doc, ui: &mut Ui) {
+    let (safe, home) = (doc.machine.safe_z(), doc.machine.home());
+    note(
+        ui,
+        &tf!(
+            "Safe Z: {}   Home: X{} Y{} Z{}",
+            toolpath::trim(safe),
+            toolpath::trim(home[0]),
+            toolpath::trim(home[1]),
+            toolpath::trim(home[2])
+        ),
+    );
 }

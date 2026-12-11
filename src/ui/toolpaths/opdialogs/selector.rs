@@ -1,35 +1,38 @@
 //! The window that picks shapes by kind, size and layer.
 
 use crate::cam::toolpath::{self, VectorFilter};
+use crate::project::Doc;
 use crate::ui::app::*;
 use crate::ui::dialog;
 use crate::ui::theme;
 use crate::ui::{bold, number, primary};
 use egui::{RichText, Ui};
 
-impl App {
-    pub(crate) fn open_selector(&mut self, op: &toolpath::Op) {
-        let metric = self.work.doc.job.unit() == "mm";
+impl ToolpathListState {
+    pub(crate) fn open_selector(&mut self, doc: &Doc, op: &toolpath::Op) {
+        let metric = doc.job.unit() == "mm";
         let mut f = op.selector.clone().unwrap_or_else(|| VectorFilter {
             diameter: op.tool.dia,
             tolerance: if metric { 0.1 } else { 0.004 },
             ..VectorFilter::default()
         });
         if f.layers.is_empty() {
-            f.layers = (0..self.work.doc.layers.len()).collect();
+            f.layers = (0..doc.layers.len()).collect();
         }
-        self.machining.tp_list.selector_dialog = Some(f);
+        self.selector_dialog = Some(f);
     }
+}
 
-    pub(super) fn selector_window(&mut self, ctx: &egui::Context) {
-        let Some(mut f) = self.machining.tp_list.selector_dialog.clone() else { return };
-        let RightMode::Op { op, .. } = &self.machining.right else {
-            self.machining.tp_list.selector_dialog = None;
+impl Machining {
+    pub(super) fn selector_window(&mut self, work: &mut Work, ctx: &egui::Context) {
+        let Some(mut f) = self.tp_list.selector_dialog.clone() else { return };
+        let RightMode::Op { op, .. } = &self.right else {
+            self.tp_list.selector_dialog = None;
             return;
         };
         let tool_dia = op.tool.dia;
-        let unit = self.work.doc.job.unit();
-        let names: Vec<String> = self.work.doc.layers.iter().map(|l| l.name.clone()).collect();
+        let unit = work.doc.job.unit();
+        let names: Vec<String> = work.doc.layers.iter().map(|l| l.name.clone()).collect();
         let before = f.clone();
         let mut close = false;
         dialog::modal(crate::i18n::tr("Vector Selector")).show(ctx, |ui| {
@@ -43,7 +46,7 @@ impl App {
             );
             ui.horizontal(|ui| {
                 bold(ui, crate::i18n::tr("Selection:"));
-                ui.label(match self.work.selection.shapes.len() {
+                ui.label(match work.selection.shapes.len() {
                     0 => crate::i18n::tr("No objects selected").to_string(),
                     n => tn!(n, "{n} object selected", "{n} objects selected"),
                 });
@@ -64,15 +67,15 @@ impl App {
         });
         // The selection follows the filters as they change, once there is one to follow.
         if f != before && (f.open || f.closed) {
-            self.work.selection.shapes = self.work.doc.vectors.filter_ids(&f, tool_dia, self.work.doc.sight());
+            work.selection.shapes = work.doc.vectors.filter_ids(&f, tool_dia, work.doc.sight());
         }
         if close {
-            if let RightMode::Op { op, .. } = &mut self.machining.right {
+            if let RightMode::Op { op, .. } = &mut self.right {
                 op.selector = f.associate.then(|| f.clone());
             }
-            self.machining.tp_list.selector_dialog = None;
+            self.tp_list.selector_dialog = None;
         } else {
-            self.machining.tp_list.selector_dialog = Some(f);
+            self.tp_list.selector_dialog = Some(f);
         }
     }
 }

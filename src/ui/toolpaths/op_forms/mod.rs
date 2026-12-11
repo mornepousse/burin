@@ -2,7 +2,7 @@
 
 use crate::cam::toolpath::{self, Op, OpKind};
 use crate::project::shapes::Class;
-use crate::project::Units;
+use crate::project::{Doc, Units};
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
 use crate::ui::panels::note;
@@ -10,13 +10,14 @@ use crate::ui::theme;
 use crate::ui::toolpaths::op_cards::{
     drill_cards, engrave_cards, flute_cards, model_cards, moulding_cards, op_icon, texture_cards, thread_cards,
 };
+use crate::ui::toolpaths::op_forms::depths::op_depths;
 use crate::ui::{bold, card, icon_button, primary, wide};
 use egui::{vec2, RichText, Sense, TextEdit, Ui};
 
 mod clearing;
 mod depths;
 mod tool;
-mod zero;
+pub(in crate::ui) mod zero;
 
 /// In less room than this, in points, the line of the shapes to cut takes two.
 const ONE_LINE_OF_SHAPES: f32 = 268.0;
@@ -25,7 +26,7 @@ impl App {
     pub(super) fn op_form(&mut self, ui: &mut Ui, mut op: Op, editing: Option<usize>, mut tab: usize, mut error: Option<String>) {
         let full = ui.available_rect_before_wrap();
         let unit = self.work.doc.job.unit();
-        self.take_picked_tool(&mut op);
+        self.machining.take_picked_tool(&self.work.doc, &mut op);
         let mut action = 0;
         let bar_height = if error.is_some() { 76.0 } else { 44.0 };
         let (form, bar) = full.split_top_bottom_at_y(full.bottom() - bar_height);
@@ -38,11 +39,11 @@ impl App {
                     if !matches!(op.kind, OpKind::Rough3D | OpKind::Finish3D) {
                         self.op_shapes(ui, unit);
                     }
-                    self.op_depths(ui, &mut op, unit);
-                    self.op_tool(ui, &mut op, unit);
+                    op_depths(&mut self.work, ui, &mut op, unit);
+                    self.machining.op_tool(&self.work.doc, ui, &mut op, unit);
                     self.kind_cards(ui, &mut op, unit, &mut tab);
                     picked_order_card(ui, &mut op);
-                    self.op_footer(ui, &mut op, unit);
+                    self.machining.op_footer(&self.work, ui, &mut op, unit);
                 });
             });
         });
@@ -61,38 +62,14 @@ impl App {
         }
     }
 
-    /// The tool just picked in the tool list goes where it was asked for: the toolpath's own tool,
-    /// its clearing tool, or one more smaller clearing tool.
-    fn take_picked_tool(&mut self, op: &mut Op) {
-        if let Some((target, mut tool)) = self.machining.tool_list.picked.take() {
-            // The tool's own rates for the material being cut, when it has some.
-            if let Some(m) = self.work.doc.cut_material.as_deref().and_then(crate::cam::rates::Material::from_key) {
-                crate::cam::rates::use_for(&mut tool, m, self.machining.machines.in_use().map(|x| x.name.as_str()));
-            }
-            let tool = tool.in_units(self.work.doc.job.units == Units::Mm);
-            if target == 0 {
-                if op.stepover > 0.0 {
-                    op.stepover = (tool.dia * tool.stepover).max(1e-4);
-                }
-                op.tool = tool;
-            } else if target == 2 {
-                // Another, smaller clearing tool: the list stays largest first.
-                op.more_clearance.push(tool);
-                op.more_clearance.sort_by(|a, b| b.dia.total_cmp(&a.dia));
-            } else {
-                op.clearance_tool = Some(tool);
-            }
-        }
-    }
-
     /// The cards that belong to the kind of cut.
     fn kind_cards(&mut self, ui: &mut Ui, op: &mut Op, unit: &str, tab: &mut usize) {
         match op.kind {
-            OpKind::Profile => self.profile_cards(ui, op, unit, tab),
-            OpKind::Pocket => self.pocket_cards(ui, op, unit),
+            OpKind::Profile => self.machining.profile_cards(&self.work, ui, op, unit, tab),
+            OpKind::Pocket => self.machining.pocket_cards(&self.work.doc, ui, op, unit),
             OpKind::Drill => drill_cards(ui, op, unit),
             OpKind::Engrave => engrave_cards(ui, op, unit),
-            OpKind::VCarve => self.vcarve_cards(ui, op, unit),
+            OpKind::VCarve => self.machining.tool_list.vcarve_cards(&self.work.doc, ui, op, unit),
             OpKind::Prism => climb_card(ui, op),
             OpKind::Texture => texture_cards(ui, op, unit),
             OpKind::Moulding => moulding_cards(ui, op, unit),
@@ -102,12 +79,12 @@ impl App {
             OpKind::Chamfer => chamfer_direction_card(ui, op),
             OpKind::Rough3D => {
                 // As in finishing: each only where the larger ones before it couldn't reach.
-                self.clearance_card(ui, op, crate::i18n::tr("Larger tools rough first"), true);
+                self.machining.tool_list.clearance_card(&self.work.doc, ui, op, crate::i18n::tr("Larger tools rough first"), true);
                 model_cards(ui, op, unit);
             }
             OpKind::Finish3D => {
                 // Larger tools first, the toolpath's own tool only where they couldn't reach.
-                self.clearance_card(ui, op, crate::i18n::tr("Larger tools finish first"), true);
+                self.machining.tool_list.clearance_card(&self.work.doc, ui, op, crate::i18n::tr("Larger tools finish first"), true);
                 model_cards(ui, op, unit);
             }
         }
@@ -153,78 +130,58 @@ impl App {
             if !open {
                 return;
             }
-            self.shape_group_lines(ui, unit);
+            shape_group_lines(&mut self.work, ui, unit);
         });
         ui.ctx().data_mut(|d| d.insert_temp(open_id, open));
     }
+}
 
-    /// The groups of shapes alike on the sheet, each a line to pick.
-    fn shape_group_lines(&mut self, ui: &mut Ui, unit: &str) {
-        note(ui, crate::i18n::tr("Click a line to pick its shapes; with Shift or Ctrl, to add or take them away."));
-        let groups = self.work.doc.vectors.similar_groups(self.work.doc.sight(), self.work.doc.job.similar_tolerance(), None);
-        if groups.is_empty() {
-            note(ui, crate::i18n::tr("Nothing drawn yet."));
-        }
-        let adding = ui.input(|i| i.modifiers.shift || i.modifiers.command);
-        egui::ScrollArea::vertical().max_height(160.0).id_salt("op_shape_groups_list").show(ui, |ui| {
-            for g in &groups {
-                let all = g.ids.iter().all(|id| self.work.selection.shapes.contains(id));
-                let text = format!("{} x  {}", g.ids.len(), g.class.describe(unit));
-                let icon = match g.class {
-                    Class::Circle { .. } => Icon::Circle,
-                    Class::Rectangle { .. } => Icon::Rect,
-                    Class::Other { .. } => Icon::Curve,
-                };
-                let picked = ui
-                    .horizontal(|ui| {
-                        let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
-                        crate::ui::icons::paint(ui.painter(), r, icon, true);
-                        ui.selectable_label(all, text).clicked()
-                    })
-                    .inner;
-                if picked {
-                    if !adding {
-                        self.work.selection.shapes = g.ids.clone();
-                    } else if all {
-                        self.work.selection.shapes.retain(|id| !g.ids.contains(id));
-                    } else {
-                        for id in &g.ids {
-                            if !self.work.selection.shapes.contains(id) {
-                                self.work.selection.shapes.push(*id);
-                            }
-                        }
-                    }
-                }
+impl Machining {
+    /// The tool just picked in the tool list goes where it was asked for: the toolpath's own tool,
+    /// its clearing tool, or one more smaller clearing tool.
+    fn take_picked_tool(&mut self, doc: &Doc, op: &mut Op) {
+        if let Some((target, mut tool)) = self.tool_list.picked.take() {
+            // The tool's own rates for the material being cut, when it has some.
+            if let Some(m) = doc.cut_material.as_deref().and_then(crate::cam::rates::Material::from_key) {
+                crate::cam::rates::use_for(&mut tool, m, self.machines.in_use().map(|x| x.name.as_str()));
             }
-        });
+            let tool = tool.in_units(doc.job.units == Units::Mm);
+            if target == 0 {
+                if op.stepover > 0.0 {
+                    op.stepover = (tool.dia * tool.stepover).max(1e-4);
+                }
+                op.tool = tool;
+            } else if target == 2 {
+                // Another, smaller clearing tool: the list stays largest first.
+                op.more_clearance.push(tool);
+                op.more_clearance.sort_by(|a, b| b.dia.total_cmp(&a.dia));
+            } else {
+                op.clearance_tool = Some(tool);
+            }
+        }
     }
 
-    fn op_footer(&mut self, ui: &mut Ui, op: &mut Op, unit: &str) {
+    fn op_footer(&mut self, work: &Work, ui: &mut Ui, op: &mut Op, unit: &str) {
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             if op.kind != OpKind::Moulding {
                 ui.horizontal_wrapped(|ui| {
                     let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
                     crate::ui::icons::paint(ui.painter(), r, Icon::Select, true);
-                    ui.label(tn!(
-                        self.work.selection.shapes.len(),
-                        "Shapes: {} selected",
-                        "Shapes: {} selected",
-                        self.work.selection.shapes.len()
-                    ));
+                    ui.label(tn!(work.selection.shapes.len(), "Shapes: {} selected", "Shapes: {} selected", work.selection.shapes.len()));
                     if crate::ui::worded_button(ui, true, Icon::Similar, crate::i18n::tr("Pick by kind..."))
                         .on_hover_text(crate::i18n::tr("Selects shapes by kind, size and layer"))
                         .clicked()
                     {
-                        self.open_selector(op);
+                        self.tp_list.open_selector(&work.doc, op);
                     }
                 });
             } else {
-                note(ui, &tf!("Selected vectors: {}", self.work.selection.shapes.len()));
+                note(ui, &tf!("Selected vectors: {}", work.selection.shapes.len()));
             }
             let is_3d = op.kind.uses_model();
             if !is_3d && op.kind != OpKind::Moulding && op.kind != OpKind::Engrave {
-                if self.work.doc.components.is_empty() {
+                if work.doc.components.is_empty() {
                     ui.add_enabled(false, egui::Checkbox::new(&mut op.project, crate::i18n::tr("Follow the 3D model's surface")))
                         .on_disabled_hover_text(crate::i18n::tr("Create a 3D shape first"));
                 } else {
@@ -238,9 +195,9 @@ impl App {
                 },
             );
             if matches!(op.kind, OpKind::Profile | OpKind::Pocket) {
-                ui.checkbox(&mut self.machining.show_advanced, crate::i18n::tr("Show every option"));
+                ui.checkbox(&mut self.show_advanced, crate::i18n::tr("Show every option"));
             }
-            let m = self.work.doc.machine;
+            let m = work.doc.machine;
             ui.add(
                 egui::Label::new(
                     RichText::new(tf!(
@@ -257,6 +214,47 @@ impl App {
             );
         });
     }
+}
+
+/// The groups of shapes alike on the sheet, each a line to pick.
+fn shape_group_lines(work: &mut Work, ui: &mut Ui, unit: &str) {
+    note(ui, crate::i18n::tr("Click a line to pick its shapes; with Shift or Ctrl, to add or take them away."));
+    let groups = work.doc.vectors.similar_groups(work.doc.sight(), work.doc.job.similar_tolerance(), None);
+    if groups.is_empty() {
+        note(ui, crate::i18n::tr("Nothing drawn yet."));
+    }
+    let adding = ui.input(|i| i.modifiers.shift || i.modifiers.command);
+    egui::ScrollArea::vertical().max_height(160.0).id_salt("op_shape_groups_list").show(ui, |ui| {
+        for g in &groups {
+            let all = g.ids.iter().all(|id| work.selection.shapes.contains(id));
+            let text = format!("{} x  {}", g.ids.len(), g.class.describe(unit));
+            let icon = match g.class {
+                Class::Circle { .. } => Icon::Circle,
+                Class::Rectangle { .. } => Icon::Rect,
+                Class::Other { .. } => Icon::Curve,
+            };
+            let picked = ui
+                .horizontal(|ui| {
+                    let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
+                    crate::ui::icons::paint(ui.painter(), r, icon, true);
+                    ui.selectable_label(all, text).clicked()
+                })
+                .inner;
+            if picked {
+                if !adding {
+                    work.selection.shapes = g.ids.clone();
+                } else if all {
+                    work.selection.shapes.retain(|id| !g.ids.contains(id));
+                } else {
+                    for id in &g.ids {
+                        if !work.selection.shapes.contains(id) {
+                            work.selection.shapes.push(*id);
+                        }
+                    }
+                }
+            }
+        }
+    });
 }
 
 /// The head of the form: the kind of cut and the toolpath's name.

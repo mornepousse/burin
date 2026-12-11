@@ -2,6 +2,7 @@
 
 use crate::cam::toolpath::{self, Op, OpKind, Tool};
 use crate::model3d::relief::ToolKind;
+use crate::project::Doc;
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
 use crate::ui::theme;
@@ -9,25 +10,25 @@ use crate::ui::toolpaths::op_cards::rate_fields;
 use crate::ui::{card, labelled, labelled_formula};
 use egui::{RichText, Ui};
 
-impl App {
-    pub(super) fn op_tool(&mut self, ui: &mut Ui, op: &mut Op, unit: &str) {
+impl Machining {
+    pub(super) fn op_tool(&mut self, doc: &Doc, ui: &mut Ui, op: &mut Op, unit: &str) {
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 3.0;
             let (select, edit) = tool_card(ui, &op.tool);
             // The machine in use says when this tool's rates are past it, as the checks will.
-            if let Some(m) = self.machining.machines.in_use() {
+            if let Some(m) = self.machines.in_use() {
                 for said in crate::project::tool_fits(m, &op.tool) {
                     ui.label(RichText::new(said).size(11.5).color(theme::WARNING));
                 }
             }
             if select {
-                self.machining.tool_list.open_tool_list(&self.work.doc, Some(0));
+                self.tool_list.open_tool_list(doc, Some(0));
             }
             if edit {
-                self.machining.tp_list.edit_passes = !self.machining.tp_list.edit_passes;
+                self.tp_list.edit_passes = !self.tp_list.edit_passes;
             }
-            self.passes_line(ui, op);
-            if self.machining.tp_list.edit_passes {
+            self.tp_list.passes_line(ui, op);
+            if self.tp_list.edit_passes {
                 tool_numbers(ui, op, unit);
             }
             if op.kind == OpKind::Engrave {
@@ -44,7 +45,9 @@ impl App {
             }
         });
     }
+}
 
+impl ToolpathListState {
     /// How many passes the cut takes, and the button that opens their window.
     fn passes_line(&mut self, ui: &mut Ui, op: &mut Op) {
         if matches!(op.kind, OpKind::Profile | OpKind::Pocket | OpKind::Rough3D) {

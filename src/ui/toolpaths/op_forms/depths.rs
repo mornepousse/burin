@@ -1,6 +1,7 @@
 //! The depth card of the toolpath form: from where the cut starts and how far down it goes, for each kind of cut.
 
 use crate::cam::toolpath::{self, Op, OpKind};
+use crate::project::Doc;
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
 use crate::ui::panels::note;
@@ -8,91 +9,89 @@ use crate::ui::theme;
 use crate::ui::{bold, card, labelled, labelled_formula, wide};
 use egui::{RichText, Ui};
 
-impl App {
-    pub(super) fn op_depths(&mut self, ui: &mut Ui, op: &mut Op, unit: &str) {
-        match op.kind {
-            OpKind::Profile | OpKind::Pocket | OpKind::Drill | OpKind::Thread | OpKind::Photo => from_to_depth_card(ui, op, unit),
-            OpKind::VCarve => self.vcarve_depth_card(ui, op, unit),
-            OpKind::Prism => self.prism_depth_card(ui, op, unit),
-            OpKind::Texture => texture_depth_card(ui, op, unit),
-            OpKind::Flute => flute_depth_card(ui, op, unit),
-            OpKind::Chamfer => chamfer_depth_card(ui, op, unit),
-            _ => {}
-        }
+pub(super) fn op_depths(work: &mut Work, ui: &mut Ui, op: &mut Op, unit: &str) {
+    match op.kind {
+        OpKind::Profile | OpKind::Pocket | OpKind::Drill | OpKind::Thread | OpKind::Photo => from_to_depth_card(ui, op, unit),
+        OpKind::VCarve => vcarve_depth_card(&work.doc, ui, op, unit),
+        OpKind::Prism => prism_depth_card(work, ui, op, unit),
+        OpKind::Texture => texture_depth_card(ui, op, unit),
+        OpKind::Flute => flute_depth_card(ui, op, unit),
+        OpKind::Chamfer => chamfer_depth_card(ui, op, unit),
+        _ => {}
     }
+}
 
-    /// A V-carve: where it starts, and the flat depth it stops at when it has one.
-    fn vcarve_depth_card(&self, ui: &mut Ui, op: &mut Op, unit: &str) {
-        card(ui, |ui| {
-            ui.spacing_mut().item_spacing.y = 2.0;
-            crate::ui::icon_caps(ui, Icon::Measure, crate::i18n::tr("Depth"));
-            labelled_formula(
-                ui,
-                crate::i18n::tr("Start depth"),
-                theme::LABEL_DEPTH_ROWS,
-                &mut op.start_depth,
-                &mut op.formulas.start_depth,
-                theme::FIELD_TOOLPATH,
-                unit,
-            );
-            let mut flat = op.flat_depth > 0.0;
-            ui.horizontal_wrapped(|ui| {
-                if ui.checkbox(&mut flat, crate::i18n::tr("Flat depth")).changed() {
-                    op.flat_depth = if flat { self.work.doc.job.thickness * 0.2 } else { 0.0 };
-                    op.formulas.flat_depth.clear();
-                    if !flat {
-                        op.clearance_tool = None;
-                    }
+/// A V-carve: where it starts, and the flat depth it stops at when it has one.
+fn vcarve_depth_card(doc: &Doc, ui: &mut Ui, op: &mut Op, unit: &str) {
+    card(ui, |ui| {
+        ui.spacing_mut().item_spacing.y = 2.0;
+        crate::ui::icon_caps(ui, Icon::Measure, crate::i18n::tr("Depth"));
+        labelled_formula(
+            ui,
+            crate::i18n::tr("Start depth"),
+            theme::LABEL_DEPTH_ROWS,
+            &mut op.start_depth,
+            &mut op.formulas.start_depth,
+            theme::FIELD_TOOLPATH,
+            unit,
+        );
+        let mut flat = op.flat_depth > 0.0;
+        ui.horizontal_wrapped(|ui| {
+            if ui.checkbox(&mut flat, crate::i18n::tr("Flat depth")).changed() {
+                op.flat_depth = if flat { doc.job.thickness * 0.2 } else { 0.0 };
+                op.formulas.flat_depth.clear();
+                if !flat {
+                    op.clearance_tool = None;
                 }
-                ui.add_space(theme::GAP_GROUP);
-                ui.add_enabled_ui(flat, |ui| {
-                    if flat {
-                        crate::ui::number_formula(ui, &mut op.flat_depth, &mut op.formulas.flat_depth, 50.0);
-                    } else {
-                        ui.label(RichText::new(crate::i18n::tr("None")).color(theme::FAINT()));
-                    }
-                    ui.label(unit);
-                });
+            }
+            ui.add_space(theme::GAP_GROUP);
+            ui.add_enabled_ui(flat, |ui| {
+                if flat {
+                    crate::ui::number_formula(ui, &mut op.flat_depth, &mut op.formulas.flat_depth, 50.0);
+                } else {
+                    ui.label(RichText::new(crate::i18n::tr("None")).color(theme::FAINT()));
+                }
+                ui.label(unit);
             });
         });
-    }
+    });
+}
 
-    /// A prism: its start and depth, and the depth that makes the whole prism.
-    fn prism_depth_card(&mut self, ui: &mut Ui, op: &mut Op, unit: &str) {
-        card(ui, |ui| {
-            ui.spacing_mut().item_spacing.y = 2.0;
-            crate::ui::icon_caps(ui, Icon::Measure, crate::i18n::tr("Depth"));
-            labelled_formula(
-                ui,
-                crate::i18n::tr("Start depth"),
-                theme::LABEL_DEPTH_ROWS,
-                &mut op.start_depth,
-                &mut op.formulas.start_depth,
-                theme::FIELD_TOOLPATH,
-                unit,
-            );
-            labelled_formula(
-                ui,
-                crate::i18n::tr("Prism Depth"),
-                theme::LABEL_DEPTH_ROWS,
-                &mut op.cut_depth,
-                &mut op.formulas.cut_depth,
-                theme::FIELD_TOOLPATH,
-                unit,
-            );
-            ui.vertical_centered(|ui| {
-                if wide(ui, crate::i18n::tr("Set Depth for Full Prism"), 170.0).clicked() {
-                    let half = (op.tool.angle.to_radians() / 2.0).tan().max(1e-3);
-                    let widest = toolpath::widest_inside(&self.work.selected_paths());
-                    if widest > 0.0 {
-                        op.cut_depth = widest / half;
-                    } else {
-                        self.work.notices.status = crate::i18n::tr("Select the closed shapes first.").into();
-                    }
+/// A prism: its start and depth, and the depth that makes the whole prism.
+fn prism_depth_card(work: &mut Work, ui: &mut Ui, op: &mut Op, unit: &str) {
+    card(ui, |ui| {
+        ui.spacing_mut().item_spacing.y = 2.0;
+        crate::ui::icon_caps(ui, Icon::Measure, crate::i18n::tr("Depth"));
+        labelled_formula(
+            ui,
+            crate::i18n::tr("Start depth"),
+            theme::LABEL_DEPTH_ROWS,
+            &mut op.start_depth,
+            &mut op.formulas.start_depth,
+            theme::FIELD_TOOLPATH,
+            unit,
+        );
+        labelled_formula(
+            ui,
+            crate::i18n::tr("Prism Depth"),
+            theme::LABEL_DEPTH_ROWS,
+            &mut op.cut_depth,
+            &mut op.formulas.cut_depth,
+            theme::FIELD_TOOLPATH,
+            unit,
+        );
+        ui.vertical_centered(|ui| {
+            if wide(ui, crate::i18n::tr("Set Depth for Full Prism"), 170.0).clicked() {
+                let half = (op.tool.angle.to_radians() / 2.0).tan().max(1e-3);
+                let widest = toolpath::widest_inside(&work.selected_paths());
+                if widest > 0.0 {
+                    op.cut_depth = widest / half;
+                } else {
+                    work.notices.status = crate::i18n::tr("Select the closed shapes first.").into();
                 }
-            });
+            }
         });
-    }
+    });
 }
 
 /// From where to where, on one line.

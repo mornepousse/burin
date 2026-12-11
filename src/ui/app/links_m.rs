@@ -104,6 +104,26 @@ impl App {
         self.drawing.view2d.paint_zones(&self.work.doc, painter)
     }
 
+    pub(in crate::ui) fn zero_card(&mut self, ui: &mut egui::Ui, anchor: crate::project::Datum, unit: &str) {
+        crate::ui::toolpaths::op_forms::zero::zero_card(&mut self.work, ui, anchor, unit)
+    }
+
+    pub(in crate::ui) fn warn_if_too_deep(&mut self, queue: &[usize]) {
+        crate::ui::toolpaths::opdialogs::warn_if_too_deep(&mut self.work, queue)
+    }
+
+    pub(in crate::ui) fn open_passes(&mut self, op: &crate::cam::toolpath::Op) {
+        self.machining.tp_list.open_passes(op)
+    }
+
+    pub(in crate::ui) fn open_selector(&mut self, op: &crate::cam::toolpath::Op) {
+        self.machining.tp_list.open_selector(&self.work.doc, op)
+    }
+
+    pub(in crate::ui) fn quality_list(&mut self, ui: &mut egui::Ui) {
+        self.model3d.quality_list(ui)
+    }
+
     pub(in crate::ui) fn report_loaded_posts(&mut self, files: Vec<std::path::PathBuf>) {
         self.machining.report_loaded_posts(&mut self.work.notices, files)
     }
@@ -142,6 +162,10 @@ impl App {
         editing: Option<usize>,
     ) {
         self.machining.keep_calculated(&mut self.work, &mut self.layout, results, editing)
+    }
+
+    pub(in crate::ui) fn material_accepted(&mut self, before: &crate::project::Doc) {
+        self.machining.stale.material_accepted(&mut self.work, before)
     }
 
     pub(in crate::ui) fn group_visible_toolpaths(&mut self) {

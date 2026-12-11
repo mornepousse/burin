@@ -4,6 +4,8 @@ use crate::cam::toolpath::{self, Move, Op, OpKind};
 use crate::project::toolpaths::clearing_ops;
 use crate::project::{Doc, Toolpath};
 use crate::ui::app::*;
+use crate::ui::toolpaths::opdialogs::warn_if_too_deep;
+use crate::ui::toolpaths::recalc::StaleState;
 use std::sync::Arc;
 
 impl App {
@@ -113,23 +115,6 @@ impl App {
             crate::ui::toolpaths::recalc::Finish::All { unchanged, no_shapes, warn, queued },
             self.machining.background_recalc,
         );
-    }
-
-    /// After the material's settings were accepted: whether what they changed affects the toolpaths.
-    /// If so asks about working them out again; otherwise only looks at how deep they go.
-    pub(crate) fn material_accepted(&mut self, before: &Doc) {
-        let sizes = |d: &Doc| (d.job.width, d.job.height, d.job.thickness, d.job.z_on_bed);
-        let heights = |d: &Doc| serde_json::to_string(&d.machine).ok();
-        let changed = sizes(before) != sizes(&self.work.doc) || heights(before) != heights(&self.work.doc);
-        if self.work.doc.toolpaths.is_empty() {
-            return;
-        }
-        if changed {
-            self.machining.stale.ask = true;
-        } else {
-            let all: Vec<usize> = (0..self.work.doc.toolpaths.len()).collect();
-            self.warn_if_too_deep(&all);
-        }
     }
 }
 
@@ -285,6 +270,25 @@ pub(super) fn delete_toolpath(work: &mut Work) {
     work.checkpoint();
     work.doc.toolpaths.remove(i);
     work.selection.toolpath = (!work.doc.toolpaths.is_empty()).then(|| i.min(work.doc.toolpaths.len() - 1));
+}
+
+impl StaleState {
+    /// After the material's settings were accepted: whether what they changed affects the toolpaths.
+    /// If so asks about working them out again; otherwise only looks at how deep they go.
+    pub(crate) fn material_accepted(&mut self, work: &mut Work, before: &Doc) {
+        let sizes = |d: &Doc| (d.job.width, d.job.height, d.job.thickness, d.job.z_on_bed);
+        let heights = |d: &Doc| serde_json::to_string(&d.machine).ok();
+        let changed = sizes(before) != sizes(&work.doc) || heights(before) != heights(&work.doc);
+        if work.doc.toolpaths.is_empty() {
+            return;
+        }
+        if changed {
+            self.ask = true;
+        } else {
+            let all: Vec<usize> = (0..work.doc.toolpaths.len()).collect();
+            warn_if_too_deep(work, &all);
+        }
+    }
 }
 
 impl PostsState {

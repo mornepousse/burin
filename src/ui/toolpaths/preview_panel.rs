@@ -1,8 +1,10 @@
 //! The simulation panel: the player bar, carving controls, cut areas and notes.
 
 use crate::i18n::tr;
+use crate::ui::app::{CarveState, Model3d, Selection, WindowLayout, Work};
 use crate::ui::icons::{self, Icon};
 use crate::ui::theme::{self, ACCENT, LINE, MUTED, TEXT};
+use crate::ui::toolpaths::toolpath_list::board_layers_card;
 use crate::ui::*;
 use egui::{pos2, vec2, Frame, Margin, Rect, RichText, Sense, Shape, Stroke, Ui};
 
@@ -26,9 +28,9 @@ impl App {
                 self.look_choice(ui, true);
             });
             self.look_width(ui, true);
-            self.board_layers_card(ui);
-            self.cut_areas(ui);
-            self.carve_options(ui);
+            board_layers_card(&mut self.work.doc, ui);
+            self.model3d.carve.cut_areas(&mut self.work, ui);
+            self.model3d.carve_options(&mut self.layout, ui);
             ui.add_space(4.0);
             ui.horizontal(|ui| {
                 ui.add_space((ui.available_width() - 80.0).max(0.0));
@@ -46,7 +48,7 @@ impl App {
             (0..self.work.doc.toolpaths.len()).filter(|i| self.work.doc.side().has_toolpath(&self.work.doc.toolpaths[*i])).collect();
         let visible: Vec<usize> = all.iter().copied().filter(|i| self.work.doc.toolpaths[*i].visible).collect();
         let two = self.work.doc.job.two_sided && !self.work.doc.toolpaths.is_empty();
-        let scope = self.carve_scope(ui, two);
+        let scope = carve_scope(&self.work.selection, ui, two);
         let can = match scope {
             0 => self.work.selection.toolpath.is_some(),
             1 => !visible.is_empty(),
@@ -71,30 +73,6 @@ impl App {
                 _ => self.preview_all_sides(),
             }
         }
-    }
-
-    /// The pills that choose what to carve: 0 the selected toolpath, 1 the visible ones, 2 all, 3 both faces.
-    fn carve_scope(&self, ui: &mut Ui, two: bool) -> usize {
-        let scope_id = ui.make_persistent_id("carve-scope");
-        let default_scope = if self.work.selection.toolpath.is_some() { 0 } else { 1 };
-        let mut scope: usize = ui.data(|d| d.get_temp(scope_id)).unwrap_or(default_scope);
-        if scope == 3 && !two {
-            scope = 2;
-        }
-        icon_caps(ui, Icon::TpPocket, tr("Carve"));
-        let mut options = vec![
-            (Some(Pic::Icon(Icon::TpProfile)), tr("Selected")),
-            (Some(Pic::Icon(Icon::Eye)), tr("Visible")),
-            (Some(Pic::Icon(Icon::SelectAll)), tr("All")),
-        ];
-        if two {
-            options.push((Some(Pic::TwoFaces), tr("Both faces")));
-        }
-        if let Some(k) = pictured_pills(ui, &options, scope) {
-            scope = k;
-        }
-        ui.data_mut(|d| d.insert_temp(scope_id, scope));
-        scope
     }
 
     /// The player: one rounded bar, its speed beside it.
@@ -182,11 +160,37 @@ impl App {
                 }
             });
     }
+}
 
+/// The pills that choose what to carve: 0 the selected toolpath, 1 the visible ones, 2 all, 3 both faces.
+fn carve_scope(selection: &Selection, ui: &mut Ui, two: bool) -> usize {
+    let scope_id = ui.make_persistent_id("carve-scope");
+    let default_scope = if selection.toolpath.is_some() { 0 } else { 1 };
+    let mut scope: usize = ui.data(|d| d.get_temp(scope_id)).unwrap_or(default_scope);
+    if scope == 3 && !two {
+        scope = 2;
+    }
+    icon_caps(ui, Icon::TpPocket, tr("Carve"));
+    let mut options = vec![
+        (Some(Pic::Icon(Icon::TpProfile)), tr("Selected")),
+        (Some(Pic::Icon(Icon::Eye)), tr("Visible")),
+        (Some(Pic::Icon(Icon::SelectAll)), tr("All")),
+    ];
+    if two {
+        options.push((Some(Pic::TwoFaces), tr("Both faces")));
+    }
+    if let Some(k) = pictured_pills(ui, &options, scope) {
+        scope = k;
+    }
+    ui.data_mut(|d| d.insert_temp(scope_id, scope));
+    scope
+}
+
+impl CarveState {
     /// What the cut areas are coloured with: the board, one colour, or the toolpath's own.
-    fn cut_areas(&mut self, ui: &mut Ui) {
+    fn cut_areas(&mut self, work: &mut Work, ui: &mut Ui) {
         ui.label(RichText::new(tr("Cut areas")).size(12.0).color(MUTED()));
-        let chosen = match self.model3d.carve.machined {
+        let chosen = match self.machined {
             Machined::Material => 0,
             Machined::Global => 1,
             Machined::Toolpath => 2,
@@ -200,30 +204,24 @@ impl App {
             ],
             chosen,
         ) {
-            self.model3d.carve.machined = [Machined::Material, Machined::Global, Machined::Toolpath][k];
+            self.machined = [Machined::Material, Machined::Global, Machined::Toolpath][k];
         }
-        match self.model3d.carve.machined {
+        match self.machined {
             Machined::Global => {
                 ui.horizontal(|ui| {
-                    ui.color_edit_button_srgb(&mut self.model3d.carve.fill);
+                    ui.color_edit_button_srgb(&mut self.fill);
                     if ui.small_button(tr("Give it to every toolpath")).clicked() {
-                        for t in &mut self.work.doc.toolpaths {
-                            t.color = self.model3d.carve.fill;
+                        for t in &mut work.doc.toolpaths {
+                            t.color = self.fill;
                         }
                     }
                 });
             }
             Machined::Toolpath => {
                 ui.horizontal(|ui| {
-                    let mut chosen = self
-                        .work
-                        .selection
-                        .toolpath
-                        .and_then(|i| self.work.doc.toolpaths.get(i))
-                        .map(|t| t.color)
-                        .unwrap_or(self.model3d.carve.fill);
+                    let mut chosen = work.selection.toolpath.and_then(|i| work.doc.toolpaths.get(i)).map(|t| t.color).unwrap_or(self.fill);
                     if ui.color_edit_button_srgb(&mut chosen).changed() {
-                        if let Some(tp) = self.work.selection.toolpath.and_then(|i| self.work.doc.toolpaths.get_mut(i)) {
+                        if let Some(tp) = work.selection.toolpath.and_then(|i| work.doc.toolpaths.get_mut(i)) {
                             tp.color = chosen;
                         }
                     }
@@ -233,16 +231,18 @@ impl App {
             Machined::Material => {}
         }
     }
+}
 
-    fn carve_options(&mut self, ui: &mut Ui) {
+impl Model3d {
+    fn carve_options(&mut self, layout: &mut WindowLayout, ui: &mut Ui) {
         ui.horizontal(|ui| {
-            ui.checkbox(&mut self.model3d.carve.animate, tr("Animate"));
-            ui.checkbox(&mut self.layout.shown.tool, tr("Show the tool"));
+            ui.checkbox(&mut self.carve.animate, tr("Animate"));
+            ui.checkbox(&mut layout.shown.tool, tr("Show the tool"));
         });
         ui.horizontal(|ui| {
             ui.label(tr("3D quality"));
             egui::ComboBox::from_id_salt("quality3d")
-                .selected_text(tr(self.model3d.surface.quality.name()))
+                .selected_text(tr(self.surface.quality.name()))
                 .width(100.0)
                 .show_ui(ui, |ui| self.quality_list(ui));
         });

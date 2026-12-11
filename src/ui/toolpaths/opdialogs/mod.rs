@@ -21,8 +21,8 @@ const TOO_DEEP_NAMED: usize = 12;
 impl App {
     pub(crate) fn op_windows(&mut self, ctx: &egui::Context) {
         self.through_window(ctx);
-        self.passes_window(ctx);
-        self.selector_window(ctx);
+        self.machining.passes_window(&self.work.doc, ctx);
+        self.machining.selector_window(&mut self.work, ctx);
     }
 
     /// Asks before calculating a cut deeper than the material.
@@ -36,45 +36,6 @@ impl App {
         } else {
             self.calculate_from_form();
         }
-    }
-
-    /// Says so when any of these toolpaths goes through the material. Often that is wanted, to be
-    /// sure a part comes free, so it only warns: what is under the material has to be able to take it.
-    pub(crate) fn warn_if_too_deep(&mut self, queue: &[usize]) {
-        let deep = self.work.doc.toolpaths.too_deep(queue, &self.work.doc.job);
-        if deep.is_empty() {
-            return;
-        }
-        let (unit, thick, board, allowed) =
-            (self.work.doc.job.unit(), self.work.doc.job.thickness, self.work.doc.job.spoil_board, self.work.doc.job.deepest_allowed());
-        let what = if board > 0.0 { crate::i18n::tr("the sacrificial board") } else { crate::i18n::tr("the material") };
-        let mut list: Vec<String> = deep
-            .iter()
-            .take(TOO_DEEP_NAMED)
-            .map(|(name, d)| tf!("{name}: cuts to {} {unit}, {} {unit} past {what}", toolpath::trim(*d), toolpath::trim(*d - allowed)))
-            .collect();
-        if deep.len() > TOO_DEEP_NAMED {
-            list.push(tf!("and {} more", deep.len() - TOO_DEEP_NAMED));
-        }
-        let (heading, sizes, advice) = if board > 0.0 {
-            (
-                crate::i18n::tr("Tool will cut through the sacrificial board"),
-                tf!(
-                    "Material: {} {unit} + board: {} {unit} = {} {unit}",
-                    toolpath::trim(thick),
-                    toolpath::trim(board),
-                    toolpath::trim(allowed)
-                ),
-                crate::i18n::tr("Nothing is left under the tool here: it can damage the machine bed."),
-            )
-        } else {
-            (
-                crate::i18n::tr("Tool will cut through the material"),
-                tf!("Material thickness: {} {unit}", toolpath::trim(thick)),
-                crate::i18n::tr("Check that a sacrificial board is under the material and can take this depth. Without one, the tool can damage the machine bed. If there is one, enter its thickness in the job's settings."),
-            )
-        };
-        self.work.notices.message = Some(format!("{heading}\n\n{sizes}\n\n{}\n\n{advice}", list.join("\n")));
     }
 
     fn through_window(&mut self, ctx: &egui::Context) {
@@ -123,4 +84,43 @@ impl App {
             None => {}
         }
     }
+}
+
+/// Says so when any of these toolpaths goes through the material. Often that is wanted, to be
+/// sure a part comes free, so it only warns: what is under the material has to be able to take it.
+pub(crate) fn warn_if_too_deep(work: &mut Work, queue: &[usize]) {
+    let deep = work.doc.toolpaths.too_deep(queue, &work.doc.job);
+    if deep.is_empty() {
+        return;
+    }
+    let (unit, thick, board, allowed) =
+        (work.doc.job.unit(), work.doc.job.thickness, work.doc.job.spoil_board, work.doc.job.deepest_allowed());
+    let what = if board > 0.0 { crate::i18n::tr("the sacrificial board") } else { crate::i18n::tr("the material") };
+    let mut list: Vec<String> = deep
+        .iter()
+        .take(TOO_DEEP_NAMED)
+        .map(|(name, d)| tf!("{name}: cuts to {} {unit}, {} {unit} past {what}", toolpath::trim(*d), toolpath::trim(*d - allowed)))
+        .collect();
+    if deep.len() > TOO_DEEP_NAMED {
+        list.push(tf!("and {} more", deep.len() - TOO_DEEP_NAMED));
+    }
+    let (heading, sizes, advice) = if board > 0.0 {
+        (
+            crate::i18n::tr("Tool will cut through the sacrificial board"),
+            tf!(
+                "Material: {} {unit} + board: {} {unit} = {} {unit}",
+                toolpath::trim(thick),
+                toolpath::trim(board),
+                toolpath::trim(allowed)
+            ),
+            crate::i18n::tr("Nothing is left under the tool here: it can damage the machine bed."),
+        )
+    } else {
+        (
+            crate::i18n::tr("Tool will cut through the material"),
+            tf!("Material thickness: {} {unit}", toolpath::trim(thick)),
+            crate::i18n::tr("Check that a sacrificial board is under the material and can take this depth. Without one, the tool can damage the machine bed. If there is one, enter its thickness in the job's settings."),
+        )
+    };
+    work.notices.message = Some(format!("{heading}\n\n{sizes}\n\n{}\n\n{advice}", list.join("\n")));
 }
