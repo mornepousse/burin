@@ -4,7 +4,7 @@ What changed for the people who use Burin, newest first. Every version is on the
 [releases page](https://github.com/mornepousse/burin/releases). Only a few real jobs have been
 cut with Burin so far: check every file in a simulator, then run it in the air, before you cut.
 
-## Unreleased
+## 0.17.0 (2026-12-11)
 
 **Drawings from other programs.**
 - A DXF comes in at its real size: the unit its file gives (inches, centimetres, metres...) is read
@@ -69,6 +69,12 @@ shops, industry, health and the post, 67 kinds in all, in a list with their pict
   can hold commas or several lines, and accents come out right whichever program saved the file.
 
 **Drawing.**
+- Smooth Shapes (it was Curve Fit Vectors; now also a button in the Draw tab, in the right-click menu
+  and found with Ctrl+K): short straight lines that stand for a curve become real arcs, circles and
+  curves again, separate lines joined first. It could round straight corners and bulge by several
+  millimetres: now straight sides and corners stay, and it says how far the result is from the drawing.
+- Editing points: pick the two ends of a part of a line, then turn it into an arc or smooth it, the
+  rest left as it was. The points of plain lines are picked, moved and deleted several at once.
 - Texts, circles, rectangles and the other shapes stay what they are when they are resized,
   stretched, turned or mirrored, alone or in a group, copied, saved, or put in the other unit:
   their form still opens, and changing them there keeps them turned and stretched. They became
@@ -119,12 +125,6 @@ included.
 ## 0.16.0 (2026-12-10)
 
 **Drawing.**
-- Smooth Shapes (it was Curve Fit Vectors; now also a button in the Draw tab, in the right-click menu
-  and found with Ctrl+K): short straight lines that stand for a curve become real arcs, circles and
-  curves again, separate lines joined first. It could round straight corners and bulge by several
-  millimetres: now straight sides and corners stay, and it says how far the result is from the drawing.
-- Editing points: pick the two ends of a part of a line, then turn it into an arc or smooth it, the
-  rest left as it was. The points of plain lines are picked, moved and deleted several at once.
 - Round a rectangle's corners by dragging the handles inside them.
 - A dimension drawn on the sheet can be changed by dragging its ends, its line or its text.
 - Editing points: drag a stretch of line whole (Alt bends it, Shift keeps it straight), join two

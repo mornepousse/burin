@@ -6,7 +6,7 @@ default-members = [".", "crates/*"]
 
 # What every crate says of itself. The version is written here and nowhere else.
 [workspace.package]
-version = "0.16.0"
+version = "0.17.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 
