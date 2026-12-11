@@ -330,7 +330,7 @@ fn validator_finds_and_fixes_problems() {
     add(&mut a, vec![Path::open(vec![[6.0, 5.0], [5.0, 5.0]])]);
     a.work.selection.shapes.clear();
     a.validate();
-    let count = |k| a.drawing.issues.iter().filter(|i| i.kind == k).count();
+    let count = |k| a.drawing.check.found().iter().filter(|i| i.kind == k).count();
     assert_eq!(count(IssueKind::ZeroLength), 1);
     assert_eq!(count(IssueKind::Overlap), 1);
     assert_eq!(count(IssueKind::Intersection), 1);

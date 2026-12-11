@@ -258,11 +258,11 @@ impl App {
     }
 
     pub(in crate::ui) fn validate(&mut self) {
-        self.drawing.validate(&mut self.work)
+        self.drawing.check.validate(&mut self.work)
     }
 
     pub(in crate::ui) fn fix_zero_length(&mut self) {
-        self.drawing.fix_zero_length(&mut self.work)
+        self.drawing.check.fix_zero_length(&mut self.work, &mut self.drawing.rules)
     }
 
     pub(in crate::ui) fn refillet_at(&mut self, at: P, reach: f64, radius: f64, kind: FilletKind) -> bool {

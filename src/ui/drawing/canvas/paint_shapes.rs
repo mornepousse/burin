@@ -6,6 +6,7 @@ use super::Camera2d;
 use crate::geom::{self, Path};
 use crate::project::Doc;
 use crate::ui::app::{DrawingBoard, Work};
+use crate::ui::drawing::edit::drawing_check::DrawingCheck;
 use crate::ui::theme;
 use egui::{vec2, Align2, Color32, FontId, Pos2, Rect, Shape, Stroke, StrokeKind};
 
@@ -120,14 +121,14 @@ pub(super) fn paint_piece_frames(camera: &Camera2d, work: &Work, painter: &egui:
 }
 
 /// What the vector validator found.
-pub(super) fn paint_issues(board: &DrawingBoard, painter: &egui::Painter) {
-    for issue in &board.issues {
+pub(super) fn paint_issues(camera: &Camera2d, check: &DrawingCheck, painter: &egui::Painter) {
+    for issue in check.found() {
         let colour = match issue.kind {
             crate::project::shapes::IssueKind::ZeroLength => theme::RAPID,
             crate::project::shapes::IssueKind::Overlap => theme::WARNING,
             crate::project::shapes::IssueKind::Intersection => Color32::from_rgb(30, 120, 220),
         };
-        let at = board.view2d.camera.to_screen(issue.at);
+        let at = camera.to_screen(issue.at);
         painter.rect_stroke(Rect::from_center_size(at, vec2(9.0, 9.0)), 1.0, Stroke::new(1.6, colour), StrokeKind::Inside);
     }
 }

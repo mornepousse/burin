@@ -80,7 +80,7 @@ pub(super) fn read(a: &App) -> Vec<(&'static str, String)> {
         ("working", a.machining.recalc.is_some().to_string()),
         ("picked", a.drawing.rules.picks.len().to_string()),
         ("rule", format!("{:?}", a.drawing.rules.selected)),
-        ("issues", a.drawing.issues.len().to_string()),
+        ("issues", a.drawing.check.found().len().to_string()),
         ("envelope", a.drawing.distort.envelope.is_some().to_string()),
         ("soon", format!("{:?}", a.shape_forms.busy_apply)),
         ("model", if a.work.model_dirty { "old" } else { "made" }.to_string()),

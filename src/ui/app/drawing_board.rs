@@ -1,11 +1,11 @@
 //! `DrawingBoard`: the 2D view and what is done on it.
 
 use super::ToolInHand;
-use crate::project::shapes::Issue;
 use crate::ui::drawing::bitmap::PicturesState;
 use crate::ui::drawing::canvas::{TrimStroke, View2dState};
 use crate::ui::drawing::constraints::RulesState;
 use crate::ui::drawing::distort::DistortState;
+use crate::ui::drawing::edit::drawing_check::DrawingCheck;
 use crate::ui::drawing::guides::GuideWindows;
 use crate::ui::drawing::measure::MeasureState;
 use crate::ui::drawing::pencil::PencilState;
@@ -31,7 +31,7 @@ pub(in crate::ui) struct DrawingBoard {
     /// The shape a selection is being bent into, while its form is open.
     pub distort: DistortState,
     /// What the search for trouble in the shapes has found.
-    pub issues: Vec<Issue>,
+    pub check: DrawingCheck,
     /// The drawing's rules: which are shown, pointed at or broken, the shapes they fix, and the dimension being typed.
     pub rules: RulesState,
     /// The pictures placed on the job: their pixels, and the one being traced.
@@ -48,7 +48,7 @@ impl Default for DrawingBoard {
             trim_stroke: None,
             guides: Default::default(),
             distort: Default::default(),
-            issues: Vec::new(),
+            check: Default::default(),
             rules: Default::default(),
             pictures: Default::default(),
         }

@@ -397,7 +397,7 @@ pub(super) fn lines(app: &mut App) {
 pub(super) fn validate(app: &mut App) {
     circle_and_list(app);
     app.drawing.in_hand.start_xform(&app.work, &mut app.layout, app::Xform::Validate);
-    app.drawing.validate(&mut app.work);
+    app.drawing.check.validate(&mut app.work);
 }
 
 pub(super) fn dimension(app: &mut App) {

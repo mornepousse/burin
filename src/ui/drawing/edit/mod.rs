@@ -13,12 +13,12 @@ use textures::make_wave_texture;
 pub(in crate::ui) mod arranging;
 pub(in crate::ui) mod copies;
 pub(in crate::ui) mod dimensions;
+pub(in crate::ui) mod drawing_check;
 pub(in crate::ui) mod fillets;
 pub(in crate::ui) mod joining;
 pub(in crate::ui) mod text_to_curves;
 pub(in crate::ui) mod textures;
 pub(in crate::ui) mod trimming;
-mod validating;
 
 #[cfg(test)]
 mod tests;

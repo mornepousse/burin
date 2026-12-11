@@ -74,7 +74,7 @@ impl App {
             Xform::Join => xform_join(&self.work, ui, &mut f, unit, &mut apply_label),
             Xform::Fillet => xform_fillet(ui, &mut f, unit, &mut apply_label),
             Xform::Trim => xform_trim(&self.work, ui, &mut f, &mut apply_label),
-            Xform::Validate => self.drawing.xform_validate(&mut self.work, ui, &mut apply_label),
+            Xform::Validate => self.drawing.check.xform_validate(&mut self.work, &mut self.drawing.rules, ui, &mut apply_label),
             Xform::Dimension => xform_dimension(ui, &mut f, unit, &mut apply_label),
             Xform::Nest => self.drawing.in_hand.form.xform_nest(&mut self.work, ui, &mut f, unit, &mut apply_label),
             Xform::Bulk => {
@@ -122,7 +122,7 @@ impl App {
                             rejoin_all(&mut self.work, &mut self.drawing.rules, f.distance.min(0.01));
                         }
                         self.drawing.in_hand.form = LeftForm::None;
-                        self.drawing.issues.clear();
+                        self.drawing.check.clear();
                         self.drawing.distort.bake_envelope();
                         self.drawing.rules.picks.clear();
                         self.drawing.rules.hover_elem = None;

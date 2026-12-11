@@ -1,69 +1,12 @@
-//! The forms that change shapes' edges: offset, trim, join, fillet, and the check of the drawing.
+//! The forms that change shapes' edges: offset, trim, join and fillet.
 
 use crate::geom::FilletKind;
 use crate::ui::app::*;
 use crate::ui::drawing::edit::joining::join_counts;
 use crate::ui::icons::Icon;
 use crate::ui::panels::note;
-use crate::ui::{card, draw_pic, explain, icon_caps, labelled, pictured_pills, theme, worded_button, Pic};
-use egui::{vec2, RichText, Sense, Ui};
-
-impl DrawingBoard {
-    /// The settings of Xform::Validate.
-    pub(super) fn xform_validate(&mut self, work: &mut Work, ui: &mut Ui, apply_label: &mut Option<&'static str>) {
-        *apply_label = None;
-        let zero = self.issues.iter().filter(|i| i.kind == crate::project::shapes::IssueKind::ZeroLength).count();
-        card(ui, |ui| {
-            ui.spacing_mut().item_spacing.y = 4.0;
-            explain(
-                ui,
-                Pic::Icon(Icon::Validate),
-                crate::i18n::tr("Looks for what would trouble a toolpath. With nothing selected, it looks at every visible shape."),
-            );
-            for (name, what, colour, kind, pic) in [
-                (
-                    crate::i18n::tr("Zero-length"),
-                    crate::i18n::tr("a span with no length"),
-                    theme::RAPID,
-                    crate::project::shapes::IssueKind::ZeroLength,
-                    Pic::IssueZero,
-                ),
-                (
-                    crate::i18n::tr("Overlaps"),
-                    crate::i18n::tr("lines lying on each other"),
-                    theme::WARNING,
-                    crate::project::shapes::IssueKind::Overlap,
-                    Pic::IssueOverlap,
-                ),
-                (
-                    crate::i18n::tr("Intersections"),
-                    crate::i18n::tr("a shape crossing itself or another"),
-                    theme::CUT,
-                    crate::project::shapes::IssueKind::Intersection,
-                    Pic::IssueCross,
-                ),
-            ] {
-                ui.horizontal(|ui| {
-                    let (r, _) = ui.allocate_exact_size(vec2(26.0, 26.0), Sense::hover());
-                    ui.painter().rect_filled(r, 6.0, theme::CARD());
-                    draw_pic(ui.painter(), r.shrink(4.0), pic, colour);
-                    let n = self.issues.iter().filter(|i| i.kind == kind).count();
-                    ui.vertical(|ui| {
-                        ui.spacing_mut().item_spacing.y = 0.0;
-                        ui.label(RichText::new(format!("{name}: {n}")).strong());
-                        ui.label(RichText::new(what).size(11.0).color(theme::MUTED()));
-                    });
-                });
-            }
-            if worded_button(ui, true, Icon::Validate, crate::i18n::tr("Look for problems")).clicked() {
-                self.validate(work);
-            }
-            if worded_button(ui, zero > 0, Icon::Delete, crate::i18n::tr("Remove the spans with no length")).clicked() {
-                self.fix_zero_length(work);
-            }
-        });
-    }
-}
+use crate::ui::{card, explain, icon_caps, labelled, pictured_pills, theme, Pic};
+use egui::{RichText, Ui};
 
 /// The trim form: how to trim, and whether to join what is left.
 pub(super) fn xform_trim(work: &Work, ui: &mut Ui, f: &mut XformForm, apply_label: &mut Option<&'static str>) {

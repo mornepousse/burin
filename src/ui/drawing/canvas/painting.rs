@@ -81,7 +81,7 @@ impl App {
             paint_vectors(&self.drawing, &self.work, painter, sheet);
             paint_piece_frames(&self.drawing.view2d.camera, &self.work, painter);
         }
-        paint_issues(&self.drawing, painter);
+        paint_issues(&self.drawing.view2d.camera, &self.drawing.check, painter);
         self.drawing.rules.paint_constraints(&self.work.doc, &self.drawing.view2d.camera, painter);
         paint_guides(&self.drawing.view2d, &self.work.doc, painter, rect);
         paint_zones(&self.drawing.view2d.camera, &self.work.doc, painter);
