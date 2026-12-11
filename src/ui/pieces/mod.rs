@@ -110,7 +110,7 @@ impl App {
                 return;
             }
         };
-        let ext = self.post_extension(self.machining.posts.index);
+        let ext = self.machining.posts.extension(self.machining.posts.index);
         let name = format!("{}.{ext}", file_stem_of(&self.work.doc.pieces().name(piece)));
         let Some(path) = crate::platform::FileDialog::new().add_filter(tr("Machine file"), &[ext.as_str()]).set_file_name(name).save_file()
         else {
@@ -120,7 +120,7 @@ impl App {
         let stem = path.file_stem().map_or_else(|| "piece".to_string(), |s| s.to_string_lossy().to_string());
         let refs: Vec<&Toolpath> = made.iter().collect();
         let Some(text) = self.gcode_from(&refs, &stem) else { return };
-        let bytes = self.machine_file_bytes(text);
+        let bytes = self.machining.posts.file_bytes(text);
         let written = crate::platform::write(&path, bytes);
         report_written(self, &path, written);
     }

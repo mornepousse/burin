@@ -7,40 +7,18 @@ use crate::ui::app::*;
 mod carve;
 mod clipart;
 mod new_job;
+mod posts_state;
 
 pub(super) use carve::{load_quality, CarveState, Quality3d};
 pub(super) use clipart::{clipart_shape, ClipartState, CLIPART};
 pub(super) use new_job::{remember_new_job, saved_new_job};
+pub(super) use posts_state::PostsState;
 // Only the tests name this one.
 #[cfg(test)]
 pub(super) use new_job::NewJob;
 
 /// The optimised groups' order: what it was worked out from, and each toolpath by its place.
 type OptimizedOrder = (u64, Vec<(usize, Toolpath)>);
-
-/// The post processors: the formats machine files are written in.
-pub(super) struct PostsState {
-    pub index: usize,
-    /// No post processor has ever been chosen on this computer: the first machine file waits for
-    /// one, rather than being written for a machine picked by default.
-    pub never_chosen: bool,
-    /// Post processor files the user has loaded; they follow the built-in formats in the list.
-    pub loaded: Vec<crate::cam::postp::PostDef>,
-    /// The post processors chosen last, newest first (5 at most), at the top of the list.
-    pub recent: Vec<String>,
-}
-
-impl Default for PostsState {
-    fn default() -> Self {
-        PostsState {
-            // The first of the list that writes millimetres.
-            index: usize::from(!cfg!(test)),
-            never_chosen: !cfg!(test),
-            loaded: Vec::new(),
-            recent: Vec::new(),
-        }
-    }
-}
 
 /// How machine files are written.
 pub(super) struct OutputState {

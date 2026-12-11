@@ -167,7 +167,7 @@ impl App {
     pub(super) fn output_space(&self) -> (P, f64, f64) {
         let j = &self.work.doc.job;
         let job_metric = j.units == Units::Mm;
-        let scale = if let Some(def) = self.post_def(self.machining.posts.index) {
+        let scale = if let Some(def) = self.machining.posts.def(self.machining.posts.index) {
             match (job_metric, def.metric.unwrap_or(job_metric)) {
                 (true, false) => 1.0 / 25.4,
                 (false, true) => 25.4,
@@ -202,7 +202,7 @@ impl App {
         let routes = self.routes_round_no_go(chosen, routes);
         let routes = self.routes_slowed_at_corners(chosen, routes);
         let items = post_paths(chosen, &routes);
-        if let Some(def) = self.post_def(self.machining.posts.index) {
+        if let Some(def) = self.machining.posts.def(self.machining.posts.index) {
             return Some(self.post_processor_text(def, &items, machine, file_name));
         }
         Some(self.own_gcode_text(&items, machine))
@@ -298,7 +298,7 @@ impl App {
             scale,
             metric: def.metric.unwrap_or(job_metric),
             job_metric,
-            blend: (self.machining.output.blend && self.post_takes_blend()).then_some(if def.metric.unwrap_or(job_metric) {
+            blend: (self.machining.output.blend && self.machining.posts.takes_blend()).then_some(if def.metric.unwrap_or(job_metric) {
                 self.machining.output.blend_mm
             } else {
                 self.machining.output.blend_mm / 25.4
@@ -333,7 +333,7 @@ impl App {
                 z_shift: if j.z_on_bed { j.thickness } else { 0.0 },
                 scale,
                 arcs: self.machining.output.arcs.then_some(if j.units == Units::Mm { 0.012 } else { 0.0005 }),
-                blend: (self.machining.output.blend && self.post_takes_blend()).then_some(if metric {
+                blend: (self.machining.output.blend && self.machining.posts.takes_blend()).then_some(if metric {
                     self.machining.output.blend_mm
                 } else {
                     self.machining.output.blend_mm / 25.4

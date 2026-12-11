@@ -90,7 +90,7 @@ impl App {
                 ui.label("%");
             });
         });
-        if self.post_takes_blend() {
+        if self.machining.posts.takes_blend() {
             ui.checkbox(&mut self.machining.output.blend, crate::i18n::tr("Corner tolerance for LinuxCNC (G64 P)")).on_hover_text(
                 crate::i18n::tr("Without it, LinuxCNC may round corners as far as it likes to keep its speed. Burin's own extra."),
             );

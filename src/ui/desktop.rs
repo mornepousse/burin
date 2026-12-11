@@ -335,7 +335,7 @@ fn app_for_this_window(picture: bool, state: Option<&str>) -> App {
     crate::ui::drawing::fontfiles::use_added_fonts();
     let mut app = App::default();
     app.model3d.surface.in_background = !picture;
-    app.restore_posts();
+    app.machining.restore_posts();
     app.restore_machines();
     app.restore_tools();
     // Pictures for a check shouldn't show this computer's reports, or touch its copy of unsaved work.

@@ -76,7 +76,7 @@ fn every_machine_file_reads_back_as_its_toolpath() {
             let mut a = App::default();
             a.work.doc.job = Job { width: 100.0, height: 100.0, thickness: 18.0, units, datum, z_on_bed: on_bed, ..Default::default() };
             let tp = cut(units);
-            let planetcnc = (0..a.post_count()).find(|i| a.post_name(*i).starts_with("PlanetCNC")).unwrap();
+            let planetcnc = (0..a.machining.posts.count()).find(|i| a.machining.posts.name(*i).starts_with("PlanetCNC")).unwrap();
             for post in (0..toolpath::POSTS.len()).chain([planetcnc]) {
                 for arcs in [false, true] {
                     a.machining.posts.index = post;
@@ -84,7 +84,7 @@ fn every_machine_file_reads_back_as_its_toolpath() {
                     assert!(
                         file_follows(&a, &tp).is_none(),
                         "{} {units:?} {datum:?} arcs {arcs}: {:?}",
-                        a.post_name(post),
+                        a.machining.posts.name(post),
                         file_follows(&a, &tp)
                     );
                 }

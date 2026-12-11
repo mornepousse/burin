@@ -26,7 +26,7 @@ fn the_save_form_offers_arcs_and_the_file_uses_them() {
 
 /// The place of PlanetCNC in the list of machine file formats, by the name kept in the settings.
 fn planetcnc_place(app: &App) -> usize {
-    (0..app.post_count()).find(|i| app.post_name(*i) == "PlanetCNC (mm) (*.gcode)").unwrap()
+    (0..app.machining.posts.count()).find(|i| app.machining.posts.name(*i) == "PlanetCNC (mm) (*.gcode)").unwrap()
 }
 
 #[test]
@@ -52,7 +52,7 @@ fn the_planetcnc_format_is_in_the_list_and_uses_arcs() {
     assert!(text.contains("G21 G17 G40 G49 G90 G91.1 G94"));
     assert!(text.lines().any(|l| l.starts_with("G02 ") || l.starts_with("G03 ")));
     assert!(text.ends_with("G53 G00 Z#<_tc_safeheight>\r\nM2\r\n"));
-    assert_eq!(h.state().post_extension(planet), "gcode");
+    assert_eq!(h.state().machining.posts.extension(planet), "gcode");
 }
 
 /// The same no-go zones for every machine: PlanetCNC's files too go round a clamp between two cuts.
@@ -512,7 +512,7 @@ fn the_first_machine_file_waits_for_a_chosen_format() {
     // Choosing one, even the first of the list, counts.
     h.get_by_value("Choose your machine's format").click();
     h.run();
-    let first = h.state().post_name(h.state().post_order()[0]);
+    let first = h.state().machining.posts.name(h.state().machining.posts.order()[0]);
     h.get_by_label(first.as_str()).click();
     h.run();
     assert!(!h.state().machining.posts.never_chosen);

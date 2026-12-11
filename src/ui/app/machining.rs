@@ -71,3 +71,12 @@ impl Default for Machining {
         }
     }
 }
+
+impl Machining {
+    /// Brings back the post processors of last time, and whether the one in use writes arcs.
+    pub(in crate::ui) fn restore_posts(&mut self) {
+        if self.posts.restore() {
+            self.output.arcs = self.posts.prefers_arcs();
+        }
+    }
+}

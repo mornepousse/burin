@@ -36,7 +36,7 @@ impl App {
             }
         }
         let by_machine = self.machining.machines.chosen.is_some() || self.machining.machines.picking;
-        self.machining.posts.index = self.machining.posts.index.min(self.post_count() - 1);
+        self.machining.posts.index = self.machining.posts.index.min(self.machining.posts.count() - 1);
         if !by_machine {
             self.save_post_choice(ui);
         } else if self.machining.machines.list.is_empty() {
@@ -57,14 +57,20 @@ impl App {
     fn save_post_choice(&mut self, ui: &mut Ui) {
         let before = self.machining.posts.index;
         // Burin's own formats, those that come with it as files, then the person's files.
-        let rows: Vec<(usize, String, bool)> =
-            self.post_order().into_iter().map(|i| (i, self.post_name(i), self.is_loaded_post(i))).collect();
-        let recent: Vec<(usize, String)> = self.recent_post_places().into_iter().map(|i| (i, self.post_name(i))).collect();
+        let rows: Vec<(usize, String, bool)> = self
+            .machining
+            .posts
+            .order()
+            .into_iter()
+            .map(|i| (i, self.machining.posts.name(i), self.machining.posts.is_loaded(i)))
+            .collect();
+        let recent: Vec<(usize, String)> =
+            self.machining.posts.recent_places().into_iter().map(|i| (i, self.machining.posts.name(i))).collect();
         // The very first time, none is shown chosen: a file for the wrong machine can harm it.
         let shown = if self.machining.posts.never_chosen {
             RichText::new(crate::i18n::tr("Choose your machine's format")).color(theme::MUTED())
         } else {
-            RichText::new(self.post_name(self.machining.posts.index))
+            RichText::new(self.machining.posts.name(self.machining.posts.index))
         };
         let mut picked = false;
         egui::ComboBox::from_id_salt("post").selected_text(shown).width(ui.available_width() - 8.0).truncate().show_ui(ui, |ui| {
@@ -104,10 +110,10 @@ impl App {
         }
         if picked || self.machining.posts.index != before {
             self.machining.posts.never_chosen = false;
-            self.note_recent_post();
-            self.remember_posts();
+            self.machining.posts.note_recent();
+            self.machining.posts.remember();
             // Files for some machines use arcs; it can still be turned off below.
-            if self.post_prefers_arcs() {
+            if self.machining.posts.prefers_arcs() {
                 self.machining.output.arcs = true;
             }
         }
@@ -134,13 +140,13 @@ impl App {
         if self.machine_in_use().is_some() {
             // What goes in this file: all visible, or the selected toolpath.
             let problems = self.machine_problems(if self.machining.output.one_file { None } else { self.work.selection.toolpath }).len();
-            let mut line = tf!("Written with {}.", self.post_name(self.machining.posts.index));
+            let mut line = tf!("Written with {}.", self.machining.posts.name(self.machining.posts.index));
             if problems > 0 {
                 line = tf!("{} Past the machine: {} (see CNC machines).", line, problems);
             }
             note(ui, &line);
         }
-        if let Some(def) = self.post_def(self.machining.posts.index) {
+        if let Some(def) = self.machining.posts.def(self.machining.posts.index) {
             let unit = match def.metric {
                 Some(true) => crate::i18n::tr("millimetres").to_string(),
                 Some(false) => crate::i18n::tr("inches").to_string(),
@@ -160,7 +166,7 @@ impl App {
             lines.extend(def.notes.iter().cloned());
             if def.proven {
                 lines.push(crate::i18n::tr("Laid out like files this machine already runs.").to_string());
-            } else if !self.is_loaded_post(self.machining.posts.index) {
+            } else if !self.machining.posts.is_loaded(self.machining.posts.index) {
                 lines.push(
                     crate::i18n::tr(
                         "Comes with Burin, written from the controller's documentation: try the first file in the air above the material.",
@@ -188,23 +194,23 @@ impl App {
                 }
                 if crate::ui::worded_button(ui, true, Icon::Folder, crate::i18n::tr("Add a folder...")).clicked() {
                     if let Some(dir) = crate::platform::FileDialog::new().pick_folder() {
-                        let files = App::post_files_in(&dir);
+                        let files = PostsState::files_in(&dir);
                         self.report_loaded_posts(files);
                     }
                 }
                 // One that comes with Burin can be saved as a file to adapt, which then joins the list.
-                if self.post_def(self.machining.posts.index).is_some()
-                    && !self.is_loaded_post(self.machining.posts.index)
+                if self.machining.posts.def(self.machining.posts.index).is_some()
+                    && !self.machining.posts.is_loaded(self.machining.posts.index)
                     && crate::ui::worded_button(ui, true, Icon::Save, crate::i18n::tr("Save a copy to adapt..."))
                         .on_hover_text(crate::i18n::tr("Writes this post processor as a .pp file you can edit, and adds it to the list."))
                         .clicked()
                 {
                     self.save_post_copy();
                 }
-                if self.is_loaded_post(self.machining.posts.index)
+                if self.machining.posts.is_loaded(self.machining.posts.index)
                     && crate::ui::worded_button(ui, true, Icon::Trash, crate::i18n::tr("Remove this post processor")).clicked()
                 {
-                    self.remove_selected_post();
+                    self.machining.posts.remove_selected();
                 }
             });
         }
@@ -214,9 +220,9 @@ impl App {
     /// Writes the post processor that comes with Burin, chosen in the list, as a file of the
     /// person's own under another name, and loads it.
     fn save_post_copy(&mut self) {
-        let name = self.post_name(self.machining.posts.index);
+        let name = self.machining.posts.name(self.machining.posts.index);
         let Some(text) = crate::cam::postp::library::text_of(&name) else { return };
-        let ext = self.post_extension(self.machining.posts.index);
+        let ext = self.machining.posts.extension(self.machining.posts.index);
         let file_name = format!("{}.pp", name.split(" (").next().unwrap_or("post").replace([' ', '/'], "-"));
         let Some(path) =
             crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Post processor"), &["pp"]).set_file_name(&file_name).save_file()
@@ -239,12 +245,12 @@ impl App {
             return;
         }
         let first_new = POSTS.len() + self.machining.posts.loaded.len();
-        let (added, failed) = self.load_posts(files);
+        let (added, failed) = self.machining.posts.load(files);
         // Chosen at once, unless a CNC machine is in use: it keeps writing with its own.
         if added > 0 && self.machine_in_use().is_none() {
             self.machining.posts.index = first_new;
             self.machining.posts.never_chosen = false;
-            self.remember_posts();
+            self.machining.posts.remember();
         }
         self.work.notices.status = tn!(added, "Loaded {added} post processor.", "Loaded {added} post processors.");
         if !failed.is_empty() {

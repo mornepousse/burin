@@ -99,7 +99,7 @@ impl App {
                 self.open_machine_setup();
             }
             if crate::ui::worded_button(ui, true, Icon::New, tr("Add a machine")).clicked() {
-                let post = self.post_name(self.machining.posts.index);
+                let post = self.machining.posts.name(self.machining.posts.index);
                 let name = (1..100)
                     .map(|n| tf!("Machine {}", n))
                     .find(|n| !self.machining.machines.list.iter().any(|m| m.name == *n))
@@ -172,7 +172,7 @@ impl App {
     }
 
     fn machine_form(&mut self, ui: &mut Ui, i: usize) {
-        let posts: Vec<String> = self.post_order().into_iter().map(|k| self.post_name(k)).collect();
+        let posts: Vec<String> = self.machining.posts.order().into_iter().map(|k| self.machining.posts.name(k)).collect();
         let mut m = self.machining.machines.list[i].clone();
         crate::ui::card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
@@ -222,8 +222,8 @@ impl App {
                 let (before, first_new) =
                     (self.machining.posts.index, crate::cam::toolpath::POSTS.len() + self.machining.posts.loaded.len());
                 self.report_loaded_posts(files);
-                if self.is_loaded_post(first_new) {
-                    m.post = self.post_name(first_new);
+                if self.machining.posts.is_loaded(first_new) {
+                    m.post = self.machining.posts.name(first_new);
                 }
                 if self.machine_in_use().is_some() {
                     self.machining.posts.index = before;

@@ -52,7 +52,7 @@ pub fn start(canvas_id: &str) -> Result<(), JsValue> {
                     app.model3d.surface.in_background = false;
                     app.machining.background_recalc = false;
                     app.files.data_dir = None;
-                    app.restore_posts();
+                    app.machining.restore_posts();
                     app.restore_machines();
                     app.restore_tools();
                     // `?open=carved` and the like show one of the known screens, as `--open` does.

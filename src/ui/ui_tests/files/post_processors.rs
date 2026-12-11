@@ -34,7 +34,8 @@ fn a_folder_of_post_processors_is_read_with_its_subfolders() {
     for f in ["a.pp", "notes.txt", "01-Misc/b.pp", "01-Misc/deep/c.PP"] {
         std::fs::write(dir.join(f), "x").unwrap();
     }
-    let names: Vec<String> = App::post_files_in(&dir).iter().map(|p| p.file_name().unwrap().to_string_lossy().to_string()).collect();
+    let names: Vec<String> =
+        crate::ui::app::PostsState::files_in(&dir).iter().map(|p| p.file_name().unwrap().to_string_lossy().to_string()).collect();
     std::fs::remove_dir_all(&dir).unwrap();
     assert_eq!(names, ["a.pp", "b.pp", "c.PP"]);
 }
@@ -54,7 +55,7 @@ fn a_cnc_machine_picks_the_post_checks_the_job_and_times_it() {
     assert_eq!(h.state().machining.machines.list.len(), 1);
     assert_eq!(h.state().machining.machines.edit, Some(0));
     // Its post processor is another one than the file form's; using it chooses that one.
-    let other = h.state().post_name(3);
+    let other = h.state().machining.posts.name(3);
     assert_ne!(h.state().machining.posts.index, 3);
     h.state_mut().machining.machines.list[0].post = other.clone();
     let plain = h.state().toolpath_seconds(&h.state().work.doc.toolpaths[0].clone(), toolpath::RAPID_RATE_MM);
@@ -151,12 +152,12 @@ fn a_cnc_machine_picks_the_post_checks_the_job_and_times_it() {
 #[test]
 fn post_processors_that_come_with_burin_are_in_the_list() {
     let mut h = square_with_profile();
-    let names: Vec<String> = h.state().post_order().into_iter().map(|i| h.state().post_name(i)).collect();
+    let names: Vec<String> = h.state().machining.posts.order().into_iter().map(|i| h.state().machining.posts.name(i)).collect();
     for expected in ["LinuxCNC (*.ngc)", "Mach4 (*.tap)", "UCCNC (*.nc)", "FluidNC (*.nc)", "Masso G3 (*.nc)", "ShopBot (mm) (*.sbp)"] {
         assert!(names.iter().any(|n| n == expected), "{expected} in {names:?}");
     }
     assert_eq!(names[..toolpath::POSTS.len()], toolpath::POSTS.map(|p| p.0.to_string()), "Burin's own first");
-    let linuxcnc = (0..h.state().post_count()).find(|i| h.state().post_name(*i) == "LinuxCNC (*.ngc)").unwrap();
+    let linuxcnc = (0..h.state().machining.posts.count()).find(|i| h.state().machining.posts.name(*i) == "LinuxCNC (*.ngc)").unwrap();
     h.state_mut().machining.posts.index = linuxcnc;
     h.state_mut().machining.right = RightMode::Save;
     h.run();
@@ -165,7 +166,7 @@ fn post_processors_that_come_with_burin_are_in_the_list() {
     assert!(h.query_by_label("Remove this post processor").is_none(), "it can't be taken out of the list");
     h.get_by_label("Corner tolerance for LinuxCNC (G64 P)");
     // Its file: LinuxCNC's own extension, in the job's unit.
-    assert_eq!(h.state().post_extension(linuxcnc), "ngc");
+    assert_eq!(h.state().machining.posts.extension(linuxcnc), "ngc");
     let text = h.state().gcode_text(None).unwrap();
     let code = if h.state().work.doc.job.units == crate::project::Units::Mm { "G21" } else { "G20" };
     assert!(text.contains(code) && text.contains("M30"), "{text}");
@@ -184,9 +185,9 @@ fn recent_post_processors_come_first() {
     let mut h = square_with_profile();
     for k in [2, 3, 2, 4, 5, 6, 0] {
         h.state_mut().machining.posts.index = k;
-        h.state_mut().note_recent_post();
+        h.state_mut().machining.posts.note_recent();
     }
-    assert_eq!(h.state().recent_post_places(), vec![0, 6, 5, 4, 2], "newest first, no twice, five at most");
+    assert_eq!(h.state().machining.posts.recent_places(), vec![0, 6, 5, 4, 2], "newest first, no twice, five at most");
     h.state_mut().machining.right = RightMode::Save;
     h.run();
 }

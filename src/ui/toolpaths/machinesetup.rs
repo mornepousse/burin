@@ -105,9 +105,11 @@ impl App {
             }
             let words: Vec<String> = typed.to_lowercase().split_whitespace().map(str::to_string).collect();
             let posts: Vec<String> = self
-                .post_order()
+                .machining
+                .posts
+                .order()
                 .into_iter()
-                .map(|k| self.post_name(k))
+                .map(|k| self.machining.posts.name(k))
                 .filter(|p| words.iter().all(|w| p.to_lowercase().contains(w)))
                 .collect();
             if !posts.is_empty() {
@@ -137,7 +139,7 @@ impl App {
         });
         crate::ui::icon_caps(ui, Icon::SaveTp, tr("Post processor"));
         egui::ComboBox::from_id_salt("setup-post").selected_text(m.post.clone()).width(330.0).show_ui(ui, |ui| {
-            for p in self.post_order().into_iter().map(|k| self.post_name(k)) {
+            for p in self.machining.posts.order().into_iter().map(|k| self.machining.posts.name(k)) {
                 ui.selectable_value(&mut m.post, p.clone(), p);
             }
         });
@@ -187,7 +189,7 @@ mod tests {
         assert_eq!(a.machining.machines.list.len(), 2);
         assert_ne!(a.machining.machines.list[0].name, a.machining.machines.list[1].name, "each a name of its own");
         assert_eq!(a.machining.machines.chosen, Some(1));
-        assert_eq!(a.post_name(a.machining.posts.index), shapeoko.post);
+        assert_eq!(a.machining.posts.name(a.machining.posts.index), shapeoko.post);
         assert!(!a.machining.posts.never_chosen, "its files can be written now");
     }
 }

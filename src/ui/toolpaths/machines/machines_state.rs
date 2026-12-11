@@ -53,7 +53,7 @@ impl App {
         // The machine in use writes with its own post processor, whatever was chosen last.
         if let Some(m) = self.machine_in_use() {
             let post = m.post.clone();
-            if let Some(k) = (0..self.post_count()).find(|k| self.post_name(*k) == post) {
+            if let Some(k) = (0..self.machining.posts.count()).find(|k| self.machining.posts.name(*k) == post) {
                 self.machining.posts.index = k;
             }
         }
@@ -80,10 +80,10 @@ impl App {
         self.machining.machines.chosen = Some(i);
         self.machining.machines.picking = true;
         self.machining.posts.never_chosen = false;
-        if let Some(k) = (0..self.post_count()).find(|k| self.post_name(*k) == post) {
+        if let Some(k) = (0..self.machining.posts.count()).find(|k| self.machining.posts.name(*k) == post) {
             self.machining.posts.index = k;
-            self.remember_posts();
-            if self.post_prefers_arcs() {
+            self.machining.posts.remember();
+            if self.machining.posts.prefers_arcs() {
                 self.machining.output.arcs = true;
             }
             self.work.notices.status = tf!("Machine in use: {}.", self.machining.machines.list[i].name);

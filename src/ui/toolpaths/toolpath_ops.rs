@@ -238,7 +238,7 @@ impl App {
 
     /// When the post processor can't change tool and these need more than one.
     pub(crate) fn tool_change_problem(&self, tools: &[&toolpath::Tool]) -> Option<String> {
-        let def = self.post_def(self.machining.posts.index)?;
+        let def = self.machining.posts.def(self.machining.posts.index)?;
         if def.can_change_tool() {
             return None;
         }

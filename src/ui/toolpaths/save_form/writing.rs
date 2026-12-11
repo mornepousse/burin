@@ -58,7 +58,7 @@ impl App {
             self.work.notices.message = Some(wording.into());
             return;
         }
-        let ext = self.post_extension(self.machining.posts.index);
+        let ext = self.machining.posts.extension(self.machining.posts.index);
         let Some(path) = crate::platform::FileDialog::new()
             .add_filter(crate::i18n::tr("Machine file"), &[ext.as_str()])
             .set_file_name(format!("toolpaths.{ext}"))
@@ -86,7 +86,7 @@ impl App {
             let file = dir.join(format!("{stem} - {} {safe}.{ext}", k + 1));
             let name = file.file_stem().map_or_else(|| stem.to_string(), |s| s.to_string_lossy().to_string());
             let Some(text) = self.gcode_text_of(run, &name) else { continue };
-            let bytes = self.machine_file_bytes(text);
+            let bytes = self.machining.posts.file_bytes(text);
             if crate::platform::write(&file, bytes).is_ok() {
                 written += 1;
             } else {
@@ -136,7 +136,7 @@ impl App {
             self.machining.checks.open = true;
             return;
         }
-        let ext = self.post_extension(self.machining.posts.index);
+        let ext = self.machining.posts.extension(self.machining.posts.index);
         // Called after the first toolpath going in the file.
         let first = self
             .work
@@ -153,10 +153,10 @@ impl App {
             let path = crate::ui::pieces::with_extension(path, &ext);
             let stem = path.file_stem().map_or_else(|| "toolpaths".to_string(), |s| s.to_string_lossy().to_string());
             let Some(text) = self.gcode_text_named(only, &stem) else { return };
-            let bytes = self.machine_file_bytes(text);
+            let bytes = self.machining.posts.file_bytes(text);
             let written = crate::platform::write(&path, bytes);
             if written.is_ok() {
-                self.note_recent_post();
+                self.machining.posts.note_recent();
             }
             crate::ui::pieces::report_written(self, &path, written);
         }

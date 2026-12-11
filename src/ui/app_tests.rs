@@ -549,16 +549,16 @@ mod tests {
         add_circle(&mut a, [5.0, 5.0], 1.0);
         a.start_op(OpKind::Drill);
         a.calculate_op();
-        let files = App::post_files_in(&dir);
+        let files = PostsState::files_in(&dir);
         assert_eq!(files.len(), 2, "only .pp files: {files:?}");
-        let (added, failed) = a.load_posts(files.clone());
+        let (added, failed) = a.machining.posts.load(files.clone());
         assert_eq!(added, 1);
         assert_eq!(failed.len(), 1);
         assert!(failed[0].contains("notes.pp") && failed[0].contains("POST_NAME"), "{failed:?}");
-        assert_eq!(a.load_posts(vec![good]).0, 0, "the same file isn't added twice");
+        assert_eq!(a.machining.posts.load(vec![good]).0, 0, "the same file isn't added twice");
         a.machining.posts.index = toolpath::POSTS.len();
-        assert_eq!(a.post_name(a.machining.posts.index), "Router (mm) (*.tap)");
-        assert_eq!(a.post_extension(a.machining.posts.index), "tap");
+        assert_eq!(a.machining.posts.name(a.machining.posts.index), "Router (mm) (*.tap)");
+        assert_eq!(a.machining.posts.extension(a.machining.posts.index), "tap");
         let text = a.gcode_text_named(None, "plate").unwrap();
         assert!(text.starts_with("(file plate)\n"), "{text}");
         assert!(
@@ -566,7 +566,7 @@ mod tests {
             "the job's inches become the file's mm, and only what changed is written: {text}"
         );
         assert!(text.trim_end().ends_with("END"));
-        a.remove_selected_post();
+        a.machining.posts.remove_selected();
         assert!(a.machining.posts.loaded.is_empty());
         assert_eq!(a.machining.posts.index, 0, "falls back to a built-in format");
         std::fs::remove_dir_all(&dir).unwrap();

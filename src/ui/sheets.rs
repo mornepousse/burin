@@ -287,7 +287,7 @@ impl App {
         }
         crate::ui::pieces::save_one_file(self.machining.output.one_file);
         self.output_choices().save();
-        let ext = self.post_extension(self.machining.posts.index);
+        let ext = self.machining.posts.extension(self.machining.posts.index);
         let Some(path) = crate::platform::FileDialog::new()
             .add_filter(tr("Machine file"), &[ext.as_str()])
             .set_file_name(format!("toolpaths.{ext}"))
@@ -305,7 +305,7 @@ impl App {
             // A sheet's name may hold characters a file name can't.
             let safe: String = name.chars().map(|c| if c.is_alphanumeric() || " -_().".contains(c) { c } else { '_' }).collect();
             let file = dir.join(format!("{stem} - {safe}.{ext}"));
-            let bytes = self.machine_file_bytes(text);
+            let bytes = self.machining.posts.file_bytes(text);
             if crate::platform::write(&file, bytes).is_ok() {
                 written += 1;
             } else {
