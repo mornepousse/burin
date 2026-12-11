@@ -25,18 +25,21 @@ states are in the `SCREENS` table (src/ui/states/mod.rs), each with a function o
   src/lib.rs. It works without `App` and the compiler keeps it from calling the interface. When
   the core needs a small function that lives in an interface file, move the function into the
   core; don't call across.
-- The folders are the module tree, and each belongs to one crate. The core: src/cam/ (toolpaths,
-  machine files, rates), src/import/ (files read in), src/model3d/ (3D model, solids), and the
-  shared basics (geometry, curves, words, platform, fonts) in src/ itself. The program:
+- The core is made of layers, each a folder that uses only those before it: base, geometry,
+  model3d, cam (machining), files. Code two layers need goes in the lower one. tests/layers.rs
+  fails when a layer names one above it.
+- The folders are the module tree, and each belongs to one crate. The core: src/base/ (words,
+  platform, sums), src/geometry/ (shapes, curves, fonts), src/model3d/ (3D model, solids), src/cam/
+  (toolpaths, machine files, rates), src/files/ (files read in and written out). The program:
   src/main.rs and src/ui/ (the window and every `impl App` file), with sub-folders drawing/,
   toolpaths/, model/ and files/; what the whole window leans on (`App`, menus, widgets,
   settings) stays in src/ui/ itself. A file that acts on `App` goes under src/ui/, whatever its
   subject.
-- A module's path is its file's path: src/cam/toolpath.rs is `crate::cam::toolpath` (its parts
-  are the files of src/cam/toolpath/), src/ui/drawing/canvas/mod.rs is
-  `crate::ui::drawing::canvas`. The program imports the core's modules at its root, so `crate::geom` and `crate::cam::toolpath` read the same in both crates;
-  tests in tests/ write `burin::cam::toolpath`. A new file is named in its folder's mod.rs
-  (src/ui/mod.rs is also the window's frame). No `#[path]`, except the one in
+- A module's path is its file's path: src/cam/nest/rows.rs is `crate::cam::nest::rows`,
+  src/ui/drawing/canvas/mod.rs is `crate::ui::drawing::canvas`. The program imports the core's
+  modules at its root, without their layer: `crate::geometry::geom` in the core is `crate::geom`
+  in the program; tests in tests/ write `burin::cam::toolpath`. A new file is named in its
+  folder's mod.rs (src/ui/mod.rs is also the window's frame). No `#[path]`, except the one in
   src/ui/ui_tests.rs that shares tests/damage/ with the core's tests.
 - The interface tests sit in src/ui/ui_tests/, one folder per subject (drawing, toolpaths,
   preview3d, sheets, files, interface); the helpers they share (`harness`, `click`, `drag`…)
@@ -44,7 +47,7 @@ states are in the `SCREENS` table (src/ui/states/mod.rs), each with a function o
   Tests of `App` without clicks are in src/ui/app_tests.rs. Tests of the whole core are in
   tests/: reference.rs (machine files) and damaged.rs (damaged files).
 - The core's `#[cfg(test)]` code is only compiled for the library's own tests, not when the
-  program's tests run. Helpers both need are compiled always (see `model3d::crv3d::tests`).
+  program's tests run. Helpers both need are compiled always (see `files::import::crv3d::tests`).
   So a guard that keeps tests from opening windows or starting programs belongs in the
   program, not the core: file dialogs are swapped for a silent one by `mod platform` in
   src/main.rs. Tests must never put a window on the person's screen.
@@ -100,8 +103,8 @@ states are in the `SCREENS` table (src/ui/states/mod.rs), each with a function o
   blanks, `tn!(n, "{n} shape", "{n} shapes")` for one that changes with a number (never "shape(s)"),
   and `tr_in("tool", "Drill")` for an English word that French says in several ways. It has its
   French wording in lang/fr.po (lang/README.md says how). Tests check that none is missing, unused or
-  there twice; a new way of asking for a text is named in src/i18n/tests/texts.rs.
-- Nothing outside src/i18n/ asks which language it is in order to choose a wording.
+  there twice; a new way of asking for a text is named in src/base/i18n/tests/texts.rs.
+- Nothing outside src/base/i18n/ asks which language it is in order to choose a wording.
 - Interface text is for people who don't code: plain words, no jargon.
 
 ## Privacy

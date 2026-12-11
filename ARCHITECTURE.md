@@ -12,19 +12,31 @@ src/lib.rs    the core (library `burin`)       shapes, toolpaths, files, 3D     
 
 The core never calls the program: it is compiled on its own, so the compiler refuses it. It knows
 nothing of `App`, of egui, or of where settings are kept. What differs between a computer and a
-web browser is behind `src/platform/` in the core, and in `src/ui/desktop.rs` and
+web browser is behind `src/base/platform/` in the core, and in `src/ui/desktop.rs` and
 `src/ui/web.rs` in the program.
+
+The core itself is made of layers, each a folder. A layer uses those under it, never one above:
+`tests/layers.rs` fails when one does.
+
+```
+src/files/      files of other programs, read in and written out
+src/cam/        machining: toolpaths, machine files, rates, nesting, codes to cut
+src/model3d/    heights, components, solids, triangles
+src/geometry/   flat shapes, curves, curves fitted to points, letters
+src/base/       languages, computer or browser, sums typed in boxes, spelling
+```
 
 ## What each folder holds
 
 | Folder | Holds | Start reading at |
 |---|---|---|
-| `src/` | What everything else leans on: 2D geometry, curves, sums typed in boxes, fonts, words, what differs between a computer and a browser, each in its folder | `geom/mod.rs`, `bezier/mod.rs`, `i18n/mod.rs` |
-| `src/cam/` | Toolpaths, machine files, post processors, feeds and speeds, nesting | `toolpath.rs` |
+| `src/base/` | What everything else leans on: the languages, what differs between a computer and a browser, sums typed in boxes, spelling | `i18n/mod.rs`, `platform/mod.rs` |
+| `src/geometry/` | Flat shapes (`geom`, its `regions` put together and cut out), curves (`bezier`), curves fitted to points (`fit`), letters (`fonts`) | `geom/mod.rs`, `bezier/mod.rs` |
+| `src/model3d/` | The 3D model as a grid of heights, carving it, solids for CAD, models made of triangles | `relief/mod.rs` |
+| `src/cam/` | Toolpaths, machine files, post processors, feeds and speeds, nesting, arcs fitted to moves, codes to cut (QR codes, bar codes) | `toolpath/mod.rs` |
 | `src/cam/toolpath/` | The parts of the toolpath engine, a folder per kind of cut (profiles, pockets, V-carving, the 3D model…) and one for Burin's own G-code writer, a file per type (`Op`, `Tool`, `Machine`…), and the engine's tests | `profile/mod.rs` |
-| `src/import/` | Files read in: DXF, SVG, PDF, circuit boards, 3D meshes | `dxfin/mod.rs` |
-| `src/export/` | Files written for other programs: SVG, DXF, EPS, AI, PDF, STL | `mod.rs` |
-| `src/model3d/` | The 3D model as a grid of heights, carving it, solids for CAD | `relief/mod.rs` |
+| `src/files/import/` | Files read in: DXF, SVG, PDF, circuit boards, 3D models, .crv3d projects | `dxfin/mod.rs` |
+| `src/files/export/` | Files written for other programs: SVG, DXF, EPS, AI, PDF, STL | `mod.rs` |
 | `src/ui/` | The program: `App`, the window's frame, menus, widgets, settings | `app.rs`, then `mod.rs` |
 | `src/ui/drawing/` | The 2D view, its mouse tools, the forms that make and change shapes | `canvas/mod.rs` |
 | `src/ui/toolpaths/` | The toolpath list and forms, working them out, the carve preview, tools, machines | `toolpath_ops.rs` |
@@ -39,12 +51,13 @@ web browser is behind `src/platform/` in the core, and in `src/ui/desktop.rs` an
 | `release/`, `relay/`, `site/` | Making the packages, passing on problem reports, the website | `release/build.sh` |
 | `docs/` | The pictures of the README | |
 
-The folders are the module tree: a file's path is its module's path. `src/cam/toolpath.rs` is
-`crate::cam::toolpath`, `src/ui/drawing/canvas/mod.rs` is `crate::ui::drawing::canvas`, and each
-folder's `mod.rs` names its files. A type that matters is in the file named after it. Every folder belongs to one layer: `cam/`, `import/`, `export/`,
-`model3d/` and the files of `src/` itself are the core, `main.rs` and `ui/` are the program. A
+The folders are the module tree: a file's path is its module's path. `src/cam/nest/rows.rs` is
+`crate::cam::nest::rows`, `src/ui/drawing/canvas/mod.rs` is `crate::ui::drawing::canvas`, and each
+folder's `mod.rs` names its files. A type that matters is in the file named after it. Every folder belongs to one layer: `base/`, `geometry/`, `model3d/`,
+`cam/` and `files/` are the core's, `main.rs` and `ui/` are the program. A
 file that acts on `App` is under `ui/` even when its subject is toolpaths or the 3D model. The
-program imports the core's modules at its root, so a core path reads the same in both layers.
+program imports the core's modules at its root, without their layer: `crate::geometry::geom` in
+the core is `crate::geom` in the program.
 
 ## The main pieces
 
@@ -56,19 +69,19 @@ program imports the core's modules at its root, so a core path reads the same in
   `app.tool_list`…).
 - **Undo** (ui/files/project_io/history.rs and ui/history.rs): call `app.checkpoint()` before a change; only what differs is kept.
 - **From a drawing to a machine file**: the shapes chosen and the settings of the form make an
-  `Op` → `generate` in `cam/toolpath.rs` works out the moves (`Move`), with the files of
+  `Op` → `generate` in `cam/toolpath/mod.rs` works out the moves (`Move`), with the files of
   `cam/toolpath/` for each kind of cut; it refuses heights and numbers no machine could run
   (`ui/toolpaths/toolpath_ops.rs` starts it, `ui/toolpaths/recalc/` runs it away from the
   window) → one of two writers turns the moves into the machine's file: Burin's own G-code
   (`cam/toolpath/output/`) or a post processor file (`cam/postp/`, the built-in ones listed in
-  `cam/postlib.rs`); `ui/sheets_output.rs` chooses
+  `cam/postp/library.rs`); `ui/sheets_output.rs` chooses
   and `ui/toolpaths/save_form/` is the form → before saving, `ui/toolpaths/checks/` reads
   the file back (`cam/gcodein.rs`) and checks that it goes where the toolpath does.
 - **The 3D model** is a grid of heights seen from above (`model3d::relief::Grid`), so it has no
   undercuts.
 - **Wording**: the code asks for a text by its English (`tr("Save")`, and `tf!`, `tn!`, `tr_in`),
-  and `i18n/` finds it in the language in use. The wordings are in `lang/`, a file per language built
-  into the program (`lang/fr.po`); `i18n/list.rs` is the list of languages, the one place to add to.
+  and `base/i18n/` finds it in the language in use. The wordings are in `lang/`, a file per language built
+  into the program (`lang/fr.po`); `base/i18n/list.rs` is the list of languages, the one place to add to.
 
 ## Where the tests are
 
@@ -77,6 +90,7 @@ program imports the core's modules at its root, so a core path reads the same in
 - `tests/reference.rs` writes the machine files of 17 invented jobs, in one way or seven, and compares
   each byte for byte with the one kept in `tests/golden/`. It is what shows that a change of
   structure changed nothing, and what a change of the G-code is read from.
+- `tests/layers.rs` reads the code and fails when a layer of the core names one above it.
 - `tests/damaged.rs` gives every reader files cut short, changed at random and full of absurd
   numbers: none may stop Burin.
 - `src/ui/app_tests.rs` tests the program's state without clicking, and opens the sample
