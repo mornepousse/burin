@@ -93,7 +93,7 @@ impl ProjectFiles {
 
     /// Burin has no printing of its own: the drawing goes to a PDF at its real size, opened in the
     /// system's viewer, which prints it and shows it first.
-    pub(in crate::ui) fn print_drawing(&mut self, work: &mut Work, ctx: &egui::Context) {
+    pub(in crate::ui) fn print_drawing(&self, work: &mut Work, ctx: &egui::Context) {
         let paths = paths_to_export(work);
         if paths.is_empty() {
             work.notices.status = tr("There are no shapes to export.").into();

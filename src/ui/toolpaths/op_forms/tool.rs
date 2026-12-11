@@ -49,7 +49,7 @@ impl Machining {
 
 impl ToolpathListState {
     /// How many passes the cut takes, and the button that opens their window.
-    fn passes_line(&mut self, ui: &mut Ui, op: &mut Op) {
+    fn passes_line(&mut self, ui: &mut Ui, op: &Op) {
         if matches!(op.kind, OpKind::Profile | OpKind::Pocket | OpKind::Rough3D) {
             let passes = toolpath::pass_list(op).len();
             ui.horizontal_wrapped(|ui| {

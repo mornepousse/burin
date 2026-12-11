@@ -213,7 +213,6 @@ impl App {
 
 /// The Selection sub menu.
 fn selection_menu(work: &mut Work, keys: &Keys, ui: &mut Ui, some: bool) {
-    let keys = keys;
     if entry(ui, "Select All", true, Some(keys.text(Action::SelectAll))) {
         work.select_all();
     }

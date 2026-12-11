@@ -17,7 +17,7 @@ const TEXT_GAP_REACH: f32 = 4.0;
 
 impl View2dState {
     /// The pointer's picture over a handle of `frame`, the chosen shapes' box, and what a click between a text's letters would do.
-    fn select_cursor(&mut self, work: &mut Work, frame: Option<TurnedBox>, response: &egui::Response, p: Pos2) {
+    fn select_cursor(&self, work: &mut Work, frame: Option<TurnedBox>, response: &egui::Response, p: Pos2) {
         // By the way the handle goes: across, up to the right, up, up to the left.
         let icons = [ResizeHorizontal, ResizeNeSw, ResizeVertical, ResizeNwSe];
         if let Some(h) = handle_points(frame).iter().find(|h| (self.to_screen(h.place) + h.out - p).length() < 7.0) {
@@ -36,7 +36,7 @@ impl View2dState {
     }
 
     /// A click: between a text's letters it moves them; elsewhere it chooses what is under it.
-    fn select_click(&mut self, work: &mut Work, response: &egui::Response, pointer: Option<Pos2>, shift: bool) {
+    fn select_click(&self, work: &mut Work, response: &egui::Response, pointer: Option<Pos2>, shift: bool) {
         if let Some((id, gap)) = pointer.and_then(|p| self.text_gap_under(work, p)) {
             let keys = response.ctx.input(|i| i.modifiers);
             move_text_gap(work, id, gap, shift, keys.command, keys.alt);

@@ -10,7 +10,7 @@ use crate::ui::{card, icon_caps, pictured_pills, Pic};
 use egui::{pos2, vec2, Color32, Rect, RichText, Sense, Stroke, Ui};
 
 impl MeasureState {
-    fn points_panel(&mut self, work: &mut Work, ui: &mut Ui, unit: &str, zero: P) {
+    fn points_panel(&self, work: &mut Work, ui: &mut Ui, unit: &str, zero: P) {
         let Some((a, b)) = self.line else {
             card(ui, |ui| {
                 hint(ui, tr("Click the first point, then the second. The points catch on shapes and the grid when snapping is on; hold Alt to place them freely."))
@@ -48,7 +48,7 @@ impl MeasureState {
         });
     }
 
-    fn shape_panel(&mut self, doc: &Doc, ui: &mut Ui, unit: &str, zero: P) {
+    fn shape_panel(&self, doc: &Doc, ui: &mut Ui, unit: &str, zero: P) {
         let found = self.inspected.as_ref().and_then(|i| doc.vectors.iter().find(|v| v.id == i.vector).map(|v| (v.clone(), i.path)));
         let (Some(piece), Some((v, pi))) = (self.inspected_piece(doc), found) else {
             card(ui, |ui| {

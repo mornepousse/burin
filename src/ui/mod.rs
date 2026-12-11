@@ -113,7 +113,7 @@ impl View3d {
 }
 
 impl WindowLayout {
-    fn zoom_to_job(&mut self, drawing: &mut DrawingBoard, model3d: &mut Model3d) {
+    fn zoom_to_job(&self, drawing: &mut DrawingBoard, model3d: &mut Model3d) {
         if self.view3d {
             model3d.view.cam.zoom = 1.0;
             model3d.view.cam.pan = egui::Vec2::ZERO;

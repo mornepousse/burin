@@ -34,7 +34,7 @@ impl Clipboard {
 }
 
 impl WindowLayout {
-    pub(super) fn status_bar(&mut self, work: &Work, drawing: &DrawingBoard, ui: &mut Ui) {
+    pub(super) fn status_bar(&self, work: &Work, drawing: &DrawingBoard, ui: &mut Ui) {
         let rect = ui.max_rect();
         let p = ui.painter();
         let font = FontId::proportional(12.0);

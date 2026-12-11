@@ -122,7 +122,7 @@ pub(super) fn piece_keys(work: &mut Work, rules: &mut RulesState, k: &KeyPress) 
 }
 
 /// Mirroring and the quarter turns: these belong to the select tool, with nothing being drawn or dragged.
-pub(super) fn mirror_and_turn_keys(drawing: &mut DrawingBoard, work: &mut Work, k: &KeyPress) {
+pub(super) fn mirror_and_turn_keys(drawing: &DrawingBoard, work: &mut Work, k: &KeyPress) {
     if drawing.tool != Tool2::Select
         || !matches!(drawing.left, LeftForm::None)
         || !matches!(drawing.view2d.drag, crate::ui::drawing::types::Drag::None)

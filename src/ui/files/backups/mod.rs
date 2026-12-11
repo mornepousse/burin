@@ -49,7 +49,7 @@ pub(crate) struct Version {
 
 impl Settings {
     /// Called just before the project's file is written.
-    pub(super) fn backup_before_saving(&mut self, path: &Path, new: &[u8]) -> Option<String> {
+    pub(super) fn backup_before_saving(&self, path: &Path, new: &[u8]) -> Option<String> {
         match keep_before_saving(path, new, crate::platform::seconds_now(), *self) {
             Ok(_) => None,
             Err(e) => Some(tf!("No backup could be kept: {}", e)),

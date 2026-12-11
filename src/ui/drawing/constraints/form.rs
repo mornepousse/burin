@@ -10,7 +10,7 @@ use egui::{vec2, Color32};
 
 impl RulesState {
     /// Switches the picked and selected shapes between normal and construction geometry.
-    pub(in crate::ui) fn set_construction(&mut self, work: &mut Work, on: bool) {
+    pub(in crate::ui) fn set_construction(&self, work: &mut Work, on: bool) {
         let mut ids: Vec<u64> = self.picks.iter().map(|e| e.vector()).collect();
         ids.extend(work.selection.shapes.iter().copied());
         if ids.is_empty() {

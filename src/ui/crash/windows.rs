@@ -20,7 +20,7 @@ struct ReportsAnswer {
 
 impl HelpAndKeys {
     /// The list of crash reports, and the one chosen.
-    pub(in crate::ui) fn crash_window(&mut self, files: &mut ProjectFiles, ctx: &egui::Context) {
+    pub(in crate::ui) fn crash_window(&mut self, files: &ProjectFiles, ctx: &egui::Context) {
         if !self.crashes.open {
             return;
         }

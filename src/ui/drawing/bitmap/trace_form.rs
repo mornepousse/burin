@@ -97,7 +97,7 @@ impl PicturesState {
     }
 
     /// Makes vectors from the picture. Returns how many outlines were added.
-    pub(in crate::ui) fn apply_trace(&mut self, work: &mut Work, f: &TraceForm) -> usize {
+    pub(in crate::ui) fn apply_trace(&self, work: &mut Work, f: &TraceForm) -> usize {
         let colors = self.traced_loops(&work.doc, f);
         let total: usize = colors.iter().map(Vec::len).sum();
         if total == 0 {
@@ -207,7 +207,7 @@ impl PicturesState {
     }
 
     /// How faded the traced picture is shown, and the button that puts it back as it starts.
-    fn bitmap_fading_fields(&mut self, work: &mut Work, ui: &mut Ui, has_bitmap: bool) {
+    fn bitmap_fading_fields(&self, work: &mut Work, ui: &mut Ui, has_bitmap: bool) {
         let i = self.active;
         ui.horizontal_wrapped(|ui| {
             bold(ui, crate::i18n::tr("Bitmap"));

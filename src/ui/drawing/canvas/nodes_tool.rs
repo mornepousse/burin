@@ -33,14 +33,7 @@ impl View2dState {
     }
 
     /// Moves the held part (shape, anchor, which part of it) of a curve to the pointer.
-    fn drag_curve_part(
-        &mut self,
-        work: &mut Work,
-        shown: &ShownState,
-        response: &egui::Response,
-        (id, k, part): (u64, usize, u8),
-        p: Pos2,
-    ) {
+    fn drag_curve_part(&self, work: &mut Work, shown: &ShownState, response: &egui::Response, (id, k, part): (u64, usize, u8), p: Pos2) {
         let world = self.snapped(work, shown, self.to_world(p));
         // Alt breaks a smooth anchor's handles apart.
         let alt = response.ctx.input(|i| i.modifiers.alt);
@@ -98,7 +91,7 @@ impl View2dState {
 
     /// A double click on a curve's anchor makes it smooth, or a corner again; on the line, adds a point.
     /// True when it was taken.
-    fn nodes_double_click(&mut self, work: &mut Work, pointer: Option<Pos2>) -> bool {
+    fn nodes_double_click(&self, work: &mut Work, pointer: Option<Pos2>) -> bool {
         let on_part = pointer.and_then(|p| self.curve_part_at(work, p));
         if on_part.is_none() {
             if let Some(p) = pointer {
@@ -123,7 +116,7 @@ impl View2dState {
     }
 
     /// A click picks a curve's point, or the shape to edit.
-    fn nodes_click(&mut self, work: &mut Work, response: &egui::Response, pointer: Option<Pos2>) {
+    fn nodes_click(&self, work: &mut Work, response: &egui::Response, pointer: Option<Pos2>) {
         if let Some((id, anchor, part)) = pointer.and_then(|p| self.curve_part_at(work, p)) {
             if part == 0 {
                 let shift = response.ctx.input(|i| i.modifiers.shift);

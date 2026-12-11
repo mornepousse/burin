@@ -45,7 +45,7 @@ impl DimEdit {
     /// Works out again the dimensions typed as sums, with `context`, and lets the drawing follow.
     /// Nothing changes when a sum breaks or the rules can't all be met; it says why.
     pub(in crate::ui) fn refresh_dimension_formulas(
-        &mut self,
+        &self,
         work: &mut Work,
         view2d: &View2dState,
         context: &crate::formula::Context,

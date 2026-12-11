@@ -84,7 +84,7 @@ impl Clipboard {
         }
     }
 
-    pub(in crate::ui) fn paste(&mut self, work: &mut Work) {
+    pub(in crate::ui) fn paste(&self, work: &mut Work) {
         if self.shapes.is_empty() {
             return;
         }

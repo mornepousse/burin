@@ -108,7 +108,7 @@ impl DrawingBoard {
 
     /// Texts follow the curve they're on as it's moved or reshaped. One whose letters were changed
     /// some other way is let go of, as it is.
-    pub(in crate::ui) fn follow_curves(&mut self, work: &mut Work) {
+    pub(in crate::ui) fn follow_curves(&self, work: &mut Work) {
         if !matches!(self.view2d.drag, Drag::None) {
             return;
         }

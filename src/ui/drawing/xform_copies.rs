@@ -40,7 +40,7 @@ impl LeftForm {
     }
 
     /// How many parts and holes nesting would lay out, and how many shapes it leaves where they are.
-    fn nest_found_legend(&mut self, work: &Work, ui: &mut Ui) {
+    fn nest_found_legend(&self, work: &Work, ui: &mut Ui) {
         let found = self.nest_parts(work);
         ui.horizontal_wrapped(|ui| {
             let dot = |ui: &mut Ui, colour: egui::Color32| {

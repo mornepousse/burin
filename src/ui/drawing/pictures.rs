@@ -47,7 +47,7 @@ impl PicturesState {
 
 impl View2dState {
     /// The picture held, as dragging it to `now` makes it.
-    fn pulled(&mut self, work: &mut Work, shown: &ShownState, held: &Held, now: P, shift: bool, alt: bool) -> BitmapRef {
+    fn pulled(&self, work: &mut Work, shown: &ShownState, held: &Held, now: P, shift: bool, alt: bool) -> BitmapRef {
         let mut b = held.was.clone();
         let middle = b.middle(held.tall);
         match held.part {
