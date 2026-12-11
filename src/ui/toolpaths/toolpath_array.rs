@@ -8,10 +8,12 @@
 use crate::cam::toolpath::{self, Move, OrderChoices};
 use crate::geom::P;
 use crate::i18n::tr;
-use crate::project::{Toolpath, Units};
+use crate::project::{Doc, Toolpath, Units};
 use crate::ui::app::*;
 use crate::ui::dialog;
+use crate::ui::drawing::canvas::View2dState;
 use crate::ui::theme;
+use crate::ui::toolpaths::templates::ToolpathToolsState;
 use egui::{Align2, Color32, RichText, Stroke};
 use std::sync::Arc;
 
@@ -35,175 +37,35 @@ pub(crate) struct ArrayForm {
 /// each copy it holds.
 type ArrayCuts = (usize, String, Vec<Vec<Move>>);
 
-impl App {
-    pub(crate) fn open_array_form(&mut self) {
+impl ToolpathToolsState {
+    pub(crate) fn open_array_form(&mut self, doc: &Doc) {
         // A gap of a tenth of the part (10 mm at least, or half an inch) between copies to begin with.
-        let least = if self.work.doc.job.units == Units::Mm { 10.0 } else { 0.5 };
-        let (x, y) = self.work.doc.box_of_visible_cuts().map_or((least * 10.0, least * 10.0), |(lo, hi)| {
+        let least = if doc.job.units == Units::Mm { 10.0 } else { 0.5 };
+        let (x, y) = doc.box_of_visible_cuts().map_or((least * 10.0, least * 10.0), |(lo, hi)| {
             let (w, h) = (hi[0] - lo[0], hi[1] - lo[1]);
             (w + (w / 10.0).max(least), h + (h / 10.0).max(least))
         });
         let round = |v: f64| (v * 10.0).round() / 10.0;
-        self.machining.tp_tools.array = Some(ArrayForm {
+        self.array = Some(ArrayForm {
             rows: 2,
             columns: 2,
             gap: false,
             x: round(x),
             y: round(y),
             fewer_tool_changes: true,
-            name: self.work.doc.toolpaths.next_array_name(),
+            name: doc.toolpaths.next_array_name(),
             problem: None,
         });
     }
 
-    /// Where each copy goes, in the order they are cut: row by row from the bottom, along each row
-    /// one way then back the other, so the tool doesn't run back across the sheet between rows.
-    fn array_offsets(&self, form: &ArrayForm) -> Vec<P> {
-        let (w, h) = self.work.doc.box_of_visible_cuts().map_or((0.0, 0.0), |(lo, hi)| (hi[0] - lo[0], hi[1] - lo[1]));
-        let (dx, dy) = if form.gap { (w + form.x, h + form.y) } else { (form.x, form.y) };
-        let mut out = Vec::new();
-        for r in 0..form.rows.clamp(1, MOST_ROWS_OR_COLUMNS) {
-            let cols: Vec<u32> = if r % 2 == 0 {
-                (0..form.columns.clamp(1, MOST_ROWS_OR_COLUMNS)).collect()
-            } else {
-                (0..form.columns.clamp(1, MOST_ROWS_OR_COLUMNS)).rev().collect()
-            };
-            for c in cols {
-                out.push([c as f64 * dx, r as f64 * dy]);
-            }
-        }
-        out
-    }
-
-    /// Makes the copies, or says why it can't.
-    fn make_toolpath_array(&mut self, form: &ArrayForm) -> Result<(), String> {
-        let sources = self.work.doc.visible_toolpaths();
-        if sources.is_empty() {
-            return Err(tr("No visible toolpaths!").into());
-        }
-        if let Some(fault) = self.work.doc.machine.height_faults().first() {
-            return Err(fault.text().into());
-        }
-        let empty: Vec<&str> = sources
-            .iter()
-            .map(|i| &self.work.doc.toolpaths[*i])
-            .filter(|t| toolpath::cuts_of(&t.moves, 0).is_empty())
-            .map(|t| t.op.name.as_str())
-            .collect();
-        if !empty.is_empty() {
-            return Err(tf!(
-                "These toolpaths have nothing to cut, so they can't be copied:\n\n{}\n\nRecalculate them and try again.",
-                empty.join("\n")
-            ));
-        }
-        let offsets = self.array_offsets(form);
-        if offsets.len() < 2 {
-            return Err(tr("One row and one column make no copies: ask for more.").into());
-        }
-        let (dx, dy) = (form.x, form.y);
-        let (w, h) = self.work.doc.box_of_visible_cuts().map_or((0.0, 0.0), |(lo, hi)| (hi[0] - lo[0], hi[1] - lo[1]));
-        let overlap = if form.gap { dx < 0.0 || dy < 0.0 } else { (form.columns > 1 && dx.abs() < w) || (form.rows > 1 && dy.abs() < h) };
-        let name = if form.name.trim().is_empty() { self.work.doc.toolpaths.next_array_name() } else { form.name.trim().to_string() };
-        let machine = self.work.doc.machine_on_job();
-        let made = self.array_cuts(form, &sources, &offsets, &name);
-        self.work.checkpoint();
-        let first_new = self.work.doc.toolpaths.len();
-        for (from, title, lists) in made {
-            self.add_array_toolpath(from, title, &lists, machine);
-        }
-        for i in &sources {
-            self.work.doc.toolpaths[*i].visible = false;
-        }
-        let made = self.work.doc.toolpaths.len() - first_new;
-        self.work.selection.toolpath = Some(first_new);
-        self.model3d.reset_preview();
-        let toolpaths = tn!(made, "{made} new toolpath", "{made} new toolpaths");
-        let mut status = tn!(offsets.len(), "{} copy made in {}.", "{} copies made in {}.", offsets.len(), toolpaths);
-        status += " ";
-        status += tr("The toolpaths copied are now hidden, so the file won't cut them twice.");
-        if overlap {
-            status = tf!("{} Careful: the copies overlap.", status);
-        }
-        self.work.notices.status = status;
-        Ok(())
-    }
-
-    /// Each new toolpath: a source's settings, and the cuts of the copies it holds in turn.
-    fn array_cuts(&self, form: &ArrayForm, sources: &[usize], offsets: &[P], name: &str) -> Vec<ArrayCuts> {
-        let moved = |moves: &[Move], at: P| -> Vec<Move> {
-            moves.iter().map(|m| Move { p: [m.p[0] + at[0], m.p[1] + at[1], m.p[2]], rapid: m.rapid, join: m.join }).collect()
-        };
-        // Each new toolpath: a source's settings, and the cuts of the copies it holds in turn.
-        let mut made: Vec<ArrayCuts> = Vec::new();
-        let label = |src: &str| if sources.len() == 1 { name.to_string() } else { format!("{name} - {src}") };
-        if form.fewer_tool_changes || sources.len() == 1 {
-            for &i in sources {
-                let t = &self.work.doc.toolpaths[i];
-                made.push((i, label(&t.op.name), offsets.iter().map(|at| moved(&t.moves, *at)).collect()));
-            }
-        } else {
-            // A copy at a time; toolpaths next to each other with the same tool stay one toolpath.
-            for (k, at) in offsets.iter().enumerate() {
-                let mut group: Vec<usize> = Vec::new();
-                let flush = |group: &mut Vec<usize>, made: &mut Vec<ArrayCuts>| {
-                    if let Some(&first) = group.first() {
-                        let lists = group.iter().map(|i| moved(&self.work.doc.toolpaths[*i].moves, *at)).collect();
-                        made.push((first, format!("{} {}", label(&self.work.doc.toolpaths[first].op.name), k + 1), lists));
-                    }
-                    group.clear();
-                };
-                for &i in sources {
-                    let same =
-                        group.last().is_some_and(|g| self.work.doc.toolpaths[*g].op.tool.same_cutter(&self.work.doc.toolpaths[i].op.tool));
-                    if !same {
-                        flush(&mut group, &mut made);
-                    }
-                    group.push(i);
-                }
-                flush(&mut group, &mut made);
-            }
-        }
-        made
-    }
-
-    /// One new toolpath of copies: its cuts joined in the order given.
-    fn add_array_toolpath(&mut self, from: usize, title: String, lists: &[Vec<Move>], machine: toolpath::Machine) {
-        let src = self.work.doc.toolpaths[from].clone();
-        let slices: Vec<&[Move]> = lists.iter().map(|l| l.as_slice()).collect();
-        // In the order given, each copy's cuts kept together.
-        let moves = Arc::new(toolpath::merged_moves(
-            &slices,
-            OrderChoices { selection: false, left_to_right: false, bottom_to_top: false, grid: false, shortest: false },
-            true,
-            machine,
-            src.op.tool.metric,
-        ));
-        let mut op = src.op.clone();
-        op.name = title;
-        op.merged = true;
-        op.selector = None;
-        let color = self.work.doc.toolpaths.next_colour();
-        self.work.doc.toolpaths.push(Toolpath {
-            group: src.group.clone(),
-            op,
-            visible: true,
-            color,
-            kept_moves: Some(moves.clone()),
-            kept_steps: None,
-            moves,
-            face: src.face,
-            sheet: src.sheet,
-        });
-    }
-
     /// The copies' places on the sheet while the window is open: a box round each.
-    pub(crate) fn paint_array_preview(&self, painter: &egui::Painter) {
-        let Some(form) = &self.machining.tp_tools.array else { return };
-        let Some((lo, hi)) = self.work.doc.box_of_visible_cuts() else { return };
+    pub(crate) fn paint_array_preview(&self, doc: &Doc, view: &View2dState, painter: &egui::Painter) {
+        let Some(form) = &self.array else { return };
+        let Some((lo, hi)) = doc.box_of_visible_cuts() else { return };
         let accent = theme::ACCENT;
-        for (k, at) in self.array_offsets(form).iter().enumerate() {
-            let a = self.drawing.view2d.to_screen([lo[0] + at[0], lo[1] + at[1]]);
-            let b = self.drawing.view2d.to_screen([hi[0] + at[0], hi[1] + at[1]]);
+        for (k, at) in array_offsets(doc, form).iter().enumerate() {
+            let a = view.to_screen([lo[0] + at[0], lo[1] + at[1]]);
+            let b = view.to_screen([hi[0] + at[0], hi[1] + at[1]]);
             let r = egui::Rect::from_two_pos(a, b);
             let colour = if k == 0 { accent } else { Color32::from_rgba_unmultiplied(accent.r(), accent.g(), accent.b(), 160) };
             painter.add(egui::Shape::dashed_line(
@@ -221,7 +83,148 @@ impl App {
             );
         }
     }
+}
 
+/// Where each copy goes, in the order they are cut: row by row from the bottom, along each row
+/// one way then back the other, so the tool doesn't run back across the sheet between rows.
+fn array_offsets(doc: &Doc, form: &ArrayForm) -> Vec<P> {
+    let (w, h) = doc.box_of_visible_cuts().map_or((0.0, 0.0), |(lo, hi)| (hi[0] - lo[0], hi[1] - lo[1]));
+    let (dx, dy) = if form.gap { (w + form.x, h + form.y) } else { (form.x, form.y) };
+    let mut out = Vec::new();
+    for r in 0..form.rows.clamp(1, MOST_ROWS_OR_COLUMNS) {
+        let cols: Vec<u32> = if r % 2 == 0 {
+            (0..form.columns.clamp(1, MOST_ROWS_OR_COLUMNS)).collect()
+        } else {
+            (0..form.columns.clamp(1, MOST_ROWS_OR_COLUMNS)).rev().collect()
+        };
+        for c in cols {
+            out.push([c as f64 * dx, r as f64 * dy]);
+        }
+    }
+    out
+}
+
+/// Makes the copies, or says why it can't.
+fn make_toolpath_array(work: &mut Work, model3d: &mut Model3d, form: &ArrayForm) -> Result<(), String> {
+    let sources = work.doc.visible_toolpaths();
+    if sources.is_empty() {
+        return Err(tr("No visible toolpaths!").into());
+    }
+    if let Some(fault) = work.doc.machine.height_faults().first() {
+        return Err(fault.text().into());
+    }
+    let empty: Vec<&str> = sources
+        .iter()
+        .map(|i| &work.doc.toolpaths[*i])
+        .filter(|t| toolpath::cuts_of(&t.moves, 0).is_empty())
+        .map(|t| t.op.name.as_str())
+        .collect();
+    if !empty.is_empty() {
+        return Err(tf!(
+            "These toolpaths have nothing to cut, so they can't be copied:\n\n{}\n\nRecalculate them and try again.",
+            empty.join("\n")
+        ));
+    }
+    let offsets = array_offsets(&work.doc, form);
+    if offsets.len() < 2 {
+        return Err(tr("One row and one column make no copies: ask for more.").into());
+    }
+    let (dx, dy) = (form.x, form.y);
+    let (w, h) = work.doc.box_of_visible_cuts().map_or((0.0, 0.0), |(lo, hi)| (hi[0] - lo[0], hi[1] - lo[1]));
+    let overlap = if form.gap { dx < 0.0 || dy < 0.0 } else { (form.columns > 1 && dx.abs() < w) || (form.rows > 1 && dy.abs() < h) };
+    let name = if form.name.trim().is_empty() { work.doc.toolpaths.next_array_name() } else { form.name.trim().to_string() };
+    let machine = work.doc.machine_on_job();
+    let made = array_cuts(&work.doc, form, &sources, &offsets, &name);
+    work.checkpoint();
+    let first_new = work.doc.toolpaths.len();
+    for (from, title, lists) in made {
+        add_array_toolpath(&mut work.doc, from, title, &lists, machine);
+    }
+    for i in &sources {
+        work.doc.toolpaths[*i].visible = false;
+    }
+    let made = work.doc.toolpaths.len() - first_new;
+    work.selection.toolpath = Some(first_new);
+    model3d.reset_preview();
+    let toolpaths = tn!(made, "{made} new toolpath", "{made} new toolpaths");
+    let mut status = tn!(offsets.len(), "{} copy made in {}.", "{} copies made in {}.", offsets.len(), toolpaths);
+    status += " ";
+    status += tr("The toolpaths copied are now hidden, so the file won't cut them twice.");
+    if overlap {
+        status = tf!("{} Careful: the copies overlap.", status);
+    }
+    work.notices.status = status;
+    Ok(())
+}
+
+/// Each new toolpath: a source's settings, and the cuts of the copies it holds in turn.
+fn array_cuts(doc: &Doc, form: &ArrayForm, sources: &[usize], offsets: &[P], name: &str) -> Vec<ArrayCuts> {
+    let moved = |moves: &[Move], at: P| -> Vec<Move> {
+        moves.iter().map(|m| Move { p: [m.p[0] + at[0], m.p[1] + at[1], m.p[2]], rapid: m.rapid, join: m.join }).collect()
+    };
+    // Each new toolpath: a source's settings, and the cuts of the copies it holds in turn.
+    let mut made: Vec<ArrayCuts> = Vec::new();
+    let label = |src: &str| if sources.len() == 1 { name.to_string() } else { format!("{name} - {src}") };
+    if form.fewer_tool_changes || sources.len() == 1 {
+        for &i in sources {
+            let t = &doc.toolpaths[i];
+            made.push((i, label(&t.op.name), offsets.iter().map(|at| moved(&t.moves, *at)).collect()));
+        }
+    } else {
+        // A copy at a time; toolpaths next to each other with the same tool stay one toolpath.
+        for (k, at) in offsets.iter().enumerate() {
+            let mut group: Vec<usize> = Vec::new();
+            let flush = |group: &mut Vec<usize>, made: &mut Vec<ArrayCuts>| {
+                if let Some(&first) = group.first() {
+                    let lists = group.iter().map(|i| moved(&doc.toolpaths[*i].moves, *at)).collect();
+                    made.push((first, format!("{} {}", label(&doc.toolpaths[first].op.name), k + 1), lists));
+                }
+                group.clear();
+            };
+            for &i in sources {
+                let same = group.last().is_some_and(|g| doc.toolpaths[*g].op.tool.same_cutter(&doc.toolpaths[i].op.tool));
+                if !same {
+                    flush(&mut group, &mut made);
+                }
+                group.push(i);
+            }
+            flush(&mut group, &mut made);
+        }
+    }
+    made
+}
+
+/// One new toolpath of copies: its cuts joined in the order given.
+fn add_array_toolpath(doc: &mut Doc, from: usize, title: String, lists: &[Vec<Move>], machine: toolpath::Machine) {
+    let src = doc.toolpaths[from].clone();
+    let slices: Vec<&[Move]> = lists.iter().map(|l| l.as_slice()).collect();
+    // In the order given, each copy's cuts kept together.
+    let moves = Arc::new(toolpath::merged_moves(
+        &slices,
+        OrderChoices { selection: false, left_to_right: false, bottom_to_top: false, grid: false, shortest: false },
+        true,
+        machine,
+        src.op.tool.metric,
+    ));
+    let mut op = src.op.clone();
+    op.name = title;
+    op.merged = true;
+    op.selector = None;
+    let color = doc.toolpaths.next_colour();
+    doc.toolpaths.push(Toolpath {
+        group: src.group.clone(),
+        op,
+        visible: true,
+        color,
+        kept_moves: Some(moves.clone()),
+        kept_steps: None,
+        moves,
+        face: src.face,
+        sheet: src.sheet,
+    });
+}
+
+impl App {
     pub(crate) fn array_window(&mut self, ctx: &egui::Context) {
         let Some(mut form) = self.machining.tp_tools.array.take() else { return };
         let mut open = true;
@@ -256,7 +259,7 @@ impl App {
                 });
             });
         if make {
-            match self.make_toolpath_array(&form) {
+            match make_toolpath_array(&mut self.work, &mut self.model3d, &form) {
                 Ok(()) => return,
                 Err(why) => form.problem = Some(why),
             }

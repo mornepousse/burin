@@ -31,4 +31,36 @@ impl App {
     pub(in crate::ui) fn tool_files(&self) -> Vec<Vec<usize>> {
         self.work.doc.tool_files()
     }
+
+    pub(in crate::ui) fn load_template(&mut self, text: &str) -> Result<(), String> {
+        self.machining.load_template(&mut self.work, text)
+    }
+
+    pub(in crate::ui) fn template_of(&self, only_selected: bool) -> Result<crate::ui::toolpaths::templates::TemplateFile, String> {
+        crate::ui::toolpaths::templates::saving::template_of(&self.work, only_selected)
+    }
+
+    pub(in crate::ui) fn drop_toolpath(&mut self, src: usize, drop: crate::ui::toolpaths::tpgroups::TpDrop) {
+        crate::ui::toolpaths::tpgroups::drop_toolpath(&mut self.work, &mut self.model3d, src, drop)
+    }
+
+    pub(in crate::ui) fn put_in_group(&mut self, i: usize, name: Option<String>) {
+        crate::ui::toolpaths::tpgroups::put_in_group(&mut self.work, i, name)
+    }
+
+    pub(in crate::ui) fn take_out_of_group(&mut self, i: usize) {
+        crate::ui::toolpaths::tpgroups::take_out_of_group(&mut self.work, i)
+    }
+
+    pub(in crate::ui) fn ungroup_toolpaths(&mut self, name: &str) {
+        crate::ui::toolpaths::tpgroups::ungroup_toolpaths(&mut self.work, name)
+    }
+
+    pub(in crate::ui) fn rename_toolpath_group(&mut self, old: &str, new: &str) {
+        self.machining.tp_list.rename_toolpath_group(&mut self.work, old, new)
+    }
+
+    pub(in crate::ui) fn delete_toolpath_group(&mut self, name: &str) {
+        crate::ui::toolpaths::tpgroups::delete_toolpath_group(&mut self.work, &mut self.model3d, name)
+    }
 }

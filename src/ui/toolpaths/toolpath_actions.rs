@@ -146,7 +146,7 @@ impl App {
             if icon_button(ui, Icon::BlockCopy, crate::i18n::tr("Copy Toolpaths in a Grid"), any, self.machining.tp_tools.array.is_some())
                 .clicked()
             {
-                self.open_array_form();
+                self.machining.tp_tools.open_array_form(&self.work.doc);
             }
             if icon_button(ui, Icon::Trash, crate::i18n::tr("Delete toolpath"), some, false).clicked() {
                 self.delete_toolpath();

@@ -5,37 +5,39 @@ use crate::i18n::tr;
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
 use crate::ui::theme;
+use crate::ui::toolpaths::tpgroups::optimized::set_group_optimized;
+use crate::ui::toolpaths::tpgroups::{delete_toolpath_group, put_in_group, take_out_of_group, ungroup_toolpaths};
 use egui::{vec2, FontId, RichText, Sense, Stroke, Ui};
 
-impl App {
+impl ToolpathListState {
     /// A group's line in the toolpath list: fold arrow, show/hide all, its name (renamed in place)
     /// and how many it holds, with its menu on a right click. Says whether its toolpaths show.
-    pub(in crate::ui::toolpaths) fn group_header(&mut self, ui: &mut Ui, name: &str) -> bool {
-        let members = self.work.doc.toolpath_groups().toolpaths_of(name);
-        let folded = self.machining.tp_list.folded.iter().any(|f| f == name);
+    pub(in crate::ui::toolpaths) fn group_header(&mut self, work: &mut Work, model3d: &mut Model3d, ui: &mut Ui, name: &str) -> bool {
+        let members = work.doc.toolpath_groups().toolpaths_of(name);
+        let folded = self.folded.iter().any(|f| f == name);
         let mut open = !folded;
         let row = ui
             .horizontal(|ui| {
                 ui.add_space(4.0);
-                let mut all = members.iter().all(|i| self.work.doc.toolpaths[*i].visible);
+                let mut all = members.iter().all(|i| work.doc.toolpaths[*i].visible);
                 if ui.checkbox(&mut all, "").on_hover_text(tr("Show or hide the group's toolpaths")).changed() {
                     for i in &members {
-                        self.work.doc.toolpaths[*i].visible = all;
+                        work.doc.toolpaths[*i].visible = all;
                     }
                 }
                 let arrow = fold_arrow(ui, open);
-                let renaming = self.machining.tp_list.group_rename.as_ref().is_some_and(|(old, _)| old == name);
+                let renaming = self.group_rename.as_ref().is_some_and(|(old, _)| old == name);
                 let mut toggle = arrow.clicked();
                 if renaming {
-                    self.group_rename_field(ui, name);
-                } else if self.group_name(ui, name, members.len()) {
+                    self.group_rename_field(work, ui, name);
+                } else if self.group_name(work, model3d, ui, name, members.len()) {
                     toggle = true;
                 }
                 if toggle {
                     if folded {
-                        self.machining.tp_list.folded.retain(|f| f != name);
+                        self.folded.retain(|f| f != name);
                     } else {
-                        self.machining.tp_list.folded.push(name.to_string());
+                        self.folded.push(name.to_string());
                     }
                     open = folded;
                 }
@@ -46,28 +48,28 @@ impl App {
             ui.painter().rect_stroke(row.rect.expand(1.0), 4.0, Stroke::new(1.5, theme::ACCENT), egui::StrokeKind::Inside);
         }
         if let Some(src) = row.dnd_release_payload::<usize>() {
-            self.machining.tp_list.drop = Some((*src, TpDrop::Group(name.to_string())));
+            self.drop = Some((*src, TpDrop::Group(name.to_string())));
         }
         open
     }
 
     /// The group's name being typed in place: kept when the field is left or Enter is pressed.
-    fn group_rename_field(&mut self, ui: &mut Ui, name: &str) {
-        let mut text = self.machining.tp_list.group_rename.as_ref().map(|(_, t)| t.clone()).unwrap_or_default();
+    fn group_rename_field(&mut self, work: &mut Work, ui: &mut Ui, name: &str) {
+        let mut text = self.group_rename.as_ref().map(|(_, t)| t.clone()).unwrap_or_default();
         let edit = ui.add(egui::TextEdit::singleline(&mut text).desired_width(150.0));
         edit.request_focus();
-        if let Some((_, t)) = &mut self.machining.tp_list.group_rename {
+        if let Some((_, t)) = &mut self.group_rename {
             *t = text.clone();
         }
         if edit.lost_focus() || ui.input(|i| i.key_pressed(egui::Key::Enter)) {
-            self.machining.tp_list.group_rename = None;
-            self.rename_toolpath_group(name, &text);
+            self.group_rename = None;
+            self.rename_toolpath_group(work, name, &text);
         }
     }
 
     /// The group's name, how many it holds and what there is to know about it, with its menu. Says
     /// whether a click asks to fold or unfold it.
-    fn group_name(&mut self, ui: &mut Ui, name: &str, members: usize) -> bool {
+    fn group_name(&mut self, work: &mut Work, model3d: &mut Model3d, ui: &mut Ui, name: &str, members: usize) -> bool {
         let mut toggle = false;
         let galley = ui.painter().layout_no_wrap(name.to_string(), FontId::proportional(13.5), theme::TEXT());
         let (rect, resp) = ui.allocate_exact_size(galley.size() + vec2(6.0, 2.0), Sense::click());
@@ -75,51 +77,53 @@ impl App {
         ui.label(RichText::new(format!("({})", members)).size(12.0).color(theme::MUTED()));
         crate::ui::label_widget(&resp, name);
         if resp.double_clicked() {
-            self.machining.tp_list.group_rename = Some((name.to_string(), name.to_string()));
+            self.group_rename = Some((name.to_string(), name.to_string()));
         } else if resp.clicked() {
             toggle = true;
         }
-        let tools = self.work.doc.toolpath_groups().toolpaths_of(name);
-        let mixed = tools.windows(2).any(|w| !self.work.doc.toolpaths[w[0]].op.tool.same_cutter(&self.work.doc.toolpaths[w[1]].op.tool));
+        let tools = work.doc.toolpath_groups().toolpaths_of(name);
+        let mixed = tools.windows(2).any(|w| !work.doc.toolpaths[w[0]].op.tool.same_cutter(&work.doc.toolpaths[w[1]].op.tool));
         if mixed {
             ui.label(RichText::new(tr("several tools")).size(11.5).color(theme::WARNING))
                 .on_hover_text(tr("A group should hold toolpaths with the same tool only: take out those with another tool."));
         }
-        if self.work.doc.toolpath_groups().is_optimized(name) {
+        if work.doc.toolpath_groups().is_optimized(name) {
             ui.label(RichText::new(tr("optimised")).size(11.5).color(theme::ACCENT)).on_hover_text(tr("In the machine file this group is cut tool by tool, and with each tool part by part: a part's cuts in the list's order, then the nearest part."));
         }
-        resp.context_menu(|ui| self.group_menu(ui, name));
+        resp.context_menu(|ui| self.group_menu(work, model3d, ui, name));
         toggle
     }
 
     /// The group's right-click menu.
-    fn group_menu(&mut self, ui: &mut Ui, name: &str) {
+    fn group_menu(&mut self, work: &mut Work, model3d: &mut Model3d, ui: &mut Ui, name: &str) {
         ui.set_min_width(260.0);
-        let mut on = self.work.doc.toolpath_groups().is_optimized(name);
+        let mut on = work.doc.toolpath_groups().is_optimized(name);
         if ui.checkbox(&mut on, tr("Optimise the order")).on_hover_text(tr("In the machine file this group is cut tool by tool, and with each tool part by part: a part's cuts in the list's order, then the nearest part.")).changed() {
-            self.set_group_optimized(name, on);
+            set_group_optimized(work, name, on);
         }
         ui.separator();
         if crate::ui::worded_button(ui, true, Icon::Edit, tr("Rename group")).clicked() {
-            self.machining.tp_list.group_rename = Some((name.to_string(), name.to_string()));
+            self.group_rename = Some((name.to_string(), name.to_string()));
             ui.close();
         }
         if crate::ui::worded_button(ui, true, Icon::Ungroup, tr("Ungroup")).clicked() {
-            self.ungroup_toolpaths(name);
+            ungroup_toolpaths(work, name);
             ui.close();
         }
         if crate::ui::worded_button(ui, true, Icon::Trash, tr("Delete the group and its toolpaths")).clicked() {
-            self.delete_toolpath_group(name);
+            delete_toolpath_group(work, model3d, name);
             ui.close();
         }
     }
+}
 
+impl App {
     /// The right-click menu of a toolpath in the list: groups to put it in, or take it out.
     pub(in crate::ui::toolpaths) fn toolpath_group_menu(&mut self, ui: &mut Ui, i: usize) {
         ui.set_min_width(220.0);
         let current = self.work.doc.toolpaths.get(i).and_then(|t| t.group.clone());
         if crate::ui::worded_button(ui, true, Icon::TpGroup, tr("Put in a new group")).clicked() {
-            self.put_in_group(i, None);
+            put_in_group(&mut self.work, i, None);
             ui.close();
         }
         for g in self.work.doc.toolpath_groups().names().into_iter().filter(|g| Some(g) != current.as_ref()) {
@@ -129,12 +133,12 @@ impl App {
             if !fits {
                 resp.on_hover_text(tr("Its toolpaths use another tool."));
             } else if resp.clicked() {
-                self.put_in_group(i, Some(g));
+                put_in_group(&mut self.work, i, Some(g));
                 ui.close();
             }
         }
         if current.is_some() && crate::ui::worded_button(ui, true, Icon::Ungroup, tr("Take out of the group")).clicked() {
-            self.take_out_of_group(i);
+            take_out_of_group(&mut self.work, i);
             ui.close();
         }
         // To the other face of a two-sided job.

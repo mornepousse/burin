@@ -182,7 +182,8 @@ impl App {
         }
         // Groups to optimise go in the file in their shortest order (not when starting again
         // from a cut, which follows the toolpaths as they are).
-        let optimised = if self.machining.resume.from.is_none() { self.optimized_for_output(chosen) } else { None };
+        let optimised =
+            if self.machining.resume.from.is_none() { self.machining.tp_list.optimized_for_output(&self.work.doc, chosen) } else { None };
         let refs: Vec<&Toolpath> = match &optimised {
             Some(list) => list.iter().collect(),
             None => chosen.to_vec(),

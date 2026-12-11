@@ -10,6 +10,7 @@ use crate::model3d::relief::ToolKind;
 use crate::project::{Doc, Prim, Units};
 use crate::ui::app::*;
 use crate::ui::dialog;
+use crate::ui::toolpaths::templates::ToolpathToolsState;
 use egui::RichText;
 
 #[derive(Clone, Debug)]
@@ -55,15 +56,17 @@ fn mirrored(paths: &[Path]) -> Vec<Path> {
         .collect()
 }
 
-impl App {
-    pub(crate) fn open_inlay(&mut self) {
-        self.machining.tp_tools.inlay = Some(InlayForm::new(&self.work.doc));
+impl ToolpathToolsState {
+    pub(crate) fn open_inlay(&mut self, doc: &Doc) {
+        self.inlay = Some(InlayForm::new(doc));
     }
+}
 
+impl App {
     /// Makes the two toolpaths. The pocket goes on this sheet; the plug's shapes and toolpath on a
     /// new sheet, or here.
     pub(crate) fn make_inlay(&mut self, form: &InlayForm) -> Result<(), String> {
-        let (chosen, shapes) = self.inlay_shapes();
+        let (chosen, shapes) = inlay_shapes(&self.work);
         if shapes.is_empty() {
             return Err(tr("Select the closed shapes to inlay first.").into());
         }
@@ -89,27 +92,6 @@ impl App {
             tr("Inlay made: the pocket and, beside it, the plug turned over.").into()
         };
         Ok(())
-    }
-
-    /// The closed shapes among those selected: their ids and their outlines.
-    fn inlay_shapes(&self) -> (Vec<u64>, Vec<Path>) {
-        let chosen: Vec<u64> = self
-            .work
-            .selection
-            .shapes
-            .iter()
-            .copied()
-            .filter(|id| self.work.doc.vectors.iter().any(|v| v.id == *id && v.paths.iter().any(|p| p.closed)))
-            .collect();
-        let shapes: Vec<Path> = self
-            .work
-            .doc
-            .vectors
-            .iter()
-            .filter(|v| chosen.contains(&v.id))
-            .flat_map(|v| v.paths.iter().filter(|p| p.closed && p.pts.len() >= 3).cloned())
-            .collect();
-        (chosen, shapes)
     }
 
     /// The pocket the plug goes into.
@@ -196,6 +178,25 @@ impl App {
         }
         self.machining.tp_tools.inlay = if open { Some(form) } else { None };
     }
+}
+
+/// The closed shapes among those selected: their ids and their outlines.
+fn inlay_shapes(work: &Work) -> (Vec<u64>, Vec<Path>) {
+    let chosen: Vec<u64> = work
+        .selection
+        .shapes
+        .iter()
+        .copied()
+        .filter(|id| work.doc.vectors.iter().any(|v| v.id == *id && v.paths.iter().any(|p| p.closed)))
+        .collect();
+    let shapes: Vec<Path> = work
+        .doc
+        .vectors
+        .iter()
+        .filter(|v| chosen.contains(&v.id))
+        .flat_map(|v| v.paths.iter().filter(|p| p.closed && p.pts.len() >= 3).cloned())
+        .collect();
+    (chosen, shapes)
 }
 
 #[cfg(test)]

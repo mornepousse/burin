@@ -107,7 +107,7 @@ impl App {
         out.push_str(&format!("<tr><th>{}</th><td></td><td>{}</td></tr>\n", escaped(tr("Total time")), duration(total)));
         // Optimised groups go in the machine file in a shorter order.
         let chosen: Vec<&Toolpath> = list.iter().filter(|t| calculated(t)).collect();
-        if let Some(optimised) = self.optimized_for_output(&chosen) {
+        if let Some(optimised) = self.machining.tp_list.optimized_for_output(&self.work.doc, &chosen) {
             let time: f64 = optimised.iter().map(seconds).sum();
             out.push_str(&format!("<tr><th>{}</th><td></td><td>{}</td></tr>\n", escaped(tr("In the optimised order")), duration(time)));
         }

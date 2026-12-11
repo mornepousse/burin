@@ -8,7 +8,7 @@ use egui::RichText;
 use serde::{Deserialize, Serialize};
 
 mod loading;
-mod saving;
+pub(in crate::ui) mod saving;
 
 /// The ending of a toolpath template file's name, without its dot.
 const TEMPLATE_EXTENSION: &str = "burintemplate";
@@ -77,7 +77,7 @@ impl App {
         });
         match answer {
             1 => self.add_template_items_everywhere(items),
-            2 => self.add_template_items_here(items, None),
+            2 => self.machining.add_template_items_here(&mut self.work, items, None),
             _ if open => self.machining.tp_tools.template_sheets = Some(items),
             _ => {}
         }
@@ -107,9 +107,9 @@ impl App {
             });
         });
         match answer {
-            1 => self.create_template_layers(waiting),
-            2 => self.drop_template_items_without_layers(waiting),
-            3 => self.add_template_items(waiting.items),
+            1 => self.machining.create_template_layers(&mut self.work, waiting),
+            2 => self.machining.drop_template_items_without_layers(&mut self.work, waiting),
+            3 => self.machining.add_template_items(&mut self.work, waiting.items),
             _ if open => self.machining.tp_tools.template_waiting = Some(waiting),
             _ => {}
         }

@@ -7,23 +7,25 @@
 use crate::geom::Path;
 use crate::i18n::tr;
 use crate::project::toolpaths::crossing;
+use crate::project::Doc;
 use crate::ui::app::*;
 use crate::ui::dialog;
+use crate::ui::drawing::canvas::View2dState;
 use egui::RichText;
 
-impl App {
-    /// Makes the selected closed shapes no-go zones, in place of any there were.
-    fn zones_from_selection(&mut self) {
-        let paths: Vec<Path> = self.work.selected_paths().into_iter().filter(|p| p.closed && p.pts.len() >= 3).collect();
-        if paths.is_empty() {
-            self.work.notices.status = tr("Select closed shapes first: the outlines of the clamps or fixtures.").into();
-            return;
-        }
-        self.work.checkpoint();
-        self.work.notices.status = tn!(paths.len(), "{} no-go zone.", "{} no-go zones.", paths.len());
-        self.work.doc.no_go = paths;
+/// Makes the selected closed shapes no-go zones, in place of any there were.
+fn zones_from_selection(work: &mut Work) {
+    let paths: Vec<Path> = work.selected_paths().into_iter().filter(|p| p.closed && p.pts.len() >= 3).collect();
+    if paths.is_empty() {
+        work.notices.status = tr("Select closed shapes first: the outlines of the clamps or fixtures.").into();
+        return;
     }
+    work.checkpoint();
+    work.notices.status = tn!(paths.len(), "{} no-go zone.", "{} no-go zones.", paths.len());
+    work.doc.no_go = paths;
+}
 
+impl App {
     pub(crate) fn no_go_window(&mut self, ctx: &egui::Context) {
         if !self.machining.no_go_open {
             return;
@@ -36,7 +38,7 @@ impl App {
             let n = self.work.doc.no_go.len();
             ui.label(RichText::new(if n == 0 { tr("No zone yet.").to_string() } else { tn!(n, "{} zone.", "{} zones.", n) }).strong());
             if crate::ui::worded_button(ui, true, crate::ui::icons::Icon::Select, tr("Use the selected closed shapes")).clicked() {
-                self.zones_from_selection();
+                zones_from_selection(&mut self.work);
             }
             let mut gap = self.work.doc.no_go_gap;
             if crate::ui::labelled(ui, tr("Gap"), 60.0, &mut gap, 60.0, unit) {
@@ -51,12 +53,14 @@ impl App {
         });
         self.machining.no_go_open = open;
     }
+}
 
+impl View2dState {
     /// The zones on the 2D drawing: a red outline and a light fill.
-    pub(crate) fn paint_zones(&self, painter: &egui::Painter) {
+    pub(crate) fn paint_zones(&self, doc: &Doc, painter: &egui::Painter) {
         let red = egui::Color32::from_rgb(220, 60, 60);
-        for z in &self.work.doc.no_go {
-            let pts: Vec<egui::Pos2> = z.pts.iter().map(|p| self.drawing.view2d.to_screen(*p)).collect();
+        for z in &doc.no_go {
+            let pts: Vec<egui::Pos2> = z.pts.iter().map(|p| self.to_screen(*p)).collect();
             if pts.len() < 3 {
                 continue;
             }

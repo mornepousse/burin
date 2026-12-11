@@ -5,6 +5,7 @@ use crate::project::{Doc, Toolpath};
 use crate::ui::icons::{self, Icon};
 use crate::ui::theme::{self, ACCENT, LINE, MUTED, PANEL, TEXT};
 use crate::ui::toolpaths::allowance::{allowance_on, allowance_short};
+use crate::ui::toolpaths::tpgroups::{drop_toolpath, group_visible_toolpaths, tidy_toolpath_groups};
 use crate::ui::*;
 use egui::{pos2, vec2, Align2, FontId, Frame, Margin, Rect, RichText, Sense, Stroke, Ui};
 
@@ -79,7 +80,7 @@ impl App {
                 self.toolpath_sheets(ui, &mut clicked_edit);
             });
             if let Some((src, drop)) = self.machining.tp_list.drop.take() {
-                self.drop_toolpath(src, drop);
+                drop_toolpath(&mut self.work, &mut self.model3d, src, drop);
             }
             if let Some(i) = clicked_edit {
                 self.work.selection.toolpath = Some(i);
@@ -117,7 +118,7 @@ impl App {
                         self.work.checkpoint();
                         self.work.doc.toolpaths.swap(i, i - 1);
                         self.work.selection.toolpath = Some(i - 1);
-                        self.tidy_toolpath_groups();
+                        tidy_toolpath_groups(&mut self.work);
                     }
                 }
                 // Only toolpaths with the same tool make a group.
@@ -127,7 +128,7 @@ impl App {
                 if !any {
                     resp.on_disabled_hover_text(crate::i18n::tr("The visible toolpaths must all use the same tool to make a group."));
                 } else if resp.clicked() {
-                    self.group_visible_toolpaths();
+                    group_visible_toolpaths(&mut self.work);
                 }
             });
         });
@@ -172,7 +173,7 @@ impl App {
                     continue;
                 }
                 shown_groups.push(g.clone());
-                if self.group_header(ui, &g) {
+                if self.machining.tp_list.group_header(&mut self.work, &mut self.model3d, ui, &g) {
                     let members: Vec<usize> = (i..self.work.doc.toolpaths.len())
                         .filter(|k| {
                             self.work.doc.toolpaths[*k].group.as_ref() == Some(&g)
