@@ -40,9 +40,7 @@ impl Model3d {
         c.profile = Profile::Flat;
         c.shaping = None;
         c.base = 0.0;
-        work.model_dirty = true;
-        self.carve.sim = None;
-        work.dirty = true;
+        self.model_changed(work);
         true
     }
 

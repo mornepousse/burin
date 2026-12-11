@@ -59,8 +59,7 @@ impl Model3d {
         };
         work.doc.components.insert(0, plane);
         work.selection.component = Some(0);
-        work.model_dirty = true;
-        self.carve.sim = None;
+        self.model_changed(work);
         work.notices.status = tr("Added a zero plane under the model: shapes subtracted from it now go below zero.").into();
     }
 

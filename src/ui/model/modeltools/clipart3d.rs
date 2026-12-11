@@ -51,8 +51,7 @@ impl Model3d {
         work.checkpoint();
         work.doc.components.extend(cs);
         work.selection.component = Some(work.doc.components.len() - 1);
-        work.model_dirty = true;
-        self.carve.sim = None;
+        self.model_changed(work);
     }
 
     pub(crate) fn import_3d_clipart(&mut self, work: &mut Work, path: &std::path::Path) -> Result<(), String> {

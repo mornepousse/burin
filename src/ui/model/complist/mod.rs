@@ -20,12 +20,6 @@ mod types;
 pub(crate) use level_changes::add_level;
 
 impl Model3d {
-    fn model_changed(&mut self, work: &mut Work) {
-        work.model_dirty = true;
-        self.carve.sim = None;
-        work.dirty = true;
-    }
-
     /// The top of the list: showing or hiding everything, and moving the chosen component.
     fn component_list_head(&mut self, work: &mut Work, ui: &mut Ui) {
         let comp = work.selection.component.is_some();

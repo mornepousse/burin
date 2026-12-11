@@ -28,9 +28,7 @@ impl Model3d {
             self.shape_handles.kept = busy;
         }
         work.doc.components[i] = now;
-        work.model_dirty = true;
-        self.carve.sim = None;
-        work.dirty = true;
+        self.model_changed(work);
     }
 }
 

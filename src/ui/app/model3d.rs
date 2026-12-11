@@ -31,6 +31,14 @@ impl Model3d {
         self.surface.rev += 1;
     }
 
+    /// The components of the 3D model have changed: it is put together again when it is next needed,
+    /// and what was carved from it goes.
+    pub(in crate::ui) fn model_changed(&mut self, work: &mut Work) {
+        work.model_dirty = true;
+        self.carve.sim = None;
+        work.dirty = true;
+    }
+
     /// Puts the 3D model together again when its components have changed.
     pub(in crate::ui) fn refresh_model(&mut self, work: &mut Work) {
         if !work.model_dirty {

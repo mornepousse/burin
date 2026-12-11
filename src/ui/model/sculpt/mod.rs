@@ -84,9 +84,7 @@ impl Model3d {
             }
             None => c.height = 0.0,
         }
-        work.model_dirty = true;
-        self.carve.sim = None;
-        work.dirty = true;
+        self.model_changed(work);
     }
 
     /// One dab at a point of the job, from the 3D view. A stroke's first dab is an undo step.

@@ -81,9 +81,7 @@ impl Model3d {
             ..Default::default()
         });
         work.selection.component = Some(work.doc.components.len() - 1);
-        work.model_dirty = true;
-        self.carve.sim = None;
-        work.dirty = true;
+        self.model_changed(work);
         true
     }
 
@@ -188,9 +186,7 @@ impl Model3d {
         if piece.is_none() {
             work.selection.component = Some(work.doc.components.len() - 1);
         }
-        work.model_dirty = true;
-        self.carve.sim = None;
-        work.dirty = true;
+        self.model_changed(work);
         true
     }
 

@@ -178,8 +178,7 @@ impl App {
 
     fn relief_added(&mut self, f: &ReliefForm) {
         self.work.selection.component = self.work.doc.components.len().checked_sub(1);
-        self.work.model_dirty = true;
-        self.model3d.carve.sim = None;
+        self.model3d.model_changed(&mut self.work);
         self.layout.view3d = true;
         self.drawing.left = LeftForm::None;
         self.work.notices.status = tf!("Added {} as a 3D shape.", f.name);

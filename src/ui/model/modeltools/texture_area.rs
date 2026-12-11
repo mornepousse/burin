@@ -61,9 +61,7 @@ impl Model3d {
         });
         work.selection.component = Some(work.doc.components.len() - 1);
         self.model_tools.last_texture = Some(form.clamped());
-        work.model_dirty = true;
-        self.carve.sim = None;
-        work.dirty = true;
+        self.model_changed(work);
         true
     }
 
