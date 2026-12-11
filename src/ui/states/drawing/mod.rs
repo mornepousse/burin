@@ -104,9 +104,9 @@ pub(super) fn turnedbox(app: &mut App) {
     app.new_file();
     app.left = LeftForm::None;
     let id = app.work.doc.add_vector(vec![geom::Path::closed(geom::rect([5.0, 5.0], 5.0, 2.5, 0.0))], Prim::Free);
-    app.selected = vec![id];
+    app.work.selection.shapes = vec![id];
     app.turn_selected(25.0);
-    app.handles_on = Some(vec![id]);
+    app.work.selection.handles_on = Some(vec![id]);
     app.start_xform(app::Xform::Scale);
 }
 
@@ -132,14 +132,14 @@ pub(super) fn railpairs(app: &mut App) {
         vec![geom::Path::open(vec![[1.0, 9.6], [1.2, 9.75], [1.5, 9.8], [1.7, 9.95], [2.0, 9.98], [2.4, 9.9], [2.6, 9.6]])],
         Prim::Free,
     );
-    app.selected = vec![o1, i1, moulding];
+    app.work.selection.shapes = vec![o1, i1, moulding];
     app.open_two_rail_sweep();
     if let Some(mut f) = app.model_tools.sweep.clone() {
         f.rails.extend([o2, i2]);
         app.two_rail_sweep(&f);
         app.model_tools.sweep = Some(f);
     }
-    app.selected.clear();
+    app.work.selection.shapes.clear();
     app.left_tab = app::LeftTab::Modeling;
     app.view3d = true;
     app.cam = model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
@@ -155,7 +155,7 @@ pub(super) fn railsweep(app: &mut App) {
         vec![geom::Path::open(vec![[1.0, 8.6], [1.2, 8.75], [1.5, 8.8], [1.7, 9.05], [2.0, 9.1], [2.4, 8.95], [2.6, 8.6]])],
         Prim::Free,
     );
-    app.selected = vec![outer, inner, moulding];
+    app.work.selection.shapes = vec![outer, inner, moulding];
     app.open_two_rail_sweep();
     if let Some(mut f) = app.model_tools.sweep.clone() {
         f.fill_centre = true;
@@ -189,13 +189,13 @@ fn plate_and_line_to_trim(app: &mut App) {
     app.make_dimension(&[Elem::Seg { v: plate, path: 0, seg: 0 }], DimMode::Smart);
     app.make_dimension(&[Elem::Seg { v: plate, path: 0, seg: 1 }], DimMode::Smart);
     app.dim.edit = None;
-    app.selected.clear();
+    app.work.selection.shapes.clear();
     app.start_xform(app::Xform::Trim);
 }
 
 pub(super) fn tee_before(app: &mut App) {
     joined_tee(app);
-    app.selected.clear();
+    app.work.selection.shapes.clear();
     app.start_constraint_form();
 }
 
@@ -203,7 +203,7 @@ pub(super) fn tee_after(app: &mut App) {
     let post = joined_tee(app);
     let i = app.work.doc.constraints.iter().position(|c| c.kind == Kind::Distance && c.items.iter().any(|e| e.vector() == post)).unwrap();
     app.set_dimension(i, 3.5);
-    app.selected.clear();
+    app.work.selection.shapes.clear();
     app.start_constraint_form();
 }
 
@@ -236,7 +236,7 @@ pub(super) fn sweep(app: &mut App) {
         app.work.doc.add_vector(vec![geom::Path::open(vec![[1.0, y], [9.0, y]])], Prim::Free);
     }
     app.work.doc.add_vector(vec![geom::Path::open(vec![[5.0, 1.0], [5.0, 9.0]])], Prim::Free);
-    app.selected.clear();
+    app.work.selection.shapes.clear();
     app.start_xform(app::Xform::Trim);
     for y in [3.0, 4.5, 6.0] {
         app.trim_at([7.0, y], 0.05, false);
@@ -248,7 +248,7 @@ pub(super) fn editcircle(app: &mut App) {
     app.confirm_job();
     let circle = Prim::Circle { c: [4.0, 6.0], r: 1.5 };
     let id = app.work.doc.add_vector(circle.paths(), circle);
-    app.selected = vec![id];
+    app.work.selection.shapes = vec![id];
     app.start_draw(DrawKind::Circle);
 }
 
@@ -257,7 +257,7 @@ pub(super) fn editpolygon(app: &mut App) {
     app.confirm_job();
     let hexagon = Prim::Polygon { c: [6.0, 4.0], r: 2.0, sides: 6 };
     let id = app.work.doc.add_vector(hexagon.paths(), hexagon);
-    app.selected = vec![id];
+    app.work.selection.shapes = vec![id];
     app.edit_selected_shape();
 }
 
@@ -266,7 +266,7 @@ pub(super) fn edit_turned_text(app: &mut App) {
     app.confirm_job();
     let text = Prim::Text { at: [2.0, 3.0], height: 1.5, text: "Burin".into(), style: Default::default() };
     let id = app.work.doc.add_vector(text.paths(), text);
-    app.selected = vec![id];
+    app.work.selection.shapes = vec![id];
     app.map_selected(|p| [p[0] * 1.3, p[1]]);
     app.turn_selected(30.0);
     app.edit_selected_shape();
@@ -282,7 +282,7 @@ pub(super) fn traced(app: &mut App) {
     f.sorted = Some(crate::project::pictures::sort_colors(&demo_picture(), 4));
     f.ticked = vec![true, true, true, false];
     app.apply_trace(&f);
-    app.selected.clear();
+    app.work.selection.shapes.clear();
 }
 
 /// The sample picture placed, the trace form open on its colours.
@@ -311,13 +311,13 @@ fn circle_on_grid(app: &mut App) {
     app.new_file();
     app.left = LeftForm::None;
     samples::circle(app);
-    app.selected.clear();
+    app.work.selection.shapes.clear();
     app.view2d.grid = true;
 }
 
 pub(super) fn similar(app: &mut App) {
     let plate = holed_plate(app);
-    app.selected = vec![plate.holes[0]];
+    app.work.selection.shapes = vec![plate.holes[0]];
     app.start_xform(app::Xform::Bulk);
     app.select_similar(0.01);
 }
@@ -329,18 +329,18 @@ pub(super) fn rules(app: &mut App) {
     app.add_constraint(Kind::Equal, vec![round(holes[1]), round(holes[2])]);
     app.add_constraint(Kind::Diameter, vec![round(big)]);
     app.add_constraint(Kind::Coincident, vec![Elem::Node { v: plate, path: 0, node: 0 }, Elem::Centre { v: holes[0] }]);
-    app.selected.clear();
+    app.work.selection.shapes.clear();
     app.start_constraint_form();
 }
 
 pub(super) fn paths2d(app: &mut App) {
     let HoledPlate { plate, big, .. } = holed_plate(app);
-    app.selected = vec![big];
+    app.work.selection.shapes = vec![big];
     app.start_op(cam::toolpath::OpKind::Pocket);
     app.calculate_op();
     app.view3d = false;
     app.right = RightMode::List;
-    app.selected = vec![plate];
+    app.work.selection.shapes = vec![plate];
     app.start_op(cam::toolpath::OpKind::Profile);
     app.calculate_op();
     app.view3d = false;
@@ -414,8 +414,8 @@ pub(super) fn handles(app: &mut App) {
         vec![geom::Path::closed(geom::rect([4.0, 5.0], 4.0, 3.0, 0.2))],
         Prim::Rect { c: [4.0, 5.0], w: 4.0, h: 3.0, corner: 0.2 },
     );
-    app.selected = vec![id];
-    app.handles_on = Some(vec![id]);
+    app.work.selection.shapes = vec![id];
+    app.work.selection.handles_on = Some(vec![id]);
 }
 
 pub(super) fn rotate(app: &mut App) {
@@ -423,8 +423,8 @@ pub(super) fn rotate(app: &mut App) {
     app.view3d = false;
     app.right = RightMode::List;
     let id = app.work.doc.vectors[0].id;
-    app.selected = vec![id];
-    app.handles_on = Some(vec![id]);
+    app.work.selection.shapes = vec![id];
+    app.work.selection.handles_on = Some(vec![id]);
 }
 
 pub(super) fn pencil(app: &mut App) {
@@ -446,8 +446,8 @@ pub(super) fn anchors(app: &mut App) {
     app.view2d.scale = 0.92;
     app.finish_pencil(false);
     app.tool = app::Tool2::Nodes;
-    if let Some(id) = app.selected.first().copied() {
-        app.picked_nodes = vec![(id, 2)];
+    if let Some(id) = app.work.selection.shapes.first().copied() {
+        app.work.selection.picked_nodes = vec![(id, 2)];
     }
 }
 
@@ -469,7 +469,7 @@ fn stepped_plate(app: &mut App) -> u64 {
     pts.extend(round([70.0, 75.0], 14.0, 0.0, -180.0, 10));
     pts.extend(round([35.0, 60.0], 15.0, 90.0, 90.0, 6));
     let id = app.work.doc.add_vector(vec![geom::Path::closed(pts)], Prim::Free);
-    app.selected = vec![id];
+    app.work.selection.shapes = vec![id];
     id
 }
 
@@ -483,7 +483,7 @@ pub(super) fn smooth_shapes(app: &mut App) {
 pub(super) fn smooth_part(app: &mut App) {
     let id = stepped_plate(app);
     app.tool = app::Tool2::Nodes;
-    app.picked_nodes = vec![(id, 25), (id, 31)];
+    app.work.selection.picked_nodes = vec![(id, 25), (id, 31)];
 }
 
 /// That plate once smoothed, its few points shown.
@@ -498,7 +498,7 @@ pub(super) fn shapeform(app: &mut App) {
     app.new_file();
     app.left = LeftForm::None;
     let disc = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 5.0], 2.0))], Prim::Free);
-    app.selected = vec![disc];
+    app.work.selection.shapes = vec![disc];
     app.open_shape_form(None);
     if let LeftForm::Shape(mut f) = app.left.clone() {
         f.base = 0.1;
@@ -512,7 +512,7 @@ pub(super) fn shape_handles(app: &mut App) {
     app.left = LeftForm::None;
     app.screen = app::Screen::Work;
     let oval = app.work.doc.add_vector(vec![geom::Path::closed(geom::ellipse([5.0, 5.0], 3.6, 2.6))], Prim::Free);
-    app.selected = vec![oval];
+    app.work.selection.shapes = vec![oval];
     app.make_shape(model3d::relief::Profile::Round, Some(model3d::shaping::Curve::Smooth));
     let fade = Some(model3d::shaping::Fade { dir: 20.0, left: 0.35 });
     app.work.doc.components[0].height = 0.4;
@@ -527,10 +527,10 @@ pub(super) fn sketchcard(app: &mut App) {
     app.left = LeftForm::None;
     let (w, h) = (app.work.doc.job.width, app.work.doc.job.height);
     let id = app.work.doc.add_vector(vec![geom::Path::closed(geom::rect([w * 0.4, h * 0.5], w / 4.0, h / 4.0, 0.0))], Prim::Free);
-    app.selected = vec![id];
-    app.handles_on = Some(vec![id]);
+    app.work.selection.shapes = vec![id];
+    app.work.selection.handles_on = Some(vec![id]);
     app.set_rotation_centre(Some([w * 0.4 + w / 8.0, h * 0.5 + h / 8.0]));
-    app.keep_rotate_centre = true;
+    app.work.selection.keep_rotate_centre = true;
     app.left_tab = app::LeftTab::Drawing;
 }
 

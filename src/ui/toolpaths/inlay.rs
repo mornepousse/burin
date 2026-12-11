@@ -94,7 +94,9 @@ impl App {
     /// The closed shapes among those selected: their ids and their outlines.
     fn inlay_shapes(&self) -> (Vec<u64>, Vec<Path>) {
         let chosen: Vec<u64> = self
-            .selected
+            .work
+            .selection
+            .shapes
             .iter()
             .copied()
             .filter(|id| self.work.doc.vectors.iter().any(|v| v.id == *id && v.paths.iter().any(|p| p.closed)))

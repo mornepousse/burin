@@ -47,11 +47,11 @@ impl App {
         self.envelope = None;
         self.pictures.trace_preview = Arc::new(Vec::new());
         let ids: Vec<u64> = self.work.doc.vectors.iter().map(|v| v.id).collect();
-        self.selected.retain(|s| ids.contains(s));
+        self.work.selection.shapes.retain(|s| ids.contains(s));
         self.import_notice.follow(&self.work.doc.import_sizes);
         self.work.model_dirty = true;
-        self.selected_tp = self.selected_tp.filter(|i| *i < self.work.doc.toolpaths.len());
-        self.selected_comp = self.selected_comp.filter(|i| *i < self.work.doc.components.len());
+        self.work.selection.toolpath = self.work.selection.toolpath.filter(|i| *i < self.work.doc.toolpaths.len());
+        self.work.selection.component = self.work.selection.component.filter(|i| *i < self.work.doc.components.len());
         self.work.dirty = true;
     }
 }

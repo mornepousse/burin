@@ -20,7 +20,7 @@ mod tests {
 
     fn add_circle(a: &mut App, c: P, r: f64) -> u64 {
         let id = a.work.doc.add_vector(vec![Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
-        a.selected = vec![id];
+        a.work.selection.shapes = vec![id];
         id
     }
 
@@ -223,14 +223,14 @@ mod tests {
         let mut a = working();
         let one = add_circle(&mut a, [3.0, 3.0], 1.0);
         let two = add_circle(&mut a, [7.0, 3.0], 0.5);
-        a.selected = vec![two, one];
+        a.work.selection.shapes = vec![two, one];
         a.group_selected();
         assert_eq!(a.work.doc.vectors.len(), 1);
         assert!(a.work.doc.vectors[0].is_group());
         assert_eq!(a.work.doc.vectors[0].paths.len(), 2);
         a.translate_selected(1.0, 2.0);
         a.ungroup_selected();
-        assert_eq!(a.selected, [two, one], "the shapes come back as themselves, and selected");
+        assert_eq!(a.work.selection.shapes, [two, one], "the shapes come back as themselves, and selected");
         let circle = a.work.doc.vectors.iter().find(|v| v.id == one).unwrap();
         let Prim::Circle { c, r } = circle.prim else { panic!("{:?}", circle.prim) };
         assert!((c[0] - 4.0).abs() < 1e-9 && (c[1] - 5.0).abs() < 1e-9 && (r - 1.0).abs() < 1e-9, "{c:?} {r}");
@@ -243,7 +243,7 @@ mod tests {
         let mut a = working();
         let one = add_circle(&mut a, [3.0, 3.0], 1.0);
         let two = add_circle(&mut a, [7.0, 3.0], 1.0);
-        a.selected = vec![one, two];
+        a.work.selection.shapes = vec![one, two];
         a.group_selected();
         for p in &mut a.work.doc.vectors[0].paths {
             for q in &mut p.pts {
@@ -260,20 +260,20 @@ mod tests {
         let mut a = working();
         let (one, two, three) =
             (add_circle(&mut a, [1.0, 1.0], 0.2), add_circle(&mut a, [2.0, 1.0], 0.2), add_circle(&mut a, [3.0, 1.0], 0.2));
-        a.selected = vec![one, two];
+        a.work.selection.shapes = vec![one, two];
         a.group_selected();
-        let inner = a.selected[0];
-        a.selected = vec![inner, three];
+        let inner = a.work.selection.shapes[0];
+        a.work.selection.shapes = vec![inner, three];
         a.group_selected();
         assert_eq!(a.work.doc.vectors.len(), 1);
-        let outer = a.selected[0];
+        let outer = a.work.selection.shapes[0];
         a.ungroup_selected();
-        assert_eq!(a.selected, [inner, three], "one level");
-        a.selected = vec![inner, three];
+        assert_eq!(a.work.selection.shapes, [inner, three], "one level");
+        a.work.selection.shapes = vec![inner, three];
         a.group_selected();
-        assert_ne!(a.selected, [outer]);
+        assert_ne!(a.work.selection.shapes, [outer]);
         a.ungroup_with(true, true);
-        assert_eq!(a.selected, [one, two, three], "all of them");
+        assert_eq!(a.work.selection.shapes, [one, two, three], "all of them");
         assert!(a.work.doc.vectors.iter().all(|v| !v.is_group()));
     }
 
@@ -286,7 +286,7 @@ mod tests {
         let (one, two) = (add_circle(&mut a, [1.0, 1.0], 0.2), add_circle(&mut a, [2.0, 1.0], 0.2));
         a.work.doc.active_layer = 2;
         a.work.doc.layers[1].visible = false;
-        a.selected = vec![one, two];
+        a.work.selection.shapes = vec![one, two];
         a.group_selected();
         assert_eq!(a.work.doc.vectors[0].layer, 1, "not the active layer");
         assert!(a.work.doc.layers[1].visible, "its layer is shown");
@@ -294,7 +294,7 @@ mod tests {
 
         // On different layers, the group goes on the active one; each shape then goes home.
         a.work.doc.vectors.iter_mut().find(|v| v.id == two).unwrap().layer = 0;
-        a.selected = vec![one, two];
+        a.work.selection.shapes = vec![one, two];
         a.group_selected();
         assert_eq!(a.work.doc.vectors[0].layer, 2);
         a.ungroup_selected();
@@ -302,7 +302,7 @@ mod tests {
         assert_eq!((layer(&a, one), layer(&a, two)), (1, 0));
 
         // Or all stay with the group.
-        a.selected = vec![one, two];
+        a.work.selection.shapes = vec![one, two];
         a.group_selected();
         a.ungroup_with(false, false);
         assert_eq!((layer(&a, one), layer(&a, two)), (2, 2));
@@ -317,7 +317,7 @@ mod tests {
         let mut op = toolpath::blank_op(OpKind::Profile, "One".into(), tool, 0.1, paths);
         op.source = vec![one];
         a.keep_calculated(vec![(op, Arc::new(vec![Move { p: [3.0, 3.0, 0.0], rapid: false, join: false }]))], None);
-        a.selected = vec![one, two];
+        a.work.selection.shapes = vec![one, two];
         a.group_selected();
         assert!(a.work.doc.follow_tasks().is_empty(), "nothing changed yet");
         assert_eq!(a.output_problem(None), None);
@@ -326,10 +326,10 @@ mod tests {
         assert_eq!(tasks.len(), 1, "it follows the shape inside");
         assert_eq!(tasks[0].1.paths.len(), 1, "that one only");
         // Going back into it selects the group that holds it.
-        assert_eq!(a.work.doc.vectors.top_of(one), Some(a.selected[0]));
+        assert_eq!(a.work.doc.vectors.top_of(one), Some(a.work.selection.shapes[0]));
 
         // A toolpath made from a whole group goes on with what was in it.
-        let group = a.selected[0];
+        let group = a.work.selection.shapes[0];
         a.work.doc.toolpaths[0].op.source = vec![group];
         a.ungroup_selected();
         assert_eq!(a.work.doc.toolpaths[0].op.source, [one, two]);
@@ -339,14 +339,14 @@ mod tests {
     fn a_copied_group_comes_apart_into_shapes_of_their_own() {
         let mut a = working();
         let (one, two) = (add_circle(&mut a, [3.0, 3.0], 1.0), add_circle(&mut a, [7.0, 3.0], 1.0));
-        a.selected = vec![one, two];
+        a.work.selection.shapes = vec![one, two];
         a.group_selected();
-        let first = a.selected[0];
+        let first = a.work.selection.shapes[0];
         a.copy_selected();
         a.paste();
-        let second = a.selected[0];
+        let second = a.work.selection.shapes[0];
         assert_ne!(first, second);
-        a.selected = vec![first, second];
+        a.work.selection.shapes = vec![first, second];
         a.ungroup_selected();
         let mut ids: Vec<u64> = a.work.doc.vectors.iter().map(|v| v.id).collect();
         assert_eq!(ids.len(), 4);
@@ -359,7 +359,7 @@ mod tests {
     fn a_group_is_saved_with_what_it_holds() {
         let mut a = working();
         let (one, two) = (add_circle(&mut a, [3.0, 3.0], 1.0), add_circle(&mut a, [7.0, 3.0], 1.0));
-        a.selected = vec![one, two];
+        a.work.selection.shapes = vec![one, two];
         a.group_selected();
         let text = serde_json::to_string(&a.work.doc).unwrap();
         let back: Doc = serde_json::from_str(&text).unwrap();
@@ -375,7 +375,7 @@ mod tests {
         let mut a = working();
         let one = add_circle(&mut a, [3.0, 3.0], 1.0);
         let two = add_circle(&mut a, [4.0, 3.0], 1.0);
-        a.selected = vec![one, two];
+        a.work.selection.shapes = vec![one, two];
         a.group_selected();
         assert_eq!(a.work.doc.vectors.len(), 1);
         a.ungroup_selected();
@@ -388,7 +388,7 @@ mod tests {
         let l1 = b.work.doc.add_vector(vec![Path::open(vec![[0.0, 0.0], [1.0, 0.0]])], Prim::Free);
         let l2 = b.work.doc.add_vector(vec![Path::open(vec![[1.0, 0.0], [1.0, 1.0]])], Prim::Free);
         let l3 = b.work.doc.add_vector(vec![Path::open(vec![[1.0, 1.0], [0.0, 0.0]])], Prim::Free);
-        b.selected = vec![l1, l2, l3];
+        b.work.selection.shapes = vec![l1, l2, l3];
         b.join_with(0.05);
         assert_eq!(b.work.doc.vectors.len(), 1);
         assert!(b.work.doc.vectors[0].paths[0].closed, "a loop of lines closes");
@@ -495,7 +495,7 @@ mod tests {
         assert_eq!(t[1].op.clearance_tool.as_ref().map(|c| c.dia), Some(big.dia), "the middle one follows the big one");
         assert_eq!(t[2].op.last_clearance().map(|c| c.dia), Some(mid.dia), "the toolpath's own tool follows the middle one");
         // Edited again: still three.
-        a.selected_tp = Some(2);
+        a.work.selection.toolpath = Some(2);
         a.edit_toolpath();
         a.calculate_op();
         assert_eq!(a.work.doc.toolpaths.len(), 3, "{:?}", a.work.doc.toolpaths.iter().map(|t| t.op.name.as_str()).collect::<Vec<_>>());
@@ -612,10 +612,10 @@ mod file_format_tests {
         let pocket = a.work.doc.add_vector(rect.paths(), rect);
         let text = Prim::Text { at: [2.0, 8.0], height: 0.8, text: "Burin".into(), style: Default::default() };
         a.work.doc.add_vector(text.paths(), text);
-        a.selected = vec![round];
+        a.work.selection.shapes = vec![round];
         a.start_op(toolpath::OpKind::Profile);
         a.calculate_op();
-        a.selected = vec![pocket];
+        a.work.selection.shapes = vec![pocket];
         a.start_op(toolpath::OpKind::Pocket);
         a.calculate_op();
         a.work.doc.notes = "An invented project for the file format tests.".into();

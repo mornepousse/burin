@@ -9,14 +9,14 @@ fn text_on_a_line() -> (Harness<'static, App>, u64, u64) {
     let a = h.state_mut();
     (a.view2d.snap, a.view2d.snap_shapes) = (false, false);
     let line = a.work.doc.add_vector(vec![crate::geom::Path::open(vec![[2.0, 6.0], [10.0, 6.0]])], Prim::Free);
-    a.selected = vec![id, line];
+    a.work.selection.shapes = vec![id, line];
     a.start_xform(Xform::TextOnCurve);
     if let LeftForm::Xform(f) = &mut a.left {
         (f.anchor, f.distance) = (Datum::Centre, 0.0);
     }
     a.apply_xform();
     h.run();
-    assert_eq!(h.state().selected, vec![id], "ready to be changed");
+    assert_eq!(h.state().work.selection.shapes, vec![id], "ready to be changed");
     (h, id, line)
 }
 
@@ -32,7 +32,7 @@ fn single_line_text_is_engraved_along_its_lines() {
     let prim = Prim::Text { at: [1.0, 1.0], height: 1.0, text: "HI".into(), style };
     let id = h.state_mut().work.doc.add_vector(prim.paths(), prim);
     assert!(h.state().work.doc.vectors.iter().find(|v| v.id == id).unwrap().paths.iter().all(|p| !p.closed));
-    h.state_mut().selected = vec![id];
+    h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().start_op(crate::cam::toolpath::OpKind::Engrave);
     h.state_mut().calculate_op();
     h.run();
@@ -69,7 +69,7 @@ fn a_click_between_letters_moves_them() {
     let mut h = job_with_square([5.0, 5.0]);
     let prim = Prim::Text { at: [2.0, 5.0], height: 1.0, text: "WAV".into(), style: crate::fonts::TextStyle::default() };
     let id = h.state_mut().work.doc.add_vector(prim.paths(), prim);
-    h.state_mut().selected = vec![id];
+    h.state_mut().work.selection.shapes = vec![id];
     h.run();
     let carets = crate::fonts::letter_carets("WAV", 1.0, [2.0, 5.0], &crate::fonts::TextStyle::default());
     let a = carets[1];
@@ -81,7 +81,7 @@ fn a_click_between_letters_moves_them() {
         _ => Vec::new(),
     };
     assert!(gaps(&h).get(1).is_some_and(|g| *g < 0.0), "closer: {:?}", gaps(&h));
-    assert_eq!(h.state().selected, vec![id], "the text stays chosen");
+    assert_eq!(h.state().work.selection.shapes, vec![id], "the text stays chosen");
     h.state_mut().do_undo();
     assert!(gaps(&h).is_empty(), "one undo step");
     // Alt: every letter of the line, by the same.
@@ -139,7 +139,7 @@ fn a_script_with_accents_is_engraved() {
     let prim = Prim::Text { at: [1.0, 1.0], height: 1.0, text: "Héçœ".into(), style };
     let id = h.state_mut().work.doc.add_vector(prim.paths(), prim);
     let (lo, hi) = box_of(&h, id);
-    h.state_mut().selected = vec![id];
+    h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().start_op(crate::cam::toolpath::OpKind::Engrave);
     h.state_mut().calculate_op();
     h.run();
@@ -159,12 +159,12 @@ fn a_text_converts_to_curves_letter_by_letter() {
     let prim = Prim::Text { at: [1.0, 1.0], height: 2.0, text: "OB".into(), style: Default::default() };
     let id = a.work.doc.add_vector(prim.paths(), prim);
     let outline = a.work.doc.vectors.iter().find(|v| v.id == id).unwrap().paths.clone();
-    a.selected = vec![id];
+    a.work.selection.shapes = vec![id];
     a.text_to_curves();
     h.run();
     let a = h.state();
     assert!(!a.work.doc.vectors.iter().any(|v| matches!(v.prim, Prim::Text { .. })), "no text left");
-    let group = a.work.doc.vectors.iter().find(|v| a.selected.contains(&v.id)).unwrap();
+    let group = a.work.doc.vectors.iter().find(|v| a.work.selection.shapes.contains(&v.id)).unwrap();
     assert!(group.is_group());
     let mut holes: Vec<usize> = group.members.iter().map(|m| m.paths.len()).collect();
     holes.sort();
@@ -194,7 +194,7 @@ fn welding_a_text_joins_its_letters_and_keeps_their_insides() {
     assert!((a[0] - c[0]).abs() < 1e-3 && (b[0] - d[0]).abs() < 1e-3, "no bigger, no smaller");
     // Its letters as separate shapes in a group weld the same way.
     click(&mut h, "Undo");
-    h.state_mut().selected = vec![id];
+    h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().text_to_curves();
     h.run();
     click(&mut h, "Weld shapes");

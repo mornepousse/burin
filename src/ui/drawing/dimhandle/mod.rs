@@ -16,9 +16,9 @@ pub(crate) use types::{Grip, Pull};
 impl App {
     /// The dimension whose handles show: the only shape chosen.
     fn chosen_dimension(&self) -> Option<(u64, &Mark, Span)> {
-        let [only] = self.selected.as_slice() else { return None };
+        let [only] = self.work.selection.shapes.as_slice() else { return None };
         let ready = match &self.left {
-            LeftForm::None => self.handles_on.as_deref() != Some(self.selected.as_slice()),
+            LeftForm::None => self.work.selection.handles_on.as_deref() != Some(self.work.selection.shapes.as_slice()),
             LeftForm::Xform(f) => f.kind == Xform::Dimension,
             _ => false,
         };

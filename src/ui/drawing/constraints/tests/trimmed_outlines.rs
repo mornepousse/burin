@@ -103,7 +103,7 @@ fn a_line_cut_by_another_stays_on_it_when_that_line_moves() {
     assert!(a.add_constraint(Kind::Vertical, vec![seg(wall)]));
     assert!(a.trim_at([8.0, 5.0], 0.05, false));
     a.maintain_constraints();
-    a.selected = vec![wall];
+    a.work.selection.shapes = vec![wall];
     a.translate_selected(1.5, 0.0);
     a.maintain_constraints();
     let (_, end) = ends(&a, l);

@@ -11,7 +11,7 @@ use egui::Ui;
 
 impl App {
     pub(in crate::ui) fn edit_menu(&mut self, ui: &mut Ui) {
-        let some = !self.selected.is_empty();
+        let some = !self.work.selection.shapes.is_empty();
         self.edit_clipboard_items(ui, some);
         ui.separator();
         ui.menu_button(tr("Selection"), |ui| self.selection_menu(ui, some));
@@ -72,8 +72,8 @@ impl App {
             self.select_similar(tol);
         }
         if entry(ui, "Unselect All", some, None) {
-            self.selected.clear();
-            self.handles_on = None;
+            self.work.selection.shapes.clear();
+            self.work.selection.handles_on = None;
         }
         ui.add_enabled(false, egui::Button::new(tr("Vector Selector...")))
             .on_disabled_hover_text(tr("It opens from the Selector button of a toolpath's form."));
@@ -124,7 +124,7 @@ impl App {
     /// Group and ungroup, text to curves, and the Pieces sub menu.
     fn edit_group_items(&mut self, ui: &mut Ui) {
         let keys = self.keys;
-        if entry(ui, "Group", self.selected.len() > 1, Some(keys.text(Action::Group))) {
+        if entry(ui, "Group", self.work.selection.shapes.len() > 1, Some(keys.text(Action::Group))) {
             self.group_selected();
         }
         let apart = self.can_ungroup();
@@ -156,7 +156,7 @@ impl App {
             if entry(ui, "Select Piece", in_piece, Some(keys.text(Action::SelectPiece))) {
                 self.select_piece();
             }
-            ui.checkbox(&mut self.adjust_piece, tr("Adjust Alone")).on_hover_text(keys.text(Action::AdjustPiece));
+            ui.checkbox(&mut self.work.selection.adjust_piece, tr("Adjust Alone")).on_hover_text(keys.text(Action::AdjustPiece));
             if entry(ui, "Release Piece", in_piece, Some(keys.text(Action::ReleasePiece))) {
                 self.release_piece();
             }
@@ -169,7 +169,7 @@ impl App {
         if entry(ui, "Join Vectors", true, Some(keys.text(Action::JoinForm))) {
             self.start_xform(Xform::Join);
         }
-        if entry(ui, "Plates from Data...", !self.selected.is_empty(), None) {
+        if entry(ui, "Plates from Data...", !self.work.selection.shapes.is_empty(), None) {
             self.open_plates();
         }
         if entry(ui, "Smooth Shapes...", true, None) {
@@ -220,7 +220,7 @@ impl App {
         if variables {
             self.open_variables();
         }
-        if entry(ui, "Copy with Variables", !self.selected.is_empty(), None) {
+        if entry(ui, "Copy with Variables", !self.work.selection.shapes.is_empty(), None) {
             self.open_var_copy();
         }
         ui.menu_button(tr("Snap Options"), |ui| {
@@ -240,7 +240,7 @@ impl App {
     /// and text don't count, nor layers that are hidden or locked.
     pub(super) fn select_open(&mut self) {
         let is_open = |p: &Path| !p.closed || geom::area_of(p) < if p.pts.len() == 2 { 1e-6 } else { 1e-9 };
-        self.selected = self
+        self.work.selection.shapes = self
             .work
             .doc
             .vectors
@@ -249,8 +249,8 @@ impl App {
             .filter(|v| v.paths.iter().any(is_open))
             .map(|v| v.id)
             .collect();
-        self.handles_on = None;
-        if self.selected.is_empty() {
+        self.work.selection.handles_on = None;
+        if self.work.selection.shapes.is_empty() {
             self.status = tr("No open vectors in design").into();
         }
     }
@@ -258,7 +258,7 @@ impl App {
     /// What's on the active layer, unless that's hidden or locked. With Shift, it adds to the selection.
     pub(super) fn select_on_active_layer(&mut self, adding: bool) {
         if !adding {
-            self.selected.clear();
+            self.work.selection.shapes.clear();
         }
         let layer = self.work.doc.active_layer;
         let found: Vec<u64> = self
@@ -266,11 +266,11 @@ impl App {
             .doc
             .vectors
             .iter()
-            .filter(|v| v.layer == layer && self.can_be_selected(v) && !self.selected.contains(&v.id))
+            .filter(|v| v.layer == layer && self.can_be_selected(v) && !self.work.selection.shapes.contains(&v.id))
             .map(|v| v.id)
             .collect();
-        self.selected.extend(found);
-        self.handles_on = None;
+        self.work.selection.shapes.extend(found);
+        self.work.selection.handles_on = None;
     }
 
     /// Shapes that lie on another one. Groups and text don't count, nor layers that are hidden or locked.
@@ -300,7 +300,7 @@ impl App {
         if found.is_empty() {
             self.status = tr("No duplicate vectors in design").into();
         }
-        self.selected = found;
-        self.handles_on = None;
+        self.work.selection.shapes = found;
+        self.work.selection.handles_on = None;
     }
 }

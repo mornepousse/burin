@@ -14,7 +14,7 @@ fn square(a: &mut App) -> u64 {
 fn a_new_envelope_leaves_the_shape_where_it_was() {
     let mut a = app();
     let s = square(&mut a);
-    a.selected = vec![s];
+    a.work.selection.shapes = vec![s];
     assert!(a.apply_envelope(EnvelopeKind::BoundingBox));
     let (lo, hi) = bbox(&a.work.doc.vectors[0].paths).unwrap();
     assert!((lo[0] - 3.0).abs() < 1e-9 && (hi[1] - 7.0).abs() < 1e-9, "{lo:?} {hi:?}");
@@ -25,7 +25,7 @@ fn a_new_envelope_leaves_the_shape_where_it_was() {
 fn moving_a_corner_makes_a_keystone_and_undo_restores_it() {
     let mut a = app();
     let s = square(&mut a);
-    a.selected = vec![s];
+    a.work.selection.shapes = vec![s];
     a.apply_envelope(EnvelopeKind::BoundingBox);
     a.move_envelope_corner(2, [9.0, 9.0]);
     let v = &a.work.doc.vectors[0];
@@ -44,7 +44,7 @@ fn a_shape_above_one_curve_follows_it() {
     let mut a = app();
     let s = a.work.doc.add_vector(vec![Path::closed(rect([5.0, 6.0], 6.0, 2.0, 0.0))], Prim::Free);
     let curve = a.work.doc.add_vector(vec![Path::open(vec![[1.0, 1.0], [5.0, 3.0], [9.0, 1.0]])], Prim::Free);
-    a.selected = vec![s, curve];
+    a.work.selection.shapes = vec![s, curve];
     assert!(a.envelope_check(EnvelopeKind::OneCurve).is_ok());
     assert!(a.apply_envelope(EnvelopeKind::OneCurve));
     let pts = &a.work.doc.vectors[0].paths[0].pts;
@@ -52,7 +52,7 @@ fn a_shape_above_one_curve_follows_it() {
     assert!((low - 1.0).abs() < 1e-6, "its bottom sits on the curve: {low}");
     let peak = pts.iter().map(|p| p[1]).fold(f64::MIN, f64::max);
     assert!((peak - 5.0).abs() < 0.1, "the top is the height above the curve's middle: {peak}");
-    assert_eq!(a.selected, vec![s]);
+    assert_eq!(a.work.selection.shapes, vec![s]);
     assert!(!a.envelope.as_ref().unwrap().has_handles());
 }
 
@@ -62,7 +62,7 @@ fn a_shape_between_two_curves_fills_the_space_whichever_way_they_were_drawn() {
     let s = square(&mut a);
     let top = a.work.doc.add_vector(vec![Path::open(vec![[9.0, 9.0], [1.0, 9.0]])], Prim::Free);
     let bottom = a.work.doc.add_vector(vec![Path::open(vec![[1.0, 1.0], [9.0, 1.0]])], Prim::Free);
-    a.selected = vec![s, top, bottom];
+    a.work.selection.shapes = vec![s, top, bottom];
     assert!(a.apply_envelope(EnvelopeKind::TwoCurves));
     let (lo, hi) = bbox(&a.work.doc.vectors[0].paths).unwrap();
     for (got, want) in [(lo[0], 1.0), (lo[1], 1.0), (hi[0], 9.0), (hi[1], 9.0)] {
@@ -76,7 +76,7 @@ fn a_shape_between_two_curves_fills_the_space_whichever_way_they_were_drawn() {
 fn undo_while_distorting_removes_the_handles_too() {
     let mut a = app();
     let s = square(&mut a);
-    a.selected = vec![s];
+    a.work.selection.shapes = vec![s];
     a.apply_envelope(EnvelopeKind::BoundingBox);
     a.do_undo();
     assert!(a.envelope.is_none(), "dragging a stale corner would redo the distortion");
@@ -87,7 +87,7 @@ fn undo_while_distorting_removes_the_handles_too() {
 fn leaving_the_form_any_other_way_keeps_the_new_form_and_drops_the_handles() {
     let mut a = app();
     let s = square(&mut a);
-    a.selected = vec![s];
+    a.work.selection.shapes = vec![s];
     a.start_xform(Xform::Distort);
     a.apply_envelope(EnvelopeKind::BoundingBox);
     a.move_envelope_corner(2, [9.0, 9.0]);
@@ -106,8 +106,8 @@ fn the_wrong_selection_is_explained() {
     assert!(!a.apply_envelope(EnvelopeKind::BoundingBox));
     let s = square(&mut a);
     let t = square(&mut a);
-    a.selected = vec![s];
+    a.work.selection.shapes = vec![s];
     assert!(a.envelope_check(EnvelopeKind::OneCurve).unwrap_err().contains("one open line"));
-    a.selected = vec![s, t];
+    a.work.selection.shapes = vec![s, t];
     assert!(a.envelope_check(EnvelopeKind::OneCurve).unwrap_err().contains("open lines"), "a closed shape can't be the curve");
 }

@@ -29,7 +29,7 @@ impl App {
 
     /// What is chosen, to look shapes up in: quick however many there are.
     pub(super) fn chosen(&self) -> Chosen {
-        Chosen(Arc::new(self.selected.iter().copied().collect()))
+        Chosen(Arc::new(self.work.selection.shapes.iter().copied().collect()))
     }
 
     pub(crate) fn selected_paths(&self) -> Vec<Path> {
@@ -41,25 +41,25 @@ impl App {
     }
 
     pub(crate) fn delete_selected(&mut self) {
-        if self.selected.is_empty() {
+        if self.work.selection.shapes.is_empty() {
             return;
         }
         self.checkpoint();
-        let sel = std::mem::take(&mut self.selected);
+        let sel = std::mem::take(&mut self.work.selection.shapes);
         self.work.doc.vectors.retain(|v| !sel.contains(&v.id));
     }
 
     /// Turns, mirrors, stretches or moves the chosen shapes: each stays what it was drawn as.
     pub(crate) fn map_selected(&mut self, f: impl Fn(P) -> P) {
-        self.work.doc.vectors.place(&self.selected, f);
+        self.work.doc.vectors.place(&self.work.selection.shapes, f);
     }
 
     /// What moves when the selection does: the rest of its pieces too, unless adjusting within one.
     pub(super) fn moving_ids(&self) -> Vec<u64> {
-        if self.adjust_piece {
-            self.selected.clone()
+        if self.work.selection.adjust_piece {
+            self.work.selection.shapes.clone()
         } else {
-            self.work.doc.vectors.with_their_pieces(&self.selected)
+            self.work.doc.vectors.with_their_pieces(&self.work.selection.shapes)
         }
     }
 
@@ -72,9 +72,9 @@ impl App {
     /// Reshapes what moves when the selection does: for what turns or flips a piece as one.
     pub(super) fn map_moving(&mut self, f: impl Fn(P) -> P) {
         let moving = self.moving_ids();
-        let keep = std::mem::replace(&mut self.selected, moving);
+        let keep = std::mem::replace(&mut self.work.selection.shapes, moving);
         self.map_selected(f);
-        self.selected = keep;
+        self.work.selection.shapes = keep;
     }
 
     pub(crate) fn translate_selected(&mut self, dx: f64, dy: f64) {
@@ -82,14 +82,14 @@ impl App {
         self.work.doc.vectors.translate(&ids, dx, dy);
         // Its rotation centre goes along with it.
         let key = self.centre_key();
-        if let Some(c) = self.rotate_centres.get_mut(&key) {
+        if let Some(c) = self.work.selection.rotate_centres.get_mut(&key) {
             *c = [c[0] + dx, c[1] + dy];
         }
     }
 
     /// What the selection's rotation centre is kept under: its shapes, in order of their ids.
     pub(super) fn centre_key(&self) -> Vec<u64> {
-        let mut ids = self.selected.clone();
+        let mut ids = self.work.selection.shapes.clone();
         ids.sort_unstable();
         ids
     }
@@ -99,10 +99,10 @@ impl App {
         let key = self.centre_key();
         match at {
             Some(p) => {
-                self.rotate_centres.insert(key, p);
+                self.work.selection.rotate_centres.insert(key, p);
             }
             None => {
-                self.rotate_centres.remove(&key);
+                self.work.selection.rotate_centres.remove(&key);
             }
         }
     }
@@ -144,18 +144,18 @@ impl App {
             return;
         }
         self.checkpoint();
-        let piece = self.work.doc.vectors.shared_piece(&self.selected);
+        let piece = self.work.doc.vectors.shared_piece(&self.work.selection.shapes);
         let id = self.work.doc.add_vector(loops.into_iter().map(Path::closed).collect(), Prim::Free);
         self.work.doc.vectors.put_in_piece(&[id], piece);
-        self.selected = vec![id];
+        self.work.selection.shapes = vec![id];
     }
 
     pub(crate) fn close_selected(&mut self) {
-        if self.selected.is_empty() {
+        if self.work.selection.shapes.is_empty() {
             return;
         }
         self.checkpoint();
-        self.work.doc.vectors.close(&self.selected);
+        self.work.doc.vectors.close(&self.work.selection.shapes);
     }
 
     pub(crate) fn refresh_model(&mut self) {

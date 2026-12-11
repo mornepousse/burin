@@ -95,7 +95,7 @@ impl App {
 
     /// The Templates sub menu.
     fn toolpath_templates_menu(&mut self, ui: &mut Ui) {
-        let has_selected = self.selected_tp.is_some_and(|i| i < self.work.doc.toolpaths.len());
+        let has_selected = self.work.selection.toolpath.is_some_and(|i| i < self.work.doc.toolpaths.len());
         if entry(ui, "Save Selected Toolpath as Template...", has_selected, None) {
             self.save_template_dialog(true);
         }

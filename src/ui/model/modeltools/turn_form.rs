@@ -24,7 +24,7 @@ impl App {
     /// Makes a component by turning or spinning the first selected vector.
     pub(crate) fn turn_spin(&mut self, form: TurnForm) -> bool {
         let vectors: Vec<&crate::project::Vector> =
-            self.selected.iter().filter_map(|id| self.work.doc.vectors.iter().find(|v| v.id == *id)).collect();
+            self.work.selection.shapes.iter().filter_map(|id| self.work.doc.vectors.iter().find(|v| v.id == *id)).collect();
         let Some(path) = vectors.first().and_then(|v| v.paths.first()).cloned() else {
             self.message = Some(tr("Select a vector to turn or spin.").into());
             return false;
@@ -59,7 +59,7 @@ impl App {
             whole: false,
             ..Default::default()
         });
-        self.selected_comp = Some(self.work.doc.components.len() - 1);
+        self.work.selection.component = Some(self.work.doc.components.len() - 1);
         self.model_tools.turn_mode = Some(form.turn);
         self.model_tools.turn_height = Some(form.height);
         self.work.model_dirty = true;

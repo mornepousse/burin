@@ -46,7 +46,7 @@ impl App {
             .toolpaths
             .iter()
             .enumerate()
-            .filter(|(i, t)| if self.output.one_file { t.visible } else { self.selected_tp == Some(*i) })
+            .filter(|(i, t)| if self.output.one_file { t.visible } else { self.work.selection.toolpath == Some(*i) })
             .filter(|(_, t)| {
                 self.save_piece
                     .is_none_or(|piece| self.work.doc.vectors.iter().any(|v| v.piece == Some(piece) && t.op.source.contains(&v.id)))

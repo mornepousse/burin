@@ -32,8 +32,8 @@ impl App {
     }
 
     pub(crate) fn reset_state(&mut self) {
-        self.handles_on = None;
-        self.adjust_piece = false;
+        self.work.selection.handles_on = None;
+        self.work.selection.adjust_piece = false;
         self.missing_fonts = None;
         self.stale.ask = false;
         self.stale.all = false;
@@ -42,9 +42,9 @@ impl App {
         self.surface.job = None;
         self.work.undo.clear();
         self.work.redo.clear();
-        self.selected.clear();
-        self.selected_tp = None;
-        self.selected_comp = None;
+        self.work.selection.shapes.clear();
+        self.work.selection.toolpath = None;
+        self.work.selection.component = None;
         self.carve.sim = None;
         self.carve.undo = None;
         self.carve.anim = Anim::default();
@@ -97,9 +97,9 @@ impl App {
         let word = self.work.doc.add_vector(text.paths(), text);
         let flat =
             ShapeForm { profile: Profile::Flat, height: 0.1, base: 0.0, combine: Combine::Add, shaping: Default::default(), editing: None };
-        self.selected = vec![border];
+        self.work.selection.shapes = vec![border];
         self.add_component(flat);
-        self.selected = vec![disc];
+        self.work.selection.shapes = vec![disc];
         self.add_component(ShapeForm {
             profile: Profile::Round,
             height: 0.28,
@@ -115,20 +115,20 @@ impl App {
             op.raster = true;
         }
         self.calculate_op();
-        self.selected = vec![word];
+        self.work.selection.shapes = vec![word];
         self.start_op(OpKind::VCarve);
         if let RightMode::Op { op, .. } = &mut self.right {
             op.project = true;
         }
         self.calculate_op();
-        self.selected = vec![border];
+        self.work.selection.shapes = vec![border];
         self.start_op(OpKind::Profile);
         if let RightMode::Op { op, .. } = &mut self.right {
             op.tabs = true;
         }
         self.calculate_op();
-        self.selected.clear();
-        self.selected_tp = Some(0);
+        self.work.selection.shapes.clear();
+        self.work.selection.toolpath = Some(0);
         // A new start: nothing of the project before can be undone or redone into it.
         self.work.undo.clear();
         self.work.redo.clear();

@@ -27,7 +27,7 @@ impl App {
     /// The first two chosen shapes are the rails, in the order they were chosen; the other open
     /// ones are the cross sections.
     fn sweep_use_selection(&mut self, form: &mut SweepForm) {
-        let chosen: Vec<u64> = self.selected.clone();
+        let chosen: Vec<u64> = self.work.selection.shapes.clone();
         form.rails = chosen.iter().take(2).copied().collect();
         form.sections = chosen
             .iter()
@@ -86,7 +86,7 @@ impl App {
             whole: false,
             ..Default::default()
         });
-        self.selected_comp = Some(self.work.doc.components.len() - 1);
+        self.work.selection.component = Some(self.work.doc.components.len() - 1);
         self.work.model_dirty = true;
         self.carve.sim = None;
         self.work.dirty = true;
@@ -131,8 +131,8 @@ impl App {
             self.sweep_use_selection(&mut form);
         }
         if add_pair {
-            if self.selected.len() == 2 && form.rails.len() % 2 == 0 {
-                form.rails.extend_from_slice(&self.selected);
+            if self.work.selection.shapes.len() == 2 && form.rails.len() % 2 == 0 {
+                form.rails.extend_from_slice(&self.work.selection.shapes);
             } else {
                 self.message = Some(tr("Choose exactly two shapes: the left rail, then the right one.").into());
             }
@@ -203,7 +203,7 @@ impl App {
 
     /// The last chosen shape is the cross section, when it's open; every one chosen before it is a rail.
     fn extrude_use_selection(&mut self, form: &mut ExtrudeForm) {
-        let chosen = self.selected.clone();
+        let chosen = self.work.selection.shapes.clone();
         let open = |id: &u64| self.work.doc.vectors.iter().any(|v| v.id == *id && v.paths.first().is_some_and(|p| !p.closed));
         match chosen.split_last() {
             Some((last, rails)) if open(last) && !rails.is_empty() => {
@@ -239,7 +239,7 @@ impl App {
             // Half the model's spacing: four times the points.
             let points = (j.points() as f64 / (COMPONENT_SECTION_SAMPLING * COMPONENT_SECTION_SAMPLING)) as usize;
             let sampled = |c: usize| crate::model3d::relief::component_height(&self.work.doc.components[c], j.width, j.height, points);
-            match self.selected_comp.filter(|c| *c < self.work.doc.components.len()).and_then(|c| Piece::from_grid(sampled(c))) {
+            match self.work.selection.component.filter(|c| *c < self.work.doc.components.len()).and_then(|c| Piece::from_grid(sampled(c))) {
                 Some(p) => Some(p),
                 None => {
                     self.message =
@@ -273,7 +273,7 @@ impl App {
         });
         // With a component as the cross section it stays chosen, so Apply can be clicked again.
         if piece.is_none() {
-            self.selected_comp = Some(self.work.doc.components.len() - 1);
+            self.work.selection.component = Some(self.work.doc.components.len() - 1);
         }
         self.work.model_dirty = true;
         self.carve.sim = None;
@@ -337,7 +337,7 @@ impl App {
 
     /// Says which component stands in for the cross section, when no open shape was chosen as one.
     fn component_as_cross_section(&self, ui: &mut egui::Ui) {
-        let name = self.selected_comp.and_then(|c| self.work.doc.components.get(c)).map(|c| c.name.clone());
+        let name = self.work.selection.component.and_then(|c| self.work.doc.components.get(c)).map(|c| c.name.clone());
         ui.label(
             egui::RichText::new(match name {
                 Some(n) => tf!("Cross section: the component {}", n),

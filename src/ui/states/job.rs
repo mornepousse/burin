@@ -20,7 +20,7 @@ fn circle_with_centre_origin(app: &mut App) {
     app.new_file();
     app.confirm_job();
     let circle = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 5.0], 2.0))], Prim::Free);
-    app.selected = vec![circle];
+    app.work.selection.shapes = vec![circle];
     app.work.doc.job.datum = Datum::Centre;
 }
 
@@ -29,11 +29,11 @@ pub(super) fn millimetres(app: &mut App) {
     app.confirm_job();
     let (c, r) = ([300.0, 200.0], 80.0);
     let id = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
-    app.selected = vec![id];
+    app.work.selection.shapes = vec![id];
     app.right_open = true;
     app.start_op(cam::toolpath::OpKind::Profile);
     app.calculate_op();
-    app.selected = vec![id];
+    app.work.selection.shapes = vec![id];
     app.start_op(cam::toolpath::OpKind::Pocket);
     app.calculate_op();
     app.view3d = false;
@@ -67,7 +67,7 @@ fn cut_into_spoil_board(app: &mut App) {
     app.work.doc.job.thickness = 13.0;
     app.work.doc.job.spoil_board = 3.0;
     let id = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([300.0, 200.0], 80.0))], Prim::Free);
-    app.selected = vec![id];
+    app.work.selection.shapes = vec![id];
     app.right_open = true;
     app.start_op(cam::toolpath::OpKind::Profile);
     if let RightMode::Op { op, .. } = &mut app.right {
@@ -83,7 +83,7 @@ pub(super) fn zero(app: &mut App) {
     app.new_file();
     app.confirm_job();
     let id = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([300.0, 200.0], 80.0))], Prim::Free);
-    app.selected = vec![id];
+    app.work.selection.shapes = vec![id];
     app.work.doc.job.set_origin([317.0, 228.0]);
     app.view2d.grid = true;
     app.start_xform(app::Xform::Move);
@@ -103,7 +103,7 @@ pub(super) fn plates(app: &mut App) {
     let frame = app.work.doc.add_vector(vec![geom::Path::closed(geom::rect([60.0, 50.0], 114.0, 98.0, 0.0))], crate::project::Prim::Free);
     let prim = crate::project::Prim::Text { at: [20.0, 40.0], height: 20.0, text: "Name".into(), style: Default::default() };
     let text = app.work.doc.add_vector(prim.paths(), prim);
-    app.selected = vec![frame, text];
+    app.work.selection.shapes = vec![frame, text];
     app.open_plates();
     if let Some(f) = &mut app.plates {
         f.plates.data = "Name;Room\nAnna;12\nBob;7\n".into();
@@ -132,7 +132,7 @@ fn circle_cut_from_both_sides(app: &mut App) {
     for (face, y) in [(0u8, 6.0), (1u8, 4.0)] {
         app.work.doc.active_face = face;
         let c = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([4.5, y], 2.0))], Prim::Free);
-        app.selected = vec![c];
+        app.work.selection.shapes = vec![c];
         app.start_op(cam::toolpath::OpKind::Profile);
         if let RightMode::Op { op, .. } = &mut app.right {
             op.cut_depth = app.work.doc.job.thickness * 0.55;
@@ -140,7 +140,7 @@ fn circle_cut_from_both_sides(app: &mut App) {
         app.calculate_op();
     }
     app.work.doc.active_face = 0;
-    app.selected.clear();
+    app.work.selection.shapes.clear();
     app.right = RightMode::Preview;
     app.preview_all_sides();
     app.message = None;
@@ -155,7 +155,7 @@ pub(super) fn bottomside(app: &mut App) {
     app.work.doc.job.two_sided = true;
     app.work.doc.active_face = 1;
     app.work.doc.add_vector(vec![geom::Path::closed(vec![[5.5, 2.0], [8.5, 2.0], [8.5, 4.5], [5.5, 4.5]])], Prim::Free);
-    app.selected.clear();
+    app.work.selection.shapes.clear();
 }
 
 /// Two clamps on the sample, drawn in red, with their window open.

@@ -75,7 +75,7 @@ impl App {
         let Prim::Bezier { anchors, closed } = &mut v.prim else { return false };
         let Some(k) = crate::bezier::insert(anchors, *closed, i, t) else { return false };
         v.paths = v.prim.paths();
-        self.picked_nodes = vec![(id, k)];
+        self.work.selection.picked_nodes = vec![(id, k)];
         self.status = tr("Point added.").into();
         true
     }
@@ -111,7 +111,7 @@ impl App {
                 kept += mine.len() - went;
             }
         }
-        self.picked_nodes.clear();
+        self.work.selection.picked_nodes.clear();
         self.status = tn!(gone, "{} point taken away.", "{} points taken away.", gone);
         if kept > 0 {
             self.status += " ";
@@ -123,13 +123,13 @@ impl App {
     /// as well as those already picked.
     pub(super) fn pick_nodes_in(&mut self, r: egui::Rect, add: bool) {
         if !add {
-            self.picked_nodes.clear();
+            self.work.selection.picked_nodes.clear();
         }
         let found: Vec<(u64, usize)> =
             self.pickable_points().filter(|(_, _, at)| r.contains(self.to_screen(*at))).map(|(id, k, _)| (id, k)).collect();
         for n in found {
-            if !self.picked_nodes.contains(&n) {
-                self.picked_nodes.push(n);
+            if !self.work.selection.picked_nodes.contains(&n) {
+                self.work.selection.picked_nodes.push(n);
             }
         }
     }
@@ -157,8 +157,8 @@ impl App {
         let LeftForm::Draw(f) = &self.left else { return false };
         let Some(id) = f.editing.filter(|id| self.work.doc.vectors.iter().any(|v| v.id == *id)) else { return false };
         self.left = LeftForm::None;
-        self.selected = vec![id];
-        self.picked_nodes.clear();
+        self.work.selection.shapes = vec![id];
+        self.work.selection.picked_nodes.clear();
         self.tool = Tool2::Nodes;
         if !self.convertible_to_curves().is_empty() {
             self.convert_to_curves();
@@ -169,7 +169,7 @@ impl App {
     /// Back to choosing shapes.
     fn leave_nodes(&mut self) {
         self.tool = Tool2::Select;
-        self.picked_nodes.clear();
+        self.work.selection.picked_nodes.clear();
         self.view2d.drag = crate::ui::drawing::types::Drag::None;
     }
 }

@@ -48,7 +48,7 @@ impl App {
             say("Right drag", tr("slides the view").into());
             say("Wheel", tr("nearer or farther").into());
             return out;
-        } else if self.selected_comp.is_some_and(|i| self.work.doc.components.get(i).is_some_and(|c| c.shaping.is_some())) {
+        } else if self.work.selection.component.is_some_and(|i| self.work.doc.components.get(i).is_some_and(|c| c.shaping.is_some())) {
             say("Drag a handle", tr("changes the 3D shape").into());
         }
         say("Drag", tr("turns the view").into());

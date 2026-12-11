@@ -10,7 +10,7 @@ fn job_with(kind: CodeKind, text: &str) -> App {
     let mut a = new_job();
     let prim = Prim::Code { at: [2.0, 3.0], code: Code::new(kind, text, 4.0) };
     let id = a.work.doc.add_vector(prim.paths(), prim);
-    a.selected = vec![id];
+    a.work.selection.shapes = vec![id];
     a
 }
 
@@ -29,7 +29,7 @@ fn a_code_is_saved_and_opened_again() {
             "in a group" => {
                 let c = Prim::Circle { c: [1.0, 1.0], r: 0.4 };
                 let id = a.work.doc.add_vector(c.paths(), c);
-                a.selected.push(id);
+                a.work.selection.shapes.push(id);
                 a.group_selected();
             }
             "in a group, turned" => a.turn_selected(30.0),
@@ -169,7 +169,7 @@ fn a_contact_filled_in_is_what_the_code_says() {
     assert!(words.starts_with("BEGIN:VCARD") && words.contains("TEL:+33612345678"), "{words}");
     let prim = Prim::Code { at: [200.0, 100.0], code: Code::new(CodeKind::Qr, "B-0001", 40.0) };
     let id = h.state_mut().work.doc.add_vector(prim.paths(), prim);
-    h.state_mut().selected = vec![id];
+    h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().start_draw(DrawKind::Code);
     h.run();
     h.state_mut().apply_draw();

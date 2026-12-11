@@ -60,7 +60,7 @@ impl App {
                     if f.load_shape(&shape) {
                         f.formulas.clear();
                         self.work.doc.shape_formulas.into_form(f);
-                        self.selected = vec![id];
+                        self.work.selection.shapes = vec![id];
                     } else {
                         self.status = crate::i18n::tr("That shape is a different kind, so this form can't edit it.").into();
                     }

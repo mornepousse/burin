@@ -70,7 +70,7 @@ impl App {
             whole: false,
             ..Default::default()
         });
-        self.selected_comp = Some(self.work.doc.components.len() - 1);
+        self.work.selection.component = Some(self.work.doc.components.len() - 1);
         self.model_tools.last_offset = Some(d);
         self.work.model_dirty = true;
         self.work.dirty = true;

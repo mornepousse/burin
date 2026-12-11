@@ -223,13 +223,13 @@ fn the_drawing_is_worked_on_in_the_3d_view() {
     assert!((h.state().cam.yaw - yaw).abs() > 0.05);
     let at = in_3d(&h, [8.0, 8.0]);
     click_at(&mut h, at);
-    assert!(h.state().selected.is_empty());
+    assert!(h.state().work.selection.shapes.is_empty());
     // Chosen, with its handles, it is moved.
     for _ in 0..2 {
         let at = in_3d(&h, [3.5, 2.0]);
         click_at(&mut h, at);
     }
-    assert_eq!(h.state().selected, vec![id]);
+    assert_eq!(h.state().work.selection.shapes, vec![id]);
     let yaw = h.state().cam.yaw;
     let (a, b) = (in_3d(&h, [3.0, 2.0]), in_3d(&h, [5.0, 5.0]));
     drag(&mut h, a, b);
@@ -270,7 +270,7 @@ fn a_line_says_what_the_mouse_does_in_the_3d_view() {
     h.state_mut().shown.drawing3d = false;
     let mut h = two_components();
     h.state_mut().view3d = true;
-    h.state_mut().selected_comp = Some(0);
+    h.state_mut().work.selection.component = Some(0);
     h.run();
     h.state_mut().open_replace_below();
     assert!(says(&h, "Drag the round handle"));

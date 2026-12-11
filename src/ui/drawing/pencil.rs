@@ -129,7 +129,7 @@ impl App {
         let anchors = crate::bezier::fit(&stroke, closed, tol, PENCIL_CORNER);
         let prim = Prim::Bezier { closed: closed && anchors.len() >= 2, anchors };
         let id = self.work.doc.add_vector(prim.paths(), prim);
-        self.selected = vec![id];
+        self.work.selection.shapes = vec![id];
         self.status = if closed { tr("Closed shape drawn.").into() } else { tr("Line drawn.").into() };
     }
 
@@ -176,7 +176,7 @@ impl App {
                 }
             }
         }
-        self.selected = vec![id];
+        self.work.selection.shapes = vec![id];
         self.status = tr("Line carried on.").into();
     }
 

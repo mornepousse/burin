@@ -237,8 +237,9 @@ impl App {
         // Copies of the chosen parts, kept with each shape.
         // The box shows each chosen shape's count, 1 when it
         // has none; the box shows it when they all agree and stays empty when they don't.
-        let first = self.selected.first().copied();
-        let counts: Vec<u16> = self.selected.iter().map(|id| self.work.doc.nest_copies.get(id).copied().unwrap_or(1)).collect();
+        let first = self.work.selection.shapes.first().copied();
+        let counts: Vec<u16> =
+            self.work.selection.shapes.iter().map(|id| self.work.doc.nest_copies.get(id).copied().unwrap_or(1)).collect();
         let agreed = counts.windows(2).all(|w| w[0] == w[1]);
         let shown = counts.first().copied().unwrap_or(1);
         let mut text = if agreed { shown.to_string() } else { String::new() };
@@ -251,7 +252,7 @@ impl App {
         });
         let wanted = if text != before { crate::ui::typed_value(&text).map(|v| v.round().clamp(1.0, 999.0) as u16) } else { None };
         if let (Some(copies), Some(_)) = (wanted, first) {
-            for id in self.selected.clone() {
+            for id in self.work.selection.shapes.clone() {
                 if copies > 1 {
                     self.work.doc.nest_copies.insert(id, copies);
                 } else {
@@ -264,16 +265,16 @@ impl App {
 
     /// Whether the selected parts fill the room left on the sheet.
     fn nest_fill_tick(&mut self, ui: &mut Ui) {
-        let first = self.selected.first().copied();
+        let first = self.work.selection.shapes.first().copied();
         // Ticked when every chosen shape fills the room left.
-        let mut fills = first.is_some() && self.selected.iter().all(|id| self.work.doc.nest_fill.contains(id));
+        let mut fills = first.is_some() && self.work.selection.shapes.iter().all(|id| self.work.doc.nest_fill.contains(id));
         let tick = ui
             .add_enabled(first.is_some(), egui::Checkbox::new(&mut fills, crate::i18n::tr("Fill the room left with the selected parts")))
             .on_hover_text(crate::i18n::tr(
                 "Choose the parts to copy and tick this, then choose them all and nest: the others are laid out first. Asked for once.",
             ));
         if tick.changed() {
-            for id in &self.selected {
+            for id in &self.work.selection.shapes {
                 if fills {
                     self.work.doc.nest_fill.insert(*id);
                 } else {

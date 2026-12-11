@@ -14,7 +14,7 @@ impl App {
             return;
         }
         self.checkpoint();
-        let mut now_selected: Vec<u64> = self.selected.iter().copied().filter(|id| !texts.contains(id)).collect();
+        let mut now_selected: Vec<u64> = self.work.selection.shapes.iter().copied().filter(|id| !texts.contains(id)).collect();
         for id in texts {
             let Some(at) = self.work.doc.vectors.iter().position(|v| v.id == id) else { continue };
             let text = self.work.doc.vectors.remove(at);
@@ -30,12 +30,12 @@ impl App {
             }
             if ids.len() > 1 {
                 self.group_now(ids);
-                now_selected.extend(self.selected.iter().copied());
+                now_selected.extend(self.work.selection.shapes.iter().copied());
             } else {
                 now_selected.extend(ids);
             }
         }
-        self.selected = now_selected;
+        self.work.selection.shapes = now_selected;
         self.status = crate::i18n::tr("Text converted to curves: its points can be edited now.").into();
     }
 }

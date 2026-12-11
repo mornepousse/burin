@@ -17,8 +17,8 @@ impl App {
     /// down to two columns of icons alone.
     pub(crate) fn drawing_tab(&mut self, ui: &mut Ui) {
         ui.spacing_mut().item_spacing.y = theme::GAP_TOOLS;
-        let some = !self.selected.is_empty();
-        let many = self.selected.len() >= 2;
+        let some = !self.work.selection.shapes.is_empty();
+        let many = self.work.selection.shapes.len() >= 2;
         self.shapes_section(ui);
         self.transform_section(ui, some);
         self.edit_shapes_section(ui, some, many);
@@ -297,12 +297,12 @@ impl App {
             Icon::AdjustPiece,
             crate::i18n::tr("Adjust Alone"),
             &wording,
-            in_piece || self.adjust_piece,
-            self.adjust_piece,
+            in_piece || self.work.selection.adjust_piece,
+            self.work.selection.adjust_piece,
         )
         .clicked()
         {
-            self.adjust_piece = !self.adjust_piece;
+            self.work.selection.adjust_piece = !self.work.selection.adjust_piece;
         }
         if icon_button_saying(
             ui,
@@ -354,19 +354,19 @@ impl App {
     }
 
     pub(crate) fn modeling_tab(&mut self, ui: &mut Ui) {
-        let some = !self.selected.is_empty();
-        let many = self.selected.len() >= 2;
-        let comp = self.selected_comp.is_some();
+        let some = !self.work.selection.shapes.is_empty();
+        let many = self.work.selection.shapes.len() >= 2;
+        let comp = self.work.selection.component.is_some();
         if self.section_open(ui, crate::i18n::tr("3D Shapes")) {
             icon_row(ui, |ui| {
                 if icon_button(ui, Icon::Dome, crate::i18n::tr("Create shape from selection"), true, false).clicked() {
                     self.open_shape_form(None);
                 }
                 if icon_button(ui, Icon::Edit, crate::i18n::tr("Edit shape"), comp, false).clicked() {
-                    self.open_shape_form(self.selected_comp);
+                    self.open_shape_form(self.work.selection.component);
                 }
                 if icon_button(ui, Icon::Duplicate, crate::i18n::tr("Copy shape"), comp, false).clicked() {
-                    if let Some(i) = self.selected_comp {
+                    if let Some(i) = self.work.selection.component {
                         self.copy_component(i);
                     }
                 }
@@ -402,10 +402,10 @@ impl App {
 
     /// Takes the chosen component away, the Delete key's job in the component list.
     pub(crate) fn delete_component(&mut self) {
-        if let Some(i) = self.selected_comp.filter(|&i| i < self.work.doc.components.len()) {
+        if let Some(i) = self.work.selection.component.filter(|&i| i < self.work.doc.components.len()) {
             self.checkpoint();
             self.work.doc.components.remove(i);
-            self.selected_comp = None;
+            self.work.selection.component = None;
             self.work.model_dirty = true;
             self.carve.sim = None;
         }
@@ -445,7 +445,7 @@ impl App {
             );
             note(ui, wording);
         }
-        if count > 1 && !self.selected.is_empty() {
+        if count > 1 && !self.work.selection.shapes.is_empty() {
             ui.horizontal(|ui| {
                 ui.label(crate::i18n::tr("Move selection to"));
                 let mut target = self.work.doc.active_sheet as usize;

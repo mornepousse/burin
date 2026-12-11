@@ -92,7 +92,7 @@ impl App {
         let high = path.pts.iter().map(|q| geom::dist2_seg(*q, a, b).sqrt()).fold(0.0, f64::max);
         self.checkpoint();
         let id = self.work.doc.add_vector(vec![path], Prim::Free);
-        self.selected = vec![id];
+        self.work.selection.shapes = vec![id];
         self.status = tf!(
             "Drew the model's section: {} long, {} high at most.",
             crate::cam::toolpath::trim((b[0] - a[0]).hypot(b[1] - a[1])),

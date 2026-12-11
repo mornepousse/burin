@@ -223,7 +223,7 @@ impl App {
     }
 
     fn relief_added(&mut self, f: &ReliefForm) {
-        self.selected_comp = self.work.doc.components.len().checked_sub(1);
+        self.work.selection.component = self.work.doc.components.len().checked_sub(1);
         self.work.model_dirty = true;
         self.carve.sim = None;
         self.view3d = true;

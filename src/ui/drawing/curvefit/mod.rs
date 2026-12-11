@@ -98,7 +98,7 @@ impl App {
                 let why = tr("More than the allowed distance: between the points, a curve bulges out from the straight lines.");
                 ui.label(RichText::new(why).color(theme::MUTED()));
             }
-        } else if self.selected.is_empty() {
+        } else if self.work.selection.shapes.is_empty() {
             ui.label(tr("Select the shapes to smooth."));
         } else {
             ui.label(tr("Nothing to smooth: these shapes have no short lines in a curve."));

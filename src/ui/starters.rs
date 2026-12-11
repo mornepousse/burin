@@ -39,7 +39,7 @@ impl App {
 
     /// Works out a toolpath of this kind for these shapes, with cut-out tabs when asked.
     fn starter_toolpath(&mut self, shapes: Vec<u64>, kind: OpKind, depth: Option<f64>, tabs: bool) {
-        self.selected = shapes;
+        self.work.selection.shapes = shapes;
         self.start_op(kind);
         if let RightMode::Op { op, .. } = &mut self.right {
             if let Some(d) = depth {
@@ -56,8 +56,8 @@ impl App {
             Starter::Coaster => self.coaster_starter(),
             Starter::BoxPanels => self.box_starter(),
         }
-        self.selected.clear();
-        self.selected_tp = Some(0);
+        self.work.selection.shapes.clear();
+        self.work.selection.toolpath = Some(0);
         // Opened on its drawing, its toolpaths listed.
         self.right = RightMode::List;
         self.view3d = false;

@@ -290,7 +290,7 @@ impl App {
     }
 
     fn select_all(&mut self) {
-        self.selected = self.work.doc.vectors.iter().filter(|v| self.work.doc.sight().can_pick(v)).map(|v| v.id).collect();
+        self.work.selection.shapes = self.work.doc.vectors.iter().filter(|v| self.work.doc.sight().can_pick(v)).map(|v| v.id).collect();
     }
 
     fn close_left_form(&mut self) {

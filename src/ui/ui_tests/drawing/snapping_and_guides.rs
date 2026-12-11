@@ -26,7 +26,7 @@ fn the_grid_button_turns_on_a_grid_with_real_contrast() {
 fn a_line_drawn_from_a_corner_starts_exactly_on_it() {
     let mut h = job_with_square([3.3, 3.3]);
     h.state_mut().view2d.snap = false;
-    h.state_mut().selected.clear();
+    h.state_mut().work.selection.shapes.clear();
     h.run();
     click(&mut h, "Draw circle");
     // Press a few pixels off the square's corner.
@@ -49,8 +49,8 @@ fn a_shape_dragged_by_its_corner_lands_on_another_shapes_corner() {
     let other =
         h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([7.7, 7.7], 1.0, 1.0, 0.0))], Prim::Free);
     let _ = other;
-    let sel = h.state().selected.clone();
-    h.state_mut().handles_on = Some(sel);
+    let sel = h.state().work.selection.shapes.clone();
+    h.state_mut().work.selection.handles_on = Some(sel);
     h.run();
     let from = h.state().to_screen([4.3, 4.3]) + vec2(-2.0, 2.0);
     let to = h.state().to_screen([7.2, 7.2]) + vec2(3.0, -3.0);
@@ -63,7 +63,7 @@ fn a_shape_dragged_by_its_corner_lands_on_another_shapes_corner() {
 fn guides_come_out_of_the_rulers_and_go_back_in() {
     let mut h = job_with_square([3.3, 3.3]);
     h.state_mut().view2d.snap = false;
-    h.state_mut().selected.clear();
+    h.state_mut().work.selection.shapes.clear();
     h.run();
     let steps = h.state().work.undo.len();
     let at = h.state().to_screen([7.0, 7.0]);
@@ -160,7 +160,7 @@ fn guides_catch_on_shapes_turn_and_are_edited_and_deleted() {
     let (w, ht) = (h.state().work.doc.job.width, h.state().work.doc.job.height);
     let (cx, cy) = (w * 0.6, ht * 0.5);
     h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([cx, cy], w / 4.0, ht / 4.0, 0.0))], Prim::Free);
-    h.state_mut().selected.clear();
+    h.state_mut().work.selection.shapes.clear();
     h.run();
     let px = 1.0 / h.state().view2d.scale as f64;
     let corner = [cx - w / 8.0, cy - ht / 8.0];
@@ -234,8 +234,8 @@ fn a_moved_shape_catches_by_its_centre_wherever_it_was_grabbed() {
         .work
         .doc
         .add_vector(vec![crate::geom::Path::closed(crate::geom::rect([w * 0.7, ht * 0.3], unit, unit, 0.0))], Prim::Free);
-    h.state_mut().selected = vec![sq];
-    h.state_mut().handles_on = Some(vec![sq]);
+    h.state_mut().work.selection.shapes = vec![sq];
+    h.state_mut().work.selection.handles_on = Some(vec![sq]);
     h.run();
     let px = 1.0 / h.state().view2d.scale as f64;
     let centre = |h: &Harness<'static, App>| {

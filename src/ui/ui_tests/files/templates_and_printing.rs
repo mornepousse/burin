@@ -24,7 +24,7 @@ fn a_template_keeps_the_settings_and_finds_the_shapes_on_its_layer() {
     assert_eq!(tp.op.source, [shape]);
     assert!(tp.moves.is_empty());
     assert!(tp.op.selector.as_ref().unwrap().layers == [at]);
-    assert_eq!(other.state().selected_tp, Some(0));
+    assert_eq!(other.state().work.selection.toolpath, Some(0));
     assert!(other.state().tp_tools.template_waiting.is_none());
 }
 
@@ -105,7 +105,7 @@ fn a_template_changes_unit_with_the_job_and_refuses_what_it_cannot_keep() {
     assert!(h.state_mut().load_template("not a template").is_err());
 
     h.state_mut().work.doc.toolpaths[0].op.merged = true;
-    h.state_mut().selected_tp = Some(0);
+    h.state_mut().work.selection.toolpath = Some(0);
     assert!(h.state().template_of(true).unwrap_err().contains("merged"));
     assert_eq!(h.state().template_of(false).unwrap().toolpaths.len(), 1, "others go, the merged one is left out");
 }

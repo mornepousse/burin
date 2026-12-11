@@ -55,7 +55,7 @@ impl App {
         cs.iter_mut().for_each(|c| c.level = None);
         self.checkpoint();
         self.work.doc.components.extend(cs);
-        self.selected_comp = Some(self.work.doc.components.len() - 1);
+        self.work.selection.component = Some(self.work.doc.components.len() - 1);
         self.work.model_dirty = true;
         self.carve.sim = None;
     }

@@ -14,7 +14,7 @@ pub(crate) use var_copy_form::VarCopyForm;
 
 impl App {
     pub(crate) fn open_var_copy(&mut self) {
-        if self.selected.is_empty() {
+        if self.work.selection.shapes.is_empty() {
             self.status = tr("Select the shapes to copy first.").into();
             return;
         }
@@ -63,7 +63,7 @@ impl App {
             all.extend(new_ids.iter().copied());
             self.keep_rules(|a| a.group_now(all));
         } else if !new_ids.is_empty() {
-            self.selected = new_ids;
+            self.work.selection.shapes = new_ids;
         }
         self.work.dirty = true;
         if f.copies.fill_original {

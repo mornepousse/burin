@@ -65,7 +65,7 @@ fn plates_from_data_lay_out_the_design_and_fill_its_texts() {
     );
     let prim = Prim::Text { at: [20.0, 40.0], height: 20.0, text: "Name".into(), style: Default::default() };
     let text = a.work.doc.add_vector(prim.paths(), prim);
-    a.selected = vec![frame, text];
+    a.work.selection.shapes = vec![frame, text];
     a.open_plates();
     let mut f = a.plates.take().unwrap();
     f.plates.data = "Anna\nBob\nChloé\n".into();
@@ -166,7 +166,7 @@ fn changing_a_variable_redraws_what_uses_it() {
     assert!((length(&h) - 8.0).abs() < 1e-6, "{}", length(&h));
     assert_eq!(behind, ["Outline"], "the toolpath on the rectangle is to be recalculated");
     // Opened again, the form shows the sums.
-    h.state_mut().selected = vec![rect];
+    h.state_mut().work.selection.shapes = vec![rect];
     h.state_mut().start_draw(crate::project::DrawKind::Rect);
     match &h.state().left {
         LeftForm::Draw(f) => assert_eq!(f.formulas.get("w").map(String::as_str), Some("{len}")),
@@ -198,7 +198,7 @@ fn copies_with_variables_follow_a_dimension_typed_with_a_variable() {
     click(&mut h, "Set Value");
     assert_eq!(h.state().work.doc.variables.iter().find(|v| v.name == "d").map(|v| v.value), Some(10.0));
     // Two copies with d stepping by 5.
-    h.state_mut().selected = vec![square, round];
+    h.state_mut().work.selection.shapes = vec![square, round];
     h.state_mut().open_var_copy();
     {
         let f = h.state_mut().var_copy.as_mut().unwrap();
@@ -234,7 +234,7 @@ fn copies_with_variables_go_the_way_asked_and_can_be_grouped() {
     let mut h = job_with_square([5.0, 5.0]);
     let id = h.state().work.doc.vectors[0].id;
     let (lo, _) = crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap();
-    h.state_mut().selected = vec![id];
+    h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().open_var_copy();
     {
         let f = h.state_mut().var_copy.as_mut().unwrap();
@@ -273,7 +273,7 @@ fn copy_with_variables_fills_texts_from_each_line_of_data() {
     let text = Prim::Text { at: [1.4, 1.4], height: 0.3, text: "##nom##".into(), style: Default::default() };
     let words = h.state_mut().work.doc.add_vector(text.paths(), text);
     for group in [false, true] {
-        h.state_mut().selected = vec![frame, words];
+        h.state_mut().work.selection.shapes = vec![frame, words];
         if group {
             h.state_mut().group_selected();
         }

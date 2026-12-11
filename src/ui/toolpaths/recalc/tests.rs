@@ -13,7 +13,7 @@ fn many_toolpaths() -> App {
         let (x, y) = (1.5 + (k % 4) as f64 * 2.6, 2.0 + (k / 4) as f64 * 4.0);
         let prim = if k % 2 == 0 { Prim::Circle { c: [x, y], r: 1.0 } } else { Prim::Rect { c: [x, y], w: 2.0, h: 3.0, corner: 0.2 } };
         let id = a.work.doc.add_vector(prim.paths(), prim);
-        a.selected = vec![id];
+        a.work.selection.shapes = vec![id];
         a.start_op(if k % 2 == 0 { OpKind::Profile } else { OpKind::Pocket });
         a.calculate_op();
     }

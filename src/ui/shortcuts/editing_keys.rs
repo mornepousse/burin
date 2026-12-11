@@ -31,8 +31,8 @@ impl App {
         if k.fired(Action::SelectPiece) && self.selection_in_piece() {
             self.select_piece();
         }
-        if k.fired(Action::AdjustPiece) && (self.selection_in_piece() || self.adjust_piece) {
-            self.adjust_piece = !self.adjust_piece;
+        if k.fired(Action::AdjustPiece) && (self.selection_in_piece() || self.work.selection.adjust_piece) {
+            self.work.selection.adjust_piece = !self.work.selection.adjust_piece;
         }
         if k.fired(Action::ReleasePiece) {
             self.release_piece();
@@ -105,7 +105,7 @@ impl App {
         } else if k.pressed(Key::Escape) {
             // Only the select tool's own Escape drops the selection: anywhere else it just ends that tool.
             if self.tool == Tool2::Select && matches!(self.left, LeftForm::None) {
-                self.selected.clear();
+                self.work.selection.shapes.clear();
             }
             if let LeftForm::Draw(f) = &mut self.left {
                 f.points.clear();
@@ -113,7 +113,7 @@ impl App {
             self.rules.picks.clear();
             self.close_left_form();
             self.tool = Tool2::Select;
-            self.handles_on = None;
+            self.work.selection.handles_on = None;
         }
         if k.pressed(Key::Enter) && matches!(&self.left, LeftForm::Draw(f) if !f.points.is_empty()) {
             self.finish_line(false);

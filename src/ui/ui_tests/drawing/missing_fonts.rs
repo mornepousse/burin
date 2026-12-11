@@ -27,7 +27,7 @@ fn paths_of(h: &Harness<'static, App>, id: u64) -> Vec<Path> {
 fn a_text_in_a_missing_font_keeps_its_letters_until_another_is_chosen() {
     let mut h = job_with_square([8.0, 8.0]);
     let (one, two) = (missing_text(&mut h, [1.0, 1.0]), missing_text(&mut h, [1.0, 4.0]));
-    h.state_mut().selected = vec![one];
+    h.state_mut().work.selection.shapes = vec![one];
     let before = paths_of(&h, one);
     assert!(h.state_mut().edit_selected_shape());
     h.run();
@@ -42,7 +42,7 @@ fn a_text_in_a_missing_font_keeps_its_letters_until_another_is_chosen() {
     for (id, at) in [(one, [1.0, 1.0]), (two, [1.0, 4.0])] {
         assert_eq!(paths_of(&h, id), text("Single Line Relief", at).paths());
     }
-    h.state_mut().selected = vec![one];
+    h.state_mut().work.selection.shapes = vec![one];
     assert!(h.state_mut().edit_selected_shape());
     assert!(matches!(&h.state().left, LeftForm::Draw(f) if f.text == "Bois"), "its form opens again");
     h.state_mut().do_undo();
@@ -53,7 +53,7 @@ fn a_text_in_a_missing_font_keeps_its_letters_until_another_is_chosen() {
 fn the_font_is_replaced_in_groups_and_along_curves_too() {
     let mut h = job_with_square([8.0, 8.0]);
     let (one, other) = (missing_text(&mut h, [1.0, 1.0]), missing_text(&mut h, [1.0, 4.0]));
-    h.state_mut().selected = vec![one, other];
+    h.state_mut().work.selection.shapes = vec![one, other];
     h.state_mut().group_selected();
     let group = h.state().work.doc.vectors.iter().find(|v| v.is_group()).expect("a group").id;
     let on = crate::fonts::curve_text::CurveText {

@@ -87,7 +87,7 @@ fn only_the_toolpaths_that_went_too_deep_and_were_redone_are_named() {
     h.state_mut().work.doc.toolpaths[0].op.name = "Traverse".into();
     // A second toolpath within the material, on another shape.
     let other = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([8.0, 8.0], 0.5))], Prim::Free);
-    h.state_mut().selected = vec![other];
+    h.state_mut().work.selection.shapes = vec![other];
     h.state_mut().start_op(crate::cam::toolpath::OpKind::Profile);
     h.state_mut().calculate_op();
     h.state_mut().work.doc.toolpaths[1].op.name = "Dedans".into();

@@ -40,7 +40,7 @@ impl App {
             let v = &mut self.work.doc.vectors[vi];
             v.prim = Prim::Bezier { anchors: list, closed: false };
             v.paths = v.prim.paths();
-            self.picked_nodes.clear();
+            self.work.selection.picked_nodes.clear();
             self.status = tr("Line opened at the point.").into();
             return;
         }
@@ -66,8 +66,8 @@ impl App {
         if let Some(o) = self.work.doc.vectors.iter_mut().find(|v| v.id == other) {
             o.layer = layer;
         }
-        self.selected = vec![id, other];
-        self.picked_nodes.clear();
+        self.work.selection.shapes = vec![id, other];
+        self.work.selection.picked_nodes.clear();
         self.status = tr("Line cut in two at the point.").into();
     }
 
@@ -115,8 +115,8 @@ impl App {
                 v.paths = v.prim.paths();
             }
         });
-        self.selected = vec![a];
-        self.picked_nodes.clear();
+        self.work.selection.shapes = vec![a];
+        self.work.selection.picked_nodes.clear();
         self.status = if closed { tr("Line closed.").into() } else { tr("The two lines are now one.").into() };
     }
 }

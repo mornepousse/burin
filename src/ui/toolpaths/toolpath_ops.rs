@@ -22,7 +22,7 @@ impl App {
     }
 
     pub(crate) fn edit_toolpath(&mut self) {
-        let Some(i) = self.selected_tp else {
+        let Some(i) = self.work.selection.toolpath else {
             self.status = crate::i18n::tr("Select a toolpath to edit.").into();
             return;
         };
@@ -50,7 +50,7 @@ impl App {
                     chosen.push(top);
                 }
             }
-            self.selected = chosen;
+            self.work.selection.shapes = chosen;
         }
         self.tp_list.placing_tabs = false;
         self.right = RightMode::Op { op: Box::new(op), editing: Some(i), tab: 0, error: None };
@@ -76,15 +76,15 @@ impl App {
         let (mut op, editing, tab) = (op.clone(), *editing, *tab);
         // Shapes chosen by filter are chosen afresh.
         if let Some(filter) = op.selector.clone() {
-            self.selected = self.work.doc.vectors.filter_ids(&filter, op.tool.dia, self.work.doc.sight());
+            self.work.selection.shapes = self.work.doc.vectors.filter_ids(&filter, op.tool.dia, self.work.doc.sight());
         }
-        let paths = self.work.doc.vectors.op_paths(&op, &self.selected, self.work.doc.model());
+        let paths = self.work.doc.vectors.op_paths(&op, &self.work.selection.shapes, self.work.doc.model());
         let model_based = op.kind.uses_model();
         if !paths.is_empty() || editing.is_none() || model_based {
             op.tab_spots = toolpath::carry_tabs(&op.paths, &paths, &op.tab_spots);
             op.paths = paths;
             // Remember which shapes these were, so the path can follow them when they change.
-            op.source = if model_based { Vec::new() } else { self.work.doc.vectors.cut_ids(&self.selected) };
+            op.source = if model_based { Vec::new() } else { self.work.doc.vectors.cut_ids(&self.work.selection.shapes) };
         }
         let clear_ops = clearing_ops(&op, self.work.doc.job.thickness);
         let mut main = (*op).clone();
@@ -99,7 +99,7 @@ impl App {
     pub(crate) fn keep_calculated(&mut self, results: Vec<(Op, Arc<Vec<Move>>)>, editing: Option<usize>) {
         self.checkpoint();
         let side = self.work.doc.side();
-        self.selected_tp = Some(self.work.doc.toolpaths.keep_calculated(results, editing, side));
+        self.work.selection.toolpath = Some(self.work.doc.toolpaths.keep_calculated(results, editing, side));
         self.right = RightMode::Preview;
         self.view3d = self.auto_open_3d;
         self.status = crate::i18n::tr("Ready").into();
@@ -158,19 +158,19 @@ impl App {
     }
 
     pub(super) fn duplicate_toolpath(&mut self) {
-        let Some(i) = self.selected_tp else { return };
+        let Some(i) = self.work.selection.toolpath else { return };
         self.checkpoint();
         let mut copy = self.work.doc.toolpaths[i].clone();
         copy.op.name += crate::i18n::tr(" copy");
         self.work.doc.toolpaths.insert(i + 1, copy);
-        self.selected_tp = Some(i + 1);
+        self.work.selection.toolpath = Some(i + 1);
     }
 
     pub(super) fn delete_toolpath(&mut self) {
-        let Some(i) = self.selected_tp else { return };
+        let Some(i) = self.work.selection.toolpath else { return };
         self.checkpoint();
         self.work.doc.toolpaths.remove(i);
-        self.selected_tp = (!self.work.doc.toolpaths.is_empty()).then(|| i.min(self.work.doc.toolpaths.len() - 1));
+        self.work.selection.toolpath = (!self.work.doc.toolpaths.is_empty()).then(|| i.min(self.work.doc.toolpaths.len() - 1));
     }
 
     /// After the material's settings were accepted: whether what they changed affects the toolpaths.

@@ -45,12 +45,12 @@ impl App {
     /// Copies the chosen shapes to the other face of a two-sided job, right through the material
     /// from where they are: seen from that side they are the other way round.
     pub(super) fn copy_to_other_face(&mut self) {
-        if !self.work.doc.job.two_sided || self.selected.is_empty() {
+        if !self.work.doc.job.two_sided || self.work.selection.shapes.is_empty() {
             return;
         }
         self.checkpoint();
         let (face, count) = (1 - self.work.doc.active_face.min(1), self.chosen_vectors().count());
-        self.work.doc.copy_to_other_face(&self.selected);
+        self.work.doc.copy_to_other_face(&self.work.selection.shapes);
         self.work.dirty = true;
         self.status = if face == 0 {
             tn!(count, "{} shape copied to the top face.", "{} shapes copied to the top face.", count)

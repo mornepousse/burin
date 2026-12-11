@@ -126,7 +126,7 @@ impl App {
                 sheet: self.work.doc.active_sheet,
             });
         }
-        self.selected_tp = Some(self.work.doc.toolpaths.len() - 1);
+        self.work.selection.toolpath = Some(self.work.doc.toolpaths.len() - 1);
         self.right_open = true;
         self.right = RightMode::List;
         self.status = tn!(

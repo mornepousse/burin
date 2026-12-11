@@ -70,7 +70,7 @@ fn ways() -> Vec<Done> {
             a.translate_selected(0.5, 0.0);
             let c = Prim::Circle { c: [1.0, 1.0], r: 0.4 };
             let id = a.work.doc.add_vector(c.paths(), c);
-            a.selected.push(id);
+            a.work.selection.shapes.push(id);
             a.group_selected();
             a.translate_selected(0.0, 1.0);
         }),
@@ -82,11 +82,11 @@ fn ways() -> Vec<Done> {
         }),
         ("mirrored", |a| a.mirror(true, None, false, false)),
         ("tied by a rule", |a| {
-            let [frame, text] = [a.selected[0], a.selected[1]];
+            let [frame, text] = [a.work.selection.shapes[0], a.work.selection.shapes[1]];
             assert!(a.add_constraint(Kind::DistanceX, vec![Elem::Centre { v: text }, Elem::Node { v: frame, path: 0, node: 0 }]));
         }),
         ("with sums on the frame", |a| {
-            let id = a.selected[0];
+            let id = a.work.selection.shapes[0];
             let values = [("w".to_string(), "3+{a}".to_string())].into_iter().collect();
             a.work.doc.shape_formulas.insert(id, crate::project::ShapeFormulas { values, anchor: Datum::Centre });
         }),
@@ -102,7 +102,7 @@ fn a_text_is_filled_in_whatever_it_is_with() {
     for (done, act) in ways() {
         for (step, data, words, wanted) in cases {
             let (mut h, frame, text) = framed(words);
-            h.state_mut().selected = vec![frame, text];
+            h.state_mut().work.selection.shapes = vec![frame, text];
             act(h.state_mut());
             h.run();
             let first = texts(h.state()).remove(0);
@@ -131,7 +131,7 @@ fn a_text_is_filled_in_whatever_it_is_with() {
 fn the_lines_of_a_copied_group_are_its_members() {
     let (mut h, frame, text) = framed("{a}");
     let a = h.state_mut();
-    a.selected = vec![frame, text];
+    a.work.selection.shapes = vec![frame, text];
     a.group_selected();
     a.turn_selected(30.0);
     h.run();
@@ -150,7 +150,7 @@ fn copies_of_a_piece_with_several_texts_are_pieces_of_their_own() {
     let a = h.state_mut();
     let more = Prim::Text { at: [4.5, 2.6], height: 0.5, text: "##n##".into(), style: Default::default() };
     let more = a.work.doc.add_vector(more.paths(), more);
-    a.selected = vec![frame, text, more];
+    a.work.selection.shapes = vec![frame, text, more];
     a.make_piece();
     h.run();
     copies(&mut h, 1.0, "n\nX\nY");
@@ -169,11 +169,11 @@ fn a_text_on_a_curve_is_filled_in() {
     let a = h.state_mut();
     a.work.doc.vectors.retain(|v| v.id != frame);
     let line = a.work.doc.add_vector(vec![Path::open(vec![[2.0, 6.0], [8.0, 6.0]])], Prim::Free);
-    a.selected = vec![text, line];
+    a.work.selection.shapes = vec![text, line];
     a.start_xform(Xform::TextOnCurve);
     a.apply_xform();
     a.left = LeftForm::None;
-    a.selected = vec![text, line];
+    a.work.selection.shapes = vec![text, line];
     h.run();
     copies(&mut h, 1.0, "");
     h.run();
@@ -188,13 +188,13 @@ fn a_text_on_a_curve_is_filled_in() {
 #[test]
 fn the_window_says_why_copies_come_out_alike() {
     let (mut h, frame, text) = framed("{b} and {n}");
-    h.state_mut().selected = vec![frame, text];
+    h.state_mut().work.selection.shapes = vec![frame, text];
     h.state_mut().open_var_copy();
     h.state_mut().var_copy.as_mut().unwrap().copies.data = "n\nX".into();
     h.run();
     assert!(h.query_by_label("The document has no variable called b: its place in the text stays as it is.").is_some());
     assert!(h.query_by_label("n is a column of the data: write ##n## in the text.").is_some());
-    h.state_mut().selected = vec![frame];
+    h.state_mut().work.selection.shapes = vec![frame];
     h.run();
     assert!(h.query_by_label_contains("Nothing selected changes from copy to copy").is_some());
 }
@@ -204,7 +204,7 @@ fn the_window_says_why_copies_come_out_alike() {
 fn plates_fill_a_text_in_a_group() {
     let (mut h, frame, text) = framed("Name");
     let a = h.state_mut();
-    a.selected = vec![frame, text];
+    a.work.selection.shapes = vec![frame, text];
     a.group_selected();
     a.turn_selected(90.0);
     a.open_plates();

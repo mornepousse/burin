@@ -38,7 +38,7 @@ impl App {
         } else {
             self.work.doc.shape_formulas.insert(id, ShapeFormulas { values: sums, anchor: form.anchor });
         }
-        self.selected = vec![id];
+        self.work.selection.shapes = vec![id];
         if form.kind == DrawKind::Code {
             self.codes.note_used(form.code.kind);
         }
@@ -84,7 +84,7 @@ impl App {
         } else {
             self.work.doc.add_vector(vec![Path { pts, closed: close }], Prim::Free)
         };
-        self.selected = vec![id];
+        self.work.selection.shapes = vec![id];
     }
 
     pub(crate) fn add_component(&mut self, form: ShapeForm) {
@@ -93,7 +93,7 @@ impl App {
             let c = &mut self.work.doc.components[i];
             form.give(c);
         } else {
-            let cut = self.work.doc.vectors.cut_ids(&self.selected);
+            let cut = self.work.doc.vectors.cut_ids(&self.work.selection.shapes);
             let paths: Vec<Path> = self
                 .work
                 .doc
@@ -122,7 +122,7 @@ impl App {
                 shaping: form.shaping.boxed(),
                 ..Default::default()
             });
-            self.selected_comp = Some(n - 1);
+            self.work.selection.component = Some(n - 1);
         }
         self.work.model_dirty = true;
         self.carve.sim = None;

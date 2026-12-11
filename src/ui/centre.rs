@@ -58,12 +58,15 @@ impl App {
         self.work.doc.active_face = face;
         if self.work.doc.components.iter().any(|c| c.face.is_some()) {
             self.work.model_dirty = true;
-            self.selected_comp =
-                self.selected_comp.filter(|i| self.work.doc.components.get(*i).is_some_and(|c| self.work.doc.side().has_component(c)));
+            self.work.selection.component = self
+                .work
+                .selection
+                .component
+                .filter(|i| self.work.doc.components.get(*i).is_some_and(|c| self.work.doc.side().has_component(c)));
         }
-        self.selected.clear();
-        self.handles_on = None;
-        self.selected_tp = None;
+        self.work.selection.shapes.clear();
+        self.work.selection.handles_on = None;
+        self.work.selection.toolpath = None;
         self.carve.sim = None;
         self.carve.floor = None;
         self.status =
@@ -90,9 +93,9 @@ impl App {
             c.face = c.face.map(|f| 1 - f.min(1));
         }
         self.work.model_dirty = true;
-        self.selected.clear();
-        self.handles_on = None;
-        self.selected_tp = None;
+        self.work.selection.shapes.clear();
+        self.work.selection.handles_on = None;
+        self.work.selection.toolpath = None;
         self.carve.sim = None;
         self.carve.floor = None;
         self.work.dirty = true;

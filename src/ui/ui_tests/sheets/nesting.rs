@@ -10,7 +10,7 @@ fn squares_to_nest(sizes: &[f64]) -> (Harness<'static, App>, Vec<u64>) {
         .iter()
         .map(|s| h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], *s, *s, 0.0))], Prim::Free))
         .collect();
-    h.state_mut().selected = ids.clone();
+    h.state_mut().work.selection.shapes = ids.clone();
     h.state_mut().start_xform(Xform::Nest);
     (h, ids)
 }
@@ -42,7 +42,7 @@ fn nest_form_like(h: &Harness<'static, App>) -> crate::ui::app::XformForm {
 fn nesting_and_spacing_count_a_piece_once() {
     let (mut h, outline, hole, beside) = sheet_with_a_piece();
     let apart = left_of(&h, hole) - left_of(&h, outline);
-    h.state_mut().selected = vec![outline, hole, beside];
+    h.state_mut().work.selection.shapes = vec![outline, hole, beside];
     h.state_mut().start_xform(Xform::Nest);
     h.state_mut().apply_xform();
     h.run();
@@ -60,7 +60,7 @@ fn nesting_and_spacing_count_a_piece_once() {
     };
     let (two, three) = (add(&mut h, 3.2), add(&mut h, 3.8));
     let before = box_of(&h, outline);
-    h.state_mut().selected = vec![hole, two, three];
+    h.state_mut().work.selection.shapes = vec![hole, two, three];
     h.state_mut().space_selection(true);
     h.run();
     assert_eq!(box_of(&h, outline), before, "the outline wasn't selected");
@@ -83,7 +83,7 @@ fn nesting_more_than_fits_adds_sheets() {
         let c = [1.0 + (k % 4) as f64 * 0.5, 1.0 + (k / 4) as f64 * 0.5];
         ids.push(h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect(c, 3.0, 3.0, 0.0))], Prim::Free));
     }
-    h.state_mut().selected = ids.clone();
+    h.state_mut().work.selection.shapes = ids.clone();
     h.state_mut().start_xform(Xform::Nest);
     h.state_mut().apply_xform();
     h.run();
@@ -114,7 +114,7 @@ fn nesting_may_turn_parts() {
                     .add_vector(vec![crate::geom::Path::closed(crate::geom::rect([2.0 + k as f64 * 1.5, 2.5], 1.0, 6.0, 0.0))], Prim::Free)
             })
             .collect();
-        h.state_mut().selected = ids;
+        h.state_mut().work.selection.shapes = ids;
         h.state_mut().start_xform(Xform::Nest);
     };
     let inside = |h: &Harness<'static, App>| {
@@ -153,7 +153,7 @@ fn nesting_settings_below_zero_count_as_zero() {
     let mut h = harness();
     h.state_mut().new_file();
     let id = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 2.0, 2.0, 0.0))], Prim::Free);
-    h.state_mut().selected = vec![id];
+    h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().start_xform(Xform::Nest);
     if let crate::ui::app::LeftForm::Xform(f) = &mut h.state_mut().left {
         f.border = -1.0;
@@ -185,7 +185,7 @@ fn nesting_puts_small_parts_in_holes() {
         .collect();
     let mut all = vec![frame];
     all.extend(&smalls);
-    h.state_mut().selected = all;
+    h.state_mut().work.selection.shapes = all;
     h.state_mut().start_xform(Xform::Nest);
     if let crate::ui::app::LeftForm::Xform(f) = &mut h.state_mut().left {
         f.part_in_part = true;
@@ -229,7 +229,7 @@ fn nesting_fills_a_chosen_outline() {
     let ring = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(circle.clone())], Prim::Free);
     let mut chosen = parts.clone();
     chosen.push(ring);
-    h.state_mut().selected = chosen;
+    h.state_mut().work.selection.shapes = chosen;
     h.state_mut().start_xform(Xform::Nest);
     if let crate::ui::app::LeftForm::Xform(f) = &mut h.state_mut().left {
         f.into_boundary = true;
@@ -254,7 +254,7 @@ fn a_zero_turn_step_means_no_turning() {
     h.state_mut().new_file();
     h.state_mut().work.doc.job.height = 5.0;
     let id = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([3.0, 2.5], 1.0, 6.0, 0.0))], Prim::Free);
-    h.state_mut().selected = vec![id];
+    h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().start_xform(Xform::Nest);
     if let crate::ui::app::LeftForm::Xform(f) = &mut h.state_mut().left {
         f.nest_turn = true;
@@ -280,7 +280,7 @@ fn nesting_by_shape_fits_triangles_together() {
                     .add_vector(vec![crate::geom::Path::closed(vec![[x, y - 4.0], [x + 4.0, y - 4.0], [x, y]])], Prim::Free)
             })
             .collect();
-        h.state_mut().selected = ids;
+        h.state_mut().work.selection.shapes = ids;
         h.state_mut().start_xform(Xform::Nest);
         if let crate::ui::app::LeftForm::Xform(f) = &mut h.state_mut().left {
             f.by_shape = by_shape;
@@ -327,13 +327,13 @@ fn nesting_leaves_open_lines_alone() {
     let mut h = harness();
     h.state_mut().new_file();
     let line = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[6.0, 6.0], [8.0, 7.0]])], Prim::Free);
-    h.state_mut().selected = vec![line];
+    h.state_mut().work.selection.shapes = vec![line];
     h.state_mut().start_xform(Xform::Nest);
     h.state_mut().apply_xform();
     assert!(h.state().status.contains("No suitable parts"), "{}", h.state().status);
     let square =
         h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 1.0, 1.0, 0.0))], Prim::Free);
-    h.state_mut().selected = vec![line, square];
+    h.state_mut().work.selection.shapes = vec![line, square];
     h.state_mut().start_xform(Xform::Nest);
     h.state_mut().apply_xform();
     let doc = &h.state().work.doc;
@@ -351,7 +351,7 @@ fn nesting_makes_the_copies_each_part_asks_for() {
     let square =
         h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 2.0, 2.0, 0.0))], Prim::Free);
     h.state_mut().work.doc.nest_copies.insert(square, 3);
-    h.state_mut().selected = vec![square];
+    h.state_mut().work.selection.shapes = vec![square];
     h.state_mut().start_xform(Xform::Nest);
     h.state_mut().apply_xform();
     let doc = &h.state().work.doc;
@@ -372,7 +372,7 @@ fn nesting_makes_the_copies_each_part_asks_for() {
         ],
         Prim::Free,
     );
-    h.state_mut().selected = vec![square, open_outline];
+    h.state_mut().work.selection.shapes = vec![square, open_outline];
     h.state_mut().start_xform(Xform::Nest);
     if let crate::ui::app::LeftForm::Xform(f) = &mut h.state_mut().left {
         f.into_boundary = true;
@@ -390,7 +390,7 @@ fn the_copies_box_shows_a_shared_count_or_nothing() {
     let b = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([6.0, 6.0], 1.0, 1.0, 0.0))], Prim::Free);
     h.state_mut().work.doc.nest_copies.insert(a, 7);
     h.state_mut().work.doc.nest_copies.insert(b, 9);
-    h.state_mut().selected = vec![a, b];
+    h.state_mut().work.selection.shapes = vec![a, b];
     h.state_mut().start_xform(Xform::Nest);
     h.run();
     let values =
@@ -433,14 +433,14 @@ fn nesting_goes_on_the_sheet_chosen_and_keeps_clear_of_what_is_there() {
         h.state_mut().add_sheet();
         h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([2.0, 2.0], 3.0, 3.0, 0.0))], Prim::Free);
         h.state_mut().show_sheet(0);
-        h.state_mut().selected = ids.clone();
+        h.state_mut().work.selection.shapes = ids.clone();
         h.state_mut().start_xform(Xform::Nest);
         let f = nest_form(&mut h);
         (f.nest.sheet, f.nest.around, f.by_shape, f.nest_turn) = (OnSheet::Number(1), true, by_shape, false);
         h.state_mut().apply_xform();
         assert_eq!(none_overlap(h.state(), 1), 4, "by shape {by_shape}: {}", h.state().status);
         assert_eq!(h.state().work.doc.active_sheet, 1, "the sheet filled is the one shown");
-        assert_eq!(h.state().selected.len(), 3);
+        assert_eq!(h.state().work.selection.shapes.len(), 3);
         // On a new sheet.
         let f = crate::ui::app::XformForm {
             nest: crate::project::nesting::Where { sheet: OnSheet::New, ..Default::default() },

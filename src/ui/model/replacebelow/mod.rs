@@ -58,7 +58,7 @@ fn replaced(heights: &Grid, plane: f64, level: bool, other: Option<&Grid>) -> Gr
 
 impl App {
     pub(crate) fn open_replace_below(&mut self) {
-        let comp = match (self.selected_comp, self.work.doc.components.len()) {
+        let comp = match (self.work.selection.component, self.work.doc.components.len()) {
             (Some(i), n) if i < n => i,
             (_, 1) => 0,
             _ => {
@@ -72,7 +72,7 @@ impl App {
             self.message = Some(tr("The chosen component has nothing in it.").into());
             return;
         }
-        self.selected_comp = Some(comp);
+        self.work.selection.component = Some(comp);
         self.view3d = true;
         self.replace_below = Some(ReplaceBelow {
             comp,

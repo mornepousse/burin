@@ -8,16 +8,16 @@ use crate::ui::drawing::types::Edge;
 
 impl App {
     pub(in crate::ui::drawing) fn selection_in_click_order(&self) -> Vec<Vector> {
-        self.work.doc.vectors.in_order(&self.selected)
+        self.work.doc.vectors.in_order(&self.work.selection.shapes)
     }
 
     /// What these shapes move as (`Shapes::blocks`), each alone when adjusting within a piece.
     pub(in crate::ui::drawing) fn blocks(&self, items: &[Vector], within: Option<u64>) -> Vec<Block> {
-        self.work.doc.vectors.blocks(items, within, self.adjust_piece)
+        self.work.doc.vectors.blocks(items, within, self.work.selection.adjust_piece)
     }
 
     fn blocks_to_align(&self, items: &[Vector], together: bool) -> Vec<Block> {
-        self.work.doc.vectors.blocks_to_align(items, together, self.adjust_piece)
+        self.work.doc.vectors.blocks_to_align(items, together, self.work.selection.adjust_piece)
     }
 
     /// Mirrors about the selection's own centre, the job's centre, or one of its edges.
@@ -37,7 +37,7 @@ impl App {
         let flip = move |p: P| if horizontal { [2.0 * line - p[0], p[1]] } else { [p[0], 2.0 * line - p[1]] };
         if copy {
             let made = self.copy_selection(flip);
-            self.selected = made;
+            self.work.selection.shapes = made;
         } else {
             self.map_moving(flip);
         }
@@ -56,7 +56,7 @@ impl App {
         };
         let flip = b.along(move |p: P| if horizontal { [2.0 * line - p[0], p[1]] } else { [p[0], 2.0 * line - p[1]] });
         if copy {
-            self.selected = self.copy_selection(flip);
+            self.work.selection.shapes = self.copy_selection(flip);
         } else {
             self.map_moving(flip);
         }
@@ -126,7 +126,7 @@ impl App {
     /// Spaces the selected shapes evenly between the outermost two.
     pub(crate) fn space_selection(&mut self, horizontal: bool) {
         // Shapes all in one piece are arranged inside it.
-        let within = self.work.doc.vectors.shared_piece(&self.selected);
+        let within = self.work.doc.vectors.shared_piece(&self.work.selection.shapes);
         let items = self.selection_in_click_order();
         let mut blocks = self.blocks(&items, within);
         if blocks.len() < 3 {

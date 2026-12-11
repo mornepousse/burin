@@ -23,8 +23,10 @@ impl App {
     fn rounding_rect(&self) -> Option<u64> {
         let id = match &self.left {
             LeftForm::Draw(f) => f.editing?,
-            _ if self.tool != Tool2::Select || self.handles_on.as_deref() != Some(self.selected.as_slice()) => return None,
-            _ => match self.selected.as_slice() {
+            _ if self.tool != Tool2::Select || self.work.selection.handles_on.as_deref() != Some(self.work.selection.shapes.as_slice()) => {
+                return None
+            }
+            _ => match self.work.selection.shapes.as_slice() {
                 [only] => *only,
                 _ => return None,
             },

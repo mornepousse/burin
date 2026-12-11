@@ -10,7 +10,7 @@ impl App {
     /// Splits the selected component in two with the one selected vector.
     pub(crate) fn split_component(&mut self) {
         let vectors: Vec<&crate::project::Vector> = self.chosen_vectors().collect();
-        let Some(i) = self.selected_comp.filter(|i| *i < self.work.doc.components.len() && vectors.len() == 1) else {
+        let Some(i) = self.work.selection.component.filter(|i| *i < self.work.doc.components.len() && vectors.len() == 1) else {
             self.message = Some(tr("To split a component, select a single component and a single vector to split with. To split several components, bake them into one first.").into());
             return;
         };
@@ -43,7 +43,7 @@ impl App {
             other.shaping = None;
             self.work.doc.components.insert(i + 1, other);
         }
-        self.selected_comp = Some(i);
+        self.work.selection.component = Some(i);
         self.status = tr("Split the component in two along the vector.").into();
     }
 
@@ -77,14 +77,14 @@ impl App {
             whole: false,
             ..Default::default()
         });
-        self.selected_comp = Some(self.work.doc.components.len() - 1);
+        self.work.selection.component = Some(self.work.doc.components.len() - 1);
         self.work.model_dirty = true;
         self.work.dirty = true;
         self.status = tr("Made a component from the visible model; the components it came from are still there.").into();
     }
 
     pub(crate) fn boundary_around_component(&mut self) {
-        let Some(i) = self.selected_comp.filter(|i| *i < self.work.doc.components.len()) else {
+        let Some(i) = self.work.selection.component.filter(|i| *i < self.work.doc.components.len()) else {
             self.message = Some(tr("There are no selected components. Select the component to outline first.").into());
             return;
         };
@@ -95,7 +95,7 @@ impl App {
         }
         self.checkpoint();
         let id = self.work.doc.add_vector(paths, crate::project::Prim::Free);
-        self.selected = vec![id];
+        self.work.selection.shapes = vec![id];
         self.work.dirty = true;
         self.status = tr("Added the outline of the component.").into();
     }
@@ -103,7 +103,7 @@ impl App {
     /// Empties the selected component inside, or outside, the selected closed shapes.
     pub(crate) fn reset_component(&mut self, inside: bool) {
         let shapes: Vec<Path> = self.chosen_vectors().flat_map(|v| v.paths.iter().cloned()).filter(|p| p.closed).collect();
-        let Some(i) = self.selected_comp.filter(|i| *i < self.work.doc.components.len() && !shapes.is_empty()) else {
+        let Some(i) = self.work.selection.component.filter(|i| *i < self.work.doc.components.len() && !shapes.is_empty()) else {
             self.message = Some(tr("Select a component and at least one closed shape to trim it with.").into());
             return;
         };
@@ -133,7 +133,7 @@ impl App {
             }
             None => {
                 self.work.doc.components.remove(i);
-                self.selected_comp = None;
+                self.work.selection.component = None;
             }
         }
         self.work.model_dirty = true;
@@ -143,7 +143,7 @@ impl App {
     /// Bakes the selected component: its shape, base and height become heights of its own, which
     /// later changes then work on (this version bakes one component).
     pub(crate) fn bake_component(&mut self) {
-        let Some(i) = self.selected_comp.filter(|i| *i < self.work.doc.components.len()) else {
+        let Some(i) = self.work.selection.component.filter(|i| *i < self.work.doc.components.len()) else {
             self.message = Some(tr("Select the component to bake first.").into());
             return;
         };
@@ -173,7 +173,7 @@ impl App {
             ..Default::default()
         };
         self.work.doc.components.insert(0, plane);
-        self.selected_comp = Some(0);
+        self.work.selection.component = Some(0);
         self.work.model_dirty = true;
         self.carve.sim = None;
         self.status = tr("Added a zero plane under the model: shapes subtracted from it now go below zero.").into();
@@ -217,7 +217,7 @@ impl App {
             whole: false,
             ..Default::default()
         });
-        self.selected_comp = Some(self.work.doc.components.len() - 1);
+        self.work.selection.component = Some(self.work.doc.components.len() - 1);
         self.work.model_dirty = true;
         self.work.dirty = true;
         self.status = tr("Made a component from the toolpath preview.").into();

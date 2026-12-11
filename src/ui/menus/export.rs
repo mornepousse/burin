@@ -17,7 +17,7 @@ impl App {
 
     /// The selection, or everything that gets cut if nothing is selected.
     fn paths_to_export(&self) -> Vec<Path> {
-        if self.selected.is_empty() {
+        if self.work.selection.shapes.is_empty() {
             self.work.doc.vectors.iter().filter(|v| !v.construction).flat_map(|v| v.paths.iter().cloned()).collect()
         } else {
             self.selected_paths()

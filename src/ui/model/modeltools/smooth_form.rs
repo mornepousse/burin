@@ -31,7 +31,7 @@ impl App {
             self.message = Some(tr("There must be one or more components visible to be able to smooth them.").into());
             return false;
         }
-        let Some(i) = self.selected_comp.filter(|i| *i < self.work.doc.components.len()) else {
+        let Some(i) = self.work.selection.component.filter(|i| *i < self.work.doc.components.len()) else {
             self.message = Some(tr("To smooth a component, select it first.").into());
             return false;
         };

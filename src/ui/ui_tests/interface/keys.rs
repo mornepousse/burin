@@ -42,7 +42,7 @@ fn the_keys_can_be_changed_from_the_preferences() {
 
     // Afterwards the new key works, and the old one doesn't.
     h.state_mut().prefs.open = false;
-    h.state_mut().selected = vec![id];
+    h.state_mut().work.selection.shapes = vec![id];
     h.run();
     h.key_press(egui::Key::Delete);
     h.run();
@@ -87,7 +87,7 @@ fn the_first_keys_open_the_tools_and_views() {
     }
     h.key_press(Key::Escape);
     h.run();
-    h.state_mut().selected = vec![id];
+    h.state_mut().work.selection.shapes = vec![id];
     h.run();
 
     // F9 puts the selection in the middle of the material.
@@ -152,7 +152,7 @@ fn letters_start_the_drawing_tools() {
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
     h.run();
     assert!(matches!(h.state().left, LeftForm::None));
-    assert_eq!(h.state().selected.len(), h.state().work.doc.vectors.len());
+    assert_eq!(h.state().work.selection.shapes.len(), h.state().work.doc.vectors.len());
 }
 
 /// Page Up puts the 2D and 3D views side by side, Page Down one above the other, the view in
@@ -189,7 +189,7 @@ fn page_keys_show_both_views_at_once() {
 #[test]
 fn space_opens_the_last_drawing_form_again() {
     let mut h = job_with_square([5.0, 5.0]);
-    h.state_mut().selected.clear();
+    h.state_mut().work.selection.shapes.clear();
     h.run();
     h.key_press(egui::Key::Space);
     h.run();

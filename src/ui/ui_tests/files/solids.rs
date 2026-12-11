@@ -10,7 +10,7 @@ fn the_model_goes_out_as_3d_clipart_and_comes_back() {
     h.state_mut().export_3d_clipart();
     assert!(h.state_mut().message.take().is_some(), "nothing in the model: refused");
     let id = h.state().work.doc.vectors[0].id;
-    h.state_mut().selected = vec![id];
+    h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().open_shape_form(None);
     let LeftForm::Shape(f) = h.state().left.clone() else { panic!("the shape form") };
     h.state_mut().add_component(f);
@@ -37,7 +37,7 @@ fn the_model_goes_out_as_3d_clipart_and_comes_back() {
     let (lo, hi) = crate::geom::bbox(&h.state().work.doc.components[2].paths).unwrap();
     let j = h.state().work.doc.job.clone();
     assert!(((lo[0] + hi[0]) / 2.0 - j.width / 2.0).abs() < 1e-9, "together in the middle of the job");
-    assert_eq!(h.state().selected_comp, Some(3));
+    assert_eq!(h.state().work.selection.component, Some(3));
     // In a library folder of the Clipart tab, a click brings it in.
     h.state_mut().clipart.folders = vec![dir.clone()];
     h.state_mut().clipart.folder = 1;

@@ -111,7 +111,7 @@ fn changing_where_a_toolpath_starts_moves_its_first_cut() {
     h.run();
     let top_left = first(&h.state().work.doc.toolpaths[0].moves);
     // Opened again and changed, the same toolpath starts somewhere else.
-    h.state_mut().selected_tp = Some(0);
+    h.state_mut().work.selection.toolpath = Some(0);
     h.state_mut().edit_toolpath();
     h.run();
     click(&mut h, "Start point");

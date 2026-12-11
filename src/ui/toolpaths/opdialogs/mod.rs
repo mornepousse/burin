@@ -31,7 +31,7 @@ impl App {
         let RightMode::Op { op, .. } = &self.right else { return };
         let deepest = toolpath::deepest_cut_in(op, self.work.doc.job.thickness);
         // With nothing to cut there is only the form's own message to give.
-        let has_shapes = op.selector.is_some() || !self.selected.is_empty() || !op.paths.is_empty() || op.kind.uses_model();
+        let has_shapes = op.selector.is_some() || !self.work.selection.shapes.is_empty() || !op.paths.is_empty() || op.kind.uses_model();
         if has_shapes && deepest > self.work.doc.job.deepest_allowed() + crate::geom::SAME {
             self.tp_list.through_warning = Some(deepest);
         } else {

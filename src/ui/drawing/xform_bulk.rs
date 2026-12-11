@@ -110,7 +110,8 @@ impl App {
             }
             egui::ScrollArea::vertical().max_height(190.0).id_salt("similar_groups").show(ui, |ui| {
                 for g in &groups {
-                    let chosen = g.ids.iter().all(|id| self.selected.contains(id)) && g.ids.len() == self.selected.len();
+                    let chosen =
+                        g.ids.iter().all(|id| self.work.selection.shapes.contains(id)) && g.ids.len() == self.work.selection.shapes.len();
                     let text = format!("{} x  {}", g.ids.len(), g.class.describe(unit));
                     // Each line with a picture of its kind of shape.
                     let icon = match g.class {
@@ -126,7 +127,7 @@ impl App {
                         })
                         .inner;
                     if picked {
-                        self.selected = g.ids.clone();
+                        self.work.selection.shapes = g.ids.clone();
                         f.bulk_d = 0.0;
                         f.bulk_w = 0.0;
                         f.bulk_h = 0.0;

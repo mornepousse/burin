@@ -26,7 +26,7 @@ pub(in crate::ui::states) fn kerning(app: &mut App) {
     app.work.doc.add_vector(plain.paths(), plain);
     let prim = Prim::Text { at: [2.0, 6.0], height: 1.4, text: text.into(), style };
     let id = app.work.doc.add_vector(prim.paths(), prim);
-    app.selected = vec![id];
+    app.work.selection.shapes = vec![id];
 }
 
 pub(in crate::ui::states) fn upright(app: &mut App) {
@@ -64,7 +64,7 @@ pub(in crate::ui::states) fn textfit(app: &mut App) {
         vec![geom::Path::closed(geom::rect([5.0, 5.0], 8.0, 3.0, 0.4))],
         Prim::Rect { c: [5.0, 5.0], w: 8.0, h: 3.0, corner: 0.4 },
     );
-    app.selected = vec![plate];
+    app.work.selection.shapes = vec![plate];
     let mut f = DrawForm::new(DrawKind::Text, &app.work.doc.job);
     f.text = "Atelier".into();
     f.fill_percent = 85.0;
@@ -110,7 +110,7 @@ pub(in crate::ui::states) fn single_line_sheet(app: &mut App) {
             app.work.doc.add_vector(prim.paths(), prim);
         }
     }
-    app.selected.clear();
+    app.work.selection.shapes.clear();
 }
 
 /// Lines of text in several fonts, the text form open, and the font list open on the fonts whose name holds `filter`.
@@ -150,7 +150,7 @@ pub(in crate::ui::states) fn distorted(app: &mut App) {
     let c = app.envelope.as_ref().unwrap().corners;
     app.move_envelope_corner(2, [c[2][0] + 0.5, c[2][1] + 2.2]);
     app.move_envelope_corner(3, [c[3][0] - 0.5, c[3][1] + 0.6]);
-    app.selected = vec![word];
+    app.work.selection.shapes = vec![word];
 }
 
 /// A word selected, the distort form open. Returns the word's number.
@@ -159,7 +159,7 @@ fn word_to_distort(app: &mut App) -> u64 {
     app.left = LeftForm::None;
     let text = Prim::Text { at: [2.2, 4.0], height: 1.6, text: "Burin".into(), style: Default::default() };
     let word = app.work.doc.add_vector(text.paths(), text);
-    app.selected = vec![word];
+    app.work.selection.shapes = vec![word];
     app.start_xform(app::Xform::Distort);
     word
 }
@@ -173,7 +173,7 @@ pub(in crate::ui::states) fn text_on_curve(app: &mut App) {
     let curve = app.work.doc.add_vector(vec![arch], Prim::Free);
     let prim = Prim::Text { at: [1.0, 1.0], height: 1.0, text: "Burin".into(), style: Default::default() };
     let text = app.work.doc.add_vector(prim.paths(), prim);
-    app.selected = vec![text, curve];
+    app.work.selection.shapes = vec![text, curve];
     app.start_xform(app::Xform::TextOnCurve);
     if let LeftForm::Xform(f) = &mut app.left {
         f.curve_share = Some(0.4);

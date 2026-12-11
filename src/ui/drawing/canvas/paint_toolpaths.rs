@@ -68,7 +68,7 @@ impl App {
     /// A moulding being set up: the strip each rail carves, dashed, and its profile.
     fn paint_moulding_setup(&self, painter: &egui::Painter, op: &crate::cam::toolpath::Op) {
         let mut shaped = op.clone();
-        shaped.paths = self.work.doc.vectors.op_paths(op, &self.selected, self.work.doc.model());
+        shaped.paths = self.work.doc.vectors.op_paths(op, &self.work.selection.shapes, self.work.doc.model());
         let edge = egui::Stroke::new(1.2, theme::HUE_AMBER());
         for band in crate::cam::toolpath::moulding_band(&shaped) {
             for side in band {

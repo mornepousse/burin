@@ -57,7 +57,7 @@ impl App {
         self.view3d = false;
         said.extend(left_out.sentence());
         let pictures = self.work.doc.bitmaps[first_picture..].iter().map(|b| b.file.clone()).collect();
-        let shapes = self.selected.clone();
+        let shapes = self.work.selection.shapes.clone();
         let notice = FileNotice { said, doubt: size_doubt, shapes, pictures, drill, ..FileNotice::of(path) };
         self.say_imported(notice);
         Ok(())
@@ -65,7 +65,7 @@ impl App {
 
     /// Puts the shapes in the project, each on its layer, and selects them.
     fn add_imported(&mut self, objects: Vec<Vec<Path>>, dxf_layers: &[String]) {
-        self.selected.clear();
+        self.work.selection.shapes.clear();
         for (k, paths) in objects.into_iter().enumerate() {
             let id = self.work.doc.add_vector(paths, Prim::Free);
             if let Some(name) = dxf_layers.get(k) {
@@ -80,7 +80,7 @@ impl App {
                     v.layer = layer;
                 }
             }
-            self.selected.push(id);
+            self.work.selection.shapes.push(id);
         }
     }
 

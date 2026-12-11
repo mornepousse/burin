@@ -46,16 +46,20 @@ impl App {
 
     /// The picked points still on a selected shape, as (shape, point).
     pub(crate) fn live_picked_nodes(&self) -> Vec<(u64, usize)> {
-        self.picked_nodes
+        self.work
+            .selection
+            .picked_nodes
             .iter()
             .copied()
-            .filter(|(id, k)| self.selected.contains(id) && self.work.doc.vectors.iter().any(|v| v.id == *id && *k < self.nodes_to_pick(v)))
+            .filter(|(id, k)| {
+                self.work.selection.shapes.contains(id) && self.work.doc.vectors.iter().any(|v| v.id == *id && *k < self.nodes_to_pick(v))
+            })
             .collect()
     }
 
     /// Whether all the points of the chosen shapes are picked one by one.
     pub(in crate::ui::drawing) fn all_pickable(&self) -> bool {
-        !self.selected.is_empty() && self.chosen_vectors().all(|v| self.nodes_to_pick(v) > 0)
+        !self.work.selection.shapes.is_empty() && self.chosen_vectors().all(|v| self.nodes_to_pick(v) > 0)
     }
 
     /// The places of the points that can be picked, with their shape and number.

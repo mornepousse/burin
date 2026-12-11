@@ -13,7 +13,7 @@ impl App {
             .vectors
             .iter()
             .filter(|v| {
-                self.selected.contains(&v.id)
+                self.work.selection.shapes.contains(&v.id)
                     && v.members.is_empty()
                     && v.paths.len() == 1
                     && v.paths[0].pts.len() >= 2
@@ -86,7 +86,7 @@ impl App {
             }
             v.paths = v.prim.paths();
         }
-        self.picked_nodes.clear();
+        self.work.selection.picked_nodes.clear();
         self.status = if closed_now > 0 { tr("Line closed.").into() } else { tr("Line opened.").into() };
     }
 }

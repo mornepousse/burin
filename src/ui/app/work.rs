@@ -1,5 +1,6 @@
 //! `Work`: the project being worked on.
 
+use super::Selection;
 use crate::model3d::relief::Grid;
 use crate::project::{Doc, History};
 use std::path::PathBuf;
@@ -26,4 +27,6 @@ pub(in crate::ui) struct Work {
     pub model: Option<Grid>,
     /// The components have changed since `model` was put together.
     pub model_dirty: bool,
+    /// What is chosen in the project.
+    pub selection: Selection,
 }

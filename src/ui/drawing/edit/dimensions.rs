@@ -51,6 +51,6 @@ impl App {
             face: self.work.doc.active_face,
             sheet: self.work.doc.active_sheet,
         });
-        self.selected = vec![id];
+        self.work.selection.shapes = vec![id];
     }
 }

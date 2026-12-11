@@ -151,7 +151,7 @@ impl App {
         }
         if ui
             .add_enabled(
-                !self.selected.is_empty(),
+                !self.work.selection.shapes.is_empty(),
                 egui::Button::new(RichText::new(tr("Make the Plates")).strong().color(crate::ui::theme::ON_ACCENT))
                     .fill(crate::ui::theme::ACCENT),
             )

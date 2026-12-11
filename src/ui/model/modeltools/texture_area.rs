@@ -11,7 +11,7 @@ impl App {
     /// Create Texture Area: needs one component, the tile; closed shapes chosen as well bound it,
     /// or else it fills the job.
     pub(crate) fn open_texture_area(&mut self) {
-        if self.selected_comp.is_none_or(|i| i >= self.work.doc.components.len()) {
+        if self.work.selection.component.is_none_or(|i| i >= self.work.doc.components.len()) {
             self.message =
                 Some(tr("Choose the component to repeat in the Modeling tab, and closed shapes to bound it if you like.").into());
             return;
@@ -22,7 +22,7 @@ impl App {
     /// Makes the textured area: a new component of the tile repeated, inside the chosen closed
     /// shapes or over the whole job. The tile is hidden then.
     pub(crate) fn texture_area(&mut self, form: TextureForm) -> bool {
-        let Some(i) = self.selected_comp.filter(|&i| i < self.work.doc.components.len()) else { return false };
+        let Some(i) = self.work.selection.component.filter(|&i| i < self.work.doc.components.len()) else { return false };
         let j = self.work.doc.job.clone();
         let tile = self.component_grid(i);
         let bounds: Vec<Path> = self.chosen_vectors().flat_map(|v| v.paths.iter().filter(|p| p.closed).cloned()).collect();
@@ -56,7 +56,7 @@ impl App {
             whole: false,
             ..Default::default()
         });
-        self.selected_comp = Some(self.work.doc.components.len() - 1);
+        self.work.selection.component = Some(self.work.doc.components.len() - 1);
         self.model_tools.last_texture = Some(form.clamped());
         self.work.model_dirty = true;
         self.carve.sim = None;

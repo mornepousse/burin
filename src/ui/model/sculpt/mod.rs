@@ -31,7 +31,7 @@ impl App {
     /// Model > Sculpt Visible Model: the chosen component (or the only one) is sculpted in the 3D
     /// view. A component drawn from an outline becomes heights first (it is baked).
     pub(crate) fn open_sculpt(&mut self) {
-        let comp = match (self.selected_comp, self.work.doc.components.len()) {
+        let comp = match (self.work.selection.component, self.work.doc.components.len()) {
             (Some(i), n) if i < n => i,
             (_, 1) => 0,
             _ => {
@@ -46,7 +46,7 @@ impl App {
         }
         let side = self.work.doc.job.width.min(self.work.doc.job.height);
         self.sculpt = Some(Sculpt::new(comp, grid, side));
-        self.selected_comp = Some(comp);
+        self.work.selection.component = Some(comp);
         self.view3d = true;
         self.status = tr("Sculpting: drag over the model in the 3D view. Keys 1 to 6 choose the tool.").into();
     }

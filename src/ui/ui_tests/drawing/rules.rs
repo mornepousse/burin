@@ -43,8 +43,8 @@ fn dragging_a_shape_keeps_its_rule() {
     let (r, _) = (crate::geom::as_circle(&h.state().work.doc.vectors[1].paths[0]).unwrap().1, 0);
     let (from, to) = (h.state().to_screen([centre[0] + r, centre[1]]), h.state().to_screen([centre[0] + r + 2.0, centre[1] - 1.0]));
     click_at(&mut h, from);
-    h.state_mut().selected = vec![ids[1]];
-    h.state_mut().handles_on = Some(vec![ids[1]]);
+    h.state_mut().work.selection.shapes = vec![ids[1]];
+    h.state_mut().work.selection.handles_on = Some(vec![ids[1]]);
     drag(&mut h, from, to);
     let centres: Vec<_> = h.state().work.doc.vectors.iter().map(|v| crate::geom::as_circle(&v.paths[0]).unwrap().0).collect();
     assert!((centres[1][0] - centre[0] - 2.0).abs() < 0.1, "the dragged circle went where it was dragged: {centres:?}");
@@ -83,7 +83,7 @@ fn normal_and_construction_can_be_switched_from_the_panel() {
     click(&mut h, "OK");
     let (c, r) = ([5.0, 5.0], 1.0);
     let id = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle(c, r))], Prim::Circle { c, r });
-    h.state_mut().selected = vec![id];
+    h.state_mut().work.selection.shapes = vec![id];
     h.run();
     click(&mut h, "Normal / construction");
     assert!(h.state().work.doc.vectors[0].construction);

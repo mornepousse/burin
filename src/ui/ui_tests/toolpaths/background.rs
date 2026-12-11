@@ -22,7 +22,7 @@ fn toolpaths_are_worked_out_away_from_the_window_with_the_same_result() {
     assert_eq!(h.state().work.doc.toolpaths[0].op.source, [id]);
     assert!(h.state().status.contains("Recalculated 1 toolpath"), "{}", h.state().status);
     // And the form's Calculate, ending in the preview as it should.
-    h.state_mut().selected_tp = Some(0);
+    h.state_mut().work.selection.toolpath = Some(0);
     h.state_mut().edit_toolpath();
     h.step();
     h.step();
@@ -112,7 +112,7 @@ fn recalculating_with_no_toolpaths_says_so() {
 fn stopping_a_calculation_leaves_the_toolpath_and_its_form() {
     let (mut h, _) = profile_of_square();
     let before = h.state().work.doc.toolpaths[0].moves.clone();
-    h.state_mut().selected_tp = Some(0);
+    h.state_mut().work.selection.toolpath = Some(0);
     h.state_mut().edit_toolpath();
     let RightMode::Op { op, .. } = h.state().right.clone() else { panic!() };
     let _send = hold_recalc(&mut h, Finish::Calculate { form: op, editing: Some(0), tab: 0 });
@@ -128,7 +128,7 @@ fn stopping_a_calculation_leaves_the_toolpath_and_its_form() {
 #[test]
 fn a_failed_calculation_in_the_background_says_why_in_the_form() {
     let mut h = job_with_square([5.0, 5.0]);
-    h.state_mut().selected.clear();
+    h.state_mut().work.selection.shapes.clear();
     h.get_all_by_label("Toolpaths").last().unwrap().click();
     h.run();
     click(&mut h, "Profile toolpath");

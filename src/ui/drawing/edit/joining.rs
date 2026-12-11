@@ -26,13 +26,13 @@ impl App {
         }
         self.checkpoint();
         let joined = join_paths(paths, tolerance);
-        let sel = std::mem::take(&mut self.selected);
+        let sel = std::mem::take(&mut self.work.selection.shapes);
         let piece = self.work.doc.vectors.shared_piece(&sel);
         self.work.doc.vectors.retain(|v| !sel.contains(&v.id));
         for p in joined {
             let id = self.work.doc.add_vector(vec![p], Prim::Free);
             self.work.doc.vectors.put_in_piece(&[id], piece);
-            self.selected.push(id);
+            self.work.selection.shapes.push(id);
         }
     }
 }

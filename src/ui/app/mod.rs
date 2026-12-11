@@ -2,7 +2,7 @@
 //! else it is made of lives in the files re-exported here, so every path through `crate::ui::app`
 //! keeps working.
 
-use crate::geom::{Path, P};
+use crate::geom::Path;
 use crate::project::{DrawForm, DrawKind, Vector};
 use std::path::PathBuf;
 
@@ -16,8 +16,10 @@ pub(super) use crate::ui::drawing::selection_edit::*;
 #[allow(unused_imports)]
 pub(super) use crate::ui::files::project_io::*;
 
+pub(super) use selection::Selection;
 pub(super) use work::Work;
 
+mod selection;
 mod work;
 
 /// The program running. Each part of it is an object of its own below; what `App` does itself is
@@ -60,15 +62,12 @@ pub(super) struct App {
     pub tool: Tool2,
     /// The line tool: what is typed at the pointer, and the points pulled into bends.
     pub line_tool: crate::ui::drawing::linetool::LineTool,
-    pub selected: Vec<u64>,
     pub clipboard: Vec<Vector>,
     /// Text for the computer's clipboard, put there at the end of the frame (`ui/mod.rs`): the copied
     /// shapes as an SVG drawing. Without text there, the window library drops Ctrl+V altogether.
     pub clipboard_out: Option<String>,
     /// What Burin last put on the computer's clipboard, to tell its own copy from another program's.
     pub clipboard_sent: Option<String>,
-    pub selected_tp: Option<usize>,
-    pub selected_comp: Option<usize>,
     pub status: String,
     /// The tool list's window, and choosing a tool in it.
     pub tool_list: ToolListState,
@@ -114,10 +113,6 @@ pub(super) struct App {
     pub nudging: bool,
     /// The toolpaths whose shapes or material have changed since they were calculated.
     pub stale: crate::ui::toolpaths::recalc::StaleState,
-    /// The selection whose resizing handles are showing, after a click on what was already selected.
-    pub handles_on: Option<Vec<u64>>,
-    /// Moving a shape of a piece leaves the rest of the piece where it is.
-    pub adjust_piece: bool,
     /// The dimension being typed, and the one the right-click menu is about.
     pub dim: crate::ui::drawing::constraints::DimEdit,
     /// The Copy with Variables window, while open.
@@ -168,13 +163,6 @@ pub(super) struct App {
     pub guide_form: Option<usize>,
     /// The guide the right-click menu is about.
     pub menu_guide: Option<usize>,
-    /// Where the selection turns about, once moved away from its middle.
-    /// Where each selection turns about, once moved away from its middle: by the shapes chosen
-    /// (in order of their ids), so each shape or set of shapes keeps its own.
-    pub rotate_centres: std::collections::HashMap<Vec<u64>, P>,
-    /// The rotation centre, once moved, stays where it was put: for the next clicks and for
-    /// other shapes chosen, until put back in the middle.
-    pub keep_rotate_centre: bool,
     pub support_open: bool,
     pub help_open: bool,
     /// The 3D model tools' windows, and what each was last set to.
@@ -212,8 +200,6 @@ pub(super) struct App {
     pub pencil: crate::ui::drawing::pencil::PencilState,
     /// The spelling of the text being set.
     pub spelling: crate::ui::drawing::spellcheck::Spelling,
-    /// The curve points picked with the node tool: (shape, anchor).
-    pub picked_nodes: Vec<(u64, usize)>,
     /// Writing the machine file from a toolpath's cut on, after a stop.
     pub resume: crate::ui::toolpaths::checks::ResumeState,
     /// A value typed while dragging, made exact with Enter.
@@ -258,12 +244,9 @@ impl Default for App {
             last_draw: None,
             tool: Tool2::Select,
             line_tool: Default::default(),
-            selected: Vec::new(),
             clipboard: Vec::new(),
             clipboard_out: None,
             clipboard_sent: None,
-            selected_tp: None,
-            selected_comp: None,
             status: crate::i18n::tr("Ready").into(),
             tool_list: Default::default(),
             posts: Default::default(),
@@ -286,8 +269,6 @@ impl Default for App {
             metric_by_default: !cfg!(test),
             nudging: false,
             stale: Default::default(),
-            handles_on: None,
-            adjust_piece: false,
             dim: Default::default(),
             var_copy: None,
             missing_fonts: None,
@@ -313,8 +294,6 @@ impl Default for App {
             prefs: Default::default(),
             guide_form: None,
             menu_guide: None,
-            rotate_centres: Default::default(),
-            keep_rotate_centre: false,
             support_open: false,
             help_open: false,
             model_tools: Default::default(),
@@ -337,7 +316,6 @@ impl Default for App {
             codes: Default::default(),
             pencil: Default::default(),
             spelling: Default::default(),
-            picked_nodes: Vec::new(),
             resume: Default::default(),
             typed: String::new(),
             recent_wanted: None,

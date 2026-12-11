@@ -22,7 +22,7 @@ impl App {
 
     /// The only shape chosen, when it's a text on a curve.
     pub(super) fn chosen_curve_text(&self) -> Option<u64> {
-        let [only] = self.selected.as_slice() else { return None };
+        let [only] = self.work.selection.shapes.as_slice() else { return None };
         self.curve_text(*only).map(|_| *only)
     }
 
@@ -32,7 +32,8 @@ impl App {
         if self.chosen_curve_text().is_some() {
             return;
         }
-        let chosen: Vec<_> = self.selected.iter().filter_map(|id| self.work.doc.vectors.iter().find(|v| v.id == *id)).collect();
+        let chosen: Vec<_> =
+            self.work.selection.shapes.iter().filter_map(|id| self.work.doc.vectors.iter().find(|v| v.id == *id)).collect();
         let text = chosen.iter().find_map(|v| match (v.drawn_as(), &v.on_curve) {
             (Some((Prim::Text { at, text, height, style }, _)), _) => Some((v.id, at, text, height, style)),
             (_, Some(t)) => Some((v.id, t.home, t.text.clone(), t.height, t.style.clone())),
@@ -62,7 +63,7 @@ impl App {
         self.checkpoint();
         self.put_on_curve(id, on);
         // It can be changed from here on, live.
-        self.selected = vec![id];
+        self.work.selection.shapes = vec![id];
     }
 
     /// Draws text `id` again as `on` says.
@@ -95,7 +96,7 @@ impl App {
 
     /// Opens the form of a text on a curve, with its settings.
     pub(super) fn open_curve_text(&mut self, id: u64) {
-        self.selected = vec![id];
+        self.work.selection.shapes = vec![id];
         if self.ask_for_its_font(id) {
             return;
         }
@@ -154,7 +155,7 @@ impl App {
     /// The handle of the chosen text on a curve: the point of the curve under its middle.
     pub(crate) fn curve_text_handle(&self) -> Option<(u64, Pos2)> {
         let ready = match &self.left {
-            LeftForm::None => self.handles_on.as_deref() != Some(self.selected.as_slice()),
+            LeftForm::None => self.work.selection.handles_on.as_deref() != Some(self.work.selection.shapes.as_slice()),
             LeftForm::Xform(f) => f.kind == Xform::TextOnCurve,
             _ => false,
         };

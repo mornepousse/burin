@@ -69,10 +69,10 @@ pub(super) fn read(a: &App) -> Vec<(&'static str, String)> {
         ("tab", format!("{:?}", a.left_tab)),
         ("tool", format!("{:?}", a.tool)),
         ("view", format!("{}{view}", if a.view3d { "3D" } else { "2D" })),
-        ("shapes", format!("{:?}", a.selected)),
-        ("toolpath", a.selected_tp.map_or("none".into(), |i| i.to_string())),
-        ("component", a.selected_comp.map_or("none".into(), |i| i.to_string())),
-        ("handles", format!("{:?}", a.handles_on.as_ref().map(Vec::len))),
+        ("shapes", format!("{:?}", a.work.selection.shapes)),
+        ("toolpath", a.work.selection.toolpath.map_or("none".into(), |i| i.to_string())),
+        ("component", a.work.selection.component.map_or("none".into(), |i| i.to_string())),
+        ("handles", format!("{:?}", a.work.selection.handles_on.as_ref().map(Vec::len))),
         ("dragging", (!matches!(a.view2d.drag, Drag::None)).to_string()),
         ("leaving", format!("{:?}", a.leave)),
         ("copied", a.clipboard.len().to_string()),
@@ -155,7 +155,7 @@ fn shapes(a: &mut App) {
     ] {
         ids.push(a.work.doc.add_vector(paths, prim));
     }
-    a.selected = ids[..2].to_vec();
+    a.work.selection.shapes = ids[..2].to_vec();
 }
 
 /// A line whose length is the sum `sum` of the variable `a` (4), both its ends held when `held`:
@@ -174,7 +174,7 @@ fn measured_line(a: &mut App, sum: &str, held: bool) -> u64 {
         a.add_constraint(Kind::Fixed, vec![Elem::Node { v, path: 0, node: 0 }]);
         a.add_constraint(Kind::Fixed, vec![Elem::Node { v, path: 0, node: 1 }]);
     }
-    a.selected = vec![v];
+    a.work.selection.shapes = vec![v];
     v
 }
 

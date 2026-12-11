@@ -14,7 +14,7 @@ impl App {
         self.model_file_items(ui, has_model);
         ui.separator();
         self.sculpt_items(ui, has_model);
-        let comp = self.selected_comp.is_some();
+        let comp = self.work.selection.component.is_some();
         self.selected_component_items(ui, has_model, comp);
         ui.separator();
         self.model_height_items(ui, has_model, comp);
@@ -38,7 +38,7 @@ impl App {
         }
         if ui
             .push_id(crate::ui::model::modeltools::TEXTURE_AREA_COMMAND, |ui| {
-                entry(ui, "Create Textured Area Component", self.selected_comp.is_some(), None)
+                entry(ui, "Create Textured Area Component", self.work.selection.component.is_some(), None)
             })
             .inner
         {
@@ -52,7 +52,9 @@ impl App {
     /// The Create Component from... sub menu: a component made from the model there is.
     fn component_from_menu(&mut self, ui: &mut Ui) {
         if ui
-            .push_id(crate::ui::model::modeltools::BAKE_COMMAND, |ui| entry(ui, "Bake Components", self.selected_comp.is_some(), None))
+            .push_id(crate::ui::model::modeltools::BAKE_COMMAND, |ui| {
+                entry(ui, "Bake Components", self.work.selection.component.is_some(), None)
+            })
             .inner
         {
             self.bake_component();
@@ -153,7 +155,9 @@ impl App {
     /// Emboss, the model's height, and distort.
     fn model_height_items(&mut self, ui: &mut Ui, has_model: bool, comp: bool) {
         if ui
-            .push_id(crate::ui::model::modeltools::EMBOSS_COMMAND, |ui| entry(ui, "Emboss Component", self.selected_comp.is_some(), None))
+            .push_id(crate::ui::model::modeltools::EMBOSS_COMMAND, |ui| {
+                entry(ui, "Emboss Component", self.work.selection.component.is_some(), None)
+            })
             .inner
         {
             self.open_emboss();
@@ -171,13 +175,13 @@ impl App {
 
     /// The selected component's properties, and deleting every shape.
     fn model_last_items(&mut self, ui: &mut Ui, has_model: bool) {
-        if entry(ui, "Selected Component Properties", self.selected_comp.is_some(), None) {
-            self.open_shape_form(self.selected_comp);
+        if entry(ui, "Selected Component Properties", self.work.selection.component.is_some(), None) {
+            self.open_shape_form(self.work.selection.component);
         }
         if entry(ui, "Delete All Shapes", has_model, None) {
             self.checkpoint();
             self.work.doc.components.clear();
-            self.selected_comp = None;
+            self.work.selection.component = None;
             self.work.model_dirty = true;
         }
     }

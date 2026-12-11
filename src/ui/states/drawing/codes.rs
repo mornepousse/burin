@@ -11,7 +11,7 @@ fn drawn(app: &mut App, kind: CodeKind, text: &str) {
     app.new_file();
     let prim = Prim::Code { at: [60.0, 120.0], code: Code::new(kind, text, 120.0) };
     let id = app.work.doc.add_vector(prim.paths(), prim);
-    app.selected = vec![id];
+    app.work.selection.shapes = vec![id];
     app.start_draw(DrawKind::Code);
 }
 

@@ -8,7 +8,7 @@ fn the_save_form_offers_arcs_and_the_file_uses_them() {
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
     let id = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([5.0, 5.0], 2.0))], Prim::Free);
-    h.state_mut().selected = vec![id];
+    h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().start_op(toolpath::OpKind::Profile);
     h.state_mut().calculate_op();
     h.state_mut().right = RightMode::Save;
@@ -37,7 +37,7 @@ fn the_planetcnc_format_is_in_the_list_and_uses_arcs() {
     h.state_mut().work.doc.set_units(crate::project::Units::Mm);
     let circle = Prim::Circle { c: [100.0, 100.0], r: 40.0 };
     let id = h.state_mut().work.doc.add_vector(circle.paths(), circle);
-    h.state_mut().selected = vec![id];
+    h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().start_op(toolpath::OpKind::Profile);
     h.state_mut().calculate_op();
     h.state_mut().right = RightMode::Save;
@@ -66,7 +66,7 @@ fn the_planetcnc_file_goes_round_no_go_zones() {
         .map(|x| Prim::Circle { c: [x, 100.0], r: 20.0 })
         .map(|circle| h.state_mut().work.doc.add_vector(circle.paths(), circle))
         .into();
-    h.state_mut().selected = ids;
+    h.state_mut().work.selection.shapes = ids;
     h.state_mut().start_op(toolpath::OpKind::Profile);
     h.state_mut().calculate_op();
     let app = h.state_mut();
@@ -117,7 +117,7 @@ fn a_file_of_several_toolpaths_goes_home_once_and_home_follows_the_zero() {
     h.run();
     let square = h.state().work.doc.vectors[0].id;
     for _ in 0..2 {
-        h.state_mut().selected = vec![square];
+        h.state_mut().work.selection.shapes = vec![square];
         h.state_mut().start_op(toolpath::OpKind::Profile);
         h.run();
         click(&mut h, "Calculate");
@@ -216,7 +216,7 @@ fn a_machine_file_is_refused_when_it_would_cut_the_wrong_thing() {
 #[test]
 fn moving_a_piece_leaves_its_toolpaths_until_recalculate_and_the_file_says_why() {
     let (mut h, outline, hole, _) = sheet_with_a_piece();
-    h.state_mut().selected = vec![hole];
+    h.state_mut().work.selection.shapes = vec![hole];
     h.state_mut().start_op(toolpath::OpKind::Drill);
     h.state_mut().calculate_op();
     h.state_mut().right = RightMode::List;
@@ -224,7 +224,7 @@ fn moving_a_piece_leaves_its_toolpaths_until_recalculate_and_the_file_says_why()
     h.run();
     let moves = h.state().work.doc.toolpaths[0].moves.clone();
     assert_eq!(h.state().work.doc.toolpaths[0].op.source, [hole], "made from the hole alone");
-    h.state_mut().selected = vec![outline];
+    h.state_mut().work.selection.shapes = vec![outline];
     h.run();
     h.key_press(egui::Key::ArrowRight);
     h.run();
@@ -239,7 +239,7 @@ fn moving_a_piece_leaves_its_toolpaths_until_recalculate_and_the_file_says_why()
 #[test]
 fn one_piece_is_cut_alone_and_the_project_stays_as_it_was() {
     let (mut h, outline, hole, _) = cut_piece();
-    h.state_mut().selected = vec![outline, hole];
+    h.state_mut().work.selection.shapes = vec![outline, hole];
     h.state_mut().copy_selected();
     h.state_mut().paste();
     h.state_mut().translate_selected(4.0, 0.0);
@@ -280,7 +280,7 @@ fn the_save_form_can_choose_one_piece() {
     h.state_mut().save_piece = Some(first);
     h.run();
     // A piece that's gone isn't kept as the choice.
-    h.state_mut().selected = h.state().work.doc.pieces().rows()[0].shapes.clone();
+    h.state_mut().work.selection.shapes = h.state().work.doc.pieces().rows()[0].shapes.clone();
     h.state_mut().release_piece();
     h.run();
     assert_eq!(h.state().save_piece, None);

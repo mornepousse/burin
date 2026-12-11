@@ -19,7 +19,7 @@ impl App {
     /// Every visible shape in its own look: chosen ones dashed, the rest by layer colour.
     pub(super) fn paint_vectors(&self, painter: &egui::Painter, sheet: Rect) {
         let in_selected_piece: std::collections::HashSet<u64> =
-            self.work.doc.vectors.with_their_pieces(&self.selected).into_iter().collect();
+            self.work.doc.vectors.with_their_pieces(&self.work.selection.shapes).into_iter().collect();
         let all_chosen = self.chosen();
         for v in self.visible_vectors() {
             let chosen = all_chosen.has(v.id);
@@ -112,7 +112,7 @@ impl App {
             let corners = [frame.left_top(), frame.right_top(), frame.right_bottom(), frame.left_bottom(), frame.left_top()];
             painter.extend(dashed_within(&corners, Stroke::new(1.2, theme::PIECE), 7.0, 4.0, painter.clip_rect()));
             let name = self.work.doc.pieces().name(piece);
-            let label = if self.adjust_piece { tf!("{}: adjusting", name) } else { name };
+            let label = if self.work.selection.adjust_piece { tf!("{}: adjusting", name) } else { name };
             painter.text(frame.left_top() + vec2(2.0, -3.0), Align2::LEFT_BOTTOM, label, FontId::proportional(12.0), theme::PIECE);
         }
     }

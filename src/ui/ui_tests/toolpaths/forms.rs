@@ -62,7 +62,7 @@ fn all_holes_of_one_size_can_be_resized_from_the_form() {
     h.run();
     click(&mut h, "Modify several shapes");
     click(&mut h, "3 x  Circle, diameter 0.16 inches");
-    assert_eq!(h.state().selected.len(), 3);
+    assert_eq!(h.state().work.selection.shapes.len(), 3);
     match &mut h.state_mut().left {
         LeftForm::Xform(f) => {
             assert!((f.bulk_d - 0.16).abs() < 1e-3, "starts from their size");
@@ -85,7 +85,7 @@ fn a_flute_and_a_chamfer_calculate_from_the_toolpath_panel() {
         click(&mut h, "OK");
         let line = crate::geom::Path::open(vec![[2.0, 2.0], [8.0, 8.0]]);
         let id = h.state_mut().work.doc.add_vector(vec![line], Prim::Free);
-        h.state_mut().selected = vec![id];
+        h.state_mut().work.selection.shapes = vec![id];
         h.state_mut().start_op(kind);
         h.run();
         click(&mut h, "Calculate");
@@ -108,9 +108,9 @@ fn the_selector_chooses_by_kind_and_keeps_following_the_drawing() {
     click(&mut h, "Profile toolpath");
     click(&mut h, "Pick by kind...");
     click(&mut h, "Closed Vectors ...");
-    assert_eq!(h.state().selected, [hole, plate]);
+    assert_eq!(h.state().work.selection.shapes, [hole, plate]);
     click(&mut h, "Only Circles");
-    assert_eq!(h.state().selected, [hole], "follows the filters at once");
+    assert_eq!(h.state().work.selection.shapes, [hole], "follows the filters at once");
     click(&mut h, "Associate with toolpath");
     h.get_all_by_label("Close").last().unwrap().click();
     h.run();
@@ -125,11 +125,11 @@ fn the_selector_chooses_by_kind_and_keeps_following_the_drawing() {
 #[test]
 fn opening_a_toolpath_selects_its_shapes_again() {
     let (mut h, id) = profile_of_square();
-    h.state_mut().selected.clear();
+    h.state_mut().work.selection.shapes.clear();
     h.run();
     h.state_mut().edit_toolpath();
     h.run();
-    assert_eq!(h.state().selected, [id]);
+    assert_eq!(h.state().work.selection.shapes, [id]);
     // Calculating straight away keeps it on the same shape.
     click(&mut h, "Calculate");
     assert_eq!(h.state().work.doc.toolpaths[0].op.source, [id]);
@@ -139,11 +139,11 @@ fn opening_a_toolpath_selects_its_shapes_again() {
 fn opening_a_toolpath_forgets_other_shapes_that_were_selected() {
     let (mut h, id) = profile_of_square();
     let other = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([8.0, 8.0], 0.5))], Prim::Free);
-    h.state_mut().selected = vec![other];
+    h.state_mut().work.selection.shapes = vec![other];
     h.state_mut().edit_toolpath();
-    assert_eq!(h.state().selected, [id], "not the circle that happened to be selected");
+    assert_eq!(h.state().work.selection.shapes, [id], "not the circle that happened to be selected");
     // And another shape can still be chosen while in it.
-    h.state_mut().selected = vec![other];
+    h.state_mut().work.selection.shapes = vec![other];
     h.run();
     click(&mut h, "Calculate");
     assert_eq!(h.state().work.doc.toolpaths[0].op.source, [other]);
@@ -241,7 +241,7 @@ fn a_textures_maximums_and_stepover_can_be_sums() {
 #[test]
 fn the_shapes_to_cut_are_picked_from_the_toolpath_form() {
     let mut h = job_with_square([5.0, 5.0]);
-    let square = h.state().selected[0];
+    let square = h.state().work.selection.shapes[0];
     let holes: Vec<u64> = [[2.0, 2.0], [8.0, 2.0], [2.0, 8.0]]
         .iter()
         .map(|c| {
@@ -251,27 +251,27 @@ fn the_shapes_to_cut_are_picked_from_the_toolpath_form() {
                 .add_vector(vec![crate::geom::Path::closed(crate::geom::circle(*c, 0.25))], Prim::Circle { c: *c, r: 0.25 })
         })
         .collect();
-    h.state_mut().selected = vec![holes[0]];
+    h.state_mut().work.selection.shapes = vec![holes[0]];
     h.state_mut().start_op(crate::cam::toolpath::OpKind::Pocket);
     h.run();
     // The form's own button (the drawing tab may show one too).
     let at = h.get_all_by_label("Select similar shapes").map(|n| n.rect().center()).max_by(|a, b| a.x.total_cmp(&b.x)).unwrap();
     click_at(&mut h, at);
-    let mut picked = h.state().selected.clone();
+    let mut picked = h.state().work.selection.shapes.clone();
     picked.sort();
     assert_eq!(picked, holes);
     click(&mut h, "Pick by groups of shapes alike");
     // The square's own line picks it alone.
     let line = h.get_by_label_contains("1 x ").rect().center();
     click_at(&mut h, line);
-    assert_eq!(h.state().selected, vec![square]);
+    assert_eq!(h.state().work.selection.shapes, vec![square]);
     // Shift adds the holes' line, then takes it away again.
     let holes_line = h.get_by_label_contains("3 x ").rect().center();
     h.event(egui::Event::ModifiersChanged(egui::Modifiers::SHIFT));
     click_at(&mut h, holes_line);
-    assert_eq!(h.state().selected.len(), 4);
+    assert_eq!(h.state().work.selection.shapes.len(), 4);
     click_at(&mut h, holes_line);
-    assert_eq!(h.state().selected, vec![square]);
+    assert_eq!(h.state().work.selection.shapes, vec![square]);
     assert!(matches!(h.state().right, RightMode::Op { .. }), "the form stays open");
     // Calculated now, the toolpath cuts the shapes picked from its form.
     click_at(&mut h, holes_line);
@@ -328,7 +328,7 @@ fn allowances_are_spelled_out() {
     let sheet = h.state().job_sheet_html("job");
     assert!(sheet.contains(&format!("+0.25 {unit}")) && sheet.contains("left on the wall"), "{sheet}");
     // In the form, with what it does.
-    h.state_mut().selected_tp = Some(1);
+    h.state_mut().work.selection.toolpath = Some(1);
     h.state_mut().edit_toolpath();
     h.run();
     assert!(h.get_all_by_label_contains("left on the wall").next().is_some());
@@ -413,7 +413,7 @@ fn a_vcarve_inlay_makes_the_pocket_and_the_plug() {
         "nothing taken from the plug itself"
     );
     // Without a selection it says why.
-    h.state_mut().selected.clear();
+    h.state_mut().work.selection.shapes.clear();
     assert!(h.state_mut().make_inlay(&form).unwrap_err().contains("Select"));
 }
 

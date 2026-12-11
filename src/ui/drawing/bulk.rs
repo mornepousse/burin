@@ -21,7 +21,7 @@ impl App {
             .map(|v| v.id)
             .collect();
         self.status = tn!(matches.len(), "{} similar shape selected.", "{} similar shapes selected.", matches.len());
-        self.selected = matches;
+        self.work.selection.shapes = matches;
     }
 
     /// Resizes each selected shape on its own: circles to `d`, the others to `w` by `h`.
@@ -32,7 +32,7 @@ impl App {
             return 0;
         }
         self.checkpoint();
-        let changed = self.work.doc.vectors.resize_each(&self.selected, d, w, h, anchor, in_proportion);
+        let changed = self.work.doc.vectors.resize_each(&self.work.selection.shapes, d, w, h, anchor, in_proportion);
         self.status = tn!(changed, "Changed {changed} shape.", "Changed {changed} shapes.");
         changed
     }
@@ -127,10 +127,10 @@ mod tests {
         hole(&mut a, [2.0, 1.0], 0.16);
         hole(&mut a, [3.0, 1.0], 0.16);
         let other = hole(&mut a, [4.0, 1.0], 0.5);
-        a.selected = vec![first];
+        a.work.selection.shapes = vec![first];
         a.select_similar(0.005);
-        assert_eq!(a.selected.len(), 3);
-        assert!(!a.selected.contains(&other));
+        assert_eq!(a.work.selection.shapes.len(), 3);
+        assert!(!a.work.selection.shapes.contains(&other));
     }
 
     #[test]
@@ -141,16 +141,16 @@ mod tests {
         a.work.doc.active_layer = 1;
         hole(&mut a, [2.0, 1.0], 0.16);
         a.work.doc.layers[1].locked = true;
-        a.selected = vec![first];
+        a.work.selection.shapes = vec![first];
         a.select_similar(0.005);
-        assert_eq!(a.selected, vec![first]);
+        assert_eq!(a.work.selection.shapes, vec![first]);
     }
 
     #[test]
     fn resizing_all_holes_keeps_each_centre() {
         let mut a = app();
         let ids: Vec<u64> = (0..3).map(|i| hole(&mut a, [1.0 + i as f64 * 2.0, 2.0], 0.16)).collect();
-        a.selected = ids.clone();
+        a.work.selection.shapes = ids.clone();
         assert_eq!(a.resize_each(Some(0.25), None, None, Datum::Centre, false), 3);
         for (i, id) in ids.iter().enumerate() {
             let v = a.work.doc.vectors.iter().find(|v| v.id == *id).unwrap();
@@ -172,7 +172,7 @@ mod tests {
             .work
             .doc
             .add_vector(vec![Path::closed(rect([5.0, 5.0], 2.0, 1.0, 0.0))], Prim::Rect { c: [5.0, 5.0], w: 2.0, h: 1.0, corner: 0.0 });
-        a.selected = vec![h, r];
+        a.work.selection.shapes = vec![h, r];
         a.resize_each(Some(0.3), Some(4.0), None, Datum::Centre, false);
         let (lo, hi) = geom::bbox(&a.work.doc.vectors[1].paths).unwrap();
         assert!((hi[0] - lo[0] - 4.0).abs() < 1e-9 && (hi[1] - lo[1] - 1.0).abs() < 1e-9);
@@ -191,7 +191,7 @@ mod tests {
                 a.work.doc.add_vector(prim.paths(), prim)
             })
             .collect();
-        a.selected = ids;
+        a.work.selection.shapes = ids;
         a.resize_each(None, Some(4.0), None, Datum::Centre, true);
         let sizes: Vec<(f64, f64)> =
             a.work.doc.vectors.iter().map(|v| geom::bbox(&v.paths).map(|(lo, hi)| (hi[0] - lo[0], hi[1] - lo[1])).unwrap()).collect();
@@ -208,7 +208,7 @@ mod tests {
     fn zero_or_negative_sizes_are_refused() {
         let mut a = app();
         let h = hole(&mut a, [1.0, 1.0], 0.16);
-        a.selected = vec![h];
+        a.work.selection.shapes = vec![h];
         assert_eq!(a.resize_each(Some(0.0), None, None, Datum::Centre, false), 0);
         assert!(a.work.undo.is_empty());
     }
@@ -217,7 +217,7 @@ mod tests {
     fn toolpaths_wait_for_recalculate_after_resizing_holes() {
         let mut a = app();
         let ids: Vec<u64> = (0..2).map(|i| hole(&mut a, [2.0 + i as f64 * 3.0, 3.0], 1.0)).collect();
-        a.selected = ids;
+        a.work.selection.shapes = ids;
         a.start_op(toolpath::OpKind::Profile);
         a.calculate_op();
         assert_eq!(a.work.doc.toolpaths[0].op.source.len(), 2);

@@ -88,7 +88,7 @@ impl App {
             self.work.doc.shape_formulas.remove(&id);
             self.work.doc.fillets.retain(|m| m.vector != id);
         }
-        self.picked_nodes.clear();
+        self.work.selection.picked_nodes.clear();
         self.status = said;
     }
 

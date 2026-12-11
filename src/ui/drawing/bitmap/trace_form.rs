@@ -104,15 +104,15 @@ impl App {
             return 0;
         }
         self.checkpoint();
-        self.selected.clear();
+        self.work.selection.shapes.clear();
         for loops in colors.into_iter().filter(|l| !l.is_empty()) {
             if f.group {
                 let id = self.work.doc.add_vector(loops, Prim::Free);
-                self.selected.push(id);
+                self.work.selection.shapes.push(id);
             } else {
                 for l in loops {
                     let id = self.work.doc.add_vector(vec![l], Prim::Free);
-                    self.selected.push(id);
+                    self.work.selection.shapes.push(id);
                 }
             }
         }

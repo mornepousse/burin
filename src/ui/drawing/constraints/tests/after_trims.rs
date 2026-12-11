@@ -190,7 +190,7 @@ fn group_ungroup_and_join_keep_rules_on_the_same_edges() {
     let l1 = line(&mut a, [1.0, 1.0], [3.0, 1.0]);
     let l2 = line(&mut a, [3.0, 1.0], [5.0, 4.0]);
     assert!(a.add_constraint(Kind::Horizontal, vec![seg(l1)]));
-    a.selected = vec![l1, l2];
+    a.work.selection.shapes = vec![l1, l2];
     a.group_selected();
     a.maintain_constraints();
     assert_eq!(a.work.doc.constraints.len(), 1, "{}", a.status);

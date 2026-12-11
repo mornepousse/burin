@@ -131,7 +131,7 @@ impl App {
 
     /// The tools for toolpaths already made.
     fn toolpath_tool_icons(&mut self, ui: &mut Ui) {
-        let some = self.selected_tp.is_some();
+        let some = self.work.selection.toolpath.is_some();
         let any = !self.work.doc.toolpaths.is_empty();
         icon_row(ui, |ui| {
             if icon_button(ui, Icon::Tools, crate::i18n::tr("Tool list"), true, false).clicked() {

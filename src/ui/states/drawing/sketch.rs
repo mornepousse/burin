@@ -29,11 +29,11 @@ pub(in crate::ui::states) fn sketch(app: &mut App) {
     app.add_constraint(Kind::Vertical, vec![Elem::Seg { v: axis, path: 0, seg: 0 }]);
     app.add_constraint(Kind::PointOnLine, vec![Elem::Centre { v: hole }, Elem::Seg { v: axis, path: 0, seg: 0 }]);
     app.dim.edit = None;
-    app.selected.clear();
+    app.work.selection.shapes.clear();
     app.start_constraint_form();
     app.rules.open = std::env::var_os("BURIN_RULES").is_some();
     if app.rules.open {
-        app.selected = vec![plate];
+        app.work.selection.shapes = vec![plate];
     }
 }
 
@@ -72,7 +72,7 @@ pub(in crate::ui::states) fn varshape(app: &mut App) {
         formula::Variable { name: "margin".into(), value: 40.0 },
     ]);
     let id = app.work.doc.vectors[0].id;
-    app.selected = vec![id];
+    app.work.selection.shapes = vec![id];
     app.start_draw(crate::project::DrawKind::Rect);
 }
 
@@ -89,7 +89,7 @@ pub(in crate::ui::states) fn varcopy(app: &mut App) {
     let rect = app.work.doc.vectors[0].id;
     let label = Prim::Text { at: [62.0, 270.0], height: 10.0, text: "##nom## {a}".into(), style: Default::default() };
     let text = app.work.doc.add_vector(label.paths(), label);
-    app.selected = vec![rect, text];
+    app.work.selection.shapes = vec![rect, text];
     // Grouped, as a frame and its text often are (the person's report, picture 28).
     app.group_selected();
     app.open_var_copy();
@@ -120,5 +120,5 @@ pub(in crate::ui::states) fn anglearc(app: &mut App) {
     let seg = |v| Elem::Seg { v, path: 0, seg: 0 };
     app.add_constraint(Kind::Angle, vec![seg(a), seg(b)]);
     app.add_constraint(Kind::Angle, vec![seg(c), seg(d)]);
-    app.selected.clear();
+    app.work.selection.shapes.clear();
 }

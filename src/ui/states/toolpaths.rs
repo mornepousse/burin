@@ -36,7 +36,7 @@ pub(super) fn adaptive(app: &mut App) {
     let moves = cam::toolpath::generate(&op, machine, &size, None).expect("the demo's toolpath");
     app.keep_calculated(vec![(op, std::sync::Arc::new(moves))], None);
     app.message = None;
-    app.selected.clear();
+    app.work.selection.shapes.clear();
 }
 
 pub(super) fn restpocket(app: &mut App) {
@@ -168,7 +168,7 @@ pub(super) fn op_shapes(app: &mut App) {
         app.work.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
     }
     let first = app.work.doc.vectors[app.work.doc.vectors.len() - 5].id;
-    app.selected = vec![first];
+    app.work.selection.shapes = vec![first];
     app.select_similar(0.01);
     app.start_op(cam::toolpath::OpKind::Profile);
 }
@@ -331,7 +331,7 @@ pub(super) fn savepiece(app: &mut App) {
 /// A piece whose holes are drilled, the list of pieces open; `saving` opens the form that saves it alone.
 fn drilled_piece(app: &mut App, saving: bool) {
     super::sheets::piece(app);
-    app.selected = app.work.doc.pieces().rows()[0].shapes.iter().copied().skip(1).collect();
+    app.work.selection.shapes = app.work.doc.pieces().rows()[0].shapes.iter().copied().skip(1).collect();
     app.start_op(cam::toolpath::OpKind::Drill);
     app.calculate_op();
     app.view3d = false;
@@ -339,7 +339,7 @@ fn drilled_piece(app: &mut App, saving: bool) {
     app.right = if saving { app::RightMode::Save } else { app::RightMode::List };
     app.right_open = true;
     app.save_piece = saving.then(|| app.work.doc.pieces().rows()[0].id);
-    app.selected.clear();
+    app.work.selection.shapes.clear();
 }
 
 pub(super) fn checks(app: &mut App) {
@@ -355,7 +355,7 @@ pub(super) fn joins(app: &mut App) {
     app.new_file();
     app.left = LeftForm::None;
     let r = app.work.doc.add_vector(vec![geom::Path::closed(vec![[2.0, 2.0], [8.0, 2.0], [8.0, 8.0], [2.0, 8.0]])], Prim::Free);
-    app.selected = vec![r];
+    app.work.selection.shapes = vec![r];
     app.right_open = true;
     app.start_op(cam::toolpath::OpKind::Pocket);
     if let RightMode::Op { op, .. } = &mut app.right {
@@ -364,7 +364,7 @@ pub(super) fn joins(app: &mut App) {
         op.profile_pass = cam::toolpath::ProfilePass::None;
     }
     app.calculate_op();
-    app.selected.clear();
+    app.work.selection.shapes.clear();
     app.view3d = true;
     app.cam =
         model::view3d::Camera { yaw: 20f32.to_radians(), tilt: 50f32.to_radians(), zoom: 6.0, pan: egui::vec2(-900.0, 300.0), flat: false };
@@ -433,7 +433,8 @@ pub(super) fn finishchain(app: &mut App) {
 pub(super) fn inlay(app: &mut App) {
     app.load_sample();
     app.view3d = false;
-    app.selected = app.work.doc.vectors.iter().filter(|v| matches!(v.prim, Prim::Circle { .. })).map(|v| v.id).take(1).collect();
+    app.work.selection.shapes =
+        app.work.doc.vectors.iter().filter(|v| matches!(v.prim, Prim::Circle { .. })).map(|v| v.id).take(1).collect();
     app.open_inlay();
 }
 
@@ -445,7 +446,7 @@ pub(super) fn merge(app: &mut App) {
 
 pub(super) fn grouped(app: &mut App) {
     app.load_sample();
-    app.selected = app.work.doc.vectors.iter().take(2).map(|v| v.id).collect();
+    app.work.selection.shapes = app.work.doc.vectors.iter().take(2).map(|v| v.id).collect();
     app.group_selected();
     app.view3d = false;
     app.right = RightMode::List;

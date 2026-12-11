@@ -49,28 +49,28 @@ fn duplicates_are_within_the_tolerance_of_a_twentieth_of_a_millimetre() {
     let mut a = app_with(vec![square(0.0)]);
     a.work.doc.job.units = Units::Mm;
     a.select_duplicates();
-    assert!(a.selected.is_empty());
+    assert!(a.work.selection.shapes.is_empty());
     assert_eq!(a.status, "No duplicate vectors in design");
     let close = a.work.doc.add_vector(square(0.03), Prim::Free);
     let far = a.work.doc.add_vector(square(0.2), Prim::Free);
     a.select_duplicates();
-    assert_eq!(a.selected, [close]);
-    assert!(!a.selected.contains(&far));
+    assert_eq!(a.work.selection.shapes, [close]);
+    assert!(!a.work.selection.shapes.contains(&far));
     // In inches the same distance is much wider than the tolerance.
     a.work.doc.job.units = Units::Inches;
     a.select_duplicates();
-    assert!(a.selected.is_empty());
+    assert!(a.work.selection.shapes.is_empty());
     // The same square, started from another corner, isn't taken for one.
     a.work.doc.job.units = Units::Mm;
     let mut turned = square(0.0);
     turned[0].pts.rotate_left(1);
     a.work.doc.add_vector(turned, Prim::Free);
     a.select_duplicates();
-    assert_eq!(a.selected, [close]);
+    assert_eq!(a.work.selection.shapes, [close]);
     // Nor are locked layers looked at.
     a.work.doc.layers[0].locked = true;
     a.select_duplicates();
-    assert!(a.selected.is_empty());
+    assert!(a.work.selection.shapes.is_empty());
 }
 
 #[test]
@@ -80,13 +80,13 @@ fn with_shift_the_others_move_as_one_block() {
     // The others' sides: one at 0 to 2, the other at 2 to 4 after this move.
     let ids: Vec<u64> = a.work.doc.vectors.iter().map(|v| v.id).collect();
     a.work.doc.vectors.translate(&[ids[1]], 2.0, 0.0);
-    a.selected = ids.clone();
+    a.work.selection.shapes = ids.clone();
     a.align_to_last_edge_as(Edge::Right, false, true);
     let left = |a: &App, i: usize| geom::bbox(&a.work.doc.vectors[i].paths).unwrap().0[0];
     assert!((left(&a, 0) - 9.0).abs() < 1e-9, "the block's left side reaches the target's right side");
     assert!((left(&a, 1) - 11.0).abs() < 1e-9, "and they keep their places in it");
     let mut b = app_with(vec![square(1.0, 2.0), square(3.0, 6.0), square(8.0, 4.0)]);
-    b.selected = b.work.doc.vectors.iter().map(|v| v.id).collect();
+    b.work.selection.shapes = b.work.doc.vectors.iter().map(|v| v.id).collect();
     b.align_to_last_edge_as(Edge::Right, false, false);
     assert!((left(&b, 0) - 9.0).abs() < 1e-9 && (left(&b, 1) - 9.0).abs() < 1e-9, "each on its own");
 }
@@ -97,29 +97,29 @@ fn selections_of_the_edit_menu() {
     let mut a = app_with(vec![square(), square(), vec![Path::open(vec![[0.0, 0.0], [1.0, 1.0]])]]);
     let ids: Vec<u64> = a.work.doc.vectors.iter().map(|v| v.id).collect();
     a.select_open();
-    assert_eq!(a.selected, [ids[2]]);
+    assert_eq!(a.work.selection.shapes, [ids[2]]);
     a.select_duplicates();
-    assert_eq!(a.selected, [ids[1]], "the first copy stays out");
+    assert_eq!(a.work.selection.shapes, [ids[1]], "the first copy stays out");
     a.select_on_active_layer(false);
-    assert_eq!(a.selected.len(), 3);
+    assert_eq!(a.work.selection.shapes.len(), 3);
     // With Shift, what's on another layer stays selected.
     a.work.doc.layers.push(Layer::named("Other"));
     a.work.doc.active_layer = 1;
     let other = a.work.doc.add_vector(square(), Prim::Free);
     a.select_on_active_layer(true);
-    assert_eq!(a.selected.len(), 4);
+    assert_eq!(a.work.selection.shapes.len(), 4);
     a.select_on_active_layer(false);
-    assert_eq!(a.selected, [other]);
+    assert_eq!(a.work.selection.shapes, [other]);
     // A hidden or locked layer gives nothing, and says so for open lines.
     a.work.doc.layers[0].locked = true;
     a.select_open();
-    assert!(a.selected.is_empty());
+    assert!(a.work.selection.shapes.is_empty());
     assert_eq!(a.status, "No open vectors in design");
     a.work.doc.layers[0].locked = false;
     a.work.doc.layers[1].visible = false;
-    a.selected = vec![ids[0]];
+    a.work.selection.shapes = vec![ids[0]];
     a.select_on_active_layer(false);
-    assert!(a.selected.is_empty());
+    assert!(a.work.selection.shapes.is_empty());
 }
 
 #[test]
@@ -136,7 +136,7 @@ fn select_all_leaves_out_hidden_and_locked_layers() {
     a.work.doc.layers[1].locked = true;
     a.work.doc.layers[2].visible = false;
     a.select_all();
-    assert_eq!(a.selected, [first]);
+    assert_eq!(a.work.selection.shapes, [first]);
 }
 
 #[test]
@@ -147,7 +147,7 @@ fn a_closed_line_with_next_to_no_area_counts_as_open() {
     let mut a = app_with(vec![there_and_back, sliver, small]);
     let ids: Vec<u64> = a.work.doc.vectors.iter().map(|v| v.id).collect();
     a.select_open();
-    assert_eq!(a.selected, [ids[0], ids[1]]);
+    assert_eq!(a.work.selection.shapes, [ids[0], ids[1]]);
 }
 
 #[test]

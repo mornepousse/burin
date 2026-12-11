@@ -9,7 +9,7 @@ impl App {
     /// Whether the selection can be welded, subtracted or kept where it overlaps: two shapes, or
     /// to weld, one text or group whose own letters or shapes become one.
     pub(in crate::ui::drawing) fn can_combine(&self, op: BoolOp) -> bool {
-        match self.selected.as_slice() {
+        match self.work.selection.shapes.as_slice() {
             [] => false,
             [one] => op == BoolOp::Weld && self.work.doc.vectors.iter().any(|v| v.id == *one && (v.is_group() || v.prim.is_text())),
             _ => true,
@@ -32,10 +32,10 @@ impl App {
             return;
         }
         self.checkpoint();
-        let sel = std::mem::take(&mut self.selected);
+        let sel = std::mem::take(&mut self.work.selection.shapes);
         let piece = self.work.doc.vectors.shared_piece(&sel);
         self.work.doc.vectors.retain(|v| !sel.contains(&v.id));
-        self.selected = vec![self.work.doc.add_vector(result, Prim::Free)];
-        self.work.doc.vectors.put_in_piece(&self.selected.clone(), piece);
+        self.work.selection.shapes = vec![self.work.doc.add_vector(result, Prim::Free)];
+        self.work.doc.vectors.put_in_piece(&self.work.selection.shapes.clone(), piece);
     }
 }

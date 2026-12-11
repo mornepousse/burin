@@ -241,7 +241,7 @@ fn a_right_click_opens_a_menu_of_what_the_shape_can_do() {
     // On the other square: it becomes the one chosen.
     let at = h.state().to_screen([13.0, 5.0]);
     right_click_at(&mut h, at);
-    assert_eq!(h.state().selected, [other], "the shape under the pointer is picked");
+    assert_eq!(h.state().work.selection.shapes, [other], "the shape under the pointer is picked");
     // The toolbar has a Copy button too: the menu's is drawn last, on top.
     h.get_all_by_label("Copy").last().unwrap().click();
     h.run();
@@ -269,26 +269,26 @@ fn rules_menu_and_the_rotation_centre_on_the_card() {
     h.run();
     // The card shows the rotation centre, in the middle to begin with.
     let id = h.state().work.doc.vectors[0].id;
-    h.state_mut().selected = vec![id];
+    h.state_mut().work.selection.shapes = vec![id];
     h.run();
     h.get_by_label("Rotation centre");
     let middle = h.state().rotation_centre().unwrap();
     // Moved: the card says so.
     h.state_mut().set_rotation_centre(Some([middle[0] + 1.0, middle[1]]));
-    h.state_mut().keep_rotate_centre = true;
+    h.state_mut().work.selection.keep_rotate_centre = true;
     h.run();
     h.get_by_label("Rotation centre (moved)");
     // Another shape has its own centre, in its own middle; back on the first, its centre is still there.
     let other =
         h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([2.0, 2.0], 1.0, 1.0, 0.0))], Prim::Free);
-    h.state_mut().selected = vec![other];
+    h.state_mut().work.selection.shapes = vec![other];
     h.run();
     let c = h.state().rotation_centre().unwrap();
     assert!((c[0] - 2.0).abs() < 1e-9 && (c[1] - 2.0).abs() < 1e-9, "{c:?}");
     // The person's bug: a centre set on one shape, then reset on another, is kept on the first.
     h.state_mut().set_rotation_centre(Some([2.5, 2.5]));
     click(&mut h, "To the middle");
-    h.state_mut().selected = vec![id];
+    h.state_mut().work.selection.shapes = vec![id];
     assert_eq!(h.state().rotation_centre(), Some([middle[0] + 1.0, middle[1]]), "the first keeps its own");
     // Moving the shape takes its centre along.
     h.state_mut().translate_selected(3.0, 0.0);

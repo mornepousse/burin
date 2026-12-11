@@ -24,7 +24,7 @@ impl App {
         } else {
             self.trim_ends = t.trim(&mut self.work.doc.vectors);
         }
-        self.selected.retain(|s| self.work.doc.vectors.iter().any(|v| v.id == *s));
+        self.work.selection.shapes.retain(|s| self.work.doc.vectors.iter().any(|v| v.id == *s));
         true
     }
 }

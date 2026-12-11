@@ -52,7 +52,7 @@ impl App {
     }
 
     pub(super) fn xform_form(&mut self, ui: &mut Ui, mut f: XformForm) {
-        let some = !self.selected.is_empty();
+        let some = !self.work.selection.shapes.is_empty();
         let unit = self.work.doc.job.unit();
         let (icon, title) = xform_title(f.kind);
         let title = if f.zero_only { crate::i18n::tr("X/Y Zero") } else { title };

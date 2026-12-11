@@ -183,7 +183,7 @@ fn the_pencil_draws_closes_and_carries_on_lines() {
     assert_eq!(h.state().work.doc.vectors.len(), 2);
     assert!(h.state().work.doc.vectors[1].paths[0].closed, "{}", h.state().status);
     // From the end of the selected wave: it carries on, no new shape.
-    h.state_mut().selected = vec![line.id];
+    h.state_mut().work.selection.shapes = vec![line.id];
     let end = *line.paths[0].pts.last().unwrap();
     let more: Vec<[f64; 2]> = (0..=20).map(|i| [end[0] + i as f64 * 0.1, end[1] - i as f64 * 0.05]).collect();
     stroke(&mut h, &more);

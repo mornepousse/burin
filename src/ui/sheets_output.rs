@@ -18,9 +18,9 @@ impl App {
             let shift = self.work.doc.sheets().shift(sheet as usize);
             self.view2d.origin.x += shift as f32 * self.view2d.scale;
             self.work.doc.sheets_mut().activate(sheet as usize);
-            self.selected.clear();
-            self.selected_comp = None;
-            self.selected_tp = self.work.doc.toolpaths.iter().position(|t| self.work.doc.side().has_toolpath(t));
+            self.work.selection.shapes.clear();
+            self.work.selection.component = None;
+            self.work.selection.toolpath = self.work.doc.toolpaths.iter().position(|t| self.work.doc.side().has_toolpath(t));
             self.reset_preview();
             // The 3D view shows this sheet's board and cuts.
             self.work.model_dirty = true;
@@ -55,7 +55,7 @@ impl App {
         }
         self.checkpoint();
         self.work.doc.remove_active_sheet();
-        self.selected.clear();
+        self.work.selection.shapes.clear();
         self.reset_preview();
         if self.view2d.auto_fit {
             self.view2d.rect = egui::Rect::NOTHING;
@@ -65,15 +65,16 @@ impl App {
 
     /// Moves the chosen shapes to another sheet, keeping where they are on it.
     pub(super) fn move_selected_to_sheet(&mut self, sheet: usize) {
-        if self.selected.is_empty() || sheet >= self.work.doc.sheets().count() || sheet == self.work.doc.active_sheet as usize {
+        if self.work.selection.shapes.is_empty() || sheet >= self.work.doc.sheets().count() || sheet == self.work.doc.active_sheet as usize
+        {
             return;
         }
         self.checkpoint();
-        let chosen = self.selected.clone();
+        let chosen = self.work.selection.shapes.clone();
         for v in self.work.doc.vectors.iter_mut().filter(|v| chosen.contains(&v.id)) {
             v.sheet = sheet as u8;
         }
-        self.selected.clear();
+        self.work.selection.shapes.clear();
         self.work.dirty = true;
     }
 
@@ -94,7 +95,7 @@ impl App {
         let name = t.op.name.clone();
         let same =
             serde_json::to_string(self.work.doc.sheets().job(from)).ok() == serde_json::to_string(self.work.doc.sheets().job(sheet)).ok();
-        self.selected_tp = None;
+        self.work.selection.toolpath = None;
         self.status = if same {
             tf!("{} moved to {}.", name, self.work.doc.sheets().name(sheet))
         } else {
@@ -114,7 +115,7 @@ impl App {
         t.face = 1 - t.face.min(1);
         t.group = None;
         let (name, face) = (t.op.name.clone(), t.face);
-        self.selected_tp = None;
+        self.work.selection.toolpath = None;
         self.status = if face == 0 { tf!("{} moved to the top face.", name) } else { tf!("{} moved to the bottom face.", name) };
         self.work.dirty = true;
     }

@@ -27,7 +27,7 @@ impl App {
     /// The chosen shapes' box is straight on the sheet again; the shapes stay as they are.
     pub(crate) fn straighten_box(&mut self) {
         self.checkpoint();
-        for v in self.work.doc.vectors.iter_mut().filter(|v| self.selected.contains(&v.id)) {
+        for v in self.work.doc.vectors.iter_mut().filter(|v| self.work.selection.shapes.contains(&v.id)) {
             v.turn = 0.0;
         }
         self.work.dirty = true;

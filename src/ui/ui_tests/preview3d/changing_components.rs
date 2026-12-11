@@ -15,7 +15,7 @@ fn the_model_tools_bake_outline_trim_and_scale_the_shapes() {
     assert!(app.work.doc.components.last().unwrap().surface.is_some());
     app.work.doc.components.last_mut().unwrap().visible = false;
     // The outline of the round shape, as a vector.
-    app.selected_comp = Some(1);
+    app.work.selection.component = Some(1);
     let vectors = app.work.doc.vectors.len();
     app.boundary_around_component();
     assert_eq!(app.work.doc.vectors.len(), vectors + 1);
@@ -24,8 +24,8 @@ fn the_model_tools_bake_outline_trim_and_scale_the_shapes() {
     assert!((hi[0] - lo[0] - 4.4).abs() < 0.3, "about the disc's 4.4 across: {lo:?} {hi:?}");
     // Emptied outside a small square in its middle.
     let square = app.work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 6.0], 1.0, 1.0, 0.0))], Prim::Free);
-    app.selected = vec![square];
-    app.selected_comp = Some(1);
+    app.work.selection.shapes = vec![square];
+    app.work.selection.component = Some(1);
     app.reset_component(false);
     let grid = crate::model3d::relief::component_height(&app.work.doc.components[1], 10.0, 10.0, 40_000);
     assert!(grid.sample(5.0, 6.0) > 0.0, "kept inside");
@@ -45,7 +45,7 @@ fn a_component_is_smoothed_and_baked() {
     h.run();
     let app = h.state_mut();
     // The flat plaque: its sharp edge softens.
-    app.selected_comp = Some(0);
+    app.work.selection.component = Some(0);
     let before = crate::model3d::relief::component_height(&app.work.doc.components[0], 10.0, 10.0, 40_000);
     assert!(app.smooth_component(crate::ui::model::modeltools::SmoothForm { blend: 1.0, keep_empty: true }));
     let after = crate::model3d::relief::component_height(&app.work.doc.components[0], 10.0, 10.0, 40_000);
@@ -53,14 +53,14 @@ fn a_component_is_smoothed_and_baked() {
     assert!(after.sample(near_edge[0], near_edge[1]) < before.sample(near_edge[0], near_edge[1]), "the rim comes down");
     assert!((after.sample(5.0, 5.0) - before.sample(5.0, 5.0)).abs() < 1e-3, "the middle stays");
     // Baking keeps the round shape as it is, as heights of its own.
-    app.selected_comp = Some(1);
+    app.work.selection.component = Some(1);
     let round = crate::model3d::relief::component_height(&app.work.doc.components[1], 10.0, 10.0, 40_000);
     app.bake_component();
     assert!(app.work.doc.components[1].surface.is_some());
     let baked = crate::model3d::relief::component_height(&app.work.doc.components[1], 10.0, 10.0, 40_000);
     assert!((baked.sample(5.0, 6.0) - round.sample(5.0, 6.0)).abs() < 1e-3);
     // With nothing selected, it says so.
-    app.selected_comp = None;
+    app.work.selection.component = None;
     assert!(!app.smooth_component(Default::default()));
     assert!(app.message.is_some());
 }
@@ -71,10 +71,10 @@ fn a_component_bends_inside_an_envelope() {
     h.state_mut().load_sample();
     h.run();
     let app = h.state_mut();
-    app.selected.clear();
-    app.selected_comp = Some(1);
+    app.work.selection.shapes.clear();
+    app.work.selection.component = Some(1);
     app.start_xform(crate::ui::app::Xform::Distort);
-    app.selected_comp = Some(1);
+    app.work.selection.component = Some(1);
     assert!(app.envelope_check(crate::ui::drawing::types::EnvelopeKind::BoundingBox).is_ok());
     let before = crate::model3d::relief::component_height(&app.work.doc.components[1], 10.0, 10.0, 40_000);
     assert!(app.apply_envelope(crate::ui::drawing::types::EnvelopeKind::BoundingBox));
@@ -140,19 +140,19 @@ fn a_component_is_split_in_two_by_a_vector() {
     let (left, right) = ([4.0, 6.0], [6.0, 6.0]);
     assert!(height(app, 1, left) > 0.0 && height(app, 1, right) > 0.0);
     // Without exactly one vector, it says how to choose.
-    app.selected_comp = Some(1);
-    app.selected = Vec::new();
+    app.work.selection.component = Some(1);
+    app.work.selection.shapes = Vec::new();
     app.split_component();
     assert!(app.message.take().is_some());
     assert_eq!(app.work.doc.components.len(), comps);
     // A line that misses it makes nothing.
     let aside = app.work.doc.add_vector(vec![crate::geom::Path { pts: vec![[0.5, 0.5], [0.5, 9.5]], closed: false }], Prim::Free);
-    app.selected = vec![aside];
+    app.work.selection.shapes = vec![aside];
     app.split_component();
     assert!(app.message.take().is_some(), "not two areas");
     // An open line straight across the disc: a left part and a right one.
     let line = app.work.doc.add_vector(vec![crate::geom::Path { pts: vec![[5.0, 2.0], [5.0, 9.9]], closed: false }], Prim::Free);
-    app.selected = vec![line];
+    app.work.selection.shapes = vec![line];
     let before = height(app, 1, left);
     app.split_component();
     assert!(app.message.is_none(), "{:?}", app.message);
@@ -165,8 +165,8 @@ fn a_component_is_split_in_two_by_a_vector() {
     // A closed square: what's inside, then the rest.
     let part = if a > 0.0 { 1 } else { 2 };
     let square = app.work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([4.0, 6.0], 0.8, 0.8, 0.0))], Prim::Free);
-    app.selected = vec![square];
-    app.selected_comp = Some(part);
+    app.work.selection.shapes = vec![square];
+    app.work.selection.component = Some(part);
     app.split_component();
     assert_eq!(app.work.doc.components.len(), comps + 2);
     assert!(height(app, part, [4.0, 6.0]) > 0.0 && height(app, part, [3.2, 6.0]) == 0.0, "inside first");
@@ -183,23 +183,23 @@ fn component_list_takes_the_arrow_and_delete_keys() {
     let mut h = harness();
     h.state_mut().load_sample();
     h.state_mut().left_tab = crate::ui::app::LeftTab::Modeling;
-    h.state_mut().selected.clear();
-    h.state_mut().selected_comp = Some(0);
+    h.state_mut().work.selection.shapes.clear();
+    h.state_mut().work.selection.component = Some(0);
     h.run();
     let count = h.state().work.doc.components.len();
     assert!(count >= 2, "the sample has {count} components");
     h.key_press(egui::Key::ArrowDown);
     h.run();
-    assert_eq!(h.state().selected_comp, Some(1));
+    assert_eq!(h.state().work.selection.component, Some(1));
     h.key_press(egui::Key::ArrowUp);
     h.run();
     h.key_press(egui::Key::ArrowUp);
     h.run();
-    assert_eq!(h.state().selected_comp, Some(0), "it stops at the top");
+    assert_eq!(h.state().work.selection.component, Some(0), "it stops at the top");
     h.key_press(egui::Key::Delete);
     h.run();
     assert_eq!(h.state().work.doc.components.len(), count - 1);
-    assert_eq!(h.state().selected_comp, None);
+    assert_eq!(h.state().work.selection.component, None);
 }
 
 /// Add Zero Plane puts a flat component under the whole model, so a dish cut after it goes
@@ -208,7 +208,7 @@ fn component_list_takes_the_arrow_and_delete_keys() {
 fn a_zero_plane_lets_a_dish_go_into_the_material() {
     let mut h = job_with_square([5.0, 5.0]);
     let id = h.state().work.doc.vectors[0].id;
-    h.state_mut().selected = vec![id];
+    h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().open_shape_form(None);
     let crate::ui::app::LeftForm::Shape(mut f) = h.state().left.clone() else { panic!("the shape form") };
     f.combine = crate::model3d::relief::Combine::Subtract;
@@ -236,7 +236,7 @@ fn a_zero_plane_lets_a_dish_go_into_the_material() {
 fn a_component_repeats_inside_a_shape_as_a_texture() {
     let mut h = job_with_square([2.0, 2.0]);
     let id = h.state().work.doc.vectors[0].id;
-    h.state_mut().selected = vec![id];
+    h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().open_shape_form(None);
     let LeftForm::Shape(f) = h.state().left.clone() else { panic!("the shape form") };
     h.state_mut().add_component(f);
@@ -246,8 +246,8 @@ fn a_component_repeats_inside_a_shape_as_a_texture() {
         .work
         .doc
         .add_vector(vec![crate::geom::Path::closed(vec![[1.0, 4.0], [9.0, 4.0], [9.0, 9.0], [1.0, 9.0]])], Prim::Free);
-    h.state_mut().selected = vec![bound];
-    h.state_mut().selected_comp = Some(0);
+    h.state_mut().work.selection.shapes = vec![bound];
+    h.state_mut().work.selection.component = Some(0);
     h.state_mut().open_texture_area();
     assert!(h.state().model_tools.texture.is_some());
     h.run();
@@ -271,12 +271,12 @@ fn a_component_repeats_inside_a_shape_as_a_texture() {
 fn sculpting_raises_the_model_under_the_brush() {
     let mut h = job_with_square([5.0, 5.0]);
     let id = h.state().work.doc.vectors[0].id;
-    h.state_mut().selected = vec![id];
+    h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().open_shape_form(None);
     let LeftForm::Shape(f) = h.state().left.clone() else { panic!("the shape form") };
     h.state_mut().add_component(f);
     h.state_mut().left = LeftForm::None;
-    h.state_mut().selected_comp = Some(0);
+    h.state_mut().work.selection.component = Some(0);
     h.state_mut().refresh_model();
     let before = h.state().work.model.as_ref().unwrap().sample(5.0, 5.0);
     h.state_mut().open_sculpt();
@@ -318,13 +318,13 @@ fn the_whole_model_is_sculpted() {
 fn emboss_flattens_a_component() {
     let mut h = job_with_square([5.0, 5.0]);
     let id = h.state().work.doc.vectors[0].id;
-    h.state_mut().selected = vec![id];
+    h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().open_shape_form(None);
     let LeftForm::Shape(mut f) = h.state().left.clone() else { panic!("the shape form") };
     f.profile = crate::model3d::relief::Profile::Round;
     h.state_mut().add_component(f);
     h.state_mut().left = LeftForm::None;
-    h.state_mut().selected_comp = Some(0);
+    h.state_mut().work.selection.component = Some(0);
     h.state_mut().refresh_model();
     let tall = h.state().work.model.as_ref().unwrap().max();
     h.state_mut().open_emboss();
@@ -378,7 +378,7 @@ fn a_level_is_clipped_to_a_shape() {
     let a = h.state_mut();
     let prim = Prim::Rect { c: [3.0, 5.0], w: 1.0, h: 1.0, corner: 0.0 };
     let id = a.work.doc.add_vector(prim.paths(), prim);
-    a.selected = vec![id];
+    a.work.selection.shapes = vec![id];
     a.view3d = true;
     h.run();
     let at = h.get_by_label("Level 1").rect().center();
@@ -398,7 +398,7 @@ fn a_level_is_clipped_to_a_shape() {
 #[test]
 fn what_is_under_a_plane_is_replaced() {
     let mut h = two_components();
-    h.state_mut().selected_comp = Some(1);
+    h.state_mut().work.selection.component = Some(1);
     h.state_mut().open_replace_below();
     h.state_mut().replace_below.as_mut().unwrap().plane = 0.1;
     h.state_mut().replace_below_now();

@@ -132,7 +132,7 @@ impl App {
     }
 
     pub(crate) fn dialog_export(&mut self) {
-        let paths = if self.selected.is_empty() {
+        let paths = if self.work.selection.shapes.is_empty() {
             self.work.doc.vectors.iter().filter(|v| !v.construction).flat_map(|v| v.paths.iter().cloned()).collect::<Vec<Path>>()
         } else {
             self.selected_paths()

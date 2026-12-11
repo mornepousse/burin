@@ -9,7 +9,7 @@ use crate::ui::ui_tests::new_job as app;
 
 fn add(a: &mut App, paths: Vec<Path>) -> u64 {
     let id = a.work.doc.add_vector(paths, Prim::Free);
-    a.selected.push(id);
+    a.work.selection.shapes.push(id);
     id
 }
 
@@ -96,7 +96,7 @@ fn array_and_circular_copies_with_grouping_and_angles() {
     a.apply_xform();
     assert_eq!(a.work.doc.vectors.len(), 1, "the shape and its copies are in one group");
     assert_eq!(a.work.doc.vectors[0].members.len(), 4);
-    assert_eq!(a.selected, [a.work.doc.vectors[0].id]);
+    assert_eq!(a.work.selection.shapes, [a.work.doc.vectors[0].id]);
     let undo = a.work.undo.len();
     a.ungroup_selected();
     assert_eq!(a.work.undo.len(), undo + 1);
@@ -117,7 +117,7 @@ fn a_copied_circle_is_still_a_circle_unless_it_was_changed() {
     let mut a = app();
     let c = [1.0, 1.0];
     let id = a.work.doc.add_vector(vec![Path::closed(circle(c, 0.5))], Prim::Circle { c, r: 0.5 });
-    a.selected = vec![id];
+    a.work.selection.shapes = vec![id];
     let mut f = XformForm::new(Xform::BlockCopy, &a.work.doc.job);
     (f.rows, f.cols, f.use_offset, f.dx, f.dy) = (1, 2, true, 3.0, 0.0);
     a.left = LeftForm::Xform(f);
@@ -281,7 +281,7 @@ fn trim_stops_at_what_can_be_seen() {
     a.work.doc.vectors.iter_mut().find(|v| v.id == hidden).unwrap().layer = 1;
     // A T: a line whose end sits on the first one.
     add(&mut a, vec![Path::open(vec![[1.5, 10.0], [1.5, 5.0]])]);
-    a.selected.clear();
+    a.work.selection.shapes.clear();
     assert!(a.trim_at([8.0, 5.0], 0.2, false));
     let first = &a.work.doc.vectors[0];
     let right = first.paths.iter().flat_map(|p| p.pts.iter().map(|q| q[0])).fold(0.0, f64::max);
@@ -326,7 +326,7 @@ fn validator_finds_and_fixes_problems() {
     add(&mut a, vec![Path::open(vec![[1.5, -1.0], [1.5, 1.0]])]);
     add(&mut a, vec![Path::open(vec![[5.0, 5.0], [6.0, 5.0]])]);
     add(&mut a, vec![Path::open(vec![[6.0, 5.0], [5.0, 5.0]])]);
-    a.selected.clear();
+    a.work.selection.shapes.clear();
     a.validate();
     let count = |k| a.issues.iter().filter(|i| i.kind == k).count();
     assert_eq!(count(IssueKind::ZeroLength), 1);
@@ -375,7 +375,7 @@ fn text_follows_the_curve() {
     let prim = Prim::Text { at: [0.0, 0.0], height: 0.5, text: "AB".into(), style: Default::default() };
     let t = a.work.doc.add_vector(prim.paths(), prim);
     let c = a.work.doc.add_vector(vec![Path::open(vec![[0.0, 3.0], [10.0, 3.0]])], Prim::Free);
-    a.selected = vec![t, c];
+    a.work.selection.shapes = vec![t, c];
     let mut f = XformForm::new(Xform::TextOnCurve, &a.work.doc.job);
     f.anchor = Datum::Centre;
     f.distance = 0.0;
@@ -427,7 +427,7 @@ fn the_edit_key_opens_the_tool_the_shape_was_drawn_with() {
     let mut a = app();
     let star = Prim::Star { c: [3.0, 3.0], outer: 2.0, inner: 1.0, points: 5 };
     let id = a.work.doc.add_vector(star.paths(), star);
-    a.selected = vec![id];
+    a.work.selection.shapes = vec![id];
     assert!(a.edit_selected_shape());
     let LeftForm::Draw(f) = &a.left else { panic!("no form") };
     assert_eq!((f.kind, f.editing, f.sides), (DrawKind::Star, Some(id), 5));
@@ -437,7 +437,7 @@ fn the_edit_key_opens_the_tool_the_shape_was_drawn_with() {
 fn the_edit_key_knows_an_imported_circle() {
     let mut a = app();
     let id = a.work.doc.add_vector(vec![geom::Path::closed(geom::circle([4.0, 4.0], 1.0))], Prim::Free);
-    a.selected = vec![id];
+    a.work.selection.shapes = vec![id];
     assert!(a.edit_selected_shape());
     let LeftForm::Draw(f) = &a.left else { panic!("no form") };
     assert_eq!((f.kind, f.editing), (DrawKind::Circle, Some(id)));
@@ -448,7 +448,7 @@ fn the_edit_key_knows_an_imported_circle() {
 fn the_edit_key_leaves_a_free_line_alone() {
     let mut a = app();
     let id = a.work.doc.add_vector(vec![geom::Path::open(vec![[0.0, 0.0], [1.0, 2.0]])], Prim::Free);
-    a.selected = vec![id];
+    a.work.selection.shapes = vec![id];
     assert!(!a.edit_selected_shape());
     assert!(matches!(a.left, LeftForm::None));
 }

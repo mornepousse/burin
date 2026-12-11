@@ -19,14 +19,15 @@ pub(crate) const DISTORT_COMPONENT_COMMAND: u32 = 33265;
 impl App {
     /// Which shapes are distorted and which are the curves, in the order they were clicked.
     fn envelope_parts(&self, kind: EnvelopeKind) -> Result<(Vec<u64>, Vec<u64>), String> {
-        let order: Vec<u64> = self.selected.iter().copied().filter(|id| self.work.doc.vectors.iter().any(|v| v.id == *id)).collect();
+        let order: Vec<u64> =
+            self.work.selection.shapes.iter().copied().filter(|id| self.work.doc.vectors.iter().any(|v| v.id == *id)).collect();
         let curves_wanted = match kind {
             EnvelopeKind::BoundingBox => 0,
             EnvelopeKind::OneCurve => 1,
             EnvelopeKind::TwoCurves => 2,
         };
         // A selected component with only the curves chosen: the component is what bends.
-        let component = self.selected_comp.filter(|i| *i < self.work.doc.components.len());
+        let component = self.work.selection.component.filter(|i| *i < self.work.doc.components.len());
         if order.len() == curves_wanted && component.is_some() {
             for id in &order {
                 let Some(v) = self.work.doc.vectors.iter().find(|v| v.id == *id) else { continue };
@@ -73,7 +74,7 @@ impl App {
                 return false;
             }
         };
-        let component = if objects.is_empty() { self.selected_comp.map(|i| (i, self.component_grid(i))) } else { None };
+        let component = if objects.is_empty() { self.work.selection.component.map(|i| (i, self.component_grid(i))) } else { None };
         let bounds = match &component {
             Some((_, g)) => raised_bounds(g),
             None => geom::bbox(self.work.doc.vectors.iter().filter(|v| objects.contains(&v.id)).flat_map(|v| v.paths.iter())),
@@ -100,7 +101,7 @@ impl App {
             a.envelope = Some(envelope);
             a.redraw_envelope();
         });
-        self.selected = objects;
+        self.work.selection.shapes = objects;
         self.status = crate::i18n::tr("Distortion applied.").into();
         true
     }
@@ -144,7 +145,7 @@ impl App {
             let warped = env.warp(before);
             if *i < self.work.doc.components.len() && crate::ui::model::modeltools::surface_from(&warped).is_some() {
                 self.replace_heights(*i, &warped);
-                self.selected_comp = Some(*i);
+                self.work.selection.component = Some(*i);
             }
         }
         for (id, paths) in &env.orig {

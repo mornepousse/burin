@@ -46,7 +46,7 @@ impl App {
 
     /// The top of the list: showing or hiding everything, and moving the chosen component.
     fn component_list_head(&mut self, ui: &mut Ui) {
-        let comp = self.selected_comp.is_some();
+        let comp = self.work.selection.component.is_some();
         ui.horizontal(|ui| {
             let mut all = !self.work.doc.components.is_empty() && self.work.doc.components.iter().all(|c| c.visible);
             if ui.checkbox(&mut all, "").on_hover_text(tr("Show or hide all components")).changed() {
@@ -90,7 +90,7 @@ impl App {
         match wanted {
             Some(Wanted::Move(i, before, level, copy)) => self.put_component(i, before, level, copy),
             Some(Wanted::Edit(i)) => {
-                self.selected_comp = Some(i);
+                self.work.selection.component = Some(i);
                 self.open_shape_form(Some(i));
             }
             Some(Wanted::Copy(i)) => self.copy_component(i),
@@ -98,19 +98,19 @@ impl App {
             Some(Wanted::Face(i, only)) => self.put_component_on_face(i, only),
             Some(Wanted::Reread(i)) => self.read_model_again(i),
             Some(Wanted::Below(i)) => {
-                self.selected_comp = Some(i);
+                self.work.selection.component = Some(i);
                 self.open_replace_below();
             }
             Some(Wanted::Bake(i)) => {
-                self.selected_comp = Some(i);
+                self.work.selection.component = Some(i);
                 self.bake_component();
             }
             Some(Wanted::Outline(i)) => {
-                self.selected_comp = Some(i);
+                self.work.selection.component = Some(i);
                 self.boundary_around_component();
             }
             Some(Wanted::Delete(i)) => {
-                self.selected_comp = Some(i);
+                self.work.selection.component = Some(i);
                 self.delete_component();
             }
             Some(Wanted::Level(k, wish)) => self.change_level(k, wish),

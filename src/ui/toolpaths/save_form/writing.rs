@@ -115,7 +115,7 @@ impl App {
         // The choices are kept when a save is asked for, not as they're ticked.
         crate::ui::pieces::save_one_file(self.output.one_file);
         self.output_choices().save();
-        let only = if self.output.one_file { None } else { self.selected_tp };
+        let only = if self.output.one_file { None } else { self.work.selection.toolpath };
         if let Some(piece) = self.save_piece {
             self.save_piece_dialog(piece, only);
             return;

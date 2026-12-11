@@ -176,7 +176,7 @@ fn apply_adds_vectors_and_undo_takes_them_away() {
     assert_eq!(f.ticked, vec![true, false], "black is traced, the white background isn't");
     assert_eq!(a.apply_trace(&f), 1);
     assert_eq!(a.work.doc.vectors.len(), 1);
-    assert_eq!(a.selected.len(), 1);
+    assert_eq!(a.work.selection.shapes.len(), 1);
     a.do_undo();
     assert!(a.work.doc.vectors.is_empty());
     f.ticked = vec![false, false];
@@ -247,7 +247,7 @@ fn the_3d_model_is_carved_as_a_drawing_and_follows_the_model() {
     let (w, h) = (a.work.doc.job.width, a.work.doc.job.height);
     let dome = |a: &mut App, at: f64| {
         let id = a.work.doc.add_vector(vec![Path::closed(crate::geom::circle([at, h / 2.0], h / 6.0))], crate::project::Prim::Free);
-        a.selected = vec![id];
+        a.work.selection.shapes = vec![id];
         a.add_component(crate::ui::app::ShapeForm {
             profile: crate::model3d::relief::Profile::Round,
             height: 0.3,
@@ -256,7 +256,7 @@ fn the_3d_model_is_carved_as_a_drawing_and_follows_the_model() {
             shaping: Default::default(),
             editing: None,
         });
-        a.selected.clear();
+        a.work.selection.shapes.clear();
     };
     dome(&mut a, w / 4.0);
     assert!(!a.work.doc.components.is_empty());

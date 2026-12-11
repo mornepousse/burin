@@ -193,7 +193,7 @@ fn a_models_file_is_read_again_the_same_way() {
     let LeftForm::Relief(f) = a.left.clone() else { panic!("the form is open") };
     assert!(f.file.up == Up::Front && (f.width - 8.0).abs() < 1e-6 && (f.height - 8.0).abs() < 1e-6);
     // Once its heights are worked on, it isn't the file's any more.
-    a.selected_comp = Some(0);
+    a.work.selection.component = Some(0);
     a.bake_component();
     assert!(a.work.doc.components[0].file.is_none());
     std::fs::remove_file(&file).unwrap();

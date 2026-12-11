@@ -52,7 +52,7 @@ fn a_vector_is_spun_into_a_component() {
     let mut h = job_with_square([5.0, 5.0]);
     let app = h.state_mut();
     let arc = app.work.doc.add_vector(vec![crate::geom::Path { pts: vec![[2.0, 2.0], [3.0, 2.4], [4.0, 2.0]], closed: false }], Prim::Free);
-    app.selected = vec![arc];
+    app.work.selection.shapes = vec![arc];
     app.open_turn_spin();
     assert!(app.model_tools.turn.is_some());
     let form = crate::ui::model::modeltools::TurnForm { turn: false, scale_to_height: true, height: 0.3 };
@@ -61,7 +61,7 @@ fn a_vector_is_spun_into_a_component() {
     assert_eq!(app.work.doc.components.len(), comps + 1);
     let c = app.work.doc.components.last().unwrap();
     assert!((c.height - 0.3).abs() < 1e-3, "scaled to the height asked: {}", c.height);
-    app.selected.clear();
+    app.work.selection.shapes.clear();
     assert!(!app.turn_spin(form));
     assert!(app.message.is_some());
 }
@@ -160,7 +160,7 @@ fn two_rails_and_a_section_make_a_component() {
     let a = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[1.0, 2.0], [9.0, 2.0]])], Prim::Free);
     let b = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[1.0, 4.0], [9.0, 4.0]])], Prim::Free);
     let arch = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[0.0, 0.0], [0.5, 0.3], [1.0, 0.0]])], Prim::Free);
-    h.state_mut().selected = vec![a, b, arch];
+    h.state_mut().work.selection.shapes = vec![a, b, arch];
     h.state_mut().open_two_rail_sweep();
     let form = h.state().model_tools.sweep.clone().unwrap();
     assert_eq!(form.rails, vec![a, b]);
@@ -182,7 +182,7 @@ fn a_section_extruded_along_a_rail_makes_a_component() {
     let mut h = job_with_square([5.0, 5.0]);
     let rail = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[1.0, 2.0], [9.0, 2.0]])], Prim::Free);
     let bump = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[0.0, 0.0], [0.5, 0.3], [1.0, 0.0]])], Prim::Free);
-    h.state_mut().selected = vec![rail, bump];
+    h.state_mut().work.selection.shapes = vec![rail, bump];
     h.state_mut().open_extrude();
     let form = h.state().model_tools.extrude.clone().unwrap();
     assert_eq!((form.rails.clone(), form.sections.clone()), (vec![rail], vec![bump]));
@@ -233,9 +233,9 @@ fn the_chosen_component_is_extruded_along_a_rail() {
         ..Default::default()
     });
     let rail = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[1.0, 2.0], [9.0, 2.0]])], Prim::Free);
-    h.state_mut().selected = vec![rail];
+    h.state_mut().work.selection.shapes = vec![rail];
     h.state_mut().open_extrude();
-    h.state_mut().selected_comp = Some(bead);
+    h.state_mut().work.selection.component = Some(bead);
     h.run();
     click(&mut h, "Apply");
     assert_eq!(h.state().work.doc.components.len(), bead + 2);
@@ -272,7 +272,7 @@ fn two_rail_sweep_sweeps_every_pair_of_rails() {
 #[test]
 fn a_vector_texture_fills_the_material_or_the_chosen_shape() {
     let mut h = job_with_square([5.0, 5.0]);
-    h.state_mut().selected.clear();
+    h.state_mut().work.selection.shapes.clear();
     h.state_mut().start_xform(crate::ui::app::Xform::WaveTexture);
     h.run();
     let shown = h.state().wave_preview.as_ref().map_or(0, |p| p.1.len());
@@ -328,7 +328,7 @@ fn a_3d_shape_is_made_at_once_and_pulled_by_its_handles() {
 fn a_drawn_line_gives_a_3d_shape_its_section() {
     let (mut h, id) = job_with_shape(Prim::Circle { c: [5.0, 5.0], r: 2.0 });
     let line = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[8.0, 1.0], [8.5, 2.0], [9.0, 1.5]])], Prim::Free);
-    h.state_mut().selected = vec![id, line];
+    h.state_mut().work.selection.shapes = vec![id, line];
     h.run();
     click(&mut h, "3D Model");
     click(&mut h, "Own shape");

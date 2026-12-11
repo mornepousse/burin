@@ -74,7 +74,7 @@ pub(in crate::ui) fn invented_picture() -> image::GrayImage {
 pub(super) fn circle(app: &mut App) {
     let (c, r) = ([4.3034, 5.9983], 1.2);
     let id = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
-    app.selected = vec![id];
+    app.work.selection.shapes = vec![id];
 }
 
 /// A small made-up picture for checking the trace screen.

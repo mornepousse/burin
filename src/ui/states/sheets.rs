@@ -26,7 +26,7 @@ pub(super) fn nestshape(app: &mut App) {
             app.work.doc.add_vector(vec![geom::Path::closed(geom::circle(c, 1.0)), geom::Path::closed(geom::circle(c, 0.6))], Prim::Free),
         );
     }
-    app.selected = ids;
+    app.work.selection.shapes = ids;
     app.start_xform(app::Xform::Nest);
     if let LeftForm::Xform(f) = &mut app.left {
         f.by_shape = true;
@@ -43,7 +43,7 @@ pub(super) fn nestfill(app: &mut App) {
     let mut ids = vec![app.work.doc.add_vector(frame, Prim::Free)];
     ids.push(app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([8.0, 2.0], 0.6))], Prim::Free));
     app.work.doc.nest_fill.insert(ids[1]);
-    app.selected = ids;
+    app.work.selection.shapes = ids;
     app.start_xform(app::Xform::Nest);
 }
 
@@ -64,7 +64,7 @@ pub(super) fn nestoutline(app: &mut App) {
         })
         .collect();
     ids.push(app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 4.0], 3.6))], Prim::Free));
-    app.selected = ids;
+    app.work.selection.shapes = ids;
     app.start_xform(app::Xform::Nest);
     if let LeftForm::Xform(f) = &mut app.left {
         f.into_boundary = true;
@@ -86,7 +86,7 @@ pub(super) fn partinpart(app: &mut App) {
     for k in 0..9 {
         ids.push(app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([1.0 + k as f64 * 1.0, 2.0], 0.45))], Prim::Free));
     }
-    app.selected = ids;
+    app.work.selection.shapes = ids;
     app.start_xform(app::Xform::Nest);
     if let LeftForm::Xform(f) = &mut app.left {
         f.part_in_part = true;
@@ -101,7 +101,7 @@ pub(super) fn nestturn(app: &mut App) {
     let ids: Vec<u64> = (0..3)
         .map(|k| app.work.doc.add_vector(vec![geom::Path::closed(geom::rect([2.0 + k as f64 * 1.5, 2.5], 1.0, 6.0, 0.0))], Prim::Free))
         .collect();
-    app.selected = ids;
+    app.work.selection.shapes = ids;
     app.start_xform(app::Xform::Nest);
     if let LeftForm::Xform(f) = &mut app.left {
         f.nest_turn = true;
@@ -118,7 +118,7 @@ pub(super) fn nestsheets(app: &mut App) {
         let c = [1.0 + (k % 4) as f64 * 0.5, 1.0 + (k / 4) as f64 * 0.5];
         ids.push(app.work.doc.add_vector(vec![geom::Path::closed(geom::rect(c, 3.0, 3.0, 0.0))], Prim::Free));
     }
-    app.selected = ids;
+    app.work.selection.shapes = ids;
     app.start_xform(app::Xform::Nest);
     app.apply_xform();
     app.left = LeftForm::None;
@@ -145,7 +145,7 @@ pub(super) fn sheets(app: &mut App) {
             .doc
             .add_vector(vec![geom::Path::closed(geom::rect([(2.5 + 3.5 * i as f64) * k, 4.5 * k], 2.0 * k, 2.0 * k, 0.0))], Prim::Free);
     }
-    app.selected.clear();
+    app.work.selection.shapes.clear();
     app.left_tab = app::LeftTab::Layers;
 }
 
@@ -165,7 +165,7 @@ pub(super) fn piece(app: &mut App) {
     }
     let c = [7.5, 3.0];
     app.work.doc.add_vector(vec![geom::Path::closed(geom::circle(c, 1.0))], Prim::Circle { c, r: 1.0 });
-    app.selected = holes.iter().copied().chain([plate]).collect();
+    app.work.selection.shapes = holes.iter().copied().chain([plate]).collect();
     app.make_piece();
-    app.selected = vec![holes[1]];
+    app.work.selection.shapes = vec![holes[1]];
 }

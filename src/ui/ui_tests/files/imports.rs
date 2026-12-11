@@ -19,7 +19,7 @@ fn an_svg_file_comes_in_selected_and_at_its_real_size() {
     h.state_mut().import_drawing(&file).unwrap();
     h.run();
     assert_eq!(h.state().work.doc.vectors.len(), 1);
-    assert_eq!(h.state().selected.len(), 1);
+    assert_eq!(h.state().work.selection.shapes.len(), 1);
     assert_eq!(h.state().work.undo.len(), steps + 1);
     let (lo, hi) = crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap();
     assert!((hi[0] - lo[0] - 1.0).abs() < 1e-6 && (lo[1] - 0.5).abs() < 1e-6, "{lo:?} {hi:?}");
@@ -155,7 +155,7 @@ fn another_programs_machine_file_comes_in_as_a_toolpath_that_stays_as_it_is() {
     let zero = h.state().work.doc.job.origin();
     assert!((cut[1][0] - (50.8 + zero[0])).abs() < 1e-9, "inches turned to millimetres: {cut:?}");
     assert!(h.state().status.contains("Check its tool"));
-    h.state_mut().selected_tp = Some(h.state().work.doc.toolpaths.len() - 1);
+    h.state_mut().work.selection.toolpath = Some(h.state().work.doc.toolpaths.len() - 1);
     h.state_mut().edit_toolpath();
     assert!(h.state().message.as_ref().unwrap().contains("another program"));
     h.state_mut().message = None;
@@ -245,7 +245,7 @@ fn copies_with_variables_step_and_fill_from_data() {
     let label = Prim::Text { at: [15.0, 10.0], height: 3.0, text: "##nom## {a}".into(), style: Default::default() };
     let text = h.state_mut().work.doc.add_vector(label.paths(), label);
     h.state_mut().left = LeftForm::None;
-    h.state_mut().selected = vec![rect, text];
+    h.state_mut().work.selection.shapes = vec![rect, text];
     h.state_mut().open_var_copy();
     {
         let f = h.state_mut().var_copy.as_mut().unwrap();

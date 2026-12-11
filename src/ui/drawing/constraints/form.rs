@@ -13,7 +13,7 @@ impl App {
     /// Switches the picked and selected shapes between normal and construction geometry.
     pub(in crate::ui::drawing) fn set_construction(&mut self, on: bool) {
         let mut ids: Vec<u64> = self.rules.picks.iter().map(|e| e.vector()).collect();
-        ids.extend(self.selected.iter().copied());
+        ids.extend(self.work.selection.shapes.iter().copied());
         if ids.is_empty() {
             self.status = crate::i18n::tr("Pick the shapes to change first.").into();
             return;
@@ -289,7 +289,7 @@ impl App {
     /// The line kinds, and drawing new shapes as construction.
     fn line_type_row(&mut self, ui: &mut egui::Ui) {
         icon_caps(ui, Icon::RConstruction, crate::i18n::tr("Line Type"));
-        let some = !self.rules.picks.is_empty() || !self.selected.is_empty();
+        let some = !self.rules.picks.is_empty() || !self.work.selection.shapes.is_empty();
         ui.horizontal(|ui| {
             ui.add_enabled_ui(some, |ui| {
                 if pic_button(ui, Pic::LineSolid, crate::i18n::tr("Normal")).clicked() {

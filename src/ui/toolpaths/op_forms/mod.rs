@@ -131,11 +131,16 @@ impl App {
                     crate::ui::icon_caps(ui, Icon::Select, crate::i18n::tr("Shapes to cut"));
                 }
                 ui.label(
-                    RichText::new(tn!(self.selected.len(), "{} shape picked", "{} shapes picked", self.selected.len()))
-                        .color(theme::MUTED()),
+                    RichText::new(tn!(
+                        self.work.selection.shapes.len(),
+                        "{} shape picked",
+                        "{} shapes picked",
+                        self.work.selection.shapes.len()
+                    ))
+                    .color(theme::MUTED()),
                 );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let some = !self.selected.is_empty();
+                    let some = !self.work.selection.shapes.is_empty();
                     if icon_button(ui, Icon::Bulk, crate::i18n::tr("Pick by groups of shapes alike"), true, open).clicked() {
                         open = !open;
                     }
@@ -163,7 +168,7 @@ impl App {
         let adding = ui.input(|i| i.modifiers.shift || i.modifiers.command);
         egui::ScrollArea::vertical().max_height(160.0).id_salt("op_shape_groups_list").show(ui, |ui| {
             for g in &groups {
-                let all = g.ids.iter().all(|id| self.selected.contains(id));
+                let all = g.ids.iter().all(|id| self.work.selection.shapes.contains(id));
                 let text = format!("{} x  {}", g.ids.len(), g.class.describe(unit));
                 let icon = match g.class {
                     Class::Circle { .. } => Icon::Circle,
@@ -179,13 +184,13 @@ impl App {
                     .inner;
                 if picked {
                     if !adding {
-                        self.selected = g.ids.clone();
+                        self.work.selection.shapes = g.ids.clone();
                     } else if all {
-                        self.selected.retain(|id| !g.ids.contains(id));
+                        self.work.selection.shapes.retain(|id| !g.ids.contains(id));
                     } else {
                         for id in &g.ids {
-                            if !self.selected.contains(id) {
-                                self.selected.push(*id);
+                            if !self.work.selection.shapes.contains(id) {
+                                self.work.selection.shapes.push(*id);
                             }
                         }
                     }
@@ -201,7 +206,12 @@ impl App {
                 ui.horizontal_wrapped(|ui| {
                     let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
                     crate::ui::icons::paint(ui.painter(), r, Icon::Select, true);
-                    ui.label(tn!(self.selected.len(), "Shapes: {} selected", "Shapes: {} selected", self.selected.len()));
+                    ui.label(tn!(
+                        self.work.selection.shapes.len(),
+                        "Shapes: {} selected",
+                        "Shapes: {} selected",
+                        self.work.selection.shapes.len()
+                    ));
                     if crate::ui::worded_button(ui, true, Icon::Similar, crate::i18n::tr("Pick by kind..."))
                         .on_hover_text(crate::i18n::tr("Selects shapes by kind, size and layer"))
                         .clicked()
@@ -210,7 +220,7 @@ impl App {
                     }
                 });
             } else {
-                note(ui, &tf!("Selected vectors: {}", self.selected.len()));
+                note(ui, &tf!("Selected vectors: {}", self.work.selection.shapes.len()));
             }
             let is_3d = op.kind.uses_model();
             if !is_3d && op.kind != OpKind::Moulding && op.kind != OpKind::Engrave {

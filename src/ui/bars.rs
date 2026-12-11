@@ -77,7 +77,7 @@ impl App {
 
     /// What is wanted from anywhere: the file, undo, the clipboard, and the job itself.
     fn quick_actions(&mut self, ui: &mut Ui) {
-        let some = !self.selected.is_empty();
+        let some = !self.work.selection.shapes.is_empty();
         // The job's size stays on the far right, however little room is left.
         let job = self.work.doc.job.clone();
         let text = format!(
@@ -243,7 +243,7 @@ impl App {
                 .doc
                 .vectors
                 .iter()
-                .find(|v| self.selected.contains(&v.id))
+                .find(|v| self.work.selection.shapes.contains(&v.id))
                 .and_then(|v| self.work.doc.layers.get(v.layer))
                 .map_or("", |l| l.name.as_str());
             p.text(

@@ -19,7 +19,7 @@ impl App {
         }
         let to = to.min(self.work.doc.components.len());
         self.work.doc.components.insert(to, c);
-        self.selected_comp = Some(to);
+        self.work.selection.component = Some(to);
         self.model_changed();
     }
 
@@ -32,14 +32,14 @@ impl App {
 
     /// Moves the chosen component up or down, among those of its level.
     pub(super) fn move_component(&mut self, by: i32) {
-        let Some(i) = self.selected_comp.filter(|i| *i < self.work.doc.components.len()) else { return };
+        let Some(i) = self.work.selection.component.filter(|i| *i < self.work.doc.components.len()) else { return };
         let level = |i: usize| levels::level_of(&self.work.doc.components[i], &self.work.doc.levels);
         let beside = |j: &usize| level(*j) == level(i);
         let found = if by < 0 { (0..i).rev().find(beside) } else { (i + 1..self.work.doc.components.len()).find(beside) };
         let Some(j) = found else { return };
         self.checkpoint();
         self.work.doc.components.swap(i, j);
-        self.selected_comp = Some(j);
+        self.work.selection.component = Some(j);
         self.model_changed();
     }
 }

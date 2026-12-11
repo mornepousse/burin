@@ -37,7 +37,7 @@ impl App {
             ui.horizontal(|ui| {
                 let (r, _) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
                 icons::paint(ui.painter(), r, Icon::Select, true);
-                ui.label(tf!("Selected shapes: {}", self.selected.len()));
+                ui.label(tf!("Selected shapes: {}", self.work.selection.shapes.len()));
             });
         }
         self.left = LeftForm::Shape(f.clone());

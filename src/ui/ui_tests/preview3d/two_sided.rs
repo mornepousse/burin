@@ -19,7 +19,7 @@ fn a_two_sided_job_keeps_each_side_apart() {
     // Select all takes only the bottom side's shape.
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
     h.run();
-    assert_eq!(h.state().selected, vec![bottom]);
+    assert_eq!(h.state().work.selection.shapes, vec![bottom]);
     // A toolpath made now is the bottom side's, and is listed only there.
     h.state_mut().right_open = true;
     h.state_mut().start_op(crate::cam::toolpath::OpKind::Profile);
@@ -31,12 +31,12 @@ fn a_two_sided_job_keeps_each_side_apart() {
     h.key_press(egui::Key::Num1);
     h.run();
     assert_eq!(h.state().work.doc.active_face, 0);
-    assert!(h.state().selected.is_empty(), "changing side drops the selection");
+    assert!(h.state().work.selection.shapes.is_empty(), "changing side drops the selection");
     assert!(h.query_by_label("Toolpaths (Top)").is_some());
     assert!(!h.state().work.doc.toolpaths.iter().any(|t| h.state().work.doc.side().has_toolpath(t)), "the top side has none");
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
     h.run();
-    assert_eq!(h.state().selected, vec![top]);
+    assert_eq!(h.state().work.selection.shapes, vec![top]);
     // Turning the block the other way puts the bottom side's shapes half a turn round the middle.
     h.state_mut().change_flip_direction();
     assert!(h.state().work.doc.job.flip_around_y);
@@ -60,7 +60,7 @@ fn what_is_copied_to_the_other_face_lies_behind() {
     h.state_mut().work.doc.job.two_sided = true;
     h.state_mut().work.doc.job.flip_around_y = true;
     let id = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([2.0, 3.0], 1.0))], Prim::Free);
-    h.state_mut().selected = vec![id];
+    h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().copy_to_other_face();
     let copy = h.state().work.doc.vectors.last().unwrap();
     let (lo, hi) = crate::geom::bbox(&copy.paths).unwrap();
@@ -80,7 +80,7 @@ fn what_is_copied_to_the_other_face_lies_behind() {
     assert!(at(&mut h, 3.0) == 0.0 && (at(&mut h, 7.0) - 0.3).abs() < 1e-3);
     // A 3D shape with heights of its own is turned over the same way.
     let a = h.state_mut();
-    a.selected_comp = Some(1);
+    a.work.selection.component = Some(1);
     a.bake_component();
     a.copy_component_to_other_face(1);
     a.work.doc.components[2].visible = false;

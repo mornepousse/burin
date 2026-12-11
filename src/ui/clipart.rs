@@ -20,7 +20,7 @@ impl App {
         }
         self.checkpoint();
         let id = self.work.doc.add_vector(paths, Prim::Free);
-        self.selected = vec![id];
+        self.work.selection.shapes = vec![id];
         self.tool = Tool2::Select;
         self.view3d = false;
     }

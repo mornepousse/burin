@@ -75,11 +75,11 @@ impl App {
             self.work.doc.layers.push(Layer::named(&tf!("Layer {n}")));
             self.work.doc.active_layer = n - 1;
         }
-        let some = !self.selected.is_empty();
+        let some = !self.work.selection.shapes.is_empty();
         if ui.add_enabled(some, egui::Button::new(tr("Move Selection to Active Layer"))).clicked() {
             self.checkpoint();
             let layer = self.work.doc.active_layer;
-            for v in self.work.doc.vectors.iter_mut().filter(|v| self.selected.contains(&v.id)) {
+            for v in self.work.doc.vectors.iter_mut().filter(|v| self.work.selection.shapes.contains(&v.id)) {
                 v.layer = layer;
             }
         }
@@ -109,8 +109,9 @@ impl App {
             Some(Wanted::Move(from, to)) => self.move_layer(from, to),
             Some(Wanted::Duplicate(i)) => self.duplicate_layer(i),
             Some(Wanted::Choose(i)) => {
-                self.selected = self.work.doc.vectors.iter().filter(|v| v.layer == i && self.can_be_selected(v)).map(|v| v.id).collect();
-                self.handles_on = None;
+                self.work.selection.shapes =
+                    self.work.doc.vectors.iter().filter(|v| v.layer == i && self.can_be_selected(v)).map(|v| v.id).collect();
+                self.work.selection.handles_on = None;
             }
             Some(Wanted::Remove(i)) => self.remove_layer(i),
             Some(Wanted::Delete(which)) => self.delete_layers(&which),
@@ -165,7 +166,7 @@ impl App {
             self.work.doc.layers[i].locked = !locked;
             if !locked {
                 let in_layer: Vec<u64> = self.work.doc.vectors.iter().filter(|v| v.layer == i).map(|v| v.id).collect();
-                self.selected.retain(|s| !in_layer.contains(s));
+                self.work.selection.shapes.retain(|s| !in_layer.contains(s));
             }
         }
         lock
@@ -233,7 +234,7 @@ impl App {
         let before = self.work.doc.vectors.len();
         self.work.doc.vectors.retain(|v| !which.contains(&v.layer));
         let left: std::collections::HashSet<u64> = self.work.doc.vectors.iter().map(|v| v.id).collect();
-        self.selected.retain(|id| left.contains(id));
+        self.work.selection.shapes.retain(|id| left.contains(id));
         let mut kept: Vec<usize> = (0..count).filter(|i| !which.contains(i)).collect();
         if kept.is_empty() {
             kept.push(self.work.doc.active_layer.min(count.saturating_sub(1)));
@@ -288,8 +289,8 @@ impl App {
             }
         }
         self.work.doc.active_layer = new;
-        self.selected = copies.iter().filter(|v| self.can_be_selected(v)).map(|v| v.id).collect();
-        self.handles_on = None;
+        self.work.selection.shapes = copies.iter().filter(|v| self.can_be_selected(v)).map(|v| v.id).collect();
+        self.work.selection.handles_on = None;
         self.work.doc.vectors.extend(copies);
     }
 }
@@ -388,7 +389,7 @@ mod tests {
         a.duplicate_layer(1);
         assert_eq!(names(&a)[1..], ["B", "B copy", "C"]);
         assert_eq!(on(&a)[1..], ["B", "B copy"]);
-        assert_eq!(a.selected, [a.work.doc.vectors[2].id]);
+        assert_eq!(a.work.selection.shapes, [a.work.doc.vectors[2].id]);
         assert_ne!(a.work.doc.vectors[1].id, a.work.doc.vectors[2].id);
         assert_eq!(a.work.doc.active_layer, 2);
     }

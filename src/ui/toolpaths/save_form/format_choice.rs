@@ -133,7 +133,7 @@ impl App {
         // The machine in use: the post processor it writes with and what it finds past it.
         if self.machine_in_use().is_some() {
             // What goes in this file: all visible, or the selected toolpath.
-            let problems = self.machine_problems(if self.output.one_file { None } else { self.selected_tp }).len();
+            let problems = self.machine_problems(if self.output.one_file { None } else { self.work.selection.toolpath }).len();
             let mut line = tf!("Written with {}.", self.post_name(self.posts.index));
             if problems > 0 {
                 line = tf!("{} Past the machine: {} (see CNC machines).", line, problems);

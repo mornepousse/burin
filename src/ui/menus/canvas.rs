@@ -11,8 +11,8 @@ impl App {
     /// The right-click menu of the drawing: what the chosen shapes can do, each with its key.
     pub(in crate::ui) fn canvas_menu(&mut self, ui: &mut Ui) {
         let keys = self.keys;
-        let some = !self.selected.is_empty();
-        let many = self.selected.len() >= 2;
+        let some = !self.work.selection.shapes.is_empty();
+        let many = self.work.selection.shapes.len() >= 2;
         let mut chosen = None;
         // The part of a line between the points picked with the node tool.
         let part = (self.tool == Tool2::Nodes).then(|| self.can_change_part());

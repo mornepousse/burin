@@ -16,7 +16,7 @@ fn merging_keeps_each_part_together_in_toolpath_order() {
     assert!(!list[0].visible && !list[1].visible && list[2].visible, "only the merged one still shows");
     assert_eq!(list[2].op.name, "Merged Toolpath 1");
     assert!(list[2].op.merged);
-    assert_eq!(h.state().selected_tp, Some(2));
+    assert_eq!(h.state().work.selection.toolpath, Some(2));
     // Each part's hole, then its outline; no order ticked, so the parts stay as the toolpaths had them.
     assert_eq!(merged_depths(&h), [(2.0, -0.1), (1.0, -0.5), (7.0, -0.1), (6.0, -0.5)]);
     let moves = &h.state().work.doc.toolpaths[2].moves;
@@ -91,7 +91,7 @@ fn a_merged_toolpath_warns_of_rates_and_stays_as_it_is() {
     let moves = h.state().work.doc.toolpaths[2].moves.clone();
 
     // Editing is refused, and calculating everything again leaves it alone.
-    h.state_mut().selected_tp = Some(2);
+    h.state_mut().work.selection.toolpath = Some(2);
     h.state_mut().edit_toolpath();
     assert!(h.state().message.as_ref().unwrap().contains("merged"));
     h.state_mut().message = None;

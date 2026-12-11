@@ -27,10 +27,11 @@ impl App {
         };
         self.checkpoint();
         let plan = NestPlan { set: nest_settings(f, self.nest_resolution()), place: f.nest, by_shape: f.by_shape, turn: f.nest_turn };
-        let mut nesting = Nesting::new(&mut self.work.doc, std::mem::take(&mut self.selected), self.adjust_piece);
+        let mut nesting =
+            Nesting::new(&mut self.work.doc, std::mem::take(&mut self.work.selection.shapes), self.work.selection.adjust_piece);
         let said = nesting.run(&plan, boundary);
         let (selected, model_changed, filled) = (nesting.selected, nesting.model_changed, nesting.filled);
-        self.selected = selected;
+        self.work.selection.shapes = selected;
         self.work.model_dirty |= model_changed;
         if let Some(sheet) = filled {
             self.show_nested(sheet);
@@ -43,10 +44,10 @@ impl App {
     /// Shows the sheet that was filled, what's on it staying chosen.
     fn show_nested(&mut self, sheet: usize) {
         if sheet != self.work.doc.active_sheet as usize {
-            let chosen = std::mem::take(&mut self.selected);
+            let chosen = std::mem::take(&mut self.work.selection.shapes);
             self.show_sheet(sheet);
             let here: Vec<u64> = self.work.doc.vectors.iter().filter(|v| v.sheet as usize == sheet).map(|v| v.id).collect();
-            self.selected = chosen.into_iter().filter(|id| here.contains(id)).collect();
+            self.work.selection.shapes = chosen.into_iter().filter(|id| here.contains(id)).collect();
         }
         self.work.dirty = true;
     }

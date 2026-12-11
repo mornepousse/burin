@@ -51,7 +51,7 @@ impl App {
                 t.group = group;
                 let name = t.op.name.clone();
                 self.work.doc.toolpaths.insert(at, t);
-                self.selected_tp = Some(at);
+                self.work.selection.toolpath = Some(at);
                 self.tidy_toolpath_groups();
                 self.status = tf!("{} moved.", name);
             }
@@ -60,7 +60,7 @@ impl App {
                 let mut t = self.work.doc.toolpaths.remove(src);
                 t.group = None;
                 self.work.doc.toolpaths.push(t);
-                self.selected_tp = Some(self.work.doc.toolpaths.len() - 1);
+                self.work.selection.toolpath = Some(self.work.doc.toolpaths.len() - 1);
                 self.tidy_toolpath_groups();
             }
         }
@@ -69,10 +69,10 @@ impl App {
 
     /// Brings each group's toolpaths together, where its first one is, keeping their order.
     pub(super) fn tidy_toolpath_groups(&mut self) {
-        let selected = self.selected_tp.map(|i| self.work.doc.toolpaths[i].op.name.clone());
+        let selected = self.work.selection.toolpath.map(|i| self.work.doc.toolpaths[i].op.name.clone());
         self.work.doc.toolpath_groups_mut().tidy();
         if let Some(name) = selected {
-            self.selected_tp = self.work.doc.toolpaths.iter().position(|t| t.op.name == name).or(self.selected_tp);
+            self.work.selection.toolpath = self.work.doc.toolpaths.iter().position(|t| t.op.name == name).or(self.work.selection.toolpath);
         }
     }
 
@@ -129,7 +129,7 @@ impl App {
             }
         }
         self.checkpoint();
-        self.selected_tp = Some(self.work.doc.toolpath_groups_mut().put_in(i, name));
+        self.work.selection.toolpath = Some(self.work.doc.toolpath_groups_mut().put_in(i, name));
     }
 
     /// Takes toolpath `i` out of its group, just after the group.
@@ -138,7 +138,7 @@ impl App {
             return;
         }
         self.checkpoint();
-        self.selected_tp = Some(self.work.doc.toolpath_groups_mut().take_out(i));
+        self.work.selection.toolpath = Some(self.work.doc.toolpath_groups_mut().take_out(i));
     }
 
     pub(crate) fn ungroup_toolpaths(&mut self, name: &str) {
@@ -173,7 +173,7 @@ impl App {
         }
         self.checkpoint();
         self.work.doc.toolpath_groups_mut().remove(name);
-        self.selected_tp = (!self.work.doc.toolpaths.is_empty()).then(|| members[0].min(self.work.doc.toolpaths.len() - 1));
+        self.work.selection.toolpath = (!self.work.doc.toolpaths.is_empty()).then(|| members[0].min(self.work.doc.toolpaths.len() - 1));
         self.reset_preview();
         self.status = tn!(members.len(), "{} deleted with its {} toolpath.", "{} deleted with its {} toolpaths.", name, members.len());
     }

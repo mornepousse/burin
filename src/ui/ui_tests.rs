@@ -118,7 +118,7 @@ fn job_with_square(at: [f64; 2]) -> Harness<'static, App> {
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
     let id = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect(at, 2.0, 2.0, 0.0))], Prim::Free);
-    h.state_mut().selected = vec![id];
+    h.state_mut().work.selection.shapes = vec![id];
     h.run();
     h
 }
@@ -127,7 +127,7 @@ fn job_with_square(at: [f64; 2]) -> Harness<'static, App> {
 fn box_setup() -> (Harness<'static, App>, u64, u64) {
     let mut h = job_with_square([5.0, 5.0]);
     h.state_mut().view2d.snap = false;
-    h.state_mut().selected.clear();
+    h.state_mut().work.selection.shapes.clear();
     let square = h.state().work.doc.vectors[0].id;
     let line = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[1.0, 8.0], [9.0, 8.0]])], Prim::Free);
     h.run();
@@ -145,7 +145,7 @@ fn job_with_shape(prim: Prim) -> (Harness<'static, App>, u64) {
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
     let id = h.state_mut().work.doc.add_vector(prim.paths(), prim);
-    h.state_mut().selected = vec![id];
+    h.state_mut().work.selection.shapes = vec![id];
     h.run();
     (h, id)
 }
@@ -209,7 +209,7 @@ fn cut_right_edge(h: &Harness<'static, App>) -> f64 {
 fn profile_of_square() -> (Harness<'static, App>, u64) {
     let mut h = square_with_profile();
     let id = h.state().work.doc.vectors[0].id;
-    h.state_mut().selected_tp = Some(0);
+    h.state_mut().work.selection.toolpath = Some(0);
     h.run();
     (h, id)
 }
@@ -348,7 +348,7 @@ fn sheet_with_a_piece() -> (Harness<'static, App>, u64, u64, u64) {
     let c = [8.0, 8.0];
     let beside =
         h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle(c, 0.25))], Prim::Circle { c, r: 0.25 });
-    h.state_mut().selected = vec![outline, hole];
+    h.state_mut().work.selection.shapes = vec![outline, hole];
     h.run();
     click(&mut h, "Make Piece");
     (h, outline, hole, beside)
@@ -400,15 +400,15 @@ fn box_of(h: &Harness<'static, App>, id: u64) -> ([f64; 2], [f64; 2]) {
 /// A sheet with the piece, its hole drilled and its outline cut.
 fn cut_piece() -> (Harness<'static, App>, u64, u64, u64) {
     let (mut h, outline, hole, beside) = sheet_with_a_piece();
-    h.state_mut().selected = vec![hole];
+    h.state_mut().work.selection.shapes = vec![hole];
     h.state_mut().start_op(toolpath::OpKind::Drill);
     h.state_mut().calculate_op();
-    h.state_mut().selected = vec![outline];
+    h.state_mut().work.selection.shapes = vec![outline];
     h.state_mut().start_op(toolpath::OpKind::Profile);
     h.state_mut().calculate_op();
     h.state_mut().right = RightMode::List;
     h.state_mut().view3d = false;
-    h.state_mut().selected.clear();
+    h.state_mut().work.selection.shapes.clear();
     h.run();
     (h, outline, hole, beside)
 }
@@ -478,7 +478,7 @@ fn a_layer_and_a_toolpath(h: &mut Harness<'static, App>) -> usize {
         face: 0,
         sheet: 0,
     });
-    h.state_mut().selected_tp = Some(0);
+    h.state_mut().work.selection.toolpath = Some(0);
     on
 }
 

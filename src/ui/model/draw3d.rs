@@ -30,7 +30,7 @@ impl App {
         }
         let near = |at: Pos2| (at - p).length() < 8.0;
         self.pick_edge(p).is_some()
-            || self.pick(p).is_some_and(|id| self.selected.contains(&id))
+            || self.pick(p).is_some_and(|id| self.work.selection.shapes.contains(&id))
             || self.handle_rects().iter().any(|(at, _)| near(*at))
             || self.rotate_handles().into_iter().any(near)
             || (!self.rotate_handles().is_empty() && self.rotation_centre().is_some_and(|c| near(self.to_screen(c))))

@@ -43,7 +43,7 @@ impl App {
             );
             ui.horizontal(|ui| {
                 bold(ui, crate::i18n::tr("Selection:"));
-                ui.label(match self.selected.len() {
+                ui.label(match self.work.selection.shapes.len() {
                     0 => crate::i18n::tr("No objects selected").to_string(),
                     n => tn!(n, "{n} object selected", "{n} objects selected"),
                 });
@@ -64,7 +64,7 @@ impl App {
         });
         // The selection follows the filters as they change, once there is one to follow.
         if f != before && (f.open || f.closed) {
-            self.selected = self.work.doc.vectors.filter_ids(&f, tool_dia, self.work.doc.sight());
+            self.work.selection.shapes = self.work.doc.vectors.filter_ids(&f, tool_dia, self.work.doc.sight());
         }
         if close {
             if let RightMode::Op { op, .. } = &mut self.right {

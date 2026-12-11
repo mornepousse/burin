@@ -36,7 +36,7 @@ impl App {
         if !tie {
             return near < old_near;
         }
-        let (new_sel, old_sel) = (self.selected.contains(&id), self.selected.contains(&old_id));
+        let (new_sel, old_sel) = (self.work.selection.shapes.contains(&id), self.work.selection.shapes.contains(&old_id));
         new_sel || !old_sel
     }
 

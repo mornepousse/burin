@@ -38,7 +38,7 @@ impl App {
         }
         match self.view2d.drag {
             Drag::Node { id, path, index, .. } => Pins { node: Some((id, path, index)), ..Pins::default() },
-            _ => Pins { vectors: self.selected.clone(), ..Pins::default() },
+            _ => Pins { vectors: self.work.selection.shapes.clone(), ..Pins::default() },
         }
     }
 

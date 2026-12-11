@@ -105,7 +105,7 @@ impl App {
                     }
                 }
                 for (k, a) in anchors.iter().enumerate() {
-                    let picked = self.picked_nodes.contains(&(v.id, k));
+                    let picked = self.work.selection.picked_nodes.contains(&(v.id, k));
                     self.paint_anchor(painter, a, picked, blue);
                 }
                 continue;

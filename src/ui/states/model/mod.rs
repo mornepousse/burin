@@ -14,7 +14,7 @@ pub(super) use photo::{engraving, engraving3d, lithophane3d, painted3d, photo, p
 
 pub(super) fn smooth(app: &mut App) {
     app.load_sample();
-    app.selected_comp = Some(0);
+    app.work.selection.component = Some(0);
     app.model_tools.smooth = Some(model::modeltools::SmoothForm::default());
     app.view3d = false;
 }
@@ -49,7 +49,7 @@ pub(super) fn boardpicture(app: &mut App) {
 
 pub(super) fn replacebelow(app: &mut App) {
     app.load_sample();
-    app.selected_comp = Some(0);
+    app.work.selection.component = Some(0);
     app.refresh_model();
     app.left_tab = crate::ui::app::LeftTab::Modeling;
     app.open_replace_below();
@@ -58,10 +58,10 @@ pub(super) fn replacebelow(app: &mut App) {
 pub(super) fn modeltrim(app: &mut App) {
     app.load_sample();
     let cut = app.work.doc.add_vector(vec![geom::Path::closed(geom::rect([6.2, 6.0], 2.4, 5.0, 0.0))], Prim::Free);
-    app.selected = vec![cut];
-    app.selected_comp = Some(1);
+    app.work.selection.shapes = vec![cut];
+    app.work.selection.component = Some(1);
     app.reset_component(true);
-    app.selected_comp = Some(1);
+    app.work.selection.component = Some(1);
     app.boundary_around_component();
     app.view3d = false;
 }
@@ -83,14 +83,14 @@ pub(super) fn extrude(app: &mut App) {
         )],
         Prim::Free,
     );
-    app.selected = vec![a, b, section];
+    app.work.selection.shapes = vec![a, b, section];
     app.open_extrude();
     if let Some(mut f) = app.model_tools.extrude.clone() {
         f.weave = true;
         app.extrude(&f);
         app.model_tools.extrude = Some(f);
     }
-    app.selected.clear();
+    app.work.selection.shapes.clear();
     app.left_tab = app::LeftTab::Modeling;
     app.view3d = true;
     app.cam = model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.4, pan: egui::Vec2::ZERO, flat: false };
@@ -104,8 +104,8 @@ pub(super) fn draw_in_3d(app: &mut App) {
     app.shown.flat = true;
     app.right = RightMode::List;
     app.work.doc.guides.push(crate::project::Guide::straight(true, 2.0));
-    app.selected = app.work.doc.vectors.first().map(|v| v.id).into_iter().collect();
-    app.handles_on = Some(app.selected.clone());
+    app.work.selection.shapes = app.work.doc.vectors.first().map(|v| v.id).into_iter().collect();
+    app.work.selection.handles_on = Some(app.work.selection.shapes.clone());
     app.work.doc.toolpaths.clear();
 }
 
@@ -130,7 +130,7 @@ pub(super) fn model_levels(app: &mut App) {
     app.work.doc.put_on_levels();
     let ring = vec![geom::Path::closed(geom::circle([5.0, 5.0], 2.8)), geom::Path::closed(geom::circle([5.0, 5.0], 1.0))];
     app.work.doc.levels[1].clip = Some(model3d::levels::Clip { shapes: vec![], paths: ring });
-    app.selected_comp = Some(1);
+    app.work.selection.component = Some(1);
     app.work.model_dirty = true;
 }
 
@@ -161,14 +161,14 @@ pub(super) fn extrudecomp(app: &mut App) {
         )],
         Prim::Free,
     );
-    app.selected = vec![wave];
+    app.work.selection.shapes = vec![wave];
     app.open_extrude();
-    app.selected_comp = Some(0);
+    app.work.selection.component = Some(0);
     if let Some(f) = app.model_tools.extrude.clone() {
         app.extrude(&f);
         app.model_tools.extrude = Some(f);
     }
-    app.selected.clear();
+    app.work.selection.shapes.clear();
     app.left_tab = app::LeftTab::Modeling;
     app.view3d = true;
     app.cam = model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.4, pan: egui::Vec2::ZERO, flat: false };
@@ -177,10 +177,10 @@ pub(super) fn extrudecomp(app: &mut App) {
 pub(super) fn emboss(app: &mut App) {
     app.load_sample();
     app.left = LeftForm::None;
-    app.selected.clear();
+    app.work.selection.shapes.clear();
     let n = app.work.doc.components.len();
     for i in 0..n {
-        app.selected_comp = Some(i);
+        app.work.selection.component = Some(i);
         app.emboss_component(model::modeltools::EmbossForm { scale: 0.3, smoothness: 0.2 });
     }
     app.left_tab = app::LeftTab::Modeling;
@@ -195,7 +195,7 @@ pub(super) fn sculpt(app: &mut App) {
     app.new_file();
     app.left = LeftForm::None;
     let disc = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 5.0], 3.5))], Prim::Free);
-    app.selected = vec![disc];
+    app.work.selection.shapes = vec![disc];
     app.open_shape_form(None);
     if let LeftForm::Shape(mut f) = app.left.clone() {
         f.profile = model3d::relief::Profile::Round;
@@ -203,8 +203,8 @@ pub(super) fn sculpt(app: &mut App) {
         app.add_component(f);
     }
     app.left = LeftForm::None;
-    app.selected.clear();
-    app.selected_comp = Some(0);
+    app.work.selection.shapes.clear();
+    app.work.selection.component = Some(0);
     app.open_sculpt();
     // A ridge deposited across, and a dent removed beside it.
     if let Some(s) = app.sculpt.as_mut() {
@@ -259,7 +259,7 @@ fn op_on_slanted_line(app: &mut App, kind: cam::toolpath::OpKind) {
     app.confirm_job();
     let line = geom::Path::open(vec![[2.0, 2.0], [8.0, 8.0]]);
     let shape = app.work.doc.add_vector(vec![line], Prim::Free);
-    app.selected = vec![shape];
+    app.work.selection.shapes = vec![shape];
     app.start_op(kind);
 }
 
@@ -268,7 +268,7 @@ pub(super) fn thread(app: &mut App) {
     app.new_file();
     app.confirm_job();
     let hole = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 5.0], 0.25))], Prim::Circle { c: [5.0, 5.0], r: 0.25 });
-    app.selected = vec![hole];
+    app.work.selection.shapes = vec![hole];
     app.start_op(cam::toolpath::OpKind::Thread);
 }
 
@@ -282,7 +282,7 @@ pub(super) fn moulding(app: &mut App) {
     let rail = geom::Path::closed(geom::rect([w * 0.55, h * 0.55], w * 0.55, h * 0.5, 0.0));
     let a = app.work.doc.add_vector(vec![profile], Prim::Free);
     let b = app.work.doc.add_vector(vec![rail], Prim::Free);
-    app.selected = vec![a, b];
+    app.work.selection.shapes = vec![a, b];
     app.start_op(cam::toolpath::OpKind::Moulding);
 }
 
@@ -299,14 +299,14 @@ pub(super) fn wavetexture(app: &mut App) {
     (app.work.doc.job.width, app.work.doc.job.height, app.work.doc.job.thickness) = (400.0, 300.0, 18.0);
     app.work.doc.add_vector(vec![geom::Path::closed(geom::rect([160.0, 160.0], 110.0, 90.0, 0.0))], crate::project::Prim::Free);
     app.start_xform(app::Xform::WaveTexture);
-    app.selected.clear();
+    app.work.selection.shapes.clear();
 }
 
 pub(super) fn texture(app: &mut App) {
     app.new_file();
     app.left = LeftForm::None;
     let star = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([1.0, 1.0], 0.8))], Prim::Free);
-    app.selected = vec![star];
+    app.work.selection.shapes = vec![star];
     app.open_shape_form(None);
     if let LeftForm::Shape(mut f) = app.left.clone() {
         f.profile = model3d::relief::Profile::Round;
@@ -315,10 +315,10 @@ pub(super) fn texture(app: &mut App) {
     }
     app.left = LeftForm::None;
     let bound = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 5.0], 4.5))], Prim::Free);
-    app.selected = vec![bound];
-    app.selected_comp = Some(0);
+    app.work.selection.shapes = vec![bound];
+    app.work.selection.component = Some(0);
     app.texture_area(model::modeltools::TextureForm { spacing: [10.0, 10.0], shift: [50.0, 0.0], mirror: [0; 4] });
-    app.selected.clear();
+    app.work.selection.shapes.clear();
     app.left_tab = app::LeftTab::Modeling;
     app.view3d = true;
 }
@@ -337,7 +337,7 @@ pub(super) fn zeroplane(app: &mut App) {
     app.left = LeftForm::None;
     app.add_zero_plane();
     app.left_tab = app::LeftTab::Modeling;
-    app.selected.clear();
+    app.work.selection.shapes.clear();
     app.view3d = true;
 }
 
@@ -352,7 +352,7 @@ pub(super) fn stacked(app: &mut App) {
 /// The sample project with both views showing at once.
 fn both_views(app: &mut App, tiling: app::Tiling) {
     app.load_sample();
-    app.selected.clear();
+    app.work.selection.shapes.clear();
     app.view3d = false;
     app.tiled = Some(tiling);
 }
@@ -363,7 +363,7 @@ pub(super) fn turnspin(app: &mut App) {
         .work
         .doc
         .add_vector(vec![geom::Path { pts: vec![[2.0, 5.0], [3.0, 6.2], [5.0, 6.4], [7.0, 6.0], [8.0, 5.0]], closed: false }], Prim::Free);
-    app.selected = vec![arc];
+    app.work.selection.shapes = vec![arc];
     app.open_turn_spin();
     if let Some(form) = app.model_tools.turn {
         app.turn_spin(form);
@@ -373,10 +373,10 @@ pub(super) fn turnspin(app: &mut App) {
 
 pub(super) fn distortcomp(app: &mut App) {
     app.load_sample();
-    app.selected.clear();
-    app.selected_comp = Some(1);
+    app.work.selection.shapes.clear();
+    app.work.selection.component = Some(1);
     app.start_xform(app::Xform::Distort);
-    app.selected_comp = Some(1);
+    app.work.selection.component = Some(1);
     app.apply_envelope(drawing::types::EnvelopeKind::BoundingBox);
     if let Some(c) = app.envelope.as_ref().map(|e| e.corners[2]) {
         app.move_envelope_corner(2, [c[0] + 2.0, c[1] + 1.0]);
@@ -406,8 +406,8 @@ pub(super) fn offsetmodel(app: &mut App) {
 pub(super) fn splitcomp(app: &mut App) {
     app.load_sample();
     let line = app.work.doc.add_vector(vec![geom::Path { pts: vec![[5.0, 2.0], [5.0, 9.9]], closed: false }], Prim::Free);
-    app.selected = vec![line];
-    app.selected_comp = Some(1);
+    app.work.selection.shapes = vec![line];
+    app.work.selection.component = Some(1);
     app.split_component();
     app.work.model_dirty = true;
     app.view3d = false;

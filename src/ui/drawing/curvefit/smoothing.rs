@@ -99,7 +99,7 @@ impl App {
                 self.replace_shapes(&from, shape);
             }
         } else {
-            self.selected = result
+            self.work.selection.shapes = result
                 .shapes
                 .into_iter()
                 .map(|(_, mut shape)| {
@@ -110,7 +110,7 @@ impl App {
                 })
                 .collect();
         }
-        self.picked_nodes.clear();
+        self.work.selection.picked_nodes.clear();
         self.status = tf!("Smoothed: {} points before, {} now.", result.before, result.after);
         self.note_changed_shapes();
     }
@@ -124,7 +124,7 @@ impl App {
             *v = shape;
         }
         self.work.doc.vectors.retain(|v| !gone(v.id));
-        self.selected.retain(|v| !gone(*v));
+        self.work.selection.shapes.retain(|v| !gone(*v));
         for t in &mut self.work.doc.toolpaths {
             if t.op.source.iter().any(|v| gone(*v)) {
                 let here = t.op.source.iter().position(|v| from.contains(v)).unwrap_or(0);

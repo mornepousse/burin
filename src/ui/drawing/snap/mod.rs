@@ -35,7 +35,7 @@ impl App {
     fn snap_skips(&self) -> Vec<u64> {
         match &self.view2d.drag {
             Drag::Move { .. } => self.moving_ids(),
-            Drag::Scale { .. } | Drag::Rotate { .. } | Drag::RotateCentre => self.selected.clone(),
+            Drag::Scale { .. } | Drag::Rotate { .. } | Drag::RotateCentre => self.work.selection.shapes.clone(),
             Drag::Node { id, .. } => vec![*id],
             Drag::Dimension(pull) => vec![pull.id],
             Drag::Sketch { elem, .. } => vec![elem.vector()],

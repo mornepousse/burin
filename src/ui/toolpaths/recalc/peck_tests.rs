@@ -13,7 +13,7 @@ fn the_simulation_steps_through_each_peck_of_a_drilled_hole() {
     a.confirm_job();
     let hole = Prim::Circle { c: [3.0, 3.0], r: 0.125 };
     let id = a.work.doc.add_vector(hole.paths(), hole);
-    a.selected = vec![id];
+    a.work.selection.shapes = vec![id];
     a.start_op(OpKind::Drill);
     if let RightMode::Op { op, .. } = &mut a.right {
         op.peck = true;

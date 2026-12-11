@@ -50,7 +50,7 @@ fn a_panel_is_dragged_by_its_edge_and_a_double_click_gives_its_usual_width_back(
     let (usual, right) = (width(&h, PanelSide::Left), width(&h, PanelSide::Right));
     drag_edge(&mut h, PanelSide::Left, 60.0);
     assert!((width(&h, PanelSide::Left) - usual - 60.0).abs() < 1.0);
-    assert!(h.state().selected.len() == 1, "the drawing under the edge isn't touched");
+    assert!(h.state().work.selection.shapes.len() == 1, "the drawing under the edge isn't touched");
     // Far past either end, it stops where it still works.
     drag_edge(&mut h, PanelSide::Left, 1500.0);
     let widest = width(&h, PanelSide::Left);

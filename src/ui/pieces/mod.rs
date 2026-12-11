@@ -140,12 +140,12 @@ impl App {
             return;
         }
         for row in rows {
-            let whole = row.shapes.iter().all(|id| self.selected.contains(id));
+            let whole = row.shapes.iter().all(|id| self.work.selection.shapes.contains(id));
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 2.0;
                 if icon_button(ui, Icon::SelectPiece, &tf!("Select {}", row.name), true, whole).clicked() {
-                    self.selected = row.shapes.clone();
-                    self.handles_on = None;
+                    self.work.selection.shapes = row.shapes.clone();
+                    self.work.selection.handles_on = None;
                 }
                 let mut name = row.name.clone();
                 let room = (ui.available_width() - 62.0).max(50.0);
@@ -158,7 +158,7 @@ impl App {
                     self.right_open = true;
                 }
                 if icon_button(ui, Icon::ReleasePiece, &tf!("Release {}", row.name), true, false).clicked() {
-                    self.selected = row.shapes.clone();
+                    self.work.selection.shapes = row.shapes.clone();
                     self.release_piece();
                 }
             });

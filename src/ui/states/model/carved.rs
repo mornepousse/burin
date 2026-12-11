@@ -49,7 +49,7 @@ fn three_cuts(app: &mut App) {
         .add_vector(vec![geom::Path::closed(vec![[100.0, 40.0], [330.0, 60.0], [400.0, 30.0], [520.0, 110.0], [250.0, 95.0]])], Prim::Free);
     app.right_open = true;
     let pass = |app: &mut App, ids: Vec<u64>, kind, depth: f64, setup: &dyn Fn(&mut cam::toolpath::Op)| {
-        app.selected = ids;
+        app.work.selection.shapes = ids;
         app.start_op(kind);
         if let RightMode::Op { op, .. } = &mut app.right {
             op.cut_depth = depth;
@@ -61,7 +61,7 @@ fn three_cuts(app: &mut App) {
     pass(app, vec![square], cam::toolpath::OpKind::Pocket, 6.0, &|_| {});
     pass(app, vec![round], cam::toolpath::OpKind::Profile, 18.8, &|op| op.side = cam::toolpath::Side::Inside);
     pass(app, vec![star], cam::toolpath::OpKind::Pocket, 2.0, &|_| {});
-    app.selected.clear();
+    app.work.selection.shapes.clear();
 }
 
 pub(in crate::ui::states) fn drawmoves(app: &mut App) {

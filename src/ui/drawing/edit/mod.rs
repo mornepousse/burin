@@ -65,13 +65,13 @@ impl App {
     fn scale_each(&mut self, f: &XformForm) {
         self.checkpoint();
         let (sx, sy) = (f.sx / 100.0, if f.keep_ratio { f.sx } else { f.sy } / 100.0);
-        for id in self.selected.clone() {
-            let keep = std::mem::replace(&mut self.selected, vec![id]);
+        for id in self.work.selection.shapes.clone() {
+            let keep = std::mem::replace(&mut self.work.selection.shapes, vec![id]);
             if let Some(b) = self.box_for(f) {
                 let own = f.anchor.of_box(b.lo, b.hi);
                 self.map_selected(b.along(|p| [own[0] + (p[0] - own[0]) * sx, own[1] + (p[1] - own[1]) * sy]));
             }
-            self.selected = keep;
+            self.work.selection.shapes = keep;
         }
     }
 
@@ -82,12 +82,12 @@ impl App {
         let items = self.selection_in_click_order();
         for block in self.blocks(&items, None) {
             let c = f.anchor.of_box(block.lo, block.hi);
-            let keep = std::mem::replace(&mut self.selected, block.ids);
+            let keep = std::mem::replace(&mut self.work.selection.shapes, block.ids);
             self.map_selected(|p| {
                 let (x, y) = (p[0] - c[0], p[1] - c[1]);
                 [c[0] + x * k - y * s, c[1] + x * s + y * k]
             });
-            self.selected = keep;
+            self.work.selection.shapes = keep;
         }
     }
 

@@ -80,7 +80,7 @@ fn photo_carving(app: &mut App, screen: PhotoScreen) {
             app.work.doc.toolpaths[0].visible = false;
             app.work.doc.bitmaps[0].visible = false;
         } else {
-            app.selected_tp = Some(0);
+            app.work.selection.toolpath = Some(0);
             app.edit_toolpath();
         }
     }

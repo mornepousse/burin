@@ -31,13 +31,13 @@ impl App {
     /// Picks a curve point: alone, or with Shift added to those picked (or taken out). A point
     /// already picked stays with the others, so they can be dragged together.
     fn pick_node(&mut self, id: u64, anchor: usize, shift: bool) {
-        let at = self.picked_nodes.iter().position(|n| *n == (id, anchor));
+        let at = self.work.selection.picked_nodes.iter().position(|n| *n == (id, anchor));
         match (shift, at) {
             (true, Some(i)) => {
-                self.picked_nodes.remove(i);
+                self.work.selection.picked_nodes.remove(i);
             }
-            (true, None) => self.picked_nodes.push((id, anchor)),
-            (false, None) => self.picked_nodes = vec![(id, anchor)],
+            (true, None) => self.work.selection.picked_nodes.push((id, anchor)),
+            (false, None) => self.work.selection.picked_nodes = vec![(id, anchor)],
             (false, Some(_)) => {}
         }
     }
@@ -93,7 +93,7 @@ impl App {
             let (id, path, index) = (*id, *path, *index);
             let world = self.snapped(self.to_world(p));
             // The other points picked on the same shape move along with the one held.
-            let along: Vec<usize> = if self.picked_nodes.contains(&(id, index)) {
+            let along: Vec<usize> = if self.work.selection.picked_nodes.contains(&(id, index)) {
                 self.live_picked_nodes().iter().filter(|n| n.0 == id && n.1 != index).map(|n| n.1).collect()
             } else {
                 Vec::new()
@@ -156,13 +156,13 @@ impl App {
         let hit = pointer.and_then(|p| self.pick(p));
         // Shift adds a shape to those being edited, so its points can be picked with theirs.
         if response.ctx.input(|i| i.modifiers.shift) {
-            if let Some(id) = hit.filter(|id| !self.selected.contains(id)) {
-                self.selected.push(id);
+            if let Some(id) = hit.filter(|id| !self.work.selection.shapes.contains(id)) {
+                self.work.selection.shapes.push(id);
             }
             return;
         }
-        self.selected = hit.into_iter().collect();
-        self.picked_nodes.clear();
+        self.work.selection.shapes = hit.into_iter().collect();
+        self.work.selection.picked_nodes.clear();
     }
 
     /// The drags on a curve follow the pointer: a point or a handle, the box that picks points, a
@@ -210,8 +210,8 @@ impl App {
         // Alt breaks a smooth anchor's handles apart.
         let alt = response.ctx.input(|i| i.modifiers.alt);
         // The other points picked on the same curve move along with the one held.
-        let along: Vec<usize> = if part == 0 && self.picked_nodes.contains(&(id, k)) {
-            self.picked_nodes.iter().filter(|n| n.0 == id && n.1 != k).map(|n| n.1).collect()
+        let along: Vec<usize> = if part == 0 && self.work.selection.picked_nodes.contains(&(id, k)) {
+            self.work.selection.picked_nodes.iter().filter(|n| n.0 == id && n.1 != k).map(|n| n.1).collect()
         } else {
             Vec::new()
         };

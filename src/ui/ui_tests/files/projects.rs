@@ -25,7 +25,7 @@ fn from_start_screen_to_a_carved_ring() {
         let Prim::Circle { c, r } = a.work.doc.vectors[0].prim else { panic!("a circle was drawn") };
         assert!((c[0] - 5.0).abs() < 0.03 && (c[1] - 5.0).abs() < 0.03, "centre {c:?}");
         assert!((r - 1.0).abs() < 0.03, "radius {r}");
-        assert_eq!(a.selected.len(), 1);
+        assert_eq!(a.work.selection.shapes.len(), 1);
     }
     click(&mut h, "Close");
     assert!(matches!(h.state().left, LeftForm::None));
@@ -219,7 +219,7 @@ fn a_new_job_starts_in_millimetres_with_mm_tools() {
     let j = &h.state().work.doc.job;
     assert_eq!((j.units, j.width, j.height, j.thickness), (Units::Mm, 600.0, 400.0, 18.0));
     assert!((h.state().work.doc.machine.safe_z() - 5.08).abs() < 1e-9);
-    h.state_mut().selected.clear();
+    h.state_mut().work.selection.shapes.clear();
     h.get_all_by_label("Toolpaths").last().unwrap().click();
     h.run();
     click(&mut h, "Profile toolpath");

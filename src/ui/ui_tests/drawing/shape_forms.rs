@@ -24,7 +24,7 @@ fn clicking_a_tool_with_its_kind_of_shape_selected_edits_it() {
             let LeftForm::Draw(f) = &a.left else { panic!("{tool}: the form is open") };
             assert_eq!(f.editing, Some(id), "{tool}");
             assert_eq!(f.prim().as_ref().map(|p| format!("{p:?}")), Some(format!("{prim:?}")), "{tool}: the form shows the shape");
-            assert_eq!(a.selected, vec![id], "{tool}: it stays selected");
+            assert_eq!(a.work.selection.shapes, vec![id], "{tool}: it stays selected");
         }
         // A change goes to the same shape, in one step of undo.
         if let LeftForm::Draw(f) = &mut h.state_mut().left {
@@ -50,7 +50,7 @@ fn the_form_says_when_it_is_editing() {
     click(&mut h, "Draw circle");
     h.get_by_label("Changes go to the selected shape. Draw on the sheet for a new one.");
     let (mut h, _) = job_with_shape(Prim::Circle { c: [3.0, 4.0], r: 1.5 });
-    h.state_mut().selected.clear();
+    h.state_mut().work.selection.shapes.clear();
     h.run();
     click(&mut h, "Draw circle");
     h.get_by_label("Shift-click a shape to change it here.");
@@ -62,14 +62,14 @@ fn another_kind_or_several_shapes_still_make_a_new_one() {
     click(&mut h, "Draw rectangle");
     let LeftForm::Draw(f) = &h.state().left else { panic!("the form is open") };
     assert_eq!(f.editing, None);
-    assert!(h.state().selected.is_empty());
+    assert!(h.state().work.selection.shapes.is_empty());
     click(&mut h, "Apply");
     assert_eq!(h.state().work.doc.vectors.len(), 2);
 
     let (mut h, a) = job_with_shape(Prim::Circle { c: [3.0, 4.0], r: 1.5 });
     let circle = Prim::Circle { c: [7.0, 7.0], r: 1.0 };
     let b = h.state_mut().work.doc.add_vector(circle.paths(), circle);
-    h.state_mut().selected = vec![a, b];
+    h.state_mut().work.selection.shapes = vec![a, b];
     h.run();
     click(&mut h, "Draw circle");
     let LeftForm::Draw(f) = &h.state().left else { panic!("the form is open") };
@@ -87,7 +87,7 @@ fn shapes_that_forgot_what_they_were_are_recognised_by_their_form() {
         click(&mut h, "Start a new project");
         click(&mut h, "OK");
         let id = h.state_mut().work.doc.add_vector(vec![paths], Prim::Free);
-        h.state_mut().selected = vec![id];
+        h.state_mut().work.selection.shapes = vec![id];
         h.run();
         click(&mut h, tool);
         let LeftForm::Draw(f) = &h.state().left else { panic!("{tool}: the form is open") };
@@ -129,7 +129,7 @@ fn a_shape_is_placed_by_a_corner_from_the_selection_and_enter_draws_it() {
     click(&mut h, "OK");
     // A triangle from (4, 4) to (6, 6): selected, it is what the new shape is placed from.
     let id = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(vec![[4.0, 4.0], [6.0, 4.0], [5.0, 6.0]])], Prim::Free);
-    h.state_mut().selected = vec![id];
+    h.state_mut().work.selection.shapes = vec![id];
     h.run();
     h.state_mut().start_draw(crate::project::DrawKind::Rect);
     if let LeftForm::Draw(f) = &mut h.state_mut().left {
@@ -241,7 +241,7 @@ fn dragging_inside_a_rectangles_corner_rounds_it() {
         _ => panic!("no longer a rectangle"),
     };
     assert!(h.state().corner_handles().is_empty(), "none until the handles show");
-    h.state_mut().handles_on = Some(vec![id]);
+    h.state_mut().work.selection.handles_on = Some(vec![id]);
     h.run();
     let handles = h.state().corner_handles();
     let scale = h.state().view2d.scale;

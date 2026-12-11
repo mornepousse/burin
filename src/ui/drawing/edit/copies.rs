@@ -7,7 +7,7 @@ use crate::ui::app::*;
 
 impl App {
     pub(super) fn copy_selection(&mut self, f: impl Fn(P) -> P) -> Vec<u64> {
-        self.work.doc.copy_shapes(&self.selected, f)
+        self.work.doc.copy_shapes(&self.work.selection.shapes, f)
     }
 
     pub(super) fn array_copy(&mut self, f: &XformForm, lo: P, hi: P) {
@@ -55,9 +55,9 @@ impl App {
 
     /// The originals stay selected with their copies, and go in the group with them.
     fn finish_copies(&mut self, made: Vec<u64>, group: bool) {
-        self.selected.extend(made);
-        if group && self.selected.len() > 1 {
-            let chosen = self.selected.clone();
+        self.work.selection.shapes.extend(made);
+        if group && self.work.selection.shapes.len() > 1 {
+            let chosen = self.work.selection.shapes.clone();
             self.keep_rules(|a| a.group_now(chosen));
         }
     }
@@ -98,7 +98,7 @@ impl App {
             let (c, s) = if f.align { (dir[0], dir[1]) } else { (1.0, 0.0) };
             made.extend(self.work.doc.copy_shapes_to(&others, origin, at, (c, s), layer));
         }
-        self.selected = made;
+        self.work.selection.shapes = made;
     }
 }
 

@@ -48,7 +48,7 @@ impl App {
         let two = self.work.doc.job.two_sided && !self.work.doc.toolpaths.is_empty();
         let scope = self.carve_scope(ui, two);
         let can = match scope {
-            0 => self.selected_tp.is_some(),
+            0 => self.work.selection.toolpath.is_some(),
             1 => !visible.is_empty(),
             2 => !all.is_empty(),
             _ => two,
@@ -62,7 +62,7 @@ impl App {
             }
             match scope {
                 0 => {
-                    if let Some(i) = self.selected_tp {
+                    if let Some(i) = self.work.selection.toolpath {
                         self.preview(vec![i]);
                     }
                 }
@@ -76,7 +76,7 @@ impl App {
     /// The pills that choose what to carve: 0 the selected toolpath, 1 the visible ones, 2 all, 3 both faces.
     fn carve_scope(&self, ui: &mut Ui, two: bool) -> usize {
         let scope_id = ui.make_persistent_id("carve-scope");
-        let default_scope = if self.selected_tp.is_some() { 0 } else { 1 };
+        let default_scope = if self.work.selection.toolpath.is_some() { 0 } else { 1 };
         let mut scope: usize = ui.data(|d| d.get_temp(scope_id)).unwrap_or(default_scope);
         if scope == 3 && !two {
             scope = 2;
@@ -215,10 +215,15 @@ impl App {
             }
             Machined::Toolpath => {
                 ui.horizontal(|ui| {
-                    let mut chosen =
-                        self.selected_tp.and_then(|i| self.work.doc.toolpaths.get(i)).map(|t| t.color).unwrap_or(self.carve.fill);
+                    let mut chosen = self
+                        .work
+                        .selection
+                        .toolpath
+                        .and_then(|i| self.work.doc.toolpaths.get(i))
+                        .map(|t| t.color)
+                        .unwrap_or(self.carve.fill);
                     if ui.color_edit_button_srgb(&mut chosen).changed() {
-                        if let Some(tp) = self.selected_tp.and_then(|i| self.work.doc.toolpaths.get_mut(i)) {
+                        if let Some(tp) = self.work.selection.toolpath.and_then(|i| self.work.doc.toolpaths.get_mut(i)) {
                             tp.color = chosen;
                         }
                     }

@@ -97,7 +97,7 @@ impl App {
             LevelWish::Delete => {
                 self.work.doc.levels.remove(k);
                 self.work.doc.components.retain(|c| c.level != Some(id));
-                self.selected_comp = None;
+                self.work.selection.component = None;
             }
             LevelWish::Rename(_) | LevelWish::Show(_) => {}
         }

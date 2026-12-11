@@ -70,7 +70,7 @@ impl App {
                 v.layer = layer;
             }
         }
-        self.selected = vec![id];
+        self.work.selection.shapes = vec![id];
         self.status = crate::i18n::tr("Texture made.").into();
     }
 }

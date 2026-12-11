@@ -8,7 +8,7 @@ fn toolpaths_wait_for_recalculate_when_a_shape_is_edited_this_way() {
     h.state_mut().start_op(crate::cam::toolpath::OpKind::Drill);
     h.state_mut().calculate_op();
     h.state_mut().right = RightMode::List;
-    h.state_mut().selected = vec![id];
+    h.state_mut().work.selection.shapes = vec![id];
     h.run();
     click(&mut h, "Draw circle");
     if let LeftForm::Draw(f) = &mut h.state_mut().left {
@@ -32,8 +32,8 @@ fn a_toolpath_stays_as_it_is_when_its_shape_is_dragged_until_recalculate() {
     let mut h = square_with_profile();
     let before = cut_right_edge(&h);
     let id = h.state().work.doc.vectors[0].id;
-    h.state_mut().selected = vec![id];
-    h.state_mut().handles_on = Some(vec![id]);
+    h.state_mut().work.selection.shapes = vec![id];
+    h.state_mut().work.selection.handles_on = Some(vec![id]);
     h.run();
     let (from, to) = {
         let a = h.state();
@@ -198,13 +198,13 @@ fn changing_the_material_asks_before_recalculating() {
 fn a_copied_piece_joins_the_toolpaths_of_what_it_came_from() {
     let (mut h, outline, hole, beside) = cut_piece();
     let moves = h.state().work.doc.toolpaths[0].moves.clone();
-    h.state_mut().selected = vec![outline, hole];
+    h.state_mut().work.selection.shapes = vec![outline, hole];
     h.state_mut().copy_selected();
     h.state_mut().paste();
     // Pasted in place, then moved aside by a known distance.
     h.state_mut().translate_selected(4.0, 0.0);
     h.run();
-    let copies = h.state().selected.clone();
+    let copies = h.state().work.selection.shapes.clone();
     assert_eq!(copies.len(), 2);
     let (hole_copy, outline_copy) = (copies[1], copies[0]);
     assert_eq!(h.state().work.doc.toolpaths[0].op.source, [hole, hole_copy]);
@@ -217,18 +217,18 @@ fn a_copied_piece_joins_the_toolpaths_of_what_it_came_from() {
     assert!(h.state().stale.behind.is_empty());
     assert_eq!(h.state().work.doc.toolpaths[0].op.paths.len(), 2);
     // A shape in no piece stays out of it, however it's copied.
-    h.state_mut().selected = vec![beside];
+    h.state_mut().work.selection.shapes = vec![beside];
     h.state_mut().start_op(crate::cam::toolpath::OpKind::Drill);
     h.state_mut().calculate_op();
     h.state_mut().right = RightMode::List;
     h.state_mut().view3d = false;
-    h.state_mut().selected = vec![beside];
+    h.state_mut().work.selection.shapes = vec![beside];
     h.state_mut().copy_selected();
     h.state_mut().paste();
     h.run();
     assert_eq!(h.state().work.doc.toolpaths[2].op.source, [beside]);
     // Undo takes the copy back out of the toolpath.
-    h.state_mut().selected = vec![outline, hole];
+    h.state_mut().work.selection.shapes = vec![outline, hole];
     h.state_mut().copy_selected();
     h.state_mut().paste();
     h.state_mut().do_undo();
@@ -240,15 +240,15 @@ fn a_copied_piece_joins_the_toolpaths_of_what_it_came_from() {
 fn the_toolpaths_of_one_piece_can_be_recalculated_from_the_list() {
     let (mut h, _, hole, beside) = cut_piece();
     // Something else is out of date too, and stays so.
-    h.state_mut().selected = vec![beside];
+    h.state_mut().work.selection.shapes = vec![beside];
     h.state_mut().start_op(crate::cam::toolpath::OpKind::Drill);
     h.state_mut().calculate_op();
     h.state_mut().right = RightMode::List;
     h.state_mut().view3d = false;
     h.state_mut().left_tab = crate::ui::app::LeftTab::Layers;
-    h.state_mut().selected = vec![beside];
+    h.state_mut().work.selection.shapes = vec![beside];
     h.state_mut().translate_selected(0.5, 0.0);
-    h.state_mut().selected = vec![hole];
+    h.state_mut().work.selection.shapes = vec![hole];
     h.state_mut().translate_selected(0.5, 0.0);
     h.run();
     assert_eq!(h.state().stale.behind, [0, 1, 2]);
@@ -264,7 +264,7 @@ fn changing_the_unit_leaves_toolpaths_with_their_shapes() {
     // A shape that keeps what it was drawn as: its lines are worked out again in each unit.
     let circle = crate::project::Prim::Circle { c: [5.0, 5.0], r: 2.0 };
     let id = app.work.doc.add_vector(circle.paths(), circle);
-    app.selected = vec![id];
+    app.work.selection.shapes = vec![id];
     app.start_op(crate::cam::toolpath::OpKind::Profile);
     app.calculate_op();
     assert!(app.work.doc.follow_tasks().is_empty());

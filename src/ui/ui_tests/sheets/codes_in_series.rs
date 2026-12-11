@@ -15,7 +15,7 @@ fn job_with(kind: CodeKind, text: &str) -> App {
     a.set_variables(vec![crate::formula::Variable { name: "a".into(), value: 1.0 }]).unwrap();
     let prim = Prim::Code { at: [10.0, 10.0], code: Code::new(kind, text, 30.0) };
     let id = a.work.doc.add_vector(prim.paths(), prim);
-    a.selected = vec![id];
+    a.work.selection.shapes = vec![id];
     a
 }
 
@@ -84,7 +84,7 @@ fn a_code_reads_back_after_all_that() {
     a.turn_selected(90.0);
     let frame = Prim::Rect { c: [40.0, 40.0], w: 80.0, h: 80.0, corner: 0.0 };
     let frame = a.work.doc.add_vector(frame.paths(), frame);
-    a.selected = vec![a.work.doc.vectors[0].id, frame];
+    a.work.selection.shapes = vec![a.work.doc.vectors[0].id, frame];
     a.group_selected();
     let mut f = form(&mut a, "");
     f.copies.dx = 100.0;
@@ -99,7 +99,7 @@ fn a_code_reads_back_after_all_that() {
     // Then the last of them, on plates.
     let last = a.work.doc.vectors.pop().unwrap();
     a.work.doc.vectors = vec![last].into();
-    a.selected = vec![a.work.doc.vectors[0].id];
+    a.work.selection.shapes = vec![a.work.doc.vectors[0].id];
     a.open_plates();
     let mut f = a.plates.take().unwrap();
     f.plates.data = "\"one, two\"\nthree\n".into();
@@ -183,7 +183,7 @@ fn the_window_shows_the_first_and_the_last() {
     click(&mut h, "OK");
     h.state_mut().work.doc = job_with(CodeKind::Qr, "A-{a:4}").work.doc;
     let id = h.state().work.doc.vectors[0].id;
-    h.state_mut().selected = vec![id];
+    h.state_mut().work.selection.shapes = vec![id];
     let mut f = form(h.state_mut(), "");
     f.copies.cols = 5;
     h.state_mut().var_copy = Some(f);

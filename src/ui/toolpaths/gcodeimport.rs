@@ -67,7 +67,7 @@ impl App {
             face: self.work.doc.active_face,
             sheet: self.work.doc.active_sheet,
         });
-        self.selected_tp = Some(self.work.doc.toolpaths.len() - 1);
+        self.work.selection.toolpath = Some(self.work.doc.toolpaths.len() - 1);
         self.screen = Screen::Work;
         self.right_open = true;
         self.right = RightMode::Preview;

@@ -59,14 +59,14 @@ fn construction_shapes_are_never_cut() {
     let mut a = app();
     let keep = disc(&mut a, [3.0, 3.0], 1.0);
     let guide = disc(&mut a, [7.0, 7.0], 1.0);
-    a.selected = vec![guide];
+    a.work.selection.shapes = vec![guide];
     a.set_construction(true);
     assert!(a.work.doc.vectors.iter().find(|v| v.id == guide).unwrap().construction);
     // Alone, it can't make a toolpath.
     a.start_op(crate::cam::toolpath::OpKind::Profile);
     a.calculate_op();
     assert!(a.work.doc.toolpaths.is_empty(), "construction only: nothing to cut");
-    a.selected = vec![keep, guide];
+    a.work.selection.shapes = vec![keep, guide];
     a.start_op(crate::cam::toolpath::OpKind::Profile);
     a.calculate_op();
     let far = a.work.doc.toolpaths[0].moves.iter().filter(|m| !m.rapid && m.p[2] < 0.0).map(|m| m.p[0]).fold(0.0, f64::max);

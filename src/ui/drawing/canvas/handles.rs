@@ -41,7 +41,7 @@ impl App {
 
     /// The box the handles are on: turned, when the chosen shapes are.
     pub(super) fn handle_box(&self) -> Option<TurnedBox> {
-        if self.handles_on.as_deref() != Some(self.selected.as_slice()) {
+        if self.work.selection.handles_on.as_deref() != Some(self.work.selection.shapes.as_slice()) {
             return None;
         }
         self.turned_box()
@@ -81,7 +81,7 @@ impl App {
 
     /// What the selection turns about: the middle of what moves with it, unless it has been moved.
     pub(crate) fn rotation_centre(&self) -> Option<P> {
-        if let Some(c) = self.rotate_centres.get(&self.centre_key()) {
+        if let Some(c) = self.work.selection.rotate_centres.get(&self.centre_key()) {
             return Some(*c);
         }
         let (lo, hi) = self.moving_bbox()?;

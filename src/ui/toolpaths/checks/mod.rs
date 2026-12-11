@@ -65,7 +65,7 @@ pub(crate) fn check_all(app: &App, only: Option<usize>) -> Vec<Finding> {
 impl App {
     /// Says what would spoil a code cut by the toolpath just calculated.
     pub(in crate::ui::toolpaths) fn warn_of_codes(&mut self) {
-        let Some(tp) = self.selected_tp.and_then(|i| self.work.doc.toolpaths.get(i)) else { return };
+        let Some(tp) = self.work.selection.toolpath.and_then(|i| self.work.doc.toolpaths.get(i)) else { return };
         let spoilt = check_codes(&self.work.doc, tp).into_iter().find(|found| found.level == Level::Danger);
         if let Some(found) = spoilt.filter(|_| self.message.is_none()) {
             self.message = Some(found.text);

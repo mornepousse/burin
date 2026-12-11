@@ -82,7 +82,7 @@ impl App {
                 self.drop_toolpath(src, drop);
             }
             if let Some(i) = clicked_edit {
-                self.selected_tp = Some(i);
+                self.work.selection.toolpath = Some(i);
                 self.edit_toolpath();
             }
         });
@@ -111,12 +111,12 @@ impl App {
             let r = bold_sized(ui, &title, 13.5, TEXT());
             label_widget(&r, &title);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let some = self.selected_tp.is_some_and(|i| i > 0);
+                let some = self.work.selection.toolpath.is_some_and(|i| i > 0);
                 if icon_button(ui, Icon::Up, crate::i18n::tr("Move toolpath up"), some, false).clicked() {
-                    if let Some(i) = self.selected_tp {
+                    if let Some(i) = self.work.selection.toolpath {
                         self.checkpoint();
                         self.work.doc.toolpaths.swap(i, i - 1);
-                        self.selected_tp = Some(i - 1);
+                        self.work.selection.toolpath = Some(i - 1);
                         self.tidy_toolpath_groups();
                     }
                 }
@@ -240,7 +240,7 @@ impl App {
     /// A toolpath's name in its line: clicked to select it, dragged to move it, its menu.
     fn toolpath_name(&mut self, ui: &mut Ui, i: usize, clicked_edit: &mut Option<usize>) {
         let name = self.work.doc.toolpaths[i].op.name.clone();
-        let selected = self.selected_tp == Some(i);
+        let selected = self.work.selection.toolpath == Some(i);
         let behind = self.stale.behind.contains(&i);
         let colour = if behind {
             theme::ERROR
@@ -269,7 +269,7 @@ impl App {
             resp
         };
         if resp.clicked() {
-            self.selected_tp = Some(i);
+            self.work.selection.toolpath = Some(i);
         }
         if resp.double_clicked() {
             *clicked_edit = Some(i);

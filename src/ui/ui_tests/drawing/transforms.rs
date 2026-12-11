@@ -8,7 +8,7 @@ fn transform_forms_open_from_the_panel_and_apply() {
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
     let id = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([3.0, 3.0], 2.0, 2.0, 0.0))], Prim::Free);
-    h.state_mut().selected = vec![id];
+    h.state_mut().work.selection.shapes = vec![id];
     h.run();
     for label in [
         "Move",
@@ -80,7 +80,7 @@ fn dragging_a_distort_corner_reshapes_the_object() {
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
     let id = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 4.0, 4.0, 0.0))], Prim::Free);
-    h.state_mut().selected = vec![id];
+    h.state_mut().work.selection.shapes = vec![id];
     h.run();
     click(&mut h, "Distort object");
     h.get_by_label("Selected vectors are valid.");
@@ -158,7 +158,7 @@ fn an_offset_says_it_is_working_before_it_runs() {
 fn columns_and_lines_count_the_shapes_copied_too() {
     let mut h = job_with_square([5.0, 5.0]);
     let id = h.state().work.doc.vectors[0].id;
-    h.state_mut().selected = vec![id];
+    h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().open_var_copy();
     {
         let f = h.state_mut().var_copy.as_mut().unwrap();
@@ -171,7 +171,7 @@ fn columns_and_lines_count_the_shapes_copied_too() {
     assert_eq!(h.state().work.doc.vectors.len(), 3);
     assert!(ys.iter().all(|y| (y - ys[0]).abs() < 1e-9), "all on one line: {ys:?}");
     // 2 by 2: the square and three copies, two lines.
-    h.state_mut().selected = vec![id];
+    h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().open_var_copy();
     {
         let f = h.state_mut().var_copy.as_mut().unwrap();
@@ -182,7 +182,7 @@ fn columns_and_lines_count_the_shapes_copied_too() {
     assert_eq!(h.state().work.doc.vectors.len(), 6);
     // The spacing as the space left between copies: the next starts that far past the last's edge.
     let (lo, hi) = crate::geom::bbox(&h.state().work.doc.vectors.iter().find(|v| v.id == id).unwrap().paths).unwrap();
-    h.state_mut().selected = vec![id];
+    h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().open_var_copy();
     {
         let f = h.state_mut().var_copy.as_mut().unwrap();

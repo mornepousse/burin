@@ -12,7 +12,7 @@ impl App {
     /// Opens the tool the one selected shape was drawn with (or looks drawn with), to change it.
     /// False when it is not a shape a tool can change.
     pub(crate) fn edit_selected_shape(&mut self) -> bool {
-        if self.selected.len() == 1 && self.ask_for_its_font(self.selected[0]) {
+        if self.work.selection.shapes.len() == 1 && self.ask_for_its_font(self.work.selection.shapes[0]) {
             return true;
         }
         if let Some(id) = self.chosen_curve_text() {
@@ -26,7 +26,7 @@ impl App {
 
     /// The tool that can change the one selected shape, if there is one.
     pub(crate) fn selected_shape_tool(&self) -> Option<DrawKind> {
-        let [only] = self.selected.as_slice() else { return None };
+        let [only] = self.work.selection.shapes.as_slice() else { return None };
         let v = self.work.doc.vectors.iter().find(|v| v.id == *only)?;
         let mut kinds = DrawForm::kind_of(v).into_iter().chain([DrawKind::Circle, DrawKind::Ellipse, DrawKind::Rect]);
         kinds.find(|k| DrawForm::new(*k, &self.work.doc.job).load_shape(v))
@@ -40,7 +40,7 @@ impl App {
             form.take_settings(&last.clone());
         }
         // With one shape of this kind selected, the tool edits it rather than making another.
-        let chosen = match self.selected.as_slice() {
+        let chosen = match self.work.selection.shapes.as_slice() {
             [only] => self.work.doc.vectors.iter().find(|v| v.id == *only),
             _ => None,
         };
@@ -53,7 +53,7 @@ impl App {
         if !editing {
             form.reference = geom::bbox(self.chosen_vectors().flat_map(|v| v.paths.iter()));
             if kind != DrawKind::Text {
-                self.selected.clear();
+                self.work.selection.shapes.clear();
             }
         }
         self.left = LeftForm::Draw(form);
@@ -240,7 +240,7 @@ impl App {
                 .doc
                 .vectors
                 .iter()
-                .filter(|v| self.selected.contains(&v.id) && Some(v.id) != f.editing && !v.prim.is_text())
+                .filter(|v| self.work.selection.shapes.contains(&v.id) && Some(v.id) != f.editing && !v.prim.is_text())
                 .flat_map(|v| v.paths.iter()),
         );
         fit_text_row(ui, f, target);

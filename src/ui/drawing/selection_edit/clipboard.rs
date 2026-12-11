@@ -34,18 +34,18 @@ impl App {
         match crate::import::svg::read(&svg, per_inch) {
             Ok(d) if !d.objects.is_empty() => {
                 self.checkpoint();
-                self.selected.clear();
+                self.work.selection.shapes.clear();
                 for paths in d.objects {
                     let id = self.work.doc.add_vector(paths, Prim::Free);
-                    self.selected.push(id);
+                    self.work.selection.shapes.push(id);
                 }
                 self.view3d = false;
-                self.handles_on = Some(self.selected.clone());
+                self.work.selection.handles_on = Some(self.work.selection.shapes.clone());
                 self.status = tn!(
-                    self.selected.len(),
+                    self.work.selection.shapes.len(),
                     "Pasted {} shape from the clipboard's drawing.",
                     "Pasted {} shapes from the clipboard's drawing.",
-                    self.selected.len()
+                    self.work.selection.shapes.len()
                 );
                 if let Some(left) = d.left_out.sentence() {
                     self.status += &format!(" {left}");
@@ -63,7 +63,7 @@ impl App {
         // The copy goes exactly where the original is, to be moved from there by a known
         // distance (the person's way: copy, paste, move in relative).
         let items = self.clipboard.clone();
-        self.selected.clear();
+        self.work.selection.shapes.clear();
         let mut pairs = Vec::new();
         for mut v in items {
             let original = v.id;
@@ -73,14 +73,14 @@ impl App {
             // Pasted onto the sheet and side showing, wherever it was copied from.
             v.sheet = self.work.doc.active_sheet;
             v.face = self.work.doc.active_face;
-            self.selected.push(v.id);
+            self.work.selection.shapes.push(v.id);
             self.work.doc.vectors.push(v);
         }
-        let pasted = self.selected.clone();
+        let pasted = self.work.selection.shapes.clone();
         self.work.doc.pieces_mut().sort_out_copies(&pasted);
         self.work.doc.join_copies_to_toolpaths(&pairs);
         // The copy comes selected with its handles showing, ready to be moved or sized, as the
         // second click on a shape gives (seen by the person).
-        self.handles_on = Some(self.selected.clone());
+        self.work.selection.handles_on = Some(self.work.selection.shapes.clone());
     }
 }

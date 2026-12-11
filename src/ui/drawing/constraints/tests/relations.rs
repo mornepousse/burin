@@ -25,7 +25,7 @@ fn coincident_joins_two_lines_and_they_stay_joined_when_dragged() {
     let (p, q) = (pts(&a, l1)[1], pts(&a, l2)[0]);
     assert!((p[0] - q[0]).hypot(p[1] - q[1]) < 1e-4);
     // Move the second line: the first one's end comes along.
-    a.selected = vec![l2];
+    a.work.selection.shapes = vec![l2];
     a.translate_selected(1.0, 2.0);
     a.maintain_constraints();
     let (p, q) = (pts(&a, l1)[1], pts(&a, l2)[0]);
@@ -39,7 +39,7 @@ fn concentric_holes_follow_each_other() {
     let inner = disc(&mut a, [2.0, 2.0], 0.5);
     let outer = disc(&mut a, [3.0, 3.0], 1.0);
     assert!(a.add_constraint(Kind::Concentric, vec![Elem::Round { v: inner }, Elem::Round { v: outer }]));
-    a.selected = vec![outer];
+    a.work.selection.shapes = vec![outer];
     a.translate_selected(4.0, 1.0);
     a.maintain_constraints();
     let (c1, r1) = circle_of(&a, inner);
@@ -55,7 +55,7 @@ fn equal_circles_share_a_resize() {
     let d1 = disc(&mut a, [2.0, 2.0], 0.5);
     let d2 = disc(&mut a, [5.0, 5.0], 0.5);
     assert!(a.add_constraint(Kind::Equal, vec![Elem::Round { v: d1 }, Elem::Round { v: d2 }]));
-    a.selected = vec![d1];
+    a.work.selection.shapes = vec![d1];
     a.resize_each(Some(2.0), None, None, Datum::Centre, false);
     a.maintain_constraints();
     assert!((circle_of(&a, d2).1 - 1.0).abs() < 1e-3, "{:?}", circle_of(&a, d2));
@@ -136,7 +136,7 @@ fn fixed_shapes_stay_put_and_others_adjust() {
     assert!((c[0] - 2.0).abs() < 1e-6 && (c[1] - 2.0).abs() < 1e-6, "the fixed one didn't move");
     assert!((circle_of(&a, other).0[0] - 2.0).abs() < 1e-4);
     // Dragging the fixed shape away: it goes back.
-    a.selected = vec![anchor];
+    a.work.selection.shapes = vec![anchor];
     a.translate_selected(3.0, 0.0);
     a.maintain_constraints();
     assert!((circle_of(&a, anchor).0[0] - 2.0).abs() < 1e-4);
@@ -193,7 +193,7 @@ fn deleting_a_shape_removes_its_rules_and_undo_brings_both_back() {
     let d1 = disc(&mut a, [2.0, 2.0], 0.5);
     let d2 = disc(&mut a, [6.0, 2.0], 0.5);
     assert!(a.add_constraint(Kind::Equal, vec![Elem::Round { v: d1 }, Elem::Round { v: d2 }]));
-    a.selected = vec![d1];
+    a.work.selection.shapes = vec![d1];
     a.delete_selected();
     a.maintain_constraints();
     assert!(a.work.doc.constraints.is_empty());
@@ -220,10 +220,10 @@ fn toolpaths_wait_for_recalculate_when_a_rule_moves_their_shapes() {
     let mut a = app();
     let d1 = disc(&mut a, [2.0, 5.0], 0.5);
     let d2 = disc(&mut a, [7.0, 5.0], 0.5);
-    a.selected = vec![d2];
+    a.work.selection.shapes = vec![d2];
     a.start_op(crate::cam::toolpath::OpKind::Drill);
     a.calculate_op();
-    a.selected = vec![d1];
+    a.work.selection.shapes = vec![d1];
     assert!(a.add_constraint(Kind::Fixed, vec![Elem::Centre { v: d1 }]));
     assert!(a.add_constraint(Kind::Concentric, vec![Elem::Round { v: d2 }, Elem::Round { v: d1 }]));
     a.maintain_constraints();

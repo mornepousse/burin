@@ -56,7 +56,7 @@ impl App {
         if self.screen != Screen::Work
             || !self.drawing_here()
             || self.persona == Persona::Machining
-            || self.selected.is_empty()
+            || self.work.selection.shapes.is_empty()
             || self.view_rect.width() < 2.0 * CARD_WIDTH
         {
             self.inspector_editing = false;
@@ -68,20 +68,20 @@ impl App {
         // Places counted from the job's zero, as on the rulers.
         let zero = self.work.doc.job.origin();
         // The size is a turned shape's own, unless it brings the rest of a piece along.
-        let alone = self.moving_ids().len() == self.selected.len();
+        let alone = self.moving_ids().len() == self.work.selection.shapes.len();
         let sides = self.box_turned().filter(|_| alone).unwrap_or(TurnedBox { angle: 0.0, lo, hi });
         let (long, tall) = (sides.hi[0] - sides.lo[0], sides.hi[1] - sides.lo[1]);
         let layers: Vec<String> = self.work.doc.layers.iter().map(|l| l.name.clone()).collect();
         let shared_layer = self.shared_layer();
         let mut card = self.card_values((lo, hi), zero, [long, tall], shared_layer);
         let mut typed = CardChanges::default();
-        let count = self.selected.len();
+        let count = self.work.selection.shapes.len();
         egui::Area::new(egui::Id::unique("inspector")).fixed_pos(at).order(egui::Order::Foreground).show(ctx, |ui| {
             let frame = egui::Frame::new().fill(theme::CARD()).stroke(egui::Stroke::new(1.0, theme::LINE())).corner_radius(10.0);
             frame.inner_margin(egui::Margin::same(10)).show(ui, |ui| typed = inspector_card(ui, count, unit, &mut card, &layers));
         });
         self.inspector_keep_ratio = card.keep_ratio;
-        self.keep_rotate_centre = card.keep_centre;
+        self.work.selection.keep_rotate_centre = card.keep_centre;
         if typed.centre {
             self.set_rotation_centre(Some([card.pivot[0] + zero[0], card.pivot[1] + zero[1]]));
         }
@@ -126,7 +126,7 @@ impl App {
             keep_ratio: self.inspector_keep_ratio,
             pivot: [centre[0] - zero[0], centre[1] - zero[1]],
             moved_centre: (centre[0] - middle[0]).hypot(centre[1] - middle[1]) > crate::geom::SAME,
-            keep_centre: self.keep_rotate_centre,
+            keep_centre: self.work.selection.keep_rotate_centre,
             layer: shared_layer,
         }
     }
@@ -149,7 +149,7 @@ impl App {
 
     /// Puts the selected shapes on the layer chosen in the card.
     fn selection_to_layer(&mut self, l: usize) {
-        let ids = self.selected.clone();
+        let ids = self.work.selection.shapes.clone();
         for v in self.work.doc.vectors.iter_mut().filter(|v| ids.contains(&v.id)) {
             v.layer = l;
         }

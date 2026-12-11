@@ -16,7 +16,7 @@ fn a_piece_leaves_every_shape_on_its_own_layer() {
     let layer = |h: &Harness<'static, App>, id: u64| h.state().work.doc.vectors.iter().find(|v| v.id == id).unwrap().layer;
     let (first, second) = (layer(&h, outline), layer(&h, hole));
     assert_ne!(first, second);
-    h.state_mut().selected = vec![outline, hole];
+    h.state_mut().work.selection.shapes = vec![outline, hole];
     h.run();
     click(&mut h, "Make Piece");
     assert_eq!((layer(&h, outline), layer(&h, hole)), (first, second), "made directly");
@@ -26,7 +26,7 @@ fn a_piece_leaves_every_shape_on_its_own_layer() {
     click(&mut h, "Release Piece");
     assert_eq!((layer(&h, outline), layer(&h, hole)), (first, second), "after releasing");
     // A simple group holds them on one layer for now, but a piece made from it gives them back.
-    h.state_mut().selected = vec![outline, hole];
+    h.state_mut().work.selection.shapes = vec![outline, hole];
     h.run();
     click(&mut h, "Group");
     assert_eq!(h.state().work.doc.vectors[0].layer, 2, "the active one, as they had none in common");
@@ -71,7 +71,7 @@ fn sheets_keep_their_own_shapes_and_toolpaths() {
     h.state_mut().show_sheet(0);
     assert!(!h.state().work.doc.side().has_toolpath(&h.state().work.doc.toolpaths[0]));
     // Send the square to sheet 2, then delete sheet 2: both shapes and the toolpath go.
-    h.state_mut().selected = vec![first];
+    h.state_mut().work.selection.shapes = vec![first];
     h.state_mut().move_selected_to_sheet(1);
     assert_eq!(on(&h, first), Some(1));
     h.state_mut().show_sheet(1);

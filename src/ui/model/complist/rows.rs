@@ -18,7 +18,7 @@ impl App {
         if !self.work.doc.side().has_component(&self.work.doc.components[i]) {
             return;
         }
-        let chosen = self.selected_comp == Some(i);
+        let chosen = self.work.selection.component == Some(i);
         let from_file = self.work.doc.components[i].file.is_some() && !crate::platform::WEB;
         let (two, here) = (self.work.doc.job.two_sided, self.work.doc.components[i].face.is_some());
         let row = ui
@@ -33,7 +33,7 @@ impl App {
                 ui.checkbox(&mut c.visible, "");
                 let name = ui.selectable_label(chosen, c.name.as_str());
                 if name.clicked() {
-                    self.selected_comp = Some(i);
+                    self.work.selection.component = Some(i);
                 }
                 whole |= name;
                 whole.context_menu(|ui| Self::component_menu(ui, i, from_file, (two, here), wanted));

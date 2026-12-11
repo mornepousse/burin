@@ -118,8 +118,8 @@ impl App {
                 let at = response.interact_pointer_pos();
                 let shape = at.and_then(|p| self.pick(p));
                 if let Some(id) = shape {
-                    if !self.selected.contains(&id) {
-                        self.selected = vec![id];
+                    if !self.work.selection.shapes.contains(&id) {
+                        self.work.selection.shapes = vec![id];
                     }
                 }
                 // On a dimension, or a guide with no shape under it: their own menus.

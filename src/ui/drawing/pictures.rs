@@ -43,7 +43,7 @@ impl App {
     /// The picture chosen, or the one being traced.
     fn picture_chosen(&self) -> Option<usize> {
         let tracing = matches!(self.left, LeftForm::Trace(_)).then_some(self.pictures.active);
-        let free = self.selected.is_empty() && matches!(self.left, LeftForm::None) && self.tool == Tool2::Select;
+        let free = self.work.selection.shapes.is_empty() && matches!(self.left, LeftForm::None) && self.tool == Tool2::Select;
         let i = tracing.or(self.pictures.chosen.filter(|_| free))?;
         self.work.doc.bitmaps.get(i).is_some_and(|b| b.visible && self.shown.pictures && self.view2d.lens.is_none()).then_some(i)
     }
@@ -110,8 +110,8 @@ impl App {
             let under = pointer.filter(|p| self.pick(*p).is_none()).and_then(|p| self.picture_at(p));
             self.pictures.chosen = under;
             if let Some(i) = under {
-                self.selected.clear();
-                self.handles_on = None;
+                self.work.selection.shapes.clear();
+                self.work.selection.handles_on = None;
                 self.pictures.active = i;
                 self.status = tr("Drag its middle to move the picture, a corner to size it, the round handle to turn it.").into();
                 return true;

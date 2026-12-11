@@ -127,7 +127,7 @@ fn time_a_frame_with_a_big_drawing() {
     if std::env::var_os("BURIN_CHOSEN_ONLY").is_some() {
         return;
     }
-    h.state_mut().selected.clear();
+    h.state_mut().work.selection.shapes.clear();
     h.state_mut().start_draw(crate::project::DrawKind::Polyline);
     time(&mut h, "drawing a line");
     h.state_mut().left = LeftForm::None;
@@ -142,13 +142,13 @@ fn time_a_frame_with_a_big_drawing() {
     h.state_mut().start_op(crate::cam::toolpath::OpKind::Pocket);
     time(&mut h, "toolpath form");
     // Its toolpath for a few of them.
-    h.state_mut().selected.truncate(100);
+    h.state_mut().work.selection.shapes.truncate(100);
     if let RightMode::Op { op, .. } = &mut h.state_mut().right {
         op.tool.dia = 0.05;
         op.stepover = 0.02;
     }
     h.state_mut().calculate_op();
-    h.state_mut().selected.clear();
+    h.state_mut().work.selection.shapes.clear();
     h.state_mut().view3d = false;
     time(&mut h, "its toolpath shown");
     h.state_mut().view3d = true;

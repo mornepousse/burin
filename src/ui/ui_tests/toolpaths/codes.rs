@@ -12,7 +12,7 @@ fn job_with(text: &str) -> App {
     (a.work.doc.job.width, a.work.doc.job.height, a.work.doc.job.thickness) = (100.0, 100.0, 10.0);
     let prim = Prim::Code { at: [10.0, 10.0], code: Code::new(CodeKind::Qr, text, 42.0) };
     let id = a.work.doc.add_vector(prim.paths(), prim);
-    a.selected = vec![id];
+    a.work.selection.shapes = vec![id];
     a
 }
 
@@ -54,7 +54,7 @@ fn a_code_in_a_group_is_looked_at_as_it_stands() {
     let mut a = job_with("A-0001");
     let frame = Prim::Rect { c: [31.0, 31.0], w: 50.0, h: 50.0, corner: 0.0 };
     let frame = a.work.doc.add_vector(frame.paths(), frame);
-    a.selected.push(frame);
+    a.work.selection.shapes.push(frame);
     a.group_selected();
     a.map_selected(|p| [-0.5 * p[0] + 80.0, 0.5 * p[1]]);
     let mirrored = (Level::Check, CodeRemark::Mirrored.text().to_string());

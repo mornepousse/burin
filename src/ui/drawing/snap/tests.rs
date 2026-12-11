@@ -117,7 +117,7 @@ fn hidden_layers_and_the_switch_turn_it_off() {
 fn a_shape_being_moved_does_not_catch_on_itself() {
     let mut a = app();
     let s = square(&mut a, [3.3, 3.3]);
-    a.selected = vec![s];
+    a.work.selection.shapes = vec![s];
     a.view2d.drag = Drag::Move { last: [0.0, 0.0], start: [0.0, 0.0] };
     assert!(a.smart_snap([2.33, 2.33]).is_none_or(|h| h.at != [2.3, 2.3]));
     a.view2d.drag = Drag::None;

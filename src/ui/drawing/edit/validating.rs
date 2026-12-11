@@ -7,7 +7,7 @@ use crate::ui::app::*;
 impl App {
     /// Looks for repeated points, duplicated lines and crossings.
     pub(crate) fn validate(&mut self) {
-        let scope: Vec<&Vector> = if self.selected.is_empty() {
+        let scope: Vec<&Vector> = if self.work.selection.shapes.is_empty() {
             self.work.doc.vectors.iter().filter(|v| self.work.doc.sight().shows(v)).collect()
         } else {
             self.chosen_vectors().collect()

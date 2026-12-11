@@ -22,7 +22,7 @@ fn job_with_plate() -> (Harness<'static, App>, u64) {
     click(&mut h, "OK");
     h.state_mut().view2d.snap = false;
     let id = h.state_mut().work.doc.add_vector(vec![Path::closed(plate())], Prim::Free);
-    h.state_mut().selected = vec![id];
+    h.state_mut().work.selection.shapes = vec![id];
     h.run();
     (h, id)
 }
@@ -41,7 +41,7 @@ fn the_window_smooths_the_chosen_shape_in_its_place() {
     assert!(h.query_by_label_contains("28 points before, 12 now.").is_some());
     click(&mut h, "Apply");
     assert_eq!(h.state().work.doc.vectors.len(), 1);
-    assert_eq!((h.state().work.doc.vectors[0].id, h.state().selected.clone()), (id, vec![id]), "the same shape");
+    assert_eq!((h.state().work.doc.vectors[0].id, h.state().work.selection.shapes.clone()), (id, vec![id]), "the same shape");
     assert_eq!(anchors(&h).len(), 12);
     let round = anchors(&h).iter().filter(|a| ((a.at[0] - 7.0).hypot(a.at[1] - 6.0) - 1.0).abs() < 1e-6).count();
     assert_eq!(round, 3, "the corner's two ends and middle are on its circle");
@@ -66,7 +66,7 @@ fn separate_lines_are_joined_and_smoothed_and_stay_in_their_toolpath() {
         })
         .collect();
     h.state_mut().work.doc.toolpaths[0].op.source = ids.clone();
-    h.state_mut().selected = ids.clone();
+    h.state_mut().work.selection.shapes = ids.clone();
     h.state_mut().open_curve_fit();
     h.run();
     click(&mut h, "Apply");
@@ -81,9 +81,9 @@ fn separate_lines_are_joined_and_smoothed_and_stay_in_their_toolpath() {
 fn a_group_keeps_its_shapes_each_smoothed() {
     let (mut h, id) = job_with_plate();
     let other = h.state_mut().work.doc.add_vector(vec![Path::closed(crate::geom::rect([5.0, 5.0], 1.0, 1.0, 0.0))], Prim::Free);
-    h.state_mut().selected = vec![id, other];
+    h.state_mut().work.selection.shapes = vec![id, other];
     h.state_mut().group_selected();
-    let group = h.state().selected[0];
+    let group = h.state().work.selection.shapes[0];
     h.state_mut().open_curve_fit();
     h.run();
     click(&mut h, "Apply");
@@ -118,7 +118,7 @@ fn part_of_a_line_is_made_an_arc_with_the_node_tool() {
     click_at(&mut h, b);
     h.event(egui::Event::ModifiersChanged(egui::Modifiers::NONE));
     h.run();
-    assert_eq!(h.state().picked_nodes, [(id, 7), (id, 13)]);
+    assert_eq!(h.state().work.selection.picked_nodes, [(id, 7), (id, 13)]);
     click(&mut h, "Turn this part into an arc");
     let now = anchors(&h);
     assert_eq!(now.len(), 28 - 5 + 1);
@@ -138,7 +138,7 @@ fn part_of_a_line_is_smoothed_from_the_right_click_menu() {
     // A box around the top right rounding picks its points.
     let (a, b) = (h.state().to_screen([6.8, 7.3]), h.state().to_screen([8.3, 5.8]));
     drag(&mut h, a, b);
-    assert_eq!(h.state().picked_nodes.len(), 7, "{:?}", h.state().picked_nodes);
+    assert_eq!(h.state().work.selection.picked_nodes.len(), 7, "{:?}", h.state().work.selection.picked_nodes);
     let at = h.state().to_screen([8.0, 6.0]);
     h.hover_at(at);
     h.run();
@@ -157,7 +157,7 @@ fn part_of_a_line_is_smoothed_from_the_right_click_menu() {
 fn the_points_of_a_plain_line_are_picked_moved_and_taken_away() {
     let (mut h, id) = job_with_plate();
     h.state_mut().tool = crate::ui::app::Tool2::Nodes;
-    h.state_mut().picked_nodes = vec![(id, 8), (id, 9)];
+    h.state_mut().work.selection.picked_nodes = vec![(id, 8), (id, 9)];
     h.run();
     let before = plate();
     h.key_press(egui::Key::ArrowRight);

@@ -41,7 +41,7 @@ impl App {
             .toolpaths
             .iter()
             .enumerate()
-            .filter(|(i, t)| if only_selected { self.selected_tp == Some(*i) } else { t.visible })
+            .filter(|(i, t)| if only_selected { self.work.selection.toolpath == Some(*i) } else { t.visible })
             .map(|(_, t)| t)
             .collect();
         if only_selected && chosen.iter().any(|t| t.op.merged) {
@@ -64,7 +64,7 @@ impl App {
         };
         // Named after the toolpath, or after the job, beside the job's file.
         let named = if only_selected {
-            self.selected_tp.and_then(|i| self.work.doc.toolpaths.get(i)).map(|t| t.op.name.clone())
+            self.work.selection.toolpath.and_then(|i| self.work.doc.toolpaths.get(i)).map(|t| t.op.name.clone())
         } else {
             self.work.path.as_ref().and_then(|p| p.file_stem()).map(|s| s.to_string_lossy().to_string())
         };
