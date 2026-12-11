@@ -3,8 +3,8 @@
 //! the person decides, once told.
 
 use crate::i18n::tr;
-use crate::project::toolpaths::{check_codes, check_toolpath, Finding, Level};
-use crate::project::Doc;
+use crate::project::toolpaths::{check_codes, check_pieces, check_toolpath, Finding, Level};
+use crate::project::{Doc, Toolpath};
 use crate::ui::app::*;
 
 mod checks_state;
@@ -33,6 +33,11 @@ impl MachineFiles {
                 found
             })
             .collect();
+        let chosen: Vec<&Toolpath> = match only {
+            Some(i) => doc.toolpaths.get(i).into_iter().collect(),
+            None => shown(doc),
+        };
+        out.extend(check_pieces(doc, &chosen));
         // Cutting inside a no-go zone: a clamp or a fixture is there.
         if !doc.no_go.is_empty() {
             for t in doc
@@ -71,6 +76,27 @@ pub(in crate::ui::toolpaths) fn warn_of_codes(work: &mut Work) {
     if let Some(found) = spoilt.filter(|_| work.notices.message.is_none()) {
         work.notices.message = Some(found.text);
     }
+}
+
+/// Says which pieces the toolpaths at these places in the list would leave too close to each other,
+/// and those that nothing would hold.
+pub(in crate::ui::toolpaths) fn warn_of_pieces(work: &mut Work, queue: &[usize]) {
+    let names: Vec<&str> = queue.iter().filter_map(|i| work.doc.toolpaths.get(*i)).map(|t| t.op.name.as_str()).collect();
+    let found: Vec<Finding> =
+        check_pieces(&work.doc, &shown(&work.doc)).into_iter().filter(|f| names.contains(&f.toolpath.as_str())).collect();
+    if work.notices.message.is_none() && found.iter().any(|f| f.level == Level::Danger) {
+        let said: Vec<String> = found.into_iter().map(|f| f.text).collect();
+        work.notices.message = Some(said.join("\n\n"));
+    } else if let Some(found) = found.into_iter().next() {
+        // After what the status already tells: how many toolpaths were recalculated.
+        let told = std::mem::take(&mut work.notices.status);
+        work.notices.status = if told.is_empty() || told == tr("Ready") { found.text } else { format!("{told} {}", found.text) };
+    }
+}
+
+/// The toolpaths that are cut together: the visible ones of the side shown.
+fn shown(doc: &Doc) -> Vec<&Toolpath> {
+    doc.toolpaths.iter().filter(|t| t.visible && doc.side().has_toolpath(t)).collect()
 }
 
 /// What the interface's tests read: the visible toolpaths' findings, or the one's chosen.

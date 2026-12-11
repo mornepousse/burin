@@ -30,6 +30,27 @@ pub(super) fn move_starts(ordered: &mut [(Vec<P>, bool)], start: StartAt, from: 
     }
 }
 
+/// Moves each closed loop's start to where the material holds its piece best. `through`: these
+/// loops cut the pieces free, so the next ones can't count on what they cut.
+pub(super) fn start_where_held(ordered: &mut [(Vec<P>, bool)], held: &mut Held, tool_dia: f64, from: [f64; 3], through: bool) {
+    let mut at = [from[0], from[1]];
+    for (pts, closed) in ordered {
+        if !*closed {
+            at = pts[pts.len() - 1];
+            continue;
+        }
+        match held.best_place(pts, tool_dia, at) {
+            Some(corner) if pts.contains(&corner) => start_near(pts, corner),
+            Some(place) => start_loop_near_point(pts, place),
+            None => {}
+        }
+        at = pts[0];
+        if through {
+            held.add(pts.clone(), tool_dia);
+        }
+    }
+}
+
 /// The way from one point to another, one unit long.
 pub(super) fn unit_dir(a: P, b: P) -> P {
     let len = (b[0] - a[0]).hypot(b[1] - a[1]).max(burin_geometry::geom::SAME);

@@ -9,6 +9,7 @@ pub use depths::{deepest_cut_in, pass_list, passes_for, passes_with_last};
 use emit::*;
 pub use formulas::Formulas;
 pub use height_fault::HeightFault;
+pub use held::{cuts_free, ends_where_held, Held};
 pub use job::{JobSize, Machine};
 use leads::*;
 use model::*;
@@ -37,6 +38,7 @@ mod depths;
 mod emit;
 mod formulas;
 mod height_fault;
+mod held;
 mod job;
 mod leads;
 mod model;
@@ -95,7 +97,7 @@ pub fn generate(op: &Op, machine: Machine, job: &JobSize, model: Option<&Grid>) 
     let home = machine.home();
     e.rapid(home);
     match op.kind {
-        OpKind::Profile => profile_like(&mut e, op, op.side),
+        OpKind::Profile => profile_like(&mut e, op, op.side, job),
         OpKind::Engrave => engrave(&mut e, op),
         OpKind::Pocket => pocket(&mut e, op),
         OpKind::Drill => drill(&mut e, op),

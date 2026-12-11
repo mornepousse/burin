@@ -12,6 +12,8 @@ pub(super) struct Passes<'a> {
     pub(super) tab_top: f64,
     pub(super) radius: f64,
     pub(super) extra: f64,
+    /// What still holds the pieces, when the toolpath cuts them free.
+    pub(super) held: Option<Held>,
 }
 
 impl Passes<'_> {
@@ -27,7 +29,7 @@ impl Passes<'_> {
     }
 
     /// Shape by shape: rough loops down to the depth before the last, then the finish at the last.
-    pub(super) fn rough_then_finish(&self, e: &mut Emit, loops: &Loops, zs: &[f64]) {
+    pub(super) fn rough_then_finish(&mut self, e: &mut Emit, loops: &Loops, zs: &[f64]) {
         let op = self.op;
         let rough = self.settle(loops.at(self.radius + self.extra), e.last());
         let mut last = loops.at(self.radius);
@@ -54,7 +56,7 @@ impl Passes<'_> {
         self.run(e, last, bottom, Stage::Finish { linked: false });
     }
 
-    pub(super) fn run(&self, e: &mut Emit, items: Vec<(Vec<P>, bool)>, pass_zs: &[f64], stage: Stage) {
+    pub(super) fn run(&mut self, e: &mut Emit, items: Vec<(Vec<P>, bool)>, pass_zs: &[f64], stage: Stage) {
         let from = e.last();
         let finish = matches!(stage, Stage::Finish { .. });
         // A finish loop always starts at its point nearest the tool, whatever start was chosen.
@@ -63,6 +65,9 @@ impl Passes<'_> {
             self.turn_open_lines(&mut ordered, from, pass_zs.len());
         }
         move_starts(&mut ordered, if finish { StartAt::Optimize } else { self.start }, from);
+        if let Some(held) = &mut self.held {
+            start_where_held(&mut ordered, held, self.op.tool.dia, from, !matches!(stage, Stage::Rough { .. }));
+        }
         // Every closed loop of the pass, which a lead mustn't cross either (the whole group
         // goes to each loop's lead fitting).
         let group: Vec<Vec<P>> = ordered.iter().filter(|(_, c)| *c).map(|(p, _)| p.clone()).collect();

@@ -1,10 +1,12 @@
 //! A group cut as one run: its toolpaths' cuts put in the order that travels least.
 
 use crate::{Doc, Toolpath};
-use burin_cam::toolpath::{Op, OpKind, StartAt};
+use burin_cam::toolpath::{Held, JobSize, Op, OpKind, StartAt};
 use entries::{shortest, Way};
+use last_hold::end_where_held;
 
 mod entries;
+mod last_hold;
 
 /// The toolpaths `chosen` for the machine file with the optimised groups put in order: in each such
 /// group, the toolpaths of one kind (same cutter and rates) are cut together, the nearest part
@@ -14,6 +16,7 @@ pub fn optimized(doc: &Doc, chosen: &[&Toolpath]) -> Vec<(usize, Toolpath)> {
     let machine = doc.machine_on_job();
     let mut out: Vec<(usize, Toolpath)> = Vec::new();
     let mut at = machine.home();
+    let mut held = Held::new(&JobSize::new(doc.job.width, doc.job.height, doc.job.thickness));
     let mut i = 0;
     while i < chosen.len() {
         let t = chosen[i];
@@ -21,6 +24,7 @@ pub fn optimized(doc: &Doc, chosen: &[&Toolpath]) -> Vec<(usize, Toolpath)> {
             if let Some(m) = t.moves.iter().rev().find(|m| !m.rapid) {
                 at = m.p;
             }
+            last_hold::note_cuts(&mut held, t, doc.job.thickness);
             out.push((i, t.clone()));
             i += 1;
             continue;
@@ -49,7 +53,8 @@ pub fn optimized(doc: &Doc, chosen: &[&Toolpath]) -> Vec<(usize, Toolpath)> {
             let metric = first.op.tool.metric;
             let same_spot = if metric { burin_cam::toolpath::SAME_SPOT_MM } else { burin_cam::toolpath::SAME_SPOT_MM / 25.4 };
             let ops: Vec<&Op> = kind.iter().map(|t| &t.op).collect();
-            let ordered = parts_in_order(&lists, &ops, at);
+            let mut ordered = parts_in_order(&lists, &ops, doc.job.thickness, at);
+            end_where_held(&mut ordered, &ops, &mut held, doc.job.thickness, xy(at));
             let moves = std::sync::Arc::new(burin_cam::toolpath::join_cuts(ordered.iter(), machine, same_spot));
             if let Some(m) = moves.iter().rev().find(|m| !m.rapid) {
                 at = m.p;
@@ -80,7 +85,7 @@ type Box2 = ([f64; 2], [f64; 2]);
 /// in the order of the list, so a pocket listed before its outline is cut first, each pass before
 /// the deeper one. The parts go in the shortest way found, starting from `from`, each cut started
 /// where that makes the way shorter, unless the person chose where it starts (`ops`).
-fn parts_in_order(lists: &[&[burin_cam::toolpath::Move]], ops: &[&Op], from: [f64; 3]) -> Vec<burin_cam::toolpath::Cut> {
+fn parts_in_order(lists: &[&[burin_cam::toolpath::Move]], ops: &[&Op], thickness: f64, from: [f64; 3]) -> Vec<burin_cam::toolpath::Cut> {
     let cuts: Vec<burin_cam::toolpath::Cut> = lists.iter().enumerate().flat_map(|(t, m)| burin_cam::toolpath::cuts_of(m, t)).collect();
     if cuts.is_empty() {
         return cuts;
@@ -93,7 +98,9 @@ fn parts_in_order(lists: &[&[burin_cam::toolpath::Move]], ops: &[&Op], from: [f6
     for part in &mut parts {
         part.sort_by_key(|i| (cuts[*i].toolpath, cuts[*i].number));
     }
-    let ways: Vec<Vec<Way>> = cuts.iter().map(|c| Way::all(c, start_may_move(ops[c.toolpath]), is_pocket(ops[c.toolpath]))).collect();
+    // A cut that frees a piece starts where the piece is held best, once the order is settled.
+    let may_move = |op: &Op| start_may_move(op) && !burin_cam::toolpath::ends_where_held(op, thickness);
+    let ways: Vec<Vec<Way>> = cuts.iter().map(|c| Way::all(c, may_move(ops[c.toolpath]), is_pocket(ops[c.toolpath]))).collect();
     shortest(&parts, &ways, xy(from))
         .into_iter()
         .map(|(i, way)| {

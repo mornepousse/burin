@@ -65,3 +65,58 @@ fn a_slot_is_cut_from_either_end() {
     assert_eq!(faults(&turned, &limits), Vec::<String>::new());
     assert_eq!(left_in(&o, &turned), Vec::<P>::new());
 }
+
+/// Two squares cut through, the second a thin strip to the right of the first: it doesn't start and
+/// end beside what the first left, though that is nearest, unless tabs hold it, the cut doesn't go
+/// through or the person chose the start.
+#[test]
+fn a_piece_cut_free_ends_where_the_material_holds_it() {
+    let beside = |change: &dyn Fn(&mut Op)| {
+        let shapes = [2.0, 4.8].map(|x| Path::closed(rect([x, 5.0], 2.0, 2.0, 0.0))).to_vec();
+        let mut o = op(OpKind::Profile, shapes);
+        (o.side, o.cut_depth, o.start_at, o.allowance, o.tabs) = (Side::Outside, 0.5, StartAt::Optimize, 0.0, false);
+        (o.tool.dia, o.order) = (0.25, Order::AsDrawn);
+        change(&mut o);
+        let all = cuts_of(&generate(&o, M, &J, None).unwrap(), 0);
+        let last = &all[all.len() - 1].moves;
+        last[last.len() - 1].p[0] < 4.5
+    };
+    // True when it ends on the side of the first square.
+    assert!(!beside(&|_| {}));
+    assert!(beside(&|o| (o.tabs, o.tab_count) = (true, 4)));
+    assert!(beside(&|o| o.cut_depth = 0.3));
+    assert!(beside(&|o| o.start_at = StartAt::Near(0)) || beside(&|o| o.start_at = StartAt::Near(4)));
+}
+
+/// Of the places as well held, the nearest; what is cut inside the piece doesn't count.
+#[test]
+fn the_best_held_place_is_the_nearest_of_those_as_good() {
+    let line = rect([5.0, 5.0], 2.0, 2.0, 0.0);
+    let mut held = Held::new(&J);
+    let nearest = |held: &Held| held.best_place(&line, 0.25, [0.0, 0.0]).unwrap();
+    assert_eq!(nearest(&held), [4.0, 4.0]);
+    held.add(rect([4.3, 4.3], 0.2, 0.2, 0.0), 0.25);
+    assert_eq!(nearest(&held), [4.0, 4.0]);
+    held.add(rect([3.0, 3.0], 1.8, 1.8, 0.0), 0.25);
+    assert_ne!(nearest(&held), [4.0, 4.0]);
+}
+
+/// With every corner beside something already cut, a piece ends along a side.
+#[test]
+fn a_piece_ends_along_a_side_when_its_corners_hold_badly() {
+    let line = rect([5.0, 5.0], 4.0, 4.0, 0.0);
+    let mut held = Held::new(&J);
+    for c in [[2.6, 2.6], [7.4, 2.6], [7.4, 7.4], [2.6, 7.4]] {
+        held.add(rect(c, 0.6, 0.6, 0.0), 0.25);
+    }
+    let p = held.best_place(&line, 0.25, [0.0, 0.0]).unwrap();
+    assert!(!line.contains(&p) && (p[0] - 3.0).abs().min((p[1] - 3.0).abs()) < 1e-9, "{p:?}");
+    let mut o = op(OpKind::Profile, vec![Path::closed(line)]);
+    (o.side, o.cut_depth, o.tool.pass_depth) = (Side::On, 0.5, 0.25);
+    let cut = cuts_of(&safe(&o), 0).remove(0);
+    let moved = cut.started_at_place(p).unwrap();
+    let last = moved.moves[moved.moves.len() - 1].p;
+    assert_eq!(([last[0], last[1]], last[2]), (p, -0.5));
+    let long = |c: &Cut| c.moves.windows(2).map(|w| (w[0].p[0] - w[1].p[0]).hypot(w[0].p[1] - w[1].p[1])).sum::<f64>();
+    assert!((long(&moved) - long(&cut)).abs() < 1e-9);
+}

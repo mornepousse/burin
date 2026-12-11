@@ -29,7 +29,7 @@
 # Calculate
   1 working=true model=made
   2 shown=0088
-  3 right=Preview view=3D toolpath=0 working=false undo=1/0 dirty=true project=648a8fcc shown=4468
+  3 right=Preview view=3D toolpath=0 working=false status="2 pieces have little to hold them at the end of their cuts and could come loose: tick Tabs to hold the part, or fix them down." undo=1/0 dirty=true project=648a8fcc shown=4468
 # F2
   1 view=2D shown=2ee5
 # Toolpath list
@@ -39,7 +39,7 @@
   2 shown=1a0a
 # Calculate
   1 working=true shown=365f
-  3 right=Preview view=3D toolpath=1 working=false undo=2/0 project=bdab3fe9 shown=3911
+  3 right=Preview view=3D toolpath=1 working=false status="Ready" undo=2/0 project=bdab3fe9 shown=3911
 # F2
   1 view=2D shown=3f02
 # Toolpath list
@@ -88,7 +88,7 @@
   1 right=Op(Profile None)
   2 shown=35e4
 # Calculate, and wait
-  1 right=Preview view=3D toolpath=0 model=made undo=1/0 dirty=true project=648a8fcc shown=4468
+  1 right=Preview view=3D toolpath=0 model=made status="2 pieces have little to hold them at the end of their cuts and could come loose: tick Tabs to hold the part, or fix them down." undo=1/0 dirty=true project=648a8fcc shown=4468
 # F2
   1 view=2D shown=2ee5
 # Toolpath list
@@ -97,7 +97,7 @@
   1 right=Op(Pocket None)
   2 shown=1a0a
 # Calculate, and wait
-  1 right=Preview view=3D toolpath=1 undo=2/0 project=bdab3fe9 shown=3911
+  1 right=Preview view=3D toolpath=1 status="Ready" undo=2/0 project=bdab3fe9 shown=3911
 # F2
   1 view=2D shown=3f02
 # Toolpath list

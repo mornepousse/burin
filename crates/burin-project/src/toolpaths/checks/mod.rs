@@ -3,10 +3,12 @@
 
 mod codes;
 mod one_toolpath;
+mod pieces;
 mod strays;
 
 pub use codes::check_codes;
 pub use one_toolpath::check_toolpath;
+pub use pieces::check_pieces;
 pub use strays::strays;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]

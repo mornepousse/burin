@@ -69,6 +69,33 @@ impl Cut {
         Cut { moves, ..self.clone() }
     }
 
+    /// This cut started from this place on its loops, between two of their points if need be. None
+    /// when it can't start there.
+    pub fn started_at_place(&self, place: P) -> Option<Cut> {
+        let cut = self.with_point(place);
+        let pieces = cut.pieces(false)?;
+        let round = pieces.iter().find_map(|p| if let Piece::Loop { moves, .. } = p { Some(moves) } else { None })?;
+        let k = round.iter().position(|m| distance(flat(m.p), place) < burin_geometry::geom::NEAR)?;
+        let start = cut.started_at(&pieces, k)?;
+        Some(cut.started(&start, false))
+    }
+
+    /// The same cut with a point at `place` wherever it goes through there.
+    fn with_point(&self, place: P) -> Cut {
+        let mut moves: Vec<Move> = Vec::with_capacity(self.moves.len() + 1);
+        for m in &self.moves {
+            if let Some(from) = moves.last().map(|b| b.p) {
+                let ends = distance(flat(from), place).min(distance(flat(m.p), place));
+                let on_the_way = burin_geometry::geom::dist2_seg(place, flat(from), flat(m.p)) < burin_geometry::geom::NEAR.powi(2);
+                if !m.rapid && level(from, m.p) && on_the_way && ends > burin_geometry::geom::NEAR {
+                    moves.push(Move { p: [place[0], place[1], m.p[2]], ..*m });
+                }
+            }
+            moves.push(*m);
+        }
+        Cut { moves, ..self.clone() }
+    }
+
     /// The cut with its first loop started from its point `k`,
     /// or its stroke from the other end; None when the
     /// tool would then go further from one loop to the next.

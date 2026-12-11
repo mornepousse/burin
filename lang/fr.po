@@ -9365,3 +9365,21 @@ msgstr "Aide > Envoyer un retour prépare un message sur un problème ou une id�
 
 msgid "OK"
 msgstr "OK"
+
+#. Pieces cut free (checks/pieces.rs).
+msgid "Two pieces"
+msgstr "Deux pièces"
+
+msgid "{a} and {b}"
+msgstr "{a} et {b}"
+
+msgid "{who} are too close: nothing will be left between them (near X {x} Y {y}). Cutting the second one can push the first, already free, into the tool."
+msgstr "{who} sont trop proches : il ne restera rien entre elles (vers X {x} Y {y}). La découpe de la seconde peut pousser contre la fraise la première, déjà libre."
+
+msgid "{who} are too close: only {strip} {unit} will be left between them (near X {x} Y {y}). Cutting the second one can push the first, already free, into the tool."
+msgstr "{who} sont trop proches : il ne restera que {strip} {unit} entre elles (vers X {x} Y {y}). La découpe de la seconde peut pousser contre la fraise la première, déjà libre."
+
+msgid "{loose} piece has little to hold it at the end of its cut and could come loose: tick Tabs to hold the part, or fix it down."
+msgid_plural "{loose} pieces have little to hold them at the end of their cuts and could come loose: tick Tabs to hold the part, or fix them down."
+msgstr[0] "{loose} pièce est mal tenue à la fin de sa découpe et pourrait se détacher : cochez « Attaches pour tenir la pièce », ou fixez-la."
+msgstr[1] "{loose} pièces sont mal tenues à la fin de leur découpe et pourraient se détacher : cochez « Attaches pour tenir la pièce », ou fixez-les."

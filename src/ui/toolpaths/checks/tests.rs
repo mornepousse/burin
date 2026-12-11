@@ -223,3 +223,60 @@ fn the_clearance_and_home_heights_are_looked_at() {
         "{found:?}"
     );
 }
+
+/// A project with squares of 40 mm side by side, `gap` apart, cut out by one outline of 3 mm.
+fn squares(gap: f64, tabs: bool) -> Doc {
+    let mut doc = Doc { job: Job { width: 400.0, height: 300.0, ..job() }, ..Default::default() };
+    let shapes = (0..2).map(|i| crate::geom::Path::closed(crate::geom::rect([150.0 + i as f64 * (40.0 + gap), 150.0], 40.0, 40.0, 0.0)));
+    let mut tp = toolpath(&[([10.0, 10.0, -1.0], false)]);
+    tp.op.paths = shapes.collect();
+    tp.op.tool.dia = 3.0;
+    tp.op.cut_depth = 18.0;
+    tp.op.side = toolpath::Side::Outside;
+    tp.op.allowance = 0.0;
+    tp.op.tabs = tabs;
+    doc.toolpaths.push(tp);
+    doc
+}
+
+fn said_of(doc: &Doc) -> Vec<(Level, String)> {
+    check_pieces(doc, &shown(doc)).into_iter().map(|f| (f.level, f.text)).collect()
+}
+
+#[test]
+fn pieces_cut_too_close_are_told() {
+    // The two cuts take 6 mm: nothing is left of 5.5, and half a millimetre of 6.5.
+    let none = said_of(&squares(5.5, false));
+    assert!(none.iter().any(|(l, t)| *l == Level::Danger && t.contains("nothing will be left")), "{none:?}");
+    let thin = said_of(&squares(6.5, false));
+    assert!(thin.iter().any(|(l, t)| *l == Level::Danger && t.contains("only 0.5 mm")), "{thin:?}");
+    // Two millimetres bend: worth a look. So does a thin strip when tabs hold the pieces.
+    let bends = said_of(&squares(8.0, false));
+    assert!(bends[0].0 == Level::Check && bends[0].1.contains("only 2"), "{bends:?}");
+    let held = said_of(&squares(6.5, true));
+    assert!(held.len() == 1 && held[0].0 == Level::Check, "{held:?}");
+    // Far enough apart, there is nothing to say; nor of a cut that doesn't go through.
+    assert!(said_of(&squares(20.0, false)).is_empty());
+    let mut shallow = squares(5.5, false);
+    shallow.toolpaths[0].op.cut_depth = 10.0;
+    assert!(said_of(&shallow).is_empty());
+}
+
+#[test]
+fn tabs_are_suggested_where_little_holds_a_piece() {
+    let tabs = |doc: &Doc| said_of(doc).iter().any(|(l, t)| *l == Level::Check && t.contains("2 pieces have little to hold them"));
+    // Beside each other with a strip that bends, but not well apart nor with tabs.
+    assert!(tabs(&squares(10.0, false)) && !tabs(&squares(10.0, true)) && !tabs(&squares(20.0, false)));
+    // By the edge of the material.
+    let mut edge = squares(20.0, false);
+    edge.job.height = 175.0;
+    assert!(tabs(&edge));
+}
+
+#[test]
+fn calculating_pieces_too_close_says_so() {
+    let mut work = Work { doc: squares(5.5, false), ..Default::default() };
+    warn_of_pieces(&mut work, &[0]);
+    let said = work.notices.message.unwrap();
+    assert!(said.contains("too close") && said.contains("Tabs"), "{said}");
+}

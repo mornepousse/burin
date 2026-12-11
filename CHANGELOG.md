@@ -19,6 +19,13 @@ back over the same line, and the next ring goes on from it without lifting.
 **Passes spaced evenly.** A new choice for pockets cleared in rings brings the rings a little closer than the
 stepover, so that they are all the same distance apart up to the middle.
 
+**Pieces that stay put to the end.**
+- A warning names the pieces so close that the strip between their cuts is thin or gone, with where it is
+  and how much is left. It shows when the toolpath is calculated, and before the file is saved.
+- An outline cut right through, with no tabs, now ends where the most material is left around the piece,
+  instead of where the way there is shortest. A start you chose yourself stays.
+- Check Before Cutting suggests tabs for the pieces that little would hold.
+
 ## 0.17.0 (2026-12-11)
 
 **Drawings from other programs.**

@@ -14,7 +14,7 @@ mod starts;
 mod trace;
 mod types;
 
-pub(super) fn profile_like(e: &mut Emit, op: &Op, side: Side) {
+pub(super) fn profile_like(e: &mut Emit, op: &Op, side: Side, job: &JobSize) {
     let radius = op.tool.dia / 2.0 + op.allowance;
     let zs = depths(op);
     // No allowance, or just one pass, means no separate last pass at all.
@@ -23,7 +23,8 @@ pub(super) fn profile_like(e: &mut Emit, op: &Op, side: Side) {
     let margin = radius + extra + op.tool.dia;
     let loops = Loops::new(op, side, margin);
     let tab_top = -(op.cut_depth - op.tab_thickness);
-    let passes = Passes { op, side, start: start_wanted(op), tab_top, radius, extra };
+    let held = ends_where_held(op, job.thickness()).then(|| Held::new(job));
+    let mut passes = Passes { op, side, start: start_wanted(op), tab_top, radius, extra, held };
     if separate_last {
         passes.rough_then_finish(e, &loops, &zs);
     } else {

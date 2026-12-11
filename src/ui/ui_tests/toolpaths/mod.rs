@@ -14,6 +14,7 @@ mod depth_warnings;
 mod forms;
 mod groups;
 mod merging;
+mod pieces_held;
 mod profile;
 mod project_moves;
 mod recalculate;

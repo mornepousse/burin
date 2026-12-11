@@ -3,7 +3,7 @@
 use super::{Finish, Outcome, WorkedOut};
 use crate::cam::toolpath::{self};
 use crate::ui::app::*;
-use crate::ui::toolpaths::checks::warn_of_codes;
+use crate::ui::toolpaths::checks::{warn_of_codes, warn_of_pieces};
 use crate::ui::toolpaths::opdialogs::warn_if_too_deep;
 use std::sync::Arc;
 
@@ -69,6 +69,7 @@ impl Machining {
         if !asked {
             warn_if_too_deep(work, &(first..first + count).collect::<Vec<_>>());
         }
+        warn_of_pieces(work, &(first..first + count).collect::<Vec<_>>());
         made
     }
 }
@@ -123,6 +124,7 @@ fn finish_all(
     if warn {
         let all: Vec<usize> = (0..work.doc.toolpaths.len()).collect();
         warn_if_too_deep(work, &all);
+        warn_of_pieces(work, &all);
     }
 }
 
