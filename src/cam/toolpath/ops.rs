@@ -194,14 +194,14 @@ pub fn thread_depth(op: &Op) -> f64 {
 /// Right-hand threads turn counterclockwise going up; left-hand ones the other way.
 pub(super) fn thread(e: &mut Emit, op: &Op) -> Result<(), String> {
     if op.thread_pitch <= 0.0 {
-        return Err(crate::i18n::tr("The thread needs a pitch above zero.").into());
+        return Err(crate::base::i18n::tr("The thread needs a pitch above zero.").into());
     }
     let r_tool = op.tool.dia / 2.0;
     let depth = thread_depth(op);
     let passes = op.thread_passes.max(1);
     let (top, bottom) = (-op.start_depth, -op.cut_depth);
     if bottom >= top {
-        return Err(crate::i18n::tr("Cut depth must be deeper than start depth.").into());
+        return Err(crate::base::i18n::tr("Cut depth must be deeper than start depth.").into());
     }
     let turn = if op.thread_left { -1.0 } else { 1.0 };
     for p in op.paths.iter().filter(|p| p.closed && p.pts.len() >= 3) {
@@ -258,21 +258,21 @@ fn round_of(p: &Path) -> Option<(P, f64)> {
 /// (crate::cam::photo). Chosen shapes, when there are any, keep the carving inside them.
 pub(super) fn photo(e: &mut Emit, op: &Op, model: Option<&Grid>) -> Result<(), String> {
     let Some(src) = &op.photo else {
-        return Err(crate::i18n::tr("Choose a picture placed on the job to carve.").into());
+        return Err(crate::base::i18n::tr("Choose a picture placed on the job to carve.").into());
     };
     if op.tool.kind != ToolKind::VBit || op.tool.angle < FLAT_TOOL_ANGLE {
-        return Err(crate::i18n::tr("A photo V-carve needs a V-bit: its grooves get wider as they go deeper.").into());
+        return Err(crate::base::i18n::tr("A photo V-carve needs a V-bit: its grooves get wider as they go deeper.").into());
     }
     let depth = op.cut_depth - op.start_depth;
     if depth <= 0.0 {
-        return Err(crate::i18n::tr("Cut depth must be deeper than start depth.").into());
+        return Err(crate::base::i18n::tr("Cut depth must be deeper than start depth.").into());
     }
     let auto = if src.sketch { crate::cam::sketch::spacing_for } else { crate::cam::photo::spacing_for };
     let spacing = if op.stepover > 0.0 { op.stepover } else { auto(depth, op.tool.angle) };
     let mut src = src.clone();
     let shades = if src.from_model {
         let Some(grid) = model else {
-            return Err(crate::i18n::tr("Create a 3D shape on the Modeling tab first.").into());
+            return Err(crate::base::i18n::tr("Create a 3D shape on the Modeling tab first.").into());
         };
         (src.at, src.size) = crate::cam::sketch::model_source(grid);
         std::sync::Arc::new(crate::cam::sketch::shades_of_model(grid))
@@ -399,7 +399,7 @@ pub fn moulding_band(op: &Op) -> Vec<[Vec<P>; 2]> {
 pub(super) fn moulding(e: &mut Emit, op: &Op) {
     let Some((profile, rails)) = moulding_parts(op) else { return };
     let Some((lo, hi)) = bbox([profile]) else { return };
-    let width = (hi[0] - lo[0]).max(crate::geom::NEAR);
+    let width = (hi[0] - lo[0]).max(crate::geometry::geom::NEAR);
     let step = step_of(op);
     let across = (width / step).ceil().max(1.0) as usize;
     let height_at = |u: f64| -> f64 {
@@ -414,7 +414,7 @@ pub(super) fn moulding(e: &mut Emit, op: &Op) {
         }
         top.unwrap_or(hi[1])
     };
-    let surface = |u: f64| -(op.gap + hi[1] - height_at(u.clamp(1e-6, width - crate::geom::NEAR)));
+    let surface = |u: f64| -(op.gap + hi[1] - height_at(u.clamp(1e-6, width - crate::geometry::geom::NEAR)));
     for rail in rails.iter().filter(|r| r.pts.len() >= 2) {
         let mut route = rail.pts.clone();
         if rail.closed {
@@ -446,7 +446,7 @@ pub(super) fn moulding(e: &mut Emit, op: &Op) {
 /// first again, and that corner is mitred too.
 fn beside_route(route: &[P], closed: bool, shift: f64) -> Vec<P> {
     let normal = |a: P, b: P| {
-        let len = (b[0] - a[0]).hypot(b[1] - a[1]).max(crate::geom::NIL);
+        let len = (b[0] - a[0]).hypot(b[1] - a[1]).max(crate::geometry::geom::NIL);
         [-(b[1] - a[1]) / len, (b[0] - a[0]) / len]
     };
     let n = route.len();

@@ -1,6 +1,6 @@
 //! A grid of heights turned into a component's surface, the outline of where it stands, or a section along a line.
 
-use crate::geom::{Field, Path, P};
+use crate::geometry::geom::{Field, Path, P};
 use crate::model3d::relief::{Grid, HeightMap};
 use std::sync::Arc;
 
@@ -37,7 +37,7 @@ pub fn outline_of(grid: &Grid) -> Vec<Path> {
 /// right. Burin's choice of where to draw it.
 pub fn section_path(grid: &Grid, a: P, b: P) -> Option<Path> {
     let len = (b[0] - a[0]).hypot(b[1] - a[1]);
-    if len < crate::geom::SAME {
+    if len < crate::geometry::geom::SAME {
         return None;
     }
     let (ux, uy) = ((b[0] - a[0]) / len, (b[1] - a[1]) / len);

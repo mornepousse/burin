@@ -1,6 +1,6 @@
 //! The families the kinds of codes are listed in.
 
-use crate::i18n::tr;
+use crate::base::i18n::tr;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CodeFamily {

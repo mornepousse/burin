@@ -1,7 +1,7 @@
 //! Tests of raster pockets: the rows, their joins, their outline pass.
 
 use super::*;
-use crate::geom::rect;
+use crate::geometry::geom::rect;
 
 #[test]
 fn raster_rows_ramp_in_when_asked_and_plunge_otherwise() {
@@ -80,9 +80,9 @@ fn pocket_raster_at_an_angle_stays_in_the_shape() {
     o.profile_pass = ProfilePass::None;
     let cut = cuts(&generate(&o, M, &J, None).unwrap());
     assert!(cut.iter().filter(|p| p[2] < 0.0).all(|p| (p[0] - 5.0).abs() < 1.38 && (p[1] - 5.0).abs() < 1.38));
-    let near_middle = cut
-        .windows(2)
-        .any(|w| w[0][2] < 0.0 && w[1][2] < 0.0 && crate::geom::dist2_seg([5.0, 5.0], [w[0][0], w[0][1]], [w[1][0], w[1][1]]) < 0.04);
+    let near_middle = cut.windows(2).any(|w| {
+        w[0][2] < 0.0 && w[1][2] < 0.0 && crate::geometry::geom::dist2_seg([5.0, 5.0], [w[0][0], w[0][1]], [w[1][0], w[1][1]]) < 0.04
+    });
     assert!(near_middle, "a raster row crosses the middle");
 }
 

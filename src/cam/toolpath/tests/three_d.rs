@@ -1,7 +1,7 @@
 //! Tests of 3D toolpaths: roughing and finishing a model, photo carving, mouldings.
 
 use super::*;
-use crate::geom::{circle, rect};
+use crate::geometry::geom::{circle, rect};
 
 /// A dome on a flat ground, its top at the top of the material.
 fn dome() -> Grid {

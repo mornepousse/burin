@@ -1,7 +1,7 @@
 //! What can be done to a 3D shape beyond its profile: other curves across it, inner outlines as
 //! its tops, a limit to its height, a fade to one side, a tilted base.
 
-use crate::geom::{self, Path, P};
+use crate::geometry::geom::{self, Path, P};
 use crate::model3d::relief::{Component, Grid};
 use serde::{Deserialize, Serialize};
 
@@ -151,7 +151,7 @@ pub(super) fn outer_and_inner(paths: &[Path]) -> (Vec<Path>, Vec<Path>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::geom::rect;
+    use crate::geometry::geom::rect;
     use crate::model3d::relief::{component_height, Profile};
 
     fn block(shaping: Shaping) -> Component {

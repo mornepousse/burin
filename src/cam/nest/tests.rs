@@ -5,7 +5,7 @@ use super::cells::{cells_free, fill_cells};
 use super::corner::Corner;
 use super::inside::{box_fits_in, search_step};
 use super::*;
-use crate::geom::Path;
+use crate::geometry::geom::Path;
 
 /// A rectangle from `lo` to `hi`, as a closed outline.
 fn boxed(lo: P, hi: P) -> Path {

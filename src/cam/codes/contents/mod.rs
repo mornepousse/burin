@@ -1,7 +1,7 @@
 //! Ready-made contents for a QR code or another square code: the text a phone understands as a
 //! web address, a Wi-Fi network, a person to keep.
 
-use crate::formula::outside_marks;
+use crate::base::formula::outside_marks;
 pub use contact::Contact;
 pub use content_error::ContentError;
 pub use event::{Day, Event, Time};

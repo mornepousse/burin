@@ -79,7 +79,7 @@ impl Passes<'_> {
         let mut at = [from[0], from[1]];
         for (pts, closed) in ordered {
             let gap = |q: P| (q[0] - at[0]).hypot(q[1] - at[1]);
-            if !*closed && gap(pts[pts.len() - 1]) < gap(pts[0]) - crate::geom::SAME {
+            if !*closed && gap(pts[pts.len() - 1]) < gap(pts[0]) - crate::geometry::geom::SAME {
                 pts.reverse();
             }
             at = if *closed || back_where_begun { pts[0] } else { pts[pts.len() - 1] };

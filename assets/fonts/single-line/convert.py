@@ -25,7 +25,7 @@ SPECK = 10
 # Dots smaller than this, too small to see once engraved, are drawn this big, in the same unit.
 DOT = 100
 DOTTED = set(".:;!?ij…äëïöüÿÄËÏÖÜŸ")
-# Where a font with both keeps its long s (LONG_S in src/fonts/single_line/stroke_font.rs).
+# Where a font with both keeps its long s (LONG_S in src/geometry/fonts/single_line/stroke_font.rs).
 LONG_S = "\ue000"
 BASIC = [chr(c) for c in range(0x21, 0x7F)]
 

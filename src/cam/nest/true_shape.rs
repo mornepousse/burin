@@ -3,7 +3,7 @@
 use super::cells::Rows;
 use super::shape_grid::{ShapeGrid, Way};
 use super::{ByShape, Settings, Shape, ShapeLaid, ShapePlace, Sheet, NO_TURN};
-use crate::geom::{self, Path};
+use crate::geometry::geom::{self, Path};
 
 /// Nests by true shape. The sheet (or the `outline` to nest in) and each part are drawn on a grid
 /// of cells, about 200 across the sheet; a part's cells are those its material touches, grown by

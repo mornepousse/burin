@@ -12,7 +12,7 @@ pub(in crate::cam::toolpath) fn restart_at(pts: &[P], s: f64) -> Vec<P> {
         if acc + len >= s && len > 0.0 {
             let t = ((s - acc) / len).clamp(0.0, 1.0);
             let p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-            let near = |q: P| (q[0] - p[0]).hypot(q[1] - p[1]) < crate::geom::SAME;
+            let near = |q: P| (q[0] - p[0]).hypot(q[1] - p[1]) < crate::geometry::geom::SAME;
             let first = if near(a) { k } else { (k + 1) % n };
             let mut out: Vec<P> = Vec::with_capacity(n + 1);
             if !near(a) && !near(b) {
@@ -54,13 +54,13 @@ fn round_loop(pts: &[P]) -> Option<(P, f64)> {
     let (a, b, c) = (pts[0], pts[n / 3], pts[2 * n / 3]);
     let (bx, by, cx, cy) = (b[0] - a[0], b[1] - a[1], c[0] - a[0], c[1] - a[1]);
     let d = 2.0 * (bx * cy - by * cx);
-    if d.abs() < crate::geom::NIL {
+    if d.abs() < crate::geometry::geom::NIL {
         return None;
     }
     let (b2, c2) = (bx * bx + by * by, cx * cx + cy * cy);
     let centre = [a[0] + (cy * b2 - by * c2) / d, a[1] + (bx * c2 - cx * b2) / d];
     let r = (a[0] - centre[0]).hypot(a[1] - centre[1]);
-    let tol = (r * 1e-3).max(crate::geom::NEAR);
+    let tol = (r * 1e-3).max(crate::geometry::geom::NEAR);
     pts.iter().all(|p| ((p[0] - centre[0]).hypot(p[1] - centre[1]) - r).abs() <= tol).then_some((centre, r))
 }
 
@@ -81,11 +81,11 @@ pub(in crate::cam::toolpath) fn start_loop_near_point(pts: &mut Vec<P>, target: 
     pts.rotate_left((best.1 + 1) % n);
     let first = pts[0];
     let last = pts[n - 1];
-    if (first[0] - best.2[0]).hypot(first[1] - best.2[1]) > crate::geom::SAME
-        && (last[0] - best.2[0]).hypot(last[1] - best.2[1]) > crate::geom::SAME
+    if (first[0] - best.2[0]).hypot(first[1] - best.2[1]) > crate::geometry::geom::SAME
+        && (last[0] - best.2[0]).hypot(last[1] - best.2[1]) > crate::geometry::geom::SAME
     {
         pts.insert(0, best.2);
-    } else if (last[0] - best.2[0]).hypot(last[1] - best.2[1]) <= crate::geom::SAME {
+    } else if (last[0] - best.2[0]).hypot(last[1] - best.2[1]) <= crate::geometry::geom::SAME {
         pts.rotate_right(1);
     }
 }
@@ -118,7 +118,7 @@ pub(in crate::cam::toolpath) fn start_from_shapes(items: &mut [(Vec<P>, bool)], 
 fn start_at_corner_arc(pts: &mut Vec<P>, start: P, before: P, after: P) {
     let unit = |a: P, b: P| {
         let l = (b[0] - a[0]).hypot(b[1] - a[1]);
-        (l > crate::geom::SAME).then(|| [(b[0] - a[0]) / l, (b[1] - a[1]) / l])
+        (l > crate::geometry::geom::SAME).then(|| [(b[0] - a[0]) / l, (b[1] - a[1]) / l])
     };
     let (Some(din), Some(dout)) = (unit(before, start), unit(start, after)) else { return };
     let turn = (din[0] * dout[1] - din[1] * dout[0]).atan2(din[0] * dout[0] + din[1] * dout[1]);
@@ -126,7 +126,7 @@ fn start_at_corner_arc(pts: &mut Vec<P>, start: P, before: P, after: P) {
         return;
     }
     let d = (pts[0][0] - start[0]).hypot(pts[0][1] - start[1]);
-    if d < crate::geom::NEAR {
+    if d < crate::geometry::geom::NEAR {
         return;
     }
     let line = Path::closed(pts.clone());
@@ -142,7 +142,7 @@ fn start_at_corner_arc(pts: &mut Vec<P>, start: P, before: P, after: P) {
     };
     let (e1, e2) = (end_of(din), end_of(dout));
     let arc = d * turn.abs();
-    if (e1[0] - e2[0]).hypot(e1[1] - e2[1]) < crate::geom::NEAR
+    if (e1[0] - e2[0]).hypot(e1[1] - e2[1]) < crate::geometry::geom::NEAR
         || distance_to_path(e1, &line) > d * 0.05 + 1e-3
         || distance_to_path(e2, &line) > d * 0.05 + 1e-3
     {

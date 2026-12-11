@@ -1,6 +1,6 @@
 //! A component's grid split in two by a vector.
 
-use crate::geom::Path;
+use crate::geometry::geom::Path;
 use crate::model3d::relief::{self, Grid};
 
 /// Which part of a component's grid each cell goes to when a vector splits it: inside and outside a closed

@@ -1,7 +1,7 @@
 //! Tests of the depths a cut is made in, and of the separate last pass.
 
 use super::*;
-use crate::geom::rect;
+use crate::geometry::geom::rect;
 
 #[test]
 fn hand_set_passes_are_used_only_for_the_depth_they_were_set_for() {

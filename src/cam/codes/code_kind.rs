@@ -2,7 +2,7 @@
 
 use super::catalogue::kind_info;
 use super::CodeFamily;
-use crate::i18n::tr;
+use crate::base::i18n::tr;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]

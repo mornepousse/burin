@@ -97,7 +97,7 @@ pub struct MachineModel {
 impl MachineModel {
     pub fn name(&self) -> String {
         if self.maker.is_empty() {
-            crate::i18n::tr(self.model).to_string()
+            crate::base::i18n::tr(self.model).to_string()
         } else {
             format!("{} {}", self.maker, self.model)
         }
@@ -131,7 +131,7 @@ mod tests {
     #[test]
     fn every_model_without_a_maker_has_its_name_in_every_language() {
         for m in MODELS.iter().filter(|m| m.maker.is_empty()) {
-            assert_eq!(crate::i18n::missing_in(m.model), [""; 0], "{}", m.model);
+            assert_eq!(crate::base::i18n::missing_in(m.model), [""; 0], "{}", m.model);
         }
     }
 

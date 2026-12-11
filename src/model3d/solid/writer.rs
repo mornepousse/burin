@@ -1,7 +1,7 @@
 //! The numbered entities of a STEP file.
 
 use super::keys::{k3, CornerKey, EdgeKey};
-use crate::geom::Circle;
+use crate::geometry::geom::Circle;
 use std::collections::HashMap;
 
 /// Numbered STEP entities, each point, vertex and edge written once.
@@ -51,7 +51,7 @@ impl Writer {
         let e = match circle {
             None => {
                 let d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-                let len = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt().max(crate::geom::NIL);
+                let len = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt().max(crate::geometry::geom::NIL);
                 let o = self.point(a);
                 let dir = self.direction(d.map(|v| v / len));
                 let vector = self.add(format!("VECTOR('',#{dir},{len:.6})"));

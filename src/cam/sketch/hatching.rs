@@ -3,7 +3,7 @@
 use super::blurred;
 use super::runs::{length, tapered};
 use crate::cam::photo::{PhotoSource, Run, Shades};
-use crate::geom::P;
+use crate::geometry::geom::P;
 
 /// Hatching lines at `angle` over everything darker than `darker_than`, a little uneven as a hand
 /// draws them, and always the same way for the same picture.

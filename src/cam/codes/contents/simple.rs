@@ -1,7 +1,7 @@
 //! The contents that are a line: a web address, a telephone number, a message, a place.
 
 use super::ContentError;
-use crate::formula::{has_marks, outside_marks};
+use crate::base::formula::{has_marks, outside_marks};
 use std::fmt::Write;
 
 /// The longest and shortest telephone numbers.

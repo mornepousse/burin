@@ -61,7 +61,7 @@ pub(in crate::cam::toolpath) fn scan_rows(lo: P, hi: P, angle: f64, step: f64) -
     let (dir, normal) = ([k, s], [-s, k]);
     let mut rows = Vec::new();
     let mut v = -reach;
-    while v <= reach + crate::geom::SAME {
+    while v <= reach + crate::geometry::geom::SAME {
         let start = [c[0] + normal[0] * v - dir[0] * reach, c[1] + normal[1] * v - dir[1] * reach];
         rows.push((start, dir, reach * 2.0));
         v += step.max(1e-5);
@@ -169,10 +169,10 @@ fn enter_stretch(e: &mut Emit, along: Option<Vec<P>>, stretch: (P, P), z: f64, r
             e.join(from[0], from[1], z);
         }
         None => match ramp {
-            Some((top, distance)) if top > z + crate::geom::SAME => {
+            Some((top, distance)) if top > z + crate::geometry::geom::SAME => {
                 // Down a slope toward the row's end, then back along it at depth.
                 let length = (to[0] - from[0]).hypot(to[1] - from[1]);
-                let share = if length > crate::geom::NIL { distance.min(length) / length } else { 0.0 };
+                let share = if length > crate::geometry::geom::NIL { distance.min(length) / length } else { 0.0 };
                 e.go_to(from[0], from[1], top);
                 e.feed(from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share, z);
                 e.feed(from[0], from[1], z);
@@ -216,7 +216,7 @@ fn row_spans_exact(row: (P, P, f64), loops: &[Vec<P>]) -> Vec<(P, P)> {
     hits.chunks(2)
         .filter(|c| c.len() == 2)
         .map(|c| (c[0].max(0.0), c[1].min(len)))
-        .filter(|(u0, u1)| u1 - u0 > crate::geom::SAME)
+        .filter(|(u0, u1)| u1 - u0 > crate::geometry::geom::SAME)
         .map(|(u0, u1)| (at(u0), at(u1)))
         .collect()
 }

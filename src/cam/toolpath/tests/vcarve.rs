@@ -1,7 +1,7 @@
 //! Tests of V-carving: depth from width, corners, wide shapes carved in passes, never through the material.
 
 use super::*;
-use crate::geom::{circle, rect};
+use crate::geometry::geom::{circle, rect};
 
 /// A V-bit set to carve, at a wide place and with no flat depth.
 fn wide_carving(paths: Vec<Path>, dia: f64, angle: f64) -> Op {

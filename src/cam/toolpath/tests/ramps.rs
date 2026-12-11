@@ -1,7 +1,7 @@
 //! Tests of the ramps down into a profile: straight, zig-zag, spiral, along a lead.
 
 use super::*;
-use crate::geom::circle;
+use crate::geometry::geom::circle;
 
 fn first_cut(moves: &[Move]) -> Vec<[f64; 3]> {
     cuts(moves)

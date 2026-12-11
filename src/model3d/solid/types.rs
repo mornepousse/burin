@@ -1,7 +1,7 @@
 //! What a solid is made of: flat faces, walls, the shapes and removals it is built from.
 
-use crate::geom::regions::Shapes;
-use crate::geom::P;
+use crate::geometry::geom::regions::Shapes;
+use crate::geometry::geom::P;
 
 /// A flat face: its height, its loops (outline then holes, seen from above) and which way it faces.
 pub(super) struct Flat {

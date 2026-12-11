@@ -1,7 +1,7 @@
 //! One straight piece of a rail, and where a place of the grid stands beside it.
 
 use super::Rail;
-use crate::geom::P;
+use crate::geometry::geom::P;
 
 /// A straight piece of a rail: its ends, the way it runs, its length, and the way the pieces
 /// before and after it run, when there are any.
@@ -24,7 +24,7 @@ impl Stretch {
         let (a, b) = (rail.pts[k], rail.pts[k + 1]);
         let t = rail.heading(k);
         let len = rail.along[k + 1] - rail.along[k];
-        if len <= crate::geom::NIL {
+        if len <= crate::geometry::geom::NIL {
             return None;
         }
         // The lines halving the corners at each end, for sharp corners.

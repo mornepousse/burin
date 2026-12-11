@@ -3,13 +3,13 @@
 use crate::cam::photo::Run;
 
 pub(super) fn length(run: &Run) -> f64 {
-    crate::geom::length_through(run.iter().map(|p| p.0))
+    crate::geometry::geom::length_through(run.iter().map(|p| p.0))
 }
 
 /// A stroke that comes up to nearly nothing over `over` at each end, as a pencil's does.
 pub(super) fn tapered(mut run: Run, over: f64) -> Run {
     let total = length(&run);
-    let over = over.min(total * 0.4).max(crate::geom::SAME);
+    let over = over.min(total * 0.4).max(crate::geometry::geom::SAME);
     let mut gone = 0.0;
     for i in 0..run.len() {
         if i > 0 {

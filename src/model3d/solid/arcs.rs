@@ -2,7 +2,7 @@
 
 use super::keys::{edge_key, k2, kz, PointKey};
 use super::{Flat, Ring};
-use crate::geom::{ring_arcs, Circle, P};
+use crate::geometry::geom::{ring_arcs, Circle, P};
 use std::collections::{HashMap, HashSet};
 
 /// An edge of the drawing, by its two ends, and the circle it runs along.
@@ -170,7 +170,7 @@ fn ends_on_circles(rings: &[Ring], circles: &[Circle], on: &EdgeCircles) -> Hash
             if let Some(&c) = circle {
                 let c = circles[c];
                 let (dx, dy) = (p[0] - c.c[0], p[1] - c.c[1]);
-                let d = dx.hypot(dy).max(crate::geom::NIL);
+                let d = dx.hypot(dy).max(crate::geometry::geom::NIL);
                 moved.insert(v, [c.c[0] + dx / d * c.r, c.c[1] + dy / d * c.r]);
             }
         }

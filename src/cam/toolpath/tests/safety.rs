@@ -1,7 +1,7 @@
 //! Tests of what every toolpath must hold to: heights, the checker of faults, what is refused, the invented jobs.
 
 use super::*;
-use crate::geom::rect;
+use crate::geometry::geom::rect;
 
 #[test]
 fn empty_selection_is_explained() {

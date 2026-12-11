@@ -1,7 +1,7 @@
 //! Tests of drilling: depth, pecks, the fast way down, the order of holes.
 
 use super::*;
-use crate::geom::{circle, rect};
+use crate::geometry::geom::{circle, rect};
 
 /// How many moves of each kind (cut, fast, plunge, lift, join) a toolpath has.
 fn kinds_of(moves: &[Move]) -> [usize; 5] {

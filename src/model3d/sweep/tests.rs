@@ -4,7 +4,7 @@ use super::extrude::extrude_grid;
 use super::extrude_form::WEAVE_OVER;
 use super::weave::weave_crossings;
 use super::*;
-use crate::geom::{Path, P};
+use crate::geometry::geom::{Path, P};
 use crate::model3d::relief::Grid;
 
 fn line(a: P, b: P) -> Path {
@@ -86,8 +86,8 @@ fn sharp_corners_fill_the_outside_of_a_corner() {
 #[test]
 fn weaving_alternates_over_and_under() {
     let like = Grid::new(10.0, 10.0, 90_000, 0.0);
-    let a = Path::closed(crate::geom::circle([4.0, 5.0], 2.5));
-    let b = Path::closed(crate::geom::circle([6.0, 5.0], 2.5));
+    let a = Path::closed(crate::geometry::geom::circle([4.0, 5.0], 2.5));
+    let b = Path::closed(crate::geometry::geom::circle([6.0, 5.0], 2.5));
     let crossings = weave_crossings(&[a.clone(), b.clone()]);
     assert_eq!(crossings[0].len(), 2);
     assert_ne!(crossings[0][0].1, crossings[0][1].1, "over then under along one rail");

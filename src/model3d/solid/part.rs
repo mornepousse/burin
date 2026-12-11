@@ -3,8 +3,8 @@
 use super::corners::Corners;
 use super::types::Face;
 use super::{Flat, Removal, Ring, Solid};
-use crate::geom::regions::{drop_spikes, loops_of, overlay, union_all, Shapes, SNAP_GRID};
-use crate::geom::{signed_area, P};
+use crate::geometry::geom::regions::{drop_spikes, loops_of, overlay, union_all, Shapes, SNAP_GRID};
+use crate::geometry::geom::{signed_area, P};
 use i_overlay::core::overlay_rule::OverlayRule;
 use std::collections::HashMap;
 
@@ -14,7 +14,7 @@ use std::collections::HashMap;
 pub fn part_solid(outline: &Shapes, removals: &[Removal], thickness: f64, scale: f64) -> Option<Solid> {
     let part = loops_of(outline);
     let bottom = -thickness;
-    let through: Vec<Vec<P>> = union_all(removals.iter().filter(|r| r.depth >= thickness - crate::geom::NEAR).map(|r| &r.region));
+    let through: Vec<Vec<P>> = union_all(removals.iter().filter(|r| r.depth >= thickness - crate::geometry::geom::NEAR).map(|r| &r.region));
     let base =
         if through.is_empty() { overlay(&part, &[], OverlayRule::Subject) } else { overlay(&part, &through, OverlayRule::Difference) };
     if base.is_empty() {
@@ -64,11 +64,11 @@ pub fn part_solid(outline: &Shapes, removals: &[Removal], thickness: f64, scale:
 /// The levels of a part: the top, then each depth something is cut to, deepest last.
 fn cut_levels(removals: &[Removal], thickness: f64) -> Vec<f64> {
     let mut levels: Vec<f64> = vec![0.0];
-    for r in removals.iter().filter(|r| r.depth > crate::geom::NEAR && r.depth < thickness - crate::geom::NEAR) {
+    for r in removals.iter().filter(|r| r.depth > crate::geometry::geom::NEAR && r.depth < thickness - crate::geometry::geom::NEAR) {
         levels.push(-r.depth);
     }
     levels.sort_by(|a, b| b.total_cmp(a));
-    levels.dedup_by(|a, b| (*b - *a).abs() < crate::geom::NEAR);
+    levels.dedup_by(|a, b| (*b - *a).abs() < crate::geometry::geom::NEAR);
     levels
 }
 
@@ -80,7 +80,7 @@ fn slabs_at(base: &Shapes, removals: &[Removal], levels: &[f64], thickness: f64)
             let deeper: Vec<Vec<P>> = union_all(
                 removals
                     .iter()
-                    .filter(|r| r.depth > -level + crate::geom::NEAR && r.depth < thickness - crate::geom::NEAR)
+                    .filter(|r| r.depth > -level + crate::geometry::geom::NEAR && r.depth < thickness - crate::geometry::geom::NEAR)
                     .map(|r| &r.region),
             );
             if deeper.is_empty() {
@@ -152,7 +152,9 @@ fn welded_faces(faces: Vec<Face>, slabs: &[Shapes]) -> Vec<Face> {
                         .map(welded_loop)
                         // A loop narrower on average than a few grid steps is a sliver left
                         // between two edges that are one, not a face.
-                        .filter(|l| l.len() >= 3 && 2.0 * signed_area(l).abs() / perimeter(l).max(crate::geom::NIL) > SNAP_GRID * 10.0)
+                        .filter(|l| {
+                            l.len() >= 3 && 2.0 * signed_area(l).abs() / perimeter(l).max(crate::geometry::geom::NIL) > SNAP_GRID * 10.0
+                        })
                         .collect();
                     (!loops.is_empty() && signed_area(&loops[0]) > 0.0).then_some(loops)
                 })

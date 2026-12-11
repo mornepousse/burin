@@ -38,12 +38,12 @@ impl Material {
 
     pub fn name(self) -> &'static str {
         match self {
-            Material::Softwood => crate::i18n::tr("Softwood"),
-            Material::Hardwood => crate::i18n::tr("Hardwood"),
-            Material::Mdf => crate::i18n::tr("MDF"),
-            Material::Plywood => crate::i18n::tr("Plywood"),
-            Material::Plastic => crate::i18n::tr("Acrylic and plastics"),
-            Material::Aluminium => crate::i18n::tr("Aluminium"),
+            Material::Softwood => crate::base::i18n::tr("Softwood"),
+            Material::Hardwood => crate::base::i18n::tr("Hardwood"),
+            Material::Mdf => crate::base::i18n::tr("MDF"),
+            Material::Plywood => crate::base::i18n::tr("Plywood"),
+            Material::Plastic => crate::base::i18n::tr("Acrylic and plastics"),
+            Material::Aluminium => crate::base::i18n::tr("Aluminium"),
         }
     }
 

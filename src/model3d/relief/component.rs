@@ -2,7 +2,7 @@
 
 use super::distances::{edge_distance, inside_distance, soften};
 use super::{raster_mask, Combine, Grid, HeightMap, Profile, NIL32};
-use crate::geom::Path;
+use crate::geometry::geom::Path;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

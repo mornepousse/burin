@@ -31,7 +31,7 @@ pub(super) fn middle_reach(field: &Field, from: f64, limit: f64) -> Vec<f32> {
         let gx = field.sample(x + cell, y) - field.sample(x - cell, y);
         let gy = field.sample(x, y + cell) - field.sample(x, y - cell);
         let len = gx.hypot(gy);
-        if len < crate::geom::SAME {
+        if len < crate::geometry::geom::SAME {
             *o = v as f32;
             continue;
         }

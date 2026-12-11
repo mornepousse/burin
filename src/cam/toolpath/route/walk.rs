@@ -54,7 +54,7 @@ impl Walk {
         let mut h = self.z;
         if let Some(from) = self.ramp_from {
             if s < self.ramp_len {
-                h = from + (self.z - from) * s / self.ramp_len.max(crate::geom::SAME);
+                h = from + (self.z - from) * s / self.ramp_len.max(crate::geometry::geom::SAME);
             }
         }
         if let Some(top) = self.tab_z {
@@ -83,7 +83,7 @@ impl Walk {
             breaks.push(self.ramp_len);
         }
         breaks.sort_by(f64::total_cmp);
-        breaks.dedup_by(|a, b| (*a - *b).abs() < crate::geom::SAME);
+        breaks.dedup_by(|a, b| (*a - *b).abs() < crate::geometry::geom::SAME);
         breaks
     }
 
@@ -92,7 +92,7 @@ impl Walk {
         let (route, stations) = (&self.route, &self.stations);
         let i = stations.partition_point(|v| *v < s).clamp(1, route.len() - 1);
         let (a, b) = (route[i - 1], route[i]);
-        let span = (stations[i] - stations[i - 1]).max(crate::geom::NIL);
+        let span = (stations[i] - stations[i - 1]).max(crate::geometry::geom::NIL);
         let t = ((s - stations[i - 1]) / span).clamp(0.0, 1.0);
         [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
     }
@@ -116,7 +116,7 @@ impl Walk {
             if prev.is_some() {
                 e.feed(p[0], p[1], before);
             }
-            if prev.is_none() || (after - before).abs() > crate::geom::NIL {
+            if prev.is_none() || (after - before).abs() > crate::geometry::geom::NIL {
                 e.feed(p[0], p[1], after);
             }
             prev = Some(s);
@@ -125,11 +125,11 @@ impl Walk {
 
     /// Cuts the ramp's stretch once more, at depth, the tabs left standing.
     pub(super) fn cut_ramp_stretch_again(&self, e: &mut Emit, breaks: Vec<f64>) {
-        for s in breaks.into_iter().filter(|s| *s > 0.0 && *s <= self.ramp_len + crate::geom::NIL) {
+        for s in breaks.into_iter().filter(|s| *s > 0.0 && *s <= self.ramp_len + crate::geometry::geom::NIL) {
             let p = self.position(s);
             let (before, after) = (self.flat(s, false), self.flat(s, true));
             e.feed(p[0], p[1], before);
-            if (after - before).abs() > crate::geom::NIL {
+            if (after - before).abs() > crate::geometry::geom::NIL {
                 e.feed(p[0], p[1], after);
             }
         }

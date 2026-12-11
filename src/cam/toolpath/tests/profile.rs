@@ -1,7 +1,7 @@
 //! Tests of profiles: where the tool runs beside a shape, its corners, its direction, open lines.
 
 use super::*;
-use crate::geom::{circle, rect};
+use crate::geometry::geom::{circle, rect};
 
 fn circle_at(c: P, r: f64) -> Path {
     Path::closed(circle(c, r))

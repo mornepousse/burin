@@ -62,8 +62,8 @@ impl Reading {
                 ('G', 21.0) => self.metric = Some(true),
                 ('G', 90.0) => self.absolute = true,
                 ('G', 91.0) => self.absolute = false,
-                ('G', g) if (g - 90.1).abs() < crate::geom::SAME => self.centres_absolute = true,
-                ('G', g) if (g - 91.1).abs() < crate::geom::SAME => self.centres_absolute = false,
+                ('G', g) if (g - 90.1).abs() < crate::geometry::geom::SAME => self.centres_absolute = true,
+                ('G', g) if (g - 91.1).abs() < crate::geometry::geom::SAME => self.centres_absolute = false,
                 ('G', g) if [17.0, 40.0, 43.0, 49.0, 54.0, 64.0, 80.0, 94.0, 61.0].contains(&g) => {}
                 ('G', _) => self.skipped.push(raw.trim().to_string()),
                 ('X' | 'Y' | 'Z', v) => {
@@ -136,7 +136,7 @@ pub fn read(text: &str) -> Read {
 fn centre_from_radius(from: [f64; 3], to: [f64; 3], r: f64, clockwise: bool) -> Option<[f64; 2]> {
     let (dx, dy) = (to[0] - from[0], to[1] - from[1]);
     let chord = dx.hypot(dy);
-    if chord < crate::geom::NIL || r.abs() * 2.0 < chord - crate::geom::SAME {
+    if chord < crate::geometry::geom::NIL || r.abs() * 2.0 < chord - crate::geometry::geom::SAME {
         return None;
     }
     let h = (r * r - chord * chord / 4.0).max(0.0).sqrt();
@@ -157,12 +157,12 @@ fn arc_points(from: [f64; 3], to: [f64; 3], c: [f64; 2], clockwise: bool, tolera
             sweep -= tau;
         }
     } else {
-        while sweep <= crate::geom::NIL {
+        while sweep <= crate::geometry::geom::NIL {
             sweep += tau;
         }
     }
     // A whole turn when it ends where it began.
-    if (from[0] - to[0]).hypot(from[1] - to[1]) > crate::geom::SAME && sweep.abs() > tau - crate::geom::SAME {
+    if (from[0] - to[0]).hypot(from[1] - to[1]) > crate::geometry::geom::SAME && sweep.abs() > tau - crate::geometry::geom::SAME {
         sweep -= tau * sweep.signum();
     }
     let step = if r > tolerance { 2.0 * (1.0 - tolerance / r).acos() } else { sweep.abs() };

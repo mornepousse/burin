@@ -1,7 +1,7 @@
 //! Where rails cross, and which goes over.
 
 use super::Rail;
-use crate::geom::{Path, P};
+use crate::geometry::geom::{Path, P};
 
 /// For each rail, the places along it (as distances) where it crosses a rail, and whether it goes
 /// over there. Walking the rails in order, the crossings met alternate over and under; a crossing
@@ -66,12 +66,12 @@ fn segments_cross(a: P, b: P, c: P, d: P) -> Option<(f64, f64)> {
     let r = [b[0] - a[0], b[1] - a[1]];
     let s = [d[0] - c[0], d[1] - c[1]];
     let den = r[0] * s[1] - r[1] * s[0];
-    if den.abs() < crate::geom::NIL {
+    if den.abs() < crate::geometry::geom::NIL {
         return None;
     }
     let q = [c[0] - a[0], c[1] - a[1]];
     let t = (q[0] * s[1] - q[1] * s[0]) / den;
     let u = (q[0] * r[1] - q[1] * r[0]) / den;
-    let within = |v: f64| v > crate::geom::ROUNDING && v < 1.0 - crate::geom::ROUNDING;
+    let within = |v: f64| v > crate::geometry::geom::ROUNDING && v < 1.0 - crate::geometry::geom::ROUNDING;
     (within(t) && within(u)).then_some((t, u))
 }

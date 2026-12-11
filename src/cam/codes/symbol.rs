@@ -3,7 +3,7 @@
 use super::drawing::Drawing;
 use super::{bars, dots, health, hexagons, post, rows, shops, squares};
 use super::{CodeError, CodeFamily, CodeKind, CodeLook, CodeOptions, CodeShapes, CodeSize};
-use crate::geom::FARTHEST;
+use crate::geometry::geom::FARTHEST;
 
 /// Far longer than the largest code holds: not worth reading.
 const MOST_BYTES: usize = 10_000;

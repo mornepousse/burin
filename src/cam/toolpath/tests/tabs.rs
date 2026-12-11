@@ -1,7 +1,7 @@
 //! Tests of the tabs that hold a part.
 
 use super::*;
-use crate::geom::{circle, rect};
+use crate::geometry::geom::{circle, rect};
 
 fn in_a_tab(p: &[f64; 3], o: &Op) -> bool {
     // Below the tab's top at a place that is meant to stay standing.

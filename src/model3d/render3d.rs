@@ -32,10 +32,10 @@ pub fn lit(n: [f32; 3], open: f32, shadow: f32, key: [f32; 3]) -> f32 {
 /// Runs `f` over rows of `data` on all processor cores.
 pub fn par_rows<T: Send>(data: &mut [T], row: usize, f: impl Fn(usize, &mut [T]) + Sync) {
     // One core is left for the window, so it stays alive while a picture is being made.
-    let threads = crate::platform::threads(true);
+    let threads = crate::base::platform::threads(true);
     let rows = (data.len() / row.max(1)).max(1);
     let per = rows.div_ceil(threads).max(1);
-    crate::platform::scope(|s| {
+    crate::base::platform::scope(|s| {
         for (c, chunk) in data.chunks_mut(row * per).enumerate() {
             let f = &f;
             s.spawn(move || {

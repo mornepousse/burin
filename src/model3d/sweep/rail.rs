@@ -1,6 +1,6 @@
 //! A rail: a line that cross sections are carried along.
 
-use crate::geom::{Path, P};
+use crate::geometry::geom::{Path, P};
 
 /// A rail's points, closed rails ending where they began, and the distance along it to each.
 pub struct Rail {
@@ -41,7 +41,7 @@ impl Rail {
     /// The way the rail runs from its point `k` to the next, as a length of 1.
     pub(super) fn heading(&self, k: usize) -> P {
         let (a, b) = (self.pts[k], self.pts[k + 1]);
-        let l = (b[0] - a[0]).hypot(b[1] - a[1]).max(crate::geom::NIL);
+        let l = (b[0] - a[0]).hypot(b[1] - a[1]).max(crate::geometry::geom::NIL);
         [(b[0] - a[0]) / l, (b[1] - a[1]) / l]
     }
 }

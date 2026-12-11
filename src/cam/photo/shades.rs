@@ -20,7 +20,7 @@ impl Shades {
         let rgba = picture.to_rgba8();
         let (w, h) = (rgba.width() as usize, rgba.height() as usize);
         if w == 0 || h == 0 {
-            return Err(crate::i18n::tr("This picture is empty.").into());
+            return Err(crate::base::i18n::tr("This picture is empty.").into());
         }
         let dark = rgba
             .pixels()

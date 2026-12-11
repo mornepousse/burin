@@ -1,7 +1,7 @@
 //! A solid's faces cut into triangles, as a binary STL.
 
 use super::{Flat, Solid};
-use crate::geom::P;
+use crate::geometry::geom::P;
 use spade::{ConstrainedDelaunayTriangulation, Point2, Triangulation};
 
 /// The solid's faces cut into triangles, as a binary STL.
@@ -61,7 +61,7 @@ fn flat_triangles(flat: &Flat) -> Vec<[P; 3]> {
     let edges: Vec<(P, P)> = flat.loops.iter().flat_map(|l| (0..l.len()).map(move |k| (l[k], l[(k + 1) % l.len()]))).collect();
     let (lo, hi) = edges.iter().fold((f64::MAX, f64::MIN), |(lo, hi), (a, b)| (lo.min(a[1]).min(b[1]), hi.max(a[1]).max(b[1])));
     let rows = ((edges.len() as f64).sqrt().ceil() as usize).max(1);
-    let height = ((hi - lo) / rows as f64).max(crate::geom::SAME);
+    let height = ((hi - lo) / rows as f64).max(crate::geometry::geom::SAME);
     let row = |y: f64| (((y - lo) / height).floor().max(0.0) as usize).min(rows - 1);
     let mut filed: Vec<Vec<usize>> = vec![Vec::new(); rows];
     for (i, (a, b)) in edges.iter().enumerate() {

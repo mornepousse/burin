@@ -3,7 +3,7 @@
 use crate::cam::arcs::Step;
 use crate::cam::postp::{render, PostDef, PostJob};
 use crate::cam::toolpath::{blank_op, default_tools, generate, route_in_file, JobSize, Machine, Move, OpKind, PostPath, Tool};
-use crate::geom::{circle, rect, Path};
+use crate::geometry::geom::{circle, rect, Path};
 
 /// The start and end of a file this machine runs as it is.
 const SAMPLE_FILE: &str = "(sample_job)\r\n(Created: Wednesday June 03 2026 09:47 AM)\r\n(Material Size: X=940.000, Y=1180.000, Z=13.000)\r\n(Tools:)\r\n(1 = End Mill (0.125 inch))\r\n\r\nG21 G17 G40 G49 G90 G91.1 G94\r\n\r\nT1 M6 (End Mill (0.125 inch))\r\nG43 H1\r\nS17000.00 M3\r\n(Trous travessants)\r\nG00 X39.924 Y-14.510 Z15.000\r\nG00 Z2.000\r\nG01 Z-3.450 F300.0\r\nG02 X40.337 Y-14.922 I0.000 J-0.412 F800.0\r\nG02 X39.924 Y-15.335 I-0.412 J0.000\r\nG01 Y-9.607 F800.0\r\nG01 X87.321\r\nG00 Z15.000\r\nG00 X73.012 Y-14.922\r\nM5\r\nG49\r\nG53 G00 Z#<_tc_safeheight>\r\nM2\r\n";
@@ -242,7 +242,7 @@ fn a_file_with_arcs_cuts_the_same_path_as_one_without() {
         let best = segs
             .iter()
             .filter(|(a, b)| (a[2] - p[2]).abs() < 0.01 && (b[2] - p[2]).abs() < 0.01)
-            .map(|(a, b)| crate::geom::dist2_seg([p[0], p[1]], [a[0], a[1]], [b[0], b[1]]))
+            .map(|(a, b)| crate::geometry::geom::dist2_seg([p[0], p[1]], [a[0], a[1]], [b[0], b[1]]))
             .fold(f64::MAX, f64::min)
             .sqrt();
         assert!(best < 0.1, "{p:?} strays by {best}");

@@ -39,7 +39,7 @@ Un texte laissé vide s'affiche en anglais, et un texte mal écrit n'empêche ja
 3. Remplacez les traductions. Les commentaires qui commencent par `#.` disent de quelle partie du
    programme viennent les textes qui suivent. Choisissez d'abord les mots du métier listés en haut :
    ils reviennent partout.
-4. Ajoutez une ligne dans [src/i18n/list.rs](../src/i18n/list.rs), sous celle du français : les deux
+4. Ajoutez une ligne dans [src/base/i18n/list.rs](../src/base/i18n/list.rs), sous celle du français : les deux
    lettres, le nom de la langue dans cette langue, et le fichier. Burin la propose alors dans ses
    préférences, et la prend tout seul sur un ordinateur dans cette langue.
 

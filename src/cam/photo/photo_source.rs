@@ -1,6 +1,6 @@
 //! The picture a photo toolpath carves: its file, its place on the job and how it is carved.
 
-use crate::geom::P;
+use crate::geometry::geom::P;
 use serde::{Deserialize, Serialize};
 
 /// The picture a photo toolpath carves, and where it sits on the job.
@@ -13,7 +13,7 @@ pub struct PhotoSource {
     /// Width and height on the job.
     pub size: [f64; 2],
     /// Turned anticlockwise about its middle, in degrees.
-    #[serde(default, skip_serializing_if = "crate::geom::is_nought")]
+    #[serde(default, skip_serializing_if = "crate::geometry::geom::is_nought")]
     pub angle: f64,
     /// Light parts are carved deep rather than dark ones: for a light carving on a dark wood.
     #[serde(default)]

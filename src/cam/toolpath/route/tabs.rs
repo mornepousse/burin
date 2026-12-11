@@ -8,7 +8,7 @@ use super::*;
 pub(in crate::cam::toolpath) fn tab_spans(pts: &[P], total: f64, op: &Op, shift: f64) -> Vec<(f64, f64)> {
     let mids: Vec<f64> = if op.tab_spots.is_empty() {
         let even: Vec<f64> = (0..op.tab_count)
-            .map(|i| (total * (i as f64 + 0.5) / op.tab_count as f64 - shift).rem_euclid(total.max(crate::geom::NIL)))
+            .map(|i| (total * (i as f64 + 0.5) / op.tab_count as f64 - shift).rem_euclid(total.max(crate::geometry::geom::NIL)))
             .collect();
         if op.tabs_off_corners {
             off_corners(pts, total, &even, tab_reach(op), op.tool.dia)
@@ -157,7 +157,7 @@ pub fn carry_tabs(before: &[Path], after: &[Path], tabs: &[P]) -> Vec<P> {
                     [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
                 }
                 (true, Some(old), Some(new)) => {
-                    let share = gone / length(old).max(crate::geom::NIL);
+                    let share = gone / length(old).max(crate::geometry::geom::NIL);
                     let mut route = new.pts.clone();
                     if new.closed {
                         route.push(new.pts[0]);

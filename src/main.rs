@@ -6,14 +6,17 @@
 // The core (geometry, toolpaths, files, 3D) is the burin library: it can't call the interface.
 #[macro_use]
 extern crate burin;
+use burin::base::{formula, i18n, spelling};
 use burin::cam::codes;
-use burin::{bezier, cam, export, fit, fonts, formula, geom, i18n, import, model3d, spelling};
+use burin::files::{export, import};
+use burin::geometry::{bezier, fit, fonts, geom};
+use burin::{cam, model3d};
 
 /// The library's platform, except that in the program's tests file dialogs never open. The library's
 /// own `cfg(test)` is off while the program's tests run, so the guard has to live on this side: without
 /// it the test monkeys put real "open file" and "choose folder" windows on the screen.
 mod platform {
-    pub(crate) use burin::platform::*;
+    pub(crate) use burin::base::platform::*;
 
     #[cfg(test)]
     pub(crate) use quiet::FileDialog;

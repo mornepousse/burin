@@ -1,6 +1,6 @@
 //! What a code is made with, besides its text.
 
-use crate::i18n::tr;
+use crate::base::i18n::tr;
 use serde::{Deserialize, Serialize};
 
 /// How much of a square code can be spoiled and still be read.

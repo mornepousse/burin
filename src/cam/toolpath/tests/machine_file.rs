@@ -1,7 +1,7 @@
 //! Tests of the text of the machine file: units, origin, arcs, going home, tool changes, names.
 
 use super::*;
-use crate::geom::{circle, rect};
+use crate::geometry::geom::{circle, rect};
 
 fn run_gcode(text: &str) -> Vec<[f64; 3]> {
     let mut at = [0.0f64; 3];
@@ -120,7 +120,7 @@ fn a_file_with_arcs_follows_the_same_path_as_one_without() {
         let best = segs
             .iter()
             .filter(|(a, b)| (a[2] - p[2]).abs() < 1e-3 && (b[2] - p[2]).abs() < 1e-3)
-            .map(|(a, b)| crate::geom::dist2_seg([p[0], p[1]], [a[0], a[1]], [b[0], b[1]]))
+            .map(|(a, b)| crate::geometry::geom::dist2_seg([p[0], p[1]], [a[0], a[1]], [b[0], b[1]]))
             .fold(f64::MAX, f64::min)
             .sqrt();
         assert!(best < 0.002, "{p:?} strays by {best}");

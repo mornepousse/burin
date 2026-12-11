@@ -1,0 +1,78 @@
+//! Reading drawings from SVG files, whichever program wrote them: the page's real size and each
+//! program's own dots to the inch (length.rs), frames and how they fit (viewport.rs), style
+//! sheets (style.rs), copies, groups and what is hidden (visit.rs).
+
+use length::{dots_per_inch, doubt, is_real};
+use matrix::{transform_of, Matrix};
+use shape::Units;
+pub use types::{Source, SvgDrawing, SvgPicture};
+use viewport::{fitted, page_size, view_box};
+use visit::{Place, Walk};
+
+mod file;
+mod length;
+mod matrix;
+mod outlines;
+mod scan;
+mod shape;
+mod style;
+mod types;
+mod viewport;
+mod visit;
+
+/// Reads a drawing from its file, packed or not. See `read`.
+pub fn read_file(bytes: &[u8], per_inch: f64) -> Result<SvgDrawing, String> {
+    read(&file::text_of(bytes)?, per_inch)
+}
+
+/// Reads a drawing, at its real size in job units (`per_inch` is 1 for inches, 25.4 for mm).
+/// The bottom of the drawing's page lands on Y = 0, as SVG counts downward from the top.
+pub fn read(text: &str, per_inch: f64) -> Result<SvgDrawing, String> {
+    let options = roxmltree::ParsingOptions { allow_dtd: true, ..Default::default() };
+    let doc = roxmltree::Document::parse_with_options(text, options).map_err(|e| tf!("This SVG file can't be read: {e}"))?;
+    let root = doc.root_element();
+    if root.tag_name().name() != "svg" {
+        return Err(crate::base::i18n::tr("This file is not an SVG drawing.").into());
+    }
+    let dots = dots_per_inch(text, root);
+    let k = per_inch / dots;
+    let (width, height) = page_size(root, dots);
+    // Page coordinates to job coordinates: same scale, Y turned over.
+    let mut m = Matrix([k, 0.0, 0.0, -k, 0.0, height.unwrap_or(0.0) * k]);
+    let mut frame = [width.unwrap_or(0.0), height.unwrap_or(0.0)];
+    if let (Some(view), Some(w), Some(h)) = (view_box(root), width, height) {
+        m = m.then_inner(fitted(root, view, [w, h]));
+        frame = [view[2], view[3]];
+    }
+    if let Some(t) = root.attribute("transform") {
+        m = m.then_inner(transform_of(t));
+    }
+    let mut walk = Walk::new(root, 0.002 * per_inch);
+    walk.inside(root, Place::new(m, Units { frame, per_inch: dots }));
+    let mut out = walk.out;
+    // With no page height to go by, the drawing itself sits on Y = 0.
+    if height.is_none() {
+        rest_on_zero(&mut out);
+    }
+    if !["width", "height"].iter().any(|n| root.attribute(*n).is_some_and(is_real)) {
+        out.size_doubt = Some(doubt(dots, per_inch));
+    }
+    Ok(out)
+}
+
+/// Moves the drawing up or down so that its lowest point is on Y = 0.
+fn rest_on_zero(out: &mut SvgDrawing) {
+    let low = out.objects.iter().flatten().flat_map(|p| p.pts.iter()).map(|p| p[1]).fold(f64::MAX, f64::min);
+    if low == f64::MAX {
+        return;
+    }
+    for p in out.objects.iter_mut().flatten().flat_map(|p| p.pts.iter_mut()) {
+        p[1] -= low;
+    }
+    for p in &mut out.pictures {
+        p.middle[1] -= low;
+    }
+}
+
+#[cfg(test)]
+mod tests;

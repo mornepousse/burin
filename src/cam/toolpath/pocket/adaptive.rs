@@ -29,7 +29,7 @@ pub(super) fn adaptive_pass(e: &mut Emit, rings: &Rings, pass: Pass, entry: Opti
         if k == 0 && helix > field.cell {
             // The first cut then comes down in that helix rather than straight.
             helix_down(e, op, *first, helix, previous, z);
-        } else if *stay_down && k > 0 && (e.last()[2] - z).abs() < crate::geom::SAME {
+        } else if *stay_down && k > 0 && (e.last()[2] - z).abs() < crate::geometry::geom::SAME {
             e.join(first[0], first[1], z);
         } else {
             e.go_to(first[0], first[1], z);

@@ -2,7 +2,7 @@
 
 use super::super::*;
 use crate::cam::toolpath::Move;
-use crate::geom::dist2_seg;
+use crate::geometry::geom::dist2_seg;
 
 /// How many dots a square of the code is drawn with.
 const DOTS: f64 = 8.0;

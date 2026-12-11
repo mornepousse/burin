@@ -2,7 +2,7 @@
 
 use super::cells::Cells;
 use super::CodeShapes;
-use crate::geom::{circle, Path, P};
+use crate::geometry::geom::{circle, Path, P};
 use std::collections::HashMap;
 
 /// The neck between two hexagons that touch: one side of a hexagon 1 wide.

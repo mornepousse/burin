@@ -2,7 +2,7 @@
 //! another size.
 
 use super::{CodeError, CodeKind, CodeLook, CodeOptions, CodeShapes, CodeSize, Symbol};
-use crate::formula::has_marks;
+use crate::base::formula::has_marks;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

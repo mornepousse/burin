@@ -2,7 +2,7 @@
 
 use super::cells::Cells;
 use super::CodeShapes;
-use crate::geom::{circle, Path};
+use crate::geometry::geom::{circle, Path};
 
 /// How wide a dot is, when the squares they are in the middle of are 1 wide.
 const DOT: f64 = 0.8;

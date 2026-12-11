@@ -25,7 +25,7 @@ pub(super) fn leftovers_after(
     if let Some((big, big_at)) = cleared {
         floor.clear_by_larger(big, big_at);
     }
-    floor.stamp_moves(moves, (tool / 8.0).max(crate::geom::NEAR));
+    floor.stamp_moves(moves, (tool / 8.0).max(crate::geometry::geom::NEAR));
     // Deepest in the pocket first, so that each spot clears as much as it can.
     let left = floor.uncut(allowance);
     let mut spots = Vec::new();

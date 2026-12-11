@@ -27,9 +27,9 @@ pub fn draft_grid(grid: &Grid, angle: f64) -> Grid {
         }
     }
     let mut out = grid.clone();
-    let threads = crate::platform::threads(false);
+    let threads = crate::base::platform::threads(false);
     let rows_per = ny.div_ceil(threads).max(1);
-    crate::platform::scope(|s| {
+    crate::base::platform::scope(|s| {
         for (ci, chunk) in out.data.chunks_mut(nx * rows_per).enumerate() {
             let cone = &cone;
             s.spawn(move || {

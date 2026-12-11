@@ -2,7 +2,7 @@
 
 use super::emboss::EMBOSS_SCALE;
 use super::*;
-use crate::geom::Path;
+use crate::geometry::geom::Path;
 use crate::model3d::relief::Grid;
 
 /// Emboss: flat tops come out at the full scaled height, slopes lower, nothing stays nothing,
@@ -212,7 +212,7 @@ fn a_grid_becomes_a_surface_and_an_outline() {
     assert_eq!(map.value(8.0, 8.0), None, "nothing outside");
     let outline = outline_of(&g);
     assert_eq!(outline.len(), 1);
-    let (lo, hi) = crate::geom::bbox(outline.iter()).unwrap();
+    let (lo, hi) = crate::geometry::geom::bbox(outline.iter()).unwrap();
     assert!(
         (lo[0] - 2.0).abs() < 0.2 && (hi[0] - 6.0).abs() < 0.2 && (lo[1] - 3.0).abs() < 0.2 && (hi[1] - 7.0).abs() < 0.2,
         "{lo:?} {hi:?}"

@@ -43,8 +43,8 @@ fn points_along(field: &Field, ring: &[P], keep_sharp: bool) -> Vec<(P, bool)> {
         let (a, p, b) = (ring[(k + m - 1) % m], ring[k], ring[(k + 1) % m]);
         let (u, v) = ([p[0] - a[0], p[1] - a[1]], [b[0] - p[0], b[1] - p[1]]);
         keep_sharp
-            && u[0].hypot(u[1]) > crate::geom::SAME
-            && v[0].hypot(v[1]) > crate::geom::SAME
+            && u[0].hypot(u[1]) > crate::geometry::geom::SAME
+            && v[0].hypot(v[1]) > crate::geometry::geom::SAME
             && (u[0] * v[1] - u[1] * v[0]).atan2(u[0] * v[0] + u[1] * v[1]).abs() >= EAR_CORNER_DEGREES.to_radians()
     };
     let mut dense: Vec<(P, bool)> = Vec::with_capacity(ring.len());
@@ -89,7 +89,7 @@ fn uphill(field: &Field, q: P) -> P {
     let gx = field.sample(q[0] + h, q[1]) - field.sample(q[0] - h, q[1]);
     let gy = field.sample(q[0], q[1] + h) - field.sample(q[0], q[1] - h);
     let len = gx.hypot(gy);
-    if len > crate::geom::NIL {
+    if len > crate::geometry::geom::NIL {
         [gx / len, gy / len]
     } else {
         [0.0, 0.0]
@@ -101,7 +101,7 @@ fn uphill(field: &Field, q: P) -> P {
 pub(in crate::cam::toolpath) fn encloses_higher(field: &Field, ring: &[P], level: f64) -> bool {
     let (a, b) = (ring[0], ring[1]);
     let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-    let len = dx.hypot(dy).max(crate::geom::NIL);
+    let len = dx.hypot(dy).max(crate::geometry::geom::NIL);
     let mid = [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
     let d = field.cell * 0.5;
     let around = [Path::closed(ring.to_vec())];

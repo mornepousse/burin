@@ -1,7 +1,7 @@
 //! Tests of the height grids and the carve simulation.
 
 use super::*;
-use crate::geom::{circle, rect, Path};
+use crate::geometry::geom::{circle, rect, Path};
 
 fn comp(profile: Profile, combine: Combine, r: f64) -> Component {
     Component {

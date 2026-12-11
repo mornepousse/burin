@@ -1,7 +1,7 @@
 //! Tests of the codes that aren't squares.
 
 use super::*;
-use crate::geom::{bbox, signed_area};
+use crate::geometry::geom::{bbox, signed_area};
 
 #[test]
 fn each_dot_is_a_circle_to_drill() {

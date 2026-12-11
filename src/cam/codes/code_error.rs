@@ -46,7 +46,7 @@ pub enum CodeError {
 
 impl CodeError {
     pub fn text(&self) -> String {
-        use crate::i18n::tr;
+        use crate::base::i18n::tr;
         match self {
             CodeError::Empty => tr("Type the text of the code.").into(),
             CodeError::TooLong => tr("This text is too long for the code.").into(),

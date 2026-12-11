@@ -30,7 +30,7 @@ impl<'a> LevelRun<'a> {
         let (pts, along) = (&self.pts, &self.along);
         let d = d.clamp(0.0, along.last().copied().unwrap_or(0.0));
         let k = along.partition_point(|a| *a < d).clamp(1, pts.len() - 1);
-        let t = (d - along[k - 1]) / (along[k] - along[k - 1]).max(crate::geom::NIL);
+        let t = (d - along[k - 1]) / (along[k] - along[k - 1]).max(crate::geometry::geom::NIL);
         [pts[k - 1][0] + (pts[k][0] - pts[k - 1][0]) * t, pts[k - 1][1] + (pts[k][1] - pts[k - 1][1]) * t]
     }
 
@@ -44,7 +44,7 @@ impl<'a> LevelRun<'a> {
             let (a, v, b) = (self.at(along[k] - r), pts[k], self.at(along[k] + r));
             let (u, w) = ([v[0] - a[0], v[1] - a[1]], [b[0] - v[0], b[1] - v[1]]);
             let (lu, lw) = (u[0].hypot(u[1]), w[0].hypot(w[1]));
-            if lu < crate::geom::SAME || lw < crate::geom::SAME {
+            if lu < crate::geometry::geom::SAME || lw < crate::geometry::geom::SAME {
                 continue;
             }
             let cos = ((u[0] * w[0] + u[1] * w[1]) / (lu * lw)).clamp(-1.0, 1.0);
@@ -67,14 +67,17 @@ impl<'a> LevelRun<'a> {
         for k in 1..pts.len() {
             let (d0, d1) = (along[k - 1], along[k]);
             // Cut this move where a slow span starts or ends inside it.
-            let mut cuts: Vec<f64> =
-                spans.iter().flat_map(|s| [s.0, s.1]).filter(|c| *c > d0 + crate::geom::SAME && *c < d1 - crate::geom::SAME).collect();
+            let mut cuts: Vec<f64> = spans
+                .iter()
+                .flat_map(|s| [s.0, s.1])
+                .filter(|c| *c > d0 + crate::geometry::geom::SAME && *c < d1 - crate::geometry::geom::SAME)
+                .collect();
             cuts.sort_by(f64::total_cmp);
             cuts.push(d1);
             let mut from = d0;
             let orig = self.moves[k];
             for c in cuts {
-                let t = (c - d0) / (d1 - d0).max(crate::geom::NIL);
+                let t = (c - d0) / (d1 - d0).max(crate::geometry::geom::NIL);
                 let p = if c >= d1 {
                     orig.p
                 } else {

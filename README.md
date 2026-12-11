@@ -180,7 +180,7 @@ show a link when a newer one is out. Nothing about you or your work goes with it
 
 | | |
 |---|---|
-| `src/` | The program, in Rust with [egui](https://github.com/emilk/egui): the core (shapes, toolpaths, files, 3D) in `src/cam/`, `src/import/`, `src/model3d/` and `src/` itself, the interface in `src/ui/` |
+| `src/` | The program, in Rust with [egui](https://github.com/emilk/egui): the core in `src/base/`, `src/geometry/` (shapes), `src/model3d/` (3D), `src/cam/` (toolpaths) and `src/files/`, the interface in `src/ui/` |
 | `tests/` | Tests of the core, with the machine files they compare with |
 | `lang/` | What the interface says in each language: [how to correct one or add one](lang/README.md), without programming |
 | `testdata/` | One invented project per released version, opened by a test |

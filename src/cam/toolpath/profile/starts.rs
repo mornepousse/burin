@@ -32,7 +32,7 @@ pub(super) fn move_starts(ordered: &mut [(Vec<P>, bool)], start: StartAt, from: 
 
 /// The way from one point to another, one unit long.
 pub(super) fn unit_dir(a: P, b: P) -> P {
-    let len = (b[0] - a[0]).hypot(b[1] - a[1]).max(crate::geom::SAME);
+    let len = (b[0] - a[0]).hypot(b[1] - a[1]).max(crate::geometry::geom::SAME);
     [(b[0] - a[0]) / len, (b[1] - a[1]) / len]
 }
 
@@ -43,7 +43,7 @@ pub(super) fn unit_dir(a: P, b: P) -> P {
 /// None for a loop or line too short to go any way: its points are one spot.
 pub(super) fn first_heading(pts: &[P], route: &[P], closed: bool, total: f64, tool_dia: f64) -> Option<P> {
     let heading = (tool_dia * 0.1).min(total * 0.1);
-    if heading <= crate::geom::SAME {
+    if heading <= crate::geometry::geom::SAME {
         return None;
     }
     Some({
@@ -59,7 +59,7 @@ pub(super) fn first_heading(pts: &[P], route: &[P], closed: bool, total: f64, to
                 // from one to the next, and the first lies l0 / 2R off the tangent.
                 let d = unit_dir(pts[0], pts[1]);
                 let (l0, l1) = ((pts[1][0] - pts[0][0]).hypot(pts[1][1] - pts[0][1]), (pts[2][0] - pts[1][0]).hypot(pts[2][1] - pts[1][1]));
-                let back = t * l0 / (l0 + l1).max(crate::geom::NIL);
+                let back = t * l0 / (l0 + l1).max(crate::geometry::geom::NIL);
                 let (c, s) = ((-back).cos(), (-back).sin());
                 [d[0] * c - d[1] * s, d[0] * s + d[1] * c]
             } else {
@@ -79,7 +79,7 @@ fn turn_on_whole_circle(pts: &[P]) -> Option<f64> {
     let signed_turn = |k: usize| -> Option<f64> {
         let (a, b, c) = (pts.get(k.checked_sub(1)?)?, pts.get(k)?, pts.get(k + 1)?);
         let (u, v) = ([b[0] - a[0], b[1] - a[1]], [c[0] - b[0], c[1] - b[1]]);
-        (u[0].hypot(u[1]) > crate::geom::SAME && v[0].hypot(v[1]) > crate::geom::SAME)
+        (u[0].hypot(u[1]) > crate::geometry::geom::SAME && v[0].hypot(v[1]) > crate::geometry::geom::SAME)
             .then(|| (u[0] * v[1] - u[1] * v[0]).atan2(u[0] * v[0] + u[1] * v[1]))
     };
     match (signed_turn(1), signed_turn(2)) {
@@ -99,7 +99,7 @@ fn turn_on_whole_circle(pts: &[P]) -> Option<f64> {
             .filter_map(|k| {
                 let (a, b, c) = (pts[(k + n - 1) % n], pts[k], pts[(k + 1) % n]);
                 let (u, v) = ([b[0] - a[0], b[1] - a[1]], [c[0] - b[0], c[1] - b[1]]);
-                (u[0].hypot(u[1]) > crate::geom::NEAR && v[0].hypot(v[1]) > crate::geom::NEAR)
+                (u[0].hypot(u[1]) > crate::geometry::geom::NEAR && v[0].hypot(v[1]) > crate::geometry::geom::NEAR)
                     .then(|| (u[0] * v[1] - u[1] * v[0]).atan2(u[0] * v[0] + u[1] * v[1]))
             })
             .collect();

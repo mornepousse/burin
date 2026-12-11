@@ -1,7 +1,7 @@
 //! The plain data nesting takes and gives back: the sheet, the parts, and where each went.
 
 use super::placer::Laid;
-use crate::geom::{Path, P};
+use crate::geometry::geom::{Path, P};
 
 /// The sheet being filled: its size, and the outlines on it to keep clear of.
 #[derive(Clone, Debug, Default, PartialEq)]

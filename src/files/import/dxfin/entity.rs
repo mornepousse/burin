@@ -1,0 +1,126 @@
+//! One entity of a DXF drawing: its code/value pairs, and the lines it draws.
+
+use super::polyline::{is_mesh, polyline_path};
+use super::round;
+use super::spline::dxf_spline;
+use crate::files::import::LeftOut;
+use crate::geometry::geom::{Path, P};
+
+/// One entity: its kind and its code/value pairs (a POLYLINE with its VERTEX pairs after it).
+pub(super) struct Entity<'a> {
+    pub(super) kind: &'a str,
+    pub(super) fields: Vec<(i32, &'a str)>,
+}
+
+impl Entity<'_> {
+    pub(super) fn text(&self, code: i32) -> Option<&str> {
+        self.fields.iter().find(|f| f.0 == code).map(|f| f.1)
+    }
+    pub(super) fn num(&self, code: i32, default: f64) -> f64 {
+        self.text(code).and_then(|v| v.trim().parse().ok()).unwrap_or(default)
+    }
+    /// Whether it is drawn on the underside of the page (extrusion 0, 0, -1).
+    pub(super) fn seen_from_below(&self) -> bool {
+        self.num(230, 1.0) < 0.0
+    }
+}
+
+/// A block: its base point and what it holds.
+pub(super) struct Block<'a> {
+    pub(super) base: P,
+    pub(super) entities: Vec<Entity<'a>>,
+}
+
+/// The entity starting at pair `i` (a 0 code), and where the next one starts.
+pub(super) fn entity_at<'a>(pairs: &[(i32, &'a str)], i: usize) -> (Entity<'a>, usize) {
+    let kind = pairs[i].1;
+    let mut j = i + 1;
+    while j < pairs.len() {
+        let (c, v) = pairs[j];
+        // A POLYLINE goes on through its VERTEX records to SEQEND.
+        if c == 0 && !(kind == "POLYLINE" && v == "VERTEX") {
+            break;
+        }
+        j += 1;
+    }
+    let fields = pairs[i + 1..j].to_vec();
+    if kind == "POLYLINE" && pairs.get(j).is_some_and(|p| p.0 == 0 && p.1 == "SEQEND") {
+        // SEQEND has its own pairs (its layer): skipped with it.
+        j += 1;
+        while j < pairs.len() && pairs[j].0 != 0 {
+            j += 1;
+        }
+    }
+    (Entity { kind, fields }, j)
+}
+
+/// What an entity of the drawing gives.
+pub(super) enum Drawn {
+    Lines(Vec<Path>),
+    LeftOut(LeftOut),
+    /// Something that never shows as a line: the window of a printed page, the end of a list.
+    Nothing,
+}
+
+/// An entity's own lines, where it is drawn (before any block's placing), its curves within `sag`.
+pub(super) fn entity_paths(e: &Entity, sag: f64) -> Drawn {
+    // Drawn seen from below (extrusion 0, 0, -1): its x is mirrored.
+    let below = e.seen_from_below();
+    let point = |x: i32| [e.num(x, 0.0), e.num(x + 10, 0.0)];
+    let one = |path: Path| Drawn::Lines(vec![path]);
+    let found = |path: Option<Path>| path.map_or(Drawn::LeftOut(LeftOut::Other), one);
+    match e.kind {
+        "LINE" => one(Path::open(vec![point(10), point(11)])),
+        "CIRCLE" => one(Path::closed(flipped(round::circle(point(10), e.num(40, 0.0), sag), below))),
+        "ARC" => {
+            let sweep = (e.num(51, 0.0) - e.num(50, 0.0)).rem_euclid(360.0);
+            let sweep = if sweep == 0.0 { 360.0 } else { sweep };
+            one(Path::open(flipped(round::arc(point(10), e.num(40, 0.0), e.num(50, 0.0), sweep, sag), below)))
+        }
+        "ELLIPSE" => one(ellipse_path(e, sag)),
+        "POLYLINE" if is_mesh(e) => Drawn::LeftOut(LeftOut::Solid),
+        "LWPOLYLINE" | "POLYLINE" => found(polyline_path(e, sag).map(|path| Path { pts: flipped(path.pts, below), closed: path.closed })),
+        "SPLINE" => found(dxf_spline(&e.fields)),
+        // Four corners, the last two the other way round; or three, the last given twice.
+        "SOLID" | "TRACE" => {
+            let mut corners = vec![point(10), point(11), point(13), point(12)];
+            corners.dedup();
+            one(Path::closed(flipped(corners, below)))
+        }
+        kind => not_drawn(kind),
+    }
+}
+
+/// What an entity that has no lines counts as.
+fn not_drawn(kind: &str) -> Drawn {
+    Drawn::LeftOut(match kind {
+        "SEQEND" | "VIEWPORT" | "ATTDEF" | "ENDBLK" => return Drawn::Nothing,
+        "TEXT" | "MTEXT" | "ATTRIB" | "RTEXT" | "ARCALIGNEDTEXT" | "ACAD_TABLE" => LeftOut::Text,
+        "HATCH" | "MPOLYGON" => LeftOut::Hatch,
+        "DIMENSION" | "ARC_DIMENSION" | "LARGE_RADIAL_DIMENSION" | "LEADER" | "MULTILEADER" | "MLEADER" | "TOLERANCE" => LeftOut::Dimension,
+        "IMAGE" | "WIPEOUT" | "OLEFRAME" | "OLE2FRAME" | "PDFUNDERLAY" | "DGNUNDERLAY" | "DWFUNDERLAY" => LeftOut::Picture,
+        "POINT" => LeftOut::Point,
+        "3DFACE" | "3DSOLID" | "BODY" | "REGION" | "MESH" | "SURFACE" | "EXTRUDEDSURFACE" | "LOFTEDSURFACE" | "REVOLVEDSURFACE" => {
+            LeftOut::Solid
+        }
+        _ => LeftOut::Other,
+    })
+}
+
+/// The points mirrored in x when the entity is drawn seen from below.
+fn flipped(pts: Vec<P>, below: bool) -> Vec<P> {
+    if below {
+        pts.into_iter().map(|p| [-p[0], p[1]]).collect()
+    } else {
+        pts
+    }
+}
+
+/// An ellipse, or the part of one between two angles. Its centre and long axis are where they
+/// are drawn, even seen from below: only the way round changes then.
+fn ellipse_path(e: &Entity, sag: f64) -> Path {
+    let major = [e.num(11, 0.0), e.num(21, 0.0)];
+    let ratio = e.num(40, 1.0) * if e.seen_from_below() { -1.0 } else { 1.0 };
+    let minor = [-major[1] * ratio, major[0] * ratio];
+    round::ellipse([e.num(10, 0.0), e.num(20, 0.0)], major, minor, e.num(41, 0.0), e.num(42, std::f64::consts::TAU), sag)
+}

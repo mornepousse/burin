@@ -2,7 +2,7 @@
 
 use super::placer::Placer;
 use super::{BoxPart, InRows, RowCopy, Settings, Sheet, MOST_FILL, NO_TURN};
-use crate::geom::{self, P};
+use crate::geometry::geom::{self, P};
 
 /// Lays the parts out in rows from the chosen corner, in the order given, around what's on the
 /// sheet already. Those with no room go on new sheets. Then the room left is filled with copies

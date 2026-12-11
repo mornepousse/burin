@@ -1,6 +1,6 @@
 //! Why a ready-made content can't be written, and how it is said.
 
-use crate::i18n::tr;
+use crate::base::i18n::tr;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ContentError {

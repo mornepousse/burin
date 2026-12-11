@@ -1,6 +1,6 @@
 //! Points, heights and corners as whole numbers, to find the same place again.
 
-use crate::geom::P;
+use crate::geometry::geom::P;
 
 /// A point of the drawing as whole steps of the snap grid, to find the same point again.
 pub(super) type PointKey = (i64, i64);

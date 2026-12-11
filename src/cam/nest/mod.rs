@@ -1,7 +1,7 @@
 //! Nesting: laying parts out on a sheet, or in an outline, with the least waste. The places are
 //! worked out here, on plain boxes and outlines; the program moves the shapes to them.
 
-use crate::geom::P;
+use crate::geometry::geom::P;
 
 mod board;
 mod cells;

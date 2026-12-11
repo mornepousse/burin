@@ -49,7 +49,7 @@ pub struct Tool {
 
 impl Tool {
     pub fn label(&self) -> String {
-        let unit = if self.metric { "mm" } else { crate::i18n::tr("inch") };
+        let unit = if self.metric { "mm" } else { crate::base::i18n::tr("inch") };
         let kind = self.kind.name();
         match self.kind {
             ToolKind::VBit | ToolKind::Engraving => format!("{kind} ({:.0} deg {} {unit})", self.angle, trim(self.dia)),
@@ -63,7 +63,7 @@ impl Tool {
         if self.name_format.trim().is_empty() {
             return None;
         }
-        let unit = if self.metric { "mm" } else { crate::i18n::tr("inch") };
+        let unit = if self.metric { "mm" } else { crate::base::i18n::tr("inch") };
         let own: Vec<(String, String)> = self
             .name_values
             .lines()
@@ -82,7 +82,7 @@ impl Tool {
                 other => own.iter().find(|(k, _)| k == other)?.1.clone(),
             })
         };
-        Some(crate::formula::filled(&self.name_format, "{", "}", &value).trim().to_string())
+        Some(crate::base::formula::filled(&self.name_format, "{", "}", &value).trim().to_string())
     }
 
     /// Whether two tools are the same cutter: kind, diameter, angle and units. Every place that
@@ -90,8 +90,8 @@ impl Tool {
     pub fn same_cutter(&self, other: &Tool) -> bool {
         self.kind == other.kind
             && self.metric == other.metric
-            && (self.dia - other.dia).abs() < crate::geom::NEAR
-            && (self.angle - other.angle).abs() < crate::geom::NEAR
+            && (self.dia - other.dia).abs() < crate::geometry::geom::NEAR
+            && (self.angle - other.angle).abs() < crate::geometry::geom::NEAR
     }
 
     /// The same tool with its numbers in millimetres or in inches.
@@ -117,11 +117,11 @@ impl Tool {
 impl ToolKind {
     pub fn name(self) -> &'static str {
         match self {
-            ToolKind::EndMill => crate::i18n::tr("End Mill"),
-            ToolKind::BallNose => crate::i18n::tr("Ball Nose"),
-            ToolKind::VBit => crate::i18n::tr("V-Bit"),
-            ToolKind::Drill => crate::i18n::tr_in("tool", "Drill"),
-            ToolKind::Engraving => crate::i18n::tr("Engraving"),
+            ToolKind::EndMill => crate::base::i18n::tr("End Mill"),
+            ToolKind::BallNose => crate::base::i18n::tr("Ball Nose"),
+            ToolKind::VBit => crate::base::i18n::tr("V-Bit"),
+            ToolKind::Drill => crate::base::i18n::tr_in("tool", "Drill"),
+            ToolKind::Engraving => crate::base::i18n::tr("Engraving"),
         }
     }
 }

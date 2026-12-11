@@ -1,7 +1,7 @@
 //! Tests of what a ring pocket cuts besides its rings: strokes through what they miss, and clearing after a larger tool.
 
 use super::*;
-use crate::geom::{circle, rect};
+use crate::geometry::geom::{circle, rect};
 
 /// A band bent round a corner, as a slot for a strip of lights is, wider at the bend.
 fn bent_band(width: f64) -> Path {
@@ -58,7 +58,7 @@ fn a_lobe_the_next_ring_misses_is_cut_along_its_middle() {
         moves
             .windows(2)
             .filter(|w| !w[1].rapid)
-            .any(|w| crate::geom::dist2_seg(q, [w[0].p[0], w[0].p[1]], [w[1].p[0], w[1].p[1]]) <= r * r * 1.0001)
+            .any(|w| crate::geometry::geom::dist2_seg(q, [w[0].p[0], w[0].p[1]], [w[1].p[0], w[1].p[1]]) <= r * r * 1.0001)
     };
     let spots: Vec<P> = (0..300).map(|k| [30.0 + k as f64 * 0.05, 6.0]).filter(|q| field.sample(q[0], q[1]) > 2.0 * r + 0.05).collect();
     assert!(!spots.is_empty());

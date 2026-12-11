@@ -1,17 +1,13 @@
 //! Burin's core: geometry, toolpaths, the files it reads and writes, post processors and 3D
 //! models. Nothing here draws a window or knows the program's state (`App`): the program in
 //! main.rs builds its interface on top, and the compiler keeps the core from calling back into it.
+//!
+//! It is made of layers, each a folder. A layer uses only those named before it here.
 
 #[macro_use]
-pub mod i18n;
-pub mod bezier;
-pub mod cam;
-pub mod export;
-pub mod fit;
-pub mod fonts;
-pub mod formula;
-pub mod geom;
-pub mod import;
+pub mod base;
+pub mod geometry;
 pub mod model3d;
-pub mod platform;
-pub mod spelling;
+// Machining.
+pub mod cam;
+pub mod files;
