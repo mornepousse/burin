@@ -70,7 +70,7 @@ impl App {
             paint_piece_frames(&self.drawing.view2d, &self.work, painter);
         }
         paint_issues(&self.drawing, painter);
-        self.paint_constraints(painter);
+        self.drawing.rules.paint_constraints(&self.work.doc, &self.drawing.view2d, painter);
         paint_guides(&self.drawing.view2d, &self.work.doc, &self.layout.shown, painter, rect);
         self.paint_zones(painter);
         paint_snap(&self.drawing, &self.work, &self.layout.shown, painter);

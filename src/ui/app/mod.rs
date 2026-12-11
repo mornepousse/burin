@@ -31,6 +31,7 @@ mod drawing_board;
 mod for_tests;
 mod help_and_keys;
 mod links_b1;
+mod links_b2;
 mod links_d3;
 mod links_e;
 mod links_m;

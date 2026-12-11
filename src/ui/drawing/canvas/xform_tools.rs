@@ -95,7 +95,8 @@ impl App {
             _ => None,
         };
         // The rules' badges answer to the pointer first.
-        let chip_at = |app: &App, at: Pos2| app.rule_chips().into_iter().find(|(_, r)| r.contains(at)).map(|(i, _)| i);
+        let chip_at =
+            |app: &App, at: Pos2| app.drawing.view2d.rule_chips(&app.work.doc).into_iter().find(|(_, r)| r.contains(at)).map(|(i, _)| i);
         if self.drawing.rules.shown {
             if let Some(i) = hover.and_then(|p| chip_at(self, p)) {
                 self.drawing.rules.hover = Some(i);
@@ -107,7 +108,8 @@ impl App {
             let at = self.drawing.view2d.to_world(p);
             if let Some(e) = element_at(&self.work.doc, at, reach, Want::Any) {
                 self.drawing.rules.selected = None;
-                self.begin_sketch_drag(e, self.drawing.view2d.snapped(&self.work, &self.layout.shown, at));
+                let at = self.drawing.view2d.snapped(&self.work, &self.layout.shown, at);
+                self.drawing.view2d.begin_sketch_drag(&mut self.work, e, at);
             }
         }
         if let (Drag::Sketch { elem, last }, Some(p)) = (self.drawing.view2d.drag.clone(), pointer) {
@@ -117,12 +119,12 @@ impl App {
                 self.drawing.view2d.drag = Drag::Sketch { elem, last: to };
             }
             if response.drag_stopped() {
-                self.end_sketch_drag();
+                self.drawing.view2d.end_sketch_drag(&mut self.work);
             }
             return;
         }
         if response.clicked() {
-            if let Some(p) = pointer.filter(|p| self.dim_at(*p).is_none()) {
+            if let Some(p) = pointer.filter(|p| self.drawing.rules.dim_at(&self.work.doc, &self.drawing.view2d, *p).is_none()) {
                 if let Some(i) = chip_at(self, p).filter(|_| self.drawing.rules.shown) {
                     self.drawing.rules.selected = if self.drawing.rules.selected == Some(i) { None } else { Some(i) };
                     return;
@@ -130,7 +132,7 @@ impl App {
                 self.drawing.rules.selected = None;
                 self.drawing.rules.note = None;
                 let at = self.drawing.view2d.to_world(p);
-                self.sketch_click(f, at, reach);
+                self.drawing.rules.sketch_click(&mut self.work, &mut self.drawing.dim, f, at, reach);
             }
         }
     }

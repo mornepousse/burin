@@ -1,8 +1,8 @@
 //! The 2D view: rulers, material sheet, shapes and the mouse tools.
 
+use super::types::Drag;
 use crate::project::DrawKind;
 use crate::ui::app::{App, LeftForm, Tool2};
-use crate::ui::drawing::types::Drag;
 use egui::{pos2, Rect, Sense};
 use rulers::paint_rulers;
 
@@ -125,7 +125,7 @@ impl App {
                     }
                 }
                 // On a dimension, or a guide with no shape under it: their own menus.
-                self.drawing.dim.menu = at.and_then(|p| self.dim_at(p));
+                self.drawing.dim.menu = at.and_then(|p| self.drawing.rules.dim_at(&self.work.doc, &self.drawing.view2d, p));
                 self.drawing.menu_guide = if shape.is_none() && self.drawing.dim.menu.is_none() {
                     at.and_then(|p| self.drawing.view2d.any_guide_at(&self.work.doc, &self.layout.shown, p))
                 } else {
@@ -133,7 +133,7 @@ impl App {
                 };
             }
             response.context_menu(|ui| match (self.drawing.dim.menu, self.drawing.menu_guide) {
-                (Some(i), _) => self.dimension_menu(ui, i),
+                (Some(i), _) => self.drawing.rules.dimension_menu(&mut self.work, &mut self.drawing.dim, ui, i),
                 (None, Some(i)) => self.guide_menu(ui, i),
                 (None, None) => self.canvas_menu(ui),
             });

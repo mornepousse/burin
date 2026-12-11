@@ -1,5 +1,6 @@
 //! Clicks on the sheet while the sketch form is open: which element is under the pointer, and what the click does.
 
+use super::{DimEdit, RulesState};
 use crate::geom::P;
 use crate::project::constraints::{element_at, Kind, Want};
 use crate::ui::app::*;
@@ -12,70 +13,72 @@ impl DrawingBoard {
     }
 }
 
-impl App {
+impl DrawingBoard {
     /// Opens the sketch form with one tool ready.
-    pub(in crate::ui::drawing) fn start_sketch_tool(&mut self, kind: Option<Kind>, smart: bool) {
-        self.drawing.start_constraint_form(&self.work, &mut self.layout);
-        if let LeftForm::Xform(f) = &mut self.drawing.left {
+    pub(in crate::ui::drawing) fn start_sketch_tool(&mut self, work: &Work, layout: &mut WindowLayout, kind: Option<Kind>, smart: bool) {
+        self.start_constraint_form(work, layout);
+        if let LeftForm::Xform(f) = &mut self.left {
             f.constraint = kind;
             f.smart = smart;
         }
     }
+}
 
+impl RulesState {
     /// What a click on the sheet does while the sketch form is open.
-    pub(in crate::ui::drawing) fn sketch_click(&mut self, f: &XformForm, at: P, reach: f64) {
+    pub(in crate::ui) fn sketch_click(&mut self, work: &mut Work, dim: &mut DimEdit, f: &XformForm, at: P, reach: f64) {
         if f.smart {
-            let hit = element_at(&self.work.doc, at, reach, Want::Any);
+            let hit = element_at(&work.doc, at, reach, Want::Any);
             match hit {
-                Some(e) if !self.drawing.rules.picks.contains(&e) => {
-                    self.drawing.rules.picks.push(e);
-                    if self.drawing.rules.picks.len() == 2 {
-                        let picks = std::mem::take(&mut self.drawing.rules.picks);
-                        self.make_dimension(&picks, f.dim_mode);
+                Some(e) if !self.picks.contains(&e) => {
+                    self.picks.push(e);
+                    if self.picks.len() == 2 {
+                        let picks = std::mem::take(&mut self.picks);
+                        self.make_dimension(work, dim, &picks, f.dim_mode);
                     }
                 }
                 Some(_) => {}
-                None if self.drawing.rules.picks.len() == 1 => {
+                None if self.picks.len() == 1 => {
                     // A click on empty sheet settles for the one thing picked.
-                    let picks = std::mem::take(&mut self.drawing.rules.picks);
-                    self.make_dimension(&picks, f.dim_mode);
+                    let picks = std::mem::take(&mut self.picks);
+                    self.make_dimension(work, dim, &picks, f.dim_mode);
                 }
-                None => self.work.notices.status = crate::i18n::tr("Click a line, a circle, or two points to dimension them.").into(),
+                None => work.notices.status = crate::i18n::tr("Click a line, a circle, or two points to dimension them.").into(),
             }
         } else if let Some(kind) = f.constraint {
-            self.pick_for_constraint(kind, at, reach);
+            self.pick_for_constraint(work, dim, kind, at, reach);
         } else {
-            match element_at(&self.work.doc, at, reach, Want::Any) {
+            match element_at(&work.doc, at, reach, Want::Any) {
                 Some(e) => {
-                    if let Some(i) = self.drawing.rules.picks.iter().position(|p| *p == e) {
-                        self.drawing.rules.picks.remove(i);
+                    if let Some(i) = self.picks.iter().position(|p| *p == e) {
+                        self.picks.remove(i);
                     } else {
-                        self.drawing.rules.picks.push(e);
+                        self.picks.push(e);
                     }
                 }
-                None => self.drawing.rules.picks.clear(),
+                None => self.picks.clear(),
             }
         }
     }
 
     /// Records a click for the rule being made, and adds the rule once it has what it needs.
-    pub(super) fn pick_for_constraint(&mut self, kind: Kind, at: P, reach: f64) {
-        let Some(want) = kind.want(&self.drawing.rules.picks) else { return };
-        let Some(e) = element_at(&self.work.doc, at, reach, want) else {
-            self.work.notices.status = kind.prompt().into();
+    pub(in crate::ui) fn pick_for_constraint(&mut self, work: &mut Work, dim: &mut DimEdit, kind: Kind, at: P, reach: f64) {
+        let Some(want) = kind.want(&self.picks) else { return };
+        let Some(e) = element_at(&work.doc, at, reach, want) else {
+            work.notices.status = kind.prompt().into();
             return;
         };
-        if self.drawing.rules.picks.contains(&e) {
+        if self.picks.contains(&e) {
             return;
         }
-        self.drawing.rules.picks.push(e);
-        if kind.want(&self.drawing.rules.picks).is_none() {
-            let items = std::mem::take(&mut self.drawing.rules.picks);
+        self.picks.push(e);
+        if kind.want(&self.picks).is_none() {
+            let items = std::mem::take(&mut self.picks);
             // An angle is a value: its box opens to type it.
-            if self.add_constraint(kind, items) && kind.has_value() {
-                let i = self.work.doc.constraints.len() - 1;
-                self.open_dimension(i);
-                self.drawing.dim.just_made = true;
+            if self.add_constraint(work, kind, items) && kind.has_value() {
+                let i = work.doc.constraints.len() - 1;
+                dim.open_dimension(work, i);
+                dim.just_made = true;
             }
         }
     }

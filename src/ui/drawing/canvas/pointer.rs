@@ -126,15 +126,15 @@ impl App {
             return true;
         }
         let trimming = matches!(&self.drawing.left, LeftForm::Xform(f) if f.kind == Xform::Trim);
-        if let Some(i) = now.press.filter(|_| !trimming).and_then(|p| self.dim_at(p)) {
+        if let Some(i) = now.press.filter(|_| !trimming).and_then(|p| self.drawing.rules.dim_at(&self.work.doc, &self.drawing.view2d, p)) {
             // `i` was found from the press, so there is one.
             self.drawing.view2d.drag = Drag::DimLabel { index: i, last: now.press.unwrap() };
             return true;
         }
         // A click on a dimension opens its value to change it.
         if (response.clicked() || response.double_clicked()) && !trimming {
-            if let Some(i) = now.pointer.and_then(|p| self.dim_at(p)) {
-                self.open_dimension(i);
+            if let Some(i) = now.pointer.and_then(|p| self.drawing.rules.dim_at(&self.work.doc, &self.drawing.view2d, p)) {
+                self.drawing.dim.open_dimension(&self.work, i);
                 return true;
             }
         }

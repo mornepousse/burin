@@ -1,15 +1,14 @@
 //! The left panel's drawing and modeling tabs: the sections of buttons that start shapes, edits, transforms and sketches.
 
+use super::constraints::relation_icon;
 use crate::geom::BoolOp;
 use crate::project::constraints::RELATIONS;
 use crate::project::DrawKind;
 use crate::ui::app::*;
-use crate::ui::drawing::constraints::relation_icon;
 use crate::ui::icons::Icon;
 use crate::ui::keys::Action;
 use crate::ui::panels::note;
-use crate::ui::theme;
-use crate::ui::{bold, icon_button, icon_button_saying, icon_row};
+use crate::ui::{bold, icon_button, icon_button_saying, icon_row, theme};
 use egui::{RichText, Sense, Ui};
 
 impl App {
@@ -153,21 +152,21 @@ impl App {
         if self.layout.section_open(ui, crate::i18n::tr("Sketch")) {
             icon_row(ui, |ui| {
                 if icon_button(ui, Icon::RDimension, crate::i18n::tr("Smart dimension"), true, false).clicked() {
-                    self.start_sketch_tool(None, true);
+                    self.drawing.start_sketch_tool(&self.work, &mut self.layout, None, true);
                 }
                 // Every rule in one menu, each with its picture and its name.
                 let rules = icon_button(ui, Icon::RCoincident, crate::i18n::tr("Rules"), true, false);
                 egui::Popup::menu(&rules).width(230.0).show(|ui| {
                     for kind in RELATIONS.into_iter().chain([crate::project::constraints::Kind::Angle]) {
                         if crate::ui::worded_button(ui, true, relation_icon(kind), kind.name()).clicked() {
-                            self.start_sketch_tool(Some(kind), false);
+                            self.drawing.start_sketch_tool(&self.work, &mut self.layout, Some(kind), false);
                             ui.close();
                         }
                     }
                 });
                 let all_guides = some && self.work.chosen_vectors().all(|v| v.construction);
                 if icon_button(ui, Icon::RConstruction, crate::i18n::tr("Normal / construction"), some, all_guides).clicked() {
-                    self.set_construction(!all_guides);
+                    self.drawing.rules.set_construction(&mut self.work, !all_guides);
                 }
                 let on = matches!(&self.drawing.left, LeftForm::Xform(f) if f.kind == Xform::Constraints);
                 if icon_button(ui, Icon::Constraint, crate::i18n::tr("Drawing constraints"), true, on).clicked() {

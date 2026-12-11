@@ -1,12 +1,12 @@
 //! The window listing the drawing's rules: what each ties, its value, removing it.
 
-use super::relation_icon;
+use super::{relation_icon, DimEdit, RulesState};
 use crate::geom::{self};
 use crate::project::constraints::Kind;
+use crate::project::Doc;
 use crate::ui::app::*;
 use crate::ui::icons::{self, Icon};
-use crate::ui::theme;
-use crate::ui::worded_button;
+use crate::ui::{theme, worded_button};
 use egui::{vec2, Color32};
 
 /// What the person did in the list during this frame.
@@ -20,17 +20,17 @@ struct ListSaid {
     changed: bool,
 }
 
-impl App {
+impl RulesState {
     /// How defined the drawing is, in words.
-    pub(crate) fn definition_text(&self) -> Option<(String, Color32)> {
-        if self.work.doc.constraints.is_empty() {
+    pub(in crate::ui) fn definition_text(&self, doc: &Doc) -> Option<(String, Color32)> {
+        if doc.constraints.is_empty() {
             return None;
         }
-        if self.drawing.rules.conflict {
+        if self.conflict {
             return Some((crate::i18n::tr("Over defined: the rules disagree").into(), theme::ERROR));
         }
-        let open = self.drawing.rules.defined.values().filter(|fully| !**fully).count();
-        Some(if open == 0 && !self.drawing.rules.defined.is_empty() {
+        let open = self.defined.values().filter(|fully| !**fully).count();
+        Some(if open == 0 && !self.defined.is_empty() {
             (crate::i18n::tr("Fully defined").into(), Color32::from_rgb(120, 214, 140))
         } else {
             (
@@ -40,40 +40,13 @@ impl App {
         })
     }
 
-    /// The rules of the drawing in their own window: what each ties, their values, removing them.
-    pub(crate) fn rules_window(&mut self, ctx: &egui::Context) {
-        if !self.drawing.rules.open {
-            return;
-        }
-        let mut open = true;
-        let view = self.layout.view_rect;
-        let _ = view;
-        let at = self.beside_card(ctx);
-        let title = tf!("Rules in this drawing ({})", self.work.doc.constraints.iter().filter(|c| c.kind != Kind::Keep).count());
-        egui::Window::new(title)
-            .id(egui::Id::unique("rules-window"))
-            .open(&mut open)
-            .collapsible(true)
-            .resizable(true)
-            .default_width(300.0)
-            .pivot(egui::Align2::RIGHT_TOP)
-            .default_pos(at)
-            .show(ctx, |ui| {
-                self.rules_list(ui);
-            });
-        if !open {
-            self.drawing.rules.open = false;
-            self.drawing.rules.hover = None;
-        }
-    }
-
-    fn rules_list(&mut self, ui: &mut egui::Ui) {
-        let unit = self.work.doc.job.unit();
+    fn rules_list(&mut self, work: &mut Work, dim: &mut DimEdit, ui: &mut egui::Ui) {
+        let unit = work.doc.job.unit();
         let mut said = ListSaid::default();
-        if self.drawing.rules.conflict {
+        if self.conflict {
             ui.colored_label(theme::ERROR, crate::i18n::tr("These rules can't all be met."));
         }
-        if self.work.doc.constraints.is_empty() {
+        if work.doc.constraints.is_empty() {
             ui.label(
                 egui::RichText::new(crate::i18n::tr("None yet. Pick a rule above, then click on the drawing."))
                     .size(11.5)
@@ -81,29 +54,28 @@ impl App {
             );
         }
         // Dimensions first: those are the numbers worth reaching for.
-        let mut order: Vec<usize> =
-            (0..self.work.doc.constraints.len()).filter(|i| self.work.doc.constraints[*i].kind != Kind::Keep).collect();
-        order.sort_by_key(|i| !self.work.doc.constraints[*i].kind.has_value());
+        let mut order: Vec<usize> = (0..work.doc.constraints.len()).filter(|i| work.doc.constraints[*i].kind != Kind::Keep).collect();
+        order.sort_by_key(|i| !work.doc.constraints[*i].kind.has_value());
         if !order.is_empty() {
             egui::Frame::new().fill(theme::INPUT()).corner_radius(6).inner_margin(egui::Margin::symmetric(4, 3)).show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 egui::ScrollArea::vertical().max_height(420.0).id_salt("rule_list").show(ui, |ui| {
-                    self.rule_rows(ui, order, unit, &mut said);
+                    self.rule_rows(work, dim, ui, order, unit, &mut said);
                 });
             });
         }
-        if !self.work.doc.constraints.is_empty() && worded_button(ui, true, Icon::Trash, crate::i18n::tr("Remove All Rules")).clicked() {
-            self.work.checkpoint();
-            self.work.doc.constraints.clear();
-            self.drawing.rules.selected = None;
+        if !work.doc.constraints.is_empty() && worded_button(ui, true, Icon::Trash, crate::i18n::tr("Remove All Rules")).clicked() {
+            work.checkpoint();
+            work.doc.constraints.clear();
+            self.selected = None;
         }
-        self.drawing.rules.hover = said.hover;
+        self.hover = said.hover;
         if let Some(i) = said.remove {
-            self.remove_rule(i);
+            self.remove_rule(work, i);
         }
         if said.changed {
-            self.drawing.rules.failed_print = None;
-            for c in &mut self.work.doc.constraints {
+            self.failed_print = None;
+            for c in &mut work.doc.constraints {
                 if c.kind.has_value() && c.kind != Kind::Angle {
                     c.value = c.value.max(geom::NEAR);
                 }
@@ -112,27 +84,27 @@ impl App {
     }
 
     /// The rows of the list: the measures first, then the relations, each under its heading.
-    fn rule_rows(&mut self, ui: &mut egui::Ui, order: Vec<usize>, unit: &str, said: &mut ListSaid) {
+    fn rule_rows(&mut self, work: &mut Work, dim: &mut DimEdit, ui: &mut egui::Ui, order: Vec<usize>, unit: &str, said: &mut ListSaid) {
         ui.spacing_mut().item_spacing.y = 1.0;
         let mut heading: Option<bool> = None;
         for i in order {
             // The measures first, then the relations, each under its heading.
-            let valued = self.work.doc.constraints[i].kind.has_value();
+            let valued = work.doc.constraints[i].kind.has_value();
             if heading != Some(valued) {
                 heading = Some(valued);
                 let title = if valued { crate::i18n::tr("Measures") } else { crate::i18n::tr("Relations") };
                 ui.label(egui::RichText::new(title).size(11.0).strong().color(theme::MUTED()));
             }
-            let on = self.drawing.rules.selected == Some(i) || self.drawing.rules.hover == Some(i);
+            let on = self.selected == Some(i) || self.hover == Some(i);
             let row = egui::Frame::new()
                 .fill(if on { theme::ACCENT_SOFT() } else { Color32::TRANSPARENT })
                 .corner_radius(4)
                 .inner_margin(egui::Margin::symmetric(3, 1))
                 .show(ui, |ui| {
                     ui.set_width(ui.available_width());
-                    ui.horizontal(|ui| self.rule_row(ui, i, unit, said));
+                    ui.horizontal(|ui| self.rule_row(work, dim, ui, i, unit, said));
                     // What it ties, under its name.
-                    let targets = self.work.doc.constraints[i].targets(&self.work.doc);
+                    let targets = work.doc.constraints[i].targets(&work.doc);
                     ui.horizontal(|ui| {
                         ui.add_space(20.0);
                         ui.add(egui::Label::new(egui::RichText::new(targets).size(11.0).color(theme::MUTED())).wrap());
@@ -145,26 +117,26 @@ impl App {
     }
 
     /// One rule's line: its picture and name (a click chooses it), its value when it has one, and its bin.
-    fn rule_row(&mut self, ui: &mut egui::Ui, i: usize, unit: &str, said: &mut ListSaid) {
-        let kind = self.work.doc.constraints[i].kind;
+    fn rule_row(&mut self, work: &mut Work, dim: &mut DimEdit, ui: &mut egui::Ui, i: usize, unit: &str, said: &mut ListSaid) {
+        let kind = work.doc.constraints[i].kind;
         ui.spacing_mut().item_spacing.x = 4.0;
         let (r, _) = ui.allocate_exact_size(vec2(16.0, 18.0), egui::Sense::hover());
         icons::paint(ui.painter(), r, relation_icon(kind), true);
         if ui.add(egui::Label::new(kind.name()).sense(egui::Sense::click())).clicked() {
-            self.drawing.rules.selected = if self.drawing.rules.selected == Some(i) { None } else { Some(i) };
+            self.selected = if self.selected == Some(i) { None } else { Some(i) };
         }
         if kind.has_value() {
             // Shown as seen (an angle at its corner), kept as the rule counts it.
-            let rule = self.work.doc.constraints[i].clone();
-            let mut shown = rule.shown_value(&self.work.doc);
+            let rule = work.doc.constraints[i].clone();
+            let mut shown = rule.shown_value(&work.doc);
             let mut formula = rule.formula.clone();
             if crate::ui::number_formula(ui, &mut shown, &mut formula, 48.0) {
-                let value = rule.rule_value(&self.work.doc, shown);
-                let c = &mut self.work.doc.constraints[i];
+                let value = rule.rule_value(&work.doc, shown);
+                let c = &mut work.doc.constraints[i];
                 c.value = value;
                 c.formula = formula;
                 said.changed = true;
-                self.drawing.dim.anchor = self.work.doc.constraints[i].items.last().copied();
+                dim.anchor = work.doc.constraints[i].items.last().copied();
             }
             ui.label(egui::RichText::new(if kind == Kind::Angle { "deg" } else { unit }).color(theme::MUTED()));
         }
@@ -176,5 +148,34 @@ impl App {
                 said.remove = Some(i);
             }
         });
+    }
+}
+
+impl DrawingBoard {
+    /// The rules of the drawing in their own window: what each ties, their values, removing them.
+    pub(in crate::ui) fn rules_window(&mut self, work: &mut Work, layout: &WindowLayout, ctx: &egui::Context) {
+        if !self.rules.open {
+            return;
+        }
+        let mut open = true;
+        let view = layout.view_rect;
+        let _ = view;
+        let at = layout.beside_card(ctx);
+        let title = tf!("Rules in this drawing ({})", work.doc.constraints.iter().filter(|c| c.kind != Kind::Keep).count());
+        egui::Window::new(title)
+            .id(egui::Id::unique("rules-window"))
+            .open(&mut open)
+            .collapsible(true)
+            .resizable(true)
+            .default_width(300.0)
+            .pivot(egui::Align2::RIGHT_TOP)
+            .default_pos(at)
+            .show(ctx, |ui| {
+                self.rules.rules_list(work, &mut self.dim, ui);
+            });
+        if !open {
+            self.rules.open = false;
+            self.rules.hover = None;
+        }
     }
 }
