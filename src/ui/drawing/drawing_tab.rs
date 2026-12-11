@@ -122,7 +122,7 @@ impl App {
                     self.drawing.start_xform(&self.work, &mut self.layout, Xform::Bulk);
                 }
                 if icon_button(ui, Icon::Trace, crate::i18n::tr("Trace bitmap"), true, false).clicked() {
-                    self.start_trace();
+                    self.drawing.start_trace(&mut self.layout);
                 }
                 if icon_button(ui, Icon::TpTexture, crate::i18n::tr("Create vector texture"), true, false).clicked() {
                     self.drawing.start_xform(&self.work, &mut self.layout, Xform::WaveTexture);

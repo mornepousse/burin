@@ -1,13 +1,12 @@
 //! The Trace Bitmap form: its values, the loops they give, and the form itself.
 
-use super::DEFAULT_FADE;
+use super::{PicturesState, DEFAULT_FADE};
 use crate::geom::Path;
 use crate::project::pictures::{sort_black_white, sort_colors, trace_color, Sorted, TraceFit};
-use crate::project::Prim;
+use crate::project::{Doc, Prim};
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
-use crate::ui::theme;
-use crate::ui::{bold, card, labelled, labelled_from, title_card, wide};
+use crate::ui::{bold, card, labelled, labelled_from, theme, title_card, wide};
 use egui::{vec2, Color32, RichText, Sense, Ui};
 use std::sync::Arc;
 
@@ -49,21 +48,23 @@ impl TraceForm {
     }
 }
 
-impl App {
-    pub(crate) fn start_trace(&mut self) {
-        self.drawing.tool = Tool2::Select;
-        self.layout.left_tab = LeftTab::Drawing;
-        self.drawing.left = LeftForm::Trace(Box::new(TraceForm::new()));
-        self.layout.view3d = false;
+impl DrawingBoard {
+    pub(in crate::ui) fn start_trace(&mut self, layout: &mut WindowLayout) {
+        self.tool = Tool2::Select;
+        layout.left_tab = LeftTab::Drawing;
+        self.left = LeftForm::Trace(Box::new(TraceForm::new()));
+        layout.view3d = false;
     }
+}
 
+impl PicturesState {
     /// Sorts the picture's colours again if the settings that decide them changed.
-    pub(super) fn refresh_sorting(&mut self, f: &mut TraceForm) {
-        let key = (self.drawing.pictures.active, f.color, f.colors, f.threshold.to_bits());
+    pub(in crate::ui) fn refresh_sorting(&mut self, work: &mut Work, f: &mut TraceForm) {
+        let key = (self.active, f.color, f.colors, f.threshold.to_bits());
         if f.sorted_for == key && f.sorted.is_some() {
             return;
         }
-        let Some(img) = self.bitmap_image(self.drawing.pictures.active) else {
+        let Some(img) = self.bitmap_image(work, self.active) else {
             f.sorted = None;
             return;
         };
@@ -77,14 +78,14 @@ impl App {
     }
 
     /// The loops the current settings give, one list per ticked colour.
-    fn traced_loops(&self, f: &TraceForm) -> Vec<Vec<Path>> {
-        let (Some(sorted), Some(b)) = (&f.sorted, self.work.doc.bitmaps.get(self.drawing.pictures.active)) else { return Vec::new() };
+    fn traced_loops(&self, doc: &Doc, f: &TraceForm) -> Vec<Vec<Path>> {
+        let (Some(sorted), Some(b)) = (&f.sorted, doc.bitmaps.get(self.active)) else { return Vec::new() };
         let fit = TraceFit { at: b.at, width: b.width, corner: f.corner as f64, noise: f.noise as f64 };
         (0..sorted.palette.len())
             .filter(|k| f.ticked.get(*k).copied().unwrap_or(false))
             .map(|k| {
                 let mut loops = trace_color(sorted, k as u8, fit);
-                if let Some(tall) = self.picture_tall(self.drawing.pictures.active).filter(|_| b.angle != 0.0) {
+                if let Some(tall) = self.picture_tall(doc, self.active).filter(|_| b.angle != 0.0) {
                     let middle = [b.at[0] + b.width / 2.0, b.at[1] + tall / 2.0];
                     for q in loops.iter_mut().flat_map(|l| l.pts.iter_mut()) {
                         *q = crate::cam::photo::turned(*q, middle, b.angle);
@@ -96,70 +97,47 @@ impl App {
     }
 
     /// Makes vectors from the picture. Returns how many outlines were added.
-    pub(crate) fn apply_trace(&mut self, f: &TraceForm) -> usize {
-        let colors = self.traced_loops(f);
+    pub(in crate::ui) fn apply_trace(&mut self, work: &mut Work, f: &TraceForm) -> usize {
+        let colors = self.traced_loops(&work.doc, f);
         let total: usize = colors.iter().map(Vec::len).sum();
         if total == 0 {
-            self.work.notices.status =
-                crate::i18n::tr("Nothing to trace with these settings. Tick a colour, or lower the noise filter.").into();
+            work.notices.status = crate::i18n::tr("Nothing to trace with these settings. Tick a colour, or lower the noise filter.").into();
             return 0;
         }
-        self.work.checkpoint();
-        self.work.selection.shapes.clear();
+        work.checkpoint();
+        work.selection.shapes.clear();
         for loops in colors.into_iter().filter(|l| !l.is_empty()) {
             if f.group {
-                let id = self.work.doc.add_vector(loops, Prim::Free);
-                self.work.selection.shapes.push(id);
+                let id = work.doc.add_vector(loops, Prim::Free);
+                work.selection.shapes.push(id);
             } else {
                 for l in loops {
-                    let id = self.work.doc.add_vector(vec![l], Prim::Free);
-                    self.work.selection.shapes.push(id);
+                    let id = work.doc.add_vector(vec![l], Prim::Free);
+                    work.selection.shapes.push(id);
                 }
             }
         }
-        self.work.notices.status = tn!(total, "Traced {total} outline.", "Traced {total} outlines.");
+        work.notices.status = tn!(total, "Traced {total} outline.", "Traced {total} outlines.");
         total
     }
 
-    pub(in crate::ui::drawing) fn trace_form(&mut self, ui: &mut Ui, mut f: TraceForm) {
-        self.refresh_sorting(&mut f);
-        let has_bitmap = self.work.doc.bitmaps.get(self.drawing.pictures.active).is_some();
-        title_card(ui, Icon::Trace, crate::i18n::tr("Trace Bitmap"));
-        let unit = self.work.doc.job.unit();
-        card(ui, |ui| self.trace_bitmap_card(ui, &mut f, has_bitmap, unit));
-        card(ui, |ui| trace_colors_card(ui, &mut f));
-        let before = (f.corner, f.noise, f.group);
-        card(ui, |ui| self.trace_fit_card(ui, &mut f, has_bitmap));
-        if before.0 != f.corner || before.1 != f.noise {
-            f.preview = Arc::new(Vec::new());
-        }
-        let ready = has_bitmap && f.sorted.is_some();
-        if ui.add_enabled(ready, egui::Button::new(crate::i18n::tr("Preview")).min_size(vec2(ui.available_width() - 4.0, 20.0))).clicked() {
-            f.preview = Arc::new(self.traced_loops(&f).into_iter().flatten().collect());
-            self.work.notices.status = tn!(f.preview.len(), "{} outline would be made.", "{} outlines would be made.", f.preview.len());
-        }
-        let (close, apply) = close_and_apply(ui, ready);
-        if apply && self.apply_trace(&f) > 0 {
-            f.preview = Arc::new(Vec::new());
-        }
-        self.drawing.pictures.trace_preview = f.preview.clone();
-        if close {
-            self.drawing.left = LeftForm::None;
-            self.drawing.pictures.trace_preview = Arc::new(Vec::new());
-        } else if matches!(self.drawing.left, LeftForm::Trace(_)) {
-            self.drawing.left = LeftForm::Trace(Box::new(f));
-        }
-    }
-
     /// The first card of the trace form: which picture, bringing one in or taking it away, and where it lies.
-    fn trace_bitmap_card(&mut self, ui: &mut Ui, f: &mut TraceForm, has_bitmap: bool, unit: &str) {
+    fn trace_bitmap_card(
+        &mut self,
+        work: &mut Work,
+        layout: &mut WindowLayout,
+        ui: &mut Ui,
+        f: &mut TraceForm,
+        has_bitmap: bool,
+        unit: &str,
+    ) {
         ui.spacing_mut().item_spacing.y = 3.0;
         bold(ui, crate::i18n::tr("Bitmap"));
-        self.traced_bitmap_choice(ui);
-        self.import_or_remove_bitmap(ui, f, has_bitmap);
-        let i = self.drawing.pictures.active;
-        let zero = self.work.doc.job.origin();
-        if let Some(b) = self.work.doc.bitmaps.get_mut(i) {
+        self.traced_bitmap_choice(&work.doc, ui);
+        self.import_or_remove_bitmap(work, layout, ui, f, has_bitmap);
+        let i = self.active;
+        let zero = work.doc.job.origin();
+        if let Some(b) = work.doc.bitmaps.get_mut(i) {
             let was = (b.at, b.width, b.angle);
             ui.horizontal(|ui| {
                 labelled_from(ui, "X", 10.0, &mut b.at[0], zero[0], 52.0, "");
@@ -175,40 +153,40 @@ impl App {
     }
 
     /// Which of the job's pictures is traced: a list when there are several, else its name.
-    fn traced_bitmap_choice(&mut self, ui: &mut Ui) {
-        if self.work.doc.bitmaps.len() > 1 {
-            let names: Vec<String> = self.work.doc.bitmaps.iter().map(|b| b.name.clone()).collect();
-            let shown = names.get(self.drawing.pictures.active).cloned().unwrap_or_default();
+    fn traced_bitmap_choice(&mut self, doc: &Doc, ui: &mut Ui) {
+        if doc.bitmaps.len() > 1 {
+            let names: Vec<String> = doc.bitmaps.iter().map(|b| b.name.clone()).collect();
+            let shown = names.get(self.active).cloned().unwrap_or_default();
             egui::ComboBox::from_id_salt("bitmap_choice").selected_text(shown).width(ui.available_width() - 8.0).truncate().show_ui(
                 ui,
                 |ui| {
                     for (i, n) in names.iter().enumerate() {
-                        ui.selectable_value(&mut self.drawing.pictures.active, i, n.as_str());
+                        ui.selectable_value(&mut self.active, i, n.as_str());
                     }
                 },
             );
-        } else if let Some(b) = self.work.doc.bitmaps.first() {
+        } else if let Some(b) = doc.bitmaps.first() {
             ui.add(egui::Label::new(b.name.as_str()).truncate());
         }
     }
 
     /// The buttons that bring a picture in from a file and take the traced one away.
-    fn import_or_remove_bitmap(&mut self, ui: &mut Ui, f: &mut TraceForm, has_bitmap: bool) {
+    fn import_or_remove_bitmap(&mut self, work: &mut Work, layout: &mut WindowLayout, ui: &mut Ui, f: &mut TraceForm, has_bitmap: bool) {
         ui.horizontal_wrapped(|ui| {
             if ui.button(crate::i18n::tr("Import Bitmap ...")).clicked() {
                 if let Some(path) = crate::platform::FileDialog::new()
                     .add_filter(crate::i18n::tr("Picture"), &crate::ui::files::importing::PICTURES)
                     .pick_file()
                 {
-                    if let Err(e) = self.import_bitmap(&path) {
-                        self.work.notices.message = Some(e);
+                    if let Err(e) = self.import_bitmap(work, layout, &path) {
+                        work.notices.message = Some(e);
                     }
                 }
             }
             if ui.add_enabled(has_bitmap, egui::Button::new(crate::i18n::tr("Remove"))).clicked() {
-                self.work.checkpoint();
-                self.work.doc.bitmaps.remove(self.drawing.pictures.active);
-                self.drawing.pictures.active = 0;
+                work.checkpoint();
+                work.doc.bitmaps.remove(self.active);
+                self.active = 0;
                 f.sorted = None;
             }
         });
@@ -216,39 +194,75 @@ impl App {
 
     /// The last card of the trace form: how closely to follow corners, the noise ignored, the
     /// picture's fading, and whether the outlines are grouped.
-    fn trace_fit_card(&mut self, ui: &mut Ui, f: &mut TraceForm, has_bitmap: bool) {
+    fn trace_fit_card(&mut self, work: &mut Work, ui: &mut Ui, f: &mut TraceForm, has_bitmap: bool) {
         ui.spacing_mut().item_spacing.y = 3.0;
         ui.spacing_mut().slider_width = 130.0;
         corner_fit_fields(ui, f);
         ui.separator();
         noise_filter_fields(ui, f);
         ui.separator();
-        self.bitmap_fading_fields(ui, has_bitmap);
+        self.bitmap_fading_fields(work, ui, has_bitmap);
         ui.separator();
         ui.checkbox(&mut f.group, crate::i18n::tr("Group vectors"));
     }
 
     /// How faded the traced picture is shown, and the button that puts it back as it starts.
-    fn bitmap_fading_fields(&mut self, ui: &mut Ui, has_bitmap: bool) {
-        let i = self.drawing.pictures.active;
+    fn bitmap_fading_fields(&mut self, work: &mut Work, ui: &mut Ui, has_bitmap: bool) {
+        let i = self.active;
         ui.horizontal_wrapped(|ui| {
             bold(ui, crate::i18n::tr("Bitmap"));
             if ui.add_enabled(has_bitmap, egui::Button::new(crate::i18n::tr("Default Fading"))).clicked() {
-                if let Some(b) = self.work.doc.bitmaps.get_mut(i) {
+                if let Some(b) = work.doc.bitmaps.get_mut(i) {
                     b.fade = DEFAULT_FADE;
                 }
             }
         });
         slider_ends(ui, crate::i18n::tr("None"), crate::i18n::tr("Full"));
-        let mut fade = self.work.doc.bitmaps.get(i).map_or(DEFAULT_FADE, |b| b.fade);
+        let mut fade = work.doc.bitmaps.get(i).map_or(DEFAULT_FADE, |b| b.fade);
         if ui
             .add_enabled(has_bitmap, egui::Slider::new(&mut fade, 0.0..=1.0).custom_formatter(|v, _| format!("{:.0}%", v * 100.0)))
             .changed()
         {
-            if let Some(b) = self.work.doc.bitmaps.get_mut(i) {
+            if let Some(b) = work.doc.bitmaps.get_mut(i) {
                 b.fade = fade;
             }
         }
+    }
+}
+
+pub(in crate::ui::drawing) fn trace_form(
+    board: &mut DrawingBoard,
+    work: &mut Work,
+    layout: &mut WindowLayout,
+    ui: &mut Ui,
+    mut f: TraceForm,
+) {
+    board.pictures.refresh_sorting(work, &mut f);
+    let has_bitmap = work.doc.bitmaps.get(board.pictures.active).is_some();
+    title_card(ui, Icon::Trace, crate::i18n::tr("Trace Bitmap"));
+    let unit = work.doc.job.unit();
+    card(ui, |ui| board.pictures.trace_bitmap_card(work, layout, ui, &mut f, has_bitmap, unit));
+    card(ui, |ui| trace_colors_card(ui, &mut f));
+    let before = (f.corner, f.noise, f.group);
+    card(ui, |ui| board.pictures.trace_fit_card(work, ui, &mut f, has_bitmap));
+    if before.0 != f.corner || before.1 != f.noise {
+        f.preview = Arc::new(Vec::new());
+    }
+    let ready = has_bitmap && f.sorted.is_some();
+    if ui.add_enabled(ready, egui::Button::new(crate::i18n::tr("Preview")).min_size(vec2(ui.available_width() - 4.0, 20.0))).clicked() {
+        f.preview = Arc::new(board.pictures.traced_loops(&work.doc, &f).into_iter().flatten().collect());
+        work.notices.status = tn!(f.preview.len(), "{} outline would be made.", "{} outlines would be made.", f.preview.len());
+    }
+    let (close, apply) = close_and_apply(ui, ready);
+    if apply && board.pictures.apply_trace(work, &f) > 0 {
+        f.preview = Arc::new(Vec::new());
+    }
+    board.pictures.trace_preview = f.preview.clone();
+    if close {
+        board.left = LeftForm::None;
+        board.pictures.trace_preview = Arc::new(Vec::new());
+    } else if matches!(board.left, LeftForm::Trace(_)) {
+        board.left = LeftForm::Trace(Box::new(f));
     }
 }
 

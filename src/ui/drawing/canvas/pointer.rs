@@ -57,7 +57,7 @@ impl App {
         }
         if self.drag_dimension(response, pointer, press)
             || self.drag_curve_text(response, pointer, press)
-            || self.drag_picture(response, pointer, press)
+            || self.drawing.drag_picture(&mut self.work, &self.layout.shown, response, pointer, press)
         {
             return;
         }

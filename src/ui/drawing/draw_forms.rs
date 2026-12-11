@@ -1,5 +1,6 @@
 //! The left panel's drawing forms: choosing a form, the shape forms and their size and place fields.
 
+use super::bitmap::trace_form::trace_form;
 use crate::fonts::Margin;
 use crate::geom;
 use crate::project::{DrawForm, DrawKind};
@@ -66,7 +67,7 @@ impl App {
             LeftForm::Draw(f) => self.draw_form(ui, f),
             LeftForm::Xform(f) => self.xform_form(ui, f),
             LeftForm::Shape(f) => self.shape_form(ui, f),
-            LeftForm::Trace(f) => self.trace_form(ui, *f),
+            LeftForm::Trace(f) => trace_form(&mut self.drawing, &mut self.work, &mut self.layout, ui, *f),
             LeftForm::Relief(f) => self.relief_form_ui(ui, *f),
             _ => {}
         }

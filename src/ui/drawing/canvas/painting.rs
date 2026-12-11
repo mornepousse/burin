@@ -8,6 +8,7 @@ use super::paint_tools::{
     paint_shape_in_progress, paint_tool_previews,
 };
 use crate::ui::app::{App, LeftForm, Tool2};
+use crate::ui::drawing::pictures::paint_picture_handles;
 use crate::ui::drawing::snap::{paint_guides, paint_snap};
 use crate::ui::theme;
 use egui::{pos2, vec2, Color32, Rect, Stroke};
@@ -59,7 +60,7 @@ impl App {
         }
 
         self.paint_drawing(ui, &painter, rect, sheet);
-        self.paint_picture_handles(&painter);
+        paint_picture_handles(&self.drawing, &self.work, &self.layout.shown, &painter);
     }
 
     /// The shapes drawn, and everything that goes over them: their handles, what's being drawn or

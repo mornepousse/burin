@@ -1,7 +1,8 @@
 //! Drawing the placed pictures under everything else on the sheet.
 
-use super::Image;
+use super::{Image, PicturesState};
 use crate::ui::app::*;
+use crate::ui::drawing::canvas::View2dState;
 use egui::{Color32, Rect, Ui};
 
 /// The largest side a picture is shown at, in pixels; graphics cards refuse very large ones.
@@ -14,41 +15,41 @@ impl App {
         if !self.layout.shown.pictures && overlay.is_none() {
             return;
         }
-        for i in 0..self.work.doc.bitmaps.len() {
-            let b = self.work.doc.bitmaps[i].clone();
+        self.drawing.pictures.paint(&mut self.work, &self.drawing.view2d, ui, painter, overlay);
+    }
+}
+
+impl PicturesState {
+    /// Draws each picture that shows, faded as it is set to be, or as much as `overlay` says.
+    fn paint(&mut self, work: &mut Work, view2d: &View2dState, ui: &Ui, painter: &egui::Painter, overlay: Option<f32>) {
+        for i in 0..work.doc.bitmaps.len() {
+            let b = work.doc.bitmaps[i].clone();
             if !b.visible {
                 continue;
             }
-            if !self.drawing.pictures.textures.contains_key(&b.file) {
-                let Some(img) = self.bitmap_image(i) else { continue };
+            if !self.textures.contains_key(&b.file) {
+                let Some(img) = self.bitmap_image(work, i) else { continue };
                 let (size, pixels) = shown_pixels(&img);
                 let colour = egui::ColorImage::from_rgba_unmultiplied(size, &pixels);
                 let handle = ui.ctx().load_texture(format!("bitmap {}", b.file), colour, egui::TextureOptions::LINEAR);
-                self.drawing.pictures.textures.insert(b.file.clone(), handle);
+                self.textures.insert(b.file.clone(), handle);
             }
-            let Some(img) = self.drawing.pictures.pixels.get(&b.file) else { continue };
+            let Some(img) = self.pixels.get(&b.file) else { continue };
             let height = b.width * img.h as f64 / img.w as f64;
-            let rect = Rect::from_two_pos(
-                self.drawing.view2d.to_screen(b.at),
-                self.drawing.view2d.to_screen([b.at[0] + b.width, b.at[1] + height]),
-            );
-            if let Some(tex) = self.drawing.pictures.textures.get(&b.file) {
+            let rect = Rect::from_two_pos(view2d.to_screen(b.at), view2d.to_screen([b.at[0] + b.width, b.at[1] + height]));
+            if let Some(tex) = self.textures.get(&b.file) {
                 let tint = Color32::WHITE.gamma_multiply(overlay.unwrap_or(1.0 - b.fade));
-                if self.drawing.view2d.lens.is_some() || b.angle != 0.0 {
+                if view2d.lens.is_some() || b.angle != 0.0 {
                     let middle = [b.at[0] + b.width / 2.0, b.at[1] + height / 2.0];
                     let mut sheet = egui::Mesh::with_texture(tex.id());
                     // In squares, for the perspective.
-                    let n: u32 = if self.drawing.view2d.lens.is_some() { 12 } else { 1 };
+                    let n: u32 = if view2d.lens.is_some() { 12 } else { 1 };
                     for j in 0..=n {
                         for i in 0..=n {
                             let (u, v) = (i as f32 / n as f32, j as f32 / n as f32);
                             let at = [b.at[0] + b.width * u as f64, b.at[1] + height * (1.0 - v as f64)];
                             let at = crate::cam::photo::turned(at, middle, b.angle);
-                            sheet.vertices.push(egui::epaint::Vertex {
-                                pos: self.drawing.view2d.to_screen(at),
-                                uv: egui::pos2(u, v),
-                                color: tint,
-                            });
+                            sheet.vertices.push(egui::epaint::Vertex { pos: view2d.to_screen(at), uv: egui::pos2(u, v), color: tint });
                             if i < n && j < n {
                                 let k = j * (n + 1) + i;
                                 sheet.add_triangle(k, k + 1, k + n + 1);
