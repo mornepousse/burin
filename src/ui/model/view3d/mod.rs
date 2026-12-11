@@ -66,8 +66,8 @@ impl App {
         if busy || response.contains_pointer() || response.dragged() {
             self.paint_live_help(&painter, rect);
         }
-        self.paint_shape_handles(&painter, &proj);
-        self.paint_plane(&painter, &proj);
+        self.model3d.paint_shape_handles(&self.work, &self.layout, &painter, &proj);
+        self.model3d.paint_plane(&self.work, &painter, &proj);
         self.view_controls(ui, rect);
     }
 }

@@ -5,63 +5,18 @@ use super::sculpt_tool::{SculptMode, SculptTool};
 use super::session::Sculpt;
 use super::shaped_brush::ShapedBrush;
 use crate::i18n::tr;
-use crate::ui::app::App;
+use crate::ui::app::{Model3d, Work};
 use crate::ui::{dialog, explain, icon_caps, pictured_pills, Pic};
 
-impl App {
-    /// The presets: those always there, then the person's own, to choose, keep or delete.
-    fn brush_presets(ui: &mut egui::Ui, s: &mut Sculpt, side: f64) {
-        ui.menu_button(tr("Brush presets"), |ui| {
-            let icon = |t: SculptTool| match t {
-                SculptTool::Deposit => crate::ui::icons::Icon::Up,
-                SculptTool::Remove => crate::ui::icons::Icon::Down,
-                _ => crate::ui::icons::Icon::ReliefPicture,
-            };
-            for (name, b) in own_presets() {
-                if crate::ui::menus::pictured_row(ui, icon(b.tool), name, String::new(), true) {
-                    s.take(&b, side);
-                }
-            }
-            if !s.presets.is_empty() {
-                ui.separator();
-            }
-            let mut gone = None;
-            for (k, b) in s.presets.clone().iter().enumerate() {
-                ui.horizontal(|ui| {
-                    if crate::ui::icon_button(ui, crate::ui::icons::Icon::Trash, tr("Delete this preset"), true, false).clicked() {
-                        gone = Some(k);
-                    }
-                    if ui.button(&b.name).clicked() {
-                        s.take(b, side);
-                        ui.close();
-                    }
-                });
-            }
-            if let Some(k) = gone {
-                s.presets.remove(k);
-                crate::ui::settings::write_json(BRUSHES_FILE, &s.presets);
-            }
-            ui.separator();
-            ui.add(egui::TextEdit::singleline(&mut s.naming).hint_text(tr("Name of a new preset")).desired_width(220.0));
-            let name = s.naming.trim().to_string();
-            if ui.add_enabled(!name.is_empty(), egui::Button::new(tr("Keep these settings"))).clicked() {
-                s.presets.retain(|b| b.name != name);
-                s.presets.push(s.preset(&name, side));
-                s.naming.clear();
-                crate::ui::settings::write_json(BRUSHES_FILE, &s.presets);
-                ui.close();
-            }
-        });
-    }
-
-    pub(crate) fn sculpt_window(&mut self, ctx: &egui::Context) {
-        let Some(mut s) = self.model3d.sculpt.take() else { return };
+impl Model3d {
+    pub(crate) fn sculpt_window(&mut self, work: &mut Work, ctx: &egui::Context) {
+        let Some(mut s) = self.sculpt.take() else { return };
         let mut open = true;
         let (mut keep, mut discard, mut close) = (false, false, false);
-        let unit = self.work.doc.job.unit();
-        let side = self.work.doc.job.width.min(self.work.doc.job.height);
-        let names: Vec<String> = self.work.doc.components.iter().map(|c| c.name.clone()).collect();
-        let has_pictures = self.work.doc.bitmaps.iter().any(|b| b.visible);
+        let unit = work.doc.job.unit();
+        let side = work.doc.job.width.min(work.doc.job.height);
+        let names: Vec<String> = work.doc.components.iter().map(|c| c.name.clone()).collect();
+        let has_pictures = work.doc.bitmaps.iter().any(|b| b.visible);
         // A component picked as the brush's shape, or the round brush.
         let mut shape = None;
         dialog::tool_window_at(
@@ -82,7 +37,7 @@ impl App {
                     ui.add(egui::Slider::new(&mut s.overlay, 0.0..=1.0).show_value(false));
                 });
             }
-            Self::brush_presets(ui, &mut s, side);
+            brush_presets(ui, &mut s, side);
             ui.checkbox(&mut s.preserve, tr("Preserve Transparency (0)"));
             mode_choice(ui, &mut s);
             ui.separator();
@@ -94,21 +49,66 @@ impl App {
         });
         match shape {
             Some(None) => s.stamp = None,
-            Some(Some(k)) => s.stamp = ShapedBrush::of(&names[k], &self.work.doc.model().component_heights(k)),
+            Some(Some(k)) => s.stamp = ShapedBrush::of(&names[k], &work.doc.model().component_heights(k)),
             None => {}
         }
-        self.model3d.sculpt = Some(s);
+        self.sculpt = Some(s);
         if keep {
             self.keep_sculpt();
         }
         if discard {
-            self.discard_sculpt();
+            self.discard_sculpt(work);
         }
         if close || !open {
-            self.model3d.sculpt = None;
-            self.work.notices.status = tr("Sculpting finished.").into();
+            self.sculpt = None;
+            work.notices.status = tr("Sculpting finished.").into();
         }
     }
+}
+
+/// The presets: those always there, then the person's own, to choose, keep or delete.
+fn brush_presets(ui: &mut egui::Ui, s: &mut Sculpt, side: f64) {
+    ui.menu_button(tr("Brush presets"), |ui| {
+        let icon = |t: SculptTool| match t {
+            SculptTool::Deposit => crate::ui::icons::Icon::Up,
+            SculptTool::Remove => crate::ui::icons::Icon::Down,
+            _ => crate::ui::icons::Icon::ReliefPicture,
+        };
+        for (name, b) in own_presets() {
+            if crate::ui::menus::pictured_row(ui, icon(b.tool), name, String::new(), true) {
+                s.take(&b, side);
+            }
+        }
+        if !s.presets.is_empty() {
+            ui.separator();
+        }
+        let mut gone = None;
+        for (k, b) in s.presets.clone().iter().enumerate() {
+            ui.horizontal(|ui| {
+                if crate::ui::icon_button(ui, crate::ui::icons::Icon::Trash, tr("Delete this preset"), true, false).clicked() {
+                    gone = Some(k);
+                }
+                if ui.button(&b.name).clicked() {
+                    s.take(b, side);
+                    ui.close();
+                }
+            });
+        }
+        if let Some(k) = gone {
+            s.presets.remove(k);
+            crate::ui::settings::write_json(BRUSHES_FILE, &s.presets);
+        }
+        ui.separator();
+        ui.add(egui::TextEdit::singleline(&mut s.naming).hint_text(tr("Name of a new preset")).desired_width(220.0));
+        let name = s.naming.trim().to_string();
+        if ui.add_enabled(!name.is_empty(), egui::Button::new(tr("Keep these settings"))).clicked() {
+            s.presets.retain(|b| b.name != name);
+            s.presets.push(s.preset(&name, side));
+            s.naming.clear();
+            crate::ui::settings::write_json(BRUSHES_FILE, &s.presets);
+            ui.close();
+        }
+    });
 }
 
 /// The six tools, and what the one in hand does.

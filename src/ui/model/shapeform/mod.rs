@@ -3,7 +3,7 @@
 use crate::i18n::tr;
 use crate::model3d::relief::{Component, Profile};
 use crate::model3d::shaping::Curve;
-use crate::ui::app::{App, LeftForm, ShapeForm};
+use crate::ui::app::{App, LeftForm, ShapeForm, Work};
 use crate::ui::Pic;
 use egui::Ui;
 
@@ -52,11 +52,6 @@ impl App {
         }
     }
 
-    /// The curve a selected open line draws.
-    fn drawn_curve(&self) -> Option<Curve> {
-        self.work.chosen_vectors().flat_map(|v| &v.paths).find_map(Curve::drawn)
-    }
-
     /// The buttons that make a 3D shape at once, each with its own section across.
     pub(crate) fn shape_tools(&mut self, ui: &mut Ui) {
         let tools = [
@@ -75,11 +70,16 @@ impl App {
                 .on_hover_text(tr("Select the closed shape, and an open line for its section: from its edge on the left to its middle."))
                 .clicked()
             {
-                match self.drawn_curve() {
+                match drawn_curve(&self.work) {
                     Some(curve) => self.make_shape(Profile::Round, Some(curve)),
                     None => self.work.notices.status = tr("Select the closed shape, and an open line for its section.").into(),
                 }
             }
         });
     }
+}
+
+/// The curve a selected open line draws.
+fn drawn_curve(work: &Work) -> Option<Curve> {
+    work.chosen_vectors().flat_map(|v| &v.paths).find_map(Curve::drawn)
 }

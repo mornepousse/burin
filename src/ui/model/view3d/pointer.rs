@@ -10,23 +10,14 @@ impl App {
         // While sculpting, the left button sculpts, unless the tool is Twiddle or Alt is held.
         let alt = ui.input(|i| i.modifiers.alt);
         let sculpting = self.model3d.sculpt.as_ref().is_some_and(|s| s.tool != crate::ui::model::sculpt::SculptTool::Twiddle) && !alt;
+        let proj = Projection::new(self.model3d.cam, rect, self.work.doc.job.width, self.work.doc.job.height);
         if sculpting {
             self.sculpt_with_pointer(ui, response, rect);
-        } else if self.drag_plane(ui, response, &Projection::new(self.model3d.cam, rect, self.work.doc.job.width, self.work.doc.job.height))
-        {
+        } else if self.model3d.drag_plane(&mut self.work, ui, response, &proj) {
             // The drag is the cutting plane's.
-        } else if self.drag_shape_handles(
-            ui,
-            response,
-            &Projection::new(self.model3d.cam, rect, self.work.doc.job.width, self.work.doc.job.height),
-        ) {
+        } else if self.model3d.drag_shape_handles(&mut self.work, &self.layout, ui, response, &proj) {
             // The drag is a shape's.
-        } else if self.draw_in_3d(
-            ui,
-            response,
-            rect,
-            Projection::new(self.model3d.cam, rect, self.work.doc.job.width, self.work.doc.job.height),
-        ) {
+        } else if self.draw_in_3d(ui, response, rect, proj) {
             // The drag is the drawing's.
         } else if response.dragged_by(egui::PointerButton::Primary) {
             self.turn_view(response.drag_delta());
@@ -54,7 +45,7 @@ impl App {
             if let Some(p) = response.interact_pointer_pos() {
                 let first = response.drag_started_by(egui::PointerButton::Primary) || response.clicked();
                 let erase = ui.input(|i| i.modifiers.shift);
-                self.sculpt_at(proj.unproject(p), first, erase);
+                self.model3d.sculpt_at(&mut self.work, proj.unproject(p), first, erase);
             }
         }
         // The brush, a red ring on the material's top under the pointer.

@@ -2,22 +2,22 @@
 
 use super::Under;
 use crate::i18n::tr;
-use crate::ui::app::App;
+use crate::ui::app::{Model3d, Work};
 use crate::ui::icons::Icon;
 use crate::ui::{dialog, explain, icon_caps, pictured_pills, theme, Pic};
 use egui::{pos2, Ui};
 
-impl App {
-    pub(crate) fn replace_below_window(&mut self, ctx: &egui::Context) {
-        if self.model3d.replace_below.is_some() && !self.replace_below_holds() {
-            self.model3d.replace_below = None;
+impl Model3d {
+    pub(crate) fn replace_below_window(&mut self, work: &mut Work, ctx: &egui::Context) {
+        if self.replace_below.is_some() && !self.replace_below_holds(&work.doc) {
+            self.replace_below = None;
         }
-        let Some(r) = &self.model3d.replace_below else { return };
+        let Some(r) = &self.replace_below else { return };
         let (mut plane, mut with) = (r.plane, r.with);
         let top = r.heights.max() as f64;
         let others: Vec<(usize, String)> =
-            self.work.doc.components.iter().enumerate().filter(|(i, _)| *i != r.comp).map(|(i, c)| (i, c.name.clone())).collect();
-        let unit = self.work.doc.job.unit();
+            work.doc.components.iter().enumerate().filter(|(i, _)| *i != r.comp).map(|(i, c)| (i, c.name.clone())).collect();
+        let unit = work.doc.job.unit();
         let mut open = true;
         let (mut keep, mut cancel) = (false, false);
         dialog::tool_window_at(
@@ -37,14 +37,14 @@ impl App {
             });
         });
         if keep || cancel || !open {
-            self.end_replace_below(keep);
+            self.end_replace_below(work, keep);
             return;
         }
-        let Some(r) = self.model3d.replace_below.as_mut() else { return };
+        let Some(r) = self.replace_below.as_mut() else { return };
         let plane = if plane.is_finite() { plane.clamp(0.0, top) } else { r.plane };
         if plane != r.plane || with != r.with {
             (r.plane, r.with) = (plane, with);
-            self.replace_below_now();
+            self.replace_below_now(work);
         }
     }
 }

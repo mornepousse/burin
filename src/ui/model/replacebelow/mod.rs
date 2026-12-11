@@ -4,7 +4,8 @@
 
 use crate::i18n::tr;
 use crate::model3d::relief::{Component, Grid, HeightMap};
-use crate::ui::app::App;
+use crate::project::Doc;
+use crate::ui::app::{Model3d, WindowLayout, Work};
 use egui::Pos2;
 use std::sync::Arc;
 
@@ -12,6 +13,8 @@ mod plane;
 #[cfg(test)]
 mod tests;
 mod window;
+
+pub(crate) use plane::model_sunk;
 
 /// What comes in the place of what's under the plane.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -56,41 +59,41 @@ fn replaced(heights: &Grid, plane: f64, level: bool, other: Option<&Grid>) -> Gr
     Grid { data: heights.data.iter().enumerate().map(|(k, h)| new(k, *h)).collect(), ..heights.clone() }
 }
 
-impl App {
-    pub(crate) fn open_replace_below(&mut self) {
-        let comp = match (self.work.selection.component, self.work.doc.components.len()) {
+impl Model3d {
+    pub(crate) fn open_replace_below(&mut self, work: &mut Work, layout: &mut WindowLayout) {
+        let comp = match (work.selection.component, work.doc.components.len()) {
             (Some(i), n) if i < n => i,
             (_, 1) => 0,
             _ => {
-                self.work.notices.message = Some(tr("Choose a component in the Modeling tab first.").into());
+                work.notices.message = Some(tr("Choose a component in the Modeling tab first.").into());
                 return;
             }
         };
-        let heights = self.work.doc.model().component_heights(comp);
+        let heights = work.doc.model().component_heights(comp);
         let top = heights.max() as f64;
         if top <= 0.0 {
-            self.work.notices.message = Some(tr("The chosen component has nothing in it.").into());
+            work.notices.message = Some(tr("The chosen component has nothing in it.").into());
             return;
         }
-        self.work.selection.component = Some(comp);
-        self.layout.view3d = true;
-        self.model3d.replace_below = Some(ReplaceBelow {
+        work.selection.component = Some(comp);
+        layout.view3d = true;
+        self.replace_below = Some(ReplaceBelow {
             comp,
-            was: self.work.doc.components[comp].clone(),
+            was: work.doc.components[comp].clone(),
             heights,
             made: None,
             plane: top * 0.1,
             with: Under::Nothing,
             held: None,
         });
-        self.replace_below_now();
-        self.work.notices.status = tr("Drag the plane in the 3D view, or double-click the height to cut at.").into();
+        self.replace_below_now(work);
+        work.notices.status = tr("Drag the plane in the 3D view, or double-click the height to cut at.").into();
     }
 
     /// Whether the component is still the one the window works on.
-    fn replace_below_holds(&self) -> bool {
-        let Some(r) = &self.model3d.replace_below else { return false };
-        let Some(c) = self.work.doc.components.get(r.comp) else { return false };
+    fn replace_below_holds(&self, doc: &Doc) -> bool {
+        let Some(r) = &self.replace_below else { return false };
+        let Some(c) = doc.components.get(r.comp) else { return false };
         let same = |s: &Option<HeightMap>| match (&r.made, s) {
             (Some(m), Some(s)) => Arc::ptr_eq(m, &s.data),
             _ => false,
@@ -99,10 +102,10 @@ impl App {
     }
 
     /// Shows the component as the window has it now.
-    pub(crate) fn replace_below_now(&mut self) {
-        let Some(mut r) = self.model3d.replace_below.take() else { return };
+    pub(crate) fn replace_below_now(&mut self, work: &mut Work) {
+        let Some(mut r) = self.replace_below.take() else { return };
         let other = match r.with {
-            Under::Component(i) if i < self.work.doc.components.len() => Some(self.work.doc.model().component_heights(i)),
+            Under::Component(i) if i < work.doc.components.len() => Some(work.doc.model().component_heights(i)),
             _ => None,
         };
         let grid = replaced(&r.heights, r.plane, r.with == Under::Level, other.as_ref());
@@ -121,30 +124,30 @@ impl App {
                 c.base = 0.0;
             }
         }
-        self.work.doc.components[r.comp] = c;
-        self.work.model_dirty = true;
-        self.model3d.carve.sim = None;
-        self.model3d.replace_below = Some(r);
+        work.doc.components[r.comp] = c;
+        work.model_dirty = true;
+        self.carve.sim = None;
+        self.replace_below = Some(r);
     }
 
     /// Closes the window, keeping the change as one step of undo, or putting the component back.
-    fn end_replace_below(&mut self, keep: bool) {
-        let holds = self.replace_below_holds();
-        let Some(r) = self.model3d.replace_below.take().filter(|_| holds) else { return };
-        let new = std::mem::replace(&mut self.work.doc.components[r.comp], r.was);
-        self.work.model_dirty = true;
+    fn end_replace_below(&mut self, work: &mut Work, keep: bool) {
+        let holds = self.replace_below_holds(&work.doc);
+        let Some(r) = self.replace_below.take().filter(|_| holds) else { return };
+        let new = std::mem::replace(&mut work.doc.components[r.comp], r.was);
+        work.model_dirty = true;
         if !keep {
             return;
         }
-        self.work.checkpoint();
-        self.work.doc.components[r.comp] = new;
+        work.checkpoint();
+        work.doc.components[r.comp] = new;
         // The other's shape is in this one now: shown as well, it would count twice.
         if let Under::Component(i) = r.with {
-            if let Some(o) = self.work.doc.components.get_mut(i) {
+            if let Some(o) = work.doc.components.get_mut(i) {
                 o.visible = false;
-                self.work.notices.status = tf!("{} is now part of it, and hidden on its own.", o.name);
+                work.notices.status = tf!("{} is now part of it, and hidden on its own.", o.name);
             }
         }
-        self.work.dirty = true;
+        work.dirty = true;
     }
 }

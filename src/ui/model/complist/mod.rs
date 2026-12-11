@@ -88,7 +88,7 @@ impl App {
             Some(Wanted::Reread(i)) => read_model_again(&mut self.work, i),
             Some(Wanted::Below(i)) => {
                 self.work.selection.component = Some(i);
-                self.open_replace_below();
+                self.model3d.open_replace_below(&mut self.work, &mut self.layout);
             }
             Some(Wanted::Bake(i)) => {
                 self.work.selection.component = Some(i);

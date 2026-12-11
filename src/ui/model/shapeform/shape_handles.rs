@@ -2,7 +2,9 @@
 
 use super::HEIGHT_OFF;
 use crate::model3d::relief::Component;
-use crate::ui::app::{App, LeftTab};
+use crate::project::Job;
+use crate::ui::app::{LeftTab, Model3d, WindowLayout, Work};
+use crate::ui::model::replacebelow::model_sunk;
 use crate::ui::model::view3d::Projection;
 use crate::ui::theme;
 use egui::{pos2, vec2, Color32, FontId, Painter, Pos2, Rect, Shape, Stroke, Ui};
@@ -43,22 +45,22 @@ struct Spot {
     at: Pos2,
 }
 
-impl App {
+impl Model3d {
     /// Where the chosen shape's handles are, in the 3D view.
-    fn shape_knobs(&self, proj: &Projection) -> Vec<Spot> {
-        let Some(c) = self.work.selection.component.and_then(|i| self.work.doc.components.get(i)) else { return Vec::new() };
-        if self.layout.left_tab != LeftTab::Modeling
-            || self.model3d.sculpt.is_some()
-            || self.model3d.replace_below.is_some()
-            || self.model3d.carve.sim.is_some()
+    fn shape_knobs(&self, work: &Work, layout: &WindowLayout, proj: &Projection) -> Vec<Spot> {
+        let Some(c) = work.selection.component.and_then(|i| work.doc.components.get(i)) else { return Vec::new() };
+        if layout.left_tab != LeftTab::Modeling
+            || self.sculpt.is_some()
+            || self.replace_below.is_some()
+            || self.carve.sim.is_some()
             || c.whole
-            || !self.work.doc.model().has(c)
+            || !work.doc.model().has(c)
         {
             return Vec::new();
         }
         let Some((lo, hi)) = crate::model3d::shaping::extent(c) else { return Vec::new() };
         let mid = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
-        let sunk = self.model_sunk();
+        let sunk = model_sunk(work);
         let mut spots = Vec::new();
         // The height's stands off its top, to be told from the base's on a low shape.
         let off = |knob| if knob == Knob::Height { vec2(0.0, -HEIGHT_OFF) } else { egui::Vec2::ZERO };
@@ -82,11 +84,18 @@ impl App {
     }
 
     /// Drags the chosen shape's handles: whether the pointer is taken up by that.
-    pub(in crate::ui::model) fn drag_shape_handles(&mut self, ui: &Ui, response: &egui::Response, proj: &Projection) -> bool {
-        if !self.layout.view3d {
+    pub(in crate::ui::model) fn drag_shape_handles(
+        &mut self,
+        work: &mut Work,
+        layout: &WindowLayout,
+        ui: &Ui,
+        response: &egui::Response,
+        proj: &Projection,
+    ) -> bool {
+        if !layout.view3d {
             return false;
         }
-        let spots = self.shape_knobs(proj);
+        let spots = self.shape_knobs(work, layout, proj);
         // Seen from above a height is a point: its handle can't be told which way to go.
         let grabs = |p: Pos2| {
             let near = |s: &&Spot| (s.at - p).length() < 9.0 && (s.knob == Knob::Turn || rise(proj, s.place).length() > 1e-3);
@@ -97,73 +106,29 @@ impl App {
         }
         if response.drag_started_by(egui::PointerButton::Primary) {
             let origin = ui.input(|i| i.pointer.press_origin());
-            if let (Some(i), Some((p, spot))) = (self.work.selection.component, origin.and_then(|p| Some((p, grabs(p)?)))) {
-                let held = Held { knob: spot.knob, from: p, was: self.work.doc.components[i].clone() };
-                self.work.checkpoint();
-                self.model3d.shape_handles.held = Some(held);
+            if let (Some(i), Some((p, spot))) = (work.selection.component, origin.and_then(|p| Some((p, grabs(p)?)))) {
+                let held = Held { knob: spot.knob, from: p, was: work.doc.components[i].clone() };
+                work.checkpoint();
+                self.shape_handles.held = Some(held);
             }
         }
-        let (Some(held), Some(i)) = (self.model3d.shape_handles.held.clone(), self.work.selection.component) else { return false };
-        if let Some(p) = response.interact_pointer_pos().filter(|_| i < self.work.doc.components.len()) {
+        let (Some(held), Some(i)) = (self.shape_handles.held.clone(), work.selection.component) else { return false };
+        if let Some(p) = response.interact_pointer_pos().filter(|_| i < work.doc.components.len()) {
             let mut c = held.was.clone();
-            self.pull_knob(&mut c, &held, p, proj);
-            self.work.doc.components[i] = c;
-            self.work.model_dirty = true;
-            self.work.dirty = true;
+            pull_knob(&work.doc.job, &mut c, &held, p, proj);
+            work.doc.components[i] = c;
+            work.model_dirty = true;
+            work.dirty = true;
         }
         if !response.dragged() {
-            self.model3d.shape_handles.held = None;
-            self.work.model_dirty = true;
+            self.shape_handles.held = None;
+            work.model_dirty = true;
         }
         true
     }
 
-    /// What dragging a handle to `p` makes of the component.
-    fn pull_knob(&self, c: &mut Component, held: &Held, p: Pos2, proj: &Projection) {
-        let Some((lo, hi)) = crate::model3d::shaping::extent(c) else { return };
-        let mid = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
-        // How far up the drag goes, in the job's unit.
-        let up = rise(proj, [mid[0], mid[1], 0.0]);
-        let lifted = ((p - held.from).dot(up) / up.length_sq().max(1e-6)) as f64;
-        // To a thousandth of the job: no endless decimals.
-        let neat = |v: f64| {
-            let step = 10f64.powf((self.work.doc.job.thickness.max(0.01) / 500.0).log10().floor());
-            (v / step).round() * step
-        };
-        let mut s = c.shaping.as_deref().cloned().unwrap_or_default();
-        let across = |dir: f64| ((hi[0] - lo[0]) * dir.to_radians().cos().abs() + (hi[1] - lo[1]) * dir.to_radians().sin().abs()).max(1e-9);
-        match held.knob {
-            Knob::Height => c.height = neat(c.height + lifted).max(0.0),
-            Knob::Base => c.base = neat(c.base + lifted),
-            Knob::Tilt => {
-                if let Some(t) = &mut s.tilt {
-                    let wide = across(t.dir);
-                    let risen = t.angle.to_radians().tan() * wide + lifted;
-                    t.angle = ((risen / wide).atan().to_degrees().clamp(-80.0, 80.0) * 10.0).round() / 10.0;
-                }
-            }
-            Knob::Fade => {
-                if let Some(f) = &mut s.fade {
-                    let whole = (c.base + c.height).abs().max(1e-9);
-                    f.left = ((f.left + lifted / whole).clamp(0.0, 5.0) * 100.0).round() / 100.0;
-                }
-            }
-            Knob::Turn => {
-                let at = proj.unproject(p);
-                let dir = (at[1] - mid[1]).atan2(at[0] - mid[0]).to_degrees().round();
-                if let Some(t) = &mut s.tilt {
-                    t.dir = dir;
-                }
-                if let Some(f) = &mut s.fade {
-                    f.dir = dir;
-                }
-            }
-        }
-        c.shaping = s.boxed();
-    }
-
-    pub(in crate::ui::model) fn paint_shape_handles(&self, painter: &Painter, proj: &Projection) {
-        let spots = self.shape_knobs(proj);
+    pub(in crate::ui::model) fn paint_shape_handles(&self, work: &Work, layout: &WindowLayout, painter: &Painter, proj: &Projection) {
+        let spots = self.shape_knobs(work, layout, proj);
         let find = |k: Knob| spots.iter().find(|s| s.knob == k).map(|s| s.at);
         let line = Stroke::new(1.5, theme::ACCENT);
         if let (Some(a), Some(b)) = (find(Knob::Base), find(Knob::Height)) {
@@ -172,7 +137,7 @@ impl App {
         if let (Some(a), Some(b)) = (find(Knob::Base), find(Knob::Turn)) {
             painter.extend(Shape::dashed_line(&[a, b], Stroke::new(1.0, theme::ACCENT), 5.0, 4.0));
         }
-        let held = self.model3d.shape_handles.held.as_ref().map(|h| h.knob);
+        let held = self.shape_handles.held.as_ref().map(|h| h.knob);
         for s in &spots {
             let fill = if held == Some(s.knob) { theme::ACCENT } else { Color32::WHITE };
             match s.knob {
@@ -190,7 +155,7 @@ impl App {
                 }
             }
             if held == Some(s.knob) {
-                if let Some(text) = self.knob_text(s.knob) {
+                if let Some(text) = knob_text(work, s.knob) {
                     let at = s.at + vec2(14.0, -8.0);
                     let words = painter.layout_no_wrap(text, FontId::proportional(13.0), theme::TEXT());
                     let r = Rect::from_min_size(pos2(at.x, at.y - words.size().y / 2.0), words.size());
@@ -200,21 +165,65 @@ impl App {
             }
         }
     }
+}
 
-    /// What a handle's value is now, in words.
-    fn knob_text(&self, knob: Knob) -> Option<String> {
-        let c = self.work.doc.components.get(self.work.selection.component?)?;
-        let unit = self.work.doc.job.unit();
-        let s = c.shaping.as_deref();
-        let number = crate::cam::toolpath::trim;
-        Some(match knob {
-            Knob::Height => tf!("Height: {}", format!("{} {unit}", number(c.height))),
-            Knob::Base => tf!("Base: {}", format!("{} {unit}", number(c.base))),
-            Knob::Tilt => format!("{}°", number(s?.tilt?.angle)),
-            Knob::Fade => format!("{} %", number(s?.fade?.left * 100.0)),
-            Knob::Turn => format!("{}°", number(s?.tilt.map(|t| t.dir).or(s?.fade.map(|f| f.dir))?)),
-        })
+/// What dragging a handle to `p` makes of the component.
+fn pull_knob(job: &Job, c: &mut Component, held: &Held, p: Pos2, proj: &Projection) {
+    let Some((lo, hi)) = crate::model3d::shaping::extent(c) else { return };
+    let mid = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
+    // How far up the drag goes, in the job's unit.
+    let up = rise(proj, [mid[0], mid[1], 0.0]);
+    let lifted = ((p - held.from).dot(up) / up.length_sq().max(1e-6)) as f64;
+    // To a thousandth of the job: no endless decimals.
+    let neat = |v: f64| {
+        let step = 10f64.powf((job.thickness.max(0.01) / 500.0).log10().floor());
+        (v / step).round() * step
+    };
+    let mut s = c.shaping.as_deref().cloned().unwrap_or_default();
+    let across = |dir: f64| ((hi[0] - lo[0]) * dir.to_radians().cos().abs() + (hi[1] - lo[1]) * dir.to_radians().sin().abs()).max(1e-9);
+    match held.knob {
+        Knob::Height => c.height = neat(c.height + lifted).max(0.0),
+        Knob::Base => c.base = neat(c.base + lifted),
+        Knob::Tilt => {
+            if let Some(t) = &mut s.tilt {
+                let wide = across(t.dir);
+                let risen = t.angle.to_radians().tan() * wide + lifted;
+                t.angle = ((risen / wide).atan().to_degrees().clamp(-80.0, 80.0) * 10.0).round() / 10.0;
+            }
+        }
+        Knob::Fade => {
+            if let Some(f) = &mut s.fade {
+                let whole = (c.base + c.height).abs().max(1e-9);
+                f.left = ((f.left + lifted / whole).clamp(0.0, 5.0) * 100.0).round() / 100.0;
+            }
+        }
+        Knob::Turn => {
+            let at = proj.unproject(p);
+            let dir = (at[1] - mid[1]).atan2(at[0] - mid[0]).to_degrees().round();
+            if let Some(t) = &mut s.tilt {
+                t.dir = dir;
+            }
+            if let Some(f) = &mut s.fade {
+                f.dir = dir;
+            }
+        }
     }
+    c.shaping = s.boxed();
+}
+
+/// What a handle's value is now, in words.
+fn knob_text(work: &Work, knob: Knob) -> Option<String> {
+    let c = work.doc.components.get(work.selection.component?)?;
+    let unit = work.doc.job.unit();
+    let s = c.shaping.as_deref();
+    let number = crate::cam::toolpath::trim;
+    Some(match knob {
+        Knob::Height => tf!("Height: {}", format!("{} {unit}", number(c.height))),
+        Knob::Base => tf!("Base: {}", format!("{} {unit}", number(c.base))),
+        Knob::Tilt => format!("{}°", number(s?.tilt?.angle)),
+        Knob::Fade => format!("{} %", number(s?.fade?.left * 100.0)),
+        Knob::Turn => format!("{}°", number(s?.tilt.map(|t| t.dir).or(s?.fade.map(|f| f.dir))?)),
+    })
 }
 
 /// Which way on the screen, and how far, a unit of height goes at a place.

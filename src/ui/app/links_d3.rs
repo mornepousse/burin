@@ -229,4 +229,42 @@ impl App {
     pub(in crate::ui) fn dialog_relief_picture(&mut self) {
         self.drawing.dialog_relief_picture(&mut self.work, &mut self.layout);
     }
+
+    pub(in crate::ui) fn open_replace_below(&mut self) {
+        self.model3d.open_replace_below(&mut self.work, &mut self.layout);
+    }
+
+    #[cfg(test)]
+    pub(in crate::ui) fn replace_below_now(&mut self) {
+        self.model3d.replace_below_now(&mut self.work);
+    }
+
+    #[cfg(test)]
+    pub(in crate::ui) fn model_sunk(&self) -> f64 {
+        crate::ui::model::replacebelow::model_sunk(&self.work)
+    }
+
+    pub(in crate::ui) fn replace_below_window(&mut self, ctx: &egui::Context) {
+        self.model3d.replace_below_window(&mut self.work, ctx);
+    }
+
+    pub(in crate::ui) fn open_sculpt(&mut self) {
+        self.model3d.open_sculpt(&mut self.work, &mut self.layout);
+    }
+
+    pub(in crate::ui) fn sculpt_whole_model(&mut self) {
+        self.model3d.sculpt_whole_model(&mut self.work, &mut self.layout);
+    }
+
+    pub(in crate::ui) fn sculpt_at(&mut self, p: crate::geom::P, first: bool, erase: bool) {
+        self.model3d.sculpt_at(&mut self.work, p, first, erase);
+    }
+
+    pub(in crate::ui) fn sculpt_keys(&mut self, ctx: &egui::Context) {
+        self.model3d.sculpt_keys(ctx);
+    }
+
+    pub(in crate::ui) fn sculpt_window(&mut self, ctx: &egui::Context) {
+        self.model3d.sculpt_window(&mut self.work, ctx);
+    }
 }
