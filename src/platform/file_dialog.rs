@@ -12,7 +12,7 @@ pub struct FileDialog {
     inner: Option<rfd::FileDialog>,
     /// What kind of file it's about, from the first of its filters.
     #[cfg(not(target_arch = "wasm32"))]
-    kind: Option<crate::places::Kind>,
+    kind: Option<crate::platform::places::Kind>,
     /// The folder it opens in has been said.
     #[cfg(not(target_arch = "wasm32"))]
     placed: bool,
@@ -36,7 +36,7 @@ impl FileDialog {
     pub fn add_filter(mut self, name: impl Into<String>, extensions: &[impl ToString]) -> Self {
         #[cfg(not(target_arch = "wasm32"))]
         {
-            let first = extensions.first().map(|e| crate::places::Kind::of(&e.to_string()));
+            let first = extensions.first().map(|e| crate::platform::places::Kind::of(&e.to_string()));
             self.kind = self.kind.or(first);
             self.inner = self.inner.map(|d| d.add_filter(name, extensions));
         }
@@ -76,7 +76,7 @@ impl FileDialog {
     #[cfg(not(target_arch = "wasm32"))]
     fn ready(self) -> Option<(rfd::FileDialog, impl Fn(&Path))> {
         let kind = self.kind;
-        let folder = kind.filter(|_| !self.placed).and_then(crate::places::opens_in);
+        let folder = kind.filter(|_| !self.placed).and_then(crate::platform::places::opens_in);
         let inner = self.inner?;
         let inner = match folder {
             Some(f) => inner.set_directory(f),
@@ -84,7 +84,7 @@ impl FileDialog {
         };
         Some((inner, move |file: &Path| {
             if let Some(kind) = kind {
-                crate::places::went(kind, file);
+                crate::platform::places::went(kind, file);
             }
         }))
     }

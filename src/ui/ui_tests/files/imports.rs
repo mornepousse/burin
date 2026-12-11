@@ -112,7 +112,7 @@ fn an_svgs_pictures_come_in_with_it() {
     };
     std::fs::write(dir.join("beside.png"), png(200)).unwrap();
     let drawing = dir.join("badge.svg");
-    let inside = crate::base64::encode(&png(0));
+    let inside = crate::import::base64::encode(&png(0));
     let image = |x: u32, link: &str| format!(r#"<image x="{x}" y="0" width="96" height="96" href="{link}"/>"#);
     let all = [image(0, &format!("data:image/png;base64,{inside}")), image(200, "beside.png"), image(400, "../beside.png")].concat();
     std::fs::write(&drawing, format!(r#"<svg width="10in" height="10in" viewBox="0 0 960 960">{all}</svg>"#)).unwrap();
@@ -170,8 +170,11 @@ fn another_programs_machine_file_comes_in_as_a_toolpath_that_stays_as_it_is() {
 #[test]
 fn the_test_drawing_reads_back() {
     let Some(file) = local_job("01-entrees-et-vcarve.dxf") else { return };
-    let text = std::fs::read_to_string(&file).unwrap();
-    let paths = crate::geom::dxf_read(&text);
+    let drawn = |bytes: &[u8]| -> Vec<crate::geom::Path> {
+        crate::import::dxfin::read(bytes, true).unwrap().shapes.into_iter().map(|s| s.path).collect()
+    };
+    let bytes = std::fs::read(&file).unwrap();
+    let paths = drawn(&bytes);
     assert_eq!(paths.len(), 20);
     assert!(paths.iter().all(|p| p.closed));
     let mut holes: Vec<f64> = paths
@@ -187,8 +190,8 @@ fn the_test_drawing_reads_back() {
     // The rest of the series reads back too, every shape closed, as many as were drawn.
     let dir = file.parent().unwrap();
     for (name, count) in [("02-rampes.dxf", 6), ("03-attaches.dxf", 3), ("04-poche-balayage.dxf", 3), ("05-poche-ilots.dxf", 4)] {
-        let text = std::fs::read_to_string(dir.join(name)).unwrap_or_else(|e| panic!("{name}: {e}"));
-        let paths = crate::geom::dxf_read(&text);
+        let bytes = std::fs::read(dir.join(name)).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let paths = drawn(&bytes);
         assert_eq!(paths.len(), count, "{name}");
         assert!(paths.iter().all(|p| p.closed), "{name}");
     }

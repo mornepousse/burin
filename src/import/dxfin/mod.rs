@@ -15,6 +15,7 @@ mod placing;
 mod polyline;
 mod round;
 mod sections;
+mod spline;
 mod unit;
 
 /// A line of the drawing and the DXF layer it is on.
@@ -54,5 +55,7 @@ pub fn read(bytes: &[u8], metric: bool) -> Result<Drawing, String> {
 mod arcs_in_inches;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_curves;
 #[cfg(test)]
 mod try_files;

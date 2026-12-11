@@ -117,7 +117,7 @@ pub(super) fn good_files() -> Vec<(&'static str, Vec<u8>)> {
     let mut files: Vec<(&'static str, Vec<u8>)> = vec![
         ("crv3d", sample_compound(&material([0.0, -200.0, -13.0], [300.0, 0.0, 0.0], 3), &sample())),
         ("burin", serde_json::to_vec(&app.doc).unwrap()),
-        ("dxf", crate::geom::dxf_write(&paths).into_bytes()),
+        ("dxf", crate::export::dxf_text(&paths).into_bytes()),
         ("svg", crate::export::svg_text(&paths, w, h, "in").into_bytes()),
         ("pdf", crate::export::pdf_bytes(&paths, w, h, 72.0)),
         ("eps", crate::export::eps_text(&paths, w, h, 72.0).into_bytes()),

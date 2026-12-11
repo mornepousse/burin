@@ -1,6 +1,6 @@
 //! Text on a curve: its form, the handle that slides it along, and its following the curve.
 
-use crate::curvetext::{CurveText, Place};
+use crate::fonts::curve_text::{CurveText, Place};
 use crate::geom::{self, Path};
 use crate::i18n::tr;
 use crate::ui::app::{App, Datum, LeftForm, Prim, Tool2, Vector, Xform, XformForm};

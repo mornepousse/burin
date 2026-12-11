@@ -43,7 +43,7 @@ pub(in crate::ui) struct Vector {
     pub dimension: Option<Box<crate::ui::drawing::dimhandle::Mark>>,
     /// When this is a text set along a curve: which, and how.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub on_curve: Option<Box<crate::curvetext::CurveText>>,
+    pub on_curve: Option<Box<crate::fonts::curve_text::CurveText>>,
     /// How far its box is turned (`turnedbox.rs`), in degrees.
     #[serde(default, skip_serializing_if = "crate::geom::is_nought")]
     pub turn: f64,

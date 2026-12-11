@@ -19,10 +19,11 @@ web browser is behind `src/platform/` in the core, and in `src/ui/desktop.rs` an
 
 | Folder | Holds | Start reading at |
 |---|---|---|
-| `src/` | What everything else leans on: 2D geometry, curves, sums typed in boxes, fonts, words, what differs between a computer and a browser | `geom/mod.rs`, `bezier/mod.rs`, `i18n/mod.rs` |
+| `src/` | What everything else leans on: 2D geometry, curves, sums typed in boxes, fonts, words, what differs between a computer and a browser, each in its folder | `geom/mod.rs`, `bezier/mod.rs`, `i18n/mod.rs` |
 | `src/cam/` | Toolpaths, machine files, post processors, feeds and speeds, nesting | `toolpath.rs` |
 | `src/cam/toolpath/` | The parts of the toolpath engine, a folder per kind of cut (profiles, pockets, V-carving, the 3D model…) and one for Burin's own G-code writer, a file per type (`Op`, `Tool`, `Machine`…), and the engine's tests | `profile/mod.rs` |
 | `src/import/` | Files read in: DXF, SVG, PDF, circuit boards, 3D meshes | `dxfin/mod.rs` |
+| `src/export/` | Files written for other programs: SVG, DXF, EPS, AI, PDF, STL | `mod.rs` |
 | `src/model3d/` | The 3D model as a grid of heights, carving it, solids for CAD | `relief/mod.rs` |
 | `src/ui/` | The program: `App`, the window's frame, menus, widgets, settings | `app.rs`, then `mod.rs` |
 | `src/ui/drawing/` | The 2D view, its mouse tools, the forms that make and change shapes | `canvas/mod.rs` |
@@ -40,7 +41,7 @@ web browser is behind `src/platform/` in the core, and in `src/ui/desktop.rs` an
 
 The folders are the module tree: a file's path is its module's path. `src/cam/toolpath.rs` is
 `crate::cam::toolpath`, `src/ui/drawing/canvas/mod.rs` is `crate::ui::drawing::canvas`, and each
-folder's `mod.rs` names its files. A type that matters is in the file named after it. Every folder belongs to one layer: `cam/`, `import/`,
+folder's `mod.rs` names its files. A type that matters is in the file named after it. Every folder belongs to one layer: `cam/`, `import/`, `export/`,
 `model3d/` and the files of `src/` itself are the core, `main.rs` and `ui/` are the program. A
 file that acts on `App` is under `ui/` even when its subject is toolpaths or the 3D model. The
 program imports the core's modules at its root, so a core path reads the same in both layers.

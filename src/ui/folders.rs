@@ -1,7 +1,7 @@
 //! Where file boxes open, in the preferences.
 
 use crate::i18n::tr;
-use crate::places::{self, Kind, Way};
+use crate::platform::places::{self, Kind, Way};
 use crate::ui::app::App;
 use egui::{RichText, Ui};
 

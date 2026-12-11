@@ -1,7 +1,7 @@
 //! Rounding a corner under a click: finding the corner, working out the fillet, showing it beforehand.
 
-use crate::corners::{corner_points, round_corner, FilletKind};
 use crate::geom::{self, P};
+use crate::geom::{corner_points, round_corner, FilletKind};
 use crate::ui::app::*;
 
 /// A fillet worked out: the path's new points, the arc alone, and where it starts and ends.

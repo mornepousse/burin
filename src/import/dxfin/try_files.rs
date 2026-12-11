@@ -9,15 +9,13 @@ fn try_dxf() {
         let Ok(bytes) = std::fs::read(f) else { continue };
         let text = String::from_utf8_lossy(&bytes);
         let Ok(new) = super::read(&bytes, true).map_err(|e| eprintln!("{e}")) else { continue };
-        let old = crate::geom::dxf_read(&text);
         let mut layers: Vec<&str> = new.shapes.iter().map(|s| s.layer.as_str()).collect();
         layers.sort();
         layers.dedup();
         let inserts = text.matches("\nINSERT").count();
         eprintln!(
-            "{} | old {} new {} layers {:?} inserts {} {:?} {:?}",
+            "{} | {} shapes, layers {:?} inserts {} {:?} {:?}",
             f.rsplit('/').next().unwrap_or(f),
-            old.len(),
             new.shapes.len(),
             &layers[..layers.len().min(6)],
             inserts,

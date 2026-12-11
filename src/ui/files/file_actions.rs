@@ -1,6 +1,6 @@
 //! Leaving, opening, saving, importing and exporting a drawing: the questions asked and the dialogs.
 
-use crate::geom::{self, Path};
+use crate::geom::Path;
 use crate::ui::theme::TEXT;
 use crate::ui::*;
 
@@ -144,7 +144,7 @@ impl App {
         if let Some(path) =
             crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Drawing"), &["dxf"]).set_file_name("shapes.dxf").save_file()
         {
-            match crate::platform::write(&path, geom::dxf_write(&paths)) {
+            match crate::platform::write(&path, crate::export::dxf_text(&paths)) {
                 Ok(()) => self.status = tf!("Exported {}", path.display()),
                 Err(e) => self.message = Some(tf!("Could not write {}: {e}", path.display())),
             }

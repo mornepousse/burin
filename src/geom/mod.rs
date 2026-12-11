@@ -1,12 +1,11 @@
-//! 2D geometry: shapes as polylines, distance fields, booleans, text outlines, DXF.
+//! 2D geometry: shapes as polylines, distance fields, booleans, text outlines.
 
 pub use bows::{arc_sag, ARC_SAG_MM};
 pub(crate) use bows::{bow_points, unbow};
 pub use combine::{boolean, letters_welded, BoolOp};
+pub use corners::{corner_points, round_corner, FilletKind};
 pub use crossing::{segment_cross, segment_meets_box};
 pub use dragging::{keep_proportions, turned_degrees};
-pub(crate) use dxf::dxf_spline;
-pub use dxf::{dxf_read, dxf_write};
 pub use field::Field;
 pub use linear::{map_between, Linear};
 pub(crate) use measure::length_through;
@@ -14,6 +13,7 @@ pub use measure::{
     area_of, bbox, dist2_seg, inside_even_odd, is_nought, lerp, nice_step, polyline_length, sane, signed_area, tab_direction,
 };
 pub use path::Path;
+pub use piece::{piece_of, Piece, PieceKind};
 pub use recognise::{as_circle, as_ellipse, is_rectangle, same_line, same_points};
 pub(crate) use shapes::arc_through;
 pub use shapes::{arc, circle, ellipse, polygon, rect, smooth_curve, spiral, star, text_paths};
@@ -22,13 +22,14 @@ pub use tidy::{join_paths, joined_from};
 
 mod bows;
 mod combine;
+mod corners;
 mod crossing;
 mod dragging;
-mod dxf;
 mod field;
 mod linear;
 mod measure;
 mod path;
+mod piece;
 mod recognise;
 mod shapes;
 mod tidy;

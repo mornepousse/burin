@@ -4,9 +4,9 @@
 //! others in small tiles, a little picture of what is measured, and the points as X/Y pairs.
 
 use crate::geom::{self, P};
+use crate::geom::{piece_of, Piece};
 use crate::i18n::tr;
 use crate::model3d::gridtools::section_path;
-use crate::shapepiece::{piece_of, Piece};
 use crate::ui::app::{App, Prim};
 
 mod paint;

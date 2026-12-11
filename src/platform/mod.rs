@@ -15,6 +15,7 @@ use std::process::{Command, Stdio};
 
 mod file_dialog;
 mod language;
+pub mod places;
 #[cfg(target_arch = "wasm32")]
 mod web;
 

@@ -119,7 +119,7 @@ fn the_measure_tool_measures_two_points_and_a_shape() {
     click_at(&mut h, at);
     let piece = h.state().inspected_piece().expect("a piece clicked");
     assert_eq!(h.state().measure.inspected.as_ref().unwrap().vector, id);
-    assert_eq!(piece.kind, crate::shapepiece::PieceKind::Line);
+    assert_eq!(piece.kind, crate::geom::PieceKind::Line);
     assert!((piece.length - 4.0).abs() < 1e-9, "{}", piece.length);
 }
 

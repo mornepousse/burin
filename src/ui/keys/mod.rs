@@ -27,7 +27,7 @@ pub(super) struct PrefsState {
     /// Words typed to find a shortcut in the preferences.
     pub filter: String,
     /// The folders file boxes open in, as last kept.
-    pub folders: Option<crate::places::Places>,
+    pub folders: Option<crate::platform::places::Places>,
 }
 
 /// Keys with a use of their own: drawing a line, moving the selection, leaving a tool, moving between boxes.

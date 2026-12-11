@@ -20,7 +20,7 @@ mod tests;
 pub(super) use arranging::Block;
 
 // Worked out in the core; other parts of the program still ask for it here.
-pub(crate) use crate::corners::FilletKind;
+pub(crate) use crate::geom::FilletKind;
 
 pub(crate) fn anchor_point(lo: P, hi: P, anchor: Datum) -> P {
     match anchor {

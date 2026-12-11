@@ -2,7 +2,8 @@
 
 use super::polyline::{is_mesh, polyline_path};
 use super::round;
-use crate::geom::{dxf_spline, Path, P};
+use super::spline::dxf_spline;
+use crate::geom::{Path, P};
 use crate::import::LeftOut;
 
 /// One entity: its kind and its code/value pairs (a POLYLINE with its VERTEX pairs after it).

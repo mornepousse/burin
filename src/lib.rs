@@ -5,12 +5,9 @@
 #[macro_use]
 pub mod i18n;
 pub mod arcs;
-pub mod base64;
 pub mod bezier;
 pub mod cam;
 pub mod codes;
-pub mod corners;
-pub mod curvetext;
 pub mod export;
 pub mod fit;
 pub mod fonts;
@@ -18,7 +15,5 @@ pub mod formula;
 pub mod geom;
 pub mod import;
 pub mod model3d;
-pub mod places;
 pub mod platform;
-pub mod shapepiece;
 pub mod spelling;

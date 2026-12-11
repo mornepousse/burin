@@ -1,7 +1,7 @@
 //! The drawing and the model written out for other programs, and the drawing sent to print.
 
 use crate::export::{ai_text, eps_text, grey_picture, pdf_bytes, stl_bytes, svg_text, POINTS_PER_MM};
-use crate::geom::{self, Path};
+use crate::geom::Path;
 use crate::i18n::tr;
 use crate::ui::app::*;
 
@@ -76,7 +76,7 @@ impl App {
             "eps" => eps_text(&paths, width, height, points).into_bytes(),
             "ai" => ai_text(&paths, points).into_bytes(),
             "pdf" => pdf_bytes(&paths, width, height, points),
-            _ => geom::dxf_write(&paths).into_bytes(),
+            _ => crate::export::dxf_text(&paths).into_bytes(),
         };
         match crate::platform::write(&path, bytes) {
             Ok(()) => self.status = tf!("Exported {}", path.display()),

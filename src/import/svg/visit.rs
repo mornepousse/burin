@@ -180,7 +180,7 @@ fn picture(node: Node, here: &Place) -> Option<SvgPicture> {
     let source = match link.strip_prefix("data:") {
         Some(data) => {
             let (kind, text) = data.split_once(',')?;
-            Source::Inside(crate::base64::decode(text).filter(|_| kind.ends_with("base64"))?)
+            Source::Inside(crate::import::base64::decode(text).filter(|_| kind.ends_with("base64"))?)
         }
         // Nothing is fetched from the web.
         None if link.contains("://") => return None,

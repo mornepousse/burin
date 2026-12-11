@@ -24,6 +24,7 @@ use std::sync::Arc;
 pub use text_style::{TextAlign, TextStyle};
 
 mod box_layout;
+pub mod curve_text;
 mod gaps;
 mod installed;
 mod kerning;

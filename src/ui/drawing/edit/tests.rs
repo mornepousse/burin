@@ -1,8 +1,8 @@
 //! Tests of the shape editing behind the Drawing tab's forms, and of the shape tools' forms.
 
-use crate::corners::{corner_points, FilletKind};
 use crate::geom::{self, join_paths, Path, P};
 use crate::geom::{circle, rect};
+use crate::geom::{corner_points, FilletKind};
 use crate::ui::app::*;
 use crate::ui::drawing::types::{DimKind, Edge, IssueKind};
 use crate::ui::ui_tests::new_job as app;

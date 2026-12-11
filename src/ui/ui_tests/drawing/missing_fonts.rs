@@ -56,7 +56,7 @@ fn the_font_is_replaced_in_groups_and_along_curves_too() {
     h.state_mut().selected = vec![one, other];
     h.state_mut().group_selected();
     let group = h.state().doc.vectors.iter().find(|v| v.is_group()).expect("a group").id;
-    let on = crate::curvetext::CurveText {
+    let on = crate::fonts::curve_text::CurveText {
         text: "Bois".into(),
         height: 1.0,
         style: style(MISSING),
@@ -67,14 +67,14 @@ fn the_font_is_replaced_in_groups_and_along_curves_too() {
         above: 0.0,
         turns: true,
         back: false,
-        place: crate::curvetext::Place::Start,
+        place: crate::fonts::curve_text::Place::Start,
     };
     let curved = h.state_mut().doc.add_vector(vec![Path::open(vec![[0.0, 0.0], [1.0, 1.0]])], Prim::Free);
     h.state_mut().doc.vectors.iter_mut().find(|v| v.id == curved).unwrap().on_curve = Some(Box::new(on.clone()));
     h.state_mut().replace_font(MISSING, "Single Line Relief");
     let wanted: Vec<Path> = [[1.0, 1.0], [1.0, 4.0]].iter().flat_map(|at| text("Single Line Relief", *at).paths()).collect();
     assert!(crate::geom::same_points(&paths_of(&h, group), &wanted, 1e-6));
-    assert_eq!(paths_of(&h, curved), crate::curvetext::CurveText { style: style("Single Line Relief"), ..on }.paths());
+    assert_eq!(paths_of(&h, curved), crate::fonts::curve_text::CurveText { style: style("Single Line Relief"), ..on }.paths());
 }
 
 #[test]

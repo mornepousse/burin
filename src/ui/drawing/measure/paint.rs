@@ -2,7 +2,7 @@
 
 use super::edge_near;
 use super::MeasureMode;
-use crate::shapepiece::{piece_of, PieceKind};
+use crate::geom::{piece_of, PieceKind};
 use crate::ui::app::{App, Tool2};
 use egui::{vec2, Align2, Color32, FontId, Stroke};
 

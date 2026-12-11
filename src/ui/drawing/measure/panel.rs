@@ -2,8 +2,8 @@
 
 use super::MeasureMode;
 use crate::geom::{self, P};
+use crate::geom::{Piece, PieceKind};
 use crate::i18n::tr;
-use crate::shapepiece::{Piece, PieceKind};
 use crate::ui::app::{App, Prim, Tool2, Vector};
 use crate::ui::icons::Icon;
 use crate::ui::{card, icon_caps, pictured_pills, Pic};
