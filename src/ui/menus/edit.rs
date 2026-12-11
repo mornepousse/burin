@@ -233,7 +233,7 @@ impl App {
     }
 
     pub(in crate::ui) fn can_be_selected(&self, v: &Vector) -> bool {
-        self.doc.can_pick(v)
+        self.doc.sight().can_pick(v)
     }
 
     /// Open lines, and closed ones with next to no area, which have nothing inside to cut. Groups
@@ -276,7 +276,7 @@ impl App {
     pub(super) fn select_duplicates(&mut self) {
         let tol = if self.doc.job.units == Units::Mm { 0.05 } else { 0.0019685 };
         let shapes: Vec<&Vector> =
-            self.doc.vectors.iter().filter(|v| self.doc.can_pick(v)).filter(|v| !v.is_group() && !v.prim.is_words()).collect();
+            self.doc.vectors.iter().filter(|v| self.doc.sight().can_pick(v)).filter(|v| !v.is_group() && !v.prim.is_words()).collect();
         let mut found = Vec::new();
         for (i, v) in shapes.iter().enumerate() {
             let same = shapes[..i].iter().any(|w| {

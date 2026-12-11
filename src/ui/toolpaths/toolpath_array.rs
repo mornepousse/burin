@@ -39,7 +39,7 @@ impl App {
     /// The toolpaths that would be copied: those showing, on the side being worked on.
     fn array_sources(&self) -> Vec<usize> {
         (0..self.doc.toolpaths.len())
-            .filter(|i| self.doc.toolpaths[*i].visible && self.doc.toolpath_on_side(&self.doc.toolpaths[*i]))
+            .filter(|i| self.doc.toolpaths[*i].visible && self.doc.side().has_toolpath(&self.doc.toolpaths[*i]))
             .collect()
     }
 

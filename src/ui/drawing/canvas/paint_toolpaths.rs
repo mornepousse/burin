@@ -27,7 +27,7 @@ impl App {
                 self.paint_moulding_setup(painter, op);
             }
         }
-        for tp in self.doc.toolpaths.iter().filter(|t| t.visible && self.doc.toolpath_on_side(t)) {
+        for tp in self.doc.toolpaths.iter().filter(|t| t.visible && self.doc.side().has_toolpath(t)) {
             self.paint_toolpath_lines(painter, tp, view);
             if tp.op.tabs {
                 self.paint_tabs(painter, &tp.op, view);
@@ -43,7 +43,7 @@ impl App {
 
     /// Each cut of the shown toolpaths as wide as its tool.
     fn paint_solid_previews(&self, painter: &egui::Painter) {
-        for tp in self.doc.toolpaths.iter().filter(|t| t.visible && self.doc.toolpath_on_side(t)) {
+        for tp in self.doc.toolpaths.iter().filter(|t| t.visible && self.doc.side().has_toolpath(t)) {
             let width = (tp.op.tool.dia as f32 * self.view2d.scale).max(1.0);
             let fill = Color32::from_rgba_unmultiplied(196, 96, 96, 70);
             let mut run: Vec<Pos2> = Vec::new();

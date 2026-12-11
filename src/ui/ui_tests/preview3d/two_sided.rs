@@ -33,7 +33,7 @@ fn a_two_sided_job_keeps_each_side_apart() {
     assert_eq!(h.state().doc.active_face, 0);
     assert!(h.state().selected.is_empty(), "changing side drops the selection");
     assert!(h.query_by_label("Toolpaths (Top)").is_some());
-    assert!(!h.state().doc.toolpaths.iter().any(|t| h.state().doc.toolpath_on_side(t)), "the top side has none");
+    assert!(!h.state().doc.toolpaths.iter().any(|t| h.state().doc.side().has_toolpath(t)), "the top side has none");
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
     h.run();
     assert_eq!(h.state().selected, vec![top]);
@@ -49,7 +49,7 @@ fn a_two_sided_job_keeps_each_side_apart() {
     assert!(((lo[0] + hi[0]) / 2.0 - 3.0).abs() < 1e-6, "back where it was");
     // A single-sided job shows everything again.
     h.state_mut().doc.job.two_sided = false;
-    assert!(h.state().doc.vectors.iter().all(|v| h.state().doc.shows(v)));
+    assert!(h.state().doc.vectors.iter().all(|v| h.state().doc.sight().shows(v)));
 }
 
 /// Copied to the other face, shapes and 3D shapes lie right through the material from where they

@@ -64,7 +64,7 @@ impl App {
         let mut open = true;
         let mut answer = 0;
         dialog::tool_window(ctx, tr("Toolpath Template"), "template-sheets", &mut open).default_width(360.0).show(ctx, |ui| {
-            ui.label(tf!("This job has {} sheets. Put the template's toolpaths on every sheet, each with that sheet's shapes and named after it, or only on this one?", self.doc.sheet_count()));
+            ui.label(tf!("This job has {} sheets. Put the template's toolpaths on every sheet, each with that sheet's shapes and named after it, or only on this one?", self.doc.sheets().count()));
             ui.add_space(6.0);
             ui.horizontal_wrapped(|ui| {
                 if crate::ui::primary(ui, tr("Every sheet"), 120.0).clicked() {

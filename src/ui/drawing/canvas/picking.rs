@@ -6,11 +6,11 @@ use egui::Pos2;
 
 impl App {
     pub(in crate::ui::drawing) fn visible_vectors(&self) -> impl Iterator<Item = &crate::project::Vector> {
-        self.doc.vectors.iter().filter(|v| self.doc.shows(v))
+        self.doc.vectors.iter().filter(|v| self.doc.sight().shows(v))
     }
 
     fn pickable(&self, v: &crate::project::Vector) -> bool {
-        self.doc.can_pick(v)
+        self.doc.sight().can_pick(v)
     }
 
     /// The shape whose outline is under the pointer.

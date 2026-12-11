@@ -15,7 +15,7 @@ impl App {
     /// One component's line in the list, on level `k`.
     pub(super) fn component_row(&mut self, ui: &mut Ui, i: usize, k: usize, wanted: &mut Option<Wanted>) {
         // What's on the other face only is listed there.
-        if !self.doc.component_on_side(&self.doc.components[i]) {
+        if !self.doc.side().has_component(&self.doc.components[i]) {
             return;
         }
         let chosen = self.selected_comp == Some(i);

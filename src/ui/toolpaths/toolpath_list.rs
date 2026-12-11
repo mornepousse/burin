@@ -63,7 +63,7 @@ impl App {
             let r = ui.available_rect_before_wrap();
             ui.painter().line_segment([r.left_top(), r.right_top() - vec2(0.0, 0.0)], Stroke::new(1.0, LINE()));
             ui.add_space(4.0);
-            if self.doc.sheet_count() < 2 && !self.doc.toolpaths.iter().any(|t| self.doc.toolpath_on_side(t)) {
+            if self.doc.sheets().count() < 2 && !self.doc.toolpaths.iter().any(|t| self.doc.side().has_toolpath(t)) {
                 let rest = ui.available_rect_before_wrap();
                 ui.painter().text(
                     rest.center(),
@@ -91,7 +91,7 @@ impl App {
     /// The list's head: showing or hiding them all, the title, and the buttons that move and group.
     fn toolpath_list_head(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
-            let side = |d: &Doc, t: &Toolpath| d.toolpath_on_side(t);
+            let side = |d: &Doc, t: &Toolpath| d.side().has_toolpath(t);
             let all = self.doc.toolpaths.iter().any(|t| side(&self.doc, t))
                 && self.doc.toolpaths.iter().filter(|t| side(&self.doc, t)).all(|t| t.visible);
             let mut toggle = all;
@@ -121,7 +121,8 @@ impl App {
                     }
                 }
                 // Only toolpaths with the same tool make a group.
-                let any = self.doc.toolpaths.iter().any(|t| t.visible && self.doc.toolpath_on_side(t)) && self.doc.visible_share_a_tool();
+                let any =
+                    self.doc.toolpaths.iter().any(|t| t.visible && self.doc.side().has_toolpath(t)) && self.doc.visible_share_a_tool();
                 let resp = icon_button(ui, Icon::TpGroup, crate::i18n::tr("Group the visible toolpaths"), any, false);
                 if !any {
                     resp.on_disabled_hover_text(crate::i18n::tr("The visible toolpaths must all use the same tool to make a group."));
@@ -135,7 +136,7 @@ impl App {
     /// The toolpaths under their sheets, and the room under the list where one can be dropped.
     fn toolpath_sheets(&mut self, ui: &mut Ui, clicked_edit: &mut Option<usize>) {
         // Several sheets: a line for each, named after it, the one shown open with its toolpaths.
-        let sheets = self.doc.sheet_count();
+        let sheets = self.doc.sheets().count();
         for k in 0..sheets {
             if sheets > 1 && !self.sheet_header(ui, k) {
                 continue;
@@ -143,7 +144,7 @@ impl App {
             if sheets > 1 && k != self.doc.active_sheet as usize {
                 continue;
             }
-            if sheets > 1 && !self.doc.toolpaths.iter().any(|t| self.doc.toolpath_on_side(t)) {
+            if sheets > 1 && !self.doc.toolpaths.iter().any(|t| self.doc.side().has_toolpath(t)) {
                 ui.label(RichText::new(crate::i18n::tr("No Toolpaths Created Yet")).size(12.0).color(MUTED()));
             }
             self.toolpath_rows(ui, clicked_edit);
@@ -163,7 +164,7 @@ impl App {
     fn toolpath_rows(&mut self, ui: &mut Ui, clicked_edit: &mut Option<usize>) {
         let mut shown_groups: Vec<String> = Vec::new();
         for i in 0..self.doc.toolpaths.len() {
-            if !self.doc.toolpath_on_side(&self.doc.toolpaths[i]) {
+            if !self.doc.side().has_toolpath(&self.doc.toolpaths[i]) {
                 continue;
             }
             if let Some(g) = self.doc.toolpaths[i].group.clone() {
@@ -173,7 +174,9 @@ impl App {
                 shown_groups.push(g.clone());
                 if self.group_header(ui, &g) {
                     let members: Vec<usize> = (i..self.doc.toolpaths.len())
-                        .filter(|k| self.doc.toolpaths[*k].group.as_ref() == Some(&g) && self.doc.toolpath_on_side(&self.doc.toolpaths[*k]))
+                        .filter(|k| {
+                            self.doc.toolpaths[*k].group.as_ref() == Some(&g) && self.doc.side().has_toolpath(&self.doc.toolpaths[*k])
+                        })
                         .collect();
                     for k in members {
                         self.toolpath_row(ui, k, 22.0, clicked_edit);
@@ -190,7 +193,7 @@ impl App {
     fn sheet_header(&mut self, ui: &mut Ui, k: usize) -> bool {
         let active = k == self.doc.active_sheet as usize;
         let count = self.doc.toolpaths.iter().filter(|t| t.sheet as usize == k).count();
-        let name = self.doc.sheet_name(k);
+        let name = self.doc.sheets().name(k);
         let resp = ui.horizontal(|ui| {
             let (r, _) = ui.allocate_exact_size(vec2(14.0, 20.0), Sense::hover());
             let c = r.center();

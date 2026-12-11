@@ -167,7 +167,7 @@ impl App {
         // Coarser while one of its handles is dragged, to keep up with it.
         let points = self.doc.job.points();
         self.model =
-            self.doc.model_heights(if self.shape_handles.held.is_some() || self.replace_below.as_ref().is_some_and(|r| r.is_held()) {
+            self.doc.model().heights(if self.shape_handles.held.is_some() || self.replace_below.as_ref().is_some_and(|r| r.is_held()) {
                 points.min(80_000)
             } else {
                 points

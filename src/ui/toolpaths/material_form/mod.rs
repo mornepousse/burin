@@ -48,9 +48,9 @@ impl App {
             crate::ui::icons::paint(ui.painter(), r, Icon::JobSetup, true);
             crate::ui::bold_sized(ui, crate::i18n::tr("Board and heights"), 15.0, theme::TEXT());
         });
-        if self.doc.sheet_count() > 1 {
+        if self.doc.sheets().count() > 1 {
             let says =
-                tf!("Sheet {} of {}: its material and origin are its own.", self.doc.active_sheet as usize + 1, self.doc.sheet_count());
+                tf!("Sheet {} of {}: its material and origin are its own.", self.doc.active_sheet as usize + 1, self.doc.sheets().count());
             ui.label(egui::RichText::new(says).color(theme::ACCENT));
         }
     }

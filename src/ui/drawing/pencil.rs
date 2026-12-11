@@ -52,7 +52,7 @@ impl App {
     fn pencil_continues(&self, at: P) -> Option<(u64, usize, bool)> {
         let reach = self.pencil.continue_px / self.view2d.scale as f64;
         let mut best: Option<(f64, u64, usize, bool)> = None;
-        for v in self.chosen_vectors().filter(|v| self.doc.can_pick(v)) {
+        for v in self.chosen_vectors().filter(|v| self.doc.sight().can_pick(v)) {
             for (pi, p) in v.paths.iter().enumerate().filter(|(_, p)| !p.closed && p.pts.len() >= 2) {
                 for (is_start, q) in [(true, p.pts[0]), (false, p.pts[p.pts.len() - 1])] {
                     let d = (q[0] - at[0]).hypot(q[1] - at[1]);

@@ -59,7 +59,7 @@ impl App {
             return;
         }
         for i in 0..before {
-            if self.doc.is_in_model(&self.doc.components[i]) {
+            if self.doc.model().has(&self.doc.components[i]) {
                 self.doc.components[i].visible = false;
             }
         }

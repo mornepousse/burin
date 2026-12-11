@@ -109,8 +109,8 @@ impl App {
             // With the Multi-Sided View on, the other side's toolpaths show too, where they really
             // cut: turned over the way the job flips, coming up from under the block.
             let both = self.carve.multi_sided && self.doc.job.two_sided;
-            for tp in self.doc.toolpaths.iter().filter(|t| t.visible && (both || self.doc.toolpath_on_side(t))) {
-                let turned = both && !self.doc.toolpath_on_side(tp);
+            for tp in self.doc.toolpaths.iter().filter(|t| t.visible && (both || self.doc.side().has_toolpath(t))) {
+                let turned = both && !self.doc.side().has_toolpath(tp);
                 self.paint_toolpath_3d(painter, proj, view, tp, turned);
             }
         }

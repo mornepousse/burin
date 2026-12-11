@@ -14,13 +14,13 @@ pub(super) struct Space {
 impl App {
     /// The sheet the form asks to fill, made if it's a new one, and what's on it besides `parts`.
     pub(super) fn nest_space(&mut self, f: &XformForm, parts: &[u64]) -> Space {
-        self.doc.keep_active_job();
+        self.doc.sheets_mut().keep_active();
         let sheet = match f.nest.sheet {
-            OnSheet::Number(k) if k < self.doc.sheet_count() => k,
-            OnSheet::New if self.doc.sheet_count() < u8::MAX as usize => {
-                self.doc.extra_sheets += 1;
-                self.doc.sheet_jobs.push(self.doc.job.clone());
-                self.doc.sheet_count() - 1
+            OnSheet::Number(k) if k < self.doc.sheets().count() => k,
+            OnSheet::New if self.doc.sheets().count() < u8::MAX as usize => {
+                let job = self.doc.job.clone();
+                self.doc.sheets_mut().add(job);
+                self.doc.sheets().count() - 1
             }
             _ => self.doc.active_sheet as usize,
         };
@@ -36,28 +36,28 @@ impl App {
         } else {
             Vec::new()
         };
-        let job = self.doc.sheet_job(sheet);
+        let job = self.doc.sheets().job(sheet);
         Space { sheet, room: Sheet { w: job.width, h: job.height, there } }
     }
 
     /// Puts the parts on their sheets: `landed` says each one's, 0 for the sheet being filled and
     /// the others new ones after the job's last.
     pub(super) fn put_on_sheets(&mut self, landed: &[(Vec<u64>, usize)], space: &Space, company: &Company) {
-        let first_new = self.doc.sheet_count();
+        let first_new = self.doc.sheets().count();
         let more = landed.iter().map(|l| l.1).max().unwrap_or(0);
         for _ in 0..more {
-            if self.doc.sheet_count() < u8::MAX as usize {
-                self.doc.extra_sheets += 1;
-                self.doc.sheet_jobs.push(self.doc.sheet_job(space.sheet).clone());
+            if self.doc.sheets().count() < u8::MAX as usize {
+                let job = self.doc.sheets().job(space.sheet).clone();
+                self.doc.sheets_mut().add(job);
             }
         }
-        let last = self.doc.sheet_count() - 1;
+        let last = self.doc.sheets().count() - 1;
         for (ids, s) in landed {
             let sheet = if *s == 0 { space.sheet } else { (first_new + s - 1).min(last) };
             let others = company.of(ids).1;
             if sheet != self.doc.active_sheet as usize && !others.is_empty() {
                 // The other face of a sheet of another size lies elsewhere.
-                let (job, to) = (&self.doc.job, self.doc.sheet_job(sheet));
+                let (job, to) = (&self.doc.job, self.doc.sheets().job(sheet));
                 let (dx, dy) = if job.flip_around_y { (to.width - job.width, 0.0) } else { (0.0, to.height - job.height) };
                 self.doc.translate_ids(&others, dx, dy);
             }

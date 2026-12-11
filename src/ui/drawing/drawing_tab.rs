@@ -413,8 +413,8 @@ impl App {
 
     /// The sheets: which one shows, adding and removing them, and sending the chosen shapes to another.
     pub(super) fn sheets_bar(&mut self, ui: &mut Ui) {
-        let count = self.doc.sheet_count();
-        let names: Vec<String> = (0..count).map(|i| self.doc.sheet_name(i)).collect();
+        let count = self.doc.sheets().count();
+        let names: Vec<String> = (0..count).map(|i| self.doc.sheets().name(i)).collect();
         let name = |i: usize| names[i].clone();
         ui.horizontal(|ui| {
             bold(ui, crate::i18n::tr("Sheet"));

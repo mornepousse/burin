@@ -131,7 +131,7 @@ impl App {
             }
         }
         // Several sheets: each one's file at once, with its own material and origin.
-        if self.doc.sheet_count() > 1
+        if self.doc.sheets().count() > 1
             && crate::ui::worded_button(ui, for_a_machine, Icon::SaveTp, crate::i18n::tr("Save every sheet's file..."))
                 .on_hover_text(crate::i18n::tr(
                     "One machine file for each sheet, from its visible toolpaths, each with its own material and origin.",

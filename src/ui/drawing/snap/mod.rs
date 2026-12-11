@@ -118,7 +118,7 @@ impl App {
 
     /// The shapes that can catch the pointer: those shown, without the ones in `skips`.
     fn shapes_to_catch<'a>(&'a self, skips: &'a [u64]) -> impl Iterator<Item = &'a Vector> + 'a {
-        self.doc.vectors.iter().filter(|v| !skips.contains(&v.id) && self.doc.shows(v))
+        self.doc.vectors.iter().filter(|v| !skips.contains(&v.id) && self.doc.sight().shows(v))
     }
 
     /// The points worth catching: the sheet's own, and those of the shapes.

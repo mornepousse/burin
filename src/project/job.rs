@@ -112,6 +112,15 @@ impl Job {
         }
         o
     }
+
+    /// Where a place on one face of the job is on its other face.
+    pub fn through(&self, p: P) -> P {
+        if self.flip_around_y {
+            [self.width - p[0], p[1]]
+        } else {
+            [p[0], self.height - p[1]]
+        }
+    }
 }
 
 impl Default for Job {

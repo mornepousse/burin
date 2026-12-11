@@ -8,7 +8,7 @@ impl Doc {
     /// The groups of the toolpaths on the side being worked on, in list order.
     pub fn toolpath_groups(&self) -> Vec<String> {
         let mut out: Vec<String> = Vec::new();
-        for t in self.toolpaths.iter().filter(|t| self.toolpath_on_side(t)) {
+        for t in self.toolpaths.iter().filter(|t| self.side().has_toolpath(t)) {
             if let Some(g) = &t.group {
                 if !out.contains(g) {
                     out.push(g.clone());
@@ -29,7 +29,7 @@ impl Doc {
 
     pub fn toolpaths_in_group(&self, name: &str) -> Vec<usize> {
         (0..self.toolpaths.len())
-            .filter(|i| self.toolpath_on_side(&self.toolpaths[*i]) && self.toolpaths[*i].group.as_deref() == Some(name))
+            .filter(|i| self.side().has_toolpath(&self.toolpaths[*i]) && self.toolpaths[*i].group.as_deref() == Some(name))
             .collect()
     }
 
@@ -46,7 +46,7 @@ impl Doc {
 
     /// Whether the visible toolpaths of this side all use the same tool, so they can be grouped.
     pub fn visible_share_a_tool(&self) -> bool {
-        let mut tools = self.toolpaths.iter().filter(|t| t.visible && self.toolpath_on_side(t)).map(|t| &t.op.tool);
+        let mut tools = self.toolpaths.iter().filter(|t| t.visible && self.side().has_toolpath(t)).map(|t| &t.op.tool);
         let Some(first) = tools.next() else { return false };
         tools.all(|t| first.same_cutter(t))
     }

@@ -52,7 +52,7 @@ impl App {
             || self.replace_below.is_some()
             || self.carve.sim.is_some()
             || c.whole
-            || !self.doc.is_in_model(c)
+            || !self.doc.model().has(c)
         {
             return Vec::new();
         }

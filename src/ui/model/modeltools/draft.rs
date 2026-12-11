@@ -24,7 +24,7 @@ impl App {
     /// Adds a component that is the visible model with draft.
     pub(crate) fn draft_model(&mut self, angle: f64) -> bool {
         let j = &self.doc.job;
-        let Some(model) = self.doc.model_heights(j.points()).filter(|g| g.data.iter().any(|v| *v > 0.0)) else {
+        let Some(model) = self.doc.model().heights(j.points()).filter(|g| g.data.iter().any(|v| *v > 0.0)) else {
             self.message =
                 Some(tr("There are no components. There must be one or more components visible to be able to add draft.").into());
             return false;
@@ -37,7 +37,7 @@ impl App {
         } else {
             j.points()
         };
-        let model = if points < j.points() { self.doc.model_heights(points).unwrap_or(model) } else { model };
+        let model = if points < j.points() { self.doc.model().heights(points).unwrap_or(model) } else { model };
         let drafted = draft_grid(&model, angle);
         let Some((surface, top)) = surface_from(&drafted) else { return false };
         self.checkpoint();

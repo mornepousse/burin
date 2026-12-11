@@ -186,7 +186,7 @@ impl App {
             return false;
         };
         let j = &self.doc.job;
-        let model = self.doc.model_heights(j.points());
+        let model = self.doc.model().heights(j.points());
         let highest = model.as_ref().map_or(0.0, |m| m.max() as f64);
         // The model's height 0, as a depth below the material's top.
         let zero = self.doc.machine.model_top(j.thickness, highest) as f32;

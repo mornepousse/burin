@@ -422,7 +422,7 @@ fn a_toolpath_moves_to_the_other_face() {
     h.state_mut().doc.job.two_sided = true;
     h.state_mut().move_toolpath_to_other_face(0);
     assert_eq!(h.state().doc.toolpaths[0].face, 1);
-    assert!(!h.state().doc.toolpath_on_side(&h.state().doc.toolpaths[0]), "no longer on the face shown");
+    assert!(!h.state().doc.side().has_toolpath(&h.state().doc.toolpaths[0]), "no longer on the face shown");
     h.state_mut().do_undo();
     assert_eq!(h.state().doc.toolpaths[0].face, 0);
 }

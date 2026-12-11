@@ -119,7 +119,7 @@ impl App {
         let (mut unchanged, mut no_shapes) = (0, 0);
         // A toolpath is worked out with its own sheet's material: on a sheet whose material isn't
         // the one showing, it waits until its sheet is shown.
-        let own_material: Vec<bool> = self.doc.toolpaths.iter().map(|t| self.doc.same_material(t.sheet as usize)).collect();
+        let own_material: Vec<bool> = self.doc.toolpaths.iter().map(|t| self.doc.sheets().same_material(t.sheet as usize)).collect();
         for (i, tp) in self.doc.toolpaths.iter_mut().enumerate() {
             if tasks.iter().any(|(at, _)| *at == i) || !own_material[i] {
                 continue;
@@ -259,7 +259,7 @@ impl App {
             .toolpaths
             .iter()
             .enumerate()
-            .filter(|(i, t)| only.map_or(t.visible && self.doc.toolpath_on_side(t), |o| o == *i))
+            .filter(|(i, t)| only.map_or(t.visible && self.doc.side().has_toolpath(t), |o| o == *i))
             .map(|(_, t)| t)
             .collect();
         // Starting again after a stop: the toolpaths before go, and that one starts from its cut.
@@ -276,7 +276,7 @@ impl App {
                 .toolpaths
                 .iter()
                 .enumerate()
-                .filter(|(i, t)| (only.map_or(t.visible && self.doc.toolpath_on_side(t), |o| o == *i) || *i == from) && *i >= from)
+                .filter(|(i, t)| (only.map_or(t.visible && self.doc.side().has_toolpath(t), |o| o == *i) || *i == from) && *i >= from)
             {
                 if i == from {
                     list.push(started.as_ref()?);

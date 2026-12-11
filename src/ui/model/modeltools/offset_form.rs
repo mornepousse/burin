@@ -45,7 +45,7 @@ impl App {
         }
         let fine = (w * h / (d.abs() / OFFSET_MOST_CELLS).powi(2)) as usize;
         let points = j.points().min(fine).max(10_000);
-        let Some(model) = self.doc.model_heights(points).filter(|g| g.data.iter().any(|v| *v > 0.0)) else {
+        let Some(model) = self.doc.model().heights(points).filter(|g| g.data.iter().any(|v| *v > 0.0)) else {
             self.message =
                 Some(tr("There are no components visible. There must be one or more components visible to be able to offset.").into());
             return false;

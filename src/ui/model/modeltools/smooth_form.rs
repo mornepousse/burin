@@ -27,7 +27,7 @@ impl App {
     /// Smooths the selected component (refused with no component visible
     /// or none selected).
     pub(crate) fn smooth_component(&mut self, form: SmoothForm) -> bool {
-        if !self.doc.components.iter().any(|c| self.doc.is_in_model(c)) {
+        if !self.doc.components.iter().any(|c| self.doc.model().has(c)) {
             self.message = Some(tr("There must be one or more components visible to be able to smooth them.").into());
             return false;
         }

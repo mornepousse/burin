@@ -36,7 +36,7 @@ impl App {
             let on_other = |at: &usize| doc.toolpaths.get(*at).is_some_and(|t| t.face != doc.active_face);
             out.there = tasks.iter().map(|(at, _)| *at).filter(on_other).collect();
             if !out.there.is_empty() {
-                out.other = doc.model_heights_on(1 - doc.active_face.min(1), doc.job.points());
+                out.other = doc.model().on_face(1 - doc.active_face.min(1)).heights(doc.job.points());
             }
         }
         out

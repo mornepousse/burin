@@ -15,9 +15,7 @@ impl Doc {
             || -> Vec<Path> { self.vectors.iter().filter(|v| cut_ids.contains(&v.id)).flat_map(|v| v.paths.iter().cloned()).collect() };
         match op.kind {
             OpKind::Rough3D | OpKind::Finish3D => match op.boundary {
-                toolpath::Boundary::Model => {
-                    self.components.iter().filter(|c| self.is_in_model(c)).flat_map(|c| c.paths.iter().cloned()).collect()
-                }
+                toolpath::Boundary::Model => self.model().outlines(),
                 toolpath::Boundary::Selected => by_click(),
                 toolpath::Boundary::Material => Vec::new(),
             },
@@ -37,7 +35,7 @@ impl Doc {
             .iter()
             .filter(|v| !v.construction)
             .filter(|v| {
-                let layer_ok = if f.visible_layers { self.shows(v) } else { f.layers.contains(&v.layer) };
+                let layer_ok = if f.visible_layers { self.sight().shows(v) } else { f.layers.contains(&v.layer) };
                 if !layer_ok {
                     return false;
                 }
@@ -79,7 +77,7 @@ impl Doc {
         let mut tasks = Vec::new();
         let shapes = self.current_paths();
         for (i, tp) in self.toolpaths.iter().enumerate() {
-            if tp.op.source.is_empty() || tp.op.merged || !self.same_material(tp.sheet as usize) {
+            if tp.op.source.is_empty() || tp.op.merged || !self.sheets().same_material(tp.sheet as usize) {
                 continue;
             }
             let paths: Vec<Path> = tp.op.source.iter().filter_map(|id| shapes.get(id)).flat_map(|lines| lines.iter().cloned()).collect();

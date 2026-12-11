@@ -83,7 +83,7 @@ pub fn element_at(doc: &Doc, at: P, reach: f64, want: Want) -> Option<Elem> {
         lines: matches!(want, Want::Line | Want::LineOrCircle | Want::PointOrLine | Want::Any),
         circles: matches!(want, Want::Circle | Want::LineOrCircle | Want::Any),
     };
-    for v in doc.vectors.iter().filter(|v| doc.can_pick(v)) {
+    for v in doc.vectors.iter().filter(|v| doc.sight().can_pick(v)) {
         match body_of(v) {
             Body::Round => near.try_circle(v, at, &wanted),
             Body::Arc => near.try_arcs(v, at, &wanted),

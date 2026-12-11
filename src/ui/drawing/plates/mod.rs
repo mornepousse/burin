@@ -48,7 +48,7 @@ impl App {
         }
         let plates = filled_plates(f, &template, lo, &spots)?;
         self.checkpoint();
-        while self.doc.sheet_count() < sheets_needed {
+        while self.doc.sheets().count() < sheets_needed {
             self.doc.extra_sheets += 1;
         }
         let mut made = Vec::new();

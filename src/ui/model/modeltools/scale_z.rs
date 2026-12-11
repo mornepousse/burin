@@ -68,7 +68,7 @@ impl App {
     /// The visible model's lowest and highest points, as a grid at the job's resolution.
     pub(super) fn model_range(&self) -> Option<(Grid, f64, f64)> {
         let j = &self.doc.job;
-        let model = self.doc.model_heights(j.points())?;
+        let model = self.doc.model().heights(j.points())?;
         let (lo, hi) = model.data.iter().filter(|h| **h > 0.0).fold((f32::MAX, 0.0f32), |(l, h), v| (l.min(*v), h.max(*v)));
         (hi > 0.0).then_some((model, lo as f64, hi as f64))
     }

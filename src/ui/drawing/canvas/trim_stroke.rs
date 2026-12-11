@@ -34,7 +34,7 @@ impl App {
         // line (or along the one just cut, near where it was crossed) takes nothing.
         let (from, to) = (self.to_world(last), self.to_world(at));
         let mut crossed: Vec<(f64, P)> = Vec::new();
-        for v in self.doc.vectors.iter().filter(|v| self.doc.can_pick(v)) {
+        for v in self.doc.vectors.iter().filter(|v| self.doc.sight().can_pick(v)) {
             for path in &v.paths {
                 for (a, b) in path.segments() {
                     if let Some(t) = geom::segment_cross(from, to, a, b) {

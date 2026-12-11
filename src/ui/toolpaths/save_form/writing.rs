@@ -8,7 +8,7 @@ impl App {
     pub(crate) fn tool_files(&self) -> Vec<Vec<usize>> {
         let mut runs: Vec<Vec<usize>> = Vec::new();
         for (i, t) in
-            self.doc.toolpaths.iter().enumerate().filter(|(_, t)| t.visible && self.doc.toolpath_on_side(t) && !t.moves.is_empty())
+            self.doc.toolpaths.iter().enumerate().filter(|(_, t)| t.visible && self.doc.side().has_toolpath(t) && !t.moves.is_empty())
         {
             match runs.last_mut() {
                 // A run is made with its first toolpath in it.
@@ -137,7 +137,7 @@ impl App {
             .toolpaths
             .iter()
             .enumerate()
-            .find(|(i, t)| only.map_or(t.visible && self.doc.toolpath_on_side(t), |o| o == *i))
+            .find(|(i, t)| only.map_or(t.visible && self.doc.side().has_toolpath(t), |o| o == *i))
             .map_or("", |(_, t)| t.op.name.as_str());
         let name = format!("{}.{ext}", crate::ui::pieces::file_stem_of(first));
         if let Some(path) =

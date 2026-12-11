@@ -87,7 +87,7 @@ fn nesting_more_than_fits_adds_sheets() {
     h.state_mut().apply_xform();
     h.run();
     let doc = &h.state().doc;
-    assert!(doc.sheet_count() >= 2, "{}", h.state().status);
+    assert!(doc.sheets().count() >= 2, "{}", h.state().status);
     let on_second = doc.vectors.iter().filter(|v| v.sheet == 1).count();
     assert!(on_second > 0 && on_second < 12);
     assert!(h.state().status.contains("sheets"), "{}", h.state().status);
@@ -136,7 +136,7 @@ fn nesting_may_turn_parts() {
     h.state_mut().apply_xform();
     h.run();
     assert!(inside(&h), "{}", h.state().status);
-    assert_eq!(h.state().doc.sheet_count(), 1);
+    assert_eq!(h.state().doc.sheets().count(), 1);
     for v in &h.state().doc.vectors {
         let (lo, hi) = crate::geom::bbox(&v.paths).unwrap();
         assert!(hi[0] - lo[0] > hi[1] - lo[1], "lying along X: {lo:?} {hi:?}");
@@ -283,10 +283,10 @@ fn nesting_by_shape_fits_triangles_together() {
     };
     let mut h = harness();
     make(&mut h, false);
-    assert!(h.state().doc.sheet_count() > 1, "by their boxes they need two sheets");
+    assert!(h.state().doc.sheets().count() > 1, "by their boxes they need two sheets");
     make(&mut h, true);
     let doc = &h.state().doc;
-    assert_eq!(doc.sheet_count(), 1, "{}", h.state().status);
+    assert_eq!(doc.sheets().count(), 1, "{}", h.state().status);
     let shapes: Vec<&crate::geom::Path> = doc.vectors.iter().map(|v| &v.paths[0]).collect();
     let near = |p: [f64; 2], path: &crate::geom::Path| {
         path.segments()
@@ -404,7 +404,7 @@ fn nesting_fills_the_room_left_with_copies() {
         let n = none_overlap(h.state(), 0);
         // The sheet is 10 by 10; a square takes 1.25 with its gap, the big one 6.25.
         assert!((20..=40).contains(&n), "by shape {by_shape}: {n} on the sheet, {}", h.state().status);
-        assert_eq!(h.state().doc.sheet_count(), 1);
+        assert_eq!(h.state().doc.sheets().count(), 1);
         assert!(h.state().doc.nest_fill.is_empty(), "asked for once");
     }
     // In an outline too.
@@ -439,7 +439,7 @@ fn nesting_goes_on_the_sheet_chosen_and_keeps_clear_of_what_is_there() {
         };
         h.state_mut().left = LeftForm::Xform(f);
         h.state_mut().apply_xform();
-        assert_eq!((h.state().doc.sheet_count(), none_overlap(h.state(), 2)), (3, 3));
+        assert_eq!((h.state().doc.sheets().count(), none_overlap(h.state(), 2)), (3, 3));
     }
 }
 

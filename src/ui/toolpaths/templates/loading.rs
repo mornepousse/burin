@@ -57,7 +57,7 @@ impl App {
             self.message = Some(tr("No toolpaths were left once those for the missing layers were removed.").into());
             return;
         }
-        if self.doc.sheet_count() > 1 {
+        if self.doc.sheets().count() > 1 {
             self.tp_tools.template_sheets = Some(items);
             return;
         }
@@ -70,9 +70,9 @@ impl App {
         let shown = self.doc.active_sheet as usize;
         let before = self.doc.toolpaths.len();
         let undo_from = self.undo.len();
-        for k in 0..self.doc.sheet_count() {
+        for k in 0..self.doc.sheets().count() {
             self.show_sheet(k);
-            let prefix = self.doc.sheet_name(k);
+            let prefix = self.doc.sheets().name(k);
             self.add_template_items_here(items.clone(), Some(&prefix));
         }
         self.show_sheet(shown);

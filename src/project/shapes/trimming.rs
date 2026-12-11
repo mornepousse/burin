@@ -188,7 +188,7 @@ impl Doc {
         // Only what can be seen and picked: lines on hidden layers or other sheets neither get cut
         // nor cut others.
         for (vi, v) in self.vectors.iter().enumerate() {
-            if !self.can_pick(v) {
+            if !self.sight().can_pick(v) {
                 continue;
             }
             for (pi, path) in v.paths.iter().enumerate() {
@@ -207,7 +207,7 @@ impl Doc {
     fn lines_around(&self, vi: usize, pi: usize) -> Vec<(P, P, Elem)> {
         let mut others: Vec<(P, P, Elem)> = Vec::new();
         for (ovi, v) in self.vectors.iter().enumerate() {
-            if !self.shows(v) {
+            if !self.sight().shows(v) {
                 continue;
             }
             let whole = round_shape(v).is_some();

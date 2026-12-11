@@ -94,7 +94,7 @@ impl App {
     /// Keeps the project as a template of this name: what went wrong otherwise.
     fn keep_template(&mut self, name: &str) -> Result<(), String> {
         let path = place(name).ok_or_else(|| tr("Give it a name.").to_string())?;
-        self.doc.keep_active_job();
+        self.doc.sheets_mut().keep_active();
         let text = self.doc.to_text()?;
         let wrote = folder().map_or(Ok(()), crate::platform::create_folder).and_then(|()| crate::platform::write(&path, text));
         wrote.map_err(|e| tf!("Could not write {}: {e}", path.display()))?;

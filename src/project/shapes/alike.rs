@@ -33,7 +33,7 @@ impl Doc {
     /// Groups the visible shapes by kind and size, the biggest groups first.
     pub fn similar_groups(&self, tol: f64, active_layer_only: bool) -> Vec<SimilarGroup> {
         let mut groups: Vec<SimilarGroup> = Vec::new();
-        for v in self.vectors.iter().filter(|v| self.can_pick(v) && (!active_layer_only || v.layer == self.active_layer)) {
+        for v in self.vectors.iter().filter(|v| self.sight().can_pick(v) && (!active_layer_only || v.layer == self.active_layer)) {
             let Some(class) = classify(v) else { continue };
             match groups.iter_mut().find(|g| g.class.same_as(&class, tol)) {
                 Some(g) => g.ids.push(v.id),

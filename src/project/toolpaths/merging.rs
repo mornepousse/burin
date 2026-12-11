@@ -17,7 +17,7 @@ impl Doc {
 
     /// The toolpaths that would be merged have different rates: only the first's are kept.
     pub fn merge_rates_differ(&self) -> Option<String> {
-        let mut seen = self.toolpaths.iter().filter(|t| t.visible && self.toolpath_on_side(t)).map(|t| &t.op.tool);
+        let mut seen = self.toolpaths.iter().filter(|t| t.visible && self.side().has_toolpath(t)).map(|t| &t.op.tool);
         let first = seen.next()?;
         seen.any(|t| t.feed != first.feed || t.plunge != first.plunge || t.rpm != first.rpm).then(|| first.name.clone())
     }

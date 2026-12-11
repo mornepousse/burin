@@ -12,17 +12,15 @@ type MovesAndArcs = (Vec<Move>, Option<Vec<crate::cam::arcs::Step>>);
 impl App {
     /// Shows another sheet; what was chosen on the one before is let go.
     pub(super) fn show_sheet(&mut self, sheet: usize) {
-        let sheet = sheet.min(self.doc.sheet_count() - 1) as u8;
+        let sheet = sheet.min(self.doc.sheets().count() - 1) as u8;
         if sheet != self.doc.active_sheet {
             // The view stays put: the sheet shown is where it was drawn greyed.
-            let shift = self.doc.sheet_shift(sheet as usize);
+            let shift = self.doc.sheets().shift(sheet as usize);
             self.view2d.origin.x += shift as f32 * self.view2d.scale;
-            self.doc.keep_active_job();
-            self.doc.active_sheet = sheet;
-            self.doc.job = self.doc.sheet_jobs[sheet as usize].clone();
+            self.doc.sheets_mut().activate(sheet as usize);
             self.selected.clear();
             self.selected_comp = None;
-            self.selected_tp = self.doc.toolpaths.iter().position(|t| self.doc.toolpath_on_side(t));
+            self.selected_tp = self.doc.toolpaths.iter().position(|t| self.doc.side().has_toolpath(t));
             self.reset_preview();
             // The 3D view shows this sheet's board and cuts.
             self.model_dirty = true;
@@ -34,15 +32,15 @@ impl App {
     /// Adds a sheet of the job's size after the others and shows it, naming it
     /// "Sheet %d".
     pub(super) fn add_sheet(&mut self) {
-        if self.doc.sheet_count() >= u8::MAX as usize {
+        if self.doc.sheets().count() >= u8::MAX as usize {
             return;
         }
         self.checkpoint();
         // The new sheet starts with the material and origin of the one showing.
-        self.doc.keep_active_job();
-        self.doc.extra_sheets += 1;
-        self.doc.sheet_jobs.push(self.doc.job.clone());
-        self.show_sheet(self.doc.sheet_count() - 1);
+        self.doc.sheets_mut().keep_active();
+        let job = self.doc.job.clone();
+        self.doc.sheets_mut().add(job);
+        self.show_sheet(self.doc.sheets().count() - 1);
         // A view that follows the sheets takes in the new one too.
         if self.view2d.auto_fit {
             self.view2d.rect = egui::Rect::NOTHING;
@@ -52,31 +50,11 @@ impl App {
 
     /// Removes the sheet showing, with its shapes and toolpaths; the sheets after it move up one.
     pub(super) fn delete_sheet(&mut self) {
-        if self.doc.sheet_count() < 2 {
+        if self.doc.sheets().count() < 2 {
             return;
         }
         self.checkpoint();
-        let gone = self.doc.active_sheet;
-        self.doc.keep_active_job();
-        self.doc.sheet_jobs.remove(gone as usize);
-        if (gone as usize) < self.doc.sheet_names.len() {
-            self.doc.sheet_names.remove(gone as usize);
-        }
-        self.doc.vectors.retain(|v| v.sheet != gone);
-        self.doc.toolpaths.retain(|t| t.sheet != gone);
-        for v in &mut self.doc.vectors {
-            if v.sheet > gone {
-                v.sheet -= 1;
-            }
-        }
-        for t in &mut self.doc.toolpaths {
-            if t.sheet > gone {
-                t.sheet -= 1;
-            }
-        }
-        self.doc.extra_sheets -= 1;
-        self.doc.active_sheet = gone.min(self.doc.extra_sheets);
-        self.doc.job = self.doc.sheet_jobs[self.doc.active_sheet as usize].clone();
+        self.doc.remove_active_sheet();
         self.selected.clear();
         self.reset_preview();
         if self.view2d.auto_fit {
@@ -87,7 +65,7 @@ impl App {
 
     /// Moves the chosen shapes to another sheet, keeping where they are on it.
     pub(super) fn move_selected_to_sheet(&mut self, sheet: usize) {
-        if self.selected.is_empty() || sheet >= self.doc.sheet_count() || sheet == self.doc.active_sheet as usize {
+        if self.selected.is_empty() || sheet >= self.doc.sheets().count() || sheet == self.doc.active_sheet as usize {
             return;
         }
         self.checkpoint();
@@ -102,7 +80,7 @@ impl App {
     /// Moves toolpath `i` to another sheet, out of its group (a group stays on its sheet). On a
     /// sheet whose material differs its moves are behind: Recalculate works them out there.
     pub(super) fn move_toolpath_to_sheet(&mut self, i: usize, sheet: usize) {
-        if i >= self.doc.toolpaths.len() || sheet >= self.doc.sheet_count() || self.doc.toolpaths[i].sheet as usize == sheet {
+        if i >= self.doc.toolpaths.len() || sheet >= self.doc.sheets().count() || self.doc.toolpaths[i].sheet as usize == sheet {
             return;
         }
         self.checkpoint();
@@ -111,12 +89,12 @@ impl App {
         t.sheet = sheet as u8;
         t.group = None;
         let name = t.op.name.clone();
-        let same = serde_json::to_string(self.doc.sheet_job(from)).ok() == serde_json::to_string(self.doc.sheet_job(sheet)).ok();
+        let same = serde_json::to_string(self.doc.sheets().job(from)).ok() == serde_json::to_string(self.doc.sheets().job(sheet)).ok();
         self.selected_tp = None;
         self.status = if same {
-            tf!("{} moved to {}.", name, self.doc.sheet_name(sheet))
+            tf!("{} moved to {}.", name, self.doc.sheets().name(sheet))
         } else {
-            tf!("{} moved to {}, whose material differs: recalculate it there before saving.", name, self.doc.sheet_name(sheet))
+            tf!("{} moved to {}, whose material differs: recalculate it there before saving.", name, self.doc.sheets().name(sheet))
         };
         self.dirty = true;
     }

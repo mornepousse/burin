@@ -16,7 +16,7 @@ impl App {
             .doc
             .vectors
             .iter()
-            .filter(|v| self.doc.can_pick(v) && classify(v).is_some_and(|c| seeds.iter().any(|s| s.same_as(&c, tol))))
+            .filter(|v| self.doc.sight().can_pick(v) && classify(v).is_some_and(|c| seeds.iter().any(|s| s.same_as(&c, tol))))
             .map(|v| v.id)
             .collect();
         self.status = tn!(matches.len(), "{} similar shape selected.", "{} similar shapes selected.", matches.len());

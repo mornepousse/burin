@@ -159,13 +159,13 @@ impl App {
             ui.label(crate::i18n::tr("Nest on"));
             let before = f.nest.sheet;
             let says = |app: &App, s: OnSheet| match s {
-                OnSheet::Number(k) if k < app.doc.sheet_count() && k != app.doc.active_sheet as usize => app.doc.sheet_name(k),
+                OnSheet::Number(k) if k < app.doc.sheets().count() && k != app.doc.active_sheet as usize => app.doc.sheets().name(k),
                 OnSheet::New => crate::i18n::tr("A new sheet").to_string(),
                 _ => crate::i18n::tr("This sheet").to_string(),
             };
             egui::ComboBox::from_id_salt("nest-sheet").selected_text(says(self, f.nest.sheet)).width(130.0).show_ui(ui, |ui| {
                 ui.selectable_value(&mut f.nest.sheet, OnSheet::Shown, says(self, OnSheet::Shown));
-                for k in (0..self.doc.sheet_count()).filter(|k| *k != self.doc.active_sheet as usize) {
+                for k in (0..self.doc.sheets().count()).filter(|k| *k != self.doc.active_sheet as usize) {
                     ui.selectable_value(&mut f.nest.sheet, OnSheet::Number(k), says(self, OnSheet::Number(k)));
                 }
                 ui.selectable_value(&mut f.nest.sheet, OnSheet::New, says(self, OnSheet::New));

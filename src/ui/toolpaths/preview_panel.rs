@@ -42,7 +42,7 @@ impl App {
     /// What to carve (the selected toolpath, the visible ones, all, or both faces) and the button that carves it.
     fn carve_controls(&mut self, ui: &mut Ui) {
         // In a two-sided job these are the active side's toolpaths, as the list shows.
-        let all: Vec<usize> = (0..self.doc.toolpaths.len()).filter(|i| self.doc.toolpath_on_side(&self.doc.toolpaths[*i])).collect();
+        let all: Vec<usize> = (0..self.doc.toolpaths.len()).filter(|i| self.doc.side().has_toolpath(&self.doc.toolpaths[*i])).collect();
         let visible: Vec<usize> = all.iter().copied().filter(|i| self.doc.toolpaths[*i].visible).collect();
         let two = self.doc.job.two_sided && !self.doc.toolpaths.is_empty();
         let scope = self.carve_scope(ui, two);

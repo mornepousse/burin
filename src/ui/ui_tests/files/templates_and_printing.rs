@@ -173,7 +173,7 @@ fn a_template_goes_on_every_sheet() {
     assert_eq!(t.len(), 2);
     assert_eq!((t[0].sheet, t[1].sheet), (0, 1));
     assert!(
-        t[0].op.name.starts_with(&h.state().doc.sheet_name(0)) && t[1].op.name.starts_with(&h.state().doc.sheet_name(1)),
+        t[0].op.name.starts_with(&h.state().doc.sheets().name(0)) && t[1].op.name.starts_with(&h.state().doc.sheets().name(1)),
         "{} / {}",
         t[0].op.name,
         t[1].op.name

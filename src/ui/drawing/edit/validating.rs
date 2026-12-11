@@ -8,7 +8,7 @@ impl App {
     /// Looks for repeated points, duplicated lines and crossings.
     pub(crate) fn validate(&mut self) {
         let scope: Vec<&Vector> = if self.selected.is_empty() {
-            self.doc.vectors.iter().filter(|v| self.doc.shows(v)).collect()
+            self.doc.vectors.iter().filter(|v| self.doc.sight().shows(v)).collect()
         } else {
             self.chosen_vectors().collect()
         };

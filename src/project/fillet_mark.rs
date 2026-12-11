@@ -64,7 +64,7 @@ impl Doc {
         let mut best: Option<(f64, usize)> = None;
         for (i, m) in self.fillets.iter().enumerate() {
             let Some((vi, _, d)) = m.place_in(self) else { continue };
-            if !self.can_pick(&self.vectors[vi]) {
+            if !self.sight().can_pick(&self.vectors[vi]) {
                 continue;
             }
             let moved: Vec<P> = m.now.iter().chain(m.was.iter()).map(|p| [p[0] + d[0], p[1] + d[1]]).collect();

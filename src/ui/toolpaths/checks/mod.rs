@@ -25,7 +25,7 @@ pub(crate) fn check_all(app: &App, only: Option<usize>) -> Vec<Finding> {
         .iter()
         .enumerate()
         // The same toolpaths as the file: the visible ones of the side shown, or one.
-        .filter(|(i, t)| only.map_or(t.visible && app.doc.toolpath_on_side(t), |o| o == *i) && !t.moves.is_empty())
+        .filter(|(i, t)| only.map_or(t.visible && app.doc.side().has_toolpath(t), |o| o == *i) && !t.moves.is_empty())
         .flat_map(|(_, t)| {
             let mut found = check_toolpath(t, &app.doc.job, &machine);
             found.extend(check_codes(&app.doc, t));
@@ -40,7 +40,7 @@ pub(crate) fn check_all(app: &App, only: Option<usize>) -> Vec<Finding> {
             .toolpaths
             .iter()
             .enumerate()
-            .filter(|(i, t)| only.map_or(t.visible && app.doc.toolpath_on_side(t), |o| o == *i))
+            .filter(|(i, t)| only.map_or(t.visible && app.doc.side().has_toolpath(t), |o| o == *i))
             .map(|(_, t)| t)
         {
             if crate::ui::toolpaths::nogo::cuts_inside(&t.moves, &app.doc.no_go) > 0 {

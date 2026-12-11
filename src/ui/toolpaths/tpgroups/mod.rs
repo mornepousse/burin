@@ -91,7 +91,7 @@ impl App {
     /// Puts the visible toolpaths of this side in a new group.
     pub(crate) fn group_visible_toolpaths(&mut self) {
         let chosen: Vec<usize> = (0..self.doc.toolpaths.len())
-            .filter(|i| self.doc.toolpaths[*i].visible && self.doc.toolpath_on_side(&self.doc.toolpaths[*i]))
+            .filter(|i| self.doc.toolpaths[*i].visible && self.doc.side().has_toolpath(&self.doc.toolpaths[*i]))
             .collect();
         if chosen.is_empty() {
             self.status = tr("No visible toolpaths!").into();

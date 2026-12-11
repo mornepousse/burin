@@ -33,7 +33,7 @@ impl App {
             .toolpaths
             .iter()
             .enumerate()
-            .filter(|(i, t)| only.map_or(t.visible && self.doc.toolpath_on_side(t), |o| o == *i))
+            .filter(|(i, t)| only.map_or(t.visible && self.doc.side().has_toolpath(t), |o| o == *i))
             .map(|(_, t)| t)
             .collect();
         job_fits(m, &self.doc.job, self.doc.machine.safe_z(), &chosen)

@@ -37,7 +37,7 @@ impl Doc {
         let mut sharp: Option<(f64, usize, usize, usize)> = None;
         let mut any: Option<(f64, usize, usize, usize)> = None;
         for (vi, v) in self.vectors.iter().enumerate() {
-            if !self.can_pick(v) {
+            if !self.sight().can_pick(v) {
                 continue;
             }
             for (pi, path) in v.paths.iter().enumerate() {

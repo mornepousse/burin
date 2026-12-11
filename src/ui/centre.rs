@@ -58,7 +58,8 @@ impl App {
         self.doc.active_face = face;
         if self.doc.components.iter().any(|c| c.face.is_some()) {
             self.model_dirty = true;
-            self.selected_comp = self.selected_comp.filter(|i| self.doc.components.get(*i).is_some_and(|c| self.doc.component_on_side(c)));
+            self.selected_comp =
+                self.selected_comp.filter(|i| self.doc.components.get(*i).is_some_and(|c| self.doc.side().has_component(c)));
         }
         self.selected.clear();
         self.handles_on = None;
@@ -77,7 +78,7 @@ impl App {
             return;
         }
         self.checkpoint();
-        let sheets: Vec<bool> = (0..self.doc.sheet_count()).map(|k| self.doc.sheet_job(k).two_sided).collect();
+        let sheets: Vec<bool> = (0..self.doc.sheets().count()).map(|k| self.doc.sheets().job(k).two_sided).collect();
         let swaps = |sheet: u8| sheets.get(sheet as usize).copied().unwrap_or(false);
         for v in self.doc.vectors.iter_mut().filter(|v| swaps(v.sheet)) {
             v.each_mut(&mut |v| v.face = 1 - v.face.min(1));
@@ -330,7 +331,7 @@ impl App {
         egui::Window::new(crate::i18n::tr("Machining Time")).open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
             let mut total = 0.0;
             let rapid = self.usual_rapid();
-            for t in self.doc.toolpaths.iter().filter(|t| t.visible && self.doc.toolpath_on_side(t)) {
+            for t in self.doc.toolpaths.iter().filter(|t| t.visible && self.doc.side().has_toolpath(t)) {
                 let s = self.toolpath_seconds(t, rapid);
                 total += s;
                 ui.label(tf!("{}: {}", t.op.name, duration(s)));
@@ -338,7 +339,7 @@ impl App {
             ui.separator();
             bold(ui, &tf!("Visible toolpaths: {}", duration(total)));
             // Optimised groups go in the file in a shorter order: the time that order takes.
-            let chosen: Vec<&Toolpath> = self.doc.toolpaths.iter().filter(|t| t.visible && self.doc.toolpath_on_side(t)).collect();
+            let chosen: Vec<&Toolpath> = self.doc.toolpaths.iter().filter(|t| t.visible && self.doc.side().has_toolpath(t)).collect();
             if let Some(list) = self.optimized_for_output(&chosen) {
                 let optimised: f64 = list.iter().map(|t| self.toolpath_seconds(t, rapid)).sum();
                 bold(ui, &tf!("In the optimised order: {}", duration(optimised)));

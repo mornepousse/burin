@@ -5,13 +5,15 @@ use crate::geometry::geom::Path;
 use crate::model3d::relief::Component;
 use crate::project::constraints::Constraint;
 use crate::project::pictures::BitmapRef;
-use crate::project::{is_zero, FilletMark, Guide, Job, Layer, Prim, ShapeFormulas, Toolpath, Vector};
+use crate::project::{
+    is_zero, FilletMark, Guide, Job, Layer, Model, Prim, ShapeFormulas, Sheets, SheetsMut, Side, Sight, Toolpath, Vector,
+};
 use serde::{Deserialize, Serialize};
 
 mod convert;
 mod faces;
 mod file;
-mod model;
+mod levels;
 mod pieces;
 #[cfg(test)]
 mod saved_tests;
@@ -127,24 +129,39 @@ impl Doc {
         self.next_id - 1
     }
 
-    /// Whether a shape is on the side being worked on: always, unless the job is two-sided.
-    fn on_active_side(&self, v: &Vector) -> bool {
-        v.sheet == self.active_sheet && (!self.job.two_sided || v.face == self.active_face)
+    /// The side being worked on: the active sheet and face.
+    pub fn side(&self) -> Side {
+        Side { sheet: self.active_sheet, face: self.active_face, two_sided: self.job.two_sided }
     }
 
-    /// Whether a shape shows: on a visible layer and on the side being worked on.
-    pub fn shows(&self, v: &Vector) -> bool {
-        self.on_active_side(v) && self.layers.get(v.layer).is_none_or(|l| l.visible)
+    /// What shows and can be picked of the drawing.
+    pub fn sight(&self) -> Sight<'_> {
+        Sight { side: self.side(), layers: &self.layers }
     }
 
-    /// Whether a shape can be chosen: showing, and its layer not locked.
-    pub fn can_pick(&self, v: &Vector) -> bool {
-        self.on_active_side(v) && self.layers.get(v.layer).is_none_or(|l| l.visible && !l.locked)
+    pub fn sheets(&self) -> Sheets<'_> {
+        Sheets {
+            active_job: &self.job,
+            active: self.active_sheet,
+            extra: self.extra_sheets,
+            jobs: &self.sheet_jobs,
+            names: &self.sheet_names,
+        }
     }
 
-    /// Whether a toolpath belongs to the side being worked on.
-    pub fn toolpath_on_side(&self, t: &Toolpath) -> bool {
-        t.sheet == self.active_sheet && (!self.job.two_sided || t.face == self.active_face)
+    pub fn sheets_mut(&mut self) -> SheetsMut<'_> {
+        SheetsMut {
+            active_job: &mut self.job,
+            active: &mut self.active_sheet,
+            extra: &mut self.extra_sheets,
+            jobs: &mut self.sheet_jobs,
+            names: &mut self.sheet_names,
+        }
+    }
+
+    /// The 3D model on the face worked on.
+    pub fn model(&self) -> Model<'_> {
+        Model { job: &self.job, components: &self.components, levels: &self.levels, side: self.side() }
     }
 
     /// A shape's short name, as the rules list gives it: its kind and its number among those of

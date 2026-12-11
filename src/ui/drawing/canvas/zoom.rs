@@ -51,11 +51,11 @@ impl App {
             }
         }
         // Several sheets: all of them side by side, with room above for their names.
-        let count = self.doc.sheet_count();
+        let count = self.doc.sheets().count();
         let (left, w, h) = if count > 1 {
-            let left = self.doc.sheet_shift(0);
-            let right = (0..count).map(|k| self.doc.sheet_shift(k) + self.doc.sheet_job(k).width).fold(f64::MIN, f64::max);
-            let tall = (0..count).map(|k| self.doc.sheet_job(k).height).fold(0.0, f64::max);
+            let left = self.doc.sheets().shift(0);
+            let right = (0..count).map(|k| self.doc.sheets().shift(k) + self.doc.sheets().job(k).width).fold(f64::MIN, f64::max);
+            let tall = (0..count).map(|k| self.doc.sheets().job(k).height).fold(0.0, f64::max);
             (left as f32, sane(right - left), sane(tall) * 1.08)
         } else {
             (0.0, w, h)

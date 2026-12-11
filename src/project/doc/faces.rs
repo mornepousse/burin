@@ -1,21 +1,11 @@
 //! The two faces of a job turned over: copying from one to the other.
 
 use super::Doc;
-use crate::geometry::geom::P;
 use crate::model3d::relief::Component;
 use std::collections::HashSet;
 use std::sync::Arc;
 
 impl Doc {
-    /// Where a place on one face of the job is on its other face.
-    pub fn through(&self, p: P) -> P {
-        if self.job.flip_around_y {
-            [self.job.width - p[0], p[1]]
-        } else {
-            [p[0], self.job.height - p[1]]
-        }
-    }
-
     /// Copies these shapes to the other face, right through the material from where they are: seen
     /// from that side they are the other way round.
     pub fn copy_to_other_face(&mut self, ids: &[u64]) {
@@ -27,7 +17,7 @@ impl Doc {
             v.each_mut(&mut |v| {
                 v.id = self.new_id();
                 v.face = face;
-                v.place(&|p| self.through(p));
+                v.place(&|p| self.job.through(p));
                 (v.on_curve, v.dimension) = (None, None);
             });
             made.push(v.id);

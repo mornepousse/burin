@@ -50,7 +50,7 @@ impl App {
             .toolpaths
             .iter()
             .enumerate()
-            .filter(|(i, t)| only.map_or(t.visible && self.doc.toolpath_on_side(t), |o| o == *i) && !t.op.merged)
+            .filter(|(i, t)| only.map_or(t.visible && self.doc.side().has_toolpath(t), |o| o == *i) && !t.op.merged)
             .map(|(_, t)| t)
             .collect();
         let mut ops = Vec::new();

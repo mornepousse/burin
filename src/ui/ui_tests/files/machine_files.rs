@@ -440,7 +440,7 @@ fn sheets_at_the_top_and_a_file_for_each() {
     let files = h.state_mut().sheet_files("job", &mut problems);
     assert!(problems.is_empty(), "{problems:?}");
     assert_eq!(files.iter().map(|f| f.0.as_str()).collect::<Vec<_>>(), ["Sheet 1", "Walnut"]);
-    let (w, ht) = (h.state().doc.sheet_job(1).width, h.state().doc.sheet_job(1).height);
+    let (w, ht) = (h.state().doc.sheets().job(1).width, h.state().doc.sheets().job(1).height);
     let x_of = |text: &str| -> f64 {
         let line =
             text.lines().find(|l| l.contains("X3") || l.contains(&format!("X{}", crate::cam::toolpath::trim(3.0 - w / 2.0)))).unwrap_or("");
@@ -451,7 +451,7 @@ fn sheets_at_the_top_and_a_file_for_each() {
     let _ = ht;
     // Working them out leaves the sheet shown as it was.
     assert_eq!(h.state().doc.active_sheet, 0);
-    assert_eq!(h.state().doc.job.datum, h.state().doc.sheet_job(0).datum);
+    assert_eq!(h.state().doc.job.datum, h.state().doc.sheets().job(0).datum);
     // A clearance height in the material: no sheet's file is made, and each says why.
     h.state_mut().doc.machine = h.state().doc.machine.with_safe_z(0.0);
     assert!(h.state_mut().sheet_files("job", &mut problems).is_empty());
