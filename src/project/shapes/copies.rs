@@ -6,7 +6,7 @@ use crate::project::{Doc, Prim, Vector};
 impl Doc {
     /// Copies these shapes, each point put where `f` says. The copies' numbers.
     pub fn copy_shapes(&mut self, ids: &[u64], f: impl Fn(P) -> P) -> Vec<u64> {
-        let items = self.shapes_in_order(ids);
+        let items = self.vectors.in_order(ids);
         let mut made = Vec::new();
         let mut pairs = Vec::new();
         for mut v in items {
@@ -17,7 +17,7 @@ impl Doc {
             made.push(v.id);
             self.vectors.push(v);
         }
-        self.sort_out_copied_pieces(&made);
+        self.pieces_mut().sort_out_copies(&made);
         self.join_copies_to_toolpaths(&pairs);
         made
     }
@@ -61,9 +61,29 @@ impl Doc {
             now.push(copy.id);
             self.vectors.push(copy);
         }
-        self.sort_out_copied_pieces(&now);
+        self.pieces_mut().sort_out_copies(&now);
         self.join_copies_to_toolpaths(&pairs);
         now
+    }
+
+    /// A copy in a piece is cut by the same toolpaths as what it was copied from. They then count
+    /// as out of date, as for any change of shape, until Recalculate. A copied text on a curve
+    /// follows the copy of the curve.
+    pub fn join_copies_to_toolpaths(&mut self, pairs: &[(u64, u64)]) {
+        for v in self.vectors.iter_mut().filter(|v| pairs.iter().any(|(_, copy)| *copy == v.id)) {
+            if let Some(on) = &mut v.on_curve {
+                on.curve = pairs.iter().find(|(of, _)| *of == on.curve).map_or(on.curve, |(_, copy)| *copy);
+            }
+        }
+        let in_piece: Vec<(u64, u64)> =
+            pairs.iter().copied().filter(|(_, copy)| self.vectors.iter().any(|v| v.id == *copy && v.piece.is_some())).collect();
+        for t in &mut self.toolpaths {
+            for (original, copy) in &in_piece {
+                if t.op.source.contains(original) && !t.op.source.contains(copy) {
+                    t.op.source.push(*copy);
+                }
+            }
+        }
     }
 }
 

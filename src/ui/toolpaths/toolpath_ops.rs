@@ -45,7 +45,7 @@ impl App {
         // Its shapes are selected again, unless it works from the 3D model.
         if !op.kind.uses_model() {
             let mut chosen: Vec<u64> = Vec::new();
-            for top in op.source.iter().filter_map(|id| self.doc.top_of(*id)) {
+            for top in op.source.iter().filter_map(|id| self.doc.vectors.top_of(*id)) {
                 if !chosen.contains(&top) {
                     chosen.push(top);
                 }
@@ -76,15 +76,15 @@ impl App {
         let (mut op, editing, tab) = (op.clone(), *editing, *tab);
         // Shapes chosen by filter are chosen afresh.
         if let Some(filter) = op.selector.clone() {
-            self.selected = self.doc.filter_ids(&filter, op.tool.dia);
+            self.selected = self.doc.vectors.filter_ids(&filter, op.tool.dia, self.doc.sight());
         }
-        let paths = self.doc.op_paths(&op, &self.selected);
+        let paths = self.doc.vectors.op_paths(&op, &self.selected, self.doc.model());
         let model_based = op.kind.uses_model();
         if !paths.is_empty() || editing.is_none() || model_based {
             op.tab_spots = toolpath::carry_tabs(&op.paths, &paths, &op.tab_spots);
             op.paths = paths;
             // Remember which shapes these were, so the path can follow them when they change.
-            op.source = if model_based { Vec::new() } else { self.doc.cut_ids(&self.selected) };
+            op.source = if model_based { Vec::new() } else { self.doc.vectors.cut_ids(&self.selected) };
         }
         let clear_ops = clearing_ops(&op, self.doc.job.thickness);
         let mut main = (*op).clone();
@@ -200,7 +200,7 @@ impl App {
         let behind: Vec<usize> = self.doc.follow_tasks().into_iter().map(|(i, _)| i).collect();
         let (two, face) = (self.doc.job.two_sided, self.doc.active_face);
         let chosen = |i: usize, t: &Toolpath| only.map_or(t.visible && (!two || t.face == face), |o| o == i);
-        let shapes = self.doc.current_paths();
+        let shapes = self.doc.vectors.current_paths();
         let mut old: Vec<&str> = Vec::new();
         for (i, t) in self.doc.toolpaths.iter().enumerate().filter(|(i, t)| chosen(*i, t)) {
             let gone = !t.op.source.is_empty() && !t.op.source.iter().any(|id| shapes.contains_key(id));

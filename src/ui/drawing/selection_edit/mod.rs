@@ -51,7 +51,7 @@ impl App {
 
     /// Turns, mirrors, stretches or moves the chosen shapes: each stays what it was drawn as.
     pub(crate) fn map_selected(&mut self, f: impl Fn(P) -> P) {
-        self.doc.place_shapes(&self.selected, f);
+        self.doc.vectors.place(&self.selected, f);
     }
 
     /// What moves when the selection does: the rest of its pieces too, unless adjusting within one.
@@ -59,7 +59,7 @@ impl App {
         if self.adjust_piece {
             self.selected.clone()
         } else {
-            self.doc.with_their_pieces(&self.selected)
+            self.doc.vectors.with_their_pieces(&self.selected)
         }
     }
 
@@ -79,7 +79,7 @@ impl App {
 
     pub(crate) fn translate_selected(&mut self, dx: f64, dy: f64) {
         let ids = self.moving_ids();
-        self.doc.translate_ids(&ids, dx, dy);
+        self.doc.vectors.translate(&ids, dx, dy);
         // Its rotation centre goes along with it.
         let key = self.centre_key();
         if let Some(c) = self.rotate_centres.get_mut(&key) {
@@ -144,9 +144,9 @@ impl App {
             return;
         }
         self.checkpoint();
-        let piece = self.doc.shared_piece(&self.selected);
+        let piece = self.doc.vectors.shared_piece(&self.selected);
         let id = self.doc.add_vector(loops.into_iter().map(Path::closed).collect(), Prim::Free);
-        self.doc.put_in_piece(&[id], piece);
+        self.doc.vectors.put_in_piece(&[id], piece);
         self.selected = vec![id];
     }
 
@@ -155,7 +155,7 @@ impl App {
             return;
         }
         self.checkpoint();
-        self.doc.close_shapes(&self.selected);
+        self.doc.vectors.close(&self.selected);
     }
 
     pub(crate) fn refresh_model(&mut self) {

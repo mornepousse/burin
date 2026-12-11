@@ -79,7 +79,7 @@ fn with_shift_the_others_move_as_one_block() {
     let mut a = app_with(vec![square(1.0, 2.0), square(1.0, 6.0), square(8.0, 4.0)]);
     // The others' sides: one at 0 to 2, the other at 2 to 4 after this move.
     let ids: Vec<u64> = a.doc.vectors.iter().map(|v| v.id).collect();
-    a.doc.translate_ids(&[ids[1]], 2.0, 0.0);
+    a.doc.vectors.translate(&[ids[1]], 2.0, 0.0);
     a.selected = ids.clone();
     a.align_to_last_edge_as(Edge::Right, false, true);
     let left = |a: &App, i: usize| geom::bbox(&a.doc.vectors[i].paths).unwrap().0[0];

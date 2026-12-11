@@ -1,8 +1,8 @@
 //! Shapes that are alike, and changing them all at once.
 
-use super::Class;
+use super::{Class, Shapes};
 use crate::geometry::geom::{self, as_circle, is_rectangle, Path, P};
-use crate::project::{Datum, Doc, Prim, Vector};
+use crate::project::{Datum, Prim, Sight, Vector};
 
 /// A set of alike shapes on the sheet.
 #[derive(Clone, Debug)]
@@ -29,11 +29,12 @@ pub fn classify(v: &Vector) -> Option<Class> {
     }
 }
 
-impl Doc {
-    /// Groups the visible shapes by kind and size, the biggest groups first.
-    pub fn similar_groups(&self, tol: f64, active_layer_only: bool) -> Vec<SimilarGroup> {
+impl Shapes {
+    /// The shapes that can be picked (those of `layer` only, if given) by kind and size, the
+    /// biggest groups first.
+    pub fn similar_groups(&self, sight: Sight, tol: f64, layer: Option<usize>) -> Vec<SimilarGroup> {
         let mut groups: Vec<SimilarGroup> = Vec::new();
-        for v in self.vectors.iter().filter(|v| self.sight().can_pick(v) && (!active_layer_only || v.layer == self.active_layer)) {
+        for v in self.iter().filter(|v| sight.can_pick(v) && layer.is_none_or(|l| v.layer == l)) {
             let Some(class) = classify(v) else { continue };
             match groups.iter_mut().find(|g| g.class.same_as(&class, tol)) {
                 Some(g) => g.ids.push(v.id),
@@ -42,11 +43,6 @@ impl Doc {
         }
         groups.sort_by_key(|g| std::cmp::Reverse(g.ids.len()));
         groups
-    }
-
-    /// The tolerance used when none was typed: a tenth of a percent of the job.
-    pub fn default_similar_tolerance(&self) -> f64 {
-        self.job.width.max(self.job.height) * 1e-3
     }
 
     /// Resizes each of these shapes on its own: circles to `d`, the others to `w` by `h`.
@@ -62,7 +58,7 @@ impl Doc {
         in_proportion: bool,
     ) -> usize {
         let mut changed = 0;
-        for v in self.vectors.iter_mut().filter(|v| ids.contains(&v.id)) {
+        for v in self.iter_mut().filter(|v| ids.contains(&v.id)) {
             let Some(class) = classify(v) else { continue };
             let Some((lo, hi)) = geom::bbox(&v.paths) else { continue };
             let at = anchor.of_box(lo, hi);

@@ -63,7 +63,7 @@ impl App {
 
     /// Makes the variables a sum names that the document doesn't have, so that the sum comes to `value`.
     fn create_missing_variables(&mut self, sum: &str, value: f64) {
-        let made = self.doc.create_missing_variables(sum, value);
+        let made = self.doc.variables.create_missing(&self.doc.job, sum, value);
         if !made.is_empty() {
             self.dirty = true;
             self.status = tf!("New document variable: {}", made.join(", "));
@@ -214,7 +214,7 @@ impl App {
             self.create_missing_variables(&typed, current);
         }
         let value = if sum {
-            crate::formula::evaluate(&typed, &self.doc.formula_context()).map_err(|e| e.text())
+            crate::formula::evaluate(&typed, &self.doc.variables.context(&self.doc.job)).map_err(|e| e.text())
         } else {
             typed.replace(',', ".").parse::<f64>().map_err(|_| crate::i18n::tr("Type a number, for example 4 or 12.5.").to_string())
         };

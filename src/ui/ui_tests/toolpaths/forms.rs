@@ -207,7 +207,7 @@ fn rates_can_be_shown_per_minute_or_per_second_and_stay_per_minute_inside() {
 #[test]
 fn a_textures_maximums_and_stepover_can_be_sums() {
     let mut h = job_with_square([4.0, 4.0]);
-    h.state_mut().doc.variables = vec![crate::formula::Variable { name: "grain".into(), value: 0.3 }];
+    h.state_mut().doc.variables = vec![crate::formula::Variable { name: "grain".into(), value: 0.3 }].into();
     h.state_mut().start_op(crate::cam::toolpath::OpKind::Texture);
     if let RightMode::Op { op, .. } = &mut h.state_mut().right {
         op.tex_length[1] = 0.417;
@@ -228,7 +228,7 @@ fn a_textures_maximums_and_stepover_can_be_sums() {
     let mut op = op.clone();
     op.formulas.texture_depth = "{grain}/3".into();
     op.formulas.stepover = "{grain}/2".into();
-    let context = h.state().doc.formula_context();
+    let context = h.state().doc.variables.context(&h.state().doc.job);
     assert!(op.formulas.apply(&mut op.clone(), &context).unwrap());
     op.formulas.clone().apply(&mut op, &context).unwrap();
     assert!((op.tex_cut[1] - 0.1).abs() < 1e-9 && (op.stepover - 0.15).abs() < 1e-9);

@@ -77,7 +77,7 @@ impl App {
             self.doc.vectors.push(v);
         }
         let pasted = self.selected.clone();
-        self.doc.sort_out_copied_pieces(&pasted);
+        self.doc.pieces_mut().sort_out_copies(&pasted);
         self.doc.join_copies_to_toolpaths(&pairs);
         // The copy comes selected with its handles showing, ready to be moved or sized, as the
         // second click on a shape gives (seen by the person).

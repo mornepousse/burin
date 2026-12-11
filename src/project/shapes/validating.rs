@@ -1,7 +1,8 @@
 //! The vector validator: repeated points, duplicated lines and crossings, and the fix for the first.
 
+use super::Shapes;
 use crate::geometry::geom::{lerp, segment_cross, P};
-use crate::project::{Doc, Vector};
+use crate::project::{Job, Vector};
 
 /// The most problems the vector validator lists before it stops looking, as a count.
 const MOST_ISSUES: usize = 200;
@@ -57,11 +58,11 @@ pub fn issues(scope: &[&Vector], tol: f64) -> Vec<Issue> {
     issues
 }
 
-impl Doc {
+impl Shapes {
     /// Takes out the points that repeat the one before.
-    pub fn drop_repeated_points(&mut self) {
-        let tol = self.job.width.max(self.job.height) * 1e-5;
-        for v in &mut self.vectors {
+    pub fn drop_repeated_points(&mut self, job: &Job) {
+        let tol = job.width.max(job.height) * 1e-5;
+        for v in self.iter_mut() {
             for p in &mut v.paths {
                 p.pts.dedup_by(|a, b| (a[0] - b[0]).hypot(a[1] - b[1]) <= tol);
                 if p.closed && p.pts.len() > 1 {

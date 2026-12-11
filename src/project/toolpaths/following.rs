@@ -2,20 +2,21 @@
 
 use crate::cam::toolpath::{self, Op, OpKind, VectorFilter};
 use crate::geometry::geom::Path;
-use crate::project::Doc;
+use crate::project::shapes::Shapes;
+use crate::project::{Doc, Model, Sight};
 
-impl Doc {
+impl Shapes {
     /// The shapes of the chosen ones a path should use, in the order that matters to it.
-    pub fn op_paths(&self, op: &Op, chosen: &[u64]) -> Vec<Path> {
+    pub fn op_paths(&self, op: &Op, chosen: &[u64], model: Model) -> Vec<Path> {
         let cut_ids: Vec<u64> = self.cut_ids(chosen);
         let by_click = || -> Vec<Path> {
-            cut_ids.iter().filter_map(|id| self.vectors.iter().find(|v| v.id == *id)).flat_map(|v| v.paths.iter().cloned()).collect()
+            cut_ids.iter().filter_map(|id| self.iter().find(|v| v.id == *id)).flat_map(|v| v.paths.iter().cloned()).collect()
         };
         let by_drawing =
-            || -> Vec<Path> { self.vectors.iter().filter(|v| cut_ids.contains(&v.id)).flat_map(|v| v.paths.iter().cloned()).collect() };
+            || -> Vec<Path> { self.iter().filter(|v| cut_ids.contains(&v.id)).flat_map(|v| v.paths.iter().cloned()).collect() };
         match op.kind {
             OpKind::Rough3D | OpKind::Finish3D => match op.boundary {
-                toolpath::Boundary::Model => self.model().outlines(),
+                toolpath::Boundary::Model => model.outlines(),
                 toolpath::Boundary::Selected => by_click(),
                 toolpath::Boundary::Material => Vec::new(),
             },
@@ -26,16 +27,15 @@ impl Doc {
 
     /// The chosen shapes that can be cut: construction geometry is left out.
     pub fn cut_ids(&self, chosen: &[u64]) -> Vec<u64> {
-        chosen.iter().copied().filter(|id| self.vectors.iter().any(|v| v.id == *id && !v.construction)).collect()
+        chosen.iter().copied().filter(|id| self.iter().any(|v| v.id == *id && !v.construction)).collect()
     }
 
     /// Shapes that pass a set of filters, in drawing order.
-    pub fn filter_ids(&self, f: &VectorFilter, tool_dia: f64) -> Vec<u64> {
-        self.vectors
-            .iter()
+    pub fn filter_ids(&self, f: &VectorFilter, tool_dia: f64, sight: Sight) -> Vec<u64> {
+        self.iter()
             .filter(|v| !v.construction)
             .filter(|v| {
-                let layer_ok = if f.visible_layers { self.sight().shows(v) } else { f.layers.contains(&v.layer) };
+                let layer_ok = if f.visible_layers { sight.shows(v) } else { f.layers.contains(&v.layer) };
                 if !layer_ok {
                     return false;
                 }
@@ -61,7 +61,9 @@ impl Doc {
             .map(|v| v.id)
             .collect()
     }
+}
 
+impl Doc {
     /// The toolpaths whose shapes have changed, each with its settings and its shapes as they are now.
     pub fn follow_tasks(&mut self) -> Vec<(usize, Op)> {
         // Shapes chosen by filter are chosen afresh, in case the drawing has changed.
@@ -69,13 +71,13 @@ impl Doc {
             .toolpaths
             .iter()
             .enumerate()
-            .filter_map(|(i, t)| t.op.selector.as_ref().map(|f| (i, self.filter_ids(f, t.op.tool.dia))))
+            .filter_map(|(i, t)| t.op.selector.as_ref().map(|f| (i, self.vectors.filter_ids(f, t.op.tool.dia, self.sight()))))
             .collect();
         for (i, ids) in chosen {
             self.toolpaths[i].op.source = ids;
         }
         let mut tasks = Vec::new();
-        let shapes = self.current_paths();
+        let shapes = self.vectors.current_paths();
         for (i, tp) in self.toolpaths.iter().enumerate() {
             if tp.op.source.is_empty() || tp.op.merged || !self.sheets().same_material(tp.sheet as usize) {
                 continue;

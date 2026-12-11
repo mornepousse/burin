@@ -1,16 +1,23 @@
 //! The variables of a project: what sums can use, and what follows when their values change.
 
-use super::Doc;
+use super::list::works_as_a_list;
 use crate::base::formula::{self, Variable};
 use crate::geometry::geom;
-use crate::project::{Units, Vector};
+use crate::project::{Job, Units};
+use serde::{Deserialize, Serialize};
 
-impl Doc {
-    /// What sums can use now.
-    pub fn formula_context(&self) -> formula::Context {
-        let job = &self.job;
+/// The variables sums can use, by `{name}`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct Variables(Vec<Variable>);
+
+works_as_a_list!(Variables of Variable);
+
+impl Variables {
+    /// What sums can use now, on this job.
+    pub fn context(&self, job: &Job) -> formula::Context {
         formula::Context {
-            variables: self.variables.clone(),
+            variables: self.to_vec(),
             width: job.width,
             height: job.height,
             thickness: job.thickness,
@@ -21,10 +28,10 @@ impl Doc {
     /// Makes the variables a sum names that the document doesn't have, so that the sum comes to
     /// `value`: one unknown is worked out (the sum taken as a straight line in it), others start at 0.
     /// Their names.
-    pub fn create_missing_variables(&mut self, sum: &str, value: f64) -> Vec<String> {
+    pub fn create_missing(&mut self, job: &Job, sum: &str, value: f64) -> Vec<String> {
         let mut made: Vec<String> = Vec::new();
         loop {
-            let context = self.formula_context();
+            let context = self.context(job);
             match formula::evaluate(sum, &context) {
                 Err(formula::FormulaError::Unknown(name)) if formula::valid_name(&name) && !made.contains(&name) => {
                     let with = |v: f64| {
@@ -39,7 +46,7 @@ impl Doc {
                     };
                     // Tidy: measuring leaves crumbs (10.000000000000002).
                     let found = (found * 1e6).round() / 1e6;
-                    self.variables.push(formula::Variable { name: name.clone(), value: found });
+                    self.push(formula::Variable { name: name.clone(), value: found });
                     made.push(name);
                 }
                 _ => break,
@@ -49,18 +56,13 @@ impl Doc {
     }
 
     /// The names of the variables that are new, gone or of another value in `variables`.
-    pub fn variables_that_differ(&self, variables: &[Variable]) -> Vec<String> {
+    pub fn that_differ(&self, variables: &[Variable]) -> Vec<String> {
         variables
             .iter()
-            .filter(|v| self.variables.iter().find(|o| o.name == v.name).is_none_or(|o| o.value != v.value))
+            .filter(|v| self.iter().find(|o| o.name == v.name).is_none_or(|o| o.value != v.value))
             .map(|v| v.name.clone())
-            .chain(self.variables.iter().filter(|o| !variables.iter().any(|v| v.name == o.name)).map(|o| o.name.clone()))
+            .chain(self.iter().filter(|o| !variables.iter().any(|v| v.name == o.name)).map(|o| o.name.clone()))
             .collect()
-    }
-
-    /// The shapes whose lines aren't what they were.
-    pub fn reshaped_since(&self, before: &[Vector]) -> Vec<u64> {
-        self.vectors.iter().filter(|v| before.iter().find(|b| b.id == v.id).is_none_or(|b| b.paths != v.paths)).map(|v| v.id).collect()
     }
 }
 

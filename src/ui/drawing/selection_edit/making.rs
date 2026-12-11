@@ -93,7 +93,7 @@ impl App {
             let c = &mut self.doc.components[i];
             form.give(c);
         } else {
-            let cut = self.doc.cut_ids(&self.selected);
+            let cut = self.doc.vectors.cut_ids(&self.selected);
             let paths: Vec<Path> = self
                 .doc
                 .vectors

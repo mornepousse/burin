@@ -44,7 +44,7 @@ impl App {
     /// These toolpaths worked out again for only this piece's shapes. Nothing in the project changes.
     pub(super) fn piece_toolpaths(&mut self, piece: u64, only: Option<usize>) -> Result<Vec<Toolpath>, String> {
         let shapes: Vec<u64> = self.doc.vectors.iter().filter(|v| v.piece == Some(piece)).map(|v| v.id).collect();
-        let lines = self.doc.current_paths();
+        let lines = self.doc.vectors.current_paths();
         let chosen: Vec<&Toolpath> = self
             .doc
             .toolpaths
@@ -103,7 +103,7 @@ impl App {
             }
         };
         let ext = self.post_extension(self.posts.index);
-        let name = format!("{}.{ext}", file_stem_of(&self.doc.piece_name(piece)));
+        let name = format!("{}.{ext}", file_stem_of(&self.doc.pieces().name(piece)));
         let Some(path) = crate::platform::FileDialog::new().add_filter(tr("Machine file"), &[ext.as_str()]).set_file_name(name).save_file()
         else {
             return;
@@ -122,7 +122,7 @@ impl App {
         ui.add_space(8.0);
         ui.separator();
         crate::ui::bold(ui, tr("Pieces"));
-        let rows = self.doc.pieces();
+        let rows = self.doc.pieces().rows();
         if rows.is_empty() {
             ui.label(
                 RichText::new(tr("None yet. Select shapes, then use Make Piece in Edit Shapes."))
@@ -173,7 +173,7 @@ impl App {
 
     /// In the save form: all the pieces, or only one.
     pub(super) fn piece_chooser(&mut self, ui: &mut Ui) {
-        let rows = self.doc.pieces();
+        let rows = self.doc.pieces().rows();
         self.save_piece = self.save_piece.filter(|p| rows.iter().any(|r| r.id == *p));
         if rows.is_empty() {
             return;

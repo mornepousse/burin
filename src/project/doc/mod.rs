@@ -5,28 +5,28 @@ use crate::geometry::geom::Path;
 use crate::model3d::relief::Component;
 use crate::project::constraints::Constraint;
 use crate::project::pictures::BitmapRef;
+use crate::project::shapes::{Pieces, PiecesMut, ShapeGroupsMut, Shapes};
 use crate::project::toolpaths::{ToolpathGroups, ToolpathGroupsMut, Toolpaths};
-use crate::project::{is_zero, FilletMark, Guide, Job, Layer, Model, Prim, ShapeFormulas, Sheets, SheetsMut, Side, Sight, Vector};
+use crate::project::{
+    is_zero, Fillets, Guide, Job, Layer, Model, NextId, Prim, ShapeSums, Sheets, SheetsMut, Side, Sight, Variables, Vector,
+};
 use serde::{Deserialize, Serialize};
 
 mod convert;
 mod faces;
 mod file;
 mod levels;
-mod pieces;
 #[cfg(test)]
 mod saved_tests;
 mod sheets;
-mod variables;
 
 pub use file::{Unreadable, FORMAT};
-pub use variables::variables_problem;
 
 /// Everything saved in a project file.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Doc {
     pub job: Job,
-    pub vectors: Vec<Vector>,
+    pub vectors: Shapes,
     pub layers: Vec<Layer>,
     pub active_layer: usize,
     pub components: Vec<Component>,
@@ -43,7 +43,7 @@ pub struct Doc {
     pub tool_groups: Vec<String>,
     pub toolpaths: Toolpaths,
     pub machine: Machine,
-    pub next_id: u64,
+    pub next_id: NextId,
     #[serde(default)]
     pub constraints: Vec<Constraint>,
     /// Lines across the job to draw against.
@@ -82,14 +82,13 @@ pub struct Doc {
     /// Toolpath groups whose cuts are put in the shortest order in the machine file.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub optimized_groups: Vec<String>,
-    /// The sums a shape's sizes and place were typed as (`{name}` of a variable, or a sum), by
-    /// shape: changing a variable redraws the shapes that use it.
+    /// The sums shapes' sizes and places were typed as.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
-    pub shape_formulas: std::collections::BTreeMap<u64, ShapeFormulas>,
+    pub shape_formulas: ShapeSums,
     /// The corners rounded with Create Fillets, as they were: a click on one later puts it back or
     /// changes its fillet.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub fillets: Vec<FilletMark>,
+    pub fillets: Fillets,
     /// How many of a shape nesting lays out, when more than one (set per object from the nesting
     /// form).
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
@@ -104,7 +103,7 @@ pub struct Doc {
     pub notes: String,
     /// Named values that sums in number boxes can use as `{name}`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub variables: Vec<crate::base::formula::Variable>,
+    pub variables: Variables,
     /// What each piece is called, by the mark on its shapes.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub piece_names: std::collections::BTreeMap<u64, String>,
@@ -124,8 +123,7 @@ impl Doc {
     }
 
     pub fn new_id(&mut self) -> u64 {
-        self.next_id += 1;
-        self.next_id - 1
+        self.next_id.take()
     }
 
     /// The side being worked on: the active sheet and face.
@@ -168,18 +166,36 @@ impl Doc {
         ToolpathGroupsMut { toolpaths: &mut self.toolpaths, optimized: &mut self.optimized_groups, side }
     }
 
+    /// The groups of shapes, to change.
+    pub fn shape_groups_mut(&mut self) -> ShapeGroupsMut<'_> {
+        ShapeGroupsMut {
+            side: self.side(),
+            shapes: &mut self.vectors,
+            layers: &mut self.layers,
+            toolpaths: &mut self.toolpaths,
+            next_id: &mut self.next_id,
+            active_layer: self.active_layer,
+        }
+    }
+
+    pub fn pieces(&self) -> Pieces<'_> {
+        Pieces { shapes: &self.vectors, names: &self.piece_names }
+    }
+
+    pub fn pieces_mut(&mut self) -> PiecesMut<'_> {
+        PiecesMut { shapes: &mut self.vectors, names: &mut self.piece_names, next_id: &mut self.next_id }
+    }
+
+    /// Makes a piece of these shapes. Groups among them come apart first, so each shape can be chosen.
+    pub fn make_piece(&mut self, selected: &mut Vec<u64>) {
+        let groups: Vec<u64> = self.vectors.iter().filter(|v| selected.contains(&v.id) && v.is_group()).map(|v| v.id).collect();
+        self.shape_groups_mut().take_apart(selected, &groups, true, true);
+        self.pieces_mut().make(selected);
+    }
+
     /// The 3D model on the face worked on.
     pub fn model(&self) -> Model<'_> {
         Model { job: &self.job, components: &self.components, levels: &self.levels, side: self.side() }
-    }
-
-    /// A shape's short name, as the rules list gives it: its kind and its number among those of
-    /// that kind ("Rectangle 1", "Circle 2", "Line 3").
-    pub fn shape_label(&self, id: u64) -> String {
-        let Some(v) = self.vectors.iter().find(|v| v.id == id) else { return "?".into() };
-        let kind = v.kind_name();
-        let number = self.vectors.iter().take_while(|w| w.id != id).filter(|w| w.kind_name() == kind).count() + 1;
-        format!("{kind} {number}")
     }
 
     pub fn add_vector(&mut self, paths: Vec<Path>, prim: Prim) -> u64 {
@@ -200,26 +216,17 @@ impl Doc {
         });
         id
     }
-
-    /// The lines of every shape that can be cut, grouped or not, by what it goes by.
-    pub fn current_paths(&self) -> std::collections::HashMap<u64, Vec<Path>> {
-        let mut out = std::collections::HashMap::new();
-        for v in &self.vectors {
-            v.gather(&v.paths, &mut out);
-        }
-        out
-    }
 }
 
 impl Default for Doc {
     fn default() -> Self {
         Doc {
             job: Job::default(),
-            vectors: Vec::new(),
+            vectors: Shapes::default(),
             piece_names: Default::default(),
             import_sizes: Default::default(),
             notes: String::new(),
-            variables: Vec::new(),
+            variables: Variables::default(),
             layers: vec![Layer::named(crate::base::i18n::tr("Layer 1"))],
             active_layer: 0,
             components: Vec::new(),
@@ -229,7 +236,7 @@ impl Default for Doc {
             tool_groups: Vec::new(),
             toolpaths: Toolpaths::default(),
             machine: Machine::new(0.2, [0.0, 0.0, 0.8], 0.2),
-            next_id: 1,
+            next_id: NextId::default(),
             constraints: Vec::new(),
             new_construction: false,
             active_face: 0,
@@ -238,7 +245,7 @@ impl Default for Doc {
             sheet_names: Vec::new(),
             optimized_groups: Vec::new(),
             shape_formulas: Default::default(),
-            fillets: Vec::new(),
+            fillets: Fillets::default(),
             nest_copies: Default::default(),
             nest_fill: Default::default(),
             active_sheet: 0,

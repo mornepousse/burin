@@ -59,7 +59,7 @@ impl App {
                 if let (Some(shape), LeftForm::Draw(f)) = (shape, &mut self.left) {
                     if f.load_shape(&shape) {
                         f.formulas.clear();
-                        self.doc.formulas_into_form(f);
+                        self.doc.shape_formulas.into_form(f);
                         self.selected = vec![id];
                     } else {
                         self.status = crate::i18n::tr("That shape is a different kind, so this form can't edit it.").into();

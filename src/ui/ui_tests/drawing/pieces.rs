@@ -283,7 +283,7 @@ fn what_is_made_from_a_piece_stays_in_it_and_one_shape_left_is_no_piece() {
     let piece = h.state().doc.vectors.iter().find(|v| v.id == outline).unwrap().piece;
     let c = [3.0, 2.0];
     let third = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle(c, 0.25))], Prim::Circle { c, r: 0.25 });
-    h.state_mut().doc.put_in_piece(&[third], piece);
+    h.state_mut().doc.vectors.put_in_piece(&[third], piece);
     h.state_mut().selected = vec![outline, third];
     h.state_mut().offset_selected(0.1, true, false);
     let offset = h.state().selected[0];
@@ -366,7 +366,7 @@ fn pieces_are_named_and_listed_with_what_cuts_them() {
     h.state_mut().copy_selected();
     h.state_mut().paste();
     h.run();
-    let rows = h.state().doc.pieces();
+    let rows = h.state().doc.pieces().rows();
     assert_eq!(rows.iter().map(|r| r.name.as_str()).collect::<Vec<_>>(), ["Piece 1", "Piece 2"]);
     let first = rows[0].id;
     h.state_mut().doc.piece_names.insert(first, "Roue avant".into());
@@ -374,14 +374,14 @@ fn pieces_are_named_and_listed_with_what_cuts_them() {
     h.get_by_label("Select Roue avant");
     let text = serde_json::to_string(&h.state().doc).unwrap();
     let back: crate::project::Doc = serde_json::from_str(&text).unwrap();
-    assert_eq!(back.piece_name(first), "Roue avant");
+    assert_eq!(back.pieces().name(first), "Roue avant");
     click(&mut h, "Release Roue avant");
-    assert_eq!(h.state().doc.pieces().len(), 1);
+    assert_eq!(h.state().doc.pieces().rows().len(), 1);
     assert!(!h.state().doc.piece_names.contains_key(&first));
     // A project from before pieces had names still shows them.
     h.state_mut().doc.piece_names.clear();
-    assert_eq!(h.state().doc.pieces()[0].name, "Piece 1");
-    assert_eq!(h.state().doc.next_piece_name(), "Piece 2");
+    assert_eq!(h.state().doc.pieces().rows()[0].name, "Piece 1");
+    assert_eq!(h.state().doc.pieces().next_name(), "Piece 2");
 }
 
 #[test]

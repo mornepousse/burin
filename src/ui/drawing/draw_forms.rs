@@ -48,7 +48,7 @@ impl App {
         // keeps their box, to be placed from it.
         let editing = chosen.is_some_and(|v| form.load_shape(v));
         if editing {
-            self.doc.formulas_into_form(&mut form);
+            self.doc.shape_formulas.into_form(&mut form);
         }
         if !editing {
             form.reference = geom::bbox(self.chosen_vectors().flat_map(|v| v.paths.iter()));

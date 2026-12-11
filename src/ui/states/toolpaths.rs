@@ -331,14 +331,14 @@ pub(super) fn savepiece(app: &mut App) {
 /// A piece whose holes are drilled, the list of pieces open; `saving` opens the form that saves it alone.
 fn drilled_piece(app: &mut App, saving: bool) {
     super::sheets::piece(app);
-    app.selected = app.doc.pieces()[0].shapes.iter().copied().skip(1).collect();
+    app.selected = app.doc.pieces().rows()[0].shapes.iter().copied().skip(1).collect();
     app.start_op(cam::toolpath::OpKind::Drill);
     app.calculate_op();
     app.view3d = false;
     app.left_tab = app::LeftTab::Layers;
     app.right = if saving { app::RightMode::Save } else { app::RightMode::List };
     app.right_open = true;
-    app.save_piece = saving.then(|| app.doc.pieces()[0].id);
+    app.save_piece = saving.then(|| app.doc.pieces().rows()[0].id);
     app.selected.clear();
 }
 

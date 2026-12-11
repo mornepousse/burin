@@ -64,7 +64,7 @@ impl App {
                 _ => self.doc.vectors.push(v),
             }
         }
-        self.doc.sort_out_copied_pieces(&made);
+        self.doc.pieces_mut().sort_out_copies(&made);
         self.selected = made;
         self.status = tn!(count, "{} plate made.", "{} plates made.", count);
         self.note_changed_shapes();

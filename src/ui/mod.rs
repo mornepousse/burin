@@ -125,7 +125,7 @@ impl App {
             self.message = crate::ui::settings::trouble();
         }
         crate::ui::icons::set_tint(None);
-        crate::formula::set_context(self.doc.formula_context());
+        crate::formula::set_context(self.doc.variables.context(&self.doc.job));
         if let Some(filter) = self.open_font_list.take() {
             ctx.data_mut(|d| d.insert_temp(egui::Id::unique(crate::ui::drawing::fontpick::OPEN_FONT_LIST), filter));
         }

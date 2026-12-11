@@ -31,17 +31,17 @@ impl App {
     /// Keeps the variables, and works out again the depths that use them. Returns the names of the
     /// toolpaths whose depths changed, which need recalculating.
     pub(super) fn set_variables(&mut self, variables: Vec<Variable>) -> Result<Vec<String>, String> {
-        let changed = self.doc.variables_that_differ(&variables);
-        let mut context = self.doc.formula_context();
+        let changed = self.doc.variables.that_differ(&variables);
+        let mut context = self.doc.variables.context(&self.doc.job);
         context.variables = variables.clone();
         // All or nothing: a toolpath whose sum would break keeps the variables as they were.
         let ops = self.doc.toolpaths.ops_with(&context)?;
         // The shapes typed with sums, worked out again on a copy first: all or nothing too.
         let mut trial = self.doc.clone();
-        trial.refresh_shape_formulas(&context)?;
+        trial.shape_formulas.refresh(&mut trial.vectors, &trial.job, &context)?;
         let before = self.doc.vectors.clone();
         self.checkpoint();
-        self.doc.variables = variables;
+        self.doc.variables = variables.into();
         self.doc.vectors = trial.vectors;
         self.doc.shape_formulas = trial.shape_formulas;
         // Then the dimensions typed with sums; the rules move the drawing to meet them. When
@@ -54,7 +54,7 @@ impl App {
             self.maintain_constraints();
         }
         // The shapes whose lines changed, by a sum of their own or by a rule.
-        let reshaped = self.doc.reshaped_since(&before);
+        let reshaped = self.doc.vectors.reshaped_since(&before);
         if !reshaped.is_empty() {
             self.status =
                 tn!(reshaped.len(), "{} shape redrawn with the new values.", "{} shapes redrawn with the new values.", reshaped.len());

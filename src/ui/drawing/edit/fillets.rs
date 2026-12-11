@@ -2,6 +2,7 @@
 
 use crate::geom::{FilletKind, P};
 use crate::project::constraints::hold_fillet;
+use crate::project::shapes::FilletPlan;
 use crate::ui::app::*;
 
 impl App {
@@ -15,7 +16,7 @@ impl App {
     }
 
     fn fillet_inner(&mut self, at: P, reach: f64, radius: f64, kind: FilletKind) -> bool {
-        let plan = match self.doc.fillet_plan(at, reach, radius, kind) {
+        let plan = match FilletPlan::at(&self.doc.vectors, self.doc.sight(), at, reach, radius, kind) {
             Ok(plan) => plan,
             Err(why) => {
                 self.status = why.into();
@@ -24,7 +25,7 @@ impl App {
         };
         self.checkpoint();
         let (start, end) = (plan.start, plan.end);
-        let id = plan.apply(&mut self.doc, kind, radius);
+        let id = plan.apply(&mut self.doc.vectors, &mut self.doc.fillets, kind, radius);
         if kind == FilletKind::Normal {
             self.rules.new_fillet = Some((id, start, end));
         }

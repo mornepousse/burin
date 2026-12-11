@@ -31,17 +31,12 @@ impl Doc {
         for v in self.vectors.clone().into_iter().filter(|v| v.sheet as usize == k) {
             let mut c = v;
             c.each_mut(&mut |m: &mut Vector| {
-                let id = self.next_id;
-                self.next_id += 1;
+                let id = self.next_id.take();
                 ids.insert(m.id, id);
                 m.id = id;
                 m.sheet = new;
                 if let Some(p) = m.piece {
-                    let fresh = *pieces.entry(p).or_insert_with(|| {
-                        let id = self.next_id;
-                        self.next_id += 1;
-                        id
-                    });
+                    let fresh = *pieces.entry(p).or_insert_with(|| self.next_id.take());
                     m.piece = Some(fresh);
                 }
             });

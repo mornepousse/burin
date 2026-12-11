@@ -23,7 +23,7 @@ impl Doc {
             made.push(v.id);
             self.vectors.push(v);
         }
-        self.sort_out_copied_pieces(&made);
+        self.pieces_mut().sort_out_copies(&made);
     }
 
     /// Copies a 3D shape to the other face, right through the material from where it is. Each of

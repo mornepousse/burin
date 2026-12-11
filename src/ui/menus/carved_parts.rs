@@ -87,10 +87,11 @@ impl App {
         &self,
         stem: &str,
     ) -> Vec<(String, String, crate::geom::regions::Shapes, Vec<crate::model3d::solid::Removal>)> {
-        let shapes = self.doc.current_paths();
+        let shapes = self.doc.vectors.current_paths();
         let named: Vec<(String, Vec<Path>)> = self
             .doc
             .pieces()
+            .rows()
             .into_iter()
             .map(|row| (row.name, row.shapes.iter().filter_map(|id| shapes.get(id)).flatten().filter(|p| p.closed).cloned().collect()))
             .collect();

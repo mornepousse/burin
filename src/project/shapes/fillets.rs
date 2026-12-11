@@ -1,7 +1,8 @@
 //! Rounding a corner: finding it, working out the fillet, showing it beforehand.
 
+use super::Shapes;
 use crate::geometry::geom::{self, corner_points, round_corner, FilletKind, P};
-use crate::project::{Doc, FilletMark, Prim};
+use crate::project::{FilletMark, Fillets, Prim, Sight, Vector};
 
 /// A fillet worked out: the path's new points, the arc alone, and where it starts and ends.
 pub struct FilletPlan {
@@ -14,75 +15,12 @@ pub struct FilletPlan {
 }
 
 impl FilletPlan {
-    /// Rounds the corner. The shape it is on.
-    pub fn apply(self, doc: &mut Doc, kind: FilletKind, radius: f64) -> u64 {
-        // What the corner was, kept so a click on it later can put it back or change the fillet.
-        let id = doc.vectors[self.vi].id;
-        let old = doc.vectors[self.vi].paths[self.pi].pts.clone();
-        if let Some(mark) = FilletMark::between(id, self.pi, &old, &self.pts, kind, radius) {
-            doc.fillets.push(mark);
-        }
-        let v = &mut doc.vectors[self.vi];
-        v.paths[self.pi].pts = self.pts;
-        v.prim = Prim::Free;
-        id
-    }
-}
-
-impl Doc {
-    /// The corner a click at `at` takes: the nearest real corner (a turn of more than a few degrees)
-    /// within reach, else the nearest point. Shapes drawn as many short pieces (curves) have points
-    /// all along them, which aren't corners.
-    fn fillet_corner(&self, at: P, reach: f64) -> Option<(usize, usize, usize)> {
-        let mut sharp: Option<(f64, usize, usize, usize)> = None;
-        let mut any: Option<(f64, usize, usize, usize)> = None;
-        for (vi, v) in self.vectors.iter().enumerate() {
-            if !self.sight().can_pick(v) {
-                continue;
-            }
-            for (pi, path) in v.paths.iter().enumerate() {
-                let n = path.pts.len();
-                for (i, q) in path.pts.iter().enumerate() {
-                    let d = (q[0] - at[0]).hypot(q[1] - at[1]);
-                    if d > reach * 1.6 {
-                        continue;
-                    }
-                    if d <= reach && any.is_none_or(|b| d < b.0) {
-                        any = Some((d, vi, pi, i));
-                    }
-                    if n < 3 || !path.closed && (i == 0 || i == n - 1) {
-                        continue;
-                    }
-                    let (a, b) = (path.pts[(i + n - 1) % n], path.pts[(i + 1) % n]);
-                    let (u, w) = ([q[0] - a[0], q[1] - a[1]], [b[0] - q[0], b[1] - q[1]]);
-                    let turn = (u[0] * w[1] - u[1] * w[0]).atan2(u[0] * w[0] + u[1] * w[1]).abs();
-                    if turn > 12f64.to_radians() && sharp.is_none_or(|b| d < b.0) {
-                        sharp = Some((d, vi, pi, i));
-                    }
-                }
-            }
-        }
-        sharp.or(any).map(|(_, vi, pi, i)| (vi, pi, i))
-    }
-
-    /// The corner under `at` and the rounded corner a click would make there, to show beforehand.
-    pub fn fillet_preview(&self, at: P, reach: f64, radius: f64, kind: FilletKind) -> Option<(P, Option<Vec<P>>)> {
-        // A corner rounded before: what a click gives back (the corner as it was).
-        if let Some(m) = self.fillet_mark_at(at, reach) {
-            return self.fillet_mark_preview(m, at);
-        }
-        let (vi, pi, i) = self.fillet_corner(at, reach)?;
-        let corner = self.vectors[vi].paths[pi].pts[i];
-        let arc = self.fillet_plan(at, reach, radius, kind).ok().map(|p| p.arc);
-        Some((corner, arc))
-    }
-
     /// Works out a fillet at the corner under `at`: the shape's new points.
-    pub fn fillet_plan(&self, at: P, reach: f64, radius: f64, kind: FilletKind) -> Result<FilletPlan, &'static str> {
-        let Some((vi, pi, i)) = self.fillet_corner(at, reach) else {
+    pub fn at(shapes: &[Vector], sight: Sight, at: P, reach: f64, radius: f64, kind: FilletKind) -> Result<FilletPlan, &'static str> {
+        let Some((vi, pi, i)) = fillet_corner(shapes, sight, at, reach) else {
             return Err(crate::base::i18n::tr("Click on a corner of a shape."));
         };
-        let path = &self.vectors[vi].paths[pi];
+        let path = &shapes[vi].paths[pi];
         let n = path.pts.len();
         if !path.closed && (i == 0 || i == n - 1) || n < 3 {
             return Err(crate::base::i18n::tr("That point is the end of a line, not a corner."));
@@ -108,4 +46,74 @@ impl Doc {
         pts.splice(i..=i, replacement.clone());
         Ok(FilletPlan { vi, pi, pts, arc: replacement, start, end })
     }
+
+    /// Rounds the corner. The shape it is on.
+    pub fn apply(self, shapes: &mut Shapes, fillets: &mut Fillets, kind: FilletKind, radius: f64) -> u64 {
+        // What the corner was, kept so a click on it later can put it back or change the fillet.
+        let id = shapes[self.vi].id;
+        let old = shapes[self.vi].paths[self.pi].pts.clone();
+        if let Some(mark) = FilletMark::between(id, self.pi, &old, &self.pts, kind, radius) {
+            fillets.push(mark);
+        }
+        let v = &mut shapes[self.vi];
+        v.paths[self.pi].pts = self.pts;
+        v.prim = Prim::Free;
+        id
+    }
+}
+
+/// The corner under a click (where, and within what reach) and the rounded corner it would make
+/// there, to show beforehand.
+pub fn fillet_preview(
+    shapes: &[Vector],
+    sight: Sight,
+    fillets: &Fillets,
+    click: (P, f64),
+    radius: f64,
+    kind: FilletKind,
+) -> Option<(P, Option<Vec<P>>)> {
+    let (at, reach) = click;
+    // A corner rounded before: what a click gives back (the corner as it was).
+    if let Some(m) = fillets.at(shapes, sight, at, reach) {
+        return fillets.preview(shapes, m, at);
+    }
+    let (vi, pi, i) = fillet_corner(shapes, sight, at, reach)?;
+    let corner = shapes[vi].paths[pi].pts[i];
+    let arc = FilletPlan::at(shapes, sight, at, reach, radius, kind).ok().map(|p| p.arc);
+    Some((corner, arc))
+}
+
+/// The corner a click at `at` takes: the nearest real corner (a turn of more than a few degrees)
+/// within reach, else the nearest point. Shapes drawn as many short pieces (curves) have points
+/// all along them, which aren't corners.
+fn fillet_corner(shapes: &[Vector], sight: Sight, at: P, reach: f64) -> Option<(usize, usize, usize)> {
+    let mut sharp: Option<(f64, usize, usize, usize)> = None;
+    let mut any: Option<(f64, usize, usize, usize)> = None;
+    for (vi, v) in shapes.iter().enumerate() {
+        if !sight.can_pick(v) {
+            continue;
+        }
+        for (pi, path) in v.paths.iter().enumerate() {
+            let n = path.pts.len();
+            for (i, q) in path.pts.iter().enumerate() {
+                let d = (q[0] - at[0]).hypot(q[1] - at[1]);
+                if d > reach * 1.6 {
+                    continue;
+                }
+                if d <= reach && any.is_none_or(|b| d < b.0) {
+                    any = Some((d, vi, pi, i));
+                }
+                if n < 3 || !path.closed && (i == 0 || i == n - 1) {
+                    continue;
+                }
+                let (a, b) = (path.pts[(i + n - 1) % n], path.pts[(i + 1) % n]);
+                let (u, w) = ([q[0] - a[0], q[1] - a[1]], [b[0] - q[0], b[1] - q[1]]);
+                let turn = (u[0] * w[1] - u[1] * w[0]).atan2(u[0] * w[0] + u[1] * w[1]).abs();
+                if turn > 12f64.to_radians() && sharp.is_none_or(|b| d < b.0) {
+                    sharp = Some((d, vi, pi, i));
+                }
+            }
+        }
+    }
+    sharp.or(any).map(|(_, vi, pi, i)| (vi, pi, i))
 }

@@ -5,7 +5,7 @@ use super::*;
 #[test]
 fn a_depth_typed_as_a_sum_follows_the_document_variables() {
     let mut h = job_with_square([4.0, 4.0]);
-    h.state_mut().doc.variables = vec![crate::formula::Variable { name: "depth".into(), value: 0.4 }];
+    h.state_mut().doc.variables = vec![crate::formula::Variable { name: "depth".into(), value: 0.4 }].into();
     h.state_mut().start_op(crate::cam::toolpath::OpKind::Profile);
     if let RightMode::Op { op, .. } = &mut h.state_mut().right {
         op.cut_depth = 0.371;

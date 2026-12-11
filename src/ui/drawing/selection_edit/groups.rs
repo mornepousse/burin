@@ -19,7 +19,7 @@ impl App {
 
     /// Puts these shapes in a new group, which ends up selected.
     pub(in crate::ui::drawing) fn group_now(&mut self, chosen: Vec<u64>) {
-        self.selected = vec![self.doc.group(&chosen)];
+        self.selected = vec![self.doc.shape_groups_mut().make(&chosen)];
     }
 
     /// Makes a piece of the selection. Groups in it come apart first, so each shape can be chosen.
@@ -50,12 +50,12 @@ impl App {
             return;
         }
         self.checkpoint();
-        self.doc.release_pieces(&self.selected);
+        self.doc.vectors.release_pieces(&self.selected);
         self.adjust_piece = false;
     }
 
     pub(crate) fn select_piece(&mut self) {
-        self.selected = self.doc.with_their_pieces(&self.selected);
+        self.selected = self.doc.vectors.with_their_pieces(&self.selected);
     }
 
     /// Whether something selected can be taken apart.
@@ -81,6 +81,6 @@ impl App {
             return;
         }
         self.checkpoint();
-        self.doc.take_apart(&mut self.selected, &chosen, deep, own_layers);
+        self.doc.shape_groups_mut().take_apart(&mut self.selected, &chosen, deep, own_layers);
     }
 }

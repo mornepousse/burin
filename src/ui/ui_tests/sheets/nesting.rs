@@ -54,7 +54,7 @@ fn nesting_and_spacing_count_a_piece_once() {
         let c = [x, 3.0];
         let id = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle(c, 0.1))], Prim::Circle { c, r: 0.1 });
         let piece = h.state().doc.vectors.iter().find(|v| v.id == outline).unwrap().piece;
-        h.state_mut().doc.put_in_piece(&[id], piece);
+        h.state_mut().doc.vectors.put_in_piece(&[id], piece);
         id
     };
     let (two, three) = (add(&mut h, 3.2), add(&mut h, 3.8));

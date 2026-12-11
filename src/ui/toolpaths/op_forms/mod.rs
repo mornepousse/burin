@@ -140,7 +140,7 @@ impl App {
                         open = !open;
                     }
                     if icon_button(ui, Icon::Similar, crate::i18n::tr("Select similar shapes"), some, false).clicked() {
-                        let tol = self.doc.default_similar_tolerance();
+                        let tol = self.doc.job.similar_tolerance();
                         self.select_similar(tol);
                     }
                 });
@@ -156,7 +156,7 @@ impl App {
     /// The groups of shapes alike on the sheet, each a line to pick.
     fn shape_group_lines(&mut self, ui: &mut Ui, unit: &str) {
         note(ui, crate::i18n::tr("Click a line to pick its shapes; with Shift or Ctrl, to add or take them away."));
-        let groups = self.doc.similar_groups(self.doc.default_similar_tolerance(), false);
+        let groups = self.doc.vectors.similar_groups(self.doc.sight(), self.doc.job.similar_tolerance(), None);
         if groups.is_empty() {
             note(ui, crate::i18n::tr("Nothing drawn yet."));
         }

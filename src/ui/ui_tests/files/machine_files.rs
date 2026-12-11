@@ -243,7 +243,7 @@ fn one_piece_is_cut_alone_and_the_project_stays_as_it_was() {
     h.state_mut().translate_selected(4.0, 0.0);
     h.state_mut().recalculate_all();
     h.run();
-    let rows = h.state().doc.pieces();
+    let rows = h.state().doc.pieces().rows();
     let (first, second) = (rows[0].id, rows[1].id);
     let across = |moves: &[toolpath::Move]| {
         let cut: Vec<f64> = moves.iter().filter(|m| m.p[2] < -1e-9).map(|m| m.p[0]).collect();
@@ -272,13 +272,13 @@ fn one_piece_is_cut_alone_and_the_project_stays_as_it_was() {
 #[test]
 fn the_save_form_can_choose_one_piece() {
     let (mut h, _, _, _) = cut_piece();
-    let first = h.state().doc.pieces()[0].id;
+    let first = h.state().doc.pieces().rows()[0].id;
     h.state_mut().right = RightMode::Save;
     h.run();
     h.state_mut().save_piece = Some(first);
     h.run();
     // A piece that's gone isn't kept as the choice.
-    h.state_mut().selected = h.state().doc.pieces()[0].shapes.clone();
+    h.state_mut().selected = h.state().doc.pieces().rows()[0].shapes.clone();
     h.state_mut().release_piece();
     h.run();
     assert_eq!(h.state().save_piece, None);

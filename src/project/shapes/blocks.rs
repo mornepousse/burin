@@ -1,7 +1,8 @@
 //! What moves as one when shapes are lined up, spaced or nested.
 
+use super::Shapes;
 use crate::geometry::geom::{self, P};
-use crate::project::{Doc, Vector};
+use crate::project::Vector;
 
 /// Shapes that move as one, with the box around them.
 pub struct Block {
@@ -10,10 +11,10 @@ pub struct Block {
     pub hi: P,
 }
 
-impl Doc {
+impl Shapes {
     /// Copies of these shapes, in this order.
-    pub fn shapes_in_order(&self, ids: &[u64]) -> Vec<Vector> {
-        ids.iter().filter_map(|id| self.vectors.iter().find(|v| v.id == *id).cloned()).collect()
+    pub fn in_order(&self, ids: &[u64]) -> Vec<Vector> {
+        ids.iter().filter_map(|id| self.iter().find(|v| v.id == *id).cloned()).collect()
     }
 
     /// What these shapes move as: each on its own, but a whole piece only once, by the box around
@@ -27,11 +28,11 @@ impl Doc {
                 Some(piece) if done.contains(&piece) => continue,
                 Some(piece) => {
                     done.push(piece);
-                    self.vectors.iter().filter(|o| o.piece == Some(piece)).map(|o| o.id).collect()
+                    self.iter().filter(|o| o.piece == Some(piece)).map(|o| o.id).collect()
                 }
                 None => vec![v.id],
             };
-            let lines = self.vectors.iter().filter(|o| ids.contains(&o.id)).flat_map(|o| o.paths.iter());
+            let lines = self.iter().filter(|o| ids.contains(&o.id)).flat_map(|o| o.paths.iter());
             if let Some((lo, hi)) = geom::bbox(lines) {
                 blocks.push(Block { ids, lo, hi });
             }

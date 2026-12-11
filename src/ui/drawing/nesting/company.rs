@@ -109,14 +109,14 @@ impl App {
 
     /// Moves a part, and what goes along with it.
     pub(super) fn shift_part(&mut self, ids: &[u64], company: &Company, dx: f64, dy: f64) {
-        self.doc.translate_ids(ids, dx, dy);
+        self.doc.vectors.translate(ids, dx, dy);
         let (comps, others) = company.of(ids);
         for c in comps {
             crate::ui::model::modeltools::shift_component(&mut self.doc.components[c], [dx, dy]);
             self.model_dirty = true;
         }
         let (ox, oy) = if self.doc.job.flip_around_y { (-dx, dy) } else { (dx, -dy) };
-        self.doc.translate_ids(&others, ox, oy);
+        self.doc.vectors.translate(&others, ox, oy);
     }
 
     /// Turns a part, and what goes along with it.

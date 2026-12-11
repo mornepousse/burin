@@ -31,7 +31,7 @@ impl App {
             return 0;
         }
         self.checkpoint();
-        let changed = self.doc.resize_each(&self.selected, d, w, h, anchor, in_proportion);
+        let changed = self.doc.vectors.resize_each(&self.selected, d, w, h, anchor, in_proportion);
         self.status = tn!(changed, "Changed {changed} shape.", "Changed {changed} shapes.");
         changed
     }
@@ -39,7 +39,7 @@ impl App {
     /// Toolpaths stay as they are until Recalculate is pressed: this only notes which are out of date,
     /// once the change is over, and says so.
     pub(crate) fn note_changed_shapes(&mut self) {
-        self.doc.tidy_pieces();
+        self.doc.pieces_mut().tidy();
         let dragging = !matches!(self.view2d.drag, crate::ui::drawing::types::Drag::None);
         if dragging || self.nudging || self.recalc.is_some() {
             return;
@@ -113,7 +113,7 @@ mod tests {
             hole(&mut a, [1.0 + i as f64, 1.0], 0.16);
         }
         hole(&mut a, [1.0, 3.0], 0.25);
-        let groups = a.doc.similar_groups(0.005, false);
+        let groups = a.doc.vectors.similar_groups(a.doc.sight(), 0.005, None);
         assert_eq!(groups.len(), 2);
         assert_eq!(groups[0].ids.len(), 4);
         assert!(groups[0].class.describe("inches").contains("0.16"));

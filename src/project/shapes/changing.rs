@@ -1,25 +1,27 @@
 //! Moving shapes, closing them, and putting several together.
 
+use super::Shapes;
 use crate::geometry::geom::{self, BoolOp, Path, P};
-use crate::project::{Doc, Prim, Vector};
+use crate::project::{Prim, Vector};
 
-impl Doc {
-    pub fn translate_ids(&mut self, ids: &[u64], dx: f64, dy: f64) {
-        for v in self.vectors.iter_mut().filter(|v| ids.contains(&v.id)) {
+impl Shapes {
+    /// Moves these shapes.
+    pub fn translate(&mut self, ids: &[u64], dx: f64, dy: f64) {
+        for v in self.iter_mut().filter(|v| ids.contains(&v.id)) {
             v.shift(dx, dy);
         }
     }
 
     /// Turns, mirrors, stretches or moves these shapes: each stays what it was drawn as.
-    pub fn place_shapes(&mut self, ids: &[u64], f: impl Fn(P) -> P) {
-        for v in self.vectors.iter_mut().filter(|v| ids.contains(&v.id)) {
+    pub fn place(&mut self, ids: &[u64], f: impl Fn(P) -> P) {
+        for v in self.iter_mut().filter(|v| ids.contains(&v.id)) {
             v.place(&f);
         }
     }
 
     /// Closes the open lines of these shapes.
-    pub fn close_shapes(&mut self, ids: &[u64]) {
-        for v in self.vectors.iter_mut().filter(|v| ids.contains(&v.id)) {
+    pub fn close(&mut self, ids: &[u64]) {
+        for v in self.iter_mut().filter(|v| ids.contains(&v.id)) {
             // Only what was open changes.
             let open: Vec<&mut Path> = v.paths.iter_mut().filter(|p| !p.closed && p.pts.len() >= 3).collect();
             if !open.is_empty() {

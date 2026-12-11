@@ -153,7 +153,7 @@ impl App {
             self.doc.vectors.extend_from_slice(one);
             // A copy of a piece is a piece of its own, and a text on a curve follows its copy's.
             let pairs: Vec<(u64, u64)> = chosen.iter().zip(one).map(|(v, copy)| (v.id, copy.id)).collect();
-            self.doc.sort_out_copied_pieces(&pairs.iter().map(|p| p.1).collect::<Vec<_>>());
+            self.doc.pieces_mut().sort_out_copies(&pairs.iter().map(|p| p.1).collect::<Vec<_>>());
             self.doc.join_copies_to_toolpaths(&pairs);
         }
         if !add_rules_for(&mut self.doc, new_rules, &new_ids) {
@@ -186,7 +186,7 @@ impl App {
         data: &CopyData,
         count: usize,
     ) -> Result<(Vec<Vector>, Vec<crate::formula::Context>), String> {
-        let base = self.doc.formula_context();
+        let base = self.doc.variables.context(&self.doc.job);
         // The shapes' size, for a step given as the space between copies.
         let size = self.selected_bbox().map_or([0.0, 0.0], |(lo, hi)| [hi[0] - lo[0], hi[1] - lo[1]]);
         let cols = f.cols.max(1);
@@ -223,7 +223,7 @@ impl App {
         // Each shape of it, those inside groups too, where the group is now: shapes drawn with
         // sums worked out with this copy's values, texts filled from its line of data and its
         // variables.
-        self.doc.work_out_sums(&mut c, context)?;
+        self.doc.shape_formulas.work_out(&mut c, &self.doc.job, context)?;
         let mut refilled = false;
         c.each_mut(&mut |m: &mut Vector| {
             let Some(words) = m.words() else { return };
@@ -260,8 +260,7 @@ impl App {
             let mut map: std::collections::HashMap<u64, u64> = std::collections::HashMap::new();
             for (c, v) in chunk.iter_mut().zip(chosen) {
                 c.each_mut(&mut |m: &mut Vector| {
-                    m.id = self.doc.next_id;
-                    self.doc.next_id += 1;
+                    m.id = self.doc.next_id.take();
                     m.sheet = self.doc.active_sheet;
                 });
                 map.insert(v.id, c.id);

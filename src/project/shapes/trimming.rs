@@ -1,8 +1,9 @@
 //! Trimming: the stretch of a line between its crossings with other lines is taken away.
 
+use super::Shapes;
 use crate::geometry::geom::{self, lerp, segment_cross, Path, P};
 use crate::project::constraints::{round_shape, TrimEnd};
-use crate::project::{Doc, Elem, Prim};
+use crate::project::{Elem, Prim, Sight, Vector};
 
 /// The line a trim works on and where it is crossed.
 pub struct TrimTarget {
@@ -16,6 +17,67 @@ pub struct TrimTarget {
 }
 
 impl TrimTarget {
+    /// The line nearest `at` (within `reach`) and where the other lines cross it: what a trim there
+    /// works from. `None` when no line is that near.
+    pub fn at(shapes: &[Vector], sight: Sight, at: P, reach: f64) -> Option<TrimTarget> {
+        let (vi, pi, si) = nearest_segment(shapes, sight, at, reach)?;
+        let path = shapes[vi].paths[pi].clone();
+        let others = lines_around(shapes, sight, vi, pi);
+        let segs: Vec<(P, P)> = path.segments().collect();
+        // Position along the line of every crossing, as segment index plus fraction.
+        let mut crossings: Vec<(f64, Elem)> = Vec::new();
+        for (i, (a, b)) in segs.iter().enumerate() {
+            for (c, d, e) in &others {
+                if let Some(t) = segment_cross(*a, *b, *c, *d) {
+                    crossings.push((i as f64 + t, *e));
+                }
+            }
+        }
+        crossings.sort_by(|x, y| x.0.total_cmp(&y.0));
+        let mut cuts: Vec<f64> = crossings.iter().map(|c| c.0).collect();
+        cuts.dedup_by(|x, y| (*x - *y).abs() < geom::SAME);
+        let (sa, sb) = segs[si];
+        let along_seg = {
+            let (dx, dy) = (sb[0] - sa[0], sb[1] - sa[1]);
+            ((at[0] - sa[0]) * dx + (at[1] - sa[1]) * dy) / (dx * dx + dy * dy).max(geom::NIL)
+        };
+        let click = si as f64 + along_seg.clamp(0.0, 1.0);
+        Some(TrimTarget { vi, pi, closed: path.closed, segs, crossings, cuts, click })
+    }
+
+    /// What the trim would take away, to show before the click: the stretch of line between
+    /// the crossings either side (the whole line when nothing crosses it), and the point on the line.
+    pub fn preview(&self) -> (Vec<P>, P, bool) {
+        let total = self.segs.len() as f64;
+        let on = self.point_at(self.click);
+        if self.cuts.is_empty() {
+            let mut whole: Vec<P> = self.segs.iter().map(|s| s.0).collect();
+            if let Some(last) = self.segs.last() {
+                whole.push(last.1);
+            }
+            return (whole, on, false);
+        }
+        let (from, to) = if self.closed {
+            // With no cuts it returned just above.
+            let before = self.cuts.iter().rev().find(|c| **c <= self.click).copied().unwrap_or(*self.cuts.last().unwrap() - total);
+            let after = self.cuts.iter().find(|c| **c > self.click).copied().unwrap_or(self.cuts[0] + total);
+            (before, after)
+        } else {
+            (
+                self.cuts.iter().rev().find(|c| **c <= self.click).copied().unwrap_or(0.0),
+                self.cuts.iter().find(|c| **c > self.click).copied().unwrap_or(total),
+            )
+        };
+        let mut pts = vec![self.point_at(from.rem_euclid(total))];
+        let mut k = from.floor() + 1.0;
+        while k < to {
+            pts.push(self.point_at(k.rem_euclid(total)));
+            k += 1.0;
+        }
+        pts.push(self.point_at(if self.closed { to.rem_euclid(total) } else { to }));
+        (pts, on, true)
+    }
+
     fn point_at(&self, pos: f64) -> P {
         let i = (pos.floor().max(0.0) as usize).min(self.segs.len() - 1);
         lerp(self.segs[i].0, self.segs[i].1, pos - i as f64)
@@ -94,133 +156,69 @@ impl TrimTarget {
     }
 
     /// Takes the whole line away.
-    pub fn delete(&self, doc: &mut Doc) {
-        doc.vectors[self.vi].paths.remove(self.pi);
-        if doc.vectors[self.vi].paths.is_empty() {
-            doc.vectors.remove(self.vi);
+    pub fn delete(&self, shapes: &mut Shapes) {
+        shapes[self.vi].paths.remove(self.pi);
+        if shapes[self.vi].paths.is_empty() {
+            shapes.remove(self.vi);
         }
     }
 
     /// Takes the stretch away, the rest of the line staying as open lines of the same shape. The
     /// new ends that other shapes cut.
-    pub fn trim(&self, doc: &mut Doc) -> Vec<TrimEnd> {
+    pub fn trim(&self, shapes: &mut Shapes) -> Vec<TrimEnd> {
         let (kept, ends_made) = self.kept_pieces();
-        let ends = self.ends_to_attach(&ends_made, doc.vectors[self.vi].id);
-        let v = &mut doc.vectors[self.vi];
+        let ends = self.ends_to_attach(&ends_made, shapes[self.vi].id);
+        let v = &mut shapes[self.vi];
         v.prim = Prim::Free;
         v.paths.remove(self.pi);
         for pts in kept {
             v.paths.push(Path::open(pts));
         }
         if v.paths.is_empty() {
-            doc.vectors.remove(self.vi);
+            shapes.remove(self.vi);
         }
         ends
     }
 }
 
-impl Doc {
-    /// The line nearest `at` (within `reach`) and where the other lines cross it: what a trim there
-    /// works from. `None` when no line is that near.
-    pub fn trim_target(&self, at: P, reach: f64) -> Option<TrimTarget> {
-        let (vi, pi, si) = self.nearest_segment(at, reach)?;
-        let path = self.vectors[vi].paths[pi].clone();
-        let others = self.lines_around(vi, pi);
-        let segs: Vec<(P, P)> = path.segments().collect();
-        // Position along the line of every crossing, as segment index plus fraction.
-        let mut crossings: Vec<(f64, Elem)> = Vec::new();
-        for (i, (a, b)) in segs.iter().enumerate() {
-            for (c, d, e) in &others {
-                if let Some(t) = segment_cross(*a, *b, *c, *d) {
-                    crossings.push((i as f64 + t, *e));
+/// The stretch of line nearest `at` within `reach`: its shape, its path and its number along the path.
+fn nearest_segment(shapes: &[Vector], sight: Sight, at: P, reach: f64) -> Option<(usize, usize, usize)> {
+    let mut best: Option<(f64, usize, usize, usize)> = None;
+    // Only what can be seen and picked: lines on hidden layers or other sheets neither get cut
+    // nor cut others.
+    for (vi, v) in shapes.iter().enumerate() {
+        if !sight.can_pick(v) {
+            continue;
+        }
+        for (pi, path) in v.paths.iter().enumerate() {
+            for (si, (a, b)) in path.segments().enumerate() {
+                let d = geom::dist2_seg(at, a, b);
+                if d <= reach * reach && best.is_none_or(|x| d < x.0) {
+                    best = Some((d, vi, pi, si));
                 }
             }
         }
-        crossings.sort_by(|x, y| x.0.total_cmp(&y.0));
-        let mut cuts: Vec<f64> = crossings.iter().map(|c| c.0).collect();
-        cuts.dedup_by(|x, y| (*x - *y).abs() < geom::SAME);
-        let (sa, sb) = segs[si];
-        let along_seg = {
-            let (dx, dy) = (sb[0] - sa[0], sb[1] - sa[1]);
-            ((at[0] - sa[0]) * dx + (at[1] - sa[1]) * dy) / (dx * dx + dy * dy).max(geom::NIL)
-        };
-        let click = si as f64 + along_seg.clamp(0.0, 1.0);
-        Some(TrimTarget { vi, pi, closed: path.closed, segs, crossings, cuts, click })
     }
+    best.map(|(_, vi, pi, si)| (vi, pi, si))
+}
 
-    /// What a trim at `at` would take away, to show before the click: the stretch of line between
-    /// the crossings either side (the whole line when nothing crosses it), and the point on the line.
-    pub fn trim_preview(&self, at: P, reach: f64) -> Option<(Vec<P>, P, bool)> {
-        let t = self.trim_target(at, reach)?;
-        let total = t.segs.len() as f64;
-        let on = t.point_at(t.click);
-        if t.cuts.is_empty() {
-            let mut whole: Vec<P> = t.segs.iter().map(|s| s.0).collect();
-            if let Some(last) = t.segs.last() {
-                whole.push(last.1);
-            }
-            return Some((whole, on, false));
+/// Every other line, with what a rule would call it.
+fn lines_around(shapes: &[Vector], sight: Sight, vi: usize, pi: usize) -> Vec<(P, P, Elem)> {
+    let mut others: Vec<(P, P, Elem)> = Vec::new();
+    for (ovi, v) in shapes.iter().enumerate() {
+        if !sight.shows(v) {
+            continue;
         }
-        let (from, to) = if t.closed {
-            // With no cuts it returned just above.
-            let before = t.cuts.iter().rev().find(|c| **c <= t.click).copied().unwrap_or(*t.cuts.last().unwrap() - total);
-            let after = t.cuts.iter().find(|c| **c > t.click).copied().unwrap_or(t.cuts[0] + total);
-            (before, after)
-        } else {
-            (
-                t.cuts.iter().rev().find(|c| **c <= t.click).copied().unwrap_or(0.0),
-                t.cuts.iter().find(|c| **c > t.click).copied().unwrap_or(total),
-            )
-        };
-        let mut pts = vec![t.point_at(from.rem_euclid(total))];
-        let mut k = from.floor() + 1.0;
-        while k < to {
-            pts.push(t.point_at(k.rem_euclid(total)));
-            k += 1.0;
-        }
-        pts.push(t.point_at(if t.closed { to.rem_euclid(total) } else { to }));
-        Some((pts, on, true))
-    }
-
-    /// The stretch of line nearest `at` within `reach`: its shape, its path and its number along the path.
-    fn nearest_segment(&self, at: P, reach: f64) -> Option<(usize, usize, usize)> {
-        let mut best: Option<(f64, usize, usize, usize)> = None;
-        // Only what can be seen and picked: lines on hidden layers or other sheets neither get cut
-        // nor cut others.
-        for (vi, v) in self.vectors.iter().enumerate() {
-            if !self.sight().can_pick(v) {
+        let whole = round_shape(v).is_some();
+        for (opi, p) in v.paths.iter().enumerate() {
+            if ovi == vi && opi == pi {
                 continue;
             }
-            for (pi, path) in v.paths.iter().enumerate() {
-                for (si, (a, b)) in path.segments().enumerate() {
-                    let d = geom::dist2_seg(at, a, b);
-                    if d <= reach * reach && best.is_none_or(|x| d < x.0) {
-                        best = Some((d, vi, pi, si));
-                    }
-                }
+            for (osi, (c, d)) in p.segments().enumerate() {
+                let e = if whole { Elem::Round { v: v.id } } else { Elem::Seg { v: v.id, path: opi, seg: osi } };
+                others.push((c, d, e));
             }
         }
-        best.map(|(_, vi, pi, si)| (vi, pi, si))
     }
-
-    /// Every other line, with what a rule would call it.
-    fn lines_around(&self, vi: usize, pi: usize) -> Vec<(P, P, Elem)> {
-        let mut others: Vec<(P, P, Elem)> = Vec::new();
-        for (ovi, v) in self.vectors.iter().enumerate() {
-            if !self.sight().shows(v) {
-                continue;
-            }
-            let whole = round_shape(v).is_some();
-            for (opi, p) in v.paths.iter().enumerate() {
-                if ovi == vi && opi == pi {
-                    continue;
-                }
-                for (osi, (c, d)) in p.segments().enumerate() {
-                    let e = if whole { Elem::Round { v: v.id } } else { Elem::Seg { v: v.id, path: opi, seg: osi } };
-                    others.push((c, d, e));
-                }
-            }
-        }
-        others
-    }
+    others
 }

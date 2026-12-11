@@ -75,7 +75,7 @@ impl Constraint {
     /// What a rule ties, in words: "Rectangle 1, side 2 · Circle 1, centre".
     pub fn targets(&self, doc: &Doc) -> String {
         let part = |e: &Elem| -> String {
-            let shape = doc.shape_label(e.vector());
+            let shape = doc.vectors.label(e.vector());
             match e {
                 Elem::Node { node, .. } => tf!("{}, point {}", shape, node + 1),
                 Elem::Seg { seg, .. } => {

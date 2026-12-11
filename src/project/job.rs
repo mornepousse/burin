@@ -113,6 +113,12 @@ impl Job {
         o
     }
 
+    /// How near sizes must be for shapes to be alike when nothing was typed: a tenth of a percent
+    /// of the job.
+    pub fn similar_tolerance(&self) -> f64 {
+        self.width.max(self.height) * 1e-3
+    }
+
     /// Where a place on one face of the job is on its other face.
     pub fn through(&self, p: P) -> P {
         if self.flip_around_y {

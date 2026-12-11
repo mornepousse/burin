@@ -116,7 +116,7 @@ pub(super) fn variables(app: &mut App) {
     app.load_sample();
     app.view3d = false;
     app.doc.variables =
-        vec![formula::Variable { name: "thick".into(), value: 0.75 }, formula::Variable { name: "tab_len".into(), value: 0.5 }];
+        vec![formula::Variable { name: "thick".into(), value: 0.75 }, formula::Variable { name: "tab_len".into(), value: 0.5 }].into();
     app.open_variables();
 }
 

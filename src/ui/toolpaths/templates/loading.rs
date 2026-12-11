@@ -89,7 +89,7 @@ impl App {
     pub(super) fn add_template_items_here(&mut self, items: Vec<Item>, prefix: Option<&str>) {
         self.checkpoint();
         let count = items.len();
-        let lines = self.doc.current_paths();
+        let lines = self.doc.vectors.current_paths();
         for item in items {
             let layer_at = |name: &String| self.doc.layers.iter().position(|l| l.name == *name);
             let mut op = item.op;
@@ -110,7 +110,7 @@ impl App {
                     f.layers = item.selector_layers.iter().filter_map(layer_at).collect();
                 }
             }
-            op.source = op.selector.as_ref().map_or(Vec::new(), |f| self.doc.filter_ids(f, op.tool.dia));
+            op.source = op.selector.as_ref().map_or(Vec::new(), |f| self.doc.vectors.filter_ids(f, op.tool.dia, self.doc.sight()));
             op.paths = op.source.iter().filter_map(|id| lines.get(id)).flatten().cloned().collect();
             let color = self.doc.toolpaths.next_colour();
             self.doc.toolpaths.push(Toolpath {

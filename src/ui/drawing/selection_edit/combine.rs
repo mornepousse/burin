@@ -33,9 +33,9 @@ impl App {
         }
         self.checkpoint();
         let sel = std::mem::take(&mut self.selected);
-        let piece = self.doc.shared_piece(&sel);
+        let piece = self.doc.vectors.shared_piece(&sel);
         self.doc.vectors.retain(|v| !sel.contains(&v.id));
         self.selected = vec![self.doc.add_vector(result, Prim::Free)];
-        self.doc.put_in_piece(&self.selected.clone(), piece);
+        self.doc.vectors.put_in_piece(&self.selected.clone(), piece);
     }
 }

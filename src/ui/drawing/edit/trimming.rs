@@ -1,6 +1,7 @@
 //! Trimming: the stretch of a line between its crossings with other lines is taken away.
 
 use crate::geom::P;
+use crate::project::shapes::TrimTarget;
 use crate::ui::app::*;
 
 impl App {
@@ -12,16 +13,16 @@ impl App {
     }
 
     fn trim_inner(&mut self, at: P, reach: f64, delete_whole: bool) -> bool {
-        let Some(t) = self.doc.trim_target(at, reach) else { return false };
+        let Some(t) = TrimTarget::at(&self.doc.vectors, self.doc.sight(), at, reach) else { return false };
         if !delete_whole && !t.is_crossed() {
             self.status = crate::i18n::tr("That line doesn't cross anything. Hold Shift and click to delete it.").into();
             return false;
         }
         self.checkpoint();
         if delete_whole {
-            t.delete(&mut self.doc);
+            t.delete(&mut self.doc.vectors);
         } else {
-            self.trim_ends = t.trim(&mut self.doc);
+            self.trim_ends = t.trim(&mut self.doc.vectors);
         }
         self.selected.retain(|s| self.doc.vectors.iter().any(|v| v.id == *s));
         true

@@ -64,7 +64,7 @@ impl App {
         });
         // The selection follows the filters as they change, once there is one to follow.
         if f != before && (f.open || f.closed) {
-            self.selected = self.doc.filter_ids(&f, tool_dia);
+            self.selected = self.doc.vectors.filter_ids(&f, tool_dia, self.doc.sight());
         }
         if close {
             if let RightMode::Op { op, .. } = &mut self.right {

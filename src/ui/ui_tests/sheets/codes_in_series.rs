@@ -98,7 +98,7 @@ fn a_code_reads_back_after_all_that() {
 
     // Then the last of them, on plates.
     let last = a.doc.vectors.pop().unwrap();
-    a.doc.vectors = vec![last];
+    a.doc.vectors = vec![last].into();
     a.selected = vec![a.doc.vectors[0].id];
     a.open_plates();
     let mut f = a.plates.take().unwrap();

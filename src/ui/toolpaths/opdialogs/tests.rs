@@ -39,7 +39,7 @@ fn filters_choose_shapes_by_kind_size_and_layer() {
     let line = a.doc.add_vector(vec![Path::open(vec![[0.0, 0.0], [1.0, 1.0]])], Prim::Free);
     a.doc.active_layer = 0;
     let base = VectorFilter { closed: false, open: false, ..VectorFilter::default() };
-    let check = |a: &App, f: &VectorFilter, want: &[u64]| assert_eq!(a.doc.filter_ids(f, 0.25), want, "{f:?}");
+    let check = |a: &App, f: &VectorFilter, want: &[u64]| assert_eq!(a.doc.vectors.filter_ids(f, 0.25, a.doc.sight()), want, "{f:?}");
     check(&a, &base, &[]);
     check(&a, &VectorFilter { open: true, ..base.clone() }, &[line]);
     check(&a, &VectorFilter { closed: true, ..base.clone() }, &[hole, big, plate]);

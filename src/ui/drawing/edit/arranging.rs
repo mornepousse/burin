@@ -8,16 +8,16 @@ use crate::ui::drawing::types::Edge;
 
 impl App {
     pub(in crate::ui::drawing) fn selection_in_click_order(&self) -> Vec<Vector> {
-        self.doc.shapes_in_order(&self.selected)
+        self.doc.vectors.in_order(&self.selected)
     }
 
     /// What these shapes move as (`Doc::blocks`), each alone when adjusting within a piece.
     pub(in crate::ui::drawing) fn blocks(&self, items: &[Vector], within: Option<u64>) -> Vec<Block> {
-        self.doc.blocks(items, within, self.adjust_piece)
+        self.doc.vectors.blocks(items, within, self.adjust_piece)
     }
 
     fn blocks_to_align(&self, items: &[Vector], together: bool) -> Vec<Block> {
-        self.doc.blocks_to_align(items, together, self.adjust_piece)
+        self.doc.vectors.blocks_to_align(items, together, self.adjust_piece)
     }
 
     /// Mirrors about the selection's own centre, the job's centre, or one of its edges.
@@ -91,7 +91,7 @@ impl App {
         for Block { ids, lo, hi } in self.blocks_to_align(&items, together) {
             let dx = if x { c[0] - (lo[0] + hi[0]) / 2.0 } else { 0.0 };
             let dy = if y { c[1] - (lo[1] + hi[1]) / 2.0 } else { 0.0 };
-            self.doc.translate_ids(&ids, dx, dy);
+            self.doc.vectors.translate(&ids, dx, dy);
         }
     }
 
@@ -119,14 +119,14 @@ impl App {
                 (Edge::Bottom, true) => (0.0, tlo[1] - lo[1]),
                 (Edge::Bottom, false) => (0.0, tlo[1] - hi[1]),
             };
-            self.doc.translate_ids(&ids, dx, dy);
+            self.doc.vectors.translate(&ids, dx, dy);
         }
     }
 
     /// Spaces the selected shapes evenly between the outermost two.
     pub(crate) fn space_selection(&mut self, horizontal: bool) {
         // Shapes all in one piece are arranged inside it.
-        let within = self.doc.shared_piece(&self.selected);
+        let within = self.doc.vectors.shared_piece(&self.selected);
         let items = self.selection_in_click_order();
         let mut blocks = self.blocks(&items, within);
         if blocks.len() < 3 {
@@ -142,9 +142,9 @@ impl App {
         for (i, block) in blocks.iter().enumerate() {
             let shift = first + gap * i as f64 - (block.lo[axis] + block.hi[axis]) / 2.0;
             if horizontal {
-                self.doc.translate_ids(&block.ids, shift, 0.0);
+                self.doc.vectors.translate(&block.ids, shift, 0.0);
             } else {
-                self.doc.translate_ids(&block.ids, 0.0, shift);
+                self.doc.vectors.translate(&block.ids, 0.0, shift);
             }
         }
     }

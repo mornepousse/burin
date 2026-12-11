@@ -1,25 +1,38 @@
 //! Groups of shapes: putting shapes in one, and taking it apart.
 
-use crate::project::{shared_turn, Doc, Prim, Vector};
+use super::Shapes;
+use crate::project::toolpaths::Toolpaths;
+use crate::project::{shared_turn, Layer, NextId, Prim, Side, Vector};
 
-impl Doc {
+/// The groups of shapes, to change: what they hold, and what goes with it.
+pub struct ShapeGroupsMut<'a> {
+    pub(in crate::project) shapes: &'a mut Shapes,
+    pub(in crate::project) layers: &'a mut [Layer],
+    /// The toolpaths made from groups go on with what was in them.
+    pub(in crate::project) toolpaths: &'a mut Toolpaths,
+    pub(in crate::project) next_id: &'a mut NextId,
+    pub(in crate::project) active_layer: usize,
+    pub(in crate::project) side: Side,
+}
+
+impl ShapeGroupsMut<'_> {
     /// Puts these shapes in a new group, in this order. The group's number.
-    pub fn group(&mut self, chosen: &[u64]) -> u64 {
+    pub fn make(&mut self, chosen: &[u64]) -> u64 {
         let mut members = Vec::with_capacity(chosen.len());
         for id in chosen {
-            if let Some(at) = self.vectors.iter().position(|v| v.id == *id) {
-                members.push(self.vectors.remove(at));
+            if let Some(at) = self.shapes.iter().position(|v| v.id == *id) {
+                members.push(self.shapes.remove(at));
             }
         }
         // On the layer they share, or else on the active one; either way one that can be seen.
         let layer = if members.iter().all(|m| m.layer == members[0].layer) { members[0].layer } else { self.active_layer };
         self.show_layer(layer);
-        let id = self.new_id();
+        let id = self.next_id.take();
         let paths = members.iter().flat_map(|m| m.paths.iter().cloned()).collect();
         let construction = members.iter().all(|m| m.construction);
         let turn = shared_turn(members.iter());
         let piece = members[0].piece.filter(|p| members.iter().all(|m| m.piece == Some(*p)));
-        self.vectors.push(Vector {
+        self.shapes.push(Vector {
             id,
             paths,
             layer,
@@ -30,8 +43,8 @@ impl Doc {
             on_curve: None,
             turn,
             piece,
-            face: self.active_face,
-            sheet: self.active_sheet,
+            face: self.side.face,
+            sheet: self.side.sheet,
         });
         id
     }
@@ -42,31 +55,11 @@ impl Doc {
     pub fn take_apart(&mut self, selected: &mut Vec<u64>, groups: &[u64], deep: bool, own_layers: bool) {
         selected.retain(|id| !groups.contains(id));
         for id in groups {
-            if let Some(at) = self.vectors.iter().position(|v| v.id == *id) {
-                let group = self.vectors.remove(at);
+            if let Some(at) = self.shapes.iter().position(|v| v.id == *id) {
+                let group = self.shapes.remove(at);
                 let released = self.release(group, deep, own_layers);
                 selected.extend(released);
             }
-        }
-    }
-
-    /// Makes a piece of these shapes. Groups among them come apart first, so each shape can be chosen.
-    pub fn make_piece(&mut self, selected: &mut Vec<u64>) {
-        let groups: Vec<u64> = self.vectors.iter().filter(|v| selected.contains(&v.id) && v.is_group()).map(|v| v.id).collect();
-        self.take_apart(selected, &groups, true, true);
-        let name = self.next_piece_name();
-        let piece = self.new_id();
-        self.piece_names.insert(piece, name);
-        for v in self.vectors.iter_mut().filter(|v| selected.contains(&v.id)) {
-            v.piece = Some(piece);
-        }
-    }
-
-    /// The pieces these shapes are in come apart: their shapes stay, and no longer move together.
-    pub fn release_pieces(&mut self, selected: &[u64]) {
-        let ids = self.with_their_pieces(selected);
-        for v in self.vectors.iter_mut().filter(|v| ids.contains(&v.id)) {
-            v.piece = None;
         }
     }
 
@@ -79,7 +72,7 @@ impl Doc {
                 .paths
                 .iter()
                 .map(|p| Vector {
-                    id: self.new_id(),
+                    id: self.next_id.take(),
                     paths: vec![p.clone()],
                     layer: group.layer,
                     prim: Prim::Free,
@@ -101,18 +94,18 @@ impl Doc {
                 continue;
             }
             // A copy of a group holds shapes that go by the same names as the first one's.
-            if self.top_of(member.id).is_some() {
-                member.id = self.new_id();
+            if self.shapes.top_of(member.id).is_some() {
+                member.id = self.next_id.take();
             }
             if !own_layers || member.layer >= self.layers.len() {
                 member.layer = group.layer;
             }
             self.show_layer(member.layer);
             ids.push(member.id);
-            self.vectors.push(member);
+            self.shapes.push(member);
         }
         // A toolpath made from the group goes on with what was in it.
-        for t in &mut self.toolpaths {
+        for t in self.toolpaths.iter_mut() {
             if let Some(at) = t.op.source.iter().position(|s| *s == group.id) {
                 t.op.source.splice(at..=at, ids.iter().copied());
             }

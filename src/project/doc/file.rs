@@ -13,6 +13,14 @@ use serde::{Deserialize, Serialize};
 /// A project is marked with the oldest that can read it right.
 pub const FORMAT: u32 = 3;
 
+/// The oldest format that reads this project right.
+fn oldest_format(doc: &Doc) -> u32 {
+    if doc.vectors.iter().any(Vector::holds_a_code) {
+        return 3;
+    }
+    1 + u32::from(!doc.levels.is_empty() || doc.components.iter().any(|c| c.shaping.is_some() || c.face.is_some()))
+}
+
 /// Why a project's text couldn't be opened.
 #[derive(Debug, PartialEq)]
 pub enum Unreadable {
@@ -66,16 +74,8 @@ impl Doc {
     /// The project as its file holds it: the format and the Burin that wrote it first, then the
     /// project itself.
     pub fn to_text(&self) -> Result<String, String> {
-        serde_json::to_string(&WrittenProject { format: self.format(), written_by: env!("CARGO_PKG_VERSION"), doc: self })
+        serde_json::to_string(&WrittenProject { format: oldest_format(self), written_by: env!("CARGO_PKG_VERSION"), doc: self })
             .map_err(|e| e.to_string())
-    }
-
-    /// The oldest format that reads this project right.
-    fn format(&self) -> u32 {
-        if self.vectors.iter().any(Vector::holds_a_code) {
-            return 3;
-        }
-        1 + u32::from(!self.levels.is_empty() || self.components.iter().any(|c| c.shaping.is_some() || c.face.is_some()))
     }
 
     /// A project from its file's text, refused when a newer Burin wrote it in a newer format.
@@ -86,9 +86,7 @@ impl Doc {
         }
         serde_json::from_str(text).map_err(|_| Unreadable::NotAProject)
     }
-}
 
-impl Doc {
     /// Takes out the shapes whose numbers nothing could draw (a damaged file), and brings sizes
     /// of material past making back to what a machine holds: how many shapes went.
     pub fn leave_out_impossible(&mut self) -> usize {

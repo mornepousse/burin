@@ -326,7 +326,7 @@ mod tests {
         assert_eq!(tasks.len(), 1, "it follows the shape inside");
         assert_eq!(tasks[0].1.paths.len(), 1, "that one only");
         // Going back into it selects the group that holds it.
-        assert_eq!(a.doc.top_of(one), Some(a.selected[0]));
+        assert_eq!(a.doc.vectors.top_of(one), Some(a.selected[0]));
 
         // A toolpath made from a whole group goes on with what was in it.
         let group = a.selected[0];

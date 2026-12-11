@@ -415,9 +415,9 @@ pub(super) fn splitcomp(app: &mut App) {
 pub(super) fn texturesum(app: &mut App) {
     app.load_sample();
     app.view3d = false;
-    app.doc.variables = vec![formula::Variable { name: "grain".into(), value: 0.25 }];
+    app.doc.variables = vec![formula::Variable { name: "grain".into(), value: 0.25 }].into();
     app.start_op(cam::toolpath::OpKind::Texture);
-    let context = app.doc.formula_context();
+    let context = app.doc.variables.context(&app.doc.job);
     if let RightMode::Op { op, .. } = &mut app.right {
         op.formulas.texture_length = "{grain}*2".into();
         let _ = op.formulas.clone().apply(op, &context);
