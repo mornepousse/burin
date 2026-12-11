@@ -93,7 +93,7 @@ impl App {
         ui.columns(2, |cols| {
             let ui = &mut cols[0];
             heading(ui, Icon::Text, crate::i18n::tr("Language"));
-            let langs: Vec<crate::i18n::Lang> = crate::i18n::Lang::ALL.into_iter().collect();
+            let langs: Vec<crate::i18n::Lang> = crate::i18n::Lang::all().collect();
             let names: Vec<&str> = langs.iter().map(|l| l.name()).collect();
             let at = langs.iter().position(|l| *l == crate::i18n::language()).unwrap_or(0);
             if let Some(k) = pills(ui, &names, at) {

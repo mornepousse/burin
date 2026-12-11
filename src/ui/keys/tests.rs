@@ -30,10 +30,10 @@ fn the_file_keeps_changed_keys_and_the_language() {
     keys.set(Action::Group, Some(ctrl_shift(Key::K)));
     keys.set(Action::Save, None);
     keys.set(Action::TurnLeft, Some(plain(Key::F5)));
-    let text = to_text(Lang::French, keys);
+    let text = to_text(Lang::from_code("fr").unwrap(), keys);
     assert!(!text.contains("key.undo"), "only what changed: {text}");
     let read = from_text(&text);
-    assert_eq!(read.language, Some(Lang::French));
+    assert_eq!(read.language, Some(Lang::from_code("fr").unwrap()));
     assert_eq!(read.keys, keys);
 }
 
@@ -46,9 +46,9 @@ fn a_bad_line_in_the_file_changes_nothing() {
 
 #[test]
 fn keys_are_written_in_the_language() {
-    crate::set_language(Lang::French);
+    crate::set_language(Lang::from_code("fr").unwrap());
     assert_eq!(ctrl_shift(Key::U).text(), "Ctrl+Maj+U");
-    crate::set_language(Lang::English);
+    crate::set_language(Lang::english());
     assert_eq!(ctrl_shift(Key::U).text(), "Ctrl+Shift+U");
     assert_eq!(plain(Key::Num9).text(), "9");
 }

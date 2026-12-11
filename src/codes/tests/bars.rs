@@ -161,14 +161,14 @@ fn bar_codes_say_what_they_cannot_hold() {
     assert_eq!(refused(CodeKind::Code128, "été"), CodeError::Character(CodeKind::Code128, 'é'));
     assert_eq!(refused(CodeKind::Code128, &"a".repeat(81)), CodeError::TooLong);
     assert_eq!(refused(CodeKind::Code128, ""), CodeError::Empty);
-    crate::i18n::set_language_here(crate::i18n::Lang::French);
+    crate::i18n::set_language_here(crate::i18n::Lang::from_code("fr").unwrap());
     assert_eq!(
         refused(CodeKind::Code128, "été").text(),
         "Le Code 128 accepte les lettres sans accents, les chiffres et les signes courants, pas \"é\"."
     );
     assert_eq!(refused(CodeKind::UpcA, "1").text(), "UPC-A prend 11 chiffres, ou 12 avec le chiffre de contrôle : ici il y en a 1.");
     assert_eq!(refused(CodeKind::Ean8, "73513530").text(), "Le dernier chiffre, qui contrôle les autres, devrait être 7, pas 0.");
-    crate::i18n::set_language_here(crate::i18n::Lang::English);
+    crate::i18n::set_language_here(crate::i18n::Lang::english());
 }
 
 #[test]

@@ -168,9 +168,9 @@ fn contents_fit_a_qr_code() {
 
 #[test]
 fn every_reason_is_said() {
-    crate::i18n::set_language_here(crate::i18n::Lang::French);
+    crate::i18n::set_language_here(crate::i18n::Lang::from_code("fr").unwrap());
     assert_eq!(ContentError::Network.text(), "Il manque le nom du réseau.");
-    crate::i18n::set_language_here(crate::i18n::Lang::English);
+    crate::i18n::set_language_here(crate::i18n::Lang::english());
 }
 
 /// What is filled in for each copy goes through as it is written.

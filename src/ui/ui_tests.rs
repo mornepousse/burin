@@ -24,14 +24,14 @@ struct InFrench;
 
 impl InFrench {
     fn start() -> InFrench {
-        crate::set_language(crate::i18n::Lang::French);
+        crate::set_language(crate::i18n::Lang::from_code("fr").unwrap());
         InFrench
     }
 }
 
 impl Drop for InFrench {
     fn drop(&mut self) {
-        crate::set_language(crate::i18n::Lang::English);
+        crate::set_language(crate::i18n::Lang::english());
     }
 }
 

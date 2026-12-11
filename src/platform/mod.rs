@@ -5,7 +5,7 @@
 //! saved go to its downloads, work is done in turn instead of side by side, and time comes from the page.
 
 pub use file_dialog::FileDialog;
-pub(crate) use language::speaks_french;
+pub(crate) use language::computer_language;
 pub use web_time::{Instant, SystemTime, UNIX_EPOCH};
 
 use std::io;

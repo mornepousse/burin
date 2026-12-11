@@ -5,7 +5,7 @@ use crate::i18n::tr;
 
 /// What a report sent by the relay holds, as JSON: what kind, its title and text, which version.
 pub(super) fn relay_message(kind: &str, title: &str, text: &str) -> String {
-    let language = if crate::i18n::language() == crate::i18n::Lang::French { "fr" } else { "en" };
+    let language = crate::i18n::language().code();
     serde_json::json!({ "kind": kind, "title": title, "text": text, "version": env!("CARGO_PKG_VERSION"), "language": language })
         .to_string()
 }

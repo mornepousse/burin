@@ -5,14 +5,14 @@ use super::*;
 #[test]
 fn the_language_changes_at_once_from_the_preferences() {
     let _english_again = InFrench::start();
-    crate::set_language(crate::i18n::Lang::English);
+    crate::set_language(crate::i18n::Lang::english());
     let mut h = job_with_square([5.0, 5.0]);
     h.state_mut().prefs.open = true;
     h.run();
     h.get_by_label("Language");
     click(&mut h, "Français");
     h.run();
-    assert_eq!(crate::i18n::language(), crate::i18n::Lang::French);
+    assert_eq!(crate::i18n::language(), crate::i18n::Lang::from_code("fr").unwrap());
     h.get_by_label("Langue");
     h.get_by_label("Raccourcis clavier");
     click(&mut h, "English");

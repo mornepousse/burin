@@ -170,11 +170,7 @@ impl App {
 
 /// The dictionary for a language among those there are: the commonest country's first.
 fn fitting(found: &[(String, PathBuf)], language: Lang) -> Option<PathBuf> {
-    let wanted: &[&str] = match language {
-        Lang::French => &["fr_FR", "fr"],
-        Lang::English => &["en_US", "en_GB", "en"],
-    };
-    wanted.iter().find_map(|w| found.iter().find(|(n, _)| n.starts_with(w))).map(|(_, p)| p.clone())
+    language.dictionaries().iter().find_map(|w| found.iter().find(|(n, _)| n.starts_with(w))).map(|(_, p)| p.clone())
 }
 
 #[cfg(test)]
@@ -185,8 +181,9 @@ mod tests {
     fn the_dictionary_is_the_one_of_the_language() {
         let found: Vec<(String, PathBuf)> =
             ["de_DE", "en_GB", "en_US", "fr-moderne", "fr_FR"].map(|n| (n.to_string(), PathBuf::from(n))).into();
-        assert_eq!(fitting(&found, Lang::French), Some("fr_FR".into()));
-        assert_eq!(fitting(&found, Lang::English), Some("en_US".into()));
-        assert_eq!(fitting(&found[..1], Lang::French), None);
+        let french = Lang::from_code("fr").unwrap();
+        assert_eq!(fitting(&found, french), Some("fr_FR".into()));
+        assert_eq!(fitting(&found, Lang::english()), Some("en_US".into()));
+        assert_eq!(fitting(&found[..1], french), None);
     }
 }
