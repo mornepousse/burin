@@ -38,7 +38,8 @@ src/base/       languages, computer or browser, sums typed in boxes, spelling
 | `src/files/import/` | Files read in: DXF, SVG, PDF, circuit boards, 3D models, .crv3d projects | `dxfin/mod.rs` |
 | `src/files/export/` | Files written for other programs: SVG, DXF, EPS, AI, PDF, STL | `mod.rs` |
 | `src/project/` | The project: shapes, sheets, the drawing's rules and their solver, undo, the saved file; no window | `doc/mod.rs`, `vector.rs` |
-| `src/ui/` | The program: `App`, the window's frame, menus, widgets, settings | `app.rs`, then `mod.rs` |
+| `src/ui/` | The program: the window's frame, menus, widgets, settings | `mod.rs` |
+| `src/ui/app/` | `App` and the objects it is made of, a file each | `mod.rs`, then `work.rs` |
 | `src/ui/drawing/` | The 2D view, its mouse tools, the forms that make and change shapes | `canvas/mod.rs` |
 | `src/ui/toolpaths/` | The toolpath list and forms, working them out, the carve preview, tools, machines | `toolpath_ops.rs` |
 | `src/ui/model/` | The 3D view, the component list, shaping and sculpting | `view3d/mod.rs` |
@@ -67,10 +68,9 @@ the core is `crate::geom` in the program.
   `#[serde(default)]`. What is done to one subject is on that subject's type (`Shapes`, `Toolpaths`,
   `Variables`, `Sheets`, `Pieces`…), not on `Doc`, which hands them out: `doc.vectors` is a
   `Shapes`, `doc.sheets()` a `Sheets`.
-- **`App`** (ui/app.rs) is the program running: the `Doc`, the selection, the open window, the
-  tool in hand. Each subject's fields are in a struct of its own (`app.measure`,
-  `app.tool_list`…).
-- **Undo** (ui/files/project_io/history.rs and project/history.rs): call `app.checkpoint()` before a change; only what differs is kept.
+- **`App`** (ui/app/mod.rs) is the program running. It holds ten objects and no field of its own; see
+  "The objects of `App`" below.
+- **Undo** (ui/files/project_io/history.rs and project/history.rs): call `work.checkpoint()` before a change; only what differs is kept.
 - **From a drawing to a machine file**: the shapes chosen and the settings of the form make an
   `Op` → `generate` in `cam/toolpath/mod.rs` works out the moves (`Move`), with the files of
   `cam/toolpath/` for each kind of cut; it refuses heights and numbers no machine could run
@@ -86,6 +86,38 @@ the core is `crate::geom` in the program.
   and `base/i18n/` finds it in the language in use. The wordings are in `lang/`, a file per language built
   into the program (`lang/fr.po`); `base/i18n/list.rs` is the list of languages, the one place to add to.
 
+## The objects of `App`
+
+| Object | Field | What it owns |
+|---|---|---|
+| `Work` | `work` | The project (`doc`), its steps of undo, its file, its 3D model; what is chosen in it (`selection`); what there is to tell the person (`notices`) |
+| `DrawingBoard` | `drawing` | The 2D view, the tool in hand, the form on the left, the rules, guides and pictures |
+| `Clipboard` | `clipboard` | Copy and paste |
+| `ShapeForms` | `shape_forms` | What the forms that make and change shapes remember |
+| `ShapeWindows` | `shape_windows` | The windows about shapes: codes, plates, variables, spelling, clipart… |
+| `Model3d` | `model3d` | The 3D view, shaping and sculpting, the preview of the carving |
+| `Machining` | `machining` | The panel on the right, tools, machines, file formats, working toolpaths out |
+| `ProjectFiles` | `files` | Recent projects, templates, recovery, backups, importing, printing |
+| `HelpAndKeys` | `help` | Keys, preferences, the command search, help, reports |
+| `WindowLayout` | `layout` | Which screen, workspace, panels and views show |
+
+A method is on the object it is about, and is handed what else it needs, two other objects at the
+most:
+
+```rust
+impl DrawingBoard {
+    fn start_xform(&mut self, work: &Work, layout: &mut WindowLayout, kind: Xform) { … }
+}
+// from App:
+self.drawing.start_xform(&self.work, &mut self.layout, kind);
+```
+
+The signature says what it can change: `&Work` is read, `&mut WindowLayout` is changed, nothing else
+is touched. No object holds another. `Work` is handed nearly everywhere, so it knows no window and
+its fields are kept to a list by a test. What needs three other objects or more stays on `App`: the
+frame, the menus, the keys, undo, opening and closing a project. Most methods are still on `App`,
+and move as their subject is worked on.
+
 ## Where the tests are
 
 - Beside the code: a `mod tests` at the foot of a file tests that file, a tests.rs tests its folder.
@@ -98,6 +130,7 @@ the core is `crate::geom` in the program.
   numbers: none may stop Burin.
 - `src/ui/app_tests.rs` tests the program's state without clicking, and opens the sample
   project of every released version (`testdata/`).
+- `src/ui/app/for_tests.rs` has the few calls tests make on `App` that the program makes on its parts.
 - `src/ui/ui_tests/` clicks and drags in the real interface, one folder per subject;
   `src/ui/monkey/` does random things and checks that Burin never falls over.
 
@@ -106,7 +139,8 @@ the core is `crate::geom` in the program.
 1. Put the calculation in the core, as functions on plain values, with their tests beside them.
    Every file follows one order inside: see "How a file is laid out" in [CLAUDE.md](CLAUDE.md).
 2. Give it a state struct of its own in a new file under `src/ui/` (in its subject's folder when
-   there is one), named in that folder's `mod.rs`, and one field in `App`.
+   there is one), named in that folder's `mod.rs`, and one field in the object of `App` it belongs to
+   (a form or tool of the drawing in `DrawingBoard`, something about cutting in `Machining`…).
 3. Draw its panel there, through `tr`, with a French wording in `lang/fr.po` for every text and a picture for
    every choice (`icons/`).
 4. Start its menu entry in `menus/`, and its action in `keys/` so that Ctrl+K finds it.

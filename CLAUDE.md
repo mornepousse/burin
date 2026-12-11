@@ -32,8 +32,8 @@ states are in the `SCREENS` table (src/ui/states/mod.rs), each with a function o
   platform, sums), src/geometry/ (shapes, curves, fonts), src/model3d/ (3D model, solids), src/cam/
   (toolpaths, machine files, rates), src/files/ (files read in and written out), src/project/ (what a
   project is and what can be worked out about it: shapes, sheets, rules, undo, the saved file). The program:
-  src/main.rs and src/ui/ (the window and every `impl App` file), with sub-folders drawing/,
-  toolpaths/, model/ and files/; what the whole window leans on (`App`, menus, widgets,
+  src/main.rs and src/ui/ (the window and every `impl App` file), with sub-folders app/ (`App` and its
+  objects), drawing/, toolpaths/, model/ and files/; what the whole window leans on (menus, widgets,
   settings) stays in src/ui/ itself. A file that acts on `App` goes under src/ui/, whatever its
   subject.
 - A module's path is its file's path: src/cam/nest/rows.rs is `crate::cam::nest::rows`,
@@ -52,8 +52,13 @@ states are in the `SCREENS` table (src/ui/states/mod.rs), each with a function o
   So a guard that keeps tests from opening windows or starting programs belongs in the
   program, not the core: file dialogs are swapped for a silent one by `mod platform` in
   src/main.rs. Tests must never put a window on the person's screen.
-- `App` is already too big. A new feature adds one field to `App`, of its own state type, and
-  its calculation lives in the core without egui. What only reads or changes the project (`Doc`,
+- `App` (src/ui/app/) holds ten objects, each in the file named after it, and gets no field of its
+  own. A new feature adds one field, of its own state type, to the object it belongs to (never to `Work`
+  unless it is the project, the selection or a message), and its calculation lives in the core without
+  egui. A new method goes on that object and is handed what else it needs (`&Work`,
+  `&mut WindowLayout`…), two other objects at most; one that needs more goes on `App`. No object keeps
+  another, there is no struct that holds them all to be passed around, and `App` has no
+  forwarders: the few that tests need are in src/ui/app/for_tests.rs. What only reads or changes the project (`Doc`,
   its shapes, its rules) goes in src/project/, on the type it is about; the `App` method keeps
   the selection, the step of undo and what is said.
 - Structure changes (moving, splitting, renaming) change no behaviour: same windows, same
@@ -80,7 +85,7 @@ states are in the `SCREENS` table (src/ui/states/mod.rs), each with a function o
 - A type that matters has its own file, named after it, with its `impl` blocks and its fields
   kept private: `Passes` is in passes.rs. Only tiny types (a few values, no methods) share their
   folder's types.rs. Never a type in one file and its methods in another, except a very big one
-  (`App`, `Doc`) whose `impl` blocks are spread by subject.
+  (`App` and the objects it holds, `Doc`) whose `impl` blocks are spread by subject.
 - Free functions go one file per subject, with a name that says it: no utils.rs, no helpers.rs.
 - A file that has types of its own and passes about 250 lines, or any file past 500, becomes a
   folder: its way in in mod.rs, the rest by type and by subject, the tests in tests.rs or tests/.
