@@ -62,13 +62,21 @@ pub(super) fn paint_selection_handles(board: &DrawingBoard, work: &Work, frame: 
     }
     if matches!(board.view2d.drag, Drag::Move { .. } | Drag::Rotate { .. } | Drag::Scale { .. }) {
         if let Some(at) = ui.ctx().pointer_latest_pos() {
-            let shown = if board.typed.is_empty() { crate::i18n::tr("Type a value, then Enter").to_string() } else { board.typed.clone() };
+            let shown = if board.view2d.typed.is_empty() {
+                crate::i18n::tr("Type a value, then Enter").to_string()
+            } else {
+                board.view2d.typed.clone()
+            };
             let r = painter.text(at + vec2(16.0, 18.0), egui::Align2::LEFT_TOP, shown, egui::FontId::proportional(12.5), theme::TEXT());
             painter.rect_filled(r.expand(4.0), 4.0, theme::CARD());
             painter.text(
                 at + vec2(16.0, 18.0),
                 egui::Align2::LEFT_TOP,
-                if board.typed.is_empty() { crate::i18n::tr("Type a value, then Enter").to_string() } else { board.typed.clone() },
+                if board.view2d.typed.is_empty() {
+                    crate::i18n::tr("Type a value, then Enter").to_string()
+                } else {
+                    board.view2d.typed.clone()
+                },
                 egui::FontId::proportional(12.5),
                 theme::TEXT(),
             );

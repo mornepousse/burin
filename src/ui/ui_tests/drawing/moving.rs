@@ -65,7 +65,7 @@ fn arrows_need_a_selection_and_leave_typing_alone() {
     h.key_press(egui::Key::ArrowRight);
     h.run();
     assert_eq!(square_left(&h), x);
-    assert!(h.state().work.undo.is_empty() || h.state().work.undo.len() == 1 && !h.state().drawing.nudging);
+    assert!(h.state().work.undo.is_empty() || h.state().work.undo.len() == 1 && !h.state().drawing.view2d.nudging);
     // With the cursor in a number box the arrow belongs to the box.
     let id = h.state().work.doc.vectors[0].id;
     h.state_mut().work.selection.shapes = vec![id];
@@ -342,7 +342,7 @@ fn a_value_typed_while_dragging_makes_the_move_exact() {
     h.run();
     h.input_mut().events.push(egui::Event::Text("3,4".into()));
     h.run();
-    assert_eq!(h.state().drawing.typed, "3,4");
+    assert_eq!(h.state().drawing.view2d.typed, "3,4");
     h.key_press(egui::Key::Enter);
     h.run();
     let now = first(&h);

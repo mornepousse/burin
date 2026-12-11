@@ -13,7 +13,7 @@ impl Machining {
     pub(in crate::ui) fn note_changed_shapes(&mut self, work: &mut Work, board: &DrawingBoard) {
         work.doc.pieces_mut().tidy();
         let dragging = !matches!(board.view2d.drag, crate::ui::drawing::types::Drag::None);
-        if dragging || board.nudging || self.recalc.is_some() {
+        if dragging || board.view2d.nudging || self.recalc.is_some() {
             return;
         }
         let mut print = 0xcbf2_9ce4_8422_2325u64;

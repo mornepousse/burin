@@ -260,7 +260,7 @@ impl App {
             let frame = handle_box(&self.work);
             self.drawing.view2d.begin_select_drag(&mut self.work, frame, p);
         }
-        if self.drawing.typed_value(&mut self.work, &response.ctx) {
+        if self.drawing.view2d.typed_value(&mut self.work, &response.ctx) {
             return;
         }
         let Some(p) = pointer else { return };

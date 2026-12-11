@@ -37,8 +37,8 @@ impl App {
     /// The arrow keys move the selection: Shift ten times as far, Ctrl a hundred, Alt a tenth,
     /// and Ctrl with Shift a fixed distance.
     pub(super) fn nudge(&mut self, ctx: &egui::Context) {
-        if self.drawing.nudging && !ctx.input(|i| ARROWS.iter().any(|(k, ..)| i.key_down(*k))) {
-            self.drawing.nudging = false;
+        if self.drawing.view2d.nudging && !ctx.input(|i| ARROWS.iter().any(|(k, ..)| i.key_down(*k))) {
+            self.drawing.view2d.nudging = false;
             ctx.request_repaint();
         }
         if self.work.selection.shapes.is_empty()
@@ -62,9 +62,9 @@ impl App {
             nudge_points(&mut self.drawing, &mut self.work, ctx, dx, dy, step);
             return;
         }
-        if !self.drawing.nudging {
+        if !self.drawing.view2d.nudging {
             self.work.checkpoint();
-            self.drawing.nudging = true;
+            self.drawing.view2d.nudging = true;
         }
         self.work.translate_selected(dx * step, dy * step);
         // A key let go within this same frame wouldn't bring another one, and the move would never end.
@@ -122,13 +122,13 @@ fn nudge_step(doc: &Doc, ctx: &egui::Context) -> f64 {
 
 /// The arrows move the points picked with the node tool, rather than their shapes.
 fn nudge_points(drawing: &mut DrawingBoard, work: &mut Work, ctx: &egui::Context, dx: f64, dy: f64, step: f64) {
-    let keep = drawing.nudging;
+    let keep = drawing.view2d.nudging;
     if keep {
         // One step to undo for the whole run of key presses.
         picks::move_picked_nodes(work, [dx * step, dy * step]);
     } else {
         nodes::nudge_picked_nodes(work, [dx * step, dy * step]);
-        drawing.nudging = true;
+        drawing.view2d.nudging = true;
     }
     ctx.request_repaint();
     work.notices.status = tf!("Moved the picked points by {} {}.", toolpath::trim(step), work.doc.job.unit());

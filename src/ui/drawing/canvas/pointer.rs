@@ -109,7 +109,7 @@ impl App {
             }
             Tool2::Pencil => self.drawing.handle_pencil(&mut self.work, response, pointer, modifiers.alt),
             Tool2::ZoomBox => self.drawing.handle_zoom_box(&self.work.doc.job, response, pointer, press, rect),
-            Tool2::Nodes => self.drawing.handle_nodes(&mut self.work, response, pointer, press),
+            Tool2::Nodes => self.drawing.view2d.handle_nodes(&mut self.work, response, pointer, press),
             Tool2::Select | Tool2::Pan => self.handle_select(response, pointer, press, modifiers.shift),
         }
     }

@@ -31,8 +31,6 @@ pub(in crate::ui) struct DrawingBoard {
     pub pencil: PencilState,
     /// The measure tool: what it measures and what it has been given.
     pub measure: MeasureState,
-    /// A value typed while dragging, made exact with Enter.
-    pub typed: String,
     /// The shapes being trimmed as the pointer is dragged over them.
     pub trim_stroke: Option<TrimStroke>,
     /// The menu and the window of a guide.
@@ -46,8 +44,6 @@ pub(in crate::ui) struct DrawingBoard {
     /// The texture lines the open Create Vector Texture form would make, kept while its settings
     /// and the shapes stay the same.
     pub wave_preview: Option<(String, Vec<Path>)>,
-    /// An arrow key is moving the selection: one step of undo, and toolpaths wait for the end.
-    pub nudging: bool,
     /// The pictures placed on the job: their pixels, and the one being traced.
     pub pictures: PicturesState,
 }
@@ -61,14 +57,12 @@ impl Default for DrawingBoard {
             line_tool: Default::default(),
             pencil: Default::default(),
             measure: Default::default(),
-            typed: String::new(),
             trim_stroke: None,
             guides: Default::default(),
             distort: Default::default(),
             issues: Vec::new(),
             rules: Default::default(),
             wave_preview: None,
-            nudging: false,
             pictures: Default::default(),
         }
     }

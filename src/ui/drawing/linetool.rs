@@ -68,7 +68,7 @@ impl DrawingBoard {
 
     fn paint_typed(&self, painter: &Painter, cursor: P, text: &str) {
         let at = self.view2d.camera.to_screen(cursor) + vec2(14.0, 46.0);
-        let colour = if self.typed.is_empty() { theme::MUTED() } else { theme::TEXT() };
+        let colour = if self.view2d.typed.is_empty() { theme::MUTED() } else { theme::TEXT() };
         let galley = painter.layout_no_wrap(text.to_string(), FontId::proportional(12.5), colour);
         // Two small arrows before the words: Up and Down change them.
         let words = at + vec2(13.0, 0.0);
@@ -101,15 +101,15 @@ impl DrawingBoard {
             .chars()
             .filter(|c| {
                 c.is_ascii_digit()
-                    || !self.typed.is_empty() && matches!(c, '+' | '*' | '/')
+                    || !self.view2d.typed.is_empty() && matches!(c, '+' | '*' | '/')
                     || matches!(c, '.' | '-' | ',' | ';' | '(' | ')')
             })
             .collect();
         if !digits.is_empty() {
-            self.typed.push_str(&digits);
+            self.view2d.typed.push_str(&digits);
             return true;
         }
-        if self.typed.is_empty() {
+        if self.view2d.typed.is_empty() {
             if back && count > 0 {
                 if let LeftForm::Draw(f) = &mut self.left {
                     f.points.pop();
@@ -120,17 +120,17 @@ impl DrawingBoard {
             return false;
         }
         if back {
-            self.typed.pop();
+            self.view2d.typed.pop();
             return true;
         }
         if escape {
-            self.typed.clear();
+            self.view2d.typed.clear();
             return true;
         }
         if !enter {
             return false;
         }
-        let typed = std::mem::take(&mut self.typed);
+        let typed = std::mem::take(&mut self.view2d.typed);
         match crate::ui::drawing::canvas::typed_numbers(&typed).and_then(|v| self.typed_line_point(work, &v)) {
             Some(p) => self.add_line_point(p),
             None => work.notices.status = tf!("Can't read {} as: {}.", typed, self.line_tool.mode.name()),
@@ -235,16 +235,16 @@ pub(super) fn paint_line_tool(board: &DrawingBoard, work: &Work, painter: &Paint
     let trim = crate::cam::toolpath::trim;
     let round = |v: f64| trim((v * 1000.0).round() / 1000.0);
     let Some(last) = points.last().copied().filter(|_| !board.line_tool.pulling) else {
-        if !board.typed.is_empty() {
-            board.paint_typed(painter, c, &format!("{} : {}", LineMode::Place.name(), board.typed));
+        if !board.view2d.typed.is_empty() {
+            board.paint_typed(painter, c, &format!("{} : {}", LineMode::Place.name(), board.view2d.typed));
         }
         return;
     };
     let at = board.view2d.line_point(work, c, Some(last)).0;
     let (dx, dy) = (at[0] - last[0], at[1] - last[1]);
     let zero = work.doc.job.origin();
-    let shown = if !board.typed.is_empty() {
-        board.typed.clone()
+    let shown = if !board.view2d.typed.is_empty() {
+        board.view2d.typed.clone()
     } else {
         match board.line_tool.mode {
             LineMode::Length => round(dx.hypot(dy)),

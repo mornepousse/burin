@@ -1,15 +1,16 @@
 //! Values typed while dragging: Enter makes the move, turn or resize exact.
 
+use super::View2dState;
 use crate::geom::{self, P};
 use crate::project::Prim;
-use crate::ui::app::{DrawingBoard, Work};
+use crate::ui::app::Work;
 use crate::ui::drawing::types::Drag;
 
-impl DrawingBoard {
+impl View2dState {
     /// While dragging with the select tool, a value can be typed and Enter makes it exact: a distance along the drag or `x,y` for a move, an angle for a
     /// turn, a percentage for a resize. Escape forgets what was typed. True when Enter finished the drag.
     pub(super) fn typed_value(&mut self, work: &mut Work, ctx: &egui::Context) -> bool {
-        if !matches!(self.view2d.drag, Drag::Move { .. } | Drag::Rotate { .. } | Drag::Scale { .. } | Drag::Node { .. }) {
+        if !matches!(self.drag, Drag::Move { .. } | Drag::Rotate { .. } | Drag::Scale { .. } | Drag::Node { .. }) {
             self.typed.clear();
             return false;
         }
@@ -33,7 +34,7 @@ impl DrawingBoard {
             self.typed.clear();
             return false;
         };
-        match self.view2d.drag.clone() {
+        match self.drag.clone() {
             Drag::Move { last, start } => typed_move(work, last, start, &values),
             Drag::Rotate { centre, orig, .. } => {
                 work.doc.vectors.turn_from(&orig, centre, values[0]);
@@ -52,7 +53,7 @@ impl DrawingBoard {
             _ => {}
         }
         self.typed.clear();
-        self.view2d.drag = Drag::None;
+        self.drag = Drag::None;
         true
     }
 }

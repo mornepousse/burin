@@ -21,6 +21,10 @@ pub(crate) struct View2dState {
     pub grid_spacing: f64,
     pub grid: bool,
     pub drag: Drag,
+    /// A value typed while dragging, or where a line's next point goes; Enter makes it so.
+    pub typed: String,
+    /// An arrow key is moving the selection: one step of undo, and toolpaths wait for the end.
+    pub nudging: bool,
     pub cursor: Option<P>,
     /// The guide lines show, and the pointer catches on them.
     pub guides_shown: bool,
@@ -42,6 +46,8 @@ impl Default for View2dState {
             grid_spacing: 0.0,
             grid: false,
             drag: Drag::None,
+            typed: String::new(),
+            nudging: false,
             cursor: None,
             guides_shown: true,
             guides_locked: false,

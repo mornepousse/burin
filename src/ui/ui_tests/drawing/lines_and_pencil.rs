@@ -70,7 +70,7 @@ fn a_lines_next_point_is_typed_at_the_pointer() {
     h.run();
     assert_eq!(h.state().work.doc.vectors.len(), 1);
     assert_eq!(h.state().work.doc.vectors[0].paths[0].pts.len(), 4);
-    assert!(h.state().drawing.typed.is_empty());
+    assert!(h.state().drawing.view2d.typed.is_empty());
 }
 
 /// A point placed with the button held and dragged bends the line: the shape is a curve.
