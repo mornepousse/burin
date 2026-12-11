@@ -3,7 +3,7 @@
 
 /// What Windows shows its own menus in.
 #[cfg(windows)]
-pub(crate) fn computer_language() -> Option<String> {
+pub(super) fn computer_language() -> Option<String> {
     #[link(name = "kernel32")]
     unsafe extern "system" {
         fn GetUserDefaultUILanguage() -> u16;
@@ -19,11 +19,11 @@ pub(crate) fn computer_language() -> Option<String> {
 
 /// In a browser: the language the browser asks pages for.
 #[cfg(target_arch = "wasm32")]
-pub(crate) fn computer_language() -> Option<String> {
+pub(super) fn computer_language() -> Option<String> {
     web_sys::window().and_then(|w| w.navigator().language())
 }
 
 #[cfg(not(any(windows, target_arch = "wasm32")))]
-pub(crate) fn computer_language() -> Option<String> {
+pub(super) fn computer_language() -> Option<String> {
     ["LC_ALL", "LC_MESSAGES", "LANG"].iter().filter_map(|name| std::env::var(name).ok()).find(|value| !value.is_empty())
 }

@@ -1,5 +1,6 @@
 //! Which language the program is in.
 
+use super::computer::computer_language;
 use super::Lang;
 use std::cell::Cell;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -34,5 +35,5 @@ pub fn set_language_here(lang: Lang) {
 
 /// The language to start in when none has been chosen: the computer's, if there's a wording for it.
 pub fn of_this_computer() -> Lang {
-    crate::platform::computer_language().and_then(|name| Lang::from_computer(&name)).unwrap_or_else(Lang::english)
+    computer_language().and_then(|name| Lang::from_computer(&name)).unwrap_or_else(Lang::english)
 }

@@ -2,6 +2,7 @@
 //! are looked up from it, so anything that has no wording (G-code, words in project files) can't
 //! change by accident. Each language's wordings are in its file, in lang/ at the root of the project.
 
+mod computer;
 mod current;
 mod lang;
 mod list;
