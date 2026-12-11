@@ -1,12 +1,33 @@
-//! What the folder of snapping moved off `App`, under the names the other
+//! What the folders of the 2D view and of snapping moved off `App`, under the names the other
 //! folders and the tests still call it by. To be removed once they call it where it is.
 
 use super::*;
 use crate::geom::P;
+use crate::project::Vector;
 use crate::ui::drawing::snap::SnapHit;
 use egui::{Pos2, Rect};
 
 impl App {
+    pub(in crate::ui) fn handle_rects(&self) -> Vec<(Pos2, P)> {
+        self.drawing.view2d.handle_rects(self.handle_box())
+    }
+
+    pub(in crate::ui) fn rotate_handles(&self) -> Vec<Pos2> {
+        self.drawing.view2d.rotate_handles(self.handle_box())
+    }
+
+    pub(in crate::ui) fn visible_vectors(&self) -> impl Iterator<Item = &Vector> {
+        crate::ui::drawing::canvas::visible_vectors(&self.work.doc)
+    }
+
+    pub(in crate::ui) fn pick_edge(&self, at: Pos2) -> Option<u64> {
+        self.drawing.view2d.pick_edge(&self.work, at)
+    }
+
+    pub(in crate::ui) fn pick(&self, at: Pos2) -> Option<u64> {
+        self.drawing.view2d.pick(&self.work, at)
+    }
+
     pub(in crate::ui) fn guide_at(&self, p: Pos2) -> Option<usize> {
         self.drawing.view2d.guide_at(&self.work.doc, &self.layout.shown, p)
     }

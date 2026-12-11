@@ -33,7 +33,7 @@ impl App {
             return;
         }
         if self.machining.tp_list.placing_tabs && matches!(&self.machining.right, crate::ui::app::RightMode::Op { op, .. } if op.tabs) {
-            self.place_tabs(response, press, pointer);
+            self.drawing.view2d.place_tabs(&mut self.machining.right, response, press, pointer);
             return;
         }
         if self.open_guide_on_double_click(response, &now) {

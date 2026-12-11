@@ -1,5 +1,12 @@
 //! Painting the sheet and, over it, the drawing with everything that goes on top.
 
+use super::grid::paint_grid;
+use super::paint_shapes::{paint_issues, paint_model_outline, paint_piece_frames, paint_vectors};
+use super::paint_toolpaths::{paint_solid_previews, paint_toolpaths_2d};
+use super::paint_tools::{
+    paint_curve_fit_preview, paint_drag_box, paint_edit_reticle, paint_node_handles, paint_picked_parts, paint_selection_handles,
+    paint_shape_in_progress, paint_tool_previews,
+};
 use crate::ui::app::{App, LeftForm, Tool2};
 use crate::ui::drawing::snap::{paint_guides, paint_snap};
 use crate::ui::theme;
@@ -25,12 +32,10 @@ impl App {
 
         self.paint_bitmaps(ui, &painter);
         if self.drawing.view2d.grid {
-            self.paint_grid(&painter, rect, sheet);
+            paint_grid(&self.drawing.view2d, &self.work.doc, &painter, rect, sheet);
         }
-        if self.layout.shown.model2d {
-            if let Some(model) = &self.work.model {
-                self.paint_model_outline(&painter, model);
-            }
+        if self.layout.shown.model2d && self.work.model.is_some() {
+            paint_model_outline(&self.drawing.view2d, &self.work.doc, &painter);
         }
 
         // The machine's zero: Burin's own mark, a ring on two short axes, X along and Y up, in the
@@ -47,7 +52,10 @@ impl App {
         painter.circle_filled(datum, 1.6, theme::ACCENT);
 
         if self.layout.shown.toolpaths {
-            self.paint_toolpaths_2d(&painter);
+            if self.layout.shown.solid_previews {
+                paint_solid_previews(&self.drawing.view2d, &self.work.doc, &painter);
+            }
+            paint_toolpaths_2d(&self.drawing.view2d, &self.work, &self.machining, &painter);
         }
 
         self.paint_drawing(ui, &painter, rect, sheet);
@@ -58,15 +66,15 @@ impl App {
     /// measured. `sheet` is where the sheet is in the view, `rect`.
     pub(crate) fn paint_drawing(&self, ui: &egui::Ui, painter: &egui::Painter, rect: Rect, sheet: Rect) {
         if self.layout.shown.vectors {
-            self.paint_vectors(painter, sheet);
-            self.paint_piece_frames(painter);
+            paint_vectors(&self.drawing, &self.work, painter, sheet);
+            paint_piece_frames(&self.drawing.view2d, &self.work, painter);
         }
-        self.paint_issues(painter);
+        paint_issues(&self.drawing, painter);
         self.paint_constraints(painter);
         paint_guides(&self.drawing.view2d, &self.work.doc, &self.layout.shown, painter, rect);
         self.paint_zones(painter);
         paint_snap(&self.drawing, &self.work, &self.layout.shown, painter);
-        self.paint_tool_previews(painter);
+        paint_tool_previews(&self.drawing, painter);
 
         // Handles of the current tool.
         self.paint_corner_handles(painter);
@@ -75,21 +83,23 @@ impl App {
         self.paint_curve_text_handle(painter);
         let draw_open = matches!(self.drawing.left, LeftForm::Draw(_));
         if !draw_open && self.drawing.tool == Tool2::Select {
-            self.paint_selection_handles(ui, painter);
+            paint_selection_handles(&self.drawing, &self.work, self.handle_box(), ui, painter);
         }
         if self.drawing.tool == Tool2::Nodes {
-            self.paint_node_handles(painter);
+            paint_picked_parts(&self.drawing.view2d, &self.picked_part_lines(), painter);
+            paint_node_handles(&self.drawing.view2d, &self.work, &self.live_picked_nodes(), painter);
         }
 
         // What is being drawn right now.
         if let LeftForm::Draw(f) = &self.drawing.left {
-            self.paint_shape_in_progress(painter, f);
+            paint_shape_in_progress(&self.drawing, &self.work, &self.layout.shown, self.bent_line(&f.points), painter);
+            self.paint_line_tool(painter);
         }
-        self.paint_drag_box(ui, painter);
+        paint_drag_box(&self.drawing.view2d, ui, painter);
         self.paint_measure(painter);
         self.paint_pencil(painter);
         self.paint_array_preview(painter);
-        self.paint_edit_reticle(painter);
-        self.paint_curve_fit_preview(painter);
+        paint_edit_reticle(&self.drawing, &self.work, painter);
+        paint_curve_fit_preview(&self.drawing.view2d, &self.shape_windows.curve_fit, painter);
     }
 }

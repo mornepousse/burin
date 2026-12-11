@@ -30,6 +30,7 @@ mod tests;
 
 pub(crate) use dashes::dashed_within;
 pub(crate) use paint_toolpaths::{off_to_one_side, MOST_UNSEEN_PIXELS};
+pub(in crate::ui) use picking::visible_vectors;
 pub(crate) use trim_stroke::TrimStroke;
 pub(crate) use typed_values::typed_numbers;
 pub(crate) use view2d_state::View2dState;

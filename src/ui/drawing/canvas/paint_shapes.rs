@@ -1,8 +1,11 @@
 //! The shapes as drawn: each in its look, readable on the sheet and on the bench around it.
 
 use super::dashes::dashed_within;
+use super::picking::visible_vectors;
+use super::View2dState;
 use crate::geom::{self, Path};
-use crate::ui::app::App;
+use crate::project::Doc;
+use crate::ui::app::{DrawingBoard, Work};
 use crate::ui::theme;
 use egui::{vec2, Align2, Color32, FontId, Pos2, Rect, Shape, Stroke, StrokeKind};
 
@@ -15,131 +18,129 @@ enum PathLook {
     Plain,
 }
 
-impl App {
-    /// Every visible shape in its own look: chosen ones dashed, the rest by layer colour.
-    pub(super) fn paint_vectors(&self, painter: &egui::Painter, sheet: Rect) {
-        let in_selected_piece: std::collections::HashSet<u64> =
-            self.work.doc.vectors.with_their_pieces(&self.work.selection.shapes).into_iter().collect();
-        let all_chosen = self.work.selection.chosen();
-        for v in self.visible_vectors() {
-            let chosen = all_chosen.has(v.id);
-            let piece_mate = !chosen && in_selected_piece.contains(&v.id);
-            let colour = self.work.doc.layers.get(v.layer).map_or([24, 26, 30], |l| l.color);
-            // Lines under rules show how settled they are: blue can still move, red disagrees.
-            let colour = match (self.drawing.rules.conflict, self.drawing.rules.defined.get(&v.id)) {
-                (true, Some(_)) => [200, 50, 40],
-                (_, Some(false)) => [28, 92, 196],
-                _ => colour,
-            };
-            let line = Stroke::new(1.0, Color32::from_rgb(colour[0], colour[1], colour[2]));
-            let look = if chosen {
-                PathLook::Chosen
-            } else if piece_mate {
-                PathLook::PieceMate
-            } else if v.construction {
-                PathLook::Construction
-            } else {
-                PathLook::Plain
-            };
-            for p in &v.paths {
-                self.paint_vector_path(painter, sheet, p, look, line);
-            }
+/// Every visible shape in its own look: chosen ones dashed, the rest by layer colour.
+pub(super) fn paint_vectors(board: &DrawingBoard, work: &Work, painter: &egui::Painter, sheet: Rect) {
+    let in_selected_piece: std::collections::HashSet<u64> =
+        work.doc.vectors.with_their_pieces(&work.selection.shapes).into_iter().collect();
+    let all_chosen = work.selection.chosen();
+    for v in visible_vectors(&work.doc) {
+        let chosen = all_chosen.has(v.id);
+        let piece_mate = !chosen && in_selected_piece.contains(&v.id);
+        let colour = work.doc.layers.get(v.layer).map_or([24, 26, 30], |l| l.color);
+        // Lines under rules show how settled they are: blue can still move, red disagrees.
+        let colour = match (board.rules.conflict, board.rules.defined.get(&v.id)) {
+            (true, Some(_)) => [200, 50, 40],
+            (_, Some(false)) => [28, 92, 196],
+            _ => colour,
+        };
+        let line = Stroke::new(1.0, Color32::from_rgb(colour[0], colour[1], colour[2]));
+        let look = if chosen {
+            PathLook::Chosen
+        } else if piece_mate {
+            PathLook::PieceMate
+        } else if v.construction {
+            PathLook::Construction
+        } else {
+            PathLook::Plain
+        };
+        for p in &v.paths {
+            paint_vector_path(&board.view2d, painter, sheet, p, look, line);
         }
     }
+}
 
-    fn paint_vector_path(&self, painter: &egui::Painter, sheet: Rect, p: &Path, look: PathLook, line: Stroke) {
-        let mut pts = self.drawing.view2d.on_screen(p);
-        match look {
-            PathLook::Chosen => {
-                let dash = Stroke::new(1.2, theme::PICK);
-                if p.closed && !pts.is_empty() {
-                    pts.push(pts[0]);
-                }
-                // Too small for dashes to show.
-                let reach = Rect::from_points(&pts);
-                if reach.width().max(reach.height()) < 12.0 {
-                    painter.add(Shape::line(pts, dash));
-                    return;
-                }
-                painter.extend(dashed_within(&pts, dash, 4.0, 3.0, painter.clip_rect()));
+fn paint_vector_path(view2d: &View2dState, painter: &egui::Painter, sheet: Rect, p: &Path, look: PathLook, line: Stroke) {
+    let mut pts = view2d.on_screen(p);
+    match look {
+        PathLook::Chosen => {
+            let dash = Stroke::new(1.2, theme::PICK);
+            if p.closed && !pts.is_empty() {
+                pts.push(pts[0]);
             }
-            PathLook::PieceMate => {
-                if p.closed && !pts.is_empty() {
-                    pts.push(pts[0]);
-                }
-                painter.add(Shape::line(pts, Stroke::new(1.6, theme::PIECE)));
+            // Too small for dashes to show.
+            let reach = Rect::from_points(&pts);
+            if reach.width().max(reach.height()) < 12.0 {
+                painter.add(Shape::line(pts, dash));
+                return;
             }
-            PathLook::Construction => {
-                if p.closed && !pts.is_empty() {
-                    pts.push(pts[0]);
-                }
-                painter.extend(dashed_within(&pts, Stroke::new(1.0, theme::CONSTRUCTION), 9.0, 4.0, painter.clip_rect()));
+            painter.extend(dashed_within(&pts, dash, 4.0, 3.0, painter.clip_rect()));
+        }
+        PathLook::PieceMate => {
+            if p.closed && !pts.is_empty() {
+                pts.push(pts[0]);
             }
-            PathLook::Plain => {
-                // On the sheet a line keeps its layer's colour (the ground is white
-                // all round). Off the sheet the ground is the bench's, dark
-                // in the dark look: a black or dark blue layer vanished there (a big job
-                // of the person's drawn over 17 m). There the line is drawn in its colour
-                // made readable on that ground, then again in its own colour within the sheet.
-                let reach = pts.iter().fold(Rect::NOTHING, |r, q| r.union(Rect::from_min_max(*q, *q)));
-                let shape = |stroke: Stroke| {
-                    if p.closed {
-                        Shape::closed_line(pts.clone(), stroke)
-                    } else {
-                        Shape::line(pts.clone(), stroke)
-                    }
-                };
-                if sheet.contains_rect(reach) {
-                    painter.add(shape(line));
+            painter.add(Shape::line(pts, Stroke::new(1.6, theme::PIECE)));
+        }
+        PathLook::Construction => {
+            if p.closed && !pts.is_empty() {
+                pts.push(pts[0]);
+            }
+            painter.extend(dashed_within(&pts, Stroke::new(1.0, theme::CONSTRUCTION), 9.0, 4.0, painter.clip_rect()));
+        }
+        PathLook::Plain => {
+            // On the sheet a line keeps its layer's colour (the ground is white
+            // all round). Off the sheet the ground is the bench's, dark
+            // in the dark look: a black or dark blue layer vanished there (a big job
+            // of the person's drawn over 17 m). There the line is drawn in its colour
+            // made readable on that ground, then again in its own colour within the sheet.
+            let reach = pts.iter().fold(Rect::NOTHING, |r, q| r.union(Rect::from_min_max(*q, *q)));
+            let shape = |stroke: Stroke| {
+                if p.closed {
+                    Shape::closed_line(pts.clone(), stroke)
                 } else {
-                    painter.add(shape(Stroke::new(1.0, readable_on(line.color, theme::WORKSPACE()))));
-                    painter.with_clip_rect(painter.clip_rect().intersect(sheet)).add(shape(line));
+                    Shape::line(pts.clone(), stroke)
                 }
-            }
-        }
-    }
-
-    /// A frame around each piece with something selected in it.
-    pub(super) fn paint_piece_frames(&self, painter: &egui::Painter) {
-        let mut pieces: Vec<u64> = self.work.chosen_vectors().filter_map(|v| v.piece).collect();
-        pieces.sort_unstable();
-        pieces.dedup();
-        for piece in pieces {
-            let lines = self.work.doc.vectors.iter().filter(|v| v.piece == Some(piece)).flat_map(|v| v.paths.iter());
-            let Some((lo, hi)) = geom::bbox(lines) else { continue };
-            let (a, b) = (self.drawing.view2d.to_screen(lo), self.drawing.view2d.to_screen(hi));
-            let frame = Rect::from_two_pos(a, b).expand(7.0);
-            let corners = [frame.left_top(), frame.right_top(), frame.right_bottom(), frame.left_bottom(), frame.left_top()];
-            painter.extend(dashed_within(&corners, Stroke::new(1.2, theme::PIECE), 7.0, 4.0, painter.clip_rect()));
-            let name = self.work.doc.pieces().name(piece);
-            let label = if self.work.selection.adjust_piece { tf!("{}: adjusting", name) } else { name };
-            painter.text(frame.left_top() + vec2(2.0, -3.0), Align2::LEFT_BOTTOM, label, FontId::proportional(12.0), theme::PIECE);
-        }
-    }
-
-    /// What the vector validator found.
-    pub(super) fn paint_issues(&self, painter: &egui::Painter) {
-        for issue in &self.drawing.issues {
-            let colour = match issue.kind {
-                crate::project::shapes::IssueKind::ZeroLength => theme::RAPID,
-                crate::project::shapes::IssueKind::Overlap => theme::WARNING,
-                crate::project::shapes::IssueKind::Intersection => Color32::from_rgb(30, 120, 220),
             };
-            let at = self.drawing.view2d.to_screen(issue.at);
-            painter.rect_stroke(Rect::from_center_size(at, vec2(9.0, 9.0)), 1.0, Stroke::new(1.6, colour), StrokeKind::Inside);
+            if sheet.contains_rect(reach) {
+                painter.add(shape(line));
+            } else {
+                painter.add(shape(Stroke::new(1.0, readable_on(line.color, theme::WORKSPACE()))));
+                painter.with_clip_rect(painter.clip_rect().intersect(sheet)).add(shape(line));
+            }
         }
     }
+}
 
-    pub(super) fn paint_model_outline(&self, painter: &egui::Painter, _model: &crate::model3d::relief::Grid) {
-        let line = Stroke::new(1.0, Color32::from_rgb(120, 160, 110));
-        for c in self.work.doc.components.iter().filter(|c| self.work.doc.model().has(c)) {
-            for p in &c.paths {
-                let mut pts: Vec<Pos2> = p.pts.iter().map(|q| self.drawing.view2d.to_screen(*q)).collect();
-                if p.closed && !pts.is_empty() {
-                    pts.push(pts[0]);
-                }
-                painter.add(Shape::line(pts, line));
+/// A frame around each piece with something selected in it.
+pub(super) fn paint_piece_frames(view2d: &View2dState, work: &Work, painter: &egui::Painter) {
+    let mut pieces: Vec<u64> = work.chosen_vectors().filter_map(|v| v.piece).collect();
+    pieces.sort_unstable();
+    pieces.dedup();
+    for piece in pieces {
+        let lines = work.doc.vectors.iter().filter(|v| v.piece == Some(piece)).flat_map(|v| v.paths.iter());
+        let Some((lo, hi)) = geom::bbox(lines) else { continue };
+        let (a, b) = (view2d.to_screen(lo), view2d.to_screen(hi));
+        let frame = Rect::from_two_pos(a, b).expand(7.0);
+        let corners = [frame.left_top(), frame.right_top(), frame.right_bottom(), frame.left_bottom(), frame.left_top()];
+        painter.extend(dashed_within(&corners, Stroke::new(1.2, theme::PIECE), 7.0, 4.0, painter.clip_rect()));
+        let name = work.doc.pieces().name(piece);
+        let label = if work.selection.adjust_piece { tf!("{}: adjusting", name) } else { name };
+        painter.text(frame.left_top() + vec2(2.0, -3.0), Align2::LEFT_BOTTOM, label, FontId::proportional(12.0), theme::PIECE);
+    }
+}
+
+/// What the vector validator found.
+pub(super) fn paint_issues(board: &DrawingBoard, painter: &egui::Painter) {
+    for issue in &board.issues {
+        let colour = match issue.kind {
+            crate::project::shapes::IssueKind::ZeroLength => theme::RAPID,
+            crate::project::shapes::IssueKind::Overlap => theme::WARNING,
+            crate::project::shapes::IssueKind::Intersection => Color32::from_rgb(30, 120, 220),
+        };
+        let at = board.view2d.to_screen(issue.at);
+        painter.rect_stroke(Rect::from_center_size(at, vec2(9.0, 9.0)), 1.0, Stroke::new(1.6, colour), StrokeKind::Inside);
+    }
+}
+
+pub(super) fn paint_model_outline(view2d: &View2dState, doc: &Doc, painter: &egui::Painter) {
+    let line = Stroke::new(1.0, Color32::from_rgb(120, 160, 110));
+    for c in doc.components.iter().filter(|c| doc.model().has(c)) {
+        for p in &c.paths {
+            let mut pts: Vec<Pos2> = p.pts.iter().map(|q| view2d.to_screen(*q)).collect();
+            if p.closed && !pts.is_empty() {
+                pts.push(pts[0]);
             }
+            painter.add(Shape::line(pts, line));
         }
     }
 }

@@ -1,7 +1,7 @@
 //! The Select tool: choosing shapes, then moving, resizing and turning them by their handles; the gaps of a text.
 
-use super::handles::BoxHandle;
-use super::picking::box_touches;
+use super::handles::{handle_points, BoxHandle};
+use super::picking::{box_picks, box_touches};
 use crate::geom::{self, P};
 use crate::project::{spun, Prim, Vector};
 use crate::ui::app::App;
@@ -35,7 +35,8 @@ impl App {
         if response.drag_stopped() {
             if let Drag::Box(start) = self.drawing.view2d.drag {
                 self.work.selection.handles_on = None;
-                let ids = self.box_picks(self.drawing.view2d.to_world(start), self.drawing.view2d.to_world(p), box_touches(start, p));
+                let ids =
+                    box_picks(&self.work.doc, self.drawing.view2d.to_world(start), self.drawing.view2d.to_world(p), box_touches(start, p));
                 if !shift {
                     self.work.selection.shapes.clear();
                 }
@@ -53,7 +54,9 @@ impl App {
     fn select_cursor(&mut self, response: &egui::Response, p: Pos2) {
         // By the way the handle goes: across, up to the right, up, up to the left.
         let icons = [ResizeHorizontal, ResizeNeSw, ResizeVertical, ResizeNwSe];
-        if let Some(h) = self.handle_points().iter().find(|h| (self.drawing.view2d.to_screen(h.place) + h.out - p).length() < 7.0) {
+        if let Some(h) =
+            handle_points(self.handle_box()).iter().find(|h| (self.drawing.view2d.to_screen(h.place) + h.out - p).length() < 7.0)
+        {
             let way = (-h.out.y).atan2(h.out.x).to_degrees().rem_euclid(180.0);
             response.ctx.set_cursor_icon(icons[(way / 45.0).round() as usize % 4]);
         } else if self.rotate_handles().iter().any(|h| (*h - p).length() < 7.0) {
@@ -138,8 +141,10 @@ impl App {
     fn begin_select_drag(&mut self, p: Pos2) {
         // The handle's own place, not its place on screen turned back: the screen rounds it, and a side
         // handle a hair off its anchor would be taken for a corner and stretch the shape a million times.
-        let handle =
-            self.handle_points().into_iter().enumerate().find(|(_, h)| (self.drawing.view2d.to_screen(h.place) + h.out - p).length() < 7.0);
+        let handle = handle_points(self.handle_box())
+            .into_iter()
+            .enumerate()
+            .find(|(_, h)| (self.drawing.view2d.to_screen(h.place) + h.out - p).length() < 7.0);
         if let Some((index, BoxHandle { start, anchor, out, .. })) = handle {
             self.work.checkpoint();
             let orig = self.work.chosen_vectors().cloned().collect();

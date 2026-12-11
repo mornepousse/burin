@@ -1,5 +1,6 @@
 //! The handles round the chosen shapes: for resizing, for turning, and the point they turn about.
 
+use super::View2dState;
 use crate::geom::P;
 use crate::project::{spun, TurnedBox};
 use crate::ui::app::App;
@@ -32,52 +33,55 @@ pub(super) struct BoxHandle {
     pub(super) out: Vec2,
 }
 
-impl App {
-    /// The handles for resizing, each with the point that stays put: the corners, then the middles
-    /// of the sides. Only once a click on the selection has asked for them.
-    pub(crate) fn handle_rects(&self) -> Vec<(Pos2, P)> {
-        self.handle_points().into_iter().map(|h| (self.drawing.view2d.to_screen(h.place) + h.out, h.anchor)).collect()
+impl View2dState {
+    /// The handles for resizing, round the chosen shapes' box `frame` (see `handle_box`), each with the
+    /// point that stays put: the corners, then the middles of the sides.
+    pub(crate) fn handle_rects(&self, frame: Option<TurnedBox>) -> Vec<(Pos2, P)> {
+        handle_points(frame).into_iter().map(|h| (self.to_screen(h.place) + h.out, h.anchor)).collect()
     }
 
-    /// The box the handles are on: turned, when the chosen shapes are.
-    pub(super) fn handle_box(&self) -> Option<TurnedBox> {
+    /// The handles for turning, a little beyond the corners.
+    pub(crate) fn rotate_handles(&self, frame: Option<TurnedBox>) -> Vec<Pos2> {
+        let Some(b) = frame else { return Vec::new() };
+        let beyond = 17.0;
+        let aways = [vec2(-beyond, beyond), vec2(beyond, beyond), vec2(beyond, -beyond), vec2(-beyond, -beyond)];
+        b.corners().into_iter().zip(aways).map(|(corner, away)| self.to_screen(corner) + spun_out(away, b.angle)).collect()
+    }
+}
+
+impl App {
+    /// The box the handles are on: turned, when the chosen shapes are. Only once a click on the selection has
+    /// asked for them.
+    pub(in crate::ui) fn handle_box(&self) -> Option<TurnedBox> {
         if self.work.selection.handles_on.as_deref() != Some(self.work.selection.shapes.as_slice()) {
             return None;
         }
         self.turned_box()
     }
+}
 
-    /// The same handles in the drawing's own units.
-    pub(super) fn handle_points(&self) -> Vec<BoxHandle> {
-        let Some(b) = self.handle_box() else { return Vec::new() };
-        let (lo, hi) = (b.lo, b.hi);
-        let [mx, my] = b.middle();
-        let ends = [
-            ([lo[0], lo[1]], [hi[0], hi[1]]),
-            ([hi[0], lo[1]], [lo[0], hi[1]]),
-            ([hi[0], hi[1]], [lo[0], lo[1]]),
-            ([lo[0], hi[1]], [hi[0], lo[1]]),
-            ([mx, lo[1]], [mx, hi[1]]),
-            ([hi[0], my], [lo[0], my]),
-            ([mx, hi[1]], [mx, lo[1]]),
-            ([lo[0], my], [hi[0], my]),
-        ];
-        let seen = |(i, (start, anchor)): (usize, (P, P))| BoxHandle {
-            start,
-            anchor,
-            place: b.on_sheet(start),
-            out: spun_out(HANDLE_OUT[i], b.angle),
-        };
-        ends.into_iter().enumerate().map(seen).collect()
-    }
-
-    /// The handles for turning, a little beyond the corners.
-    pub(crate) fn rotate_handles(&self) -> Vec<Pos2> {
-        let Some(b) = self.handle_box() else { return Vec::new() };
-        let beyond = 17.0;
-        let aways = [vec2(-beyond, beyond), vec2(beyond, beyond), vec2(beyond, -beyond), vec2(-beyond, -beyond)];
-        b.corners().into_iter().zip(aways).map(|(corner, away)| self.drawing.view2d.to_screen(corner) + spun_out(away, b.angle)).collect()
-    }
+/// The same handles in the drawing's own units.
+pub(super) fn handle_points(frame: Option<TurnedBox>) -> Vec<BoxHandle> {
+    let Some(b) = frame else { return Vec::new() };
+    let (lo, hi) = (b.lo, b.hi);
+    let [mx, my] = b.middle();
+    let ends = [
+        ([lo[0], lo[1]], [hi[0], hi[1]]),
+        ([hi[0], lo[1]], [lo[0], hi[1]]),
+        ([hi[0], hi[1]], [lo[0], lo[1]]),
+        ([lo[0], hi[1]], [hi[0], lo[1]]),
+        ([mx, lo[1]], [mx, hi[1]]),
+        ([hi[0], my], [lo[0], my]),
+        ([mx, hi[1]], [mx, lo[1]]),
+        ([lo[0], my], [hi[0], my]),
+    ];
+    let seen = |(i, (start, anchor)): (usize, (P, P))| BoxHandle {
+        start,
+        anchor,
+        place: b.on_sheet(start),
+        out: spun_out(HANDLE_OUT[i], b.angle),
+    };
+    ends.into_iter().enumerate().map(seen).collect()
 }
 
 /// A step on the screen, turned with the box it goes out from.
