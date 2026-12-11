@@ -257,8 +257,6 @@ impl App {
             );
         });
     }
-
-    // ----- Tool list -----
 }
 
 /// The head of the form: the kind of cut and the toolpath's name.

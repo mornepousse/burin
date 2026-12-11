@@ -110,7 +110,7 @@ impl App {
         let Some(text) = self.gcode_from(&refs, &stem) else { return };
         let bytes = self.machining.posts.file_bytes(text);
         let written = crate::platform::write(&path, bytes);
-        report_written(self, &path, written);
+        report_written(&mut self.work.notices, &path, written);
     }
 
     /// Below the layers: each piece, with what cuts it.

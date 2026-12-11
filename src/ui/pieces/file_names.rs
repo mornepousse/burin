@@ -36,11 +36,11 @@ pub(in crate::ui) fn with_extension(path: std::path::PathBuf, extension: &str) -
 }
 
 /// Says how writing the machine file went.
-pub(in crate::ui) fn report_written(app: &mut App, path: &std::path::Path, written: std::io::Result<()>) {
+pub(in crate::ui) fn report_written(notices: &mut Notices, path: &std::path::Path, written: std::io::Result<()>) {
     match written {
-        Ok(()) => app.work.notices.status = tf!("Saved toolpaths to {}", path.display()),
+        Ok(()) => notices.status = tf!("Saved toolpaths to {}", path.display()),
         Err(e) => {
-            app.work.notices.message = Some(tf!(
+            notices.message = Some(tf!(
                 "Could not write {}. Check that it isn't read only or open in another program, and that the disk has room.\n\n{e}",
                 path.display()
             ))

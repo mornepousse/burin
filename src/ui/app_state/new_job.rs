@@ -1,7 +1,6 @@
 //! `NewJob`: the sizes a new job starts with, remembered from the last one.
 
-use super::*;
-use crate::project::{Datum, Job, Toolpath, Units};
+use crate::project::{Datum, Job, Units};
 use serde::{Deserialize, Serialize};
 
 /// How many of the 3D detail choices, from the first, a new job remembers for the next one; the
@@ -51,17 +50,6 @@ impl NewJob {
         job.flip_around_y = self.flip_around_y;
         if let Some(r) = self.resolution.filter(|r| *r < NEW_JOB_REMEMBERED_RESOLUTIONS) {
             job.resolution = r;
-        }
-    }
-}
-
-impl App {
-    /// The toolpath at this place of the carve's queue.
-    pub(in crate::ui) fn queued(&self, i: usize) -> Option<&Toolpath> {
-        if self.model3d.carve.anim.staged.is_empty() {
-            self.work.doc.toolpaths.get(i)
-        } else {
-            self.model3d.carve.anim.staged.get(i).map(|(_, t)| t)
         }
     }
 }

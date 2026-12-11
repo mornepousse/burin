@@ -1,6 +1,5 @@
 //! The window that lists what the checks found.
 
-use super::check_all;
 use super::Level;
 use crate::i18n::tr;
 use crate::ui::app::*;
@@ -22,7 +21,7 @@ impl App {
         if !self.machining.checks.open {
             return;
         }
-        let findings = check_all(self, self.machining.checks.for_save.flatten());
+        let findings = self.check_all(self.machining.checks.for_save.flatten());
         let mut open = true;
         let mut save_anyway = false;
         dialog::tool_window(ctx, tr("Check Before Cutting"), "checks", &mut open).resizable(true).default_width(560.0).show(ctx, |ui| {

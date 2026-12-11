@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::model3d::relief::Sim;
+use crate::project::Toolpath;
 
 /// The carving preview: the carved block, the animation and how it looks.
 pub(in crate::ui) struct CarveState {
@@ -33,6 +34,17 @@ impl Default for CarveState {
             animate: true,
             machined: Machined::Material,
             fill: [230, 230, 230],
+        }
+    }
+}
+
+impl App {
+    /// The toolpath at this place of the carve's queue.
+    pub(in crate::ui) fn queued(&self, i: usize) -> Option<&Toolpath> {
+        if self.model3d.carve.anim.staged.is_empty() {
+            self.work.doc.toolpaths.get(i)
+        } else {
+            self.model3d.carve.anim.staged.get(i).map(|(_, t)| t)
         }
     }
 }

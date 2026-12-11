@@ -27,9 +27,7 @@ impl App {
             self.work.notices.message = Some(problem);
             return;
         }
-        if !self.machining.checks.accepted
-            && crate::ui::toolpaths::checks::check_all(self, None).iter().any(|f| f.level == crate::project::toolpaths::Level::Danger)
-        {
+        if !self.machining.checks.accepted && self.check_all(None).iter().any(|f| f.level == crate::project::toolpaths::Level::Danger) {
             let wording = crate::i18n::tr(
                 "Check Before Cutting found something dangerous in these toolpaths: look at \
                 it there (Toolpaths menu) before saving them.",
@@ -108,9 +106,7 @@ impl App {
             self.work.notices.message = Some(problem);
             return;
         }
-        if !self.machining.checks.accepted
-            && crate::ui::toolpaths::checks::check_all(self, only).iter().any(|f| f.level == crate::project::toolpaths::Level::Danger)
-        {
+        if !self.machining.checks.accepted && self.check_all(only).iter().any(|f| f.level == crate::project::toolpaths::Level::Danger) {
             self.machining.checks.for_save = Some(only);
             self.machining.checks.open = true;
             return;
@@ -137,7 +133,7 @@ impl App {
             if written.is_ok() {
                 self.machining.posts.note_recent();
             }
-            crate::ui::pieces::report_written(self, &path, written);
+            crate::ui::pieces::report_written(&mut self.work.notices, &path, written);
         }
     }
 }

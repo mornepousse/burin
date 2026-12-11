@@ -1,6 +1,5 @@
 //! Tests of the checks before sending to the machine.
 
-use super::file_follows::file_follows;
 use super::*;
 use crate::cam::toolpath::{self, OpKind};
 use crate::model3d::relief::ToolKind;
@@ -82,10 +81,10 @@ fn every_machine_file_reads_back_as_its_toolpath() {
                     a.machining.posts.index = post;
                     a.machining.output.arcs = arcs;
                     assert!(
-                        file_follows(&a, &tp).is_none(),
+                        a.file_follows(&tp).is_none(),
                         "{} {units:?} {datum:?} arcs {arcs}: {:?}",
                         a.machining.posts.name(post),
-                        file_follows(&a, &tp)
+                        a.file_follows(&tp)
                     );
                 }
             }
@@ -112,7 +111,7 @@ fn the_linuxcnc_corner_tolerance_is_written_only_when_asked() {
     assert!(!a.gcode_from(&[&tp], "x").unwrap().contains("G64"), "GRBL doesn't take it");
     // The file still reads back as its toolpath.
     a.machining.posts.index = mm;
-    assert!(file_follows(&a, &tp).is_none());
+    assert!(a.file_follows(&tp).is_none());
 }
 
 #[test]
