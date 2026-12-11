@@ -90,9 +90,9 @@ fn damaged_3d_models() {
 #[test]
 fn damaged_machine_files() {
     let gcode = "%\nO100\n(a comment)\nG21 G90 G17\nT1 M6\nS12000 M3\nG0 X10 Y5 Z5 ; there\nG1 Z-2 F300\nX20\nG2 X10 Y0 I10 J0\nG3 X0 Y10 R10 Z-1\nG18 G2 X5 Z-3 I2 K1\nG83 X5 Y5 Z-9 R2 Q1\nX9\nG80\nG91 G1 X5\n#1=5\nG1 X[#1+2]\nM30\n%";
-    assert!(burin::cam::gcodein::read(gcode).moves.len() > 10, "whole, it reads");
+    assert!(burin_cam::gcodein::read(gcode).moves.len() > 10, "whole, it reads");
     survives("machine file", gcode.as_bytes(), true, |b| {
-        burin::cam::gcodein::read(&as_text(b));
+        burin_cam::gcodein::read(&as_text(b));
     });
 }
 
@@ -115,9 +115,9 @@ fn damaged_pictures() {
         let as_saved = if name == "JPEG" { image::DynamicImage::ImageRgb8(picture.to_rgb8()) } else { picture.clone() };
         as_saved.write_to(&mut file, format).unwrap();
         let file = file.into_inner();
-        assert!(burin::cam::photo::Shades::decode(&file).is_ok(), "whole, it reads");
+        assert!(burin_cam::photo::Shades::decode(&file).is_ok(), "whole, it reads");
         survives(name, &file, false, |b| {
-            let _ = burin::cam::photo::Shades::decode(b);
+            let _ = burin_cam::photo::Shades::decode(b);
         });
     }
 }

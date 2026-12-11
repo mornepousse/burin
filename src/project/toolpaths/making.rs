@@ -1,8 +1,8 @@
 //! Making toolpaths: the settings a new one starts with, and the calculated ones put in the list.
 
 use super::Toolpaths;
-use crate::cam::toolpath::{blank_op, default_tools, Move, Op, OpKind, Tool};
 use crate::project::{Job, Side, Toolpath, Units};
+use burin_cam::toolpath::{blank_op, default_tools, Move, Op, OpKind, Tool};
 use burin_model3d::relief;
 use std::sync::Arc;
 

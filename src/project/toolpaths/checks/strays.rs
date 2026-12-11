@@ -1,6 +1,6 @@
 //! Comparing what a machine file does with the toolpath it was written from.
 
-use crate::cam::toolpath;
+use burin_cam::toolpath;
 use std::collections::HashMap;
 
 /// How many of the points are further than `limit` from every move of `path`, and the first of them.

@@ -3,7 +3,7 @@
 use super::boxes::fills_room;
 use super::NestJob;
 use super::Nesting;
-use crate::cam::nest::{self, turned, Shape, ShapeLaid};
+use burin_cam::nest::{self, turned, Shape, ShapeLaid};
 use burin_geometry::geom::Path;
 
 impl Nesting<'_> {

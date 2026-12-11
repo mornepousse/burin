@@ -1,7 +1,7 @@
 //! `DrawForm`: the form a shape is drawn or edited with, and the kinds of shape it draws.
 
 use super::{Datum, Job, Prim, Vector};
-use crate::cam::codes::{Code, CodeKind, CodeOptions, CodeSize};
+use burin_cam::codes::{Code, CodeKind, CodeOptions, CodeSize};
 use burin_geometry::geom;
 use burin_geometry::geom::{Linear, P};
 

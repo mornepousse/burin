@@ -155,9 +155,9 @@ mod tests {
     #[test]
     fn shapes_and_toolpath_filters_follow_a_layer_moved_in_the_list() {
         let mut a = layered();
-        let tool = crate::cam::toolpath::default_tools().remove(0);
-        let mut op = crate::cam::toolpath::blank_op(crate::cam::toolpath::OpKind::Pocket, "Pocket".into(), tool, 1.0, Vec::new());
-        op.selector = Some(crate::cam::toolpath::VectorFilter { layers: vec![1], ..Default::default() });
+        let tool = burin_cam::toolpath::default_tools().remove(0);
+        let mut op = burin_cam::toolpath::blank_op(burin_cam::toolpath::OpKind::Pocket, "Pocket".into(), tool, 1.0, Vec::new());
+        op.selector = Some(burin_cam::toolpath::VectorFilter { layers: vec![1], ..Default::default() });
         a.toolpaths.push(crate::project::Toolpath {
             group: None,
             op,

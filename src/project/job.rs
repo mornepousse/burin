@@ -122,9 +122,9 @@ impl Job {
     /// The fast moves' rate for the usual estimate, in its units a minute.
     pub fn usual_rapid(&self) -> f64 {
         if self.units == Units::Inches {
-            crate::cam::toolpath::RAPID_RATE_MM / 25.4
+            burin_cam::toolpath::RAPID_RATE_MM / 25.4
         } else {
-            crate::cam::toolpath::RAPID_RATE_MM
+            burin_cam::toolpath::RAPID_RATE_MM
         }
     }
 

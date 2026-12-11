@@ -3,9 +3,9 @@
 use super::sheets::Space;
 use super::NestJob;
 use super::Nesting;
-use crate::cam::nest::{self, BoxPart, Settings};
 use crate::project::shapes::Block;
 use crate::project::Vector;
+use burin_cam::nest::{self, BoxPart, Settings};
 use burin_geometry::geom::{Path, P};
 
 impl Nesting<'_> {

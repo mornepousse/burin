@@ -488,11 +488,10 @@ name = "burin"
 version = "0.16.0"
 dependencies = [
  "ab_glyph",
- "anyd",
  "burin-base",
+ "burin-cam",
  "burin-geometry",
  "burin-model3d",
- "datamatrix",
  "eframe",
  "egui",
  "egui_kittest",
@@ -501,7 +500,6 @@ dependencies = [
  "image",
  "miniz_oxide 0.8.9",
  "png",
- "qrcodegen",
  "rfd",
  "roxmltree",
  "rqrr",
@@ -525,6 +523,23 @@ dependencies = [
  "wasm-bindgen-futures",
  "web-sys",
  "web-time",
+]
+
+[[package]]
+name = "burin-cam"
+version = "0.16.0"
+dependencies = [
+ "anyd",
+ "burin-base",
+ "burin-geometry",
+ "burin-model3d",
+ "datamatrix",
+ "i_overlay",
+ "image",
+ "qrcodegen",
+ "rqrr",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

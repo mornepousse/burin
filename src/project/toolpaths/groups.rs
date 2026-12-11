@@ -2,8 +2,8 @@
 //! and all with the same tool.
 
 use super::Toolpaths;
-use crate::cam::toolpath::Tool;
 use crate::project::{Side, Toolpath};
+use burin_cam::toolpath::Tool;
 
 /// The groups of the toolpaths on the side being worked on, to read.
 #[derive(Clone, Copy)]

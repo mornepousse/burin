@@ -333,7 +333,7 @@ fn filled_in(words: &str, context: &Context, line: DataLine) -> String {
             .variables
             .iter()
             .find(|v| v.name == name)
-            .map(|v| crate::cam::toolpath::trim((v.value * 10_000.0).round() / 10_000.0).trim_end_matches(".0").to_string())
+            .map(|v| burin_cam::toolpath::trim((v.value * 10_000.0).round() / 10_000.0).trim_end_matches(".0").to_string())
     };
     let column = |name: &str| line.column(name);
     filled(&filled(words, DATA_MARK, DATA_MARK, &column), "{", "}", &variable)

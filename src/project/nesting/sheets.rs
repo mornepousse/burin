@@ -2,7 +2,7 @@
 
 use super::OnSheet;
 use super::{Nesting, Where};
-use crate::cam::nest::Sheet;
+use burin_cam::nest::Sheet;
 
 /// The sheet being filled: which of the job's, and its room.
 pub(super) struct Space {

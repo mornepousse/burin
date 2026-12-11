@@ -1,6 +1,6 @@
 //! What a shape is, told from its geometry.
 
-use crate::cam::toolpath;
+use burin_cam::toolpath;
 
 /// What a shape is, judged from its geometry so imported or scaled shapes count too.
 #[derive(Clone, Copy, Debug, PartialEq)]

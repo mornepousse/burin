@@ -1,7 +1,7 @@
 //! Larger tools that clear the area before a toolpath's own tool.
 
-use crate::cam::toolpath::{self, OpKind};
 use crate::project::{Job, Units};
+use burin_cam::toolpath::{self, OpKind};
 use std::sync::Arc;
 
 /// The toolpaths that clear the area before a toolpath's own tool, one for each larger tool.

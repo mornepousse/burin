@@ -1,9 +1,9 @@
 //! Nesting: laying the chosen parts out on the sheet, or in an outline, with the least waste.
 
-use crate::cam::nest::{sort_tallest_first, Settings, Sheet};
 use crate::project::shapes::Block;
 use crate::project::{Doc, Vector};
 use burin_base::i18n::tr;
+use burin_cam::nest::{sort_tallest_first, Settings, Sheet};
 use burin_geometry::geom::Path;
 use company::Company;
 use sheets::Space;

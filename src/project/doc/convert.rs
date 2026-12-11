@@ -3,9 +3,9 @@
 use super::Doc;
 use crate::project::Units;
 
-use crate::cam::arcs::Step;
+use burin_cam::arcs::Step;
 
-use crate::cam::toolpath::Move;
+use burin_cam::toolpath::Move;
 
 use burin_geometry::geom::Path;
 
@@ -42,7 +42,7 @@ fn keep_in_step(doc: &mut Doc, in_step: &[bool]) {
     let shapes = doc.vectors.current_paths();
     for (tp, _) in doc.toolpaths.iter_mut().zip(in_step).filter(|(t, same)| **same && !t.op.source.is_empty()) {
         let paths = outlines_of(&tp.op.source, &shapes);
-        tp.op.tab_spots = crate::cam::toolpath::carry_tabs(&tp.op.paths, &paths, &tp.op.tab_spots);
+        tp.op.tab_spots = burin_cam::toolpath::carry_tabs(&tp.op.paths, &paths, &tp.op.tab_spots);
         tp.op.paths = paths;
     }
 }

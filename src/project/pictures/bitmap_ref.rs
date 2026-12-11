@@ -1,7 +1,7 @@
 //! `BitmapRef`: a picture placed on the job.
 
 use super::own_bytes;
-use crate::cam::photo::turned;
+use burin_cam::photo::turned;
 use burin_geometry::geom::P;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;

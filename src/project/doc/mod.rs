@@ -1,6 +1,5 @@
 //! `Doc`: the project, all that its file holds.
 
-use crate::cam::toolpath::{default_tools, Machine, Tool};
 use crate::project::constraints::Constraint;
 use crate::project::pictures::BitmapRef;
 use crate::project::shapes::{Pieces, PiecesMut, ShapeGroupsMut, Shapes};
@@ -8,6 +7,7 @@ use crate::project::toolpaths::{ToolpathGroups, ToolpathGroupsMut, Toolpaths};
 use crate::project::{
     is_zero, Fillets, Guide, Job, Layer, Model, NextId, Prim, ShapeSums, Sheets, SheetsMut, Side, Sight, Variables, Vector,
 };
+use burin_cam::toolpath::{default_tools, Machine, Tool};
 use burin_geometry::geom::Path;
 use burin_model3d::relief::Component;
 use serde::{Deserialize, Serialize};

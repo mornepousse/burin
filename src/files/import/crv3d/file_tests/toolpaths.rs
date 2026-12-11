@@ -1,7 +1,6 @@
 //! Tests of reading saved toolpaths, their tools and their settings.
 
 use super::text_bytes;
-use crate::cam::arcs::Step;
 use crate::files::import::crv3d::compound::Compound;
 use crate::files::import::crv3d::groups::group_members;
 use crate::files::import::crv3d::layers::read_layers;
@@ -12,6 +11,7 @@ use crate::files::import::crv3d::saved_options::{read_options, sequence_list};
 use crate::files::import::crv3d::saved_tool::read_tool;
 use crate::files::import::crv3d::saved_toolpath::{pass_list, read_toolpaths, sources_ahead_of};
 use crate::files::import::crv3d::settings::{read_settings, Setting};
+use burin_cam::arcs::Step;
 
 /// Toolpaths naming shapes the reading didn't find: BURIN_JOB=<file> cargo test unfound_sources -- --ignored --nocapture
 #[test]

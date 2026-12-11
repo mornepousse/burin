@@ -1,6 +1,6 @@
 //! `Prim`: how a shape was made, so it can still be edited as that shape.
 
-use crate::cam::codes::Code;
+use burin_cam::codes::Code;
 use burin_geometry::geom::{self, Linear, Path, P};
 
 use serde::{Deserialize, Serialize};

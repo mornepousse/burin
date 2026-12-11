@@ -1,0 +1,25 @@
+[package]
+name = "burin-cam"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+burin-base.workspace = true
+burin-geometry.workspace = true
+burin-model3d.workspace = true
+# The patterns of the other kinds of codes. Pinned: the tests know this version's patterns.
+anyd = { version = "=0.3.1", default-features = false, features = ["alloc", "encode", "pdf417", "aztec", "microqr", "rmqr", "maxicode", "hanxin", "dotcode", "datamatrix", "ean", "code128", "databar", "code93", "code39", "codabar", "code11", "msi", "twoof5", "telepen", "pharmacode", "postal"] }
+i_overlay.workspace = true
+image.workspace = true
+# The squares of QR codes and of Data Matrix codes.
+qrcodegen = "1.8"
+datamatrix = "0.3"
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+rqrr.workspace = true
+
+[lints]
+workspace = true

@@ -2,7 +2,7 @@
 
 use super::{is_zero, Prim};
 
-use crate::cam::codes::Code;
+use burin_cam::codes::Code;
 use burin_geometry::geom::{self, BoolOp, Linear, Path, P};
 
 use serde::{Deserialize, Serialize};

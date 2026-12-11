@@ -49,7 +49,7 @@ impl MachineProfile {
 pub fn job_fits(m: &MachineProfile, job: &Job, clear: f64, toolpaths: &[&Toolpath]) -> Vec<String> {
     let mut out = Vec::new();
     let mm = |v: f64| if job.units == Units::Mm { v } else { v * 25.4 };
-    let trim = |v: f64| crate::cam::toolpath::trim((v * 10.0).round() / 10.0);
+    let trim = |v: f64| burin_cam::toolpath::trim((v * 10.0).round() / 10.0);
     let size = [mm(job.width), mm(job.height), mm(job.thickness)];
     for (k, axis) in ["X", "Y", "Z"].iter().enumerate() {
         if m.travel[k] > 0.0 && size[k] > m.travel[k] + burin_geometry::geom::NEAR {
@@ -64,7 +64,7 @@ pub fn job_fits(m: &MachineProfile, job: &Job, clear: f64, toolpaths: &[&Toolpat
             trim(m.travel[2])
         ));
     }
-    let mut tools: Vec<&crate::cam::toolpath::Tool> = Vec::new();
+    let mut tools: Vec<&burin_cam::toolpath::Tool> = Vec::new();
     for t in toolpaths {
         let tool = &t.op.tool;
         out.extend(tool_fits(m, tool).into_iter().map(|said| format!("{}: {said}", t.op.name)));
@@ -80,9 +80,9 @@ pub fn job_fits(m: &MachineProfile, job: &Job, clear: f64, toolpaths: &[&Toolpat
 
 /// What a machine finds past it in one tool's rates: its feed and its spindle speed. The same
 /// words in a toolpath's form and in the checks.
-pub fn tool_fits(m: &MachineProfile, tool: &crate::cam::toolpath::Tool) -> Vec<String> {
+pub fn tool_fits(m: &MachineProfile, tool: &burin_cam::toolpath::Tool) -> Vec<String> {
     let mut out = Vec::new();
-    let trim = |v: f64| crate::cam::toolpath::trim((v * 10.0).round() / 10.0);
+    let trim = |v: f64| burin_cam::toolpath::trim((v * 10.0).round() / 10.0);
     let per_min = |v: f64| if tool.metric { v } else { v * 25.4 };
     if m.max_feed > 0.0 && per_min(tool.feed) > m.max_feed + burin_geometry::geom::NEAR {
         out.push(tf!(

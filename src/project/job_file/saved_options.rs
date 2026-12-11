@@ -1,8 +1,8 @@
 //! Toolpaths read from a 3D job file: their tool, their options, and whether the kept moves still follow the shapes.
 
-use crate::cam::arcs::Step;
-use crate::cam::toolpath::{self, default_tools, Move, Op, OpKind, Tool};
 use crate::project::{Doc, Prim, Vector};
+use burin_cam::arcs::Step;
+use burin_cam::toolpath::{self, default_tools, Move, Op, OpKind, Tool};
 use burin_geometry::geom::{self, Path};
 use burin_model3d::relief::{self};
 
