@@ -84,7 +84,7 @@ impl App {
         }
         if ui
             .push_id(crate::ui::model::modeltools::PREVIEW_COMPONENT_COMMAND, |ui| {
-                entry(ui, "Create Component from Toolpath Preview", self.carve.sim.is_some(), None)
+                entry(ui, "Create Component from Toolpath Preview", self.model3d.carve.sim.is_some(), None)
             })
             .inner
         {
@@ -120,7 +120,7 @@ impl App {
             self.sculpt_whole_model();
         }
         if ui.push_id(crate::ui::model::modeltools::SMOOTH_COMMAND, |ui| entry(ui, "Smooth Selected Components", has_model, None)).inner {
-            self.model_tools.smooth = Some(crate::ui::model::modeltools::SmoothForm::default());
+            self.model3d.model_tools.smooth = Some(crate::ui::model::modeltools::SmoothForm::default());
         }
     }
 

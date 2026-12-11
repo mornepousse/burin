@@ -141,7 +141,7 @@ fn both_sides_preview_as_one_block() {
     assert!(t < 0.6 + 1e-9, "0.3 from each side reaches through {t}");
     h.state_mut().preview_all_sides();
     h.state_mut().finish_preview();
-    let sim = h.state().carve.sim.clone().unwrap();
+    let sim = h.state().model3d.carve.sim.clone().unwrap();
     let at = |x: f64, y: f64| {
         let g = &sim.grid;
         sim.is_through((x / g.cell).round() as usize, (y / g.cell).round() as usize)
@@ -150,11 +150,11 @@ fn both_sides_preview_as_one_block() {
     assert!(!at(5.0, 7.0), "the bottom slot alone stays hidden underneath");
     assert!(!at(5.0, 5.0), "uncut");
     // Previewing one side again starts afresh, without the other side.
-    h.state_mut().carve.floor = None;
-    h.state_mut().carve.sim = None;
+    h.state_mut().model3d.carve.floor = None;
+    h.state_mut().model3d.carve.sim = None;
     h.state_mut().preview(vec![0]);
     h.state_mut().finish_preview();
-    let sim = h.state().carve.sim.clone().unwrap();
+    let sim = h.state().model3d.carve.sim.clone().unwrap();
     let g = &sim.grid;
     assert!(!sim.is_through((5.0 / g.cell).round() as usize, (3.0 / g.cell).round() as usize));
 }
@@ -193,7 +193,7 @@ fn both_sides_preview_from_the_active_side() {
     h.state_mut().set_active_face(1);
     h.state_mut().preview_all_sides();
     h.state_mut().finish_preview();
-    let sim = h.state().carve.sim.clone().unwrap();
+    let sim = h.state().model3d.carve.sim.clone().unwrap();
     let at = |x: f64, y: f64| sim.is_through((x / sim.grid.cell).round() as usize, (y / sim.grid.cell).round() as usize);
     assert!(at(5.0, 7.0), "seen from the bottom, the slots meet at its y = 7");
     assert!(!at(5.0, 2.0), "the top-only slot (bottom y = 2) doesn't go through");

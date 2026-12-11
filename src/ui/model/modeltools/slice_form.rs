@@ -42,7 +42,7 @@ impl App {
             return;
         }
         let count = slice_bands(lo, hi, thickness).len().max(1);
-        self.model_tools.slice =
+        self.model3d.model_tools.slice =
             Some(SliceForm { by_count: false, thickness, count, boundaries: true, uneven: false, boards: vec![thickness] });
     }
 
@@ -130,7 +130,7 @@ impl App {
     }
 
     pub(crate) fn slice_model_window(&mut self, ctx: &egui::Context) {
-        let Some(mut form) = self.model_tools.slice.clone() else { return };
+        let Some(mut form) = self.model3d.model_tools.slice.clone() else { return };
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
         let unit = self.work.doc.job.unit();
@@ -156,7 +156,7 @@ impl App {
             });
         });
         let done = apply && self.slice_model(form.clone());
-        self.model_tools.slice = if done || cancel || !open { None } else { Some(form) };
+        self.model3d.model_tools.slice = if done || cancel || !open { None } else { Some(form) };
     }
 
     /// The two even ways of slicing: by a thickness, or into a number of slices.

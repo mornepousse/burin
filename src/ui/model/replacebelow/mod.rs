@@ -74,7 +74,7 @@ impl App {
         }
         self.work.selection.component = Some(comp);
         self.view3d = true;
-        self.replace_below = Some(ReplaceBelow {
+        self.model3d.replace_below = Some(ReplaceBelow {
             comp,
             was: self.work.doc.components[comp].clone(),
             heights,
@@ -89,7 +89,7 @@ impl App {
 
     /// Whether the component is still the one the window works on.
     fn replace_below_holds(&self) -> bool {
-        let Some(r) = &self.replace_below else { return false };
+        let Some(r) = &self.model3d.replace_below else { return false };
         let Some(c) = self.work.doc.components.get(r.comp) else { return false };
         let same = |s: &Option<HeightMap>| match (&r.made, s) {
             (Some(m), Some(s)) => Arc::ptr_eq(m, &s.data),
@@ -100,7 +100,7 @@ impl App {
 
     /// Shows the component as the window has it now.
     pub(crate) fn replace_below_now(&mut self) {
-        let Some(mut r) = self.replace_below.take() else { return };
+        let Some(mut r) = self.model3d.replace_below.take() else { return };
         let other = match r.with {
             Under::Component(i) if i < self.work.doc.components.len() => Some(self.component_grid(i)),
             _ => None,
@@ -123,14 +123,14 @@ impl App {
         }
         self.work.doc.components[r.comp] = c;
         self.work.model_dirty = true;
-        self.carve.sim = None;
-        self.replace_below = Some(r);
+        self.model3d.carve.sim = None;
+        self.model3d.replace_below = Some(r);
     }
 
     /// Closes the window, keeping the change as one step of undo, or putting the component back.
     fn end_replace_below(&mut self, keep: bool) {
         let holds = self.replace_below_holds();
-        let Some(r) = self.replace_below.take().filter(|_| holds) else { return };
+        let Some(r) = self.model3d.replace_below.take().filter(|_| holds) else { return };
         let new = std::mem::replace(&mut self.work.doc.components[r.comp], r.was);
         self.work.model_dirty = true;
         if !keep {

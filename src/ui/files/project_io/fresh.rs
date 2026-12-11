@@ -39,15 +39,15 @@ impl App {
         self.stale.all = false;
         self.recalc = None;
         self.import_notice.clear();
-        self.surface.job = None;
+        self.model3d.surface.job = None;
         self.work.undo.clear();
         self.work.redo.clear();
         self.work.selection.shapes.clear();
         self.work.selection.toolpath = None;
         self.work.selection.component = None;
-        self.carve.sim = None;
-        self.carve.undo = None;
-        self.carve.anim = Anim::default();
+        self.model3d.carve.sim = None;
+        self.model3d.carve.undo = None;
+        self.model3d.carve.anim = Anim::default();
         self.work.model = None;
         self.work.model_dirty = true;
         self.view3d = false;
@@ -80,7 +80,7 @@ impl App {
     }
 
     pub(crate) fn bump_surface(&mut self) {
-        self.surface.rev += 1;
+        self.model3d.surface.rev += 1;
     }
 
     /// A small finished project: a plaque with raised shapes, ready to preview.

@@ -7,7 +7,8 @@ use egui::{pos2, vec2, Align2, Color32, FontId, Frame, Rect, RichText, Sense, St
 
 impl App {
     fn ornament(&mut self, ctx: &egui::Context) -> egui::TextureId {
-        self.surface
+        self.model3d
+            .surface
             .ornament
             .get_or_insert_with(|| {
                 // A carved rosette, lit from the top left and blended with the panel grey.

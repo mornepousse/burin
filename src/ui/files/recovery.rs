@@ -93,7 +93,7 @@ impl App {
                 }
                 WRITING_COPY.store(false, Ordering::Relaxed);
             };
-            if self.surface.in_background {
+            if self.model3d.surface.in_background {
                 crate::platform::spawn(run);
             } else {
                 run();

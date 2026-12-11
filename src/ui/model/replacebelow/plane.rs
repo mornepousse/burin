@@ -15,7 +15,7 @@ struct PlaneSpots {
 
 impl App {
     fn plane_spots(&self, proj: &Projection) -> Option<PlaneSpots> {
-        let r = self.replace_below.as_ref()?;
+        let r = self.model3d.replace_below.as_ref()?;
         let (lo, hi) = crate::model3d::shaping::extent(&r.was)?;
         let z = r.plane - self.model_sunk();
         let corners =
@@ -39,14 +39,14 @@ impl App {
         }
         if response.double_clicked() {
             let at = response.interact_pointer_pos().and_then(|p| proj.meets(p, self.work.model.as_ref()?, self.model_sunk()));
-            if let (Some(p), Some(r)) = (at, self.replace_below.as_mut()) {
+            if let (Some(p), Some(r)) = (at, self.model3d.replace_below.as_mut()) {
                 r.plane = r.heights.sample(p[0], p[1]) as f64;
                 self.replace_below_now();
             }
             return true;
         }
         let origin = ui.input(|i| i.pointer.press_origin());
-        let Some(r) = self.replace_below.as_mut() else { return false };
+        let Some(r) = self.model3d.replace_below.as_mut() else { return false };
         if response.drag_started_by(egui::PointerButton::Primary) {
             r.held = origin.filter(|p| near(*p)).map(|p| (p, r.plane));
         }
@@ -62,7 +62,7 @@ impl App {
             }
         }
         if !response.dragged() {
-            if let Some(r) = self.replace_below.as_mut() {
+            if let Some(r) = self.model3d.replace_below.as_mut() {
                 r.held = None;
             }
         }

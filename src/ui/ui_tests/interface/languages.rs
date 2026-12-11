@@ -43,7 +43,7 @@ fn the_interface_can_be_used_in_french() {
     assert!(h.state().work.notices.status.starts_with("Sélection déplacée de"), "{}", h.state().work.notices.status);
     assert!(!h.state().work.notices.status.contains("Moved"));
     // The saved quality isn't translated, only what's shown of it.
-    assert_eq!(h.state().surface.quality.name(), crate::ui::app::Quality3d::Balanced.name());
+    assert_eq!(h.state().model3d.surface.quality.name(), crate::ui::app::Quality3d::Balanced.name());
 }
 
 #[test]

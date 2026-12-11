@@ -67,8 +67,8 @@ impl App {
         self.work.selection.shapes.clear();
         self.work.selection.handles_on = None;
         self.work.selection.toolpath = None;
-        self.carve.sim = None;
-        self.carve.floor = None;
+        self.model3d.carve.sim = None;
+        self.model3d.carve.floor = None;
         self.work.notices.status =
             if face == 0 { crate::i18n::tr("Working on the top side.") } else { crate::i18n::tr("Working on the bottom side.") }.into();
     }
@@ -96,8 +96,8 @@ impl App {
         self.work.selection.shapes.clear();
         self.work.selection.handles_on = None;
         self.work.selection.toolpath = None;
-        self.carve.sim = None;
-        self.carve.floor = None;
+        self.model3d.carve.sim = None;
+        self.model3d.carve.floor = None;
         self.work.dirty = true;
         self.work.notices.status = crate::i18n::tr("The two faces have been swapped.").into();
     }
@@ -267,8 +267,8 @@ impl App {
             Icon::Constraint => self.drawing.rules.shown = !self.drawing.rules.shown,
             Icon::ShowModel => {
                 self.view3d = true;
-                self.carve.sim = None;
-                self.carve.anim = Anim::default();
+                self.model3d.carve.sim = None;
+                self.model3d.carve.anim = Anim::default();
                 self.bump_surface();
             }
             Icon::TileSide => self.tile(crate::ui::app::Tiling::SideBySide),

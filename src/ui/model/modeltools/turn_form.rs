@@ -17,8 +17,9 @@ pub(crate) struct TurnForm {
 impl App {
     /// Opens the Turn and Spin form.
     pub(crate) fn open_turn_spin(&mut self) {
-        let height = self.model_tools.turn_height.unwrap_or(self.work.doc.job.thickness / 2.0);
-        self.model_tools.turn = Some(TurnForm { turn: self.model_tools.turn_mode.unwrap_or(true), scale_to_height: false, height });
+        let height = self.model3d.model_tools.turn_height.unwrap_or(self.work.doc.job.thickness / 2.0);
+        self.model3d.model_tools.turn =
+            Some(TurnForm { turn: self.model3d.model_tools.turn_mode.unwrap_or(true), scale_to_height: false, height });
     }
 
     /// Makes a component by turning or spinning the first selected vector.
@@ -60,15 +61,15 @@ impl App {
             ..Default::default()
         });
         self.work.selection.component = Some(self.work.doc.components.len() - 1);
-        self.model_tools.turn_mode = Some(form.turn);
-        self.model_tools.turn_height = Some(form.height);
+        self.model3d.model_tools.turn_mode = Some(form.turn);
+        self.model3d.model_tools.turn_height = Some(form.height);
         self.work.model_dirty = true;
         self.work.dirty = true;
         true
     }
 
     pub(crate) fn turn_spin_window(&mut self, ctx: &egui::Context) {
-        let Some(mut form) = self.model_tools.turn else { return };
+        let Some(mut form) = self.model3d.model_tools.turn else { return };
         let mut open = true;
         let (mut apply, mut close) = (false, false);
         let unit = self.work.doc.job.unit();
@@ -91,6 +92,6 @@ impl App {
         if apply {
             self.turn_spin(form);
         }
-        self.model_tools.turn = if close || !open { None } else { Some(form) };
+        self.model3d.model_tools.turn = if close || !open { None } else { Some(form) };
     }
 }

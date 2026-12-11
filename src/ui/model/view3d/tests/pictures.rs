@@ -54,7 +54,7 @@ fn picture_sizes_stay_within_their_limits() {
 fn a_good_picture_comes_first_unless_the_light_one_is_all_there_is() {
     let mut a = carved_sample();
     let job = a.work.doc.job.clone();
-    let proj = Projection::new(a.cam, TEST_VIEW, job.width, job.height);
+    let proj = Projection::new(a.model3d.cam, TEST_VIEW, job.width, job.height);
     let handed = |a: &App| {
         let mut stages = Vec::new();
         let mut surfaces = 0;
@@ -70,10 +70,10 @@ fn a_good_picture_comes_first_unless_the_light_one_is_all_there_is() {
         (stages, surfaces)
     };
     for q in [Quality3d::Balanced, Quality3d::Sharp] {
-        a.surface.quality = q;
+        a.model3d.surface.quality = q;
         assert_eq!(handed(&a), (vec![false, true], 2), "{q:?}");
     }
-    a.surface.quality = Quality3d::Light;
+    a.model3d.surface.quality = Quality3d::Light;
     assert_eq!(handed(&a), (vec![true], 0), "the light picture needs nothing more than the grid");
 }
 
@@ -85,7 +85,7 @@ fn the_quality_decides_how_much_each_picture_looks_at() {
     a.load_sample();
     a.work.doc.toolpaths[0].op.tool.dia = 0.001;
     for (q, most) in [(Quality3d::Light, 4_000_000), (Quality3d::Balanced, 8_000_000), (Quality3d::Sharp, 16_000_000)] {
-        a.surface.quality = q;
+        a.model3d.surface.quality = q;
         assert_eq!(a.sim_points(), most);
     }
 }

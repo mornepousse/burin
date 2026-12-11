@@ -42,7 +42,7 @@ impl App {
     }
 
     pub(crate) fn smooth_window(&mut self, ctx: &egui::Context) {
-        let Some(mut form) = self.model_tools.smooth else { return };
+        let Some(mut form) = self.model3d.model_tools.smooth else { return };
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
         dialog::tool_window(ctx, tr("Smooth Components"), "smooth", &mut open).show(ctx, |ui| {
@@ -60,7 +60,7 @@ impl App {
                 cancel = ui.button(tr("Cancel")).clicked();
             });
         });
-        self.model_tools.smooth = if apply || cancel || !open { None } else { Some(form) };
+        self.model3d.model_tools.smooth = if apply || cancel || !open { None } else { Some(form) };
         if apply {
             self.smooth_component(form);
         }

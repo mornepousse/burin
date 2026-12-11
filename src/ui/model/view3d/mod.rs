@@ -46,14 +46,14 @@ pub(crate) const MODELING_PLANE_COMMAND: u32 = 33188;
 impl App {
     pub(crate) fn view_3d(&mut self, ui: &mut egui::Ui, rect: Rect) {
         self.refresh_model();
-        self.cam.flat = self.shown.flat;
+        self.model3d.cam.flat = self.shown.flat;
         let response = ui.allocate_rect(rect, Sense::click_and_drag());
         let painter = ui.painter_at(rect);
         self.paint_backdrop(&painter, rect);
         self.view_input(ui, &response, rect);
 
         let job = self.work.doc.job.clone();
-        let proj = Projection::new(self.cam, rect, job.width, job.height);
+        let proj = Projection::new(self.model3d.cam, rect, job.width, job.height);
         self.remove_loose_piece(&response, &proj);
         self.update_picture(ui, &response, &proj, rect);
         self.paint_picture(&painter, rect);
@@ -62,7 +62,7 @@ impl App {
         self.paint_tool_3d(&painter, &proj, &job);
 
         self.paint_drawing_in_3d(ui, &painter, rect, proj);
-        let busy = self.sculpt.is_some() || self.replace_below.is_some();
+        let busy = self.model3d.sculpt.is_some() || self.model3d.replace_below.is_some();
         if busy || response.contains_pointer() || response.dragged() {
             self.paint_live_help(&painter, rect);
         }

@@ -9,7 +9,7 @@ use app::RightMode;
 
 pub(in crate::ui::states) fn sharp3d(app: &mut App) {
     three_cuts_carved(app);
-    app.cam.zoom = 3.0;
+    app.model3d.cam.zoom = 3.0;
 }
 
 pub(in crate::ui::states) fn sharp3dfar(app: &mut App) {
@@ -138,12 +138,13 @@ pub(in crate::ui::states) fn open_carved_job(app: &mut App, state: &str) {
         None if std::env::var("BURIN_CARVE_FRAMES").is_ok() => app.carve_share(0.0),
         None => app.finish_preview(),
     }
-    eprintln!("carved in {:?}, {} cells", started.elapsed(), app.carve.sim.as_ref().map_or(0, |s| s.grid.data.len()));
+    eprintln!("carved in {:?}, {} cells", started.elapsed(), app.model3d.carve.sim.as_ref().map_or(0, |s| s.grid.data.len()));
     for t in &mut app.work.doc.toolpaths {
         t.visible = false;
     }
     let cam: Vec<f32> = std::env::var("BURIN_CAM").unwrap_or_default().split(',').filter_map(|v| v.trim().parse().ok()).collect();
     if let [zoom, yaw, tilt, x, y] = cam[..] {
-        app.cam = model::view3d::Camera { yaw: yaw.to_radians(), tilt: tilt.to_radians(), zoom, pan: egui::vec2(x, y), flat: false };
+        app.model3d.cam =
+            model::view3d::Camera { yaw: yaw.to_radians(), tilt: tilt.to_radians(), zoom, pan: egui::vec2(x, y), flat: false };
     }
 }

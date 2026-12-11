@@ -78,7 +78,7 @@ impl App {
     /// digit typed or each step of a drag.
     fn change_shape_live(&mut self, ui: &Ui, i: usize, before: &Component, f: &ShapeForm) {
         let busy = ui.ctx().input(|i| i.pointer.primary_down()) || ui.ctx().text_edit_focused();
-        self.shape_handles.kept &= busy;
+        self.model3d.shape_handles.kept &= busy;
         let mut now = before.clone();
         f.give(&mut now);
         let same = (now.profile, now.height, now.base, now.combine, &now.shaping)
@@ -86,13 +86,13 @@ impl App {
         if same || ![now.height, now.base].iter().all(|v| v.is_finite()) {
             return;
         }
-        if !self.shape_handles.kept {
+        if !self.model3d.shape_handles.kept {
             self.checkpoint();
-            self.shape_handles.kept = busy;
+            self.model3d.shape_handles.kept = busy;
         }
         self.work.doc.components[i] = now;
         self.work.model_dirty = true;
-        self.carve.sim = None;
+        self.model3d.carve.sim = None;
         self.work.dirty = true;
     }
 

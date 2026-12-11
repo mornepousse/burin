@@ -24,7 +24,7 @@ impl App {
             self.reset_preview();
             // The 3D view shows this sheet's board and cuts.
             self.work.model_dirty = true;
-            self.carve.sim = None;
+            self.model3d.carve.sim = None;
             self.bump_surface();
         }
     }

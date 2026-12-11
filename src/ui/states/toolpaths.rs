@@ -68,7 +68,8 @@ pub(super) fn restpocket(app: &mut App) {
     app.view3d = true;
     app.preview(vec![0, 1]);
     app.finish_preview();
-    app.cam = model::view3d::Camera { yaw: 0f32.to_radians(), tilt: 70f32.to_radians(), zoom: 1.6, pan: egui::Vec2::ZERO, flat: false };
+    app.model3d.cam =
+        model::view3d::Camera { yaw: 0f32.to_radians(), tilt: 70f32.to_radians(), zoom: 1.6, pan: egui::Vec2::ZERO, flat: false };
 }
 
 /// Three clearing steps in a room with two slots: a 1 inch tool clears the room, a 3/8 inch
@@ -96,7 +97,8 @@ pub(super) fn pocketchain(app: &mut App) {
     app.view3d = true;
     app.preview(vec![0, 1, 2]);
     app.finish_preview();
-    app.cam = model::view3d::Camera { yaw: 0f32.to_radians(), tilt: 70f32.to_radians(), zoom: 1.6, pan: egui::Vec2::ZERO, flat: false };
+    app.model3d.cam =
+        model::view3d::Camera { yaw: 0f32.to_radians(), tilt: 70f32.to_radians(), zoom: 1.6, pan: egui::Vec2::ZERO, flat: false };
     app.show_advanced = true;
     app.right = RightMode::Op { op: Box::new(own), editing: Some(2), tab: 0, error: None };
 }
@@ -366,7 +368,7 @@ pub(super) fn joins(app: &mut App) {
     app.calculate_op();
     app.work.selection.shapes.clear();
     app.view3d = true;
-    app.cam =
+    app.model3d.cam =
         model::view3d::Camera { yaw: 20f32.to_radians(), tilt: 50f32.to_radians(), zoom: 6.0, pan: egui::vec2(-900.0, 300.0), flat: false };
 }
 

@@ -33,13 +33,17 @@ impl App {
 
     /// The last picture, and a word on it when a sharper one is taking a while.
     pub(super) fn paint_picture(&self, painter: &egui::Painter, rect: Rect) {
-        if let Some(cache) = &self.surface.mesh {
+        if let Some(cache) = &self.model3d.surface.mesh {
             let whole = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
             painter.image(cache.texture.id(), rect, whole, Color32::WHITE);
         }
         // Saying so once it's been a moment, so a slow computer doesn't look stuck.
-        if let Some(job) =
-            self.surface.job.as_ref().filter(|j| j.key.fine && !self.carve.anim.playing && j.started.elapsed().as_secs_f32() > 0.5)
+        if let Some(job) = self
+            .model3d
+            .surface
+            .job
+            .as_ref()
+            .filter(|j| j.key.fine && !self.model3d.carve.anim.playing && j.started.elapsed().as_secs_f32() > 0.5)
         {
             let seconds = job.started.elapsed().as_secs_f32() as u32;
             painter.text(
@@ -108,7 +112,7 @@ impl App {
             let view = rect.expand(12.0);
             // With the Multi-Sided View on, the other side's toolpaths show too, where they really
             // cut: turned over the way the job flips, coming up from under the block.
-            let both = self.carve.multi_sided && self.work.doc.job.two_sided;
+            let both = self.model3d.carve.multi_sided && self.work.doc.job.two_sided;
             for tp in self.work.doc.toolpaths.iter().filter(|t| t.visible && (both || self.work.doc.side().has_toolpath(t))) {
                 let turned = both && !self.work.doc.side().has_toolpath(tp);
                 self.paint_toolpath_3d(painter, proj, view, tp, turned);
@@ -176,7 +180,7 @@ impl App {
     /// The tool where the animation has it.
     pub(super) fn paint_tool_3d(&self, painter: &egui::Painter, proj: &Projection, job: &crate::project::Job) {
         if self.shown.tool {
-            if let Some((p, index)) = self.carve.anim.tool_at {
+            if let Some((p, index)) = self.model3d.carve.anim.tool_at {
                 if let Some(tp) = self.work.doc.toolpaths.get(index) {
                     let (x, y, z) = (p[0] as f32, p[1] as f32, p[2] as f32);
                     let long = job.width.max(job.height) as f32 * 0.14;

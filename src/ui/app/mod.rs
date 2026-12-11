@@ -16,6 +16,7 @@ pub(super) use crate::ui::files::project_io::*;
 
 pub(super) use clipboard::Clipboard;
 pub(super) use drawing_board::DrawingBoard;
+pub(super) use model3d::Model3d;
 pub(super) use notices::Notices;
 pub(super) use selection::Selection;
 pub(super) use shape_forms::ShapeForms;
@@ -24,6 +25,7 @@ pub(super) use work::Work;
 
 mod clipboard;
 mod drawing_board;
+mod model3d;
 mod notices;
 mod selection;
 mod shape_forms;
@@ -43,6 +45,8 @@ pub(super) struct App {
     pub shape_forms: ShapeForms,
     /// The windows about shapes.
     pub shape_windows: ShapeWindows,
+    /// The 3D view, shaping and sculpting, the preview of the carving.
+    pub model3d: Model3d,
     pub recent: Vec<PathBuf>,
     /// The panel sections folded away, by title.
     pub folded: Vec<String>,
@@ -60,8 +64,6 @@ pub(super) struct App {
     /// The command search (Ctrl+K).
     pub palette: crate::ui::palette::PaletteState,
     pub project_templates: crate::ui::files::projtemplates::TemplateState,
-    pub shape_handles: crate::ui::model::shapeform::ShapeHandles,
-    pub replace_below: Option<crate::ui::model::replacebelow::ReplaceBelow>,
     /// Recent projects' small drawings for the start screen, read once each.
     pub thumbs: std::collections::HashMap<PathBuf, Option<crate::ui::thumbs::Thumb>>,
     pub view3d: bool,
@@ -109,22 +111,12 @@ pub(super) struct App {
     // 2D view
 
     // Model and preview
-    /// The carving preview: the carved block, the animation and how it looks.
-    pub carve: CarveState,
-    /// Sculpting a component, while its form is open.
-    pub sculpt: Option<crate::ui::model::sculpt::Sculpt>,
-    pub save_preview: Option<PathBuf>,
-    pub cam: crate::ui::model::view3d::Camera,
-    /// The 3D view's pictures: the last one, the one being made, and how long they take.
-    pub surface: crate::ui::model::view3d::SurfaceState,
     /// The keyboard shortcuts in use, and the window that changes them.
     pub keys: crate::ui::keys::Keys,
     /// The preferences window, and changing a shortcut in it.
     pub prefs: crate::ui::keys::PrefsState,
     pub support_open: bool,
     pub help_open: bool,
-    /// The 3D model tools' windows, and what each was last set to.
-    pub model_tools: crate::ui::model::modeltools::ModelToolsState,
     pub print_setup_open: bool,
     /// Kept for the session.
     pub print_setup: crate::ui::files::printing::PrintSetup,
@@ -165,6 +157,7 @@ impl Default for App {
             clipboard: Clipboard::default(),
             shape_forms: ShapeForms::default(),
             shape_windows: ShapeWindows::default(),
+            model3d: Model3d::default(),
             leave: None,
             recent: load_recent(),
             folded: load_folded(),
@@ -179,8 +172,6 @@ impl Default for App {
             side_panels: crate::ui::side_panels::SidePanels::load(),
             palette: Default::default(),
             project_templates: Default::default(),
-            shape_handles: Default::default(),
-            replace_below: None,
             thumbs: std::collections::HashMap::new(),
             view3d: false,
             tiled: None,
@@ -203,16 +194,10 @@ impl Default for App {
             no_go_open: false,
             tp_tools: Default::default(),
             show_advanced: true,
-            carve: Default::default(),
-            sculpt: None,
-            save_preview: None,
-            cam: crate::ui::model::view3d::Camera::default(),
-            surface: Default::default(),
             keys: crate::ui::keys::load(),
             prefs: Default::default(),
             support_open: false,
             help_open: false,
-            model_tools: Default::default(),
             print_setup_open: false,
             print_setup: Default::default(),
             help_page: 0,

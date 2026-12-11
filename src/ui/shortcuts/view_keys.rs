@@ -42,7 +42,7 @@ impl App {
             self.set_active_face(1);
         }
         if k.fired(Action::MultiSided) && self.work.doc.job.two_sided {
-            self.carve.multi_sided = !self.carve.multi_sided;
+            self.model3d.carve.multi_sided = !self.model3d.carve.multi_sided;
         }
         if k.fired(Action::TileSideBySide) {
             self.tile(crate::ui::app::Tiling::SideBySide);

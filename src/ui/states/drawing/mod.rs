@@ -134,15 +134,16 @@ pub(super) fn railpairs(app: &mut App) {
     );
     app.work.selection.shapes = vec![o1, i1, moulding];
     app.open_two_rail_sweep();
-    if let Some(mut f) = app.model_tools.sweep.clone() {
+    if let Some(mut f) = app.model3d.model_tools.sweep.clone() {
         f.rails.extend([o2, i2]);
         app.two_rail_sweep(&f);
-        app.model_tools.sweep = Some(f);
+        app.model3d.model_tools.sweep = Some(f);
     }
     app.work.selection.shapes.clear();
     app.left_tab = app::LeftTab::Modeling;
     app.view3d = true;
-    app.cam = model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
+    app.model3d.cam =
+        model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
 }
 
 pub(super) fn railsweep(app: &mut App) {
@@ -157,14 +158,15 @@ pub(super) fn railsweep(app: &mut App) {
     );
     app.work.selection.shapes = vec![outer, inner, moulding];
     app.open_two_rail_sweep();
-    if let Some(mut f) = app.model_tools.sweep.clone() {
+    if let Some(mut f) = app.model3d.model_tools.sweep.clone() {
         f.fill_centre = true;
         app.two_rail_sweep(&f);
-        app.model_tools.sweep = Some(f);
+        app.model3d.model_tools.sweep = Some(f);
     }
     app.left_tab = app::LeftTab::Modeling;
     app.view3d = true;
-    app.cam = model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
+    app.model3d.cam =
+        model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
 }
 
 pub(super) fn trim_before(app: &mut App) {
@@ -519,7 +521,7 @@ pub(super) fn shape_handles(app: &mut App) {
     app.work.doc.components[0].shaping =
         model3d::shaping::Shaping { curve: Some(model3d::shaping::Curve::Smooth), fade, ..Default::default() }.boxed();
     app.work.model_dirty = true;
-    app.cam = model::view3d::Camera { zoom: 1.0, ..model::view3d::Camera::look(-30.0, 60.0) };
+    app.model3d.cam = model::view3d::Camera { zoom: 1.0, ..model::view3d::Camera::look(-30.0, 60.0) };
 }
 
 pub(super) fn sketchcard(app: &mut App) {

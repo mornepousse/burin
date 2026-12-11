@@ -15,7 +15,7 @@ impl App {
         self.view_3d_items(ui);
         ui.separator();
         if entry(ui, "Save Shaded Image", self.view3d, None) {
-            self.save_preview =
+            self.model3d.save_preview =
                 crate::platform::FileDialog::new().add_filter(tr("Picture"), &["png"]).set_file_name("preview.png").save_file();
         }
         ui.separator();
@@ -87,7 +87,7 @@ impl App {
         ui.separator();
         let two = self.work.doc.job.two_sided;
         ui.push_id(crate::ui::model::view3d::MULTI_SIDED_COMMAND, |ui| {
-            let r = ui.add_enabled(two, egui::Checkbox::new(&mut self.carve.multi_sided, tr("Multi-Sided View")));
+            let r = ui.add_enabled(two, egui::Checkbox::new(&mut self.model3d.carve.multi_sided, tr("Multi-Sided View")));
             r.on_hover_text(self.keys.text(Action::MultiSided)).on_disabled_hover_text(tr("For two-sided jobs"));
         });
         later(ui, "Auto-Wrapping View");

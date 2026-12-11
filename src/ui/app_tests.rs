@@ -404,12 +404,12 @@ mod tests {
         assert!(a.view3d);
         a.preview(vec![0]);
         a.finish_preview();
-        let sim = a.carve.sim.as_ref().unwrap();
+        let sim = a.model3d.carve.sim.as_ref().unwrap();
         assert!(sim.grid.sample(4.3 + 1.325, 6.0) <= -0.49, "the ring goes through");
         assert_eq!(sim.grid.sample(4.3, 6.0), 0.0, "the disc is untouched");
         assert_eq!(sim.grid.sample(1.0, 1.0), 0.0, "the sheet is untouched");
         a.undo_preview();
-        assert!(a.carve.sim.is_none());
+        assert!(a.model3d.carve.sim.is_none());
     }
 
     #[test]
@@ -448,7 +448,7 @@ mod tests {
         assert_eq!(a.work.doc.toolpaths.len(), 1);
         a.preview(vec![0]);
         a.finish_preview();
-        let sim = a.carve.sim.as_ref().unwrap();
+        let sim = a.model3d.carve.sim.as_ref().unwrap();
         assert!(sim.grid.sample(5.0, 5.0) > -0.03, "peak is near the top");
         assert!(sim.grid.sample(0.5, 0.5) < -0.35, "around the shape is cut down");
     }

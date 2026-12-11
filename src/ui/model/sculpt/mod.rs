@@ -45,7 +45,7 @@ impl App {
             return;
         }
         let side = self.work.doc.job.width.min(self.work.doc.job.height);
-        self.sculpt = Some(Sculpt::new(comp, grid, side));
+        self.model3d.sculpt = Some(Sculpt::new(comp, grid, side));
         self.work.selection.component = Some(comp);
         self.view3d = true;
         self.work.notices.status = tr("Sculpting: drag over the model in the 3D view. Keys 1 to 6 choose the tool.").into();
@@ -68,7 +68,7 @@ impl App {
 
     /// Puts the sculpted heights into the component.
     fn write_sculpt(&mut self) {
-        let Some(s) = &self.sculpt else { return };
+        let Some(s) = &self.model3d.sculpt else { return };
         let Some(c) = self.work.doc.components.get_mut(s.comp) else { return };
         match crate::ui::model::modeltools::surface_from(&s.grid) {
             Some((surface, top)) => {
@@ -85,7 +85,7 @@ impl App {
             None => c.height = 0.0,
         }
         self.work.model_dirty = true;
-        self.carve.sim = None;
+        self.model3d.carve.sim = None;
         self.work.dirty = true;
     }
 
@@ -93,11 +93,11 @@ impl App {
     pub(crate) fn sculpt_at(&mut self, p: P, first: bool, erase: bool) {
         if first {
             self.checkpoint();
-            if let Some(s) = self.sculpt.as_mut() {
+            if let Some(s) = self.model3d.sculpt.as_mut() {
                 s.last = None;
             }
         }
-        let changed = self.sculpt.as_mut().is_some_and(|s| s.dab(p, erase));
+        let changed = self.model3d.sculpt.as_mut().is_some_and(|s| s.dab(p, erase));
         if changed {
             self.write_sculpt();
         }
@@ -105,14 +105,14 @@ impl App {
 
     /// Keep: what's been done so far is what Discard goes back to from now on.
     fn keep_sculpt(&mut self) {
-        if let Some(s) = self.sculpt.as_mut() {
+        if let Some(s) = self.model3d.sculpt.as_mut() {
             s.kept = s.grid.clone();
         }
     }
 
     /// Discard: back to the last Keep, or to the start.
     fn discard_sculpt(&mut self) {
-        if let Some(s) = self.sculpt.as_mut() {
+        if let Some(s) = self.model3d.sculpt.as_mut() {
             s.grid = s.kept.clone();
         }
         self.checkpoint();
@@ -120,19 +120,19 @@ impl App {
     }
 
     pub(crate) fn sculpt_keys(&mut self, ctx: &egui::Context) {
-        if self.sculpt.is_none() || ctx.egui_wants_keyboard_input() {
+        if self.model3d.sculpt.is_none() || ctx.egui_wants_keyboard_input() {
             return;
         }
         let keys = [Key::Num1, Key::Num2, Key::Num3, Key::Num4, Key::Num5, Key::Num6];
         for (key, tool) in keys.into_iter().zip(SculptTool::ALL) {
             if ctx.input(|i| i.key_pressed(key)) {
-                if let Some(s) = self.sculpt.as_mut() {
+                if let Some(s) = self.model3d.sculpt.as_mut() {
                     s.tool = tool;
                 }
             }
         }
         if ctx.input(|i| i.key_pressed(Key::Num0)) {
-            if let Some(s) = self.sculpt.as_mut() {
+            if let Some(s) = self.model3d.sculpt.as_mut() {
                 s.preserve = !s.preserve;
             }
         }

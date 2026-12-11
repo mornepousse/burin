@@ -5,7 +5,7 @@ use super::*;
 /// Where a place on the drawing is in the 3D view.
 fn in_3d(h: &Harness<'static, App>, p: [f64; 2]) -> Pos2 {
     let a = h.state();
-    crate::ui::model::view3d::Projection::new(a.cam, a.view_rect, a.work.doc.job.width, a.work.doc.job.height).project(
+    crate::ui::model::view3d::Projection::new(a.model3d.cam, a.view_rect, a.work.doc.job.width, a.work.doc.job.height).project(
         p[0] as f32,
         p[1] as f32,
         0.0,
@@ -17,7 +17,7 @@ fn the_carve_preview_runs_on_imported_moves() {
     let mut a = opened_with_toolpath("tp-sim");
     a.preview(vec![0]);
     a.finish_preview();
-    let g = &a.carve.sim.as_ref().unwrap().grid;
+    let g = &a.model3d.carve.sim.as_ref().unwrap().grid;
     // The straight cut from (10, 190) to (110, 190), 6 deep with a 3 wide tool.
     assert!((g.sample(60.0, 190.0) + 6.0).abs() < 0.1, "{}", g.sample(60.0, 190.0));
     assert_eq!(g.sample(60.0, 150.0), 0.0);
@@ -67,7 +67,7 @@ fn the_carve_preview_is_as_fine_as_the_smallest_tool_needs() {
     h.state_mut().work.doc.job.height = 400.0;
     h.state_mut().work.doc.toolpaths[0].op.tool.dia = 3.0;
     h.state_mut().preview(vec![0]);
-    assert!(h.state().carve.sim.as_ref().unwrap().grid.data.len() >= points);
+    assert!(h.state().model3d.carve.sim.as_ref().unwrap().grid.data.len() >= points);
 }
 
 #[test]
@@ -75,12 +75,12 @@ fn the_sharp_3d_picture_is_made_away_from_the_window() {
     let mut h = carved_square();
     h.step();
     // Ordered, and the window goes on while it is made.
-    assert!(h.state().surface.job.is_some() || h.state().surface.mesh.is_some());
+    assert!(h.state().model3d.surface.job.is_some() || h.state().model3d.surface.mesh.is_some());
     wait_for_picture(&mut h);
     assert!(h.state().mesh_is_sharp());
     // Nothing new is ordered while nothing changes.
     h.step();
-    assert!(h.state().surface.job.is_none());
+    assert!(h.state().model3d.surface.job.is_none());
 }
 
 /// In a browser, which has no threads, the sharp picture is made a slice at a time between frames,
@@ -89,12 +89,12 @@ fn the_sharp_3d_picture_is_made_away_from_the_window() {
 #[test]
 fn without_threads_the_sharp_picture_comes_a_slice_at_a_time() {
     let mut h = carved_square();
-    h.state_mut().surface.sliced = true;
+    h.state_mut().model3d.surface.sliced = true;
     h.step();
-    assert!(h.state().surface.job.is_some(), "ordered, not made at once");
+    assert!(h.state().model3d.surface.job.is_some(), "ordered, not made at once");
     let mut frames = 0;
     let mut longest = 0f32;
-    while h.state().surface.job.is_some() {
+    while h.state().model3d.surface.job.is_some() {
         let started = std::time::Instant::now();
         h.step();
         longest = longest.max(started.elapsed().as_secs_f32() * 1000.0);
@@ -108,9 +108,9 @@ fn without_threads_the_sharp_picture_comes_a_slice_at_a_time() {
     eprintln!("sharp picture over {frames} frames, the longest {longest:.0} ms");
 
     // Moving the view drops the picture on its way and shows a quick one instead.
-    h.state_mut().cam.yaw += 0.2;
+    h.state_mut().model3d.cam.yaw += 0.2;
     h.step();
-    assert!(h.state().surface.job.is_some());
+    assert!(h.state().model3d.surface.job.is_some());
     let at = egui::pos2(900.0, 500.0);
     h.hover_at(at);
     h.step();
@@ -118,7 +118,7 @@ fn without_threads_the_sharp_picture_comes_a_slice_at_a_time() {
     h.step();
     h.hover_at(egui::pos2(920.0, 500.0));
     h.step();
-    assert!(h.state().surface.job.is_none(), "nothing is waited for while it moves");
+    assert!(h.state().model3d.surface.job.is_none(), "nothing is waited for while it moves");
     h.drop_at(egui::pos2(930.0, 500.0));
     wait_for_picture(&mut h);
     assert!(h.state().mesh_is_sharp());
@@ -138,7 +138,7 @@ fn moving_the_view_shows_a_quick_picture_and_the_sharp_one_comes_after() {
     for k in 1..6 {
         h.hover_at(egui::pos2(900.0 + k as f32 * 8.0, 500.0));
         h.step();
-        assert!(h.state().surface.job.is_none(), "nothing is waited for while it moves");
+        assert!(h.state().model3d.surface.job.is_none(), "nothing is waited for while it moves");
         assert!(!h.state().mesh_is_sharp(), "the quick picture");
     }
     h.drop_at(egui::pos2(950.0, 500.0));
@@ -159,23 +159,26 @@ fn going_to_the_end_of_a_big_carve_never_holds_the_window_long() {
     h.state_mut().work.doc.toolpaths[0].moves = std::sync::Arc::new(cut);
     h.state_mut().work.doc.toolpaths[0].visible = false;
     h.state_mut().right = RightMode::Preview;
-    h.state_mut().surface.in_background = true;
+    h.state_mut().model3d.surface.in_background = true;
     h.state_mut().preview(vec![0]);
     h.state_mut().rush_preview();
     h.step();
     let mut frames = 1;
-    while h.state().carve.anim.playing {
+    while h.state().model3d.carve.anim.playing {
         assert!(frames < 20_000, "it never ends");
         h.step();
         frames += 1;
     }
-    assert!(!h.state().carve.anim.rush);
+    assert!(!h.state().model3d.carve.anim.rush);
     // All of it was cut in the end, whatever the number of frames it took.
     let mut whole = square_with_profile();
     whole.state_mut().work.doc.toolpaths[0].moves = h.state().work.doc.toolpaths[0].moves.clone();
     whole.state_mut().preview(vec![0]);
     whole.state_mut().finish_preview();
-    assert!(h.state().carve.sim.as_ref().unwrap().grid.data == whole.state().carve.sim.as_ref().unwrap().grid.data, "the same carve");
+    assert!(
+        h.state().model3d.carve.sim.as_ref().unwrap().grid.data == whole.state().model3d.carve.sim.as_ref().unwrap().grid.data,
+        "the same carve"
+    );
 }
 
 #[test]
@@ -183,16 +186,16 @@ fn starting_something_new_drops_the_picture_being_made() {
     let mut h = carved_square();
     h.step();
     h.state_mut().new_file();
-    assert!(h.state().surface.job.is_none());
+    assert!(h.state().model3d.surface.job.is_none());
 }
 
 #[test]
 fn the_3d_quality_can_be_chosen_from_the_preview_panel() {
     let mut h = carved_square();
     wait_for_picture(&mut h);
-    assert_eq!(h.state().surface.quality, Quality3d::Balanced);
+    assert_eq!(h.state().model3d.surface.quality, Quality3d::Balanced);
     assert!(h.state().mesh_is_sharp());
-    assert!(h.state().surface.picture_seconds.is_some(), "the time it took is told");
+    assert!(h.state().model3d.surface.picture_seconds.is_some(), "the time it took is told");
     h.state_mut().set_quality3d(Quality3d::Light);
     h.run();
     wait_for_picture(&mut h);
@@ -217,10 +220,10 @@ fn the_drawing_is_worked_on_in_the_3d_view() {
     assert!((lo[0] - 2.0).abs() < 0.1 && (hi[0] - 5.0).abs() < 0.1 && (hi[1] - 4.0).abs() < 0.1, "{lo:?} {hi:?}");
     click(&mut h, "Close");
     // On nothing, a drag turns the view; a click lets go of the shape.
-    let yaw = h.state().cam.yaw;
+    let yaw = h.state().model3d.cam.yaw;
     let (a, b) = (in_3d(&h, [8.0, 8.0]), in_3d(&h, [9.0, 8.0]));
     drag(&mut h, a, b);
-    assert!((h.state().cam.yaw - yaw).abs() > 0.05);
+    assert!((h.state().model3d.cam.yaw - yaw).abs() > 0.05);
     let at = in_3d(&h, [8.0, 8.0]);
     click_at(&mut h, at);
     assert!(h.state().work.selection.shapes.is_empty());
@@ -230,12 +233,12 @@ fn the_drawing_is_worked_on_in_the_3d_view() {
         click_at(&mut h, at);
     }
     assert_eq!(h.state().work.selection.shapes, vec![id]);
-    let yaw = h.state().cam.yaw;
+    let yaw = h.state().model3d.cam.yaw;
     let (a, b) = (in_3d(&h, [3.0, 2.0]), in_3d(&h, [5.0, 5.0]));
     drag(&mut h, a, b);
     let (now, _) = box_of(&h, id);
     assert!((now[0] - lo[0] - 2.0).abs() < 0.15 && (now[1] - lo[1] - 3.0).abs() < 0.15, "{now:?}");
-    assert_eq!(h.state().cam.yaw, yaw, "the view stays");
+    assert_eq!(h.state().model3d.cam.yaw, yaw, "the view stays");
     assert!(h.state().drawing.view2d.lens.is_none());
 }
 
@@ -249,13 +252,13 @@ fn the_view_cube_turns_the_view_to_a_side() {
     click(&mut h, "Without perspective");
     let cube = h.get_by_label("View cube").rect();
     // Its middle, from above, is the top.
-    h.state_mut().cam = crate::ui::model::view3d::Camera::look(0.0, 60.0);
+    h.state_mut().model3d.cam = crate::ui::model::view3d::Camera::look(0.0, 60.0);
     h.run_steps(2);
     click_at(&mut h, cube.center() + vec2(0.0, 8.0));
     h.run_steps(2);
-    assert!((h.state().cam.tilt.to_degrees() - 90.0).abs() < 0.1, "the front, straight on: {:?}", h.state().cam);
+    assert!((h.state().model3d.cam.tilt.to_degrees() - 90.0).abs() < 0.1, "the front, straight on: {:?}", h.state().model3d.cam);
     drag(&mut h, cube.center(), cube.center() + vec2(0.0, 12.0));
-    assert!(h.state().cam.tilt.to_degrees() < 89.0, "dragged, it turns the view");
+    assert!(h.state().model3d.cam.tilt.to_degrees() < 89.0, "dragged, it turns the view");
 }
 
 #[test]

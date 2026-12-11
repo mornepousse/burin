@@ -15,7 +15,7 @@ pub(super) use photo::{engraving, engraving3d, lithophane3d, painted3d, photo, p
 pub(super) fn smooth(app: &mut App) {
     app.load_sample();
     app.work.selection.component = Some(0);
-    app.model_tools.smooth = Some(model::modeltools::SmoothForm::default());
+    app.model3d.model_tools.smooth = Some(model::modeltools::SmoothForm::default());
     app.view3d = false;
 }
 
@@ -85,15 +85,16 @@ pub(super) fn extrude(app: &mut App) {
     );
     app.work.selection.shapes = vec![a, b, section];
     app.open_extrude();
-    if let Some(mut f) = app.model_tools.extrude.clone() {
+    if let Some(mut f) = app.model3d.model_tools.extrude.clone() {
         f.weave = true;
         app.extrude(&f);
-        app.model_tools.extrude = Some(f);
+        app.model3d.model_tools.extrude = Some(f);
     }
     app.work.selection.shapes.clear();
     app.left_tab = app::LeftTab::Modeling;
     app.view3d = true;
-    app.cam = model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.4, pan: egui::Vec2::ZERO, flat: false };
+    app.model3d.cam =
+        model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.4, pan: egui::Vec2::ZERO, flat: false };
 }
 
 /// Drawing in the 3D view, seen without perspective.
@@ -164,14 +165,15 @@ pub(super) fn extrudecomp(app: &mut App) {
     app.work.selection.shapes = vec![wave];
     app.open_extrude();
     app.work.selection.component = Some(0);
-    if let Some(f) = app.model_tools.extrude.clone() {
+    if let Some(f) = app.model3d.model_tools.extrude.clone() {
         app.extrude(&f);
-        app.model_tools.extrude = Some(f);
+        app.model3d.model_tools.extrude = Some(f);
     }
     app.work.selection.shapes.clear();
     app.left_tab = app::LeftTab::Modeling;
     app.view3d = true;
-    app.cam = model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.4, pan: egui::Vec2::ZERO, flat: false };
+    app.model3d.cam =
+        model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.4, pan: egui::Vec2::ZERO, flat: false };
 }
 
 pub(super) fn emboss(app: &mut App) {
@@ -188,7 +190,8 @@ pub(super) fn emboss(app: &mut App) {
     app.shown.toolpaths = false;
     app.view3d = true;
     app.right_open = false;
-    app.cam = model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 50f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
+    app.model3d.cam =
+        model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 50f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
 }
 
 pub(super) fn sculpt(app: &mut App) {
@@ -207,7 +210,7 @@ pub(super) fn sculpt(app: &mut App) {
     app.work.selection.component = Some(0);
     app.open_sculpt();
     // A ridge deposited across, and a dent removed beside it.
-    if let Some(s) = app.sculpt.as_mut() {
+    if let Some(s) = app.model3d.sculpt.as_mut() {
         s.tool = model::sculpt::SculptTool::Deposit;
         s.strength = 1.0;
         s.diameter = 1.0;
@@ -215,16 +218,17 @@ pub(super) fn sculpt(app: &mut App) {
     for k in 0..30 {
         app.sculpt_at([3.0 + k as f64 * 0.13, 5.6], k == 0, false);
     }
-    if let Some(s) = app.sculpt.as_mut() {
+    if let Some(s) = app.model3d.sculpt.as_mut() {
         s.tool = model::sculpt::SculptTool::Remove;
     }
     for _ in 0..8 {
         app.sculpt_at([5.5, 3.8], true, false);
     }
-    if let Some(s) = app.sculpt.as_mut() {
+    if let Some(s) = app.model3d.sculpt.as_mut() {
         s.tool = model::sculpt::SculptTool::Smooth;
     }
-    app.cam = model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.4, pan: egui::Vec2::ZERO, flat: false };
+    app.model3d.cam =
+        model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.4, pan: egui::Vec2::ZERO, flat: false };
 }
 
 pub(super) fn relief(app: &mut App) {
@@ -365,7 +369,7 @@ pub(super) fn turnspin(app: &mut App) {
         .add_vector(vec![geom::Path { pts: vec![[2.0, 5.0], [3.0, 6.2], [5.0, 6.4], [7.0, 6.0], [8.0, 5.0]], closed: false }], Prim::Free);
     app.work.selection.shapes = vec![arc];
     app.open_turn_spin();
-    if let Some(form) = app.model_tools.turn {
+    if let Some(form) = app.model3d.model_tools.turn {
         app.turn_spin(form);
     }
     app.view3d = true;

@@ -120,7 +120,8 @@ pub(super) fn multisided(app: &mut App) {
     circle_cut_from_both_sides(app);
     app.reset_preview();
     app.view3d = true;
-    app.cam = model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 75f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
+    app.model3d.cam =
+        model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 75f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
 }
 
 /// The same circle from each side, each cut a little past half way: it comes out whole.
@@ -145,7 +146,8 @@ fn circle_cut_from_both_sides(app: &mut App) {
     app.preview_all_sides();
     app.work.notices.message = None;
     app.finish_preview();
-    app.cam = model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 40f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
+    app.model3d.cam =
+        model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 40f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
 }
 
 pub(super) fn bottomside(app: &mut App) {

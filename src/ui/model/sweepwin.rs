@@ -21,7 +21,7 @@ impl App {
     pub(crate) fn open_two_rail_sweep(&mut self) {
         let mut form = SweepForm::default();
         self.sweep_use_selection(&mut form);
-        self.model_tools.sweep = Some(form);
+        self.model3d.model_tools.sweep = Some(form);
     }
 
     /// The first two chosen shapes are the rails, in the order they were chosen; the other open
@@ -89,13 +89,13 @@ impl App {
         });
         self.work.selection.component = Some(self.work.doc.components.len() - 1);
         self.work.model_dirty = true;
-        self.carve.sim = None;
+        self.model3d.carve.sim = None;
         self.work.dirty = true;
         true
     }
 
     pub(crate) fn sweep_window(&mut self, ctx: &egui::Context) {
-        let Some(mut form) = self.model_tools.sweep.take() else { return };
+        let Some(mut form) = self.model3d.model_tools.sweep.take() else { return };
         let mut open = true;
         let (mut apply, mut close, mut use_selection, mut add_pair) = (false, false, false, false);
         let unit = self.work.doc.job.unit();
@@ -141,7 +141,7 @@ impl App {
         if apply {
             self.two_rail_sweep(&form);
         }
-        self.model_tools.sweep = if close || !open { None } else { Some(form) };
+        self.model3d.model_tools.sweep = if close || !open { None } else { Some(form) };
     }
 }
 
@@ -199,7 +199,7 @@ impl App {
     pub(crate) fn open_extrude(&mut self) {
         let mut form = ExtrudeForm::default();
         self.extrude_use_selection(&mut form);
-        self.model_tools.extrude = Some(form);
+        self.model3d.model_tools.extrude = Some(form);
     }
 
     /// The last chosen shape is the cross section, when it's open; every one chosen before it is a rail.
@@ -277,13 +277,13 @@ impl App {
             self.work.selection.component = Some(self.work.doc.components.len() - 1);
         }
         self.work.model_dirty = true;
-        self.carve.sim = None;
+        self.model3d.carve.sim = None;
         self.work.dirty = true;
         true
     }
 
     pub(crate) fn extrude_window(&mut self, ctx: &egui::Context) {
-        let Some(mut form) = self.model_tools.extrude.take() else { return };
+        let Some(mut form) = self.model3d.model_tools.extrude.take() else { return };
         let mut open = true;
         let (mut apply, mut close, mut use_selection) = (false, false, false);
         let unit = self.work.doc.job.unit();
@@ -333,7 +333,7 @@ impl App {
         if apply {
             self.extrude(&form);
         }
-        self.model_tools.extrude = if close || !open { None } else { Some(form) };
+        self.model3d.model_tools.extrude = if close || !open { None } else { Some(form) };
     }
 
     /// Says which component stands in for the cross section, when no open shape was chosen as one.

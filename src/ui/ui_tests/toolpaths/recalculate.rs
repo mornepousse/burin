@@ -79,42 +79,42 @@ fn a_toolpath_stays_as_it_is_after_any_other_change_of_its_shape() {
 fn recalculating_says_what_it_did_and_clears_the_old_carving() {
     let mut h = square_with_profile();
     h.state_mut().preview(vec![0]);
-    h.state_mut().carve.anim.playing = false;
-    assert!(h.state().carve.sim.is_some());
+    h.state_mut().model3d.carve.anim.playing = false;
+    assert!(h.state().model3d.carve.sim.is_some());
     h.run();
     click(&mut h, "Recalculate all toolpaths");
     assert!(h.state().work.notices.status.contains("Recalculated 1"), "{}", h.state().work.notices.status);
-    assert!(h.state().carve.sim.is_none(), "the carving came from the old moves");
+    assert!(h.state().model3d.carve.sim.is_none(), "the carving came from the old moves");
 }
 
 #[test]
 fn a_carving_stays_until_its_toolpaths_are_recalculated() {
     let mut h = square_with_profile();
     h.state_mut().preview(vec![0]);
-    h.state_mut().carve.anim.playing = false;
+    h.state_mut().model3d.carve.anim.playing = false;
     h.run();
-    assert!(h.state().carve.sim.is_some());
+    assert!(h.state().model3d.carve.sim.is_some());
     for q in h.state_mut().work.doc.vectors[0].paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
         q[1] += 1.0;
     }
     h.run();
-    assert!(h.state().carve.sim.is_some(), "its toolpath hasn't changed");
+    assert!(h.state().model3d.carve.sim.is_some(), "its toolpath hasn't changed");
     h.state_mut().recalculate_all();
     h.run();
-    assert!(h.state().carve.sim.is_none());
+    assert!(h.state().model3d.carve.sim.is_none());
 }
 
 #[test]
 fn an_unrelated_shape_leaves_the_toolpath_and_its_carving_alone() {
     let mut h = square_with_profile();
     h.state_mut().preview(vec![0]);
-    h.state_mut().carve.anim.playing = false;
+    h.state_mut().model3d.carve.anim.playing = false;
     h.run();
     let moves = h.state().work.doc.toolpaths[0].moves.clone();
     h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([8.0, 8.0], 0.5))], Prim::Free);
     h.run();
     assert!(std::sync::Arc::ptr_eq(&moves, &h.state().work.doc.toolpaths[0].moves));
-    assert!(h.state().carve.sim.is_some());
+    assert!(h.state().model3d.carve.sim.is_some());
 }
 
 #[test]

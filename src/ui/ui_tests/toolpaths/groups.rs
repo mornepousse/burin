@@ -260,11 +260,11 @@ fn the_optimised_order_is_carved_and_timed() {
     h.state_mut().set_group_optimized("Parts", true);
     // The preview carves the two drillings as one, in the file's order.
     h.state_mut().preview(vec![0, 1]);
-    assert_eq!(h.state().carve.anim.staged.len(), 1);
+    assert_eq!(h.state().model3d.carve.anim.staged.len(), 1);
     assert_eq!(h.state().queued(0).map(|t| t.op.name.as_str()), Some("Parts - Drilling"));
-    assert_eq!(h.state().carve.anim.staged[0].0, 0, "coloured as the first toolpath of the group");
+    assert_eq!(h.state().model3d.carve.anim.staged[0].0, 0, "coloured as the first toolpath of the group");
     h.state_mut().finish_preview();
-    assert!(!h.state().carve.anim.playing);
+    assert!(!h.state().model3d.carve.anim.playing);
     // The machining time gives the shorter order too.
     let rapid = crate::cam::toolpath::RAPID_RATE_MM;
     let list = h.state().work.doc.toolpaths.clone();
@@ -278,7 +278,7 @@ fn the_optimised_order_is_carved_and_timed() {
     // Without optimised groups nothing is staged.
     h.state_mut().set_group_optimized("Parts", false);
     h.state_mut().preview(vec![0, 1]);
-    assert!(h.state().carve.anim.staged.is_empty());
+    assert!(h.state().model3d.carve.anim.staged.is_empty());
 }
 
 /// The person's report: the group optimisation wasn't good enough. Now a group works tool by tool

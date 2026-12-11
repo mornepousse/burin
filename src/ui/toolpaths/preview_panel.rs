@@ -18,7 +18,7 @@ impl App {
             self.carve_controls(ui);
             self.player_bar(ui);
             self.preview_buttons(ui);
-            preview_notes(ui, &self.surface);
+            preview_notes(ui, &self.model3d.surface);
             // How the carving looks.
             ui.add_space(4.0);
             icon_caps(ui, Icon::Eye, tr("Look"));
@@ -56,8 +56,8 @@ impl App {
         if carve_button(ui, can).clicked() {
             if scope < 3 {
                 // One side at a time again: a carve that joined both is started afresh.
-                if scope > 0 && self.carve.floor.take().is_some() {
-                    self.carve.sim = None;
+                if scope > 0 && self.model3d.carve.floor.take().is_some() {
+                    self.model3d.carve.sim = None;
                 }
             }
             match scope {
@@ -99,7 +99,7 @@ impl App {
 
     /// The player: one rounded bar, its speed beside it.
     fn player_bar(&mut self, ui: &mut Ui) {
-        let running = !self.carve.anim.queue.is_empty();
+        let running = !self.model3d.carve.anim.queue.is_empty();
         Frame::new().fill(theme::INPUT()).corner_radius(14).inner_margin(Margin::symmetric(6, 3)).show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
@@ -128,7 +128,7 @@ impl App {
                 w.inactive.bg_fill = LINE();
                 w.hovered.bg_fill = LINE();
                 w.active.bg_fill = LINE();
-                ui.add(egui::Slider::new(&mut self.carve.speed, 0.0..=1.0).show_value(false)).on_hover_text(tr("Speed"));
+                ui.add(egui::Slider::new(&mut self.model3d.carve.speed, 0.0..=1.0).show_value(false)).on_hover_text(tr("Speed"));
             });
         });
     }
@@ -137,14 +137,14 @@ impl App {
     fn player_action(&mut self, icon: Icon) {
         match icon {
             Icon::Play => {
-                if self.carve.anim.at >= self.carve.anim.queue.len() {
+                if self.model3d.carve.anim.at >= self.model3d.carve.anim.queue.len() {
                     self.rewind_preview();
                 }
-                self.carve.anim.playing = true;
+                self.model3d.carve.anim.playing = true;
             }
-            Icon::Pause => self.carve.anim.playing = false,
+            Icon::Pause => self.model3d.carve.anim.playing = false,
             Icon::Step => {
-                self.carve.anim.playing = false;
+                self.model3d.carve.anim.playing = false;
                 self.advance_preview(1);
                 self.bump_surface();
             }
@@ -155,7 +155,7 @@ impl App {
 
     /// Start over, undo, save a picture, and the exports.
     fn preview_buttons(&mut self, ui: &mut Ui) {
-        let has_sim = self.carve.sim.is_some();
+        let has_sim = self.model3d.carve.sim.is_some();
         ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;
                 if worded_button(ui, has_sim, Icon::JobSetup, tr("Start over")).on_hover_text(tr("Back to the uncut board")).clicked() {
@@ -165,7 +165,7 @@ impl App {
                     self.undo_preview();
                 }
                 if worded_button(ui, true, Icon::Save, tr("Save picture...")).clicked() {
-                    self.save_preview = crate::platform::FileDialog::new().add_filter(tr("Picture"), &["png"]).set_file_name("preview.png").save_file();
+                    self.model3d.save_preview = crate::platform::FileDialog::new().add_filter(tr("Picture"), &["png"]).set_file_name("preview.png").save_file();
                 }
                 if worded_button(ui, !self.work.doc.toolpaths.is_empty(), Icon::Export, tr("Export pieces (STEP, STL)..."))
                     .on_hover_text(tr("Each part the toolpaths cut out, as a solid in millimetres, in a new folder of the name you give (STEP and STL), named after its piece in the drawing: its outline from the drawing, less its holes, pockets, drillings and grooves cut flat to their depth, as a CAD program models it. A name already taken gets a number, nothing is written over. V-carves and 3D are left out. Burin's own extra."))
@@ -186,7 +186,7 @@ impl App {
     /// What the cut areas are coloured with: the board, one colour, or the toolpath's own.
     fn cut_areas(&mut self, ui: &mut Ui) {
         ui.label(RichText::new(tr("Cut areas")).size(12.0).color(MUTED()));
-        let chosen = match self.carve.machined {
+        let chosen = match self.model3d.carve.machined {
             Machined::Material => 0,
             Machined::Global => 1,
             Machined::Toolpath => 2,
@@ -200,15 +200,15 @@ impl App {
             ],
             chosen,
         ) {
-            self.carve.machined = [Machined::Material, Machined::Global, Machined::Toolpath][k];
+            self.model3d.carve.machined = [Machined::Material, Machined::Global, Machined::Toolpath][k];
         }
-        match self.carve.machined {
+        match self.model3d.carve.machined {
             Machined::Global => {
                 ui.horizontal(|ui| {
-                    ui.color_edit_button_srgb(&mut self.carve.fill);
+                    ui.color_edit_button_srgb(&mut self.model3d.carve.fill);
                     if ui.small_button(tr("Give it to every toolpath")).clicked() {
                         for t in &mut self.work.doc.toolpaths {
-                            t.color = self.carve.fill;
+                            t.color = self.model3d.carve.fill;
                         }
                     }
                 });
@@ -221,7 +221,7 @@ impl App {
                         .toolpath
                         .and_then(|i| self.work.doc.toolpaths.get(i))
                         .map(|t| t.color)
-                        .unwrap_or(self.carve.fill);
+                        .unwrap_or(self.model3d.carve.fill);
                     if ui.color_edit_button_srgb(&mut chosen).changed() {
                         if let Some(tp) = self.work.selection.toolpath.and_then(|i| self.work.doc.toolpaths.get_mut(i)) {
                             tp.color = chosen;
@@ -236,13 +236,13 @@ impl App {
 
     fn carve_options(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
-            ui.checkbox(&mut self.carve.animate, tr("Animate"));
+            ui.checkbox(&mut self.model3d.carve.animate, tr("Animate"));
             ui.checkbox(&mut self.shown.tool, tr("Show the tool"));
         });
         ui.horizontal(|ui| {
             ui.label(tr("3D quality"));
             egui::ComboBox::from_id_salt("quality3d")
-                .selected_text(tr(self.surface.quality.name()))
+                .selected_text(tr(self.model3d.surface.quality.name()))
                 .width(100.0)
                 .show_ui(ui, |ui| self.quality_list(ui));
         });

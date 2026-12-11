@@ -28,7 +28,7 @@ impl App {
             return;
         }
         let distance = if self.work.doc.job.units == crate::project::Units::Mm { OFFSET_DISTANCE_MM } else { OFFSET_DISTANCE_INCH };
-        self.model_tools.offset = Some(OffsetForm { distance: self.model_tools.last_offset.unwrap_or(distance) });
+        self.model3d.model_tools.offset = Some(OffsetForm { distance: self.model3d.model_tools.last_offset.unwrap_or(distance) });
     }
 
     /// Adds a component that is the visible model offset by `d`.
@@ -71,14 +71,14 @@ impl App {
             ..Default::default()
         });
         self.work.selection.component = Some(self.work.doc.components.len() - 1);
-        self.model_tools.last_offset = Some(d);
+        self.model3d.model_tools.last_offset = Some(d);
         self.work.model_dirty = true;
         self.work.dirty = true;
         true
     }
 
     pub(crate) fn offset_model_window(&mut self, ctx: &egui::Context) {
-        let Some(mut form) = self.model_tools.offset else { return };
+        let Some(mut form) = self.model3d.model_tools.offset else { return };
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
         let unit = self.work.doc.job.unit();
@@ -98,6 +98,6 @@ impl App {
             });
         });
         let done = apply && self.offset_model(form.distance);
-        self.model_tools.offset = if done || cancel || !open { None } else { Some(form) };
+        self.model3d.model_tools.offset = if done || cancel || !open { None } else { Some(form) };
     }
 }

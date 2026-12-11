@@ -54,7 +54,7 @@ fn a_vector_is_spun_into_a_component() {
     let arc = app.work.doc.add_vector(vec![crate::geom::Path { pts: vec![[2.0, 2.0], [3.0, 2.4], [4.0, 2.0]], closed: false }], Prim::Free);
     app.work.selection.shapes = vec![arc];
     app.open_turn_spin();
-    assert!(app.model_tools.turn.is_some());
+    assert!(app.model3d.model_tools.turn.is_some());
     let form = crate::ui::model::modeltools::TurnForm { turn: false, scale_to_height: true, height: 0.3 };
     let comps = app.work.doc.components.len();
     assert!(app.turn_spin(form));
@@ -73,19 +73,19 @@ fn draft_is_added_as_a_new_component() {
     h.run();
     let app = h.state_mut();
     app.open_draft_model();
-    assert_eq!(app.model_tools.draft, Some(crate::ui::model::modeltools::DRAFT_ANGLE));
+    assert_eq!(app.model3d.model_tools.draft, Some(crate::ui::model::modeltools::DRAFT_ANGLE));
     let comps = app.work.doc.components.len();
     assert!(app.draft_model(20.0));
     assert_eq!(app.work.doc.components.len(), comps + 1);
     assert_eq!(app.work.doc.components.last().unwrap().name, "Model With 20.0° Draft");
-    assert_eq!(app.model_tools.last_draft, Some(20.0));
+    assert_eq!(app.model3d.model_tools.last_draft, Some(20.0));
     app.do_undo();
     assert_eq!(app.work.doc.components.len(), comps);
     app.work.doc.components.clear();
     app.work.model_dirty = true;
-    app.model_tools.draft = None;
+    app.model3d.model_tools.draft = None;
     app.open_draft_model();
-    assert!(app.model_tools.draft.is_none() && app.work.notices.message.is_some());
+    assert!(app.model3d.model_tools.draft.is_none() && app.work.notices.message.is_some());
 }
 
 #[test]
@@ -109,7 +109,7 @@ fn a_component_is_made_from_the_carve_preview() {
             }
         }
     }
-    app.carve.sim = Some(sim);
+    app.model3d.carve.sim = Some(sim);
     // The model's zero at the material's top: everything carved is below it.
     app.work.doc.machine = app.work.doc.machine.with_gap_below(None).with_gap_above(0.0);
     assert!(!app.component_from_preview());
@@ -132,7 +132,11 @@ fn an_offset_model_is_added_as_a_new_component() {
     let app = h.state_mut();
     let comps = app.work.doc.components.len();
     app.open_offset_model();
-    assert_eq!(app.model_tools.offset.map(|f| f.distance), Some(crate::ui::model::modeltools::OFFSET_DISTANCE_INCH), "inches at first");
+    assert_eq!(
+        app.model3d.model_tools.offset.map(|f| f.distance),
+        Some(crate::ui::model::modeltools::OFFSET_DISTANCE_INCH),
+        "inches at first"
+    );
     assert!(!app.offset_model(2.0), "more than 10% of 10 inches");
     assert!(app.work.notices.message.take().unwrap().contains("10%"));
     let top = app.model_top().unwrap();
@@ -147,9 +151,9 @@ fn an_offset_model_is_added_as_a_new_component() {
     assert_eq!(app.work.doc.components.len(), comps);
     app.work.doc.components.clear();
     app.work.model_dirty = true;
-    app.model_tools.offset = None;
+    app.model3d.model_tools.offset = None;
     app.open_offset_model();
-    assert!(app.model_tools.offset.is_none() && app.work.notices.message.is_some(), "nothing to offset");
+    assert!(app.model3d.model_tools.offset.is_none() && app.work.notices.message.is_some(), "nothing to offset");
 }
 
 /// Two Rail Sweep: the first two chosen shapes are the rails, the open ones after them the cross
@@ -162,7 +166,7 @@ fn two_rails_and_a_section_make_a_component() {
     let arch = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[0.0, 0.0], [0.5, 0.3], [1.0, 0.0]])], Prim::Free);
     h.state_mut().work.selection.shapes = vec![a, b, arch];
     h.state_mut().open_two_rail_sweep();
-    let form = h.state().model_tools.sweep.clone().unwrap();
+    let form = h.state().model3d.model_tools.sweep.clone().unwrap();
     assert_eq!(form.rails, vec![a, b]);
     assert_eq!(form.sections, vec![arch]);
     assert!(form.scale_with_width && form.between_spans && !form.fill_centre && !form.exact_height, "the starting choices");
@@ -184,7 +188,7 @@ fn a_section_extruded_along_a_rail_makes_a_component() {
     let bump = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[0.0, 0.0], [0.5, 0.3], [1.0, 0.0]])], Prim::Free);
     h.state_mut().work.selection.shapes = vec![rail, bump];
     h.state_mut().open_extrude();
-    let form = h.state().model_tools.extrude.clone().unwrap();
+    let form = h.state().model3d.model_tools.extrude.clone().unwrap();
     assert_eq!((form.rails.clone(), form.sections.clone()), (vec![rail], vec![bump]));
     assert!(form.sharp_corners && !form.weave && (form.under - 0.7).abs() < 1e-9 && (form.over - 1.3).abs() < 1e-9);
     h.run();
@@ -297,7 +301,7 @@ fn a_3d_shape_is_made_at_once_and_pulled_by_its_handles() {
     let (mut h, _) = job_with_shape(Prim::Circle { c: [5.0, 5.0], r: 2.0 });
     click(&mut h, "3D Model");
     click(&mut h, "Smooth shape");
-    h.state_mut().cam = crate::ui::model::view3d::Camera::look(-20.0, 60.0);
+    h.state_mut().model3d.cam = crate::ui::model::view3d::Camera::look(-20.0, 60.0);
     h.run_steps(4);
     assert_eq!(h.state().work.doc.components.len(), 1);
     assert!(h.state().work.doc.components[0].shaping.is_some() && h.state().view3d);
@@ -305,7 +309,7 @@ fn a_3d_shape_is_made_at_once_and_pulled_by_its_handles() {
     let steps = h.state().work.undo.len();
     // Its round handle stands over its middle, on top of it: pulled up, it's higher.
     let a = h.state();
-    let proj = crate::ui::model::view3d::Projection::new(a.cam, a.view_rect, a.work.doc.job.width, a.work.doc.job.height);
+    let proj = crate::ui::model::view3d::Projection::new(a.model3d.cam, a.view_rect, a.work.doc.job.width, a.work.doc.job.height);
     let sunk = a.work.doc.machine.model_top(a.work.doc.job.thickness, a.work.model.as_ref().unwrap().max() as f64);
     let at = proj.project(5.0, 5.0, (tall - sunk) as f32) - vec2(0.0, crate::ui::model::shapeform::HEIGHT_OFF);
     drag(&mut h, at, at - vec2(0.0, 40.0));

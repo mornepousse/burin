@@ -277,7 +277,7 @@ fn carved_square() -> Harness<'static, App> {
     h.state_mut().view3d = true;
     h.state_mut().preview(vec![0]);
     h.state_mut().finish_preview();
-    h.state_mut().surface.in_background = true;
+    h.state_mut().model3d.surface.in_background = true;
     h
 }
 
@@ -285,7 +285,7 @@ fn wait_for_picture(h: &mut Harness<'static, App>) {
     h.step();
     for _ in 0..4000 {
         h.step();
-        if h.state().surface.job.is_none() {
+        if h.state().model3d.surface.job.is_none() {
             h.step();
             return;
         }
@@ -314,7 +314,7 @@ fn job_on_board(board: f64, depth: f64) -> Harness<'static, App> {
 
 /// How long each tab is in the carve along the middle of the cut, and how many there are.
 fn tabs_in_the_carve(app: &App) -> (f64, usize) {
-    let sim = app.carve.sim.as_ref().unwrap();
+    let sim = app.model3d.carve.sim.as_ref().unwrap();
     let height = |x: f64, y: f64| {
         let (i, j) = ((x / sim.grid.cell).round() as usize, (y / sim.grid.cell).round() as usize);
         sim.grid.data[j * sim.grid.nx + i] as f64

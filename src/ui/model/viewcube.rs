@@ -120,10 +120,10 @@ impl App {
             crate::ui::label_widget(&resp, tip);
             if resp.clicked() {
                 match cam {
-                    Some(c) => self.cam = c,
+                    Some(c) => self.model3d.cam = c,
                     None => {
-                        self.cam.zoom = 1.0;
-                        self.cam.pan = egui::Vec2::ZERO;
+                        self.model3d.cam.zoom = 1.0;
+                        self.model3d.cam.pan = egui::Vec2::ZERO;
                     }
                 }
             }
@@ -179,7 +179,7 @@ impl App {
         if resp.dragged() {
             self.turn_view(resp.drag_delta() * 1.6);
         }
-        let seen = Seen { cam: self.cam, centre };
+        let seen = Seen { cam: self.model3d.cam, centre };
         let under = resp.hover_pos().filter(|_| !resp.dragged()).and_then(|p| seen.under(p));
         let painter = ui.painter();
         for (k, (n, name, ..)) in CUBE_SIDES.iter().enumerate() {
@@ -204,10 +204,12 @@ impl App {
         if resp.clicked() {
             match resp.interact_pointer_pos().and_then(|p| seen.under(p)) {
                 Some(Spot::Side(k)) => {
-                    self.cam = Camera { zoom: self.cam.zoom, pan: self.cam.pan, ..self.looking(CUBE_SIDES[k].2, CUBE_SIDES[k].3) }
+                    self.model3d.cam =
+                        Camera { zoom: self.model3d.cam.zoom, pan: self.model3d.cam.pan, ..self.looking(CUBE_SIDES[k].2, CUBE_SIDES[k].3) }
                 }
                 Some(Spot::Corner(k)) => {
-                    self.cam = Camera { zoom: self.cam.zoom, pan: self.cam.pan, ..Camera::look(TOP_CORNERS[k].1, 54.7356) }
+                    self.model3d.cam =
+                        Camera { zoom: self.model3d.cam.zoom, pan: self.model3d.cam.pan, ..Camera::look(TOP_CORNERS[k].1, 54.7356) }
                 }
                 None => {}
             }
@@ -220,8 +222,8 @@ impl App {
     /// Turns the 3D view as the pointer is dragged across it.
     pub(super) fn turn_view(&mut self, by: egui::Vec2) {
         let most = if self.shown.flat { 90f32 } else { 88f32 };
-        self.cam.yaw -= by.x * 0.008;
-        self.cam.tilt = (self.cam.tilt - by.y * 0.008).clamp(0.0, most.to_radians());
+        self.model3d.cam.yaw -= by.x * 0.008;
+        self.model3d.cam.tilt = (self.model3d.cam.tilt - by.y * 0.008).clamp(0.0, most.to_radians());
     }
 }
 

@@ -412,7 +412,7 @@ impl App {
             self.work.doc.components.remove(i);
             self.work.selection.component = None;
             self.work.model_dirty = true;
-            self.carve.sim = None;
+            self.model3d.carve.sim = None;
         }
     }
 

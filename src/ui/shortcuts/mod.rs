@@ -35,7 +35,7 @@ impl App {
         }
         self.nudge(&ctx);
         self.component_keys(&ctx);
-        if self.sculpt.is_some() {
+        if self.model3d.sculpt.is_some() {
             // While sculpting, the numbers choose the tool.
             self.sculpt_keys(&ctx);
             return;

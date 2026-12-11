@@ -170,7 +170,7 @@ impl App {
             Some(true) => {
                 self.work.doc.job.thickness = self.work.doc.job.thickness.max(0.001);
                 self.right = RightMode::List;
-                self.carve.sim = None;
+                self.model3d.carve.sim = None;
                 self.material_accepted(&backup);
                 self.bump_surface();
             }

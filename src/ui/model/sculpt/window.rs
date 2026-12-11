@@ -55,7 +55,7 @@ impl App {
     }
 
     pub(crate) fn sculpt_window(&mut self, ctx: &egui::Context) {
-        let Some(mut s) = self.sculpt.take() else { return };
+        let Some(mut s) = self.model3d.sculpt.take() else { return };
         let mut open = true;
         let (mut keep, mut discard, mut close) = (false, false, false);
         let unit = self.work.doc.job.unit();
@@ -97,7 +97,7 @@ impl App {
             Some(Some(k)) => s.stamp = ShapedBrush::of(&names[k], &self.component_grid(k)),
             None => {}
         }
-        self.sculpt = Some(s);
+        self.model3d.sculpt = Some(s);
         if keep {
             self.keep_sculpt();
         }
@@ -105,7 +105,7 @@ impl App {
             self.discard_sculpt();
         }
         if close || !open {
-            self.sculpt = None;
+            self.model3d.sculpt = None;
             self.work.notices.status = tr("Sculpting finished.").into();
         }
     }

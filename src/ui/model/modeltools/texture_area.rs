@@ -16,7 +16,7 @@ impl App {
                 Some(tr("Choose the component to repeat in the Modeling tab, and closed shapes to bound it if you like.").into());
             return;
         }
-        self.model_tools.texture = Some(self.model_tools.last_texture.unwrap_or_default());
+        self.model3d.model_tools.texture = Some(self.model3d.model_tools.last_texture.unwrap_or_default());
     }
 
     /// Makes the textured area: a new component of the tile repeated, inside the chosen closed
@@ -57,15 +57,15 @@ impl App {
             ..Default::default()
         });
         self.work.selection.component = Some(self.work.doc.components.len() - 1);
-        self.model_tools.last_texture = Some(form.clamped());
+        self.model3d.model_tools.last_texture = Some(form.clamped());
         self.work.model_dirty = true;
-        self.carve.sim = None;
+        self.model3d.carve.sim = None;
         self.work.dirty = true;
         true
     }
 
     pub(crate) fn texture_area_window(&mut self, ctx: &egui::Context) {
-        let Some(mut form) = self.model_tools.texture else { return };
+        let Some(mut form) = self.model3d.model_tools.texture else { return };
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
         dialog::tool_window(ctx, tr("Create Texture Area"), "texture-area", &mut open).show(ctx, |ui| {
@@ -99,6 +99,6 @@ impl App {
             });
         });
         let done = apply && self.texture_area(form);
-        self.model_tools.texture = if done || cancel || !open { None } else { Some(form) };
+        self.model3d.model_tools.texture = if done || cancel || !open { None } else { Some(form) };
     }
 }

@@ -17,7 +17,7 @@ mod types;
 impl App {
     fn model_changed(&mut self) {
         self.work.model_dirty = true;
-        self.carve.sim = None;
+        self.model3d.carve.sim = None;
         self.work.dirty = true;
     }
 

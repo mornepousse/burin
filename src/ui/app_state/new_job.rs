@@ -58,10 +58,10 @@ impl NewJob {
 impl App {
     /// The toolpath at this place of the carve's queue.
     pub(in crate::ui) fn queued(&self, i: usize) -> Option<&Toolpath> {
-        if self.carve.anim.staged.is_empty() {
+        if self.model3d.carve.anim.staged.is_empty() {
             self.work.doc.toolpaths.get(i)
         } else {
-            self.carve.anim.staged.get(i).map(|(_, t)| t)
+            self.model3d.carve.anim.staged.get(i).map(|(_, t)| t)
         }
     }
 }

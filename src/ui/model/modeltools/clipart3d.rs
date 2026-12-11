@@ -59,7 +59,7 @@ impl App {
         self.work.doc.components.extend(cs);
         self.work.selection.component = Some(self.work.doc.components.len() - 1);
         self.work.model_dirty = true;
-        self.carve.sim = None;
+        self.model3d.carve.sim = None;
     }
 
     pub(crate) fn import_3d_clipart(&mut self, path: &std::path::Path) -> Result<(), String> {

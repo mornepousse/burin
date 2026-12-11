@@ -9,10 +9,10 @@ use egui::{pos2, Ui};
 
 impl App {
     pub(crate) fn replace_below_window(&mut self, ctx: &egui::Context) {
-        if self.replace_below.is_some() && !self.replace_below_holds() {
-            self.replace_below = None;
+        if self.model3d.replace_below.is_some() && !self.replace_below_holds() {
+            self.model3d.replace_below = None;
         }
-        let Some(r) = &self.replace_below else { return };
+        let Some(r) = &self.model3d.replace_below else { return };
         let (mut plane, mut with) = (r.plane, r.with);
         let top = r.heights.max() as f64;
         let others: Vec<(usize, String)> =
@@ -40,7 +40,7 @@ impl App {
             self.end_replace_below(keep);
             return;
         }
-        let Some(r) = self.replace_below.as_mut() else { return };
+        let Some(r) = self.model3d.replace_below.as_mut() else { return };
         let plane = if plane.is_finite() { plane.clamp(0.0, top) } else { r.plane };
         if plane != r.plane || with != r.with {
             (r.plane, r.with) = (plane, with);

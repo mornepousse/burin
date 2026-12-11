@@ -53,7 +53,7 @@ impl App {
             if size_changed {
                 self.drawing.view2d.auto_fit = true;
                 self.drawing.view2d.rect = Rect::NOTHING;
-                self.carve.sim = None;
+                self.model3d.carve.sim = None;
                 self.work.model_dirty = true;
             }
         });
@@ -236,7 +236,7 @@ impl App {
         self.drawing.view2d.auto_fit = true;
         self.drawing.view2d.rect = Rect::NOTHING;
         self.work.model_dirty = true;
-        self.carve.sim = None;
+        self.model3d.carve.sim = None;
         self.bump_surface();
     }
 
@@ -247,7 +247,7 @@ impl App {
                 self.drawing.view2d.auto_fit = true;
                 self.drawing.view2d.rect = Rect::NOTHING;
                 self.work.model_dirty = true;
-                self.carve.sim = None;
+                self.model3d.carve.sim = None;
             }
             LeftForm::Job { first: true, .. } => self.screen = Screen::Start,
             other => self.drawing.left = other,

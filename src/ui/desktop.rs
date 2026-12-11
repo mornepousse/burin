@@ -53,7 +53,7 @@ impl Program {
             });
         }
         // Saving a picture of the 3D view from the preview panel.
-        if let Some(path) = self.app.save_preview.take() {
+        if let Some(path) = self.app.model3d.save_preview.take() {
             let area = self.app.view_rect;
             let ppp = ctx.pixels_per_point();
             ctx.request_screenshot(move |image| {
@@ -334,7 +334,7 @@ fn app_for_this_window(picture: bool, state: Option<&str>) -> App {
     // The picture to save has to be the finished one.
     crate::ui::drawing::fontfiles::use_added_fonts();
     let mut app = App::default();
-    app.surface.in_background = !picture;
+    app.model3d.surface.in_background = !picture;
     app.restore_posts();
     app.restore_machines();
     app.restore_tools();

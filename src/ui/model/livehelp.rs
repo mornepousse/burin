@@ -17,11 +17,11 @@ impl App {
         let unit = self.work.doc.job.unit();
         let mut out: Vec<Gesture> = Vec::new();
         let mut say = |keys: &'static str, what: String| out.push((tr(keys), what));
-        if self.shape_handles.held.is_some() || self.replace_below.as_ref().is_some_and(|r| r.held.is_some()) {
+        if self.model3d.shape_handles.held.is_some() || self.model3d.replace_below.as_ref().is_some_and(|r| r.held.is_some()) {
             say("Let go", tr("keeps this value").into());
             return out;
         }
-        if let Some(s) = &self.sculpt {
+        if let Some(s) = &self.model3d.sculpt {
             if s.tool != SculptTool::Twiddle {
                 let (wide, strong) = (trim((s.diameter * 100.0).round() / 100.0), (s.strength * 100.0).round());
                 say("Drag", s.tool.name().to_string());
@@ -33,7 +33,7 @@ impl App {
                 say("Alt+drag", tr("turns the view").into());
                 return out;
             }
-        } else if let Some(r) = &self.replace_below {
+        } else if let Some(r) = &self.model3d.replace_below {
             let plane = trim((r.plane * 1000.0).round() / 1000.0);
             say("Drag the round handle", tf!("moves the plane, now at {plane} {unit}"));
             say("Double-click", tr("takes the height there").into());
@@ -54,7 +54,7 @@ impl App {
         say("Drag", tr("turns the view").into());
         say("Right drag", tr("slides the view").into());
         say("Wheel", tr("nearer or farther").into());
-        if self.carve.sim.is_some() && self.replace_below.is_none() {
+        if self.model3d.carve.sim.is_some() && self.model3d.replace_below.is_none() {
             say("Double-click", tr("takes off a loose piece").into());
         }
         out

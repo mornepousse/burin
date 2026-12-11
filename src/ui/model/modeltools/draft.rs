@@ -18,7 +18,7 @@ impl App {
                 Some(tr("There are no components. There must be one or more components visible to be able to add draft.").into());
             return;
         }
-        self.model_tools.draft = Some(self.model_tools.last_draft.unwrap_or(DRAFT_ANGLE));
+        self.model3d.model_tools.draft = Some(self.model3d.model_tools.last_draft.unwrap_or(DRAFT_ANGLE));
     }
 
     /// Adds a component that is the visible model with draft.
@@ -55,14 +55,14 @@ impl App {
             ..Default::default()
         });
         self.work.selection.component = Some(self.work.doc.components.len() - 1);
-        self.model_tools.last_draft = Some(angle);
+        self.model3d.model_tools.last_draft = Some(angle);
         self.work.model_dirty = true;
         self.work.dirty = true;
         true
     }
 
     pub(crate) fn draft_model_window(&mut self, ctx: &egui::Context) {
-        let Some(mut angle) = self.model_tools.draft else { return };
+        let Some(mut angle) = self.model3d.model_tools.draft else { return };
         let mut open = true;
         let (mut apply, mut close) = (false, false);
         dialog::tool_window(ctx, tr("Add Draft to Model"), "draft-model", &mut open).show(ctx, |ui| {
@@ -86,6 +86,6 @@ impl App {
         if apply {
             self.draft_model(angle);
         }
-        self.model_tools.draft = if close || !open { None } else { Some(angle) };
+        self.model3d.model_tools.draft = if close || !open { None } else { Some(angle) };
     }
 }

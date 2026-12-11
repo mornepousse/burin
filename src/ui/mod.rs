@@ -231,12 +231,16 @@ impl App {
 
     /// Plays the carving a little at a time.
     fn play_preview(&mut self, ui: &mut Ui) {
-        if self.carve.anim.playing {
-            let total: usize = self.carve.anim.queue.iter().filter_map(|i| self.queued(*i)).map(|t| t.moves.len()).sum();
-            let mut left = if self.carve.anim.rush { usize::MAX } else { 1 + (self.carve.speed.powi(4) * total as f32 / 45.0) as usize };
+        if self.model3d.carve.anim.playing {
+            let total: usize = self.model3d.carve.anim.queue.iter().filter_map(|i| self.queued(*i)).map(|t| t.moves.len()).sum();
+            let mut left = if self.model3d.carve.anim.rush {
+                usize::MAX
+            } else {
+                1 + (self.model3d.carve.speed.powi(4) * total as f32 / 45.0) as usize
+            };
             // A little at a time, and never for long: the window must go on answering.
             let started = crate::platform::Instant::now();
-            let budget = if self.surface.in_background { std::time::Duration::from_millis(14) } else { std::time::Duration::MAX };
+            let budget = if self.model3d.surface.in_background { std::time::Duration::from_millis(14) } else { std::time::Duration::MAX };
             while left > 0 {
                 let some = left.min(500);
                 let more = self.advance_preview(some);
@@ -245,8 +249,8 @@ impl App {
                     break;
                 }
             }
-            if !self.carve.anim.playing {
-                self.carve.anim.rush = false;
+            if !self.model3d.carve.anim.playing {
+                self.model3d.carve.anim.rush = false;
             }
             self.bump_surface();
             ui.ctx().request_repaint();
@@ -281,8 +285,8 @@ impl App {
 
     fn zoom_to_job(&mut self) {
         if self.view3d {
-            self.cam.zoom = 1.0;
-            self.cam.pan = egui::Vec2::ZERO;
+            self.model3d.cam.zoom = 1.0;
+            self.model3d.cam.pan = egui::Vec2::ZERO;
         } else {
             self.drawing.view2d.auto_fit = true;
             self.drawing.view2d.rect = Rect::NOTHING;

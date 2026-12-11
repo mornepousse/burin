@@ -48,9 +48,9 @@ impl App {
     fn shape_knobs(&self, proj: &Projection) -> Vec<Spot> {
         let Some(c) = self.work.selection.component.and_then(|i| self.work.doc.components.get(i)) else { return Vec::new() };
         if self.left_tab != LeftTab::Modeling
-            || self.sculpt.is_some()
-            || self.replace_below.is_some()
-            || self.carve.sim.is_some()
+            || self.model3d.sculpt.is_some()
+            || self.model3d.replace_below.is_some()
+            || self.model3d.carve.sim.is_some()
             || c.whole
             || !self.work.doc.model().has(c)
         {
@@ -100,10 +100,10 @@ impl App {
             if let (Some(i), Some((p, spot))) = (self.work.selection.component, origin.and_then(|p| Some((p, grabs(p)?)))) {
                 let held = Held { knob: spot.knob, from: p, was: self.work.doc.components[i].clone() };
                 self.checkpoint();
-                self.shape_handles.held = Some(held);
+                self.model3d.shape_handles.held = Some(held);
             }
         }
-        let (Some(held), Some(i)) = (self.shape_handles.held.clone(), self.work.selection.component) else { return false };
+        let (Some(held), Some(i)) = (self.model3d.shape_handles.held.clone(), self.work.selection.component) else { return false };
         if let Some(p) = response.interact_pointer_pos().filter(|_| i < self.work.doc.components.len()) {
             let mut c = held.was.clone();
             self.pull_knob(&mut c, &held, p, proj);
@@ -112,7 +112,7 @@ impl App {
             self.work.dirty = true;
         }
         if !response.dragged() {
-            self.shape_handles.held = None;
+            self.model3d.shape_handles.held = None;
             self.work.model_dirty = true;
         }
         true
@@ -172,7 +172,7 @@ impl App {
         if let (Some(a), Some(b)) = (find(Knob::Base), find(Knob::Turn)) {
             painter.extend(Shape::dashed_line(&[a, b], Stroke::new(1.0, theme::ACCENT), 5.0, 4.0));
         }
-        let held = self.shape_handles.held.as_ref().map(|h| h.knob);
+        let held = self.model3d.shape_handles.held.as_ref().map(|h| h.knob);
         for s in &spots {
             let fill = if held == Some(s.knob) { theme::ACCENT } else { Color32::WHITE };
             match s.knob {

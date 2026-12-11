@@ -37,7 +37,7 @@ impl App {
     }
 
     pub(crate) fn scale_z_window(&mut self, ctx: &egui::Context) {
-        let Some(mut wanted) = self.model_tools.scale_z else { return };
+        let Some(mut wanted) = self.model3d.model_tools.scale_z else { return };
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
         let top = self.work.model.as_ref().map_or(0.0, |m| m.max() as f64);
@@ -59,7 +59,7 @@ impl App {
                 cancel = ui.button(tr("Cancel")).clicked();
             });
         });
-        self.model_tools.scale_z = if apply || cancel || !open { None } else { Some(wanted) };
+        self.model3d.model_tools.scale_z = if apply || cancel || !open { None } else { Some(wanted) };
         if apply {
             self.scale_model_height(wanted);
         }
@@ -75,7 +75,7 @@ impl App {
 
     pub(crate) fn open_scale_z(&mut self) {
         match self.model_top() {
-            Some(top) => self.model_tools.scale_z = Some(top),
+            Some(top) => self.model3d.model_tools.scale_z = Some(top),
             None => self.work.notices.message = Some(tr("There must be shapes in the model to be able to scale it.").into()),
         }
     }

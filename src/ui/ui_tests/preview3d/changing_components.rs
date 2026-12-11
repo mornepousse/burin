@@ -107,10 +107,10 @@ fn the_model_is_sliced_into_hidden_components_and_boundaries() {
     // As thick as the model: nothing to slice.
     app.work.doc.job.thickness = top + 0.1;
     app.open_slice_model();
-    assert!(app.model_tools.slice.is_none() && app.work.notices.message.take().is_some());
+    assert!(app.model3d.model_tools.slice.is_none() && app.work.notices.message.take().is_some());
     app.work.doc.job.thickness = top / 2.5;
     app.open_slice_model();
-    let form = app.model_tools.slice.clone().expect("the form opens");
+    let form = app.model3d.model_tools.slice.clone().expect("the form opens");
     assert!(form.count >= 3 && !form.by_count);
     let (comps, layers) = (app.work.doc.components.len(), app.work.doc.layers.len());
     assert!(app.slice_model(form.clone()));
@@ -249,7 +249,7 @@ fn a_component_repeats_inside_a_shape_as_a_texture() {
     h.state_mut().work.selection.shapes = vec![bound];
     h.state_mut().work.selection.component = Some(0);
     h.state_mut().open_texture_area();
-    assert!(h.state().model_tools.texture.is_some());
+    assert!(h.state().model3d.model_tools.texture.is_some());
     h.run();
     click(&mut h, "Apply");
     let cs = &h.state().work.doc.components;
@@ -260,7 +260,7 @@ fn a_component_repeats_inside_a_shape_as_a_texture() {
     let m = h.state().work.model.clone().unwrap();
     assert_eq!(m.sample(5.0, 2.0), 0.0, "nothing outside the boundary");
     assert!((4..9).any(|y| m.sample(5.0, y as f64 + 0.5) > 0.0), "tiles inside it");
-    assert!(h.state().model_tools.texture.is_none());
+    assert!(h.state().model3d.model_tools.texture.is_none());
     h.state_mut().do_undo();
     assert_eq!(h.state().work.doc.components.len(), 1);
 }
@@ -280,8 +280,8 @@ fn sculpting_raises_the_model_under_the_brush() {
     h.state_mut().refresh_model();
     let before = h.state().work.model.as_ref().unwrap().sample(5.0, 5.0);
     h.state_mut().open_sculpt();
-    assert!(h.state().sculpt.is_some() && h.state().view3d);
-    h.state_mut().sculpt.as_mut().unwrap().tool = crate::ui::model::sculpt::SculptTool::Deposit;
+    assert!(h.state().model3d.sculpt.is_some() && h.state().view3d);
+    h.state_mut().model3d.sculpt.as_mut().unwrap().tool = crate::ui::model::sculpt::SculptTool::Deposit;
     h.state_mut().sculpt_at([5.0, 5.0], true, false);
     h.state_mut().sculpt_at([5.1, 5.0], false, false);
     h.state_mut().refresh_model();
@@ -293,7 +293,7 @@ fn sculpting_raises_the_model_under_the_brush() {
     assert!((h.state().work.model.as_ref().unwrap().sample(5.0, 5.0) - before).abs() < 1e-3, "one undo step for the stroke");
     h.run();
     click(&mut h, "Close");
-    assert!(h.state().sculpt.is_none());
+    assert!(h.state().model3d.sculpt.is_none());
 }
 
 /// The whole model sculpted at once: one component over the others, which are hidden.
@@ -303,13 +303,13 @@ fn the_whole_model_is_sculpted() {
     h.state_mut().sculpt_whole_model();
     h.run();
     let a = h.state();
-    assert_eq!(a.sculpt.as_ref().map(|s| s.comp), Some(2));
+    assert_eq!(a.model3d.sculpt.as_ref().map(|s| s.comp), Some(2));
     assert_eq!(a.work.doc.components.iter().map(|c| c.visible).collect::<Vec<_>>(), [false, false, true]);
     assert!((a.work.model.as_ref().unwrap().sample(7.0, 5.0) - 0.3).abs() < 1e-3);
     // The brush takes a component's shape.
     click(&mut h, "Brush presets");
     click(&mut h, "Build up gently");
-    assert_eq!(h.state().sculpt.as_ref().unwrap().tool, crate::ui::model::sculpt::SculptTool::Deposit);
+    assert_eq!(h.state().model3d.sculpt.as_ref().unwrap().tool, crate::ui::model::sculpt::SculptTool::Deposit);
 }
 
 /// Emboss Component: the chosen component's heights become the shape of its slopes, at 10% of
@@ -330,7 +330,7 @@ fn emboss_flattens_a_component() {
     h.state_mut().open_emboss();
     h.run();
     click(&mut h, "Apply");
-    assert!(h.state().model_tools.emboss.is_none());
+    assert!(h.state().model3d.model_tools.emboss.is_none());
     h.state_mut().refresh_model();
     let flat = h.state().work.model.as_ref().unwrap().max();
     assert!(flat < tall * 0.11 && flat > 0.0, "{tall} -> {flat}");
@@ -400,7 +400,7 @@ fn what_is_under_a_plane_is_replaced() {
     let mut h = two_components();
     h.state_mut().work.selection.component = Some(1);
     h.state_mut().open_replace_below();
-    h.state_mut().replace_below.as_mut().unwrap().plane = 0.1;
+    h.state_mut().model3d.replace_below.as_mut().unwrap().plane = 0.1;
     h.state_mut().replace_below_now();
     h.run();
     // Taller than the plane, it's all still there.
@@ -413,14 +413,14 @@ fn what_is_under_a_plane_is_replaced() {
     assert!((at(&mut h, 3.0) - 0.4).abs() < 1e-3, "the other one's shape twice, until OK");
     click(&mut h, "OK");
     assert!((at(&mut h, 3.0) - 0.2).abs() < 1e-3);
-    assert!(!h.state().work.doc.components[0].visible && h.state().replace_below.is_none());
+    assert!(!h.state().work.doc.components[0].visible && h.state().model3d.replace_below.is_none());
     h.state_mut().do_undo();
     assert!(h.state().work.doc.components[0].visible && h.state().work.doc.components[1].surface.is_none());
     // Taken back by Cancel, and the plane put where the model is double-clicked.
     h.state_mut().open_replace_below();
     h.run();
     let a = h.state();
-    let proj = crate::ui::model::view3d::Projection::new(a.cam, a.view_rect, a.work.doc.job.width, a.work.doc.job.height);
+    let proj = crate::ui::model::view3d::Projection::new(a.model3d.cam, a.view_rect, a.work.doc.job.width, a.work.doc.job.height);
     let top = 0.3 - a.model_sunk();
     let p = proj.project(7.0, 5.0, top as f32);
     let found = proj.meets(p, a.work.model.as_ref().unwrap(), a.model_sunk()).unwrap();

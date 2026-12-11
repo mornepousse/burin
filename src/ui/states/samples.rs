@@ -49,7 +49,8 @@ pub(in crate::ui) fn tab_demo(app: &mut App, tab_length: f64) {
     app.finish_preview();
     app.work.doc.toolpaths[0].visible = false;
     app.right_open = false;
-    app.cam = model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 35f32.to_radians(), zoom: 12.0, pan: egui::Vec2::ZERO, flat: false };
+    app.model3d.cam =
+        model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 35f32.to_radians(), zoom: 12.0, pan: egui::Vec2::ZERO, flat: false };
 }
 
 /// A made-up picture for the photo V-carve scenes and tests: a ball lit from the top left on a

@@ -103,7 +103,7 @@ impl App {
 
     pub(crate) fn quality_list(&mut self, ui: &mut Ui) {
         for q in Quality3d::ALL {
-            if ui.selectable_label(self.surface.quality == q, tr(q.name())).on_hover_text(q.hint()).clicked() {
+            if ui.selectable_label(self.model3d.surface.quality == q, tr(q.name())).on_hover_text(q.hint()).clicked() {
                 self.set_quality3d(q);
                 ui.close();
             }

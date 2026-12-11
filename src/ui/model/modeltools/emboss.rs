@@ -13,7 +13,7 @@ impl App {
             self.work.notices.message = Some(tr("Choose the component to emboss in the Modeling tab.").into());
             return;
         }
-        self.model_tools.emboss = Some(EmbossForm::default());
+        self.model3d.model_tools.emboss = Some(EmbossForm::default());
     }
 
     pub(crate) fn emboss_component(&mut self, form: EmbossForm) -> bool {
@@ -38,13 +38,13 @@ impl App {
         c.shaping = None;
         c.base = 0.0;
         self.work.model_dirty = true;
-        self.carve.sim = None;
+        self.model3d.carve.sim = None;
         self.work.dirty = true;
         true
     }
 
     pub(crate) fn emboss_window(&mut self, ctx: &egui::Context) {
-        let Some(mut form) = self.model_tools.emboss else { return };
+        let Some(mut form) = self.model3d.model_tools.emboss else { return };
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
         dialog::tool_window(ctx, tr("Emboss Component"), "emboss", &mut open).show(ctx, |ui| {
@@ -75,6 +75,6 @@ impl App {
             });
         });
         let done = apply && self.emboss_component(form);
-        self.model_tools.emboss = if done || cancel || !open { None } else { Some(form) };
+        self.model3d.model_tools.emboss = if done || cancel || !open { None } else { Some(form) };
     }
 }

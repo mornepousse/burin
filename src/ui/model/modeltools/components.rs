@@ -176,13 +176,13 @@ impl App {
         self.work.doc.components.insert(0, plane);
         self.work.selection.component = Some(0);
         self.work.model_dirty = true;
-        self.carve.sim = None;
+        self.model3d.carve.sim = None;
         self.work.notices.status = tr("Added a zero plane under the model: shapes subtracted from it now go below zero.").into();
     }
 
     /// Makes a component from the carve preview.
     pub(crate) fn component_from_preview(&mut self) -> bool {
-        let Some(sim) = self.carve.sim.as_ref() else {
+        let Some(sim) = self.model3d.carve.sim.as_ref() else {
             self.work.notices.message = Some(tr("There's no toolpath preview yet. Preview a toolpath first.").into());
             return false;
         };
