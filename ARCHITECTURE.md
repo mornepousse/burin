@@ -89,7 +89,7 @@ its subject is toolpaths or the 3D model. The program imports the core's modules
 | Object | Field | What it owns |
 |---|---|---|
 | `Work` | `work` | The project (`doc`), its steps of undo, its file, its 3D model; what is chosen in it (`selection`); what there is to tell the person (`notices`) |
-| `DrawingBoard` | `drawing` | The 2D view, the tool in hand, the form on the left, the rules, guides and pictures |
+| `DrawingBoard` | `drawing` | The parts of the drawing: see the next table |
 | `Clipboard` | `clipboard` | Copy and paste |
 | `ShapeForms` | `shape_forms` | What the forms that make and change shapes remember |
 | `ShapeWindows` | `shape_windows` | The windows about shapes: codes, plates, variables, spelling, clipart… |
@@ -98,6 +98,17 @@ its subject is toolpaths or the 3D model. The program imports the core's modules
 | `ProjectFiles` | `files` | Recent projects, templates, recovery, backups, importing, printing |
 | `HelpAndKeys` | `help` | Keys, preferences, the command search, help, reports |
 | `WindowLayout` | `layout` | Which screen, workspace, panels and views show |
+
+`DrawingBoard` mostly holds its parts, and only does what needs several of them:
+
+| Part | Field | What it owns |
+|---|---|---|
+| `View2dState` | `view2d` | The sheet that shows, the drag going on, snapping; in `camera` (`Camera2d`), the zoom, the place and what is under the pointer |
+| `ToolInHand` | `in_hand` | The tool chosen and the form open on the left |
+| `PencilState`, `MeasureState`, `TrimTool`, `GuideWindows`, `DistortState` | `pencil`, `measure`, `trim`, `guides`, `distort` | A tool each, with what it is drawing or dragging |
+| `DrawingCheck` | `check` | What the check of the drawing found |
+| `RulesState` | `rules` | The rules and dimensions between shapes; in `dim` (`DimEdit`), the dimension being typed |
+| `PicturesState` | `pictures` | The pictures on the sheet, and the one held by a handle |
 
 A method is on the object it is about, and is handed what else it needs, two other objects at the
 most:
@@ -122,8 +133,8 @@ When only the end of a piece of work concerns another object, the method returns
 Where to look for a method: in the folder of its subject, not in `src/ui/app/`, which only has the
 fields and the few methods about the object as a whole. A file may have an `impl DrawingBoard` and
 an `impl App`, when a window needs both. `src/ui/app/size_tests.rs` counts the fields and methods of
-`App` and of every object, and fails past an agreed number: an object that reaches it is about two
-subjects, and one of them becomes an object inside it.
+`App`, of every object and of the parts of `DrawingBoard`, and fails past an agreed number: an object
+that reaches it is about two subjects, and one of them becomes an object inside it.
 
 ## Where the tests are
 
@@ -147,7 +158,7 @@ subjects, and one of them becomes an object inside it.
    Every file follows one order inside: see "How a file is laid out" in [CLAUDE.md](CLAUDE.md).
 2. Give it a state struct of its own in a new file under `src/ui/` (in its subject's folder when
    there is one), named in that folder's `mod.rs`, and one field in the object of `App` it belongs to
-   (a form or tool of the drawing in `DrawingBoard`, something about cutting in `Machining`…).
+   (a form or tool of the drawing in `DrawingBoard` or one of its parts, something about cutting in `Machining`…).
    What touches only that state is a method of the state struct, and its fields stay private.
 3. Write its methods in the same file, on that object (`impl DrawingBoard { … }`), handed at the most
    two others: `work: &mut Work` to change the project, `&Work` to read it. Only what needs more
