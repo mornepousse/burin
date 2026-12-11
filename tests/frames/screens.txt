@@ -527,8 +527,8 @@
 # Ctrl+A + Escape
 
 == screen pocket
-  1 right=Op(Pocket None) shapes=[1] from=[424 895] to [501 817] project=853725af shown=ef91
-  2 shown=1697
+  1 right=Op(Pocket None) shapes=[1] from=[424 895] to [501 817] project=853725af shown=5641
+  2 shown=d799
 # Close (if any) + Enter
   1 right=List
   2 shown=928c

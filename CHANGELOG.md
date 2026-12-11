@@ -16,6 +16,9 @@ do ramps, leads and tabs.
 **Pockets with fewer needless moves.** The stroke along the middle of a slot is cut once instead of out and
 back over the same line, and the next ring goes on from it without lifting.
 
+**Passes spaced evenly.** A new choice for pockets cleared in rings brings the rings a little closer than the
+stepover, so that they are all the same distance apart up to the middle.
+
 ## 0.17.0 (2026-12-11)
 
 **Drawings from other programs.**

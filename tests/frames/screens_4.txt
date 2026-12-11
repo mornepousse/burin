@@ -508,15 +508,15 @@
   1 screen=Work Design right=List shut shapes=[1] from=[577 895] to [654 817] project=853725af shown=e81d
   2 windows=["Find a command"] shown=9da5
 # Close (if any) + Enter
-  1 screen=Work Machining right=Op(Pocket None) from=[594 895] to [671 817] shown=2194
-  2 windows=[] shown=6b53
+  1 screen=Work Machining right=Op(Pocket None) from=[594 895] to [671 817] shown=645f
+  2 windows=[] shown=5a14
 # Ctrl+Z
 # Escape
-  1 shapes=[] shown=0a04
+  1 shapes=[] shown=6b62
 # ArrowDown
 # Ctrl+Y
 # Ctrl+A + Escape
-  1 shapes=[1] shown=6b53
+  1 shapes=[1] shown=5a14
 
 == screen material
   1 screen=Work Machining right=Material shapes=[1] from=[594 895] to [671 817] project=853725af shown=02ab

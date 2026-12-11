@@ -127,6 +127,13 @@ impl Machining {
             clearing_way(ui, op);
             cut_direction(ui, op);
             raster_fields(ui, op, unit);
+            if !op.raster && !op.adaptive {
+                let tooltip = crate::i18n::tr(
+                    "Brings the rings a little closer than the stepover, so that they are all the same distance apart and \
+                    the last one falls on the middle of the pocket where it is widest. Burin's own extra.",
+                );
+                ui.checkbox(&mut op.even_rings, crate::i18n::tr("Space the passes evenly")).on_hover_text(tooltip);
+            }
             allowance_box(ui, &mut op.allowance, &mut op.formulas.allowance, crate::ui::AllowanceOn::Pocket, unit);
             ui.checkbox(&mut op.ramp, crate::i18n::tr("Ramp down instead of plunging"));
             let tooltip = crate::i18n::tr(

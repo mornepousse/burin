@@ -82,6 +82,10 @@ pub struct Op {
     /// depth above has just cleared: across at that depth, then down.
     #[serde(default)]
     pub fewer_lifts: bool,
+    /// A pocket's rings are evenly apart, a little closer than the stepover, so that the last one
+    /// falls on the middle of its widest part.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub even_rings: bool,
     /// Thread milling: how far the thread rises in one turn.
     #[serde(default)]
     pub thread_pitch: f64,
@@ -293,6 +297,7 @@ impl Op {
             last_reverse: _,
             tabs: _,
             fewer_lifts: _,
+            even_rings: _,
             thread_inside: _,
             thread_left: _,
             chamfer_direction: _,
@@ -485,6 +490,7 @@ pub fn blank_op(kind: OpKind, name: String, tool: Tool, depth: f64, paths: Vec<P
         tab_count: 4,
         tabs_off_corners: true,
         fewer_lifts: true,
+        even_rings: false,
         chamfer_direction: true,
         thread_pitch: if tool.metric { 1.5 } else { 1.0 / 16.0 },
         thread_inside: true,

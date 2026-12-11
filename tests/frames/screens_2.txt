@@ -340,7 +340,7 @@
 # Ctrl+A + Escape
 
 == screen pocketchain
-  1 screen=Work Machining right=Op(Pocket Some(2)) view=3D shapes=[] toolpath=2 model=made carved=true at 3 0 undo=1/0 dirty=true project=57c88655 shown=182f
+  1 screen=Work Machining right=Op(Pocket Some(2)) view=3D shapes=[] toolpath=2 model=made carved=true at 3 0 undo=1/0 dirty=true project=57c88655 shown=0541
 # Close (if any) + Enter
   1 right=List
   2 shown=0364

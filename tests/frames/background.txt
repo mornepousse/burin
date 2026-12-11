@@ -36,9 +36,9 @@
   1 right=List shown=18f1
 # Pocket toolpath
   1 right=Op(Pocket None)
-  2 shown=8325
+  2 shown=1a0a
 # Calculate
-  1 working=true shown=a697
+  1 working=true shown=365f
   3 right=Preview view=3D toolpath=1 working=false undo=2/0 project=bdab3fe9 shown=3911
 # F2
   1 view=2D shown=3f02
@@ -95,7 +95,7 @@
   1 right=List shown=18f1
 # Pocket toolpath
   1 right=Op(Pocket None)
-  2 shown=8325
+  2 shown=1a0a
 # Calculate, and wait
   1 right=Preview view=3D toolpath=1 undo=2/0 project=bdab3fe9 shown=3911
 # F2

@@ -81,7 +81,7 @@ fn op_with_every_field_set() -> Op {
     o.source = vec![3, 4];
     o.notes = "n".into();
     o.formulas.cut_depth = "{thick}/2".into();
-    (o.open_either_way, o.moulding_auto, o.merged, o.imported) = (true, true, true, true);
+    (o.open_either_way, o.moulding_auto, o.merged, o.imported, o.even_rings) = (true, true, true, true, true);
     o
 }
 
@@ -197,7 +197,7 @@ fn settings_change_unit_length_by_length() {
     after.change_units(k, false);
     let (was, is) = (fields(&before), fields(&after));
     // A field kept out of the saved form when empty would escape the checks below.
-    assert_eq!(was.len(), 91, "set every field in `op_with_every_field_set`, and say here whether a new one is a length");
+    assert_eq!(was.len(), 92, "set every field in `op_with_every_field_set`, and say here whether a new one is a length");
     assert_eq!(is.len(), was.len());
     for (name, old) in &was {
         let new = &is[name];

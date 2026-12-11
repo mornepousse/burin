@@ -40,6 +40,9 @@ mod walls;
 /// the way round. Burin's choice.
 const SPOT_DETOUR_STEPS: f64 = 2.0;
 
+/// How far past a whole number of rings, in stepovers, a pocket may be and not get one more.
+const SAME_NUMBER_OF_RINGS: f64 = 0.01;
+
 pub(super) fn step_of(op: &Op) -> f64 {
     if op.stepover > 0.0 {
         op.stepover
@@ -108,7 +111,8 @@ fn pocket_set(e: &mut Emit, op: &Op) {
             raster_pass(e, &rings, pass, (lo, hi));
         } else {
             // Clear from the middle outward, so the last ring cleans the wall.
-            rings.ring_tree(e, &ring_levels(&field, radius, step), pass);
+            let levels = if op.even_rings { even_levels(&field, radius, step) } else { ring_levels(&field, radius, step) };
+            rings.ring_tree(e, &levels, pass);
         }
         snug_circles(e, op, &snug, *z);
         // What the passes above didn't reach, worked out once and cut at every depth, going on from
@@ -143,6 +147,21 @@ fn rest_pass(e: &mut Emit, rings: &Rings, pass: Pass, cut_from: usize, spots: &m
         e.retract();
         cut_spots(e, rest, pass.z, field, radius);
     }
+}
+
+/// The levels of a pocket's rings, as little under a stepover apart as it takes for them to share the way
+/// from the wall to the middle of the pocket's widest part. The middle itself is no ring: a stroke
+/// cuts it when the last ring leaves something there.
+fn even_levels(field: &Field, radius: f64, step: f64) -> Vec<f64> {
+    let widest = field.d.iter().fold(0.0, |most: f64, d| most.max(f64::from(*d)));
+    let width = widest - radius;
+    let rings = (width / step - SAME_NUMBER_OF_RINGS).ceil();
+    if rings < 1.0 {
+        return ring_levels(field, radius, step);
+    }
+    let mut levels = ring_levels(field, radius, width / rings);
+    levels.truncate(rings as usize);
+    levels
 }
 
 /// The levels of a pocket's rings: from the wall inwards, a stepover apart, while any ring is left.

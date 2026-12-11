@@ -7929,6 +7929,13 @@ msgstr "Rester en bas d'une profondeur à la suivante"
 msgid "When the way to the next depth's start runs through what was just cleared, the tool goes across at that depth and down, instead of lifting: fewer lifts, a shorter time."
 msgstr "Quand le chemin vers le départ de la profondeur suivante passe dans ce qui vient d'être vidé, l'outil y va à cette profondeur puis descend, au lieu de remonter : moins de remontées, moins de temps."
 
+#. Pockets with rings evenly apart.
+msgid "Space the passes evenly"
+msgstr "Répartir les passes également"
+
+msgid "Brings the rings a little closer than the stepover, so that they are all the same distance apart and the last one falls on the middle of the pocket where it is widest. Burin's own extra."
+msgstr "Rapproche un peu les tours par rapport au recouvrement choisi, pour qu'ils soient tous à la même distance et que le dernier tombe au milieu de la poche, là où elle est la plus large. Un plus propre à Burin."
+
 #. A machine file for each tool.
 msgid "One file for each tool..."
 msgstr "Un fichier par outil..."
