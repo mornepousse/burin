@@ -41,7 +41,7 @@ impl App {
         for t in list {
             self.sheet_toolpath(&mut out, t, unit, rapid);
         }
-        let estimate = match self.machining.machines.in_use().filter(|_| self.machine_rates().is_some()) {
+        let estimate = match self.machining.machines.in_use().filter(|_| self.machining.machines.rates(&self.work.doc).is_some()) {
             Some(m) => tf!("Estimates for {}: its fast moves, fastest cut and acceleration.", m.name),
             None => tr("Estimates: cutting and lifting count double, and fast moves go at 100 mm/s.").to_string(),
         };
@@ -91,7 +91,7 @@ impl App {
     /// The toolpaths in a table, with each one's tool and time, and the total.
     fn sheet_summary(&self, out: &mut String, rapid: f64) {
         let list = &self.work.doc.toolpaths;
-        let seconds = |t: &Toolpath| self.toolpath_seconds(t, rapid);
+        let seconds = |t: &Toolpath| self.machining.toolpath_seconds(&self.work.doc, t, rapid);
         let total: f64 = list.iter().filter(|t| calculated(t)).map(seconds).sum();
         out.push_str(&format!(
             "<section><h2>{}</h2><table class=\"list\">\n<tr><th>{}</th><th>{}</th><th>{}</th></tr>\n",
@@ -117,7 +117,7 @@ impl App {
     /// One toolpath: its tool, its rates and what it leaves.
     fn sheet_toolpath(&self, out: &mut String, t: &Toolpath, unit: &str, rapid: f64) {
         let length = |v: f64| length_said(v, unit);
-        let seconds = |t: &Toolpath| self.toolpath_seconds(t, rapid);
+        let seconds = |t: &Toolpath| self.machining.toolpath_seconds(&self.work.doc, t, rapid);
         let (op, tool) = (&t.op, &t.op.tool);
         let rate = if tool.metric { "mm/min".to_string() } else { format!("{}/min", tr("inch")) };
         out.push_str(&format!("<section><h2>{}</h2>\n<table>\n", escaped(&op.name)));

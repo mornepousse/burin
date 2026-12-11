@@ -4,6 +4,7 @@ use super::TpDrop;
 use crate::i18n::tr;
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
+use crate::ui::sheets_output::{move_toolpath_to_other_face, move_toolpath_to_sheet};
 use crate::ui::theme;
 use crate::ui::toolpaths::tpgroups::optimized::set_group_optimized;
 use crate::ui::toolpaths::tpgroups::{delete_toolpath_group, put_in_group, take_out_of_group, ungroup_toolpaths};
@@ -117,47 +118,45 @@ impl ToolpathListState {
     }
 }
 
-impl App {
-    /// The right-click menu of a toolpath in the list: groups to put it in, or take it out.
-    pub(in crate::ui::toolpaths) fn toolpath_group_menu(&mut self, ui: &mut Ui, i: usize) {
-        ui.set_min_width(220.0);
-        let current = self.work.doc.toolpaths.get(i).and_then(|t| t.group.clone());
-        if crate::ui::worded_button(ui, true, Icon::TpGroup, tr("Put in a new group")).clicked() {
-            put_in_group(&mut self.work, i, None);
+/// The right-click menu of a toolpath in the list: groups to put it in, or take it out.
+pub(in crate::ui::toolpaths) fn toolpath_group_menu(work: &mut Work, ui: &mut Ui, i: usize) {
+    ui.set_min_width(220.0);
+    let current = work.doc.toolpaths.get(i).and_then(|t| t.group.clone());
+    if crate::ui::worded_button(ui, true, Icon::TpGroup, tr("Put in a new group")).clicked() {
+        put_in_group(work, i, None);
+        ui.close();
+    }
+    for g in work.doc.toolpath_groups().names().into_iter().filter(|g| Some(g) != current.as_ref()) {
+        // Only the groups with this toolpath's tool can take it.
+        let fits = work.doc.toolpath_groups().fits(i, &g);
+        let resp = crate::ui::worded_button(ui, fits, Icon::TpGroup, &tf!("Move to {}", g));
+        if !fits {
+            resp.on_hover_text(tr("Its toolpaths use another tool."));
+        } else if resp.clicked() {
+            put_in_group(work, i, Some(g));
             ui.close();
         }
-        for g in self.work.doc.toolpath_groups().names().into_iter().filter(|g| Some(g) != current.as_ref()) {
-            // Only the groups with this toolpath's tool can take it.
-            let fits = self.work.doc.toolpath_groups().fits(i, &g);
-            let resp = crate::ui::worded_button(ui, fits, Icon::TpGroup, &tf!("Move to {}", g));
-            if !fits {
-                resp.on_hover_text(tr("Its toolpaths use another tool."));
-            } else if resp.clicked() {
-                put_in_group(&mut self.work, i, Some(g));
-                ui.close();
-            }
-        }
-        if current.is_some() && crate::ui::worded_button(ui, true, Icon::Ungroup, tr("Take out of the group")).clicked() {
-            take_out_of_group(&mut self.work, i);
+    }
+    if current.is_some() && crate::ui::worded_button(ui, true, Icon::Ungroup, tr("Take out of the group")).clicked() {
+        take_out_of_group(work, i);
+        ui.close();
+    }
+    // To the other face of a two-sided job.
+    if work.doc.job.two_sided {
+        ui.separator();
+        if crate::ui::worded_button(ui, true, Icon::SideBottom, tr("Move to the other face")).clicked() {
+            move_toolpath_to_other_face(work, i);
             ui.close();
         }
-        // To the other face of a two-sided job.
-        if self.work.doc.job.two_sided {
-            ui.separator();
-            if crate::ui::worded_button(ui, true, Icon::SideBottom, tr("Move to the other face")).clicked() {
-                self.move_toolpath_to_other_face(i);
+    }
+    // To another sheet, with its moves.
+    let here = work.doc.toolpaths.get(i).map_or(0, |t| t.sheet as usize);
+    if work.doc.sheets().count() > 1 {
+        ui.separator();
+        for k in (0..work.doc.sheets().count()).filter(|k| *k != here) {
+            if crate::ui::worded_button(ui, true, Icon::TileSide, &tf!("Move to sheet {}", work.doc.sheets().name(k))).clicked() {
+                move_toolpath_to_sheet(work, i, k);
                 ui.close();
-            }
-        }
-        // To another sheet, with its moves.
-        let here = self.work.doc.toolpaths.get(i).map_or(0, |t| t.sheet as usize);
-        if self.work.doc.sheets().count() > 1 {
-            ui.separator();
-            for k in (0..self.work.doc.sheets().count()).filter(|k| *k != here) {
-                if crate::ui::worded_button(ui, true, Icon::TileSide, &tf!("Move to sheet {}", self.work.doc.sheets().name(k))).clicked() {
-                    self.move_toolpath_to_sheet(i, k);
-                    ui.close();
-                }
             }
         }
     }

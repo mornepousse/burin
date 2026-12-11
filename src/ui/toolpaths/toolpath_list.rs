@@ -5,6 +5,7 @@ use crate::project::{Doc, Toolpath};
 use crate::ui::icons::{self, Icon};
 use crate::ui::theme::{self, ACCENT, LINE, MUTED, PANEL, TEXT};
 use crate::ui::toolpaths::allowance::{allowance_on, allowance_short};
+use crate::ui::toolpaths::tpgroups::header::toolpath_group_menu;
 use crate::ui::toolpaths::tpgroups::{drop_toolpath, group_visible_toolpaths, tidy_toolpath_groups};
 use crate::ui::*;
 use egui::{pos2, vec2, Align2, FontId, Frame, Margin, Rect, RichText, Sense, Stroke, Ui};
@@ -212,7 +213,7 @@ impl App {
         });
         let clicked = resp.inner.on_hover_text(crate::i18n::tr("Show this sheet and its toolpaths")).clicked();
         if clicked && !active {
-            self.show_sheet(k);
+            self.drawing.show_sheet(&mut self.work, &mut self.model3d, k);
         }
         active
     }
@@ -275,7 +276,7 @@ impl App {
         if resp.double_clicked() {
             *clicked_edit = Some(i);
         }
-        resp.context_menu(|ui| self.toolpath_group_menu(ui, i));
+        resp.context_menu(|ui| toolpath_group_menu(&mut self.work, ui, i));
     }
 
     /// Its allowance, when it leaves some (or cuts past the line), in plain sight.

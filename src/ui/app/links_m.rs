@@ -24,6 +24,42 @@ impl App {
         crate::ui::settings_io::restore_tools(&mut self.work.doc)
     }
 
+    pub(in crate::ui) fn sheet_at(&self, p: egui::Pos2) -> Option<usize> {
+        self.drawing.view2d.sheet_at(&self.work.doc, &self.layout, p)
+    }
+
+    pub(in crate::ui) fn paint_other_sheets(&self, painter: &egui::Painter, hovered: Option<usize>) {
+        self.drawing.view2d.paint_other_sheets(&self.work.doc, &self.layout, painter, hovered)
+    }
+
+    pub(in crate::ui) fn sheet_chip_label(&self, compact: bool) -> String {
+        crate::ui::sheets::sheet_chip_label(&self.work.doc, compact)
+    }
+
+    pub(in crate::ui) fn show_sheet(&mut self, sheet: usize) {
+        self.drawing.show_sheet(&mut self.work, &mut self.model3d, sheet)
+    }
+
+    pub(in crate::ui) fn add_sheet(&mut self) {
+        self.drawing.add_sheet(&mut self.work, &mut self.model3d)
+    }
+
+    pub(in crate::ui) fn delete_sheet(&mut self) {
+        self.drawing.delete_sheet(&mut self.work, &mut self.model3d)
+    }
+
+    pub(in crate::ui) fn move_selected_to_sheet(&mut self, sheet: usize) {
+        crate::ui::sheets_output::move_selected_to_sheet(&mut self.work, sheet)
+    }
+
+    pub(in crate::ui) fn toolpath_seconds(&self, t: &crate::project::Toolpath, rapid: f64) -> f64 {
+        self.machining.toolpath_seconds(&self.work.doc, t, rapid)
+    }
+
+    pub(in crate::ui) fn machine_rates(&self) -> Option<(f64, f64, f64)> {
+        self.machining.machines.rates(&self.work.doc)
+    }
+
     pub(in crate::ui) fn open_inlay(&mut self) {
         self.machining.tp_tools.open_inlay(&self.work.doc)
     }

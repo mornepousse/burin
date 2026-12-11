@@ -124,7 +124,7 @@ impl App {
             0.0,
         ));
         if form.own_sheet {
-            self.add_sheet();
+            self.drawing.add_sheet(&mut self.work, &mut self.model3d);
         }
         let frame_id = self.work.doc.add_vector(vec![frame.clone()], Prim::Free);
         let turned_ids: Vec<u64> = turned.iter().map(|p| self.work.doc.add_vector(vec![p.clone()], Prim::Free)).collect();

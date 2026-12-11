@@ -290,8 +290,8 @@ impl App {
                     list.push(t);
                 }
             }
-            return self.gcode_from(&list, file_name);
+            return self.machining.gcode_from(&self.work.doc, &list, file_name);
         }
-        self.gcode_from(&chosen, file_name)
+        self.machining.gcode_from(&self.work.doc, &chosen, file_name)
     }
 }

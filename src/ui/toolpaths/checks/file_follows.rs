@@ -17,12 +17,12 @@ impl App {
         if self.machining.resume.from.is_some() {
             return None;
         }
-        let text = self.gcode_from(&[tp], &tp.op.name)?;
+        let text = self.machining.gcode_from(&self.work.doc, &[tp], &tp.op.name)?;
         let read = crate::cam::gcodein::read(&text);
         if !read.moves.iter().any(|m| !m.rapid) {
             return None;
         }
-        let (origin, z_shift, k) = self.output_space();
+        let (origin, z_shift, k) = self.machining.posts.output_space(&self.work.doc);
         let expected: Vec<toolpath::Move> = tp
             .moves
             .iter()

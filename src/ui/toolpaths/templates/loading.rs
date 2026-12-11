@@ -136,11 +136,11 @@ impl App {
         let before = self.work.doc.toolpaths.len();
         let undo_from = self.work.undo.len();
         for k in 0..self.work.doc.sheets().count() {
-            self.show_sheet(k);
+            self.drawing.show_sheet(&mut self.work, &mut self.model3d, k);
             let prefix = self.work.doc.sheets().name(k);
             self.machining.add_template_items_here(&mut self.work, items.clone(), Some(&prefix));
         }
-        self.show_sheet(shown);
+        self.drawing.show_sheet(&mut self.work, &mut self.model3d, shown);
         // One step of undo for them all: the one made before the first sheet's.
         self.work.undo.truncate(undo_from + 1);
         self.work.notices.status = tn!(

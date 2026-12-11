@@ -87,7 +87,9 @@ impl App {
     pub(super) fn piece_gcode(&mut self, piece: u64, only: Option<usize>, file_name: &str) -> Result<String, String> {
         let made = self.piece_toolpaths(piece, only)?;
         let refs: Vec<&Toolpath> = made.iter().collect();
-        self.gcode_from(&refs, file_name).ok_or_else(|| tr("No toolpath to be saved cuts this piece.").to_string())
+        self.machining
+            .gcode_from(&self.work.doc, &refs, file_name)
+            .ok_or_else(|| tr("No toolpath to be saved cuts this piece.").to_string())
     }
 
     pub(super) fn save_piece_dialog(&mut self, piece: u64, only: Option<usize>) {
@@ -107,7 +109,7 @@ impl App {
         let path = with_extension(path, &ext);
         let stem = path.file_stem().map_or_else(|| "piece".to_string(), |s| s.to_string_lossy().to_string());
         let refs: Vec<&Toolpath> = made.iter().collect();
-        let Some(text) = self.gcode_from(&refs, &stem) else { return };
+        let Some(text) = self.machining.gcode_from(&self.work.doc, &refs, &stem) else { return };
         let bytes = self.machining.posts.file_bytes(text);
         let written = crate::platform::write(&path, bytes);
         report_written(&mut self.work.notices, &path, written);

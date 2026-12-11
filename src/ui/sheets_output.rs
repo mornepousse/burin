@@ -2,170 +2,292 @@
 
 use crate::cam::toolpath::{self, Move};
 use crate::geom::P;
-use crate::project::{Toolpath, Units};
+use crate::project::{Doc, Toolpath, Units};
 use crate::ui::app::*;
+use crate::ui::toolpaths::machines::MachinesState;
 
 type MovesWithArcs = (Vec<Move>, Option<Vec<crate::cam::arcs::Step>>, Option<toolpath::SlowMoves>);
 /// A toolpath's moves as they go in a machine file, and its exact arcs when it keeps them.
 type MovesAndArcs = (Vec<Move>, Option<Vec<crate::cam::arcs::Step>>);
 
-impl App {
+impl DrawingBoard {
     /// Shows another sheet; what was chosen on the one before is let go.
-    pub(super) fn show_sheet(&mut self, sheet: usize) {
-        let sheet = sheet.min(self.work.doc.sheets().count() - 1) as u8;
-        if sheet != self.work.doc.active_sheet {
+    pub(super) fn show_sheet(&mut self, work: &mut Work, model3d: &mut Model3d, sheet: usize) {
+        let sheet = sheet.min(work.doc.sheets().count() - 1) as u8;
+        if sheet != work.doc.active_sheet {
             // The view stays put: the sheet shown is where it was drawn greyed.
-            let shift = self.work.doc.sheets().shift(sheet as usize);
-            self.drawing.view2d.origin.x += shift as f32 * self.drawing.view2d.scale;
-            self.work.doc.sheets_mut().activate(sheet as usize);
-            self.work.selection.shapes.clear();
-            self.work.selection.component = None;
-            self.work.selection.toolpath = self.work.doc.toolpaths.iter().position(|t| self.work.doc.side().has_toolpath(t));
-            self.model3d.reset_preview();
+            let shift = work.doc.sheets().shift(sheet as usize);
+            self.view2d.origin.x += shift as f32 * self.view2d.scale;
+            work.doc.sheets_mut().activate(sheet as usize);
+            work.selection.shapes.clear();
+            work.selection.component = None;
+            work.selection.toolpath = work.doc.toolpaths.iter().position(|t| work.doc.side().has_toolpath(t));
+            model3d.reset_preview();
             // The 3D view shows this sheet's board and cuts.
-            self.work.model_dirty = true;
-            self.model3d.carve.sim = None;
-            self.model3d.bump_surface();
+            work.model_dirty = true;
+            model3d.carve.sim = None;
+            model3d.bump_surface();
         }
     }
 
     /// Adds a sheet of the job's size after the others and shows it, naming it
     /// "Sheet %d".
-    pub(super) fn add_sheet(&mut self) {
-        if self.work.doc.sheets().count() >= u8::MAX as usize {
+    pub(super) fn add_sheet(&mut self, work: &mut Work, model3d: &mut Model3d) {
+        if work.doc.sheets().count() >= u8::MAX as usize {
             return;
         }
-        self.work.checkpoint();
+        work.checkpoint();
         // The new sheet starts with the material and origin of the one showing.
-        self.work.doc.sheets_mut().keep_active();
-        let job = self.work.doc.job.clone();
-        self.work.doc.sheets_mut().add(job);
-        self.show_sheet(self.work.doc.sheets().count() - 1);
+        work.doc.sheets_mut().keep_active();
+        let job = work.doc.job.clone();
+        work.doc.sheets_mut().add(job);
+        self.show_sheet(work, model3d, work.doc.sheets().count() - 1);
         // A view that follows the sheets takes in the new one too.
-        if self.drawing.view2d.auto_fit {
-            self.drawing.view2d.rect = egui::Rect::NOTHING;
+        if self.view2d.auto_fit {
+            self.view2d.rect = egui::Rect::NOTHING;
         }
-        self.work.dirty = true;
+        work.dirty = true;
     }
 
     /// Removes the sheet showing, with its shapes and toolpaths; the sheets after it move up one.
-    pub(super) fn delete_sheet(&mut self) {
-        if self.work.doc.sheets().count() < 2 {
+    pub(super) fn delete_sheet(&mut self, work: &mut Work, model3d: &mut Model3d) {
+        if work.doc.sheets().count() < 2 {
             return;
         }
-        self.work.checkpoint();
-        self.work.doc.remove_active_sheet();
-        self.work.selection.shapes.clear();
-        self.model3d.reset_preview();
-        if self.drawing.view2d.auto_fit {
-            self.drawing.view2d.rect = egui::Rect::NOTHING;
+        work.checkpoint();
+        work.doc.remove_active_sheet();
+        work.selection.shapes.clear();
+        model3d.reset_preview();
+        if self.view2d.auto_fit {
+            self.view2d.rect = egui::Rect::NOTHING;
         }
-        self.work.dirty = true;
+        work.dirty = true;
     }
+}
 
-    /// Moves the chosen shapes to another sheet, keeping where they are on it.
-    pub(super) fn move_selected_to_sheet(&mut self, sheet: usize) {
-        if self.work.selection.shapes.is_empty() || sheet >= self.work.doc.sheets().count() || sheet == self.work.doc.active_sheet as usize
-        {
-            return;
-        }
-        self.work.checkpoint();
-        let chosen = self.work.selection.shapes.clone();
-        for v in self.work.doc.vectors.iter_mut().filter(|v| chosen.contains(&v.id)) {
-            v.sheet = sheet as u8;
-        }
-        self.work.selection.shapes.clear();
-        self.work.dirty = true;
+/// Moves the chosen shapes to another sheet, keeping where they are on it.
+pub(super) fn move_selected_to_sheet(work: &mut Work, sheet: usize) {
+    if work.selection.shapes.is_empty() || sheet >= work.doc.sheets().count() || sheet == work.doc.active_sheet as usize {
+        return;
     }
-
-    /// Moves toolpath `i` to another sheet, out of its group (a group stays on its sheet). On a
-    /// sheet whose material differs its moves are behind: Recalculate works them out there.
-    pub(super) fn move_toolpath_to_sheet(&mut self, i: usize, sheet: usize) {
-        if i >= self.work.doc.toolpaths.len()
-            || sheet >= self.work.doc.sheets().count()
-            || self.work.doc.toolpaths[i].sheet as usize == sheet
-        {
-            return;
-        }
-        self.work.checkpoint();
-        let from = self.work.doc.toolpaths[i].sheet as usize;
-        let t = &mut self.work.doc.toolpaths[i];
-        t.sheet = sheet as u8;
-        t.group = None;
-        let name = t.op.name.clone();
-        let same =
-            serde_json::to_string(self.work.doc.sheets().job(from)).ok() == serde_json::to_string(self.work.doc.sheets().job(sheet)).ok();
-        self.work.selection.toolpath = None;
-        self.work.notices.status = if same {
-            tf!("{} moved to {}.", name, self.work.doc.sheets().name(sheet))
-        } else {
-            tf!("{} moved to {}, whose material differs: recalculate it there before saving.", name, self.work.doc.sheets().name(sheet))
-        };
-        self.work.dirty = true;
+    work.checkpoint();
+    let chosen = work.selection.shapes.clone();
+    for v in work.doc.vectors.iter_mut().filter(|v| chosen.contains(&v.id)) {
+        v.sheet = sheet as u8;
     }
+    work.selection.shapes.clear();
+    work.dirty = true;
+}
 
-    /// Moves toolpath `i` to the other face of a two-sided job, out of its group. Each face is
-    /// drawn as seen from its own side, so the moves stay where they are on the screen.
-    pub(super) fn move_toolpath_to_other_face(&mut self, i: usize) {
-        if i >= self.work.doc.toolpaths.len() || !self.work.doc.job.two_sided {
-            return;
-        }
-        self.work.checkpoint();
-        let t = &mut self.work.doc.toolpaths[i];
-        t.face = 1 - t.face.min(1);
-        t.group = None;
-        let (name, face) = (t.op.name.clone(), t.face);
-        self.work.selection.toolpath = None;
-        self.work.notices.status =
-            if face == 0 { tf!("{} moved to the top face.", name) } else { tf!("{} moved to the bottom face.", name) };
-        self.work.dirty = true;
+/// Moves toolpath `i` to another sheet, out of its group (a group stays on its sheet). On a
+/// sheet whose material differs its moves are behind: Recalculate works them out there.
+pub(super) fn move_toolpath_to_sheet(work: &mut Work, i: usize, sheet: usize) {
+    if i >= work.doc.toolpaths.len() || sheet >= work.doc.sheets().count() || work.doc.toolpaths[i].sheet as usize == sheet {
+        return;
     }
+    work.checkpoint();
+    let from = work.doc.toolpaths[i].sheet as usize;
+    let t = &mut work.doc.toolpaths[i];
+    t.sheet = sheet as u8;
+    t.group = None;
+    let name = t.op.name.clone();
+    let same = serde_json::to_string(work.doc.sheets().job(from)).ok() == serde_json::to_string(work.doc.sheets().job(sheet)).ok();
+    work.selection.toolpath = None;
+    work.notices.status = if same {
+        tf!("{} moved to {}.", name, work.doc.sheets().name(sheet))
+    } else {
+        tf!("{} moved to {}, whose material differs: recalculate it there before saving.", name, work.doc.sheets().name(sheet))
+    };
+    work.dirty = true;
+}
 
+/// Moves toolpath `i` to the other face of a two-sided job, out of its group. Each face is
+/// drawn as seen from its own side, so the moves stay where they are on the screen.
+pub(super) fn move_toolpath_to_other_face(work: &mut Work, i: usize) {
+    if i >= work.doc.toolpaths.len() || !work.doc.job.two_sided {
+        return;
+    }
+    work.checkpoint();
+    let t = &mut work.doc.toolpaths[i];
+    t.face = 1 - t.face.min(1);
+    t.group = None;
+    let (name, face) = (t.op.name.clone(), t.face);
+    work.selection.toolpath = None;
+    work.notices.status = if face == 0 { tf!("{} moved to the top face.", name) } else { tf!("{} moved to the bottom face.", name) };
+    work.dirty = true;
+}
+
+/// Fast moves go round the no-go zones: within each toolpath, and from one toolpath to the
+/// next, clear of the larger of the two tools. Paths kept as exact arcs stay as they are.
+fn routes_round_no_go(doc: &Doc, chosen: &[&Toolpath], routes: Vec<MovesAndArcs>) -> Vec<MovesAndArcs> {
+    let mut routes = routes;
+    if !doc.no_go.is_empty() {
+        for k in 0..routes.len() {
+            if routes[k].1.is_some() {
+                continue;
+            }
+            let dia = chosen[k].op.tool.dia.max(if k > 0 { chosen[k - 1].op.tool.dia } else { 0.0 });
+            let loops = doc.zone_loops(dia);
+            let mut moves = crate::project::toolpaths::detour(&routes[k].0, &loops);
+            if let (Some(prev), Some(first)) = (k.checked_sub(1).and_then(|j| routes[j].0.last().copied()), moves.first().copied()) {
+                if first.rapid {
+                    let z = prev.p[2].max(first.p[2]);
+                    let link: Vec<Move> = crate::project::toolpaths::way_round([prev.p[0], prev.p[1]], [first.p[0], first.p[1]], &loops)
+                        .into_iter()
+                        .map(|q| Move { p: [q[0], q[1], z], rapid: true, join: false })
+                        .collect();
+                    moves.splice(0..0, link);
+                }
+            }
+            routes[k].0 = moves;
+        }
+    }
+    routes
+}
+
+impl Machining {
     /// A toolpath's machining time, counting the slower corners when they're asked for.
-    pub(super) fn toolpath_seconds(&self, t: &Toolpath, rapid: f64) -> f64 {
+    pub(super) fn toolpath_seconds(&self, doc: &Doc, t: &Toolpath, rapid: f64) -> f64 {
         // Fast moves go round the no-go zones, as the machine does.
-        let round = self.work.doc.moves_round_zones(&t.moves, t.op.tool.dia);
+        let round = doc.moves_round_zones(&t.moves, t.op.tool.dia);
         let moves = toolpath::working_moves(&round);
         // The moves are in the job's units: the tool's rates too.
-        let tool = &t.op.tool.in_units(self.work.doc.job.units == Units::Mm);
+        let tool = &t.op.tool.in_units(doc.job.units == Units::Mm);
         // The machine in use: its own fast moves, fastest cut and acceleration, in the job's units.
-        if let Some((rapid, max_feed, accel)) = self.machine_rates() {
-            let seconds = if self.machining.output.corner_slow && t.kept_steps.is_none() {
-                let (split, slow) = toolpath::slow_corners(moves, tool.dia, self.machining.output.corner_share, toolpath::CORNER_REACH);
+        if let Some((rapid, max_feed, accel)) = self.machines.rates(doc) {
+            let seconds = if self.output.corner_slow && t.kept_steps.is_none() {
+                let (split, slow) = toolpath::slow_corners(moves, tool.dia, self.output.corner_share, toolpath::CORNER_REACH);
                 toolpath::estimate_moving(&split, tool, rapid, max_feed, accel, t.op.dwell, Some(&slow))
             } else {
                 toolpath::estimate_moving(moves, tool, rapid, max_feed, accel, t.op.dwell, None)
             };
             return seconds;
         }
-        if self.machining.output.corner_slow && t.kept_steps.is_none() {
-            let (split, slow) = toolpath::slow_corners(moves, tool.dia, self.machining.output.corner_share, toolpath::CORNER_REACH);
+        if self.output.corner_slow && t.kept_steps.is_none() {
+            let (split, slow) = toolpath::slow_corners(moves, tool.dia, self.output.corner_share, toolpath::CORNER_REACH);
             return toolpath::estimate_with(&split, tool, rapid, t.op.dwell, Some(&slow));
         }
         toolpath::estimate_seconds(moves, tool, rapid, t.op.dwell)
     }
 
-    /// The machine in use's fast moves and fastest cut (a minute) and its acceleration (a second
-    /// squared), in the job's units; None without a machine, or one whose fast moves aren't given.
-    pub(super) fn machine_rates(&self) -> Option<(f64, f64, f64)> {
-        let m = self.machining.machines.in_use().filter(|m| m.rapid > 0.0)?;
-        let k = if self.work.doc.job.units == Units::Inches { 1.0 / 25.4 } else { 1.0 };
-        Some((m.rapid * k, m.max_feed * k, m.accel * k))
+    /// The machine file's text for these toolpaths.
+    pub(super) fn gcode_from(&self, doc: &Doc, chosen: &[&Toolpath], file_name: &str) -> Option<String> {
+        if chosen.is_empty() {
+            return None;
+        }
+        // Groups to optimise go in the file in their shortest order (not when starting again
+        // from a cut, which follows the toolpaths as they are).
+        let optimised = if self.resume.from.is_none() { self.tp_list.optimized_for_output(doc, chosen) } else { None };
+        let refs: Vec<&Toolpath> = match &optimised {
+            Some(list) => list.iter().collect(),
+            None => chosen.to_vec(),
+        };
+        let chosen = refs.as_slice();
+        let machine = doc.machine_on_job();
+        let routes = self.posts.routes_in_file(chosen, machine);
+        let routes = routes_round_no_go(doc, chosen, routes);
+        let routes = self.output.routes_slowed_at_corners(chosen, routes);
+        let items = post_paths(chosen, &routes);
+        if let Some(def) = self.posts.def(self.posts.index) {
+            return Some(self.post_processor_text(doc, def, &items, machine, file_name));
+        }
+        Some(self.own_gcode_text(doc, &items, machine))
     }
 
+    /// The file as a post processor's own file writes it.
+    fn post_processor_text(
+        &self,
+        doc: &Doc,
+        def: &crate::cam::postp::PostDef,
+        items: &[toolpath::PostPath],
+        machine: toolpath::Machine,
+        file_name: &str,
+    ) -> String {
+        let j = &doc.job;
+        let job_metric = j.units == Units::Mm;
+        let scale = match (job_metric, def.metric.unwrap_or(job_metric)) {
+            (true, false) => 1.0 / 25.4,
+            (false, true) => 25.4,
+            _ => 1.0,
+        };
+        let (date, time) = crate::platform::now_strings();
+        let info = crate::cam::postp::PostJob {
+            origin: j.origin(),
+            z_shift: if j.z_on_bed { j.thickness } else { 0.0 },
+            scale,
+            metric: def.metric.unwrap_or(job_metric),
+            job_metric,
+            blend: (self.output.blend && self.posts.takes_blend()).then_some(if def.metric.unwrap_or(job_metric) {
+                self.output.blend_mm
+            } else {
+                self.output.blend_mm / 25.4
+            }),
+            size: [j.width, j.height, j.thickness],
+            home: machine.home(),
+            safe_z: machine.safe_z(),
+            file_name,
+            notes: &doc.notes,
+            date,
+            time,
+        };
+        let tol = if job_metric { 0.012 } else { 0.0005 };
+        crate::cam::postp::render(def, items, &info, self.output.arcs.then_some(tol))
+    }
+
+    /// The file in one of Burin's own G-code formats.
+    fn own_gcode_text(&self, doc: &Doc, items: &[toolpath::PostPath], machine: toolpath::Machine) -> String {
+        let j = &doc.job;
+        let (_, _, metric) = toolpath::POSTS[self.posts.index.min(toolpath::POSTS.len() - 1)];
+        let scale = match (j.units == Units::Mm, metric) {
+            (true, false) => 1.0 / 25.4,
+            (false, true) => 25.4,
+            _ => 1.0,
+        };
+        toolpath::gcode(
+            items,
+            &toolpath::PostSettings {
+                inches: !metric,
+                job_metric: j.units == Units::Mm,
+                origin: j.origin(),
+                z_shift: if j.z_on_bed { j.thickness } else { 0.0 },
+                scale,
+                arcs: self.output.arcs.then_some(if j.units == Units::Mm { 0.012 } else { 0.0005 }),
+                blend: (self.output.blend && self.posts.takes_blend()).then_some(if metric {
+                    self.output.blend_mm
+                } else {
+                    self.output.blend_mm / 25.4
+                }),
+                home: machine.home(),
+                spin_up: toolpath::SPIN_UP_SECONDS,
+            },
+        )
+    }
+}
+
+impl MachinesState {
+    /// The machine in use's fast moves and fastest cut (a minute) and its acceleration (a second
+    /// squared), in the job's units; None without a machine, or one whose fast moves aren't given.
+    pub(super) fn rates(&self, doc: &Doc) -> Option<(f64, f64, f64)> {
+        let m = self.in_use().filter(|m| m.rapid > 0.0)?;
+        let k = if doc.job.units == Units::Inches { 1.0 / 25.4 } else { 1.0 };
+        Some((m.rapid * k, m.max_feed * k, m.accel * k))
+    }
+}
+
+impl PostsState {
     /// How the machine file places a point of the job: less the origin, raised by `z_shift`, times
     /// the scale, as every writer does.
-    pub(super) fn output_space(&self) -> (P, f64, f64) {
-        let j = &self.work.doc.job;
+    pub(super) fn output_space(&self, doc: &Doc) -> (P, f64, f64) {
+        let j = &doc.job;
         let job_metric = j.units == Units::Mm;
-        let scale = if let Some(def) = self.machining.posts.def(self.machining.posts.index) {
+        let scale = if let Some(def) = self.def(self.index) {
             match (job_metric, def.metric.unwrap_or(job_metric)) {
                 (true, false) => 1.0 / 25.4,
                 (false, true) => 25.4,
                 _ => 1.0,
             }
         } else {
-            let (_, _, metric) = toolpath::POSTS[self.machining.posts.index.min(toolpath::POSTS.len() - 1)];
+            let (_, _, metric) = toolpath::POSTS[self.index.min(toolpath::POSTS.len() - 1)];
             match (job_metric, metric) {
                 (true, false) => 1.0 / 25.4,
                 (false, true) => 25.4,
@@ -175,35 +297,10 @@ impl App {
         (j.origin(), if j.z_on_bed { j.thickness } else { 0.0 }, scale)
     }
 
-    /// The machine file's text for these toolpaths.
-    pub(super) fn gcode_from(&self, chosen: &[&Toolpath], file_name: &str) -> Option<String> {
-        if chosen.is_empty() {
-            return None;
-        }
-        // Groups to optimise go in the file in their shortest order (not when starting again
-        // from a cut, which follows the toolpaths as they are).
-        let optimised =
-            if self.machining.resume.from.is_none() { self.machining.tp_list.optimized_for_output(&self.work.doc, chosen) } else { None };
-        let refs: Vec<&Toolpath> = match &optimised {
-            Some(list) => list.iter().collect(),
-            None => chosen.to_vec(),
-        };
-        let chosen = refs.as_slice();
-        let machine = self.work.doc.machine_on_job();
-        let routes = self.routes_in_file(chosen, machine);
-        let routes = self.routes_round_no_go(chosen, routes);
-        let routes = self.routes_slowed_at_corners(chosen, routes);
-        let items = post_paths(chosen, &routes);
-        if let Some(def) = self.machining.posts.def(self.machining.posts.index) {
-            return Some(self.post_processor_text(def, &items, machine, file_name));
-        }
-        Some(self.own_gcode_text(&items, machine))
-    }
-
     /// Each toolpath's moves as they go in the file, with the trips to and from the home position.
     fn routes_in_file(&self, chosen: &[&Toolpath], machine: toolpath::Machine) -> Vec<MovesAndArcs> {
         // A post processor file sends the machine home itself, in its header and footer if it wants to.
-        let own_format = self.machining.posts.index < toolpath::POSTS.len();
+        let own_format = self.index < toolpath::POSTS.len();
         // Burin's own G-code changes tools at the home position: the trip there is part of the
         // route, so that it goes round the no-go zones like every other fast move.
         let tool_changes_after = |k: usize| chosen.get(k + 1).is_some_and(|next| next.op.tool != chosen[k].op.tool);
@@ -221,119 +318,23 @@ impl App {
             })
             .collect()
     }
+}
 
-    /// Fast moves go round the no-go zones: within each toolpath, and from one toolpath to the
-    /// next, clear of the larger of the two tools. Paths kept as exact arcs stay as they are.
-    fn routes_round_no_go(&self, chosen: &[&Toolpath], routes: Vec<MovesAndArcs>) -> Vec<MovesAndArcs> {
-        let mut routes = routes;
-        if !self.work.doc.no_go.is_empty() {
-            for k in 0..routes.len() {
-                if routes[k].1.is_some() {
-                    continue;
-                }
-                let dia = chosen[k].op.tool.dia.max(if k > 0 { chosen[k - 1].op.tool.dia } else { 0.0 });
-                let loops = self.work.doc.zone_loops(dia);
-                let mut moves = crate::project::toolpaths::detour(&routes[k].0, &loops);
-                if let (Some(prev), Some(first)) = (k.checked_sub(1).and_then(|j| routes[j].0.last().copied()), moves.first().copied()) {
-                    if first.rapid {
-                        let z = prev.p[2].max(first.p[2]);
-                        let link: Vec<Move> =
-                            crate::project::toolpaths::way_round([prev.p[0], prev.p[1]], [first.p[0], first.p[1]], &loops)
-                                .into_iter()
-                                .map(|q| Move { p: [q[0], q[1], z], rapid: true, join: false })
-                                .collect();
-                        moves.splice(0..0, link);
-                    }
-                }
-                routes[k].0 = moves;
-            }
-        }
-        routes
-    }
-
+impl OutputState {
     /// Slower near tight corners, when asked: the moves there are split off first. Paths that
     /// keep exact arcs from another program's file stay as they are.
     fn routes_slowed_at_corners(&self, chosen: &[&Toolpath], routes: Vec<MovesAndArcs>) -> Vec<MovesWithArcs> {
         chosen
             .iter()
             .zip(routes)
-            .map(|(t, (moves, steps))| match (self.machining.output.corner_slow, &steps) {
+            .map(|(t, (moves, steps))| match (self.corner_slow, &steps) {
                 (true, None) => {
-                    let (moves, slow) =
-                        toolpath::slow_corners(&moves, t.op.tool.dia, self.machining.output.corner_share, toolpath::CORNER_REACH);
+                    let (moves, slow) = toolpath::slow_corners(&moves, t.op.tool.dia, self.corner_share, toolpath::CORNER_REACH);
                     (moves, None, Some(slow))
                 }
                 _ => (moves, steps, None),
             })
             .collect()
-    }
-
-    /// The file as a post processor's own file writes it.
-    fn post_processor_text(
-        &self,
-        def: &crate::cam::postp::PostDef,
-        items: &[toolpath::PostPath],
-        machine: toolpath::Machine,
-        file_name: &str,
-    ) -> String {
-        let j = &self.work.doc.job;
-        let job_metric = j.units == Units::Mm;
-        let scale = match (job_metric, def.metric.unwrap_or(job_metric)) {
-            (true, false) => 1.0 / 25.4,
-            (false, true) => 25.4,
-            _ => 1.0,
-        };
-        let (date, time) = crate::platform::now_strings();
-        let info = crate::cam::postp::PostJob {
-            origin: j.origin(),
-            z_shift: if j.z_on_bed { j.thickness } else { 0.0 },
-            scale,
-            metric: def.metric.unwrap_or(job_metric),
-            job_metric,
-            blend: (self.machining.output.blend && self.machining.posts.takes_blend()).then_some(if def.metric.unwrap_or(job_metric) {
-                self.machining.output.blend_mm
-            } else {
-                self.machining.output.blend_mm / 25.4
-            }),
-            size: [j.width, j.height, j.thickness],
-            home: machine.home(),
-            safe_z: machine.safe_z(),
-            file_name,
-            notes: &self.work.doc.notes,
-            date,
-            time,
-        };
-        let tol = if job_metric { 0.012 } else { 0.0005 };
-        crate::cam::postp::render(def, items, &info, self.machining.output.arcs.then_some(tol))
-    }
-
-    /// The file in one of Burin's own G-code formats.
-    fn own_gcode_text(&self, items: &[toolpath::PostPath], machine: toolpath::Machine) -> String {
-        let j = &self.work.doc.job;
-        let (_, _, metric) = toolpath::POSTS[self.machining.posts.index.min(toolpath::POSTS.len() - 1)];
-        let scale = match (j.units == Units::Mm, metric) {
-            (true, false) => 1.0 / 25.4,
-            (false, true) => 25.4,
-            _ => 1.0,
-        };
-        toolpath::gcode(
-            items,
-            &toolpath::PostSettings {
-                inches: !metric,
-                job_metric: j.units == Units::Mm,
-                origin: j.origin(),
-                z_shift: if j.z_on_bed { j.thickness } else { 0.0 },
-                scale,
-                arcs: self.machining.output.arcs.then_some(if j.units == Units::Mm { 0.012 } else { 0.0005 }),
-                blend: (self.machining.output.blend && self.machining.posts.takes_blend()).then_some(if metric {
-                    self.machining.output.blend_mm
-                } else {
-                    self.machining.output.blend_mm / 25.4
-                }),
-                home: machine.home(),
-                spin_up: toolpath::SPIN_UP_SECONDS,
-            },
-        )
     }
 }
 

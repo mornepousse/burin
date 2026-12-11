@@ -32,6 +32,30 @@ impl App {
         self.work.doc.tool_files()
     }
 
+    pub(in crate::ui) fn sheet_rect(&self, k: usize) -> egui::Rect {
+        self.drawing.view2d.sheet_rect(&self.work.doc, k)
+    }
+
+    pub(in crate::ui) fn rename_sheet(&mut self, k: usize, name: &str) {
+        crate::ui::sheets::rename_sheet(&mut self.work, k, name)
+    }
+
+    pub(in crate::ui) fn duplicate_sheet(&mut self, k: usize) {
+        self.drawing.duplicate_sheet(&mut self.work, &mut self.model3d, k)
+    }
+
+    pub(in crate::ui) fn move_toolpath_to_sheet(&mut self, i: usize, sheet: usize) {
+        crate::ui::sheets_output::move_toolpath_to_sheet(&mut self.work, i, sheet)
+    }
+
+    pub(in crate::ui) fn move_toolpath_to_other_face(&mut self, i: usize) {
+        crate::ui::sheets_output::move_toolpath_to_other_face(&mut self.work, i)
+    }
+
+    pub(in crate::ui) fn gcode_from(&self, chosen: &[&crate::project::Toolpath], file_name: &str) -> Option<String> {
+        self.machining.gcode_from(&self.work.doc, chosen, file_name)
+    }
+
     pub(in crate::ui) fn load_template(&mut self, text: &str) -> Result<(), String> {
         self.machining.load_template(&mut self.work, text)
     }
