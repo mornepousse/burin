@@ -4,22 +4,10 @@ use super::*;
 use crate::project::DrawKind;
 use crate::ui::drawing::nodes::Become;
 use crate::ui::drawing::selection_edit;
+use crate::ui::faces;
 use crate::ui::keys::Action;
 
 impl App {
-    /// Redraw, and the 2D and 3D views.
-    pub(super) fn view_keys(&mut self, k: &KeyPress) {
-        if k.fired(Action::Refresh) {
-            k.ctx.request_repaint();
-        }
-        if k.fired(Action::View2d) {
-            self.layout.view3d = false;
-        }
-        if k.fired(Action::View3d) {
-            self.layout.view3d = true;
-        }
-    }
-
     /// Space opens the last drawing form again; with a line being drawn it finishes the line
     /// instead, which is handled by the line tool.
     pub(super) fn repeat_draw_key(&mut self, k: &KeyPress) {
@@ -37,19 +25,19 @@ impl App {
     /// The side of the job shown, tiling the windows, and zooming to the job.
     pub(super) fn side_and_zoom_keys(&mut self, k: &KeyPress) {
         if k.fired(Action::TopSide) {
-            self.set_active_face(0);
+            faces::set_active_face(&mut self.work, &mut self.model3d, 0);
         }
         if k.fired(Action::BottomSide) {
-            self.set_active_face(1);
+            faces::set_active_face(&mut self.work, &mut self.model3d, 1);
         }
         if k.fired(Action::MultiSided) && self.work.doc.job.two_sided {
             self.model3d.carve.multi_sided = !self.model3d.carve.multi_sided;
         }
         if k.fired(Action::TileSideBySide) {
-            self.tile(crate::ui::app::Tiling::SideBySide);
+            self.layout.tile(&mut self.drawing.view2d, crate::ui::app::Tiling::SideBySide);
         }
         if k.fired(Action::TileStacked) {
-            self.tile(crate::ui::app::Tiling::Stacked);
+            self.layout.tile(&mut self.drawing.view2d, crate::ui::app::Tiling::Stacked);
         }
         if k.fired(Action::ZoomFit) || k.fired(Action::ZoomFitAgain) {
             self.zoom_to_job();
@@ -72,7 +60,7 @@ impl App {
             self.layout.left_open = true;
             self.drawing.close_form();
             if self.layout.persona == Persona::Machining {
-                self.set_persona(Persona::Design);
+                self.layout.set_persona(&mut self.drawing, &mut self.machining, Persona::Design);
             }
         }
     }
@@ -80,7 +68,7 @@ impl App {
     pub(super) fn panel_keys(&mut self, k: &KeyPress) {
         if k.fired(Action::LeftPanel) {
             if self.layout.persona == Persona::Machining {
-                self.set_persona(Persona::Design);
+                self.layout.set_persona(&mut self.drawing, &mut self.machining, Persona::Design);
             } else {
                 self.layout.left_open = !self.layout.left_open;
             }
@@ -88,7 +76,7 @@ impl App {
         }
         if k.fired(Action::RightPanel) {
             if self.layout.persona == Persona::Design {
-                self.set_persona(Persona::Machining);
+                self.layout.set_persona(&mut self.drawing, &mut self.machining, Persona::Machining);
             } else {
                 self.machining.right_open = !self.machining.right_open;
             }
@@ -159,5 +147,18 @@ impl App {
                 self.start_draw(kind);
             }
         }
+    }
+}
+
+/// Redraw, and the 2D and 3D views.
+pub(super) fn view_keys(layout: &mut WindowLayout, k: &KeyPress) {
+    if k.fired(Action::Refresh) {
+        k.ctx.request_repaint();
+    }
+    if k.fired(Action::View2d) {
+        layout.view3d = false;
+    }
+    if k.fired(Action::View3d) {
+        layout.view3d = true;
     }
 }

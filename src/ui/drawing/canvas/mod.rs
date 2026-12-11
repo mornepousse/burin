@@ -4,6 +4,7 @@ use super::guides::guide_menu;
 use super::types::Drag;
 use crate::project::DrawKind;
 use crate::ui::app::{App, LeftForm, Tool2};
+use crate::ui::menus::help;
 use egui::{pos2, Rect, Sense};
 use rulers::paint_rulers;
 
@@ -70,7 +71,7 @@ impl App {
                         match which.to_str() {
                             Some("edit") => self.edit_menu(ui),
                             Some("file") => self.file_menu(ui, true),
-                            Some("help") => self.help_menu(ui),
+                            Some("help") => help::help_menu(&mut self.help, &mut self.work.notices, ui),
                             _ => self.canvas_menu(ui),
                         }
                     });

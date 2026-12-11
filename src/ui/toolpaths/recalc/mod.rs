@@ -7,6 +7,7 @@ use crate::cam::toolpath::{self, JobSize, Move, Op};
 use crate::platform::Instant;
 use crate::ui::app::*;
 use crate::ui::drawing::bitmap;
+use crate::ui::faces;
 use egui::{vec2, Color32, Id, RichText};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Sender, TryRecvError};
@@ -78,7 +79,7 @@ impl App {
             (self.work.doc.machine_on_job(), JobSize::new(self.work.doc.job.width, self.work.doc.job.height, self.work.doc.job.thickness));
         let needs_model = tasks.iter().any(|(_, op)| op.kind.uses_model() || op.project || op.photo.as_ref().is_some_and(|p| p.from_model));
         bitmap::hold_pictures(&self.work.doc);
-        let mut model = self.face_models(&tasks, &finish);
+        let mut model = faces::face_models(&self.work, &tasks, &finish);
         if !background || tasks.is_empty() {
             let mut results = Vec::with_capacity(tasks.len());
             for (at, op) in tasks {

@@ -3,7 +3,7 @@
 use crate::geom::{self, Path};
 use crate::import::{dxfin, pcbin, pdfin, svg, LeftOut, LeftOuts, SizeDoubt, Weight};
 use crate::project::{Prim, Units};
-use crate::ui::files::import_notice::FileNotice;
+use crate::ui::files::import_notice::{FileNotice, ImportNotice};
 use crate::ui::files::importing::ending;
 use crate::ui::*;
 
@@ -29,6 +29,44 @@ struct DrawingRead {
     drill: Option<String>,
 }
 
+impl ImportNotice {
+    /// The status line after an import: what came in, how big, and what was left out. When
+    /// something was left out or the size is to be looked at, a window shows it too.
+    fn say_imported(&mut self, work: &mut Work, mut notice: FileNotice) {
+        let name = &notice.name;
+        let mut note = tf!("Imported {name}.");
+        for sentence in notice.said.iter().chain(notice.doubt.as_ref().map(|d| &d.said)) {
+            note += " ";
+            note += sentence;
+        }
+        let picked = work.chosen_vectors();
+        let found = geom::bbox(picked.flat_map(|v| v.paths.iter()));
+        let sheet = [work.doc.job.width, work.doc.job.height];
+        let mut odd = false;
+        if let Some((lo, hi)) = found {
+            notice.corner = Some(lo);
+            let size = [hi[0] - lo[0], hi[1] - lo[1]];
+            odd = is_odd(size, sheet);
+            if notice.doubt.is_some() {
+                let trim = crate::cam::toolpath::trim;
+                note += " ";
+                note += &tf!("It is {} × {} {}.", trim(size[0]), trim(size[1]), work.doc.job.unit());
+            }
+            if lo[0] < -1e-6 || lo[1] < -1e-6 || hi[0] > sheet[0] + geom::NEAR || hi[1] > sheet[1] + geom::NEAR {
+                note += crate::i18n::tr(" Part of it lies outside the job.");
+            }
+        }
+        work.notices.status = note;
+        let doubtful = notice.doubt.as_ref().is_some_and(|d| match d.weight {
+            Weight::Slight => false,
+            Weight::IfOdd => odd,
+            Weight::Real => true,
+        });
+        let show = doubtful || !notice.said.is_empty();
+        self.add(notice, show);
+    }
+}
+
 impl App {
     /// Adds the shapes of a drawing (DXF, SVG, PDF, AI, EPS) or a circuit board's drill or Gerber
     /// file to the job, selected.
@@ -51,7 +89,7 @@ impl App {
             ));
         }
         self.work.checkpoint();
-        self.add_imported(objects, &layers);
+        add_imported(&mut self.work, objects, &layers);
         let first_picture = self.work.doc.bitmaps.len();
         left_out.add_some(LeftOut::Picture, self.drawing.pictures.add_svg_pictures(&mut self.work, &pictures, path));
         self.layout.view3d = false;
@@ -59,65 +97,8 @@ impl App {
         let pictures = self.work.doc.bitmaps[first_picture..].iter().map(|b| b.file.clone()).collect();
         let shapes = self.work.selection.shapes.clone();
         let notice = FileNotice { said, doubt: size_doubt, shapes, pictures, drill, ..FileNotice::of(path) };
-        self.say_imported(notice);
+        self.files.import_notice.say_imported(&mut self.work, notice);
         Ok(())
-    }
-
-    /// Puts the shapes in the project, each on its layer, and selects them.
-    fn add_imported(&mut self, objects: Vec<Vec<Path>>, dxf_layers: &[String]) {
-        self.work.selection.shapes.clear();
-        for (k, paths) in objects.into_iter().enumerate() {
-            let id = self.work.doc.add_vector(paths, Prim::Free);
-            if let Some(name) = dxf_layers.get(k) {
-                let layer = match self.work.doc.layers.iter().position(|l| &l.name == name) {
-                    Some(at) => at,
-                    None => {
-                        self.work.doc.layers.push(crate::project::Layer::named(name));
-                        self.work.doc.layers.len() - 1
-                    }
-                };
-                if let Some(v) = self.work.doc.vectors.iter_mut().find(|v| v.id == id) {
-                    v.layer = layer;
-                }
-            }
-            self.work.selection.shapes.push(id);
-        }
-    }
-
-    /// The status line after an import: what came in, how big, and what was left out. When
-    /// something was left out or the size is to be looked at, a window shows it too.
-    fn say_imported(&mut self, mut notice: FileNotice) {
-        let name = &notice.name;
-        let mut note = tf!("Imported {name}.");
-        for sentence in notice.said.iter().chain(notice.doubt.as_ref().map(|d| &d.said)) {
-            note += " ";
-            note += sentence;
-        }
-        let picked = self.work.chosen_vectors();
-        let found = geom::bbox(picked.flat_map(|v| v.paths.iter()));
-        let sheet = [self.work.doc.job.width, self.work.doc.job.height];
-        let mut odd = false;
-        if let Some((lo, hi)) = found {
-            notice.corner = Some(lo);
-            let size = [hi[0] - lo[0], hi[1] - lo[1]];
-            odd = is_odd(size, sheet);
-            if notice.doubt.is_some() {
-                let trim = crate::cam::toolpath::trim;
-                note += " ";
-                note += &tf!("It is {} × {} {}.", trim(size[0]), trim(size[1]), self.work.doc.job.unit());
-            }
-            if lo[0] < -1e-6 || lo[1] < -1e-6 || hi[0] > sheet[0] + geom::NEAR || hi[1] > sheet[1] + geom::NEAR {
-                note += crate::i18n::tr(" Part of it lies outside the job.");
-            }
-        }
-        self.work.notices.status = note;
-        let doubtful = notice.doubt.as_ref().is_some_and(|d| match d.weight {
-            Weight::Slight => false,
-            Weight::IfOdd => odd,
-            Weight::Real => true,
-        });
-        let show = doubtful || !notice.said.is_empty();
-        self.files.import_notice.add(notice, show);
     }
 }
 
@@ -205,4 +186,25 @@ fn sane_objects(objects: Vec<Vec<Path>>, dxf_layers: Vec<String>) -> (Vec<Vec<Pa
     let dxf_layers: Vec<String> =
         if dxf_layers.is_empty() { Vec::new() } else { layers.into_iter().map(Option::unwrap_or_default).collect() };
     (objects, dxf_layers, impossible)
+}
+
+/// Puts the shapes in the project, each on its layer, and selects them.
+fn add_imported(work: &mut Work, objects: Vec<Vec<Path>>, dxf_layers: &[String]) {
+    work.selection.shapes.clear();
+    for (k, paths) in objects.into_iter().enumerate() {
+        let id = work.doc.add_vector(paths, Prim::Free);
+        if let Some(name) = dxf_layers.get(k) {
+            let layer = match work.doc.layers.iter().position(|l| &l.name == name) {
+                Some(at) => at,
+                None => {
+                    work.doc.layers.push(crate::project::Layer::named(name));
+                    work.doc.layers.len() - 1
+                }
+            };
+            if let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id == id) {
+                v.layer = layer;
+            }
+        }
+        work.selection.shapes.push(id);
+    }
 }

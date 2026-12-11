@@ -8,19 +8,19 @@ mod fresh;
 mod history;
 mod opening;
 
-impl App {
-    pub(crate) fn save_to(&mut self, path: PathBuf) -> Result<(), String> {
-        let text = self.work.doc.to_text()?;
+impl ProjectFiles {
+    pub(crate) fn save_to(&mut self, work: &mut Work, path: PathBuf) -> Result<(), String> {
+        let text = work.doc.to_text()?;
         if crate::platform::WEB {
             // A download: the browser keeps it, and there's nothing on disk to back up or replace.
             crate::platform::write(&path, text).map_err(|e| tf!("Could not save {}: {e}", path.display()))?;
-            self.work.notices.status = tf!("Saved {}", path.display());
-            self.work.path = Some(path);
-            self.work.dirty = false;
+            work.notices.status = tf!("Saved {}", path.display());
+            work.path = Some(path);
+            work.dirty = false;
             return Ok(());
         }
         // The version being replaced is kept first. If that fails, the save still goes ahead.
-        let no_backup = self.backup_before_saving(&path, text.as_bytes());
+        let no_backup = self.backup_settings.backup_before_saving(&path, text.as_bytes());
         // Written beside it first: a full disk or a crash must not cost the copy already there.
         let beside = path.with_extension("burin-saving");
         let written = crate::platform::write(&beside, text).and_then(|()| std::fs::rename(&beside, &path));
@@ -28,16 +28,18 @@ impl App {
             let _ = std::fs::remove_file(&beside);
             return Err(tf!("Could not save {}: {e}", path.display()));
         }
-        self.work.notices.status = tf!("Saved {}", path.display());
+        work.notices.status = tf!("Saved {}", path.display());
         if let Some(why) = no_backup {
-            self.work.notices.status = format!("{}. {why}", self.work.notices.status);
+            work.notices.status = format!("{}. {why}", work.notices.status);
         }
-        self.files.remember(path.clone());
-        self.work.path = Some(path);
-        self.work.dirty = false;
+        self.remember(path.clone());
+        work.path = Some(path);
+        work.dirty = false;
         Ok(())
     }
+}
 
+impl App {
     pub(crate) fn open_path(&mut self, path: PathBuf) -> Result<(), String> {
         if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("crv3d") || e.eq_ignore_ascii_case("crv")) {
             return self.open_project(&path);

@@ -2,6 +2,7 @@
 //! the spots that pick the zero on the sheet and the height zero.
 
 use crate::i18n::tr;
+use crate::project::Doc;
 use crate::project::{Datum, Job};
 use crate::ui::theme::{self, ACCENT, INPUT, MUTED, TEXT};
 use crate::ui::*;
@@ -86,76 +87,6 @@ impl BoardPicture {
     }
 }
 
-impl App {
-    /// The board drawn large in the logo's colours, its sizes written along its edges. The zero
-    /// on the sheet is picked by clicking a corner or the middle of its top, and the height zero
-    /// by clicking the top or the foot of its front edge.
-    pub(super) fn stock_picture(&mut self, ui: &mut Ui) {
-        let board = BoardPicture::lay_out(&self.work.doc.job, ui);
-        let p = ui.painter_at(board.area);
-        p.rect_filled(board.area, 8.0, theme::CARD());
-        board.paint_faces(&p);
-        board.paint_sizes(&p, &self.work.doc.job);
-        self.height_zero_spots(ui, &p, &board);
-        self.sheet_zero_spots(ui, &p, &board);
-        paint_origin_words(&p, board.area, &self.work.doc.job);
-    }
-
-    /// The height zero: level with the top or the foot of the front edge, just left of it.
-    fn height_zero_spots(&mut self, ui: &mut Ui, p: &egui::Painter, board: &BoardPicture) {
-        let (edge_top, edge_foot) = (board.at(0.0, 0.0, board.t), board.at(0.0, 0.0, 0.0));
-        let z_on_bed = self.work.doc.job.z_on_bed;
-        let rail = edge_top.x - 16.0;
-        p.line_segment([pos2(rail, edge_top.y), pos2(rail, edge_foot.y)], Stroke::new(1.0, MUTED()));
-        for (spot, on_bed, name) in [(edge_top, false, "Z zero on the material surface"), (edge_foot, true, "Z zero on the machine bed")] {
-            let dot = pos2(rail, spot.y);
-            p.line_segment([dot, spot], Stroke::new(1.0, MUTED()));
-            let resp = ui.interact(Rect::from_center_size(dot, vec2(16.0, 16.0)), ui.scope_id().with(name), Sense::click());
-            let chosen = z_on_bed == on_bed;
-            p.circle(
-                dot,
-                if chosen { 5.0 } else { 4.0 },
-                if chosen { ACCENT } else { INPUT() },
-                Stroke::new(1.0, if resp.hovered() { TEXT() } else { MUTED() }),
-            );
-            label_widget(&resp, tr(name));
-            if resp.on_hover_text(tr(name)).clicked() {
-                self.work.doc.job.z_on_bed = on_bed;
-            }
-        }
-    }
-
-    /// The zero on the sheet: four corners and the middle of the top.
-    fn sheet_zero_spots(&mut self, ui: &mut Ui, p: &egui::Painter, board: &BoardPicture) {
-        let datum = self.work.doc.job.datum;
-        for (u, v, d) in [
-            (0.0, 0.0, Datum::BottomLeft),
-            (1.0, 0.0, Datum::BottomRight),
-            (0.0, 1.0, Datum::TopLeft),
-            (1.0, 1.0, Datum::TopRight),
-            (0.5, 0.5, Datum::Centre),
-        ] {
-            let spot = board.at(u * board.a, v * board.b, board.t);
-            let resp = ui.interact(
-                Rect::from_center_size(spot, vec2(18.0, 18.0)),
-                ui.scope_id().with(("datum", format!("{d:?}"))),
-                Sense::click(),
-            );
-            if datum == d {
-                p.circle_filled(spot, 7.0, theme::ON_ACCENT);
-                p.circle_stroke(spot, 7.0, Stroke::new(2.0, Color32::WHITE));
-                p.circle_filled(spot, 3.0, Color32::WHITE);
-            } else {
-                p.circle(spot, 4.5, Color32::from_white_alpha(if resp.hovered() { 230 } else { 150 }), Stroke::new(1.0, theme::ON_ACCENT));
-            }
-            label_widget(&resp, &format!("Datum {d:?}"));
-            if resp.on_hover_text(tr("Put the origin here")).clicked() {
-                self.work.doc.job.datum = d;
-            }
-        }
-    }
-}
-
 /// Where the origin is, in words, at the foot of the stock picture.
 fn paint_origin_words(p: &egui::Painter, area: Rect, job: &Job) {
     let where_ = match job.datum {
@@ -177,4 +108,69 @@ fn paint_origin_words(p: &egui::Painter, area: Rect, job: &Job) {
         FontId::proportional(11.0),
         MUTED(),
     );
+}
+
+/// The board drawn large in the logo's colours, its sizes written along its edges. The zero
+/// on the sheet is picked by clicking a corner or the middle of its top, and the height zero
+/// by clicking the top or the foot of its front edge.
+pub(super) fn stock_picture(doc: &mut Doc, ui: &mut Ui) {
+    let board = BoardPicture::lay_out(&doc.job, ui);
+    let p = ui.painter_at(board.area);
+    p.rect_filled(board.area, 8.0, theme::CARD());
+    board.paint_faces(&p);
+    board.paint_sizes(&p, &doc.job);
+    height_zero_spots(doc, ui, &p, &board);
+    sheet_zero_spots(doc, ui, &p, &board);
+    paint_origin_words(&p, board.area, &doc.job);
+}
+
+/// The height zero: level with the top or the foot of the front edge, just left of it.
+fn height_zero_spots(doc: &mut Doc, ui: &mut Ui, p: &egui::Painter, board: &BoardPicture) {
+    let (edge_top, edge_foot) = (board.at(0.0, 0.0, board.t), board.at(0.0, 0.0, 0.0));
+    let z_on_bed = doc.job.z_on_bed;
+    let rail = edge_top.x - 16.0;
+    p.line_segment([pos2(rail, edge_top.y), pos2(rail, edge_foot.y)], Stroke::new(1.0, MUTED()));
+    for (spot, on_bed, name) in [(edge_top, false, "Z zero on the material surface"), (edge_foot, true, "Z zero on the machine bed")] {
+        let dot = pos2(rail, spot.y);
+        p.line_segment([dot, spot], Stroke::new(1.0, MUTED()));
+        let resp = ui.interact(Rect::from_center_size(dot, vec2(16.0, 16.0)), ui.scope_id().with(name), Sense::click());
+        let chosen = z_on_bed == on_bed;
+        p.circle(
+            dot,
+            if chosen { 5.0 } else { 4.0 },
+            if chosen { ACCENT } else { INPUT() },
+            Stroke::new(1.0, if resp.hovered() { TEXT() } else { MUTED() }),
+        );
+        label_widget(&resp, tr(name));
+        if resp.on_hover_text(tr(name)).clicked() {
+            doc.job.z_on_bed = on_bed;
+        }
+    }
+}
+
+/// The zero on the sheet: four corners and the middle of the top.
+fn sheet_zero_spots(doc: &mut Doc, ui: &mut Ui, p: &egui::Painter, board: &BoardPicture) {
+    let datum = doc.job.datum;
+    for (u, v, d) in [
+        (0.0, 0.0, Datum::BottomLeft),
+        (1.0, 0.0, Datum::BottomRight),
+        (0.0, 1.0, Datum::TopLeft),
+        (1.0, 1.0, Datum::TopRight),
+        (0.5, 0.5, Datum::Centre),
+    ] {
+        let spot = board.at(u * board.a, v * board.b, board.t);
+        let resp =
+            ui.interact(Rect::from_center_size(spot, vec2(18.0, 18.0)), ui.scope_id().with(("datum", format!("{d:?}"))), Sense::click());
+        if datum == d {
+            p.circle_filled(spot, 7.0, theme::ON_ACCENT);
+            p.circle_stroke(spot, 7.0, Stroke::new(2.0, Color32::WHITE));
+            p.circle_filled(spot, 3.0, Color32::WHITE);
+        } else {
+            p.circle(spot, 4.5, Color32::from_white_alpha(if resp.hovered() { 230 } else { 150 }), Stroke::new(1.0, theme::ON_ACCENT));
+        }
+        label_widget(&resp, &format!("Datum {d:?}"));
+        if resp.on_hover_text(tr("Put the origin here")).clicked() {
+            doc.job.datum = d;
+        }
+    }
 }

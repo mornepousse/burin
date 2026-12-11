@@ -122,7 +122,7 @@ pub(in crate::ui::states) fn open_carved_job(app: &mut App, state: &str) {
         }
     } else {
         app.load_sample();
-        app.set_persona(app::Persona::Machining);
+        app.layout.set_persona(&mut app.drawing, &mut app.machining, app::Persona::Machining);
     }
     app.machining.right_open = true;
     app.machining.right = RightMode::Preview;

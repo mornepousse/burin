@@ -1,5 +1,6 @@
 //! The window: menus, side panels, forms and the status bar.
 
+use crate::project::Doc;
 use crate::ui::app::*;
 use crate::ui::drawing::guides;
 use egui::{Frame, Margin, Rect, Ui};
@@ -75,27 +76,64 @@ mod widgets;
 /// The width of the strip of section icons along the left edge, in points.
 const RAIL_W: f32 = 44.0;
 
+impl DrawingBoard {
+    fn keep_wave_preview(&mut self, work: &Work) {
+        // The texture form shows its lines on the sheet as its settings change.
+        if matches!(&self.left, LeftForm::Xform(f) if f.kind == Xform::WaveTexture) {
+            let _ = self.wave_preview_lines(work);
+        } else {
+            self.wave_preview = None;
+        }
+    }
+}
+
+impl Model3d {
+    /// Plays the carving a little at a time.
+    fn play_preview(&mut self, doc: &Doc, ui: &mut Ui) {
+        if self.carve.anim.playing {
+            let total: usize = self.carve.anim.queue.iter().filter_map(|i| self.carve.anim.queued(doc, *i)).map(|t| t.moves.len()).sum();
+            let mut left = if self.carve.anim.rush { usize::MAX } else { 1 + (self.carve.speed.powi(4) * total as f32 / 45.0) as usize };
+            // A little at a time, and never for long: the window must go on answering.
+            let started = crate::platform::Instant::now();
+            let budget = if self.surface.in_background { std::time::Duration::from_millis(14) } else { std::time::Duration::MAX };
+            while left > 0 {
+                let some = left.min(500);
+                let more = self.carve.advance_preview(doc, some);
+                left -= some;
+                if !more || started.elapsed() >= budget {
+                    break;
+                }
+            }
+            if !self.carve.anim.playing {
+                self.carve.anim.rush = false;
+            }
+            self.bump_surface();
+            ui.ctx().request_repaint();
+        }
+    }
+}
+
 impl App {
     // ----- The whole window -----
 
     fn frame(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
         self.frame_setup(ui, &ctx);
-        self.follow_folders();
+        self.help.prefs.follow_folders(&self.work);
         self.dialog_windows(&ctx);
         self.frame_bookkeeping(&ctx);
-        self.keep_wave_preview();
+        self.drawing.keep_wave_preview(&self.work);
         self.busy_apply_step(&ctx);
         if let Some(text) = self.clipboard.text_out.take() {
             ctx.copy_text(text);
         }
-        self.poll_solidcraft();
+        self.files.poll_solidcraft(&mut self.work.notices);
         if self.files.solidcraft_job.is_some() {
             ctx.request_repaint_after(std::time::Duration::from_millis(200));
         }
         self.keyboard(ui);
         self.drawing.maintain_constraints(&mut self.work);
-        self.play_preview(ui);
+        self.model3d.play_preview(&self.work.doc, ui);
         self.layout_panels(ui, &ctx);
         self.windows(ui);
         // Last, so that a shape let go this frame counts at once, whatever is on the screen.
@@ -139,7 +177,7 @@ impl App {
     /// The windows that open over the work, each when it has been asked for.
     fn dialog_windows(&mut self, ctx: &egui::Context) {
         self.leave_window(ctx);
-        self.preferences_window(ctx);
+        self.help.preferences_window(ctx);
         self.machining.tp_tools.merge_window(&mut self.work, &mut self.model3d, ctx);
         self.array_window(ctx);
         guides::guide_window(&mut self.drawing, &mut self.work, &self.layout, ctx);
@@ -149,7 +187,7 @@ impl App {
         self.drawing.rules_window(&mut self.work, &self.layout, ctx);
         self.template_window(ctx);
         self.support_window(ctx);
-        self.help_window(ctx);
+        self.help.help_window(ctx);
         self.model3d.scale_z_window(&mut self.work, ctx);
         self.model3d.model_tools.smooth_window(&mut self.work, ctx);
         self.model3d.model_tools.offset_model_window(&mut self.work, ctx);
@@ -163,17 +201,17 @@ impl App {
         self.model3d.model_tools.draft_model_window(&mut self.work, ctx);
         self.model3d.model_tools.turn_spin_window(&mut self.work, ctx);
         self.variables_window(ctx);
-        self.print_setup_window(ctx);
-        self.notes_window(ctx);
+        self.files.print_setup_window(&mut self.work, ctx);
+        self.files.notes_window(&mut self.work, ctx);
         self.backups_window(ctx);
         self.machining.checks_window(&mut self.work, &mut self.model3d, ctx);
         self.machining.resume_window(&mut self.work, &mut self.model3d, ctx);
         self.curve_fit_window(ctx);
-        self.import_notice_window(ctx);
+        self.files.import_notice.import_notice_window(&mut self.work, ctx);
         self.plates_window(ctx);
         self.machining.machine_setup_window(&mut self.work.notices, ctx);
         self.feedback_window(ctx);
-        self.crash_window(ctx);
+        self.help.crash_window(&mut self.files, ctx);
         self.after_crash_window(ctx);
         self.palette_window(ctx);
     }
@@ -181,9 +219,9 @@ impl App {
     /// The checks and background work that go with every frame.
     fn frame_bookkeeping(&mut self, ctx: &egui::Context) {
         self.drawing.follow_curves(&mut self.work);
-        self.keep_recovery();
+        self.files.keep_recovery(&self.work, &self.model3d);
         self.files_dropped(ctx);
-        self.opening_window(ctx);
+        self.files.opening_window(ctx);
         crate::ui::crash::set_job(
             self.work.doc.vectors.len(),
             self.work.doc.toolpaths.len(),
@@ -191,15 +229,6 @@ impl App {
         );
         self.recalc_question(ctx);
         self.poll_recalc();
-    }
-
-    fn keep_wave_preview(&mut self) {
-        // The texture form shows its lines on the sheet as its settings change.
-        if matches!(&self.drawing.left, LeftForm::Xform(f) if f.kind == Xform::WaveTexture) {
-            let _ = self.drawing.wave_preview_lines(&self.work);
-        } else {
-            self.drawing.wave_preview = None;
-        }
     }
 
     /// A form applied a frame late, so that "Working it out..." shows first.
@@ -230,42 +259,6 @@ impl App {
         }
     }
 
-    /// Plays the carving a little at a time.
-    fn play_preview(&mut self, ui: &mut Ui) {
-        if self.model3d.carve.anim.playing {
-            let total: usize = self
-                .model3d
-                .carve
-                .anim
-                .queue
-                .iter()
-                .filter_map(|i| self.model3d.carve.anim.queued(&self.work.doc, *i))
-                .map(|t| t.moves.len())
-                .sum();
-            let mut left = if self.model3d.carve.anim.rush {
-                usize::MAX
-            } else {
-                1 + (self.model3d.carve.speed.powi(4) * total as f32 / 45.0) as usize
-            };
-            // A little at a time, and never for long: the window must go on answering.
-            let started = crate::platform::Instant::now();
-            let budget = if self.model3d.surface.in_background { std::time::Duration::from_millis(14) } else { std::time::Duration::MAX };
-            while left > 0 {
-                let some = left.min(500);
-                let more = self.model3d.carve.advance_preview(&self.work.doc, some);
-                left -= some;
-                if !more || started.elapsed() >= budget {
-                    break;
-                }
-            }
-            if !self.model3d.carve.anim.playing {
-                self.model3d.carve.anim.rush = false;
-            }
-            self.model3d.bump_surface();
-            ui.ctx().request_repaint();
-        }
-    }
-
     /// The menu bar, the status bar, the side panels and the drawing.
     fn layout_panels(&mut self, ui: &mut Ui, ctx: &egui::Context) {
         egui::Panel::top("menu")
@@ -279,13 +272,13 @@ impl App {
                 .exact_size(22.0)
                 .frame(Frame::new().fill(CHROME()).inner_margin(Margin::symmetric(4, 2)))
                 .show(ui, |ui| self.status_bar(ui));
-            self.follow_persona();
+            self.layout.follow_persona(&mut self.drawing, &mut self.machining);
             let left = self.left_panel(ui);
             let right = self.right_panel(ui);
             egui::CentralPanel::default().frame(Frame::new().fill(WORKSPACE())).show(ui, |ui| self.centre(ui));
             for (side, panel) in [(PanelSide::Left, left), (PanelSide::Right, right)] {
                 if let Some(panel) = panel {
-                    self.panel_edge(ui, side, panel);
+                    self.layout.panel_edge(&self.drawing, &self.machining, ui, side, panel);
                 }
             }
             self.shape_forms.inspector(&mut self.work, &self.layout, ctx);

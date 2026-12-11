@@ -3,6 +3,7 @@
 use super::entry;
 use crate::i18n::tr;
 use crate::ui::app::*;
+use crate::ui::files::exporting;
 use crate::ui::model::modeltools;
 use egui::Ui;
 
@@ -10,7 +11,7 @@ impl App {
     pub(super) fn model_menu(&mut self, ui: &mut Ui) {
         let has_model = !self.work.doc.components.is_empty();
         ui.menu_button(tr("Create Component"), |ui| self.create_component_menu(ui));
-        ui.menu_button(tr("Create Component from..."), |ui| self.component_from_menu(ui));
+        ui.menu_button(tr("Create Component from..."), |ui| component_from_menu(&mut self.work, &mut self.model3d, ui));
         ui.separator();
         self.model_file_items(ui, has_model);
         ui.separator();
@@ -50,49 +51,6 @@ impl App {
         }
     }
 
-    /// The Create Component from... sub menu: a component made from the model there is.
-    fn component_from_menu(&mut self, ui: &mut Ui) {
-        if ui
-            .push_id(crate::ui::model::modeltools::BAKE_COMMAND, |ui| {
-                entry(ui, "Bake Components", self.work.selection.component.is_some(), None)
-            })
-            .inner
-        {
-            modeltools::bake_component(&mut self.work);
-        }
-        let has_model = !self.work.doc.components.is_empty();
-        if ui
-            .push_id(crate::ui::model::modeltools::VISIBLE_MODEL_COMMAND, |ui| {
-                entry(ui, "Create Component from Visible Model", has_model, None)
-            })
-            .inner
-        {
-            self.model3d.component_from_visible_model(&mut self.work);
-        }
-        if ui
-            .push_id(crate::ui::model::modeltools::DRAFT_COMMAND, |ui| {
-                entry(ui, "Create Component with Draft from Visible Model", has_model, None)
-            })
-            .inner
-        {
-            self.model3d.open_draft_model(&mut self.work);
-        }
-        if ui.push_id(crate::ui::model::modeltools::OFFSET_MODEL_COMMAND, |ui| entry(ui, "Create an Offset Model", has_model, None)).inner {
-            self.model3d.open_offset_model(&mut self.work);
-        }
-        if ui.push_id(crate::ui::model::modeltools::SLICE_COMMAND, |ui| entry(ui, "Slice Model", has_model, None)).inner {
-            self.model3d.model_tools.open_slice_model(&mut self.work);
-        }
-        if ui
-            .push_id(crate::ui::model::modeltools::PREVIEW_COMPONENT_COMMAND, |ui| {
-                entry(ui, "Create Component from Toolpath Preview", self.model3d.carve.sim.is_some(), None)
-            })
-            .inner
-        {
-            self.model3d.component_from_preview(&mut self.work);
-        }
-    }
-
     /// The model read from files and written to them.
     fn model_file_items(&mut self, ui: &mut Ui, has_model: bool) {
         if entry(ui, "3D Relief from Picture...", true, None) {
@@ -102,10 +60,10 @@ impl App {
             self.drawing.dialog_import_model(&mut self.work, &mut self.layout);
         }
         if entry(ui, "Export as STL", has_model, None) {
-            self.export_stl();
+            exporting::export_stl(&mut self.work, &mut self.model3d);
         }
         if entry(ui, "Export as Grayscale Bitmap", has_model, None) {
-            self.export_grey();
+            exporting::export_grey(&mut self.work, &mut self.model3d);
         }
         if ui.push_id(crate::ui::model::modeltools::EXPORT_CLIP3D_COMMAND, |ui| entry(ui, "Export as 3D Clipart", has_model, None)).inner {
             self.model3d.export_3d_clipart(&mut self.work);
@@ -185,5 +143,46 @@ impl App {
             self.work.selection.component = None;
             self.work.model_dirty = true;
         }
+    }
+}
+
+/// The Create Component from... sub menu: a component made from the model there is.
+fn component_from_menu(work: &mut Work, model3d: &mut Model3d, ui: &mut Ui) {
+    if ui
+        .push_id(crate::ui::model::modeltools::BAKE_COMMAND, |ui| entry(ui, "Bake Components", work.selection.component.is_some(), None))
+        .inner
+    {
+        modeltools::bake_component(work);
+    }
+    let has_model = !work.doc.components.is_empty();
+    if ui
+        .push_id(crate::ui::model::modeltools::VISIBLE_MODEL_COMMAND, |ui| {
+            entry(ui, "Create Component from Visible Model", has_model, None)
+        })
+        .inner
+    {
+        model3d.component_from_visible_model(work);
+    }
+    if ui
+        .push_id(crate::ui::model::modeltools::DRAFT_COMMAND, |ui| {
+            entry(ui, "Create Component with Draft from Visible Model", has_model, None)
+        })
+        .inner
+    {
+        model3d.open_draft_model(work);
+    }
+    if ui.push_id(crate::ui::model::modeltools::OFFSET_MODEL_COMMAND, |ui| entry(ui, "Create an Offset Model", has_model, None)).inner {
+        model3d.open_offset_model(work);
+    }
+    if ui.push_id(crate::ui::model::modeltools::SLICE_COMMAND, |ui| entry(ui, "Slice Model", has_model, None)).inner {
+        model3d.model_tools.open_slice_model(work);
+    }
+    if ui
+        .push_id(crate::ui::model::modeltools::PREVIEW_COMPONENT_COMMAND, |ui| {
+            entry(ui, "Create Component from Toolpath Preview", model3d.carve.sim.is_some(), None)
+        })
+        .inner
+    {
+        model3d.component_from_preview(work);
     }
 }

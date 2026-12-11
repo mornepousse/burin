@@ -4,6 +4,7 @@ use super::entry;
 use crate::cam::toolpath::OpKind;
 use crate::i18n::tr;
 use crate::ui::app::*;
+use crate::ui::model::viewprefs::ShownState;
 use crate::ui::toolpaths::templates::saving;
 use egui::Ui;
 
@@ -13,9 +14,9 @@ impl App {
         ui.separator();
         self.toolpath_list_items(ui);
         ui.separator();
-        self.toolpath_work_items(ui);
+        toolpath_work_items(&mut self.machining, &mut self.work, ui);
         ui.separator();
-        self.toolpath_machine_items(ui);
+        toolpath_machine_items(&mut self.machining, &mut self.work, ui);
     }
 
     /// One entry per kind of toolpath.
@@ -51,83 +52,83 @@ impl App {
         if entry(ui, "Recalculate All", true, None) {
             self.recalculate_all();
         }
-        ui.menu_button(tr("Toolpath Drawing"), |ui| self.toolpath_drawing_menu(ui));
+        ui.menu_button(tr("Toolpath Drawing"), |ui| toolpath_drawing_menu(&mut self.machining, &mut self.layout.shown, ui));
         ui.menu_button(tr("Preview Simulation Quality"), |ui| self.model3d.quality_list(ui));
     }
+}
 
-    /// The Toolpath Drawing sub menu: which moves the views draw.
-    fn toolpath_drawing_menu(&mut self, ui: &mut Ui) {
-        ui.checkbox(&mut self.layout.shown.toolpaths, tr("Draw 2D Previews"));
-        ui.checkbox(&mut self.layout.shown.solid_previews, tr("Make 2D Previews Solid"));
-        ui.checkbox(&mut self.machining.auto_open_3d, tr("Auto Open 3D View"));
-        ui.checkbox(&mut self.layout.shown.rapids, tr("Draw rapid moves"));
-        ui.push_id(crate::cam::toolpath::DRAW_PLUNGES_COMMAND, |ui| {
-            ui.checkbox(&mut self.layout.shown.plunges, tr("Draw plunge moves"));
-        });
-        ui.push_id(crate::cam::toolpath::DRAW_RETRACTS_COMMAND, |ui| {
-            ui.checkbox(&mut self.layout.shown.retracts, tr("Draw retract moves"));
-        });
-        ui.push_id(crate::cam::toolpath::DRAW_JOINS_COMMAND, |ui| {
-            ui.checkbox(&mut self.layout.shown.joins, tr("Draw join moves"));
-        });
+/// The Toolpath Drawing sub menu: which moves the views draw.
+fn toolpath_drawing_menu(machining: &mut Machining, shown: &mut ShownState, ui: &mut Ui) {
+    ui.checkbox(&mut shown.toolpaths, tr("Draw 2D Previews"));
+    ui.checkbox(&mut shown.solid_previews, tr("Make 2D Previews Solid"));
+    ui.checkbox(&mut machining.auto_open_3d, tr("Auto Open 3D View"));
+    ui.checkbox(&mut shown.rapids, tr("Draw rapid moves"));
+    ui.push_id(crate::cam::toolpath::DRAW_PLUNGES_COMMAND, |ui| {
+        ui.checkbox(&mut shown.plunges, tr("Draw plunge moves"));
+    });
+    ui.push_id(crate::cam::toolpath::DRAW_RETRACTS_COMMAND, |ui| {
+        ui.checkbox(&mut shown.retracts, tr("Draw retract moves"));
+    });
+    ui.push_id(crate::cam::toolpath::DRAW_JOINS_COMMAND, |ui| {
+        ui.checkbox(&mut shown.joins, tr("Draw join moves"));
+    });
+}
+
+/// Templates, merging, copies, the job sheet and the checks.
+fn toolpath_work_items(machining: &mut Machining, work: &mut Work, ui: &mut Ui) {
+    ui.menu_button(tr("Templates"), |ui| toolpath_templates_menu(machining, work, ui));
+    if entry(ui, "Merge Visible Toolpaths", true, None) {
+        machining.tp_tools.open_merge_form(&work.doc);
     }
+    if entry(ui, "Copy Toolpaths in a Grid", true, None) {
+        machining.tp_tools.open_array_form(&work.doc);
+    }
+    if entry(ui, "Create Job Sheet", true, None) {
+        let open_after = ui.input(|i| i.modifiers.ctrl);
+        machining.save_job_sheet_dialog(work, ui.ctx(), open_after);
+    }
+    if entry(ui, "Check Before Cutting...", true, None) {
+        machining.checks.for_save = None;
+        machining.checks.open = true;
+    }
+    if entry(ui, "Start Again From a Cut...", true, None) {
+        machining.resume.open = true;
+    }
+}
 
-    /// Templates, merging, copies, the job sheet and the checks.
-    fn toolpath_work_items(&mut self, ui: &mut Ui) {
-        ui.menu_button(tr("Templates"), |ui| self.toolpath_templates_menu(ui));
-        if entry(ui, "Merge Visible Toolpaths", true, None) {
-            self.machining.tp_tools.open_merge_form(&self.work.doc);
-        }
-        if entry(ui, "Copy Toolpaths in a Grid", true, None) {
-            self.machining.tp_tools.open_array_form(&self.work.doc);
-        }
-        if entry(ui, "Create Job Sheet", true, None) {
-            let open_after = ui.input(|i| i.modifiers.ctrl);
-            self.machining.save_job_sheet_dialog(&mut self.work, ui.ctx(), open_after);
-        }
-        if entry(ui, "Check Before Cutting...", true, None) {
-            self.machining.checks.for_save = None;
-            self.machining.checks.open = true;
-        }
-        if entry(ui, "Start Again From a Cut...", true, None) {
-            self.machining.resume.open = true;
+/// The Templates sub menu.
+fn toolpath_templates_menu(machining: &mut Machining, work: &mut Work, ui: &mut Ui) {
+    let has_selected = work.selection.toolpath.is_some_and(|i| i < work.doc.toolpaths.len());
+    if entry(ui, "Save Selected Toolpath as Template...", has_selected, None) {
+        saving::save_template_dialog(work, true);
+    }
+    if entry(ui, "Save All Visible Toolpaths as Template...", work.doc.toolpaths.iter().any(|t| t.visible), None) {
+        saving::save_template_dialog(work, false);
+    }
+    if entry(ui, "Load Template...", true, None) {
+        machining.load_template_dialog(work);
+    }
+}
+
+/// Post processors, inlays, no-go zones, machines and saving.
+fn toolpath_machine_items(machining: &mut Machining, work: &mut Work, ui: &mut Ui) {
+    if entry(ui, "Install Post Processor...", true, None) {
+        if let Some(files) = crate::platform::FileDialog::new().add_filter(tr("Post processor"), &["pp"]).pick_files() {
+            machining.report_loaded_posts(&mut work.notices, files);
         }
     }
-
-    /// The Templates sub menu.
-    fn toolpath_templates_menu(&mut self, ui: &mut Ui) {
-        let has_selected = self.work.selection.toolpath.is_some_and(|i| i < self.work.doc.toolpaths.len());
-        if entry(ui, "Save Selected Toolpath as Template...", has_selected, None) {
-            saving::save_template_dialog(&mut self.work, true);
-        }
-        if entry(ui, "Save All Visible Toolpaths as Template...", self.work.doc.toolpaths.iter().any(|t| t.visible), None) {
-            saving::save_template_dialog(&mut self.work, false);
-        }
-        if entry(ui, "Load Template...", true, None) {
-            self.machining.load_template_dialog(&mut self.work);
-        }
+    if entry(ui, "V-Carve Inlay...", true, None) {
+        machining.tp_tools.open_inlay(&work.doc);
     }
-
-    /// Post processors, inlays, no-go zones, machines and saving.
-    fn toolpath_machine_items(&mut self, ui: &mut Ui) {
-        if entry(ui, "Install Post Processor...", true, None) {
-            if let Some(files) = crate::platform::FileDialog::new().add_filter(tr("Post processor"), &["pp"]).pick_files() {
-                self.machining.report_loaded_posts(&mut self.work.notices, files);
-            }
-        }
-        if entry(ui, "V-Carve Inlay...", true, None) {
-            self.machining.tp_tools.open_inlay(&self.work.doc);
-        }
-        if entry(ui, "No-Go Zones...", true, None) {
-            self.machining.no_go_open = true;
-        }
-        if entry(ui, "CNC Machines...", true, None) {
-            self.machining.right = RightMode::Machines;
-            self.machining.right_open = true;
-        }
-        if entry(ui, "Save Toolpaths...", true, None) {
-            self.machining.right = RightMode::Save;
-            self.machining.right_open = true;
-        }
+    if entry(ui, "No-Go Zones...", true, None) {
+        machining.no_go_open = true;
+    }
+    if entry(ui, "CNC Machines...", true, None) {
+        machining.right = RightMode::Machines;
+        machining.right_open = true;
+    }
+    if entry(ui, "Save Toolpaths...", true, None) {
+        machining.right = RightMode::Save;
+        machining.right_open = true;
     }
 }

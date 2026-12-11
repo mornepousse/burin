@@ -67,7 +67,7 @@ pub(super) fn feedback(app: &mut App) {
     app.layout.view3d = false;
     app.help.report.issues_page = Some("https://example.org/issues/new".into());
     let ctx = egui::Context::default();
-    app.open_feedback(&ctx, None);
+    app.help.report.open_feedback(&ctx, None);
     app.help.report.want_picture = None;
     if let Some(form) = &mut app.help.report.form {
         form.title = "Le perçage saute un trou".into();
@@ -117,7 +117,7 @@ pub(super) fn variables(app: &mut App) {
     app.layout.view3d = false;
     app.work.doc.variables =
         vec![formula::Variable { name: "thick".into(), value: 0.75 }, formula::Variable { name: "tab_len".into(), value: 0.5 }].into();
-    app.open_variables();
+    app.shape_windows.open_variables(&app.work.doc);
 }
 
 pub(super) fn printsetup(app: &mut App) {

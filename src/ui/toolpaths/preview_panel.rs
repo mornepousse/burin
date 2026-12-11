@@ -1,7 +1,9 @@
 //! The simulation panel: the player bar, carving controls, cut areas and notes.
 
 use crate::i18n::tr;
+use crate::project::Doc;
 use crate::ui::app::{CarveState, Model3d, Selection, WindowLayout, Work};
+use crate::ui::files::carved_parts;
 use crate::ui::icons::{self, Icon};
 use crate::ui::model::boardpicture;
 use crate::ui::theme::{self, ACCENT, LINE, MUTED, TEXT};
@@ -19,7 +21,7 @@ impl App {
             ui.spacing_mut().item_spacing.y = 6.0;
             preview_head(ui);
             self.carve_controls(ui);
-            self.player_bar(ui);
+            player_bar(&mut self.model3d, &self.work.doc, ui);
             self.preview_buttons(ui);
             preview_notes(ui, &self.model3d.surface);
             // How the carving looks.
@@ -76,62 +78,6 @@ impl App {
         }
     }
 
-    /// The player: one rounded bar, its speed beside it.
-    fn player_bar(&mut self, ui: &mut Ui) {
-        let running = !self.model3d.carve.anim.queue.is_empty();
-        Frame::new().fill(theme::INPUT()).corner_radius(14).inner_margin(Margin::symmetric(6, 3)).show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = 2.0;
-                for (icon, tip) in [
-                    (Icon::Rewind, tr("Back to start")),
-                    (Icon::Play, tr("Play")),
-                    (Icon::Pause, tr("Pause")),
-                    (Icon::Step, tr("Step")),
-                    (Icon::End, tr("Go to end")),
-                ] {
-                    let (rect, resp) = ui.allocate_exact_size(vec2(24.0, 22.0), if running { Sense::click() } else { Sense::hover() });
-                    if resp.hovered() && running {
-                        ui.painter().circle_filled(rect.center(), 11.0, theme::BUTTON());
-                    }
-                    icons::paint(ui.painter(), Rect::from_center_size(rect.center(), vec2(15.0, 15.0)), icon, running);
-                    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, running, tip));
-                    if resp.on_hover_text(tip).clicked() {
-                        self.player_action(icon);
-                    }
-                }
-                ui.add_space(6.0);
-                ui.spacing_mut().slider_width = (ui.available_width() - 8.0).max(30.0);
-                ui.spacing_mut().slider_rail_height = 3.0;
-                let w = &mut ui.visuals_mut().widgets;
-                w.inactive.bg_fill = LINE();
-                w.hovered.bg_fill = LINE();
-                w.active.bg_fill = LINE();
-                ui.add(egui::Slider::new(&mut self.model3d.carve.speed, 0.0..=1.0).show_value(false)).on_hover_text(tr("Speed"));
-            });
-        });
-    }
-
-    /// What a button of the player does.
-    fn player_action(&mut self, icon: Icon) {
-        match icon {
-            Icon::Play => {
-                if self.model3d.carve.anim.at >= self.model3d.carve.anim.queue.len() {
-                    self.model3d.rewind_preview(&self.work.doc);
-                }
-                self.model3d.carve.anim.playing = true;
-            }
-            Icon::Pause => self.model3d.carve.anim.playing = false,
-            Icon::Step => {
-                self.model3d.carve.anim.playing = false;
-                self.model3d.carve.advance_preview(&self.work.doc, 1);
-                self.model3d.bump_surface();
-            }
-            Icon::End => self.model3d.rush_preview(&self.work.doc),
-            _ => self.model3d.rewind_preview(&self.work.doc),
-        }
-    }
-
     /// Start over, undo, save a picture, and the exports.
     fn preview_buttons(&mut self, ui: &mut Ui) {
         let has_sim = self.model3d.carve.sim.is_some();
@@ -150,14 +96,14 @@ impl App {
                     .on_hover_text(tr("Each part the toolpaths cut out, as a solid in millimetres, in a new folder of the name you give (STEP and STL), named after its piece in the drawing: its outline from the drawing, less its holes, pockets, drillings and grooves cut flat to their depth, as a CAD program models it. A name already taken gets a number, nothing is written over. V-carves and 3D are left out. Burin's own extra."))
                     .clicked()
                 {
-                    self.export_carved_pieces();
+                    carved_parts::export_carved_pieces(&mut self.work);
                 }
                 // A web page can't start a program.
                 if !crate::platform::WEB && worded_button(ui, !self.work.doc.toolpaths.is_empty() && self.files.solidcraft_job.is_none(), Icon::Export, tr("Open in SolidCraft..."))
                     .on_hover_text(tr("The same parts as a SolidCraft design you can change: a thickness parameter and one per depth, each part a component with its outline sketched in lines, arcs and circles and extruded, its pockets, drillings and grooves sketched and cut down from the top. Change a parameter in SolidCraft and the parts follow. Opens in SolidCraft when it is on this computer. Burin's own extra."))
                     .clicked()
                 {
-                    self.open_in_solidcraft();
+                    self.files.open_in_solidcraft(&mut self.work);
                 }
             });
     }
@@ -292,5 +238,61 @@ fn preview_notes(ui: &mut Ui, surface: &crate::ui::model::view3d::SurfaceState) 
     if let Some(picture) = surface.picture_seconds {
         let whole = surface.preview_seconds.map_or(String::new(), |s| tf!(", whole preview {s:.1} s"));
         ui.label(RichText::new(tf!("Last picture {picture:.1} s{whole}")).size(11.0).color(MUTED()));
+    }
+}
+
+/// The player: one rounded bar, its speed beside it.
+fn player_bar(model3d: &mut Model3d, doc: &Doc, ui: &mut Ui) {
+    let running = !model3d.carve.anim.queue.is_empty();
+    Frame::new().fill(theme::INPUT()).corner_radius(14).inner_margin(Margin::symmetric(6, 3)).show(ui, |ui| {
+        ui.set_width(ui.available_width());
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 2.0;
+            for (icon, tip) in [
+                (Icon::Rewind, tr("Back to start")),
+                (Icon::Play, tr("Play")),
+                (Icon::Pause, tr("Pause")),
+                (Icon::Step, tr("Step")),
+                (Icon::End, tr("Go to end")),
+            ] {
+                let (rect, resp) = ui.allocate_exact_size(vec2(24.0, 22.0), if running { Sense::click() } else { Sense::hover() });
+                if resp.hovered() && running {
+                    ui.painter().circle_filled(rect.center(), 11.0, theme::BUTTON());
+                }
+                icons::paint(ui.painter(), Rect::from_center_size(rect.center(), vec2(15.0, 15.0)), icon, running);
+                resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, running, tip));
+                if resp.on_hover_text(tip).clicked() {
+                    player_action(model3d, doc, icon);
+                }
+            }
+            ui.add_space(6.0);
+            ui.spacing_mut().slider_width = (ui.available_width() - 8.0).max(30.0);
+            ui.spacing_mut().slider_rail_height = 3.0;
+            let w = &mut ui.visuals_mut().widgets;
+            w.inactive.bg_fill = LINE();
+            w.hovered.bg_fill = LINE();
+            w.active.bg_fill = LINE();
+            ui.add(egui::Slider::new(&mut model3d.carve.speed, 0.0..=1.0).show_value(false)).on_hover_text(tr("Speed"));
+        });
+    });
+}
+
+/// What a button of the player does.
+fn player_action(model3d: &mut Model3d, doc: &Doc, icon: Icon) {
+    match icon {
+        Icon::Play => {
+            if model3d.carve.anim.at >= model3d.carve.anim.queue.len() {
+                model3d.rewind_preview(doc);
+            }
+            model3d.carve.anim.playing = true;
+        }
+        Icon::Pause => model3d.carve.anim.playing = false,
+        Icon::Step => {
+            model3d.carve.anim.playing = false;
+            model3d.carve.advance_preview(doc, 1);
+            model3d.bump_surface();
+        }
+        Icon::End => model3d.rush_preview(doc),
+        _ => model3d.rewind_preview(doc),
     }
 }

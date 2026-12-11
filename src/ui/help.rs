@@ -2,8 +2,10 @@
 //! offline and in the chosen language.
 
 use crate::i18n::tr;
-use crate::ui::app::App;
+use crate::ui::app::HelpAndKeys;
 use crate::ui::dialog;
+use crate::ui::theme;
+use egui::RichText;
 
 /// The Help Contents command.
 pub(super) const HELP_CONTENTS_COMMAND: u32 = 57670;
@@ -81,9 +83,27 @@ impl Page {
     }
 }
 
-impl App {
+impl HelpAndKeys {
+    /// The version, how the 3D view is drawn, the licence and where Burin lives.
+    pub(in crate::ui) fn about_window(&mut self, ctx: &egui::Context) {
+        let mut open = true;
+        egui::Window::new(crate::i18n::tr("About Burin")).open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
+            // The version, then how the 3D view is drawn.
+            let drawing = crate::ui::startup::drawing_name(&crate::ui::startup::graphics_line(), crate::platform::WEB);
+            ui.label(RichText::new(tf!("Burin {} ({})", env!("CARGO_PKG_VERSION"), drawing)).strong().size(16.0));
+            ui.label(crate::i18n::tr("Design, model and cut for CNC carving."));
+            ui.label(RichText::new(crate::i18n::tr("Free software under the GNU GPL, version 3 or later.")).color(theme::MUTED()));
+            ui.hyperlink_to("burin.cc", "https://burin.cc");
+            ui.add_space(4.0);
+            ui.label(crate::i18n::tr("Check every machine file in a simulator or above the material before cutting."));
+            ui.add_space(4.0);
+            font_licences(ui);
+        });
+        self.about_open = open;
+    }
+
     pub(super) fn help_window(&mut self, ctx: &egui::Context) {
-        if !self.help.open {
+        if !self.open {
             return;
         }
         let mut open = true;
@@ -94,14 +114,14 @@ impl App {
                     ui.vertical(|ui| {
                         ui.set_width(200.0);
                         for (i, page) in PAGES.iter().enumerate() {
-                            if ui.selectable_label(self.help.page == i, page.shown().0).clicked() {
-                                self.help.page = i;
+                            if ui.selectable_label(self.page == i, page.shown().0).clicked() {
+                                self.page = i;
                             }
                         }
                     });
                     ui.separator();
                     ui.vertical(|ui| {
-                        let (title, text) = PAGES[self.help.page.min(PAGES.len() - 1)].shown();
+                        let (title, text) = PAGES[self.page.min(PAGES.len() - 1)].shown();
                         ui.heading(title);
                         ui.add_space(4.0);
                         egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
@@ -111,8 +131,24 @@ impl App {
                 });
             },
         );
-        self.help.open = open;
+        self.open = open;
     }
+}
+
+/// Where Burin's fonts come from and their licences, which must go with them.
+fn font_licences(ui: &mut egui::Ui) {
+    ui.collapsing(crate::i18n::tr("Licences of the fonts"), |ui| {
+        egui::ScrollArea::vertical().max_height(260.0).show(ui, |ui| {
+            for text in [
+                include_str!("../../assets/fonts/single-line/LICENCES.txt"),
+                include_str!("../../assets/fonts/HERSHEY-NOTICE.txt"),
+                include_str!("../../assets/fonts/NOTO-OFL.txt"),
+            ] {
+                ui.label(RichText::new(text).monospace().size(10.0));
+                ui.separator();
+            }
+        });
+    });
 }
 
 #[cfg(test)]

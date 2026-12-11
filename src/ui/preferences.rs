@@ -1,15 +1,17 @@
 //! The preferences window.
 
+use crate::ui::folders;
 use crate::ui::icons::{self, Icon};
 use crate::ui::keys::Shortcut;
+use crate::ui::keys::{Keys, PrefsState};
 use crate::ui::theme::{self, ACCENT, CARD, LINE, MUTED, TEXT};
 use crate::ui::*;
 use egui::{pos2, vec2, Align2, Color32, FontId, Frame, Rect, RichText, Sense, Stroke, StrokeKind, Ui};
 
-impl App {
+impl HelpAndKeys {
     /// Choosing the language and the keys. The list waits for a key while one is being changed.
     pub(super) fn preferences_window(&mut self, ctx: &egui::Context) {
-        if !self.help.prefs.open {
+        if !self.prefs.open {
             return;
         }
         self.take_pressed_key(ctx);
@@ -26,28 +28,28 @@ impl App {
             .default_pos(ctx.content_rect().center())
             .show(ctx, |ui| self.preferences_body(ui));
         if !open {
-            self.help.prefs.open = false;
-            self.help.prefs.waiting = None;
-            self.help.prefs.note.clear();
+            self.prefs.open = false;
+            self.prefs.waiting = None;
+            self.prefs.note.clear();
         }
     }
 
     /// The key pressed while a shortcut waits for its new one: taken, refused with a note, or cancelled.
     fn take_pressed_key(&mut self, ctx: &egui::Context) {
-        if let Some(action) = self.help.prefs.waiting {
+        if let Some(action) = self.prefs.waiting {
             if let Some(key) = ctx.input(Shortcut::pressed_now) {
                 if key.key == egui::Key::Escape {
-                    self.help.prefs.waiting = None;
-                    self.help.prefs.note.clear();
+                    self.prefs.waiting = None;
+                    self.prefs.note.clear();
                 } else if crate::ui::keys::reserved(key.key) {
-                    self.help.prefs.note = tf!("{} can't be changed: it already has its own use.", key.text());
-                } else if let Some(other) = self.help.keys.taken_by(key, action) {
-                    self.help.prefs.note = tf!("{} is already used by: {}", key.text(), crate::ui::keys::action_name(other));
+                    self.prefs.note = tf!("{} can't be changed: it already has its own use.", key.text());
+                } else if let Some(other) = self.keys.taken_by(key, action) {
+                    self.prefs.note = tf!("{} is already used by: {}", key.text(), crate::ui::keys::action_name(other));
                 } else {
-                    self.help.keys.set(action, Some(key));
-                    self.help.prefs.waiting = None;
-                    self.help.prefs.note.clear();
-                    crate::ui::keys::save(self.help.keys);
+                    self.keys.set(action, Some(key));
+                    self.prefs.waiting = None;
+                    self.prefs.note.clear();
+                    crate::ui::keys::save(self.keys);
                 }
             }
         }
@@ -56,7 +58,7 @@ impl App {
     /// What the window holds, from top to bottom.
     fn preferences_body(&mut self, ui: &mut Ui) {
         ui.spacing_mut().item_spacing.y = 6.0;
-        self.language_and_look(ui);
+        language_and_look(&self.keys, ui);
         if crate::ui::update::available() {
             ui.separator();
             let mut look = crate::ui::update::state().choice == Some(true);
@@ -69,11 +71,11 @@ impl App {
             egui::CollapsingHeader::new(RichText::new(crate::i18n::tr("Folders of the file boxes")).strong().size(13.5))
                 .id_salt("folders")
                 .default_open(cfg!(test))
-                .show(ui, |ui| self.folder_choices(ui));
+                .show(ui, |ui| folders::folder_choices(ui));
         }
         ui.separator();
-        self.shortcut_finder(ui);
-        let filter = self.help.prefs.filter.trim().to_lowercase();
+        self.prefs.shortcut_finder(ui);
+        let filter = self.prefs.filter.trim().to_lowercase();
         egui::ScrollArea::vertical()
             .max_height(ui.available_height() - 74.0)
             .auto_shrink([false, false])
@@ -81,58 +83,10 @@ impl App {
         ui.separator();
         ui.label(RichText::new(crate::i18n::tr("These keys can't be changed: the arrows move the selection, Escape cancels, Enter finishes a line, and Space starts a new one.")).size(11.5).color(MUTED()));
         if worded_button(ui, true, Icon::Undo, crate::i18n::tr("Restore Default Keys")).clicked() {
-            self.help.keys = crate::ui::keys::Keys::default();
-            self.help.prefs.waiting = None;
-            self.help.prefs.note.clear();
-            crate::ui::keys::save(self.help.keys);
-        }
-    }
-
-    /// The language and the look, side by side, as pictures to pick.
-    fn language_and_look(&mut self, ui: &mut Ui) {
-        ui.columns(2, |cols| {
-            let ui = &mut cols[0];
-            heading(ui, Icon::Text, crate::i18n::tr("Language"));
-            let langs: Vec<crate::i18n::Lang> = crate::i18n::Lang::all().collect();
-            let names: Vec<&str> = langs.iter().map(|l| l.name()).collect();
-            let at = langs.iter().position(|l| *l == crate::i18n::language()).unwrap_or(0);
-            if let Some(k) = pills(ui, &names, at) {
-                if langs[k] != crate::i18n::language() {
-                    crate::set_language(langs[k]);
-                    crate::ui::keys::save(self.help.keys);
-                }
-            }
-            let ui = &mut cols[1];
-            // The dark look, or the light "workshop" one: warm paper, wood and ink.
-            heading(ui, Icon::Eye, crate::i18n::tr("Look"));
-            ui.horizontal(|ui| {
-                let light = theme::light();
-                for (on, name) in [(false, crate::i18n::tr("Dark")), (true, crate::i18n::tr("Light (workshop)"))] {
-                    if look_tile(ui, on, name, light == on).clicked() && light != on {
-                        theme::set_light(on);
-                        theme::save_look();
-                        setup_style(ui.ctx());
-                    }
-                }
-            });
-        });
-    }
-
-    /// The shortcuts' heading, the box that finds a command, and the note about the key just pressed.
-    fn shortcut_finder(&mut self, ui: &mut Ui) {
-        heading(ui, Icon::Edit, crate::i18n::tr("Keyboard Shortcuts"));
-        ui.horizontal(|ui| {
-            let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
-            icons::paint(ui.painter(), r, Icon::ZoomSel, true);
-            ui.add(
-                egui::TextEdit::singleline(&mut self.help.prefs.filter).hint_text(crate::i18n::tr("Find a command")).desired_width(200.0),
-            );
-        });
-        ui.label(
-            RichText::new(crate::i18n::tr("Click a key to change it, then press the new one. Escape cancels.")).size(11.5).color(MUTED()),
-        );
-        if !self.help.prefs.note.is_empty() {
-            ui.label(RichText::new(self.help.prefs.note.as_str()).color(theme::ERROR));
+            self.keys = crate::ui::keys::Keys::default();
+            self.prefs.waiting = None;
+            self.prefs.note.clear();
+            crate::ui::keys::save(self.keys);
         }
     }
 
@@ -171,23 +125,41 @@ impl App {
             ui.set_min_width(name_width);
             ui.add(egui::Label::new(crate::ui::keys::action_name(action)).truncate());
         });
-        let waiting = self.help.prefs.waiting == Some(action);
-        let text = if waiting { crate::i18n::tr("Press a key...").to_string() } else { self.help.keys.text(action) };
+        let waiting = self.prefs.waiting == Some(action);
+        let text = if waiting { crate::i18n::tr("Press a key...").to_string() } else { self.keys.text(action) };
         if key_cap(ui, &text, waiting).clicked() {
-            self.help.prefs.waiting = (!waiting).then_some(action);
-            self.help.prefs.note.clear();
+            self.prefs.waiting = (!waiting).then_some(action);
+            self.prefs.note.clear();
         }
-        let has = self.help.keys.get(action).is_some();
+        let has = self.keys.get(action).is_some();
         let (r, response) = ui.allocate_exact_size(vec2(20.0, 20.0), if has { Sense::click() } else { Sense::hover() });
         if has {
             icons::paint(ui.painter(), r.shrink(2.0), Icon::Trash, response.hovered());
         }
         label_widget(&response, crate::i18n::tr("Remove this key"));
         if response.on_hover_text(crate::i18n::tr("Remove this key")).clicked() && has {
-            self.help.keys.set(action, None);
-            self.help.prefs.waiting = None;
-            self.help.prefs.note.clear();
-            crate::ui::keys::save(self.help.keys);
+            self.keys.set(action, None);
+            self.prefs.waiting = None;
+            self.prefs.note.clear();
+            crate::ui::keys::save(self.keys);
+        }
+    }
+}
+
+impl PrefsState {
+    /// The shortcuts' heading, the box that finds a command, and the note about the key just pressed.
+    fn shortcut_finder(&mut self, ui: &mut Ui) {
+        heading(ui, Icon::Edit, crate::i18n::tr("Keyboard Shortcuts"));
+        ui.horizontal(|ui| {
+            let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
+            icons::paint(ui.painter(), r, Icon::ZoomSel, true);
+            ui.add(egui::TextEdit::singleline(&mut self.filter).hint_text(crate::i18n::tr("Find a command")).desired_width(200.0));
+        });
+        ui.label(
+            RichText::new(crate::i18n::tr("Click a key to change it, then press the new one. Escape cancels.")).size(11.5).color(MUTED()),
+        );
+        if !self.note.is_empty() {
+            ui.label(RichText::new(self.note.as_str()).color(theme::ERROR));
         }
     }
 }
@@ -268,4 +240,34 @@ fn look_tile(ui: &mut Ui, light: bool, name: &str, chosen: bool) -> egui::Respon
     p.text(pos2(r.center().x, r.bottom() - 10.0), Align2::CENTER_CENTER, name, FontId::proportional(11.5), colour);
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, chosen, name));
     resp
+}
+
+/// The language and the look, side by side, as pictures to pick.
+fn language_and_look(keys: &Keys, ui: &mut Ui) {
+    ui.columns(2, |cols| {
+        let ui = &mut cols[0];
+        heading(ui, Icon::Text, crate::i18n::tr("Language"));
+        let langs: Vec<crate::i18n::Lang> = crate::i18n::Lang::all().collect();
+        let names: Vec<&str> = langs.iter().map(|l| l.name()).collect();
+        let at = langs.iter().position(|l| *l == crate::i18n::language()).unwrap_or(0);
+        if let Some(k) = pills(ui, &names, at) {
+            if langs[k] != crate::i18n::language() {
+                crate::set_language(langs[k]);
+                crate::ui::keys::save(*keys);
+            }
+        }
+        let ui = &mut cols[1];
+        // The dark look, or the light "workshop" one: warm paper, wood and ink.
+        heading(ui, Icon::Eye, crate::i18n::tr("Look"));
+        ui.horizontal(|ui| {
+            let light = theme::light();
+            for (on, name) in [(false, crate::i18n::tr("Dark")), (true, crate::i18n::tr("Light (workshop)"))] {
+                if look_tile(ui, on, name, light == on).clicked() && light != on {
+                    theme::set_light(on);
+                    theme::save_look();
+                    setup_style(ui.ctx());
+                }
+            }
+        });
+    });
 }

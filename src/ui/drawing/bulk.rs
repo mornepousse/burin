@@ -1,7 +1,12 @@
 //! Finding shapes that are alike, and changing them all at once.
 
+use crate::geom;
+use crate::geom::Path;
+use crate::i18n::tr;
 use crate::project::shapes::{classify, Class};
-use crate::project::Datum;
+use crate::project::Doc;
+use crate::project::Units;
+use crate::project::{Datum, Vector};
 use crate::ui::app::*;
 
 impl Machining {
@@ -81,6 +86,70 @@ pub(in crate::ui) fn resize_each(
     let changed = work.doc.vectors.resize_each(&work.selection.shapes, d, w, h, anchor, in_proportion);
     work.notices.status = tn!(changed, "Changed {changed} shape.", "Changed {changed} shapes.");
     changed
+}
+
+pub(in crate::ui) fn can_be_selected(doc: &Doc, v: &Vector) -> bool {
+    doc.sight().can_pick(v)
+}
+
+/// Open lines, and closed ones with next to no area, which have nothing inside to cut. Groups
+/// and text don't count, nor layers that are hidden or locked.
+pub(in crate::ui) fn select_open(work: &mut Work) {
+    let is_open = |p: &Path| !p.closed || geom::area_of(p) < if p.pts.len() == 2 { 1e-6 } else { 1e-9 };
+    work.selection.shapes = work
+        .doc
+        .vectors
+        .iter()
+        .filter(|v| can_be_selected(&work.doc, v) && !v.is_group() && !v.prim.is_words())
+        .filter(|v| v.paths.iter().any(is_open))
+        .map(|v| v.id)
+        .collect();
+    work.selection.handles_on = None;
+    if work.selection.shapes.is_empty() {
+        work.notices.status = tr("No open vectors in design").into();
+    }
+}
+
+/// What's on the active layer, unless that's hidden or locked. With Shift, it adds to the selection.
+pub(in crate::ui) fn select_on_active_layer(work: &mut Work, adding: bool) {
+    if !adding {
+        work.selection.shapes.clear();
+    }
+    let layer = work.doc.active_layer;
+    let found: Vec<u64> = work
+        .doc
+        .vectors
+        .iter()
+        .filter(|v| v.layer == layer && can_be_selected(&work.doc, v) && !work.selection.shapes.contains(&v.id))
+        .map(|v| v.id)
+        .collect();
+    work.selection.shapes.extend(found);
+    work.selection.handles_on = None;
+}
+
+/// Shapes that lie on another one. Groups and text don't count, nor layers that are hidden or locked.
+/// The first of each stays out, so deleting the selection leaves it.
+pub(in crate::ui) fn select_duplicates(work: &mut Work) {
+    let tol = if work.doc.job.units == Units::Mm { 0.05 } else { 0.0019685 };
+    let shapes: Vec<&Vector> =
+        work.doc.vectors.iter().filter(|v| work.doc.sight().can_pick(v)).filter(|v| !v.is_group() && !v.prim.is_words()).collect();
+    let mut found = Vec::new();
+    for (i, v) in shapes.iter().enumerate() {
+        let same = shapes[..i].iter().any(|w| {
+            !found.contains(&w.id)
+                && v.paths.len() == w.paths.len()
+                && !v.paths.is_empty()
+                && v.paths.iter().zip(&w.paths).all(|(a, b)| geom::same_line(a, b, tol))
+        });
+        if same {
+            found.push(v.id);
+        }
+    }
+    if found.is_empty() {
+        work.notices.status = tr("No duplicate vectors in design").into();
+    }
+    work.selection.shapes = found;
+    work.selection.handles_on = None;
 }
 
 #[cfg(test)]

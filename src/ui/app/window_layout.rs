@@ -28,6 +28,8 @@ pub(in crate::ui) struct WindowLayout {
     pub view_rect: egui::Rect,
     /// What the views show of toolpaths, the block and the model.
     pub shown: crate::ui::model::viewprefs::ShownState,
+    /// The picture at the foot of the left panel, once it has been drawn.
+    pub ornament: Option<egui::TextureHandle>,
 }
 
 impl Default for WindowLayout {
@@ -45,6 +47,7 @@ impl Default for WindowLayout {
             tiled: None,
             view_rect: egui::Rect::NOTHING,
             shown: Default::default(),
+            ornament: None,
         }
     }
 }

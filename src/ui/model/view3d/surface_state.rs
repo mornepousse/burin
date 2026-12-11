@@ -28,7 +28,6 @@ pub(crate) struct SurfaceState {
     /// How big the quick picture is, to suit how fast this computer is.
     pub(super) quick_pixels: f32,
     pub rev: u64,
-    pub ornament: Option<egui::TextureHandle>,
 }
 
 impl Default for SurfaceState {
@@ -52,7 +51,6 @@ impl Default for SurfaceState {
                 400_000.0
             },
             rev: 1,
-            ornament: None,
         }
     }
 }

@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::i18n::tr;
-use crate::ui::crash::{self};
+use crate::ui::crash::{self, CrashState};
 use crate::ui::dialog;
 use crate::ui::theme;
 use egui::RichText;
@@ -18,13 +18,13 @@ struct ReportsAnswer {
     remove_all: bool,
 }
 
-impl App {
+impl HelpAndKeys {
     /// The list of crash reports, and the one chosen.
-    pub(in crate::ui) fn crash_window(&mut self, ctx: &egui::Context) {
-        if !self.help.crashes.open {
+    pub(in crate::ui) fn crash_window(&mut self, files: &mut ProjectFiles, ctx: &egui::Context) {
+        if !self.crashes.open {
             return;
         }
-        let dir = self.files.data_dir.as_ref().map(|d| d.join("crashes"));
+        let dir = files.data_dir.as_ref().map(|d| d.join("crashes"));
         let mut reports = dir.as_ref().map_or(Vec::new(), |d| crash::list_in(d));
         crash::mark_seen(&mut reports);
         let mut open = true;
@@ -33,7 +33,7 @@ impl App {
             .resizable(true)
             .default_width(640.0)
             .default_height(420.0)
-            .show(ctx, |ui| asked = self.crash_reports(ui, &reports));
+            .show(ctx, |ui| asked = self.crashes.crash_reports(ui, &reports));
         if let Some(file) = asked.remove {
             let _ = std::fs::remove_file(file);
         }
@@ -42,13 +42,15 @@ impl App {
                 let _ = std::fs::remove_file(&r.file);
             }
         }
-        self.help.crashes.open = open;
+        self.crashes.open = open;
         if let Some(report) = asked.report_it {
-            self.help.crashes.open = false;
-            self.open_feedback(ctx, Some(report));
+            self.crashes.open = false;
+            self.report.open_feedback(ctx, Some(report));
         }
     }
+}
 
+impl CrashState {
     /// What the crash reports window holds: the list, the chosen report's text and its buttons.
     fn crash_reports(&mut self, ui: &mut egui::Ui, reports: &[crash::Report]) -> ReportsAnswer {
         let mut asked = ReportsAnswer::default();
@@ -66,12 +68,12 @@ impl App {
             for (i, r) in reports.iter().enumerate() {
                 let times = if r.count > 1 { format!(" (x{})", r.count) } else { String::new() };
                 let line = format!("{}{times}  {}", r.last_seen, r.headline());
-                if ui.selectable_label(self.help.crashes.chosen == i, line).clicked() {
-                    self.help.crashes.chosen = i;
+                if ui.selectable_label(self.chosen == i, line).clicked() {
+                    self.chosen = i;
                 }
             }
         });
-        let chosen = self.help.crashes.chosen.min(reports.len() - 1);
+        let chosen = self.chosen.min(reports.len() - 1);
         ui.separator();
         let text = reports[chosen].text();
         egui::ScrollArea::vertical().id_salt("crash-text").max_height(220.0).show(ui, |ui| {
@@ -96,9 +98,31 @@ impl App {
         asked
     }
 
+    /// Once, at the start: how many crash reports haven't been seen, and the unsaved work kept.
+    fn look_at_last_time(&mut self, files: &mut ProjectFiles) {
+        if !self.checked {
+            self.checked = true;
+            if let Some(data) = files.data_dir.clone() {
+                self.unseen = crash::list_in(&data.join("crashes")).into_iter().filter(|r| !r.seen).count();
+                files.unsaved.found = crate::ui::files::recovery::find(&data);
+            }
+        }
+    }
+
+    /// Closed unanswered: the copy stays for next time, and the report in its list.
+    fn last_time_left_unanswered(&mut self, files: &mut ProjectFiles) {
+        self.unseen = 0;
+        files.unsaved.left = files.unsaved.found.take().is_some();
+        if let Some(data) = &files.data_dir {
+            crash::mark_seen(&mut crash::list_in(&data.join("crashes")));
+        }
+    }
+}
+
+impl App {
     /// Said once at the start, after a crash: what was kept, and what can be got back.
     pub(in crate::ui) fn after_crash_window(&mut self, ctx: &egui::Context) {
-        self.look_at_last_time();
+        self.help.crashes.look_at_last_time(&mut self.files);
         if self.help.crashes.unseen == 0 && self.files.unsaved.found.is_none() {
             return;
         }
@@ -132,7 +156,7 @@ impl App {
         }
         self.answer_about_unsaved_work(restore, forget);
         if !open {
-            self.last_time_left_unanswered();
+            self.help.crashes.last_time_left_unanswered(&mut self.files);
         }
     }
 
@@ -149,26 +173,6 @@ impl App {
             if let (Some(data), Some(_)) = (self.files.data_dir.clone(), self.files.unsaved.found.take()) {
                 crate::ui::files::recovery::remove(&data);
             }
-        }
-    }
-
-    /// Once, at the start: how many crash reports haven't been seen, and the unsaved work kept.
-    fn look_at_last_time(&mut self) {
-        if !self.help.crashes.checked {
-            self.help.crashes.checked = true;
-            if let Some(data) = self.files.data_dir.clone() {
-                self.help.crashes.unseen = crash::list_in(&data.join("crashes")).into_iter().filter(|r| !r.seen).count();
-                self.files.unsaved.found = crate::ui::files::recovery::find(&data);
-            }
-        }
-    }
-
-    /// Closed unanswered: the copy stays for next time, and the report in its list.
-    fn last_time_left_unanswered(&mut self) {
-        self.help.crashes.unseen = 0;
-        self.files.unsaved.left = self.files.unsaved.found.take().is_some();
-        if let Some(data) = &self.files.data_dir {
-            crash::mark_seen(&mut crash::list_in(&data.join("crashes")));
         }
     }
 }

@@ -38,7 +38,7 @@ impl App {
                     ui.spacing_mut().item_spacing.y = 6.0;
                     op_head(ui, &mut op);
                     if !matches!(op.kind, OpKind::Rough3D | OpKind::Finish3D) {
-                        self.op_shapes(ui, unit);
+                        op_shapes(&mut self.work, ui, unit);
                     }
                     op_depths(&mut self.work, ui, &mut op, unit);
                     self.machining.op_tool(&self.work.doc, ui, &mut op, unit);
@@ -76,7 +76,7 @@ impl App {
             OpKind::Moulding => moulding_cards(ui, op, unit),
             OpKind::Flute => flute_cards(ui, op),
             OpKind::Thread => thread_cards(ui, op, unit),
-            OpKind::Photo => self.photo_cards(ui, op, unit),
+            OpKind::Photo => self.drawing.pictures.photo_cards(&mut self.work, &mut self.layout, ui, op, unit),
             OpKind::Chamfer => chamfer_direction_card(ui, op),
             OpKind::Rough3D => {
                 // As in finishing: each only where the larger ones before it couldn't reach.
@@ -89,51 +89,6 @@ impl App {
                 model_cards(ui, op, unit);
             }
         }
-    }
-
-    /// The shapes the toolpath will cut, picked without leaving it: in the Machining workspace the
-    /// drawing tab, with its "select similar" and "several shapes" tools, is out of sight. How
-    /// many are picked; one button takes the look-alikes of those picked; and the groups of
-    /// shapes alike on the sheet, each a line to pick (Shift or Ctrl adds or takes it away).
-    fn op_shapes(&mut self, ui: &mut Ui, unit: &str) {
-        let open_id = egui::Id::unique("op_shape_groups_open");
-        let mut open = ui.ctx().data(|d| d.get_temp::<bool>(open_id)).unwrap_or(false);
-        card(ui, |ui| {
-            // One line: how many are picked, the look-alikes, and the groups of shapes alike. Two in a narrow panel.
-            let narrow = ui.available_width() < ONE_LINE_OF_SHAPES;
-            if narrow {
-                crate::ui::icon_caps(ui, Icon::Select, crate::i18n::tr("Shapes to cut"));
-            }
-            ui.horizontal(|ui| {
-                if !narrow {
-                    crate::ui::icon_caps(ui, Icon::Select, crate::i18n::tr("Shapes to cut"));
-                }
-                ui.label(
-                    RichText::new(tn!(
-                        self.work.selection.shapes.len(),
-                        "{} shape picked",
-                        "{} shapes picked",
-                        self.work.selection.shapes.len()
-                    ))
-                    .color(theme::MUTED()),
-                );
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let some = !self.work.selection.shapes.is_empty();
-                    if icon_button(ui, Icon::Bulk, crate::i18n::tr("Pick by groups of shapes alike"), true, open).clicked() {
-                        open = !open;
-                    }
-                    if icon_button(ui, Icon::Similar, crate::i18n::tr("Select similar shapes"), some, false).clicked() {
-                        let tol = self.work.doc.job.similar_tolerance();
-                        bulk::select_similar(&mut self.work, tol);
-                    }
-                });
-            });
-            if !open {
-                return;
-            }
-            shape_group_lines(&mut self.work, ui, unit);
-        });
-        ui.ctx().data_mut(|d| d.insert_temp(open_id, open));
     }
 }
 
@@ -347,4 +302,44 @@ fn op_bar(ui: &mut Ui, bar: egui::Rect, error: Option<&str>) -> i32 {
         });
     });
     action
+}
+
+/// The shapes the toolpath will cut, picked without leaving it: in the Machining workspace the
+/// drawing tab, with its "select similar" and "several shapes" tools, is out of sight. How
+/// many are picked; one button takes the look-alikes of those picked; and the groups of
+/// shapes alike on the sheet, each a line to pick (Shift or Ctrl adds or takes it away).
+fn op_shapes(work: &mut Work, ui: &mut Ui, unit: &str) {
+    let open_id = egui::Id::unique("op_shape_groups_open");
+    let mut open = ui.ctx().data(|d| d.get_temp::<bool>(open_id)).unwrap_or(false);
+    card(ui, |ui| {
+        // One line: how many are picked, the look-alikes, and the groups of shapes alike. Two in a narrow panel.
+        let narrow = ui.available_width() < ONE_LINE_OF_SHAPES;
+        if narrow {
+            crate::ui::icon_caps(ui, Icon::Select, crate::i18n::tr("Shapes to cut"));
+        }
+        ui.horizontal(|ui| {
+            if !narrow {
+                crate::ui::icon_caps(ui, Icon::Select, crate::i18n::tr("Shapes to cut"));
+            }
+            ui.label(
+                RichText::new(tn!(work.selection.shapes.len(), "{} shape picked", "{} shapes picked", work.selection.shapes.len()))
+                    .color(theme::MUTED()),
+            );
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let some = !work.selection.shapes.is_empty();
+                if icon_button(ui, Icon::Bulk, crate::i18n::tr("Pick by groups of shapes alike"), true, open).clicked() {
+                    open = !open;
+                }
+                if icon_button(ui, Icon::Similar, crate::i18n::tr("Select similar shapes"), some, false).clicked() {
+                    let tol = work.doc.job.similar_tolerance();
+                    bulk::select_similar(work, tol);
+                }
+            });
+        });
+        if !open {
+            return;
+        }
+        shape_group_lines(work, ui, unit);
+    });
+    ui.ctx().data_mut(|d| d.insert_temp(open_id, open));
 }

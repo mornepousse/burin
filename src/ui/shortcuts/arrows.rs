@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::cam::toolpath;
+use crate::project::Doc;
 use crate::project::Units;
 use crate::ui::drawing::nodes;
 use crate::ui::drawing::nodes::picks;
@@ -12,18 +13,10 @@ const ARROWS: [(Key, f64, f64); 4] =
     [(Key::ArrowLeft, -1.0, 0.0), (Key::ArrowRight, 1.0, 0.0), (Key::ArrowDown, 0.0, -1.0), (Key::ArrowUp, 0.0, 1.0)];
 
 impl App {
-    /// The component list takes the keys when a component is chosen and no shape is, standing in for
-    /// a tree having the focus.
-    pub(super) fn component_list_in_use(&self) -> bool {
-        self.layout.left_tab == LeftTab::Modeling
-            && self.work.selection.shapes.is_empty()
-            && self.work.selection.component.is_some_and(|i| i < self.work.doc.components.len())
-    }
-
     /// Up and Down choose the component above or below the chosen one, and stop at the ends,
     /// with one component chosen.
     pub(super) fn component_keys(&mut self, ctx: &egui::Context) {
-        if !self.component_list_in_use()
+        if !component_list_in_use(&self.layout, &self.work)
             || self.machining.recalc.is_some()
             || ctx.egui_wants_keyboard_input()
             || self.layout.screen != Screen::Work
@@ -64,10 +57,10 @@ impl App {
         if dx == 0.0 && dy == 0.0 {
             return;
         }
-        let step = self.nudge_step(ctx);
+        let step = nudge_step(&self.work.doc, ctx);
         // With the node tool and points picked, the points move rather than the shape.
         if self.drawing.tool == Tool2::Nodes && !picks::live_picked_nodes(&self.work).is_empty() {
-            self.nudge_points(ctx, dx, dy, step);
+            nudge_points(&mut self.drawing, &mut self.work, ctx, dx, dy, step);
             return;
         }
         if !self.drawing.nudging {
@@ -83,41 +76,6 @@ impl App {
             self.work.doc.job.unit()
         );
     }
-
-    /// How far one press of an arrow moves, with the keys held beside it, in the job's unit.
-    fn nudge_step(&self, ctx: &egui::Context) -> f64 {
-        let (cmd, shift, alt) = ctx.input(|i| (i.modifiers.command, i.modifiers.shift, i.modifiers.alt));
-        let times = if cmd {
-            100.0
-        } else if shift {
-            10.0
-        } else if alt {
-            0.1
-        } else {
-            1.0
-        };
-        let metric = self.work.doc.job.units == Units::Mm;
-        match (cmd && shift, metric) {
-            (true, true) => 0.1,
-            (true, false) => 0.125,
-            (false, true) => times,
-            (false, false) => 0.05 * times,
-        }
-    }
-
-    /// The arrows move the points picked with the node tool, rather than their shapes.
-    fn nudge_points(&mut self, ctx: &egui::Context, dx: f64, dy: f64, step: f64) {
-        let keep = self.drawing.nudging;
-        if keep {
-            // One step to undo for the whole run of key presses.
-            picks::move_picked_nodes(&mut self.work, [dx * step, dy * step]);
-        } else {
-            nodes::nudge_picked_nodes(&mut self.work, [dx * step, dy * step]);
-            self.drawing.nudging = true;
-        }
-        ctx.request_repaint();
-        self.work.notices.status = tf!("Moved the picked points by {} {}.", toolpath::trim(step), self.work.doc.job.unit());
-    }
 }
 
 /// How far the arrows pressed in this frame ask to move, in steps: across and up.
@@ -132,4 +90,47 @@ fn arrows_pressed(ctx: &egui::Context) -> (f64, f64) {
         }
     });
     (dx, dy)
+}
+
+/// The component list takes the keys when a component is chosen and no shape is, standing in for
+/// a tree having the focus.
+pub(super) fn component_list_in_use(layout: &WindowLayout, work: &Work) -> bool {
+    layout.left_tab == LeftTab::Modeling
+        && work.selection.shapes.is_empty()
+        && work.selection.component.is_some_and(|i| i < work.doc.components.len())
+}
+
+/// How far one press of an arrow moves, with the keys held beside it, in the job's unit.
+fn nudge_step(doc: &Doc, ctx: &egui::Context) -> f64 {
+    let (cmd, shift, alt) = ctx.input(|i| (i.modifiers.command, i.modifiers.shift, i.modifiers.alt));
+    let times = if cmd {
+        100.0
+    } else if shift {
+        10.0
+    } else if alt {
+        0.1
+    } else {
+        1.0
+    };
+    let metric = doc.job.units == Units::Mm;
+    match (cmd && shift, metric) {
+        (true, true) => 0.1,
+        (true, false) => 0.125,
+        (false, true) => times,
+        (false, false) => 0.05 * times,
+    }
+}
+
+/// The arrows move the points picked with the node tool, rather than their shapes.
+fn nudge_points(drawing: &mut DrawingBoard, work: &mut Work, ctx: &egui::Context, dx: f64, dy: f64, step: f64) {
+    let keep = drawing.nudging;
+    if keep {
+        // One step to undo for the whole run of key presses.
+        picks::move_picked_nodes(work, [dx * step, dy * step]);
+    } else {
+        nodes::nudge_picked_nodes(work, [dx * step, dy * step]);
+        drawing.nudging = true;
+    }
+    ctx.request_repaint();
+    work.notices.status = tf!("Moved the picked points by {} {}.", toolpath::trim(step), work.doc.job.unit());
 }

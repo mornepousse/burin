@@ -75,7 +75,7 @@ fn feedback_needs_a_title_and_shows_exactly_what_would_go() {
     h.state_mut().help.report.address = None;
     h.state_mut().work.path = Some("/somewhere/private/wheel.burin".into());
     let ctx = h.ctx.clone();
-    h.state_mut().open_feedback(&ctx, None);
+    h.state_mut().help.report.open_feedback(&ctx, None);
     h.run();
     assert!(h.state().help.report.want_picture.is_some(), "a picture from before the form is asked for");
     click(&mut h, "Open a Draft in the Browser");
@@ -236,7 +236,7 @@ fn feedback_goes_by_mail_when_the_release_has_an_address() {
     h.state_mut().help.report.address = Some("reports@example.org".into());
     h.state_mut().help.report.issues_page = Some("https://example.org/issues/new".into());
     let ctx = h.ctx.clone();
-    h.state_mut().open_feedback(&ctx, None);
+    h.state_mut().help.report.open_feedback(&ctx, None);
     h.run();
     h.get_all_by_value("").next().unwrap().focus();
     h.run();
@@ -288,7 +288,7 @@ fn feedback_is_sent_straight_to_the_relay() {
     h.state_mut().help.report.relay = Some(url);
     h.state_mut().help.report.address = Some("reports@example.org".into());
     let ctx = h.ctx.clone();
-    h.state_mut().open_feedback(&ctx, None);
+    h.state_mut().help.report.open_feedback(&ctx, None);
     h.run();
     h.get_all_by_value("").next().unwrap().focus();
     h.run();

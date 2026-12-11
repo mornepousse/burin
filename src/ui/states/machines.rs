@@ -116,7 +116,7 @@ pub(super) fn save(app: &mut App) {
 /// The Machining workspace with its list of operations.
 pub(super) fn machining(app: &mut App) {
     circle_beside_panel(app);
-    app.set_persona(app::Persona::Machining);
+    app.layout.set_persona(&mut app.drawing, &mut app.machining, app::Persona::Machining);
 }
 
 /// A selected circle on a new job, the right panel open.
@@ -167,7 +167,7 @@ pub(super) fn machinesetup2(app: &mut App) {
 fn two_machines(app: &mut App) {
     app.load_sample();
     app.layout.view3d = false;
-    app.set_persona(app::Persona::Machining);
+    app.layout.set_persona(&mut app.drawing, &mut app.machining, app::Persona::Machining);
     app.machining.right_open = true;
     app.machining.right = RightMode::Machines;
     let mut m = crate::project::MachineProfile::new("Atelier 600", &app.machining.posts.name(1));
@@ -184,7 +184,7 @@ fn two_machines(app: &mut App) {
 pub(super) fn postlib(app: &mut App) {
     app.load_sample();
     app.layout.view3d = false;
-    app.set_persona(app::Persona::Machining);
+    app.layout.set_persona(&mut app.drawing, &mut app.machining, app::Persona::Machining);
     app.machining.right_open = true;
     app.machining.right = RightMode::Save;
     app.machining.posts.index = (0..app.machining.posts.count()).find(|i| app.machining.posts.name(*i) == "LinuxCNC (*.ngc)").unwrap_or(0);

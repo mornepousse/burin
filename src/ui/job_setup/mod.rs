@@ -1,7 +1,9 @@
 //! The job setup form: size, units, faces, the stock picture, and confirming or cancelling it.
 
 use crate::i18n::tr;
+use crate::project::Doc;
 use crate::project::{Units, RESOLUTIONS};
+use crate::ui::faces;
 use crate::ui::icons::{self, Icon};
 use crate::ui::model::boardpicture;
 use crate::ui::theme::{MUTED, PANEL, TEXT};
@@ -41,14 +43,14 @@ impl App {
             ui.set_width(ui.available_width());
             ui.spacing_mut().item_spacing.y = 6.0;
             job_setup_head(ui);
-            self.stock_picture(ui);
+            stock_picture::stock_picture(&mut self.work.doc, ui);
             // Size, in one row, with the units beside it.
-            let mut size_changed = self.job_size_row(ui);
-            size_changed |= self.sheet_sizes(ui);
-            self.sacrificial_board_row(ui);
-            size_changed |= self.job_units_row(ui);
-            self.job_faces_rows(ui);
-            self.job_more_settings(ui);
+            let mut size_changed = job_size_row(&mut self.work.doc, ui);
+            size_changed |= self.files.project_templates.sheet_sizes(&mut self.work.doc, ui);
+            sacrificial_board_row(&mut self.work.doc, ui);
+            size_changed |= job_units_row(&mut self.work.doc, ui);
+            job_faces_rows(&mut self.work, ui);
+            job_more_settings(&mut self.work, ui);
             ui.add_space(4.0);
             self.job_setup_buttons(ui);
             if size_changed {
@@ -58,136 +60,6 @@ impl App {
                 self.work.model_dirty = true;
             }
         });
-    }
-
-    /// Width, depth and thickness side by side. True when a size was changed.
-    fn job_size_row(&mut self, ui: &mut Ui) -> bool {
-        let mut size_changed = false;
-        icon_caps(ui, Icon::Measure, tr("Size"));
-        ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 4.0;
-            for (k, caption) in [(0, tr("width")), (1, tr("depth")), (2, tr("thickness"))] {
-                ui.vertical(|ui| {
-                    ui.spacing_mut().item_spacing.y = 1.0;
-                    let value = match k {
-                        0 => &mut self.work.doc.job.width,
-                        1 => &mut self.work.doc.job.height,
-                        _ => &mut self.work.doc.job.thickness,
-                    };
-                    // A size of nothing or less isn't taken: the box keeps its last good value.
-                    let before = *value;
-                    if number(ui, value, 50.0) {
-                        if *value > 0.0 && value.is_finite() {
-                            size_changed = true;
-                        } else {
-                            *value = before;
-                        }
-                    }
-                    ui.label(RichText::new(caption).size(10.5).color(MUTED()));
-                });
-                if k < 2 {
-                    ui.label(RichText::new("×").color(MUTED()));
-                }
-            }
-        });
-        size_changed
-    }
-
-    /// What the board lies on stays in sight: it decides when a cut too deep is warned about.
-    fn sacrificial_board_row(&mut self, ui: &mut Ui) {
-        let unit = self.work.doc.job.unit();
-        if labelled(ui, tr("Sacrificial board"), 0.0, &mut self.work.doc.job.spoil_board, 44.0, unit) {
-            self.work.doc.job.spoil_board = self.work.doc.job.spoil_board.max(0.0);
-        }
-        ui.label(RichText::new(tr("Cutting into it brings no warning; going past it does.")).size(11.0).color(MUTED()));
-    }
-
-    /// Millimetres or inches. True when the units were changed.
-    fn job_units_row(&mut self, ui: &mut Ui) -> bool {
-        let mut size_changed = false;
-        ui.horizontal(|ui| {
-            icon_caps(ui, Icon::Grid, tr("Units"));
-            ui.add_space(8.0);
-            let inches = self.work.doc.job.units == Units::Inches;
-            match pills(ui, &["mm", tr("inches")], if inches { 1 } else { 0 }) {
-                Some(0) if inches => {
-                    self.work.doc.set_units(Units::Mm);
-                    size_changed = true;
-                }
-                Some(1) if !inches => {
-                    self.work.doc.set_units(Units::Inches);
-                    size_changed = true;
-                }
-                _ => {}
-            }
-        });
-        size_changed
-    }
-
-    /// One face or two, and which way the board is turned between them.
-    fn job_faces_rows(&mut self, ui: &mut Ui) {
-        ui.horizontal(|ui| {
-            icon_caps(ui, Icon::SideTop, tr("Faces"));
-            ui.add_space(8.0);
-            if let Some(k) = pictured_pills(
-                ui,
-                &[(Some(Pic::OneFace), tr("One face")), (Some(Pic::TwoFaces), tr("Two faces"))],
-                usize::from(self.work.doc.job.two_sided),
-            ) {
-                self.work.doc.job.two_sided = k == 1;
-            }
-        });
-        if self.work.doc.job.two_sided {
-            ui.horizontal(|ui| {
-                icon_caps(ui, if self.work.doc.job.flip_around_y { Icon::FlipAroundY } else { Icon::FlipAroundX }, tr("Turned"));
-                ui.add_space(8.0);
-                let around_y = self.work.doc.job.flip_around_y;
-                if let Some(k) = pictured_pills(
-                    ui,
-                    &[(Some(Pic::FlipLeftRight), tr("left to right")), (Some(Pic::FlipTopBottom), tr("top to bottom"))],
-                    if around_y { 0 } else { 1 },
-                ) {
-                    if (k == 0) != around_y {
-                        self.change_flip_direction();
-                    }
-                }
-            });
-        }
-    }
-
-    /// The rarer settings, folded away at first.
-    fn job_more_settings(&mut self, ui: &mut Ui) {
-        egui::CollapsingHeader::new(RichText::new(tr("More settings")).size(12.0).color(MUTED()))
-            .id_salt("stock-more")
-            .default_open(false)
-            .show(ui, |ui| {
-                ui.spacing_mut().item_spacing.y = 4.0;
-                ui.checkbox(&mut self.work.doc.job.use_offset, tr("Move the origin by"));
-                ui.add_enabled_ui(self.work.doc.job.use_offset, |ui| {
-                    ui.horizontal(|ui| {
-                        labelled(ui, "X", 14.0, &mut self.work.doc.job.offset[0], 46.0, "");
-                        labelled(ui, "Y", 14.0, &mut self.work.doc.job.offset[1], 46.0, "");
-                    });
-                });
-                ui.horizontal(|ui| {
-                    ui.label(tr("3D detail"));
-                    let before = self.work.doc.job.resolution;
-                    egui::ComboBox::from_id_salt("res").selected_text(tr(RESOLUTIONS[before.min(3)].0)).width(150.0).show_ui(ui, |ui| {
-                        for (i, r) in RESOLUTIONS.iter().enumerate() {
-                            ui.selectable_value(&mut self.work.doc.job.resolution, i, tr(r.0));
-                        }
-                    });
-                    if self.work.doc.job.resolution != before {
-                        self.work.model_dirty = true;
-                    }
-                });
-                ui.label(RichText::new(tr(RESOLUTIONS[self.work.doc.job.resolution.min(3)].1)).size(11.0).color(MUTED()));
-                ui.horizontal(|ui| {
-                    ui.label(tr("Looks like"));
-                    boardpicture::look_choice(&mut self.work, ui, false);
-                });
-                boardpicture::look_width(&mut self.work, ui, false);
-            });
     }
 
     fn job_setup_buttons(&mut self, ui: &mut Ui) {
@@ -296,4 +168,134 @@ fn job_setup_head(ui: &mut Ui) {
         icons::paint(ui.painter(), r, Icon::JobSetup, true);
         bold_sized(ui, tr("Stock & origin"), 15.0, TEXT());
     });
+}
+
+/// Width, depth and thickness side by side. True when a size was changed.
+fn job_size_row(doc: &mut Doc, ui: &mut Ui) -> bool {
+    let mut size_changed = false;
+    icon_caps(ui, Icon::Measure, tr("Size"));
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 4.0;
+        for (k, caption) in [(0, tr("width")), (1, tr("depth")), (2, tr("thickness"))] {
+            ui.vertical(|ui| {
+                ui.spacing_mut().item_spacing.y = 1.0;
+                let value = match k {
+                    0 => &mut doc.job.width,
+                    1 => &mut doc.job.height,
+                    _ => &mut doc.job.thickness,
+                };
+                // A size of nothing or less isn't taken: the box keeps its last good value.
+                let before = *value;
+                if number(ui, value, 50.0) {
+                    if *value > 0.0 && value.is_finite() {
+                        size_changed = true;
+                    } else {
+                        *value = before;
+                    }
+                }
+                ui.label(RichText::new(caption).size(10.5).color(MUTED()));
+            });
+            if k < 2 {
+                ui.label(RichText::new("×").color(MUTED()));
+            }
+        }
+    });
+    size_changed
+}
+
+/// What the board lies on stays in sight: it decides when a cut too deep is warned about.
+fn sacrificial_board_row(doc: &mut Doc, ui: &mut Ui) {
+    let unit = doc.job.unit();
+    if labelled(ui, tr("Sacrificial board"), 0.0, &mut doc.job.spoil_board, 44.0, unit) {
+        doc.job.spoil_board = doc.job.spoil_board.max(0.0);
+    }
+    ui.label(RichText::new(tr("Cutting into it brings no warning; going past it does.")).size(11.0).color(MUTED()));
+}
+
+/// Millimetres or inches. True when the units were changed.
+fn job_units_row(doc: &mut Doc, ui: &mut Ui) -> bool {
+    let mut size_changed = false;
+    ui.horizontal(|ui| {
+        icon_caps(ui, Icon::Grid, tr("Units"));
+        ui.add_space(8.0);
+        let inches = doc.job.units == Units::Inches;
+        match pills(ui, &["mm", tr("inches")], if inches { 1 } else { 0 }) {
+            Some(0) if inches => {
+                doc.set_units(Units::Mm);
+                size_changed = true;
+            }
+            Some(1) if !inches => {
+                doc.set_units(Units::Inches);
+                size_changed = true;
+            }
+            _ => {}
+        }
+    });
+    size_changed
+}
+
+/// One face or two, and which way the board is turned between them.
+fn job_faces_rows(work: &mut Work, ui: &mut Ui) {
+    ui.horizontal(|ui| {
+        icon_caps(ui, Icon::SideTop, tr("Faces"));
+        ui.add_space(8.0);
+        if let Some(k) = pictured_pills(
+            ui,
+            &[(Some(Pic::OneFace), tr("One face")), (Some(Pic::TwoFaces), tr("Two faces"))],
+            usize::from(work.doc.job.two_sided),
+        ) {
+            work.doc.job.two_sided = k == 1;
+        }
+    });
+    if work.doc.job.two_sided {
+        ui.horizontal(|ui| {
+            icon_caps(ui, if work.doc.job.flip_around_y { Icon::FlipAroundY } else { Icon::FlipAroundX }, tr("Turned"));
+            ui.add_space(8.0);
+            let around_y = work.doc.job.flip_around_y;
+            if let Some(k) = pictured_pills(
+                ui,
+                &[(Some(Pic::FlipLeftRight), tr("left to right")), (Some(Pic::FlipTopBottom), tr("top to bottom"))],
+                if around_y { 0 } else { 1 },
+            ) {
+                if (k == 0) != around_y {
+                    faces::change_flip_direction(work);
+                }
+            }
+        });
+    }
+}
+
+/// The rarer settings, folded away at first.
+fn job_more_settings(work: &mut Work, ui: &mut Ui) {
+    egui::CollapsingHeader::new(RichText::new(tr("More settings")).size(12.0).color(MUTED()))
+        .id_salt("stock-more")
+        .default_open(false)
+        .show(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 4.0;
+            ui.checkbox(&mut work.doc.job.use_offset, tr("Move the origin by"));
+            ui.add_enabled_ui(work.doc.job.use_offset, |ui| {
+                ui.horizontal(|ui| {
+                    labelled(ui, "X", 14.0, &mut work.doc.job.offset[0], 46.0, "");
+                    labelled(ui, "Y", 14.0, &mut work.doc.job.offset[1], 46.0, "");
+                });
+            });
+            ui.horizontal(|ui| {
+                ui.label(tr("3D detail"));
+                let before = work.doc.job.resolution;
+                egui::ComboBox::from_id_salt("res").selected_text(tr(RESOLUTIONS[before.min(3)].0)).width(150.0).show_ui(ui, |ui| {
+                    for (i, r) in RESOLUTIONS.iter().enumerate() {
+                        ui.selectable_value(&mut work.doc.job.resolution, i, tr(r.0));
+                    }
+                });
+                if work.doc.job.resolution != before {
+                    work.model_dirty = true;
+                }
+            });
+            ui.label(RichText::new(tr(RESOLUTIONS[work.doc.job.resolution.min(3)].1)).size(11.0).color(MUTED()));
+            ui.horizontal(|ui| {
+                ui.label(tr("Looks like"));
+                boardpicture::look_choice(work, ui, false);
+            });
+            boardpicture::look_width(work, ui, false);
+        });
 }

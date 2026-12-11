@@ -426,7 +426,7 @@ pub(super) fn toolpatharray(app: &mut App) {
 pub(super) fn finishchain(app: &mut App) {
     app.load_sample();
     app.layout.view3d = false;
-    app.set_persona(app::Persona::Machining);
+    app.layout.set_persona(&mut app.drawing, &mut app.machining, app::Persona::Machining);
     app.start_op(cam::toolpath::OpKind::Finish3D);
     let big = app.work.doc.tools.iter().find(|t| t.kind == model3d::relief::ToolKind::BallNose).cloned();
     if let (RightMode::Op { op, .. }, Some(mut big)) = (&mut app.machining.right, big) {

@@ -6,14 +6,11 @@ use crate::ui::icons::Icon;
 use crate::ui::keys::Action;
 use egui::Ui;
 
-mod canvas;
-mod carved_parts;
+pub(super) mod canvas;
 mod edit;
-mod export;
 mod file;
-mod help;
+pub(super) mod help;
 mod model;
-mod solidcraft_design;
 #[cfg(test)]
 mod tests;
 mod toolpaths;
@@ -72,7 +69,7 @@ impl App {
             ui.menu_button(tr("Toolpaths"), |ui| self.toolpaths_menu(ui));
             ui.menu_button(tr("View"), |ui| self.view_menu(ui));
         }
-        ui.menu_button(tr("Help"), |ui| self.help_menu(ui));
+        ui.menu_button(tr("Help"), |ui| help::help_menu(&mut self.help, &mut self.work.notices, ui));
     }
 }
 

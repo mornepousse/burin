@@ -1,7 +1,9 @@
 //! What the 3D view paints: the backdrop, the picture of the surface, the marks of the material, the toolpaths and the tool.
 
 use super::projection::Projection;
+use crate::project::Doc;
 use crate::ui::app::{App, Model3d, WindowLayout, Work};
+use crate::ui::model::viewprefs::ShownState;
 use egui::epaint::{Mesh, Vertex};
 use egui::{pos2, vec2, Color32, Pos2, Rect, Shape, Stroke};
 use std::sync::Arc;
@@ -67,66 +69,9 @@ impl App {
             let both = self.model3d.carve.multi_sided && self.work.doc.job.two_sided;
             for tp in self.work.doc.toolpaths.iter().filter(|t| t.visible && (both || self.work.doc.side().has_toolpath(t))) {
                 let turned = both && !self.work.doc.side().has_toolpath(tp);
-                self.paint_toolpath_3d(painter, proj, view, tp, turned);
+                paint_toolpath_3d(&self.work.doc, &self.layout.shown, painter, proj, view, tp, turned);
             }
         }
-    }
-
-    /// One toolpath's moves, each kind in its colour; `turned` when it belongs to the other side
-    /// and is shown where it really cuts. What falls outside `view` isn't drawn.
-    fn paint_toolpath_3d(&self, painter: &egui::Painter, proj: &Projection, view: Rect, tp: &crate::project::Toolpath, turned: bool) {
-        let (w, h, t, around_y) =
-            (self.work.doc.job.width, self.work.doc.job.height, self.work.doc.job.thickness, self.work.doc.job.flip_around_y);
-        let place = |p: [f64; 3]| -> [f64; 3] {
-            if !turned {
-                p
-            } else if around_y {
-                [w - p[0], p[1], -t - p[2]]
-            } else {
-                [p[0], h - p[1], -t - p[2]]
-            }
-        };
-        let mut line: Vec<Pos2> = Vec::new();
-        let mut fast = crate::cam::toolpath::MoveKind::Cut;
-        let mut last: Option<Pos2> = None;
-        let mut last_at: Option<[f64; 3]> = None;
-        let shown = [true, self.layout.shown.rapids, self.layout.shown.plunges, self.layout.shown.retracts, self.layout.shown.joins];
-        let flush = |points: &mut Vec<Pos2>, kind: crate::cam::toolpath::MoveKind| {
-            if points.len() >= 2 && shown[kind as usize] {
-                painter.add(Shape::line(std::mem::take(points), Stroke::new(1.0, move_colour(kind))));
-            } else {
-                points.clear();
-            }
-        };
-        let round = self.work.doc.moves_round_zones(&tp.moves, tp.op.tool.dia);
-        for m in crate::cam::toolpath::working_moves(&round) {
-            let at = place(m.p);
-            let q = proj.project(at[0] as f32, at[1] as f32, at[2] as f32);
-            let kind = last_at.map_or(crate::cam::toolpath::MoveKind::Cut, |from| crate::cam::toolpath::move_kind(from, m));
-            last_at = Some(m.p);
-            let Some(p) = last else {
-                last = Some(q);
-                continue;
-            };
-            // What can't be seen isn't drawn: moves too small to show, and those off the screen.
-            if kind == fast && (q - p).length() < crate::ui::drawing::canvas::MOST_UNSEEN_PIXELS {
-                continue;
-            }
-            last = Some(q);
-            if kind != fast {
-                flush(&mut line, fast);
-                fast = kind;
-            }
-            if crate::ui::drawing::canvas::off_to_one_side(p, q, view) {
-                flush(&mut line, fast);
-                continue;
-            }
-            if line.is_empty() {
-                line.push(p);
-            }
-            line.push(q);
-        }
-        flush(&mut line, fast);
     }
 }
 
@@ -208,4 +153,68 @@ fn move_colour(kind: crate::cam::toolpath::MoveKind) -> egui::Color32 {
         crate::cam::toolpath::MoveKind::Retract => crate::ui::theme::RETRACT,
         crate::cam::toolpath::MoveKind::Join => crate::ui::theme::JOIN,
     }
+}
+
+/// One toolpath's moves, each kind in its colour; `turned` when it belongs to the other side
+/// and is shown where it really cuts. What falls outside `view` isn't drawn.
+fn paint_toolpath_3d(
+    doc: &Doc,
+    shown: &ShownState,
+    painter: &egui::Painter,
+    proj: &Projection,
+    view: Rect,
+    tp: &crate::project::Toolpath,
+    turned: bool,
+) {
+    let (w, h, t, around_y) = (doc.job.width, doc.job.height, doc.job.thickness, doc.job.flip_around_y);
+    let place = |p: [f64; 3]| -> [f64; 3] {
+        if !turned {
+            p
+        } else if around_y {
+            [w - p[0], p[1], -t - p[2]]
+        } else {
+            [p[0], h - p[1], -t - p[2]]
+        }
+    };
+    let mut line: Vec<Pos2> = Vec::new();
+    let mut fast = crate::cam::toolpath::MoveKind::Cut;
+    let mut last: Option<Pos2> = None;
+    let mut last_at: Option<[f64; 3]> = None;
+    let shown = [true, shown.rapids, shown.plunges, shown.retracts, shown.joins];
+    let flush = |points: &mut Vec<Pos2>, kind: crate::cam::toolpath::MoveKind| {
+        if points.len() >= 2 && shown[kind as usize] {
+            painter.add(Shape::line(std::mem::take(points), Stroke::new(1.0, move_colour(kind))));
+        } else {
+            points.clear();
+        }
+    };
+    let round = doc.moves_round_zones(&tp.moves, tp.op.tool.dia);
+    for m in crate::cam::toolpath::working_moves(&round) {
+        let at = place(m.p);
+        let q = proj.project(at[0] as f32, at[1] as f32, at[2] as f32);
+        let kind = last_at.map_or(crate::cam::toolpath::MoveKind::Cut, |from| crate::cam::toolpath::move_kind(from, m));
+        last_at = Some(m.p);
+        let Some(p) = last else {
+            last = Some(q);
+            continue;
+        };
+        // What can't be seen isn't drawn: moves too small to show, and those off the screen.
+        if kind == fast && (q - p).length() < crate::ui::drawing::canvas::MOST_UNSEEN_PIXELS {
+            continue;
+        }
+        last = Some(q);
+        if kind != fast {
+            flush(&mut line, fast);
+            fast = kind;
+        }
+        if crate::ui::drawing::canvas::off_to_one_side(p, q, view) {
+            flush(&mut line, fast);
+            continue;
+        }
+        if line.is_empty() {
+            line.push(p);
+        }
+        line.push(q);
+    }
+    flush(&mut line, fast);
 }

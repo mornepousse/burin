@@ -4,7 +4,9 @@
 use crate::geom::P;
 use crate::i18n::tr;
 use crate::import::SizeDoubt;
-use crate::ui::app::App;
+use crate::project::Doc;
+use crate::ui::app::Work;
+use crate::ui::files::import_size;
 use crate::ui::panels::note;
 use egui::{vec2, Align2, RichText, Ui};
 
@@ -82,11 +84,9 @@ impl ImportNotice {
             }
         }
     }
-}
 
-impl App {
-    pub(crate) fn import_notice_window(&mut self, ctx: &egui::Context) {
-        if !self.files.import_notice.shown || !self.files.import_notice.any() {
+    pub(crate) fn import_notice_window(&mut self, work: &mut Work, ctx: &egui::Context) {
+        if !self.shown || !self.any() {
             return;
         }
         let (mut open, mut done, mut chosen) = (true, false, None);
@@ -101,8 +101,8 @@ impl App {
             .default_pos(top)
             .show(ctx, |ui| {
                 egui::ScrollArea::vertical().max_height(420.0).show(ui, |ui| {
-                    for (k, file) in self.files.import_notice.files.iter().enumerate() {
-                        if let Some(choice) = self.file_notice_ui(ui, file) {
+                    for (k, file) in self.files.iter().enumerate() {
+                        if let Some(choice) = file_notice_ui(&work.doc, ui, file) {
                             chosen = Some((k, choice));
                         }
                         ui.add_space(8.0);
@@ -111,33 +111,33 @@ impl App {
                 done = crate::ui::primary(ui, tr("OK"), 74.0).clicked();
             });
         if let Some((k, choice)) = chosen {
-            self.choose_import_size(k, choice);
+            self.choose_import_size(work, k, choice);
         }
         if done || !open {
-            self.files.import_notice.shown = false;
+            self.shown = false;
         }
     }
+}
 
-    /// What there is to say of one file. Gives the size chosen, if another has just been.
-    fn file_notice_ui(&self, ui: &mut Ui, file: &FileNotice) -> Option<usize> {
-        ui.label(RichText::new(&file.name).strong());
-        for sentence in &file.said {
-            ui.label(sentence);
-        }
-        let doubt = file.doubt.as_ref()?;
-        let mut chosen = None;
-        ui.add_space(4.0);
-        ui.label(&doubt.said);
-        // Gone from the drawing, there is nothing to choose.
-        let (lo, hi) = self.imported_box(file)?;
-        let trim = crate::cam::toolpath::trim;
-        ui.label(RichText::new(tf!("It is now {} × {} {}.", trim(hi[0] - lo[0]), trim(hi[1] - lo[1]), self.work.doc.job.unit())).strong());
-        note(ui, tr("If that isn't right, choose how its numbers are counted:"));
-        for (k, (name, now)) in doubt.choices().enumerate() {
-            if ui.radio(now, name).clicked() && !now {
-                chosen = Some(k);
-            }
-        }
-        chosen
+/// What there is to say of one file. Gives the size chosen, if another has just been.
+fn file_notice_ui(doc: &Doc, ui: &mut Ui, file: &FileNotice) -> Option<usize> {
+    ui.label(RichText::new(&file.name).strong());
+    for sentence in &file.said {
+        ui.label(sentence);
     }
+    let doubt = file.doubt.as_ref()?;
+    let mut chosen = None;
+    ui.add_space(4.0);
+    ui.label(&doubt.said);
+    // Gone from the drawing, there is nothing to choose.
+    let (lo, hi) = import_size::imported_box(doc, file)?;
+    let trim = crate::cam::toolpath::trim;
+    ui.label(RichText::new(tf!("It is now {} × {} {}.", trim(hi[0] - lo[0]), trim(hi[1] - lo[1]), doc.job.unit())).strong());
+    note(ui, tr("If that isn't right, choose how its numbers are counted:"));
+    for (k, (name, now)) in doubt.choices().enumerate() {
+        if ui.radio(now, name).clicked() && !now {
+            chosen = Some(k);
+        }
+    }
+    chosen
 }

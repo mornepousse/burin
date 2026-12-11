@@ -3,7 +3,8 @@
 
 use crate::i18n::tr;
 use crate::project::Doc;
-use crate::ui::app::{App, Screen};
+use crate::ui::app::{App, ProjectFiles, Screen, Work};
+use crate::ui::folders;
 use crate::ui::form_types::Leave;
 use crate::ui::wide;
 use egui::{Align2, TextEdit, Ui};
@@ -33,6 +34,84 @@ pub(crate) fn templates() -> Vec<PathBuf> {
     found
 }
 
+impl ProjectFiles {
+    /// Keeps the project as a template of this name: what went wrong otherwise.
+    pub(in crate::ui) fn keep_template(&mut self, work: &mut Work, name: &str) -> Result<(), String> {
+        let path = place(name).ok_or_else(|| tr("Give it a name.").to_string())?;
+        work.doc.sheets_mut().keep_active();
+        let text = work.doc.to_text()?;
+        let wrote = folder().map_or(Ok(()), crate::platform::create_folder).and_then(|()| crate::platform::write(&path, text));
+        wrote.map_err(|e| tf!("Could not write {}: {e}", path.display()))?;
+        self.thumbs.remove(&path);
+        work.notices.status = tf!("Kept as the template {}", title(&path));
+        Ok(())
+    }
+
+    pub(crate) fn keep_template_window(&mut self, work: &mut Work, ctx: &egui::Context) {
+        let Some(mut name) = self.project_templates.naming.take() else { return };
+        let mut open = true;
+        let (mut keep, mut drop_it) = (false, false);
+        egui::Window::new(tr("Save as Template"))
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .pivot(Align2::CENTER_CENTER)
+            .default_pos(ctx.content_rect().center())
+            .show(ctx, |ui| {
+                ui.set_width(300.0);
+                ui.label(tr("The whole project is kept: material, shapes, layers and toolpaths. File > New from Template starts from it."));
+                ui.add_space(6.0);
+                ui.horizontal(|ui| {
+                    ui.label(tr("Name"));
+                    let typed = ui.add(TextEdit::singleline(&mut name).desired_width(220.0));
+                    keep = typed.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                });
+                let there = place(&name).is_some_and(|p| p.exists());
+                if there {
+                    ui.colored_label(crate::ui::theme::WARNING, tr("There is a template of this name already: it will be replaced."));
+                }
+                ui.add_space(8.0);
+                ui.horizontal(|ui| {
+                    drop_it = wide(ui, tr("Cancel"), 90.0).clicked();
+                    let label = if there { tr("Replace") } else { tr("Save") };
+                    ui.add_enabled_ui(place(&name).is_some(), |ui| keep |= crate::ui::primary(ui, label, 100.0).clicked());
+                });
+            });
+        if keep && place(&name).is_some() {
+            match self.keep_template(work, &name) {
+                Ok(()) => return,
+                Err(e) => work.notices.message = Some(e),
+            }
+        }
+        if open && !drop_it {
+            self.project_templates.naming = Some(name);
+        }
+    }
+
+    /// The templates, as cards on the start screen: the one clicked.
+    pub(crate) fn template_cards(&mut self, ui: &mut Ui, width: f32) -> Option<PathBuf> {
+        let found = templates();
+        if found.is_empty() {
+            return None;
+        }
+        let mut chosen = None;
+        crate::ui::bold_sized(ui, tr("Your templates"), 12.5, crate::ui::theme::MUTED());
+        let card = (width - 2.0 * 10.0) / 3.0;
+        for row in found.chunks(3).take(2) {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 10.0;
+                for path in row {
+                    if self.recent_card(ui, path, card) {
+                        chosen = Some(path.clone());
+                    }
+                }
+            });
+        }
+        ui.add_space(10.0);
+        chosen
+    }
+}
+
 impl App {
     /// The File menu's entries about templates.
     pub(crate) fn template_menu(&mut self, ui: &mut Ui, work: bool) {
@@ -55,7 +134,7 @@ impl App {
             {
                 ui.close();
                 if let Some(folder) = folder() {
-                    self.show_folder(&folder);
+                    folders::show_folder(&mut self.work.notices, &folder);
                 }
             }
         });
@@ -89,82 +168,6 @@ impl App {
             }
             Err(e) => self.work.notices.message = Some(e),
         }
-    }
-
-    /// Keeps the project as a template of this name: what went wrong otherwise.
-    fn keep_template(&mut self, name: &str) -> Result<(), String> {
-        let path = place(name).ok_or_else(|| tr("Give it a name.").to_string())?;
-        self.work.doc.sheets_mut().keep_active();
-        let text = self.work.doc.to_text()?;
-        let wrote = folder().map_or(Ok(()), crate::platform::create_folder).and_then(|()| crate::platform::write(&path, text));
-        wrote.map_err(|e| tf!("Could not write {}: {e}", path.display()))?;
-        self.files.thumbs.remove(&path);
-        self.work.notices.status = tf!("Kept as the template {}", title(&path));
-        Ok(())
-    }
-
-    pub(crate) fn keep_template_window(&mut self, ctx: &egui::Context) {
-        let Some(mut name) = self.files.project_templates.naming.take() else { return };
-        let mut open = true;
-        let (mut keep, mut drop_it) = (false, false);
-        egui::Window::new(tr("Save as Template"))
-            .open(&mut open)
-            .collapsible(false)
-            .resizable(false)
-            .pivot(Align2::CENTER_CENTER)
-            .default_pos(ctx.content_rect().center())
-            .show(ctx, |ui| {
-                ui.set_width(300.0);
-                ui.label(tr("The whole project is kept: material, shapes, layers and toolpaths. File > New from Template starts from it."));
-                ui.add_space(6.0);
-                ui.horizontal(|ui| {
-                    ui.label(tr("Name"));
-                    let typed = ui.add(TextEdit::singleline(&mut name).desired_width(220.0));
-                    keep = typed.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                });
-                let there = place(&name).is_some_and(|p| p.exists());
-                if there {
-                    ui.colored_label(crate::ui::theme::WARNING, tr("There is a template of this name already: it will be replaced."));
-                }
-                ui.add_space(8.0);
-                ui.horizontal(|ui| {
-                    drop_it = wide(ui, tr("Cancel"), 90.0).clicked();
-                    let label = if there { tr("Replace") } else { tr("Save") };
-                    ui.add_enabled_ui(place(&name).is_some(), |ui| keep |= crate::ui::primary(ui, label, 100.0).clicked());
-                });
-            });
-        if keep && place(&name).is_some() {
-            match self.keep_template(&name) {
-                Ok(()) => return,
-                Err(e) => self.work.notices.message = Some(e),
-            }
-        }
-        if open && !drop_it {
-            self.files.project_templates.naming = Some(name);
-        }
-    }
-
-    /// The templates, as cards on the start screen: the one clicked.
-    pub(crate) fn template_cards(&mut self, ui: &mut Ui, width: f32) -> Option<PathBuf> {
-        let found = templates();
-        if found.is_empty() {
-            return None;
-        }
-        let mut chosen = None;
-        crate::ui::bold_sized(ui, tr("Your templates"), 12.5, crate::ui::theme::MUTED());
-        let card = (width - 2.0 * 10.0) / 3.0;
-        for row in found.chunks(3).take(2) {
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = 10.0;
-                for path in row {
-                    if self.recent_card(ui, path, card) {
-                        chosen = Some(path.clone());
-                    }
-                }
-            });
-        }
-        ui.add_space(10.0);
-        chosen
     }
 }
 

@@ -2,8 +2,10 @@
 //! case of trouble (earlier versions, work not yet saved).
 
 pub(super) mod backups;
-mod drawing_import;
-mod file_actions;
+pub(super) mod carved_parts;
+pub(super) mod drawing_import;
+pub(super) mod exporting;
+pub(super) mod file_actions;
 pub(super) mod import_notice;
 mod import_size;
 pub(super) mod importing;

@@ -2,6 +2,7 @@
 
 use crate::cam::toolpath;
 use crate::project::Job;
+use crate::ui::files::file_actions;
 use crate::ui::icons::{self, Icon};
 use crate::ui::sheets;
 use crate::ui::theme::{self, ACCENT, CARD, LINE, MUTED, TEXT};
@@ -13,48 +14,26 @@ const ICON_ROOM: f32 = 29.0;
 /// The room a divider between two groups of the quick actions row takes, in points.
 const DIVIDER_ROOM: f32 = 15.0;
 
-impl App {
-    /// Under the version on the start page: once, whether to look for new versions at start
-    /// (Burin asks nothing of anyone without a yes); then, when one is out, a link to it.
-    pub(super) fn update_notice(&mut self, ui: &mut Ui, width: f32) {
-        if !crate::ui::update::available() {
-            return;
+impl Clipboard {
+    /// Cut, Copy, Paste and Select all.
+    fn clipboard_buttons(&mut self, work: &mut Work, ui: &mut Ui, some: bool) {
+        if icon_button(ui, Icon::Cut, crate::i18n::tr("Cut"), some, false).clicked() {
+            self.copy_selected(work);
+            work.delete_selected();
         }
-        crate::ui::update::start(ui.ctx());
-        let state = crate::ui::update::state();
-        if let Some((version, page)) = &state.newer {
-            ui.add_space(8.0);
-            ui.vertical_centered(|ui| {
-                let text = tf!("Burin {} is out: download it", version);
-                let button = egui::Button::new(RichText::new(text).strong().size(13.0).color(Color32::WHITE))
-                    .fill(theme::ACCENT)
-                    .corner_radius(14.0)
-                    .min_size(vec2(0.0, 28.0));
-                let response = ui.add(button);
-                if response.clicked() {
-                    ui.ctx().open_url(egui::OpenUrl::new_tab(page.clone()));
-                }
-                label_widget(&response, crate::i18n::tr("Opens the new version's page, with what's new and the files to download."));
-                response.on_hover_text(crate::i18n::tr("Opens the new version's page, with what's new and the files to download."));
-            });
-        } else if state.choice.is_none() {
-            ui.add_space(8.0);
-            Frame::new().fill(CARD()).corner_radius(8).inner_margin(egui::Margin::symmetric(12, 8)).show(ui, |ui| {
-                ui.set_width(width - 24.0);
-                ui.label(RichText::new(crate::i18n::tr("Look for a new version each time Burin starts?")).size(12.5));
-                ui.label(RichText::new(crate::i18n::tr("Burin then only asks the project's page on GitHub for the latest version's number; nothing about you or your work is sent.")).size(11.0).color(theme::MUTED()));
-                ui.horizontal(|ui| {
-                    if ui.button(crate::i18n::tr("Yes")).clicked() {
-                        crate::ui::update::set_choice(true, ui.ctx());
-                    }
-                    if ui.button(crate::i18n::tr("No")).clicked() {
-                        crate::ui::update::set_choice(false, ui.ctx());
-                    }
-                });
-            });
+        if icon_button(ui, Icon::Copy, crate::i18n::tr("Copy"), some, false).clicked() {
+            self.copy_selected(work);
+        }
+        if icon_button(ui, Icon::Paste, crate::i18n::tr("Paste"), !self.shapes.is_empty(), false).clicked() {
+            self.paste(work);
+        }
+        if icon_button(ui, Icon::SelectAll, crate::i18n::tr("Select all"), true, false).clicked() {
+            work.select_all();
         }
     }
+}
 
+impl App {
     pub(super) fn menu_bar(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 6.0;
@@ -66,7 +45,7 @@ impl App {
             bold_sized(ui, "Burin", 14.0, ACCENT);
             ui.add_space(4.0);
             if work && self.layout.persona != Persona::Both {
-                self.persona_switch(ui);
+                self.layout.persona_switch(&mut self.drawing, &mut self.machining, ui);
                 ui.add_space(6.0);
             }
             self.main_menus(ui, work);
@@ -90,7 +69,7 @@ impl App {
         );
         let galley = ui.painter().layout_no_wrap(text, FontId::proportional(12.5), TEXT());
         let chip_width = galley.size().x + 44.0;
-        let (sheet_chip, compact, sheet_width) = self.sheet_chip_room(ui, chip_width);
+        let (sheet_chip, compact, sheet_width) = sheet_chip_room(&self.work.doc, ui, chip_width);
         ui.add_space(6.0);
         divider(ui);
         ui.spacing_mut().item_spacing.x = 1.0;
@@ -99,7 +78,7 @@ impl App {
         let room = ui.available_width() - chip_width - sheet_width - 12.0;
         if room >= 4.0 * ICON_ROOM + DIVIDER_ROOM {
             divider(ui);
-            self.clipboard_buttons(ui, some);
+            self.clipboard.clipboard_buttons(&mut self.work, ui, some);
         }
         if room >= 6.0 * ICON_ROOM + 2.0 * DIVIDER_ROOM {
             divider(ui);
@@ -114,25 +93,6 @@ impl App {
         });
     }
 
-    /// The sheet chip beside the job's, as wide as the sheet's name; only its number when room is short.
-    /// Too narrow even for that, it gives way: the tabs under the view still show the sheets.
-    /// Returns whether it shows, whether with its number only, and its width.
-    fn sheet_chip_room(&self, ui: &Ui, chip_width: f32) -> (bool, bool, f32) {
-        let width_of = |app: &App, ui: &Ui, compact: bool| {
-            ui.painter().layout_no_wrap(sheets::sheet_chip_label(&app.work.doc, compact), FontId::proportional(12.5), TEXT()).size().x
-                + 52.0
-        };
-        let spare = ui.available_width() - chip_width - (5.0 * 29.0 + 2.0 * 15.0 + 20.0);
-        let (full_width, small_width) = (width_of(self, ui, false), width_of(self, ui, true));
-        if spare >= full_width {
-            (true, false, full_width)
-        } else if spare >= small_width {
-            (true, true, small_width)
-        } else {
-            (false, true, 0.0)
-        }
-    }
-
     /// New, Open and Save, then Undo and Redo.
     fn file_and_undo_buttons(&mut self, ui: &mut Ui) {
         let actions: [(Icon, &str, bool); 3] = [
@@ -145,7 +105,7 @@ impl App {
                 match icon {
                     Icon::New => self.leave_for(Leave::New),
                     Icon::Open => self.leave_for(Leave::Open),
-                    _ => self.dialog_save(false),
+                    _ => self.files.dialog_save(&mut self.work, false),
                 }
             }
         }
@@ -158,30 +118,13 @@ impl App {
         }
     }
 
-    /// Cut, Copy, Paste and Select all.
-    fn clipboard_buttons(&mut self, ui: &mut Ui, some: bool) {
-        if icon_button(ui, Icon::Cut, crate::i18n::tr("Cut"), some, false).clicked() {
-            self.clipboard.copy_selected(&self.work);
-            self.work.delete_selected();
-        }
-        if icon_button(ui, Icon::Copy, crate::i18n::tr("Copy"), some, false).clicked() {
-            self.clipboard.copy_selected(&self.work);
-        }
-        if icon_button(ui, Icon::Paste, crate::i18n::tr("Paste"), !self.clipboard.shapes.is_empty(), false).clicked() {
-            self.clipboard.paste(&mut self.work);
-        }
-        if icon_button(ui, Icon::SelectAll, crate::i18n::tr("Select all"), true, false).clicked() {
-            self.work.select_all();
-        }
-    }
-
     /// Import and Export.
     fn import_export_buttons(&mut self, ui: &mut Ui) {
         if icon_button(ui, Icon::Import, crate::i18n::tr("Import a file: drawing, picture or 3D model"), true, false).clicked() {
             self.dialog_import();
         }
         if icon_button(ui, Icon::Export, crate::i18n::tr("Export shapes"), true, false).clicked() {
-            self.dialog_export();
+            file_actions::dialog_export(&mut self.work);
         }
     }
 
@@ -273,4 +216,63 @@ impl App {
 fn divider(ui: &mut Ui) {
     let (r, _) = ui.allocate_exact_size(vec2(9.0, 22.0), Sense::hover());
     ui.painter().line_segment([r.center_top(), r.center_bottom()], Stroke::new(1.0, LINE()));
+}
+
+/// Under the version on the start page: once, whether to look for new versions at start
+/// (Burin asks nothing of anyone without a yes); then, when one is out, a link to it.
+pub(super) fn update_notice(ui: &mut Ui, width: f32) {
+    if !crate::ui::update::available() {
+        return;
+    }
+    crate::ui::update::start(ui.ctx());
+    let state = crate::ui::update::state();
+    if let Some((version, page)) = &state.newer {
+        ui.add_space(8.0);
+        ui.vertical_centered(|ui| {
+            let text = tf!("Burin {} is out: download it", version);
+            let button = egui::Button::new(RichText::new(text).strong().size(13.0).color(Color32::WHITE))
+                .fill(theme::ACCENT)
+                .corner_radius(14.0)
+                .min_size(vec2(0.0, 28.0));
+            let response = ui.add(button);
+            if response.clicked() {
+                ui.ctx().open_url(egui::OpenUrl::new_tab(page.clone()));
+            }
+            label_widget(&response, crate::i18n::tr("Opens the new version's page, with what's new and the files to download."));
+            response.on_hover_text(crate::i18n::tr("Opens the new version's page, with what's new and the files to download."));
+        });
+    } else if state.choice.is_none() {
+        ui.add_space(8.0);
+        Frame::new().fill(CARD()).corner_radius(8).inner_margin(egui::Margin::symmetric(12, 8)).show(ui, |ui| {
+            ui.set_width(width - 24.0);
+            ui.label(RichText::new(crate::i18n::tr("Look for a new version each time Burin starts?")).size(12.5));
+            ui.label(RichText::new(crate::i18n::tr("Burin then only asks the project's page on GitHub for the latest version's number; nothing about you or your work is sent.")).size(11.0).color(theme::MUTED()));
+            ui.horizontal(|ui| {
+                if ui.button(crate::i18n::tr("Yes")).clicked() {
+                    crate::ui::update::set_choice(true, ui.ctx());
+                }
+                if ui.button(crate::i18n::tr("No")).clicked() {
+                    crate::ui::update::set_choice(false, ui.ctx());
+                }
+            });
+        });
+    }
+}
+
+/// The sheet chip beside the job's, as wide as the sheet's name; only its number when room is short.
+/// Too narrow even for that, it gives way: the tabs under the view still show the sheets.
+/// Returns whether it shows, whether with its number only, and its width.
+fn sheet_chip_room(doc: &crate::project::Doc, ui: &Ui, chip_width: f32) -> (bool, bool, f32) {
+    let width_of = |compact: bool| {
+        ui.painter().layout_no_wrap(sheets::sheet_chip_label(doc, compact), FontId::proportional(12.5), TEXT()).size().x + 52.0
+    };
+    let spare = ui.available_width() - chip_width - (5.0 * 29.0 + 2.0 * 15.0 + 20.0);
+    let (full_width, small_width) = (width_of(false), width_of(true));
+    if spare >= full_width {
+        (true, false, full_width)
+    } else if spare >= small_width {
+        (true, true, small_width)
+    } else {
+        (false, true, 0.0)
+    }
 }

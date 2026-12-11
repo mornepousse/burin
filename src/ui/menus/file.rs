@@ -3,9 +3,11 @@
 use super::entry;
 use crate::i18n::tr;
 use crate::ui::app::*;
+use crate::ui::files::exporting;
+use crate::ui::folders;
 use crate::ui::keys::Action;
 use egui::Ui;
-use std::path::{Path as FilePath, PathBuf};
+use std::path::PathBuf;
 
 impl App {
     /// Back to the first screen, with no project open.
@@ -31,45 +33,10 @@ impl App {
         }
     }
 
-    /// Saves under the next number. A project with no file yet is named first.
-    pub(in crate::ui) fn increment_and_save(&mut self) {
-        match self.work.path.clone() {
-            Some(path) => match incremented(&path) {
-                Some(next) => {
-                    if let Err(why) = self.save_to(next) {
-                        self.work.notices.message = Some(why);
-                    }
-                }
-                None => self.dialog_save(true),
-            },
-            None => self.dialog_save(true),
-        }
-    }
-
-    /// Shows the folder where the program keeps its settings.
-    fn open_settings_folder(&mut self) {
-        if let Some(folder) = crate::ui::settings::folder() {
-            self.show_folder(&folder);
-        }
-    }
-
-    /// Opens a folder in the computer's own file window.
-    pub(in crate::ui) fn show_folder(&mut self, folder: &std::path::Path) {
-        if cfg!(test) {
-            return;
-        }
-        // One that can't be made is said just below, when it can't be shown.
-        let _ = crate::platform::create_folder(folder);
-        let shower = if cfg!(windows) { "explorer" } else { "xdg-open" };
-        if let Err(e) = std::process::Command::new(shower).arg(folder).spawn() {
-            self.work.notices.message = Some(tf!("Could not open {}: {e}", folder.display()));
-        }
-    }
-
     pub(in crate::ui) fn file_menu(&mut self, ui: &mut Ui, work: bool) {
         self.file_project_items(ui, work);
         ui.separator();
-        self.file_print_items(ui, work);
+        file_print_items(&mut self.files, &mut self.work, ui, work);
         ui.separator();
         self.file_exchange_items(ui, work);
         ui.separator();
@@ -98,27 +65,16 @@ impl App {
             self.leave_for(Leave::ToStart);
         }
         if entry(ui, "Save", work, Some(keys.text(Action::Save))) {
-            self.dialog_save(false);
+            self.files.dialog_save(&mut self.work, false);
         }
         if entry(ui, "Save As...", work, Some(keys.text(Action::SaveAs))) {
-            self.dialog_save(true);
+            self.files.dialog_save(&mut self.work, true);
         }
         if entry(ui, "Project Backups...", work, None) {
             self.files.backups_open = true;
         }
         if entry(ui, "Increment and Save", work, Some(keys.text(Action::IncrementSave))) {
-            self.increment_and_save();
-        }
-    }
-
-    /// Printing and its setup.
-    fn file_print_items(&mut self, ui: &mut Ui, work: bool) {
-        if entry(ui, "Print...", work, Some("Ctrl+P".into())) || entry(ui, "Print Preview", work, None) {
-            self.print_drawing(ui.ctx());
-        }
-        let setup = ui.push_id(crate::ui::files::printing::PRINT_SETUP_COMMAND, |ui| entry(ui, "Print Setup...", work, None)).inner;
-        if setup {
-            self.files.print_setup_open = true;
+            self.files.increment_and_save(&mut self.work);
         }
     }
 
@@ -129,7 +85,7 @@ impl App {
             ui.menu_button(tr("Export"), |ui| {
                 for (label, extension) in [("DXF", "dxf"), ("SVG", "svg"), ("EPS", "eps"), ("AI", "ai"), ("PDF", "pdf")] {
                     if entry(ui, label, true, None) {
-                        self.export_drawing_as(extension);
+                        exporting::export_drawing_as(&mut self.work, extension);
                     }
                 }
             });
@@ -138,7 +94,7 @@ impl App {
             self.files.import_notice.show();
         }
         if entry(ui, "Open Settings Folder...", true, None) {
-            self.open_settings_folder();
+            folders::open_settings_folder(&mut self.work.notices);
         }
     }
 
@@ -178,22 +134,13 @@ impl App {
     }
 }
 
-/// The next name of a numbered project: a number after a hyphen, an underscore or a space goes up by
-/// one, with no zeros kept in front, and any other name gets `_1`. Taken names are passed over, up to
-/// a hundred of them. After that it gives up, and the project is named by hand.
-pub(super) fn incremented(path: &FilePath) -> Option<PathBuf> {
-    let stem = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-    let digits = stem.chars().rev().take_while(char::is_ascii_digit).count();
-    let (head, number) = stem.split_at(stem.len() - digits);
-    let numbered = digits > 0 && head.chars().count() >= 2 && head.ends_with(|c: char| c == '-' || c == '_' || c.is_whitespace());
-    let (head, mut n) = if numbered { (head.to_string(), number.parse::<u64>().unwrap_or(0) + 1) } else { (format!("{stem}_"), 1) };
-    let extension = path.extension().map_or_else(|| "burin".to_string(), |e| e.to_string_lossy().into_owned());
-    for _ in 0..=100 {
-        let next = path.with_file_name(format!("{head}{n}.{extension}"));
-        if !next.exists() {
-            return Some(next);
-        }
-        n += 1;
+/// Printing and its setup.
+fn file_print_items(files: &mut ProjectFiles, work: &mut Work, ui: &mut Ui, has_project: bool) {
+    if entry(ui, "Print...", has_project, Some("Ctrl+P".into())) || entry(ui, "Print Preview", has_project, None) {
+        files.print_drawing(work, ui.ctx());
     }
-    None
+    let setup = ui.push_id(crate::ui::files::printing::PRINT_SETUP_COMMAND, |ui| entry(ui, "Print Setup...", has_project, None)).inner;
+    if setup {
+        files.print_setup_open = true;
+    }
 }

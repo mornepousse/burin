@@ -1,8 +1,9 @@
 //! The sheet sizes offered when starting a project: the common ones and those kept on this computer.
 
 use crate::i18n::tr;
+use crate::project::Doc;
 use crate::project::{Job, Units};
-use crate::ui::app::App;
+use crate::ui::files::projtemplates::TemplateState;
 use crate::ui::icon_button;
 use crate::ui::icons::Icon;
 use egui::{vec2, Align2, Sense, Stroke, Ui};
@@ -25,17 +26,12 @@ impl SheetSize {
     }
 }
 
-impl App {
+impl TemplateState {
     /// The common sheet sizes, and those the person keeps, in a menu: whether one was chosen.
-    pub(crate) fn sheet_sizes(&mut self, ui: &mut Ui) -> bool {
-        let units = self.work.doc.job.units;
-        let kept = self
-            .files
-            .project_templates
-            .sizes
-            .get_or_insert_with(|| crate::ui::settings::read_json(SHEET_SIZES_FILE).unwrap_or_default())
-            .clone();
-        let now = SheetSize::of(&self.work.doc.job);
+    pub(crate) fn sheet_sizes(&mut self, doc: &mut Doc, ui: &mut Ui) -> bool {
+        let units = doc.job.units;
+        let kept = self.sizes.get_or_insert_with(|| crate::ui::settings::read_json(SHEET_SIZES_FILE).unwrap_or_default()).clone();
+        let now = SheetSize::of(&doc.job);
         let mut chosen: Option<(f64, f64, Option<f64>)> = None;
         let mut keeping = kept.clone();
         ui.menu_button(tr("Common sizes"), |ui| {
@@ -69,10 +65,10 @@ impl App {
         });
         if keeping != kept {
             crate::ui::settings::write_json(SHEET_SIZES_FILE, &keeping);
-            self.files.project_templates.sizes = Some(keeping);
+            self.sizes = Some(keeping);
         }
         let Some((w, h, t)) = chosen else { return false };
-        let job = &mut self.work.doc.job;
+        let job = &mut doc.job;
         (job.width, job.height) = (w, h);
         job.thickness = t.unwrap_or(job.thickness);
         true

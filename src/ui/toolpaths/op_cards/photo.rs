@@ -4,53 +4,50 @@ use crate::cam::photo::PhotoSource;
 use crate::cam::toolpath::{self, Op};
 use crate::ui::app::*;
 use crate::ui::drawing::bitmap;
+use crate::ui::drawing::bitmap::PicturesState;
 use crate::ui::icons::Icon;
 use crate::ui::theme;
 use crate::ui::{card, labelled};
 use egui::{RichText, Ui};
 
-impl App {
+impl PicturesState {
     /// Photo V-carve: placing a picture on the job, and choosing which of those placed is carved.
-    fn photo_picture(&mut self, ui: &mut Ui, op: &mut Op) {
+    fn photo_picture(&mut self, work: &mut Work, layout: &mut WindowLayout, ui: &mut Ui, op: &mut Op) {
         // A picture to carve, placed on the job like one to trace.
         let place = crate::ui::worded_button(
             ui,
             true,
             Icon::ReliefPicture,
-            if self.work.doc.bitmaps.is_empty() {
-                crate::i18n::tr("Place a picture...")
-            } else {
-                crate::i18n::tr("Place another picture...")
-            },
+            if work.doc.bitmaps.is_empty() { crate::i18n::tr("Place a picture...") } else { crate::i18n::tr("Place another picture...") },
         );
         if place.clicked() {
             if let Some(path) = crate::platform::FileDialog::new()
                 .add_filter(crate::i18n::tr("Picture"), &crate::ui::files::importing::PICTURES)
                 .pick_file()
             {
-                match self.drawing.pictures.import_bitmap(&mut self.work, &mut self.layout, &path) {
+                match self.import_bitmap(work, layout, &path) {
                     Ok(()) => {
                         let kept = op.photo.clone();
-                        let placed = self.work.doc.bitmaps.len() - 1;
-                        op.photo = self.drawing.pictures.photo_source(&mut self.work, placed).map(|mut p| {
+                        let placed = work.doc.bitmaps.len() - 1;
+                        op.photo = self.photo_source(work, placed).map(|mut p| {
                             if let Some(k) = kept {
                                 p.keep_look_of(&k);
                             }
                             p
                         });
                     }
-                    Err(e) => self.work.notices.message = Some(e),
+                    Err(e) => work.notices.message = Some(e),
                 }
             }
         }
-        if self.work.doc.bitmaps.is_empty() {
+        if work.doc.bitmaps.is_empty() {
             return;
         }
-        let chosen = op.photo.as_ref().and_then(|p| self.work.doc.bitmaps.iter().position(|b| b.file == p.file));
-        let shown = chosen.map_or_else(|| crate::i18n::tr("Choose...").to_string(), |i| self.work.doc.bitmaps[i].name.clone());
+        let chosen = op.photo.as_ref().and_then(|p| work.doc.bitmaps.iter().position(|b| b.file == p.file));
+        let shown = chosen.map_or_else(|| crate::i18n::tr("Choose...").to_string(), |i| work.doc.bitmaps[i].name.clone());
         let mut pick = None;
         egui::ComboBox::from_id_salt("photo-picture").selected_text(shown).width(ui.available_width() - 8.0).show_ui(ui, |ui| {
-            for (i, b) in self.work.doc.bitmaps.iter().enumerate() {
+            for (i, b) in work.doc.bitmaps.iter().enumerate() {
                 if ui.selectable_label(chosen == Some(i), &b.name).clicked() {
                     pick = Some(i);
                 }
@@ -58,7 +55,7 @@ impl App {
         });
         if let Some(i) = pick {
             let kept = op.photo.clone();
-            op.photo = self.drawing.pictures.photo_source(&mut self.work, i).map(|mut p| {
+            op.photo = self.photo_source(work, i).map(|mut p| {
                 if let Some(k) = kept {
                     p.keep_look_of(&k);
                 }
@@ -68,13 +65,20 @@ impl App {
     }
 
     /// Photo V-carve: which picture, which parts go deep, the lines' direction and spacing.
-    pub(in crate::ui::toolpaths) fn photo_cards(&mut self, ui: &mut Ui, op: &mut Op, unit: &str) {
+    pub(in crate::ui::toolpaths) fn photo_cards(
+        &mut self,
+        work: &mut Work,
+        layout: &mut WindowLayout,
+        ui: &mut Ui,
+        op: &mut Op,
+        unit: &str,
+    ) {
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             crate::ui::icon_caps(ui, Icon::TpPhoto, crate::i18n::tr("Picture"));
-            self.photo_source_choice(ui, op);
+            self.photo_source_choice(work, ui, op);
             if !op.photo.as_ref().is_some_and(|p| p.from_model) {
-                self.photo_picture(ui, op);
+                self.photo_picture(work, layout, ui, op);
             }
             let Some(src) = op.photo.as_mut() else { return };
             photo_look(ui, src, unit);
@@ -86,9 +90,9 @@ impl App {
     }
 
     /// A picture or the 3D model, when there is a model to choose.
-    fn photo_source_choice(&mut self, ui: &mut Ui, op: &mut Op) {
+    fn photo_source_choice(&mut self, work: &mut Work, ui: &mut Ui, op: &mut Op) {
         let from_model = op.photo.as_ref().is_some_and(|p| p.from_model);
-        if from_model || !self.work.doc.components.is_empty() {
+        if from_model || !work.doc.components.is_empty() {
             if let Some(k) = crate::ui::pictured_pills(
                 ui,
                 &[
@@ -98,11 +102,7 @@ impl App {
                 usize::from(from_model),
             ) {
                 let kept = op.photo.take().unwrap_or_default();
-                let mut source = if k == 1 {
-                    Some(bitmap::photo_of_model(&self.work.doc))
-                } else {
-                    self.drawing.pictures.photo_source(&mut self.work, self.drawing.pictures.active)
-                };
+                let mut source = if k == 1 { Some(bitmap::photo_of_model(&work.doc)) } else { self.photo_source(work, self.active) };
                 if let Some(p) = &mut source {
                     p.keep_look_of(&kept);
                 }

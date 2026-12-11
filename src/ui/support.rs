@@ -2,58 +2,51 @@
 //! copy: never the user's files or folders.
 
 use crate::i18n::tr;
+use crate::project::Doc;
 use crate::ui::app::*;
 use crate::ui::dialog;
+use crate::ui::model::view3d::SurfaceState;
 
-impl App {
-    /// The details, plain text. The start-up log says how the window was opened.
-    pub(super) fn support_text(&self) -> String {
-        let moves: usize = self.work.doc.toolpaths.iter().map(|t| t.moves.len()).sum();
-        let seconds = |s: Option<f32>| s.map_or("-".to_string(), |s| format!("{s:.1} s"));
-        let log: Vec<String> =
-            crate::ui::startup::previous_log().lines().filter(|l| !l.starts_with("Message box")).map(str::to_string).collect();
-        let mut out = format!(
-            "Burin {}\n{}\n3D quality: {}\nLast picture: {}\nWhole preview: {}\nJob: {} x {} x {} {:?}, {} shapes, {} toolpaths, {} moves, resolution {}\n",
-            env!("CARGO_PKG_VERSION"),
-            crate::ui::startup::system_line(),
-            self.model3d.surface.quality.name(),
-            seconds(self.model3d.surface.picture_seconds),
-            seconds(self.model3d.surface.preview_seconds),
-            self.work.doc.job.width,
-            self.work.doc.job.height,
-            self.work.doc.job.thickness,
-            self.work.doc.job.units,
-            self.work.doc.vectors.len(),
-            self.work.doc.toolpaths.len(),
-            moves,
-            self.work.doc.job.resolution,
-        );
-        out.push_str("Last start:\n");
-        for line in log {
-            out.push_str("  ");
-            out.push_str(&line);
-            out.push('\n');
-        }
-        out
+impl ProjectFiles {
+    /// The web version's note while a chosen file waits to be opened.
+    pub(super) fn opening_window(&mut self, ctx: &egui::Context) {
+        let Some(path) = self.web_opening.first() else { return };
+        let name = path.file_name().map_or(String::new(), |n| n.to_string_lossy().to_string());
+        egui::Modal::new(egui::Id::NULL.with("web-opening")).show(ctx, |ui| {
+            ui.set_width(320.0);
+            ui.horizontal(|ui| {
+                ui.add(egui::Spinner::new().size(20.0));
+                ui.label(egui::RichText::new(tf!("Opening {}...", name)).strong());
+            });
+            ui.label(
+                egui::RichText::new(tr("A large project can take a few seconds in the browser."))
+                    .size(11.5)
+                    .color(crate::ui::theme::MUTED()),
+            );
+        });
+        self.web_opening_shown = self.web_opening_shown.saturating_add(1);
+        ctx.request_repaint();
     }
 
     /// Notes about the job, kept in its file.
-    pub(super) fn notes_window(&mut self, ctx: &egui::Context) {
-        if !self.files.notes_open {
+    pub(super) fn notes_window(&mut self, work: &mut Work, ctx: &egui::Context) {
+        if !self.notes_open {
             return;
         }
         let mut open = true;
-        let before = self.work.doc.notes.clone();
+        let before = work.doc.notes.clone();
         dialog::tool_window(ctx, tr("Notes"), "notes", &mut open).resizable(true).default_width(440.0).show(ctx, |ui| {
-            ui.add(egui::TextEdit::multiline(&mut self.work.doc.notes).desired_width(f32::INFINITY).desired_rows(10));
+            ui.add(egui::TextEdit::multiline(&mut work.doc.notes).desired_width(f32::INFINITY).desired_rows(10));
             ui.label(egui::RichText::new(tr("Saved with the job, printed on its job sheet, and written where a post processor asks for them. Start with a dot to see them each time the job opens.")).size(12.0).color(crate::ui::theme::MUTED()));
         });
-        if self.work.doc.notes != before {
-            self.work.dirty = true;
+        if work.doc.notes != before {
+            work.dirty = true;
         }
-        self.files.notes_open = open;
+        self.notes_open = open;
     }
+}
 
+impl App {
     /// A project's file dropped on the window opens as if chosen from the menu. In the web version a
     /// dropped file has no place on disk: its bytes are kept, and any kind Burin reads is opened.
     pub(super) fn files_dropped(&mut self, ctx: &egui::Context) {
@@ -97,32 +90,12 @@ impl App {
         self.leave_for(Leave::Recent);
     }
 
-    /// The web version's note while a chosen file waits to be opened.
-    pub(super) fn opening_window(&mut self, ctx: &egui::Context) {
-        let Some(path) = self.files.web_opening.first() else { return };
-        let name = path.file_name().map_or(String::new(), |n| n.to_string_lossy().to_string());
-        egui::Modal::new(egui::Id::NULL.with("web-opening")).show(ctx, |ui| {
-            ui.set_width(320.0);
-            ui.horizontal(|ui| {
-                ui.add(egui::Spinner::new().size(20.0));
-                ui.label(egui::RichText::new(tf!("Opening {}...", name)).strong());
-            });
-            ui.label(
-                egui::RichText::new(tr("A large project can take a few seconds in the browser."))
-                    .size(11.5)
-                    .color(crate::ui::theme::MUTED()),
-            );
-        });
-        self.files.web_opening_shown = self.files.web_opening_shown.saturating_add(1);
-        ctx.request_repaint();
-    }
-
     pub(super) fn support_window(&mut self, ctx: &egui::Context) {
         if !self.help.support_open {
             return;
         }
         let mut open = true;
-        let text = self.support_text();
+        let text = support_text(&self.work.doc, &self.model3d.surface);
         dialog::tool_window(ctx, tr("Details for Support"), "support", &mut open).resizable(true).default_width(520.0).show(ctx, |ui| {
             let mut shown = text.as_str();
             ui.add(egui::TextEdit::multiline(&mut shown).desired_width(f32::INFINITY).desired_rows(14).font(egui::TextStyle::Monospace));
@@ -134,4 +107,35 @@ impl App {
         });
         self.help.support_open = open;
     }
+}
+
+/// The details, plain text. The start-up log says how the window was opened.
+pub(super) fn support_text(doc: &Doc, surface: &SurfaceState) -> String {
+    let moves: usize = doc.toolpaths.iter().map(|t| t.moves.len()).sum();
+    let seconds = |s: Option<f32>| s.map_or("-".to_string(), |s| format!("{s:.1} s"));
+    let log: Vec<String> =
+        crate::ui::startup::previous_log().lines().filter(|l| !l.starts_with("Message box")).map(str::to_string).collect();
+    let mut out = format!(
+        "Burin {}\n{}\n3D quality: {}\nLast picture: {}\nWhole preview: {}\nJob: {} x {} x {} {:?}, {} shapes, {} toolpaths, {} moves, resolution {}\n",
+        env!("CARGO_PKG_VERSION"),
+        crate::ui::startup::system_line(),
+        surface.quality.name(),
+        seconds(surface.picture_seconds),
+        seconds(surface.preview_seconds),
+        doc.job.width,
+        doc.job.height,
+        doc.job.thickness,
+        doc.job.units,
+        doc.vectors.len(),
+        doc.toolpaths.len(),
+        moves,
+        doc.job.resolution,
+    );
+    out.push_str("Last start:\n");
+    for line in log {
+        out.push_str("  ");
+        out.push_str(&line);
+        out.push('\n');
+    }
+    out
 }

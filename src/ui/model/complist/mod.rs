@@ -3,6 +3,7 @@
 use crate::i18n::tr;
 use crate::model3d::levels;
 use crate::ui::app::{App, Model3d, Work};
+use crate::ui::faces;
 use crate::ui::icons::Icon;
 use crate::ui::model::modeltools::{bake_component, boundary_around_component};
 use crate::ui::model::relief_import::read_model_again;
@@ -77,8 +78,8 @@ impl App {
                 self.drawing.open_shape_form(&self.work, &mut self.layout, Some(i));
             }
             Some(Wanted::Copy(i)) => self.model3d.copy_component(&mut self.work, i),
-            Some(Wanted::OtherFace(i)) => self.copy_component_to_other_face(i),
-            Some(Wanted::Face(i, only)) => self.put_component_on_face(i, only),
+            Some(Wanted::OtherFace(i)) => faces::copy_component_to_other_face(&mut self.work, i),
+            Some(Wanted::Face(i, only)) => faces::put_component_on_face(&mut self.work, i, only),
             Some(Wanted::Reread(i)) => read_model_again(&mut self.work, i),
             Some(Wanted::Below(i)) => {
                 self.work.selection.component = Some(i);

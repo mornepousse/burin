@@ -178,7 +178,7 @@ impl App {
                 }
                 let vars_open = self.shape_windows.variables_form.is_some();
                 if icon_button(ui, Icon::Variables, crate::i18n::tr("Document Variables..."), true, vars_open).clicked() {
-                    self.open_variables();
+                    self.shape_windows.open_variables(&self.work.doc);
                 }
                 if !self.work.doc.constraints.is_empty() {
                     // The count opens the list of the rules.

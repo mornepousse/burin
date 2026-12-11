@@ -5,11 +5,12 @@ use crate::i18n::tr;
 use crate::ui::app::*;
 use crate::ui::drawing::guides;
 use crate::ui::keys::Action;
+use crate::ui::keys::Keys;
 use egui::Ui;
 
 impl App {
     pub(super) fn view_menu(&mut self, ui: &mut Ui) {
-        self.view_choice_items(ui);
+        view_choice_items(&mut self.layout, &self.help.keys, ui);
         ui.separator();
         self.view_sheet_items(ui);
         ui.separator();
@@ -21,19 +22,6 @@ impl App {
         }
         ui.separator();
         self.view_tiling_items(ui);
-    }
-
-    /// The 2D view or the 3D view.
-    fn view_choice_items(&mut self, ui: &mut Ui) {
-        let keys = self.help.keys;
-        if ui.selectable_label(!self.layout.view3d, tr("2D View")).on_hover_text(keys.text(Action::View2d)).clicked() {
-            self.layout.view3d = false;
-            ui.close();
-        }
-        if ui.selectable_label(self.layout.view3d, tr("3D View")).on_hover_text(keys.text(Action::View3d)).clicked() {
-            self.layout.view3d = true;
-            ui.close();
-        }
     }
 
     /// The sheet: zoom, grid, what is shown on it, and the guide lines.
@@ -123,5 +111,18 @@ impl App {
             self.layout.tiled = None;
             self.drawing.view2d.auto_fit = true;
         }
+    }
+}
+
+/// The 2D view or the 3D view.
+fn view_choice_items(layout: &mut WindowLayout, keys: &Keys, ui: &mut Ui) {
+    let keys = keys;
+    if ui.selectable_label(!layout.view3d, tr("2D View")).on_hover_text(keys.text(Action::View2d)).clicked() {
+        layout.view3d = false;
+        ui.close();
+    }
+    if ui.selectable_label(layout.view3d, tr("3D View")).on_hover_text(keys.text(Action::View3d)).clicked() {
+        layout.view3d = true;
+        ui.close();
     }
 }

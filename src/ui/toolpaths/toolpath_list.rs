@@ -21,16 +21,16 @@ impl App {
         let on_left = self.layout.persona == Persona::Machining;
         if !self.machining.right_open {
             if !on_left {
-                self.collapsed_strip(ui, false);
+                self.layout.collapsed_strip(&mut self.drawing, &mut self.machining, ui, false);
             }
             return None;
         }
-        let wide = self.panel_width(PanelSide::Right, ui.ctx().content_rect().width());
+        let wide = self.layout.panel_width(&self.drawing, &self.machining, PanelSide::Right, ui.ctx().content_rect().width());
         let panel = if on_left { egui::Panel::left("toolpaths-left") } else { egui::Panel::right("right") };
         let panel = panel.exact_size(wide).resizable(false).frame(Frame::new().fill(PANEL())).show(ui, |ui| {
             let whole = ui.max_rect();
             let header = Rect::from_min_size(whole.min, vec2(whole.width(), 22.0));
-            self.panel_header(ui, header, crate::i18n::tr("Toolpaths"), false);
+            self.layout.panel_header(&mut self.drawing, &mut self.machining, ui, header, crate::i18n::tr("Toolpaths"), false);
             let body = Rect::from_min_max(pos2(whole.left(), header.bottom()), whole.max);
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(body));
             match self.machining.right.clone() {

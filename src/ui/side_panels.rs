@@ -106,16 +106,16 @@ impl SidePanels {
     }
 }
 
-impl App {
+impl WindowLayout {
     /// How wide a side panel is now: as wide as it was left, or wider while what it shows needs more.
-    pub(super) fn panel_width(&self, side: PanelSide, window: f32) -> f32 {
-        self.allowed_width(side, window, self.layout.side_panels.chosen(side))
+    pub(super) fn panel_width(&self, drawing: &DrawingBoard, machining: &Machining, side: PanelSide, window: f32) -> f32 {
+        self.allowed_width(drawing, machining, side, window, self.side_panels.chosen(side))
     }
 
     /// `wanted` kept between the narrowest what shows can do with and the widest the window leaves.
-    fn allowed_width(&self, side: PanelSide, window: f32, wanted: f32) -> f32 {
-        let narrowest = self.narrowest(side);
-        let widest = (window - RAIL_W - self.other_panel(side) - VIEW_ROOM).clamp(narrowest, WIDEST);
+    fn allowed_width(&self, drawing: &DrawingBoard, machining: &Machining, side: PanelSide, window: f32, wanted: f32) -> f32 {
+        let narrowest = self.narrowest(drawing, side);
+        let widest = (window - RAIL_W - self.other_panel(machining, side) - VIEW_ROOM).clamp(narrowest, WIDEST);
         // A width kept by hand in the settings may be no number at all.
         if wanted.is_finite() {
             wanted.clamp(narrowest, widest)
@@ -125,54 +125,54 @@ impl App {
     }
 
     /// The room the panel on the other side takes, as it was left.
-    fn other_panel(&self, side: PanelSide) -> f32 {
-        match (side, self.layout.persona) {
-            (PanelSide::Left, Persona::Both) if self.machining.right_open => self.layout.side_panels.chosen(PanelSide::Right),
-            (PanelSide::Right, Persona::Both) if self.layout.left_open => self.layout.side_panels.chosen(PanelSide::Left),
+    fn other_panel(&self, machining: &Machining, side: PanelSide) -> f32 {
+        match (side, self.persona) {
+            (PanelSide::Left, Persona::Both) if machining.right_open => self.side_panels.chosen(PanelSide::Right),
+            (PanelSide::Right, Persona::Both) if self.left_open => self.side_panels.chosen(PanelSide::Left),
             _ => 0.0,
         }
     }
 
     /// The narrowest a panel may be with what it shows now: the drawing tools take little room,
     /// a form takes more.
-    fn narrowest(&self, side: PanelSide) -> f32 {
+    fn narrowest(&self, drawing: &DrawingBoard, side: PanelSide) -> f32 {
         match side {
-            PanelSide::Left if self.only_drawing_tools() => TOOLS_NARROWEST,
+            PanelSide::Left if self.only_drawing_tools(drawing) => TOOLS_NARROWEST,
             PanelSide::Left => LEFT_NARROWEST,
             PanelSide::Right => RIGHT_NARROWEST,
         }
     }
 
     /// Whether the left panel shows the drawing tools alone: no form, and no tool with a panel of its own.
-    fn only_drawing_tools(&self) -> bool {
-        let tool_panel = matches!(self.drawing.tool, Tool2::Measure | Tool2::Pencil | Tool2::Nodes) && self.layout.drawing_here();
-        self.layout.left_tab == LeftTab::Drawing && matches!(self.drawing.left, LeftForm::None) && !tool_panel
+    fn only_drawing_tools(&self, drawing: &DrawingBoard) -> bool {
+        let tool_panel = matches!(drawing.tool, Tool2::Measure | Tool2::Pencil | Tool2::Nodes) && self.drawing_here();
+        self.left_tab == LeftTab::Drawing && matches!(drawing.left, LeftForm::None) && !tool_panel
     }
 
     /// The edge of a panel, dragged to change its width; a double click gives the usual one back.
     /// `panel` is where the panel is. Shown after the view, which would take the pointer otherwise.
-    pub(super) fn panel_edge(&mut self, ui: &mut Ui, side: PanelSide, panel: Rect) {
+    pub(super) fn panel_edge(&mut self, drawing: &DrawingBoard, machining: &Machining, ui: &mut Ui, side: PanelSide, panel: Rect) {
         let window = ui.max_rect().width();
         // Dragged to the right, a panel at the left gets wider and one at the right narrower.
-        let at_left = side == PanelSide::Left || self.layout.persona == Persona::Machining;
+        let at_left = side == PanelSide::Left || self.persona == Persona::Machining;
         let (x, way) = if at_left { (panel.right(), 1.0) } else { (panel.left(), -1.0) };
         let grip = Rect::from_min_max(pos2(x - 3.0, panel.top()), pos2(x + 4.0, panel.bottom()));
         let resp = ui.interact(grip, ui.make_persistent_id(("panel-edge", side.edge_name())), Sense::click_and_drag());
         label_widget(&resp, side.edge_name());
         if resp.drag_started() {
-            self.layout.side_panels.dragging = Some((side, panel.width()));
+            self.side_panels.dragging = Some((side, panel.width()));
         }
-        if let Some((_, from)) = self.layout.side_panels.dragging.filter(|(s, _)| *s == side && resp.dragged()) {
+        if let Some((_, from)) = self.side_panels.dragging.filter(|(s, _)| *s == side && resp.dragged()) {
             let moved = ui.input(|i| i.pointer.latest_pos().zip(i.pointer.press_origin()).map_or(0.0, |(at, start)| at.x - start.x));
-            let width = self.allowed_width(side, window, from + moved * way);
-            self.layout.side_panels.choose(side, width);
+            let width = self.allowed_width(drawing, machining, side, window, from + moved * way);
+            self.side_panels.choose(side, width);
         }
-        if resp.drag_stopped() && self.layout.side_panels.dragging.take().is_some() {
-            self.layout.side_panels.keep();
+        if resp.drag_stopped() && self.side_panels.dragging.take().is_some() {
+            self.side_panels.keep();
         }
         if resp.double_clicked() {
-            self.layout.side_panels.choose(side, Widths::default().of(side));
-            self.layout.side_panels.keep();
+            self.side_panels.choose(side, Widths::default().of(side));
+            self.side_panels.keep();
         }
         paint_edge(ui, x, &resp, panel);
         resp.on_hover_and_drag_cursor(egui::CursorIcon::ResizeHorizontal)

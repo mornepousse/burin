@@ -4,6 +4,38 @@ use crate::geom::Path;
 use crate::ui::theme::TEXT;
 use crate::ui::*;
 
+impl ProjectFiles {
+    pub(crate) fn dialog_save(&mut self, work: &mut Work, save_as: bool) {
+        let target = match (&work.path, save_as) {
+            (Some(p), false) => Some(p.clone()),
+            _ => crate::platform::FileDialog::new()
+                .add_filter(crate::i18n::tr("Burin project"), &["burin"])
+                .set_file_name("project.burin")
+                .save_file(),
+        };
+        if let Some(path) = target {
+            if let Err(e) = self.save_to(work, path) {
+                work.notices.message = Some(e);
+            }
+        }
+    }
+
+    /// Saves under the next number. A project with no file yet is named first.
+    pub(in crate::ui) fn increment_and_save(&mut self, work: &mut Work) {
+        match work.path.clone() {
+            Some(path) => match incremented(&path) {
+                Some(next) => {
+                    if let Err(why) = self.save_to(work, next) {
+                        work.notices.message = Some(why);
+                    }
+                }
+                None => self.dialog_save(work, true),
+            },
+            None => self.dialog_save(work, true),
+        }
+    }
+}
+
 impl App {
     /// Goes on with this, asking first if unsaved work would be lost.
     pub(crate) fn leave_for(&mut self, leave: Leave) {
@@ -76,7 +108,7 @@ impl App {
         } else if save || drop_it {
             self.files.leave = None;
             if save {
-                self.dialog_save(false);
+                self.files.dialog_save(&mut self.work, false);
                 // Its file window was closed without choosing, or it couldn't be written.
                 if self.work.dirty {
                     return;
@@ -109,39 +141,44 @@ impl App {
             }
         }
     }
+}
 
-    pub(crate) fn dialog_save(&mut self, save_as: bool) {
-        let target = match (&self.work.path, save_as) {
-            (Some(p), false) => Some(p.clone()),
-            _ => crate::platform::FileDialog::new()
-                .add_filter(crate::i18n::tr("Burin project"), &["burin"])
-                .set_file_name("project.burin")
-                .save_file(),
-        };
-        if let Some(path) = target {
-            if let Err(e) = self.save_to(path) {
-                self.work.notices.message = Some(e);
-            }
+pub(crate) fn dialog_export(work: &mut Work) {
+    let paths = if work.selection.shapes.is_empty() {
+        work.doc.vectors.iter().filter(|v| !v.construction).flat_map(|v| v.paths.iter().cloned()).collect::<Vec<Path>>()
+    } else {
+        work.selected_paths()
+    };
+    if paths.is_empty() {
+        work.notices.status = crate::i18n::tr("There are no shapes to export.").into();
+        return;
+    }
+    if let Some(path) =
+        crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Drawing"), &["dxf"]).set_file_name("shapes.dxf").save_file()
+    {
+        match crate::platform::write(&path, crate::export::dxf_text(&paths)) {
+            Ok(()) => work.notices.status = tf!("Exported {}", path.display()),
+            Err(e) => work.notices.message = Some(tf!("Could not write {}: {e}", path.display())),
         }
     }
+}
 
-    pub(crate) fn dialog_export(&mut self) {
-        let paths = if self.work.selection.shapes.is_empty() {
-            self.work.doc.vectors.iter().filter(|v| !v.construction).flat_map(|v| v.paths.iter().cloned()).collect::<Vec<Path>>()
-        } else {
-            self.work.selected_paths()
-        };
-        if paths.is_empty() {
-            self.work.notices.status = crate::i18n::tr("There are no shapes to export.").into();
-            return;
+/// The next name of a numbered project: a number after a hyphen, an underscore or a space goes up by
+/// one, with no zeros kept in front, and any other name gets `_1`. Taken names are passed over, up to
+/// a hundred of them. After that it gives up, and the project is named by hand.
+pub(in crate::ui) fn incremented(path: &std::path::Path) -> Option<std::path::PathBuf> {
+    let stem = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    let digits = stem.chars().rev().take_while(char::is_ascii_digit).count();
+    let (head, number) = stem.split_at(stem.len() - digits);
+    let numbered = digits > 0 && head.chars().count() >= 2 && head.ends_with(|c: char| c == '-' || c == '_' || c.is_whitespace());
+    let (head, mut n) = if numbered { (head.to_string(), number.parse::<u64>().unwrap_or(0) + 1) } else { (format!("{stem}_"), 1) };
+    let extension = path.extension().map_or_else(|| "burin".to_string(), |e| e.to_string_lossy().into_owned());
+    for _ in 0..=100 {
+        let next = path.with_file_name(format!("{head}{n}.{extension}"));
+        if !next.exists() {
+            return Some(next);
         }
-        if let Some(path) =
-            crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Drawing"), &["dxf"]).set_file_name("shapes.dxf").save_file()
-        {
-            match crate::platform::write(&path, crate::export::dxf_text(&paths)) {
-                Ok(()) => self.work.notices.status = tf!("Exported {}", path.display()),
-                Err(e) => self.work.notices.message = Some(tf!("Could not write {}: {e}", path.display())),
-            }
-        }
+        n += 1;
     }
+    None
 }

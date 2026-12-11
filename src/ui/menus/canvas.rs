@@ -5,6 +5,7 @@ use crate::i18n::tr;
 use crate::ui::app::*;
 use crate::ui::drawing::draw_forms;
 use crate::ui::drawing::edit::text_to_curves;
+use crate::ui::faces;
 use crate::ui::icons::Icon;
 use crate::ui::keys::Action;
 use egui::Ui;
@@ -69,7 +70,7 @@ impl App {
             convert = entry(ui, "Convert Text to Curves", true, None);
         }
         if to_other {
-            self.copy_to_other_face();
+            faces::copy_to_other_face(&mut self.work);
         }
         if convert {
             text_to_curves::text_to_curves(&mut self.work);

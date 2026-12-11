@@ -64,27 +64,26 @@ pub(crate) fn write(data: &Path, doc: &Doc, project: Option<&Path>) -> Result<()
         .map_err(|e| e.to_string())
 }
 
-impl App {
+impl ProjectFiles {
     /// Called every frame: keeps the copy up to date, on another thread, and clears it once saved.
-    pub(crate) fn keep_recovery(&mut self) {
-        let Some(data) = self.files.data_dir.clone() else { return };
+    pub(crate) fn keep_recovery(&mut self, work: &Work, model3d: &Model3d) {
+        let Some(data) = self.data_dir.clone() else { return };
         // Waiting on an answer about the last copy: it mustn't be overwritten yet.
-        if self.files.unsaved.found.is_some() || self.files.unsaved.left {
+        if self.unsaved.found.is_some() || self.unsaved.left {
             return;
         }
-        if !self.work.has_unsaved_work() {
-            if self.files.unsaved.written {
+        if !work.has_unsaved_work() {
+            if self.unsaved.written {
                 remove(&data);
-                self.files.unsaved.written = false;
+                self.unsaved.written = false;
             }
             return;
         }
-        let due = self.files.unsaved.at.get_or_insert_with(Instant::now).elapsed().as_secs()
-            >= self.files.unsaved.every.unwrap_or(COPY_EVERY_SECONDS);
+        let due = self.unsaved.at.get_or_insert_with(Instant::now).elapsed().as_secs() >= self.unsaved.every.unwrap_or(COPY_EVERY_SECONDS);
         if due && !WRITING_COPY.swap(true, Ordering::Relaxed) {
-            self.files.unsaved.at = Some(Instant::now());
-            self.files.unsaved.written = true;
-            let (doc, project) = (self.work.doc.clone(), self.work.path.clone());
+            self.unsaved.at = Some(Instant::now());
+            self.unsaved.written = true;
+            let (doc, project) = (work.doc.clone(), work.path.clone());
             let run = move || {
                 if let Err(e) = write(&data, &doc, project.as_deref()) {
                     crate::ui::settings::tell(
@@ -94,14 +93,16 @@ impl App {
                 }
                 WRITING_COPY.store(false, Ordering::Relaxed);
             };
-            if self.model3d.surface.in_background {
+            if model3d.surface.in_background {
                 crate::platform::spawn(run);
             } else {
                 run();
             }
         }
     }
+}
 
+impl App {
     /// Back to where the work was: unsaved, and still under its own file's name.
     pub(crate) fn restore_recovery(&mut self, found: &Found) -> Result<(), String> {
         let text = crate::platform::read_to_string(&found.file).map_err(|e| e.to_string())?;

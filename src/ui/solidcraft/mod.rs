@@ -15,6 +15,7 @@ use serde_json::{json, Value};
 pub(super) use installed::{command_line, program, write_design};
 
 mod curve;
+pub(super) mod design;
 mod edge_net;
 mod installed;
 mod pieces;

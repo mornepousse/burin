@@ -1,9 +1,7 @@
 //! The Edit menu and its sub menus, and the selections only it makes.
 
 use super::entry;
-use crate::geom::{self, Path};
 use crate::i18n::tr;
-use crate::project::{Units, Vector};
 use crate::ui::app::*;
 use crate::ui::drawing::bulk;
 use crate::ui::drawing::edit::arranging;
@@ -11,7 +9,9 @@ use crate::ui::drawing::edit::text_to_curves;
 use crate::ui::drawing::selection_edit;
 use crate::ui::drawing::selection_edit::groups;
 use crate::ui::drawing::types::Edge;
+use crate::ui::faces;
 use crate::ui::keys::Action;
+use crate::ui::keys::Keys;
 use egui::Ui;
 
 impl App {
@@ -19,7 +19,7 @@ impl App {
         let some = !self.work.selection.shapes.is_empty();
         self.edit_clipboard_items(ui, some);
         ui.separator();
-        ui.menu_button(tr("Selection"), |ui| self.selection_menu(ui, some));
+        ui.menu_button(tr("Selection"), |ui| selection_menu(&mut self.work, &self.help.keys, ui, some));
         ui.menu_button(tr("Align Selected Objects"), |ui| self.align_menu(ui, some));
         ui.separator();
         self.edit_group_items(ui);
@@ -54,34 +54,6 @@ impl App {
         if entry(ui, "Delete", some, Some(keys.text(Action::Delete))) {
             self.work.delete_selected();
         }
-    }
-
-    /// The Selection sub menu.
-    fn selection_menu(&mut self, ui: &mut Ui, some: bool) {
-        let keys = self.help.keys;
-        if entry(ui, "Select All", true, Some(keys.text(Action::SelectAll))) {
-            self.work.select_all();
-        }
-        if entry(ui, "Select All Open Vectors", true, None) {
-            self.select_open();
-        }
-        if entry(ui, "Select All Duplicate Vectors", true, None) {
-            self.select_duplicates();
-        }
-        let adding = ui.input(|i| i.modifiers.shift);
-        if entry(ui, "Select All Vectors On Current Layer", true, None) {
-            self.select_on_active_layer(adding);
-        }
-        if entry(ui, "Select Similar", some, Some(keys.text(Action::SelectSimilar))) {
-            let tol = self.work.doc.job.similar_tolerance();
-            bulk::select_similar(&mut self.work, tol);
-        }
-        if entry(ui, "Unselect All", some, None) {
-            self.work.selection.shapes.clear();
-            self.work.selection.handles_on = None;
-        }
-        ui.add_enabled(false, egui::Button::new(tr("Vector Selector...")))
-            .on_disabled_hover_text(tr("It opens from the Selector button of a toolpath's form."));
     }
 
     /// The Align Selected Objects sub menu.
@@ -203,10 +175,10 @@ impl App {
             self.work.doc.job.two_sided,
             Some(format!("\n{}", tr("What is on the top goes to the bottom, and the other way round."))),
         ) {
-            self.swap_faces();
+            faces::swap_faces(&mut self.work, &mut self.model3d);
         }
         if entry(ui, "Copy to the other face", self.work.doc.job.two_sided && some, None) {
-            self.copy_to_other_face();
+            faces::copy_to_other_face(&mut self.work);
         }
         if entry(ui, "Move X/Y Zero...", true, None) {
             self.drawing.start_xform(&self.work, &mut self.layout, Xform::Move);
@@ -223,7 +195,7 @@ impl App {
         }
         let variables = ui.push_id(crate::formula::DOCUMENT_VARIABLES_COMMAND, |ui| entry(ui, "Document Variables...", true, None)).inner;
         if variables {
-            self.open_variables();
+            self.shape_windows.open_variables(&self.work.doc);
         }
         if entry(ui, "Copy with Variables", !self.work.selection.shapes.is_empty(), None) {
             self.shape_windows.open_var_copy(&mut self.work);
@@ -237,76 +209,32 @@ impl App {
             self.help.prefs.open = true;
         }
     }
+}
 
-    pub(in crate::ui) fn can_be_selected(&self, v: &Vector) -> bool {
-        self.work.doc.sight().can_pick(v)
+/// The Selection sub menu.
+fn selection_menu(work: &mut Work, keys: &Keys, ui: &mut Ui, some: bool) {
+    let keys = keys;
+    if entry(ui, "Select All", true, Some(keys.text(Action::SelectAll))) {
+        work.select_all();
     }
-
-    /// Open lines, and closed ones with next to no area, which have nothing inside to cut. Groups
-    /// and text don't count, nor layers that are hidden or locked.
-    pub(super) fn select_open(&mut self) {
-        let is_open = |p: &Path| !p.closed || geom::area_of(p) < if p.pts.len() == 2 { 1e-6 } else { 1e-9 };
-        self.work.selection.shapes = self
-            .work
-            .doc
-            .vectors
-            .iter()
-            .filter(|v| self.can_be_selected(v) && !v.is_group() && !v.prim.is_words())
-            .filter(|v| v.paths.iter().any(is_open))
-            .map(|v| v.id)
-            .collect();
-        self.work.selection.handles_on = None;
-        if self.work.selection.shapes.is_empty() {
-            self.work.notices.status = tr("No open vectors in design").into();
-        }
+    if entry(ui, "Select All Open Vectors", true, None) {
+        bulk::select_open(work);
     }
-
-    /// What's on the active layer, unless that's hidden or locked. With Shift, it adds to the selection.
-    pub(super) fn select_on_active_layer(&mut self, adding: bool) {
-        if !adding {
-            self.work.selection.shapes.clear();
-        }
-        let layer = self.work.doc.active_layer;
-        let found: Vec<u64> = self
-            .work
-            .doc
-            .vectors
-            .iter()
-            .filter(|v| v.layer == layer && self.can_be_selected(v) && !self.work.selection.shapes.contains(&v.id))
-            .map(|v| v.id)
-            .collect();
-        self.work.selection.shapes.extend(found);
-        self.work.selection.handles_on = None;
+    if entry(ui, "Select All Duplicate Vectors", true, None) {
+        bulk::select_duplicates(work);
     }
-
-    /// Shapes that lie on another one. Groups and text don't count, nor layers that are hidden or locked.
-    /// The first of each stays out, so deleting the selection leaves it.
-    pub(super) fn select_duplicates(&mut self) {
-        let tol = if self.work.doc.job.units == Units::Mm { 0.05 } else { 0.0019685 };
-        let shapes: Vec<&Vector> = self
-            .work
-            .doc
-            .vectors
-            .iter()
-            .filter(|v| self.work.doc.sight().can_pick(v))
-            .filter(|v| !v.is_group() && !v.prim.is_words())
-            .collect();
-        let mut found = Vec::new();
-        for (i, v) in shapes.iter().enumerate() {
-            let same = shapes[..i].iter().any(|w| {
-                !found.contains(&w.id)
-                    && v.paths.len() == w.paths.len()
-                    && !v.paths.is_empty()
-                    && v.paths.iter().zip(&w.paths).all(|(a, b)| geom::same_line(a, b, tol))
-            });
-            if same {
-                found.push(v.id);
-            }
-        }
-        if found.is_empty() {
-            self.work.notices.status = tr("No duplicate vectors in design").into();
-        }
-        self.work.selection.shapes = found;
-        self.work.selection.handles_on = None;
+    let adding = ui.input(|i| i.modifiers.shift);
+    if entry(ui, "Select All Vectors On Current Layer", true, None) {
+        bulk::select_on_active_layer(work, adding);
     }
+    if entry(ui, "Select Similar", some, Some(keys.text(Action::SelectSimilar))) {
+        let tol = work.doc.job.similar_tolerance();
+        bulk::select_similar(work, tol);
+    }
+    if entry(ui, "Unselect All", some, None) {
+        work.selection.shapes.clear();
+        work.selection.handles_on = None;
+    }
+    ui.add_enabled(false, egui::Button::new(tr("Vector Selector...")))
+        .on_disabled_hover_text(tr("It opens from the Selector button of a toolpath's form."));
 }

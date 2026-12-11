@@ -10,8 +10,9 @@
 
 use crate::formula::Variable;
 use crate::i18n::tr;
+use crate::project::Doc;
 use crate::project::{docvars_text, read_docvars, variables_problem, DOCVARS_EXTENSION};
-use crate::ui::app::App;
+use crate::ui::app::{App, Notices, ShapeWindows};
 use crate::ui::dialog;
 
 #[cfg(test)]
@@ -23,12 +24,13 @@ pub(super) struct VariablesForm {
     rows: Vec<(String, f64)>,
 }
 
-impl App {
-    pub(super) fn open_variables(&mut self) {
-        self.shape_windows.variables_form =
-            Some(VariablesForm { rows: self.work.doc.variables.iter().map(|v| (v.name.clone(), v.value)).collect() });
+impl ShapeWindows {
+    pub(super) fn open_variables(&mut self, doc: &Doc) {
+        self.variables_form = Some(VariablesForm { rows: doc.variables.iter().map(|v| (v.name.clone(), v.value)).collect() });
     }
+}
 
+impl App {
     /// Keeps the variables, and works out again the depths that use them. Returns the names of the
     /// toolpaths whose depths changed, which need recalculating.
     pub(super) fn set_variables(&mut self, variables: Vec<Variable>) -> Result<Vec<String>, String> {
@@ -87,10 +89,10 @@ impl App {
                     form.rows.push((format!("v{n}"), 0.0));
                 }
                 if ui.button(tr("Import Variables ...")).clicked() {
-                    self.import_variables(&mut form.rows);
+                    import_variables(&mut self.work.notices, &mut form.rows);
                 }
                 if ui.add_enabled(!form.rows.is_empty(), egui::Button::new(tr("Export Variables ..."))).clicked() {
-                    self.export_variables(&form.rows);
+                    export_variables(&mut self.work.notices, &form.rows);
                 }
             });
             ui.add_space(6.0);
@@ -107,36 +109,6 @@ impl App {
             self.apply_variables_form(form);
         } else if open && !cancel {
             self.shape_windows.variables_form = Some(form);
-        }
-    }
-
-    /// Reads variables from a file the person chooses into the rows of the window.
-    fn import_variables(&mut self, rows: &mut Vec<(String, f64)>) {
-        if let Some(path) = crate::platform::FileDialog::new().add_filter(tr("Document Variables"), &[DOCVARS_EXTENSION]).pick_file() {
-            match crate::platform::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| read_docvars(&t, rows)) {
-                Ok(0) => {}
-                Ok(skipped) => {
-                    self.work.notices.message = Some(tn!(
-                        skipped,
-                        "{} variable in the file was left out: a name must start with a letter, then use letters, digits or _.",
-                        "{} variables in the file were left out: a name must start with a letter, then use letters, digits or _.",
-                        skipped
-                    ))
-                }
-                Err(why) => self.work.notices.message = Some(tf!("Could not read {}: {}", path.display(), why)),
-            }
-        }
-    }
-
-    /// Writes the rows of the window to a file the person chooses.
-    fn export_variables(&mut self, rows: &[(String, f64)]) {
-        let name = format!("{}.{DOCVARS_EXTENSION}", tr("Variables"));
-        if let Some(path) =
-            crate::platform::FileDialog::new().add_filter(tr("Document Variables"), &[DOCVARS_EXTENSION]).set_file_name(name).save_file()
-        {
-            if let Err(e) = crate::platform::write(&path, docvars_text(rows)) {
-                self.work.notices.message = Some(tf!("Could not write {}: {e}", path.display()));
-            }
         }
     }
 
@@ -179,5 +151,35 @@ fn variable_rows(ui: &mut egui::Ui, rows: &mut Vec<(String, f64)>) {
     });
     if let Some(i) = remove {
         rows.remove(i);
+    }
+}
+
+/// Reads variables from a file the person chooses into the rows of the window.
+fn import_variables(notices: &mut Notices, rows: &mut Vec<(String, f64)>) {
+    if let Some(path) = crate::platform::FileDialog::new().add_filter(tr("Document Variables"), &[DOCVARS_EXTENSION]).pick_file() {
+        match crate::platform::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| read_docvars(&t, rows)) {
+            Ok(0) => {}
+            Ok(skipped) => {
+                notices.message = Some(tn!(
+                    skipped,
+                    "{} variable in the file was left out: a name must start with a letter, then use letters, digits or _.",
+                    "{} variables in the file were left out: a name must start with a letter, then use letters, digits or _.",
+                    skipped
+                ))
+            }
+            Err(why) => notices.message = Some(tf!("Could not read {}: {}", path.display(), why)),
+        }
+    }
+}
+
+/// Writes the rows of the window to a file the person chooses.
+fn export_variables(notices: &mut Notices, rows: &[(String, f64)]) {
+    let name = format!("{}.{DOCVARS_EXTENSION}", tr("Variables"));
+    if let Some(path) =
+        crate::platform::FileDialog::new().add_filter(tr("Document Variables"), &[DOCVARS_EXTENSION]).set_file_name(name).save_file()
+    {
+        if let Err(e) = crate::platform::write(&path, docvars_text(rows)) {
+            notices.message = Some(tf!("Could not write {}: {e}", path.display()));
+        }
     }
 }

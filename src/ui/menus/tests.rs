@@ -1,11 +1,11 @@
 //! Tests of the menus' own commands: the next file number, the selections, the exports.
 
-use super::file::incremented;
 use crate::export::{grey_picture, stl_bytes};
 use crate::geom::{self, rect, Path};
 use crate::project::{Layer, Prim, Units};
 use crate::ui::app::*;
 use crate::ui::drawing::types::Edge;
+use crate::ui::files::file_actions::incremented;
 use std::path::Path as FilePath;
 
 fn app_with(paths: Vec<Vec<Path>>) -> App {

@@ -6,6 +6,7 @@ use crate::cam::toolpath::OpKind;
 use crate::i18n::tr;
 use crate::ui::app::*;
 use crate::ui::keys::Action;
+use crate::ui::keys::Keys;
 use crate::ui::theme;
 use egui::{Align2, Key, RichText};
 
@@ -82,15 +83,39 @@ fn matching(query: &str) -> Vec<(Command, String)> {
     found.into_iter().map(|(_, c, n)| (c, n)).collect()
 }
 
+impl PaletteState {
+    /// The keys of the command search: Up and Down move the chosen line among the `found` shown.
+    /// Returns whether Enter and Escape were pressed.
+    fn palette_keys(&mut self, ctx: &egui::Context, found: usize) -> (bool, bool) {
+        let (up, down, enter, escape) = ctx.input_mut(|i| {
+            (
+                i.consume_key(egui::Modifiers::NONE, Key::ArrowUp),
+                i.consume_key(egui::Modifiers::NONE, Key::ArrowDown),
+                i.consume_key(egui::Modifiers::NONE, Key::Enter),
+                i.consume_key(egui::Modifiers::NONE, Key::Escape),
+            )
+        });
+        let last = found.min(MOST_LINES_SHOWN).saturating_sub(1);
+        if down {
+            self.pick = (self.pick + 1).min(last);
+        }
+        if up {
+            self.pick = self.pick.saturating_sub(1);
+        }
+        self.pick = self.pick.min(last);
+        (enter, escape)
+    }
+}
+
 impl App {
     fn run_command(&mut self, command: Command) {
         match command {
             Command::Act(action) => self.help.palette.action = Some(action),
             Command::Toolpath(kind) => {
-                self.set_persona(Persona::Machining);
+                self.layout.set_persona(&mut self.drawing, &mut self.machining, Persona::Machining);
                 self.start_op(kind);
             }
-            Command::Workspace(p) => self.set_persona(p),
+            Command::Workspace(p) => self.layout.set_persona(&mut self.drawing, &mut self.machining, p),
             Command::Preview => {
                 self.machining.right = RightMode::Preview;
                 self.machining.right_open = true;
@@ -119,7 +144,7 @@ impl App {
             return;
         }
         let found = matching(&self.help.palette.query);
-        let (enter, escape) = self.palette_keys(ctx, found.len());
+        let (enter, escape) = self.help.palette.palette_keys(ctx, found.len());
         let mut chosen = if enter { found.get(self.help.palette.pick).map(|f| f.0) } else { None };
         let top = ctx.content_rect().top() + 70.0;
         egui::Window::new(tr("Find a command"))
@@ -130,7 +155,7 @@ impl App {
             .fixed_size([460.0, 0.0])
             .anchor(Align2::CENTER_TOP, [0.0, top])
             .show(ctx, |ui| {
-                if let Some(clicked) = self.palette_lines(ui, &found) {
+                if let Some(clicked) = palette_lines(&mut self.help, ui, &found) {
                     chosen = Some(clicked);
                 }
             });
@@ -141,72 +166,6 @@ impl App {
             self.help.palette.open = false;
             self.run_command(command);
         }
-    }
-
-    /// The keys of the command search: Up and Down move the chosen line among the `found` shown.
-    /// Returns whether Enter and Escape were pressed.
-    fn palette_keys(&mut self, ctx: &egui::Context, found: usize) -> (bool, bool) {
-        let (up, down, enter, escape) = ctx.input_mut(|i| {
-            (
-                i.consume_key(egui::Modifiers::NONE, Key::ArrowUp),
-                i.consume_key(egui::Modifiers::NONE, Key::ArrowDown),
-                i.consume_key(egui::Modifiers::NONE, Key::Enter),
-                i.consume_key(egui::Modifiers::NONE, Key::Escape),
-            )
-        });
-        let last = found.min(MOST_LINES_SHOWN).saturating_sub(1);
-        if down {
-            self.help.palette.pick = (self.help.palette.pick + 1).min(last);
-        }
-        if up {
-            self.help.palette.pick = self.help.palette.pick.saturating_sub(1);
-        }
-        self.help.palette.pick = self.help.palette.pick.min(last);
-        (enter, escape)
-    }
-
-    /// What the command search shows: the box typed in, then the commands found. Returns the
-    /// command clicked, if one was.
-    fn palette_lines(&mut self, ui: &mut egui::Ui, found: &[(Command, String)]) -> Option<Command> {
-        let mut clicked = None;
-        let field = ui
-            .add(egui::TextEdit::singleline(&mut self.help.palette.query).hint_text(tr("Find a command ...")).desired_width(f32::INFINITY));
-        field.request_focus();
-        if field.changed() {
-            self.help.palette.pick = 0;
-        }
-        ui.add_space(4.0);
-        if found.is_empty() {
-            ui.label(RichText::new(tr("Nothing has that name.")).color(theme::MUTED()));
-        }
-        for (i, (command, name)) in found.iter().take(MOST_LINES_SHOWN).enumerate() {
-            if self.palette_line(ui, *command, name, i == self.help.palette.pick).clicked() {
-                clicked = Some(*command);
-            }
-        }
-        ui.add_space(2.0);
-        ui.label(RichText::new(tr("Enter to do it, Escape to close.")).size(11.0).color(theme::FAINT()));
-        clicked
-    }
-
-    /// One command found: its name, and its key at the right when it has one.
-    fn palette_line(&self, ui: &mut egui::Ui, command: Command, name: &str, picked: bool) -> egui::Response {
-        let keys = self.help.keys;
-        let line = ui.horizontal(|ui| {
-            ui.set_width(ui.available_width());
-            let text = if picked { RichText::new(name).color(theme::TEXT()).strong() } else { RichText::new(name).color(theme::MUTED()) };
-            let r = ui.selectable_label(picked, text);
-            if let Command::Act(a) = command {
-                let key = keys.text(a);
-                if !key.is_empty() {
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.label(RichText::new(key).size(11.5).color(theme::FAINT()))
-                    });
-                }
-            }
-            r
-        });
-        line.inner
     }
 }
 
@@ -224,6 +183,50 @@ pub(super) fn plain(text: &str) -> String {
             c => c,
         })
         .collect()
+}
+
+/// One command found: its name, and its key at the right when it has one.
+fn palette_line(keys: &Keys, ui: &mut egui::Ui, command: Command, name: &str, picked: bool) -> egui::Response {
+    let keys = keys;
+    let line = ui.horizontal(|ui| {
+        ui.set_width(ui.available_width());
+        let text = if picked { RichText::new(name).color(theme::TEXT()).strong() } else { RichText::new(name).color(theme::MUTED()) };
+        let r = ui.selectable_label(picked, text);
+        if let Command::Act(a) = command {
+            let key = keys.text(a);
+            if !key.is_empty() {
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.label(RichText::new(key).size(11.5).color(theme::FAINT()))
+                });
+            }
+        }
+        r
+    });
+    line.inner
+}
+
+/// What the command search shows: the box typed in, then the commands found. Returns the
+/// command clicked, if one was.
+fn palette_lines(help: &mut HelpAndKeys, ui: &mut egui::Ui, found: &[(Command, String)]) -> Option<Command> {
+    let mut clicked = None;
+    let field =
+        ui.add(egui::TextEdit::singleline(&mut help.palette.query).hint_text(tr("Find a command ...")).desired_width(f32::INFINITY));
+    field.request_focus();
+    if field.changed() {
+        help.palette.pick = 0;
+    }
+    ui.add_space(4.0);
+    if found.is_empty() {
+        ui.label(RichText::new(tr("Nothing has that name.")).color(theme::MUTED()));
+    }
+    for (i, (command, name)) in found.iter().take(MOST_LINES_SHOWN).enumerate() {
+        if palette_line(&help.keys, ui, *command, name, i == help.palette.pick).clicked() {
+            clicked = Some(*command);
+        }
+    }
+    ui.add_space(2.0);
+    ui.label(RichText::new(tr("Enter to do it, Escape to close.")).size(11.0).color(theme::FAINT()));
+    clicked
 }
 
 #[cfg(test)]
