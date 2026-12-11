@@ -15,7 +15,7 @@ pub(crate) struct PassesDialog {
     pub list: Vec<f64>,
     pub selected: usize,
     pub depth: f64,
-    pub last_on: bool,
+    last_on: bool,
     pub last_thickness: f64,
     pub exact: bool,
     pub count: usize,

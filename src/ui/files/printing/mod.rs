@@ -125,7 +125,7 @@ impl ProjectFiles {
     }
 }
 
-pub(in crate::ui) fn file_units(doc: &Doc) -> (&'static str, f64) {
+pub(super) fn file_units(doc: &Doc) -> (&'static str, f64) {
     if doc.job.units == Units::Mm {
         ("mm", POINTS_PER_MM)
     } else {
@@ -134,7 +134,7 @@ pub(in crate::ui) fn file_units(doc: &Doc) -> (&'static str, f64) {
 }
 
 /// The selection, or everything that gets cut if nothing is selected.
-pub(in crate::ui) fn paths_to_export(work: &Work) -> Vec<Path> {
+pub(super) fn paths_to_export(work: &Work) -> Vec<Path> {
     if work.selection.shapes.is_empty() {
         work.doc.vectors.iter().filter(|v| !v.construction).flat_map(|v| v.paths.iter().cloned()).collect()
     } else {

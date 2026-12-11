@@ -44,7 +44,7 @@ pub(crate) struct Sculpt {
     /// The heights now, over the whole job.
     pub grid: Grid,
     /// As they were when sculpting began: for the Undo Brush and the component's own edge.
-    pub original: Grid,
+    original: Grid,
     /// As they were at the last Keep: what Discard goes back to.
     pub kept: Grid,
     /// Where the last dab of this stroke was, for smudging.

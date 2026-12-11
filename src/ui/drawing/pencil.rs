@@ -25,8 +25,8 @@ pub(crate) struct PencilState {
     /// (in pixels), and how near (pixels) ends must be to close a line or carry one on.
     pub stroke: Vec<P>,
     pub fidelity: f64,
-    pub close_px: f64,
-    pub continue_px: f64,
+    close_px: f64,
+    continue_px: f64,
     /// How far behind the hand the pen is pulled, as by a string (in pixels): a shaky hand then
     /// draws a steady line.
     pub string_px: f64,

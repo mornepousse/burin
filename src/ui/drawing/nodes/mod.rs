@@ -60,7 +60,7 @@ fn set_picked_kind(work: &mut Work, kind: Kind) {
 
 /// A double click on a selected curve puts a point there (the curve keeps its shape) and picks
 /// it. False when no selected curve is within `reach`.
-pub(in crate::ui) fn add_node_at(work: &mut Work, at: crate::geom::P, reach: f64) -> bool {
+pub(super) fn add_node_at(work: &mut Work, at: crate::geom::P, reach: f64) -> bool {
     let Some((id, i, t)) = nearest_on_curves(work.chosen_vectors(), at, reach) else { return false };
     work.checkpoint();
     let Some(k) = work.doc.vectors.add_point(id, i, t) else { return false };
@@ -88,7 +88,7 @@ pub(in crate::ui) fn delete_picked_nodes(work: &mut Work) {
 
 /// Picks the points of the selected shapes inside `r` (a rectangle on the screen); with `add`,
 /// as well as those already picked.
-pub(in crate::ui) fn pick_nodes_in(work: &mut Work, view: &View2dState, r: egui::Rect, add: bool) {
+pub(super) fn pick_nodes_in(work: &mut Work, view: &View2dState, r: egui::Rect, add: bool) {
     if !add {
         work.selection.picked_nodes.clear();
     }

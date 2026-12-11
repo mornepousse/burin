@@ -56,7 +56,7 @@ pub(crate) struct LineTool {
 
 impl DrawingBoard {
     /// Adds a point to the line being drawn.
-    pub(in crate::ui) fn add_line_point(&mut self, at: P) {
+    pub(super) fn add_line_point(&mut self, at: P) {
         if let LeftForm::Draw(f) = &mut self.left {
             // One taken back at this place may have been bent.
             self.line_tool.bends.remove(&f.points.len());
@@ -210,7 +210,7 @@ impl DrawingBoard {
 
 impl LineTool {
     /// The line being drawn as points with handles, when some were pulled.
-    pub(in crate::ui) fn bent_line(&self, points: &[P]) -> Option<Vec<Anchor>> {
+    pub(super) fn bent_line(&self, points: &[P]) -> Option<Vec<Anchor>> {
         let bent = self.bends.keys().any(|k| *k < points.len());
         bent.then(|| {
             points

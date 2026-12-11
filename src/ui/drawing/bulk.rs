@@ -88,7 +88,7 @@ pub(in crate::ui) fn resize_each(
     changed
 }
 
-pub(in crate::ui) fn can_be_selected(doc: &Doc, v: &Vector) -> bool {
+fn can_be_selected(doc: &Doc, v: &Vector) -> bool {
     doc.sight().can_pick(v)
 }
 

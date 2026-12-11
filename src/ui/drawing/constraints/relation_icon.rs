@@ -3,7 +3,7 @@
 use crate::project::constraints::Kind;
 use crate::ui::icons::Icon;
 
-pub(crate) fn relation_icon(kind: Kind) -> Icon {
+pub(in crate::ui::drawing) fn relation_icon(kind: Kind) -> Icon {
     match kind {
         Kind::Coincident => Icon::RCoincident,
         Kind::Horizontal => Icon::RHorizontal,

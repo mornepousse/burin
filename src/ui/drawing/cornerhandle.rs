@@ -58,7 +58,7 @@ pub(in crate::ui) fn corner_handles(board: &DrawingBoard, work: &Work) -> Vec<Po
 
 /// Rounds the chosen rectangle's corners by dragging one of their handles: whether the pointer
 /// was taken up by that.
-pub(in crate::ui) fn drag_corners(
+pub(super) fn drag_corners(
     board: &mut DrawingBoard,
     work: &mut Work,
     response: &egui::Response,
@@ -126,7 +126,7 @@ fn round_rectangle(board: &mut DrawingBoard, work: &mut Work, id: u64, wanted: f
     true
 }
 
-pub(in crate::ui) fn paint_corner_handles(board: &DrawingBoard, work: &Work, painter: &Painter) {
+pub(super) fn paint_corner_handles(board: &DrawingBoard, work: &Work, painter: &Painter) {
     for at in corner_handles(board, work) {
         painter.circle(at, 4.5, Color32::WHITE, Stroke::new(1.5, theme::ACCENT));
     }

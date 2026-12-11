@@ -48,7 +48,7 @@ impl CodesState {
     }
 
     /// Puts a kind first among those used lately.
-    pub(crate) fn note_used(&mut self, kind: CodeKind) {
+    pub(in crate::ui::drawing) fn note_used(&mut self, kind: CodeKind) {
         let mut list = self.recent().to_vec();
         list.retain(|k| *k != kind);
         list.insert(0, kind);

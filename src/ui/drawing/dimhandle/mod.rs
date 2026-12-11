@@ -83,7 +83,7 @@ pub(in crate::ui) fn dimension_handles(board: &DrawingBoard, work: &Work) -> Vec
     out
 }
 
-pub(in crate::ui) fn paint_dimension_handles(board: &DrawingBoard, work: &Work, painter: &Painter) {
+pub(super) fn paint_dimension_handles(board: &DrawingBoard, work: &Work, painter: &Painter) {
     let edge = Stroke::new(1.5, theme::ACCENT);
     for (grip, at) in dimension_handles(board, work) {
         match grip {

@@ -10,7 +10,7 @@ use egui::{vec2, Sense, Ui};
 
 impl DrawingBoard {
     /// The form of the Lines and Curve tools.
-    pub(in crate::ui) fn line_form(&mut self, work: &mut Work, ui: &mut Ui, mut f: DrawForm) {
+    pub(in crate::ui::drawing) fn line_form(&mut self, work: &mut Work, ui: &mut Ui, mut f: DrawForm) {
         let icon = if f.kind == DrawKind::Curve { Icon::Curve } else { Icon::Lines };
         line_form_head(ui, f.kind, icon);
         let last = f.points.last().copied();

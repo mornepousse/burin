@@ -24,7 +24,7 @@ pub(crate) struct InlayForm {
     /// The V-bit, its place in the tool list.
     pub tool: usize,
     /// The plug on a sheet of its own (its own board), rather than on this one.
-    pub own_sheet: bool,
+    own_sheet: bool,
 }
 
 impl InlayForm {

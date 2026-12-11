@@ -30,7 +30,7 @@ const DEFAULT_MOST_MB: u64 = 200;
 pub(crate) struct Settings {
     pub on: bool,
     /// The most the versions of one project may take together.
-    pub most_mb: u64,
+    most_mb: u64,
 }
 
 impl Default for Settings {

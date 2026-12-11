@@ -23,7 +23,7 @@ pub(super) struct ImageKey {
     pub(super) fine: bool,
     pub(super) quality: Quality3d,
     pub(super) shadows: bool,
-    pub(super) light_follows: bool,
+    pub light_follows: bool,
     pub(super) plane: bool,
 }
 

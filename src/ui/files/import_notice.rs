@@ -39,20 +39,20 @@ pub(in crate::ui) struct FileNotice {
 
 impl FileNotice {
     /// Nothing to say yet of the file at `path`.
-    pub(in crate::ui) fn of(path: &std::path::Path) -> FileNotice {
+    pub(super) fn of(path: &std::path::Path) -> FileNotice {
         let name = path.file_name().map_or_else(|| path.display().to_string(), |n| n.to_string_lossy().to_string());
         FileNotice { name, ..Default::default() }
     }
 }
 
 impl ImportNotice {
-    pub(crate) fn clear(&mut self) {
+    pub(super) fn clear(&mut self) {
         self.files.clear();
         self.shown = false;
     }
 
     /// Another file imported: kept when there is something to say of it, and said at once if `show`.
-    pub(in crate::ui) fn add(&mut self, mut file: FileNotice, show: bool) {
+    pub(super) fn add(&mut self, mut file: FileNotice, show: bool) {
         self.count += 1;
         if !file.said.is_empty() || file.doubt.is_some() {
             file.number = self.count;

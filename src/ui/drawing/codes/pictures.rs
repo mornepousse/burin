@@ -22,7 +22,7 @@ impl CodesState {
     }
 
     /// The code being made, as it will look.
-    pub(in crate::ui) fn code_preview(&mut self, ui: &mut Ui, code: &Code) {
+    pub(in crate::ui::drawing) fn code_preview(&mut self, ui: &mut Ui, code: &Code) {
         let (area, _) = ui.allocate_exact_size(vec2(ui.available_width(), PREVIEW_HEIGHT), Sense::hover());
         ui.painter().rect_filled(area, 8.0, CARD());
         let room = area.size() - vec2(16.0, 16.0);

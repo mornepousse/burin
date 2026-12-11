@@ -14,7 +14,7 @@ pub struct Camera {
 }
 
 impl Camera {
-    pub fn iso() -> Self {
+    pub(in crate::ui::model) fn iso() -> Self {
         Camera { yaw: (-26f32).to_radians(), tilt: 30f32.to_radians(), zoom: 1.0, pan: vec2(0.0, 0.0), flat: false }
     }
     pub fn look(yaw: f32, tilt: f32) -> Self {

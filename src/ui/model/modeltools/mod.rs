@@ -116,7 +116,7 @@ pub(crate) const OFFSET_DISTANCE_INCH: f64 = 0.125;
 #[derive(Default)]
 pub(crate) struct ModelToolsState {
     /// The Scale Model Z Height window, with the height asked for.
-    pub scale_z: Option<f64>,
+    scale_z: Option<f64>,
     pub smooth: Option<crate::ui::model::modeltools::SmoothForm>,
     pub offset: Option<crate::ui::model::modeltools::OffsetForm>,
     pub texture: Option<crate::ui::model::modeltools::TextureForm>,
@@ -124,15 +124,15 @@ pub(crate) struct ModelToolsState {
     pub sweep: Option<crate::model3d::sweep::SweepForm>,
     pub extrude: Option<crate::model3d::sweep::ExtrudeForm>,
     /// The texture settings last used, offered again.
-    pub last_texture: Option<crate::ui::model::modeltools::TextureForm>,
+    last_texture: Option<crate::ui::model::modeltools::TextureForm>,
     pub slice: Option<crate::ui::model::modeltools::SliceForm>,
     /// The Add Draft form's angle while it is open, and the last angle used.
     pub draft: Option<f64>,
     pub last_draft: Option<f64>,
     pub turn: Option<crate::ui::model::modeltools::TurnForm>,
     /// Turn or Spin, and the height, as last used.
-    pub turn_mode: Option<bool>,
-    pub turn_height: Option<f64>,
+    turn_mode: Option<bool>,
+    turn_height: Option<f64>,
     /// The last offset used, which the form starts from next time.
-    pub last_offset: Option<f64>,
+    last_offset: Option<f64>,
 }

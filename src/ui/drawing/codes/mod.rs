@@ -19,7 +19,7 @@ pub(crate) use codes_state::CodesState;
 
 impl CodesState {
     /// The kind of the code and its text.
-    pub(in crate::ui) fn code_text_fields(&mut self, ui: &mut Ui, code: &mut Code) {
+    pub(super) fn code_text_fields(&mut self, ui: &mut Ui, code: &mut Code) {
         ui.spacing_mut().item_spacing.y = 4.0;
         self.kind_button(ui, code);
         icon_caps(ui, icons::Icon::Text, tr("Text"));
@@ -35,7 +35,7 @@ impl CodesState {
 }
 
 /// The size of the code, how it is drawn, and the tool to cut it with.
-pub(in crate::ui) fn code_size_fields(work: &Work, ui: &mut Ui, f: &mut DrawForm, unit: &str) {
+pub(super) fn code_size_fields(work: &Work, ui: &mut Ui, f: &mut DrawForm, unit: &str) {
     size_fields(ui, f, unit);
     if let Ok(shapes) = f.code.shapes() {
         sizes_note(ui, &shapes, f.code.kind, unit);

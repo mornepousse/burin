@@ -24,12 +24,12 @@ pub(in crate::ui) fn live_picked_nodes(work: &Work) -> Vec<(u64, usize)> {
 }
 
 /// Whether all the points of the chosen shapes are picked one by one.
-pub(in crate::ui) fn all_pickable(work: &Work) -> bool {
+pub(in crate::ui::drawing) fn all_pickable(work: &Work) -> bool {
     !work.selection.shapes.is_empty() && work.chosen_vectors().all(|v| work.doc.points_to_pick(v) > 0)
 }
 
 /// The places of the points that can be picked, with their shape and number.
-pub(in crate::ui) fn pickable_points(work: &Work) -> impl Iterator<Item = (u64, usize, crate::geom::P)> + '_ {
+pub(in crate::ui::drawing) fn pickable_points(work: &Work) -> impl Iterator<Item = (u64, usize, crate::geom::P)> + '_ {
     work.chosen_vectors().flat_map(|v| work.doc.places_to_pick(v).enumerate().map(|(k, at)| (v.id, k, at)))
 }
 

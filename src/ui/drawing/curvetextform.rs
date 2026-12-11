@@ -69,7 +69,7 @@ impl DrawingBoard {
     }
 
     /// Slides a text along its curve by its handle: whether the pointer was taken up by that.
-    pub(in crate::ui) fn drag_curve_text(
+    pub(super) fn drag_curve_text(
         &mut self,
         work: &mut Work,
         response: &egui::Response,
@@ -100,7 +100,7 @@ impl DrawingBoard {
         true
     }
 
-    pub(in crate::ui) fn paint_curve_text_handle(&self, work: &Work, painter: &Painter) {
+    pub(super) fn paint_curve_text_handle(&self, work: &Work, painter: &Painter) {
         if let Some((_, at)) = self.curve_text_handle(work) {
             painter.circle(at, 5.0, Color32::WHITE, Stroke::new(1.5, theme::ACCENT));
         }
@@ -153,7 +153,7 @@ pub(in crate::ui) fn curve_text(work: &Work, id: u64) -> Option<&CurveText> {
 }
 
 /// The only shape chosen, when it's a text on a curve.
-pub(in crate::ui) fn chosen_curve_text(work: &Work) -> Option<u64> {
+pub(super) fn chosen_curve_text(work: &Work) -> Option<u64> {
     let [only] = work.selection.shapes.as_slice() else { return None };
     curve_text(work, *only).map(|_| *only)
 }

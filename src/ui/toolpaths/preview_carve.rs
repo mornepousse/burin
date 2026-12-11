@@ -36,7 +36,7 @@ impl View3d {
         }
     }
 
-    pub(crate) fn rewind_preview(&mut self, doc: &Doc) {
+    pub(super) fn rewind_preview(&mut self, doc: &Doc) {
         let queue = std::mem::take(&mut self.carve.anim.queue);
         let staged = std::mem::take(&mut self.carve.anim.staged);
         self.carve.sim = self.carve.undo.clone();

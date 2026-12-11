@@ -85,7 +85,7 @@ impl Page {
 
 impl HelpAndKeys {
     /// The version, how the 3D view is drawn, the licence and where Burin lives.
-    pub(in crate::ui) fn about_window(&mut self, ctx: &egui::Context) {
+    pub(super) fn about_window(&mut self, ctx: &egui::Context) {
         let mut open = true;
         egui::Window::new(crate::i18n::tr("About Burin")).open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
             // The version, then how the 3D view is drawn.

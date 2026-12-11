@@ -47,7 +47,7 @@ impl Default for CurveFitState {
 
 impl CurveFitState {
     /// The allowed distance, in the job's unit.
-    pub(crate) fn tolerance(&self, metric: bool) -> f64 {
+    pub(super) fn tolerance(&self, metric: bool) -> f64 {
         if metric {
             self.tolerance_mm
         } else {
@@ -55,7 +55,7 @@ impl CurveFitState {
         }
     }
 
-    pub(crate) fn set_tolerance(&mut self, to: f64, metric: bool) {
+    pub(super) fn set_tolerance(&mut self, to: f64, metric: bool) {
         self.tolerance_mm = (if metric { to } else { to * MM_PER_INCH }).clamp(0.001, 100.0);
     }
 

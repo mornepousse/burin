@@ -18,10 +18,10 @@ const WRONG_WORDS_SHOWN: usize = 4;
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub(crate) struct Kept {
     #[serde(default)]
-    pub off: bool,
+    off: bool,
     /// The dictionary chosen; none, the one for the program's language.
     #[serde(default)]
-    pub dictionary: Option<PathBuf>,
+    dictionary: Option<PathBuf>,
     /// Words said to be right.
     #[serde(default)]
     pub own: Vec<String>,
@@ -89,7 +89,7 @@ impl Spelling {
     }
 
     /// The wrong words of a text in its form, put right by a click.
-    pub(in crate::ui) fn check_spelling(&mut self, ui: &mut Ui, text: &mut String) {
+    pub(super) fn check_spelling(&mut self, ui: &mut Ui, text: &mut String) {
         // A browser has no dictionary files, and checks nothing drawn in a canvas.
         if crate::platform::WEB {
             return;

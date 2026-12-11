@@ -30,7 +30,7 @@ pub(crate) fn vcarve_clearing_can_use(kind: ToolKind) -> bool {
 }
 
 /// The picture of each kind of toolpath, in the forms and in the list.
-pub(crate) fn op_icon(kind: OpKind) -> Icon {
+pub(super) fn op_icon(kind: OpKind) -> Icon {
     match kind {
         OpKind::Profile => Icon::TpProfile,
         OpKind::Pocket => Icon::TpPocket,

@@ -15,7 +15,7 @@ impl MachineFiles {
     }
 
     /// The same, each with where its first toolpath is in `chosen`.
-    pub(in crate::ui) fn optimized_with_origin(&self, doc: &Doc, chosen: &[&Toolpath]) -> Option<Vec<(usize, Toolpath)>> {
+    pub(in crate::ui::toolpaths) fn optimized_with_origin(&self, doc: &Doc, chosen: &[&Toolpath]) -> Option<Vec<(usize, Toolpath)>> {
         if !chosen.iter().any(|t| t.group.as_deref().is_some_and(|g| doc.toolpath_groups().is_optimized(g))) {
             return None;
         }

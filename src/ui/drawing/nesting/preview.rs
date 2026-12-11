@@ -6,7 +6,7 @@ use crate::ui::app::{DrawingBoard, LeftForm, Work, Xform};
 
 impl DrawingBoard {
     /// The parts nesting would lay out, and their holes, while its form is open.
-    pub(in crate::ui) fn paint_nest_parts(&self, work: &Work, painter: &egui::Painter) {
+    pub(in crate::ui::drawing) fn paint_nest_parts(&self, work: &Work, painter: &egui::Painter) {
         let found = self.left.nest_parts(work);
         let draw = |paths: &[Path], colour: egui::Color32| {
             for p in paths {

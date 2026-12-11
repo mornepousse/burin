@@ -22,7 +22,7 @@ impl CurveFitState {
     }
 
     /// What smoothing the chosen shapes would make, as the window's settings are now.
-    pub(in crate::ui::drawing) fn smoothing(&self, work: &Work) -> Smoothing {
+    fn smoothing(&self, work: &Work) -> Smoothing {
         let chosen: Vec<&Vector> = work.chosen_vectors().collect();
         Smoothing::of(&work.doc, &chosen, self.how(work.doc.job.units == Units::Mm), self.join)
     }

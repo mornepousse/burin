@@ -18,7 +18,7 @@ pub use resume_state::ResumeState;
 
 impl MachineFiles {
     /// The visible toolpaths, or the one chosen, the most serious first.
-    pub(in crate::ui::toolpaths) fn check_all(&self, doc: &Doc, only: Option<usize>) -> Vec<Finding> {
+    pub(super) fn check_all(&self, doc: &Doc, only: Option<usize>) -> Vec<Finding> {
         let machine = doc.machine_on_job();
         let mut out: Vec<Finding> = doc
             .toolpaths

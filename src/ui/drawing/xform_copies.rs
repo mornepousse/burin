@@ -320,7 +320,7 @@ fn nest_packing_ticks(work: &Work, ui: &mut Ui, f: &mut XformForm) {
 /// The spacing of copies in a grid, the same in Copies in a grid and Copy with variables: the space
 /// (or the step) between copies across and up, then, apart, the optional stagger, each row moved
 /// across and each column moved up, each field saying what it does.
-pub(crate) fn grid_spacing_fields(ui: &mut Ui, use_offset: bool, dx: &mut f64, dy: &mut f64, shift: &mut [f64; 2], unit: &str) {
+pub(super) fn grid_spacing_fields(ui: &mut Ui, use_offset: bool, dx: &mut f64, dy: &mut f64, shift: &mut [f64; 2], unit: &str) {
     ui.label(
         RichText::new(if use_offset { crate::i18n::tr("From one copy to the next") } else { crate::i18n::tr("Space between two copies") })
             .size(12.0)

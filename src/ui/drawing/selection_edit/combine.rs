@@ -31,7 +31,7 @@ fn combine(work: &mut Work, op: BoolOp) {
 
 /// Whether the selection can be welded, subtracted or kept where it overlaps: two shapes, or
 /// to weld, one text or group whose own letters or shapes become one.
-pub(in crate::ui) fn can_combine(work: &Work, op: BoolOp) -> bool {
+pub(in crate::ui::drawing) fn can_combine(work: &Work, op: BoolOp) -> bool {
     match work.selection.shapes.as_slice() {
         [] => false,
         [one] => op == BoolOp::Weld && work.doc.vectors.iter().any(|v| v.id == *one && (v.is_group() || v.prim.is_text())),
