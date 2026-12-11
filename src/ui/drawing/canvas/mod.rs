@@ -108,16 +108,17 @@ impl App {
     /// What the pointer does to the drawing, its right clicks too.
     pub(crate) fn point_at_drawing(&mut self, ui: &mut egui::Ui, response: &egui::Response, rect: Rect) {
         // A right click ends a line being drawn; otherwise it opens the menu below.
-        let drawing_line = matches!(&self.drawing.left, LeftForm::Draw(f) if matches!(f.kind, DrawKind::Polyline | DrawKind::Curve));
+        let drawing_line =
+            matches!(&self.drawing.in_hand.form, LeftForm::Draw(f) if matches!(f.kind, DrawKind::Polyline | DrawKind::Curve));
         // A right click leaves a shape's form (circle, rectangle...), as Escape does.
-        let shape_form = matches!(&self.drawing.left, LeftForm::Draw(f) if !matches!(f.kind, DrawKind::Polyline | DrawKind::Curve));
+        let shape_form = matches!(&self.drawing.in_hand.form, LeftForm::Draw(f) if !matches!(f.kind, DrawKind::Polyline | DrawKind::Curve));
         self.handle_pointer(ui, response, rect);
         if shape_form && response.secondary_clicked() {
-            self.drawing.close_form();
-            self.drawing.tool = Tool2::Select;
+            self.drawing.in_hand.close_form();
+            self.drawing.in_hand.tool = Tool2::Select;
             self.work.notices.status = crate::i18n::tr("Form closed.").into();
         }
-        if !drawing_line && !shape_form && self.drawing.tool != Tool2::Pan {
+        if !drawing_line && !shape_form && self.drawing.in_hand.tool != Tool2::Pan {
             // The shape under the pointer is what the menu is about, unless it is already among
             // the chosen ones.
             if response.secondary_clicked() {

@@ -27,7 +27,7 @@ impl App {
         }
         self.reset_state();
         self.layout.screen = Screen::Work;
-        self.drawing.left = LeftForm::Job { backup: None, first: true };
+        self.drawing.in_hand.form = LeftForm::Job { backup: None, first: true };
         self.work.notices.status = crate::i18n::tr("Ready").into();
     }
 
@@ -53,8 +53,8 @@ impl App {
         self.layout.view3d = false;
         self.machining.right = RightMode::List;
         self.layout.left_tab = LeftTab::Drawing;
-        self.drawing.left = LeftForm::None;
-        self.drawing.tool = Tool2::Select;
+        self.drawing.in_hand.form = LeftForm::None;
+        self.drawing.in_hand.tool = Tool2::Select;
         // Fitted again even when the window hasn't changed size: another job opened in it.
         self.drawing.view2d.camera.auto_fit = true;
         self.drawing.view2d.camera.rect = egui::Rect::NOTHING;

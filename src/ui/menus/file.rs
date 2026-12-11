@@ -14,7 +14,7 @@ impl App {
     /// Back to the first screen, with no project open.
     pub(in crate::ui) fn close_project(&mut self) {
         self.new_file();
-        self.drawing.left = LeftForm::None;
+        self.drawing.in_hand.form = LeftForm::None;
         self.layout.screen = Screen::Start;
         self.work.path = None;
         self.work.dirty = false;
@@ -106,13 +106,13 @@ impl App {
             self.dialog_import();
         }
         if entry(ui, "Import Bitmap / Trace...", true, None) {
-            self.drawing.start_trace(&mut self.layout);
+            self.drawing.in_hand.start_trace(&mut self.layout);
         }
         if entry(ui, "Import 3D Model (STL, OBJ)...", true, None) {
-            self.drawing.left.dialog_import_model(&mut self.work, &mut self.layout);
+            self.drawing.in_hand.form.dialog_import_model(&mut self.work, &mut self.layout);
         }
         if entry(ui, "3D Relief from Picture...", true, None) {
-            self.drawing.left.dialog_relief_picture(&mut self.work, &mut self.layout);
+            self.drawing.in_hand.form.dialog_relief_picture(&mut self.work, &mut self.layout);
         }
         if entry(ui, "Import Toolpaths from Other Programs...", true, None) {
             self.machining.import_toolpath_dialog(&mut self.work, &mut self.layout);

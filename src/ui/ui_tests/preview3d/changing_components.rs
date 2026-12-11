@@ -210,7 +210,7 @@ fn a_zero_plane_lets_a_dish_go_into_the_material() {
     let id = h.state().work.doc.vectors[0].id;
     h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().open_shape_form(None);
-    let crate::ui::app::LeftForm::Shape(mut f) = h.state().drawing.left.clone() else { panic!("the shape form") };
+    let crate::ui::app::LeftForm::Shape(mut f) = h.state().drawing.in_hand.form.clone() else { panic!("the shape form") };
     f.combine = crate::model3d::relief::Combine::Subtract;
     f.profile = crate::model3d::relief::Profile::Round;
     f.height = 0.25;
@@ -218,7 +218,7 @@ fn a_zero_plane_lets_a_dish_go_into_the_material() {
     h.state_mut().refresh_model();
     assert!(h.state().work.model.as_ref().is_none_or(|m| m.data.iter().all(|v| *v == 0.0)), "nothing to cut into");
     h.state_mut().layout.left_tab = crate::ui::app::LeftTab::Modeling;
-    h.state_mut().drawing.left = LeftForm::None;
+    h.state_mut().drawing.in_hand.form = LeftForm::None;
     h.run();
     click(&mut h, "Add Zero Plane");
     assert_eq!(h.state().work.doc.components[0].name, "Zero Plane");
@@ -238,9 +238,9 @@ fn a_component_repeats_inside_a_shape_as_a_texture() {
     let id = h.state().work.doc.vectors[0].id;
     h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().open_shape_form(None);
-    let LeftForm::Shape(f) = h.state().drawing.left.clone() else { panic!("the shape form") };
+    let LeftForm::Shape(f) = h.state().drawing.in_hand.form.clone() else { panic!("the shape form") };
     h.state_mut().add_component(f);
-    h.state_mut().drawing.left = LeftForm::None;
+    h.state_mut().drawing.in_hand.form = LeftForm::None;
     let bound = h
         .state_mut()
         .work
@@ -273,9 +273,9 @@ fn sculpting_raises_the_model_under_the_brush() {
     let id = h.state().work.doc.vectors[0].id;
     h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().open_shape_form(None);
-    let LeftForm::Shape(f) = h.state().drawing.left.clone() else { panic!("the shape form") };
+    let LeftForm::Shape(f) = h.state().drawing.in_hand.form.clone() else { panic!("the shape form") };
     h.state_mut().add_component(f);
-    h.state_mut().drawing.left = LeftForm::None;
+    h.state_mut().drawing.in_hand.form = LeftForm::None;
     h.state_mut().work.selection.component = Some(0);
     h.state_mut().refresh_model();
     let before = h.state().work.model.as_ref().unwrap().sample(5.0, 5.0);
@@ -320,10 +320,10 @@ fn emboss_flattens_a_component() {
     let id = h.state().work.doc.vectors[0].id;
     h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().open_shape_form(None);
-    let LeftForm::Shape(mut f) = h.state().drawing.left.clone() else { panic!("the shape form") };
+    let LeftForm::Shape(mut f) = h.state().drawing.in_hand.form.clone() else { panic!("the shape form") };
     f.profile = crate::model3d::relief::Profile::Round;
     h.state_mut().add_component(f);
-    h.state_mut().drawing.left = LeftForm::None;
+    h.state_mut().drawing.in_hand.form = LeftForm::None;
     h.state_mut().work.selection.component = Some(0);
     h.state_mut().refresh_model();
     let tall = h.state().work.model.as_ref().unwrap().max();

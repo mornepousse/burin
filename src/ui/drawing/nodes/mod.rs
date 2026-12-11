@@ -20,13 +20,13 @@ pub(in crate::ui) mod stretch;
 pub(crate) use joining::joints;
 pub(crate) use part::{becomes, Become};
 
-impl DrawingBoard {
+impl ToolInHand {
     /// From a shape's form straight to editing its points: the form closes, and a shape that can
     /// be is made a curve with points. False when the form open holds no shape of the drawing.
     pub(in crate::ui) fn form_to_nodes(&mut self, work: &mut Work) -> bool {
-        let LeftForm::Draw(f) = &self.left else { return false };
+        let LeftForm::Draw(f) = &self.form else { return false };
         let Some(id) = f.editing.filter(|id| work.doc.vectors.iter().any(|v| v.id == *id)) else { return false };
-        self.left = LeftForm::None;
+        self.form = LeftForm::None;
         work.selection.shapes = vec![id];
         work.selection.picked_nodes.clear();
         self.tool = Tool2::Nodes;
@@ -35,10 +35,12 @@ impl DrawingBoard {
         }
         true
     }
+}
 
+impl DrawingBoard {
     /// Back to choosing shapes.
     fn leave_nodes(&mut self, work: &mut Work) {
-        self.tool = Tool2::Select;
+        self.in_hand.tool = Tool2::Select;
         work.selection.picked_nodes.clear();
         self.view2d.drag = crate::ui::drawing::types::Drag::None;
     }

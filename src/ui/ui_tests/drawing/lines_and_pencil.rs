@@ -30,7 +30,7 @@ fn a_lines_next_point_is_typed_at_the_pointer() {
     click(&mut h, "Draw lines");
     let at = h.state().drawing.view2d.camera.to_screen([2.0, 2.0]);
     click_at(&mut h, at);
-    let start = h.state().drawing.left.line_points().unwrap()[0];
+    let start = h.state().drawing.in_hand.form.line_points().unwrap()[0];
     let type_in = |h: &mut Harness<'static, App>, text: &str| {
         h.event(egui::Event::Text(text.into()));
         h.run();
@@ -38,7 +38,7 @@ fn a_lines_next_point_is_typed_at_the_pointer() {
         h.run();
     };
     let off = |h: &Harness<'static, App>| {
-        let p = *h.state().drawing.left.line_points().unwrap().last().unwrap();
+        let p = *h.state().drawing.in_hand.form.line_points().unwrap().last().unwrap();
         [p[0] - start[0], p[1] - start[1]]
     };
     let close = |a: [f64; 2], b: [f64; 2]| (a[0] - b[0]).hypot(a[1] - b[1]) < 1e-6;
@@ -57,10 +57,10 @@ fn a_lines_next_point_is_typed_at_the_pointer() {
     h.run();
     type_in(&mut h, "1,1");
     let zero = h.state().work.doc.job.origin();
-    assert!(close(*h.state().drawing.left.line_points().unwrap().last().unwrap(), [zero[0] + 1.0, zero[1] + 1.0]));
+    assert!(close(*h.state().drawing.in_hand.form.line_points().unwrap().last().unwrap(), [zero[0] + 1.0, zero[1] + 1.0]));
     h.key_press(egui::Key::Backspace);
     h.run();
-    assert_eq!(h.state().drawing.left.line_points().unwrap().len(), 3);
+    assert_eq!(h.state().drawing.in_hand.form.line_points().unwrap().len(), 3);
     h.key_press(egui::Key::ArrowDown);
     h.run();
     type_in(&mut h, "-1,0.5");
@@ -86,7 +86,7 @@ fn pulling_a_point_bends_the_line() {
     drag(&mut h, from, to);
     let at = h.state().drawing.view2d.camera.to_screen([8.0, 2.0]);
     click_at(&mut h, at);
-    assert_eq!(h.state().drawing.left.line_points().unwrap().len(), 3);
+    assert_eq!(h.state().drawing.in_hand.form.line_points().unwrap().len(), 3);
     h.key_press(egui::Key::Enter);
     h.run();
     let Prim::Bezier { anchors, closed } = &h.state().work.doc.vectors[0].prim else { panic!("a curve") };
@@ -96,7 +96,7 @@ fn pulling_a_point_bends_the_line() {
     // The next line starts straight.
     let at = h.state().drawing.view2d.camera.to_screen([1.0, 1.0]);
     click_at(&mut h, at);
-    assert!(h.state().drawing.line_tool.bends.is_empty());
+    assert!(h.state().drawing.in_hand.line_tool.bends.is_empty());
 }
 
 /// The line form: an angle typed while the length is still 0 is kept when the length is typed,
@@ -108,7 +108,7 @@ fn a_line_keeps_its_typed_angle_enter_adds_the_point_and_angles_catch() {
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
     h.state_mut().start_draw(crate::project::DrawKind::Polyline);
-    if let LeftForm::Draw(f) = &mut h.state_mut().drawing.left {
+    if let LeftForm::Draw(f) = &mut h.state_mut().drawing.in_hand.form {
         f.points = vec![[1.0, 1.0]];
     }
     h.run();
@@ -123,11 +123,11 @@ fn a_line_keeps_its_typed_angle_enter_adds_the_point_and_angles_catch() {
     };
     type_in(&mut h, 2, "45");
     type_in(&mut h, 3, "2");
-    let LeftForm::Draw(f) = &h.state().drawing.left else { panic!("the line form") };
+    let LeftForm::Draw(f) = &h.state().drawing.in_hand.form else { panic!("the line form") };
     assert!((f.step[0] - 45.0).abs() < 1e-9, "the angle stays 45: {:?}", f.step);
     h.key_press(egui::Key::Enter);
     h.run();
-    let LeftForm::Draw(f) = &h.state().drawing.left else { panic!("the line form") };
+    let LeftForm::Draw(f) = &h.state().drawing.in_hand.form else { panic!("the line form") };
     assert_eq!(f.points.len(), 2, "Enter added the point");
     let p = f.points[1];
     let r = 2.0 / 2f64.sqrt();
@@ -149,7 +149,7 @@ fn the_pencil_draws_closes_and_carries_on_lines() {
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
     h.state_mut().drawing.view2d.snap = false;
-    h.state_mut().drawing.tool = crate::ui::app::Tool2::Pencil;
+    h.state_mut().drawing.in_hand.tool = crate::ui::app::Tool2::Pencil;
     h.run();
     let stroke = |h: &mut Harness<'static, App>, pts: &[[f64; 2]]| {
         let screen: Vec<Pos2> = pts.iter().map(|p| h.state().drawing.view2d.camera.to_screen(*p)).collect();
@@ -202,7 +202,7 @@ fn the_pencil_on_a_string_draws_a_steady_line() {
         click(&mut h, "Start a new project");
         click(&mut h, "OK");
         h.state_mut().drawing.view2d.snap = false;
-        h.state_mut().drawing.tool = crate::ui::app::Tool2::Pencil;
+        h.state_mut().drawing.in_hand.tool = crate::ui::app::Tool2::Pencil;
         (h.state_mut().drawing.pencil.fidelity, h.state_mut().drawing.pencil.string_px) = (0.5, string);
         h.run();
         let shaky: Vec<Pos2> = (0..=60)

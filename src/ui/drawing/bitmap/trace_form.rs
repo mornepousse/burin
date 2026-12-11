@@ -49,11 +49,11 @@ impl TraceForm {
     }
 }
 
-impl DrawingBoard {
+impl ToolInHand {
     pub(in crate::ui) fn start_trace(&mut self, layout: &mut WindowLayout) {
         self.tool = Tool2::Select;
         layout.left_tab = LeftTab::Drawing;
-        self.left = LeftForm::Trace(Box::new(TraceForm::new()));
+        self.form = LeftForm::Trace(Box::new(TraceForm::new()));
         layout.view3d = false;
     }
 }
@@ -257,10 +257,10 @@ pub(in crate::ui::drawing) fn trace_form(
     }
     board.pictures.trace_preview = f.preview.clone();
     if close {
-        board.left = LeftForm::None;
+        board.in_hand.form = LeftForm::None;
         board.pictures.trace_preview = Arc::new(Vec::new());
-    } else if matches!(board.left, LeftForm::Trace(_)) {
-        board.left = LeftForm::Trace(Box::new(f));
+    } else if matches!(board.in_hand.form, LeftForm::Trace(_)) {
+        board.in_hand.form = LeftForm::Trace(Box::new(f));
     }
 }
 

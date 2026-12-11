@@ -54,7 +54,7 @@ impl MeasureState {
 /// What the measure tool shows on the drawing: the line between the points, or the piece
 /// clicked, thick, with its ends and its centre.
 pub(in crate::ui::drawing) fn paint_measure(board: &DrawingBoard, work: &Work, painter: &egui::Painter) {
-    if board.tool != Tool2::Measure {
+    if board.in_hand.tool != Tool2::Measure {
         return;
     }
     let red = Color32::from_rgb(210, 40, 40);

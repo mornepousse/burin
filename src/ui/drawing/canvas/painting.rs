@@ -91,20 +91,20 @@ impl App {
         // Handles of the current tool.
         cornerhandle::paint_corner_handles(&self.drawing, &self.work, painter);
         dimhandle::paint_dimension_handles(&self.drawing, &self.work, painter);
-        self.drawing.paint_nest_parts(&self.work, painter);
-        self.drawing.paint_curve_text_handle(&self.work, painter);
-        let draw_open = matches!(self.drawing.left, LeftForm::Draw(_));
-        if !draw_open && self.drawing.tool == Tool2::Select {
+        self.drawing.in_hand.paint_nest_parts(&self.work, &self.drawing.view2d.camera, painter);
+        self.drawing.in_hand.paint_curve_text_handle(&self.work, &self.drawing.view2d.camera, painter);
+        let draw_open = matches!(self.drawing.in_hand.form, LeftForm::Draw(_));
+        if !draw_open && self.drawing.in_hand.tool == Tool2::Select {
             paint_selection_handles(&self.drawing, &self.work, handle_box(&self.work), ui, painter);
         }
-        if self.drawing.tool == Tool2::Nodes {
-            paint_picked_parts(&self.drawing.view2d.camera, &self.drawing.tool.picked_part_lines(&self.work), painter);
+        if self.drawing.in_hand.tool == Tool2::Nodes {
+            paint_picked_parts(&self.drawing.view2d.camera, &self.drawing.in_hand.tool.picked_part_lines(&self.work), painter);
             paint_node_handles(&self.drawing.view2d.camera, &self.work, &picks::live_picked_nodes(&self.work), painter);
         }
 
         // What is being drawn right now.
-        if let LeftForm::Draw(f) = &self.drawing.left {
-            paint_shape_in_progress(&self.drawing, &self.work, self.drawing.line_tool.bent_line(&f.points), painter);
+        if let LeftForm::Draw(f) = &self.drawing.in_hand.form {
+            paint_shape_in_progress(&self.drawing, &self.work, self.drawing.in_hand.line_tool.bent_line(&f.points), painter);
             paint_line_tool(&self.drawing, &self.work, painter);
         }
         paint_drag_box(&self.drawing.view2d, ui, painter);

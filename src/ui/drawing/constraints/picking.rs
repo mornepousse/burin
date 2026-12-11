@@ -9,13 +9,13 @@ impl DrawingBoard {
     /// Opens the form of the rules, with nothing picked yet.
     pub(in crate::ui) fn start_constraint_form(&mut self, work: &Work, layout: &mut WindowLayout) {
         self.rules.picks.clear();
-        self.start_xform(work, layout, Xform::Constraints);
+        self.in_hand.start_xform(work, layout, Xform::Constraints);
     }
 
     /// Opens the sketch form with one tool ready.
     pub(in crate::ui::drawing) fn start_sketch_tool(&mut self, work: &Work, layout: &mut WindowLayout, kind: Option<Kind>, smart: bool) {
         self.start_constraint_form(work, layout);
-        if let LeftForm::Xform(f) = &mut self.left {
+        if let LeftForm::Xform(f) = &mut self.in_hand.form {
             f.constraint = kind;
             f.smart = smart;
         }

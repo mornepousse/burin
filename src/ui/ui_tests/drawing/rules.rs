@@ -100,7 +100,7 @@ fn a_rule_on_the_shape_is_explained_when_it_wins() {
     assert!(h.state_mut().make_dimension(&[Elem::Round { v: id }], DimMode::Smart), "the size is fixed by a dimension");
     h.run();
     click(&mut h, "Draw circle");
-    if let LeftForm::Draw(f) = &mut h.state_mut().drawing.left {
+    if let LeftForm::Draw(f) = &mut h.state_mut().drawing.in_hand.form {
         f.r = 2.0;
     }
     h.run();
@@ -109,7 +109,7 @@ fn a_rule_on_the_shape_is_explained_when_it_wins() {
     let (_, r) = crate::geom::as_circle(&a.work.doc.vectors[0].paths[0]).unwrap();
     assert!((r - 1.0).abs() < 1e-3, "the rule holds: {r}");
     assert!(a.work.notices.status.contains("A rule on this shape"), "{}", a.work.notices.status);
-    let LeftForm::Draw(f) = &a.drawing.left else { panic!("the form is open") };
+    let LeftForm::Draw(f) = &a.drawing.in_hand.form else { panic!("the form is open") };
     assert!((f.r - 1.0).abs() < 1e-3, "the form shows what is really there: {}", f.r);
 }
 
@@ -293,6 +293,6 @@ fn the_rules_list_says_what_each_rule_ties() {
     assert!(h.get_all_by_label_contains("blue: can still move").count() >= 1);
     // The angle rule, among the tiles.
     click(&mut h, Kind::Angle.name());
-    assert!(matches!(&h.state().drawing.left, LeftForm::Xform(f) if f.constraint == Some(Kind::Angle)));
+    assert!(matches!(&h.state().drawing.in_hand.form, LeftForm::Xform(f) if f.constraint == Some(Kind::Angle)));
     assert_eq!(h.state().work.doc.vectors.label(hole), "Circle 1");
 }

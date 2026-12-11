@@ -116,7 +116,7 @@ impl DrawingBoard {
                 }
             }
             self.view2d.drag = Drag::None;
-            self.tool = Tool2::Select;
+            self.in_hand.tool = Tool2::Select;
         }
     }
 }

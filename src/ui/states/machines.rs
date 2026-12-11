@@ -10,7 +10,7 @@ const SAMPLE_POST_PROCESSOR: &str = "POST_NAME = \"Router G-code (mm) (*.tap)\"\
 
 pub(super) fn tools(app: &mut App) {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     app.machining.right_open = true;
     app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Profile);
     app.machining.tool_list.open_tool_list(&app.work.doc, Some(0));
@@ -38,7 +38,7 @@ pub(super) fn box_screen(app: &mut App) {
 /// The command search open, a word typed.
 pub(super) fn palette(app: &mut App) {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     samples::circle(app);
     app.help.palette.open = true;
     app.help.palette.query = "po".into();
@@ -46,7 +46,7 @@ pub(super) fn palette(app: &mut App) {
 
 pub(super) fn toolgroups(app: &mut App) {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     app.machining.right_open = true;
     app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Profile);
     app.machining.tool_list.open_tool_list(&app.work.doc, Some(0));
@@ -122,14 +122,14 @@ pub(super) fn machining(app: &mut App) {
 /// A selected circle on a new job, the right panel open.
 fn circle_beside_panel(app: &mut App) {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     samples::circle(app);
     app.machining.right_open = true;
 }
 
 pub(super) fn posts(app: &mut App) {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     samples::circle(app);
     app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Profile);
     app.calculate_op();

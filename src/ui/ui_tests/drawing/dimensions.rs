@@ -104,7 +104,7 @@ fn the_measure_tool_measures_two_points_and_a_shape() {
     click(&mut h, "OK");
     h.state_mut().drawing.view2d.snap = false;
     let id = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 4.0, 2.0, 0.0))], Prim::Free);
-    h.state_mut().drawing.tool = crate::ui::app::Tool2::Measure;
+    h.state_mut().drawing.in_hand.tool = crate::ui::app::Tool2::Measure;
     h.run();
     let (a, b) = (h.state().drawing.view2d.camera.to_screen([1.0, 1.0]), h.state().drawing.view2d.camera.to_screen([4.0, 5.0]));
     drag(&mut h, a, b);
@@ -132,7 +132,7 @@ fn the_measure_tool_shows_where_its_point_catches() {
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
     h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 4.0, 2.0, 0.0))], Prim::Free);
-    h.state_mut().drawing.tool = crate::ui::app::Tool2::Measure;
+    h.state_mut().drawing.in_hand.tool = crate::ui::app::Tool2::Measure;
     h.run();
     // Two pixels off the corner at (3, 4).
     let near = h.state().drawing.view2d.camera.to_screen([3.0, 4.0]) + egui::vec2(2.0, -2.0);
@@ -151,7 +151,7 @@ fn the_measure_takes_two_clicks() {
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
     h.state_mut().drawing.view2d.snap = false;
-    h.state_mut().drawing.tool = crate::ui::app::Tool2::Measure;
+    h.state_mut().drawing.in_hand.tool = crate::ui::app::Tool2::Measure;
     h.run();
     let at = |h: &Harness<'static, App>, p: [f64; 2]| h.state().drawing.view2d.camera.to_screen(p);
     let a = at(&h, [1.0, 1.0]);
@@ -175,7 +175,7 @@ fn the_measure_takes_two_clicks() {
     h.key_press(egui::Key::Escape);
     h.run();
     assert!(!h.state().drawing.measure.pending && h.state().drawing.measure.line.is_none());
-    assert_eq!(h.state().drawing.tool, crate::ui::app::Tool2::Measure);
+    assert_eq!(h.state().drawing.in_hand.tool, crate::ui::app::Tool2::Measure);
 }
 
 /// The person's requests: a right click leaves a shape's form; a dimension typed with a variable
@@ -187,7 +187,7 @@ fn right_click_leaves_a_shape_form_and_dimensions_name_their_variable() {
     click(&mut h, "OK");
     h.state_mut().start_draw(crate::project::DrawKind::Circle);
     h.run();
-    assert!(matches!(h.state().drawing.left, LeftForm::Draw(_)));
+    assert!(matches!(h.state().drawing.in_hand.form, LeftForm::Draw(_)));
     let at = h.state().layout.view_rect.center();
     h.hover_at(at);
     h.run();
@@ -204,7 +204,7 @@ fn right_click_leaves_a_shape_form_and_dimensions_name_their_variable() {
         modifiers: egui::Modifiers::NONE,
     });
     h.run();
-    assert!(matches!(h.state().drawing.left, LeftForm::None), "the form is closed");
+    assert!(matches!(h.state().drawing.in_hand.form, LeftForm::None), "the form is closed");
     // A dimension typed as {len}*2 says so on the drawing.
     h.state_mut().set_variables(vec![crate::formula::Variable { name: "len".into(), value: 3.0 }]).unwrap();
     let line = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[2.0, 8.0], [6.0, 8.0]])], Prim::Free);
@@ -265,7 +265,7 @@ fn dimension_box_rules_and_sheet_lines() {
     h.run();
     click(&mut h, "Rules");
     click(&mut h, Kind::Angle.name());
-    assert!(matches!(&h.state().drawing.left, LeftForm::Xform(f) if f.constraint == Some(Kind::Angle)));
+    assert!(matches!(&h.state().drawing.in_hand.form, LeftForm::Xform(f) if f.constraint == Some(Kind::Angle)));
     h.key_press(egui::Key::Escape);
     h.run();
     // Two lines made parallel: the first picked turns, the last stays as it was.

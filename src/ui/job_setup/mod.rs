@@ -14,8 +14,8 @@ mod stock_picture;
 impl App {
     pub(super) fn open_job_setup(&mut self) {
         // Already open: keep the state it started from, so Cancel still goes all the way back.
-        if !matches!(self.drawing.left, LeftForm::Job { .. }) {
-            self.drawing.left = LeftForm::Job { backup: Some(Box::new(self.work.doc.clone())), first: false };
+        if !matches!(self.drawing.in_hand.form, LeftForm::Job { .. }) {
+            self.drawing.in_hand.form = LeftForm::Job { backup: Some(Box::new(self.work.doc.clone())), first: false };
             // The form changes the job as it is typed: a step undone before can't be redone over
             // it, or Redo would bring back the old job and lose what was typed.
             self.work.redo.clear();
@@ -80,11 +80,11 @@ impl App {
         j.thickness = j.thickness.max(0.001);
         // A new job's material is kept for the next new job (its 3D detail only below the
         // highest).
-        if matches!(self.drawing.left, LeftForm::Job { first: true, .. }) {
+        if matches!(self.drawing.in_hand.form, LeftForm::Job { first: true, .. }) {
             remember_new_job(&self.work.doc.job);
         }
         // Editing an existing job is one step of undo, and what it affects gets pointed out.
-        if let LeftForm::Job { backup: Some(before), .. } = &self.drawing.left {
+        if let LeftForm::Job { backup: Some(before), .. } = &self.drawing.in_hand.form {
             let (old, new) = (&before.job, &self.work.doc.job);
             if serde_json::to_string(old).ok() != serde_json::to_string(new).ok() {
                 let (w, h) = (new.width, new.height);
@@ -95,7 +95,8 @@ impl App {
                 self.work.notices.status =
                     if outside { tr("Job changed: some shapes are now outside the job.").into() } else { tr("Job changed.").into() };
                 // The form open was just found to be this one, with its backup.
-                let LeftForm::Job { backup: Some(mut before), .. } = std::mem::replace(&mut self.drawing.left, LeftForm::None) else {
+                let LeftForm::Job { backup: Some(mut before), .. } = std::mem::replace(&mut self.drawing.in_hand.form, LeftForm::None)
+                else {
                     unreachable!()
                 };
                 self.machining.stale.material_accepted(&mut self.work, &before);
@@ -104,7 +105,7 @@ impl App {
                 self.work.dirty = true;
             }
         }
-        self.drawing.left = LeftForm::None;
+        self.drawing.in_hand.form = LeftForm::None;
         self.drawing.view2d.camera.auto_fit = true;
         self.drawing.view2d.camera.rect = Rect::NOTHING;
         self.work.model_dirty = true;
@@ -113,7 +114,7 @@ impl App {
     }
 
     fn cancel_job(&mut self) {
-        match std::mem::replace(&mut self.drawing.left, LeftForm::None) {
+        match std::mem::replace(&mut self.drawing.in_hand.form, LeftForm::None) {
             LeftForm::Job { backup: Some(doc), .. } => {
                 self.work.doc = *doc;
                 self.drawing.view2d.camera.auto_fit = true;
@@ -122,7 +123,7 @@ impl App {
                 self.model3d.view.carve.sim = None;
             }
             LeftForm::Job { first: true, .. } => self.layout.screen = Screen::Start,
-            other => self.drawing.left = other,
+            other => self.drawing.in_hand.form = other,
         }
     }
 }

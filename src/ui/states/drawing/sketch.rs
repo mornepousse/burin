@@ -10,7 +10,7 @@ use app::LeftForm;
 
 pub(in crate::ui::states) fn sketch(app: &mut App) {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     app.machining.right_open = false;
     // Sized for the job's units, so it shows at a readable size.
     let k = if app.work.doc.job.units == crate::project::Units::Mm { 40.0 } else { 1.0 };
@@ -45,7 +45,7 @@ pub(in crate::ui::states) fn sketch(app: &mut App) {
 
 pub(in crate::ui::states) fn dimension_handles(app: &mut App) {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     app.layout.screen = app::Screen::Work;
     app.work.doc.add_vector(
         vec![geom::Path::closed(geom::rect([4.0, 5.0], 4.0, 3.0, 0.0))],
@@ -63,7 +63,7 @@ pub(in crate::ui::states) fn varshape(app: &mut App) {
         formula::Variable { name: "margin".into(), value: 40.0 },
     ]);
     app.start_draw(crate::project::DrawKind::Rect);
-    if let LeftForm::Draw(f) = &mut app.drawing.left {
+    if let LeftForm::Draw(f) = &mut app.drawing.in_hand.form {
         f.anchor = crate::project::Datum::BottomLeft;
         f.formulas.insert("w".into(), "{len}".into());
         f.formulas.insert("h".into(), "{len}/2".into());
@@ -84,14 +84,14 @@ pub(in crate::ui::states) fn varshape(app: &mut App) {
 
 pub(in crate::ui::states) fn varcopy(app: &mut App) {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     let _ = app.set_variables(vec![formula::Variable { name: "a".into(), value: 40.0 }]);
     let mut f = crate::project::DrawForm::new(crate::project::DrawKind::Rect, &app.work.doc.job);
     (f.w, f.h, f.c) = (40.0, 30.0, [80.0, 300.0]);
     f.formulas.insert("w".into(), "{a}".into());
-    app.drawing.left = LeftForm::Draw(f);
+    app.drawing.in_hand.form = LeftForm::Draw(f);
     app.drawing.apply_draw(&mut app.work, &mut app.shape_windows.codes);
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     let rect = app.work.doc.vectors[0].id;
     let label = Prim::Text { at: [62.0, 270.0], height: 10.0, text: "##nom## {a}".into(), style: Default::default() };
     let text = app.work.doc.add_vector(label.paths(), label);
@@ -117,7 +117,7 @@ pub(in crate::ui::states) fn varcopy(app: &mut App) {
 
 pub(in crate::ui::states) fn anglearc(app: &mut App) {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     let k = if app.work.doc.job.units == crate::project::Units::Mm { 40.0 } else { 1.0 };
     let a = app.work.doc.add_vector(vec![geom::Path::open(vec![[3.0 * k, 6.0 * k], [9.0 * k, 6.0 * k]])], Prim::Free);
     let b = app.work.doc.add_vector(vec![geom::Path::open(vec![[3.0 * k, 1.0 * k], [3.0 * k, 6.0 * k]])], Prim::Free);

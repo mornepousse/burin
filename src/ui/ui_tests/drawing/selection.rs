@@ -161,11 +161,11 @@ fn escape_drops_the_selection_only_from_the_select_tool() {
     let mut h = job_with_square([5.0, 5.0]);
     let id = h.state().work.doc.vectors[0].id;
     h.state_mut().work.selection.shapes = vec![id];
-    h.state_mut().drawing.tool = crate::ui::app::Tool2::Nodes;
+    h.state_mut().drawing.in_hand.tool = crate::ui::app::Tool2::Nodes;
     h.run();
     h.key_press(egui::Key::Escape);
     h.run();
-    assert!(h.state().drawing.tool == crate::ui::app::Tool2::Select);
+    assert!(h.state().drawing.in_hand.tool == crate::ui::app::Tool2::Select);
     assert_eq!(h.state().work.selection.shapes, [id], "it only left the other tool");
     h.key_press(egui::Key::Escape);
     h.run();

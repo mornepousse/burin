@@ -182,8 +182,10 @@ impl App {
             Icon::SnapShapes => self.drawing.view2d.snap_shapes = !self.drawing.view2d.snap_shapes,
             Icon::SnapObjects => self.layout.shown.model2d = !self.layout.shown.model2d,
             Icon::Grid => self.drawing.view2d.grid = !self.drawing.view2d.grid,
-            Icon::Pan => self.drawing.tool = if self.drawing.tool == Tool2::Pan { Tool2::Select } else { Tool2::Pan },
-            Icon::ZoomBox => self.drawing.tool = if self.drawing.tool == Tool2::ZoomBox { Tool2::Select } else { Tool2::ZoomBox },
+            Icon::Pan => self.drawing.in_hand.tool = if self.drawing.in_hand.tool == Tool2::Pan { Tool2::Select } else { Tool2::Pan },
+            Icon::ZoomBox => {
+                self.drawing.in_hand.tool = if self.drawing.in_hand.tool == Tool2::ZoomBox { Tool2::Select } else { Tool2::ZoomBox }
+            }
             Icon::ZoomFit => self.layout.zoom_to_job(&mut self.drawing, &mut self.model3d),
             Icon::ZoomSel => {
                 let inner = Rect::from_min_max(view.min + vec2(25.0, 25.0), view.max - vec2(16.0, 16.0));
@@ -262,8 +264,8 @@ fn view_tool_items(layout: &WindowLayout, drawing: &DrawingBoard) -> [(Icon, &'s
         (Icon::SnapShapes, crate::i18n::tr("Snap to shapes"), !view3d, drawing.view2d.snap_shapes, 27.0),
         (Icon::SnapObjects, crate::i18n::tr("Show model outlines in 2D"), true, layout.shown.model2d, 27.0),
         (Icon::Grid, crate::i18n::tr("Show grid"), true, drawing.view2d.grid, 34.0),
-        (Icon::Pan, crate::i18n::tr("Pan"), !view3d, drawing.tool == Tool2::Pan, 27.0),
-        (Icon::ZoomBox, crate::i18n::tr("Zoom to box"), !view3d, drawing.tool == Tool2::ZoomBox, 27.0),
+        (Icon::Pan, crate::i18n::tr("Pan"), !view3d, drawing.in_hand.tool == Tool2::Pan, 27.0),
+        (Icon::ZoomBox, crate::i18n::tr("Zoom to box"), !view3d, drawing.in_hand.tool == Tool2::ZoomBox, 27.0),
         (Icon::ZoomFit, crate::i18n::tr("Zoom to job"), true, false, 27.0),
         (Icon::ZoomSel, crate::i18n::tr("Zoom to selection"), !view3d, false, 34.0),
         (Icon::ShowVectors, crate::i18n::tr("Show shapes"), true, layout.shown.vectors, 27.0),

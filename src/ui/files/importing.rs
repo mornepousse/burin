@@ -70,11 +70,11 @@ impl App {
         } else if PICTURES.contains(&end) {
             self.drawing.pictures.import_bitmap(&mut self.work, &mut self.layout, path).map_err(|why| tf!("{}: {}", name(), why))
         } else if MODELS.contains(&end) {
-            self.drawing.left.open_model_file(&mut self.work, &mut self.layout, path)
+            self.drawing.in_hand.form.open_model_file(&mut self.work, &mut self.layout, path)
         } else if end == crate::ui::model::modeltools::CLIP3D_EXTENSION {
             self.model3d.import_3d_clipart(&mut self.work, path)
         } else if FONTS.contains(&end) {
-            self.drawing.left.import_font(&mut self.work, path)
+            self.drawing.in_hand.form.import_font(&mut self.work, path)
         } else if TOOLPATHS.contains(&end) {
             let bytes = crate::platform::read(path).map_err(|e| tf!("Could not open {}: {e}", path.display()))?;
             let text = String::from_utf8_lossy(&bytes);
@@ -100,10 +100,10 @@ impl App {
                 Ok(())
             }
             // Unless it was asked for on the drawing, a picture becomes a relief.
-            e if PICTURES.contains(&e) && !placing && !matches!(self.drawing.left, LeftForm::Trace(_)) => {
+            e if PICTURES.contains(&e) && !placing && !matches!(self.drawing.in_hand.form, LeftForm::Trace(_)) => {
                 match crate::project::pictures::Image::load(&path) {
                     Ok(img) => {
-                        self.drawing.left.open_relief_picture(
+                        self.drawing.in_hand.form.open_relief_picture(
                             &self.work.doc.job,
                             &mut self.layout,
                             crate::ui::model::relief_import::short_name(&path),

@@ -22,7 +22,7 @@ fn move_uses_the_chosen_anchor() {
     f.absolute = true;
     f.dx = 5.0;
     f.dy = 6.0;
-    a.drawing.left = LeftForm::Xform(f);
+    a.drawing.in_hand.form = LeftForm::Xform(f);
     a.apply_xform();
     let (lo, _) = a.work.selected_bbox().unwrap();
     assert!((lo[0] - 5.0).abs() < 1e-9 && (lo[1] - 6.0).abs() < 1e-9);
@@ -35,7 +35,7 @@ fn rotate_turns_around_the_pivot() {
     let mut f = XformForm::new(Xform::Rotate, &a.work.doc.job);
     f.pivot = [0.0, 0.0];
     f.angle = 90.0;
-    a.drawing.left = LeftForm::Xform(f);
+    a.drawing.in_hand.form = LeftForm::Xform(f);
     a.apply_xform();
     let p = a.work.doc.vectors[0].paths[0].pts[0];
     assert!(p[0].abs() < 1e-9 && (p[1] - 1.0).abs() < 1e-9);
@@ -92,7 +92,7 @@ fn array_and_circular_copies_with_grouping_and_angles() {
     add(&mut a, vec![Path::closed(circle([1.0, 1.0], 0.5))]);
     let mut f = XformForm::new(Xform::BlockCopy, &a.work.doc.job);
     (f.rows, f.cols, f.group) = (2, 2, true);
-    a.drawing.left = LeftForm::Xform(f);
+    a.drawing.in_hand.form = LeftForm::Xform(f);
     a.apply_xform();
     assert_eq!(a.work.doc.vectors.len(), 1, "the shape and its copies are in one group");
     assert_eq!(a.work.doc.vectors[0].members.len(), 4);
@@ -106,7 +106,7 @@ fn array_and_circular_copies_with_grouping_and_angles() {
     add(&mut b, vec![Path::closed(circle([8.0, 5.0], 0.5))]);
     let mut f = XformForm::new(Xform::CircularCopy, &b.work.doc.job);
     (f.count, f.dx, f.dy, f.total_angle, f.angle) = (3, 5.0, 5.0, false, 90.0);
-    b.drawing.left = LeftForm::Xform(f);
+    b.drawing.in_hand.form = LeftForm::Xform(f);
     b.apply_xform();
     let (lo, _) = geom::bbox(&b.work.doc.vectors[1].paths).unwrap();
     assert!((lo[1] - 1.5).abs() < 0.01, "the first copy is a quarter turn clockwise, {lo:?}");
@@ -120,7 +120,7 @@ fn a_copied_circle_is_still_a_circle_unless_it_was_changed() {
     a.work.selection.shapes = vec![id];
     let mut f = XformForm::new(Xform::BlockCopy, &a.work.doc.job);
     (f.rows, f.cols, f.use_offset, f.dx, f.dy) = (1, 2, true, 3.0, 0.0);
-    a.drawing.left = LeftForm::Xform(f);
+    a.drawing.in_hand.form = LeftForm::Xform(f);
     a.apply_xform();
     assert_eq!(a.work.doc.vectors.len(), 2);
     let Prim::Circle { c, r } = a.work.doc.vectors[1].prim else { panic!("{:?}", a.work.doc.vectors[1].prim) };
@@ -133,7 +133,7 @@ fn copy_along_places_circles_and_objects_on_the_curve() {
     add(&mut a, vec![Path::open(vec![[0.0, 0.0], [10.0, 0.0]])]);
     let mut f = XformForm::new(Xform::CopyAlong, &a.work.doc.job);
     (f.copy_circles, f.by_number, f.count, f.size) = (true, true, 3, 0.2);
-    a.drawing.left = LeftForm::Xform(f);
+    a.drawing.in_hand.form = LeftForm::Xform(f);
     a.apply_xform();
     assert_eq!(a.work.doc.vectors.len(), 4);
     let centres: Vec<f64> = a.work.doc.vectors[1..]
@@ -356,7 +356,7 @@ fn nesting_keeps_parts_apart_and_on_the_sheet() {
     }
     let mut f = XformForm::new(Xform::Nest, &a.work.doc.job);
     (f.tool_dia, f.clearance, f.border) = (0.25, 0.0, 0.5);
-    a.drawing.left = LeftForm::Xform(f);
+    a.drawing.in_hand.form = LeftForm::Xform(f);
     a.apply_xform();
     let boxes: Vec<(P, P)> = a.work.doc.vectors.iter().map(|v| geom::bbox(&v.paths).unwrap()).collect();
     for b in &boxes {
@@ -381,7 +381,7 @@ fn text_follows_the_curve() {
     let mut f = XformForm::new(Xform::TextOnCurve, &a.work.doc.job);
     f.anchor = Datum::Centre;
     f.distance = 0.0;
-    a.drawing.left = LeftForm::Xform(f);
+    a.drawing.in_hand.form = LeftForm::Xform(f);
     a.apply_xform();
     let (lo, hi) = geom::bbox(&a.work.doc.vectors[0].paths).unwrap();
     assert!(lo[1] > 2.9 && hi[1] < 3.6, "{lo:?} {hi:?}");
@@ -395,7 +395,7 @@ fn set_size_and_rotate_can_treat_each_shape_on_its_own() {
     let two = add(&mut a, vec![Path::closed(rect([8.0, 8.0], 1.0, 1.0, 0.0))]);
     let mut f = XformForm::new(Xform::Scale, &a.work.doc.job);
     (f.sx, f.each) = (200.0, true);
-    a.drawing.left = LeftForm::Xform(f);
+    a.drawing.in_hand.form = LeftForm::Xform(f);
     a.apply_xform();
     for (id, c) in [(one, 2.0), (two, 8.0)] {
         let (lo, hi) = geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id == id).unwrap().paths).unwrap();
@@ -404,7 +404,7 @@ fn set_size_and_rotate_can_treat_each_shape_on_its_own() {
     }
     let mut f = XformForm::new(Xform::Rotate, &a.work.doc.job);
     (f.angle, f.each) = (45.0, true);
-    a.drawing.left = LeftForm::Xform(f);
+    a.drawing.in_hand.form = LeftForm::Xform(f);
     a.apply_xform();
     let (lo, hi) = geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id == two).unwrap().paths).unwrap();
     assert!(((lo[0] + hi[0]) / 2.0 - 8.0).abs() < 1e-9, "turned about its own centre");
@@ -431,7 +431,7 @@ fn the_edit_key_opens_the_tool_the_shape_was_drawn_with() {
     let id = a.work.doc.add_vector(star.paths(), star);
     a.work.selection.shapes = vec![id];
     assert!(a.edit_selected_shape());
-    let LeftForm::Draw(f) = &a.drawing.left else { panic!("no form") };
+    let LeftForm::Draw(f) = &a.drawing.in_hand.form else { panic!("no form") };
     assert_eq!((f.kind, f.editing, f.sides), (DrawKind::Star, Some(id), 5));
 }
 
@@ -441,7 +441,7 @@ fn the_edit_key_knows_an_imported_circle() {
     let id = a.work.doc.add_vector(vec![geom::Path::closed(geom::circle([4.0, 4.0], 1.0))], Prim::Free);
     a.work.selection.shapes = vec![id];
     assert!(a.edit_selected_shape());
-    let LeftForm::Draw(f) = &a.drawing.left else { panic!("no form") };
+    let LeftForm::Draw(f) = &a.drawing.in_hand.form else { panic!("no form") };
     assert_eq!((f.kind, f.editing), (DrawKind::Circle, Some(id)));
     assert!((f.r - 1.0).abs() < 1e-3);
 }
@@ -452,5 +452,5 @@ fn the_edit_key_leaves_a_free_line_alone() {
     let id = a.work.doc.add_vector(vec![geom::Path::open(vec![[0.0, 0.0], [1.0, 2.0]])], Prim::Free);
     a.work.selection.shapes = vec![id];
     assert!(!a.edit_selected_shape());
-    assert!(matches!(a.drawing.left, LeftForm::None));
+    assert!(matches!(a.drawing.in_hand.form, LeftForm::None));
 }

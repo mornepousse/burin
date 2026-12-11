@@ -7,7 +7,7 @@ use egui::{pos2, vec2, Color32, FontId, Painter, Rect, Shape, Stroke};
 
 /// Shows what the pointer is catching on, while drawing or dragging.
 pub(in crate::ui::drawing) fn paint_snap(board: &DrawingBoard, work: &Work, painter: &Painter) {
-    let drawing = matches!(board.left, LeftForm::Draw(_));
+    let drawing = matches!(board.in_hand.form, LeftForm::Draw(_));
     let dragging = matches!(
         board.view2d.drag,
         Drag::Move { .. }
@@ -20,7 +20,8 @@ pub(in crate::ui::drawing) fn paint_snap(board: &DrawingBoard, work: &Work, pain
             | Drag::Sketch { .. }
     );
     // The measure tool shows it as soon as the pointer moves, so the first point's catch is seen.
-    let measuring = board.tool == crate::ui::app::Tool2::Measure && board.measure.mode != crate::ui::drawing::measure::MeasureMode::Shape;
+    let measuring =
+        board.in_hand.tool == crate::ui::app::Tool2::Measure && board.measure.mode != crate::ui::drawing::measure::MeasureMode::Shape;
     if !(drawing || dragging || measuring) {
         return;
     }

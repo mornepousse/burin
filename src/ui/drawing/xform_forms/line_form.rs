@@ -8,9 +8,9 @@ use crate::ui::panels::note;
 use crate::ui::{card, draw_pic, explain, icon_caps, number, number_from, theme, wide, worded_button, Pic};
 use egui::{vec2, Sense, Ui};
 
-impl DrawingBoard {
+impl ToolInHand {
     /// The form of the Lines and Curve tools.
-    pub(in crate::ui::drawing) fn line_form(&mut self, work: &mut Work, ui: &mut Ui, mut f: DrawForm) {
+    pub(in crate::ui::drawing) fn line_form(&mut self, work: &mut Work, view2d: &View2dState, ui: &mut Ui, mut f: DrawForm) {
         let icon = if f.kind == DrawKind::Curve { Icon::Curve } else { Icon::Lines };
         line_form_head(ui, f.kind, icon);
         let last = f.points.last().copied();
@@ -26,17 +26,17 @@ impl DrawingBoard {
             ui.add_space(theme::GAP_GROUP);
             self.line_point_buttons(work, ui, &mut f, add_typed);
             ui.separator();
-            cursor_position_lines(work, &self.view2d, ui, &f);
+            cursor_position_lines(work, view2d, ui, &f);
             ui.separator();
             line_form_help(ui, f.kind, icon);
         });
-        if matches!(self.left, LeftForm::Draw(_)) {
-            self.left = LeftForm::Draw(f);
+        if matches!(self.form, LeftForm::Draw(_)) {
+            self.form = LeftForm::Draw(f);
         }
         ui.horizontal(|ui| {
             ui.add_space((ui.available_width() - 80.0).max(0.0));
             if wide(ui, crate::i18n::tr("Close"), 74.0).clicked() {
-                self.left = LeftForm::None;
+                self.form = LeftForm::None;
             }
         });
     }
@@ -51,7 +51,7 @@ impl DrawingBoard {
                 f.points.pop();
             }
             if ui.add_enabled(f.points.len() >= 2, egui::Button::new(crate::i18n::tr("Finish")).min_size(vec2(56.0, 20.0))).clicked() {
-                self.left = LeftForm::Draw(f.clone());
+                self.form = LeftForm::Draw(f.clone());
                 self.finish_line(work, false);
                 f.points.clear();
             }

@@ -1,19 +1,20 @@
 //! The pointer while a Draw form is open: a point per click for lines and curves, a click or a drag for the other shapes.
 
 use super::pointer::PointerNow;
+use super::View2dState;
 use crate::geom::{self, P};
 use crate::project::{DrawKind, Job};
-use crate::ui::app::{App, DrawingBoard, LeftForm, Work};
+use crate::ui::app::{App, LeftForm, ToolInHand, Work};
 use crate::ui::drawing::types::Drag;
 use egui::Pos2;
 
-impl DrawingBoard {
+impl ToolInHand {
     /// A click places a new shape of the form's size there, held by the form's chosen point
     /// (its middle unless another is chosen): holes on a square's corners take one click each. True
     /// when there was a click to place it at; the shape is then to be made.
-    fn place_drawn_shape(&mut self, work: &Work, pointer: Option<Pos2>) -> bool {
-        if let (Some(p), LeftForm::Draw(f)) = (pointer, &self.left) {
-            let world = self.view2d.snapped(work, self.view2d.camera.to_world(p));
+    fn place_drawn_shape(&mut self, work: &Work, view2d: &View2dState, pointer: Option<Pos2>) -> bool {
+        if let (Some(p), LeftForm::Draw(f)) = (pointer, &self.form) {
+            let world = view2d.snapped(work, view2d.camera.to_world(p));
             let off = if f.kind == DrawKind::Text {
                 [0.0, 0.0]
             } else {
@@ -22,7 +23,7 @@ impl DrawingBoard {
                     [a[0] - f.c[0], a[1] - f.c[1]]
                 })
             };
-            if let LeftForm::Draw(f) = &mut self.left {
+            if let LeftForm::Draw(f) = &mut self.form {
                 f.c = [world[0] - off[0], world[1] - off[1]];
                 (f.editing, f.by) = (None, geom::Linear::NONE);
                 // Placed by the click, not by a sum.
@@ -35,10 +36,10 @@ impl DrawingBoard {
     }
 
     /// The form's shape takes the size dragged, from `start` to `now`.
-    fn size_form_by_drag(&mut self, job: &Job, start: P, now: P) {
+    fn size_form_by_drag(&mut self, job: &Job, view2d: &View2dState, start: P, now: P) {
         // Sizes dragged go by whole millimetres (sixteenths of an inch), so no 4.973 comes of a
         // drag; Alt, which lets the pointer go free of snapping, lets the size go free too.
-        let step = if self.view2d.snap_held_off {
+        let step = if view2d.snap_held_off {
             0.0
         } else if job.units == crate::project::Units::Mm {
             1.0
@@ -46,8 +47,8 @@ impl DrawingBoard {
             0.0625
         };
         let whole = |v: f64| if step > 0.0 { ((v / step).round() * step).max(step) } else { v };
-        let use_dia = matches!(&self.left, LeftForm::Draw(f) if f.use_dia);
-        if let LeftForm::Draw(f) = &mut self.left {
+        let use_dia = matches!(&self.form, LeftForm::Draw(f) if f.use_dia);
+        if let LeftForm::Draw(f) = &mut self.form {
             let radius = (now[0] - start[0]).hypot(now[1] - start[1]);
             // A circle's size goes by whole diameters when it is given as a diameter.
             let radius = if use_dia && f.kind == DrawKind::Circle { whole(radius * 2.0) / 2.0 } else { whole(radius) };
@@ -91,39 +92,39 @@ impl DrawingBoard {
     }
 
     /// Polyline and curve tools: a point per click, a double click or Enter-like key finishes.
-    pub(super) fn handle_line_tool(&mut self, work: &mut Work, ui: &egui::Ui, now: &PointerNow) {
-        let (press, pointer) = (now.press, now.pointer);
+    pub(super) fn handle_line_tool(&mut self, work: &mut Work, view2d: &View2dState, now: &PointerNow) {
+        let ctx = &now.response.ctx;
         if now.response.secondary_clicked() {
             self.finish_line(work, false);
-            self.left = LeftForm::None;
+            self.form = LeftForm::None;
             return;
         }
-        if ui.input(|i| i.key_pressed(egui::Key::Space)) && !ui.ctx().egui_wants_keyboard_input() {
+        if ctx.input(|i| i.key_pressed(egui::Key::Space)) && !ctx.egui_wants_keyboard_input() {
             self.finish_line(work, false);
             return;
         }
-        let let_go = now.response.drag_stopped() || !ui.input(|i| i.pointer.primary_down());
-        if self.pull_line_point(work, press, pointer, let_go) {
+        let let_go = now.response.drag_stopped() || !ctx.input(|i| i.pointer.primary_down());
+        if self.pull_line_point(work, view2d, now, let_go) {
             return;
         }
         if now.response.double_clicked() {
             self.finish_line(work, false);
         } else if now.response.clicked() {
-            if let Some(p) = pointer {
-                let last = match &self.left {
+            if let Some(p) = now.pointer {
+                let last = match &self.form {
                     LeftForm::Draw(f) => f.points.last().copied(),
                     _ => None,
                 };
-                let world = self.view2d.line_point(work, self.view2d.camera.to_world(p), last).0;
-                let first = match &self.left {
+                let world = view2d.line_point(work, view2d.camera.to_world(p), last).0;
+                let first = match &self.form {
                     LeftForm::Draw(f) => f.points.first().copied(),
                     _ => None,
                 };
-                let count = match &self.left {
+                let count = match &self.form {
                     LeftForm::Draw(f) => f.points.len(),
                     _ => 0,
                 };
-                let closes = first.is_some_and(|f| count >= 3 && (self.view2d.camera.to_screen(f) - p).length() < 8.0);
+                let closes = first.is_some_and(|f| count >= 3 && (view2d.camera.to_screen(f) - p).length() < 8.0);
                 if closes {
                     self.finish_line(work, true);
                 } else {
@@ -140,7 +141,7 @@ impl App {
         if shift && response.clicked() {
             if let Some(id) = pointer.and_then(|p| self.drawing.view2d.camera.pick(&self.work, p)) {
                 let shape = self.work.doc.vectors.iter().find(|v| v.id == id).cloned();
-                if let (Some(shape), LeftForm::Draw(f)) = (shape, &mut self.drawing.left) {
+                if let (Some(shape), LeftForm::Draw(f)) = (shape, &mut self.drawing.in_hand.form) {
                     if f.load_shape(&shape) {
                         f.formulas.clear();
                         self.work.doc.shape_formulas.into_form(f);
@@ -153,7 +154,7 @@ impl App {
             return;
         }
         if response.clicked() {
-            if self.drawing.place_drawn_shape(&self.work, pointer) {
+            if self.drawing.in_hand.place_drawn_shape(&self.work, &self.drawing.view2d, pointer) {
                 self.drawing.apply_draw(&mut self.work, &mut self.shape_windows.codes);
             }
             return;
@@ -161,7 +162,7 @@ impl App {
         if let Some(p) = press {
             let start = self.drawing.view2d.snapped(&self.work, self.drawing.view2d.camera.to_world(p));
             self.drawing.view2d.drag = Drag::Draw { start };
-            if let LeftForm::Draw(f) = &mut self.drawing.left {
+            if let LeftForm::Draw(f) = &mut self.drawing.in_hand.form {
                 (f.editing, f.by) = (None, geom::Linear::NONE);
                 // Drawn by hand: its size and place come from the drag, not from sums.
                 f.formulas.clear();
@@ -170,10 +171,10 @@ impl App {
         if let (Drag::Draw { start }, Some(p)) = (&self.drawing.view2d.drag, pointer) {
             let start = *start;
             let now = self.drawing.view2d.snapped(&self.work, self.drawing.view2d.camera.to_world(p));
-            self.drawing.size_form_by_drag(&self.work.doc.job, start, now);
+            self.drawing.in_hand.size_form_by_drag(&self.work.doc.job, &self.drawing.view2d, start, now);
             if response.drag_stopped() {
                 self.drawing.view2d.drag = Drag::None;
-                let valid = match &self.drawing.left {
+                let valid = match &self.drawing.in_hand.form {
                     LeftForm::Draw(f) => match f.kind {
                         DrawKind::Rect => f.w > 0.0 && f.h > 0.0,
                         DrawKind::Ellipse => f.rx > 0.0 && f.ry > 0.0,

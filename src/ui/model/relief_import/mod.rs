@@ -179,7 +179,7 @@ impl App {
         self.work.selection.component = self.work.doc.components.len().checked_sub(1);
         self.model3d.model_changed(&mut self.work);
         self.layout.view3d = true;
-        self.drawing.left = LeftForm::None;
+        self.drawing.in_hand.form = LeftForm::None;
         self.work.notices.status = tf!("Added {} as a 3D shape.", f.name);
     }
 }

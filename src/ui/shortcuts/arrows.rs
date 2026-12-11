@@ -49,7 +49,7 @@ impl App {
             return;
         }
         // While a line is drawn the arrows are the line's.
-        if self.drawing.left.line_points().is_some_and(|p| !p.is_empty()) {
+        if self.drawing.in_hand.form.line_points().is_some_and(|p| !p.is_empty()) {
             return;
         }
         let (dx, dy) = arrows_pressed(ctx);
@@ -58,7 +58,7 @@ impl App {
         }
         let step = nudge_step(&self.work.doc, ctx);
         // With the node tool and points picked, the points move rather than the shape.
-        if self.drawing.tool == Tool2::Nodes && !picks::live_picked_nodes(&self.work).is_empty() {
+        if self.drawing.in_hand.tool == Tool2::Nodes && !picks::live_picked_nodes(&self.work).is_empty() {
             nudge_points(&mut self.drawing, &mut self.work, ctx, dx, dy, step);
             return;
         }

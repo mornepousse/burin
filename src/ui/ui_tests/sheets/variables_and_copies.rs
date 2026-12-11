@@ -38,7 +38,7 @@ fn a_depth_typed_as_a_sum_follows_the_document_variables() {
 fn grid_copies_go_the_way_asked() {
     let mut h = job_with_square([5.0, 5.0]);
     h.state_mut().start_xform(Xform::BlockCopy);
-    if let LeftForm::Xform(f) = &mut h.state_mut().drawing.left {
+    if let LeftForm::Xform(f) = &mut h.state_mut().drawing.in_hand.form {
         (f.rows, f.cols, f.dx, f.dy, f.use_offset, f.copy_left, f.copy_down) = (2, 2, 1.0, 1.0, false, true, true);
     }
     h.run();
@@ -120,7 +120,7 @@ fn changing_a_variable_redraws_what_uses_it() {
     f.formulas.insert("w".into(), "{len}".into());
     f.formulas.insert("h".into(), "{len}/2".into());
     f.formulas.insert("x".into(), "1".into());
-    h.state_mut().drawing.left = LeftForm::Draw(f);
+    h.state_mut().drawing.in_hand.form = LeftForm::Draw(f);
     h.state_mut().apply_draw();
     let rect = h.state().work.doc.vectors[0].id;
     // A toolpath cuts it.
@@ -168,7 +168,7 @@ fn changing_a_variable_redraws_what_uses_it() {
     // Opened again, the form shows the sums.
     h.state_mut().work.selection.shapes = vec![rect];
     h.state_mut().start_draw(crate::project::DrawKind::Rect);
-    match &h.state().drawing.left {
+    match &h.state().drawing.in_hand.form {
         LeftForm::Draw(f) => assert_eq!(f.formulas.get("w").map(String::as_str), Some("{len}")),
         _ => panic!("the rectangle's form"),
     }

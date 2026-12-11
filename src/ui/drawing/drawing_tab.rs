@@ -13,6 +13,27 @@ use crate::ui::panels::note;
 use crate::ui::{bold, icon_button, icon_button_saying, icon_row, theme};
 use egui::{RichText, Sense, Ui};
 
+impl ToolInHand {
+    fn transform_section(&mut self, work: &Work, layout: &mut WindowLayout, ui: &mut Ui, some: bool) {
+        if layout.section_open(ui, crate::i18n::tr("Move and Size")) {
+            icon_row(ui, |ui| {
+                for (icon, tip, kind) in [
+                    (Icon::Move, crate::i18n::tr("Move"), Xform::Move),
+                    (Icon::Scale, crate::i18n::tr("Set size"), Xform::Scale),
+                    (Icon::Rotate, crate::i18n::tr("Rotate"), Xform::Rotate),
+                    (Icon::Mirror, crate::i18n::tr("Mirror"), Xform::Mirror),
+                    (Icon::Align, crate::i18n::tr("Alignment tools"), Xform::Align),
+                    (Icon::Distort, crate::i18n::tr("Distort object"), Xform::Distort),
+                ] {
+                    if icon_button(ui, icon, tip, some, false).clicked() {
+                        self.start_xform(work, layout, kind);
+                    }
+                }
+            });
+        }
+    }
+}
+
 impl DrawingBoard {
     /// The sheets: which one shows, adding and removing them, and sending the chosen shapes to another.
     pub(super) fn sheets_bar(&mut self, work: &mut Work, model3d: &mut Model3d, ui: &mut Ui) {
@@ -64,25 +85,6 @@ impl DrawingBoard {
         }
         ui.separator();
     }
-
-    fn transform_section(&mut self, work: &Work, layout: &mut WindowLayout, ui: &mut Ui, some: bool) {
-        if layout.section_open(ui, crate::i18n::tr("Move and Size")) {
-            icon_row(ui, |ui| {
-                for (icon, tip, kind) in [
-                    (Icon::Move, crate::i18n::tr("Move"), Xform::Move),
-                    (Icon::Scale, crate::i18n::tr("Set size"), Xform::Scale),
-                    (Icon::Rotate, crate::i18n::tr("Rotate"), Xform::Rotate),
-                    (Icon::Mirror, crate::i18n::tr("Mirror"), Xform::Mirror),
-                    (Icon::Align, crate::i18n::tr("Alignment tools"), Xform::Align),
-                    (Icon::Distort, crate::i18n::tr("Distort object"), Xform::Distort),
-                ] {
-                    if icon_button(ui, icon, tip, some, false).clicked() {
-                        self.start_xform(work, layout, kind);
-                    }
-                }
-            });
-        }
-    }
 }
 
 impl LeftForm {
@@ -124,7 +126,7 @@ impl App {
         let some = !self.work.selection.shapes.is_empty();
         let many = self.work.selection.shapes.len() >= 2;
         self.shapes_section(ui);
-        self.drawing.transform_section(&self.work, &mut self.layout, ui, some);
+        self.drawing.in_hand.transform_section(&self.work, &mut self.layout, ui, some);
         self.edit_shapes_section(ui, some, many);
         self.offset_section(ui, some);
         self.sketch_section(ui, some);
@@ -154,11 +156,11 @@ impl App {
                         self.start_draw(kind);
                     }
                 }
-                if icon_button(ui, Icon::Pencil, crate::i18n::tr("Pencil: draw by hand"), true, self.drawing.tool == Tool2::Pencil)
+                if icon_button(ui, Icon::Pencil, crate::i18n::tr("Pencil: draw by hand"), true, self.drawing.in_hand.tool == Tool2::Pencil)
                     .clicked()
                 {
-                    self.drawing.tool = Tool2::Pencil;
-                    self.drawing.left = LeftForm::None;
+                    self.drawing.in_hand.tool = Tool2::Pencil;
+                    self.drawing.in_hand.form = LeftForm::None;
                     self.layout.show_drawing();
                 }
                 if icon_button(ui, Icon::Text, crate::i18n::tr("Draw text"), true, false).clicked() {
@@ -168,16 +170,17 @@ impl App {
                     self.start_draw(DrawKind::Code);
                 }
                 if icon_button(ui, Icon::TextCurve, crate::i18n::tr("Text on a curve"), true, false).clicked() {
-                    self.drawing.start_xform(&self.work, &mut self.layout, Xform::TextOnCurve);
+                    self.drawing.in_hand.start_xform(&self.work, &mut self.layout, Xform::TextOnCurve);
                 }
-                if icon_button(ui, Icon::Measure, crate::i18n::tr("Measure distance"), true, self.drawing.tool == Tool2::Measure).clicked()
+                if icon_button(ui, Icon::Measure, crate::i18n::tr("Measure distance"), true, self.drawing.in_hand.tool == Tool2::Measure)
+                    .clicked()
                 {
-                    self.drawing.tool = Tool2::Measure;
-                    self.drawing.left = LeftForm::None;
+                    self.drawing.in_hand.tool = Tool2::Measure;
+                    self.drawing.in_hand.form = LeftForm::None;
                     self.layout.show_drawing();
                 }
                 if icon_button(ui, Icon::Dimension, crate::i18n::tr("Dimensions"), true, false).clicked() {
-                    self.drawing.start_xform(&self.work, &mut self.layout, Xform::Dimension);
+                    self.drawing.in_hand.start_xform(&self.work, &mut self.layout, Xform::Dimension);
                 }
             });
         }
@@ -198,13 +201,13 @@ impl App {
                     combine::boolean_selected(&mut self.work, &mut self.drawing.rules, BoolOp::Intersect);
                 }
                 if icon_button(ui, Icon::Trim, crate::i18n::tr("Trim lines"), true, false).clicked() {
-                    self.drawing.start_xform(&self.work, &mut self.layout, Xform::Trim);
+                    self.drawing.in_hand.start_xform(&self.work, &mut self.layout, Xform::Trim);
                 }
                 if icon_button(ui, Icon::Join, crate::i18n::tr("Join vectors"), true, false).clicked() {
-                    self.drawing.start_xform(&self.work, &mut self.layout, Xform::Join);
+                    self.drawing.in_hand.start_xform(&self.work, &mut self.layout, Xform::Join);
                 }
                 if icon_button(ui, Icon::Fillet, crate::i18n::tr("Create fillets"), true, false).clicked() {
-                    self.drawing.start_xform(&self.work, &mut self.layout, Xform::Fillet);
+                    self.drawing.in_hand.start_xform(&self.work, &mut self.layout, Xform::Fillet);
                 }
                 if icon_button(ui, Icon::Close, crate::i18n::tr("Close open lines"), some, false).clicked() {
                     selection_edit::close_selected(&mut self.work);
@@ -217,20 +220,20 @@ impl App {
                     self.shape_windows.curve_fit.open = !self.shape_windows.curve_fit.open;
                 }
                 if icon_button(ui, Icon::Validate, crate::i18n::tr("Vector validator"), true, false).clicked() {
-                    self.drawing.start_xform(&self.work, &mut self.layout, Xform::Validate);
+                    self.drawing.in_hand.start_xform(&self.work, &mut self.layout, Xform::Validate);
                 }
                 if icon_button(ui, Icon::Similar, crate::i18n::tr("Select similar shapes"), some, false).clicked() {
                     let tol = self.work.doc.job.similar_tolerance();
                     bulk::select_similar(&mut self.work, tol);
                 }
                 if icon_button(ui, Icon::Bulk, crate::i18n::tr("Modify several shapes"), true, false).clicked() {
-                    self.drawing.start_xform(&self.work, &mut self.layout, Xform::Bulk);
+                    self.drawing.in_hand.start_xform(&self.work, &mut self.layout, Xform::Bulk);
                 }
                 if icon_button(ui, Icon::Trace, crate::i18n::tr("Trace bitmap"), true, false).clicked() {
-                    self.drawing.start_trace(&mut self.layout);
+                    self.drawing.in_hand.start_trace(&mut self.layout);
                 }
                 if icon_button(ui, Icon::TpTexture, crate::i18n::tr("Create vector texture"), true, false).clicked() {
-                    self.drawing.start_xform(&self.work, &mut self.layout, Xform::WaveTexture);
+                    self.drawing.in_hand.start_xform(&self.work, &mut self.layout, Xform::WaveTexture);
                 }
             });
         }
@@ -240,11 +243,11 @@ impl App {
         if self.layout.section_open(ui, crate::i18n::tr("Offset and Repeat")) {
             icon_row(ui, |ui| {
                 if icon_button(ui, Icon::Offset, crate::i18n::tr("Offset"), some, false).clicked() {
-                    self.drawing.start_xform(&self.work, &mut self.layout, Xform::Offset);
+                    self.drawing.in_hand.start_xform(&self.work, &mut self.layout, Xform::Offset);
                 }
                 self.array_buttons(ui, some);
                 if icon_button(ui, Icon::Nest, crate::i18n::tr("Nest parts"), some, false).clicked() {
-                    self.drawing.start_xform(&self.work, &mut self.layout, Xform::Nest);
+                    self.drawing.in_hand.start_xform(&self.work, &mut self.layout, Xform::Nest);
                 }
                 if icon_button(ui, Icon::BlockCopy, crate::i18n::tr("Plates from data"), some, false).clicked() {
                     self.shape_windows.open_plates(&mut self.work);
@@ -273,7 +276,7 @@ impl App {
                 if icon_button(ui, Icon::RConstruction, crate::i18n::tr("Normal / construction"), some, all_guides).clicked() {
                     self.drawing.rules.set_construction(&mut self.work, !all_guides);
                 }
-                let on = matches!(&self.drawing.left, LeftForm::Xform(f) if f.kind == Xform::Constraints);
+                let on = matches!(&self.drawing.in_hand.form, LeftForm::Xform(f) if f.kind == Xform::Constraints);
                 if icon_button(ui, Icon::Constraint, crate::i18n::tr("Drawing constraints"), true, on).clicked() {
                     self.drawing.start_constraint_form(&self.work, &mut self.layout);
                 }
@@ -311,13 +314,13 @@ impl App {
 
     /// The buttons that select, edit points, group and ungroup.
     fn select_and_group_buttons(&mut self, ui: &mut Ui, many: bool, apart: bool) {
-        if icon_button(ui, Icon::Select, crate::i18n::tr("Select"), true, self.drawing.tool == Tool2::Select).clicked() {
-            self.drawing.tool = Tool2::Select;
-            self.drawing.left = LeftForm::None;
+        if icon_button(ui, Icon::Select, crate::i18n::tr("Select"), true, self.drawing.in_hand.tool == Tool2::Select).clicked() {
+            self.drawing.in_hand.tool = Tool2::Select;
+            self.drawing.in_hand.form = LeftForm::None;
         }
-        if icon_button(ui, Icon::Nodes, crate::i18n::tr("Edit points"), true, self.drawing.tool == Tool2::Nodes).clicked() {
-            self.drawing.tool = Tool2::Nodes;
-            self.drawing.left = LeftForm::None;
+        if icon_button(ui, Icon::Nodes, crate::i18n::tr("Edit points"), true, self.drawing.in_hand.tool == Tool2::Nodes).clicked() {
+            self.drawing.in_hand.tool = Tool2::Nodes;
+            self.drawing.in_hand.form = LeftForm::None;
             self.layout.show_drawing();
         }
         if icon_button_saying(
@@ -362,7 +365,7 @@ impl App {
             (Icon::CopyAlong, crate::i18n::tr("Copy along vectors"), Xform::CopyAlong),
         ] {
             if icon_button(ui, icon, tip, some, false).clicked() {
-                self.drawing.start_xform(&self.work, &mut self.layout, kind);
+                self.drawing.in_hand.start_xform(&self.work, &mut self.layout, kind);
             }
         }
         // Copies each worked out with its own values: variables stepped, texts from data.
@@ -378,10 +381,10 @@ impl App {
         if self.layout.section_open(ui, crate::i18n::tr("3D Shapes")) {
             icon_row(ui, |ui| {
                 if icon_button(ui, Icon::Dome, crate::i18n::tr("Create shape from selection"), true, false).clicked() {
-                    self.drawing.left.open_shape_form(&self.work, &mut self.layout, None);
+                    self.drawing.in_hand.form.open_shape_form(&self.work, &mut self.layout, None);
                 }
                 if icon_button(ui, Icon::Edit, crate::i18n::tr("Edit shape"), comp, false).clicked() {
-                    self.drawing.left.open_shape_form(&self.work, &mut self.layout, self.work.selection.component);
+                    self.drawing.in_hand.form.open_shape_form(&self.work, &mut self.layout, self.work.selection.component);
                 }
                 if icon_button(ui, Icon::Duplicate, crate::i18n::tr("Copy shape"), comp, false).clicked() {
                     if let Some(i) = self.work.selection.component {
@@ -389,10 +392,10 @@ impl App {
                     }
                 }
                 if icon_button(ui, Icon::ReliefPicture, crate::i18n::tr("3D relief from picture"), true, false).clicked() {
-                    self.drawing.left.dialog_relief_picture(&mut self.work, &mut self.layout);
+                    self.drawing.in_hand.form.dialog_relief_picture(&mut self.work, &mut self.layout);
                 }
                 if icon_button(ui, Icon::ImportModel, crate::i18n::tr("Import 3D model"), true, false).clicked() {
-                    self.drawing.left.dialog_import_model(&mut self.work, &mut self.layout);
+                    self.drawing.in_hand.form.dialog_import_model(&mut self.work, &mut self.layout);
                 }
                 if icon_button(ui, Icon::ZeroPlane, crate::i18n::tr("Add Zero Plane"), true, false).clicked() {
                     self.model3d.add_zero_plane(&mut self.work);
@@ -404,7 +407,7 @@ impl App {
             self.shape_tools(ui);
         }
         ui.add_space(theme::GAP_SECTION);
-        self.drawing.transform_section(&self.work, &mut self.layout, ui, some);
+        self.drawing.in_hand.transform_section(&self.work, &mut self.layout, ui, some);
         ui.add_space(theme::GAP_SECTION);
         if self.layout.section_open(ui, crate::i18n::tr("Edit Shapes")) {
             icon_row(ui, |ui| self.edit_buttons(ui, some, many));

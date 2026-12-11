@@ -8,10 +8,10 @@ use crate::ui::drawing::codes::CodesState;
 
 impl DrawingBoard {
     pub(in crate::ui) fn apply_draw(&mut self, work: &mut Work, codes: &mut CodesState) {
-        let LeftForm::Draw(form) = &self.left else { return };
+        let LeftForm::Draw(form) = &self.in_hand.form else { return };
         let form = form.clone();
         if matches!(form.kind, DrawKind::Polyline | DrawKind::Curve) {
-            self.finish_line(work, false);
+            self.in_hand.finish_line(work, false);
             return;
         }
         let Some(prim) = form.prim() else { return };
@@ -43,7 +43,7 @@ impl DrawingBoard {
         if form.kind == DrawKind::Code {
             codes.note_used(form.code.kind);
         }
-        if let (LeftForm::Draw(f), Some(v)) = (&mut self.left, work.doc.vectors.iter().find(|v| v.id == id)) {
+        if let (LeftForm::Draw(f), Some(v)) = (&mut self.in_hand.form, work.doc.vectors.iter().find(|v| v.id == id)) {
             (f.editing, f.loaded) = (Some(id), Box::new(v.prim.clone()));
         }
         if existing.is_none() {
@@ -56,17 +56,19 @@ impl DrawingBoard {
         }
         let now = work.doc.vectors.iter().find(|v| v.id == id).cloned();
         if let Some(v) = now.filter(|v| ruled && v.paths != paths) {
-            if let LeftForm::Draw(f) = &mut self.left {
+            if let LeftForm::Draw(f) = &mut self.in_hand.form {
                 f.load_shape(&v);
             }
             work.notices.status =
                 crate::i18n::tr("A rule on this shape kept its size. Change the rule's dimension, or remove the rule.").into();
         }
     }
+}
 
+impl ToolInHand {
     /// Turns the clicked points of the line tools into a shape.
     pub(in crate::ui) fn finish_line(&mut self, work: &mut Work, close: bool) {
-        let LeftForm::Draw(form) = &mut self.left else { return };
+        let LeftForm::Draw(form) = &mut self.form else { return };
         let pts = std::mem::take(&mut form.points);
         let curve = form.kind == DrawKind::Curve;
         let bent = self.line_tool.bent_line(&pts).filter(|_| !curve);

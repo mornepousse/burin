@@ -37,7 +37,7 @@ pub(super) fn millimetres(app: &mut App) {
     app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Pocket);
     app.calculate_op();
     app.layout.view3d = false;
-    app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Move);
+    app.drawing.in_hand.start_xform(&app.work, &mut app.layout, app::Xform::Move);
     app.machining.right = RightMode::List;
 }
 
@@ -86,7 +86,7 @@ pub(super) fn zero(app: &mut App) {
     app.work.selection.shapes = vec![id];
     app.work.doc.job.set_origin([317.0, 228.0]);
     app.drawing.view2d.grid = true;
-    app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Move);
+    app.drawing.in_hand.start_xform(&app.work, &mut app.layout, app::Xform::Move);
 }
 
 pub(super) fn material_changed(app: &mut App) {
@@ -127,7 +127,7 @@ pub(super) fn multisided(app: &mut App) {
 /// The same circle from each side, each cut a little past half way: it comes out whole.
 fn circle_cut_from_both_sides(app: &mut App) {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     app.work.doc.job.two_sided = true;
     app.machining.right_open = true;
     for (face, y) in [(0u8, 6.0), (1u8, 4.0)] {
@@ -152,7 +152,7 @@ fn circle_cut_from_both_sides(app: &mut App) {
 
 pub(super) fn bottomside(app: &mut App) {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     samples::circle(app);
     app.work.doc.job.two_sided = true;
     app.work.doc.active_face = 1;

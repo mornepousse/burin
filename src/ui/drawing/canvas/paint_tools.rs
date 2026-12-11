@@ -17,7 +17,7 @@ use egui::{pos2, vec2, Align2, Color32, CornerRadius, FontId, Pos2, Rect, Shape,
 /// place, the traced outlines, a distortion's corners, the trim stroke.
 pub(super) fn paint_tool_previews(board: &DrawingBoard, painter: &egui::Painter) {
     // Where an imported relief will land.
-    if let LeftForm::Relief(f) = &board.left {
+    if let LeftForm::Relief(f) = &board.in_hand.form {
         let far = [f.at[0] + f.width, f.at[1] + f.width * f.h as f64 / f.w as f64];
         let (lo, hi) = (board.view2d.camera.to_screen(f.at), board.view2d.camera.to_screen(far));
         let outline = [lo, pos2(hi.x, lo.y), hi, pos2(lo.x, hi.y), lo];
@@ -172,7 +172,7 @@ fn paint_anchor(camera: &Camera2d, painter: &egui::Painter, a: &Anchor, picked: 
 /// The shape the Draw form is making: its outline, the points of a line so far (`bent`, when some
 /// were pulled into bends), the cursor's place.
 pub(super) fn paint_shape_in_progress(board: &DrawingBoard, work: &Work, bent: Option<Vec<Anchor>>, painter: &egui::Painter) {
-    let LeftForm::Draw(f) = &board.left else { return };
+    let LeftForm::Draw(f) = &board.in_hand.form else { return };
     let preview = Stroke::new(1.0, Color32::from_rgb(0, 110, 230));
     // A text or a code shows as it will be while its form is open: its font, size and place change it.
     if matches!(board.view2d.drag, Drag::Draw { .. }) || (f.kind == DrawKind::Text && !f.text.trim().is_empty()) || f.kind == DrawKind::Code
@@ -209,7 +209,7 @@ fn paint_line_so_far(
 ) {
     let bent = bent.filter(|_| f.kind == DrawKind::Polyline);
     let mut pts: Vec<P> = if f.kind == DrawKind::Curve { geom::smooth_curve(&f.points) } else { f.points.clone() };
-    if let Some(c) = board.view2d.cursor.filter(|_| !board.line_tool.pulling) {
+    if let Some(c) = board.view2d.cursor.filter(|_| !board.in_hand.line_tool.pulling) {
         // Where the click would put the next point, its angle said when it is held.
         let (at, held) = board.view2d.line_point(work, c, f.points.last().copied());
         pts.push(at);
@@ -293,9 +293,9 @@ pub(super) fn paint_curve_fit_preview(camera: &Camera2d, fit: &CurveFitState, pa
 /// The tools that act on a line under a click (trim, fillet) show beforehand what they will take:
 /// a reticle caught on the line or corner, and the stretch or corner itself lit.
 pub(super) fn paint_edit_reticle(board: &DrawingBoard, work: &Work, painter: &egui::Painter) {
-    let LeftForm::Xform(f) = &board.left else { return };
+    let LeftForm::Xform(f) = &board.in_hand.form else { return };
     if f.kind == Xform::WaveTexture {
-        if let Some((_, lines)) = &board.wave_preview {
+        if let Some((_, lines)) = &board.in_hand.wave_preview {
             let ink = Stroke::new(1.0, Color32::from_rgb(40, 130, 210));
             for l in lines {
                 painter.add(egui::Shape::line(l.pts.iter().map(|q| board.view2d.camera.to_screen(*q)).collect(), ink));

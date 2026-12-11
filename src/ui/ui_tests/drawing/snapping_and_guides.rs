@@ -33,7 +33,7 @@ fn a_line_drawn_from_a_corner_starts_exactly_on_it() {
     let at = h.state().drawing.view2d.camera.to_screen([2.3, 2.3]) + vec2(3.0, -3.0);
     let to = at + vec2(120.0, -40.0);
     drag(&mut h, at, to);
-    let LeftForm::Draw(f) = &h.state().drawing.left else { panic!("the form stays open") };
+    let LeftForm::Draw(f) = &h.state().drawing.in_hand.form else { panic!("the form stays open") };
     assert_eq!(h.state().work.doc.vectors.len(), 2);
     let _ = f;
     let v = h.state().work.doc.vectors.last().unwrap();

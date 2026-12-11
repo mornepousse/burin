@@ -11,7 +11,7 @@ impl DrawingBoard {
     /// Whether what's under the pointer in the 3D view is the drawing's, rather than a way to turn
     /// the view.
     fn takes_press(&self, work: &Work, p: Pos2) -> bool {
-        match (&self.left, self.tool) {
+        match (&self.in_hand.form, self.in_hand.tool) {
             (_, Tool2::Pan | Tool2::ZoomBox) => return false,
             (LeftForm::Draw(_) | LeftForm::Xform(_), _) => return true,
             (_, Tool2::Select) => {}
@@ -26,7 +26,7 @@ impl DrawingBoard {
                 && work.rotation_centre().is_some_and(|c| near(self.view2d.camera.to_screen(c))))
             || cornerhandle::corner_handles(self, work).into_iter().any(near)
             || dimhandle::dimension_handles(self, work).iter().any(|(_, at)| near(*at))
-            || self.curve_text_handle(work).is_some_and(|(_, at)| near(at))
+            || self.in_hand.curve_text_handle(work, &self.view2d.camera).is_some_and(|(_, at)| near(at))
             || self.rules.dim_at(&work.doc, &self.view2d.camera, p).is_some()
             || self.view2d.guide_at(&work.doc, p).is_some()
     }

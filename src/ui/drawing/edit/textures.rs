@@ -5,10 +5,10 @@ use crate::project::shapes::wave_texture::WaveSettings;
 use crate::project::Prim;
 use crate::ui::app::*;
 
-impl DrawingBoard {
+impl ToolInHand {
     /// The lines the form would make now, worked out again only when something changed.
     pub(in crate::ui) fn wave_preview_lines(&mut self, work: &Work) -> Vec<Path> {
-        let LeftForm::Xform(f) = &self.left else { return Vec::new() };
+        let LeftForm::Xform(f) = &self.form else { return Vec::new() };
         if f.kind != Xform::WaveTexture {
             return Vec::new();
         }

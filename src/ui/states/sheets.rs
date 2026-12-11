@@ -28,8 +28,8 @@ pub(super) fn nestshape(app: &mut App) {
         );
     }
     app.work.selection.shapes = ids;
-    app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Nest);
-    if let LeftForm::Xform(f) = &mut app.drawing.left {
+    app.drawing.in_hand.start_xform(&app.work, &mut app.layout, app::Xform::Nest);
+    if let LeftForm::Xform(f) = &mut app.drawing.in_hand.form {
         f.by_shape = true;
         f.nest_turn = true;
         f.nest_mirror = true;
@@ -39,13 +39,13 @@ pub(super) fn nestshape(app: &mut App) {
 
 pub(super) fn nestfill(app: &mut App) {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     let frame = vec![geom::Path::closed(geom::rect([3.0, 6.5], 4.5, 4.5, 0.3)), geom::Path::closed(geom::circle([3.0, 6.5], 1.4))];
     let mut ids = vec![app.work.doc.add_vector(frame, Prim::Free)];
     ids.push(app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([8.0, 2.0], 0.6))], Prim::Free));
     app.work.doc.nest_fill.insert(ids[1]);
     app.work.selection.shapes = ids;
-    app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Nest);
+    app.drawing.in_hand.start_xform(&app.work, &mut app.layout, app::Xform::Nest);
 }
 
 pub(super) fn nestoutline(app: &mut App) {
@@ -66,8 +66,8 @@ pub(super) fn nestoutline(app: &mut App) {
         .collect();
     ids.push(app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 4.0], 3.6))], Prim::Free));
     app.work.selection.shapes = ids;
-    app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Nest);
-    if let LeftForm::Xform(f) = &mut app.drawing.left {
+    app.drawing.in_hand.start_xform(&app.work, &mut app.layout, app::Xform::Nest);
+    if let LeftForm::Xform(f) = &mut app.drawing.in_hand.form {
         f.into_boundary = true;
     }
     app.drawing.apply_xform(&mut app.work, &mut app.model3d);
@@ -88,8 +88,8 @@ pub(super) fn partinpart(app: &mut App) {
         ids.push(app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([1.0 + k as f64 * 1.0, 2.0], 0.45))], Prim::Free));
     }
     app.work.selection.shapes = ids;
-    app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Nest);
-    if let LeftForm::Xform(f) = &mut app.drawing.left {
+    app.drawing.in_hand.start_xform(&app.work, &mut app.layout, app::Xform::Nest);
+    if let LeftForm::Xform(f) = &mut app.drawing.in_hand.form {
         f.part_in_part = true;
     }
     app.drawing.apply_xform(&mut app.work, &mut app.model3d);
@@ -103,8 +103,8 @@ pub(super) fn nestturn(app: &mut App) {
         .map(|k| app.work.doc.add_vector(vec![geom::Path::closed(geom::rect([2.0 + k as f64 * 1.5, 2.5], 1.0, 6.0, 0.0))], Prim::Free))
         .collect();
     app.work.selection.shapes = ids;
-    app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Nest);
-    if let LeftForm::Xform(f) = &mut app.drawing.left {
+    app.drawing.in_hand.start_xform(&app.work, &mut app.layout, app::Xform::Nest);
+    if let LeftForm::Xform(f) = &mut app.drawing.in_hand.form {
         f.nest_turn = true;
     }
     app.drawing.apply_xform(&mut app.work, &mut app.model3d);
@@ -112,7 +112,7 @@ pub(super) fn nestturn(app: &mut App) {
 
 pub(super) fn nestsheets(app: &mut App) {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     // Twelve 3 inch squares nested on a 10 inch sheet: the ones that don't fit go on sheet 2.
     let mut ids = Vec::new();
     for k in 0..12 {
@@ -120,16 +120,16 @@ pub(super) fn nestsheets(app: &mut App) {
         ids.push(app.work.doc.add_vector(vec![geom::Path::closed(geom::rect(c, 3.0, 3.0, 0.0))], Prim::Free));
     }
     app.work.selection.shapes = ids;
-    app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Nest);
+    app.drawing.in_hand.start_xform(&app.work, &mut app.layout, app::Xform::Nest);
     app.drawing.apply_xform(&mut app.work, &mut app.model3d);
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     app.drawing.show_sheet(&mut app.work, &mut app.model3d, 1);
     app.layout.left_tab = app::LeftTab::Layers;
 }
 
 pub(super) fn sheets(app: &mut App) {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     // Two sheets: a circle on the first, a row of squares on the second, which shows.
     let unit = if app.work.doc.job.units == crate::project::Units::Mm { 25.4 } else { 1.0 };
     let (c, r) = ([8.0 * unit, 6.0 * unit], 3.0 * unit);
@@ -153,7 +153,7 @@ pub(super) fn sheets(app: &mut App) {
 /// A piece with one of its shapes selected, on a layer with a long name.
 pub(super) fn piece(app: &mut App) {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     app.layout.screen = app::Screen::Work;
     app.work.doc.layers[0].name = "vue_du_solide_percages_et_decoupe".into();
     let plate = app.work.doc.add_vector(

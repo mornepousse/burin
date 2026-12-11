@@ -75,10 +75,10 @@ mod widgets;
 /// The width of the strip of section icons along the left edge, in points.
 const RAIL_W: f32 = 44.0;
 
-impl DrawingBoard {
+impl ToolInHand {
     fn keep_wave_preview(&mut self, work: &Work) {
         // The texture form shows its lines on the sheet as its settings change.
-        if matches!(&self.left, LeftForm::Xform(f) if f.kind == Xform::WaveTexture) {
+        if matches!(&self.form, LeftForm::Xform(f) if f.kind == Xform::WaveTexture) {
             let _ = self.wave_preview_lines(work);
         } else {
             self.wave_preview = None;
@@ -133,7 +133,7 @@ impl App {
         self.help.prefs.follow_folders(&self.work);
         self.dialog_windows(&ctx);
         self.frame_bookkeeping(&ctx);
-        self.drawing.keep_wave_preview(&self.work);
+        self.drawing.in_hand.keep_wave_preview(&self.work);
         self.busy_apply_step(&ctx);
         if let Some(text) = self.clipboard.take_text_out() {
             ctx.copy_text(text);

@@ -22,7 +22,7 @@ impl WindowLayout {
         if let Some(tab) = tab {
             self.left_tab = tab;
             self.left_open = true;
-            drawing.close_form();
+            drawing.in_hand.close_form();
             if self.persona == Persona::Machining {
                 self.set_persona(drawing, machining, Persona::Design);
             }
@@ -54,7 +54,7 @@ impl App {
     /// instead, which is handled by the line tool.
     pub(super) fn repeat_draw_key(&mut self, k: &KeyPress) {
         if self.layout.drawing_here()
-            && matches!(self.drawing.left, LeftForm::None)
+            && matches!(self.drawing.in_hand.form, LeftForm::None)
             && matches!(self.drawing.view2d.drag, crate::ui::drawing::types::Drag::None)
             && k.pressed(egui::Key::Space)
         {
@@ -89,15 +89,15 @@ impl App {
     /// Switching to the zoom box, node or measure tool.
     pub(super) fn tool_switch_keys(&mut self, k: &KeyPress) {
         if k.fired(Action::ZoomBox) && !self.layout.view3d {
-            self.drawing.tool = if self.drawing.tool == Tool2::ZoomBox { Tool2::Select } else { Tool2::ZoomBox };
+            self.drawing.in_hand.tool = if self.drawing.in_hand.tool == Tool2::ZoomBox { Tool2::Select } else { Tool2::ZoomBox };
         }
-        if k.fired(Action::NodesOrSelect) && !self.drawing.form_to_nodes(&mut self.work) {
-            self.drawing.tool = if self.drawing.tool == Tool2::Nodes { Tool2::Select } else { Tool2::Nodes };
-            self.drawing.left = LeftForm::None;
+        if k.fired(Action::NodesOrSelect) && !self.drawing.in_hand.form_to_nodes(&mut self.work) {
+            self.drawing.in_hand.tool = if self.drawing.in_hand.tool == Tool2::Nodes { Tool2::Select } else { Tool2::Nodes };
+            self.drawing.in_hand.form = LeftForm::None;
         }
         if k.fired(Action::Measure) {
-            self.drawing.tool = Tool2::Measure;
-            self.drawing.left = LeftForm::None;
+            self.drawing.in_hand.tool = Tool2::Measure;
+            self.drawing.in_hand.form = LeftForm::None;
         }
     }
 
@@ -111,7 +111,7 @@ impl App {
             (Action::AlignForm, Xform::Align),
         ] {
             if k.fired(action) {
-                self.drawing.start_xform(&self.work, &mut self.layout, form);
+                self.drawing.in_hand.start_xform(&self.work, &mut self.layout, form);
             }
         }
         if k.fired(Action::CentreOnMaterial) {
@@ -122,7 +122,7 @@ impl App {
         }
         for (action, into) in [(Action::ArcPart, Become::Arc), (Action::SmoothPart, Become::Smooth)] {
             if k.fired(action) {
-                self.drawing.change_parts(&mut self.work, &self.shape_windows.curve_fit, into);
+                self.drawing.in_hand.tool.change_parts(&mut self.work, &self.shape_windows.curve_fit, into);
             }
         }
         if k.fired(Action::EditShape) {

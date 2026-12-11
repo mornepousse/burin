@@ -92,7 +92,7 @@ impl App {
         }
         ui.separator();
         if entry(ui, "Alignment Tools", true, Some(keys.text(Action::AlignForm))) {
-            self.drawing.start_xform(&self.work, &mut self.layout, Xform::Align);
+            self.drawing.in_hand.start_xform(&self.work, &mut self.layout, Xform::Align);
         }
     }
 
@@ -142,7 +142,7 @@ impl App {
     fn edit_tool_items(&mut self, ui: &mut Ui) {
         let keys = self.help.keys;
         if entry(ui, "Join Vectors", true, Some(keys.text(Action::JoinForm))) {
-            self.drawing.start_xform(&self.work, &mut self.layout, Xform::Join);
+            self.drawing.in_hand.start_xform(&self.work, &mut self.layout, Xform::Join);
         }
         if entry(ui, "Plates from Data...", !self.work.selection.shapes.is_empty(), None) {
             self.shape_windows.open_plates(&mut self.work);
@@ -151,10 +151,10 @@ impl App {
             self.shape_windows.curve_fit.open_curve_fit(&mut self.layout);
         }
         if entry(ui, "Nest Selected Objects", true, None) {
-            self.drawing.start_xform(&self.work, &mut self.layout, Xform::Nest);
+            self.drawing.in_hand.start_xform(&self.work, &mut self.layout, Xform::Nest);
         }
         if entry(ui, "Modify Several Shapes...", true, None) {
-            self.drawing.start_xform(&self.work, &mut self.layout, Xform::Bulk);
+            self.drawing.in_hand.start_xform(&self.work, &mut self.layout, Xform::Bulk);
         }
         if entry(ui, "Drawing Constraints...", true, None) {
             self.layout.left_tab = LeftTab::Drawing;
@@ -179,8 +179,8 @@ impl App {
             faces::copy_to_other_face(&mut self.work);
         }
         if entry(ui, "Move X/Y Zero...", true, None) {
-            self.drawing.start_xform(&self.work, &mut self.layout, Xform::Move);
-            if let LeftForm::Xform(f) = &mut self.drawing.left {
+            self.drawing.in_hand.start_xform(&self.work, &mut self.layout, Xform::Move);
+            if let LeftForm::Xform(f) = &mut self.drawing.in_hand.form {
                 f.zero_only = true;
             }
         }

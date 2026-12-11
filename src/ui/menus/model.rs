@@ -69,7 +69,7 @@ impl App {
     /// The Create Component sub menu: a component made from the drawing.
     fn create_component_menu(&mut self, ui: &mut Ui) {
         if entry(ui, "Create Shape from Selection...", true, None) {
-            self.drawing.left.open_shape_form(&self.work, &mut self.layout, None);
+            self.drawing.in_hand.form.open_shape_form(&self.work, &mut self.layout, None);
         }
         if ui.push_id(TWO_RAIL_SWEEP_COMMAND, |ui| entry(ui, "Two Rail Sweep", true, None)).inner {
             self.model3d.model_tools.open_two_rail_sweep(&self.work);
@@ -94,10 +94,10 @@ impl App {
     /// The model read from files and written to them.
     fn model_file_items(&mut self, ui: &mut Ui, has_model: bool) {
         if entry(ui, "3D Relief from Picture...", true, None) {
-            self.drawing.left.dialog_relief_picture(&mut self.work, &mut self.layout);
+            self.drawing.in_hand.form.dialog_relief_picture(&mut self.work, &mut self.layout);
         }
         if entry(ui, "Import 3D Model (STL, OBJ)...", true, None) {
-            self.drawing.left.dialog_import_model(&mut self.work, &mut self.layout);
+            self.drawing.in_hand.form.dialog_import_model(&mut self.work, &mut self.layout);
         }
         if entry(ui, "Export as STL", has_model, None) {
             exporting::export_stl(&mut self.work, &mut self.model3d);
@@ -119,14 +119,14 @@ impl App {
             self.model3d.open_scale_z(&mut self.work);
         }
         if ui.push_id(DISTORT_COMPONENT_COMMAND, |ui| entry(ui, "Distort Selected Component", comp, None)).inner {
-            self.drawing.start_xform(&self.work, &mut self.layout, crate::ui::app::Xform::Distort);
+            self.drawing.in_hand.start_xform(&self.work, &mut self.layout, crate::ui::app::Xform::Distort);
         }
     }
 
     /// The selected component's properties, and deleting every shape.
     fn model_last_items(&mut self, ui: &mut Ui, has_model: bool) {
         if entry(ui, "Selected Component Properties", self.work.selection.component.is_some(), None) {
-            self.drawing.left.open_shape_form(&self.work, &mut self.layout, self.work.selection.component);
+            self.drawing.in_hand.form.open_shape_form(&self.work, &mut self.layout, self.work.selection.component);
         }
         if entry(ui, "Delete All Shapes", has_model, None) {
             self.work.checkpoint();

@@ -33,7 +33,7 @@ pub(super) fn job(app: &mut App) {
 
 pub(super) fn drawing(app: &mut App) {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
 }
 
 /// The measure tool: two points measured.
@@ -71,12 +71,12 @@ pub(super) fn inspect(app: &mut App) {
 /// A rounded rectangle on a new job, the measure tool in hand. Returns the job's width and height.
 fn measure_tool(app: &mut App) -> (f64, f64) {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     let (w, h) = (app.work.doc.job.width, app.work.doc.job.height);
     app.work
         .doc
         .add_vector(vec![geom::Path::closed(geom::rect([w / 2.0, h / 2.0], w * 0.6, h * 0.5, w * 0.08))], crate::project::Prim::Free);
-    app.drawing.tool = app::Tool2::Measure;
+    app.drawing.in_hand.tool = app::Tool2::Measure;
     (w, h)
 }
 
@@ -86,7 +86,7 @@ pub(super) fn circle(app: &mut App) {
     let mut f = DrawForm::new(DrawKind::Circle, &app.work.doc.job);
     f.c = [4.3034, 5.9983];
     f.r = 1.2;
-    app.drawing.left = LeftForm::Draw(f);
+    app.drawing.in_hand.form = LeftForm::Draw(f);
     app.machining.right_open = true;
     app.machining.right = RightMode::List;
 }
@@ -99,22 +99,22 @@ pub(super) fn picturehandles(app: &mut App) {
     app.work.doc.bitmaps[0].angle = 20.0;
     app.work.doc.bitmaps[0].fade = 0.2;
     app.drawing.pictures.chosen = Some(0);
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
 }
 
 pub(super) fn turnedbox(app: &mut App) {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     let id = app.work.doc.add_vector(vec![geom::Path::closed(geom::rect([5.0, 5.0], 5.0, 2.5, 0.0))], Prim::Free);
     app.work.selection.shapes = vec![id];
     arranging::turn_selected(&mut app.work, 25.0);
     app.work.selection.handles_on = Some(vec![id]);
-    app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Scale);
+    app.drawing.in_hand.start_xform(&app.work, &mut app.layout, app::Xform::Scale);
 }
 
 pub(super) fn gridspacing(app: &mut App) {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     samples::circle(app);
     app.drawing.view2d.grid = true;
     app.drawing.view2d.snap = true;
@@ -123,7 +123,7 @@ pub(super) fn gridspacing(app: &mut App) {
 
 pub(super) fn railpairs(app: &mut App) {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     // Two frames swept at once: two pairs of closed rails, one moulding.
     let rect = |c: [f64; 2], w: f64, h: f64| geom::Path::closed(geom::rect(c, w, h, 0.0));
     let o1 = app.work.doc.add_vector(vec![rect([3.0, 5.0], 4.0, 6.0)], Prim::Free);
@@ -150,7 +150,7 @@ pub(super) fn railpairs(app: &mut App) {
 
 pub(super) fn railsweep(app: &mut App) {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     // A frame: two closed rails, a moulding's cross section, the middle filled.
     let outer = app.work.doc.add_vector(vec![geom::Path::closed(geom::rect([5.0, 5.0], 8.0, 6.0, 0.0))], Prim::Free);
     let inner = app.work.doc.add_vector(vec![geom::Path::closed(geom::rect([5.0, 5.0], 6.0, 4.0, 0.0))], Prim::Free);
@@ -183,7 +183,7 @@ pub(super) fn trim_after(app: &mut App) {
 /// A dimensioned plate crossed by a line, the trim tool open.
 fn plate_and_line_to_trim(app: &mut App) {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     let plate = app.work.doc.add_vector(
         vec![geom::Path::closed(geom::rect([5.0, 5.0], 6.0, 4.0, 0.0))],
         Prim::Rect { c: [5.0, 5.0], w: 6.0, h: 4.0, corner: 0.0 },
@@ -194,7 +194,7 @@ fn plate_and_line_to_trim(app: &mut App) {
     app.drawing.rules.make_dimension(&mut app.work, &[Elem::Seg { v: plate, path: 0, seg: 1 }], DimMode::Smart);
     app.drawing.rules.dim.edit = None;
     app.work.selection.shapes.clear();
-    app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Trim);
+    app.drawing.in_hand.start_xform(&app.work, &mut app.layout, app::Xform::Trim);
 }
 
 pub(super) fn tee_before(app: &mut App) {
@@ -214,7 +214,7 @@ pub(super) fn tee_after(app: &mut App) {
 /// Two dimensioned rectangles trimmed and joined into a T. Returns the upright one's number.
 fn joined_tee(app: &mut App) -> u64 {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     let mut rect_at = |c: [f64; 2], w: f64, h: f64| {
         app.work.doc.add_vector(vec![geom::Path::closed(geom::rect(c, w, h, 0.0))], Prim::Rect { c, w, h, corner: 0.0 })
     };
@@ -235,13 +235,13 @@ fn joined_tee(app: &mut App) -> u64 {
 
 pub(super) fn sweep(app: &mut App) {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     for y in [3.0, 4.5, 6.0, 7.5] {
         app.work.doc.add_vector(vec![geom::Path::open(vec![[1.0, y], [9.0, y]])], Prim::Free);
     }
     app.work.doc.add_vector(vec![geom::Path::open(vec![[5.0, 1.0], [5.0, 9.0]])], Prim::Free);
     app.work.selection.shapes.clear();
-    app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Trim);
+    app.drawing.in_hand.start_xform(&app.work, &mut app.layout, app::Xform::Trim);
     for y in [3.0, 4.5, 6.0] {
         trimming::trim_at(&mut app.work, &mut app.drawing.rules, [7.0, y], 0.05, false);
     }
@@ -292,10 +292,10 @@ pub(super) fn traced(app: &mut App) {
 /// The sample picture placed, the trace form open on its colours.
 fn picture_to_trace(app: &mut App) {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     app.drawing.pictures.place_bitmap(&mut app.work, &mut app.layout, "sample.png".into(), "sample".into(), demo_picture());
-    app.drawing.start_trace(&mut app.layout);
-    if let LeftForm::Trace(f) = &mut app.drawing.left {
+    app.drawing.in_hand.start_trace(&mut app.layout);
+    if let LeftForm::Trace(f) = &mut app.drawing.in_hand.form {
         f.color = true;
     }
 }
@@ -313,7 +313,7 @@ pub(super) fn grid3d(app: &mut App) {
 /// A circle on a new job, the grid showing.
 fn circle_on_grid(app: &mut App) {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     samples::circle(app);
     app.work.selection.shapes.clear();
     app.drawing.view2d.grid = true;
@@ -322,7 +322,7 @@ fn circle_on_grid(app: &mut App) {
 pub(super) fn similar(app: &mut App) {
     let plate = holed_plate(app);
     app.work.selection.shapes = vec![plate.holes[0]];
-    app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Bulk);
+    app.drawing.in_hand.start_xform(&app.work, &mut app.layout, app::Xform::Bulk);
     bulk::select_similar(&mut app.work, 0.01);
 }
 
@@ -358,7 +358,7 @@ pub(super) fn paths2d(app: &mut App) {
 /// A square plate with four small holes near its corners and a big one in the middle.
 fn holed_plate(app: &mut App) -> HoledPlate {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     app.machining.right_open = true;
     let mut holes = Vec::new();
     for (i, c) in [[2.0, 2.0], [8.0, 2.0], [2.0, 8.0], [8.0, 8.0]].into_iter().enumerate() {
@@ -376,33 +376,33 @@ fn holed_plate(app: &mut App) -> HoledPlate {
 
 pub(super) fn move_screen(app: &mut App) {
     circle_and_list(app);
-    app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Move);
+    app.drawing.in_hand.start_xform(&app.work, &mut app.layout, app::Xform::Move);
 }
 
 pub(super) fn align(app: &mut App) {
     circle_and_list(app);
-    app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Align);
+    app.drawing.in_hand.start_xform(&app.work, &mut app.layout, app::Xform::Align);
 }
 
 pub(super) fn array(app: &mut App) {
     circle_and_list(app);
-    app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::BlockCopy);
+    app.drawing.in_hand.start_xform(&app.work, &mut app.layout, app::Xform::BlockCopy);
 }
 
 pub(super) fn lines(app: &mut App) {
     circle_and_list(app);
-    app.drawing.left = LeftForm::Draw(DrawForm::new(DrawKind::Polyline, &app.work.doc.job));
+    app.drawing.in_hand.form = LeftForm::Draw(DrawForm::new(DrawKind::Polyline, &app.work.doc.job));
 }
 
 pub(super) fn validate(app: &mut App) {
     circle_and_list(app);
-    app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Validate);
+    app.drawing.in_hand.start_xform(&app.work, &mut app.layout, app::Xform::Validate);
     app.drawing.validate(&mut app.work);
 }
 
 pub(super) fn dimension(app: &mut App) {
     circle_and_list(app);
-    app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Dimension);
+    app.drawing.in_hand.start_xform(&app.work, &mut app.layout, app::Xform::Dimension);
 }
 
 /// A selected circle on a new job, the right panel open, no form on the left.
@@ -410,13 +410,13 @@ fn circle_and_list(app: &mut App) {
     app.new_file();
     samples::circle(app);
     app.machining.right_open = true;
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
 }
 
 /// A shape selected for moving beside one selected for resizing can't be shown at once: this is the second.
 pub(super) fn handles(app: &mut App) {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     app.layout.screen = app::Screen::Work;
     let id = app.work.doc.add_vector(
         vec![geom::Path::closed(geom::rect([4.0, 5.0], 4.0, 3.0, 0.2))],
@@ -438,22 +438,22 @@ pub(super) fn rotate(app: &mut App) {
 pub(super) fn pencil(app: &mut App) {
     app.new_file();
     app.drawing.pictures.place_bitmap(&mut app.work, &mut app.layout, "photo".into(), "photo".into(), demo_picture());
-    app.drawing.left = app::LeftForm::None;
-    app.drawing.tool = app::Tool2::Pencil;
+    app.drawing.in_hand.form = app::LeftForm::None;
+    app.drawing.in_hand.tool = app::Tool2::Pencil;
     app.drawing.pencil.stroke =
         (0..=120).map(|i| [100.0 + i as f64 * 3.0, 200.0 + (i as f64 * 0.08).sin() * 60.0 + if i % 3 == 0 { 0.8 } else { 0.0 }]).collect();
 }
 
 pub(super) fn anchors(app: &mut App) {
     app.new_file();
-    app.drawing.left = app::LeftForm::None;
-    app.drawing.tool = app::Tool2::Pencil;
+    app.drawing.in_hand.form = app::LeftForm::None;
+    app.drawing.in_hand.tool = app::Tool2::Pencil;
     app.drawing.pencil.stroke =
         (0..=120).map(|i| [100.0 + i as f64 * 3.0, 200.0 + (i as f64 * 0.08).sin() * 60.0 + if i % 3 == 0 { 0.8 } else { 0.0 }]).collect();
     // At the zoom the window will show, as when drawn by hand.
     app.drawing.view2d.camera.scale = 0.92;
     app.drawing.finish_pencil(&mut app.work, false);
-    app.drawing.tool = app::Tool2::Nodes;
+    app.drawing.in_hand.tool = app::Tool2::Nodes;
     if let Some(id) = app.work.selection.shapes.first().copied() {
         app.work.selection.picked_nodes = vec![(id, 2)];
     }
@@ -463,7 +463,7 @@ pub(super) fn anchors(app: &mut App) {
 /// half-round notch, and a wavy bottom.
 fn stepped_plate(app: &mut App) -> u64 {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     app.work.doc.job.units = crate::project::Units::Mm;
     (app.work.doc.job.width, app.work.doc.job.height, app.work.doc.job.thickness) = (140.0, 90.0, 10.0);
     let round = |c: [f64; 2], r: f64, start: f64, sweep: f64, sides: usize| {
@@ -490,7 +490,7 @@ pub(super) fn smooth_shapes(app: &mut App) {
 /// The node tool on that plate, the two ends of one rounded corner picked.
 pub(super) fn smooth_part(app: &mut App) {
     let id = stepped_plate(app);
-    app.drawing.tool = app::Tool2::Nodes;
+    app.drawing.in_hand.tool = app::Tool2::Nodes;
     app.work.selection.picked_nodes = vec![(id, 25), (id, 31)];
 }
 
@@ -498,26 +498,26 @@ pub(super) fn smooth_part(app: &mut App) {
 pub(super) fn smoothed(app: &mut App) {
     stepped_plate(app);
     app.apply_smoothing();
-    app.drawing.tool = app::Tool2::Nodes;
+    app.drawing.in_hand.tool = app::Tool2::Nodes;
 }
 
 /// The 3D shape form open on a selected circle.
 pub(super) fn shapeform(app: &mut App) {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     let disc = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 5.0], 2.0))], Prim::Free);
     app.work.selection.shapes = vec![disc];
-    app.drawing.left.open_shape_form(&app.work, &mut app.layout, None);
-    if let LeftForm::Shape(mut f) = app.drawing.left.clone() {
+    app.drawing.in_hand.form.open_shape_form(&app.work, &mut app.layout, None);
+    if let LeftForm::Shape(mut f) = app.drawing.in_hand.form.clone() {
         f.base = 0.1;
-        app.drawing.left = LeftForm::Shape(f);
+        app.drawing.in_hand.form = LeftForm::Shape(f);
     }
 }
 
 /// A smooth 3D shape that fades to one side, its handles in the 3D view.
 pub(super) fn shape_handles(app: &mut App) {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     app.layout.screen = app::Screen::Work;
     let oval = app.work.doc.add_vector(vec![geom::Path::closed(geom::ellipse([5.0, 5.0], 3.6, 2.6))], Prim::Free);
     app.work.selection.shapes = vec![oval];
@@ -532,7 +532,7 @@ pub(super) fn shape_handles(app: &mut App) {
 
 pub(super) fn sketchcard(app: &mut App) {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     let (w, h) = (app.work.doc.job.width, app.work.doc.job.height);
     let id = app.work.doc.add_vector(vec![geom::Path::closed(geom::rect([w * 0.4, h * 0.5], w / 4.0, h / 4.0, 0.0))], Prim::Free);
     app.work.selection.shapes = vec![id];
@@ -544,7 +544,7 @@ pub(super) fn sketchcard(app: &mut App) {
 
 pub(super) fn guideprops(app: &mut App) {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     let (w, h) = (app.work.doc.job.width, app.work.doc.job.height);
     app.work.doc.add_vector(vec![geom::Path::closed(geom::rect([w * 0.5, h * 0.5], w / 3.0, h / 3.0, 0.0))], Prim::Free);
     app.work.doc.guides.push(crate::project::Guide::straight(false, h / 3.0));

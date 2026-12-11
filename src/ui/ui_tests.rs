@@ -61,7 +61,7 @@ fn harness() -> Harness<'static, App> {
 pub(super) fn new_job() -> App {
     let mut a = App::default();
     a.new_file();
-    a.drawing.left = LeftForm::None;
+    a.drawing.in_hand.form = LeftForm::None;
     a
 }
 

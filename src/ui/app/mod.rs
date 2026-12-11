@@ -17,6 +17,7 @@ pub(super) use project_files::ProjectFiles;
 pub(super) use selection::Selection;
 pub(super) use shape_forms::ShapeForms;
 pub(super) use shape_windows::ShapeWindows;
+pub(super) use tool_in_hand::ToolInHand;
 pub(super) use view3d::View3d;
 pub(super) use window_layout::WindowLayout;
 pub(super) use work::Work;
@@ -36,6 +37,7 @@ mod shape_forms;
 mod shape_windows;
 #[cfg(test)]
 mod size_tests;
+mod tool_in_hand;
 mod view3d;
 mod window_layout;
 mod work;

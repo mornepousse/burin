@@ -76,7 +76,7 @@ fn the_zero_is_also_in_the_edit_menu() {
     let mut h = job_with_square([5.0, 5.0]);
     click(&mut h, "Edit");
     click(&mut h, "Move X/Y Zero...");
-    assert!(matches!(&h.state().drawing.left, LeftForm::Xform(f) if f.kind == Xform::Move && f.zero_only));
+    assert!(matches!(&h.state().drawing.in_hand.form, LeftForm::Xform(f) if f.kind == Xform::Move && f.zero_only));
     h.get_by_label("Zero to Anchor");
 }
 
@@ -264,7 +264,7 @@ fn rules_menu_and_the_rotation_centre_on_the_card() {
     // The rules, in one menu.
     click(&mut h, "Rules");
     click(&mut h, crate::project::constraints::Kind::Parallel.name());
-    assert!(matches!(&h.state().drawing.left, LeftForm::Xform(f) if f.kind == crate::ui::app::Xform::Constraints));
+    assert!(matches!(&h.state().drawing.in_hand.form, LeftForm::Xform(f) if f.kind == crate::ui::app::Xform::Constraints));
     h.key_press(egui::Key::Escape);
     h.run();
     // The card shows the rotation centre, in the middle to begin with.
@@ -306,7 +306,7 @@ fn a_layer_is_dragged_by_its_dots_in_the_list() {
     for name in ["Second", "Third"] {
         h.state_mut().work.doc.layers.push(crate::project::Layer::named(name));
     }
-    h.state_mut().drawing.left = LeftForm::None;
+    h.state_mut().drawing.in_hand.form = LeftForm::None;
     h.state_mut().layout.left_tab = crate::ui::app::LeftTab::Layers;
     h.run();
     let grip = |h: &Harness<'static, App>, n: usize| h.get_by_label(&format!("Move layer {n}")).rect().center();

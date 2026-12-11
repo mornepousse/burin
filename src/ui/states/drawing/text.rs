@@ -8,14 +8,14 @@ use app::LeftForm;
 pub(in crate::ui::states) fn spelling(app: &mut App) {
     app.new_file();
     app.start_draw(crate::project::DrawKind::Text);
-    if let LeftForm::Draw(f) = &mut app.drawing.left {
+    if let LeftForm::Draw(f) = &mut app.drawing.in_hand.form {
         f.text = "Attelier de mennuiserie".into();
     }
 }
 
 pub(in crate::ui::states) fn kerning(app: &mut App) {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     let mut style = fonts::TextStyle::default();
     let text = "WAVE\nWOOD";
     // A few clicks between the letters, as one would: W and A closer, A and V closer, the lines closer.
@@ -41,13 +41,13 @@ pub(in crate::ui::states) fn upright(app: &mut App) {
     let mut f = DrawForm::new(DrawKind::Text, &app.work.doc.job);
     f.text = "BOIS\nFER".into();
     f.text_style = fonts::TextStyle { vertical: true, ..Default::default() };
-    app.drawing.left = LeftForm::Draw(f);
+    app.drawing.in_hand.form = LeftForm::Draw(f);
 }
 
 /// A project opened with texts in fonts this computer doesn't have.
 pub(in crate::ui::states) fn missing_fonts(app: &mut App) {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     for (font, text, y) in
         [("Invented Oldstyle", "Menuiserie", 7.0), ("Invented Oldstyle", "du Moulin", 5.0), ("Imaginary Sans", "Entrée", 3.0)]
     {
@@ -72,7 +72,7 @@ pub(in crate::ui::states) fn textfit(app: &mut App) {
         f.c = at;
         f.text_height = height;
     }
-    app.drawing.left = LeftForm::Draw(f);
+    app.drawing.in_hand.form = LeftForm::Draw(f);
 }
 
 pub(in crate::ui::states) fn fonts(app: &mut App) {
@@ -86,7 +86,7 @@ pub(in crate::ui::states) fn fonts_symbols(app: &mut App) {
 /// The font list open on the single-line fonts.
 pub(in crate::ui::states) fn fonts_single_line(app: &mut App) {
     font_list(app, String::new());
-    if let LeftForm::Draw(f) = &mut app.drawing.left {
+    if let LeftForm::Draw(f) = &mut app.drawing.in_hand.form {
         f.text_style = fonts::TextStyle { font: fonts::SINGLE_LINE[1].name.into(), ..Default::default() };
     }
 }
@@ -99,7 +99,7 @@ pub(in crate::ui::states) fn single_line_sheet(app: &mut App) {
     let rows = fonts::SINGLE_LINE.len().div_ceil(2);
     app.work.doc.set_units(crate::project::Units::Mm);
     (app.work.doc.job.width, app.work.doc.job.height) = (2.0 * COLUMN, ROW * (rows as f64 + 0.6));
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     for (i, font) in fonts::SINGLE_LINE.iter().enumerate() {
         let (x, y) = ((i / rows) as f64 * COLUMN + 8.0, app.work.doc.job.height - ROW * (1.0 + (i % rows) as f64));
         let name = Prim::Text { at: [x, y + 2.0], height: 3.5, text: font.label().into(), style: Default::default() };
@@ -137,7 +137,7 @@ fn font_list(app: &mut App, filter: String) {
     f.text = "Bois & Fer".into();
     app.shape_forms.open_font_list = Some(filter);
     f.text_style = fonts::TextStyle { font: system, bold: true, ..Default::default() };
-    app.drawing.left = LeftForm::Draw(f);
+    app.drawing.in_hand.form = LeftForm::Draw(f);
 }
 
 pub(in crate::ui::states) fn distort(app: &mut App) {
@@ -156,26 +156,26 @@ pub(in crate::ui::states) fn distorted(app: &mut App) {
 /// A word selected, the distort form open. Returns the word's number.
 fn word_to_distort(app: &mut App) -> u64 {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     let text = Prim::Text { at: [2.2, 4.0], height: 1.6, text: "Burin".into(), style: Default::default() };
     let word = app.work.doc.add_vector(text.paths(), text);
     app.work.selection.shapes = vec![word];
-    app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Distort);
+    app.drawing.in_hand.start_xform(&app.work, &mut app.layout, app::Xform::Distort);
     word
 }
 
 /// A text on an arch, slid along it, its settings open.
 pub(in crate::ui::states) fn text_on_curve(app: &mut App) {
     app.new_file();
-    app.drawing.left = LeftForm::None;
+    app.drawing.in_hand.form = LeftForm::None;
     app.layout.screen = app::Screen::Work;
     let arch = geom::Path::open(geom::circle([6.0, 4.0], 4.0).into_iter().filter(|p| p[1] >= 4.0).collect());
     let curve = app.work.doc.add_vector(vec![arch], Prim::Free);
     let prim = Prim::Text { at: [1.0, 1.0], height: 1.0, text: "Burin".into(), style: Default::default() };
     let text = app.work.doc.add_vector(prim.paths(), prim);
     app.work.selection.shapes = vec![text, curve];
-    app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::TextOnCurve);
-    if let LeftForm::Xform(f) = &mut app.drawing.left {
+    app.drawing.in_hand.start_xform(&app.work, &mut app.layout, app::Xform::TextOnCurve);
+    if let LeftForm::Xform(f) = &mut app.drawing.in_hand.form {
         f.curve_share = Some(0.4);
     }
     app.drawing.apply_xform(&mut app.work, &mut app.model3d);

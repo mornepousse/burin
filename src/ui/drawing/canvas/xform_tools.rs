@@ -9,7 +9,7 @@ impl DrawingBoard {
     /// The transform forms that work on the drawing area (fillet, trim, distort, rules, dimension).
     /// True when one of them took the pointer.
     pub(super) fn handle_xform_tool(&mut self, work: &mut Work, ui: &egui::Ui, now: &PointerNow) -> bool {
-        let LeftForm::Xform(f) = &self.left else { return false };
+        let LeftForm::Xform(f) = &self.in_hand.form else { return false };
         let f = f.clone();
         let reach = (8.0 / self.view2d.camera.scale) as f64;
         match f.kind {

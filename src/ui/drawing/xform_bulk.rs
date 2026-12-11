@@ -14,7 +14,7 @@ use crate::ui::panels::{anchor_grid, note};
 use crate::ui::{card, labelled, theme};
 use egui::{vec2, Sense, Ui};
 
-impl DrawingBoard {
+impl ToolInHand {
     /// Lists the alike shapes on the sheet, and changes the selected ones together.
     pub(super) fn bulk_form(&mut self, work: &mut Work, ui: &mut Ui, f: &mut XformForm, unit: &str) {
         self.similar_shapes_card(work, ui, f, unit);

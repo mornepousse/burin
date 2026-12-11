@@ -16,7 +16,7 @@ pub(in crate::ui::drawing) mod line_form;
 pub(in crate::ui::drawing) mod marks;
 pub(in crate::ui::drawing) mod placing;
 
-impl DrawingBoard {
+impl ToolInHand {
     /// Opens the form of a transform, filled in to suit what is chosen.
     pub(in crate::ui) fn start_xform(&mut self, work: &Work, layout: &mut WindowLayout, kind: Xform) {
         let mut form = XformForm::new(kind, &work.doc.job);
@@ -40,7 +40,7 @@ impl DrawingBoard {
             (form.dx, form.dy) = (work.doc.job.width / 2.0, work.doc.job.height / 2.0);
         }
         self.tool = Tool2::Select;
-        self.left = LeftForm::Xform(form);
+        self.form = LeftForm::Xform(form);
         layout.show_drawing();
     }
 }
@@ -76,10 +76,10 @@ impl App {
             Xform::Trim => xform_trim(&self.work, ui, &mut f, &mut apply_label),
             Xform::Validate => self.drawing.xform_validate(&mut self.work, ui, &mut apply_label),
             Xform::Dimension => xform_dimension(ui, &mut f, unit, &mut apply_label),
-            Xform::Nest => self.drawing.left.xform_nest(&mut self.work, ui, &mut f, unit, &mut apply_label),
+            Xform::Nest => self.drawing.in_hand.form.xform_nest(&mut self.work, ui, &mut f, unit, &mut apply_label),
             Xform::Bulk => {
                 apply_label = None;
-                self.drawing.bulk_form(&mut self.work, ui, &mut f, unit);
+                self.drawing.in_hand.bulk_form(&mut self.work, ui, &mut f, unit);
             }
             Xform::Constraints => {
                 apply_label = None;
@@ -88,8 +88,8 @@ impl App {
             Xform::Distort => xform_distort(&mut self.drawing, &mut self.work, ui, &mut f, &mut apply_label),
             Xform::TextOnCurve => self.shape_forms.xform_text_on_curve(&mut self.work, ui, &mut f, unit, &mut apply_label),
         }
-        if matches!(self.drawing.left, LeftForm::Xform(_)) {
-            self.drawing.left = LeftForm::Xform(f.clone());
+        if matches!(self.drawing.in_hand.form, LeftForm::Xform(_)) {
+            self.drawing.in_hand.form = LeftForm::Xform(f.clone());
         }
         self.xform_footer(ui, &f, apply_label, some);
     }
@@ -121,7 +121,7 @@ impl App {
                         if f.kind == Xform::Trim && f.rejoin {
                             rejoin_all(&mut self.work, &mut self.drawing.rules, f.distance.min(0.01));
                         }
-                        self.drawing.left = LeftForm::None;
+                        self.drawing.in_hand.form = LeftForm::None;
                         self.drawing.issues.clear();
                         self.drawing.distort.bake_envelope();
                         self.drawing.rules.picks.clear();
@@ -182,7 +182,7 @@ fn apply_close(board: &mut DrawingBoard, ui: &mut Ui, apply: &str, enabled: bool
             .clicked();
         ui.add_space((ui.available_width() - 80.0).max(0.0));
         if wide(ui, crate::i18n::tr("Close"), 74.0).clicked() {
-            board.left = LeftForm::None;
+            board.in_hand.form = LeftForm::None;
         }
     });
     pressed

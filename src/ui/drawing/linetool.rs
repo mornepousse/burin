@@ -1,11 +1,12 @@
 //! Drawing lines point by point: the next point's place typed at the pointer, in the way Up and
 //! Down choose, and points pulled while the button is held, which bend the line there.
 
+use super::canvas::{PointerNow, View2dState};
 use crate::bezier::Anchor;
 use crate::geom::P;
 use crate::i18n::tr;
 use crate::project::DrawKind;
-use crate::ui::app::{DrawingBoard, LeftForm, Work};
+use crate::ui::app::{DrawingBoard, LeftForm, ToolInHand, Work};
 use crate::ui::theme;
 use egui::{vec2, Align2, Color32, FontId, Key, Painter, Stroke};
 use std::collections::BTreeMap;
@@ -53,10 +54,10 @@ pub(crate) struct LineTool {
     pub pulling: bool,
 }
 
-impl DrawingBoard {
+impl ToolInHand {
     /// Adds a point to the line being drawn.
     pub(super) fn add_line_point(&mut self, at: P) {
-        if let LeftForm::Draw(f) = &mut self.left {
+        if let LeftForm::Draw(f) = &mut self.form {
             // One taken back at this place may have been bent.
             self.line_tool.bends.remove(&f.points.len());
             f.points.push(at);
@@ -66,28 +67,11 @@ impl DrawingBoard {
         }
     }
 
-    fn paint_typed(&self, painter: &Painter, cursor: P, text: &str) {
-        let at = self.view2d.camera.to_screen(cursor) + vec2(14.0, 46.0);
-        let colour = if self.view2d.typed.is_empty() { theme::MUTED() } else { theme::TEXT() };
-        let galley = painter.layout_no_wrap(text.to_string(), FontId::proportional(12.5), colour);
-        // Two small arrows before the words: Up and Down change them.
-        let words = at + vec2(13.0, 0.0);
-        let r = Align2::LEFT_TOP.anchor_size(at, galley.size() + vec2(13.0, 0.0)).expand2(vec2(6.0, 3.0));
-        painter.rect_filled(r, 4.0, theme::CARD());
-        let middle = egui::pos2(at.x + 4.0, r.center().y);
-        for way in [-1.0, 1.0] {
-            let tip = middle + vec2(0.0, 6.0 * way);
-            let base = middle + vec2(0.0, 2.0 * way);
-            painter.add(egui::Shape::convex_polygon(vec![tip, base - vec2(4.0, 0.0), base + vec2(4.0, 0.0)], theme::ACCENT, Stroke::NONE));
-        }
-        painter.galley(words, galley, colour);
-    }
-
     /// The keys of the line tool: digits are the next point's place, Enter puts it there, Up and
     /// Down change what they say, Backspace takes back a digit, then the last point. True when
     /// the keys pressed were for it.
-    pub(in crate::ui) fn line_tool_keys(&mut self, work: &mut Work, ctx: &egui::Context) -> bool {
-        let Some(count) = self.left.line_points().map(Vec::len) else { return false };
+    pub(in crate::ui) fn line_tool_keys(&mut self, work: &mut Work, view2d: &mut View2dState, ctx: &egui::Context) -> bool {
+        let Some(count) = self.form.line_points().map(Vec::len) else { return false };
         let (text, pressed) = ctx.input(|i| {
             let text: String = i.events.iter().filter_map(|e| if let egui::Event::Text(t) = e { Some(t.as_str()) } else { None }).collect();
             (text, [Key::Enter, Key::Escape, Key::Backspace, Key::ArrowUp, Key::ArrowDown].map(|k| i.key_pressed(k)))
@@ -101,17 +85,17 @@ impl DrawingBoard {
             .chars()
             .filter(|c| {
                 c.is_ascii_digit()
-                    || !self.view2d.typed.is_empty() && matches!(c, '+' | '*' | '/')
+                    || !view2d.typed.is_empty() && matches!(c, '+' | '*' | '/')
                     || matches!(c, '.' | '-' | ',' | ';' | '(' | ')')
             })
             .collect();
         if !digits.is_empty() {
-            self.view2d.typed.push_str(&digits);
+            view2d.typed.push_str(&digits);
             return true;
         }
-        if self.view2d.typed.is_empty() {
+        if view2d.typed.is_empty() {
             if back && count > 0 {
-                if let LeftForm::Draw(f) = &mut self.left {
+                if let LeftForm::Draw(f) = &mut self.form {
                     f.points.pop();
                 }
                 self.line_tool.bends.remove(&(count - 1));
@@ -120,18 +104,18 @@ impl DrawingBoard {
             return false;
         }
         if back {
-            self.view2d.typed.pop();
+            view2d.typed.pop();
             return true;
         }
         if escape {
-            self.view2d.typed.clear();
+            view2d.typed.clear();
             return true;
         }
         if !enter {
             return false;
         }
-        let typed = std::mem::take(&mut self.view2d.typed);
-        match crate::ui::drawing::canvas::typed_numbers(&typed).and_then(|v| self.typed_line_point(work, &v)) {
+        let typed = std::mem::take(&mut view2d.typed);
+        match crate::ui::drawing::canvas::typed_numbers(&typed).and_then(|v| self.typed_line_point(work, view2d, &v)) {
             Some(p) => self.add_line_point(p),
             None => work.notices.status = tf!("Can't read {} as: {}.", typed, self.line_tool.mode.name()),
         }
@@ -139,28 +123,27 @@ impl DrawingBoard {
     }
 
     /// A point of the lines tool placed with the button held is pulled: its handles follow the
-    /// pointer, and the line bends there. `press` is where the button went down this frame.
-    /// True while pulling.
-    pub(super) fn pull_line_point(&mut self, work: &Work, press: Option<egui::Pos2>, pointer: Option<egui::Pos2>, let_go: bool) -> bool {
-        let lines = matches!(&self.left, LeftForm::Draw(f) if f.kind == DrawKind::Polyline);
-        let count = self.left.line_points().map_or(0, Vec::len);
+    /// pointer, and the line bends there. True while pulling.
+    pub(super) fn pull_line_point(&mut self, work: &Work, view2d: &View2dState, now: &PointerNow, let_go: bool) -> bool {
+        let lines = matches!(&self.form, LeftForm::Draw(f) if f.kind == DrawKind::Polyline);
+        let count = self.form.line_points().map_or(0, Vec::len);
         if count == 0 {
             self.line_tool.bends.clear();
             self.line_tool.pulling = false;
         }
-        if let Some(p) = press.filter(|_| lines) {
-            let last = self.left.line_points().and_then(|q| q.last().copied());
-            let at = self.view2d.line_point(work, self.view2d.camera.to_world(p), last).0;
+        if let Some(p) = now.press.filter(|_| lines) {
+            let last = self.form.line_points().and_then(|q| q.last().copied());
+            let at = view2d.line_point(work, view2d.camera.to_world(p), last).0;
             self.add_line_point(at);
             self.line_tool.pulling = true;
         }
         if !self.line_tool.pulling {
             return false;
         }
-        let Some(k) = self.left.line_points().map_or(0, Vec::len).checked_sub(1) else { return false };
-        let at = self.left.line_points().map_or([0.0, 0.0], |q| q[k]);
-        if let Some(p) = pointer {
-            let to = self.view2d.camera.to_world(p);
+        let Some(k) = self.form.line_points().map_or(0, Vec::len).checked_sub(1) else { return false };
+        let at = self.form.line_points().map_or([0.0, 0.0], |q| q[k]);
+        if let Some(p) = now.pointer {
+            let to = view2d.camera.to_world(p);
             self.line_tool.bends.insert(k, [to[0] - at[0], to[1] - at[1]]);
         }
         if let_go {
@@ -170,8 +153,8 @@ impl DrawingBoard {
     }
 
     /// Where the numbers typed put the next point; none when they don't say.
-    fn typed_line_point(&self, work: &Work, values: &[f64]) -> Option<P> {
-        let last = self.left.line_points()?.last().copied();
+    fn typed_line_point(&self, work: &Work, view2d: &View2dState, values: &[f64]) -> Option<P> {
+        let last = self.form.line_points()?.last().copied();
         let Some(last) = last else {
             // The first point: only a place says where.
             let zero = work.doc.job.origin();
@@ -181,8 +164,8 @@ impl DrawingBoard {
             };
         };
         let toward = || {
-            let c = self.view2d.cursor?;
-            let at = self.view2d.line_point(work, c, Some(last)).0;
+            let c = view2d.cursor?;
+            let at = view2d.line_point(work, c, Some(last)).0;
             let (dx, dy) = (at[0] - last[0], at[1] - last[1]);
             (dx.hypot(dy) > crate::geom::NIL).then(|| dy.atan2(dx))
         };
@@ -221,10 +204,10 @@ impl LineTool {
 
 /// Beside the pointer: what the numbers say, and those typed, or what they'd be as it is.
 pub(super) fn paint_line_tool(board: &DrawingBoard, work: &Work, painter: &Painter) {
-    let Some(points) = board.left.line_points() else { return };
+    let Some(points) = board.in_hand.form.line_points() else { return };
     let Some(c) = board.view2d.cursor else { return };
     let blue = Color32::from_rgb(0, 110, 230);
-    for (k, h) in &board.line_tool.bends {
+    for (k, h) in &board.in_hand.line_tool.bends {
         let Some(p) = points.get(*k) else { continue };
         let ends = [[p[0] - h[0], p[1] - h[1]], [p[0] + h[0], p[1] + h[1]]].map(|q| board.view2d.camera.to_screen(q));
         painter.line_segment(ends, Stroke::new(1.0, blue.gamma_multiply(0.6)));
@@ -234,9 +217,9 @@ pub(super) fn paint_line_tool(board: &DrawingBoard, work: &Work, painter: &Paint
     }
     let trim = crate::cam::toolpath::trim;
     let round = |v: f64| trim((v * 1000.0).round() / 1000.0);
-    let Some(last) = points.last().copied().filter(|_| !board.line_tool.pulling) else {
+    let Some(last) = points.last().copied().filter(|_| !board.in_hand.line_tool.pulling) else {
         if !board.view2d.typed.is_empty() {
-            board.paint_typed(painter, c, &format!("{} : {}", LineMode::Place.name(), board.view2d.typed));
+            paint_typed(&board.view2d, painter, c, &format!("{} : {}", LineMode::Place.name(), board.view2d.typed));
         }
         return;
     };
@@ -246,12 +229,30 @@ pub(super) fn paint_line_tool(board: &DrawingBoard, work: &Work, painter: &Paint
     let shown = if !board.view2d.typed.is_empty() {
         board.view2d.typed.clone()
     } else {
-        match board.line_tool.mode {
+        match board.in_hand.line_tool.mode {
             LineMode::Length => round(dx.hypot(dy)),
             LineMode::LengthAngle => format!("{}, {}°", round(dx.hypot(dy)), round(dy.atan2(dx).to_degrees())),
             LineMode::Place => format!("{}, {}", round(at[0] - zero[0]), round(at[1] - zero[1])),
             LineMode::Offset => format!("{}, {}", round(dx), round(dy)),
         }
     };
-    board.paint_typed(painter, c, &format!("{} : {shown}", board.line_tool.mode.name()));
+    paint_typed(&board.view2d, painter, c, &format!("{} : {shown}", board.in_hand.line_tool.mode.name()));
+}
+
+/// Writes what the numbers are and what is typed, beside the pointer.
+fn paint_typed(view2d: &View2dState, painter: &Painter, cursor: P, text: &str) {
+    let at = view2d.camera.to_screen(cursor) + vec2(14.0, 46.0);
+    let colour = if view2d.typed.is_empty() { theme::MUTED() } else { theme::TEXT() };
+    let galley = painter.layout_no_wrap(text.to_string(), FontId::proportional(12.5), colour);
+    // Two small arrows before the words: Up and Down change them.
+    let words = at + vec2(13.0, 0.0);
+    let r = Align2::LEFT_TOP.anchor_size(at, galley.size() + vec2(13.0, 0.0)).expand2(vec2(6.0, 3.0));
+    painter.rect_filled(r, 4.0, theme::CARD());
+    let middle = egui::pos2(at.x + 4.0, r.center().y);
+    for way in [-1.0, 1.0] {
+        let tip = middle + vec2(0.0, 6.0 * way);
+        let base = middle + vec2(0.0, 2.0 * way);
+        painter.add(egui::Shape::convex_polygon(vec![tip, base - vec2(4.0, 0.0), base + vec2(4.0, 0.0)], theme::ACCENT, Stroke::NONE));
+    }
+    painter.galley(words, galley, colour);
 }

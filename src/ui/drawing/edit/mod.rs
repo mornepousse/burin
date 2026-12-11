@@ -25,7 +25,7 @@ mod tests;
 
 impl DrawingBoard {
     pub(in crate::ui) fn apply_xform(&mut self, work: &mut Work, model3d: &mut Model3d) {
-        let LeftForm::Xform(f) = &self.left else { return };
+        let LeftForm::Xform(f) = &self.in_hand.form else { return };
         let f = f.clone();
         // A texture fills the material when nothing is chosen.
         if f.kind == Xform::WaveTexture {

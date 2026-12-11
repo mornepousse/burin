@@ -8,6 +8,7 @@ use crate::bezier::Kind;
 use crate::i18n::tr;
 use crate::project::Prim;
 use crate::ui::app::*;
+use crate::ui::drawing::constraints::RulesState;
 use crate::ui::drawing::curvefit::CurveFitState;
 use crate::ui::icons::Icon;
 use crate::ui::theme::MUTED;
@@ -23,9 +24,9 @@ impl DrawingBoard {
         points_of_line_help(ui);
         node_buttons(work, ui, picked);
         ui.add_space(6.0);
-        self.part_buttons(work, fit, ui);
+        self.in_hand.tool.part_buttons(work, fit, ui);
         ui.add_space(6.0);
-        self.join_ends_buttons(work, ui);
+        self.in_hand.tool.join_ends_buttons(work, &mut self.rules, ui);
         ui.add_space(6.0);
         ui.horizontal(|ui| {
             ui.add_space((ui.available_width() - 80.0).max(0.0));
@@ -34,16 +35,18 @@ impl DrawingBoard {
             }
         });
     }
+}
 
+impl Tool2 {
     /// The buttons that change the part of a line between picked points.
-    fn part_buttons(&mut self, work: &mut Work, fit: &CurveFitState, ui: &mut Ui) {
+    fn part_buttons(self, work: &mut Work, fit: &CurveFitState, ui: &mut Ui) {
         ui.label(egui::RichText::new(tr("Between the picked points")).strong());
         ui.label(
             egui::RichText::new(tr("Pick the two ends of a part of the line (the second with Shift), or draw a box around its points."))
                 .size(12.0)
                 .color(MUTED()),
         );
-        let can = self.tool.can_change_part(work);
+        let can = self.can_change_part(work);
         let mut chosen = None;
         ui.horizontal_wrapped(|ui| {
             for (into, icon, name) in becomes() {
@@ -58,9 +61,9 @@ impl DrawingBoard {
     }
 
     /// The buttons that join two picked ends of lines, one for each way of joining.
-    fn join_ends_buttons(&mut self, work: &mut Work, ui: &mut Ui) {
+    fn join_ends_buttons(self, work: &mut Work, rules: &mut RulesState, ui: &mut Ui) {
         ui.label(egui::RichText::new(tr("Two ends of lines")).strong());
-        let ends = self.tool.ends_to_join(work).is_some();
+        let ends = self.ends_to_join(work).is_some();
         let mut joint = None;
         ui.horizontal_wrapped(|ui| {
             for (how, icon, name) in joints() {
@@ -74,7 +77,7 @@ impl DrawingBoard {
             }
         });
         if let Some(how) = joint {
-            self.join_ends(work, how);
+            self.join_ends(work, rules, how);
         }
     }
 }

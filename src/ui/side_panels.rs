@@ -145,8 +145,8 @@ impl WindowLayout {
 
     /// Whether the left panel shows the drawing tools alone: no form, and no tool with a panel of its own.
     fn only_drawing_tools(&self, drawing: &DrawingBoard) -> bool {
-        let tool_panel = matches!(drawing.tool, Tool2::Measure | Tool2::Pencil | Tool2::Nodes) && self.drawing_here();
-        self.left_tab == LeftTab::Drawing && matches!(drawing.left, LeftForm::None) && !tool_panel
+        let tool_panel = matches!(drawing.in_hand.tool, Tool2::Measure | Tool2::Pencil | Tool2::Nodes) && self.drawing_here();
+        self.left_tab == LeftTab::Drawing && matches!(drawing.in_hand.form, LeftForm::None) && !tool_panel
     }
 
     /// The edge of a panel, dragged to change its width; a double click gives the usual one back.

@@ -26,9 +26,11 @@ fn upright_rect(v: &Vector) -> Option<Prim> {
 /// The rectangle whose corners can be dragged: the one its form has open, or the only shape
 /// chosen once its handles show. One held by rules isn't offered: they speak of its sides.
 fn rounding_rect(board: &DrawingBoard, work: &Work) -> Option<u64> {
-    let id = match &board.left {
+    let id = match &board.in_hand.form {
         LeftForm::Draw(f) => f.editing?,
-        _ if board.tool != Tool2::Select || work.selection.handles_on.as_deref() != Some(work.selection.shapes.as_slice()) => return None,
+        _ if board.in_hand.tool != Tool2::Select || work.selection.handles_on.as_deref() != Some(work.selection.shapes.as_slice()) => {
+            return None
+        }
         _ => match work.selection.shapes.as_slice() {
             [only] => *only,
             _ => return None,
@@ -115,7 +117,7 @@ fn round_rectangle(board: &mut DrawingBoard, work: &mut Work, id: u64, wanted: f
     if let Some(sums) = work.doc.shape_formulas.get_mut(&id) {
         sums.values.remove("corner");
     }
-    if let LeftForm::Draw(f) = &mut board.left {
+    if let LeftForm::Draw(f) = &mut board.in_hand.form {
         if f.editing == Some(id) {
             f.corner = corner;
             f.formulas.remove("corner");

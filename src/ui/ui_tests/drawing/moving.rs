@@ -459,7 +459,7 @@ fn a_turned_shape_keeps_its_own_box() {
     let a = h.state_mut();
     let mut f = crate::ui::app::XformForm::new(Xform::Scale, &a.work.doc.job);
     (f.sx, f.sy, f.keep_ratio) = (50.0, 100.0, false);
-    a.drawing.left = LeftForm::Xform(f);
+    a.drawing.in_hand.form = LeftForm::Xform(f);
     a.apply_xform();
     let half = size(&h);
     assert!(half.0 == 30.0 && (half.1 - w / 2.0).abs() < 1e-3 && half.2 == 2.0, "{half:?}");

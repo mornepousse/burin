@@ -41,14 +41,14 @@ impl App {
     /// Makes a shape with this section across, straight from the shapes selected, and opens its form.
     pub(crate) fn make_shape(&mut self, profile: Profile, curve: Option<Curve>) {
         let before = self.work.doc.components.len();
-        self.drawing.left.open_shape_form(&self.work, &mut self.layout, None);
-        let LeftForm::Shape(mut f) = self.drawing.left.clone() else { return };
+        self.drawing.in_hand.form.open_shape_form(&self.work, &mut self.layout, None);
+        let LeftForm::Shape(mut f) = self.drawing.in_hand.form.clone() else { return };
         f.profile = profile;
         f.shaping.curve = curve;
-        self.drawing.left = LeftForm::None;
+        self.drawing.in_hand.form = LeftForm::None;
         self.model3d.add_component(&mut self.work, &mut self.layout, f);
         if self.work.doc.components.len() > before {
-            self.drawing.left.open_shape_form(&self.work, &mut self.layout, Some(before));
+            self.drawing.in_hand.form.open_shape_form(&self.work, &mut self.layout, Some(before));
         }
     }
 

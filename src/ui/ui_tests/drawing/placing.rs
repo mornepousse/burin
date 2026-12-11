@@ -38,14 +38,14 @@ fn kinds() -> Vec<(&'static str, Prim)> {
 fn scaled(a: &mut App, sx: f64, sy: f64, anchor: Datum) {
     let mut f = XformForm::new(Xform::Scale, &a.work.doc.job);
     (f.sx, f.sy, f.keep_ratio, f.anchor) = (sx, sy, false, anchor);
-    a.drawing.left = LeftForm::Xform(f);
+    a.drawing.in_hand.form = LeftForm::Xform(f);
     a.apply_xform();
 }
 
 fn with_form(a: &mut App, kind: Xform, set: impl Fn(&mut XformForm)) {
     let mut f = XformForm::new(kind, &a.work.doc.job);
     set(&mut f);
-    a.drawing.left = LeftForm::Xform(f);
+    a.drawing.in_hand.form = LeftForm::Xform(f);
     a.apply_xform();
 }
 
@@ -178,9 +178,9 @@ fn placings() -> Vec<Placing> {
 
 /// Its form, opened as a double click does; none if there isn't one.
 fn form_of(a: &mut App) -> Option<crate::project::DrawForm> {
-    a.drawing.left = LeftForm::None;
+    a.drawing.in_hand.form = LeftForm::None;
     a.edit_selected_shape();
-    match &a.drawing.left {
+    match &a.drawing.in_hand.form {
         LeftForm::Draw(f) if f.editing.is_some() => Some(f.clone()),
         _ => None,
     }
@@ -213,7 +213,7 @@ fn every_shape_stays_its_kind_whatever_is_done_to_it() {
         for (done, place) in placings() {
             let mut a = job_with(&prim);
             let wanted = form_of(&mut a).map(|f| f.kind);
-            a.drawing.left = LeftForm::None;
+            a.drawing.in_hand.form = LeftForm::None;
             place(&mut a);
             let before = chosen(&a).paths.clone();
             let Some(form) = form_of(&mut a) else {
@@ -254,7 +254,7 @@ fn a_text_changed_after_being_turned_and_stretched_stays_so() {
         place(&mut a);
         let before = chosen(&a).paths.clone();
         form_of(&mut a).unwrap_or_else(|| panic!("{done}: its form"));
-        if let LeftForm::Draw(f) = &mut a.drawing.left {
+        if let LeftForm::Draw(f) = &mut a.drawing.in_hand.form {
             f.text = "ABC".into();
         }
         a.apply_draw();
@@ -296,12 +296,12 @@ fn a_text_resized_by_its_handles_opens_again_on_a_double_click() {
         }
         click_at(&mut h, p);
         click_at(&mut h, p);
-        let LeftForm::Draw(f) = &h.state().drawing.left else { panic!("handle {index}: the text's form opens") };
+        let LeftForm::Draw(f) = &h.state().drawing.in_hand.form else { panic!("handle {index}: the text's form opens") };
         assert_eq!((f.text.as_str(), f.editing), ("AB", Some(id)));
         if turned == 0.0 {
             assert!((f.text_height - height).abs() < 0.02 * height, "the height it has now: {} {height}", f.text_height);
         }
-        if let LeftForm::Draw(f) = &mut h.state_mut().drawing.left {
+        if let LeftForm::Draw(f) = &mut h.state_mut().drawing.in_hand.form {
             f.text = "ABBA".into();
         }
         h.run();
@@ -422,7 +422,7 @@ fn sums_of_a_turned_or_grouped_shape_still_follow_their_variable() {
     let mut f = crate::project::DrawForm::new(DrawKind::Rect, &a.work.doc.job);
     (f.c, f.w, f.h) = ([5.0, 5.0], 2.0, 1.0);
     f.formulas.insert("w".into(), "{a}".into());
-    a.drawing.left = LeftForm::Draw(f);
+    a.drawing.in_hand.form = LeftForm::Draw(f);
     a.apply_draw();
     let sides = |v: &crate::project::Vector| {
         let p = &v.paths[0].pts;

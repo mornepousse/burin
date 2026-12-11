@@ -43,8 +43,8 @@ impl App {
         }
         if draw_forms::form_buttons(&mut self.drawing, ui, tr("Apply")) {
             self.apply_relief(&f);
-        } else if matches!(self.drawing.left, LeftForm::Relief(_)) {
-            self.drawing.left = LeftForm::Relief(Box::new(f));
+        } else if matches!(self.drawing.in_hand.form, LeftForm::Relief(_)) {
+            self.drawing.in_hand.form = LeftForm::Relief(Box::new(f));
         }
     }
 }

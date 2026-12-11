@@ -18,7 +18,9 @@ impl DrawingBoard {
     /// An existing guide can be picked up, unless a tool or a shape comes first.
     fn pick_up_guide(&mut self, work: &mut Work, now: &PointerNow) -> bool {
         if let Some(p) = now.press {
-            let free = matches!(self.left, LeftForm::None) && self.tool == Tool2::Select && self.view2d.camera.pick(work, p).is_none();
+            let free = matches!(self.in_hand.form, LeftForm::None)
+                && self.in_hand.tool == Tool2::Select
+                && self.view2d.camera.pick(work, p).is_none();
             if let Some(i) = self.view2d.guide_at(&work.doc, p).filter(|_| free) {
                 work.checkpoint();
                 self.view2d.drag = Drag::Guide(i);
@@ -30,7 +32,7 @@ impl DrawingBoard {
 
     /// A double click on a guide opens its window, unless a tool or a shape comes first.
     fn open_guide_on_double_click(&mut self, work: &mut Work, now: &PointerNow) -> bool {
-        if now.response.double_clicked() && matches!(self.left, LeftForm::None) && self.tool == Tool2::Select {
+        if now.response.double_clicked() && matches!(self.in_hand.form, LeftForm::None) && self.in_hand.tool == Tool2::Select {
             if let Some(i) =
                 now.pointer.filter(|p| self.view2d.camera.pick(work, *p).is_none()).and_then(|p| self.view2d.any_guide_at(&work.doc, p))
             {
@@ -48,10 +50,10 @@ impl App {
         let hover = response.hover_pos();
         self.drawing.view2d.cursor = hover.map(|p| self.drawing.view2d.camera.to_world(p));
         self.drawing.view2d.camera.zoom_with_wheel(&self.work.doc.job, hover, scroll);
-        if self.drawing.view2d.camera.pan_with_drag(self.drawing.tool, response) {
+        if self.drawing.view2d.camera.pan_with_drag(self.drawing.in_hand.tool, response) {
             return;
         }
-        if self.drawing.tool == Tool2::Pan {
+        if self.drawing.in_hand.tool == Tool2::Pan {
             return;
         }
         // A drag is only recognised after some movement, so its start is where the button went down.
@@ -70,7 +72,7 @@ impl App {
             return;
         }
         if crate::ui::drawing::dimhandle::drag_dimension(&mut self.drawing, &mut self.work, response, pointer, press)
-            || self.drawing.drag_curve_text(&mut self.work, response, pointer, press)
+            || self.drawing.in_hand.drag_curve_text(&mut self.work, &mut self.drawing.view2d, &now)
             || self.drawing.drag_picture(&mut self.work, response, pointer, press)
         {
             return;
@@ -78,13 +80,13 @@ impl App {
         if self.drawing.pick_up_guide(&mut self.work, &now) {
             return;
         }
-        let trimming = matches!(&self.drawing.left, LeftForm::Xform(f) if f.kind == Xform::Trim);
+        let trimming = matches!(&self.drawing.in_hand.form, LeftForm::Xform(f) if f.kind == Xform::Trim);
         if self.drawing.rules.handle_dimension_label(&mut self.work, &mut self.drawing.view2d, &now, trimming) {
             return;
         }
         // Line tools add a point per click and finish on a double click.
-        if matches!(&self.drawing.left, LeftForm::Draw(f) if matches!(f.kind, DrawKind::Polyline | DrawKind::Curve)) {
-            self.drawing.handle_line_tool(&mut self.work, ui, &now);
+        if matches!(&self.drawing.in_hand.form, LeftForm::Draw(f) if matches!(f.kind, DrawKind::Polyline | DrawKind::Curve)) {
+            self.drawing.in_hand.handle_line_tool(&mut self.work, &self.drawing.view2d, &now);
             return;
         }
         if self.drawing.handle_xform_tool(&mut self.work, ui, &now) {
@@ -93,14 +95,14 @@ impl App {
         if cornerhandle::drag_corners(&mut self.drawing, &mut self.work, response, pointer, press) {
             return;
         }
-        if matches!(&self.drawing.left, LeftForm::Draw(_)) {
+        if matches!(&self.drawing.in_hand.form, LeftForm::Draw(_)) {
             self.handle_draw(response, pointer, press, modifiers.shift);
             return;
         }
         if self.click_other_sheet(&now) {
             return;
         }
-        match self.drawing.tool {
+        match self.drawing.in_hand.tool {
             Tool2::Measure => {
                 let section = self.drawing.handle_measure(&mut self.work, response, pointer, press);
                 if let Some((from, to)) = section {
@@ -116,7 +118,7 @@ impl App {
 
     /// A click on a greyed sheet works on that sheet; the pointer shows it can be clicked.
     fn click_other_sheet(&mut self, now: &PointerNow) -> bool {
-        if self.drawing.tool == Tool2::Select {
+        if self.drawing.in_hand.tool == Tool2::Select {
             if let Some(k) = now.pointer.and_then(|p| self.drawing.view2d.camera.sheet_at(&self.work.doc, &self.layout, p)) {
                 if self.drawing.view2d.camera.pick(&self.work, now.pointer.unwrap_or_default()).is_none() {
                     now.response.ctx.set_cursor_icon(egui::CursorIcon::PointingHand);

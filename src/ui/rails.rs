@@ -35,7 +35,7 @@ impl WindowLayout {
             RightMode::Save => 4,
             RightMode::Machines => 5,
         };
-        let left = match drawing.left {
+        let left = match drawing.in_hand.form {
             LeftForm::Job { .. } => 2,
             LeftForm::Draw(_) | LeftForm::Xform(_) | LeftForm::Shape(_) | LeftForm::Trace(_) | LeftForm::Relief(_) => 1,
             _ => 0,
@@ -138,7 +138,7 @@ impl WindowLayout {
                     } else {
                         self.left_open = true;
                         self.left_tab = tab;
-                        drawing.close_form();
+                        drawing.in_hand.close_form();
                     }
                 }
                 y += RAIL_W - 4.0;
@@ -214,7 +214,7 @@ impl App {
             return None;
         }
         let wide = self.layout.panel_width(&self.drawing, &self.machining, PanelSide::Left, ui.ctx().content_rect().width());
-        let job_open = matches!(self.drawing.left, LeftForm::Job { .. });
+        let job_open = matches!(self.drawing.in_hand.form, LeftForm::Job { .. });
         let panel = egui::Panel::left("left").exact_size(wide).resizable(false).frame(Frame::new().fill(PANEL())).show(ui, |ui| {
             let whole = ui.max_rect();
             if job_open {
@@ -238,16 +238,25 @@ impl App {
             egui::ScrollArea::vertical().auto_shrink(false).show(&mut child, |ui| {
                 ui.spacing_mut().item_spacing.y = 4.0;
                 let form_open = matches!(
-                    self.drawing.left,
+                    self.drawing.in_hand.form,
                     LeftForm::Draw(_) | LeftForm::Xform(_) | LeftForm::Shape(_) | LeftForm::Trace(_) | LeftForm::Relief(_)
                 );
                 if form_open {
                     self.left_form(ui);
-                } else if self.drawing.tool == Tool2::Measure && self.layout.drawing_here() && self.layout.left_tab == LeftTab::Drawing {
+                } else if self.drawing.in_hand.tool == Tool2::Measure
+                    && self.layout.drawing_here()
+                    && self.layout.left_tab == LeftTab::Drawing
+                {
                     panel::measure_panel(&mut self.drawing, &mut self.work, ui);
-                } else if self.drawing.tool == Tool2::Pencil && self.layout.drawing_here() && self.layout.left_tab == LeftTab::Drawing {
+                } else if self.drawing.in_hand.tool == Tool2::Pencil
+                    && self.layout.drawing_here()
+                    && self.layout.left_tab == LeftTab::Drawing
+                {
                     pencil::pencil_panel(&mut self.drawing, &mut self.work, ui);
-                } else if self.drawing.tool == Tool2::Nodes && self.layout.drawing_here() && self.layout.left_tab == LeftTab::Drawing {
+                } else if self.drawing.in_hand.tool == Tool2::Nodes
+                    && self.layout.drawing_here()
+                    && self.layout.left_tab == LeftTab::Drawing
+                {
                     self.drawing.nodes_panel(&mut self.work, &self.shape_windows.curve_fit, ui);
                 } else {
                     match self.layout.left_tab {

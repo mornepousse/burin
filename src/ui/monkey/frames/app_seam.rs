@@ -39,7 +39,7 @@ impl Start {
 
 /// What a frame leaves behind, by name.
 pub(super) fn read(a: &App) -> Vec<(&'static str, String)> {
-    let left = match &a.drawing.left {
+    let left = match &a.drawing.in_hand.form {
         LeftForm::None => "none".to_string(),
         LeftForm::Job { first, .. } => if *first { "Job(new)" } else { "Job" }.to_string(),
         LeftForm::Draw(f) => format!("Draw({:?}{})", f.kind, if f.editing.is_some() { " editing" } else { "" }),
@@ -67,7 +67,7 @@ pub(super) fn read(a: &App) -> Vec<(&'static str, String)> {
         ("left", format!("{left}{}", open(a.layout.left_open))),
         ("right", format!("{right}{}", open(a.machining.right_open))),
         ("tab", format!("{:?}", a.layout.left_tab)),
-        ("tool", format!("{:?}", a.drawing.tool)),
+        ("tool", format!("{:?}", a.drawing.in_hand.tool)),
         ("view", format!("{}{view}", if a.layout.view3d { "3D" } else { "2D" })),
         ("shapes", format!("{:?}", a.work.selection.shapes)),
         ("toolpath", a.work.selection.toolpath.map_or("none".into(), |i| i.to_string())),
@@ -145,7 +145,7 @@ pub(super) fn busy(a: &App) -> bool {
 fn shapes(a: &mut App) {
     open_state(a, "");
     a.new_file();
-    a.drawing.left = LeftForm::None;
+    a.drawing.in_hand.form = LeftForm::None;
     a.drawing.view2d.snap = false;
     let round = |c, r| (vec![Path::closed(circle(c, r))], Prim::Circle { c, r });
     let mut ids = Vec::new();
@@ -166,7 +166,7 @@ fn shapes(a: &mut App) {
 fn measured_line(a: &mut App, sum: &str, held: bool) -> u64 {
     open_state(a, "");
     a.new_file();
-    a.drawing.left = LeftForm::None;
+    a.drawing.in_hand.form = LeftForm::None;
     let _ = a.set_variables(vec![crate::formula::Variable { name: "a".into(), value: 4.0 }]);
     let v = a.work.doc.add_vector(vec![Path::open(vec![[2.0, 5.0], [6.0, 5.0]])], Prim::Free);
     a.add_constraint(Kind::Distance, vec![Elem::Seg { v, path: 0, seg: 0 }]);

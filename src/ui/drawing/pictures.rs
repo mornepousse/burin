@@ -127,8 +127,8 @@ impl DrawingBoard {
 
     /// The picture chosen, or the one being traced.
     fn picture_chosen(&self, work: &Work) -> Option<usize> {
-        let tracing = matches!(self.left, LeftForm::Trace(_)).then_some(self.pictures.active);
-        let free = work.selection.shapes.is_empty() && matches!(self.left, LeftForm::None) && self.tool == Tool2::Select;
+        let tracing = matches!(self.in_hand.form, LeftForm::Trace(_)).then_some(self.pictures.active);
+        let free = work.selection.shapes.is_empty() && matches!(self.in_hand.form, LeftForm::None) && self.in_hand.tool == Tool2::Select;
         let i = tracing.or(self.pictures.chosen.filter(|_| free))?;
         work.doc.bitmaps.get(i).is_some_and(|b| b.visible && self.view2d.pictures_shown && self.view2d.camera.lens.is_none()).then_some(i)
     }
@@ -167,7 +167,7 @@ impl DrawingBoard {
                 work.doc.bitmaps[i] = self.view2d.pulled(work, &held, now, shift, alt);
                 work.dirty = true;
                 // What was traced from it no longer lies over it.
-                if let LeftForm::Trace(f) = &mut self.left {
+                if let LeftForm::Trace(f) = &mut self.in_hand.form {
                     f.preview = Arc::new(Vec::new());
                 }
                 self.pictures.trace_preview = Arc::new(Vec::new());
@@ -178,7 +178,7 @@ impl DrawingBoard {
             return true;
         }
         self.pictures.held = None;
-        if matches!(self.left, LeftForm::None) && self.tool == Tool2::Select && response.clicked() {
+        if matches!(self.in_hand.form, LeftForm::None) && self.in_hand.tool == Tool2::Select && response.clicked() {
             let under = pointer.filter(|p| self.view2d.camera.pick(work, *p).is_none()).and_then(|p| self.picture_at(&work.doc, p));
             self.pictures.chosen = under;
             if let Some(i) = under {
@@ -194,7 +194,7 @@ impl DrawingBoard {
 
     /// Takes the chosen picture off the drawing, when there is one.
     pub(in crate::ui) fn delete_picture(&mut self, work: &mut Work) -> bool {
-        let Some(i) = self.picture_chosen(work).filter(|_| matches!(self.left, LeftForm::None)) else { return false };
+        let Some(i) = self.picture_chosen(work).filter(|_| matches!(self.in_hand.form, LeftForm::None)) else { return false };
         work.checkpoint();
         work.doc.bitmaps.remove(i);
         self.pictures.chosen = None;

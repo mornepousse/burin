@@ -47,7 +47,7 @@ use std::path::Path;
 
 impl App {
     pub(in crate::ui) fn start_xform(&mut self, kind: Xform) {
-        self.drawing.start_xform(&self.work, &mut self.layout, kind);
+        self.drawing.in_hand.start_xform(&self.work, &mut self.layout, kind);
     }
 
     pub(in crate::ui) fn start_constraint_form(&mut self) {
@@ -338,7 +338,7 @@ impl App {
     }
 
     pub(in crate::ui) fn ends_to_join(&self) -> Option<[(u64, usize); 2]> {
-        self.drawing.tool.ends_to_join(&self.work)
+        self.drawing.in_hand.tool.ends_to_join(&self.work)
     }
 
     pub(in crate::ui) fn live_picked_nodes(&self) -> Vec<(u64, usize)> {

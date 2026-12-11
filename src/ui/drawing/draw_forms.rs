@@ -89,7 +89,7 @@ impl App {
     }
 
     pub(crate) fn start_draw(&mut self, kind: DrawKind) {
-        self.drawing.tool = Tool2::Select;
+        self.drawing.in_hand.tool = Tool2::Select;
         let mut form = DrawForm::new(kind, &self.work.doc.job);
         form.use_dia = self.shape_forms.circle_use_dia;
         if let Some(last) = self.shape_forms.draw_memory.iter().find(|m| m.kind == kind) {
@@ -112,13 +112,13 @@ impl App {
                 self.work.selection.shapes.clear();
             }
         }
-        self.drawing.left = LeftForm::Draw(form);
+        self.drawing.in_hand.form = LeftForm::Draw(form);
         self.layout.show_drawing();
         self.shape_forms.last_draw = Some(kind);
     }
 
     pub(crate) fn left_form(&mut self, ui: &mut Ui) {
-        match self.drawing.left.clone() {
+        match self.drawing.in_hand.form.clone() {
             LeftForm::Draw(f) => self.draw_form(ui, f),
             LeftForm::Xform(f) => self.xform_form(ui, f),
             LeftForm::Shape(f) => self.shape_form(ui, f),
@@ -130,7 +130,7 @@ impl App {
 
     fn draw_form(&mut self, ui: &mut Ui, mut f: DrawForm) {
         if matches!(f.kind, DrawKind::Polyline | DrawKind::Curve) {
-            self.drawing.line_form(&mut self.work, ui, f);
+            self.drawing.in_hand.line_form(&mut self.work, &self.drawing.view2d, ui, f);
             return;
         }
         let edited = f.editing.and_then(|id| self.work.doc.vectors.iter().find(|v| v.id == id));
@@ -169,7 +169,7 @@ impl App {
         }
         draw_form_hint(ui, editing);
         if to_points {
-            self.drawing.form_to_nodes(&mut self.work);
+            self.drawing.in_hand.form_to_nodes(&mut self.work);
             return;
         }
         self.draw_form_keep(ui, f);
@@ -177,15 +177,15 @@ impl App {
 
     /// Keeps the typed values for the next time this kind of shape is drawn, then applies them.
     fn draw_form_keep(&mut self, ui: &mut Ui, mut f: DrawForm) {
-        let same_kind = matches!(&self.drawing.left, LeftForm::Draw(now) if now.kind == f.kind);
+        let same_kind = matches!(&self.drawing.in_hand.form, LeftForm::Draw(now) if now.kind == f.kind);
         if same_kind {
-            if let LeftForm::Draw(now) = &self.drawing.left {
+            if let LeftForm::Draw(now) = &self.drawing.in_hand.form {
                 f.points = now.points.clone();
             }
             // Kept for the next time this kind of shape is drawn.
             self.shape_forms.draw_memory.retain(|m| m.kind != f.kind);
             self.shape_forms.draw_memory.push(f.clone());
-            self.drawing.left = LeftForm::Draw(f);
+            self.drawing.in_hand.form = LeftForm::Draw(f);
         }
         if form_buttons(&mut self.drawing, ui, crate::i18n::tr("Apply")) {
             self.drawing.apply_draw(&mut self.work, &mut self.shape_windows.codes);
@@ -448,8 +448,8 @@ pub(super) fn enter_applies(board: &DrawingBoard, ui: &Ui) -> bool {
     ) {
         return false;
     }
-    let multiline =
-        matches!(&board.left, LeftForm::Draw(f) if matches!(f.kind, DrawKind::Text | DrawKind::Code)) && ui.ctx().text_edit_focused();
+    let multiline = matches!(&board.in_hand.form, LeftForm::Draw(f) if matches!(f.kind, DrawKind::Text | DrawKind::Code))
+        && ui.ctx().text_edit_focused();
     ui.input(|i| i.key_pressed(egui::Key::Enter) && !i.modifiers.shift && !i.modifiers.alt && (i.modifiers.command || !multiline))
 }
 
@@ -459,7 +459,7 @@ pub(in crate::ui) fn form_buttons(board: &mut DrawingBoard, ui: &mut Ui, apply: 
         pressed |= primary(ui, apply, 74.0).clicked();
         ui.add_space((ui.available_width() - 80.0).max(0.0));
         if wide(ui, crate::i18n::tr("Close"), 74.0).clicked() {
-            board.left = LeftForm::None;
+            board.in_hand.form = LeftForm::None;
         }
     });
     pressed

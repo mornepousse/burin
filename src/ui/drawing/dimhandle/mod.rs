@@ -52,12 +52,12 @@ fn dimension_of(v: &Vector) -> Option<(&Mark, Span)> {
 /// The dimension whose handles show: the only shape chosen.
 fn chosen_dimension<'a>(board: &DrawingBoard, work: &'a Work) -> Option<(u64, &'a Mark, Span)> {
     let [only] = work.selection.shapes.as_slice() else { return None };
-    let ready = match &board.left {
+    let ready = match &board.in_hand.form {
         LeftForm::None => work.selection.handles_on.as_deref() != Some(work.selection.shapes.as_slice()),
         LeftForm::Xform(f) => f.kind == Xform::Dimension,
         _ => false,
     };
-    if board.tool != Tool2::Select || !ready {
+    if board.in_hand.tool != Tool2::Select || !ready {
         return None;
     }
     let v = work.doc.vectors.iter().find(|v| v.id == *only)?;
@@ -70,7 +70,7 @@ pub(in crate::ui) fn dimension_handles(board: &DrawingBoard, work: &Work) -> Vec
     let Some((id, _, span)) = chosen_dimension(board, work) else { return Vec::new() };
     let (p, q) = span.line();
     let mut out = Vec::new();
-    if matches!(board.left, LeftForm::None) {
+    if matches!(board.in_hand.form, LeftForm::None) {
         out.push((Grip::From, board.view2d.camera.to_screen(span.a)));
         out.push((Grip::To, board.view2d.camera.to_screen(span.b)));
     }

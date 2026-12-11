@@ -1,12 +1,13 @@
 //! Text on a curve: its form, the handle that slides it along, and its following the curve.
 
+use super::canvas::{Camera2d, PointerNow, View2dState};
 use super::missingfonts::keeps_a_missing_font;
 use super::types::Drag;
 use crate::fonts::curve_text::{CurveText, Place};
 use crate::geom::{self, Path};
 use crate::i18n::tr;
 use crate::project::{Datum, Prim, Vector};
-use crate::ui::app::{App, DrawingBoard, LeftForm, ShapeForms, Tool2, Work, Xform, XformForm};
+use crate::ui::app::{App, DrawingBoard, LeftForm, ShapeForms, Tool2, ToolInHand, Work, Xform, XformForm};
 use crate::ui::icons::Icon;
 use crate::ui::panels::note;
 use crate::ui::{card, explain, icon_caps, labelled, pictured_pills, theme, Pic};
@@ -53,10 +54,10 @@ impl ShapeForms {
     }
 }
 
-impl DrawingBoard {
+impl ToolInHand {
     /// The handle of the chosen text on a curve: the point of the curve under its middle.
-    pub(in crate::ui) fn curve_text_handle(&self, work: &Work) -> Option<(u64, Pos2)> {
-        let ready = match &self.left {
+    pub(in crate::ui) fn curve_text_handle(&self, work: &Work, camera: &Camera2d) -> Option<(u64, Pos2)> {
+        let ready = match &self.form {
             LeftForm::None => work.selection.handles_on.as_deref() != Some(work.selection.shapes.as_slice()),
             LeftForm::Xform(f) => f.kind == Xform::TextOnCurve,
             _ => false,
@@ -65,47 +66,43 @@ impl DrawingBoard {
             return None;
         }
         let id = chosen_curve_text(work)?;
-        Some((id, self.view2d.camera.to_screen(curve_text(work, id)?.anchor())))
+        Some((id, camera.to_screen(curve_text(work, id)?.anchor())))
     }
 
     /// Slides a text along its curve by its handle: whether the pointer was taken up by that.
-    pub(super) fn drag_curve_text(
-        &mut self,
-        work: &mut Work,
-        response: &egui::Response,
-        pointer: Option<Pos2>,
-        press: Option<Pos2>,
-    ) -> bool {
-        let handle = self.curve_text_handle(work);
+    pub(super) fn drag_curve_text(&mut self, work: &mut Work, view2d: &mut View2dState, now: &PointerNow) -> bool {
+        let handle = self.curve_text_handle(work, &view2d.camera);
         let near = |at: Pos2| handle.filter(|(_, h)| (*h - at).length() < 8.0);
-        if response.hover_pos().and_then(near).is_some() {
-            response.ctx.set_cursor_icon(egui::CursorIcon::Grab);
+        if now.hover.and_then(near).is_some() {
+            now.response.ctx.set_cursor_icon(egui::CursorIcon::Grab);
         }
-        if let Some((id, _)) = press.and_then(near) {
+        if let Some((id, _)) = now.press.and_then(near) {
             work.checkpoint();
-            self.view2d.drag = Drag::CurveText(id);
+            view2d.drag = Drag::CurveText(id);
         }
-        let Drag::CurveText(id) = self.view2d.drag else { return false };
-        if let (Some(p), Some(mut on)) = (pointer, curve_text(work, id).cloned()) {
-            let share = on.share_at(self.view2d.camera.to_world(p));
+        let Drag::CurveText(id) = view2d.drag else { return false };
+        if let (Some(p), Some(mut on)) = (now.pointer, curve_text(work, id).cloned()) {
+            let share = on.share_at(view2d.camera.to_world(p));
             on.place = Place::At(share);
             put_on_curve(work, id, on);
-            if let LeftForm::Xform(f) = &mut self.left {
+            if let LeftForm::Xform(f) = &mut self.form {
                 f.curve_share = Some(share);
             }
         }
-        if response.drag_stopped() {
-            self.view2d.drag = Drag::None;
+        if now.response.drag_stopped() {
+            view2d.drag = Drag::None;
         }
         true
     }
 
-    pub(super) fn paint_curve_text_handle(&self, work: &Work, painter: &Painter) {
-        if let Some((_, at)) = self.curve_text_handle(work) {
+    pub(super) fn paint_curve_text_handle(&self, work: &Work, camera: &Camera2d, painter: &Painter) {
+        if let Some((_, at)) = self.curve_text_handle(work, camera) {
             painter.circle(at, 5.0, Color32::WHITE, Stroke::new(1.5, theme::ACCENT));
         }
     }
+}
 
+impl DrawingBoard {
     /// Texts follow the curve they're on as it's moved or reshaped. One whose letters were changed
     /// some other way is let go of, as it is.
     pub(in crate::ui) fn follow_curves(&self, work: &mut Work) {
@@ -143,7 +140,7 @@ impl App {
         if self.shape_windows.ask_for_its_font(&self.work, id) {
             return;
         }
-        self.drawing.start_xform(&self.work, &mut self.layout, Xform::TextOnCurve);
+        self.drawing.in_hand.start_xform(&self.work, &mut self.layout, Xform::TextOnCurve);
     }
 }
 

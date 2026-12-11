@@ -109,7 +109,7 @@ pub(in crate::ui) fn measure_panel(board: &mut DrawingBoard, work: &mut Work, ui
     ui.horizontal(|ui| {
         ui.add_space((ui.available_width() - 80.0).max(0.0));
         if crate::ui::wide(ui, tr("Close"), 74.0).clicked() {
-            board.tool = Tool2::Select;
+            board.in_hand.tool = Tool2::Select;
             board.measure.line = None;
             board.measure.inspected = None;
         }

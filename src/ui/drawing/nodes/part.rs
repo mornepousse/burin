@@ -17,10 +17,10 @@ pub(crate) enum Become {
     Smooth,
 }
 
-impl DrawingBoard {
+impl Tool2 {
     /// Makes the parts of lines between the picked points arcs, or smooths them.
-    pub(in crate::ui) fn change_parts(&self, work: &mut Work, fit: &CurveFitState, into: Become) {
-        let parts: Vec<Part> = self.tool.picked_parts(work).into_iter().filter(|p| p.points_inside(&work.doc.vectors) > 0).collect();
+    pub(in crate::ui) fn change_parts(self, work: &mut Work, fit: &CurveFitState, into: Become) {
+        let parts: Vec<Part> = self.picked_parts(work).into_iter().filter(|p| p.points_inside(&work.doc.vectors) > 0).collect();
         if parts.is_empty() {
             work.notices.status =
                 tr("With the point tool, pick the two ends of the part first: click one, then the other with Shift.").into();
@@ -37,9 +37,7 @@ impl DrawingBoard {
         work.selection.picked_nodes.clear();
         work.notices.status = said;
     }
-}
 
-impl Tool2 {
     /// Whether the picked points mark a part of a line with points between its ends.
     pub(in crate::ui) fn can_change_part(self, work: &Work) -> bool {
         self.picked_parts(work).iter().any(|p| p.points_inside(&work.doc.vectors) > 0)

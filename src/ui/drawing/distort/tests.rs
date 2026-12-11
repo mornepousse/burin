@@ -93,7 +93,7 @@ fn leaving_the_form_any_other_way_keeps_the_new_form_and_drops_the_handles() {
     a.move_envelope_corner(2, [9.0, 9.0]);
     a.drop_stale_envelope();
     assert!(a.drawing.distort.envelope.is_some(), "still in the form");
-    a.drawing.left = LeftForm::None;
+    a.drawing.in_hand.form = LeftForm::None;
     a.drop_stale_envelope();
     assert!(a.drawing.distort.envelope.is_none());
     assert!(bbox(&a.work.doc.vectors[0].paths).unwrap().1[0] > 8.9);

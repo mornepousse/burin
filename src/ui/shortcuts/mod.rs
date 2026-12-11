@@ -63,7 +63,7 @@ impl App {
         if self.drawing.view2d.dragging_a_value() {
             return;
         }
-        if self.layout.drawing_here() && self.drawing.line_tool_keys(&mut self.work, &ctx) {
+        if self.layout.drawing_here() && self.drawing.in_hand.line_tool_keys(&mut self.work, &mut self.drawing.view2d, &ctx) {
             return;
         }
         // An action chosen in the command search counts as its key pressed.

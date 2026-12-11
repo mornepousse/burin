@@ -2,15 +2,16 @@
 
 use crate::geom::Path;
 use crate::project::nesting::NestParts;
-use crate::ui::app::{DrawingBoard, LeftForm, Work, Xform};
+use crate::ui::app::{LeftForm, ToolInHand, Work, Xform};
+use crate::ui::drawing::canvas::Camera2d;
 
-impl DrawingBoard {
+impl ToolInHand {
     /// The parts nesting would lay out, and their holes, while its form is open.
-    pub(in crate::ui::drawing) fn paint_nest_parts(&self, work: &Work, painter: &egui::Painter) {
-        let found = self.left.nest_parts(work);
+    pub(in crate::ui::drawing) fn paint_nest_parts(&self, work: &Work, camera: &Camera2d, painter: &egui::Painter) {
+        let found = self.form.nest_parts(work);
         let draw = |paths: &[Path], colour: egui::Color32| {
             for p in paths {
-                let mut line: Vec<egui::Pos2> = p.pts.iter().map(|q| self.view2d.camera.to_screen(*q)).collect();
+                let mut line: Vec<egui::Pos2> = p.pts.iter().map(|q| camera.to_screen(*q)).collect();
                 line.push(line[0]);
                 painter.add(egui::Shape::line(line, egui::Stroke::new(2.5, colour)));
             }
@@ -18,7 +19,7 @@ impl DrawingBoard {
         draw(&found.outlines, crate::ui::theme::ACCENT);
         draw(&found.holes, crate::ui::theme::NEST_HOLE);
         for p in found.sheet.iter().flatten().filter(|p| p.pts.len() > 1) {
-            let mut line: Vec<egui::Pos2> = p.pts.iter().map(|q| self.view2d.camera.to_screen(*q)).collect();
+            let mut line: Vec<egui::Pos2> = p.pts.iter().map(|q| camera.to_screen(*q)).collect();
             line.push(line[0]);
             let stroke = egui::Stroke::new(2.5, crate::ui::theme::MUTED());
             painter.extend(crate::ui::drawing::canvas::dashed_within(&line, stroke, 8.0, 5.0, painter.clip_rect()));

@@ -7,12 +7,13 @@ use crate::i18n::tr;
 use crate::project::shapes::points::Cut;
 use crate::project::Vector;
 use crate::ui::app::*;
+use crate::ui::drawing::constraints::RulesState;
 use crate::ui::icons::Icon;
 
-impl DrawingBoard {
+impl Tool2 {
     /// Joins the two picked ends: two curves become one, or a curve's own ends close it.
-    pub(in crate::ui) fn join_ends(&mut self, work: &mut Work, how: Joint) {
-        let Some([(a, ka), (b, kb)]) = self.tool.ends_to_join(work) else { return };
+    pub(in crate::ui) fn join_ends(self, work: &mut Work, rules: &mut RulesState, how: Joint) {
+        let Some([(a, ka), (b, kb)]) = self.ends_to_join(work) else { return };
         let anchors_of = |id: u64| Some(work.doc.vectors.iter().find(|v| v.id == id)?.anchors()?.0);
         let (Some(first), Some(second)) = (anchors_of(a), anchors_of(b)) else { return };
         let (anchors, closed) = if a == b {
@@ -28,7 +29,7 @@ impl DrawingBoard {
             (crate::bezier::join(&first, &second, how), false)
         };
         work.checkpoint();
-        self.rules.keep(work, |work| {
+        rules.keep(work, |work| {
             if a != b {
                 work.doc.vectors.retain(|v| v.id != b);
             }
@@ -40,9 +41,7 @@ impl DrawingBoard {
         work.selection.picked_nodes.clear();
         work.notices.status = if closed { tr("Line closed.").into() } else { tr("The two lines are now one.").into() };
     }
-}
 
-impl Tool2 {
     /// The two ends of open curves to join: exactly two points picked, each ending a curve.
     pub(in crate::ui) fn ends_to_join(self, work: &Work) -> Option<[(u64, usize); 2]> {
         if self != Tool2::Nodes {

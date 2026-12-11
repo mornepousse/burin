@@ -43,7 +43,7 @@ impl DrawingBoard {
         let (curves, orig) = (Envelope::between(shapes, &curves, lo, hi), Envelope::ready_to_bend(shapes, &objects, lo, hi));
         // Round turned shapes, their own box.
         let straight = crate::project::TurnedBox { angle: 0.0, lo, hi };
-        let own = matches!(&self.left, LeftForm::Xform(f) if f.own_box) && kind == EnvelopeKind::BoundingBox && component.is_none();
+        let own = matches!(&self.in_hand.form, LeftForm::Xform(f) if f.own_box) && kind == EnvelopeKind::BoundingBox && component.is_none();
         let round = box_turned(work).filter(|_| own).unwrap_or(straight);
         let (lo, hi, corners) = (round.lo, round.hi, round.corners());
         let envelope = Envelope { orig, lo, hi, corners, curves, angle: round.angle, component };
@@ -60,7 +60,7 @@ impl DrawingBoard {
 
     /// The handles only exist while the Distort form is open.
     pub(in crate::ui) fn drop_stale_envelope(&mut self) {
-        if self.distort.envelope.is_some() && !matches!(&self.left, LeftForm::Xform(f) if f.kind == Xform::Distort) {
+        if self.distort.envelope.is_some() && !matches!(&self.in_hand.form, LeftForm::Xform(f) if f.kind == Xform::Distort) {
             self.distort.envelope = None;
         }
     }

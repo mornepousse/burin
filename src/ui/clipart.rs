@@ -126,7 +126,7 @@ impl ClipartState {
     }
 }
 
-impl DrawingBoard {
+impl ToolInHand {
     fn insert_paths_centred(&mut self, work: &mut Work, layout: &mut WindowLayout, mut paths: Vec<geom::Path>, scale_to: Option<f64>) {
         let (w, h) = (work.doc.job.width, work.doc.job.height);
         let Some((lo, hi)) = geom::bbox(&paths) else { return };
@@ -177,7 +177,7 @@ impl App {
                     let shape = clipart_shape(name);
                     if clip_tile(ui, crate::i18n::tr(name), &shape) {
                         let size = self.work.doc.job.width.min(self.work.doc.job.height) * 0.3;
-                        self.drawing.insert_paths_centred(&mut self.work, &mut self.layout, shape, Some(size));
+                        self.drawing.in_hand.insert_paths_centred(&mut self.work, &mut self.layout, shape, Some(size));
                     }
                 }
             });
@@ -203,7 +203,7 @@ impl App {
             ui.horizontal(|ui| {
                 for (name, paths) in row {
                     if clip_tile(ui, name, paths) {
-                        self.drawing.insert_paths_centred(&mut self.work, &mut self.layout, paths.clone(), None);
+                        self.drawing.in_hand.insert_paths_centred(&mut self.work, &mut self.layout, paths.clone(), None);
                     }
                 }
             });

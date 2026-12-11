@@ -29,14 +29,19 @@ impl Clipboard {
 impl App {
     pub(super) fn delete_keys(&mut self, k: &KeyPress) {
         if (k.fired(Action::Delete) || k.fired(Action::DeleteAgain))
-            && self.drawing.tool == Tool2::Nodes
+            && self.drawing.in_hand.tool == Tool2::Nodes
             && !picks::live_picked_nodes(&self.work).is_empty()
         {
             // With the node tool and points picked, Delete takes the points, not the shape.
             nodes::delete_picked_nodes(&mut self.work);
         } else if k.fired(Action::Delete) || k.fired(Action::DeleteAgain) {
             // A chosen rule goes first, and the shapes stay; with no shape chosen, the component goes.
-            match self.drawing.rules.selected.filter(|_| matches!(&self.drawing.left, LeftForm::Xform(f) if f.kind == Xform::Constraints)) {
+            match self
+                .drawing
+                .rules
+                .selected
+                .filter(|_| matches!(&self.drawing.in_hand.form, LeftForm::Xform(f) if f.kind == Xform::Constraints))
+            {
                 Some(i) => self.drawing.rules.remove_rule(&mut self.work, i),
                 None if arrows::component_list_in_use(&self.layout, &self.work) => self.model3d.delete_component(&mut self.work),
                 None if self.drawing.delete_picture(&mut self.work) => {}
@@ -122,8 +127,8 @@ pub(super) fn piece_keys(work: &mut Work, rules: &mut RulesState, k: &KeyPress) 
 
 /// Mirroring and the quarter turns: these belong to the select tool, with nothing being drawn or dragged.
 pub(super) fn mirror_and_turn_keys(drawing: &DrawingBoard, work: &mut Work, k: &KeyPress) {
-    if drawing.tool != Tool2::Select
-        || !matches!(drawing.left, LeftForm::None)
+    if drawing.in_hand.tool != Tool2::Select
+        || !matches!(drawing.in_hand.form, LeftForm::None)
         || !matches!(drawing.view2d.drag, crate::ui::drawing::types::Drag::None)
     {
         return;
@@ -154,35 +159,35 @@ pub(super) fn mirror_and_turn_keys(drawing: &DrawingBoard, work: &mut Work, k: &
 pub(super) fn escape_and_enter_keys(drawing: &mut DrawingBoard, work: &mut Work, k: &KeyPress) -> bool {
     if k.pressed(Key::Escape) && drawing.rules.dim.edit.is_some() {
         // The dimension's box answers Escape itself: the tool behind it stays.
-    } else if k.pressed(Key::Escape) && drawing.tool == Tool2::Pencil {
+    } else if k.pressed(Key::Escape) && drawing.in_hand.tool == Tool2::Pencil {
         // Escape drops a line being drawn, then leaves the pencil.
         if drawing.pencil.stroke.is_empty() {
-            drawing.tool = Tool2::Select;
+            drawing.in_hand.tool = Tool2::Select;
         } else {
             drawing.pencil.stroke.clear();
         }
         return true;
     }
-    if k.pressed(Key::Escape) && drawing.tool == Tool2::Measure && drawing.measure.pending {
+    if k.pressed(Key::Escape) && drawing.in_hand.tool == Tool2::Measure && drawing.measure.pending {
         // A measure begun is dropped first; the next Escape leaves the tool.
         drawing.measure.line = None;
         drawing.measure.pending = false;
         drawing.measure.press = None;
     } else if k.pressed(Key::Escape) {
         // Only the select tool's own Escape drops the selection: anywhere else it just ends that tool.
-        if drawing.tool == Tool2::Select && matches!(drawing.left, LeftForm::None) {
+        if drawing.in_hand.tool == Tool2::Select && matches!(drawing.in_hand.form, LeftForm::None) {
             work.selection.shapes.clear();
         }
-        if let LeftForm::Draw(f) = &mut drawing.left {
+        if let LeftForm::Draw(f) = &mut drawing.in_hand.form {
             f.points.clear();
         }
         drawing.rules.picks.clear();
-        drawing.close_form();
-        drawing.tool = Tool2::Select;
+        drawing.in_hand.close_form();
+        drawing.in_hand.tool = Tool2::Select;
         work.selection.handles_on = None;
     }
-    if k.pressed(Key::Enter) && matches!(&drawing.left, LeftForm::Draw(f) if !f.points.is_empty()) {
-        drawing.finish_line(work, false);
+    if k.pressed(Key::Enter) && matches!(&drawing.in_hand.form, LeftForm::Draw(f) if !f.points.is_empty()) {
+        drawing.in_hand.finish_line(work, false);
     }
     false
 }

@@ -188,7 +188,7 @@ fn carry_line_on(work: &mut Work, (id, pi, from_start): (u64, usize, bool), adde
 
 /// The line being drawn, smoothed; and where it began, ringed when letting go there would close it.
 pub(super) fn paint_pencil(board: &DrawingBoard, work: &Work, painter: &egui::Painter) {
-    if board.tool != Tool2::Pencil {
+    if board.in_hand.tool != Tool2::Pencil {
         return;
     }
     let accent = crate::ui::theme::ACCENT;
@@ -296,7 +296,7 @@ pub(in crate::ui) fn pencil_panel(board: &mut DrawingBoard, work: &mut Work, ui:
         ui.add_space((ui.available_width() - 80.0).max(0.0));
         if crate::ui::wide(ui, tr("Close"), 74.0).clicked() {
             board.pencil.stroke.clear();
-            board.tool = Tool2::Select;
+            board.in_hand.tool = Tool2::Select;
         }
     });
 }
