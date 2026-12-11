@@ -208,9 +208,9 @@ fn copy_and_paste_work_through_the_computers_clipboard() {
     let mut h = job_with_square([5.0, 5.0]);
     h.event(egui::Event::Copy);
     h.run();
-    assert_eq!(h.state().clipboard.len(), 1, "copied");
-    let sent = h.state().clipboard_sent.clone().expect("put on the computer's clipboard");
-    assert!(sent.contains("<svg") && h.state().clipboard_out.is_none(), "handed over at the end of the frame");
+    assert_eq!(h.state().clipboard.shapes.len(), 1, "copied");
+    let sent = h.state().clipboard.text_sent.clone().expect("put on the computer's clipboard");
+    assert!(sent.contains("<svg") && h.state().clipboard.text_out.is_none(), "handed over at the end of the frame");
     assert!(crate::import::svg::read(&sent, 1.0).is_ok_and(|d| d.objects.len() == 1));
     h.event(egui::Event::Paste(sent));
     h.run();

@@ -2,7 +2,7 @@
 //! else it is made of lives in the files re-exported here, so every path through `crate::ui::app`
 //! keeps working.
 
-use crate::project::{DrawForm, DrawKind, Vector};
+use crate::project::{DrawForm, DrawKind};
 use std::path::PathBuf;
 
 pub(super) use crate::ui::app_state::*;
@@ -15,11 +15,13 @@ pub(super) use crate::ui::drawing::selection_edit::*;
 #[allow(unused_imports)]
 pub(super) use crate::ui::files::project_io::*;
 
+pub(super) use clipboard::Clipboard;
 pub(super) use drawing_board::DrawingBoard;
 pub(super) use notices::Notices;
 pub(super) use selection::Selection;
 pub(super) use work::Work;
 
+mod clipboard;
 mod drawing_board;
 mod notices;
 mod selection;
@@ -32,6 +34,8 @@ pub(super) struct App {
     pub work: Work,
     /// The 2D view, the tool in hand and the form on the left.
     pub drawing: DrawingBoard,
+    /// The shapes copied, and the computer's clipboard.
+    pub clipboard: Clipboard,
     pub recent: Vec<PathBuf>,
     /// The panel sections folded away, by title.
     pub folded: Vec<String>,
@@ -63,12 +67,6 @@ pub(super) struct App {
     pub tiled: Option<Tiling>,
     /// The last drawing form opened, which Space opens again.
     pub last_draw: Option<DrawKind>,
-    pub clipboard: Vec<Vector>,
-    /// Text for the computer's clipboard, put there at the end of the frame (`ui/mod.rs`): the copied
-    /// shapes as an SVG drawing. Without text there, the window library drops Ctrl+V altogether.
-    pub clipboard_out: Option<String>,
-    /// What Burin last put on the computer's clipboard, to tell its own copy from another program's.
-    pub clipboard_sent: Option<String>,
     /// The tool list's window, and choosing a tool in it.
     pub tool_list: ToolListState,
     /// The post processors: the formats machine files are written in.
@@ -190,6 +188,7 @@ impl Default for App {
         App {
             work: Work::default(),
             drawing: DrawingBoard::default(),
+            clipboard: Clipboard::default(),
             leave: None,
             recent: load_recent(),
             folded: load_folded(),
@@ -213,9 +212,6 @@ impl Default for App {
             view3d: false,
             tiled: None,
             last_draw: None,
-            clipboard: Vec::new(),
-            clipboard_out: None,
-            clipboard_sent: None,
             tool_list: Default::default(),
             posts: Default::default(),
             machines: Default::default(),

@@ -43,7 +43,7 @@ impl App {
         if entry(ui, "Copy", some, Some(keys.text(Action::Copy))) {
             self.copy_selected();
         }
-        if entry(ui, "Paste", !self.clipboard.is_empty(), Some(keys.text(Action::Paste))) {
+        if entry(ui, "Paste", !self.clipboard.shapes.is_empty(), Some(keys.text(Action::Paste))) {
             self.paste();
         }
         if entry(ui, "Delete", some, Some(keys.text(Action::Delete))) {

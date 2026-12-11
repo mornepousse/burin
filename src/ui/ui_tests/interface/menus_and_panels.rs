@@ -246,7 +246,7 @@ fn a_right_click_opens_a_menu_of_what_the_shape_can_do() {
     h.get_all_by_label("Copy").last().unwrap().click();
     h.run();
     h.run();
-    assert_eq!(h.state().clipboard.len(), 1, "copied from the menu");
+    assert_eq!(h.state().clipboard.shapes.len(), 1, "copied from the menu");
     right_click_at(&mut h, at);
     h.get_all_by_label("Paste").last().unwrap().click();
     h.run();

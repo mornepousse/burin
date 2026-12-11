@@ -85,7 +85,7 @@ impl App {
         self.frame_bookkeeping(&ctx);
         self.keep_wave_preview();
         self.busy_apply_step(&ctx);
-        if let Some(text) = self.clipboard_out.take() {
+        if let Some(text) = self.clipboard.text_out.take() {
             ctx.copy_text(text);
         }
         self.poll_solidcraft();

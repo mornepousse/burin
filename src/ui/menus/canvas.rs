@@ -38,7 +38,7 @@ impl App {
         }
         row(ui, Icon::Cut, Action::Cut, some);
         row(ui, Icon::Copy, Action::Copy, some);
-        row(ui, Icon::Paste, Action::Paste, !self.clipboard.is_empty());
+        row(ui, Icon::Paste, Action::Paste, !self.clipboard.shapes.is_empty());
         row(ui, Icon::Delete, Action::Delete, some);
         ui.separator();
         row(ui, Icon::SelectAll, Action::SelectAll, !self.work.doc.vectors.is_empty());

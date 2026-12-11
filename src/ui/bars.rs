@@ -165,7 +165,7 @@ impl App {
         if icon_button(ui, Icon::Copy, crate::i18n::tr("Copy"), some, false).clicked() {
             self.copy_selected();
         }
-        if icon_button(ui, Icon::Paste, crate::i18n::tr("Paste"), !self.clipboard.is_empty(), false).clicked() {
+        if icon_button(ui, Icon::Paste, crate::i18n::tr("Paste"), !self.clipboard.shapes.is_empty(), false).clicked() {
             self.paste();
         }
         if icon_button(ui, Icon::SelectAll, crate::i18n::tr("Select all"), true, false).clicked() {

@@ -10,22 +10,22 @@ impl App {
     /// Ctrl+V on when that clipboard holds text, so with nothing there pasting did nothing (the
     /// person's report); and the shapes can then be pasted into a drawing program. Burin's own.
     pub(crate) fn copy_selected(&mut self) {
-        self.clipboard = self.chosen_vectors().cloned().collect();
-        if self.clipboard.is_empty() {
+        self.clipboard.shapes = self.chosen_vectors().cloned().collect();
+        if self.clipboard.shapes.is_empty() {
             return;
         }
-        let paths: Vec<Path> = self.clipboard.iter().flat_map(|v| v.paths.iter().cloned()).collect();
+        let paths: Vec<Path> = self.clipboard.shapes.iter().flat_map(|v| v.paths.iter().cloned()).collect();
         let unit = if self.work.doc.job.units == Units::Mm { "mm" } else { "in" };
         let svg = crate::export::svg_text(&paths, self.work.doc.job.width, self.work.doc.job.height, unit);
-        self.clipboard_sent = Some(svg.clone());
-        self.clipboard_out = Some(svg);
+        self.clipboard.text_sent = Some(svg.clone());
+        self.clipboard.text_out = Some(svg);
     }
 
     /// Ctrl+V with what the computer's clipboard holds: an SVG drawing another program put there
     /// comes in as shapes, selected, where it was drawn; anything else (Burin's own copy, other
     /// text, a picture, nothing) pastes the shapes Burin copied.
     pub(crate) fn paste_from(&mut self, text: Option<String>) {
-        let foreign_svg = text.filter(|t| Some(t) != self.clipboard_sent.as_ref() && t.contains("<svg"));
+        let foreign_svg = text.filter(|t| Some(t) != self.clipboard.text_sent.as_ref() && t.contains("<svg"));
         let Some(svg) = foreign_svg else {
             self.paste();
             return;
@@ -56,13 +56,13 @@ impl App {
     }
 
     pub(crate) fn paste(&mut self) {
-        if self.clipboard.is_empty() {
+        if self.clipboard.shapes.is_empty() {
             return;
         }
         self.checkpoint();
         // The copy goes exactly where the original is, to be moved from there by a known
         // distance (the person's way: copy, paste, move in relative).
-        let items = self.clipboard.clone();
+        let items = self.clipboard.shapes.clone();
         self.work.selection.shapes.clear();
         let mut pairs = Vec::new();
         for mut v in items {
