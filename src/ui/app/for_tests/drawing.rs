@@ -55,7 +55,7 @@ impl App {
     }
 
     pub(in crate::ui) fn open_dimension(&mut self, i: usize) {
-        self.drawing.dim.open_dimension(&self.work, i)
+        self.drawing.rules.dim.open_dimension(&self.work, i)
     }
 
     pub(in crate::ui) fn dim_parts(&self, c: &Constraint) -> Option<DimParts> {
@@ -71,11 +71,11 @@ impl App {
     }
 
     pub(in crate::ui) fn sketch_click(&mut self, f: &XformForm, at: P, reach: f64) {
-        self.drawing.rules.sketch_click(&mut self.work, &mut self.drawing.dim, f, at, reach)
+        self.drawing.rules.sketch_click(&mut self.work, f, at, reach)
     }
 
     pub(in crate::ui) fn pick_for_constraint(&mut self, kind: Kind, at: P, reach: f64) {
-        self.drawing.rules.pick_for_constraint(&mut self.work, &mut self.drawing.dim, kind, at, reach)
+        self.drawing.rules.pick_for_constraint(&mut self.work, kind, at, reach)
     }
 
     pub(in crate::ui) fn bitmap_image(&mut self, index: usize) -> Option<Image> {
@@ -139,15 +139,15 @@ impl App {
     }
 
     pub(in crate::ui) fn make_dimension(&mut self, picks: &[Elem], mode: DimMode) -> bool {
-        self.drawing.rules.make_dimension(&mut self.work, &mut self.drawing.dim, picks, mode)
+        self.drawing.rules.make_dimension(&mut self.work, picks, mode)
     }
 
     pub(in crate::ui) fn set_dimension(&mut self, i: usize, value: f64) -> bool {
-        self.drawing.set_dimension(&mut self.work, i, value)
+        self.drawing.rules.set_dimension(&mut self.work, &self.drawing.view2d, i, value)
     }
 
     pub(in crate::ui) fn maintain_constraints(&mut self) {
-        self.drawing.maintain_constraints(&mut self.work)
+        self.drawing.rules.maintain_constraints(&mut self.work, &self.drawing.view2d)
     }
 
     pub(in crate::ui) fn definition_text(&self) -> Option<(String, Color32)> {

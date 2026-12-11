@@ -366,7 +366,7 @@ fn rules_that_move_or_resize_a_shape_leave_it_its_kind() {
     let (mut h, id) = job_with_shape(Prim::Rect { c: [5.0, 5.0], w: 4.0, h: 2.0, corner: 0.0 });
     assert!(h.state_mut().make_dimension(&[Elem::Seg { v: id, path: 0, seg: 0 }], DimMode::Smart));
     h.run();
-    h.state_mut().drawing.dim.text = "6".into();
+    h.state_mut().drawing.rules.dim.text = "6".into();
     h.run();
     click(&mut h, "Set Value");
     let a = h.state_mut();

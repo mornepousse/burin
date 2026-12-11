@@ -15,11 +15,11 @@ fn smart_dimension_with_clicks_then_type_a_value() {
     assert_eq!(h.state().drawing.rules.picks.len(), 1);
     click_at(&mut h, off);
     assert_eq!(h.state().work.doc.constraints.len(), 1);
-    assert!(h.state().drawing.dim.edit.is_some());
-    h.state_mut().drawing.dim.text = "7".into();
+    assert!(h.state().drawing.rules.dim.edit.is_some());
+    h.state_mut().drawing.rules.dim.text = "7".into();
     h.run();
     click(&mut h, "Set Value");
-    assert!(h.state().drawing.dim.edit.is_none());
+    assert!(h.state().drawing.rules.dim.edit.is_none());
     h.run();
     let v = h.state().work.doc.vectors.iter().find(|v| v.id == id).unwrap();
     let (a, b) = (v.paths[0].pts[0], v.paths[0].pts[1]);
@@ -33,7 +33,7 @@ fn double_clicking_a_dimension_reopens_its_value_and_dragging_moves_its_label() 
     click(&mut h, "OK");
     let id = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[2.0, 5.0], [6.0, 5.0]])], Prim::Free);
     assert!(h.state_mut().make_dimension(&[Elem::Seg { v: id, path: 0, seg: 0 }], DimMode::Smart));
-    h.state_mut().drawing.dim.edit = None;
+    h.state_mut().drawing.rules.dim.edit = None;
     h.run();
     let label = h.state().dim_parts(&h.state().work.doc.constraints[0]).unwrap().label;
     h.hover_at(label);
@@ -42,8 +42,8 @@ fn double_clicking_a_dimension_reopens_its_value_and_dragging_moves_its_label() 
     let moved = h.state().dim_parts(&h.state().work.doc.constraints[0]).unwrap().label;
     assert!((moved.y - (label.y - 40.0)).abs() < 2.0, "{label:?} -> {moved:?}");
     h.state_mut().open_dimension(0);
-    assert_eq!(h.state().drawing.dim.edit, Some(0));
-    assert_eq!(h.state().drawing.dim.text, "4.0");
+    assert_eq!(h.state().drawing.rules.dim.edit, Some(0));
+    assert_eq!(h.state().drawing.rules.dim.text, "4.0");
 }
 
 #[test]
@@ -56,14 +56,14 @@ fn the_value_box_explains_a_refused_value_and_stays_open() {
     assert!(s.add_constraint(Kind::Fixed, vec![Elem::Node { v: l, path: 0, node: 0 }]));
     assert!(s.make_dimension(&[Elem::Seg { v: l, path: 0, seg: 0 }], DimMode::Smart));
     assert!(s.add_constraint(Kind::Fixed, vec![Elem::Node { v: l, path: 0, node: 1 }]));
-    s.drawing.dim.text = "9".into();
+    s.drawing.rules.dim.text = "9".into();
     h.run();
     click(&mut h, "Set Value");
-    assert!(h.state().drawing.dim.edit.is_some(), "the box stays open");
-    assert!(h.state().drawing.dim.error.as_deref().unwrap_or("").contains("can't be 9"), "{:?}", h.state().drawing.dim.error);
+    assert!(h.state().drawing.rules.dim.edit.is_some(), "the box stays open");
+    assert!(h.state().drawing.rules.dim.error.as_deref().unwrap_or("").contains("can't be 9"), "{:?}", h.state().drawing.rules.dim.error);
     click(&mut h, "Keep As Is");
-    assert!(h.state().drawing.dim.edit.is_none());
-    assert!(h.state().drawing.dim.error.is_none());
+    assert!(h.state().drawing.rules.dim.edit.is_none());
+    assert!(h.state().drawing.rules.dim.error.is_none());
     assert!(!h.state().drawing.rules.conflict);
 }
 
@@ -72,7 +72,7 @@ fn a_second_dimension_that_follows_from_the_first_is_refused() {
     let (mut h, id) = sketch_rect();
     let seg = |seg| Elem::Seg { v: id, path: 0, seg };
     assert!(h.state_mut().make_dimension(&[seg(0)], DimMode::Smart));
-    h.state_mut().drawing.dim.edit = None;
+    h.state_mut().drawing.rules.dim.edit = None;
     assert!(!h.state_mut().make_dimension(&[seg(2)], DimMode::Smart), "the opposite side can't differ");
     // A different direction is real information.
     assert!(h.state_mut().make_dimension(&[seg(1)], DimMode::Smart));
@@ -85,7 +85,7 @@ fn a_dimension_keeps_a_rectangle_square_even_when_it_forgot_it_was_one() {
     click(&mut h, "OK");
     let id = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 4.0, 2.0, 0.0))], Prim::Free);
     assert!(h.state_mut().make_dimension(&[Elem::Seg { v: id, path: 0, seg: 0 }], DimMode::Smart));
-    h.state_mut().drawing.dim.edit = None;
+    h.state_mut().drawing.rules.dim.edit = None;
     let last = h.state().work.doc.constraints.len() - 1;
     assert!(h.state_mut().set_dimension(last, 6.0));
     h.run();
@@ -210,14 +210,14 @@ fn right_click_leaves_a_shape_form_and_dimensions_name_their_variable() {
     let line = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[2.0, 8.0], [6.0, 8.0]])], Prim::Free);
     assert!(h.state_mut().make_dimension(&[Elem::Seg { v: line, path: 0, seg: 0 }], DimMode::Smart));
     h.run();
-    h.state_mut().drawing.dim.text = "{len}*2".into();
+    h.state_mut().drawing.rules.dim.text = "{len}*2".into();
     h.run();
     click(&mut h, "Set Value");
     let c = h.state().work.doc.constraints[0].clone();
     assert_eq!(h.state().dim_parts(&c).unwrap().text, "6.0 (len*2)");
     // A plain number shows alone.
     h.state_mut().open_dimension(0);
-    h.state_mut().drawing.dim.text = "5".into();
+    h.state_mut().drawing.rules.dim.text = "5".into();
     h.run();
     click(&mut h, "Set Value");
     let c = h.state().work.doc.constraints[0].clone();
@@ -239,7 +239,7 @@ fn dimension_box_rules_and_sheet_lines() {
     h.run();
     h.key_press(egui::Key::Escape);
     h.run();
-    assert!(h.state().work.doc.constraints.is_empty() && h.state().drawing.dim.edit.is_none());
+    assert!(h.state().work.doc.constraints.is_empty() && h.state().drawing.rules.dim.edit.is_none());
     // A click on the drawing away from the box does too.
     assert!(h.state_mut().make_dimension(&[Elem::Seg { v: line, path: 0, seg: 0 }], DimMode::Smart));
     h.run();
@@ -247,14 +247,14 @@ fn dimension_box_rules_and_sheet_lines() {
     let away = h.state().layout.view_rect.left_bottom() + vec2(30.0, -30.0);
     click_at(&mut h, away);
     assert!(
-        h.state().work.doc.constraints.is_empty() && h.state().drawing.dim.edit.is_none(),
+        h.state().work.doc.constraints.is_empty() && h.state().drawing.rules.dim.edit.is_none(),
         "{:?}",
         h.state().work.doc.constraints.len()
     );
     // A variable named in the box that doesn't exist is made, keeping the length (4) as it is.
     assert!(h.state_mut().make_dimension(&[Elem::Seg { v: line, path: 0, seg: 0 }], DimMode::Smart));
     h.run();
-    h.state_mut().drawing.dim.text = "{side}*2".into();
+    h.state_mut().drawing.rules.dim.text = "{side}*2".into();
     h.run();
     click(&mut h, "Set Value");
     let side = h.state().work.doc.variables.iter().find(|v| v.name == "side").map(|v| v.value);

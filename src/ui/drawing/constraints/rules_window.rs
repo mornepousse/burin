@@ -1,6 +1,6 @@
 //! The window listing the drawing's rules: what each ties, its value, removing it.
 
-use super::{relation_icon, DimEdit, RulesState};
+use super::{relation_icon, RulesState};
 use crate::geom::{self};
 use crate::project::constraints::Kind;
 use crate::project::Doc;
@@ -40,7 +40,7 @@ impl RulesState {
         })
     }
 
-    fn rules_list(&mut self, work: &mut Work, dim: &mut DimEdit, ui: &mut egui::Ui) {
+    fn rules_list(&mut self, work: &mut Work, ui: &mut egui::Ui) {
         let unit = work.doc.job.unit();
         let mut said = ListSaid::default();
         if self.conflict {
@@ -60,7 +60,7 @@ impl RulesState {
             egui::Frame::new().fill(theme::INPUT()).corner_radius(6).inner_margin(egui::Margin::symmetric(4, 3)).show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 egui::ScrollArea::vertical().max_height(420.0).id_salt("rule_list").show(ui, |ui| {
-                    self.rule_rows(work, dim, ui, order, unit, &mut said);
+                    self.rule_rows(work, ui, order, unit, &mut said);
                 });
             });
         }
@@ -84,7 +84,7 @@ impl RulesState {
     }
 
     /// The rows of the list: the measures first, then the relations, each under its heading.
-    fn rule_rows(&mut self, work: &mut Work, dim: &mut DimEdit, ui: &mut egui::Ui, order: Vec<usize>, unit: &str, said: &mut ListSaid) {
+    fn rule_rows(&mut self, work: &mut Work, ui: &mut egui::Ui, order: Vec<usize>, unit: &str, said: &mut ListSaid) {
         ui.spacing_mut().item_spacing.y = 1.0;
         let mut heading: Option<bool> = None;
         for i in order {
@@ -102,7 +102,7 @@ impl RulesState {
                 .inner_margin(egui::Margin::symmetric(3, 1))
                 .show(ui, |ui| {
                     ui.set_width(ui.available_width());
-                    ui.horizontal(|ui| self.rule_row(work, dim, ui, i, unit, said));
+                    ui.horizontal(|ui| self.rule_row(work, ui, i, unit, said));
                     // What it ties, under its name.
                     let targets = work.doc.constraints[i].targets(&work.doc);
                     ui.horizontal(|ui| {
@@ -117,7 +117,7 @@ impl RulesState {
     }
 
     /// One rule's line: its picture and name (a click chooses it), its value when it has one, and its bin.
-    fn rule_row(&mut self, work: &mut Work, dim: &mut DimEdit, ui: &mut egui::Ui, i: usize, unit: &str, said: &mut ListSaid) {
+    fn rule_row(&mut self, work: &mut Work, ui: &mut egui::Ui, i: usize, unit: &str, said: &mut ListSaid) {
         let kind = work.doc.constraints[i].kind;
         ui.spacing_mut().item_spacing.x = 4.0;
         let (r, _) = ui.allocate_exact_size(vec2(16.0, 18.0), egui::Sense::hover());
@@ -136,7 +136,7 @@ impl RulesState {
                 c.value = value;
                 c.formula = formula;
                 said.changed = true;
-                dim.anchor = work.doc.constraints[i].items.last().copied();
+                self.dim.anchor = work.doc.constraints[i].items.last().copied();
             }
             ui.label(egui::RichText::new(if kind == Kind::Angle { "deg" } else { unit }).color(theme::MUTED()));
         }
@@ -151,10 +151,10 @@ impl RulesState {
     }
 }
 
-impl DrawingBoard {
+impl RulesState {
     /// The rules of the drawing in their own window: what each ties, their values, removing them.
     pub(in crate::ui) fn rules_window(&mut self, work: &mut Work, layout: &WindowLayout, ctx: &egui::Context) {
-        if !self.rules.open {
+        if !self.open {
             return;
         }
         let mut open = true;
@@ -171,11 +171,11 @@ impl DrawingBoard {
             .pivot(egui::Align2::RIGHT_TOP)
             .default_pos(at)
             .show(ctx, |ui| {
-                self.rules.rules_list(work, &mut self.dim, ui);
+                self.rules_list(work, ui);
             });
         if !open {
-            self.rules.open = false;
-            self.rules.hover = None;
+            self.open = false;
+            self.hover = None;
         }
     }
 }

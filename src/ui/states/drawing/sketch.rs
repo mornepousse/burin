@@ -25,16 +25,16 @@ pub(in crate::ui::states) fn sketch(app: &mut App) {
     app.work.doc.new_construction = false;
     let side = |seg| Elem::Seg { v: plate, path: 0, seg };
     app.drawing.rules.add_constraint(&mut app.work, Kind::Fixed, vec![Elem::Node { v: plate, path: 0, node: 0 }]);
-    app.drawing.rules.make_dimension(&mut app.work, &mut app.drawing.dim, &[side(0)], DimMode::Smart);
-    app.drawing.rules.make_dimension(&mut app.work, &mut app.drawing.dim, &[side(1)], DimMode::Smart);
-    app.drawing.rules.make_dimension(&mut app.work, &mut app.drawing.dim, &[Elem::Round { v: hole }], DimMode::Smart);
+    app.drawing.rules.make_dimension(&mut app.work, &[side(0)], DimMode::Smart);
+    app.drawing.rules.make_dimension(&mut app.work, &[side(1)], DimMode::Smart);
+    app.drawing.rules.make_dimension(&mut app.work, &[Elem::Round { v: hole }], DimMode::Smart);
     app.drawing.rules.add_constraint(&mut app.work, Kind::Vertical, vec![Elem::Seg { v: axis, path: 0, seg: 0 }]);
     app.drawing.rules.add_constraint(
         &mut app.work,
         Kind::PointOnLine,
         vec![Elem::Centre { v: hole }, Elem::Seg { v: axis, path: 0, seg: 0 }],
     );
-    app.drawing.dim.edit = None;
+    app.drawing.rules.dim.edit = None;
     app.work.selection.shapes.clear();
     app.drawing.start_constraint_form(&app.work, &mut app.layout);
     app.drawing.rules.open = std::env::var_os("BURIN_RULES").is_some();

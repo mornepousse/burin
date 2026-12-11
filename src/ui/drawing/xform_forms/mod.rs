@@ -83,7 +83,7 @@ impl App {
             }
             Xform::Constraints => {
                 apply_label = None;
-                self.drawing.rules.constraint_form(&mut self.work, &mut self.drawing.dim, ui, &mut f);
+                self.drawing.rules.constraint_form(&mut self.work, ui, &mut f);
             }
             Xform::Distort => xform_distort(&mut self.drawing, &mut self.work, ui, &mut f, &mut apply_label),
             Xform::TextOnCurve => self.shape_forms.xform_text_on_curve(&mut self.work, ui, &mut f, unit, &mut apply_label),

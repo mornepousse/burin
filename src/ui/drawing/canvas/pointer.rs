@@ -7,10 +7,11 @@ use crate::ui::drawing::types::Drag;
 use egui::{Pos2, Rect};
 
 /// Where the pointer is in this frame, shared by the steps of `handle_pointer`.
-pub(super) struct PointerNow {
-    pub(super) hover: Option<Pos2>,
-    pub(super) pointer: Option<Pos2>,
-    pub(super) press: Option<Pos2>,
+pub(in crate::ui::drawing) struct PointerNow<'a> {
+    pub(in crate::ui::drawing) response: &'a egui::Response,
+    pub(in crate::ui::drawing) hover: Option<Pos2>,
+    pub(in crate::ui::drawing) pointer: Option<Pos2>,
+    pub(in crate::ui::drawing) press: Option<Pos2>,
 }
 
 impl DrawingBoard {
@@ -28,44 +29,12 @@ impl DrawingBoard {
     }
 
     /// A double click on a guide opens its window, unless a tool or a shape comes first.
-    fn open_guide_on_double_click(&mut self, work: &mut Work, response: &egui::Response, now: &PointerNow) -> bool {
-        if response.double_clicked() && matches!(self.left, LeftForm::None) && self.tool == Tool2::Select {
+    fn open_guide_on_double_click(&mut self, work: &mut Work, now: &PointerNow) -> bool {
+        if now.response.double_clicked() && matches!(self.left, LeftForm::None) && self.tool == Tool2::Select {
             if let Some(i) =
                 now.pointer.filter(|p| self.view2d.camera.pick(work, *p).is_none()).and_then(|p| self.view2d.any_guide_at(&work.doc, p))
             {
                 self.guides.open_window(work, &mut self.view2d, i);
-                return true;
-            }
-        }
-        false
-    }
-
-    /// Dimension labels: drag to place, click to change the value.
-    fn handle_dimension_label(&mut self, work: &mut Work, response: &egui::Response, now: &PointerNow) -> bool {
-        if let Drag::DimLabel { index, last } = self.view2d.drag {
-            if let Some(p) = now.pointer {
-                let d = (p - last) / self.view2d.camera.scale;
-                if let Some(c) = work.doc.constraints.get_mut(index) {
-                    c.place[0] += d.x as f64;
-                    c.place[1] -= d.y as f64;
-                }
-                self.view2d.drag = Drag::DimLabel { index, last: p };
-            }
-            if response.drag_stopped() {
-                self.view2d.drag = Drag::None;
-            }
-            return true;
-        }
-        let trimming = matches!(&self.left, LeftForm::Xform(f) if f.kind == Xform::Trim);
-        if let Some(i) = now.press.filter(|_| !trimming).and_then(|p| self.rules.dim_at(&work.doc, &self.view2d.camera, p)) {
-            // `i` was found from the press, so there is one.
-            self.view2d.drag = Drag::DimLabel { index: i, last: now.press.unwrap() };
-            return true;
-        }
-        // A click on a dimension opens its value to change it.
-        if (response.clicked() || response.double_clicked()) && !trimming {
-            if let Some(i) = now.pointer.and_then(|p| self.rules.dim_at(&work.doc, &self.view2d.camera, p)) {
-                self.dim.open_dimension(work, i);
                 return true;
             }
         }
@@ -88,7 +57,7 @@ impl App {
         // A drag is only recognised after some movement, so its start is where the button went down.
         let press = response.drag_started_by(egui::PointerButton::Primary).then(|| ui.input(|i| i.pointer.press_origin())).flatten();
         let pointer = response.interact_pointer_pos().or(hover);
-        let now = PointerNow { hover, pointer, press };
+        let now = PointerNow { response, hover, pointer, press };
 
         if matches!(self.drawing.view2d.drag, Drag::Guide(_)) {
             return;
@@ -97,7 +66,7 @@ impl App {
             self.drawing.view2d.place_tabs(&mut self.machining.right, response, press, pointer);
             return;
         }
-        if self.drawing.open_guide_on_double_click(&mut self.work, response, &now) {
+        if self.drawing.open_guide_on_double_click(&mut self.work, &now) {
             return;
         }
         if crate::ui::drawing::dimhandle::drag_dimension(&mut self.drawing, &mut self.work, response, pointer, press)
@@ -109,15 +78,16 @@ impl App {
         if self.drawing.pick_up_guide(&mut self.work, &now) {
             return;
         }
-        if self.drawing.handle_dimension_label(&mut self.work, response, &now) {
+        let trimming = matches!(&self.drawing.left, LeftForm::Xform(f) if f.kind == Xform::Trim);
+        if self.drawing.rules.handle_dimension_label(&mut self.work, &mut self.drawing.view2d, &now, trimming) {
             return;
         }
         // Line tools add a point per click and finish on a double click.
         if matches!(&self.drawing.left, LeftForm::Draw(f) if matches!(f.kind, DrawKind::Polyline | DrawKind::Curve)) {
-            self.drawing.handle_line_tool(&mut self.work, ui, response, &now);
+            self.drawing.handle_line_tool(&mut self.work, ui, &now);
             return;
         }
-        if self.drawing.handle_xform_tool(&mut self.work, ui, response, &now) {
+        if self.drawing.handle_xform_tool(&mut self.work, ui, &now) {
             return;
         }
         if cornerhandle::drag_corners(&mut self.drawing, &mut self.work, response, pointer, press) {
@@ -127,7 +97,7 @@ impl App {
             self.handle_draw(response, pointer, press, modifiers.shift);
             return;
         }
-        if self.click_other_sheet(response, &now) {
+        if self.click_other_sheet(&now) {
             return;
         }
         match self.drawing.tool {
@@ -145,12 +115,12 @@ impl App {
     }
 
     /// A click on a greyed sheet works on that sheet; the pointer shows it can be clicked.
-    fn click_other_sheet(&mut self, response: &egui::Response, now: &PointerNow) -> bool {
+    fn click_other_sheet(&mut self, now: &PointerNow) -> bool {
         if self.drawing.tool == Tool2::Select {
             if let Some(k) = now.pointer.and_then(|p| self.drawing.view2d.camera.sheet_at(&self.work.doc, &self.layout, p)) {
                 if self.drawing.view2d.camera.pick(&self.work, now.pointer.unwrap_or_default()).is_none() {
-                    response.ctx.set_cursor_icon(egui::CursorIcon::PointingHand);
-                    if response.clicked() {
+                    now.response.ctx.set_cursor_icon(egui::CursorIcon::PointingHand);
+                    if now.response.clicked() {
                         self.drawing.show_sheet(&mut self.work, &mut self.model3d, k);
                         self.work.notices.status = tf!("Working on sheet {}.", k + 1);
                         return true;

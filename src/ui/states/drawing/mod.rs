@@ -190,9 +190,9 @@ fn plate_and_line_to_trim(app: &mut App) {
     );
     app.work.doc.add_vector(vec![geom::Path::open(vec![[5.0, 1.5], [5.0, 8.5]])], Prim::Free);
     app.drawing.rules.add_constraint(&mut app.work, Kind::Fixed, vec![Elem::Node { v: plate, path: 0, node: 0 }]);
-    app.drawing.rules.make_dimension(&mut app.work, &mut app.drawing.dim, &[Elem::Seg { v: plate, path: 0, seg: 0 }], DimMode::Smart);
-    app.drawing.rules.make_dimension(&mut app.work, &mut app.drawing.dim, &[Elem::Seg { v: plate, path: 0, seg: 1 }], DimMode::Smart);
-    app.drawing.dim.edit = None;
+    app.drawing.rules.make_dimension(&mut app.work, &[Elem::Seg { v: plate, path: 0, seg: 0 }], DimMode::Smart);
+    app.drawing.rules.make_dimension(&mut app.work, &[Elem::Seg { v: plate, path: 0, seg: 1 }], DimMode::Smart);
+    app.drawing.rules.dim.edit = None;
     app.work.selection.shapes.clear();
     app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Trim);
 }
@@ -206,7 +206,7 @@ pub(super) fn tee_before(app: &mut App) {
 pub(super) fn tee_after(app: &mut App) {
     let post = joined_tee(app);
     let i = app.work.doc.constraints.iter().position(|c| c.kind == Kind::Distance && c.items.iter().any(|e| e.vector() == post)).unwrap();
-    app.drawing.set_dimension(&mut app.work, i, 3.5);
+    app.drawing.rules.set_dimension(&mut app.work, &app.drawing.view2d, i, 3.5);
     app.work.selection.shapes.clear();
     app.drawing.start_constraint_form(&app.work, &mut app.layout);
 }
@@ -221,14 +221,14 @@ fn joined_tee(app: &mut App) -> u64 {
     let base = rect_at([5.0, 3.0], 6.0, 2.0);
     let post = rect_at([5.0, 5.5], 2.0, 5.0);
     app.drawing.rules.add_constraint(&mut app.work, Kind::Fixed, vec![Elem::Node { v: base, path: 0, node: 0 }]);
-    app.drawing.rules.make_dimension(&mut app.work, &mut app.drawing.dim, &[Elem::Seg { v: base, path: 0, seg: 0 }], DimMode::Smart);
-    app.drawing.rules.make_dimension(&mut app.work, &mut app.drawing.dim, &[Elem::Seg { v: base, path: 0, seg: 1 }], DimMode::Smart);
-    app.drawing.rules.make_dimension(&mut app.work, &mut app.drawing.dim, &[Elem::Seg { v: post, path: 0, seg: 2 }], DimMode::Smart);
-    app.drawing.dim.edit = None;
+    app.drawing.rules.make_dimension(&mut app.work, &[Elem::Seg { v: base, path: 0, seg: 0 }], DimMode::Smart);
+    app.drawing.rules.make_dimension(&mut app.work, &[Elem::Seg { v: base, path: 0, seg: 1 }], DimMode::Smart);
+    app.drawing.rules.make_dimension(&mut app.work, &[Elem::Seg { v: post, path: 0, seg: 2 }], DimMode::Smart);
+    app.drawing.rules.dim.edit = None;
     trimming::trim_at(&mut app.work, &mut app.drawing.rules, [5.0, 4.0], 0.05, false);
     trimming::trim_at(&mut app.work, &mut app.drawing.rules, [5.0, 3.0], 0.05, false);
     xform_bulk::rejoin_all(&mut app.work, &mut app.drawing.rules, 0.01);
-    app.drawing.maintain_constraints(&mut app.work);
+    app.drawing.rules.maintain_constraints(&mut app.work, &app.drawing.view2d);
     app.drawing.drop_stale_envelope();
     post
 }

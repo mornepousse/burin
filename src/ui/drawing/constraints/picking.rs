@@ -1,6 +1,6 @@
 //! Clicks on the sheet while the sketch form is open: which element is under the pointer, and what the click does.
 
-use super::{DimEdit, RulesState};
+use super::RulesState;
 use crate::geom::P;
 use crate::project::constraints::{element_at, Kind, Want};
 use crate::ui::app::*;
@@ -24,7 +24,7 @@ impl DrawingBoard {
 
 impl RulesState {
     /// What a click on the sheet does while the sketch form is open.
-    pub(in crate::ui) fn sketch_click(&mut self, work: &mut Work, dim: &mut DimEdit, f: &XformForm, at: P, reach: f64) {
+    pub(in crate::ui) fn sketch_click(&mut self, work: &mut Work, f: &XformForm, at: P, reach: f64) {
         if f.smart {
             let hit = element_at(&work.doc, at, reach, Want::Any);
             match hit {
@@ -32,19 +32,19 @@ impl RulesState {
                     self.picks.push(e);
                     if self.picks.len() == 2 {
                         let picks = std::mem::take(&mut self.picks);
-                        self.make_dimension(work, dim, &picks, f.dim_mode);
+                        self.make_dimension(work, &picks, f.dim_mode);
                     }
                 }
                 Some(_) => {}
                 None if self.picks.len() == 1 => {
                     // A click on empty sheet settles for the one thing picked.
                     let picks = std::mem::take(&mut self.picks);
-                    self.make_dimension(work, dim, &picks, f.dim_mode);
+                    self.make_dimension(work, &picks, f.dim_mode);
                 }
                 None => work.notices.status = crate::i18n::tr("Click a line, a circle, or two points to dimension them.").into(),
             }
         } else if let Some(kind) = f.constraint {
-            self.pick_for_constraint(work, dim, kind, at, reach);
+            self.pick_for_constraint(work, kind, at, reach);
         } else {
             match element_at(&work.doc, at, reach, Want::Any) {
                 Some(e) => {
@@ -60,7 +60,7 @@ impl RulesState {
     }
 
     /// Records a click for the rule being made, and adds the rule once it has what it needs.
-    pub(in crate::ui) fn pick_for_constraint(&mut self, work: &mut Work, dim: &mut DimEdit, kind: Kind, at: P, reach: f64) {
+    pub(in crate::ui) fn pick_for_constraint(&mut self, work: &mut Work, kind: Kind, at: P, reach: f64) {
         let Some(want) = kind.want(&self.picks) else { return };
         let Some(e) = element_at(&work.doc, at, reach, want) else {
             work.notices.status = kind.prompt().into();
@@ -75,8 +75,8 @@ impl RulesState {
             // An angle is a value: its box opens to type it.
             if self.add_constraint(work, kind, items) && kind.has_value() {
                 let i = work.doc.constraints.len() - 1;
-                dim.open_dimension(work, i);
-                dim.just_made = true;
+                self.dim.open_dimension(work, i);
+                self.dim.just_made = true;
             }
         }
     }

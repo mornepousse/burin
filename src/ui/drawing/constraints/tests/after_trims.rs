@@ -86,7 +86,7 @@ fn a_cut_circle_keeps_its_circle_rules_without_moving() {
     let cutter = line(&mut a, [1.0, 5.0], [9.0, 5.0]);
     assert!(a.add_constraint(Kind::Concentric, vec![Elem::Round { v: d }, Elem::Round { v: e }]));
     assert!(a.make_dimension(&[Elem::Round { v: d }], DimMode::Smart));
-    a.drawing.dim.edit = None;
+    a.drawing.rules.dim.edit = None;
     let before = geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id == e).unwrap().paths).unwrap();
     assert!(a.trim_at([5.0, 7.0], 0.1, false));
     a.maintain_constraints();
@@ -129,7 +129,7 @@ fn a_dimension_on_a_trimmed_line_shows_its_new_length() {
     let l = line(&mut a, [1.0, 5.0], [9.0, 5.0]);
     let _c = line(&mut a, [6.0, 1.0], [6.0, 9.0]);
     assert!(a.make_dimension(&[seg(l)], DimMode::Smart));
-    a.drawing.dim.edit = None;
+    a.drawing.rules.dim.edit = None;
     assert!(a.trim_at([8.0, 5.0], 0.1, false));
     a.maintain_constraints();
     assert_eq!(pts(&a, l), vec![[1.0, 5.0], [6.0, 5.0]], "stays where the cut left it");

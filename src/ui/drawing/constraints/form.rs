@@ -1,6 +1,6 @@
 //! The sketch form: what to click next, the dimension tool, the relations as tiles, line types.
 
-use super::{relation_icon, DimEdit, RulesState};
+use super::{relation_icon, RulesState};
 use crate::project::constraints::{DimMode, Kind, RELATIONS};
 use crate::project::{Doc, Elem};
 use crate::ui::app::*;
@@ -37,14 +37,14 @@ impl RulesState {
     /// The form with the dimension tool, line types, relations, and the rules in the drawing.
     /// Burin's own layout: what to click next drawn large at the top, then Measure, Keep in
     /// place (the relations as tiles with their pictures), the rules list, and line kinds.
-    pub(in crate::ui::drawing) fn constraint_form(&mut self, work: &mut Work, dim: &mut DimEdit, ui: &mut egui::Ui, f: &mut XformForm) {
+    pub(in crate::ui::drawing) fn constraint_form(&mut self, work: &mut Work, ui: &mut egui::Ui, f: &mut XformForm) {
         ui.spacing_mut().item_spacing.y = 6.0;
         self.rules_legend(&work.doc, ui);
         self.rules_prompt(ui, f);
         ui.separator();
         self.smart_dimension_tool(ui, f);
         ui.separator();
-        self.relation_tiles(work, dim, ui, f);
+        self.relation_tiles(work, ui, f);
         // The rules already made are listed in their own window, beside the drawing.
         ui.separator();
         self.rules_list_row(&work.doc, ui);
@@ -180,7 +180,7 @@ impl RulesState {
     }
 
     /// The relations as tiles with their pictures: a click picks one to draw, or applies it to what is picked.
-    fn relation_tiles(&mut self, work: &mut Work, dim: &mut DimEdit, ui: &mut egui::Ui, f: &mut XformForm) {
+    fn relation_tiles(&mut self, work: &mut Work, ui: &mut egui::Ui, f: &mut XformForm) {
         let mut apply: Option<(Kind, Vec<Elem>)> = None;
         icon_caps(ui, Icon::Constraint, crate::i18n::tr("Keep in place"));
         {
@@ -206,8 +206,8 @@ impl RulesState {
             // An angle is a value: its box opens to type it.
             if self.add_constraint(work, kind, items) && kind.has_value() {
                 let i = work.doc.constraints.len() - 1;
-                dim.open_dimension(work, i);
-                dim.just_made = true;
+                self.dim.open_dimension(work, i);
+                self.dim.just_made = true;
             }
         }
     }

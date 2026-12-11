@@ -52,7 +52,7 @@ impl DrawingBoard {
         // A rule on the shape has the last word; say so rather than quietly undoing the typing.
         let ruled = work.doc.constraints.iter().any(|c| c.items.iter().any(|e| e.vector() == id));
         if ruled {
-            self.maintain_constraints(work);
+            self.rules.maintain_constraints(work, &self.view2d);
         }
         let now = work.doc.vectors.iter().find(|v| v.id == id).cloned();
         if let Some(v) = now.filter(|v| ruled && v.paths != paths) {

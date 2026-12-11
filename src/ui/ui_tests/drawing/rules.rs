@@ -172,7 +172,7 @@ fn dragging_a_side_moves_it_and_a_dimension_stops_it() {
     assert!(is_square(h.state(), id));
     // With the width set, the same drag moves the whole shape instead of stretching it.
     assert!(h.state_mut().make_dimension(&[Elem::Seg { v: id, path: 0, seg: 0 }], DimMode::Smart));
-    h.state_mut().drawing.dim.edit = None;
+    h.state_mut().drawing.rules.dim.edit = None;
     h.run();
     let (from, to) = (h.state().drawing.view2d.camera.to_screen([8.0, 5.0]), h.state().drawing.view2d.camera.to_screen([9.0, 5.0]));
     drag(&mut h, from, to);
@@ -225,7 +225,7 @@ fn a_click_without_moving_still_only_picks_and_leaves_no_undo_step() {
 fn badges_stay_clear_of_dimensions_and_each_other_and_can_be_chosen_and_deleted() {
     let (mut h, id) = sketch_rect();
     assert!(h.state_mut().make_dimension(&[Elem::Seg { v: id, path: 0, seg: 1 }], DimMode::Smart));
-    h.state_mut().drawing.dim.edit = None;
+    h.state_mut().drawing.rules.dim.edit = None;
     click(&mut h, "Drawing constraints");
     let chips = h.state().rule_chips();
     assert_eq!(chips.len(), 4, "the square corners of the rectangle");
@@ -280,7 +280,7 @@ fn the_rules_list_says_what_each_rule_ties() {
     let hole = h.state_mut().work.doc.add_vector(c.paths(), c);
     h.state_mut().add_constraint(Kind::Horizontal, vec![Elem::Seg { v: plate, path: 0, seg: 0 }]);
     h.state_mut().make_dimension(&[Elem::Round { v: hole }], DimMode::Smart);
-    h.state_mut().drawing.dim.edit = None;
+    h.state_mut().drawing.rules.dim.edit = None;
     h.state_mut().start_constraint_form();
     h.run();
     // The list is in its own window, opened from the panel.

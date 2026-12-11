@@ -152,7 +152,7 @@ pub(super) fn mirror_and_turn_keys(drawing: &DrawingBoard, work: &mut Work, k: &
 
 /// Escape backs out of the tool in hand, Enter finishes a line. True when nothing after it should be tried.
 pub(super) fn escape_and_enter_keys(drawing: &mut DrawingBoard, work: &mut Work, k: &KeyPress) -> bool {
-    if k.pressed(Key::Escape) && drawing.dim.edit.is_some() {
+    if k.pressed(Key::Escape) && drawing.rules.dim.edit.is_some() {
         // The dimension's box answers Escape itself: the tool behind it stays.
     } else if k.pressed(Key::Escape) && drawing.tool == Tool2::Pencil {
         // Escape drops a line being drawn, then leaves the pencil.

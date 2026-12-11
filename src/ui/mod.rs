@@ -143,7 +143,7 @@ impl App {
             ctx.request_repaint_after(std::time::Duration::from_millis(200));
         }
         self.keyboard(ui);
-        self.drawing.maintain_constraints(&mut self.work);
+        self.drawing.rules.maintain_constraints(&mut self.work, &self.drawing.view2d);
         self.model3d.view.play_preview(&self.work.doc, ui);
         self.layout_panels(ui, &ctx);
         self.windows(ui);
@@ -195,7 +195,7 @@ impl App {
         self.var_copy_window(ctx);
         self.shape_windows.missing_fonts_window(&mut self.work, ctx);
         self.pick_wanted_font(ctx);
-        self.drawing.rules_window(&mut self.work, &self.layout, ctx);
+        self.drawing.rules.rules_window(&mut self.work, &self.layout, ctx);
         self.template_window(ctx);
         self.help.support_window(&mut self.work, &self.model3d.view.surface, ctx);
         self.help.help_window(ctx);

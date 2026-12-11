@@ -147,7 +147,7 @@ fn changing_a_variable_redraws_what_uses_it() {
     let line = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[2.0, 8.0], [6.0, 8.0]])], Prim::Free);
     assert!(h.state_mut().make_dimension(&[Elem::Seg { v: line, path: 0, seg: 0 }], DimMode::Smart));
     h.run();
-    h.state_mut().drawing.dim.text = "{len}*2".into();
+    h.state_mut().drawing.rules.dim.text = "{len}*2".into();
     h.run();
     click(&mut h, "Set Value");
     assert_eq!(h.state().work.doc.constraints[0].formula, "{len}*2");
@@ -193,7 +193,7 @@ fn copies_with_variables_follow_a_dimension_typed_with_a_variable() {
     // Its diameter dimensioned as {d}: the variable is made with the diameter it has (10).
     assert!(h.state_mut().make_dimension(&[Elem::Round { v: round }], DimMode::Smart));
     h.run();
-    h.state_mut().drawing.dim.text = "{d}".into();
+    h.state_mut().drawing.rules.dim.text = "{d}".into();
     h.run();
     click(&mut h, "Set Value");
     assert_eq!(h.state().work.doc.variables.iter().find(|v| v.name == "d").map(|v| v.value), Some(10.0));

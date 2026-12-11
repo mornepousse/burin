@@ -91,9 +91,9 @@ impl DrawingBoard {
     }
 
     /// Polyline and curve tools: a point per click, a double click or Enter-like key finishes.
-    pub(super) fn handle_line_tool(&mut self, work: &mut Work, ui: &egui::Ui, response: &egui::Response, now: &PointerNow) {
+    pub(super) fn handle_line_tool(&mut self, work: &mut Work, ui: &egui::Ui, now: &PointerNow) {
         let (press, pointer) = (now.press, now.pointer);
-        if response.secondary_clicked() {
+        if now.response.secondary_clicked() {
             self.finish_line(work, false);
             self.left = LeftForm::None;
             return;
@@ -102,13 +102,13 @@ impl DrawingBoard {
             self.finish_line(work, false);
             return;
         }
-        let let_go = response.drag_stopped() || !ui.input(|i| i.pointer.primary_down());
+        let let_go = now.response.drag_stopped() || !ui.input(|i| i.pointer.primary_down());
         if self.pull_line_point(work, press, pointer, let_go) {
             return;
         }
-        if response.double_clicked() {
+        if now.response.double_clicked() {
             self.finish_line(work, false);
-        } else if response.clicked() {
+        } else if now.response.clicked() {
             if let Some(p) = pointer {
                 let last = match &self.left {
                     LeftForm::Draw(f) => f.points.last().copied(),

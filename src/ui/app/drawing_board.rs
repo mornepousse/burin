@@ -6,7 +6,7 @@ use crate::project::shapes::Issue;
 use crate::project::DrawKind;
 use crate::ui::drawing::bitmap::PicturesState;
 use crate::ui::drawing::canvas::{TrimStroke, View2dState};
-use crate::ui::drawing::constraints::{DimEdit, RulesState};
+use crate::ui::drawing::constraints::RulesState;
 use crate::ui::drawing::distort::DistortState;
 use crate::ui::drawing::guides::GuideWindows;
 use crate::ui::drawing::linetool::LineTool;
@@ -35,15 +35,13 @@ pub(in crate::ui) struct DrawingBoard {
     pub typed: String,
     /// The shapes being trimmed as the pointer is dragged over them.
     pub trim_stroke: Option<TrimStroke>,
-    /// The dimension being typed, and the one the right-click menu is about.
-    pub dim: DimEdit,
     /// The menu and the window of a guide.
     pub guides: GuideWindows,
     /// The shape a selection is being bent into, while its form is open.
     pub distort: DistortState,
     /// What the search for trouble in the shapes has found.
     pub issues: Vec<Issue>,
-    /// The drawing's rules: which are shown, pointed at or broken, and the shapes they fix.
+    /// The drawing's rules: which are shown, pointed at or broken, the shapes they fix, and the dimension being typed.
     pub rules: RulesState,
     /// The texture lines the open Create Vector Texture form would make, kept while its settings
     /// and the shapes stay the same.
@@ -65,7 +63,6 @@ impl Default for DrawingBoard {
             measure: Default::default(),
             typed: String::new(),
             trim_stroke: None,
-            dim: Default::default(),
             guides: Default::default(),
             distort: Default::default(),
             issues: Vec::new(),

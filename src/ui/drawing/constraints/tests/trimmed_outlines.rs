@@ -16,7 +16,7 @@ fn t_shape(a: &mut App) -> (u64, u64) {
     assert!(a.make_dimension(&[Elem::Seg { v: base, path: 0, seg: 1 }], DimMode::Smart));
     assert!(a.make_dimension(&[Elem::Seg { v: post, path: 0, seg: 2 }], DimMode::Smart));
     assert!(a.make_dimension(&[Elem::Seg { v: post, path: 0, seg: 1 }], DimMode::Smart));
-    a.drawing.dim.edit = None;
+    a.drawing.rules.dim.edit = None;
     // The base's top between the post's sides, then the post's bottom inside the base.
     assert!(a.trim_at([5.0, 4.0], 0.05, false));
     assert!(a.trim_at([5.0, 3.0], 0.05, false));
@@ -125,7 +125,7 @@ fn a_cut_circle_stays_a_true_arc_when_its_rules_change() {
     let d = disc(&mut a, [5.0, 5.0], 2.0);
     line(&mut a, [1.0, 5.0], [9.0, 5.0]);
     assert!(a.make_dimension(&[Elem::Round { v: d }], DimMode::Smart));
-    a.drawing.dim.edit = None;
+    a.drawing.rules.dim.edit = None;
     assert!(a.trim_at([5.0, 7.0], 0.05, false));
     a.maintain_constraints();
     assert_eq!(a.work.doc.constraints.iter().filter(|c| c.kind == Kind::Diameter).count(), 1, "{:?}", a.work.doc.constraints);
@@ -186,7 +186,7 @@ fn changing_a_dimension_keeps_its_first_end_where_it_is() {
     let mut a = app();
     let l = line(&mut a, [1.0, 5.0], [4.0, 5.0]);
     assert!(a.make_dimension(&[seg(l)], DimMode::Smart));
-    a.drawing.dim.edit = None;
+    a.drawing.rules.dim.edit = None;
     assert!(a.set_dimension(0, 6.0));
     a.maintain_constraints();
     assert_eq!(pts(&a, l)[0], [1.0, 5.0], "only the far end moves");
@@ -209,7 +209,7 @@ fn new_rules_and_more_changes_keep_working_after_a_trim() {
     let left = element_at(&a.work.doc, [4.0, 6.0], 0.05, Want::Line).expect("the side can still be picked");
     assert_eq!(left.vector(), post);
     assert!(a.make_dimension(&[left], DimMode::Smart));
-    a.drawing.dim.edit = None;
+    a.drawing.rules.dim.edit = None;
     let i = a.work.doc.constraints.len() - 1;
     assert!((a.work.doc.constraints[i].value - 4.0).abs() < 1e-3, "{}", a.work.doc.constraints[i].value);
     for (value, width) in [(6.0, 2.5), (3.0, 1.5), (5.0, 3.0)] {

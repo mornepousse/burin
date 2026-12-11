@@ -30,7 +30,7 @@ fn trimming_a_ruled_shape_with_the_mouse_leaves_it_in_place() {
     assert!(s.add_constraint(Kind::Fixed, vec![Elem::Node { v: plate, path: 0, node: 0 }]));
     assert!(s.make_dimension(&[Elem::Seg { v: plate, path: 0, seg: 0 }], DimMode::Smart));
     assert!(s.make_dimension(&[Elem::Seg { v: plate, path: 0, seg: 1 }], DimMode::Smart));
-    s.drawing.dim.edit = None;
+    s.drawing.rules.dim.edit = None;
     h.run();
     click(&mut h, "Trim lines");
     // Click the top side, right of the crossing line, away from any dimension label.
@@ -101,7 +101,7 @@ fn a_sweep_that_starts_on_a_dimension_label_still_trims() {
     let mut h = trim_setup();
     let id = h.state().work.doc.vectors[0].id;
     assert!(h.state_mut().make_dimension(&[Elem::Seg { v: id, path: 0, seg: 0 }], DimMode::Smart));
-    h.state_mut().drawing.dim.edit = None;
+    h.state_mut().drawing.rules.dim.edit = None;
     h.run();
     let label = h.state().dim_parts(&h.state().work.doc.constraints[0]).unwrap().label;
     let to = h.state().drawing.view2d.camera.to_screen([5.0 + 3.0, 5.0 - 3.0]);

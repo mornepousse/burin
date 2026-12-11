@@ -35,6 +35,7 @@ pub(crate) use camera::Camera2d;
 pub(crate) use dashes::dashed_within;
 pub(crate) use paint_toolpaths::{off_to_one_side, MOST_UNSEEN_PIXELS};
 pub(in crate::ui) use picking::visible_vectors;
+pub(in crate::ui::drawing) use pointer::PointerNow;
 pub(crate) use trim_stroke::TrimStroke;
 pub(crate) use typed_values::typed_numbers;
 pub(crate) use view2d_state::View2dState;
@@ -128,15 +129,15 @@ impl App {
                     }
                 }
                 // On a dimension, or a guide with no shape under it: their own menus.
-                self.drawing.dim.menu = at.and_then(|p| self.drawing.rules.dim_at(&self.work.doc, &self.drawing.view2d.camera, p));
-                self.drawing.guides.menu = if shape.is_none() && self.drawing.dim.menu.is_none() {
+                self.drawing.rules.dim.menu = at.and_then(|p| self.drawing.rules.dim_at(&self.work.doc, &self.drawing.view2d.camera, p));
+                self.drawing.guides.menu = if shape.is_none() && self.drawing.rules.dim.menu.is_none() {
                     at.and_then(|p| self.drawing.view2d.any_guide_at(&self.work.doc, p))
                 } else {
                     None
                 };
             }
-            response.context_menu(|ui| match (self.drawing.dim.menu, self.drawing.guides.menu) {
-                (Some(i), _) => self.drawing.rules.dimension_menu(&mut self.work, &mut self.drawing.dim, ui, i),
+            response.context_menu(|ui| match (self.drawing.rules.dim.menu, self.drawing.guides.menu) {
+                (Some(i), _) => self.drawing.rules.dimension_menu(&mut self.work, ui, i),
                 (None, Some(i)) => self.drawing.guides.menu_items(&mut self.work, &mut self.drawing.view2d, ui, i),
                 (None, None) => self.canvas_menu(ui),
             });
