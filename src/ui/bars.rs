@@ -24,7 +24,7 @@ impl Clipboard {
         if icon_button(ui, Icon::Copy, crate::i18n::tr("Copy"), some, false).clicked() {
             self.copy_selected(work);
         }
-        if icon_button(ui, Icon::Paste, crate::i18n::tr("Paste"), !self.shapes.is_empty(), false).clicked() {
+        if icon_button(ui, Icon::Paste, crate::i18n::tr("Paste"), self.held() > 0, false).clicked() {
             self.paste(work);
         }
         if icon_button(ui, Icon::SelectAll, crate::i18n::tr("Select all"), true, false).clicked() {

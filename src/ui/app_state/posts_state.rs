@@ -12,7 +12,7 @@ pub(in crate::ui) struct PostsState {
     /// Post processor files the user has loaded; they follow the built-in formats in the list.
     pub loaded: Vec<crate::cam::postp::PostDef>,
     /// The post processors chosen last, newest first (5 at most), at the top of the list.
-    pub recent: Vec<String>,
+    recent: Vec<String>,
 }
 
 impl Default for PostsState {

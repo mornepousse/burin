@@ -1,7 +1,7 @@
 //! The windows about crash reports: the list kept on this computer, and the question after a crash.
 
-use super::*;
 use crate::i18n::tr;
+use crate::ui::app::*;
 use crate::ui::crash::{self, CrashState};
 use crate::ui::dialog;
 use crate::ui::theme;

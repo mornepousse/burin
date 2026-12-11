@@ -8,6 +8,24 @@ use crate::ui::panels::note;
 use crate::ui::theme;
 use crate::ui::{bold, icon_button, label_widget, wide};
 use egui::{vec2, Sense, Stroke, StrokeKind, Ui};
+use std::path::PathBuf;
+
+/// The clipart tab: its folders, and what is in the one chosen.
+pub(in crate::ui) struct ClipartState {
+    pub tab: usize,
+    pub folders: Vec<PathBuf>,
+    pub folder: usize,
+    files: Vec<(String, Vec<geom::Path>)>,
+    /// The 3D clipart in the chosen library folder, by name.
+    models: Vec<(String, Vec<crate::model3d::relief::Component>)>,
+    loaded: Option<PathBuf>,
+}
+
+impl Default for ClipartState {
+    fn default() -> Self {
+        ClipartState { tab: 0, folders: load_clip_folders(), folder: 0, files: Vec::new(), models: Vec::new(), loaded: None }
+    }
+}
 
 impl ClipartState {
     fn reload_clip_folder(&mut self) {

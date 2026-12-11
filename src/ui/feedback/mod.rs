@@ -13,7 +13,6 @@ use crate::ui::theme;
 use egui::RichText;
 use std::sync::{Arc, Mutex};
 
-mod crash_windows;
 mod sending;
 #[cfg(test)]
 mod tests;

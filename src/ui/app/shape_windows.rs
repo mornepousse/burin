@@ -1,6 +1,6 @@
 //! `ShapeWindows`: the windows about shapes.
 
-use super::ClipartState;
+use crate::ui::clipart::ClipartState;
 
 /// The windows about shapes that open over the drawing, and the clipart tab: copies with variables,
 /// plates from data, codes, spelling, fonts that are missing, fitting curves, the variables. A window

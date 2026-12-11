@@ -1,28 +1,9 @@
-//! The clipart tab: its state and the shapes it comes with.
+//! The shapes the clipart tab comes with.
 
-use super::*;
 use crate::geom::{Path, P};
-use std::path::PathBuf;
 
 /// The names of the built-in clipart shapes, in the order they are shown.
 pub(in crate::ui) const CLIPART: [&str; 9] = ["Heart", "Arrow", "Leaf", "Flower", "Cross", "Moon", "Shield", "Gear", "Drop"];
-
-/// The clipart tab: its folders, and what is in the one chosen.
-pub(in crate::ui) struct ClipartState {
-    pub tab: usize,
-    pub folders: Vec<PathBuf>,
-    pub folder: usize,
-    pub files: Vec<(String, Vec<Path>)>,
-    /// The 3D clipart in the chosen library folder, by name.
-    pub models: Vec<(String, Vec<crate::model3d::relief::Component>)>,
-    pub loaded: Option<PathBuf>,
-}
-
-impl Default for ClipartState {
-    fn default() -> Self {
-        ClipartState { tab: 0, folders: load_clip_folders(), folder: 0, files: Vec::new(), models: Vec::new(), loaded: None }
-    }
-}
 
 /// Sample shapes for the Clipart tab, in a unit box around the origin.
 pub(in crate::ui) fn clipart_shape(name: &str) -> Vec<Path> {

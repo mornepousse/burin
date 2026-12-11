@@ -13,6 +13,7 @@ use std::sync::OnceLock;
 mod report;
 #[cfg(test)]
 mod tests;
+mod windows;
 
 pub(super) use report::Report;
 #[cfg(not(target_arch = "wasm32"))]
@@ -59,8 +60,8 @@ static REPORTS_WRITTEN: AtomicUsize = AtomicUsize::new(0);
 #[derive(Default)]
 pub(super) struct CrashState {
     pub open: bool,
-    pub chosen: usize,
-    pub unseen: usize,
+    chosen: usize,
+    pub(super) unseen: usize,
     pub checked: bool,
 }
 

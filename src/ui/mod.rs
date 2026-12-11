@@ -135,7 +135,7 @@ impl App {
         self.frame_bookkeeping(&ctx);
         self.drawing.keep_wave_preview(&self.work);
         self.busy_apply_step(&ctx);
-        if let Some(text) = self.clipboard.text_out.take() {
+        if let Some(text) = self.clipboard.take_text_out() {
             ctx.copy_text(text);
         }
         self.files.poll_solidcraft(&mut self.work.notices);

@@ -4,7 +4,6 @@ use crate::geom::{self, Path, P};
 use crate::project::{Prim, Units};
 use crate::ui::app::*;
 
-mod clipboard;
 pub(in crate::ui) mod combine;
 pub(in crate::ui) mod groups;
 mod making;

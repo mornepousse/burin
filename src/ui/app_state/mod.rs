@@ -10,7 +10,7 @@ mod new_job;
 mod posts_state;
 
 pub(super) use carve::{load_quality, CarveState, Quality3d};
-pub(super) use clipart::{clipart_shape, ClipartState, CLIPART};
+pub(super) use clipart::{clipart_shape, CLIPART};
 pub(super) use new_job::{remember_new_job, saved_new_job};
 pub(super) use posts_state::PostsState;
 // Only the tests name this one.
