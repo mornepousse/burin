@@ -268,7 +268,7 @@ fn trace_colors_card(ui: &mut Ui, f: &mut TraceForm) {
     } else {
         bold(ui, crate::i18n::tr("Threshold"));
         ui.spacing_mut().slider_width = 150.0;
-        slider_ends(ui, crate::i18n::tr("Dark"), crate::i18n::tr("Light"));
+        slider_ends(ui, crate::i18n::tr("Dark"), crate::i18n::tr_in("not dark", "Light"));
         ui.add(egui::Slider::new(&mut f.threshold, 0.02..=0.98).custom_formatter(|v, _| format!("{:.0}%", v * 100.0)));
     }
     bold(ui, crate::i18n::tr("Colors to fit vectors to ..."));

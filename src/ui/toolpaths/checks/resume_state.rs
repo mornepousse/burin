@@ -53,7 +53,7 @@ impl App {
             let cuts = toolpath::cuts_of(&self.doc.toolpaths[index].moves, 0);
             cut = cut.clamp(1, cuts.len().max(1));
             ui.horizontal(|ui| {
-                ui.label(tr("Cut"));
+                ui.label(crate::i18n::tr_in("one of the cuts of a toolpath", "Cut"));
                 ui.add(egui::DragValue::new(&mut cut).range(1..=cuts.len().max(1)));
                 ui.label(tf!("of {}", cuts.len()));
             });

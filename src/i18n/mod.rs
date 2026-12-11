@@ -41,6 +41,12 @@ pub fn tr(english: &'static str) -> &'static str {
     language().wordings().of(english).unwrap_or(english)
 }
 
+/// As `tr`, for an English word that another language says in different ways: the context tells which
+/// one is meant ("tool" for the drill in the hand, when "Drill" is also the toolpath).
+pub fn tr_in(context: &'static str, english: &'static str) -> &'static str {
+    language().wordings().of(&wordings::in_context(context, english)).unwrap_or_else(|| tr(english))
+}
+
 /// Puts what was filled into an English `format!` text into the current language's wording of it.
 pub fn fill(template: &'static str, formatted: String) -> String {
     match language().wordings().of(template) {

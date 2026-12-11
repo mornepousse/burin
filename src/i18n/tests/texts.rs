@@ -4,6 +4,7 @@ use super::source::{closing, sources, Source, Token};
 use super::*;
 use crate::i18n::list::LANGUAGES;
 use crate::i18n::po;
+use crate::i18n::wordings::in_context;
 use std::collections::HashSet;
 
 /// A text the code asks for, and where.
@@ -91,6 +92,9 @@ fn asked_in(source: &Source) -> (Vec<String>, usize) {
             elsewhere += usize::from(found.len() == before);
         } else if reads(tokens, at, "tf", "!(") || reads(tokens, at, "tn", "!(") {
             found.extend(texts(called(at + 2)).next().cloned());
+        } else if reads(tokens, at, "tr_in", "(") {
+            let both: Vec<&String> = texts(called(at + 1)).collect();
+            found.push(in_context(both[0], both[1]));
         } else if THAT_TRANSLATE.iter().any(|(path, name)| source.path.starts_with(path) && reads(tokens, at, name, "(")) {
             let text = texts(called(at + 1)).next();
             elsewhere += usize::from(text.is_none());
@@ -165,7 +169,7 @@ fn no_language_has_a_wording_for_a_text_that_is_gone() {
     let mut unused = Vec::new();
     for (_, name, file) in LANGUAGES {
         for entry in po::read(file).entries {
-            if !said.contains(&entry.english) || entry.several.as_ref().is_some_and(|s| !said.contains(s)) {
+            if !said.contains(&entry.key()) || entry.several.as_ref().is_some_and(|s| !said.contains(s)) {
                 unused.push(format!("{name}: {:?}", entry.english));
             }
         }

@@ -428,7 +428,7 @@ fn text_margin_pills(ui: &mut Ui, f: &mut DrawForm) {
     if let Some(k) = pictured_pills(
         ui,
         &[
-            (Some(Pic::MarginNone), crate::i18n::tr("None")),
+            (Some(Pic::MarginNone), crate::i18n::tr_in("margin", "None")),
             (Some(Pic::MarginNormal), crate::i18n::tr("Normal")),
             (Some(Pic::MarginWide), crate::i18n::tr("Wide")),
         ],

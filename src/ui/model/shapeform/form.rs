@@ -103,7 +103,7 @@ impl App {
             (Pic::ProfileRound, tr("Round"), Profile::Round, None),
             (Pic::ProfileAngular, tr("Angular"), Profile::Angular, None),
             (Pic::ProfileFlat, tr("Flat"), Profile::Flat, None),
-            (Pic::ProfileSmooth, tr("Smooth"), Profile::Round, Some(Curve::Smooth)),
+            (Pic::ProfileSmooth, crate::i18n::tr_in("profile of a 3D shape", "Smooth"), Profile::Round, Some(Curve::Smooth)),
             (Pic::ProfileConcave, tr("Hollow"), Profile::Round, Some(Curve::Concave)),
         ];
         let mut pills: Vec<(Option<Pic>, &'static str)> = choices.iter().map(|(pic, label, ..)| (Some(*pic), *label)).collect();

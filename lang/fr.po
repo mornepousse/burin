@@ -34,7 +34,7 @@ msgid "Pick by groups of shapes alike"
 msgstr "Par groupes de formes semblables"
 
 msgid "Click a line to pick its shapes; with Shift or Ctrl, to add or take them away."
-msgstr "Cliquez une ligne pour choisir ses formes ; avec Maj ou Ctrl, pour les ajouter ou les retirer."
+msgstr "Cliquez sur une ligne pour choisir ses formes ; avec Maj ou Ctrl, pour les ajouter ou les retirer."
 
 #. Whether a newer version is out.
 msgid "Yes"
@@ -44,7 +44,7 @@ msgid "No"
 msgstr "Non"
 
 msgid "Burin {} is out: download it"
-msgstr "Burin {} est disponible : la télécharger"
+msgstr "Burin {} est disponible : le télécharger"
 
 msgid "Opens the new version's page, with what's new and the files to download."
 msgstr "Ouvre la page de la nouvelle version, avec ses nouveautés et les fichiers à télécharger."
@@ -809,13 +809,13 @@ msgid "The message is open in your mail program. Send it when you're happy with 
 msgstr "Le message est ouvert dans votre logiciel de courrier. Envoyez-le quand il vous convient."
 
 msgid "Click the first point, then the second. The points catch on shapes and the grid when snapping is on; hold Alt to place them freely."
-msgstr "Cliquez le premier point, puis le second. Les points s'accrochent aux formes et à la grille quand l'accrochage est actif ; maintenez Alt pour les placer librement."
+msgstr "Cliquez sur le premier point, puis le second. Les points s'accrochent aux formes et à la grille quand l'accrochage est actif ; maintenez Alt pour les placer librement."
 
 msgid "Click two points across the model: its height along the line is drawn as a new shape, standing on the line."
-msgstr "Cliquez deux points à travers le modèle : sa hauteur le long de la ligne est dessinée en une nouvelle forme, posée sur la ligne."
+msgstr "Cliquez sur deux points à travers le modèle : sa hauteur le long de la ligne est dessinée en une nouvelle forme, posée sur la ligne."
 
 msgid "Click the second point. Escape starts again."
-msgstr "Cliquez le second point. Échap pour recommencer."
+msgstr "Cliquez sur le second point. Échap pour recommencer."
 
 msgid "The two points"
 msgstr "Les deux points"
@@ -1363,7 +1363,7 @@ msgid "Import any file..."
 msgstr "Importer un fichier..."
 
 msgid "Import 3D Model (STL, OBJ)..."
-msgstr "Importer un modèle 3D (STL)..."
+msgstr "Importer un modèle 3D (STL, OBJ)..."
 
 msgid "3D Relief from Picture..."
 msgstr "Relief 3D depuis une image..."
@@ -1388,6 +1388,14 @@ msgstr "Rétablir"
 
 msgid "Cut"
 msgstr "Couper"
+
+msgctxt "what the tool does"
+msgid "Cut"
+msgstr "Coupe"
+
+msgctxt "one of the cuts of a toolpath"
+msgid "Cut"
+msgstr "Passage"
 
 msgid "Copy"
 msgstr "Copier"
@@ -1637,6 +1645,10 @@ msgstr "Profil"
 msgid "Round"
 msgstr "Arrondi"
 
+msgctxt "brush"
+msgid "Round"
+msgstr "Rond"
+
 msgid "Angular"
 msgstr "Angulaire"
 
@@ -1726,6 +1738,10 @@ msgstr "Coins"
 msgid "Smooth"
 msgstr "Douce"
 
+msgctxt "profile of a 3D shape"
+msgid "Smooth"
+msgstr "Doux"
+
 msgid "Zig Zag"
 msgstr "Zigzag"
 
@@ -1806,6 +1822,10 @@ msgstr "Pause"
 
 msgid "Step"
 msgstr "Pas à pas"
+
+msgctxt "of a counter"
+msgid "Step"
+msgstr "Pas"
 
 msgid "Go to end"
 msgstr "Aller à la fin"
@@ -2288,7 +2308,7 @@ msgid "Modify Several Shapes"
 msgstr "Modifier plusieurs formes"
 
 msgid "Dimensions and Rules"
-msgstr "Dimensions et règles"
+msgstr "Cotes et règles"
 
 msgid "Distort Object"
 msgstr "Déformer l'objet"
@@ -2692,6 +2712,10 @@ msgstr "Calculer"
 msgid "None"
 msgstr "Aucun"
 
+msgctxt "margin"
+msgid "None"
+msgstr "Aucune"
+
 msgid "Prism Depth"
 msgstr "Profondeur du prisme"
 
@@ -2814,6 +2838,10 @@ msgstr "Fraise en V"
 
 msgid "Drill"
 msgstr "Perçage"
+
+msgctxt "tool"
+msgid "Drill"
+msgstr "Foret"
 
 msgid "Last"
 msgstr "Dernière"
@@ -3232,7 +3260,7 @@ msgid "Click a line, a circle, or two points to dimension them."
 msgstr "Cliquez sur une ligne, un cercle ou deux points pour les coter."
 
 msgid "Pick a second point to measure to."
-msgstr "Choisissez un second point à mesurer."
+msgstr "Choisissez le second point, jusqu'où mesurer."
 
 msgid "A dimension needs a value above zero."
 msgstr "Une cote doit avoir une valeur supérieure à zéro."
@@ -3297,7 +3325,7 @@ msgstr[0] "{open} forme encore libre"
 msgstr[1] "{open} formes encore libres"
 
 msgid "Click a line or a circle, or two things to measure between."
-msgstr "Cliquez sur une ligne ou un cercle, ou deux éléments à mesurer entre eux."
+msgstr "Cliquez sur une ligne ou un cercle, ou deux éléments entre lesquels mesurer."
 
 msgid "Click empty sheet for this one, or a second thing."
 msgstr "Cliquez sur un endroit vide de la feuille pour celui-ci, ou sur un second élément."
@@ -3354,6 +3382,10 @@ msgstr "Type de ligne"
 
 msgid "Normal"
 msgstr "Normale"
+
+msgctxt "brush"
+msgid "Normal"
+msgstr "Normal"
 
 msgid "Construction"
 msgstr "Construction"
@@ -3418,6 +3450,10 @@ msgstr "8 millions de points"
 
 msgid "Light"
 msgstr "Légère"
+
+msgctxt "not dark"
+msgid "Light"
+msgstr "Clair"
 
 msgid "Balanced"
 msgstr "Équilibrée"
@@ -3879,7 +3915,7 @@ msgid "Light is high"
 msgstr "Le clair est en relief"
 
 msgid "Dark is high (lithophane)"
-msgstr "Le sombre est en haut (lithophanie)"
+msgstr "Le sombre est en relief (lithophanie)"
 
 msgid "Smoothing"
 msgstr "Lissage"
@@ -4376,7 +4412,7 @@ msgid "Z Over"
 msgstr "Z dessus"
 
 msgid "Choose two or more vectors as rails, in left and right pairs, in order."
-msgstr "Choisissez deux vecteurs ou plus comme rails, par paires gauche et droite, dans l'ordre."
+msgstr "Choisissez deux tracés ou plus comme rails, par paires gauche et droite, dans l'ordre."
 
 msgid "Choose the two rails first, then the open cross sections, and click Use Selection."
 msgstr "Choisissez d'abord les deux rails, puis les sections ouvertes, et cliquez sur Utiliser la sélection."
@@ -4935,7 +4971,7 @@ msgid "Left where they are, having no closed outline: {}"
 msgstr "Laissées où elles sont, sans contour fermé : {}"
 
 msgid "Last vector is nest boundary"
-msgstr "Le dernier vecteur est la limite d'imbrication"
+msgstr "Le dernier tracé est la limite d'imbrication"
 
 msgid "Select the parts, then the closed outline to nest them in, last."
 msgstr "Choisissez les pièces, puis en dernier le contour fermé où les imbriquer."
@@ -4975,13 +5011,13 @@ msgid "0 follows the zoom."
 msgstr "0 suit le zoom."
 
 msgid "The cutter never bites more than its stepover: gentler on small cutters. Taken from other CAM programs."
-msgstr "L'outil ne mord jamais plus que sa passe latérale : plus doux pour les petits outils. Repris d'autres logiciels de FAO."
+msgstr "L'outil ne mord jamais plus que son pas latéral : plus doux pour les petits outils. Repris d'autres logiciels de FAO."
 
 msgid "Slow down in tight corners"
 msgstr "Ralentir dans les coins serrés"
 
 msgid "A V-Carve carves with a V-bit, a ball nose or an engraving tool: an end mill or a drill can't be its carving tool."
-msgstr "Un V-Carve grave avec une fraise en V, une fraise boule ou un outil de gravure : une fraise droite ou un foret ne peut pas en être l'outil."
+msgstr "Une gravure en V se fait avec une fraise en V, une fraise boule ou un outil de gravure : une fraise droite ou un foret ne peut pas en être l'outil."
 
 msgid ""
 "Recalculation was cancelled.\n"
@@ -5019,7 +5055,7 @@ msgstr ""
 "Vous ne pouvez recalculer que des parcours d'outil déjà créés."
 
 msgid "A V-Carve clears its flat areas with an end mill, a ball nose or an engraving tool: a V-bit or a drill can't be its clearing tool."
-msgstr "Un V-Carve vide ses fonds plats avec une fraise droite, une fraise boule ou un outil de gravure : une fraise en V ou un foret ne peut pas en être l'outil de vidage."
+msgstr "Une gravure en V vide ses fonds plats avec une fraise droite, une fraise boule ou un outil de gravure : une fraise en V ou un foret ne peut pas en être l'outil de vidage."
 
 msgid "No flat area is wide enough for the clearing tool, so it has nothing to cut. The carving tool reaches the flat depth on its own ({}); try a smaller clearing tool."
 msgstr "Aucun fond plat n'est assez large pour la fraise de dégagement : elle n'a rien à couper. La fraise de gravure atteint seule la profondeur du fond plat ({}) ; essayez une fraise de dégagement plus petite."
@@ -5058,10 +5094,10 @@ msgid "Choose exactly two shapes: the left rail, then the right one."
 msgstr "Choisissez exactement deux formes : le rail gauche, puis le droit."
 
 msgid "Choose one or more vectors as rails."
-msgstr "Choisissez un ou plusieurs vecteurs comme rails."
+msgstr "Choisissez un ou plusieurs tracés comme rails."
 
 msgid "No cross section is attached to the rails: choose an open vector as the cross section, last."
-msgstr "Aucune section n'est attachée aux rails : choisissez un vecteur ouvert comme section, en dernier."
+msgstr "Aucune section n'est attachée aux rails : choisissez un tracé ouvert comme section, en dernier."
 
 msgid "Failed to create sweep shape data"
 msgstr "Impossible de créer la forme balayée"
@@ -6131,13 +6167,13 @@ msgid "Moved the point to {}, {}"
 msgstr "Point déplacé en {}, {}"
 
 msgid "Select a vector to turn or spin."
-msgstr "Sélectionnez un vecteur à tourner ou faire pivoter."
+msgstr "Sélectionnez un tracé à tourner ou faire pivoter."
 
 msgid "The vector's ends are too close together to turn or spin it."
-msgstr "Les extrémités du vecteur sont trop proches pour le tourner ou le faire pivoter."
+msgstr "Les extrémités du tracé sont trop proches pour le tourner ou le faire pivoter."
 
 msgid "The vector makes no shape: draw it on the side above the line between its ends."
-msgstr "Le vecteur ne donne aucune forme : dessinez-le au-dessus de la ligne entre ses extrémités."
+msgstr "Le tracé ne donne aucune forme : dessinez-le au-dessus de la ligne entre ses extrémités."
 
 msgid "Turned Component"
 msgstr "Composant tourné"
@@ -6212,7 +6248,7 @@ msgid "Top Slice Thickness: {} {}"
 msgstr "Épaisseur de la tranche du haut : {} {}"
 
 msgid "Create Boundary Vectors"
-msgstr "Créer les vecteurs de contour"
+msgstr "Créer les tracés de contour"
 
 msgid "There are no components visible. There must be one or more components visible to be able to offset."
 msgstr "Aucun composant n'est visible. Il faut au moins un composant visible pour pouvoir décaler."
@@ -6239,19 +6275,19 @@ msgid "Burin's offset keeps only what is above zero, so it is always clipped the
 msgstr "Le décalage de Burin ne garde que ce qui est au-dessus de zéro, il est donc toujours coupé là."
 
 msgid "To split a component, select a single component and a single vector to split with. To split several components, bake them into one first."
-msgstr "Pour scinder un composant, sélectionnez un seul composant et un seul vecteur pour le couper. Pour en scinder plusieurs, fusionnez-les d'abord en un seul."
+msgstr "Pour scinder un composant, sélectionnez un seul composant et un seul tracé pour le couper. Pour en scinder plusieurs, fusionnez-les d'abord en un seul."
 
 msgid "The selected component is not visible. To work with a selected component it must be visible."
 msgstr "Le composant sélectionné n'est pas visible. Pour travailler sur un composant, il doit être visible."
 
 msgid "The selected vector did not make two components. It must split the component into two separate areas, both holding some of its heights."
-msgstr "Le vecteur sélectionné n'a pas donné deux composants. Il doit couper le composant en deux zones séparées, qui gardent chacune une partie de ses hauteurs."
+msgstr "Le tracé sélectionné n'a pas donné deux composants. Il doit couper le composant en deux zones séparées, qui gardent chacune une partie de ses hauteurs."
 
 msgid "{} (2)"
 msgstr "{} (2)"
 
 msgid "Split the component in two along the vector."
-msgstr "Composant scindé en deux le long du vecteur."
+msgstr "Composant scindé en deux le long du tracé."
 
 msgid "Import Variables ..."
 msgstr "Importer des variables ..."
@@ -6604,7 +6640,7 @@ msgid "Each pass goes {} {unit} deep, more than twice the tool's diameter: a lot
 msgstr "Chaque passe descend de {} {unit}, plus de deux fois le diamètre de l'outil : c'est beaucoup lui demander."
 
 msgid "Its tabs are {} {unit} thick: thin enough to break before the cut ends."
-msgstr "Ses attaches font {} {unit} d'épaisseur : assez fin pour casser avant la fin de la coupe."
+msgstr "Ses attaches font {} {unit} d'épaisseur : assez fines pour casser avant la fin de la coupe."
 
 msgid "Read back, its machine file strays more than {} {unit} from the toolpath at {} point, near X{} Y{} Z{}: the machine wouldn't cut what the toolpath shows. Don't run it; save it with another machine, or without arcs."
 msgid_plural "Read back, its machine file strays more than {} {unit} from the toolpath at {} points, the first near X{} Y{} Z{}: the machine wouldn't cut what the toolpath shows. Don't run it; save it with another machine, or without arcs."
@@ -6842,6 +6878,10 @@ msgstr "Clic : rapprocher. Maj : écarter. Ctrl : un plus grand pas. Alt : toute
 msgid "Recently used"
 msgstr "Utilisées récemment"
 
+msgctxt "kinds of code"
+msgid "Recently used"
+msgstr "Utilisés récemment"
+
 msgid "Edit its points"
 msgstr "Modifier ses points"
 
@@ -7039,7 +7079,7 @@ msgid "Two visible toolpaths at least are needed to merge."
 msgstr "Il faut au moins deux parcours visibles pour fusionner."
 
 msgid "All the toolpaths to merge must use the same tool. The visible ones don't."
-msgstr "Tous les parcours à fusionner doivent utiliser le même outil. Ceux qui sont visibles n'en utilisent pas qu'un."
+msgstr "Tous les parcours à fusionner doivent utiliser le même outil. Les parcours visibles en utilisent plusieurs."
 
 msgid ""
 "These toolpaths have nothing to cut, so they can't be merged:\n"
@@ -7290,10 +7330,10 @@ msgid "Create"
 msgstr "Créer"
 
 msgid "Fills the selected closed shapes. The lines show on the sheet as you change the settings."
-msgstr "Remplit les formes fermées sélectionnées. Les lignes s'affichent sur la plaque pendant que vous changez les réglages."
+msgstr "Remplit les formes fermées sélectionnées. Les lignes s'affichent sur la feuille pendant que vous changez les réglages."
 
 msgid "Fills the whole material (select closed shapes to fill only them). The lines show on the sheet as you change the settings."
-msgstr "Remplit tout le matériau (sélectionnez des formes fermées pour ne remplir qu'elles). Les lignes s'affichent sur la plaque pendant que vous changez les réglages."
+msgstr "Remplit tout le matériau (sélectionnez des formes fermées pour ne remplir qu'elles). Les lignes s'affichent sur la feuille pendant que vous changez les réglages."
 
 msgid "Line spacing"
 msgstr "Espacement des lignes"
@@ -7426,7 +7466,7 @@ msgid "Select the design of one plate first."
 msgstr "Sélectionnez d'abord le dessin d'une plaque."
 
 msgid "Too many plates for the sheets Burin can hold."
-msgstr "Trop de plaques pour les feuilles que Burin peut tenir."
+msgstr "Trop de plaques : Burin ne peut pas gérer autant de feuilles."
 
 msgid "{} plate made."
 msgid_plural "{} plates made."
@@ -9236,9 +9276,9 @@ msgid ""
 "\n"
 "You can change all of this later in Edit > Stock & origin. Open a file from another program with File > Open: its drawing, layers, toolpaths and notes come in."
 msgstr ""
-"Commencez par Fichier > Nouveau, ou par « Commencer un projet » sur l'écran d'accueil. Donnez la taille et l'épaisseur de la matière, où se trouve son zéro (un coin ou le milieu), et si ce zéro est sur le dessus de la matière ou sur la table.\n"
+"Commencez par Fichier > Nouveau, ou par « Commencer un projet » sur l'écran d'accueil. Donnez la taille et l'épaisseur du matériau, où se trouve son zéro (un coin ou le milieu), et si ce zéro est sur le dessus du matériau ou sur la table.\n"
 "\n"
-"Tout cela se change ensuite dans Édition > Brut & origine. Un fichier d'un autre logiciel s'ouvre avec Fichier > Ouvrir : son dessin, ses couches, ses parcours et ses notes sont repris."
+"Tout cela se change ensuite dans Édition > Matériau & origine. Un fichier d'un autre logiciel s'ouvre avec Fichier > Ouvrir : son dessin, ses calques, ses parcours et ses notes sont repris."
 
 msgid ""
 "In the Design workspace (button at the top left), the Draw tab creates and edits shapes: circles, rectangles, polygons, stars, lines, curves and text. Click a shape to select it; drag it to move it, or drag its handles to scale or turn it.\n"
@@ -9247,13 +9287,13 @@ msgid ""
 msgstr ""
 "Dans l'espace Dessin (bouton en haut à gauche), l'onglet Dessiner crée et modifie les formes : cercles, rectangles, polygones, étoiles, lignes, courbes et texte. Cliquez sur une forme pour la choisir ; faites-la glisser pour la déplacer, ou tirez ses poignées pour la redimensionner ou la tourner.\n"
 "\n"
-"Pendant un déplacement, une rotation ou un redimensionnement, tapez une valeur puis Entrée pour un résultat exact : x,y ou une distance pour déplacer, des degrés pour tourner, un pourcentage pour redimensionner. « Modifier les objets » joint, coupe, décale et aligne les formes. Les couches séparent les formes et peuvent être cachées."
+"Pendant un déplacement, une rotation ou un redimensionnement, tapez une valeur puis Entrée pour un résultat exact : x,y ou une distance pour déplacer, des degrés pour tourner, un pourcentage pour redimensionner. « Modifier les formes » joint, coupe, décale et aligne les formes. Les calques séparent les formes et peuvent être cachés."
 
 msgid "Modelling"
 msgstr "Modélisation"
 
 msgid "The 3D Model tab builds a 3D shape from closed shapes of your drawing: rounded, angled or flat, added to or taken away from each other. The 3D view shows the result. Toolpaths > 3D Roughing and 3D Finishing carve it."
-msgstr "L'onglet 3D construit une forme en 3D à partir des formes fermées du dessin : arrondie, en pente ou plate, ajoutée aux autres ou retirée. La vue 3D montre le résultat. Parcours > Ebauche 3D et Finition 3D la sculptent."
+msgstr "L'onglet 3D construit une forme en 3D à partir des formes fermées du dessin : arrondie, en pente ou plate, ajoutée aux autres ou retirée. La vue 3D montre le résultat. Parcours > Ébauche 3D et Finition 3D la sculptent."
 
 msgid ""
 "In the Machining workspace (button at the top left), the Toolpaths panel makes the cuts: profiles around or inside shapes, pockets, V-carving, drilling and 3D. Select the shapes first, then pick a toolpath, a tool and the depths.\n"
@@ -9262,7 +9302,7 @@ msgid ""
 msgstr ""
 "Dans l'espace Usinage (bouton en haut à gauche), le panneau Parcours crée les coupes : contours autour ou à l'intérieur des formes, poches, gravure en V, perçage et 3D. Choisissez d'abord les formes, puis un parcours, un outil et les profondeurs.\n"
 "\n"
-"Les outils sont dans Parcours > Base d'outils. Donnez à chaque outil sa longueur de coupe, pour qu'une passe plus profonde que ses dents soit signalée, et utilisez « Proposer » dans l'outil pour obtenir une avance d'après la matière et le nombre de dents."
+"Les outils sont dans Parcours > Base d'outils. Donnez à chaque outil sa longueur de coupe, pour qu'une passe plus profonde que ses dents soit signalée, et utilisez « Proposer » dans l'outil pour obtenir une avance d'après le matériau et le nombre de dents."
 
 msgid "Checking Before Cutting"
 msgstr "Vérifier avant de couper"
@@ -9272,7 +9312,7 @@ msgid ""
 "\n"
 "In the Toolpaths menu, Toolpath Drawing shows fast moves, plunges and retracts in their own colours."
 msgstr ""
-"« Aperçu des parcours » usine la matière à l'écran. Parcours > Vérifier avant de couper liste ce qui pourrait mal se passer : une avance à 0, une passe plus profonde que les dents, des déplacements rapides dans la matière, des coupes hors du projet. Un danger bloque l'enregistrement tant que vous ne choisissez pas d'enregistrer quand même.\n"
+"« Aperçu des parcours » usine le matériau à l'écran. Parcours > Vérifier avant de couper liste ce qui pourrait mal se passer : une avance à 0, une passe plus profonde que les dents, des déplacements rapides dans le matériau, des coupes hors du projet. Un danger bloque l'enregistrement tant que vous ne choisissez pas d'enregistrer quand même.\n"
 "\n"
 "Dans le menu Parcours, « Dessin des parcours » montre les déplacements rapides, les plongées et les remontées chacun dans sa couleur."
 

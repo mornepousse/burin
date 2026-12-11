@@ -120,7 +120,7 @@ impl ToolKind {
             ToolKind::EndMill => crate::i18n::tr("End Mill"),
             ToolKind::BallNose => crate::i18n::tr("Ball Nose"),
             ToolKind::VBit => crate::i18n::tr("V-Bit"),
-            ToolKind::Drill => crate::i18n::tr("Drill"),
+            ToolKind::Drill => crate::i18n::tr_in("tool", "Drill"),
             ToolKind::Engraving => crate::i18n::tr("Engraving"),
         }
     }

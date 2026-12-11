@@ -2,12 +2,18 @@
 
 use crate::i18n::plural::PluralRule;
 use crate::i18n::po;
-use crate::i18n::wordings::Wordings;
+use crate::i18n::wordings::{in_context, Wordings};
 
 #[test]
 fn a_text_over_several_lines_is_one() {
     let w = Wordings::read("msgid \"\"\n\"One\\n\"\n\"two \\\"three\\\"\"\nmsgstr \"\"\n\"Un\\n\"\n\"deux\"\n");
     assert_eq!(w.of("One\ntwo \"three\""), Some("Un\ndeux"));
+}
+
+#[test]
+fn a_word_with_two_meanings_has_a_wording_for_each() {
+    let w = Wordings::read("msgid \"Cut\"\nmsgstr \"Couper\"\n\nmsgctxt \"noun\"\nmsgid \"Cut\"\nmsgstr \"Coupe\"\n");
+    assert_eq!([w.of("Cut"), w.of(&in_context("noun", "Cut"))], [Some("Couper"), Some("Coupe")]);
 }
 
 #[test]

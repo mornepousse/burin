@@ -273,7 +273,7 @@ fn op_head(ui: &mut Ui, op: &mut Op) {
 fn climb_card(ui: &mut Ui, op: &mut Op) {
     card(ui, |ui| {
         ui.horizontal_wrapped(|ui| {
-            bold(ui, crate::i18n::tr("Cut"));
+            bold(ui, crate::i18n::tr_in("what the tool does", "Cut"));
             ui.radio_value(&mut op.climb, true, crate::i18n::tr("Climb"));
             ui.radio_value(&mut op.climb, false, crate::i18n::tr("Conventional"));
         });

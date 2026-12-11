@@ -73,7 +73,7 @@ fn no_text_is_there_twice() {
     for (language, file) in files() {
         let mut seen = HashSet::new();
         for entry in file.entries {
-            assert!(seen.insert(entry.english.clone()), "{language}: {} is there twice", entry.english);
+            assert!(seen.insert(entry.key()), "{language}: {} is there twice", entry.english);
         }
     }
 }

@@ -8,6 +8,7 @@
 //! msgstr[1] "{} formes"       (an ordinary text has one, after a plain `msgstr`)
 //! ```
 //!
+//! An English word said in several ways starts with a `msgctxt` line, which tells which one is meant.
 //! A text can go on over several lines, each between quotes. Lines in `#` are comments, except
 //! `#, fuzzy`: a wording its translator isn't sure of, which isn't used. The entry of the empty
 //! text is the file's header.
@@ -24,6 +25,8 @@ pub(super) struct Po {
 /// One text of the program with its wording.
 #[derive(Default)]
 pub(super) struct Entry {
+    /// Which meaning of the English text it is, when it has several.
+    pub(super) context: Option<String>,
     pub(super) english: String,
     /// The English text for several things, when there is one.
     pub(super) several: Option<String>,
@@ -36,6 +39,7 @@ pub(super) struct Entry {
 #[derive(Clone, Copy, PartialEq)]
 enum Part {
     Nothing,
+    Context,
     English,
     Several,
     Wording(usize),
@@ -65,9 +69,18 @@ impl Entry {
         !self.unsure && !self.wordings.is_empty() && self.wordings.iter().all(|w| !w.is_empty())
     }
 
+    /// What its wordings are found by.
+    pub(super) fn key(&self) -> String {
+        match &self.context {
+            Some(context) => super::wordings::in_context(context, &self.english),
+            None => self.english.clone(),
+        }
+    }
+
     fn part(&mut self, part: Part) -> Option<&mut String> {
         match part {
             Part::Nothing => None,
+            Part::Context => Some(self.context.get_or_insert_default()),
             Part::English => Some(&mut self.english),
             Part::Several => Some(self.several.get_or_insert_default()),
             Part::Wording(i) => {
@@ -101,10 +114,16 @@ impl Reader {
 
     /// A line that starts with a word such as `msgid`.
     fn start_part(&mut self, word: &str) {
-        if word == "msgid" && (self.entry.broken || self.part != Part::Nothing) {
+        let starts = match word {
+            "msgctxt" => true,
+            "msgid" => self.part != Part::Context,
+            _ => false,
+        };
+        if starts && (self.entry.broken || self.part != Part::Nothing) {
             self.end_entry();
         }
         self.part = match word {
+            "msgctxt" => Part::Context,
             "msgid" => Part::English,
             "msgid_plural" => Part::Several,
             "msgstr" => Part::Wording(0),

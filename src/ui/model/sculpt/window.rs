@@ -158,12 +158,12 @@ fn brush_sliders(ui: &mut egui::Ui, s: &mut Sculpt, side: f64, unit: &str) {
 fn brush_shape_choice(ui: &mut egui::Ui, s: &Sculpt, names: &[String], shape: &mut Option<Option<usize>>) {
     ui.horizontal(|ui| {
         ui.label(tr("Shape"));
-        let now = s.stamp.as_ref().map_or_else(|| tr("Round").to_string(), |t| t.name.clone());
+        let now = s.stamp.as_ref().map_or_else(|| crate::i18n::tr_in("brush", "Round").to_string(), |t| t.name.clone());
         egui::ComboBox::from_id_salt("brush shape")
             .width(150.0)
             .selected_text(now)
             .show_ui(ui, |ui| {
-                if ui.selectable_label(s.stamp.is_none(), tr("Round")).clicked() {
+                if ui.selectable_label(s.stamp.is_none(), crate::i18n::tr_in("brush", "Round")).clicked() {
                     *shape = Some(None);
                 }
                 for (k, name) in names.iter().enumerate() {
@@ -184,7 +184,11 @@ fn mode_choice(ui: &mut egui::Ui, s: &mut Sculpt) {
     let at = modes.iter().position(|m| *m == s.mode).unwrap_or(0);
     if let Some(k) = pictured_pills(
         ui,
-        &[(Some(Pic::BrushBoth), tr("Normal")), (Some(Pic::BrushOnlyUp), tr("Raise")), (Some(Pic::BrushOnlyDown), tr("Lower"))],
+        &[
+            (Some(Pic::BrushBoth), crate::i18n::tr_in("brush", "Normal")),
+            (Some(Pic::BrushOnlyUp), tr("Raise")),
+            (Some(Pic::BrushOnlyDown), tr("Lower")),
+        ],
         at,
     ) {
         s.mode = modes[k];

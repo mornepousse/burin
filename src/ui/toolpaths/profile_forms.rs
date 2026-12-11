@@ -110,7 +110,7 @@ impl App {
 fn profile_side_card(ui: &mut Ui, op: &mut toolpath::Op, unit: &str) {
     card(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 4.0;
-        icon_caps(ui, Icon::TpProfile, tr("Cut"));
+        icon_caps(ui, Icon::TpProfile, crate::i18n::tr_in("what the tool does", "Cut"));
         let side = match op.side {
             Side::Outside => 0,
             Side::Inside => 1,

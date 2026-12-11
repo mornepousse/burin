@@ -211,7 +211,7 @@ fn counter_fields(ui: &mut egui::Ui, start: &mut f64, step: &mut f64, digits: &m
     ui.horizontal(|ui| {
         ui.label(tr("Start"));
         crate::ui::number(ui, start, 50.0);
-        ui.label(tr("Step"));
+        ui.label(crate::i18n::tr_in("of a counter", "Step"));
         crate::ui::number(ui, step, 50.0);
     });
     ui.horizontal(|ui| {

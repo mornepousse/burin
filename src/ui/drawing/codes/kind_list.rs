@@ -52,7 +52,11 @@ fn kind_list(ui: &mut Ui, codes: &mut CodesState, now: CodeKind) -> Option<CodeK
         ui.spacing_mut().item_spacing.y = 1.0;
         if codes.search.trim().is_empty() {
             let recent = codes.recent().to_vec();
-            let (heading, kinds) = if recent.is_empty() { (tr("Most used"), COMMON.to_vec()) } else { (tr("Recently used"), recent) };
+            let (heading, kinds) = if recent.is_empty() {
+                (tr("Most used"), COMMON.to_vec())
+            } else {
+                (crate::i18n::tr_in("kinds of code", "Recently used"), recent)
+            };
             family_lines(ui, codes, heading, &kinds, now, &mut chosen);
         }
         for family in CodeFamily::ALL {

@@ -276,6 +276,6 @@ fn kind_name(k: ToolKind) -> &'static str {
         ToolKind::BallNose => crate::i18n::tr("Ball Nose"),
         ToolKind::VBit => crate::i18n::tr("V-Bit"),
         ToolKind::Engraving => crate::i18n::tr("Engraving"),
-        ToolKind::Drill => crate::i18n::tr("Drill"),
+        ToolKind::Drill => crate::i18n::tr_in("tool", "Drill"),
     }
 }
