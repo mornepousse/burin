@@ -115,7 +115,6 @@ impl App {
 
 /// The 2D view or the 3D view.
 fn view_choice_items(layout: &mut WindowLayout, keys: &Keys, ui: &mut Ui) {
-    let keys = keys;
     if ui.selectable_label(!layout.view3d, tr("2D View")).on_hover_text(keys.text(Action::View2d)).clicked() {
         layout.view3d = false;
         ui.close();

@@ -222,7 +222,7 @@ impl App {
         self.plates_window(ctx);
         self.machining.machine_files.machine_setup_window(&mut self.work.notices, ctx);
         self.help.feedback_window(&self.work, &self.model3d.view.surface, ctx);
-        self.help.crash_window(&mut self.files, ctx);
+        self.help.crash_window(&self.files, ctx);
         self.after_crash_window(ctx);
         self.palette_window(ctx);
     }

@@ -73,7 +73,7 @@ impl App {
         if self.layout.drawing_here() {
             editing_keys::group_keys(&mut self.work, &mut self.drawing.rules, &k);
             editing_keys::piece_keys(&mut self.work, &mut self.drawing.rules, &k);
-            editing_keys::mirror_and_turn_keys(&mut self.drawing, &mut self.work, &k);
+            editing_keys::mirror_and_turn_keys(&self.drawing, &mut self.work, &k);
         }
         self.delete_keys(&k);
         if editing_keys::escape_and_enter_keys(&mut self.drawing, &mut self.work, &k) {

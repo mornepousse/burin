@@ -71,7 +71,7 @@ impl HelpAndKeys {
             egui::CollapsingHeader::new(RichText::new(crate::i18n::tr("Folders of the file boxes")).strong().size(13.5))
                 .id_salt("folders")
                 .default_open(cfg!(test))
-                .show(ui, |ui| folders::folder_choices(ui));
+                .show(ui, folders::folder_choices);
         }
         ui.separator();
         self.prefs.shortcut_finder(ui);

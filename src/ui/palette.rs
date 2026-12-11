@@ -186,7 +186,6 @@ pub(super) fn plain(text: &str) -> String {
 
 /// One command found: its name, and its key at the right when it has one.
 fn palette_line(keys: &Keys, ui: &mut egui::Ui, command: Command, name: &str, picked: bool) -> egui::Response {
-    let keys = keys;
     let line = ui.horizontal(|ui| {
         ui.set_width(ui.available_width());
         let text = if picked { RichText::new(name).color(theme::TEXT()).strong() } else { RichText::new(name).color(theme::MUTED()) };
