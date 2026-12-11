@@ -27,6 +27,8 @@ mod grid;
 mod helix;
 mod leftovers;
 mod middle_line;
+mod one_way;
+mod parents;
 mod rings;
 mod rows;
 mod spots;

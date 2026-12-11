@@ -9,6 +9,13 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
 **Smaller downloads.** The program is about a third of its size on Windows and two thirds on Linux. A crash
 report names the functions it went through, on Windows too, where most had no name.
 
+**Less travel in an optimised group.** The order of the cuts and where each one starts are now chosen together,
+so the tool no longer crosses a part to start a cut at its far end. A start you chose yourself stays, and so
+do ramps, leads and tabs.
+
+**Pockets with fewer needless moves.** The stroke along the middle of a slot is cut once instead of out and
+back over the same line, and the next ring goes on from it without lifting.
+
 ## 0.17.0 (2026-12-11)
 
 **Drawings from other programs.**

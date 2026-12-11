@@ -3,9 +3,11 @@
 use super::*;
 pub use estimate::{estimate_moving, estimate_seconds, estimate_with, RAPID_RATE_MM};
 pub use merge::{join_cuts, merged_moves};
+pub use starts::CutStart;
 
 mod estimate;
 mod merge;
+mod starts;
 
 /// What a move does, for drawing: each kind has its own colour.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

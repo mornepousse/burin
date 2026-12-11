@@ -10,13 +10,19 @@ const IMPROVING_ROUNDS: usize = 6;
 /// `from`, the travel between them as short as can be found: nearest first, then stretches turned
 /// round or moved elsewhere while that shortens it.
 pub fn route(starts: &[[f64; 2]], ends: &[[f64; 2]], from: [f64; 2]) -> Vec<usize> {
-    let n = starts.len();
-    let mut order = nearest_first(starts, ends, from);
-    // Worth improving up to a few hundred places; past that nearest first is kept.
-    if !(3..=MOST_PLACES_IMPROVED).contains(&n) {
+    let order = nearest_first(starts, ends, from);
+    // Past so many places nearest first is kept.
+    if starts.len() > MOST_PLACES_IMPROVED {
         return order;
     }
-    let cost = |o: &[usize]| length(o, starts, ends, from);
+    improved(order, |o| length(o, starts, ends, from))
+}
+
+/// This order with stretches turned round or moved elsewhere while that makes its `cost` less.
+pub(super) fn improved(mut order: Vec<usize>, cost: impl Fn(&[usize]) -> f64) -> Vec<usize> {
+    if order.len() < 3 {
+        return order;
+    }
     let mut best = cost(&order);
     for _ in 0..IMPROVING_ROUNDS {
         let mut better = turn_stretches(&mut order, &mut best, &cost);

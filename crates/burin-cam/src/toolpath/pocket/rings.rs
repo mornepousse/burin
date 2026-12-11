@@ -1,6 +1,8 @@
 //! A pocket's offset rings: one level's, or every level as a tree cut from the inside out, with the strokes along the middle.
 
-use super::types::{LeftPieces, Link, Pass, RingKin, RingLevels, Tree};
+use super::one_way::one_way;
+use super::parents::ring_parents;
+use super::types::{LeftPieces, Link, Pass, RingLevels, Tree};
 use super::*;
 
 /// How far, in stepovers, the next ring's start may be for the tool to go straight there
@@ -49,10 +51,7 @@ impl Rings<'_> {
             && (last[2] - z).abs() < burin_geometry::geom::SAME
             && self.goes_on(last, pts[0], link, walls)
             && self.in_reach_across(last, pts[0]);
-        // Starting the next depth down: the depth above has just been cleared, so a way that stays
-        // inside what the tool reaches goes across at that depth, then down, without lifting.
-        let clear_way = |at_z: f64| (last[2] - at_z).abs() < burin_geometry::geom::SAME && self.in_reach_across(last, pts[0]);
-        let next_depth = self.op.fewer_lifts && !self.op.rest_only && from > z + burin_geometry::geom::SAME && clear_way(from);
+        let next_depth = self.crosses_to_next_depth(last, pts[0], pass);
         if stays_down {
             e.feed(pts[0][0], pts[0][1], z);
         } else if next_depth {
@@ -66,6 +65,17 @@ impl Rings<'_> {
         // The points only put in to choose the start from go again, its start kept.
         let pts = without_straight_points(pts);
         walk(e, &pts, true, z, self.op, ramp, None);
+    }
+
+    /// Whether the tool, at `last`, goes to `to` without lifting to start the next depth down: the
+    /// depth above has just been cleared, so a way that stays inside what the tool reaches goes
+    /// across at that depth, then down.
+    fn crosses_to_next_depth(&self, last: [f64; 3], to: P, pass: Pass) -> bool {
+        self.op.fewer_lifts
+            && !self.op.rest_only
+            && pass.from > pass.z + burin_geometry::geom::SAME
+            && (last[2] - pass.from).abs() < burin_geometry::geom::SAME
+            && self.in_reach_across(last, to)
     }
 
     /// Turns the ring to start at its point nearest the tool, at `last`, or at one about as near
@@ -341,9 +351,9 @@ impl Rings<'_> {
                 self.cut_strokes(e, tree, i + 1, &strokes, pass);
                 let link = if !strokes.is_empty() || children[i][j].is_empty() { Link::Near } else { Link::Clear };
                 if !self.is_speck(tree, i, j) {
-                    // Only the first ring of a branch starts on the side of the shape's start;
-                    // every ring after it starts where the tool is.
-                    let at = first_ring.then_some(tree.starts[i][j]);
+                    // Only the first cut of a branch starts on the side of the shape's start;
+                    // every ring after it, or after a stroke, starts where the tool is.
+                    let at = (first_ring && strokes.is_empty()).then_some(tree.starts[i][j]);
                     first_ring = false;
                     self.cut_ring(e, rings[i][j].clone(), pass, link, &walls, at);
                 }
@@ -384,8 +394,28 @@ impl Rings<'_> {
         let mut left = strokes.to_vec();
         while !left.is_empty() {
             let k = left.swap_remove(nearest_of(e, &left.iter().map(|s| &rings[i][*s]).collect::<Vec<_>>()));
-            self.cut_ring(e, rings[i][k].clone(), pass, Link::No, &[rings[i][k].as_slice()], None);
+            let ramps = self.op.ramp && self.op.ramp_distance > 0.0;
+            match one_way(&rings[i][k], self.op.tool.dia).filter(|_| !ramps) {
+                Some(line) => self.cut_line(e, line, pass),
+                None => self.cut_ring(e, rings[i][k].clone(), pass, Link::No, &[rings[i][k].as_slice()], None),
+            }
         }
+    }
+
+    /// Cuts an open line on its own, from its end nearest the tool.
+    fn cut_line(&self, e: &mut Emit, mut line: Vec<P>, pass: Pass) {
+        let last = e.last();
+        let far = |q: P| (q[0] - last[0]).hypot(q[1] - last[1]);
+        if far(line[line.len() - 1]) < far(line[0]) {
+            line.reverse();
+        }
+        if self.crosses_to_next_depth(last, line[0], pass) {
+            e.feed(line[0][0], line[0][1], pass.from);
+            e.feed(line[0][0], line[0][1], pass.z);
+        } else {
+            e.go_to(line[0][0], line[0][1], pass.z);
+        }
+        walk(e, &line, false, pass.z, self.op, None, None);
     }
 
     /// An innermost ring that is hardly more than a point, where the grid meets a level
@@ -426,40 +456,6 @@ fn crosses_rings(a: P, b: P, loops: &[&[P]], trim: f64) -> bool {
             t > end && t < 1.0 - end && (0.0..=1.0).contains(&u)
         })
     })
-}
-
-/// Each ring's parent, the ring of the level around it that turns the same way and lies nearest,
-/// as two lists per parent: its inner rings, and the strokes along the middle that follow it.
-/// The strokes are cut once the ring is: after the rings round
-/// a round pocket's centre, after the ring round a band's bend, as in the saved jobs (the
-/// tree of rings is walked from the outside in, a stroke starting
-/// a chain of its own).
-fn ring_parents(rings: &[Vec<Vec<P>>], stroke_from: &[usize]) -> (RingKin, RingKin) {
-    let is_stroke = |i: usize, j: usize| stroke_from.get(i).is_some_and(|from| j >= *from);
-    let mut children: Vec<Vec<Vec<usize>>> = rings.iter().map(|r| vec![Vec::new(); r.len()]).collect();
-    let mut after: Vec<Vec<Vec<usize>>> = rings.iter().map(|r| vec![Vec::new(); r.len()]).collect();
-    for i in 1..rings.len() {
-        let turns: Vec<bool> = rings[i - 1].iter().map(|r| signed_area(r) > 0.0).collect();
-        for (j, ring) in rings[i].iter().enumerate() {
-            let p = ring[0];
-            let gap = |k: &usize| rings[i - 1][*k].iter().map(|q| (q[0] - p[0]).hypot(q[1] - p[1])).fold(f64::MAX, f64::min);
-            let turn = signed_area(ring) > 0.0;
-            let all = (0..rings[i - 1].len()).filter(|k| !is_stroke(i - 1, *k));
-            let parent = all
-                .clone()
-                .filter(|k| turns[*k] == turn)
-                .min_by(|a, b| gap(a).total_cmp(&gap(b)))
-                .or_else(|| all.min_by(|a, b| gap(a).total_cmp(&gap(b))));
-            if let Some(k) = parent {
-                if is_stroke(i, j) {
-                    after[i - 1][k].push(j);
-                } else {
-                    children[i - 1][k].push(j);
-                }
-            }
-        }
-    }
-    (children, after)
 }
 
 /// The nearest of these rings to where the tool is.

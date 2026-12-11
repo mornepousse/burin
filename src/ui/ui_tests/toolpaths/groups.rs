@@ -170,6 +170,48 @@ fn an_optimised_group_keeps_each_parts_passes_in_order() {
     assert_eq!(plunges, [[2.0, -0.1], [2.0, -0.2], [8.0, -0.1], [8.0, -0.2]], "{:?}", out[0].moves);
 }
 
+/// The person's report: after a hole at one end of a slot, the tool crossed the whole part to start
+/// the slot at its other end. Each cut starts where that shortens the way, unless its start was chosen.
+#[test]
+fn an_optimised_group_starts_each_cut_on_the_near_side() {
+    use crate::cam::toolpath::{blank_op, cuts_of, default_tools, generate, JobSize, Machine, Side, StartAt};
+    use crate::geom::{rect, Path};
+    let mut h = job_with_square([5.0, 5.0]);
+    let tool = default_tools()[0].clone();
+    // The slot's outline is drawn from its far end.
+    let mut outline = rect([5.0, 5.0], 8.0, 1.0, 0.0);
+    outline.rotate_left(2);
+    assert!(outline[0][0] > 5.0);
+    let made = |name: &str, start: StartAt, paths: Vec<Path>| {
+        let mut op = blank_op(OpKind::Profile, name.into(), tool.clone(), 0.1, paths);
+        (op.side, op.start_at) = (Side::On, start);
+        let moves = generate(&op, Machine::new(0.2, [0.0, 0.0, 0.8], 0.2), &JobSize::new(10.0, 10.0, 0.5), None).unwrap();
+        crate::project::Toolpath {
+            group: Some("G".into()),
+            op,
+            visible: true,
+            color: [0, 0, 0],
+            moves: std::sync::Arc::new(moves),
+            kept_moves: None,
+            kept_steps: None,
+            face: 0,
+            sheet: 0,
+        }
+    };
+    let hole = made("Hole", StartAt::Keep, vec![Path::closed(rect([0.5, 5.0], 0.2, 0.2, 0.0))]);
+    let chosen = made("Slot", StartAt::Keep, vec![Path::closed(outline.clone())]);
+    let mut free = made("Slot", StartAt::Keep, vec![Path::closed(outline)]);
+    free.op.start_at = StartAt::Optimize;
+    for (slot, near) in [(free, true), (chosen, false)] {
+        h.state_mut().work.doc.toolpaths = vec![hole.clone(), slot].into();
+        h.state_mut().set_group_optimized("G", true);
+        let list = h.state().work.doc.toolpaths.clone();
+        let out = h.state().optimized_for_output(&list.iter().collect::<Vec<_>>()).unwrap();
+        let slot = cuts_of(&out[0].moves, 0).into_iter().find(|c| c.moves.iter().any(|m| m.p[0] > 8.0)).unwrap();
+        assert_eq!(slot.moves[0].p[0] < 5.0, near, "{:?}", slot.moves);
+    }
+}
+
 /// The person's request: toolpaths move in the list by dragging, into and out of groups; the
 /// drawing constraints show or hide from the view's toolbar; a click on a dimension opens it.
 #[test]
