@@ -1,6 +1,6 @@
 //! A model cut into slices, one per board.
 
-use crate::model3d::relief::Grid;
+use crate::relief::Grid;
 
 /// What's left over must be more than this for one more slice.
 const SLICE_LEFT_OVER: f64 = 1e-5;

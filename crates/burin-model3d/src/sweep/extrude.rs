@@ -4,7 +4,7 @@ use super::sections::{blended, profile_height, scale_to_height, section_profile,
 use super::stretch::Stretch;
 use super::weave::weave_crossings;
 use super::{ExtrudeForm, Piece, Rail};
-use crate::model3d::relief::Grid;
+use crate::relief::Grid;
 use burin_geometry::geom::Path;
 
 /// What is carried along the rails: the cross sections, or the component standing for them.

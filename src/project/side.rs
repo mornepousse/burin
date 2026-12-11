@@ -1,7 +1,7 @@
 //! `Side`: the part of the job being worked on; `Sight`: what shows there.
 
-use crate::model3d::relief::Component;
 use crate::project::{Layer, Toolpath, Vector};
+use burin_model3d::relief::Component;
 
 /// The part of the job being worked on: a sheet, and one face of it when both faces are cut.
 #[derive(Clone, Copy, Debug, PartialEq)]

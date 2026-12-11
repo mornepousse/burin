@@ -1,6 +1,6 @@
 //! The 3D model's heights as a grey picture.
 
-use crate::model3d::relief::Grid;
+use burin_model3d::relief::Grid;
 
 /// A model's heights as a 16 bit grey picture: white is the highest. The first row of a picture is its top.
 pub fn grey_picture(model: &Grid) -> image::ImageBuffer<image::Luma<u16>, Vec<u16>> {

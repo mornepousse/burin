@@ -1,6 +1,6 @@
 //! A grid of heights softened.
 
-use crate::model3d::relief::Grid;
+use crate::relief::Grid;
 
 /// How far the softening reaches, in model cells. **Estimated.**
 const SMOOTH_REACH: usize = 3;

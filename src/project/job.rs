@@ -48,8 +48,8 @@ pub struct Job {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub picture: Option<super::pictures::BoardPicture>,
     /// The board as layers in the carve preview: coats of paint on top, or plies.
-    #[serde(default, skip_serializing_if = "crate::model3d::layers::BoardLayers::is_plain")]
-    pub layers: crate::model3d::layers::BoardLayers,
+    #[serde(default, skip_serializing_if = "burin_model3d::layers::BoardLayers::is_plain")]
+    pub layers: burin_model3d::layers::BoardLayers,
     /// Both sides of the material are cut.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub two_sided: bool,

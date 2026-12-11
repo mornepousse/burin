@@ -2,8 +2,8 @@
 
 use super::Toolpaths;
 use crate::cam::toolpath::{blank_op, default_tools, Move, Op, OpKind, Tool};
-use crate::model3d::relief;
 use crate::project::{Job, Side, Toolpath, Units};
+use burin_model3d::relief;
 use std::sync::Arc;
 
 impl Toolpaths {

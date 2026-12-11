@@ -8,9 +8,10 @@
 extern crate burin_base;
 use burin::cam::codes;
 use burin::files::{export, import};
-use burin::{cam, model3d, project};
+use burin::{cam, project};
 use burin_base::{formula, i18n, spelling};
 use burin_geometry::{bezier, fit, fonts, geom};
+use burin_model3d as model3d;
 
 /// burin-base's platform, except that in the program's tests file dialogs never open. That crate's
 /// own `cfg(test)` is off while the program's tests run, so the guard has to live on this side: without

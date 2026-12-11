@@ -1,6 +1,6 @@
 //! A vector turned about the line between its ends, or spun about its left end.
 
-use crate::model3d::relief::Grid;
+use crate::relief::Grid;
 use burin_base::i18n::tr;
 use burin_geometry::geom::{Path, P};
 

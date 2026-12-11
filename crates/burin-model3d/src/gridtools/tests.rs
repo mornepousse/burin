@@ -2,7 +2,7 @@
 
 use super::emboss::EMBOSS_SCALE;
 use super::*;
-use crate::model3d::relief::Grid;
+use crate::relief::Grid;
 use burin_geometry::geom::Path;
 
 /// Emboss: flat tops come out at the full scaled height, slopes lower, nothing stays nothing,

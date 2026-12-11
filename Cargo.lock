@@ -491,6 +491,7 @@ dependencies = [
  "anyd",
  "burin-base",
  "burin-geometry",
+ "burin-model3d",
  "datamatrix",
  "eframe",
  "egui",
@@ -506,7 +507,6 @@ dependencies = [
  "rqrr",
  "serde",
  "serde_json",
- "spade",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
@@ -539,6 +539,18 @@ dependencies = [
  "serde",
  "serde_json",
  "ttf-parser",
+]
+
+[[package]]
+name = "burin-model3d"
+version = "0.16.0"
+dependencies = [
+ "burin-base",
+ "burin-geometry",
+ "i_overlay",
+ "serde",
+ "serde_json",
+ "spade",
 ]
 
 [[package]]

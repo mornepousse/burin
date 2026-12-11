@@ -3,8 +3,8 @@
 use super::{Finding, Level};
 use crate::cam::codes::CodeRemark;
 use crate::cam::toolpath::OpKind;
-use crate::model3d::relief::ToolKind;
 use crate::project::{Doc, Toolpath, Units, Vector};
+use burin_model3d::relief::ToolKind;
 
 /// Everything worth saying about the codes a toolpath cuts, once each.
 pub fn check_codes(doc: &Doc, tp: &Toolpath) -> Vec<Finding> {

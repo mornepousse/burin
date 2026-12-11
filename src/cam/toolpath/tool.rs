@@ -114,18 +114,6 @@ impl Tool {
     }
 }
 
-impl ToolKind {
-    pub fn name(self) -> &'static str {
-        match self {
-            ToolKind::EndMill => burin_base::i18n::tr("End Mill"),
-            ToolKind::BallNose => burin_base::i18n::tr("Ball Nose"),
-            ToolKind::VBit => burin_base::i18n::tr("V-Bit"),
-            ToolKind::Drill => burin_base::i18n::tr_in("tool", "Drill"),
-            ToolKind::Engraving => burin_base::i18n::tr("Engraving"),
-        }
-    }
-}
-
 pub fn default_tools() -> Vec<Tool> {
     // The kinds by their bare names, in this list only.
     use ToolKind::*;

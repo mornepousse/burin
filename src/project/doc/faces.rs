@@ -1,7 +1,7 @@
 //! The two faces of a job turned over: copying from one to the other.
 
 use super::Doc;
-use crate::model3d::relief::Component;
+use burin_model3d::relief::Component;
 use std::collections::HashSet;
 use std::sync::Arc;
 

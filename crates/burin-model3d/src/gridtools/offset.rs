@@ -1,6 +1,6 @@
 //! A grid of heights offset the way a ball would see it.
 
-use crate::model3d::relief::Grid;
+use crate::relief::Grid;
 
 /// A height grid offset by `d` the way a ball of that radius would see it: outward (`d > 0`) every place gets the
 /// highest `h + sqrt(d² - r²)` of the heights within `d`, and grows by `d` round its edge; inward (`d < 0`) every

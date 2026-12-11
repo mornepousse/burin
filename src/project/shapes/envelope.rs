@@ -19,7 +19,7 @@ pub struct Envelope {
     /// How far the box is turned, in degrees.
     pub angle: f64,
     /// A component being distorted, and its heights before.
-    pub component: Option<(usize, crate::model3d::relief::Grid)>,
+    pub component: Option<(usize, burin_model3d::relief::Grid)>,
 }
 
 impl Envelope {
@@ -100,10 +100,10 @@ impl Envelope {
 
     /// A component's heights carried into the envelope: each cell spread to where the envelope puts it, finely
     /// enough that a stretched envelope leaves no gaps.
-    pub fn warp(&self, src: &crate::model3d::relief::Grid) -> crate::model3d::relief::Grid {
+    pub fn warp(&self, src: &burin_model3d::relief::Grid) -> burin_model3d::relief::Grid {
         let (nx, ny, cell) = (src.nx, src.ny, src.cell);
         let (w, h) = ((self.hi[0] - self.lo[0]).max(geom::SAME), (self.hi[1] - self.lo[1]).max(geom::SAME));
-        let mut out = crate::model3d::relief::Grid { data: vec![0.0; nx * ny], ..src.clone() };
+        let mut out = burin_model3d::relief::Grid { data: vec![0.0; nx * ny], ..src.clone() };
         let k = self.samples_per_cell(w, h);
         let (ix0, ix1) = (((self.lo[0] / cell).floor().max(0.0)) as usize, (((self.hi[0] / cell).ceil() as usize) + 1).min(nx));
         let (iy0, iy1) = (((self.lo[1] / cell).floor().max(0.0)) as usize, (((self.hi[1] / cell).ceil() as usize) + 1).min(ny));

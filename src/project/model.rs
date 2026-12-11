@@ -1,8 +1,8 @@
 //! `Model`: the 3D model of a project on the face worked on.
 
-use crate::model3d::levels::{self, ModelLevel};
-use crate::model3d::relief::{self, Component, Grid};
 use crate::project::{Job, Side};
+use burin_model3d::levels::{self, ModelLevel};
+use burin_model3d::relief::{self, Component, Grid};
 
 /// The 3D model: the components it is made of, and the heights they make together.
 #[derive(Clone, Copy)]

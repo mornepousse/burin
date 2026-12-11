@@ -23,7 +23,7 @@ fn tool_kernel(kind: ToolKind, dia: f64, angle: f64, cell: f64) -> Vec<(i32, i32
 }
 
 /// The lowest height the tool tip may reach over each cell without gouging `surface`.
-pub(crate) fn tool_surface(surface: &Grid, kind: ToolKind, dia: f64, angle: f64) -> Grid {
+pub fn tool_surface(surface: &Grid, kind: ToolKind, dia: f64, angle: f64) -> Grid {
     let kernel = tool_kernel(kind, dia, angle, surface.cell);
     let mut out = surface.clone();
     let (nx, ny) = (surface.nx, surface.ny);

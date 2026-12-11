@@ -4,7 +4,7 @@ use super::extrude::extrude_grid;
 use super::extrude_form::WEAVE_OVER;
 use super::weave::weave_crossings;
 use super::*;
-use crate::model3d::relief::Grid;
+use crate::relief::Grid;
 use burin_geometry::geom::{Path, P};
 
 fn line(a: P, b: P) -> Path {

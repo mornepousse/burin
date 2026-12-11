@@ -1,6 +1,6 @@
 //! Burin's own 3D clipart file: the model's components as they are, in Burin's text form.
 
-use crate::model3d::relief::Component;
+use crate::relief::Component;
 use burin_base::i18n::tr;
 use burin_geometry::geom::{Path, P};
 

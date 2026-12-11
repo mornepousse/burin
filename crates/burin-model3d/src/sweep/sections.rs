@@ -1,6 +1,6 @@
 //! Cross sections read as heights across their own chord.
 
-use crate::model3d::relief::Grid;
+use crate::relief::Grid;
 use burin_geometry::geom::Path;
 
 /// A cross section as `section_profile` reads it: its heights across its chord, and the chord's length.

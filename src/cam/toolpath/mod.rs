@@ -1,8 +1,8 @@
 //! Cutting paths: turns shapes and the 3D model into machine moves, and moves into G-code.
 
 use crate::cam::arcs::{fit_arcs, Step};
-use crate::model3d::relief::{tool_surface, Grid, ToolKind};
 use burin_geometry::geom::{bbox, inside_even_odd, signed_area, Field, Path, P};
+use burin_model3d::relief::{tool_surface, Grid, ToolKind};
 pub use cuts::*;
 use depths::*;
 pub use depths::{deepest_cut_in, pass_list, passes_for, passes_with_last};

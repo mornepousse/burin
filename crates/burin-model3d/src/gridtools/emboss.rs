@@ -1,6 +1,6 @@
 //! Embossing: a model flattened to a low relief that keeps its slopes.
 
-use crate::model3d::relief::Grid;
+use crate::relief::Grid;
 
 /// The scale the Emboss form starts at, as a share of the model's height (and no smoothing).
 pub(super) const EMBOSS_SCALE: f64 = 0.1;

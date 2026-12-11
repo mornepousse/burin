@@ -3,7 +3,7 @@
 //! router bits; a tool maker's own are better.
 
 use crate::cam::toolpath::Tool;
-use crate::model3d::relief::ToolKind;
+use burin_model3d::relief::ToolKind;
 
 /// The materials there are rates for, in the order they are offered.
 pub const MATERIALS: [Material; 6] =

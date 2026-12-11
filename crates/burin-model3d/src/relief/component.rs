@@ -29,10 +29,10 @@ pub struct Component {
     pub face: Option<u8>,
     /// The file its heights were read from, and how, when nothing has changed them since.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub file: Option<Box<crate::model3d::mesh::ModelFile>>,
+    pub file: Option<Box<crate::mesh::ModelFile>>,
     /// What's done to its shape beyond its profile (shaping.rs).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub shaping: Option<Box<crate::model3d::shaping::Shaping>>,
+    pub shaping: Option<Box<crate::shaping::Shaping>>,
 }
 
 impl Default for Component {
@@ -81,8 +81,7 @@ fn upright_height(c: &Component, width: f64, height: f64, points: usize) -> Grid
     let (nx, ny) = (grid.nx, grid.ny);
     let shaping = c.shaping.as_deref();
     // With outlines inside as its tops, how far up to them each place is.
-    let inner =
-        shaping.filter(|s| s.to_inner).map(|_| crate::model3d::shaping::outer_and_inner(&c.paths)).filter(|(_, inner)| !inner.is_empty());
+    let inner = shaping.filter(|s| s.to_inner).map(|_| crate::shaping::outer_and_inner(&c.paths)).filter(|(_, inner)| !inner.is_empty());
     let up: Option<Vec<f32>> = inner.as_ref().map(|(outer, inner)| {
         let to_edge = inside_distance(&raster_mask(outer, nx, ny, grid.cell), nx, ny, grid.cell);
         let beyond: Vec<bool> = raster_mask(inner, nx, ny, grid.cell).iter().map(|m| !m).collect();

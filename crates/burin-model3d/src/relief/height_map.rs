@@ -17,7 +17,7 @@ pub struct HeightMap {
 
 impl HeightMap {
     /// From 0 to 1 at a place on the job; `None` where there is nothing.
-    pub(in crate::model3d) fn value(&self, x: f64, y: f64) -> Option<f32> {
+    pub(crate) fn value(&self, x: f64, y: f64) -> Option<f32> {
         let per_cell = self.width / self.w as f64;
         let (u, v) = ((x - self.at[0]) / per_cell, (y - self.at[1]) / per_cell);
         if u < 0.0 || v < 0.0 || u >= self.w as f64 || v >= self.h as f64 {

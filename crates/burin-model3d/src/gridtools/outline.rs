@@ -1,6 +1,6 @@
 //! A grid of heights turned into a component's surface, the outline of where it stands, or a section along a line.
 
-use crate::model3d::relief::{Grid, HeightMap};
+use crate::relief::{Grid, HeightMap};
 use burin_geometry::geom::{Field, Path, P};
 use std::sync::Arc;
 

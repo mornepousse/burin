@@ -1,7 +1,7 @@
 //! A component used as the cross section carried along a rail.
 
 use super::ExtrudeForm;
-use crate::model3d::relief::Grid;
+use crate::relief::Grid;
 
 /// A component used as the cross section: its heights, and the box they stand in. Its length runs
 /// along the rail and its width across it.

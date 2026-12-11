@@ -1,6 +1,6 @@
 //! Draft added to a model's walls.
 
-use crate::model3d::relief::Grid;
+use crate::relief::Grid;
 
 /// The largest draft angle worked out.
 pub const DRAFT_MOST: f64 = 65.0;

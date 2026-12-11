@@ -111,7 +111,7 @@ impl Nesting<'_> {
         self.doc.vectors.translate(ids, dx, dy);
         let (comps, others) = self.company.of(ids);
         for c in comps {
-            crate::model3d::clip3d::shift_component(&mut self.doc.components[c], [dx, dy]);
+            burin_model3d::clip3d::shift_component(&mut self.doc.components[c], [dx, dy]);
             self.model_changed = true;
         }
         let (ox, oy) = if self.doc.job.flip_around_y { (-dx, dy) } else { (dx, -dy) };

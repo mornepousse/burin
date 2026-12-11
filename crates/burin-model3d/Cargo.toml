@@ -1,0 +1,17 @@
+[package]
+name = "burin-model3d"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+burin-base.workspace = true
+burin-geometry.workspace = true
+i_overlay.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+# Cutting flat faces with holes into triangles, for the carved pieces' STL, keeping every edge.
+spade = "2"
+
+[lints]
+workspace = true

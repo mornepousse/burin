@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::cam::toolpath::{blank_op, default_tools, generate, JobSize, Machine, Op, OpKind};
-use crate::model3d::relief::ToolKind;
+use burin_model3d::relief::ToolKind;
 
 const MACHINE: Machine = Machine::new(5.0, [0.0, 0.0, 20.0], 2.0);
 const JOB: JobSize = JobSize::new(300.0, 300.0, 18.0);

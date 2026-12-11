@@ -1,9 +1,9 @@
 //! Reading a 3MF model, what today's CAD programs and slicers save: the objects put on its
 //! build plate, as triangles in millimetres.
 
-use crate::model3d::mesh::Triangle;
 use archive::Archive;
 use burin_base::i18n::tr;
+use burin_model3d::mesh::Triangle;
 use roxmltree::{Document, Node};
 use std::collections::HashMap;
 

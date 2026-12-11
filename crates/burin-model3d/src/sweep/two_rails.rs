@@ -2,7 +2,7 @@
 
 use super::sections::{blended, profile_height, scale_to_height, section_profile, sections_at, Section};
 use super::{Rail, SweepForm};
-use crate::model3d::relief::Grid;
+use crate::relief::Grid;
 use burin_geometry::geom::{Path, P};
 
 /// The cross sections hung between the two rails at one share of their lengths: the two ends,
@@ -112,7 +112,7 @@ fn close_gaps(g: &mut Grid) {
 /// sweep reaches along it, `heights` at each station.
 fn fill_centre(g: &mut Grid, inner: &Path, heights: &[f64]) {
     let level = (heights.iter().sum::<f64>() / heights.len().max(1) as f64).max(0.0) as f32;
-    let mask = crate::model3d::relief::raster_mask(std::slice::from_ref(inner), g.nx, g.ny, g.cell);
+    let mask = crate::relief::raster_mask(std::slice::from_ref(inner), g.nx, g.ny, g.cell);
     for (h, inside) in g.data.iter_mut().zip(mask) {
         if inside && *h < level {
             *h = level;

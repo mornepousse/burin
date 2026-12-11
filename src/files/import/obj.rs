@@ -1,6 +1,6 @@
 //! 3D models in OBJ files.
 
-use crate::model3d::mesh::Triangle;
+use burin_model3d::mesh::Triangle;
 
 /// The triangles of an OBJ file; a face with more corners is cut into triangles from its first.
 pub fn parse_obj(text: &str) -> Vec<Triangle> {

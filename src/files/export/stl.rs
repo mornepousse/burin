@@ -1,6 +1,6 @@
 //! The 3D model as a solid in an STL file.
 
-use crate::model3d::relief::Grid;
+use burin_model3d::relief::Grid;
 
 /// A triangle of a solid's surface: its three corners.
 type Triangle = [[f32; 3]; 3];

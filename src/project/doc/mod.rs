@@ -1,7 +1,6 @@
 //! `Doc`: the project, all that its file holds.
 
 use crate::cam::toolpath::{default_tools, Machine, Tool};
-use crate::model3d::relief::Component;
 use crate::project::constraints::Constraint;
 use crate::project::pictures::BitmapRef;
 use crate::project::shapes::{Pieces, PiecesMut, ShapeGroupsMut, Shapes};
@@ -10,6 +9,7 @@ use crate::project::{
     is_zero, Fillets, Guide, Job, Layer, Model, NextId, Prim, ShapeSums, Sheets, SheetsMut, Side, Sight, Variables, Vector,
 };
 use burin_geometry::geom::Path;
+use burin_model3d::relief::Component;
 use serde::{Deserialize, Serialize};
 
 mod convert;
@@ -34,7 +34,7 @@ pub struct Doc {
     pub components: Vec<Component>,
     /// The levels of the 3D model; none while it's all on one.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub levels: Vec<crate::model3d::levels::ModelLevel>,
+    pub levels: Vec<burin_model3d::levels::ModelLevel>,
     /// The one new components go on.
     #[serde(default)]
     pub active_level: u64,

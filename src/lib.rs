@@ -8,7 +8,6 @@
 #[macro_use]
 extern crate burin_base;
 
-pub mod model3d;
 // Machining.
 pub mod cam;
 pub mod files;

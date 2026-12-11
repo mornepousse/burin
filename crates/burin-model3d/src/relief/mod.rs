@@ -13,7 +13,7 @@ mod tests;
 mod tool_surface;
 mod types;
 
-pub(in crate::model3d) use combined::Combined;
+pub(crate) use combined::Combined;
 pub use component::{component_height, Component};
 pub use cut_index::{CutIndex, CutMove};
 pub use cutter::Cutter;
@@ -21,7 +21,7 @@ pub use distances::raster_mask;
 pub use grid::Grid;
 pub use height_map::HeightMap;
 pub use sim::Sim;
-pub(crate) use tool_surface::tool_surface;
+pub use tool_surface::tool_surface;
 pub use types::{Combine, Profile, ToolKind};
 
 /// Job units, single precision: a length, a distance or a change of place below this is none, so nothing is divided by it.
