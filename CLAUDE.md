@@ -61,7 +61,8 @@ states are in the `SCREENS` table (src/ui/states/mod.rs), each with a function o
   egui. A new method goes on that object and is handed what else it needs (`&Work`,
   `&mut WindowLayout`…), two other objects at most; one that needs more goes on `App`. No object keeps
   another, there is no struct that holds them all to be passed around, and `App` has no
-  forwarders: the few that tests need are in src/ui/app/for_tests.rs. What only reads or changes the project (`Doc`,
+  forwarders: those that tests need are in src/ui/app/for_tests/. src/ui/app/size_tests.rs fails when
+  `App` or an object grows past its number of fields or methods. What only reads or changes the project (`Doc`,
   its shapes, its rules) goes in burin-project, on the type it is about; the `App` method keeps
   the selection, the step of undo and what is said.
 - Structure changes (moving, splitting, renaming) change no behaviour: same windows, same

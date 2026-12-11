@@ -93,8 +93,8 @@ its subject is toolpaths or the 3D model. The program imports the core's modules
 | `Clipboard` | `clipboard` | Copy and paste |
 | `ShapeForms` | `shape_forms` | What the forms that make and change shapes remember |
 | `ShapeWindows` | `shape_windows` | The windows about shapes: codes, plates, variables, spelling, clipart… |
-| `Model3d` | `model3d` | The 3D view, shaping and sculpting, the preview of the carving |
-| `Machining` | `machining` | The panel on the right, tools, machines, file formats, working toolpaths out |
+| `Model3d` | `model3d` | Shaping and sculpting the model; in `view` (`View3d`), the 3D view itself and the preview of the carving |
+| `Machining` | `machining` | The panel on the right, tools, working toolpaths out; in `machine_files` (`MachineFiles`), the machines, the file formats and what is chosen for the files |
 | `ProjectFiles` | `files` | Recent projects, templates, recovery, backups, importing, printing |
 | `HelpAndKeys` | `help` | Keys, preferences, the command search, help, reports |
 | `WindowLayout` | `layout` | Which screen, workspace, panels and views show |
@@ -113,8 +113,17 @@ self.drawing.start_xform(&self.work, &mut self.layout, kind);
 The signature says what it can change: `&Work` is read, `&mut WindowLayout` is changed, nothing else
 is touched. No object holds another. `Work` is handed nearly everywhere, so it knows no window and
 its fields are kept to a list by a test. What needs three other objects or more stays on `App`: the
-frame, the menus, the keys, undo, opening and closing a project. Most methods are still on `App`,
-and move as their subject is worked on.
+frame, the panels and menus, the keys, undo, opening and closing a project.
+
+When only the end of a piece of work concerns another object, the method returns what happened and
+`App` acts on it, rather than taking that object along: working toolpaths out returns a `WorkedOut`
+(`ui/toolpaths/recalc/`), and `App::show_worked_out` shows the 3D view for a new toolpath.
+
+Where to look for a method: in the folder of its subject, not in `src/ui/app/`, which only has the
+fields and the few methods about the object as a whole. A file may have an `impl DrawingBoard` and
+an `impl App`, when a window needs both. `src/ui/app/size_tests.rs` counts the fields and methods of
+`App` and of every object, and fails past an agreed number: an object that reaches it is about two
+subjects, and one of them becomes an object inside it.
 
 ## Where the tests are
 
@@ -127,7 +136,8 @@ and move as their subject is worked on.
   numbers: none may stop Burin.
 - `src/ui/app_tests.rs` tests the program's state without clicking, and opens the sample
   project of every released version (`testdata/`).
-- `src/ui/app/for_tests.rs` has the few calls tests make on `App` that the program makes on its parts.
+- `src/ui/app/for_tests/` has the calls tests make on `App` that the program makes on its objects: a
+  test reaches `App` through its harness, one part at a time, so it can't hand one part to another.
 - `src/ui/ui_tests/` clicks and drags in the real interface, one folder per subject;
   `src/ui/monkey/` does random things and checks that Burin never falls over.
 
@@ -138,8 +148,13 @@ and move as their subject is worked on.
 2. Give it a state struct of its own in a new file under `src/ui/` (in its subject's folder when
    there is one), named in that folder's `mod.rs`, and one field in the object of `App` it belongs to
    (a form or tool of the drawing in `DrawingBoard`, something about cutting in `Machining`…).
-3. Draw its panel there, through `tr`, with a French wording in `lang/fr.po` for every text and a picture for
-   every choice (`icons/`).
-4. Start its menu entry in `menus/`, and its action in `keys/` so that Ctrl+K finds it.
-5. Test it by clicking, in `src/ui/ui_tests/`.
-6. Add a line to [CHANGELOG.md](CHANGELOG.md) under "Unreleased".
+   What touches only that state is a method of the state struct, and its fields stay private.
+3. Write its methods in the same file, on that object (`impl DrawingBoard { … }`), handed at the most
+   two others: `work: &mut Work` to change the project, `&Work` to read it. Only what needs more
+   goes in an `impl App`.
+4. Draw its panel there, through `tr`, with a French wording in `lang/fr.po` for every text and a picture for
+   every choice (`icons/`). A window of its own is one line in `dialog_windows`
+   (`src/ui/mod.rs`); a form of the left panel is a `LeftForm`, one of the right panel a `RightMode`.
+5. Start its menu entry in `menus/`, and its action in `keys/` so that Ctrl+K finds it.
+6. Test it by clicking, in `src/ui/ui_tests/`.
+7. Add a line to [CHANGELOG.md](CHANGELOG.md) under "Unreleased".

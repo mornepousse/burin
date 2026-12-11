@@ -5,12 +5,6 @@
 pub(super) use crate::ui::app_state::*;
 pub(super) use crate::ui::form_types::*;
 pub(super) use crate::ui::settings_io::*;
-// Nothing names these through `crate::ui::app` in the program today (the tests do); they stay so that
-// every path that once worked still does.
-#[allow(unused_imports)]
-pub(super) use crate::ui::drawing::selection_edit::*;
-#[allow(unused_imports)]
-pub(super) use crate::ui::files::project_io::*;
 
 pub(super) use clipboard::Clipboard;
 pub(super) use drawing_board::DrawingBoard;
@@ -40,6 +34,8 @@ mod project_files;
 mod selection;
 mod shape_forms;
 mod shape_windows;
+#[cfg(test)]
+mod size_tests;
 mod view3d;
 mod window_layout;
 mod work;
