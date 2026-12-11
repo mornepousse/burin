@@ -1,25 +1,13 @@
 //! What the checks look at in the codes a toolpath cuts: whether they will be read.
 
 use super::{Finding, Level};
+use crate::cam::codes::CodeRemark;
 use crate::cam::toolpath::OpKind;
-use crate::codes::CodeRemark;
 use crate::model3d::relief::ToolKind;
 use crate::project::{Doc, Toolpath, Units, Vector};
-use crate::ui::app::*;
-
-impl App {
-    /// Says what would spoil a code cut by the toolpath just calculated.
-    pub(in crate::ui::toolpaths) fn warn_of_codes(&mut self) {
-        let Some(tp) = self.selected_tp.and_then(|i| self.doc.toolpaths.get(i)) else { return };
-        let spoilt = check_codes(&self.doc, tp).into_iter().find(|found| found.level == Level::Danger);
-        if let Some(found) = spoilt.filter(|_| self.message.is_none()) {
-            self.message = Some(found.text);
-        }
-    }
-}
 
 /// Everything worth saying about the codes a toolpath cuts, once each.
-pub(crate) fn check_codes(doc: &Doc, tp: &Toolpath) -> Vec<Finding> {
+pub fn check_codes(doc: &Doc, tp: &Toolpath) -> Vec<Finding> {
     let mut remarks = Vec::new();
     for v in doc.vectors.iter().filter(|v| tp.op.source.contains(&v.id)) {
         each_code(v, &mut |m| {

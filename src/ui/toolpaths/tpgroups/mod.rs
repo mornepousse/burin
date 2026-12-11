@@ -3,15 +3,10 @@
 //! list, which is also the order they are cut in.
 
 use crate::i18n::tr;
-use crate::project::Toolpath;
 use crate::ui::app::*;
 
 mod header;
 mod optimized;
-mod route;
-
-#[cfg(test)]
-pub(crate) use route::route;
 
 /// Where a toolpath dragged in the list was dropped.
 #[derive(Clone, Debug, PartialEq)]
@@ -44,7 +39,7 @@ impl App {
                 let group = self.doc.toolpaths[target].group.clone();
                 // Among a group's toolpaths only one with the group's tool can go.
                 if let Some(g) = &group {
-                    if !self.fits_group(src, g) {
+                    if !self.doc.fits_group(src, g) {
                         self.refuse_group(src, g);
                         return;
                     }
@@ -72,67 +67,17 @@ impl App {
         self.reset_preview();
     }
 
-    /// The groups of the toolpaths on the side being worked on, in list order.
-    fn toolpath_groups(&self) -> Vec<String> {
-        let mut out: Vec<String> = Vec::new();
-        for t in self.doc.toolpaths.iter().filter(|t| self.doc.toolpath_on_side(t)) {
-            if let Some(g) = &t.group {
-                if !out.contains(g) {
-                    out.push(g.clone());
-                }
-            }
-        }
-        out
-    }
-
-    /// The first free group name, stopping at 99.
-    fn next_group_name(&self) -> String {
-        let named = |n: u32| tf!("Group {}", n);
-        (1..100)
-            .map(named)
-            .find(|name| !self.doc.toolpaths.iter().any(|t| t.group.as_deref() == Some(name.as_str())))
-            .unwrap_or_else(|| named(99))
-    }
-
     /// Brings each group's toolpaths together, where its first one is, keeping their order.
     pub(super) fn tidy_toolpath_groups(&mut self) {
         let selected = self.selected_tp.map(|i| self.doc.toolpaths[i].op.name.clone());
-        let list = std::mem::take(&mut self.doc.toolpaths);
-        let mut out: Vec<Toolpath> = Vec::with_capacity(list.len());
-        let mut done: Vec<(String, u8, u8)> = Vec::new();
-        for (i, t) in list.iter().enumerate() {
-            match &t.group {
-                None => out.push(t.clone()),
-                Some(g) => {
-                    // Groups belong to a sheet and side: the same name elsewhere is another group.
-                    let key = (g.clone(), t.sheet, t.face);
-                    if done.contains(&key) {
-                        continue;
-                    }
-                    out.extend(list[i..].iter().filter(|u| u.group.as_ref() == Some(g) && u.sheet == t.sheet && u.face == t.face).cloned());
-                    done.push(key);
-                }
-            }
-        }
-        self.doc.toolpaths = out;
+        self.doc.tidy_toolpath_groups();
         if let Some(name) = selected {
             self.selected_tp = self.doc.toolpaths.iter().position(|t| t.op.name == name).or(self.selected_tp);
         }
     }
 
-    /// The tool of a group: its first toolpath's (but `leaving`'s, which is on its way out).
-    fn group_tool(&self, name: &str, leaving: Option<usize>) -> Option<crate::cam::toolpath::Tool> {
-        self.group_members(name).into_iter().find(|i| Some(*i) != leaving).map(|i| self.doc.toolpaths[i].op.tool.clone())
-    }
-
-    /// Whether toolpath `i` can go in group `name`: a group's toolpaths all use the same tool.
-    pub(crate) fn fits_group(&self, i: usize, name: &str) -> bool {
-        let Some(t) = self.doc.toolpaths.get(i) else { return false };
-        self.group_tool(name, Some(i)).is_none_or(|tool| tool.same_cutter(&t.op.tool))
-    }
-
     fn refuse_group(&mut self, i: usize, name: &str) {
-        let tool = self.group_tool(name, Some(i)).map(|t| t.name).unwrap_or_default();
+        let tool = self.doc.group_tool(name, Some(i)).map(|t| t.name).unwrap_or_default();
         let own = self.doc.toolpaths.get(i).map(|t| t.op.tool.name.clone()).unwrap_or_default();
         self.status = tf!(
             "{} uses {}, and the toolpaths of {} use {}: a group holds toolpaths with the same tool only.",
@@ -141,13 +86,6 @@ impl App {
             name,
             tool
         );
-    }
-
-    /// Whether the visible toolpaths of this side all use the same tool, so they can be grouped.
-    pub(crate) fn visible_share_a_tool(&self) -> bool {
-        let mut tools = self.doc.toolpaths.iter().filter(|t| t.visible && self.doc.toolpath_on_side(t)).map(|t| &t.op.tool);
-        let Some(first) = tools.next() else { return false };
-        tools.all(|t| first.same_cutter(t))
     }
 
     /// Puts the visible toolpaths of this side in a new group.
@@ -159,7 +97,7 @@ impl App {
             self.status = tr("No visible toolpaths!").into();
             return;
         }
-        if !self.visible_share_a_tool() {
+        if !self.doc.visible_share_a_tool() {
             let mut tools: Vec<String> = Vec::new();
             for i in &chosen {
                 let name = self.doc.toolpaths[*i].op.tool.name.clone();
@@ -171,7 +109,7 @@ impl App {
             return;
         }
         self.checkpoint();
-        let name = self.next_group_name();
+        let name = self.doc.next_toolpath_group_name();
         for i in &chosen {
             self.doc.toolpaths[*i].group = Some(name.clone());
         }
@@ -185,55 +123,27 @@ impl App {
             return;
         }
         if let Some(g) = &name {
-            if !self.fits_group(i, g) {
+            if !self.doc.fits_group(i, g) {
                 self.refuse_group(i, g);
                 return;
             }
         }
         self.checkpoint();
-        let name = name.unwrap_or_else(|| self.next_group_name());
-        let mut t = self.doc.toolpaths.remove(i);
-        t.group = Some(name.clone());
-        let (sheet, face) = (t.sheet, t.face);
-        let after = self
-            .doc
-            .toolpaths
-            .iter()
-            .rposition(|u| u.group.as_ref() == Some(&name) && u.sheet == sheet && u.face == face)
-            .map_or(i.min(self.doc.toolpaths.len()), |k| k + 1);
-        self.doc.toolpaths.insert(after, t);
-        self.selected_tp = Some(after);
+        self.selected_tp = Some(self.doc.put_in_group(i, name));
     }
 
     /// Takes toolpath `i` out of its group, just after the group.
     pub(crate) fn take_out_of_group(&mut self, i: usize) {
-        let Some(name) = self.doc.toolpaths.get(i).and_then(|t| t.group.clone()) else { return };
+        if self.doc.toolpaths.get(i).is_none_or(|t| t.group.is_none()) {
+            return;
+        }
         self.checkpoint();
-        let mut t = self.doc.toolpaths.remove(i);
-        t.group = None;
-        let (sheet, face) = (t.sheet, t.face);
-        let after = self
-            .doc
-            .toolpaths
-            .iter()
-            .rposition(|u| u.group.as_ref() == Some(&name) && u.sheet == sheet && u.face == face)
-            .map_or(i.min(self.doc.toolpaths.len()), |k| k + 1);
-        self.doc.toolpaths.insert(after, t);
-        self.selected_tp = Some(after);
-    }
-
-    fn group_members(&self, name: &str) -> Vec<usize> {
-        (0..self.doc.toolpaths.len())
-            .filter(|i| self.doc.toolpath_on_side(&self.doc.toolpaths[*i]) && self.doc.toolpaths[*i].group.as_deref() == Some(name))
-            .collect()
+        self.selected_tp = Some(self.doc.take_out_of_group(i));
     }
 
     pub(crate) fn ungroup_toolpaths(&mut self, name: &str) {
         self.checkpoint();
-        self.doc.optimized_groups.retain(|g| g != name);
-        for i in self.group_members(name) {
-            self.doc.toolpaths[i].group = None;
-        }
+        self.doc.ungroup_toolpaths(name);
     }
 
     pub(crate) fn rename_toolpath_group(&mut self, old: &str, new: &str) {
@@ -242,31 +152,22 @@ impl App {
             return;
         }
         // Renamed as another group, it joins it: only with the same tool.
-        if let (Some(a), Some(b)) = (self.group_tool(old, None), self.group_tool(new, None)) {
+        if let (Some(a), Some(b)) = (self.doc.group_tool(old, None), self.doc.group_tool(new, None)) {
             if !a.same_cutter(&b) {
                 self.status = tf!("{} already holds toolpaths with another tool: a group holds toolpaths with the same tool only.", new);
                 return;
             }
         }
         self.checkpoint();
-        // Joining a group already called that, it goes in with it.
-        for i in self.group_members(old) {
-            self.doc.toolpaths[i].group = Some(new.to_string());
-        }
+        self.doc.rename_toolpath_group(old, new);
         if let Some(f) = self.tp_list.folded.iter_mut().find(|f| *f == old) {
             *f = new.to_string();
-        }
-        if self.group_optimized(old) {
-            self.doc.optimized_groups.retain(|g| g != old);
-            if !self.group_optimized(new) {
-                self.doc.optimized_groups.push(new.to_string());
-            }
         }
         self.tidy_toolpath_groups();
     }
 
     pub(crate) fn delete_toolpath_group(&mut self, name: &str) {
-        let members = self.group_members(name);
+        let members = self.doc.toolpaths_in_group(name);
         if members.is_empty() {
             return;
         }

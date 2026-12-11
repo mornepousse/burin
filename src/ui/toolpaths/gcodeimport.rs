@@ -55,7 +55,7 @@ impl App {
         op.imported = true;
         let moves = Arc::new(moves);
         self.checkpoint();
-        let color = TOOLPATH_COLOURS[self.doc.toolpaths.len() % TOOLPATH_COLOURS.len()];
+        let color = self.doc.next_toolpath_colour();
         self.doc.toolpaths.push(Toolpath {
             group: None,
             op,

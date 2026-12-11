@@ -115,7 +115,7 @@ fn an_optimised_group_takes_the_nearest_cut_across_its_toolpaths() {
     assert_eq!(xs, [1.0, 2.0, 5.0, 8.0, 9.0], "{text}");
     // Renamed, the group stays optimised; ungrouped, it doesn't.
     h.state_mut().rename_toolpath_group("Parts", "Batch");
-    assert!(h.state().group_optimized("Batch") && !h.state().group_optimized("Parts"));
+    assert!(h.state().doc.group_optimized("Batch") && !h.state().doc.group_optimized("Parts"));
     h.state_mut().ungroup_toolpaths("Batch");
     assert!(h.state().doc.optimized_groups.is_empty());
 }
@@ -386,7 +386,7 @@ fn the_route_between_parts_is_short() {
             [100.0 + 50.0 * a.cos(), 100.0 + 50.0 * a.sin()]
         })
         .collect();
-    let order = crate::ui::toolpaths::tpgroups::route(&spots, &spots, [150.0, 100.0]);
+    let order = crate::project::toolpaths::route(&spots, &spots, [150.0, 100.0]);
     let mut seen = order.clone();
     seen.sort_unstable();
     assert_eq!(seen, (0..n).collect::<Vec<_>>());
@@ -416,7 +416,7 @@ fn only_toolpaths_with_the_same_tool_make_a_group() {
     h.state_mut().right = RightMode::List;
     h.run();
     // The visible toolpaths use two tools: the group button is off, and grouping says why.
-    assert!(!h.state().visible_share_a_tool());
+    assert!(!h.state().doc.visible_share_a_tool());
     h.state_mut().group_visible_toolpaths();
     assert!(h.state().doc.toolpaths.iter().all(|t| t.group.is_none()));
     assert!(h.state().message.as_deref().is_some_and(|m| m.contains("Wide bit")));
@@ -428,7 +428,7 @@ fn only_toolpaths_with_the_same_tool_make_a_group() {
     // The other tool's toolpath can't go in: not from its menu, not dropped on the group, not
     // dropped among its toolpaths.
     let other = h.state().doc.toolpaths.iter().position(|t| t.op.name == "V-carve").unwrap();
-    assert!(!h.state().fits_group(other, &g));
+    assert!(!h.state().doc.fits_group(other, &g));
     h.state_mut().put_in_group(other, Some(g.clone()));
     h.state_mut().drop_toolpath(other, crate::ui::toolpaths::tpgroups::TpDrop::Group(g.clone()));
     h.state_mut().drop_toolpath(other, crate::ui::toolpaths::tpgroups::TpDrop::Row { target: 0, after: true });

@@ -1,11 +1,10 @@
 //! Tests of the checks before sending to the machine.
 
 use super::file_follows::file_follows;
-use super::file_follows::strays;
-use super::one_toolpath::check_toolpath;
 use super::*;
 use crate::cam::toolpath::{self, OpKind};
 use crate::model3d::relief::ToolKind;
+use crate::project::toolpaths::strays;
 use crate::project::{Datum, Job, Toolpath, Units};
 use toolpath::Move;
 

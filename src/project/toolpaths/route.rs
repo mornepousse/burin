@@ -9,7 +9,7 @@ const IMPROVING_ROUNDS: usize = 6;
 /// The order to visit places that are entered at `starts` and left at `ends`, beginning from
 /// `from`, the travel between them as short as can be found: nearest first, then stretches turned
 /// round or moved elsewhere while that shortens it.
-pub(crate) fn route(starts: &[[f64; 2]], ends: &[[f64; 2]], from: [f64; 2]) -> Vec<usize> {
+pub fn route(starts: &[[f64; 2]], ends: &[[f64; 2]], from: [f64; 2]) -> Vec<usize> {
     let n = starts.len();
     let mut order = nearest_first(starts, ends, from);
     // Worth improving up to a few hundred places; past that nearest first is kept.
@@ -67,7 +67,7 @@ fn turn_stretches(order: &mut [usize], best: &mut f64, cost: &impl Fn(&[usize]) 
         for j in i + 1..n {
             order[i..=j].reverse();
             let c = cost(order);
-            if c + crate::geom::SAME < *best {
+            if c + crate::geometry::geom::SAME < *best {
                 *best = c;
                 better = true;
             } else {
@@ -97,7 +97,7 @@ fn move_stretches(order: &mut Vec<usize>, best: &mut f64, cost: &impl Fn(&[usize
                     tried.insert(at + k, p);
                 }
                 let c = cost(&tried);
-                if c + crate::geom::SAME < *best {
+                if c + crate::geometry::geom::SAME < *best {
                     *best = c;
                     *order = tried;
                     better = true;

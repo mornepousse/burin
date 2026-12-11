@@ -350,7 +350,7 @@ fn contours_behind_on_open_in_saved_jobs() {
         if app.open_project(&file).is_err() {
             continue;
         }
-        let late: Vec<String> = app.follow_tasks().into_iter().map(|(i, _)| app.doc.toolpaths[i].op.name.clone()).collect();
+        let late: Vec<String> = app.doc.follow_tasks().into_iter().map(|(i, _)| app.doc.toolpaths[i].op.name.clone()).collect();
         contours += app.doc.toolpaths.iter().filter(|t| matches!(t.op.kind, toolpath::OpKind::Profile) && !t.op.source.is_empty()).count();
         behind += late.len();
         if !late.is_empty() {

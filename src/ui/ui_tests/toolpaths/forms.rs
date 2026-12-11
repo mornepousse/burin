@@ -370,7 +370,7 @@ fn fast_moves_go_round_no_go_zones_and_cuts_inside_are_pointed_out() {
     h.state_mut().doc.no_go = vec![crate::geom::Path::closed(crate::geom::rect(start[..2].try_into().unwrap(), 0.2, 0.2, 0.0))];
     let found = crate::ui::toolpaths::checks::check_all(h.state(), None);
     assert!(
-        found.iter().any(|f| f.level == crate::ui::toolpaths::checks::Level::Danger && f.text.contains("no-go zone")),
+        found.iter().any(|f| f.level == crate::project::toolpaths::Level::Danger && f.text.contains("no-go zone")),
         "{:?}",
         found.iter().map(|f| &f.text).collect::<Vec<_>>()
     );

@@ -110,9 +110,9 @@ impl App {
                     f.layers = item.selector_layers.iter().filter_map(layer_at).collect();
                 }
             }
-            op.source = op.selector.as_ref().map_or(Vec::new(), |f| self.filter_ids(f, op.tool.dia));
+            op.source = op.selector.as_ref().map_or(Vec::new(), |f| self.doc.filter_ids(f, op.tool.dia));
             op.paths = op.source.iter().filter_map(|id| lines.get(id)).flatten().cloned().collect();
-            let color = TOOLPATH_COLOURS[self.doc.toolpaths.len() % TOOLPATH_COLOURS.len()];
+            let color = self.doc.next_toolpath_colour();
             self.doc.toolpaths.push(Toolpath {
                 group: None,
                 op,

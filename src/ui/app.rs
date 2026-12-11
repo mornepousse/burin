@@ -9,7 +9,6 @@ use std::path::PathBuf;
 pub(super) use crate::ui::app_state::*;
 pub(super) use crate::ui::form_types::*;
 pub(super) use crate::ui::settings_io::*;
-pub(super) use crate::ui::toolpaths::toolpath_ops::*;
 // Nothing names these through `crate::ui::app` in the program today (the tests do); they stay so that
 // every path that once worked still does.
 #[allow(unused_imports)]

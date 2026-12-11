@@ -136,7 +136,7 @@ mod tests {
                 "{which:?}: {:?}",
                 app.doc.toolpaths.iter().map(|t| (t.op.name.clone(), t.moves.len())).collect::<Vec<_>>()
             );
-            assert!(app.follow_tasks().is_empty(), "{which:?}: no toolpath is behind its shapes");
+            assert!(app.doc.follow_tasks().is_empty(), "{which:?}: no toolpath is behind its shapes");
             // Everything on the material.
             let (lo, hi) = geom::bbox(app.doc.vectors.iter().flat_map(|v| v.paths.iter())).unwrap();
             assert!(lo[0] >= 0.0 && lo[1] >= 0.0 && hi[0] <= app.doc.job.width && hi[1] <= app.doc.job.height, "{which:?}: {lo:?} {hi:?}");

@@ -1,64 +1,14 @@
 //! Making toolpaths: starting and editing an operation, calculating (in the background or at once), keeping the results, and the checks on what the machine file may hold.
 
-use crate::cam::toolpath::{self, blank_op, default_tools, Move, Op, OpKind, Tool};
-use crate::geom::Path;
-use crate::model3d::relief;
-use crate::project::{Doc, Toolpath, Units};
+use crate::cam::toolpath::{self, Move, Op, OpKind};
+use crate::project::toolpaths::clearing_ops;
+use crate::project::{Doc, Toolpath};
 use crate::ui::app::*;
 use std::sync::Arc;
 
-/// The colours new toolpaths take in turn in the 2D view, each as red, green, blue from 0 to 255.
-pub const TOOLPATH_COLOURS: [[u8; 3]; 6] = [[226, 92, 72], [72, 134, 226], [86, 176, 96], [226, 176, 62], [160, 96, 206], [62, 184, 190]];
-
 impl App {
     pub(crate) fn start_op(&mut self, kind: OpKind) {
-        let n = self.doc.toolpaths.iter().filter(|t| t.op.kind == kind).count() + 1;
-        let name = format!("{} {n}", kind.base_name());
-        let metric = self.doc.job.units == Units::Mm;
-        let wanted = match kind {
-            OpKind::VCarve | OpKind::Prism | OpKind::Chamfer | OpKind::Photo => relief::ToolKind::VBit,
-            OpKind::Engrave => relief::ToolKind::Engraving,
-            OpKind::Finish3D | OpKind::Texture | OpKind::Moulding | OpKind::Flute => relief::ToolKind::BallNose,
-            OpKind::Drill => relief::ToolKind::Drill,
-            _ => relief::ToolKind::EndMill,
-        };
-        let size = |t: &Tool| {
-            let inch = t.in_units(false).dia;
-            match kind {
-                OpKind::Profile | OpKind::Rough3D | OpKind::Drill | OpKind::VCarve | OpKind::Prism | OpKind::Photo => {
-                    (inch - 0.25).abs().min((inch - 1.25).abs() * if kind == OpKind::VCarve || kind == OpKind::Prism { 1.0 } else { 9.0 })
-                }
-                OpKind::Texture => (inch - 0.25).abs(),
-                _ => (inch - 0.125).abs(),
-            }
-        };
-        let tool = self
-            .doc
-            .tools
-            .iter()
-            .filter(|t| t.kind == wanted)
-            .min_by(|a, b| {
-                let score = |t: &Tool| size(t) + if t.metric == metric { 0.0 } else { 100.0 };
-                score(a).total_cmp(&score(b))
-            })
-            .or(self.doc.tools.first())
-            .map(|t| t.in_units(metric))
-            .unwrap_or_else(|| default_tools()[0].in_units(metric));
-        let depth = match kind {
-            OpKind::VCarve | OpKind::Flute => self.doc.job.thickness * 0.2,
-            OpKind::Engrave => 0.0,
-            // Grooves about 2 mm deep at the darkest: fine enough to draw a picture.
-            OpKind::Photo => {
-                if metric {
-                    2.0
-                } else {
-                    0.08
-                }
-            }
-            OpKind::Pocket => self.doc.job.thickness * 0.5,
-            _ => self.doc.job.thickness,
-        };
-        let mut op = blank_op(kind, name, tool, depth, Vec::new());
+        let mut op = self.doc.new_op(kind);
         if kind == OpKind::Photo {
             op.photo = self.photo_source(self.pictures.active);
             // With no picture placed, the 3D model is there to carve.
@@ -107,32 +57,6 @@ impl App {
         self.right_open = true;
     }
 
-    /// The shapes a path should use, in the order that matters to it.
-    pub(crate) fn op_paths(&self, op: &Op) -> Vec<Path> {
-        let cut_ids: Vec<u64> = self.cut_ids();
-        let by_click = || -> Vec<Path> {
-            cut_ids.iter().filter_map(|id| self.doc.vectors.iter().find(|v| v.id == *id)).flat_map(|v| v.paths.iter().cloned()).collect()
-        };
-        let by_drawing =
-            || -> Vec<Path> { self.doc.vectors.iter().filter(|v| cut_ids.contains(&v.id)).flat_map(|v| v.paths.iter().cloned()).collect() };
-        match op.kind {
-            OpKind::Rough3D | OpKind::Finish3D => match op.boundary {
-                toolpath::Boundary::Model => {
-                    self.doc.components.iter().filter(|c| self.doc.is_in_model(c)).flat_map(|c| c.paths.iter().cloned()).collect()
-                }
-                toolpath::Boundary::Selected => by_click(),
-                toolpath::Boundary::Material => Vec::new(),
-            },
-            _ if op.kind == OpKind::Moulding || op.order == toolpath::Order::AsDrawn => by_click(),
-            _ => by_drawing(),
-        }
-    }
-
-    /// The selected shapes that can be cut: construction geometry is left out.
-    pub(crate) fn cut_ids(&self) -> Vec<u64> {
-        self.selected.iter().copied().filter(|id| self.doc.vectors.iter().any(|v| v.id == *id && !v.construction)).collect()
-    }
-
     /// Calculates at once, for what has more to do right after it.
     pub(crate) fn calculate_op(&mut self) {
         self.start_calculate(false);
@@ -152,15 +76,15 @@ impl App {
         let (mut op, editing, tab) = (op.clone(), *editing, *tab);
         // Shapes chosen by filter are chosen afresh.
         if let Some(filter) = op.selector.clone() {
-            self.selected = self.filter_ids(&filter, op.tool.dia);
+            self.selected = self.doc.filter_ids(&filter, op.tool.dia);
         }
-        let paths = self.op_paths(&op);
+        let paths = self.doc.op_paths(&op, &self.selected);
         let model_based = op.kind.uses_model();
         if !paths.is_empty() || editing.is_none() || model_based {
             op.tab_spots = toolpath::carry_tabs(&op.paths, &paths, &op.tab_spots);
             op.paths = paths;
             // Remember which shapes these were, so the path can follow them when they change.
-            op.source = if model_based { Vec::new() } else { self.cut_ids() };
+            op.source = if model_based { Vec::new() } else { self.doc.cut_ids(&self.selected) };
         }
         let clear_ops = clearing_ops(&op, self.doc.job.thickness);
         let mut main = (*op).clone();
@@ -174,43 +98,7 @@ impl App {
     /// Puts newly calculated toolpaths in the list and shows them.
     pub(crate) fn keep_calculated(&mut self, results: Vec<(Op, Arc<Vec<Move>>)>, editing: Option<usize>) {
         self.checkpoint();
-        let mut index = editing.unwrap_or(self.doc.toolpaths.len());
-        if let Some(i) = editing {
-            let old = self.doc.toolpaths.remove(i);
-            // Its clearing toolpaths, just above it, are made again with it: the old ones go.
-            // Named in either language: the one shown now, or English from a file made in it.
-            let shown = tf!("{} [Clear]", old.op.name);
-            // "Name [Tool" in the language shown: the text up to the step's number.
-            let full = tf!("{} [Tool {}: {}]", old.op.name, 1, "\u{1}");
-            let tools = full.rfind(" 1").map_or(String::new(), |at| full[..at].to_string());
-            let prefixes =
-                [shown.trim_end_matches(']').to_string(), format!("{} [Clear", old.op.name), tools, format!("{} [Tool", old.op.name)];
-            let clearing = |name: &str| prefixes.iter().any(|p| name.starts_with(p.as_str()));
-            while index > 0 && clearing(&self.doc.toolpaths[index - 1].op.name) && self.doc.toolpaths[index - 1].sheet == old.sheet {
-                self.doc.toolpaths.remove(index - 1);
-                index -= 1;
-            }
-        }
-        for (o, moves) in results {
-            let n = self.doc.toolpaths.len();
-            let color = TOOLPATH_COLOURS[n % TOOLPATH_COLOURS.len()];
-            self.doc.toolpaths.insert(
-                index,
-                Toolpath {
-                    group: None,
-                    op: o,
-                    visible: true,
-                    color,
-                    moves,
-                    kept_moves: None,
-                    kept_steps: None,
-                    face: self.doc.active_face,
-                    sheet: self.doc.active_sheet,
-                },
-            );
-            index += 1;
-        }
-        self.selected_tp = Some(index - 1);
+        self.selected_tp = Some(self.doc.keep_calculated(results, editing));
         self.right = RightMode::Preview;
         self.view3d = self.auto_open_3d;
         self.status = crate::i18n::tr("Ready").into();
@@ -227,7 +115,7 @@ impl App {
         }
         self.stale.all = false;
         self.refresh_model();
-        let mut tasks = self.follow_tasks();
+        let mut tasks = self.doc.follow_tasks();
         let (mut unchanged, mut no_shapes) = (0, 0);
         // A toolpath is worked out with its own sheet's material: on a sheet whose material isn't
         // the one showing, it waits until its sheet is shown.
@@ -308,7 +196,7 @@ impl App {
                     .into(),
             );
         }
-        let behind: Vec<usize> = self.follow_tasks().into_iter().map(|(i, _)| i).collect();
+        let behind: Vec<usize> = self.doc.follow_tasks().into_iter().map(|(i, _)| i).collect();
         let (two, face) = (self.doc.job.two_sided, self.doc.active_face);
         let chosen = |i: usize, t: &Toolpath| only.map_or(t.visible && (!two || t.face == face), |o| o == i);
         let shapes = self.doc.current_paths();
@@ -400,43 +288,4 @@ impl App {
         }
         self.gcode_from(&chosen, file_name)
     }
-}
-
-/// The toolpaths that clear the area before a toolpath's own tool, one for each larger tool.
-fn clearing_ops(op: &toolpath::Op, thickness: f64) -> Vec<toolpath::Op> {
-    // Larger tools clear the area first, each in a path of its own: the largest wherever it
-    // reaches, each smaller one only where the one before it couldn't, and the toolpath's own
-    // tool last, only where the smallest of them couldn't.
-    let chain = if matches!(op.kind, OpKind::Pocket | OpKind::VCarve) || op.kind.uses_model() { op.clearing_chain() } else { Vec::new() };
-    // The clearing tool goes as deep as the carving does: the flat depth, held to the material.
-    let (flat, _) = toolpath::carve_limit(op, thickness);
-    chain
-        .iter()
-        .enumerate()
-        .map(|(k, tool)| {
-            let mut first = (*op).clone();
-            first.clearance_tool = None;
-            first.more_clearance.clear();
-            first.name = if op.kind.uses_model() {
-                tf!("{} [Tool {}: {}]", op.name, k + 1, tool.name)
-            } else if chain.len() == 1 {
-                tf!("{} [Clear: {}]", op.name, tool.name)
-            } else {
-                tf!("{} [Clear {}: {}]", op.name, k + 1, tool.name)
-            };
-            if op.kind == OpKind::VCarve {
-                let half = (op.tool.angle.to_radians() / 2.0).tan();
-                first.kind = OpKind::Pocket;
-                first.start_depth = op.start_depth;
-                first.cut_depth = op.start_depth + flat;
-                first.allowance = flat * half;
-            }
-            if k > 0 {
-                first.rest_only = true;
-                first.clearance_tool = Some(chain[k - 1].clone());
-            }
-            first.tool = tool.clone();
-            first
-        })
-        .collect()
 }

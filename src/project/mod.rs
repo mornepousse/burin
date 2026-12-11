@@ -16,6 +16,7 @@ pub mod pictures;
 mod prim;
 mod shape_formulas;
 mod toolpath;
+pub mod toolpaths;
 mod turned_box;
 mod units;
 mod variables_file;

@@ -122,38 +122,6 @@ impl App {
         changed
     }
 
-    /// The toolpaths whose shapes have changed, each with its settings and its shapes as they are now.
-    pub(crate) fn follow_tasks(&mut self) -> Vec<crate::ui::toolpaths::recalc::Task> {
-        // Shapes chosen by filter are chosen afresh, in case the drawing has changed.
-        let chosen: Vec<(usize, Vec<u64>)> = self
-            .doc
-            .toolpaths
-            .iter()
-            .enumerate()
-            .filter_map(|(i, t)| t.op.selector.as_ref().map(|f| (i, self.filter_ids(f, t.op.tool.dia))))
-            .collect();
-        for (i, ids) in chosen {
-            self.doc.toolpaths[i].op.source = ids;
-        }
-        let mut tasks = Vec::new();
-        let shapes = self.doc.current_paths();
-        for (i, tp) in self.doc.toolpaths.iter().enumerate() {
-            if tp.op.source.is_empty() || tp.op.merged || !self.doc.same_material(tp.sheet as usize) {
-                continue;
-            }
-            let paths: Vec<Path> = tp.op.source.iter().filter_map(|id| shapes.get(id)).flat_map(|lines| lines.iter().cloned()).collect();
-            if !paths.is_empty() && paths != tp.op.paths {
-                let mut op = tp.op.clone();
-                // Tabs put on the shapes go where the shapes went, at the same place along them,
-                // as a tab is kept as a piece of its shape and how far along it.
-                op.tab_spots = crate::cam::toolpath::carry_tabs(&tp.op.paths, &paths, &tp.op.tab_spots);
-                op.paths = paths;
-                tasks.push((i, op));
-            }
-        }
-        tasks
-    }
-
     /// Toolpaths stay as they are until Recalculate is pressed: this only notes which are out of date,
     /// once the change is over, and says so.
     pub(crate) fn note_changed_shapes(&mut self) {
@@ -185,7 +153,7 @@ impl App {
         }
         self.stale.shapes_print = Some(print);
         let before = self.stale.behind.len();
-        self.stale.behind = self.follow_tasks().into_iter().map(|(i, _)| i).collect();
+        self.stale.behind = self.doc.follow_tasks().into_iter().map(|(i, _)| i).collect();
         if self.stale.all {
             self.stale.behind = (0..self.doc.toolpaths.len()).collect();
         }

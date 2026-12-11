@@ -184,7 +184,7 @@ fn a_v_carve_wider_than_the_material_is_deep_stays_within_it_and_warns_of_nothin
     assert!(crate::cam::toolpath::deepest_cut_in(&tp.op, thick) <= thick + 1e-9);
     assert!(!h.state().message.as_deref().unwrap_or("").contains("cut through"), "{:?}", h.state().message);
     // Looked over, it says the material held it back.
-    let found = crate::ui::toolpaths::checks::check_toolpath(tp, &h.state().doc.job, &h.state().doc.machine_on_job());
+    let found = crate::project::toolpaths::check_toolpath(tp, &h.state().doc.job, &h.state().doc.machine_on_job());
     assert!(found.iter().any(|f| f.text.contains("not thick enough")), "{found:?}");
 }
 

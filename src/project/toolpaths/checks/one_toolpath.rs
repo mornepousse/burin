@@ -2,8 +2,8 @@
 
 use super::Finding;
 use super::Level;
+use crate::base::i18n::tr;
 use crate::cam::toolpath::{self, OpKind};
-use crate::i18n::tr;
 use crate::model3d::relief::ToolKind;
 use crate::project::{Job, Toolpath};
 
@@ -30,7 +30,7 @@ impl Said {
 }
 
 /// Everything worth saying about one toolpath. `top` is the material's top, where Z is 0.
-pub(crate) fn check_toolpath(tp: &Toolpath, job: &Job, machine: &toolpath::Machine) -> Vec<Finding> {
+pub fn check_toolpath(tp: &Toolpath, job: &Job, machine: &toolpath::Machine) -> Vec<Finding> {
     let mut said = Said { toolpath: tp.op.name.clone(), out: Vec::new() };
     let moves = toolpath::working_moves(&tp.moves);
 

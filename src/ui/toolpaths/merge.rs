@@ -32,21 +32,8 @@ pub(crate) struct MergeForm {
 }
 
 impl App {
-    /// The first free name, stopping at 99.
-    fn next_merged_name(&self) -> String {
-        let named = |n: u32| tf!("Merged Toolpath {}", n);
-        (1..100).map(named).find(|name| !self.doc.toolpaths.iter().any(|t| t.op.name == *name)).unwrap_or_else(|| named(99))
-    }
-
     pub(crate) fn open_merge_form(&mut self) {
-        self.tp_tools.merge = Some(MergeForm { name: self.next_merged_name(), problem: None });
-    }
-
-    /// The toolpaths that would be merged have different rates: only the first's are kept.
-    fn merge_rates_differ(&self) -> Option<String> {
-        let mut seen = self.doc.toolpaths.iter().filter(|t| t.visible && self.doc.toolpath_on_side(t)).map(|t| &t.op.tool);
-        let first = seen.next()?;
-        seen.any(|t| t.feed != first.feed || t.plunge != first.plunge || t.rpm != first.rpm).then(|| first.name.clone())
+        self.tp_tools.merge = Some(MergeForm { name: self.doc.next_merged_name(), problem: None });
     }
 
     /// Makes the merged toolpath, or says why it can't.
@@ -80,11 +67,11 @@ impl App {
             ));
         }
         let moves = self.merged_moves_of(&chosen, tool.metric);
-        let source = self.merged_sources(&chosen);
+        let source = self.doc.merged_sources(&chosen);
         let mut op = first.op;
         op.name = name.trim().to_string();
         if op.name.is_empty() {
-            op.name = self.next_merged_name();
+            op.name = self.doc.next_merged_name();
         }
         op.merged = true;
         op.selector = None;
@@ -112,20 +99,9 @@ impl App {
         Arc::new(toolpath::merged_moves(&lists, choices, c.by_part, self.doc.machine_on_job(), metric))
     }
 
-    /// The shapes the chosen toolpaths were made from, each once.
-    fn merged_sources(&self, chosen: &[usize]) -> Vec<u64> {
-        let mut source: Vec<u64> = Vec::new();
-        for id in chosen.iter().flat_map(|i| self.doc.toolpaths[*i].op.source.iter().copied()) {
-            if !source.contains(&id) {
-                source.push(id);
-            }
-        }
-        source
-    }
-
     /// The merged toolpath joins the list, selected, and the status says how many went in.
     fn add_merged_toolpath(&mut self, op: toolpath::Op, moves: Arc<Vec<toolpath::Move>>, merged: usize) {
-        let color = TOOLPATH_COLOURS[self.doc.toolpaths.len() % TOOLPATH_COLOURS.len()];
+        let color = self.doc.next_toolpath_colour();
         self.status = tf!("{} toolpaths merged into {}. They are now hidden, so the file won't cut them twice.", merged, op.name);
         self.doc.toolpaths.push(Toolpath {
             group: None,
@@ -146,7 +122,7 @@ impl App {
         let Some(mut form) = self.tp_tools.merge.take() else { return };
         let mut open = true;
         let mut merge = false;
-        let rates = self.merge_rates_differ();
+        let rates = self.doc.merge_rates_differ();
         dialog::tool_window(ctx, tr("Merge Visible Toolpaths"), "merge-toolpaths", &mut open).default_width(380.0).show(ctx, |ui| {
             ui.horizontal(|ui| {
                 ui.label(tr("Name"));

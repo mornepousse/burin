@@ -56,15 +56,6 @@ impl App {
         (lo[0] <= hi[0]).then_some((lo, hi))
     }
 
-    /// The first free name, stopping at 99.
-    fn next_array_name(&self) -> String {
-        let named = |n: u32| tf!("Toolpath Array {}", n);
-        (1..100)
-            .map(named)
-            .find(|name| !self.doc.toolpaths.iter().any(|t| t.op.name.starts_with(name.as_str())))
-            .unwrap_or_else(|| named(99))
-    }
-
     pub(crate) fn open_array_form(&mut self) {
         // A gap of a tenth of the part (10 mm at least, or half an inch) between copies to begin with.
         let least = if self.doc.job.units == Units::Mm { 10.0 } else { 0.5 };
@@ -80,7 +71,7 @@ impl App {
             x: round(x),
             y: round(y),
             fewer_tool_changes: true,
-            name: self.next_array_name(),
+            name: self.doc.next_array_name(),
             problem: None,
         });
     }
@@ -132,7 +123,7 @@ impl App {
         let (dx, dy) = (form.x, form.y);
         let (w, h) = self.array_box().map_or((0.0, 0.0), |(lo, hi)| (hi[0] - lo[0], hi[1] - lo[1]));
         let overlap = if form.gap { dx < 0.0 || dy < 0.0 } else { (form.columns > 1 && dx.abs() < w) || (form.rows > 1 && dy.abs() < h) };
-        let name = if form.name.trim().is_empty() { self.next_array_name() } else { form.name.trim().to_string() };
+        let name = if form.name.trim().is_empty() { self.doc.next_array_name() } else { form.name.trim().to_string() };
         let machine = self.doc.machine_on_job();
         let made = self.array_cuts(form, &sources, &offsets, &name);
         self.checkpoint();
@@ -210,7 +201,7 @@ impl App {
         op.name = title;
         op.merged = true;
         op.selector = None;
-        let color = TOOLPATH_COLOURS[self.doc.toolpaths.len() % TOOLPATH_COLOURS.len()];
+        let color = self.doc.next_toolpath_colour();
         self.doc.toolpaths.push(Toolpath {
             group: src.group.clone(),
             op,

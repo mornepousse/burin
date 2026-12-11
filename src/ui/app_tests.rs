@@ -319,10 +319,10 @@ mod tests {
         a.keep_calculated(vec![(op, Arc::new(vec![Move { p: [3.0, 3.0, 0.0], rapid: false, join: false }]))], None);
         a.selected = vec![one, two];
         a.group_selected();
-        assert!(a.follow_tasks().is_empty(), "nothing changed yet");
+        assert!(a.doc.follow_tasks().is_empty(), "nothing changed yet");
         assert_eq!(a.output_problem(None), None);
         a.translate_selected(1.0, 0.0);
-        let tasks = a.follow_tasks();
+        let tasks = a.doc.follow_tasks();
         assert_eq!(tasks.len(), 1, "it follows the shape inside");
         assert_eq!(tasks[0].1.paths.len(), 1, "that one only");
         // Going back into it selects the group that holds it.

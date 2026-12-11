@@ -8,40 +8,6 @@ use crate::ui::{bold, number, primary};
 use egui::{RichText, Ui};
 
 impl App {
-    /// Shapes that pass a set of filters, in drawing order.
-    pub(crate) fn filter_ids(&self, f: &VectorFilter, tool_dia: f64) -> Vec<u64> {
-        self.doc
-            .vectors
-            .iter()
-            .filter(|v| !v.construction)
-            .filter(|v| {
-                let layer_ok = if f.visible_layers { self.doc.shows(v) } else { f.layers.contains(&v.layer) };
-                if !layer_ok {
-                    return false;
-                }
-                let closed = v.paths.iter().all(|p| p.closed);
-                if !closed {
-                    return f.open;
-                }
-                if !f.closed {
-                    return false;
-                }
-                if !f.only_circles {
-                    return true;
-                }
-                let [only] = v.paths.as_slice() else { return false };
-                let Some((_, r)) = crate::geom::as_circle(only) else { return false };
-                let d = r * 2.0;
-                match f.circle_match {
-                    1 => (d - tool_dia).abs() <= f.tolerance,
-                    2 => (d - f.diameter).abs() <= f.tolerance,
-                    _ => true,
-                }
-            })
-            .map(|v| v.id)
-            .collect()
-    }
-
     pub(crate) fn open_selector(&mut self, op: &toolpath::Op) {
         let metric = self.doc.job.unit() == "mm";
         let mut f = op.selector.clone().unwrap_or_else(|| VectorFilter {
@@ -98,7 +64,7 @@ impl App {
         });
         // The selection follows the filters as they change, once there is one to follow.
         if f != before && (f.open || f.closed) {
-            self.selected = self.filter_ids(&f, tool_dia);
+            self.selected = self.doc.filter_ids(&f, tool_dia);
         }
         if close {
             if let RightMode::Op { op, .. } = &mut self.right {

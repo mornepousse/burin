@@ -3,36 +3,18 @@
 //! the person decides, once told.
 
 use crate::i18n::tr;
+use crate::project::toolpaths::{check_codes, check_toolpath, Finding, Level};
 use crate::ui::app::*;
 use file_follows::file_follows;
 
 mod checks_state;
-mod codes;
 mod file_follows;
-mod one_toolpath;
 mod resume_state;
 #[cfg(test)]
 mod tests;
 
 pub use checks_state::ChecksState;
-pub(crate) use codes::check_codes;
-pub(crate) use one_toolpath::check_toolpath;
 pub use resume_state::ResumeState;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum Level {
-    /// Likely to break a tool, ruin the work or hit something.
-    Danger,
-    /// Often meant, but worth a look.
-    Check,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Finding {
-    pub level: Level,
-    pub toolpath: String,
-    pub text: String,
-}
 
 /// The visible toolpaths, or the one chosen, the most serious first.
 pub(crate) fn check_all(app: &App, only: Option<usize>) -> Vec<Finding> {
@@ -76,4 +58,15 @@ pub(crate) fn check_all(app: &App, only: Option<usize>) -> Vec<Finding> {
     }
     out.sort_by_key(|f| f.level);
     out
+}
+
+impl App {
+    /// Says what would spoil a code cut by the toolpath just calculated.
+    pub(in crate::ui::toolpaths) fn warn_of_codes(&mut self) {
+        let Some(tp) = self.selected_tp.and_then(|i| self.doc.toolpaths.get(i)) else { return };
+        let spoilt = check_codes(&self.doc, tp).into_iter().find(|found| found.level == Level::Danger);
+        if let Some(found) = spoilt.filter(|_| self.message.is_none()) {
+            self.message = Some(found.text);
+        }
+    }
 }

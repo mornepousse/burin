@@ -68,22 +68,10 @@ impl App {
         })
     }
 
-    /// The toolpaths that would go through the material as it is now.
-    fn too_deep_toolpaths(&self, queue: &[usize]) -> Vec<(String, f64)> {
-        let (allowed, thickness) = (self.doc.job.deepest_allowed(), self.doc.job.thickness);
-        queue
-            .iter()
-            .filter_map(|i| self.doc.toolpaths.get(*i))
-            // What its settings say, or what its moves really do where the depth comes from the shape.
-            .map(|t| (t.op.name.clone(), toolpath::deepest_cut_in(&t.op, thickness).max(toolpath::deepest_move(&t.moves))))
-            .filter(|(_, d)| *d > allowed + crate::geom::SAME)
-            .collect()
-    }
-
     /// Says so when any of these toolpaths goes through the material. Often that is wanted, to be
     /// sure a part comes free, so it only warns: what is under the material has to be able to take it.
     pub(crate) fn warn_if_too_deep(&mut self, queue: &[usize]) {
-        let deep = self.too_deep_toolpaths(queue);
+        let deep = self.doc.too_deep_toolpaths(queue);
         if deep.is_empty() {
             return;
         }

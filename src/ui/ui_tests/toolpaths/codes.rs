@@ -3,7 +3,7 @@
 use super::*;
 use crate::codes::{Code, CodeKind, CodeRemark};
 use crate::model3d::relief::ToolKind;
-use crate::ui::toolpaths::checks::{check_codes, Level};
+use crate::project::toolpaths::{check_codes, Level};
 
 /// A code 42 mm wide (a QR code of 21 squares and 8 of empty room), chosen: squares of 1.45 mm.
 fn job_with(text: &str) -> App {

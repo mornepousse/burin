@@ -267,14 +267,14 @@ fn changing_the_unit_leaves_toolpaths_with_their_shapes() {
     app.selected = vec![id];
     app.start_op(crate::cam::toolpath::OpKind::Profile);
     app.calculate_op();
-    assert!(app.follow_tasks().is_empty());
+    assert!(app.doc.follow_tasks().is_empty());
     for units in [Units::Mm, Units::Inches, Units::Mm] {
         app.doc.set_units(units);
-        assert!(app.follow_tasks().is_empty(), "nothing was changed by {units:?}");
+        assert!(app.doc.follow_tasks().is_empty(), "nothing was changed by {units:?}");
     }
     // One that was behind still is.
     app.doc.vectors.iter_mut().find(|v| v.id == id).unwrap().place(&|p| [p[0] + 10.0, p[1]]);
-    assert_eq!(app.follow_tasks().len(), 1);
+    assert_eq!(app.doc.follow_tasks().len(), 1);
     app.doc.set_units(Units::Inches);
-    assert_eq!(app.follow_tasks().len(), 1);
+    assert_eq!(app.doc.follow_tasks().len(), 1);
 }

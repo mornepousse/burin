@@ -44,7 +44,7 @@ impl App {
             return;
         }
         if !self.checks.accepted
-            && crate::ui::toolpaths::checks::check_all(self, None).iter().any(|f| f.level == crate::ui::toolpaths::checks::Level::Danger)
+            && crate::ui::toolpaths::checks::check_all(self, None).iter().any(|f| f.level == crate::project::toolpaths::Level::Danger)
         {
             let wording = crate::i18n::tr(
                 "Check Before Cutting found something dangerous in these toolpaths: look at \
@@ -124,7 +124,7 @@ impl App {
             return;
         }
         if !self.checks.accepted
-            && crate::ui::toolpaths::checks::check_all(self, only).iter().any(|f| f.level == crate::ui::toolpaths::checks::Level::Danger)
+            && crate::ui::toolpaths::checks::check_all(self, only).iter().any(|f| f.level == crate::project::toolpaths::Level::Danger)
         {
             self.checks.for_save = Some(only);
             self.checks.open = true;
