@@ -58,7 +58,7 @@ impl App {
             response.ctx.set_cursor_icon(icons[(way / 45.0).round() as usize % 4]);
         } else if self.rotate_handles().iter().any(|h| (*h - p).length() < 7.0) {
             response.ctx.set_cursor_icon(egui::CursorIcon::Alias);
-        } else if !self.rotate_handles().is_empty() && self.rotation_centre().is_some_and(|c| (self.to_screen(c) - p).length() < 7.0) {
+        } else if !self.rotate_handles().is_empty() && self.work.rotation_centre().is_some_and(|c| (self.to_screen(c) - p).length() < 7.0) {
             response.ctx.set_cursor_icon(egui::CursorIcon::Crosshair);
         } else if let Some((_, gap)) = self.text_gap_under(p) {
             // Between letters or lines of the chosen text: a click there moves them.
@@ -117,7 +117,7 @@ impl App {
                 let shown = self.work.selection.handles_on.as_deref() == Some(self.work.selection.shapes.as_slice());
                 self.work.selection.handles_on = (!shown).then(|| self.work.selection.shapes.clone());
                 if !self.work.selection.keep_rotate_centre {
-                    self.set_rotation_centre(None);
+                    self.work.selection.set_rotation_centre(None);
                 }
             }
             (Some(id), false) => {
@@ -139,16 +139,16 @@ impl App {
         let handle = self.handle_points().into_iter().enumerate().find(|(_, h)| (self.to_screen(h.place) + h.out - p).length() < 7.0);
         if let Some((index, BoxHandle { start, anchor, out, .. })) = handle {
             self.work.checkpoint();
-            let orig = self.chosen_vectors().cloned().collect();
+            let orig = self.work.chosen_vectors().cloned().collect();
             let (middle, angle) = self.turned_box().map_or((anchor, 0.0), |b| (b.middle(), b.angle));
             // The first four handles are the corners.
             self.drawing.view2d.drag = Drag::Scale { anchor, middle, start, corner: index < 4, out, angle, orig };
-        } else if let (Some(centre), true) = (self.rotation_centre(), self.rotate_handles().iter().any(|h| (*h - p).length() < 7.0)) {
+        } else if let (Some(centre), true) = (self.work.rotation_centre(), self.rotate_handles().iter().any(|h| (*h - p).length() < 7.0)) {
             self.work.checkpoint();
-            let moving = self.moving_ids();
+            let moving = self.work.moving_ids();
             let orig = self.work.doc.vectors.iter().filter(|v| moving.contains(&v.id)).cloned().collect();
             self.drawing.view2d.drag = Drag::Rotate { centre, start: self.to_world(p), orig };
-        } else if !self.rotate_handles().is_empty() && self.rotation_centre().is_some_and(|c| (self.to_screen(c) - p).length() < 7.0) {
+        } else if !self.rotate_handles().is_empty() && self.work.rotation_centre().is_some_and(|c| (self.to_screen(c) - p).length() < 7.0) {
             self.drawing.view2d.drag = Drag::RotateCentre;
         } else {
             self.press_off_the_handles(p);
@@ -196,7 +196,7 @@ impl App {
                 if let Some(said) = caught {
                     self.work.notices.status = said;
                 }
-                self.translate_selected(delta[0] - applied[0], delta[1] - applied[1]);
+                self.work.translate_selected(delta[0] - applied[0], delta[1] - applied[1]);
                 self.drawing.view2d.drag = Drag::Move { last: [start[0] + delta[0], start[1] + delta[1]], start };
             }
             Drag::Scale { anchor, middle, start, corner, out, angle, orig } => {
@@ -220,7 +220,7 @@ impl App {
             }
             Drag::RotateCentre => {
                 let at = self.snapped(self.to_world(p));
-                self.set_rotation_centre(Some(at));
+                self.work.selection.set_rotation_centre(Some(at));
             }
             _ => {}
         }
@@ -233,7 +233,7 @@ impl App {
     /// `applied` is how far it has gone already.
     /// Also what caught: which point of the selection on what ("Centre on Point").
     fn move_snapped_saying(&self, wanted: P, applied: P) -> (P, Option<String>) {
-        let Some((lo, hi)) = self.moving_bbox() else { return (wanted, None) };
+        let Some((lo, hi)) = self.work.moving_bbox() else { return (wanted, None) };
         // The box where it was before the move.
         let (lo, hi) = ([lo[0] - applied[0], lo[1] - applied[1]], [hi[0] - applied[0], hi[1] - applied[1]]);
         let mid = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];

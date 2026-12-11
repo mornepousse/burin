@@ -54,7 +54,7 @@ impl App {
 
     /// The curve a selected open line draws.
     fn drawn_curve(&self) -> Option<Curve> {
-        self.chosen_vectors().flat_map(|v| &v.paths).find_map(Curve::drawn)
+        self.work.chosen_vectors().flat_map(|v| &v.paths).find_map(Curve::drawn)
     }
 
     /// The buttons that make a 3D shape at once, each with its own section across.

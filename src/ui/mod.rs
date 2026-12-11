@@ -293,10 +293,6 @@ impl App {
         }
     }
 
-    fn select_all(&mut self) {
-        self.work.selection.shapes = self.work.doc.vectors.iter().filter(|v| self.work.doc.sight().can_pick(v)).map(|v| v.id).collect();
-    }
-
     fn close_left_form(&mut self) {
         if !matches!(self.drawing.left, LeftForm::Job { .. }) {
             self.drawing.left = LeftForm::None;

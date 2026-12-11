@@ -38,7 +38,7 @@ impl App {
         ui.separator();
         if entry(ui, "Cut", some, Some(keys.text(Action::Cut))) {
             self.copy_selected();
-            self.delete_selected();
+            self.work.delete_selected();
         }
         if entry(ui, "Copy", some, Some(keys.text(Action::Copy))) {
             self.copy_selected();
@@ -47,7 +47,7 @@ impl App {
             self.paste();
         }
         if entry(ui, "Delete", some, Some(keys.text(Action::Delete))) {
-            self.delete_selected();
+            self.work.delete_selected();
         }
     }
 
@@ -55,7 +55,7 @@ impl App {
     fn selection_menu(&mut self, ui: &mut Ui, some: bool) {
         let keys = self.help.keys;
         if entry(ui, "Select All", true, Some(keys.text(Action::SelectAll))) {
-            self.select_all();
+            self.work.select_all();
         }
         if entry(ui, "Select All Open Vectors", true, None) {
             self.select_open();
@@ -139,7 +139,7 @@ impl App {
         if entry(ui, "Ungroup All Levels", apart, Some(keys.text(Action::UngroupAll))) {
             self.ungroup_with(true, true);
         }
-        let has_text = self.chosen_vectors().any(|v| v.prim.is_text());
+        let has_text = self.work.chosen_vectors().any(|v| v.prim.is_text());
         if entry(
             ui,
             "Convert Text to Curves",

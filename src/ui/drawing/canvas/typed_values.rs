@@ -73,7 +73,7 @@ impl App {
             }
             _ => so_far,
         };
-        self.translate_selected(wanted[0] - so_far[0], wanted[1] - so_far[1]);
+        self.work.translate_selected(wanted[0] - so_far[0], wanted[1] - so_far[1]);
         self.work.notices.status = tf!("Moved {}, {}", crate::cam::toolpath::trim(wanted[0]), crate::cam::toolpath::trim(wanted[1]));
     }
 

@@ -21,7 +21,7 @@ impl App {
     }
 
     fn boolean_inner(&mut self, op: BoolOp) {
-        let items: Vec<Vector> = self.chosen_vectors().cloned().collect();
+        let items: Vec<Vector> = self.work.chosen_vectors().cloned().collect();
         if !self.can_combine(op) || items.iter().any(|v| v.paths.iter().all(|p| !p.closed)) {
             self.work.notices.status = crate::i18n::tr("Select two or more closed shapes.").into();
             return;

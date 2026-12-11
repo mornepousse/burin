@@ -1,8 +1,9 @@
 //! `Work`: the project being worked on.
 
 use super::{Notices, Selection};
+use crate::geom::{self, Path, P};
 use crate::model3d::relief::Grid;
-use crate::project::{Doc, History};
+use crate::project::{Doc, History, Vector};
 use std::path::PathBuf;
 
 /// The project being worked on: the project itself, the steps to undo and redo, the file it was
@@ -45,6 +46,84 @@ impl Work {
     pub(in crate::ui) fn has_unsaved_work(&self) -> bool {
         let d = &self.doc;
         self.dirty && !(d.vectors.is_empty() && d.toolpaths.is_empty() && d.components.is_empty() && d.bitmaps.is_empty())
+    }
+}
+
+/// The shapes chosen, in the project they belong to.
+impl Work {
+    /// The shapes chosen, in the drawing's order.
+    pub(in crate::ui) fn chosen_vectors(&self) -> impl Iterator<Item = &Vector> + Clone {
+        let chosen = self.selection.chosen();
+        self.doc.vectors.iter().filter(move |v| chosen.has(v.id))
+    }
+
+    pub(in crate::ui) fn selected_paths(&self) -> Vec<Path> {
+        self.chosen_vectors().flat_map(|v| v.paths.iter().cloned()).collect()
+    }
+
+    pub(in crate::ui) fn selected_bbox(&self) -> Option<(P, P)> {
+        geom::bbox(self.chosen_vectors().flat_map(|v| v.paths.iter()))
+    }
+
+    /// Chooses every shape that shows and isn't locked.
+    pub(in crate::ui) fn select_all(&mut self) {
+        self.selection.shapes = self.doc.vectors.iter().filter(|v| self.doc.sight().can_pick(v)).map(|v| v.id).collect();
+    }
+
+    pub(in crate::ui) fn delete_selected(&mut self) {
+        if self.selection.shapes.is_empty() {
+            return;
+        }
+        self.checkpoint();
+        let sel = std::mem::take(&mut self.selection.shapes);
+        self.doc.vectors.retain(|v| !sel.contains(&v.id));
+    }
+
+    /// Turns, mirrors, stretches or moves the chosen shapes: each stays what it was drawn as.
+    pub(in crate::ui) fn map_selected(&mut self, f: impl Fn(P) -> P) {
+        self.doc.vectors.place(&self.selection.shapes, f);
+    }
+
+    /// What moves when the selection does: the rest of its pieces too, unless adjusting within one.
+    pub(in crate::ui) fn moving_ids(&self) -> Vec<u64> {
+        if self.selection.adjust_piece {
+            self.selection.shapes.clone()
+        } else {
+            self.doc.vectors.with_their_pieces(&self.selection.shapes)
+        }
+    }
+
+    /// The box of what moves when the selection does.
+    pub(in crate::ui) fn moving_bbox(&self) -> Option<(P, P)> {
+        let ids: std::collections::HashSet<u64> = self.moving_ids().into_iter().collect();
+        geom::bbox(self.doc.vectors.iter().filter(|v| ids.contains(&v.id)).flat_map(|v| v.paths.iter()))
+    }
+
+    /// Reshapes what moves when the selection does: for what turns or flips a piece as one.
+    pub(in crate::ui) fn map_moving(&mut self, f: impl Fn(P) -> P) {
+        let moving = self.moving_ids();
+        let keep = std::mem::replace(&mut self.selection.shapes, moving);
+        self.map_selected(f);
+        self.selection.shapes = keep;
+    }
+
+    pub(in crate::ui) fn translate_selected(&mut self, dx: f64, dy: f64) {
+        let ids = self.moving_ids();
+        self.doc.vectors.translate(&ids, dx, dy);
+        // Its rotation centre goes along with it.
+        let key = self.selection.centre_key();
+        if let Some(c) = self.selection.rotate_centres.get_mut(&key) {
+            *c = [c[0] + dx, c[1] + dy];
+        }
+    }
+
+    /// What the selection turns about: the middle of what moves with it, unless it has been moved.
+    pub(in crate::ui) fn rotation_centre(&self) -> Option<P> {
+        if let Some(c) = self.selection.rotate_centres.get(&self.selection.centre_key()) {
+            return Some(*c);
+        }
+        let (lo, hi) = self.moving_bbox()?;
+        Some([(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0])
     }
 }
 

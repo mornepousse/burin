@@ -59,12 +59,12 @@ impl App {
 
     /// Whether all the points of the chosen shapes are picked one by one.
     pub(in crate::ui::drawing) fn all_pickable(&self) -> bool {
-        !self.work.selection.shapes.is_empty() && self.chosen_vectors().all(|v| self.nodes_to_pick(v) > 0)
+        !self.work.selection.shapes.is_empty() && self.work.chosen_vectors().all(|v| self.nodes_to_pick(v) > 0)
     }
 
     /// The places of the points that can be picked, with their shape and number.
     pub(in crate::ui::drawing) fn pickable_points(&self) -> impl Iterator<Item = (u64, usize, crate::geom::P)> + '_ {
-        self.chosen_vectors().flat_map(|v| {
+        self.work.chosen_vectors().flat_map(|v| {
             let plain = if matches!(v.prim, Prim::Bezier { .. }) || self.nodes_to_pick(v) == 0 { &[][..] } else { &v.paths[0].pts[..] };
             let anchors = if let Prim::Bezier { anchors, .. } = &v.prim { &anchors[..] } else { &[][..] };
             let places = anchors.iter().map(|a| a.at).chain(plain.iter().copied());
@@ -120,7 +120,7 @@ impl App {
         }
         let picked = self.live_picked_nodes();
         let mut out = Vec::new();
-        for v in self.chosen_vectors() {
+        for v in self.work.chosen_vectors() {
             let mut mine: Vec<usize> = picked.iter().filter(|n| n.0 == v.id).map(|n| n.1).collect();
             mine.sort_unstable();
             mine.dedup();

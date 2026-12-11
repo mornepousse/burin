@@ -56,7 +56,7 @@ fn a_code_in_a_group_is_looked_at_as_it_stands() {
     let frame = a.work.doc.add_vector(frame.paths(), frame);
     a.work.selection.shapes.push(frame);
     a.group_selected();
-    a.map_selected(|p| [-0.5 * p[0] + 80.0, 0.5 * p[1]]);
+    a.work.map_selected(|p| [-0.5 * p[0] + 80.0, 0.5 * p[1]]);
     let mirrored = (Level::Check, CodeRemark::Mirrored.text().to_string());
     assert_eq!(pocketed(&mut a, 1.0), [mirrored, danger(CodeRemark::TooFine)]);
 }

@@ -211,7 +211,7 @@ fn turning_or_flipping_a_shape_takes_its_piece_along_unless_adjusting() {
     // The hole, off to one side, then shows whether the piece turned around its own middle.
     h.state_mut().work.selection.adjust_piece = true;
     h.state_mut().work.selection.shapes = vec![hole];
-    h.state_mut().translate_selected(0.5, 0.0);
+    h.state_mut().work.translate_selected(0.5, 0.0);
     h.state_mut().work.selection.adjust_piece = false;
     h.run();
     let (lo, hi) = box_of(&h, outline);
@@ -250,7 +250,7 @@ fn a_mirrored_copy_of_a_hole_lands_across_its_piece_and_belongs_to_it() {
     let (mut h, outline, hole, _) = sheet_with_a_piece();
     h.state_mut().work.selection.adjust_piece = true;
     h.state_mut().work.selection.shapes = vec![hole];
-    h.state_mut().translate_selected(0.5, 0.0);
+    h.state_mut().work.translate_selected(0.5, 0.0);
     h.state_mut().work.selection.adjust_piece = false;
     let (lo, hi) = box_of(&h, outline);
     let (a, b) = box_of(&h, hole);
@@ -269,7 +269,7 @@ fn centring_one_shape_centres_its_piece() {
     let (mut h, outline, hole, _) = sheet_with_a_piece();
     h.state_mut().work.selection.adjust_piece = true;
     h.state_mut().work.selection.shapes = vec![hole];
-    h.state_mut().translate_selected(0.5, 0.0);
+    h.state_mut().work.translate_selected(0.5, 0.0);
     h.state_mut().work.selection.adjust_piece = false;
     h.state_mut().align_selected(Some(0), Some(0));
     h.run();
@@ -292,7 +292,7 @@ fn what_is_made_from_a_piece_stays_in_it_and_one_shape_left_is_no_piece() {
     assert_eq!(h.state().work.doc.vectors.iter().find(|v| v.id == offset).unwrap().piece, piece);
     // Deleting all but one ends the piece.
     h.state_mut().work.selection.shapes = vec![outline, third, offset];
-    h.state_mut().delete_selected();
+    h.state_mut().work.delete_selected();
     h.run();
     assert_eq!(h.state().work.doc.vectors.iter().find(|v| v.id == hole).unwrap().piece, None);
     // And undo brings it all back.
@@ -399,7 +399,7 @@ fn a_piece_turns_as_one_from_the_handles() {
     h.run();
     let other = |h: &Harness<'static, App>| h.state().work.doc.vectors.iter().find(|v| v.id == second).unwrap().paths[0].pts[0];
     let before = other(&h);
-    let c = h.state().to_screen(h.state().rotation_centre().unwrap());
+    let c = h.state().to_screen(h.state().work.rotation_centre().unwrap());
     let start = h.state().rotate_handles()[2];
     drag(&mut h, start, c + egui::vec2(start.y - c.y, c.x - start.x));
     assert!((other(&h)[0] - before[0]).abs() > 0.5, "the rest of the piece went round too");

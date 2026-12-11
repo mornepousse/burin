@@ -7,7 +7,7 @@ use crate::ui::app::*;
 impl App {
     /// Adds to the selection every shape alike one that is already selected.
     pub(crate) fn select_similar(&mut self, tol: f64) {
-        let seeds: Vec<Class> = self.chosen_vectors().filter_map(classify).collect();
+        let seeds: Vec<Class> = self.work.chosen_vectors().filter_map(classify).collect();
         if seeds.is_empty() {
             self.work.notices.status = crate::i18n::tr("Select one shape first, then its look-alikes can be found.").into();
             return;

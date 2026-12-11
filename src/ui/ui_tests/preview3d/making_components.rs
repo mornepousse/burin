@@ -8,7 +8,7 @@ fn modeling_tab_makes_a_shape_visible_in_3d() {
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
     h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([5.0, 5.0], 2.0))], Prim::Free);
-    h.state_mut().select_all();
+    h.state_mut().work.select_all();
     h.run();
     click(&mut h, "3D Model");
     click(&mut h, "Create shape from selection");

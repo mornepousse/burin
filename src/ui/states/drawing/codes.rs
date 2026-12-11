@@ -57,7 +57,7 @@ pub(in crate::ui::states) fn code_search(app: &mut App) {
 /// A code turned over, of a kind no reader could check, and too fine for its tool.
 pub(in crate::ui::states) fn code_remarks(app: &mut App) {
     drawn(app, CodeKind::HanXin, "A-0007");
-    app.map_selected(|p| [400.0 - p[0], p[1]]);
+    app.work.map_selected(|p| [400.0 - p[0], p[1]]);
     app.start_draw(DrawKind::Code);
     app.layout.side_panels.choose(PanelSide::Left, 240.0);
     if let LeftForm::Draw(f) = &mut app.drawing.left {

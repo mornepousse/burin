@@ -20,7 +20,7 @@ impl App {
     pub(super) fn paint_vectors(&self, painter: &egui::Painter, sheet: Rect) {
         let in_selected_piece: std::collections::HashSet<u64> =
             self.work.doc.vectors.with_their_pieces(&self.work.selection.shapes).into_iter().collect();
-        let all_chosen = self.chosen();
+        let all_chosen = self.work.selection.chosen();
         for v in self.visible_vectors() {
             let chosen = all_chosen.has(v.id);
             let piece_mate = !chosen && in_selected_piece.contains(&v.id);
@@ -101,7 +101,7 @@ impl App {
 
     /// A frame around each piece with something selected in it.
     pub(super) fn paint_piece_frames(&self, painter: &egui::Painter) {
-        let mut pieces: Vec<u64> = self.chosen_vectors().filter_map(|v| v.piece).collect();
+        let mut pieces: Vec<u64> = self.work.chosen_vectors().filter_map(|v| v.piece).collect();
         pieces.sort_unstable();
         pieces.dedup();
         for piece in pieces {

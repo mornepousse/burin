@@ -80,6 +80,7 @@ impl App {
                 self.break_at_picked_node();
             }
             let curves = self
+                .work
                 .chosen_vectors()
                 .filter_map(|v| if let Prim::Bezier { closed, .. } = &v.prim { Some(*closed) } else { None })
                 .collect::<Vec<_>>();

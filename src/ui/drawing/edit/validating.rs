@@ -10,7 +10,7 @@ impl App {
         let scope: Vec<&Vector> = if self.work.selection.shapes.is_empty() {
             self.work.doc.vectors.iter().filter(|v| self.work.doc.sight().shows(v)).collect()
         } else {
-            self.chosen_vectors().collect()
+            self.work.chosen_vectors().collect()
         };
         let issues = issues(&scope, self.work.doc.job.width.max(self.work.doc.job.height) * 1e-5);
         self.work.notices.status = tn!(issues.len(), "Found {} issue.", "Found {} issues.", issues.len());

@@ -104,7 +104,7 @@ fn shapes_that_forgot_what_they_were_are_recognised_by_their_form() {
 #[test]
 fn a_shape_moved_keeps_its_place_in_the_form_and_a_reshaped_one_is_not_trusted() {
     let (mut h, _) = job_with_shape(Prim::Circle { c: [3.0, 4.0], r: 1.5 });
-    h.state_mut().translate_selected(1.0, 1.0);
+    h.state_mut().work.translate_selected(1.0, 1.0);
     h.run();
     click(&mut h, "Draw circle");
     let LeftForm::Draw(f) = &h.state().drawing.left else { panic!("the form is open") };

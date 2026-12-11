@@ -14,7 +14,7 @@ impl App {
     /// The settings of Xform::BlockCopy.
     pub(super) fn xform_block_copy(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &'static str, apply_label: &mut Option<&'static str>) {
         *apply_label = Some(crate::i18n::tr("Copy"));
-        let size = self.selected_bbox().map_or([0.0, 0.0], |(lo, hi)| [hi[0] - lo[0], hi[1] - lo[1]]);
+        let size = self.work.selected_bbox().map_or([0.0, 0.0], |(lo, hi)| [hi[0] - lo[0], hi[1] - lo[1]]);
         copies_grid_preview(ui, f.rows.max(1), f.cols.max(1), f.shift);
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;

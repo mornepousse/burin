@@ -60,7 +60,7 @@ impl App {
     /// it. False when no selected curve is within `reach`.
     pub(super) fn add_node_at(&mut self, at: crate::geom::P, reach: f64) -> bool {
         let mut best: Option<(f64, u64, usize, f64)> = None;
-        for v in self.chosen_vectors() {
+        for v in self.work.chosen_vectors() {
             if let Prim::Bezier { anchors, closed } = &v.prim {
                 if let Some((i, t, _, d)) = crate::bezier::nearest(anchors, *closed, at) {
                     if d <= reach && best.is_none_or(|b| d < b.0) {

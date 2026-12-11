@@ -1,6 +1,8 @@
 //! `Selection`: what is chosen in the project.
 
 use crate::geom::P;
+use std::collections::HashSet;
+use std::sync::Arc;
 
 /// What is chosen in the project: shapes, a toolpath, a component of the 3D model, and how a chosen
 /// shape is taken hold of (its handles, its points, the centre it turns about).
@@ -27,4 +29,41 @@ pub(in crate::ui) struct Selection {
     /// The rotation centre, once moved, stays where it was put: for the next clicks and for
     /// other shapes chosen, until put back in the middle.
     pub keep_rotate_centre: bool,
+}
+
+impl Selection {
+    /// The shapes chosen, to look shapes up in: quick however many there are.
+    pub(in crate::ui) fn chosen(&self) -> Chosen {
+        Chosen(Arc::new(self.shapes.iter().copied().collect()))
+    }
+
+    /// What the rotation centre is kept under: the shapes chosen, in order of their ids.
+    pub(super) fn centre_key(&self) -> Vec<u64> {
+        let mut ids = self.shapes.clone();
+        ids.sort_unstable();
+        ids
+    }
+
+    /// Moves the rotation centre (or, with None, puts it back in the middle).
+    pub(in crate::ui) fn set_rotation_centre(&mut self, at: Option<P>) {
+        let key = self.centre_key();
+        match at {
+            Some(p) => {
+                self.rotate_centres.insert(key, p);
+            }
+            None => {
+                self.rotate_centres.remove(&key);
+            }
+        }
+    }
+}
+
+/// The ids of the shapes chosen, to look shapes up in.
+#[derive(Clone)]
+pub(in crate::ui) struct Chosen(Arc<HashSet<u64>>);
+
+impl Chosen {
+    pub(in crate::ui) fn has(&self, id: u64) -> bool {
+        self.0.contains(&id)
+    }
 }

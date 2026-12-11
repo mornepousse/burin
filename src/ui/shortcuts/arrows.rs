@@ -72,7 +72,7 @@ impl App {
             self.work.checkpoint();
             self.drawing.nudging = true;
         }
-        self.translate_selected(dx * step, dy * step);
+        self.work.translate_selected(dx * step, dy * step);
         // A key let go within this same frame wouldn't bring another one, and the move would never end.
         ctx.request_repaint();
         self.work.notices.status = tf!(

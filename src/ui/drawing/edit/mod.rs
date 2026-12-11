@@ -22,7 +22,7 @@ impl App {
         if f.own_box {
             self.turned_box()
         } else {
-            self.selected_bbox().map(|(lo, hi)| TurnedBox { angle: 0.0, lo, hi })
+            self.work.selected_bbox().map(|(lo, hi)| TurnedBox { angle: 0.0, lo, hi })
         }
     }
 
@@ -34,7 +34,7 @@ impl App {
             self.make_wave_texture(&f);
             return;
         }
-        let Some((lo, hi)) = self.selected_bbox() else {
+        let Some((lo, hi)) = self.work.selected_bbox() else {
             self.work.notices.status = crate::i18n::tr("Select one or more shapes first.").into();
             return;
         };
@@ -43,7 +43,7 @@ impl App {
             Xform::Move => {
                 self.work.checkpoint();
                 let (dx, dy) = if f.absolute { (f.dx - at[0], f.dy - at[1]) } else { (f.dx, f.dy) };
-                self.translate_selected(dx, dy);
+                self.work.translate_selected(dx, dy);
             }
             Xform::Scale if f.each => self.scale_each(&f),
             Xform::Rotate if f.each => self.rotate_each(&f),
@@ -69,7 +69,7 @@ impl App {
             let keep = std::mem::replace(&mut self.work.selection.shapes, vec![id]);
             if let Some(b) = self.box_for(f) {
                 let own = f.anchor.of_box(b.lo, b.hi);
-                self.map_selected(b.along(|p| [own[0] + (p[0] - own[0]) * sx, own[1] + (p[1] - own[1]) * sy]));
+                self.work.map_selected(b.along(|p| [own[0] + (p[0] - own[0]) * sx, own[1] + (p[1] - own[1]) * sy]));
             }
             self.work.selection.shapes = keep;
         }
@@ -83,7 +83,7 @@ impl App {
         for block in self.blocks(&items, None) {
             let c = f.anchor.of_box(block.lo, block.hi);
             let keep = std::mem::replace(&mut self.work.selection.shapes, block.ids);
-            self.map_selected(|p| {
+            self.work.map_selected(|p| {
                 let (x, y) = (p[0] - c[0], p[1] - c[1]);
                 [c[0] + x * k - y * s, c[1] + x * s + y * k]
             });
@@ -97,7 +97,7 @@ impl App {
         let (sx, sy) = (f.sx / 100.0, if f.keep_ratio { f.sx } else { f.sy } / 100.0);
         if let Some(b) = self.box_for(f) {
             let at = f.anchor.of_box(b.lo, b.hi);
-            self.map_selected(b.along(|p| [at[0] + (p[0] - at[0]) * sx, at[1] + (p[1] - at[1]) * sy]));
+            self.work.map_selected(b.along(|p| [at[0] + (p[0] - at[0]) * sx, at[1] + (p[1] - at[1]) * sy]));
         }
     }
 
@@ -106,7 +106,7 @@ impl App {
         self.work.checkpoint();
         let (s, k) = f.angle.to_radians().sin_cos();
         let c = f.pivot;
-        self.map_moving(|p| {
+        self.work.map_moving(|p| {
             let (x, y) = (p[0] - c[0], p[1] - c[1]);
             [c[0] + x * k - y * s, c[1] + x * s + y * k]
         });

@@ -49,7 +49,7 @@ impl App {
             return;
         }
         self.work.checkpoint();
-        let (face, count) = (1 - self.work.doc.active_face.min(1), self.chosen_vectors().count());
+        let (face, count) = (1 - self.work.doc.active_face.min(1), self.work.chosen_vectors().count());
         self.work.doc.copy_to_other_face(&self.work.selection.shapes);
         self.work.dirty = true;
         self.work.notices.status = if face == 0 {

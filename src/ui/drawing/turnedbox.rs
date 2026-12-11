@@ -7,12 +7,12 @@ use crate::ui::app::App;
 impl App {
     /// The box round the chosen shapes: turned, when they all are the same way.
     pub(crate) fn turned_box(&self) -> Option<TurnedBox> {
-        let angle = shared_turn(self.chosen_vectors());
+        let angle = shared_turn(self.work.chosen_vectors());
         if angle == 0.0 {
-            return self.selected_bbox().map(|(lo, hi)| TurnedBox { angle, lo, hi });
+            return self.work.selected_bbox().map(|(lo, hi)| TurnedBox { angle, lo, hi });
         }
         let mut b: Option<(P, P)> = None;
-        for p in self.chosen_vectors().flat_map(|v| v.paths.iter()).flat_map(|p| p.pts.iter()) {
+        for p in self.work.chosen_vectors().flat_map(|v| v.paths.iter()).flat_map(|p| p.pts.iter()) {
             let p = spun(*p, -angle);
             b = Some(b.map_or((p, p), |(l, h)| ([l[0].min(p[0]), l[1].min(p[1])], [h[0].max(p[0]), h[1].max(p[1])])));
         }

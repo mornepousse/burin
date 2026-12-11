@@ -61,7 +61,7 @@ fn in_a_group(a: &mut App, done: impl Fn(&mut App)) {
 
 fn placings() -> Vec<Placing> {
     vec![
-        ("moved", |a| a.translate_selected(1.0, -0.5)),
+        ("moved", |a| a.work.translate_selected(1.0, -0.5)),
         ("aligned", |a| a.align_selected(Some(-1), Some(1))),
         ("bigger", |a| scaled(a, 150.0, 150.0, Datum::BottomLeft)),
         ("smaller", |a| scaled(a, 37.0, 37.0, Datum::Centre)),
@@ -80,7 +80,7 @@ fn placings() -> Vec<Placing> {
         }),
         ("slanted", |a| {
             a.turn_selected(25.0);
-            a.map_selected(|p| [p[0] * 1.5, p[1]]);
+            a.work.map_selected(|p| [p[0] * 1.5, p[1]]);
         }),
         ("mirrored across", |a| a.mirror(true, None, false, false)),
         ("mirrored up", |a| a.mirror(false, None, true, false)),
@@ -111,7 +111,7 @@ fn placings() -> Vec<Placing> {
             a.work.selection.shapes.truncate(1);
         }),
         ("grouped", |a| in_a_group(a, |_| {})),
-        ("moved in a group", |a| in_a_group(a, |a| a.translate_selected(0.5, 0.5))),
+        ("moved in a group", |a| in_a_group(a, |a| a.work.translate_selected(0.5, 0.5))),
         ("bigger in a group", |a| in_a_group(a, |a| scaled(a, 130.0, 130.0, Datum::BottomLeft))),
         ("stretched in a group", |a| in_a_group(a, |a| scaled(a, 130.0, 100.0, Datum::BottomLeft))),
         ("turned in a group", |a| in_a_group(a, |a| a.turn_selected(40.0))),
@@ -142,7 +142,7 @@ fn placings() -> Vec<Placing> {
         }),
         ("saved and opened again", |a| {
             a.turn_selected(30.0);
-            a.map_selected(|p| [p[0] * 1.5, p[1]]);
+            a.work.map_selected(|p| [p[0] * 1.5, p[1]]);
             a.work.doc = Doc::from_text(&a.work.doc.to_text().unwrap()).unwrap();
         }),
         ("undone and done again", |a| {
@@ -159,7 +159,7 @@ fn placings() -> Vec<Placing> {
             a.resize_each(Some(1.3), Some(1.3), Some(1.3), Datum::BottomLeft, false);
         }),
         ("closed, being closed already", |a| {
-            if a.selected_paths().iter().all(|p| p.closed) {
+            if a.work.selected_paths().iter().all(|p| p.closed) {
                 a.close_selected();
             }
         }),
@@ -438,7 +438,7 @@ fn sums_of_a_turned_or_grouped_shape_still_follow_their_variable() {
     };
     assert_eq!(angle(&a.work.doc.vectors[0]), 30.0);
     in_a_group(&mut a, |a| {
-        a.translate_selected(1.0, 1.0);
+        a.work.translate_selected(1.0, 1.0);
         set(a, 4.0);
         assert_eq!(sides(&a.work.doc.vectors[0]), (4.0, 1.0), "in its group");
     });

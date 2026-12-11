@@ -129,7 +129,7 @@ impl App {
         let paths = if self.work.selection.shapes.is_empty() {
             self.work.doc.vectors.iter().filter(|v| !v.construction).flat_map(|v| v.paths.iter().cloned()).collect::<Vec<Path>>()
         } else {
-            self.selected_paths()
+            self.work.selected_paths()
         };
         if paths.is_empty() {
             self.work.notices.status = crate::i18n::tr("There are no shapes to export.").into();

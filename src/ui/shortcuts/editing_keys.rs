@@ -82,7 +82,7 @@ impl App {
                 Some(i) => self.remove_rule(i),
                 None if self.component_list_in_use() => self.delete_component(),
                 None if self.delete_picture() => {}
-                None => self.delete_selected(),
+                None => self.work.delete_selected(),
             }
         }
     }
@@ -132,7 +132,7 @@ impl App {
             self.do_redo();
         }
         if k.fired(Action::SelectAll) {
-            self.select_all();
+            self.work.select_all();
         }
         if k.fired(Action::SelectSimilar) {
             let tol = self.work.doc.job.similar_tolerance();
@@ -161,7 +161,7 @@ impl App {
         }
         if k.fired(Action::Cut) {
             self.copy_selected();
-            self.delete_selected();
+            self.work.delete_selected();
         }
         if k.fired(Action::Paste) {
             let text = k.ctx.input(|i| i.events.iter().find_map(|e| if let egui::Event::Paste(t) = e { Some(t.clone()) } else { None }));

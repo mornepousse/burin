@@ -194,7 +194,7 @@ fn a_rounded_corner_is_put_back_or_changed_by_clicking_it_again() {
     let text = serde_json::to_string(&h.state().work.doc).unwrap();
     h.state_mut().work.doc = serde_json::from_str(&text).unwrap();
     h.state_mut().work.selection.shapes = vec![sq];
-    h.state_mut().translate_selected(2.0, 1.0);
+    h.state_mut().work.translate_selected(2.0, 1.0);
     assert!(h.state_mut().refillet_at([15.0, 14.0], 0.4, 0.3, FilletKind::DogBone));
     let moved: Vec<[f64; 2]> = square.iter().map(|p| [p[0] + 2.0, p[1] + 1.0]).collect();
     assert_eq!(pts(&h), moved);

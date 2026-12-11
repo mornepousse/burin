@@ -19,7 +19,7 @@ impl App {
             return;
         }
         // As Copies in a grid starts: 2 by 2, a quarter of the size between copies.
-        let (w, h) = self.selected_bbox().map_or((10.0, 10.0), |(lo, hi)| (hi[0] - lo[0], hi[1] - lo[1]));
+        let (w, h) = self.work.selected_bbox().map_or((10.0, 10.0), |(lo, hi)| (hi[0] - lo[0], hi[1] - lo[1]));
         let steps = self.work.doc.variables.iter().map(|v| (v.name.clone(), 0.0)).collect();
         self.shape_windows.var_copy = Some(VarCopyForm {
             copies: VarCopies {
@@ -46,7 +46,7 @@ impl App {
 
     /// Makes the copies, or says why it can't.
     pub(crate) fn make_var_copies(&mut self, f: &VarCopyForm) -> Result<usize, String> {
-        let chosen: Vec<Vector> = self.chosen_vectors().cloned().collect();
+        let chosen: Vec<Vector> = self.work.chosen_vectors().cloned().collect();
         let copies = f.copies.prepare(&self.work.doc, chosen)?;
         self.work.checkpoint();
         let count = copies.count;

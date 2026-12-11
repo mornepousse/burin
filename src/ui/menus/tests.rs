@@ -135,7 +135,7 @@ fn select_all_leaves_out_hidden_and_locked_layers() {
     a.work.doc.add_vector(square(), Prim::Free);
     a.work.doc.layers[1].locked = true;
     a.work.doc.layers[2].visible = false;
-    a.select_all();
+    a.work.select_all();
     assert_eq!(a.work.selection.shapes, [first]);
 }
 

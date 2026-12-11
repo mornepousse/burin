@@ -50,8 +50,12 @@ impl App {
     /// Closes the selected open curves (their ends joined by a straight piece), or opens a closed
     /// one between its last point and its first.
     pub(super) fn toggle_closed_curves(&mut self) {
-        let ids: Vec<u64> =
-            self.chosen_vectors().filter(|v| matches!(&v.prim, Prim::Bezier { anchors, .. } if anchors.len() >= 2)).map(|v| v.id).collect();
+        let ids: Vec<u64> = self
+            .work
+            .chosen_vectors()
+            .filter(|v| matches!(&v.prim, Prim::Bezier { anchors, .. } if anchors.len() >= 2))
+            .map(|v| v.id)
+            .collect();
         if ids.is_empty() {
             return;
         }

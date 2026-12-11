@@ -9,7 +9,7 @@ use crate::ui::app::App;
 impl App {
     /// Splits the selected component in two with the one selected vector.
     pub(crate) fn split_component(&mut self) {
-        let vectors: Vec<&crate::project::Vector> = self.chosen_vectors().collect();
+        let vectors: Vec<&crate::project::Vector> = self.work.chosen_vectors().collect();
         let Some(i) = self.work.selection.component.filter(|i| *i < self.work.doc.components.len() && vectors.len() == 1) else {
             self.work.notices.message = Some(tr("To split a component, select a single component and a single vector to split with. To split several components, bake them into one first.").into());
             return;
@@ -103,7 +103,7 @@ impl App {
 
     /// Empties the selected component inside, or outside, the selected closed shapes.
     pub(crate) fn reset_component(&mut self, inside: bool) {
-        let shapes: Vec<Path> = self.chosen_vectors().flat_map(|v| v.paths.iter().cloned()).filter(|p| p.closed).collect();
+        let shapes: Vec<Path> = self.work.chosen_vectors().flat_map(|v| v.paths.iter().cloned()).filter(|p| p.closed).collect();
         let Some(i) = self.work.selection.component.filter(|i| *i < self.work.doc.components.len() && !shapes.is_empty()) else {
             self.work.notices.message = Some(tr("Select a component and at least one closed shape to trim it with.").into());
             return;

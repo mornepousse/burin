@@ -33,11 +33,11 @@ fn select_move_and_undo_with_the_mouse() {
         (s.to_screen([2.5, 2.0]), s.to_screen([3.5, 2.0]))
     };
     drag(&mut h, from, to);
-    let (lo, _) = h.state().selected_bbox().unwrap();
+    let (lo, _) = h.state().work.selected_bbox().unwrap();
     assert!((lo[0] - 3.0).abs() < 0.03, "moved to {lo:?}");
 
     click(&mut h, "Undo");
-    let (lo, _) = h.state().selected_bbox().unwrap();
+    let (lo, _) = h.state().work.selected_bbox().unwrap();
     assert!((lo[0] - 2.0).abs() < 0.03, "undo put it back, {lo:?}");
 }
 

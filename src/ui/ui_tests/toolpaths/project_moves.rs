@@ -54,7 +54,7 @@ fn the_move_form_moves_the_zero_and_the_gcode_counts_from_it() {
     h.run();
     click(&mut h, "Zero to Anchor");
     // Anchored at the middle of the square by default or its corner, it is where the anchor says.
-    let (lo, hi) = h.state().selected_bbox().unwrap();
+    let (lo, hi) = h.state().work.selected_bbox().unwrap();
     let anchor = match &h.state().drawing.left {
         LeftForm::Xform(f) => f.anchor,
         _ => panic!(),

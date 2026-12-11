@@ -38,11 +38,11 @@ impl App {
     }
 
     pub(crate) fn can_make_piece(&self) -> bool {
-        self.work.selection.shapes.len() >= 2 || self.chosen_vectors().any(|v| v.is_group())
+        self.work.selection.shapes.len() >= 2 || self.work.chosen_vectors().any(|v| v.is_group())
     }
 
     pub(crate) fn selection_in_piece(&self) -> bool {
-        self.chosen_vectors().any(|v| v.piece.is_some())
+        self.work.chosen_vectors().any(|v| v.piece.is_some())
     }
 
     /// The shapes stay as they are, but no longer move together.
@@ -61,7 +61,7 @@ impl App {
 
     /// Whether something selected can be taken apart.
     pub(crate) fn can_ungroup(&self) -> bool {
-        self.chosen_vectors().any(|v| v.is_group() || v.paths.len() > 1)
+        self.work.chosen_vectors().any(|v| v.is_group() || v.paths.len() > 1)
     }
 
     /// Takes the selected groups apart by one level, each shape back on its own layer.
@@ -76,7 +76,7 @@ impl App {
     }
 
     fn ungroup_inner(&mut self, deep: bool, own_layers: bool) {
-        let chosen: Vec<u64> = self.chosen_vectors().filter(|v| v.is_group() || v.paths.len() > 1).map(|v| v.id).collect();
+        let chosen: Vec<u64> = self.work.chosen_vectors().filter(|v| v.is_group() || v.paths.len() > 1).map(|v| v.id).collect();
         if chosen.is_empty() {
             self.work.notices.status = crate::i18n::tr("Select a group to ungroup.").into();
             return;

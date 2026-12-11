@@ -78,15 +78,6 @@ impl App {
         let aways = [vec2(-beyond, beyond), vec2(beyond, beyond), vec2(beyond, -beyond), vec2(-beyond, -beyond)];
         b.corners().into_iter().zip(aways).map(|(corner, away)| self.to_screen(corner) + spun_out(away, b.angle)).collect()
     }
-
-    /// What the selection turns about: the middle of what moves with it, unless it has been moved.
-    pub(crate) fn rotation_centre(&self) -> Option<P> {
-        if let Some(c) = self.work.selection.rotate_centres.get(&self.centre_key()) {
-            return Some(*c);
-        }
-        let (lo, hi) = self.moving_bbox()?;
-        Some([(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0])
-    }
 }
 
 /// A step on the screen, turned with the box it goes out from.

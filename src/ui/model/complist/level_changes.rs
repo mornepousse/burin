@@ -64,8 +64,8 @@ impl App {
 
     /// The closed shapes selected, to clip a level by.
     pub(super) fn chosen_clip(&self) -> Option<Clip> {
-        let paths: Vec<_> = self.chosen_vectors().flat_map(|v| v.paths.iter().cloned()).filter(|p| p.closed).collect();
-        (!paths.is_empty()).then(|| Clip { shapes: self.chosen_vectors().map(|v| v.id).collect(), paths })
+        let paths: Vec<_> = self.work.chosen_vectors().flat_map(|v| v.paths.iter().cloned()).filter(|p| p.closed).collect();
+        (!paths.is_empty()).then(|| Clip { shapes: self.work.chosen_vectors().map(|v| v.id).collect(), paths })
     }
 
     pub(super) fn change_level(&mut self, k: usize, wish: LevelWish) {

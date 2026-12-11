@@ -25,7 +25,7 @@ impl App {
         let Some(i) = self.work.selection.component.filter(|&i| i < self.work.doc.components.len()) else { return false };
         let j = self.work.doc.job.clone();
         let tile = self.component_grid(i);
-        let bounds: Vec<Path> = self.chosen_vectors().flat_map(|v| v.paths.iter().filter(|p| p.closed).cloned()).collect();
+        let bounds: Vec<Path> = self.work.chosen_vectors().flat_map(|v| v.paths.iter().filter(|p| p.closed).cloned()).collect();
         let (bounds, lo) = match crate::geom::bbox(&bounds) {
             Some((lo, _)) if !bounds.is_empty() => (bounds, lo),
             _ => (vec![Path::closed(vec![[0.0, 0.0], [j.width, 0.0], [j.width, j.height], [0.0, j.height]])], [0.0, 0.0]),

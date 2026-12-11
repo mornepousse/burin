@@ -122,7 +122,7 @@ fn time_a_frame_with_a_big_drawing() {
         println!("{what}: {:.1} ms a frame", start.elapsed().as_secs_f64() * 1000.0 / 20.0);
     };
     time(&mut h, "5000 shapes");
-    h.state_mut().select_all();
+    h.state_mut().work.select_all();
     time(&mut h, "all chosen");
     if std::env::var_os("BURIN_CHOSEN_ONLY").is_some() {
         return;
@@ -138,7 +138,7 @@ fn time_a_frame_with_a_big_drawing() {
     h.state_mut().drawing.view2d.scale *= 8.0;
     time(&mut h, "zoomed in");
     h.state_mut().drawing.view2d.auto_fit = true;
-    h.state_mut().select_all();
+    h.state_mut().work.select_all();
     h.state_mut().start_op(crate::cam::toolpath::OpKind::Pocket);
     time(&mut h, "toolpath form");
     // Its toolpath for a few of them.

@@ -7,7 +7,7 @@ use crate::ui::app::*;
 impl App {
     /// What a texture fills: the chosen closed shapes, or the material when none is chosen.
     fn wave_area(&self) -> Vec<Path> {
-        let chosen: Vec<Path> = self.selected_paths().into_iter().filter(|p| p.closed).collect();
+        let chosen: Vec<Path> = self.work.selected_paths().into_iter().filter(|p| p.closed).collect();
         if !chosen.is_empty() {
             return chosen;
         }

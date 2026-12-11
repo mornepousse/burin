@@ -19,12 +19,12 @@ impl App {
             self.work.notices.status = tr("Select the design of one plate first.").into();
             return;
         }
-        self.shape_windows.plates = Some(PlatesForm::new(self.chosen_vectors()));
+        self.shape_windows.plates = Some(PlatesForm::new(self.work.chosen_vectors()));
     }
 
     /// Lays the plates out and fills their texts, or says why it can't.
     pub(crate) fn make_plates(&mut self, f: &PlatesForm) -> Result<(), String> {
-        let template: Vec<Vector> = self.chosen_vectors().cloned().collect();
+        let template: Vec<Vector> = self.work.chosen_vectors().cloned().collect();
         let Some(plates) = f.plates.prepare(&self.work.doc, &template)? else { return Ok(()) };
         self.work.checkpoint();
         let count = plates.count;
@@ -36,7 +36,7 @@ impl App {
 
     /// The size of the design chosen: the plate.
     fn plate_size(&self) -> [f64; 2] {
-        let template: Vec<&Vector> = self.chosen_vectors().collect();
+        let template: Vec<&Vector> = self.work.chosen_vectors().collect();
         geom::bbox(template.iter().flat_map(|v| v.paths.iter())).map_or([0.0; 2], |(lo, hi)| [hi[0] - lo[0], hi[1] - lo[1]])
     }
 }

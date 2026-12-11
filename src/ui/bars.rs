@@ -160,7 +160,7 @@ impl App {
     fn clipboard_buttons(&mut self, ui: &mut Ui, some: bool) {
         if icon_button(ui, Icon::Cut, crate::i18n::tr("Cut"), some, false).clicked() {
             self.copy_selected();
-            self.delete_selected();
+            self.work.delete_selected();
         }
         if icon_button(ui, Icon::Copy, crate::i18n::tr("Copy"), some, false).clicked() {
             self.copy_selected();
@@ -169,7 +169,7 @@ impl App {
             self.paste();
         }
         if icon_button(ui, Icon::SelectAll, crate::i18n::tr("Select all"), true, false).clicked() {
-            self.select_all();
+            self.work.select_all();
         }
     }
 
@@ -243,7 +243,7 @@ impl App {
                 );
             }
         }
-        if let Some((lo, hi)) = self.selected_bbox() {
+        if let Some((lo, hi)) = self.work.selected_bbox() {
             let layer = self
                 .work
                 .doc

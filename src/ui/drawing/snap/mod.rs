@@ -34,7 +34,7 @@ impl App {
     /// Shapes being moved or reshaped can't catch on themselves.
     fn snap_skips(&self) -> Vec<u64> {
         match &self.drawing.view2d.drag {
-            Drag::Move { .. } => self.moving_ids(),
+            Drag::Move { .. } => self.work.moving_ids(),
             Drag::Scale { .. } | Drag::Rotate { .. } | Drag::RotateCentre => self.work.selection.shapes.clone(),
             Drag::Node { id, .. } => vec![*id],
             Drag::Dimension(pull) => vec![pull.id],

@@ -28,7 +28,7 @@ impl App {
                 best = Some((d, s));
             }
         };
-        for v in self.chosen_vectors() {
+        for v in self.work.chosen_vectors() {
             if let Prim::Bezier { anchors, closed } = &v.prim {
                 if let Some((piece, t, _, d)) = crate::bezier::nearest(anchors, *closed, at) {
                     offer(d, Stretch { id: v.id, path: 0, piece, t });

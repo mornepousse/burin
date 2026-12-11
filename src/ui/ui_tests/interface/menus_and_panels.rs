@@ -272,9 +272,9 @@ fn rules_menu_and_the_rotation_centre_on_the_card() {
     h.state_mut().work.selection.shapes = vec![id];
     h.run();
     h.get_by_label("Rotation centre");
-    let middle = h.state().rotation_centre().unwrap();
+    let middle = h.state().work.rotation_centre().unwrap();
     // Moved: the card says so.
-    h.state_mut().set_rotation_centre(Some([middle[0] + 1.0, middle[1]]));
+    h.state_mut().work.selection.set_rotation_centre(Some([middle[0] + 1.0, middle[1]]));
     h.state_mut().work.selection.keep_rotate_centre = true;
     h.run();
     h.get_by_label("Rotation centre (moved)");
@@ -283,21 +283,21 @@ fn rules_menu_and_the_rotation_centre_on_the_card() {
         h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([2.0, 2.0], 1.0, 1.0, 0.0))], Prim::Free);
     h.state_mut().work.selection.shapes = vec![other];
     h.run();
-    let c = h.state().rotation_centre().unwrap();
+    let c = h.state().work.rotation_centre().unwrap();
     assert!((c[0] - 2.0).abs() < 1e-9 && (c[1] - 2.0).abs() < 1e-9, "{c:?}");
     // The person's bug: a centre set on one shape, then reset on another, is kept on the first.
-    h.state_mut().set_rotation_centre(Some([2.5, 2.5]));
+    h.state_mut().work.selection.set_rotation_centre(Some([2.5, 2.5]));
     click(&mut h, "To the middle");
     h.state_mut().work.selection.shapes = vec![id];
-    assert_eq!(h.state().rotation_centre(), Some([middle[0] + 1.0, middle[1]]), "the first keeps its own");
+    assert_eq!(h.state().work.rotation_centre(), Some([middle[0] + 1.0, middle[1]]), "the first keeps its own");
     // Moving the shape takes its centre along.
-    h.state_mut().translate_selected(3.0, 0.0);
-    assert_eq!(h.state().rotation_centre(), Some([middle[0] + 4.0, middle[1]]));
+    h.state_mut().work.translate_selected(3.0, 0.0);
+    assert_eq!(h.state().work.rotation_centre(), Some([middle[0] + 4.0, middle[1]]));
     // Put back in the middle with the button.
     h.run();
     click(&mut h, "To the middle");
     let (lo, hi) = box_of(&h, id);
-    assert_eq!(h.state().rotation_centre(), Some([(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0]));
+    assert_eq!(h.state().work.rotation_centre(), Some([(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0]));
 }
 
 #[test]

@@ -9,7 +9,7 @@ impl App {
     /// The anchor or handle of a selected curve under `p`: (shape, anchor, part).
     fn curve_part_at(&self, p: Pos2) -> Option<(u64, usize, u8)> {
         let mut best: Option<(f32, u64, usize, u8)> = None;
-        for v in self.chosen_vectors() {
+        for v in self.work.chosen_vectors() {
             let Prim::Bezier { anchors, .. } = &v.prim else { continue };
             for (k, a) in anchors.iter().enumerate() {
                 for (part, q) in [(0u8, a.at), (1, a.back), (2, a.on)] {
@@ -235,7 +235,7 @@ impl App {
 
     /// The point of a plain line under `p` that can be picked: (shape, point).
     fn plain_point_at(&self, p: Pos2) -> Option<(u64, usize)> {
-        let is_curve = |id: u64| self.chosen_vectors().any(|v| v.id == id && matches!(v.prim, Prim::Bezier { .. }));
+        let is_curve = |id: u64| self.work.chosen_vectors().any(|v| v.id == id && matches!(v.prim, Prim::Bezier { .. }));
         self.pickable_points()
             .filter(|(id, _, _)| !is_curve(*id))
             .map(|(id, k, at)| ((self.to_screen(at) - p).length(), id, k))
@@ -246,7 +246,8 @@ impl App {
 
     /// Whether a point of a plain shape (not a curve) being edited is under `p`.
     fn plain_point_near(&self, p: Pos2) -> bool {
-        self.chosen_vectors()
+        self.work
+            .chosen_vectors()
             .filter(|v| !matches!(v.prim, Prim::Bezier { .. }))
             .any(|v| v.paths.iter().flat_map(|q| &q.pts).any(|q| (self.to_screen(*q) - p).length() < 8.0))
     }
@@ -254,7 +255,7 @@ impl App {
     /// A press on a stretch of line, away from its points, starts dragging it whole. True when it did.
     fn begin_stretch(&mut self, p: Pos2) -> bool {
         if let Some((p, stretch)) = Some(p).filter(|p| !self.plain_point_near(*p)).and_then(|p| Some((p, self.stretch_under(p)?))) {
-            let from = self.chosen_vectors().find(|v| v.id == stretch.id).map(|v| (v.prim.clone(), v.paths.clone()));
+            let from = self.work.chosen_vectors().find(|v| v.id == stretch.id).map(|v| (v.prim.clone(), v.paths.clone()));
             if let Some(from) = from {
                 self.work.checkpoint();
                 self.drawing.view2d.drag = Drag::Stretch { stretch, start: self.to_world(p), from: Box::new(from) };
@@ -268,7 +269,7 @@ impl App {
     fn begin_point_drag(&mut self, p: Pos2) {
         let mut best: Option<(f32, u64, usize, usize)> = None;
         // Curves are edited by their anchors and handles, not the points drawn along them.
-        for v in self.chosen_vectors().filter(|v| !matches!(v.prim, Prim::Bezier { .. })) {
+        for v in self.work.chosen_vectors().filter(|v| !matches!(v.prim, Prim::Bezier { .. })) {
             for (pi, path) in v.paths.iter().enumerate() {
                 for (ni, n) in path.pts.iter().enumerate() {
                     let d = (self.to_screen(*n) - p).length();

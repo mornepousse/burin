@@ -75,14 +75,14 @@ fn a_code_is_taken_back_and_put_again() {
 fn a_resized_code_keeps_what_it_says() {
     let mut a = job_with(CodeKind::Qr, "A-0007");
     let before = width(&a.work.doc.vectors[0]);
-    a.map_selected(|p| [p[0] * 2.0, p[1] * 2.0]);
+    a.work.map_selected(|p| [p[0] * 2.0, p[1] * 2.0]);
     let v = &a.work.doc.vectors[0];
     assert!((width(v) - before * 2.0).abs() < 1e-9);
     let Prim::Code { code, .. } = &v.prim else { panic!("{:?}", v.prim) };
     assert_eq!((code.look.size, code.text.as_str()), (CodeSize::Width(8.0), "A-0007"));
     // Wider bars, no taller.
     let mut a = job_with(CodeKind::Code128, "A-0007");
-    a.map_selected(|p| [p[0] * 2.0, p[1]]);
+    a.work.map_selected(|p| [p[0] * 2.0, p[1]]);
     let Prim::Code { code, .. } = &a.work.doc.vectors[0].prim else { panic!("{:?}", a.work.doc.vectors[0].prim) };
     assert_eq!(code.look.size, CodeSize::Width(8.0));
     assert!((code.look.bar_height - 1.6).abs() < 1e-9);

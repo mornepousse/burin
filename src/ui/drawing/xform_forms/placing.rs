@@ -50,7 +50,7 @@ impl App {
             }
             if before != f.absolute {
                 if f.absolute {
-                    if let Some((lo, hi)) = self.selected_bbox() {
+                    if let Some((lo, hi)) = self.work.selected_bbox() {
                         let at = f.anchor.of_box(lo, hi);
                         (f.dx, f.dy) = (at[0], at[1]);
                     }
@@ -142,7 +142,7 @@ impl App {
                 let before = f.anchor;
                 ui.vertical(|ui| anchor_grid(ui, &mut f.anchor, crate::i18n::tr("Pivot")));
                 if f.anchor != before {
-                    if let Some((lo, hi)) = self.moving_bbox() {
+                    if let Some((lo, hi)) = self.work.moving_bbox() {
                         f.pivot = f.anchor.of_box(lo, hi);
                     }
                 }

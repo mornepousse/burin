@@ -42,11 +42,11 @@ impl App {
         let how = (self.shape_windows.curve_fit.how(self.work.doc.job.units == Units::Mm), self.shape_windows.curve_fit.join);
         let same = self.shape_windows.curve_fit.preview.as_ref().is_some_and(|p| {
             p.how == how
-                && p.of.len() == self.chosen_vectors().count()
-                && p.of.iter().zip(self.chosen_vectors()).all(|(a, v)| a.0 == v.id && a.1 == v.paths)
+                && p.of.len() == self.work.chosen_vectors().count()
+                && p.of.iter().zip(self.work.chosen_vectors()).all(|(a, v)| a.0 == v.id && a.1 == v.paths)
         });
         if !same {
-            let of = self.chosen_vectors().map(|v| (v.id, v.paths.clone())).collect();
+            let of = self.work.chosen_vectors().map(|v| (v.id, v.paths.clone())).collect();
             self.shape_windows.curve_fit.preview = Some(Preview { how, of, result: self.smoothing() });
         }
     }
@@ -54,7 +54,7 @@ impl App {
     /// What smoothing the chosen shapes would make, as the window's settings are now.
     fn smoothing(&self) -> Smoothing {
         let how = self.shape_windows.curve_fit.how(self.work.doc.job.units == Units::Mm);
-        let chosen: Vec<&Vector> = self.chosen_vectors().collect();
+        let chosen: Vec<&Vector> = self.work.chosen_vectors().collect();
         let usable: Vec<&Vector> = chosen.iter().copied().filter(|v| !self.has_rules(v.id) && can_smooth(v)).collect();
         let mut out = Smoothing { left: chosen.len() - usable.len(), ..Smoothing::default() };
         let shapes = if self.shape_windows.curve_fit.join {

@@ -22,7 +22,7 @@ impl App {
 
     /// Mirrors about the selection's own centre, the job's centre, or one of its edges.
     pub(crate) fn mirror(&mut self, horizontal: bool, edge: Option<Edge>, about_job: bool, copy: bool) {
-        let Some((lo, hi)) = self.moving_bbox() else { return };
+        let Some((lo, hi)) = self.work.moving_bbox() else { return };
         self.work.checkpoint();
         let line = match edge {
             Some(Edge::Left) => lo[0],
@@ -39,7 +39,7 @@ impl App {
             let made = self.copy_selection(flip);
             self.work.selection.shapes = made;
         } else {
-            self.map_moving(flip);
+            self.work.map_moving(flip);
         }
     }
 
@@ -58,17 +58,17 @@ impl App {
         if copy {
             self.work.selection.shapes = self.copy_selection(flip);
         } else {
-            self.map_moving(flip);
+            self.work.map_moving(flip);
         }
     }
 
     /// Turns the selection about the middle of its box. A positive angle goes anticlockwise.
     pub(crate) fn turn_selected(&mut self, degrees: f64) {
-        let Some((lo, hi)) = self.moving_bbox() else { return };
+        let Some((lo, hi)) = self.work.moving_bbox() else { return };
         self.work.checkpoint();
         let c = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
         let (s, k) = degrees.to_radians().sin_cos();
-        self.map_moving(|p| {
+        self.work.map_moving(|p| {
             let (x, y) = (p[0] - c[0], p[1] - c[1]);
             [c[0] + x * k - y * s, c[1] + x * s + y * k]
         });

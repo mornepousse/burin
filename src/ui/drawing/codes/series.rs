@@ -10,13 +10,13 @@ use crate::ui::app::App;
 impl App {
     /// Whether one of the chosen shapes, or of those in them, is a code.
     pub(in crate::ui::drawing) fn codes_are_chosen(&self) -> bool {
-        self.chosen_vectors().any(Vector::holds_a_code)
+        self.work.chosen_vectors().any(Vector::holds_a_code)
     }
 
     /// Whether one of the chosen shapes, or of those in them, is a code whose size can be that of
     /// a longer text.
     pub(in crate::ui::drawing) fn codes_can_be_one_size(&self) -> bool {
-        self.chosen_vectors().any(can_be_one_size)
+        self.work.chosen_vectors().any(can_be_one_size)
     }
 }
 

@@ -62,7 +62,7 @@ impl App {
             to_other = pictured_row(ui, Icon::SideBottom, tr("Copy to the other face"), String::new(), some);
         }
         let mut convert = false;
-        if self.chosen_vectors().any(|v| v.prim.is_text()) {
+        if self.work.chosen_vectors().any(|v| v.prim.is_text()) {
             ui.separator();
             convert = entry(ui, "Convert Text to Curves", true, None);
         }

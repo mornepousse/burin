@@ -55,7 +55,7 @@ fn ways() -> Vec<Done> {
         ("grouped", |a| a.group_selected()),
         ("grouped then moved", |a| {
             a.group_selected();
-            a.translate_selected(1.0, 2.0);
+            a.work.translate_selected(1.0, 2.0);
         }),
         ("grouped then turned", |a| {
             a.group_selected();
@@ -63,21 +63,21 @@ fn ways() -> Vec<Done> {
         }),
         ("grouped then resized", |a| {
             a.group_selected();
-            a.map_selected(|p| [p[0] * 0.8, p[1] * 1.2]);
+            a.work.map_selected(|p| [p[0] * 0.8, p[1] * 1.2]);
         }),
         ("a group in a group, moved", |a| {
             a.group_selected();
-            a.translate_selected(0.5, 0.0);
+            a.work.translate_selected(0.5, 0.0);
             let c = Prim::Circle { c: [1.0, 1.0], r: 0.4 };
             let id = a.work.doc.add_vector(c.paths(), c);
             a.work.selection.shapes.push(id);
             a.group_selected();
-            a.translate_selected(0.0, 1.0);
+            a.work.translate_selected(0.0, 1.0);
         }),
         ("a piece", |a| a.make_piece()),
-        ("resized", |a| a.map_selected(|p| [p[0] * 0.7, p[1] * 0.7])),
+        ("resized", |a| a.work.map_selected(|p| [p[0] * 0.7, p[1] * 0.7])),
         ("stretched and turned", |a| {
-            a.map_selected(|p| [p[0] * 1.2, p[1] * 0.7]);
+            a.work.map_selected(|p| [p[0] * 1.2, p[1] * 0.7]);
             a.turn_selected(20.0);
         }),
         ("mirrored", |a| a.mirror(true, None, false, false)),

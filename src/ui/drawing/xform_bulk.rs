@@ -145,7 +145,7 @@ impl App {
 
     /// The sizes to give all the selected shapes together, and the button that does it.
     fn bulk_resize_card(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &str) {
-        let selected: Vec<Class> = self.chosen_vectors().filter_map(classify).collect();
+        let selected: Vec<Class> = self.work.chosen_vectors().filter_map(classify).collect();
         let circles = selected.iter().filter(|c| matches!(c, Class::Circle { .. })).count();
         let others = selected.len() - circles;
         card(ui, |ui| {

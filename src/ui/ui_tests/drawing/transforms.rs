@@ -36,7 +36,7 @@ fn transform_forms_open_from_the_panel_and_apply() {
     }
     click(&mut h, "Mirror");
     click(&mut h, "Right");
-    let (lo, _) = h.state().selected_bbox().unwrap();
+    let (lo, _) = h.state().work.selected_bbox().unwrap();
     assert!((lo[0] - 4.0).abs() < 1e-9, "mirrored across the right edge: {lo:?}");
 }
 

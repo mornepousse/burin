@@ -269,7 +269,7 @@ pub(super) fn edit_turned_text(app: &mut App) {
     let text = Prim::Text { at: [2.0, 3.0], height: 1.5, text: "Burin".into(), style: Default::default() };
     let id = app.work.doc.add_vector(text.paths(), text);
     app.work.selection.shapes = vec![id];
-    app.map_selected(|p| [p[0] * 1.3, p[1]]);
+    app.work.map_selected(|p| [p[0] * 1.3, p[1]]);
     app.turn_selected(30.0);
     app.edit_selected_shape();
 }
@@ -531,7 +531,7 @@ pub(super) fn sketchcard(app: &mut App) {
     let id = app.work.doc.add_vector(vec![geom::Path::closed(geom::rect([w * 0.4, h * 0.5], w / 4.0, h / 4.0, 0.0))], Prim::Free);
     app.work.selection.shapes = vec![id];
     app.work.selection.handles_on = Some(vec![id]);
-    app.set_rotation_centre(Some([w * 0.4 + w / 8.0, h * 0.5 + h / 8.0]));
+    app.work.selection.set_rotation_centre(Some([w * 0.4 + w / 8.0, h * 0.5 + h / 8.0]));
     app.work.selection.keep_rotate_centre = true;
     app.layout.left_tab = app::LeftTab::Drawing;
 }

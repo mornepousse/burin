@@ -165,7 +165,7 @@ impl App {
                         }
                     }
                 });
-                let all_guides = some && self.chosen_vectors().all(|v| v.construction);
+                let all_guides = some && self.work.chosen_vectors().all(|v| v.construction);
                 if icon_button(ui, Icon::RConstruction, crate::i18n::tr("Normal / construction"), some, all_guides).clicked() {
                     self.set_construction(!all_guides);
                 }
@@ -325,7 +325,7 @@ impl App {
             self.release_piece();
         }
         if icon_button(ui, Icon::Delete, crate::i18n::tr("Delete"), some, false).clicked() {
-            self.delete_selected();
+            self.work.delete_selected();
         }
     }
 

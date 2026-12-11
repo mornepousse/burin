@@ -177,7 +177,7 @@ fn a_turned_square_can_be_resized_by_its_handles() {
     h.state_mut().work.selection.handles_on = Some(vec![id]);
     h.run();
     let turn = h.state().rotate_handles()[2];
-    let centre = h.state().to_screen(h.state().rotation_centre().unwrap());
+    let centre = h.state().to_screen(h.state().work.rotation_centre().unwrap());
     drag(&mut h, turn, centre + (turn - centre).rot90() * 0.3 + (turn - centre) * 0.7);
     let size = |h: &Harness<'static, App>| {
         // Its own width and height: the handles follow its turn.
@@ -314,10 +314,10 @@ fn dragging_a_turning_handle_turns_the_selection_about_its_centre() {
     h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().work.selection.handles_on = Some(vec![id]);
     h.run();
-    let c = h.state().to_screen(h.state().rotation_centre().unwrap());
+    let c = h.state().to_screen(h.state().work.rotation_centre().unwrap());
     let elsewhere = h.state().to_screen([lo[0] - 1.0, lo[1] - 1.0]);
     drag(&mut h, c, elsewhere);
-    let moved = h.state().rotation_centre().unwrap();
+    let moved = h.state().work.rotation_centre().unwrap();
     assert!((moved[0] - (lo[0] - 1.0)).abs() < 0.2 && (moved[1] - (lo[1] - 1.0)).abs() < 0.2, "{moved:?}");
     assert!(crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap().0[0] == lo[0], "moving the centre moves nothing else");
     let start = h.state().rotate_handles()[2];
@@ -335,7 +335,7 @@ fn a_value_typed_while_dragging_makes_the_move_exact() {
     let before = first(&h);
     h.state_mut().work.selection.shapes = vec![id];
     // Dragged 1 to the right so far; typing 3,4 makes it exactly that.
-    h.state_mut().translate_selected(1.0, 0.0);
+    h.state_mut().work.translate_selected(1.0, 0.0);
     h.state_mut().drawing.view2d.drag = Drag::Move { last: [6.0, 5.0], start: [5.0, 5.0] };
     h.run();
     h.input_mut().events.push(egui::Event::Text("3,4".into()));
@@ -349,7 +349,7 @@ fn a_value_typed_while_dragging_makes_the_move_exact() {
 
     // One number: that distance along the way it was going.
     let before = first(&h);
-    h.state_mut().translate_selected(0.0, 1.0);
+    h.state_mut().work.translate_selected(0.0, 1.0);
     h.state_mut().drawing.view2d.drag = Drag::Move { last: [5.0, 6.0], start: [5.0, 5.0] };
     h.input_mut().events.push(egui::Event::Text("2.5".into()));
     h.run();
@@ -471,6 +471,6 @@ fn a_turned_shape_keeps_its_own_box() {
     assert_eq!(size(&h).0, 0.0);
     // Stretched along the sheet instead it slants: its box is the sheet's again.
     h.state_mut().work.doc.vectors[0].turn = 30.0;
-    h.state_mut().map_selected(|p| [p[0] * 2.0, p[1]]);
+    h.state_mut().work.map_selected(|p| [p[0] * 2.0, p[1]]);
     assert_eq!(h.state().work.doc.vectors[0].turn, 0.0);
 }

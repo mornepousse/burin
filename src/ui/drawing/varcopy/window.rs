@@ -44,7 +44,7 @@ impl App {
                 let top = ui.cursor().top();
                 let has_data = !read_data(&f.copies.data, f.copies.titles).1.is_empty();
                 self.var_copy_texts(ui, &mut f);
-                var_copy_summary(ui, &f, has_data, &f.copies.warnings(&self.work.doc, &self.chosen_vectors().collect::<Vec<_>>()));
+                var_copy_summary(ui, &f, has_data, &f.copies.warnings(&self.work.doc, &self.work.chosen_vectors().collect::<Vec<_>>()));
                 ui.horizontal(|ui| {
                     if ui.button(tr("Make the copies")).clicked() {
                         make = true;
@@ -75,7 +75,7 @@ impl App {
 
     /// All there is to fill in, section by section.
     fn var_copy_fields(&mut self, ui: &mut egui::Ui, f: &mut VarCopyForm, unit: &str) {
-        let data_names = data_names(&self.chosen_vectors().collect::<Vec<_>>());
+        let data_names = data_names(&self.work.chosen_vectors().collect::<Vec<_>>());
         ui.label(
             RichText::new(tr("The selected shapes are copied in rows; each copy is worked out with its own values."))
                 .size(12.0)
@@ -107,7 +107,7 @@ impl App {
     /// The grid the copies fill, with the very settings of Copies in a grid: its picture, the size of each, and how many rows and columns.
     fn var_copy_how_many(&self, ui: &mut egui::Ui, f: &mut VarCopyForm, unit: &str, has_data: bool) {
         // The grid, with the very settings of Copies in a grid.
-        let size = self.selected_bbox().map_or([0.0, 0.0], |(lo, hi)| [hi[0] - lo[0], hi[1] - lo[1]]);
+        let size = self.work.selected_bbox().map_or([0.0, 0.0], |(lo, hi)| [hi[0] - lo[0], hi[1] - lo[1]]);
         let shown_rows = if has_data { (f.copies.count() + 1).div_ceil(f.copies.cols.max(1)) } else { f.copies.rows.max(1) };
         crate::ui::panels::copies_grid_preview(ui, shown_rows, f.copies.cols.max(1), f.copies.shift);
         ui.label(

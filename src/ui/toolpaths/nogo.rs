@@ -126,7 +126,7 @@ impl App {
 
     /// Makes the selected closed shapes no-go zones, in place of any there were.
     fn zones_from_selection(&mut self) {
-        let paths: Vec<Path> = self.selected_paths().into_iter().filter(|p| p.closed && p.pts.len() >= 3).collect();
+        let paths: Vec<Path> = self.work.selected_paths().into_iter().filter(|p| p.closed && p.pts.len() >= 3).collect();
         if paths.is_empty() {
             self.work.notices.status = tr("Select closed shapes first: the outlines of the clamps or fixtures.").into();
             return;

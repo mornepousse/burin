@@ -104,7 +104,7 @@ fn a_line_cut_by_another_stays_on_it_when_that_line_moves() {
     assert!(a.trim_at([8.0, 5.0], 0.05, false));
     a.maintain_constraints();
     a.work.selection.shapes = vec![wall];
-    a.translate_selected(1.5, 0.0);
+    a.work.translate_selected(1.5, 0.0);
     a.maintain_constraints();
     let (_, end) = ends(&a, l);
     assert!((end[0] - 7.5).abs() < 1e-3, "the cut end followed the wall: {end:?}");

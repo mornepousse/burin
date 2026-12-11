@@ -51,7 +51,7 @@ impl App {
             self.work.doc.shape_formulas.into_form(&mut form);
         }
         if !editing {
-            form.reference = geom::bbox(self.chosen_vectors().flat_map(|v| v.paths.iter()));
+            form.reference = geom::bbox(self.work.chosen_vectors().flat_map(|v| v.paths.iter()));
             if kind != DrawKind::Text {
                 self.work.selection.shapes.clear();
             }
@@ -161,7 +161,7 @@ impl App {
         // side, or the middle), counted from the job's zero or from the same point of
         // the other selected shapes. The shape is still kept by its middle.
         let reach = f.prim().and_then(|p| geom::bbox(&p.paths()));
-        let others = geom::bbox(self.chosen_vectors().filter(|v| Some(v.id) != f.editing).flat_map(|v| v.paths.iter()));
+        let others = geom::bbox(self.work.chosen_vectors().filter(|v| Some(v.id) != f.editing).flat_map(|v| v.paths.iter()));
         let base = others.or(f.reference).map(|(lo, hi)| f.anchor.of_box(lo, hi));
         if base.is_none() {
             f.relative = false;

@@ -242,7 +242,7 @@ fn one_piece_is_cut_alone_and_the_project_stays_as_it_was() {
     h.state_mut().work.selection.shapes = vec![outline, hole];
     h.state_mut().copy_selected();
     h.state_mut().paste();
-    h.state_mut().translate_selected(4.0, 0.0);
+    h.state_mut().work.translate_selected(4.0, 0.0);
     h.state_mut().recalculate_all();
     h.run();
     let rows = h.state().work.doc.pieces().rows();

@@ -62,7 +62,7 @@ impl App {
             self.shape_forms.inspector_editing = false;
             return;
         }
-        let Some((lo, hi)) = self.moving_bbox() else { return };
+        let Some((lo, hi)) = self.work.moving_bbox() else { return };
         let unit = self.work.doc.job.unit();
         let at = pos2(
             self.layout.view_rect.right() - CARD_WIDTH - 10.0,
@@ -71,7 +71,7 @@ impl App {
         // Places counted from the job's zero, as on the rulers.
         let zero = self.work.doc.job.origin();
         // The size is a turned shape's own, unless it brings the rest of a piece along.
-        let alone = self.moving_ids().len() == self.work.selection.shapes.len();
+        let alone = self.work.moving_ids().len() == self.work.selection.shapes.len();
         let sides = self.box_turned().filter(|_| alone).unwrap_or(TurnedBox { angle: 0.0, lo, hi });
         let (long, tall) = (sides.hi[0] - sides.lo[0], sides.hi[1] - sides.lo[1]);
         let layers: Vec<String> = self.work.doc.layers.iter().map(|l| l.name.clone()).collect();
@@ -86,10 +86,10 @@ impl App {
         self.shape_forms.inspector_keep_ratio = card.keep_ratio;
         self.work.selection.keep_rotate_centre = card.keep_centre;
         if typed.centre {
-            self.set_rotation_centre(Some([card.pivot[0] + zero[0], card.pivot[1] + zero[1]]));
+            self.work.selection.set_rotation_centre(Some([card.pivot[0] + zero[0], card.pivot[1] + zero[1]]));
         }
         if typed.to_middle {
-            self.set_rotation_centre(None);
+            self.work.selection.set_rotation_centre(None);
         }
         let changed = typed.moved || typed.sized || card.layer != shared_layer;
         if changed && !self.shape_forms.inspector_editing {
@@ -100,7 +100,7 @@ impl App {
             self.shape_forms.inspector_editing = false;
         }
         if typed.moved {
-            self.translate_selected(card.place[0] + zero[0] - lo[0], card.place[1] + zero[1] - lo[1]);
+            self.work.translate_selected(card.place[0] + zero[0] - lo[0], card.place[1] + zero[1] - lo[1]);
             self.work.dirty = true;
         }
         if typed.sized {
@@ -121,7 +121,7 @@ impl App {
     ) -> CardValues {
         // The rotation centre: where it is (from the job's zero), whether it's kept, and back to the middle.
         let middle = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
-        let centre = self.rotation_centre().unwrap_or(middle);
+        let centre = self.work.rotation_centre().unwrap_or(middle);
         CardValues {
             place: [lo[0] - zero[0], lo[1] - zero[1]],
             size: [long, tall],
@@ -136,7 +136,7 @@ impl App {
 
     /// The layer all the selected shapes are on, when they share one.
     fn shared_layer(&self) -> Option<usize> {
-        let mut found = self.chosen_vectors().map(|v| v.layer);
+        let mut found = self.work.chosen_vectors().map(|v| v.layer);
         let first = found.next();
         first.filter(|f| found.all(|l| l == *f))
     }
@@ -146,7 +146,7 @@ impl App {
         let sx = if long > crate::geom::SAME && w > crate::geom::SAME { w / long } else { 1.0 };
         let sy = if tall > crate::geom::SAME && h > crate::geom::SAME { h / tall } else { 1.0 };
         let at = sides.lo;
-        self.map_moving(sides.along(|p| [at[0] + (p[0] - at[0]) * sx, at[1] + (p[1] - at[1]) * sy]));
+        self.work.map_moving(sides.along(|p| [at[0] + (p[0] - at[0]) * sx, at[1] + (p[1] - at[1]) * sy]));
         self.work.dirty = true;
     }
 

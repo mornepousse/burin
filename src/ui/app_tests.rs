@@ -59,7 +59,7 @@ mod tests {
     fn undo_and_redo_restore_shapes() {
         let mut a = working();
         add_circle(&mut a, [5.0, 5.0], 1.0);
-        a.delete_selected();
+        a.work.delete_selected();
         assert!(a.work.doc.vectors.is_empty());
         a.do_undo();
         assert_eq!(a.work.doc.vectors.len(), 1);
@@ -183,10 +183,10 @@ mod tests {
         add_circle(&mut a, [2.0, 3.0], 1.0);
         a.drawing.left = LeftForm::Xform(XformForm { sx: 200.0, ..XformForm::new(Xform::Scale, &a.work.doc.job) });
         a.apply_xform();
-        let (lo, hi) = a.selected_bbox().unwrap();
+        let (lo, hi) = a.work.selected_bbox().unwrap();
         assert!((hi[0] - lo[0] - 4.0).abs() < 1e-6);
         a.align_selected(Some(0), Some(0));
-        let (lo, hi) = a.selected_bbox().unwrap();
+        let (lo, hi) = a.work.selected_bbox().unwrap();
         assert!(((lo[0] + hi[0]) / 2.0 - 5.0).abs() < 1e-6);
         assert!(((lo[1] + hi[1]) / 2.0 - 5.0).abs() < 1e-6);
     }
@@ -195,10 +195,10 @@ mod tests {
     fn moving_and_stretching_keep_a_shape_editable() {
         let mut a = working();
         let id = add_circle(&mut a, [2.0, 3.0], 1.0);
-        a.translate_selected(1.0, 1.0);
+        a.work.translate_selected(1.0, 1.0);
         let v = a.work.doc.vectors.iter().find(|v| v.id == id).unwrap();
         assert_eq!(v.prim, Prim::Circle { c: [3.0, 4.0], r: 1.0 });
-        a.map_selected(|p| [p[0] * 2.0, p[1]]);
+        a.work.map_selected(|p| [p[0] * 2.0, p[1]]);
         assert!(matches!(a.work.doc.vectors[0].prim.kind(), Prim::Circle { .. }));
         a.start_draw(DrawKind::Ellipse);
         assert!(matches!(&a.drawing.left, LeftForm::Draw(f) if f.editing == Some(id) && (f.rx, f.ry) == (2.0, 1.0)));
@@ -228,7 +228,7 @@ mod tests {
         assert_eq!(a.work.doc.vectors.len(), 1);
         assert!(a.work.doc.vectors[0].is_group());
         assert_eq!(a.work.doc.vectors[0].paths.len(), 2);
-        a.translate_selected(1.0, 2.0);
+        a.work.translate_selected(1.0, 2.0);
         a.ungroup_selected();
         assert_eq!(a.work.selection.shapes, [two, one], "the shapes come back as themselves, and selected");
         let circle = a.work.doc.vectors.iter().find(|v| v.id == one).unwrap();
@@ -321,7 +321,7 @@ mod tests {
         a.group_selected();
         assert!(a.work.doc.follow_tasks().is_empty(), "nothing changed yet");
         assert_eq!(a.output_problem(None), None);
-        a.translate_selected(1.0, 0.0);
+        a.work.translate_selected(1.0, 0.0);
         let tasks = a.work.doc.follow_tasks();
         assert_eq!(tasks.len(), 1, "it follows the shape inside");
         assert_eq!(tasks[0].1.paths.len(), 1, "that one only");
@@ -457,7 +457,7 @@ mod tests {
     fn a_clearance_tool_makes_a_second_path_for_the_wall() {
         let mut a = working();
         a.work.doc.add_vector(vec![Path::closed(geom::rect([5.0, 5.0], 4.0, 4.0, 0.0))], Prim::Free);
-        a.select_all();
+        a.work.select_all();
         a.start_op(OpKind::Pocket);
         let big = a.work.doc.tools.iter().find(|t| t.label() == "End Mill (0.5 inch)").unwrap().clone();
         if let RightMode::Op { op, .. } = &mut a.machining.right {
@@ -476,7 +476,7 @@ mod tests {
     fn clearing_tools_make_a_toolpath_each_and_editing_replaces_them() {
         let mut a = working();
         a.work.doc.add_vector(vec![Path::closed(geom::rect([5.0, 5.0], 4.0, 4.0, 0.0))], Prim::Free);
-        a.select_all();
+        a.work.select_all();
         a.start_op(OpKind::Pocket);
         let tool = |a: &App, label: &str| a.work.doc.tools.iter().find(|t| t.label() == label).unwrap().clone();
         let (big, mid) = (tool(&a, "End Mill (0.5 inch)"), tool(&a, "End Mill (0.25 inch)"));
@@ -508,7 +508,7 @@ mod tests {
         for (width, flat, says) in [(0.2, 0.05, "wide enough"), (0.2, 0.4, "never gets down")] {
             let mut a = working();
             a.work.doc.add_vector(vec![Path::closed(geom::rect([5.0, 5.0], width, 4.0, 0.0))], Prim::Free);
-            a.select_all();
+            a.work.select_all();
             a.start_op(OpKind::VCarve);
             let big = a.work.doc.tools.iter().find(|t| t.label() == "End Mill (0.5 inch)").unwrap().clone();
             let vbit = a.work.doc.tools.iter().find(|t| t.label() == "V-Bit (90 deg 1.25 inch)").unwrap().clone();

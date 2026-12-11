@@ -84,7 +84,7 @@ impl App {
         for h in &turning {
             painter.circle(*h, 4.5, Color32::WHITE, Stroke::new(1.0, theme::PICK));
         }
-        if let (false, Some(c)) = (turning.is_empty(), self.rotation_centre()) {
+        if let (false, Some(c)) = (turning.is_empty(), self.work.rotation_centre()) {
             let c = self.to_screen(c);
             let line = Stroke::new(1.5, theme::PICK);
             painter.circle_stroke(c, 5.0, line);
@@ -97,7 +97,7 @@ impl App {
     pub(super) fn paint_node_handles(&self, painter: &egui::Painter) {
         let blue = Color32::from_rgb(40, 80, 220);
         self.paint_picked_parts(painter);
-        for v in self.chosen_vectors() {
+        for v in self.work.chosen_vectors() {
             if let Prim::Bezier { anchors, .. } = &v.prim {
                 // A curve: its anchors, each with its handles on thin lines.
                 for a in anchors {

@@ -100,7 +100,7 @@ impl App {
     }
 
     pub(crate) fn fit_selection(&mut self, rect: Rect) {
-        let Some((lo, hi)) = self.selected_bbox() else {
+        let Some((lo, hi)) = self.work.selected_bbox() else {
             self.fit_view(rect);
             return;
         };

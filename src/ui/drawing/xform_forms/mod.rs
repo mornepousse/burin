@@ -16,12 +16,12 @@ mod placing;
 impl App {
     pub(crate) fn start_xform(&mut self, kind: Xform) {
         let mut form = XformForm::new(kind, &self.work.doc.job);
-        if let Some((lo, hi)) = self.selected_bbox() {
+        if let Some((lo, hi)) = self.work.selected_bbox() {
             let middle = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
             match kind {
                 Xform::Move => (form.dx, form.dy) = (middle[0], middle[1]),
                 Xform::Rotate => {
-                    let (a, b) = self.moving_bbox().unwrap_or((lo, hi));
+                    let (a, b) = self.work.moving_bbox().unwrap_or((lo, hi));
                     form.pivot = [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
                 }
                 Xform::CircularCopy => (form.dx, form.dy) = (self.work.doc.job.width / 2.0, self.work.doc.job.height / 2.0),
@@ -42,7 +42,7 @@ impl App {
 
     /// Fills the bulk form with the size of the first selected shape of each kind.
     pub(super) fn prefill_bulk(&self, f: &mut XformForm) {
-        for v in self.chosen_vectors() {
+        for v in self.work.chosen_vectors() {
             match classify(v) {
                 Some(Class::Circle { d }) if f.bulk_d == 0.0 => f.bulk_d = d,
                 Some(Class::Rectangle { w, h } | Class::Other { w, h }) if f.bulk_w == 0.0 => (f.bulk_w, f.bulk_h) = (w, h),

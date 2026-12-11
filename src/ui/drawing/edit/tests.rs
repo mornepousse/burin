@@ -24,7 +24,7 @@ fn move_uses_the_chosen_anchor() {
     f.dy = 6.0;
     a.drawing.left = LeftForm::Xform(f);
     a.apply_xform();
-    let (lo, _) = a.selected_bbox().unwrap();
+    let (lo, _) = a.work.selected_bbox().unwrap();
     assert!((lo[0] - 5.0).abs() < 1e-9 && (lo[1] - 6.0).abs() < 1e-9);
 }
 
@@ -47,7 +47,7 @@ fn mirror_can_make_a_copy_and_use_an_edge() {
     add(&mut a, vec![Path::closed(rect([2.0, 2.0], 2.0, 2.0, 0.0))]);
     a.mirror(true, Some(Edge::Right), false, true);
     assert_eq!(a.work.doc.vectors.len(), 2);
-    let (lo, hi) = a.selected_bbox().unwrap();
+    let (lo, hi) = a.work.selected_bbox().unwrap();
     assert!((lo[0] - 3.0).abs() < 1e-9 && (hi[0] - 5.0).abs() < 1e-9);
 }
 

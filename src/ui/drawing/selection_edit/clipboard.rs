@@ -10,7 +10,7 @@ impl App {
     /// Ctrl+V on when that clipboard holds text, so with nothing there pasting did nothing (the
     /// person's report); and the shapes can then be pasted into a drawing program. Burin's own.
     pub(crate) fn copy_selected(&mut self) {
-        self.clipboard.shapes = self.chosen_vectors().cloned().collect();
+        self.clipboard.shapes = self.work.chosen_vectors().cloned().collect();
         if self.clipboard.shapes.is_empty() {
             return;
         }

@@ -33,7 +33,7 @@ impl App {
         self.work.checkpoint();
         let c = [f.dx, f.dy];
         let step = if f.total_angle { f.angle / f.count.max(1) as f64 } else { f.angle };
-        let (lo, hi) = self.selected_bbox().unwrap_or((c, c));
+        let (lo, hi) = self.work.selected_bbox().unwrap_or((c, c));
         let middle = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
         let mut made = Vec::new();
         for i in 1..f.count.max(1) {

@@ -83,7 +83,7 @@ impl App {
             ui.vertical_centered(|ui| {
                 if wide(ui, crate::i18n::tr("Set Depth for Full Prism"), 170.0).clicked() {
                     let half = (op.tool.angle.to_radians() / 2.0).tan().max(1e-3);
-                    let widest = toolpath::widest_inside(&self.selected_paths());
+                    let widest = toolpath::widest_inside(&self.work.selected_paths());
                     if widest > 0.0 {
                         op.cut_depth = widest / half;
                     } else {
