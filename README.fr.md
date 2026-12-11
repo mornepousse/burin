@@ -176,6 +176,7 @@ travail n'est envoyé.
 |---|---|
 | `src/` | Le programme, en Rust avec [egui](https://github.com/emilk/egui) : le cœur (formes, parcours, fichiers, 3D) dans `src/cam/`, `src/import/`, `src/model3d/` et `src/` même, l'interface dans `src/ui/` |
 | `tests/` | Les tests du cœur, avec les fichiers machine auxquels ils comparent |
+| `lang/` | Les textes de l'interface dans chaque langue : [comment en corriger une ou en ajouter une](lang/README.fr.md), sans programmer |
 | `testdata/` | Un projet inventé par version publiée, ouvert par un test |
 | `assets/` | Les post-processeurs et les polices fournis avec Burin |
 | `release/` | Le logo et les scripts qui fabriquent les programmes, la version web et le site |

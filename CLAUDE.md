@@ -78,7 +78,7 @@ states are in the `SCREENS` table (src/ui/states/mod.rs), each with a function o
 - Free functions go one file per subject, with a name that says it: no utils.rs, no helpers.rs.
 - A file that has types of its own and passes about 250 lines, or any file past 500, becomes a
   folder: its way in in mod.rs, the rest by type and by subject, the tests in tests.rs or tests/.
-  No file passes 800 lines, unless it is a plain table (src/fr.rs).
+  No file passes 800 lines, unless it is a plain table.
 - A function stays under about 60 lines, most under 40: a longer one is cut into steps, each a
   function named for what it does, so that it reads as a list. A plain table is an exception (a
   `match` of names, one line per field, a list of drawing calls).
@@ -96,8 +96,12 @@ states are in the `SCREENS` table (src/ui/states/mod.rs), each with a function o
   other CAM products, their makers or their file formats' owners, and don't describe a feature
   as copied from somewhere ("as the original does"). The byte literals that real files contain
   stay as they are.
-- Every interface text goes through `crate::i18n::tr` and has a French wording in src/fr.rs.
-  One English text has one wording (a test checks it).
+- Every interface text goes through `crate::i18n`: `tr("Text")`, `tf!("{} of {}", a, b)` for one with
+  blanks, `tn!(n, "{n} shape", "{n} shapes")` for one that changes with a number (never "shape(s)"),
+  and `tr_in("tool", "Drill")` for an English word that French says in several ways. It has its
+  French wording in lang/fr.po (lang/README.md says how). Tests check that none is missing, unused or
+  there twice; a new way of asking for a text is named in src/i18n/tests/texts.rs.
+- Nothing outside src/i18n/ asks which language it is in order to choose a wording.
 - Interface text is for people who don't code: plain words, no jargon.
 
 ## Privacy

@@ -19,7 +19,7 @@ web browser is behind `src/platform/` in the core, and in `src/ui/desktop.rs` an
 
 | Folder | Holds | Start reading at |
 |---|---|---|
-| `src/` | What everything else leans on: 2D geometry, curves, sums typed in boxes, fonts, words, what differs between a computer and a browser | `geom/mod.rs`, `bezier/mod.rs`, `i18n.rs` |
+| `src/` | What everything else leans on: 2D geometry, curves, sums typed in boxes, fonts, words, what differs between a computer and a browser | `geom/mod.rs`, `bezier/mod.rs`, `i18n/mod.rs` |
 | `src/cam/` | Toolpaths, machine files, post processors, feeds and speeds, nesting | `toolpath.rs` |
 | `src/cam/toolpath/` | The parts of the toolpath engine, a folder per kind of cut (profiles, pockets, V-carving, the 3D model…) and one for Burin's own G-code writer, a file per type (`Op`, `Tool`, `Machine`…), and the engine's tests | `profile/mod.rs` |
 | `src/import/` | Files read in: DXF, SVG, PDF, circuit boards, 3D meshes | `dxfin/mod.rs` |
@@ -65,7 +65,9 @@ program imports the core's modules at its root, so a core path reads the same in
   the file back (`cam/gcodein.rs`) and checks that it goes where the toolpath does.
 - **The 3D model** is a grid of heights seen from above (`model3d::relief::Grid`), so it has no
   undercuts.
-- **Wording**: `tr("English")`, French in `fr.rs`.
+- **Wording**: the code asks for a text by its English (`tr("Save")`, and `tf!`, `tn!`, `tr_in`),
+  and `i18n/` finds it in the language in use. The wordings are in `lang/`, a file per language built
+  into the program (`lang/fr.po`); `i18n/list.rs` is the list of languages, the one place to add to.
 
 ## Where the tests are
 
@@ -87,7 +89,7 @@ program imports the core's modules at its root, so a core path reads the same in
    Every file follows one order inside: see "How a file is laid out" in [CLAUDE.md](CLAUDE.md).
 2. Give it a state struct of its own in a new file under `src/ui/` (in its subject's folder when
    there is one), named in that folder's `mod.rs`, and one field in `App`.
-3. Draw its panel there, through `tr`, with a French wording for every text and a picture for
+3. Draw its panel there, through `tr`, with a French wording in `lang/fr.po` for every text and a picture for
    every choice (`icons/`).
 4. Start its menu entry in `menus/`, and its action in `keys/` so that Ctrl+K finds it.
 5. Test it by clicking, in `src/ui/ui_tests/`.
