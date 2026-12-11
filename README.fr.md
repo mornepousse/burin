@@ -113,8 +113,8 @@ cargo test --release    # tous les tests
 ```
 
 Les tests n'ouvrent aucune fenêtre, même ceux qui cliquent dans l'interface.
-Parmi eux, `tests/reference.rs` écrit les fichiers machine de travaux inventés et les compare octet
-par octet à ceux gardés dans `tests/golden/` : un changement qui modifie le G-code se voit aussitôt.
+Parmi eux, `crates/burin-cam/tests/reference.rs` écrit les fichiers machine de travaux inventés et les compare octet
+par octet à ceux gardés dans `golden/`, à côté : un changement qui modifie le G-code se voit aussitôt.
 
 `release/build.sh` fabrique l'AppImage, le `.exe`, le `.deb` et le `.rpm` dans `dist/`. Il ne demande
 que Nix. `release/site.sh` fabrique le site web dans `dist-site/`.
@@ -174,8 +174,8 @@ travail n'est envoyé.
 
 | | |
 |---|---|
-| `src/` | Le programme, en Rust avec [egui](https://github.com/emilk/egui) : le cœur dans `src/base/`, `src/geometry/` (formes), `src/model3d/` (3D), `src/cam/` (parcours) et `src/files/` (fichiers), l'interface dans `src/ui/` |
-| `tests/` | Les tests du cœur, avec les fichiers machine auxquels ils comparent |
+| `src/` | Le programme et son interface, en Rust avec [egui](https://github.com/emilk/egui) |
+| `crates/` | Ce dont le programme est fait, chaque partie avec ses tests : `burin-base`, `burin-geometry` (formes), `burin-model3d` (3D), `burin-cam` (parcours), `burin-files` (fichiers d'autres logiciels) et `burin-project` |
 | `lang/` | Les textes de l'interface dans chaque langue : [comment en corriger une ou en ajouter une](lang/README.fr.md), sans programmer |
 | `testdata/` | Un projet inventé par version publiée, ouvert par un test |
 | `assets/` | Les post-processeurs et les polices fournis avec Burin |

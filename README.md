@@ -140,8 +140,8 @@ cargo test --release    # all the tests
 ```
 
 The tests open no window, even those that click in the interface. Among them,
-`tests/reference.rs` writes the machine files of invented jobs and compares them byte for byte
-with the ones kept in `tests/golden/`, so a change that alters the G-code is seen at once.
+`crates/burin-cam/tests/reference.rs` writes the machine files of invented jobs and compares them byte for byte
+with the ones kept in `golden/` beside it, so a change that alters the G-code is seen at once.
 
 `release/build.sh` builds the AppImage, the `.exe`, the `.deb` and the `.rpm` into `dist/`. It needs
 only Nix. `release/site.sh` builds the website into `dist-site/`.
@@ -180,8 +180,8 @@ show a link when a newer one is out. Nothing about you or your work goes with it
 
 | | |
 |---|---|
-| `src/` | The program, in Rust with [egui](https://github.com/emilk/egui): the core in `src/base/`, `src/geometry/` (shapes), `src/model3d/` (3D), `src/cam/` (toolpaths) and `src/files/`, the interface in `src/ui/` |
-| `tests/` | Tests of the core, with the machine files they compare with |
+| `src/` | The program and its interface, in Rust with [egui](https://github.com/emilk/egui) |
+| `crates/` | What the program is made of, each part with its tests: `burin-base`, `burin-geometry` (shapes), `burin-model3d` (3D), `burin-cam` (toolpaths), `burin-files` (files of other programs) and `burin-project` |
 | `lang/` | What the interface says in each language: [how to correct one or add one](lang/README.md), without programming |
 | `testdata/` | One invented project per released version, opened by a test |
 | `assets/` | The post processors and fonts that come with Burin |

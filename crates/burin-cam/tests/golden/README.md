@@ -1,6 +1,6 @@
 # Machine files to compare with
 
-`tests/reference.rs` makes seventeen invented jobs, writes ten of them as a machine file in seven
+`reference.rs`, beside this folder, makes seventeen invented jobs, writes ten of them as a machine file in seven
 ways and the other seven in one way (77 files), and compares every file byte for byte with the one kept here. A change that only moves
 code about (a split, a rename) must leave them all as they are.
 

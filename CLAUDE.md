@@ -12,7 +12,7 @@ cargo build                                               # the debug build
 cargo test --release                                      # all tests pass, none skipped to get there
 cargo check --release --target wasm32-unknown-unknown     # the web version still compiles
 cargo clippy --release --all-targets                      # says nothing; an #[allow] only with its reason beside it
-cargo fmt --check                                         # rustfmt.toml: 140 columns
+cargo fmt --all --check                                   # rustfmt.toml: 140 columns
 ```
 
 A picture of a screen: `target/release/burin --open <state> --screenshot out.png`, with
@@ -21,34 +21,37 @@ states are in the `SCREENS` table (src/ui/states/mod.rs), each with a function o
 
 ## How the code is laid out
 
-- The core (geometry, toolpaths, imports, post processors, 3D) is the `burin` library, rooted at
-  src/lib.rs. It works without `App` and the compiler keeps it from calling the interface. When
-  the core needs a small function that lives in an interface file, move the function into the
-  core; don't call across.
-- The core is made of layers, each a folder that uses only those before it: base, geometry,
-  model3d, cam (machining), files, project. Code two layers need goes in the lower one. tests/layers.rs
-  fails when a layer names one above it.
-- The folders are the module tree, and each belongs to one crate. The core: src/base/ (words,
-  platform, sums), src/geometry/ (shapes, curves, fonts), src/model3d/ (3D model, solids), src/cam/
-  (toolpaths, machine files, rates), src/files/ (files read in and written out), src/project/ (what a
-  project is and what can be worked out about it: shapes, sheets, rules, undo, the saved file). The program:
-  src/main.rs and src/ui/ (the window and every `impl App` file), with sub-folders app/ (`App` and its
-  objects), drawing/, toolpaths/, model/ and files/; what the whole window leans on (menus, widgets,
+- Burin is a workspace of seven crates: the program `burin` at the root (src/main.rs and src/ui/) and the
+  core, six libraries in crates/, each using only those before it: burin-base (words, platform,
+  sums), burin-geometry (shapes, curves, fonts), burin-model3d (3D model, solids), burin-cam (toolpaths,
+  machine files, rates), burin-files (files read in and written out), burin-project (what a project is and
+  what can be worked out about it: shapes, sheets, rules, undo, the saved file). The compiler refuses
+  any other link: code two crates need goes in the lower one. None of the core knows `App` or egui; when it
+  needs a small function that lives in an interface file, move the function into the core; don't
+  call across.
+- A library from elsewhere that one crate uses is in that crate's Cargo.toml; one that several use has its
+  version in the root's `[workspace.dependencies]`. Burin's own version is in the root's
+  `[workspace.package]` only.
+- In the program, src/ui/ has the window and every `impl App` file, with sub-folders app/ (`App` and
+  its objects), drawing/, toolpaths/, model/ and files/; what the whole window leans on (menus, widgets,
   settings) stays in src/ui/ itself. A file that acts on `App` goes under src/ui/, whatever its
   subject.
-- A module's path is its file's path: src/cam/nest/rows.rs is `crate::cam::nest::rows`,
-  src/ui/drawing/canvas/mod.rs is `crate::ui::drawing::canvas`. The program imports the core's
-  modules at its root, without their layer: `crate::geometry::geom` in the core is `crate::geom`
-  in the program; tests in tests/ write `burin::cam::toolpath`. A new file is named in its
-  folder's mod.rs (src/ui/mod.rs is also the window's frame). No `#[path]`, except the one in
-  src/ui/ui_tests.rs that shares tests/damage/ with the core's tests.
+- The folders are the module tree: crates/burin-cam/src/nest/rows.rs is `burin_cam::nest::rows`
+  (`crate::nest::rows` within burin-cam), src/ui/drawing/canvas/mod.rs is `crate::ui::drawing::canvas`. The
+  program imports the core's modules at its root, in src/main.rs: `burin_geometry::geom` is
+  `crate::geom` in the program, `burin_cam` is `crate::cam`. No crate gives out another's types again: each
+  names the crate they come from. A new file is named in its folder's mod.rs (src/ui/mod.rs is also
+  the window's frame). No `#[path]`, except the one in src/ui/ui_tests.rs that shares
+  crates/burin-files/tests/damage/ with the tests of burin-files.
 - The interface tests sit in src/ui/ui_tests/, one folder per subject (drawing, toolpaths,
   preview3d, sheets, files, interface); the helpers they share (`harness`, `click`, `drag`…)
   stay in src/ui/ui_tests.rs. A new test goes in its subject's folder, a new helper in the parent.
-  Tests of `App` without clicks are in src/ui/app_tests.rs. Tests of the whole core are in
-  tests/: reference.rs (machine files) and damaged.rs (damaged files).
-- The core's `#[cfg(test)]` code is only compiled for the library's own tests, not when the
-  program's tests run. Helpers both need are compiled always (see `files::import::crv3d::tests`).
+  Tests of `App` without clicks are in src/ui/app_tests.rs. Tests of a crate from outside are in its tests/:
+  burin-cam's reference.rs (machine files), burin-files's damaged.rs (damaged files).
+- A crate's `#[cfg(test)]` code is only compiled for its own tests, not when those of another crate
+  run. Helpers both need are compiled always (see `burin_files::import::crv3d::tests`), and the core never
+  asks `cfg!(test)`: tests choose their language with `set_language_here`, and only the
+  program's `main` asks for the fonts installed on the computer.
   So a guard that keeps tests from opening windows or starting programs belongs in the
   program, not the core: file dialogs are swapped for a silent one by `mod platform` in
   src/main.rs. Tests must never put a window on the person's screen.
@@ -59,17 +62,17 @@ states are in the `SCREENS` table (src/ui/states/mod.rs), each with a function o
   `&mut WindowLayout`…), two other objects at most; one that needs more goes on `App`. No object keeps
   another, there is no struct that holds them all to be passed around, and `App` has no
   forwarders: the few that tests need are in src/ui/app/for_tests.rs. What only reads or changes the project (`Doc`,
-  its shapes, its rules) goes in src/project/, on the type it is about; the `App` method keeps
+  its shapes, its rules) goes in burin-project, on the type it is about; the `App` method keeps
   the selection, the step of undo and what is said.
 - Structure changes (moving, splitting, renaming) change no behaviour: same windows, same
   G-code byte for byte, same saved files. One structure step per commit, never mixed with a
   new feature.
-- For anything touching the toolpaths or the writers of machine files (src/cam/): tests/reference.rs
-  compares the machine files of invented jobs byte for byte with the 77 kept in tests/golden/.
+- For anything touching the toolpaths or the writers of machine files (crates/burin-cam/): its tests/reference.rs
+  compares the machine files of invented jobs byte for byte with the 77 kept in tests/golden/ beside it.
   A structure change leaves them all as they are. When a change is meant to alter the G-code,
   write them again (`BURIN_GOLDEN_UPDATE=1 cargo test --release --test reference`), read the
-  whole `git diff` of tests/golden/, and commit the files with the change, saying in the message
-  what changed in them (see tests/golden/README.md).
+  whole `git diff` of crates/burin-cam/tests/golden/, and commit the files with the change, saying in the message
+  what changed in them (see the README.md there).
 
 ## How a file is laid out
 
@@ -94,7 +97,7 @@ states are in the `SCREENS` table (src/ui/states/mod.rs), each with a function o
   function named for what it does, so that it reads as a list. A plain table is an exception (a
   `match` of names, one line per field, a list of drawing calls).
 - Every item has the least visibility that compiles: private first, then `pub(super)`, then
-  `pub(crate)`, and `pub` only when the other crate needs it. A type that must hold to a rule
+  `pub(crate)`, and `pub` only when another crate needs it. A type that must hold to a rule
   (`Machine`, `JobSize`) keeps its fields private and is read through its functions. No
   `#[allow(dead_code)]` to keep unused code: remove it.
 - A name says what the thing is, in plain words: no `MOST`, `FAR` or `TABLE` at file level.
@@ -111,8 +114,8 @@ states are in the `SCREENS` table (src/ui/states/mod.rs), each with a function o
   blanks, `tn!(n, "{n} shape", "{n} shapes")` for one that changes with a number (never "shape(s)"),
   and `tr_in("tool", "Drill")` for an English word that French says in several ways. It has its
   French wording in lang/fr.po (lang/README.md says how). Tests check that none is missing, unused or
-  there twice; a new way of asking for a text is named in src/base/i18n/tests/texts.rs.
-- Nothing outside src/base/i18n/ asks which language it is in order to choose a wording.
+  there twice; a new way of asking for a text is named in crates/burin-base/src/i18n/tests/texts.rs.
+- Nothing outside crates/burin-base/src/i18n/ asks which language it is in order to choose a wording.
 - Interface text is for people who don't code: plain words, no jargon.
 
 ## Privacy
