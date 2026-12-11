@@ -126,7 +126,7 @@ impl App {
         }
         crate::ui::icons::set_tint(None);
         crate::formula::set_context(self.work.doc.variables.context(&self.work.doc.job));
-        if let Some(filter) = self.open_font_list.take() {
+        if let Some(filter) = self.shape_forms.open_font_list.take() {
             ctx.data_mut(|d| d.insert_temp(egui::Id::unique(crate::ui::drawing::fontpick::OPEN_FONT_LIST), filter));
         }
         if ctx.input(|i| i.viewport().close_requested()) && self.has_unsaved_work() {
@@ -203,13 +203,13 @@ impl App {
 
     /// A form applied a frame late, so that "Working it out..." shows first.
     fn busy_apply_step(&mut self, ctx: &egui::Context) {
-        match self.busy_apply {
+        match self.shape_forms.busy_apply {
             Some(0) => {
-                self.busy_apply = None;
+                self.shape_forms.busy_apply = None;
                 self.apply_xform();
             }
             Some(n) => {
-                self.busy_apply = Some(n - 1);
+                self.shape_forms.busy_apply = Some(n - 1);
                 // Over the drawing too, where the eye is.
                 egui::Area::new(egui::Id::unique("busy-apply"))
                     .order(egui::Order::Foreground)

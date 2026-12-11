@@ -135,7 +135,7 @@ fn font_list(app: &mut App, filter: String) {
     }
     let mut f = DrawForm::new(DrawKind::Text, &app.work.doc.job);
     f.text = "Bois & Fer".into();
-    app.open_font_list = Some(filter);
+    app.shape_forms.open_font_list = Some(filter);
     f.text_style = fonts::TextStyle { font: system, bold: true, ..Default::default() };
     app.drawing.left = LeftForm::Draw(f);
 }

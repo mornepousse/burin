@@ -27,7 +27,7 @@ impl App {
             && matches!(self.drawing.view2d.drag, crate::ui::drawing::types::Drag::None)
             && k.pressed(egui::Key::Space)
         {
-            if let Some(kind) = self.last_draw {
+            if let Some(kind) = self.shape_forms.last_draw {
                 self.start_draw(kind);
             }
         }

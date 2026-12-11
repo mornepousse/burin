@@ -82,7 +82,7 @@ pub(super) fn read(a: &App) -> Vec<(&'static str, String)> {
         ("rule", format!("{:?}", a.drawing.rules.selected)),
         ("issues", a.drawing.issues.len().to_string()),
         ("envelope", a.drawing.envelope.is_some().to_string()),
-        ("soon", format!("{:?}", a.busy_apply)),
+        ("soon", format!("{:?}", a.shape_forms.busy_apply)),
         ("model", if a.work.model_dirty { "old" } else { "made" }.to_string()),
         ("carved", format!("{} at {} {}", a.carve.sim.is_some(), a.carve.anim.at, a.carve.anim.step)),
         ("from", format!("{:.0?} to {:.0?}", a.to_screen([0.0, 0.0]), a.to_screen([1.0, 1.0]))),

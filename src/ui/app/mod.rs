@@ -2,7 +2,6 @@
 //! else it is made of lives in the files re-exported here, so every path through `crate::ui::app`
 //! keeps working.
 
-use crate::project::{DrawForm, DrawKind};
 use std::path::PathBuf;
 
 pub(super) use crate::ui::app_state::*;
@@ -19,12 +18,14 @@ pub(super) use clipboard::Clipboard;
 pub(super) use drawing_board::DrawingBoard;
 pub(super) use notices::Notices;
 pub(super) use selection::Selection;
+pub(super) use shape_forms::ShapeForms;
 pub(super) use work::Work;
 
 mod clipboard;
 mod drawing_board;
 mod notices;
 mod selection;
+mod shape_forms;
 mod work;
 
 /// The program running. Each part of it is an object of its own below; what `App` does itself is
@@ -36,6 +37,8 @@ pub(super) struct App {
     pub drawing: DrawingBoard,
     /// The shapes copied, and the computer's clipboard.
     pub clipboard: Clipboard,
+    /// What the forms that make and change shapes remember.
+    pub shape_forms: ShapeForms,
     pub recent: Vec<PathBuf>,
     /// The panel sections folded away, by title.
     pub folded: Vec<String>,
@@ -53,20 +56,13 @@ pub(super) struct App {
     /// The command search (Ctrl+K).
     pub palette: crate::ui::palette::PaletteState,
     pub project_templates: crate::ui::files::projtemplates::TemplateState,
-    /// The text on a curve whose change, still going on, is already a step of undo.
-    pub curve_text_kept: Option<u64>,
     pub shape_handles: crate::ui::model::shapeform::ShapeHandles,
     pub replace_below: Option<crate::ui::model::replacebelow::ReplaceBelow>,
-    /// The selection's card: an edit under way (one step to undo), and whether width and height go together.
-    pub inspector_editing: bool,
-    pub inspector_keep_ratio: bool,
     /// Recent projects' small drawings for the start screen, read once each.
     pub thumbs: std::collections::HashMap<PathBuf, Option<crate::ui::thumbs::Thumb>>,
     pub view3d: bool,
     /// Both views shown at once, and how.
     pub tiled: Option<Tiling>,
-    /// The last drawing form opened, which Space opens again.
-    pub last_draw: Option<DrawKind>,
     /// The tool list's window, and choosing a tool in it.
     pub tool_list: ToolListState,
     /// The post processors: the formats machine files are written in.
@@ -90,9 +86,6 @@ pub(super) struct App {
     pub web_opening_shown: u8,
     /// The parts being built into a SolidCraft design, in the background.
     pub solidcraft_job: Option<std::sync::mpsc::Receiver<Result<PathBuf, String>>>,
-    /// A form's Apply that takes a while (an offset): frames left to show "working" before it runs,
-    /// so the window says so first (the web version can't draw while it works).
-    pub busy_apply: Option<u8>,
     /// Working on one thread, as in a browser: long work waits until its progress is on screen.
     pub one_thread: bool,
     /// Work toolpaths out away from the window. The tests want each result at once.
@@ -116,12 +109,6 @@ pub(super) struct App {
     pub leave: Option<Leave>,
 
     // 2D view
-    /// Radius or Diameter, as last chosen in a circle's form: kept from one circle to the next
-    /// (the person's report).
-    pub circle_use_dia: bool,
-    /// Each kind of shape's form as last left: its sizes and choices come back the next time (the
-    /// person: what is kept for circles, for every shape).
-    pub draw_memory: Vec<DrawForm>,
 
     // Model and preview
     /// The carving preview: the carved block, the animation and how it looks.
@@ -140,8 +127,6 @@ pub(super) struct App {
     pub help_open: bool,
     /// The 3D model tools' windows, and what each was last set to.
     pub model_tools: crate::ui::model::modeltools::ModelToolsState,
-    /// For the screen of known states: the text form's font list opens at once.
-    pub open_font_list: Option<String>,
     pub variables_form: Option<crate::ui::variables::VariablesForm>,
     pub print_setup_open: bool,
     /// Kept for the session.
@@ -189,6 +174,7 @@ impl Default for App {
             work: Work::default(),
             drawing: DrawingBoard::default(),
             clipboard: Clipboard::default(),
+            shape_forms: ShapeForms::default(),
             leave: None,
             recent: load_recent(),
             folded: load_folded(),
@@ -203,15 +189,11 @@ impl Default for App {
             side_panels: crate::ui::side_panels::SidePanels::load(),
             palette: Default::default(),
             project_templates: Default::default(),
-            curve_text_kept: None,
             shape_handles: Default::default(),
             replace_below: None,
-            inspector_editing: false,
-            inspector_keep_ratio: true,
             thumbs: std::collections::HashMap::new(),
             view3d: false,
             tiled: None,
-            last_draw: None,
             tool_list: Default::default(),
             posts: Default::default(),
             machines: Default::default(),
@@ -223,7 +205,6 @@ impl Default for App {
             web_opening: Vec::new(),
             web_opening_shown: 0,
             solidcraft_job: None,
-            busy_apply: None,
             one_thread: crate::platform::WEB,
             background_recalc: !cfg!(test),
             metric_by_default: !cfg!(test),
@@ -235,8 +216,6 @@ impl Default for App {
             no_go_open: false,
             tp_tools: Default::default(),
             show_advanced: true,
-            circle_use_dia: false,
-            draw_memory: Vec::new(),
             carve: Default::default(),
             sculpt: None,
             save_preview: None,
@@ -247,7 +226,6 @@ impl Default for App {
             support_open: false,
             help_open: false,
             model_tools: Default::default(),
-            open_font_list: None,
             variables_form: None,
             print_setup_open: false,
             print_setup: Default::default(),

@@ -104,7 +104,7 @@ impl App {
         match apply_label {
             Some(label) => {
                 let enabled = some || f.kind == Xform::WaveTexture;
-                if self.busy_apply.is_some() {
+                if self.shape_forms.busy_apply.is_some() {
                     ui.horizontal(|ui| {
                         ui.spinner();
                         ui.label(crate::i18n::tr("Working it out..."));
@@ -112,7 +112,7 @@ impl App {
                 } else if self.apply_close(ui, label, enabled) {
                     if matches!(f.kind, Xform::Offset | Xform::WaveTexture) {
                         // Said first, then worked out two frames later, once the window shows it.
-                        self.busy_apply = Some(2);
+                        self.shape_forms.busy_apply = Some(2);
                         ui.ctx().request_repaint();
                     } else {
                         self.apply_xform();

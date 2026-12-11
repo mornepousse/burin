@@ -59,7 +59,7 @@ impl App {
             || self.work.selection.shapes.is_empty()
             || self.view_rect.width() < 2.0 * CARD_WIDTH
         {
-            self.inspector_editing = false;
+            self.shape_forms.inspector_editing = false;
             return;
         }
         let Some((lo, hi)) = self.moving_bbox() else { return };
@@ -80,7 +80,7 @@ impl App {
             let frame = egui::Frame::new().fill(theme::CARD()).stroke(egui::Stroke::new(1.0, theme::LINE())).corner_radius(10.0);
             frame.inner_margin(egui::Margin::same(10)).show(ui, |ui| typed = inspector_card(ui, count, unit, &mut card, &layers));
         });
-        self.inspector_keep_ratio = card.keep_ratio;
+        self.shape_forms.inspector_keep_ratio = card.keep_ratio;
         self.work.selection.keep_rotate_centre = card.keep_centre;
         if typed.centre {
             self.set_rotation_centre(Some([card.pivot[0] + zero[0], card.pivot[1] + zero[1]]));
@@ -89,12 +89,12 @@ impl App {
             self.set_rotation_centre(None);
         }
         let changed = typed.moved || typed.sized || card.layer != shared_layer;
-        if changed && !self.inspector_editing {
+        if changed && !self.shape_forms.inspector_editing {
             // One step to undo for the whole edit, however many keys it took.
             self.checkpoint();
-            self.inspector_editing = true;
+            self.shape_forms.inspector_editing = true;
         } else if !changed && !ctx.egui_wants_keyboard_input() {
-            self.inspector_editing = false;
+            self.shape_forms.inspector_editing = false;
         }
         if typed.moved {
             self.translate_selected(card.place[0] + zero[0] - lo[0], card.place[1] + zero[1] - lo[1]);
@@ -123,7 +123,7 @@ impl App {
             place: [lo[0] - zero[0], lo[1] - zero[1]],
             size: [long, tall],
             size_before: [long, tall],
-            keep_ratio: self.inspector_keep_ratio,
+            keep_ratio: self.shape_forms.inspector_keep_ratio,
             pivot: [centre[0] - zero[0], centre[1] - zero[1]],
             moved_centre: (centre[0] - middle[0]).hypot(centre[1] - middle[1]) > crate::geom::SAME,
             keep_centre: self.work.selection.keep_rotate_centre,

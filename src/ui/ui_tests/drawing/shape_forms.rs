@@ -219,7 +219,7 @@ fn each_shapes_form_keeps_its_last_sizes_and_choices() {
     let LeftForm::Draw(f) = &h.state().drawing.left else { panic!("the rectangle form") };
     assert_eq!((f.w, f.h, f.corner, f.anchor), (30.0, 12.0, 2.0, Datum::BottomLeft));
     // The circle's own settings are its own.
-    let circle = h.state().draw_memory.iter().find(|m| m.kind == crate::project::DrawKind::Circle).unwrap();
+    let circle = h.state().shape_forms.draw_memory.iter().find(|m| m.kind == crate::project::DrawKind::Circle).unwrap();
     assert_eq!(circle.anchor, Datum::Centre);
 }
 

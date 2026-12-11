@@ -142,13 +142,13 @@ fn an_offset_says_it_is_working_before_it_runs() {
     h.get_by_label("Apply").click();
     h.step();
     h.step();
-    assert!(h.state().busy_apply.is_some(), "working on it, not yet done");
+    assert!(h.state().shape_forms.busy_apply.is_some(), "working on it, not yet done");
     assert_eq!(h.state().work.doc.vectors.len(), before);
     h.get_all_by_label("Working it out...").next().expect("it says so");
     for _ in 0..5 {
         h.step();
     }
-    assert!(h.state().busy_apply.is_none());
+    assert!(h.state().shape_forms.busy_apply.is_none());
     assert_eq!(h.state().work.doc.vectors.len(), before + 1, "the outline is made");
 }
 

@@ -141,13 +141,13 @@ impl App {
         }
         // One step of undo for each thing changed, not for each letter typed or each step of a slider.
         let busy = ui.ctx().input(|i| i.pointer.primary_down()) || ui.ctx().text_edit_focused();
-        self.curve_text_kept = self.curve_text_kept.filter(|kept| busy && *kept == id);
+        self.shape_forms.curve_text_kept = self.shape_forms.curve_text_kept.filter(|kept| busy && *kept == id);
         if on == before || !(on.height.is_finite() && on.height > 0.0) {
             return;
         }
-        if self.curve_text_kept.is_none() {
+        if self.shape_forms.curve_text_kept.is_none() {
             self.checkpoint();
-            self.curve_text_kept = busy.then_some(id);
+            self.shape_forms.curve_text_kept = busy.then_some(id);
         }
         self.put_on_curve(id, on);
     }

@@ -98,11 +98,11 @@ fn the_last_fonts_chosen_head_the_list() {
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
     click(&mut h, "Draw text");
-    h.state_mut().open_font_list = Some("Script".into());
+    h.state_mut().shape_forms.open_font_list = Some("Script".into());
     h.run();
     assert!(h.query_by_label("Recently used").is_none());
     click(&mut h, "Script (single line)");
-    h.state_mut().open_font_list = Some("Script".into());
+    h.state_mut().shape_forms.open_font_list = Some("Script".into());
     h.run();
     h.get_by_label("Recently used");
     assert_eq!(h.get_all_by_label("Script (single line)").count(), 2, "among the last ones, and in its place");
@@ -116,7 +116,7 @@ fn the_font_list_can_show_only_the_single_line_fonts() {
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
     click(&mut h, "Draw text");
-    h.state_mut().open_font_list = Some(String::new());
+    h.state_mut().shape_forms.open_font_list = Some(String::new());
     h.run();
     let in_list = |h: &Harness<'static, App>| h.query_all_by_label("Burin (built in)").count();
     let with_all = in_list(&h);

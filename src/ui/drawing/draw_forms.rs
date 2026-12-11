@@ -35,8 +35,8 @@ impl App {
     pub(crate) fn start_draw(&mut self, kind: DrawKind) {
         self.drawing.tool = Tool2::Select;
         let mut form = DrawForm::new(kind, &self.work.doc.job);
-        form.use_dia = self.circle_use_dia;
-        if let Some(last) = self.draw_memory.iter().find(|m| m.kind == kind) {
+        form.use_dia = self.shape_forms.circle_use_dia;
+        if let Some(last) = self.shape_forms.draw_memory.iter().find(|m| m.kind == kind) {
             form.take_settings(&last.clone());
         }
         // With one shape of this kind selected, the tool edits it rather than making another.
@@ -58,7 +58,7 @@ impl App {
         }
         self.drawing.left = LeftForm::Draw(form);
         self.show_drawing();
-        self.last_draw = Some(kind);
+        self.shape_forms.last_draw = Some(kind);
     }
 
     pub(crate) fn left_form(&mut self, ui: &mut Ui) {
@@ -213,7 +213,7 @@ impl App {
             usize::from(f.use_dia),
         ) {
             f.use_dia = k == 1;
-            self.circle_use_dia = f.use_dia;
+            self.shape_forms.circle_use_dia = f.use_dia;
             // A sum typed for the one is no longer what the box shows.
             f.formulas.remove("r");
             f.formulas.remove("d");
@@ -257,8 +257,8 @@ impl App {
                 f.points = now.points.clone();
             }
             // Kept for the next time this kind of shape is drawn.
-            self.draw_memory.retain(|m| m.kind != f.kind);
-            self.draw_memory.push(f.clone());
+            self.shape_forms.draw_memory.retain(|m| m.kind != f.kind);
+            self.shape_forms.draw_memory.push(f.clone());
             self.drawing.left = LeftForm::Draw(f);
         }
         if self.form_buttons(ui, crate::i18n::tr("Apply")) {
