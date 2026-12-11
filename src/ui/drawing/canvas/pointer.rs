@@ -73,7 +73,7 @@ impl App {
         }
         if crate::ui::drawing::dimhandle::drag_dimension(&mut self.drawing, &mut self.work, response, pointer, press)
             || self.drawing.in_hand.drag_curve_text(&mut self.work, &mut self.drawing.view2d, &now)
-            || self.drawing.drag_picture(&mut self.work, response, pointer, press)
+            || self.drawing.drag_picture(&mut self.work, &now)
         {
             return;
         }

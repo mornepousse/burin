@@ -71,7 +71,7 @@ impl App {
         }
 
         self.paint_drawing(ui, &painter, rect, sheet);
-        self.drawing.paint_picture_handles(&self.work, &painter);
+        self.drawing.pictures.paint_picture_handles(&self.drawing.picture_handles(&self.work), &painter);
     }
 
     /// The shapes drawn, and everything that goes over them: their handles, what's being drawn or
