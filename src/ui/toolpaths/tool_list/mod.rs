@@ -67,7 +67,7 @@ impl Machining {
             .unwrap_or(0);
         let chosen_before = chosen;
         // The CNC machine in use, whose own rates a tool may keep.
-        let machine: Option<String> = self.machines.in_use().map(|m| m.name.clone());
+        let machine: Option<String> = self.machine_files.machines.in_use().map(|m| m.name.clone());
         // Only the tools set for the job's material, when asked.
         let keep_to: Option<String> = self.tool_list.for_material.then(|| crate::cam::rates::MATERIALS[chosen].key().to_string());
         let mut close: Option<bool> = None;

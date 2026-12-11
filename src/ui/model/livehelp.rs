@@ -54,7 +54,7 @@ impl App {
         say("Drag", tr("turns the view").into());
         say("Right drag", tr("slides the view").into());
         say("Wheel", tr("nearer or farther").into());
-        if self.model3d.carve.sim.is_some() && self.model3d.replace_below.is_none() {
+        if self.model3d.view.carve.sim.is_some() && self.model3d.replace_below.is_none() {
             say("Double-click", tr("takes off a loose piece").into());
         }
         out

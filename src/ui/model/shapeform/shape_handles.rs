@@ -52,7 +52,7 @@ impl Model3d {
         if layout.left_tab != LeftTab::Modeling
             || self.sculpt.is_some()
             || self.replace_below.is_some()
-            || self.carve.sim.is_some()
+            || self.view.carve.sim.is_some()
             || c.whole
             || !work.doc.model().has(c)
         {

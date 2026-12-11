@@ -271,7 +271,7 @@ impl ReportState {
 impl App {
     pub(super) fn feedback_window(&mut self, ctx: &egui::Context) {
         let Some(mut form) = self.help.report.form.take() else { return };
-        let details = support::support_text(&self.work.doc, &self.model3d.surface);
+        let details = support::support_text(&self.work.doc, &self.model3d.view.surface);
         let mut open = true;
         dialog::tool_window(ctx, tr("Send Feedback"), "feedback", &mut open).resizable(true).default_width(560.0).show(ctx, |ui| {
             feedback_fields(ui, &mut form);

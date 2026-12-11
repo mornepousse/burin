@@ -2,7 +2,7 @@
 
 use super::projection::Projection;
 use crate::project::Doc;
-use crate::ui::app::{App, Model3d, WindowLayout, Work};
+use crate::ui::app::{App, View3d, WindowLayout, Work};
 use crate::ui::model::viewprefs::ShownState;
 use egui::epaint::{Mesh, Vertex};
 use egui::{pos2, vec2, Color32, Pos2, Rect, Shape, Stroke};
@@ -12,7 +12,7 @@ use std::sync::Arc;
 /// coordinates, from 0 to 1).
 const WHITE_UV: Pos2 = egui::epaint::WHITE_UV;
 
-impl Model3d {
+impl View3d {
     /// The last picture, and a word on it when a sharper one is taking a while.
     pub(super) fn paint_picture(&self, painter: &egui::Painter, rect: Rect) {
         if let Some(cache) = &self.surface.mesh {
@@ -66,7 +66,7 @@ impl App {
             let view = rect.expand(12.0);
             // With the Multi-Sided View on, the other side's toolpaths show too, where they really
             // cut: turned over the way the job flips, coming up from under the block.
-            let both = self.model3d.carve.multi_sided && self.work.doc.job.two_sided;
+            let both = self.model3d.view.carve.multi_sided && self.work.doc.job.two_sided;
             for tp in self.work.doc.toolpaths.iter().filter(|t| t.visible && (both || self.work.doc.side().has_toolpath(t))) {
                 let turned = both && !self.work.doc.side().has_toolpath(tp);
                 paint_toolpath_3d(&self.work.doc, &self.layout.shown, painter, proj, view, tp, turned);

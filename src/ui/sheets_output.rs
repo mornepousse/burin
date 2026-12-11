@@ -22,11 +22,11 @@ impl DrawingBoard {
             work.selection.shapes.clear();
             work.selection.component = None;
             work.selection.toolpath = work.doc.toolpaths.iter().position(|t| work.doc.side().has_toolpath(t));
-            model3d.reset_preview();
+            model3d.view.reset_preview();
             // The 3D view shows this sheet's board and cuts.
             work.model_dirty = true;
-            model3d.carve.sim = None;
-            model3d.bump_surface();
+            model3d.view.carve.sim = None;
+            model3d.view.bump_surface();
         }
     }
 
@@ -57,7 +57,7 @@ impl DrawingBoard {
         work.checkpoint();
         work.doc.remove_active_sheet();
         work.selection.shapes.clear();
-        model3d.reset_preview();
+        model3d.view.reset_preview();
         if self.view2d.auto_fit {
             self.view2d.rect = egui::Rect::NOTHING;
         }
@@ -145,7 +145,7 @@ fn routes_round_no_go(doc: &Doc, chosen: &[&Toolpath], routes: Vec<MovesAndArcs>
     routes
 }
 
-impl Machining {
+impl MachineFiles {
     /// A toolpath's machining time, counting the slower corners when they're asked for.
     pub(super) fn toolpath_seconds(&self, doc: &Doc, t: &Toolpath, rapid: f64) -> f64 {
         // Fast moves go round the no-go zones, as the machine does.
@@ -177,7 +177,7 @@ impl Machining {
         }
         // Groups to optimise go in the file in their shortest order (not when starting again
         // from a cut, which follows the toolpaths as they are).
-        let optimised = if self.resume.from.is_none() { self.tp_list.optimized_for_output(doc, chosen) } else { None };
+        let optimised = if self.resume.from.is_none() { self.optimized_for_output(doc, chosen) } else { None };
         let refs: Vec<&Toolpath> = match &optimised {
             Some(list) => list.iter().collect(),
             None => chosen.to_vec(),

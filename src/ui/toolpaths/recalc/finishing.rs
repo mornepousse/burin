@@ -2,34 +2,44 @@
 
 use super::Finish;
 use super::Outcome;
+use super::WorkedOut;
 use crate::cam::toolpath::{self};
 use crate::ui::app::*;
 use crate::ui::toolpaths::checks::warn_of_codes;
 use crate::ui::toolpaths::opdialogs::warn_if_too_deep;
 use std::sync::Arc;
 
-impl App {
-    pub(super) fn finish_tasks(&mut self, results: Vec<Outcome>, finish: Finish, stopped: bool) -> usize {
+impl Machining {
+    pub(super) fn finish_tasks(
+        &mut self,
+        work: &mut Work,
+        model3d: &mut Model3d,
+        results: Vec<Outcome>,
+        finish: Finish,
+        stopped: bool,
+    ) -> WorkedOut {
         match finish {
             Finish::All { unchanged, no_shapes, warn, queued } => {
-                finish_all(&mut self.work, &mut self.model3d, results, [unchanged, no_shapes], warn, queued, stopped)
+                finish_all(work, model3d, results, [unchanged, no_shapes], warn, queued, stopped);
+                WorkedOut::Nothing
             }
-            Finish::Calculate { form, editing, tab } => self.finish_calculate(results, form, editing, tab, stopped),
+            Finish::Calculate { form, editing, tab } => self.finish_calculate(work, results, form, editing, tab, stopped),
         }
     }
 
     /// After a form's Calculate: the toolpath is kept, or the form says what went wrong.
     fn finish_calculate(
         &mut self,
+        work: &mut Work,
         results: Vec<Outcome>,
         form: Box<toolpath::Op>,
         editing: Option<usize>,
         tab: usize,
         stopped: bool,
-    ) -> usize {
+    ) -> WorkedOut {
         if stopped {
-            self.work.notices.status = crate::i18n::tr("Stopped. The toolpath wasn't changed.").into();
-            return 0;
+            work.notices.status = crate::i18n::tr("Stopped. The toolpath wasn't changed.").into();
+            return WorkedOut::Nothing;
         }
         let mut made = Vec::with_capacity(results.len());
         for (_, op, result) in results {
@@ -41,8 +51,8 @@ impl App {
                     made.push((op, Arc::new(Vec::new())))
                 }
                 Err(error) => {
-                    self.machining.right = RightMode::Op { op: form, editing, tab, error: Some(error) };
-                    return 0;
+                    self.right = RightMode::Op { op: form, editing, tab, error: Some(error) };
+                    return WorkedOut::Nothing;
                 }
             }
         }
@@ -50,18 +60,18 @@ impl App {
         // why: from the deepest point the carving
         // reached below its start depth, either no flat is wide enough for the clearing
         // tool, or the carving never gets down to the flat depth at all.
-        if let Some(note) = crate::project::toolpaths::empty_flat_clearing(&self.work.doc.job, &form, &mut made) {
-            self.work.notices.message = Some(note);
+        if let Some(note) = crate::project::toolpaths::empty_flat_clearing(&work.doc.job, &form, &mut made) {
+            work.notices.message = Some(note);
         }
         // Asked before calculating when the settings gave the depth; else its moves tell only now.
-        let asked = toolpath::deepest_cut_in(&form, self.work.doc.job.thickness) > self.work.doc.job.deepest_allowed() + crate::geom::SAME;
-        let (first, count) = (editing.unwrap_or(self.work.doc.toolpaths.len()), made.len());
-        self.machining.keep_calculated(&mut self.work, &mut self.layout, made, editing);
-        warn_of_codes(&mut self.work);
+        let asked = toolpath::deepest_cut_in(&form, work.doc.job.thickness) > work.doc.job.deepest_allowed() + crate::geom::SAME;
+        let (first, count) = (editing.unwrap_or(work.doc.toolpaths.len()), made.len());
+        let made = self.keep_calculated(work, made, editing);
+        warn_of_codes(work);
         if !asked {
-            warn_if_too_deep(&mut self.work, &(first..first + count).collect::<Vec<_>>());
+            warn_if_too_deep(work, &(first..first + count).collect::<Vec<_>>());
         }
-        1
+        made
     }
 }
 
@@ -75,7 +85,7 @@ fn finish_all(
     warn: bool,
     queued: Vec<String>,
     stopped: bool,
-) -> usize {
+) {
     // Worked out side by side, they come back in any order: back to the list's.
     let mut results = results;
     results.sort_by_key(|(at, _, _)| *at);
@@ -109,14 +119,13 @@ fn finish_all(
         warn_of_failures(&mut work.notices, failed, &reached, queued, stopped);
     }
     if !work.doc.toolpaths.is_empty() {
-        model3d.reset_preview();
+        model3d.view.reset_preview();
     }
     // Even those kept as saved: this is the moment the depths get looked at again.
     if warn {
         let all: Vec<usize> = (0..work.doc.toolpaths.len()).collect();
         warn_if_too_deep(work, &all);
     }
-    done
 }
 
 /// A box naming the toolpaths to look at again.
@@ -164,7 +173,7 @@ fn keep_results(work: &mut Work, model3d: &mut Model3d, results: Vec<Outcome>) -
     }
     // What was carved in the preview was carved with the old moves.
     if done > 0 {
-        model3d.reset_preview();
+        model3d.view.reset_preview();
     }
     done
 }

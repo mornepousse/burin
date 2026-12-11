@@ -9,7 +9,7 @@ use app::RightMode;
 
 pub(in crate::ui::states) fn sharp3d(app: &mut App) {
     three_cuts_carved(app);
-    app.model3d.cam.zoom = 3.0;
+    app.model3d.view.cam.zoom = 3.0;
 }
 
 pub(in crate::ui::states) fn sharp3dfar(app: &mut App) {
@@ -20,7 +20,7 @@ pub(in crate::ui::states) fn toodeep(app: &mut App) {
     three_cuts(app);
     app.layout.view3d = false;
     app.machining.right = RightMode::List;
-    app.recalculate_all();
+    app.machining.recalculate_all(&mut app.work, &mut app.model3d);
 }
 
 /// The three cuts carved in the preview, the toolpaths hidden.
@@ -30,7 +30,7 @@ fn three_cuts_carved(app: &mut App) {
     app.layout.view3d = true;
     app.preview(vec![0, 1, 2]);
     app.work.notices.message = None;
-    app.model3d.finish_preview(&app.work.doc);
+    app.model3d.view.finish_preview(&app.work.doc);
     for t in &mut app.work.doc.toolpaths {
         t.visible = false;
     }
@@ -79,7 +79,7 @@ pub(in crate::ui::states) fn shadows(app: &mut App) {
     app.machining.right = RightMode::Preview;
     app.layout.view3d = true;
     app.preview(vec![0, 1, 2]);
-    app.model3d.finish_preview(&app.work.doc);
+    app.model3d.view.finish_preview(&app.work.doc);
     for t in &mut app.work.doc.toolpaths {
         t.visible = false;
     }
@@ -101,7 +101,7 @@ pub(in crate::ui::states) fn carved(app: &mut App) {
     app.machining.right = RightMode::Preview;
     app.layout.view3d = true;
     app.preview(vec![0, 1, 2]);
-    app.model3d.finish_preview(&app.work.doc);
+    app.model3d.view.finish_preview(&app.work.doc);
     for t in &mut app.work.doc.toolpaths {
         t.visible = false;
     }
@@ -134,17 +134,17 @@ pub(in crate::ui::states) fn open_carved_job(app: &mut App, state: &str) {
     // BURIN_CARVE_SHARE stops the carving part way, the tool where it got to.
     // BURIN_CARVE_FRAMES leaves it uncarved: the pictures carve it a step at a time.
     match std::env::var("BURIN_CARVE_SHARE").ok().and_then(|v| v.parse::<f64>().ok()) {
-        Some(share) => app.model3d.carve_share(&app.work.doc, share),
-        None if std::env::var("BURIN_CARVE_FRAMES").is_ok() => app.model3d.carve_share(&app.work.doc, 0.0),
-        None => app.model3d.finish_preview(&app.work.doc),
+        Some(share) => app.model3d.view.carve_share(&app.work.doc, share),
+        None if std::env::var("BURIN_CARVE_FRAMES").is_ok() => app.model3d.view.carve_share(&app.work.doc, 0.0),
+        None => app.model3d.view.finish_preview(&app.work.doc),
     }
-    eprintln!("carved in {:?}, {} cells", started.elapsed(), app.model3d.carve.sim.as_ref().map_or(0, |s| s.grid.data.len()));
+    eprintln!("carved in {:?}, {} cells", started.elapsed(), app.model3d.view.carve.sim.as_ref().map_or(0, |s| s.grid.data.len()));
     for t in &mut app.work.doc.toolpaths {
         t.visible = false;
     }
     let cam: Vec<f32> = std::env::var("BURIN_CAM").unwrap_or_default().split(',').filter_map(|v| v.trim().parse().ok()).collect();
     if let [zoom, yaw, tilt, x, y] = cam[..] {
-        app.model3d.cam =
+        app.model3d.view.cam =
             model::view3d::Camera { yaw: yaw.to_radians(), tilt: tilt.to_radians(), zoom, pan: egui::vec2(x, y), flat: false };
     }
 }

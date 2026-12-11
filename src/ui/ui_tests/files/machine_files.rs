@@ -14,11 +14,11 @@ fn the_save_form_offers_arcs_and_the_file_uses_them() {
     h.state_mut().machining.right = RightMode::Save;
     h.state_mut().machining.right_open = true;
     h.run();
-    assert!(!h.state().machining.output.arcs, "off until asked for");
+    assert!(!h.state().machining.machine_files.output.arcs, "off until asked for");
     let plain = h.state().gcode_text(None).unwrap();
     assert!(!plain.contains("G3") && !plain.contains("G2 "));
     click(&mut h, "Write curves as arcs (G2 / G3)");
-    assert!(h.state().machining.output.arcs);
+    assert!(h.state().machining.machine_files.output.arcs);
     let text = h.state().gcode_text(None).unwrap();
     assert!(text.lines().any(|l| l.starts_with("G2 ") || l.starts_with("G3 ")), "{text}");
     assert!(text.len() < plain.len() / 2, "{} vs {}", text.len(), plain.len());
@@ -26,7 +26,9 @@ fn the_save_form_offers_arcs_and_the_file_uses_them() {
 
 /// The place of PlanetCNC in the list of machine file formats, by the name kept in the settings.
 fn planetcnc_place(app: &App) -> usize {
-    (0..app.machining.posts.count()).find(|i| app.machining.posts.name(*i) == "PlanetCNC (mm) (*.gcode)").unwrap()
+    (0..app.machining.machine_files.posts.count())
+        .find(|i| app.machining.machine_files.posts.name(*i) == "PlanetCNC (mm) (*.gcode)")
+        .unwrap()
 }
 
 #[test]
@@ -43,8 +45,8 @@ fn the_planetcnc_format_is_in_the_list_and_uses_arcs() {
     h.state_mut().machining.right = RightMode::Save;
     h.state_mut().machining.right_open = true;
     let planet = planetcnc_place(h.state());
-    h.state_mut().machining.posts.index = planet;
-    h.state_mut().machining.output.arcs = true;
+    h.state_mut().machining.machine_files.posts.index = planet;
+    h.state_mut().machining.machine_files.output.arcs = true;
     h.run();
     h.get_by_label("Laid out like files this machine already runs.");
     let text = h.state().gcode_text_named(None, "sample").unwrap();
@@ -52,7 +54,7 @@ fn the_planetcnc_format_is_in_the_list_and_uses_arcs() {
     assert!(text.contains("G21 G17 G40 G49 G90 G91.1 G94"));
     assert!(text.lines().any(|l| l.starts_with("G02 ") || l.starts_with("G03 ")));
     assert!(text.ends_with("G53 G00 Z#<_tc_safeheight>\r\nM2\r\n"));
-    assert_eq!(h.state().machining.posts.extension(planet), "gcode");
+    assert_eq!(h.state().machining.machine_files.posts.extension(planet), "gcode");
 }
 
 /// The same no-go zones for every machine: PlanetCNC's files too go round a clamp between two cuts.
@@ -70,7 +72,7 @@ fn the_planetcnc_file_goes_round_no_go_zones() {
     h.state_mut().start_op(toolpath::OpKind::Profile);
     h.state_mut().calculate_op();
     let app = h.state_mut();
-    app.machining.posts.index = planetcnc_place(app);
+    app.machining.machine_files.posts.index = planetcnc_place(app);
     let dia = app.work.doc.toolpaths[0].op.tool.dia;
     // A clamp between the two circles, across every straight way from one to the other.
     app.work.doc.no_go = vec![crate::geom::Path::closed(crate::geom::rect([100.0, 100.0], 10.0, 80.0, 0.0))];
@@ -96,8 +98,8 @@ fn the_planetcnc_file_goes_round_no_go_zones() {
 #[test]
 fn the_machine_file_uses_the_projects_own_arcs_and_positions() {
     let mut a = opened_with_toolpath("tp-file");
-    a.machining.posts.index = planetcnc_place(&a);
-    a.machining.output.arcs = true;
+    a.machining.machine_files.posts.index = planetcnc_place(&a);
+    a.machining.machine_files.output.arcs = true;
     let text = a.gcode_text_named(None, "sample").unwrap();
     let lines: Vec<&str> = text.lines().filter(|l| l.starts_with("G0")).collect();
     // Positions are back in the file's own coordinates, counted from its zero.
@@ -202,14 +204,14 @@ fn a_machine_file_is_refused_when_it_would_cut_the_wrong_thing() {
     add(&mut a, other, "Second");
     a.work.doc.toolpaths[1].op.source = vec![new_id];
     let base = "POST_NAME = \"Plain (*.nc)\"\nFILE_EXTENSION = \"nc\"\nUNITS = \"INCHES\"\nVAR X_POSITION = [X|A|X|1.3]\nVAR Y_POSITION = [Y|A|Y|1.3]\nVAR Z_POSITION = [Z|A|Z|1.3]\nbegin RAPID_MOVE\n\"G0[X][Y][Z]\"\nbegin FEED_MOVE\n\"G1[X][Y][Z]\"\n";
-    a.machining.posts.loaded.push(PostDef::parse(base, &|_| None).unwrap());
-    a.machining.posts.index = toolpath::POSTS.len();
+    a.machining.machine_files.posts.loaded.push(PostDef::parse(base, &|_| None).unwrap());
+    a.machining.machine_files.posts.index = toolpath::POSTS.len();
     assert!(a.output_problem(None).is_some_and(|m| m.contains("can't change tool")));
     assert_eq!(a.output_problem(Some(0)), None, "one at a time is fine");
-    a.machining.posts.loaded[0] = PostDef::parse(&format!("{base}begin TOOLCHANGE\n\"M6\"\n"), &|_| None).unwrap();
+    a.machining.machine_files.posts.loaded[0] = PostDef::parse(&format!("{base}begin TOOLCHANGE\n\"M6\"\n"), &|_| None).unwrap();
     assert_eq!(a.output_problem(None), None);
     // The built-in formats all stop for the tool, so they're never refused for it.
-    a.machining.posts.index = 0;
+    a.machining.machine_files.posts.index = 0;
     assert_eq!(a.output_problem(None), None);
 }
 
@@ -277,13 +279,13 @@ fn the_save_form_can_choose_one_piece() {
     let first = h.state().work.doc.pieces().rows()[0].id;
     h.state_mut().machining.right = RightMode::Save;
     h.run();
-    h.state_mut().machining.save_piece = Some(first);
+    h.state_mut().machining.machine_files.save_piece = Some(first);
     h.run();
     // A piece that's gone isn't kept as the choice.
     h.state_mut().work.selection.shapes = h.state().work.doc.pieces().rows()[0].shapes.clone();
     h.state_mut().release_piece();
     h.run();
-    assert_eq!(h.state().machining.save_piece, None);
+    assert_eq!(h.state().machining.machine_files.save_piece, None);
 }
 
 #[test]
@@ -376,9 +378,9 @@ fn a_file_can_start_again_from_a_cut() {
     let cuts = toolpath::cuts_of(&h.state().work.doc.toolpaths[profile].moves, 0);
     assert!(cuts.len() >= 2, "{}", cuts.len());
     let whole = h.state().gcode_text(None).unwrap();
-    h.state_mut().machining.resume.from = Some((profile, 1));
+    h.state_mut().machining.machine_files.resume.from = Some((profile, 1));
     let from = h.state().gcode_text(None).unwrap();
-    h.state_mut().machining.resume.from = None;
+    h.state_mut().machining.machine_files.resume.from = None;
     assert!(from.lines().count() < whole.lines().count(), "a shorter file once started later");
     // It still comes from the clearance height down to where the second cut begins.
     let entry = cuts[1].moves[0].p;
@@ -391,7 +393,7 @@ fn a_file_can_start_again_from_a_cut() {
     let safe = h.state().work.doc.machine_on_job().safe_z();
     assert!(moves.iter().any(|m| m.rapid && m.p == [entry[0], entry[1], safe]));
     assert_eq!(moves.iter().filter(|m| !m.rapid).count(), cuts[1..].iter().map(|c| c.moves.len() - 1).sum::<usize>());
-    h.state_mut().machining.resume.open = true;
+    h.state_mut().machining.machine_files.resume.open = true;
     h.run();
     h.get_by_label("Save From Here...");
 }
@@ -498,7 +500,7 @@ fn one_machine_file_for_each_tool() {
 #[test]
 fn the_first_machine_file_waits_for_a_chosen_format() {
     let mut h = square_with_profile();
-    h.state_mut().machining.posts.never_chosen = true;
+    h.state_mut().machining.machine_files.posts.never_chosen = true;
     h.state_mut().machining.right = RightMode::Save;
     h.state_mut().machining.right_open = true;
     h.run();
@@ -512,9 +514,9 @@ fn the_first_machine_file_waits_for_a_chosen_format() {
     // Choosing one, even the first of the list, counts.
     h.get_by_value("Choose your machine's format").click();
     h.run();
-    let first = h.state().machining.posts.name(h.state().machining.posts.order()[0]);
+    let first = h.state().machining.machine_files.posts.name(h.state().machining.machine_files.posts.order()[0]);
     h.get_by_label(first.as_str()).click();
     h.run();
-    assert!(!h.state().machining.posts.never_chosen);
+    assert!(!h.state().machining.machine_files.posts.never_chosen);
     assert!(!h.get_by_label("Save the file...").accesskit_node().is_disabled());
 }

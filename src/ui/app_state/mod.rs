@@ -18,7 +18,7 @@ pub(super) use posts_state::PostsState;
 pub(super) use new_job::NewJob;
 
 /// The optimised groups' order: what it was worked out from, and each toolpath by its place.
-type OptimizedOrder = (u64, Vec<(usize, Toolpath)>);
+pub(super) type OptimizedOrder = (u64, Vec<(usize, Toolpath)>);
 
 /// How machine files are written.
 pub(super) struct OutputState {
@@ -85,6 +85,4 @@ pub(super) struct ToolpathListState {
     pub sheet_rename: Option<(usize, String)>,
     /// A toolpath dropped in the list this frame, moved once the list is drawn.
     pub drop: Option<(usize, crate::ui::toolpaths::tpgroups::TpDrop)>,
-    /// The optimised groups' order last worked out, by what it was worked out from.
-    pub optimized: std::cell::RefCell<Option<OptimizedOrder>>,
 }

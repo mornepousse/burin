@@ -126,7 +126,7 @@ impl Model3d {
         }
         work.doc.components[r.comp] = c;
         work.model_dirty = true;
-        self.carve.sim = None;
+        self.view.carve.sim = None;
         self.replace_below = Some(r);
     }
 

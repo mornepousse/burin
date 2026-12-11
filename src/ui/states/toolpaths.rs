@@ -38,7 +38,8 @@ pub(super) fn adaptive(app: &mut App) {
     op.ramp = true;
     op.ramp_kind = cam::toolpath::RampKind::Spiral;
     let moves = cam::toolpath::generate(&op, machine, &size, None).expect("the demo's toolpath");
-    app.machining.keep_calculated(&mut app.work, &mut app.layout, vec![(op, std::sync::Arc::new(moves))], None);
+    let made = app.machining.keep_calculated(&mut app.work, vec![(op, std::sync::Arc::new(moves))], None);
+    app.show_worked_out(made);
     app.work.notices.message = None;
     app.work.selection.shapes.clear();
 }
@@ -67,17 +68,13 @@ pub(super) fn restpocket(app: &mut App) {
     rest.rest_only = true;
     let a = cam::toolpath::generate(&clear, machine, &size, None).expect("the demo's toolpath");
     let b = cam::toolpath::generate(&rest, machine, &size, None).expect("the demo's toolpath");
-    app.machining.keep_calculated(
-        &mut app.work,
-        &mut app.layout,
-        vec![(clear, std::sync::Arc::new(a)), (rest, std::sync::Arc::new(b))],
-        None,
-    );
+    let made = app.machining.keep_calculated(&mut app.work, vec![(clear, std::sync::Arc::new(a)), (rest, std::sync::Arc::new(b))], None);
+    app.show_worked_out(made);
     app.work.notices.message = None;
     app.layout.view3d = true;
     app.preview(vec![0, 1]);
-    app.model3d.finish_preview(&app.work.doc);
-    app.model3d.cam =
+    app.model3d.view.finish_preview(&app.work.doc);
+    app.model3d.view.cam =
         model::view3d::Camera { yaw: 0f32.to_radians(), tilt: 70f32.to_radians(), zoom: 1.6, pan: egui::Vec2::ZERO, flat: false };
 }
 
@@ -101,12 +98,13 @@ pub(super) fn pocketchain(app: &mut App) {
             (o, std::sync::Arc::new(m))
         })
         .collect();
-    app.machining.keep_calculated(&mut app.work, &mut app.layout, made, None);
+    let made = app.machining.keep_calculated(&mut app.work, made, None);
+    app.show_worked_out(made);
     app.work.notices.message = None;
     app.layout.view3d = true;
     app.preview(vec![0, 1, 2]);
-    app.model3d.finish_preview(&app.work.doc);
-    app.model3d.cam =
+    app.model3d.view.finish_preview(&app.work.doc);
+    app.model3d.view.cam =
         model::view3d::Camera { yaw: 0f32.to_radians(), tilt: 70f32.to_radians(), zoom: 1.6, pan: egui::Vec2::ZERO, flat: false };
     app.machining.show_advanced = true;
     app.machining.right = RightMode::Op { op: Box::new(own), editing: Some(2), tab: 0, error: None };
@@ -198,7 +196,7 @@ pub(super) fn screen_3d(app: &mut App) {
 pub(super) fn cut(app: &mut App) {
     circle_profiled(app);
     app.preview(vec![0]);
-    app.model3d.finish_preview(&app.work.doc);
+    app.model3d.view.finish_preview(&app.work.doc);
     app.work.doc.toolpaths[0].visible = false;
 }
 
@@ -306,7 +304,8 @@ pub(super) fn selector(app: &mut App) {
 pub(super) fn through(app: &mut App) {
     advanced_profile(app, ProfileScreen { through: true, ..Default::default() });
     if matches!(app.machining.right, RightMode::Op { .. }) {
-        app.confirm_depth_then_calculate();
+        let made = app.machining.confirm_depth_then_calculate(&mut app.work, &mut app.model3d);
+        app.show_worked_out(made);
     }
 }
 
@@ -349,7 +348,7 @@ fn drilled_piece(app: &mut App, saving: bool) {
     app.layout.left_tab = app::LeftTab::Layers;
     app.machining.right = if saving { app::RightMode::Save } else { app::RightMode::List };
     app.machining.right_open = true;
-    app.machining.save_piece = saving.then(|| app.work.doc.pieces().rows()[0].id);
+    app.machining.machine_files.save_piece = saving.then(|| app.work.doc.pieces().rows()[0].id);
     app.work.selection.shapes.clear();
 }
 
@@ -377,7 +376,7 @@ pub(super) fn joins(app: &mut App) {
     app.calculate_op();
     app.work.selection.shapes.clear();
     app.layout.view3d = true;
-    app.model3d.cam =
+    app.model3d.view.cam =
         model::view3d::Camera { yaw: 20f32.to_radians(), tilt: 50f32.to_radians(), zoom: 6.0, pan: egui::vec2(-900.0, 300.0), flat: false };
 }
 

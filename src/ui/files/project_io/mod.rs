@@ -52,7 +52,7 @@ impl App {
         self.work.doc = doc;
         self.reset_state();
         self.layout.screen = Screen::Work;
-        self.recalculate(false);
+        self.machining.recalculate(&mut self.work, &mut self.model3d, false);
         self.shape_windows.notice_missing_fonts(&self.work);
         self.work.notices.status = tf!("Opened {}", path.display());
         if impossible > 0 {

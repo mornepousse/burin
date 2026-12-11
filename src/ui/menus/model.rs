@@ -179,7 +179,7 @@ fn component_from_menu(work: &mut Work, model3d: &mut Model3d, ui: &mut Ui) {
     }
     if ui
         .push_id(crate::ui::model::modeltools::PREVIEW_COMPONENT_COMMAND, |ui| {
-            entry(ui, "Create Component from Toolpath Preview", model3d.carve.sim.is_some(), None)
+            entry(ui, "Create Component from Toolpath Preview", model3d.view.carve.sim.is_some(), None)
         })
         .inner
     {

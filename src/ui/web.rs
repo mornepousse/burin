@@ -20,7 +20,7 @@ impl eframe::App for WebProgram {
         fit_scale(&ctx);
         self.app.frame(ui);
         // Saving a picture of the 3D view: it downloads.
-        if let Some(path) = self.app.model3d.save_preview.take() {
+        if let Some(path) = self.app.model3d.view.save_preview.take() {
             let area = self.app.layout.view_rect;
             let ppp = ctx.pixels_per_point();
             ctx.request_screenshot(move |image| {
@@ -49,17 +49,17 @@ pub fn start(canvas_id: &str) -> Result<(), JsValue> {
                     crate::ui::drawing::fontfiles::use_added_fonts();
                     let mut app = App::default();
                     // Nothing can run beside the page, and nothing is kept on disk.
-                    app.model3d.surface.in_background = false;
+                    app.model3d.view.surface.in_background = false;
                     app.machining.background_recalc = false;
                     app.files.data_dir = None;
-                    app.machining.restore_posts();
-                    app.machining.restore_machines();
+                    app.machining.machine_files.restore_posts();
+                    app.machining.machine_files.restore_machines();
                     app.restore_tools();
                     // `?open=carved` and the like show one of the known screens, as `--open` does.
                     let search = web_sys::window().and_then(|w| w.location().search().ok()).unwrap_or_default();
                     if let Some(state) = search.trim_start_matches('?').split('&').find_map(|p| p.strip_prefix("open=")) {
                         open_state(&mut app, state);
-                        app.model3d.surface.in_background = false;
+                        app.model3d.view.surface.in_background = false;
                         app.machining.background_recalc = false;
                     }
                     Ok(Box::new(WebProgram { app }))

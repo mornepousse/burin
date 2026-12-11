@@ -95,7 +95,7 @@ impl App {
             return;
         }
         let mut open = true;
-        let text = support_text(&self.work.doc, &self.model3d.surface);
+        let text = support_text(&self.work.doc, &self.model3d.view.surface);
         dialog::tool_window(ctx, tr("Details for Support"), "support", &mut open).resizable(true).default_width(520.0).show(ctx, |ui| {
             let mut shown = text.as_str();
             ui.add(egui::TextEdit::multiline(&mut shown).desired_width(f32::INFINITY).desired_rows(14).font(egui::TextStyle::Monospace));

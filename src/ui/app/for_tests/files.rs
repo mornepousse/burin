@@ -47,7 +47,7 @@ impl App {
     }
 
     pub(in crate::ui) fn support_text(&self) -> String {
-        support::support_text(&self.work.doc, &self.model3d.surface)
+        support::support_text(&self.work.doc, &self.model3d.view.surface)
     }
 
     pub(in crate::ui) fn carved_piece_files_as(&self, stem: &str, step: bool) -> Vec<(String, Vec<u8>)> {

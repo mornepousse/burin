@@ -46,14 +46,14 @@ impl Machining {
             Some(true) => {
                 work.doc.job.thickness = work.doc.job.thickness.max(0.001);
                 self.right = RightMode::List;
-                model3d.carve.sim = None;
+                model3d.view.carve.sim = None;
                 self.stale.material_accepted(work, &backup);
-                model3d.bump_surface();
+                model3d.view.bump_surface();
             }
             Some(false) => {
                 work.doc = *backup;
                 self.right = RightMode::List;
-                model3d.bump_surface();
+                model3d.view.bump_surface();
             }
             None => {}
         }
@@ -146,7 +146,7 @@ fn model_gap_card(work: &mut Work, model3d: &mut Model3d, ui: &mut Ui, unit: &st
         let high = work.model.as_ref().map_or(0.0, |m| m.max() as f64);
         note(ui, &tf!("Model Thickness  {high:.3} {unit}"));
         if changed {
-            model3d.bump_surface();
+            model3d.view.bump_surface();
         }
     });
 }

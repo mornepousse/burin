@@ -420,7 +420,8 @@ fn what_is_under_a_plane_is_replaced() {
     h.state_mut().open_replace_below();
     h.run();
     let a = h.state();
-    let proj = crate::ui::model::view3d::Projection::new(a.model3d.cam, a.layout.view_rect, a.work.doc.job.width, a.work.doc.job.height);
+    let proj =
+        crate::ui::model::view3d::Projection::new(a.model3d.view.cam, a.layout.view_rect, a.work.doc.job.width, a.work.doc.job.height);
     let top = 0.3 - a.model_sunk();
     let p = proj.project(7.0, 5.0, top as f32);
     let found = proj.meets(p, a.work.model.as_ref().unwrap(), a.model_sunk()).unwrap();

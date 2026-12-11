@@ -42,6 +42,16 @@ pub(crate) enum Finish {
     Calculate { form: Box<Op>, editing: Option<usize>, tab: usize },
 }
 
+/// What came of working toolpaths out, for the view to follow.
+#[must_use]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(in crate::ui) enum WorkedOut {
+    /// A form's toolpath is in the list: the view goes where it is seen.
+    NewToolpath,
+    /// Nothing to go and see: still at it, gone wrong, or toolpaths that were in the list already.
+    Nothing,
+}
+
 pub(crate) enum Message {
     Starting(String),
     Done(Box<Outcome>),
@@ -72,21 +82,27 @@ struct Bench {
     stopped: Arc<AtomicBool>,
 }
 
-impl App {
-    /// Starts the work, here and now or away from the window. Returns how many were finished now.
-    pub(crate) fn run_tasks(&mut self, tasks: Vec<Task>, finish: Finish, background: bool) -> usize {
-        let (machine, job) =
-            (self.work.doc.machine_on_job(), JobSize::new(self.work.doc.job.width, self.work.doc.job.height, self.work.doc.job.thickness));
+impl Machining {
+    /// Starts the work, here and now or away from the window.
+    pub(crate) fn run_tasks(
+        &mut self,
+        work: &mut Work,
+        model3d: &mut Model3d,
+        tasks: Vec<Task>,
+        finish: Finish,
+        background: bool,
+    ) -> WorkedOut {
+        let (machine, job) = (work.doc.machine_on_job(), JobSize::new(work.doc.job.width, work.doc.job.height, work.doc.job.thickness));
         let needs_model = tasks.iter().any(|(_, op)| op.kind.uses_model() || op.project || op.photo.as_ref().is_some_and(|p| p.from_model));
-        bitmap::hold_pictures(&self.work.doc);
-        let mut model = faces::face_models(&self.work, &tasks, &finish);
+        bitmap::hold_pictures(&work.doc);
+        let mut model = faces::face_models(work, &tasks, &finish);
         if !background || tasks.is_empty() {
             let mut results = Vec::with_capacity(tasks.len());
             for (at, op) in tasks {
                 let made = toolpath::generate(&op, machine, &job, model.of(at));
                 results.push((at, op, made));
             }
-            return self.finish_tasks(results, finish, false);
+            return self.finish_tasks(work, model3d, results, finish, false);
         }
         let (send, messages) = channel();
         let stop = Arc::new(AtomicBool::new(false));
@@ -98,13 +114,13 @@ impl App {
         let names = tasks.first().map_or(String::new(), |(_, op)| op.name.clone());
         let bench = Bench { machine, job, model, send, stopped };
         // In a browser one toolpath each frame; on a computer several at once.
-        let step = if self.machining.one_thread {
+        let step = if self.one_thread {
             Some(one_each_frame(tasks, bench))
         } else {
             side_by_side(tasks, bench, total);
             None
         };
-        self.machining.recalc = Some(Running {
+        self.recalc = Some(Running {
             total,
             results: Vec::with_capacity(total),
             current: names,
@@ -115,12 +131,12 @@ impl App {
             step,
             shown: 0,
         });
-        0
+        WorkedOut::Nothing
     }
 
     /// Takes in what has been finished since the last frame.
-    pub(crate) fn poll_recalc(&mut self) {
-        let Some(running) = &mut self.machining.recalc else { return };
+    pub(crate) fn poll_recalc(&mut self, work: &mut Work, model3d: &mut Model3d) -> WorkedOut {
+        let Some(running) = &mut self.recalc else { return WorkedOut::Nothing };
         // In a browser: the next toolpath, once the bar is on the screen. With none left, the
         // work (and what it sends with) goes, and the results are taken in below.
         if running.shown >= 2 {
@@ -134,41 +150,38 @@ impl App {
             match running.messages.try_recv() {
                 Ok(Message::Starting(name)) => running.current = name,
                 Ok(Message::Done(outcome)) => running.results.push(*outcome),
-                Err(TryRecvError::Empty) => break,
+                Err(TryRecvError::Empty) => return WorkedOut::Nothing,
                 Err(TryRecvError::Disconnected) => {
                     let results = std::mem::take(&mut running.results);
                     let finish = running.finish.take();
                     let cut_short = results.len() < running.total;
-                    self.machining.recalc = None;
-                    if let Some(finish) = finish {
-                        self.finish_tasks(results, finish, cut_short);
-                    }
-                    return;
+                    self.recalc = None;
+                    let Some(finish) = finish else { return WorkedOut::Nothing };
+                    return self.finish_tasks(work, model3d, results, finish, cut_short);
                 }
             }
         }
     }
 
-    fn stop_recalc(&mut self) {
-        let Some(mut running) = self.machining.recalc.take() else { return };
+    fn stop_recalc(&mut self, work: &mut Work, model3d: &mut Model3d) -> WorkedOut {
+        let Some(mut running) = self.recalc.take() else { return WorkedOut::Nothing };
         let results = std::mem::take(&mut running.results);
-        if let Some(finish) = running.finish.take() {
-            self.finish_tasks(results, finish, true);
-        }
+        let Some(finish) = running.finish.take() else { return WorkedOut::Nothing };
+        self.finish_tasks(work, model3d, results, finish, true)
     }
 
     /// The bar, over a program that can't be touched until it is done or stopped.
-    pub(crate) fn recalc_window(&mut self, ctx: &egui::Context) {
-        let Some(running) = &mut self.machining.recalc else { return };
+    pub(crate) fn recalc_window(&mut self, work: &mut Work, model3d: &mut Model3d, ctx: &egui::Context) -> WorkedOut {
+        let Some(running) = &mut self.recalc else { return WorkedOut::Nothing };
         ctx.request_repaint_after(Duration::from_millis(40));
         // Even before the bar shows, clicks must not reach what is being worked on. In a browser
         // it shows at once: the work waits for it.
         let waited = running.started.elapsed();
-        if waited < SHOW_AFTER && !self.machining.one_thread {
+        if waited < SHOW_AFTER && !self.one_thread {
             egui::Modal::new(Id::NULL.with("recalc-wait")).backdrop_color(Color32::TRANSPARENT).frame(egui::Frame::NONE).show(ctx, |ui| {
                 ui.allocate_space(vec2(1.0, 1.0));
             });
-            return;
+            return WorkedOut::Nothing;
         }
         running.shown = running.shown.saturating_add(1);
         let (done, total, name) = (running.results.len(), running.total, running.current.clone());
@@ -188,8 +201,9 @@ impl App {
             });
         });
         if stop {
-            self.stop_recalc();
+            return self.stop_recalc(work, model3d);
         }
+        WorkedOut::Nothing
     }
 }
 

@@ -17,15 +17,63 @@ impl Machining {
             ui.set_width(width - 24.0);
             ui.spacing_mut().item_spacing.y = 6.0;
             save_head(ui);
-            let has_rows = self.save_inputs(work, ui);
+            let has_rows = self.machine_files.save_inputs(work, ui);
             let by_machine = self.save_machine_pick(&mut work.notices, ui);
-            self.save_format_notes(work, ui);
-            self.save_post_files(&mut work.notices, ui, by_machine);
-            self.save_options(ui);
+            self.machine_files.save_format_notes(work, ui);
+            self.machine_files.save_post_files(&mut work.notices, ui, by_machine);
+            self.machine_files.save_options(ui);
             self.save_buttons(work, model3d, ui, has_rows);
         });
     }
 
+    /// The buttons that write the files, and Close.
+    fn save_buttons(&mut self, work: &mut Work, model3d: &mut Model3d, ui: &mut Ui, has_rows: bool) {
+        ui.add_space(theme::GAP_SECTION);
+        // Nothing is written for a machine nobody chose.
+        let for_a_machine = self.machine_files.machines.in_use().is_some() || !self.machine_files.posts.never_chosen;
+        let can = has_rows && for_a_machine;
+        if ui
+            .add_enabled(
+                can,
+                egui::Button::new(RichText::new(crate::i18n::tr("Save the file...")).color(theme::ON_ACCENT).strong())
+                    .fill(theme::ACCENT)
+                    .min_size(vec2(ui.available_width(), 30.0)),
+            )
+            .clicked()
+        {
+            self.save_gcode_dialog(work, model3d);
+        }
+        // Several tools: a file for each, so no file asks for a tool change.
+        if work.doc.tool_files().len() > 1 {
+            let tooltip = crate::i18n::tr(
+                "The visible toolpaths in their list order, a file for each run of them with the same tool: as few files \
+                 as there are tool changes, none with a change in it.",
+            );
+            let label = crate::i18n::tr("One file for each tool...");
+            if crate::ui::worded_button(ui, for_a_machine, Icon::Tools, label).on_hover_text(tooltip).clicked() {
+                self.save_per_tool_dialog(work);
+            }
+        }
+        // Several sheets: each one's file at once, with its own material and origin.
+        if work.doc.sheets().count() > 1
+            && crate::ui::worded_button(ui, for_a_machine, Icon::SaveTp, crate::i18n::tr("Save every sheet's file..."))
+                .on_hover_text(crate::i18n::tr(
+                    "One machine file for each sheet, from its visible toolpaths, each with its own material and origin.",
+                ))
+                .clicked()
+        {
+            self.save_all_sheets_dialog(work);
+        }
+        ui.horizontal(|ui| {
+            ui.add_space((ui.available_width() - 80.0).max(0.0));
+            if wide(ui, crate::i18n::tr("Close"), 74.0).clicked() {
+                self.right = RightMode::List;
+            }
+        });
+    }
+}
+
+impl MachineFiles {
     /// What goes in the file: the toolpaths chosen, the piece, and the list of what will be written. Says whether the list has anything.
     fn save_inputs(&mut self, work: &Work, ui: &mut Ui) -> bool {
         crate::ui::icon_caps(ui, Icon::TpProfile, crate::i18n::tr("What goes in"));
@@ -100,52 +148,6 @@ impl Machining {
                 });
             });
         }
-    }
-
-    /// The buttons that write the files, and Close.
-    fn save_buttons(&mut self, work: &mut Work, model3d: &mut Model3d, ui: &mut Ui, has_rows: bool) {
-        ui.add_space(theme::GAP_SECTION);
-        // Nothing is written for a machine nobody chose.
-        let for_a_machine = self.machines.in_use().is_some() || !self.posts.never_chosen;
-        let can = has_rows && for_a_machine;
-        if ui
-            .add_enabled(
-                can,
-                egui::Button::new(RichText::new(crate::i18n::tr("Save the file...")).color(theme::ON_ACCENT).strong())
-                    .fill(theme::ACCENT)
-                    .min_size(vec2(ui.available_width(), 30.0)),
-            )
-            .clicked()
-        {
-            self.save_gcode_dialog(work, model3d);
-        }
-        // Several tools: a file for each, so no file asks for a tool change.
-        if work.doc.tool_files().len() > 1 {
-            let tooltip = crate::i18n::tr(
-                "The visible toolpaths in their list order, a file for each run of them with the same tool: as few files \
-                 as there are tool changes, none with a change in it.",
-            );
-            let label = crate::i18n::tr("One file for each tool...");
-            if crate::ui::worded_button(ui, for_a_machine, Icon::Tools, label).on_hover_text(tooltip).clicked() {
-                self.save_per_tool_dialog(work);
-            }
-        }
-        // Several sheets: each one's file at once, with its own material and origin.
-        if work.doc.sheets().count() > 1
-            && crate::ui::worded_button(ui, for_a_machine, Icon::SaveTp, crate::i18n::tr("Save every sheet's file..."))
-                .on_hover_text(crate::i18n::tr(
-                    "One machine file for each sheet, from its visible toolpaths, each with its own material and origin.",
-                ))
-                .clicked()
-        {
-            self.save_all_sheets_dialog(work);
-        }
-        ui.horizontal(|ui| {
-            ui.add_space((ui.available_width() - 80.0).max(0.0));
-            if wide(ui, crate::i18n::tr("Close"), 74.0).clicked() {
-                self.right = RightMode::List;
-            }
-        });
     }
 }
 

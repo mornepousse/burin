@@ -47,23 +47,23 @@ pub(crate) const MODELING_PLANE_COMMAND: u32 = 33188;
 impl App {
     pub(crate) fn view_3d(&mut self, ui: &mut egui::Ui, rect: Rect) {
         self.model3d.refresh_model(&mut self.work);
-        self.model3d.cam.flat = self.layout.shown.flat;
+        self.model3d.view.cam.flat = self.layout.shown.flat;
         let response = ui.allocate_rect(rect, Sense::click_and_drag());
         let painter = ui.painter_at(rect);
         paint_backdrop(&self.layout, &painter, rect);
         self.view_input(ui, &response, rect);
 
         let job = self.work.doc.job.clone();
-        let proj = Projection::new(self.model3d.cam, rect, job.width, job.height);
+        let proj = Projection::new(self.model3d.view.cam, rect, job.width, job.height);
         self.model3d.remove_loose_piece(&mut self.work.notices, &response, &proj);
         // Quick while the view moves or the tool cuts, then one sharp picture.
-        let moving = response.dragged() || ui.input(|i| i.smooth_scroll_delta != egui::Vec2::ZERO) || self.model3d.carve.anim.playing;
+        let moving = response.dragged() || ui.input(|i| i.smooth_scroll_delta != egui::Vec2::ZERO) || self.model3d.view.carve.anim.playing;
         let key = self.image_key(rect, ui.ctx().pixels_per_point(), !moving);
-        self.model3d.update_picture(&self.work, &self.layout, ui.ctx(), &proj, moving, key);
-        self.model3d.paint_picture(&painter, rect);
+        self.model3d.view.update_picture(&self.work, &self.layout, ui.ctx(), &proj, moving, key);
+        self.model3d.view.paint_picture(&painter, rect);
         paint_stock_marks(&self.layout, self.drawing.view2d.grid, &painter, &proj, &job);
         self.paint_toolpaths_3d(&painter, &proj, rect);
-        self.model3d.paint_tool_3d(&self.work, &self.layout, &painter, &proj, &job);
+        self.model3d.view.paint_tool_3d(&self.work, &self.layout, &painter, &proj, &job);
 
         self.paint_drawing_in_3d(ui, &painter, rect, proj);
         let busy = self.model3d.sculpt.is_some() || self.model3d.replace_below.is_some();
@@ -72,6 +72,6 @@ impl App {
         }
         self.model3d.paint_shape_handles(&self.work, &self.layout, &painter, &proj);
         self.model3d.paint_plane(&self.work, &painter, &proj);
-        self.model3d.view_controls(&mut self.layout, ui, rect);
+        self.model3d.view.view_controls(&mut self.layout, ui, rect);
     }
 }

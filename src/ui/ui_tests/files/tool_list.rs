@@ -157,8 +157,8 @@ fn a_tool_takes_the_rates_kept_for_the_machine_in_use() {
     tool.feed = 99.0;
     crate::cam::rates::keep_for(&mut tool, crate::cam::rates::Material::Mdf, Some("Big router"));
     tool.feed = 11.0;
-    h.state_mut().machining.machines.list.push(crate::project::MachineProfile::new("Big router", "G-Code (inch) (*.tap)"));
-    h.state_mut().machining.machines.chosen = Some(0);
+    h.state_mut().machining.machine_files.machines.list.push(crate::project::MachineProfile::new("Big router", "G-Code (inch) (*.tap)"));
+    h.state_mut().machining.machine_files.machines.chosen = Some(0);
     h.state_mut().work.doc.cut_material = Some("mdf".into());
     h.state_mut().edit_toolpath();
     h.state_mut().machining.tool_list.picked = Some((0, tool));

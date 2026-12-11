@@ -48,7 +48,7 @@ impl App {
                     self.toolpath_list(&mut child);
                 }
                 RightMode::Material(backup) => self.machining.material_form(&mut self.work, &mut self.model3d, &mut child, backup),
-                RightMode::Machines => self.machining.machines_panel(&mut self.work, &mut child),
+                RightMode::Machines => self.machining.machine_files.machines_panel(&mut self.work, &mut child),
             }
             icons::set_tint(None);
         });

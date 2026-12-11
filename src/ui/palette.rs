@@ -125,7 +125,7 @@ impl App {
                 self.machining.right = RightMode::Save;
                 self.machining.right_open = true;
             }
-            Command::RecalculateAll => self.recalculate_all(),
+            Command::RecalculateAll => self.machining.recalculate_all(&mut self.work, &mut self.model3d),
             Command::AboutImport if self.files.import_notice.any() => self.files.import_notice.show(),
             Command::AboutImport => self.work.notices.status = tr("There is nothing to say of the last import.").into(),
         }

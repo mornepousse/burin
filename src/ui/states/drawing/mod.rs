@@ -146,7 +146,7 @@ pub(super) fn railpairs(app: &mut App) {
     app.work.selection.shapes.clear();
     app.layout.left_tab = app::LeftTab::Modeling;
     app.layout.view3d = true;
-    app.model3d.cam =
+    app.model3d.view.cam =
         model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
 }
 
@@ -169,7 +169,7 @@ pub(super) fn railsweep(app: &mut App) {
     }
     app.layout.left_tab = app::LeftTab::Modeling;
     app.layout.view3d = true;
-    app.model3d.cam =
+    app.model3d.view.cam =
         model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
 }
 
@@ -529,7 +529,7 @@ pub(super) fn shape_handles(app: &mut App) {
     app.work.doc.components[0].shaping =
         model3d::shaping::Shaping { curve: Some(model3d::shaping::Curve::Smooth), fade, ..Default::default() }.boxed();
     app.work.model_dirty = true;
-    app.model3d.cam = model::view3d::Camera { zoom: 1.0, ..model::view3d::Camera::look(-30.0, 60.0) };
+    app.model3d.view.cam = model::view3d::Camera { zoom: 1.0, ..model::view3d::Camera::look(-30.0, 60.0) };
 }
 
 pub(super) fn sketchcard(app: &mut App) {

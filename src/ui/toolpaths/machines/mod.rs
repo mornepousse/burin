@@ -60,7 +60,7 @@ impl MachinesState {
     }
 }
 
-impl Machining {
+impl MachineFiles {
     pub(super) fn machines_panel(&mut self, work: &mut Work, ui: &mut Ui) {
         let width = ui.available_width();
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {

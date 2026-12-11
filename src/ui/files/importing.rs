@@ -116,7 +116,7 @@ impl App {
                 }
             }
             "pp" => {
-                self.machining.report_loaded_posts(&mut self.work.notices, vec![path]);
+                self.machining.machine_files.report_loaded_posts(&mut self.work.notices, vec![path]);
                 Ok(())
             }
             _ => self.import_file(&path),

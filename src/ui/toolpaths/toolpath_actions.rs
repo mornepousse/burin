@@ -107,7 +107,7 @@ impl App {
                 self.layout.view3d = true;
             }
             if icon_button(ui, Icon::Recalc, crate::i18n::tr("Recalculate all toolpaths"), any, false).clicked() {
-                self.recalculate_all();
+                self.machining.recalculate_all(&mut self.work, &mut self.model3d);
             }
             if icon_button(ui, Icon::SaveTp, crate::i18n::tr("Save toolpaths"), true, false).clicked() {
                 self.machining.right = RightMode::Save;

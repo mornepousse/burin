@@ -17,7 +17,7 @@ impl App {
         self.view_3d_items(ui);
         ui.separator();
         if entry(ui, "Save Shaded Image", self.layout.view3d, None) {
-            self.model3d.save_preview =
+            self.model3d.view.save_preview =
                 crate::platform::FileDialog::new().add_filter(tr("Picture"), &["png"]).set_file_name("preview.png").save_file();
         }
         ui.separator();
@@ -76,7 +76,7 @@ impl App {
         ui.separator();
         let two = self.work.doc.job.two_sided;
         ui.push_id(crate::ui::model::view3d::MULTI_SIDED_COMMAND, |ui| {
-            let r = ui.add_enabled(two, egui::Checkbox::new(&mut self.model3d.carve.multi_sided, tr("Multi-Sided View")));
+            let r = ui.add_enabled(two, egui::Checkbox::new(&mut self.model3d.view.carve.multi_sided, tr("Multi-Sided View")));
             r.on_hover_text(self.help.keys.text(Action::MultiSided)).on_disabled_hover_text(tr("For two-sided jobs"));
         });
         later(ui, "Auto-Wrapping View");
@@ -91,7 +91,7 @@ impl App {
         ui.push_id(crate::ui::model::view3d::SHADOW_SHADING_COMMAND, |ui| {
             ui.checkbox(&mut self.layout.shown.shadows, tr("Use Shadow Shading"));
         });
-        ui.menu_button(tr("3D Quality"), |ui| self.model3d.quality_list(ui));
+        ui.menu_button(tr("3D Quality"), |ui| self.model3d.view.quality_list(ui));
     }
 
     /// The two views side by side, one above the other, or one at a time.

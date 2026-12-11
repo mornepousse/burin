@@ -65,7 +65,7 @@ impl Model3d {
 
     /// Makes a component from the carve preview.
     pub(crate) fn component_from_preview(&self, work: &mut Work) -> bool {
-        let Some(sim) = self.carve.sim.as_ref() else {
+        let Some(sim) = self.view.carve.sim.as_ref() else {
             work.notices.message = Some(tr("There's no toolpath preview yet. Preview a toolpath first.").into());
             return false;
         };

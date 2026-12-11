@@ -58,7 +58,7 @@ impl App {
                 }
                 if entry(ui, "Install Post Processor...", true, None) {
                     if let Some(files) = crate::platform::FileDialog::new().add_filter(tr("Post processor"), &["pp"]).pick_files() {
-                        self.machining.report_loaded_posts(&mut self.work.notices, files);
+                        self.machining.machine_files.report_loaded_posts(&mut self.work.notices, files);
                     }
                 }
             });

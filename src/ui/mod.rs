@@ -87,7 +87,7 @@ impl DrawingBoard {
     }
 }
 
-impl Model3d {
+impl View3d {
     /// Plays the carving a little at a time.
     fn play_preview(&mut self, doc: &Doc, ui: &mut Ui) {
         if self.carve.anim.playing {
@@ -133,7 +133,7 @@ impl App {
         }
         self.keyboard(ui);
         self.drawing.maintain_constraints(&mut self.work);
-        self.model3d.play_preview(&self.work.doc, ui);
+        self.model3d.view.play_preview(&self.work.doc, ui);
         self.layout_panels(ui, &ctx);
         self.windows(ui);
         // Last, so that a shape let go this frame counts at once, whatever is on the screen.
@@ -209,7 +209,7 @@ impl App {
         self.curve_fit_window(ctx);
         self.files.import_notice.import_notice_window(&mut self.work, ctx);
         self.plates_window(ctx);
-        self.machining.machine_setup_window(&mut self.work.notices, ctx);
+        self.machining.machine_files.machine_setup_window(&mut self.work.notices, ctx);
         self.feedback_window(ctx);
         self.help.crash_window(&mut self.files, ctx);
         self.after_crash_window(ctx);
@@ -228,7 +228,8 @@ impl App {
             self.work.doc.toolpaths.iter().map(|t| t.moves.len() as u64).sum(),
         );
         self.recalc_question(ctx);
-        self.poll_recalc();
+        let made = self.machining.poll_recalc(&mut self.work, &mut self.model3d);
+        self.show_worked_out(made);
     }
 
     /// A form applied a frame late, so that "Working it out..." shows first.
@@ -287,8 +288,8 @@ impl App {
 
     fn zoom_to_job(&mut self) {
         if self.layout.view3d {
-            self.model3d.cam.zoom = 1.0;
-            self.model3d.cam.pan = egui::Vec2::ZERO;
+            self.model3d.view.cam.zoom = 1.0;
+            self.model3d.view.cam.pan = egui::Vec2::ZERO;
         } else {
             self.drawing.view2d.auto_fit = true;
             self.drawing.view2d.rect = Rect::NOTHING;

@@ -19,11 +19,11 @@ use std::path::{Path, PathBuf};
 
 impl App {
     pub(in crate::ui) fn use_machine(&mut self, i: usize) {
-        self.machining.use_machine(&mut self.work.notices, i);
+        self.machining.machine_files.use_machine(&mut self.work.notices, i);
     }
 
     pub(in crate::ui) fn queued(&self, i: usize) -> Option<&Toolpath> {
-        self.model3d.carve.anim.queued(&self.work.doc, i)
+        self.model3d.view.carve.anim.queued(&self.work.doc, i)
     }
 
     pub(in crate::ui) fn sheet_at(&self, p: Pos2) -> Option<usize> {
@@ -47,7 +47,7 @@ impl App {
     }
 
     pub(in crate::ui) fn toolpath_seconds(&self, t: &Toolpath, rapid: f64) -> f64 {
-        self.machining.toolpath_seconds(&self.work.doc, t, rapid)
+        self.machining.machine_files.toolpath_seconds(&self.work.doc, t, rapid)
     }
 
     pub(in crate::ui) fn import_toolpath(&mut self, name: &str, text: &str) -> Result<(), String> {
@@ -67,7 +67,7 @@ impl App {
     }
 
     pub(in crate::ui) fn report_loaded_posts(&mut self, files: Vec<PathBuf>) {
-        self.machining.report_loaded_posts(&mut self.work.notices, files)
+        self.machining.machine_files.report_loaded_posts(&mut self.work.notices, files)
     }
 
     pub(in crate::ui) fn open_tool_list(&mut self, target: Option<u8>) {
@@ -83,7 +83,8 @@ impl App {
     }
 
     pub(in crate::ui) fn keep_calculated(&mut self, results: Vec<(Op, std::sync::Arc<Vec<Move>>)>, editing: Option<usize>) {
-        self.machining.keep_calculated(&mut self.work, &mut self.layout, results, editing)
+        let made = self.machining.keep_calculated(&mut self.work, results, editing);
+        self.show_worked_out(made)
     }
 
     pub(in crate::ui) fn material_accepted(&mut self, before: &Doc) {
@@ -99,7 +100,7 @@ impl App {
     }
 
     pub(in crate::ui) fn optimized_for_output(&self, chosen: &[&Toolpath]) -> Option<Vec<Toolpath>> {
-        self.machining.tp_list.optimized_for_output(&self.work.doc, chosen)
+        self.machining.machine_files.optimized_for_output(&self.work.doc, chosen)
     }
 
     pub(in crate::ui) fn tool_files(&self) -> Vec<Vec<usize>> {
@@ -107,11 +108,11 @@ impl App {
     }
 
     pub(in crate::ui) fn piece_toolpaths(&mut self, piece: u64, only: Option<usize>) -> Result<Vec<Toolpath>, String> {
-        self.machining.piece_toolpaths(&mut self.work, &mut self.model3d, piece, only)
+        self.machining.machine_files.piece_toolpaths(&mut self.work, &mut self.model3d, piece, only)
     }
 
     pub(in crate::ui) fn piece_gcode(&mut self, piece: u64, only: Option<usize>, file_name: &str) -> Result<String, String> {
-        self.machining.piece_gcode(&mut self.work, &mut self.model3d, piece, only, file_name)
+        self.machining.machine_files.piece_gcode(&mut self.work, &mut self.model3d, piece, only, file_name)
     }
 
     pub(in crate::ui) fn sheet_rect(&self, k: usize) -> Rect {
@@ -139,15 +140,15 @@ impl App {
     }
 
     pub(in crate::ui) fn gcode_from(&self, chosen: &[&Toolpath], file_name: &str) -> Option<String> {
-        self.machining.gcode_from(&self.work.doc, chosen, file_name)
+        self.machining.machine_files.gcode_from(&self.work.doc, chosen, file_name)
     }
 
     pub(in crate::ui) fn job_sheet_html(&self, title: &str) -> String {
-        self.machining.job_sheet_html(&self.work.doc, title)
+        self.machining.machine_files.job_sheet_html(&self.work.doc, title)
     }
 
     pub(in crate::ui) fn write_tool_files(&mut self, dir: &Path, stem: &str, ext: &str) -> (usize, Vec<String>) {
-        self.machining.write_tool_files(&mut self.work.doc, dir, stem, ext)
+        self.machining.machine_files.write_tool_files(&mut self.work.doc, dir, stem, ext)
     }
 
     pub(in crate::ui) fn save_gcode_dialog(&mut self) {
@@ -167,15 +168,16 @@ impl App {
     }
 
     pub(in crate::ui) fn keep_for_test(&mut self, op: Op, moves: Vec<Move>) {
-        self.machining.keep_for_test(&mut self.work, &mut self.layout, op, moves)
+        let made = self.machining.keep_for_test(&mut self.work, op, moves);
+        self.show_worked_out(made)
     }
 
     pub(in crate::ui) fn gcode_text(&self, only: Option<usize>) -> Option<String> {
-        self.machining.gcode_text(&self.work.doc, only)
+        self.machining.machine_files.gcode_text(&self.work.doc, only)
     }
 
     pub(in crate::ui) fn gcode_text_named(&self, only: Option<usize>, file_name: &str) -> Option<String> {
-        self.machining.gcode_text_named(&self.work.doc, only, file_name)
+        self.machining.machine_files.gcode_text_named(&self.work.doc, only, file_name)
     }
 
     pub(in crate::ui) fn drop_toolpath(&mut self, src: usize, drop: TpDrop) {
@@ -200,5 +202,24 @@ impl App {
 
     pub(in crate::ui) fn delete_toolpath_group(&mut self, name: &str) {
         tpgroups::delete_toolpath_group(&mut self.work, &mut self.model3d, name)
+    }
+
+    pub(in crate::ui) fn recalculate_all(&mut self) {
+        self.machining.recalculate_all(&mut self.work, &mut self.model3d)
+    }
+
+    pub(in crate::ui) fn poll_recalc(&mut self) {
+        let made = self.machining.poll_recalc(&mut self.work, &mut self.model3d);
+        self.show_worked_out(made)
+    }
+
+    pub(in crate::ui) fn calculate_from_form(&mut self) {
+        let made = self.machining.calculate_from_form(&mut self.work, &mut self.model3d);
+        self.show_worked_out(made)
+    }
+
+    pub(in crate::ui) fn confirm_depth_then_calculate(&mut self) {
+        let made = self.machining.confirm_depth_then_calculate(&mut self.work, &mut self.model3d);
+        self.show_worked_out(made)
     }
 }

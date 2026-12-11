@@ -6,7 +6,7 @@ use crate::project::{Doc, Toolpath};
 use crate::ui::app::*;
 use crate::ui::drawing::bitmap;
 use crate::ui::toolpaths::opdialogs::warn_if_too_deep;
-use crate::ui::toolpaths::recalc::StaleState;
+use crate::ui::toolpaths::recalc::{Finish, StaleState, Task, WorkedOut};
 use std::sync::Arc;
 
 impl App {
@@ -26,60 +26,69 @@ impl App {
 
     /// Calculates at once, for what has more to do right after it.
     pub(crate) fn calculate_op(&mut self) {
-        self.start_calculate(false);
+        let made = self.machining.start_calculate(&mut self.work, &mut self.model3d, false);
+        self.show_worked_out(made);
     }
 
-    /// The form's Calculate button, with the progress bar when it takes a while.
-    pub(crate) fn calculate_from_form(&mut self) {
-        self.start_calculate(self.machining.background_recalc);
-    }
-
-    fn start_calculate(&mut self, background: bool) {
-        if self.machining.recalc.is_some() {
-            return;
+    /// Goes where a toolpath just made is seen.
+    pub(in crate::ui) fn show_worked_out(&mut self, made: WorkedOut) {
+        if made == WorkedOut::NewToolpath {
+            self.layout.view3d = self.machining.auto_open_3d;
         }
-        self.model3d.refresh_model(&mut self.work);
-        let RightMode::Op { op, editing, tab, .. } = &self.machining.right else { return };
+    }
+}
+
+impl Machining {
+    /// The form's Calculate button, with the progress bar when it takes a while.
+    pub(in crate::ui) fn calculate_from_form(&mut self, work: &mut Work, model3d: &mut Model3d) -> WorkedOut {
+        self.start_calculate(work, model3d, self.background_recalc)
+    }
+
+    fn start_calculate(&mut self, work: &mut Work, model3d: &mut Model3d, background: bool) -> WorkedOut {
+        if self.recalc.is_some() {
+            return WorkedOut::Nothing;
+        }
+        model3d.refresh_model(work);
+        let RightMode::Op { op, editing, tab, .. } = &self.right else { return WorkedOut::Nothing };
         let (mut op, editing, tab) = (op.clone(), *editing, *tab);
         // Shapes chosen by filter are chosen afresh.
         if let Some(filter) = op.selector.clone() {
-            self.work.selection.shapes = self.work.doc.vectors.filter_ids(&filter, op.tool.dia, self.work.doc.sight());
+            work.selection.shapes = work.doc.vectors.filter_ids(&filter, op.tool.dia, work.doc.sight());
         }
-        let paths = self.work.doc.vectors.op_paths(&op, &self.work.selection.shapes, self.work.doc.model());
+        let paths = work.doc.vectors.op_paths(&op, &work.selection.shapes, work.doc.model());
         let model_based = op.kind.uses_model();
         if !paths.is_empty() || editing.is_none() || model_based {
             op.tab_spots = toolpath::carry_tabs(&op.paths, &paths, &op.tab_spots);
             op.paths = paths;
             // Remember which shapes these were, so the path can follow them when they change.
-            op.source = if model_based { Vec::new() } else { self.work.doc.vectors.cut_ids(&self.work.selection.shapes) };
+            op.source = if model_based { Vec::new() } else { work.doc.vectors.cut_ids(&work.selection.shapes) };
         }
-        let clear_ops = clearing_ops(&op, self.work.doc.job.thickness);
+        let clear_ops = clearing_ops(&op, work.doc.job.thickness);
         let mut main = (*op).clone();
         if !clear_ops.is_empty() && (op.kind == OpKind::Pocket || op.kind.uses_model()) {
             main.rest_only = true;
         }
-        let tasks: Vec<crate::ui::toolpaths::recalc::Task> = clear_ops.into_iter().chain(std::iter::once(main)).enumerate().collect();
-        self.run_tasks(tasks, crate::ui::toolpaths::recalc::Finish::Calculate { form: op, editing, tab }, background);
+        let tasks: Vec<Task> = clear_ops.into_iter().chain(std::iter::once(main)).enumerate().collect();
+        self.run_tasks(work, model3d, tasks, Finish::Calculate { form: op, editing, tab }, background)
     }
 
-    pub(crate) fn recalculate_all(&mut self) {
-        self.recalculate(true);
+    pub(crate) fn recalculate_all(&mut self, work: &mut Work, model3d: &mut Model3d) {
+        self.recalculate(work, model3d, true);
     }
 
     /// `warn` tells of toolpaths that go through the material; opening a file doesn't need that yet.
-    pub(crate) fn recalculate(&mut self, warn: bool) {
-        if self.machining.recalc.is_some() {
+    pub(crate) fn recalculate(&mut self, work: &mut Work, model3d: &mut Model3d, warn: bool) {
+        if self.recalc.is_some() {
             return;
         }
-        self.machining.stale.all = false;
-        self.model3d.refresh_model(&mut self.work);
-        let mut tasks = self.work.doc.follow_tasks();
+        self.stale.all = false;
+        model3d.refresh_model(work);
+        let mut tasks = work.doc.follow_tasks();
         let (mut unchanged, mut no_shapes) = (0, 0);
         // A toolpath is worked out with its own sheet's material: on a sheet whose material isn't
         // the one showing, it waits until its sheet is shown.
-        let own_material: Vec<bool> =
-            self.work.doc.toolpaths.iter().map(|t| self.work.doc.sheets().same_material(t.sheet as usize)).collect();
-        for (i, tp) in self.work.doc.toolpaths.iter_mut().enumerate() {
+        let own_material: Vec<bool> = work.doc.toolpaths.iter().map(|t| work.doc.sheets().same_material(t.sheet as usize)).collect();
+        for (i, tp) in work.doc.toolpaths.iter_mut().enumerate() {
             if tasks.iter().any(|(at, _)| *at == i) || !own_material[i] {
                 continue;
             }
@@ -103,23 +112,19 @@ impl App {
         }
         tasks.sort_by_key(|(at, _)| *at);
         // Nothing made yet: say so in a box.
-        if warn && self.work.doc.toolpaths.is_empty() {
-            self.work.notices.message = Some(
+        if warn && work.doc.toolpaths.is_empty() {
+            work.notices.message = Some(
                 crate::i18n::tr("No toolpaths to recalculate.\n\nYou can only recalculate toolpaths which have already been created.")
                     .into(),
             );
             return;
         }
         let queued = tasks.iter().map(|(_, op)| op.name.clone()).collect();
-        self.run_tasks(
-            tasks,
-            crate::ui::toolpaths::recalc::Finish::All { unchanged, no_shapes, warn, queued },
-            self.machining.background_recalc,
-        );
+        let finish = Finish::All { unchanged, no_shapes, warn, queued };
+        // Toolpaths already in the list: the view stays where it is.
+        let _ = self.run_tasks(work, model3d, tasks, finish, self.background_recalc);
     }
-}
 
-impl Machining {
     pub(crate) fn edit_toolpath(&mut self, work: &mut Work) {
         let Some(i) = work.selection.toolpath else {
             work.notices.status = crate::i18n::tr("Select a toolpath to edit.").into();
@@ -157,19 +162,13 @@ impl Machining {
     }
 
     /// Puts newly calculated toolpaths in the list and shows them.
-    pub(crate) fn keep_calculated(
-        &mut self,
-        work: &mut Work,
-        layout: &mut WindowLayout,
-        results: Vec<(Op, Arc<Vec<Move>>)>,
-        editing: Option<usize>,
-    ) {
+    pub(crate) fn keep_calculated(&mut self, work: &mut Work, results: Vec<(Op, Arc<Vec<Move>>)>, editing: Option<usize>) -> WorkedOut {
         work.checkpoint();
         let side = work.doc.side();
         work.selection.toolpath = Some(work.doc.toolpaths.keep_calculated(results, editing, side));
         self.right = RightMode::Preview;
-        layout.view3d = self.auto_open_3d;
         work.notices.status = crate::i18n::tr("Ready").into();
+        WorkedOut::NewToolpath
     }
 
     /// Why this machine file must not be written: it would cut something other than what's on screen.
@@ -209,14 +208,16 @@ impl Machining {
         }
         let tools: Vec<&toolpath::Tool> =
             doc.toolpaths.iter().enumerate().filter(|(i, t)| chosen(*i, t)).map(|(_, t)| &t.op.tool).collect();
-        self.posts.tool_change_problem(&tools)
+        self.machine_files.posts.tool_change_problem(&tools)
     }
 
     #[cfg(test)]
-    pub(crate) fn keep_for_test(&mut self, work: &mut Work, layout: &mut WindowLayout, op: toolpath::Op, moves: Vec<Move>) {
-        self.keep_calculated(work, layout, vec![(op, Arc::new(moves))], None);
+    pub(crate) fn keep_for_test(&mut self, work: &mut Work, op: toolpath::Op, moves: Vec<Move>) -> WorkedOut {
+        self.keep_calculated(work, vec![(op, Arc::new(moves))], None)
     }
+}
 
+impl MachineFiles {
     pub(crate) fn gcode_text(&self, doc: &Doc, only: Option<usize>) -> Option<String> {
         self.gcode_text_named(doc, only, "toolpaths")
     }

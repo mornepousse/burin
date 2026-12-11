@@ -84,7 +84,10 @@ pub(super) fn read(a: &App) -> Vec<(&'static str, String)> {
         ("envelope", a.drawing.envelope.is_some().to_string()),
         ("soon", format!("{:?}", a.shape_forms.busy_apply)),
         ("model", if a.work.model_dirty { "old" } else { "made" }.to_string()),
-        ("carved", format!("{} at {} {}", a.model3d.carve.sim.is_some(), a.model3d.carve.anim.at, a.model3d.carve.anim.step)),
+        (
+            "carved",
+            format!("{} at {} {}", a.model3d.view.carve.sim.is_some(), a.model3d.view.carve.anim.at, a.model3d.view.carve.anim.step),
+        ),
         ("from", format!("{:.0?} to {:.0?}", a.drawing.view2d.to_screen([0.0, 0.0]), a.drawing.view2d.to_screen([1.0, 1.0]))),
         ("status", format!("{:?}", a.work.notices.status)),
         ("message", format!("{:?}", a.work.notices.message)),
@@ -116,7 +119,7 @@ pub(super) fn set_up(a: &mut App, start: Start) {
         name => open_state(a, name),
     }
     // The 3D pictures aren't recorded: quick ones will do.
-    a.model3d.surface.quality = Quality3d::Light;
+    a.model3d.view.surface.quality = Quality3d::Light;
     a.layout.persona = start.persona;
     a.machining.right_open |= matches!(start.screen, "shapes" | "sample");
     a.machining.background_recalc = start.background;

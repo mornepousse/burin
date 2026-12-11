@@ -128,7 +128,7 @@ impl Model3d {
             work.selection.component = Some(n - 1);
         }
         work.model_dirty = true;
-        self.carve.sim = None;
+        self.view.carve.sim = None;
         layout.view3d = true;
     }
 }

@@ -15,6 +15,7 @@ pub(super) use crate::ui::files::project_io::*;
 pub(super) use clipboard::Clipboard;
 pub(super) use drawing_board::DrawingBoard;
 pub(super) use help_and_keys::HelpAndKeys;
+pub(super) use machine_files::MachineFiles;
 pub(super) use machining::Machining;
 pub(super) use model3d::Model3d;
 pub(super) use notices::Notices;
@@ -22,6 +23,7 @@ pub(super) use project_files::ProjectFiles;
 pub(super) use selection::Selection;
 pub(super) use shape_forms::ShapeForms;
 pub(super) use shape_windows::ShapeWindows;
+pub(super) use view3d::View3d;
 pub(super) use window_layout::WindowLayout;
 pub(super) use work::Work;
 
@@ -30,6 +32,7 @@ mod drawing_board;
 #[cfg(test)]
 mod for_tests;
 mod help_and_keys;
+mod machine_files;
 mod machining;
 mod model3d;
 mod notices;
@@ -37,6 +40,7 @@ mod project_files;
 mod selection;
 mod shape_forms;
 mod shape_windows;
+mod view3d;
 mod window_layout;
 mod work;
 

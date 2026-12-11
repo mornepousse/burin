@@ -31,7 +31,7 @@ impl App {
             faces::set_active_face(&mut self.work, &mut self.model3d, 1);
         }
         if k.fired(Action::MultiSided) && self.work.doc.job.two_sided {
-            self.model3d.carve.multi_sided = !self.model3d.carve.multi_sided;
+            self.model3d.view.carve.multi_sided = !self.model3d.view.carve.multi_sided;
         }
         if k.fired(Action::TileSideBySide) {
             self.layout.tile(&mut self.drawing.view2d, crate::ui::app::Tiling::SideBySide);

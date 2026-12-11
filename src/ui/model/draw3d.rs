@@ -83,7 +83,7 @@ impl App {
             return;
         }
         self.through_lens(proj, rect, |a| {
-            if a.model3d.carve.sim.is_none() {
+            if a.model3d.view.carve.sim.is_none() {
                 a.paint_bitmaps(ui, painter);
             }
             a.paint_drawing(ui, painter, rect, rect);

@@ -14,7 +14,7 @@ impl Machining {
         crate::ui::icon_caps(ui, Icon::Doc, crate::i18n::tr("For which machine"));
         // Either a post processor chosen straight away, or one of the CNC machines, which
         // brings its own.
-        let by_machine = self.machines.chosen.is_some() || self.machines.picking;
+        let by_machine = self.machine_files.machines.chosen.is_some() || self.machine_files.machines.picking;
         if let Some(k) = crate::ui::pictured_pills(
             ui,
             &[
@@ -24,35 +24,40 @@ impl Machining {
             usize::from(by_machine),
         ) {
             if k == 0 {
-                self.machines.picking = false;
-                if self.machines.chosen.take().is_some() {
-                    self.machines.remember();
+                self.machine_files.machines.picking = false;
+                if self.machine_files.machines.chosen.take().is_some() {
+                    self.machine_files.machines.remember();
                 }
             } else {
-                self.machines.picking = true;
-                if self.machines.chosen.is_none() && !self.machines.list.is_empty() {
-                    self.use_machine(notices, self.machines.edit.filter(|i| *i < self.machines.list.len()).unwrap_or(0));
+                self.machine_files.machines.picking = true;
+                if self.machine_files.machines.chosen.is_none() && !self.machine_files.machines.list.is_empty() {
+                    self.machine_files.use_machine(
+                        notices,
+                        self.machine_files.machines.edit.filter(|i| *i < self.machine_files.machines.list.len()).unwrap_or(0),
+                    );
                 }
             }
         }
-        let by_machine = self.machines.chosen.is_some() || self.machines.picking;
-        self.posts.index = self.posts.index.min(self.posts.count() - 1);
+        let by_machine = self.machine_files.machines.chosen.is_some() || self.machine_files.machines.picking;
+        self.machine_files.posts.index = self.machine_files.posts.index.min(self.machine_files.posts.count() - 1);
         if !by_machine {
-            self.save_post_choice(ui);
-        } else if self.machines.list.is_empty() {
+            self.machine_files.save_post_choice(ui);
+        } else if self.machine_files.machines.list.is_empty() {
             note(ui, crate::i18n::tr("No CNC machine yet: add yours in the CNC machines tab."));
             if crate::ui::worded_button(ui, true, Icon::Machine, crate::i18n::tr("Find my machine...")).clicked() {
-                self.machines.open_machine_setup();
+                self.machine_files.machines.open_machine_setup();
             }
             if crate::ui::worded_button(ui, true, Icon::Machine, crate::i18n::tr("CNC machines...")).clicked() {
                 self.right = RightMode::Machines;
             }
         } else {
-            self.save_machine_choice(notices, ui);
+            self.machine_files.save_machine_choice(notices, ui);
         }
         by_machine
     }
+}
 
+impl MachineFiles {
     /// The list of post processors, with the ones used lately first.
     fn save_post_choice(&mut self, ui: &mut Ui) {
         let before = self.posts.index;

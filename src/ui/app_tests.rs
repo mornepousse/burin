@@ -404,12 +404,12 @@ mod tests {
         assert!(a.layout.view3d);
         a.preview(vec![0]);
         a.finish_preview();
-        let sim = a.model3d.carve.sim.as_ref().unwrap();
+        let sim = a.model3d.view.carve.sim.as_ref().unwrap();
         assert!(sim.grid.sample(4.3 + 1.325, 6.0) <= -0.49, "the ring goes through");
         assert_eq!(sim.grid.sample(4.3, 6.0), 0.0, "the disc is untouched");
         assert_eq!(sim.grid.sample(1.0, 1.0), 0.0, "the sheet is untouched");
-        a.model3d.undo_preview();
-        assert!(a.model3d.carve.sim.is_none());
+        a.model3d.view.undo_preview();
+        assert!(a.model3d.view.carve.sim.is_none());
     }
 
     #[test]
@@ -448,7 +448,7 @@ mod tests {
         assert_eq!(a.work.doc.toolpaths.len(), 1);
         a.preview(vec![0]);
         a.finish_preview();
-        let sim = a.model3d.carve.sim.as_ref().unwrap();
+        let sim = a.model3d.view.carve.sim.as_ref().unwrap();
         assert!(sim.grid.sample(5.0, 5.0) > -0.03, "peak is near the top");
         assert!(sim.grid.sample(0.5, 0.5) < -0.35, "around the shape is cut down");
     }
@@ -531,7 +531,7 @@ mod tests {
         add_circle(&mut a, [5.0, 5.0], 1.0);
         a.start_op(OpKind::Drill);
         a.calculate_op();
-        a.machining.posts.index = 1;
+        a.machining.machine_files.posts.index = 1;
         let text = a.gcode_text(None).unwrap();
         assert!(text.contains("G21"), "{text}");
         assert!(text.contains("X127.0000 Y127.0000 Z-12.7000"), "{text}");
@@ -551,14 +551,14 @@ mod tests {
         a.calculate_op();
         let files = PostsState::files_in(&dir);
         assert_eq!(files.len(), 2, "only .pp files: {files:?}");
-        let (added, failed) = a.machining.posts.load(files.clone());
+        let (added, failed) = a.machining.machine_files.posts.load(files.clone());
         assert_eq!(added, 1);
         assert_eq!(failed.len(), 1);
         assert!(failed[0].contains("notes.pp") && failed[0].contains("POST_NAME"), "{failed:?}");
-        assert_eq!(a.machining.posts.load(vec![good]).0, 0, "the same file isn't added twice");
-        a.machining.posts.index = toolpath::POSTS.len();
-        assert_eq!(a.machining.posts.name(a.machining.posts.index), "Router (mm) (*.tap)");
-        assert_eq!(a.machining.posts.extension(a.machining.posts.index), "tap");
+        assert_eq!(a.machining.machine_files.posts.load(vec![good]).0, 0, "the same file isn't added twice");
+        a.machining.machine_files.posts.index = toolpath::POSTS.len();
+        assert_eq!(a.machining.machine_files.posts.name(a.machining.machine_files.posts.index), "Router (mm) (*.tap)");
+        assert_eq!(a.machining.machine_files.posts.extension(a.machining.machine_files.posts.index), "tap");
         let text = a.gcode_text_named(None, "plate").unwrap();
         assert!(text.starts_with("(file plate)\n"), "{text}");
         assert!(
@@ -566,9 +566,9 @@ mod tests {
             "the job's inches become the file's mm, and only what changed is written: {text}"
         );
         assert!(text.trim_end().ends_with("END"));
-        a.machining.posts.remove_selected();
-        assert!(a.machining.posts.loaded.is_empty());
-        assert_eq!(a.machining.posts.index, 0, "falls back to a built-in format");
+        a.machining.machine_files.posts.remove_selected();
+        assert!(a.machining.machine_files.posts.loaded.is_empty());
+        assert_eq!(a.machining.machine_files.posts.index, 0, "falls back to a built-in format");
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

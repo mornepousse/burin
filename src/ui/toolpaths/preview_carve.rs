@@ -6,7 +6,7 @@ use crate::project::{Doc, Job, Toolpath};
 use crate::ui::app::*;
 use crate::ui::toolpaths::opdialogs;
 
-impl Model3d {
+impl View3d {
     /// How many points the carve preview uses: fine enough for the job's smallest tool to look like
     /// itself, however big the sheet, up to what a modest computer can hold.
     pub(crate) fn sim_points(&self, doc: &Doc) -> usize {
@@ -204,23 +204,23 @@ impl App {
         }
         // A toolpath made before the material got thinner would go through it now.
         opdialogs::warn_if_too_deep(&mut self.work, &queue);
-        self.model3d.surface.preview_started = Some(crate::platform::Instant::now());
-        self.model3d.surface.preview_seconds = None;
-        self.model3d.carve.undo = self.model3d.carve.sim.clone();
-        self.model3d.ensure_sim(&self.work.doc);
+        self.model3d.view.surface.preview_started = Some(crate::platform::Instant::now());
+        self.model3d.view.surface.preview_seconds = None;
+        self.model3d.view.carve.undo = self.model3d.view.carve.sim.clone();
+        self.model3d.view.ensure_sim(&self.work.doc);
         // Optimised groups carve in the order the machine file cuts them.
         let chosen: Vec<&Toolpath> = queue.iter().filter_map(|i| self.work.doc.toolpaths.get(*i)).collect();
         let staged: Vec<(usize, Toolpath)> = self
             .machining
-            .tp_list
+            .machine_files
             .optimized_with_origin(&self.work.doc, &chosen)
             .map(|list| list.into_iter().map(|(o, t)| (queue.get(o).copied().unwrap_or(o), t)).collect())
             .unwrap_or_default();
         let queue = if staged.is_empty() { queue } else { (0..staged.len()).collect() };
-        self.model3d.carve.anim = Anim { queue, at: 0, step: 0, playing: true, tool_at: None, rush: false, staged };
+        self.model3d.view.carve.anim = Anim { queue, at: 0, step: 0, playing: true, tool_at: None, rush: false, staged };
         self.layout.view3d = true;
-        if !self.model3d.carve.animate {
-            self.model3d.rush_preview(&self.work.doc);
+        if !self.model3d.view.carve.animate {
+            self.model3d.view.rush_preview(&self.work.doc);
         }
     }
 
@@ -237,7 +237,7 @@ impl App {
             self.work.notices.status = crate::i18n::tr("Create a toolpath first.").into();
             return;
         }
-        let points = self.model3d.sim_points(&self.work.doc);
+        let points = self.model3d.view.sim_points(&self.work.doc);
         let j = self.work.doc.job.clone();
         let mut under = Sim::new(j.width, j.height, j.thickness, points);
         for &i in &bottom {
@@ -251,15 +251,15 @@ impl App {
                 }
             }
         }
-        self.model3d.carve.sim = None;
-        self.model3d.carve.floor = Some(under);
+        self.model3d.view.carve.sim = None;
+        self.model3d.view.carve.floor = Some(under);
         // The Multi-Sided View is turned on when this is done.
-        self.model3d.carve.multi_sided = true;
+        self.model3d.view.carve.multi_sided = true;
         if top.is_empty() {
-            self.model3d.ensure_sim(&self.work.doc);
-            self.model3d.carve.join_sides(&self.work.doc.job);
+            self.model3d.view.ensure_sim(&self.work.doc);
+            self.model3d.view.carve.join_sides(&self.work.doc.job);
             self.layout.view3d = true;
-            self.model3d.bump_surface();
+            self.model3d.view.bump_surface();
         } else {
             self.preview(top);
         }

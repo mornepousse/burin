@@ -32,8 +32,8 @@ impl App {
     pub(super) fn image_key(&self, rect: Rect, pixels_per_point: f32, fine: bool) -> ImageKey {
         let job = &self.work.doc.job;
         ImageKey {
-            rev: self.model3d.surface.rev,
-            cam: self.model3d.cam,
+            rev: self.model3d.view.surface.rev,
+            cam: self.model3d.view.cam,
             rect,
             pixels_per_point,
             size: [job.width, job.height, job.thickness],
@@ -41,11 +41,11 @@ impl App {
             picture: board_picture(&self.work.doc.job, self.shown_material()).map(|p| p.key()),
             solid: job.solid,
             layers: job.layers.clone(),
-            machined: self.model3d.carve.machined,
-            fill: self.model3d.carve.fill,
+            machined: self.model3d.view.carve.machined,
+            fill: self.model3d.view.carve.fill,
             colours: self.work.doc.toolpaths.iter().map(|t| t.color).collect(),
             fine,
-            quality: self.model3d.surface.quality,
+            quality: self.model3d.view.surface.quality,
             shadows: self.layout.shown.shadows,
             light_follows: self.layout.shown.light_follows_viewer,
             plane: self.layout.shown.modeling_plane,

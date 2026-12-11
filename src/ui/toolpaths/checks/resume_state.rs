@@ -23,12 +23,12 @@ impl Default for ResumeState {
 impl Machining {
     /// After a stop: a file from one cut of a toolpath on, then the toolpaths after it.
     pub(crate) fn resume_window(&mut self, work: &mut Work, model3d: &mut Model3d, ctx: &egui::Context) {
-        if !self.resume.open {
+        if !self.machine_files.resume.open {
             return;
         }
         let mut open = true;
         let mut save = false;
-        let (mut index, mut cut) = self.resume.choice;
+        let (mut index, mut cut) = self.machine_files.resume.choice;
         let visible: Vec<usize> =
             (0..work.doc.toolpaths.len()).filter(|i| work.doc.toolpaths[*i].visible && !work.doc.toolpaths[*i].moves.is_empty()).collect();
         if !visible.contains(&index) {
@@ -71,14 +71,14 @@ impl Machining {
                 save = true;
             }
         });
-        self.resume.choice = (index, cut);
+        self.machine_files.resume.choice = (index, cut);
         if save {
-            self.resume.from = Some((index, cut - 1));
+            self.machine_files.resume.from = Some((index, cut - 1));
             self.save_gcode_dialog(work, model3d);
             if !self.checks.open {
-                self.resume.from = None;
+                self.machine_files.resume.from = None;
             }
         }
-        self.resume.open = open;
+        self.machine_files.resume.open = open;
     }
 }

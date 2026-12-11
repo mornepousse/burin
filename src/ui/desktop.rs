@@ -54,7 +54,7 @@ impl Program {
             });
         }
         // Saving a picture of the 3D view from the preview panel.
-        if let Some(path) = self.app.model3d.save_preview.take() {
+        if let Some(path) = self.app.model3d.view.save_preview.take() {
             let area = self.app.layout.view_rect;
             let ppp = ctx.pixels_per_point();
             ctx.request_screenshot(move |image| {
@@ -90,7 +90,7 @@ impl Program {
     fn carving_step_picture(&mut self, ctx: &egui::Context) {
         if let (Some((total, done)), Some(path)) = (self.carve_frames, self.screenshot.clone()) {
             if done <= total && self.frames >= 40 + done * 10 {
-                self.app.model3d.carve_to(&self.app.work.doc, done as f64 / total as f64);
+                self.app.model3d.view.carve_to(&self.app.work.doc, done as f64 / total as f64);
                 let stem = path.with_extension("");
                 let shot = PathBuf::from(format!("{}-{done:02}.png", stem.display()));
                 let area = self.app.layout.view_rect;
@@ -335,9 +335,9 @@ fn app_for_this_window(picture: bool, state: Option<&str>) -> App {
     // The picture to save has to be the finished one.
     crate::ui::drawing::fontfiles::use_added_fonts();
     let mut app = App::default();
-    app.model3d.surface.in_background = !picture;
-    app.machining.restore_posts();
-    app.machining.restore_machines();
+    app.model3d.view.surface.in_background = !picture;
+    app.machining.machine_files.restore_posts();
+    app.machining.machine_files.restore_machines();
     settings_io::restore_tools(&mut app.work.doc);
     // Pictures for a check shouldn't show this computer's reports, or touch its copy of unsaved work.
     let quiet = picture && state.is_none_or(|s| s != "lasttime");

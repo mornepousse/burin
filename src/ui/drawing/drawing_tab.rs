@@ -344,7 +344,7 @@ impl Model3d {
             work.doc.components.remove(i);
             work.selection.component = None;
             work.model_dirty = true;
-            self.carve.sim = None;
+            self.view.carve.sim = None;
         }
     }
 }

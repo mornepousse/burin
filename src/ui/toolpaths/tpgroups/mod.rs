@@ -63,7 +63,7 @@ pub(crate) fn drop_toolpath(work: &mut Work, model3d: &mut Model3d, src: usize, 
             tidy_toolpath_groups(work);
         }
     }
-    model3d.reset_preview();
+    model3d.view.reset_preview();
 }
 
 /// Brings each group's toolpaths together, where its first one is, keeping their order.
@@ -153,7 +153,7 @@ pub(crate) fn delete_toolpath_group(work: &mut Work, model3d: &mut Model3d, name
     work.checkpoint();
     work.doc.toolpath_groups_mut().remove(name);
     work.selection.toolpath = (!work.doc.toolpaths.is_empty()).then(|| members[0].min(work.doc.toolpaths.len() - 1));
-    model3d.reset_preview();
+    model3d.view.reset_preview();
     work.notices.status = tn!(members.len(), "{} deleted with its {} toolpath.", "{} deleted with its {} toolpaths.", name, members.len());
 }
 

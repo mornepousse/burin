@@ -165,19 +165,19 @@ impl App {
     }
 
     pub(in crate::ui) fn sim_points(&self) -> usize {
-        self.model3d.sim_points(&self.work.doc)
+        self.model3d.view.sim_points(&self.work.doc)
     }
 
     pub(in crate::ui) fn rush_preview(&mut self) {
-        self.model3d.rush_preview(&self.work.doc);
+        self.model3d.view.rush_preview(&self.work.doc);
     }
 
     pub(in crate::ui) fn finish_preview(&mut self) {
-        self.model3d.finish_preview(&self.work.doc);
+        self.model3d.view.finish_preview(&self.work.doc);
     }
 
     pub(in crate::ui) fn advance_preview(&mut self, budget: usize) -> bool {
-        self.model3d.carve.advance_preview(&self.work.doc, budget)
+        self.model3d.view.carve.advance_preview(&self.work.doc, budget)
     }
 
     pub(in crate::ui) fn open_shape_form(&mut self, editing: Option<usize>) {

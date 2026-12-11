@@ -56,8 +56,8 @@ pub(in crate::ui) fn set_active_face(work: &mut Work, model3d: &mut Model3d, fac
     work.selection.shapes.clear();
     work.selection.handles_on = None;
     work.selection.toolpath = None;
-    model3d.carve.sim = None;
-    model3d.carve.floor = None;
+    model3d.view.carve.sim = None;
+    model3d.view.carve.floor = None;
     work.notices.status =
         if face == 0 { crate::i18n::tr("Working on the top side.") } else { crate::i18n::tr("Working on the bottom side.") }.into();
 }
@@ -85,8 +85,8 @@ pub(in crate::ui) fn swap_faces(work: &mut Work, model3d: &mut Model3d) {
     work.selection.shapes.clear();
     work.selection.handles_on = None;
     work.selection.toolpath = None;
-    model3d.carve.sim = None;
-    model3d.carve.floor = None;
+    model3d.view.carve.sim = None;
+    model3d.view.carve.floor = None;
     work.dirty = true;
     work.notices.status = crate::i18n::tr("The two faces have been swapped.").into();
 }

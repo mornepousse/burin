@@ -97,7 +97,7 @@ pub(super) fn extrude(app: &mut App) {
     app.work.selection.shapes.clear();
     app.layout.left_tab = app::LeftTab::Modeling;
     app.layout.view3d = true;
-    app.model3d.cam =
+    app.model3d.view.cam =
         model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.4, pan: egui::Vec2::ZERO, flat: false };
 }
 
@@ -176,7 +176,7 @@ pub(super) fn extrudecomp(app: &mut App) {
     app.work.selection.shapes.clear();
     app.layout.left_tab = app::LeftTab::Modeling;
     app.layout.view3d = true;
-    app.model3d.cam =
+    app.model3d.view.cam =
         model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.4, pan: egui::Vec2::ZERO, flat: false };
 }
 
@@ -190,11 +190,11 @@ pub(super) fn emboss(app: &mut App) {
         app.model3d.emboss_component(&mut app.work, model::modeltools::EmbossForm { scale: 0.3, smoothness: 0.2 });
     }
     app.layout.left_tab = app::LeftTab::Modeling;
-    app.model3d.reset_preview();
+    app.model3d.view.reset_preview();
     app.layout.shown.toolpaths = false;
     app.layout.view3d = true;
     app.machining.right_open = false;
-    app.model3d.cam =
+    app.model3d.view.cam =
         model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 50f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
 }
 
@@ -231,7 +231,7 @@ pub(super) fn sculpt(app: &mut App) {
     if let Some(s) = app.model3d.sculpt.as_mut() {
         s.tool = model::sculpt::SculptTool::Smooth;
     }
-    app.model3d.cam =
+    app.model3d.view.cam =
         model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.4, pan: egui::Vec2::ZERO, flat: false };
 }
 

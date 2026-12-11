@@ -45,15 +45,15 @@ fn from_start_screen_to_a_carved_ring() {
     click(&mut h, "Selected");
     h.get_by_label("Carve it").click();
     h.run_steps(3);
-    assert!(h.state().model3d.carve.anim.playing, "the preview animates");
+    assert!(h.state().model3d.view.carve.anim.playing, "the preview animates");
     click(&mut h, "Go to end");
     {
-        let sim = h.state().model3d.carve.sim.as_ref().expect("preview ran");
+        let sim = h.state().model3d.view.carve.sim.as_ref().expect("preview ran");
         assert!(sim.grid.sample(6.125, 5.0) <= -0.49, "cut through");
         assert_eq!(sim.grid.sample(5.0, 5.0), 0.0);
     }
     click(&mut h, "Start over");
-    assert!(h.state().model3d.carve.sim.is_none());
+    assert!(h.state().model3d.view.carve.sim.is_none());
 }
 
 #[test]

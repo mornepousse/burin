@@ -22,10 +22,10 @@ fn the_simulation_steps_through_each_peck_of_a_drilled_hole() {
     a.calculate_op();
     assert_eq!(a.work.doc.toolpaths.len(), 1);
     a.preview(vec![0]);
-    a.model3d.carve.anim.playing = false;
+    a.model3d.view.carve.anim.playing = false;
     let mut heights = Vec::new();
     while a.advance_preview(1) {
-        if let Some((p, _)) = a.model3d.carve.anim.tool_at {
+        if let Some((p, _)) = a.model3d.view.carve.anim.tool_at {
             heights.push(p[2]);
         }
     }

@@ -49,7 +49,7 @@ impl App {
         }
         note(ui, tr("Drag a layer by its dots to move it in the list. A right click on it duplicates or deletes it."));
         do_wanted_of_layer(&mut self.work, wanted);
-        self.pieces_section(ui);
+        self.machining.pieces_section(&mut self.work, &mut self.model3d, ui);
     }
 }
 

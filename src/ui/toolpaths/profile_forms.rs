@@ -2,7 +2,7 @@
 
 use crate::cam::toolpath::{self, Order, RampKind, Side, StartAt};
 use crate::i18n::tr;
-use crate::ui::app::{Machining, Model3d, ToolpathListState, Work};
+use crate::ui::app::{Machining, ToolpathListState, Work};
 use crate::ui::icons::Icon;
 use crate::ui::theme::{ACCENT, INPUT, LINE, MUTED};
 use crate::ui::toolpaths::allowance::allowance_box;
@@ -100,7 +100,7 @@ impl ToolpathListState {
     }
 }
 
-impl Model3d {
+impl View3d {
     pub(crate) fn quality_list(&mut self, ui: &mut Ui) {
         for q in Quality3d::ALL {
             if ui.selectable_label(self.surface.quality == q, tr(q.name())).on_hover_text(q.hint()).clicked() {

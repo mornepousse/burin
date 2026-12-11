@@ -39,15 +39,15 @@ impl App {
         self.machining.stale.all = false;
         self.machining.recalc = None;
         self.files.import_notice.clear();
-        self.model3d.surface.job = None;
+        self.model3d.view.surface.job = None;
         self.work.undo.clear();
         self.work.redo.clear();
         self.work.selection.shapes.clear();
         self.work.selection.toolpath = None;
         self.work.selection.component = None;
-        self.model3d.carve.sim = None;
-        self.model3d.carve.undo = None;
-        self.model3d.carve.anim = Anim::default();
+        self.model3d.view.carve.sim = None;
+        self.model3d.view.carve.undo = None;
+        self.model3d.view.carve.anim = Anim::default();
         self.work.model = None;
         self.work.model_dirty = true;
         self.layout.view3d = false;
@@ -64,7 +64,7 @@ impl App {
         self.drawing.envelope = None;
         self.drawing.pictures.trace_preview = Arc::new(Vec::new());
         self.drawing.pictures.active = 0;
-        self.model3d.bump_surface();
+        self.model3d.view.bump_surface();
     }
 
     /// A small finished project: a plaque with raised shapes, ready to preview.
@@ -124,7 +124,7 @@ impl App {
         if self.files.metric_by_default {
             self.work.doc.set_units(Units::Mm);
             self.model3d.refresh_model(&mut self.work);
-            self.model3d.bump_surface();
+            self.model3d.view.bump_surface();
         }
     }
 }

@@ -21,7 +21,7 @@ impl Machining {
         if !self.checks.open {
             return;
         }
-        let findings = self.check_all(&work.doc, self.checks.for_save.flatten());
+        let findings = self.machine_files.check_all(&work.doc, self.checks.for_save.flatten());
         let mut open = true;
         let mut save_anyway = false;
         dialog::tool_window(ctx, tr("Check Before Cutting"), "checks", &mut open).resizable(true).default_width(560.0).show(ctx, |ui| {
@@ -61,12 +61,12 @@ impl Machining {
             self.checks.for_save = None;
             self.save_gcode_dialog(work, model3d);
             self.checks.accepted = false;
-            self.resume.from = None;
+            self.machine_files.resume.from = None;
             return;
         }
         if !open {
             self.checks.for_save = None;
-            self.resume.from = None;
+            self.machine_files.resume.from = None;
         }
         self.checks.open = open;
     }

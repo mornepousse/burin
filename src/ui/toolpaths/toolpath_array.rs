@@ -145,7 +145,7 @@ fn make_toolpath_array(work: &mut Work, model3d: &mut Model3d, form: &ArrayForm)
     }
     let made = work.doc.toolpaths.len() - first_new;
     work.selection.toolpath = Some(first_new);
-    model3d.reset_preview();
+    model3d.view.reset_preview();
     let toolpaths = tn!(made, "{made} new toolpath", "{made} new toolpaths");
     let mut status = tn!(offsets.len(), "{} copy made in {}.", "{} copies made in {}.", offsets.len(), toolpaths);
     status += " ";

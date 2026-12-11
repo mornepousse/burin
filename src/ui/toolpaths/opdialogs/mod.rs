@@ -6,6 +6,7 @@ use crate::ui::app::*;
 use crate::ui::dialog;
 use crate::ui::primary;
 use crate::ui::theme;
+use crate::ui::toolpaths::recalc::WorkedOut;
 use egui::RichText;
 
 mod passes_dialog;
@@ -20,28 +21,32 @@ const TOO_DEEP_NAMED: usize = 12;
 
 impl App {
     pub(crate) fn op_windows(&mut self, ctx: &egui::Context) {
-        self.through_window(ctx);
+        let made = self.machining.through_window(&mut self.work, &mut self.model3d, ctx);
+        self.show_worked_out(made);
         self.machining.passes_window(&self.work.doc, ctx);
         self.machining.selector_window(&mut self.work, ctx);
     }
+}
 
+impl Machining {
     /// Asks before calculating a cut deeper than the material.
-    pub(crate) fn confirm_depth_then_calculate(&mut self) {
-        let RightMode::Op { op, .. } = &self.machining.right else { return };
-        let deepest = toolpath::deepest_cut_in(op, self.work.doc.job.thickness);
+    pub(crate) fn confirm_depth_then_calculate(&mut self, work: &mut Work, model3d: &mut Model3d) -> WorkedOut {
+        let RightMode::Op { op, .. } = &self.right else { return WorkedOut::Nothing };
+        let deepest = toolpath::deepest_cut_in(op, work.doc.job.thickness);
         // With nothing to cut there is only the form's own message to give.
-        let has_shapes = op.selector.is_some() || !self.work.selection.shapes.is_empty() || !op.paths.is_empty() || op.kind.uses_model();
-        if has_shapes && deepest > self.work.doc.job.deepest_allowed() + crate::geom::SAME {
-            self.machining.tp_list.through_warning = Some(deepest);
+        let has_shapes = op.selector.is_some() || !work.selection.shapes.is_empty() || !op.paths.is_empty() || op.kind.uses_model();
+        if has_shapes && deepest > work.doc.job.deepest_allowed() + crate::geom::SAME {
+            self.tp_list.through_warning = Some(deepest);
+            WorkedOut::Nothing
         } else {
-            self.calculate_from_form();
+            self.calculate_from_form(work, model3d)
         }
     }
 
-    fn through_window(&mut self, ctx: &egui::Context) {
-        let Some(deepest) = self.machining.tp_list.through_warning else { return };
+    fn through_window(&mut self, work: &mut Work, model3d: &mut Model3d, ctx: &egui::Context) -> WorkedOut {
+        let Some(deepest) = self.tp_list.through_warning else { return WorkedOut::Nothing };
         let (unit, thick, board, allowed) =
-            (self.work.doc.job.unit(), self.work.doc.job.thickness, self.work.doc.job.spoil_board, self.work.doc.job.deepest_allowed());
+            (work.doc.job.unit(), work.doc.job.thickness, work.doc.job.spoil_board, work.doc.job.deepest_allowed());
         let mut answer = None;
         let title = if board > 0.0 {
             crate::i18n::tr("Tool will cut through the sacrificial board")
@@ -77,12 +82,13 @@ impl App {
         });
         match answer {
             Some(true) => {
-                self.machining.tp_list.through_warning = None;
-                self.calculate_from_form();
+                self.tp_list.through_warning = None;
+                return self.calculate_from_form(work, model3d);
             }
-            Some(false) => self.machining.tp_list.through_warning = None,
+            Some(false) => self.tp_list.through_warning = None,
             None => {}
         }
+        WorkedOut::Nothing
     }
 }
 

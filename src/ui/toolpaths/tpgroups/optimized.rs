@@ -14,7 +14,7 @@ pub(crate) fn set_group_optimized(work: &mut Work, name: &str, on: bool) {
     work.dirty = true;
 }
 
-impl ToolpathListState {
+impl MachineFiles {
     /// The toolpaths going in the machine file with the optimised groups put in order: in each
     /// such group, the toolpaths of one kind (same cutter and rates) are cut together, the nearest
     /// part next, each part's cuts kept together in their order; each kind in the order it first

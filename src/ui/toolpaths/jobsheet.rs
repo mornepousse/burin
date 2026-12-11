@@ -10,7 +10,7 @@ use crate::ui::toolpaths::allowance::{allowance_on, allowance_short};
 /// The style sheet of the job sheet's page, as CSS.
 const JOB_SHEET_STYLE: &str = "body{font:15px/1.4 system-ui,sans-serif;color:#1b1d21;margin:24px auto;max-width:900px;padding:0 16px}h1{font-size:26px;margin:0 0 4px}h2{font-size:18px;margin:26px 0 8px;border-bottom:2px solid #e04a00;padding-bottom:3px}h3{font-size:15px;margin:14px 0 4px}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:3px 8px 3px 0;border-bottom:1px solid #e4e4e0;font-weight:normal}th{color:#5b6068;width:38%}table.list th{width:auto;font-weight:600;color:#1b1d21}svg{display:block;width:100%;max-height:420px;background:#f9f8f5;border:1px solid #c8c8c2}.note{color:#5b6068;font-size:13px;margin-top:8px}section{break-inside:avoid}";
 
-impl Machining {
+impl MachineFiles {
     /// The whole page.
     pub(crate) fn job_sheet_html(&self, doc: &Doc, title: &str) -> String {
         let job = &doc.job;
@@ -92,7 +92,7 @@ impl Machining {
         out.push_str(&format!("<tr><th>{}</th><td></td><td>{}</td></tr>\n", escaped(tr("Total time")), duration(total)));
         // Optimised groups go in the machine file in a shorter order.
         let chosen: Vec<&Toolpath> = list.iter().filter(|t| calculated(t)).collect();
-        if let Some(optimised) = self.tp_list.optimized_for_output(doc, &chosen) {
+        if let Some(optimised) = self.optimized_for_output(doc, &chosen) {
             let time: f64 = optimised.iter().map(seconds).sum();
             out.push_str(&format!("<tr><th>{}</th><td></td><td>{}</td></tr>\n", escaped(tr("In the optimised order")), duration(time)));
         }

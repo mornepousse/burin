@@ -22,7 +22,7 @@ impl Machining {
             let mut total = 0.0;
             let rapid = doc.job.usual_rapid();
             for t in doc.toolpaths.iter().filter(|t| t.visible && doc.side().has_toolpath(t)) {
-                let s = self.toolpath_seconds(doc, t, rapid);
+                let s = self.machine_files.toolpath_seconds(doc, t, rapid);
                 total += s;
                 ui.label(tf!("{}: {}", t.op.name, duration(s)));
             }
@@ -30,14 +30,14 @@ impl Machining {
             bold(ui, &tf!("Visible toolpaths: {}", duration(total)));
             // Optimised groups go in the file in a shorter order: the time that order takes.
             let chosen: Vec<&Toolpath> = doc.toolpaths.iter().filter(|t| t.visible && doc.side().has_toolpath(t)).collect();
-            if let Some(list) = self.tp_list.optimized_for_output(doc, &chosen) {
-                let optimised: f64 = list.iter().map(|t| self.toolpath_seconds(doc, t, rapid)).sum();
+            if let Some(list) = self.machine_files.optimized_for_output(doc, &chosen) {
+                let optimised: f64 = list.iter().map(|t| self.machine_files.toolpath_seconds(doc, t, rapid)).sum();
                 bold(ui, &tf!("In the optimised order: {}", duration(optimised)));
                 if total - optimised >= 1.0 {
                     ui.label(RichText::new(tf!("{} saved by the optimised groups.", duration(total - optimised))).color(theme::ACCENT));
                 }
             }
-            match self.machines.in_use().filter(|_| self.machines.rates(doc).is_some()) {
+            match self.machine_files.machines.in_use().filter(|_| self.machine_files.machines.rates(doc).is_some()) {
                 Some(m) => ui.label(RichText::new(tf!("An estimate for {}: its fast moves, fastest cut and acceleration, slowing down for each turn.", m.name)).size(11.5)),
                 None => ui.label(RichText::new(crate::i18n::tr("An estimate: cutting and lifting count double, and fast moves go at 100 mm/s. For your machine's own speeds and acceleration, choose it in CNC machines.")).size(11.5)),
             };
@@ -194,9 +194,9 @@ impl App {
             Icon::Constraint => self.drawing.rules.shown = !self.drawing.rules.shown,
             Icon::ShowModel => {
                 self.layout.view3d = true;
-                self.model3d.carve.sim = None;
-                self.model3d.carve.anim = Anim::default();
-                self.model3d.bump_surface();
+                self.model3d.view.carve.sim = None;
+                self.model3d.view.carve.anim = Anim::default();
+                self.model3d.view.bump_surface();
             }
             Icon::TileSide => self.layout.tile(&mut self.drawing.view2d, crate::ui::app::Tiling::SideBySide),
             Icon::TileStacked => self.layout.tile(&mut self.drawing.view2d, crate::ui::app::Tiling::Stacked),
@@ -209,7 +209,8 @@ impl App {
         self.dim_editor(&ctx);
         self.files.keep_template_window(&mut self.work, &ctx);
         self.op_windows(&ctx);
-        self.recalc_window(&ctx);
+        let made = self.machining.recalc_window(&mut self.work, &mut self.model3d, &ctx);
+        self.show_worked_out(made);
         self.machining.no_go_window(&mut self.work, &self.layout, &ctx);
         self.inlay_window(&ctx);
         if self.machining.tool_list.open {

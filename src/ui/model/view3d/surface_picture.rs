@@ -9,7 +9,7 @@ use super::surface_state::SurfaceJob;
 use super::types::{BakedFor, Finished, Source, SurfaceCache, WholeSource};
 use super::{KEY_LIGHT, MOST_QUICK_PIXELS};
 use crate::model3d::relief::Grid;
-use crate::ui::app::{App, Machined, Model3d, Quality3d, WindowLayout, Work};
+use crate::ui::app::{App, Machined, Quality3d, View3d, WindowLayout, Work};
 use crate::ui::model::boardpicture::board_picture;
 use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::{channel, TryRecvError};
@@ -36,7 +36,7 @@ pub(super) fn key_light(cam: &Camera, follows_viewer: bool) -> [f32; 3] {
     [KEY_LIGHT[0] * c - KEY_LIGHT[1] * s, KEY_LIGHT[0] * s + KEY_LIGHT[1] * c, KEY_LIGHT[2]]
 }
 
-impl Model3d {
+impl View3d {
     /// The light that casts shadows, when shadow shading is on. While it follows the viewer, the
     /// shadows are worked out again for each view, so they come in a step behind the turning.
     fn shadow_light(&self, layout: &WindowLayout) -> Option<[f32; 3]> {
@@ -267,7 +267,7 @@ impl Model3d {
 impl App {
     /// Wood in the carve preview; the job's own appearance while modelling.
     pub(super) fn shown_material(&self) -> Option<usize> {
-        if self.model3d.carve.sim.is_some() || matches!(self.machining.right, crate::ui::app::RightMode::Preview) {
+        if self.model3d.view.carve.sim.is_some() || matches!(self.machining.right, crate::ui::app::RightMode::Preview) {
             self.work.doc.job.preview_material
         } else {
             self.work.doc.job.material

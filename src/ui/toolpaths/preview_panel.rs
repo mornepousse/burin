@@ -23,7 +23,7 @@ impl App {
             self.carve_controls(ui);
             player_bar(&mut self.model3d, &self.work.doc, ui);
             self.preview_buttons(ui);
-            preview_notes(ui, &self.model3d.surface);
+            preview_notes(ui, &self.model3d.view.surface);
             // How the carving looks.
             ui.add_space(4.0);
             icon_caps(ui, Icon::Eye, tr("Look"));
@@ -32,8 +32,8 @@ impl App {
             });
             boardpicture::look_width(&mut self.work, ui, true);
             board_layers_card(&mut self.work.doc, ui);
-            self.model3d.carve.cut_areas(&mut self.work, ui);
-            self.model3d.carve_options(&mut self.layout, ui);
+            self.model3d.view.carve.cut_areas(&mut self.work, ui);
+            self.model3d.view.carve_options(&mut self.layout, ui);
             ui.add_space(4.0);
             ui.horizontal(|ui| {
                 ui.add_space((ui.available_width() - 80.0).max(0.0));
@@ -61,8 +61,8 @@ impl App {
         if carve_button(ui, can).clicked() {
             if scope < 3 {
                 // One side at a time again: a carve that joined both is started afresh.
-                if scope > 0 && self.model3d.carve.floor.take().is_some() {
-                    self.model3d.carve.sim = None;
+                if scope > 0 && self.model3d.view.carve.floor.take().is_some() {
+                    self.model3d.view.carve.sim = None;
                 }
             }
             match scope {
@@ -80,17 +80,17 @@ impl App {
 
     /// Start over, undo, save a picture, and the exports.
     fn preview_buttons(&mut self, ui: &mut Ui) {
-        let has_sim = self.model3d.carve.sim.is_some();
+        let has_sim = self.model3d.view.carve.sim.is_some();
         ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;
                 if worded_button(ui, has_sim, Icon::JobSetup, tr("Start over")).on_hover_text(tr("Back to the uncut board")).clicked() {
-                    self.model3d.reset_preview();
+                    self.model3d.view.reset_preview();
                 }
                 if worded_button(ui, has_sim, Icon::Undo, tr("Undo last")).clicked() {
-                    self.model3d.undo_preview();
+                    self.model3d.view.undo_preview();
                 }
                 if worded_button(ui, true, Icon::Save, tr("Save picture...")).clicked() {
-                    self.model3d.save_preview = crate::platform::FileDialog::new().add_filter(tr("Picture"), &["png"]).set_file_name("preview.png").save_file();
+                    self.model3d.view.save_preview = crate::platform::FileDialog::new().add_filter(tr("Picture"), &["png"]).set_file_name("preview.png").save_file();
                 }
                 if worded_button(ui, !self.work.doc.toolpaths.is_empty(), Icon::Export, tr("Export pieces (STEP, STL)..."))
                     .on_hover_text(tr("Each part the toolpaths cut out, as a solid in millimetres, in a new folder of the name you give (STEP and STL), named after its piece in the drawing: its outline from the drawing, less its holes, pockets, drillings and grooves cut flat to their depth, as a CAD program models it. A name already taken gets a number, nothing is written over. V-carves and 3D are left out. Burin's own extra."))
@@ -180,7 +180,7 @@ impl CarveState {
     }
 }
 
-impl Model3d {
+impl View3d {
     fn carve_options(&mut self, layout: &mut WindowLayout, ui: &mut Ui) {
         ui.horizontal(|ui| {
             ui.checkbox(&mut self.carve.animate, tr("Animate"));
@@ -243,7 +243,7 @@ fn preview_notes(ui: &mut Ui, surface: &crate::ui::model::view3d::SurfaceState) 
 
 /// The player: one rounded bar, its speed beside it.
 fn player_bar(model3d: &mut Model3d, doc: &Doc, ui: &mut Ui) {
-    let running = !model3d.carve.anim.queue.is_empty();
+    let running = !model3d.view.carve.anim.queue.is_empty();
     Frame::new().fill(theme::INPUT()).corner_radius(14).inner_margin(Margin::symmetric(6, 3)).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.horizontal(|ui| {
@@ -272,7 +272,7 @@ fn player_bar(model3d: &mut Model3d, doc: &Doc, ui: &mut Ui) {
             w.inactive.bg_fill = LINE();
             w.hovered.bg_fill = LINE();
             w.active.bg_fill = LINE();
-            ui.add(egui::Slider::new(&mut model3d.carve.speed, 0.0..=1.0).show_value(false)).on_hover_text(tr("Speed"));
+            ui.add(egui::Slider::new(&mut model3d.view.carve.speed, 0.0..=1.0).show_value(false)).on_hover_text(tr("Speed"));
         });
     });
 }
@@ -281,18 +281,18 @@ fn player_bar(model3d: &mut Model3d, doc: &Doc, ui: &mut Ui) {
 fn player_action(model3d: &mut Model3d, doc: &Doc, icon: Icon) {
     match icon {
         Icon::Play => {
-            if model3d.carve.anim.at >= model3d.carve.anim.queue.len() {
-                model3d.rewind_preview(doc);
+            if model3d.view.carve.anim.at >= model3d.view.carve.anim.queue.len() {
+                model3d.view.rewind_preview(doc);
             }
-            model3d.carve.anim.playing = true;
+            model3d.view.carve.anim.playing = true;
         }
-        Icon::Pause => model3d.carve.anim.playing = false,
+        Icon::Pause => model3d.view.carve.anim.playing = false,
         Icon::Step => {
-            model3d.carve.anim.playing = false;
-            model3d.carve.advance_preview(doc, 1);
-            model3d.bump_surface();
+            model3d.view.carve.anim.playing = false;
+            model3d.view.carve.advance_preview(doc, 1);
+            model3d.view.bump_surface();
         }
-        Icon::End => model3d.rush_preview(doc),
-        _ => model3d.rewind_preview(doc),
+        Icon::End => model3d.view.rush_preview(doc),
+        _ => model3d.view.rewind_preview(doc),
     }
 }

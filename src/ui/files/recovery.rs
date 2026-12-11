@@ -93,7 +93,7 @@ impl ProjectFiles {
                 }
                 WRITING_COPY.store(false, Ordering::Relaxed);
             };
-            if model3d.surface.in_background {
+            if model3d.view.surface.in_background {
                 crate::platform::spawn(run);
             } else {
                 run();
@@ -110,7 +110,7 @@ impl App {
         self.work.doc = doc;
         self.reset_state();
         self.layout.screen = Screen::Work;
-        self.recalculate_all();
+        self.machining.recalculate_all(&mut self.work, &mut self.model3d);
         self.shape_windows.notice_missing_fonts(&self.work);
         self.work.path = found.project.clone();
         self.work.dirty = true;

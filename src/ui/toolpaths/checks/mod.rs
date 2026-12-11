@@ -16,7 +16,7 @@ mod tests;
 pub use checks_state::ChecksState;
 pub use resume_state::ResumeState;
 
-impl Machining {
+impl MachineFiles {
     /// The visible toolpaths, or the one chosen, the most serious first.
     pub(in crate::ui::toolpaths) fn check_all(&self, doc: &Doc, only: Option<usize>) -> Vec<Finding> {
         let machine = doc.machine_on_job();
@@ -76,5 +76,5 @@ pub(in crate::ui::toolpaths) fn warn_of_codes(work: &mut Work) {
 /// What the interface's tests read: the visible toolpaths' findings, or the one's chosen.
 #[cfg(test)]
 pub(in crate::ui) fn check_all(app: &App, only: Option<usize>) -> Vec<Finding> {
-    app.machining.check_all(&app.work.doc, only)
+    app.machining.machine_files.check_all(&app.work.doc, only)
 }

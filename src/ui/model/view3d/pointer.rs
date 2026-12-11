@@ -8,7 +8,7 @@ impl Model3d {
     /// While sculpting: the left button sculpts, a ring shows the brush, and the wheel changes its
     /// size or its strength.
     fn sculpt_with_pointer(&mut self, work: &mut Work, ui: &mut egui::Ui, response: &egui::Response, rect: Rect) {
-        let proj = Projection::new(self.cam, rect, work.doc.job.width, work.doc.job.height);
+        let proj = Projection::new(self.view.cam, rect, work.doc.job.width, work.doc.job.height);
         if response.dragged_by(egui::PointerButton::Primary) || response.drag_started_by(egui::PointerButton::Primary) || response.clicked()
         {
             if let Some(p) = response.interact_pointer_pos() {
@@ -51,9 +51,9 @@ impl Model3d {
         if response.double_clicked() && self.replace_below.is_none() {
             if let Some(p) = response.interact_pointer_pos() {
                 let at = proj.unproject(p);
-                let removed = self.carve.sim.as_mut().is_some_and(|sim| sim.remove_waste(at[0], at[1]));
+                let removed = self.view.carve.sim.as_mut().is_some_and(|sim| sim.remove_waste(at[0], at[1]));
                 if removed {
-                    self.bump_surface();
+                    self.view.bump_surface();
                     notices.status = crate::i18n::tr("Removed the loose piece").into();
                 } else {
                     notices.status = crate::i18n::tr("Only pieces that are cut free can be removed.").into();
@@ -69,7 +69,7 @@ impl App {
         // While sculpting, the left button sculpts, unless the tool is Twiddle or Alt is held.
         let alt = ui.input(|i| i.modifiers.alt);
         let sculpting = self.model3d.sculpt.as_ref().is_some_and(|s| s.tool != crate::ui::model::sculpt::SculptTool::Twiddle) && !alt;
-        let proj = Projection::new(self.model3d.cam, rect, self.work.doc.job.width, self.work.doc.job.height);
+        let proj = Projection::new(self.model3d.view.cam, rect, self.work.doc.job.width, self.work.doc.job.height);
         if sculpting {
             self.model3d.sculpt_with_pointer(&mut self.work, ui, response, rect);
         } else if self.model3d.drag_plane(&mut self.work, ui, response, &proj) {
@@ -79,18 +79,18 @@ impl App {
         } else if self.draw_in_3d(ui, response, rect, proj) {
             // The drag is the drawing's.
         } else if response.dragged_by(egui::PointerButton::Primary) {
-            self.model3d.turn_view(&self.layout, response.drag_delta());
+            self.model3d.view.turn_view(&self.layout, response.drag_delta());
         }
         // While drawing here the left button draws: the wheel's turns the view.
         if self.layout.shown.drawing3d && response.dragged_by(egui::PointerButton::Middle) {
-            self.model3d.turn_view(&self.layout, response.drag_delta());
+            self.model3d.view.turn_view(&self.layout, response.drag_delta());
         } else if response.dragged_by(egui::PointerButton::Secondary) || response.dragged_by(egui::PointerButton::Middle) {
-            self.model3d.cam.pan += response.drag_delta();
+            self.model3d.view.cam.pan += response.drag_delta();
         }
         if response.hovered() && !sculpting {
             let scroll = ui.input(|i| i.smooth_scroll_delta.y);
             if scroll != 0.0 {
-                self.model3d.cam.zoom = (self.model3d.cam.zoom * (scroll * 0.002).exp()).clamp(0.2, 20.0);
+                self.model3d.view.cam.zoom = (self.model3d.view.cam.zoom * (scroll * 0.002).exp()).clamp(0.2, 20.0);
             }
         }
     }

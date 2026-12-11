@@ -10,7 +10,7 @@ use crate::ui::app::*;
 /// LinuxCNC refuses arcs whose ends don't agree.
 const FILE_STRAY_MM: f64 = 0.2;
 
-impl Machining {
+impl MachineFiles {
     /// Reads the toolpath's machine file back as the machine would, and checks that it goes where the
     /// toolpath does and cuts all of it. Says nothing for a file Burin can't read back.
     pub(super) fn file_follows(&self, doc: &Doc, tp: &Toolpath) -> Option<Finding> {

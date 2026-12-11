@@ -198,7 +198,7 @@ fn rates_can_be_shown_per_minute_or_per_second_and_stay_per_minute_inside() {
     assert!(h.get_all_by_value("50.0").next().is_some(), "3000 mm/min is shown as 50 mm/s");
     // The G-code's feed is still per minute.
     click(&mut h, "Calculate");
-    h.state_mut().machining.posts.index = 1;
+    h.state_mut().machining.machine_files.posts.index = 1;
     let a = h.state();
     assert!(a.work.doc.toolpaths[0].op.tool.per_second);
     let text = a.gcode_text_named(Some(0), "x").unwrap_or_default();

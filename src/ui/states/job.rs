@@ -56,7 +56,7 @@ pub(super) fn boardmaterial(app: &mut App) {
 pub(super) fn boardalert(app: &mut App) {
     cut_into_spoil_board(app);
     app.machining.right = RightMode::List;
-    app.recalculate_all();
+    app.machining.recalculate_all(&mut app.work, &mut app.model3d);
 }
 
 /// A circle cut deeper than the material and its spoil board together, in millimetres.
@@ -118,9 +118,9 @@ pub(super) fn allsides(app: &mut App) {
 
 pub(super) fn multisided(app: &mut App) {
     circle_cut_from_both_sides(app);
-    app.model3d.reset_preview();
+    app.model3d.view.reset_preview();
     app.layout.view3d = true;
-    app.model3d.cam =
+    app.model3d.view.cam =
         model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 75f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
 }
 
@@ -145,8 +145,8 @@ fn circle_cut_from_both_sides(app: &mut App) {
     app.machining.right = RightMode::Preview;
     app.preview_all_sides();
     app.work.notices.message = None;
-    app.model3d.finish_preview(&app.work.doc);
-    app.model3d.cam =
+    app.model3d.view.finish_preview(&app.work.doc);
+    app.model3d.view.cam =
         model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 40f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
 }
 

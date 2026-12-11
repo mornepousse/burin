@@ -79,7 +79,7 @@ impl App {
         if now {
             self.machining.stale.ask = false;
             self.machining.stale.note = None;
-            self.recalculate_all();
+            self.machining.recalculate_all(&mut self.work, &mut self.model3d);
         } else if later || shown.should_close() {
             self.machining.stale.ask = false;
             self.machining.stale.note = None;

@@ -41,7 +41,7 @@ impl MachinesState {
     }
 }
 
-impl Machining {
+impl MachineFiles {
     /// Adds a machine and puts it in use.
     fn add_machine(&mut self, notices: &mut Notices, mut m: MachineProfile) {
         m.name = self.machines.unused_name(m.name.trim());
@@ -181,14 +181,17 @@ mod tests {
     #[test]
     fn a_machine_picked_is_added_and_put_in_use() {
         let mut a = App::default();
-        a.machining.posts.never_chosen = true;
+        a.machining.machine_files.posts.never_chosen = true;
         let shapeoko = MODELS.iter().find(|m| m.model == "Shapeoko 4 XXL").expect("in the list");
-        a.machining.add_machine(&mut a.work.notices, profile_of(shapeoko));
-        a.machining.add_machine(&mut a.work.notices, profile_of(shapeoko));
-        assert_eq!(a.machining.machines.list.len(), 2);
-        assert_ne!(a.machining.machines.list[0].name, a.machining.machines.list[1].name, "each a name of its own");
-        assert_eq!(a.machining.machines.chosen, Some(1));
-        assert_eq!(a.machining.posts.name(a.machining.posts.index), shapeoko.post);
-        assert!(!a.machining.posts.never_chosen, "its files can be written now");
+        a.machining.machine_files.add_machine(&mut a.work.notices, profile_of(shapeoko));
+        a.machining.machine_files.add_machine(&mut a.work.notices, profile_of(shapeoko));
+        assert_eq!(a.machining.machine_files.machines.list.len(), 2);
+        assert_ne!(
+            a.machining.machine_files.machines.list[0].name, a.machining.machine_files.machines.list[1].name,
+            "each a name of its own"
+        );
+        assert_eq!(a.machining.machine_files.machines.chosen, Some(1));
+        assert_eq!(a.machining.machine_files.posts.name(a.machining.machine_files.posts.index), shapeoko.post);
+        assert!(!a.machining.machine_files.posts.never_chosen, "its files can be written now");
     }
 }

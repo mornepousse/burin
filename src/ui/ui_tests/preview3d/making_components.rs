@@ -109,7 +109,7 @@ fn a_component_is_made_from_the_carve_preview() {
             }
         }
     }
-    app.model3d.carve.sim = Some(sim);
+    app.model3d.view.carve.sim = Some(sim);
     // The model's zero at the material's top: everything carved is below it.
     app.work.doc.machine = app.work.doc.machine.with_gap_below(None).with_gap_above(0.0);
     assert!(!app.component_from_preview());
@@ -301,7 +301,7 @@ fn a_3d_shape_is_made_at_once_and_pulled_by_its_handles() {
     let (mut h, _) = job_with_shape(Prim::Circle { c: [5.0, 5.0], r: 2.0 });
     click(&mut h, "3D Model");
     click(&mut h, "Smooth shape");
-    h.state_mut().model3d.cam = crate::ui::model::view3d::Camera::look(-20.0, 60.0);
+    h.state_mut().model3d.view.cam = crate::ui::model::view3d::Camera::look(-20.0, 60.0);
     h.run_steps(4);
     assert_eq!(h.state().work.doc.components.len(), 1);
     assert!(h.state().work.doc.components[0].shaping.is_some() && h.state().layout.view3d);
@@ -309,7 +309,8 @@ fn a_3d_shape_is_made_at_once_and_pulled_by_its_handles() {
     let steps = h.state().work.undo.len();
     // Its round handle stands over its middle, on top of it: pulled up, it's higher.
     let a = h.state();
-    let proj = crate::ui::model::view3d::Projection::new(a.model3d.cam, a.layout.view_rect, a.work.doc.job.width, a.work.doc.job.height);
+    let proj =
+        crate::ui::model::view3d::Projection::new(a.model3d.view.cam, a.layout.view_rect, a.work.doc.job.width, a.work.doc.job.height);
     let sunk = a.work.doc.machine.model_top(a.work.doc.job.thickness, a.work.model.as_ref().unwrap().max() as f64);
     let at = proj.project(5.0, 5.0, (tall - sunk) as f32) - vec2(0.0, crate::ui::model::shapeform::HEIGHT_OFF);
     drag(&mut h, at, at - vec2(0.0, 40.0));

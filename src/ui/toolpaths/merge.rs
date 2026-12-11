@@ -178,5 +178,5 @@ fn add_merged_toolpath(work: &mut Work, model3d: &mut Model3d, op: toolpath::Op,
         sheet: work.doc.active_sheet,
     });
     work.selection.toolpath = Some(work.doc.toolpaths.len() - 1);
-    model3d.reset_preview();
+    model3d.view.reset_preview();
 }

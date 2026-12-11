@@ -56,7 +56,7 @@ impl App {
             if size_changed {
                 self.drawing.view2d.auto_fit = true;
                 self.drawing.view2d.rect = Rect::NOTHING;
-                self.model3d.carve.sim = None;
+                self.model3d.view.carve.sim = None;
                 self.work.model_dirty = true;
             }
         });
@@ -109,8 +109,8 @@ impl App {
         self.drawing.view2d.auto_fit = true;
         self.drawing.view2d.rect = Rect::NOTHING;
         self.work.model_dirty = true;
-        self.model3d.carve.sim = None;
-        self.model3d.bump_surface();
+        self.model3d.view.carve.sim = None;
+        self.model3d.view.bump_surface();
     }
 
     fn cancel_job(&mut self) {
@@ -120,7 +120,7 @@ impl App {
                 self.drawing.view2d.auto_fit = true;
                 self.drawing.view2d.rect = Rect::NOTHING;
                 self.work.model_dirty = true;
-                self.model3d.carve.sim = None;
+                self.model3d.view.carve.sim = None;
             }
             LeftForm::Job { first: true, .. } => self.layout.screen = Screen::Start,
             other => self.drawing.left = other,

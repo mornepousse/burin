@@ -22,27 +22,29 @@ mod unused_path_tests;
 pub(super) use file_names::{file_stem_of, report_written, unused_path, with_extension};
 pub(super) use output_choices::{load_one_file, save_one_file, OutputChoices};
 
-impl App {
+impl Machining {
     /// Recalculates what cuts this piece and is out of date. A toolpath shared with other pieces
     /// is worked out for all of them, as it's one toolpath.
-    fn recalculate_piece(&mut self, shapes: &[u64]) {
-        if self.machining.recalc.is_some() {
+    fn recalculate_piece(&mut self, work: &mut Work, model3d: &mut Model3d, shapes: &[u64]) {
+        if self.recalc.is_some() {
             return;
         }
-        self.model3d.refresh_model(&mut self.work);
-        let wanted = self.work.doc.toolpaths_cutting(shapes);
-        let tasks: Vec<_> = self.work.doc.follow_tasks().into_iter().filter(|(i, _)| wanted.contains(i)).collect();
-        let background = self.machining.background_recalc;
+        model3d.refresh_model(work);
+        let wanted = work.doc.toolpaths_cutting(shapes);
+        let tasks: Vec<_> = work.doc.follow_tasks().into_iter().filter(|(i, _)| wanted.contains(i)).collect();
+        let background = self.background_recalc;
         let queued = tasks.iter().map(|(_, op)| op.name.clone()).collect();
-        self.run_tasks(tasks, crate::ui::toolpaths::recalc::Finish::All { unchanged: 0, no_shapes: 0, warn: true, queued }, background);
+        let finish = crate::ui::toolpaths::recalc::Finish::All { unchanged: 0, no_shapes: 0, warn: true, queued };
+        // Toolpaths already in the list: the view stays where it is.
+        let _ = self.run_tasks(work, model3d, tasks, finish, background);
     }
 
     /// Below the layers: each piece, with what cuts it.
-    pub(super) fn pieces_section(&mut self, ui: &mut Ui) {
+    pub(super) fn pieces_section(&mut self, work: &mut Work, model3d: &mut Model3d, ui: &mut Ui) {
         ui.add_space(8.0);
         ui.separator();
         crate::ui::bold(ui, tr("Pieces"));
-        let rows = self.work.doc.pieces().rows();
+        let rows = work.doc.pieces().rows();
         if rows.is_empty() {
             ui.label(
                 RichText::new(tr("None yet. Select shapes, then use Make Piece in Edit Shapes."))
@@ -52,47 +54,47 @@ impl App {
             return;
         }
         for row in rows {
-            let whole = row.shapes.iter().all(|id| self.work.selection.shapes.contains(id));
+            let whole = row.shapes.iter().all(|id| work.selection.shapes.contains(id));
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 2.0;
                 if icon_button(ui, Icon::SelectPiece, &tf!("Select {}", row.name), true, whole).clicked() {
-                    self.work.selection.shapes = row.shapes.clone();
-                    self.work.selection.handles_on = None;
+                    work.selection.shapes = row.shapes.clone();
+                    work.selection.handles_on = None;
                 }
                 let mut name = row.name.clone();
                 let room = (ui.available_width() - 62.0).max(50.0);
                 if ui.add(TextEdit::singleline(&mut name).desired_width(room)).changed() {
-                    self.work.doc.piece_names.insert(row.id, name);
+                    work.doc.piece_names.insert(row.id, name);
                 }
                 if icon_button(ui, Icon::SaveTp, &tf!("Save the toolpaths of {}", row.name), true, false).clicked() {
-                    self.machining.save_piece = Some(row.id);
-                    self.machining.right = RightMode::Save;
-                    self.machining.right_open = true;
+                    self.machine_files.save_piece = Some(row.id);
+                    self.right = RightMode::Save;
+                    self.right_open = true;
                 }
                 if icon_button(ui, Icon::ReleasePiece, &tf!("Release {}", row.name), true, false).clicked() {
-                    self.work.selection.shapes = row.shapes.clone();
-                    groups::release_piece(&mut self.work);
+                    work.selection.shapes = row.shapes.clone();
+                    groups::release_piece(work);
                 }
             });
-            let cutting = self.work.doc.toolpaths_cutting(&row.shapes);
-            let names: Vec<&str> = cutting.iter().map(|i| self.work.doc.toolpaths[*i].op.name.as_str()).collect();
+            let cutting = work.doc.toolpaths_cutting(&row.shapes);
+            let names: Vec<&str> = cutting.iter().map(|i| work.doc.toolpaths[*i].op.name.as_str()).collect();
             let text = if names.is_empty() {
                 tn!(row.shapes.len(), "{} shape. No toolpath yet.", "{} shapes. No toolpath yet.", row.shapes.len())
             } else {
                 tn!(row.shapes.len(), "{} shape. Toolpaths: {}", "{} shapes. Toolpaths: {}", row.shapes.len(), names.join(", "))
             };
             ui.add(egui::Label::new(RichText::new(text).size(11.5).color(crate::ui::theme::MUTED())).wrap());
-            if !self.machining.stale.all && cutting.iter().any(|i| self.machining.stale.behind.contains(i)) {
+            if !self.stale.all && cutting.iter().any(|i| self.stale.behind.contains(i)) {
                 let response = ui.button(tf!("Recalculate for {}", row.name)).on_hover_text(tr("Only the toolpaths that cut this piece and are out of date. A toolpath shared with other pieces is worked out for all of them."));
                 if response.clicked() {
-                    self.recalculate_piece(&row.shapes);
+                    self.recalculate_piece(work, model3d, &row.shapes);
                 }
             }
         }
     }
 }
 
-impl Machining {
+impl MachineFiles {
     /// These toolpaths worked out again for only this piece's shapes. Nothing in the project changes.
     pub(super) fn piece_toolpaths(
         &self,

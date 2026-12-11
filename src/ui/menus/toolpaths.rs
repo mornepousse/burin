@@ -50,10 +50,10 @@ impl App {
             self.machining.tool_list.open_tool_list(&self.work.doc, None);
         }
         if entry(ui, "Recalculate All", true, None) {
-            self.recalculate_all();
+            self.machining.recalculate_all(&mut self.work, &mut self.model3d);
         }
         ui.menu_button(tr("Toolpath Drawing"), |ui| toolpath_drawing_menu(&mut self.machining, &mut self.layout.shown, ui));
-        ui.menu_button(tr("Preview Simulation Quality"), |ui| self.model3d.quality_list(ui));
+        ui.menu_button(tr("Preview Simulation Quality"), |ui| self.model3d.view.quality_list(ui));
     }
 }
 
@@ -85,14 +85,14 @@ fn toolpath_work_items(machining: &mut Machining, work: &mut Work, ui: &mut Ui) 
     }
     if entry(ui, "Create Job Sheet", true, None) {
         let open_after = ui.input(|i| i.modifiers.ctrl);
-        machining.save_job_sheet_dialog(work, ui.ctx(), open_after);
+        machining.machine_files.save_job_sheet_dialog(work, ui.ctx(), open_after);
     }
     if entry(ui, "Check Before Cutting...", true, None) {
         machining.checks.for_save = None;
         machining.checks.open = true;
     }
     if entry(ui, "Start Again From a Cut...", true, None) {
-        machining.resume.open = true;
+        machining.machine_files.resume.open = true;
     }
 }
 
@@ -114,7 +114,7 @@ fn toolpath_templates_menu(machining: &mut Machining, work: &mut Work, ui: &mut 
 fn toolpath_machine_items(machining: &mut Machining, work: &mut Work, ui: &mut Ui) {
     if entry(ui, "Install Post Processor...", true, None) {
         if let Some(files) = crate::platform::FileDialog::new().add_filter(tr("Post processor"), &["pp"]).pick_files() {
-            machining.report_loaded_posts(&mut work.notices, files);
+            machining.machine_files.report_loaded_posts(&mut work.notices, files);
         }
     }
     if entry(ui, "V-Carve Inlay...", true, None) {

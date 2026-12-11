@@ -57,7 +57,10 @@ impl App {
             self.machining.right = RightMode::Op { op: Box::new(op), editing, tab, error };
         }
         match action {
-            1 => self.confirm_depth_then_calculate(),
+            1 => {
+                let made = self.machining.confirm_depth_then_calculate(&mut self.work, &mut self.model3d);
+                self.show_worked_out(made);
+            }
             2 => self.machining.right = RightMode::List,
             _ => {}
         }
@@ -99,7 +102,7 @@ impl Machining {
         if let Some((target, mut tool)) = self.tool_list.picked.take() {
             // The tool's own rates for the material being cut, when it has some.
             if let Some(m) = doc.cut_material.as_deref().and_then(crate::cam::rates::Material::from_key) {
-                crate::cam::rates::use_for(&mut tool, m, self.machines.in_use().map(|x| x.name.as_str()));
+                crate::cam::rates::use_for(&mut tool, m, self.machine_files.machines.in_use().map(|x| x.name.as_str()));
             }
             let tool = tool.in_units(doc.job.units == Units::Mm);
             if target == 0 {

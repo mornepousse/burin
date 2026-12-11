@@ -136,8 +136,8 @@ pub(super) fn posts(app: &mut App) {
     app.layout.view3d = false;
     app.machining.right_open = true;
     app.machining.right = RightMode::Save;
-    app.machining.posts.loaded.push(cam::postp::PostDef::parse(SAMPLE_POST_PROCESSOR, &|_| None).unwrap());
-    app.machining.posts.index = cam::toolpath::POSTS.len();
+    app.machining.machine_files.posts.loaded.push(cam::postp::PostDef::parse(SAMPLE_POST_PROCESSOR, &|_| None).unwrap());
+    app.machining.machine_files.posts.index = cam::toolpath::POSTS.len();
 }
 
 /// The CNC machines tab: two machines, the first in use, its form open.
@@ -152,15 +152,15 @@ pub(super) fn savemachine(app: &mut App) {
 
 pub(super) fn machinesetup(app: &mut App) {
     two_machines(app);
-    app.machining.machines.open_machine_setup();
+    app.machining.machine_files.machines.open_machine_setup();
 }
 
 pub(super) fn machinesetup2(app: &mut App) {
     two_machines(app);
-    app.machining.machines.open_machine_setup();
+    app.machining.machine_files.machines.open_machine_setup();
     let model = cam::machine_models::MODELS.iter().find(|m| m.model == "Desktop router 6040");
     let machine = model.map(toolpaths::machinesetup::profile_of);
-    app.machining.machines.setup = Some(toolpaths::machinesetup::MachineSetup { machine, ..Default::default() });
+    app.machining.machine_files.machines.setup = Some(toolpaths::machinesetup::MachineSetup { machine, ..Default::default() });
 }
 
 /// The sample project in the Machining workspace, the CNC machines tab open on two machines.
@@ -170,14 +170,15 @@ fn two_machines(app: &mut App) {
     app.layout.set_persona(&mut app.drawing, &mut app.machining, app::Persona::Machining);
     app.machining.right_open = true;
     app.machining.right = RightMode::Machines;
-    let mut m = crate::project::MachineProfile::new("Atelier 600", &app.machining.posts.name(1));
+    let mut m = crate::project::MachineProfile::new("Atelier 600", &app.machining.machine_files.posts.name(1));
     m.travel = [600.0, 400.0, 90.0];
     m.notes = "Broche 2,2 kW".into();
-    let mut small = crate::project::MachineProfile::new("3018", &app.machining.posts.name(0));
+    let mut small = crate::project::MachineProfile::new("3018", &app.machining.machine_files.posts.name(0));
     (small.travel, small.rapid, small.max_feed, small.accel, small.spindle) = ([300.0, 180.0, 45.0], 1500.0, 1000.0, 200.0, [0.0, 10000.0]);
-    app.machining.machines.list = vec![m, small];
+    app.machining.machine_files.machines.list = vec![m, small];
     // Set here rather than with use_machine, which would keep them on this computer.
-    (app.machining.machines.chosen, app.machining.machines.edit, app.machining.posts.index) = (Some(0), Some(0), 1);
+    (app.machining.machine_files.machines.chosen, app.machining.machine_files.machines.edit, app.machining.machine_files.posts.index) =
+        (Some(0), Some(0), 1);
 }
 
 /// The machine file form with a post processor that comes with Burin.
@@ -187,5 +188,7 @@ pub(super) fn postlib(app: &mut App) {
     app.layout.set_persona(&mut app.drawing, &mut app.machining, app::Persona::Machining);
     app.machining.right_open = true;
     app.machining.right = RightMode::Save;
-    app.machining.posts.index = (0..app.machining.posts.count()).find(|i| app.machining.posts.name(*i) == "LinuxCNC (*.ngc)").unwrap_or(0);
+    app.machining.machine_files.posts.index = (0..app.machining.machine_files.posts.count())
+        .find(|i| app.machining.machine_files.posts.name(*i) == "LinuxCNC (*.ngc)")
+        .unwrap_or(0);
 }

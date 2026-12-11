@@ -108,7 +108,8 @@ impl App {
         (pocket.start_depth, pocket.flat_depth, pocket.clear_flat, pocket.source) = (0.0, form.pocket_depth, true, chosen);
         let size = toolpath::JobSize::new(self.work.doc.job.width, self.work.doc.job.height, self.work.doc.job.thickness);
         let pocket_moves = toolpath::generate(&pocket, self.work.doc.machine_on_job(), &size, None)?;
-        self.machining.keep_calculated(&mut self.work, &mut self.layout, vec![(pocket, std::sync::Arc::new(pocket_moves))], None);
+        let made = self.machining.keep_calculated(&mut self.work, vec![(pocket, std::sync::Arc::new(pocket_moves))], None);
+        self.show_worked_out(made);
         Ok(())
     }
 
@@ -135,7 +136,8 @@ impl App {
         plug.source = std::iter::once(frame_id).chain(turned_ids).collect();
         let size = toolpath::JobSize::new(self.work.doc.job.width, self.work.doc.job.height, self.work.doc.job.thickness);
         let plug_moves = toolpath::generate(&plug, self.work.doc.machine_on_job(), &size, None)?;
-        self.machining.keep_calculated(&mut self.work, &mut self.layout, vec![(plug, std::sync::Arc::new(plug_moves))], None);
+        let made = self.machining.keep_calculated(&mut self.work, vec![(plug, std::sync::Arc::new(plug_moves))], None);
+        self.show_worked_out(made);
         Ok(())
     }
 

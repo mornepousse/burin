@@ -162,7 +162,7 @@ impl App {
                 self.work.doc = doc;
                 self.reset_state();
                 self.layout.screen = Screen::Work;
-                self.recalculate(false);
+                self.machining.recalculate(&mut self.work, &mut self.model3d, false);
                 self.work.dirty = false;
                 self.work.notices.status = tf!("A new project from the template {}", title(&path));
             }
