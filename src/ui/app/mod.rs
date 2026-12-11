@@ -31,6 +31,7 @@ mod drawing_board;
 mod for_tests;
 mod help_and_keys;
 mod links_d3;
+mod links_m;
 mod machining;
 mod model3d;
 mod notices;

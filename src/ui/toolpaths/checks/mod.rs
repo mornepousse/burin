@@ -45,7 +45,7 @@ pub(crate) fn check_all(app: &App, only: Option<usize>) -> Vec<Finding> {
             .filter(|(i, t)| only.map_or(t.visible && app.work.doc.side().has_toolpath(t), |o| o == *i))
             .map(|(_, t)| t)
         {
-            if crate::ui::toolpaths::nogo::cuts_inside(&t.moves, &app.work.doc.no_go) > 0 {
+            if crate::project::toolpaths::cuts_inside(&t.moves, &app.work.doc.no_go) > 0 {
                 out.push(Finding {
                     level: Level::Danger,
                     toolpath: t.op.name.clone(),

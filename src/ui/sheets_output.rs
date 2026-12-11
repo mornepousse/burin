@@ -124,7 +124,7 @@ impl App {
     /// A toolpath's machining time, counting the slower corners when they're asked for.
     pub(super) fn toolpath_seconds(&self, t: &Toolpath, rapid: f64) -> f64 {
         // Fast moves go round the no-go zones, as the machine does.
-        let round = self.moves_round_zones(&t.moves, t.op.tool.dia);
+        let round = self.work.doc.moves_round_zones(&t.moves, t.op.tool.dia);
         let moves = toolpath::working_moves(&round);
         // The moves are in the job's units: the tool's rates too.
         let tool = &t.op.tool.in_units(self.work.doc.job.units == Units::Mm);
@@ -240,13 +240,13 @@ impl App {
                     continue;
                 }
                 let dia = chosen[k].op.tool.dia.max(if k > 0 { chosen[k - 1].op.tool.dia } else { 0.0 });
-                let loops = self.zone_loops(dia);
-                let mut moves = crate::ui::toolpaths::nogo::detour(&routes[k].0, &loops);
+                let loops = self.work.doc.zone_loops(dia);
+                let mut moves = crate::project::toolpaths::detour(&routes[k].0, &loops);
                 if let (Some(prev), Some(first)) = (k.checked_sub(1).and_then(|j| routes[j].0.last().copied()), moves.first().copied()) {
                     if first.rapid {
                         let z = prev.p[2].max(first.p[2]);
                         let link: Vec<Move> =
-                            crate::ui::toolpaths::nogo::way_round([prev.p[0], prev.p[1]], [first.p[0], first.p[1]], &loops)
+                            crate::project::toolpaths::way_round([prev.p[0], prev.p[1]], [first.p[0], first.p[1]], &loops)
                                 .into_iter()
                                 .map(|q| Move { p: [q[0], q[1], z], rapid: true, join: false })
                                 .collect();
