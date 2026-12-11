@@ -103,7 +103,7 @@ pub(super) fn draw_in_3d(app: &mut App) {
     app.view3d = true;
     app.shown.drawing3d = true;
     app.shown.flat = true;
-    app.right = RightMode::List;
+    app.machining.right = RightMode::List;
     app.work.doc.guides.push(crate::project::Guide::straight(true, 2.0));
     app.work.selection.shapes = app.work.doc.vectors.first().map(|v| v.id).into_iter().collect();
     app.work.selection.handles_on = Some(app.work.selection.shapes.clone());
@@ -189,7 +189,7 @@ pub(super) fn emboss(app: &mut App) {
     app.reset_preview();
     app.shown.toolpaths = false;
     app.view3d = true;
-    app.right_open = false;
+    app.machining.right_open = false;
     app.model3d.cam =
         model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 50f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
 }
@@ -292,8 +292,8 @@ pub(super) fn moulding(app: &mut App) {
 
 pub(super) fn model(app: &mut App) {
     app.load_sample();
-    app.right_open = true;
-    app.right = RightMode::List;
+    app.machining.right_open = true;
+    app.machining.right = RightMode::List;
     app.view3d = true;
 }
 
@@ -423,7 +423,7 @@ pub(super) fn texturesum(app: &mut App) {
     app.work.doc.variables = vec![formula::Variable { name: "grain".into(), value: 0.25 }].into();
     app.start_op(cam::toolpath::OpKind::Texture);
     let context = app.work.doc.variables.context(&app.work.doc.job);
-    if let RightMode::Op { op, .. } = &mut app.right {
+    if let RightMode::Op { op, .. } = &mut app.machining.right {
         op.formulas.texture_length = "{grain}*2".into();
         let _ = op.formulas.clone().apply(op, &context);
     }

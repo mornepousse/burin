@@ -21,7 +21,7 @@ pub use machines_state::MachinesState;
 impl App {
     /// The machine form being edited (its place in the list).
     fn machine_editing(&self) -> Option<usize> {
-        self.machines.edit.filter(|i| *i < self.machines.list.len())
+        self.machining.machines.edit.filter(|i| *i < self.machining.machines.list.len())
     }
 
     pub(super) fn machines_panel(&mut self, ui: &mut Ui) {
@@ -49,15 +49,15 @@ impl App {
 
     fn machine_list(&mut self, ui: &mut Ui) {
         crate::ui::card(ui, |ui| {
-            if self.machines.list.is_empty() {
+            if self.machining.machines.list.is_empty() {
                 ui.label(
                     RichText::new(tr("No machine yet. Add yours: its post processor and what it can do.")).size(12.0).color(theme::MUTED()),
                 );
             }
             let mut pick = None;
-            for (i, m) in self.machines.list.iter().enumerate() {
-                let in_use = self.machines.chosen == Some(i);
-                let editing = self.machines.edit == Some(i);
+            for (i, m) in self.machining.machines.list.iter().enumerate() {
+                let in_use = self.machining.machines.chosen == Some(i);
+                let editing = self.machining.machines.edit == Some(i);
                 ui.horizontal(|ui| {
                     let text = if in_use { RichText::new(&m.name).strong().color(theme::ACCENT) } else { RichText::new(&m.name) };
                     if ui.selectable_label(editing, text).clicked() {
@@ -80,7 +80,7 @@ impl App {
                 );
             }
             if let Some(i) = pick {
-                self.machines.edit = Some(i);
+                self.machining.machines.edit = Some(i);
             }
             self.machine_buttons(ui);
             self.machine_file_buttons(ui);
@@ -99,31 +99,31 @@ impl App {
                 self.open_machine_setup();
             }
             if crate::ui::worded_button(ui, true, Icon::New, tr("Add a machine")).clicked() {
-                let post = self.post_name(self.posts.index);
+                let post = self.post_name(self.machining.posts.index);
                 let name = (1..100)
                     .map(|n| tf!("Machine {}", n))
-                    .find(|n| !self.machines.list.iter().any(|m| m.name == *n))
+                    .find(|n| !self.machining.machines.list.iter().any(|m| m.name == *n))
                     .unwrap_or_else(|| tr("Machine").into());
-                self.machines.list.push(MachineProfile::new(&name, &post));
-                self.machines.edit = Some(self.machines.list.len() - 1);
+                self.machining.machines.list.push(MachineProfile::new(&name, &post));
+                self.machining.machines.edit = Some(self.machining.machines.list.len() - 1);
                 self.remember_machines();
             }
             if let Some(i) = self.machine_editing() {
                 if crate::ui::worded_button(ui, true, Icon::Duplicate, tr("Duplicate")).clicked() {
-                    let mut m = self.machines.list[i].clone();
+                    let mut m = self.machining.machines.list[i].clone();
                     m.name = self.unused_machine_name(&tf!("{} (copy)", m.name));
-                    self.machines.list.push(m);
-                    self.machines.edit = Some(self.machines.list.len() - 1);
+                    self.machining.machines.list.push(m);
+                    self.machining.machines.edit = Some(self.machining.machines.list.len() - 1);
                     self.remember_machines();
                 }
                 if crate::ui::worded_button(ui, true, Icon::Trash, tr("Delete")).clicked() {
-                    self.machines.list.remove(i);
-                    self.machines.chosen = match self.machines.chosen {
+                    self.machining.machines.list.remove(i);
+                    self.machining.machines.chosen = match self.machining.machines.chosen {
                         Some(c) if c == i => None,
                         Some(c) if c > i => Some(c - 1),
                         other => other,
                     };
-                    self.machines.edit = None;
+                    self.machining.machines.edit = None;
                     self.remember_machines();
                 }
             }
@@ -143,12 +143,12 @@ impl App {
                             let n = list.len();
                             // One of the same name is replaced; the one in use takes its new post processor.
                             for m in list {
-                                match self.machines.list.iter_mut().find(|x| x.name == m.name) {
+                                match self.machining.machines.list.iter_mut().find(|x| x.name == m.name) {
                                     Some(x) => *x = m,
-                                    None => self.machines.list.push(m),
+                                    None => self.machining.machines.list.push(m),
                                 }
                             }
-                            if let Some(c) = self.machines.chosen {
+                            if let Some(c) = self.machining.machines.chosen {
                                 self.use_machine(c);
                             }
                             self.remember_machines();
@@ -158,11 +158,11 @@ impl App {
                     }
                 }
             }
-            if crate::ui::worded_button(ui, !self.machines.list.is_empty(), Icon::Export, tr("Export...")).clicked() {
+            if crate::ui::worded_button(ui, !self.machining.machines.list.is_empty(), Icon::Export, tr("Export...")).clicked() {
                 if let Some(path) =
                     crate::platform::FileDialog::new().add_filter(tr("Machines"), &["json"]).set_file_name("machines.json").save_file()
                 {
-                    let text = serde_json::to_string_pretty(&self.machines.list).unwrap_or_default();
+                    let text = serde_json::to_string_pretty(&self.machining.machines.list).unwrap_or_default();
                     if let Err(e) = crate::platform::write(&path, text) {
                         self.work.notices.message = Some(tf!("Could not write {}: {e}", path.display()));
                     }
@@ -173,7 +173,7 @@ impl App {
 
     fn machine_form(&mut self, ui: &mut Ui, i: usize) {
         let posts: Vec<String> = self.post_order().into_iter().map(|k| self.post_name(k)).collect();
-        let mut m = self.machines.list[i].clone();
+        let mut m = self.machining.machines.list[i].clone();
         crate::ui::card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             ui.horizontal(|ui| {
@@ -181,7 +181,7 @@ impl App {
                 ui.add(egui::TextEdit::singleline(&mut m.name).desired_width(180.0));
             });
             // Machines are found again by their name: each needs its own.
-            if m.name.trim().is_empty() || self.machines.list.iter().enumerate().any(|(k, o)| k != i && o.name == m.name) {
+            if m.name.trim().is_empty() || self.machining.machines.list.iter().enumerate().any(|(k, o)| k != i && o.name == m.name) {
                 ui.label(
                     RichText::new(tr("Give this machine a name of its own: machines are found again by their name."))
                         .size(11.5)
@@ -193,10 +193,10 @@ impl App {
             for said in profile_problems(&m) {
                 ui.label(RichText::new(said).size(11.5).color(theme::WARNING));
             }
-            let in_use = self.machines.chosen == Some(i);
+            let in_use = self.machining.machines.chosen == Some(i);
             ui.add_enabled_ui(!in_use, |ui| {
                 if crate::ui::primary(ui, if in_use { tr("In use") } else { tr("Use this machine") }, 150.0).clicked() {
-                    self.machines.list[i] = m.clone();
+                    self.machining.machines.list[i] = m.clone();
                     self.use_machine(i);
                 }
             });
@@ -219,13 +219,14 @@ impl App {
             if let Some(files) = crate::platform::FileDialog::new().add_filter(tr("Post processor"), &["pp", "PP"]).pick_files() {
                 // The machine being edited takes the first one loaded; the one in use, if
                 // another, keeps writing with its own.
-                let (before, first_new) = (self.posts.index, crate::cam::toolpath::POSTS.len() + self.posts.loaded.len());
+                let (before, first_new) =
+                    (self.machining.posts.index, crate::cam::toolpath::POSTS.len() + self.machining.posts.loaded.len());
                 self.report_loaded_posts(files);
                 if self.is_loaded_post(first_new) {
                     m.post = self.post_name(first_new);
                 }
                 if self.machine_in_use().is_some() {
-                    self.posts.index = before;
+                    self.machining.posts.index = before;
                 }
             }
         }
@@ -236,10 +237,10 @@ impl App {
         for v in m.travel.iter_mut().chain([&mut m.rapid, &mut m.max_feed, &mut m.accel]).chain(m.spindle.iter_mut()) {
             *v = v.max(0.0);
         }
-        if m != self.machines.list[i] {
-            let post_changed = m.post != self.machines.list[i].post;
-            self.machines.list[i] = m;
-            if post_changed && self.machines.chosen == Some(i) {
+        if m != self.machining.machines.list[i] {
+            let post_changed = m.post != self.machining.machines.list[i].post;
+            self.machining.machines.list[i] = m;
+            if post_changed && self.machining.machines.chosen == Some(i) {
                 self.use_machine(i);
             }
             self.remember_machines();
@@ -264,8 +265,8 @@ impl App {
             ))
             .clicked()
         {
-            self.machines.chosen = None;
-            self.machines.picking = false;
+            self.machining.machines.chosen = None;
+            self.machining.machines.picking = false;
             self.remember_machines();
             return;
         }

@@ -15,7 +15,7 @@ fn the_simulation_steps_through_each_peck_of_a_drilled_hole() {
     let id = a.work.doc.add_vector(hole.paths(), hole);
     a.work.selection.shapes = vec![id];
     a.start_op(OpKind::Drill);
-    if let RightMode::Op { op, .. } = &mut a.right {
+    if let RightMode::Op { op, .. } = &mut a.machining.right {
         op.peck = true;
         op.tool.pass_depth = op.cut_depth / 4.0;
     }

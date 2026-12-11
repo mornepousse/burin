@@ -12,7 +12,7 @@ impl App {
     /// and how many it holds, with its menu on a right click. Says whether its toolpaths show.
     pub(in crate::ui::toolpaths) fn group_header(&mut self, ui: &mut Ui, name: &str) -> bool {
         let members = self.work.doc.toolpath_groups().toolpaths_of(name);
-        let folded = self.tp_list.folded.iter().any(|f| f == name);
+        let folded = self.machining.tp_list.folded.iter().any(|f| f == name);
         let mut open = !folded;
         let row = ui
             .horizontal(|ui| {
@@ -24,7 +24,7 @@ impl App {
                     }
                 }
                 let arrow = fold_arrow(ui, open);
-                let renaming = self.tp_list.group_rename.as_ref().is_some_and(|(old, _)| old == name);
+                let renaming = self.machining.tp_list.group_rename.as_ref().is_some_and(|(old, _)| old == name);
                 let mut toggle = arrow.clicked();
                 if renaming {
                     self.group_rename_field(ui, name);
@@ -33,9 +33,9 @@ impl App {
                 }
                 if toggle {
                     if folded {
-                        self.tp_list.folded.retain(|f| f != name);
+                        self.machining.tp_list.folded.retain(|f| f != name);
                     } else {
-                        self.tp_list.folded.push(name.to_string());
+                        self.machining.tp_list.folded.push(name.to_string());
                     }
                     open = folded;
                 }
@@ -46,21 +46,21 @@ impl App {
             ui.painter().rect_stroke(row.rect.expand(1.0), 4.0, Stroke::new(1.5, theme::ACCENT), egui::StrokeKind::Inside);
         }
         if let Some(src) = row.dnd_release_payload::<usize>() {
-            self.tp_list.drop = Some((*src, TpDrop::Group(name.to_string())));
+            self.machining.tp_list.drop = Some((*src, TpDrop::Group(name.to_string())));
         }
         open
     }
 
     /// The group's name being typed in place: kept when the field is left or Enter is pressed.
     fn group_rename_field(&mut self, ui: &mut Ui, name: &str) {
-        let mut text = self.tp_list.group_rename.as_ref().map(|(_, t)| t.clone()).unwrap_or_default();
+        let mut text = self.machining.tp_list.group_rename.as_ref().map(|(_, t)| t.clone()).unwrap_or_default();
         let edit = ui.add(egui::TextEdit::singleline(&mut text).desired_width(150.0));
         edit.request_focus();
-        if let Some((_, t)) = &mut self.tp_list.group_rename {
+        if let Some((_, t)) = &mut self.machining.tp_list.group_rename {
             *t = text.clone();
         }
         if edit.lost_focus() || ui.input(|i| i.key_pressed(egui::Key::Enter)) {
-            self.tp_list.group_rename = None;
+            self.machining.tp_list.group_rename = None;
             self.rename_toolpath_group(name, &text);
         }
     }
@@ -75,7 +75,7 @@ impl App {
         ui.label(RichText::new(format!("({})", members)).size(12.0).color(theme::MUTED()));
         crate::ui::label_widget(&resp, name);
         if resp.double_clicked() {
-            self.tp_list.group_rename = Some((name.to_string(), name.to_string()));
+            self.machining.tp_list.group_rename = Some((name.to_string(), name.to_string()));
         } else if resp.clicked() {
             toggle = true;
         }
@@ -101,7 +101,7 @@ impl App {
         }
         ui.separator();
         if crate::ui::worded_button(ui, true, Icon::Edit, tr("Rename group")).clicked() {
-            self.tp_list.group_rename = Some((name.to_string(), name.to_string()));
+            self.machining.tp_list.group_rename = Some((name.to_string(), name.to_string()));
             ui.close();
         }
         if crate::ui::worded_button(ui, true, Icon::Ungroup, tr("Ungroup")).clicked() {

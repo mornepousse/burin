@@ -64,15 +64,15 @@ fn the_move_form_moves_the_zero_and_the_gcode_counts_from_it() {
     click(&mut h, "Back to Corner");
     assert_eq!(h.state().work.doc.job.origin(), [0.0, 0.0]);
     h.state_mut().work.doc.job.set_origin([2.0, 1.0]);
-    h.state_mut().right = RightMode::List;
-    h.state_mut().right_open = true;
+    h.state_mut().machining.right = RightMode::List;
+    h.state_mut().machining.right_open = true;
     h.state_mut().close_left_form();
     h.run();
     // Seen in the toolpath panel, and one click from the settings.
     h.get_by_label_contains("X0 Y0: 2.0, 1.0");
     h.get_all_by_label("X/Y zero").last().unwrap().click();
     h.run();
-    assert!(matches!(h.state().right, RightMode::Material(_)));
+    assert!(matches!(h.state().machining.right, RightMode::Material(_)));
 }
 
 #[test]

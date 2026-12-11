@@ -29,7 +29,7 @@ impl App {
     }
 
     pub(crate) fn recalc_question(&mut self, ctx: &egui::Context) {
-        if !self.stale.ask {
+        if !self.machining.stale.ask {
             return;
         }
         let (mut now, mut later) = (false, false);
@@ -37,7 +37,7 @@ impl App {
             ui.set_width(350.0);
             bold_sized(ui, crate::i18n::tr("Recalculate the toolpaths?"), 14.0, TEXT());
             ui.add_space(6.0);
-            match &self.stale.note {
+            match &self.machining.stale.note {
                 Some(note) => ui.label(note.as_str()),
                 None => ui.label(crate::i18n::tr(
                     "The material's settings have changed, so all the toolpaths have to be worked out again to be right.",
@@ -51,13 +51,13 @@ impl App {
             });
         });
         if now {
-            self.stale.ask = false;
-            self.stale.note = None;
+            self.machining.stale.ask = false;
+            self.machining.stale.note = None;
             self.recalculate_all();
         } else if later || shown.should_close() {
-            self.stale.ask = false;
-            self.stale.note = None;
-            self.stale.all = true;
+            self.machining.stale.ask = false;
+            self.machining.stale.note = None;
+            self.machining.stale.all = true;
         }
     }
 

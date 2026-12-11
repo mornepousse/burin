@@ -117,7 +117,7 @@ impl App {
                     made.push((op, Arc::new(Vec::new())))
                 }
                 Err(error) => {
-                    self.right = RightMode::Op { op: form, editing, tab, error: Some(error) };
+                    self.machining.right = RightMode::Op { op: form, editing, tab, error: Some(error) };
                     return 0;
                 }
             }

@@ -8,13 +8,13 @@ fn a_cut_through_the_material_asks_first() {
     let thick = h.state().work.doc.job.thickness;
     profile_on(&mut h, thick + 0.1);
     click(&mut h, "Calculate");
-    assert!(h.state().tp_list.through_warning.is_some());
+    assert!(h.state().machining.tp_list.through_warning.is_some());
     assert!(h.state().work.doc.toolpaths.is_empty(), "nothing calculated yet");
     h.get_by_label_contains("Material thickness");
     click(&mut h, "Cancel");
-    assert!(h.state().tp_list.through_warning.is_none());
+    assert!(h.state().machining.tp_list.through_warning.is_none());
     assert!(h.state().work.doc.toolpaths.is_empty(), "cancelled");
-    assert!(matches!(h.state().right, RightMode::Op { .. }), "back to the form to change the depth");
+    assert!(matches!(h.state().machining.right, RightMode::Op { .. }), "back to the form to change the depth");
     click(&mut h, "Calculate");
     click(&mut h, "Calculate Anyway");
     assert_eq!(h.state().work.doc.toolpaths.len(), 1);
@@ -26,7 +26,7 @@ fn a_cut_to_exactly_the_thickness_does_not_ask() {
     let thick = h.state().work.doc.job.thickness;
     profile_on(&mut h, thick);
     click(&mut h, "Calculate");
-    assert!(h.state().tp_list.through_warning.is_none());
+    assert!(h.state().machining.tp_list.through_warning.is_none());
     assert_eq!(h.state().work.doc.toolpaths.len(), 1);
 }
 
@@ -92,7 +92,7 @@ fn only_the_toolpaths_that_went_too_deep_and_were_redone_are_named() {
     h.state_mut().calculate_op();
     h.state_mut().work.doc.toolpaths[1].op.name = "Dedans".into();
     h.state_mut().view3d = false;
-    h.state_mut().right = RightMode::List;
+    h.state_mut().machining.right = RightMode::List;
     h.run();
     click(&mut h, "Recalculate all toolpaths");
     let told = h.state().work.notices.message.clone().unwrap();
@@ -109,13 +109,13 @@ fn only_the_toolpaths_that_went_too_deep_and_were_redone_are_named() {
 #[test]
 fn a_recalculation_in_the_background_warns_when_it_ends() {
     let mut h = deep_profile();
-    h.state_mut().background_recalc = true;
+    h.state_mut().machining.background_recalc = true;
     h.get_by_label("Recalculate all toolpaths").click();
     h.step();
     h.step();
     // On a quick computer it can be done already.
-    assert!(h.state().recalc.is_none() || h.state().work.notices.message.is_none(), "not before it's done");
-    if h.state().recalc.is_some() {
+    assert!(h.state().machining.recalc.is_none() || h.state().work.notices.message.is_none(), "not before it's done");
+    if h.state().machining.recalc.is_some() {
         wait_for_recalc(&mut h);
     }
     assert!(h.state().work.notices.message.as_deref().unwrap_or("").contains("Profile 1"));
@@ -174,10 +174,10 @@ fn a_v_carve_wider_than_the_material_is_deep_stays_within_it_and_warns_of_nothin
     let mut h = job_with_square([5.0, 5.0]);
     let thick = h.state().work.doc.job.thickness;
     h.state_mut().start_op(crate::cam::toolpath::OpKind::VCarve);
-    let RightMode::Op { op, .. } = &h.state().right else { panic!() };
+    let RightMode::Op { op, .. } = &h.state().machining.right else { panic!() };
     assert!(crate::cam::toolpath::deepest_cut_in(op, thick) <= thick, "its settings see no danger");
     h.state_mut().confirm_depth_then_calculate();
-    assert!(h.state().tp_list.through_warning.is_none());
+    assert!(h.state().machining.tp_list.through_warning.is_none());
     let tp = &h.state().work.doc.toolpaths[0];
     let deep = crate::cam::toolpath::deepest_move(&tp.moves);
     assert!((deep - thick).abs() < 1e-9, "down to the bottom of the material, {thick}, and no further: {deep}");
@@ -192,10 +192,10 @@ fn a_v_carve_wider_than_the_material_is_deep_stays_within_it_and_warns_of_nothin
 fn cutting_into_the_sacrificial_board_brings_no_warning() {
     let mut h = job_on_board(3.0, 13.8);
     click(&mut h, "Calculate");
-    assert!(h.state().tp_list.through_warning.is_none());
+    assert!(h.state().machining.tp_list.through_warning.is_none());
     assert_eq!(h.state().work.doc.toolpaths.len(), 1, "calculated without asking");
     h.state_mut().view3d = false;
-    h.state_mut().right = RightMode::List;
+    h.state_mut().machining.right = RightMode::List;
     h.run();
     click(&mut h, "Recalculate all toolpaths");
     assert!(h.state().work.notices.message.is_none(), "{:?}", h.state().work.notices.message);
@@ -207,7 +207,7 @@ fn cutting_into_the_sacrificial_board_brings_no_warning() {
 fn right_down_to_the_bottom_of_the_board_is_still_fine() {
     let mut h = job_on_board(3.0, 16.0);
     click(&mut h, "Calculate");
-    assert!(h.state().tp_list.through_warning.is_none());
+    assert!(h.state().machining.tp_list.through_warning.is_none());
     assert_eq!(h.state().work.doc.toolpaths.len(), 1);
 }
 
@@ -215,12 +215,12 @@ fn right_down_to_the_bottom_of_the_board_is_still_fine() {
 fn going_past_the_board_warns_at_every_step() {
     let mut h = job_on_board(3.0, 16.5);
     click(&mut h, "Calculate");
-    assert_eq!(h.state().tp_list.through_warning, Some(16.5), "asks first");
+    assert_eq!(h.state().machining.tp_list.through_warning, Some(16.5), "asks first");
     h.get_by_label_contains("Sacrificial board: 3.0 mm, 16.0 mm in all");
     click(&mut h, "Calculate Anyway");
     assert_eq!(h.state().work.doc.toolpaths.len(), 1);
     h.state_mut().view3d = false;
-    h.state_mut().right = RightMode::List;
+    h.state_mut().machining.right = RightMode::List;
     h.run();
     click(&mut h, "Recalculate all toolpaths");
     let told = h.state().work.notices.message.clone().expect("a warning");
@@ -236,10 +236,10 @@ fn going_past_the_board_warns_at_every_step() {
 fn with_no_board_the_warning_starts_at_the_material_and_says_where_to_enter_one() {
     let mut h = job_on_board(0.0, 13.8);
     click(&mut h, "Calculate");
-    assert_eq!(h.state().tp_list.through_warning, Some(13.8));
+    assert_eq!(h.state().machining.tp_list.through_warning, Some(13.8));
     click(&mut h, "Calculate Anyway");
     h.state_mut().view3d = false;
-    h.state_mut().right = RightMode::List;
+    h.state_mut().machining.right = RightMode::List;
     h.run();
     click(&mut h, "Recalculate all toolpaths");
     let told = h.state().work.notices.message.clone().expect("a warning");
@@ -255,8 +255,8 @@ fn the_board_is_set_in_the_job_and_material_forms_and_converts_with_units() {
     h.state_mut().work.doc.job.spoil_board = 0.125;
     h.state_mut().work.doc.set_units(Units::Mm);
     assert!((h.state().work.doc.job.spoil_board - 3.175).abs() < 1e-9);
-    h.state_mut().right_open = true;
-    h.state_mut().right = RightMode::Material(Box::new(h.state().work.doc.clone()));
+    h.state_mut().machining.right_open = true;
+    h.state_mut().machining.right = RightMode::Material(Box::new(h.state().work.doc.clone()));
     h.run();
     h.get_by_label_contains("Cutting into it brings no warning");
     // A project saved before there was such a thing opens with none.

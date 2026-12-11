@@ -16,7 +16,7 @@ impl App {
         }
         // In Machining the toolpath panel sits on the left, by the strip that opens it again.
         let on_left = self.persona == Persona::Machining;
-        if !self.right_open {
+        if !self.machining.right_open {
             if !on_left {
                 self.collapsed_strip(ui, false);
             }
@@ -30,7 +30,7 @@ impl App {
             self.panel_header(ui, header, crate::i18n::tr("Toolpaths"), false);
             let body = Rect::from_min_max(pos2(whole.left(), header.bottom()), whole.max);
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(body));
-            match self.right.clone() {
+            match self.machining.right.clone() {
                 RightMode::List => {
                     self.toolpath_ops(&mut child);
                     self.toolpath_list(&mut child);
@@ -78,7 +78,7 @@ impl App {
             egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
                 self.toolpath_sheets(ui, &mut clicked_edit);
             });
-            if let Some((src, drop)) = self.tp_list.drop.take() {
+            if let Some((src, drop)) = self.machining.tp_list.drop.take() {
                 self.drop_toolpath(src, drop);
             }
             if let Some(i) = clicked_edit {
@@ -156,7 +156,7 @@ impl App {
             ui.painter().line_segment([pos2(rest.rect.left() + 4.0, y), pos2(rest.rect.right(), y)], Stroke::new(2.0, ACCENT));
         }
         if let Some(src) = rest.dnd_release_payload::<usize>() {
-            self.tp_list.drop = Some((*src, crate::ui::toolpaths::tpgroups::TpDrop::End));
+            self.machining.tp_list.drop = Some((*src, crate::ui::toolpaths::tpgroups::TpDrop::End));
         }
     }
 
@@ -241,7 +241,7 @@ impl App {
     fn toolpath_name(&mut self, ui: &mut Ui, i: usize, clicked_edit: &mut Option<usize>) {
         let name = self.work.doc.toolpaths[i].op.name.clone();
         let selected = self.work.selection.toolpath == Some(i);
-        let behind = self.stale.behind.contains(&i);
+        let behind = self.machining.stale.behind.contains(&i);
         let colour = if behind {
             theme::ERROR
         } else if selected {
@@ -300,7 +300,7 @@ impl App {
         }
         if let Some(src) = row.dnd_release_payload::<usize>() {
             let below = ui.input(|inp| inp.pointer.interact_pos()).is_some_and(|p| p.y > row.rect.center().y);
-            self.tp_list.drop = Some((*src, crate::ui::toolpaths::tpgroups::TpDrop::Row { target: i, after: below }));
+            self.machining.tp_list.drop = Some((*src, crate::ui::toolpaths::tpgroups::TpDrop::Row { target: i, after: below }));
         }
     }
 

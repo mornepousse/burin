@@ -19,10 +19,10 @@ pub struct ChecksState {
 
 impl App {
     pub(crate) fn checks_window(&mut self, ctx: &egui::Context) {
-        if !self.checks.open {
+        if !self.machining.checks.open {
             return;
         }
-        let findings = check_all(self, self.checks.for_save.flatten());
+        let findings = check_all(self, self.machining.checks.for_save.flatten());
         let mut open = true;
         let mut save_anyway = false;
         dialog::tool_window(ctx, tr("Check Before Cutting"), "checks", &mut open).resizable(true).default_width(560.0).show(ctx, |ui| {
@@ -49,7 +49,7 @@ impl App {
                     .size(12.0)
                     .color(crate::ui::theme::MUTED()),
             );
-            if self.checks.for_save.is_some() {
+            if self.machining.checks.for_save.is_some() {
                 ui.add_space(6.0);
                 if ui.button(tr("Save Anyway")).clicked() {
                     save_anyway = true;
@@ -57,18 +57,18 @@ impl App {
             }
         });
         if save_anyway {
-            self.checks.open = false;
-            self.checks.accepted = true;
-            self.checks.for_save = None;
+            self.machining.checks.open = false;
+            self.machining.checks.accepted = true;
+            self.machining.checks.for_save = None;
             self.save_gcode_dialog();
-            self.checks.accepted = false;
-            self.resume.from = None;
+            self.machining.checks.accepted = false;
+            self.machining.resume.from = None;
             return;
         }
         if !open {
-            self.checks.for_save = None;
-            self.resume.from = None;
+            self.machining.checks.for_save = None;
+            self.machining.resume.from = None;
         }
-        self.checks.open = open;
+        self.machining.checks.open = open;
     }
 }

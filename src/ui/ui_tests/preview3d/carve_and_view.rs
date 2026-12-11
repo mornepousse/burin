@@ -158,7 +158,7 @@ fn going_to_the_end_of_a_big_carve_never_holds_the_window_long() {
         .collect();
     h.state_mut().work.doc.toolpaths[0].moves = std::sync::Arc::new(cut);
     h.state_mut().work.doc.toolpaths[0].visible = false;
-    h.state_mut().right = RightMode::Preview;
+    h.state_mut().machining.right = RightMode::Preview;
     h.state_mut().model3d.surface.in_background = true;
     h.state_mut().preview(vec![0]);
     h.state_mut().rush_preview();

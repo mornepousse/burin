@@ -44,7 +44,7 @@ impl App {
         if missing.is_empty() {
             self.add_template_items(template.toolpaths);
         } else {
-            self.tp_tools.template_waiting = Some(Waiting { items: template.toolpaths, missing });
+            self.machining.tp_tools.template_waiting = Some(Waiting { items: template.toolpaths, missing });
         }
         Ok(())
     }
@@ -58,7 +58,7 @@ impl App {
             return;
         }
         if self.work.doc.sheets().count() > 1 {
-            self.tp_tools.template_sheets = Some(items);
+            self.machining.tp_tools.template_sheets = Some(items);
             return;
         }
         self.add_template_items_here(items, None);
@@ -127,8 +127,8 @@ impl App {
             });
         }
         self.work.selection.toolpath = Some(self.work.doc.toolpaths.len() - 1);
-        self.right_open = true;
-        self.right = RightMode::List;
+        self.machining.right_open = true;
+        self.machining.right = RightMode::List;
         self.work.notices.status = tn!(
             count,
             "{} toolpath loaded from the template. Edit it to choose its shapes, or Recalculate.",

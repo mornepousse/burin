@@ -36,20 +36,20 @@ pub(crate) fn profile_of(m: &MachineModel) -> MachineProfile {
 
 impl App {
     pub(crate) fn open_machine_setup(&mut self) {
-        self.machines.setup = Some(MachineSetup::default());
+        self.machining.machines.setup = Some(MachineSetup::default());
     }
 
     /// Adds a machine and puts it in use.
     fn add_machine(&mut self, mut m: MachineProfile) {
         m.name = self.unused_machine_name(m.name.trim());
-        self.machines.list.push(m);
-        let i = self.machines.list.len() - 1;
-        self.machines.edit = Some(i);
+        self.machining.machines.list.push(m);
+        let i = self.machining.machines.list.len() - 1;
+        self.machining.machines.edit = Some(i);
         self.use_machine(i);
     }
 
     pub(crate) fn machine_setup_window(&mut self, ctx: &egui::Context) {
-        let Some(mut f) = self.machines.setup.take() else { return };
+        let Some(mut f) = self.machining.machines.setup.take() else { return };
         let (mut open, mut add) = (true, false);
         dialog::tool_window(ctx, tr("Set up your machine"), "machine-setup", &mut open).default_width(430.0).show(ctx, |ui| {
             ui.spacing_mut().item_spacing.y = 6.0;
@@ -67,7 +67,7 @@ impl App {
                 self.add_machine(m);
             }
         } else if open {
-            self.machines.setup = Some(f);
+            self.machining.machines.setup = Some(f);
         }
     }
 
@@ -180,14 +180,14 @@ mod tests {
     #[test]
     fn a_machine_picked_is_added_and_put_in_use() {
         let mut a = App::default();
-        a.posts.never_chosen = true;
+        a.machining.posts.never_chosen = true;
         let shapeoko = MODELS.iter().find(|m| m.model == "Shapeoko 4 XXL").expect("in the list");
         a.add_machine(profile_of(shapeoko));
         a.add_machine(profile_of(shapeoko));
-        assert_eq!(a.machines.list.len(), 2);
-        assert_ne!(a.machines.list[0].name, a.machines.list[1].name, "each a name of its own");
-        assert_eq!(a.machines.chosen, Some(1));
-        assert_eq!(a.post_name(a.posts.index), shapeoko.post);
-        assert!(!a.posts.never_chosen, "its files can be written now");
+        assert_eq!(a.machining.machines.list.len(), 2);
+        assert_ne!(a.machining.machines.list[0].name, a.machining.machines.list[1].name, "each a name of its own");
+        assert_eq!(a.machining.machines.chosen, Some(1));
+        assert_eq!(a.post_name(a.machining.posts.index), shapeoko.post);
+        assert!(!a.machining.posts.never_chosen, "its files can be written now");
     }
 }

@@ -12,10 +12,10 @@ fn time_recalculate_all_on_a_local_job() {
     for tp in &mut a.work.doc.toolpaths {
         tp.kept_moves = None;
     }
-    a.background_recalc = true;
+    a.machining.background_recalc = true;
     let started = Instant::now();
     a.recalculate_all();
-    while a.recalc.is_some() {
+    while a.machining.recalc.is_some() {
         a.poll_recalc();
         std::thread::sleep(Duration::from_millis(2));
     }

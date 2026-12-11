@@ -30,7 +30,7 @@ pub(super) fn millimetres(app: &mut App) {
     let (c, r) = ([300.0, 200.0], 80.0);
     let id = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
     app.work.selection.shapes = vec![id];
-    app.right_open = true;
+    app.machining.right_open = true;
     app.start_op(cam::toolpath::OpKind::Profile);
     app.calculate_op();
     app.work.selection.shapes = vec![id];
@@ -38,7 +38,7 @@ pub(super) fn millimetres(app: &mut App) {
     app.calculate_op();
     app.view3d = false;
     app.start_xform(app::Xform::Move);
-    app.right = RightMode::List;
+    app.machining.right = RightMode::List;
 }
 
 pub(super) fn board(app: &mut App) {
@@ -50,12 +50,12 @@ pub(super) fn board(app: &mut App) {
 
 pub(super) fn boardmaterial(app: &mut App) {
     cut_into_spoil_board(app);
-    app.right = RightMode::Material(Box::new(app.work.doc.clone()));
+    app.machining.right = RightMode::Material(Box::new(app.work.doc.clone()));
 }
 
 pub(super) fn boardalert(app: &mut App) {
     cut_into_spoil_board(app);
-    app.right = RightMode::List;
+    app.machining.right = RightMode::List;
     app.recalculate_all();
 }
 
@@ -68,9 +68,9 @@ fn cut_into_spoil_board(app: &mut App) {
     app.work.doc.job.spoil_board = 3.0;
     let id = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([300.0, 200.0], 80.0))], Prim::Free);
     app.work.selection.shapes = vec![id];
-    app.right_open = true;
+    app.machining.right_open = true;
     app.start_op(cam::toolpath::OpKind::Profile);
-    if let RightMode::Op { op, .. } = &mut app.right {
+    if let RightMode::Op { op, .. } = &mut app.machining.right {
         op.cut_depth = 16.5;
         op.tool.pass_depth = 100.0;
     }
@@ -92,8 +92,8 @@ pub(super) fn zero(app: &mut App) {
 pub(super) fn material_changed(app: &mut App) {
     app.load_sample();
     app.view3d = false;
-    app.right = RightMode::List;
-    app.stale.ask = true;
+    app.machining.right = RightMode::List;
+    app.machining.stale.ask = true;
 }
 
 pub(super) fn plates(app: &mut App) {
@@ -129,20 +129,20 @@ fn circle_cut_from_both_sides(app: &mut App) {
     app.new_file();
     app.drawing.left = LeftForm::None;
     app.work.doc.job.two_sided = true;
-    app.right_open = true;
+    app.machining.right_open = true;
     for (face, y) in [(0u8, 6.0), (1u8, 4.0)] {
         app.work.doc.active_face = face;
         let c = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([4.5, y], 2.0))], Prim::Free);
         app.work.selection.shapes = vec![c];
         app.start_op(cam::toolpath::OpKind::Profile);
-        if let RightMode::Op { op, .. } = &mut app.right {
+        if let RightMode::Op { op, .. } = &mut app.machining.right {
             op.cut_depth = app.work.doc.job.thickness * 0.55;
         }
         app.calculate_op();
     }
     app.work.doc.active_face = 0;
     app.work.selection.shapes.clear();
-    app.right = RightMode::Preview;
+    app.machining.right = RightMode::Preview;
     app.preview_all_sides();
     app.work.notices.message = None;
     app.finish_preview();
@@ -169,5 +169,5 @@ pub(super) fn nogo(app: &mut App) {
         geom::Path::closed(geom::rect([w * 0.5, -h * 0.04], w * 0.12, h * 0.1, 0.0)),
         geom::Path::closed(geom::rect([w * 1.04, h * 0.5], w * 0.1, h * 0.12, 0.0)),
     ];
-    app.no_go_open = true;
+    app.machining.no_go_open = true;
 }

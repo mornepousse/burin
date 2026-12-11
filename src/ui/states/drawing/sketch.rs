@@ -9,7 +9,7 @@ use app::LeftForm;
 pub(in crate::ui::states) fn sketch(app: &mut App) {
     app.new_file();
     app.drawing.left = LeftForm::None;
-    app.right_open = false;
+    app.machining.right_open = false;
     // Sized for the job's units, so it shows at a readable size.
     let k = if app.work.doc.job.units == crate::project::Units::Mm { 40.0 } else { 1.0 };
     let plate = app.work.doc.add_vector(

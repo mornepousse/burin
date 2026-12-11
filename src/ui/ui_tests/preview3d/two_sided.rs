@@ -21,10 +21,10 @@ fn a_two_sided_job_keeps_each_side_apart() {
     h.run();
     assert_eq!(h.state().work.selection.shapes, vec![bottom]);
     // A toolpath made now is the bottom side's, and is listed only there.
-    h.state_mut().right_open = true;
+    h.state_mut().machining.right_open = true;
     h.state_mut().start_op(crate::cam::toolpath::OpKind::Profile);
     h.state_mut().calculate_op();
-    h.state_mut().right = RightMode::List;
+    h.state_mut().machining.right = RightMode::List;
     h.run();
     assert_eq!(h.state().work.doc.toolpaths[0].face, 1);
     assert!(h.query_by_label("Toolpaths (Bottom)").is_some());
@@ -98,7 +98,7 @@ fn what_is_copied_to_the_other_face_lies_behind() {
 fn both_sides_preview_as_one_block() {
     let mut h = job_with_square([5.0, 5.0]);
     h.state_mut().work.doc.job.two_sided = true;
-    h.state_mut().right_open = true;
+    h.state_mut().machining.right_open = true;
     let t = h.state().work.doc.job.thickness;
     // A slot 0.3 deep from the top along y = 3, and one 0.3 deep from underneath at the same spot
     // (around X, y on the bottom is H - y).

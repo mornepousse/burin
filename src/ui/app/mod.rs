@@ -16,6 +16,7 @@ pub(super) use crate::ui::files::project_io::*;
 
 pub(super) use clipboard::Clipboard;
 pub(super) use drawing_board::DrawingBoard;
+pub(super) use machining::Machining;
 pub(super) use model3d::Model3d;
 pub(super) use notices::Notices;
 pub(super) use selection::Selection;
@@ -25,6 +26,7 @@ pub(super) use work::Work;
 
 mod clipboard;
 mod drawing_board;
+mod machining;
 mod model3d;
 mod notices;
 mod selection;
@@ -47,14 +49,14 @@ pub(super) struct App {
     pub shape_windows: ShapeWindows,
     /// The 3D view, shaping and sculpting, the preview of the carving.
     pub model3d: Model3d,
+    /// The toolpaths' panel, tools, machines, working toolpaths out.
+    pub machining: Machining,
     pub recent: Vec<PathBuf>,
     /// The panel sections folded away, by title.
     pub folded: Vec<String>,
     pub screen: Screen,
     pub left_tab: LeftTab,
-    pub right: RightMode,
     pub left_open: bool,
-    pub right_open: bool,
     /// The workspace showing.
     pub persona: Persona,
     /// How wide the side panels are.
@@ -69,20 +71,8 @@ pub(super) struct App {
     pub view3d: bool,
     /// Both views shown at once, and how.
     pub tiled: Option<Tiling>,
-    /// The tool list's window, and choosing a tool in it.
-    pub tool_list: ToolListState,
-    /// The post processors: the formats machine files are written in.
-    pub posts: PostsState,
-    /// The CNC machines kept on this computer.
-    pub machines: crate::ui::toolpaths::machines::MachinesState,
-    /// How machine files are written.
-    pub output: OutputState,
-    /// The toolpath list: groups folded away, names being typed, a toolpath being dropped.
-    pub tp_list: ToolpathListState,
     /// What the views show of toolpaths, the block and the model.
     pub shown: crate::ui::model::viewprefs::ShownState,
-    /// The toolpaths being worked out, while the progress bar is up.
-    pub recalc: Option<crate::ui::toolpaths::recalc::Running>,
     /// Files chosen in the web version waiting to be opened, and whether the note saying so has
     /// been shown: the browser has one thread, so it opens them on the frame after the note.
     pub web_opening: Vec<PathBuf>,
@@ -90,21 +80,9 @@ pub(super) struct App {
     pub web_opening_shown: u8,
     /// The parts being built into a SolidCraft design, in the background.
     pub solidcraft_job: Option<std::sync::mpsc::Receiver<Result<PathBuf, String>>>,
-    /// Working on one thread, as in a browser: long work waits until its progress is on screen.
-    pub one_thread: bool,
-    /// Work toolpaths out away from the window. The tests want each result at once.
-    pub background_recalc: bool,
     /// New jobs start in millimetres. The tests' numbers are written in inches, so they ask for that.
     pub metric_by_default: bool,
-    /// The toolpaths whose shapes or material have changed since they were calculated.
-    pub stale: crate::ui::toolpaths::recalc::StaleState,
     pub about_open: bool,
-    pub time_open: bool,
-    /// The no-go zones' window.
-    pub no_go_open: bool,
-    /// The windows that work on toolpaths already made: merging, copying, templates.
-    pub tp_tools: crate::ui::toolpaths::templates::ToolpathToolsState,
-    pub show_advanced: bool,
     /// Waiting for an answer about unsaved work before doing this.
     pub leave: Option<Leave>,
 
@@ -133,19 +111,11 @@ pub(super) struct App {
     /// Earlier versions kept beside each project, and the window that lists them.
     pub backup_settings: crate::ui::files::backups::Settings,
     pub backups_open: bool,
-    /// The look over the toolpaths before cutting.
-    pub checks: crate::ui::toolpaths::checks::ChecksState,
     /// What there is to say of the files just imported.
     pub import_notice: crate::ui::files::import_notice::ImportNotice,
-    /// Writing the machine file from a toolpath's cut on, after a stop.
-    pub resume: crate::ui::toolpaths::checks::ResumeState,
     pub recent_wanted: Option<PathBuf>,
     /// The picture on the first screen, once it has been shown.
     pub start_logo: Option<(bool, egui::TextureHandle)>,
-    /// The one piece the save form is for, if not all of them.
-    pub save_piece: Option<u64>,
-    /// Whether calculating a toolpath shows it in the 3D view at once.
-    pub auto_open_3d: bool,
     pub view_rect: egui::Rect,
 }
 
@@ -158,14 +128,13 @@ impl Default for App {
             shape_forms: ShapeForms::default(),
             shape_windows: ShapeWindows::default(),
             model3d: Model3d::default(),
+            machining: Machining::default(),
             leave: None,
             recent: load_recent(),
             folded: load_folded(),
             screen: Screen::Start,
             left_tab: LeftTab::Drawing,
-            right: RightMode::List,
             left_open: true,
-            right_open: false,
             // The tests see both sides at once, as most were written that way.
             persona: if cfg!(test) { Persona::Both } else { Persona::Design },
             persona_seen: (0, 0),
@@ -175,25 +144,12 @@ impl Default for App {
             thumbs: std::collections::HashMap::new(),
             view3d: false,
             tiled: None,
-            tool_list: Default::default(),
-            posts: Default::default(),
-            machines: Default::default(),
-            output: Default::default(),
-            tp_list: Default::default(),
             shown: Default::default(),
-            recalc: None,
             web_opening: Vec::new(),
             web_opening_shown: 0,
             solidcraft_job: None,
-            one_thread: crate::platform::WEB,
-            background_recalc: !cfg!(test),
             metric_by_default: !cfg!(test),
-            stale: Default::default(),
             about_open: false,
-            time_open: false,
-            no_go_open: false,
-            tp_tools: Default::default(),
-            show_advanced: true,
             keys: crate::ui::keys::load(),
             prefs: Default::default(),
             support_open: false,
@@ -208,13 +164,9 @@ impl Default for App {
             notes_open: false,
             backup_settings: crate::ui::files::backups::load_settings(),
             backups_open: false,
-            checks: Default::default(),
             import_notice: Default::default(),
-            resume: Default::default(),
             recent_wanted: None,
             start_logo: None,
-            save_piece: None,
-            auto_open_3d: true,
             view_rect: egui::Rect::NOTHING,
         }
     }

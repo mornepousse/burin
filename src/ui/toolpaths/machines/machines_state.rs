@@ -42,26 +42,26 @@ impl App {
 
     /// The machine in use, if one is.
     pub(crate) fn machine_in_use(&self) -> Option<&MachineProfile> {
-        self.machines.chosen.and_then(|i| self.machines.list.get(i))
+        self.machining.machines.chosen.and_then(|i| self.machining.machines.list.get(i))
     }
 
     /// Brings back the machines kept last time.
     pub(crate) fn restore_machines(&mut self) {
         let Some(kept) = crate::ui::settings::read_json::<Kept>("machines.json") else { return };
-        self.machines.list = kept.machines;
-        self.machines.chosen = kept.in_use.and_then(|n| self.machines.list.iter().position(|m| m.name == n));
+        self.machining.machines.list = kept.machines;
+        self.machining.machines.chosen = kept.in_use.and_then(|n| self.machining.machines.list.iter().position(|m| m.name == n));
         // The machine in use writes with its own post processor, whatever was chosen last.
         if let Some(m) = self.machine_in_use() {
             let post = m.post.clone();
             if let Some(k) = (0..self.post_count()).find(|k| self.post_name(*k) == post) {
-                self.posts.index = k;
+                self.machining.posts.index = k;
             }
         }
     }
 
     /// `name`, or with a number after it when another machine has it already.
     pub(in crate::ui::toolpaths) fn unused_machine_name(&self, name: &str) -> String {
-        let taken = |n: &str| self.machines.list.iter().any(|m| m.name == n);
+        let taken = |n: &str| self.machining.machines.list.iter().any(|m| m.name == n);
         if !taken(name) {
             return name.to_string();
         }
@@ -69,28 +69,31 @@ impl App {
     }
 
     pub(in crate::ui::toolpaths) fn remember_machines(&self) {
-        let kept = Kept { machines: self.machines.list.clone(), in_use: self.machine_in_use().map(|m| m.name.clone()) };
+        let kept = Kept { machines: self.machining.machines.list.clone(), in_use: self.machine_in_use().map(|m| m.name.clone()) };
         crate::ui::settings::write_json("machines.json", &kept);
     }
 
     /// Puts machine `i` in use: its post processor is chosen for the machine files.
     pub(crate) fn use_machine(&mut self, i: usize) {
-        let Some(m) = self.machines.list.get(i) else { return };
+        let Some(m) = self.machining.machines.list.get(i) else { return };
         let post = m.post.clone();
-        self.machines.chosen = Some(i);
-        self.machines.picking = true;
-        self.posts.never_chosen = false;
+        self.machining.machines.chosen = Some(i);
+        self.machining.machines.picking = true;
+        self.machining.posts.never_chosen = false;
         if let Some(k) = (0..self.post_count()).find(|k| self.post_name(*k) == post) {
-            self.posts.index = k;
+            self.machining.posts.index = k;
             self.remember_posts();
             if self.post_prefers_arcs() {
-                self.output.arcs = true;
+                self.machining.output.arcs = true;
             }
-            self.work.notices.status = tf!("Machine in use: {}.", self.machines.list[i].name);
+            self.work.notices.status = tf!("Machine in use: {}.", self.machining.machines.list[i].name);
         } else {
             // A post processor file that isn't loaded any more: say so rather than write with another.
-            self.work.notices.status =
-                tf!("Machine in use: {}. Its post processor {} isn't loaded: load it in Machine files.", self.machines.list[i].name, post);
+            self.work.notices.status = tf!(
+                "Machine in use: {}. Its post processor {} isn't loaded: load it in Machine files.",
+                self.machining.machines.list[i].name,
+                post
+            );
         }
         self.remember_machines();
     }

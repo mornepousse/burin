@@ -14,8 +14,8 @@ fn toolpaths_can_be_grouped() {
     third.visible = false;
     h.state_mut().work.doc.toolpaths.insert(1, third);
     h.state_mut().persona = crate::ui::app::Persona::Machining;
-    h.state_mut().right_open = true;
-    h.state_mut().right = RightMode::List;
+    h.state_mut().machining.right_open = true;
+    h.state_mut().machining.right = RightMode::List;
     h.run();
     click(&mut h, "Group the visible toolpaths");
     let names =
@@ -180,8 +180,8 @@ fn toolpaths_are_dragged_in_the_list_and_constraints_toggle() {
     third.op.name = "Drill".into();
     h.state_mut().work.doc.toolpaths.push(third);
     h.state_mut().persona = crate::ui::app::Persona::Machining;
-    h.state_mut().right_open = true;
-    h.state_mut().right = RightMode::List;
+    h.state_mut().machining.right_open = true;
+    h.state_mut().machining.right = RightMode::List;
     h.run();
     let names =
         |h: &Harness<'static, App>| h.state().work.doc.toolpaths.iter().map(|t| (t.op.name.clone(), t.group.clone())).collect::<Vec<_>>();
@@ -272,7 +272,7 @@ fn the_optimised_order_is_carved_and_timed() {
     let plain: f64 = list.iter().map(|t| h.state().toolpath_seconds(t, rapid)).sum();
     let optimised: f64 = h.state().optimized_for_output(&refs).unwrap().iter().map(|t| h.state().toolpath_seconds(t, rapid)).sum();
     assert!(optimised < plain, "{optimised} < {plain}");
-    h.state_mut().time_open = true;
+    h.state_mut().machining.time_open = true;
     h.run();
     h.get_by_label_contains("saved by the optimised groups");
     // Without optimised groups nothing is staged.
@@ -415,8 +415,8 @@ fn only_toolpaths_with_the_same_tool_make_a_group() {
     other.op.tool.name = "Wide bit".into();
     h.state_mut().work.doc.toolpaths.push(other);
     h.state_mut().persona = crate::ui::app::Persona::Machining;
-    h.state_mut().right_open = true;
-    h.state_mut().right = RightMode::List;
+    h.state_mut().machining.right_open = true;
+    h.state_mut().machining.right = RightMode::List;
     h.run();
     // The visible toolpaths use two tools: the group button is off, and grouping says why.
     assert!(!h.state().work.doc.toolpath_groups().visible_share_a_tool());

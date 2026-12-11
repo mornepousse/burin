@@ -69,8 +69,8 @@ impl App {
         });
         self.work.selection.toolpath = Some(self.work.doc.toolpaths.len() - 1);
         self.screen = Screen::Work;
-        self.right_open = true;
-        self.right = RightMode::Preview;
+        self.machining.right_open = true;
+        self.machining.right = RightMode::Preview;
         self.work.notices.status = if read.skipped.is_empty() {
             tf!("{} imported. Check its tool: Burin can't read that from the file.", name)
         } else {

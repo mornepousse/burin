@@ -43,7 +43,7 @@ impl App {
 
     /// The toolpath tab, the tools, recalculating, and how toolpaths are drawn.
     fn toolpath_list_items(&mut self, ui: &mut Ui) {
-        ui.checkbox(&mut self.right_open, tr("Show Toolpaths Tab"));
+        ui.checkbox(&mut self.machining.right_open, tr("Show Toolpaths Tab"));
         if entry(ui, "Tool Database...", true, None) {
             self.open_tool_list(None);
         }
@@ -58,7 +58,7 @@ impl App {
     fn toolpath_drawing_menu(&mut self, ui: &mut Ui) {
         ui.checkbox(&mut self.shown.toolpaths, tr("Draw 2D Previews"));
         ui.checkbox(&mut self.shown.solid_previews, tr("Make 2D Previews Solid"));
-        ui.checkbox(&mut self.auto_open_3d, tr("Auto Open 3D View"));
+        ui.checkbox(&mut self.machining.auto_open_3d, tr("Auto Open 3D View"));
         ui.checkbox(&mut self.shown.rapids, tr("Draw rapid moves"));
         ui.push_id(crate::cam::toolpath::DRAW_PLUNGES_COMMAND, |ui| {
             ui.checkbox(&mut self.shown.plunges, tr("Draw plunge moves"));
@@ -85,11 +85,11 @@ impl App {
             self.save_job_sheet_dialog(ui.ctx(), open_after);
         }
         if entry(ui, "Check Before Cutting...", true, None) {
-            self.checks.for_save = None;
-            self.checks.open = true;
+            self.machining.checks.for_save = None;
+            self.machining.checks.open = true;
         }
         if entry(ui, "Start Again From a Cut...", true, None) {
-            self.resume.open = true;
+            self.machining.resume.open = true;
         }
     }
 
@@ -118,15 +118,15 @@ impl App {
             self.open_inlay();
         }
         if entry(ui, "No-Go Zones...", true, None) {
-            self.no_go_open = true;
+            self.machining.no_go_open = true;
         }
         if entry(ui, "CNC Machines...", true, None) {
-            self.right = RightMode::Machines;
-            self.right_open = true;
+            self.machining.right = RightMode::Machines;
+            self.machining.right_open = true;
         }
         if entry(ui, "Save Toolpaths...", true, None) {
-            self.right = RightMode::Save;
-            self.right_open = true;
+            self.machining.right = RightMode::Save;
+            self.machining.right_open = true;
         }
     }
 }

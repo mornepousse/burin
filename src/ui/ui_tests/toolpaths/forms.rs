@@ -7,7 +7,7 @@ fn every_toolpath_form_opens_and_explains_what_it_needs() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().right_open = true;
+    h.state_mut().machining.right_open = true;
     h.run();
     for label in [
         "Profile toolpath",
@@ -21,13 +21,13 @@ fn every_toolpath_form_opens_and_explains_what_it_needs() {
         "3D finishing toolpath",
     ] {
         click(&mut h, label);
-        assert!(matches!(h.state().right, RightMode::Op { .. }), "{label}");
+        assert!(matches!(h.state().machining.right, RightMode::Op { .. }), "{label}");
         click(&mut h, "Calculate");
-        assert!(matches!(&h.state().right, RightMode::Op { error: Some(_), .. }), "{label} needs something first");
+        assert!(matches!(&h.state().machining.right, RightMode::Op { error: Some(_), .. }), "{label} needs something first");
         // Close appears once the left form is shut.
         h.get_all_by_label("Close").last().unwrap().click();
         h.run();
-        assert!(matches!(h.state().right, RightMode::List), "{label}");
+        assert!(matches!(h.state().machining.right, RightMode::List), "{label}");
     }
 }
 
@@ -36,13 +36,13 @@ fn texture_needs_no_selection_and_save_form_lists_it() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().right_open = true;
+    h.state_mut().machining.right_open = true;
     h.run();
     click(&mut h, "Texture toolpath");
     click(&mut h, "Calculate");
     assert_eq!(h.state().work.doc.toolpaths.len(), 1);
     assert_eq!(h.state().work.doc.toolpaths[0].op.name, "Texture 1");
-    h.state_mut().right = RightMode::Save;
+    h.state_mut().machining.right = RightMode::Save;
     h.run();
     h.get_by_label("Save the file...");
     assert!(h.state().gcode_text(None).unwrap().contains("Toolpath: Texture 1"));
@@ -114,7 +114,7 @@ fn the_selector_chooses_by_kind_and_keeps_following_the_drawing() {
     click(&mut h, "Associate with toolpath");
     h.get_all_by_label("Close").last().unwrap().click();
     h.run();
-    assert!(h.state().tp_list.selector_dialog.is_none());
+    assert!(h.state().machining.tp_list.selector_dialog.is_none());
     // A circle drawn afterwards is picked up by the next calculation.
     let later = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([7.0, 2.0], 0.2))], Prim::Free);
     h.run();
@@ -156,7 +156,7 @@ fn the_list_shows_what_kind_each_toolpath_is() {
     h.run();
     click(&mut h, "Profile toolpath");
     click(&mut h, "Calculate");
-    h.state_mut().right = RightMode::Op {
+    h.state_mut().machining.right = RightMode::Op {
         op: Box::new(crate::cam::toolpath::blank_op(
             crate::cam::toolpath::OpKind::Pocket,
             "P".into(),
@@ -171,7 +171,7 @@ fn the_list_shows_what_kind_each_toolpath_is() {
     h.run();
     click(&mut h, "Calculate");
     h.state_mut().view3d = false;
-    h.state_mut().right = RightMode::List;
+    h.state_mut().machining.right = RightMode::List;
     h.run();
     h.get_by_label("Profile cut");
     assert!(h.query_all_by_label("Pocket").count() >= 1);
@@ -185,20 +185,20 @@ fn rates_can_be_shown_per_minute_or_per_second_and_stay_per_minute_inside() {
     h.get_all_by_label("Toolpaths").last().unwrap().click();
     h.run();
     click(&mut h, "Profile toolpath");
-    h.state_mut().tp_list.edit_passes = true;
-    if let RightMode::Op { op, .. } = &mut h.state_mut().right {
+    h.state_mut().machining.tp_list.edit_passes = true;
+    if let RightMode::Op { op, .. } = &mut h.state_mut().machining.right {
         op.tool.feed = 3000.0;
     }
     h.run();
     assert!(h.get_all_by_label("mm/min").next().is_some());
     click(&mut h, "mm/s");
-    let RightMode::Op { op, .. } = &h.state().right else { panic!() };
+    let RightMode::Op { op, .. } = &h.state().machining.right else { panic!() };
     assert!(op.tool.per_second);
     assert_eq!(op.tool.feed, 3000.0, "showing it another way doesn't change it");
     assert!(h.get_all_by_value("50.0").next().is_some(), "3000 mm/min is shown as 50 mm/s");
     // The G-code's feed is still per minute.
     click(&mut h, "Calculate");
-    h.state_mut().posts.index = 1;
+    h.state_mut().machining.posts.index = 1;
     let a = h.state();
     assert!(a.work.doc.toolpaths[0].op.tool.per_second);
     let text = a.gcode_text_named(Some(0), "x").unwrap_or_default();
@@ -210,7 +210,7 @@ fn a_textures_maximums_and_stepover_can_be_sums() {
     let mut h = job_with_square([4.0, 4.0]);
     h.state_mut().work.doc.variables = vec![crate::formula::Variable { name: "grain".into(), value: 0.3 }].into();
     h.state_mut().start_op(crate::cam::toolpath::OpKind::Texture);
-    if let RightMode::Op { op, .. } = &mut h.state_mut().right {
+    if let RightMode::Op { op, .. } = &mut h.state_mut().machining.right {
         op.tex_length[1] = 0.417;
     }
     h.run();
@@ -223,7 +223,7 @@ fn a_textures_maximums_and_stepover_can_be_sums() {
     h.get_all_by_value("").find(|n| n.is_focused()).unwrap().type_text("{grain}*2");
     h.run();
     h.run();
-    let RightMode::Op { op, .. } = &h.state().right else { panic!("the toolpath form is open") };
+    let RightMode::Op { op, .. } = &h.state().machining.right else { panic!("the toolpath form is open") };
     assert!((op.tex_length[1] - 0.6).abs() < 1e-9, "worked out: {}", op.tex_length[1]);
     assert_eq!(op.formulas.texture_length, "{grain}*2");
     let mut op = op.clone();
@@ -272,7 +272,7 @@ fn the_shapes_to_cut_are_picked_from_the_toolpath_form() {
     assert_eq!(h.state().work.selection.shapes.len(), 4);
     click_at(&mut h, holes_line);
     assert_eq!(h.state().work.selection.shapes, vec![square]);
-    assert!(matches!(h.state().right, RightMode::Op { .. }), "the form stays open");
+    assert!(matches!(h.state().machining.right, RightMode::Op { .. }), "the form stays open");
     // Calculated now, the toolpath cuts the shapes picked from its form.
     click_at(&mut h, holes_line);
     h.state_mut().calculate_op();
@@ -286,7 +286,7 @@ fn a_new_vcarve_starts_with_a_carving_tool() {
     let mut h = job_with_square([5.0, 5.0]);
     h.state_mut().start_op(crate::cam::toolpath::OpKind::VCarve);
     h.run();
-    let RightMode::Op { op, .. } = &h.state().right else { panic!("the form is open") };
+    let RightMode::Op { op, .. } = &h.state().machining.right else { panic!("the form is open") };
     assert!(crate::ui::toolpaths::op_cards::vcarve_can_use(op.tool.kind), "{:?}", op.tool.kind);
 }
 
@@ -319,8 +319,8 @@ fn allowances_are_spelled_out() {
     let unit = h.state().work.doc.job.unit();
     h.state_mut().work.doc.toolpaths[1].op.allowance = 0.25;
     h.state_mut().persona = crate::ui::app::Persona::Machining;
-    h.state_mut().right_open = true;
-    h.state_mut().right = RightMode::List;
+    h.state_mut().machining.right_open = true;
+    h.state_mut().machining.right = RightMode::List;
     h.run();
     // Beside the toolpath in the list.
     h.get_by_label(&format!("+0.25 {unit}"));
@@ -379,7 +379,7 @@ fn fast_moves_go_round_no_go_zones_and_cuts_inside_are_pointed_out() {
         found.iter().map(|f| &f.text).collect::<Vec<_>>()
     );
     // The window opens from the Toolpaths menu and takes selected closed shapes.
-    h.state_mut().no_go_open = true;
+    h.state_mut().machining.no_go_open = true;
     h.state_mut().work.doc.no_go.clear();
     h.run();
     click(&mut h, "Use the selected closed shapes");
@@ -394,7 +394,7 @@ fn a_vcarve_inlay_makes_the_pocket_and_the_plug() {
     h.state_mut().open_inlay();
     h.run();
     h.get_by_label("Make the pocket and the plug");
-    let mut form = h.state().tp_tools.inlay.clone().unwrap();
+    let mut form = h.state().machining.tp_tools.inlay.clone().unwrap();
     (form.pocket_depth, form.gap, form.margin) = (0.2, 0.1, 0.4);
     h.state_mut().make_inlay(&form).unwrap();
     let t = &h.state().work.doc.toolpaths;

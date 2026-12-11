@@ -8,28 +8,28 @@ fn passes_set_in_their_window_are_the_passes_cut() {
     let thick = h.state().work.doc.job.thickness;
     profile_on(&mut h, thick);
     click(&mut h, "Change passes...");
-    assert!(h.state().tp_list.passes_dialog.is_some());
+    assert!(h.state().machining.tp_list.passes_dialog.is_some());
     // Cancel changes nothing.
-    h.state_mut().tp_list.passes_dialog.as_mut().unwrap().count = 5;
+    h.state_mut().machining.tp_list.passes_dialog.as_mut().unwrap().count = 5;
     h.run();
     click(&mut h, "Use Number");
     h.get_all_by_label("Cancel").last().unwrap().click();
     h.run();
-    let RightMode::Op { op, .. } = &h.state().right else { panic!() };
+    let RightMode::Op { op, .. } = &h.state().machining.right else { panic!() };
     assert!(op.passes.is_empty());
     // OK keeps them, with one taken out.
     click(&mut h, "Change passes...");
-    h.state_mut().tp_list.passes_dialog.as_mut().unwrap().count = 5;
+    h.state_mut().machining.tp_list.passes_dialog.as_mut().unwrap().count = 5;
     h.run();
     click(&mut h, "Use Number");
-    assert_eq!(h.state().tp_list.passes_dialog.as_ref().unwrap().list.len(), 5);
+    assert_eq!(h.state().machining.tp_list.passes_dialog.as_ref().unwrap().list.len(), 5);
     h.get_all_by_label("Delete").last().unwrap().click();
     h.run();
-    assert_eq!(h.state().tp_list.passes_dialog.as_ref().unwrap().list.len(), 4);
+    assert_eq!(h.state().machining.tp_list.passes_dialog.as_ref().unwrap().list.len(), 4);
     h.get_all_by_label("OK").last().unwrap().click();
     h.run();
-    assert!(h.state().tp_list.passes_dialog.is_none());
-    let RightMode::Op { op, .. } = &h.state().right else { panic!() };
+    assert!(h.state().machining.tp_list.passes_dialog.is_none());
+    let RightMode::Op { op, .. } = &h.state().machining.right else { panic!() };
     assert_eq!(op.passes.len(), 4);
     assert!((op.passes[0] - thick * 2.0 / 5.0).abs() < 1e-9, "the first was taken out: {:?}", op.passes);
     click(&mut h, "Calculate");
@@ -45,10 +45,10 @@ fn the_last_pass_cannot_be_removed_and_clearing_leaves_one() {
     profile_on(&mut h, thick);
     click(&mut h, "Change passes...");
     click(&mut h, "Clear All Passes");
-    assert_eq!(h.state().tp_list.passes_dialog.as_ref().unwrap().list, [thick]);
+    assert_eq!(h.state().machining.tp_list.passes_dialog.as_ref().unwrap().list, [thick]);
     h.get_all_by_label("Delete").last().unwrap().click();
     h.run();
-    assert_eq!(h.state().tp_list.passes_dialog.as_ref().unwrap().list, [thick], "the full depth stays");
+    assert_eq!(h.state().machining.tp_list.passes_dialog.as_ref().unwrap().list, [thick], "the full depth stays");
 }
 
 #[test]
@@ -57,7 +57,7 @@ fn every_tab_of_the_profile_form_changes_the_cut() {
     h.get_all_by_label("Toolpaths").last().unwrap().click();
     h.run();
     click(&mut h, "Profile toolpath");
-    h.state_mut().show_advanced = true;
+    h.state_mut().machining.show_advanced = true;
     h.run();
     click(&mut h, "Ramp down instead of plunging");
     click(&mut h, "Zig Zag");
@@ -85,7 +85,7 @@ fn every_tab_of_the_profile_form_changes_the_cut() {
     }
     click(&mut h, "Corners");
     click(&mut h, "Sharp external corners");
-    let RightMode::Op { op, .. } = &h.state().right else { panic!() };
+    let RightMode::Op { op, .. } = &h.state().machining.right else { panic!() };
     assert_eq!(op.ramp_kind, RampKind::ZigZag);
     assert!(op.ramp && op.lead && op.lead_circular && op.lead_out && op.sharp_corners);
     assert!(op.order_choices.unwrap().shortest);
@@ -102,7 +102,7 @@ fn changing_where_a_toolpath_starts_moves_its_first_cut() {
     h.get_all_by_label("Toolpaths").last().unwrap().click();
     h.run();
     click(&mut h, "Profile toolpath");
-    h.state_mut().show_advanced = true;
+    h.state_mut().machining.show_advanced = true;
     h.run();
     click(&mut h, "Start point");
     click(&mut h, "Near a point");
@@ -145,16 +145,16 @@ fn a_tab_is_as_long_in_the_carve_as_was_asked() {
 #[test]
 fn tabs_are_put_on_taken_off_and_slid_by_hand() {
     let (mut h, _) = profile_of_square();
-    h.state_mut().show_advanced = true;
+    h.state_mut().machining.show_advanced = true;
     h.state_mut().edit_toolpath();
     h.run();
-    if let RightMode::Op { op, .. } = &mut h.state_mut().right {
+    if let RightMode::Op { op, .. } = &mut h.state_mut().machining.right {
         op.tabs = true;
         op.tab_count = 2;
     }
     h.run();
     click(&mut h, "Place by hand");
-    let spots = |h: &Harness<'static, App>| match &h.state().right {
+    let spots = |h: &Harness<'static, App>| match &h.state().machining.right {
         RightMode::Op { op, .. } => (op.tab_spots.clone(), op.paths.clone()),
         _ => panic!("the form is open"),
     };
@@ -199,7 +199,7 @@ fn tabs_put_on_a_shape_follow_it_when_it_moves() {
     h.get_by_label("Recalculate all toolpaths").click();
     h.run();
     for _ in 0..200 {
-        if h.state().recalc.is_none() {
+        if h.state().machining.recalc.is_none() {
             break;
         }
         std::thread::sleep(std::time::Duration::from_millis(5));

@@ -29,10 +29,10 @@ fn toolpaths_worked_out_side_by_side_are_the_same_as_one_after_another() {
     for tp in &mut a.work.doc.toolpaths {
         tp.moves = Arc::new(Vec::new());
     }
-    a.background_recalc = true;
+    a.machining.background_recalc = true;
     a.recalculate_all();
     let started = Instant::now();
-    while a.recalc.is_some() {
+    while a.machining.recalc.is_some() {
         assert!(started.elapsed() < Duration::from_secs(120), "never finished");
         a.poll_recalc();
         std::thread::sleep(Duration::from_millis(5));

@@ -28,12 +28,12 @@ impl App {
 
     /// Asks before calculating a cut deeper than the material.
     pub(crate) fn confirm_depth_then_calculate(&mut self) {
-        let RightMode::Op { op, .. } = &self.right else { return };
+        let RightMode::Op { op, .. } = &self.machining.right else { return };
         let deepest = toolpath::deepest_cut_in(op, self.work.doc.job.thickness);
         // With nothing to cut there is only the form's own message to give.
         let has_shapes = op.selector.is_some() || !self.work.selection.shapes.is_empty() || !op.paths.is_empty() || op.kind.uses_model();
         if has_shapes && deepest > self.work.doc.job.deepest_allowed() + crate::geom::SAME {
-            self.tp_list.through_warning = Some(deepest);
+            self.machining.tp_list.through_warning = Some(deepest);
         } else {
             self.calculate_from_form();
         }
@@ -108,7 +108,7 @@ impl App {
     }
 
     fn through_window(&mut self, ctx: &egui::Context) {
-        let Some(deepest) = self.tp_list.through_warning else { return };
+        let Some(deepest) = self.machining.tp_list.through_warning else { return };
         let (unit, thick, board, allowed) =
             (self.work.doc.job.unit(), self.work.doc.job.thickness, self.work.doc.job.spoil_board, self.work.doc.job.deepest_allowed());
         let mut answer = None;
@@ -146,10 +146,10 @@ impl App {
         });
         match answer {
             Some(true) => {
-                self.tp_list.through_warning = None;
+                self.machining.tp_list.through_warning = None;
                 self.calculate_from_form();
             }
-            Some(false) => self.tp_list.through_warning = None,
+            Some(false) => self.machining.tp_list.through_warning = None,
             None => {}
         }
     }

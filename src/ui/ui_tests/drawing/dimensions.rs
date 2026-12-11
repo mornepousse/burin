@@ -281,8 +281,8 @@ fn dimension_box_rules_and_sheet_lines() {
     h.state_mut().add_sheet();
     h.state_mut().rename_sheet(1, "Walnut");
     h.state_mut().persona = crate::ui::app::Persona::Machining;
-    h.state_mut().right_open = true;
-    h.state_mut().right = RightMode::List;
+    h.state_mut().machining.right_open = true;
+    h.state_mut().machining.right = RightMode::List;
     h.run();
     // The list's lines say "Show this sheet and its toolpaths" when pointed at; the first shows it.
     assert!(h.get_all_by_label("Walnut").count() >= 2, "a line in the list besides the tab");

@@ -50,13 +50,13 @@ impl App {
         ui.scope_builder(egui::UiBuilder::new().max_rect(bar), |ui| {
             action = op_bar(ui, bar, error.as_deref());
         });
-        if matches!(self.right, RightMode::Op { .. }) {
+        if matches!(self.machining.right, RightMode::Op { .. }) {
             error = if action == 0 { error } else { None };
-            self.right = RightMode::Op { op: Box::new(op), editing, tab, error };
+            self.machining.right = RightMode::Op { op: Box::new(op), editing, tab, error };
         }
         match action {
             1 => self.confirm_depth_then_calculate(),
-            2 => self.right = RightMode::List,
+            2 => self.machining.right = RightMode::List,
             _ => {}
         }
     }
@@ -64,7 +64,7 @@ impl App {
     /// The tool just picked in the tool list goes where it was asked for: the toolpath's own tool,
     /// its clearing tool, or one more smaller clearing tool.
     fn take_picked_tool(&mut self, op: &mut Op) {
-        if let Some((target, mut tool)) = self.tool_list.picked.take() {
+        if let Some((target, mut tool)) = self.machining.tool_list.picked.take() {
             // The tool's own rates for the material being cut, when it has some.
             if let Some(m) = self.work.doc.cut_material.as_deref().and_then(crate::cam::rates::Material::from_key) {
                 crate::cam::rates::use_for(&mut tool, m, self.machine_in_use().map(|x| x.name.as_str()));
@@ -238,7 +238,7 @@ impl App {
                 },
             );
             if matches!(op.kind, OpKind::Profile | OpKind::Pocket) {
-                ui.checkbox(&mut self.show_advanced, crate::i18n::tr("Show every option"));
+                ui.checkbox(&mut self.machining.show_advanced, crate::i18n::tr("Show every option"));
             }
             let m = self.work.doc.machine;
             ui.add(

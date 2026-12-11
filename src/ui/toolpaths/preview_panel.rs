@@ -33,7 +33,7 @@ impl App {
             ui.horizontal(|ui| {
                 ui.add_space((ui.available_width() - 80.0).max(0.0));
                 if wide(ui, tr("Close"), 74.0).clicked() {
-                    self.right = RightMode::List;
+                    self.machining.right = RightMode::List;
                 }
             });
         });

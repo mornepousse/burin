@@ -96,13 +96,13 @@ impl App {
         let names = tasks.first().map_or(String::new(), |(_, op)| op.name.clone());
         let bench = Bench { machine, job, model, send, stopped };
         // In a browser one toolpath each frame; on a computer several at once.
-        let step = if self.one_thread {
+        let step = if self.machining.one_thread {
             Some(one_each_frame(tasks, bench))
         } else {
             side_by_side(tasks, bench, total);
             None
         };
-        self.recalc = Some(Running {
+        self.machining.recalc = Some(Running {
             total,
             results: Vec::with_capacity(total),
             current: names,
@@ -118,7 +118,7 @@ impl App {
 
     /// Takes in what has been finished since the last frame.
     pub(crate) fn poll_recalc(&mut self) {
-        let Some(running) = &mut self.recalc else { return };
+        let Some(running) = &mut self.machining.recalc else { return };
         // In a browser: the next toolpath, once the bar is on the screen. With none left, the
         // work (and what it sends with) goes, and the results are taken in below.
         if running.shown >= 2 {
@@ -137,7 +137,7 @@ impl App {
                     let results = std::mem::take(&mut running.results);
                     let finish = running.finish.take();
                     let cut_short = results.len() < running.total;
-                    self.recalc = None;
+                    self.machining.recalc = None;
                     if let Some(finish) = finish {
                         self.finish_tasks(results, finish, cut_short);
                     }
@@ -148,7 +148,7 @@ impl App {
     }
 
     fn stop_recalc(&mut self) {
-        let Some(mut running) = self.recalc.take() else { return };
+        let Some(mut running) = self.machining.recalc.take() else { return };
         let results = std::mem::take(&mut running.results);
         if let Some(finish) = running.finish.take() {
             self.finish_tasks(results, finish, true);
@@ -157,12 +157,12 @@ impl App {
 
     /// The bar, over a program that can't be touched until it is done or stopped.
     pub(crate) fn recalc_window(&mut self, ctx: &egui::Context) {
-        let Some(running) = &mut self.recalc else { return };
+        let Some(running) = &mut self.machining.recalc else { return };
         ctx.request_repaint_after(Duration::from_millis(40));
         // Even before the bar shows, clicks must not reach what is being worked on. In a browser
         // it shows at once: the work waits for it.
         let waited = running.started.elapsed();
-        if waited < SHOW_AFTER && !self.one_thread {
+        if waited < SHOW_AFTER && !self.machining.one_thread {
             egui::Modal::new(Id::NULL.with("recalc-wait")).backdrop_color(Color32::TRANSPARENT).frame(egui::Frame::NONE).show(ctx, |ui| {
                 ui.allocate_space(vec2(1.0, 1.0));
             });

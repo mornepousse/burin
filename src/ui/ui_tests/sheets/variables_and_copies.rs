@@ -7,7 +7,7 @@ fn a_depth_typed_as_a_sum_follows_the_document_variables() {
     let mut h = job_with_square([4.0, 4.0]);
     h.state_mut().work.doc.variables = vec![crate::formula::Variable { name: "depth".into(), value: 0.4 }].into();
     h.state_mut().start_op(crate::cam::toolpath::OpKind::Profile);
-    if let RightMode::Op { op, .. } = &mut h.state_mut().right {
+    if let RightMode::Op { op, .. } = &mut h.state_mut().machining.right {
         op.cut_depth = 0.371;
     }
     h.run();
@@ -20,7 +20,7 @@ fn a_depth_typed_as_a_sum_follows_the_document_variables() {
     h.get_all_by_value("").find(|n| n.is_focused()).unwrap().type_text("{depth}/2");
     h.run();
     h.run();
-    let RightMode::Op { op, .. } = &h.state().right else { panic!("the toolpath form is open") };
+    let RightMode::Op { op, .. } = &h.state().machining.right else { panic!("the toolpath form is open") };
     assert!((op.cut_depth - 0.2).abs() < 1e-9, "worked out: {}", op.cut_depth);
     assert_eq!(op.formulas.cut_depth, "{depth}/2", "the sum is kept");
     h.state_mut().calculate_op();

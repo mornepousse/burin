@@ -49,31 +49,33 @@ impl App {
     /// How many entries the machine file list has: the formats written by Burin's own code, the
     /// files the person loaded, then the post processor files that come with Burin.
     pub(super) fn post_count(&self) -> usize {
-        toolpath::POSTS.len() + self.posts.loaded.len() + crate::cam::postp::library::library().len()
+        toolpath::POSTS.len() + self.machining.posts.loaded.len() + crate::cam::postp::library::library().len()
     }
 
     /// The post processor file behind entry `i`: one the person loaded or one that comes with
     /// Burin. None for the formats written by Burin's own code.
     pub(super) fn post_def(&self, i: usize) -> Option<&crate::cam::postp::PostDef> {
         let k = i.checked_sub(toolpath::POSTS.len())?;
-        self.posts.loaded.get(k).or_else(|| crate::cam::postp::library::library().get(k - self.posts.loaded.len()))
+        self.machining.posts.loaded.get(k).or_else(|| crate::cam::postp::library::library().get(k - self.machining.posts.loaded.len()))
     }
 
     /// Whether the chosen entry writes LinuxCNC's corner tolerance (`G64 P`): the plain G-code
     /// Burin writes itself, or a post processor file with the `[G64]` field.
     pub(super) fn post_takes_blend(&self) -> bool {
-        toolpath::post_takes_blend(self.posts.index)
-            || self.post_def(self.posts.index).is_some_and(|d| d.blocks.values().flatten().any(|l| l.to_uppercase().contains("[G64]")))
+        toolpath::post_takes_blend(self.machining.posts.index)
+            || self
+                .post_def(self.machining.posts.index)
+                .is_some_and(|d| d.blocks.values().flatten().any(|l| l.to_uppercase().contains("[G64]")))
     }
 
     /// Whether the chosen entry's files use arcs unless the person turns them off.
     pub(super) fn post_prefers_arcs(&self) -> bool {
-        self.post_def(self.posts.index).is_some_and(|d| d.arcs_at_first)
+        self.post_def(self.machining.posts.index).is_some_and(|d| d.arcs_at_first)
     }
 
     /// A machine file's text as the bytes the chosen entry is saved in.
     pub(super) fn machine_file_bytes(&self, text: String) -> Vec<u8> {
-        match self.post_def(self.posts.index) {
+        match self.post_def(self.machining.posts.index) {
             Some(def) => def.file_bytes(text),
             None => text.into_bytes(),
         }
@@ -81,14 +83,14 @@ impl App {
 
     /// Whether entry `i` is a file the person loaded (and so can take out of the list).
     pub(super) fn is_loaded_post(&self, i: usize) -> bool {
-        i.checked_sub(toolpath::POSTS.len()).is_some_and(|k| k < self.posts.loaded.len())
+        i.checked_sub(toolpath::POSTS.len()).is_some_and(|k| k < self.machining.posts.loaded.len())
     }
 
     /// The entries in the order the list shows them: Burin's own formats, those that come with it
     /// as files, then the person's.
     pub(super) fn post_order(&self) -> Vec<usize> {
         let own = toolpath::POSTS.len();
-        let loaded = own..own + self.posts.loaded.len();
+        let loaded = own..own + self.machining.posts.loaded.len();
         (0..own).chain(loaded.end..self.post_count()).chain(loaded).collect()
     }
 
@@ -97,12 +99,12 @@ impl App {
         let mut added = 0;
         let mut failed = Vec::new();
         for file in files {
-            if self.posts.loaded.iter().any(|p| p.source.as_ref() == Some(&file)) {
+            if self.machining.posts.loaded.iter().any(|p| p.source.as_ref() == Some(&file)) {
                 continue;
             }
             match crate::cam::postp::PostDef::load(&file) {
                 Ok(def) => {
-                    self.posts.loaded.push(def);
+                    self.machining.posts.loaded.push(def);
                     added += 1;
                 }
                 Err(e) => failed.push(format!(
@@ -133,10 +135,10 @@ impl App {
     }
 
     pub(super) fn remove_selected_post(&mut self) {
-        if let Some(k) = self.posts.index.checked_sub(toolpath::POSTS.len()) {
-            if k < self.posts.loaded.len() {
-                self.posts.loaded.remove(k);
-                self.posts.index = 0;
+        if let Some(k) = self.machining.posts.index.checked_sub(toolpath::POSTS.len()) {
+            if k < self.machining.posts.loaded.len() {
+                self.machining.posts.loaded.remove(k);
+                self.machining.posts.index = 0;
                 self.remember_posts();
             }
         }
@@ -144,43 +146,43 @@ impl App {
 
     /// Puts the chosen post processor first among the recent ones.
     pub(super) fn note_recent_post(&mut self) {
-        let name = self.post_name(self.posts.index);
-        self.posts.recent.retain(|n| *n != name);
-        self.posts.recent.insert(0, name);
-        self.posts.recent.truncate(5);
-        crate::ui::settings::write("recent-posts.txt", self.posts.recent.join("\n"));
+        let name = self.post_name(self.machining.posts.index);
+        self.machining.posts.recent.retain(|n| *n != name);
+        self.machining.posts.recent.insert(0, name);
+        self.machining.posts.recent.truncate(5);
+        crate::ui::settings::write("recent-posts.txt", self.machining.posts.recent.join("\n"));
     }
 
     /// The recent post processors still in the list: their places in it.
     pub(super) fn recent_post_places(&self) -> Vec<usize> {
-        self.posts.recent.iter().filter_map(|n| (0..self.post_count()).find(|i| self.post_name(*i) == *n)).collect()
+        self.machining.posts.recent.iter().filter_map(|n| (0..self.post_count()).find(|i| self.post_name(*i) == *n)).collect()
     }
 
     /// Keeps the list for next time: the chosen name first, then the files.
     pub(super) fn remember_posts(&self) {
-        let mut lines = vec![self.post_name(self.posts.index)];
-        lines.extend(self.posts.loaded.iter().filter_map(|p| p.source.as_ref()).map(|p| p.display().to_string()));
+        let mut lines = vec![self.post_name(self.machining.posts.index)];
+        lines.extend(self.machining.posts.loaded.iter().filter_map(|p| p.source.as_ref()).map(|p| p.display().to_string()));
         crate::ui::settings::write("post-processors.txt", lines.join("\n"));
     }
 
     /// Brings back the files loaded last time. Ones that have gone are skipped quietly.
     pub(super) fn restore_posts(&mut self) {
         if let Some(recent) = crate::ui::settings::read("recent-posts.txt") {
-            self.posts.recent = recent.lines().filter(|l| !l.is_empty()).take(5).map(str::to_string).collect();
-            self.posts.never_chosen &= self.posts.recent.is_empty();
+            self.machining.posts.recent = recent.lines().filter(|l| !l.is_empty()).take(5).map(str::to_string).collect();
+            self.machining.posts.never_chosen &= self.machining.posts.recent.is_empty();
         }
         let Some(text) = crate::ui::settings::read("post-processors.txt") else { return };
         let mut lines = text.lines();
         let chosen = lines.next().unwrap_or_default().to_string();
         for line in lines {
             if let Ok(def) = crate::cam::postp::PostDef::load(std::path::Path::new(line)) {
-                self.posts.loaded.push(def);
+                self.machining.posts.loaded.push(def);
             }
         }
         if let Some(i) = (0..self.post_count()).find(|i| self.post_name(*i) == chosen) {
-            self.posts.index = i;
-            self.output.arcs = self.post_prefers_arcs();
-            self.posts.never_chosen = false;
+            self.machining.posts.index = i;
+            self.machining.output.arcs = self.post_prefers_arcs();
+            self.machining.posts.never_chosen = false;
         }
     }
 }

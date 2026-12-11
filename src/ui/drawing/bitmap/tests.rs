@@ -207,12 +207,12 @@ fn a_placed_picture_is_carved_as_grooves_deepest_where_it_is_darkest() {
     a.import_bitmap(&file).unwrap();
     a.work.doc.bitmaps[0].width = a.work.doc.job.width / 3.0;
     a.start_op(OpKind::Photo);
-    let RightMode::Op { op, .. } = &a.right else { panic!("the form opens") };
+    let RightMode::Op { op, .. } = &a.machining.right else { panic!("the form opens") };
     let src = op.photo.clone().expect("the placed picture is taken");
     assert_eq!(op.tool.kind, crate::model3d::relief::ToolKind::VBit);
     assert!((src.size[1] / src.size[0] - 0.75).abs() < 1e-9, "its own proportions");
     a.calculate_op();
-    assert_eq!(a.work.doc.toolpaths.len(), 1, "{:?}", a.right);
+    assert_eq!(a.work.doc.toolpaths.len(), 1, "{:?}", a.machining.right);
     let tp = &a.work.doc.toolpaths[0];
     let cuts: Vec<_> = tp.moves.iter().filter(|m| !m.rapid).collect();
     assert!(cuts.len() > 100);
@@ -261,12 +261,12 @@ fn the_3d_model_is_carved_as_a_drawing_and_follows_the_model() {
     dome(&mut a, w / 4.0);
     assert!(!a.work.doc.components.is_empty());
     a.start_op(OpKind::Photo);
-    let RightMode::Op { op, .. } = &mut a.right else { panic!("the form opens") };
+    let RightMode::Op { op, .. } = &mut a.machining.right else { panic!("the form opens") };
     let photo = op.photo.as_mut().expect("the model is taken");
     assert!(photo.from_model);
     photo.sketch = true;
     a.calculate_op();
-    assert_eq!(a.work.doc.toolpaths.len(), 1, "{:?}", a.right);
+    assert_eq!(a.work.doc.toolpaths.len(), 1, "{:?}", a.machining.right);
     let reach = |a: &App| a.work.doc.toolpaths[0].moves.iter().filter(|m| !m.rapid).map(|m| m.p[0]).fold(0.0, f64::max);
     assert!(reach(&a) < w / 2.0, "only where the shape is: {}", reach(&a));
     let Some(c) = a.work.doc.components.last_mut() else { unreachable!() };
@@ -284,7 +284,7 @@ fn a_photo_carve_without_a_v_bit_or_a_picture_says_what_it_needs() {
     a.start_op(OpKind::Photo);
     a.calculate_op();
     assert!(a.work.doc.toolpaths.is_empty());
-    assert!(matches!(&a.right, RightMode::Op { error: Some(e), .. } if e.contains("picture")), "{:?}", a.right);
+    assert!(matches!(&a.machining.right, RightMode::Op { error: Some(e), .. } if e.contains("picture")), "{:?}", a.machining.right);
 }
 
 #[test]

@@ -7,10 +7,10 @@ fn material_setup_cancel_restores_values() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().right_open = true;
+    h.state_mut().machining.right_open = true;
     h.run();
     click(&mut h, "Set ...");
-    assert!(matches!(h.state().right, RightMode::Material(_)));
+    assert!(matches!(h.state().machining.right, RightMode::Material(_)));
     h.state_mut().work.doc.job.thickness = 2.0;
     h.run();
     click(&mut h, "Cancel");
@@ -143,7 +143,7 @@ fn time_a_frame_with_a_big_drawing() {
     time(&mut h, "toolpath form");
     // Its toolpath for a few of them.
     h.state_mut().work.selection.shapes.truncate(100);
-    if let RightMode::Op { op, .. } = &mut h.state_mut().right {
+    if let RightMode::Op { op, .. } = &mut h.state_mut().machining.right {
         op.tool.dia = 0.05;
         op.stepover = 0.02;
     }

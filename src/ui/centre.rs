@@ -316,10 +316,10 @@ impl App {
         self.recalc_window(&ctx);
         self.no_go_window(&ctx);
         self.inlay_window(&ctx);
-        if self.tool_list.open {
+        if self.machining.tool_list.open {
             self.tool_list(&ctx);
         }
-        if self.time_open {
+        if self.machining.time_open {
             self.machining_time_window(&ctx);
         }
         if self.about_open {
@@ -355,7 +355,7 @@ impl App {
                 None => ui.label(RichText::new(crate::i18n::tr("An estimate: cutting and lifting count double, and fast moves go at 100 mm/s. For your machine's own speeds and acceleration, choose it in CNC machines.")).size(11.5)),
             };
         });
-        self.time_open = open;
+        self.machining.time_open = open;
     }
 
     /// The version, how the 3D view is drawn, the licence and where Burin lives.

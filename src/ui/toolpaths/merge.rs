@@ -33,7 +33,7 @@ pub(crate) struct MergeForm {
 
 impl App {
     pub(crate) fn open_merge_form(&mut self) {
-        self.tp_tools.merge = Some(MergeForm { name: self.work.doc.toolpaths.next_merged_name(), problem: None });
+        self.machining.tp_tools.merge = Some(MergeForm { name: self.work.doc.toolpaths.next_merged_name(), problem: None });
     }
 
     /// Makes the merged toolpath, or says why it can't.
@@ -87,7 +87,7 @@ impl App {
 
     /// The cuts of the chosen toolpaths joined in the order the form asks for.
     fn merged_moves_of(&self, chosen: &[usize], metric: bool) -> Arc<Vec<toolpath::Move>> {
-        let c = self.tp_tools.merge_choices;
+        let c = self.machining.tp_tools.merge_choices;
         let choices = OrderChoices {
             selection: false,
             left_to_right: c.left_to_right,
@@ -120,7 +120,7 @@ impl App {
     }
 
     pub(crate) fn merge_window(&mut self, ctx: &egui::Context) {
-        let Some(mut form) = self.tp_tools.merge.take() else { return };
+        let Some(mut form) = self.machining.tp_tools.merge.take() else { return };
         let mut open = true;
         let mut merge = false;
         let rates = self.work.doc.toolpaths.merge_rates_differ(self.work.doc.side());
@@ -131,7 +131,7 @@ impl App {
             });
             ui.add_space(6.0);
             ui.label(RichText::new(tr("Cutting order")).strong());
-            let c = &mut self.tp_tools.merge_choices;
+            let c = &mut self.machining.tp_tools.merge_choices;
             ui.checkbox(&mut c.left_to_right, tr("Left to Right"));
             ui.checkbox(&mut c.bottom_to_top, tr("Bottom to Top"));
             ui.checkbox(&mut c.grid, tr("Grid"));
@@ -176,7 +176,7 @@ impl App {
             }
         }
         if open {
-            self.tp_tools.merge = Some(form);
+            self.machining.tp_tools.merge = Some(form);
         }
     }
 }

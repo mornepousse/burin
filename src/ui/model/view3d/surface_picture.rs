@@ -39,7 +39,7 @@ pub(super) fn key_light(cam: &Camera, follows_viewer: bool) -> [f32; 3] {
 impl App {
     /// Wood in the carve preview; the job's own appearance while modelling.
     pub(super) fn shown_material(&self) -> Option<usize> {
-        if self.model3d.carve.sim.is_some() || matches!(self.right, crate::ui::app::RightMode::Preview) {
+        if self.model3d.carve.sim.is_some() || matches!(self.machining.right, crate::ui::app::RightMode::Preview) {
             self.work.doc.job.preview_material
         } else {
             self.work.doc.job.material

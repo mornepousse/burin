@@ -16,9 +16,9 @@ impl App {
                 op.photo = Some(self.photo_of_model());
             }
         }
-        self.tp_list.placing_tabs = false;
-        self.right = RightMode::Op { op: Box::new(op), editing: None, tab: 0, error: None };
-        self.right_open = true;
+        self.machining.tp_list.placing_tabs = false;
+        self.machining.right = RightMode::Op { op: Box::new(op), editing: None, tab: 0, error: None };
+        self.machining.right_open = true;
     }
 
     pub(crate) fn edit_toolpath(&mut self) {
@@ -52,9 +52,9 @@ impl App {
             }
             self.work.selection.shapes = chosen;
         }
-        self.tp_list.placing_tabs = false;
-        self.right = RightMode::Op { op: Box::new(op), editing: Some(i), tab: 0, error: None };
-        self.right_open = true;
+        self.machining.tp_list.placing_tabs = false;
+        self.machining.right = RightMode::Op { op: Box::new(op), editing: Some(i), tab: 0, error: None };
+        self.machining.right_open = true;
     }
 
     /// Calculates at once, for what has more to do right after it.
@@ -64,15 +64,15 @@ impl App {
 
     /// The form's Calculate button, with the progress bar when it takes a while.
     pub(crate) fn calculate_from_form(&mut self) {
-        self.start_calculate(self.background_recalc);
+        self.start_calculate(self.machining.background_recalc);
     }
 
     fn start_calculate(&mut self, background: bool) {
-        if self.recalc.is_some() {
+        if self.machining.recalc.is_some() {
             return;
         }
         self.refresh_model();
-        let RightMode::Op { op, editing, tab, .. } = &self.right else { return };
+        let RightMode::Op { op, editing, tab, .. } = &self.machining.right else { return };
         let (mut op, editing, tab) = (op.clone(), *editing, *tab);
         // Shapes chosen by filter are chosen afresh.
         if let Some(filter) = op.selector.clone() {
@@ -100,8 +100,8 @@ impl App {
         self.checkpoint();
         let side = self.work.doc.side();
         self.work.selection.toolpath = Some(self.work.doc.toolpaths.keep_calculated(results, editing, side));
-        self.right = RightMode::Preview;
-        self.view3d = self.auto_open_3d;
+        self.machining.right = RightMode::Preview;
+        self.view3d = self.machining.auto_open_3d;
         self.work.notices.status = crate::i18n::tr("Ready").into();
     }
 
@@ -111,10 +111,10 @@ impl App {
 
     /// `warn` tells of toolpaths that go through the material; opening a file doesn't need that yet.
     pub(crate) fn recalculate(&mut self, warn: bool) {
-        if self.recalc.is_some() {
+        if self.machining.recalc.is_some() {
             return;
         }
-        self.stale.all = false;
+        self.machining.stale.all = false;
         self.refresh_model();
         let mut tasks = self.work.doc.follow_tasks();
         let (mut unchanged, mut no_shapes) = (0, 0);
@@ -154,7 +154,11 @@ impl App {
             return;
         }
         let queued = tasks.iter().map(|(_, op)| op.name.clone()).collect();
-        self.run_tasks(tasks, crate::ui::toolpaths::recalc::Finish::All { unchanged, no_shapes, warn, queued }, self.background_recalc);
+        self.run_tasks(
+            tasks,
+            crate::ui::toolpaths::recalc::Finish::All { unchanged, no_shapes, warn, queued },
+            self.machining.background_recalc,
+        );
     }
 
     pub(super) fn duplicate_toolpath(&mut self) {
@@ -183,7 +187,7 @@ impl App {
             return;
         }
         if changed {
-            self.stale.ask = true;
+            self.machining.stale.ask = true;
         } else {
             let all: Vec<usize> = (0..self.work.doc.toolpaths.len()).collect();
             self.warn_if_too_deep(&all);
@@ -192,7 +196,7 @@ impl App {
 
     /// Why this machine file must not be written: it would cut something other than what's on screen.
     pub(crate) fn output_problem(&mut self, only: Option<usize>) -> Option<String> {
-        if self.stale.all {
+        if self.machining.stale.all {
             return Some(
                 crate::i18n::tr("The material's settings have changed since the toolpaths were calculated.\n\nUse Recalculate, then save.")
                     .into(),
@@ -234,7 +238,7 @@ impl App {
 
     /// When the post processor can't change tool and these need more than one.
     pub(crate) fn tool_change_problem(&self, tools: &[&toolpath::Tool]) -> Option<String> {
-        let def = self.post_def(self.posts.index)?;
+        let def = self.post_def(self.machining.posts.index)?;
         if def.can_change_tool() {
             return None;
         }
@@ -267,7 +271,7 @@ impl App {
             .map(|(_, t)| t)
             .collect();
         // Starting again after a stop: the toolpaths before go, and that one starts from its cut.
-        if let Some((from, cut)) = self.resume.from {
+        if let Some((from, cut)) = self.machining.resume.from {
             let started = self.work.doc.toolpaths.get(from).map(|t| {
                 let mut t = t.clone();
                 t.moves = Arc::new(toolpath::moves_from_cut(&t.moves, cut, self.work.doc.machine_on_job(), t.op.tool.metric));

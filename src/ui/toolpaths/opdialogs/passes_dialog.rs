@@ -43,7 +43,7 @@ impl App {
         let list = toolpath::pass_list(op);
         let count = list.len();
         let depth = list.first().copied().unwrap_or(op.cut_depth);
-        self.tp_list.passes_dialog = Some(PassesDialog {
+        self.machining.tp_list.passes_dialog = Some(PassesDialog {
             list,
             selected: 0,
             depth,
@@ -55,9 +55,9 @@ impl App {
     }
 
     pub(super) fn passes_window(&mut self, ctx: &egui::Context) {
-        let Some(mut d) = self.tp_list.passes_dialog.clone() else { return };
-        let RightMode::Op { op, .. } = &self.right else {
-            self.tp_list.passes_dialog = None;
+        let Some(mut d) = self.machining.tp_list.passes_dialog.clone() else { return };
+        let RightMode::Op { op, .. } = &self.machining.right else {
+            self.machining.tp_list.passes_dialog = None;
             return;
         };
         let (start, total, tool_pass) = (op.start_depth, op.cut_depth, op.tool.pass_depth);
@@ -98,7 +98,7 @@ impl App {
         match close {
             Some(keep) => {
                 if keep {
-                    if let RightMode::Op { op, .. } = &mut self.right {
+                    if let RightMode::Op { op, .. } = &mut self.machining.right {
                         // A list the tool's pass depth gives anyway need not be kept.
                         let auto = passes_by_depth(start, total, tool_pass, false);
                         op.passes = if d.list == auto { Vec::new() } else { d.list.clone() };
@@ -107,9 +107,9 @@ impl App {
                         op.keep_exact = d.exact;
                     }
                 }
-                self.tp_list.passes_dialog = None;
+                self.machining.tp_list.passes_dialog = None;
             }
-            None => self.tp_list.passes_dialog = Some(d),
+            None => self.machining.tp_list.passes_dialog = Some(d),
         }
     }
 }

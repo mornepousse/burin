@@ -12,7 +12,7 @@ impl App {
     /// Goes to the workspace that what was just opened belongs to: a toolpath's form, the
     /// preview or the material to Machining; a drawing form or the job's setup to Design.
     pub(super) fn follow_persona(&mut self) {
-        let right = match self.right {
+        let right = match self.machining.right {
             RightMode::List => 0,
             RightMode::Op { .. } => 1,
             RightMode::Preview => 2,
@@ -45,7 +45,7 @@ impl App {
         self.persona = persona;
         match persona {
             Persona::Design => self.left_open = true,
-            Persona::Machining => self.right_open = true,
+            Persona::Machining => self.machining.right_open = true,
             Persona::Both => {}
         }
     }
@@ -155,7 +155,7 @@ impl App {
                 (3, Icon::Machine, crate::i18n::tr("CNC machines"), theme::HUE_VIOLET()),
                 (2, Icon::SaveTp, crate::i18n::tr("Machine files"), theme::HUE_GREEN()),
             ];
-            let showing = match self.right {
+            let showing = match self.machining.right {
                 RightMode::Preview => 1,
                 RightMode::Save => 2,
                 RightMode::Machines => 3,
@@ -165,7 +165,7 @@ impl App {
             for (which, icon, label, hue) in specs {
                 let r = Rect::from_min_size(pos2(whole.left() + 4.0, y), vec2(RAIL_W - 8.0, RAIL_W - 8.0));
                 let resp = ui.interact(r, ui.make_persistent_id(("rail-machining", label)), Sense::click());
-                let active = self.right_open && showing == which;
+                let active = self.machining.right_open && showing == which;
                 if active {
                     ui.painter().rect_filled(r, 8.0, theme::hue_soft(hue));
                     ui.painter().line_segment(
@@ -182,18 +182,20 @@ impl App {
                 let resp = resp.on_hover_text(label);
                 if resp.clicked() {
                     if active {
-                        self.right_open = false;
+                        self.machining.right_open = false;
                     } else {
-                        self.right_open = true;
+                        self.machining.right_open = true;
                         match which {
                             1 => {
-                                self.right = RightMode::Preview;
+                                self.machining.right = RightMode::Preview;
                                 self.view3d = true;
                             }
-                            2 => self.right = RightMode::Save,
-                            3 => self.right = RightMode::Machines,
+                            2 => self.machining.right = RightMode::Save,
+                            3 => self.machining.right = RightMode::Machines,
                             // Back to the list, unless a form is half filled in.
-                            _ if !matches!(self.right, RightMode::Op { .. } | RightMode::Material(_)) => self.right = RightMode::List,
+                            _ if !matches!(self.machining.right, RightMode::Op { .. } | RightMode::Material(_)) => {
+                                self.machining.right = RightMode::List
+                            }
                             _ => {}
                         }
                     }
@@ -275,7 +277,7 @@ impl App {
                 if left {
                     self.left_open = true;
                 } else {
-                    self.right_open = true;
+                    self.machining.right_open = true;
                 }
                 self.drawing.view2d.auto_fit = true;
             }
@@ -304,7 +306,7 @@ impl App {
             if left {
                 self.left_open = false;
             } else {
-                self.right_open = false;
+                self.machining.right_open = false;
             }
             self.drawing.view2d.auto_fit = true;
         }

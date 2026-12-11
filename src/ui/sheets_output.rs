@@ -130,16 +130,16 @@ impl App {
         let tool = &t.op.tool.in_units(self.work.doc.job.units == Units::Mm);
         // The machine in use: its own fast moves, fastest cut and acceleration, in the job's units.
         if let Some((rapid, max_feed, accel)) = self.machine_rates() {
-            let seconds = if self.output.corner_slow && t.kept_steps.is_none() {
-                let (split, slow) = toolpath::slow_corners(moves, tool.dia, self.output.corner_share, toolpath::CORNER_REACH);
+            let seconds = if self.machining.output.corner_slow && t.kept_steps.is_none() {
+                let (split, slow) = toolpath::slow_corners(moves, tool.dia, self.machining.output.corner_share, toolpath::CORNER_REACH);
                 toolpath::estimate_moving(&split, tool, rapid, max_feed, accel, t.op.dwell, Some(&slow))
             } else {
                 toolpath::estimate_moving(moves, tool, rapid, max_feed, accel, t.op.dwell, None)
             };
             return seconds;
         }
-        if self.output.corner_slow && t.kept_steps.is_none() {
-            let (split, slow) = toolpath::slow_corners(moves, tool.dia, self.output.corner_share, toolpath::CORNER_REACH);
+        if self.machining.output.corner_slow && t.kept_steps.is_none() {
+            let (split, slow) = toolpath::slow_corners(moves, tool.dia, self.machining.output.corner_share, toolpath::CORNER_REACH);
             return toolpath::estimate_with(&split, tool, rapid, t.op.dwell, Some(&slow));
         }
         toolpath::estimate_seconds(moves, tool, rapid, t.op.dwell)
@@ -167,14 +167,14 @@ impl App {
     pub(super) fn output_space(&self) -> (P, f64, f64) {
         let j = &self.work.doc.job;
         let job_metric = j.units == Units::Mm;
-        let scale = if let Some(def) = self.post_def(self.posts.index) {
+        let scale = if let Some(def) = self.post_def(self.machining.posts.index) {
             match (job_metric, def.metric.unwrap_or(job_metric)) {
                 (true, false) => 1.0 / 25.4,
                 (false, true) => 25.4,
                 _ => 1.0,
             }
         } else {
-            let (_, _, metric) = toolpath::POSTS[self.posts.index.min(toolpath::POSTS.len() - 1)];
+            let (_, _, metric) = toolpath::POSTS[self.machining.posts.index.min(toolpath::POSTS.len() - 1)];
             match (job_metric, metric) {
                 (true, false) => 1.0 / 25.4,
                 (false, true) => 25.4,
@@ -191,7 +191,7 @@ impl App {
         }
         // Groups to optimise go in the file in their shortest order (not when starting again
         // from a cut, which follows the toolpaths as they are).
-        let optimised = if self.resume.from.is_none() { self.optimized_for_output(chosen) } else { None };
+        let optimised = if self.machining.resume.from.is_none() { self.optimized_for_output(chosen) } else { None };
         let refs: Vec<&Toolpath> = match &optimised {
             Some(list) => list.iter().collect(),
             None => chosen.to_vec(),
@@ -202,7 +202,7 @@ impl App {
         let routes = self.routes_round_no_go(chosen, routes);
         let routes = self.routes_slowed_at_corners(chosen, routes);
         let items = post_paths(chosen, &routes);
-        if let Some(def) = self.post_def(self.posts.index) {
+        if let Some(def) = self.post_def(self.machining.posts.index) {
             return Some(self.post_processor_text(def, &items, machine, file_name));
         }
         Some(self.own_gcode_text(&items, machine))
@@ -211,7 +211,7 @@ impl App {
     /// Each toolpath's moves as they go in the file, with the trips to and from the home position.
     fn routes_in_file(&self, chosen: &[&Toolpath], machine: toolpath::Machine) -> Vec<MovesAndArcs> {
         // A post processor file sends the machine home itself, in its header and footer if it wants to.
-        let own_format = self.posts.index < toolpath::POSTS.len();
+        let own_format = self.machining.posts.index < toolpath::POSTS.len();
         // Burin's own G-code changes tools at the home position: the trip there is part of the
         // route, so that it goes round the no-go zones like every other fast move.
         let tool_changes_after = |k: usize| chosen.get(k + 1).is_some_and(|next| next.op.tool != chosen[k].op.tool);
@@ -265,9 +265,10 @@ impl App {
         chosen
             .iter()
             .zip(routes)
-            .map(|(t, (moves, steps))| match (self.output.corner_slow, &steps) {
+            .map(|(t, (moves, steps))| match (self.machining.output.corner_slow, &steps) {
                 (true, None) => {
-                    let (moves, slow) = toolpath::slow_corners(&moves, t.op.tool.dia, self.output.corner_share, toolpath::CORNER_REACH);
+                    let (moves, slow) =
+                        toolpath::slow_corners(&moves, t.op.tool.dia, self.machining.output.corner_share, toolpath::CORNER_REACH);
                     (moves, None, Some(slow))
                 }
                 _ => (moves, steps, None),
@@ -297,10 +298,10 @@ impl App {
             scale,
             metric: def.metric.unwrap_or(job_metric),
             job_metric,
-            blend: (self.output.blend && self.post_takes_blend()).then_some(if def.metric.unwrap_or(job_metric) {
-                self.output.blend_mm
+            blend: (self.machining.output.blend && self.post_takes_blend()).then_some(if def.metric.unwrap_or(job_metric) {
+                self.machining.output.blend_mm
             } else {
-                self.output.blend_mm / 25.4
+                self.machining.output.blend_mm / 25.4
             }),
             size: [j.width, j.height, j.thickness],
             home: machine.home(),
@@ -311,13 +312,13 @@ impl App {
             time,
         };
         let tol = if job_metric { 0.012 } else { 0.0005 };
-        crate::cam::postp::render(def, items, &info, self.output.arcs.then_some(tol))
+        crate::cam::postp::render(def, items, &info, self.machining.output.arcs.then_some(tol))
     }
 
     /// The file in one of Burin's own G-code formats.
     fn own_gcode_text(&self, items: &[toolpath::PostPath], machine: toolpath::Machine) -> String {
         let j = &self.work.doc.job;
-        let (_, _, metric) = toolpath::POSTS[self.posts.index.min(toolpath::POSTS.len() - 1)];
+        let (_, _, metric) = toolpath::POSTS[self.machining.posts.index.min(toolpath::POSTS.len() - 1)];
         let scale = match (j.units == Units::Mm, metric) {
             (true, false) => 1.0 / 25.4,
             (false, true) => 25.4,
@@ -331,11 +332,11 @@ impl App {
                 origin: j.origin(),
                 z_shift: if j.z_on_bed { j.thickness } else { 0.0 },
                 scale,
-                arcs: self.output.arcs.then_some(if j.units == Units::Mm { 0.012 } else { 0.0005 }),
-                blend: (self.output.blend && self.post_takes_blend()).then_some(if metric {
-                    self.output.blend_mm
+                arcs: self.machining.output.arcs.then_some(if j.units == Units::Mm { 0.012 } else { 0.0005 }),
+                blend: (self.machining.output.blend && self.post_takes_blend()).then_some(if metric {
+                    self.machining.output.blend_mm
                 } else {
-                    self.output.blend_mm / 25.4
+                    self.machining.output.blend_mm / 25.4
                 }),
                 home: machine.home(),
                 spin_up: toolpath::SPIN_UP_SECONDS,

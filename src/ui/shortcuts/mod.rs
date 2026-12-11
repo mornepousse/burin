@@ -40,7 +40,7 @@ impl App {
             self.sculpt_keys(&ctx);
             return;
         }
-        if self.recalc.is_some() {
+        if self.machining.recalc.is_some() {
             return;
         }
         if ctx.egui_wants_keyboard_input() || self.screen != Screen::Work {

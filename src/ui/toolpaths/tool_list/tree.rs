@@ -17,9 +17,9 @@ impl App {
     pub(super) fn tool_tree_column(&mut self, ui: &mut Ui, tools: &mut Vec<Tool>, chosen: usize, keep_to: Option<&str>) {
         ui.set_width(226.0);
         let material_name = crate::cam::rates::MATERIALS[chosen].name();
-        ui.checkbox(&mut self.tool_list.for_material, tf!("Only those set for {}", material_name)).on_hover_text(crate::i18n::tr(
-            "Lists only the tools with rates of their own for the material being cut (Keep for ... in a tool's form).",
-        ));
+        ui.checkbox(&mut self.machining.tool_list.for_material, tf!("Only those set for {}", material_name)).on_hover_text(
+            crate::i18n::tr("Lists only the tools with rates of their own for the material being cut (Keep for ... in a tool's form)."),
+        );
         egui::Frame::new().fill(theme::INPUT()).corner_radius(5).inner_margin(6).show(ui, |ui| {
             ui.set_width(214.0);
             let mut dropped: Option<(usize, String)> = None;
@@ -33,18 +33,18 @@ impl App {
                         copy.name = tf!("{} (copy)", copy.name);
                         copy.number = tools.iter().map(|t| t.number).max().unwrap_or(0) + 1;
                         tools.push(copy);
-                        self.tool_list.index = tools.len() - 1;
-                        self.tool_list.group_picked = None;
+                        self.machining.tool_list.index = tools.len() - 1;
+                        self.machining.tool_list.group_picked = None;
                     }
                 } else if let Some(t) = tools.get_mut(i) {
                     t.group = group;
-                    self.tool_list.index = i;
-                    self.tool_list.group_picked = None;
+                    self.machining.tool_list.index = i;
+                    self.machining.tool_list.group_picked = None;
                 }
             }
             if let Some((group, into)) = moved {
-                if let Some(now) = move_group(&mut self.tool_list.groups_edit, tools, &group, &into) {
-                    self.tool_list.group_picked = Some(now);
+                if let Some(now) = move_group(&mut self.machining.tool_list.groups_edit, tools, &group, &into) {
+                    self.machining.tool_list.group_picked = Some(now);
                 }
             }
         });
@@ -71,12 +71,12 @@ impl App {
         egui::ScrollArea::vertical().max_height(380.0).id_salt("tools_tree").show(ui, |ui| {
             // The user's own groups first, each a folder tools and groups can be dragged onto,
             // with groups inside groups (types 11 and 12).
-            let groups = group_paths(&self.tool_list.groups_edit, tools);
+            let groups = group_paths(&self.machining.tool_list.groups_edit, tools);
             let mut tree = GroupTree {
                 tools,
                 groups: &groups,
-                index: &mut self.tool_list.index,
-                picked: &mut self.tool_list.group_picked,
+                index: &mut self.machining.tool_list.index,
+                picked: &mut self.machining.tool_list.group_picked,
                 dropped,
                 moved,
                 material: keep_to,
@@ -121,12 +121,15 @@ impl App {
                 .show(ui, |ui| {
                     for i in ids {
                         let r = ui
-                            .selectable_label(self.tool_list.index == i && self.tool_list.group_picked.is_none(), tools[i].name.as_str())
+                            .selectable_label(
+                                self.machining.tool_list.index == i && self.machining.tool_list.group_picked.is_none(),
+                                tools[i].name.as_str(),
+                            )
                             .interact(Sense::click_and_drag());
                         r.dnd_set_drag_payload(i);
                         if r.clicked() {
-                            self.tool_list.index = i;
-                            self.tool_list.group_picked = None;
+                            self.machining.tool_list.index = i;
+                            self.machining.tool_list.group_picked = None;
                         }
                     }
                 });
@@ -141,31 +144,31 @@ impl App {
                 t.name = crate::i18n::tr("New Tool").into();
                 t.number = tools.iter().map(|t| t.number).max().unwrap_or(0) + 1;
                 // With a group chosen, the new tool goes straight into it.
-                t.group = self.tool_list.group_picked.clone().unwrap_or_default();
+                t.group = self.machining.tool_list.group_picked.clone().unwrap_or_default();
                 tools.push(t);
-                self.tool_list.index = tools.len() - 1;
+                self.machining.tool_list.index = tools.len() - 1;
             }
             if wide(ui, crate::i18n::tr("Copy ..."), 68.0).clicked() {
-                if let Some(mut t) = tools.get(self.tool_list.index).cloned() {
+                if let Some(mut t) = tools.get(self.machining.tool_list.index).cloned() {
                     t.name += crate::i18n::tr(" copy");
                     t.number = tools.iter().map(|t| t.number).max().unwrap_or(0) + 1;
                     tools.push(t);
-                    self.tool_list.index = tools.len() - 1;
+                    self.machining.tool_list.index = tools.len() - 1;
                 }
             }
             if ui.add_enabled(tools.len() > 1, egui::Button::new(crate::i18n::tr("Delete")).min_size(vec2(68.0, 20.0))).clicked() {
-                tools.remove(self.tool_list.index);
-                self.tool_list.index = self.tool_list.index.min(tools.len() - 1);
+                tools.remove(self.machining.tool_list.index);
+                self.machining.tool_list.index = self.machining.tool_list.index.min(tools.len() - 1);
             }
         });
     }
 
     /// New Group: a name, then Apply makes the group, which tools are dragged onto.
     fn tool_new_group(&mut self, ui: &mut Ui) {
-        match self.tool_list.new_group.take() {
+        match self.machining.tool_list.new_group.take() {
             None => {
                 if wide(ui, crate::i18n::tr("New Group"), 216.0).clicked() {
-                    self.tool_list.new_group = Some(crate::i18n::tr("New Group").into());
+                    self.machining.tool_list.new_group = Some(crate::i18n::tr("New Group").into());
                 }
             }
             Some(mut name) => {
@@ -175,12 +178,12 @@ impl App {
                     if ui.add_enabled(!name.trim().is_empty(), egui::Button::new(crate::i18n::tr("Apply"))).clicked() {
                         // An empty group; tools are dragged onto it. With a group chosen, it goes inside that one.
                         let name = name.trim().replace(GROUP_SEPARATOR, "-");
-                        let name = match &self.tool_list.group_picked {
+                        let name = match &self.machining.tool_list.group_picked {
                             Some(parent) => format!("{parent}{GROUP_SEPARATOR}{name}"),
                             None => name,
                         };
-                        if !self.tool_list.groups_edit.contains(&name) {
-                            self.tool_list.groups_edit.push(name);
+                        if !self.machining.tool_list.groups_edit.contains(&name) {
+                            self.machining.tool_list.groups_edit.push(name);
                         }
                         keep = false;
                     }
@@ -189,7 +192,7 @@ impl App {
                     }
                 });
                 if keep {
-                    self.tool_list.new_group = Some(name);
+                    self.machining.tool_list.new_group = Some(name);
                 }
             }
         }

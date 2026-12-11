@@ -85,8 +85,8 @@ pub(super) fn circle(app: &mut App) {
     f.c = [4.3034, 5.9983];
     f.r = 1.2;
     app.drawing.left = LeftForm::Draw(f);
-    app.right_open = true;
-    app.right = RightMode::List;
+    app.machining.right_open = true;
+    app.machining.right = RightMode::List;
 }
 
 pub(super) fn picturehandles(app: &mut App) {
@@ -341,19 +341,19 @@ pub(super) fn paths2d(app: &mut App) {
     app.start_op(cam::toolpath::OpKind::Pocket);
     app.calculate_op();
     app.view3d = false;
-    app.right = RightMode::List;
+    app.machining.right = RightMode::List;
     app.work.selection.shapes = vec![plate];
     app.start_op(cam::toolpath::OpKind::Profile);
     app.calculate_op();
     app.view3d = false;
-    app.right = RightMode::List;
+    app.machining.right = RightMode::List;
 }
 
 /// A square plate with four small holes near its corners and a big one in the middle.
 fn holed_plate(app: &mut App) -> HoledPlate {
     app.new_file();
     app.drawing.left = LeftForm::None;
-    app.right_open = true;
+    app.machining.right_open = true;
     let mut holes = Vec::new();
     for (i, c) in [[2.0, 2.0], [8.0, 2.0], [2.0, 8.0], [8.0, 8.0]].into_iter().enumerate() {
         let r = if i < 4 { 0.08 } else { 0.2 };
@@ -403,7 +403,7 @@ pub(super) fn dimension(app: &mut App) {
 fn circle_and_list(app: &mut App) {
     app.new_file();
     samples::circle(app);
-    app.right_open = true;
+    app.machining.right_open = true;
     app.drawing.left = LeftForm::None;
 }
 
@@ -423,7 +423,7 @@ pub(super) fn handles(app: &mut App) {
 pub(super) fn rotate(app: &mut App) {
     app.load_sample();
     app.view3d = false;
-    app.right = RightMode::List;
+    app.machining.right = RightMode::List;
     let id = app.work.doc.vectors[0].id;
     app.work.selection.shapes = vec![id];
     app.work.selection.handles_on = Some(vec![id]);

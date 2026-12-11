@@ -145,8 +145,8 @@ impl App {
         let variables = form.rows.iter().map(|(n, v)| Variable { name: n.trim().to_string(), value: *v }).collect();
         match self.set_variables(variables) {
             Ok(behind) if !behind.is_empty() => {
-                self.stale.note = Some(tf!("These toolpaths use document variables that have changed:\n{}", behind.join(", ")));
-                self.stale.ask = true;
+                self.machining.stale.note = Some(tf!("These toolpaths use document variables that have changed:\n{}", behind.join(", ")));
+                self.machining.stale.ask = true;
             }
             Ok(_) => {}
             Err(why) => {

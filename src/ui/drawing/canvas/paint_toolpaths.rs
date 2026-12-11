@@ -18,8 +18,8 @@ impl App {
             self.paint_solid_previews(painter);
         }
         // The tabs of the toolpath being set up, while they are put by hand.
-        if let crate::ui::app::RightMode::Op { op, .. } = &self.right {
-            if op.tabs && self.tp_list.placing_tabs {
+        if let crate::ui::app::RightMode::Op { op, .. } = &self.machining.right {
+            if op.tabs && self.machining.tp_list.placing_tabs {
                 self.paint_tabs(painter, op, view);
             }
             // A moulding being set up: the strip each rail carves, and its profile picked out.

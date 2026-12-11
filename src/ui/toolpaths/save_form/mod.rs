@@ -35,9 +35,9 @@ impl App {
                 (Some(crate::ui::Pic::Icon(Icon::TpProfile)), crate::i18n::tr("Selected toolpath")),
                 (Some(crate::ui::Pic::Icon(Icon::Eye)), crate::i18n::tr("All visible")),
             ],
-            usize::from(self.output.one_file),
+            usize::from(self.machining.output.one_file),
         ) {
-            self.output.one_file = k == 1;
+            self.machining.output.one_file = k == 1;
         }
         self.piece_chooser(ui);
         let rows: Vec<(String, [u8; 3])> = self
@@ -46,9 +46,10 @@ impl App {
             .toolpaths
             .iter()
             .enumerate()
-            .filter(|(i, t)| if self.output.one_file { t.visible } else { self.work.selection.toolpath == Some(*i) })
+            .filter(|(i, t)| if self.machining.output.one_file { t.visible } else { self.work.selection.toolpath == Some(*i) })
             .filter(|(_, t)| {
-                self.save_piece
+                self.machining
+                    .save_piece
                     .is_none_or(|piece| self.work.doc.vectors.iter().any(|v| v.piece == Some(piece) && t.op.source.contains(&v.id)))
             })
             .map(|(_, t)| (t.op.name.clone(), t.color))
@@ -75,29 +76,29 @@ impl App {
     fn save_options(&mut self, ui: &mut Ui) {
         ui.add_space(2.0);
         crate::ui::icon_caps(ui, Icon::Edit, crate::i18n::tr("Options"));
-        ui.checkbox(&mut self.output.arcs, crate::i18n::tr("Write curves as arcs (G2 / G3)"))
+        ui.checkbox(&mut self.machining.output.arcs, crate::i18n::tr("Write curves as arcs (G2 / G3)"))
             .on_hover_text(crate::i18n::tr("Smaller files and smoother curves. Try it in the air on your machine first."));
-        ui.checkbox(&mut self.output.corner_slow, crate::i18n::tr("Slow down in tight corners")).on_hover_text(crate::i18n::tr(
+        ui.checkbox(&mut self.machining.output.corner_slow, crate::i18n::tr("Slow down in tight corners")).on_hover_text(crate::i18n::tr(
             "Near a sharp turn the cutter takes a wider bite; other CAM programs lower the rate there. Burin's own extra.",
         ));
         ui.horizontal(|ui| {
             ui.add_space(24.0);
-            ui.add_enabled_ui(self.output.corner_slow, |ui| {
-                let mut pct = self.output.corner_share * 100.0;
+            ui.add_enabled_ui(self.machining.output.corner_slow, |ui| {
+                let mut pct = self.machining.output.corner_share * 100.0;
                 crate::ui::number(ui, &mut pct, 40.0);
-                self.output.corner_share = (pct / 100.0).clamp(0.05, 1.0);
+                self.machining.output.corner_share = (pct / 100.0).clamp(0.05, 1.0);
                 ui.label("%");
             });
         });
         if self.post_takes_blend() {
-            ui.checkbox(&mut self.output.blend, crate::i18n::tr("Corner tolerance for LinuxCNC (G64 P)")).on_hover_text(crate::i18n::tr(
-                "Without it, LinuxCNC may round corners as far as it likes to keep its speed. Burin's own extra.",
-            ));
+            ui.checkbox(&mut self.machining.output.blend, crate::i18n::tr("Corner tolerance for LinuxCNC (G64 P)")).on_hover_text(
+                crate::i18n::tr("Without it, LinuxCNC may round corners as far as it likes to keep its speed. Burin's own extra."),
+            );
             ui.horizontal(|ui| {
                 ui.add_space(24.0);
-                ui.add_enabled_ui(self.output.blend, |ui| {
-                    crate::ui::number(ui, &mut self.output.blend_mm, 50.0);
-                    self.output.blend_mm = self.output.blend_mm.clamp(0.001, 1.0);
+                ui.add_enabled_ui(self.machining.output.blend, |ui| {
+                    crate::ui::number(ui, &mut self.machining.output.blend_mm, 50.0);
+                    self.machining.output.blend_mm = self.machining.output.blend_mm.clamp(0.001, 1.0);
                     ui.label("mm");
                 });
             });
@@ -108,7 +109,7 @@ impl App {
     fn save_buttons(&mut self, ui: &mut Ui, has_rows: bool) {
         ui.add_space(theme::GAP_SECTION);
         // Nothing is written for a machine nobody chose.
-        let for_a_machine = self.machine_in_use().is_some() || !self.posts.never_chosen;
+        let for_a_machine = self.machine_in_use().is_some() || !self.machining.posts.never_chosen;
         let can = has_rows && for_a_machine;
         if ui
             .add_enabled(
@@ -145,7 +146,7 @@ impl App {
         ui.horizontal(|ui| {
             ui.add_space((ui.available_width() - 80.0).max(0.0));
             if wide(ui, crate::i18n::tr("Close"), 74.0).clicked() {
-                self.right = RightMode::List;
+                self.machining.right = RightMode::List;
             }
         });
     }

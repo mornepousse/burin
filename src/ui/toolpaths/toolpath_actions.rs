@@ -46,7 +46,7 @@ impl App {
                     crate::ui::zero_marker(ui.painter(), crate::ui::wood_top_point(r, u, v));
                     label_widget(&resp, crate::i18n::tr("X/Y zero"));
                     if resp.on_hover_text(crate::i18n::tr("Where the machine's X0 Y0 is. Click to change it.")).clicked() {
-                        self.right = RightMode::Material(Box::new(self.work.doc.clone()));
+                        self.machining.right = RightMode::Material(Box::new(self.work.doc.clone()));
                     }
                     ui.add_space(theme::GAP_SECTION);
                     ui.vertical(|ui| {
@@ -62,7 +62,7 @@ impl App {
                         let text = format!("X0 Y0: {}, {}", toolpath::trim(zero[0]), toolpath::trim(zero[1]));
                         ui.label(RichText::new(text).size(11.0).color(theme::MUTED()));
                         if ui.button(crate::i18n::tr("Set ...")).clicked() {
-                            self.right = RightMode::Material(Box::new(self.work.doc.clone()));
+                            self.machining.right = RightMode::Material(Box::new(self.work.doc.clone()));
                         }
                     });
                 });
@@ -143,26 +143,28 @@ impl App {
             if icon_button(ui, Icon::Duplicate, crate::i18n::tr("Copy toolpath"), some, false).clicked() {
                 self.duplicate_toolpath();
             }
-            if icon_button(ui, Icon::BlockCopy, crate::i18n::tr("Copy Toolpaths in a Grid"), any, self.tp_tools.array.is_some()).clicked() {
+            if icon_button(ui, Icon::BlockCopy, crate::i18n::tr("Copy Toolpaths in a Grid"), any, self.machining.tp_tools.array.is_some())
+                .clicked()
+            {
                 self.open_array_form();
             }
             if icon_button(ui, Icon::Trash, crate::i18n::tr("Delete toolpath"), some, false).clicked() {
                 self.delete_toolpath();
             }
             if icon_button(ui, Icon::Clock, crate::i18n::tr("Machining time"), any, false).clicked() {
-                self.time_open = true;
+                self.machining.time_open = true;
             }
         });
         icon_row(ui, |ui| {
             if icon_button(ui, Icon::Preview, crate::i18n::tr("Preview toolpaths"), true, false).clicked() {
-                self.right = RightMode::Preview;
+                self.machining.right = RightMode::Preview;
                 self.view3d = true;
             }
             if icon_button(ui, Icon::Recalc, crate::i18n::tr("Recalculate all toolpaths"), any, false).clicked() {
                 self.recalculate_all();
             }
             if icon_button(ui, Icon::SaveTp, crate::i18n::tr("Save toolpaths"), true, false).clicked() {
-                self.right = RightMode::Save;
+                self.machining.right = RightMode::Save;
             }
         });
     }

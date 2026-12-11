@@ -89,7 +89,7 @@ impl App {
             if self.persona == Persona::Design {
                 self.set_persona(Persona::Machining);
             } else {
-                self.right_open = !self.right_open;
+                self.machining.right_open = !self.machining.right_open;
             }
             self.drawing.view2d.auto_fit = true;
         }

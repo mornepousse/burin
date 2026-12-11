@@ -161,7 +161,7 @@ impl App {
         }
         self.checkpoint();
         self.work.doc.toolpath_groups_mut().rename(old, new);
-        if let Some(f) = self.tp_list.folded.iter_mut().find(|f| *f == old) {
+        if let Some(f) = self.machining.tp_list.folded.iter_mut().find(|f| *f == old) {
             *f = new.to_string();
         }
         self.tidy_toolpath_groups();

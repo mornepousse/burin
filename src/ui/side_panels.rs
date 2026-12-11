@@ -127,7 +127,7 @@ impl App {
     /// The room the panel on the other side takes, as it was left.
     fn other_panel(&self, side: PanelSide) -> f32 {
         match (side, self.persona) {
-            (PanelSide::Left, Persona::Both) if self.right_open => self.side_panels.chosen(PanelSide::Right),
+            (PanelSide::Left, Persona::Both) if self.machining.right_open => self.side_panels.chosen(PanelSide::Right),
             (PanelSide::Right, Persona::Both) if self.left_open => self.side_panels.chosen(PanelSide::Left),
             _ => 0.0,
         }

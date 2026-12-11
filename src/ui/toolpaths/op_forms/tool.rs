@@ -24,10 +24,10 @@ impl App {
                 self.open_tool_list(Some(0));
             }
             if edit {
-                self.tp_list.edit_passes = !self.tp_list.edit_passes;
+                self.machining.tp_list.edit_passes = !self.machining.tp_list.edit_passes;
             }
             self.passes_line(ui, op);
-            if self.tp_list.edit_passes {
+            if self.machining.tp_list.edit_passes {
                 tool_numbers(ui, op, unit);
             }
             if op.kind == OpKind::Engrave {

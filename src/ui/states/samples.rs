@@ -48,7 +48,7 @@ pub(in crate::ui) fn tab_demo(app: &mut App, tab_length: f64) {
     app.work.notices.message = None;
     app.finish_preview();
     app.work.doc.toolpaths[0].visible = false;
-    app.right_open = false;
+    app.machining.right_open = false;
     app.model3d.cam =
         model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 35f32.to_radians(), zoom: 12.0, pan: egui::Vec2::ZERO, flat: false };
 }

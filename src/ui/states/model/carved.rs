@@ -19,14 +19,14 @@ pub(in crate::ui::states) fn sharp3dfar(app: &mut App) {
 pub(in crate::ui::states) fn toodeep(app: &mut App) {
     three_cuts(app);
     app.view3d = false;
-    app.right = RightMode::List;
+    app.machining.right = RightMode::List;
     app.recalculate_all();
 }
 
 /// The three cuts carved in the preview, the toolpaths hidden.
 fn three_cuts_carved(app: &mut App) {
     three_cuts(app);
-    app.right = RightMode::Preview;
+    app.machining.right = RightMode::Preview;
     app.view3d = true;
     app.preview(vec![0, 1, 2]);
     app.work.notices.message = None;
@@ -47,11 +47,11 @@ fn three_cuts(app: &mut App) {
         .work
         .doc
         .add_vector(vec![geom::Path::closed(vec![[100.0, 40.0], [330.0, 60.0], [400.0, 30.0], [520.0, 110.0], [250.0, 95.0]])], Prim::Free);
-    app.right_open = true;
+    app.machining.right_open = true;
     let pass = |app: &mut App, ids: Vec<u64>, kind, depth: f64, setup: &dyn Fn(&mut cam::toolpath::Op)| {
         app.work.selection.shapes = ids;
         app.start_op(kind);
-        if let RightMode::Op { op, .. } = &mut app.right {
+        if let RightMode::Op { op, .. } = &mut app.machining.right {
             op.cut_depth = depth;
             op.tool.pass_depth = 100.0;
             setup(op);
@@ -67,7 +67,7 @@ fn three_cuts(app: &mut App) {
 pub(in crate::ui::states) fn drawmoves(app: &mut App) {
     app.load_sample();
     app.view3d = true;
-    app.right = RightMode::Preview;
+    app.machining.right = RightMode::Preview;
     app.shown.block = true;
     app.shown.origin = true;
     app.shown.solid_previews = true;
@@ -75,8 +75,8 @@ pub(in crate::ui::states) fn drawmoves(app: &mut App) {
 
 pub(in crate::ui::states) fn shadows(app: &mut App) {
     app.load_sample();
-    app.right_open = true;
-    app.right = RightMode::Preview;
+    app.machining.right_open = true;
+    app.machining.right = RightMode::Preview;
     app.view3d = true;
     app.preview(vec![0, 1, 2]);
     app.finish_preview();
@@ -97,8 +97,8 @@ pub(in crate::ui::states) fn tabs_before(app: &mut App) {
 
 pub(in crate::ui::states) fn carved(app: &mut App) {
     app.load_sample();
-    app.right_open = true;
-    app.right = RightMode::Preview;
+    app.machining.right_open = true;
+    app.machining.right = RightMode::Preview;
     app.view3d = true;
     app.preview(vec![0, 1, 2]);
     app.finish_preview();
@@ -124,8 +124,8 @@ pub(in crate::ui::states) fn open_carved_job(app: &mut App, state: &str) {
         app.load_sample();
         app.set_persona(app::Persona::Machining);
     }
-    app.right_open = true;
-    app.right = RightMode::Preview;
+    app.machining.right_open = true;
+    app.machining.right = RightMode::Preview;
     app.view3d = true;
     let all: Vec<usize> = (0..app.work.doc.toolpaths.len()).collect();
     let started = crate::platform::Instant::now();

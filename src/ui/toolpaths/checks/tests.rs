@@ -79,8 +79,8 @@ fn every_machine_file_reads_back_as_its_toolpath() {
             let planetcnc = (0..a.post_count()).find(|i| a.post_name(*i).starts_with("PlanetCNC")).unwrap();
             for post in (0..toolpath::POSTS.len()).chain([planetcnc]) {
                 for arcs in [false, true] {
-                    a.posts.index = post;
-                    a.output.arcs = arcs;
+                    a.machining.posts.index = post;
+                    a.machining.output.arcs = arcs;
                     assert!(
                         file_follows(&a, &tp).is_none(),
                         "{} {units:?} {datum:?} arcs {arcs}: {:?}",
@@ -101,17 +101,17 @@ fn the_linuxcnc_corner_tolerance_is_written_only_when_asked() {
     let mm = toolpath::POSTS.iter().position(|p| p.0 == "Generic G-code (mm) (*.nc)").unwrap();
     let inch = toolpath::POSTS.iter().position(|p| p.0 == "Generic G-code (inch) (*.nc)").unwrap();
     let grbl = toolpath::POSTS.iter().position(|p| p.0.starts_with("GRBL (mm)")).unwrap();
-    a.posts.index = mm;
+    a.machining.posts.index = mm;
     assert!(!a.gcode_from(&[&tp], "x").unwrap().contains("G64"), "off at first");
-    a.output.blend = true;
+    a.machining.output.blend = true;
     let text = a.gcode_from(&[&tp], "x").unwrap();
     assert!(text.contains("G21 G90 G17\nG64 P0.0300\n"), "{}", &text[..120]);
-    a.posts.index = inch;
+    a.machining.posts.index = inch;
     assert!(a.gcode_from(&[&tp], "x").unwrap().contains("G64 P0.0012\n"));
-    a.posts.index = grbl;
+    a.machining.posts.index = grbl;
     assert!(!a.gcode_from(&[&tp], "x").unwrap().contains("G64"), "GRBL doesn't take it");
     // The file still reads back as its toolpath.
-    a.posts.index = mm;
+    a.machining.posts.index = mm;
     assert!(file_follows(&a, &tp).is_none());
 }
 

@@ -13,7 +13,7 @@ const FILE_STRAY_MM: f64 = 0.2;
 /// Reads the toolpath's machine file back as the machine would, and checks that it goes where the
 /// toolpath does and cuts all of it. Says nothing for a file Burin can't read back.
 pub(super) fn file_follows(app: &App, tp: &Toolpath) -> Option<Finding> {
-    if app.resume.from.is_some() {
+    if app.machining.resume.from.is_some() {
         return None;
     }
     let text = app.gcode_from(&[tp], &tp.op.name)?;

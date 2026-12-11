@@ -33,13 +33,13 @@ fn from_start_screen_to_a_carved_ring() {
     // Open the toolpaths panel and make a profile.
     h.get_all_by_label("Toolpaths").last().expect("the side tab").click();
     h.run();
-    assert!(h.state().right_open);
+    assert!(h.state().machining.right_open);
     click(&mut h, "Profile toolpath");
-    assert!(matches!(h.state().right, RightMode::Op { .. }));
+    assert!(matches!(h.state().machining.right, RightMode::Op { .. }));
     click(&mut h, "Calculate");
     assert_eq!(h.state().work.doc.toolpaths.len(), 1);
     assert!(h.state().view3d, "calculating goes to the 3D view");
-    assert!(matches!(h.state().right, RightMode::Preview));
+    assert!(matches!(h.state().machining.right, RightMode::Preview));
 
     // Preview it: the disc inside the ring stays, the ring goes through.
     click(&mut h, "Selected");
@@ -141,7 +141,7 @@ fn opening_a_project_brings_its_toolpaths_with_their_tool_settings_and_moves() {
     let a = opened_with_toolpath("tp");
     assert_eq!(a.work.doc.toolpaths.len(), 1);
     assert!(a.work.notices.status.contains("1 toolpath."), "{}", a.work.notices.status);
-    assert!(a.right_open, "the list is shown");
+    assert!(a.machining.right_open, "the list is shown");
     let t = &a.work.doc.toolpaths[0];
     assert_eq!(t.op.name, "Contour \u{e9}");
     assert_eq!(t.op.kind, OpKind::Profile);
@@ -223,7 +223,7 @@ fn a_new_job_starts_in_millimetres_with_mm_tools() {
     h.get_all_by_label("Toolpaths").last().unwrap().click();
     h.run();
     click(&mut h, "Profile toolpath");
-    let RightMode::Op { op, .. } = &h.state().right else { panic!() };
+    let RightMode::Op { op, .. } = &h.state().machining.right else { panic!() };
     assert!(op.tool.metric, "{}", op.tool.label());
     assert_eq!(op.cut_depth, 18.0);
     // Still a choice: inches are one click away and convert.

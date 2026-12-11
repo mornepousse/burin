@@ -48,7 +48,7 @@ impl App {
             self.work.notices.message = Some(problem);
             return;
         }
-        if !self.checks.accepted
+        if !self.machining.checks.accepted
             && crate::ui::toolpaths::checks::check_all(self, None).iter().any(|f| f.level == crate::project::toolpaths::Level::Danger)
         {
             let wording = crate::i18n::tr(
@@ -58,7 +58,7 @@ impl App {
             self.work.notices.message = Some(wording.into());
             return;
         }
-        let ext = self.post_extension(self.posts.index);
+        let ext = self.post_extension(self.machining.posts.index);
         let Some(path) = crate::platform::FileDialog::new()
             .add_filter(crate::i18n::tr("Machine file"), &[ext.as_str()])
             .set_file_name(format!("toolpaths.{ext}"))
@@ -99,10 +99,10 @@ impl App {
     /// No format chosen yet on this computer, and no machine that brings one: says so and opens
     /// the form where it is picked.
     pub(crate) fn format_missing(&mut self) -> bool {
-        let missing = self.posts.never_chosen && self.machine_in_use().is_none();
+        let missing = self.machining.posts.never_chosen && self.machine_in_use().is_none();
         if missing {
-            self.right = RightMode::Save;
-            self.right_open = true;
+            self.machining.right = RightMode::Save;
+            self.machining.right_open = true;
             self.work.notices.message = Some(crate::i18n::tr("Choose your machine's format first, in the Machine file panel.").into());
         }
         missing
@@ -114,10 +114,10 @@ impl App {
             return;
         }
         // The choices are kept when a save is asked for, not as they're ticked.
-        crate::ui::pieces::save_one_file(self.output.one_file);
+        crate::ui::pieces::save_one_file(self.machining.output.one_file);
         self.output_choices().save();
-        let only = if self.output.one_file { None } else { self.work.selection.toolpath };
-        if let Some(piece) = self.save_piece {
+        let only = if self.machining.output.one_file { None } else { self.work.selection.toolpath };
+        if let Some(piece) = self.machining.save_piece {
             self.save_piece_dialog(piece, only);
             return;
         }
@@ -129,14 +129,14 @@ impl App {
             self.work.notices.message = Some(problem);
             return;
         }
-        if !self.checks.accepted
+        if !self.machining.checks.accepted
             && crate::ui::toolpaths::checks::check_all(self, only).iter().any(|f| f.level == crate::project::toolpaths::Level::Danger)
         {
-            self.checks.for_save = Some(only);
-            self.checks.open = true;
+            self.machining.checks.for_save = Some(only);
+            self.machining.checks.open = true;
             return;
         }
-        let ext = self.post_extension(self.posts.index);
+        let ext = self.post_extension(self.machining.posts.index);
         // Called after the first toolpath going in the file.
         let first = self
             .work

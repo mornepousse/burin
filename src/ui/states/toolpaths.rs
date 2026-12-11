@@ -99,8 +99,8 @@ pub(super) fn pocketchain(app: &mut App) {
     app.finish_preview();
     app.model3d.cam =
         model::view3d::Camera { yaw: 0f32.to_radians(), tilt: 70f32.to_radians(), zoom: 1.6, pan: egui::Vec2::ZERO, flat: false };
-    app.show_advanced = true;
-    app.right = RightMode::Op { op: Box::new(own), editing: Some(2), tab: 0, error: None };
+    app.machining.show_advanced = true;
+    app.machining.right = RightMode::Op { op: Box::new(own), editing: Some(2), tab: 0, error: None };
 }
 
 /// A room with a wide slot and a narrow one going up from it.
@@ -205,13 +205,13 @@ fn circle_profiled(app: &mut App) {
 pub(super) fn allowance(app: &mut App) {
     app.new_file();
     app.drawing.left = LeftForm::None;
-    app.right_open = true;
+    app.machining.right_open = true;
     samples::circle(app);
     app.start_op(cam::toolpath::OpKind::Profile);
     // BURIN_ALLOWANCE and BURIN_SIDE (inside, on) show the other cases.
     let wanted = std::env::var("BURIN_ALLOWANCE").ok().and_then(|v| v.parse::<f64>().ok());
     let side = std::env::var("BURIN_SIDE").unwrap_or_default();
-    if let RightMode::Op { op, .. } = &mut app.right {
+    if let RightMode::Op { op, .. } = &mut app.machining.right {
         op.allowance = wanted.unwrap_or(if app.work.doc.job.units == crate::project::Units::Mm { 0.3 } else { 0.01 });
         op.side = match side.as_str() {
             "inside" => cam::toolpath::Side::Inside,
@@ -231,7 +231,7 @@ pub(super) fn progress(app: &mut App) {
         std::thread::sleep(std::time::Duration::from_secs(120));
         drop(send);
     });
-    app.recalc = Some(toolpaths::recalc::Running {
+    app.machining.recalc = Some(toolpaths::recalc::Running {
         total: names.len(),
         results: Vec::new(),
         current: names[1].into(),
@@ -248,10 +248,10 @@ pub(super) fn toolrates(app: &mut App) {
     app.new_file();
     app.confirm_job();
     samples::circle(app);
-    app.right_open = true;
+    app.machining.right_open = true;
     app.start_op(cam::toolpath::OpKind::Profile);
-    app.tp_list.edit_passes = true;
-    if let RightMode::Op { op, .. } = &mut app.right {
+    app.machining.tp_list.edit_passes = true;
+    if let RightMode::Op { op, .. } = &mut app.machining.right {
         op.tool.per_second = true;
     }
 }
@@ -278,25 +278,25 @@ pub(super) fn corners(app: &mut App) {
 
 pub(super) fn passes(app: &mut App) {
     advanced_profile(app, ProfileScreen::default());
-    if let RightMode::Op { op, .. } = app.right.clone() {
+    if let RightMode::Op { op, .. } = app.machining.right.clone() {
         let mut o = (*op).clone();
         o.cut_depth = 1.0;
         o.tool.pass_depth = 0.25;
-        app.right = RightMode::Op { op: Box::new(o.clone()), editing: None, tab: 0, error: None };
+        app.machining.right = RightMode::Op { op: Box::new(o.clone()), editing: None, tab: 0, error: None };
         app.open_passes(&o);
     }
 }
 
 pub(super) fn selector(app: &mut App) {
     advanced_profile(app, ProfileScreen::default());
-    if let RightMode::Op { op, .. } = app.right.clone() {
+    if let RightMode::Op { op, .. } = app.machining.right.clone() {
         app.open_selector(&op);
     }
 }
 
 pub(super) fn through(app: &mut App) {
     advanced_profile(app, ProfileScreen { through: true, ..Default::default() });
-    if matches!(app.right, RightMode::Op { .. }) {
+    if matches!(app.machining.right, RightMode::Op { .. }) {
         app.confirm_depth_then_calculate();
     }
 }
@@ -306,10 +306,10 @@ fn advanced_profile(app: &mut App, screen: ProfileScreen) {
     app.new_file();
     app.confirm_job();
     samples::circle(app);
-    app.right_open = true;
-    app.show_advanced = true;
+    app.machining.right_open = true;
+    app.machining.show_advanced = true;
     app.start_op(cam::toolpath::OpKind::Profile);
-    if let RightMode::Op { tab, op, .. } = &mut app.right {
+    if let RightMode::Op { tab, op, .. } = &mut app.machining.right {
         *tab = screen.tab;
         if screen.through {
             op.cut_depth = 10.0;
@@ -338,9 +338,9 @@ fn drilled_piece(app: &mut App, saving: bool) {
     app.calculate_op();
     app.view3d = false;
     app.left_tab = app::LeftTab::Layers;
-    app.right = if saving { app::RightMode::Save } else { app::RightMode::List };
-    app.right_open = true;
-    app.save_piece = saving.then(|| app.work.doc.pieces().rows()[0].id);
+    app.machining.right = if saving { app::RightMode::Save } else { app::RightMode::List };
+    app.machining.right_open = true;
+    app.machining.save_piece = saving.then(|| app.work.doc.pieces().rows()[0].id);
     app.work.selection.shapes.clear();
 }
 
@@ -349,8 +349,8 @@ pub(super) fn checks(app: &mut App) {
     app.view3d = false;
     app.work.doc.toolpaths[2].op.tool.flute_length = 0.05;
     app.work.doc.toolpaths[2].op.tool.feed = 0.0;
-    app.checks.open = true;
-    app.checks.for_save = Some(None);
+    app.machining.checks.open = true;
+    app.machining.checks.for_save = Some(None);
 }
 
 pub(super) fn joins(app: &mut App) {
@@ -358,9 +358,9 @@ pub(super) fn joins(app: &mut App) {
     app.drawing.left = LeftForm::None;
     let r = app.work.doc.add_vector(vec![geom::Path::closed(vec![[2.0, 2.0], [8.0, 2.0], [8.0, 8.0], [2.0, 8.0]])], Prim::Free);
     app.work.selection.shapes = vec![r];
-    app.right_open = true;
+    app.machining.right_open = true;
     app.start_op(cam::toolpath::OpKind::Pocket);
-    if let RightMode::Op { op, .. } = &mut app.right {
+    if let RightMode::Op { op, .. } = &mut app.machining.right {
         op.raster = true;
         op.cut_depth = 0.1;
         op.profile_pass = cam::toolpath::ProfilePass::None;
@@ -380,7 +380,7 @@ pub(super) fn missinglayers(app: &mut App) {
     op.selector = None;
     op.paths.clear();
     op.source.clear();
-    app.tp_tools.template_waiting = Some(toolpaths::templates::Waiting {
+    app.machining.tp_tools.template_waiting = Some(toolpaths::templates::Waiting {
         items: vec![toolpaths::templates::Item { op, layer: Some("Outlines".into()), selector_layers: Vec::new() }],
         missing: vec!["Outlines".into()],
     });
@@ -390,8 +390,8 @@ pub(super) fn tpgroups(app: &mut App) {
     app.load_sample();
     app.view3d = false;
     app.persona = app::Persona::Machining;
-    app.right_open = true;
-    app.right = RightMode::List;
+    app.machining.right_open = true;
+    app.machining.right = RightMode::List;
     // Two copies of the first toolpath, the others hidden: a group holds one tool's toolpaths.
     let first = app.work.doc.toolpaths[0].clone();
     for (k, t) in app.work.doc.toolpaths.iter_mut().enumerate() {
@@ -404,7 +404,7 @@ pub(super) fn tpgroups(app: &mut App) {
     if let Some(g) = app.work.doc.toolpaths.iter().find_map(|t| t.group.clone()) {
         app.set_group_optimized(&g, true);
     }
-    app.time_open = std::env::var_os("BURIN_TIME").is_some();
+    app.machining.time_open = std::env::var_os("BURIN_TIME").is_some();
 }
 
 pub(super) fn toolpatharray(app: &mut App) {
@@ -420,7 +420,7 @@ pub(super) fn finishchain(app: &mut App) {
     app.set_persona(app::Persona::Machining);
     app.start_op(cam::toolpath::OpKind::Finish3D);
     let big = app.work.doc.tools.iter().find(|t| t.kind == model3d::relief::ToolKind::BallNose).cloned();
-    if let (RightMode::Op { op, .. }, Some(mut big)) = (&mut app.right, big) {
+    if let (RightMode::Op { op, .. }, Some(mut big)) = (&mut app.machining.right, big) {
         big.dia = op.tool.dia * 4.0;
         big.name = format!("Ball Nose ({} inch)", cam::toolpath::trim(big.dia));
         let mut mid = big.clone();
@@ -451,5 +451,5 @@ pub(super) fn grouped(app: &mut App) {
     app.work.selection.shapes = app.work.doc.vectors.iter().take(2).map(|v| v.id).collect();
     app.group_selected();
     app.view3d = false;
-    app.right = RightMode::List;
+    app.machining.right = RightMode::List;
 }

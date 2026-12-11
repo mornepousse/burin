@@ -92,13 +92,13 @@ impl App {
             }
             Command::Workspace(p) => self.set_persona(p),
             Command::Preview => {
-                self.right = RightMode::Preview;
-                self.right_open = true;
+                self.machining.right = RightMode::Preview;
+                self.machining.right_open = true;
                 self.view3d = true;
             }
             Command::SaveToolpaths => {
-                self.right = RightMode::Save;
-                self.right_open = true;
+                self.machining.right = RightMode::Save;
+                self.machining.right_open = true;
             }
             Command::RecalculateAll => self.recalculate_all(),
             Command::AboutImport if self.import_notice.any() => self.import_notice.show(),

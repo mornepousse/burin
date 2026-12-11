@@ -56,8 +56,8 @@ impl App {
             );
         }
         if toolpaths > 0 {
-            self.right_open = true;
-            self.right = RightMode::List;
+            self.machining.right_open = true;
+            self.machining.right = RightMode::List;
         }
     }
 }

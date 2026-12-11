@@ -184,7 +184,7 @@ fn profile_on(h: &mut Harness<'static, App>, depth: f64) {
     h.get_all_by_label("Toolpaths").last().unwrap().click();
     h.run();
     click(h, "Profile toolpath");
-    if let RightMode::Op { op, .. } = &mut h.state_mut().right {
+    if let RightMode::Op { op, .. } = &mut h.state_mut().machining.right {
         op.cut_depth = depth;
     }
     h.run();
@@ -197,7 +197,7 @@ fn square_with_profile() -> Harness<'static, App> {
     click(&mut h, "Profile toolpath");
     click(&mut h, "Calculate");
     h.state_mut().view3d = false;
-    h.state_mut().right = RightMode::List;
+    h.state_mut().machining.right = RightMode::List;
     h.run();
     h
 }
@@ -222,7 +222,7 @@ fn square_left(h: &Harness<'static, App>) -> f64 {
 fn wait_for_recalc(h: &mut Harness<'static, App>) {
     for _ in 0..4000 {
         h.step();
-        if h.state().recalc.is_none() {
+        if h.state().machining.recalc.is_none() {
             h.step();
             return;
         }
@@ -237,7 +237,7 @@ fn hold_recalc(
     finish: crate::ui::toolpaths::recalc::Finish,
 ) -> std::sync::mpsc::Sender<crate::ui::toolpaths::recalc::Message> {
     let (send, messages) = std::sync::mpsc::channel();
-    h.state_mut().recalc = Some(crate::ui::toolpaths::recalc::Running {
+    h.state_mut().machining.recalc = Some(crate::ui::toolpaths::recalc::Running {
         total: 3,
         results: Vec::new(),
         current: "Contour 1".into(),
@@ -257,14 +257,14 @@ fn deep_profile() -> Harness<'static, App> {
     h.get_all_by_label("Toolpaths").last().unwrap().click();
     h.run();
     click(&mut h, "Profile toolpath");
-    if let RightMode::Op { op, .. } = &mut h.state_mut().right {
+    if let RightMode::Op { op, .. } = &mut h.state_mut().machining.right {
         op.cut_depth = thick + 0.03;
     }
     h.run();
     click(&mut h, "Calculate");
     click(&mut h, "Calculate Anyway");
     h.state_mut().view3d = false;
-    h.state_mut().right = RightMode::List;
+    h.state_mut().machining.right = RightMode::List;
     h.run();
     assert!(h.state().work.notices.message.is_none(), "already asked when it was calculated");
     h
@@ -273,7 +273,7 @@ fn deep_profile() -> Harness<'static, App> {
 fn carved_square() -> Harness<'static, App> {
     let mut h = square_with_profile();
     h.state_mut().work.doc.toolpaths[0].visible = false;
-    h.state_mut().right = RightMode::Preview;
+    h.state_mut().machining.right = RightMode::Preview;
     h.state_mut().view3d = true;
     h.state_mut().preview(vec![0]);
     h.state_mut().finish_preview();
@@ -305,7 +305,7 @@ fn job_on_board(board: f64, depth: f64) -> Harness<'static, App> {
     h.get_all_by_label("Toolpaths").last().unwrap().click();
     h.run();
     click(&mut h, "Profile toolpath");
-    if let RightMode::Op { op, .. } = &mut h.state_mut().right {
+    if let RightMode::Op { op, .. } = &mut h.state_mut().machining.right {
         op.cut_depth = depth;
     }
     h.run();
@@ -406,7 +406,7 @@ fn cut_piece() -> (Harness<'static, App>, u64, u64, u64) {
     h.state_mut().work.selection.shapes = vec![outline];
     h.state_mut().start_op(toolpath::OpKind::Profile);
     h.state_mut().calculate_op();
-    h.state_mut().right = RightMode::List;
+    h.state_mut().machining.right = RightMode::List;
     h.state_mut().view3d = false;
     h.state_mut().work.selection.shapes.clear();
     h.run();

@@ -137,7 +137,7 @@ impl App {
     }
 
     pub(crate) fn no_go_window(&mut self, ctx: &egui::Context) {
-        if !self.no_go_open {
+        if !self.machining.no_go_open {
             return;
         }
         let mut open = true;
@@ -161,7 +161,7 @@ impl App {
             }
             ui.label(RichText::new(tr("Shown in red on the drawing. Cutting inside one is pointed out before saving.")).size(11.5).color(crate::ui::theme::MUTED()));
         });
-        self.no_go_open = open;
+        self.machining.no_go_open = open;
     }
 
     /// The zones on the 2D drawing: a red outline and a light fill.

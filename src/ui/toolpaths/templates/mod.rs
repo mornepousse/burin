@@ -60,7 +60,7 @@ pub struct ToolpathToolsState {
 impl App {
     /// With several sheets: every sheet, or only the one showing.
     fn template_sheets_window(&mut self, ctx: &egui::Context) {
-        let Some(items) = self.tp_tools.template_sheets.take() else { return };
+        let Some(items) = self.machining.tp_tools.template_sheets.take() else { return };
         let mut open = true;
         let mut answer = 0;
         dialog::tool_window(ctx, tr("Toolpath Template"), "template-sheets", &mut open).default_width(360.0).show(ctx, |ui| {
@@ -78,14 +78,14 @@ impl App {
         match answer {
             1 => self.add_template_items_everywhere(items),
             2 => self.add_template_items_here(items, None),
-            _ if open => self.tp_tools.template_sheets = Some(items),
+            _ if open => self.machining.tp_tools.template_sheets = Some(items),
             _ => {}
         }
     }
 
     pub(crate) fn template_window(&mut self, ctx: &egui::Context) {
         self.template_sheets_window(ctx);
-        let Some(waiting) = self.tp_tools.template_waiting.take() else { return };
+        let Some(waiting) = self.machining.tp_tools.template_waiting.take() else { return };
         let mut open = true;
         let mut answer = 0;
         dialog::tool_window(ctx, tr("Missing Layers"), "template-layers", &mut open).default_width(380.0).show(ctx, |ui| {
@@ -110,7 +110,7 @@ impl App {
             1 => self.create_template_layers(waiting),
             2 => self.drop_template_items_without_layers(waiting),
             3 => self.add_template_items(waiting.items),
-            _ if open => self.tp_tools.template_waiting = Some(waiting),
+            _ if open => self.machining.tp_tools.template_waiting = Some(waiting),
             _ => {}
         }
     }

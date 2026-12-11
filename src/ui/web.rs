@@ -50,7 +50,7 @@ pub fn start(canvas_id: &str) -> Result<(), JsValue> {
                     let mut app = App::default();
                     // Nothing can run beside the page, and nothing is kept on disk.
                     app.model3d.surface.in_background = false;
-                    app.background_recalc = false;
+                    app.machining.background_recalc = false;
                     app.data_dir = None;
                     app.restore_posts();
                     app.restore_machines();
@@ -60,7 +60,7 @@ pub fn start(canvas_id: &str) -> Result<(), JsValue> {
                     if let Some(state) = search.trim_start_matches('?').split('&').find_map(|p| p.strip_prefix("open=")) {
                         open_state(&mut app, state);
                         app.model3d.surface.in_background = false;
-                        app.background_recalc = false;
+                        app.machining.background_recalc = false;
                     }
                     Ok(Box::new(WebProgram { app }))
                 }),

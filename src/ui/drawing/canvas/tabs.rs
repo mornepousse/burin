@@ -22,7 +22,7 @@ impl App {
         let reach = (TAB_PICK_PIXELS / self.drawing.view2d.scale) as f64;
         let (press, pointer) = (press.map(|p| self.to_world(p)), pointer.map(|p| self.to_world(p)));
         let drag = std::mem::take(&mut self.drawing.view2d.drag);
-        let crate::ui::app::RightMode::Op { op, .. } = &mut self.right else {
+        let crate::ui::app::RightMode::Op { op, .. } = &mut self.machining.right else {
             self.drawing.view2d.drag = drag;
             return;
         };

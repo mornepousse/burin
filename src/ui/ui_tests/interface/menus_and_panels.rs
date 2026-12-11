@@ -11,7 +11,7 @@ fn view_tools_stay_clear_of_the_right_panel_in_a_narrow_window() {
     crate::ui::setup_style(&h.ctx);
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().right_open = true;
+    h.state_mut().machining.right_open = true;
     h.run();
     let last = h.get_by_label("Tile Windows Horizontal").rect();
     assert!(last.right() <= 943.0 - 282.0, "the last tool ends at {}", last.right());
@@ -41,14 +41,14 @@ fn the_new_toolpath_icons_open_their_forms() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().right_open = true;
+    h.state_mut().machining.right_open = true;
     h.run();
     click(&mut h, "Fluting toolpath");
-    assert!(matches!(&h.state().right, RightMode::Op { op, .. } if op.kind == crate::cam::toolpath::OpKind::Flute));
-    h.state_mut().right = RightMode::List;
+    assert!(matches!(&h.state().machining.right, RightMode::Op { op, .. } if op.kind == crate::cam::toolpath::OpKind::Flute));
+    h.state_mut().machining.right = RightMode::List;
     h.run();
     click(&mut h, "Chamfer toolpath");
-    assert!(matches!(&h.state().right, RightMode::Op { op, .. } if op.kind == crate::cam::toolpath::OpKind::Chamfer));
+    assert!(matches!(&h.state().machining.right, RightMode::Op { op, .. } if op.kind == crate::cam::toolpath::OpKind::Chamfer));
 }
 
 #[test]
@@ -185,7 +185,7 @@ fn two_sided_buttons_fit_a_narrow_window() {
     crate::ui::setup_style(&h.ctx);
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().right_open = true;
+    h.state_mut().machining.right_open = true;
     h.state_mut().work.doc.job.two_sided = true;
     h.run();
     h.run();
@@ -214,14 +214,14 @@ fn design_and_machining_workspaces_switch() {
     assert!(!shown(&h, "Shapes"), "no drawing panel in Machining");
     // A toolpath form stays in Machining; back to Design with its button.
     click(&mut h, "Pocket toolpath");
-    assert!(matches!(h.state().right, RightMode::Op { .. }));
+    assert!(matches!(h.state().machining.right, RightMode::Op { .. }));
     assert_eq!(h.state().persona, crate::ui::app::Persona::Machining);
     click(&mut h, "Design");
     assert_eq!(h.state().persona, crate::ui::app::Persona::Design, "the button wins over the open form");
     h.run();
     assert_eq!(h.state().persona, crate::ui::app::Persona::Design, "and stays");
     // Opening the preview goes to Machining by itself.
-    h.state_mut().right = RightMode::Preview;
+    h.state_mut().machining.right = RightMode::Preview;
     h.run();
     assert_eq!(h.state().persona, crate::ui::app::Persona::Machining);
     // Opening the job's setup goes back to Design.
@@ -343,11 +343,11 @@ fn the_machines_come_before_the_machine_files_in_the_strip() {
     let tops = ["Toolpath list", "Toolpath preview", "CNC machines", "Machine files"].map(|l| down(&h, l));
     assert!(tops.is_sorted(), "{tops:?}");
     click(&mut h, "Machine files");
-    assert!(matches!(h.state().right, RightMode::Save));
+    assert!(matches!(h.state().machining.right, RightMode::Save));
     h.get_by_label("Toolpath list");
     let machines = h.get_all_by_label("CNC machines").next().unwrap().rect().center();
     click_at(&mut h, machines);
-    assert!(matches!(h.state().right, RightMode::Machines));
+    assert!(matches!(h.state().machining.right, RightMode::Machines));
 }
 
 /// Showing the rules and dimensions is with the other things shown, above the drawing, and no

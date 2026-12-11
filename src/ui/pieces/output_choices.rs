@@ -52,10 +52,10 @@ impl App {
     /// The machine file choices as they are now, to be kept.
     pub(in crate::ui) fn output_choices(&self) -> OutputChoices {
         OutputChoices {
-            corner_slow: self.output.corner_slow,
-            corner_share: self.output.corner_share,
-            blend: self.output.blend,
-            blend_mm: self.output.blend_mm,
+            corner_slow: self.machining.output.corner_slow,
+            corner_share: self.machining.output.corner_share,
+            blend: self.machining.output.blend,
+            blend_mm: self.machining.output.blend_mm,
         }
     }
 }

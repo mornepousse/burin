@@ -48,7 +48,7 @@ pub(super) fn read(a: &App) -> Vec<(&'static str, String)> {
         LeftForm::Trace(_) => "Trace".to_string(),
         LeftForm::Relief(_) => "Relief".to_string(),
     };
-    let right = match &a.right {
+    let right = match &a.machining.right {
         RightMode::List => "List".to_string(),
         RightMode::Op { op, editing, error, .. } => format!("Op({:?} {editing:?}{})", op.kind, error.as_ref().map_or("", |_| " refused")),
         RightMode::Preview => "Preview".to_string(),
@@ -65,7 +65,7 @@ pub(super) fn read(a: &App) -> Vec<(&'static str, String)> {
     vec![
         ("screen", format!("{:?} {:?}", a.screen, a.persona)),
         ("left", format!("{left}{}", open(a.left_open))),
-        ("right", format!("{right}{}", open(a.right_open))),
+        ("right", format!("{right}{}", open(a.machining.right_open))),
         ("tab", format!("{:?}", a.left_tab)),
         ("tool", format!("{:?}", a.drawing.tool)),
         ("view", format!("{}{view}", if a.view3d { "3D" } else { "2D" })),
@@ -76,8 +76,8 @@ pub(super) fn read(a: &App) -> Vec<(&'static str, String)> {
         ("dragging", (!matches!(a.drawing.view2d.drag, Drag::None)).to_string()),
         ("leaving", format!("{:?}", a.leave)),
         ("copied", a.clipboard.shapes.len().to_string()),
-        ("behind", a.stale.behind.len().to_string()),
-        ("working", a.recalc.is_some().to_string()),
+        ("behind", a.machining.stale.behind.len().to_string()),
+        ("working", a.machining.recalc.is_some().to_string()),
         ("picked", a.drawing.rules.picks.len().to_string()),
         ("rule", format!("{:?}", a.drawing.rules.selected)),
         ("issues", a.drawing.issues.len().to_string()),
@@ -111,16 +111,16 @@ pub(super) fn set_up(a: &mut App, start: Start) {
         "sample" => {
             open_state(a, "");
             a.load_sample();
-            (a.right, a.view3d) = (RightMode::List, false);
+            (a.machining.right, a.view3d) = (RightMode::List, false);
         }
         name => open_state(a, name),
     }
     // The 3D pictures aren't recorded: quick ones will do.
     a.model3d.surface.quality = Quality3d::Light;
     a.persona = start.persona;
-    a.right_open |= matches!(start.screen, "shapes" | "sample");
-    a.background_recalc = start.background;
-    a.one_thread = start.one_thread;
+    a.machining.right_open |= matches!(start.screen, "shapes" | "sample");
+    a.machining.background_recalc = start.background;
+    a.machining.one_thread = start.one_thread;
 }
 
 /// Where a point of the job is on the screen.
@@ -135,7 +135,7 @@ pub(super) fn drawing(a: &App) -> Rect {
 
 /// Whether toolpaths are being worked out.
 pub(super) fn busy(a: &App) -> bool {
-    a.recalc.is_some()
+    a.machining.recalc.is_some()
 }
 
 /// A job of 10 by 10 inches with a few shapes, the first two selected.

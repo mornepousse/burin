@@ -71,7 +71,7 @@ impl App {
     }
 
     pub(super) fn pocket_cards(&mut self, ui: &mut Ui, op: &mut Op, unit: &str) {
-        if self.show_advanced {
+        if self.machining.show_advanced {
             self.clearance_card(ui, op, crate::i18n::tr("A bigger cutter clears first"), true);
         }
         card(ui, |ui| {

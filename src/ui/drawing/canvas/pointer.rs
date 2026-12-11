@@ -32,7 +32,7 @@ impl App {
         if matches!(self.drawing.view2d.drag, Drag::Guide(_)) {
             return;
         }
-        if self.tp_list.placing_tabs && matches!(&self.right, crate::ui::app::RightMode::Op { op, .. } if op.tabs) {
+        if self.machining.tp_list.placing_tabs && matches!(&self.machining.right, crate::ui::app::RightMode::Op { op, .. } if op.tabs) {
             self.place_tabs(response, press, pointer);
             return;
         }

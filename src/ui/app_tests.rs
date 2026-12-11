@@ -400,7 +400,7 @@ mod tests {
         add_circle(&mut a, [4.3, 6.0], 1.2);
         a.start_op(OpKind::Profile);
         a.calculate_op();
-        assert!(matches!(a.right, RightMode::Preview));
+        assert!(matches!(a.machining.right, RightMode::Preview));
         assert!(a.view3d);
         a.preview(vec![0]);
         a.finish_preview();
@@ -417,7 +417,7 @@ mod tests {
         let mut a = working();
         a.start_op(OpKind::Profile);
         a.calculate_op();
-        match &a.right {
+        match &a.machining.right {
             RightMode::Op { error: Some(e), .. } => assert!(e.contains("Select")),
             other => panic!("expected an explanation, got {other:?}"),
         }
@@ -440,7 +440,7 @@ mod tests {
         a.refresh_model();
         assert!((a.work.model.as_ref().unwrap().max() - 0.4).abs() < 0.01);
         a.start_op(OpKind::Finish3D);
-        if let RightMode::Op { op, .. } = &mut a.right {
+        if let RightMode::Op { op, .. } = &mut a.machining.right {
             op.boundary = toolpath::Boundary::Material;
             op.raster = true;
         }
@@ -460,7 +460,7 @@ mod tests {
         a.select_all();
         a.start_op(OpKind::Pocket);
         let big = a.work.doc.tools.iter().find(|t| t.label() == "End Mill (0.5 inch)").unwrap().clone();
-        if let RightMode::Op { op, .. } = &mut a.right {
+        if let RightMode::Op { op, .. } = &mut a.machining.right {
             op.clearance_tool = Some(big);
         }
         a.calculate_op();
@@ -480,7 +480,7 @@ mod tests {
         a.start_op(OpKind::Pocket);
         let tool = |a: &App, label: &str| a.work.doc.tools.iter().find(|t| t.label() == label).unwrap().clone();
         let (big, mid) = (tool(&a, "End Mill (0.5 inch)"), tool(&a, "End Mill (0.25 inch)"));
-        if let RightMode::Op { op, .. } = &mut a.right {
+        if let RightMode::Op { op, .. } = &mut a.machining.right {
             op.clearance_tool = Some(big.clone());
             op.more_clearance = vec![mid.clone()];
             assert!(op.tool.dia < mid.dia, "the toolpath's own tool is the smallest");
@@ -512,7 +512,7 @@ mod tests {
             a.start_op(OpKind::VCarve);
             let big = a.work.doc.tools.iter().find(|t| t.label() == "End Mill (0.5 inch)").unwrap().clone();
             let vbit = a.work.doc.tools.iter().find(|t| t.label() == "V-Bit (90 deg 1.25 inch)").unwrap().clone();
-            if let RightMode::Op { op, .. } = &mut a.right {
+            if let RightMode::Op { op, .. } = &mut a.machining.right {
                 op.tool = vbit;
                 op.flat_depth = flat;
                 op.clearance_tool = Some(big);
@@ -531,7 +531,7 @@ mod tests {
         add_circle(&mut a, [5.0, 5.0], 1.0);
         a.start_op(OpKind::Drill);
         a.calculate_op();
-        a.posts.index = 1;
+        a.machining.posts.index = 1;
         let text = a.gcode_text(None).unwrap();
         assert!(text.contains("G21"), "{text}");
         assert!(text.contains("X127.0000 Y127.0000 Z-12.7000"), "{text}");
@@ -556,9 +556,9 @@ mod tests {
         assert_eq!(failed.len(), 1);
         assert!(failed[0].contains("notes.pp") && failed[0].contains("POST_NAME"), "{failed:?}");
         assert_eq!(a.load_posts(vec![good]).0, 0, "the same file isn't added twice");
-        a.posts.index = toolpath::POSTS.len();
-        assert_eq!(a.post_name(a.posts.index), "Router (mm) (*.tap)");
-        assert_eq!(a.post_extension(a.posts.index), "tap");
+        a.machining.posts.index = toolpath::POSTS.len();
+        assert_eq!(a.post_name(a.machining.posts.index), "Router (mm) (*.tap)");
+        assert_eq!(a.post_extension(a.machining.posts.index), "tap");
         let text = a.gcode_text_named(None, "plate").unwrap();
         assert!(text.starts_with("(file plate)\n"), "{text}");
         assert!(
@@ -567,8 +567,8 @@ mod tests {
         );
         assert!(text.trim_end().ends_with("END"));
         a.remove_selected_post();
-        assert!(a.posts.loaded.is_empty());
-        assert_eq!(a.posts.index, 0, "falls back to a built-in format");
+        assert!(a.machining.posts.loaded.is_empty());
+        assert_eq!(a.machining.posts.index, 0, "falls back to a built-in format");
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

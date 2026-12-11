@@ -37,13 +37,13 @@ impl App {
     /// Recalculates what cuts this piece and is out of date. A toolpath shared with other pieces
     /// is worked out for all of them, as it's one toolpath.
     fn recalculate_piece(&mut self, shapes: &[u64]) {
-        if self.recalc.is_some() {
+        if self.machining.recalc.is_some() {
             return;
         }
         self.refresh_model();
         let wanted = self.toolpaths_cutting(shapes);
         let tasks: Vec<_> = self.work.doc.follow_tasks().into_iter().filter(|(i, _)| wanted.contains(i)).collect();
-        let background = self.background_recalc;
+        let background = self.machining.background_recalc;
         let queued = tasks.iter().map(|(_, op)| op.name.clone()).collect();
         self.run_tasks(tasks, crate::ui::toolpaths::recalc::Finish::All { unchanged: 0, no_shapes: 0, warn: true, queued }, background);
     }
@@ -110,7 +110,7 @@ impl App {
                 return;
             }
         };
-        let ext = self.post_extension(self.posts.index);
+        let ext = self.post_extension(self.machining.posts.index);
         let name = format!("{}.{ext}", file_stem_of(&self.work.doc.pieces().name(piece)));
         let Some(path) = crate::platform::FileDialog::new().add_filter(tr("Machine file"), &[ext.as_str()]).set_file_name(name).save_file()
         else {
@@ -153,9 +153,9 @@ impl App {
                     self.work.doc.piece_names.insert(row.id, name);
                 }
                 if icon_button(ui, Icon::SaveTp, &tf!("Save the toolpaths of {}", row.name), true, false).clicked() {
-                    self.save_piece = Some(row.id);
-                    self.right = RightMode::Save;
-                    self.right_open = true;
+                    self.machining.save_piece = Some(row.id);
+                    self.machining.right = RightMode::Save;
+                    self.machining.right_open = true;
                 }
                 if icon_button(ui, Icon::ReleasePiece, &tf!("Release {}", row.name), true, false).clicked() {
                     self.work.selection.shapes = row.shapes.clone();
@@ -170,7 +170,7 @@ impl App {
                 tn!(row.shapes.len(), "{} shape. Toolpaths: {}", "{} shapes. Toolpaths: {}", row.shapes.len(), names.join(", "))
             };
             ui.add(egui::Label::new(RichText::new(text).size(11.5).color(crate::ui::theme::MUTED())).wrap());
-            if !self.stale.all && cutting.iter().any(|i| self.stale.behind.contains(i)) {
+            if !self.machining.stale.all && cutting.iter().any(|i| self.machining.stale.behind.contains(i)) {
                 let response = ui.button(tf!("Recalculate for {}", row.name)).on_hover_text(tr("Only the toolpaths that cut this piece and are out of date. A toolpath shared with other pieces is worked out for all of them."));
                 if response.clicked() {
                     self.recalculate_piece(&row.shapes);
@@ -182,20 +182,23 @@ impl App {
     /// In the save form: all the pieces, or only one.
     pub(super) fn piece_chooser(&mut self, ui: &mut Ui) {
         let rows = self.work.doc.pieces().rows();
-        self.save_piece = self.save_piece.filter(|p| rows.iter().any(|r| r.id == *p));
+        self.machining.save_piece = self.machining.save_piece.filter(|p| rows.iter().any(|r| r.id == *p));
         if rows.is_empty() {
             return;
         }
         crate::ui::bold(ui, tr("Pieces to cut"));
-        let shown =
-            self.save_piece.and_then(|p| rows.iter().find(|r| r.id == p)).map_or_else(|| tr("All pieces").to_string(), |r| r.name.clone());
+        let shown = self
+            .machining
+            .save_piece
+            .and_then(|p| rows.iter().find(|r| r.id == p))
+            .map_or_else(|| tr("All pieces").to_string(), |r| r.name.clone());
         egui::ComboBox::from_id_salt("save_piece").selected_text(shown).width(ui.available_width() - 16.0).show_ui(ui, |ui| {
-            ui.selectable_value(&mut self.save_piece, None, tr("All pieces"));
+            ui.selectable_value(&mut self.machining.save_piece, None, tr("All pieces"));
             for row in &rows {
-                ui.selectable_value(&mut self.save_piece, Some(row.id), row.name.clone());
+                ui.selectable_value(&mut self.machining.save_piece, Some(row.id), row.name.clone());
             }
         });
-        if self.save_piece.is_some() {
+        if self.machining.save_piece.is_some() {
             ui.label(
                 RichText::new(tr(
                     "Worked out again for this piece alone as the file is saved. The toolpaths in the project stay as they are.",

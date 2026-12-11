@@ -169,14 +169,14 @@ impl App {
         match close {
             Some(true) => {
                 self.work.doc.job.thickness = self.work.doc.job.thickness.max(0.001);
-                self.right = RightMode::List;
+                self.machining.right = RightMode::List;
                 self.model3d.carve.sim = None;
                 self.material_accepted(&backup);
                 self.bump_surface();
             }
             Some(false) => {
                 self.work.doc = *backup;
-                self.right = RightMode::List;
+                self.machining.right = RightMode::List;
                 self.bump_surface();
             }
             None => {}

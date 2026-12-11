@@ -100,7 +100,7 @@ impl App {
         // Last, so that a shape let go this frame counts at once, whatever is on the screen.
         self.note_changed_shapes();
         // Started just now, by the shape let go or a button above.
-        if self.recalc.is_some() {
+        if self.machining.recalc.is_some() {
             ui.ctx().request_repaint();
         }
     }

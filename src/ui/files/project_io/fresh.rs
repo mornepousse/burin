@@ -35,9 +35,9 @@ impl App {
         self.work.selection.handles_on = None;
         self.work.selection.adjust_piece = false;
         self.shape_windows.missing_fonts = None;
-        self.stale.ask = false;
-        self.stale.all = false;
-        self.recalc = None;
+        self.machining.stale.ask = false;
+        self.machining.stale.all = false;
+        self.machining.recalc = None;
         self.import_notice.clear();
         self.model3d.surface.job = None;
         self.work.undo.clear();
@@ -51,7 +51,7 @@ impl App {
         self.work.model = None;
         self.work.model_dirty = true;
         self.view3d = false;
-        self.right = RightMode::List;
+        self.machining.right = RightMode::List;
         self.left_tab = LeftTab::Drawing;
         self.drawing.left = LeftForm::None;
         self.drawing.tool = Tool2::Select;
@@ -110,20 +110,20 @@ impl App {
         });
         self.refresh_model();
         self.start_op(OpKind::Finish3D);
-        if let RightMode::Op { op, .. } = &mut self.right {
+        if let RightMode::Op { op, .. } = &mut self.machining.right {
             op.boundary = toolpath::Boundary::Material;
             op.raster = true;
         }
         self.calculate_op();
         self.work.selection.shapes = vec![word];
         self.start_op(OpKind::VCarve);
-        if let RightMode::Op { op, .. } = &mut self.right {
+        if let RightMode::Op { op, .. } = &mut self.machining.right {
             op.project = true;
         }
         self.calculate_op();
         self.work.selection.shapes = vec![border];
         self.start_op(OpKind::Profile);
-        if let RightMode::Op { op, .. } = &mut self.right {
+        if let RightMode::Op { op, .. } = &mut self.machining.right {
             op.tabs = true;
         }
         self.calculate_op();

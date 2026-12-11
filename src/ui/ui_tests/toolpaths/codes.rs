@@ -21,7 +21,7 @@ fn pocketed(a: &mut App, wide: f64) -> Vec<(Level, String)> {
     let mut tool = crate::cam::toolpath::default_tools().into_iter().find(|t| t.metric && t.kind == ToolKind::EndMill).unwrap();
     (tool.dia, tool.pass_depth) = (wide, 1.0);
     let op = crate::cam::toolpath::blank_op(OpKind::Pocket, "Code".into(), tool, 0.5, Vec::new());
-    a.right = RightMode::Op { op: Box::new(op), editing: None, tab: 0, error: None };
+    a.machining.right = RightMode::Op { op: Box::new(op), editing: None, tab: 0, error: None };
     a.calculate_op();
     let tp = a.work.doc.toolpaths.last().expect("calculated");
     check_codes(&a.work.doc, tp).into_iter().map(|f| (f.level, f.text)).collect()

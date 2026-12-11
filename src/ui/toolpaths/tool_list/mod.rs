@@ -22,15 +22,15 @@ const GROUP_SEPARATOR: char = '/';
 
 impl App {
     pub(crate) fn open_tool_list(&mut self, target: Option<u8>) {
-        self.tool_list.edit = Some(self.work.doc.tools.clone());
-        self.tool_list.groups_edit = self.work.doc.tool_groups.clone();
-        self.tool_list.group_picked = None;
-        self.tool_list.target = target;
-        self.tool_list.open = true;
+        self.machining.tool_list.edit = Some(self.work.doc.tools.clone());
+        self.machining.tool_list.groups_edit = self.work.doc.tool_groups.clone();
+        self.machining.tool_list.group_picked = None;
+        self.machining.tool_list.target = target;
+        self.machining.tool_list.open = true;
     }
 
     pub(crate) fn tool_list(&mut self, ctx: &egui::Context) {
-        let Some(mut tools) = self.tool_list.edit.clone() else { return };
+        let Some(mut tools) = self.machining.tool_list.edit.clone() else { return };
         // The material being cut, the job's: chosen in the tool's form, kept with the job.
         let mut chosen = self
             .work
@@ -44,10 +44,10 @@ impl App {
         // The CNC machine in use, whose own rates a tool may keep.
         let machine: Option<String> = self.machine_in_use().map(|m| m.name.clone());
         // Only the tools set for the job's material, when asked.
-        let keep_to: Option<String> = self.tool_list.for_material.then(|| crate::cam::rates::MATERIALS[chosen].key().to_string());
+        let keep_to: Option<String> = self.machining.tool_list.for_material.then(|| crate::cam::rates::MATERIALS[chosen].key().to_string());
         let mut close: Option<bool> = None;
         let mut open = true;
-        self.tool_list.index = self.tool_list.index.min(tools.len().saturating_sub(1));
+        self.machining.tool_list.index = self.machining.tool_list.index.min(tools.len().saturating_sub(1));
         egui::Window::new(crate::i18n::tr("Tool List"))
             .open(&mut open)
             .collapsible(false)
@@ -60,7 +60,7 @@ impl App {
                         ui.add_space(10.0);
                         ui.vertical(|ui| {
                             ui.set_width(350.0);
-                            let Some(t) = tools.get_mut(self.tool_list.index) else { return };
+                            let Some(t) = tools.get_mut(self.machining.tool_list.index) else { return };
                             tool_form(ui, t, &mut chosen, machine.as_deref());
                         });
                     })
@@ -85,18 +85,18 @@ impl App {
             if wide(ui, crate::i18n::tr("Cancel"), 74.0).clicked() {
                 close = Some(false);
             }
-            let label = if self.tool_list.target.is_some() { crate::i18n::tr("Use This Tool") } else { "OK" };
+            let label = if self.machining.tool_list.target.is_some() { crate::i18n::tr("Use This Tool") } else { "OK" };
             // A V-Carve's carving tool can't be an end mill or a drill
             // (seen by the person). Its clearing tool can.
-            let vcarve = matches!(&self.right, RightMode::Op { op, .. } if op.kind == OpKind::VCarve);
-            let kind = tools.get(self.tool_list.index).map(|t| t.kind);
-            let refused = match (vcarve, self.tool_list.target, kind) {
+            let vcarve = matches!(&self.machining.right, RightMode::Op { op, .. } if op.kind == OpKind::VCarve);
+            let kind = tools.get(self.machining.tool_list.index).map(|t| t.kind);
+            let refused = match (vcarve, self.machining.tool_list.target, kind) {
                 (true, Some(0), Some(k)) => !vcarve_can_use(k),
                 (true, Some(_), Some(k)) => !vcarve_clearing_can_use(k),
                 _ => false,
             };
             let r = ui.add_enabled_ui(!refused, |ui| wide(ui, label, 92.0)).inner;
-            if refused && self.tool_list.target == Some(0) {
+            if refused && self.machining.tool_list.target == Some(0) {
                 let tooltip = crate::i18n::tr(
                     "A V-Carve carves with a V-bit, a ball nose or an engraving tool: an end \
                 mill or a drill can't be its carving tool.",
@@ -119,21 +119,21 @@ impl App {
     fn tool_list_finish(&mut self, tools: Vec<Tool>, close: Option<bool>) {
         match close {
             Some(true) => {
-                if let (Some(target), Some(t)) = (self.tool_list.target, tools.get(self.tool_list.index)) {
-                    self.tool_list.picked = Some((target, t.clone()));
+                if let (Some(target), Some(t)) = (self.machining.tool_list.target, tools.get(self.machining.tool_list.index)) {
+                    self.machining.tool_list.picked = Some((target, t.clone()));
                 }
                 self.work.doc.tools = tools;
-                self.work.doc.tool_groups = std::mem::take(&mut self.tool_list.groups_edit);
+                self.work.doc.tool_groups = std::mem::take(&mut self.machining.tool_list.groups_edit);
                 // Kept for this computer too: new jobs start with this list.
                 self.remember_tools();
-                self.tool_list.edit = None;
-                self.tool_list.open = false;
+                self.machining.tool_list.edit = None;
+                self.machining.tool_list.open = false;
             }
             Some(false) => {
-                self.tool_list.edit = None;
-                self.tool_list.open = false;
+                self.machining.tool_list.edit = None;
+                self.machining.tool_list.open = false;
             }
-            None => self.tool_list.edit = Some(tools),
+            None => self.machining.tool_list.edit = Some(tools),
         }
     }
 }

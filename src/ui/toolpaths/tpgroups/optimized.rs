@@ -39,13 +39,13 @@ impl App {
             v.to_bits().hash(&mut h);
         }
         let key = h.finish();
-        if let Some((k, list)) = self.tp_list.optimized.borrow().as_ref() {
+        if let Some((k, list)) = self.machining.tp_list.optimized.borrow().as_ref() {
             if *k == key {
                 return Some(list.clone());
             }
         }
         let list = optimized(&self.work.doc, chosen);
-        *self.tp_list.optimized.borrow_mut() = Some((key, list.clone()));
+        *self.machining.tp_list.optimized.borrow_mut() = Some((key, list.clone()));
         Some(list)
     }
 }

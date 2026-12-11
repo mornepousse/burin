@@ -72,8 +72,8 @@ fn photo_carving(app: &mut App, screen: PhotoScreen) {
         app.calculate_op();
         photo_board(app, &screen);
         if screen.carved {
-            app.right_open = true;
-            app.right = RightMode::Preview;
+            app.machining.right_open = true;
+            app.machining.right = RightMode::Preview;
             app.view3d = true;
             app.preview(vec![0]);
             app.finish_preview();
@@ -89,7 +89,7 @@ fn photo_carving(app: &mut App, screen: PhotoScreen) {
 /// What the open photo form is set to for this screen, before it is calculated.
 fn photo_settings(app: &mut App, screen: &PhotoScreen) {
     if screen.sketch {
-        if let RightMode::Op { op, .. } = &mut app.right {
+        if let RightMode::Op { op, .. } = &mut app.machining.right {
             if let Some(photo) = op.photo.as_mut() {
                 photo.sketch = true;
             }
@@ -99,7 +99,7 @@ fn photo_settings(app: &mut App, screen: &PhotoScreen) {
     }
     if screen.board == PhotoBoard::Backlit {
         // Light parts thin, so they glow.
-        if let RightMode::Op { op, .. } = &mut app.right {
+        if let RightMode::Op { op, .. } = &mut app.machining.right {
             if let Some(photo) = op.photo.as_mut() {
                 photo.light_deep = true;
             }

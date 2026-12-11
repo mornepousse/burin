@@ -70,7 +70,7 @@ fn a_panel_is_dragged_by_its_edge_and_a_double_click_gives_its_usual_width_back(
 #[test]
 fn the_toolpath_panel_is_dragged_at_either_side_of_the_window() {
     let mut h = job_with_square([5.0, 5.0]);
-    h.state_mut().right_open = true;
+    h.state_mut().machining.right_open = true;
     h.run();
     let usual = width(&h, PanelSide::Right);
     // At the right, dragged to the left it gets wider.

@@ -184,7 +184,7 @@ impl App {
     /// whether a click on it asks for the sheet to be shown.
     fn sheet_tab(&mut self, ui: &mut egui::Ui, k: usize, at: Pos2, on: bool, count: usize) -> (f32, bool) {
         let name = self.work.doc.sheets().name(k);
-        let renaming = self.tp_list.sheet_rename.as_ref().is_some_and(|(r, _)| *r == k);
+        let renaming = self.machining.tp_list.sheet_rename.as_ref().is_some_and(|(r, _)| *r == k);
         let galley = ui.painter().layout_no_wrap(name.clone(), FontId::proportional(12.0), crate::ui::theme::TEXT());
         let w = if renaming { 130.0 } else { galley.size().x + 18.0 };
         let r = Rect::from_min_size(at, vec2(w, 22.0));
@@ -203,7 +203,7 @@ impl App {
         crate::ui::label_widget(&resp, &name);
         let mut show = false;
         if resp.double_clicked() {
-            self.tp_list.sheet_rename = Some((k, name.clone()));
+            self.machining.tp_list.sheet_rename = Some((k, name.clone()));
         } else if resp.clicked() {
             show = true;
         }
@@ -214,14 +214,14 @@ impl App {
     /// The box a sheet's new name is typed in, in place of its tab: Enter or a click elsewhere takes it.
     fn sheet_name_box(&mut self, ui: &mut egui::Ui, k: usize, r: Rect, w: f32) {
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(r.shrink(2.0)));
-        let mut text = self.tp_list.sheet_rename.as_ref().map(|(_, t)| t.clone()).unwrap_or_default();
+        let mut text = self.machining.tp_list.sheet_rename.as_ref().map(|(_, t)| t.clone()).unwrap_or_default();
         let edit = child.add(egui::TextEdit::singleline(&mut text).desired_width(w - 8.0));
         edit.request_focus();
-        if let Some((_, t)) = &mut self.tp_list.sheet_rename {
+        if let Some((_, t)) = &mut self.machining.tp_list.sheet_rename {
             *t = text.clone();
         }
         if edit.lost_focus() || child.input(|i| i.key_pressed(egui::Key::Enter)) {
-            self.tp_list.sheet_rename = None;
+            self.machining.tp_list.sheet_rename = None;
             self.rename_sheet(k, &text);
         }
     }
@@ -230,7 +230,7 @@ impl App {
     fn sheet_tab_menu(&mut self, ui: &mut egui::Ui, k: usize, name: &str, count: usize) {
         ui.set_min_width(220.0);
         if crate::ui::worded_button(ui, true, Icon::Edit, tr("Rename sheet")).clicked() {
-            self.tp_list.sheet_rename = Some((k, name.to_string()));
+            self.machining.tp_list.sheet_rename = Some((k, name.to_string()));
             ui.close();
         }
         if crate::ui::worded_button(ui, true, Icon::JobSetup, tr("Material and origin...")).clicked() {
@@ -285,9 +285,9 @@ impl App {
         if self.format_missing() {
             return;
         }
-        crate::ui::pieces::save_one_file(self.output.one_file);
+        crate::ui::pieces::save_one_file(self.machining.output.one_file);
         self.output_choices().save();
-        let ext = self.post_extension(self.posts.index);
+        let ext = self.post_extension(self.machining.posts.index);
         let Some(path) = crate::platform::FileDialog::new()
             .add_filter(tr("Machine file"), &[ext.as_str()])
             .set_file_name(format!("toolpaths.{ext}"))
@@ -367,7 +367,7 @@ impl App {
             ui.close();
         }
         if crate::ui::worded_button(ui, true, Icon::Edit, tr("Rename sheet")).clicked() {
-            self.tp_list.sheet_rename = Some((active, self.work.doc.sheets().name(active)));
+            self.machining.tp_list.sheet_rename = Some((active, self.work.doc.sheets().name(active)));
             ui.close();
         }
         if crate::ui::worded_button(ui, true, Icon::JobSetup, tr("Material and origin...")).clicked() {

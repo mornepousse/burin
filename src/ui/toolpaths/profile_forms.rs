@@ -12,7 +12,7 @@ impl App {
     pub(super) fn profile_cards(&mut self, ui: &mut Ui, op: &mut toolpath::Op, unit: &str, tab: &mut usize) {
         // Burin's own layout: pills for the side and the direction, then what to leave on the wall.
         profile_side_card(ui, op, unit);
-        if !self.show_advanced {
+        if !self.machining.show_advanced {
             return;
         }
         card(ui, |ui| {
@@ -74,14 +74,14 @@ impl App {
     /// takes it off, and a tab dragged slides along its shape.
     fn place_tabs_row(&mut self, ui: &mut Ui, op: &mut toolpath::Op) {
         ui.horizontal_wrapped(|ui| {
-            let label = if self.tp_list.placing_tabs { tr("Done placing") } else { tr("Place by hand") };
+            let label = if self.machining.tp_list.placing_tabs { tr("Done placing") } else { tr("Place by hand") };
             if ui
                 .button(label)
                 .on_hover_text(tr("Click a shape to put a tab there, click a tab to take it off, drag a tab to slide it along"))
                 .clicked()
             {
-                self.tp_list.placing_tabs = !self.tp_list.placing_tabs;
-                if self.tp_list.placing_tabs && op.tab_spots.is_empty() {
+                self.machining.tp_list.placing_tabs = !self.machining.tp_list.placing_tabs;
+                if self.machining.tp_list.placing_tabs && op.tab_spots.is_empty() {
                     op.tab_spots = toolpath::spread_tabs(&op.paths, op.tab_count);
                 }
             }
@@ -89,10 +89,10 @@ impl App {
                 && ui.button(tr("Spread evenly")).on_hover_text(tr("Back to the number of tabs per shape, spread evenly")).clicked()
             {
                 op.tab_spots.clear();
-                self.tp_list.placing_tabs = false;
+                self.machining.tp_list.placing_tabs = false;
             }
         });
-        if self.tp_list.placing_tabs {
+        if self.machining.tp_list.placing_tabs {
             ui.label(
                 RichText::new(tr("Click a shape to put a tab there, click a tab to take it off, drag a tab to slide it along"))
                     .size(11.5)

@@ -41,7 +41,7 @@ impl App {
     fn starter_toolpath(&mut self, shapes: Vec<u64>, kind: OpKind, depth: Option<f64>, tabs: bool) {
         self.work.selection.shapes = shapes;
         self.start_op(kind);
-        if let RightMode::Op { op, .. } = &mut self.right {
+        if let RightMode::Op { op, .. } = &mut self.machining.right {
             if let Some(d) = depth {
                 op.cut_depth = d;
             }
@@ -59,7 +59,7 @@ impl App {
         self.work.selection.shapes.clear();
         self.work.selection.toolpath = Some(0);
         // Opened on its drawing, its toolpaths listed.
-        self.right = RightMode::List;
+        self.machining.right = RightMode::List;
         self.view3d = false;
         // A new start: nothing of the project before can be undone or redone into it.
         self.work.undo.clear();

@@ -21,7 +21,11 @@ impl App {
     /// Up and Down choose the component above or below the chosen one, and stop at the ends,
     /// with one component chosen.
     pub(super) fn component_keys(&mut self, ctx: &egui::Context) {
-        if !self.component_list_in_use() || self.recalc.is_some() || ctx.egui_wants_keyboard_input() || self.screen != Screen::Work {
+        if !self.component_list_in_use()
+            || self.machining.recalc.is_some()
+            || ctx.egui_wants_keyboard_input()
+            || self.screen != Screen::Work
+        {
             return;
         }
         let step = ctx.input(|i| i.key_pressed(egui::Key::ArrowDown) as i32 - i.key_pressed(egui::Key::ArrowUp) as i32);
@@ -43,7 +47,11 @@ impl App {
             self.drawing.nudging = false;
             ctx.request_repaint();
         }
-        if self.work.selection.shapes.is_empty() || !self.drawing_here() || self.recalc.is_some() || ctx.egui_wants_keyboard_input() {
+        if self.work.selection.shapes.is_empty()
+            || !self.drawing_here()
+            || self.machining.recalc.is_some()
+            || ctx.egui_wants_keyboard_input()
+        {
             return;
         }
         // While a line is drawn the arrows are the line's.

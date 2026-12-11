@@ -18,13 +18,13 @@ impl App {
         if f.layers.is_empty() {
             f.layers = (0..self.work.doc.layers.len()).collect();
         }
-        self.tp_list.selector_dialog = Some(f);
+        self.machining.tp_list.selector_dialog = Some(f);
     }
 
     pub(super) fn selector_window(&mut self, ctx: &egui::Context) {
-        let Some(mut f) = self.tp_list.selector_dialog.clone() else { return };
-        let RightMode::Op { op, .. } = &self.right else {
-            self.tp_list.selector_dialog = None;
+        let Some(mut f) = self.machining.tp_list.selector_dialog.clone() else { return };
+        let RightMode::Op { op, .. } = &self.machining.right else {
+            self.machining.tp_list.selector_dialog = None;
             return;
         };
         let tool_dia = op.tool.dia;
@@ -67,12 +67,12 @@ impl App {
             self.work.selection.shapes = self.work.doc.vectors.filter_ids(&f, tool_dia, self.work.doc.sight());
         }
         if close {
-            if let RightMode::Op { op, .. } = &mut self.right {
+            if let RightMode::Op { op, .. } = &mut self.machining.right {
                 op.selector = f.associate.then(|| f.clone());
             }
-            self.tp_list.selector_dialog = None;
+            self.machining.tp_list.selector_dialog = None;
         } else {
-            self.tp_list.selector_dialog = Some(f);
+            self.machining.tp_list.selector_dialog = Some(f);
         }
     }
 }
