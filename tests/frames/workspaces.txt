@@ -1,0 +1,256 @@
+
+== Design, shapes
+  1 screen=Work Design from=[577 895] to [654 817] shown=1343
+  2 shown=16a8
+# Machining
+  1 screen=Work Machining from=[594 895] to [671 817] shown=ddcd
+# Toolpath preview
+  1 right=Preview view=3D model=made shown=8ac2
+# CNC machines
+  1 right=Machines shown=e29a
+# Machine files
+  1 right=Save shown=45fe
+# Toolpath list
+  1 right=List shown=4c50
+# Profile toolpath
+  1 right=Op(Profile None)
+  2 shown=4e8a
+# Design + F3
+  1 screen=Work Design shown=ac4f
+# F2
+  1 view=2D from=[577 895] to [654 817] shown=16a8
+# C
+  1 left=Draw(Circle) shapes=[] shown=2c42
+# F12
+  1 screen=Work Machining from=[594 895] to [671 817] shown=17ea
+# Escape
+  1 left=none
+# Machining + M
+  1 screen=Work Design left=Xform(Move) from=[577 895] to [654 817] shown=b424
+# Ctrl+D
+  1 left=none shown=0b0d
+# Ctrl+L
+  1 tab=Layers shown=1d46
+# F11
+  1 left=none shut from=[441 895] to [518 817] shown=4f48
+# F12
+  1 screen=Work Machining from=[594 895] to [671 817] shown=17ea
+# F12
+  1 right=Op(Profile None) shut from=[441 895] to [518 817] shown=0d66
+# PageUp
+  1 view=2D side by side from=[99 852] to [168 783] shown=156f
+# PageDown
+  1 view=2D stacked from=[646 475] to [682 438]
+# Design
+  1 screen=Work Design left=none from=[782 475] to [818 438] shown=5681
+# Stock & origin...
+  1 left=Job shown=bf5d
+# Machining
+  1 screen=Work Machining right=Op(Profile None) from=[799 475] to [835 438] shown=6cf7
+# Design
+  1 screen=Work Design from=[782 475] to [818 438] shown=bf5d
+# OK
+  1 left=none
+  2 shown=5681
+# PageDown
+  1 view=2D from=[577 895] to [654 817] shown=1d46
+# F2
+# Draw
+  1 tab=Drawing shown=0b0d
+# Draw circle
+  1 left=Draw(Circle)
+  2 shown=2c42
+# Close
+  1 left=none
+  2 shown=0b0d
+
+== Design, sample
+  1 screen=Work Design shapes=[] toolpath=0 component=1 model=made from=[577 895] to [654 817] project=1689cb43 shown=0b0d
+# Machining
+  1 screen=Work Machining from=[594 895] to [671 817] shown=f9c2
+# Toolpath preview
+  1 right=Preview view=3D shown=cb7e
+# CNC machines
+  1 right=Machines shown=b7de
+# Machine files
+  1 right=Save shown=ee5c
+# Toolpath list
+  1 right=List shown=b024
+# Profile toolpath
+  1 right=Op(Profile None)
+  2 shown=b394
+# Design + F3
+  1 screen=Work Design shown=2646
+# F2
+  1 view=2D from=[577 895] to [654 817] shown=0b0d
+# C
+  1 left=Draw(Circle) shown=2c42
+# F12
+  1 screen=Work Machining from=[594 895] to [671 817] shown=aacc
+# Escape
+  1 left=none
+# Machining + M
+  1 screen=Work Design left=Xform(Move) from=[577 895] to [654 817] shown=b424
+# Ctrl+D
+  1 left=none shown=0b0d
+# Ctrl+L
+  1 tab=Layers shown=1d46
+# F11
+  1 left=none shut from=[441 895] to [518 817] shown=4f48
+# F12
+  1 screen=Work Machining from=[594 895] to [671 817] shown=aacc
+# F12
+  1 right=Op(Profile None) shut from=[441 895] to [518 817] shown=0d66
+# PageUp
+  1 view=2D side by side from=[99 852] to [168 783] shown=156f
+# PageDown
+  1 view=2D stacked from=[646 475] to [682 438]
+# Design
+  1 screen=Work Design left=none from=[782 475] to [818 438] shown=5681
+# Stock & origin...
+  1 left=Job shown=bf5d
+# Machining
+  1 screen=Work Machining right=Op(Profile None) from=[799 475] to [835 438] shown=a8b3
+# Design
+  1 screen=Work Design from=[782 475] to [818 438] shown=bf5d
+# OK
+  1 left=none
+  2 shown=5681
+# PageDown
+  1 view=2D from=[577 895] to [654 817] shown=1d46
+# F2
+# Draw
+  1 tab=Drawing shown=0b0d
+# Draw circle
+  1 left=Draw(Circle)
+  2 shown=2c42
+# Close
+  1 left=none
+  2 shown=0b0d
+
+== Machining, shapes
+  1 screen=Work Machining from=[594 895] to [671 817] shown=ddcd
+# Machining
+# Toolpath preview
+  1 right=Preview view=3D model=made shown=8ac2
+# CNC machines
+  1 right=Machines shown=e29a
+# Machine files
+  1 right=Save shown=45fe
+# Toolpath list
+  1 right=List shown=4c50
+# Profile toolpath
+  1 right=Op(Profile None)
+  2 shown=4e8a
+# Design + F3
+  1 screen=Work Design shown=ac4f
+# F2
+  1 view=2D from=[577 895] to [654 817] shown=1343
+  2 shown=16a8
+# C
+  1 left=Draw(Circle) shapes=[] shown=2c42
+# F12
+  1 screen=Work Machining from=[594 895] to [671 817] shown=17ea
+# Escape
+  1 left=none
+# Machining + M
+  1 screen=Work Design left=Xform(Move) from=[577 895] to [654 817] shown=b424
+# Ctrl+D
+  1 left=none shown=0b0d
+# Ctrl+L
+  1 tab=Layers shown=1d46
+# F11
+  1 left=none shut from=[441 895] to [518 817] shown=4f48
+# F12
+  1 screen=Work Machining from=[594 895] to [671 817] shown=17ea
+# F12
+  1 right=Op(Profile None) shut from=[441 895] to [518 817] shown=0d66
+# PageUp
+  1 view=2D side by side from=[99 852] to [168 783] shown=156f
+# PageDown
+  1 view=2D stacked from=[646 475] to [682 438]
+# Design
+  1 screen=Work Design left=none from=[782 475] to [818 438] shown=5681
+# Stock & origin...
+  1 left=Job shown=bf5d
+# Machining
+  1 screen=Work Machining right=Op(Profile None) from=[799 475] to [835 438] shown=6cf7
+# Design
+  1 screen=Work Design from=[782 475] to [818 438] shown=bf5d
+# OK
+  1 left=none
+  2 shown=5681
+# PageDown
+  1 view=2D from=[577 895] to [654 817] shown=1d46
+# F2
+# Draw
+  1 tab=Drawing shown=0b0d
+# Draw circle
+  1 left=Draw(Circle)
+  2 shown=2c42
+# Close
+  1 left=none
+  2 shown=0b0d
+
+== Machining, sample
+  1 screen=Work Machining shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=1689cb43 shown=f9c2
+# Machining
+# Toolpath preview
+  1 right=Preview view=3D shown=cb7e
+# CNC machines
+  1 right=Machines shown=b7de
+# Machine files
+  1 right=Save shown=ee5c
+# Toolpath list
+  1 right=List shown=b024
+# Profile toolpath
+  1 right=Op(Profile None)
+  2 shown=b394
+# Design + F3
+  1 screen=Work Design shown=2646
+# F2
+  1 view=2D from=[577 895] to [654 817] shown=0b0d
+# C
+  1 left=Draw(Circle) shown=2c42
+# F12
+  1 screen=Work Machining from=[594 895] to [671 817] shown=aacc
+# Escape
+  1 left=none
+# Machining + M
+  1 screen=Work Design left=Xform(Move) from=[577 895] to [654 817] shown=b424
+# Ctrl+D
+  1 left=none shown=0b0d
+# Ctrl+L
+  1 tab=Layers shown=1d46
+# F11
+  1 left=none shut from=[441 895] to [518 817] shown=4f48
+# F12
+  1 screen=Work Machining from=[594 895] to [671 817] shown=aacc
+# F12
+  1 right=Op(Profile None) shut from=[441 895] to [518 817] shown=0d66
+# PageUp
+  1 view=2D side by side from=[99 852] to [168 783] shown=156f
+# PageDown
+  1 view=2D stacked from=[646 475] to [682 438]
+# Design
+  1 screen=Work Design left=none from=[782 475] to [818 438] shown=5681
+# Stock & origin...
+  1 left=Job shown=bf5d
+# Machining
+  1 screen=Work Machining right=Op(Profile None) from=[799 475] to [835 438] shown=a8b3
+# Design
+  1 screen=Work Design from=[782 475] to [818 438] shown=bf5d
+# OK
+  1 left=none
+  2 shown=5681
+# PageDown
+  1 view=2D from=[577 895] to [654 817] shown=1d46
+# F2
+# Draw
+  1 tab=Drawing shown=0b0d
+# Draw circle
+  1 left=Draw(Circle)
+  2 shown=2c42
+# Close
+  1 left=none
+  2 shown=0b0d

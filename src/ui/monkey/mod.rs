@@ -25,6 +25,7 @@ use window_monkey::window_run;
 
 mod dice;
 mod file_monkey;
+mod frames;
 mod window_monkey;
 
 /// Makes the quiet panic hook be put in place once only, however many monkeys run.

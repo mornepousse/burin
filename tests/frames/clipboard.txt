@@ -1,0 +1,99 @@
+
+== copy and paste, no form
+  1 from=[424 895] to [501 817] shown=968d
+  2 shown=96f1
+# Ctrl+C
+  1 copied=2 shown=7868
+  2 (text to the clipboard)
+# Ctrl+V
+  1 shapes=[6, 7] handles=Some(2) undo=1/0 dirty=true project=f8615bb0 shown=d64a
+# Ctrl+X
+  1 shapes=[] undo=2/0 project=0e6225cd shown=52e7
+  2 (text to the clipboard)
+# Ctrl+V
+  1 shapes=[8, 9] undo=3/0 project=87c7b51f shown=d64a
+# Ctrl+Z
+  1 shapes=[] status="Undid the last change" undo=2/1 project=0e6225cd shown=37db
+# Ctrl+Z
+  1 undo=1/2 project=f8615bb0
+# Ctrl+C + Ctrl+V
+  1 copied=0 shown=5b87
+# Delete + Ctrl+C
+# Ctrl+V of another program's drawing
+  1 shapes=[8] handles=Some(1) status="Pasted 1 shape from the clipboard's drawing." undo=2/0 project=b860fa9f shown=8eb7
+# Copy
+  1 copied=1 shown=2071
+  2 (text to the clipboard)
+# Paste
+  1 shapes=[9] undo=3/0 project=ce6aebdc
+# Cut
+  1 shapes=[] undo=4/0 project=f8bc5ca9 shown=6638
+  2 shown=52e7 (text to the clipboard)
+# Paste + Ctrl+Z
+  1 shapes=[10] status="Undid the last change" project=06a8d882 shown=836b
+  2 shown=2071
+
+== copy and paste, a form open
+  1 from=[424 895] to [501 817] shown=968d
+  2 shown=96f1
+# Move
+  1 left=Xform(Move)
+  2 shown=3c59
+# Ctrl+C
+  1 copied=2 shown=d63c
+  2 (text to the clipboard)
+# Ctrl+V
+  1 shapes=[6, 7] handles=Some(2) undo=1/0 dirty=true project=f8615bb0 shown=1582
+# Ctrl+X
+  1 shapes=[] undo=2/0 project=0e6225cd shown=282b
+  2 (text to the clipboard)
+# Ctrl+V
+  1 shapes=[8, 9] undo=3/0 project=87c7b51f shown=1582
+# Ctrl+Z
+  1 shapes=[] status="Undid the last change" undo=2/1 project=0e6225cd shown=9733
+# Ctrl+Z
+  1 undo=1/2 project=f8615bb0
+# Ctrl+C + Ctrl+V
+  1 copied=0 shown=5b56
+# Delete + Ctrl+C
+# Ctrl+V of another program's drawing
+  1 shapes=[8] handles=Some(1) status="Pasted 1 shape from the clipboard's drawing." undo=2/0 project=b860fa9f shown=1647
+# Copy
+  1 copied=1 shown=f2ca
+  2 (text to the clipboard)
+# Paste
+  1 shapes=[9] undo=3/0 project=ce6aebdc
+# Cut
+  1 shapes=[] undo=4/0 project=f8bc5ca9 shown=3b19
+  2 shown=282b (text to the clipboard)
+# Paste + Ctrl+Z
+  1 shapes=[10] status="Undid the last change" project=06a8d882 shown=5d3c
+  2 shown=f2ca
+
+== copy and paste, a text box
+  1 from=[424 895] to [501 817] shown=968d
+  2 shown=96f1
+# Draw rectangle
+  1 left=Draw(Rect) shapes=[] shown=95dd
+  2 shown=c89a
+# Ctrl+C
+# Ctrl+V
+# Ctrl+X
+# Ctrl+V
+# Ctrl+Z
+# Ctrl+Z
+# Ctrl+C + Ctrl+V
+# Delete + Ctrl+C
+# Ctrl+V of another program's drawing
+  1 shapes=[6] handles=Some(1) status="Pasted 1 shape from the clipboard's drawing." undo=1/0 dirty=true project=f0bcd2da shown=5133
+# Copy
+  1 copied=1 shown=8a29
+  2 (text to the clipboard)
+# Paste
+  1 shapes=[7] undo=2/0 project=4ee23694
+# Cut
+  1 shapes=[] undo=3/0 project=24163939 shown=8bf8
+  2 shown=af9d (text to the clipboard)
+# Paste + Ctrl+Z
+  1 shapes=[8] status="Undid the last change" project=95ed0c83 shown=a5d8
+  2 shown=8a29

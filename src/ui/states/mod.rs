@@ -236,6 +236,12 @@ const SCREENS: &[Screen] = &[
     ("sample3d", model::sample3d),
 ];
 
+/// The name of every screen.
+#[cfg(test)]
+pub(super) fn names() -> impl Iterator<Item = &'static str> {
+    SCREENS.iter().map(|(name, _)| *name)
+}
+
 /// Opens one of the known screens, for checking the look against the pictures.
 pub(super) fn open_state(app: &mut App, state: &str) {
     // The numbers below are in inches; only this one shows a new job as it really starts.

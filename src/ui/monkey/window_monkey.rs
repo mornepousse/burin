@@ -26,7 +26,7 @@ const PRESSED_ROLES: &[Role] = &[
 ];
 
 /// The keys the monkey presses.
-const PRESSED_KEYS: &[Key] = &[
+pub(super) const PRESSED_KEYS: &[Key] = &[
     Key::Escape,
     Key::Enter,
     Key::Delete,
@@ -70,7 +70,7 @@ const PRESSED_KEYS: &[Key] = &[
 ];
 
 /// What the monkey types into boxes.
-const TYPED_TEXTS: &[&str] = &[
+pub(super) const TYPED_TEXTS: &[&str] = &[
     "0",
     "1",
     "2.5",
@@ -109,7 +109,7 @@ fn pointer_click(h: &Harness<'static, App>, at: Pos2, button: PointerButton, mod
 }
 
 /// The controls on screen now that the monkey may press: their role, name and place.
-fn controls(h: &Harness<'static, App>) -> Vec<(Role, String, egui::Rect)> {
+pub(super) fn controls(h: &Harness<'static, App>) -> Vec<(Role, String, egui::Rect)> {
     let mut out = Vec::new();
     for node in h.query_all_by(|n| PRESSED_ROLES.contains(&n.role()) && !n.is_disabled() && n.bounding_box().is_some()) {
         let label = node.accesskit_node().label().unwrap_or_default();

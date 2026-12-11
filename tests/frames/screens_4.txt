@@ -1,0 +1,597 @@
+
+== screen inspect
+  1 right=List shut tool=Measure shapes=[] from=[566 895] to [643 817] project=9bd2a3ac shown=fac3
+# Close (if any) + Enter
+  1 tool=Select
+  2 shown=1201
+# Ctrl+Z
+# Escape
+# ArrowDown
+# Ctrl+Y
+# Ctrl+A + Escape
+  1 shapes=[1] shown=3e81
+  2 shown=afcd
+
+== screen turnedbox
+  1 screen=Work Design left=Xform(Scale) right=List shut shapes=[1] handles=Some(1) from=[577 895] to [654 817] undo=1/0 dirty=true project=fb9ee13a shown=a28b
+  2 shown=71d9
+# Close (if any) + Enter
+  1 left=none
+  2 shown=a5cf
+# Ctrl+Z
+  1 status="Undid the last change" undo=0/1 project=591981b0 shown=b270
+# Escape
+  1 shapes=[] handles=None shown=77f7
+# ArrowDown
+# Ctrl+Y
+  1 status="Redid the change" undo=1/0 project=fb9ee13a shown=9fa7
+# Ctrl+A + Escape
+  1 shapes=[1] shown=a5cf
+
+== screen kerning
+  1 screen=Work Machining right=List shut shapes=[2] from=[441 895] to [518 817] project=c4127518 shown=d7d7
+# Close (if any) + Enter
+# Ctrl+Z
+# Escape
+  1 shapes=[] shown=0d66
+# ArrowDown
+# Ctrl+Y
+# Ctrl+A + Escape
+  1 shapes=[1, 2] shown=d7d7
+
+== screen trim_after
+  1 left=Xform(Trim) right=List shut shapes=[] from=[566 895] to [643 817] status="2 rules on the part that changed were removed." undo=4/0 dirty=true project=c4d18d4c shown=e413
+# Close (if any) + Enter
+  1 left=none
+  2 shown=749a
+# Ctrl+Z
+  1 status="Undid the last change" undo=3/1 project=24a193e7 shown=4436
+# Escape
+# ArrowDown
+# Ctrl+Y
+  1 status="Redid the change" undo=4/0 project=c4d18d4c shown=749a
+# Ctrl+A + Escape
+  1 shapes=[1, 2] shown=1f85
+  2 shown=eb75
+
+== screen editcircle
+  1 screen=Work Design left=Draw(Circle editing) right=List shut shapes=[1] from=[577 895] to [654 817] project=651c0539 shown=7e34
+  2 shown=4905
+# Close (if any) + Enter
+  1 left=none
+  2 shown=d36b
+# Ctrl+Z
+# Escape
+  1 shapes=[] shown=0b0d
+# ArrowDown
+# Ctrl+Y
+# Ctrl+A + Escape
+  1 shapes=[1] shown=d36b
+
+== screen traced
+  1 screen=Work Design left=Trace right=List shut shapes=[] from=[577 895] to [654 817] status="Traced 4 outlines." undo=2/0 dirty=true project=0c3849ee shown=795f
+# Close (if any) + Enter
+  1 left=none
+  2 shown=9fa7
+# Ctrl+Z
+  1 status="Undid the last change" undo=1/1 project=31c4a62f shown=09b3
+# Escape
+# ArrowDown
+# Ctrl+Y
+  1 status="Redid the change" undo=2/0 project=0c3849ee shown=9fa7
+# Ctrl+A + Escape
+  1 shapes=[1, 2, 3, 4] shown=cda0
+  2 shown=f6cd
+
+== screen grid3d
+  1 right=List shut view=3D shapes=[] model=made project=853725af shown=d33d
+# Close (if any) + Enter
+# Ctrl+Z
+# Escape
+# ArrowDown
+# Ctrl+Y
+# Ctrl+A + Escape
+  1 shapes=[1] shown=4e04
+
+== screen paths2d
+  1 screen=Work Design shapes=[5] toolpath=1 model=made from=[577 895] to [654 817] undo=2/0 dirty=true project=c39641b9 shown=da42
+  2 shown=aff9
+# Close (if any) + Enter
+# Ctrl+Z
+  1 toolpath=none model=old status="Undid the last change" undo=1/1 project=0dbdd4c5 shown=5faf
+# Escape
+  1 shapes=[] shown=09b3
+# ArrowDown
+# Ctrl+Y
+  1 status="Redid the change" undo=2/0 project=c39641b9 shown=9fa7
+# Ctrl+A + Escape
+  1 shapes=[1, 2, 3, 4, 5, 6] shown=d956
+
+== screen lines
+  1 screen=Work Design left=Draw(Polyline) shapes=[1] from=[577 895] to [654 817] project=853725af shown=474f
+# Close (if any) + Enter
+  1 left=none
+  2 shown=d663
+# Ctrl+Z
+# Escape
+  1 shapes=[] shown=0b0d
+# ArrowDown
+# Ctrl+Y
+# Ctrl+A + Escape
+  1 shapes=[1] shown=d663
+
+== screen dimension-handles
+  1 right=List shut shapes=[2] from=[566 895] to [643 817] undo=1/0 dirty=true project=da92bead shown=4390
+  2 shown=8b94
+# Close (if any) + Enter
+# Ctrl+Z
+  1 shapes=[] status="Undid the last change" undo=0/1 project=e8162281 shown=5dad
+# Escape
+# ArrowDown
+# Ctrl+Y
+  1 status="Redid the change" undo=1/0 project=da92bead shown=460d
+# Ctrl+A + Escape
+  1 shapes=[1, 2] shown=ce2c
+
+== screen code-bars
+  1 screen=Work Design left=Draw(Code editing) right=List shut shapes=[1] from=[366 895] to [368 893] project=4c468f67 shown=e8ea
+  2 shown=5209
+# Close (if any) + Enter
+  1 undo=1/0 dirty=true
+  2 shown=e58b
+# Ctrl+Z
+  1 status="Undid the last change" undo=0/1 shown=cf0c
+# Escape
+  1 left=none shown=ff8d
+# ArrowDown
+  1 status="Moved the selection by 1.0 mm. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=1/0 project=ee0f5152 shown=3fcd
+# Ctrl+Y
+# Ctrl+A + Escape
+
+== screen code-copies
+  1 screen=Work Machining right=List shut shapes=[1] from=[246 895] to [248 893] undo=1/0 dirty=true project=02bad996 shown=bbd1
+  2 windows=["Copy with Variables"] shown=3943
+# Close (if any) + Enter
+  2 windows=[] shown=bbd1
+# Ctrl+Z
+  1 status="Undid the last change" undo=0/1 project=8026506b shown=041d
+# Escape
+  1 shapes=[] shown=df04
+# ArrowDown
+# Ctrl+Y
+  1 status="Redid the change" undo=1/0 project=02bad996 shown=d206
+# Ctrl+A + Escape
+  1 shapes=[1] shown=bbd1
+
+== screen pencil
+  1 right=List shut tool=Pencil shapes=[1] from=[566 895] to [643 817] status="Line drawn." undo=2/0 dirty=true project=48cad07c shown=94c5
+  2 shown=0dce
+# Close (if any) + Enter
+  1 tool=Select
+  2 shown=ae7b
+# Ctrl+Z
+  1 shapes=[] status="Undid the last change" undo=1/1 project=7a147356 shown=fa91
+# Escape
+# ArrowDown
+# Ctrl+Y
+  1 status="Redid the change" undo=2/0 project=48cad07c shown=460d
+# Ctrl+A + Escape
+  1 shapes=[1] shown=ae7b
+
+== screen smoothed
+  1 screen=Work Design right=List shut tool=Nodes shapes=[1] from=[383 881] to [391 873] status="Smoothed: 50 points before, 23 now." undo=1/0 dirty=true project=a24c9f7d shown=739d
+  2 shown=6aa1
+# Close (if any) + Enter
+  1 tool=Select
+  2 shown=a9e1
+# Ctrl+Z
+  1 status="Undid the last change" undo=0/1 project=1cb39823 shown=01eb
+# Escape
+  1 shapes=[] shown=77f7
+# ArrowDown
+# Ctrl+Y
+  1 status="Redid the change" undo=1/0 project=a24c9f7d shown=9fa7
+# Ctrl+A + Escape
+  1 shapes=[1] shown=a9e1
+
+== screen varcopy
+  1 screen=Work Machining right=List shut shapes=[4, 7, 10] from=[441 895] to [518 817] status="3 copies made." undo=4/0 dirty=true project=17eb50d1 shown=bbd1
+  2 windows=["Copy with Variables"] shown=5e12
+# Close (if any) + Enter
+  2 windows=[] shown=bbd1
+# Ctrl+Z
+  1 shapes=[] status="Undid the last change" undo=3/1 project=e6867a5b shown=3f28
+# Escape
+# ArrowDown
+# Ctrl+Y
+  1 status="Redid the change" undo=4/0 project=17eb50d1 shown=d206
+# Ctrl+A + Escape
+  1 shapes=[3, 4, 7, 10] shown=bbd1
+
+== screen smooth
+  1 right=Preview shapes=[] toolpath=0 component=0 model=made from=[424 895] to [501 817] project=1689cb43 shown=9f73
+  2 windows=["Smooth Components"] shown=d847
+# Close (if any) + Enter
+  1 right=List
+  2 shown=bedf
+# Ctrl+Z
+# Escape
+# ArrowDown
+# Ctrl+Y
+# Ctrl+A + Escape
+  1 shapes=[1, 2, 3] shown=5cce
+  2 shown=b20e
+
+== screen extrude
+  1 screen=Work Design right=List shut tab=Modeling view=3D shapes=[] component=0 model=made undo=1/0 dirty=true project=3d74690c shown=4cb0
+  2 windows=["Extrude and Weave"] shown=6d92
+# Close (if any) + Enter
+  2 windows=[] shown=4cb0
+# Ctrl+Z
+  1 component=none status="Undid the last change" undo=0/1 project=67c30e9f shown=eee3
+# Escape
+# ArrowDown
+# Ctrl+Y
+  1 status="Redid the change" undo=1/0 project=3d74690c shown=62cd
+# Ctrl+A + Escape
+  1 shapes=[1, 2, 3] shown=f5d3
+
+== screen emboss
+  1 screen=Work Machining right=Preview tab=Modeling view=3D shapes=[] toolpath=0 component=1 model=made undo=2/0 dirty=true project=ac744b2b shown=e197
+# Close (if any) + Enter
+  1 right=List
+  2 shown=b651
+# Ctrl+Z
+  1 status="Undid the last change" undo=1/1 project=875dbb6f shown=fe33
+# Escape
+# ArrowDown
+# Ctrl+Y
+  1 status="Redid the change" undo=2/0 project=ac744b2b shown=b651
+# Ctrl+A + Escape
+  1 shapes=[1, 2, 3] shown=0b34
+
+== screen flute
+  1 right=Op(Flute None) shapes=[1] from=[424 895] to [501 817] project=c8775e67 shown=0e42
+  2 shown=1033
+# Close (if any) + Enter
+  1 right=List
+  2 shown=21cc
+# Ctrl+Z
+# Escape
+  1 shapes=[] shown=2bf5
+# ArrowDown
+# Ctrl+Y
+# Ctrl+A + Escape
+  1 shapes=[1] shown=21cc
+
+== screen sharp3d
+  1 screen=Work Machining right=Preview view=3D shapes=[] toolpath=2 model=made carved=true at 3 0 undo=3/0 dirty=true project=c17ad4c1 shown=d120
+# Close (if any) + Enter
+  1 right=List
+  2 shown=06a5
+# Ctrl+Z
+  1 toolpath=none status="Undid the last change" undo=2/1 project=d8522f37 shown=7d44
+# Escape
+# ArrowDown
+# Ctrl+Y
+  1 status="Redid the change" undo=3/0 project=c17ad4c1 shown=2a63
+# Ctrl+A + Escape
+  1 shapes=[1, 2, 3] shown=efca
+
+== screen drawmoves
+  1 screen=Work Machining right=Preview view=3D shapes=[] toolpath=0 component=1 model=made project=1689cb43 shown=cb7e
+# Close (if any) + Enter
+  1 right=List
+  2 shown=b024
+# Ctrl+Z
+# Escape
+# ArrowDown
+# Ctrl+Y
+# Ctrl+A + Escape
+  1 shapes=[1, 2, 3] shown=4d02
+
+== screen tiled
+  1 right=Preview view=2D side by side shapes=[] toolpath=0 component=1 model=made from=[364 714] to [406 673] project=1689cb43 shown=06e7
+# Close (if any) + Enter
+  1 right=List
+  2 shown=4277
+# Ctrl+Z
+# Escape
+# ArrowDown
+# Ctrl+Y
+# Ctrl+A + Escape
+  1 shapes=[1, 2, 3] shown=b13c
+  2 shown=679f
+
+== screen draftmodel
+  1 screen=Work Machining right=Preview shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=1689cb43 shown=9985
+  2 windows=["Add Draft to Model"] shown=2d37
+# Close (if any) + Enter
+  1 right=List
+  2 shown=4757
+# Ctrl+Z
+# Escape
+# ArrowDown
+# Ctrl+Y
+# Ctrl+A + Escape
+  1 shapes=[1, 2, 3] shown=0354
+
+== screen texturesum
+  1 screen=Work Machining right=Op(Texture None) shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=6bcef882 shown=38d8
+# Close (if any) + Enter
+  1 right=List
+  2 shown=f9c2
+# Ctrl+Z
+# Escape
+# ArrowDown
+# Ctrl+Y
+# Ctrl+A + Escape
+  1 shapes=[1, 2, 3] shown=fa05
+
+== screen carved
+  1 right=Preview view=3D shapes=[] toolpath=0 component=1 model=made carved=true at 3 0 project=30fda2e0 shown=aa7d
+# Close (if any) + Enter
+  1 right=List
+  2 shown=295d
+# Ctrl+Z
+# Escape
+# ArrowDown
+# Ctrl+Y
+# Ctrl+A + Escape
+  1 shapes=[1, 2, 3] shown=2331
+
+== screen op-shapes
+  1 screen=Work Machining right=Op(Profile None) shapes=[2, 3, 4] from=[594 895] to [671 817] status="3 similar shapes selected." project=25ff7b6b shown=5ef5
+# Close (if any) + Enter
+  1 right=List
+  2 shown=ddcd
+# Ctrl+Z
+# Escape
+  1 shapes=[] shown=c25f
+# ArrowDown
+# Ctrl+Y
+# Ctrl+A + Escape
+  1 shapes=[1, 2, 3, 4, 5, 6] shown=ddcd
+
+== screen toolrates
+  1 screen=Work Machining right=Op(Profile None) shapes=[1] from=[594 895] to [671 817] project=853725af shown=2130
+# Close (if any) + Enter
+  1 right=List
+  2 shown=ddcd
+# Ctrl+Z
+# Escape
+  1 shapes=[] shown=c25f
+# ArrowDown
+# Ctrl+Y
+# Ctrl+A + Escape
+  1 shapes=[1] shown=ddcd
+
+== screen startat
+  1 right=Op(Profile None) shapes=[1] from=[424 895] to [501 817] project=853725af shown=515a
+  2 shown=d1f5
+# Close (if any) + Enter
+  1 right=List
+  2 shown=928c
+# Ctrl+Z
+# Escape
+  1 shapes=[] shown=2bf5
+# ArrowDown
+# Ctrl+Y
+# Ctrl+A + Escape
+  1 shapes=[1] shown=928c
+
+== screen through
+  1 screen=Work Machining right=Op(Profile None) shapes=[1] from=[594 895] to [671 817] project=853725af shown=ebf7
+  2 windows=["Tool will cut through the material"] shown=5230
+# Close (if any) + Enter
+  1 right=List
+  2 shown=5b20
+# Ctrl+Z
+# Escape
+  1 shapes=[] shown=1fb9
+# ArrowDown
+# Ctrl+Y
+# Ctrl+A + Escape
+  1 shapes=[1] shown=5b20
+
+== screen missinglayers
+  1 screen=Work Machining right=Preview shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=1689cb43 shown=9985
+  2 windows=["Missing Layers"] shown=081e
+# Close (if any) + Enter
+  1 right=List
+  2 shown=1570
+# Ctrl+Z
+# Escape
+# ArrowDown
+# Ctrl+Y
+# Ctrl+A + Escape
+  1 shapes=[1, 2, 3] shown=acad
+
+== screen inlay
+  1 right=Preview shapes=[2] toolpath=0 component=1 model=made from=[424 895] to [501 817] project=1689cb43 shown=8b29
+  2 windows=["V-Carve Inlay"] shown=778e
+# Close (if any) + Enter
+  1 right=List
+  2 shown=8b3a
+# Ctrl+Z
+# Escape
+  1 shapes=[] shown=a6d6
+# ArrowDown
+# Ctrl+Y
+# Ctrl+A + Escape
+  1 shapes=[1, 2, 3] shown=4c69
+
+== screen origin_set
+  1 screen=Work Design left=Job right=List shut shapes=[1] from=[577 895] to [654 817] project=16b7a3a1 shown=7be9
+  2 shown=a69f
+# Close (if any) + Enter
+# Ctrl+Z
+# Escape
+# ArrowDown
+  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=1/0 dirty=true project=2f084b1f shown=d72c
+# Ctrl+Y
+# Ctrl+A + Escape
+
+== screen boardalert
+  1 screen=Work Machining shapes=[1] toolpath=0 model=made from=[416 884] to [418 882] status="Recalculated 1 toolpath." message=Some("Tool will cut through the sacrificial board\n\nMaterial: 13.0 mm + board: 3.0 mm = 16.0 mm\n\nProfile 1: cuts to 16.5 mm, 0.5 mm past the sacrificial board\n\nNothing is left under the tool here: it can damage the machine bed.") undo=1/0 dirty=true project=b3df1e8c shown=dfc4
+  2 windows=["Burin"] shown=57a0
+# Close (if any) + Enter
+# Ctrl+Z
+  1 toolpath=none model=old status="Undid the last change" undo=0/1 project=5beb25cd shown=540b
+# Escape
+  1 shapes=[] shown=7f9e
+# ArrowDown
+# Ctrl+Y
+  1 status="Redid the change" undo=1/0 project=b3df1e8c shown=c164
+# Ctrl+A + Escape
+  1 shapes=[1] shown=4290
+
+== screen allsides
+  1 right=Preview view=3D shapes=[] toolpath=1 model=made carved=true at 1 0 undo=2/0 dirty=true project=bc99cdc5 shown=fe5f
+# Close (if any) + Enter
+  1 right=List
+  2 shown=4ca3
+# Ctrl+Z
+  1 toolpath=none status="Undid the last change" undo=1/1 project=15acc7e0 shown=cefa
+# Escape
+# ArrowDown
+# Ctrl+Y
+  1 status="Redid the change" undo=2/0 project=bc99cdc5 shown=17bd
+# Ctrl+A + Escape
+  1 shapes=[1] shown=5649
+
+== screen nestshape
+  1 screen=Work Design left=Xform(Nest) right=List shut shapes=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] from=[383 809] to [439 753] status="Nested 13 parts by shape on 2 sheets." undo=1/0 dirty=true project=a6f452fb shown=9f0e
+  2 shown=8066
+# Close (if any) + Enter
+  1 left=none
+  2 shown=60e9
+# Ctrl+Z
+  1 status="Undid the last change" undo=0/1 project=4c475cb0 shown=e163
+# Escape
+  1 shapes=[] shown=77f7
+# ArrowDown
+# Ctrl+Y
+  1 status="Redid the change" undo=1/0 project=a6f452fb shown=6ff4
+# Ctrl+A + Escape
+  1 shapes=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] shown=60e9
+
+== screen nestturn
+  1 screen=Work Design left=Xform(Nest) right=List shut shapes=[1, 2, 3] from=[383 798] to [499 681] status="Nested 3 parts." undo=1/0 dirty=true project=775238b4 shown=68d7
+  2 shown=1779
+# Close (if any) + Enter
+  1 left=none
+  2 shown=ed56
+# Ctrl+Z
+  1 status="Undid the last change" undo=0/1 project=fa205bdb shown=d03e
+# Escape
+  1 shapes=[] shown=77f7
+# ArrowDown
+# Ctrl+Y
+  1 status="Redid the change" undo=1/0 project=775238b4 shown=9fa7
+# Ctrl+A + Escape
+  1 shapes=[1, 2, 3] shown=ed56
+
+== screen tools
+  1 right=Op(Profile None) shapes=[] from=[424 895] to [501 817] project=a156cb05 shown=767c
+  2 windows=["Tool List"] shown=abf5
+# Close (if any) + Enter
+  1 right=List
+  2 shown=7a36
+# Ctrl+Z
+# Escape
+# ArrowDown
+# Ctrl+Y
+# Ctrl+A + Escape
+
+== screen palette
+  1 screen=Work Design right=List shut shapes=[1] from=[577 895] to [654 817] project=853725af shown=e81d
+  2 windows=["Find a command"] shown=9da5
+# Close (if any) + Enter
+  1 screen=Work Machining right=Op(Pocket None) from=[594 895] to [671 817] shown=2194
+  2 windows=[] shown=6b53
+# Ctrl+Z
+# Escape
+  1 shapes=[] shown=0a04
+# ArrowDown
+# Ctrl+Y
+# Ctrl+A + Escape
+  1 shapes=[1] shown=6b53
+
+== screen material
+  1 screen=Work Machining right=Material shapes=[1] from=[594 895] to [671 817] project=853725af shown=02ab
+# Close (if any) + Enter
+# Ctrl+Z
+# Escape
+  1 shapes=[] shown=7f09
+# ArrowDown
+# Ctrl+Y
+# Ctrl+A + Escape
+  1 shapes=[1] shown=02ab
+
+== screen finish
+  1 right=Op(Finish3D None) shapes=[1] from=[424 895] to [501 817] project=853725af shown=bec7
+  2 shown=92bb
+# Close (if any) + Enter
+  1 right=List
+  2 shown=928c
+# Ctrl+Z
+# Escape
+  1 shapes=[] shown=2bf5
+# ArrowDown
+# Ctrl+Y
+# Ctrl+A + Escape
+  1 shapes=[1] shown=928c
+
+== screen machining
+  1 screen=Work Design shapes=[1] from=[577 895] to [654 817] project=853725af shown=e81d
+  2 shown=d663
+# Close (if any) + Enter
+# Ctrl+Z
+# Escape
+  1 shapes=[] shown=0b0d
+# ArrowDown
+# Ctrl+Y
+# Ctrl+A + Escape
+  1 shapes=[1] shown=d663
+
+== screen machinesetup
+  1 screen=Work Machining right=Machines shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=1689cb43 shown=7ca6
+  2 windows=["Set up your machine"] shown=c5bc
+# Close (if any) + Enter
+# Ctrl+Z
+# Escape
+# ArrowDown
+# Ctrl+Y
+# Ctrl+A + Escape
+  1 shapes=[1, 2, 3] shown=986c
+
+== screen import
+  1 right=Preview shapes=[4] toolpath=0 component=1 model=made from=[424 895] to [427 892] status="Imported plate.dxf. Left out: texts (2), hatchings (1). Texts must be turned into outlines in the program that made the file. The file says its numbers are in inches: they were converted to the job's unit. It is 76.2 × 76.2 mm." undo=1/0 dirty=true project=4dddd504 shown=f101
+  2 windows=["About the import"] shown=7f79
+# Close (if any) + Enter
+  1 right=List
+  2 shown=d573
+# Ctrl+Z
+  1 shapes=[] model=old status="Undid the last change" undo=0/1 project=c8f5af38 shown=a648
+  2 shown=d154
+# Escape
+# ArrowDown
+# Ctrl+Y
+  1 status="Redid the change" undo=1/0 project=4dddd504 shown=aae9
+  2 shown=9d0b
+# Ctrl+A + Escape
+  1 shapes=[1, 2, 3, 4] shown=63b5
+
+== screen variables
+  1 screen=Work Machining right=Preview shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=44e71b01 shown=9985
+  2 windows=["Document Variables"] shown=347f
+# Close (if any) + Enter
+  1 right=List
+  2 shown=371b
+# Ctrl+Z
+# Escape
+# ArrowDown
+# Ctrl+Y
+# Ctrl+A + Escape
+  1 shapes=[1, 2, 3] shown=b2ac
