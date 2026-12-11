@@ -1,7 +1,7 @@
 //! A sweep of the Trim tool: everything it crosses is trimmed, as one undo.
 
 use crate::geom::{self, P};
-use crate::ui::app::App;
+use crate::ui::app::{App, DrawingBoard, Work};
 use egui::Pos2;
 
 /// A press-and-sweep with the Trim tool: everything it passes over is trimmed, as one undo.
@@ -11,6 +11,21 @@ pub(crate) struct TrimStroke {
     undo_mark: usize,
     pub(super) trail: Vec<Pos2>,
     trimmed: usize,
+}
+
+impl DrawingBoard {
+    pub(super) fn finish_trim_stroke(&mut self, work: &mut Work) {
+        let Some(stroke) = self.trim_stroke.take() else { return };
+        // However many pieces went, one undo brings them all back.
+        work.undo.truncate(stroke.undo_mark + usize::from(stroke.trimmed > 0));
+        if stroke.trimmed > 1 && !work.notices.status.contains(crate::i18n::tr("rule")) {
+            work.notices.status = tf!("Trimmed {} sections.", stroke.trimmed);
+        } else if stroke.trimmed > 0
+            && work.notices.status == crate::i18n::tr("That line doesn't cross anything. Hold Shift and click to delete it.")
+        {
+            work.notices.status = crate::i18n::tr("Ready").into();
+        }
+    }
 }
 
 impl App {
@@ -53,19 +68,6 @@ impl App {
             s.last = at;
             s.trail.push(at);
             s.trimmed += hits;
-        }
-    }
-
-    pub(super) fn finish_trim_stroke(&mut self) {
-        let Some(stroke) = self.drawing.trim_stroke.take() else { return };
-        // However many pieces went, one undo brings them all back.
-        self.work.undo.truncate(stroke.undo_mark + usize::from(stroke.trimmed > 0));
-        if stroke.trimmed > 1 && !self.work.notices.status.contains(crate::i18n::tr("rule")) {
-            self.work.notices.status = tf!("Trimmed {} sections.", stroke.trimmed);
-        } else if stroke.trimmed > 0
-            && self.work.notices.status == crate::i18n::tr("That line doesn't cross anything. Hold Shift and click to delete it.")
-        {
-            self.work.notices.status = crate::i18n::tr("Ready").into();
         }
     }
 }

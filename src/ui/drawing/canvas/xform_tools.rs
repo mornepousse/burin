@@ -57,7 +57,7 @@ impl App {
                 self.continue_trim_stroke(p, shift);
             }
         } else if self.drawing.trim_stroke.is_some() {
-            self.finish_trim_stroke();
+            self.drawing.finish_trim_stroke(&mut self.work);
         } else if response.clicked() {
             // Pressed and released within one frame.
             if let Some(p) = now.pointer {
@@ -76,7 +76,7 @@ impl App {
             }
         }
         if let (Drag::Envelope(i), Some(p)) = (&self.drawing.view2d.drag, now.pointer) {
-            let (i, to) = (*i, self.snapped(self.drawing.view2d.to_world(p)));
+            let (i, to) = (*i, self.drawing.view2d.snapped(&self.work, &self.layout.shown, self.drawing.view2d.to_world(p)));
             self.move_envelope_corner(i, to);
         }
         if response.drag_stopped() {
@@ -107,11 +107,11 @@ impl App {
             let at = self.drawing.view2d.to_world(p);
             if let Some(e) = element_at(&self.work.doc, at, reach, Want::Any) {
                 self.drawing.rules.selected = None;
-                self.begin_sketch_drag(e, self.snapped(at));
+                self.begin_sketch_drag(e, self.drawing.view2d.snapped(&self.work, &self.layout.shown, at));
             }
         }
         if let (Drag::Sketch { elem, last }, Some(p)) = (self.drawing.view2d.drag.clone(), pointer) {
-            let to = self.snapped(self.drawing.view2d.to_world(p));
+            let to = self.drawing.view2d.snapped(&self.work, &self.layout.shown, self.drawing.view2d.to_world(p));
             if to != last {
                 drag_element(&mut self.work.doc, elem, last, to);
                 self.drawing.view2d.drag = Drag::Sketch { elem, last: to };
@@ -137,11 +137,12 @@ impl App {
 
     fn handle_dimension_tool(&mut self, response: &egui::Response, now: &PointerNow, f: &crate::ui::app::XformForm) {
         if let Some(p) = now.press {
-            self.drawing.view2d.drag = Drag::Measure { start: self.snapped(self.drawing.view2d.to_world(p)) };
+            self.drawing.view2d.drag =
+                Drag::Measure { start: self.drawing.view2d.snapped(&self.work, &self.layout.shown, self.drawing.view2d.to_world(p)) };
         }
         if response.drag_stopped() {
             if let (Drag::Measure { start }, Some(p)) = (self.drawing.view2d.drag.clone(), now.pointer) {
-                let end = self.snapped(self.drawing.view2d.to_world(p));
+                let end = self.drawing.view2d.snapped(&self.work, &self.layout.shown, self.drawing.view2d.to_world(p));
                 self.add_dimension(start, end, f.dim, f);
             }
             self.drawing.view2d.drag = Drag::None;

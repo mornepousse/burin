@@ -1,8 +1,9 @@
 //! What the pointer does on the drawing: each tool and form is asked in turn whether the press, drag or click is its own.
 
 use crate::project::DrawKind;
-use crate::ui::app::{App, LeftForm, Tool2, Xform};
+use crate::ui::app::{App, DrawingBoard, LeftForm, Tool2, Work, Xform};
 use crate::ui::drawing::types::Drag;
+use crate::ui::model::viewprefs::ShownState;
 use egui::{Pos2, Rect};
 
 /// Where the pointer is in this frame, shared by the steps of `handle_pointer`.
@@ -12,13 +13,28 @@ pub(super) struct PointerNow {
     pub(super) press: Option<Pos2>,
 }
 
+impl DrawingBoard {
+    /// An existing guide can be picked up, unless a tool or a shape comes first.
+    fn pick_up_guide(&mut self, work: &mut Work, shown: &ShownState, now: &PointerNow) -> bool {
+        if let Some(p) = now.press {
+            let free = matches!(self.left, LeftForm::None) && self.tool == Tool2::Select && self.view2d.pick(work, p).is_none();
+            if let Some(i) = self.view2d.guide_at(&work.doc, shown, p).filter(|_| free) {
+                work.checkpoint();
+                self.view2d.drag = Drag::Guide(i);
+                return true;
+            }
+        }
+        false
+    }
+}
+
 impl App {
     pub(super) fn handle_pointer(&mut self, ui: &mut egui::Ui, response: &egui::Response, rect: Rect) {
         let (modifiers, scroll) = ui.input(|i| (i.modifiers, i.smooth_scroll_delta.y));
         let hover = response.hover_pos();
         self.drawing.view2d.cursor = hover.map(|p| self.drawing.view2d.to_world(p));
-        self.zoom_with_wheel(hover, scroll);
-        if self.pan_with_drag(response) {
+        self.drawing.view2d.zoom_with_wheel(&self.work.doc.job, hover, scroll);
+        if self.drawing.view2d.pan_with_drag(self.drawing.tool, response) {
             return;
         }
         if self.drawing.tool == Tool2::Pan {
@@ -45,7 +61,7 @@ impl App {
         {
             return;
         }
-        if self.pick_up_guide(&now) {
+        if self.drawing.pick_up_guide(&mut self.work, &self.layout.shown, &now) {
             return;
         }
         if self.handle_dimension_label(response, &now) {
@@ -72,7 +88,7 @@ impl App {
         match self.drawing.tool {
             Tool2::Measure => self.handle_measure(response, pointer, press),
             Tool2::Pencil => self.handle_pencil(response, pointer, modifiers.alt),
-            Tool2::ZoomBox => self.handle_zoom_box(response, pointer, press, rect),
+            Tool2::ZoomBox => self.drawing.handle_zoom_box(&self.work.doc.job, response, pointer, press, rect),
             Tool2::Nodes => self.handle_nodes(response, pointer, press),
             Tool2::Select | Tool2::Pan => self.handle_select(response, pointer, press, modifiers.shift),
         }
@@ -81,21 +97,12 @@ impl App {
     /// A double click on a guide opens its window, unless a tool or a shape comes first.
     fn open_guide_on_double_click(&mut self, response: &egui::Response, now: &PointerNow) -> bool {
         if response.double_clicked() && matches!(self.drawing.left, LeftForm::None) && self.drawing.tool == Tool2::Select {
-            if let Some(i) = now.pointer.filter(|p| self.pick(*p).is_none()).and_then(|p| self.any_guide_at(p)) {
+            if let Some(i) = now
+                .pointer
+                .filter(|p| self.drawing.view2d.pick(&self.work, *p).is_none())
+                .and_then(|p| self.drawing.view2d.any_guide_at(&self.work.doc, &self.layout.shown, p))
+            {
                 self.open_guide(i);
-                return true;
-            }
-        }
-        false
-    }
-
-    /// An existing guide can be picked up, unless a tool or a shape comes first.
-    fn pick_up_guide(&mut self, now: &PointerNow) -> bool {
-        if let Some(p) = now.press {
-            let free = matches!(self.drawing.left, LeftForm::None) && self.drawing.tool == Tool2::Select && self.pick(p).is_none();
-            if let Some(i) = self.guide_at(p).filter(|_| free) {
-                self.work.checkpoint();
-                self.drawing.view2d.drag = Drag::Guide(i);
                 return true;
             }
         }
@@ -138,7 +145,7 @@ impl App {
     fn click_other_sheet(&mut self, response: &egui::Response, now: &PointerNow) -> bool {
         if self.drawing.tool == Tool2::Select {
             if let Some(k) = now.pointer.and_then(|p| self.sheet_at(p)) {
-                if self.pick(now.pointer.unwrap_or_default()).is_none() {
+                if self.drawing.view2d.pick(&self.work, now.pointer.unwrap_or_default()).is_none() {
                     response.ctx.set_cursor_icon(egui::CursorIcon::PointingHand);
                     if response.clicked() {
                         self.show_sheet(k);

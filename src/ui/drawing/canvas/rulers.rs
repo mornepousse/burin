@@ -1,8 +1,8 @@
 //! The rulers along the top and the left of the drawing, and its scroll bars.
 
-use super::SCROLL_BAR_WIDTH;
+use super::{View2dState, SCROLL_BAR_WIDTH};
 use crate::geom::{self};
-use crate::ui::app::App;
+use crate::project::{Doc, Job};
 use crate::ui::theme;
 use egui::{pos2, vec2, Align2, FontId, Pos2, Rect, Sense, Shape, Stroke, StrokeKind};
 
@@ -42,85 +42,9 @@ struct ScrollBars {
     v_thumb: Rect,
 }
 
-impl App {
-    pub(super) fn paint_rulers(&self, ui: &egui::Ui, full: Rect, sheet: Rect) {
-        let painter = ui.painter_at(full);
-        // On the bottom side of a two-sided job the rulers turn orange.
-        let bottom = self.work.doc.job.two_sided && self.work.doc.active_face == 1;
-        let bg = if bottom { theme::BOTTOM_RULER } else { theme::CHROME() };
-        let top = Rect::from_min_max(pos2(sheet.left(), full.top()), pos2(sheet.right(), sheet.top()));
-        let left = Rect::from_min_max(pos2(full.left(), sheet.top()), pos2(sheet.left(), sheet.bottom()));
-        painter.rect_filled(top, 0.0, bg);
-        painter.rect_filled(left, 0.0, bg);
-        let corner = Rect::from_min_max(full.min, sheet.min);
-        painter.rect_filled(corner, 0.0, theme::CHROME());
-        painter.rect_stroke(corner.shrink(4.0), 0.0, Stroke::new(1.0, theme::LINE()), StrokeKind::Inside);
-        let edge = Stroke::new(1.0, theme::LINE());
-        painter.line_segment([top.left_bottom(), top.right_bottom()], edge);
-        painter.line_segment([left.right_top(), left.right_bottom()], edge);
-
-        let major = geom::nice_step(170.0 / self.drawing.view2d.scale as f64);
-        let marks = RulerMarks {
-            minor: major / 16.0,
-            tick: Stroke::new(1.0, if bottom { theme::SHEET_INK } else { theme::FAINT() }),
-            font: FontId::proportional(12.0),
-            text_c: if bottom { theme::SHEET_INK } else { theme::MUTED() },
-        };
-        self.paint_top_ruler_marks(&painter, top, &marks);
-        self.paint_left_ruler_marks(&painter, left, &marks);
-        if let Some(c) = self.drawing.view2d.cursor {
-            let p = self.drawing.view2d.to_screen(c);
-            let mark = Stroke::new(1.0, theme::ACCENT);
-            painter.line_segment([pos2(p.x, top.top()), pos2(p.x, top.bottom())], mark);
-            painter.line_segment([pos2(left.left(), p.y), pos2(left.right(), p.y)], mark);
-        }
-    }
-
-    /// The top ruler's ticks and numbers.
-    fn paint_top_ruler_marks(&self, painter: &egui::Painter, top: Rect, marks: &RulerMarks) {
-        let minor = marks.minor;
-        // The numbers count from the job's origin.
-        let zero = self.work.doc.job.origin();
-        let (x0, x1) =
-            (self.drawing.view2d.to_world(top.left_bottom())[0] - zero[0], self.drawing.view2d.to_world(top.right_bottom())[0] - zero[0]);
-        let mut i = (x0 / minor).floor() as i64;
-        while i as f64 * minor <= x1 {
-            let x = i as f64 * minor;
-            let sx = self.drawing.view2d.to_screen([x + zero[0], 0.0]).x;
-            if self.drawing.view2d.scale as f64 * minor >= 3.0 || i % 16 == 0 {
-                painter.line_segment([pos2(sx, top.bottom() - tick_len(i)), pos2(sx, top.bottom())], marks.tick);
-            }
-            if i % 16 == 0 {
-                painter.text(pos2(sx + 2.0, top.top() + 1.0), Align2::LEFT_TOP, format!("{x:.1}"), marks.font.clone(), marks.text_c);
-            }
-            i += 1;
-        }
-    }
-
-    /// The left ruler's ticks and numbers, the numbers written upwards.
-    fn paint_left_ruler_marks(&self, painter: &egui::Painter, left: Rect, marks: &RulerMarks) {
-        let minor = marks.minor;
-        let zero = self.work.doc.job.origin();
-        let (y0, y1) =
-            (self.drawing.view2d.to_world(left.right_bottom())[1] - zero[1], self.drawing.view2d.to_world(left.right_top())[1] - zero[1]);
-        let mut i = (y0 / minor).floor() as i64;
-        while i as f64 * minor <= y1 {
-            let y = i as f64 * minor;
-            let sy = self.drawing.view2d.to_screen([0.0, y + zero[1]]).y;
-            if self.drawing.view2d.scale as f64 * minor >= 3.0 || i % 16 == 0 {
-                painter.line_segment([pos2(left.right() - tick_len(i), sy), pos2(left.right(), sy)], marks.tick);
-            }
-            if i % 16 == 0 {
-                let galley = painter.layout_no_wrap(format!("{y:.1}"), marks.font.clone(), marks.text_c);
-                let at = pos2(left.left() + 2.0, sy - 2.0);
-                painter.add(egui::epaint::TextShape::new(at, galley, marks.text_c).with_angle(-std::f32::consts::FRAC_PI_2));
-            }
-            i += 1;
-        }
-    }
-
-    pub(super) fn scrollbars(&mut self, ui: &mut egui::Ui, sheet: Rect) {
-        let bars = self.scroll_bars(sheet);
+impl View2dState {
+    pub(super) fn scrollbars(&mut self, job: &Job, ui: &mut egui::Ui, sheet: Rect) {
+        let bars = self.scroll_bars(job, sheet);
         let ScrollBars { bar_h, bar_v, total_x, total_y, thumb_w, thumb_h, .. } = bars;
 
         let painter = ui.painter();
@@ -160,25 +84,24 @@ impl App {
             shift.y -= v_resp.drag_delta().y * total_y / (bar_v.height() - 32.0 - thumb_h).max(1.0);
         }
         if shift != egui::Vec2::ZERO {
-            self.drawing.view2d.origin += shift;
-            self.drawing.view2d.auto_fit = false;
+            self.origin += shift;
+            self.auto_fit = false;
         }
     }
 
     /// Where the two scroll bars and their thumbs are, for the view as it stands.
-    fn scroll_bars(&self, sheet: Rect) -> ScrollBars {
-        let (w, h) =
-            (self.work.doc.job.width as f32 * self.drawing.view2d.scale, self.work.doc.job.height as f32 * self.drawing.view2d.scale);
+    fn scroll_bars(&self, job: &Job, sheet: Rect) -> ScrollBars {
+        let (w, h) = (job.width as f32 * self.scale, job.height as f32 * self.scale);
         // The scrollable range: the sheet plus one view on each side.
         let bar_h = Rect::from_min_max(pos2(sheet.left(), sheet.bottom()), pos2(sheet.right(), sheet.bottom() + SCROLL_BAR_WIDTH));
         let total_x = w + 2.0 * sheet.width();
         // A view not yet given its size (the first frame) may have none: the thumbs then stay 30 long.
         let thumb_w = (sheet.width() / total_x * bar_h.width() * 1.6).clamp(30.0, bar_h.width().max(30.0));
-        let pos_x = (sheet.left() - self.drawing.view2d.origin.x + sheet.width()) / total_x;
+        let pos_x = (sheet.left() - self.origin.x + sheet.width()) / total_x;
         let bar_v = Rect::from_min_max(pos2(sheet.right(), sheet.top()), pos2(sheet.right() + SCROLL_BAR_WIDTH, sheet.bottom()));
         let total_y = h + 2.0 * sheet.height();
         let thumb_h = (sheet.height() / total_y * bar_v.height() * 1.6).clamp(30.0, bar_v.height().max(30.0));
-        let pos_y = (self.drawing.view2d.origin.y - h - sheet.top() + sheet.height()) / total_y;
+        let pos_y = (self.origin.y - h - sheet.top() + sheet.height()) / total_y;
         let h_thumb = Rect::from_min_size(
             pos2(bar_h.left() + 16.0 + (bar_h.width() - 32.0 - thumb_w) * pos_x.clamp(0.0, 1.0), bar_h.top() + 1.0),
             vec2(thumb_w, SCROLL_BAR_WIDTH - 2.0),
@@ -188,5 +111,79 @@ impl App {
             vec2(SCROLL_BAR_WIDTH - 2.0, thumb_h),
         );
         ScrollBars { bar_h, bar_v, total_x, total_y, thumb_w, thumb_h, h_thumb, v_thumb }
+    }
+}
+
+pub(super) fn paint_rulers(view2d: &View2dState, doc: &Doc, ui: &egui::Ui, full: Rect, sheet: Rect) {
+    let painter = ui.painter_at(full);
+    // On the bottom side of a two-sided job the rulers turn orange.
+    let bottom = doc.job.two_sided && doc.active_face == 1;
+    let bg = if bottom { theme::BOTTOM_RULER } else { theme::CHROME() };
+    let top = Rect::from_min_max(pos2(sheet.left(), full.top()), pos2(sheet.right(), sheet.top()));
+    let left = Rect::from_min_max(pos2(full.left(), sheet.top()), pos2(sheet.left(), sheet.bottom()));
+    painter.rect_filled(top, 0.0, bg);
+    painter.rect_filled(left, 0.0, bg);
+    let corner = Rect::from_min_max(full.min, sheet.min);
+    painter.rect_filled(corner, 0.0, theme::CHROME());
+    painter.rect_stroke(corner.shrink(4.0), 0.0, Stroke::new(1.0, theme::LINE()), StrokeKind::Inside);
+    let edge = Stroke::new(1.0, theme::LINE());
+    painter.line_segment([top.left_bottom(), top.right_bottom()], edge);
+    painter.line_segment([left.right_top(), left.right_bottom()], edge);
+
+    let major = geom::nice_step(170.0 / view2d.scale as f64);
+    let marks = RulerMarks {
+        minor: major / 16.0,
+        tick: Stroke::new(1.0, if bottom { theme::SHEET_INK } else { theme::FAINT() }),
+        font: FontId::proportional(12.0),
+        text_c: if bottom { theme::SHEET_INK } else { theme::MUTED() },
+    };
+    paint_top_ruler_marks(view2d, doc, &painter, top, &marks);
+    paint_left_ruler_marks(view2d, doc, &painter, left, &marks);
+    if let Some(c) = view2d.cursor {
+        let p = view2d.to_screen(c);
+        let mark = Stroke::new(1.0, theme::ACCENT);
+        painter.line_segment([pos2(p.x, top.top()), pos2(p.x, top.bottom())], mark);
+        painter.line_segment([pos2(left.left(), p.y), pos2(left.right(), p.y)], mark);
+    }
+}
+
+/// The top ruler's ticks and numbers.
+fn paint_top_ruler_marks(view2d: &View2dState, doc: &Doc, painter: &egui::Painter, top: Rect, marks: &RulerMarks) {
+    let minor = marks.minor;
+    // The numbers count from the job's origin.
+    let zero = doc.job.origin();
+    let (x0, x1) = (view2d.to_world(top.left_bottom())[0] - zero[0], view2d.to_world(top.right_bottom())[0] - zero[0]);
+    let mut i = (x0 / minor).floor() as i64;
+    while i as f64 * minor <= x1 {
+        let x = i as f64 * minor;
+        let sx = view2d.to_screen([x + zero[0], 0.0]).x;
+        if view2d.scale as f64 * minor >= 3.0 || i % 16 == 0 {
+            painter.line_segment([pos2(sx, top.bottom() - tick_len(i)), pos2(sx, top.bottom())], marks.tick);
+        }
+        if i % 16 == 0 {
+            painter.text(pos2(sx + 2.0, top.top() + 1.0), Align2::LEFT_TOP, format!("{x:.1}"), marks.font.clone(), marks.text_c);
+        }
+        i += 1;
+    }
+}
+
+/// The left ruler's ticks and numbers, the numbers written upwards.
+fn paint_left_ruler_marks(view2d: &View2dState, doc: &Doc, painter: &egui::Painter, left: Rect, marks: &RulerMarks) {
+    let minor = marks.minor;
+    let zero = doc.job.origin();
+    let (y0, y1) = (view2d.to_world(left.right_bottom())[1] - zero[1], view2d.to_world(left.right_top())[1] - zero[1]);
+    let mut i = (y0 / minor).floor() as i64;
+    while i as f64 * minor <= y1 {
+        let y = i as f64 * minor;
+        let sy = view2d.to_screen([0.0, y + zero[1]]).y;
+        if view2d.scale as f64 * minor >= 3.0 || i % 16 == 0 {
+            painter.line_segment([pos2(left.right() - tick_len(i), sy), pos2(left.right(), sy)], marks.tick);
+        }
+        if i % 16 == 0 {
+            let galley = painter.layout_no_wrap(format!("{y:.1}"), marks.font.clone(), marks.text_c);
+            let at = pos2(left.left() + 2.0, sy - 2.0);
+            painter.add(egui::epaint::TextShape::new(at, galley, marks.text_c).with_angle(-std::f32::consts::FRAC_PI_2));
+        }
+        i += 1;
     }
 }

@@ -209,16 +209,6 @@ fn sides_near(doc: &Doc, skips: &[u64], w: P, reach: f64) -> Vec<(P, P, u64)> {
     near
 }
 
-impl crate::ui::app::App {
-    pub(super) fn smart_snap_within(&self, w: P, reach_px: f64) -> Option<SnapHit> {
-        self.drawing.view2d.smart_snap_within(&self.work, &self.layout.shown, w, reach_px)
-    }
-
-    pub(super) fn any_guide_at(&self, p: egui::Pos2) -> Option<usize> {
-        self.drawing.view2d.any_guide_at(&self.work.doc, &self.layout.shown, p)
-    }
-}
-
 /// What the pointer catches on when shapes don't catch: the guides alone.
 fn guides_alone(w: P, guide: [Option<f64>; 2], slant: Option<P>) -> Option<SnapHit> {
     if guide == [None, None] {

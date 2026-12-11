@@ -4,6 +4,8 @@ use crate::geom::{self, Path, P};
 use egui::{pos2, Pos2};
 
 /// The 2D view: where it looks, its grid, and what the pointer does and catches on.
+///
+/// What it does is spread by subject over this folder and `snap/`: an `impl View2dState` in each file.
 pub(crate) struct View2dState {
     /// The pointer catches on what is drawn.
     pub snap_shapes: bool,

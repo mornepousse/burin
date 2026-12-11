@@ -4,6 +4,7 @@ use crate::project::DrawKind;
 use crate::ui::app::{App, LeftForm, Tool2};
 use crate::ui::drawing::types::Drag;
 use egui::{pos2, Rect, Sense};
+use rulers::paint_rulers;
 
 mod dashes;
 mod draw_tools;
@@ -48,7 +49,7 @@ impl App {
             pos2(full.right() - SCROLL_BAR_WIDTH, full.bottom() - SCROLL_BAR_WIDTH),
         );
         if self.drawing.view2d.auto_fit && sheet_rect != self.drawing.view2d.rect {
-            self.fit_view(sheet_rect);
+            self.drawing.view2d.fit_view(&self.work.doc, sheet_rect);
         }
         self.drawing.view2d.rect = sheet_rect;
         self.layout.view_rect = sheet_rect;
@@ -92,12 +93,12 @@ impl App {
         }
         if let Drag::Guide(index) = self.drawing.view2d.drag {
             let (at, down) = ui.input(|i| (i.pointer.latest_pos(), i.pointer.primary_down()));
-            self.drag_guide(index, at, down, sheet_rect);
+            self.drawing.view2d.drag_guide(&mut self.work, &self.layout.shown, index, at, down, sheet_rect);
         }
         self.paint_sheet(ui, sheet_rect);
         self.sheet_tabs(ui, sheet_rect);
-        self.paint_rulers(ui, full, sheet_rect);
-        self.scrollbars(ui, sheet_rect);
+        paint_rulers(&self.drawing.view2d, &self.work.doc, ui, full, sheet_rect);
+        self.drawing.view2d.scrollbars(&self.work.doc.job, ui, sheet_rect);
     }
 
     /// What the pointer does to the drawing, its right clicks too.
@@ -117,7 +118,7 @@ impl App {
             // the chosen ones.
             if response.secondary_clicked() {
                 let at = response.interact_pointer_pos();
-                let shape = at.and_then(|p| self.pick(p));
+                let shape = at.and_then(|p| self.drawing.view2d.pick(&self.work, p));
                 if let Some(id) = shape {
                     if !self.work.selection.shapes.contains(&id) {
                         self.work.selection.shapes = vec![id];
@@ -125,8 +126,11 @@ impl App {
                 }
                 // On a dimension, or a guide with no shape under it: their own menus.
                 self.drawing.dim.menu = at.and_then(|p| self.dim_at(p));
-                self.drawing.menu_guide =
-                    if shape.is_none() && self.drawing.dim.menu.is_none() { at.and_then(|p| self.any_guide_at(p)) } else { None };
+                self.drawing.menu_guide = if shape.is_none() && self.drawing.dim.menu.is_none() {
+                    at.and_then(|p| self.drawing.view2d.any_guide_at(&self.work.doc, &self.layout.shown, p))
+                } else {
+                    None
+                };
             }
             response.context_menu(|ui| match (self.drawing.dim.menu, self.drawing.menu_guide) {
                 (Some(i), _) => self.dimension_menu(ui, i),
