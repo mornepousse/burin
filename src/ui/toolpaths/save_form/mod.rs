@@ -18,9 +18,9 @@ impl App {
             ui.spacing_mut().item_spacing.y = 6.0;
             save_head(ui);
             let has_rows = self.save_inputs(ui);
-            let by_machine = self.save_machine_pick(ui);
-            self.save_format_notes(ui);
-            self.save_post_files(ui, by_machine);
+            let by_machine = self.machining.save_machine_pick(&mut self.work.notices, ui);
+            self.machining.save_format_notes(&self.work, ui);
+            self.machining.save_post_files(&mut self.work.notices, ui, by_machine);
             self.save_options(ui);
             self.save_buttons(ui, has_rows);
         });

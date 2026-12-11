@@ -1,7 +1,6 @@
 //! The machines this computer knows and the one in use, kept between sessions.
 
-use crate::project::{job_fits, MachineProfile, Toolpath};
-use crate::ui::app::*;
+use crate::project::{job_fits, Doc, MachineProfile, Toolpath};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -51,22 +50,18 @@ impl MachinesState {
         let kept = Kept { machines: self.list.clone(), in_use: self.in_use().map(|m| m.name.clone()) };
         crate::ui::settings::write_json("machines.json", &kept);
     }
-}
 
-impl App {
     /// What the machine in use finds past it in what goes in the file: every visible toolpath of
     /// the side shown (`only` None) or one toolpath. Empty without a machine.
-    pub(in crate::ui::toolpaths) fn machine_problems(&self, only: Option<usize>) -> Vec<String> {
-        let Some(m) = self.machining.machines.in_use() else { return Vec::new() };
-        let chosen: Vec<&Toolpath> = self
-            .work
-            .doc
+    pub(in crate::ui::toolpaths) fn problems(&self, doc: &Doc, only: Option<usize>) -> Vec<String> {
+        let Some(m) = self.in_use() else { return Vec::new() };
+        let chosen: Vec<&Toolpath> = doc
             .toolpaths
             .iter()
             .enumerate()
-            .filter(|(i, t)| only.map_or(t.visible && self.work.doc.side().has_toolpath(t), |o| o == *i))
+            .filter(|(i, t)| only.map_or(t.visible && doc.side().has_toolpath(t), |o| o == *i))
             .map(|(_, t)| t)
             .collect();
-        job_fits(m, &self.work.doc.job, self.work.doc.machine.safe_z(), &chosen)
+        job_fits(m, &doc.job, doc.machine.safe_z(), &chosen)
     }
 }

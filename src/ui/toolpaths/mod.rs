@@ -12,7 +12,7 @@ mod material_form;
 mod merge;
 pub(crate) mod nogo;
 pub(crate) mod op_cards;
-mod op_forms;
+pub(in crate::ui) mod op_forms;
 pub(crate) mod opdialogs;
 mod preview_carve;
 mod preview_panel;

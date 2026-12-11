@@ -21,7 +21,7 @@ impl App {
                 }
             }
             if select {
-                self.open_tool_list(Some(0));
+                self.machining.tool_list.open_tool_list(&self.work.doc, Some(0));
             }
             if edit {
                 self.machining.tp_list.edit_passes = !self.machining.tp_list.edit_passes;

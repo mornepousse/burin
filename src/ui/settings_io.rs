@@ -1,7 +1,7 @@
 //! What the program remembers between runs: clipart folders, the tool list, folded sections, recent files. The machine files' list is kept by `PostsState`.
 
 use crate::cam::toolpath::Tool;
-use crate::ui::app::*;
+use crate::project::Doc;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
@@ -33,18 +33,16 @@ pub(super) fn saved_tools() -> Option<(Vec<Tool>, Vec<String>)> {
     (!kept.tools.is_empty()).then_some((kept.tools, kept.groups))
 }
 
-impl App {
-    /// Keeps the tool list for this computer: new jobs start with it.
-    pub(super) fn remember_tools(&self) {
-        let kept = KeptTools { tools: self.work.doc.tools.clone(), groups: self.work.doc.tool_groups.clone() };
-        crate::ui::settings::write_json("tools.json", &kept);
-    }
+/// Keeps the tool list for this computer: new jobs start with it.
+pub(super) fn remember_tools(doc: &Doc) {
+    let kept = KeptTools { tools: doc.tools.clone(), groups: doc.tool_groups.clone() };
+    crate::ui::settings::write_json("tools.json", &kept);
+}
 
-    /// At start, before any job: the tool list kept on this computer.
-    pub(super) fn restore_tools(&mut self) {
-        if let Some((tools, groups)) = saved_tools() {
-            (self.work.doc.tools, self.work.doc.tool_groups) = (tools, groups);
-        }
+/// At start, before any job: the tool list kept on this computer.
+pub(super) fn restore_tools(doc: &mut Doc) {
+    if let Some((tools, groups)) = saved_tools() {
+        (doc.tools, doc.tool_groups) = (tools, groups);
     }
 }
 

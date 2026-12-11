@@ -8,6 +8,7 @@ use crate::ui::app::*;
 use crate::ui::dialog;
 use crate::ui::icons::Icon;
 use crate::ui::theme;
+use crate::ui::toolpaths::machines::MachinesState;
 use egui::RichText;
 
 /// The window, while open.
@@ -34,29 +35,31 @@ pub(crate) fn profile_of(m: &MachineModel) -> MachineProfile {
     }
 }
 
-impl App {
+impl MachinesState {
     pub(crate) fn open_machine_setup(&mut self) {
-        self.machining.machines.setup = Some(MachineSetup::default());
+        self.setup = Some(MachineSetup::default());
     }
+}
 
+impl Machining {
     /// Adds a machine and puts it in use.
-    fn add_machine(&mut self, mut m: MachineProfile) {
-        m.name = self.machining.machines.unused_name(m.name.trim());
-        self.machining.machines.list.push(m);
-        let i = self.machining.machines.list.len() - 1;
-        self.machining.machines.edit = Some(i);
-        self.machining.use_machine(&mut self.work.notices, i);
+    fn add_machine(&mut self, notices: &mut Notices, mut m: MachineProfile) {
+        m.name = self.machines.unused_name(m.name.trim());
+        self.machines.list.push(m);
+        let i = self.machines.list.len() - 1;
+        self.machines.edit = Some(i);
+        self.use_machine(notices, i);
     }
 
-    pub(crate) fn machine_setup_window(&mut self, ctx: &egui::Context) {
-        let Some(mut f) = self.machining.machines.setup.take() else { return };
+    pub(crate) fn machine_setup_window(&mut self, notices: &mut Notices, ctx: &egui::Context) {
+        let Some(mut f) = self.machines.setup.take() else { return };
         let (mut open, mut add) = (true, false);
         dialog::tool_window(ctx, tr("Set up your machine"), "machine-setup", &mut open).default_width(430.0).show(ctx, |ui| {
             ui.spacing_mut().item_spacing.y = 6.0;
             match &mut f.machine {
-                None => f.machine = self.machine_choice(ui, &mut f.typed),
+                None => f.machine = self.posts.machine_choice(ui, &mut f.typed),
                 Some(m) => {
-                    if self.machine_check(ui, m, &mut add) {
+                    if self.posts.machine_check(ui, m, &mut add) {
                         f.machine = None;
                     }
                 }
@@ -64,13 +67,15 @@ impl App {
         });
         if add {
             if let Some(m) = f.machine {
-                self.add_machine(m);
+                self.add_machine(notices, m);
             }
         } else if open {
-            self.machining.machines.setup = Some(f);
+            self.machines.setup = Some(f);
         }
     }
+}
 
+impl PostsState {
     /// First the list: the common machines, then the kinds of controller. What was picked, if one was.
     fn machine_choice(&self, ui: &mut egui::Ui, typed: &mut String) -> Option<MachineProfile> {
         let mut picked = None;
@@ -104,14 +109,8 @@ impl App {
                 });
             }
             let words: Vec<String> = typed.to_lowercase().split_whitespace().map(str::to_string).collect();
-            let posts: Vec<String> = self
-                .machining
-                .posts
-                .order()
-                .into_iter()
-                .map(|k| self.machining.posts.name(k))
-                .filter(|p| words.iter().all(|w| p.to_lowercase().contains(w)))
-                .collect();
+            let posts: Vec<String> =
+                self.order().into_iter().map(|k| self.name(k)).filter(|p| words.iter().all(|w| p.to_lowercase().contains(w))).collect();
             if !posts.is_empty() {
                 crate::ui::icon_caps(ui, Icon::SaveTp, tr("Another machine, by what drives it"));
             }
@@ -139,7 +138,7 @@ impl App {
         });
         crate::ui::icon_caps(ui, Icon::SaveTp, tr("Post processor"));
         egui::ComboBox::from_id_salt("setup-post").selected_text(m.post.clone()).width(330.0).show_ui(ui, |ui| {
-            for p in self.machining.posts.order().into_iter().map(|k| self.machining.posts.name(k)) {
+            for p in self.order().into_iter().map(|k| self.name(k)) {
                 ui.selectable_value(&mut m.post, p.clone(), p);
             }
         });
@@ -184,8 +183,8 @@ mod tests {
         let mut a = App::default();
         a.machining.posts.never_chosen = true;
         let shapeoko = MODELS.iter().find(|m| m.model == "Shapeoko 4 XXL").expect("in the list");
-        a.add_machine(profile_of(shapeoko));
-        a.add_machine(profile_of(shapeoko));
+        a.machining.add_machine(&mut a.work.notices, profile_of(shapeoko));
+        a.machining.add_machine(&mut a.work.notices, profile_of(shapeoko));
         assert_eq!(a.machining.machines.list.len(), 2);
         assert_ne!(a.machining.machines.list[0].name, a.machining.machines.list[1].name, "each a name of its own");
         assert_eq!(a.machining.machines.chosen, Some(1));

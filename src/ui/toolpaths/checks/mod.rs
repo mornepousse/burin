@@ -56,7 +56,11 @@ impl App {
         }
         // What the machine in use can't do: material past its travel, feeds and speeds past its own.
         if let Some(m) = self.machining.machines.in_use() {
-            out.extend(self.machine_problems(only).into_iter().map(|text| Finding { level: Level::Check, toolpath: m.name.clone(), text }));
+            out.extend(self.machining.machines.problems(&self.work.doc, only).into_iter().map(|text| Finding {
+                level: Level::Check,
+                toolpath: m.name.clone(),
+                text,
+            }));
         }
         out.sort_by_key(|f| f.level);
         out

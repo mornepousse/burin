@@ -135,7 +135,7 @@ impl App {
         let any = !self.work.doc.toolpaths.is_empty();
         icon_row(ui, |ui| {
             if icon_button(ui, Icon::Tools, crate::i18n::tr("Tool list"), true, false).clicked() {
-                self.open_tool_list(None);
+                self.machining.tool_list.open_tool_list(&self.work.doc, None);
             }
             if icon_button(ui, Icon::Edit, crate::i18n::tr("Edit toolpath"), some, false).clicked() {
                 self.edit_toolpath();

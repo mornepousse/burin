@@ -16,7 +16,7 @@ impl App {
                 let mut on = op.clearance_tool.is_some();
                 if ui.checkbox(&mut on, title).changed() {
                     if on {
-                        self.open_tool_list(Some(1));
+                        self.machining.tool_list.open_tool_list(&self.work.doc, Some(1));
                     } else {
                         op.clearance_tool = None;
                     }
@@ -25,7 +25,7 @@ impl App {
                 ui.horizontal_wrapped(|ui| {
                     ui.label(RichText::new(first.label()).strong());
                     if ui.small_button(crate::i18n::tr("Change...")).clicked() {
-                        self.open_tool_list(Some(1));
+                        self.machining.tool_list.open_tool_list(&self.work.doc, Some(1));
                     }
                 });
                 // Smaller ones after it, each only where the one before couldn't reach.
@@ -64,7 +64,7 @@ impl App {
                 );
                 if crate::ui::worded_button(ui, true, Icon::Tools, crate::i18n::tr("Add a smaller one...")).on_hover_text(tooltip).clicked()
                 {
-                    self.open_tool_list(Some(2));
+                    self.machining.tool_list.open_tool_list(&self.work.doc, Some(2));
                 }
             });
         });
