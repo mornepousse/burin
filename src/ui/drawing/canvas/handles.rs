@@ -3,7 +3,7 @@
 use super::View2dState;
 use crate::geom::P;
 use crate::project::{spun, TurnedBox};
-use crate::ui::app::App;
+use crate::ui::app::Work;
 use egui::{vec2, Pos2, Vec2};
 
 /// How far out from the selection's box its resizing handles are drawn, in pixels on screen.
@@ -49,15 +49,13 @@ impl View2dState {
     }
 }
 
-impl App {
-    /// The box the handles are on: turned, when the chosen shapes are. Only once a click on the selection has
-    /// asked for them.
-    pub(in crate::ui) fn handle_box(&self) -> Option<TurnedBox> {
-        if self.work.selection.handles_on.as_deref() != Some(self.work.selection.shapes.as_slice()) {
-            return None;
-        }
-        self.turned_box()
+/// The box the handles are on: turned, when the chosen shapes are. Only once a click on the selection has
+/// asked for them.
+pub(in crate::ui) fn handle_box(work: &Work) -> Option<TurnedBox> {
+    if work.selection.handles_on.as_deref() != Some(work.selection.shapes.as_slice()) {
+        return None;
     }
+    crate::ui::drawing::turnedbox::turned_box(work)
 }
 
 /// The same handles in the drawing's own units.

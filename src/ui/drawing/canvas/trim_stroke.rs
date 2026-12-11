@@ -1,7 +1,7 @@
 //! A sweep of the Trim tool: everything it crosses is trimmed, as one undo.
 
 use crate::geom::{self, P};
-use crate::ui::app::{App, DrawingBoard, Work};
+use crate::ui::app::{DrawingBoard, Work};
 use egui::Pos2;
 
 /// A press-and-sweep with the Trim tool: everything it passes over is trimmed, as one undo.
@@ -28,14 +28,14 @@ impl DrawingBoard {
     }
 }
 
-impl App {
+impl DrawingBoard {
     /// Trims under the pointer: the moment the button goes down, then all along the sweep.
-    pub(super) fn continue_trim_stroke(&mut self, at: Pos2, shift: bool) {
-        let Some(stroke) = &self.drawing.trim_stroke else {
-            self.drawing.trim_stroke = Some(TrimStroke { last: at, undo_mark: self.work.undo.len(), trail: vec![at], trimmed: 0 });
-            let world = self.drawing.view2d.to_world(at);
-            let hit = self.trim_at(world, (8.0 / self.drawing.view2d.scale) as f64, shift);
-            if let Some(s) = &mut self.drawing.trim_stroke {
+    pub(super) fn continue_trim_stroke(&mut self, work: &mut Work, at: Pos2, shift: bool) {
+        let Some(stroke) = &self.trim_stroke else {
+            self.trim_stroke = Some(TrimStroke { last: at, undo_mark: work.undo.len(), trail: vec![at], trimmed: 0 });
+            let world = self.view2d.to_world(at);
+            let hit = crate::ui::drawing::edit::trimming::trim_at(work, &mut self.rules, world, (8.0 / self.view2d.scale) as f64, shift);
+            if let Some(s) = &mut self.trim_stroke {
                 s.trimmed += usize::from(hit);
             }
             return;
@@ -47,9 +47,9 @@ impl App {
         }
         // A sweep takes only the lines it really crosses, each where it crosses: passing close to a
         // line (or along the one just cut, near where it was crossed) takes nothing.
-        let (from, to) = (self.drawing.view2d.to_world(last), self.drawing.view2d.to_world(at));
+        let (from, to) = (self.view2d.to_world(last), self.view2d.to_world(at));
         let mut crossed: Vec<(f64, P)> = Vec::new();
-        for v in self.work.doc.vectors.iter().filter(|v| self.work.doc.sight().can_pick(v)) {
+        for v in work.doc.vectors.iter().filter(|v| work.doc.sight().can_pick(v)) {
             for path in &v.paths {
                 for (a, b) in path.segments() {
                     if let Some(t) = geom::segment_cross(from, to, a, b) {
@@ -59,12 +59,12 @@ impl App {
             }
         }
         crossed.sort_by(|x, y| x.0.total_cmp(&y.0));
-        let reach = (0.5 / self.drawing.view2d.scale) as f64;
+        let reach = (0.5 / self.view2d.scale) as f64;
         let mut hits = 0;
         for (_, world) in crossed {
-            hits += usize::from(self.trim_at(world, reach, shift));
+            hits += usize::from(crate::ui::drawing::edit::trimming::trim_at(work, &mut self.rules, world, reach, shift));
         }
-        if let Some(s) = &mut self.drawing.trim_stroke {
+        if let Some(s) = &mut self.trim_stroke {
             s.last = at;
             s.trail.push(at);
             s.trimmed += hits;

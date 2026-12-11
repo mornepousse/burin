@@ -104,7 +104,7 @@ impl App {
                         ui.spinner();
                         ui.label(crate::i18n::tr("Working it out..."));
                     });
-                } else if self.drawing.apply_close(ui, label, enabled) {
+                } else if apply_close(&mut self.drawing, ui, label, enabled) {
                     if matches!(f.kind, Xform::Offset | Xform::WaveTexture) {
                         // Said first, then worked out two frames later, once the window shows it.
                         self.shape_forms.busy_apply = Some(2);
@@ -130,26 +130,6 @@ impl App {
                 });
             }
         }
-    }
-}
-
-impl DrawingBoard {
-    fn apply_close(&mut self, ui: &mut Ui, apply: &str, enabled: bool) -> bool {
-        // Enter applies.
-        let mut pressed = enabled && self.enter_applies(ui);
-        ui.horizontal(|ui| {
-            pressed |= ui
-                .add_enabled(
-                    enabled,
-                    egui::Button::new(RichText::new(apply).color(theme::ON_ACCENT).strong()).fill(theme::ACCENT).min_size(vec2(74.0, 22.0)),
-                )
-                .clicked();
-            ui.add_space((ui.available_width() - 80.0).max(0.0));
-            if wide(ui, crate::i18n::tr("Close"), 74.0).clicked() {
-                self.left = LeftForm::None;
-            }
-        });
-        pressed
     }
 }
 
@@ -188,4 +168,22 @@ pub(super) fn prefill_bulk(work: &Work, f: &mut XformForm) {
             _ => {}
         }
     }
+}
+
+fn apply_close(board: &mut DrawingBoard, ui: &mut Ui, apply: &str, enabled: bool) -> bool {
+    // Enter applies.
+    let mut pressed = enabled && crate::ui::drawing::draw_forms::enter_applies(board, ui);
+    ui.horizontal(|ui| {
+        pressed |= ui
+            .add_enabled(
+                enabled,
+                egui::Button::new(RichText::new(apply).color(theme::ON_ACCENT).strong()).fill(theme::ACCENT).min_size(vec2(74.0, 22.0)),
+            )
+            .clicked();
+        ui.add_space((ui.available_width() - 80.0).max(0.0));
+        if wide(ui, crate::i18n::tr("Close"), 74.0).clicked() {
+            board.left = LeftForm::None;
+        }
+    });
+    pressed
 }

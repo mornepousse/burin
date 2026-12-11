@@ -106,7 +106,7 @@ impl App {
             return;
         }
         let let_go = response.drag_stopped() || !ui.input(|i| i.pointer.primary_down());
-        if self.drawing.pull_line_point(&self.work, &self.layout.shown, press, pointer, let_go) {
+        if crate::ui::drawing::linetool::pull_line_point(&mut self.drawing, &self.work, &self.layout.shown, press, pointer, let_go) {
             return;
         }
         if response.double_clicked() {

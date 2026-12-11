@@ -10,7 +10,7 @@ use rulers::paint_rulers;
 mod dashes;
 mod draw_tools;
 mod grid;
-mod handles;
+pub(in crate::ui) mod handles;
 mod nodes_tool;
 mod paint_shapes;
 mod paint_toolpaths;

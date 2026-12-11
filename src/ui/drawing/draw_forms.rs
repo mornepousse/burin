@@ -125,41 +125,9 @@ impl App {
             self.shape_forms.draw_memory.push(f.clone());
             self.drawing.left = LeftForm::Draw(f);
         }
-        if self.drawing.form_buttons(ui, crate::i18n::tr("Apply")) {
+        if form_buttons(&mut self.drawing, ui, crate::i18n::tr("Apply")) {
             self.drawing.apply_draw(&mut self.work, &mut self.shape_windows.codes);
         }
-    }
-}
-
-impl DrawingBoard {
-    /// Whether Enter applies the open form this frame. Not while a
-    /// value typed during a drag is being finished with Enter; in a text of several lines Enter
-    /// starts a new line, so there Ctrl+Enter applies.
-    pub(super) fn enter_applies(&self, ui: &Ui) -> bool {
-        if matches!(
-            self.view2d.drag,
-            crate::ui::drawing::types::Drag::Move { .. }
-                | crate::ui::drawing::types::Drag::Rotate { .. }
-                | crate::ui::drawing::types::Drag::Scale { .. }
-                | crate::ui::drawing::types::Drag::Node { .. }
-        ) {
-            return false;
-        }
-        let multiline =
-            matches!(&self.left, LeftForm::Draw(f) if matches!(f.kind, DrawKind::Text | DrawKind::Code)) && ui.ctx().text_edit_focused();
-        ui.input(|i| i.key_pressed(egui::Key::Enter) && !i.modifiers.shift && !i.modifiers.alt && (i.modifiers.command || !multiline))
-    }
-
-    pub(in crate::ui) fn form_buttons(&mut self, ui: &mut Ui, apply: &str) -> bool {
-        let mut pressed = self.enter_applies(ui);
-        ui.horizontal(|ui| {
-            pressed |= primary(ui, apply, 74.0).clicked();
-            ui.add_space((ui.available_width() - 80.0).max(0.0));
-            if wide(ui, crate::i18n::tr("Close"), 74.0).clicked() {
-                self.left = LeftForm::None;
-            }
-        });
-        pressed
     }
 }
 
@@ -464,4 +432,34 @@ fn draw_form_hint(ui: &mut Ui, editing: bool) {
             );
         });
     });
+}
+
+/// Whether Enter applies the open form this frame. Not while a
+/// value typed during a drag is being finished with Enter; in a text of several lines Enter
+/// starts a new line, so there Ctrl+Enter applies.
+pub(super) fn enter_applies(board: &DrawingBoard, ui: &Ui) -> bool {
+    if matches!(
+        board.view2d.drag,
+        crate::ui::drawing::types::Drag::Move { .. }
+            | crate::ui::drawing::types::Drag::Rotate { .. }
+            | crate::ui::drawing::types::Drag::Scale { .. }
+            | crate::ui::drawing::types::Drag::Node { .. }
+    ) {
+        return false;
+    }
+    let multiline =
+        matches!(&board.left, LeftForm::Draw(f) if matches!(f.kind, DrawKind::Text | DrawKind::Code)) && ui.ctx().text_edit_focused();
+    ui.input(|i| i.key_pressed(egui::Key::Enter) && !i.modifiers.shift && !i.modifiers.alt && (i.modifiers.command || !multiline))
+}
+
+pub(in crate::ui) fn form_buttons(board: &mut DrawingBoard, ui: &mut Ui, apply: &str) -> bool {
+    let mut pressed = enter_applies(board, ui);
+    ui.horizontal(|ui| {
+        pressed |= primary(ui, apply, 74.0).clicked();
+        ui.add_space((ui.available_width() - 80.0).max(0.0));
+        if wide(ui, crate::i18n::tr("Close"), 74.0).clicked() {
+            board.left = LeftForm::None;
+        }
+    });
+    pressed
 }

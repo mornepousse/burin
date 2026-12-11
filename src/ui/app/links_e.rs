@@ -3,9 +3,9 @@
 use super::*;
 use crate::bezier::{Anchor, Joint};
 use crate::codes::Code;
-use crate::geom::{BoolOp, FilletKind, Path, P};
+use crate::geom::{BoolOp, Path, P};
 use crate::project::shapes::points::Stretch;
-use crate::project::{DrawForm, Prim, TurnedBox};
+use crate::project::DrawForm;
 use crate::ui::drawing::dimhandle::Grip;
 use crate::ui::drawing::nodes::Become;
 use crate::ui::drawing::types::{DimKind, Edge};
@@ -33,7 +33,7 @@ impl App {
     }
 
     #[cfg(test)]
-    pub(in crate::ui) fn mirror_in_box(&mut self, b: TurnedBox, horizontal: bool, edge: Option<Edge>, copy: bool) {
+    pub(in crate::ui) fn mirror_in_box(&mut self, b: crate::project::TurnedBox, horizontal: bool, edge: Option<Edge>, copy: bool) {
         crate::ui::drawing::edit::arranging::mirror_in_box(&mut self.work, b, horizontal, edge, copy)
     }
 
@@ -68,7 +68,8 @@ impl App {
         crate::ui::drawing::edit::dimensions::add_dimension(&mut self.work, a, b, kind, f)
     }
 
-    pub(in crate::ui) fn fillet_at(&mut self, at: P, reach: f64, radius: f64, kind: FilletKind) -> bool {
+    #[cfg(test)]
+    pub(in crate::ui) fn fillet_at(&mut self, at: P, reach: f64, radius: f64, kind: crate::geom::FilletKind) -> bool {
         crate::ui::drawing::edit::fillets::fillet_at(&mut self.work, &mut self.drawing.rules, at, reach, radius, kind)
     }
 
@@ -103,7 +104,8 @@ impl App {
         self.drawing.fix_zero_length(&mut self.work)
     }
 
-    pub(in crate::ui) fn refillet_at(&mut self, at: P, reach: f64, radius: f64, kind: FilletKind) -> bool {
+    #[cfg(test)]
+    pub(in crate::ui) fn refillet_at(&mut self, at: P, reach: f64, radius: f64, kind: crate::geom::FilletKind) -> bool {
         crate::ui::drawing::filletmarks::refillet_at(&mut self.work, &mut self.drawing.rules, at, reach, radius, kind)
     }
 
@@ -188,12 +190,13 @@ impl App {
         crate::ui::drawing::selection_edit::close_selected(&mut self.work)
     }
 
-    pub(in crate::ui) fn turned_box(&self) -> Option<TurnedBox> {
+    #[cfg(test)]
+    pub(in crate::ui) fn turned_box(&self) -> Option<crate::project::TurnedBox> {
         crate::ui::drawing::turnedbox::turned_box(&self.work)
     }
 
     #[cfg(test)]
-    pub(in crate::ui) fn box_turned(&self) -> Option<TurnedBox> {
+    pub(in crate::ui) fn box_turned(&self) -> Option<crate::project::TurnedBox> {
         crate::ui::drawing::turnedbox::box_turned(&self.work)
     }
 
@@ -232,16 +235,8 @@ impl App {
         self.drawing.join_ends(&mut self.work, how)
     }
 
-    pub(in crate::ui) fn add_node_at(&mut self, at: crate::geom::P, reach: f64) -> bool {
-        crate::ui::drawing::nodes::add_node_at(&mut self.work, at, reach)
-    }
-
     pub(in crate::ui) fn delete_picked_nodes(&mut self) {
         crate::ui::drawing::nodes::delete_picked_nodes(&mut self.work)
-    }
-
-    pub(in crate::ui) fn pick_nodes_in(&mut self, r: egui::Rect, add: bool) {
-        crate::ui::drawing::nodes::pick_nodes_in(&mut self.work, &self.drawing.view2d, r, add)
     }
 
     pub(in crate::ui) fn nudge_picked_nodes(&mut self, d: crate::geom::P) {
@@ -276,20 +271,12 @@ impl App {
         crate::ui::drawing::nodes::picks::all_pickable(&self.work)
     }
 
-    pub(in crate::ui) fn pickable_points(&self) -> impl Iterator<Item = (u64, usize, crate::geom::P)> + '_ {
-        crate::ui::drawing::nodes::picks::pickable_points(&self.work)
-    }
-
     pub(in crate::ui) fn move_picked_nodes(&mut self, d: crate::geom::P) {
         crate::ui::drawing::nodes::picks::move_picked_nodes(&mut self.work, d)
     }
 
     pub(in crate::ui) fn stretch_under(&self, p: egui::Pos2) -> Option<Stretch> {
         crate::ui::drawing::nodes::stretch::stretch_under(&self.work, &self.drawing.view2d, p)
-    }
-
-    pub(in crate::ui) fn drag_stretch(&mut self, s: Stretch, from: &(Prim, Vec<crate::geom::Path>), d: crate::geom::P, bend: bool) {
-        s.drag(&mut self.work.doc.vectors, from, d, bend)
     }
 
     pub(in crate::ui) fn rejoin_all(&mut self, tolerance: f64) {
@@ -309,7 +296,7 @@ impl App {
     }
 
     pub(in crate::ui) fn corner_handles(&self) -> Vec<egui::Pos2> {
-        self.drawing.corner_handles(&self.work)
+        crate::ui::drawing::cornerhandle::corner_handles(&self.drawing, &self.work)
     }
 
     pub(in crate::ui) fn drag_corners(
@@ -318,11 +305,11 @@ impl App {
         pointer: Option<egui::Pos2>,
         press: Option<egui::Pos2>,
     ) -> bool {
-        self.drawing.drag_corners(&mut self.work, response, pointer, press)
+        crate::ui::drawing::cornerhandle::drag_corners(&mut self.drawing, &mut self.work, response, pointer, press)
     }
 
     pub(in crate::ui) fn paint_corner_handles(&self, painter: &egui::Painter) {
-        self.drawing.paint_corner_handles(&self.work, painter)
+        crate::ui::drawing::cornerhandle::paint_corner_handles(&self.drawing, &self.work, painter)
     }
 
     pub(in crate::ui) fn open_curve_fit(&mut self) {
@@ -355,11 +342,11 @@ impl App {
     }
 
     pub(in crate::ui) fn dimension_handles(&self) -> Vec<(Grip, egui::Pos2)> {
-        self.drawing.dimension_handles(&self.work)
+        crate::ui::drawing::dimhandle::dimension_handles(&self.drawing, &self.work)
     }
 
     pub(in crate::ui) fn paint_dimension_handles(&self, painter: &egui::Painter) {
-        self.drawing.paint_dimension_handles(&self.work, painter)
+        crate::ui::drawing::dimhandle::paint_dimension_handles(&self.drawing, &self.work, painter)
     }
 
     pub(in crate::ui) fn import_font(&mut self, path: &std::path::Path) -> Result<(), String> {

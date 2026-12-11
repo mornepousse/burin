@@ -121,11 +121,11 @@ impl App {
     }
 
     pub(in crate::ui) fn delete_picture(&mut self) -> bool {
-        self.drawing.delete_picture(&mut self.work, &self.layout.shown)
+        crate::ui::drawing::pictures::delete_picture(&mut self.drawing, &mut self.work, &self.layout.shown)
     }
 
     pub(in crate::ui) fn add_guide(&mut self) {
-        self.drawing.add_guide(&mut self.work, &mut self.layout.shown)
+        crate::ui::drawing::guides::add_guide(&mut self.drawing, &mut self.work, &mut self.layout.shown)
     }
 
     pub(in crate::ui) fn guide_window(&mut self, ctx: &egui::Context) {
@@ -133,7 +133,7 @@ impl App {
     }
 
     pub(in crate::ui) fn line_tool_keys(&mut self, ctx: &egui::Context) -> bool {
-        self.drawing.line_tool_keys(&mut self.work, &self.layout.shown, ctx)
+        crate::ui::drawing::linetool::line_tool_keys(&mut self.drawing, &mut self.work, &self.layout.shown, ctx)
     }
 
     #[cfg(test)]
@@ -170,7 +170,7 @@ impl App {
     }
 
     pub(in crate::ui) fn form_buttons(&mut self, ui: &mut egui::Ui, apply: &str) -> bool {
-        self.drawing.form_buttons(ui, apply)
+        crate::ui::drawing::draw_forms::form_buttons(&mut self.drawing, ui, apply)
     }
 
     pub(in crate::ui) fn open_shape_form(&mut self, editing: Option<usize>) {

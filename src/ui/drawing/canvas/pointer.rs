@@ -52,19 +52,19 @@ impl App {
             self.drawing.view2d.place_tabs(&mut self.machining.right, response, press, pointer);
             return;
         }
-        if self.open_guide_on_double_click(response, &now) {
+        if self.drawing.open_guide_on_double_click(&mut self.work, &mut self.layout.shown, response, &now) {
             return;
         }
-        if self.drawing.drag_dimension(&mut self.work, &self.layout.shown, response, pointer, press)
+        if crate::ui::drawing::dimhandle::drag_dimension(&mut self.drawing, &mut self.work, &self.layout.shown, response, pointer, press)
             || self.drag_curve_text(response, pointer, press)
-            || self.drawing.drag_picture(&mut self.work, &self.layout.shown, response, pointer, press)
+            || crate::ui::drawing::pictures::drag_picture(&mut self.drawing, &mut self.work, &self.layout.shown, response, pointer, press)
         {
             return;
         }
         if self.drawing.pick_up_guide(&mut self.work, &self.layout.shown, &now) {
             return;
         }
-        if self.handle_dimension_label(response, &now) {
+        if self.drawing.handle_dimension_label(&mut self.work, response, &now) {
             return;
         }
         // Line tools add a point per click and finish on a double click.
@@ -99,53 +99,6 @@ impl App {
         }
     }
 
-    /// A double click on a guide opens its window, unless a tool or a shape comes first.
-    fn open_guide_on_double_click(&mut self, response: &egui::Response, now: &PointerNow) -> bool {
-        if response.double_clicked() && matches!(self.drawing.left, LeftForm::None) && self.drawing.tool == Tool2::Select {
-            if let Some(i) = now
-                .pointer
-                .filter(|p| self.drawing.view2d.pick(&self.work, *p).is_none())
-                .and_then(|p| self.drawing.view2d.any_guide_at(&self.work.doc, &self.layout.shown, p))
-            {
-                self.drawing.open_guide(&mut self.work, &mut self.layout.shown, i);
-                return true;
-            }
-        }
-        false
-    }
-
-    /// Dimension labels: drag to place, click to change the value.
-    fn handle_dimension_label(&mut self, response: &egui::Response, now: &PointerNow) -> bool {
-        if let Drag::DimLabel { index, last } = self.drawing.view2d.drag {
-            if let Some(p) = now.pointer {
-                let d = (p - last) / self.drawing.view2d.scale;
-                if let Some(c) = self.work.doc.constraints.get_mut(index) {
-                    c.place[0] += d.x as f64;
-                    c.place[1] -= d.y as f64;
-                }
-                self.drawing.view2d.drag = Drag::DimLabel { index, last: p };
-            }
-            if response.drag_stopped() {
-                self.drawing.view2d.drag = Drag::None;
-            }
-            return true;
-        }
-        let trimming = matches!(&self.drawing.left, LeftForm::Xform(f) if f.kind == Xform::Trim);
-        if let Some(i) = now.press.filter(|_| !trimming).and_then(|p| self.drawing.rules.dim_at(&self.work.doc, &self.drawing.view2d, p)) {
-            // `i` was found from the press, so there is one.
-            self.drawing.view2d.drag = Drag::DimLabel { index: i, last: now.press.unwrap() };
-            return true;
-        }
-        // A click on a dimension opens its value to change it.
-        if (response.clicked() || response.double_clicked()) && !trimming {
-            if let Some(i) = now.pointer.and_then(|p| self.drawing.rules.dim_at(&self.work.doc, &self.drawing.view2d, p)) {
-                self.drawing.dim.open_dimension(&self.work, i);
-                return true;
-            }
-        }
-        false
-    }
-
     /// A click on a greyed sheet works on that sheet; the pointer shows it can be clicked.
     fn click_other_sheet(&mut self, response: &egui::Response, now: &PointerNow) -> bool {
         if self.drawing.tool == Tool2::Select {
@@ -158,6 +111,53 @@ impl App {
                         return true;
                     }
                 }
+            }
+        }
+        false
+    }
+}
+
+impl DrawingBoard {
+    /// A double click on a guide opens its window, unless a tool or a shape comes first.
+    fn open_guide_on_double_click(&mut self, work: &mut Work, shown: &mut ShownState, response: &egui::Response, now: &PointerNow) -> bool {
+        if response.double_clicked() && matches!(self.left, LeftForm::None) && self.tool == Tool2::Select {
+            if let Some(i) =
+                now.pointer.filter(|p| self.view2d.pick(work, *p).is_none()).and_then(|p| self.view2d.any_guide_at(&work.doc, shown, p))
+            {
+                crate::ui::drawing::guides::open_guide(self, work, shown, i);
+                return true;
+            }
+        }
+        false
+    }
+
+    /// Dimension labels: drag to place, click to change the value.
+    fn handle_dimension_label(&mut self, work: &mut Work, response: &egui::Response, now: &PointerNow) -> bool {
+        if let Drag::DimLabel { index, last } = self.view2d.drag {
+            if let Some(p) = now.pointer {
+                let d = (p - last) / self.view2d.scale;
+                if let Some(c) = work.doc.constraints.get_mut(index) {
+                    c.place[0] += d.x as f64;
+                    c.place[1] -= d.y as f64;
+                }
+                self.view2d.drag = Drag::DimLabel { index, last: p };
+            }
+            if response.drag_stopped() {
+                self.view2d.drag = Drag::None;
+            }
+            return true;
+        }
+        let trimming = matches!(&self.left, LeftForm::Xform(f) if f.kind == Xform::Trim);
+        if let Some(i) = now.press.filter(|_| !trimming).and_then(|p| self.rules.dim_at(&work.doc, &self.view2d, p)) {
+            // `i` was found from the press, so there is one.
+            self.view2d.drag = Drag::DimLabel { index: i, last: now.press.unwrap() };
+            return true;
+        }
+        // A click on a dimension opens its value to change it.
+        if (response.clicked() || response.double_clicked()) && !trimming {
+            if let Some(i) = now.pointer.and_then(|p| self.rules.dim_at(&work.doc, &self.view2d, p)) {
+                self.dim.open_dimension(work, i);
+                return true;
             }
         }
         false

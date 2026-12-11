@@ -10,11 +10,11 @@ use egui::{Pos2, Rect};
 
 impl App {
     pub(in crate::ui) fn handle_rects(&self) -> Vec<(Pos2, P)> {
-        self.drawing.view2d.handle_rects(self.handle_box())
+        self.drawing.view2d.handle_rects(crate::ui::drawing::canvas::handles::handle_box(&self.work))
     }
 
     pub(in crate::ui) fn rotate_handles(&self) -> Vec<Pos2> {
-        self.drawing.view2d.rotate_handles(self.handle_box())
+        self.drawing.view2d.rotate_handles(crate::ui::drawing::canvas::handles::handle_box(&self.work))
     }
 
     pub(in crate::ui) fn pick_edge(&self, at: Pos2) -> Option<u64> {

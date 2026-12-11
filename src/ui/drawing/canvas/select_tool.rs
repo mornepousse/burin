@@ -1,6 +1,6 @@
 //! The Select tool: choosing shapes, then moving, resizing and turning them by their handles; the gaps of a text.
 
-use super::handles::{handle_points, BoxHandle};
+use super::handles::{handle_box, handle_points, BoxHandle};
 use super::picking::{box_picks, box_touches};
 use super::View2dState;
 use crate::geom::{self, P};
@@ -240,7 +240,7 @@ impl View2dState {
 impl App {
     pub(super) fn handle_select(&mut self, response: &egui::Response, pointer: Option<Pos2>, press: Option<Pos2>, shift: bool) {
         if let Some(p) = response.hover_pos() {
-            let frame = self.handle_box();
+            let frame = handle_box(&self.work);
             self.drawing.view2d.select_cursor(&mut self.work, frame, response, p);
         }
         if response.double_clicked() && !shift && self.select_double_click(pointer) {
@@ -251,7 +251,7 @@ impl App {
             return;
         }
         if let Some(p) = press {
-            let frame = self.handle_box();
+            let frame = handle_box(&self.work);
             self.drawing.view2d.begin_select_drag(&mut self.work, frame, p);
         }
         if self.drawing.typed_value(&mut self.work, &response.ctx) {

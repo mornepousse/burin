@@ -10,43 +10,12 @@ use crate::ui::icons::Icon;
 use crate::ui::model::viewprefs::ShownState;
 use egui::{Align2, RichText};
 
-impl DrawingBoard {
-    /// Opens guide `i`'s window. What it changes can be undone in one step.
-    pub(super) fn open_guide(&mut self, work: &mut Work, shown: &mut ShownState, i: usize) {
-        if i < work.doc.guides.len() {
-            work.checkpoint();
-            shown.guides = true;
-            self.guide_form = Some(i);
-        }
-    }
-
-    /// A new upright guide through the job's zero, and its window to place it.
-    pub(in crate::ui) fn add_guide(&mut self, work: &mut Work, shown: &mut ShownState) {
-        work.checkpoint();
-        let zero = work.doc.job.origin();
-        let mut g = Guide::straight(true, zero[0]);
-        g.pivot = zero[1];
-        work.doc.guides.push(g);
-        shown.guides = true;
-        self.guide_form = Some(work.doc.guides.len() - 1);
-    }
-
-    fn delete_guide(&mut self, work: &mut Work, i: usize) {
-        if i < work.doc.guides.len() {
-            work.checkpoint();
-            work.doc.guides.remove(i);
-            self.guide_form = None;
-            work.notices.status = tr("Guide deleted.").into();
-        }
-    }
-}
-
 /// The right-click menu of a guide.
 pub(super) fn guide_menu(board: &mut DrawingBoard, work: &mut Work, shown: &mut ShownState, ui: &mut egui::Ui, i: usize) {
     let Some(g) = work.doc.guides.get(i).copied() else { return };
     ui.set_min_width(220.0);
     if crate::ui::worded_button(ui, true, Icon::Edit, tr("Guide properties...")).clicked() {
-        board.open_guide(work, shown, i);
+        open_guide(board, work, shown, i);
         ui.close();
     }
     let (icon, label) = if g.locked { (Icon::Unlocked, tr("Unlock guide")) } else { (Icon::Locked, tr("Lock guide")) };
@@ -56,7 +25,7 @@ pub(super) fn guide_menu(board: &mut DrawingBoard, work: &mut Work, shown: &mut 
         ui.close();
     }
     if crate::ui::worded_button(ui, true, Icon::Delete, tr("Delete guide")).clicked() {
-        board.delete_guide(work, i);
+        delete_guide(board, work, i);
         ui.close();
     }
     ui.separator();
@@ -95,7 +64,7 @@ pub(in crate::ui) fn guide_window(board: &mut DrawingBoard, work: &mut Work, lay
             });
         });
     if delete {
-        board.delete_guide(work, i);
+        delete_guide(board, work, i);
         return;
     }
     if let Some(slot) = work.doc.guides.get_mut(i) {
@@ -140,4 +109,33 @@ fn guide_fields(ui: &mut egui::Ui, g: &mut Guide, zero: [f64; 2], unit: &str) {
         g.set_angle(angle);
     }
     ui.checkbox(&mut g.locked, tr("Locked (it can't be dragged)"));
+}
+
+/// Opens guide `i`'s window. What it changes can be undone in one step.
+pub(super) fn open_guide(board: &mut DrawingBoard, work: &mut Work, shown: &mut ShownState, i: usize) {
+    if i < work.doc.guides.len() {
+        work.checkpoint();
+        shown.guides = true;
+        board.guide_form = Some(i);
+    }
+}
+
+/// A new upright guide through the job's zero, and its window to place it.
+pub(in crate::ui) fn add_guide(board: &mut DrawingBoard, work: &mut Work, shown: &mut ShownState) {
+    work.checkpoint();
+    let zero = work.doc.job.origin();
+    let mut g = Guide::straight(true, zero[0]);
+    g.pivot = zero[1];
+    work.doc.guides.push(g);
+    shown.guides = true;
+    board.guide_form = Some(work.doc.guides.len() - 1);
+}
+
+fn delete_guide(board: &mut DrawingBoard, work: &mut Work, i: usize) {
+    if i < work.doc.guides.len() {
+        work.checkpoint();
+        work.doc.guides.remove(i);
+        board.guide_form = None;
+        work.notices.status = tr("Guide deleted.").into();
+    }
 }

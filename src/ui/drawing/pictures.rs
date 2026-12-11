@@ -45,93 +45,6 @@ impl PicturesState {
     }
 }
 
-impl DrawingBoard {
-    /// The picture chosen, or the one being traced.
-    fn picture_chosen(&self, work: &Work, shown: &ShownState) -> Option<usize> {
-        let tracing = matches!(self.left, LeftForm::Trace(_)).then_some(self.pictures.active);
-        let free = work.selection.shapes.is_empty() && matches!(self.left, LeftForm::None) && self.tool == Tool2::Select;
-        let i = tracing.or(self.pictures.chosen.filter(|_| free))?;
-        work.doc.bitmaps.get(i).is_some_and(|b| b.visible && shown.pictures && self.view2d.lens.is_none()).then_some(i)
-    }
-
-    /// The chosen picture's handles on the screen.
-    fn picture_handles(&self, work: &Work, shown: &ShownState) -> Vec<(Part, Pos2)> {
-        let Some(i) = self.picture_chosen(work, shown) else { return Vec::new() };
-        let Some(tall) = self.pictures.picture_tall(&work.doc, i) else { return Vec::new() };
-        let b = &work.doc.bitmaps[i];
-        let corners = b.corners(tall).map(|p| self.view2d.to_screen(p));
-        let mut out: Vec<(Part, Pos2)> = corners.iter().enumerate().map(|(k, p)| (Part::Corner(k), *p)).collect();
-        let (top, low) = (corners[2].lerp(corners[3], 0.5), corners[0].lerp(corners[1], 0.5));
-        out.push((Part::Turn, top + (top - low).normalized() * TURN_HANDLE_RISE));
-        out.push((Part::Whole, self.view2d.to_screen(b.middle(tall))));
-        out
-    }
-
-    /// A picture chosen or dragged: whether the pointer is taken up by that.
-    pub(super) fn drag_picture(
-        &mut self,
-        work: &mut Work,
-        shown: &ShownState,
-        response: &egui::Response,
-        pointer: Option<Pos2>,
-        press: Option<Pos2>,
-    ) -> bool {
-        let handles = self.picture_handles(work, shown);
-        let near = |p: Pos2| handles.iter().find(|(_, at)| (*at - p).length() < HANDLE_REACH).map(|h| h.0);
-        if response.hover_pos().and_then(near).is_some() {
-            response.ctx.set_cursor_icon(egui::CursorIcon::Grab);
-        }
-        if let (Some(p), Some(part), Some(i)) = (press, press.and_then(near), self.picture_chosen(work, shown)) {
-            if let Some(tall) = self.pictures.picture_tall(&work.doc, i) {
-                let held = Held { part, from: self.view2d.to_world(p), was: work.doc.bitmaps[i].clone(), tall };
-                work.checkpoint();
-                self.pictures.held = Some(held);
-            }
-        }
-        if let (Some(held), Some(i)) = (self.pictures.held.clone(), self.picture_chosen(work, shown)) {
-            if let Some(p) = pointer {
-                let (shift, alt) = response.ctx.input(|i| (i.modifiers.shift, i.modifiers.alt));
-                let now = self.view2d.to_world(p);
-                work.doc.bitmaps[i] = self.view2d.pulled(work, shown, &held, now, shift, alt);
-                work.dirty = true;
-                // What was traced from it no longer lies over it.
-                if let LeftForm::Trace(f) = &mut self.left {
-                    f.preview = Arc::new(Vec::new());
-                }
-                self.pictures.trace_preview = Arc::new(Vec::new());
-            }
-            if !response.dragged() {
-                self.pictures.held = None;
-            }
-            return true;
-        }
-        self.pictures.held = None;
-        if matches!(self.left, LeftForm::None) && self.tool == Tool2::Select && response.clicked() {
-            let under = pointer.filter(|p| self.view2d.pick(work, *p).is_none()).and_then(|p| picture_at(self, &work.doc, shown, p));
-            self.pictures.chosen = under;
-            if let Some(i) = under {
-                work.selection.shapes.clear();
-                work.selection.handles_on = None;
-                self.pictures.active = i;
-                work.notices.status = tr("Drag its middle to move the picture, a corner to size it, the round handle to turn it.").into();
-                return true;
-            }
-        }
-        false
-    }
-
-    /// Takes the chosen picture off the drawing, when there is one.
-    pub(in crate::ui) fn delete_picture(&mut self, work: &mut Work, shown: &ShownState) -> bool {
-        let Some(i) = self.picture_chosen(work, shown).filter(|_| matches!(self.left, LeftForm::None)) else { return false };
-        work.checkpoint();
-        work.doc.bitmaps.remove(i);
-        self.pictures.chosen = None;
-        self.pictures.active = 0;
-        work.dirty = true;
-        true
-    }
-}
-
 impl View2dState {
     /// The picture held, as dragging it to `now` makes it.
     fn pulled(&mut self, work: &mut Work, shown: &ShownState, held: &Held, now: P, shift: bool, alt: bool) -> BitmapRef {
@@ -180,7 +93,7 @@ fn picture_at(board: &DrawingBoard, doc: &Doc, shown: &ShownState, p: Pos2) -> O
 }
 
 pub(super) fn paint_picture_handles(board: &DrawingBoard, work: &Work, shown: &ShownState, painter: &egui::Painter) {
-    let handles = board.picture_handles(work, shown);
+    let handles = picture_handles(board, work, shown);
     let find = |part: Part| handles.iter().find(|h| h.0 == part).map(|h| h.1);
     let Some(turn) = find(Part::Turn) else { return };
     let line = Stroke::new(1.5, theme::ACCENT);
@@ -208,4 +121,89 @@ pub(super) fn paint_picture_handles(board: &DrawingBoard, work: &Work, shown: &S
             }
         }
     }
+}
+
+/// The picture chosen, or the one being traced.
+fn picture_chosen(board: &DrawingBoard, work: &Work, shown: &ShownState) -> Option<usize> {
+    let tracing = matches!(board.left, LeftForm::Trace(_)).then_some(board.pictures.active);
+    let free = work.selection.shapes.is_empty() && matches!(board.left, LeftForm::None) && board.tool == Tool2::Select;
+    let i = tracing.or(board.pictures.chosen.filter(|_| free))?;
+    work.doc.bitmaps.get(i).is_some_and(|b| b.visible && shown.pictures && board.view2d.lens.is_none()).then_some(i)
+}
+
+/// The chosen picture's handles on the screen.
+fn picture_handles(board: &DrawingBoard, work: &Work, shown: &ShownState) -> Vec<(Part, Pos2)> {
+    let Some(i) = picture_chosen(board, work, shown) else { return Vec::new() };
+    let Some(tall) = board.pictures.picture_tall(&work.doc, i) else { return Vec::new() };
+    let b = &work.doc.bitmaps[i];
+    let corners = b.corners(tall).map(|p| board.view2d.to_screen(p));
+    let mut out: Vec<(Part, Pos2)> = corners.iter().enumerate().map(|(k, p)| (Part::Corner(k), *p)).collect();
+    let (top, low) = (corners[2].lerp(corners[3], 0.5), corners[0].lerp(corners[1], 0.5));
+    out.push((Part::Turn, top + (top - low).normalized() * TURN_HANDLE_RISE));
+    out.push((Part::Whole, board.view2d.to_screen(b.middle(tall))));
+    out
+}
+
+/// A picture chosen or dragged: whether the pointer is taken up by that.
+pub(super) fn drag_picture(
+    board: &mut DrawingBoard,
+    work: &mut Work,
+    shown: &ShownState,
+    response: &egui::Response,
+    pointer: Option<Pos2>,
+    press: Option<Pos2>,
+) -> bool {
+    let handles = picture_handles(board, work, shown);
+    let near = |p: Pos2| handles.iter().find(|(_, at)| (*at - p).length() < HANDLE_REACH).map(|h| h.0);
+    if response.hover_pos().and_then(near).is_some() {
+        response.ctx.set_cursor_icon(egui::CursorIcon::Grab);
+    }
+    if let (Some(p), Some(part), Some(i)) = (press, press.and_then(near), picture_chosen(board, work, shown)) {
+        if let Some(tall) = board.pictures.picture_tall(&work.doc, i) {
+            let held = Held { part, from: board.view2d.to_world(p), was: work.doc.bitmaps[i].clone(), tall };
+            work.checkpoint();
+            board.pictures.held = Some(held);
+        }
+    }
+    if let (Some(held), Some(i)) = (board.pictures.held.clone(), picture_chosen(board, work, shown)) {
+        if let Some(p) = pointer {
+            let (shift, alt) = response.ctx.input(|i| (i.modifiers.shift, i.modifiers.alt));
+            let now = board.view2d.to_world(p);
+            work.doc.bitmaps[i] = board.view2d.pulled(work, shown, &held, now, shift, alt);
+            work.dirty = true;
+            // What was traced from it no longer lies over it.
+            if let LeftForm::Trace(f) = &mut board.left {
+                f.preview = Arc::new(Vec::new());
+            }
+            board.pictures.trace_preview = Arc::new(Vec::new());
+        }
+        if !response.dragged() {
+            board.pictures.held = None;
+        }
+        return true;
+    }
+    board.pictures.held = None;
+    if matches!(board.left, LeftForm::None) && board.tool == Tool2::Select && response.clicked() {
+        let under = pointer.filter(|p| board.view2d.pick(work, *p).is_none()).and_then(|p| picture_at(board, &work.doc, shown, p));
+        board.pictures.chosen = under;
+        if let Some(i) = under {
+            work.selection.shapes.clear();
+            work.selection.handles_on = None;
+            board.pictures.active = i;
+            work.notices.status = tr("Drag its middle to move the picture, a corner to size it, the round handle to turn it.").into();
+            return true;
+        }
+    }
+    false
+}
+
+/// Takes the chosen picture off the drawing, when there is one.
+pub(in crate::ui) fn delete_picture(board: &mut DrawingBoard, work: &mut Work, shown: &ShownState) -> bool {
+    let Some(i) = picture_chosen(board, work, shown).filter(|_| matches!(board.left, LeftForm::None)) else { return false };
+    work.checkpoint();
+    work.doc.bitmaps.remove(i);
+    board.pictures.chosen = None;
+    board.pictures.active = 0;
+    work.dirty = true;
+    true
 }

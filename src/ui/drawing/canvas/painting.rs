@@ -1,6 +1,7 @@
 //! Painting the sheet and, over it, the drawing with everything that goes on top.
 
 use super::grid::paint_grid;
+use super::handles::handle_box;
 use super::paint_shapes::{paint_issues, paint_model_outline, paint_piece_frames, paint_vectors};
 use super::paint_toolpaths::{paint_solid_previews, paint_toolpaths_2d};
 use super::paint_tools::{
@@ -87,7 +88,7 @@ impl App {
         self.paint_curve_text_handle(painter);
         let draw_open = matches!(self.drawing.left, LeftForm::Draw(_));
         if !draw_open && self.drawing.tool == Tool2::Select {
-            paint_selection_handles(&self.drawing, &self.work, self.handle_box(), ui, painter);
+            paint_selection_handles(&self.drawing, &self.work, handle_box(&self.work), ui, painter);
         }
         if self.drawing.tool == Tool2::Nodes {
             paint_picked_parts(&self.drawing.view2d, &self.picked_part_lines(), painter);
