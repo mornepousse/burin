@@ -37,7 +37,7 @@ impl App {
         }
         self.drawing.tool = Tool2::Select;
         self.drawing.left = LeftForm::Xform(form);
-        self.show_drawing();
+        self.layout.show_drawing();
     }
 
     /// Fills the bulk form with the size of the first selected shape of each kind.

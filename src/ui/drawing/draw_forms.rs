@@ -57,7 +57,7 @@ impl App {
             }
         }
         self.drawing.left = LeftForm::Draw(form);
-        self.show_drawing();
+        self.layout.show_drawing();
         self.shape_forms.last_draw = Some(kind);
     }
 

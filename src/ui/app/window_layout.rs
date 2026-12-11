@@ -1,6 +1,7 @@
 //! `WindowLayout`: what shows where in the window.
 
 use super::{load_folded, LeftTab, Persona, Screen, Tiling};
+use crate::ui::model::viewprefs::ViewPrefs;
 
 /// What shows where in the window: which screen, which workspace, which panels are open and how wide,
 /// whether the drawing or the 3D view is seen, and what the views show. It knows no other part.
@@ -44,6 +45,32 @@ impl Default for WindowLayout {
             tiled: None,
             view_rect: egui::Rect::NOTHING,
             shown: Default::default(),
+        }
+    }
+}
+
+impl WindowLayout {
+    /// Whether the drawing is worked on in the view in use: the 2D one, or the 3D one when asked for.
+    pub(in crate::ui) fn drawing_here(&self) -> bool {
+        !self.view3d || self.shown.drawing3d
+    }
+
+    /// Goes to a view the drawing can be worked on in.
+    pub(in crate::ui) fn show_drawing(&mut self) {
+        if !self.drawing_here() {
+            self.view3d = false;
+        }
+    }
+
+    /// The 3D view's choices that are kept between sessions.
+    pub(in crate::ui) fn view_prefs(&self) -> ViewPrefs {
+        ViewPrefs {
+            draw_origin: self.shown.origin,
+            draw_block: self.shown.block,
+            shaded_background: self.shown.shaded_background,
+            flat: self.shown.flat,
+            drawing3d: self.shown.drawing3d,
+            live_help: self.shown.live_help,
         }
     }
 }

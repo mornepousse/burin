@@ -7,18 +7,6 @@ use crate::ui::model::view3d::Projection;
 use egui::{Painter, PointerButton, Pos2, Rect, Response, Ui};
 
 impl App {
-    /// Whether the drawing is worked on in the view in use: the 2D one, or the 3D one when asked for.
-    pub(crate) fn drawing_here(&self) -> bool {
-        !self.layout.view3d || self.layout.shown.drawing3d
-    }
-
-    /// Goes to a view the drawing can be worked on in.
-    pub(crate) fn show_drawing(&mut self) {
-        if !self.drawing_here() {
-            self.layout.view3d = false;
-        }
-    }
-
     /// Whether what's under the pointer in the 3D view is the drawing's, rather than a way to turn
     /// the view.
     fn takes_press(&self, p: Pos2) -> bool {

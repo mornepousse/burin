@@ -145,7 +145,7 @@ impl App {
 
     /// Whether the left panel shows the drawing tools alone: no form, and no tool with a panel of its own.
     fn only_drawing_tools(&self) -> bool {
-        let tool_panel = matches!(self.drawing.tool, Tool2::Measure | Tool2::Pencil | Tool2::Nodes) && self.drawing_here();
+        let tool_panel = matches!(self.drawing.tool, Tool2::Measure | Tool2::Pencil | Tool2::Nodes) && self.layout.drawing_here();
         self.layout.left_tab == LeftTab::Drawing && matches!(self.drawing.left, LeftForm::None) && !tool_panel
     }
 

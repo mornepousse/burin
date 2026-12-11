@@ -22,7 +22,7 @@ impl App {
     /// Space opens the last drawing form again; with a line being drawn it finishes the line
     /// instead, which is handled by the line tool.
     pub(super) fn repeat_draw_key(&mut self, k: &KeyPress) {
-        if self.drawing_here()
+        if self.layout.drawing_here()
             && matches!(self.drawing.left, LeftForm::None)
             && matches!(self.drawing.view2d.drag, crate::ui::drawing::types::Drag::None)
             && k.pressed(egui::Key::Space)

@@ -50,14 +50,14 @@ impl App {
         if self.dragging_a_value() {
             return;
         }
-        if self.drawing_here() && self.line_tool_keys(&ctx) {
+        if self.layout.drawing_here() && self.line_tool_keys(&ctx) {
             return;
         }
         // An action chosen in the command search counts as its key pressed.
         let forced = self.help.palette.action.take();
         let k = KeyPress { keys: self.help.keys, forced, ctx };
         // The order below is the order the keys are tried in: an earlier one can use up a key.
-        if self.drawing_here() {
+        if self.layout.drawing_here() {
             self.group_keys(&k);
             self.piece_keys(&k);
             self.mirror_and_turn_keys(&k);
@@ -75,7 +75,7 @@ impl App {
         self.side_and_zoom_keys(&k);
         self.tab_keys(&k);
         self.panel_keys(&k);
-        if self.drawing_here() {
+        if self.layout.drawing_here() {
             self.tool_switch_keys(&k);
             self.form_keys(&k);
             self.draw_shape_keys(&k);

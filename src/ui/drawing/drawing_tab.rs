@@ -55,7 +55,7 @@ impl App {
                 {
                     self.drawing.tool = Tool2::Pencil;
                     self.drawing.left = LeftForm::None;
-                    self.show_drawing();
+                    self.layout.show_drawing();
                 }
                 if icon_button(ui, Icon::Text, crate::i18n::tr("Draw text"), true, false).clicked() {
                     self.start_draw(DrawKind::Text);
@@ -70,7 +70,7 @@ impl App {
                 {
                     self.drawing.tool = Tool2::Measure;
                     self.drawing.left = LeftForm::None;
-                    self.show_drawing();
+                    self.layout.show_drawing();
                 }
                 if icon_button(ui, Icon::Dimension, crate::i18n::tr("Dimensions"), true, false).clicked() {
                     self.start_xform(Xform::Dimension);
@@ -233,7 +233,7 @@ impl App {
         if icon_button(ui, Icon::Nodes, crate::i18n::tr("Edit points"), true, self.drawing.tool == Tool2::Nodes).clicked() {
             self.drawing.tool = Tool2::Nodes;
             self.drawing.left = LeftForm::None;
-            self.show_drawing();
+            self.layout.show_drawing();
         }
         if icon_button_saying(
             ui,

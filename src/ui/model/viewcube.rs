@@ -84,7 +84,7 @@ fn inside(outline: &[Pos2], p: Pos2) -> bool {
 impl App {
     /// The view's buttons and its cube, at the top right of the 3D view.
     pub(super) fn view_controls(&mut self, ui: &mut Ui, rect: Rect) {
-        let kept = self.view_prefs();
+        let kept = self.layout.view_prefs();
         let choices = [
             (Icon::Pencil, tr("Show the drawing in the 3D view, and draw there"), self.layout.shown.drawing3d),
             (Icon::ViewFlat, tr("Without perspective"), self.layout.shown.flat),
@@ -102,8 +102,8 @@ impl App {
                 *choice = !on;
             }
         }
-        if self.view_prefs() != kept {
-            crate::ui::model::viewprefs::save(self.view_prefs());
+        if self.layout.view_prefs() != kept {
+            crate::ui::model::viewprefs::save(self.layout.view_prefs());
         }
         let buttons = [
             (Icon::ViewFit, tr("Fit view"), None),
@@ -135,7 +135,7 @@ impl App {
 
     /// What the views show or leave out, all in one list.
     pub(crate) fn shown_menu(&mut self, ui: &mut Ui) {
-        let kept = self.view_prefs();
+        let kept = self.layout.view_prefs();
         let shown = &mut self.layout.shown;
         let row = |ui: &mut Ui, icon: Icon, label: &str, on: &mut bool| {
             ui.horizontal(|ui| {
@@ -162,8 +162,8 @@ impl App {
         row(ui, Icon::Dome, tr("Shadows"), &mut shown.shadows);
         row(ui, Icon::ViewFlat, tr("Without perspective"), &mut shown.flat);
         row(ui, Icon::Pan, tr("What the mouse does"), &mut shown.live_help);
-        if self.view_prefs() != kept {
-            crate::ui::model::viewprefs::save(self.view_prefs());
+        if self.layout.view_prefs() != kept {
+            crate::ui::model::viewprefs::save(self.layout.view_prefs());
         }
     }
 

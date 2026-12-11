@@ -48,7 +48,7 @@ impl App {
             ctx.request_repaint();
         }
         if self.work.selection.shapes.is_empty()
-            || !self.drawing_here()
+            || !self.layout.drawing_here()
             || self.machining.recalc.is_some()
             || ctx.egui_wants_keyboard_input()
         {

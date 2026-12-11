@@ -18,7 +18,7 @@ mod state;
 impl App {
     /// Opens the window, on the drawing.
     pub(crate) fn open_curve_fit(&mut self) {
-        self.show_drawing();
+        self.layout.show_drawing();
         self.shape_windows.curve_fit.open = true;
     }
 

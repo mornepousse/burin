@@ -54,7 +54,7 @@ impl App {
 
     pub(crate) fn inspector(&mut self, ctx: &egui::Context) {
         if self.layout.screen != Screen::Work
-            || !self.drawing_here()
+            || !self.layout.drawing_here()
             || self.layout.persona == Persona::Machining
             || self.work.selection.shapes.is_empty()
             || self.layout.view_rect.width() < 2.0 * CARD_WIDTH

@@ -67,18 +67,6 @@ impl App {
         self.model3d.bump_surface();
     }
 
-    /// The 3D view's choices that are kept between sessions.
-    pub(crate) fn view_prefs(&self) -> crate::ui::model::viewprefs::ViewPrefs {
-        crate::ui::model::viewprefs::ViewPrefs {
-            draw_origin: self.layout.shown.origin,
-            draw_block: self.layout.shown.block,
-            shaded_background: self.layout.shown.shaded_background,
-            flat: self.layout.shown.flat,
-            drawing3d: self.layout.shown.drawing3d,
-            live_help: self.layout.shown.live_help,
-        }
-    }
-
     /// A small finished project: a plaque with raised shapes, ready to preview.
     pub(crate) fn load_sample(&mut self) {
         self.work.doc = Doc::default();

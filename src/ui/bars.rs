@@ -231,7 +231,7 @@ impl App {
         let line = Stroke::new(1.0, LINE());
         p.line_segment([pos2(x - 6.0, rect.top()), pos2(x - 6.0, rect.bottom())], line);
         p.line_segment([pos2(y - 6.0, rect.top()), pos2(y - 6.0, rect.bottom())], line);
-        if self.drawing_here() {
+        if self.layout.drawing_here() {
             if let Some(cursor) = self.drawing.view2d.cursor {
                 let zero = self.work.doc.job.origin();
                 p.text(

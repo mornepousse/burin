@@ -78,7 +78,7 @@ impl App {
 
     /// What the 3D view draws and how it is lit; a change is kept for next time.
     fn view_3d_items(&mut self, ui: &mut Ui) {
-        let kept = self.view_prefs();
+        let kept = self.layout.view_prefs();
         ui.checkbox(&mut self.layout.shown.origin, tr("Draw Origin"));
         ui.push_id(crate::ui::model::view3d::MODELING_PLANE_COMMAND, |ui| {
             ui.checkbox(&mut self.layout.shown.modeling_plane, tr("Draw Modeling Plane"));
@@ -93,8 +93,8 @@ impl App {
         later(ui, "Auto-Wrapping View");
         later(ui, "Color Shaded View");
         ui.checkbox(&mut self.layout.shown.shaded_background, tr("Use Shaded Background"));
-        if self.view_prefs() != kept {
-            crate::ui::model::viewprefs::save(self.view_prefs());
+        if self.layout.view_prefs() != kept {
+            crate::ui::model::viewprefs::save(self.layout.view_prefs());
         }
         ui.push_id(crate::ui::model::view3d::LIGHT_FOLLOWS_VIEWER_COMMAND, |ui| {
             ui.checkbox(&mut self.layout.shown.light_follows_viewer, tr("Light Follows Viewer"));
