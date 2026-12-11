@@ -35,7 +35,7 @@ impl App {
         let mut context = self.doc.formula_context();
         context.variables = variables.clone();
         // All or nothing: a toolpath whose sum would break keeps the variables as they were.
-        let ops = self.doc.ops_with(&context)?;
+        let ops = self.doc.toolpaths.ops_with(&context)?;
         // The shapes typed with sums, worked out again on a copy first: all or nothing too.
         let mut trial = self.doc.clone();
         trial.refresh_shape_formulas(&context)?;
@@ -59,7 +59,7 @@ impl App {
             self.status =
                 tn!(reshaped.len(), "{} shape redrawn with the new values.", "{} shapes redrawn with the new values.", reshaped.len());
         }
-        let behind = self.doc.take_ops(ops, &changed, &reshaped);
+        let behind = self.doc.toolpaths.take_ops(ops, &changed, &reshaped);
         self.dirty = true;
         Ok(behind)
     }

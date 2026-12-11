@@ -121,8 +121,8 @@ impl App {
                     }
                 }
                 // Only toolpaths with the same tool make a group.
-                let any =
-                    self.doc.toolpaths.iter().any(|t| t.visible && self.doc.side().has_toolpath(t)) && self.doc.visible_share_a_tool();
+                let any = self.doc.toolpaths.iter().any(|t| t.visible && self.doc.side().has_toolpath(t))
+                    && self.doc.toolpath_groups().visible_share_a_tool();
                 let resp = icon_button(ui, Icon::TpGroup, crate::i18n::tr("Group the visible toolpaths"), any, false);
                 if !any {
                     resp.on_disabled_hover_text(crate::i18n::tr("The visible toolpaths must all use the same tool to make a group."));

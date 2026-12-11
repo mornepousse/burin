@@ -71,7 +71,7 @@ impl App {
     /// Says so when any of these toolpaths goes through the material. Often that is wanted, to be
     /// sure a part comes free, so it only warns: what is under the material has to be able to take it.
     pub(crate) fn warn_if_too_deep(&mut self, queue: &[usize]) {
-        let deep = self.doc.too_deep_toolpaths(queue);
+        let deep = self.doc.toolpaths.too_deep(queue, &self.doc.job);
         if deep.is_empty() {
             return;
         }

@@ -86,11 +86,12 @@ fn an_optimised_group_takes_the_nearest_cut_across_its_toolpaths() {
         }
     };
     h.state_mut().doc.toolpaths =
-        vec![tp("Drill A", OpKind::Drill, &[1.0, 9.0]), tp("Drill B", OpKind::Drill, &[2.0, 8.0]), tp("Outline", OpKind::Profile, &[5.0])];
+        vec![tp("Drill A", OpKind::Drill, &[1.0, 9.0]), tp("Drill B", OpKind::Drill, &[2.0, 8.0]), tp("Outline", OpKind::Profile, &[5.0])]
+            .into();
     let entries = |list: &[crate::project::Toolpath]| -> Vec<Vec<f64>> {
         list.iter().map(|t| t.moves.windows(2).filter(|w| w[0].rapid && !w[1].rapid).map(|w| w[1].p[0]).collect()).collect()
     };
-    let chosen: Vec<crate::project::Toolpath> = h.state().doc.toolpaths.clone();
+    let chosen: Vec<crate::project::Toolpath> = h.state().doc.toolpaths.to_vec();
     let refs: Vec<&crate::project::Toolpath> = chosen.iter().collect();
     assert!(h.state().optimized_for_output(&refs).is_none(), "not asked for");
     h.state_mut().set_group_optimized("Parts", true);
@@ -115,7 +116,7 @@ fn an_optimised_group_takes_the_nearest_cut_across_its_toolpaths() {
     assert_eq!(xs, [1.0, 2.0, 5.0, 8.0, 9.0], "{text}");
     // Renamed, the group stays optimised; ungrouped, it doesn't.
     h.state_mut().rename_toolpath_group("Parts", "Batch");
-    assert!(h.state().doc.group_optimized("Batch") && !h.state().doc.group_optimized("Parts"));
+    assert!(h.state().doc.toolpath_groups().is_optimized("Batch") && !h.state().doc.toolpath_groups().is_optimized("Parts"));
     h.state_mut().ungroup_toolpaths("Batch");
     assert!(h.state().doc.optimized_groups.is_empty());
 }
@@ -153,7 +154,8 @@ fn an_optimised_group_keeps_each_parts_passes_in_order() {
         kept_steps: None,
         face: 0,
         sheet: 0,
-    }];
+    }]
+    .into();
     h.state_mut().set_group_optimized("G", true);
     let chosen = h.state().doc.toolpaths.clone();
     let refs: Vec<&crate::project::Toolpath> = chosen.iter().collect();
@@ -241,7 +243,7 @@ fn the_optimised_order_is_carved_and_timed() {
         }
     };
     // Holes far enough apart for the travel to count.
-    h.state_mut().doc.toolpaths = vec![tp("Drill A", &[100.0, 900.0]), tp("Drill B", &[200.0, 800.0])];
+    h.state_mut().doc.toolpaths = vec![tp("Drill A", &[100.0, 900.0]), tp("Drill B", &[200.0, 800.0])].into();
     // Each joined the way Burin joins a toolpath's cuts, as real toolpaths are.
     let machine = h.state().doc.machine_on_job();
     for t in h.state_mut().doc.toolpaths.iter_mut() {
@@ -337,7 +339,8 @@ fn an_optimised_group_works_part_by_part_with_each_tool() {
         tp("Holes", OpKind::Drill, &drill, holes),
         tp("Pockets", OpKind::Pocket, &mill, pockets),
         tp("Outlines", OpKind::Profile, &mill, outlines),
-    ];
+    ]
+    .into();
     h.state_mut().set_group_optimized("Batch", true);
     let chosen = h.state().doc.toolpaths.clone();
     let refs: Vec<&crate::project::Toolpath> = chosen.iter().collect();
@@ -416,7 +419,7 @@ fn only_toolpaths_with_the_same_tool_make_a_group() {
     h.state_mut().right = RightMode::List;
     h.run();
     // The visible toolpaths use two tools: the group button is off, and grouping says why.
-    assert!(!h.state().doc.visible_share_a_tool());
+    assert!(!h.state().doc.toolpath_groups().visible_share_a_tool());
     h.state_mut().group_visible_toolpaths();
     assert!(h.state().doc.toolpaths.iter().all(|t| t.group.is_none()));
     assert!(h.state().message.as_deref().is_some_and(|m| m.contains("Wide bit")));
@@ -428,7 +431,7 @@ fn only_toolpaths_with_the_same_tool_make_a_group() {
     // The other tool's toolpath can't go in: not from its menu, not dropped on the group, not
     // dropped among its toolpaths.
     let other = h.state().doc.toolpaths.iter().position(|t| t.op.name == "V-carve").unwrap();
-    assert!(!h.state().doc.fits_group(other, &g));
+    assert!(!h.state().doc.toolpath_groups().fits(other, &g));
     h.state_mut().put_in_group(other, Some(g.clone()));
     h.state_mut().drop_toolpath(other, crate::ui::toolpaths::tpgroups::TpDrop::Group(g.clone()));
     h.state_mut().drop_toolpath(other, crate::ui::toolpaths::tpgroups::TpDrop::Row { target: 0, after: true });

@@ -12,6 +12,7 @@ mod history;
 mod job;
 pub mod job_file;
 mod layer;
+mod list;
 mod machine_profile;
 mod model;
 pub mod pictures;

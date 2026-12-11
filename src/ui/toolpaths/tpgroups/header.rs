@@ -11,7 +11,7 @@ impl App {
     /// A group's line in the toolpath list: fold arrow, show/hide all, its name (renamed in place)
     /// and how many it holds, with its menu on a right click. Says whether its toolpaths show.
     pub(in crate::ui::toolpaths) fn group_header(&mut self, ui: &mut Ui, name: &str) -> bool {
-        let members = self.doc.toolpaths_in_group(name);
+        let members = self.doc.toolpath_groups().toolpaths_of(name);
         let folded = self.tp_list.folded.iter().any(|f| f == name);
         let mut open = !folded;
         let row = ui
@@ -79,13 +79,13 @@ impl App {
         } else if resp.clicked() {
             toggle = true;
         }
-        let tools = self.doc.toolpaths_in_group(name);
+        let tools = self.doc.toolpath_groups().toolpaths_of(name);
         let mixed = tools.windows(2).any(|w| !self.doc.toolpaths[w[0]].op.tool.same_cutter(&self.doc.toolpaths[w[1]].op.tool));
         if mixed {
             ui.label(RichText::new(tr("several tools")).size(11.5).color(theme::WARNING))
                 .on_hover_text(tr("A group should hold toolpaths with the same tool only: take out those with another tool."));
         }
-        if self.doc.group_optimized(name) {
+        if self.doc.toolpath_groups().is_optimized(name) {
             ui.label(RichText::new(tr("optimised")).size(11.5).color(theme::ACCENT)).on_hover_text(tr("In the machine file this group is cut tool by tool, and with each tool part by part: a part's cuts in the list's order, then the nearest part."));
         }
         resp.context_menu(|ui| self.group_menu(ui, name));
@@ -95,7 +95,7 @@ impl App {
     /// The group's right-click menu.
     fn group_menu(&mut self, ui: &mut Ui, name: &str) {
         ui.set_min_width(260.0);
-        let mut on = self.doc.group_optimized(name);
+        let mut on = self.doc.toolpath_groups().is_optimized(name);
         if ui.checkbox(&mut on, tr("Optimise the order")).on_hover_text(tr("In the machine file this group is cut tool by tool, and with each tool part by part: a part's cuts in the list's order, then the nearest part.")).changed() {
             self.set_group_optimized(name, on);
         }
@@ -122,9 +122,9 @@ impl App {
             self.put_in_group(i, None);
             ui.close();
         }
-        for g in self.doc.toolpath_groups().into_iter().filter(|g| Some(g) != current.as_ref()) {
+        for g in self.doc.toolpath_groups().names().into_iter().filter(|g| Some(g) != current.as_ref()) {
             // Only the groups with this toolpath's tool can take it.
-            let fits = self.doc.fits_group(i, &g);
+            let fits = self.doc.toolpath_groups().fits(i, &g);
             let resp = crate::ui::worded_button(ui, fits, Icon::TpGroup, &tf!("Move to {}", g));
             if !fits {
                 resp.on_hover_text(tr("Its toolpaths use another tool."));

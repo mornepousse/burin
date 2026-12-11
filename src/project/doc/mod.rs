@@ -5,9 +5,8 @@ use crate::geometry::geom::Path;
 use crate::model3d::relief::Component;
 use crate::project::constraints::Constraint;
 use crate::project::pictures::BitmapRef;
-use crate::project::{
-    is_zero, FilletMark, Guide, Job, Layer, Model, Prim, ShapeFormulas, Sheets, SheetsMut, Side, Sight, Toolpath, Vector,
-};
+use crate::project::toolpaths::{ToolpathGroups, ToolpathGroupsMut, Toolpaths};
+use crate::project::{is_zero, FilletMark, Guide, Job, Layer, Model, Prim, ShapeFormulas, Sheets, SheetsMut, Side, Sight, Vector};
 use serde::{Deserialize, Serialize};
 
 mod convert;
@@ -42,7 +41,7 @@ pub struct Doc {
     /// markers in the list (types 11 and 12), made by New Group with tools dragged in after.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tool_groups: Vec<String>,
-    pub toolpaths: Vec<Toolpath>,
+    pub toolpaths: Toolpaths,
     pub machine: Machine,
     pub next_id: u64,
     #[serde(default)]
@@ -159,6 +158,16 @@ impl Doc {
         }
     }
 
+    /// The groups of the toolpaths on the side worked on.
+    pub fn toolpath_groups(&self) -> ToolpathGroups<'_> {
+        ToolpathGroups { toolpaths: &self.toolpaths, optimized: &self.optimized_groups, side: self.side() }
+    }
+
+    pub fn toolpath_groups_mut(&mut self) -> ToolpathGroupsMut<'_> {
+        let side = self.side();
+        ToolpathGroupsMut { toolpaths: &mut self.toolpaths, optimized: &mut self.optimized_groups, side }
+    }
+
     /// The 3D model on the face worked on.
     pub fn model(&self) -> Model<'_> {
         Model { job: &self.job, components: &self.components, levels: &self.levels, side: self.side() }
@@ -218,7 +227,7 @@ impl Default for Doc {
             active_level: 0,
             tools: default_tools(),
             tool_groups: Vec::new(),
-            toolpaths: Vec::new(),
+            toolpaths: Toolpaths::default(),
             machine: Machine::new(0.2, [0.0, 0.0, 0.8], 0.2),
             next_id: 1,
             constraints: Vec::new(),

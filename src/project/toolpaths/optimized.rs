@@ -14,7 +14,7 @@ pub fn optimized(doc: &Doc, chosen: &[&Toolpath]) -> Vec<(usize, Toolpath)> {
     let mut i = 0;
     while i < chosen.len() {
         let t = chosen[i];
-        let Some(g) = t.group.clone().filter(|g| doc.group_optimized(g)) else {
+        let Some(g) = t.group.clone().filter(|g| doc.toolpath_groups().is_optimized(g)) else {
             if let Some(m) = t.moves.iter().rev().find(|m| !m.rapid) {
                 at = m.p;
             }

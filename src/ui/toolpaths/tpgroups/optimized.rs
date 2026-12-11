@@ -7,15 +7,11 @@ use std::hash::{Hash, Hasher};
 
 impl App {
     pub(crate) fn set_group_optimized(&mut self, name: &str, on: bool) {
-        if self.doc.group_optimized(name) == on {
+        if self.doc.toolpath_groups().is_optimized(name) == on {
             return;
         }
         self.checkpoint();
-        if on {
-            self.doc.optimized_groups.push(name.to_string());
-        } else {
-            self.doc.optimized_groups.retain(|g| g != name);
-        }
+        self.doc.toolpath_groups_mut().set_optimized(name, on);
         self.dirty = true;
     }
 
@@ -29,7 +25,7 @@ impl App {
 
     /// The same, each with where its first toolpath is in `chosen`.
     pub(in crate::ui::toolpaths) fn optimized_with_origin(&self, chosen: &[&Toolpath]) -> Option<Vec<(usize, Toolpath)>> {
-        if !chosen.iter().any(|t| t.group.as_deref().is_some_and(|g| self.doc.group_optimized(g))) {
+        if !chosen.iter().any(|t| t.group.as_deref().is_some_and(|g| self.doc.toolpath_groups().is_optimized(g))) {
             return None;
         }
         // Worked out once for the same toolpaths: windows ask again at every frame.

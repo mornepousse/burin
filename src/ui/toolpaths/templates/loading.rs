@@ -112,7 +112,7 @@ impl App {
             }
             op.source = op.selector.as_ref().map_or(Vec::new(), |f| self.doc.filter_ids(f, op.tool.dia));
             op.paths = op.source.iter().filter_map(|id| lines.get(id)).flatten().cloned().collect();
-            let color = self.doc.next_toolpath_colour();
+            let color = self.doc.toolpaths.next_colour();
             self.doc.toolpaths.push(Toolpath {
                 group: None,
                 op,

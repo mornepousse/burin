@@ -71,7 +71,7 @@ impl App {
             x: round(x),
             y: round(y),
             fewer_tool_changes: true,
-            name: self.doc.next_array_name(),
+            name: self.doc.toolpaths.next_array_name(),
             problem: None,
         });
     }
@@ -123,7 +123,7 @@ impl App {
         let (dx, dy) = (form.x, form.y);
         let (w, h) = self.array_box().map_or((0.0, 0.0), |(lo, hi)| (hi[0] - lo[0], hi[1] - lo[1]));
         let overlap = if form.gap { dx < 0.0 || dy < 0.0 } else { (form.columns > 1 && dx.abs() < w) || (form.rows > 1 && dy.abs() < h) };
-        let name = if form.name.trim().is_empty() { self.doc.next_array_name() } else { form.name.trim().to_string() };
+        let name = if form.name.trim().is_empty() { self.doc.toolpaths.next_array_name() } else { form.name.trim().to_string() };
         let machine = self.doc.machine_on_job();
         let made = self.array_cuts(form, &sources, &offsets, &name);
         self.checkpoint();
@@ -201,7 +201,7 @@ impl App {
         op.name = title;
         op.merged = true;
         op.selector = None;
-        let color = self.doc.next_toolpath_colour();
+        let color = self.doc.toolpaths.next_colour();
         self.doc.toolpaths.push(Toolpath {
             group: src.group.clone(),
             op,

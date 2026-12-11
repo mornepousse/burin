@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 impl App {
     pub(crate) fn start_op(&mut self, kind: OpKind) {
-        let mut op = self.doc.new_op(kind);
+        let mut op = self.doc.toolpaths.new_op(kind, &self.doc.tools, &self.doc.job);
         if kind == OpKind::Photo {
             op.photo = self.photo_source(self.pictures.active);
             // With no picture placed, the 3D model is there to carve.
@@ -98,7 +98,8 @@ impl App {
     /// Puts newly calculated toolpaths in the list and shows them.
     pub(crate) fn keep_calculated(&mut self, results: Vec<(Op, Arc<Vec<Move>>)>, editing: Option<usize>) {
         self.checkpoint();
-        self.selected_tp = Some(self.doc.keep_calculated(results, editing));
+        let side = self.doc.side();
+        self.selected_tp = Some(self.doc.toolpaths.keep_calculated(results, editing, side));
         self.right = RightMode::Preview;
         self.view3d = self.auto_open_3d;
         self.status = crate::i18n::tr("Ready").into();
