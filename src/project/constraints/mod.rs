@@ -17,7 +17,8 @@ mod vars;
 mod want;
 mod write_back;
 
-pub use adding::{add_rules_for, with_rule};
+pub(crate) use adding::add_rules_for;
+pub use adding::with_rule;
 pub use after_edits::{attach_trim_ends, follow_edit, hold_fillet, TrimEnd};
 pub use body::{arc_fit, round_shape};
 pub(crate) use body::{body_of, node_usable, Body};

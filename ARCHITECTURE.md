@@ -64,7 +64,9 @@ the core is `crate::geom` in the program.
 
 - **`Doc`** (project/, a file per type) is the project: sheets, shapes, layers, 3D components, toolpaths. It is
   what a `.burin` file holds, as JSON headed by a format number. A field added to it needs
-  `#[serde(default)]`.
+  `#[serde(default)]`. What is done to one subject is on that subject's type (`Shapes`, `Toolpaths`,
+  `Variables`, `Sheets`, `Pieces`…), not on `Doc`, which hands them out: `doc.vectors` is a
+  `Shapes`, `doc.sheets()` a `Sheets`.
 - **`App`** (ui/app.rs) is the program running: the `Doc`, the selection, the open window, the
   tool in hand. Each subject's fields are in a struct of its own (`app.measure`,
   `app.tool_list`…).

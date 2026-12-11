@@ -162,7 +162,7 @@ fn columns_and_lines_count_the_shapes_copied_too() {
     h.state_mut().open_var_copy();
     {
         let f = h.state_mut().var_copy.as_mut().unwrap();
-        (f.cols, f.rows, f.dx, f.dy, f.use_offset) = (3, 1, 10.0, 10.0, true);
+        (f.copies.cols, f.copies.rows, f.copies.dx, f.copies.dy, f.copies.use_offset) = (3, 1, 10.0, 10.0, true);
     }
     h.run();
     h.get_by_label_contains("2 copies");
@@ -175,7 +175,7 @@ fn columns_and_lines_count_the_shapes_copied_too() {
     h.state_mut().open_var_copy();
     {
         let f = h.state_mut().var_copy.as_mut().unwrap();
-        (f.cols, f.rows, f.dx, f.dy, f.use_offset) = (2, 2, 10.0, 10.0, true);
+        (f.copies.cols, f.copies.rows, f.copies.dx, f.copies.dy, f.copies.use_offset) = (2, 2, 10.0, 10.0, true);
     }
     h.run();
     click(&mut h, "Make the copies");
@@ -186,7 +186,7 @@ fn columns_and_lines_count_the_shapes_copied_too() {
     h.state_mut().open_var_copy();
     {
         let f = h.state_mut().var_copy.as_mut().unwrap();
-        (f.cols, f.rows, f.dx, f.dy, f.use_offset) = (2, 1, 3.0, 3.0, false);
+        (f.copies.cols, f.copies.rows, f.copies.dx, f.copies.dy, f.copies.use_offset) = (2, 1, 3.0, 3.0, false);
     }
     h.run();
     click(&mut h, "Make the copies");

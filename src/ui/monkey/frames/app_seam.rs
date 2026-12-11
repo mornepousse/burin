@@ -192,6 +192,6 @@ fn copies_refused(a: &mut App, sum: &str) {
     measured_line(a, sum, sum == "{a}");
     a.open_var_copy();
     if let Some(f) = a.var_copy.as_mut() {
-        f.steps = vec![("a".into(), 1.0)];
+        f.copies.steps = vec![("a".into(), 1.0)];
     }
 }

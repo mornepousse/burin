@@ -106,9 +106,9 @@ pub(super) fn plates(app: &mut App) {
     app.selected = vec![frame, text];
     app.open_plates();
     if let Some(f) = &mut app.plates {
-        f.data = "Name;Room\nAnna;12\nBob;7\n".into();
-        f.separator = crate::formula::Separator::Semicolon;
-        f.titles = true;
+        f.plates.data = "Name;Room\nAnna;12\nBob;7\n".into();
+        f.plates.separator = crate::formula::Separator::Semicolon;
+        f.plates.titles = true;
     }
 }
 

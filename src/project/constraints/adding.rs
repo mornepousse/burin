@@ -5,7 +5,7 @@ use crate::project::{Doc, Elem};
 
 /// Adds rules for new shapes and lets the drawing meet them, everything else staying put.
 /// False (and nothing changed) when they can't all be met.
-pub fn add_rules_for(doc: &mut Doc, rules: Vec<Constraint>, shapes: &[u64]) -> bool {
+pub(crate) fn add_rules_for(doc: &mut Doc, rules: Vec<Constraint>, shapes: &[u64]) -> bool {
     if rules.is_empty() {
         return true;
     }

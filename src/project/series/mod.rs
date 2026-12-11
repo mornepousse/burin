@@ -1,0 +1,9 @@
+//! Series: shapes made again and again, each time with other texts and values: copies with
+//! variables, and plates filled from data.
+
+mod codes;
+mod copy_data;
+pub mod plates;
+pub mod var_copies;
+
+pub use codes::can_be_one_size;

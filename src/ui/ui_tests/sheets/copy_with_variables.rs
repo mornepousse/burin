@@ -25,9 +25,9 @@ fn framed(words: &str) -> (Harness<'static, App>, u64, u64) {
 fn copies(h: &mut Harness<'static, App>, step: f64, data: &str) {
     h.state_mut().open_var_copy();
     let f = h.state_mut().var_copy.as_mut().expect("the window opens");
-    (f.rows, f.cols, f.dx, f.dy, f.use_offset) = (1, 3, 10.0, 0.0, true);
-    f.steps = vec![("a".into(), step)];
-    f.data = data.into();
+    (f.copies.rows, f.copies.cols, f.copies.dx, f.copies.dy, f.copies.use_offset) = (1, 3, 10.0, 0.0, true);
+    f.copies.steps = vec![("a".into(), step)];
+    f.copies.data = data.into();
     h.run();
     click(h, "Make the copies");
     assert!(h.state().var_copy.is_none(), "{:?}", h.state().var_copy.as_ref().and_then(|f| f.problem.clone()));
@@ -189,7 +189,7 @@ fn the_window_says_why_copies_come_out_alike() {
     let (mut h, frame, text) = framed("{b} and {n}");
     h.state_mut().selected = vec![frame, text];
     h.state_mut().open_var_copy();
-    h.state_mut().var_copy.as_mut().unwrap().data = "n\nX".into();
+    h.state_mut().var_copy.as_mut().unwrap().copies.data = "n\nX".into();
     h.run();
     assert!(h.query_by_label("The document has no variable called b: its place in the text stays as it is.").is_some());
     assert!(h.query_by_label("n is a column of the data: write ##n## in the text.").is_some());
@@ -208,9 +208,9 @@ fn plates_fill_a_text_in_a_group() {
     a.turn_selected(90.0);
     a.open_plates();
     let mut f = a.plates.take().unwrap();
-    f.data = "Anna\nBo".into();
-    (f.across, f.down, f.auto_count) = (2, 1, false);
-    f.texts[0].2 = crate::ui::drawing::plates::Fill::Column(0);
+    f.plates.data = "Anna\nBo".into();
+    (f.plates.across, f.plates.down, f.plates.auto_count) = (2, 1, false);
+    f.plates.texts[0].2 = crate::project::series::plates::Fill::Column(0);
     a.make_plates(&f).unwrap();
     let said: Vec<String> = texts(a).iter().filter_map(|v| v.words().map(str::to_string)).collect();
     assert_eq!(said, ["Anna", "Bo"]);

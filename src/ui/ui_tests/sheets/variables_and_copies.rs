@@ -68,10 +68,10 @@ fn plates_from_data_lay_out_the_design_and_fill_its_texts() {
     a.selected = vec![frame, text];
     a.open_plates();
     let mut f = a.plates.take().unwrap();
-    f.data = "Anna\nBob\nChloé\n".into();
-    f.margins = [10.0; 4];
-    f.gaps = [5.0, 5.0];
-    f.texts[0].2 = crate::ui::drawing::plates::Fill::Column(0);
+    f.plates.data = "Anna\nBob\nChloé\n".into();
+    f.plates.margins = [10.0; 4];
+    f.plates.gaps = [5.0, 5.0];
+    f.plates.texts[0].2 = crate::project::series::plates::Fill::Column(0);
     a.make_plates(&f).unwrap();
     h.run();
     let a = h.state();
@@ -201,9 +201,9 @@ fn copies_with_variables_follow_a_dimension_typed_with_a_variable() {
     h.state_mut().open_var_copy();
     {
         let f = h.state_mut().var_copy.as_mut().unwrap();
-        f.steps = vec![("d".into(), 5.0)];
+        f.copies.steps = vec![("d".into(), 5.0)];
         // Three columns on one line: the square and circle, then two copies beside them.
-        (f.cols, f.rows, f.dx, f.dy, f.use_offset) = (3, 1, 50.0, 50.0, true);
+        (f.copies.cols, f.copies.rows, f.copies.dx, f.copies.dy, f.copies.use_offset) = (3, 1, 50.0, 50.0, true);
     }
     h.run();
     click(&mut h, "Make the copies");
@@ -236,7 +236,16 @@ fn copies_with_variables_go_the_way_asked_and_can_be_grouped() {
     h.state_mut().open_var_copy();
     {
         let f = h.state_mut().var_copy.as_mut().unwrap();
-        (f.cols, f.rows, f.dx, f.dy, f.use_offset, f.copy_left, f.copy_down, f.group) = (2, 2, 10.0, 10.0, true, true, true, true);
+        (
+            f.copies.cols,
+            f.copies.rows,
+            f.copies.dx,
+            f.copies.dy,
+            f.copies.use_offset,
+            f.copies.copy_left,
+            f.copies.copy_down,
+            f.copies.group,
+        ) = (2, 2, 10.0, 10.0, true, true, true, true);
     }
     h.run();
     click(&mut h, "Make the copies");
@@ -267,7 +276,7 @@ fn copy_with_variables_fills_texts_from_each_line_of_data() {
         }
         h.state_mut().open_var_copy();
         let mut f = h.state().var_copy.clone().unwrap();
-        (f.cols, f.data, f.titles) =
+        (f.copies.cols, f.copies.data, f.copies.titles) =
             (2, "nom;ville\noak;north\noak2;north2\noak;no2\noak23;north23\noak4;north5\noak25;north264".into(), true);
         let before = h.state().doc.vectors.len();
         let made = h.state_mut().make_var_copies(&f).unwrap();

@@ -1,9 +1,9 @@
 //! The plates window: the sizes, and the data that fills the plates.
 
-use super::{counted, layout};
-use super::{Fill, PlatesForm};
+use super::PlatesForm;
 use crate::formula::{first_line, text_of_file, Separator};
 use crate::i18n::tr;
+use crate::project::series::plates::{counted, Fill};
 use crate::ui::app::*;
 use crate::ui::drawing::codes::series::{one_size_box, try_one_first};
 use egui::{Align2, RichText};
@@ -61,39 +61,40 @@ impl App {
             }
             ui.horizontal(|ui| {
                 ui.label(if f.equal_margins { tr("All sides") } else { name });
-                crate::ui::number(ui, &mut f.margins[k], 60.0);
+                crate::ui::number(ui, &mut f.plates.margins[k], 60.0);
                 ui.label(unit);
             });
         }
         if f.equal_margins {
-            f.margins = [f.margins[0]; 4];
+            f.plates.margins = [f.plates.margins[0]; 4];
         }
         ui.add_space(6.0);
         ui.label(RichText::new(tr("Gap between plates")).strong());
         ui.horizontal(|ui| {
             ui.label(tr("Across"));
-            crate::ui::number(ui, &mut f.gaps[0], 54.0);
+            crate::ui::number(ui, &mut f.plates.gaps[0], 54.0);
             ui.label(tr("Up and down"));
-            crate::ui::number(ui, &mut f.gaps[1], 54.0);
+            crate::ui::number(ui, &mut f.plates.gaps[1], 54.0);
             ui.label(unit);
         });
         ui.add_space(6.0);
         ui.label(RichText::new(tr("Number of plates")).strong());
-        ui.checkbox(&mut f.auto_count, tr("As many as fit"));
-        let (across, down, _) = layout([self.doc.job.width, self.doc.job.height], plate, f, 0);
-        if f.auto_count {
-            (f.across, f.down) = (across, down);
+        ui.checkbox(&mut f.plates.auto_count, tr("As many as fit"));
+        let sheet = [self.doc.job.width, self.doc.job.height];
+        let (across, down, _) = f.plates.layout(sheet, plate, 0);
+        if f.plates.auto_count {
+            (f.plates.across, f.plates.down) = (across, down);
         }
-        ui.add_enabled_ui(!f.auto_count, |ui| {
+        ui.add_enabled_ui(!f.plates.auto_count, |ui| {
             ui.horizontal(|ui| {
                 ui.label(tr("Across"));
-                crate::ui::count_box(ui, &mut f.across, 40.0);
+                crate::ui::count_box(ui, &mut f.plates.across, 40.0);
                 ui.label(tr("Down"));
-                crate::ui::count_box(ui, &mut f.down, 40.0);
+                crate::ui::count_box(ui, &mut f.plates.down, 40.0);
             });
         });
-        let count = self.plate_count(f, plate);
-        let per_sheet = (f.across * f.down).max(1);
+        let count = f.plates.count(sheet, plate);
+        let per_sheet = (f.plates.across * f.plates.down).max(1);
         let sheets = count.div_ceil(per_sheet).max(1);
         let plates = tn!(count, "{count} plate", "{count} plates");
         let sheets = tn!(sheets, "{sheets} sheet", "{sheets} sheets");
@@ -105,7 +106,7 @@ impl App {
         let mut make = false;
         ui.label(RichText::new(tr("Data to engrave")).strong());
         ui.add(
-            egui::TextEdit::multiline(&mut f.data)
+            egui::TextEdit::multiline(&mut f.plates.data)
                 .desired_rows(6)
                 .desired_width(f32::INFINITY)
                 .hint_text(tr("One plate per line, values separated as chosen below.")),
@@ -118,29 +119,29 @@ impl App {
                 (Separator::Semicolon, tr("Semicolon")),
                 (Separator::Space, tr("Space")),
             ] {
-                ui.radio_value(&mut f.separator, s, name);
+                ui.radio_value(&mut f.plates.separator, s, name);
             }
         });
         self.plates_import_row(ui, f);
-        let (names, rows) = f.rows();
+        let (names, rows) = f.plates.rows();
         ui.label(RichText::new(tf!("Lines of data: {}", rows.len())).color(crate::ui::theme::MUTED()));
         ui.add_space(6.0);
         ui.label(RichText::new(tr("What each text becomes")).strong());
-        if f.texts.is_empty() {
+        if f.plates.texts.is_empty() {
             ui.label(RichText::new(tr("The selected design has no text: every plate is the same.")).color(crate::ui::theme::MUTED()));
         }
-        let chosen = f.chosen_text.min(f.texts.len().saturating_sub(1));
-        for (k, (_, now, _)) in f.texts.iter().enumerate() {
+        let chosen = f.chosen_text.min(f.plates.texts.len().saturating_sub(1));
+        for (k, (_, now, _)) in f.plates.texts.iter().enumerate() {
             if ui.selectable_label(k == chosen, format!("“{now}”")).clicked() {
                 f.chosen_text = k;
             }
         }
-        if let Some((_, _, fill)) = f.texts.get_mut(chosen) {
+        if let Some((_, _, fill)) = f.plates.texts.get_mut(chosen) {
             plate_fill_fields(ui, fill, &names);
         }
         ui.add_space(8.0);
         if self.codes_can_be_one_size() {
-            one_size_box(ui, &mut f.same_size);
+            one_size_box(ui, &mut f.plates.same_size);
         }
         if self.codes_are_chosen() {
             try_one_first(ui);
@@ -164,17 +165,17 @@ impl App {
     /// Whether the first line names the columns, and the button that reads the data from a file.
     fn plates_import_row(&mut self, ui: &mut egui::Ui, f: &mut PlatesForm) {
         ui.horizontal(|ui| {
-            ui.checkbox(&mut f.titles, tr("First line = column names"));
+            ui.checkbox(&mut f.plates.titles, tr("First line = column names"));
             if ui.button(tr("Import from a file...")).clicked() {
                 if let Some(path) = crate::platform::FileDialog::new().add_filter(tr("Data"), &["csv", "txt", "tsv"]).pick_file() {
                     match crate::platform::read(&path) {
                         Ok(bytes) => {
-                            f.data = text_of_file(&bytes);
-                            let first = first_line(&f.data);
+                            f.plates.data = text_of_file(&bytes);
+                            let first = first_line(&f.plates.data);
                             if Separator::Tab.is_in(first) {
-                                f.separator = Separator::Tab;
+                                f.plates.separator = Separator::Tab;
                             } else if Separator::Semicolon.is_in(first) && !Separator::Comma.is_in(first) {
-                                f.separator = Separator::Semicolon;
+                                f.plates.separator = Separator::Semicolon;
                             }
                         }
                         Err(e) => self.message = Some(tf!("Could not read {}: {e}", path.display())),

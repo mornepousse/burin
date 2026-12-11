@@ -18,11 +18,11 @@ impl Side {
         sheet == self.sheet && self.has_face(face)
     }
 
-    pub fn has_face(self, face: u8) -> bool {
+    fn has_face(self, face: u8) -> bool {
         !self.two_sided || face == self.face
     }
 
-    pub fn has_shape(self, v: &Vector) -> bool {
+    fn has_shape(self, v: &Vector) -> bool {
         self.has(v.sheet, v.face)
     }
 

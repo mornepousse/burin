@@ -73,7 +73,7 @@ pub(in crate::ui::states) fn code_copies(app: &mut App) {
     let _ = app.set_variables(vec![crate::formula::Variable { name: "a".into(), value: 1.0 }]);
     app.open_var_copy();
     if let Some(f) = &mut app.var_copy {
-        (f.cols, f.rows) = (4, 2);
-        f.steps = vec![("a".into(), 1.0)];
+        (f.copies.cols, f.copies.rows) = (4, 2);
+        f.copies.steps = vec![("a".into(), 1.0)];
     }
 }

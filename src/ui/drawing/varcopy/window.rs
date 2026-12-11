@@ -3,6 +3,7 @@
 use super::VarCopyForm;
 use crate::formula::{read_data, text_of_file, DATA_MARK};
 use crate::i18n::tr;
+use crate::project::series::var_copies::data_names;
 use crate::ui::app::*;
 use crate::ui::dialog;
 use crate::ui::drawing::codes::series::{one_size_box, try_one_first};
@@ -22,10 +23,10 @@ impl App {
         let mut below = f.below;
         let unit = self.doc.job.unit();
         // Variables made while the window is open take a step too.
-        f.steps.retain(|(name, _)| self.doc.variables.iter().any(|v| v.name == *name));
+        f.copies.steps.retain(|(name, _)| self.doc.variables.iter().any(|v| v.name == *name));
         for v in &self.doc.variables {
-            if !f.steps.iter().any(|(name, _)| *name == v.name) {
-                f.steps.push((v.name.clone(), 0.0));
+            if !f.copies.steps.iter().any(|(name, _)| *name == v.name) {
+                f.copies.steps.push((v.name.clone(), 0.0));
             }
         }
         // Left of the selection's card, at the top right of the drawing (before the drawing has a
@@ -41,9 +42,9 @@ impl App {
                     self.var_copy_fields(ui, &mut f, unit);
                 });
                 let top = ui.cursor().top();
-                let has_data = !read_data(&f.data, f.titles).1.is_empty();
+                let has_data = !read_data(&f.copies.data, f.copies.titles).1.is_empty();
                 self.var_copy_texts(ui, &mut f);
-                var_copy_summary(ui, &f, has_data, &self.var_copy_warnings(&f));
+                var_copy_summary(ui, &f, has_data, &f.copies.warnings(&self.doc, &self.chosen_vectors().collect::<Vec<_>>()));
                 ui.horizontal(|ui| {
                     if ui.button(tr("Make the copies")).clicked() {
                         make = true;
@@ -74,13 +75,13 @@ impl App {
 
     /// All there is to fill in, section by section.
     fn var_copy_fields(&mut self, ui: &mut egui::Ui, f: &mut VarCopyForm, unit: &str) {
-        let data_names = self.data_names();
+        let data_names = data_names(&self.chosen_vectors().collect::<Vec<_>>());
         ui.label(
             RichText::new(tr("The selected shapes are copied in rows; each copy is worked out with its own values."))
                 .size(12.0)
                 .color(crate::ui::theme::MUTED()),
         );
-        let has_data = !read_data(&f.data, f.titles).1.is_empty();
+        let has_data = !read_data(&f.copies.data, f.copies.titles).1.is_empty();
         self.var_copy_how_many(ui, f, unit, has_data);
         var_copy_layout_fields(ui, f, unit);
         ui.separator();
@@ -92,10 +93,10 @@ impl App {
     /// How the texts are filled in, and what they will say.
     fn var_copy_texts(&mut self, ui: &mut egui::Ui, f: &mut VarCopyForm) {
         ui.separator();
-        ui.checkbox(&mut f.fill_original, tr("Fill in the original too"))
+        ui.checkbox(&mut f.copies.fill_original, tr("Fill in the original too"))
             .on_hover_text(tr("The shapes copied become the first of the series: no {a} or ##name## is left in them."));
         if self.codes_can_be_one_size() {
-            one_size_box(ui, &mut f.same_size);
+            one_size_box(ui, &mut f.copies.same_size);
         }
         self.var_copy_said(ui, f);
         if self.codes_are_chosen() {
@@ -107,8 +108,8 @@ impl App {
     fn var_copy_how_many(&self, ui: &mut egui::Ui, f: &mut VarCopyForm, unit: &str, has_data: bool) {
         // The grid, with the very settings of Copies in a grid.
         let size = self.selected_bbox().map_or([0.0, 0.0], |(lo, hi)| [hi[0] - lo[0], hi[1] - lo[1]]);
-        let shown_rows = if has_data { (f.count() + 1).div_ceil(f.cols.max(1)) } else { f.rows.max(1) };
-        crate::ui::panels::copies_grid_preview(ui, shown_rows, f.cols.max(1), f.shift);
+        let shown_rows = if has_data { (f.copies.count() + 1).div_ceil(f.copies.cols.max(1)) } else { f.copies.rows.max(1) };
+        crate::ui::panels::copies_grid_preview(ui, shown_rows, f.copies.cols.max(1), f.copies.shift);
         ui.label(
             RichText::new(tf!("Each one is {} × {} {unit}.", crate::cam::toolpath::trim(size[0]), crate::cam::toolpath::trim(size[1])))
                 .size(12.0)
@@ -124,24 +125,24 @@ impl App {
                     .response
                     .on_hover_text(tr("With data, one copy per line of data: as many rows as that takes."));
             } else {
-                crate::ui::count_box(ui, &mut f.rows, 44.0);
+                crate::ui::count_box(ui, &mut f.copies.rows, 44.0);
             }
             ui.label(tr("Columns"));
-            crate::ui::count_box(ui, &mut f.cols, 44.0);
+            crate::ui::count_box(ui, &mut f.copies.cols, 44.0);
         });
     }
 
     /// The step each number variable takes at each copy.
     fn var_copy_steps(&self, ui: &mut egui::Ui, f: &mut VarCopyForm) {
         crate::ui::icon_caps(ui, crate::ui::icons::Icon::Variables, tr("Variables at each copy"));
-        if f.steps.is_empty() {
+        if f.copies.steps.is_empty() {
             ui.label(
                 RichText::new(tr("The document has no number variables (Edit > Document Variables)."))
                     .size(12.0)
                     .color(crate::ui::theme::MUTED()),
             );
         }
-        for (name, step) in f.steps.iter_mut() {
+        for (name, step) in f.copies.steps.iter_mut() {
             let now = self.doc.variables.iter().find(|v| v.name == *name).map_or(0.0, |v| v.value);
             ui.horizontal(|ui| {
                 ui.label(RichText::new(format!("{name} = {name} +")).monospace());
@@ -157,26 +158,35 @@ fn var_copy_layout_fields(ui: &mut egui::Ui, f: &mut VarCopyForm, unit: &str) {
     crate::ui::icon_caps(ui, crate::ui::icons::Icon::Move, tr("Which way"));
     ui.horizontal(|ui| {
         ui.label(tr("Columns"));
-        if let Some(k) = crate::ui::pictured_pills(ui, &[(None, tr("To the right")), (None, tr("To the left"))], usize::from(f.copy_left)) {
-            f.copy_left = k == 1;
+        if let Some(k) =
+            crate::ui::pictured_pills(ui, &[(None, tr("To the right")), (None, tr("To the left"))], usize::from(f.copies.copy_left))
+        {
+            f.copies.copy_left = k == 1;
         }
     });
     ui.horizontal(|ui| {
         ui.label(tr("Rows"));
-        if let Some(k) = crate::ui::pictured_pills(ui, &[(None, tr("Upwards")), (None, tr("Downwards"))], usize::from(f.copy_down)) {
-            f.copy_down = k == 1;
+        if let Some(k) = crate::ui::pictured_pills(ui, &[(None, tr("Upwards")), (None, tr("Downwards"))], usize::from(f.copies.copy_down)) {
+            f.copies.copy_down = k == 1;
         }
     });
     crate::ui::icon_caps(ui, crate::ui::icons::Icon::Measure, tr("Spacing"));
     if let Some(k) = crate::ui::pictured_pills(
         ui,
         &[(Some(crate::ui::Pic::GridGap), tr("Gap")), (Some(crate::ui::Pic::GridOffset), tr("Offset"))],
-        usize::from(f.use_offset),
+        usize::from(f.copies.use_offset),
     ) {
-        f.use_offset = k == 1;
+        f.copies.use_offset = k == 1;
     }
-    crate::ui::drawing::xform_copies::grid_spacing_fields(ui, f.use_offset, &mut f.dx, &mut f.dy, &mut f.shift, unit);
-    ui.checkbox(&mut f.group, tr("Group Copies"));
+    crate::ui::drawing::xform_copies::grid_spacing_fields(
+        ui,
+        f.copies.use_offset,
+        &mut f.copies.dx,
+        &mut f.copies.dy,
+        &mut f.copies.shift,
+        unit,
+    );
+    ui.checkbox(&mut f.copies.group, tr("Group Copies"));
 }
 
 /// The data the texts are filled from: which column each `##name##` takes, the lines typed in or read from a file.
@@ -191,9 +201,9 @@ fn var_copy_data_fields(ui: &mut egui::Ui, f: &mut VarCopyForm, data_names: &[St
             .color(crate::ui::theme::MUTED()),
         );
     } else {
-        let (names, _) = read_data(&f.data, f.titles);
+        let (names, _) = read_data(&f.copies.data, f.copies.titles);
         for (k, name) in data_names.iter().enumerate() {
-            let found = if f.titles {
+            let found = if f.copies.titles {
                 names.iter().position(|n| n == name).map(|c| tf!("column \"{}\"", names[c]))
             } else {
                 Some(tf!("column {}", k + 1))
@@ -203,10 +213,10 @@ fn var_copy_data_fields(ui: &mut egui::Ui, f: &mut VarCopyForm, data_names: &[St
         }
     }
     ui.horizontal(|ui| {
-        ui.checkbox(&mut f.titles, tr("The first line holds the column names"));
+        ui.checkbox(&mut f.copies.titles, tr("The first line holds the column names"));
     });
     ui.add(
-        egui::TextEdit::multiline(&mut f.data)
+        egui::TextEdit::multiline(&mut f.copies.data)
             .desired_rows(4)
             .desired_width(330.0)
             .hint_text(tr("name;first name\nMartin;Anne\n..."))
@@ -215,7 +225,7 @@ fn var_copy_data_fields(ui: &mut egui::Ui, f: &mut VarCopyForm, data_names: &[St
     if ui.button(tr("Import a CSV file...")).clicked() {
         if let Some(path) = crate::platform::FileDialog::new().add_filter(tr("Data"), &["csv", "txt", "tsv"]).pick_file() {
             match crate::platform::read(&path) {
-                Ok(bytes) => f.data = text_of_file(&bytes),
+                Ok(bytes) => f.copies.data = text_of_file(&bytes),
                 Err(e) => f.problem = Some(tf!("Could not read {}: {e}", path.display())),
             }
         }
@@ -227,25 +237,25 @@ fn var_copy_summary(ui: &mut egui::Ui, f: &VarCopyForm, has_data: bool, warnings
     let small = |text: String| RichText::new(text).size(11.5).color(crate::ui::theme::MUTED());
     ui.label(
         RichText::new(tn!(
-            f.count(),
+            f.copies.count(),
             "{} copy, beside the shapes copied (the grid's first place)",
             "{} copies, beside the shapes copied (the grid's first place)",
-            f.count()
+            f.copies.count()
         ))
         .strong(),
     );
-    if has_data && f.fill_original {
+    if has_data && f.copies.fill_original {
         ui.label(small(tr("One for each line of data: the shapes copied take the first, their copies the rest.").into()));
     } else if has_data {
         ui.label(small(tn!(
-            f.count(),
+            f.copies.count(),
             "One copy for the {} line of data; the shapes copied stay as they are, with their ##names##.",
             "One copy for each of the {} lines of data; the shapes copied stay as they are, with their ##names##.",
-            f.count()
+            f.copies.count()
         )));
     }
     // Nothing to vary: say so before copies come out all alike.
-    if f.steps.iter().all(|(_, s)| s.abs() < crate::geom::NIL) && read_data(&f.data, f.titles).1.is_empty() {
+    if f.copies.steps.iter().all(|(_, s)| s.abs() < crate::geom::NIL) && read_data(&f.copies.data, f.copies.titles).1.is_empty() {
         ui.label(
             RichText::new(tr("Every step is 0 and there is no data: the copies will all be the same. Give a variable a step."))
                 .size(12.0)

@@ -15,7 +15,7 @@ pub enum Elem {
 
 impl Elem {
     /// The same element of another shape (a copy of this one's).
-    pub fn on_vector(self, to: u64) -> Elem {
+    pub(crate) fn on_vector(self, to: u64) -> Elem {
         match self {
             Elem::Node { path, node, .. } => Elem::Node { v: to, path, node },
             Elem::Centre { .. } => Elem::Centre { v: to },

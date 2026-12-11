@@ -19,6 +19,7 @@ pub mod nesting;
 mod next_id;
 pub mod pictures;
 mod prim;
+pub mod series;
 mod shape_formulas;
 pub mod shapes;
 mod sheets;

@@ -108,7 +108,7 @@ impl ShapeSums {
 
     /// Draws a shape again, and those in it when it's a group, with the sums they were typed with
     /// worked out with `context`. Whether that changed anything.
-    pub fn work_out(&self, v: &mut Vector, job: &Job, context: &formula::Context) -> Result<bool, String> {
+    pub(crate) fn work_out(&self, v: &mut Vector, job: &Job, context: &formula::Context) -> Result<bool, String> {
         v.settle_members();
         let mut changed = false;
         let mut problem = None;

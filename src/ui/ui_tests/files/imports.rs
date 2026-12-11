@@ -248,11 +248,11 @@ fn copies_with_variables_step_and_fill_from_data() {
     h.state_mut().open_var_copy();
     {
         let f = h.state_mut().var_copy.as_mut().unwrap();
-        f.steps = vec![("a".into(), 10.0)];
-        f.data = "nom;prenom\nMartin;Anne\nDurand;Paul\n".into();
-        f.titles = true;
+        f.copies.steps = vec![("a".into(), 10.0)];
+        f.copies.data = "nom;prenom\nMartin;Anne\nDurand;Paul\n".into();
+        f.copies.titles = true;
         // Three columns, 40 from one to the next.
-        (f.cols, f.dx, f.dy, f.use_offset) = (3, 40.0, 30.0, true);
+        (f.copies.cols, f.copies.dx, f.copies.dy, f.copies.use_offset) = (3, 40.0, 30.0, true);
     }
     h.run();
     assert!(h.get_all_by_label("Copy with Variables").count() >= 1);
