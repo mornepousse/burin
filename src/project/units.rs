@@ -12,7 +12,7 @@ pub enum Units {
 impl Units {
     pub fn word(self) -> &'static str {
         match self {
-            Units::Inches => crate::base::i18n::tr("inches"),
+            Units::Inches => burin_base::i18n::tr("inches"),
             Units::Mm => "mm",
         }
     }
@@ -36,15 +36,15 @@ pub enum Datum {
 impl Datum {
     pub fn label(self) -> &'static str {
         match self {
-            Datum::BottomLeft => crate::base::i18n::tr("Bottom Left"),
-            Datum::BottomRight => crate::base::i18n::tr("Bottom Right"),
-            Datum::TopLeft => crate::base::i18n::tr("Top Left"),
-            Datum::TopRight => crate::base::i18n::tr("Top Right"),
-            Datum::Centre => crate::base::i18n::tr("Center"),
-            Datum::Left => crate::base::i18n::tr("Middle of the left side"),
-            Datum::Right => crate::base::i18n::tr("Middle of the right side"),
-            Datum::Top => crate::base::i18n::tr("Middle of the top"),
-            Datum::Bottom => crate::base::i18n::tr("Middle of the bottom"),
+            Datum::BottomLeft => burin_base::i18n::tr("Bottom Left"),
+            Datum::BottomRight => burin_base::i18n::tr("Bottom Right"),
+            Datum::TopLeft => burin_base::i18n::tr("Top Left"),
+            Datum::TopRight => burin_base::i18n::tr("Top Right"),
+            Datum::Centre => burin_base::i18n::tr("Center"),
+            Datum::Left => burin_base::i18n::tr("Middle of the left side"),
+            Datum::Right => burin_base::i18n::tr("Middle of the right side"),
+            Datum::Top => burin_base::i18n::tr("Middle of the top"),
+            Datum::Bottom => burin_base::i18n::tr("Middle of the bottom"),
         }
     }
 

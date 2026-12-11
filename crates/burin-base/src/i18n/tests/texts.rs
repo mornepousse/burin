@@ -2,9 +2,9 @@
 
 use super::source::{closing, sources, Source, Token};
 use super::*;
-use crate::base::i18n::list::LANGUAGES;
-use crate::base::i18n::po;
-use crate::base::i18n::wordings::in_context;
+use crate::i18n::list::LANGUAGES;
+use crate::i18n::po;
+use crate::i18n::wordings::in_context;
 use std::collections::HashSet;
 
 /// A text the code asks for, and where.

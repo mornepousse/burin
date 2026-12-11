@@ -436,7 +436,7 @@ impl Gerber {
             ));
         }
         if self.old_settings {
-            board.notes.push(crate::base::i18n::tr("The file moves, scales or reverses its whole drawing the old way, which Burin doesn't follow: check its size and place.").to_string());
+            board.notes.push(burin_base::i18n::tr("The file moves, scales or reverses its whole drawing the old way, which Burin doesn't follow: check its size and place.").to_string());
         }
         board
     }

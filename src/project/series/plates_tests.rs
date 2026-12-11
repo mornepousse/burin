@@ -1,7 +1,7 @@
 //! Tests of the plates.
 
 use super::*;
-use crate::base::formula::Separator;
+use burin_base::formula::Separator;
 
 #[test]
 fn counters_and_rows_read_as_asked() {

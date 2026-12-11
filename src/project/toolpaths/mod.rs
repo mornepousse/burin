@@ -2,9 +2,9 @@
 //! their shapes, and what there is to say before they are cut.
 
 use super::list::works_as_a_list;
-use crate::base::formula;
 use crate::cam::toolpath::{self, Op};
 use crate::project::{Job, Toolpath};
+use burin_base::formula;
 use serde::{Deserialize, Serialize};
 
 mod checks;

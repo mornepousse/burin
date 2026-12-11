@@ -114,7 +114,7 @@ impl PostDef {
         });
         let Some(name) = base_name else { return Ok(None) };
         if depth >= 5 {
-            return Err(crate::base::i18n::tr("It builds on too many other files in a row.").into());
+            return Err(burin_base::i18n::tr("It builds on too many other files in a row.").into());
         }
         let base_text = base_loader(&name).ok_or_else(|| tf!("It builds on \"{name}\", which isn't next to it."))?;
         let mut def = Self::parse_inner(&base_text, base_loader, depth + 1)?;
@@ -200,11 +200,11 @@ impl PostDef {
     /// can do without, and the list of what Burin leaves blank.
     fn check_whole(&mut self) -> Result<(), String> {
         if self.name.trim().is_empty() {
-            return Err(crate::base::i18n::tr("It has no POST_NAME, so it isn't a post processor.").into());
+            return Err(burin_base::i18n::tr("It has no POST_NAME, so it isn't a post processor.").into());
         }
         let has_rapid = ["INITIAL_RAPID_MOVE", "FIRST_RAPID_MOVE", "RAPID_MOVE"].iter().any(|b| self.blocks.contains_key(*b));
         if !has_rapid || !(self.blocks.contains_key("FEED_MOVE") || self.blocks.contains_key("FIRST_FEED_MOVE")) {
-            return Err(crate::base::i18n::tr("It has no blocks for fast moves and cutting moves.").into());
+            return Err(burin_base::i18n::tr("It has no blocks for fast moves and cutting moves.").into());
         }
         self.note_unknown_fields();
         self.notes.sort();
@@ -233,12 +233,12 @@ impl PostDef {
 
     /// Reads a post processor file, and any file it builds on from the same folder.
     pub fn load(path: &Path) -> Result<PostDef, String> {
-        let bytes = crate::base::platform::read(path).map_err(|e| tf!("Could not read it: {e}"))?;
+        let bytes = burin_base::platform::read(path).map_err(|e| tf!("Could not read it: {e}"))?;
         let dir = path.parent().map(Path::to_path_buf);
         let loader = move |name: &str| -> Option<String> {
             let dir = dir.as_ref()?;
             let file = Path::new(name).file_name()?;
-            crate::base::platform::read(dir.join(file)).ok().map(|b| decode(&b))
+            burin_base::platform::read(dir.join(file)).ok().map(|b| decode(&b))
         };
         let mut def = PostDef::parse(&decode(&bytes), &loader)?;
         def.source = Some(path.to_path_buf());

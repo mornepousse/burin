@@ -1,8 +1,8 @@
 //! The unit a DXF file's numbers are in.
 
-use crate::base::formula::MM_PER_INCH;
-use crate::base::i18n::tr;
 use crate::files::import::{SizeDoubt, Weight};
+use burin_base::formula::MM_PER_INCH;
+use burin_base::i18n::tr;
 
 /// A unit a drawing may be in.
 #[derive(Clone, Copy, Debug, PartialEq)]

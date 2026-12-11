@@ -6,7 +6,7 @@ use crate::geometry::geom::bbox;
 
 #[test]
 fn every_kind_says_what_it_is_for() {
-    crate::base::i18n::set_language_here(crate::base::i18n::Lang::from_code("fr").unwrap());
+    burin_base::i18n::set_language_here(burin_base::i18n::Lang::from_code("fr").unwrap());
     let mut names = std::collections::HashSet::new();
     for kind in CodeKind::ALL {
         assert!(names.insert(kind.name()), "{kind:?}: two of this name");
@@ -15,7 +15,7 @@ fn every_kind_says_what_it_is_for() {
         }
         assert_eq!(kind.is_bars(), kind.usual_height() > 0.0, "{kind:?}");
     }
-    crate::base::i18n::set_language_here(crate::base::i18n::Lang::english());
+    burin_base::i18n::set_language_here(burin_base::i18n::Lang::english());
 }
 
 #[test]

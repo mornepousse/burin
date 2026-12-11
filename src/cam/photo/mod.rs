@@ -67,7 +67,7 @@ pub(super) fn shades(file: &str) -> Result<Arc<Shades>, String> {
     let own = held().lock().ok().and_then(|h| h.get(file).cloned());
     let bytes = match own {
         Some(own) => own,
-        None => Arc::new(crate::base::platform::read(file).map_err(|e| tf!("Could not read the picture {file}: {e}"))?),
+        None => Arc::new(burin_base::platform::read(file).map_err(|e| tf!("Could not read the picture {file}: {e}"))?),
     };
     let stamp = bytes.iter().fold(0xcbf29ce484222325u64, |h, b| (h ^ *b as u64).wrapping_mul(0x100000001b3));
     let key = (file.to_string(), stamp);

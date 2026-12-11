@@ -42,7 +42,7 @@ const UPRIGHT_ADVANCE: f64 = 1.4;
 /// What the font list says for a font's name.
 pub fn shown_name(font: &str) -> String {
     if font.is_empty() {
-        crate::base::i18n::tr("Burin (built in)").to_string()
+        burin_base::i18n::tr("Burin (built in)").to_string()
     } else if let Some(font) = single_line_font(font) {
         tf!("{} (single line)", font.label())
     } else {

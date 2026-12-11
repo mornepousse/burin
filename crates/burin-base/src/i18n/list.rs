@@ -5,5 +5,5 @@
 #[rustfmt::skip]
 pub(super) const LANGUAGES: &[(&str, &str, &str)] = &[
     ("en", "English", ""),
-    ("fr", "Français", include_str!("../../../lang/fr.po")),
+    ("fr", "Français", include_str!("../../../../lang/fr.po")),
 ];

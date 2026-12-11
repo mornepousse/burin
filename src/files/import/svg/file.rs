@@ -1,6 +1,6 @@
 //! The text of an SVG file: packed (.svgz) or not, in the letters the file says.
 
-use crate::base::i18n::tr;
+use burin_base::i18n::tr;
 
 /// The most an unpacked drawing may take, in bytes: past it the file is damaged or made to fill the memory.
 const MOST_TEXT: usize = 300_000_000;

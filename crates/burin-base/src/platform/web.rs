@@ -137,7 +137,7 @@ fn ask_with_button(document: &web_sys::Document, input: web_sys::HtmlInputElemen
     let card: web_sys::HtmlElement = document.create_element("div")?.dyn_into()?;
     card.set_attribute("style", "background:#1b1f26;color:#e6e8eb;border:1px solid #2e343d;border-radius:10px;padding:18px 20px;min-width:280px;box-shadow:0 8px 30px rgba(0,0,0,0.5)")?;
     let text: web_sys::HtmlElement = document.create_element("div")?.dyn_into()?;
-    text.set_text_content(Some(crate::base::i18n::tr(if several { "Choose the files to open." } else { "Choose the file to open." })));
+    text.set_text_content(Some(crate::i18n::tr(if several { "Choose the files to open." } else { "Choose the file to open." })));
     text.set_attribute("style", "margin-bottom:14px;font-size:14px")?;
     let row: web_sys::HtmlElement = document.create_element("div")?.dyn_into()?;
     row.set_attribute("style", "display:flex;gap:10px;justify-content:flex-end")?;
@@ -154,8 +154,8 @@ fn ask_with_button(document: &web_sys::Document, input: web_sys::HtmlInputElemen
         )?;
         Ok(b)
     };
-    let cancel = button(crate::base::i18n::tr("Cancel"), false)?;
-    let choose = button(crate::base::i18n::tr("Choose ..."), true)?;
+    let cancel = button(crate::i18n::tr("Cancel"), false)?;
+    let choose = button(crate::i18n::tr("Choose ..."), true)?;
     row.append_child(&cancel)?;
     row.append_child(&choose)?;
     card.append_child(&text)?;

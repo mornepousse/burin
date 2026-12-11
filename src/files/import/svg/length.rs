@@ -63,7 +63,7 @@ pub(super) fn doubt(dots: f64, units_per_inch: f64) -> SizeDoubt {
     let said = tf!("The file doesn't say its real size: it was counted at {} dots to the inch.", dots);
     let mut choices: Vec<(String, f64)> =
         [96.0, 90.0, 72.0].into_iter().map(|d| (tf!("{} dots to the inch", d), units_per_inch / d)).collect();
-    choices.push((crate::base::i18n::tr("1 dot = 1 mm").to_string(), units_per_inch / 25.4));
+    choices.push((burin_base::i18n::tr("1 dot = 1 mm").to_string(), units_per_inch / 25.4));
     // Another count than the standard's is a thing to look at.
     let weight = if dots == STANDARD_DOTS { Weight::Slight } else { Weight::Real };
     SizeDoubt::new(said, weight, choices, units_per_inch / dots)

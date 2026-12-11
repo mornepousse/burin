@@ -1,8 +1,8 @@
 //! The pieces of a drawing: shapes that stay separate but move together.
 
 use super::Shapes;
-use crate::base::i18n::tr;
 use crate::project::{NextId, Vector};
+use burin_base::i18n::tr;
 use std::collections::BTreeMap;
 
 /// A piece as the list shows it.

@@ -1,6 +1,6 @@
 //! What a reader met in a file and didn't bring in, counted by kind, so it is said.
 
-use crate::base::i18n::tr;
+use burin_base::i18n::tr;
 use std::collections::BTreeMap;
 
 /// A kind of thing in a drawing file that doesn't come in as shapes.

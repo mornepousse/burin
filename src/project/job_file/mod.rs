@@ -4,9 +4,9 @@
 use self::saved_options::saved_group;
 use self::toolpaths::{pair_carvings_with_clearing, saved_toolpaths};
 use super::{Datum, Doc, Guide, Job, Layer, Prim, Units, MATERIALS};
-use crate::base::i18n::tr;
 use crate::files::import::crv3d::Project;
 use crate::geometry::geom::{self, P};
+use burin_base::i18n::tr;
 use std::collections::HashMap;
 
 mod saved_options;

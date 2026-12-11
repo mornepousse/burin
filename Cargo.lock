@@ -489,6 +489,7 @@ version = "0.16.0"
 dependencies = [
  "ab_glyph",
  "anyd",
+ "burin-base",
  "datamatrix",
  "eframe",
  "egui",
@@ -496,7 +497,6 @@ dependencies = [
  "epaint_default_fonts",
  "i_overlay",
  "image",
- "js-sys",
  "miniz_oxide 0.8.9",
  "png",
  "qrcodegen",
@@ -510,8 +510,21 @@ dependencies = [
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
- "web-time",
  "winresource",
+]
+
+[[package]]
+name = "burin-base"
+version = "0.16.0"
+dependencies = [
+ "js-sys",
+ "rfd",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "web-time",
 ]
 
 [[package]]

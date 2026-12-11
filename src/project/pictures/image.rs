@@ -13,7 +13,7 @@ pub struct Image {
 
 impl Image {
     pub fn load(file: &FilePath) -> Result<Image, String> {
-        Image::decode(&crate::base::platform::read(file).map_err(|e| tf!("Could not read this picture: {e}"))?)
+        Image::decode(&burin_base::platform::read(file).map_err(|e| tf!("Could not read this picture: {e}"))?)
     }
 
     /// The pixels of a picture's file.
@@ -21,7 +21,7 @@ impl Image {
         let decoded = image::load_from_memory(bytes).map_err(|e| tf!("Could not read this picture: {e}"))?.to_rgba8();
         let (w, h) = (decoded.width() as usize, decoded.height() as usize);
         if w == 0 || h == 0 {
-            return Err(crate::base::i18n::tr("This picture is empty.").into());
+            return Err(burin_base::i18n::tr("This picture is empty.").into());
         }
         Ok(Image { w, h, rgba: Arc::new(decoded.into_raw()) })
     }

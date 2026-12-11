@@ -1,8 +1,8 @@
 //! A vector turned about the line between its ends, or spun about its left end.
 
-use crate::base::i18n::tr;
 use crate::geometry::geom::{Path, P};
 use crate::model3d::relief::Grid;
+use burin_base::i18n::tr;
 
 /// The profile is sampled every cell divided by this.
 const TURN_SAMPLES_PER_CELL: f64 = 3.0;

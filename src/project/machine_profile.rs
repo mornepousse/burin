@@ -1,7 +1,7 @@
 //! One machine: its travel, speeds and post processor, and what a job or a tool asks that it cannot do.
 
-use crate::base::i18n::tr;
 use crate::project::{Job, Toolpath, Units};
+use burin_base::i18n::tr;
 use serde::{Deserialize, Serialize};
 
 /// One machine. Sizes in millimetres, rates in millimetres a minute, acceleration in millimetres a

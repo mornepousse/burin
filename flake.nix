@@ -24,7 +24,7 @@
       packages = forAll (pkgs:
         let
           lib = pkgs.lib;
-          version = (lib.importTOML ./Cargo.toml).package.version;
+          version = (lib.importTOML ./Cargo.toml).workspace.package.version;
         in
         rec {
           burin = pkgs.rustPlatform.buildRustPackage {
@@ -33,7 +33,7 @@
             # Only what the program is built from.
             src = lib.fileset.toSource {
               root = ./.;
-              fileset = lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./build.rs ./lang ./src ./assets ./release ];
+              fileset = lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./build.rs ./lang ./src ./crates ./assets ./release ];
             };
             cargoLock.lockFile = ./Cargo.lock;
 

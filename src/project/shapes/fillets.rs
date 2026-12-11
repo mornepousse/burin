@@ -18,12 +18,12 @@ impl FilletPlan {
     /// Works out a fillet at the corner under `at`: the shape's new points.
     pub fn at(shapes: &[Vector], sight: Sight, at: P, reach: f64, radius: f64, kind: FilletKind) -> Result<FilletPlan, &'static str> {
         let Some((vi, pi, i)) = fillet_corner(shapes, sight, at, reach) else {
-            return Err(crate::base::i18n::tr("Click on a corner of a shape."));
+            return Err(burin_base::i18n::tr("Click on a corner of a shape."));
         };
         let path = &shapes[vi].paths[pi];
         let n = path.pts.len();
         if !path.closed && (i == 0 || i == n - 1) || n < 3 {
-            return Err(crate::base::i18n::tr("That point is the end of a line, not a corner."));
+            return Err(burin_base::i18n::tr("That point is the end of a line, not a corner."));
         }
         // A rounded corner between curves too: where the two sides, moved in by the radius, meet
         // is the arc's centre, and the arc touches each side at the foot from there.
@@ -38,7 +38,7 @@ impl FilletPlan {
         // corner or the other chooses.
         let t_on_first = geom::dist2_seg(at, c, a) < geom::dist2_seg(at, c, b);
         let Some(replacement) = corner_points(a, c, b, radius, kind, t_on_first) else {
-            return Err(crate::base::i18n::tr("That corner is too small or too flat for this radius."));
+            return Err(burin_base::i18n::tr("That corner is too small or too flat for this radius."));
         };
         let mut pts = path.pts.clone();
         // Every replacement made above has points.

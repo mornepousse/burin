@@ -2,10 +2,10 @@
 
 use super::Finding;
 use super::Level;
-use crate::base::i18n::tr;
 use crate::cam::toolpath::{self, OpKind};
 use crate::model3d::relief::ToolKind;
 use crate::project::{Job, Toolpath};
+use burin_base::i18n::tr;
 
 /// The thinnest tab that holds a part reliably, in millimetres. A rule of thumb.
 const THINNEST_TAB_MM: f64 = 1.0;

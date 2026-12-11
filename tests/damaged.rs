@@ -124,11 +124,11 @@ fn damaged_pictures() {
 
 #[test]
 fn damaged_sums_and_tables() {
-    let context = burin::base::formula::Context::default();
+    let context = burin_base::formula::Context::default();
     survives("sum", b"(1/2 + 3.5) * 2in - sqrt(9) / 4'6\" + -w", true, |b| {
-        let _ = burin::base::formula::evaluate(&as_text(b), &context);
+        let _ = burin_base::formula::evaluate(&as_text(b), &context);
     });
     survives("table", "Name;Room\nAnna;\"12;3\"\nBob;7\n".as_bytes(), true, |b| {
-        burin::base::formula::read_data(&as_text(b), true);
+        burin_base::formula::read_data(&as_text(b), true);
     });
 }

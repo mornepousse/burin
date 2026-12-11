@@ -3,20 +3,20 @@
 
 //! Burin: a desktop program for designing and carving with a CNC machine.
 
-// The core (geometry, toolpaths, files, 3D) is the burin library: it can't call the interface.
+// The core (geometry, toolpaths, files, 3D) is in other crates: it can't call the interface.
 #[macro_use]
-extern crate burin;
-use burin::base::{formula, i18n, spelling};
+extern crate burin_base;
 use burin::cam::codes;
 use burin::files::{export, import};
 use burin::geometry::{bezier, fit, fonts, geom};
 use burin::{cam, model3d, project};
+use burin_base::{formula, i18n, spelling};
 
-/// The library's platform, except that in the program's tests file dialogs never open. The library's
+/// burin-base's platform, except that in the program's tests file dialogs never open. That crate's
 /// own `cfg(test)` is off while the program's tests run, so the guard has to live on this side: without
 /// it the test monkeys put real "open file" and "choose folder" windows on the screen.
 mod platform {
-    pub(crate) use burin::base::platform::*;
+    pub(crate) use burin_base::platform::*;
 
     #[cfg(test)]
     pub(crate) use quiet::FileDialog;

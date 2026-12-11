@@ -36,12 +36,12 @@ impl Formulas {
 
     /// Works each one out again, setting the value it stands for. True if any value changed; the first
     /// sum that can't be worked out is returned instead, and nothing is changed.
-    pub fn apply(&self, op: &mut Op, context: &crate::base::formula::Context) -> Result<bool, crate::base::formula::FormulaError> {
+    pub fn apply(&self, op: &mut Op, context: &burin_base::formula::Context) -> Result<bool, burin_base::formula::FormulaError> {
         let old = [op.start_depth, op.cut_depth, op.allowance, op.flat_depth, op.tex_length[1], op.tex_cut[1], op.stepover];
         let mut values = old;
         for (text, value) in self.texts().into_iter().zip(values.iter_mut()) {
             if !text.is_empty() {
-                *value = crate::base::formula::evaluate(text, context)?;
+                *value = burin_base::formula::evaluate(text, context)?;
             }
         }
         [op.start_depth, op.cut_depth, op.allowance, op.flat_depth, op.tex_length[1], op.tex_cut[1], op.stepover] = values;
@@ -50,6 +50,6 @@ impl Formulas {
 
     /// Whether any of them uses this variable.
     pub fn uses(&self, name: &str) -> bool {
-        self.texts().iter().any(|t| crate::base::formula::uses(t, name))
+        self.texts().iter().any(|t| burin_base::formula::uses(t, name))
     }
 }

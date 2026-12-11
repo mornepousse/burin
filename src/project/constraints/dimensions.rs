@@ -1,9 +1,9 @@
 //! Dimensions: the one that suits what was clicked, and those typed as sums.
 
 use super::{solve, DimMode, Kind, Pins};
-use crate::base::formula::{evaluate, Context};
 use crate::geometry::geom;
 use crate::project::{Doc, Elem};
+use burin_base::formula::{evaluate, Context};
 
 /// The dimension that suits what was clicked: its kind, and what it is between.
 pub fn dimension_for(picks: &[Elem], mode: DimMode) -> Option<(Kind, Vec<Elem>)> {
@@ -53,7 +53,7 @@ pub fn work_out_dimensions(doc: &mut Doc, context: &Context, pins: &Pins) -> Res
         return Ok(0);
     }
     if !solve(&mut trial, pins) && !solve(&mut trial, &Pins::default()) {
-        return Err(crate::base::i18n::tr("With these values the drawing's rules can't all be met.").into());
+        return Err(burin_base::i18n::tr("With these values the drawing's rules can't all be met.").into());
     }
     doc.vectors = trial.vectors;
     doc.constraints = trial.constraints;

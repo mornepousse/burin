@@ -1,7 +1,7 @@
 //! Where file boxes open: for each kind of file, the last folder used, the project's, or one chosen
 //! once and for all.
 
-use crate::base::i18n::tr;
+use crate::i18n::tr;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

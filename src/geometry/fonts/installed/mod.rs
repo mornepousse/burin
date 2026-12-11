@@ -26,7 +26,7 @@ type Loaded = HashMap<(PathBuf, u32, Option<u16>), Arc<FontVec>>;
 pub fn families() -> &'static [Family] {
     let mut kept = FAMILIES.lock().unwrap_or_else(PoisonError::into_inner);
     kept.get_or_insert_with(|| {
-        let mut folders = if crate::base::platform::WEB || cfg!(test) { Vec::new() } else { font_folders() };
+        let mut folders = if burin_base::platform::WEB || cfg!(test) { Vec::new() } else { font_folders() };
         folders.extend(ADDED.get().cloned());
         Vec::leak(find_families(&folders))
     })
@@ -51,8 +51,8 @@ pub fn add_font(name: &str, bytes: Vec<u8>) -> Result<String, String> {
     let usable = faces.iter().all(|(_, face)| FontVec::try_from_vec_and_index(bytes.clone(), face.index).is_ok());
     let Some((family, _)) = faces.first().filter(|_| usable) else { return Err(broken()) };
     let family = family.clone();
-    let made = file.parent().map_or(Ok(()), crate::base::platform::create_folder);
-    made.and_then(|()| crate::base::platform::write(&file, &bytes)).map_err(|e| tf!("The font {} could not be kept: {}", name, e))?;
+    let made = file.parent().map_or(Ok(()), burin_base::platform::create_folder);
+    made.and_then(|()| burin_base::platform::write(&file, &bytes)).map_err(|e| tf!("The font {} could not be kept: {}", name, e))?;
     let mut all = families().to_vec();
     for (name, face) in faces {
         match all.iter_mut().find(|f| f.name == name) {
@@ -81,7 +81,7 @@ fn place_for(name: &str, bytes: &[u8]) -> Option<PathBuf> {
         "ttf"
     };
     let numbered = |n: usize| folder.join(if n == 1 { format!("{name}.{end}") } else { format!("{name} {n}.{end}") });
-    (1..100).map(numbered).find(|file| crate::base::platform::read(file).map_or(true, |there| there == bytes))
+    (1..100).map(numbered).find(|file| burin_base::platform::read(file).map_or(true, |there| there == bytes))
 }
 
 impl Family {
@@ -154,7 +154,7 @@ pub(super) fn loaded(face: &Face, weight: Option<u16>) -> Option<Arc<FontVec>> {
     if let Some(f) = cache.lock().ok()?.get(&key) {
         return Some(f.clone());
     }
-    let bytes = crate::base::platform::read(&face.path).ok()?;
+    let bytes = burin_base::platform::read(&face.path).ok()?;
     let mut font = FontVec::try_from_vec_and_index(bytes, face.index).ok()?;
     if let Some(weight) = weight {
         font.set_variation(b"wght", f32::from(weight));

@@ -161,19 +161,19 @@ fn bar_codes_say_what_they_cannot_hold() {
     assert_eq!(refused(CodeKind::Code128, "été"), CodeError::Character(CodeKind::Code128, 'é'));
     assert_eq!(refused(CodeKind::Code128, &"a".repeat(81)), CodeError::TooLong);
     assert_eq!(refused(CodeKind::Code128, ""), CodeError::Empty);
-    crate::base::i18n::set_language_here(crate::base::i18n::Lang::from_code("fr").unwrap());
+    burin_base::i18n::set_language_here(burin_base::i18n::Lang::from_code("fr").unwrap());
     assert_eq!(
         refused(CodeKind::Code128, "été").text(),
         "Le Code 128 accepte les lettres sans accents, les chiffres et les signes courants, pas \"é\"."
     );
     assert_eq!(refused(CodeKind::UpcA, "1").text(), "UPC-A prend 11 chiffres, ou 12 avec le chiffre de contrôle : ici il y en a 1.");
     assert_eq!(refused(CodeKind::Ean8, "73513530").text(), "Le dernier chiffre, qui contrôle les autres, devrait être 7, pas 0.");
-    crate::base::i18n::set_language_here(crate::base::i18n::Lang::english());
+    burin_base::i18n::set_language_here(burin_base::i18n::Lang::english());
 }
 
 #[test]
 fn serial_numbers_fill_a_code() {
     // As Copy with variables does: the zeros kept, the check digit that of the number filled in.
-    let filled = crate::base::formula::filled("40063813{a:4}", "{", "}", &|n| (n == "a").then(|| "7".to_string()));
+    let filled = burin_base::formula::filled("40063813{a:4}", "{", "}", &|n| (n == "a").then(|| "7".to_string()));
     assert_eq!(symbol(CodeKind::Ean13, &filled).readable(), "4006381300070");
 }

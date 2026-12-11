@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 
 /// The layers, each a folder of src/ that uses only those before it.
-const LAYERS: [&str; 6] = ["base", "geometry", "model3d", "cam", "files", "project"];
+const LAYERS: [&str; 5] = ["geometry", "model3d", "cam", "files", "project"];
 
 /// The folder of the program's code.
 fn source() -> PathBuf {
@@ -84,7 +84,8 @@ fn the_core_is_its_layers_and_nothing_else() {
     let code = without_comments(&std::fs::read_to_string(source().join("lib.rs")).unwrap());
     let modules: Vec<&str> = code.lines().filter_map(|line| line.strip_prefix("pub mod ")?.strip_suffix(';')).collect();
     assert_eq!(modules, LAYERS);
-    let lines: Vec<&str> = code.lines().map(str::trim).filter(|l| !l.is_empty() && *l != "#[macro_use]").collect();
+    let lines: Vec<&str> =
+        code.lines().map(str::trim).filter(|l| !l.is_empty() && !["#[macro_use]", "extern crate burin_base;"].contains(l)).collect();
     assert_eq!(lines.len(), LAYERS.len(), "lib.rs names its layers only: {lines:?}");
 }
 

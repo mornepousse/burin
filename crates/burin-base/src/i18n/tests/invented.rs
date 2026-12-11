@@ -1,7 +1,7 @@
 //! A language nobody speaks, to show that its file and its line are all that a language takes.
 
 use super::*;
-use crate::base::i18n::lang::Language;
+use crate::i18n::lang::Language;
 use crate::{tf, tn};
 
 /// The file: texts of the program with a wording, and a language with three plurals.
@@ -35,7 +35,7 @@ const LINE: (&str, &str, &str) = ("zz", "Zzlang", FILE);
 fn a_language_is_a_file_and_a_line() {
     let language = Lang::of(Box::leak(Box::new(Language::new(LINE.0, LINE.1, LINE.2))));
     set_language_here(language);
-    assert_eq!(crate::base::i18n::language().name(), "Zzlang");
+    assert_eq!(crate::i18n::language().name(), "Zzlang");
     assert_eq!(tr("Save"), "Vasi");
     assert_eq!(tr("Open"), "Open", "a wording in doubt isn't used");
     assert_eq!(tr("Cancel"), "Cancel", "no wording: English");

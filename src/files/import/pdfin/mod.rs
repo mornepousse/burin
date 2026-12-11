@@ -43,7 +43,7 @@ pub fn read(bytes: &[u8], per_inch: f64) -> Result<Drawing, String> {
     let ps = if bytes.starts_with(&[0xC5, 0xD0, 0xD3, 0xC6]) && bytes.len() > 12 {
         let at = u32::from_le_bytes(bytes[4..8].try_into().unwrap_or([0; 4])) as usize;
         let len = u32::from_le_bytes(bytes[8..12].try_into().unwrap_or([0; 4])) as usize;
-        bytes.get(at..at.saturating_add(len)).ok_or_else(|| crate::base::i18n::tr("This EPS file is cut short.").to_string())?
+        bytes.get(at..at.saturating_add(len)).ok_or_else(|| burin_base::i18n::tr("This EPS file is cut short.").to_string())?
     } else {
         // Files sent by a printer driver begin with an end-of-job mark.
         &bytes[bytes.iter().take_while(|b| **b == 4 || b.is_ascii_whitespace()).count()..]
@@ -53,7 +53,7 @@ pub fn read(bytes: &[u8], per_inch: f64) -> Result<Drawing, String> {
         painter.run(ps, true, &NoDocument);
         return Ok(Drawing { objects: dedupe(painter.objects), left_out: painter.left_out, said: Vec::new() });
     }
-    Err(crate::base::i18n::tr("This file is neither a PDF nor a PostScript drawing.").into())
+    Err(burin_base::i18n::tr("This file is neither a PDF nor a PostScript drawing.").into())
 }
 
 fn find(hay: &[u8], needle: &[u8], from: usize) -> Option<usize> {

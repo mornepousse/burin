@@ -15,7 +15,7 @@ pub enum HeightFault {
 impl HeightFault {
     /// What to tell the person.
     pub fn text(self) -> &'static str {
-        crate::base::i18n::tr(match self {
+        burin_base::i18n::tr(match self {
             HeightFault::Impossible => "The clearance height or the home position has an impossible number: the file may be damaged.",
             HeightFault::ClearanceInMaterial => "The clearance height is at or below the top of the material.",
             HeightFault::HomeBelowClearance => {

@@ -19,11 +19,9 @@ pub fn language() -> Lang {
     OF_THIS_THREAD.with(Cell::get).unwrap_or_else(|| Lang::all().nth(OF_THE_PROGRAM.load(Ordering::Relaxed)).unwrap_or_else(Lang::english))
 }
 
-/// The language of the whole program (in this crate's own tests, of the test's thread only).
+/// The language of the whole program. Never in a test: they run side by side (`set_language_here`).
 pub fn set_language(lang: Lang) {
-    if cfg!(test) {
-        set_language_here(lang);
-    } else if let Some(place) = Lang::all().position(|l| l == lang) {
+    if let Some(place) = Lang::all().position(|l| l == lang) {
         OF_THE_PROGRAM.store(place, Ordering::Relaxed);
     }
 }

@@ -2,8 +2,8 @@
 //! the real wood say.
 
 use super::{own_bytes, Image};
-use crate::base::i18n::tr;
 use crate::project::{Job, MATERIALS};
+use burin_base::i18n::tr;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 

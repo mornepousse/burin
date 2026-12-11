@@ -39,9 +39,9 @@ impl Field {
         let mut d = vec![0f32; nx * ny];
         // One core is left for the window, so it stays alive on a modest computer. Each worker
         // takes whole blocks of rows.
-        let threads = crate::base::platform::threads(true);
+        let threads = burin_base::platform::threads(true);
         let rows_per = ny.div_ceil(FIELD_BLOCK).div_ceil(threads).max(1) * FIELD_BLOCK;
-        crate::base::platform::scope(|s| {
+        burin_base::platform::scope(|s| {
             for (ci, chunk) in d.chunks_mut(nx * rows_per).enumerate() {
                 let segs = &segs;
                 s.spawn(move || {

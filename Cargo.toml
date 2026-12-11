@@ -1,10 +1,36 @@
-[package]
-name = "burin"
+[workspace]
+members = ["crates/*"]
+# What a plain `cargo build`, `cargo test` or `cargo clippy` is about: everything.
+default-members = [".", "crates/*"]
+
+# What every crate says of itself. The version is written here only.
+[workspace.package]
 version = "0.16.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 
+[package]
+name = "burin"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# The crates of Burin, and what several of them use.
+[workspace.dependencies]
+burin-base = { path = "crates/burin-base" }
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = "1"
+# The same clock on a computer and in a web browser, where the standard one doesn't work.
+web-time = "1"
+rfd = { version = "0.17", default-features = false, features = ["xdg-portal", "wayland", "pollster"] }
+# Must be the version of the wasm-bindgen program that finishes the build.
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+web-sys = { version = "0.3", features = ["Window", "Document", "Element", "DomTokenList", "HtmlCanvasElement", "HtmlElement", "HtmlAnchorElement", "HtmlInputElement", "FileList", "File", "Blob", "BlobPropertyBag", "Url", "Navigator", "Storage", "Location", "Node"] }
+
 [dependencies]
+burin-base.workspace = true
 eframe = { version = "0.37", features = ["glow"] }
 egui = "0.37"
 ab_glyph = "0.2"
@@ -13,14 +39,12 @@ ttf-parser = { version = "0.25", default-features = false, features = ["std", "o
 epaint_default_fonts = "0.37"
 png = "0.18"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp", "webp"] }
-serde = { version = "1", features = ["derive", "rc"] }
-serde_json = "1"
+serde.workspace = true
+serde_json.workspace = true
 roxmltree = "0.21"
 i_overlay = "9.1.0"
 # Cutting flat faces with holes into triangles, for the carved pieces' STL, keeping every edge.
 spade = "2"
-# The same clock on a computer and in a web browser, where the standard one doesn't work.
-web-time = "1"
 # Unpacking the compressed pages of PDF and Illustrator files, for importing their drawings.
 miniz_oxide = "0.8"
 # The squares of QR codes and of Data Matrix codes.
@@ -30,15 +54,13 @@ datamatrix = "0.3"
 anyd = { version = "=0.3.1", default-features = false, features = ["alloc", "encode", "pdf417", "aztec", "microqr", "rmqr", "maxicode", "hanxin", "dotcode", "datamatrix", "ean", "code128", "databar", "code93", "code39", "codabar", "code11", "msi", "twoof5", "telepen", "pharmacode", "postal"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-rfd = { version = "0.17", default-features = false, features = ["xdg-portal", "wayland", "pollster"] }
+rfd.workspace = true
 
 # The web version: the same program, drawn in a browser page.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-# Must be the version of the wasm-bindgen program that finishes the build.
-wasm-bindgen = "0.2"
-wasm-bindgen-futures = "0.4"
-js-sys = "0.3"
-web-sys = { version = "0.3", features = ["Window", "Document", "Element", "DomTokenList", "HtmlCanvasElement", "HtmlElement", "HtmlAnchorElement", "HtmlInputElement", "FileList", "File", "Blob", "BlobPropertyBag", "Url", "Navigator", "Storage", "Location", "Node"] }
+wasm-bindgen.workspace = true
+wasm-bindgen-futures.workspace = true
+web-sys.workspace = true
 
 [dev-dependencies]
 egui_kittest = "0.37"
@@ -48,8 +70,11 @@ rqrr = { version = "0.11", default-features = false }
 [build-dependencies]
 winresource = "0.1"
 
+[lints]
+workspace = true
+
 # Warnings the compiler leaves off unless asked, beside those it always gives.
-[lints.rust]
+[workspace.lints.rust]
 redundant_lifetimes = "warn"
 unused_import_braces = "warn"
 unused_lifetimes = "warn"

@@ -62,7 +62,7 @@ impl Speller {
             out.words.entry(word.replace('’', "'")).or_default().extend(taken);
         }
         if out.words.len() < 2 {
-            return Err(crate::base::i18n::tr("There are no words in this dictionary.").to_string());
+            return Err(crate::i18n::tr("There are no words in this dictionary.").to_string());
         }
         Ok(out)
     }

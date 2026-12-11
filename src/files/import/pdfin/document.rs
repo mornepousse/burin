@@ -5,7 +5,7 @@ use super::objects::*;
 use super::painter::{Document, Found, Painter};
 use super::streams::stream_data;
 use super::{dedupe, find, Drawing};
-use crate::base::i18n::tr;
+use burin_base::i18n::tr;
 use std::collections::{HashMap, HashSet};
 
 /// How far up the tree of pages what a page doesn't say itself is looked for.

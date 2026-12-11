@@ -49,7 +49,7 @@ pub(super) fn read_tool(d: &[u8]) -> Option<SavedTool> {
             let at = i + 21;
             // The byte before the diameter gives the tool's units: 1 millimetres, 0 inches (an
             // inch tool keeps its sizes, rates and tip in inches; the person's flat V-Carve test).
-            let k = if d[i + 20] == 0 { crate::base::formula::MM_PER_INCH } else { 1.0 };
+            let k = if d[i + 20] == 0 { burin_base::formula::MM_PER_INCH } else { 1.0 };
             let (dia, pass, step, feed, plunge) =
                 (f64_at(d, at)? * k, f64_at(d, at + 8)? * k, f64_at(d, at + 16)? * k, f64_at(d, at + 24)? * k, f64_at(d, at + 32)? * k);
             let number = u32_at(d, at + 40)?;

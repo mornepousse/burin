@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 /// The dictionaries of this computer: each one's name and its list of words.
 pub fn installed() -> Vec<(String, PathBuf)> {
-    if crate::base::platform::WEB {
+    if crate::platform::WEB {
         return Vec::new();
     }
     let var = |name: &str| std::env::var_os(name).map(PathBuf::from);

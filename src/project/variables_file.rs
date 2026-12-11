@@ -1,7 +1,7 @@
 //! The file variables are exported to and imported from.
 
-use crate::base::formula::{self};
-use crate::base::i18n::tr;
+use burin_base::formula::{self};
+use burin_base::i18n::tr;
 
 /// The extension for a file of document variables.
 pub const DOCVARS_EXTENSION: &str = "DocVars";

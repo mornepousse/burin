@@ -229,7 +229,7 @@ impl Default for Doc {
             import_sizes: Default::default(),
             notes: String::new(),
             variables: Variables::default(),
-            layers: vec![Layer::named(crate::base::i18n::tr("Layer 1"))],
+            layers: vec![Layer::named(burin_base::i18n::tr("Layer 1"))],
             active_layer: 0,
             components: Vec::new(),
             levels: Vec::new(),

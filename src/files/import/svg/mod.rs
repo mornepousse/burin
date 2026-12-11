@@ -32,7 +32,7 @@ pub fn read(text: &str, per_inch: f64) -> Result<SvgDrawing, String> {
     let doc = roxmltree::Document::parse_with_options(text, options).map_err(|e| tf!("This SVG file can't be read: {e}"))?;
     let root = doc.root_element();
     if root.tag_name().name() != "svg" {
-        return Err(crate::base::i18n::tr("This file is not an SVG drawing.").into());
+        return Err(burin_base::i18n::tr("This file is not an SVG drawing.").into());
     }
     let dots = dots_per_inch(text, root);
     let k = per_inch / dots;

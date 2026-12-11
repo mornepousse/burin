@@ -124,25 +124,25 @@ pub fn generate(op: &Op, machine: Machine, job: &JobSize, model: Option<&Grid>) 
 /// Says why not when the toolpath's numbers, its heights, its tool's or its stepover and tabs can't be cut with.
 fn refuse_bad_numbers(op: &Op, machine: &Machine) -> Result<(), String> {
     if !op.paths.iter().all(|p| crate::geometry::geom::sane(&p.pts)) || !op.sane_settings() {
-        return Err(crate::base::i18n::tr("This toolpath has impossible numbers: the file may be damaged.").into());
+        return Err(burin_base::i18n::tr("This toolpath has impossible numbers: the file may be damaged.").into());
     }
     if let Some(fault) = machine.height_faults().first() {
         return Err(fault.text().into());
     }
     if op.tool.dia <= 0.0 {
-        return Err(crate::base::i18n::tr("The tool's diameter must be more than zero.").into());
+        return Err(burin_base::i18n::tr("The tool's diameter must be more than zero.").into());
     }
     if op.tool.feed <= 0.0 || op.tool.plunge <= 0.0 {
-        return Err(crate::base::i18n::tr("The tool's feed and plunge rates must be more than zero.").into());
+        return Err(burin_base::i18n::tr("The tool's feed and plunge rates must be more than zero.").into());
     }
     if op.tool.rpm < 0.0 {
-        return Err(crate::base::i18n::tr("The tool's spindle speed can't be below zero.").into());
+        return Err(burin_base::i18n::tr("The tool's spindle speed can't be below zero.").into());
     }
     if op.kind == OpKind::Pocket && (step_of(op) <= 0.0 || step_of(op) > op.tool.dia) {
-        return Err(crate::base::i18n::tr("The stepover must be more than zero and no more than the tool's diameter.").into());
+        return Err(burin_base::i18n::tr("The stepover must be more than zero and no more than the tool's diameter.").into());
     }
     if op.kind == OpKind::Profile && op.tabs && op.tab_length <= 0.0 {
-        return Err(crate::base::i18n::tr("The tabs need a length of more than zero.").into());
+        return Err(burin_base::i18n::tr("The tabs need a length of more than zero.").into());
     }
     Ok(())
 }
@@ -151,17 +151,17 @@ fn refuse_bad_numbers(op: &Op, machine: &Machine) -> Result<(), String> {
 fn refuse_bad_selection(op: &Op, model: Option<&Grid>) -> Result<(), String> {
     if op.kind.uses_model() {
         if model.is_none() {
-            return Err(crate::base::i18n::tr("Create a 3D shape on the Modeling tab first.").into());
+            return Err(burin_base::i18n::tr("Create a 3D shape on the Modeling tab first.").into());
         }
     } else if op.paths.is_empty() && !matches!(op.kind, OpKind::Texture | OpKind::Photo) {
-        return Err(crate::base::i18n::tr("Select the shapes to cut in the 2D view first.").into());
+        return Err(burin_base::i18n::tr("Select the shapes to cut in the 2D view first.").into());
     }
     let needs_closed = matches!(op.kind, OpKind::Pocket | OpKind::VCarve | OpKind::Prism);
     if needs_closed && !op.paths.iter().any(|p| p.closed) {
-        return Err(crate::base::i18n::tr("This cut needs closed shapes. The selection only has open lines.").into());
+        return Err(burin_base::i18n::tr("This cut needs closed shapes. The selection only has open lines.").into());
     }
     if op.kind == OpKind::Moulding && op.paths.len() < 2 {
-        return Err(crate::base::i18n::tr("Select the drive rail first, then the profile shape last.").into());
+        return Err(burin_base::i18n::tr("Select the drive rail first, then the profile shape last.").into());
     }
     Ok(())
 }
@@ -170,20 +170,20 @@ fn refuse_bad_selection(op: &Op, model: Option<&Grid>) -> Result<(), String> {
 fn refuse_bad_kind_settings(op: &Op) -> Result<(), String> {
     if op.kind == OpKind::Chamfer {
         if !matches!(op.tool.kind, ToolKind::VBit | ToolKind::Engraving) {
-            return Err(crate::base::i18n::tr("A chamfer is cut with a V-bit. Select one for this toolpath.").into());
+            return Err(burin_base::i18n::tr("A chamfer is cut with a V-bit. Select one for this toolpath.").into());
         }
         if op.chamfer_width <= 0.0 {
-            return Err(crate::base::i18n::tr("The chamfer needs a width above zero.").into());
+            return Err(burin_base::i18n::tr("The chamfer needs a width above zero.").into());
         }
         if op.chamfer_width > op.tool.dia / 2.0 {
             return Err(tf!("This V-bit can cut a chamfer {} wide at most.", trim(op.tool.dia / 2.0)));
         }
     }
     if op.kind == OpKind::Flute && op.cut_depth <= op.start_depth {
-        return Err(crate::base::i18n::tr("The flute depth must be deeper than the start depth.").into());
+        return Err(burin_base::i18n::tr("The flute depth must be deeper than the start depth.").into());
     }
     if op.kind == OpKind::Drill && op.cut_depth <= op.start_depth {
-        return Err(crate::base::i18n::tr("Cut depth must be deeper than start depth.").into());
+        return Err(burin_base::i18n::tr("Cut depth must be deeper than start depth.").into());
     }
     Ok(())
 }

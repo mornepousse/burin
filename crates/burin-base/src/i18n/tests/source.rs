@@ -12,25 +12,35 @@ pub(super) enum Token {
 
 /// One file of code.
 pub(super) struct Source {
-    /// Where it is, from src/.
+    /// Where it is, from src/ for the program, from crates/ and without its src/ for another crate:
+    /// `ui/help.rs`, `burin-base/formula/mod.rs`.
     pub(super) path: String,
     pub(super) tokens: Vec<Token>,
 }
 
-/// Every file of the program, without the tests and the languages themselves.
+/// Every file of the program and its crates, without the tests and the languages themselves.
 pub(super) fn sources() -> Vec<Source> {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    let mut files = Vec::new();
-    code_files(&root, &mut files);
+    let crates = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+    let program = crates.parent().unwrap().join("src");
+    let mut files = code_in(&program, "");
+    for entry in std::fs::read_dir(crates).unwrap() {
+        let folder = entry.unwrap();
+        files.extend(code_in(&folder.path().join("src"), &format!("{}/", folder.file_name().to_string_lossy())));
+    }
     files
-        .iter()
-        .map(|file| {
-            let path = file.strip_prefix(&root).unwrap().to_string_lossy().replace('\\', "/");
-            (path, file)
-        })
-        .filter(|(path, _)| !path.starts_with("base/i18n/") && !path.contains("tests") && !path.contains("monkey"))
+        .into_iter()
+        .filter(|(path, _)| !path.starts_with("burin-base/i18n/") && !path.contains("tests") && !path.contains("monkey"))
         .map(|(path, file)| Source { path, tokens: without_tests(tokens(&std::fs::read_to_string(file).unwrap())) })
         .collect()
+}
+
+/// The code of one crate: each file, and its name from the crate's src/ after `before`.
+fn code_in(root: &Path, before: &str) -> Vec<(String, PathBuf)> {
+    let mut files = Vec::new();
+    code_files(root, &mut files);
+    assert!(!files.is_empty(), "no code in {}", root.display());
+    let name = |file: &Path| format!("{before}{}", file.strip_prefix(root).unwrap().to_string_lossy().replace('\\', "/"));
+    files.into_iter().map(|file| (name(&file), file)).collect()
 }
 
 fn code_files(folder: &Path, files: &mut Vec<PathBuf>) {

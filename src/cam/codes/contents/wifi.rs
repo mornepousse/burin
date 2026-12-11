@@ -1,7 +1,7 @@
 //! A Wi-Fi network to join.
 
 use super::{escaped, ContentError};
-use crate::base::formula::has_marks;
+use burin_base::formula::has_marks;
 
 /// What must not be written as it is.
 const SIGNS: &str = "\\;,:\"";

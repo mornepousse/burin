@@ -6,10 +6,10 @@
 
 use super::codes::{make_one_size, wrong_code};
 use super::copy_data::{CopyData, DataLine};
-use crate::base::formula::{filled, has_marks, placeholders, read_data, Context, Variable, DATA_MARK};
-use crate::base::i18n::tr;
 use crate::project::constraints::{add_rules_for, Constraint};
 use crate::project::{Doc, Vector};
+use burin_base::formula::{filled, has_marks, placeholders, read_data, Context, Variable, DATA_MARK};
+use burin_base::i18n::tr;
 
 /// The copies asked for.
 #[derive(Clone, Debug)]
@@ -313,7 +313,7 @@ fn numbered(doc: &mut Doc, made: Vec<Vector>, chosen: &[Vector], contexts: &[Con
             let mut copy = r.clone();
             copy.items = r.items.iter().map(|e| e.on_vector(map[&e.vector()])).collect();
             if !r.formula.trim().is_empty() {
-                let shown = crate::base::formula::evaluate(&r.formula, context)
+                let shown = burin_base::formula::evaluate(&r.formula, context)
                     .map_err(|e| tf!("{} ({}): {}", r.kind.name(), r.formula, e.text()))?;
                 // An angle typed as seen at its corner, counted as the rule counts it.
                 copy.value = r.rule_value(doc, shown);

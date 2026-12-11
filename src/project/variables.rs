@@ -1,9 +1,9 @@
 //! The variables of a project: what sums can use, and what follows when their values change.
 
 use super::list::works_as_a_list;
-use crate::base::formula::{self, Variable};
 use crate::geometry::geom;
 use crate::project::{Job, Units};
+use burin_base::formula::{self, Variable};
 use serde::{Deserialize, Serialize};
 
 /// The variables sums can use, by `{name}`.

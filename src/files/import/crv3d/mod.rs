@@ -53,11 +53,11 @@ const EMPTY_MODEL: usize = 20_000;
 
 /// Reads what it can from a project file. An error says why nothing could be read.
 pub fn read(bytes: &[u8]) -> Result<Project, String> {
-    let file = Compound::open(bytes).ok_or(crate::base::i18n::tr("This is not a project file this program can read."))?;
-    let size = file.stream("VectorData", "MaterialSize").ok_or(crate::base::i18n::tr("This project has no material size."))?;
+    let file = Compound::open(bytes).ok_or(burin_base::i18n::tr("This is not a project file this program can read."))?;
+    let size = file.stream("VectorData", "MaterialSize").ok_or(burin_base::i18n::tr("This project has no material size."))?;
     let d = file
         .stream("VectorData", "2dDataV2")
-        .ok_or(crate::base::i18n::tr("This project is in a version this program can't read: it has no drawing where expected."))?;
+        .ok_or(burin_base::i18n::tr("This project is in a version this program can't read: it has no drawing where expected."))?;
     let material = read_material(&size)?;
     // The document's own data: its notes and guide lines. Older files may not have it.
     let document = file.stream("VectorData", "DocumentData").unwrap_or_default();

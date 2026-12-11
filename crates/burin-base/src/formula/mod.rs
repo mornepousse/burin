@@ -33,7 +33,7 @@ mod table;
 /// What the letter `p` stands for in a sum: pi, rounded to seven places.
 const PI_TEXT: &str = "3.1415927";
 /// Millimetres in an inch; also what the letter `m` stands for in a sum.
-pub(crate) const MM_PER_INCH: f64 = 25.4;
+pub const MM_PER_INCH: f64 = 25.4;
 /// What the letter `i` stands for in a sum: inches in a millimetre, rounded to five places.
 const INCH_PER_MM: f64 = 0.03937;
 
@@ -55,7 +55,7 @@ pub fn valid_name(name: &str) -> bool {
 }
 
 /// Whether a sum uses this variable.
-pub(crate) fn uses(text: &str, name: &str) -> bool {
+pub fn uses(text: &str, name: &str) -> bool {
     text.contains(&format!("{{{name}}}"))
 }
 

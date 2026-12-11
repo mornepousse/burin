@@ -10,7 +10,7 @@ use super::*;
 
 #[test]
 fn what_was_filled_in_goes_to_the_right_blanks() {
-    set_language(Lang::from_code("fr").unwrap());
+    set_language_here(Lang::from_code("fr").unwrap());
     assert_eq!(fill("Could not read {}: {e}", "Could not read a.svg: gone".into()), "Impossible de lire a.svg : gone");
     assert_eq!(
         fill("Some sheets weren't saved:\n\n{}", "Some sheets weren't saved:\n\nb.nc".into()),
@@ -26,14 +26,14 @@ fn what_was_filled_in_goes_to_the_right_blanks() {
     );
     assert_eq!(tr("Save"), "Enregistrer");
     assert_eq!(tr("Nothing like this is in the table"), "Nothing like this is in the table");
-    set_language(Lang::english());
+    set_language_here(Lang::english());
     assert_eq!(fill("Could not read {}: {e}", "Could not read a.svg: gone".into()), "Could not read a.svg: gone");
     assert_eq!(tr("Save"), "Save");
 }
 
 #[test]
 fn text_that_doesnt_fit_its_template_comes_through_as_it_is() {
-    set_language(Lang::from_code("fr").unwrap());
+    set_language_here(Lang::from_code("fr").unwrap());
     assert_eq!(fill("Could not read {}: {e}", "something else".into()), "something else");
 }
 

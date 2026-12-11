@@ -57,17 +57,17 @@ impl Vector {
     /// What kind of shape it is, in a word.
     pub fn kind_name(&self) -> &'static str {
         match self.prim.kind() {
-            Prim::Circle { .. } => crate::base::i18n::tr("Circle"),
-            Prim::Ellipse { .. } => crate::base::i18n::tr("Ellipse"),
-            Prim::Rect { .. } => crate::base::i18n::tr("Rectangle"),
-            Prim::Polygon { .. } => crate::base::i18n::tr("Polygon"),
-            Prim::Star { .. } => crate::base::i18n::tr("Star"),
-            Prim::Arc { .. } => crate::base::i18n::tr("Arc"),
-            Prim::Text { .. } => crate::base::i18n::tr("Text"),
+            Prim::Circle { .. } => burin_base::i18n::tr("Circle"),
+            Prim::Ellipse { .. } => burin_base::i18n::tr("Ellipse"),
+            Prim::Rect { .. } => burin_base::i18n::tr("Rectangle"),
+            Prim::Polygon { .. } => burin_base::i18n::tr("Polygon"),
+            Prim::Star { .. } => burin_base::i18n::tr("Star"),
+            Prim::Arc { .. } => burin_base::i18n::tr("Arc"),
+            Prim::Text { .. } => burin_base::i18n::tr("Text"),
             Prim::Code { code, .. } => code.kind.name(),
-            Prim::Bezier { .. } => crate::base::i18n::tr("Curve"),
-            _ if self.paths.first().is_some_and(|p| p.closed) => crate::base::i18n::tr("Shape"),
-            _ => crate::base::i18n::tr("Line"),
+            Prim::Bezier { .. } => burin_base::i18n::tr("Curve"),
+            _ if self.paths.first().is_some_and(|p| p.closed) => burin_base::i18n::tr("Shape"),
+            _ => burin_base::i18n::tr("Line"),
         }
     }
 

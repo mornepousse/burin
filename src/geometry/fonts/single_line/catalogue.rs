@@ -31,7 +31,7 @@ impl SingleLineKind {
 
     /// The kind's name in the list of fonts.
     pub fn title(self) -> &'static str {
-        crate::base::i18n::tr(match self {
+        burin_base::i18n::tr(match self {
             SingleLineKind::Plain => "Plain",
             SingleLineKind::Technical => "Technical",
             SingleLineKind::Serif => "With serifs",

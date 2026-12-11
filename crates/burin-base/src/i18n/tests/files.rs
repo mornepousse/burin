@@ -1,10 +1,10 @@
 //! The languages' files are as they should be.
 
 use super::*;
-use crate::base::i18n::list::LANGUAGES;
-use crate::base::i18n::po::{self, Entry};
-use crate::base::i18n::template::pieces;
-use crate::base::i18n::wordings::Wordings;
+use crate::i18n::list::LANGUAGES;
+use crate::i18n::po::{self, Entry};
+use crate::i18n::template::pieces;
+use crate::i18n::wordings::Wordings;
 use std::collections::HashSet;
 
 /// Every language's file, read, with its name.
@@ -34,17 +34,14 @@ fn edges(text: &str) -> [&str; 2] {
 fn every_file_is_read_whole() {
     for (language, file) in files() {
         assert_eq!(file.faults, [], "{language}: line and fault");
-        assert!(
-            file.header("Plural-Forms").and_then(crate::base::i18n::plural::PluralRule::read).is_some(),
-            "{language}: no rule for plurals"
-        );
+        assert!(file.header("Plural-Forms").and_then(crate::i18n::plural::PluralRule::read).is_some(), "{language}: no rule for plurals");
     }
 }
 
 #[test]
 fn every_entry_has_its_wordings() {
     for (language, file) in files() {
-        let plurals = file.header("Plural-Forms").and_then(crate::base::i18n::plural::PluralRule::read).unwrap().plurals();
+        let plurals = file.header("Plural-Forms").and_then(crate::i18n::plural::PluralRule::read).unwrap().plurals();
         for entry in file.entries {
             assert!(entry.is_ready(), "{language}: no wording, or one in doubt: {}", entry.english);
             let wanted = if entry.several.is_some() { plurals } else { 1 };

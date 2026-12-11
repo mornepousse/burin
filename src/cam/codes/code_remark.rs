@@ -1,7 +1,7 @@
 //! `CodeRemark`: what is worth knowing about a code before it is cut.
 
 use super::{Code, CodeKind};
-use crate::base::i18n::tr;
+use burin_base::i18n::tr;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CodeRemark {

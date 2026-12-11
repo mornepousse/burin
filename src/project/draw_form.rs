@@ -88,7 +88,7 @@ impl DrawForm {
             start: 0.0,
             sweep: 180.0,
             turns: 3.0,
-            text: crate::base::i18n::tr("Text").into(),
+            text: burin_base::i18n::tr("Text").into(),
             text_height: size * 0.1,
             text_style: crate::geometry::fonts::TextStyle { kerning: true, ..Default::default() },
             code_tool: None,

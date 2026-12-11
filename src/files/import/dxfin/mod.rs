@@ -39,7 +39,7 @@ pub struct Drawing {
 /// either (`geom::arc_sag`).
 pub fn read(bytes: &[u8], metric: bool) -> Result<Drawing, String> {
     if bytes.starts_with(b"AC10") {
-        return Err(crate::base::i18n::tr("This is a DWG file, which Burin can't read: save the drawing as DXF instead.").into());
+        return Err(burin_base::i18n::tr("This is a DWG file, which Burin can't read: save the drawing as DXF instead.").into());
     }
     let text = pairs::as_text(bytes);
     let sections = Sections::of(&pairs::of(&text));

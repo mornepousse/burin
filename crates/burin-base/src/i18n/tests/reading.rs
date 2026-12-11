@@ -1,8 +1,8 @@
 //! Reading a language's file, in order or not.
 
-use crate::base::i18n::plural::PluralRule;
-use crate::base::i18n::po;
-use crate::base::i18n::wordings::{in_context, Wordings};
+use crate::i18n::plural::PluralRule;
+use crate::i18n::po;
+use crate::i18n::wordings::{in_context, Wordings};
 
 #[test]
 fn a_text_over_several_lines_is_one() {

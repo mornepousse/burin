@@ -38,7 +38,7 @@ A wording left empty shows in English, and one that is badly written never stops
 3. Replace the wordings. The comments that start with `#.` say which part of the program the texts
    under them are from. The words of the trade listed at the top are worth choosing first: they
    come back everywhere.
-4. Add one line to [src/base/i18n/list.rs](../src/base/i18n/list.rs), under the French one: the two letters,
+4. Add one line to [crates/burin-base/src/i18n/list.rs](../crates/burin-base/src/i18n/list.rs), under the French one: the two letters,
    the language's own name for itself, and the file. Burin then offers it in its preferences, and
    takes it by itself on a computer in that language.
 

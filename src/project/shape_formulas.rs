@@ -1,10 +1,10 @@
 //! `ShapeFormulas`: the shapes whose sizes were typed as sums of variables, redrawn when a variable changes.
 
 use super::{Datum, DrawForm, DrawKind, Prim, Vector};
-use crate::base::formula::{self};
-use crate::base::i18n::tr;
 use crate::project::shapes::Shapes;
 use crate::project::Job;
+use burin_base::formula::{self};
+use burin_base::i18n::tr;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 

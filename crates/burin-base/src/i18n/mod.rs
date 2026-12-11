@@ -21,7 +21,7 @@ pub use lang::Lang;
 #[macro_export]
 macro_rules! tf {
     ($template:literal $($rest:tt)*) => {
-        $crate::base::i18n::fill($template, format!($template $($rest)*))
+        $crate::i18n::fill($template, format!($template $($rest)*))
     };
 }
 
@@ -31,8 +31,8 @@ macro_rules! tf {
 macro_rules! tn {
     ($number:expr, $one:literal, $several:literal $($rest:tt)*) => {
         match $number as u64 {
-            1 => $crate::base::i18n::fill_counted(1, $one, $one, format!($one $($rest)*)),
-            number => $crate::base::i18n::fill_counted(number, $one, $several, format!($several $($rest)*)),
+            1 => $crate::i18n::fill_counted(1, $one, $one, format!($one $($rest)*)),
+            number => $crate::i18n::fill_counted(number, $one, $several, format!($several $($rest)*)),
         }
     };
 }

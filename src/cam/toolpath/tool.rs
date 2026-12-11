@@ -49,7 +49,7 @@ pub struct Tool {
 
 impl Tool {
     pub fn label(&self) -> String {
-        let unit = if self.metric { "mm" } else { crate::base::i18n::tr("inch") };
+        let unit = if self.metric { "mm" } else { burin_base::i18n::tr("inch") };
         let kind = self.kind.name();
         match self.kind {
             ToolKind::VBit | ToolKind::Engraving => format!("{kind} ({:.0} deg {} {unit})", self.angle, trim(self.dia)),
@@ -63,7 +63,7 @@ impl Tool {
         if self.name_format.trim().is_empty() {
             return None;
         }
-        let unit = if self.metric { "mm" } else { crate::base::i18n::tr("inch") };
+        let unit = if self.metric { "mm" } else { burin_base::i18n::tr("inch") };
         let own: Vec<(String, String)> = self
             .name_values
             .lines()
@@ -82,7 +82,7 @@ impl Tool {
                 other => own.iter().find(|(k, _)| k == other)?.1.clone(),
             })
         };
-        Some(crate::base::formula::filled(&self.name_format, "{", "}", &value).trim().to_string())
+        Some(burin_base::formula::filled(&self.name_format, "{", "}", &value).trim().to_string())
     }
 
     /// Whether two tools are the same cutter: kind, diameter, angle and units. Every place that
@@ -117,11 +117,11 @@ impl Tool {
 impl ToolKind {
     pub fn name(self) -> &'static str {
         match self {
-            ToolKind::EndMill => crate::base::i18n::tr("End Mill"),
-            ToolKind::BallNose => crate::base::i18n::tr("Ball Nose"),
-            ToolKind::VBit => crate::base::i18n::tr("V-Bit"),
-            ToolKind::Drill => crate::base::i18n::tr_in("tool", "Drill"),
-            ToolKind::Engraving => crate::base::i18n::tr("Engraving"),
+            ToolKind::EndMill => burin_base::i18n::tr("End Mill"),
+            ToolKind::BallNose => burin_base::i18n::tr("Ball Nose"),
+            ToolKind::VBit => burin_base::i18n::tr("V-Bit"),
+            ToolKind::Drill => burin_base::i18n::tr_in("tool", "Drill"),
+            ToolKind::Engraving => burin_base::i18n::tr("Engraving"),
         }
     }
 }
