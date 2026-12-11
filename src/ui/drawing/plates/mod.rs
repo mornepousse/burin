@@ -19,7 +19,7 @@ impl App {
             self.work.notices.status = tr("Select the design of one plate first.").into();
             return;
         }
-        self.plates = Some(PlatesForm::new(self.chosen_vectors()));
+        self.shape_windows.plates = Some(PlatesForm::new(self.chosen_vectors()));
     }
 
     /// Lays the plates out and fills their texts, or says why it can't.

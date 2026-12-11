@@ -265,7 +265,7 @@ impl App {
 
     /// What the Smooth Shapes window would make, over the shapes, before it's applied.
     pub(super) fn paint_curve_fit_preview(&self, painter: &egui::Painter) {
-        if let Some(preview) = self.curve_fit.preview.as_ref().filter(|_| self.curve_fit.open) {
+        if let Some(preview) = self.shape_windows.curve_fit.preview.as_ref().filter(|_| self.shape_windows.curve_fit.open) {
             let pink = Color32::from_rgb(220, 0, 200);
             let ink = Stroke::new(1.4, pink);
             for p in preview.result.shapes.iter().flat_map(|s| &s.1.paths) {

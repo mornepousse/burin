@@ -19,12 +19,12 @@ impl App {
     /// Opens the window, on the drawing.
     pub(crate) fn open_curve_fit(&mut self) {
         self.show_drawing();
-        self.curve_fit.open = true;
+        self.shape_windows.curve_fit.open = true;
     }
 
     pub(crate) fn curve_fit_window(&mut self, ctx: &egui::Context) {
-        if !self.curve_fit.open {
-            self.curve_fit.preview = None;
+        if !self.shape_windows.curve_fit.open {
+            self.shape_windows.curve_fit.preview = None;
             return;
         }
         self.refresh_smoothing();
@@ -40,7 +40,7 @@ impl App {
         if apply {
             self.apply_smoothing();
         }
-        self.curve_fit.open = open;
+        self.shape_windows.curve_fit.open = open;
     }
 
     /// What to make, how far it may pass from the shape, the corners kept, and what becomes of the shapes.
@@ -58,43 +58,43 @@ impl App {
             ui.horizontal(|ui| {
                 let (r, _) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
                 crate::ui::icons::paint(ui.painter(), r, icon, true);
-                ui.radio_value(&mut self.curve_fit.kind, kind, label);
+                ui.radio_value(&mut self.shape_windows.curve_fit.kind, kind, label);
             });
         }
         let metric = self.work.doc.job.units == Units::Mm;
         ui.horizontal(|ui| {
             ui.label(tr("Allowed distance"))
                 .on_hover_text(tr("How far from the points of the shape the result may pass. Larger smooths more."));
-            let mut shown = self.curve_fit.tolerance(metric);
+            let mut shown = self.shape_windows.curve_fit.tolerance(metric);
             if crate::ui::number(ui, &mut shown, 60.0) {
-                self.curve_fit.set_tolerance(shown, metric);
+                self.shape_windows.curve_fit.set_tolerance(shown, metric);
             }
             ui.label(self.work.doc.job.unit());
         });
-        ui.checkbox(&mut self.curve_fit.corners, tr("Keep sharp corners"));
-        ui.add_enabled_ui(self.curve_fit.corners, |ui| {
+        ui.checkbox(&mut self.shape_windows.curve_fit.corners, tr("Keep sharp corners"));
+        ui.add_enabled_ui(self.shape_windows.curve_fit.corners, |ui| {
             ui.horizontal(|ui| {
                 ui.label(tr("Turning more than"));
-                if crate::ui::number(ui, &mut self.curve_fit.corner_angle, 46.0) {
-                    self.curve_fit.corner_angle = self.curve_fit.corner_angle.clamp(1.0, 179.0);
+                if crate::ui::number(ui, &mut self.shape_windows.curve_fit.corner_angle, 46.0) {
+                    self.shape_windows.curve_fit.corner_angle = self.shape_windows.curve_fit.corner_angle.clamp(1.0, 179.0);
                 }
                 ui.label(tr("degrees"));
             });
         });
-        ui.checkbox(&mut self.curve_fit.join, tr("First join the lines that touch"))
+        ui.checkbox(&mut self.shape_windows.curve_fit.join, tr("First join the lines that touch"))
             .on_hover_text(tr("A drawing often comes in as separate little lines, each a shape of its own."));
-        ui.checkbox(&mut self.curve_fit.replace, tr("Replace the selected shapes"));
+        ui.checkbox(&mut self.shape_windows.curve_fit.replace, tr("Replace the selected shapes"));
     }
 
     /// What it would come to, in words. Whether there is anything to do.
     fn smoothing_result(&self, ui: &mut egui::Ui) -> bool {
-        let Some(result) = self.curve_fit.preview.as_ref().map(|p| &p.result) else { return false };
+        let Some(result) = self.shape_windows.curve_fit.preview.as_ref().map(|p| &p.result) else { return false };
         let some = !result.shapes.is_empty();
         if some {
             ui.label(RichText::new(tf!("{} points before, {} now.", result.before, result.after)).strong());
             let far = crate::cam::toolpath::trim((result.gap * 1000.0).ceil() / 1000.0);
             ui.label(tf!("At most {} {} from the lines there were.", far, self.work.doc.job.unit()));
-            if result.gap > 1.1 * self.curve_fit.tolerance(self.work.doc.job.units == Units::Mm) {
+            if result.gap > 1.1 * self.shape_windows.curve_fit.tolerance(self.work.doc.job.units == Units::Mm) {
                 let why = tr("More than the allowed distance: between the points, a curve bulges out from the straight lines.");
                 ui.label(RichText::new(why).color(theme::MUTED()));
             }

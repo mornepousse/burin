@@ -40,18 +40,18 @@ pub(in crate::ui::states) fn code_wrong(app: &mut App) {
 pub(in crate::ui::states) fn code_contact(app: &mut App) {
     code_narrow(app);
     if let LeftForm::Draw(f) = &app.drawing.left {
-        app.codes.fill_in_contact(&f.code.text, "Anne", "Martin", "+33 6 12 34 56 78");
+        app.shape_windows.codes.fill_in_contact(&f.code.text, "Anne", "Martin", "+33 6 12 34 56 78");
     }
 }
 
 pub(in crate::ui::states) fn code_list(app: &mut App) {
     code(app);
-    app.codes.open_list("");
+    app.shape_windows.codes.open_list("");
 }
 
 pub(in crate::ui::states) fn code_search(app: &mut App) {
     code_narrow(app);
-    app.codes.open_list("colis");
+    app.shape_windows.codes.open_list("colis");
 }
 
 /// A code turned over, of a kind no reader could check, and too fine for its tool.
@@ -72,7 +72,7 @@ pub(in crate::ui::states) fn code_copies(app: &mut App) {
     // A document without a variable yet takes this one.
     let _ = app.set_variables(vec![crate::formula::Variable { name: "a".into(), value: 1.0 }]);
     app.open_var_copy();
-    if let Some(f) = &mut app.var_copy {
+    if let Some(f) = &mut app.shape_windows.var_copy {
         (f.copies.cols, f.copies.rows) = (4, 2);
         f.copies.steps = vec![("a".into(), 1.0)];
     }

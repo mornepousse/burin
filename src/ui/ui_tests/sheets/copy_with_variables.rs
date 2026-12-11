@@ -24,13 +24,13 @@ fn framed(words: &str) -> (Harness<'static, App>, u64, u64) {
 /// Makes the copies from the window: the variable `a` stepping by `step`, and this data.
 fn copies(h: &mut Harness<'static, App>, step: f64, data: &str) {
     h.state_mut().open_var_copy();
-    let f = h.state_mut().var_copy.as_mut().expect("the window opens");
+    let f = h.state_mut().shape_windows.var_copy.as_mut().expect("the window opens");
     (f.copies.rows, f.copies.cols, f.copies.dx, f.copies.dy, f.copies.use_offset) = (1, 3, 10.0, 0.0, true);
     f.copies.steps = vec![("a".into(), step)];
     f.copies.data = data.into();
     h.run();
     click(h, "Make the copies");
-    assert!(h.state().var_copy.is_none(), "{:?}", h.state().var_copy.as_ref().and_then(|f| f.problem.clone()));
+    assert!(h.state().shape_windows.var_copy.is_none(), "{:?}", h.state().shape_windows.var_copy.as_ref().and_then(|f| f.problem.clone()));
 }
 
 /// The texts on the sheet, in groups or not, as they are now.
@@ -190,7 +190,7 @@ fn the_window_says_why_copies_come_out_alike() {
     let (mut h, frame, text) = framed("{b} and {n}");
     h.state_mut().work.selection.shapes = vec![frame, text];
     h.state_mut().open_var_copy();
-    h.state_mut().var_copy.as_mut().unwrap().copies.data = "n\nX".into();
+    h.state_mut().shape_windows.var_copy.as_mut().unwrap().copies.data = "n\nX".into();
     h.run();
     assert!(h.query_by_label("The document has no variable called b: its place in the text stays as it is.").is_some());
     assert!(h.query_by_label("n is a column of the data: write ##n## in the text.").is_some());
@@ -208,7 +208,7 @@ fn plates_fill_a_text_in_a_group() {
     a.group_selected();
     a.turn_selected(90.0);
     a.open_plates();
-    let mut f = a.plates.take().unwrap();
+    let mut f = a.shape_windows.plates.take().unwrap();
     f.plates.data = "Anna\nBo".into();
     (f.plates.across, f.plates.down, f.plates.auto_count) = (2, 1, false);
     f.plates.texts[0].2 = crate::project::series::plates::Fill::Column(0);

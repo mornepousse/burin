@@ -22,7 +22,7 @@ fn job_with(kind: CodeKind, text: &str) -> App {
 /// The copy window's values: three across, the variable stepping by one, and this data.
 fn form(a: &mut App, data: &str) -> VarCopyForm {
     a.open_var_copy();
-    let mut f = a.var_copy.take().expect("the window opens");
+    let mut f = a.shape_windows.var_copy.take().expect("the window opens");
     (f.copies.rows, f.copies.cols, f.copies.dx, f.copies.dy, f.copies.use_offset) = (1, 3, 50.0, 0.0, true);
     f.copies.steps = vec![("a".into(), 1.0)];
     f.copies.data = data.into();
@@ -101,7 +101,7 @@ fn a_code_reads_back_after_all_that() {
     a.work.doc.vectors = vec![last].into();
     a.work.selection.shapes = vec![a.work.doc.vectors[0].id];
     a.open_plates();
-    let mut f = a.plates.take().unwrap();
+    let mut f = a.shape_windows.plates.take().unwrap();
     f.plates.data = "\"one, two\"\nthree\n".into();
     (f.plates.across, f.plates.down, f.plates.auto_count) = (2, 1, false);
     f.plates.texts[0].2 = Fill::Column(0);
@@ -120,7 +120,7 @@ fn a_text_that_is_no_code_stops_the_whole_run() {
 
     a.work.doc.vectors[0].set_words("4006381333931".into());
     a.open_plates();
-    let mut f = a.plates.take().unwrap();
+    let mut f = a.shape_windows.plates.take().unwrap();
     f.plates.texts[0].2 = Fill::Column(0);
     f.plates.data = "4006381333931\n12\n".into();
     let why = a.make_plates(&f).unwrap_err();
@@ -186,7 +186,7 @@ fn the_window_shows_the_first_and_the_last() {
     h.state_mut().work.selection.shapes = vec![id];
     let mut f = form(h.state_mut(), "");
     f.copies.cols = 5;
-    h.state_mut().var_copy = Some(f);
+    h.state_mut().shape_windows.var_copy = Some(f);
     h.run();
     assert!(h.query_by_label("“A-0002” … “A-0005”").is_some());
     assert!(h.query_by_label("All the codes the same size").is_some());

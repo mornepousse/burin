@@ -29,7 +29,7 @@ impl App {
         let (area, _) = ui.allocate_exact_size(vec2(ui.available_width(), PREVIEW_HEIGHT), Sense::hover());
         ui.painter().rect_filled(area, 8.0, CARD());
         let room = area.size() - vec2(16.0, 16.0);
-        let seen = &mut self.codes.preview;
+        let seen = &mut self.shape_windows.codes.preview;
         if seen.as_ref().is_none_or(|(of, size, _)| of != code || *size != room) {
             *seen = Some((code.clone(), room, texture(ui.ctx(), code, room - Vec2::splat(2.0 * RIM))));
         }

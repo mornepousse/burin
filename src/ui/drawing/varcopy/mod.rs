@@ -21,7 +21,7 @@ impl App {
         // As Copies in a grid starts: 2 by 2, a quarter of the size between copies.
         let (w, h) = self.selected_bbox().map_or((10.0, 10.0), |(lo, hi)| (hi[0] - lo[0], hi[1] - lo[1]));
         let steps = self.work.doc.variables.iter().map(|v| (v.name.clone(), 0.0)).collect();
-        self.var_copy = Some(VarCopyForm {
+        self.shape_windows.var_copy = Some(VarCopyForm {
             copies: VarCopies {
                 rows: 2,
                 cols: 2,

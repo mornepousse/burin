@@ -258,7 +258,7 @@ fn a_wrong_word_is_put_right() {
     set(&mut h, "Le bios sec");
     assert!(h.query_by_label("It is right").is_none(), "no dictionary, nothing said to be wrong");
     let book = crate::spelling::Speller::parse(b"TRY abios", "3\nbois\nle\nsec".as_bytes()).unwrap();
-    h.state_mut().spelling.book = Some(("test".into(), Ok(book)));
+    h.state_mut().shape_windows.spelling.book = Some(("test".into(), Ok(book)));
     h.run();
     click(&mut h, "bois");
     assert!(matches!(&h.state().drawing.left, LeftForm::Draw(f) if f.text == "Le bois sec"));
@@ -267,5 +267,5 @@ fn a_wrong_word_is_put_right() {
     set(&mut h, "Le Xylo sec");
     click(&mut h, "It is right");
     h.run();
-    assert!(h.query_by_label("It is right").is_none() && h.state().spelling.kept.own == ["Xylo"]);
+    assert!(h.query_by_label("It is right").is_none() && h.state().shape_windows.spelling.kept.own == ["Xylo"]);
 }

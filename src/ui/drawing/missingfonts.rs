@@ -20,7 +20,7 @@ pub(in crate::ui) struct MissingFonts {
 impl App {
     /// Opens the window when the project just opened has texts in fonts this computer doesn't have.
     pub(in crate::ui) fn notice_missing_fonts(&mut self) {
-        self.missing_fonts = (!missing_in(&self.work.doc).is_empty()).then(MissingFonts::default);
+        self.shape_windows.missing_fonts = (!missing_in(&self.work.doc).is_empty()).then(MissingFonts::default);
     }
 
     /// Whether text `id` still has the letters of a font this computer doesn't have, which drawing it
@@ -28,13 +28,13 @@ impl App {
     pub(super) fn ask_for_its_font(&mut self, id: u64) -> bool {
         let keeps = self.work.doc.vectors.iter().find(|v| v.id == id).is_some_and(keeps_a_missing_font);
         if keeps {
-            self.missing_fonts.get_or_insert_default();
+            self.shape_windows.missing_fonts.get_or_insert_default();
         }
         keeps
     }
 
     pub(in crate::ui) fn missing_fonts_window(&mut self, ctx: &egui::Context) {
-        let Some(mut form) = self.missing_fonts.take() else { return };
+        let Some(mut form) = self.shape_windows.missing_fonts.take() else { return };
         let missing = missing_in(&self.work.doc);
         let (mut open, mut close) = (!missing.is_empty(), false);
         let mut swap = None;
@@ -61,7 +61,7 @@ impl App {
             self.replace_font(&from, &to);
         }
         if open && !close && !missing_in(&self.work.doc).is_empty() {
-            self.missing_fonts = Some(form);
+            self.shape_windows.missing_fonts = Some(form);
         }
     }
 

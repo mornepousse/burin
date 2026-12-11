@@ -67,7 +67,7 @@ fn plates_from_data_lay_out_the_design_and_fill_its_texts() {
     let text = a.work.doc.add_vector(prim.paths(), prim);
     a.work.selection.shapes = vec![frame, text];
     a.open_plates();
-    let mut f = a.plates.take().unwrap();
+    let mut f = a.shape_windows.plates.take().unwrap();
     f.plates.data = "Anna\nBob\nChloé\n".into();
     f.plates.margins = [10.0; 4];
     f.plates.gaps = [5.0, 5.0];
@@ -100,7 +100,7 @@ fn the_document_variables_open_from_the_draw_panel() {
     h.state_mut().left_tab = crate::ui::app::LeftTab::Drawing;
     h.run();
     click(&mut h, "Document Variables...");
-    assert!(h.state().variables_form.is_some());
+    assert!(h.state().shape_windows.variables_form.is_some());
 }
 
 /// The person's request: changing a variable changes the shapes and dimensions typed with it,
@@ -201,14 +201,14 @@ fn copies_with_variables_follow_a_dimension_typed_with_a_variable() {
     h.state_mut().work.selection.shapes = vec![square, round];
     h.state_mut().open_var_copy();
     {
-        let f = h.state_mut().var_copy.as_mut().unwrap();
+        let f = h.state_mut().shape_windows.var_copy.as_mut().unwrap();
         f.copies.steps = vec![("d".into(), 5.0)];
         // Three columns on one line: the square and circle, then two copies beside them.
         (f.copies.cols, f.copies.rows, f.copies.dx, f.copies.dy, f.copies.use_offset) = (3, 1, 50.0, 50.0, true);
     }
     h.run();
     click(&mut h, "Make the copies");
-    assert!(h.state().var_copy.is_none(), "{:?}", h.state().var_copy.as_ref().and_then(|f| f.problem.clone()));
+    assert!(h.state().shape_windows.var_copy.is_none(), "{:?}", h.state().shape_windows.var_copy.as_ref().and_then(|f| f.problem.clone()));
     let diameters: Vec<f64> = h
         .state()
         .work
@@ -237,7 +237,7 @@ fn copies_with_variables_go_the_way_asked_and_can_be_grouped() {
     h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().open_var_copy();
     {
-        let f = h.state_mut().var_copy.as_mut().unwrap();
+        let f = h.state_mut().shape_windows.var_copy.as_mut().unwrap();
         (
             f.copies.cols,
             f.copies.rows,
@@ -278,7 +278,7 @@ fn copy_with_variables_fills_texts_from_each_line_of_data() {
             h.state_mut().group_selected();
         }
         h.state_mut().open_var_copy();
-        let mut f = h.state().var_copy.clone().unwrap();
+        let mut f = h.state().shape_windows.var_copy.clone().unwrap();
         (f.copies.cols, f.copies.data, f.copies.titles) =
             (2, "nom;ville\noak;north\noak2;north2\noak;no2\noak23;north23\noak4;north5\noak25;north264".into(), true);
         let before = h.state().work.doc.vectors.len();

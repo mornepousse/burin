@@ -27,12 +27,12 @@ impl App {
 
     fn reload_clip_folder(&mut self) {
         // Folder 0 is the built-in set.
-        let folder = self.clipart.folder.checked_sub(1).and_then(|i| self.clipart.folders.get(i)).cloned();
-        if folder == self.clipart.loaded {
+        let folder = self.shape_windows.clipart.folder.checked_sub(1).and_then(|i| self.shape_windows.clipart.folders.get(i)).cloned();
+        if folder == self.shape_windows.clipart.loaded {
             return;
         }
-        self.clipart.files.clear();
-        self.clipart.models.clear();
+        self.shape_windows.clipart.files.clear();
+        self.shape_windows.clipart.models.clear();
         if let Some(dir) = &folder {
             if let Ok(entries) = std::fs::read_dir(dir) {
                 let mut files: Vec<_> = entries
@@ -46,7 +46,7 @@ impl App {
                         .ok()
                         .and_then(|b| crate::ui::model::modeltools::read_clip3d(&String::from_utf8_lossy(&b)).ok())
                     {
-                        self.clipart.models.push((f.file_stem().unwrap_or_default().to_string_lossy().to_string(), c));
+                        self.shape_windows.clipart.models.push((f.file_stem().unwrap_or_default().to_string_lossy().to_string(), c));
                     }
                 }
             }
@@ -57,12 +57,12 @@ impl App {
                 for f in files {
                     let paths = drawn_in(&f);
                     if !paths.is_empty() {
-                        self.clipart.files.push((f.file_stem().unwrap_or_default().to_string_lossy().to_string(), paths));
+                        self.shape_windows.clipart.files.push((f.file_stem().unwrap_or_default().to_string_lossy().to_string(), paths));
                     }
                 }
             }
         }
-        self.clipart.loaded = folder;
+        self.shape_windows.clipart.loaded = folder;
     }
 
     fn clip_tile(&mut self, ui: &mut Ui, name: &str, paths: &[geom::Path]) -> bool {
@@ -87,11 +87,11 @@ impl App {
 
     pub(super) fn clipart_tab(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
-            ui.selectable_value(&mut self.clipart.tab, 0, crate::i18n::tr("Library Browser"));
-            ui.selectable_value(&mut self.clipart.tab, 1, crate::i18n::tr("Local Files"));
+            ui.selectable_value(&mut self.shape_windows.clipart.tab, 0, crate::i18n::tr("Library Browser"));
+            ui.selectable_value(&mut self.shape_windows.clipart.tab, 1, crate::i18n::tr("Local Files"));
         });
         ui.separator();
-        if self.clipart.tab == 1 {
+        if self.shape_windows.clipart.tab == 1 {
             self.local_files(ui);
             return;
         }
@@ -101,9 +101,9 @@ impl App {
         self.clip_folder_buttons(ui);
         ui.separator();
         self.reload_clip_folder();
-        if self.clipart.folder == 0 {
+        if self.shape_windows.clipart.folder == 0 {
             self.sample_clipart(ui);
-        } else if self.clipart.files.is_empty() && self.clipart.models.is_empty() {
+        } else if self.shape_windows.clipart.files.is_empty() && self.shape_windows.clipart.models.is_empty() {
             note(ui, crate::i18n::tr("No DXF or 3D clipart files in this folder."));
         } else {
             self.folder_clipart(ui);
@@ -115,17 +115,18 @@ impl App {
         ui.horizontal(|ui| {
             bold(ui, crate::i18n::tr("Library Folders"));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let can_down = self.clipart.folder >= 1 && self.clipart.folder < self.clipart.folders.len();
+                let can_down =
+                    self.shape_windows.clipart.folder >= 1 && self.shape_windows.clipart.folder < self.shape_windows.clipart.folders.len();
                 if icon_button(ui, Icon::Down, crate::i18n::tr("Move folder down"), can_down, false).clicked() {
-                    self.clipart.folders.swap(self.clipart.folder - 1, self.clipart.folder);
-                    self.clipart.folder += 1;
-                    save_clip_folders(&self.clipart.folders);
+                    self.shape_windows.clipart.folders.swap(self.shape_windows.clipart.folder - 1, self.shape_windows.clipart.folder);
+                    self.shape_windows.clipart.folder += 1;
+                    save_clip_folders(&self.shape_windows.clipart.folders);
                 }
-                let can_up = self.clipart.folder >= 2;
+                let can_up = self.shape_windows.clipart.folder >= 2;
                 if icon_button(ui, Icon::Up, crate::i18n::tr("Move folder up"), can_up, false).clicked() {
-                    self.clipart.folders.swap(self.clipart.folder - 1, self.clipart.folder - 2);
-                    self.clipart.folder -= 1;
-                    save_clip_folders(&self.clipart.folders);
+                    self.shape_windows.clipart.folders.swap(self.shape_windows.clipart.folder - 1, self.shape_windows.clipart.folder - 2);
+                    self.shape_windows.clipart.folder -= 1;
+                    save_clip_folders(&self.shape_windows.clipart.folders);
                 }
             });
         });
@@ -133,18 +134,19 @@ impl App {
 
     /// The sample shapes and the folders, to choose one.
     fn clip_folder_list(&mut self, ui: &mut Ui) {
-        if ui.selectable_label(self.clipart.folder == 0, crate::i18n::tr("Sample Shapes")).clicked() {
-            self.clipart.folder = 0;
+        if ui.selectable_label(self.shape_windows.clipart.folder == 0, crate::i18n::tr("Sample Shapes")).clicked() {
+            self.shape_windows.clipart.folder = 0;
         }
         let names: Vec<String> = self
+            .shape_windows
             .clipart
             .folders
             .iter()
             .map(|p| p.file_name().map_or_else(|| p.display().to_string(), |n| n.to_string_lossy().to_string()))
             .collect();
         for (i, n) in names.iter().enumerate() {
-            if ui.selectable_label(self.clipart.folder == i + 1, n).clicked() {
-                self.clipart.folder = i + 1;
+            if ui.selectable_label(self.shape_windows.clipart.folder == i + 1, n).clicked() {
+                self.shape_windows.clipart.folder = i + 1;
             }
         }
     }
@@ -152,16 +154,16 @@ impl App {
     /// Removing the chosen folder and adding one.
     fn clip_folder_buttons(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
-            if ui.add_enabled(self.clipart.folder > 0, egui::Button::new(crate::i18n::tr("Remove Folder"))).clicked() {
-                self.clipart.folders.remove(self.clipart.folder - 1);
-                self.clipart.folder = 0;
-                save_clip_folders(&self.clipart.folders);
+            if ui.add_enabled(self.shape_windows.clipart.folder > 0, egui::Button::new(crate::i18n::tr("Remove Folder"))).clicked() {
+                self.shape_windows.clipart.folders.remove(self.shape_windows.clipart.folder - 1);
+                self.shape_windows.clipart.folder = 0;
+                save_clip_folders(&self.shape_windows.clipart.folders);
             }
             if ui.button(crate::i18n::tr("Add Folder ...")).clicked() {
                 if let Some(dir) = crate::platform::FileDialog::new().pick_folder() {
-                    self.clipart.folders.push(dir);
-                    self.clipart.folder = self.clipart.folders.len();
-                    save_clip_folders(&self.clipart.folders);
+                    self.shape_windows.clipart.folders.push(dir);
+                    self.shape_windows.clipart.folder = self.shape_windows.clipart.folders.len();
+                    save_clip_folders(&self.shape_windows.clipart.folders);
                 }
             }
         });
@@ -185,7 +187,7 @@ impl App {
     /// What the chosen folder holds, three to a row.
     fn folder_clipart(&mut self, ui: &mut Ui) {
         // 3D clipart first: each becomes a component in the middle of the job.
-        let models = self.clipart.models.clone();
+        let models = self.shape_windows.clipart.models.clone();
         for row in models.chunks(3) {
             ui.horizontal(|ui| {
                 for (name, cs) in row {
@@ -196,7 +198,7 @@ impl App {
                 }
             });
         }
-        let files = self.clipart.files.clone();
+        let files = self.shape_windows.clipart.files.clone();
         for row in files.chunks(3) {
             ui.horizontal(|ui| {
                 for (name, paths) in row {

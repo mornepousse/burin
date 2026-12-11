@@ -10,7 +10,7 @@ use egui::{Align2, RichText};
 
 impl App {
     pub(crate) fn plates_window(&mut self, ctx: &egui::Context) {
-        let Some(mut f) = self.plates.take() else { return };
+        let Some(mut f) = self.shape_windows.plates.take() else { return };
         let unit = self.work.doc.job.unit();
         let plate = self.plate_size();
         let mut open = true;
@@ -37,7 +37,7 @@ impl App {
             }
         }
         if open && !made {
-            self.plates = Some(f);
+            self.shape_windows.plates = Some(f);
         }
     }
 

@@ -17,7 +17,7 @@ const LEAST_FIELDS: f32 = 160.0;
 
 impl App {
     pub(crate) fn var_copy_window(&mut self, ctx: &egui::Context) {
-        let Some(mut f) = self.var_copy.take() else { return };
+        let Some(mut f) = self.shape_windows.var_copy.take() else { return };
         let mut open = true;
         let (mut make, mut close) = (false, false);
         let mut below = f.below;
@@ -69,7 +69,7 @@ impl App {
             }
         }
         if open && !close {
-            self.var_copy = Some(f);
+            self.shape_windows.var_copy = Some(f);
         }
     }
 

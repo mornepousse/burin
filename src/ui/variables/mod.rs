@@ -25,7 +25,8 @@ pub(super) struct VariablesForm {
 
 impl App {
     pub(super) fn open_variables(&mut self) {
-        self.variables_form = Some(VariablesForm { rows: self.work.doc.variables.iter().map(|v| (v.name.clone(), v.value)).collect() });
+        self.shape_windows.variables_form =
+            Some(VariablesForm { rows: self.work.doc.variables.iter().map(|v| (v.name.clone(), v.value)).collect() });
     }
 
     /// Keeps the variables, and works out again the depths that use them. Returns the names of the
@@ -65,7 +66,7 @@ impl App {
     }
 
     pub(super) fn variables_window(&mut self, ctx: &egui::Context) {
-        let Some(mut form) = self.variables_form.take() else { return };
+        let Some(mut form) = self.shape_windows.variables_form.take() else { return };
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
         dialog::tool_window(ctx, tr("Document Variables"), "document-variables", &mut open).show(ctx, |ui| {
@@ -105,7 +106,7 @@ impl App {
         if apply {
             self.apply_variables_form(form);
         } else if open && !cancel {
-            self.variables_form = Some(form);
+            self.shape_windows.variables_form = Some(form);
         }
     }
 
@@ -150,7 +151,7 @@ impl App {
             Ok(_) => {}
             Err(why) => {
                 self.work.notices.message = Some(why);
-                self.variables_form = Some(form);
+                self.shape_windows.variables_form = Some(form);
             }
         }
     }

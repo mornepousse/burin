@@ -23,7 +23,7 @@ impl App {
         if !code.kind.holds_any_text() {
             return false;
         }
-        let form = &mut self.codes.contents;
+        let form = &mut self.shape_windows.codes.contents;
         form.follow(&code.text);
         if let Some(kind) = kind_choice(ui, form.kind()) {
             form.choose(kind, &code.text);

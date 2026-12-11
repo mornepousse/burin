@@ -39,9 +39,9 @@ fn the_model_goes_out_as_3d_clipart_and_comes_back() {
     assert!(((lo[0] + hi[0]) / 2.0 - j.width / 2.0).abs() < 1e-9, "together in the middle of the job");
     assert_eq!(h.state().work.selection.component, Some(3));
     // In a library folder of the Clipart tab, a click brings it in.
-    h.state_mut().clipart.folders = vec![dir.clone()];
-    h.state_mut().clipart.folder = 1;
-    h.state_mut().clipart.tab = 0;
+    h.state_mut().shape_windows.clipart.folders = vec![dir.clone()];
+    h.state_mut().shape_windows.clipart.folder = 1;
+    h.state_mut().shape_windows.clipart.tab = 0;
     h.state_mut().left_tab = crate::ui::app::LeftTab::Clipart;
     h.run();
     h.run();

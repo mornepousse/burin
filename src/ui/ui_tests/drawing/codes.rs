@@ -96,7 +96,7 @@ fn a_kind_is_found_in_the_list_and_its_code_drawn() {
     click(&mut h, "OK");
     click(&mut h, "Draw a QR code or a bar code");
     click(&mut h, "Kind of code: QR code");
-    h.state_mut().codes.open_list("marking parts");
+    h.state_mut().shape_windows.codes.open_list("marking parts");
     h.run();
     assert!(h.query_by_label("EAN-13").is_none(), "only what was searched for");
     click(&mut h, "Data Matrix");
@@ -108,7 +108,7 @@ fn a_kind_is_found_in_the_list_and_its_code_drawn() {
     if let LeftForm::Draw(f) = &mut h.state_mut().drawing.left {
         f.code.text = "4006381333931".into();
     }
-    h.state_mut().codes.open_list("EAN-13");
+    h.state_mut().shape_windows.codes.open_list("EAN-13");
     h.run();
     click(&mut h, "EAN-13");
     click(&mut h, "Apply");

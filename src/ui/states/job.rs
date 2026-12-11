@@ -105,7 +105,7 @@ pub(super) fn plates(app: &mut App) {
     let text = app.work.doc.add_vector(prim.paths(), prim);
     app.work.selection.shapes = vec![frame, text];
     app.open_plates();
-    if let Some(f) = &mut app.plates {
+    if let Some(f) = &mut app.shape_windows.plates {
         f.plates.data = "Name;Room\nAnna;12\nBob;7\n".into();
         f.plates.separator = crate::formula::Separator::Semicolon;
         f.plates.titles = true;

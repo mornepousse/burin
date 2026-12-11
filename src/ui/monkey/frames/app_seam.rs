@@ -191,7 +191,7 @@ fn dimension_refused(a: &mut App) {
 fn copies_refused(a: &mut App, sum: &str) {
     measured_line(a, sum, sum == "{a}");
     a.open_var_copy();
-    if let Some(f) = a.var_copy.as_mut() {
+    if let Some(f) = a.shape_windows.var_copy.as_mut() {
         f.copies.steps = vec![("a".into(), 1.0)];
     }
 }

@@ -35,7 +35,7 @@ fn a_text_in_a_missing_font_keeps_its_letters_until_another_is_chosen() {
     assert!(matches!(h.state().drawing.left, LeftForm::None), "not its form, which would draw it in another font");
     assert_eq!(paths_of(&h, one), before);
     click(&mut h, "Keep the letters as they are");
-    assert!(h.state().missing_fonts.is_none());
+    assert!(h.state().shape_windows.missing_fonts.is_none());
     assert_eq!(paths_of(&h, one), before);
     // Chosen, the font goes to every text that was in the missing one.
     h.state_mut().replace_font(MISSING, "Single Line Relief");
@@ -88,7 +88,7 @@ fn opening_a_project_says_which_fonts_are_missing() {
     h.get_by_label("Invented Oldstyle: 1 text");
     assert!(!h.state().work.dirty, "saying so changes nothing");
     click(&mut h, "Replace");
-    assert!(h.state().missing_fonts.is_none());
+    assert!(h.state().shape_windows.missing_fonts.is_none());
     assert!(h.state().work.doc.vectors.iter().any(|v| v.font() == Some("")), "in Burin's own, the one offered first");
 }
 

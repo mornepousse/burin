@@ -39,26 +39,29 @@ impl Smoothing {
 impl App {
     /// Works the preview out again if the shapes or the settings changed.
     pub(super) fn refresh_smoothing(&mut self) {
-        let how = (self.curve_fit.how(self.work.doc.job.units == Units::Mm), self.curve_fit.join);
-        let same = self.curve_fit.preview.as_ref().is_some_and(|p| {
+        let how = (self.shape_windows.curve_fit.how(self.work.doc.job.units == Units::Mm), self.shape_windows.curve_fit.join);
+        let same = self.shape_windows.curve_fit.preview.as_ref().is_some_and(|p| {
             p.how == how
                 && p.of.len() == self.chosen_vectors().count()
                 && p.of.iter().zip(self.chosen_vectors()).all(|(a, v)| a.0 == v.id && a.1 == v.paths)
         });
         if !same {
             let of = self.chosen_vectors().map(|v| (v.id, v.paths.clone())).collect();
-            self.curve_fit.preview = Some(Preview { how, of, result: self.smoothing() });
+            self.shape_windows.curve_fit.preview = Some(Preview { how, of, result: self.smoothing() });
         }
     }
 
     /// What smoothing the chosen shapes would make, as the window's settings are now.
     fn smoothing(&self) -> Smoothing {
-        let how = self.curve_fit.how(self.work.doc.job.units == Units::Mm);
+        let how = self.shape_windows.curve_fit.how(self.work.doc.job.units == Units::Mm);
         let chosen: Vec<&Vector> = self.chosen_vectors().collect();
         let usable: Vec<&Vector> = chosen.iter().copied().filter(|v| !self.has_rules(v.id) && can_smooth(v)).collect();
         let mut out = Smoothing { left: chosen.len() - usable.len(), ..Smoothing::default() };
-        let shapes =
-            if self.curve_fit.join { joined_shapes(&usable, how.tol) } else { usable.iter().map(|v| (vec![v.id], (*v).clone())).collect() };
+        let shapes = if self.shape_windows.curve_fit.join {
+            joined_shapes(&usable, how.tol)
+        } else {
+            usable.iter().map(|v| (vec![v.id], (*v).clone())).collect()
+        };
         for (from, shape) in shapes {
             let points = |v: &Vector| v.paths.iter().map(|p| p.pts.len()).sum::<usize>();
             match smoothed(&shape, how) {
@@ -89,12 +92,12 @@ impl App {
     /// Puts the smoothed shapes in the place of the chosen ones, or beside them.
     pub(crate) fn apply_smoothing(&mut self) {
         self.refresh_smoothing();
-        let Some(Preview { result, .. }) = self.curve_fit.preview.take() else { return };
+        let Some(Preview { result, .. }) = self.shape_windows.curve_fit.preview.take() else { return };
         if result.shapes.is_empty() {
             return;
         }
         self.checkpoint();
-        if self.curve_fit.replace {
+        if self.shape_windows.curve_fit.replace {
             for (from, shape) in result.shapes {
                 self.replace_shapes(&from, shape);
             }

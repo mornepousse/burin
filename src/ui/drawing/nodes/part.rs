@@ -95,7 +95,7 @@ impl App {
 
     /// A line's points with one part changed, and what to say of it.
     fn changed_part(&self, anchors: &[Anchor], closed: bool, (from, to): (usize, usize), into: Become) -> Option<(Vec<Anchor>, String)> {
-        let how = self.curve_fit.how(self.work.doc.job.units == Units::Mm);
+        let how = self.shape_windows.curve_fit.how(self.work.doc.job.units == Units::Mm);
         let unit = self.work.doc.job.unit();
         match into {
             Become::Arc => {

@@ -107,8 +107,10 @@ impl App {
                 }
                 let wording =
                     crate::i18n::tr("Smooth Shapes\nShort straight lines that stand for a curve become true arcs and curves again.");
-                if icon_button_saying(ui, Icon::Smooth, crate::i18n::tr("Smooth Shapes"), wording, true, self.curve_fit.open).clicked() {
-                    self.curve_fit.open = !self.curve_fit.open;
+                if icon_button_saying(ui, Icon::Smooth, crate::i18n::tr("Smooth Shapes"), wording, true, self.shape_windows.curve_fit.open)
+                    .clicked()
+                {
+                    self.shape_windows.curve_fit.open = !self.shape_windows.curve_fit.open;
                 }
                 if icon_button(ui, Icon::Validate, crate::i18n::tr("Vector validator"), true, false).clicked() {
                     self.start_xform(Xform::Validate);
@@ -171,7 +173,7 @@ impl App {
                 if icon_button(ui, Icon::Constraint, crate::i18n::tr("Drawing constraints"), true, on).clicked() {
                     self.start_constraint_form();
                 }
-                let vars_open = self.variables_form.is_some();
+                let vars_open = self.shape_windows.variables_form.is_some();
                 if icon_button(ui, Icon::Variables, crate::i18n::tr("Document Variables..."), true, vars_open).clicked() {
                     self.open_variables();
                 }
@@ -335,7 +337,7 @@ impl App {
             }
         }
         // Copies each worked out with its own values: variables stepped, texts from data.
-        if icon_button(ui, Icon::Variables, crate::i18n::tr("Copy with Variables"), some, self.var_copy.is_some()).clicked() {
+        if icon_button(ui, Icon::Variables, crate::i18n::tr("Copy with Variables"), some, self.shape_windows.var_copy.is_some()).clicked() {
             self.open_var_copy();
         }
     }

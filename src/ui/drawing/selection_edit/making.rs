@@ -40,7 +40,7 @@ impl App {
         }
         self.work.selection.shapes = vec![id];
         if form.kind == DrawKind::Code {
-            self.codes.note_used(form.code.kind);
+            self.shape_windows.codes.note_used(form.code.kind);
         }
         if let (LeftForm::Draw(f), Some(v)) = (&mut self.drawing.left, self.work.doc.vectors.iter().find(|v| v.id == id)) {
             (f.editing, f.loaded) = (Some(id), Box::new(v.prim.clone()));

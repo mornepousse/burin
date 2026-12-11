@@ -248,7 +248,7 @@ fn copies_with_variables_step_and_fill_from_data() {
     h.state_mut().work.selection.shapes = vec![rect, text];
     h.state_mut().open_var_copy();
     {
-        let f = h.state_mut().var_copy.as_mut().unwrap();
+        let f = h.state_mut().shape_windows.var_copy.as_mut().unwrap();
         f.copies.steps = vec![("a".into(), 10.0)];
         f.copies.data = "nom;prenom\nMartin;Anne\nDurand;Paul\n".into();
         f.copies.titles = true;

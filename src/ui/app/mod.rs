@@ -19,6 +19,7 @@ pub(super) use drawing_board::DrawingBoard;
 pub(super) use notices::Notices;
 pub(super) use selection::Selection;
 pub(super) use shape_forms::ShapeForms;
+pub(super) use shape_windows::ShapeWindows;
 pub(super) use work::Work;
 
 mod clipboard;
@@ -26,6 +27,7 @@ mod drawing_board;
 mod notices;
 mod selection;
 mod shape_forms;
+mod shape_windows;
 mod work;
 
 /// The program running. Each part of it is an object of its own below; what `App` does itself is
@@ -39,6 +41,8 @@ pub(super) struct App {
     pub clipboard: Clipboard,
     /// What the forms that make and change shapes remember.
     pub shape_forms: ShapeForms,
+    /// The windows about shapes.
+    pub shape_windows: ShapeWindows,
     pub recent: Vec<PathBuf>,
     /// The panel sections folded away, by title.
     pub folded: Vec<String>,
@@ -75,8 +79,6 @@ pub(super) struct App {
     pub tp_list: ToolpathListState,
     /// What the views show of toolpaths, the block and the model.
     pub shown: crate::ui::model::viewprefs::ShownState,
-    /// The clipart tab: its folders, and what is in the one chosen.
-    pub clipart: ClipartState,
     /// The toolpaths being worked out, while the progress bar is up.
     pub recalc: Option<crate::ui::toolpaths::recalc::Running>,
     /// Files chosen in the web version waiting to be opened, and whether the note saying so has
@@ -94,10 +96,6 @@ pub(super) struct App {
     pub metric_by_default: bool,
     /// The toolpaths whose shapes or material have changed since they were calculated.
     pub stale: crate::ui::toolpaths::recalc::StaleState,
-    /// The Copy with Variables window, while open.
-    pub var_copy: Option<crate::ui::drawing::varcopy::VarCopyForm>,
-    /// The Missing Fonts window, while open.
-    pub missing_fonts: Option<crate::ui::drawing::missingfonts::MissingFonts>,
     pub about_open: bool,
     pub time_open: bool,
     /// The no-go zones' window.
@@ -127,7 +125,6 @@ pub(super) struct App {
     pub help_open: bool,
     /// The 3D model tools' windows, and what each was last set to.
     pub model_tools: crate::ui::model::modeltools::ModelToolsState,
-    pub variables_form: Option<crate::ui::variables::VariablesForm>,
     pub print_setup_open: bool,
     /// Kept for the session.
     pub print_setup: crate::ui::files::printing::PrintSetup,
@@ -146,16 +143,8 @@ pub(super) struct App {
     pub backups_open: bool,
     /// The look over the toolpaths before cutting.
     pub checks: crate::ui::toolpaths::checks::ChecksState,
-    /// The Fit Curves window.
-    pub curve_fit: crate::ui::drawing::curvefit::CurveFitState,
     /// What there is to say of the files just imported.
     pub import_notice: crate::ui::files::import_notice::ImportNotice,
-    /// The codes: their list, their pictures.
-    pub codes: crate::ui::drawing::codes::CodesState,
-    /// The Plates from Data window, when open.
-    pub plates: Option<crate::ui::drawing::plates::PlatesForm>,
-    /// The spelling of the text being set.
-    pub spelling: crate::ui::drawing::spellcheck::Spelling,
     /// Writing the machine file from a toolpath's cut on, after a stop.
     pub resume: crate::ui::toolpaths::checks::ResumeState,
     pub recent_wanted: Option<PathBuf>,
@@ -175,6 +164,7 @@ impl Default for App {
             drawing: DrawingBoard::default(),
             clipboard: Clipboard::default(),
             shape_forms: ShapeForms::default(),
+            shape_windows: ShapeWindows::default(),
             leave: None,
             recent: load_recent(),
             folded: load_folded(),
@@ -200,7 +190,6 @@ impl Default for App {
             output: Default::default(),
             tp_list: Default::default(),
             shown: Default::default(),
-            clipart: Default::default(),
             recalc: None,
             web_opening: Vec::new(),
             web_opening_shown: 0,
@@ -209,8 +198,6 @@ impl Default for App {
             background_recalc: !cfg!(test),
             metric_by_default: !cfg!(test),
             stale: Default::default(),
-            var_copy: None,
-            missing_fonts: None,
             about_open: false,
             time_open: false,
             no_go_open: false,
@@ -226,7 +213,6 @@ impl Default for App {
             support_open: false,
             help_open: false,
             model_tools: Default::default(),
-            variables_form: None,
             print_setup_open: false,
             print_setup: Default::default(),
             help_page: 0,
@@ -238,11 +224,7 @@ impl Default for App {
             backup_settings: crate::ui::files::backups::load_settings(),
             backups_open: false,
             checks: Default::default(),
-            curve_fit: Default::default(),
             import_notice: Default::default(),
-            plates: None,
-            codes: Default::default(),
-            spelling: Default::default(),
             resume: Default::default(),
             recent_wanted: None,
             start_logo: None,

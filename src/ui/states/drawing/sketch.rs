@@ -93,17 +93,17 @@ pub(in crate::ui::states) fn varcopy(app: &mut App) {
     // Grouped, as a frame and its text often are (the person's report, picture 28).
     app.group_selected();
     app.open_var_copy();
-    if let Some(f) = app.var_copy.as_mut() {
+    if let Some(f) = app.shape_windows.var_copy.as_mut() {
         f.copies.steps = vec![("a".into(), 10.0)];
         f.copies.data = "nom;prenom\nMartin;Anne\nDurand;Paul\nPetit;Lea\n".into();
         (f.copies.cols, f.copies.rows, f.copies.dx, f.copies.dy, f.copies.use_offset) = (3, 2, 110.0, 80.0, true);
     }
-    if let Some(f) = app.var_copy.clone() {
+    if let Some(f) = app.shape_windows.var_copy.clone() {
         let _ = app.make_var_copies(&f);
     }
-    app.var_copy = app.var_copy.take();
+    app.shape_windows.var_copy = app.shape_windows.var_copy.take();
     app.open_var_copy();
-    if let Some(f) = app.var_copy.as_mut() {
+    if let Some(f) = app.shape_windows.var_copy.as_mut() {
         f.copies.steps = vec![("a".into(), 10.0)];
         f.copies.data = "nom;prenom\nMartin;Anne\nDurand;Paul\nPetit;Lea\n".into();
     }

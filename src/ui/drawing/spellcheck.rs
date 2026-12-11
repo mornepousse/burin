@@ -97,7 +97,7 @@ impl App {
         if crate::platform::WEB {
             return;
         }
-        let spelling = &mut self.spelling;
+        let spelling = &mut self.shape_windows.spelling;
         spelling.get_ready();
         let mut on = !spelling.kept.off;
         ui.horizontal(|ui| {

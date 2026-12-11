@@ -25,17 +25,17 @@ impl App {
         let button = button.on_hover_text(code.kind.used_for());
         let fill = if button.hovered() { theme::BUTTON_HOVER() } else { theme::BUTTON() };
         ui.painter().rect_filled(place, 6.0, fill);
-        paint_kind(ui, &mut self.codes, place.with_max_x(place.right() - ARROW), code.kind);
+        paint_kind(ui, &mut self.shape_windows.codes, place.with_max_x(place.right() - ARROW), code.kind);
         let tip = pos2(place.right() - ARROW / 2.0 - 2.0, place.center().y);
         let arrow = [tip + vec2(-4.0, -2.0), tip + vec2(4.0, -2.0), tip + vec2(0.0, 3.0)];
         ui.painter().add(egui::Shape::convex_polygon(arrow.to_vec(), TEXT(), egui::Stroke::NONE));
-        if std::mem::take(&mut self.codes.open_list) {
+        if std::mem::take(&mut self.shape_windows.codes.open_list) {
             Popup::open_id(ui.ctx(), Popup::default_response_id(&button));
         } else if button.clicked() {
-            self.codes.search.clear();
+            self.shape_windows.codes.search.clear();
         }
         let list = Popup::menu(&button).width(LIST_WIDTH).close_behavior(PopupCloseBehavior::CloseOnClickOutside);
-        let chosen = list.show(|ui| kind_list(ui, &mut self.codes, code.kind)).and_then(|shown| shown.inner);
+        let chosen = list.show(|ui| kind_list(ui, &mut self.shape_windows.codes, code.kind)).and_then(|shown| shown.inner);
         if let Some(kind) = chosen {
             change_kind(code, kind);
             Popup::close_id(ui.ctx(), Popup::default_response_id(&button));

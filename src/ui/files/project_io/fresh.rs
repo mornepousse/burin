@@ -34,7 +34,7 @@ impl App {
     pub(crate) fn reset_state(&mut self) {
         self.work.selection.handles_on = None;
         self.work.selection.adjust_piece = false;
-        self.missing_fonts = None;
+        self.shape_windows.missing_fonts = None;
         self.stale.ask = false;
         self.stale.all = false;
         self.recalc = None;
