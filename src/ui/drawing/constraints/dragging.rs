@@ -9,7 +9,7 @@ use crate::ui::drawing::types::Drag;
 impl App {
     /// Starts dragging something on the sheet while the rules are being set.
     pub(in crate::ui::drawing) fn begin_sketch_drag(&mut self, e: Elem, at: P) {
-        self.checkpoint();
+        self.work.checkpoint();
         square_rectangles(&mut self.work.doc, &[e.vector()]);
         self.drawing.view2d.drag = Drag::Sketch { elem: e, last: at };
     }

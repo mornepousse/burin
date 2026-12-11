@@ -56,7 +56,7 @@ impl App {
         if bands.is_empty() {
             return false;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         let last = bands.len() - 1;
         for (i, (bottom, top)) in bands.into_iter().enumerate() {
             let name = tf!("Slice {}", i + 1);

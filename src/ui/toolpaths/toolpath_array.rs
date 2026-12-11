@@ -126,7 +126,7 @@ impl App {
         let name = if form.name.trim().is_empty() { self.work.doc.toolpaths.next_array_name() } else { form.name.trim().to_string() };
         let machine = self.work.doc.machine_on_job();
         let made = self.array_cuts(form, &sources, &offsets, &name);
-        self.checkpoint();
+        self.work.checkpoint();
         let first_new = self.work.doc.toolpaths.len();
         for (from, title, lists) in made {
             self.add_array_toolpath(from, title, &lists, machine);

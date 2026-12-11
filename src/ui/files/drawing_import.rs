@@ -50,7 +50,7 @@ impl App {
                 impossible
             ));
         }
-        self.checkpoint();
+        self.work.checkpoint();
         self.add_imported(objects, &layers);
         let first_picture = self.work.doc.bitmaps.len();
         left_out.add_some(LeftOut::Picture, self.add_svg_pictures(&pictures, path));

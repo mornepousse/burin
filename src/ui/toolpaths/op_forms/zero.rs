@@ -18,7 +18,7 @@ impl App {
             let changed = labelled(ui, crate::i18n::tr("Zero X"), theme::LABEL_TOOL_ROWS, &mut at[0], theme::FIELD_FORM_WIDER, unit)
                 | labelled(ui, crate::i18n::tr("Zero Y"), theme::LABEL_TOOL_ROWS, &mut at[1], theme::FIELD_FORM_WIDER, unit);
             if changed {
-                self.checkpoint();
+                self.work.checkpoint();
                 self.work.doc.job.set_origin(at);
             }
             ui.horizontal(|ui| {
@@ -29,13 +29,13 @@ impl App {
                     .clicked()
                 {
                     if let Some(spot) = spot {
-                        self.checkpoint();
+                        self.work.checkpoint();
                         self.work.doc.job.set_origin(spot);
                         self.work.notices.status = crate::i18n::tr("Moved the X/Y zero to the selection's anchor.").into();
                     }
                 }
                 if ui.button(crate::i18n::tr("Back to Corner")).clicked() {
-                    self.checkpoint();
+                    self.work.checkpoint();
                     self.work.doc.job.datum = Datum::BottomLeft;
                     self.work.doc.job.use_offset = false;
                     self.work.doc.job.offset = [0.0, 0.0];

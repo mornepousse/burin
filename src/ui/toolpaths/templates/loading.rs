@@ -87,7 +87,7 @@ impl App {
     }
 
     pub(super) fn add_template_items_here(&mut self, items: Vec<Item>, prefix: Option<&str>) {
-        self.checkpoint();
+        self.work.checkpoint();
         let count = items.len();
         let lines = self.work.doc.vectors.current_paths();
         for item in items {
@@ -138,7 +138,7 @@ impl App {
     }
 
     pub(super) fn create_template_layers(&mut self, waiting: Waiting) {
-        self.checkpoint();
+        self.work.checkpoint();
         for name in &waiting.missing {
             self.work.doc.layers.push(Layer::named(name));
         }

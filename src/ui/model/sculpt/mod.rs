@@ -92,7 +92,7 @@ impl App {
     /// One dab at a point of the job, from the 3D view. A stroke's first dab is an undo step.
     pub(crate) fn sculpt_at(&mut self, p: P, first: bool, erase: bool) {
         if first {
-            self.checkpoint();
+            self.work.checkpoint();
             if let Some(s) = self.model3d.sculpt.as_mut() {
                 s.last = None;
             }
@@ -115,7 +115,7 @@ impl App {
         if let Some(s) = self.model3d.sculpt.as_mut() {
             s.grid = s.kept.clone();
         }
-        self.checkpoint();
+        self.work.checkpoint();
         self.write_sculpt();
     }
 

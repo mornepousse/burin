@@ -111,7 +111,7 @@ impl App {
                 return;
             }
         };
-        self.checkpoint();
+        self.work.checkpoint();
         let c = &mut self.work.doc.components[i];
         let scale = |k: usize| view.size[k] / how.size[k].max(crate::geom::SAME);
         let tall = old.width * old.h as f64 / old.w as f64;
@@ -170,7 +170,7 @@ impl App {
         let heights = smoothed(&flipped, f.w, f.h, f.smooth);
         let tall = f.width * f.h as f64 / f.w as f64;
         let centre = [f.at[0] + f.width / 2.0, f.at[1] + tall / 2.0];
-        self.checkpoint();
+        self.work.checkpoint();
         self.work.doc.components.push(Component {
             name: f.name.clone(),
             paths: vec![Outline::closed(rect(centre, f.width, tall, 0.0))],
@@ -217,7 +217,7 @@ impl App {
                 ..Default::default()
             });
         }
-        self.checkpoint();
+        self.work.checkpoint();
         self.work.doc.components.extend(made);
         self.relief_added(f);
     }

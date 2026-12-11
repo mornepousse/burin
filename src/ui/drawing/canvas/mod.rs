@@ -83,7 +83,7 @@ impl App {
                 .on_hover_text(crate::i18n::tr("Drag onto the sheet to add a guide line"));
             crate::ui::label_widget(&ruler, name);
             if ruler.drag_started() {
-                self.checkpoint();
+                self.work.checkpoint();
                 self.layout.shown.guides = true;
                 self.work.doc.guides.push(crate::project::Guide::straight(vertical, -1e6));
                 self.drawing.view2d.drag = Drag::Guide(self.work.doc.guides.len() - 1);

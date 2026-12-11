@@ -45,7 +45,7 @@ mod tests {
         let before = memory();
         let start = std::time::Instant::now();
         for k in 0..60 {
-            a.checkpoint();
+            a.work.checkpoint();
             a.work.doc.vectors[k].paths[0].pts[0][0] += 0.1;
         }
         let each = start.elapsed().as_secs_f64() * 1000.0 / 60.0;

@@ -65,7 +65,7 @@ impl App {
             self.add_guide();
         }
         if entry(ui, "Remove All Guides", !self.work.doc.guides.is_empty(), None) {
-            self.checkpoint();
+            self.work.checkpoint();
             self.work.doc.guides.clear();
         }
         if entry(ui, "Lock All Existing Guides", !self.drawing.view2d.guides_locked, None) {

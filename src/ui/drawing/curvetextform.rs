@@ -60,7 +60,7 @@ impl App {
             place,
         };
         on.set_upright();
-        self.checkpoint();
+        self.work.checkpoint();
         self.put_on_curve(id, on);
         // It can be changed from here on, live.
         self.work.selection.shapes = vec![id];
@@ -83,7 +83,7 @@ impl App {
     /// Takes text `id` off its curve: a plain text again, where it was before.
     fn take_off_curve(&mut self, id: u64) {
         let Some(on) = self.curve_text(id).cloned() else { return };
-        self.checkpoint();
+        self.work.checkpoint();
         let prim = Prim::Text { at: on.home, height: on.height, text: on.text, style: on.style };
         if let Some(v) = self.work.doc.vectors.iter_mut().find(|v| v.id == id) {
             v.paths = prim.paths();
@@ -146,7 +146,7 @@ impl App {
             return;
         }
         if self.shape_forms.curve_text_kept.is_none() {
-            self.checkpoint();
+            self.work.checkpoint();
             self.shape_forms.curve_text_kept = busy.then_some(id);
         }
         self.put_on_curve(id, on);
@@ -174,7 +174,7 @@ impl App {
             response.ctx.set_cursor_icon(egui::CursorIcon::Grab);
         }
         if let Some((id, _)) = press.and_then(near) {
-            self.checkpoint();
+            self.work.checkpoint();
             self.drawing.view2d.drag = Drag::CurveText(id);
         }
         let Drag::CurveText(id) = self.drawing.view2d.drag else { return false };

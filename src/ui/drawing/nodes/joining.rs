@@ -36,7 +36,7 @@ impl App {
             end.on = end.at;
             end.smooth = false;
             list.push(end);
-            self.checkpoint();
+            self.work.checkpoint();
             let v = &mut self.work.doc.vectors[vi];
             v.prim = Prim::Bezier { anchors: list, closed: false };
             v.paths = v.prim.paths();
@@ -56,7 +56,7 @@ impl App {
         }
         second[0].back = second[0].at;
         second[0].smooth = false;
-        self.checkpoint();
+        self.work.checkpoint();
         let layer = self.work.doc.vectors[vi].layer;
         let v = &mut self.work.doc.vectors[vi];
         v.prim = Prim::Bezier { anchors: first, closed: false };
@@ -105,7 +105,7 @@ impl App {
             let second = if kb == 0 { second } else { crate::bezier::reversed(&second) };
             (crate::bezier::join(&first, &second, how), false)
         };
-        self.checkpoint();
+        self.work.checkpoint();
         self.keep_rules(|app| {
             if a != b {
                 app.work.doc.vectors.retain(|v| v.id != b);

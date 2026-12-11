@@ -30,7 +30,7 @@ impl App {
             ..grid.clone()
         };
         let (first, second) = (half(true), half(false));
-        self.checkpoint();
+        self.work.checkpoint();
         let mut other = self.work.doc.components[i].clone();
         other.name = tf!("{} (2)", other.name);
         self.replace_heights(i, &first);
@@ -64,7 +64,7 @@ impl App {
             self.work.notices.message = Some(tr("There must be one or more components visible to be able to create a copy.").into());
             return;
         };
-        self.checkpoint();
+        self.work.checkpoint();
         let paths = outline_of(&model);
         self.work.doc.components.push(Component {
             name: tr("Copy of Visible Model").into(),
@@ -94,7 +94,7 @@ impl App {
             self.work.notices.status = tr("This component has nothing to outline.").into();
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         let id = self.work.doc.add_vector(paths, crate::project::Prim::Free);
         self.work.selection.shapes = vec![id];
         self.work.dirty = true;
@@ -115,7 +115,7 @@ impl App {
                 *h = 0.0;
             }
         }
-        self.checkpoint();
+        self.work.checkpoint();
         self.replace_heights(i, &grid);
     }
 
@@ -149,7 +149,7 @@ impl App {
             return;
         };
         let grid = self.component_grid(i);
-        self.checkpoint();
+        self.work.checkpoint();
         self.replace_heights(i, &grid);
         self.work.notices.status = tr("The component's shape and heights are baked into it.").into();
     }
@@ -158,7 +158,7 @@ impl App {
     /// called "Zero Plane", combining by Add, so dishes subtracted after it go below zero.
     /// It goes first in the combine order, under everything, which is where it does its work.
     pub(crate) fn add_zero_plane(&mut self) {
-        self.checkpoint();
+        self.work.checkpoint();
         let (w, h) = (self.work.doc.job.width, self.work.doc.job.height);
         let paths = vec![Path::closed(vec![[0.0, 0.0], [w, 0.0], [w, h], [0.0, h]])];
         let plane = Component {
@@ -206,7 +206,7 @@ impl App {
                 Some(tr("The toolpath preview has nothing above the model's zero to make a component from.").into());
             return false;
         };
-        self.checkpoint();
+        self.work.checkpoint();
         self.work.doc.components.push(Component {
             name: tr("Toolpath Preview").into(),
             paths: outline_of(&out),

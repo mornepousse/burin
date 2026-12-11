@@ -11,7 +11,7 @@ impl App {
     }
 
     pub(super) fn array_copy(&mut self, f: &XformForm, lo: P, hi: P) {
-        self.checkpoint();
+        self.work.checkpoint();
         let (w, h) = if f.use_offset { (f.dx, f.dy) } else { (hi[0] - lo[0] + f.dx, hi[1] - lo[1] + f.dy) };
         // To the left and downwards when asked.
         let (w, h) = (if f.copy_left { -w } else { w }, if f.copy_down { -h } else { h });
@@ -30,7 +30,7 @@ impl App {
     }
 
     pub(super) fn circular_copy(&mut self, f: &XformForm) {
-        self.checkpoint();
+        self.work.checkpoint();
         let c = [f.dx, f.dy];
         let step = if f.total_angle { f.angle / f.count.max(1) as f64 } else { f.angle };
         let (lo, hi) = self.selected_bbox().unwrap_or((c, c));
@@ -79,7 +79,7 @@ impl App {
             route.reverse();
         }
         let (count, spacing) = copies_along(f, geom::polyline_length(&route), rail.closed);
-        self.checkpoint();
+        self.work.checkpoint();
         let layer = if f.new_layer {
             self.work.doc.layers.push(Layer::named(crate::i18n::tr("Copies")));
             self.work.doc.layers.len() - 1

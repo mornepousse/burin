@@ -131,7 +131,7 @@ impl App {
             self.work.notices.status = tr("Select closed shapes first: the outlines of the clamps or fixtures.").into();
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         self.work.notices.status = tn!(paths.len(), "{} no-go zone.", "{} no-go zones.", paths.len());
         self.work.doc.no_go = paths;
     }
@@ -152,11 +152,11 @@ impl App {
             }
             let mut gap = self.work.doc.no_go_gap;
             if crate::ui::labelled(ui, tr("Gap"), 60.0, &mut gap, 60.0, unit) {
-                self.checkpoint();
+                self.work.checkpoint();
                 self.work.doc.no_go_gap = gap.max(0.0);
             }
             if n > 0 && crate::ui::worded_button(ui, true, crate::ui::icons::Icon::Trash, tr("Remove the zones")).clicked() {
-                self.checkpoint();
+                self.work.checkpoint();
                 self.work.doc.no_go.clear();
             }
             ui.label(RichText::new(tr("Shown in red on the drawing. Cutting inside one is pointed out before saving.")).size(11.5).color(crate::ui::theme::MUTED()));

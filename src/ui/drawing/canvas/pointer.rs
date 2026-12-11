@@ -94,7 +94,7 @@ impl App {
         if let Some(p) = now.press {
             let free = matches!(self.drawing.left, LeftForm::None) && self.drawing.tool == Tool2::Select && self.pick(p).is_none();
             if let Some(i) = self.guide_at(p).filter(|_| free) {
-                self.checkpoint();
+                self.work.checkpoint();
                 self.drawing.view2d.drag = Drag::Guide(i);
                 return true;
             }

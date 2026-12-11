@@ -35,7 +35,7 @@ impl App {
         if self.work.doc.sheets().count() >= u8::MAX as usize {
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         // The new sheet starts with the material and origin of the one showing.
         self.work.doc.sheets_mut().keep_active();
         let job = self.work.doc.job.clone();
@@ -53,7 +53,7 @@ impl App {
         if self.work.doc.sheets().count() < 2 {
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         self.work.doc.remove_active_sheet();
         self.work.selection.shapes.clear();
         self.reset_preview();
@@ -69,7 +69,7 @@ impl App {
         {
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         let chosen = self.work.selection.shapes.clone();
         for v in self.work.doc.vectors.iter_mut().filter(|v| chosen.contains(&v.id)) {
             v.sheet = sheet as u8;
@@ -87,7 +87,7 @@ impl App {
         {
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         let from = self.work.doc.toolpaths[i].sheet as usize;
         let t = &mut self.work.doc.toolpaths[i];
         t.sheet = sheet as u8;
@@ -110,7 +110,7 @@ impl App {
         if i >= self.work.doc.toolpaths.len() || !self.work.doc.job.two_sided {
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         let t = &mut self.work.doc.toolpaths[i];
         t.face = 1 - t.face.min(1);
         t.group = None;

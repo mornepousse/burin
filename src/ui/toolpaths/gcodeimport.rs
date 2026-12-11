@@ -54,7 +54,7 @@ impl App {
         let mut op = toolpath::blank_op(OpKind::Profile, name.to_string(), tool, toolpath::deepest_move(&moves), Vec::new());
         op.imported = true;
         let moves = Arc::new(moves);
-        self.checkpoint();
+        self.work.checkpoint();
         let color = self.work.doc.toolpaths.next_colour();
         self.work.doc.toolpaths.push(Toolpath {
             group: None,

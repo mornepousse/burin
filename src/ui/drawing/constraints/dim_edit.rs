@@ -109,7 +109,7 @@ impl App {
                 tf!("{} can't be {} with the other rules. Remove a rule to free it.", kind.name(), crate::cam::toolpath::trim(value));
             return false;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         self.work.doc.constraints[i].value = value;
         self.drawing.rules.failed_print = None;
         self.anchor_dimension(i);

@@ -32,3 +32,42 @@ pub(in crate::ui) struct Work {
     /// What Burin has to say.
     pub notices: Notices,
 }
+
+impl Work {
+    /// Keeps the project as it is now as a step of undo. Called before a change, never after.
+    pub(in crate::ui) fn checkpoint(&mut self) {
+        self.undo.keep(&mut self.doc);
+        self.redo.clear();
+        self.dirty = true;
+    }
+
+    /// Something in this project that a reopened file wouldn't have.
+    pub(in crate::ui) fn has_unsaved_work(&self) -> bool {
+        let d = &self.doc;
+        self.dirty && !(d.vectors.is_empty() && d.toolpaths.is_empty() && d.components.is_empty() && d.bitmaps.is_empty())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `Work` is the project, what is chosen in it and what there is to say, and nothing else. It goes
+    /// nearly everywhere: with more in it, everything could change everything again. This stops
+    /// compiling when a field is added; the field belongs in another object of `App`.
+    #[test]
+    fn work_holds_the_project_the_selection_and_the_notices_only() {
+        let Work { doc: _, undo: _, redo: _, path: _, dirty: _, model: _, model_dirty: _, selection, notices } = Work::default();
+        let Selection {
+            shapes: _,
+            toolpath: _,
+            component: _,
+            handles_on: _,
+            picked_nodes: _,
+            adjust_piece: _,
+            rotate_centres: _,
+            keep_rotate_centre: _,
+        } = selection;
+        let Notices { status: _, message: _ } = notices;
+    }
+}

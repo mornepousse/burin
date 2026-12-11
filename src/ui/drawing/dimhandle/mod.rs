@@ -96,7 +96,7 @@ impl App {
             return false;
         }
         if !pull.changed {
-            self.checkpoint();
+            self.work.checkpoint();
         }
         self.work.doc.vectors[i].paths = paths;
         self.work.doc.vectors[i].dimension = Some(Box::new(mark));

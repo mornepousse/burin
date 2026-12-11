@@ -132,7 +132,7 @@ impl App {
         if k >= self.work.doc.sheets().count() || self.work.doc.sheets().name(k) == name.trim() {
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         self.work.doc.sheets_mut().rename(k, name);
         self.work.dirty = true;
     }
@@ -143,7 +143,7 @@ impl App {
         if k >= self.work.doc.sheets().count() || self.work.doc.sheets().count() >= u8::MAX as usize {
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         let new = self.work.doc.duplicate_sheet(k);
         self.show_sheet(new);
         if self.drawing.view2d.auto_fit {

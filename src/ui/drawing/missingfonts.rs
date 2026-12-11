@@ -67,7 +67,7 @@ impl App {
 
     /// Draws every text written in font `from` again in font `to`, where and how it stands.
     pub(in crate::ui) fn replace_font(&mut self, from: &str, to: &str) {
-        self.checkpoint();
+        self.work.checkpoint();
         for v in &mut self.work.doc.vectors {
             let mut uses = false;
             v.each(&mut |m| uses |= m.font() == Some(from));

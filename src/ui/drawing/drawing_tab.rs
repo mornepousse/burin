@@ -411,7 +411,7 @@ impl App {
     /// Takes the chosen component away, the Delete key's job in the component list.
     pub(crate) fn delete_component(&mut self) {
         if let Some(i) = self.work.selection.component.filter(|&i| i < self.work.doc.components.len()) {
-            self.checkpoint();
+            self.work.checkpoint();
             self.work.doc.components.remove(i);
             self.work.selection.component = None;
             self.work.model_dirty = true;

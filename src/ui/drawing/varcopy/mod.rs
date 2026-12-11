@@ -48,7 +48,7 @@ impl App {
     pub(crate) fn make_var_copies(&mut self, f: &VarCopyForm) -> Result<usize, String> {
         let chosen: Vec<Vector> = self.chosen_vectors().cloned().collect();
         let copies = f.copies.prepare(&self.work.doc, chosen)?;
-        self.checkpoint();
+        self.work.checkpoint();
         let count = copies.count;
         let mut all: Vec<u64> = copies.chosen.iter().map(|v| v.id).collect();
         let new_ids = match copies.add_to(&mut self.work.doc) {

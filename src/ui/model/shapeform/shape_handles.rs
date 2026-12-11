@@ -99,7 +99,7 @@ impl App {
             let origin = ui.input(|i| i.pointer.press_origin());
             if let (Some(i), Some((p, spot))) = (self.work.selection.component, origin.and_then(|p| Some((p, grabs(p)?)))) {
                 let held = Held { knob: spot.knob, from: p, was: self.work.doc.components[i].clone() };
-                self.checkpoint();
+                self.work.checkpoint();
                 self.model3d.shape_handles.held = Some(held);
             }
         }

@@ -47,7 +47,7 @@ impl App {
             self.work.notices.message = Some(tr("The vector makes no shape: draw it on the side above the line between its ends.").into());
             return false;
         };
-        self.checkpoint();
+        self.work.checkpoint();
         self.work.doc.components.push(Component {
             name: tr("Turned Component").into(),
             paths: outline_of(&grid),

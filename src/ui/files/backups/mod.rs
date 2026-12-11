@@ -93,7 +93,7 @@ impl App {
         let project = self.work.path.clone();
         let text = crate::platform::read_to_string(&version.file).map_err(|e| e.to_string())?;
         let doc = Doc::from_text(&text).map_err(|why| why.say(&version.file))?;
-        self.checkpoint();
+        self.work.checkpoint();
         self.work.doc = doc;
         self.reset_state();
         self.layout.screen = Screen::Work;
@@ -132,7 +132,7 @@ impl App {
         self.files.backups_open = open;
         if let Some(v) = chosen {
             // Work not saved would go: asked about in the usual way first.
-            if self.has_unsaved_work() {
+            if self.work.has_unsaved_work() {
                 self.work.notices.message =
                     Some(tr("Save or undo your changes first: opening a version replaces what's on screen.").into());
             } else if let Err(why) = self.open_version(&v) {

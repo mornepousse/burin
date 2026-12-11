@@ -136,7 +136,7 @@ impl App {
         if !keep {
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         self.work.doc.components[r.comp] = new;
         // The other's shape is in this one now: shown as well, it would count twice.
         if let Under::Component(i) = r.with {

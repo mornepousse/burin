@@ -96,7 +96,7 @@ impl App {
         if result.shapes.is_empty() {
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         if self.shape_windows.curve_fit.replace {
             for (from, shape) in result.shapes {
                 self.replace_shapes(&from, shape);

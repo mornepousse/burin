@@ -23,7 +23,7 @@ impl App {
     /// Mirrors about the selection's own centre, the job's centre, or one of its edges.
     pub(crate) fn mirror(&mut self, horizontal: bool, edge: Option<Edge>, about_job: bool, copy: bool) {
         let Some((lo, hi)) = self.moving_bbox() else { return };
-        self.checkpoint();
+        self.work.checkpoint();
         let line = match edge {
             Some(Edge::Left) => lo[0],
             Some(Edge::Right) => hi[0],
@@ -45,7 +45,7 @@ impl App {
 
     /// Mirrors the chosen shapes within their own turned box, about its middle or one of its edges.
     pub(crate) fn mirror_in_box(&mut self, b: TurnedBox, horizontal: bool, edge: Option<Edge>, copy: bool) {
-        self.checkpoint();
+        self.work.checkpoint();
         let line = match edge {
             Some(Edge::Left) => b.lo[0],
             Some(Edge::Right) => b.hi[0],
@@ -65,7 +65,7 @@ impl App {
     /// Turns the selection about the middle of its box. A positive angle goes anticlockwise.
     pub(crate) fn turn_selected(&mut self, degrees: f64) {
         let Some((lo, hi)) = self.moving_bbox() else { return };
-        self.checkpoint();
+        self.work.checkpoint();
         let c = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
         let (s, k) = degrees.to_radians().sin_cos();
         self.map_moving(|p| {
@@ -86,7 +86,7 @@ impl App {
             self.work.notices.status = crate::i18n::tr("Select the shapes to move, then the one to align to.").into();
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         let c = [(target.0[0] + target.1[0]) / 2.0, (target.0[1] + target.1[1]) / 2.0];
         for Block { ids, lo, hi } in self.blocks_to_align(&items, together) {
             let dx = if x { c[0] - (lo[0] + hi[0]) / 2.0 } else { 0.0 };
@@ -107,7 +107,7 @@ impl App {
             self.work.notices.status = crate::i18n::tr("Select the shapes to move, then the one to align to.").into();
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         for Block { ids, lo, hi } in self.blocks_to_align(&items, together) {
             let (dx, dy) = match (edge, inside) {
                 (Edge::Left, true) => (tlo[0] - lo[0], 0.0),
@@ -138,7 +138,7 @@ impl App {
         let first = (blocks[0].lo[axis] + blocks[0].hi[axis]) / 2.0;
         let last = (blocks[blocks.len() - 1].lo[axis] + blocks[blocks.len() - 1].hi[axis]) / 2.0;
         let gap = (last - first) / (blocks.len() - 1) as f64;
-        self.checkpoint();
+        self.work.checkpoint();
         for (i, block) in blocks.iter().enumerate() {
             let shift = first + gap * i as f64 - (block.lo[axis] + block.hi[axis]) / 2.0;
             if horizontal {

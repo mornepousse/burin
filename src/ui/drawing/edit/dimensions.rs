@@ -26,7 +26,7 @@ impl App {
         let mark =
             crate::project::dimension::Mark { along: kind == DimKind::Length, decimals: f.decimals, text: f.text.clone(), place: [0.0; 2] };
         let paths = span.paths(&mark);
-        self.checkpoint();
+        self.work.checkpoint();
         // Under its English name in the projects made in English.
         let name = crate::i18n::tr("Dimensions");
         let layer = match self.work.doc.layers.iter().position(|l| l.name == name || l.name == "Dimensions") {

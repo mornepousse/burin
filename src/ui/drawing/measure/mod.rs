@@ -90,7 +90,7 @@ impl App {
         };
         let Some(path) = section_path(grid, a, b) else { return };
         let high = path.pts.iter().map(|q| geom::dist2_seg(*q, a, b).sqrt()).fold(0.0, f64::max);
-        self.checkpoint();
+        self.work.checkpoint();
         let id = self.work.doc.add_vector(vec![path], Prim::Free);
         self.work.selection.shapes = vec![id];
         self.work.notices.status = tf!(

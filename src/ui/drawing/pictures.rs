@@ -90,7 +90,7 @@ impl App {
         if let (Some(p), Some(part), Some(i)) = (press, press.and_then(near), self.picture_chosen()) {
             if let Some(tall) = self.picture_tall(i) {
                 let held = Held { part, from: self.to_world(p), was: self.work.doc.bitmaps[i].clone(), tall };
-                self.checkpoint();
+                self.work.checkpoint();
                 self.drawing.pictures.held = Some(held);
             }
         }
@@ -162,7 +162,7 @@ impl App {
     /// Takes the chosen picture off the drawing, when there is one.
     pub(crate) fn delete_picture(&mut self) -> bool {
         let Some(i) = self.picture_chosen().filter(|_| matches!(self.drawing.left, LeftForm::None)) else { return false };
-        self.checkpoint();
+        self.work.checkpoint();
         self.work.doc.bitmaps.remove(i);
         self.drawing.pictures.chosen = None;
         self.drawing.pictures.active = 0;

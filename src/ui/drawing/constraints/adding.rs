@@ -9,7 +9,7 @@ impl App {
     pub(crate) fn add_constraint(&mut self, kind: Kind, items: Vec<Elem>) -> bool {
         match with_rule(&self.work.doc, kind, items) {
             Ok(doc) => {
-                self.checkpoint();
+                self.work.checkpoint();
                 self.work.doc = doc;
                 self.drawing.rules.note = None;
                 self.work.notices.status = tf!("Added the {} rule.", kind.name().to_lowercase());
@@ -26,7 +26,7 @@ impl App {
     /// Removes one rule, in one step of undo.
     pub(crate) fn remove_rule(&mut self, i: usize) {
         if i < self.work.doc.constraints.len() {
-            self.checkpoint();
+            self.work.checkpoint();
             self.work.doc.constraints.remove(i);
             self.drawing.rules.failed_print = None;
             self.drawing.rules.selected = None;

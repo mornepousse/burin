@@ -40,7 +40,7 @@ impl App {
         let model = if points < j.points() { self.work.doc.model().heights(points).unwrap_or(model) } else { model };
         let drafted = draft_grid(&model, angle);
         let Some((surface, top)) = surface_from(&drafted) else { return false };
-        self.checkpoint();
+        self.work.checkpoint();
         let name = tf!("Model With {}° Draft", format!("{angle:.1}"));
         self.work.doc.components.push(Component {
             name,

@@ -77,7 +77,7 @@ fn codes_filled_from_a_spreadsheet_read_back() {
 fn a_code_reads_back_after_all_that() {
     let mut a = job_with(CodeKind::Qr, "https://example.org/{a:3}");
     a.map_selected(|p| [p[0] * 1.5, p[1] * 1.5]);
-    a.checkpoint();
+    a.work.checkpoint();
     a.map_selected(|p| [p[0] * 4.0, p[1]]);
     a.do_undo();
     a.work.doc = Doc::from_text(&a.work.doc.to_text().unwrap()).unwrap();

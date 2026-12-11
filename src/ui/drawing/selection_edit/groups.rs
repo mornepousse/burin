@@ -14,7 +14,7 @@ impl App {
             self.work.notices.status = crate::i18n::tr("Select two or more shapes to group.").into();
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         self.group_now(chosen);
     }
 
@@ -30,7 +30,7 @@ impl App {
             return;
         }
         self.keep_rules(|a| {
-            a.checkpoint();
+            a.work.checkpoint();
             a.work.doc.make_piece(&mut a.work.selection.shapes);
             let count = a.work.selection.shapes.len();
             a.work.notices.status = tf!("Made a piece of {count} shapes: each can be selected alone, and they move together.");
@@ -50,7 +50,7 @@ impl App {
         if !self.selection_in_piece() {
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         self.work.doc.vectors.release_pieces(&self.work.selection.shapes);
         self.work.selection.adjust_piece = false;
     }
@@ -81,7 +81,7 @@ impl App {
             self.work.notices.status = crate::i18n::tr("Select a group to ungroup.").into();
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         self.work.doc.shape_groups_mut().take_apart(&mut self.work.selection.shapes, &chosen, deep, own_layers);
     }
 }

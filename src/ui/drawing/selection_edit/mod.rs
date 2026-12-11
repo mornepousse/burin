@@ -44,7 +44,7 @@ impl App {
         if self.work.selection.shapes.is_empty() {
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         let sel = std::mem::take(&mut self.work.selection.shapes);
         self.work.doc.vectors.retain(|v| !sel.contains(&v.id));
     }
@@ -110,7 +110,7 @@ impl App {
     /// `ax`/`ay`: -1 left/bottom, 0 centre, 1 right/top of the job; `None` leaves that axis alone.
     pub(crate) fn align_selected(&mut self, ax: Option<i32>, ay: Option<i32>) {
         let Some((lo, hi)) = self.moving_bbox() else { return };
-        self.checkpoint();
+        self.work.checkpoint();
         let (w, h) = (self.work.doc.job.width, self.work.doc.job.height);
         let dx = match ax {
             Some(-1) => -lo[0],
@@ -143,7 +143,7 @@ impl App {
             self.work.notices.status = crate::i18n::tr("That offset leaves nothing: try a smaller distance.").into();
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         let piece = self.work.doc.vectors.shared_piece(&self.work.selection.shapes);
         let id = self.work.doc.add_vector(loops.into_iter().map(Path::closed).collect(), Prim::Free);
         self.work.doc.vectors.put_in_piece(&[id], piece);
@@ -154,7 +154,7 @@ impl App {
         if self.work.selection.shapes.is_empty() {
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         self.work.doc.vectors.close(&self.work.selection.shapes);
     }
 

@@ -93,7 +93,7 @@ impl App {
             });
         }
         if !self.work.doc.constraints.is_empty() && worded_button(ui, true, Icon::Trash, crate::i18n::tr("Remove All Rules")).clicked() {
-            self.checkpoint();
+            self.work.checkpoint();
             self.work.doc.constraints.clear();
             self.drawing.rules.selected = None;
         }

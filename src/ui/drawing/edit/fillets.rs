@@ -23,7 +23,7 @@ impl App {
                 return false;
             }
         };
-        self.checkpoint();
+        self.work.checkpoint();
         let (start, end) = (plan.start, plan.end);
         let id = plan.apply(&mut self.work.doc.vectors, &mut self.work.doc.fillets, kind, radius);
         if kind == FilletKind::Normal {

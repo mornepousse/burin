@@ -253,8 +253,8 @@ fn leaving_unsaved_work_asks_first() {
         .work
         .doc
         .add_vector(vec![crate::geom::Path::closed(crate::geom::circle([3.0, 3.0], 1.0))], Prim::Circle { c: [3.0, 3.0], r: 1.0 });
-    h.state_mut().checkpoint();
-    assert!(h.state().has_unsaved_work());
+    h.state_mut().work.checkpoint();
+    assert!(h.state().work.has_unsaved_work());
     h.state_mut().leave_for(Leave::New);
     h.run();
     assert_eq!(h.state().files.leave, Some(Leave::New));
@@ -269,7 +269,7 @@ fn leaving_unsaved_work_asks_first() {
     click(&mut h, "Don't Save");
     h.run();
     assert!(h.state().work.doc.vectors.is_empty(), "the person chose to drop it");
-    assert!(!h.state().has_unsaved_work());
+    assert!(!h.state().work.has_unsaved_work());
 }
 
 #[test]
@@ -420,7 +420,7 @@ fn a_chosen_file_is_opened_after_the_note() {
 #[test]
 fn opening_the_sample_leaves_nothing_to_redo_from_before() {
     let mut h = job_with_square([5.0, 5.0]);
-    h.state_mut().checkpoint();
+    h.state_mut().work.checkpoint();
     h.state_mut().work.doc.vectors.clear();
     h.state_mut().do_undo();
     assert_eq!(h.state().work.redo.len(), 1);

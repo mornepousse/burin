@@ -13,7 +13,7 @@ impl App {
     /// Opens guide `i`'s window. What it changes can be undone in one step.
     pub(super) fn open_guide(&mut self, i: usize) {
         if i < self.work.doc.guides.len() {
-            self.checkpoint();
+            self.work.checkpoint();
             self.layout.shown.guides = true;
             self.drawing.guide_form = Some(i);
         }
@@ -21,7 +21,7 @@ impl App {
 
     /// A new upright guide through the job's zero, and its window to place it.
     pub(crate) fn add_guide(&mut self) {
-        self.checkpoint();
+        self.work.checkpoint();
         let zero = self.work.doc.job.origin();
         let mut g = Guide::straight(true, zero[0]);
         g.pivot = zero[1];
@@ -32,7 +32,7 @@ impl App {
 
     fn delete_guide(&mut self, i: usize) {
         if i < self.work.doc.guides.len() {
-            self.checkpoint();
+            self.work.checkpoint();
             self.work.doc.guides.remove(i);
             self.drawing.guide_form = None;
             self.work.notices.status = tr("Guide deleted.").into();
@@ -49,7 +49,7 @@ impl App {
         }
         let (icon, label) = if g.locked { (Icon::Unlocked, tr("Unlock guide")) } else { (Icon::Locked, tr("Lock guide")) };
         if crate::ui::worded_button(ui, true, icon, label).clicked() {
-            self.checkpoint();
+            self.work.checkpoint();
             self.work.doc.guides[i].locked = !g.locked;
             ui.close();
         }
@@ -59,7 +59,7 @@ impl App {
         }
         ui.separator();
         if crate::ui::worded_button(ui, true, Icon::Trash, tr("Remove All Guides")).clicked() {
-            self.checkpoint();
+            self.work.checkpoint();
             self.work.doc.guides.clear();
             self.drawing.guide_form = None;
             ui.close();

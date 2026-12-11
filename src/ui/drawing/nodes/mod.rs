@@ -36,7 +36,7 @@ impl App {
         if picked.is_empty() {
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         for v in self.work.doc.vectors.iter_mut() {
             let mine: Vec<usize> = picked.iter().filter(|n| n.0 == v.id).map(|n| n.1).collect();
             if mine.is_empty() {
@@ -70,7 +70,7 @@ impl App {
             }
         }
         let Some((_, id, i, t)) = best else { return false };
-        self.checkpoint();
+        self.work.checkpoint();
         let Some(v) = self.work.doc.vectors.iter_mut().find(|v| v.id == id) else { return false };
         let Prim::Bezier { anchors, closed } = &mut v.prim else { return false };
         let Some(k) = crate::bezier::insert(anchors, *closed, i, t) else { return false };
@@ -87,7 +87,7 @@ impl App {
         if picked.is_empty() {
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         let (mut gone, mut kept) = (0, 0);
         let mut ids: Vec<u64> = picked.iter().map(|n| n.0).collect();
         ids.dedup();
@@ -139,7 +139,7 @@ impl App {
         if self.live_picked_nodes().is_empty() {
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         self.move_picked_nodes(d);
     }
 

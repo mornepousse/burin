@@ -18,7 +18,7 @@ impl App {
             self.work.notices.status = crate::i18n::tr("That line doesn't cross anything. Hold Shift and click to delete it.").into();
             return false;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         if delete_whole {
             t.delete(&mut self.work.doc.vectors);
         } else {

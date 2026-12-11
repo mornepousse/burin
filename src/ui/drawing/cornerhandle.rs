@@ -98,7 +98,7 @@ impl App {
             return false;
         }
         if keep {
-            self.checkpoint();
+            self.work.checkpoint();
         }
         let prim = Prim::Rect { c, w, h, corner };
         self.work.doc.vectors[i].paths = prim.paths();

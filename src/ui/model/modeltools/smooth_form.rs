@@ -36,7 +36,7 @@ impl App {
             return false;
         };
         let grid = smoothed(&self.component_grid(i), form.blend, form.keep_empty);
-        self.checkpoint();
+        self.work.checkpoint();
         self.replace_heights(i, &grid);
         true
     }

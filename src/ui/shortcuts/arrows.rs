@@ -69,7 +69,7 @@ impl App {
             return;
         }
         if !self.drawing.nudging {
-            self.checkpoint();
+            self.work.checkpoint();
             self.drawing.nudging = true;
         }
         self.translate_selected(dx * step, dy * step);

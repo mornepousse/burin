@@ -79,7 +79,7 @@ impl App {
         if form.pocket_depth <= 0.0 || form.gap < 0.0 || form.gap >= form.pocket_depth {
             return Err(tr("The glue gap has to be less than the pocket's depth, and the depth more than 0.").into());
         }
-        self.checkpoint();
+        self.work.checkpoint();
         let base = self.work.doc.toolpaths.iter().filter(|t| t.op.name.starts_with(tr("Inlay"))).count() / 2 + 1;
         self.make_inlay_pocket(form, tool.clone(), base, chosen, &shapes)?;
         self.make_inlay_plug(form, tool, base, &shapes)?;

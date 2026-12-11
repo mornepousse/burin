@@ -86,7 +86,7 @@ impl App {
         let name = file.file_stem().map_or_else(String::new, |n| n.to_string_lossy().to_string());
         let picture = BoardPicture::of(name, &bytes, self.work.doc.job.width)?;
         keep(&picture);
-        self.checkpoint();
+        self.work.checkpoint();
         self.work.doc.job.picture = Some(picture);
         self.set_look(Some(OWN_LOOK), carved);
         Ok(())

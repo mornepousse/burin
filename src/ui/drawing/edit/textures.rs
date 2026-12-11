@@ -51,7 +51,7 @@ impl App {
             self.work.notices.status = crate::i18n::tr("No texture there: check the spacing and the wave length.").into();
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         let id = self.work.doc.add_vector(lines, Prim::Free);
         if f.wave_layer {
             let name = if f.wave_layer_name.trim().is_empty() {

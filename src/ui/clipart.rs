@@ -18,7 +18,7 @@ impl App {
         for p in paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
             *p = [w / 2.0 + (p[0] - middle[0]) * k, h / 2.0 + (p[1] - middle[1]) * k];
         }
-        self.checkpoint();
+        self.work.checkpoint();
         let id = self.work.doc.add_vector(paths, Prim::Free);
         self.work.selection.shapes = vec![id];
         self.drawing.tool = Tool2::Select;

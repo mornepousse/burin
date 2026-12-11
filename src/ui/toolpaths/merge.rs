@@ -76,7 +76,7 @@ impl App {
         op.merged = true;
         op.selector = None;
         op.source = source;
-        self.checkpoint();
+        self.work.checkpoint();
         // They are left showing. Saving all that is visible would then cut everything twice.
         for i in &chosen {
             self.work.doc.toolpaths[*i].visible = false;

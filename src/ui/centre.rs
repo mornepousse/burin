@@ -80,7 +80,7 @@ impl App {
         if !self.work.doc.job.two_sided {
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         let sheets: Vec<bool> = (0..self.work.doc.sheets().count()).map(|k| self.work.doc.sheets().job(k).two_sided).collect();
         let swaps = |sheet: u8| sheets.get(sheet as usize).copied().unwrap_or(false);
         for v in self.work.doc.vectors.iter_mut().filter(|v| swaps(v.sheet)) {
@@ -106,7 +106,7 @@ impl App {
     /// over, so turning it the other way puts each of them half a turn round the job's middle,
     /// keeping it over the same spot of the material.
     pub(super) fn change_flip_direction(&mut self) {
-        self.checkpoint();
+        self.work.checkpoint();
         let (w, h) = (self.work.doc.job.width, self.work.doc.job.height);
         for v in self.work.doc.vectors.iter_mut().filter(|v| v.face == 1) {
             v.each_mut(&mut |v| {

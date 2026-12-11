@@ -31,7 +31,7 @@ impl App {
             self.work.notices.status = crate::i18n::tr("Those shapes don't overlap, so nothing is left.").into();
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         let sel = std::mem::take(&mut self.work.selection.shapes);
         let piece = self.work.doc.vectors.shared_piece(&sel);
         self.work.doc.vectors.retain(|v| !sel.contains(&v.id));

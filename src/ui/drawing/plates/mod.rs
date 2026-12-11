@@ -26,7 +26,7 @@ impl App {
     pub(crate) fn make_plates(&mut self, f: &PlatesForm) -> Result<(), String> {
         let template: Vec<Vector> = self.chosen_vectors().cloned().collect();
         let Some(plates) = f.plates.prepare(&self.work.doc, &template)? else { return Ok(()) };
-        self.checkpoint();
+        self.work.checkpoint();
         let count = plates.count;
         self.work.selection.shapes = plates.add_to(&mut self.work.doc);
         self.work.notices.status = tn!(count, "{} plate made.", "{} plates made.", count);

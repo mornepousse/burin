@@ -8,7 +8,7 @@ impl App {
     /// Puts component `i`, or a copy of it, on a level, before another component or last.
     pub(super) fn put_component(&mut self, i: usize, before: Option<usize>, level: u64, copy: bool) {
         let Some(mut c) = self.work.doc.components.get(i).cloned() else { return };
-        self.checkpoint();
+        self.work.checkpoint();
         c.level = (!self.work.doc.levels.is_empty()).then_some(level);
         let mut to = before.unwrap_or(self.work.doc.components.len());
         if copy {
@@ -37,7 +37,7 @@ impl App {
         let beside = |j: &usize| level(*j) == level(i);
         let found = if by < 0 { (0..i).rev().find(beside) } else { (i + 1..self.work.doc.components.len()).find(beside) };
         let Some(j) = found else { return };
-        self.checkpoint();
+        self.work.checkpoint();
         self.work.doc.components.swap(i, j);
         self.work.selection.component = Some(j);
         self.model_changed();

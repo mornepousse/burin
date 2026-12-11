@@ -179,7 +179,7 @@ impl App {
             self.open_shape_form(self.work.selection.component);
         }
         if entry(ui, "Delete All Shapes", has_model, None) {
-            self.checkpoint();
+            self.work.checkpoint();
             self.work.doc.components.clear();
             self.work.selection.component = None;
             self.work.model_dirty = true;

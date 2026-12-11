@@ -41,7 +41,7 @@ impl App {
         let at = f.anchor.of_box(lo, hi);
         match f.kind {
             Xform::Move => {
-                self.checkpoint();
+                self.work.checkpoint();
                 let (dx, dy) = if f.absolute { (f.dx - at[0], f.dy - at[1]) } else { (f.dx, f.dy) };
                 self.translate_selected(dx, dy);
             }
@@ -63,7 +63,7 @@ impl App {
 
     /// Resizes each chosen shape on its own, held by the form's point of its own box.
     fn scale_each(&mut self, f: &XformForm) {
-        self.checkpoint();
+        self.work.checkpoint();
         let (sx, sy) = (f.sx / 100.0, if f.keep_ratio { f.sx } else { f.sy } / 100.0);
         for id in self.work.selection.shapes.clone() {
             let keep = std::mem::replace(&mut self.work.selection.shapes, vec![id]);
@@ -77,7 +77,7 @@ impl App {
 
     /// Turns each chosen shape (a whole piece as one) about the form's point of its own box.
     fn rotate_each(&mut self, f: &XformForm) {
-        self.checkpoint();
+        self.work.checkpoint();
         let (s, k) = f.angle.to_radians().sin_cos();
         let items = self.selection_in_click_order();
         for block in self.blocks(&items, None) {
@@ -93,7 +93,7 @@ impl App {
 
     /// Resizes the chosen shapes together, held by the form's point of the box around them.
     fn scale_together(&mut self, f: &XformForm) {
-        self.checkpoint();
+        self.work.checkpoint();
         let (sx, sy) = (f.sx / 100.0, if f.keep_ratio { f.sx } else { f.sy } / 100.0);
         if let Some(b) = self.box_for(f) {
             let at = f.anchor.of_box(b.lo, b.hi);
@@ -103,7 +103,7 @@ impl App {
 
     /// Turns the chosen shapes together about the form's pivot.
     fn rotate_together(&mut self, f: &XformForm) {
-        self.checkpoint();
+        self.work.checkpoint();
         let (s, k) = f.angle.to_radians().sin_cos();
         let c = f.pivot;
         self.map_moving(|p| {

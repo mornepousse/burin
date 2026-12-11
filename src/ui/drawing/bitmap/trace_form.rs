@@ -104,7 +104,7 @@ impl App {
                 crate::i18n::tr("Nothing to trace with these settings. Tick a colour, or lower the noise filter.").into();
             return 0;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         self.work.selection.shapes.clear();
         for loops in colors.into_iter().filter(|l| !l.is_empty()) {
             if f.group {
@@ -206,7 +206,7 @@ impl App {
                 }
             }
             if ui.add_enabled(has_bitmap, egui::Button::new(crate::i18n::tr("Remove"))).clicked() {
-                self.checkpoint();
+                self.work.checkpoint();
                 self.work.doc.bitmaps.remove(self.drawing.pictures.active);
                 self.drawing.pictures.active = 0;
                 f.sorted = None;

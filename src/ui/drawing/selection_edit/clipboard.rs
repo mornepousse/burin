@@ -33,7 +33,7 @@ impl App {
         let per_inch = if self.work.doc.job.units == Units::Mm { 25.4 } else { 1.0 };
         match crate::import::svg::read(&svg, per_inch) {
             Ok(d) if !d.objects.is_empty() => {
-                self.checkpoint();
+                self.work.checkpoint();
                 self.work.selection.shapes.clear();
                 for paths in d.objects {
                     let id = self.work.doc.add_vector(paths, Prim::Free);
@@ -59,7 +59,7 @@ impl App {
         if self.clipboard.shapes.is_empty() {
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         // The copy goes exactly where the original is, to be moved from there by a known
         // distance (the person's way: copy, paste, move in relative).
         let items = self.clipboard.shapes.clone();

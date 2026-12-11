@@ -97,7 +97,7 @@ impl App {
 
     /// Puts newly calculated toolpaths in the list and shows them.
     pub(crate) fn keep_calculated(&mut self, results: Vec<(Op, Arc<Vec<Move>>)>, editing: Option<usize>) {
-        self.checkpoint();
+        self.work.checkpoint();
         let side = self.work.doc.side();
         self.work.selection.toolpath = Some(self.work.doc.toolpaths.keep_calculated(results, editing, side));
         self.machining.right = RightMode::Preview;
@@ -163,7 +163,7 @@ impl App {
 
     pub(super) fn duplicate_toolpath(&mut self) {
         let Some(i) = self.work.selection.toolpath else { return };
-        self.checkpoint();
+        self.work.checkpoint();
         let mut copy = self.work.doc.toolpaths[i].clone();
         copy.op.name += crate::i18n::tr(" copy");
         self.work.doc.toolpaths.insert(i + 1, copy);
@@ -172,7 +172,7 @@ impl App {
 
     pub(super) fn delete_toolpath(&mut self) {
         let Some(i) = self.work.selection.toolpath else { return };
-        self.checkpoint();
+        self.work.checkpoint();
         self.work.doc.toolpaths.remove(i);
         self.work.selection.toolpath = (!self.work.doc.toolpaths.is_empty()).then(|| i.min(self.work.doc.toolpaths.len() - 1));
     }

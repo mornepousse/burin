@@ -94,7 +94,7 @@ impl App {
         let changed = typed.moved || typed.sized || card.layer != shared_layer;
         if changed && !self.shape_forms.inspector_editing {
             // One step to undo for the whole edit, however many keys it took.
-            self.checkpoint();
+            self.work.checkpoint();
             self.shape_forms.inspector_editing = true;
         } else if !changed && !ctx.egui_wants_keyboard_input() {
             self.shape_forms.inspector_editing = false;

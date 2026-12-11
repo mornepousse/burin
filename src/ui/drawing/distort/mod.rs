@@ -97,7 +97,7 @@ impl App {
         let (lo, hi, corners) = (round.lo, round.hi, round.corners());
         let envelope = Envelope { orig, lo, hi, corners, curves: curve_routes, angle: round.angle, component };
         self.keep_rules(|a| {
-            a.checkpoint();
+            a.work.checkpoint();
             a.drawing.envelope = Some(envelope);
             a.redraw_envelope();
         });

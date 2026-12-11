@@ -129,7 +129,7 @@ impl App {
         if let Some(filter) = self.shape_forms.open_font_list.take() {
             ctx.data_mut(|d| d.insert_temp(egui::Id::unique(crate::ui::drawing::fontpick::OPEN_FONT_LIST), filter));
         }
-        if ctx.input(|i| i.viewport().close_requested()) && self.has_unsaved_work() {
+        if ctx.input(|i| i.viewport().close_requested()) && self.work.has_unsaved_work() {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             self.files.leave = Some(Leave::Close);
         }

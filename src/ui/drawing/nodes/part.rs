@@ -80,7 +80,7 @@ impl App {
             self.work.notices.status = tr("These points are in a straight line: they make no arc.").into();
             return;
         };
-        self.checkpoint();
+        self.work.checkpoint();
         for (id, anchors, closed) in changed {
             if let Some(v) = self.work.doc.vectors.iter_mut().find(|v| v.id == id) {
                 v.prim = Prim::Bezier { anchors, closed };

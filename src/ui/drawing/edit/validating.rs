@@ -22,7 +22,7 @@ impl App {
     }
 
     fn fix_zero_inner(&mut self) {
-        self.checkpoint();
+        self.work.checkpoint();
         self.work.doc.vectors.drop_repeated_points(&self.work.doc.job);
         self.drawing.issues.retain(|i| i.kind != IssueKind::ZeroLength);
     }

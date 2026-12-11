@@ -30,7 +30,7 @@ impl App {
             self.work.notices.message = Some(tr("The chosen component has nothing in it to emboss.").into());
             return false;
         };
-        self.checkpoint();
+        self.work.checkpoint();
         let c = &mut self.work.doc.components[i];
         c.surface = Some(surface);
         c.height = top;

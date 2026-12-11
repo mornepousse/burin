@@ -41,7 +41,7 @@ impl App {
         let mut trial = self.work.doc.clone();
         trial.shape_formulas.refresh(&mut trial.vectors, &trial.job, &context)?;
         let before = self.work.doc.vectors.clone();
-        self.checkpoint();
+        self.work.checkpoint();
         self.work.doc.variables = variables.into();
         self.work.doc.vectors = trial.vectors;
         self.work.doc.shape_formulas = trial.shape_formulas;

@@ -138,13 +138,13 @@ impl App {
         // handle a hair off its anchor would be taken for a corner and stretch the shape a million times.
         let handle = self.handle_points().into_iter().enumerate().find(|(_, h)| (self.to_screen(h.place) + h.out - p).length() < 7.0);
         if let Some((index, BoxHandle { start, anchor, out, .. })) = handle {
-            self.checkpoint();
+            self.work.checkpoint();
             let orig = self.chosen_vectors().cloned().collect();
             let (middle, angle) = self.turned_box().map_or((anchor, 0.0), |b| (b.middle(), b.angle));
             // The first four handles are the corners.
             self.drawing.view2d.drag = Drag::Scale { anchor, middle, start, corner: index < 4, out, angle, orig };
         } else if let (Some(centre), true) = (self.rotation_centre(), self.rotate_handles().iter().any(|h| (*h - p).length() < 7.0)) {
-            self.checkpoint();
+            self.work.checkpoint();
             let moving = self.moving_ids();
             let orig = self.work.doc.vectors.iter().filter(|v| moving.contains(&v.id)).cloned().collect();
             self.drawing.view2d.drag = Drag::Rotate { centre, start: self.to_world(p), orig };
@@ -176,7 +176,7 @@ impl App {
                 self.drawing.view2d.drag = Drag::None;
             }
             Some(_) => {
-                self.checkpoint();
+                self.work.checkpoint();
                 // Where it was grabbed, as it is: the selection's own points do the catching.
                 let at = self.to_world(p);
                 self.drawing.view2d.drag = Drag::Move { last: at, start: at };
@@ -339,7 +339,7 @@ impl App {
         if !changed {
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         let prim = Prim::Text { at, height, text, style }.placed(by);
         self.work.doc.vectors[i].paths = prim.paths();
         self.work.doc.vectors[i].prim = prim;

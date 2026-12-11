@@ -39,7 +39,7 @@ impl App {
             self.work.notices.message = Some(tr("After fitting the texture inside its boundary, no areas remained to texture.").into());
             return false;
         };
-        self.checkpoint();
+        self.work.checkpoint();
         let combine = self.work.doc.components[i].combine;
         self.work.doc.components[i].visible = false;
         let n = self.work.doc.components.iter().filter(|c| c.name.starts_with(tr("Texture Area"))).count() + 1;

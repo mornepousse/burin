@@ -114,7 +114,7 @@ impl App {
                 let some = self.work.selection.toolpath.is_some_and(|i| i > 0);
                 if icon_button(ui, Icon::Up, crate::i18n::tr("Move toolpath up"), some, false).clicked() {
                     if let Some(i) = self.work.selection.toolpath {
-                        self.checkpoint();
+                        self.work.checkpoint();
                         self.work.doc.toolpaths.swap(i, i - 1);
                         self.work.selection.toolpath = Some(i - 1);
                         self.tidy_toolpath_groups();

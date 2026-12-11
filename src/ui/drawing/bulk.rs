@@ -31,7 +31,7 @@ impl App {
             self.work.notices.status = crate::i18n::tr("Sizes must be above zero.").into();
             return 0;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         let changed = self.work.doc.vectors.resize_each(&self.work.selection.shapes, d, w, h, anchor, in_proportion);
         self.work.notices.status = tn!(changed, "Changed {changed} shape.", "Changed {changed} shapes.");
         changed

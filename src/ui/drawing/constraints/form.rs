@@ -18,7 +18,7 @@ impl App {
             self.work.notices.status = crate::i18n::tr("Pick the shapes to change first.").into();
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         let mut n = 0;
         for v in self.work.doc.vectors.iter_mut().filter(|v| ids.contains(&v.id)) {
             v.construction = on;

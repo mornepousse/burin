@@ -33,7 +33,7 @@ impl App {
         let ratio = img.h as f64 / img.w as f64;
         let width = jw.min(jh / ratio);
         let at = [(jw - width) / 2.0, (jh - width * ratio) / 2.0];
-        self.checkpoint();
+        self.work.checkpoint();
         self.drawing.pictures.missing.remove(&file);
         self.drawing.pictures.textures.remove(&file);
         self.drawing.pictures.pixels.insert(file.clone(), img);

@@ -55,7 +55,7 @@ impl App {
             self.work.notices.message = Some(tr("Nothing of the model is left at this offset.").into());
             return false;
         };
-        self.checkpoint();
+        self.work.checkpoint();
         let combine = if d > 0.0 { Combine::Merge } else { Combine::Low };
         let name = tf!("Model With {} Offset", format!("{d:.3}"));
         self.work.doc.components.push(Component {

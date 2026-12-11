@@ -48,7 +48,7 @@ impl App {
         if !self.work.doc.job.two_sided || self.work.selection.shapes.is_empty() {
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         let (face, count) = (1 - self.work.doc.active_face.min(1), self.chosen_vectors().count());
         self.work.doc.copy_to_other_face(&self.work.selection.shapes);
         self.work.dirty = true;
@@ -65,7 +65,7 @@ impl App {
         if !self.work.doc.job.two_sided || i >= self.work.doc.components.len() {
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         let name = self.work.doc.copy_component_to_other_face(i);
         self.work.notices.status = if self.work.doc.active_face.min(1) == 1 {
             tf!("{} copied to the top face.", name)
@@ -78,7 +78,7 @@ impl App {
 
     /// Puts a 3D shape on the face worked on only, or on both.
     pub(super) fn put_component_on_face(&mut self, i: usize, only_here: bool) {
-        self.checkpoint();
+        self.work.checkpoint();
         let face = self.work.doc.active_face.min(1);
         if let Some(c) = self.work.doc.components.get_mut(i) {
             c.face = only_here.then_some(face);

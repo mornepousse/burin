@@ -24,7 +24,7 @@ impl App {
             self.work.notices.status = crate::i18n::tr("Select open lines to join.").into();
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         let joined = join_paths(paths, tolerance);
         let sel = std::mem::take(&mut self.work.selection.shapes);
         let piece = self.work.doc.vectors.shared_piece(&sel);

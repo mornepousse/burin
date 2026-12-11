@@ -5,15 +5,9 @@ use crate::ui::theme::TEXT;
 use crate::ui::*;
 
 impl App {
-    /// Something in this project that a reopened file wouldn't have.
-    pub(crate) fn has_unsaved_work(&self) -> bool {
-        let d = &self.work.doc;
-        self.work.dirty && !(d.vectors.is_empty() && d.toolpaths.is_empty() && d.components.is_empty() && d.bitmaps.is_empty())
-    }
-
     /// Goes on with this, asking first if unsaved work would be lost.
     pub(crate) fn leave_for(&mut self, leave: Leave) {
-        if self.has_unsaved_work() {
+        if self.work.has_unsaved_work() {
             self.files.leave = Some(leave);
         } else {
             match leave {

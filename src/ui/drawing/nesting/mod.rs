@@ -25,7 +25,7 @@ impl App {
                 return;
             }
         };
-        self.checkpoint();
+        self.work.checkpoint();
         let plan = NestPlan { set: nest_settings(f, self.nest_resolution()), place: f.nest, by_shape: f.by_shape, turn: f.nest_turn };
         let mut nesting =
             Nesting::new(&mut self.work.doc, std::mem::take(&mut self.work.selection.shapes), self.work.selection.adjust_piece);

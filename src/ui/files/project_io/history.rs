@@ -1,16 +1,10 @@
-//! Undo and redo: a checkpoint before each change, and what follows going back or forward.
+//! Undo and redo: what follows going back or forward. The step kept before each change is `Work::checkpoint`.
 
 use crate::project::Job;
 use crate::ui::app::*;
 use std::sync::Arc;
 
 impl App {
-    pub(crate) fn checkpoint(&mut self) {
-        self.work.undo.keep(&mut self.work.doc);
-        self.work.redo.clear();
-        self.work.dirty = true;
-    }
-
     pub(crate) fn do_undo(&mut self) {
         let was = self.work.doc.job.clone();
         if self.work.undo.back(&mut self.work.doc, &mut self.work.redo) {

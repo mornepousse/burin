@@ -87,7 +87,7 @@ impl App {
             return;
         }
         if !self.model3d.shape_handles.kept {
-            self.checkpoint();
+            self.work.checkpoint();
             self.model3d.shape_handles.kept = busy;
         }
         self.work.doc.components[i] = now;

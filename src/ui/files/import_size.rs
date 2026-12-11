@@ -20,7 +20,7 @@ impl App {
     pub(super) fn choose_import_size(&mut self, file: usize, choice: usize) {
         let mut notice = std::mem::take(&mut self.files.import_notice);
         if let Some(file) = notice.file_mut(file) {
-            self.checkpoint();
+            self.work.checkpoint();
             self.work.doc.import_sizes.insert(file.number, choice);
             if file.drill.is_some() {
                 self.read_drill_again(file, choice);

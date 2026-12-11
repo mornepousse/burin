@@ -10,7 +10,7 @@ impl App {
         if self.work.doc.toolpath_groups().is_optimized(name) == on {
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         self.work.doc.toolpath_groups_mut().set_optimized(name, on);
         self.work.dirty = true;
     }

@@ -55,7 +55,7 @@ impl App {
             }
         }
         cs.iter_mut().for_each(|c| c.level = None);
-        self.checkpoint();
+        self.work.checkpoint();
         self.work.doc.components.extend(cs);
         self.work.selection.component = Some(self.work.doc.components.len() - 1);
         self.work.model_dirty = true;

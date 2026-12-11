@@ -70,14 +70,14 @@ impl App {
     /// The buttons that add a layer and put the selection on the active one.
     fn add_and_fill_layer_buttons(&mut self, ui: &mut Ui) {
         if wide(ui, tr("Add New Layer ..."), ui.available_width() - 16.0).clicked() {
-            self.checkpoint();
+            self.work.checkpoint();
             let n = self.work.doc.layers.len() + 1;
             self.work.doc.layers.push(Layer::named(&tf!("Layer {n}")));
             self.work.doc.active_layer = n - 1;
         }
         let some = !self.work.selection.shapes.is_empty();
         if ui.add_enabled(some, egui::Button::new(tr("Move Selection to Active Layer"))).clicked() {
-            self.checkpoint();
+            self.work.checkpoint();
             let layer = self.work.doc.active_layer;
             for v in self.work.doc.vectors.iter_mut().filter(|v| self.work.selection.shapes.contains(&v.id)) {
                 v.layer = layer;
@@ -205,7 +205,7 @@ impl App {
         if from >= count || to >= count || from == to {
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         let mut order: Vec<usize> = (0..count).collect();
         let moved = order.remove(from);
         order.insert(to, moved);
@@ -221,7 +221,7 @@ impl App {
         if count < 2 || gone >= count {
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         self.work.doc.layers.remove(gone);
         let places: Vec<Option<usize>> = (0..count).map(|i| (i != gone).then_some(i - usize::from(i > gone))).collect();
         self.relabel_layers(&places, 0);
@@ -230,7 +230,7 @@ impl App {
     /// Deletes the layers of `which` and the shapes on them. One layer is always left, empty.
     fn delete_layers(&mut self, which: &[usize]) {
         let count = self.work.doc.layers.len();
-        self.checkpoint();
+        self.work.checkpoint();
         let before = self.work.doc.vectors.len();
         self.work.doc.vectors.retain(|v| !which.contains(&v.layer));
         let left: std::collections::HashSet<u64> = self.work.doc.vectors.iter().map(|v| v.id).collect();
@@ -262,7 +262,7 @@ impl App {
     /// copy is the layer drawn on.
     fn duplicate_layer(&mut self, i: usize) {
         let Some(mut layer) = self.work.doc.layers.get(i).cloned() else { return };
-        self.checkpoint();
+        self.work.checkpoint();
         layer.name = tf!("{} copy", layer.name);
         layer.visible = true;
         let new = i + 1;

@@ -13,7 +13,7 @@ impl App {
             self.work.notices.status = crate::i18n::tr("Select a text to convert.").into();
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         let mut now_selected: Vec<u64> = self.work.selection.shapes.iter().copied().filter(|id| !texts.contains(id)).collect();
         for id in texts {
             let Some(at) = self.work.doc.vectors.iter().position(|v| v.id == id) else { continue };

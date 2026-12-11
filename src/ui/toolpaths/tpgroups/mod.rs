@@ -44,7 +44,7 @@ impl App {
                         return;
                     }
                 }
-                self.checkpoint();
+                self.work.checkpoint();
                 let mut t = self.work.doc.toolpaths.remove(src);
                 let target = if src < target { target - 1 } else { target };
                 let at = (target + usize::from(after)).min(self.work.doc.toolpaths.len());
@@ -56,7 +56,7 @@ impl App {
                 self.work.notices.status = tf!("{} moved.", name);
             }
             TpDrop::End => {
-                self.checkpoint();
+                self.work.checkpoint();
                 let mut t = self.work.doc.toolpaths.remove(src);
                 t.group = None;
                 self.work.doc.toolpaths.push(t);
@@ -108,7 +108,7 @@ impl App {
             self.work.notices.message = Some(tf!("A group holds toolpaths with the same tool only, and the visible ones use several:\n\n{}\n\nShow only those of one tool, then group them.", tools.join("\n")));
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         let name = self.work.doc.toolpath_groups().next_name();
         for i in &chosen {
             self.work.doc.toolpaths[*i].group = Some(name.clone());
@@ -128,7 +128,7 @@ impl App {
                 return;
             }
         }
-        self.checkpoint();
+        self.work.checkpoint();
         self.work.selection.toolpath = Some(self.work.doc.toolpath_groups_mut().put_in(i, name));
     }
 
@@ -137,12 +137,12 @@ impl App {
         if self.work.doc.toolpaths.get(i).is_none_or(|t| t.group.is_none()) {
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         self.work.selection.toolpath = Some(self.work.doc.toolpath_groups_mut().take_out(i));
     }
 
     pub(crate) fn ungroup_toolpaths(&mut self, name: &str) {
-        self.checkpoint();
+        self.work.checkpoint();
         self.work.doc.toolpath_groups_mut().take_apart(name);
     }
 
@@ -159,7 +159,7 @@ impl App {
                 return;
             }
         }
-        self.checkpoint();
+        self.work.checkpoint();
         self.work.doc.toolpath_groups_mut().rename(old, new);
         if let Some(f) = self.machining.tp_list.folded.iter_mut().find(|f| *f == old) {
             *f = new.to_string();
@@ -172,7 +172,7 @@ impl App {
         if members.is_empty() {
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         self.work.doc.toolpath_groups_mut().remove(name);
         self.work.selection.toolpath = (!self.work.doc.toolpaths.is_empty()).then(|| members[0].min(self.work.doc.toolpaths.len() - 1));
         self.reset_preview();

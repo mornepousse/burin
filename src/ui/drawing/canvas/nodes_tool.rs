@@ -57,7 +57,7 @@ impl App {
                     let shift = response.ctx.input(|i| i.modifiers.shift);
                     self.pick_node(id, anchor, shift);
                 }
-                self.checkpoint();
+                self.work.checkpoint();
                 self.drawing.view2d.drag = Drag::Handle { id, anchor, part };
             } else if let Some((id, k)) = self.plain_point_at(p) {
                 let shift = response.ctx.input(|i| i.modifiers.shift);
@@ -126,7 +126,7 @@ impl App {
             }
         }
         if let Some((id, k, 0)) = on_part {
-            self.checkpoint();
+            self.work.checkpoint();
             if let Some(v) = self.work.doc.vectors.iter_mut().find(|v| v.id == id) {
                 if let Prim::Bezier { anchors, closed } = &mut v.prim {
                     crate::bezier::toggle_smooth(anchors, *closed, k);
@@ -256,7 +256,7 @@ impl App {
         if let Some((p, stretch)) = Some(p).filter(|p| !self.plain_point_near(*p)).and_then(|p| Some((p, self.stretch_under(p)?))) {
             let from = self.chosen_vectors().find(|v| v.id == stretch.id).map(|v| (v.prim.clone(), v.paths.clone()));
             if let Some(from) = from {
-                self.checkpoint();
+                self.work.checkpoint();
                 self.drawing.view2d.drag = Drag::Stretch { stretch, start: self.to_world(p), from: Box::new(from) };
                 return true;
             }
@@ -279,7 +279,7 @@ impl App {
             }
         }
         if let Some((_, id, path, index)) = best {
-            self.checkpoint();
+            self.work.checkpoint();
             let start = self.work.doc.vectors.iter().find(|v| v.id == id).map_or([0.0, 0.0], |v| v.paths[path].pts[index]);
             self.drawing.view2d.drag = Drag::Node { id, path, index, start };
         }

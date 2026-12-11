@@ -156,7 +156,7 @@ fn closing_goes_back_to_the_first_screen() {
     a.layout.screen = Screen::Work;
     a.close_project();
     assert!(a.layout.screen == Screen::Start);
-    assert!(a.work.doc.vectors.is_empty() && a.work.path.is_none() && !a.has_unsaved_work());
+    assert!(a.work.doc.vectors.is_empty() && a.work.path.is_none() && !a.work.has_unsaved_work());
 }
 
 #[test]

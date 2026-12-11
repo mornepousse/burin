@@ -32,7 +32,7 @@ impl App {
             self.work.notices.status = tr("Select shapes made of one line, with no drawing rule on them.").into();
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         for v in self.work.doc.vectors.iter_mut().filter(|v| ids.contains(&v.id)) {
             let path = &v.paths[0];
             let anchors = crate::bezier::from_points(&path.pts, path.closed);
@@ -55,7 +55,7 @@ impl App {
         if ids.is_empty() {
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         let mut closed_now = 0;
         for v in self.work.doc.vectors.iter_mut().filter(|v| ids.contains(&v.id)) {
             if let Prim::Bezier { anchors, closed } = &mut v.prim {

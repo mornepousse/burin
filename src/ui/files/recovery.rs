@@ -72,7 +72,7 @@ impl App {
         if self.files.unsaved.found.is_some() || self.files.unsaved.left {
             return;
         }
-        if !self.has_unsaved_work() {
+        if !self.work.has_unsaved_work() {
             if self.files.unsaved.written {
                 remove(&data);
                 self.files.unsaved.written = false;

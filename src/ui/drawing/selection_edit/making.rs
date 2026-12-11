@@ -20,7 +20,7 @@ impl App {
             self.work.notices.status = why.unwrap_or_else(|| crate::i18n::tr("Type some text first.").into());
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         let existing = form.editing.filter(|id| self.work.doc.vectors.iter().any(|v| v.id == *id));
         let id = match existing.and_then(|id| self.work.doc.vectors.iter_mut().find(|v| v.id == id)) {
             Some(v) => {
@@ -74,7 +74,7 @@ impl App {
         if pts.len() < 2 {
             return;
         }
-        self.checkpoint();
+        self.work.checkpoint();
         let id = if let Some(anchors) = bent {
             let prim = Prim::Bezier { anchors, closed: close };
             self.work.doc.add_vector(prim.paths(), prim)
@@ -90,7 +90,7 @@ impl App {
 
     pub(crate) fn add_component(&mut self, form: ShapeForm) {
         if let Some(i) = form.editing.filter(|i| *i < self.work.doc.components.len()) {
-            self.checkpoint();
+            self.work.checkpoint();
             let c = &mut self.work.doc.components[i];
             form.give(c);
         } else {
@@ -108,7 +108,7 @@ impl App {
                 self.work.notices.status = crate::i18n::tr("Select a closed shape in the 2D view first.").into();
                 return;
             }
-            self.checkpoint();
+            self.work.checkpoint();
             let n = self.work.doc.components.len() + 1;
             self.work.doc.components.push(Component {
                 name: tf!("Shape {n}"),

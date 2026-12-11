@@ -73,7 +73,7 @@ impl App {
             self.work.notices.message = Some(tr("Failed to create sweep shape data").into());
             return false;
         };
-        self.checkpoint();
+        self.work.checkpoint();
         let paths = crate::ui::model::modeltools::outline_of(&grid);
         self.work.doc.components.push(Component {
             name: tr("Two Rail Sweep").into(),
@@ -258,7 +258,7 @@ impl App {
             self.work.notices.message = Some(tr("Failed to create sweep shape data").into());
             return false;
         };
-        self.checkpoint();
+        self.work.checkpoint();
         let paths = crate::ui::model::modeltools::outline_of(&grid);
         self.work.doc.components.push(Component {
             name: tr("Extrude and Weave").into(),

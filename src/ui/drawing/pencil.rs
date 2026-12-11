@@ -112,7 +112,7 @@ impl App {
         let ends_meet = (start[0] - end[0]).hypot(start[1] - end[1]) <= close_reach && length > close_reach * 4.0;
         let tol = (self.drawing.pencil.fidelity / self.drawing.view2d.scale as f64).max(crate::geom::NEAR);
         let continues = self.pencil_continues(start);
-        self.checkpoint();
+        self.work.checkpoint();
         if let Some(line) = continues {
             // Carried on from the selected line's end: the old line as it was, then the new part.
             let added = crate::bezier::fit(&stroke, false, tol, PENCIL_CORNER);

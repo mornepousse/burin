@@ -45,7 +45,7 @@ impl App {
 
     /// A new level over the others, where what's made next goes.
     pub(crate) fn add_level(&mut self) {
-        self.checkpoint();
+        self.work.checkpoint();
         if self.work.doc.levels.is_empty() {
             self.work.doc.levels.push(ModelLevel::new(0, tf!("Level {}", 1)));
             for c in &mut self.work.doc.components {
@@ -74,7 +74,7 @@ impl App {
             return;
         }
         let clip = self.chosen_clip();
-        self.checkpoint();
+        self.work.checkpoint();
         self.work.doc.put_on_levels();
         let id = self.work.doc.levels[k].id;
         match wish {

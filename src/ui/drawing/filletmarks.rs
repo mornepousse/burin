@@ -8,7 +8,7 @@ impl App {
     /// Puts back the corner of mark `m` as it was. Its corner point, or None when it can't be found.
     fn unfillet_inner(&mut self, m: usize) -> Option<P> {
         self.work.doc.fillets.get(m)?.place_in(&self.work.doc.vectors)?;
-        self.checkpoint();
+        self.work.checkpoint();
         self.work.doc.fillets.put_corner_back(&mut self.work.doc.vectors, m)
     }
 
