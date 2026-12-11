@@ -123,7 +123,7 @@ pub(super) fn nestsheets(app: &mut App) {
     app.drawing.in_hand.start_xform(&app.work, &mut app.layout, app::Xform::Nest);
     app.drawing.apply_xform(&mut app.work, &mut app.model3d);
     app.drawing.in_hand.form = LeftForm::None;
-    app.drawing.show_sheet(&mut app.work, &mut app.model3d, 1);
+    app.drawing.view2d.show_sheet(&mut app.work, &mut app.model3d, 1);
     app.layout.left_tab = app::LeftTab::Layers;
 }
 
@@ -134,7 +134,7 @@ pub(super) fn sheets(app: &mut App) {
     let unit = if app.work.doc.job.units == crate::project::Units::Mm { 25.4 } else { 1.0 };
     let (c, r) = ([8.0 * unit, 6.0 * unit], 3.0 * unit);
     app.work.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
-    app.drawing.add_sheet(&mut app.work, &mut app.model3d);
+    app.drawing.view2d.add_sheet(&mut app.work, &mut app.model3d);
     // The second sheet is a narrower board of its own, its zero in its middle.
     let k = if app.work.doc.job.units == crate::project::Units::Mm { 25.4 } else { 1.0 };
     app.work.doc.job.width = 12.0 * k;

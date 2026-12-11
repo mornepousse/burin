@@ -2,7 +2,8 @@
 
 use crate::model3d::layers::{BoardLayers, Coat, LayerKind};
 use crate::project::{Doc, Toolpath};
-use crate::ui::app::{DrawingBoard, Machining, Model3d, ToolpathListState, Work};
+use crate::ui::app::{Machining, Model3d, ToolpathListState, Work};
+use crate::ui::drawing::canvas::View2dState;
 use crate::ui::icons::{self, Icon};
 use crate::ui::theme::{self, ACCENT, LINE, MUTED, PANEL, TEXT};
 use crate::ui::toolpaths::allowance::{allowance_on, allowance_short};
@@ -102,7 +103,7 @@ impl Machining {
     }
 }
 
-impl DrawingBoard {
+impl View2dState {
     /// A sheet's line in the toolpath list: its name and how many toolpaths it has, open when it's
     /// the sheet shown; a click shows it. True when it's the one shown.
     fn sheet_header(&mut self, work: &mut Work, model3d: &mut Model3d, ui: &mut Ui, k: usize) -> bool {
@@ -234,7 +235,7 @@ impl App {
         // Several sheets: a line for each, named after it, the one shown open with its toolpaths.
         let sheets = self.work.doc.sheets().count();
         for k in 0..sheets {
-            if sheets > 1 && !self.drawing.sheet_header(&mut self.work, &mut self.model3d, ui, k) {
+            if sheets > 1 && !self.drawing.view2d.sheet_header(&mut self.work, &mut self.model3d, ui, k) {
                 continue;
             }
             if sheets > 1 && k != self.work.doc.active_sheet as usize {

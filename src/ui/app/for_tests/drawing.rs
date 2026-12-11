@@ -358,7 +358,7 @@ impl App {
     }
 
     pub(in crate::ui) fn follow_curves(&mut self) {
-        self.drawing.follow_curves(&mut self.work)
+        self.drawing.view2d.follow_curves(&mut self.work)
     }
 
     pub(in crate::ui) fn dimension_handles(&self) -> Vec<(Grip, Pos2)> {

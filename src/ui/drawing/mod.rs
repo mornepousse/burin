@@ -29,6 +29,7 @@ pub(super) mod pencil;
 pub(in crate::ui) mod pictures;
 pub(super) mod plates;
 pub(super) mod selection_edit;
+mod sheet_shown;
 pub(super) mod snap;
 pub(super) mod spellcheck;
 pub(super) mod turnedbox;

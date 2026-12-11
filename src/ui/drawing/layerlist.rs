@@ -25,7 +25,7 @@ enum Wanted {
 
 impl App {
     pub(crate) fn layers_tab(&mut self, ui: &mut Ui) {
-        self.drawing.sheets_bar(&mut self.work, &mut self.model3d, ui);
+        self.drawing.view2d.sheets_bar(&mut self.work, &mut self.model3d, ui);
         let active = self.work.doc.active_layer;
         let count = self.work.doc.layers.len();
         layers_head(&mut self.work, ui, active, count);

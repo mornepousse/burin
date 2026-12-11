@@ -27,23 +27,6 @@ impl Camera2d {
     }
 }
 
-impl DrawingBoard {
-    /// A copy of sheet `k` after the last one: its material and origin, its shapes and its
-    /// toolpaths (which work on the copied shapes). The copy is shown.
-    pub(super) fn duplicate_sheet(&mut self, work: &mut Work, model3d: &mut Model3d, k: usize) {
-        if k >= work.doc.sheets().count() || work.doc.sheets().count() >= u8::MAX as usize {
-            return;
-        }
-        work.checkpoint();
-        let new = work.doc.duplicate_sheet(k);
-        self.show_sheet(work, model3d, new);
-        if self.view2d.camera.auto_fit {
-            self.view2d.camera.rect = egui::Rect::NOTHING;
-        }
-        work.dirty = true;
-    }
-}
-
 impl ToolpathListState {
     /// The box a sheet's new name is typed in, in place of its tab: Enter or a click elsewhere takes it.
     fn sheet_name_box(&mut self, work: &mut Work, ui: &mut egui::Ui, k: usize, r: Rect, w: f32) {
@@ -155,10 +138,10 @@ impl App {
         ui.painter().text(plus.center(), Align2::CENTER_CENTER, "+", FontId::proportional(15.0), crate::ui::theme::TEXT());
         crate::ui::label_widget(&resp, tr("Add a sheet of the job's size"));
         if resp.clicked() {
-            self.drawing.add_sheet(&mut self.work, &mut self.model3d);
+            self.drawing.view2d.add_sheet(&mut self.work, &mut self.model3d);
         }
         if let Some(k) = show {
-            self.drawing.show_sheet(&mut self.work, &mut self.model3d, k);
+            self.drawing.view2d.show_sheet(&mut self.work, &mut self.model3d, k);
         }
     }
 
@@ -201,17 +184,17 @@ impl App {
             ui.close();
         }
         if crate::ui::worded_button(ui, true, Icon::JobSetup, tr("Material and origin...")).clicked() {
-            self.drawing.show_sheet(&mut self.work, &mut self.model3d, k);
+            self.drawing.view2d.show_sheet(&mut self.work, &mut self.model3d, k);
             self.open_job_setup();
             ui.close();
         }
         if crate::ui::worded_button(ui, true, Icon::Duplicate, tr("Duplicate sheet")).clicked() {
-            self.drawing.duplicate_sheet(&mut self.work, &mut self.model3d, k);
+            self.drawing.view2d.duplicate_sheet(&mut self.work, &mut self.model3d, k);
             ui.close();
         }
         if crate::ui::worded_button(ui, count > 1, Icon::Trash, tr("Delete this sheet with its shapes and toolpaths")).clicked() {
-            self.drawing.show_sheet(&mut self.work, &mut self.model3d, k);
-            self.drawing.delete_sheet(&mut self.work, &mut self.model3d);
+            self.drawing.view2d.show_sheet(&mut self.work, &mut self.model3d, k);
+            self.drawing.view2d.delete_sheet(&mut self.work, &mut self.model3d);
             ui.close();
         }
     }
@@ -237,18 +220,18 @@ impl App {
             let line =
                 format!("{}   {} × {} × {} {}", self.work.doc.sheets().name(k), n(job.width), n(job.height), n(job.thickness), job.unit());
             if ui.selectable_label(k == self.work.doc.active_sheet as usize, line).clicked() {
-                self.drawing.show_sheet(&mut self.work, &mut self.model3d, k);
+                self.drawing.view2d.show_sheet(&mut self.work, &mut self.model3d, k);
                 ui.close();
             }
         }
         ui.separator();
         let active = self.work.doc.active_sheet as usize;
         if crate::ui::worded_button(ui, true, Icon::New, tr("Add a sheet of the job's size")).clicked() {
-            self.drawing.add_sheet(&mut self.work, &mut self.model3d);
+            self.drawing.view2d.add_sheet(&mut self.work, &mut self.model3d);
             ui.close();
         }
         if crate::ui::worded_button(ui, true, Icon::Duplicate, tr("Duplicate sheet")).clicked() {
-            self.drawing.duplicate_sheet(&mut self.work, &mut self.model3d, active);
+            self.drawing.view2d.duplicate_sheet(&mut self.work, &mut self.model3d, active);
             ui.close();
         }
         if crate::ui::worded_button(ui, true, Icon::Edit, tr("Rename sheet")).clicked() {
@@ -260,7 +243,7 @@ impl App {
             ui.close();
         }
         if crate::ui::worded_button(ui, count > 1, Icon::Trash, tr("Delete this sheet with its shapes and toolpaths")).clicked() {
-            self.drawing.delete_sheet(&mut self.work, &mut self.model3d);
+            self.drawing.view2d.delete_sheet(&mut self.work, &mut self.model3d);
             ui.close();
         }
     }

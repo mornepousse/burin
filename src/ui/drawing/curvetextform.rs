@@ -7,7 +7,7 @@ use crate::fonts::curve_text::{CurveText, Place};
 use crate::geom::{self, Path};
 use crate::i18n::tr;
 use crate::project::{Datum, Prim, Vector};
-use crate::ui::app::{App, DrawingBoard, LeftForm, ShapeForms, Tool2, ToolInHand, Work, Xform, XformForm};
+use crate::ui::app::{App, LeftForm, ShapeForms, Tool2, ToolInHand, Work, Xform, XformForm};
 use crate::ui::icons::Icon;
 use crate::ui::panels::note;
 use crate::ui::{card, explain, icon_caps, labelled, pictured_pills, theme, Pic};
@@ -102,11 +102,11 @@ impl ToolInHand {
     }
 }
 
-impl DrawingBoard {
+impl View2dState {
     /// Texts follow the curve they're on as it's moved or reshaped. One whose letters were changed
     /// some other way is let go of, as it is.
     pub(in crate::ui) fn follow_curves(&self, work: &mut Work) {
-        if !matches!(self.view2d.drag, Drag::None) {
+        if !matches!(self.drag, Drag::None) {
             return;
         }
         let late: Vec<(u64, CurveText)> = work

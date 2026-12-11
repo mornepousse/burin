@@ -123,7 +123,7 @@ impl App {
                 if self.drawing.view2d.camera.pick(&self.work, now.pointer.unwrap_or_default()).is_none() {
                     now.response.ctx.set_cursor_icon(egui::CursorIcon::PointingHand);
                     if now.response.clicked() {
-                        self.drawing.show_sheet(&mut self.work, &mut self.model3d, k);
+                        self.drawing.view2d.show_sheet(&mut self.work, &mut self.model3d, k);
                         self.work.notices.status = tf!("Working on sheet {}.", k + 1);
                         return true;
                     }

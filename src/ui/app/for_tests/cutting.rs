@@ -31,15 +31,15 @@ impl App {
     }
 
     pub(in crate::ui) fn show_sheet(&mut self, sheet: usize) {
-        self.drawing.show_sheet(&mut self.work, &mut self.model3d, sheet)
+        self.drawing.view2d.show_sheet(&mut self.work, &mut self.model3d, sheet)
     }
 
     pub(in crate::ui) fn add_sheet(&mut self) {
-        self.drawing.add_sheet(&mut self.work, &mut self.model3d)
+        self.drawing.view2d.add_sheet(&mut self.work, &mut self.model3d)
     }
 
     pub(in crate::ui) fn delete_sheet(&mut self) {
-        self.drawing.delete_sheet(&mut self.work, &mut self.model3d)
+        self.drawing.view2d.delete_sheet(&mut self.work, &mut self.model3d)
     }
 
     pub(in crate::ui) fn move_selected_to_sheet(&mut self, sheet: usize) {
@@ -124,7 +124,7 @@ impl App {
     }
 
     pub(in crate::ui) fn duplicate_sheet(&mut self, k: usize) {
-        self.drawing.duplicate_sheet(&mut self.work, &mut self.model3d, k)
+        self.drawing.view2d.duplicate_sheet(&mut self.work, &mut self.model3d, k)
     }
 
     pub(in crate::ui) fn sheet_files(&mut self, stem: &str, problems: &mut Vec<String>) -> Vec<(String, String)> {

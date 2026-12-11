@@ -1,5 +1,6 @@
 //! The left panel's drawing and modeling tabs: the sections of buttons that start shapes, edits, transforms and sketches.
 
+use super::canvas::View2dState;
 use super::constraints::{relation_icon, RulesState};
 use crate::geom::BoolOp;
 use crate::project::constraints::RELATIONS;
@@ -34,7 +35,7 @@ impl ToolInHand {
     }
 }
 
-impl DrawingBoard {
+impl View2dState {
     /// The sheets: which one shows, adding and removing them, and sending the chosen shapes to another.
     pub(super) fn sheets_bar(&mut self, work: &mut Work, model3d: &mut Model3d, ui: &mut Ui) {
         let count = work.doc.sheets().count();

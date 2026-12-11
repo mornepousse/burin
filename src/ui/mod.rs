@@ -229,7 +229,7 @@ impl App {
 
     /// The checks and background work that go with every frame.
     fn frame_bookkeeping(&mut self, ctx: &egui::Context) {
-        self.drawing.follow_curves(&mut self.work);
+        self.drawing.view2d.follow_curves(&mut self.work);
         self.files.keep_recovery(&self.work, &self.model3d);
         self.files_dropped(ctx);
         self.files.opening_window(ctx);

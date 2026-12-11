@@ -34,22 +34,11 @@ impl DrawingBoard {
         work.selection.shapes = selected;
         work.model_dirty |= model_changed;
         if let Some(sheet) = filled {
-            self.show_nested(work, model3d, sheet);
+            self.view2d.show_nested(work, model3d, sheet);
         }
         if let Some(said) = said {
             work.notices.status = said;
         }
-    }
-
-    /// Shows the sheet that was filled, what's on it staying chosen.
-    fn show_nested(&mut self, work: &mut Work, model3d: &mut Model3d, sheet: usize) {
-        if sheet != work.doc.active_sheet as usize {
-            let chosen = std::mem::take(&mut work.selection.shapes);
-            self.show_sheet(work, model3d, sheet);
-            let here: Vec<u64> = work.doc.vectors.iter().filter(|v| v.sheet as usize == sheet).map(|v| v.id).collect();
-            work.selection.shapes = chosen.into_iter().filter(|id| here.contains(id)).collect();
-        }
-        work.dirty = true;
     }
 }
 
