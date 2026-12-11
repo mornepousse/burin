@@ -55,7 +55,7 @@ pub(crate) fn check_all(app: &App, only: Option<usize>) -> Vec<Finding> {
         }
     }
     // What the machine in use can't do: material past its travel, feeds and speeds past its own.
-    if let Some(m) = app.machine_in_use() {
+    if let Some(m) = app.machining.machines.in_use() {
         out.extend(app.machine_problems(only).into_iter().map(|text| Finding { level: Level::Check, toolpath: m.name.clone(), text }));
     }
     out.sort_by_key(|f| f.level);

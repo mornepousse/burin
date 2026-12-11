@@ -41,7 +41,7 @@ impl App {
         for t in list {
             self.sheet_toolpath(&mut out, t, unit, rapid);
         }
-        let estimate = match self.machine_in_use().filter(|_| self.machine_rates().is_some()) {
+        let estimate = match self.machining.machines.in_use().filter(|_| self.machine_rates().is_some()) {
             Some(m) => tf!("Estimates for {}: its fast moves, fastest cut and acceleration.", m.name),
             None => tr("Estimates: cutting and lifting count double, and fast moves go at 100 mm/s.").to_string(),
         };
@@ -81,7 +81,7 @@ impl App {
         row(out, tr("Clearance height"), &length(machine.safe_z()));
         row(out, tr("Plunge height"), &length(machine.plunge_gap()));
         // The CNC machine in use, or the post processor chosen straight away.
-        match self.machine_in_use() {
+        match self.machining.machines.in_use() {
             Some(m) => row(out, tr("CNC machine"), &format!("{} ({})", m.name, self.machining.posts.name(self.machining.posts.index))),
             None => row(out, tr("Post processor"), &self.machining.posts.name(self.machining.posts.index)),
         }

@@ -99,7 +99,7 @@ impl App {
     /// No format chosen yet on this computer, and no machine that brings one: says so and opens
     /// the form where it is picked.
     pub(crate) fn format_missing(&mut self) -> bool {
-        let missing = self.machining.posts.never_chosen && self.machine_in_use().is_none();
+        let missing = self.machining.posts.never_chosen && self.machining.machines.in_use().is_none();
         if missing {
             self.machining.right = RightMode::Save;
             self.machining.right_open = true;

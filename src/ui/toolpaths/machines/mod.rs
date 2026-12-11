@@ -106,15 +106,15 @@ impl App {
                     .unwrap_or_else(|| tr("Machine").into());
                 self.machining.machines.list.push(MachineProfile::new(&name, &post));
                 self.machining.machines.edit = Some(self.machining.machines.list.len() - 1);
-                self.remember_machines();
+                self.machining.machines.remember();
             }
             if let Some(i) = self.machine_editing() {
                 if crate::ui::worded_button(ui, true, Icon::Duplicate, tr("Duplicate")).clicked() {
                     let mut m = self.machining.machines.list[i].clone();
-                    m.name = self.unused_machine_name(&tf!("{} (copy)", m.name));
+                    m.name = self.machining.machines.unused_name(&tf!("{} (copy)", m.name));
                     self.machining.machines.list.push(m);
                     self.machining.machines.edit = Some(self.machining.machines.list.len() - 1);
-                    self.remember_machines();
+                    self.machining.machines.remember();
                 }
                 if crate::ui::worded_button(ui, true, Icon::Trash, tr("Delete")).clicked() {
                     self.machining.machines.list.remove(i);
@@ -124,7 +124,7 @@ impl App {
                         other => other,
                     };
                     self.machining.machines.edit = None;
-                    self.remember_machines();
+                    self.machining.machines.remember();
                 }
             }
         });
@@ -149,9 +149,9 @@ impl App {
                                 }
                             }
                             if let Some(c) = self.machining.machines.chosen {
-                                self.use_machine(c);
+                                self.machining.use_machine(&mut self.work.notices, c);
                             }
-                            self.remember_machines();
+                            self.machining.machines.remember();
                             self.work.notices.status = tn!(n, "{} machine read.", "{} machines read.", n);
                         }
                         Err(e) => self.work.notices.message = Some(tf!("Could not read {}: {e}", path.display())),
@@ -197,7 +197,7 @@ impl App {
             ui.add_enabled_ui(!in_use, |ui| {
                 if crate::ui::primary(ui, if in_use { tr("In use") } else { tr("Use this machine") }, 150.0).clicked() {
                     self.machining.machines.list[i] = m.clone();
-                    self.use_machine(i);
+                    self.machining.use_machine(&mut self.work.notices, i);
                 }
             });
         });
@@ -225,7 +225,7 @@ impl App {
                 if self.machining.posts.is_loaded(first_new) {
                     m.post = self.machining.posts.name(first_new);
                 }
-                if self.machine_in_use().is_some() {
+                if self.machining.machines.in_use().is_some() {
                     self.machining.posts.index = before;
                 }
             }
@@ -241,15 +241,15 @@ impl App {
             let post_changed = m.post != self.machining.machines.list[i].post;
             self.machining.machines.list[i] = m;
             if post_changed && self.machining.machines.chosen == Some(i) {
-                self.use_machine(i);
+                self.machining.use_machine(&mut self.work.notices, i);
             }
-            self.remember_machines();
+            self.machining.machines.remember();
         }
     }
 
     /// What the machine in use says about the job: all fine, or what's past it.
     fn machine_checks(&mut self, ui: &mut Ui) {
-        let Some(m) = self.machine_in_use().cloned() else {
+        let Some(m) = self.machining.machines.in_use().cloned() else {
             ui.label(
                 RichText::new(tr(
                     "No machine in use: the files take the post processor chosen in Machine files, and the time is the usual estimate.",
@@ -267,7 +267,7 @@ impl App {
         {
             self.machining.machines.chosen = None;
             self.machining.machines.picking = false;
-            self.remember_machines();
+            self.machining.machines.remember();
             return;
         }
         crate::ui::icon_caps(ui, Icon::Validate, &tf!("This job on {}", m.name));

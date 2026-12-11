@@ -1,6 +1,6 @@
 //! `Machining`: everything about cutting.
 
-use super::{OutputState, PostsState, RightMode, ToolListState, ToolpathListState};
+use super::{Notices, OutputState, PostsState, RightMode, ToolListState, ToolpathListState};
 
 /// Everything about cutting: the panel on the right, the tools, the machines and their file formats,
 /// working toolpaths out away from the window, checking them, saving them. The toolpaths themselves are
@@ -78,5 +78,41 @@ impl Machining {
         if self.posts.restore() {
             self.output.arcs = self.posts.prefers_arcs();
         }
+    }
+
+    /// Brings back the machines of last time. The machine in use writes with its own post processor,
+    /// whatever was chosen last.
+    pub(in crate::ui) fn restore_machines(&mut self) {
+        if !self.machines.restore() {
+            return;
+        }
+        if let Some(m) = self.machines.in_use() {
+            let post = m.post.clone();
+            if let Some(k) = (0..self.posts.count()).find(|k| self.posts.name(*k) == post) {
+                self.posts.index = k;
+            }
+        }
+    }
+
+    /// Puts machine `i` in use: its post processor is chosen for the machine files.
+    pub(in crate::ui) fn use_machine(&mut self, notices: &mut Notices, i: usize) {
+        let Some(m) = self.machines.list.get(i) else { return };
+        let post = m.post.clone();
+        self.machines.chosen = Some(i);
+        self.machines.picking = true;
+        self.posts.never_chosen = false;
+        if let Some(k) = (0..self.posts.count()).find(|k| self.posts.name(*k) == post) {
+            self.posts.index = k;
+            self.posts.remember();
+            if self.posts.prefers_arcs() {
+                self.output.arcs = true;
+            }
+            notices.status = tf!("Machine in use: {}.", self.machines.list[i].name);
+        } else {
+            // A post processor file that isn't loaded any more: say so rather than write with another.
+            notices.status =
+                tf!("Machine in use: {}. Its post processor {} isn't loaded: load it in Machine files.", self.machines.list[i].name, post);
+        }
+        self.machines.remember();
     }
 }

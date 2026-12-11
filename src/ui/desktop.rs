@@ -336,7 +336,7 @@ fn app_for_this_window(picture: bool, state: Option<&str>) -> App {
     let mut app = App::default();
     app.model3d.surface.in_background = !picture;
     app.machining.restore_posts();
-    app.restore_machines();
+    app.machining.restore_machines();
     app.restore_tools();
     // Pictures for a check shouldn't show this computer's reports, or touch its copy of unsaved work.
     let quiet = picture && state.is_none_or(|s| s != "lasttime");

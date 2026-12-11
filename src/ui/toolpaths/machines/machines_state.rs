@@ -23,11 +23,41 @@ pub struct MachinesState {
     pub setup: Option<crate::ui::toolpaths::machinesetup::MachineSetup>,
 }
 
+impl MachinesState {
+    /// The machine in use, if one is.
+    pub(in crate::ui) fn in_use(&self) -> Option<&MachineProfile> {
+        self.chosen.and_then(|i| self.list.get(i))
+    }
+
+    /// Brings back the machines kept last time. False when none were.
+    pub(in crate::ui) fn restore(&mut self) -> bool {
+        let Some(kept) = crate::ui::settings::read_json::<Kept>("machines.json") else { return false };
+        self.list = kept.machines;
+        self.chosen = kept.in_use.and_then(|n| self.list.iter().position(|m| m.name == n));
+        true
+    }
+
+    /// `name`, or with a number after it when another machine has it already.
+    pub(in crate::ui::toolpaths) fn unused_name(&self, name: &str) -> String {
+        let taken = |n: &str| self.list.iter().any(|m| m.name == n);
+        if !taken(name) {
+            return name.to_string();
+        }
+        (2..1000).map(|k| format!("{name} {k}")).find(|n| !taken(n)).unwrap_or_else(|| name.to_string())
+    }
+
+    /// Keeps the machines for next time, and which one is in use.
+    pub(in crate::ui) fn remember(&self) {
+        let kept = Kept { machines: self.list.clone(), in_use: self.in_use().map(|m| m.name.clone()) };
+        crate::ui::settings::write_json("machines.json", &kept);
+    }
+}
+
 impl App {
     /// What the machine in use finds past it in what goes in the file: every visible toolpath of
     /// the side shown (`only` None) or one toolpath. Empty without a machine.
     pub(in crate::ui::toolpaths) fn machine_problems(&self, only: Option<usize>) -> Vec<String> {
-        let Some(m) = self.machine_in_use() else { return Vec::new() };
+        let Some(m) = self.machining.machines.in_use() else { return Vec::new() };
         let chosen: Vec<&Toolpath> = self
             .work
             .doc
@@ -38,63 +68,5 @@ impl App {
             .map(|(_, t)| t)
             .collect();
         job_fits(m, &self.work.doc.job, self.work.doc.machine.safe_z(), &chosen)
-    }
-
-    /// The machine in use, if one is.
-    pub(crate) fn machine_in_use(&self) -> Option<&MachineProfile> {
-        self.machining.machines.chosen.and_then(|i| self.machining.machines.list.get(i))
-    }
-
-    /// Brings back the machines kept last time.
-    pub(crate) fn restore_machines(&mut self) {
-        let Some(kept) = crate::ui::settings::read_json::<Kept>("machines.json") else { return };
-        self.machining.machines.list = kept.machines;
-        self.machining.machines.chosen = kept.in_use.and_then(|n| self.machining.machines.list.iter().position(|m| m.name == n));
-        // The machine in use writes with its own post processor, whatever was chosen last.
-        if let Some(m) = self.machine_in_use() {
-            let post = m.post.clone();
-            if let Some(k) = (0..self.machining.posts.count()).find(|k| self.machining.posts.name(*k) == post) {
-                self.machining.posts.index = k;
-            }
-        }
-    }
-
-    /// `name`, or with a number after it when another machine has it already.
-    pub(in crate::ui::toolpaths) fn unused_machine_name(&self, name: &str) -> String {
-        let taken = |n: &str| self.machining.machines.list.iter().any(|m| m.name == n);
-        if !taken(name) {
-            return name.to_string();
-        }
-        (2..1000).map(|k| format!("{name} {k}")).find(|n| !taken(n)).unwrap_or_else(|| name.to_string())
-    }
-
-    pub(in crate::ui::toolpaths) fn remember_machines(&self) {
-        let kept = Kept { machines: self.machining.machines.list.clone(), in_use: self.machine_in_use().map(|m| m.name.clone()) };
-        crate::ui::settings::write_json("machines.json", &kept);
-    }
-
-    /// Puts machine `i` in use: its post processor is chosen for the machine files.
-    pub(crate) fn use_machine(&mut self, i: usize) {
-        let Some(m) = self.machining.machines.list.get(i) else { return };
-        let post = m.post.clone();
-        self.machining.machines.chosen = Some(i);
-        self.machining.machines.picking = true;
-        self.machining.posts.never_chosen = false;
-        if let Some(k) = (0..self.machining.posts.count()).find(|k| self.machining.posts.name(*k) == post) {
-            self.machining.posts.index = k;
-            self.machining.posts.remember();
-            if self.machining.posts.prefers_arcs() {
-                self.machining.output.arcs = true;
-            }
-            self.work.notices.status = tf!("Machine in use: {}.", self.machining.machines.list[i].name);
-        } else {
-            // A post processor file that isn't loaded any more: say so rather than write with another.
-            self.work.notices.status = tf!(
-                "Machine in use: {}. Its post processor {} isn't loaded: load it in Machine files.",
-                self.machining.machines.list[i].name,
-                post
-            );
-        }
-        self.remember_machines();
     }
 }

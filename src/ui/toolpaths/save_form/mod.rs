@@ -109,7 +109,7 @@ impl App {
     fn save_buttons(&mut self, ui: &mut Ui, has_rows: bool) {
         ui.add_space(theme::GAP_SECTION);
         // Nothing is written for a machine nobody chose.
-        let for_a_machine = self.machine_in_use().is_some() || !self.machining.posts.never_chosen;
+        let for_a_machine = self.machining.machines.in_use().is_some() || !self.machining.posts.never_chosen;
         let can = has_rows && for_a_machine;
         if ui
             .add_enabled(

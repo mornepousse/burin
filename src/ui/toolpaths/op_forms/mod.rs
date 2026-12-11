@@ -67,7 +67,7 @@ impl App {
         if let Some((target, mut tool)) = self.machining.tool_list.picked.take() {
             // The tool's own rates for the material being cut, when it has some.
             if let Some(m) = self.work.doc.cut_material.as_deref().and_then(crate::cam::rates::Material::from_key) {
-                crate::cam::rates::use_for(&mut tool, m, self.machine_in_use().map(|x| x.name.as_str()));
+                crate::cam::rates::use_for(&mut tool, m, self.machining.machines.in_use().map(|x| x.name.as_str()));
             }
             let tool = tool.in_units(self.work.doc.job.units == Units::Mm);
             if target == 0 {

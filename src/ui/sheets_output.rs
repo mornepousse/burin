@@ -157,7 +157,7 @@ impl App {
     /// The machine in use's fast moves and fastest cut (a minute) and its acceleration (a second
     /// squared), in the job's units; None without a machine, or one whose fast moves aren't given.
     pub(super) fn machine_rates(&self) -> Option<(f64, f64, f64)> {
-        let m = self.machine_in_use().filter(|m| m.rapid > 0.0)?;
+        let m = self.machining.machines.in_use().filter(|m| m.rapid > 0.0)?;
         let k = if self.work.doc.job.units == Units::Inches { 1.0 / 25.4 } else { 1.0 };
         Some((m.rapid * k, m.max_feed * k, m.accel * k))
     }

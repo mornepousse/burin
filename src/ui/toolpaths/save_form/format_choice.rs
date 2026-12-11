@@ -26,12 +26,15 @@ impl App {
             if k == 0 {
                 self.machining.machines.picking = false;
                 if self.machining.machines.chosen.take().is_some() {
-                    self.remember_machines();
+                    self.machining.machines.remember();
                 }
             } else {
                 self.machining.machines.picking = true;
                 if self.machining.machines.chosen.is_none() && !self.machining.machines.list.is_empty() {
-                    self.use_machine(self.machining.machines.edit.filter(|i| *i < self.machining.machines.list.len()).unwrap_or(0));
+                    self.machining.use_machine(
+                        &mut self.work.notices,
+                        self.machining.machines.edit.filter(|i| *i < self.machining.machines.list.len()).unwrap_or(0),
+                    );
                 }
             }
         }
@@ -130,14 +133,14 @@ impl App {
             }
         });
         if let Some(i) = pick.filter(|i| Some(*i) != self.machining.machines.chosen) {
-            self.use_machine(i);
+            self.machining.use_machine(&mut self.work.notices, i);
         }
     }
 
     /// What the chosen format writes, in a few lines.
     pub(super) fn save_format_notes(&mut self, ui: &mut Ui) {
         // The machine in use: the post processor it writes with and what it finds past it.
-        if self.machine_in_use().is_some() {
+        if self.machining.machines.in_use().is_some() {
             // What goes in this file: all visible, or the selected toolpath.
             let problems = self.machine_problems(if self.machining.output.one_file { None } else { self.work.selection.toolpath }).len();
             let mut line = tf!("Written with {}.", self.machining.posts.name(self.machining.posts.index));
@@ -247,7 +250,7 @@ impl App {
         let first_new = POSTS.len() + self.machining.posts.loaded.len();
         let (added, failed) = self.machining.posts.load(files);
         // Chosen at once, unless a CNC machine is in use: it keeps writing with its own.
-        if added > 0 && self.machine_in_use().is_none() {
+        if added > 0 && self.machining.machines.in_use().is_none() {
             self.machining.posts.index = first_new;
             self.machining.posts.never_chosen = false;
             self.machining.posts.remember();

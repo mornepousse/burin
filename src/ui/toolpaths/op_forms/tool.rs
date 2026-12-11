@@ -15,7 +15,7 @@ impl App {
             ui.spacing_mut().item_spacing.y = 3.0;
             let (select, edit) = tool_card(ui, &op.tool);
             // The machine in use says when this tool's rates are past it, as the checks will.
-            if let Some(m) = self.machine_in_use() {
+            if let Some(m) = self.machining.machines.in_use() {
                 for said in crate::project::tool_fits(m, &op.tool) {
                     ui.label(RichText::new(said).size(11.5).color(theme::WARNING));
                 }

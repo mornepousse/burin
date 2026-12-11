@@ -27,6 +27,8 @@ pub(super) use work::Work;
 
 mod clipboard;
 mod drawing_board;
+#[cfg(test)]
+mod for_tests;
 mod help_and_keys;
 mod machining;
 mod model3d;

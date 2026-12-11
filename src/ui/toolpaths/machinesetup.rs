@@ -41,11 +41,11 @@ impl App {
 
     /// Adds a machine and puts it in use.
     fn add_machine(&mut self, mut m: MachineProfile) {
-        m.name = self.unused_machine_name(m.name.trim());
+        m.name = self.machining.machines.unused_name(m.name.trim());
         self.machining.machines.list.push(m);
         let i = self.machining.machines.list.len() - 1;
         self.machining.machines.edit = Some(i);
-        self.use_machine(i);
+        self.machining.use_machine(&mut self.work.notices, i);
     }
 
     pub(crate) fn machine_setup_window(&mut self, ctx: &egui::Context) {

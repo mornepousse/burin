@@ -53,7 +53,7 @@ pub fn start(canvas_id: &str) -> Result<(), JsValue> {
                     app.machining.background_recalc = false;
                     app.files.data_dir = None;
                     app.machining.restore_posts();
-                    app.restore_machines();
+                    app.machining.restore_machines();
                     app.restore_tools();
                     // `?open=carved` and the like show one of the known screens, as `--open` does.
                     let search = web_sys::window().and_then(|w| w.location().search().ok()).unwrap_or_default();

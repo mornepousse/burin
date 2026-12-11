@@ -356,7 +356,7 @@ impl App {
                     ui.label(RichText::new(tf!("{} saved by the optimised groups.", duration(total - optimised))).color(theme::ACCENT));
                 }
             }
-            match self.machine_in_use().filter(|_| self.machine_rates().is_some()) {
+            match self.machining.machines.in_use().filter(|_| self.machine_rates().is_some()) {
                 Some(m) => ui.label(RichText::new(tf!("An estimate for {}: its fast moves, fastest cut and acceleration, slowing down for each turn.", m.name)).size(11.5)),
                 None => ui.label(RichText::new(crate::i18n::tr("An estimate: cutting and lifting count double, and fast moves go at 100 mm/s. For your machine's own speeds and acceleration, choose it in CNC machines.")).size(11.5)),
             };
