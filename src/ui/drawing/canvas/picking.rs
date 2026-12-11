@@ -16,7 +16,7 @@ impl App {
     /// The shape whose outline is under the pointer.
     pub(crate) fn pick_edge(&self, at: Pos2) -> Option<u64> {
         let w = self.to_world(at);
-        let reach = (6.0 / self.view2d.scale) as f64;
+        let reach = (6.0 / self.drawing.view2d.scale) as f64;
         let mut best: Option<(f64, u64)> = None;
         for v in self.visible_vectors().filter(|v| self.pickable(v)) {
             for (a, b) in v.paths.iter().flat_map(|p| p.segments()) {

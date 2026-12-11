@@ -21,9 +21,11 @@ impl App {
     /// The rectangle whose corners can be dragged: the one its form has open, or the only shape
     /// chosen once its handles show. One held by rules isn't offered: they speak of its sides.
     fn rounding_rect(&self) -> Option<u64> {
-        let id = match &self.left {
+        let id = match &self.drawing.left {
             LeftForm::Draw(f) => f.editing?,
-            _ if self.tool != Tool2::Select || self.work.selection.handles_on.as_deref() != Some(self.work.selection.shapes.as_slice()) => {
+            _ if self.drawing.tool != Tool2::Select
+                || self.work.selection.handles_on.as_deref() != Some(self.work.selection.shapes.as_slice()) =>
+            {
                 return None
             }
             _ => match self.work.selection.shapes.as_slice() {
@@ -45,7 +47,7 @@ impl App {
             return Vec::new();
         };
         let (hw, hh) = (w.abs() / 2.0, h.abs() / 2.0);
-        let scale = self.view2d.scale as f64;
+        let scale = self.drawing.view2d.scale as f64;
         if 2.0 * hw.min(hh) * scale < NARROWEST_WITH_HANDLES as f64 {
             return Vec::new();
         }
@@ -63,11 +65,11 @@ impl App {
         if let Some((p, corner)) = press.and_then(|p| Some((p, under(self, p)?))) {
             if let Some(id) = self.rounding_rect() {
                 if let Some(Prim::Rect { corner: radius, .. }) = self.work.doc.vectors.iter().find(|v| v.id == id).and_then(upright_rect) {
-                    self.view2d.drag = Drag::Corner { id, corner, start: self.to_world(p), radius, changed: false };
+                    self.drawing.view2d.drag = Drag::Corner { id, corner, start: self.to_world(p), radius, changed: false };
                 }
             }
         }
-        let Drag::Corner { id, corner, start, radius, changed } = self.view2d.drag else { return false };
+        let Drag::Corner { id, corner, start, radius, changed } = self.drawing.view2d.drag else { return false };
         if let Some(p) = pointer {
             let now: P = self.to_world(p);
             let [x, y] = INWARDS[corner];
@@ -77,11 +79,11 @@ impl App {
             let free = response.ctx.input(|i| i.modifiers.alt);
             let wanted = if free { wanted } else { (wanted / step).round() * step };
             if self.round_rectangle(id, wanted, !changed) {
-                self.view2d.drag = Drag::Corner { id, corner, start, radius, changed: true };
+                self.drawing.view2d.drag = Drag::Corner { id, corner, start, radius, changed: true };
             }
         }
         if response.drag_stopped() {
-            self.view2d.drag = Drag::None;
+            self.drawing.view2d.drag = Drag::None;
         }
         true
     }
@@ -106,7 +108,7 @@ impl App {
         if let Some(sums) = self.work.doc.shape_formulas.get_mut(&id) {
             sums.values.remove("corner");
         }
-        if let LeftForm::Draw(f) = &mut self.left {
+        if let LeftForm::Draw(f) = &mut self.drawing.left {
             if f.editing == Some(id) {
                 f.corner = corner;
                 f.formulas.remove("corner");

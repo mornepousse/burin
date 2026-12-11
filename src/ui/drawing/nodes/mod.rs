@@ -154,12 +154,12 @@ impl App {
     /// From a shape's form straight to editing its points: the form closes, and a shape that can
     /// be is made a curve with points. False when the form open holds no shape of the drawing.
     pub(crate) fn form_to_nodes(&mut self) -> bool {
-        let LeftForm::Draw(f) = &self.left else { return false };
+        let LeftForm::Draw(f) = &self.drawing.left else { return false };
         let Some(id) = f.editing.filter(|id| self.work.doc.vectors.iter().any(|v| v.id == *id)) else { return false };
-        self.left = LeftForm::None;
+        self.drawing.left = LeftForm::None;
         self.work.selection.shapes = vec![id];
         self.work.selection.picked_nodes.clear();
-        self.tool = Tool2::Nodes;
+        self.drawing.tool = Tool2::Nodes;
         if !self.convertible_to_curves().is_empty() {
             self.convert_to_curves();
         }
@@ -168,8 +168,8 @@ impl App {
 
     /// Back to choosing shapes.
     fn leave_nodes(&mut self) {
-        self.tool = Tool2::Select;
+        self.drawing.tool = Tool2::Select;
         self.work.selection.picked_nodes.clear();
-        self.view2d.drag = crate::ui::drawing::types::Drag::None;
+        self.drawing.view2d.drag = crate::ui::drawing::types::Drag::None;
     }
 }

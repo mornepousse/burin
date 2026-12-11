@@ -78,7 +78,7 @@ fn a_line_passing_through_the_box_counts_as_touching_with_its_ends_outside() {
 #[test]
 fn a_box_from_inside_a_shape_selects_what_is_within_and_leaves_the_outer_shape_alone() {
     let mut h = job_with_square([5.0, 5.0]);
-    h.state_mut().view2d.snap = false;
+    h.state_mut().drawing.view2d.snap = false;
     h.state_mut().work.selection.shapes.clear();
     let panel =
         h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 8.0, 8.0, 0.0))], Prim::Free);
@@ -161,11 +161,11 @@ fn escape_drops_the_selection_only_from_the_select_tool() {
     let mut h = job_with_square([5.0, 5.0]);
     let id = h.state().work.doc.vectors[0].id;
     h.state_mut().work.selection.shapes = vec![id];
-    h.state_mut().tool = crate::ui::app::Tool2::Nodes;
+    h.state_mut().drawing.tool = crate::ui::app::Tool2::Nodes;
     h.run();
     h.key_press(egui::Key::Escape);
     h.run();
-    assert!(h.state().tool == crate::ui::app::Tool2::Select);
+    assert!(h.state().drawing.tool == crate::ui::app::Tool2::Select);
     assert_eq!(h.state().work.selection.shapes, [id], "it only left the other tool");
     h.key_press(egui::Key::Escape);
     h.run();
@@ -250,7 +250,7 @@ fn a_pasted_copy_is_ready_to_move() {
 fn the_selection_card_stays_beside_the_rules_window() {
     let mut h = job_with_square([5.0, 5.0]);
     h.state_mut().persona = crate::ui::app::Persona::Design;
-    h.state_mut().rules.open = true;
+    h.state_mut().drawing.rules.open = true;
     h.run();
     h.run();
     let card = h.get_by_label_contains("Selected shape").rect();

@@ -12,14 +12,14 @@ mod stock_picture;
 impl App {
     pub(super) fn open_job_setup(&mut self) {
         // Already open: keep the state it started from, so Cancel still goes all the way back.
-        if !matches!(self.left, LeftForm::Job { .. }) {
-            self.left = LeftForm::Job { backup: Some(Box::new(self.work.doc.clone())), first: false };
+        if !matches!(self.drawing.left, LeftForm::Job { .. }) {
+            self.drawing.left = LeftForm::Job { backup: Some(Box::new(self.work.doc.clone())), first: false };
             // The form changes the job as it is typed: a step undone before can't be redone over
             // it, or Redo would bring back the old job and lose what was typed.
             self.work.redo.clear();
         }
         self.left_open = true;
-        self.view2d.auto_fit = true;
+        self.drawing.view2d.auto_fit = true;
         self.view3d = false;
     }
 
@@ -51,8 +51,8 @@ impl App {
             ui.add_space(4.0);
             self.job_setup_buttons(ui);
             if size_changed {
-                self.view2d.auto_fit = true;
-                self.view2d.rect = Rect::NOTHING;
+                self.drawing.view2d.auto_fit = true;
+                self.drawing.view2d.rect = Rect::NOTHING;
                 self.carve.sim = None;
                 self.work.model_dirty = true;
             }
@@ -208,11 +208,11 @@ impl App {
         j.thickness = j.thickness.max(0.001);
         // A new job's material is kept for the next new job (its 3D detail only below the
         // highest).
-        if matches!(self.left, LeftForm::Job { first: true, .. }) {
+        if matches!(self.drawing.left, LeftForm::Job { first: true, .. }) {
             remember_new_job(&self.work.doc.job);
         }
         // Editing an existing job is one step of undo, and what it affects gets pointed out.
-        if let LeftForm::Job { backup: Some(before), .. } = &self.left {
+        if let LeftForm::Job { backup: Some(before), .. } = &self.drawing.left {
             let (old, new) = (&before.job, &self.work.doc.job);
             if serde_json::to_string(old).ok() != serde_json::to_string(new).ok() {
                 let (w, h) = (new.width, new.height);
@@ -223,7 +223,7 @@ impl App {
                 self.work.notices.status =
                     if outside { tr("Job changed: some shapes are now outside the job.").into() } else { tr("Job changed.").into() };
                 // The form open was just found to be this one, with its backup.
-                let LeftForm::Job { backup: Some(mut before), .. } = std::mem::replace(&mut self.left, LeftForm::None) else {
+                let LeftForm::Job { backup: Some(mut before), .. } = std::mem::replace(&mut self.drawing.left, LeftForm::None) else {
                     unreachable!()
                 };
                 self.material_accepted(&before);
@@ -232,25 +232,25 @@ impl App {
                 self.work.dirty = true;
             }
         }
-        self.left = LeftForm::None;
-        self.view2d.auto_fit = true;
-        self.view2d.rect = Rect::NOTHING;
+        self.drawing.left = LeftForm::None;
+        self.drawing.view2d.auto_fit = true;
+        self.drawing.view2d.rect = Rect::NOTHING;
         self.work.model_dirty = true;
         self.carve.sim = None;
         self.bump_surface();
     }
 
     fn cancel_job(&mut self) {
-        match std::mem::replace(&mut self.left, LeftForm::None) {
+        match std::mem::replace(&mut self.drawing.left, LeftForm::None) {
             LeftForm::Job { backup: Some(doc), .. } => {
                 self.work.doc = *doc;
-                self.view2d.auto_fit = true;
-                self.view2d.rect = Rect::NOTHING;
+                self.drawing.view2d.auto_fit = true;
+                self.drawing.view2d.rect = Rect::NOTHING;
                 self.work.model_dirty = true;
                 self.carve.sim = None;
             }
             LeftForm::Job { first: true, .. } => self.screen = Screen::Start,
-            other => self.left = other,
+            other => self.drawing.left = other,
         }
     }
 }

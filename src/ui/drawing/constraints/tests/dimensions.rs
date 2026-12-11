@@ -31,7 +31,7 @@ fn smart_dimension_picks_the_right_measure() {
     assert!(a.make_dimension(&[seg(l)], DimMode::Smart));
     assert_eq!(a.work.doc.constraints.last().unwrap().kind, Kind::Distance);
     assert!((a.work.doc.constraints.last().unwrap().value - 5.0).abs() < 1e-6);
-    assert!(a.dim.edit.is_some(), "the value box opens straight away");
+    assert!(a.drawing.dim.edit.is_some(), "the value box opens straight away");
     // Across only.
     assert!(a.make_dimension(&[seg(l)], DimMode::Horizontal));
     assert!((a.work.doc.constraints.last().unwrap().value - 3.0).abs() < 1e-6);

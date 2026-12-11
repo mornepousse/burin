@@ -33,7 +33,7 @@ impl App {
         let Some(p) = pointer else { return };
         self.follow_select_drag(response, p, shift);
         if response.drag_stopped() {
-            if let Drag::Box(start) = self.view2d.drag {
+            if let Drag::Box(start) = self.drawing.view2d.drag {
                 self.work.selection.handles_on = None;
                 let ids = self.box_picks(self.to_world(start), self.to_world(p), box_touches(start, p));
                 if !shift {
@@ -45,7 +45,7 @@ impl App {
                     }
                 }
             }
-            self.view2d.drag = Drag::None;
+            self.drawing.view2d.drag = Drag::None;
         }
     }
 
@@ -142,14 +142,14 @@ impl App {
             let orig = self.chosen_vectors().cloned().collect();
             let (middle, angle) = self.turned_box().map_or((anchor, 0.0), |b| (b.middle(), b.angle));
             // The first four handles are the corners.
-            self.view2d.drag = Drag::Scale { anchor, middle, start, corner: index < 4, out, angle, orig };
+            self.drawing.view2d.drag = Drag::Scale { anchor, middle, start, corner: index < 4, out, angle, orig };
         } else if let (Some(centre), true) = (self.rotation_centre(), self.rotate_handles().iter().any(|h| (*h - p).length() < 7.0)) {
             self.checkpoint();
             let moving = self.moving_ids();
             let orig = self.work.doc.vectors.iter().filter(|v| moving.contains(&v.id)).cloned().collect();
-            self.view2d.drag = Drag::Rotate { centre, start: self.to_world(p), orig };
+            self.drawing.view2d.drag = Drag::Rotate { centre, start: self.to_world(p), orig };
         } else if !self.rotate_handles().is_empty() && self.rotation_centre().is_some_and(|c| (self.to_screen(c) - p).length() < 7.0) {
-            self.view2d.drag = Drag::RotateCentre;
+            self.drawing.view2d.drag = Drag::RotateCentre;
         } else {
             self.press_off_the_handles(p);
         }
@@ -167,27 +167,27 @@ impl App {
             Some(id) if !self.work.selection.shapes.contains(&id) => {
                 self.work.selection.handles_on = None;
                 self.work.selection.shapes = vec![id];
-                self.view2d.drag = Drag::None;
+                self.drawing.view2d.drag = Drag::None;
             }
             // Selected but without its handles (the first mode): no move either. The
             // inside of the selection is offered to drag only with the select
             // tool's handles on.
             Some(_) if self.work.selection.handles_on.as_deref() != Some(self.work.selection.shapes.as_slice()) => {
-                self.view2d.drag = Drag::None;
+                self.drawing.view2d.drag = Drag::None;
             }
             Some(_) => {
                 self.checkpoint();
                 // Where it was grabbed, as it is: the selection's own points do the catching.
                 let at = self.to_world(p);
-                self.view2d.drag = Drag::Move { last: at, start: at };
+                self.drawing.view2d.drag = Drag::Move { last: at, start: at };
             }
-            None => self.view2d.drag = Drag::Box(p),
+            None => self.drawing.view2d.drag = Drag::Box(p),
         }
     }
 
     /// The drag under way follows the pointer: moving, resizing, turning, or placing the turning centre.
     fn follow_select_drag(&mut self, response: &egui::Response, p: Pos2, shift: bool) {
-        match self.view2d.drag.clone() {
+        match self.drawing.view2d.drag.clone() {
             Drag::Move { last, start } => {
                 let raw = self.to_world(p);
                 let wanted = [raw[0] - start[0], raw[1] - start[1]];
@@ -197,7 +197,7 @@ impl App {
                     self.work.notices.status = said;
                 }
                 self.translate_selected(delta[0] - applied[0], delta[1] - applied[1]);
-                self.view2d.drag = Drag::Move { last: [start[0] + delta[0], start[1] + delta[1]], start };
+                self.drawing.view2d.drag = Drag::Move { last: [start[0] + delta[0], start[1] + delta[1]], start };
             }
             Drag::Scale { anchor, middle, start, corner, out, angle, orig } => {
                 let alt = response.ctx.input(|i| i.modifiers.alt);
@@ -270,11 +270,11 @@ impl App {
             }
         }
         if let Some((_, _, fix, hit, name)) = best {
-            self.view2d.snap_hit.set(Some(hit));
+            self.drawing.view2d.snap_hit.set(Some(hit));
             return ([wanted[0] + fix[0], wanted[1] + fix[1]], Some(tf!("{} on {}", name, hit.kind.label())));
         }
-        self.view2d.snap_hit.set(None);
-        if self.view2d.snap {
+        self.drawing.view2d.snap_hit.set(None);
+        if self.drawing.view2d.snap {
             // On the grid: its bottom left corner on a grid point.
             let corner = [lo[0] + wanted[0], lo[1] + wanted[1]];
             let on = self.snapped(corner);
@@ -320,7 +320,7 @@ impl App {
         if style.vertical {
             return None;
         }
-        let reach = (TEXT_GAP_REACH / self.view2d.scale) as f64;
+        let reach = (TEXT_GAP_REACH / self.drawing.view2d.scale) as f64;
         // Where that is in the text as it would be written straight.
         let p = by.undone()?.about(at, self.to_world(p));
         crate::fonts::gap_at(&text, height, at, &style, p, reach / by.stretch()[0]).map(|g| (v.id, g))

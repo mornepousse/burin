@@ -68,7 +68,7 @@ pub(super) fn modeltrim(app: &mut App) {
 
 pub(super) fn extrude(app: &mut App) {
     app.new_file();
-    app.left = LeftForm::None;
+    app.drawing.left = LeftForm::None;
     // Two loops crossing each other, woven, with a rounded cross section.
     let a = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([4.0, 5.0], 2.5))], Prim::Free);
     let b = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([6.0, 5.0], 2.5))], Prim::Free);
@@ -112,7 +112,7 @@ pub(super) fn draw_in_3d(app: &mut App) {
 /// The 3D model on two levels, the second clipped to a ring.
 pub(super) fn model_levels(app: &mut App) {
     app.new_file();
-    app.left = LeftForm::None;
+    app.drawing.left = LeftForm::None;
     app.screen = app::Screen::Work;
     app.left_tab = app::LeftTab::Modeling;
     app.view3d = true;
@@ -136,7 +136,7 @@ pub(super) fn model_levels(app: &mut App) {
 
 pub(super) fn extrudecomp(app: &mut App) {
     app.new_file();
-    app.left = LeftForm::None;
+    app.drawing.left = LeftForm::None;
     // A rounded bead, used as the cross section and repeated along a wave.
     app.work.doc.components.push(model3d::relief::Component {
         name: "Bead".into(),
@@ -176,7 +176,7 @@ pub(super) fn extrudecomp(app: &mut App) {
 
 pub(super) fn emboss(app: &mut App) {
     app.load_sample();
-    app.left = LeftForm::None;
+    app.drawing.left = LeftForm::None;
     app.work.selection.shapes.clear();
     let n = app.work.doc.components.len();
     for i in 0..n {
@@ -193,16 +193,16 @@ pub(super) fn emboss(app: &mut App) {
 
 pub(super) fn sculpt(app: &mut App) {
     app.new_file();
-    app.left = LeftForm::None;
+    app.drawing.left = LeftForm::None;
     let disc = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 5.0], 3.5))], Prim::Free);
     app.work.selection.shapes = vec![disc];
     app.open_shape_form(None);
-    if let LeftForm::Shape(mut f) = app.left.clone() {
+    if let LeftForm::Shape(mut f) = app.drawing.left.clone() {
         f.profile = model3d::relief::Profile::Round;
         f.height = 0.3;
         app.add_component(f);
     }
-    app.left = LeftForm::None;
+    app.drawing.left = LeftForm::None;
     app.work.selection.shapes.clear();
     app.work.selection.component = Some(0);
     app.open_sculpt();
@@ -233,7 +233,7 @@ pub(super) fn relief(app: &mut App) {
 
 pub(super) fn relief3d(app: &mut App) {
     relief_form(app);
-    if let LeftForm::Relief(f) = app.left.clone() {
+    if let LeftForm::Relief(f) = app.drawing.left.clone() {
         app.apply_relief(&f);
     }
 }
@@ -304,16 +304,16 @@ pub(super) fn wavetexture(app: &mut App) {
 
 pub(super) fn texture(app: &mut App) {
     app.new_file();
-    app.left = LeftForm::None;
+    app.drawing.left = LeftForm::None;
     let star = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([1.0, 1.0], 0.8))], Prim::Free);
     app.work.selection.shapes = vec![star];
     app.open_shape_form(None);
-    if let LeftForm::Shape(mut f) = app.left.clone() {
+    if let LeftForm::Shape(mut f) = app.drawing.left.clone() {
         f.profile = model3d::relief::Profile::Round;
         f.height = 0.2;
         app.add_component(f);
     }
-    app.left = LeftForm::None;
+    app.drawing.left = LeftForm::None;
     let bound = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 5.0], 4.5))], Prim::Free);
     app.work.selection.shapes = vec![bound];
     app.work.selection.component = Some(0);
@@ -325,16 +325,16 @@ pub(super) fn texture(app: &mut App) {
 
 pub(super) fn zeroplane(app: &mut App) {
     app.new_file();
-    app.left = LeftForm::None;
+    app.drawing.left = LeftForm::None;
     samples::circle(app);
     app.open_shape_form(None);
-    if let LeftForm::Shape(mut f) = app.left.clone() {
+    if let LeftForm::Shape(mut f) = app.drawing.left.clone() {
         f.combine = model3d::relief::Combine::Subtract;
         f.profile = model3d::relief::Profile::Round;
         f.height = 0.3;
         app.add_component(f);
     }
-    app.left = LeftForm::None;
+    app.drawing.left = LeftForm::None;
     app.add_zero_plane();
     app.left_tab = app::LeftTab::Modeling;
     app.work.selection.shapes.clear();
@@ -378,7 +378,7 @@ pub(super) fn distortcomp(app: &mut App) {
     app.start_xform(app::Xform::Distort);
     app.work.selection.component = Some(1);
     app.apply_envelope(drawing::types::EnvelopeKind::BoundingBox);
-    if let Some(c) = app.envelope.as_ref().map(|e| e.corners[2]) {
+    if let Some(c) = app.drawing.envelope.as_ref().map(|e| e.corners[2]) {
         app.move_envelope_corner(2, [c[0] + 2.0, c[1] + 1.0]);
     }
     app.view3d = false;

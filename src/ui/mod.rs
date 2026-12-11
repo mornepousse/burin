@@ -194,10 +194,10 @@ impl App {
 
     fn keep_wave_preview(&mut self) {
         // The texture form shows its lines on the sheet as its settings change.
-        if matches!(&self.left, LeftForm::Xform(f) if f.kind == Xform::WaveTexture) {
+        if matches!(&self.drawing.left, LeftForm::Xform(f) if f.kind == Xform::WaveTexture) {
             let _ = self.wave_preview_lines();
         } else {
-            self.wave_preview = None;
+            self.drawing.wave_preview = None;
         }
     }
 
@@ -284,8 +284,8 @@ impl App {
             self.cam.zoom = 1.0;
             self.cam.pan = egui::Vec2::ZERO;
         } else {
-            self.view2d.auto_fit = true;
-            self.view2d.rect = Rect::NOTHING;
+            self.drawing.view2d.auto_fit = true;
+            self.drawing.view2d.rect = Rect::NOTHING;
         }
     }
 
@@ -294,8 +294,8 @@ impl App {
     }
 
     fn close_left_form(&mut self) {
-        if !matches!(self.left, LeftForm::Job { .. }) {
-            self.left = LeftForm::None;
+        if !matches!(self.drawing.left, LeftForm::Job { .. }) {
+            self.drawing.left = LeftForm::None;
         }
     }
 }

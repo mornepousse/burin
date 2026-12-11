@@ -146,8 +146,8 @@ impl App {
         self.checkpoint();
         let new = self.work.doc.duplicate_sheet(k);
         self.show_sheet(new);
-        if self.view2d.auto_fit {
-            self.view2d.rect = egui::Rect::NOTHING;
+        if self.drawing.view2d.auto_fit {
+            self.drawing.view2d.rect = egui::Rect::NOTHING;
         }
         self.work.dirty = true;
     }

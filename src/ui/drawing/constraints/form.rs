@@ -12,7 +12,7 @@ use egui::{vec2, Color32};
 impl App {
     /// Switches the picked and selected shapes between normal and construction geometry.
     pub(in crate::ui::drawing) fn set_construction(&mut self, on: bool) {
-        let mut ids: Vec<u64> = self.rules.picks.iter().map(|e| e.vector()).collect();
+        let mut ids: Vec<u64> = self.drawing.rules.picks.iter().map(|e| e.vector()).collect();
         ids.extend(self.work.selection.shapes.iter().copied());
         if ids.is_empty() {
             self.work.notices.status = crate::i18n::tr("Pick the shapes to change first.").into();
@@ -84,20 +84,20 @@ impl App {
     /// What to do next, drawn large where it can't be missed, or the note on what went wrong.
     fn rules_prompt(&self, ui: &mut egui::Ui, f: &XformForm) {
         let prompt = match (f.smart, f.constraint) {
-            (true, _) if self.rules.picks.is_empty() => {
+            (true, _) if self.drawing.rules.picks.is_empty() => {
                 crate::i18n::tr("Click a line or a circle, or two things to measure between.").to_string()
             }
             (true, _) => crate::i18n::tr("Click empty sheet for this one, or a second thing.").to_string(),
             (false, Some(kind)) => kind.prompt().to_string(),
-            _ if self.rules.picks.is_empty() => {
+            _ if self.drawing.rules.picks.is_empty() => {
                 crate::i18n::tr("Click things on the sheet, or drag them to see what can still move. The rules that fit stay lit.")
                     .to_string()
             }
             _ => tn!(
-                self.rules.picks.len(),
+                self.drawing.rules.picks.len(),
                 "{} picked. Choose a rule, or click empty sheet to start over.",
                 "{} picked. Choose a rule, or click empty sheet to start over.",
-                self.rules.picks.len()
+                self.drawing.rules.picks.len()
             ),
         };
         let pic = match (f.smart, f.constraint) {
@@ -109,7 +109,7 @@ impl App {
             (false, Some(kind)) => Pic::Icon(relation_icon(kind)),
             _ => Pic::Icon(Icon::Select),
         };
-        match self.rules.note.clone() {
+        match self.drawing.rules.note.clone() {
             Some(note) => {
                 egui::Frame::new().fill(Color32::from_rgb(92, 44, 40)).corner_radius(6).inner_margin(egui::Margin::symmetric(7, 5)).show(
                     ui,
@@ -156,8 +156,8 @@ impl App {
             {
                 f.smart = !f.smart;
                 f.constraint = None;
-                self.rules.picks.clear();
-                self.rules.note = None;
+                self.drawing.rules.picks.clear();
+                self.drawing.rules.note = None;
             }
             if f.smart {
                 let at = match f.dim_mode {
@@ -199,16 +199,16 @@ impl App {
             }
             if f.constraint.is_some() && worded_button(ui, true, Icon::Select, crate::i18n::tr("Stop this relation")).clicked() {
                 f.constraint = None;
-                self.rules.picks.clear();
+                self.drawing.rules.picks.clear();
             }
         }
         if let Some((kind, items)) = apply {
-            self.rules.picks.clear();
+            self.drawing.rules.picks.clear();
             // An angle is a value: its box opens to type it.
             if self.add_constraint(kind, items) && kind.has_value() {
                 let i = self.work.doc.constraints.len() - 1;
                 self.open_dimension(i);
-                self.dim.just_made = true;
+                self.drawing.dim.just_made = true;
             }
         }
     }
@@ -216,8 +216,8 @@ impl App {
     /// One relation's tile, `half` wide. A click on it chooses the relation to draw; when what is
     /// picked already fits it, the click gives those elements back, to make the rule at once.
     fn relation_tile(&mut self, ui: &mut egui::Ui, f: &mut XformForm, kind: Kind, half: f32) -> Option<Vec<Elem>> {
-        let fits = kind.arrange(&self.rules.picks);
-        let usable = self.rules.picks.is_empty() || fits.is_some();
+        let fits = kind.arrange(&self.drawing.rules.picks);
+        let usable = self.drawing.rules.picks.is_empty() || fits.is_some();
         let chosen = f.constraint == Some(kind);
         let (r, response) = ui.allocate_exact_size(vec2(half, 26.0), if usable { egui::Sense::click() } else { egui::Sense::hover() });
         let fill = if chosen {
@@ -247,13 +247,13 @@ impl App {
         response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, usable, chosen, kind.name()));
         let response = response.on_hover_text(kind.prompt());
         if response.clicked() {
-            self.rules.note = None;
+            self.drawing.rules.note = None;
             match fits {
-                Some(items) if !self.rules.picks.is_empty() => return Some(items),
+                Some(items) if !self.drawing.rules.picks.is_empty() => return Some(items),
                 _ => {
                     f.constraint = Some(kind);
                     f.smart = false;
-                    self.rules.picks.clear();
+                    self.drawing.rules.picks.clear();
                 }
             }
         }
@@ -269,19 +269,19 @@ impl App {
                 .on_hover_text(crate::i18n::tr("The list of the rules made: what each ties, their values, and removing them."))
                 .clicked()
             {
-                self.rules.open = !self.rules.open;
+                self.drawing.rules.open = !self.drawing.rules.open;
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let icon = if self.rules.shown { Icon::Eye } else { Icon::EyeOff };
+                let icon = if self.drawing.rules.shown { Icon::Eye } else { Icon::EyeOff };
                 let (r, response) = ui.allocate_exact_size(vec2(22.0, 20.0), egui::Sense::click());
                 icons::paint(ui.painter(), r.shrink(2.0), icon, true);
                 crate::ui::label_widget(&response, crate::i18n::tr("Show the rules on the sheet"));
                 if response.on_hover_text(crate::i18n::tr("Show the rules on the sheet")).clicked() {
-                    self.rules.shown = !self.rules.shown;
+                    self.drawing.rules.shown = !self.drawing.rules.shown;
                 }
             });
         });
-        if self.rules.conflict {
+        if self.drawing.rules.conflict {
             ui.colored_label(theme::ERROR, crate::i18n::tr("These rules can't all be met."));
         }
     }
@@ -289,7 +289,7 @@ impl App {
     /// The line kinds, and drawing new shapes as construction.
     fn line_type_row(&mut self, ui: &mut egui::Ui) {
         icon_caps(ui, Icon::RConstruction, crate::i18n::tr("Line Type"));
-        let some = !self.rules.picks.is_empty() || !self.work.selection.shapes.is_empty();
+        let some = !self.drawing.rules.picks.is_empty() || !self.work.selection.shapes.is_empty();
         ui.horizontal(|ui| {
             ui.add_enabled_ui(some, |ui| {
                 if pic_button(ui, Pic::LineSolid, crate::i18n::tr("Normal")).clicked() {

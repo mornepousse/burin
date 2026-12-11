@@ -65,7 +65,7 @@ fn arrows_need_a_selection_and_leave_typing_alone() {
     h.key_press(egui::Key::ArrowRight);
     h.run();
     assert_eq!(square_left(&h), x);
-    assert!(h.state().work.undo.is_empty() || h.state().work.undo.len() == 1 && !h.state().nudging);
+    assert!(h.state().work.undo.is_empty() || h.state().work.undo.len() == 1 && !h.state().drawing.nudging);
     // With the cursor in a number box the arrow belongs to the box.
     let id = h.state().work.doc.vectors[0].id;
     h.state_mut().work.selection.shapes = vec![id];
@@ -336,21 +336,21 @@ fn a_value_typed_while_dragging_makes_the_move_exact() {
     h.state_mut().work.selection.shapes = vec![id];
     // Dragged 1 to the right so far; typing 3,4 makes it exactly that.
     h.state_mut().translate_selected(1.0, 0.0);
-    h.state_mut().view2d.drag = Drag::Move { last: [6.0, 5.0], start: [5.0, 5.0] };
+    h.state_mut().drawing.view2d.drag = Drag::Move { last: [6.0, 5.0], start: [5.0, 5.0] };
     h.run();
     h.input_mut().events.push(egui::Event::Text("3,4".into()));
     h.run();
-    assert_eq!(h.state().typed, "3,4");
+    assert_eq!(h.state().drawing.typed, "3,4");
     h.key_press(egui::Key::Enter);
     h.run();
     let now = first(&h);
     assert!((now[0] - before[0] - 3.0).abs() < 1e-9 && (now[1] - before[1] - 4.0).abs() < 1e-9, "{before:?} {now:?}");
-    assert!(matches!(h.state().view2d.drag, Drag::None));
+    assert!(matches!(h.state().drawing.view2d.drag, Drag::None));
 
     // One number: that distance along the way it was going.
     let before = first(&h);
     h.state_mut().translate_selected(0.0, 1.0);
-    h.state_mut().view2d.drag = Drag::Move { last: [5.0, 6.0], start: [5.0, 5.0] };
+    h.state_mut().drawing.view2d.drag = Drag::Move { last: [5.0, 6.0], start: [5.0, 5.0] };
     h.input_mut().events.push(egui::Event::Text("2.5".into()));
     h.run();
     h.key_press(egui::Key::Enter);
@@ -362,7 +362,7 @@ fn a_value_typed_while_dragging_makes_the_move_exact() {
     let orig = vec![h.state().work.doc.vectors[0].clone()];
     let (lo, hi) = crate::geom::bbox(&orig[0].paths).unwrap();
     let centre = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
-    h.state_mut().view2d.drag = Drag::Rotate { centre, start: [hi[0], centre[1]], orig: orig.clone() };
+    h.state_mut().drawing.view2d.drag = Drag::Rotate { centre, start: [hi[0], centre[1]], orig: orig.clone() };
     h.input_mut().events.push(egui::Event::Text("90".into()));
     h.key_press(egui::Key::Num9);
     h.run();
@@ -405,7 +405,7 @@ fn a_picture_is_moved_sized_and_turned_by_its_handles() {
     let at = |h: &Harness<'static, App>, p: [f64; 2]| h.state().to_screen(p);
     let p = at(&h, [3.5, 4.5]);
     click_at(&mut h, p);
-    assert_eq!(h.state().pictures.chosen, Some(0));
+    assert_eq!(h.state().drawing.pictures.chosen, Some(0));
     let (from, to) = (at(&h, [5.0, 5.0]), at(&h, [4.0, 6.0]));
     drag(&mut h, from, to);
     let b = h.state().work.doc.bitmaps[0].clone();
@@ -457,7 +457,7 @@ fn a_turned_shape_keeps_its_own_box() {
     let a = h.state_mut();
     let mut f = crate::ui::app::XformForm::new(Xform::Scale, &a.work.doc.job);
     (f.sx, f.sy, f.keep_ratio) = (50.0, 100.0, false);
-    a.left = LeftForm::Xform(f);
+    a.drawing.left = LeftForm::Xform(f);
     a.apply_xform();
     let half = size(&h);
     assert!(half.0 == 30.0 && (half.1 - w / 2.0).abs() < 1e-3 && half.2 == 2.0, "{half:?}");

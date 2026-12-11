@@ -172,7 +172,7 @@ fn a_text_on_a_curve_is_filled_in() {
     a.work.selection.shapes = vec![text, line];
     a.start_xform(Xform::TextOnCurve);
     a.apply_xform();
-    a.left = LeftForm::None;
+    a.drawing.left = LeftForm::None;
     a.work.selection.shapes = vec![text, line];
     h.run();
     copies(&mut h, 1.0, "");

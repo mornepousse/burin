@@ -218,7 +218,7 @@ fn the_stock_panel_sets_faces_units_and_height_zero_from_its_picture() {
     click(&mut h, "Datum TopRight");
     assert_eq!(h.state().work.doc.job.datum, Datum::TopRight);
     click(&mut h, "OK");
-    assert!(matches!(h.state().left, LeftForm::None));
+    assert!(matches!(h.state().drawing.left, LeftForm::None));
 }
 
 #[test]

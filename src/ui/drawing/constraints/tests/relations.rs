@@ -180,11 +180,11 @@ fn a_conflict_from_a_value_change_is_flagged_without_damage() {
     assert!(a.add_constraint(Kind::Fixed, vec![Elem::Centre { v: d2 }]));
     a.work.doc.constraints[1].value = 9.0;
     a.maintain_constraints();
-    assert!(a.rules.conflict);
+    assert!(a.drawing.rules.conflict);
     assert!((circle_of(&a, d2).0[0] - 6.0).abs() < 1e-6, "shapes stay as they were");
     a.work.doc.constraints[1].value = 4.0;
     a.maintain_constraints();
-    assert!(!a.rules.conflict, "fixing the value clears the warning");
+    assert!(!a.drawing.rules.conflict, "fixing the value clears the warning");
 }
 
 #[test]

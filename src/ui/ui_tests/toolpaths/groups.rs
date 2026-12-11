@@ -207,9 +207,9 @@ fn toolpaths_are_dragged_in_the_list_and_constraints_toggle() {
     h.state_mut().persona = crate::ui::app::Persona::Design;
     h.state_mut().left_tab = crate::ui::app::LeftTab::Drawing;
     h.run();
-    assert!(h.state().rules.shown);
+    assert!(h.state().drawing.rules.shown);
     click(&mut h, "Show the drawing constraints");
-    assert!(!h.state().rules.shown);
+    assert!(!h.state().drawing.rules.shown);
 }
 
 /// The optimised order shows in the carve preview and in the machining time, not only in the file.

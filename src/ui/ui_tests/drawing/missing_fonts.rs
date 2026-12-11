@@ -32,7 +32,7 @@ fn a_text_in_a_missing_font_keeps_its_letters_until_another_is_chosen() {
     assert!(h.state_mut().edit_selected_shape());
     h.run();
     h.get_by_label("Invented Oldstyle: 2 texts");
-    assert!(matches!(h.state().left, LeftForm::None), "not its form, which would draw it in another font");
+    assert!(matches!(h.state().drawing.left, LeftForm::None), "not its form, which would draw it in another font");
     assert_eq!(paths_of(&h, one), before);
     click(&mut h, "Keep the letters as they are");
     assert!(h.state().missing_fonts.is_none());
@@ -44,7 +44,7 @@ fn a_text_in_a_missing_font_keeps_its_letters_until_another_is_chosen() {
     }
     h.state_mut().work.selection.shapes = vec![one];
     assert!(h.state_mut().edit_selected_shape());
-    assert!(matches!(&h.state().left, LeftForm::Draw(f) if f.text == "Bois"), "its form opens again");
+    assert!(matches!(&h.state().drawing.left, LeftForm::Draw(f) if f.text == "Bois"), "its form opens again");
     h.state_mut().do_undo();
     assert_eq!(paths_of(&h, one), before, "one step to undo");
 }
@@ -100,7 +100,7 @@ fn a_font_file_brought_into_the_job_is_the_one_the_text_is_written_in() {
     std::fs::write(&file, epaint_default_fonts::UBUNTU_LIGHT).unwrap();
     h.state_mut().import_files(&[file]);
     h.run();
-    let LeftForm::Draw(f) = &h.state().left else { panic!("the text form stays open") };
+    let LeftForm::Draw(f) = &h.state().drawing.left else { panic!("the text form stays open") };
     assert!(f.text_style.font.starts_with("Ubuntu") && crate::fonts::has_font(&f.text_style.font), "{}", f.text_style.font);
     assert!(h.state().work.notices.message.is_none());
     let broken = scratch_folder("broken-font").join("broken.otf");

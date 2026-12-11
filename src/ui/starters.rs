@@ -65,7 +65,7 @@ impl App {
         self.work.undo.clear();
         self.work.redo.clear();
         self.work.dirty = false;
-        self.view2d.auto_fit = true;
+        self.drawing.view2d.auto_fit = true;
     }
 
     /// A name plaque: a word and a border carved with a V bit, then cut out.

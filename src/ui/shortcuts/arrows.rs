@@ -39,8 +39,8 @@ impl App {
     /// The arrow keys move the selection: Shift ten times as far, Ctrl a hundred, Alt a tenth,
     /// and Ctrl with Shift a fixed distance.
     pub(super) fn nudge(&mut self, ctx: &egui::Context) {
-        if self.nudging && !ctx.input(|i| ARROWS.iter().any(|(k, ..)| i.key_down(*k))) {
-            self.nudging = false;
+        if self.drawing.nudging && !ctx.input(|i| ARROWS.iter().any(|(k, ..)| i.key_down(*k))) {
+            self.drawing.nudging = false;
             ctx.request_repaint();
         }
         if self.work.selection.shapes.is_empty() || !self.drawing_here() || self.recalc.is_some() || ctx.egui_wants_keyboard_input() {
@@ -56,13 +56,13 @@ impl App {
         }
         let step = self.nudge_step(ctx);
         // With the node tool and points picked, the points move rather than the shape.
-        if self.tool == Tool2::Nodes && !self.live_picked_nodes().is_empty() {
+        if self.drawing.tool == Tool2::Nodes && !self.live_picked_nodes().is_empty() {
             self.nudge_points(ctx, dx, dy, step);
             return;
         }
-        if !self.nudging {
+        if !self.drawing.nudging {
             self.checkpoint();
-            self.nudging = true;
+            self.drawing.nudging = true;
         }
         self.translate_selected(dx * step, dy * step);
         // A key let go within this same frame wouldn't bring another one, and the move would never end.
@@ -97,13 +97,13 @@ impl App {
 
     /// The arrows move the points picked with the node tool, rather than their shapes.
     fn nudge_points(&mut self, ctx: &egui::Context, dx: f64, dy: f64, step: f64) {
-        let keep = self.nudging;
+        let keep = self.drawing.nudging;
         if keep {
             // One step to undo for the whole run of key presses.
             self.move_picked_nodes([dx * step, dy * step]);
         } else {
             self.nudge_picked_nodes([dx * step, dy * step]);
-            self.nudging = true;
+            self.drawing.nudging = true;
         }
         ctx.request_repaint();
         self.work.notices.status = tf!("Moved the picked points by {} {}.", toolpath::trim(step), self.work.doc.job.unit());

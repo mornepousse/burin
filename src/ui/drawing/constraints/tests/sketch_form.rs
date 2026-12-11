@@ -8,11 +8,11 @@ fn picking_finds_small_holes_and_completes_the_rule() {
     let d1 = disc(&mut a, [2.0, 2.0], 0.08);
     let d2 = disc(&mut a, [6.0, 2.0], 0.08);
     a.pick_for_constraint(Kind::Concentric, [2.01, 2.01], 0.05);
-    assert_eq!(a.rules.picks, vec![Elem::Round { v: d1 }]);
+    assert_eq!(a.drawing.rules.picks, vec![Elem::Round { v: d1 }]);
     a.pick_for_constraint(Kind::Concentric, [9.0, 9.0], 0.05);
-    assert_eq!(a.rules.picks.len(), 1, "a click on nothing changes nothing");
+    assert_eq!(a.drawing.rules.picks.len(), 1, "a click on nothing changes nothing");
     a.pick_for_constraint(Kind::Concentric, [6.0, 2.0], 0.05);
-    assert!(a.rules.picks.is_empty());
+    assert!(a.drawing.rules.picks.is_empty());
     assert_eq!(a.work.doc.constraints.len(), 1);
     assert_eq!(a.work.doc.constraints[0].items[1], Elem::Round { v: d2 });
 }
@@ -92,12 +92,12 @@ fn empty_clicks_clear_picks_and_a_second_click_on_a_pick_drops_it() {
     let d = disc(&mut a, [5.0, 5.0], 1.0);
     let f = XformForm::new(Xform::Constraints, &a.work.doc.job);
     a.sketch_click(&f, [5.5, 5.0], 0.1);
-    assert_eq!(a.rules.picks, vec![Elem::Round { v: d }]);
+    assert_eq!(a.drawing.rules.picks, vec![Elem::Round { v: d }]);
     a.sketch_click(&f, [5.5, 5.0], 0.1);
-    assert!(a.rules.picks.is_empty());
+    assert!(a.drawing.rules.picks.is_empty());
     a.sketch_click(&f, [5.5, 5.0], 0.1);
     a.sketch_click(&f, [1.0, 1.0], 0.1);
-    assert!(a.rules.picks.is_empty(), "empty sheet starts over");
+    assert!(a.drawing.rules.picks.is_empty(), "empty sheet starts over");
     a.sketch_click(&f, [5.0, 5.01], 0.1);
-    assert_eq!(a.rules.picks, vec![Elem::Centre { v: d }], "a click on the middle means the centre");
+    assert_eq!(a.drawing.rules.picks, vec![Elem::Centre { v: d }], "a click on the middle means the centre");
 }

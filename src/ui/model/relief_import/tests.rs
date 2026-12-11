@@ -120,11 +120,11 @@ fn a_model_lands_on_the_job_with_its_proportions_and_undo_removes_it() {
     let mut a = app();
     a.work.doc.job.thickness = 10.0;
     a.open_model_bytes("demo.stl".into(), &binary(&pyramid())).unwrap();
-    let LeftForm::Relief(f) = a.left.clone() else { panic!("the form is open") };
+    let LeftForm::Relief(f) = a.drawing.left.clone() else { panic!("the form is open") };
     assert!((f.width - 10.0).abs() < 1e-9, "fills the 10 wide job");
     assert!((f.height - 5.0).abs() < 1e-9, "true proportions: {}", f.height);
     a.apply_relief(&f);
-    assert!(matches!(a.left, LeftForm::None));
+    assert!(matches!(a.drawing.left, LeftForm::None));
     assert!(a.view3d);
     assert_eq!(a.work.doc.components.len(), 1);
     let j = &a.work.doc.job;
@@ -146,7 +146,7 @@ fn a_models_pieces_become_3d_shapes_of_their_own() {
     let mut a = app();
     a.work.doc.job.thickness = 10.0;
     a.open_model_bytes("demo.stl".into(), &binary(&two_pyramids())).unwrap();
-    let LeftForm::Relief(mut f) = a.left.clone() else { panic!("the form is open") };
+    let LeftForm::Relief(mut f) = a.drawing.left.clone() else { panic!("the form is open") };
     assert_eq!(f.pieces.len(), 2);
     f.apart = true;
     // 25 wide on a job of 10: everything at 0.4.
@@ -173,7 +173,7 @@ fn a_models_file_is_read_again_the_same_way() {
     let file = std::env::temp_dir().join(format!("burin-again-{}.stl", std::process::id()));
     std::fs::write(&file, binary(&pyramid())).unwrap();
     a.open_model_file(&file).unwrap();
-    let LeftForm::Relief(mut f) = a.left.clone() else { panic!("the form is open") };
+    let LeftForm::Relief(mut f) = a.drawing.left.clone() else { panic!("the form is open") };
     f.file.up = Up::Front;
     f.lay_again(&a.work.doc.job.clone()).unwrap();
     (f.width, f.at) = (4.0, [1.0, 1.0]);
@@ -190,7 +190,7 @@ fn a_models_file_is_read_again_the_same_way() {
     assert_eq!(c.file.as_ref().unwrap().up, Up::Front);
     // Brought in once more, the form starts with the same.
     a.open_model_file(&file).unwrap();
-    let LeftForm::Relief(f) = a.left.clone() else { panic!("the form is open") };
+    let LeftForm::Relief(f) = a.drawing.left.clone() else { panic!("the form is open") };
     assert!(f.file.up == Up::Front && (f.width - 8.0).abs() < 1e-6 && (f.height - 8.0).abs() < 1e-6);
     // Once its heights are worked on, it isn't the file's any more.
     a.work.selection.component = Some(0);
@@ -206,7 +206,7 @@ fn a_models_file_is_read_again_the_same_way() {
 fn a_model_taller_than_the_material_starts_at_the_material_thickness() {
     let mut a = app();
     a.open_model_bytes("demo.stl".into(), &binary(&pyramid())).unwrap();
-    let LeftForm::Relief(f) = a.left.clone() else { panic!("the form is open") };
+    let LeftForm::Relief(f) = a.drawing.left.clone() else { panic!("the form is open") };
     assert!((f.height - a.work.doc.job.thickness).abs() < 1e-9);
     assert!((f.true_ratio.unwrap() * f.width - 5.0).abs() < 1e-9);
 }
@@ -216,7 +216,7 @@ fn placing_a_picture_puts_its_height_where_it_was_asked() {
     let mut a = app();
     let img = Image { w: 2, h: 2, rgba: Arc::new(vec![255; 16]) };
     a.open_relief_picture("white".into(), &img);
-    let LeftForm::Relief(mut f) = a.left.clone() else { panic!("the form is open") };
+    let LeftForm::Relief(mut f) = a.drawing.left.clone() else { panic!("the form is open") };
     f.at = [2.0, 3.0];
     f.width = 2.0;
     f.height = 0.4;
@@ -234,7 +234,7 @@ fn imported_reliefs_survive_saving_and_units() {
     let mut a = app();
     let img = Image { w: 2, h: 2, rgba: Arc::new(vec![200; 16]) };
     a.open_relief_picture("grey".into(), &img);
-    let LeftForm::Relief(f) = a.left.clone() else { panic!("the form is open") };
+    let LeftForm::Relief(f) = a.drawing.left.clone() else { panic!("the form is open") };
     a.apply_relief(&f);
     let text = serde_json::to_string(&a.work.doc).unwrap();
     let back: Doc = serde_json::from_str(&text).unwrap();

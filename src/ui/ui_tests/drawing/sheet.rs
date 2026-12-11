@@ -22,13 +22,13 @@ fn the_job_can_be_changed_from_the_drawing_tab_and_undone() {
     let mut h = job_with_square([5.0, 5.0]);
     let steps = h.state().work.undo.len();
     click(&mut h, "Stock & origin...");
-    assert!(matches!(h.state().left, LeftForm::Job { first: false, .. }));
+    assert!(matches!(h.state().drawing.left, LeftForm::Job { first: false, .. }));
     h.state_mut().work.doc.job.width = 20.0;
     h.run();
     click(&mut h, "Datum Centre");
     assert_eq!(h.state().work.doc.job.datum, Datum::Centre);
     click(&mut h, "OK");
-    assert!(matches!(h.state().left, LeftForm::None));
+    assert!(matches!(h.state().drawing.left, LeftForm::None));
     assert_eq!(h.state().work.undo.len(), steps + 1, "one step of undo");
     assert_eq!(h.state().work.doc.job.origin(), [10.0, 5.0]);
     h.state_mut().do_undo();
@@ -82,9 +82,9 @@ fn each_kind_of_move_is_told_apart_for_drawing() {
 fn another_job_opened_in_the_same_window_is_fitted_to_it() {
     let mut h = harness();
     h.state_mut().new_file();
-    h.state_mut().left = LeftForm::None;
+    h.state_mut().drawing.left = LeftForm::None;
     h.run();
-    let small = h.state().view2d.scale;
+    let small = h.state().drawing.view2d.scale;
     // A job ten times as wide, as another project opened over this one.
     let mut doc = h.state().work.doc.clone();
     doc.job.width *= 10.0;
@@ -93,7 +93,7 @@ fn another_job_opened_in_the_same_window_is_fitted_to_it() {
     h.state_mut().reset_state();
     h.state_mut().screen = Screen::Work;
     h.run();
-    let big = h.state().view2d.scale;
+    let big = h.state().drawing.view2d.scale;
     assert!(big < small * 0.2, "zoomed out to the new job: {small} then {big}");
 }
 
@@ -130,14 +130,14 @@ fn time_a_frame_with_a_big_drawing() {
     h.state_mut().work.selection.shapes.clear();
     h.state_mut().start_draw(crate::project::DrawKind::Polyline);
     time(&mut h, "drawing a line");
-    h.state_mut().left = LeftForm::None;
-    h.state_mut().tool = crate::ui::app::Tool2::Nodes;
+    h.state_mut().drawing.left = LeftForm::None;
+    h.state_mut().drawing.tool = crate::ui::app::Tool2::Nodes;
     time(&mut h, "node tool");
-    h.state_mut().tool = crate::ui::app::Tool2::Select;
-    h.state_mut().view2d.auto_fit = false;
-    h.state_mut().view2d.scale *= 8.0;
+    h.state_mut().drawing.tool = crate::ui::app::Tool2::Select;
+    h.state_mut().drawing.view2d.auto_fit = false;
+    h.state_mut().drawing.view2d.scale *= 8.0;
     time(&mut h, "zoomed in");
-    h.state_mut().view2d.auto_fit = true;
+    h.state_mut().drawing.view2d.auto_fit = true;
     h.state_mut().select_all();
     h.state_mut().start_op(crate::cam::toolpath::OpKind::Pocket);
     time(&mut h, "toolpath form");

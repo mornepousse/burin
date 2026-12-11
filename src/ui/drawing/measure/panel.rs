@@ -20,17 +20,17 @@ impl App {
             crate::ui::bold_sized(ui, tr("Measure and inspect"), 15.0, crate::ui::theme::TEXT());
         });
         let modes = [MeasureMode::Points, MeasureMode::Shape, MeasureMode::Section];
-        let at = modes.iter().position(|m| *m == self.measure.mode).unwrap_or(0);
+        let at = modes.iter().position(|m| *m == self.drawing.measure.mode).unwrap_or(0);
         let choices = [
             (Some(Pic::Icon(Icon::Measure)), tr("Two points")),
             (Some(Pic::Icon(Icon::Select)), tr("A shape")),
             (Some(Pic::Icon(Icon::ShowModel)), tr("Model section")),
         ];
         if let Some(k) = pictured_pills(ui, &choices, at) {
-            self.measure.mode = modes[k];
+            self.drawing.measure.mode = modes[k];
         }
         ui.add_space(2.0);
-        match self.measure.mode {
+        match self.drawing.measure.mode {
             MeasureMode::Points => self.points_panel(ui, unit, zero),
             MeasureMode::Shape => self.shape_panel(ui, unit, zero),
             MeasureMode::Section => {
@@ -45,7 +45,7 @@ impl App {
                 });
             }
         }
-        if let Some(c) = self.measure.cursor {
+        if let Some(c) = self.drawing.measure.cursor {
             ui.horizontal(|ui| {
                 ui.label(RichText::new(tr("Pointer")).size(11.0).color(crate::ui::theme::MUTED()));
                 ui.label(
@@ -57,15 +57,15 @@ impl App {
         ui.horizontal(|ui| {
             ui.add_space((ui.available_width() - 80.0).max(0.0));
             if crate::ui::wide(ui, tr("Close"), 74.0).clicked() {
-                self.tool = Tool2::Select;
-                self.measure.line = None;
-                self.measure.inspected = None;
+                self.drawing.tool = Tool2::Select;
+                self.drawing.measure.line = None;
+                self.drawing.measure.inspected = None;
             }
         });
     }
 
     fn points_panel(&mut self, ui: &mut Ui, unit: &str, zero: P) {
-        let Some((a, b)) = self.measure.line else {
+        let Some((a, b)) = self.drawing.measure.line else {
             card(ui, |ui| {
                 hint(ui, tr("Click the first point, then the second. The points catch on shapes and the grid when snapping is on; hold Alt to place them freely."))
             });
@@ -104,6 +104,7 @@ impl App {
 
     fn shape_panel(&mut self, ui: &mut Ui, unit: &str, zero: P) {
         let found = self
+            .drawing
             .measure
             .inspected
             .as_ref()

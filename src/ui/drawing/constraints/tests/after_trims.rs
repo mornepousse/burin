@@ -17,7 +17,7 @@ fn trimming_a_ruled_rectangle_leaves_the_rest_exactly_where_it_was() {
     for _ in 0..3 {
         a.maintain_constraints();
     }
-    assert!(!a.rules.conflict, "{}", a.work.notices.status);
+    assert!(!a.drawing.rules.conflict, "{}", a.work.notices.status);
     for p in all_points(&a, plate) {
         assert!(on_plate_outline(p), "the drawing moved: {p:?}");
     }
@@ -32,7 +32,7 @@ fn trimming_each_side_in_turn_never_moves_what_is_left() {
         for _ in 0..3 {
             a.maintain_constraints();
         }
-        assert!(!a.rules.conflict, "{at:?}: {}", a.work.notices.status);
+        assert!(!a.drawing.rules.conflict, "{at:?}: {}", a.work.notices.status);
         for p in all_points(&a, plate) {
             assert!(on_plate_outline(p), "trim at {at:?} moved a point to {p:?}");
         }
@@ -86,7 +86,7 @@ fn a_cut_circle_keeps_its_circle_rules_without_moving() {
     let cutter = line(&mut a, [1.0, 5.0], [9.0, 5.0]);
     assert!(a.add_constraint(Kind::Concentric, vec![Elem::Round { v: d }, Elem::Round { v: e }]));
     assert!(a.make_dimension(&[Elem::Round { v: d }], DimMode::Smart));
-    a.dim.edit = None;
+    a.drawing.dim.edit = None;
     let before = geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id == e).unwrap().paths).unwrap();
     assert!(a.trim_at([5.0, 7.0], 0.1, false));
     a.maintain_constraints();
@@ -129,7 +129,7 @@ fn a_dimension_on_a_trimmed_line_shows_its_new_length() {
     let l = line(&mut a, [1.0, 5.0], [9.0, 5.0]);
     let _c = line(&mut a, [6.0, 1.0], [6.0, 9.0]);
     assert!(a.make_dimension(&[seg(l)], DimMode::Smart));
-    a.dim.edit = None;
+    a.drawing.dim.edit = None;
     assert!(a.trim_at([8.0, 5.0], 0.1, false));
     a.maintain_constraints();
     assert_eq!(pts(&a, l), vec![[1.0, 5.0], [6.0, 5.0]], "stays where the cut left it");
@@ -161,7 +161,7 @@ fn closing_the_trim_form_rejoins_without_breaking_rules() {
         a.maintain_constraints();
     }
     assert_eq!(a.work.doc.constraints.len(), rules);
-    assert!(!a.rules.conflict);
+    assert!(!a.drawing.rules.conflict);
     for p in all_points(&a, plate) {
         assert!(on_plate_outline(p), "{p:?}");
     }
@@ -176,7 +176,7 @@ fn a_fillet_keeps_the_rules_on_the_other_edges() {
     for _ in 0..3 {
         a.maintain_constraints();
     }
-    assert!(!a.rules.conflict, "{}", a.work.notices.status);
+    assert!(!a.drawing.rules.conflict, "{}", a.work.notices.status);
     let (lo, hi) = geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id == plate).unwrap().paths).unwrap();
     assert!(
         (lo[0] - 2.0).abs() < 1e-3 && (hi[0] - 8.0).abs() < 1e-3 && (lo[1] - 3.0).abs() < 1e-3 && (hi[1] - 7.0).abs() < 1e-3,

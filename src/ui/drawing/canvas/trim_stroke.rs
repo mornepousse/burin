@@ -16,11 +16,11 @@ pub(crate) struct TrimStroke {
 impl App {
     /// Trims under the pointer: the moment the button goes down, then all along the sweep.
     pub(super) fn continue_trim_stroke(&mut self, at: Pos2, shift: bool) {
-        let Some(stroke) = &self.trim_stroke else {
-            self.trim_stroke = Some(TrimStroke { last: at, undo_mark: self.work.undo.len(), trail: vec![at], trimmed: 0 });
+        let Some(stroke) = &self.drawing.trim_stroke else {
+            self.drawing.trim_stroke = Some(TrimStroke { last: at, undo_mark: self.work.undo.len(), trail: vec![at], trimmed: 0 });
             let world = self.to_world(at);
-            let hit = self.trim_at(world, (8.0 / self.view2d.scale) as f64, shift);
-            if let Some(s) = &mut self.trim_stroke {
+            let hit = self.trim_at(world, (8.0 / self.drawing.view2d.scale) as f64, shift);
+            if let Some(s) = &mut self.drawing.trim_stroke {
                 s.trimmed += usize::from(hit);
             }
             return;
@@ -44,12 +44,12 @@ impl App {
             }
         }
         crossed.sort_by(|x, y| x.0.total_cmp(&y.0));
-        let reach = (0.5 / self.view2d.scale) as f64;
+        let reach = (0.5 / self.drawing.view2d.scale) as f64;
         let mut hits = 0;
         for (_, world) in crossed {
             hits += usize::from(self.trim_at(world, reach, shift));
         }
-        if let Some(s) = &mut self.trim_stroke {
+        if let Some(s) = &mut self.drawing.trim_stroke {
             s.last = at;
             s.trail.push(at);
             s.trimmed += hits;
@@ -57,7 +57,7 @@ impl App {
     }
 
     pub(super) fn finish_trim_stroke(&mut self) {
-        let Some(stroke) = self.trim_stroke.take() else { return };
+        let Some(stroke) = self.drawing.trim_stroke.take() else { return };
         // However many pieces went, one undo brings them all back.
         self.work.undo.truncate(stroke.undo_mark + usize::from(stroke.trimmed > 0));
         if stroke.trimmed > 1 && !self.work.notices.status.contains(crate::i18n::tr("rule")) {

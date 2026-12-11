@@ -108,7 +108,7 @@ impl App {
     /// The settings of Xform::Validate.
     pub(super) fn xform_validate(&mut self, ui: &mut Ui, apply_label: &mut Option<&'static str>) {
         *apply_label = None;
-        let zero = self.issues.iter().filter(|i| i.kind == crate::project::shapes::IssueKind::ZeroLength).count();
+        let zero = self.drawing.issues.iter().filter(|i| i.kind == crate::project::shapes::IssueKind::ZeroLength).count();
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             explain(
@@ -143,7 +143,7 @@ impl App {
                     let (r, _) = ui.allocate_exact_size(vec2(26.0, 26.0), Sense::hover());
                     ui.painter().rect_filled(r, 6.0, theme::CARD());
                     draw_pic(ui.painter(), r.shrink(4.0), pic, colour);
-                    let n = self.issues.iter().filter(|i| i.kind == kind).count();
+                    let n = self.drawing.issues.iter().filter(|i| i.kind == kind).count();
                     ui.vertical(|ui| {
                         ui.spacing_mut().item_spacing.y = 0.0;
                         ui.label(RichText::new(format!("{name}: {n}")).strong());

@@ -29,10 +29,10 @@ fn transform_forms_open_from_the_panel_and_apply() {
         "Text on a curve",
     ] {
         click(&mut h, label);
-        assert!(matches!(h.state().left, LeftForm::Xform(_)), "{label}");
+        assert!(matches!(h.state().drawing.left, LeftForm::Xform(_)), "{label}");
         h.get_all_by_label("Close").next().unwrap().click();
         h.run();
-        assert!(matches!(h.state().left, LeftForm::None), "{label} closes");
+        assert!(matches!(h.state().drawing.left, LeftForm::None), "{label} closes");
     }
     click(&mut h, "Mirror");
     click(&mut h, "Right");
@@ -46,7 +46,7 @@ fn the_trace_form_walks_from_nothing_to_vectors() {
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
     click(&mut h, "Trace bitmap");
-    assert!(matches!(h.state().left, LeftForm::Trace(_)));
+    assert!(matches!(h.state().drawing.left, LeftForm::Trace(_)));
     h.get_by_label("Import a picture to fit vectors to.");
     let (w, size) = (60usize, 60usize);
     let mut rgba = vec![255u8; w * size * 4];
@@ -63,15 +63,15 @@ fn the_trace_form_walks_from_nothing_to_vectors() {
     );
     h.run();
     click(&mut h, "Preview");
-    assert_eq!(h.state().pictures.trace_preview.len(), 1);
+    assert_eq!(h.state().drawing.pictures.trace_preview.len(), 1);
     assert!(h.state().work.doc.vectors.is_empty(), "a preview draws nothing yet");
     click(&mut h, "Apply");
     assert_eq!(h.state().work.doc.vectors.len(), 1);
     assert!(h.state().work.doc.vectors[0].paths[0].closed);
     h.get_all_by_label("Close").next().unwrap().click();
     h.run();
-    assert!(matches!(h.state().left, LeftForm::None));
-    assert!(h.state().pictures.trace_preview.is_empty());
+    assert!(matches!(h.state().drawing.left, LeftForm::None));
+    assert!(h.state().drawing.pictures.trace_preview.is_empty());
 }
 
 #[test]
@@ -85,13 +85,13 @@ fn dragging_a_distort_corner_reshapes_the_object() {
     click(&mut h, "Distort object");
     h.get_by_label("Selected vectors are valid.");
     click(&mut h, "Apply");
-    assert!(h.state().envelope.is_some());
+    assert!(h.state().drawing.envelope.is_some());
     let (from, to) = (h.state().to_screen([7.0, 7.0]), h.state().to_screen([9.0, 8.0]));
     drag(&mut h, from, to);
     let (_, hi) = crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap();
     assert!((hi[0] - 9.0).abs() < 0.05 && (hi[1] - 8.0).abs() < 0.05, "{hi:?}");
     click(&mut h, "Bake Distortion");
-    assert!(h.state().envelope.is_none());
+    assert!(h.state().drawing.envelope.is_none());
     let (_, still) = crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap();
     assert!((still[0] - 9.0).abs() < 0.05, "the new form stays");
 }
@@ -104,13 +104,13 @@ fn positions_are_shown_and_typed_from_the_chosen_origin() {
     click(&mut h, "Move");
     // The square is at 8,8 on the sheet: 3,3 from the middle of a 10 wide job.
     assert!(h.get_all_by_value("3.0").count() >= 2, "both fields show 3");
-    let LeftForm::Xform(f) = &h.state().left else { panic!("the move form is open") };
+    let LeftForm::Xform(f) = &h.state().drawing.left else { panic!("the move form is open") };
     assert_eq!((f.dx, f.dy), (8.0, 8.0), "it is still kept as a place on the sheet");
     h.get_all_by_value("3.0").next().unwrap().focus();
     h.run();
     h.get_all_by_value("3.0").next().unwrap().type_text("1");
     h.run();
-    let LeftForm::Xform(f) = &h.state().left else { panic!("the move form is open") };
+    let LeftForm::Xform(f) = &h.state().drawing.left else { panic!("the move form is open") };
     // A box reached is all chosen, so "1" replaced "3.0": 1 from the origin, which is 6 on the sheet.
     assert!((f.dx - 6.0).abs() < 1e-9, "typed value counts from the origin: {}", f.dx);
     assert_eq!(f.dy, 8.0);
@@ -127,7 +127,7 @@ fn the_middles_of_the_sides_are_anchors_too() {
     click(&mut h, "Move");
     h.get_by_label("Anchor Left").click();
     h.run();
-    let LeftForm::Xform(f) = &h.state().left else { panic!("the move form is open") };
+    let LeftForm::Xform(f) = &h.state().drawing.left else { panic!("the move form is open") };
     assert_eq!(f.anchor, Datum::Left);
 }
 

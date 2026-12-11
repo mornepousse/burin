@@ -41,8 +41,8 @@ impl App {
     /// once the change is over, and says so.
     pub(crate) fn note_changed_shapes(&mut self) {
         self.work.doc.pieces_mut().tidy();
-        let dragging = !matches!(self.view2d.drag, crate::ui::drawing::types::Drag::None);
-        if dragging || self.nudging || self.recalc.is_some() {
+        let dragging = !matches!(self.drawing.view2d.drag, crate::ui::drawing::types::Drag::None);
+        if dragging || self.drawing.nudging || self.recalc.is_some() {
             return;
         }
         let mut print = 0xcbf2_9ce4_8422_2325u64;

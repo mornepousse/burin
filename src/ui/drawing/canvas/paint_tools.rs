@@ -15,14 +15,14 @@ impl App {
     /// place, the traced outlines, a distortion's corners, the trim stroke.
     pub(super) fn paint_tool_previews(&self, painter: &egui::Painter) {
         // Where an imported relief will land.
-        if let LeftForm::Relief(f) = &self.left {
+        if let LeftForm::Relief(f) = &self.drawing.left {
             let far = [f.at[0] + f.width, f.at[1] + f.width * f.h as f64 / f.w as f64];
             let (lo, hi) = (self.to_screen(f.at), self.to_screen(far));
             let outline = [lo, pos2(hi.x, lo.y), hi, pos2(lo.x, hi.y), lo];
             painter.extend(dashed_within(&outline, Stroke::new(1.5, Color32::from_rgb(30, 80, 200)), 6.0, 4.0, painter.clip_rect()));
         }
         // What Trace Bitmap would make.
-        for p in self.pictures.trace_preview.iter() {
+        for p in self.drawing.pictures.trace_preview.iter() {
             let mut pts: Vec<Pos2> = p.pts.iter().map(|q| self.to_screen(*q)).collect();
             if let Some(first) = pts.first().copied() {
                 pts.push(first);
@@ -30,7 +30,7 @@ impl App {
             painter.add(Shape::line(pts, Stroke::new(1.5, Color32::from_rgb(30, 110, 230))));
         }
         // The corners of a distortion.
-        if let Some(env) = self.envelope.as_ref().filter(|e| e.has_handles()) {
+        if let Some(env) = self.drawing.envelope.as_ref().filter(|e| e.has_handles()) {
             let mut outline: Vec<Pos2> = env.corners.iter().map(|c| self.to_screen(*c)).collect();
             outline.push(outline[0]);
             painter.extend(dashed_within(&outline, Stroke::new(1.0, Color32::from_rgb(30, 80, 200)), 5.0, 4.0, painter.clip_rect()));
@@ -40,7 +40,7 @@ impl App {
                 painter.rect_stroke(r, 0.0, Stroke::new(1.0, Color32::WHITE), StrokeKind::Inside);
             }
         }
-        if let Some(stroke) = &self.trim_stroke {
+        if let Some(stroke) = &self.drawing.trim_stroke {
             painter.add(Shape::line(stroke.trail.clone(), Stroke::new(1.5, theme::PICK)));
         }
     }
@@ -58,16 +58,23 @@ impl App {
             painter.rect_filled(r, 0.0, Color32::WHITE);
             painter.rect_stroke(r, 0.0, Stroke::new(1.0, theme::SHEET_INK), StrokeKind::Inside);
         }
-        if matches!(self.view2d.drag, Drag::Move { .. } | Drag::Rotate { .. } | Drag::Scale { .. }) {
+        if matches!(self.drawing.view2d.drag, Drag::Move { .. } | Drag::Rotate { .. } | Drag::Scale { .. }) {
             if let Some(at) = ui.ctx().pointer_latest_pos() {
-                let shown =
-                    if self.typed.is_empty() { crate::i18n::tr("Type a value, then Enter").to_string() } else { self.typed.clone() };
+                let shown = if self.drawing.typed.is_empty() {
+                    crate::i18n::tr("Type a value, then Enter").to_string()
+                } else {
+                    self.drawing.typed.clone()
+                };
                 let r = painter.text(at + vec2(16.0, 18.0), egui::Align2::LEFT_TOP, shown, egui::FontId::proportional(12.5), theme::TEXT());
                 painter.rect_filled(r.expand(4.0), 4.0, theme::CARD());
                 painter.text(
                     at + vec2(16.0, 18.0),
                     egui::Align2::LEFT_TOP,
-                    if self.typed.is_empty() { crate::i18n::tr("Type a value, then Enter").to_string() } else { self.typed.clone() },
+                    if self.drawing.typed.is_empty() {
+                        crate::i18n::tr("Type a value, then Enter").to_string()
+                    } else {
+                        self.drawing.typed.clone()
+                    },
                     egui::FontId::proportional(12.5),
                     theme::TEXT(),
                 );
@@ -165,7 +172,7 @@ impl App {
     pub(super) fn paint_shape_in_progress(&self, painter: &egui::Painter, f: &crate::project::DrawForm) {
         let preview = Stroke::new(1.0, Color32::from_rgb(0, 110, 230));
         // A text or a code shows as it will be while its form is open: its font, size and place change it.
-        if matches!(self.view2d.drag, Drag::Draw { .. })
+        if matches!(self.drawing.view2d.drag, Drag::Draw { .. })
             || (f.kind == DrawKind::Text && !f.text.trim().is_empty())
             || f.kind == DrawKind::Code
         {
@@ -182,10 +189,10 @@ impl App {
         if !f.points.is_empty() {
             self.paint_line_so_far(painter, f, preview);
         }
-        if let Some(c) = self.view2d.cursor {
+        if let Some(c) = self.drawing.view2d.cursor {
             let at = self.to_screen(c) + vec2(14.0, 14.0);
             let zero = self.work.doc.job.origin();
-            let ink = if self.view2d.lens.is_some() { theme::TEXT() } else { Color32::BLACK };
+            let ink = if self.drawing.view2d.lens.is_some() { theme::TEXT() } else { Color32::BLACK };
             let text = format!("X:{:.4}\nY:{:.4}", c[0] - zero[0], c[1] - zero[1]);
             painter.text(at, Align2::LEFT_TOP, text, FontId::proportional(12.0), ink);
         }
@@ -196,7 +203,7 @@ impl App {
     fn paint_line_so_far(&self, painter: &egui::Painter, f: &crate::project::DrawForm, preview: Stroke) {
         let bent = self.bent_line(&f.points).filter(|_| f.kind == DrawKind::Polyline);
         let mut pts: Vec<P> = if f.kind == DrawKind::Curve { geom::smooth_curve(&f.points) } else { f.points.clone() };
-        if let Some(c) = self.view2d.cursor.filter(|_| !self.line_tool.pulling) {
+        if let Some(c) = self.drawing.view2d.cursor.filter(|_| !self.drawing.line_tool.pulling) {
             // Where the click would put the next point, its angle said when it is held.
             let (at, held) = self.line_point(c, f.points.last().copied());
             pts.push(at);
@@ -224,7 +231,7 @@ impl App {
 
     /// The rubber band of a box drag (node box, selection box, zoom box).
     pub(super) fn paint_drag_box(&self, ui: &egui::Ui, painter: &egui::Painter) {
-        match &self.view2d.drag {
+        match &self.drawing.view2d.drag {
             Drag::NodeBox(start) => {
                 if let Some(p) = ui.input(|i| i.pointer.latest_pos()) {
                     let r = Rect::from_two_pos(*start, p);
@@ -280,9 +287,9 @@ impl App {
     /// The tools that act on a line under a click (trim, fillet) show beforehand what they will take:
     /// a reticle caught on the line or corner, and the stretch or corner itself lit.
     pub(super) fn paint_edit_reticle(&self, painter: &egui::Painter) {
-        let LeftForm::Xform(f) = &self.left else { return };
+        let LeftForm::Xform(f) = &self.drawing.left else { return };
         if f.kind == Xform::WaveTexture {
-            if let Some((_, lines)) = &self.wave_preview {
+            if let Some((_, lines)) = &self.drawing.wave_preview {
                 let ink = Stroke::new(1.0, Color32::from_rgb(40, 130, 210));
                 for l in lines {
                     painter.add(egui::Shape::line(l.pts.iter().map(|q| self.to_screen(*q)).collect(), ink));
@@ -290,8 +297,8 @@ impl App {
             }
             return;
         }
-        let Some(w) = self.view2d.cursor else { return };
-        let reach = (8.0 / self.view2d.scale) as f64;
+        let Some(w) = self.drawing.view2d.cursor else { return };
+        let reach = (8.0 / self.drawing.view2d.scale) as f64;
         let red = Color32::from_rgb(210, 40, 40);
         let reticle = |at: Pos2, ink: Color32| {
             let s = Stroke::new(1.3, ink);

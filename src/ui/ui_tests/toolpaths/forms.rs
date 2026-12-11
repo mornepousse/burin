@@ -63,7 +63,7 @@ fn all_holes_of_one_size_can_be_resized_from_the_form() {
     click(&mut h, "Modify several shapes");
     click(&mut h, "3 x  Circle, diameter 0.16 inches");
     assert_eq!(h.state().work.selection.shapes.len(), 3);
-    match &mut h.state_mut().left {
+    match &mut h.state_mut().drawing.left {
         LeftForm::Xform(f) => {
             assert!((f.bulk_d - 0.16).abs() < 1e-3, "starts from their size");
             f.bulk_d = 0.25;

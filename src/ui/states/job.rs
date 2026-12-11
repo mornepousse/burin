@@ -85,7 +85,7 @@ pub(super) fn zero(app: &mut App) {
     let id = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([300.0, 200.0], 80.0))], Prim::Free);
     app.work.selection.shapes = vec![id];
     app.work.doc.job.set_origin([317.0, 228.0]);
-    app.view2d.grid = true;
+    app.drawing.view2d.grid = true;
     app.start_xform(app::Xform::Move);
 }
 
@@ -126,7 +126,7 @@ pub(super) fn multisided(app: &mut App) {
 /// The same circle from each side, each cut a little past half way: it comes out whole.
 fn circle_cut_from_both_sides(app: &mut App) {
     app.new_file();
-    app.left = LeftForm::None;
+    app.drawing.left = LeftForm::None;
     app.work.doc.job.two_sided = true;
     app.right_open = true;
     for (face, y) in [(0u8, 6.0), (1u8, 4.0)] {
@@ -150,7 +150,7 @@ fn circle_cut_from_both_sides(app: &mut App) {
 
 pub(super) fn bottomside(app: &mut App) {
     app.new_file();
-    app.left = LeftForm::None;
+    app.drawing.left = LeftForm::None;
     samples::circle(app);
     app.work.doc.job.two_sided = true;
     app.work.doc.active_face = 1;

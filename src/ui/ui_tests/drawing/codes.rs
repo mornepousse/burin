@@ -52,12 +52,12 @@ fn a_code_is_saved_and_opened_again() {
 fn a_code_is_taken_back_and_put_again() {
     let mut a = new_job();
     a.start_draw(DrawKind::Code);
-    if let LeftForm::Draw(f) = &mut a.left {
+    if let LeftForm::Draw(f) = &mut a.drawing.left {
         f.code = Code::new(CodeKind::Ean13, "4006381333931", 4.0);
     }
     a.apply_draw();
     assert_eq!(a.work.doc.vectors[0].words(), Some("4006381333931"));
-    if let LeftForm::Draw(f) = &mut a.left {
+    if let LeftForm::Draw(f) = &mut a.drawing.left {
         f.code.text = "9780306406157".into();
     }
     a.apply_draw();
@@ -105,7 +105,7 @@ fn a_kind_is_found_in_the_list_and_its_code_drawn() {
     let code = h.state().work.doc.vectors[0].prim.code().expect("a code").clone();
     assert_eq!((code.kind, code.text.as_str()), (CodeKind::DataMatrix, CodeKind::DataMatrix.sample()));
     // Its own text stays when the kind changes.
-    if let LeftForm::Draw(f) = &mut h.state_mut().left {
+    if let LeftForm::Draw(f) = &mut h.state_mut().drawing.left {
         f.code.text = "4006381333931".into();
     }
     h.state_mut().codes.open_list("EAN-13");
@@ -121,7 +121,7 @@ fn a_kind_is_found_in_the_list_and_its_code_drawn() {
 fn a_text_that_is_no_code_is_refused_with_the_reason() {
     let mut a = new_job();
     a.start_draw(DrawKind::Code);
-    if let LeftForm::Draw(f) = &mut a.left {
+    if let LeftForm::Draw(f) = &mut a.drawing.left {
         f.code = Code::new(CodeKind::Ean13, "12AB", 4.0);
     }
     a.apply_draw();

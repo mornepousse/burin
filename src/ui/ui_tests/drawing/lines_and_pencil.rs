@@ -70,7 +70,7 @@ fn a_lines_next_point_is_typed_at_the_pointer() {
     h.run();
     assert_eq!(h.state().work.doc.vectors.len(), 1);
     assert_eq!(h.state().work.doc.vectors[0].paths[0].pts.len(), 4);
-    assert!(h.state().typed.is_empty());
+    assert!(h.state().drawing.typed.is_empty());
 }
 
 /// A point placed with the button held and dragged bends the line: the shape is a curve.
@@ -96,7 +96,7 @@ fn pulling_a_point_bends_the_line() {
     // The next line starts straight.
     let at = h.state().to_screen([1.0, 1.0]);
     click_at(&mut h, at);
-    assert!(h.state().line_tool.bends.is_empty());
+    assert!(h.state().drawing.line_tool.bends.is_empty());
 }
 
 /// The line form: an angle typed while the length is still 0 is kept when the length is typed,
@@ -108,7 +108,7 @@ fn a_line_keeps_its_typed_angle_enter_adds_the_point_and_angles_catch() {
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
     h.state_mut().start_draw(crate::project::DrawKind::Polyline);
-    if let LeftForm::Draw(f) = &mut h.state_mut().left {
+    if let LeftForm::Draw(f) = &mut h.state_mut().drawing.left {
         f.points = vec![[1.0, 1.0]];
     }
     h.run();
@@ -123,17 +123,17 @@ fn a_line_keeps_its_typed_angle_enter_adds_the_point_and_angles_catch() {
     };
     type_in(&mut h, 2, "45");
     type_in(&mut h, 3, "2");
-    let LeftForm::Draw(f) = &h.state().left else { panic!("the line form") };
+    let LeftForm::Draw(f) = &h.state().drawing.left else { panic!("the line form") };
     assert!((f.step[0] - 45.0).abs() < 1e-9, "the angle stays 45: {:?}", f.step);
     h.key_press(egui::Key::Enter);
     h.run();
-    let LeftForm::Draw(f) = &h.state().left else { panic!("the line form") };
+    let LeftForm::Draw(f) = &h.state().drawing.left else { panic!("the line form") };
     assert_eq!(f.points.len(), 2, "Enter added the point");
     let p = f.points[1];
     let r = 2.0 / 2f64.sqrt();
     assert!((p[0] - (1.0 + r)).abs() < 1e-6 && (p[1] - (1.0 + r)).abs() < 1e-6, "{p:?}");
     // Angles catch: 2 degrees off level is level.
-    h.state_mut().view2d.snap = false;
+    h.state_mut().drawing.view2d.snap = false;
     let (at, held) = h.state().line_point([11.0, 1.0 + 10.0 * 2f64.to_radians().tan()], Some([1.0, 1.0]));
     assert_eq!(held, Some(0.0));
     assert!((at[1] - 1.0).abs() < 1e-9 && (at[0] - 11.0).abs() < 1e-9, "{at:?}");
@@ -148,8 +148,8 @@ fn the_pencil_draws_closes_and_carries_on_lines() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().view2d.snap = false;
-    h.state_mut().tool = crate::ui::app::Tool2::Pencil;
+    h.state_mut().drawing.view2d.snap = false;
+    h.state_mut().drawing.tool = crate::ui::app::Tool2::Pencil;
     h.run();
     let stroke = |h: &mut Harness<'static, App>, pts: &[[f64; 2]]| {
         let screen: Vec<Pos2> = pts.iter().map(|p| h.state().to_screen(*p)).collect();
@@ -201,9 +201,9 @@ fn the_pencil_on_a_string_draws_a_steady_line() {
         let mut h = harness();
         click(&mut h, "Start a new project");
         click(&mut h, "OK");
-        h.state_mut().view2d.snap = false;
-        h.state_mut().tool = crate::ui::app::Tool2::Pencil;
-        (h.state_mut().pencil.fidelity, h.state_mut().pencil.string_px) = (0.5, string);
+        h.state_mut().drawing.view2d.snap = false;
+        h.state_mut().drawing.tool = crate::ui::app::Tool2::Pencil;
+        (h.state_mut().drawing.pencil.fidelity, h.state_mut().drawing.pencil.string_px) = (0.5, string);
         h.run();
         let shaky: Vec<Pos2> =
             (0..=60).map(|i| h.state().to_screen([2.0 + i as f64 * 0.1, 5.0]) + vec2(0.0, if i % 2 == 0 { 5.0 } else { -5.0 })).collect();

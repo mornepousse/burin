@@ -10,9 +10,9 @@ impl App {
     /// The transform forms that work on the drawing area (fillet, trim, distort, rules, dimension).
     /// True when one of them took the pointer.
     pub(super) fn handle_xform_tool(&mut self, ui: &egui::Ui, response: &egui::Response, now: &PointerNow) -> bool {
-        let LeftForm::Xform(f) = &self.left else { return false };
+        let LeftForm::Xform(f) = &self.drawing.left else { return false };
         let f = f.clone();
-        let reach = (8.0 / self.view2d.scale) as f64;
+        let reach = (8.0 / self.drawing.view2d.scale) as f64;
         match f.kind {
             Xform::Fillet => {
                 self.handle_fillet(response, now, &f, reach);
@@ -22,7 +22,7 @@ impl App {
                 self.handle_trim(ui, response, now, reach);
                 true
             }
-            Xform::Distort if self.envelope.as_ref().is_some_and(|e| e.has_handles()) => {
+            Xform::Distort if self.drawing.envelope.as_ref().is_some_and(|e| e.has_handles()) => {
                 self.handle_distort(response, now);
                 true
             }
@@ -52,11 +52,11 @@ impl App {
 
     fn handle_trim(&mut self, ui: &egui::Ui, response: &egui::Response, now: &PointerNow, reach: f64) {
         let (down, shift) = ui.input(|i| (i.pointer.primary_down(), i.modifiers.shift));
-        if down && (self.trim_stroke.is_some() || response.is_pointer_button_down_on()) {
+        if down && (self.drawing.trim_stroke.is_some() || response.is_pointer_button_down_on()) {
             if let Some(p) = now.pointer {
                 self.continue_trim_stroke(p, shift);
             }
-        } else if self.trim_stroke.is_some() {
+        } else if self.drawing.trim_stroke.is_some() {
             self.finish_trim_stroke();
         } else if response.clicked() {
             // Pressed and released within one frame.
@@ -69,52 +69,52 @@ impl App {
 
     fn handle_distort(&mut self, response: &egui::Response, now: &PointerNow) {
         if let Some(p) = now.press {
-            let Some(corners) = self.envelope.as_ref().map(|e| e.corners) else { return };
+            let Some(corners) = self.drawing.envelope.as_ref().map(|e| e.corners) else { return };
             let hit = (0..4).find(|i| (self.to_screen(corners[*i]) - p).length() < 10.0);
             if let Some(i) = hit {
-                self.view2d.drag = Drag::Envelope(i);
+                self.drawing.view2d.drag = Drag::Envelope(i);
             }
         }
-        if let (Drag::Envelope(i), Some(p)) = (&self.view2d.drag, now.pointer) {
+        if let (Drag::Envelope(i), Some(p)) = (&self.drawing.view2d.drag, now.pointer) {
             let (i, to) = (*i, self.snapped(self.to_world(p)));
             self.move_envelope_corner(i, to);
         }
         if response.drag_stopped() {
-            self.view2d.drag = Drag::None;
+            self.drawing.view2d.drag = Drag::None;
         }
     }
 
     fn handle_rules(&mut self, response: &egui::Response, now: &PointerNow, f: &crate::ui::app::XformForm, reach: f64) {
         let (hover, press, pointer) = (now.hover, now.press, now.pointer);
         let want = match (f.smart, f.constraint) {
-            (false, Some(kind)) => kind.want(&self.rules.picks),
+            (false, Some(kind)) => kind.want(&self.drawing.rules.picks),
             _ => Some(Want::Any),
         };
-        self.rules.hover_elem = match (want, hover) {
+        self.drawing.rules.hover_elem = match (want, hover) {
             (Some(w), Some(p)) => element_at(&self.work.doc, self.to_world(p), reach, w),
             _ => None,
         };
         // The rules' badges answer to the pointer first.
         let chip_at = |app: &App, at: Pos2| app.rule_chips().into_iter().find(|(_, r)| r.contains(at)).map(|(i, _)| i);
-        if self.rules.shown {
+        if self.drawing.rules.shown {
             if let Some(i) = hover.and_then(|p| chip_at(self, p)) {
-                self.rules.hover = Some(i);
-                self.rules.hover_elem = None;
+                self.drawing.rules.hover = Some(i);
+                self.drawing.rules.hover_elem = None;
             }
         }
         // Drag anything to see how the rules let it move.
         if let Some(p) = press {
             let at = self.to_world(p);
             if let Some(e) = element_at(&self.work.doc, at, reach, Want::Any) {
-                self.rules.selected = None;
+                self.drawing.rules.selected = None;
                 self.begin_sketch_drag(e, self.snapped(at));
             }
         }
-        if let (Drag::Sketch { elem, last }, Some(p)) = (self.view2d.drag.clone(), pointer) {
+        if let (Drag::Sketch { elem, last }, Some(p)) = (self.drawing.view2d.drag.clone(), pointer) {
             let to = self.snapped(self.to_world(p));
             if to != last {
                 drag_element(&mut self.work.doc, elem, last, to);
-                self.view2d.drag = Drag::Sketch { elem, last: to };
+                self.drawing.view2d.drag = Drag::Sketch { elem, last: to };
             }
             if response.drag_stopped() {
                 self.end_sketch_drag();
@@ -123,12 +123,12 @@ impl App {
         }
         if response.clicked() {
             if let Some(p) = pointer.filter(|p| self.dim_at(*p).is_none()) {
-                if let Some(i) = chip_at(self, p).filter(|_| self.rules.shown) {
-                    self.rules.selected = if self.rules.selected == Some(i) { None } else { Some(i) };
+                if let Some(i) = chip_at(self, p).filter(|_| self.drawing.rules.shown) {
+                    self.drawing.rules.selected = if self.drawing.rules.selected == Some(i) { None } else { Some(i) };
                     return;
                 }
-                self.rules.selected = None;
-                self.rules.note = None;
+                self.drawing.rules.selected = None;
+                self.drawing.rules.note = None;
                 let at = self.to_world(p);
                 self.sketch_click(f, at, reach);
             }
@@ -137,14 +137,14 @@ impl App {
 
     fn handle_dimension_tool(&mut self, response: &egui::Response, now: &PointerNow, f: &crate::ui::app::XformForm) {
         if let Some(p) = now.press {
-            self.view2d.drag = Drag::Measure { start: self.snapped(self.to_world(p)) };
+            self.drawing.view2d.drag = Drag::Measure { start: self.snapped(self.to_world(p)) };
         }
         if response.drag_stopped() {
-            if let (Drag::Measure { start }, Some(p)) = (self.view2d.drag.clone(), now.pointer) {
+            if let (Drag::Measure { start }, Some(p)) = (self.drawing.view2d.drag.clone(), now.pointer) {
                 let end = self.snapped(self.to_world(p));
                 self.add_dimension(start, end, f.dim, f);
             }
-            self.view2d.drag = Drag::None;
+            self.drawing.view2d.drag = Drag::None;
         }
     }
 }

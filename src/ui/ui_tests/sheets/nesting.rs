@@ -16,7 +16,7 @@ fn squares_to_nest(sizes: &[f64]) -> (Harness<'static, App>, Vec<u64>) {
 }
 
 fn nest_form<'a>(h: &'a mut Harness<'static, App>) -> &'a mut crate::ui::app::XformForm {
-    match &mut h.state_mut().left {
+    match &mut h.state_mut().drawing.left {
         LeftForm::Xform(f) => f,
         _ => panic!("no form"),
     }
@@ -125,14 +125,14 @@ fn nesting_may_turn_parts() {
     };
     let mut h = harness();
     make(&mut h);
-    if let crate::ui::app::LeftForm::Xform(f) = &mut h.state_mut().left {
+    if let crate::ui::app::LeftForm::Xform(f) = &mut h.state_mut().drawing.left {
         assert!(f.nest_turn && f.part_in_part && f.nest_step == 45.0, "the starting values");
         f.nest_turn = false;
     }
     h.state_mut().apply_xform();
     assert!(!inside(&h), "upright they run past the sheet");
     make(&mut h);
-    if let crate::ui::app::LeftForm::Xform(f) = &mut h.state_mut().left {
+    if let crate::ui::app::LeftForm::Xform(f) = &mut h.state_mut().drawing.left {
         f.nest_turn = true;
     }
     h.state_mut().apply_xform();
@@ -155,7 +155,7 @@ fn nesting_settings_below_zero_count_as_zero() {
     let id = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 2.0, 2.0, 0.0))], Prim::Free);
     h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().start_xform(Xform::Nest);
-    if let crate::ui::app::LeftForm::Xform(f) = &mut h.state_mut().left {
+    if let crate::ui::app::LeftForm::Xform(f) = &mut h.state_mut().drawing.left {
         f.border = -1.0;
     }
     h.state_mut().apply_xform();
@@ -187,7 +187,7 @@ fn nesting_puts_small_parts_in_holes() {
     all.extend(&smalls);
     h.state_mut().work.selection.shapes = all;
     h.state_mut().start_xform(Xform::Nest);
-    if let crate::ui::app::LeftForm::Xform(f) = &mut h.state_mut().left {
+    if let crate::ui::app::LeftForm::Xform(f) = &mut h.state_mut().drawing.left {
         f.part_in_part = true;
     }
     h.state_mut().apply_xform();
@@ -231,7 +231,7 @@ fn nesting_fills_a_chosen_outline() {
     chosen.push(ring);
     h.state_mut().work.selection.shapes = chosen;
     h.state_mut().start_xform(Xform::Nest);
-    if let crate::ui::app::LeftForm::Xform(f) = &mut h.state_mut().left {
+    if let crate::ui::app::LeftForm::Xform(f) = &mut h.state_mut().drawing.left {
         f.into_boundary = true;
     }
     h.state_mut().apply_xform();
@@ -256,7 +256,7 @@ fn a_zero_turn_step_means_no_turning() {
     let id = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([3.0, 2.5], 1.0, 6.0, 0.0))], Prim::Free);
     h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().start_xform(Xform::Nest);
-    if let crate::ui::app::LeftForm::Xform(f) = &mut h.state_mut().left {
+    if let crate::ui::app::LeftForm::Xform(f) = &mut h.state_mut().drawing.left {
         f.nest_turn = true;
         f.nest_step = 0.0;
     }
@@ -282,7 +282,7 @@ fn nesting_by_shape_fits_triangles_together() {
             .collect();
         h.state_mut().work.selection.shapes = ids;
         h.state_mut().start_xform(Xform::Nest);
-        if let crate::ui::app::LeftForm::Xform(f) = &mut h.state_mut().left {
+        if let crate::ui::app::LeftForm::Xform(f) = &mut h.state_mut().drawing.left {
             f.by_shape = by_shape;
             f.nest_turn = true;
         }
@@ -374,7 +374,7 @@ fn nesting_makes_the_copies_each_part_asks_for() {
     );
     h.state_mut().work.selection.shapes = vec![square, open_outline];
     h.state_mut().start_xform(Xform::Nest);
-    if let crate::ui::app::LeftForm::Xform(f) = &mut h.state_mut().left {
+    if let crate::ui::app::LeftForm::Xform(f) = &mut h.state_mut().drawing.left {
         f.into_boundary = true;
     }
     h.state_mut().apply_xform();
@@ -446,7 +446,7 @@ fn nesting_goes_on_the_sheet_chosen_and_keeps_clear_of_what_is_there() {
             nest: crate::project::nesting::Where { sheet: OnSheet::New, ..Default::default() },
             ..nest_form_like(&h)
         };
-        h.state_mut().left = LeftForm::Xform(f);
+        h.state_mut().drawing.left = LeftForm::Xform(f);
         h.state_mut().apply_xform();
         assert_eq!((h.state().work.doc.sheets().count(), none_overlap(h.state(), 2)), (3, 3));
     }

@@ -50,9 +50,11 @@ impl App {
                         self.start_draw(kind);
                     }
                 }
-                if icon_button(ui, Icon::Pencil, crate::i18n::tr("Pencil: draw by hand"), true, self.tool == Tool2::Pencil).clicked() {
-                    self.tool = Tool2::Pencil;
-                    self.left = LeftForm::None;
+                if icon_button(ui, Icon::Pencil, crate::i18n::tr("Pencil: draw by hand"), true, self.drawing.tool == Tool2::Pencil)
+                    .clicked()
+                {
+                    self.drawing.tool = Tool2::Pencil;
+                    self.drawing.left = LeftForm::None;
                     self.show_drawing();
                 }
                 if icon_button(ui, Icon::Text, crate::i18n::tr("Draw text"), true, false).clicked() {
@@ -64,9 +66,10 @@ impl App {
                 if icon_button(ui, Icon::TextCurve, crate::i18n::tr("Text on a curve"), true, false).clicked() {
                     self.start_xform(Xform::TextOnCurve);
                 }
-                if icon_button(ui, Icon::Measure, crate::i18n::tr("Measure distance"), true, self.tool == Tool2::Measure).clicked() {
-                    self.tool = Tool2::Measure;
-                    self.left = LeftForm::None;
+                if icon_button(ui, Icon::Measure, crate::i18n::tr("Measure distance"), true, self.drawing.tool == Tool2::Measure).clicked()
+                {
+                    self.drawing.tool = Tool2::Measure;
+                    self.drawing.left = LeftForm::None;
                     self.show_drawing();
                 }
                 if icon_button(ui, Icon::Dimension, crate::i18n::tr("Dimensions"), true, false).clicked() {
@@ -164,7 +167,7 @@ impl App {
                 if icon_button(ui, Icon::RConstruction, crate::i18n::tr("Normal / construction"), some, all_guides).clicked() {
                     self.set_construction(!all_guides);
                 }
-                let on = matches!(&self.left, LeftForm::Xform(f) if f.kind == Xform::Constraints);
+                let on = matches!(&self.drawing.left, LeftForm::Xform(f) if f.kind == Xform::Constraints);
                 if icon_button(ui, Icon::Constraint, crate::i18n::tr("Drawing constraints"), true, on).clicked() {
                     self.start_constraint_form();
                 }
@@ -186,7 +189,7 @@ impl App {
                         .on_hover_text(crate::i18n::tr("The list of the rules made: what each ties, their values, and removing them."))
                         .clicked()
                     {
-                        self.rules.open = !self.rules.open;
+                        self.drawing.rules.open = !self.drawing.rules.open;
                     }
                 }
             });
@@ -221,13 +224,13 @@ impl App {
 
     /// The buttons that select, edit points, group and ungroup.
     fn select_and_group_buttons(&mut self, ui: &mut Ui, many: bool, apart: bool) {
-        if icon_button(ui, Icon::Select, crate::i18n::tr("Select"), true, self.tool == Tool2::Select).clicked() {
-            self.tool = Tool2::Select;
-            self.left = LeftForm::None;
+        if icon_button(ui, Icon::Select, crate::i18n::tr("Select"), true, self.drawing.tool == Tool2::Select).clicked() {
+            self.drawing.tool = Tool2::Select;
+            self.drawing.left = LeftForm::None;
         }
-        if icon_button(ui, Icon::Nodes, crate::i18n::tr("Edit points"), true, self.tool == Tool2::Nodes).clicked() {
-            self.tool = Tool2::Nodes;
-            self.left = LeftForm::None;
+        if icon_button(ui, Icon::Nodes, crate::i18n::tr("Edit points"), true, self.drawing.tool == Tool2::Nodes).clicked() {
+            self.drawing.tool = Tool2::Nodes;
+            self.drawing.left = LeftForm::None;
             self.show_drawing();
         }
         if icon_button_saying(
@@ -350,7 +353,7 @@ impl App {
             },
         };
         self.left_tab = LeftTab::Modeling;
-        self.left = LeftForm::Shape(form);
+        self.drawing.left = LeftForm::Shape(form);
     }
 
     pub(crate) fn modeling_tab(&mut self, ui: &mut Ui) {

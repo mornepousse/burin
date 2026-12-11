@@ -16,7 +16,7 @@ impl App {
         if sheet != self.work.doc.active_sheet {
             // The view stays put: the sheet shown is where it was drawn greyed.
             let shift = self.work.doc.sheets().shift(sheet as usize);
-            self.view2d.origin.x += shift as f32 * self.view2d.scale;
+            self.drawing.view2d.origin.x += shift as f32 * self.drawing.view2d.scale;
             self.work.doc.sheets_mut().activate(sheet as usize);
             self.work.selection.shapes.clear();
             self.work.selection.component = None;
@@ -42,8 +42,8 @@ impl App {
         self.work.doc.sheets_mut().add(job);
         self.show_sheet(self.work.doc.sheets().count() - 1);
         // A view that follows the sheets takes in the new one too.
-        if self.view2d.auto_fit {
-            self.view2d.rect = egui::Rect::NOTHING;
+        if self.drawing.view2d.auto_fit {
+            self.drawing.view2d.rect = egui::Rect::NOTHING;
         }
         self.work.dirty = true;
     }
@@ -57,8 +57,8 @@ impl App {
         self.work.doc.remove_active_sheet();
         self.work.selection.shapes.clear();
         self.reset_preview();
-        if self.view2d.auto_fit {
-            self.view2d.rect = egui::Rect::NOTHING;
+        if self.drawing.view2d.auto_fit {
+            self.drawing.view2d.rect = egui::Rect::NOTHING;
         }
         self.work.dirty = true;
     }

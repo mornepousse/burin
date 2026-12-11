@@ -92,13 +92,13 @@ impl App {
             .collect();
         // Round turned shapes, their own box.
         let straight = crate::project::TurnedBox { angle: 0.0, lo, hi };
-        let own = matches!(&self.left, LeftForm::Xform(f) if f.own_box) && kind == EnvelopeKind::BoundingBox && component.is_none();
+        let own = matches!(&self.drawing.left, LeftForm::Xform(f) if f.own_box) && kind == EnvelopeKind::BoundingBox && component.is_none();
         let round = self.box_turned().filter(|_| own).unwrap_or(straight);
         let (lo, hi, corners) = (round.lo, round.hi, round.corners());
         let envelope = Envelope { orig, lo, hi, corners, curves: curve_routes, angle: round.angle, component };
         self.keep_rules(|a| {
             a.checkpoint();
-            a.envelope = Some(envelope);
+            a.drawing.envelope = Some(envelope);
             a.redraw_envelope();
         });
         self.work.selection.shapes = objects;
@@ -140,7 +140,7 @@ impl App {
 
     /// Reshapes the shapes from their originals and the envelope as it is now.
     fn redraw_envelope(&mut self) {
-        let Some(env) = self.envelope.clone() else { return };
+        let Some(env) = self.drawing.envelope.clone() else { return };
         if let Some((i, before)) = &env.component {
             let warped = env.warp(before);
             if *i < self.work.doc.components.len() && crate::ui::model::modeltools::surface_from(&warped).is_some() {
@@ -158,7 +158,7 @@ impl App {
 
     /// Moves one corner of the envelope.
     pub(crate) fn move_envelope_corner(&mut self, corner: usize, to: P) {
-        if let Some(env) = &mut self.envelope {
+        if let Some(env) = &mut self.drawing.envelope {
             env.corners[corner] = to;
         }
         self.redraw_envelope();
@@ -166,14 +166,14 @@ impl App {
 
     /// The handles only exist while the Distort form is open.
     pub(crate) fn drop_stale_envelope(&mut self) {
-        if self.envelope.is_some() && !matches!(&self.left, LeftForm::Xform(f) if f.kind == Xform::Distort) {
-            self.envelope = None;
+        if self.drawing.envelope.is_some() && !matches!(&self.drawing.left, LeftForm::Xform(f) if f.kind == Xform::Distort) {
+            self.drawing.envelope = None;
         }
     }
 
     /// Finishes: the shapes keep their new form and the handles go away.
     pub(crate) fn bake_envelope(&mut self) {
-        self.envelope = None;
+        self.drawing.envelope = None;
     }
 }
 

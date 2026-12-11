@@ -73,7 +73,7 @@ impl App {
 
     /// The two ends of open curves to join: exactly two points picked, each ending a curve.
     pub(crate) fn ends_to_join(&self) -> Option<[(u64, usize); 2]> {
-        if self.tool != Tool2::Nodes {
+        if self.drawing.tool != Tool2::Nodes {
             return None;
         }
         let picked = self.live_picked_nodes();

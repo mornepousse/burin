@@ -13,7 +13,7 @@ impl App {
     /// The settings of Xform::Distort.
     pub(super) fn xform_distort(&mut self, ui: &mut Ui, f: &mut XformForm, apply_label: &mut Option<&'static str>) {
         *apply_label = None;
-        if f.envelope_kind == EnvelopeKind::BoundingBox && self.envelope.is_none() {
+        if f.envelope_kind == EnvelopeKind::BoundingBox && self.drawing.envelope.is_none() {
             self.own_box_choice(ui, f);
         }
         self.create_envelope_card(ui, f);
@@ -55,7 +55,7 @@ impl App {
             }
             ui.horizontal(|ui| {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let active = self.envelope.is_some();
+                    let active = self.drawing.envelope.is_some();
                     if ui
                         .add_enabled(check.is_ok() && !active, egui::Button::new(crate::i18n::tr("Apply")).min_size(vec2(74.0, 20.0)))
                         .clicked()
@@ -71,8 +71,8 @@ impl App {
     fn edit_envelope_card(&mut self, ui: &mut Ui) {
         card(ui, |ui| {
             crate::ui::icon_caps(ui, Icon::Edit, crate::i18n::tr("Edit Envelope"));
-            let active = self.envelope.is_some();
-            let handles = self.envelope.as_ref().is_some_and(|e| e.has_handles());
+            let active = self.drawing.envelope.is_some();
+            let handles = self.drawing.envelope.as_ref().is_some_and(|e| e.has_handles());
             ui.label(if handles {
                 crate::i18n::tr("Drag the four corners on the sheet to reshape the object.")
             } else if active {
@@ -132,7 +132,7 @@ impl App {
                         f.bulk_w = 0.0;
                         f.bulk_h = 0.0;
                         self.prefill_bulk(f);
-                        self.tool = Tool2::Select;
+                        self.drawing.tool = Tool2::Select;
                     }
                 }
             });

@@ -8,9 +8,9 @@ use egui::{pos2, vec2, Color32, FontId, Painter, Rect, Shape, Stroke};
 impl App {
     /// Shows what the pointer is catching on, while drawing or dragging.
     pub(in crate::ui::drawing) fn paint_snap(&self, painter: &Painter) {
-        let drawing = matches!(self.left, LeftForm::Draw(_));
+        let drawing = matches!(self.drawing.left, LeftForm::Draw(_));
         let dragging = matches!(
-            self.view2d.drag,
+            self.drawing.view2d.drag,
             Drag::Move { .. }
                 | Drag::Scale { .. }
                 | Drag::RotateCentre
@@ -21,11 +21,12 @@ impl App {
                 | Drag::Sketch { .. }
         );
         // The measure tool shows it as soon as the pointer moves, so the first point's catch is seen.
-        let measuring = self.tool == crate::ui::app::Tool2::Measure && self.measure.mode != crate::ui::drawing::measure::MeasureMode::Shape;
+        let measuring = self.drawing.tool == crate::ui::app::Tool2::Measure
+            && self.drawing.measure.mode != crate::ui::drawing::measure::MeasureMode::Shape;
         if !(drawing || dragging || measuring) {
             return;
         }
-        let Some(cursor) = self.view2d.cursor else { return };
+        let Some(cursor) = self.drawing.view2d.cursor else { return };
         let Some(hit) = self.smart_snap(cursor) else { return };
         let colour = Color32::from_rgb(235, 120, 20);
         let stroke = Stroke::new(1.6, colour);

@@ -19,7 +19,7 @@ struct ProfileScreen {
 
 pub(super) fn adaptive(app: &mut App) {
     app.new_file();
-    app.left = LeftForm::None;
+    app.drawing.left = LeftForm::None;
     // An L-shaped pocket cleared adaptively with a quarter inch cutter.
     let shape = geom::Path::closed(vec![[2.0, 2.0], [8.0, 2.0], [8.0, 4.5], [4.5, 4.5], [4.5, 8.0], [2.0, 8.0]]);
     app.work.doc.add_vector(vec![shape.clone()], Prim::Free);
@@ -41,7 +41,7 @@ pub(super) fn adaptive(app: &mut App) {
 
 pub(super) fn restpocket(app: &mut App) {
     app.new_file();
-    app.left = LeftForm::None;
+    app.drawing.left = LeftForm::None;
     // A room with a narrow slot: a 1 inch tool clears the room, a 1/8 inch one the rest.
     let shape = geom::Path::closed(vec![[2.0, 2.0], [7.0, 2.0], [7.0, 6.0], [4.8, 6.0], [4.8, 8.5], [4.2, 8.5], [4.2, 6.0], [2.0, 6.0]]);
     app.work.doc.add_vector(vec![shape.clone()], Prim::Free);
@@ -75,7 +75,7 @@ pub(super) fn restpocket(app: &mut App) {
 /// one the wide slot, the 1/8 inch toolpath tool the narrow one; the form lists them.
 pub(super) fn pocketchain(app: &mut App) {
     app.new_file();
-    app.left = LeftForm::None;
+    app.drawing.left = LeftForm::None;
     let shape = room_with_two_slots();
     app.work.doc.add_vector(vec![shape.clone()], Prim::Free);
     let machine = app.work.doc.machine_on_job();
@@ -176,7 +176,7 @@ pub(super) fn op_shapes(app: &mut App) {
 /// A selected circle on a new job, no form on the left.
 fn circle_alone(app: &mut App) {
     app.new_file();
-    app.left = LeftForm::None;
+    app.drawing.left = LeftForm::None;
     samples::circle(app);
 }
 
@@ -194,7 +194,7 @@ pub(super) fn cut(app: &mut App) {
 /// A circle on a new job with its profile toolpath calculated.
 fn circle_profiled(app: &mut App) {
     app.new_file();
-    app.left = LeftForm::None;
+    app.drawing.left = LeftForm::None;
     samples::circle(app);
     app.start_op(cam::toolpath::OpKind::Profile);
     app.calculate_op();
@@ -202,7 +202,7 @@ fn circle_profiled(app: &mut App) {
 
 pub(super) fn allowance(app: &mut App) {
     app.new_file();
-    app.left = LeftForm::None;
+    app.drawing.left = LeftForm::None;
     app.right_open = true;
     samples::circle(app);
     app.start_op(cam::toolpath::OpKind::Profile);
@@ -353,7 +353,7 @@ pub(super) fn checks(app: &mut App) {
 
 pub(super) fn joins(app: &mut App) {
     app.new_file();
-    app.left = LeftForm::None;
+    app.drawing.left = LeftForm::None;
     let r = app.work.doc.add_vector(vec![geom::Path::closed(vec![[2.0, 2.0], [8.0, 2.0], [8.0, 8.0], [2.0, 8.0]])], Prim::Free);
     app.work.selection.shapes = vec![r];
     app.right_open = true;

@@ -15,7 +15,7 @@ impl App {
         let many = self.work.selection.shapes.len() >= 2;
         let mut chosen = None;
         // The part of a line between the points picked with the node tool.
-        let part = (self.tool == Tool2::Nodes).then(|| self.can_change_part());
+        let part = (self.drawing.tool == Tool2::Nodes).then(|| self.can_change_part());
         let mut row = |ui: &mut Ui, icon: Icon, action: Action, enabled: bool| {
             if action_row(ui, &keys, icon, action, enabled) {
                 chosen = Some(action);

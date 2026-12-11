@@ -215,7 +215,7 @@ impl App {
         );
         let x = rect.right() - 540.0;
         let y = rect.right() - 358.0;
-        if self.view2d.grid && !self.view3d {
+        if self.drawing.view2d.grid && !self.view3d {
             let unit = self.work.doc.job.unit();
             p.text(
                 pos2(y + 186.0, rect.center().y),
@@ -232,7 +232,7 @@ impl App {
         p.line_segment([pos2(x - 6.0, rect.top()), pos2(x - 6.0, rect.bottom())], line);
         p.line_segment([pos2(y - 6.0, rect.top()), pos2(y - 6.0, rect.bottom())], line);
         if self.drawing_here() {
-            if let Some(cursor) = self.view2d.cursor {
+            if let Some(cursor) = self.drawing.view2d.cursor {
                 let zero = self.work.doc.job.origin();
                 p.text(
                     pos2(x, rect.center().y),

@@ -12,9 +12,9 @@ fn the_model_goes_out_as_3d_clipart_and_comes_back() {
     let id = h.state().work.doc.vectors[0].id;
     h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().open_shape_form(None);
-    let LeftForm::Shape(f) = h.state().left.clone() else { panic!("the shape form") };
+    let LeftForm::Shape(f) = h.state().drawing.left.clone() else { panic!("the shape form") };
     h.state_mut().add_component(f);
-    h.state_mut().left = LeftForm::None;
+    h.state_mut().drawing.left = LeftForm::None;
     h.state_mut().add_zero_plane();
     let cs = h.state().work.doc.components.clone();
     assert_eq!(cs.len(), 2);

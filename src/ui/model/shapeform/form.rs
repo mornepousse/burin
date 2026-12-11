@@ -40,7 +40,7 @@ impl App {
                 ui.label(tf!("Selected shapes: {}", self.work.selection.shapes.len()));
             });
         }
-        self.left = LeftForm::Shape(f.clone());
+        self.drawing.left = LeftForm::Shape(f.clone());
         let (Some(i), Some(before)) = (editing, before) else {
             if self.form_buttons(ui, tr("Apply")) {
                 self.add_component(f);
@@ -50,7 +50,7 @@ impl App {
         self.change_shape_live(ui, i, &before, &f);
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
             if crate::ui::wide(ui, tr("Close"), 74.0).clicked() {
-                self.left = LeftForm::None;
+                self.drawing.left = LeftForm::None;
             }
         });
     }

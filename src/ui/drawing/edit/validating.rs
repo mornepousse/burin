@@ -14,7 +14,7 @@ impl App {
         };
         let issues = issues(&scope, self.work.doc.job.width.max(self.work.doc.job.height) * 1e-5);
         self.work.notices.status = tn!(issues.len(), "Found {} issue.", "Found {} issues.", issues.len());
-        self.issues = issues;
+        self.drawing.issues = issues;
     }
 
     pub(in crate::ui::drawing) fn fix_zero_length(&mut self) {
@@ -24,6 +24,6 @@ impl App {
     fn fix_zero_inner(&mut self) {
         self.checkpoint();
         self.work.doc.vectors.drop_repeated_points(&self.work.doc.job);
-        self.issues.retain(|i| i.kind != IssueKind::ZeroLength);
+        self.drawing.issues.retain(|i| i.kind != IssueKind::ZeroLength);
     }
 }

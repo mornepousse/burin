@@ -55,7 +55,7 @@ impl App {
     /// The grid, the material's outline and the job's zero.
     pub(super) fn paint_stock_marks(&self, painter: &egui::Painter, proj: &Projection, job: &crate::project::Job) {
         // The grid lies on the top of the material.
-        if self.view2d.grid {
+        if self.drawing.view2d.grid {
             let (w, h) = (job.width, job.height);
             let step = crate::geom::nice_step(w.max(h) / 12.0);
             let stroke = Stroke::new(1.0, Color32::from_rgba_unmultiplied(50, 34, 18, 110));

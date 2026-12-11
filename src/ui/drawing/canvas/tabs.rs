@@ -19,11 +19,11 @@ impl App {
     /// along its shape, to the place on it nearest the pointer. A press counts as a click when it
     /// moves no more than 4 pixels, as egui tells clicks from drags.
     pub(super) fn place_tabs(&mut self, response: &egui::Response, press: Option<Pos2>, pointer: Option<Pos2>) {
-        let reach = (TAB_PICK_PIXELS / self.view2d.scale) as f64;
+        let reach = (TAB_PICK_PIXELS / self.drawing.view2d.scale) as f64;
         let (press, pointer) = (press.map(|p| self.to_world(p)), pointer.map(|p| self.to_world(p)));
-        let drag = std::mem::take(&mut self.view2d.drag);
+        let drag = std::mem::take(&mut self.drawing.view2d.drag);
         let crate::ui::app::RightMode::Op { op, .. } = &mut self.right else {
-            self.view2d.drag = drag;
+            self.drawing.view2d.drag = drag;
             return;
         };
         let nearest_tab = |spots: &[P], at: P| {
@@ -37,7 +37,7 @@ impl App {
         };
         if let Some(at) = press {
             if let Some(i) = nearest_tab(&op.tab_spots, at) {
-                self.view2d.drag = Drag::Tab(i);
+                self.drawing.view2d.drag = Drag::Tab(i);
             }
             return;
         }
@@ -48,11 +48,11 @@ impl App {
                 }
             }
             if !response.drag_stopped() {
-                self.view2d.drag = Drag::Tab(i);
+                self.drawing.view2d.drag = Drag::Tab(i);
             }
             return;
         }
-        self.view2d.drag = drag;
+        self.drawing.view2d.drag = drag;
         if response.clicked() {
             let Some(at) = pointer else { return };
             if let Some(i) = nearest_tab(&op.tab_spots, at) {
@@ -68,7 +68,7 @@ impl App {
     /// The tabs put on the drawing, as small bars across the shape where each one stands, its
     /// length along the shape there.
     pub(super) fn paint_tabs(&self, painter: &egui::Painter, op: &crate::cam::toolpath::Op, view: Rect) {
-        let half = (op.tab_length / 2.0) as f32 * self.view2d.scale;
+        let half = (op.tab_length / 2.0) as f32 * self.drawing.view2d.scale;
         for spot in &op.tab_spots {
             let c = self.to_screen(*spot);
             if !view.contains(c) {

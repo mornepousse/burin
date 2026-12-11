@@ -20,14 +20,14 @@ impl App {
     /// dragged for a section. The pointer's place is kept to show in the panel.
     pub(super) fn handle_measure(&mut self, response: &egui::Response, pointer: Option<egui::Pos2>, press: Option<egui::Pos2>) {
         if let Some(p) = response.hover_pos().or(pointer) {
-            self.measure.cursor = Some(self.snapped(self.to_world(p)));
+            self.drawing.measure.cursor = Some(self.snapped(self.to_world(p)));
         }
-        if self.measure.mode == MeasureMode::Shape {
+        if self.drawing.measure.mode == MeasureMode::Shape {
             if response.clicked() {
                 if let Some(p) = pointer {
-                    let reach = (8.0 / self.view2d.scale) as f64;
-                    self.measure.inspected = edge_near(self, self.to_world(p), reach);
-                    if self.measure.inspected.is_none() {
+                    let reach = (8.0 / self.drawing.view2d.scale) as f64;
+                    self.drawing.measure.inspected = edge_near(self, self.to_world(p), reach);
+                    if self.drawing.measure.inspected.is_none() {
                         self.work.notices.status = tr("Click on the line of a shape.").into();
                     }
                 }
@@ -38,8 +38,8 @@ impl App {
         // the pointer, the second click places the other end (the person found holding the button
         // down awkward). Pressing, dragging and letting go far enough away also ends it.
         let now = pointer.map(|p| self.snapped(self.to_world(p)));
-        if let (Some((start, _)), Some(now)) = (self.measure.line.filter(|_| self.measure.pending), now) {
-            self.measure.line = Some((start, now));
+        if let (Some((start, _)), Some(now)) = (self.drawing.measure.line.filter(|_| self.drawing.measure.pending), now) {
+            self.drawing.measure.line = Some((start, now));
             let d = (now[0] - start[0]).hypot(now[1] - start[1]);
             let angle = (now[1] - start[1]).atan2(now[0] - start[0]).to_degrees();
             self.work.notices.status = tf!("Distance {:.4} {}, angle {angle:.1} degrees", d, self.work.doc.job.unit());
@@ -48,19 +48,19 @@ impl App {
         let press = press.or_else(|| response.clicked().then_some(pointer).flatten());
         if let Some(p) = press {
             let at = self.snapped(self.to_world(p));
-            match self.measure.line.filter(|_| self.measure.pending) {
+            match self.drawing.measure.line.filter(|_| self.drawing.measure.pending) {
                 Some((start, _)) => self.end_measure(start, at),
                 None => {
-                    self.measure.line = Some((at, at));
-                    self.measure.pending = true;
-                    self.measure.press = Some(p);
+                    self.drawing.measure.line = Some((at, at));
+                    self.drawing.measure.pending = true;
+                    self.drawing.measure.press = Some(p);
                     self.work.notices.status = tr("Click the second point. Escape starts again.").into();
                 }
             }
         }
-        if response.drag_stopped() && self.measure.pending {
-            let far = matches!((self.measure.press, pointer), (Some(a), Some(b)) if a.distance(b) > 6.0);
-            if let (true, Some((start, _)), Some(now)) = (far, self.measure.line, now) {
+        if response.drag_stopped() && self.drawing.measure.pending {
+            let far = matches!((self.drawing.measure.press, pointer), (Some(a), Some(b)) if a.distance(b) > 6.0);
+            if let (true, Some((start, _)), Some(now)) = (far, self.drawing.measure.line, now) {
                 self.end_measure(start, now);
             }
         }
@@ -68,13 +68,13 @@ impl App {
 
     /// The second point placed: the measure stays shown, and in a section the shape is drawn.
     fn end_measure(&mut self, start: P, end: P) {
-        self.measure.line = Some((start, end));
-        self.measure.pending = false;
-        self.measure.press = None;
+        self.drawing.measure.line = Some((start, end));
+        self.drawing.measure.pending = false;
+        self.drawing.measure.press = None;
         let d = (end[0] - start[0]).hypot(end[1] - start[1]);
         let angle = (end[1] - start[1]).atan2(end[0] - start[0]).to_degrees();
         self.work.notices.status = tf!("Distance {:.4} {}, angle {angle:.1} degrees", d, self.work.doc.job.unit());
-        if self.measure.mode == MeasureMode::Section {
+        if self.drawing.measure.mode == MeasureMode::Section {
             self.make_section(start, end);
         }
     }
@@ -102,7 +102,7 @@ impl App {
 
     /// The piece clicked, if its shape is still there.
     pub(crate) fn inspected_piece(&self) -> Option<Piece> {
-        let i = self.measure.inspected.as_ref()?;
+        let i = self.drawing.measure.inspected.as_ref()?;
         let v = self.work.doc.vectors.iter().find(|v| v.id == i.vector)?;
         piece_of(v.paths.get(i.path)?, i.edge)
     }

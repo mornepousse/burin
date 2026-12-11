@@ -51,19 +51,19 @@ impl TraceForm {
 
 impl App {
     pub(crate) fn start_trace(&mut self) {
-        self.tool = Tool2::Select;
+        self.drawing.tool = Tool2::Select;
         self.left_tab = LeftTab::Drawing;
-        self.left = LeftForm::Trace(Box::new(TraceForm::new()));
+        self.drawing.left = LeftForm::Trace(Box::new(TraceForm::new()));
         self.view3d = false;
     }
 
     /// Sorts the picture's colours again if the settings that decide them changed.
     pub(super) fn refresh_sorting(&mut self, f: &mut TraceForm) {
-        let key = (self.pictures.active, f.color, f.colors, f.threshold.to_bits());
+        let key = (self.drawing.pictures.active, f.color, f.colors, f.threshold.to_bits());
         if f.sorted_for == key && f.sorted.is_some() {
             return;
         }
-        let Some(img) = self.bitmap_image(self.pictures.active) else {
+        let Some(img) = self.bitmap_image(self.drawing.pictures.active) else {
             f.sorted = None;
             return;
         };
@@ -78,13 +78,13 @@ impl App {
 
     /// The loops the current settings give, one list per ticked colour.
     fn traced_loops(&self, f: &TraceForm) -> Vec<Vec<Path>> {
-        let (Some(sorted), Some(b)) = (&f.sorted, self.work.doc.bitmaps.get(self.pictures.active)) else { return Vec::new() };
+        let (Some(sorted), Some(b)) = (&f.sorted, self.work.doc.bitmaps.get(self.drawing.pictures.active)) else { return Vec::new() };
         let fit = TraceFit { at: b.at, width: b.width, corner: f.corner as f64, noise: f.noise as f64 };
         (0..sorted.palette.len())
             .filter(|k| f.ticked.get(*k).copied().unwrap_or(false))
             .map(|k| {
                 let mut loops = trace_color(sorted, k as u8, fit);
-                if let Some(tall) = self.picture_tall(self.pictures.active).filter(|_| b.angle != 0.0) {
+                if let Some(tall) = self.picture_tall(self.drawing.pictures.active).filter(|_| b.angle != 0.0) {
                     let middle = [b.at[0] + b.width / 2.0, b.at[1] + tall / 2.0];
                     for q in loops.iter_mut().flat_map(|l| l.pts.iter_mut()) {
                         *q = crate::cam::photo::turned(*q, middle, b.angle);
@@ -123,7 +123,7 @@ impl App {
 
     pub(in crate::ui::drawing) fn trace_form(&mut self, ui: &mut Ui, mut f: TraceForm) {
         self.refresh_sorting(&mut f);
-        let has_bitmap = self.work.doc.bitmaps.get(self.pictures.active).is_some();
+        let has_bitmap = self.work.doc.bitmaps.get(self.drawing.pictures.active).is_some();
         title_card(ui, Icon::Trace, crate::i18n::tr("Trace Bitmap"));
         let unit = self.work.doc.job.unit();
         card(ui, |ui| self.trace_bitmap_card(ui, &mut f, has_bitmap, unit));
@@ -142,12 +142,12 @@ impl App {
         if apply && self.apply_trace(&f) > 0 {
             f.preview = Arc::new(Vec::new());
         }
-        self.pictures.trace_preview = f.preview.clone();
+        self.drawing.pictures.trace_preview = f.preview.clone();
         if close {
-            self.left = LeftForm::None;
-            self.pictures.trace_preview = Arc::new(Vec::new());
-        } else if matches!(self.left, LeftForm::Trace(_)) {
-            self.left = LeftForm::Trace(Box::new(f));
+            self.drawing.left = LeftForm::None;
+            self.drawing.pictures.trace_preview = Arc::new(Vec::new());
+        } else if matches!(self.drawing.left, LeftForm::Trace(_)) {
+            self.drawing.left = LeftForm::Trace(Box::new(f));
         }
     }
 
@@ -157,7 +157,7 @@ impl App {
         bold(ui, crate::i18n::tr("Bitmap"));
         self.traced_bitmap_choice(ui);
         self.import_or_remove_bitmap(ui, f, has_bitmap);
-        let i = self.pictures.active;
+        let i = self.drawing.pictures.active;
         let zero = self.work.doc.job.origin();
         if let Some(b) = self.work.doc.bitmaps.get_mut(i) {
             let was = (b.at, b.width, b.angle);
@@ -178,12 +178,12 @@ impl App {
     fn traced_bitmap_choice(&mut self, ui: &mut Ui) {
         if self.work.doc.bitmaps.len() > 1 {
             let names: Vec<String> = self.work.doc.bitmaps.iter().map(|b| b.name.clone()).collect();
-            let shown = names.get(self.pictures.active).cloned().unwrap_or_default();
+            let shown = names.get(self.drawing.pictures.active).cloned().unwrap_or_default();
             egui::ComboBox::from_id_salt("bitmap_choice").selected_text(shown).width(ui.available_width() - 8.0).truncate().show_ui(
                 ui,
                 |ui| {
                     for (i, n) in names.iter().enumerate() {
-                        ui.selectable_value(&mut self.pictures.active, i, n.as_str());
+                        ui.selectable_value(&mut self.drawing.pictures.active, i, n.as_str());
                     }
                 },
             );
@@ -207,8 +207,8 @@ impl App {
             }
             if ui.add_enabled(has_bitmap, egui::Button::new(crate::i18n::tr("Remove"))).clicked() {
                 self.checkpoint();
-                self.work.doc.bitmaps.remove(self.pictures.active);
-                self.pictures.active = 0;
+                self.work.doc.bitmaps.remove(self.drawing.pictures.active);
+                self.drawing.pictures.active = 0;
                 f.sorted = None;
             }
         });
@@ -230,7 +230,7 @@ impl App {
 
     /// How faded the traced picture is shown, and the button that puts it back as it starts.
     fn bitmap_fading_fields(&mut self, ui: &mut Ui, has_bitmap: bool) {
-        let i = self.pictures.active;
+        let i = self.drawing.pictures.active;
         ui.horizontal_wrapped(|ui| {
             bold(ui, crate::i18n::tr("Bitmap"));
             if ui.add_enabled(has_bitmap, egui::Button::new(crate::i18n::tr("Default Fading"))).clicked() {

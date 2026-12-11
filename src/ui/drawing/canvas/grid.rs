@@ -8,10 +8,10 @@ use egui::{pos2, Rect, Stroke};
 impl App {
     /// The grid's fine and bold spacings at this zoom, in job units.
     pub(crate) fn grid_steps(&self) -> (f64, f64) {
-        if self.view2d.grid_spacing > 0.0 {
-            return (self.view2d.grid_spacing, self.view2d.grid_spacing * 5.0);
+        if self.drawing.view2d.grid_spacing > 0.0 {
+            return (self.drawing.view2d.grid_spacing, self.drawing.view2d.grid_spacing * 5.0);
         }
-        let fine = geom::nice_step(16.0 / self.view2d.scale as f64);
+        let fine = geom::nice_step(16.0 / self.drawing.view2d.scale as f64);
         (fine, fine * 5.0)
     }
 
@@ -19,7 +19,7 @@ impl App {
     /// lines stay at least 6 pixels apart when zoomed out.
     fn grid_drawn_steps(&self) -> (f64, f64) {
         let (mut fine, _) = self.grid_steps();
-        while fine * (self.view2d.scale as f64) < 6.0 && fine > 0.0 {
+        while fine * (self.drawing.view2d.scale as f64) < 6.0 && fine > 0.0 {
             fine *= 5.0;
         }
         (fine, fine * 5.0)

@@ -154,12 +154,12 @@ impl App {
 
     /// The handle of the chosen text on a curve: the point of the curve under its middle.
     pub(crate) fn curve_text_handle(&self) -> Option<(u64, Pos2)> {
-        let ready = match &self.left {
+        let ready = match &self.drawing.left {
             LeftForm::None => self.work.selection.handles_on.as_deref() != Some(self.work.selection.shapes.as_slice()),
             LeftForm::Xform(f) => f.kind == Xform::TextOnCurve,
             _ => false,
         };
-        if self.tool != Tool2::Select || !ready {
+        if self.drawing.tool != Tool2::Select || !ready {
             return None;
         }
         let id = self.chosen_curve_text()?;
@@ -175,19 +175,19 @@ impl App {
         }
         if let Some((id, _)) = press.and_then(near) {
             self.checkpoint();
-            self.view2d.drag = Drag::CurveText(id);
+            self.drawing.view2d.drag = Drag::CurveText(id);
         }
-        let Drag::CurveText(id) = self.view2d.drag else { return false };
+        let Drag::CurveText(id) = self.drawing.view2d.drag else { return false };
         if let (Some(p), Some(mut on)) = (pointer, self.curve_text(id).cloned()) {
             let share = on.share_at(self.to_world(p));
             on.place = Place::At(share);
             self.put_on_curve(id, on);
-            if let LeftForm::Xform(f) = &mut self.left {
+            if let LeftForm::Xform(f) = &mut self.drawing.left {
                 f.curve_share = Some(share);
             }
         }
         if response.drag_stopped() {
-            self.view2d.drag = Drag::None;
+            self.drawing.view2d.drag = Drag::None;
         }
         true
     }
@@ -201,7 +201,7 @@ impl App {
     /// Texts follow the curve they're on as it's moved or reshaped. One whose letters were changed
     /// some other way is let go of, as it is.
     pub(crate) fn follow_curves(&mut self) {
-        if !matches!(self.view2d.drag, Drag::None) {
+        if !matches!(self.drawing.view2d.drag, Drag::None) {
             return;
         }
         let late: Vec<(u64, CurveText)> = self

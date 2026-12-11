@@ -239,12 +239,12 @@ fn copies_with_variables_step_and_fill_from_data() {
     let mut f = crate::project::DrawForm::new(crate::project::DrawKind::Rect, &h.state().work.doc.job);
     (f.w, f.h, f.c) = (10.0, 5.0, [20.0, 20.0]);
     f.formulas.insert("w".into(), "{a}".into());
-    h.state_mut().left = LeftForm::Draw(f);
+    h.state_mut().drawing.left = LeftForm::Draw(f);
     h.state_mut().apply_draw();
     let rect = h.state().work.doc.vectors[0].id;
     let label = Prim::Text { at: [15.0, 10.0], height: 3.0, text: "##nom## {a}".into(), style: Default::default() };
     let text = h.state_mut().work.doc.add_vector(label.paths(), label);
-    h.state_mut().left = LeftForm::None;
+    h.state_mut().drawing.left = LeftForm::None;
     h.state_mut().work.selection.shapes = vec![rect, text];
     h.state_mut().open_var_copy();
     {

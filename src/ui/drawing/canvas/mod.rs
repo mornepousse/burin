@@ -46,14 +46,14 @@ impl App {
             pos2(full.left() + RULER_WIDTH + 1.0, full.top() + RULER_WIDTH + 1.0),
             pos2(full.right() - SCROLL_BAR_WIDTH, full.bottom() - SCROLL_BAR_WIDTH),
         );
-        if self.view2d.auto_fit && sheet_rect != self.view2d.rect {
+        if self.drawing.view2d.auto_fit && sheet_rect != self.drawing.view2d.rect {
             self.fit_view(sheet_rect);
         }
-        self.view2d.rect = sheet_rect;
+        self.drawing.view2d.rect = sheet_rect;
         self.view_rect = sheet_rect;
 
         let response = ui.allocate_rect(sheet_rect, Sense::click_and_drag());
-        self.view2d.snap_held_off = ui.input(|i| i.modifiers.alt);
+        self.drawing.view2d.snap_held_off = ui.input(|i| i.modifiers.alt);
         self.point_at_drawing(ui, &response, sheet_rect);
         // For a picture of a menu: BURIN_MENU_SHOT=1 shows the right-click menu open in the
         // middle of the view, BURIN_MENU_SHOT=edit or file a menu of the top bar.
@@ -86,10 +86,10 @@ impl App {
                 self.checkpoint();
                 self.shown.guides = true;
                 self.work.doc.guides.push(crate::project::Guide::straight(vertical, -1e6));
-                self.view2d.drag = Drag::Guide(self.work.doc.guides.len() - 1);
+                self.drawing.view2d.drag = Drag::Guide(self.work.doc.guides.len() - 1);
             }
         }
-        if let Drag::Guide(index) = self.view2d.drag {
+        if let Drag::Guide(index) = self.drawing.view2d.drag {
             let (at, down) = ui.input(|i| (i.pointer.latest_pos(), i.pointer.primary_down()));
             self.drag_guide(index, at, down, sheet_rect);
         }
@@ -102,16 +102,16 @@ impl App {
     /// What the pointer does to the drawing, its right clicks too.
     pub(crate) fn point_at_drawing(&mut self, ui: &mut egui::Ui, response: &egui::Response, rect: Rect) {
         // A right click ends a line being drawn; otherwise it opens the menu below.
-        let drawing_line = matches!(&self.left, LeftForm::Draw(f) if matches!(f.kind, DrawKind::Polyline | DrawKind::Curve));
+        let drawing_line = matches!(&self.drawing.left, LeftForm::Draw(f) if matches!(f.kind, DrawKind::Polyline | DrawKind::Curve));
         // A right click leaves a shape's form (circle, rectangle...), as Escape does.
-        let shape_form = matches!(&self.left, LeftForm::Draw(f) if !matches!(f.kind, DrawKind::Polyline | DrawKind::Curve));
+        let shape_form = matches!(&self.drawing.left, LeftForm::Draw(f) if !matches!(f.kind, DrawKind::Polyline | DrawKind::Curve));
         self.handle_pointer(ui, response, rect);
         if shape_form && response.secondary_clicked() {
             self.close_left_form();
-            self.tool = Tool2::Select;
+            self.drawing.tool = Tool2::Select;
             self.work.notices.status = crate::i18n::tr("Form closed.").into();
         }
-        if !drawing_line && !shape_form && self.tool != Tool2::Pan {
+        if !drawing_line && !shape_form && self.drawing.tool != Tool2::Pan {
             // The shape under the pointer is what the menu is about, unless it is already among
             // the chosen ones.
             if response.secondary_clicked() {
@@ -123,10 +123,11 @@ impl App {
                     }
                 }
                 // On a dimension, or a guide with no shape under it: their own menus.
-                self.dim.menu = at.and_then(|p| self.dim_at(p));
-                self.menu_guide = if shape.is_none() && self.dim.menu.is_none() { at.and_then(|p| self.any_guide_at(p)) } else { None };
+                self.drawing.dim.menu = at.and_then(|p| self.dim_at(p));
+                self.drawing.menu_guide =
+                    if shape.is_none() && self.drawing.dim.menu.is_none() { at.and_then(|p| self.any_guide_at(p)) } else { None };
             }
-            response.context_menu(|ui| match (self.dim.menu, self.menu_guide) {
+            response.context_menu(|ui| match (self.drawing.dim.menu, self.drawing.menu_guide) {
                 (Some(i), _) => self.dimension_menu(ui, i),
                 (None, Some(i)) => self.guide_menu(ui, i),
                 (None, None) => self.canvas_menu(ui),

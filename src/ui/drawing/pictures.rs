@@ -36,16 +36,17 @@ impl App {
     /// How tall a picture on the drawing is.
     pub(crate) fn picture_tall(&self, i: usize) -> Option<f64> {
         let b = self.work.doc.bitmaps.get(i)?;
-        let img = self.pictures.pixels.get(&b.file)?;
+        let img = self.drawing.pictures.pixels.get(&b.file)?;
         Some(b.width * img.h as f64 / img.w as f64)
     }
 
     /// The picture chosen, or the one being traced.
     fn picture_chosen(&self) -> Option<usize> {
-        let tracing = matches!(self.left, LeftForm::Trace(_)).then_some(self.pictures.active);
-        let free = self.work.selection.shapes.is_empty() && matches!(self.left, LeftForm::None) && self.tool == Tool2::Select;
-        let i = tracing.or(self.pictures.chosen.filter(|_| free))?;
-        self.work.doc.bitmaps.get(i).is_some_and(|b| b.visible && self.shown.pictures && self.view2d.lens.is_none()).then_some(i)
+        let tracing = matches!(self.drawing.left, LeftForm::Trace(_)).then_some(self.drawing.pictures.active);
+        let free =
+            self.work.selection.shapes.is_empty() && matches!(self.drawing.left, LeftForm::None) && self.drawing.tool == Tool2::Select;
+        let i = tracing.or(self.drawing.pictures.chosen.filter(|_| free))?;
+        self.work.doc.bitmaps.get(i).is_some_and(|b| b.visible && self.shown.pictures && self.drawing.view2d.lens.is_none()).then_some(i)
     }
 
     /// The chosen picture's handles on the screen.
@@ -63,7 +64,7 @@ impl App {
 
     /// The topmost picture under a point of the screen.
     fn picture_at(&self, p: Pos2) -> Option<usize> {
-        if !self.shown.pictures || self.view2d.lens.is_some() {
+        if !self.shown.pictures || self.drawing.view2d.lens.is_some() {
             return None;
         }
         let at = self.to_world(p);
@@ -85,34 +86,34 @@ impl App {
             if let Some(tall) = self.picture_tall(i) {
                 let held = Held { part, from: self.to_world(p), was: self.work.doc.bitmaps[i].clone(), tall };
                 self.checkpoint();
-                self.pictures.held = Some(held);
+                self.drawing.pictures.held = Some(held);
             }
         }
-        if let (Some(held), Some(i)) = (self.pictures.held.clone(), self.picture_chosen()) {
+        if let (Some(held), Some(i)) = (self.drawing.pictures.held.clone(), self.picture_chosen()) {
             if let Some(p) = pointer {
                 let (shift, alt) = response.ctx.input(|i| (i.modifiers.shift, i.modifiers.alt));
                 let now = self.to_world(p);
                 self.work.doc.bitmaps[i] = self.pulled(&held, now, shift, alt);
                 self.work.dirty = true;
                 // What was traced from it no longer lies over it.
-                if let LeftForm::Trace(f) = &mut self.left {
+                if let LeftForm::Trace(f) = &mut self.drawing.left {
                     f.preview = Arc::new(Vec::new());
                 }
-                self.pictures.trace_preview = Arc::new(Vec::new());
+                self.drawing.pictures.trace_preview = Arc::new(Vec::new());
             }
             if !response.dragged() {
-                self.pictures.held = None;
+                self.drawing.pictures.held = None;
             }
             return true;
         }
-        self.pictures.held = None;
-        if matches!(self.left, LeftForm::None) && self.tool == Tool2::Select && response.clicked() {
+        self.drawing.pictures.held = None;
+        if matches!(self.drawing.left, LeftForm::None) && self.drawing.tool == Tool2::Select && response.clicked() {
             let under = pointer.filter(|p| self.pick(*p).is_none()).and_then(|p| self.picture_at(p));
-            self.pictures.chosen = under;
+            self.drawing.pictures.chosen = under;
             if let Some(i) = under {
                 self.work.selection.shapes.clear();
                 self.work.selection.handles_on = None;
-                self.pictures.active = i;
+                self.drawing.pictures.active = i;
                 self.work.notices.status =
                     tr("Drag its middle to move the picture, a corner to size it, the round handle to turn it.").into();
                 return true;
@@ -155,11 +156,11 @@ impl App {
 
     /// Takes the chosen picture off the drawing, when there is one.
     pub(crate) fn delete_picture(&mut self) -> bool {
-        let Some(i) = self.picture_chosen().filter(|_| matches!(self.left, LeftForm::None)) else { return false };
+        let Some(i) = self.picture_chosen().filter(|_| matches!(self.drawing.left, LeftForm::None)) else { return false };
         self.checkpoint();
         self.work.doc.bitmaps.remove(i);
-        self.pictures.chosen = None;
-        self.pictures.active = 0;
+        self.drawing.pictures.chosen = None;
+        self.drawing.pictures.active = 0;
         self.work.dirty = true;
         true
     }
@@ -174,7 +175,7 @@ impl App {
             painter.line_segment([c.lerp(d, 0.5), turn], line);
         }
         painter.add(Shape::closed_line(corners.clone(), line));
-        let held = self.pictures.held.as_ref().map(|h| h.part);
+        let held = self.drawing.pictures.held.as_ref().map(|h| h.part);
         for (part, at) in handles {
             let fill = if held == Some(part) { theme::ACCENT } else { Color32::WHITE };
             match part {

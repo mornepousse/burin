@@ -34,7 +34,7 @@ fn moving_a_corner_makes_a_keystone_and_undo_restores_it() {
     let on_top = at_fraction(&[[3.0, 7.0], [9.0, 9.0]], 0.5);
     assert!(v.paths[0].pts.iter().any(|p| (p[0] - on_top[0]).abs() < 0.2 && (p[1] - on_top[1]).abs() < 0.1), "the top side leans");
     a.bake_envelope();
-    assert!(a.envelope.is_none());
+    assert!(a.drawing.envelope.is_none());
     a.do_undo();
     assert_eq!(a.work.doc.vectors[0].paths[0].pts.len(), 4, "one undo brings the original back");
 }
@@ -53,7 +53,7 @@ fn a_shape_above_one_curve_follows_it() {
     let peak = pts.iter().map(|p| p[1]).fold(f64::MIN, f64::max);
     assert!((peak - 5.0).abs() < 0.1, "the top is the height above the curve's middle: {peak}");
     assert_eq!(a.work.selection.shapes, vec![s]);
-    assert!(!a.envelope.as_ref().unwrap().has_handles());
+    assert!(!a.drawing.envelope.as_ref().unwrap().has_handles());
 }
 
 #[test]
@@ -79,7 +79,7 @@ fn undo_while_distorting_removes_the_handles_too() {
     a.work.selection.shapes = vec![s];
     a.apply_envelope(EnvelopeKind::BoundingBox);
     a.do_undo();
-    assert!(a.envelope.is_none(), "dragging a stale corner would redo the distortion");
+    assert!(a.drawing.envelope.is_none(), "dragging a stale corner would redo the distortion");
     assert_eq!(a.work.doc.vectors[0].paths[0].pts.len(), 4);
 }
 
@@ -92,10 +92,10 @@ fn leaving_the_form_any_other_way_keeps_the_new_form_and_drops_the_handles() {
     a.apply_envelope(EnvelopeKind::BoundingBox);
     a.move_envelope_corner(2, [9.0, 9.0]);
     a.drop_stale_envelope();
-    assert!(a.envelope.is_some(), "still in the form");
-    a.left = LeftForm::None;
+    assert!(a.drawing.envelope.is_some(), "still in the form");
+    a.drawing.left = LeftForm::None;
     a.drop_stale_envelope();
-    assert!(a.envelope.is_none());
+    assert!(a.drawing.envelope.is_none());
     assert!(bbox(&a.work.doc.vectors[0].paths).unwrap().1[0] > 8.9);
 }
 

@@ -59,7 +59,7 @@ impl App {
         painter.line_segment([top.left_bottom(), top.right_bottom()], edge);
         painter.line_segment([left.right_top(), left.right_bottom()], edge);
 
-        let major = geom::nice_step(170.0 / self.view2d.scale as f64);
+        let major = geom::nice_step(170.0 / self.drawing.view2d.scale as f64);
         let marks = RulerMarks {
             minor: major / 16.0,
             tick: Stroke::new(1.0, if bottom { theme::SHEET_INK } else { theme::FAINT() }),
@@ -68,7 +68,7 @@ impl App {
         };
         self.paint_top_ruler_marks(&painter, top, &marks);
         self.paint_left_ruler_marks(&painter, left, &marks);
-        if let Some(c) = self.view2d.cursor {
+        if let Some(c) = self.drawing.view2d.cursor {
             let p = self.to_screen(c);
             let mark = Stroke::new(1.0, theme::ACCENT);
             painter.line_segment([pos2(p.x, top.top()), pos2(p.x, top.bottom())], mark);
@@ -86,7 +86,7 @@ impl App {
         while i as f64 * minor <= x1 {
             let x = i as f64 * minor;
             let sx = self.to_screen([x + zero[0], 0.0]).x;
-            if self.view2d.scale as f64 * minor >= 3.0 || i % 16 == 0 {
+            if self.drawing.view2d.scale as f64 * minor >= 3.0 || i % 16 == 0 {
                 painter.line_segment([pos2(sx, top.bottom() - tick_len(i)), pos2(sx, top.bottom())], marks.tick);
             }
             if i % 16 == 0 {
@@ -105,7 +105,7 @@ impl App {
         while i as f64 * minor <= y1 {
             let y = i as f64 * minor;
             let sy = self.to_screen([0.0, y + zero[1]]).y;
-            if self.view2d.scale as f64 * minor >= 3.0 || i % 16 == 0 {
+            if self.drawing.view2d.scale as f64 * minor >= 3.0 || i % 16 == 0 {
                 painter.line_segment([pos2(left.right() - tick_len(i), sy), pos2(left.right(), sy)], marks.tick);
             }
             if i % 16 == 0 {
@@ -158,24 +158,25 @@ impl App {
             shift.y -= v_resp.drag_delta().y * total_y / (bar_v.height() - 32.0 - thumb_h).max(1.0);
         }
         if shift != egui::Vec2::ZERO {
-            self.view2d.origin += shift;
-            self.view2d.auto_fit = false;
+            self.drawing.view2d.origin += shift;
+            self.drawing.view2d.auto_fit = false;
         }
     }
 
     /// Where the two scroll bars and their thumbs are, for the view as it stands.
     fn scroll_bars(&self, sheet: Rect) -> ScrollBars {
-        let (w, h) = (self.work.doc.job.width as f32 * self.view2d.scale, self.work.doc.job.height as f32 * self.view2d.scale);
+        let (w, h) =
+            (self.work.doc.job.width as f32 * self.drawing.view2d.scale, self.work.doc.job.height as f32 * self.drawing.view2d.scale);
         // The scrollable range: the sheet plus one view on each side.
         let bar_h = Rect::from_min_max(pos2(sheet.left(), sheet.bottom()), pos2(sheet.right(), sheet.bottom() + SCROLL_BAR_WIDTH));
         let total_x = w + 2.0 * sheet.width();
         // A view not yet given its size (the first frame) may have none: the thumbs then stay 30 long.
         let thumb_w = (sheet.width() / total_x * bar_h.width() * 1.6).clamp(30.0, bar_h.width().max(30.0));
-        let pos_x = (sheet.left() - self.view2d.origin.x + sheet.width()) / total_x;
+        let pos_x = (sheet.left() - self.drawing.view2d.origin.x + sheet.width()) / total_x;
         let bar_v = Rect::from_min_max(pos2(sheet.right(), sheet.top()), pos2(sheet.right() + SCROLL_BAR_WIDTH, sheet.bottom()));
         let total_y = h + 2.0 * sheet.height();
         let thumb_h = (sheet.height() / total_y * bar_v.height() * 1.6).clamp(30.0, bar_v.height().max(30.0));
-        let pos_y = (self.view2d.origin.y - h - sheet.top() + sheet.height()) / total_y;
+        let pos_y = (self.drawing.view2d.origin.y - h - sheet.top() + sheet.height()) / total_y;
         let h_thumb = Rect::from_min_size(
             pos2(bar_h.left() + 16.0 + (bar_h.width() - 32.0 - thumb_w) * pos_x.clamp(0.0, 1.0), bar_h.top() + 1.0),
             vec2(thumb_w, SCROLL_BAR_WIDTH - 2.0),

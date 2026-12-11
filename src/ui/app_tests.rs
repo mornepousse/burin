@@ -14,7 +14,7 @@ mod tests {
     fn working() -> App {
         let mut a = App::default();
         a.new_file();
-        a.left = LeftForm::None;
+        a.drawing.left = LeftForm::None;
         a
     }
 
@@ -181,7 +181,7 @@ mod tests {
     fn scale_rotate_and_align_move_the_shape() {
         let mut a = working();
         add_circle(&mut a, [2.0, 3.0], 1.0);
-        a.left = LeftForm::Xform(XformForm { sx: 200.0, ..XformForm::new(Xform::Scale, &a.work.doc.job) });
+        a.drawing.left = LeftForm::Xform(XformForm { sx: 200.0, ..XformForm::new(Xform::Scale, &a.work.doc.job) });
         a.apply_xform();
         let (lo, hi) = a.selected_bbox().unwrap();
         assert!((hi[0] - lo[0] - 4.0).abs() < 1e-6);
@@ -201,19 +201,19 @@ mod tests {
         a.map_selected(|p| [p[0] * 2.0, p[1]]);
         assert!(matches!(a.work.doc.vectors[0].prim.kind(), Prim::Circle { .. }));
         a.start_draw(DrawKind::Ellipse);
-        assert!(matches!(&a.left, LeftForm::Draw(f) if f.editing == Some(id) && (f.rx, f.ry) == (2.0, 1.0)));
+        assert!(matches!(&a.drawing.left, LeftForm::Draw(f) if f.editing == Some(id) && (f.rx, f.ry) == (2.0, 1.0)));
     }
 
     #[test]
     fn block_and_circular_copies_make_the_right_counts() {
         let mut a = working();
         add_circle(&mut a, [1.0, 1.0], 0.5);
-        a.left = LeftForm::Xform(XformForm { cols: 3, rows: 2, ..XformForm::new(Xform::BlockCopy, &a.work.doc.job) });
+        a.drawing.left = LeftForm::Xform(XformForm { cols: 3, rows: 2, ..XformForm::new(Xform::BlockCopy, &a.work.doc.job) });
         a.apply_xform();
         assert_eq!(a.work.doc.vectors.len(), 6);
         let mut b = working();
         add_circle(&mut b, [8.0, 5.0], 0.5);
-        b.left = LeftForm::Xform(XformForm { count: 4, dx: 5.0, dy: 5.0, ..XformForm::new(Xform::CircularCopy, &b.work.doc.job) });
+        b.drawing.left = LeftForm::Xform(XformForm { count: 4, dx: 5.0, dy: 5.0, ..XformForm::new(Xform::CircularCopy, &b.work.doc.job) });
         b.apply_xform();
         assert_eq!(b.work.doc.vectors.len(), 4);
     }

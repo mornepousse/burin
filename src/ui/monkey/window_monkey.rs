@@ -126,7 +126,7 @@ pub(super) fn controls(h: &Harness<'static, App>) -> Vec<(Role, String, egui::Re
 
 /// One random action, and what it was (for the report).
 fn act(h: &mut Harness<'static, App>, dice: &mut Dice) -> String {
-    let drawing = h.state().view2d.rect;
+    let drawing = h.state().drawing.view2d.rect;
     let drawing = if drawing.is_positive() && drawing.is_finite() {
         drawing
     } else {

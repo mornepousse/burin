@@ -120,7 +120,7 @@ impl App {
     /// The same key again goes back to one view, like a maximised window.
     pub(super) fn tile(&mut self, tiling: crate::ui::app::Tiling) {
         self.tiled = if self.tiled == Some(tiling) { None } else { Some(tiling) };
-        self.view2d.auto_fit = true;
+        self.drawing.view2d.auto_fit = true;
     }
 
     /// The layer drawn on and the others, in the view's bar.
@@ -175,17 +175,17 @@ impl App {
     fn view_tool_items(&self) -> [(Icon, &'static str, bool, bool, f32); 15] {
         let view3d = self.view3d;
         [
-            (Icon::Snap, crate::i18n::tr("Snap to grid"), true, self.view2d.snap, 27.0),
-            (Icon::SnapShapes, crate::i18n::tr("Snap to shapes"), !view3d, self.view2d.snap_shapes, 27.0),
+            (Icon::Snap, crate::i18n::tr("Snap to grid"), true, self.drawing.view2d.snap, 27.0),
+            (Icon::SnapShapes, crate::i18n::tr("Snap to shapes"), !view3d, self.drawing.view2d.snap_shapes, 27.0),
             (Icon::SnapObjects, crate::i18n::tr("Show model outlines in 2D"), true, self.shown.model2d, 27.0),
-            (Icon::Grid, crate::i18n::tr("Show grid"), true, self.view2d.grid, 34.0),
-            (Icon::Pan, crate::i18n::tr("Pan"), !view3d, self.tool == Tool2::Pan, 27.0),
-            (Icon::ZoomBox, crate::i18n::tr("Zoom to box"), !view3d, self.tool == Tool2::ZoomBox, 27.0),
+            (Icon::Grid, crate::i18n::tr("Show grid"), true, self.drawing.view2d.grid, 34.0),
+            (Icon::Pan, crate::i18n::tr("Pan"), !view3d, self.drawing.tool == Tool2::Pan, 27.0),
+            (Icon::ZoomBox, crate::i18n::tr("Zoom to box"), !view3d, self.drawing.tool == Tool2::ZoomBox, 27.0),
             (Icon::ZoomFit, crate::i18n::tr("Zoom to job"), true, false, 27.0),
             (Icon::ZoomSel, crate::i18n::tr("Zoom to selection"), !view3d, false, 34.0),
             (Icon::ShowVectors, crate::i18n::tr("Show shapes"), true, self.shown.vectors, 27.0),
             (Icon::ShowPaths, crate::i18n::tr("Show toolpaths"), true, self.shown.toolpaths, 27.0),
-            (Icon::Constraint, crate::i18n::tr("Show the drawing constraints"), true, self.rules.shown, 34.0),
+            (Icon::Constraint, crate::i18n::tr("Show the drawing constraints"), true, self.drawing.rules.shown, 34.0),
             (Icon::ShowModel, crate::i18n::tr("Show the 3D model"), true, false, 27.0),
             (Icon::Eye, crate::i18n::tr("What's shown"), true, false, 36.0),
             // The view toolbar ends with Tile Vertical, then Tile Horizontal.
@@ -251,12 +251,12 @@ impl App {
     /// What a click on a view tool does.
     fn view_tool_clicked(&mut self, icon: Icon, view: Rect) {
         match icon {
-            Icon::Snap => self.view2d.snap = !self.view2d.snap,
-            Icon::SnapShapes => self.view2d.snap_shapes = !self.view2d.snap_shapes,
+            Icon::Snap => self.drawing.view2d.snap = !self.drawing.view2d.snap,
+            Icon::SnapShapes => self.drawing.view2d.snap_shapes = !self.drawing.view2d.snap_shapes,
             Icon::SnapObjects => self.shown.model2d = !self.shown.model2d,
-            Icon::Grid => self.view2d.grid = !self.view2d.grid,
-            Icon::Pan => self.tool = if self.tool == Tool2::Pan { Tool2::Select } else { Tool2::Pan },
-            Icon::ZoomBox => self.tool = if self.tool == Tool2::ZoomBox { Tool2::Select } else { Tool2::ZoomBox },
+            Icon::Grid => self.drawing.view2d.grid = !self.drawing.view2d.grid,
+            Icon::Pan => self.drawing.tool = if self.drawing.tool == Tool2::Pan { Tool2::Select } else { Tool2::Pan },
+            Icon::ZoomBox => self.drawing.tool = if self.drawing.tool == Tool2::ZoomBox { Tool2::Select } else { Tool2::ZoomBox },
             Icon::ZoomFit => self.zoom_to_job(),
             Icon::ZoomSel => {
                 let inner = Rect::from_min_max(view.min + vec2(25.0, 25.0), view.max - vec2(16.0, 16.0));
@@ -264,7 +264,7 @@ impl App {
             }
             Icon::ShowVectors => self.shown.vectors = !self.shown.vectors,
             Icon::ShowPaths => self.shown.toolpaths = !self.shown.toolpaths,
-            Icon::Constraint => self.rules.shown = !self.rules.shown,
+            Icon::Constraint => self.drawing.rules.shown = !self.drawing.rules.shown,
             Icon::ShowModel => {
                 self.view3d = true;
                 self.carve.sim = None;

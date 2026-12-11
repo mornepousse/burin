@@ -6,8 +6,8 @@ use crate::project::{Doc, Guide, Prim, Units};
 
 fn app() -> App {
     let mut a = crate::ui::ui_tests::new_job();
-    a.view2d.scale = 50.0;
-    a.view2d.snap = false;
+    a.drawing.view2d.scale = 50.0;
+    a.drawing.view2d.snap = false;
     a
 }
 
@@ -95,7 +95,7 @@ fn nothing_close_means_no_catch_and_the_reach_follows_the_zoom() {
     let mut a = app();
     square(&mut a, [3.3, 3.3]);
     assert!(a.smart_snap([8.13, 7.27]).is_none());
-    a.view2d.scale = 500.0;
+    a.drawing.view2d.scale = 500.0;
     assert_eq!(a.smart_snap([2.33, 2.33]).map(|h| h.kind), None, "30 thousandths is 15 pixels here");
 }
 
@@ -103,12 +103,12 @@ fn nothing_close_means_no_catch_and_the_reach_follows_the_zoom() {
 fn hidden_layers_and_the_switch_turn_it_off() {
     let mut a = app();
     square(&mut a, [3.3, 3.3]);
-    a.view2d.snap_held_off = true;
+    a.drawing.view2d.snap_held_off = true;
     assert!(a.smart_snap([2.33, 2.33]).is_none(), "holding Alt");
-    a.view2d.snap_held_off = false;
-    a.view2d.snap_shapes = false;
+    a.drawing.view2d.snap_held_off = false;
+    a.drawing.view2d.snap_shapes = false;
     assert!(a.smart_snap([2.33, 2.33]).is_none());
-    a.view2d.snap_shapes = true;
+    a.drawing.view2d.snap_shapes = true;
     a.work.doc.layers[0].visible = false;
     assert_ne!(a.smart_snap([2.33, 2.33]).map(|h| h.at), Some([2.3, 2.3]));
 }
@@ -118,9 +118,9 @@ fn a_shape_being_moved_does_not_catch_on_itself() {
     let mut a = app();
     let s = square(&mut a, [3.3, 3.3]);
     a.work.selection.shapes = vec![s];
-    a.view2d.drag = Drag::Move { last: [0.0, 0.0], start: [0.0, 0.0] };
+    a.drawing.view2d.drag = Drag::Move { last: [0.0, 0.0], start: [0.0, 0.0] };
     assert!(a.smart_snap([2.33, 2.33]).is_none_or(|h| h.at != [2.3, 2.3]));
-    a.view2d.drag = Drag::None;
+    a.drawing.view2d.drag = Drag::None;
     near(a.smart_snap([2.33, 2.33]).unwrap().at, 2.3, 2.3);
 }
 
@@ -138,14 +138,14 @@ fn guides_catch_alone_and_where_they_cross() {
     a.shown.guides = false;
     assert!(a.smart_snap([2.33, 7.77]).is_none());
     a.shown.guides = true;
-    a.view2d.snap_shapes = false;
+    a.drawing.view2d.snap_shapes = false;
     assert_eq!(a.smart_snap([2.33, 7.77]).unwrap().kind, SnapKind::Guide, "guides work on their own");
 }
 
 #[test]
 fn the_grid_only_decides_what_nothing_else_has() {
     let mut a = app();
-    a.view2d.snap = true;
+    a.drawing.view2d.snap = true;
     let step = a.grid_steps().0;
     a.work.doc.guides.push(Guide::straight(true, 2.3));
     let p = a.snapped([2.33, 7.77]);

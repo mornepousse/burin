@@ -26,11 +26,11 @@ impl App {
         if self.work.doc.constraints.is_empty() {
             return None;
         }
-        if self.rules.conflict {
+        if self.drawing.rules.conflict {
             return Some((crate::i18n::tr("Over defined: the rules disagree").into(), theme::ERROR));
         }
-        let open = self.rules.defined.values().filter(|fully| !**fully).count();
-        Some(if open == 0 && !self.rules.defined.is_empty() {
+        let open = self.drawing.rules.defined.values().filter(|fully| !**fully).count();
+        Some(if open == 0 && !self.drawing.rules.defined.is_empty() {
             (crate::i18n::tr("Fully defined").into(), Color32::from_rgb(120, 214, 140))
         } else {
             (
@@ -42,7 +42,7 @@ impl App {
 
     /// The rules of the drawing in their own window: what each ties, their values, removing them.
     pub(crate) fn rules_window(&mut self, ctx: &egui::Context) {
-        if !self.rules.open {
+        if !self.drawing.rules.open {
             return;
         }
         let mut open = true;
@@ -62,15 +62,15 @@ impl App {
                 self.rules_list(ui);
             });
         if !open {
-            self.rules.open = false;
-            self.rules.hover = None;
+            self.drawing.rules.open = false;
+            self.drawing.rules.hover = None;
         }
     }
 
     fn rules_list(&mut self, ui: &mut egui::Ui) {
         let unit = self.work.doc.job.unit();
         let mut said = ListSaid::default();
-        if self.rules.conflict {
+        if self.drawing.rules.conflict {
             ui.colored_label(theme::ERROR, crate::i18n::tr("These rules can't all be met."));
         }
         if self.work.doc.constraints.is_empty() {
@@ -95,14 +95,14 @@ impl App {
         if !self.work.doc.constraints.is_empty() && worded_button(ui, true, Icon::Trash, crate::i18n::tr("Remove All Rules")).clicked() {
             self.checkpoint();
             self.work.doc.constraints.clear();
-            self.rules.selected = None;
+            self.drawing.rules.selected = None;
         }
-        self.rules.hover = said.hover;
+        self.drawing.rules.hover = said.hover;
         if let Some(i) = said.remove {
             self.remove_rule(i);
         }
         if said.changed {
-            self.rules.failed_print = None;
+            self.drawing.rules.failed_print = None;
             for c in &mut self.work.doc.constraints {
                 if c.kind.has_value() && c.kind != Kind::Angle {
                     c.value = c.value.max(geom::NEAR);
@@ -123,7 +123,7 @@ impl App {
                 let title = if valued { crate::i18n::tr("Measures") } else { crate::i18n::tr("Relations") };
                 ui.label(egui::RichText::new(title).size(11.0).strong().color(theme::MUTED()));
             }
-            let on = self.rules.selected == Some(i) || self.rules.hover == Some(i);
+            let on = self.drawing.rules.selected == Some(i) || self.drawing.rules.hover == Some(i);
             let row = egui::Frame::new()
                 .fill(if on { theme::ACCENT_SOFT() } else { Color32::TRANSPARENT })
                 .corner_radius(4)
@@ -151,7 +151,7 @@ impl App {
         let (r, _) = ui.allocate_exact_size(vec2(16.0, 18.0), egui::Sense::hover());
         icons::paint(ui.painter(), r, relation_icon(kind), true);
         if ui.add(egui::Label::new(kind.name()).sense(egui::Sense::click())).clicked() {
-            self.rules.selected = if self.rules.selected == Some(i) { None } else { Some(i) };
+            self.drawing.rules.selected = if self.drawing.rules.selected == Some(i) { None } else { Some(i) };
         }
         if kind.has_value() {
             // Shown as seen (an angle at its corner), kept as the rule counts it.
@@ -164,7 +164,7 @@ impl App {
                 c.value = value;
                 c.formula = formula;
                 said.changed = true;
-                self.dim.anchor = self.work.doc.constraints[i].items.last().copied();
+                self.drawing.dim.anchor = self.work.doc.constraints[i].items.last().copied();
             }
             ui.label(egui::RichText::new(if kind == Kind::Angle { "deg" } else { unit }).color(theme::MUTED()));
         }

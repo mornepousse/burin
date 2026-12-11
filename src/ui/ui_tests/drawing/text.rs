@@ -7,11 +7,11 @@ fn text_on_a_line() -> (Harness<'static, App>, u64, u64) {
     let text = Prim::Text { at: [1.0, 1.0], height: 0.5, text: "AB".into(), style: Default::default() };
     let (mut h, id) = job_with_shape(text);
     let a = h.state_mut();
-    (a.view2d.snap, a.view2d.snap_shapes) = (false, false);
+    (a.drawing.view2d.snap, a.drawing.view2d.snap_shapes) = (false, false);
     let line = a.work.doc.add_vector(vec![crate::geom::Path::open(vec![[2.0, 6.0], [10.0, 6.0]])], Prim::Free);
     a.work.selection.shapes = vec![id, line];
     a.start_xform(Xform::TextOnCurve);
-    if let LeftForm::Xform(f) = &mut a.left {
+    if let LeftForm::Xform(f) = &mut a.drawing.left {
         (f.anchor, f.distance) = (Datum::Centre, 0.0);
     }
     a.apply_xform();
@@ -54,7 +54,7 @@ fn a_text_is_fitted_into_the_selected_shape() {
     assert!(h.query_by_label("Fit to Selected Shape").is_some());
     h.get_by_label("Fit to Selected Shape").click();
     h.run();
-    let LeftForm::Draw(f) = &h.state().left else { panic!("the text form is open") };
+    let LeftForm::Draw(f) = &h.state().drawing.left else { panic!("the text form is open") };
     let paths = crate::fonts::text_paths(&f.text, f.text_height, f.c, &f.text_style);
     let (lo, hi) = crate::geom::bbox(paths.iter()).unwrap();
     // The square is 2 wide round 5,5: the text fills it across and sits in its middle.
@@ -124,7 +124,7 @@ fn the_font_list_can_show_only_the_single_line_fonts() {
     assert_eq!(in_list(&h), with_all - 1, "the list stays open, without Burin's own font");
     h.get_by_label("Single line: Gothic");
     click(&mut h, "Relief (single line)");
-    let LeftForm::Draw(f) = &h.state().left else { panic!("the text form is open") };
+    let LeftForm::Draw(f) = &h.state().drawing.left else { panic!("the text form is open") };
     assert_eq!(f.text_style.font, "Single Line Relief");
     assert!(h.query_by_label("Single line: Gothic").is_none(), "the list is shut");
     // It has no bold: the button is grey.
@@ -250,7 +250,7 @@ fn a_wrong_word_is_put_right() {
     click(&mut h, "OK");
     h.state_mut().start_draw(crate::project::DrawKind::Text);
     let set = |h: &mut Harness<'static, App>, text: &str| {
-        if let LeftForm::Draw(f) = &mut h.state_mut().left {
+        if let LeftForm::Draw(f) = &mut h.state_mut().drawing.left {
             f.text = text.into();
         }
         h.run();
@@ -261,7 +261,7 @@ fn a_wrong_word_is_put_right() {
     h.state_mut().spelling.book = Some(("test".into(), Ok(book)));
     h.run();
     click(&mut h, "bois");
-    assert!(matches!(&h.state().left, LeftForm::Draw(f) if f.text == "Le bois sec"));
+    assert!(matches!(&h.state().drawing.left, LeftForm::Draw(f) if f.text == "Le bois sec"));
     assert!(h.query_by_label("It is right").is_none());
     // A word that's right all the same is kept.
     set(&mut h, "Le Xylo sec");

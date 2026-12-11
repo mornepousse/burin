@@ -23,7 +23,7 @@ impl App {
         painter.rect_filled(sheet, 0.0, theme::SHEET);
 
         self.paint_bitmaps(ui, &painter);
-        if self.view2d.grid {
+        if self.drawing.view2d.grid {
             self.paint_grid(&painter, rect, sheet);
         }
         if self.shown.model2d {
@@ -72,16 +72,16 @@ impl App {
         self.paint_dimension_handles(painter);
         self.paint_nest_parts(painter);
         self.paint_curve_text_handle(painter);
-        let draw_open = matches!(self.left, LeftForm::Draw(_));
-        if !draw_open && self.tool == Tool2::Select {
+        let draw_open = matches!(self.drawing.left, LeftForm::Draw(_));
+        if !draw_open && self.drawing.tool == Tool2::Select {
             self.paint_selection_handles(ui, painter);
         }
-        if self.tool == Tool2::Nodes {
+        if self.drawing.tool == Tool2::Nodes {
             self.paint_node_handles(painter);
         }
 
         // What is being drawn right now.
-        if let LeftForm::Draw(f) = &self.left {
+        if let LeftForm::Draw(f) = &self.drawing.left {
             self.paint_shape_in_progress(painter, f);
         }
         self.paint_drag_box(ui, painter);

@@ -11,7 +11,7 @@ use std::path::Path as FilePath;
 fn app_with(paths: Vec<Vec<Path>>) -> App {
     let mut a = App::default();
     a.new_file();
-    a.left = LeftForm::None;
+    a.drawing.left = LeftForm::None;
     for p in paths {
         a.work.doc.add_vector(p, Prim::Free);
     }

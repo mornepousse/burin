@@ -8,7 +8,7 @@ impl App {
     /// What nesting would lay out, for showing before it's done: each part's outlines and its holes,
     /// and how many chosen shapes hold nothing closed.
     pub(in crate::ui::drawing) fn nest_parts(&self) -> NestParts {
-        let LeftForm::Xform(f) = &self.left else { return NestParts::default() };
+        let LeftForm::Xform(f) = &self.drawing.left else { return NestParts::default() };
         if f.kind != Xform::Nest {
             return NestParts::default();
         }

@@ -27,7 +27,7 @@ impl App {
         }
         self.reset_state();
         self.screen = Screen::Work;
-        self.left = LeftForm::Job { backup: None, first: true };
+        self.drawing.left = LeftForm::Job { backup: None, first: true };
         self.work.notices.status = crate::i18n::tr("Ready").into();
     }
 
@@ -53,17 +53,17 @@ impl App {
         self.view3d = false;
         self.right = RightMode::List;
         self.left_tab = LeftTab::Drawing;
-        self.left = LeftForm::None;
-        self.tool = Tool2::Select;
+        self.drawing.left = LeftForm::None;
+        self.drawing.tool = Tool2::Select;
         // Fitted again even when the window hasn't changed size: another job opened in it.
-        self.view2d.auto_fit = true;
-        self.view2d.rect = egui::Rect::NOTHING;
+        self.drawing.view2d.auto_fit = true;
+        self.drawing.view2d.rect = egui::Rect::NOTHING;
         self.work.path = None;
         self.work.dirty = false;
-        self.measure.line = None;
-        self.envelope = None;
-        self.pictures.trace_preview = Arc::new(Vec::new());
-        self.pictures.active = 0;
+        self.drawing.measure.line = None;
+        self.drawing.envelope = None;
+        self.drawing.pictures.trace_preview = Arc::new(Vec::new());
+        self.drawing.pictures.active = 0;
         self.bump_surface();
     }
 

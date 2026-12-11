@@ -10,7 +10,7 @@ pub(super) const SHOWN_SIDE: usize = 4096;
 impl App {
     /// Draws the pictures under everything else on the sheet.
     pub(crate) fn paint_bitmaps(&mut self, ui: &Ui, painter: &egui::Painter) {
-        let overlay = self.sculpt.as_ref().map(|s| s.overlay).filter(|o| *o > 0.0 && self.view2d.lens.is_some());
+        let overlay = self.sculpt.as_ref().map(|s| s.overlay).filter(|o| *o > 0.0 && self.drawing.view2d.lens.is_some());
         if !self.shown.pictures && overlay.is_none() {
             return;
         }
@@ -19,23 +19,23 @@ impl App {
             if !b.visible {
                 continue;
             }
-            if !self.pictures.textures.contains_key(&b.file) {
+            if !self.drawing.pictures.textures.contains_key(&b.file) {
                 let Some(img) = self.bitmap_image(i) else { continue };
                 let (size, pixels) = shown_pixels(&img);
                 let colour = egui::ColorImage::from_rgba_unmultiplied(size, &pixels);
                 let handle = ui.ctx().load_texture(format!("bitmap {}", b.file), colour, egui::TextureOptions::LINEAR);
-                self.pictures.textures.insert(b.file.clone(), handle);
+                self.drawing.pictures.textures.insert(b.file.clone(), handle);
             }
-            let Some(img) = self.pictures.pixels.get(&b.file) else { continue };
+            let Some(img) = self.drawing.pictures.pixels.get(&b.file) else { continue };
             let height = b.width * img.h as f64 / img.w as f64;
             let rect = Rect::from_two_pos(self.to_screen(b.at), self.to_screen([b.at[0] + b.width, b.at[1] + height]));
-            if let Some(tex) = self.pictures.textures.get(&b.file) {
+            if let Some(tex) = self.drawing.pictures.textures.get(&b.file) {
                 let tint = Color32::WHITE.gamma_multiply(overlay.unwrap_or(1.0 - b.fade));
-                if self.view2d.lens.is_some() || b.angle != 0.0 {
+                if self.drawing.view2d.lens.is_some() || b.angle != 0.0 {
                     let middle = [b.at[0] + b.width / 2.0, b.at[1] + height / 2.0];
                     let mut sheet = egui::Mesh::with_texture(tex.id());
                     // In squares, for the perspective.
-                    let n: u32 = if self.view2d.lens.is_some() { 12 } else { 1 };
+                    let n: u32 = if self.drawing.view2d.lens.is_some() { 12 } else { 1 };
                     for j in 0..=n {
                         for i in 0..=n {
                             let (u, v) = (i as f32 / n as f32, j as f32 / n as f32);

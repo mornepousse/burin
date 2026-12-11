@@ -44,7 +44,7 @@ impl App {
     /// Each cut of the shown toolpaths as wide as its tool.
     fn paint_solid_previews(&self, painter: &egui::Painter) {
         for tp in self.work.doc.toolpaths.iter().filter(|t| t.visible && self.work.doc.side().has_toolpath(t)) {
-            let width = (tp.op.tool.dia as f32 * self.view2d.scale).max(1.0);
+            let width = (tp.op.tool.dia as f32 * self.drawing.view2d.scale).max(1.0);
             let fill = Color32::from_rgba_unmultiplied(196, 96, 96, 70);
             let mut run: Vec<Pos2> = Vec::new();
             for m in crate::cam::toolpath::working_moves(&tp.moves) {

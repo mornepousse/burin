@@ -39,7 +39,7 @@ impl Start {
 
 /// What a frame leaves behind, by name.
 pub(super) fn read(a: &App) -> Vec<(&'static str, String)> {
-    let left = match &a.left {
+    let left = match &a.drawing.left {
         LeftForm::None => "none".to_string(),
         LeftForm::Job { first, .. } => if *first { "Job(new)" } else { "Job" }.to_string(),
         LeftForm::Draw(f) => format!("Draw({:?}{})", f.kind, if f.editing.is_some() { " editing" } else { "" }),
@@ -67,21 +67,21 @@ pub(super) fn read(a: &App) -> Vec<(&'static str, String)> {
         ("left", format!("{left}{}", open(a.left_open))),
         ("right", format!("{right}{}", open(a.right_open))),
         ("tab", format!("{:?}", a.left_tab)),
-        ("tool", format!("{:?}", a.tool)),
+        ("tool", format!("{:?}", a.drawing.tool)),
         ("view", format!("{}{view}", if a.view3d { "3D" } else { "2D" })),
         ("shapes", format!("{:?}", a.work.selection.shapes)),
         ("toolpath", a.work.selection.toolpath.map_or("none".into(), |i| i.to_string())),
         ("component", a.work.selection.component.map_or("none".into(), |i| i.to_string())),
         ("handles", format!("{:?}", a.work.selection.handles_on.as_ref().map(Vec::len))),
-        ("dragging", (!matches!(a.view2d.drag, Drag::None)).to_string()),
+        ("dragging", (!matches!(a.drawing.view2d.drag, Drag::None)).to_string()),
         ("leaving", format!("{:?}", a.leave)),
         ("copied", a.clipboard.len().to_string()),
         ("behind", a.stale.behind.len().to_string()),
         ("working", a.recalc.is_some().to_string()),
-        ("picked", a.rules.picks.len().to_string()),
-        ("rule", format!("{:?}", a.rules.selected)),
-        ("issues", a.issues.len().to_string()),
-        ("envelope", a.envelope.is_some().to_string()),
+        ("picked", a.drawing.rules.picks.len().to_string()),
+        ("rule", format!("{:?}", a.drawing.rules.selected)),
+        ("issues", a.drawing.issues.len().to_string()),
+        ("envelope", a.drawing.envelope.is_some().to_string()),
         ("soon", format!("{:?}", a.busy_apply)),
         ("model", if a.work.model_dirty { "old" } else { "made" }.to_string()),
         ("carved", format!("{} at {} {}", a.carve.sim.is_some(), a.carve.anim.at, a.carve.anim.step)),
@@ -104,7 +104,7 @@ pub(super) fn set_up(a: &mut App, start: Start) {
         "rule chosen" => {
             measured_line(a, "{a}", false);
             a.start_xform(Xform::Constraints);
-            a.rules.selected = Some(0);
+            a.drawing.rules.selected = Some(0);
         }
         "copies refused" => copies_refused(a, "{a}"),
         "copies of a broken sum" => copies_refused(a, "4/({a}-5)"),
@@ -130,7 +130,7 @@ pub(super) fn on_screen(a: &App, at: [f64; 2]) -> Pos2 {
 
 /// Where the drawing is on the screen.
 pub(super) fn drawing(a: &App) -> Rect {
-    a.view2d.rect
+    a.drawing.view2d.rect
 }
 
 /// Whether toolpaths are being worked out.
@@ -142,8 +142,8 @@ pub(super) fn busy(a: &App) -> bool {
 fn shapes(a: &mut App) {
     open_state(a, "");
     a.new_file();
-    a.left = LeftForm::None;
-    a.view2d.snap = false;
+    a.drawing.left = LeftForm::None;
+    a.drawing.view2d.snap = false;
     let round = |c, r| (vec![Path::closed(circle(c, r))], Prim::Circle { c, r });
     let mut ids = Vec::new();
     for (paths, prim) in [
@@ -163,7 +163,7 @@ fn shapes(a: &mut App) {
 fn measured_line(a: &mut App, sum: &str, held: bool) -> u64 {
     open_state(a, "");
     a.new_file();
-    a.left = LeftForm::None;
+    a.drawing.left = LeftForm::None;
     let _ = a.set_variables(vec![crate::formula::Variable { name: "a".into(), value: 4.0 }]);
     let v = a.work.doc.add_vector(vec![Path::open(vec![[2.0, 5.0], [6.0, 5.0]])], Prim::Free);
     a.add_constraint(Kind::Distance, vec![Elem::Seg { v, path: 0, seg: 0 }]);

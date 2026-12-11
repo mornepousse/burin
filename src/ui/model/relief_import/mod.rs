@@ -131,7 +131,7 @@ impl App {
     fn show_relief_form(&mut self, form: ReliefForm) {
         self.left_open = true;
         self.left_tab = LeftTab::Modeling;
-        self.left = LeftForm::Relief(Box::new(form));
+        self.drawing.left = LeftForm::Relief(Box::new(form));
     }
 
     pub(crate) fn dialog_import_model(&mut self) {
@@ -227,7 +227,7 @@ impl App {
         self.work.model_dirty = true;
         self.carve.sim = None;
         self.view3d = true;
-        self.left = LeftForm::None;
+        self.drawing.left = LeftForm::None;
         self.work.notices.status = tf!("Added {} as a 3D shape.", f.name);
     }
 }

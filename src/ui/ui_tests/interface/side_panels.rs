@@ -113,7 +113,7 @@ fn every_drawing_tool_is_reached_in_the_narrowest_panel() {
     assert!(h.query_by_label("Draw circle").is_none());
     click(&mut h, "Shapes");
     click(&mut h, "Draw circle");
-    assert!(matches!(h.state().left, LeftForm::Draw(_)));
+    assert!(matches!(h.state().drawing.left, LeftForm::Draw(_)));
 }
 
 /// In a panel left narrow for the icons, a form gets the room it needs, and gives it back.
@@ -125,11 +125,11 @@ fn a_narrow_panel_widens_for_a_form_and_goes_back_after() {
     click(&mut h, "Draw rectangle");
     assert!(width(&h, PanelSide::Left) >= 200.0, "the form has room");
     click(&mut h, "Close");
-    assert!(matches!(h.state().left, LeftForm::None));
+    assert!(matches!(h.state().drawing.left, LeftForm::None));
     assert_eq!(width(&h, PanelSide::Left), narrow);
     click(&mut h, "Measure distance");
     assert!(width(&h, PanelSide::Left) >= 200.0, "so does a tool with a panel of its own");
-    h.state_mut().tool = crate::ui::app::Tool2::Select;
+    h.state_mut().drawing.tool = crate::ui::app::Tool2::Select;
     h.state_mut().left_tab = LeftTab::Layers;
     h.run();
     assert!(width(&h, PanelSide::Left) >= 200.0, "and another tab");

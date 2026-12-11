@@ -20,7 +20,7 @@ impl App {
             RightMode::Save => 4,
             RightMode::Machines => 5,
         };
-        let left = match self.left {
+        let left = match self.drawing.left {
             LeftForm::Job { .. } => 2,
             LeftForm::Draw(_) | LeftForm::Xform(_) | LeftForm::Shape(_) | LeftForm::Trace(_) | LeftForm::Relief(_) => 1,
             _ => 0,
@@ -40,7 +40,7 @@ impl App {
     /// Shows one workspace and puts the other's panels away.
     pub(super) fn set_persona(&mut self, persona: Persona) {
         if self.persona != persona {
-            self.view2d.auto_fit = true;
+            self.drawing.view2d.auto_fit = true;
         }
         self.persona = persona;
         match persona {
@@ -210,7 +210,7 @@ impl App {
             return None;
         }
         let wide = self.panel_width(PanelSide::Left, ui.ctx().content_rect().width());
-        let job_open = matches!(self.left, LeftForm::Job { .. });
+        let job_open = matches!(self.drawing.left, LeftForm::Job { .. });
         let panel = egui::Panel::left("left").exact_size(wide).resizable(false).frame(Frame::new().fill(PANEL())).show(ui, |ui| {
             let whole = ui.max_rect();
             if job_open {
@@ -234,16 +234,16 @@ impl App {
             egui::ScrollArea::vertical().auto_shrink(false).show(&mut child, |ui| {
                 ui.spacing_mut().item_spacing.y = 4.0;
                 let form_open = matches!(
-                    self.left,
+                    self.drawing.left,
                     LeftForm::Draw(_) | LeftForm::Xform(_) | LeftForm::Shape(_) | LeftForm::Trace(_) | LeftForm::Relief(_)
                 );
                 if form_open {
                     self.left_form(ui);
-                } else if self.tool == Tool2::Measure && self.drawing_here() && self.left_tab == LeftTab::Drawing {
+                } else if self.drawing.tool == Tool2::Measure && self.drawing_here() && self.left_tab == LeftTab::Drawing {
                     self.measure_panel(ui);
-                } else if self.tool == Tool2::Pencil && self.drawing_here() && self.left_tab == LeftTab::Drawing {
+                } else if self.drawing.tool == Tool2::Pencil && self.drawing_here() && self.left_tab == LeftTab::Drawing {
                     self.pencil_panel(ui);
-                } else if self.tool == Tool2::Nodes && self.drawing_here() && self.left_tab == LeftTab::Drawing {
+                } else if self.drawing.tool == Tool2::Nodes && self.drawing_here() && self.left_tab == LeftTab::Drawing {
                     self.nodes_panel(ui);
                 } else {
                     match self.left_tab {
@@ -277,7 +277,7 @@ impl App {
                 } else {
                     self.right_open = true;
                 }
-                self.view2d.auto_fit = true;
+                self.drawing.view2d.auto_fit = true;
             }
         });
     }
@@ -306,7 +306,7 @@ impl App {
             } else {
                 self.right_open = false;
             }
-            self.view2d.auto_fit = true;
+            self.drawing.view2d.auto_fit = true;
         }
     }
 }

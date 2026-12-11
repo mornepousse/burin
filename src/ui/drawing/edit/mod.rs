@@ -27,7 +27,7 @@ impl App {
     }
 
     pub(crate) fn apply_xform(&mut self) {
-        let LeftForm::Xform(f) = &self.left else { return };
+        let LeftForm::Xform(f) = &self.drawing.left else { return };
         let f = f.clone();
         // A texture fills the material when nothing is chosen.
         if f.kind == Xform::WaveTexture {

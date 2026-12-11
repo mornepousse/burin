@@ -41,9 +41,9 @@ impl App {
 
     /// Mirroring and the quarter turns: these belong to the select tool, with nothing being drawn or dragged.
     pub(super) fn mirror_and_turn_keys(&mut self, k: &KeyPress) {
-        if self.tool != Tool2::Select
-            || !matches!(self.left, LeftForm::None)
-            || !matches!(self.view2d.drag, crate::ui::drawing::types::Drag::None)
+        if self.drawing.tool != Tool2::Select
+            || !matches!(self.drawing.left, LeftForm::None)
+            || !matches!(self.drawing.view2d.drag, crate::ui::drawing::types::Drag::None)
         {
             return;
         }
@@ -70,12 +70,15 @@ impl App {
     }
 
     pub(super) fn delete_keys(&mut self, k: &KeyPress) {
-        if (k.fired(Action::Delete) || k.fired(Action::DeleteAgain)) && self.tool == Tool2::Nodes && !self.live_picked_nodes().is_empty() {
+        if (k.fired(Action::Delete) || k.fired(Action::DeleteAgain))
+            && self.drawing.tool == Tool2::Nodes
+            && !self.live_picked_nodes().is_empty()
+        {
             // With the node tool and points picked, Delete takes the points, not the shape.
             self.delete_picked_nodes();
         } else if k.fired(Action::Delete) || k.fired(Action::DeleteAgain) {
             // A chosen rule goes first, and the shapes stay; with no shape chosen, the component goes.
-            match self.rules.selected.filter(|_| matches!(&self.left, LeftForm::Xform(f) if f.kind == Xform::Constraints)) {
+            match self.drawing.rules.selected.filter(|_| matches!(&self.drawing.left, LeftForm::Xform(f) if f.kind == Xform::Constraints)) {
                 Some(i) => self.remove_rule(i),
                 None if self.component_list_in_use() => self.delete_component(),
                 None if self.delete_picture() => {}
@@ -86,36 +89,36 @@ impl App {
 
     /// Escape backs out of the tool in hand, Enter finishes a line. True when nothing after it should be tried.
     pub(super) fn escape_and_enter_keys(&mut self, k: &KeyPress) -> bool {
-        if k.pressed(Key::Escape) && self.dim.edit.is_some() {
+        if k.pressed(Key::Escape) && self.drawing.dim.edit.is_some() {
             // The dimension's box answers Escape itself: the tool behind it stays.
-        } else if k.pressed(Key::Escape) && self.tool == Tool2::Pencil {
+        } else if k.pressed(Key::Escape) && self.drawing.tool == Tool2::Pencil {
             // Escape drops a line being drawn, then leaves the pencil.
-            if self.pencil.stroke.is_empty() {
-                self.tool = Tool2::Select;
+            if self.drawing.pencil.stroke.is_empty() {
+                self.drawing.tool = Tool2::Select;
             } else {
-                self.pencil.stroke.clear();
+                self.drawing.pencil.stroke.clear();
             }
             return true;
         }
-        if k.pressed(Key::Escape) && self.tool == Tool2::Measure && self.measure.pending {
+        if k.pressed(Key::Escape) && self.drawing.tool == Tool2::Measure && self.drawing.measure.pending {
             // A measure begun is dropped first; the next Escape leaves the tool.
-            self.measure.line = None;
-            self.measure.pending = false;
-            self.measure.press = None;
+            self.drawing.measure.line = None;
+            self.drawing.measure.pending = false;
+            self.drawing.measure.press = None;
         } else if k.pressed(Key::Escape) {
             // Only the select tool's own Escape drops the selection: anywhere else it just ends that tool.
-            if self.tool == Tool2::Select && matches!(self.left, LeftForm::None) {
+            if self.drawing.tool == Tool2::Select && matches!(self.drawing.left, LeftForm::None) {
                 self.work.selection.shapes.clear();
             }
-            if let LeftForm::Draw(f) = &mut self.left {
+            if let LeftForm::Draw(f) = &mut self.drawing.left {
                 f.points.clear();
             }
-            self.rules.picks.clear();
+            self.drawing.rules.picks.clear();
             self.close_left_form();
-            self.tool = Tool2::Select;
+            self.drawing.tool = Tool2::Select;
             self.work.selection.handles_on = None;
         }
-        if k.pressed(Key::Enter) && matches!(&self.left, LeftForm::Draw(f) if !f.points.is_empty()) {
+        if k.pressed(Key::Enter) && matches!(&self.drawing.left, LeftForm::Draw(f) if !f.points.is_empty()) {
             self.finish_line(false);
         }
         false

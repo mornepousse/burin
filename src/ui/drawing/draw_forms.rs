@@ -33,7 +33,7 @@ impl App {
     }
 
     pub(crate) fn start_draw(&mut self, kind: DrawKind) {
-        self.tool = Tool2::Select;
+        self.drawing.tool = Tool2::Select;
         let mut form = DrawForm::new(kind, &self.work.doc.job);
         form.use_dia = self.circle_use_dia;
         if let Some(last) = self.draw_memory.iter().find(|m| m.kind == kind) {
@@ -56,13 +56,13 @@ impl App {
                 self.work.selection.shapes.clear();
             }
         }
-        self.left = LeftForm::Draw(form);
+        self.drawing.left = LeftForm::Draw(form);
         self.show_drawing();
         self.last_draw = Some(kind);
     }
 
     pub(crate) fn left_form(&mut self, ui: &mut Ui) {
-        match self.left.clone() {
+        match self.drawing.left.clone() {
             LeftForm::Draw(f) => self.draw_form(ui, f),
             LeftForm::Xform(f) => self.xform_form(ui, f),
             LeftForm::Shape(f) => self.shape_form(ui, f),
@@ -77,7 +77,7 @@ impl App {
     /// starts a new line, so there Ctrl+Enter applies.
     pub(super) fn enter_applies(&self, ui: &Ui) -> bool {
         if matches!(
-            self.view2d.drag,
+            self.drawing.view2d.drag,
             crate::ui::drawing::types::Drag::Move { .. }
                 | crate::ui::drawing::types::Drag::Rotate { .. }
                 | crate::ui::drawing::types::Drag::Scale { .. }
@@ -85,8 +85,8 @@ impl App {
         ) {
             return false;
         }
-        let multiline =
-            matches!(&self.left, LeftForm::Draw(f) if matches!(f.kind, DrawKind::Text | DrawKind::Code)) && ui.ctx().text_edit_focused();
+        let multiline = matches!(&self.drawing.left, LeftForm::Draw(f) if matches!(f.kind, DrawKind::Text | DrawKind::Code))
+            && ui.ctx().text_edit_focused();
         ui.input(|i| i.key_pressed(egui::Key::Enter) && !i.modifiers.shift && !i.modifiers.alt && (i.modifiers.command || !multiline))
     }
 
@@ -96,7 +96,7 @@ impl App {
             pressed |= primary(ui, apply, 74.0).clicked();
             ui.add_space((ui.available_width() - 80.0).max(0.0));
             if wide(ui, crate::i18n::tr("Close"), 74.0).clicked() {
-                self.left = LeftForm::None;
+                self.drawing.left = LeftForm::None;
             }
         });
         pressed
@@ -251,15 +251,15 @@ impl App {
 
     /// Keeps the typed values for the next time this kind of shape is drawn, then applies them.
     fn draw_form_keep(&mut self, ui: &mut Ui, mut f: DrawForm) {
-        let same_kind = matches!(&self.left, LeftForm::Draw(now) if now.kind == f.kind);
+        let same_kind = matches!(&self.drawing.left, LeftForm::Draw(now) if now.kind == f.kind);
         if same_kind {
-            if let LeftForm::Draw(now) = &self.left {
+            if let LeftForm::Draw(now) = &self.drawing.left {
                 f.points = now.points.clone();
             }
             // Kept for the next time this kind of shape is drawn.
             self.draw_memory.retain(|m| m.kind != f.kind);
             self.draw_memory.push(f.clone());
-            self.left = LeftForm::Draw(f);
+            self.drawing.left = LeftForm::Draw(f);
         }
         if self.form_buttons(ui, crate::i18n::tr("Apply")) {
             self.apply_draw();

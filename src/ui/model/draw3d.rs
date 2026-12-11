@@ -22,7 +22,7 @@ impl App {
     /// Whether what's under the pointer in the 3D view is the drawing's, rather than a way to turn
     /// the view.
     fn takes_press(&self, p: Pos2) -> bool {
-        match (&self.left, self.tool) {
+        match (&self.drawing.left, self.drawing.tool) {
             (_, Tool2::Pan | Tool2::ZoomBox) => return false,
             (LeftForm::Draw(_) | LeftForm::Xform(_), _) => return true,
             (_, Tool2::Select) => {}
@@ -43,14 +43,14 @@ impl App {
 
     /// Does something with the drawing as the 3D view sees it.
     fn through_lens<R>(&mut self, proj: Projection, rect: Rect, f: impl FnOnce(&mut App) -> R) -> R {
-        let (scale, flat_rect) = (self.view2d.scale, self.view2d.rect);
-        self.view2d.lens = Some(proj);
-        self.view2d.scale = proj.scale();
-        self.view2d.rect = rect;
+        let (scale, flat_rect) = (self.drawing.view2d.scale, self.drawing.view2d.rect);
+        self.drawing.view2d.lens = Some(proj);
+        self.drawing.view2d.scale = proj.scale();
+        self.drawing.view2d.rect = rect;
         let out = f(self);
-        self.view2d.lens = None;
-        self.view2d.scale = scale;
-        self.view2d.rect = flat_rect;
+        self.drawing.view2d.lens = None;
+        self.drawing.view2d.scale = scale;
+        self.drawing.view2d.rect = flat_rect;
         out
     }
 
@@ -60,23 +60,23 @@ impl App {
             return false;
         }
         let press = response.drag_started_by(PointerButton::Primary).then(|| ui.input(|i| i.pointer.press_origin())).flatten();
-        let cursor = self.view2d.cursor;
+        let cursor = self.drawing.view2d.cursor;
         self.through_lens(proj, rect, |a| {
             if let Some(p) = press {
-                a.view2d.lens_held = a.takes_press(p);
+                a.drawing.view2d.lens_held = a.takes_press(p);
             }
             let dragging = response.dragged_by(PointerButton::Primary) || response.drag_stopped_by(PointerButton::Primary);
-            if a.view2d.lens_held || !dragging {
-                a.view2d.snap_held_off = ui.input(|i| i.modifiers.alt);
+            if a.drawing.view2d.lens_held || !dragging {
+                a.drawing.view2d.snap_held_off = ui.input(|i| i.modifiers.alt);
                 a.point_at_drawing(ui, response, rect);
             }
         });
         if response.hover_pos().is_none() {
-            self.view2d.cursor = cursor;
+            self.drawing.view2d.cursor = cursor;
         }
-        let held = self.view2d.lens_held;
+        let held = self.drawing.view2d.lens_held;
         if !response.dragged() {
-            self.view2d.lens_held = false;
+            self.drawing.view2d.lens_held = false;
         }
         held
     }

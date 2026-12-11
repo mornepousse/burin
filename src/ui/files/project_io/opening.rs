@@ -28,10 +28,10 @@ impl App {
         self.shown.guides = p.guides_shown;
         // The file's snap grid: shown or not, snapping or not, and its spacing.
         if let Some(g) = p.snap_grid {
-            self.view2d.grid = g.visible;
-            self.view2d.snap = g.snap;
+            self.drawing.view2d.grid = g.visible;
+            self.drawing.view2d.snap = g.snap;
             if g.spacing > 0.0 {
-                self.view2d.grid_spacing = g.spacing;
+                self.drawing.view2d.grid_spacing = g.spacing;
             }
         }
         self.screen = Screen::Work;

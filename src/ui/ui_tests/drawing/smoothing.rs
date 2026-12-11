@@ -20,7 +20,7 @@ fn job_with_plate() -> (Harness<'static, App>, u64) {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().view2d.snap = false;
+    h.state_mut().drawing.view2d.snap = false;
     let id = h.state_mut().work.doc.add_vector(vec![Path::closed(plate())], Prim::Free);
     h.state_mut().work.selection.shapes = vec![id];
     h.run();
@@ -107,7 +107,7 @@ fn shapes_drawn_as_what_they_are_stay() {
 #[test]
 fn part_of_a_line_is_made_an_arc_with_the_node_tool() {
     let (mut h, id) = job_with_plate();
-    h.state_mut().tool = crate::ui::app::Tool2::Nodes;
+    h.state_mut().drawing.tool = crate::ui::app::Tool2::Nodes;
     h.run();
     let pts = plate();
     // The two ends of the top right rounding clicked, the second with Shift.
@@ -133,7 +133,7 @@ fn part_of_a_line_is_made_an_arc_with_the_node_tool() {
 #[test]
 fn part_of_a_line_is_smoothed_from_the_right_click_menu() {
     let (mut h, _) = job_with_plate();
-    h.state_mut().tool = crate::ui::app::Tool2::Nodes;
+    h.state_mut().drawing.tool = crate::ui::app::Tool2::Nodes;
     h.run();
     // A box around the top right rounding picks its points.
     let (a, b) = (h.state().to_screen([6.8, 7.3]), h.state().to_screen([8.3, 5.8]));
@@ -156,7 +156,7 @@ fn part_of_a_line_is_smoothed_from_the_right_click_menu() {
 #[test]
 fn the_points_of_a_plain_line_are_picked_moved_and_taken_away() {
     let (mut h, id) = job_with_plate();
-    h.state_mut().tool = crate::ui::app::Tool2::Nodes;
+    h.state_mut().drawing.tool = crate::ui::app::Tool2::Nodes;
     h.state_mut().work.selection.picked_nodes = vec![(id, 8), (id, 9)];
     h.run();
     let before = plate();

@@ -11,12 +11,12 @@ impl App {
             Ok(doc) => {
                 self.checkpoint();
                 self.work.doc = doc;
-                self.rules.note = None;
+                self.drawing.rules.note = None;
                 self.work.notices.status = tf!("Added the {} rule.", kind.name().to_lowercase());
                 true
             }
             Err(why) => {
-                self.rules.note = Some(why.clone());
+                self.drawing.rules.note = Some(why.clone());
                 self.work.notices.status = why;
                 false
             }
@@ -28,10 +28,10 @@ impl App {
         if i < self.work.doc.constraints.len() {
             self.checkpoint();
             self.work.doc.constraints.remove(i);
-            self.rules.failed_print = None;
-            self.rules.selected = None;
-            self.rules.hover = None;
-            self.rules.note = None;
+            self.drawing.rules.failed_print = None;
+            self.drawing.rules.selected = None;
+            self.drawing.rules.hover = None;
+            self.drawing.rules.note = None;
         }
     }
 }

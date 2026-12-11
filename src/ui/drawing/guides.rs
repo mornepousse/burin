@@ -15,7 +15,7 @@ impl App {
         if i < self.work.doc.guides.len() {
             self.checkpoint();
             self.shown.guides = true;
-            self.guide_form = Some(i);
+            self.drawing.guide_form = Some(i);
         }
     }
 
@@ -27,14 +27,14 @@ impl App {
         g.pivot = zero[1];
         self.work.doc.guides.push(g);
         self.shown.guides = true;
-        self.guide_form = Some(self.work.doc.guides.len() - 1);
+        self.drawing.guide_form = Some(self.work.doc.guides.len() - 1);
     }
 
     fn delete_guide(&mut self, i: usize) {
         if i < self.work.doc.guides.len() {
             self.checkpoint();
             self.work.doc.guides.remove(i);
-            self.guide_form = None;
+            self.drawing.guide_form = None;
             self.work.notices.status = tr("Guide deleted.").into();
         }
     }
@@ -61,15 +61,15 @@ impl App {
         if crate::ui::worded_button(ui, true, Icon::Trash, tr("Remove All Guides")).clicked() {
             self.checkpoint();
             self.work.doc.guides.clear();
-            self.guide_form = None;
+            self.drawing.guide_form = None;
             ui.close();
         }
     }
 
     pub(crate) fn guide_window(&mut self, ctx: &egui::Context) {
-        let Some(i) = self.guide_form else { return };
+        let Some(i) = self.drawing.guide_form else { return };
         let Some(mut g) = self.work.doc.guides.get(i).copied() else {
-            self.guide_form = None;
+            self.drawing.guide_form = None;
             return;
         };
         let unit = self.work.doc.job.unit();
@@ -100,7 +100,7 @@ impl App {
             *slot = g;
         }
         if !open || close {
-            self.guide_form = None;
+            self.drawing.guide_form = None;
         }
     }
 }

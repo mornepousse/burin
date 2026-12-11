@@ -350,7 +350,7 @@ fn open_what_was_asked(app: &mut App, mut state: Option<String>) {
     // For pictures of an imported drawing: a new job of the drawing's size, then the file.
     if let Some(file) = state.as_deref().and_then(|s| s.strip_prefix("import:")) {
         app.new_file();
-        app.left = app::LeftForm::None;
+        app.drawing.left = app::LeftForm::None;
         if let Err(why) = app.import_drawing(std::path::Path::new(file)) {
             app.work.notices.message = Some(why);
         }

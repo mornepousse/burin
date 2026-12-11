@@ -7,13 +7,13 @@ fn from_start_screen_to_a_carved_ring() {
     let mut h = harness();
     assert_eq!(h.state().screen, Screen::Start);
     click(&mut h, "Start a new project");
-    assert!(matches!(h.state().left, LeftForm::Job { .. }));
+    assert!(matches!(h.state().drawing.left, LeftForm::Job { .. }));
     click(&mut h, "OK");
-    assert!(matches!(h.state().left, LeftForm::None));
+    assert!(matches!(h.state().drawing.left, LeftForm::None));
 
     // Draw a circle by dragging on the sheet.
     click(&mut h, "Draw circle");
-    assert!(matches!(h.state().left, LeftForm::Draw(_)));
+    assert!(matches!(h.state().drawing.left, LeftForm::Draw(_)));
     let (from, to) = {
         let a = h.state();
         (a.to_screen([5.0, 5.0]), a.to_screen([6.0, 5.0]))
@@ -28,7 +28,7 @@ fn from_start_screen_to_a_carved_ring() {
         assert_eq!(a.work.selection.shapes.len(), 1);
     }
     click(&mut h, "Close");
-    assert!(matches!(h.state().left, LeftForm::None));
+    assert!(matches!(h.state().drawing.left, LeftForm::None));
 
     // Open the toolpaths panel and make a profile.
     h.get_all_by_label("Toolpaths").last().expect("the side tab").click();

@@ -9,8 +9,8 @@ impl App {
     /// While dragging with the select tool, a value can be typed and Enter makes it exact: a distance along the drag or `x,y` for a move, an angle for a
     /// turn, a percentage for a resize. Escape forgets what was typed. True when Enter finished the drag.
     pub(super) fn typed_value(&mut self, ctx: &egui::Context) -> bool {
-        if !matches!(self.view2d.drag, Drag::Move { .. } | Drag::Rotate { .. } | Drag::Scale { .. } | Drag::Node { .. }) {
-            self.typed.clear();
+        if !matches!(self.drawing.view2d.drag, Drag::Move { .. } | Drag::Rotate { .. } | Drag::Scale { .. } | Drag::Node { .. }) {
+            self.drawing.typed.clear();
             return false;
         }
         let (text, enter, escape, back) = ctx.input(|i| {
@@ -18,22 +18,24 @@ impl App {
             (text, i.key_pressed(egui::Key::Enter), i.key_pressed(egui::Key::Escape), i.key_pressed(egui::Key::Backspace))
         });
         // Sums too ("8*3" is 24): the signs of arithmetic and brackets come in with the digits.
-        self.typed.extend(text.chars().filter(|c| c.is_ascii_digit() || matches!(c, '.' | '-' | ',' | ';' | '+' | '*' | '/' | '(' | ')')));
+        self.drawing
+            .typed
+            .extend(text.chars().filter(|c| c.is_ascii_digit() || matches!(c, '.' | '-' | ',' | ';' | '+' | '*' | '/' | '(' | ')')));
         if back {
-            self.typed.pop();
+            self.drawing.typed.pop();
         }
         if escape {
-            self.typed.clear();
+            self.drawing.typed.clear();
         }
-        if !enter || self.typed.is_empty() {
+        if !enter || self.drawing.typed.is_empty() {
             return false;
         }
-        let Some(values) = typed_numbers(&self.typed) else {
-            self.work.notices.status = tf!("Can't read {} as a value.", self.typed);
-            self.typed.clear();
+        let Some(values) = typed_numbers(&self.drawing.typed) else {
+            self.work.notices.status = tf!("Can't read {} as a value.", self.drawing.typed);
+            self.drawing.typed.clear();
             return false;
         };
-        match self.view2d.drag.clone() {
+        match self.drawing.view2d.drag.clone() {
             Drag::Move { last, start } => self.typed_move(last, start, &values),
             Drag::Rotate { centre, orig, .. } => {
                 self.turn_from(&orig, centre, values[0]);
@@ -51,8 +53,8 @@ impl App {
             }
             _ => {}
         }
-        self.typed.clear();
-        self.view2d.drag = Drag::None;
+        self.drawing.typed.clear();
+        self.drawing.view2d.drag = Drag::None;
         true
     }
 

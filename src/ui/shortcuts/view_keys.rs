@@ -23,8 +23,8 @@ impl App {
     /// instead, which is handled by the line tool.
     pub(super) fn repeat_draw_key(&mut self, k: &KeyPress) {
         if self.drawing_here()
-            && matches!(self.left, LeftForm::None)
-            && matches!(self.view2d.drag, crate::ui::drawing::types::Drag::None)
+            && matches!(self.drawing.left, LeftForm::None)
+            && matches!(self.drawing.view2d.drag, crate::ui::drawing::types::Drag::None)
             && k.pressed(egui::Key::Space)
         {
             if let Some(kind) = self.last_draw {
@@ -83,7 +83,7 @@ impl App {
             } else {
                 self.left_open = !self.left_open;
             }
-            self.view2d.auto_fit = true;
+            self.drawing.view2d.auto_fit = true;
         }
         if k.fired(Action::RightPanel) {
             if self.persona == Persona::Design {
@@ -91,22 +91,22 @@ impl App {
             } else {
                 self.right_open = !self.right_open;
             }
-            self.view2d.auto_fit = true;
+            self.drawing.view2d.auto_fit = true;
         }
     }
 
     /// Switching to the zoom box, node or measure tool.
     pub(super) fn tool_switch_keys(&mut self, k: &KeyPress) {
         if k.fired(Action::ZoomBox) && !self.view3d {
-            self.tool = if self.tool == Tool2::ZoomBox { Tool2::Select } else { Tool2::ZoomBox };
+            self.drawing.tool = if self.drawing.tool == Tool2::ZoomBox { Tool2::Select } else { Tool2::ZoomBox };
         }
         if k.fired(Action::NodesOrSelect) && !self.form_to_nodes() {
-            self.tool = if self.tool == Tool2::Nodes { Tool2::Select } else { Tool2::Nodes };
-            self.left = LeftForm::None;
+            self.drawing.tool = if self.drawing.tool == Tool2::Nodes { Tool2::Select } else { Tool2::Nodes };
+            self.drawing.left = LeftForm::None;
         }
         if k.fired(Action::Measure) {
-            self.tool = Tool2::Measure;
-            self.left = LeftForm::None;
+            self.drawing.tool = Tool2::Measure;
+            self.drawing.left = LeftForm::None;
         }
     }
 

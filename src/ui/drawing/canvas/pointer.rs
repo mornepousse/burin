@@ -16,12 +16,12 @@ impl App {
     pub(super) fn handle_pointer(&mut self, ui: &mut egui::Ui, response: &egui::Response, rect: Rect) {
         let (modifiers, scroll) = ui.input(|i| (i.modifiers, i.smooth_scroll_delta.y));
         let hover = response.hover_pos();
-        self.view2d.cursor = hover.map(|p| self.to_world(p));
+        self.drawing.view2d.cursor = hover.map(|p| self.to_world(p));
         self.zoom_with_wheel(hover, scroll);
         if self.pan_with_drag(response) {
             return;
         }
-        if self.tool == Tool2::Pan {
+        if self.drawing.tool == Tool2::Pan {
             return;
         }
         // A drag is only recognised after some movement, so its start is where the button went down.
@@ -29,7 +29,7 @@ impl App {
         let pointer = response.interact_pointer_pos().or(hover);
         let now = PointerNow { hover, pointer, press };
 
-        if matches!(self.view2d.drag, Drag::Guide(_)) {
+        if matches!(self.drawing.view2d.drag, Drag::Guide(_)) {
             return;
         }
         if self.tp_list.placing_tabs && matches!(&self.right, crate::ui::app::RightMode::Op { op, .. } if op.tabs) {
@@ -52,7 +52,7 @@ impl App {
             return;
         }
         // Line tools add a point per click and finish on a double click.
-        if matches!(&self.left, LeftForm::Draw(f) if matches!(f.kind, DrawKind::Polyline | DrawKind::Curve)) {
+        if matches!(&self.drawing.left, LeftForm::Draw(f) if matches!(f.kind, DrawKind::Polyline | DrawKind::Curve)) {
             self.handle_line_tool(ui, response, &now);
             return;
         }
@@ -62,14 +62,14 @@ impl App {
         if self.drag_corners(response, pointer, press) {
             return;
         }
-        if matches!(&self.left, LeftForm::Draw(_)) {
+        if matches!(&self.drawing.left, LeftForm::Draw(_)) {
             self.handle_draw(response, pointer, press, modifiers.shift);
             return;
         }
         if self.click_other_sheet(response, &now) {
             return;
         }
-        match self.tool {
+        match self.drawing.tool {
             Tool2::Measure => self.handle_measure(response, pointer, press),
             Tool2::Pencil => self.handle_pencil(response, pointer, modifiers.alt),
             Tool2::ZoomBox => self.handle_zoom_box(response, pointer, press, rect),
@@ -80,7 +80,7 @@ impl App {
 
     /// A double click on a guide opens its window, unless a tool or a shape comes first.
     fn open_guide_on_double_click(&mut self, response: &egui::Response, now: &PointerNow) -> bool {
-        if response.double_clicked() && matches!(self.left, LeftForm::None) && self.tool == Tool2::Select {
+        if response.double_clicked() && matches!(self.drawing.left, LeftForm::None) && self.drawing.tool == Tool2::Select {
             if let Some(i) = now.pointer.filter(|p| self.pick(*p).is_none()).and_then(|p| self.any_guide_at(p)) {
                 self.open_guide(i);
                 return true;
@@ -92,10 +92,10 @@ impl App {
     /// An existing guide can be picked up, unless a tool or a shape comes first.
     fn pick_up_guide(&mut self, now: &PointerNow) -> bool {
         if let Some(p) = now.press {
-            let free = matches!(self.left, LeftForm::None) && self.tool == Tool2::Select && self.pick(p).is_none();
+            let free = matches!(self.drawing.left, LeftForm::None) && self.drawing.tool == Tool2::Select && self.pick(p).is_none();
             if let Some(i) = self.guide_at(p).filter(|_| free) {
                 self.checkpoint();
-                self.view2d.drag = Drag::Guide(i);
+                self.drawing.view2d.drag = Drag::Guide(i);
                 return true;
             }
         }
@@ -104,24 +104,24 @@ impl App {
 
     /// Dimension labels: drag to place, click to change the value.
     fn handle_dimension_label(&mut self, response: &egui::Response, now: &PointerNow) -> bool {
-        if let Drag::DimLabel { index, last } = self.view2d.drag {
+        if let Drag::DimLabel { index, last } = self.drawing.view2d.drag {
             if let Some(p) = now.pointer {
-                let d = (p - last) / self.view2d.scale;
+                let d = (p - last) / self.drawing.view2d.scale;
                 if let Some(c) = self.work.doc.constraints.get_mut(index) {
                     c.place[0] += d.x as f64;
                     c.place[1] -= d.y as f64;
                 }
-                self.view2d.drag = Drag::DimLabel { index, last: p };
+                self.drawing.view2d.drag = Drag::DimLabel { index, last: p };
             }
             if response.drag_stopped() {
-                self.view2d.drag = Drag::None;
+                self.drawing.view2d.drag = Drag::None;
             }
             return true;
         }
-        let trimming = matches!(&self.left, LeftForm::Xform(f) if f.kind == Xform::Trim);
+        let trimming = matches!(&self.drawing.left, LeftForm::Xform(f) if f.kind == Xform::Trim);
         if let Some(i) = now.press.filter(|_| !trimming).and_then(|p| self.dim_at(p)) {
             // `i` was found from the press, so there is one.
-            self.view2d.drag = Drag::DimLabel { index: i, last: now.press.unwrap() };
+            self.drawing.view2d.drag = Drag::DimLabel { index: i, last: now.press.unwrap() };
             return true;
         }
         // A click on a dimension opens its value to change it.
@@ -136,7 +136,7 @@ impl App {
 
     /// A click on a greyed sheet works on that sheet; the pointer shows it can be clicked.
     fn click_other_sheet(&mut self, response: &egui::Response, now: &PointerNow) -> bool {
-        if self.tool == Tool2::Select {
+        if self.drawing.tool == Tool2::Select {
             if let Some(k) = now.pointer.and_then(|p| self.sheet_at(p)) {
                 if self.pick(now.pointer.unwrap_or_default()).is_none() {
                     response.ctx.set_cursor_icon(egui::CursorIcon::PointingHand);

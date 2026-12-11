@@ -29,14 +29,14 @@ pub(crate) use rules_state::RulesState;
 
 impl App {
     fn current_pins(&self) -> Pins {
-        if let Some(e) = self.dim.anchor {
+        if let Some(e) = self.drawing.dim.anchor {
             return match e {
                 Elem::Node { v, path, node } => Pins { node: Some((v, path, node)), ..Pins::default() },
                 Elem::Seg { v, path, seg } => Pins { node: Some((v, path, seg)), ..Pins::default() },
                 Elem::Centre { v } | Elem::Round { v } => Pins { vectors: vec![v], ..Pins::default() },
             };
         }
-        match self.view2d.drag {
+        match self.drawing.view2d.drag {
             Drag::Node { id, path, index, .. } => Pins { node: Some((id, path, index)), ..Pins::default() },
             _ => Pins { vectors: self.work.selection.shapes.clone(), ..Pins::default() },
         }
@@ -45,9 +45,9 @@ impl App {
     /// Keeps the drawing true to its rules after any change. Runs once per frame.
     pub(crate) fn maintain_constraints(&mut self) {
         if self.work.doc.constraints.is_empty() {
-            self.rules.conflict = false;
-            self.rules.defined.clear();
-            self.rules.defined_print = None;
+            self.drawing.rules.conflict = false;
+            self.drawing.rules.defined.clear();
+            self.drawing.rules.defined_print = None;
             return;
         }
         let before = self.work.doc.constraints.len();
@@ -58,29 +58,29 @@ impl App {
             let gone = before - self.work.doc.constraints.len();
             self.work.notices.status = tn!(gone, "Removed {} rule whose shapes changed.", "Removed {} rules whose shapes changed.", gone);
         }
-        let dragging = !matches!(self.view2d.drag, Drag::None);
+        let dragging = !matches!(self.drawing.view2d.drag, Drag::None);
         if !dragging {
             let print = fingerprint(&self.work.doc);
-            if self.rules.defined_print != Some(print) {
-                self.rules.defined_print = Some(print);
-                self.rules.defined = definition(&self.work.doc);
+            if self.drawing.rules.defined_print != Some(print) {
+                self.drawing.rules.defined_print = Some(print);
+                self.drawing.rules.defined = definition(&self.work.doc);
             }
         }
         if holds(&self.work.doc) {
-            self.rules.conflict = false;
+            self.drawing.rules.conflict = false;
         } else {
             let print = fingerprint(&self.work.doc);
-            if self.rules.failed_print == Some(print) {
+            if self.drawing.rules.failed_print == Some(print) {
                 return;
             }
             let pins = self.current_pins();
-            self.dim.anchor = None;
+            self.drawing.dim.anchor = None;
             let solved = solve(&mut self.work.doc, &pins) || solve(&mut self.work.doc, &Pins::default());
-            self.rules.conflict = !solved;
+            self.drawing.rules.conflict = !solved;
             if solved {
-                self.rules.failed_print = None;
+                self.drawing.rules.failed_print = None;
             } else {
-                self.rules.failed_print = Some(print);
+                self.drawing.rules.failed_print = Some(print);
                 self.work.notices.status = crate::i18n::tr("The rules can't all be met. Undo the last change, or remove a rule.").into();
             }
         }

@@ -123,8 +123,8 @@ impl App {
         }
         if self.form_buttons(ui, tr("Apply")) {
             self.apply_relief(&f);
-        } else if matches!(self.left, LeftForm::Relief(_)) {
-            self.left = LeftForm::Relief(Box::new(f));
+        } else if matches!(self.drawing.left, LeftForm::Relief(_)) {
+            self.drawing.left = LeftForm::Relief(Box::new(f));
         }
     }
 }

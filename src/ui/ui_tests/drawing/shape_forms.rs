@@ -21,13 +21,13 @@ fn clicking_a_tool_with_its_kind_of_shape_selected_edits_it() {
         click(&mut h, tool);
         {
             let a = h.state();
-            let LeftForm::Draw(f) = &a.left else { panic!("{tool}: the form is open") };
+            let LeftForm::Draw(f) = &a.drawing.left else { panic!("{tool}: the form is open") };
             assert_eq!(f.editing, Some(id), "{tool}");
             assert_eq!(f.prim().as_ref().map(|p| format!("{p:?}")), Some(format!("{prim:?}")), "{tool}: the form shows the shape");
             assert_eq!(a.work.selection.shapes, vec![id], "{tool}: it stays selected");
         }
         // A change goes to the same shape, in one step of undo.
-        if let LeftForm::Draw(f) = &mut h.state_mut().left {
+        if let LeftForm::Draw(f) = &mut h.state_mut().drawing.left {
             f.c = [6.0, 6.0];
         }
         h.run();
@@ -60,7 +60,7 @@ fn the_form_says_when_it_is_editing() {
 fn another_kind_or_several_shapes_still_make_a_new_one() {
     let (mut h, _) = job_with_shape(Prim::Circle { c: [3.0, 4.0], r: 1.5 });
     click(&mut h, "Draw rectangle");
-    let LeftForm::Draw(f) = &h.state().left else { panic!("the form is open") };
+    let LeftForm::Draw(f) = &h.state().drawing.left else { panic!("the form is open") };
     assert_eq!(f.editing, None);
     assert!(h.state().work.selection.shapes.is_empty());
     click(&mut h, "Apply");
@@ -72,7 +72,7 @@ fn another_kind_or_several_shapes_still_make_a_new_one() {
     h.state_mut().work.selection.shapes = vec![a, b];
     h.run();
     click(&mut h, "Draw circle");
-    let LeftForm::Draw(f) = &h.state().left else { panic!("the form is open") };
+    let LeftForm::Draw(f) = &h.state().drawing.left else { panic!("the form is open") };
     assert_eq!(f.editing, None, "which one would it be?");
 }
 
@@ -90,7 +90,7 @@ fn shapes_that_forgot_what_they_were_are_recognised_by_their_form() {
         h.state_mut().work.selection.shapes = vec![id];
         h.run();
         click(&mut h, tool);
-        let LeftForm::Draw(f) = &h.state().left else { panic!("{tool}: the form is open") };
+        let LeftForm::Draw(f) = &h.state().drawing.left else { panic!("{tool}: the form is open") };
         assert_eq!(f.editing, Some(id), "{tool}");
         assert!((f.c[0] - 3.0).abs() < 1e-6 && (f.c[1] - 4.0).abs() < 1e-6, "{tool}: {:?}", f.c);
         match tool {
@@ -107,7 +107,7 @@ fn a_shape_moved_keeps_its_place_in_the_form_and_a_reshaped_one_is_not_trusted()
     h.state_mut().translate_selected(1.0, 1.0);
     h.run();
     click(&mut h, "Draw circle");
-    let LeftForm::Draw(f) = &h.state().left else { panic!("the form is open") };
+    let LeftForm::Draw(f) = &h.state().drawing.left else { panic!("the form is open") };
     assert!((f.c[0] - 4.0).abs() < 1e-6 && (f.c[1] - 5.0).abs() < 1e-6, "{:?}", f.c);
 
     // A star dragged out of shape can't be rebuilt from its old numbers.
@@ -115,7 +115,7 @@ fn a_shape_moved_keeps_its_place_in_the_form_and_a_reshaped_one_is_not_trusted()
     h.state_mut().work.doc.vectors[0].paths[0].pts[0][0] += 0.7;
     h.run();
     click(&mut h, "Draw star");
-    let LeftForm::Draw(f) = &h.state().left else { panic!("the form is open") };
+    let LeftForm::Draw(f) = &h.state().drawing.left else { panic!("the form is open") };
     assert_eq!(f.editing, None);
     let _ = id;
 }
@@ -132,7 +132,7 @@ fn a_shape_is_placed_by_a_corner_from_the_selection_and_enter_draws_it() {
     h.state_mut().work.selection.shapes = vec![id];
     h.run();
     h.state_mut().start_draw(crate::project::DrawKind::Rect);
-    if let LeftForm::Draw(f) = &mut h.state_mut().left {
+    if let LeftForm::Draw(f) = &mut h.state_mut().drawing.left {
         (f.c, f.w, f.h, f.corner) = ([10.0, 10.0], 2.0, 1.0, 0.0);
     }
     h.run();
@@ -164,20 +164,20 @@ fn circles_keep_the_diameter_go_down_with_a_click_and_drag_to_whole_sizes() {
     click(&mut h, "OK");
     h.state_mut().work.doc.job.units = crate::project::Units::Mm;
     (h.state_mut().work.doc.job.width, h.state_mut().work.doc.job.height) = (200.0, 200.0);
-    h.state_mut().view2d.auto_fit = true;
-    h.state_mut().view2d.rect = egui::Rect::NOTHING;
-    h.state_mut().view2d.snap = false;
+    h.state_mut().drawing.view2d.auto_fit = true;
+    h.state_mut().drawing.view2d.rect = egui::Rect::NOTHING;
+    h.state_mut().drawing.view2d.snap = false;
     h.state_mut().start_draw(crate::project::DrawKind::Circle);
     h.run();
     h.get_by_label("Diameter").click();
     h.run();
-    h.state_mut().left = LeftForm::None;
+    h.state_mut().drawing.left = LeftForm::None;
     h.state_mut().start_draw(crate::project::DrawKind::Circle);
     h.run();
-    let LeftForm::Draw(f) = &h.state().left else { panic!("the circle form") };
+    let LeftForm::Draw(f) = &h.state().drawing.left else { panic!("the circle form") };
     assert!(f.use_dia, "the diameter is still chosen");
     // Two holes of 5 across, one click each.
-    if let LeftForm::Draw(f) = &mut h.state_mut().left {
+    if let LeftForm::Draw(f) = &mut h.state_mut().drawing.left {
         f.r = 2.5;
     }
     h.run();
@@ -207,16 +207,16 @@ fn each_shapes_form_keeps_its_last_sizes_and_choices() {
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
     h.state_mut().start_draw(crate::project::DrawKind::Rect);
-    if let LeftForm::Draw(f) = &mut h.state_mut().left {
+    if let LeftForm::Draw(f) = &mut h.state_mut().drawing.left {
         (f.w, f.h, f.corner, f.anchor) = (30.0, 12.0, 2.0, Datum::BottomLeft);
     }
     h.run();
-    h.state_mut().left = LeftForm::None;
+    h.state_mut().drawing.left = LeftForm::None;
     h.state_mut().start_draw(crate::project::DrawKind::Circle);
     h.run();
     h.state_mut().start_draw(crate::project::DrawKind::Rect);
     h.run();
-    let LeftForm::Draw(f) = &h.state().left else { panic!("the rectangle form") };
+    let LeftForm::Draw(f) = &h.state().drawing.left else { panic!("the rectangle form") };
     assert_eq!((f.w, f.h, f.corner, f.anchor), (30.0, 12.0, 2.0, Datum::BottomLeft));
     // The circle's own settings are its own.
     let circle = h.state().draw_memory.iter().find(|m| m.kind == crate::project::DrawKind::Circle).unwrap();
@@ -244,7 +244,7 @@ fn dragging_inside_a_rectangles_corner_rounds_it() {
     h.state_mut().work.selection.handles_on = Some(vec![id]);
     h.run();
     let handles = h.state().corner_handles();
-    let scale = h.state().view2d.scale;
+    let scale = h.state().drawing.view2d.scale;
     // The top right one, inwards: down and to the left.
     drag(&mut h, handles[2], handles[2] + vec2(-scale, scale));
     assert!((corner(&h) - 1.0).abs() < 0.04, "rounded by {}", corner(&h));
@@ -271,13 +271,13 @@ fn an_open_rectangle_form_follows_its_corners_being_dragged() {
     assert!(form.load_shape(&shape));
     form.editing = Some(id);
     form.formulas.insert("corner".into(), "1/4".into());
-    h.state_mut().left = LeftForm::Draw(form);
+    h.state_mut().drawing.left = LeftForm::Draw(form);
     h.run();
     let handles = h.state().corner_handles();
-    let scale = h.state().view2d.scale;
+    let scale = h.state().drawing.view2d.scale;
     drag(&mut h, handles[1], handles[1] + vec2(-0.5 * scale, -0.5 * scale));
     assert_eq!(h.state().work.doc.vectors.len(), 1, "no new shape drawn");
-    let LeftForm::Draw(f) = &h.state().left else { panic!("the form closed") };
+    let LeftForm::Draw(f) = &h.state().drawing.left else { panic!("the form closed") };
     assert!((f.corner - 0.5).abs() < 0.04, "{}", f.corner);
     assert_eq!(f.editing, Some(id));
     assert!(f.formulas.get("corner").is_none_or(|sum| sum.is_empty()), "its sum no longer holds: {:?}", f.formulas);

@@ -31,7 +31,7 @@ fn a_relief_form_goes_from_picture_to_3d_shape() {
     click(&mut h, "Apply");
     assert_eq!(h.state().work.doc.components.len(), 1);
     assert!(h.state().view3d);
-    assert!(matches!(h.state().left, LeftForm::None));
+    assert!(matches!(h.state().drawing.left, LeftForm::None));
 }
 
 #[test]
@@ -44,7 +44,7 @@ fn closing_the_relief_form_adds_nothing() {
     h.run();
     click(&mut h, "Close");
     assert!(h.state().work.doc.components.is_empty());
-    assert!(matches!(h.state().left, LeftForm::None));
+    assert!(matches!(h.state().drawing.left, LeftForm::None));
 }
 
 #[test]
@@ -275,9 +275,9 @@ fn a_vector_texture_fills_the_material_or_the_chosen_shape() {
     h.state_mut().work.selection.shapes.clear();
     h.state_mut().start_xform(crate::ui::app::Xform::WaveTexture);
     h.run();
-    let shown = h.state().wave_preview.as_ref().map_or(0, |p| p.1.len());
+    let shown = h.state().drawing.wave_preview.as_ref().map_or(0, |p| p.1.len());
     assert!(shown > 10, "the lines show before anything is made: {shown}");
-    if let crate::ui::app::LeftForm::Xform(f) = &mut h.state_mut().left {
+    if let crate::ui::app::LeftForm::Xform(f) = &mut h.state_mut().drawing.left {
         f.wave_layer = true;
         f.wave_layer_name = "Waves".into();
     }

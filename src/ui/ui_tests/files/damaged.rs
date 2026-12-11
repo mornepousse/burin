@@ -69,7 +69,7 @@ fn damaged_projects_open_or_say_why_not() {
         std::fs::write(&file, b).unwrap();
         let mut h = h.borrow_mut();
         if h.state_mut().open_path(file).is_ok() {
-            h.state_mut().view2d.auto_fit = true;
+            h.state_mut().drawing.view2d.auto_fit = true;
             h.step();
         }
     });

@@ -113,12 +113,12 @@ fn each_sheet_has_its_own_material_and_they_lie_side_by_side() {
         if h.state().work.doc.job.units == crate::project::Units::Mm { crate::project::Units::Inches } else { crate::project::Units::Mm };
     h.state_mut().work.doc.set_units(other);
     // The view takes in both sheets, the second to the right of the first.
-    let view = h.state().view2d.rect;
+    let view = h.state().drawing.view2d.rect;
     h.state_mut().fit_view(view);
     h.run();
     let (a, b) = (h.state().sheet_rect(0), h.state().sheet_rect(1));
     assert!(b.left() > a.right() && (b.bottom() - a.bottom()).abs() < 0.5, "{a:?} {b:?}");
-    let view = h.state().view2d.rect;
+    let view = h.state().drawing.view2d.rect;
     assert!(view.contains_rect(a) && view.contains_rect(b), "{view:?} {a:?} {b:?}");
     // A click on the greyed sheet works on it, where it was drawn.
     let at = b.center();

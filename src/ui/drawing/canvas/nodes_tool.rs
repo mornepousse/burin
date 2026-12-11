@@ -58,7 +58,7 @@ impl App {
                     self.pick_node(id, anchor, shift);
                 }
                 self.checkpoint();
-                self.view2d.drag = Drag::Handle { id, anchor, part };
+                self.drawing.view2d.drag = Drag::Handle { id, anchor, part };
             } else if let Some((id, k)) = self.plain_point_at(p) {
                 let shift = response.ctx.input(|i| i.modifiers.shift);
                 self.pick_node(id, k, shift);
@@ -78,7 +78,7 @@ impl App {
         }
         if let Some(p) = press {
             if self.all_pickable() && !self.plain_point_near(p) {
-                self.view2d.drag = Drag::NodeBox(p);
+                self.drawing.view2d.drag = Drag::NodeBox(p);
                 return;
             }
         }
@@ -89,7 +89,7 @@ impl App {
         if self.typed_value(&response.ctx) {
             return;
         }
-        if let (Drag::Node { id, path, index, .. }, Some(p)) = (&self.view2d.drag, pointer) {
+        if let (Drag::Node { id, path, index, .. }, Some(p)) = (&self.drawing.view2d.drag, pointer) {
             let (id, path, index) = (*id, *path, *index);
             let world = self.snapped(self.to_world(p));
             // The other points picked on the same shape move along with the one held.
@@ -108,7 +108,7 @@ impl App {
                 v.prim = Prim::Free;
             }
             if response.drag_stopped() {
-                self.view2d.drag = Drag::None;
+                self.drawing.view2d.drag = Drag::None;
             }
         }
     }
@@ -119,7 +119,7 @@ impl App {
         let on_part = pointer.and_then(|p| self.curve_part_at(p));
         if on_part.is_none() {
             if let Some(p) = pointer {
-                let reach = (8.0 / self.view2d.scale) as f64;
+                let reach = (8.0 / self.drawing.view2d.scale) as f64;
                 if self.add_node_at(self.to_world(p), reach) {
                     return true;
                 }
@@ -168,27 +168,27 @@ impl App {
     /// The drags on a curve follow the pointer: a point or a handle, the box that picks points, a
     /// stretch of line. True when one of them is under way.
     fn follow_curve_drags(&mut self, response: &egui::Response, pointer: Option<Pos2>) -> bool {
-        if let (Drag::Handle { id, anchor, part }, Some(p)) = (&self.view2d.drag, pointer) {
+        if let (Drag::Handle { id, anchor, part }, Some(p)) = (&self.drawing.view2d.drag, pointer) {
             let (id, k, part) = (*id, *anchor, *part);
             self.drag_curve_part(response, (id, k, part), p);
             if response.drag_stopped() {
-                self.view2d.drag = Drag::None;
+                self.drawing.view2d.drag = Drag::None;
             }
             return true;
         }
         // A box drawn from an empty place picks the curve points inside it (Shift adds to them).
-        if let Drag::NodeBox(start) = self.view2d.drag {
+        if let Drag::NodeBox(start) = self.drawing.view2d.drag {
             if response.drag_stopped() {
                 if let Some(end) = pointer {
                     let shift = response.ctx.input(|i| i.modifiers.shift);
                     self.pick_nodes_in(Rect::from_two_pos(start, end), shift);
                 }
-                self.view2d.drag = Drag::None;
+                self.drawing.view2d.drag = Drag::None;
             }
             return true;
         }
         // A stretch of line dragged whole; Alt bends it, Shift keeps it going straight across or up.
-        if let (Drag::Stretch { stretch, start, from }, Some(p)) = (self.view2d.drag.clone(), pointer) {
+        if let (Drag::Stretch { stretch, start, from }, Some(p)) = (self.drawing.view2d.drag.clone(), pointer) {
             let keys = response.ctx.input(|i| i.modifiers);
             let now = self.to_world(p);
             let mut d = [now[0] - start[0], now[1] - start[1]];
@@ -197,7 +197,7 @@ impl App {
             }
             self.drag_stretch(stretch, &from, d, keys.alt);
             if response.drag_stopped() {
-                self.view2d.drag = Drag::None;
+                self.drawing.view2d.drag = Drag::None;
             }
             return true;
         }
@@ -257,7 +257,7 @@ impl App {
             let from = self.chosen_vectors().find(|v| v.id == stretch.id).map(|v| (v.prim.clone(), v.paths.clone()));
             if let Some(from) = from {
                 self.checkpoint();
-                self.view2d.drag = Drag::Stretch { stretch, start: self.to_world(p), from: Box::new(from) };
+                self.drawing.view2d.drag = Drag::Stretch { stretch, start: self.to_world(p), from: Box::new(from) };
                 return true;
             }
         }
@@ -281,7 +281,7 @@ impl App {
         if let Some((_, id, path, index)) = best {
             self.checkpoint();
             let start = self.work.doc.vectors.iter().find(|v| v.id == id).map_or([0.0, 0.0], |v| v.paths[path].pts[index]);
-            self.view2d.drag = Drag::Node { id, path, index, start };
+            self.drawing.view2d.drag = Drag::Node { id, path, index, start };
         }
     }
 }

@@ -33,19 +33,19 @@ impl App {
     fn after_job_history(&mut self, was: &Job) {
         let j = &self.work.doc.job;
         if (was.width, was.height, was.thickness, was.units) != (j.width, j.height, j.thickness, j.units) {
-            self.view2d.auto_fit = true;
-            self.view2d.rect = egui::Rect::NOTHING;
+            self.drawing.view2d.auto_fit = true;
+            self.drawing.view2d.rect = egui::Rect::NOTHING;
             self.carve.sim = None;
             self.bump_surface();
         }
     }
 
     fn after_history(&mut self) {
-        self.rules.selected = None;
-        self.rules.hover = None;
-        self.rules.note = None;
-        self.envelope = None;
-        self.pictures.trace_preview = Arc::new(Vec::new());
+        self.drawing.rules.selected = None;
+        self.drawing.rules.hover = None;
+        self.drawing.rules.note = None;
+        self.drawing.envelope = None;
+        self.drawing.pictures.trace_preview = Arc::new(Vec::new());
         let ids: Vec<u64> = self.work.doc.vectors.iter().map(|v| v.id).collect();
         self.work.selection.shapes.retain(|s| ids.contains(s));
         self.import_notice.follow(&self.work.doc.import_sizes);

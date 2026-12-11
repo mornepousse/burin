@@ -28,7 +28,7 @@ pub(super) fn nestshape(app: &mut App) {
     }
     app.work.selection.shapes = ids;
     app.start_xform(app::Xform::Nest);
-    if let LeftForm::Xform(f) = &mut app.left {
+    if let LeftForm::Xform(f) = &mut app.drawing.left {
         f.by_shape = true;
         f.nest_turn = true;
         f.nest_mirror = true;
@@ -38,7 +38,7 @@ pub(super) fn nestshape(app: &mut App) {
 
 pub(super) fn nestfill(app: &mut App) {
     app.new_file();
-    app.left = LeftForm::None;
+    app.drawing.left = LeftForm::None;
     let frame = vec![geom::Path::closed(geom::rect([3.0, 6.5], 4.5, 4.5, 0.3)), geom::Path::closed(geom::circle([3.0, 6.5], 1.4))];
     let mut ids = vec![app.work.doc.add_vector(frame, Prim::Free)];
     ids.push(app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([8.0, 2.0], 0.6))], Prim::Free));
@@ -66,7 +66,7 @@ pub(super) fn nestoutline(app: &mut App) {
     ids.push(app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 4.0], 3.6))], Prim::Free));
     app.work.selection.shapes = ids;
     app.start_xform(app::Xform::Nest);
-    if let LeftForm::Xform(f) = &mut app.left {
+    if let LeftForm::Xform(f) = &mut app.drawing.left {
         f.into_boundary = true;
     }
     app.apply_xform();
@@ -88,7 +88,7 @@ pub(super) fn partinpart(app: &mut App) {
     }
     app.work.selection.shapes = ids;
     app.start_xform(app::Xform::Nest);
-    if let LeftForm::Xform(f) = &mut app.left {
+    if let LeftForm::Xform(f) = &mut app.drawing.left {
         f.part_in_part = true;
     }
     app.apply_xform();
@@ -103,7 +103,7 @@ pub(super) fn nestturn(app: &mut App) {
         .collect();
     app.work.selection.shapes = ids;
     app.start_xform(app::Xform::Nest);
-    if let LeftForm::Xform(f) = &mut app.left {
+    if let LeftForm::Xform(f) = &mut app.drawing.left {
         f.nest_turn = true;
     }
     app.apply_xform();
@@ -111,7 +111,7 @@ pub(super) fn nestturn(app: &mut App) {
 
 pub(super) fn nestsheets(app: &mut App) {
     app.new_file();
-    app.left = LeftForm::None;
+    app.drawing.left = LeftForm::None;
     // Twelve 3 inch squares nested on a 10 inch sheet: the ones that don't fit go on sheet 2.
     let mut ids = Vec::new();
     for k in 0..12 {
@@ -121,14 +121,14 @@ pub(super) fn nestsheets(app: &mut App) {
     app.work.selection.shapes = ids;
     app.start_xform(app::Xform::Nest);
     app.apply_xform();
-    app.left = LeftForm::None;
+    app.drawing.left = LeftForm::None;
     app.show_sheet(1);
     app.left_tab = app::LeftTab::Layers;
 }
 
 pub(super) fn sheets(app: &mut App) {
     app.new_file();
-    app.left = LeftForm::None;
+    app.drawing.left = LeftForm::None;
     // Two sheets: a circle on the first, a row of squares on the second, which shows.
     let unit = if app.work.doc.job.units == crate::project::Units::Mm { 25.4 } else { 1.0 };
     let (c, r) = ([8.0 * unit, 6.0 * unit], 3.0 * unit);
@@ -152,7 +152,7 @@ pub(super) fn sheets(app: &mut App) {
 /// A piece with one of its shapes selected, on a layer with a long name.
 pub(super) fn piece(app: &mut App) {
     app.new_file();
-    app.left = LeftForm::None;
+    app.drawing.left = LeftForm::None;
     app.screen = app::Screen::Work;
     app.work.doc.layers[0].name = "vue_du_solide_percages_et_decoupe".into();
     let plate = app.work.doc.add_vector(

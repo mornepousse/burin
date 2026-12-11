@@ -26,7 +26,7 @@ impl App {
             let piece_mate = !chosen && in_selected_piece.contains(&v.id);
             let colour = self.work.doc.layers.get(v.layer).map_or([24, 26, 30], |l| l.color);
             // Lines under rules show how settled they are: blue can still move, red disagrees.
-            let colour = match (self.rules.conflict, self.rules.defined.get(&v.id)) {
+            let colour = match (self.drawing.rules.conflict, self.drawing.rules.defined.get(&v.id)) {
                 (true, Some(_)) => [200, 50, 40],
                 (_, Some(false)) => [28, 92, 196],
                 _ => colour,
@@ -119,7 +119,7 @@ impl App {
 
     /// What the vector validator found.
     pub(super) fn paint_issues(&self, painter: &egui::Painter) {
-        for issue in &self.issues {
+        for issue in &self.drawing.issues {
             let colour = match issue.kind {
                 crate::project::shapes::IssueKind::ZeroLength => theme::RAPID,
                 crate::project::shapes::IssueKind::Overlap => theme::WARNING,

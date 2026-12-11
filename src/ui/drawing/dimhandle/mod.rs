@@ -17,12 +17,12 @@ impl App {
     /// The dimension whose handles show: the only shape chosen.
     fn chosen_dimension(&self) -> Option<(u64, &Mark, Span)> {
         let [only] = self.work.selection.shapes.as_slice() else { return None };
-        let ready = match &self.left {
+        let ready = match &self.drawing.left {
             LeftForm::None => self.work.selection.handles_on.as_deref() != Some(self.work.selection.shapes.as_slice()),
             LeftForm::Xform(f) => f.kind == Xform::Dimension,
             _ => false,
         };
-        if self.tool != Tool2::Select || !ready {
+        if self.drawing.tool != Tool2::Select || !ready {
             return None;
         }
         let v = self.work.doc.vectors.iter().find(|v| v.id == *only)?;
@@ -35,7 +35,7 @@ impl App {
         let Some((id, _, span)) = self.chosen_dimension() else { return Vec::new() };
         let (p, q) = span.line();
         let mut out = Vec::new();
-        if matches!(self.left, LeftForm::None) {
+        if matches!(self.drawing.left, LeftForm::None) {
             out.push((Grip::From, self.to_screen(span.a)));
             out.push((Grip::To, self.to_screen(span.b)));
         }
@@ -57,20 +57,20 @@ impl App {
         if let Some((at, grip)) = press.and_then(|p| Some((p, under(self, p)?))) {
             if let Some((id, mark, span)) = self.chosen_dimension() {
                 let pull = Pull { id, grip, start: self.to_world(at), span, place: mark.place, changed: false };
-                self.view2d.drag = Drag::Dimension(Box::new(pull));
+                self.drawing.view2d.drag = Drag::Dimension(Box::new(pull));
             }
         }
-        let Drag::Dimension(pull) = &self.view2d.drag else { return false };
+        let Drag::Dimension(pull) = &self.drawing.view2d.drag else { return false };
         let pull = Pull::clone(pull);
         if let Some(p) = pointer {
             let raw = self.to_world(p);
             let to = if pull.grip == Grip::Text { raw } else { self.snapped(raw) };
             if self.pull_dimension(&pull, to) && !pull.changed {
-                self.view2d.drag = Drag::Dimension(Box::new(Pull { changed: true, ..pull }));
+                self.drawing.view2d.drag = Drag::Dimension(Box::new(Pull { changed: true, ..pull }));
             }
         }
         if response.drag_stopped() {
-            self.view2d.drag = Drag::None;
+            self.drawing.view2d.drag = Drag::None;
         }
         true
     }

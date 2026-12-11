@@ -115,7 +115,7 @@ impl App {
     /// The parts of the lines the picked points mark: each run of three neighbours or more; or
     /// else what is between the picked points of a line, the short way on a loop.
     pub(crate) fn picked_parts(&self) -> Vec<Part> {
-        if self.tool != Tool2::Nodes {
+        if self.drawing.tool != Tool2::Nodes {
             return Vec::new();
         }
         let picked = self.live_picked_nodes();

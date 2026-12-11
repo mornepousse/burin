@@ -236,7 +236,7 @@ fn the_drawing_is_worked_on_in_the_3d_view() {
     let (now, _) = box_of(&h, id);
     assert!((now[0] - lo[0] - 2.0).abs() < 0.15 && (now[1] - lo[1] - 3.0).abs() < 0.15, "{now:?}");
     assert_eq!(h.state().cam.yaw, yaw, "the view stays");
-    assert!(h.state().view2d.lens.is_none());
+    assert!(h.state().drawing.view2d.lens.is_none());
 }
 
 #[test]

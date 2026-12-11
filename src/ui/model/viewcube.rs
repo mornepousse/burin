@@ -147,10 +147,10 @@ impl App {
         crate::ui::bold(ui, tr("Everywhere"));
         row(ui, Icon::ShowVectors, tr("Shapes"), &mut shown.vectors);
         row(ui, Icon::ShowPaths, tr("Toolpaths"), &mut shown.toolpaths);
-        row(ui, Icon::Grid, tr("Grid"), &mut self.view2d.grid);
+        row(ui, Icon::Grid, tr("Grid"), &mut self.drawing.view2d.grid);
         row(ui, Icon::ReliefPicture, tr("Pictures"), &mut shown.pictures);
         row(ui, Icon::Move, tr("Guides"), &mut shown.guides);
-        row(ui, Icon::Dimension, tr("Dimensions and rules"), &mut self.rules.shown);
+        row(ui, Icon::Dimension, tr("Dimensions and rules"), &mut self.drawing.rules.shown);
         row(ui, Icon::SnapObjects, tr("Outlines of the 3D shapes"), &mut shown.model2d);
         ui.separator();
         crate::ui::bold(ui, tr("3D View"));

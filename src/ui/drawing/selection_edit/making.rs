@@ -7,7 +7,7 @@ use crate::ui::app::*;
 
 impl App {
     pub(crate) fn apply_draw(&mut self) {
-        let LeftForm::Draw(form) = &self.left else { return };
+        let LeftForm::Draw(form) = &self.drawing.left else { return };
         let form = form.clone();
         if matches!(form.kind, DrawKind::Polyline | DrawKind::Curve) {
             self.finish_line(false);
@@ -42,7 +42,7 @@ impl App {
         if form.kind == DrawKind::Code {
             self.codes.note_used(form.code.kind);
         }
-        if let (LeftForm::Draw(f), Some(v)) = (&mut self.left, self.work.doc.vectors.iter().find(|v| v.id == id)) {
+        if let (LeftForm::Draw(f), Some(v)) = (&mut self.drawing.left, self.work.doc.vectors.iter().find(|v| v.id == id)) {
             (f.editing, f.loaded) = (Some(id), Box::new(v.prim.clone()));
         }
         if existing.is_none() {
@@ -55,7 +55,7 @@ impl App {
         }
         let now = self.work.doc.vectors.iter().find(|v| v.id == id).cloned();
         if let Some(v) = now.filter(|v| ruled && v.paths != paths) {
-            if let LeftForm::Draw(f) = &mut self.left {
+            if let LeftForm::Draw(f) = &mut self.drawing.left {
                 f.load_shape(&v);
             }
             self.work.notices.status =
@@ -65,12 +65,12 @@ impl App {
 
     /// Turns the clicked points of the line tools into a shape.
     pub(crate) fn finish_line(&mut self, close: bool) {
-        let LeftForm::Draw(form) = &mut self.left else { return };
+        let LeftForm::Draw(form) = &mut self.drawing.left else { return };
         let pts = std::mem::take(&mut form.points);
         let curve = form.kind == DrawKind::Curve;
         let bent = self.bent_line(&pts).filter(|_| !curve);
-        self.line_tool.bends.clear();
-        self.line_tool.pulling = false;
+        self.drawing.line_tool.bends.clear();
+        self.drawing.line_tool.pulling = false;
         if pts.len() < 2 {
             return;
         }

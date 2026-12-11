@@ -38,7 +38,7 @@ impl App {
         let name = path.file_name().map_or_else(String::new, |n| n.to_string_lossy().to_string());
         use_added_fonts();
         let family = fonts::add_font(&name, bytes)?;
-        if let LeftForm::Draw(f) = &mut self.left {
+        if let LeftForm::Draw(f) = &mut self.drawing.left {
             f.text_style.font = family.clone();
         }
         self.work.notices.status = tf!("The font {} is in the list of fonts.", family);

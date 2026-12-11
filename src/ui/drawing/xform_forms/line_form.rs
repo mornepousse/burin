@@ -30,13 +30,13 @@ impl App {
             ui.separator();
             line_form_help(ui, f.kind, icon);
         });
-        if matches!(self.left, LeftForm::Draw(_)) {
-            self.left = LeftForm::Draw(f);
+        if matches!(self.drawing.left, LeftForm::Draw(_)) {
+            self.drawing.left = LeftForm::Draw(f);
         }
         ui.horizontal(|ui| {
             ui.add_space((ui.available_width() - 80.0).max(0.0));
             if wide(ui, crate::i18n::tr("Close"), 74.0).clicked() {
-                self.left = LeftForm::None;
+                self.drawing.left = LeftForm::None;
             }
         });
     }
@@ -51,7 +51,7 @@ impl App {
                 f.points.pop();
             }
             if ui.add_enabled(f.points.len() >= 2, egui::Button::new(crate::i18n::tr("Finish")).min_size(vec2(56.0, 20.0))).clicked() {
-                self.left = LeftForm::Draw(f.clone());
+                self.drawing.left = LeftForm::Draw(f.clone());
                 self.finish_line(false);
                 f.points.clear();
             }
@@ -61,7 +61,7 @@ impl App {
     /// Where the pointer is on the sheet, and how far and which way from the last point.
     fn cursor_position_lines(&self, ui: &mut Ui, f: &DrawForm) {
         icon_caps(ui, Icon::Select, crate::i18n::tr("Cursor Position"));
-        if let Some(c) = self.view2d.cursor {
+        if let Some(c) = self.drawing.view2d.cursor {
             let from = f.points.last().copied().unwrap_or([0.0, 0.0]);
             let (dx, dy) = (c[0] - from[0], c[1] - from[1]);
             let zero = self.work.doc.job.origin();

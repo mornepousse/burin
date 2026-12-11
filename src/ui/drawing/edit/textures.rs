@@ -28,20 +28,20 @@ impl App {
 
     /// The lines the form would make now, worked out again only when something changed.
     pub(crate) fn wave_preview_lines(&mut self) -> Vec<Path> {
-        let LeftForm::Xform(f) = &self.left else { return Vec::new() };
+        let LeftForm::Xform(f) = &self.drawing.left else { return Vec::new() };
         if f.kind != Xform::WaveTexture {
             return Vec::new();
         }
         let area = self.wave_area();
         let key =
             format!("{:?}|{:?}", Self::wave_settings(f), area.iter().map(|p| (p.pts.len(), p.pts.first().copied())).collect::<Vec<_>>());
-        if let Some((k, lines)) = &self.wave_preview {
+        if let Some((k, lines)) = &self.drawing.wave_preview {
             if *k == key {
                 return lines.clone();
             }
         }
         let lines = crate::project::shapes::wave_texture::lines(&area, Self::wave_settings(f));
-        self.wave_preview = Some((key, lines.clone()));
+        self.drawing.wave_preview = Some((key, lines.clone()));
         lines
     }
 

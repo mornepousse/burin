@@ -34,11 +34,11 @@ impl App {
         let width = jw.min(jh / ratio);
         let at = [(jw - width) / 2.0, (jh - width * ratio) / 2.0];
         self.checkpoint();
-        self.pictures.missing.remove(&file);
-        self.pictures.textures.remove(&file);
-        self.pictures.pixels.insert(file.clone(), img);
+        self.drawing.pictures.missing.remove(&file);
+        self.drawing.pictures.textures.remove(&file);
+        self.drawing.pictures.pixels.insert(file.clone(), img);
         self.work.doc.bitmaps.push(BitmapRef { name, file, at, width, fade: DEFAULT_FADE, visible: true, angle: 0.0, data: None });
-        self.pictures.active = self.work.doc.bitmaps.len() - 1;
+        self.drawing.pictures.active = self.work.doc.bitmaps.len() - 1;
         self.view3d = false;
     }
 
@@ -54,8 +54,8 @@ impl App {
         }
         let stamp = bytes.iter().fold(0xcbf29ce484222325u64, |h, b| (h ^ *b as u64).wrapping_mul(0x100000001b3));
         let file = format!("{name}#{stamp:016x}");
-        self.pictures.missing.remove(&file);
-        self.pictures.pixels.insert(file.clone(), img);
+        self.drawing.pictures.missing.remove(&file);
+        self.drawing.pictures.pixels.insert(file.clone(), img);
         self.work.doc.bitmaps.push(BitmapRef {
             name: name.to_string(),
             file,
@@ -123,23 +123,23 @@ impl App {
     /// Pixels for a placed picture, read again from its file after a project is opened.
     pub(crate) fn bitmap_image(&mut self, index: usize) -> Option<Image> {
         let (file, own) = self.work.doc.bitmaps.get(index).map(|b| (b.file.clone(), b.data.clone()))?;
-        if !self.pictures.pixels.contains_key(&file) {
+        if !self.drawing.pictures.pixels.contains_key(&file) {
             // Looked for once: the drawing is repainted far too often to search each time.
-            if self.pictures.missing.contains(&file) {
+            if self.drawing.pictures.missing.contains(&file) {
                 return None;
             }
             let read = own.map_or_else(|| Image::load(FilePath::new(&file)), |bytes| Image::decode(&bytes));
             match read {
                 Ok(img) => {
-                    self.pictures.pixels.insert(file.clone(), img);
+                    self.drawing.pictures.pixels.insert(file.clone(), img);
                 }
                 Err(_) => {
                     self.work.notices.status = tf!("The picture {file} can't be found.");
-                    self.pictures.missing.insert(file);
+                    self.drawing.pictures.missing.insert(file);
                     return None;
                 }
             }
         }
-        self.pictures.pixels.get(&file).cloned()
+        self.drawing.pictures.pixels.get(&file).cloned()
     }
 }

@@ -17,7 +17,7 @@ fn drawn(app: &mut App, kind: CodeKind, text: &str) {
 
 pub(in crate::ui::states) fn code(app: &mut App) {
     drawn(app, CodeKind::Qr, "https://example.org/A-0007");
-    if let LeftForm::Draw(f) = &mut app.left {
+    if let LeftForm::Draw(f) = &mut app.drawing.left {
         f.code_tool = Some(3.175);
     }
 }
@@ -39,7 +39,7 @@ pub(in crate::ui::states) fn code_wrong(app: &mut App) {
 
 pub(in crate::ui::states) fn code_contact(app: &mut App) {
     code_narrow(app);
-    if let LeftForm::Draw(f) = &app.left {
+    if let LeftForm::Draw(f) = &app.drawing.left {
         app.codes.fill_in_contact(&f.code.text, "Anne", "Martin", "+33 6 12 34 56 78");
     }
 }
@@ -60,7 +60,7 @@ pub(in crate::ui::states) fn code_remarks(app: &mut App) {
     app.map_selected(|p| [400.0 - p[0], p[1]]);
     app.start_draw(DrawKind::Code);
     app.side_panels.choose(PanelSide::Left, 240.0);
-    if let LeftForm::Draw(f) = &mut app.left {
+    if let LeftForm::Draw(f) = &mut app.drawing.left {
         f.code_tool = Some(6.0);
     }
 }
@@ -68,7 +68,7 @@ pub(in crate::ui::states) fn code_remarks(app: &mut App) {
 /// Copies to number, each with its code.
 pub(in crate::ui::states) fn code_copies(app: &mut App) {
     drawn(app, CodeKind::Qr, "https://example.org/{a:4}");
-    app.left = LeftForm::None;
+    app.drawing.left = LeftForm::None;
     // A document without a variable yet takes this one.
     let _ = app.set_variables(vec![crate::formula::Variable { name: "a".into(), value: 1.0 }]);
     app.open_var_copy();

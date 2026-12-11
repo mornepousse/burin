@@ -43,7 +43,7 @@ fn ruled_plate(a: &mut App) -> (u64, u64) {
     assert!(a.add_constraint(Kind::Fixed, vec![Elem::Node { v: plate, path: 0, node: 0 }]));
     assert!(a.make_dimension(&[Elem::Seg { v: plate, path: 0, seg: 0 }], DimMode::Smart));
     assert!(a.make_dimension(&[Elem::Seg { v: plate, path: 0, seg: 1 }], DimMode::Smart));
-    a.dim.edit = None;
+    a.drawing.dim.edit = None;
     a.work.selection.shapes.clear();
     (plate, cutter)
 }

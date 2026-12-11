@@ -38,7 +38,7 @@ fn a_depth_typed_as_a_sum_follows_the_document_variables() {
 fn grid_copies_go_the_way_asked() {
     let mut h = job_with_square([5.0, 5.0]);
     h.state_mut().start_xform(Xform::BlockCopy);
-    if let LeftForm::Xform(f) = &mut h.state_mut().left {
+    if let LeftForm::Xform(f) = &mut h.state_mut().drawing.left {
         (f.rows, f.cols, f.dx, f.dy, f.use_offset, f.copy_left, f.copy_down) = (2, 2, 1.0, 1.0, false, true, true);
     }
     h.run();
@@ -120,7 +120,7 @@ fn changing_a_variable_redraws_what_uses_it() {
     f.formulas.insert("w".into(), "{len}".into());
     f.formulas.insert("h".into(), "{len}/2".into());
     f.formulas.insert("x".into(), "1".into());
-    h.state_mut().left = LeftForm::Draw(f);
+    h.state_mut().drawing.left = LeftForm::Draw(f);
     h.state_mut().apply_draw();
     let rect = h.state().work.doc.vectors[0].id;
     // A toolpath cuts it.
@@ -147,7 +147,7 @@ fn changing_a_variable_redraws_what_uses_it() {
     let line = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[2.0, 8.0], [6.0, 8.0]])], Prim::Free);
     assert!(h.state_mut().make_dimension(&[Elem::Seg { v: line, path: 0, seg: 0 }], DimMode::Smart));
     h.run();
-    h.state_mut().dim.text = "{len}*2".into();
+    h.state_mut().drawing.dim.text = "{len}*2".into();
     h.run();
     click(&mut h, "Set Value");
     assert_eq!(h.state().work.doc.constraints[0].formula, "{len}*2");
@@ -168,7 +168,7 @@ fn changing_a_variable_redraws_what_uses_it() {
     // Opened again, the form shows the sums.
     h.state_mut().work.selection.shapes = vec![rect];
     h.state_mut().start_draw(crate::project::DrawKind::Rect);
-    match &h.state().left {
+    match &h.state().drawing.left {
         LeftForm::Draw(f) => assert_eq!(f.formulas.get("w").map(String::as_str), Some("{len}")),
         _ => panic!("the rectangle's form"),
     }
@@ -193,7 +193,7 @@ fn copies_with_variables_follow_a_dimension_typed_with_a_variable() {
     // Its diameter dimensioned as {d}: the variable is made with the diameter it has (10).
     assert!(h.state_mut().make_dimension(&[Elem::Round { v: round }], DimMode::Smart));
     h.run();
-    h.state_mut().dim.text = "{d}".into();
+    h.state_mut().drawing.dim.text = "{d}".into();
     h.run();
     click(&mut h, "Set Value");
     assert_eq!(h.state().work.doc.variables.iter().find(|v| v.name == "d").map(|v| v.value), Some(10.0));

@@ -13,7 +13,7 @@ impl App {
         let before = self.work.doc.vectors.clone();
         let result = edit(self);
         if let Some(dropped) = follow_edit(&mut self.work.doc, &before) {
-            self.rules.failed_print = None;
+            self.drawing.rules.failed_print = None;
             if dropped > 0 {
                 self.work.notices.status = tn!(
                     dropped,
@@ -28,7 +28,7 @@ impl App {
     /// Ties the ends a trim just made to the lines that cut them, so the outline stays closed
     /// when the rules change later. A drawing with no rules on these shapes stays without any.
     pub(in crate::ui::drawing) fn attach_trim_ends(&mut self) {
-        crate::project::constraints::attach_trim_ends(&mut self.work.doc, std::mem::take(&mut self.trim_ends));
-        self.rules.failed_print = None;
+        crate::project::constraints::attach_trim_ends(&mut self.work.doc, std::mem::take(&mut self.drawing.trim_ends));
+        self.drawing.rules.failed_print = None;
     }
 }

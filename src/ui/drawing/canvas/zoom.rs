@@ -7,10 +7,13 @@ use egui::{pos2, vec2, Pos2, Rect};
 
 impl App {
     pub(crate) fn to_screen(&self, p: P) -> Pos2 {
-        if let Some(lens) = &self.view2d.lens {
+        if let Some(lens) = &self.drawing.view2d.lens {
             return lens.project(p[0] as f32, p[1] as f32, 0.0);
         }
-        pos2(self.view2d.origin.x + p[0] as f32 * self.view2d.scale, self.view2d.origin.y - p[1] as f32 * self.view2d.scale)
+        pos2(
+            self.drawing.view2d.origin.x + p[0] as f32 * self.drawing.view2d.scale,
+            self.drawing.view2d.origin.y - p[1] as f32 * self.drawing.view2d.scale,
+        )
     }
 
     /// A path's points on the screen, less those that fall on the same spot as the one before.
@@ -27,10 +30,13 @@ impl App {
     }
 
     pub(in crate::ui::drawing) fn to_world(&self, p: Pos2) -> P {
-        if let Some(lens) = &self.view2d.lens {
+        if let Some(lens) = &self.drawing.view2d.lens {
             return lens.unproject(p);
         }
-        [((p.x - self.view2d.origin.x) / self.view2d.scale) as f64, ((self.view2d.origin.y - p.y) / self.view2d.scale) as f64]
+        [
+            ((p.x - self.drawing.view2d.origin.x) / self.drawing.view2d.scale) as f64,
+            ((self.drawing.view2d.origin.y - p.y) / self.drawing.view2d.scale) as f64,
+        ]
     }
 
     /// Fits the whole sheet in `rect`, with the same small margin as the pictures.
@@ -43,10 +49,12 @@ impl App {
             if let Some((lo, hi)) = geom::bbox(self.work.doc.vectors.iter().flat_map(|v| v.paths.iter())) {
                 let (lo, hi) = ([lo[0].min(0.0), lo[1].min(0.0)], [hi[0].max(w as f64), hi[1].max(h as f64)]);
                 let (dw, dh) = ((hi[0] - lo[0]) as f32, (hi[1] - lo[1]) as f32);
-                self.view2d.scale = (rect.width() * 0.953 / dw).min(rect.height() * 0.953 / dh);
+                self.drawing.view2d.scale = (rect.width() * 0.953 / dw).min(rect.height() * 0.953 / dh);
                 let c = rect.center();
-                self.view2d.origin =
-                    pos2(c.x - (lo[0] as f32 + dw / 2.0) * self.view2d.scale, c.y + (lo[1] as f32 + dh / 2.0) * self.view2d.scale);
+                self.drawing.view2d.origin = pos2(
+                    c.x - (lo[0] as f32 + dw / 2.0) * self.drawing.view2d.scale,
+                    c.y + (lo[1] as f32 + dh / 2.0) * self.drawing.view2d.scale,
+                );
                 return;
             }
         }
@@ -60,12 +68,12 @@ impl App {
         } else {
             (0.0, w, h)
         };
-        self.view2d.scale = (rect.width() * 0.953 / w).min(rect.height() * 0.953 / h);
-        if !self.view2d.scale.is_finite() || self.view2d.scale <= 0.0 {
-            self.view2d.scale = 1.0;
+        self.drawing.view2d.scale = (rect.width() * 0.953 / w).min(rect.height() * 0.953 / h);
+        if !self.drawing.view2d.scale.is_finite() || self.drawing.view2d.scale <= 0.0 {
+            self.drawing.view2d.scale = 1.0;
         }
         let c = rect.center();
-        self.view2d.origin = pos2(c.x - (left + w / 2.0) * self.view2d.scale, c.y + h * self.view2d.scale / 2.0);
+        self.drawing.view2d.origin = pos2(c.x - (left + w / 2.0) * self.drawing.view2d.scale, c.y + h * self.drawing.view2d.scale / 2.0);
     }
 
     /// The furthest out the view zooms: a tenth of the size that fits the whole sheet (or the
@@ -75,16 +83,20 @@ impl App {
     #[allow(clippy::manual_clamp)]
     fn least_scale(&self) -> f32 {
         let (w, h) = (self.work.doc.job.width.max(1.0) as f32, self.work.doc.job.height.max(1.0) as f32);
-        let r = if self.view2d.rect.is_positive() { self.view2d.rect } else { Rect::from_min_size(Pos2::ZERO, vec2(400.0, 300.0)) };
+        let r = if self.drawing.view2d.rect.is_positive() {
+            self.drawing.view2d.rect
+        } else {
+            Rect::from_min_size(Pos2::ZERO, vec2(400.0, 300.0))
+        };
         let fits = (r.width() / w).min(r.height() / h);
         (fits / 10.0).min(0.2).max(1e-4)
     }
 
     pub(super) fn zoom_about(&mut self, at: Pos2, factor: f32) {
         let world = self.to_world(at);
-        self.view2d.scale = (self.view2d.scale * factor).clamp(self.least_scale(), 100_000.0);
+        self.drawing.view2d.scale = (self.drawing.view2d.scale * factor).clamp(self.least_scale(), 100_000.0);
         let now = self.to_screen(world);
-        self.view2d.origin += at - now;
+        self.drawing.view2d.origin += at - now;
     }
 
     pub(crate) fn fit_selection(&mut self, rect: Rect) {
@@ -93,18 +105,20 @@ impl App {
             return;
         };
         let (w, h) = (((hi[0] - lo[0]) as f32).max(0.01), ((hi[1] - lo[1]) as f32).max(0.01));
-        self.view2d.scale = (rect.width() * 0.7 / w).min(rect.height() * 0.7 / h);
+        self.drawing.view2d.scale = (rect.width() * 0.7 / w).min(rect.height() * 0.7 / h);
         let c = rect.center();
-        self.view2d.origin =
-            pos2(c.x - ((lo[0] + hi[0]) / 2.0) as f32 * self.view2d.scale, c.y + ((lo[1] + hi[1]) / 2.0) as f32 * self.view2d.scale);
-        self.view2d.auto_fit = false;
+        self.drawing.view2d.origin = pos2(
+            c.x - ((lo[0] + hi[0]) / 2.0) as f32 * self.drawing.view2d.scale,
+            c.y + ((lo[1] + hi[1]) / 2.0) as f32 * self.drawing.view2d.scale,
+        );
+        self.drawing.view2d.auto_fit = false;
     }
 
     pub(super) fn zoom_with_wheel(&mut self, hover: Option<Pos2>, scroll: f32) {
         if let Some(p) = hover {
-            if scroll != 0.0 && self.view2d.lens.is_none() {
+            if scroll != 0.0 && self.drawing.view2d.lens.is_none() {
                 self.zoom_about(p, (scroll * 0.002).exp());
-                self.view2d.auto_fit = false;
+                self.drawing.view2d.auto_fit = false;
             }
         }
     }
@@ -113,11 +127,11 @@ impl App {
     pub(super) fn pan_with_drag(&mut self, response: &egui::Response) -> bool {
         if response.dragged_by(egui::PointerButton::Middle)
             || response.dragged_by(egui::PointerButton::Secondary)
-            || (self.tool == Tool2::Pan && response.dragged_by(egui::PointerButton::Primary))
+            || (self.drawing.tool == Tool2::Pan && response.dragged_by(egui::PointerButton::Primary))
         {
-            if self.view2d.lens.is_none() {
-                self.view2d.origin += response.drag_delta();
-                self.view2d.auto_fit = false;
+            if self.drawing.view2d.lens.is_none() {
+                self.drawing.view2d.origin += response.drag_delta();
+                self.drawing.view2d.auto_fit = false;
             }
             return true;
         }
@@ -126,22 +140,22 @@ impl App {
 
     pub(super) fn handle_zoom_box(&mut self, response: &egui::Response, pointer: Option<Pos2>, press: Option<Pos2>, rect: Rect) {
         if let Some(p) = press {
-            self.view2d.drag = Drag::Zoom(p);
+            self.drawing.view2d.drag = Drag::Zoom(p);
         }
         if response.drag_stopped() {
-            if let (Drag::Zoom(start), Some(p)) = (&self.view2d.drag, pointer) {
+            if let (Drag::Zoom(start), Some(p)) = (&self.drawing.view2d.drag, pointer) {
                 let bounds = Rect::from_two_pos(*start, p);
                 if bounds.width() > 4.0 && bounds.height() > 4.0 {
                     let factor = (rect.width() / bounds.width()).min(rect.height() / bounds.height());
                     let world = self.to_world(bounds.center());
-                    self.view2d.scale = (self.view2d.scale * factor).clamp(self.least_scale(), 100_000.0);
+                    self.drawing.view2d.scale = (self.drawing.view2d.scale * factor).clamp(self.least_scale(), 100_000.0);
                     let now = self.to_screen(world);
-                    self.view2d.origin += rect.center() - now;
-                    self.view2d.auto_fit = false;
+                    self.drawing.view2d.origin += rect.center() - now;
+                    self.drawing.view2d.auto_fit = false;
                 }
             }
-            self.view2d.drag = Drag::None;
-            self.tool = Tool2::Select;
+            self.drawing.view2d.drag = Drag::None;
+            self.drawing.tool = Tool2::Select;
         }
     }
 }

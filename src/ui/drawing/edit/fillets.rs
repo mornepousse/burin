@@ -9,7 +9,7 @@ impl App {
     /// Rounds the sharp corner nearest to `at`, within `reach`.
     pub(crate) fn fillet_at(&mut self, at: P, reach: f64, radius: f64, kind: FilletKind) -> bool {
         let done = self.keep_rules(|a| a.fillet_inner(at, reach, radius, kind));
-        if let Some((id, start, end)) = self.rules.new_fillet.take() {
+        if let Some((id, start, end)) = self.drawing.rules.new_fillet.take() {
             hold_fillet(&mut self.work.doc, id, start, end);
         }
         done
@@ -27,7 +27,7 @@ impl App {
         let (start, end) = (plan.start, plan.end);
         let id = plan.apply(&mut self.work.doc.vectors, &mut self.work.doc.fillets, kind, radius);
         if kind == FilletKind::Normal {
-            self.rules.new_fillet = Some((id, start, end));
+            self.drawing.rules.new_fillet = Some((id, start, end));
         }
         true
     }

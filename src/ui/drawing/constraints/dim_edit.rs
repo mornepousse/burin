@@ -26,7 +26,7 @@ impl App {
     /// Remembers which end of a dimension stays put when its value changes.
     /// The last thing picked for a rule stays put; the others move to meet it.
     fn anchor_dimension(&mut self, i: usize) {
-        self.dim.anchor = self.work.doc.constraints.get(i).and_then(|c| c.items.last().copied());
+        self.drawing.dim.anchor = self.work.doc.constraints.get(i).and_then(|c| c.items.last().copied());
     }
 
     /// Adds the dimension that suits what was clicked, then asks for its value.
@@ -42,7 +42,7 @@ impl App {
         }
         let i = self.work.doc.constraints.len() - 1;
         self.open_dimension(i);
-        self.dim.just_made = true;
+        self.drawing.dim.just_made = true;
         true
     }
 
@@ -72,13 +72,13 @@ impl App {
 
     /// Starts typing a new value for a dimension.
     pub(crate) fn open_dimension(&mut self, i: usize) {
-        self.dim.just_made = false;
+        self.drawing.dim.just_made = false;
         if let Some(c) = self.work.doc.constraints.get(i) {
-            self.dim.edit = Some(i);
+            self.drawing.dim.edit = Some(i);
             let shown = c.shown_value(&self.work.doc);
-            self.dim.text =
+            self.drawing.dim.text =
                 if c.formula.is_empty() { crate::cam::toolpath::trim((shown * 10_000.0).round() / 10_000.0) } else { c.formula.clone() };
-            self.dim.focus = true;
+            self.drawing.dim.focus = true;
         }
     }
 
@@ -101,9 +101,9 @@ impl App {
         let mut trial = self.work.doc.clone();
         trial.constraints[i].value = value;
         let anchor = trial.constraints[i].items.last().copied();
-        let saved = std::mem::replace(&mut self.dim.anchor, anchor);
+        let saved = std::mem::replace(&mut self.drawing.dim.anchor, anchor);
         let pins = self.current_pins();
-        self.dim.anchor = saved;
+        self.drawing.dim.anchor = saved;
         if !solve(&mut trial, &pins) && !solve(&mut trial, &Pins::default()) {
             self.work.notices.status =
                 tf!("{} can't be {} with the other rules. Remove a rule to free it.", kind.name(), crate::cam::toolpath::trim(value));
@@ -111,7 +111,7 @@ impl App {
         }
         self.checkpoint();
         self.work.doc.constraints[i].value = value;
-        self.rules.failed_print = None;
+        self.drawing.rules.failed_print = None;
         self.anchor_dimension(i);
         true
     }
@@ -125,9 +125,9 @@ impl App {
 
     /// The small box for typing a dimension's value, next to its label.
     pub(crate) fn dim_editor(&mut self, ctx: &egui::Context) {
-        let Some(i) = self.dim.edit else { return };
+        let Some(i) = self.drawing.dim.edit else { return };
         let Some(c) = self.work.doc.constraints.get(i) else {
-            self.dim.edit = None;
+            self.drawing.dim.edit = None;
             return;
         };
         let kind = c.kind;
@@ -135,7 +135,7 @@ impl App {
         // Escape, or a click away from the box, leaves it as it was (and drops a dimension just made).
         let escape = ctx.input(|i| i.key_pressed(egui::Key::Escape));
         // The click that made the dimension isn't a click away from its box.
-        let fresh = self.dim.focus;
+        let fresh = self.drawing.dim.focus;
         let (mut done, box_rect) = self.dim_editor_box(ctx, kind, at);
         // A click away is one on the drawing, outside the box (not on a panel's buttons).
         let view = self.view_rect;
@@ -146,11 +146,11 @@ impl App {
                 })
             });
         if done.is_none() && (escape || clicked_away) {
-            if self.dim.just_made {
+            if self.drawing.dim.just_made {
                 // Made a moment ago: gone again, as if it never was.
-                self.dim.edit = None;
-                self.dim.error = None;
-                self.dim.just_made = false;
+                self.drawing.dim.edit = None;
+                self.drawing.dim.error = None;
+                self.drawing.dim.just_made = false;
                 self.do_undo();
                 self.work.notices.status = crate::i18n::tr("Dimension cancelled.").into();
             } else {
@@ -160,9 +160,9 @@ impl App {
         match done {
             Some(true) => self.take_typed_dimension(i),
             Some(false) => {
-                self.dim.edit = None;
-                self.dim.error = None;
-                self.dim.just_made = false;
+                self.drawing.dim.edit = None;
+                self.drawing.dim.error = None;
+                self.drawing.dim.just_made = false;
             }
             None => {}
         }
@@ -176,17 +176,17 @@ impl App {
         let shown = egui::Window::new(crate::i18n::tr("Modify")).title_bar(false).resizable(false).fixed_pos(at).show(ctx, |ui| {
             crate::ui::bold(ui, kind.name());
             ui.horizontal(|ui| {
-                let edit = ui.add(egui::TextEdit::singleline(&mut self.dim.text).desired_width(70.0));
-                if self.dim.focus {
+                let edit = ui.add(egui::TextEdit::singleline(&mut self.drawing.dim.text).desired_width(70.0));
+                if self.drawing.dim.focus {
                     edit.request_focus();
-                    self.dim.focus = false;
+                    self.drawing.dim.focus = false;
                 }
                 if edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                     done = Some(true);
                 }
                 ui.label(unit);
             });
-            if let Some(why) = &self.dim.error {
+            if let Some(why) = &self.drawing.dim.error {
                 ui.set_max_width(210.0);
                 ui.colored_label(theme::ERROR, why);
             }
@@ -205,7 +205,7 @@ impl App {
     /// Sets dimension `i` to what was typed: a number, or a sum (with the document's variables),
     /// which the dimension keeps. Says why in the box when it can't.
     fn take_typed_dimension(&mut self, i: usize) {
-        let typed = self.dim.text.trim().to_string();
+        let typed = self.drawing.dim.text.trim().to_string();
         let sum = crate::formula::is_formula(&typed);
         // A variable named that the document doesn't have yet is made, with the value that
         // leaves the dimension as it is.
@@ -223,12 +223,12 @@ impl App {
                 if let Some(c) = self.work.doc.constraints.get_mut(i) {
                     c.formula = if sum { typed } else { String::new() };
                 }
-                self.dim.edit = None;
-                self.dim.error = None;
-                self.dim.just_made = false;
+                self.drawing.dim.edit = None;
+                self.drawing.dim.error = None;
+                self.drawing.dim.just_made = false;
             }
-            Ok(_) => self.dim.error = Some(self.work.notices.status.clone()),
-            Err(why) => self.dim.error = Some(why),
+            Ok(_) => self.drawing.dim.error = Some(self.work.notices.status.clone()),
+            Err(why) => self.drawing.dim.error = Some(why),
         }
     }
 }

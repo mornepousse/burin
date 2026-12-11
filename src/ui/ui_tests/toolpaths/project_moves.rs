@@ -48,14 +48,14 @@ fn the_move_form_moves_the_zero_and_the_gcode_counts_from_it() {
     let mut h = job_with_square([5.0, 5.0]);
     // The zero on its own, as Edit > Move X/Y Zero opens it.
     h.state_mut().start_xform(Xform::Move);
-    if let LeftForm::Xform(f) = &mut h.state_mut().left {
+    if let LeftForm::Xform(f) = &mut h.state_mut().drawing.left {
         f.zero_only = true;
     }
     h.run();
     click(&mut h, "Zero to Anchor");
     // Anchored at the middle of the square by default or its corner, it is where the anchor says.
     let (lo, hi) = h.state().selected_bbox().unwrap();
-    let anchor = match &h.state().left {
+    let anchor = match &h.state().drawing.left {
         LeftForm::Xform(f) => f.anchor,
         _ => panic!(),
     };

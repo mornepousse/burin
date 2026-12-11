@@ -28,7 +28,7 @@ impl App {
 
     fn dim_parts_of_value(&self, c: &Constraint) -> Option<DimParts> {
         let unit_value = crate::cam::toolpath::trim((c.value * 10_000.0).round() / 10_000.0);
-        let place = vec2(c.place[0] as f32, -c.place[1] as f32) * self.view2d.scale;
+        let place = vec2(c.place[0] as f32, -c.place[1] as f32) * self.drawing.view2d.scale;
         match c.kind {
             Kind::Distance | Kind::DistanceX | Kind::DistanceY | Kind::LineDistance => self.length_dim_parts(c, place, unit_value),
             Kind::Diameter | Kind::Radius => self.round_dim_parts(c, place, unit_value),
@@ -80,7 +80,7 @@ impl App {
         let (centre, r) = round_shape(self.work.doc.vectors.iter().find(|x| x.id == v)?)?;
         let s = self.to_screen(centre);
         let way = vec2(std::f32::consts::FRAC_1_SQRT_2, -std::f32::consts::FRAC_1_SQRT_2);
-        let edge = s + way * (r as f32 * self.view2d.scale);
+        let edge = s + way * (r as f32 * self.drawing.view2d.scale);
         let label = edge + way * 22.0 + place;
         let text = if c.kind == Kind::Radius { format!("R {unit_value}") } else { format!("\u{00D8} {unit_value}") };
         let mut lines = vec![(edge, label)];
@@ -114,7 +114,7 @@ impl App {
 
     /// The dimension whose label is under a screen position.
     pub(crate) fn dim_at(&self, at: egui::Pos2) -> Option<usize> {
-        if !self.rules.shown {
+        if !self.drawing.rules.shown {
             return None;
         }
         self.work.doc.constraints.iter().enumerate().find_map(|(i, c)| {

@@ -85,7 +85,7 @@ impl App {
     /// Whether a move, turn or scale is being dragged: the keys typed then are a value.
     fn dragging_a_value(&self) -> bool {
         matches!(
-            self.view2d.drag,
+            self.drawing.view2d.drag,
             crate::ui::drawing::types::Drag::Move { .. }
                 | crate::ui::drawing::types::Drag::Rotate { .. }
                 | crate::ui::drawing::types::Drag::Scale { .. }

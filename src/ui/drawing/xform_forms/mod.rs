@@ -35,8 +35,8 @@ impl App {
         } else if kind == Xform::CircularCopy {
             (form.dx, form.dy) = (self.work.doc.job.width / 2.0, self.work.doc.job.height / 2.0);
         }
-        self.tool = Tool2::Select;
-        self.left = LeftForm::Xform(form);
+        self.drawing.tool = Tool2::Select;
+        self.drawing.left = LeftForm::Xform(form);
         self.show_drawing();
     }
 
@@ -93,8 +93,8 @@ impl App {
             Xform::Distort => self.xform_distort(ui, &mut f, &mut apply_label),
             Xform::TextOnCurve => self.xform_text_on_curve(ui, &mut f, unit, &mut apply_label),
         }
-        if matches!(self.left, LeftForm::Xform(_)) {
-            self.left = LeftForm::Xform(f.clone());
+        if matches!(self.drawing.left, LeftForm::Xform(_)) {
+            self.drawing.left = LeftForm::Xform(f.clone());
         }
         self.xform_footer(ui, &f, apply_label, some);
     }
@@ -126,11 +126,11 @@ impl App {
                         if f.kind == Xform::Trim && f.rejoin {
                             self.rejoin_all(f.distance.min(0.01));
                         }
-                        self.left = LeftForm::None;
-                        self.issues.clear();
+                        self.drawing.left = LeftForm::None;
+                        self.drawing.issues.clear();
                         self.bake_envelope();
-                        self.rules.picks.clear();
-                        self.rules.hover_elem = None;
+                        self.drawing.rules.picks.clear();
+                        self.drawing.rules.hover_elem = None;
                     }
                 });
             }
@@ -149,7 +149,7 @@ impl App {
                 .clicked();
             ui.add_space((ui.available_width() - 80.0).max(0.0));
             if wide(ui, crate::i18n::tr("Close"), 74.0).clicked() {
-                self.left = LeftForm::None;
+                self.drawing.left = LeftForm::None;
             }
         });
         pressed

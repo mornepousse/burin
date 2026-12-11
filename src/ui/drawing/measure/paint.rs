@@ -10,12 +10,12 @@ impl App {
     /// What the measure tool shows on the drawing: the line between the points, or the piece
     /// clicked, thick, with its ends and its centre.
     pub(in crate::ui::drawing) fn paint_measure(&self, painter: &egui::Painter) {
-        if self.tool != Tool2::Measure {
+        if self.drawing.tool != Tool2::Measure {
             return;
         }
         let red = Color32::from_rgb(210, 40, 40);
         self.paint_measure_pointer(painter, red);
-        match self.measure.mode {
+        match self.drawing.measure.mode {
             MeasureMode::Points | MeasureMode::Section => {
                 self.paint_measured_line(painter, red);
             }
@@ -29,8 +29,10 @@ impl App {
     fn paint_measure_pointer(&self, painter: &egui::Painter, red: Color32) {
         // Where the pointer's point lands: a smart catch draws its own mark (`paint_snap`); on the
         // grid or free, a small crosshair.
-        if self.measure.mode != MeasureMode::Shape {
-            if let Some(c) = self.measure.cursor.filter(|_| self.view2d.cursor.is_some_and(|w| self.smart_snap(w).is_none())) {
+        if self.drawing.measure.mode != MeasureMode::Shape {
+            if let Some(c) =
+                self.drawing.measure.cursor.filter(|_| self.drawing.view2d.cursor.is_some_and(|w| self.smart_snap(w).is_none()))
+            {
                 let at = self.to_screen(c);
                 let ink = Stroke::new(1.2, red);
                 painter.line_segment([at - vec2(9.0, 0.0), at - vec2(3.0, 0.0)], ink);
@@ -39,10 +41,10 @@ impl App {
                 painter.line_segment([at + vec2(0.0, 3.0), at + vec2(0.0, 9.0)], ink);
                 painter.circle_filled(at, 1.6, red);
             }
-        } else if let Some(w) = self.view2d.cursor {
+        } else if let Some(w) = self.drawing.view2d.cursor {
             // The piece a click would take, lit faintly under the pointer.
-            let reach = (8.0 / self.view2d.scale) as f64;
-            let hover = edge_near(self, w, reach).filter(|h| Some(h) != self.measure.inspected.as_ref());
+            let reach = (8.0 / self.drawing.view2d.scale) as f64;
+            let hover = edge_near(self, w, reach).filter(|h| Some(h) != self.drawing.measure.inspected.as_ref());
             if let Some(piece) = hover
                 .and_then(|h| self.work.doc.vectors.iter().find(|v| v.id == h.vector).and_then(|v| piece_of(v.paths.get(h.path)?, h.edge)))
             {
@@ -54,10 +56,10 @@ impl App {
 
     /// The line measured between two points, with its two legs and its length.
     fn paint_measured_line(&self, painter: &egui::Painter, red: Color32) {
-        if let Some((a, b)) = self.measure.line {
+        if let Some((a, b)) = self.drawing.measure.line {
             let (pa, pb) = (self.to_screen(a), self.to_screen(b));
             painter.line_segment([pa, pb], Stroke::new(1.5, red));
-            if self.measure.mode == MeasureMode::Points {
+            if self.drawing.measure.mode == MeasureMode::Points {
                 // The two legs, faint: across then up.
                 let corner = self.to_screen([b[0], a[1]]);
                 let faint = Stroke::new(1.0, Color32::from_rgba_unmultiplied(210, 40, 40, 110));

@@ -22,7 +22,7 @@ impl App {
         if delete_whole {
             t.delete(&mut self.work.doc.vectors);
         } else {
-            self.trim_ends = t.trim(&mut self.work.doc.vectors);
+            self.drawing.trim_ends = t.trim(&mut self.work.doc.vectors);
         }
         self.work.selection.shapes.retain(|s| self.work.doc.vectors.iter().any(|v| v.id == *s));
         true

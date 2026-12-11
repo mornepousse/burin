@@ -74,7 +74,7 @@ fn a_key_can_be_chosen_by_clicking_its_button() {
 fn the_first_keys_open_the_tools_and_views() {
     let mut h = job_with_square([1.0, 1.0]);
     let id = h.state().work.doc.vectors[0].id;
-    let form = |h: &Harness<'static, App>| match &h.state().left {
+    let form = |h: &Harness<'static, App>| match &h.state().drawing.left {
         LeftForm::Xform(f) => Some(f.kind),
         _ => None,
     };
@@ -100,10 +100,10 @@ fn the_first_keys_open_the_tools_and_views() {
     // N goes to editing points and back.
     h.key_press(Key::N);
     h.run();
-    assert!(h.state().tool == Tool2::Nodes);
+    assert!(h.state().drawing.tool == Tool2::Nodes);
     h.key_press(Key::N);
     h.run();
-    assert!(h.state().tool == Tool2::Select);
+    assert!(h.state().drawing.tool == Tool2::Select);
 
     // The tabs and views.
     h.key_press_modifiers(Modifiers::COMMAND, Key::L);
@@ -144,14 +144,14 @@ fn letters_start_the_drawing_tools() {
     ] {
         h.key_press(key);
         h.run();
-        assert!(matches!(&h.state().left, LeftForm::Draw(f) if f.kind == kind), "{key:?}");
+        assert!(matches!(&h.state().drawing.left, LeftForm::Draw(f) if f.kind == kind), "{key:?}");
     }
     // With Ctrl, they stay what they were: Ctrl+A selects everything, and doesn't draw an arc.
     h.key_press(egui::Key::Escape);
     h.run();
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
     h.run();
-    assert!(matches!(h.state().left, LeftForm::None));
+    assert!(matches!(h.state().drawing.left, LeftForm::None));
     assert_eq!(h.state().work.selection.shapes.len(), h.state().work.doc.vectors.len());
 }
 
@@ -193,15 +193,15 @@ fn space_opens_the_last_drawing_form_again() {
     h.run();
     h.key_press(egui::Key::Space);
     h.run();
-    assert!(matches!(h.state().left, LeftForm::None), "nothing drawn yet: nothing to open");
+    assert!(matches!(h.state().drawing.left, LeftForm::None), "nothing drawn yet: nothing to open");
     h.state_mut().start_draw(crate::project::DrawKind::Star);
     h.run();
     h.key_press(egui::Key::Escape);
     h.run();
-    assert!(matches!(h.state().left, LeftForm::None));
+    assert!(matches!(h.state().drawing.left, LeftForm::None));
     h.key_press(egui::Key::Space);
     h.run();
-    assert!(matches!(&h.state().left, LeftForm::Draw(f) if f.kind == crate::project::DrawKind::Star));
+    assert!(matches!(&h.state().drawing.left, LeftForm::Draw(f) if f.kind == crate::project::DrawKind::Star));
 }
 
 /// `=` turns the Multi-Sided View on and off, only in a two-sided job, and Preview All Sides
@@ -256,7 +256,11 @@ fn the_command_search_finds_and_does_a_command() {
     h.run();
     h.run();
     assert!(!h.state().palette.open, "closed once done");
-    assert!(matches!(h.state().left, LeftForm::Draw(_)), "the circle form is open: {:?}", std::mem::discriminant(&h.state().left));
+    assert!(
+        matches!(h.state().drawing.left, LeftForm::Draw(_)),
+        "the circle form is open: {:?}",
+        std::mem::discriminant(&h.state().drawing.left)
+    );
 }
 
 /// The person's request: in the material window, Tab goes to the next box with all of it chosen,

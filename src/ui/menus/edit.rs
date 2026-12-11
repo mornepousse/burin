@@ -205,7 +205,7 @@ impl App {
         }
         if entry(ui, "Move X/Y Zero...", true, None) {
             self.start_xform(Xform::Move);
-            if let LeftForm::Xform(f) = &mut self.left {
+            if let LeftForm::Xform(f) = &mut self.drawing.left {
                 f.zero_only = true;
             }
         }
@@ -224,8 +224,9 @@ impl App {
             self.open_var_copy();
         }
         ui.menu_button(tr("Snap Options"), |ui| {
-            ui.checkbox(&mut self.view2d.snap, tr("Snap to Grid"));
-            ui.checkbox(&mut self.view2d.snap_shapes, tr("Snap to Shapes")).on_hover_text(tr("Hold Alt to turn it off for a moment."));
+            ui.checkbox(&mut self.drawing.view2d.snap, tr("Snap to Grid"));
+            ui.checkbox(&mut self.drawing.view2d.snap_shapes, tr("Snap to Shapes"))
+                .on_hover_text(tr("Hold Alt to turn it off for a moment."));
         });
         if entry(ui, "Preferences...", true, None) {
             self.prefs.open = true;

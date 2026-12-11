@@ -29,7 +29,7 @@ impl App {
         let drawings = [&DRAWINGS[..], &boards].concat();
         let models = [&MODELS[..], &clip].concat();
         // In the web version the file comes back through `open_picked`, a moment later.
-        self.pictures.placing = true;
+        self.drawing.pictures.placing = true;
         let Some(files) = crate::platform::FileDialog::new()
             .add_filter(tr("All that can be imported"), &all)
             .add_filter(tr("Drawings"), &drawings)
@@ -40,7 +40,7 @@ impl App {
         else {
             return;
         };
-        self.pictures.placing = false;
+        self.drawing.pictures.placing = false;
         self.import_files(&files);
     }
 
@@ -93,7 +93,7 @@ impl App {
     /// as the menu that asked for it would have.
     pub(crate) fn open_picked(&mut self, path: PathBuf) {
         let end = ending(&path);
-        let placing = std::mem::take(&mut self.pictures.placing);
+        let placing = std::mem::take(&mut self.drawing.pictures.placing);
         let result = match end.as_str() {
             "burin" | "crv3d" | "crv" => {
                 self.recent_wanted = Some(path);
@@ -101,7 +101,7 @@ impl App {
                 Ok(())
             }
             // Unless it was asked for on the drawing, a picture becomes a relief.
-            e if PICTURES.contains(&e) && !placing && !matches!(self.left, LeftForm::Trace(_)) => {
+            e if PICTURES.contains(&e) && !placing && !matches!(self.drawing.left, LeftForm::Trace(_)) => {
                 match crate::project::pictures::Image::load(&path) {
                     Ok(img) => {
                         self.open_relief_picture(crate::ui::model::relief_import::short_name(&path), &img);

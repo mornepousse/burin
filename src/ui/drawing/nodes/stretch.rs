@@ -21,7 +21,7 @@ impl App {
     /// The stretch of line of a chosen shape under `p`, to drag whole.
     pub(in crate::ui::drawing) fn stretch_under(&self, p: egui::Pos2) -> Option<Stretch> {
         let at = self.to_world(p);
-        let reach = (STRETCH_REACH / self.view2d.scale) as f64;
+        let reach = (STRETCH_REACH / self.drawing.view2d.scale) as f64;
         let mut best: Option<(f64, Stretch)> = None;
         let mut offer = |d: f64, s: Stretch| {
             if d <= reach && best.as_ref().is_none_or(|b| d < b.0) {

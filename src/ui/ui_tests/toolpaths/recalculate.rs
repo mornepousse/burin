@@ -11,7 +11,7 @@ fn toolpaths_wait_for_recalculate_when_a_shape_is_edited_this_way() {
     h.state_mut().work.selection.shapes = vec![id];
     h.run();
     click(&mut h, "Draw circle");
-    if let LeftForm::Draw(f) = &mut h.state_mut().left {
+    if let LeftForm::Draw(f) = &mut h.state_mut().drawing.left {
         f.c = [7.0, 7.0];
     }
     h.run();

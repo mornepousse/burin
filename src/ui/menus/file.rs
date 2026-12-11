@@ -11,7 +11,7 @@ impl App {
     /// Back to the first screen, with no project open.
     pub(in crate::ui) fn close_project(&mut self) {
         self.new_file();
-        self.left = LeftForm::None;
+        self.drawing.left = LeftForm::None;
         self.screen = Screen::Start;
         self.work.path = None;
         self.work.dirty = false;

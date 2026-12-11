@@ -33,7 +33,7 @@ pub(crate) struct SnapHit {
 impl App {
     /// Shapes being moved or reshaped can't catch on themselves.
     fn snap_skips(&self) -> Vec<u64> {
-        match &self.view2d.drag {
+        match &self.drawing.view2d.drag {
             Drag::Move { .. } => self.moving_ids(),
             Drag::Scale { .. } | Drag::Rotate { .. } | Drag::RotateCentre => self.work.selection.shapes.clone(),
             Drag::Node { id, .. } => vec![*id],
@@ -50,13 +50,13 @@ impl App {
 
     /// The same, catching within `reach_px` pixels (lines and line-ups a little closer).
     pub(super) fn smart_snap_within(&self, w: P, reach_px: f64) -> Option<SnapHit> {
-        if self.view2d.snap_held_off {
+        if self.drawing.view2d.snap_held_off {
             return None;
         }
-        let px = 1.0 / self.view2d.scale as f64;
+        let px = 1.0 / self.drawing.view2d.scale as f64;
         let (reach, tight) = (reach_px * px, reach_px * 0.625 * px);
         let (guide, slant) = self.guides_near(w, tight);
-        if !self.view2d.snap_shapes {
+        if !self.drawing.view2d.snap_shapes {
             return guides_alone(w, guide, slant);
         }
         let skips = self.snap_skips();
@@ -99,7 +99,7 @@ impl App {
         let mut slant: Option<P> = None;
         if self.shown.guides {
             // The guide being dragged doesn't catch on itself.
-            let dragged = if let Drag::Guide(i) = self.view2d.drag { Some(i) } else { None };
+            let dragged = if let Drag::Guide(i) = self.drawing.view2d.drag { Some(i) } else { None };
             for (_, g) in self.work.doc.guides.iter().enumerate().filter(|(i, _)| Some(*i) != dragged) {
                 if !g.is_straight() {
                     if g.distance(w) < tight && slant.is_none_or(|s| (s[0] - w[0]).hypot(s[1] - w[1]) > g.distance(w)) {
@@ -157,7 +157,7 @@ impl App {
     /// Where the pointer ends up: on what it catches, otherwise on the grid if that is on.
     pub(crate) fn snapped(&self, w: P) -> P {
         let hit = self.smart_snap(w);
-        self.view2d.snap_hit.set(hit);
+        self.drawing.view2d.snap_hit.set(hit);
         let mut p = w;
         let mut free = [true, true];
         if let Some(h) = hit {
@@ -167,7 +167,7 @@ impl App {
                 _ => [false, false],
             };
         }
-        if self.view2d.snap {
+        if self.drawing.view2d.snap {
             // On the grid, which counts from the X/Y zero.
             let (step, zero) = (self.grid_steps().0, self.work.doc.job.origin());
             for axis in 0..2 {
@@ -187,7 +187,7 @@ impl App {
     pub(crate) fn line_point(&self, w: P, last: Option<P>) -> (P, Option<f64>) {
         let p = self.snapped(w);
         let Some(last) = last else { return (p, None) };
-        if self.view2d.snap_held_off || self.smart_snap(w).is_some_and(|h| !matches!(h.kind, SnapKind::Aligned | SnapKind::Guide)) {
+        if self.drawing.view2d.snap_held_off || self.smart_snap(w).is_some_and(|h| !matches!(h.kind, SnapKind::Aligned | SnapKind::Guide)) {
             return (p, None);
         }
         let (dx, dy) = (p[0] - last[0], p[1] - last[1]);

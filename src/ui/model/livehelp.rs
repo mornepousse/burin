@@ -38,7 +38,7 @@ impl App {
             say("Drag the round handle", tf!("moves the plane, now at {plane} {unit}"));
             say("Double-click", tr("takes the height there").into());
         } else if self.shown.drawing3d {
-            match self.tool {
+            match self.drawing.tool {
                 Tool2::Nodes => say("Drag", tr("moves a point or a stretch of line").into()),
                 Tool2::Pan => say("Drag", tr("turns the view").into()),
                 Tool2::Select => say("Drag", tr("on a chosen shape moves it, elsewhere turns the view").into()),

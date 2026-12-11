@@ -307,10 +307,10 @@ fn pictures_load_from_files_and_bad_files_are_explained() {
     crate::platform::write(&bad, "not a picture").unwrap();
     assert!(a.import_bitmap(&bad).unwrap_err().contains("Could not read"));
     // The pixels come back from the file after a project is reopened.
-    a.pictures.pixels.clear();
+    a.drawing.pictures.pixels.clear();
     assert_eq!(a.bitmap_image(0).unwrap().w, 4);
     std::fs::remove_dir_all(&dir).unwrap();
-    a.pictures.pixels.clear();
+    a.drawing.pictures.pixels.clear();
     assert!(a.bitmap_image(0).is_none());
     assert!(a.work.notices.status.contains("can't be found"));
 }
