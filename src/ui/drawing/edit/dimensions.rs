@@ -30,10 +30,12 @@ impl App {
         };
         let paths = span.paths(&mark);
         self.checkpoint();
-        let layer = match self.doc.layers.iter().position(|l| l.name == "Dimensions") {
+        // Under its English name in the projects made in English.
+        let name = crate::i18n::tr("Dimensions");
+        let layer = match self.doc.layers.iter().position(|l| l.name == name || l.name == "Dimensions") {
             Some(i) => i,
             None => {
-                self.doc.layers.push(Layer::named(crate::i18n::tr("Dimensions")));
+                self.doc.layers.push(Layer::named(name));
                 self.doc.layers.len() - 1
             }
         };

@@ -135,7 +135,10 @@ impl Sheet<'_> {
                         if let Some(slot) = used.map.get_mut(layer) {
                             *slot = used.layers.len();
                             used.layers.push(
-                                found.get(layer).map_or_else(|| LayerInfo { name: "Layer 1".into(), color: [0, 0, 0] }, |f| f.2.clone()),
+                                found.get(layer).map_or_else(
+                                    || LayerInfo { name: crate::i18n::tr("Layer 1").into(), color: [0, 0, 0] },
+                                    |f| f.2.clone(),
+                                ),
                             );
                         }
                     }

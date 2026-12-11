@@ -332,7 +332,7 @@ impl App {
             for t in self.doc.toolpaths.iter().filter(|t| t.visible && self.doc.toolpath_on_side(t)) {
                 let s = self.toolpath_seconds(t, rapid);
                 total += s;
-                ui.label(format!("{}: {}", t.op.name, duration(s)));
+                ui.label(tf!("{}: {}", t.op.name, duration(s)));
             }
             ui.separator();
             bold(ui, &tf!("Visible toolpaths: {}", duration(total)));

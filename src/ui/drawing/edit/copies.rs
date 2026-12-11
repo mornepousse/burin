@@ -92,7 +92,7 @@ impl App {
         let (count, spacing) = copies_along(f, geom::polyline_length(&route), rail.closed);
         self.checkpoint();
         let layer = if f.new_layer {
-            self.doc.layers.push(Layer::named("Copies"));
+            self.doc.layers.push(Layer::named(crate::i18n::tr("Copies")));
             self.doc.layers.len() - 1
         } else {
             self.doc.active_layer

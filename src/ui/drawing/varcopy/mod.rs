@@ -270,7 +270,7 @@ impl App {
                 copy.items = r.items.iter().map(|e| e.on_vector(map[&e.vector_id()])).collect();
                 if !r.formula.trim().is_empty() {
                     let shown = crate::formula::evaluate(&r.formula, context)
-                        .map_err(|e| format!("{} ({}): {}", r.kind.name(), r.formula, e.text()))?;
+                        .map_err(|e| tf!("{} ({}): {}", r.kind.name(), r.formula, e.text()))?;
                     // An angle typed as seen at its corner, counted as the rule counts it.
                     copy.value = self.rule_value(r, shown);
                     copy.formula.clear();

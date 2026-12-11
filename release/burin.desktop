@@ -2,6 +2,7 @@
 Type=Application
 Name=Burin
 Comment=Design, model and cut for CNC carving
+Comment[fr]=Dessiner, modéliser et usiner sur une machine CNC
 Exec=burin
 Icon=burin
 Categories=Graphics;Engineering;

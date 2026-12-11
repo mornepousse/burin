@@ -72,7 +72,7 @@ pub fn start(canvas_id: &str) -> Result<(), JsValue> {
                 let _ = status.class_list().remove_1("hidden");
             }
             if let Some(note) = document.and_then(|d| d.get_element_by_id("message")) {
-                note.set_text_content(Some(&format!("Burin n'a pas pu démarrer dans ce navigateur : {text}")));
+                note.set_text_content(Some(&tf!("Burin could not start in this browser: {text}")));
             }
         }
     });

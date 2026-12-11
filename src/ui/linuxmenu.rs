@@ -35,7 +35,8 @@ fn quoted(path: &Path) -> String {
 
 fn desktop_text(program: &Path, icon: &Path) -> String {
     format!(
-        "[Desktop Entry]\nType=Application\nName=Burin\nComment=Design, model and cut for CNC carving\nExec={} %f\nIcon={}\nCategories=Graphics;Engineering;\nMimeType={MIME_TYPE};\nTerminal=false\n",
+        "[Desktop Entry]\nType=Application\nName=Burin\nComment={}\nExec={} %f\nIcon={}\nCategories=Graphics;Engineering;\nMimeType={MIME_TYPE};\nTerminal=false\n",
+        crate::i18n::tr("Design, model and cut for CNC carving"),
         quoted(program),
         icon.display()
     )
@@ -83,7 +84,7 @@ pub(super) fn refresh(data: &Path) {
 }
 
 fn mime_text() -> String {
-    format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<mime-info xmlns=\"http://www.freedesktop.org/standards/shared-mime-info\">\n  <mime-type type=\"{MIME_TYPE}\">\n    <comment>Burin project</comment>\n    <glob pattern=\"*.burin\"/>\n  </mime-type>\n</mime-info>\n")
+    format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<mime-info xmlns=\"http://www.freedesktop.org/standards/shared-mime-info\">\n  <mime-type type=\"{MIME_TYPE}\">\n    <comment>{}</comment>\n    <glob pattern=\"*.burin\"/>\n  </mime-type>\n</mime-info>\n", crate::i18n::tr("Burin project"))
 }
 
 fn desktop_file(data: &Path) -> PathBuf {

@@ -27,7 +27,9 @@ pub(super) fn used_layers(found: &[FoundLayer], shapes: &mut [(usize, Path)]) ->
     for (layer, _) in shapes {
         if map[*layer] == usize::MAX {
             map[*layer] = layers.len();
-            layers.push(found.get(*layer).map_or_else(|| LayerInfo { name: "Layer 1".into(), color: [0, 0, 0] }, |f| f.2.clone()));
+            layers.push(
+                found.get(*layer).map_or_else(|| LayerInfo { name: crate::i18n::tr("Layer 1").into(), color: [0, 0, 0] }, |f| f.2.clone()),
+            );
         }
         *layer = map[*layer];
     }

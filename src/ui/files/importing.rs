@@ -69,7 +69,7 @@ impl App {
         if DRAWINGS.contains(&end) || crate::import::pcbin::is_board_file(&format!("x.{end}")) {
             self.import_drawing(path)
         } else if PICTURES.contains(&end) {
-            self.import_bitmap(path).map_err(|why| format!("{} : {why}", name()))
+            self.import_bitmap(path).map_err(|why| tf!("{}: {}", name(), why))
         } else if MODELS.contains(&end) {
             self.open_model_file(path)
         } else if end == crate::ui::model::modeltools::CLIP3D_EXTENSION {

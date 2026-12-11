@@ -9267,6 +9267,16 @@ msgstr "Le montant va de 0,01 à 999999999,99 euros."
 msgid "The name is longer than 70 characters, or the message than 140."
 msgstr "Le nom dépasse 70 caractères, ou le message 140."
 
+#. The web page, the applications menu, and errors.
+msgid "{} ({}): {}"
+msgstr "{} ({}) : {}"
+
+msgid "Burin could not start in this browser: {text}"
+msgstr "Burin n'a pas pu démarrer dans ce navigateur : {text}"
+
+msgid "Design, model and cut for CNC carving"
+msgstr "Dessiner, modéliser et usiner sur une machine CNC"
+
 #. Help Contents.
 msgid "Getting Started"
 msgstr "Pour commencer"

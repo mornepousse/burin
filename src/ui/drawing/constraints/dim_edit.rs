@@ -170,8 +170,7 @@ impl App {
             .filter_map(|(i, c)| self.angle_seen(c).map(|s| (i, s.1)))
             .collect();
         for (i, c) in trial.constraints.iter_mut().enumerate().filter(|(_, c)| !c.formula.is_empty() && c.kind.has_value()) {
-            let v =
-                crate::formula::evaluate(&c.formula, context).map_err(|e| format!("{} ({}): {}", c.kind.name(), c.formula, e.text()))?;
+            let v = crate::formula::evaluate(&c.formula, context).map_err(|e| tf!("{} ({}): {}", c.kind.name(), c.formula, e.text()))?;
             let v = match as_rule.iter().find(|(k, _)| *k == i) {
                 Some((_, sign)) => (sign * v).rem_euclid(180.0),
                 None => v,

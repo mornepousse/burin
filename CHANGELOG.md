@@ -109,6 +109,7 @@ included.
   "1 toolpath", "2 toolpaths" rather than "toolpath(s)".
 - In French, words that were the wrong ones where they stood are put right ("Foret" for a drill in the list of
   tools, not "Perçage"), with the mistakes of the help pages.
+- The page Burin opens in on the web speaks the browser's language from the start.
 
 ## 0.16.0 (2026-12-10)
 
