@@ -271,4 +271,34 @@ impl App {
     pub(in crate::ui) fn shown_menu(&mut self, ui: &mut Ui) {
         self.layout.shown_menu(ui, &mut self.drawing.view2d.grid, &mut self.drawing.rules.shown);
     }
+
+    #[cfg(test)]
+    pub(in crate::ui) fn sim_points(&self) -> usize {
+        self.model3d.sim_points(&self.work.doc)
+    }
+
+    pub(in crate::ui) fn rewind_preview(&mut self) {
+        self.model3d.rewind_preview(&self.work.doc);
+    }
+
+    pub(in crate::ui) fn rush_preview(&mut self) {
+        self.model3d.rush_preview(&self.work.doc);
+    }
+
+    pub(in crate::ui) fn carve_share(&mut self, share: f64) {
+        self.model3d.carve_share(&self.work.doc, share);
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(in crate::ui) fn carve_to(&mut self, share: f64) {
+        self.model3d.carve_to(&self.work.doc, share);
+    }
+
+    pub(in crate::ui) fn finish_preview(&mut self) {
+        self.model3d.finish_preview(&self.work.doc);
+    }
+
+    pub(in crate::ui) fn advance_preview(&mut self, budget: usize) -> bool {
+        self.model3d.carve.advance_preview(&self.work.doc, budget)
+    }
 }
