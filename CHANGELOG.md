@@ -4,6 +4,11 @@ What changed for the people who use Burin, newest first. Every version is on the
 [releases page](https://github.com/mornepousse/burin/releases). Only a few real jobs have been
 cut with Burin so far: check every file in a simulator, then run it in the air, before you cut.
 
+## Unreleased
+
+**Smaller downloads.** The program is about a third of its size on Windows and two thirds on Linux. A crash
+report names the functions it went through, on Windows too, where most had no name.
+
 ## 0.17.0 (2026-12-11)
 
 **Drawings from other programs.**

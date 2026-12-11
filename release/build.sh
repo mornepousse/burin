@@ -13,7 +13,7 @@ RUNTIME_SHA256=2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
 
 if [ "${1:-}" != --inside ]; then
     exec nix shell nixpkgs#rustup nixpkgs#zig nixpkgs#cargo-zigbuild nixpkgs#squashfsTools \
-        nixpkgs#pkgsCross.mingwW64.buildPackages.binutils nixpkgs#pkgsCross.mingwW64.stdenv.cc nixpkgs#nfpm \
+        nixpkgs#pkgsCross.mingwW64.buildPackages.binutils nixpkgs#pkgsCross.mingwW64.stdenv.cc nixpkgs#nfpm nixpkgs#llvm \
         -c bash "$0" --inside
 fi
 
@@ -46,11 +46,15 @@ cp -a Cargo.toml Cargo.lock build.rs src crates release assets lang "$SOURCE/"
 (
     cd "$SOURCE"
     rustup run "$RUST" cargo zigbuild --profile dist --locked --target "x86_64-unknown-linux-gnu.$GLIBC"
-    rustup run "$RUST" cargo zigbuild --profile dist --locked --target x86_64-pc-windows-gnu
+    # With every name in it, for names_only.py to make the small table of them that Windows needs.
+    rustup run "$RUST" cargo zigbuild --profile dist --locked --target x86_64-pc-windows-gnu \
+        --config 'profile.dist.debug=1' --config 'profile.dist.package."*".debug=1'
 )
+WINDOWS=$CARGO_TARGET_DIR/x86_64-pc-windows-gnu/dist/burin-names-only.exe
+python3 -I release/names_only.py "$CARGO_TARGET_DIR/x86_64-pc-windows-gnu/dist/burin.exe" "$WINDOWS"
 
 # Stops here rather than hand out a program that says where it was built, or whose home that was.
-for PROGRAM in "$CARGO_TARGET_DIR/x86_64-pc-windows-gnu/dist/burin.exe" "$CARGO_TARGET_DIR/x86_64-unknown-linux-gnu/dist/burin"; do
+for PROGRAM in "$WINDOWS" "$CARGO_TARGET_DIR/x86_64-unknown-linux-gnu/dist/burin"; do
     if strings -a "$PROGRAM" | grep -F -e "$HOME" -e "$PWD" | head -n 3 | grep . ; then
         echo "Paths on this computer are still in $PROGRAM" >&2
         exit 1
@@ -64,7 +68,7 @@ mkdir -p dist
 rustup run "$RUST" cargo metadata --locked --format-version 1 --filter-platform x86_64-unknown-linux-gnu --filter-platform x86_64-pc-windows-gnu \
     | python3 -I release/third_party.py > dist/THIRD-PARTY.txt
 
-cp "$CARGO_TARGET_DIR/x86_64-pc-windows-gnu/dist/burin.exe" "dist/Burin-$VERSION-windows-x86_64.exe"
+cp "$WINDOWS" "dist/Burin-$VERSION-windows-x86_64.exe"
 
 # An AppImage is a small starter program with a compressed folder right after it.
 RUNTIME=$TOOLS/runtime/runtime-x86_64

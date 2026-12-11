@@ -99,7 +99,10 @@ debug = false
 
 # What is handed out (release/): a tenth to a sixth smaller and a little quicker, but four times as
 # long to build.
+# Crash reports name Burin's functions but not their lines, which would be two thirds of the
+# program. The line where it broke is always there.
 [profile.dist]
 inherits = "release"
+debug = false
 lto = "fat"
 codegen-units = 1
