@@ -299,3 +299,14 @@ fn a_font_files_family_and_style_are_read_from_its_tables() {
     assert!(!found[0].faces[0].italic);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn text_makes_letter_outlines_with_the_asked_height() {
+    let t = text_paths("H", 1.0, [0.0, 0.0], &TextStyle::default());
+    assert_eq!(t.len(), 1);
+    let (lo, hi) = crate::geom::bbox(&t).unwrap();
+    assert!((hi[1] - lo[1] - 1.0).abs() < 0.01, "height {}", hi[1] - lo[1]);
+    assert!(lo[1].abs() < 0.01, "sits on the baseline, bottom {}", lo[1]);
+    // The letter O has an outer outline and a hole.
+    assert_eq!(text_paths("O", 1.0, [0.0, 0.0], &TextStyle::default()).len(), 2);
+}

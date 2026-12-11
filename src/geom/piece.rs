@@ -87,11 +87,11 @@ impl Edges<'_> {
 
     /// Edges first to last on one circle: through the run's first, middle and last points, each
     /// point on it, each edge short against it, all turning the same way.
-    fn circle_of(&self, first: isize, last: isize) -> Option<crate::model3d::solid::Circle> {
+    fn circle_of(&self, first: isize, last: isize) -> Option<super::Circle> {
         if last - first < 2 {
             return None;
         }
-        let c = crate::model3d::solid::circle_through(self.at(first), self.at((first + last + 1) / 2), self.at(last + 1))?;
+        let c = super::circle_through(self.at(first), self.at((first + last + 1) / 2), self.at(last + 1))?;
         let on = (first..=last + 1).all(|k| ((self.at(k)[0] - c.c[0]).hypot(self.at(k)[1] - c.c[1]) - c.r).abs() <= ON_CIRCLE);
         // Short against the circle, and alike: an arc is drawn in even steps, where a straight
         // side between two rounded corners is one long edge.

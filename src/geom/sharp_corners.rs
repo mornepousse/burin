@@ -1,6 +1,6 @@
 //! Where a line turns sharply.
 
-use crate::geom::P;
+use super::{P, SAME};
 
 /// Where a line turns sharply: the indexes of points where its way changes by more than
 /// `most_degrees`, judged over a stretch of `reach` either side, so a traced picture's tiny steps
@@ -11,7 +11,7 @@ pub(crate) fn sharp_corners(pts: &[P], closed: bool, reach: f64, most_degrees: f
     sharp.sort_by(|a, b| turns[*b].total_cmp(&turns[*a]).then(a.cmp(b)));
     let mut out: Vec<usize> = Vec::new();
     for i in sharp {
-        if out.iter().all(|k| (pts[i][0] - pts[*k][0]).hypot(pts[i][1] - pts[*k][1]) >= reach.max(crate::geom::SAME)) {
+        if out.iter().all(|k| (pts[i][0] - pts[*k][0]).hypot(pts[i][1] - pts[*k][1]) >= reach.max(SAME)) {
             out.push(i);
         }
     }
@@ -21,7 +21,7 @@ pub(crate) fn sharp_corners(pts: &[P], closed: bool, reach: f64, most_degrees: f
 
 /// How far the line turns at point `i`, in degrees: between where it was `reach` before and where
 /// it is `reach` after. None at the ends of an open line.
-pub(super) fn turn_at(pts: &[P], closed: bool, i: usize, reach: f64) -> f64 {
+pub(crate) fn turn_at(pts: &[P], closed: bool, i: usize, reach: f64) -> f64 {
     let (Some(a), Some(b)) = (point_away(pts, closed, i, reach, false), point_away(pts, closed, i, reach, true)) else { return 0.0 };
     let c = pts[i];
     let (u, w) = ([c[0] - a[0], c[1] - a[1]], [b[0] - c[0], b[1] - c[1]]);
@@ -40,7 +40,7 @@ fn point_away(pts: &[P], closed: bool, i: usize, reach: f64, on: bool) -> Option
             (true, _) => 0,
             (false, _) => n - 1,
         };
-        if (pts[k][0] - pts[i][0]).hypot(pts[k][1] - pts[i][1]) >= reach.max(crate::geom::SAME) {
+        if (pts[k][0] - pts[i][0]).hypot(pts[k][1] - pts[i][1]) >= reach.max(SAME) {
             return Some(pts[k]);
         }
     }

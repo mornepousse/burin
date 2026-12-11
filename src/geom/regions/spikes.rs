@@ -6,7 +6,7 @@ use crate::geom::{signed_area, P};
 /// A loop with its slivers taken out: where it comes back to a point it has already passed, the
 /// part in between is a loop of its own, dropped when it is only a sliver (narrower on average
 /// than a few grid steps), kept in place otherwise.
-pub(super) fn drop_spikes(l: Vec<P>) -> Vec<P> {
+pub(crate) fn drop_spikes(l: Vec<P>) -> Vec<P> {
     // Twice, the second time starting halfway round, so a sliver across the loop's start goes too.
     let once = drop_spikes_from_start(l);
     let half = once.len() / 2;

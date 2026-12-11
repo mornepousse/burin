@@ -1,6 +1,6 @@
-//! The points of the shapes one draws: circles, rectangles, polygons, stars, spirals, arcs, smooth curves, text.
+//! The points of the shapes one draws: circles, rectangles, polygons, stars, spirals, arcs, smooth curves.
 
-use super::{Path, P, SAME, TAU};
+use super::{P, SAME, TAU};
 
 pub fn circle(c: P, r: f64) -> Vec<P> {
     ellipse(c, r, r)
@@ -103,11 +103,6 @@ pub fn smooth_curve(points: &[P]) -> Vec<P> {
     // Shorter than three points returned early, so there is a last one.
     out.push(*points.last().unwrap());
     out
-}
-
-/// Letter outlines of `text` in Burin's own font; `height` is the capital height, `origin` the start of the baseline.
-pub fn text_paths(text: &str, height: f64, origin: P) -> Vec<Path> {
-    crate::fonts::text_paths(text, height, origin, &crate::fonts::TextStyle::default())
 }
 
 /// Points round a circle from `from` to `to` (both on it), the way that passes `through`.

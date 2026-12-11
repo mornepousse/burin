@@ -1,8 +1,7 @@
 //! The corners of a part's faces and slabs, to put the same points on every edge through them.
 
-use super::spikes::drop_spikes;
-use super::types::{Face, Shapes};
-use super::SNAP_GRID;
+use super::types::Face;
+use crate::geom::regions::{drop_spikes, Shapes, SNAP_GRID};
 use crate::geom::{dist2_seg, P};
 use std::collections::HashMap;
 

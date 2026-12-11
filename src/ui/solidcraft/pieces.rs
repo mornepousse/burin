@@ -4,8 +4,8 @@ use super::curve::{curves, open_curves, Curve};
 use super::edge_net::EdgeNet;
 use super::number;
 use super::welding::{edges_with_faces, welded_loops};
+use crate::geom::regions::Shapes;
 use crate::geom::P;
-use crate::model3d::solid::Shapes;
 use serde_json::{json, Value};
 
 /// The edges of several faces, welded where they meet and cut into pieces at every point where

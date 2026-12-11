@@ -5,8 +5,9 @@
 //! Change a parameter in SolidCraft and the parts rebuild. Written as a script of SolidCraft's
 //! own commands, which its command line replays into a design (`.sc`). Burin's own.
 
+use crate::geom::regions::{loops_of, overlay, union_all, Shapes};
 use crate::geom::P;
-use crate::model3d::solid::{loops_of, overlay, union_all, Removal, Shapes};
+use crate::model3d::solid::Removal;
 use i_overlay::core::overlay_rule::OverlayRule;
 use pieces::Pieces;
 use serde_json::{json, Value};

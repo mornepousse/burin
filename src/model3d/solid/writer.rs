@@ -1,7 +1,7 @@
 //! The numbered entities of a STEP file.
 
 use super::keys::{k3, CornerKey, EdgeKey};
-use super::Circle;
+use crate::geom::Circle;
 use std::collections::HashMap;
 
 /// Numbered STEP entities, each point, vertex and edge written once.

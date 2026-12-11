@@ -1,28 +1,15 @@
 //! Circles found again in the drawing's points.
 
-use crate::geom::P;
+use super::{circle_through, Circle, P};
 
 /// The fewest edges in a row taken for an arc: the drawing's arcs have at least four
-/// (`geom::arc`), a corner cut by two lines has two.
+/// (`arc`), a corner cut by two lines has two.
 const ARC_LEAST_EDGES: usize = 4;
 /// The longest edge of an arc against its radius, about 20 degrees: the drawing's arcs step by
 /// 3 degrees or less.
 const ARC_LONGEST_EDGE: f64 = 0.35;
 /// The widest circle taken for an arc, in millimetres: beyond, a slightly wavy line.
 const ARC_WIDEST: f64 = 10_000.0;
-
-/// A circle the drawing's points lie on, in millimetres.
-#[derive(Clone, Copy, Debug)]
-pub struct Circle {
-    pub c: P,
-    pub r: f64,
-}
-
-impl PartialEq for Circle {
-    fn eq(&self, o: &Self) -> bool {
-        self.c == o.c && self.r == o.r
-    }
-}
 
 /// A closed outline searched for arcs: its points, counted round and round, and how far a
 /// point may stand off a circle.
@@ -78,19 +65,6 @@ impl Outline<'_> {
             && self.one_way(from, edges))
         .then_some(c)
     }
-}
-
-/// The circle through three points, if they aren't in a line.
-pub fn circle_through(a: P, b: P, c: P) -> Option<Circle> {
-    let (bx, by, cx, cy) = (b[0] - a[0], b[1] - a[1], c[0] - a[0], c[1] - a[1]);
-    let d = 2.0 * (bx * cy - by * cx);
-    if d.abs() < 1e-15 {
-        return None;
-    }
-    let (b2, c2) = (bx * bx + by * by, cx * cx + cy * cy);
-    let x = (cy * b2 - by * c2) / d;
-    let y = (bx * c2 - cx * b2) / d;
-    Some(Circle { c: [a[0] + x, a[1] + y], r: x.hypot(y) })
 }
 
 /// For each edge of a closed outline (from point k to k + 1), the circle it runs along: runs of

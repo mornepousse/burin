@@ -61,7 +61,7 @@ impl Span {
         let up = left_of(read);
         let (along, above) = (mark.place[0] * self.size, (mark.place[1] + 0.4) * self.size);
         let at = [(p[0] + q[0]) / 2.0 + read[0] * along + up[0] * above, (p[1] + q[1]) / 2.0 + read[1] * along + up[1] * above];
-        let glyphs = geom::text_paths(&label, self.size, [0.0, 0.0]);
+        let glyphs = crate::fonts::text_paths(&label, self.size, [0.0, 0.0], &crate::fonts::TextStyle::default());
         let width = geom::bbox(&glyphs).map_or(0.0, |(_, hi)| hi[0]);
         for mut g in glyphs {
             for t in &mut g.pts {

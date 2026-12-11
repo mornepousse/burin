@@ -1,17 +1,28 @@
-//! Flat regions put together, cut from one another, grown and shrunk.
+//! Flat regions, each some closed loops read even-odd, put together, cut from one another, grown
+//! and shrunk.
 
-use super::spikes::drop_spikes;
-use super::{Shapes, SNAP_GRID};
-use crate::geom::{signed_area, P};
+use super::{signed_area, P};
 use i_overlay::core::fill_rule::FillRule;
 use i_overlay::core::overlay_rule::OverlayRule;
 use i_overlay::float::single::SingleFloatOverlay;
 use i_overlay::mesh::float::outline::offset::OutlineOffset;
 use i_overlay::mesh::float::stroke::offset::StrokeOffset;
 use i_overlay::mesh::float::style::{LineCap, LineJoin, OutlineStyle, StrokeStyle};
+pub(crate) use spikes::drop_spikes;
+
+mod spikes;
+#[cfg(test)]
+mod tests;
+
+/// Coordinates are kept on a grid this fine (in the job's unit), so that the same edge met by two
+/// boolean operations comes out at the very same points.
+pub(crate) const SNAP_GRID: f64 = 1e-4;
 
 /// The sharpest point a shape grown with sharp corners keeps, in degrees.
 const POINTIEST: f64 = 15.0;
+
+/// Shapes: each an outline turning anticlockwise, then its holes turning clockwise.
+pub type Shapes = Vec<Vec<Vec<P>>>;
 
 /// `subject` combined with `clip` by `rule`, outlines anticlockwise and holes clockwise.
 pub fn overlay(subject: &[Vec<P>], clip: &[Vec<P>], rule: OverlayRule) -> Shapes {

@@ -1,8 +1,8 @@
 //! Which circle each edge of a part runs along, and where edges end.
 
 use super::keys::{edge_key, k2, kz, PointKey};
-use super::{ring_arcs, Circle, Flat, Ring};
-use crate::geom::P;
+use super::{Flat, Ring};
+use crate::geom::{ring_arcs, Circle, P};
 use std::collections::{HashMap, HashSet};
 
 /// An edge of the drawing, by its two ends, and the circle it runs along.

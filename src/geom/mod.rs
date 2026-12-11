@@ -1,7 +1,8 @@
-//! 2D geometry: shapes as polylines, distance fields, booleans, text outlines.
+//! 2D geometry: shapes as polylines, distance fields, booleans.
 
 pub use bows::{arc_sag, ARC_SAG_MM};
 pub(crate) use bows::{bow_points, unbow};
+pub use circle::{circle_through, Circle};
 pub use combine::{boolean, letters_welded, BoolOp};
 pub use corners::{corner_points, round_corner, FilletKind};
 pub use crossing::{segment_cross, segment_meets_box};
@@ -15,12 +16,15 @@ pub use measure::{
 pub use path::Path;
 pub use piece::{piece_of, Piece, PieceKind};
 pub use recognise::{as_circle, as_ellipse, is_rectangle, same_line, same_points};
+pub use ring_arcs::ring_arcs;
 pub(crate) use shapes::arc_through;
-pub use shapes::{arc, circle, ellipse, polygon, rect, smooth_curve, spiral, star, text_paths};
+pub use shapes::{arc, circle, ellipse, polygon, rect, smooth_curve, spiral, star};
+pub(crate) use sharp_corners::{sharp_corners, turn_at};
 pub(crate) use tidy::simplify_loop;
 pub use tidy::{join_paths, joined_from};
 
 mod bows;
+mod circle;
 mod combine;
 mod corners;
 mod crossing;
@@ -31,7 +35,10 @@ mod measure;
 mod path;
 mod piece;
 mod recognise;
+pub mod regions;
+mod ring_arcs;
 mod shapes;
+mod sharp_corners;
 mod tidy;
 
 /// A whole turn, in radians.

@@ -1,14 +1,14 @@
 //! `Curve`: a run of points as a circle, an arc or lines, as a person would sketch it.
 
+use crate::geom::ring_arcs;
 use crate::geom::P;
-use crate::model3d::solid::ring_arcs;
 
 /// How far a point may stray from the circle it is taken to lie on, in the drawing's units.
 const ARC_TOLERANCE: f64 = 0.01;
 
 #[derive(Debug)]
 pub(super) enum Curve {
-    Circle(crate::model3d::solid::Circle),
+    Circle(crate::geom::Circle),
     /// From, through, to.
     Arc(P, P, P),
     Lines(Vec<P>),
@@ -58,14 +58,14 @@ pub(super) fn curves(l: &[P]) -> Vec<Curve> {
 /// with every point on one circle as arcs, the rest as lines.
 pub(super) fn open_curves(l: &[P]) -> Vec<Curve> {
     let n = l.len();
-    let on = |c: &crate::model3d::solid::Circle, p: P| ((p[0] - c.c[0]).hypot(p[1] - c.c[1]) - c.r).abs() <= ARC_TOLERANCE;
+    let on = |c: &crate::geom::Circle, p: P| ((p[0] - c.c[0]).hypot(p[1] - c.c[1]) - c.r).abs() <= ARC_TOLERANCE;
     let turn = |i: usize| {
         let (a, b, c) = (l[i], l[i + 1], l[i + 2]);
         (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])
     };
     // Points i to j on one circle, curving more than the tolerance.
-    let fits = |i: usize, j: usize| -> Option<crate::model3d::solid::Circle> {
-        let c = crate::model3d::solid::circle_through(l[i], l[(i + j) / 2], l[j])?;
+    let fits = |i: usize, j: usize| -> Option<crate::geom::Circle> {
+        let c = crate::geom::circle_through(l[i], l[(i + j) / 2], l[j])?;
         let chord = (l[j][0] - l[i][0]).hypot(l[j][1] - l[i][1]).min(2.0 * c.r);
         let sagitta = c.r - (c.r * c.r - chord * chord / 4.0).max(0.0).sqrt();
         let sign = turn(i).signum();
@@ -88,7 +88,7 @@ pub(super) fn open_curves(l: &[P]) -> Vec<Curve> {
             while j + 1 < n && fits(i, j + 1).is_some() {
                 j += 1;
             }
-            let c = fits(i, j).unwrap_or(crate::model3d::solid::Circle { c: [0.0, 0.0], r: 0.0 });
+            let c = fits(i, j).unwrap_or(crate::geom::Circle { c: [0.0, 0.0], r: 0.0 });
             if lines.len() >= 2 {
                 out.push(Curve::Lines(straightened(std::mem::take(&mut lines))));
             }
@@ -110,7 +110,7 @@ pub(super) fn open_curves(l: &[P]) -> Vec<Curve> {
 /// halfway round: only when the points go round one way, less than a whole turn. A run that
 /// turns back on itself would give three points of a circle going the other way round, nearly
 /// whole, so it stays lines.
-fn arc_or_lines(run: &[P], c: crate::model3d::solid::Circle) -> Curve {
+fn arc_or_lines(run: &[P], c: crate::geom::Circle) -> Curve {
     let angle = |p: P| (p[1] - c.c[1]).atan2(p[0] - c.c[0]);
     let steps: Vec<f64> = run
         .windows(2)

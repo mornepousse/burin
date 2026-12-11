@@ -145,7 +145,7 @@ impl App {
         let by = if outward { distance.abs() } else { -distance.abs() };
         // Rounds drawn to a two hundredth of a millimetre.
         let sag = geom::arc_sag(self.doc.job.units == Units::Mm);
-        let loops = crate::model3d::solid::grown(&loops, by, sharp, sag);
+        let loops = crate::geom::regions::grown(&loops, by, sharp, sag);
         if loops.is_empty() {
             self.status = crate::i18n::tr("That offset leaves nothing: try a smaller distance.").into();
             return;

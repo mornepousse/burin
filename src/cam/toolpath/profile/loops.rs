@@ -80,7 +80,7 @@ impl<'a> Loops<'a> {
     /// starts on a span's start. Grown or shrunk by `inset` (positive inward).
     fn exact_offset(&self, loops: &[Vec<P>], inset: f64) -> Vec<Vec<P>> {
         let engine = toolpath_tolerance(self.op) * OFFSET_TOLERANCE_SHARE;
-        crate::model3d::solid::shrunk(loops, inset, (8.0 * engine / inset.abs().max(1e-3)).sqrt().clamp(0.02, 0.5))
+        crate::geom::regions::shrunk(loops, inset, (8.0 * engine / inset.abs().max(1e-3)).sqrt().clamp(0.02, 0.5))
     }
 
     /// Adds the shapes that are followed as they are: open lines, and closed shapes cut on their line.

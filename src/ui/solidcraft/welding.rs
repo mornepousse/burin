@@ -1,7 +1,7 @@
 //! Welding the outlines of several faces: points that are one, and edges split where another outline's point lies on them.
 
+use crate::geom::regions::Shapes;
 use crate::geom::P;
-use crate::model3d::solid::Shapes;
 
 /// The faces' loops as numbers of welded points: the points, and each loop with the face it
 /// belongs to (the first 64 faces).

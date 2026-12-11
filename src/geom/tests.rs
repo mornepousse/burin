@@ -116,17 +116,6 @@ fn weld_and_subtract_give_the_right_area() {
     assert!((area(boolean(&a, &b, BoolOp::Intersect)) - 2.0).abs() < 1e-3);
 }
 
-#[test]
-fn text_makes_letter_outlines_with_the_asked_height() {
-    let t = text_paths("H", 1.0, [0.0, 0.0]);
-    assert_eq!(t.len(), 1);
-    let (lo, hi) = bbox(&t).unwrap();
-    assert!((hi[1] - lo[1] - 1.0).abs() < 0.01, "height {}", hi[1] - lo[1]);
-    assert!(lo[1].abs() < 0.01, "sits on the baseline, bottom {}", lo[1]);
-    // The letter O has an outer outline and a hole.
-    assert_eq!(text_paths("O", 1.0, [0.0, 0.0]).len(), 2);
-}
-
 /// A tab is drawn along the shape it stands on: its direction is the nearest side's.
 #[test]
 fn a_tab_lies_along_its_shape() {

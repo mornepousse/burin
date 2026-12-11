@@ -1,9 +1,9 @@
 //! One part built as a solid: slabs by depth, their faces and walls.
 
 use super::corners::Corners;
-use super::spikes::drop_spikes;
 use super::types::Face;
-use super::{loops_of, overlay, union_all, Flat, Removal, Ring, Shapes, Solid, SNAP_GRID};
+use super::{Flat, Removal, Ring, Solid};
+use crate::geom::regions::{drop_spikes, loops_of, overlay, union_all, Shapes, SNAP_GRID};
 use crate::geom::{signed_area, P};
 use i_overlay::core::overlay_rule::OverlayRule;
 use std::collections::HashMap;

@@ -3,7 +3,8 @@
 use super::arcs::Arcs;
 use super::keys::{k2, kz, PointKey};
 use super::writer::Writer;
-use super::{Flat, Ring, Solid, SNAP_GRID};
+use super::{Flat, Ring, Solid};
+use crate::geom::regions::SNAP_GRID;
 use crate::geom::P;
 use std::collections::HashMap;
 

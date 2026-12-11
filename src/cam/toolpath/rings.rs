@@ -57,7 +57,7 @@ pub(super) fn area_contours(field: &Field, level: f64, tolerance: f64, exact: Op
         }
         let engine = tolerance * OFFSET_TOLERANCE_SHARE;
         let arc_step = (8.0 * engine / level.max(field.cell)).sqrt().clamp(0.02, 0.5);
-        return crate::model3d::solid::shrunk(loops, level, arc_step)
+        return crate::geom::regions::shrunk(loops, level, arc_step)
             .into_iter()
             .map(|r| densify_loop(&r, field.cell * EXACT_RING_SPACING_CELLS))
             .collect();
@@ -325,13 +325,13 @@ pub(super) fn leftover_pieces(
 ) -> Vec<(Vec<P>, Vec<P>)> {
     let engine = tolerance * OFFSET_TOLERANCE_SHARE;
     let arc = |l: f64| (8.0 * engine / l.max(field.cell)).sqrt().clamp(0.02, 0.5);
-    let beyond = crate::model3d::solid::shrunk(loops, level + radius, arc(level + radius));
-    let inner = crate::model3d::solid::shrunk(loops, next_level, arc(next_level));
+    let beyond = crate::geom::regions::shrunk(loops, level + radius, arc(level + radius));
+    let inner = crate::geom::regions::shrunk(loops, next_level, arc(next_level));
     if beyond.is_empty() {
         return Vec::new();
     }
-    let reached = if inner.is_empty() { Vec::new() } else { crate::model3d::solid::shrunk(&inner, -radius, arc(radius)) };
-    let pieces = crate::model3d::solid::overlay(&beyond, &reached, i_overlay::core::overlay_rule::OverlayRule::Difference);
+    let reached = if inner.is_empty() { Vec::new() } else { crate::geom::regions::shrunk(&inner, -radius, arc(radius)) };
+    let pieces = crate::geom::regions::overlay(&beyond, &reached, i_overlay::core::overlay_rule::OverlayRule::Difference);
     let mut out = Vec::new();
     for piece in pieces {
         let Some(outline) = piece.first() else { continue };

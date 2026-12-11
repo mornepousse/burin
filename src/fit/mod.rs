@@ -4,8 +4,6 @@
 //! that uses this is in ui/drawing/curvefit/.
 
 pub use circle::Circle;
-pub(crate) use corners::sharp_corners;
-use corners::turn_at;
 pub use fitted::{gap, Fitted, Whole};
 use lines::simplified;
 pub use part::{arc_part, smooth_part};
@@ -14,10 +12,9 @@ use run::{made_of, swept, Ends};
 use steps::mark_curves;
 
 use crate::bezier::Anchor;
-use crate::geom::{Path, P};
+use crate::geom::{sharp_corners, turn_at, Path, P};
 
 mod circle;
-mod corners;
 mod fitted;
 mod lines;
 mod part;
