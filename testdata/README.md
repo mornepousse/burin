@@ -12,3 +12,7 @@ BURIN_WRITE_SAMPLE=1 cargo test --release write_the_sample -- --ignored
 
 `project-0.15.1.burin` is written the way Burin wrote projects up to 0.15.1, before files said
 their format number. Files from older versions aren't here.
+
+`every-field.json` is a project with something in every field, whatever the fields are worth together.
+The test beside `Doc` reads it and writes it again, and the two texts must be the same: so a change of
+structure that renames a field, changes the order of them or loses one fails. A new field goes in it.

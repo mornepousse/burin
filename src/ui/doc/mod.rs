@@ -12,6 +12,8 @@ mod job;
 mod layer;
 mod pieces;
 mod prim;
+#[cfg(test)]
+mod saved_tests;
 mod sheets;
 mod toolpath;
 mod units;
