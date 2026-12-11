@@ -69,13 +69,13 @@ impl App {
         if DRAWINGS.contains(&end) || crate::import::pcbin::is_board_file(&format!("x.{end}")) {
             self.import_drawing(path)
         } else if PICTURES.contains(&end) {
-            self.import_bitmap(path).map_err(|why| tf!("{}: {}", name(), why))
+            self.drawing.pictures.import_bitmap(&mut self.work, &mut self.layout, path).map_err(|why| tf!("{}: {}", name(), why))
         } else if MODELS.contains(&end) {
-            self.open_model_file(path)
+            self.drawing.open_model_file(&mut self.work, &mut self.layout, path)
         } else if end == crate::ui::model::modeltools::CLIP3D_EXTENSION {
-            self.import_3d_clipart(path)
+            self.model3d.import_3d_clipart(&mut self.work, path)
         } else if FONTS.contains(&end) {
-            self.import_font(path)
+            self.drawing.import_font(&mut self.work, path)
         } else if TOOLPATHS.contains(&end) {
             let bytes = crate::platform::read(path).map_err(|e| tf!("Could not open {}: {e}", path.display()))?;
             let text = String::from_utf8_lossy(&bytes);
@@ -83,7 +83,7 @@ impl App {
             if crate::import::pcbin::is_drill_text(&text) {
                 return self.import_drawing(path);
             }
-            self.import_toolpath(&name(), &text)
+            self.machining.import_toolpath(&mut self.work, &mut self.layout, &name(), &text)
         } else {
             Err(tf!("Burin can't import {}.", name()))
         }
@@ -104,14 +104,19 @@ impl App {
             e if PICTURES.contains(&e) && !placing && !matches!(self.drawing.left, LeftForm::Trace(_)) => {
                 match crate::project::pictures::Image::load(&path) {
                     Ok(img) => {
-                        self.open_relief_picture(crate::ui::model::relief_import::short_name(&path), &img);
+                        self.drawing.open_relief_picture(
+                            &self.work.doc.job,
+                            &mut self.layout,
+                            crate::ui::model::relief_import::short_name(&path),
+                            &img,
+                        );
                         Ok(())
                     }
                     Err(why) => Err(why),
                 }
             }
             "pp" => {
-                self.report_loaded_posts(vec![path]);
+                self.machining.report_loaded_posts(&mut self.work.notices, vec![path]);
                 Ok(())
             }
             _ => self.import_file(&path),

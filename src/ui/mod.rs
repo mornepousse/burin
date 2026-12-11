@@ -1,6 +1,7 @@
 //! The window: menus, side panels, forms and the status bar.
 
 use crate::ui::app::*;
+use crate::ui::drawing::guides;
 use egui::{Frame, Margin, Rect, Ui};
 
 use crate::ui::illustrations::*;
@@ -93,12 +94,12 @@ impl App {
             ctx.request_repaint_after(std::time::Duration::from_millis(200));
         }
         self.keyboard(ui);
-        self.maintain_constraints();
+        self.drawing.maintain_constraints(&mut self.work);
         self.play_preview(ui);
         self.layout_panels(ui, &ctx);
         self.windows(ui);
         // Last, so that a shape let go this frame counts at once, whatever is on the screen.
-        self.note_changed_shapes();
+        self.machining.note_changed_shapes(&mut self.work, &self.drawing);
         // Started just now, by the shape let go or a button above.
         if self.machining.recalc.is_some() {
             ui.ctx().request_repaint();
@@ -139,38 +140,38 @@ impl App {
     fn dialog_windows(&mut self, ctx: &egui::Context) {
         self.leave_window(ctx);
         self.preferences_window(ctx);
-        self.merge_window(ctx);
+        self.machining.tp_tools.merge_window(&mut self.work, &mut self.model3d, ctx);
         self.array_window(ctx);
-        self.guide_window(ctx);
+        guides::guide_window(&mut self.drawing, &mut self.work, &self.layout, ctx);
         self.var_copy_window(ctx);
-        self.missing_fonts_window(ctx);
+        self.shape_windows.missing_fonts_window(&mut self.work, ctx);
         self.pick_wanted_font(ctx);
-        self.rules_window(ctx);
+        self.drawing.rules_window(&mut self.work, &self.layout, ctx);
         self.template_window(ctx);
         self.support_window(ctx);
         self.help_window(ctx);
-        self.scale_z_window(ctx);
-        self.smooth_window(ctx);
-        self.offset_model_window(ctx);
-        self.texture_area_window(ctx);
-        self.sculpt_window(ctx);
-        self.replace_below_window(ctx);
-        self.emboss_window(ctx);
-        self.sweep_window(ctx);
-        self.extrude_window(ctx);
-        self.slice_model_window(ctx);
-        self.draft_model_window(ctx);
-        self.turn_spin_window(ctx);
+        self.model3d.scale_z_window(&mut self.work, ctx);
+        self.model3d.model_tools.smooth_window(&mut self.work, ctx);
+        self.model3d.model_tools.offset_model_window(&mut self.work, ctx);
+        self.model3d.texture_area_window(&mut self.work, ctx);
+        self.model3d.sculpt_window(&mut self.work, ctx);
+        self.model3d.replace_below_window(&mut self.work, ctx);
+        self.model3d.emboss_window(&mut self.work, ctx);
+        self.model3d.sweep_window(&mut self.work, ctx);
+        self.model3d.extrude_window(&mut self.work, ctx);
+        self.model3d.model_tools.slice_model_window(&mut self.work, ctx);
+        self.model3d.model_tools.draft_model_window(&mut self.work, ctx);
+        self.model3d.model_tools.turn_spin_window(&mut self.work, ctx);
         self.variables_window(ctx);
         self.print_setup_window(ctx);
         self.notes_window(ctx);
         self.backups_window(ctx);
-        self.checks_window(ctx);
-        self.resume_window(ctx);
+        self.machining.checks_window(&mut self.work, &mut self.model3d, ctx);
+        self.machining.resume_window(&mut self.work, &mut self.model3d, ctx);
         self.curve_fit_window(ctx);
         self.import_notice_window(ctx);
         self.plates_window(ctx);
-        self.machine_setup_window(ctx);
+        self.machining.machine_setup_window(&mut self.work.notices, ctx);
         self.feedback_window(ctx);
         self.crash_window(ctx);
         self.after_crash_window(ctx);
@@ -179,7 +180,7 @@ impl App {
 
     /// The checks and background work that go with every frame.
     fn frame_bookkeeping(&mut self, ctx: &egui::Context) {
-        self.follow_curves();
+        self.drawing.follow_curves(&mut self.work);
         self.keep_recovery();
         self.files_dropped(ctx);
         self.opening_window(ctx);
@@ -195,7 +196,7 @@ impl App {
     fn keep_wave_preview(&mut self) {
         // The texture form shows its lines on the sheet as its settings change.
         if matches!(&self.drawing.left, LeftForm::Xform(f) if f.kind == Xform::WaveTexture) {
-            let _ = self.wave_preview_lines();
+            let _ = self.drawing.wave_preview_lines(&self.work);
         } else {
             self.drawing.wave_preview = None;
         }
@@ -206,7 +207,7 @@ impl App {
         match self.shape_forms.busy_apply {
             Some(0) => {
                 self.shape_forms.busy_apply = None;
-                self.apply_xform();
+                self.drawing.apply_xform(&mut self.work, &mut self.model3d);
             }
             Some(n) => {
                 self.shape_forms.busy_apply = Some(n - 1);
@@ -232,7 +233,15 @@ impl App {
     /// Plays the carving a little at a time.
     fn play_preview(&mut self, ui: &mut Ui) {
         if self.model3d.carve.anim.playing {
-            let total: usize = self.model3d.carve.anim.queue.iter().filter_map(|i| self.queued(*i)).map(|t| t.moves.len()).sum();
+            let total: usize = self
+                .model3d
+                .carve
+                .anim
+                .queue
+                .iter()
+                .filter_map(|i| self.model3d.carve.anim.queued(&self.work.doc, *i))
+                .map(|t| t.moves.len())
+                .sum();
             let mut left = if self.model3d.carve.anim.rush {
                 usize::MAX
             } else {
@@ -243,7 +252,7 @@ impl App {
             let budget = if self.model3d.surface.in_background { std::time::Duration::from_millis(14) } else { std::time::Duration::MAX };
             while left > 0 {
                 let some = left.min(500);
-                let more = self.advance_preview(some);
+                let more = self.model3d.carve.advance_preview(&self.work.doc, some);
                 left -= some;
                 if !more || started.elapsed() >= budget {
                     break;
@@ -279,7 +288,7 @@ impl App {
                     self.panel_edge(ui, side, panel);
                 }
             }
-            self.inspector(ctx);
+            self.shape_forms.inspector(&mut self.work, &self.layout, ctx);
         }
     }
 

@@ -1,6 +1,7 @@
 //! Keyboard shortcuts: the keys checked every frame and what each one does.
 
 use crate::ui::app::*;
+use crate::ui::drawing::linetool;
 use crate::ui::keys::Action;
 use egui::Ui;
 
@@ -37,7 +38,7 @@ impl App {
         self.component_keys(&ctx);
         if self.model3d.sculpt.is_some() {
             // While sculpting, the numbers choose the tool.
-            self.sculpt_keys(&ctx);
+            self.model3d.sculpt_keys(&ctx);
             return;
         }
         if self.machining.recalc.is_some() {
@@ -50,7 +51,7 @@ impl App {
         if self.dragging_a_value() {
             return;
         }
-        if self.layout.drawing_here() && self.line_tool_keys(&ctx) {
+        if self.layout.drawing_here() && linetool::line_tool_keys(&mut self.drawing, &mut self.work, &self.layout.shown, &ctx) {
             return;
         }
         // An action chosen in the command search counts as its key pressed.

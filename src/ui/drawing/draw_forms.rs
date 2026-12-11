@@ -5,6 +5,7 @@ use super::spellcheck::Spelling;
 use crate::fonts::Margin;
 use crate::geom;
 use crate::project::{DrawForm, DrawKind};
+use crate::ui::drawing::curvetextform;
 use crate::ui::icons::{self, Icon};
 use crate::ui::theme::{ACCENT, MUTED, TEXT};
 use crate::ui::*;
@@ -14,10 +15,10 @@ impl App {
     /// Opens the tool the one selected shape was drawn with (or looks drawn with), to change it.
     /// False when it is not a shape a tool can change.
     pub(crate) fn edit_selected_shape(&mut self) -> bool {
-        if self.work.selection.shapes.len() == 1 && self.ask_for_its_font(self.work.selection.shapes[0]) {
+        if self.work.selection.shapes.len() == 1 && self.shape_windows.ask_for_its_font(&self.work, self.work.selection.shapes[0]) {
             return true;
         }
-        if let Some(id) = self.chosen_curve_text() {
+        if let Some(id) = curvetextform::chosen_curve_text(&self.work) {
             self.open_curve_text(id);
             return true;
         }
@@ -68,7 +69,7 @@ impl App {
 
     fn draw_form(&mut self, ui: &mut Ui, mut f: DrawForm) {
         if matches!(f.kind, DrawKind::Polyline | DrawKind::Curve) {
-            self.line_form(ui, f);
+            self.drawing.line_form(&mut self.work, ui, f);
             return;
         }
         let edited = f.editing.and_then(|id| self.work.doc.vectors.iter().find(|v| v.id == id));
@@ -80,8 +81,8 @@ impl App {
         draw_form_head(ui, f.kind, editing);
         let unit = self.work.doc.job.unit();
         if f.kind == DrawKind::Code {
-            self.code_preview(ui, &f.code);
-            card(ui, |ui| self.code_text_fields(ui, &mut f.code));
+            self.shape_windows.codes.code_preview(ui, &f.code);
+            card(ui, |ui| self.shape_windows.codes.code_text_fields(ui, &mut f.code));
         } else {
             shape_preview(ui, &f);
         }
@@ -107,7 +108,7 @@ impl App {
         }
         draw_form_hint(ui, editing);
         if to_points {
-            self.form_to_nodes();
+            self.drawing.form_to_nodes(&mut self.work);
             return;
         }
         self.draw_form_keep(ui, f);

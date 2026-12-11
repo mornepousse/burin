@@ -32,7 +32,7 @@ impl App {
         }
         let mut open = true;
         let unit = self.work.doc.job.unit();
-        dialog::tool_window_at(tr("No-go zones"), "no-go-zones", &mut open, egui::Align2::RIGHT_TOP, self.beside_card(ctx)).default_width(300.0).show(ctx, |ui| {
+        dialog::tool_window_at(tr("No-go zones"), "no-go-zones", &mut open, egui::Align2::RIGHT_TOP, self.layout.beside_card(ctx)).default_width(300.0).show(ctx, |ui| {
             ui.spacing_mut().item_spacing.y = 5.0;
             ui.label(RichText::new(tr("Places on the table the machine must keep away from on its fast moves: clamps, fixtures, a jig. Fast moves go round them, the tool's radius and the gap clear.")).size(12.0).color(crate::ui::theme::MUTED()));
             let n = self.work.doc.no_go.len();

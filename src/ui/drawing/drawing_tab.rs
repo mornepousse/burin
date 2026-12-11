@@ -5,6 +5,10 @@ use crate::geom::BoolOp;
 use crate::project::constraints::RELATIONS;
 use crate::project::DrawKind;
 use crate::ui::app::*;
+use crate::ui::drawing::bulk;
+use crate::ui::drawing::selection_edit;
+use crate::ui::drawing::selection_edit::combine;
+use crate::ui::drawing::selection_edit::groups;
 use crate::ui::icons::Icon;
 use crate::ui::keys::{Action, Keys};
 use crate::ui::panels::note;
@@ -82,15 +86,15 @@ impl App {
         if self.layout.section_open(ui, crate::i18n::tr("Edit Shapes")) {
             icon_row(ui, |ui| {
                 self.edit_buttons(ui, some, many);
-                let weldable = self.can_combine(BoolOp::Weld);
+                let weldable = combine::can_combine(&self.work, BoolOp::Weld);
                 if icon_button(ui, Icon::Weld, crate::i18n::tr("Weld shapes"), weldable, false).clicked() {
-                    self.boolean_selected(BoolOp::Weld);
+                    combine::boolean_selected(&mut self.work, &mut self.drawing.rules, BoolOp::Weld);
                 }
                 if icon_button(ui, Icon::Subtract, crate::i18n::tr("Subtract shapes"), many, false).clicked() {
-                    self.boolean_selected(BoolOp::Subtract);
+                    combine::boolean_selected(&mut self.work, &mut self.drawing.rules, BoolOp::Subtract);
                 }
                 if icon_button(ui, Icon::Intersect, crate::i18n::tr("Keep the overlap"), many, false).clicked() {
-                    self.boolean_selected(BoolOp::Intersect);
+                    combine::boolean_selected(&mut self.work, &mut self.drawing.rules, BoolOp::Intersect);
                 }
                 if icon_button(ui, Icon::Trim, crate::i18n::tr("Trim lines"), true, false).clicked() {
                     self.drawing.start_xform(&self.work, &mut self.layout, Xform::Trim);
@@ -102,7 +106,7 @@ impl App {
                     self.drawing.start_xform(&self.work, &mut self.layout, Xform::Fillet);
                 }
                 if icon_button(ui, Icon::Close, crate::i18n::tr("Close open lines"), some, false).clicked() {
-                    self.close_selected();
+                    selection_edit::close_selected(&mut self.work);
                 }
                 let wording =
                     crate::i18n::tr("Smooth Shapes\nShort straight lines that stand for a curve become true arcs and curves again.");
@@ -116,7 +120,7 @@ impl App {
                 }
                 if icon_button(ui, Icon::Similar, crate::i18n::tr("Select similar shapes"), some, false).clicked() {
                     let tol = self.work.doc.job.similar_tolerance();
-                    self.select_similar(tol);
+                    bulk::select_similar(&mut self.work, tol);
                 }
                 if icon_button(ui, Icon::Bulk, crate::i18n::tr("Modify several shapes"), true, false).clicked() {
                     self.drawing.start_xform(&self.work, &mut self.layout, Xform::Bulk);
@@ -142,7 +146,7 @@ impl App {
                     self.drawing.start_xform(&self.work, &mut self.layout, Xform::Nest);
                 }
                 if icon_button(ui, Icon::BlockCopy, crate::i18n::tr("Plates from data"), some, false).clicked() {
-                    self.open_plates();
+                    self.shape_windows.open_plates(&mut self.work);
                 }
             });
         }
@@ -198,8 +202,8 @@ impl App {
     }
 
     fn edit_buttons(&mut self, ui: &mut Ui, some: bool, many: bool) {
-        let apart = self.can_ungroup();
-        let (can_make, in_piece) = (self.can_make_piece(), self.selection_in_piece());
+        let apart = groups::can_ungroup(&self.work);
+        let (can_make, in_piece) = (groups::can_make_piece(&self.work), groups::selection_in_piece(&self.work));
         self.select_and_group_buttons(ui, many, apart);
         piece_buttons(&mut self.work, &mut self.drawing.rules, &self.help.keys, ui, some, can_make, in_piece);
     }
@@ -225,7 +229,7 @@ impl App {
         )
         .clicked()
         {
-            self.group_selected();
+            groups::group_selected(&mut self.work, &mut self.drawing.rules);
         }
         let wording = tf!(
             "Ungroup ({})\nTake the selected groups apart by one level, each shape back on its own \
@@ -234,7 +238,7 @@ impl App {
             self.help.keys.text(Action::UngroupStay)
         );
         if icon_button_saying(ui, Icon::Ungroup, crate::i18n::tr("Ungroup"), &wording, apart, false).clicked() {
-            self.ungroup_selected();
+            groups::ungroup_selected(&mut self.work, &mut self.drawing.rules);
         }
         if icon_button_saying(
             ui,
@@ -246,7 +250,7 @@ impl App {
         )
         .clicked()
         {
-            self.ungroup_with(true, true);
+            groups::ungroup_with(&mut self.work, &mut self.drawing.rules, true, true);
         }
     }
 
@@ -262,7 +266,7 @@ impl App {
         }
         // Copies each worked out with its own values: variables stepped, texts from data.
         if icon_button(ui, Icon::Variables, crate::i18n::tr("Copy with Variables"), some, self.shape_windows.var_copy.is_some()).clicked() {
-            self.open_var_copy();
+            self.shape_windows.open_var_copy(&mut self.work);
         }
     }
 
@@ -280,17 +284,17 @@ impl App {
                 }
                 if icon_button(ui, Icon::Duplicate, crate::i18n::tr("Copy shape"), comp, false).clicked() {
                     if let Some(i) = self.work.selection.component {
-                        self.copy_component(i);
+                        self.model3d.copy_component(&mut self.work, i);
                     }
                 }
                 if icon_button(ui, Icon::ReliefPicture, crate::i18n::tr("3D relief from picture"), true, false).clicked() {
-                    self.dialog_relief_picture();
+                    self.drawing.dialog_relief_picture(&mut self.work, &mut self.layout);
                 }
                 if icon_button(ui, Icon::ImportModel, crate::i18n::tr("Import 3D model"), true, false).clicked() {
-                    self.dialog_import_model();
+                    self.drawing.dialog_import_model(&mut self.work, &mut self.layout);
                 }
                 if icon_button(ui, Icon::ZeroPlane, crate::i18n::tr("Add Zero Plane"), true, false).clicked() {
-                    self.add_zero_plane();
+                    self.model3d.add_zero_plane(&mut self.work);
                 }
                 if icon_button(ui, Icon::Delete, crate::i18n::tr("Delete shape"), comp, false).clicked() {
                     self.model3d.delete_component(&mut self.work);

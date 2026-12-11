@@ -232,32 +232,38 @@ impl App {
         let mut close = false;
         let unit = self.work.doc.job.unit();
         let sources = self.work.doc.visible_toolpaths();
-        dialog::tool_window_at(tr("Copy Toolpaths in a Grid"), "toolpath-array", &mut open, Align2::RIGHT_TOP, self.beside_card(ctx))
-            .default_width(340.0)
-            .show(ctx, |ui| {
-                ui.spacing_mut().item_spacing.y = 5.0;
-                crate::ui::icon_caps(ui, crate::ui::icons::Icon::TpProfile, tr("Toolpaths copied (those showing)"));
-                if sources.is_empty() {
-                    ui.label(RichText::new(tr("No visible toolpaths!")).color(theme::WARNING));
-                } else {
-                    for i in &sources {
-                        let t = &self.work.doc.toolpaths[*i];
-                        ui.label(format!("• {}  ({})", t.op.name, t.op.tool.name));
-                    }
+        dialog::tool_window_at(
+            tr("Copy Toolpaths in a Grid"),
+            "toolpath-array",
+            &mut open,
+            Align2::RIGHT_TOP,
+            self.layout.beside_card(ctx),
+        )
+        .default_width(340.0)
+        .show(ctx, |ui| {
+            ui.spacing_mut().item_spacing.y = 5.0;
+            crate::ui::icon_caps(ui, crate::ui::icons::Icon::TpProfile, tr("Toolpaths copied (those showing)"));
+            if sources.is_empty() {
+                ui.label(RichText::new(tr("No visible toolpaths!")).color(theme::WARNING));
+            } else {
+                for i in &sources {
+                    let t = &self.work.doc.toolpaths[*i];
+                    ui.label(format!("• {}  ({})", t.op.name, t.op.tool.name));
                 }
-                ui.separator();
-                array_fields(ui, &mut form, unit, sources.len());
-                ui.add_space(4.0);
-                ui.horizontal(|ui| {
-                    if ui.add_enabled(!sources.is_empty(), egui::Button::new(tr("Calculate"))).clicked() {
-                        make = true;
-                    }
-                    ui.add_space((ui.available_width() - 80.0).max(0.0));
-                    if crate::ui::wide(ui, tr("Close"), 74.0).clicked() {
-                        close = true;
-                    }
-                });
+            }
+            ui.separator();
+            array_fields(ui, &mut form, unit, sources.len());
+            ui.add_space(4.0);
+            ui.horizontal(|ui| {
+                if ui.add_enabled(!sources.is_empty(), egui::Button::new(tr("Calculate"))).clicked() {
+                    make = true;
+                }
+                ui.add_space((ui.available_width() - 80.0).max(0.0));
+                if crate::ui::wide(ui, tr("Close"), 74.0).clicked() {
+                    close = true;
+                }
             });
+        });
         if make {
             match make_toolpath_array(&mut self.work, &mut self.model3d, &form) {
                 Ok(()) => return,

@@ -3,6 +3,7 @@
 use crate::i18n::tr;
 use crate::ui::app::{CarveState, Model3d, Selection, WindowLayout, Work};
 use crate::ui::icons::{self, Icon};
+use crate::ui::model::boardpicture;
 use crate::ui::theme::{self, ACCENT, LINE, MUTED, TEXT};
 use crate::ui::toolpaths::toolpath_list::board_layers_card;
 use crate::ui::*;
@@ -25,9 +26,9 @@ impl App {
             ui.add_space(4.0);
             icon_caps(ui, Icon::Eye, tr("Look"));
             ui.horizontal(|ui| {
-                self.look_choice(ui, true);
+                boardpicture::look_choice(&mut self.work, ui, true);
             });
-            self.look_width(ui, true);
+            boardpicture::look_width(&mut self.work, ui, true);
             board_layers_card(&mut self.work.doc, ui);
             self.model3d.carve.cut_areas(&mut self.work, ui);
             self.model3d.carve_options(&mut self.layout, ui);
@@ -116,18 +117,18 @@ impl App {
         match icon {
             Icon::Play => {
                 if self.model3d.carve.anim.at >= self.model3d.carve.anim.queue.len() {
-                    self.rewind_preview();
+                    self.model3d.rewind_preview(&self.work.doc);
                 }
                 self.model3d.carve.anim.playing = true;
             }
             Icon::Pause => self.model3d.carve.anim.playing = false,
             Icon::Step => {
                 self.model3d.carve.anim.playing = false;
-                self.advance_preview(1);
+                self.model3d.carve.advance_preview(&self.work.doc, 1);
                 self.model3d.bump_surface();
             }
-            Icon::End => self.rush_preview(),
-            _ => self.rewind_preview(),
+            Icon::End => self.model3d.rush_preview(&self.work.doc),
+            _ => self.model3d.rewind_preview(&self.work.doc),
         }
     }
 

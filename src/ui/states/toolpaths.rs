@@ -2,6 +2,10 @@
 
 use super::samples;
 use crate::project::Prim;
+use crate::ui::drawing::bulk;
+use crate::ui::drawing::selection_edit::groups;
+use crate::ui::toolpaths::tpgroups;
+use crate::ui::toolpaths::tpgroups::optimized;
 use crate::ui::*;
 use crate::{cam, geom, model3d};
 use app::{LeftForm, RightMode};
@@ -34,7 +38,7 @@ pub(super) fn adaptive(app: &mut App) {
     op.ramp = true;
     op.ramp_kind = cam::toolpath::RampKind::Spiral;
     let moves = cam::toolpath::generate(&op, machine, &size, None).expect("the demo's toolpath");
-    app.keep_calculated(vec![(op, std::sync::Arc::new(moves))], None);
+    app.machining.keep_calculated(&mut app.work, &mut app.layout, vec![(op, std::sync::Arc::new(moves))], None);
     app.work.notices.message = None;
     app.work.selection.shapes.clear();
 }
@@ -63,11 +67,16 @@ pub(super) fn restpocket(app: &mut App) {
     rest.rest_only = true;
     let a = cam::toolpath::generate(&clear, machine, &size, None).expect("the demo's toolpath");
     let b = cam::toolpath::generate(&rest, machine, &size, None).expect("the demo's toolpath");
-    app.keep_calculated(vec![(clear, std::sync::Arc::new(a)), (rest, std::sync::Arc::new(b))], None);
+    app.machining.keep_calculated(
+        &mut app.work,
+        &mut app.layout,
+        vec![(clear, std::sync::Arc::new(a)), (rest, std::sync::Arc::new(b))],
+        None,
+    );
     app.work.notices.message = None;
     app.layout.view3d = true;
     app.preview(vec![0, 1]);
-    app.finish_preview();
+    app.model3d.finish_preview(&app.work.doc);
     app.model3d.cam =
         model::view3d::Camera { yaw: 0f32.to_radians(), tilt: 70f32.to_radians(), zoom: 1.6, pan: egui::Vec2::ZERO, flat: false };
 }
@@ -92,11 +101,11 @@ pub(super) fn pocketchain(app: &mut App) {
             (o, std::sync::Arc::new(m))
         })
         .collect();
-    app.keep_calculated(made, None);
+    app.machining.keep_calculated(&mut app.work, &mut app.layout, made, None);
     app.work.notices.message = None;
     app.layout.view3d = true;
     app.preview(vec![0, 1, 2]);
-    app.finish_preview();
+    app.model3d.finish_preview(&app.work.doc);
     app.model3d.cam =
         model::view3d::Camera { yaw: 0f32.to_radians(), tilt: 70f32.to_radians(), zoom: 1.6, pan: egui::Vec2::ZERO, flat: false };
     app.machining.show_advanced = true;
@@ -171,7 +180,7 @@ pub(super) fn op_shapes(app: &mut App) {
     }
     let first = app.work.doc.vectors[app.work.doc.vectors.len() - 5].id;
     app.work.selection.shapes = vec![first];
-    app.select_similar(0.01);
+    bulk::select_similar(&mut app.work, 0.01);
     app.start_op(cam::toolpath::OpKind::Profile);
 }
 
@@ -189,7 +198,7 @@ pub(super) fn screen_3d(app: &mut App) {
 pub(super) fn cut(app: &mut App) {
     circle_profiled(app);
     app.preview(vec![0]);
-    app.finish_preview();
+    app.model3d.finish_preview(&app.work.doc);
     app.work.doc.toolpaths[0].visible = false;
 }
 
@@ -283,14 +292,14 @@ pub(super) fn passes(app: &mut App) {
         o.cut_depth = 1.0;
         o.tool.pass_depth = 0.25;
         app.machining.right = RightMode::Op { op: Box::new(o.clone()), editing: None, tab: 0, error: None };
-        app.open_passes(&o);
+        app.machining.tp_list.open_passes(&o);
     }
 }
 
 pub(super) fn selector(app: &mut App) {
     advanced_profile(app, ProfileScreen::default());
     if let RightMode::Op { op, .. } = app.machining.right.clone() {
-        app.open_selector(&op);
+        app.machining.tp_list.open_selector(&app.work.doc, &op);
     }
 }
 
@@ -400,9 +409,9 @@ pub(super) fn tpgroups(app: &mut App) {
     let mut copy = first;
     copy.op.name = format!("{} (2)", copy.op.name);
     app.work.doc.toolpaths.insert(1, copy);
-    app.group_visible_toolpaths();
+    tpgroups::group_visible_toolpaths(&mut app.work);
     if let Some(g) = app.work.doc.toolpaths.iter().find_map(|t| t.group.clone()) {
-        app.set_group_optimized(&g, true);
+        optimized::set_group_optimized(&mut app.work, &g, true);
     }
     app.machining.time_open = std::env::var_os("BURIN_TIME").is_some();
 }
@@ -410,7 +419,7 @@ pub(super) fn tpgroups(app: &mut App) {
 pub(super) fn toolpatharray(app: &mut App) {
     app.load_sample();
     app.layout.view3d = false;
-    app.open_array_form();
+    app.machining.tp_tools.open_array_form(&app.work.doc);
 }
 
 /// 3D finishing with a larger ball nose first: its form lists the tools.
@@ -437,19 +446,19 @@ pub(super) fn inlay(app: &mut App) {
     app.layout.view3d = false;
     app.work.selection.shapes =
         app.work.doc.vectors.iter().filter(|v| matches!(v.prim, Prim::Circle { .. })).map(|v| v.id).take(1).collect();
-    app.open_inlay();
+    app.machining.tp_tools.open_inlay(&app.work.doc);
 }
 
 pub(super) fn merge(app: &mut App) {
     app.load_sample();
     app.layout.view3d = false;
-    app.open_merge_form();
+    app.machining.tp_tools.open_merge_form(&app.work.doc);
 }
 
 pub(super) fn grouped(app: &mut App) {
     app.load_sample();
     app.work.selection.shapes = app.work.doc.vectors.iter().take(2).map(|v| v.id).collect();
-    app.group_selected();
+    groups::group_selected(&mut app.work, &mut app.drawing.rules);
     app.layout.view3d = false;
     app.machining.right = RightMode::List;
 }

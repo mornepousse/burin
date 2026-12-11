@@ -9,8 +9,11 @@ use super::paint_tools::{
     paint_shape_in_progress, paint_tool_previews,
 };
 use crate::ui::app::{App, LeftForm, Tool2};
+use crate::ui::drawing::cornerhandle;
+use crate::ui::drawing::dimhandle;
 use crate::ui::drawing::linetool::paint_line_tool;
 use crate::ui::drawing::measure::paint::paint_measure;
+use crate::ui::drawing::nodes::picks;
 use crate::ui::drawing::pencil::paint_pencil;
 use crate::ui::drawing::pictures::paint_picture_handles;
 use crate::ui::drawing::snap::{paint_guides, paint_snap};
@@ -29,8 +32,12 @@ impl App {
         painter.line_segment([pos2(rect.left(), zero.y), pos2(rect.right(), zero.y)], axis);
         painter.line_segment([pos2(zero.x, rect.top()), pos2(zero.x, rect.bottom())], axis);
         // The other sheets, greyed beside it.
-        let hovered = ui.ctx().pointer_hover_pos().filter(|p| rect.contains(*p)).and_then(|p| self.sheet_at(p));
-        self.paint_other_sheets(&painter, hovered);
+        let hovered = ui
+            .ctx()
+            .pointer_hover_pos()
+            .filter(|p| rect.contains(*p))
+            .and_then(|p| self.drawing.view2d.sheet_at(&self.work.doc, &self.layout, p));
+        self.drawing.view2d.paint_other_sheets(&self.work.doc, &self.layout, &painter, hovered);
         // The sheet lies on the bench.
         painter.rect_filled(sheet.translate(vec2(4.0, 5.0)).expand(1.0), 2.0, Color32::from_rgba_unmultiplied(0, 0, 0, 110));
         painter.rect_filled(sheet, 0.0, theme::SHEET);
@@ -77,33 +84,33 @@ impl App {
         paint_issues(&self.drawing, painter);
         self.drawing.rules.paint_constraints(&self.work.doc, &self.drawing.view2d, painter);
         paint_guides(&self.drawing.view2d, &self.work.doc, &self.layout.shown, painter, rect);
-        self.paint_zones(painter);
+        self.drawing.view2d.paint_zones(&self.work.doc, painter);
         paint_snap(&self.drawing, &self.work, &self.layout.shown, painter);
         paint_tool_previews(&self.drawing, painter);
 
         // Handles of the current tool.
-        self.paint_corner_handles(painter);
-        self.paint_dimension_handles(painter);
-        self.paint_nest_parts(painter);
-        self.paint_curve_text_handle(painter);
+        cornerhandle::paint_corner_handles(&self.drawing, &self.work, painter);
+        dimhandle::paint_dimension_handles(&self.drawing, &self.work, painter);
+        self.drawing.paint_nest_parts(&self.work, painter);
+        self.drawing.paint_curve_text_handle(&self.work, painter);
         let draw_open = matches!(self.drawing.left, LeftForm::Draw(_));
         if !draw_open && self.drawing.tool == Tool2::Select {
             paint_selection_handles(&self.drawing, &self.work, handle_box(&self.work), ui, painter);
         }
         if self.drawing.tool == Tool2::Nodes {
-            paint_picked_parts(&self.drawing.view2d, &self.picked_part_lines(), painter);
-            paint_node_handles(&self.drawing.view2d, &self.work, &self.live_picked_nodes(), painter);
+            paint_picked_parts(&self.drawing.view2d, &self.drawing.picked_part_lines(&self.work), painter);
+            paint_node_handles(&self.drawing.view2d, &self.work, &picks::live_picked_nodes(&self.work), painter);
         }
 
         // What is being drawn right now.
         if let LeftForm::Draw(f) = &self.drawing.left {
-            paint_shape_in_progress(&self.drawing, &self.work, &self.layout.shown, self.bent_line(&f.points), painter);
+            paint_shape_in_progress(&self.drawing, &self.work, &self.layout.shown, self.drawing.bent_line(&f.points), painter);
             paint_line_tool(&self.drawing, &self.work, &self.layout.shown, painter);
         }
         paint_drag_box(&self.drawing.view2d, ui, painter);
         paint_measure(&self.drawing, &self.work, &self.layout.shown, painter);
         paint_pencil(&self.drawing, &self.work, painter);
-        self.paint_array_preview(painter);
+        self.machining.tp_tools.paint_array_preview(&self.work.doc, &self.drawing.view2d, painter);
         paint_edit_reticle(&self.drawing, &self.work, painter);
         paint_curve_fit_preview(&self.drawing.view2d, &self.shape_windows.curve_fit, painter);
     }

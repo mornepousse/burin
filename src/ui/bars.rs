@@ -3,6 +3,7 @@
 use crate::cam::toolpath;
 use crate::project::Job;
 use crate::ui::icons::{self, Icon};
+use crate::ui::sheets;
 use crate::ui::theme::{self, ACCENT, CARD, LINE, MUTED, TEXT};
 use crate::ui::*;
 use egui::{pos2, vec2, Align2, Color32, FontId, Frame, Rect, RichText, Sense, Stroke, StrokeKind, Ui};
@@ -118,7 +119,8 @@ impl App {
     /// Returns whether it shows, whether with its number only, and its width.
     fn sheet_chip_room(&self, ui: &Ui, chip_width: f32) -> (bool, bool, f32) {
         let width_of = |app: &App, ui: &Ui, compact: bool| {
-            ui.painter().layout_no_wrap(app.sheet_chip_label(compact), FontId::proportional(12.5), TEXT()).size().x + 52.0
+            ui.painter().layout_no_wrap(sheets::sheet_chip_label(&app.work.doc, compact), FontId::proportional(12.5), TEXT()).size().x
+                + 52.0
         };
         let spare = ui.available_width() - chip_width - (5.0 * 29.0 + 2.0 * 15.0 + 20.0);
         let (full_width, small_width) = (width_of(self, ui, false), width_of(self, ui, true));
@@ -159,14 +161,14 @@ impl App {
     /// Cut, Copy, Paste and Select all.
     fn clipboard_buttons(&mut self, ui: &mut Ui, some: bool) {
         if icon_button(ui, Icon::Cut, crate::i18n::tr("Cut"), some, false).clicked() {
-            self.copy_selected();
+            self.clipboard.copy_selected(&self.work);
             self.work.delete_selected();
         }
         if icon_button(ui, Icon::Copy, crate::i18n::tr("Copy"), some, false).clicked() {
-            self.copy_selected();
+            self.clipboard.copy_selected(&self.work);
         }
         if icon_button(ui, Icon::Paste, crate::i18n::tr("Paste"), !self.clipboard.shapes.is_empty(), false).clicked() {
-            self.paste();
+            self.clipboard.paste(&mut self.work);
         }
         if icon_button(ui, Icon::SelectAll, crate::i18n::tr("Select all"), true, false).clicked() {
             self.work.select_all();
@@ -203,7 +205,11 @@ impl App {
         let font = FontId::proportional(12.0);
         let c = TEXT();
         // The status message gives way to the sketch state when the window is narrow.
-        let state_width = self.definition_text().map_or(0.0, |(text, colour)| p.layout_no_wrap(text, font.clone(), colour).size().x + 18.0);
+        let state_width = self
+            .drawing
+            .rules
+            .definition_text(&self.work.doc)
+            .map_or(0.0, |(text, colour)| p.layout_no_wrap(text, font.clone(), colour).size().x + 18.0);
         let status_end = (rect.right() - 546.0 - state_width).max(rect.left() + 40.0);
         let status_area = Rect::from_min_max(rect.min, pos2(status_end, rect.bottom()));
         p.with_clip_rect(status_area).text(
@@ -225,7 +231,7 @@ impl App {
                 MUTED(),
             );
         }
-        if let Some((text, colour)) = self.definition_text() {
+        if let Some((text, colour)) = self.drawing.rules.definition_text(&self.work.doc) {
             p.text(pos2(x - 12.0, rect.center().y), Align2::RIGHT_CENTER, text, font.clone(), colour);
         }
         let line = Stroke::new(1.0, LINE());

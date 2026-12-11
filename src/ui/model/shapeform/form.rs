@@ -5,6 +5,7 @@ use crate::i18n::tr;
 use crate::model3d::relief::{Combine, Component, Profile};
 use crate::model3d::shaping::{Curve, Fade, Tilt};
 use crate::ui::app::{App, LeftForm, Model3d, ShapeForm, Work};
+use crate::ui::drawing::draw_forms;
 use crate::ui::icons::{self, Icon};
 use crate::ui::panels::note;
 use crate::ui::{bold_sized, card, explain, icon_caps, labelled, pictured_pills, theme, worded_button, Pic};
@@ -65,8 +66,8 @@ impl App {
         }
         self.drawing.left = LeftForm::Shape(f.clone());
         let (Some(i), Some(before)) = (editing, before) else {
-            if self.form_buttons(ui, tr("Apply")) {
-                self.add_component(f);
+            if draw_forms::form_buttons(&mut self.drawing, ui, tr("Apply")) {
+                self.model3d.add_component(&mut self.work, &mut self.layout, f);
             }
             return;
         };

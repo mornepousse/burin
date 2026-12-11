@@ -3,6 +3,8 @@
 use super::*;
 use crate::cam::toolpath;
 use crate::project::Units;
+use crate::ui::drawing::nodes;
+use crate::ui::drawing::nodes::picks;
 use egui::Key;
 
 /// The arrow keys, and the way each one moves the selection: across, then up.
@@ -64,7 +66,7 @@ impl App {
         }
         let step = self.nudge_step(ctx);
         // With the node tool and points picked, the points move rather than the shape.
-        if self.drawing.tool == Tool2::Nodes && !self.live_picked_nodes().is_empty() {
+        if self.drawing.tool == Tool2::Nodes && !picks::live_picked_nodes(&self.work).is_empty() {
             self.nudge_points(ctx, dx, dy, step);
             return;
         }
@@ -108,9 +110,9 @@ impl App {
         let keep = self.drawing.nudging;
         if keep {
             // One step to undo for the whole run of key presses.
-            self.move_picked_nodes([dx * step, dy * step]);
+            picks::move_picked_nodes(&mut self.work, [dx * step, dy * step]);
         } else {
-            self.nudge_picked_nodes([dx * step, dy * step]);
+            nodes::nudge_picked_nodes(&mut self.work, [dx * step, dy * step]);
             self.drawing.nudging = true;
         }
         ctx.request_repaint();

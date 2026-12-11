@@ -193,7 +193,7 @@ impl App {
                 for (name, cs) in row {
                     let outline: Vec<geom::Path> = cs.iter().flat_map(|c| c.paths.iter().cloned()).collect();
                     if self.clip_tile(ui, name, &outline) {
-                        self.insert_3d_clipart(cs.clone());
+                        self.model3d.insert_3d_clipart(&mut self.work, cs.clone());
                     }
                 }
             });

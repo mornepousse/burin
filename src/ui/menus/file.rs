@@ -149,16 +149,16 @@ impl App {
             self.dialog_import();
         }
         if entry(ui, "Import Bitmap / Trace...", true, None) {
-            self.start_trace();
+            self.drawing.start_trace(&mut self.layout);
         }
         if entry(ui, "Import 3D Model (STL, OBJ)...", true, None) {
-            self.dialog_import_model();
+            self.drawing.dialog_import_model(&mut self.work, &mut self.layout);
         }
         if entry(ui, "3D Relief from Picture...", true, None) {
-            self.dialog_relief_picture();
+            self.drawing.dialog_relief_picture(&mut self.work, &mut self.layout);
         }
         if entry(ui, "Import Toolpaths from Other Programs...", true, None) {
-            self.import_toolpath_dialog();
+            self.machining.import_toolpath_dialog(&mut self.work, &mut self.layout);
         }
     }
 

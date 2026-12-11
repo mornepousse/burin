@@ -104,7 +104,7 @@ pub(super) fn plates(app: &mut App) {
     let prim = crate::project::Prim::Text { at: [20.0, 40.0], height: 20.0, text: "Name".into(), style: Default::default() };
     let text = app.work.doc.add_vector(prim.paths(), prim);
     app.work.selection.shapes = vec![frame, text];
-    app.open_plates();
+    app.shape_windows.open_plates(&mut app.work);
     if let Some(f) = &mut app.shape_windows.plates {
         f.plates.data = "Name;Room\nAnna;12\nBob;7\n".into();
         f.plates.separator = crate::formula::Separator::Semicolon;
@@ -145,7 +145,7 @@ fn circle_cut_from_both_sides(app: &mut App) {
     app.machining.right = RightMode::Preview;
     app.preview_all_sides();
     app.work.notices.message = None;
-    app.finish_preview();
+    app.model3d.finish_preview(&app.work.doc);
     app.model3d.cam =
         model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 40f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
 }

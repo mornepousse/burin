@@ -4,6 +4,7 @@ use crate::cam::toolpath::{self, Move, Op, OpKind};
 use crate::project::toolpaths::clearing_ops;
 use crate::project::{Doc, Toolpath};
 use crate::ui::app::*;
+use crate::ui::drawing::bitmap;
 use crate::ui::toolpaths::opdialogs::warn_if_too_deep;
 use crate::ui::toolpaths::recalc::StaleState;
 use std::sync::Arc;
@@ -12,10 +13,10 @@ impl App {
     pub(crate) fn start_op(&mut self, kind: OpKind) {
         let mut op = self.work.doc.toolpaths.new_op(kind, &self.work.doc.tools, &self.work.doc.job);
         if kind == OpKind::Photo {
-            op.photo = self.photo_source(self.drawing.pictures.active);
+            op.photo = self.drawing.pictures.photo_source(&mut self.work, self.drawing.pictures.active);
             // With no picture placed, the 3D model is there to carve.
             if op.photo.is_none() && !self.work.doc.components.is_empty() {
-                op.photo = Some(self.photo_of_model());
+                op.photo = Some(bitmap::photo_of_model(&self.work.doc));
             }
         }
         self.machining.tp_list.placing_tabs = false;

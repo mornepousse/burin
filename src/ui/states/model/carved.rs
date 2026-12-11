@@ -30,7 +30,7 @@ fn three_cuts_carved(app: &mut App) {
     app.layout.view3d = true;
     app.preview(vec![0, 1, 2]);
     app.work.notices.message = None;
-    app.finish_preview();
+    app.model3d.finish_preview(&app.work.doc);
     for t in &mut app.work.doc.toolpaths {
         t.visible = false;
     }
@@ -79,7 +79,7 @@ pub(in crate::ui::states) fn shadows(app: &mut App) {
     app.machining.right = RightMode::Preview;
     app.layout.view3d = true;
     app.preview(vec![0, 1, 2]);
-    app.finish_preview();
+    app.model3d.finish_preview(&app.work.doc);
     for t in &mut app.work.doc.toolpaths {
         t.visible = false;
     }
@@ -101,7 +101,7 @@ pub(in crate::ui::states) fn carved(app: &mut App) {
     app.machining.right = RightMode::Preview;
     app.layout.view3d = true;
     app.preview(vec![0, 1, 2]);
-    app.finish_preview();
+    app.model3d.finish_preview(&app.work.doc);
     for t in &mut app.work.doc.toolpaths {
         t.visible = false;
     }
@@ -134,9 +134,9 @@ pub(in crate::ui::states) fn open_carved_job(app: &mut App, state: &str) {
     // BURIN_CARVE_SHARE stops the carving part way, the tool where it got to.
     // BURIN_CARVE_FRAMES leaves it uncarved: the pictures carve it a step at a time.
     match std::env::var("BURIN_CARVE_SHARE").ok().and_then(|v| v.parse::<f64>().ok()) {
-        Some(share) => app.carve_share(share),
-        None if std::env::var("BURIN_CARVE_FRAMES").is_ok() => app.carve_share(0.0),
-        None => app.finish_preview(),
+        Some(share) => app.model3d.carve_share(&app.work.doc, share),
+        None if std::env::var("BURIN_CARVE_FRAMES").is_ok() => app.model3d.carve_share(&app.work.doc, 0.0),
+        None => app.model3d.finish_preview(&app.work.doc),
     }
     eprintln!("carved in {:?}, {} cells", started.elapsed(), app.model3d.carve.sim.as_ref().map_or(0, |s| s.grid.data.len()));
     for t in &mut app.work.doc.toolpaths {

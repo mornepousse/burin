@@ -3,6 +3,10 @@
 use super::samples::{self, demo_picture};
 use crate::project::constraints::{DimMode, Kind};
 use crate::project::{DrawForm, DrawKind, Elem, Prim};
+use crate::ui::drawing::bulk;
+use crate::ui::drawing::edit::arranging;
+use crate::ui::drawing::edit::trimming;
+use crate::ui::drawing::xform_bulk;
 use crate::ui::*;
 use crate::{cam, geom, model3d};
 use app::{LeftForm, RightMode};
@@ -91,7 +95,7 @@ pub(super) fn circle(app: &mut App) {
 
 pub(super) fn picturehandles(app: &mut App) {
     app.new_file();
-    app.place_bitmap("photo".into(), "photo".into(), demo_picture());
+    app.drawing.pictures.place_bitmap(&mut app.work, &mut app.layout, "photo".into(), "photo".into(), demo_picture());
     app.work.doc.bitmaps[0].width = 5.0;
     app.work.doc.bitmaps[0].at = [2.5, 3.0];
     app.work.doc.bitmaps[0].angle = 20.0;
@@ -105,7 +109,7 @@ pub(super) fn turnedbox(app: &mut App) {
     app.drawing.left = LeftForm::None;
     let id = app.work.doc.add_vector(vec![geom::Path::closed(geom::rect([5.0, 5.0], 5.0, 2.5, 0.0))], Prim::Free);
     app.work.selection.shapes = vec![id];
-    app.turn_selected(25.0);
+    arranging::turn_selected(&mut app.work, 25.0);
     app.work.selection.handles_on = Some(vec![id]);
     app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Scale);
 }
@@ -133,10 +137,10 @@ pub(super) fn railpairs(app: &mut App) {
         Prim::Free,
     );
     app.work.selection.shapes = vec![o1, i1, moulding];
-    app.open_two_rail_sweep();
+    app.model3d.model_tools.open_two_rail_sweep(&app.work);
     if let Some(mut f) = app.model3d.model_tools.sweep.clone() {
         f.rails.extend([o2, i2]);
-        app.two_rail_sweep(&f);
+        app.model3d.two_rail_sweep(&mut app.work, &f);
         app.model3d.model_tools.sweep = Some(f);
     }
     app.work.selection.shapes.clear();
@@ -157,10 +161,10 @@ pub(super) fn railsweep(app: &mut App) {
         Prim::Free,
     );
     app.work.selection.shapes = vec![outer, inner, moulding];
-    app.open_two_rail_sweep();
+    app.model3d.model_tools.open_two_rail_sweep(&app.work);
     if let Some(mut f) = app.model3d.model_tools.sweep.clone() {
         f.fill_centre = true;
-        app.two_rail_sweep(&f);
+        app.model3d.two_rail_sweep(&mut app.work, &f);
         app.model3d.model_tools.sweep = Some(f);
     }
     app.layout.left_tab = app::LeftTab::Modeling;
@@ -175,7 +179,7 @@ pub(super) fn trim_before(app: &mut App) {
 
 pub(super) fn trim_after(app: &mut App) {
     plate_and_line_to_trim(app);
-    app.trim_at([6.5, 3.0], 0.1, false);
+    trimming::trim_at(&mut app.work, &mut app.drawing.rules, [6.5, 3.0], 0.1, false);
 }
 
 /// A dimensioned plate crossed by a line, the trim tool open.
@@ -187,9 +191,9 @@ fn plate_and_line_to_trim(app: &mut App) {
         Prim::Rect { c: [5.0, 5.0], w: 6.0, h: 4.0, corner: 0.0 },
     );
     app.work.doc.add_vector(vec![geom::Path::open(vec![[5.0, 1.5], [5.0, 8.5]])], Prim::Free);
-    app.add_constraint(Kind::Fixed, vec![Elem::Node { v: plate, path: 0, node: 0 }]);
-    app.make_dimension(&[Elem::Seg { v: plate, path: 0, seg: 0 }], DimMode::Smart);
-    app.make_dimension(&[Elem::Seg { v: plate, path: 0, seg: 1 }], DimMode::Smart);
+    app.drawing.rules.add_constraint(&mut app.work, Kind::Fixed, vec![Elem::Node { v: plate, path: 0, node: 0 }]);
+    app.drawing.rules.make_dimension(&mut app.work, &mut app.drawing.dim, &[Elem::Seg { v: plate, path: 0, seg: 0 }], DimMode::Smart);
+    app.drawing.rules.make_dimension(&mut app.work, &mut app.drawing.dim, &[Elem::Seg { v: plate, path: 0, seg: 1 }], DimMode::Smart);
     app.drawing.dim.edit = None;
     app.work.selection.shapes.clear();
     app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Trim);
@@ -204,7 +208,7 @@ pub(super) fn tee_before(app: &mut App) {
 pub(super) fn tee_after(app: &mut App) {
     let post = joined_tee(app);
     let i = app.work.doc.constraints.iter().position(|c| c.kind == Kind::Distance && c.items.iter().any(|e| e.vector() == post)).unwrap();
-    app.set_dimension(i, 3.5);
+    app.drawing.set_dimension(&mut app.work, i, 3.5);
     app.work.selection.shapes.clear();
     app.drawing.start_constraint_form(&app.work, &mut app.layout);
 }
@@ -218,16 +222,16 @@ fn joined_tee(app: &mut App) -> u64 {
     };
     let base = rect_at([5.0, 3.0], 6.0, 2.0);
     let post = rect_at([5.0, 5.5], 2.0, 5.0);
-    app.add_constraint(Kind::Fixed, vec![Elem::Node { v: base, path: 0, node: 0 }]);
-    app.make_dimension(&[Elem::Seg { v: base, path: 0, seg: 0 }], DimMode::Smart);
-    app.make_dimension(&[Elem::Seg { v: base, path: 0, seg: 1 }], DimMode::Smart);
-    app.make_dimension(&[Elem::Seg { v: post, path: 0, seg: 2 }], DimMode::Smart);
+    app.drawing.rules.add_constraint(&mut app.work, Kind::Fixed, vec![Elem::Node { v: base, path: 0, node: 0 }]);
+    app.drawing.rules.make_dimension(&mut app.work, &mut app.drawing.dim, &[Elem::Seg { v: base, path: 0, seg: 0 }], DimMode::Smart);
+    app.drawing.rules.make_dimension(&mut app.work, &mut app.drawing.dim, &[Elem::Seg { v: base, path: 0, seg: 1 }], DimMode::Smart);
+    app.drawing.rules.make_dimension(&mut app.work, &mut app.drawing.dim, &[Elem::Seg { v: post, path: 0, seg: 2 }], DimMode::Smart);
     app.drawing.dim.edit = None;
-    app.trim_at([5.0, 4.0], 0.05, false);
-    app.trim_at([5.0, 3.0], 0.05, false);
-    app.rejoin_all(0.01);
-    app.maintain_constraints();
-    app.drop_stale_envelope();
+    trimming::trim_at(&mut app.work, &mut app.drawing.rules, [5.0, 4.0], 0.05, false);
+    trimming::trim_at(&mut app.work, &mut app.drawing.rules, [5.0, 3.0], 0.05, false);
+    xform_bulk::rejoin_all(&mut app.work, &mut app.drawing.rules, 0.01);
+    app.drawing.maintain_constraints(&mut app.work);
+    app.drawing.drop_stale_envelope();
     post
 }
 
@@ -241,7 +245,7 @@ pub(super) fn sweep(app: &mut App) {
     app.work.selection.shapes.clear();
     app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Trim);
     for y in [3.0, 4.5, 6.0] {
-        app.trim_at([7.0, y], 0.05, false);
+        trimming::trim_at(&mut app.work, &mut app.drawing.rules, [7.0, y], 0.05, false);
     }
 }
 
@@ -270,7 +274,7 @@ pub(super) fn edit_turned_text(app: &mut App) {
     let id = app.work.doc.add_vector(text.paths(), text);
     app.work.selection.shapes = vec![id];
     app.work.map_selected(|p| [p[0] * 1.3, p[1]]);
-    app.turn_selected(30.0);
+    arranging::turn_selected(&mut app.work, 30.0);
     app.edit_selected_shape();
 }
 
@@ -283,7 +287,7 @@ pub(super) fn traced(app: &mut App) {
     let mut f = drawing::bitmap::TraceForm { color: true, ..drawing::bitmap::TraceForm::new() };
     f.sorted = Some(crate::project::pictures::sort_colors(&demo_picture(), 4));
     f.ticked = vec![true, true, true, false];
-    app.apply_trace(&f);
+    app.drawing.pictures.apply_trace(&mut app.work, &f);
     app.work.selection.shapes.clear();
 }
 
@@ -291,8 +295,8 @@ pub(super) fn traced(app: &mut App) {
 fn picture_to_trace(app: &mut App) {
     app.new_file();
     app.drawing.left = LeftForm::None;
-    app.place_bitmap("sample.png".into(), "sample".into(), demo_picture());
-    app.start_trace();
+    app.drawing.pictures.place_bitmap(&mut app.work, &mut app.layout, "sample.png".into(), "sample".into(), demo_picture());
+    app.drawing.start_trace(&mut app.layout);
     if let LeftForm::Trace(f) = &mut app.drawing.left {
         f.color = true;
     }
@@ -321,16 +325,20 @@ pub(super) fn similar(app: &mut App) {
     let plate = holed_plate(app);
     app.work.selection.shapes = vec![plate.holes[0]];
     app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Bulk);
-    app.select_similar(0.01);
+    bulk::select_similar(&mut app.work, 0.01);
 }
 
 pub(super) fn rules(app: &mut App) {
     let HoledPlate { holes, plate, big } = holed_plate(app);
     let round = |v| Elem::Round { v };
-    app.add_constraint(Kind::Equal, vec![round(holes[0]), round(holes[1])]);
-    app.add_constraint(Kind::Equal, vec![round(holes[1]), round(holes[2])]);
-    app.add_constraint(Kind::Diameter, vec![round(big)]);
-    app.add_constraint(Kind::Coincident, vec![Elem::Node { v: plate, path: 0, node: 0 }, Elem::Centre { v: holes[0] }]);
+    app.drawing.rules.add_constraint(&mut app.work, Kind::Equal, vec![round(holes[0]), round(holes[1])]);
+    app.drawing.rules.add_constraint(&mut app.work, Kind::Equal, vec![round(holes[1]), round(holes[2])]);
+    app.drawing.rules.add_constraint(&mut app.work, Kind::Diameter, vec![round(big)]);
+    app.drawing.rules.add_constraint(
+        &mut app.work,
+        Kind::Coincident,
+        vec![Elem::Node { v: plate, path: 0, node: 0 }, Elem::Centre { v: holes[0] }],
+    );
     app.work.selection.shapes.clear();
     app.drawing.start_constraint_form(&app.work, &mut app.layout);
 }
@@ -391,7 +399,7 @@ pub(super) fn lines(app: &mut App) {
 pub(super) fn validate(app: &mut App) {
     circle_and_list(app);
     app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Validate);
-    app.validate();
+    app.drawing.validate(&mut app.work);
 }
 
 pub(super) fn dimension(app: &mut App) {
@@ -431,7 +439,7 @@ pub(super) fn rotate(app: &mut App) {
 
 pub(super) fn pencil(app: &mut App) {
     app.new_file();
-    app.place_bitmap("photo".into(), "photo".into(), demo_picture());
+    app.drawing.pictures.place_bitmap(&mut app.work, &mut app.layout, "photo".into(), "photo".into(), demo_picture());
     app.drawing.left = app::LeftForm::None;
     app.drawing.tool = app::Tool2::Pencil;
     app.drawing.pencil.stroke =
@@ -446,7 +454,7 @@ pub(super) fn anchors(app: &mut App) {
         (0..=120).map(|i| [100.0 + i as f64 * 3.0, 200.0 + (i as f64 * 0.08).sin() * 60.0 + if i % 3 == 0 { 0.8 } else { 0.0 }]).collect();
     // At the zoom the window will show, as when drawn by hand.
     app.drawing.view2d.scale = 0.92;
-    app.finish_pencil(false);
+    app.drawing.finish_pencil(&mut app.work, &app.layout.shown, false);
     app.drawing.tool = app::Tool2::Nodes;
     if let Some(id) = app.work.selection.shapes.first().copied() {
         app.work.selection.picked_nodes = vec![(id, 2)];
@@ -478,7 +486,7 @@ fn stepped_plate(app: &mut App) -> u64 {
 /// The Smooth Shapes window open on a plate of short straight lines.
 pub(super) fn smooth_shapes(app: &mut App) {
     stepped_plate(app);
-    app.open_curve_fit();
+    app.shape_windows.curve_fit.open_curve_fit(&mut app.layout);
 }
 
 /// The node tool on that plate, the two ends of one rounded corner picked.
@@ -501,7 +509,7 @@ pub(super) fn shapeform(app: &mut App) {
     app.drawing.left = LeftForm::None;
     let disc = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 5.0], 2.0))], Prim::Free);
     app.work.selection.shapes = vec![disc];
-    app.open_shape_form(None);
+    app.drawing.open_shape_form(&app.work, &mut app.layout, None);
     if let LeftForm::Shape(mut f) = app.drawing.left.clone() {
         f.base = 0.1;
         app.drawing.left = LeftForm::Shape(f);

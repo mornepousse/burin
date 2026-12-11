@@ -1,0 +1,204 @@
+//! What tests about cutting, sheets and machine files call.
+
+use crate::cam::toolpath::Move;
+use crate::cam::toolpath::Op;
+use crate::project::Doc;
+use crate::project::Toolpath;
+use crate::ui::app::*;
+use crate::ui::sheets;
+use crate::ui::sheets_output;
+use crate::ui::toolpaths::opdialogs;
+use crate::ui::toolpaths::templates::saving;
+use crate::ui::toolpaths::templates::TemplateFile;
+use crate::ui::toolpaths::tpgroups;
+use crate::ui::toolpaths::tpgroups::optimized;
+use crate::ui::toolpaths::tpgroups::TpDrop;
+use egui::Pos2;
+use egui::Rect;
+use std::path::{Path, PathBuf};
+
+impl App {
+    pub(in crate::ui) fn use_machine(&mut self, i: usize) {
+        self.machining.use_machine(&mut self.work.notices, i);
+    }
+
+    pub(in crate::ui) fn queued(&self, i: usize) -> Option<&Toolpath> {
+        self.model3d.carve.anim.queued(&self.work.doc, i)
+    }
+
+    pub(in crate::ui) fn sheet_at(&self, p: Pos2) -> Option<usize> {
+        self.drawing.view2d.sheet_at(&self.work.doc, &self.layout, p)
+    }
+
+    pub(in crate::ui) fn show_sheet(&mut self, sheet: usize) {
+        self.drawing.show_sheet(&mut self.work, &mut self.model3d, sheet)
+    }
+
+    pub(in crate::ui) fn add_sheet(&mut self) {
+        self.drawing.add_sheet(&mut self.work, &mut self.model3d)
+    }
+
+    pub(in crate::ui) fn delete_sheet(&mut self) {
+        self.drawing.delete_sheet(&mut self.work, &mut self.model3d)
+    }
+
+    pub(in crate::ui) fn move_selected_to_sheet(&mut self, sheet: usize) {
+        sheets_output::move_selected_to_sheet(&mut self.work, sheet)
+    }
+
+    pub(in crate::ui) fn toolpath_seconds(&self, t: &Toolpath, rapid: f64) -> f64 {
+        self.machining.toolpath_seconds(&self.work.doc, t, rapid)
+    }
+
+    pub(in crate::ui) fn import_toolpath(&mut self, name: &str, text: &str) -> Result<(), String> {
+        self.machining.import_toolpath(&mut self.work, &mut self.layout, name, text)
+    }
+
+    pub(in crate::ui) fn open_inlay(&mut self) {
+        self.machining.tp_tools.open_inlay(&self.work.doc)
+    }
+
+    pub(in crate::ui) fn open_merge_form(&mut self) {
+        self.machining.tp_tools.open_merge_form(&self.work.doc)
+    }
+
+    pub(in crate::ui) fn warn_if_too_deep(&mut self, queue: &[usize]) {
+        opdialogs::warn_if_too_deep(&mut self.work, queue)
+    }
+
+    pub(in crate::ui) fn report_loaded_posts(&mut self, files: Vec<PathBuf>) {
+        self.machining.report_loaded_posts(&mut self.work.notices, files)
+    }
+
+    pub(in crate::ui) fn open_tool_list(&mut self, target: Option<u8>) {
+        self.machining.tool_list.open_tool_list(&self.work.doc, target)
+    }
+
+    pub(in crate::ui) fn open_array_form(&mut self) {
+        self.machining.tp_tools.open_array_form(&self.work.doc)
+    }
+
+    pub(in crate::ui) fn edit_toolpath(&mut self) {
+        self.machining.edit_toolpath(&mut self.work)
+    }
+
+    pub(in crate::ui) fn keep_calculated(&mut self, results: Vec<(Op, std::sync::Arc<Vec<Move>>)>, editing: Option<usize>) {
+        self.machining.keep_calculated(&mut self.work, &mut self.layout, results, editing)
+    }
+
+    pub(in crate::ui) fn material_accepted(&mut self, before: &Doc) {
+        self.machining.stale.material_accepted(&mut self.work, before)
+    }
+
+    pub(in crate::ui) fn group_visible_toolpaths(&mut self) {
+        tpgroups::group_visible_toolpaths(&mut self.work)
+    }
+
+    pub(in crate::ui) fn set_group_optimized(&mut self, name: &str, on: bool) {
+        optimized::set_group_optimized(&mut self.work, name, on)
+    }
+
+    pub(in crate::ui) fn optimized_for_output(&self, chosen: &[&Toolpath]) -> Option<Vec<Toolpath>> {
+        self.machining.tp_list.optimized_for_output(&self.work.doc, chosen)
+    }
+
+    pub(in crate::ui) fn tool_files(&self) -> Vec<Vec<usize>> {
+        self.work.doc.tool_files()
+    }
+
+    pub(in crate::ui) fn piece_toolpaths(&mut self, piece: u64, only: Option<usize>) -> Result<Vec<Toolpath>, String> {
+        self.machining.piece_toolpaths(&mut self.work, &mut self.model3d, piece, only)
+    }
+
+    pub(in crate::ui) fn piece_gcode(&mut self, piece: u64, only: Option<usize>, file_name: &str) -> Result<String, String> {
+        self.machining.piece_gcode(&mut self.work, &mut self.model3d, piece, only, file_name)
+    }
+
+    pub(in crate::ui) fn sheet_rect(&self, k: usize) -> Rect {
+        self.drawing.view2d.sheet_rect(&self.work.doc, k)
+    }
+
+    pub(in crate::ui) fn rename_sheet(&mut self, k: usize, name: &str) {
+        sheets::rename_sheet(&mut self.work, k, name)
+    }
+
+    pub(in crate::ui) fn duplicate_sheet(&mut self, k: usize) {
+        self.drawing.duplicate_sheet(&mut self.work, &mut self.model3d, k)
+    }
+
+    pub(in crate::ui) fn sheet_files(&mut self, stem: &str, problems: &mut Vec<String>) -> Vec<(String, String)> {
+        self.machining.sheet_files(&mut self.work.doc, stem, problems)
+    }
+
+    pub(in crate::ui) fn move_toolpath_to_sheet(&mut self, i: usize, sheet: usize) {
+        sheets_output::move_toolpath_to_sheet(&mut self.work, i, sheet)
+    }
+
+    pub(in crate::ui) fn move_toolpath_to_other_face(&mut self, i: usize) {
+        sheets_output::move_toolpath_to_other_face(&mut self.work, i)
+    }
+
+    pub(in crate::ui) fn gcode_from(&self, chosen: &[&Toolpath], file_name: &str) -> Option<String> {
+        self.machining.gcode_from(&self.work.doc, chosen, file_name)
+    }
+
+    pub(in crate::ui) fn job_sheet_html(&self, title: &str) -> String {
+        self.machining.job_sheet_html(&self.work.doc, title)
+    }
+
+    pub(in crate::ui) fn write_tool_files(&mut self, dir: &Path, stem: &str, ext: &str) -> (usize, Vec<String>) {
+        self.machining.write_tool_files(&mut self.work.doc, dir, stem, ext)
+    }
+
+    pub(in crate::ui) fn save_gcode_dialog(&mut self) {
+        self.machining.save_gcode_dialog(&mut self.work, &mut self.model3d)
+    }
+
+    pub(in crate::ui) fn load_template(&mut self, text: &str) -> Result<(), String> {
+        self.machining.load_template(&mut self.work, text)
+    }
+
+    pub(in crate::ui) fn template_of(&self, only_selected: bool) -> Result<TemplateFile, String> {
+        saving::template_of(&self.work, only_selected)
+    }
+
+    pub(in crate::ui) fn output_problem(&mut self, only: Option<usize>) -> Option<String> {
+        self.machining.output_problem(&mut self.work.doc, only)
+    }
+
+    pub(in crate::ui) fn keep_for_test(&mut self, op: Op, moves: Vec<Move>) {
+        self.machining.keep_for_test(&mut self.work, &mut self.layout, op, moves)
+    }
+
+    pub(in crate::ui) fn gcode_text(&self, only: Option<usize>) -> Option<String> {
+        self.machining.gcode_text(&self.work.doc, only)
+    }
+
+    pub(in crate::ui) fn gcode_text_named(&self, only: Option<usize>, file_name: &str) -> Option<String> {
+        self.machining.gcode_text_named(&self.work.doc, only, file_name)
+    }
+
+    pub(in crate::ui) fn drop_toolpath(&mut self, src: usize, drop: TpDrop) {
+        tpgroups::drop_toolpath(&mut self.work, &mut self.model3d, src, drop)
+    }
+
+    pub(in crate::ui) fn put_in_group(&mut self, i: usize, name: Option<String>) {
+        tpgroups::put_in_group(&mut self.work, i, name)
+    }
+
+    pub(in crate::ui) fn take_out_of_group(&mut self, i: usize) {
+        tpgroups::take_out_of_group(&mut self.work, i)
+    }
+
+    pub(in crate::ui) fn ungroup_toolpaths(&mut self, name: &str) {
+        tpgroups::ungroup_toolpaths(&mut self.work, name)
+    }
+
+    pub(in crate::ui) fn rename_toolpath_group(&mut self, old: &str, new: &str) {
+        self.machining.tp_list.rename_toolpath_group(&mut self.work, old, new)
+    }
+
+    pub(in crate::ui) fn delete_toolpath_group(&mut self, name: &str) {
+        tpgroups::delete_toolpath_group(&mut self.work, &mut self.model3d, name)
+    }
+}

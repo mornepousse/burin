@@ -57,11 +57,11 @@ impl App {
         if !work {
             ui.menu_button(tr("Toolpaths"), |ui| {
                 if entry(ui, "Tool Database...", true, None) {
-                    self.open_tool_list(None);
+                    self.machining.tool_list.open_tool_list(&self.work.doc, None);
                 }
                 if entry(ui, "Install Post Processor...", true, None) {
                     if let Some(files) = crate::platform::FileDialog::new().add_filter(tr("Post processor"), &["pp"]).pick_files() {
-                        self.report_loaded_posts(files);
+                        self.machining.report_loaded_posts(&mut self.work.notices, files);
                     }
                 }
             });

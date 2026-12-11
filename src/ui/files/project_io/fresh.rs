@@ -82,16 +82,20 @@ impl App {
         let flat =
             ShapeForm { profile: Profile::Flat, height: 0.1, base: 0.0, combine: Combine::Add, shaping: Default::default(), editing: None };
         self.work.selection.shapes = vec![border];
-        self.add_component(flat);
+        self.model3d.add_component(&mut self.work, &mut self.layout, flat);
         self.work.selection.shapes = vec![disc];
-        self.add_component(ShapeForm {
-            profile: Profile::Round,
-            height: 0.28,
-            base: 0.0,
-            combine: Combine::Add,
-            shaping: Default::default(),
-            editing: None,
-        });
+        self.model3d.add_component(
+            &mut self.work,
+            &mut self.layout,
+            ShapeForm {
+                profile: Profile::Round,
+                height: 0.28,
+                base: 0.0,
+                combine: Combine::Add,
+                shaping: Default::default(),
+                editing: None,
+            },
+        );
         self.model3d.refresh_model(&mut self.work);
         self.start_op(OpKind::Finish3D);
         if let RightMode::Op { op, .. } = &mut self.machining.right {

@@ -55,7 +55,7 @@ pub(in crate::ui::states) fn missing_fonts(app: &mut App) {
         let drawn = Prim::Text { at: [2.0, y], height: 0.9, text: text.into(), style: style("Single Line Roman") };
         app.work.doc.add_vector(drawn.paths(), Prim::Text { at: [2.0, y], height: 0.9, text: text.into(), style: style(font) });
     }
-    app.notice_missing_fonts();
+    app.shape_windows.notice_missing_fonts(&app.work);
 }
 
 pub(in crate::ui::states) fn textfit(app: &mut App) {
@@ -146,10 +146,10 @@ pub(in crate::ui::states) fn distort(app: &mut App) {
 
 pub(in crate::ui::states) fn distorted(app: &mut App) {
     let word = word_to_distort(app);
-    app.apply_envelope(drawing::types::EnvelopeKind::BoundingBox);
+    app.drawing.apply_envelope(&mut app.work, drawing::types::EnvelopeKind::BoundingBox);
     let c = app.drawing.envelope.as_ref().unwrap().corners;
-    app.move_envelope_corner(2, [c[2][0] + 0.5, c[2][1] + 2.2]);
-    app.move_envelope_corner(3, [c[3][0] - 0.5, c[3][1] + 0.6]);
+    app.drawing.move_envelope_corner(&mut app.work, 2, [c[2][0] + 0.5, c[2][1] + 2.2]);
+    app.drawing.move_envelope_corner(&mut app.work, 3, [c[3][0] - 0.5, c[3][1] + 0.6]);
     app.work.selection.shapes = vec![word];
 }
 
@@ -178,5 +178,5 @@ pub(in crate::ui::states) fn text_on_curve(app: &mut App) {
     if let LeftForm::Xform(f) = &mut app.drawing.left {
         f.curve_share = Some(0.4);
     }
-    app.apply_xform();
+    app.drawing.apply_xform(&mut app.work, &mut app.model3d);
 }

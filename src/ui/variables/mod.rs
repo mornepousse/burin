@@ -47,12 +47,12 @@ impl App {
         self.work.doc.shape_formulas = trial.shape_formulas;
         // Then the dimensions typed with sums; the rules move the drawing to meet them. When
         // they can't, all of it goes back as it was.
-        if let Err(why) = self.refresh_dimension_formulas(&context) {
+        if let Err(why) = self.drawing.dim.refresh_dimension_formulas(&mut self.work, &self.drawing.view2d, &context) {
             self.do_undo();
             return Err(why);
         }
         if self.work.doc.constraints.iter().any(|c| c.kind != crate::project::constraints::Kind::Keep) {
-            self.maintain_constraints();
+            self.drawing.maintain_constraints(&mut self.work);
         }
         // The shapes whose lines changed, by a sum of their own or by a rule.
         let reshaped = self.work.doc.vectors.reshaped_since(&before);

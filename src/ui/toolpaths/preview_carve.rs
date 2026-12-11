@@ -4,6 +4,7 @@ use crate::cam::toolpath::{self};
 use crate::model3d::relief::{self, Sim, ToolKind};
 use crate::project::{Doc, Job, Toolpath};
 use crate::ui::app::*;
+use crate::ui::toolpaths::opdialogs;
 
 impl Model3d {
     /// How many points the carve preview uses: fine enough for the job's smallest tool to look like
@@ -186,7 +187,7 @@ impl CarveState {
 
 impl Anim {
     /// The toolpath at this place of the queue.
-    fn queued<'a>(&'a self, doc: &'a Doc, i: usize) -> Option<&'a Toolpath> {
+    pub(in crate::ui) fn queued<'a>(&'a self, doc: &'a Doc, i: usize) -> Option<&'a Toolpath> {
         if self.staged.is_empty() {
             doc.toolpaths.get(i)
         } else {
@@ -202,7 +203,7 @@ impl App {
             return;
         }
         // A toolpath made before the material got thinner would go through it now.
-        self.warn_if_too_deep(&queue);
+        opdialogs::warn_if_too_deep(&mut self.work, &queue);
         self.model3d.surface.preview_started = Some(crate::platform::Instant::now());
         self.model3d.surface.preview_seconds = None;
         self.model3d.carve.undo = self.model3d.carve.sim.clone();
@@ -210,7 +211,9 @@ impl App {
         // Optimised groups carve in the order the machine file cuts them.
         let chosen: Vec<&Toolpath> = queue.iter().filter_map(|i| self.work.doc.toolpaths.get(*i)).collect();
         let staged: Vec<(usize, Toolpath)> = self
-            .optimized_with_origin(&chosen)
+            .machining
+            .tp_list
+            .optimized_with_origin(&self.work.doc, &chosen)
             .map(|list| list.into_iter().map(|(o, t)| (queue.get(o).copied().unwrap_or(o), t)).collect())
             .unwrap_or_default();
         let queue = if staged.is_empty() { queue } else { (0..staged.len()).collect() };

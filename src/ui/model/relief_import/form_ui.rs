@@ -6,6 +6,7 @@ use super::MOST_PIECES;
 use crate::i18n::tr;
 use crate::model3d::mesh::Up;
 use crate::ui::app::*;
+use crate::ui::drawing::draw_forms;
 use crate::ui::icons::Icon;
 use crate::ui::{bold, card, labelled, labelled_from, pictured_pills, theme, title_card, worded_button, Pic};
 use egui::{vec2, Color32, RichText, Ui};
@@ -40,7 +41,7 @@ impl App {
                 );
             });
         }
-        if self.form_buttons(ui, tr("Apply")) {
+        if draw_forms::form_buttons(&mut self.drawing, ui, tr("Apply")) {
             self.apply_relief(&f);
         } else if matches!(self.drawing.left, LeftForm::Relief(_)) {
             self.drawing.left = LeftForm::Relief(Box::new(f));

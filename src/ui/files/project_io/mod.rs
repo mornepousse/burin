@@ -51,7 +51,7 @@ impl App {
         self.reset_state();
         self.layout.screen = Screen::Work;
         self.recalculate(false);
-        self.notice_missing_fonts();
+        self.shape_windows.notice_missing_fonts(&self.work);
         self.work.notices.status = tf!("Opened {}", path.display());
         if impossible > 0 {
             self.work.notices.status = format!(

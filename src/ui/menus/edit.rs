@@ -5,6 +5,11 @@ use crate::geom::{self, Path};
 use crate::i18n::tr;
 use crate::project::{Units, Vector};
 use crate::ui::app::*;
+use crate::ui::drawing::bulk;
+use crate::ui::drawing::edit::arranging;
+use crate::ui::drawing::edit::text_to_curves;
+use crate::ui::drawing::selection_edit;
+use crate::ui::drawing::selection_edit::groups;
 use crate::ui::drawing::types::Edge;
 use crate::ui::keys::Action;
 use egui::Ui;
@@ -37,14 +42,14 @@ impl App {
         }
         ui.separator();
         if entry(ui, "Cut", some, Some(keys.text(Action::Cut))) {
-            self.copy_selected();
+            self.clipboard.copy_selected(&self.work);
             self.work.delete_selected();
         }
         if entry(ui, "Copy", some, Some(keys.text(Action::Copy))) {
-            self.copy_selected();
+            self.clipboard.copy_selected(&self.work);
         }
         if entry(ui, "Paste", !self.clipboard.shapes.is_empty(), Some(keys.text(Action::Paste))) {
-            self.paste();
+            self.clipboard.paste(&mut self.work);
         }
         if entry(ui, "Delete", some, Some(keys.text(Action::Delete))) {
             self.work.delete_selected();
@@ -69,7 +74,7 @@ impl App {
         }
         if entry(ui, "Select Similar", some, Some(keys.text(Action::SelectSimilar))) {
             let tol = self.work.doc.job.similar_tolerance();
-            self.select_similar(tol);
+            bulk::select_similar(&mut self.work, tol);
         }
         if entry(ui, "Unselect All", some, None) {
             self.work.selection.shapes.clear();
@@ -83,36 +88,36 @@ impl App {
     fn align_menu(&mut self, ui: &mut Ui, some: bool) {
         let keys = self.help.keys;
         if entry(ui, "Center In Material", some, Some(keys.text(Action::CentreOnMaterial))) {
-            self.align_selected(Some(0), Some(0));
+            selection_edit::align_selected(&mut self.work, Some(0), Some(0));
         }
         if entry(ui, "Center Horizontally In Material", some, None) {
-            self.align_selected(Some(0), None);
+            selection_edit::align_selected(&mut self.work, Some(0), None);
         }
         if entry(ui, "Center Vertically In Material", some, None) {
-            self.align_selected(None, Some(0));
+            selection_edit::align_selected(&mut self.work, None, Some(0));
         }
         ui.separator();
         // With Shift, the others move as one block instead of each on its own.
         let together = ui.input(|i| i.modifiers.shift);
         if entry(ui, "Center", some, None) {
-            self.align_to_last_center_as(true, true, together);
+            arranging::align_to_last_center_as(&mut self.work, true, true, together);
         }
         for (label, edge) in [("Left", Edge::Left), ("Right", Edge::Right), ("Top", Edge::Top), ("Bottom", Edge::Bottom)] {
             if entry(ui, label, some, None) {
-                self.align_to_last_edge_as(edge, true, together);
+                arranging::align_to_last_edge_as(&mut self.work, edge, true, together);
             }
         }
         if entry(ui, "Center Horizontally", some, None) {
-            self.align_to_last_center_as(true, false, together);
+            arranging::align_to_last_center_as(&mut self.work, true, false, together);
         }
         if entry(ui, "Center Vertically", some, None) {
-            self.align_to_last_center_as(false, true, together);
+            arranging::align_to_last_center_as(&mut self.work, false, true, together);
         }
         for (label, edge) in
             [("Left To Right", Edge::Right), ("Right To Left", Edge::Left), ("Top To Bottom", Edge::Bottom), ("Bottom To Top", Edge::Top)]
         {
             if entry(ui, label, some, None) {
-                self.align_to_last_edge_as(edge, false, together);
+                arranging::align_to_last_edge_as(&mut self.work, edge, false, together);
             }
         }
         ui.separator();
@@ -125,19 +130,19 @@ impl App {
     fn edit_group_items(&mut self, ui: &mut Ui) {
         let keys = self.help.keys;
         if entry(ui, "Group", self.work.selection.shapes.len() > 1, Some(keys.text(Action::Group))) {
-            self.group_selected();
+            groups::group_selected(&mut self.work, &mut self.drawing.rules);
         }
-        let apart = self.can_ungroup();
+        let apart = groups::can_ungroup(&self.work);
         let ungroup_tip = format!(
             "{}\n{}",
             keys.text(Action::Ungroup),
             tf!("Each shape goes back on its own layer. {}: they stay on the group's layer.", keys.text(Action::UngroupStay))
         );
         if entry(ui, "Ungroup", apart, Some(ungroup_tip)) {
-            self.ungroup_selected();
+            groups::ungroup_selected(&mut self.work, &mut self.drawing.rules);
         }
         if entry(ui, "Ungroup All Levels", apart, Some(keys.text(Action::UngroupAll))) {
-            self.ungroup_with(true, true);
+            groups::ungroup_with(&mut self.work, &mut self.drawing.rules, true, true);
         }
         let has_text = self.work.chosen_vectors().any(|v| v.prim.is_text());
         if entry(
@@ -146,19 +151,19 @@ impl App {
             has_text,
             Some(format!("\n{}", tr("Letters become shapes whose points can be edited; the text can no longer be retyped."))),
         ) {
-            self.text_to_curves();
+            text_to_curves::text_to_curves(&mut self.work);
         }
         ui.menu_button(tr("Pieces"), |ui| {
-            let in_piece = self.selection_in_piece();
-            if entry(ui, "Make Piece", self.can_make_piece(), Some(keys.text(Action::MakePiece))) {
-                self.make_piece();
+            let in_piece = groups::selection_in_piece(&self.work);
+            if entry(ui, "Make Piece", groups::can_make_piece(&self.work), Some(keys.text(Action::MakePiece))) {
+                groups::make_piece(&mut self.work, &mut self.drawing.rules);
             }
             if entry(ui, "Select Piece", in_piece, Some(keys.text(Action::SelectPiece))) {
-                self.select_piece();
+                groups::select_piece(&mut self.work);
             }
             ui.checkbox(&mut self.work.selection.adjust_piece, tr("Adjust Alone")).on_hover_text(keys.text(Action::AdjustPiece));
             if entry(ui, "Release Piece", in_piece, Some(keys.text(Action::ReleasePiece))) {
-                self.release_piece();
+                groups::release_piece(&mut self.work);
             }
         });
     }
@@ -170,10 +175,10 @@ impl App {
             self.drawing.start_xform(&self.work, &mut self.layout, Xform::Join);
         }
         if entry(ui, "Plates from Data...", !self.work.selection.shapes.is_empty(), None) {
-            self.open_plates();
+            self.shape_windows.open_plates(&mut self.work);
         }
         if entry(ui, "Smooth Shapes...", true, None) {
-            self.open_curve_fit();
+            self.shape_windows.curve_fit.open_curve_fit(&mut self.layout);
         }
         if entry(ui, "Nest Selected Objects", true, None) {
             self.drawing.start_xform(&self.work, &mut self.layout, Xform::Nest);
@@ -221,7 +226,7 @@ impl App {
             self.open_variables();
         }
         if entry(ui, "Copy with Variables", !self.work.selection.shapes.is_empty(), None) {
-            self.open_var_copy();
+            self.shape_windows.open_var_copy(&mut self.work);
         }
         ui.menu_button(tr("Snap Options"), |ui| {
             ui.checkbox(&mut self.drawing.view2d.snap, tr("Snap to Grid"));

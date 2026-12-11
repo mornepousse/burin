@@ -110,7 +110,7 @@ impl App {
         self.reset_state();
         self.layout.screen = Screen::Work;
         self.recalculate_all();
-        self.notice_missing_fonts();
+        self.shape_windows.notice_missing_fonts(&self.work);
         self.work.path = found.project.clone();
         self.work.dirty = true;
         self.files.unsaved.written = true;

@@ -3,6 +3,8 @@
 //! the screen goes through the 3D view's (`View2dState::lens`).
 
 use crate::ui::app::{App, LeftForm, Tool2};
+use crate::ui::drawing::cornerhandle;
+use crate::ui::drawing::dimhandle;
 use crate::ui::model::view3d::Projection;
 use egui::{Painter, PointerButton, Pos2, Rect, Response, Ui};
 
@@ -17,16 +19,17 @@ impl App {
             _ => return true,
         }
         let near = |at: Pos2| (at - p).length() < 8.0;
-        self.pick_edge(p).is_some()
-            || self.pick(p).is_some_and(|id| self.work.selection.shapes.contains(&id))
-            || self.handle_rects().iter().any(|(at, _)| near(*at))
-            || self.rotate_handles().into_iter().any(near)
-            || (!self.rotate_handles().is_empty() && self.work.rotation_centre().is_some_and(|c| near(self.drawing.view2d.to_screen(c))))
-            || self.corner_handles().into_iter().any(near)
-            || self.dimension_handles().iter().any(|(_, at)| near(*at))
-            || self.curve_text_handle().is_some_and(|(_, at)| near(at))
-            || self.dim_at(p).is_some()
-            || self.guide_at(p).is_some()
+        self.drawing.view2d.pick_edge(&self.work, p).is_some()
+            || self.drawing.view2d.pick(&self.work, p).is_some_and(|id| self.work.selection.shapes.contains(&id))
+            || self.drawing.view2d.handle_rects(crate::ui::drawing::canvas::handles::handle_box(&self.work)).iter().any(|(at, _)| near(*at))
+            || self.drawing.view2d.rotate_handles(crate::ui::drawing::canvas::handles::handle_box(&self.work)).into_iter().any(near)
+            || (!self.drawing.view2d.rotate_handles(crate::ui::drawing::canvas::handles::handle_box(&self.work)).is_empty()
+                && self.work.rotation_centre().is_some_and(|c| near(self.drawing.view2d.to_screen(c))))
+            || cornerhandle::corner_handles(&self.drawing, &self.work).into_iter().any(near)
+            || dimhandle::dimension_handles(&self.drawing, &self.work).iter().any(|(_, at)| near(*at))
+            || self.drawing.curve_text_handle(&self.work).is_some_and(|(_, at)| near(at))
+            || self.drawing.rules.dim_at(&self.work.doc, &self.drawing.view2d, p).is_some()
+            || self.drawing.view2d.guide_at(&self.work.doc, &self.layout.shown, p).is_some()
     }
 
     /// Does something with the drawing as the 3D view sees it.

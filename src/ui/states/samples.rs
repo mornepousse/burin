@@ -41,12 +41,12 @@ pub(in crate::ui) fn tab_demo(app: &mut App, tab_length: f64) {
     let centre = [240.0 - (a[0] + b[0]) / 2.0, 240.0 - (a[1] + b[1]) / 2.0];
     let op = op_at(centre);
     let moves = generate(&op, machine, &size, None).expect("the demo's toolpath");
-    app.keep_calculated(vec![(op, std::sync::Arc::new(moves))], None);
+    app.machining.keep_calculated(&mut app.work, &mut app.layout, vec![(op, std::sync::Arc::new(moves))], None);
     app.work.notices.message = None;
     app.layout.view3d = true;
     app.preview(vec![0]);
     app.work.notices.message = None;
-    app.finish_preview();
+    app.model3d.finish_preview(&app.work.doc);
     app.work.doc.toolpaths[0].visible = false;
     app.machining.right_open = false;
     app.model3d.cam =

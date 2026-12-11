@@ -3,6 +3,8 @@
 use super::{action_row, entry, pictured_row, MENU_WIDTH};
 use crate::i18n::tr;
 use crate::ui::app::*;
+use crate::ui::drawing::draw_forms;
+use crate::ui::drawing::edit::text_to_curves;
 use crate::ui::icons::Icon;
 use crate::ui::keys::Action;
 use egui::Ui;
@@ -15,7 +17,7 @@ impl App {
         let many = self.work.selection.shapes.len() >= 2;
         let mut chosen = None;
         // The part of a line between the points picked with the node tool.
-        let part = (self.drawing.tool == Tool2::Nodes).then(|| self.can_change_part());
+        let part = (self.drawing.tool == Tool2::Nodes).then(|| self.drawing.can_change_part(&self.work));
         let mut row = |ui: &mut Ui, icon: Icon, action: Action, enabled: bool| {
             if action_row(ui, &keys, icon, action, enabled) {
                 chosen = Some(action);
@@ -23,10 +25,10 @@ impl App {
         };
         ui.set_min_width(MENU_WIDTH);
         // Two ends of lines picked with the node tool: the ways to join them come first.
-        if self.ends_to_join().is_some() {
+        if self.drawing.ends_to_join(&self.work).is_some() {
             for (how, icon, label) in crate::ui::drawing::nodes::joints() {
                 if pictured_row(ui, icon, label, String::new(), true) {
-                    self.join_ends(how);
+                    self.drawing.join_ends(&mut self.work, how);
                 }
             }
             ui.separator();
@@ -43,7 +45,7 @@ impl App {
         ui.separator();
         row(ui, Icon::SelectAll, Action::SelectAll, !self.work.doc.vectors.is_empty());
         row(ui, Icon::Similar, Action::SelectSimilar, some);
-        row(ui, Icon::Edit, Action::EditShape, self.selected_shape_tool().is_some());
+        row(ui, Icon::Edit, Action::EditShape, draw_forms::selected_shape_tool(&self.work).is_some());
         row(ui, Icon::Smooth, Action::SmoothShapes, some);
         ui.separator();
         row(ui, Icon::Group, Action::Group, many);
@@ -70,7 +72,7 @@ impl App {
             self.copy_to_other_face();
         }
         if convert {
-            self.text_to_curves();
+            text_to_curves::text_to_curves(&mut self.work);
         }
         if let Some(action) = chosen {
             self.help.palette.action = Some(action);

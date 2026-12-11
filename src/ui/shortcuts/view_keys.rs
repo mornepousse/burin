@@ -3,6 +3,7 @@
 use super::*;
 use crate::project::DrawKind;
 use crate::ui::drawing::nodes::Become;
+use crate::ui::drawing::selection_edit;
 use crate::ui::keys::Action;
 
 impl App {
@@ -100,7 +101,7 @@ impl App {
         if k.fired(Action::ZoomBox) && !self.layout.view3d {
             self.drawing.tool = if self.drawing.tool == Tool2::ZoomBox { Tool2::Select } else { Tool2::ZoomBox };
         }
-        if k.fired(Action::NodesOrSelect) && !self.form_to_nodes() {
+        if k.fired(Action::NodesOrSelect) && !self.drawing.form_to_nodes(&mut self.work) {
             self.drawing.tool = if self.drawing.tool == Tool2::Nodes { Tool2::Select } else { Tool2::Nodes };
             self.drawing.left = LeftForm::None;
         }
@@ -124,14 +125,14 @@ impl App {
             }
         }
         if k.fired(Action::CentreOnMaterial) {
-            self.align_selected(Some(0), Some(0));
+            selection_edit::align_selected(&mut self.work, Some(0), Some(0));
         }
         if k.fired(Action::SmoothShapes) {
-            self.open_curve_fit();
+            self.shape_windows.curve_fit.open_curve_fit(&mut self.layout);
         }
         for (action, into) in [(Action::ArcPart, Become::Arc), (Action::SmoothPart, Become::Smooth)] {
             if k.fired(action) {
-                self.change_parts(into);
+                self.drawing.change_parts(&mut self.work, &self.shape_windows.curve_fit, into);
             }
         }
         if k.fired(Action::EditShape) {

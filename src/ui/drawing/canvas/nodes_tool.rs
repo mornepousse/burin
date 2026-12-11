@@ -3,6 +3,8 @@
 use super::View2dState;
 use crate::project::Prim;
 use crate::ui::app::{App, Selection, Work};
+use crate::ui::drawing::nodes::picks;
+use crate::ui::drawing::nodes::stretch;
 use crate::ui::drawing::types::Drag;
 use crate::ui::model::viewprefs::ShownState;
 use egui::{Pos2, Rect};
@@ -261,12 +263,12 @@ impl App {
         if response.hover_pos().is_some_and(|p| {
             self.drawing.view2d.curve_part_at(&self.work, p).is_none()
                 && !self.drawing.view2d.plain_point_near(&self.work, p)
-                && self.stretch_under(p).is_some()
+                && stretch::stretch_under(&self.work, &self.drawing.view2d, p).is_some()
         }) {
             response.ctx.set_cursor_icon(egui::CursorIcon::Move);
         }
         if let Some(p) = press {
-            if self.all_pickable() && !self.drawing.view2d.plain_point_near(&self.work, p) {
+            if picks::all_pickable(&self.work) && !self.drawing.view2d.plain_point_near(&self.work, p) {
                 self.drawing.view2d.drag = Drag::NodeBox(p);
                 return;
             }
@@ -283,7 +285,7 @@ impl App {
             let world = self.drawing.view2d.snapped(&self.work, &self.layout.shown, self.drawing.view2d.to_world(p));
             // The other points picked on the same shape move along with the one held.
             let along: Vec<usize> = if self.work.selection.picked_nodes.contains(&(id, index)) {
-                self.live_picked_nodes().iter().filter(|n| n.0 == id && n.1 != index).map(|n| n.1).collect()
+                picks::live_picked_nodes(&self.work).iter().filter(|n| n.0 == id && n.1 != index).map(|n| n.1).collect()
             } else {
                 Vec::new()
             };

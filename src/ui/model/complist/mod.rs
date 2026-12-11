@@ -74,7 +74,7 @@ impl App {
             Some(Wanted::Move(i, before, level, copy)) => self.model3d.put_component(&mut self.work, i, before, level, copy),
             Some(Wanted::Edit(i)) => {
                 self.work.selection.component = Some(i);
-                self.open_shape_form(Some(i));
+                self.drawing.open_shape_form(&self.work, &mut self.layout, Some(i));
             }
             Some(Wanted::Copy(i)) => self.model3d.copy_component(&mut self.work, i),
             Some(Wanted::OtherFace(i)) => self.copy_component_to_other_face(i),
@@ -94,7 +94,7 @@ impl App {
             }
             Some(Wanted::Delete(i)) => {
                 self.work.selection.component = Some(i);
-                self.delete_component();
+                self.model3d.delete_component(&mut self.work);
             }
             Some(Wanted::Level(k, wish)) => self.model3d.change_level(&mut self.work, k, wish),
             None => {}

@@ -1,5 +1,7 @@
 //! The persona switch, the section rails and the left panel frame with its header and collapsed strip.
 
+use crate::ui::drawing::measure::panel;
+use crate::ui::drawing::pencil;
 use crate::ui::icons::{self, Icon};
 use crate::ui::theme::{self, ACCENT, CARD, CHROME, LINE, MUTED, PANEL, TEXT};
 use crate::ui::*;
@@ -242,11 +244,11 @@ impl App {
                 if form_open {
                     self.left_form(ui);
                 } else if self.drawing.tool == Tool2::Measure && self.layout.drawing_here() && self.layout.left_tab == LeftTab::Drawing {
-                    self.measure_panel(ui);
+                    panel::measure_panel(&mut self.drawing, &mut self.work, ui);
                 } else if self.drawing.tool == Tool2::Pencil && self.layout.drawing_here() && self.layout.left_tab == LeftTab::Drawing {
-                    self.pencil_panel(ui);
+                    pencil::pencil_panel(&mut self.drawing, &mut self.work, ui);
                 } else if self.drawing.tool == Tool2::Nodes && self.layout.drawing_here() && self.layout.left_tab == LeftTab::Drawing {
-                    self.nodes_panel(ui);
+                    self.drawing.nodes_panel(&mut self.work, &self.shape_windows.curve_fit, ui);
                 } else {
                     match self.layout.left_tab {
                         LeftTab::Drawing => self.drawing_tab(ui),

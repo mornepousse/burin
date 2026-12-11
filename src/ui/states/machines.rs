@@ -13,7 +13,7 @@ pub(super) fn tools(app: &mut App) {
     app.drawing.left = LeftForm::None;
     app.machining.right_open = true;
     app.start_op(cam::toolpath::OpKind::Profile);
-    app.open_tool_list(Some(0));
+    app.machining.tool_list.open_tool_list(&app.work.doc, Some(0));
     // A link in the first tool's notes, shown under them.
     if let Some(tools) = app.machining.tool_list.edit.as_mut() {
         if let Some(t) = tools.get_mut(app.machining.tool_list.index) {
@@ -49,7 +49,7 @@ pub(super) fn toolgroups(app: &mut App) {
     app.drawing.left = LeftForm::None;
     app.machining.right_open = true;
     app.start_op(cam::toolpath::OpKind::Profile);
-    app.open_tool_list(Some(0));
+    app.machining.tool_list.open_tool_list(&app.work.doc, Some(0));
     app.machining.tool_list.groups_edit = vec!["Roughing/Big".into(), "Finishing".into()];
     if let Some(tools) = app.machining.tool_list.edit.as_mut() {
         tools[2].group = "Roughing/Big".into();
@@ -152,12 +152,12 @@ pub(super) fn savemachine(app: &mut App) {
 
 pub(super) fn machinesetup(app: &mut App) {
     two_machines(app);
-    app.open_machine_setup();
+    app.machining.machines.open_machine_setup();
 }
 
 pub(super) fn machinesetup2(app: &mut App) {
     two_machines(app);
-    app.open_machine_setup();
+    app.machining.machines.open_machine_setup();
     let model = cam::machine_models::MODELS.iter().find(|m| m.model == "Desktop router 6040");
     let machine = model.map(toolpaths::machinesetup::profile_of);
     app.machining.machines.setup = Some(toolpaths::machinesetup::MachineSetup { machine, ..Default::default() });

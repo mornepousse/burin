@@ -2,6 +2,7 @@
 
 use crate::project::DrawKind;
 use crate::ui::app::{App, DrawingBoard, LeftForm, Tool2, Work, Xform};
+use crate::ui::drawing::cornerhandle;
 use crate::ui::drawing::types::Drag;
 use crate::ui::model::viewprefs::ShownState;
 use egui::{Pos2, Rect};
@@ -101,7 +102,7 @@ impl App {
             return;
         }
         if crate::ui::drawing::dimhandle::drag_dimension(&mut self.drawing, &mut self.work, &self.layout.shown, response, pointer, press)
-            || self.drag_curve_text(response, pointer, press)
+            || self.drawing.drag_curve_text(&mut self.work, response, pointer, press)
             || crate::ui::drawing::pictures::drag_picture(&mut self.drawing, &mut self.work, &self.layout.shown, response, pointer, press)
         {
             return;
@@ -120,7 +121,7 @@ impl App {
         if self.handle_xform_tool(ui, response, &now) {
             return;
         }
-        if self.drag_corners(response, pointer, press) {
+        if cornerhandle::drag_corners(&mut self.drawing, &mut self.work, response, pointer, press) {
             return;
         }
         if matches!(&self.drawing.left, LeftForm::Draw(_)) {
@@ -147,11 +148,11 @@ impl App {
     /// A click on a greyed sheet works on that sheet; the pointer shows it can be clicked.
     fn click_other_sheet(&mut self, response: &egui::Response, now: &PointerNow) -> bool {
         if self.drawing.tool == Tool2::Select {
-            if let Some(k) = now.pointer.and_then(|p| self.sheet_at(p)) {
+            if let Some(k) = now.pointer.and_then(|p| self.drawing.view2d.sheet_at(&self.work.doc, &self.layout, p)) {
                 if self.drawing.view2d.pick(&self.work, now.pointer.unwrap_or_default()).is_none() {
                     response.ctx.set_cursor_icon(egui::CursorIcon::PointingHand);
                     if response.clicked() {
-                        self.show_sheet(k);
+                        self.drawing.show_sheet(&mut self.work, &mut self.model3d, k);
                         self.work.notices.status = tf!("Working on sheet {}.", k + 1);
                         return true;
                     }

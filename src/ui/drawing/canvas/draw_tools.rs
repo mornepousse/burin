@@ -97,12 +97,12 @@ impl App {
     pub(super) fn handle_line_tool(&mut self, ui: &egui::Ui, response: &egui::Response, now: &PointerNow) {
         let (press, pointer) = (now.press, now.pointer);
         if response.secondary_clicked() {
-            self.finish_line(false);
+            self.drawing.finish_line(&mut self.work, false);
             self.drawing.left = LeftForm::None;
             return;
         }
         if ui.input(|i| i.key_pressed(egui::Key::Space)) && !ui.ctx().egui_wants_keyboard_input() {
-            self.finish_line(false);
+            self.drawing.finish_line(&mut self.work, false);
             return;
         }
         let let_go = response.drag_stopped() || !ui.input(|i| i.pointer.primary_down());
@@ -110,7 +110,7 @@ impl App {
             return;
         }
         if response.double_clicked() {
-            self.finish_line(false);
+            self.drawing.finish_line(&mut self.work, false);
         } else if response.clicked() {
             if let Some(p) = pointer {
                 let last = match &self.drawing.left {
@@ -128,9 +128,9 @@ impl App {
                 };
                 let closes = first.is_some_and(|f| count >= 3 && (self.drawing.view2d.to_screen(f) - p).length() < 8.0);
                 if closes {
-                    self.finish_line(true);
+                    self.drawing.finish_line(&mut self.work, true);
                 } else {
-                    self.add_line_point(world);
+                    self.drawing.add_line_point(world);
                 }
             }
         }

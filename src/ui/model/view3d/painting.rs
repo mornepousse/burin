@@ -98,7 +98,7 @@ impl App {
                 points.clear();
             }
         };
-        let round = self.moves_round_zones(&tp.moves, tp.op.tool.dia);
+        let round = self.work.doc.moves_round_zones(&tp.moves, tp.op.tool.dia);
         for m in crate::cam::toolpath::working_moves(&round) {
             let at = place(m.p);
             let q = proj.project(at[0] as f32, at[1] as f32, at[2] as f32);

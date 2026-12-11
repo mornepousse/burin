@@ -3,6 +3,7 @@
 
 use crate::ui::app::App;
 use crate::ui::files::recovery;
+use crate::ui::settings_io;
 use crate::ui::startup::Engine;
 use crate::ui::{app, crash, startup, states};
 use crate::{fit_scale, geom, icon, ui, write_png};
@@ -89,7 +90,7 @@ impl Program {
     fn carving_step_picture(&mut self, ctx: &egui::Context) {
         if let (Some((total, done)), Some(path)) = (self.carve_frames, self.screenshot.clone()) {
             if done <= total && self.frames >= 40 + done * 10 {
-                self.app.carve_to(done as f64 / total as f64);
+                self.app.model3d.carve_to(&self.app.work.doc, done as f64 / total as f64);
                 let stem = path.with_extension("");
                 let shot = PathBuf::from(format!("{}-{done:02}.png", stem.display()));
                 let area = self.app.layout.view_rect;
@@ -337,7 +338,7 @@ fn app_for_this_window(picture: bool, state: Option<&str>) -> App {
     app.model3d.surface.in_background = !picture;
     app.machining.restore_posts();
     app.machining.restore_machines();
-    app.restore_tools();
+    settings_io::restore_tools(&mut app.work.doc);
     // Pictures for a check shouldn't show this computer's reports, or touch its copy of unsaved work.
     let quiet = picture && state.is_none_or(|s| s != "lasttime");
     app.files.data_dir = if quiet || startup::is_second_copy() { None } else { crate::ui::settings::folder() };

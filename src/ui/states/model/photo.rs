@@ -62,7 +62,7 @@ fn photo_carving(app: &mut App, screen: PhotoScreen) {
     }
     let file = std::env::temp_dir().join("burin-photo-sample.png");
     let _ = invented_picture().save(&file);
-    if app.import_bitmap(&file).is_ok() {
+    if app.drawing.pictures.import_bitmap(&mut app.work, &mut app.layout, &file).is_ok() {
         // A third of the job's width, in its middle.
         let (w, h) = (app.work.doc.job.width / 3.0, app.work.doc.job.width / 3.0 * 0.75);
         app.work.doc.bitmaps[0].width = w;
@@ -76,12 +76,12 @@ fn photo_carving(app: &mut App, screen: PhotoScreen) {
             app.machining.right = RightMode::Preview;
             app.layout.view3d = true;
             app.preview(vec![0]);
-            app.finish_preview();
+            app.model3d.finish_preview(&app.work.doc);
             app.work.doc.toolpaths[0].visible = false;
             app.work.doc.bitmaps[0].visible = false;
         } else {
             app.work.selection.toolpath = Some(0);
-            app.edit_toolpath();
+            app.machining.edit_toolpath(&mut app.work);
         }
     }
 }

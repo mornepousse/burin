@@ -4,6 +4,7 @@ use crate::cam::toolpath::{self, Op, OpKind};
 use crate::project::shapes::Class;
 use crate::project::{Doc, Units};
 use crate::ui::app::*;
+use crate::ui::drawing::bulk;
 use crate::ui::icons::Icon;
 use crate::ui::panels::note;
 use crate::ui::theme;
@@ -123,7 +124,7 @@ impl App {
                     }
                     if icon_button(ui, Icon::Similar, crate::i18n::tr("Select similar shapes"), some, false).clicked() {
                         let tol = self.work.doc.job.similar_tolerance();
-                        self.select_similar(tol);
+                        bulk::select_similar(&mut self.work, tol);
                     }
                 });
             });

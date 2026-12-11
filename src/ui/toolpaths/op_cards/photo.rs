@@ -3,6 +3,7 @@
 use crate::cam::photo::PhotoSource;
 use crate::cam::toolpath::{self, Op};
 use crate::ui::app::*;
+use crate::ui::drawing::bitmap;
 use crate::ui::icons::Icon;
 use crate::ui::theme;
 use crate::ui::{card, labelled};
@@ -27,10 +28,11 @@ impl App {
                 .add_filter(crate::i18n::tr("Picture"), &crate::ui::files::importing::PICTURES)
                 .pick_file()
             {
-                match self.import_bitmap(&path) {
+                match self.drawing.pictures.import_bitmap(&mut self.work, &mut self.layout, &path) {
                     Ok(()) => {
                         let kept = op.photo.clone();
-                        op.photo = self.photo_source(self.work.doc.bitmaps.len() - 1).map(|mut p| {
+                        let placed = self.work.doc.bitmaps.len() - 1;
+                        op.photo = self.drawing.pictures.photo_source(&mut self.work, placed).map(|mut p| {
                             if let Some(k) = kept {
                                 p.keep_look_of(&k);
                             }
@@ -56,7 +58,7 @@ impl App {
         });
         if let Some(i) = pick {
             let kept = op.photo.clone();
-            op.photo = self.photo_source(i).map(|mut p| {
+            op.photo = self.drawing.pictures.photo_source(&mut self.work, i).map(|mut p| {
                 if let Some(k) = kept {
                     p.keep_look_of(&k);
                 }
@@ -96,7 +98,11 @@ impl App {
                 usize::from(from_model),
             ) {
                 let kept = op.photo.take().unwrap_or_default();
-                let mut source = if k == 1 { Some(self.photo_of_model()) } else { self.photo_source(self.drawing.pictures.active) };
+                let mut source = if k == 1 {
+                    Some(bitmap::photo_of_model(&self.work.doc))
+                } else {
+                    self.drawing.pictures.photo_source(&mut self.work, self.drawing.pictures.active)
+                };
                 if let Some(p) = &mut source {
                     p.keep_look_of(&kept);
                 }

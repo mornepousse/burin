@@ -71,7 +71,7 @@ pub(in crate::ui::states) fn code_copies(app: &mut App) {
     app.drawing.left = LeftForm::None;
     // A document without a variable yet takes this one.
     let _ = app.set_variables(vec![crate::formula::Variable { name: "a".into(), value: 1.0 }]);
-    app.open_var_copy();
+    app.shape_windows.open_var_copy(&mut app.work);
     if let Some(f) = &mut app.shape_windows.var_copy {
         (f.copies.cols, f.copies.rows) = (4, 2);
         f.copies.steps = vec![("a".into(), 1.0)];

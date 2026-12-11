@@ -144,7 +144,7 @@ impl App {
         let unit = self.work.doc.job.unit();
         let mut open = true;
         let mut make = false;
-        dialog::tool_window_at(tr("V-Carve Inlay"), "vcarve-inlay", &mut open, egui::Align2::RIGHT_TOP, self.beside_card(ctx)).default_width(310.0).show(ctx, |ui| {
+        dialog::tool_window_at(tr("V-Carve Inlay"), "vcarve-inlay", &mut open, egui::Align2::RIGHT_TOP, self.layout.beside_card(ctx)).default_width(310.0).show(ctx, |ui| {
             ui.spacing_mut().item_spacing.y = 5.0;
             ui.label(RichText::new(tr("Both halves of an inlay from the selected closed shapes: the pocket, and the plug turned over to cut from another board and glue in.")).size(12.0).color(crate::ui::theme::MUTED()));
             let vbits: Vec<(usize, String)> = self.work.doc.tools.iter().enumerate().filter(|(_, t)| t.kind == ToolKind::VBit).map(|(i, t)| (i, t.label())).collect();

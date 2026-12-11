@@ -3,6 +3,7 @@
 use super::{entry, later};
 use crate::i18n::tr;
 use crate::ui::app::*;
+use crate::ui::drawing::guides;
 use crate::ui::keys::Action;
 use egui::Ui;
 
@@ -62,7 +63,7 @@ impl App {
         ui.checkbox(&mut self.layout.shown.guides, tr("Show Guides"))
             .on_hover_text(tr("Drag from a ruler onto the sheet to add one. Drag it back to remove it."));
         if entry(ui, "Add a Guide...", true, None) {
-            self.add_guide();
+            guides::add_guide(&mut self.drawing, &mut self.work, &mut self.layout.shown);
         }
         if entry(ui, "Remove All Guides", !self.work.doc.guides.is_empty(), None) {
             self.work.checkpoint();
@@ -102,7 +103,7 @@ impl App {
         ui.push_id(crate::ui::model::view3d::SHADOW_SHADING_COMMAND, |ui| {
             ui.checkbox(&mut self.layout.shown.shadows, tr("Use Shadow Shading"));
         });
-        ui.menu_button(tr("3D Quality"), |ui| self.quality_list(ui));
+        ui.menu_button(tr("3D Quality"), |ui| self.model3d.quality_list(ui));
     }
 
     /// The two views side by side, one above the other, or one at a time.

@@ -4,6 +4,7 @@ use crate::cam::toolpath::{self, JobSize};
 use crate::i18n::tr;
 use crate::project::{Doc, Toolpath};
 use crate::ui::app::*;
+use crate::ui::drawing::selection_edit::groups;
 use crate::ui::icon_button;
 use crate::ui::icons::Icon;
 use egui::{RichText, TextEdit, Ui};
@@ -70,7 +71,7 @@ impl App {
                 }
                 if icon_button(ui, Icon::ReleasePiece, &tf!("Release {}", row.name), true, false).clicked() {
                     self.work.selection.shapes = row.shapes.clone();
-                    self.release_piece();
+                    groups::release_piece(&mut self.work);
                 }
             });
             let cutting = self.work.doc.toolpaths_cutting(&row.shapes);

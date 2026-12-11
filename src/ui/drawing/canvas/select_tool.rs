@@ -6,6 +6,7 @@ use super::View2dState;
 use crate::geom::{self, P};
 use crate::project::{spun, Prim, TurnedBox};
 use crate::ui::app::{App, Work};
+use crate::ui::drawing::selection_edit::groups;
 use crate::ui::drawing::types::Drag;
 use crate::ui::model::viewprefs::ShownState;
 use egui::CursorIcon::{ResizeHorizontal, ResizeNeSw, ResizeNwSe, ResizeVertical};
@@ -292,7 +293,7 @@ impl App {
                 .filter(|id| self.work.doc.vectors.iter().any(|v| v.id == *id && v.piece.is_some()));
             if let Some(id) = hit {
                 self.work.selection.shapes = vec![id];
-                self.select_piece();
+                groups::select_piece(&mut self.work);
                 self.work.selection.handles_on = None;
                 return true;
             }

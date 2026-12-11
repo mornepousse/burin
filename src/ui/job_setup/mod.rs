@@ -3,6 +3,7 @@
 use crate::i18n::tr;
 use crate::project::{Units, RESOLUTIONS};
 use crate::ui::icons::{self, Icon};
+use crate::ui::model::boardpicture;
 use crate::ui::theme::{MUTED, PANEL, TEXT};
 use crate::ui::*;
 use egui::{vec2, Color32, Frame, Margin, Rect, RichText, Sense, Shape, Stroke, Ui};
@@ -183,9 +184,9 @@ impl App {
                 ui.label(RichText::new(tr(RESOLUTIONS[self.work.doc.job.resolution.min(3)].1)).size(11.0).color(MUTED()));
                 ui.horizontal(|ui| {
                     ui.label(tr("Looks like"));
-                    self.look_choice(ui, false);
+                    boardpicture::look_choice(&mut self.work, ui, false);
                 });
-                self.look_width(ui, false);
+                boardpicture::look_width(&mut self.work, ui, false);
             });
     }
 
@@ -226,7 +227,7 @@ impl App {
                 let LeftForm::Job { backup: Some(mut before), .. } = std::mem::replace(&mut self.drawing.left, LeftForm::None) else {
                     unreachable!()
                 };
-                self.material_accepted(&before);
+                self.machining.stale.material_accepted(&mut self.work, &before);
                 self.work.undo.keep(&mut before);
                 self.work.redo.clear();
                 self.work.dirty = true;

@@ -2,6 +2,7 @@
 
 use crate::geom;
 use crate::project::Prim;
+use crate::ui::drawing::selection_edit::groups;
 use crate::ui::*;
 use app::LeftForm;
 
@@ -33,7 +34,7 @@ pub(super) fn nestshape(app: &mut App) {
         f.nest_turn = true;
         f.nest_mirror = true;
     }
-    app.apply_xform();
+    app.drawing.apply_xform(&mut app.work, &mut app.model3d);
 }
 
 pub(super) fn nestfill(app: &mut App) {
@@ -69,7 +70,7 @@ pub(super) fn nestoutline(app: &mut App) {
     if let LeftForm::Xform(f) = &mut app.drawing.left {
         f.into_boundary = true;
     }
-    app.apply_xform();
+    app.drawing.apply_xform(&mut app.work, &mut app.model3d);
 }
 
 pub(super) fn partinpart(app: &mut App) {
@@ -91,7 +92,7 @@ pub(super) fn partinpart(app: &mut App) {
     if let LeftForm::Xform(f) = &mut app.drawing.left {
         f.part_in_part = true;
     }
-    app.apply_xform();
+    app.drawing.apply_xform(&mut app.work, &mut app.model3d);
 }
 
 pub(super) fn nestturn(app: &mut App) {
@@ -106,7 +107,7 @@ pub(super) fn nestturn(app: &mut App) {
     if let LeftForm::Xform(f) = &mut app.drawing.left {
         f.nest_turn = true;
     }
-    app.apply_xform();
+    app.drawing.apply_xform(&mut app.work, &mut app.model3d);
 }
 
 pub(super) fn nestsheets(app: &mut App) {
@@ -120,9 +121,9 @@ pub(super) fn nestsheets(app: &mut App) {
     }
     app.work.selection.shapes = ids;
     app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Nest);
-    app.apply_xform();
+    app.drawing.apply_xform(&mut app.work, &mut app.model3d);
     app.drawing.left = LeftForm::None;
-    app.show_sheet(1);
+    app.drawing.show_sheet(&mut app.work, &mut app.model3d, 1);
     app.layout.left_tab = app::LeftTab::Layers;
 }
 
@@ -133,7 +134,7 @@ pub(super) fn sheets(app: &mut App) {
     let unit = if app.work.doc.job.units == crate::project::Units::Mm { 25.4 } else { 1.0 };
     let (c, r) = ([8.0 * unit, 6.0 * unit], 3.0 * unit);
     app.work.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
-    app.add_sheet();
+    app.drawing.add_sheet(&mut app.work, &mut app.model3d);
     // The second sheet is a narrower board of its own, its zero in its middle.
     let k = if app.work.doc.job.units == crate::project::Units::Mm { 25.4 } else { 1.0 };
     app.work.doc.job.width = 12.0 * k;
@@ -166,6 +167,6 @@ pub(super) fn piece(app: &mut App) {
     let c = [7.5, 3.0];
     app.work.doc.add_vector(vec![geom::Path::closed(geom::circle(c, 1.0))], Prim::Circle { c, r: 1.0 });
     app.work.selection.shapes = holes.iter().copied().chain([plate]).collect();
-    app.make_piece();
+    groups::make_piece(&mut app.work, &mut app.drawing.rules);
     app.work.selection.shapes = vec![holes[1]];
 }

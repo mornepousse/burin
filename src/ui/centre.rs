@@ -164,7 +164,7 @@ impl App {
         let mut layer_ui =
             ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_min_size(layer_at + vec2(22.0, 1.0), vec2(120.0, 24.0))));
         if self.layout.view3d && !self.work.doc.levels.is_empty() {
-            self.level_menu(&mut layer_ui);
+            self.model3d.level_menu(&mut self.work, &mut layer_ui);
         } else {
             self.layer_menu(&mut layer_ui);
         }
@@ -241,7 +241,7 @@ impl App {
             if icon == Icon::Eye {
                 icons::set_tint(None);
                 egui::Popup::menu(&resp).width(270.0).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
-                    self.shown_menu(ui);
+                    self.layout.shown_menu(ui, &mut self.drawing.view2d.grid, &mut self.drawing.rules.shown);
                 });
                 icons::set_tint(Some(theme::HUE_BLUE()));
             }
@@ -266,7 +266,7 @@ impl App {
             Icon::ZoomFit => self.zoom_to_job(),
             Icon::ZoomSel => {
                 let inner = Rect::from_min_max(view.min + vec2(25.0, 25.0), view.max - vec2(16.0, 16.0));
-                self.fit_selection(inner);
+                self.drawing.view2d.fit_selection(&self.work, inner);
             }
             Icon::ShowVectors => self.layout.shown.vectors = !self.layout.shown.vectors,
             Icon::ShowPaths => self.layout.shown.toolpaths = !self.layout.shown.toolpaths,
@@ -323,7 +323,7 @@ impl App {
         self.no_go_window(&ctx);
         self.inlay_window(&ctx);
         if self.machining.tool_list.open {
-            self.tool_list(&ctx);
+            self.machining.tool_list(&mut self.work, &ctx);
         }
         if self.machining.time_open {
             self.machining_time_window(&ctx);
@@ -339,9 +339,9 @@ impl App {
         let mut open = true;
         egui::Window::new(crate::i18n::tr("Machining Time")).open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
             let mut total = 0.0;
-            let rapid = self.usual_rapid();
+            let rapid = self.work.doc.job.usual_rapid();
             for t in self.work.doc.toolpaths.iter().filter(|t| t.visible && self.work.doc.side().has_toolpath(t)) {
-                let s = self.toolpath_seconds(t, rapid);
+                let s = self.machining.toolpath_seconds(&self.work.doc, t, rapid);
                 total += s;
                 ui.label(tf!("{}: {}", t.op.name, duration(s)));
             }
@@ -349,14 +349,14 @@ impl App {
             bold(ui, &tf!("Visible toolpaths: {}", duration(total)));
             // Optimised groups go in the file in a shorter order: the time that order takes.
             let chosen: Vec<&Toolpath> = self.work.doc.toolpaths.iter().filter(|t| t.visible && self.work.doc.side().has_toolpath(t)).collect();
-            if let Some(list) = self.optimized_for_output(&chosen) {
-                let optimised: f64 = list.iter().map(|t| self.toolpath_seconds(t, rapid)).sum();
+            if let Some(list) = self.machining.tp_list.optimized_for_output(&self.work.doc, &chosen) {
+                let optimised: f64 = list.iter().map(|t| self.machining.toolpath_seconds(&self.work.doc, t, rapid)).sum();
                 bold(ui, &tf!("In the optimised order: {}", duration(optimised)));
                 if total - optimised >= 1.0 {
                     ui.label(RichText::new(tf!("{} saved by the optimised groups.", duration(total - optimised))).color(theme::ACCENT));
                 }
             }
-            match self.machining.machines.in_use().filter(|_| self.machine_rates().is_some()) {
+            match self.machining.machines.in_use().filter(|_| self.machining.machines.rates(&self.work.doc).is_some()) {
                 Some(m) => ui.label(RichText::new(tf!("An estimate for {}: its fast moves, fastest cut and acceleration, slowing down for each turn.", m.name)).size(11.5)),
                 None => ui.label(RichText::new(crate::i18n::tr("An estimate: cutting and lifting count double, and fast moves go at 100 mm/s. For your machine's own speeds and acceleration, choose it in CNC machines.")).size(11.5)),
             };
