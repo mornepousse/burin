@@ -4,9 +4,9 @@ use super::sheets::Space;
 use super::NestJob;
 use super::Nesting;
 use crate::cam::nest::{self, BoxPart, Settings};
-use crate::geometry::geom::{Path, P};
 use crate::project::shapes::Block;
 use crate::project::Vector;
+use burin_geometry::geom::{Path, P};
 
 impl Nesting<'_> {
     /// Turns each part, in steps of the form's angle, to the turn that makes its row shallowest

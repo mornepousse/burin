@@ -1,6 +1,6 @@
 //! The drawing's layers, and which of them hold something.
 
-use crate::geometry::geom::Path;
+use burin_geometry::geom::Path;
 
 /// A layer as the file has it.
 #[derive(Clone, Debug, PartialEq)]

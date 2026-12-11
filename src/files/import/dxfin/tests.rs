@@ -20,10 +20,10 @@ fn blocks_are_placed_where_they_are_inserted() {
     let shapes = shapes(&dxf(block, inserts));
     assert_eq!(shapes.len(), 2);
     assert_eq!(shapes[0].layer, "CUT");
-    let (lo, hi) = crate::geometry::geom::bbox(std::slice::from_ref(&shapes[0].path)).unwrap();
+    let (lo, hi) = burin_geometry::geom::bbox(std::slice::from_ref(&shapes[0].path)).unwrap();
     assert!((lo[0] - 100.0).abs() < 1e-9 && (hi[0] - 110.0).abs() < 1e-9 && (hi[1] - 55.0).abs() < 1e-9);
     assert_eq!(shapes[1].layer, "ENGRAVE");
-    let (lo, hi) = crate::geometry::geom::bbox(std::slice::from_ref(&shapes[1].path)).unwrap();
+    let (lo, hi) = burin_geometry::geom::bbox(std::slice::from_ref(&shapes[1].path)).unwrap();
     // Turned a quarter: 20 wide becomes 20 high, going left.
     assert!((lo[0] + 10.0).abs() < 1e-9 && (hi[1] - 20.0).abs() < 1e-9 && hi[0].abs() < 1e-9, "{lo:?} {hi:?}");
 }
@@ -34,17 +34,17 @@ fn ellipses_and_mirrored_arcs() {
     let e = "0\nELLIPSE\n8\nA\n10\n50\n20\n50\n11\n10\n21\n0\n40\n0.5\n41\n0\n42\n6.283185307179586\n0\nELLIPSE\n8\nA\n10\n0\n20\n0\n11\n10\n21\n0\n40\n0.5\n41\n0\n42\n3.141592653589793\n0\nCIRCLE\n8\nB\n10\n30\n20\n0\n40\n5\n230\n-1\n";
     let shapes = shapes(&dxf("", e));
     assert_eq!(shapes.len(), 3);
-    let (lo, hi) = crate::geometry::geom::bbox(std::slice::from_ref(&shapes[0].path)).unwrap();
+    let (lo, hi) = burin_geometry::geom::bbox(std::slice::from_ref(&shapes[0].path)).unwrap();
     assert!(shapes[0].path.closed && (hi[0] - lo[0] - 20.0).abs() < 1e-6 && (hi[1] - lo[1] - 10.0).abs() < 1e-3, "{lo:?} {hi:?}");
     let half = &shapes[1].path;
     assert!(!half.closed && half.pts.iter().all(|p| p[1] >= -1e-9), "the upper half");
-    let (lo, _) = crate::geometry::geom::bbox(std::slice::from_ref(&shapes[2].path)).unwrap();
+    let (lo, _) = burin_geometry::geom::bbox(std::slice::from_ref(&shapes[2].path)).unwrap();
     assert!((lo[0] + 35.0).abs() < 1e-6, "mirrored to x = -30: {lo:?}");
     assert_eq!(shapes[2].layer, "B");
 }
 
-fn box_of(shapes: &[Shape]) -> (crate::geometry::geom::P, crate::geometry::geom::P) {
-    crate::geometry::geom::bbox(shapes.iter().map(|s| &s.path)).unwrap()
+fn box_of(shapes: &[Shape]) -> (burin_geometry::geom::P, burin_geometry::geom::P) {
+    burin_geometry::geom::bbox(shapes.iter().map(|s| &s.path)).unwrap()
 }
 
 /// A drawing with its header's variables and its tables, as they are written.
@@ -111,7 +111,7 @@ fn wide_circles_stay_round() {
     let s = shapes(&dxf("", "0\nCIRCLE\n8\n0\n10\n0\n20\n0\n40\n700\n0\nARC\n8\n0\n10\n0\n20\n0\n40\n700\n50\n0\n51\n90\n"));
     for shape in &s {
         let off = shape.path.pts.windows(2).map(|w| 700.0 - ((w[0][0] + w[1][0]) / 2.0).hypot((w[0][1] + w[1][1]) / 2.0));
-        assert!(off.fold(0.0, f64::max) <= crate::geometry::geom::ARC_SAG_MM * 1.01);
+        assert!(off.fold(0.0, f64::max) <= burin_geometry::geom::ARC_SAG_MM * 1.01);
     }
 }
 

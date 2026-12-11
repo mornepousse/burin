@@ -1,7 +1,7 @@
 //! Tests of adaptive clearing: the bites, the grid, places with no room, islands.
 
 use super::*;
-use crate::geometry::geom::{circle, rect};
+use burin_geometry::geom::{circle, rect};
 
 /// What an adaptive pocket does wrong, in words:
 /// - everything `faults` looks for;
@@ -200,11 +200,11 @@ fn an_adaptive_pocket_keeps_off_every_corner_of_its_walls_and_islands() {
     let here = [0.0, 0.0];
     let shapes: [(&str, Vec<Vec<P>>); 6] = [
         ("a sharp island", round_an_island(vec![[-3.0, -0.4], [3.0, 0.0], [-3.0, 0.4]]).to_vec()),
-        ("a triangle", round_an_island(crate::geometry::geom::polygon(here, 2.5, 3)).to_vec()),
+        ("a triangle", round_an_island(burin_geometry::geom::polygon(here, 2.5, 3)).to_vec()),
         ("a square", round_an_island(rect(here, 4.0, 3.0, 0.0)).to_vec()),
-        ("a blunt island", round_an_island(crate::geometry::geom::polygon(here, 2.5, 8)).to_vec()),
+        ("a blunt island", round_an_island(burin_geometry::geom::polygon(here, 2.5, 8)).to_vec()),
         ("a round island", round_an_island(circle(here, 2.5)).to_vec()),
-        ("a star with no island", vec![crate::geometry::geom::star([20.0, 20.0], 7.0, 3.0, 5)]),
+        ("a star with no island", vec![burin_geometry::geom::star([20.0, 20.0], 7.0, 3.0, 5)]),
     ];
     for (metric, sizes) in [(false, [0.125, 0.25, 0.5]), (true, [3.0, 6.0, 12.0])] {
         for (k, size) in sizes.into_iter().enumerate() {

@@ -4,7 +4,7 @@ use super::layers::{FoundLayer, LayerInfo, UsedLayers};
 use super::objects::Object;
 use super::outline::{contour_body, outline_at, outline_spans_at, tabs_after};
 use super::text_blocks::text_blocks;
-use crate::geometry::geom::{Path, P};
+use burin_geometry::geom::{Path, P};
 
 /// The shapes read so far, each with its layer, and its mark and tabs at the same place in theirs.
 #[derive(Default)]

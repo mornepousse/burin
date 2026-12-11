@@ -3,7 +3,7 @@
 use super::Doc;
 use crate::project::Vector;
 
-use crate::geometry::geom::{self, Path};
+use burin_geometry::geom::{self, Path};
 
 use serde::{Deserialize, Serialize};
 

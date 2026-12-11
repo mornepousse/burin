@@ -1,7 +1,7 @@
 //! Tests of ring pockets: the rings, their corners, their order, staying down.
 
 use super::*;
-use crate::geometry::geom::{circle, rect};
+use burin_geometry::geom::{circle, rect};
 
 #[test]
 fn pocket_covers_the_middle_and_keeps_off_the_wall() {
@@ -103,8 +103,8 @@ fn a_curved_strip_pocket_keeps_off_the_walls_and_lifts_once_per_depth() {
         for k in 0..=n {
             let f = k as f64 / n as f64;
             let q = [w[0].p[0] + (w[1].p[0] - w[0].p[0]) * f, w[0].p[1] + (w[1].p[1] - w[0].p[1]) * f];
-            assert!(crate::geometry::geom::inside_even_odd([&strip], q), "{q:?} left the strip");
-            closest = walls.iter().map(|(a, b)| crate::geometry::geom::dist2_seg(q, *a, *b)).fold(closest, f64::min);
+            assert!(burin_geometry::geom::inside_even_odd([&strip], q), "{q:?} left the strip");
+            closest = walls.iter().map(|(a, b)| burin_geometry::geom::dist2_seg(q, *a, *b)).fold(closest, f64::min);
         }
     }
     assert!(closest.sqrt() > r - 0.001, "came within {:.4} of a wall, radius {r}", closest.sqrt());

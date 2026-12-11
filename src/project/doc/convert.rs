@@ -7,7 +7,7 @@ use crate::cam::arcs::Step;
 
 use crate::cam::toolpath::Move;
 
-use crate::geometry::geom::Path;
+use burin_geometry::geom::Path;
 
 use std::collections::HashMap;
 use std::sync::Arc;

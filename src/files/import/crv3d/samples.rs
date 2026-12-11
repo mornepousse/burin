@@ -1,6 +1,6 @@
 //! Invented project files, built in memory, for tests here and in the program.
 
-use crate::geometry::geom::P;
+use burin_geometry::geom::P;
 
 /// What a compound file writes where there is nothing to point at: no sector, no neighbour (a table entry).
 const NONE: u32 = 0xFFFF_FFFF;

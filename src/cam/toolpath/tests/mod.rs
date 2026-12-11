@@ -2,7 +2,7 @@
 //! One file per subject; here, what several of them share.
 
 use super::*;
-use crate::geometry::geom::{circle, rect};
+use burin_geometry::geom::{circle, rect};
 
 mod adaptive;
 mod adaptive_helix;
@@ -62,10 +62,10 @@ impl Shapes {
         Path::closed(self.scaled(rect([80.0, 26.0], 30.0, 6.0, 0.0)))
     }
     fn five_sides(&self) -> Path {
-        Path::closed(self.scaled(crate::geometry::geom::polygon([84.0, 44.0], 13.0, 5)))
+        Path::closed(self.scaled(burin_geometry::geom::polygon([84.0, 44.0], 13.0, 5)))
     }
     fn star(&self) -> Path {
-        Path::closed(self.scaled(crate::geometry::geom::star([40.0, 40.0], 16.0, 7.0, 5)))
+        Path::closed(self.scaled(burin_geometry::geom::star([40.0, 40.0], 16.0, 7.0, 5)))
     }
     fn wave(&self) -> Path {
         Path::open(self.scaled((0..=24).map(|k| [20.0 + 3.5 * k as f64, 62.0 + 7.0 * (k as f64 / 4.0).sin()]).collect()))
@@ -304,7 +304,7 @@ fn wall_shortfall(a: [f64; 3], b: &Move, shapes: &[Path], clear: f64) -> f64 {
     }
     let room = |q: P| {
         let d = shapes.iter().filter(|s| s.closed).map(|s| distance_to_path(q, s)).fold(f64::MAX, f64::min);
-        if crate::geometry::geom::inside_even_odd(shapes, q) {
+        if burin_geometry::geom::inside_even_odd(shapes, q) {
             d
         } else {
             -d

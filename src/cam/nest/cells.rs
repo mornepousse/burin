@@ -1,6 +1,6 @@
 //! The cells of the grid nesting by shape draws on: taking them, and finding them free.
 
-use crate::geometry::geom::P;
+use burin_geometry::geom::P;
 
 /// The cells of a grid, a row of them being 64-bit words with a bit a cell, set where the cell is
 /// not free.

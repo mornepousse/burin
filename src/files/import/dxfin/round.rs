@@ -1,6 +1,6 @@
 //! Circles, arcs and ellipses of a drawing, in steps as fine as their size asks for.
 
-use crate::geometry::geom::{Path, P, SAME};
+use burin_geometry::geom::{Path, P, SAME};
 use std::f64::consts::TAU;
 
 /// The sides of a circle, at least.

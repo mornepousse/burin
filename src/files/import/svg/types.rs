@@ -1,7 +1,7 @@
 //! What an SVG file gives: its outlines and its pictures.
 
 use crate::files::import::{LeftOuts, SizeDoubt};
-use crate::geometry::geom::{Path, P};
+use burin_geometry::geom::{Path, P};
 
 /// What was found in a file: one list of outlines per drawn object.
 #[derive(Debug, Default)]

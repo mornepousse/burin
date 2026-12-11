@@ -1,7 +1,7 @@
 //! Tests of the helix an adaptive pocket comes down in.
 
 use super::*;
-use crate::geometry::geom::{circle, rect};
+use burin_geometry::geom::{circle, rect};
 
 /// What an adaptive pocket coming down in a helix does wrong, in words; nothing when it is safe
 /// to run and keeps off its walls and islands:
@@ -17,7 +17,7 @@ fn helix_faults(o: &Op) -> Vec<String> {
     let field = pocket_field(o);
     let (middle, r) = adaptive_helix(&field, &o.paths, d / 2.0, clear);
     let room = o.paths.iter().map(|s| distance_to_path(middle, s)).fold(f64::MAX, f64::min) - clear;
-    if !crate::geometry::geom::inside_even_odd(&o.paths, middle) || r > room.max(0.0) + 1e-12 || r < room.min(d / 4.0) - 1e-12 {
+    if !burin_geometry::geom::inside_even_odd(&o.paths, middle) || r > room.max(0.0) + 1e-12 || r < room.min(d / 4.0) - 1e-12 {
         out.push(format!("a helix of {r} round {middle:?}, where there is room for one of {room}"));
     }
     let in_helix = |p: [f64; 3]| (p[0] - middle[0]).hypot(p[1] - middle[1]) <= r + 1e-9;

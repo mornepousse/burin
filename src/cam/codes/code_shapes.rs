@@ -1,6 +1,6 @@
 //! A code as shapes to cut.
 
-use crate::geometry::geom::Path;
+use burin_geometry::geom::Path;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct CodeShapes {

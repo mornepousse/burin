@@ -67,7 +67,7 @@ fn turn_stretches(order: &mut [usize], best: &mut f64, cost: &impl Fn(&[usize]) 
         for j in i + 1..n {
             order[i..=j].reverse();
             let c = cost(order);
-            if c + crate::geometry::geom::SAME < *best {
+            if c + burin_geometry::geom::SAME < *best {
                 *best = c;
                 better = true;
             } else {
@@ -97,7 +97,7 @@ fn move_stretches(order: &mut Vec<usize>, best: &mut f64, cost: &impl Fn(&[usize
                     tried.insert(at + k, p);
                 }
                 let c = cost(&tried);
-                if c + crate::geometry::geom::SAME < *best {
+                if c + burin_geometry::geom::SAME < *best {
                     *best = c;
                     *order = tried;
                     better = true;

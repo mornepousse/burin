@@ -359,11 +359,11 @@ impl Writer<'_> {
     /// A fast move to where the tool now is, `flat` along and `rise` up from where it was: straight
     /// down at the plunge rate when the file asks for that, a retract straight up, or a fast move.
     fn fast_move(&mut self, tool: &Tool, flat: f64, rise: f64) {
-        if flat < crate::geometry::geom::SAME && rise < 0.0 && !self.def.rapid_plunge {
+        if flat < burin_geometry::geom::SAME && rise < 0.0 && !self.def.rapid_plunge {
             self.rate = tool.plunge;
             self.note_rate();
             self.plunge();
-        } else if flat < crate::geometry::geom::SAME && rise > 0.0 {
+        } else if flat < burin_geometry::geom::SAME && rise > 0.0 {
             self.retract(tool);
         } else {
             self.rapid(tool);
@@ -374,9 +374,9 @@ impl Writer<'_> {
     /// retract straight up (at the rate set, where the file has a line for that), or a cut.
     fn cutting_move(&mut self, tool: &Tool, flat: f64, rise: f64) {
         self.note_rate();
-        if flat < crate::geometry::geom::SAME && rise < 0.0 {
+        if flat < burin_geometry::geom::SAME && rise < 0.0 {
             self.plunge();
-        } else if flat < crate::geometry::geom::SAME && rise > 0.0 {
+        } else if flat < burin_geometry::geom::SAME && rise > 0.0 {
             if self.has("FEED_RETRACT_MOVE") {
                 self.write_block(&["FEED_RETRACT_MOVE"]);
                 self.wrote = Wrote::Retract;
@@ -438,7 +438,7 @@ fn write_moves(w: &mut Writer, path: &PostPath, arcs: Option<f64>) {
         let flat = (m.p[0] - before[0]).hypot(m.p[1] - before[1]);
         let rise = m.p[2] - before[2];
         // A move that goes nowhere would only write its G word (and maybe a rate) on its own line.
-        if flat < crate::geometry::geom::SAME && rise.abs() < crate::geometry::geom::SAME && i > 0 && !w.def.skips_still {
+        if flat < burin_geometry::geom::SAME && rise.abs() < burin_geometry::geom::SAME && i > 0 && !w.def.skips_still {
             continue;
         }
         w.at = m.p;
@@ -453,7 +453,7 @@ fn write_moves(w: &mut Writer, path: &PostPath, arcs: Option<f64>) {
         if !still {
             w.cutting_move(tool, flat, rise);
         }
-        if path.dwell > 0.0 && flat < crate::geometry::geom::SAME && matches!(steps.get(i + 1), Some(Step::Straight(n)) if n.rapid) {
+        if path.dwell > 0.0 && flat < burin_geometry::geom::SAME && matches!(steps.get(i + 1), Some(Step::Straight(n)) if n.rapid) {
             w.write_block(&["DWELL_MOVE"]);
         }
     }

@@ -7,8 +7,8 @@ fn layer_dump() {
     let Ok(f) = std::env::var("BURIN_LAYER_DUMP") else { return };
     let p = super::read(&std::fs::read(f).unwrap()).unwrap();
     for (k, l) in p.layers.iter().enumerate() {
-        let paths: Vec<crate::geometry::geom::Path> = p.shapes.iter().filter(|(i, _)| *i == k).map(|(_, s)| s.clone()).collect();
+        let paths: Vec<burin_geometry::geom::Path> = p.shapes.iter().filter(|(i, _)| *i == k).map(|(_, s)| s.clone()).collect();
         let texts = p.shapes.iter().zip(&p.marks).filter(|((i, _), m)| *i == k && p.texts.contains(m)).count();
-        println!("layer {k} '{}' shapes {} text letters {} box {:?}", l.name, paths.len(), texts, crate::geometry::geom::bbox(&paths));
+        println!("layer {k} '{}' shapes {} text letters {} box {:?}", l.name, paths.len(), texts, burin_geometry::geom::bbox(&paths));
     }
 }

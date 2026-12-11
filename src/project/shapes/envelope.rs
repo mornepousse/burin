@@ -1,8 +1,8 @@
 //! The four-cornered frame that distorts what is inside it.
 
 use super::Shapes;
-use crate::geometry::geom::{self, Path, P};
 use crate::project::Prim;
+use burin_geometry::geom::{self, Path, P};
 
 /// How many divisions each way the lattice a component is bent through has.
 const LATTICE: usize = 100;

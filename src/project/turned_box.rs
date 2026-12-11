@@ -2,7 +2,7 @@
 //! resizing, mirroring and distorting it then follow it rather than the sheet.
 
 use super::{Prim, Vector};
-use crate::geometry::geom::{self, P};
+use burin_geometry::geom::{self, P};
 
 /// The box round some shapes, turned the way they are.
 #[derive(Clone, Copy, Debug, PartialEq)]

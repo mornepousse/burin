@@ -1,7 +1,7 @@
 //! Fitting boxes inside a closed outline: parts in the holes of bigger ones, and parts in the outline nested in.
 
 use super::{sort_tallest_first, BoxPart, Guest, Hosting, Settings, MOST_FILL};
-use crate::geometry::geom::{self, Path, P};
+use burin_geometry::geom::{self, Path, P};
 
 /// The holes among a part's closed outlines: those inside its biggest.
 pub fn holes_among(closed: Vec<Path>) -> Vec<Path> {

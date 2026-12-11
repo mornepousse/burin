@@ -3,7 +3,7 @@
 use super::bytes::{f64_at, u16_at, u32_at};
 use super::outline::outline_at;
 use super::text_layout::TextLayout;
-use crate::geometry::geom::Path;
+use burin_geometry::geom::Path;
 
 /// One text block: its own mark, its layer's mark, its letters' outlines, and where it starts.
 type TextBlock = ([u8; 16], [u8; 16], Vec<Path>, usize);

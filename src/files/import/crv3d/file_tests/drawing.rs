@@ -83,11 +83,11 @@ fn shapes_come_in_with_their_kind_and_size() {
     // Positive bulge turns anticlockwise, so this is a true circle around (50, -25).
     let circle = &p.shapes[1].1;
     assert!(circle.closed);
-    let (c, r) = crate::geometry::geom::as_circle(circle).expect("seen as a circle");
-    assert!((c[0] - 50.0).abs() < crate::geometry::geom::NEAR && (c[1] + 25.0).abs() < crate::geometry::geom::NEAR, "{c:?}");
-    assert!((r - 10.0).abs() < crate::geometry::geom::NEAR, "{r}");
+    let (c, r) = burin_geometry::geom::as_circle(circle).expect("seen as a circle");
+    assert!((c[0] - 50.0).abs() < burin_geometry::geom::NEAR && (c[1] + 25.0).abs() < burin_geometry::geom::NEAR, "{c:?}");
+    assert!((r - 10.0).abs() < burin_geometry::geom::NEAR, "{r}");
     for q in &circle.pts {
-        assert!(((q[0] - 50.0).hypot(q[1] + 25.0) - 10.0).abs() < crate::geometry::geom::NEAR, "{q:?}");
+        assert!(((q[0] - 50.0).hypot(q[1] + 25.0) - 10.0).abs() < burin_geometry::geom::NEAR, "{q:?}");
     }
     let open = &p.shapes[2].1;
     assert!(!open.closed);
@@ -176,11 +176,9 @@ fn a_circle_going_the_other_way_is_still_a_circle() {
         ],
     ));
     let p = read(&compound(&material([-20.0, -20.0, -1.0], [20.0, 20.0, 0.0], 4), &v)).unwrap();
-    let (c, r) = crate::geometry::geom::as_circle(&p.shapes[0].1).unwrap();
+    let (c, r) = burin_geometry::geom::as_circle(&p.shapes[0].1).unwrap();
     assert!(
-        c[0].abs() < crate::geometry::geom::NEAR
-            && c[1].abs() < crate::geometry::geom::NEAR
-            && (r - 10.0).abs() < crate::geometry::geom::NEAR
+        c[0].abs() < burin_geometry::geom::NEAR && c[1].abs() < burin_geometry::geom::NEAR && (r - 10.0).abs() < burin_geometry::geom::NEAR
     );
 }
 

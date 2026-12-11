@@ -1,6 +1,6 @@
 //! A guide: a straight line across the job to draw against.
 
-use crate::geometry::geom::P;
+use burin_geometry::geom::P;
 use serde::{Deserialize, Serialize};
 
 /// A straight line across the job to draw against: up and down (`vertical`, at an X) or across
@@ -41,7 +41,7 @@ impl Guide {
 
     /// Whether it runs straight up or straight across.
     pub fn is_straight(&self) -> bool {
-        self.turn.abs() < crate::geometry::geom::SAME
+        self.turn.abs() < burin_geometry::geom::SAME
     }
 
     pub fn dir(&self) -> P {
@@ -76,9 +76,9 @@ impl Guide {
     pub fn set_angle(&mut self, degrees: f64) {
         let p = self.point();
         let a = degrees.rem_euclid(180.0);
-        if (a - 90.0).abs() < crate::geometry::geom::SAME {
+        if (a - 90.0).abs() < burin_geometry::geom::SAME {
             *self = Guide { vertical: true, at: p[0], pivot: p[1], turn: 0.0, locked: self.locked };
-        } else if a < crate::geometry::geom::SAME || (a - 180.0).abs() < crate::geometry::geom::SAME {
+        } else if a < burin_geometry::geom::SAME || (a - 180.0).abs() < burin_geometry::geom::SAME {
             *self = Guide { vertical: false, at: p[1], pivot: p[0], turn: 0.0, locked: self.locked };
         } else {
             self.turn = a - if self.vertical { 90.0 } else { 0.0 };

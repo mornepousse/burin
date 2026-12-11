@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::files::import::LeftOut;
-use crate::geometry::geom::{bbox, signed_area, Path, P};
+use burin_geometry::geom::{bbox, signed_area, Path, P};
 
 fn box_of(paths: &[Path]) -> (P, P) {
     bbox(paths).unwrap()
@@ -61,7 +61,7 @@ fn path_commands_draw_what_they_say() {
     let p = &d.objects[0][0];
     assert!(p.closed);
     assert_eq!(p.pts.len(), 4);
-    assert!((signed_area(&p.pts).abs() - 400.0).abs() < crate::geometry::geom::NEAR);
+    assert!((signed_area(&p.pts).abs() - 400.0).abs() < burin_geometry::geom::NEAR);
     // A number with no letter repeats the line command after M.
     let s = r#"<svg width="100" height="100" viewBox="0 0 100 100"><path d="M0,0 10,0 10,10"/></svg>"#;
     let d = read(s, 96.0).unwrap();

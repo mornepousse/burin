@@ -2,7 +2,7 @@
 //! where the picture is darker, so that from a little way off the grooves draw the picture.
 //! Burin's own toolpath.
 
-use crate::geometry::geom::P;
+use burin_geometry::geom::P;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -138,8 +138,8 @@ fn runs_of_line(src: &PhotoSource, shades: &Shades, depth: f64, lay: &Lay, b: f6
         let a = a0 + (a1 - a0) * i as f64 / count as f64;
         let local = [a * along[0] + b * across[0], a * along[1] + b * across[1]];
         let on_job = [src.at[0] + local[0], src.at[1] + local[1]];
-        let within = (-1e-9..=w + crate::geometry::geom::SAME).contains(&local[0])
-            && (-1e-9..=h + crate::geometry::geom::SAME).contains(&local[1])
+        let within = (-1e-9..=w + burin_geometry::geom::SAME).contains(&local[0])
+            && (-1e-9..=h + burin_geometry::geom::SAME).contains(&local[1])
             && inside(on_job);
         let d = if within {
             let dark = shades.at(local[0] / w, local[1] / h);
@@ -181,7 +181,7 @@ fn thinned(run: Run, tol: f64) -> Run {
     for i in 1..run.len() - 1 {
         // Would going straight from the last kept point to the next one stay within tol of all between?
         let (p, q) = (run[from], run[i + 1]);
-        let length = (q.0[0] - p.0[0]).hypot(q.0[1] - p.0[1]).max(crate::geometry::geom::NIL);
+        let length = (q.0[0] - p.0[0]).hypot(q.0[1] - p.0[1]).max(burin_geometry::geom::NIL);
         let fits = (from + 1..=i).all(|j| {
             let t = (run[j].0[0] - p.0[0]).hypot(run[j].0[1] - p.0[1]) / length;
             (p.1 + (q.1 - p.1) * t - run[j].1).abs() <= tol

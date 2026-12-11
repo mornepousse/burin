@@ -3,8 +3,8 @@
 //! are darkest. Burin's own: the strokes are found here from the picture's shades (crate::cam::photo).
 
 use crate::cam::photo::{PhotoSource, Run, Shades};
-use crate::geometry::geom::P;
 use crate::model3d::relief::Grid;
+use burin_geometry::geom::P;
 
 mod hatching;
 mod outlines;

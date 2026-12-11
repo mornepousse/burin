@@ -1,8 +1,8 @@
 //! Dragging a point, a line or a circle of a drawing under rules: it goes as far as they allow.
 
 use super::{collapses, solve, Pins};
-use crate::geometry::geom::{self, as_circle, Path, P};
 use crate::project::{Doc, Elem, Prim};
+use burin_geometry::geom::{self, as_circle, Path, P};
 
 /// Moves part of a drawing from one place to another, as far as the rules let it go.
 pub fn drag_element(doc: &mut Doc, e: Elem, from: P, to: P) {

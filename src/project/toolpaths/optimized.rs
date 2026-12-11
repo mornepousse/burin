@@ -162,7 +162,7 @@ fn xy(p: [f64; 3]) -> [f64; 2] {
 fn same_run(a: &Toolpath, b: &Toolpath) -> bool {
     let (s, t) = (&a.op.tool, &b.op.tool);
     s.same_cutter(t)
-        && (s.feed - t.feed).abs() < crate::geometry::geom::SAME
-        && (s.plunge - t.plunge).abs() < crate::geometry::geom::SAME
-        && (s.rpm - t.rpm).abs() < crate::geometry::geom::SAME
+        && (s.feed - t.feed).abs() < burin_geometry::geom::SAME
+        && (s.plunge - t.plunge).abs() < burin_geometry::geom::SAME
+        && (s.rpm - t.rpm).abs() < burin_geometry::geom::SAME
 }

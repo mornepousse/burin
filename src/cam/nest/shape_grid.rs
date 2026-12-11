@@ -2,7 +2,7 @@
 
 use super::cells::{cell_centre, cells_free, fill_cells, seg_dist, Place, Rows};
 use super::{turned, Settings, Sheet, MOST_FILL};
-use crate::geometry::geom::{self, Path, P};
+use burin_geometry::geom::{self, Path, P};
 
 /// How many grid cells nesting by shape lays across the sheet's longer side (Burin's choice, so
 /// a nest takes a moment rather than minutes).

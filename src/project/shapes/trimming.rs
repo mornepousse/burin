@@ -1,9 +1,9 @@
 //! Trimming: the stretch of a line between its crossings with other lines is taken away.
 
 use super::Shapes;
-use crate::geometry::geom::{self, lerp, segment_cross, Path, P};
 use crate::project::constraints::{round_shape, TrimEnd};
 use crate::project::{Elem, Prim, Sight, Vector};
+use burin_geometry::geom::{self, lerp, segment_cross, Path, P};
 
 /// The line a trim works on and where it is crossed.
 pub struct TrimTarget {

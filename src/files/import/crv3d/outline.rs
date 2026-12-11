@@ -1,7 +1,7 @@
 //! One outline read from the stream: its lines, arcs and curves, and the tabs put on it.
 
 use super::bytes::{f64_at, u16_at, u32_at};
-use crate::geometry::geom::{bow_points, Path, P};
+use burin_geometry::geom::{bow_points, Path, P};
 
 /// An outline, where it ends in the file, and where each of its pieces starts and ends.
 type OutlineSpans = (Path, usize, Vec<(usize, usize)>);
@@ -118,12 +118,12 @@ fn piece_points(d: &[u8], mut q: usize, version: u32, piece: &PieceHead, pts: &m
                 return None;
             }
             // A project of this kind opens as a job in millimetres.
-            pts.extend(bow_points(a, b, bulge, crate::geometry::geom::ARC_SAG_MM));
+            pts.extend(bow_points(a, b, bulge, burin_geometry::geom::ARC_SAG_MM));
         }
         (2, false) if version >= 5 => {
             let (c1, c2) = (point_at(d, q)?, point_at(d, q + 16)?);
             q += 32;
-            let steps = crate::geometry::bezier::steps_within(a, c1, c2, b, crate::geometry::geom::ARC_SAG_MM);
+            let steps = burin_geometry::bezier::steps_within(a, c1, c2, b, burin_geometry::geom::ARC_SAG_MM);
             for i in 1..steps {
                 let t = i as f64 / steps as f64;
                 let u = 1.0 - t;

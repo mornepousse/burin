@@ -1,6 +1,6 @@
 //! Shapes as a DXF file.
 
-use crate::geometry::geom::Path;
+use burin_geometry::geom::Path;
 
 /// The shapes as polylines.
 pub fn dxf_text(paths: &[Path]) -> String {

@@ -63,7 +63,7 @@ impl<'a> Edge<'a> {
             return None;
         }
         let (total, along) = &self.lengths[k];
-        let tiny = (self.near * 0.01).max(crate::geometry::geom::SAME);
+        let tiny = (self.near * 0.01).max(burin_geometry::geom::SAME);
         // How far along from `a` going forward, round the loop.
         let ahead = |s: f64| (s - a).rem_euclid(*total);
         let forward_len = ahead(b);

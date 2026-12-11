@@ -90,8 +90,8 @@ impl Tool {
     pub fn same_cutter(&self, other: &Tool) -> bool {
         self.kind == other.kind
             && self.metric == other.metric
-            && (self.dia - other.dia).abs() < crate::geometry::geom::NEAR
-            && (self.angle - other.angle).abs() < crate::geometry::geom::NEAR
+            && (self.dia - other.dia).abs() < burin_geometry::geom::NEAR
+            && (self.angle - other.angle).abs() < burin_geometry::geom::NEAR
     }
 
     /// The same tool with its numbers in millimetres or in inches.

@@ -4,8 +4,8 @@ use super::arcs::Arcs;
 use super::keys::{k2, kz, PointKey};
 use super::writer::Writer;
 use super::{Flat, Ring, Solid};
-use crate::geometry::geom::regions::SNAP_GRID;
-use crate::geometry::geom::P;
+use burin_geometry::geom::regions::SNAP_GRID;
+use burin_geometry::geom::P;
 use std::collections::HashMap;
 
 /// The entities every STEP file here shares: millimetres, the geometric context, and the
@@ -146,7 +146,7 @@ fn wall_face_into(w: &mut Writer, arcs: &Arcs, ring: &Ring, pts: &[P], c: Option
     let (dx, dy) = (low[1][0] - a[0], low[1][1] - a[1]);
     match circle {
         None => {
-            let len = dx.hypot(dy).max(crate::geometry::geom::NIL);
+            let len = dx.hypot(dy).max(burin_geometry::geom::NIL);
             let axis = w.placement(a, [dy / len, -dx / len, 0.0], [0.0, 0.0, 1.0]);
             let plane = w.add(format!("PLANE('',#{axis})"));
             w.add(format!("ADVANCED_FACE('',(#{bound}),#{plane},.T.)"))

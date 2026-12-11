@@ -44,7 +44,7 @@ fn unfound_sources() {
         let want: Vec<u8> = (0..16).map(|i| u8::from_str_radix(&h[2 * i..2 * i + 2], 16).unwrap()).collect();
         for (k, m) in p.marks.iter().enumerate() {
             if m.as_slice() == want.as_slice() {
-                let (lo, hi) = crate::geometry::geom::bbox(std::slice::from_ref(&p.shapes[k].1)).unwrap();
+                let (lo, hi) = burin_geometry::geom::bbox(std::slice::from_ref(&p.shapes[k].1)).unwrap();
                 println!("  mark is shape {k}: n {} closed {} box {lo:?} {hi:?}", p.shapes[k].1.pts.len(), p.shapes[k].1.closed);
             }
         }
@@ -218,7 +218,7 @@ fn a_v_bit_record_is_read_with_its_kind_and_tip() {
     d.extend_from_slice(&[0u8; 96]);
     let t = read_tool(&d).expect("the V-bit is read");
     assert_eq!(t.kind, 3);
-    assert!((t.dia - 3.175).abs() < crate::geometry::geom::SAME);
+    assert!((t.dia - 3.175).abs() < burin_geometry::geom::SAME);
     assert_eq!(t.name.trim(), "V-Bit (60 deg 3.175 mm)");
     let angle = (2.0 * (t.tip.0 as f64).atan2(t.tip.1 as f64)).to_degrees();
     assert!((angle - 60.0).abs() < 0.01, "{angle}");
@@ -234,9 +234,9 @@ fn an_inch_tool_record_is_read_in_millimetres() {
     d.extend_from_slice(&bytes);
     d.extend_from_slice(&[0u8; 96]);
     let t = read_tool(&d).expect("the V-bit is read");
-    assert!((t.dia - 3.175 * 25.4).abs() < crate::geometry::geom::SAME, "{}", t.dia);
-    assert!((t.feed - 15.0 * 25.4).abs() < crate::geometry::geom::SAME, "{}", t.feed);
-    assert!((t.pass_depth - 2.0 * 25.4).abs() < crate::geometry::geom::SAME);
+    assert!((t.dia - 3.175 * 25.4).abs() < burin_geometry::geom::SAME, "{}", t.dia);
+    assert!((t.feed - 15.0 * 25.4).abs() < burin_geometry::geom::SAME, "{}", t.feed);
+    assert!((t.pass_depth - 2.0 * 25.4).abs() < burin_geometry::geom::SAME);
     // The angle doesn't change with the units.
     let angle = (2.0 * (t.tip.0 as f64).atan2(t.tip.1 as f64)).to_degrees();
     assert!((angle - 60.0).abs() < 0.01, "{angle}");

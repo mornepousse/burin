@@ -54,7 +54,7 @@ impl MoveReader<'_> {
         let fast = matches!(kind, 2 | 8 | 9 | 10);
         // 18 is a join (move type 14): across at one depth from cut to cut.
         let join = kind == JOIN_KIND;
-        let moved = (from[0] - to[0]).abs() + (from[1] - to[1]).abs() + (from[2] - to[2]).abs() > crate::geometry::geom::SAME;
+        let moved = (from[0] - to[0]).abs() + (from[1] - to[1]).abs() + (from[2] - to[2]).abs() > burin_geometry::geom::SAME;
         if !(fast || moved) {
             return Some(());
         }

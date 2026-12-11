@@ -5,8 +5,8 @@ use super::constraint::Constraint;
 use super::kind::Kind;
 use super::vars::{build_vars, pull, Vars, CENTRE};
 use super::write_back::write_back;
-use crate::geometry::geom::{self, as_circle, Path};
 use crate::project::{Doc, Elem, Prim};
+use burin_geometry::geom::{self, as_circle, Path};
 use std::collections::HashMap;
 
 /// Which points stay where they are during a solve.

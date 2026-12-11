@@ -1,7 +1,7 @@
 //! Tests of the smaller toolpaths: flutes, chamfers, threads, engraving, prisms, textures.
 
 use super::*;
-use crate::geometry::geom::{circle, rect};
+use burin_geometry::geom::{circle, rect};
 
 fn flute_op(ends: FluteEnds) -> Op {
     let mut o = blank_op(OpKind::Flute, "t".into(), tool("Ball Nose (0.25 inch)"), 0.2, vec![Path::open(vec![[1.0, 5.0], [9.0, 5.0]])]);

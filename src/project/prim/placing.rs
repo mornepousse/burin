@@ -1,7 +1,7 @@
 //! Turning, mirroring and stretching a shape without it forgetting what it was drawn as.
 
 use super::Prim;
-use crate::geometry::geom::{self, Linear, Path, P};
+use burin_geometry::geom::{self, Linear, Path, P};
 
 /// How near two drawings of a shape must be to count as the same, as a share of its size.
 const SAME_DRAWING: f64 = 1e-6;

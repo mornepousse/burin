@@ -1,7 +1,7 @@
 //! Tests of the board files' reader.
 
 use super::*;
-use crate::geometry::geom::signed_area;
+use burin_geometry::geom::signed_area;
 use std::f64::consts::PI;
 
 fn area(b: &Board) -> f64 {
@@ -26,11 +26,11 @@ fn drill_holes_come_as_circles_on_a_layer_per_size() {
     let layers: Vec<&str> = b.objects.iter().map(|o| o.0.as_str()).collect();
     assert_eq!(layers.iter().filter(|l| l.contains("Ø0.80 mm")).count(), 2);
     let c = &b.objects[0].1[0].pts;
-    let (lo, hi) = crate::geometry::geom::bbox(&b.objects[0].1).unwrap();
+    let (lo, hi) = burin_geometry::geom::bbox(&b.objects[0].1).unwrap();
     assert!(((hi[0] - lo[0]) - 0.8).abs() < 0.01 && ((lo[0] + hi[0]) / 2.0 - 10.0).abs() < 1e-6, "{lo:?} {hi:?} {}", c.len());
     // The slot: 5 long between centres, 3 wide.
     let slot = b.objects.iter().find(|o| o.0.contains("slots")).unwrap();
-    let (lo, hi) = crate::geometry::geom::bbox(&slot.1).unwrap();
+    let (lo, hi) = burin_geometry::geom::bbox(&slot.1).unwrap();
     assert!(((hi[0] - lo[0]) - 8.0).abs() < 0.01 && ((hi[1] - lo[1]) - 3.0).abs() < 0.01);
 }
 
@@ -38,7 +38,7 @@ fn drill_holes_come_as_circles_on_a_layer_per_size() {
 fn inch_drill_files_are_scaled() {
     let text = "M48\nINCH,LZ\nT1C0.0400\n%\nT1\nX01Y01\nM30\n";
     let b = read("x.drl", text, 1.0);
-    let (lo, hi) = crate::geometry::geom::bbox(&b.objects[0].1).unwrap();
+    let (lo, hi) = burin_geometry::geom::bbox(&b.objects[0].1).unwrap();
     assert!(((lo[0] + hi[0]) / 2.0 - 25.4).abs() < 1e-6 && ((hi[0] - lo[0]) - 1.016).abs() < 0.01);
 }
 
@@ -86,7 +86,7 @@ fn an_outline_drawn_twice_in_places_still_closes() {
 fn aperture_macros_are_drawn() {
     let text = "%FSLAX46Y46*%\n%MOMM*%\n%AMRoundRect*\n0 Rectangle with rounded corners*\n0 $1 Rounding radius*\n4,1,4,$2,$3,$4,$5,$6,$7,$8,$9,$2,$3,0*\n1,1,$1+$1,$2,$3*\n1,1,$1+$1,$4,$5*\n1,1,$1+$1,$6,$7*\n1,1,$1+$1,$8,$9*\n20,1,$1+$1,$2,$3,$4,$5,0*\n20,1,$1+$1,$4,$5,$6,$7,0*\n20,1,$1+$1,$6,$7,$8,$9,0*\n20,1,$1+$1,$8,$9,$2,$3,0*%\n%ADD10RoundRect,0.25X-0.75X-0.5X0.75X-0.5X0.75X0.5X-0.75X0.5X0*%\nD10*\nX0Y0D03*\nM02*\n";
     let b = read("pads.gbr", text, 1.0);
-    let (lo, hi) = crate::geometry::geom::bbox(&b.objects[0].1).unwrap();
+    let (lo, hi) = burin_geometry::geom::bbox(&b.objects[0].1).unwrap();
     assert!(((hi[0] - lo[0]) - 2.0).abs() < 0.01 && ((hi[1] - lo[1]) - 1.5).abs() < 0.01, "{lo:?} {hi:?}");
     let expected = 2.0 * 1.5 - (4.0 - PI) * 0.0625;
     assert!((area(&b) - expected).abs() < 0.01, "{}", area(&b));
@@ -108,7 +108,7 @@ fn try_boards() {
         let paths: Vec<Path> = b.objects.iter().flat_map(|o| o.1.clone()).collect();
         let mut layers: Vec<&str> = b.objects.iter().map(|o| o.0.as_str()).collect();
         layers.dedup();
-        if let (Ok(out), Some((lo, hi))) = (std::env::var("BURIN_PCB_SVG"), crate::geometry::geom::bbox(&paths)) {
+        if let (Ok(out), Some((lo, hi))) = (std::env::var("BURIN_PCB_SVG"), burin_geometry::geom::bbox(&paths)) {
             let mut svg = format!("<svg xmlns='http://www.w3.org/2000/svg' viewBox='{} {} {} {}' width='1200'><rect x='{}' y='{}' width='100%' height='100%' fill='white'/><g fill='#b33' fill-rule='evenodd' stroke='black' stroke-width='0.05' transform='scale(1,-1)'>", lo[0] - 1.0, -hi[1] - 1.0, hi[0] - lo[0] + 2.0, hi[1] - lo[1] + 2.0, lo[0] - 1.0, -hi[1] - 1.0);
             for o in &b.objects {
                 svg += "<path d='";
@@ -131,7 +131,7 @@ fn try_boards() {
             b.objects.len(),
             paths.len(),
             &layers[..layers.len().min(6)],
-            crate::geometry::geom::bbox(&paths),
+            burin_geometry::geom::bbox(&paths),
             started.elapsed(),
             b.notes
         );
@@ -142,7 +142,7 @@ fn try_boards() {
 fn middles(body: &str) -> Vec<[f64; 2]> {
     let b = read("plate.drl", &format!("M48\nMETRIC,TZ\nT1C1.0\n%\nT1\n{body}M30\n"), 1.0);
     let middle = |paths: &Vec<Path>| {
-        let (lo, hi) = crate::geometry::geom::bbox(paths).unwrap();
+        let (lo, hi) = burin_geometry::geom::bbox(paths).unwrap();
         [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0].map(|v| (v * 1000.0).round() / 1000.0)
     };
     b.objects.iter().map(|o| middle(&o.1)).collect()
@@ -167,7 +167,7 @@ fn holes_counted_from_the_last_or_from_another_zero() {
 fn a_slot_routed_round_an_arc_is_round() {
     let slot = |arc: &str| {
         let text = format!("M48\nMETRIC\nT1C1.0\n%\nT1\nG00X0.0Y0.0\nM15\n{arc}\nM16\nM30\n");
-        crate::geometry::geom::bbox(&read("plate.drl", &text, 1.0).objects[0].1).unwrap()
+        burin_geometry::geom::bbox(&read("plate.drl", &text, 1.0).objects[0].1).unwrap()
     };
     // Half a turn of radius 5, below or above the line.
     for (arc, low, high) in [("G03X10.0Y0.0A5.0", -5.5, 0.6), ("G02X10.0Y0.0I5.0J0.0", -0.6, 5.5)] {
@@ -200,7 +200,7 @@ fn a_square_pen_leaves_a_square_ended_line() {
 #[test]
 fn pads_turned_holed_and_unknown() {
     let turned = read("top.gbr", "%FSLAX33Y33*%\n%MOMM*%\n%ADD10R,2.0X1.0*%\nD10*\n%LR90*%\n%LS2*%\nX0Y0D03*\nM02*\n", 1.0);
-    let (lo, hi) = crate::geometry::geom::bbox(&turned.objects[0].1).unwrap();
+    let (lo, hi) = burin_geometry::geom::bbox(&turned.objects[0].1).unwrap();
     assert!((hi[0] - lo[0] - 2.0).abs() < 1e-6 && (hi[1] - lo[1] - 4.0).abs() < 1e-6);
     let holed = copper("%ADD10C,2.0X1.0*%\nD10*\nX0Y0D03*");
     assert!((holed - PI * 0.75).abs() < 0.02, "{holed}");
@@ -225,7 +225,7 @@ fn a_drill_file_in_the_code_of_punched_tapes_is_read() {
     let text = text_of(&tape.concat());
     assert_eq!(text, "M48\nT2C0.1\n%\nT2\nX-100Y200\n");
     let board = read("plate.drl", &text, 1.0);
-    let (lo, hi) = crate::geometry::geom::bbox(&board.objects[0].1).unwrap();
+    let (lo, hi) = burin_geometry::geom::bbox(&board.objects[0].1).unwrap();
     assert!(((lo[0] + hi[0]) / 2.0 + 0.254).abs() < 1e-3 && ((lo[1] + hi[1]) / 2.0 - 0.508).abs() < 1e-3, "{lo:?} {hi:?}");
     // A plain file is left as it is.
     assert_eq!(text_of(b"M48\nMETRIC\n"), "M48\nMETRIC\n");
@@ -246,7 +246,7 @@ fn a_drill_file_with_no_number_format_says_so() {
         let box_of = |choice| {
             let b = read_drill_again("plate.drl", &file(zeros, "X010000Y020000"), 1.0, choice);
             assert_eq!(b.size_doubt.unwrap().taken(), choice);
-            crate::geometry::geom::bbox(&b.objects[0].1).unwrap()
+            burin_geometry::geom::bbox(&b.objects[0].1).unwrap()
         };
         for (choice, middle) in [(0, 10.0), (1, 100.0), (2, 1.0)] {
             let (lo, hi) = box_of(choice);

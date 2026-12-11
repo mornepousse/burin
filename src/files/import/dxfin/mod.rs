@@ -5,7 +5,7 @@
 //! isn't lines (texts, hatching, dimensions), is left out and counted. Burin's own reader.
 
 use super::{LeftOuts, SizeDoubt};
-use crate::geometry::geom::Path;
+use burin_geometry::geom::Path;
 use placing::Placer;
 use sections::Sections;
 
@@ -45,7 +45,7 @@ pub fn read(bytes: &[u8], metric: bool) -> Result<Drawing, String> {
     let sections = Sections::of(&pairs::of(&text));
     let unit = unit::Unit::of_code(sections.unit_code);
     let scale = unit.as_ref().map_or(1.0, |u| u.in_job(metric));
-    let mut placer = Placer::new(&sections, crate::geometry::geom::arc_sag(metric));
+    let mut placer = Placer::new(&sections, burin_geometry::geom::arc_sag(metric));
     placer.place_all(scale);
     let (shapes, left_out) = placer.finish();
     Ok(Drawing { shapes, left_out, size_doubt: unit::doubt(unit, sections.metric, metric) })

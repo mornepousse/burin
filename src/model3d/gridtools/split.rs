@@ -1,7 +1,7 @@
 //! A component's grid split in two by a vector.
 
-use crate::geometry::geom::Path;
 use crate::model3d::relief::{self, Grid};
+use burin_geometry::geom::Path;
 
 /// Which part of a component's grid each cell goes to when a vector splits it: inside and outside a closed
 /// vector, or the two sides of an open one, which counts as a wall. `None` unless both parts hold heights.

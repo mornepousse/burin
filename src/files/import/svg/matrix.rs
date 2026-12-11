@@ -1,7 +1,7 @@
 //! The transform in force at a place of an SVG drawing, and the `transform` attribute read into one.
 
 use super::scan::numbers;
-use crate::geometry::geom::P;
+use burin_geometry::geom::P;
 
 /// x' = a x + c y + e, y' = b x + d y + f.
 #[derive(Clone, Copy, Debug)]
@@ -26,7 +26,7 @@ impl Matrix {
     /// Roughly how much it enlarges.
     pub(super) fn size(&self) -> f64 {
         let [a, b, c, d, ..] = self.0;
-        (a * d - b * c).abs().sqrt().max(crate::geometry::geom::SAME)
+        (a * d - b * c).abs().sqrt().max(burin_geometry::geom::SAME)
     }
 }
 

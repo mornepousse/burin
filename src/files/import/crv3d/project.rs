@@ -4,7 +4,7 @@ use super::document::{SavedGrid, SavedGuide};
 use super::groups::SavedGroup;
 use super::layers::LayerInfo;
 use super::saved_toolpath::SavedToolpath;
-use crate::geometry::geom::{Path, P};
+use burin_geometry::geom::{Path, P};
 
 /// What could be read from a project file.
 #[derive(Clone, Debug)]

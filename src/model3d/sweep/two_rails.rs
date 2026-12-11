@@ -2,8 +2,8 @@
 
 use super::sections::{blended, profile_height, scale_to_height, section_profile, sections_at, Section};
 use super::{Rail, SweepForm};
-use crate::geometry::geom::{Path, P};
 use crate::model3d::relief::Grid;
+use burin_geometry::geom::{Path, P};
 
 /// The cross sections hung between the two rails at one share of their lengths: the two ends,
 /// how far apart they are, and which sections are blended there.
@@ -80,7 +80,7 @@ pub fn sweep_grid(rail_a: &Path, rail_b: &Path, sections: &[Path], form: &SweepF
     }
     close_gaps(&mut g);
     if form.fill_centre && ra.closed && rb.closed {
-        let area = |r: &Rail| crate::geometry::geom::signed_area(&r.pts).abs();
+        let area = |r: &Rail| burin_geometry::geom::signed_area(&r.pts).abs();
         let inner_is_a = area(&ra) < area(&rb);
         let heights: Vec<f64> = edge.chunks(2).map(|c| if inner_is_a { c[1] } else { c[0] }).collect();
         fill_centre(&mut g, if inner_is_a { rail_a } else { rail_b }, &heights);

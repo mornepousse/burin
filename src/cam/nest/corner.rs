@@ -1,7 +1,7 @@
 //! The corner nesting starts in: turning a box on the sheet into one on its board, and back.
 
 use super::board::Board;
-use crate::geometry::geom::P;
+use burin_geometry::geom::P;
 
 /// How a box on a sheet turns into one on its `Board`, and back.
 #[derive(Clone, Copy)]

@@ -1,7 +1,7 @@
 //! A text block's letters laid along its base line, line under line.
 
 use super::bytes::f64_at;
-use crate::geometry::geom::{Path, P};
+use burin_geometry::geom::{Path, P};
 
 /// How far apart lines of text are, in font sizes (estimated: on an 18-line text job of the person's the
 /// last line then sits on the text box's bottom margin to within 0.3 of 320).
@@ -57,7 +57,7 @@ impl<'a> TextLayout<'a> {
         for w in base.pts.windows(2) {
             let (dx, dy) = (w[1][0] - w[0][0], w[1][1] - w[0][1]);
             let len = dx.hypot(dy);
-            if len > crate::geometry::geom::NIL && (left <= len || std::ptr::eq(w.as_ptr(), base.pts[base.pts.len() - 2..].as_ptr())) {
+            if len > burin_geometry::geom::NIL && (left <= len || std::ptr::eq(w.as_ptr(), base.pts[base.pts.len() - 2..].as_ptr())) {
                 let u = [dx / len, dy / len];
                 return ([w[0][0] + u[0] * left, w[0][1] + u[1] * left], u);
             }
@@ -100,7 +100,7 @@ impl<'a> TextLayout<'a> {
     /// A letter put at the pen: its outlines, the last of which ends at `e`, where the letter's
     /// sizes are written.
     pub(super) fn put(&mut self, d: &[u8], outlines: Vec<Path>, e: usize) {
-        let (lo, hi) = crate::geometry::geom::bbox(&outlines).unwrap_or(([0.0; 2], [0.0; 2]));
+        let (lo, hi) = burin_geometry::geom::bbox(&outlines).unwrap_or(([0.0; 2], [0.0; 2]));
         let ok = f64_at(d, e + 87) == Some(1.0);
         if ok {
             self.size = f64_at(d, e + 55).filter(|v| v.is_finite() && *v > 0.0).unwrap_or(self.size);

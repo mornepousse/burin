@@ -61,7 +61,7 @@ impl<'a> GcodeLines<'a> {
 
     /// Writes ` F` and the rate when it isn't the one already written.
     fn rate(&mut self, wanted: f64) {
-        if (wanted - self.feed).abs() > crate::geometry::geom::SAME {
+        if (wanted - self.feed).abs() > burin_geometry::geom::SAME {
             let _ = write!(self.text, " F{wanted:.1}");
             self.feed = wanted;
         }
@@ -98,7 +98,7 @@ impl<'a> GcodeLines<'a> {
             let _ = write!(self.text, "X{x:.4} Y{y:.4} Z{z:.4}");
             self.rate(wanted);
             self.text.push('\n');
-            if path.dwell > 0.0 && flat < crate::geometry::geom::SAME && next_is_rapid {
+            if path.dwell > 0.0 && flat < burin_geometry::geom::SAME && next_is_rapid {
                 let _ = writeln!(self.text, "G4 P{:.2}", path.dwell);
                 self.was_rapid = None;
                 self.prev = m.p;

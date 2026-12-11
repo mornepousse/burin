@@ -1,7 +1,7 @@
 //! `NestParts`: what nesting would lay out, to show before it's done.
 
-use crate::geometry::geom::{self, Path, P};
 use crate::project::shapes::Shapes;
+use burin_geometry::geom::{self, Path, P};
 
 /// What nesting would lay out.
 #[derive(Default)]

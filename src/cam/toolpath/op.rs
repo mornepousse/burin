@@ -421,10 +421,10 @@ impl Op {
         let mut more: Vec<&Tool> = self
             .more_clearance
             .iter()
-            .filter(|t| t.dia < first.dia - crate::geometry::geom::SAME && t.dia > self.tool.dia + crate::geometry::geom::SAME)
+            .filter(|t| t.dia < first.dia - burin_geometry::geom::SAME && t.dia > self.tool.dia + burin_geometry::geom::SAME)
             .collect();
         more.sort_by(|a, b| b.dia.total_cmp(&a.dia));
-        more.dedup_by(|a, b| (a.dia - b.dia).abs() < crate::geometry::geom::SAME);
+        more.dedup_by(|a, b| (a.dia - b.dia).abs() < burin_geometry::geom::SAME);
         std::iter::once(first).chain(more).cloned().collect()
     }
 

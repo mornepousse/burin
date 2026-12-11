@@ -1,0 +1,9 @@
+//! Flat shapes: points and lines, curves, curves fitted to points, the outlines of letters.
+
+#[macro_use]
+extern crate burin_base;
+
+pub mod bezier;
+pub mod fit;
+pub mod fonts;
+pub mod geom;

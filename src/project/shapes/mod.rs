@@ -33,7 +33,7 @@ pub use validating::{issues, Issue, IssueKind};
 
 use super::list::works_as_a_list;
 use super::Vector;
-use crate::geometry::geom::Path;
+use burin_geometry::geom::Path;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 

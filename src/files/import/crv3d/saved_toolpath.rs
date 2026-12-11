@@ -293,5 +293,5 @@ pub(super) fn pass_list(text: &str, cut: f64) -> Option<Vec<f64>> {
     let list: Vec<f64> = text.split(';').filter(|s| !s.trim().is_empty()).map(|s| s.trim().parse().ok()).collect::<Option<_>>()?;
     let (first, last) = (*list.first()?, *list.last()?);
     let rising = list.windows(2).all(|w| w[1] > w[0]);
-    (rising && first > 0.0 && (last - cut).abs() < crate::geometry::geom::NEAR).then_some(list)
+    (rising && first > 0.0 && (last - cut).abs() < burin_geometry::geom::NEAR).then_some(list)
 }

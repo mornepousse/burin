@@ -1,8 +1,8 @@
 //! Cutting paths: turns shapes and the 3D model into machine moves, and moves into G-code.
 
 use crate::cam::arcs::{fit_arcs, Step};
-use crate::geometry::geom::{bbox, inside_even_odd, signed_area, Field, Path, P};
 use crate::model3d::relief::{tool_surface, Grid, ToolKind};
+use burin_geometry::geom::{bbox, inside_even_odd, signed_area, Field, Path, P};
 pub use cuts::*;
 use depths::*;
 pub use depths::{deepest_cut_in, pass_list, passes_for, passes_with_last};
@@ -123,7 +123,7 @@ pub fn generate(op: &Op, machine: Machine, job: &JobSize, model: Option<&Grid>) 
 
 /// Says why not when the toolpath's numbers, its heights, its tool's or its stepover and tabs can't be cut with.
 fn refuse_bad_numbers(op: &Op, machine: &Machine) -> Result<(), String> {
-    if !op.paths.iter().all(|p| crate::geometry::geom::sane(&p.pts)) || !op.sane_settings() {
+    if !op.paths.iter().all(|p| burin_geometry::geom::sane(&p.pts)) || !op.sane_settings() {
         return Err(burin_base::i18n::tr("This toolpath has impossible numbers: the file may be damaged.").into());
     }
     if let Some(fault) = machine.height_faults().first() {

@@ -2,7 +2,7 @@
 
 use super::own_bytes;
 use crate::cam::photo::turned;
-use crate::geometry::geom::P;
+use burin_geometry::geom::P;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
@@ -18,7 +18,7 @@ pub struct BitmapRef {
     pub fade: f32,
     pub visible: bool,
     /// Turned anticlockwise about its middle, in degrees.
-    #[serde(default, skip_serializing_if = "crate::geometry::geom::is_nought")]
+    #[serde(default, skip_serializing_if = "burin_geometry::geom::is_nought")]
     pub angle: f64,
     /// The picture itself, when it's in the project rather than in a file of its own.
     #[serde(default, skip_serializing_if = "Option::is_none", with = "own_bytes")]

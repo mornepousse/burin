@@ -4,7 +4,7 @@ use super::aperture::{aperture_of, Aperture};
 use super::block::{copied, places, Block, Use};
 use super::loops::{anticlockwise, arc_points, combine, moved};
 use super::{coordinate, ending, stem_of, Board, ROUNDNESS_MM};
-use crate::geometry::geom::{signed_area, Path, P};
+use burin_geometry::geom::{signed_area, Path, P};
 use i_overlay::core::overlay_rule::OverlayRule;
 use std::collections::HashMap;
 
@@ -543,5 +543,5 @@ fn joined_lines(lines: Vec<Vec<P>>, tol: f64) -> Vec<Path> {
         lengths.push(len);
         kept.push(l);
     }
-    crate::geometry::geom::join_paths(kept.into_iter().map(Path::open).collect(), 2.0 * tol)
+    burin_geometry::geom::join_paths(kept.into_iter().map(Path::open).collect(), 2.0 * tol)
 }

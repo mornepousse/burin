@@ -1,7 +1,7 @@
 //! A tile repeated over an area as a texture.
 
-use crate::geometry::geom::P;
 use crate::model3d::relief::Grid;
+use burin_geometry::geom::P;
 
 /// The texture's settings are percentages of the tile (100), and all start at 0. The least
 /// spacing, in percent: the tiles then overlap.

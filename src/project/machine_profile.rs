@@ -52,12 +52,12 @@ pub fn job_fits(m: &MachineProfile, job: &Job, clear: f64, toolpaths: &[&Toolpat
     let trim = |v: f64| crate::cam::toolpath::trim((v * 10.0).round() / 10.0);
     let size = [mm(job.width), mm(job.height), mm(job.thickness)];
     for (k, axis) in ["X", "Y", "Z"].iter().enumerate() {
-        if m.travel[k] > 0.0 && size[k] > m.travel[k] + crate::geometry::geom::NEAR {
+        if m.travel[k] > 0.0 && size[k] > m.travel[k] + burin_geometry::geom::NEAR {
             out.push(tf!("The material is {} mm in {}, past the machine's {} mm.", trim(size[k]), axis, trim(m.travel[k])));
         }
     }
     let lifted = size[2] + mm(clear);
-    if m.travel[2] > 0.0 && size[2] <= m.travel[2] + crate::geometry::geom::NEAR && lifted > m.travel[2] + crate::geometry::geom::NEAR {
+    if m.travel[2] > 0.0 && size[2] <= m.travel[2] + burin_geometry::geom::NEAR && lifted > m.travel[2] + burin_geometry::geom::NEAR {
         out.push(tf!(
             "The material and the clearance height above it take {} mm in Z, past the machine's {} mm.",
             trim(lifted),
@@ -84,7 +84,7 @@ pub fn tool_fits(m: &MachineProfile, tool: &crate::cam::toolpath::Tool) -> Vec<S
     let mut out = Vec::new();
     let trim = |v: f64| crate::cam::toolpath::trim((v * 10.0).round() / 10.0);
     let per_min = |v: f64| if tool.metric { v } else { v * 25.4 };
-    if m.max_feed > 0.0 && per_min(tool.feed) > m.max_feed + crate::geometry::geom::NEAR {
+    if m.max_feed > 0.0 && per_min(tool.feed) > m.max_feed + burin_geometry::geom::NEAR {
         out.push(tf!(
             "The feed ({} mm/min) is past the machine's fastest cut ({} mm/min); it will go slower.",
             trim(per_min(tool.feed)),
@@ -93,7 +93,7 @@ pub fn tool_fits(m: &MachineProfile, tool: &crate::cam::toolpath::Tool) -> Vec<S
     }
     let [low, high] = m.spindle;
     if tool.rpm > 0.0
-        && ((low > 0.0 && tool.rpm < low - crate::geometry::geom::NEAR) || (high > 0.0 && tool.rpm > high + crate::geometry::geom::NEAR))
+        && ((low > 0.0 && tool.rpm < low - burin_geometry::geom::NEAR) || (high > 0.0 && tool.rpm > high + burin_geometry::geom::NEAR))
     {
         out.push(tf!("The spindle speed ({} rpm) is outside the machine's {} to {} rpm.", trim(tool.rpm), trim(low), trim(high)));
     }

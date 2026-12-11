@@ -1,6 +1,6 @@
 //! Tests of the curves of a DXF drawing: splines, and polylines whose sides bow out.
 
-use crate::geometry::geom::{Path, NEAR, SAME};
+use burin_geometry::geom::{Path, NEAR, SAME};
 
 /// The lines of a drawing in millimetres.
 fn drawn(text: &str) -> Vec<Path> {

@@ -1,7 +1,7 @@
 //! Tests of the files written for other programs.
 
 use super::*;
-use crate::geometry::geom::{rect, Path};
+use burin_geometry::geom::{rect, Path};
 
 #[test]
 fn an_svg_can_be_read_back_at_the_same_place() {

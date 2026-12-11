@@ -1,9 +1,9 @@
 //! Shapes smoothed: fewer points, curves where short straight lines stood for them.
 
 use super::joined_shapes;
-use crate::geometry::fit::{fitted, gap, FitHow, FitKind, Fitted, Whole};
-use crate::geometry::geom::{Path, P};
 use crate::project::{Doc, Prim, Vector};
+use burin_geometry::fit::{fitted, gap, FitHow, FitKind, Fitted, Whole};
+use burin_geometry::geom::{Path, P};
 
 /// What smoothing some shapes would make.
 #[derive(Default)]

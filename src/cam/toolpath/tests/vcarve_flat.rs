@@ -1,7 +1,7 @@
 //! Tests of V-carving with a flat depth: with an end mill, with a clearing tool, rings on the flat.
 
 use super::*;
-use crate::geometry::geom::{circle, rect};
+use burin_geometry::geom::{circle, rect};
 
 /// An end mill in a V-Carve toolpath follows each shape once, its radius inside, at the flat
 /// depth, as in the saved jobs; it doesn't sweep the whole shape with rings.
@@ -97,7 +97,7 @@ fn a_v_bit_with_a_clearing_tool_rings_the_flat_and_its_holes() {
         moves.windows(2).any(|w| {
             !w[1].rapid
                 && (w[1].p[2] + 1.0).abs() < 1e-6
-                && crate::geometry::geom::dist2_seg(q, [w[0].p[0], w[0].p[1]], [w[1].p[0], w[1].p[1]]) < 0.05 * 0.05
+                && burin_geometry::geom::dist2_seg(q, [w[0].p[0], w[0].p[1]], [w[1].p[0], w[1].p[1]]) < 0.05 * 0.05
         })
     };
     assert!(passes_by([44.0, 50.0]), "no ring round the hole");
@@ -146,7 +146,7 @@ fn a_flat_v_carve_goes_into_the_corners_from_its_outer_ring() {
         moves.windows(2).any(|w| !w[1].rapid
             && flat(&w[0].p)
             && flat(&w[1].p)
-            && crate::geometry::geom::dist2_seg([50.0, 50.0], [w[0].p[0], w[0].p[1]], [w[1].p[0], w[1].p[1]]) < 1.0),
+            && burin_geometry::geom::dist2_seg([50.0, 50.0], [w[0].p[0], w[0].p[1]], [w[1].p[0], w[1].p[1]]) < 1.0),
         "the middle of the flat was left"
     );
 }

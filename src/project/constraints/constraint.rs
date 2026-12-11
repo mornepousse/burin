@@ -3,8 +3,8 @@
 use super::body::{body_of, node_usable, Body};
 use super::kind::Kind;
 use super::vars::{keep_target, line_gap, pull, rotate_seg, seg_angle, seg_len, set_len, to_line, Vars};
-use crate::geometry::geom::P;
 use crate::project::{Doc, Elem};
+use burin_geometry::geom::P;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

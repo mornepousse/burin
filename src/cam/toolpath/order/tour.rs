@@ -44,7 +44,7 @@ fn shortest_order(ends: &[(P, P)], from: P) -> Vec<usize> {
                 let (first, last) = (spot(&out, i), spot(&out, j));
                 let now = gap(before, first) + if j + 1 < out.len() { gap(last, spot(&out, j + 1)) } else { 0.0 };
                 let then = gap(before, last) + if j + 1 < out.len() { gap(first, spot(&out, j + 1)) } else { 0.0 };
-                if then < now - crate::geometry::geom::SAME {
+                if then < now - burin_geometry::geom::SAME {
                     out[i..=j].reverse();
                     better = true;
                 }
@@ -170,7 +170,7 @@ fn uncross(
                     continue;
                 }
                 let better = ab + gap(c, d) - ac - gap(b, d);
-                if better > crate::geometry::geom::SAME {
+                if better > burin_geometry::geom::SAME {
                     if ahead {
                         turn_round(order, place, place[b], place[c]);
                     } else {

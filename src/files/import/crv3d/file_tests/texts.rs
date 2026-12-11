@@ -4,7 +4,7 @@ use super::local_job;
 use crate::files::import::crv3d::bytes::u32_at;
 use crate::files::import::crv3d::read;
 use crate::files::import::crv3d::text_blocks::{text_block_starts, text_blocks};
-use crate::geometry::geom::Path;
+use burin_geometry::geom::Path;
 use std::collections::HashSet;
 
 /// The person's flat V-Carve test: the word "test" typed in Times New Roman, kept as a text
@@ -20,11 +20,11 @@ fn a_text_block_is_read_as_its_letters_where_the_file_puts_them() {
     assert_eq!(p.shapes.len(), 5);
     assert!(p.shapes.iter().all(|(_, s)| s.closed));
     let paths: Vec<Path> = p.shapes.iter().map(|(_, s)| s.clone()).collect();
-    let (lo, hi) = crate::geometry::geom::bbox(&paths).unwrap();
+    let (lo, hi) = burin_geometry::geom::bbox(&paths).unwrap();
     assert!((lo[0] - 71.051).abs() < 0.01 && (hi[0] - 344.405).abs() < 0.01 && (hi[1] - 275.273).abs() < 0.01, "{lo:?} {hi:?}");
     // The tool is an inch one: 1.25 inch.
     let tool = p.toolpaths.iter().find_map(|t| t.tool.clone()).unwrap();
-    assert!((tool.dia - 31.75).abs() < crate::geometry::geom::SAME, "{}", tool.dia);
+    assert!((tool.dia - 31.75).abs() < burin_geometry::geom::SAME, "{}", tool.dia);
 }
 
 /// A text block of 18 lines (an 18-line text job of the person's, a single-line font): the lines go
@@ -40,7 +40,7 @@ fn a_text_block_of_several_lines_is_read_line_under_line() {
     let first = text_blocks(&bytes)[0].0;
     let paths: Vec<Path> = p.shapes.iter().zip(&p.marks).filter(|(_, m)| **m == first).map(|((_, s), _)| s.clone()).collect();
     assert_eq!(paths.len(), 260);
-    let (lo, hi) = crate::geometry::geom::bbox(&paths).unwrap();
+    let (lo, hi) = burin_geometry::geom::bbox(&paths).unwrap();
     // The left margin (40 of the 400 box, through the block's ×0.3311 and +134.05), and 18
     // lines: 17 pitches of 1.5 × 12.066 plus a digit's height, through the same scale.
     assert!((lo[0] - (134.0501 + 40.0 * 0.33113)).abs() < 0.05, "{lo:?}");
@@ -62,7 +62,7 @@ fn every_text_block_is_read_not_only_the_first() {
     assert_eq!(marks.len(), 4, "each its own");
     for (_, _, paths, _) in &blocks {
         assert!(paths.len() >= 4, "letters: {}", paths.len());
-        let (lo, hi) = crate::geometry::geom::bbox(paths).unwrap();
+        let (lo, hi) = burin_geometry::geom::bbox(paths).unwrap();
         assert!(hi[0] - lo[0] > 10.0 && hi[0] - lo[0] < 300.0 && hi[1] - lo[1] < 100.0, "a line of text: {lo:?} {hi:?}");
     }
     let p = read(&bytes).unwrap();
@@ -78,7 +78,7 @@ fn texts_are_read_and_dimensions_are_not_taken_for_texts() {
     let blocks = text_blocks(&bytes);
     let sizes: Vec<(usize, [f64; 2])> = blocks
         .iter()
-        .map(|b| (b.2.len(), crate::geometry::geom::bbox(&b.2).map_or([0.0; 2], |(lo, hi)| [hi[0] - lo[0], hi[1] - lo[1]])))
+        .map(|b| (b.2.len(), burin_geometry::geom::bbox(&b.2).map_or([0.0; 2], |(lo, hi)| [hi[0] - lo[0], hi[1] - lo[1]])))
         .collect();
     assert_eq!(blocks.len(), 90, "{sizes:?}");
     assert!(sizes.iter().all(|(n, [w, h])| *n >= 3 && *w > 10.0 && *h > 10.0), "each a line of letters: {sizes:?}");
@@ -111,7 +111,7 @@ fn lines_of_text_are_aligned_as_the_block_says() {
         let first = text_blocks(&bytes)[0].0;
         let paths: Vec<Path> = p.shapes.iter().zip(&p.marks).filter(|(_, m)| **m == first).map(|((_, s), _)| s.clone()).collect();
         assert_eq!(paths.len(), 260);
-        let (lo, hi) = crate::geometry::geom::bbox(&paths).unwrap();
+        let (lo, hi) = burin_geometry::geom::bbox(&paths).unwrap();
         match check {
             "centre" => assert!(((lo[0] + hi[0]) / 2.0 - (shift + 200.0 * scale)).abs() < 0.3, "{lo:?} {hi:?}"),
             _ => assert!((hi[0] - (shift + 360.0 * scale)).abs() < 0.3, "{lo:?} {hi:?}"),

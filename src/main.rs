@@ -8,9 +8,9 @@
 extern crate burin_base;
 use burin::cam::codes;
 use burin::files::{export, import};
-use burin::geometry::{bezier, fit, fonts, geom};
 use burin::{cam, model3d, project};
 use burin_base::{formula, i18n, spelling};
+use burin_geometry::{bezier, fit, fonts, geom};
 
 /// burin-base's platform, except that in the program's tests file dialogs never open. That crate's
 /// own `cfg(test)` is off while the program's tests run, so the guard has to live on this side: without
@@ -107,5 +107,8 @@ fn icon() -> egui::IconData {
 fn main() {
     // The web version starts from the page's script instead (`web::start`).
     #[cfg(not(target_arch = "wasm32"))]
-    ui::desktop::main();
+    {
+        fonts::look_on_this_computer();
+        ui::desktop::main();
+    }
 }

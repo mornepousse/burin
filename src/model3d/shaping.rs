@@ -1,8 +1,8 @@
 //! What can be done to a 3D shape beyond its profile: other curves across it, inner outlines as
 //! its tops, a limit to its height, a fade to one side, a tilted base.
 
-use crate::geometry::geom::{self, Path, P};
 use crate::model3d::relief::{Component, Grid};
+use burin_geometry::geom::{self, Path, P};
 use serde::{Deserialize, Serialize};
 
 /// A curve across the shape, from its outline to its middle, in place of its profile.
@@ -151,8 +151,8 @@ pub(super) fn outer_and_inner(paths: &[Path]) -> (Vec<Path>, Vec<Path>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::geometry::geom::rect;
     use crate::model3d::relief::{component_height, Profile};
+    use burin_geometry::geom::rect;
 
     fn block(shaping: Shaping) -> Component {
         Component {

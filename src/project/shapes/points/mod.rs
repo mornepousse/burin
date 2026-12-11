@@ -2,9 +2,9 @@
 //! taking some away, what kind they are, and what becomes of the line between them.
 
 use super::Shapes;
-use crate::geometry::bezier::{self, Anchor, Kind};
-use crate::geometry::geom::P;
 use crate::project::{Doc, Prim, Vector};
+use burin_geometry::bezier::{self, Anchor, Kind};
+use burin_geometry::geom::P;
 
 mod curves;
 mod cutting;

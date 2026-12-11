@@ -1,7 +1,7 @@
 //! Tests of the order shapes are cut in, and of where on a shape the cut starts.
 
 use super::*;
-use crate::geometry::geom::{circle, rect};
+use burin_geometry::geom::{circle, rect};
 
 /// Small shapes scattered as drilled parts are: a block of them, then another far away.
 fn scattered() -> Vec<Path> {

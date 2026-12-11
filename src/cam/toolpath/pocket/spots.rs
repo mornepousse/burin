@@ -104,7 +104,7 @@ fn nearest_cut(e: &Emit, from: usize, z: f64, order: &[P]) -> Option<(f64, usize
     let mut best: Option<(f64, usize, f64, P, usize)> = None;
     for i in from + 1..e.moves.len() {
         let (a, b) = (e.moves[i - 1].p, e.moves[i].p);
-        if e.moves[i].rapid || (a[2] - z).abs() > crate::geometry::geom::SAME || (b[2] - z).abs() > crate::geometry::geom::SAME {
+        if e.moves[i].rapid || (a[2] - z).abs() > burin_geometry::geom::SAME || (b[2] - z).abs() > burin_geometry::geom::SAME {
             continue;
         }
         let d = [b[0] - a[0], b[1] - a[1]];
@@ -130,7 +130,7 @@ fn splice_detours(e: &mut Emit, mut detours: Vec<Detour>, z: f64) {
         let mut moves = vec![at(q)];
         moves.extend(way.into_iter().map(at));
         moves.push(at(q));
-        moves.dedup_by(|a, b| (a.p[0] - b.p[0]).hypot(a.p[1] - b.p[1]) < crate::geometry::geom::SAME);
+        moves.dedup_by(|a, b| (a.p[0] - b.p[0]).hypot(a.p[1] - b.p[1]) < burin_geometry::geom::SAME);
         e.moves.splice(i..i, moves);
     }
 }
@@ -144,7 +144,7 @@ pub(super) fn cut_spots(e: &mut Emit, spots: &[P], z: f64, field: &Field, centre
     let last = e.last();
     let mut at = [last[0], last[1]];
     // Already down in the pocket, when the rings have just been cut at this depth.
-    let mut down = (last[2] - z).abs() < crate::geometry::geom::SAME;
+    let mut down = (last[2] - z).abs() < burin_geometry::geom::SAME;
     let clear = |a: P, b: P| keeps_clear(field, centre_at, a, b);
     while !left.is_empty() {
         let far = |p: &P| (p[0] - at[0]).hypot(p[1] - at[1]);

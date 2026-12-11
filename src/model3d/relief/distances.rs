@@ -1,6 +1,6 @@
 //! Which cells of a grid lie inside a shape, and how far each is from its outline.
 
-use crate::geometry::geom::{dist2_seg, Path};
+use burin_geometry::geom::{dist2_seg, Path};
 
 /// What an inside cell's squared distance to the outside starts at, in cells squared: farther than any grid reaches.
 const UNREACHED_SQUARED: f64 = 1e18;

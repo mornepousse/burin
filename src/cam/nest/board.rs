@@ -1,6 +1,6 @@
 //! The room for boxes on one sheet, and finding the first free place on it.
 
-use crate::geometry::geom::P;
+use burin_geometry::geom::P;
 
 /// The rounding slack when a box is tried against the board's edge or against another box, in the board's unit of length.
 const FIT_SLACK: f64 = 1e-9;

@@ -8,13 +8,13 @@ fn try_printed() {
     let t = std::time::Instant::now();
     match super::read(&std::fs::read(&f).unwrap(), 25.4) {
         Ok(d) => {
-            let all: Vec<crate::geometry::geom::Path> = d.objects.iter().flatten().cloned().collect();
+            let all: Vec<burin_geometry::geom::Path> = d.objects.iter().flatten().cloned().collect();
             eprintln!(
                 "shapes {} outlines {} closed {} box {:?} left out {:?} in {:?}",
                 d.objects.len(),
                 all.len(),
                 all.iter().filter(|p| p.closed).count(),
-                crate::geometry::geom::bbox(&all),
+                burin_geometry::geom::bbox(&all),
                 d.left_out,
                 t.elapsed()
             );

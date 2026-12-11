@@ -1,6 +1,6 @@
 //! Shapes as EPS and Adobe Illustrator files, which are both PostScript.
 
-use crate::geometry::geom::Path;
+use burin_geometry::geom::Path;
 
 /// The days of the week as a long date names them, Sunday first.
 const DAYS: [&str; 7] = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -89,7 +89,7 @@ pub fn ai_text(paths: &[Path], points_per_unit: f64) -> String {
 /// The shapes' box in points for the EPS and AI exports: whole points outwards
 /// for `%%BoundingBox`, eight decimals for `%%HiResBoundingBox`.
 fn point_box(paths: &[Path], k: f64) -> (String, String) {
-    let (lo, hi) = crate::geometry::geom::bbox(paths).unwrap_or(([0.0, 0.0], [0.0, 0.0]));
+    let (lo, hi) = burin_geometry::geom::bbox(paths).unwrap_or(([0.0, 0.0], [0.0, 0.0]));
     (
         format!(
             "%%BoundingBox: {} {} {} {}\n",

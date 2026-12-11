@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 /// How many of the points are further than `limit` from every move of `path`, and the first of them.
 pub fn strays(points: &[[f64; 3]], path: &[toolpath::Move], limit: f64) -> (usize, Option<[f64; 3]>) {
-    let cell = (limit * 4.0).max(crate::geometry::geom::SAME);
+    let cell = (limit * 4.0).max(burin_geometry::geom::SAME);
     let key = |x: f64, y: f64| ((x / cell).floor() as i64, (y / cell).floor() as i64);
     // Each move, under every cell it passes over.
     let mut grid: HashMap<(i64, i64), Vec<u32>> = HashMap::new();

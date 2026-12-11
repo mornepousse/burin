@@ -1,8 +1,8 @@
 //! Moving shapes, closing them, and putting several together.
 
 use super::Shapes;
-use crate::geometry::geom::{self, BoolOp, Path, P};
 use crate::project::{spun, Prim, Vector};
+use burin_geometry::geom::{self, BoolOp, Path, P};
 
 impl Shapes {
     /// Moves these shapes.

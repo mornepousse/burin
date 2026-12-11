@@ -1,8 +1,8 @@
 //! No-go zones: the way round them, for the fast moves of toolpaths.
 
 use crate::cam::toolpath::Move;
-use crate::geometry::geom::{self, Field, Path, P};
 use crate::project::Doc;
+use burin_geometry::geom::{self, Field, Path, P};
 use std::borrow::Cow;
 
 impl Doc {

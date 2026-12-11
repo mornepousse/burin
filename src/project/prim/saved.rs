@@ -3,7 +3,7 @@
 //! lines it would have been there.
 
 use super::Prim;
-use crate::geometry::geom::Linear;
+use burin_geometry::geom::Linear;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 #[derive(Serialize)]

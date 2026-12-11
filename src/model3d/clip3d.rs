@@ -1,8 +1,8 @@
 //! Burin's own 3D clipart file: the model's components as they are, in Burin's text form.
 
-use crate::geometry::geom::{Path, P};
 use crate::model3d::relief::Component;
 use burin_base::i18n::tr;
+use burin_geometry::geom::{Path, P};
 
 /// The ending of the name of Burin's own 3D clipart file: one component as it is, in Burin's text form.
 pub const CLIP3D_EXTENSION: &str = "3dclip";
@@ -22,7 +22,7 @@ struct Clip3d {
 /// Where a set of components lies, from all their outlines.
 pub fn components_bbox(cs: &[Component]) -> Option<(P, P)> {
     let all: Vec<Path> = cs.iter().flat_map(|c| c.paths.iter().cloned()).collect();
-    crate::geometry::geom::bbox(&all)
+    burin_geometry::geom::bbox(&all)
 }
 
 /// Moves a component by `d`: its outline and, if it has one, its height grid.

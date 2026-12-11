@@ -1,9 +1,9 @@
 //! The toolpaths and the shapes they cut: which they follow, and which toolpaths are behind theirs.
 
 use crate::cam::toolpath::{self, Op, OpKind, VectorFilter};
-use crate::geometry::geom::Path;
 use crate::project::shapes::Shapes;
 use crate::project::{Doc, Model, Sight};
+use burin_geometry::geom::Path;
 
 impl Shapes {
     /// The shapes of the chosen ones a path should use, in the order that matters to it.
@@ -50,7 +50,7 @@ impl Shapes {
                     return true;
                 }
                 let [only] = v.paths.as_slice() else { return false };
-                let Some((_, r)) = crate::geometry::geom::as_circle(only) else { return false };
+                let Some((_, r)) = burin_geometry::geom::as_circle(only) else { return false };
                 let d = r * 2.0;
                 match f.circle_match {
                     1 => (d - tool_dia).abs() <= f.tolerance,

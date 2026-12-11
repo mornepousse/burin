@@ -1,7 +1,7 @@
 //! `Prim`: how a shape was made, so it can still be edited as that shape.
 
 use crate::cam::codes::Code;
-use crate::geometry::geom::{self, Linear, Path, P};
+use burin_geometry::geom::{self, Linear, Path, P};
 
 use serde::{Deserialize, Serialize};
 
@@ -54,12 +54,12 @@ pub enum Prim {
         height: f64,
         text: String,
         /// The font, bold, italic and alignment; Burin's own font, left aligned, when left out.
-        #[serde(default, skip_serializing_if = "crate::geometry::fonts::TextStyle::is_default")]
-        style: crate::geometry::fonts::TextStyle,
+        #[serde(default, skip_serializing_if = "burin_geometry::fonts::TextStyle::is_default")]
+        style: burin_geometry::fonts::TextStyle,
     },
     /// A curve of anchors with handles (the pencil, the curve tool).
     Bezier {
-        anchors: Vec<crate::geometry::bezier::Anchor>,
+        anchors: Vec<burin_geometry::bezier::Anchor>,
         closed: bool,
     },
     /// A QR code, a bar code...: all it cuts. `at` is the bottom left of the whole of it.
@@ -171,10 +171,10 @@ impl Prim {
             Prim::Star { c, outer, inner, points } => vec![Path::closed(geom::star(*c, *outer, *inner, *points))],
             Prim::Spiral { c, r, turns } => vec![Path::open(geom::spiral(*c, *r, *turns))],
             Prim::Arc { c, r, start, sweep } => vec![Path::open(geom::arc(*c, *r, *start, *sweep))],
-            Prim::Text { at, height, text, style } => crate::geometry::fonts::text_paths(text, *height, *at, style),
+            Prim::Text { at, height, text, style } => burin_geometry::fonts::text_paths(text, *height, *at, style),
             Prim::Code { at, code } => code_paths(*at, code),
             Prim::Bezier { anchors, closed } => {
-                let pts = crate::geometry::bezier::sample(anchors, *closed);
+                let pts = burin_geometry::bezier::sample(anchors, *closed);
                 vec![if *closed { Path::closed(pts) } else { Path::open(pts) }]
             }
             Prim::Placed { made, by } => {

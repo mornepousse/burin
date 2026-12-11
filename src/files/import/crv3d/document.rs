@@ -2,7 +2,7 @@
 
 use super::bytes::{f64_at, text_at, u16_at, u32_at};
 use super::settings::{read_settings, Setting};
-use crate::geometry::geom::P;
+use burin_geometry::geom::P;
 
 /// A guide line as the file keeps it (version 2): a
 /// point it goes through, its direction, its angle in degrees, and its kind (1 up and down, 2

@@ -1,8 +1,8 @@
 //! Levels of the 3D model: each puts together its own components first, and only then goes over the
 //! levels before it. A level can be clipped to the inside of some closed shapes.
 
-use crate::geometry::geom::Path;
 use crate::model3d::relief::{raster_mask, Combine, Combined, Component, Grid};
+use burin_geometry::geom::Path;
 use serde::{Deserialize, Serialize};
 
 /// What a level is clipped by: the shapes of the drawing, and their lines when it was clipped.
@@ -67,8 +67,8 @@ pub fn compose(components: &[Component], levels: &[ModelLevel], width: f64, heig
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::geometry::geom::rect;
     use crate::model3d::relief::Profile;
+    use burin_geometry::geom::rect;
 
     fn block(x: f64, height: f64, combine: Combine, level: u64) -> Component {
         Component {

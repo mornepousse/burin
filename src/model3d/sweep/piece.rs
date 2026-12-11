@@ -55,7 +55,7 @@ impl Piece {
         };
         if !form.tile {
             // One copy stretched over the whole rail.
-            return sample(at / total.max(crate::geometry::geom::NIL) * l, false);
+            return sample(at / total.max(burin_geometry::geom::NIL) * l, false);
         }
         let step = (l - form.overlap).max(l * 0.05);
         // Exactly: stretch the copies so a whole number of them fills the rail.

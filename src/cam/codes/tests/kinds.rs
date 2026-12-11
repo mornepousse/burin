@@ -2,7 +2,7 @@
 
 use super::published::published;
 use super::*;
-use crate::geometry::geom::bbox;
+use burin_geometry::geom::bbox;
 
 #[test]
 fn every_kind_says_what_it_is_for() {

@@ -1,7 +1,7 @@
 //! Tests of the time a toolpath takes on the machine and of the slower rate near corners, and probes of how long working toolpaths out takes.
 
 use super::*;
-use crate::geometry::geom::{circle, rect};
+use burin_geometry::geom::{circle, rect};
 
 fn cut(p: [f64; 3]) -> Move {
     Move { p, rapid: false, join: false }

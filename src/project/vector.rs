@@ -3,7 +3,7 @@
 use super::{is_zero, Prim};
 
 use crate::cam::codes::Code;
-use crate::geometry::geom::{self, BoolOp, Linear, Path, P};
+use burin_geometry::geom::{self, BoolOp, Linear, Path, P};
 
 use serde::{Deserialize, Serialize};
 
@@ -43,9 +43,9 @@ pub struct Vector {
     pub dimension: Option<Box<super::dimension::Mark>>,
     /// When this is a text set along a curve: which, and how.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub on_curve: Option<Box<crate::geometry::fonts::curve_text::CurveText>>,
+    pub on_curve: Option<Box<burin_geometry::fonts::curve_text::CurveText>>,
     /// How far its box is turned (`turned_box.rs`), in degrees.
-    #[serde(default, skip_serializing_if = "crate::geometry::geom::is_nought")]
+    #[serde(default, skip_serializing_if = "burin_geometry::geom::is_nought")]
     pub turn: f64,
 }
 

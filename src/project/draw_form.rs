@@ -2,8 +2,8 @@
 
 use super::{Datum, Job, Prim, Vector};
 use crate::cam::codes::{Code, CodeKind, CodeOptions, CodeSize};
-use crate::geometry::geom;
-use crate::geometry::geom::{Linear, P};
+use burin_geometry::geom;
+use burin_geometry::geom::{Linear, P};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum DrawKind {
@@ -40,14 +40,14 @@ pub struct DrawForm {
     pub turns: f64,
     pub text: String,
     pub text_height: f64,
-    pub text_style: crate::geometry::fonts::TextStyle,
+    pub text_style: burin_geometry::fonts::TextStyle,
     pub code: Code,
     /// How wide the tool that is to cut the code is, once chosen.
     pub code_tool: Option<f64>,
     /// How much of a shape the text fills when fitted to it, in percent.
     pub fill_percent: f64,
     /// Auto layout in the selected shape: the margin, and whether the letters spread to the width.
-    pub text_margin: crate::geometry::fonts::Margin,
+    pub text_margin: burin_geometry::fonts::Margin,
     pub spread_letters: bool,
     pub editing: Option<u64>,
     /// How the shape being changed is turned or stretched; a new one isn't.
@@ -90,11 +90,11 @@ impl DrawForm {
             turns: 3.0,
             text: burin_base::i18n::tr("Text").into(),
             text_height: size * 0.1,
-            text_style: crate::geometry::fonts::TextStyle { kerning: true, ..Default::default() },
+            text_style: burin_geometry::fonts::TextStyle { kerning: true, ..Default::default() },
             code_tool: None,
             code: Code::new(CodeKind::Qr, CodeKind::Qr.sample(), size * 0.25),
-            fill_percent: crate::geometry::fonts::FILL_PERCENT,
-            text_margin: crate::geometry::fonts::Margin::None,
+            fill_percent: burin_geometry::fonts::FILL_PERCENT,
+            text_margin: burin_geometry::fonts::Margin::None,
             spread_letters: false,
             editing: None,
             by: Linear::NONE,

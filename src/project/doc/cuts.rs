@@ -1,7 +1,7 @@
 //! Which of the project's toolpaths cut what.
 
 use super::Doc;
-use crate::geometry::geom::P;
+use burin_geometry::geom::P;
 
 impl Doc {
     /// The toolpaths that cut any of these shapes.

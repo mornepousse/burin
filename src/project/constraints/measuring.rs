@@ -1,8 +1,8 @@
 //! Reading the drawing for the rules: what a dimension measures, and the angle seen at a corner.
 
 use super::{round_shape, Constraint, Kind};
-use crate::geometry::geom::{self, P};
 use crate::project::{Doc, Elem};
+use burin_geometry::geom::{self, P};
 
 impl Constraint {
     /// Where an angle rule's two lines meet, and each one's direction going away from there.

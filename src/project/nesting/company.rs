@@ -1,9 +1,9 @@
 //! What goes along with a part when it is nested: the 3D shapes over it and the shapes on the other face.
 
 use super::Nesting;
-use crate::geometry::geom::{self, P};
 use crate::project::shapes::Block;
 use crate::project::{Doc, Vector};
+use burin_geometry::geom::{self, P};
 
 /// What goes along with a part: the 3D shapes over it, and the shapes on the job's other face.
 #[derive(Clone, Debug, Default)]

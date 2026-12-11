@@ -35,7 +35,7 @@ impl<'a> Model<'a> {
     }
 
     /// The outlines of what is in the model.
-    pub fn outlines(self) -> Vec<crate::geometry::geom::Path> {
+    pub fn outlines(self) -> Vec<burin_geometry::geom::Path> {
         self.components.iter().filter(|c| self.has(c)).flat_map(|c| c.paths.iter().cloned()).collect()
     }
 

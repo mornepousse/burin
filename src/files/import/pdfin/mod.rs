@@ -5,7 +5,7 @@
 //! clipping is passed over. Burin's own reader.
 
 use super::LeftOuts;
-use crate::geometry::geom::Path;
+use burin_geometry::geom::Path;
 use document::read_pdf;
 use painter::{NoDocument, Painter};
 
@@ -35,7 +35,7 @@ pub struct Drawing {
 pub fn read(bytes: &[u8], per_inch: f64) -> Result<Drawing, String> {
     let scale = per_inch * INCH_PER_POINT;
     // Curves are followed as closely on the part whichever unit the job is in.
-    let sag = crate::geometry::geom::ARC_SAG_MM / 25.4 * per_inch;
+    let sag = burin_geometry::geom::ARC_SAG_MM / 25.4 * per_inch;
     if bytes.starts_with(b"%PDF") || find(bytes, b"%PDF-", 0).is_some_and(|i| i < 1024) {
         return read_pdf(bytes, scale, sag);
     }

@@ -3,7 +3,7 @@
 use super::loops::{arc_points, combine, round, stadium};
 use super::{coordinate, stem_of, Board, ROUNDNESS_MM};
 use crate::files::import::{SizeDoubt, Weight};
-use crate::geometry::geom::{Path, P};
+use burin_geometry::geom::{Path, P};
 use i_overlay::core::overlay_rule::OverlayRule;
 use std::collections::HashMap;
 
@@ -354,14 +354,14 @@ pub(super) fn read_drill(name: &str, text: &str, per_mm: f64, choice: usize) -> 
 /// The centre of the arc of radius `r` from `a` to `b` that turns less than half round.
 fn round_centre(a: P, b: P, r: f64, clockwise: bool) -> P {
     let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-    let chord = dx.hypot(dy).max(crate::geometry::geom::NIL);
+    let chord = dx.hypot(dy).max(burin_geometry::geom::NIL);
     let back = (r * r - chord * chord / 4.0).max(0.0).sqrt() * if clockwise { -1.0 } else { 1.0 };
     [(a[0] + b[0]) / 2.0 - dy / chord * back, (a[1] + b[1]) / 2.0 + dx / chord * back]
 }
 
 /// The size a layer is named after, in the job's unit.
 fn size_name(diameter_mm: f64, per_mm: f64) -> String {
-    if (per_mm - 1.0).abs() < crate::geometry::geom::SAME {
+    if (per_mm - 1.0).abs() < burin_geometry::geom::SAME {
         format!("Ø{:.2} mm", diameter_mm)
     } else {
         format!("Ø{:.4} in", diameter_mm / 25.4)

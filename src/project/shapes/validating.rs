@@ -1,8 +1,8 @@
 //! The vector validator: repeated points, duplicated lines and crossings, and the fix for the first.
 
 use super::Shapes;
-use crate::geometry::geom::{lerp, segment_cross, P};
 use crate::project::{Job, Vector};
+use burin_geometry::geom::{lerp, segment_cross, P};
 
 /// The most problems the vector validator lists before it stops looking, as a count.
 const MOST_ISSUES: usize = 200;

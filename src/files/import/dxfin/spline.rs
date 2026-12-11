@@ -1,6 +1,6 @@
 //! The curve of a DXF spline.
 
-use crate::geometry::geom::{smooth_curve, Path, NEAR, NIL, P};
+use burin_geometry::geom::{smooth_curve, Path, NEAR, NIL, P};
 
 /// Reads a DXF spline: its control points when it has them, otherwise the points it passes through.
 pub(super) fn dxf_spline(fields: &[(i32, &str)]) -> Option<Path> {

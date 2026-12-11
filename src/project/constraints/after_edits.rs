@@ -2,8 +2,8 @@
 
 use super::measuring::geom_line_gap;
 use super::{body_of, node_usable, round_shape, Body, Constraint, Kind};
-use crate::geometry::geom::{self, P};
 use crate::project::{Doc, Elem, Vector};
+use burin_geometry::geom::{self, P};
 
 /// Where a rule's element went after an edit.
 enum Found {

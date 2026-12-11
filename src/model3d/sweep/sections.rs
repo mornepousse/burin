@@ -1,7 +1,7 @@
 //! Cross sections read as heights across their own chord.
 
-use crate::geometry::geom::Path;
 use crate::model3d::relief::Grid;
+use burin_geometry::geom::Path;
 
 /// A cross section as `section_profile` reads it: its heights across its chord, and the chord's length.
 pub(super) type Section = (Vec<(f64, f64)>, f64);
@@ -12,7 +12,7 @@ pub(super) fn section_profile(path: &Path) -> Option<(Vec<(f64, f64)>, f64)> {
     let (&a, &b) = (path.pts.first()?, path.pts.last()?);
     let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
     let chord = dx.hypot(dy);
-    if chord <= crate::geometry::geom::SAME {
+    if chord <= burin_geometry::geom::SAME {
         return None;
     }
     let (ux, uy) = (dx / chord, dy / chord);
@@ -39,7 +39,7 @@ pub(super) fn profile_height(profile: &[(f64, f64)], u: f64) -> f64 {
         let (lo, hi) = if w[0].0 <= w[1].0 { (w[0], w[1]) } else { (w[1], w[0]) };
         if u >= lo.0 && u <= hi.0 {
             let span = hi.0 - lo.0;
-            return if span > crate::geometry::geom::NIL { lo.1 + (hi.1 - lo.1) * (u - lo.0) / span } else { lo.1.max(hi.1) };
+            return if span > burin_geometry::geom::NIL { lo.1 + (hi.1 - lo.1) * (u - lo.0) / span } else { lo.1.max(hi.1) };
         }
     }
     0.0

@@ -1,8 +1,8 @@
 //! The outlines of a text sorted into its letters.
 
 use super::Shapes;
-use crate::geometry::geom::{self, Path};
 use crate::project::{Doc, Prim};
+use burin_geometry::geom::{self, Path};
 
 /// A text's outlines sorted into letters: each outline with the holes inside it is one letter.
 fn letters_of(paths: &[Path]) -> Vec<Vec<Path>> {

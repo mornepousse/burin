@@ -29,7 +29,7 @@ pub struct Cut {
 }
 
 pub fn move_kind(from: [f64; 3], m: &Move) -> MoveKind {
-    let still = (m.p[0] - from[0]).hypot(m.p[1] - from[1]) < crate::geometry::geom::SAME;
+    let still = (m.p[0] - from[0]).hypot(m.p[1] - from[1]) < burin_geometry::geom::SAME;
     if m.join && !m.rapid {
         return MoveKind::Join;
     }

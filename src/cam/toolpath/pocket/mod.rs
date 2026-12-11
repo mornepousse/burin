@@ -118,7 +118,7 @@ fn pocket_set(e: &mut Emit, op: &Op) {
             cut_spots(e, &missed, *z, &field, radius);
         }
         // Staying down for the next depth, the tool waits here: what comes next lifts if it must.
-        let last_depth = zs.last().is_none_or(|l| (l - z).abs() < crate::geometry::geom::NIL);
+        let last_depth = zs.last().is_none_or(|l| (l - z).abs() < burin_geometry::geom::NIL);
         if !op.fewer_lifts || op.rest_only || last_depth {
             e.retract();
         }

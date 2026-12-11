@@ -1,7 +1,7 @@
 //! The outlines of the dark squares.
 
 use super::cells::Cells;
-use crate::geometry::geom::{Path, P};
+use burin_geometry::geom::{Path, P};
 use std::collections::HashSet;
 
 /// Where two dark squares touch by a corner only, both corners are cut off by this share of a

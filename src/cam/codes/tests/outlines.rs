@@ -3,7 +3,7 @@
 use super::super::cells::Cells;
 use super::super::outline::outlines;
 use super::*;
-use crate::geometry::geom::{bbox, inside_even_odd, signed_area, Path};
+use burin_geometry::geom::{bbox, inside_even_odd, signed_area, Path};
 
 /// The outlines of squares drawn as rows of `#`, one unit wide.
 fn drawn(rows: &[&str]) -> Vec<Path> {

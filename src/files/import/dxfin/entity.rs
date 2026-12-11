@@ -4,7 +4,7 @@ use super::polyline::{is_mesh, polyline_path};
 use super::round;
 use super::spline::dxf_spline;
 use crate::files::import::LeftOut;
-use crate::geometry::geom::{Path, P};
+use burin_geometry::geom::{Path, P};
 
 /// One entity: its kind and its code/value pairs (a POLYLINE with its VERTEX pairs after it).
 pub(super) struct Entity<'a> {

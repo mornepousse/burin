@@ -1,7 +1,7 @@
 //! Copies of shapes.
 
-use crate::geometry::geom::{self, lerp, Path, P};
 use crate::project::{Doc, Prim, Vector};
+use burin_geometry::geom::{self, lerp, Path, P};
 
 impl Doc {
     /// Copies these shapes, each point put where `f` says. The copies' numbers.

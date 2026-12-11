@@ -3,7 +3,7 @@
 use super::board::Board;
 use super::corner::Corner;
 use super::{Settings, Sheet};
-use crate::geometry::geom::{self, P};
+use burin_geometry::geom::{self, P};
 
 /// Where parts go on a sheet when nesting in rows: around what's there already, each at the
 /// first free place, or on a clear sheet in plain rows, ready to saw apart.

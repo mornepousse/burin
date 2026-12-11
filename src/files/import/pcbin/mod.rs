@@ -4,7 +4,7 @@
 //! Burin's own reader; coordinates are kept as they are, so a board's files line up.
 
 use super::SizeDoubt;
-use crate::geometry::geom::Path;
+use burin_geometry::geom::Path;
 use drill::read_drill;
 use gerber::read_gerber;
 

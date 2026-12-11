@@ -94,7 +94,7 @@ fn profile_carve(e: &mut Emit, op: &Op, thickness: f64) {
     let deepest_middle = carve.deepest_middle();
     let full = carve.full_depth();
     // Capped where the middle lies further in than the tool's side reaches at its full depth.
-    let capped = deepest_middle - op.allowance > carve.offset_at(full) + crate::geometry::geom::NEAR;
+    let capped = deepest_middle - op.allowance > carve.offset_at(full) + burin_geometry::geom::NEAR;
     // Between passes the tool's clearing stepover, else its usual one;
     // at the full depth, its usual stepover.
     let usual = (op.tool.dia * op.tool.stepover).max(field.cell);
@@ -104,7 +104,7 @@ fn profile_carve(e: &mut Emit, op: &Op, thickness: f64) {
     let pass = op.tool.pass_depth;
     let mut depths: Vec<f64> = Vec::new();
     let mut k = 1;
-    while pass > 0.0 && k as f64 * pass < full - crate::geometry::geom::SAME {
+    while pass > 0.0 && k as f64 * pass < full - burin_geometry::geom::SAME {
         depths.push(k as f64 * pass);
         k += 1;
     }

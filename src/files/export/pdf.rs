@@ -1,7 +1,7 @@
 //! Shapes as a page of a PDF file.
 
 use super::num;
-use crate::geometry::geom::Path;
+use burin_geometry::geom::Path;
 
 /// The shapes on a page the size of the job.
 pub fn pdf_bytes(paths: &[Path], width: f64, height: f64, points_per_unit: f64) -> Vec<u8> {

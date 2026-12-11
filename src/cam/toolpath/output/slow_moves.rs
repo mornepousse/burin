@@ -64,5 +64,5 @@ pub fn slow_corners(moves: &[Move], dia: f64, share: f64, reach: f64) -> (Vec<Mo
 fn level_cut(a: [f64; 3], b: &Move) -> bool {
     !b.rapid
         && (b.p[0] - a[0]).hypot(b.p[1] - a[1]) >= (b.p[2] - a[2]).abs() * 4.0
-        && (b.p[0] - a[0]).hypot(b.p[1] - a[1]) > crate::geometry::geom::SAME
+        && (b.p[0] - a[0]).hypot(b.p[1] - a[1]) > burin_geometry::geom::SAME
 }

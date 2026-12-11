@@ -1,9 +1,9 @@
 //! A stretch of a line between two of its points, pulled as a whole.
 
-use crate::geometry::bezier;
-use crate::geometry::geom::{self, Path, P};
 use crate::project::shapes::Shapes;
 use crate::project::{Prim, Vector};
+use burin_geometry::bezier;
+use burin_geometry::geom::{self, Path, P};
 
 /// A stretch of a shape's line between two of its points.
 #[derive(Clone, Copy, Debug, PartialEq)]

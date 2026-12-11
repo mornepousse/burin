@@ -4,7 +4,7 @@ use super::length::length;
 use super::matrix::Matrix;
 use super::outlines::Outlines;
 use super::scan::numbers;
-use crate::geometry::geom::Path;
+use burin_geometry::geom::Path;
 use roxmltree::Node;
 
 /// What an element's numbers are counted in: the frame it is in (for percentages), and dots.

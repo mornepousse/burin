@@ -32,7 +32,7 @@ fn a_discs_outline_is_drawn_all_round() {
     for (p, d) in runs.iter().flatten() {
         let r = (p[0] - 6.0).hypot(p[1] - 7.0);
         assert!((r - 3.0).abs() < 0.15, "on the edge: {r}");
-        assert!(*d > 0.0 && *d <= 0.1 + crate::geometry::geom::SAME);
+        assert!(*d > 0.0 && *d <= 0.1 + burin_geometry::geom::SAME);
     }
     // Each stroke starts and ends fine.
     for r in &runs {

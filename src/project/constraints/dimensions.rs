@@ -1,9 +1,9 @@
 //! Dimensions: the one that suits what was clicked, and those typed as sums.
 
 use super::{solve, DimMode, Kind, Pins};
-use crate::geometry::geom;
 use crate::project::{Doc, Elem};
 use burin_base::formula::{evaluate, Context};
+use burin_geometry::geom;
 
 /// The dimension that suits what was clicked: its kind, and what it is between.
 pub fn dimension_for(picks: &[Elem], mode: DimMode) -> Option<(Kind, Vec<Elem>)> {

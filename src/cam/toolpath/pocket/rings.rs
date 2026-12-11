@@ -46,13 +46,13 @@ impl Rings<'_> {
             None => self.start_near_tool(&mut pts, last, link, walls),
         }
         let stays_down = ramp.is_none()
-            && (last[2] - z).abs() < crate::geometry::geom::SAME
+            && (last[2] - z).abs() < burin_geometry::geom::SAME
             && self.goes_on(last, pts[0], link, walls)
             && self.in_reach_across(last, pts[0]);
         // Starting the next depth down: the depth above has just been cleared, so a way that stays
         // inside what the tool reaches goes across at that depth, then down, without lifting.
-        let clear_way = |at_z: f64| (last[2] - at_z).abs() < crate::geometry::geom::SAME && self.in_reach_across(last, pts[0]);
-        let next_depth = self.op.fewer_lifts && !self.op.rest_only && from > z + crate::geometry::geom::SAME && clear_way(from);
+        let clear_way = |at_z: f64| (last[2] - at_z).abs() < burin_geometry::geom::SAME && self.in_reach_across(last, pts[0]);
+        let next_depth = self.op.fewer_lifts && !self.op.rest_only && from > z + burin_geometry::geom::SAME && clear_way(from);
         if stays_down {
             e.feed(pts[0][0], pts[0][1], z);
         } else if next_depth {
@@ -85,7 +85,7 @@ impl Rings<'_> {
         let node = |k: usize| {
             let (a, p, b) = (pts[(k + n - 1) % n], pts[k], pts[(k + 1) % n]);
             let len = (b[0] - a[0]).hypot(b[1] - a[1]);
-            len <= 0.0 || ((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])).abs() / len >= crate::geometry::geom::NEAR
+            len <= 0.0 || ((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])).abs() / len >= burin_geometry::geom::NEAR
         };
         let candidates: Vec<usize> = (0..n)
             .filter(|k| far(&pts[*k]) <= tie && !matches!(link, Link::No))
@@ -182,7 +182,7 @@ impl Rings<'_> {
                     .map(|j| {
                         let level = levels[i] - (levels[i] - target) * j as f64 / EAR_LEVELS as f64;
                         let engine = tolerance * OFFSET_TOLERANCE_SHARE;
-                        crate::geometry::geom::regions::shrunk(
+                        burin_geometry::geom::regions::shrunk(
                             loops,
                             level,
                             (8.0 * engine / level.max(self.field.cell)).sqrt().clamp(0.02, 0.5),
@@ -276,7 +276,7 @@ impl Rings<'_> {
                 // middle line's branches into the corners, where the ring before stops
                 // clearing (its level and the tool's radius in), and stay there.
                 without_repeats(
-                    crate::geometry::geom::simplify_loop(
+                    burin_geometry::geom::simplify_loop(
                         &middle_line_of(self.field, l, self.exact.is_some()),
                         self.field.cell * STROKE_THIN_CELLS,
                     ),
@@ -397,7 +397,7 @@ impl Rings<'_> {
     fn is_speck(&self, tree: &Tree, i: usize, j: usize) -> bool {
         i > 0
             && tree.children[i][j].is_empty()
-            && crate::geometry::geom::bbox(std::iter::once(&Path::closed(tree.rings[i][j].clone())))
+            && burin_geometry::geom::bbox(std::iter::once(&Path::closed(tree.rings[i][j].clone())))
                 .is_some_and(|(lo, hi)| (hi[0] - lo[0]).max(hi[1] - lo[1]) < TINY_RING_SHARE * self.op.tool.dia)
     }
 }
@@ -406,18 +406,18 @@ impl Rings<'_> {
 fn crosses_rings(a: P, b: P, loops: &[&[P]], trim: f64) -> bool {
     let r = [b[0] - a[0], b[1] - a[1]];
     let len = r[0].hypot(r[1]);
-    if len < crate::geometry::geom::SAME {
+    if len < burin_geometry::geom::SAME {
         return false;
     }
     // The ends lie on rings themselves: crossings this close to them don't count. The way
     // is shortened by 1% of the stepover at each end.
-    let end = (trim.max(crate::geometry::geom::NEAR) / len).max(crate::geometry::geom::NEAR);
+    let end = (trim.max(burin_geometry::geom::NEAR) / len).max(burin_geometry::geom::NEAR);
     loops.iter().any(|l| {
         (0..l.len()).any(|i| {
             let (c, d) = (l[i], l[(i + 1) % l.len()]);
             let s = [d[0] - c[0], d[1] - c[1]];
             let den = r[0] * s[1] - r[1] * s[0];
-            if den.abs() < crate::geometry::geom::NIL {
+            if den.abs() < burin_geometry::geom::NIL {
                 return false;
             }
             let q = [c[0] - a[0], c[1] - a[1]];

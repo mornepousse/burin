@@ -2,7 +2,7 @@
 
 use super::loops::{anticlockwise, combine, hull, moved, round, stadium};
 use super::macro_sum::macro_value;
-use crate::geometry::geom::{signed_area, P};
+use burin_geometry::geom::{signed_area, P};
 use i_overlay::core::overlay_rule::OverlayRule;
 use std::collections::HashMap;
 
@@ -180,7 +180,7 @@ fn target(v: &[f64], scale: f64, tol: f64) -> Vec<Vec<P>> {
 /// A straight line from `a` to `b` drawn `w` wide, as its four corners.
 fn thick_line(a: P, b: P, w: f64) -> Vec<P> {
     let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-    let len = dx.hypot(dy).max(crate::geometry::geom::NIL);
+    let len = dx.hypot(dy).max(burin_geometry::geom::NIL);
     let n = [-dy / len * w / 2.0, dx / len * w / 2.0];
     vec![[a[0] - n[0], a[1] - n[1]], [b[0] - n[0], b[1] - n[1]], [b[0] + n[0], b[1] + n[1]], [a[0] + n[0], a[1] + n[1]]]
 }

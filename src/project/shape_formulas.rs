@@ -33,7 +33,7 @@ impl ShapeFormulas {
         // Its place: the chosen point of its box, counted from the job's zero.
         if self.values.contains_key("x") || self.values.contains_key("y") {
             let zero = job.origin();
-            let Some((lo, hi)) = f.prim().and_then(|p| crate::geometry::geom::bbox(&p.paths())) else { return Ok(None) };
+            let Some((lo, hi)) = f.prim().and_then(|p| burin_geometry::geom::bbox(&p.paths())) else { return Ok(None) };
             let a = self.anchor.of_box(lo, hi);
             let off = [a[0] - f.c[0], a[1] - f.c[1]];
             let mut at = [a[0] - zero[0], a[1] - zero[1]];

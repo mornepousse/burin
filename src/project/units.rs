@@ -1,6 +1,6 @@
 //! The job's unit of length, and the places on the job things are measured from.
 
-use crate::geometry::geom::P;
+use burin_geometry::geom::P;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]

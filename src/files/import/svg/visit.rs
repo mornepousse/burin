@@ -6,7 +6,7 @@ use super::style::Styles;
 use super::types::{Source, SvgDrawing, SvgPicture};
 use super::viewport::{fitted, view_box};
 use crate::files::import::LeftOut;
-use crate::geometry::geom::P;
+use burin_geometry::geom::P;
 use roxmltree::Node;
 use std::collections::HashMap;
 

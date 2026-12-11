@@ -1,7 +1,7 @@
 //! Cutting a line at one of its points.
 
-use crate::geometry::bezier::Anchor;
 use crate::project::{Doc, Prim};
+use burin_geometry::bezier::Anchor;
 
 /// What cutting a line at a point makes of it.
 pub enum Cut {

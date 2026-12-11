@@ -61,7 +61,7 @@ pub fn empty_flat_clearing(job: &Job, form: &toolpath::Op, made: &mut Vec<(toolp
     let unit = job.unit();
     let places = if job.units == Units::Mm { 3 } else { 4 };
     let show = |v: f64| format!("{v:.places$} {unit}");
-    Some(if form.flat_depth <= reached + crate::geometry::geom::SAME {
+    Some(if form.flat_depth <= reached + burin_geometry::geom::SAME {
         tf!("No flat area is wide enough for the clearing tool, so it has nothing to cut. The carving tool reaches the flat depth on its own ({}); try a smaller clearing tool.", show(form.flat_depth))
     } else {
         tf!("The carving never gets down to the flat depth ({}): it goes {} deep at most, so the clearing tool has nothing to cut. Try a smaller flat depth.", show(form.flat_depth), show(reached.max(0.0)))

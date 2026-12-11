@@ -276,7 +276,7 @@ impl Carve<'_> {
         // that depth anyway. Not with a clearing tool: the person's plates then lift between
         // their rings (26 traces saved).
         if started
-            && (last[2] - z).abs() < crate::geometry::geom::SAME
+            && (last[2] - z).abs() < burin_geometry::geom::SAME
             && (far(&pts[0]) <= step * RING_LINK_STEPS + self.field.cell * 0.1
                 || (pass.capped_full && self.op.clearance_tool.is_none() && self.in_flat([last[0], last[1]], pts[0], pass.first)))
         {
@@ -467,11 +467,11 @@ fn from_nearest_place(mut pts: Vec<P>, last: [f64; 3]) -> Vec<P> {
         .unwrap_or((0, pts[0]));
     let n = pts.len();
     pts.rotate_left((seg + 1) % n);
-    if (pts[pts.len() - 1][0] - foot[0]).hypot(pts[pts.len() - 1][1] - foot[1]) > crate::geometry::geom::SAME
-        && (pts[0][0] - foot[0]).hypot(pts[0][1] - foot[1]) > crate::geometry::geom::SAME
+    if (pts[pts.len() - 1][0] - foot[0]).hypot(pts[pts.len() - 1][1] - foot[1]) > burin_geometry::geom::SAME
+        && (pts[0][0] - foot[0]).hypot(pts[0][1] - foot[1]) > burin_geometry::geom::SAME
     {
         pts.insert(0, foot);
-    } else if (pts[0][0] - foot[0]).hypot(pts[0][1] - foot[1]) > crate::geometry::geom::SAME {
+    } else if (pts[0][0] - foot[0]).hypot(pts[0][1] - foot[1]) > burin_geometry::geom::SAME {
         pts.rotate_right(1);
     }
     pts

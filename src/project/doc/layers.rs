@@ -127,8 +127,8 @@ impl Doc {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::geometry::geom::{rect, Path};
     use crate::project::{Layer, Prim};
+    use burin_geometry::geom::{rect, Path};
 
     /// Three layers, "Layer 1", "B" and "C", with a square on each of the first two.
     fn layered() -> Doc {

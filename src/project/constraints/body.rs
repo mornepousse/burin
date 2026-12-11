@@ -1,7 +1,7 @@
 //! What a shape is to the rules: a circle, arcs of one, points that move one by one, or a block that moves whole.
 
-use crate::geometry::geom::{self, as_circle, Path, P};
 use crate::project::{Prim, Vector};
+use burin_geometry::geom::{self, as_circle, Path, P};
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Body {

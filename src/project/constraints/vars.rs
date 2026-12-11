@@ -4,8 +4,8 @@ use super::body::{arc_fit, body_of, Body};
 use super::constraint::Constraint;
 use super::kind::Kind;
 use super::solver::Pins;
-use crate::geometry::geom::{self, as_circle, P};
 use crate::project::{Doc, Elem, Vector};
+use burin_geometry::geom::{self, as_circle, P};
 use std::collections::HashMap;
 
 /// Stands where a path's number goes in a point's key, for the centre of a round shape.

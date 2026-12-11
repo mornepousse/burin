@@ -31,6 +31,6 @@ fn a_drawing_in_inches_is_followed_as_closely_as_one_in_millimetres() {
     for w in side.windows(2) {
         let mid = [(w[0][0] + w[1][0]) / 2.0, (w[0][1] + w[1][1]) / 2.0];
         let off = (radius - (mid[0] - centre[0]).hypot(mid[1] - centre[1])) * 25.4;
-        assert!((0.0..=crate::geometry::geom::ARC_SAG_MM + 1e-9).contains(&off), "a step strays {off:.5} mm");
+        assert!((0.0..=burin_geometry::geom::ARC_SAG_MM + 1e-9).contains(&off), "a step strays {off:.5} mm");
     }
 }

@@ -1,8 +1,8 @@
 //! Finding the element of the drawing a click means.
 
 use super::{arc_fit, body_of, Body, Want};
-use crate::geometry::geom::{self, as_circle, P};
 use crate::project::{Doc, Elem, Vector};
+use burin_geometry::geom::{self, as_circle, P};
 
 /// Which kinds of element a click may take.
 struct Wanted {

@@ -29,7 +29,7 @@ fn a_pdf_pages_lines_come_in_at_their_size() {
         assert_eq!(d.objects.len(), 2, "two shapes, the second painted twice: {:?}", d.objects);
         let r = &d.objects[0][0];
         assert!(r.closed && r.pts.len() == 4);
-        let (lo, hi) = crate::geometry::geom::bbox(std::slice::from_ref(r)).unwrap();
+        let (lo, hi) = burin_geometry::geom::bbox(std::slice::from_ref(r)).unwrap();
         assert!(
             (lo[0] - 1.0).abs() < 1e-9 && (lo[1] - 1.0).abs() < 1e-9 && (hi[0] - 2.0).abs() < 1e-9 && (hi[1] - 1.5).abs() < 1e-9,
             "{lo:?} {hi:?}"
@@ -66,11 +66,11 @@ fn curves_are_followed_and_clipping_paths_left_out() {
 #[test]
 fn an_eps_file_is_read_from_its_commands() {
     // Burin's own EPS export, read back.
-    let paths = vec![Path::closed(crate::geometry::geom::rect([1.0, 1.0], 1.0, 1.0, 0.0))];
+    let paths = vec![Path::closed(burin_geometry::geom::rect([1.0, 1.0], 1.0, 1.0, 0.0))];
     let eps = crate::files::export::eps_text(&paths, 10.0, 5.0, 72.0);
     let d = read(eps.as_bytes(), 1.0).unwrap();
     assert_eq!(d.objects.len(), 1, "{eps}");
-    let (lo, hi) = crate::geometry::geom::bbox(&d.objects[0]).unwrap();
+    let (lo, hi) = burin_geometry::geom::bbox(&d.objects[0]).unwrap();
     assert!((lo[0] - 0.5).abs() < 1e-6 && (hi[1] - 1.5).abs() < 1e-6, "{lo:?} {hi:?}");
     // Illustrator's names, and a procedure definition that isn't drawn.
     let ai = b"%!PS-Adobe-3.0\n/m {moveto} def\n%%EndProlog\n0 0 m\n72 0 L\n72 72 L\n0 72 L\nf\n";
@@ -102,15 +102,15 @@ fn page(tree: &str, own: &str, content: &str, others: &[(u32, String)]) -> Vec<u
 }
 
 /// The box of everything a file draws, in inches.
-fn box_of(file: &[u8]) -> (crate::geometry::geom::P, crate::geometry::geom::P) {
-    crate::geometry::geom::bbox(read(file, 1.0).unwrap().objects.iter().flatten()).unwrap()
+fn box_of(file: &[u8]) -> (burin_geometry::geom::P, burin_geometry::geom::P) {
+    burin_geometry::geom::bbox(read(file, 1.0).unwrap().objects.iter().flatten()).unwrap()
 }
 
 #[test]
 fn a_page_comes_in_the_way_it_is_shown() {
     // From 1, 0.5 inch: 2 wide, 1 high; on a page of 10 × 5.
     let draw = "72 36 144 72 re S";
-    let near = |got: (crate::geometry::geom::P, crate::geometry::geom::P), lo: [f64; 2], hi: [f64; 2]| {
+    let near = |got: (burin_geometry::geom::P, burin_geometry::geom::P), lo: [f64; 2], hi: [f64; 2]| {
         let off = (0..2).map(|k| (got.0[k] - lo[k]).abs().max((got.1[k] - hi[k]).abs())).fold(0.0, f64::max);
         assert!(off < 1e-9, "{got:?} is not {lo:?} {hi:?}");
     };

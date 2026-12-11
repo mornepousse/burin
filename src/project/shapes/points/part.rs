@@ -1,8 +1,8 @@
 //! Part of a line, between two of its points.
 
-use crate::geometry::bezier::{self, Anchor};
-use crate::geometry::geom::{self, P};
 use crate::project::{shapes::Shapes, Vector};
+use burin_geometry::bezier::{self, Anchor};
+use burin_geometry::geom::{self, P};
 
 /// The part of a shape's line between two of its points.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

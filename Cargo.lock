@@ -490,6 +490,7 @@ dependencies = [
  "ab_glyph",
  "anyd",
  "burin-base",
+ "burin-geometry",
  "datamatrix",
  "eframe",
  "egui",
@@ -506,7 +507,6 @@ dependencies = [
  "serde",
  "serde_json",
  "spade",
- "ttf-parser",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
@@ -525,6 +525,20 @@ dependencies = [
  "wasm-bindgen-futures",
  "web-sys",
  "web-time",
+]
+
+[[package]]
+name = "burin-geometry"
+version = "0.16.0"
+dependencies = [
+ "ab_glyph",
+ "burin-base",
+ "epaint_default_fonts",
+ "i_overlay",
+ "miniz_oxide 0.8.9",
+ "serde",
+ "serde_json",
+ "ttf-parser",
 ]
 
 [[package]]

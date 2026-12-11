@@ -1,8 +1,8 @@
 //! What moves as one when shapes are lined up, spaced or nested.
 
 use super::Shapes;
-use crate::geometry::geom::{self, P};
 use crate::project::Vector;
+use burin_geometry::geom::{self, P};
 
 /// Shapes that move as one, with the box around them.
 pub struct Block {

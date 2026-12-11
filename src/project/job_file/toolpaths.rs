@@ -5,8 +5,8 @@ use super::ShapesRead;
 use crate::cam::arcs::Step;
 use crate::cam::toolpath::{self, Move, Op, OpKind};
 use crate::files::import::crv3d::{Project, SavedToolpath};
-use crate::geometry::geom::{self, Path};
 use crate::project::{Doc, Toolpath};
+use burin_geometry::geom::{self, Path};
 use std::collections::HashSet;
 use std::sync::Arc;
 

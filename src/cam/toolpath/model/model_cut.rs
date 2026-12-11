@@ -32,7 +32,7 @@ impl<'a> ModelCut<'a> {
         let step = step_of(op).max(surface.cell);
         let allow = op.allowance;
         let along = surface.cell;
-        let rect = [Path::closed(crate::geometry::geom::rect([job.width() / 2.0, job.height() / 2.0], job.width(), job.height(), 0.0))];
+        let rect = [Path::closed(burin_geometry::geom::rect([job.width() / 2.0, job.height() / 2.0], job.width(), job.height(), 0.0))];
         let limits: &[Path] = if op.paths.is_empty() || op.boundary == Boundary::Material { &rect } else { &op.paths };
         let margin = op.boundary_offset.max(0.0) + op.tool.dia;
         let field = Field::build(limits, margin, 800)?;
@@ -109,7 +109,7 @@ impl<'a> ModelCut<'a> {
             let needed = |x: f64, y: f64| {
                 self.inside(x, y)
                     && self.in_rest(li, x, y)
-                    && (level.is_none() || self.at(x, y) < above - crate::geometry::geom::NEAR)
+                    && (level.is_none() || self.at(x, y) < above - burin_geometry::geom::NEAR)
                     && region.is_none_or(|m| m[self.cell_of(x, y)])
             };
             let mut spans = row_spans(row, along, &needed);
@@ -146,10 +146,7 @@ impl<'a> ModelCut<'a> {
         let (nx, ny) = (tip.nx, tip.ny);
         let wanted = |c: usize| {
             let (x, y) = ((c % nx) as f64 * tip.cell, (c / nx) as f64 * tip.cell);
-            within.is_none_or(|m| m[c])
-                && self.inside(x, y)
-                && self.in_rest(li, x, y)
-                && self.at(x, y) < above - crate::geometry::geom::NEAR
+            within.is_none_or(|m| m[c]) && self.inside(x, y) && self.in_rest(li, x, y) && self.at(x, y) < above - burin_geometry::geom::NEAR
         };
         let mut seen = vec![false; nx * ny];
         let mut out = Vec::new();

@@ -1,6 +1,6 @@
 //! Loops of points for a board: circles, the band a pen leaves, arcs, turned the right way and put together.
 
-use crate::geometry::geom::{signed_area, P};
+use burin_geometry::geom::{signed_area, P};
 use i_overlay::core::fill_rule::FillRule;
 use i_overlay::core::overlay_rule::OverlayRule;
 use i_overlay::float::single::SingleFloatOverlay;
@@ -31,7 +31,7 @@ fn steps(r: f64, sweep: f64, tol: f64) -> usize {
 pub(super) fn stadium(a: P, b: P, width: f64, tol: f64) -> Vec<P> {
     let r = width / 2.0;
     let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-    if dx.hypot(dy) < crate::geometry::geom::SAME {
+    if dx.hypot(dy) < burin_geometry::geom::SAME {
         return round(a, r, tol);
     }
     let t = dy.atan2(dx);
@@ -56,14 +56,14 @@ pub(super) fn arc_points(from: P, to: P, centre: P, clockwise: bool, tol: f64) -
         while sweep >= -1e-9 {
             sweep -= TAU;
         }
-        if (from[0] - to[0]).hypot(from[1] - to[1]) > crate::geometry::geom::SAME && sweep < -TAU + crate::geometry::geom::SAME {
+        if (from[0] - to[0]).hypot(from[1] - to[1]) > burin_geometry::geom::SAME && sweep < -TAU + burin_geometry::geom::SAME {
             sweep += TAU;
         }
     } else {
-        while sweep <= crate::geometry::geom::SAME {
+        while sweep <= burin_geometry::geom::SAME {
             sweep += TAU;
         }
-        if (from[0] - to[0]).hypot(from[1] - to[1]) > crate::geometry::geom::SAME && sweep > TAU - crate::geometry::geom::SAME {
+        if (from[0] - to[0]).hypot(from[1] - to[1]) > burin_geometry::geom::SAME && sweep > TAU - burin_geometry::geom::SAME {
             sweep -= TAU;
         }
     }
@@ -131,7 +131,7 @@ pub(super) fn anticlockwise(mut l: Vec<P>) -> Vec<P> {
 /// Everything `add` covers put together with what `acc` covers (or taken away from it).
 pub(super) fn combine(acc: &[Vec<P>], add: &[Vec<P>], rule: OverlayRule) -> Vec<Vec<P>> {
     // A damaged file's impossible numbers would upset the overlay: those loops are left out.
-    let add: Vec<Vec<P>> = add.iter().filter(|l| crate::geometry::geom::sane(l)).cloned().collect();
+    let add: Vec<Vec<P>> = add.iter().filter(|l| burin_geometry::geom::sane(l)).cloned().collect();
     let add = &add[..];
     if add.is_empty() {
         return acc.to_vec();

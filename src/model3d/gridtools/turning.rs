@@ -1,8 +1,8 @@
 //! A vector turned about the line between its ends, or spun about its left end.
 
-use crate::geometry::geom::{Path, P};
 use crate::model3d::relief::Grid;
 use burin_base::i18n::tr;
+use burin_geometry::geom::{Path, P};
 
 /// The profile is sampled every cell divided by this.
 const TURN_SAMPLES_PER_CELL: f64 = 3.0;
@@ -60,7 +60,7 @@ pub fn turned_grid(path: &Path, turn: bool, width: f64, height: f64, points: usi
 fn profile_of(path: &Path, start: P, end: P, step: f64) -> (Vec<f64>, f64) {
     let length = (end[0] - start[0]).hypot(end[1] - start[1]);
     let (ax, ay) =
-        ((end[0] - start[0]) / length.max(crate::geometry::geom::NIL), (end[1] - start[1]) / length.max(crate::geometry::geom::NIL));
+        ((end[0] - start[0]) / length.max(burin_geometry::geom::NIL), (end[1] - start[1]) / length.max(burin_geometry::geom::NIL));
     let local = |p: P| ((p[0] - start[0]) * ax + (p[1] - start[1]) * ay, (p[1] - start[1]) * ax - (p[0] - start[0]) * ay);
     let pts: Vec<(f64, f64)> = path.pts.iter().map(|p| local(*p)).collect();
     let n = ((length / step).ceil() as usize).max(1);
@@ -70,7 +70,7 @@ fn profile_of(path: &Path, start: P, end: P, step: f64) -> (Vec<f64>, f64) {
             let mut best: Option<f64> = None;
             for w in pts.windows(2) {
                 let ((x0, y0), (x1, y1)) = (w[0], w[1]);
-                if (x0 - x) * (x1 - x) <= 0.0 && (x1 - x0).abs() > crate::geometry::geom::NIL {
+                if (x0 - x) * (x1 - x) <= 0.0 && (x1 - x0).abs() > burin_geometry::geom::NIL {
                     let y = y0 + (y1 - y0) * (x - x0) / (x1 - x0);
                     if best.is_none_or(|b| y.abs() > b.abs()) {
                         best = Some(y);

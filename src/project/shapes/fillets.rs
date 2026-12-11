@@ -1,8 +1,8 @@
 //! Rounding a corner: finding it, working out the fillet, showing it beforehand.
 
 use super::Shapes;
-use crate::geometry::geom::{self, corner_points, round_corner, FilletKind, P};
 use crate::project::{FilletMark, Fillets, Prim, Sight, Vector};
+use burin_geometry::geom::{self, corner_points, round_corner, FilletKind, P};
 
 /// A fillet worked out: the path's new points, the arc alone, and where it starts and ends.
 pub struct FilletPlan {

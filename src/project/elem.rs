@@ -1,8 +1,8 @@
 //! A part of a shape that can be pointed at: a point, a centre, a line or a round.
 
-use crate::geometry::geom::{self, P};
 use crate::project::constraints::round_shape;
 use crate::project::Doc;
+use burin_geometry::geom::{self, P};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]

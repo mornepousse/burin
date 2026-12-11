@@ -3,8 +3,8 @@
 use super::body::arc_fit_path;
 use super::constraint::Constraint;
 use super::vars::{Key, Vars, CENTRE};
-use crate::geometry::geom::{self, as_circle, Path, P};
 use crate::project::{Doc, Elem, Prim, Vector};
+use burin_geometry::geom::{self, as_circle, Path, P};
 
 /// A point, centre or radius that moved less than this, in job units, is left as it was.
 const UNMOVED: f64 = 1e-9;

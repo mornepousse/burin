@@ -87,7 +87,7 @@ pub(super) fn lead_points_for(p: P, t: P, side_sign: f64, op: &Op, out: bool, di
         // Steps of at most 0.15 radians, short enough to stay within the arc tolerance of the arc,
         // in the job's unit: on the panels' 25 mm leads, 0.15 radians strayed 0.07 mm from the
         // saved arc.
-        let sag = crate::geometry::geom::arc_sag(op.tool.metric);
+        let sag = burin_geometry::geom::arc_sag(op.tool.metric);
         let by_sag = if r > sag { 2.0 * (1.0 - sag / r).acos() } else { 0.15 };
         let steps = ((sweep / 0.15f64.min(by_sag).max(1e-4)).ceil() as usize).clamp(3, 4096);
         (1..=steps)
@@ -123,7 +123,7 @@ pub(super) fn fitted_lead(loop_pts: &[P], others: &[&[P]], side: Side, side_sign
         return Some(op.lead_length());
     }
     let start = loop_pts[0];
-    let next = loop_pts.iter().copied().find(|q| (q[0] - start[0]).hypot(q[1] - start[1]) > crate::geometry::geom::SAME)?;
+    let next = loop_pts.iter().copied().find(|q| (q[0] - start[0]).hypot(q[1] - start[1]) > burin_geometry::geom::SAME)?;
     let len = (next[0] - start[0]).hypot(next[1] - start[1]);
     let t = [(next[0] - start[0]) / len, (next[1] - start[1]) / len];
     let shape = [Path::closed(loop_pts.to_vec())];
@@ -134,7 +134,7 @@ pub(super) fn fitted_lead(loop_pts: &[P], others: &[&[P]], side: Side, side_sign
     far.reverse();
     chain.extend(far);
     let total: f64 = chain.windows(2).map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum();
-    if total <= crate::geometry::geom::NIL {
+    if total <= burin_geometry::geom::NIL {
         return Some(op.lead_length());
     }
     let at = |s: f64| -> P {

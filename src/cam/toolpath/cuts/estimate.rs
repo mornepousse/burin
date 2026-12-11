@@ -26,18 +26,18 @@ pub fn estimate_with(moves: &[Move], tool: &Tool, rapid_rate: f64, dwell: f64, s
         let length = flat.hypot(rise);
         let minutes = |rate: f64| length / rate.max(1e-4);
         if w[1].rapid {
-            if flat < crate::geometry::geom::SAME && rise > 0.0 {
+            if flat < burin_geometry::geom::SAME && rise > 0.0 {
                 working += minutes(rapid_rate);
             } else {
                 fast += minutes(rapid_rate);
             }
         } else {
-            working += minutes(if flat < crate::geometry::geom::SAME && rise < 0.0 {
+            working += minutes(if flat < burin_geometry::geom::SAME && rise < 0.0 {
                 tool.plunge
             } else {
                 tool.feed * SlowMoves::share_at(slow, b)
             });
-            if flat < crate::geometry::geom::SAME && moves.get(i + 2).is_some_and(|n| n.rapid) {
+            if flat < burin_geometry::geom::SAME && moves.get(i + 2).is_some_and(|n| n.rapid) {
                 paused += dwell;
             }
         }
@@ -98,18 +98,18 @@ fn legs_of(
         let (a, b) = (w[0].p, w[1].p);
         let d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
         let length = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
-        if length < crate::geometry::geom::NIL {
+        if length < burin_geometry::geom::NIL {
             continue;
         }
         let flat = d[0].hypot(d[1]);
         let rate = if w[1].rapid {
             rapid_rate
-        } else if flat < crate::geometry::geom::SAME && d[2] < 0.0 {
+        } else if flat < burin_geometry::geom::SAME && d[2] < 0.0 {
             cap(tool.plunge)
         } else {
             cap(tool.feed * SlowMoves::share_at(slow, b))
         };
-        let pause = !w[1].rapid && flat < crate::geometry::geom::SAME && moves.get(i + 2).is_some_and(|n| n.rapid);
+        let pause = !w[1].rapid && flat < burin_geometry::geom::SAME && moves.get(i + 2).is_some_and(|n| n.rapid);
         if pause {
             paused += dwell;
         }
@@ -128,7 +128,7 @@ fn joint_speeds(legs: &[Leg], stops: &[bool], accel: f64) -> Vec<f64> {
     for i in 1..n {
         let (u, w) = (legs[i - 1].2, legs[i].2);
         let cos = u[0] * w[0] + u[1] * w[1] + u[2] * w[2];
-        let changes_kind = (legs[i - 1].1 - legs[i].1).abs() > crate::geometry::geom::SAME;
+        let changes_kind = (legs[i - 1].1 - legs[i].1).abs() > burin_geometry::geom::SAME;
         joint[i] =
             if stops[i - 1] { 0.0 } else { legs[i - 1].1.min(legs[i].1) * cos.clamp(0.0, 1.0).powi(if changes_kind { 2 } else { 4 }) };
     }

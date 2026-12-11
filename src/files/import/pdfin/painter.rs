@@ -4,7 +4,7 @@ use super::commands::Commands;
 use super::find;
 use super::postscript::ShortNames;
 use crate::files::import::{LeftOut, LeftOuts};
-use crate::geometry::geom::{Path, P};
+use burin_geometry::geom::{Path, P};
 
 /// How deep forms within forms are followed.
 const DEEPEST_FORM: usize = 6;
@@ -109,7 +109,7 @@ impl Painter {
         if self.pen.current.len() >= 2 {
             let mut pts = std::mem::take(&mut self.pen.current);
             let ends_at_start =
-                pts.len() > 2 && (pts[0][0] - pts[pts.len() - 1][0]).hypot(pts[0][1] - pts[pts.len() - 1][1]) < crate::geometry::geom::SAME;
+                pts.len() > 2 && (pts[0][0] - pts[pts.len() - 1][0]).hypot(pts[0][1] - pts[pts.len() - 1][1]) < burin_geometry::geom::SAME;
             if ends_at_start {
                 pts.pop();
             }
@@ -132,7 +132,7 @@ impl Painter {
         }
         let (a, b, c, d) =
             (self.place(self.pen.at[0], self.pen.at[1]), self.place(c1[0], c1[1]), self.place(c2[0], c2[1]), self.place(end[0], end[1]));
-        let n = crate::geometry::bezier::steps_within(a, b, c, d, self.sag).clamp(2, 400);
+        let n = burin_geometry::bezier::steps_within(a, b, c, d, self.sag).clamp(2, 400);
         for k in 1..=n {
             let t = k as f64 / n as f64;
             let u = 1.0 - t;

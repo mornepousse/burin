@@ -1,7 +1,7 @@
 //! The outlines of one colour of a sorted picture.
 
 use super::sorted::Sorted;
-use crate::geometry::geom::{signed_area, Field, Path, P};
+use burin_geometry::geom::{signed_area, Field, Path, P};
 
 /// Where to put the traced loops, and how closely to follow the picture.
 #[derive(Clone, Copy, Debug)]
@@ -78,7 +78,7 @@ fn thin_loop(pts: &[P], tol: f64) -> Vec<P> {
         let (pa, pb) = (pts[a], pts[b % pts.len()]);
         let mut worst = (0.0, a);
         for (i, p) in pts.iter().enumerate().take(b).skip(a + 1) {
-            let d = crate::geometry::geom::dist2_seg(*p, pa, pb);
+            let d = burin_geometry::geom::dist2_seg(*p, pa, pb);
             if d > worst.0 {
                 worst = (d, i);
             }

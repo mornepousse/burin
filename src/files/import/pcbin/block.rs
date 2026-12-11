@@ -2,7 +2,7 @@
 //! apertures that are drawings of their own.
 
 use super::loops::{combine, moved};
-use crate::geometry::geom::P;
+use burin_geometry::geom::P;
 use i_overlay::core::overlay_rule::OverlayRule;
 
 /// The most copies a step and repeat makes.

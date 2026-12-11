@@ -10,7 +10,7 @@ fn widths(symbol: &Symbol) -> Vec<u8> {
         .paths
         .iter()
         .map(|p| {
-            let (lo, hi) = crate::geometry::geom::bbox([p]).unwrap();
+            let (lo, hi) = burin_geometry::geom::bbox([p]).unwrap();
             assert_eq!((p.pts.len(), lo[1], hi[1]), (4, 0.0, 20.0), "a bar is a rectangle");
             [lo[0], hi[0]]
         })

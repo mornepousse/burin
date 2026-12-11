@@ -399,7 +399,7 @@ pub fn moulding_band(op: &Op) -> Vec<[Vec<P>; 2]> {
 pub(super) fn moulding(e: &mut Emit, op: &Op) {
     let Some((profile, rails)) = moulding_parts(op) else { return };
     let Some((lo, hi)) = bbox([profile]) else { return };
-    let width = (hi[0] - lo[0]).max(crate::geometry::geom::NEAR);
+    let width = (hi[0] - lo[0]).max(burin_geometry::geom::NEAR);
     let step = step_of(op);
     let across = (width / step).ceil().max(1.0) as usize;
     let height_at = |u: f64| -> f64 {
@@ -414,7 +414,7 @@ pub(super) fn moulding(e: &mut Emit, op: &Op) {
         }
         top.unwrap_or(hi[1])
     };
-    let surface = |u: f64| -(op.gap + hi[1] - height_at(u.clamp(1e-6, width - crate::geometry::geom::NEAR)));
+    let surface = |u: f64| -(op.gap + hi[1] - height_at(u.clamp(1e-6, width - burin_geometry::geom::NEAR)));
     for rail in rails.iter().filter(|r| r.pts.len() >= 2) {
         let mut route = rail.pts.clone();
         if rail.closed {
@@ -446,7 +446,7 @@ pub(super) fn moulding(e: &mut Emit, op: &Op) {
 /// first again, and that corner is mitred too.
 fn beside_route(route: &[P], closed: bool, shift: f64) -> Vec<P> {
     let normal = |a: P, b: P| {
-        let len = (b[0] - a[0]).hypot(b[1] - a[1]).max(crate::geometry::geom::NIL);
+        let len = (b[0] - a[0]).hypot(b[1] - a[1]).max(burin_geometry::geom::NIL);
         [-(b[1] - a[1]) / len, (b[0] - a[0]) / len]
     };
     let n = route.len();

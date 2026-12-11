@@ -14,8 +14,8 @@ use burin::cam::toolpath::{
     self, blank_op, default_tools, generate, Boundary, FluteEnds, JobSize, Machine, Move, Op, OpKind, Order, OrderChoices, PostPath,
     PostSettings, ProfilePass, RampKind, Side, SlowMoves, StartAt, Tool,
 };
-use burin::geometry::geom::{circle, polygon, rect, star, Path, P};
 use burin::model3d::relief::{Grid, ToolKind};
+use burin_geometry::geom::{circle, polygon, rect, star, Path, P};
 use std::collections::BTreeMap;
 use std::f64::consts::TAU;
 

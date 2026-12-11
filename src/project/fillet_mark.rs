@@ -3,8 +3,8 @@
 //! even long after (it's saved with the job, and still found when the shape has been moved).
 
 use super::list::works_as_a_list;
-use crate::geometry::geom::{FilletKind, P};
 use crate::project::{Prim, Sight, Vector};
+use burin_geometry::geom::{FilletKind, P};
 use serde::{Deserialize, Serialize};
 
 /// Points this close, in job units, count as the same.
@@ -80,7 +80,7 @@ impl Fillets {
             let along = m
                 .now
                 .windows(2)
-                .map(|w| crate::geometry::geom::dist2_seg(at, [w[0][0] + d[0], w[0][1] + d[1]], [w[1][0] + d[0], w[1][1] + d[1]]).sqrt())
+                .map(|w| burin_geometry::geom::dist2_seg(at, [w[0][0] + d[0], w[0][1] + d[1]], [w[1][0] + d[0], w[1][1] + d[1]]).sqrt())
                 .fold(f64::MAX, f64::min);
             let gap = near.min(along);
             if gap <= reach && best.is_none_or(|b| gap < b.0) {

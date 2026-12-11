@@ -2,7 +2,7 @@
 
 use super::matrix::Matrix;
 use super::scan::Scan;
-use crate::geometry::geom::{Path, P};
+use burin_geometry::geom::{Path, P};
 
 /// The most steps of one curve: enough for one metres long.
 const MOST_STEPS: usize = 1000;
@@ -38,7 +38,7 @@ impl Outlines {
         let mut pts: Vec<P> = Vec::with_capacity(self.current.len());
         for p in self.current.drain(..) {
             let q = self.m.apply(p);
-            if pts.last().is_none_or(|l: &P| (l[0] - q[0]).hypot(l[1] - q[1]) > crate::geometry::geom::SAME) {
+            if pts.last().is_none_or(|l: &P| (l[0] - q[0]).hypot(l[1] - q[1]) > burin_geometry::geom::SAME) {
                 pts.push(q);
             }
         }
@@ -75,7 +75,7 @@ impl Outlines {
     fn arc(&mut self, from: P, mut rx: f64, mut ry: f64, angle: f64, large: bool, sweep: bool, to: P) {
         rx = rx.abs();
         ry = ry.abs();
-        if rx < crate::geometry::geom::NIL || ry < crate::geometry::geom::NIL {
+        if rx < burin_geometry::geom::NIL || ry < burin_geometry::geom::NIL {
             self.current.push(to);
             return;
         }

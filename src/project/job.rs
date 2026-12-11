@@ -2,7 +2,7 @@
 
 use super::{Datum, Units};
 
-use crate::geometry::geom::P;
+use burin_geometry::geom::P;
 
 use serde::{Deserialize, Serialize};
 

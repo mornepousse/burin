@@ -3,7 +3,7 @@
 //! are shared, so a big drawing doesn't weigh sixty times its size.
 
 use super::{Doc, Vector};
-use crate::geometry::geom::Path;
+use burin_geometry::geom::Path;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -127,8 +127,8 @@ fn share_cuts(doc: &Doc, near: Option<&Step>) -> Vec<Arc<Vec<Path>>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::geometry::geom;
     use crate::project::Prim;
+    use burin_geometry::geom;
 
     fn square(doc: &mut Doc, x: f64) -> u64 {
         doc.add_vector(vec![Path::closed(geom::rect([x, 1.0], 1.0, 1.0, 0.0))], Prim::Free)

@@ -4,7 +4,7 @@ use super::entity::{entity_paths, Drawn, Entity};
 use super::sections::{key, Sections};
 use super::Shape;
 use crate::files::import::{LeftOut, LeftOuts};
-use crate::geometry::geom::{Path, P};
+use burin_geometry::geom::{Path, P};
 
 /// How deep blocks within blocks are followed.
 const DEEPEST_BLOCK: usize = 8;
@@ -34,7 +34,7 @@ fn then(inner: &Affine, outer: &Affine) -> Affine {
 
 /// Roughly how much it enlarges.
 fn enlarging(m: &Affine) -> f64 {
-    (m[0] * m[3] - m[1] * m[2]).abs().sqrt().max(crate::geometry::geom::SAME)
+    (m[0] * m[3] - m[1] * m[2]).abs().sqrt().max(burin_geometry::geom::SAME)
 }
 
 /// Draws a file's entities into the job, counting what it leaves out.

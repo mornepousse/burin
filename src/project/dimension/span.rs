@@ -1,7 +1,7 @@
 //! What a dimension measures: the two points and where its line sits.
 
 use super::Mark;
-use crate::geometry::geom::{self, Path, P};
+use burin_geometry::geom::{self, Path, P};
 
 /// How long an arrow head is, for text of height 1.
 const ARROW_HEAD: f64 = 0.6;
@@ -61,7 +61,7 @@ impl Span {
         let up = left_of(read);
         let (along, above) = (mark.place[0] * self.size, (mark.place[1] + 0.4) * self.size);
         let at = [(p[0] + q[0]) / 2.0 + read[0] * along + up[0] * above, (p[1] + q[1]) / 2.0 + read[1] * along + up[1] * above];
-        let glyphs = crate::geometry::fonts::text_paths(&label, self.size, [0.0, 0.0], &crate::geometry::fonts::TextStyle::default());
+        let glyphs = burin_geometry::fonts::text_paths(&label, self.size, [0.0, 0.0], &burin_geometry::fonts::TextStyle::default());
         let width = geom::bbox(&glyphs).map_or(0.0, |(_, hi)| hi[0]);
         for mut g in glyphs {
             for t in &mut g.pts {

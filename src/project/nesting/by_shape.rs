@@ -4,7 +4,7 @@ use super::boxes::fills_room;
 use super::NestJob;
 use super::Nesting;
 use crate::cam::nest::{self, turned, Shape, ShapeLaid};
-use crate::geometry::geom::Path;
+use burin_geometry::geom::Path;
 
 impl Nesting<'_> {
     /// The parts as nesting by shape takes them: each one's closed outlines, whether it may turn, and

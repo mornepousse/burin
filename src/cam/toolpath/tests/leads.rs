@@ -1,7 +1,7 @@
 //! Tests of the leads into and out of a profile.
 
 use super::*;
-use crate::geometry::geom::{circle, rect};
+use burin_geometry::geom::{circle, rect};
 
 /// A lead also stops short of the toolpath's other loops: coming in from
 /// outside a square, it is cut where a neighbouring loop lies across its way.
@@ -169,7 +169,7 @@ fn a_wide_circular_lead_stays_on_its_arc() {
         let mid = [(prev[0] + q[0]) / 2.0, (prev[1] + q[1]) / 2.0];
         let c = [0.0, -25.0];
         let off = 25.0 - (mid[0] - c[0]).hypot(mid[1] - c[1]);
-        assert!(off.abs() <= crate::geometry::geom::ARC_SAG_MM + 1e-9, "a step strays {off:.4}");
+        assert!(off.abs() <= burin_geometry::geom::ARC_SAG_MM + 1e-9, "a step strays {off:.4}");
         prev = q;
     }
 }
@@ -191,7 +191,7 @@ fn a_circular_lead_in_inches_is_as_close_to_its_arc_as_in_millimetres() {
     for q in in_inches {
         let mid = [(prev[0] + q[0]) / 2.0, (prev[1] + q[1]) / 2.0];
         let off = (4.0 - mid[0].hypot(mid[1] + 4.0)) * 25.4;
-        assert!((0.0..=crate::geometry::geom::ARC_SAG_MM + 1e-9).contains(&off), "a step strays {off:.5} mm");
+        assert!((0.0..=burin_geometry::geom::ARC_SAG_MM + 1e-9).contains(&off), "a step strays {off:.5} mm");
         prev = q;
     }
 }

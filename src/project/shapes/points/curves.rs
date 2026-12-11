@@ -1,8 +1,8 @@
 //! Turning lines into curves with points, and closing or opening them.
 
 use super::Shapes;
-use crate::geometry::{bezier, geom};
 use crate::project::{Doc, Prim, Vector};
+use burin_geometry::{bezier, geom};
 
 impl Doc {
     /// Which of these shapes can become curves with points: one line each, not curves already, and

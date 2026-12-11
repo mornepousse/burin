@@ -1,7 +1,7 @@
 //! Tests of units: tools and settings from one unit to the other, and a tool's name from its pattern.
 
 use super::*;
-use crate::geometry::geom::rect;
+use burin_geometry::geom::rect;
 use serde_json::Value;
 
 /// The fields of a toolpath's settings that are lengths or places on the job, and nothing else.

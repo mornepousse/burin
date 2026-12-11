@@ -1,8 +1,8 @@
 //! Shapes that are alike, and changing them all at once.
 
 use super::{Class, Shapes};
-use crate::geometry::geom::{self, as_circle, is_rectangle, Path, P};
 use crate::project::{Datum, Doc, Prim, Sight, Vector};
+use burin_geometry::geom::{self, as_circle, is_rectangle, Path, P};
 
 /// A set of alike shapes on the sheet.
 #[derive(Clone, Debug)]

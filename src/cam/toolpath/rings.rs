@@ -57,7 +57,7 @@ pub(super) fn area_contours(field: &Field, level: f64, tolerance: f64, exact: Op
         }
         let engine = tolerance * OFFSET_TOLERANCE_SHARE;
         let arc_step = (8.0 * engine / level.max(field.cell)).sqrt().clamp(0.02, 0.5);
-        return crate::geometry::geom::regions::shrunk(loops, level, arc_step)
+        return burin_geometry::geom::regions::shrunk(loops, level, arc_step)
             .into_iter()
             .map(|r| densify_loop(&r, field.cell * EXACT_RING_SPACING_CELLS))
             .collect();
@@ -113,7 +113,7 @@ fn without_back_tracks(l: Vec<P>, tol: f64) -> Vec<P> {
     let back = |a: P, p: P, b: P| {
         let (u, v) = ([p[0] - a[0], p[1] - a[1]], [b[0] - p[0], b[1] - p[1]]);
         let (lu, lv) = (u[0].hypot(u[1]), v[0].hypot(v[1]));
-        if lu < crate::geometry::geom::NIL || lv < crate::geometry::geom::NIL {
+        if lu < burin_geometry::geom::NIL || lv < burin_geometry::geom::NIL {
             return true;
         }
         (u[0] * v[1] - u[1] * v[0]).abs() <= tol * lu.max(lv) && u[0] * v[0] + u[1] * v[1] < 0.0
@@ -124,7 +124,7 @@ fn without_back_tracks(l: Vec<P>, tol: f64) -> Vec<P> {
             while out.len() >= 2 && back(out[out.len() - 2], out[out.len() - 1], p) {
                 out.pop();
             }
-            if out.last().is_none_or(|q| (q[0] - p[0]).hypot(q[1] - p[1]) > crate::geometry::geom::NIL) {
+            if out.last().is_none_or(|q| (q[0] - p[0]).hypot(q[1] - p[1]) > burin_geometry::geom::NIL) {
                 out.push(p);
             }
         }
@@ -155,7 +155,7 @@ pub(super) fn without_straight_points(pts: Vec<P>) -> Vec<P> {
     let on_line = |a: P, p: P, b: P| {
         let len = (b[0] - a[0]).hypot(b[1] - a[1]);
         len > 0.0
-            && ((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])).abs() / len < crate::geometry::geom::NEAR
+            && ((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])).abs() / len < burin_geometry::geom::NEAR
             && (p[0] - a[0]) * (b[0] - p[0]) + (p[1] - a[1]) * (b[1] - p[1]) >= 0.0
     };
     let mut out = vec![pts[0]];
@@ -196,7 +196,7 @@ pub(super) fn with_corner_ears(
         let half = (std::f64::consts::PI - turn) / 2.0;
         let (bx, by) = (u[0] - v[0], u[1] - v[1]);
         let bl = bx.hypot(by);
-        if bl < crate::geometry::geom::SAME || half.sin() < crate::geometry::geom::NEAR {
+        if bl < burin_geometry::geom::SAME || half.sin() < burin_geometry::geom::NEAR {
             continue;
         }
         let reach = drop / half.sin();
@@ -224,7 +224,7 @@ pub(super) fn with_corner_ears(
 /// or more: the directions in and out, and the turn.
 fn sharp_corner(a: P, p: P, b: P) -> Option<([f64; 2], [f64; 2], f64)> {
     let (la, lb) = ((p[0] - a[0]).hypot(p[1] - a[1]), (b[0] - p[0]).hypot(b[1] - p[1]));
-    if la < crate::geometry::geom::SAME || lb < crate::geometry::geom::SAME {
+    if la < burin_geometry::geom::SAME || lb < burin_geometry::geom::SAME {
         return None;
     }
     let (u, v) = ([(p[0] - a[0]) / la, (p[1] - a[1]) / la], [(b[0] - p[0]) / lb, (b[1] - p[1]) / lb]);
@@ -304,7 +304,7 @@ fn ear_along_piece(pieces: &mut Vec<(Vec<P>, Vec<P>)>, ring: &[P], p: P, reach_p
     let (_, middle) = pieces.swap_remove(k);
     // Not the piece's corners on the edge of what this ring clears: those are spurs
     // off its middle, within the ring's reach already.
-    let reached = |q: &P| (0..n).any(|t| crate::geometry::geom::dist2_seg(*q, ring[t], ring[(t + 1) % n]) <= reach_piece * reach_piece);
+    let reached = |q: &P| (0..n).any(|t| burin_geometry::geom::dist2_seg(*q, ring[t], ring[(t + 1) % n]) <= reach_piece * reach_piece);
     let middle: Vec<P> = middle.into_iter().filter(|q| !reached(q)).collect();
     let m = middle.len();
     let j = (0..m)
@@ -325,13 +325,13 @@ pub(super) fn leftover_pieces(
 ) -> Vec<(Vec<P>, Vec<P>)> {
     let engine = tolerance * OFFSET_TOLERANCE_SHARE;
     let arc = |l: f64| (8.0 * engine / l.max(field.cell)).sqrt().clamp(0.02, 0.5);
-    let beyond = crate::geometry::geom::regions::shrunk(loops, level + radius, arc(level + radius));
-    let inner = crate::geometry::geom::regions::shrunk(loops, next_level, arc(next_level));
+    let beyond = burin_geometry::geom::regions::shrunk(loops, level + radius, arc(level + radius));
+    let inner = burin_geometry::geom::regions::shrunk(loops, next_level, arc(next_level));
     if beyond.is_empty() {
         return Vec::new();
     }
-    let reached = if inner.is_empty() { Vec::new() } else { crate::geometry::geom::regions::shrunk(&inner, -radius, arc(radius)) };
-    let pieces = crate::geometry::geom::regions::overlay(&beyond, &reached, i_overlay::core::overlay_rule::OverlayRule::Difference);
+    let reached = if inner.is_empty() { Vec::new() } else { burin_geometry::geom::regions::shrunk(&inner, -radius, arc(radius)) };
+    let pieces = burin_geometry::geom::regions::overlay(&beyond, &reached, i_overlay::core::overlay_rule::OverlayRule::Difference);
     let mut out = Vec::new();
     for piece in pieces {
         let Some(outline) = piece.first() else { continue };
@@ -345,7 +345,7 @@ pub(super) fn leftover_pieces(
         let around = [Path::closed(outline.clone())];
         let inside = |q: &P| {
             inside_even_odd(around.iter(), *q)
-                || (0..n).any(|k| crate::geometry::geom::dist2_seg(*q, outline[k], outline[(k + 1) % n]) <= field.cell * field.cell)
+                || (0..n).any(|k| burin_geometry::geom::dist2_seg(*q, outline[k], outline[(k + 1) % n]) <= field.cell * field.cell)
         };
         let middle: Vec<P> = middle_line_of(field, outline, true).into_iter().filter(inside).collect();
         if middle.len() < 2 {
@@ -353,7 +353,7 @@ pub(super) fn leftover_pieces(
         }
         out.push((
             outline.clone(),
-            without_repeats(crate::geometry::geom::simplify_loop(&middle, field.cell * STROKE_THIN_CELLS), field.cell),
+            without_repeats(burin_geometry::geom::simplify_loop(&middle, field.cell * STROKE_THIN_CELLS), field.cell),
         ));
     }
     out
@@ -363,8 +363,7 @@ pub(super) fn leftover_pieces(
 /// the tool's radius of somewhere but not all round.
 pub(super) fn leftover_strokes(field: &Field, pieces: &[(Vec<P>, Vec<P>)], radius: f64, next: &[Vec<P>], whole: &[Vec<P>]) -> Vec<Vec<P>> {
     let segments: Vec<(P, P)> = next.iter().flat_map(|r| (0..r.len()).map(move |k| (r[k], r[(k + 1) % r.len()]))).collect();
-    let near_next =
-        |q: P| segments.iter().any(|(a, b)| crate::geometry::geom::dist2_seg(q, *a, *b) <= (radius * 1.02 + field.cell).powi(2));
+    let near_next = |q: P| segments.iter().any(|(a, b)| burin_geometry::geom::dist2_seg(q, *a, *b) <= (radius * 1.02 + field.cell).powi(2));
     // A whole loop the stroke along the middle before already cuts is the same piece again: the
     // same size, round the same place.
     let bounds = |l: &[P]| {
@@ -470,7 +469,7 @@ pub(super) fn stays_clear(route: &[P], paths: &[Path], radius: f64) -> bool {
     let n = route.len();
     (0..n).all(|i| {
         let (a, b) = (route[i], route[(i + 1) % n]);
-        let steps = (((b[0] - a[0]).hypot(b[1] - a[1]) / (radius / 4.0).max(crate::geometry::geom::NEAR)).ceil() as usize).clamp(1, 200);
+        let steps = (((b[0] - a[0]).hypot(b[1] - a[1]) / (radius / 4.0).max(burin_geometry::geom::NEAR)).ceil() as usize).clamp(1, 200);
         (0..steps).all(|k| {
             let t = k as f64 / steps as f64;
             let q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
@@ -490,13 +489,13 @@ pub(super) fn sharp_offset(path: &Path, d: f64) -> Vec<P> {
     for i in 0..n {
         let (a, p, b) = (pts[(i + n - 1) % n], pts[i], pts[(i + 1) % n]);
         let (la, lb) = (
-            (p[0] - a[0]).hypot(p[1] - a[1]).max(crate::geometry::geom::NIL),
-            (b[0] - p[0]).hypot(b[1] - p[1]).max(crate::geometry::geom::NIL),
+            (p[0] - a[0]).hypot(p[1] - a[1]).max(burin_geometry::geom::NIL),
+            (b[0] - p[0]).hypot(b[1] - p[1]).max(burin_geometry::geom::NIL),
         );
         // Outward is to the right when going anticlockwise.
         let (n1, n2) = ([(p[1] - a[1]) / la, -(p[0] - a[0]) / la], [(b[1] - p[1]) / lb, -(b[0] - p[0]) / lb]);
         let (mx, my) = (n1[0] + n2[0], n1[1] + n2[1]);
-        let len = mx.hypot(my).max(crate::geometry::geom::NIL);
+        let len = mx.hypot(my).max(burin_geometry::geom::NIL);
         let cos_half = (len / 2.0).max(1e-3);
         // A very sharp point would run far off: past that it is cut across.
         if 1.0 / cos_half > 4.0 {

@@ -1,7 +1,7 @@
 //! A polyline of a drawing, with its bowed sides.
 
 use super::entity::Entity;
-use crate::geometry::geom::{unbow, Path, P};
+use burin_geometry::geom::{unbow, Path, P};
 
 /// Flags of a POLYLINE that is a 3D mesh or a 3D body of faces, not a line.
 const MESH: i64 = 16 | 64;

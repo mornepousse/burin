@@ -2,10 +2,10 @@
 //! plate's texts filled from a line of data or numbered in turn.
 
 use super::codes::{make_one_size, wrong_code};
-use crate::geometry::geom::{self, P};
 use crate::project::{Doc, Vector};
 use burin_base::formula::Separator;
 use burin_base::i18n::tr;
+use burin_geometry::geom::{self, P};
 
 #[cfg(test)]
 #[path = "plates_tests.rs"]

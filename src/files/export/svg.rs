@@ -1,7 +1,7 @@
 //! Shapes as an SVG file.
 
 use super::num;
-use crate::geometry::geom::Path;
+use burin_geometry::geom::Path;
 
 /// The shapes as an SVG file, at their real size. SVG's Y goes down, and the job's goes up.
 pub fn svg_text(paths: &[Path], width: f64, height: f64, unit: &str) -> String {

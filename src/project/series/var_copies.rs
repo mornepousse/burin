@@ -87,7 +87,7 @@ impl VarCopies {
         for v in chosen {
             v.each(&mut |m: &Vector| {
                 let filled_in = m.words().is_some_and(|words| !placeholders(words, "{", "}").is_empty() || words.contains(DATA_MARK));
-                if let Some(font) = m.font().filter(|font| filled_in && !crate::geometry::fonts::has_font(font)) {
+                if let Some(font) = m.font().filter(|font| filled_in && !burin_geometry::fonts::has_font(font)) {
                     let said = tf!("This computer doesn't have the font {}: the copies' texts will be in Burin's own.", font);
                     if !out.contains(&said) {
                         out.push(said);
@@ -140,7 +140,7 @@ impl VarCopies {
     fn shapes(&self, doc: &Doc, chosen: &[Vector], data: &CopyData, count: usize) -> Result<(Vec<Vector>, Vec<Context>), String> {
         let base = doc.variables.context(&doc.job);
         // The shapes' size, for a step given as the space between copies.
-        let size = crate::geometry::geom::bbox(chosen.iter().flat_map(|v| v.paths.iter()))
+        let size = burin_geometry::geom::bbox(chosen.iter().flat_map(|v| v.paths.iter()))
             .map_or([0.0, 0.0], |(lo, hi)| [hi[0] - lo[0], hi[1] - lo[1]]);
         let cols = self.cols.max(1);
         // From one copy to the next, as Copies in a grid: to the left and downwards when asked.
