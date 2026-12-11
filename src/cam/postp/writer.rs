@@ -2,7 +2,7 @@
 
 use super::fields::tokens_in;
 use super::{PostDef, PostJob};
-use crate::arcs::Step;
+use crate::cam::arcs::Step;
 use crate::cam::toolpath::{Move, PostPath, Tool};
 use std::collections::HashMap;
 
@@ -465,7 +465,7 @@ fn steps_of(path: &PostPath, arcs: Option<f64>) -> Vec<Step> {
     let moves: &[Move] = path.moves;
     match (arcs, path.steps) {
         (Some(_), Some(exact)) => exact.to_vec(),
-        (Some(tol), None) => crate::arcs::fit_arcs(moves, tol),
+        (Some(tol), None) => crate::cam::arcs::fit_arcs(moves, tol),
         _ => moves.iter().map(|m| Step::Straight(*m)).collect(),
     }
 }

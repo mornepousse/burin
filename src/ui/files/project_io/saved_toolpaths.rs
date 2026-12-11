@@ -1,6 +1,6 @@
 //! Toolpaths read from a 3D job file: their tool, their options, and whether the kept moves still follow the shapes.
 
-use crate::arcs::Step;
+use crate::cam::arcs::Step;
 use crate::cam::toolpath::{self, default_tools, Move, Op, OpKind, Tool};
 use crate::geom::{self, Path};
 use crate::model3d::relief::{self};
@@ -70,7 +70,7 @@ pub(crate) fn kept_moves_follow(paths: &[Path], moves: &[Move], reach: f64) -> b
 }
 
 /// The tool a saved toolpath used, in a form this program knows.
-pub(super) fn saved_tool(saved: &crate::model3d::crv3d::SavedToolpath) -> Tool {
+pub(super) fn saved_tool(saved: &crate::import::crv3d::SavedToolpath) -> Tool {
     let mut tool =
         default_tools().into_iter().find(|t| t.metric && t.kind == relief::ToolKind::EndMill).unwrap_or_else(|| default_tools().remove(0));
     if let Some(t) = &saved.tool {
@@ -153,16 +153,16 @@ pub(super) fn fast_descent_steps(steps: &[Step], gap: f64) -> Vec<Step> {
 pub(super) fn saved_group(
     doc: &mut Doc,
     by_mark: &std::collections::HashMap<[u8; 16], u64>,
-    group: &crate::model3d::crv3d::SavedGroup,
+    group: &crate::import::crv3d::SavedGroup,
 ) -> Option<Vector> {
     let mut members = Vec::new();
     for item in &group.items {
         match item {
-            crate::model3d::crv3d::SavedItem::Shape(mark) => {
+            crate::import::crv3d::SavedItem::Shape(mark) => {
                 let at = by_mark.get(mark).and_then(|id| doc.vectors.iter().position(|v| v.id == *id));
                 members.extend(at.map(|at| doc.vectors.remove(at)));
             }
-            crate::model3d::crv3d::SavedItem::Group(inner) => members.extend(saved_group(doc, by_mark, inner)),
+            crate::import::crv3d::SavedItem::Group(inner) => members.extend(saved_group(doc, by_mark, inner)),
         }
     }
     if members.len() < 2 {
@@ -187,7 +187,7 @@ pub(super) fn saved_group(
 }
 
 /// Sets a toolpath up the way the file says, so that working it out again gives the same cut.
-pub(super) fn saved_options(op: &mut Op, o: &crate::model3d::crv3d::SavedOptions) {
+pub(super) fn saved_options(op: &mut Op, o: &crate::import::crv3d::SavedOptions) {
     op.climb = o.climb.unwrap_or(op.climb);
     op.tabs = o.tabs;
     op.zigzag_open = o.zigzag_open;

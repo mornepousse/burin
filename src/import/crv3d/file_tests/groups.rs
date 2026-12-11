@@ -1,7 +1,7 @@
 //! Tests of reading groups of shapes.
 
-use crate::model3d::crv3d::groups::{group_members, group_tree, SavedGroup, SavedItem};
-use crate::model3d::crv3d::objects::find_objects;
+use crate::import::crv3d::groups::{group_members, group_tree, SavedGroup, SavedItem};
+use crate::import::crv3d::objects::find_objects;
 
 fn object(version: u32, mark: u8, layer: u8, count: Option<u32>, next_is_object: bool) -> Vec<u8> {
     let mut r = vec![0x34, 0x80];

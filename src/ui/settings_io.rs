@@ -49,14 +49,14 @@ impl App {
     /// How many entries the machine file list has: the formats written by Burin's own code, the
     /// files the person loaded, then the post processor files that come with Burin.
     pub(super) fn post_count(&self) -> usize {
-        toolpath::POSTS.len() + self.posts.loaded.len() + crate::cam::postlib::library().len()
+        toolpath::POSTS.len() + self.posts.loaded.len() + crate::cam::postp::library::library().len()
     }
 
     /// The post processor file behind entry `i`: one the person loaded or one that comes with
     /// Burin. None for the formats written by Burin's own code.
     pub(super) fn post_def(&self, i: usize) -> Option<&crate::cam::postp::PostDef> {
         let k = i.checked_sub(toolpath::POSTS.len())?;
-        self.posts.loaded.get(k).or_else(|| crate::cam::postlib::library().get(k - self.posts.loaded.len()))
+        self.posts.loaded.get(k).or_else(|| crate::cam::postp::library::library().get(k - self.posts.loaded.len()))
     }
 
     /// Whether the chosen entry writes LinuxCNC's corner tolerance (`G64 P`): the plain G-code

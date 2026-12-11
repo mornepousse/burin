@@ -88,7 +88,7 @@ fn a_crv3d_project_says_what_did_not_come_in() {
     for number in [0u32, 2, 0] {
         size.extend(number.to_le_bytes());
     }
-    std::fs::write(&file, crate::model3d::crv3d::tests::sample_compound(&size, &sample())).unwrap();
+    std::fs::write(&file, crate::import::crv3d::tests::sample_compound(&size, &sample())).unwrap();
     let mut h = harness();
     h.state_mut().open_path(file).unwrap();
     h.run();
@@ -107,7 +107,7 @@ fn a_crv3d_project_opens_as_a_new_job() {
     let dir = std::env::temp_dir().join(format!("burin-crv3d-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("sample.crv3d");
-    std::fs::write(&file, crate::model3d::crv3d::tests::sample_compound(&material([0.0, -200.0, -13.0], [300.0, 0.0, 0.0], 3), &sample()))
+    std::fs::write(&file, crate::import::crv3d::tests::sample_compound(&material([0.0, -200.0, -13.0], [300.0, 0.0, 0.0], 3), &sample()))
         .unwrap();
     let mut h = harness();
     h.state_mut().open_path(file.clone()).unwrap();

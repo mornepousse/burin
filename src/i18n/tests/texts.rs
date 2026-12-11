@@ -20,7 +20,7 @@ const THAT_TRANSLATE: &[(&str, &str)] = &[("ui/menus/", "entry"), ("ui/menus/", 
 /// Those of their texts that start with a small letter are names kept in files, and aren't shown;
 /// those in capitals only are kinds of files, the same in every language.
 const TABLES: &[(&str, &str)] = &[
-    ("codes/catalogue.rs", "kind_info"),
+    ("cam/codes/catalogue.rs", "kind_info"),
     ("ui/app_state/carve.rs", "name"),
     ("ui/app_state/clipart.rs", "CLIPART"),
     ("ui/doc/job.rs", "MATERIALS"),
@@ -42,8 +42,8 @@ const TABLES: &[(&str, &str)] = &[
 /// The files that look up texts written somewhere else, with in how many places. The texts are in
 /// the tables above, or their own file has a test for them.
 const FROM_TABLES: &[(&str, usize)] = &[
-    ("cam/machinelist.rs", 1),
-    ("codes/code_kind.rs", 3),
+    ("cam/machine_models.rs", 1),
+    ("cam/codes/code_kind.rs", 3),
     ("ui/clipart.rs", 1),
     ("ui/drawing/fontpick.rs", 1),
     ("ui/help.rs", 2),

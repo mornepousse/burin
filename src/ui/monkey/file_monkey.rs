@@ -2,7 +2,7 @@
 
 use super::dice::Dice;
 use super::{panic_quietly_here, panic_text, shapes_are_sound};
-use crate::model3d::crv3d::tests::{material, sample, sample_compound};
+use crate::import::crv3d::tests::{material, sample, sample_compound};
 use crate::ui::app::App;
 use std::time::Duration;
 

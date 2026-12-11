@@ -30,7 +30,7 @@ fn a_change_of_units_carries_the_kept_moves_along() {
     let t = &a.doc.toolpaths[0];
     assert!((t.moves[1].p[0] - 10.0 / 25.4).abs() < 1e-9);
     assert_eq!(t.kept_moves.as_ref().unwrap()[1], t.moves[1]);
-    assert!(matches!(t.kept_steps.as_ref().unwrap()[1], crate::arcs::Step::Straight(m) if (m.p[0] - 10.0 / 25.4).abs() < 1e-9));
+    assert!(matches!(t.kept_steps.as_ref().unwrap()[1], crate::cam::arcs::Step::Straight(m) if (m.p[0] - 10.0 / 25.4).abs() < 1e-9));
 }
 
 #[test]

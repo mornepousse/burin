@@ -2,9 +2,9 @@
 
 use super::local_job;
 use crate::geom::Path;
-use crate::model3d::crv3d::bytes::u32_at;
-use crate::model3d::crv3d::read;
-use crate::model3d::crv3d::text_blocks::{text_block_starts, text_blocks};
+use crate::import::crv3d::bytes::u32_at;
+use crate::import::crv3d::read;
+use crate::import::crv3d::text_blocks::{text_block_starts, text_blocks};
 use std::collections::HashSet;
 
 /// The person's flat V-Carve test: the word "test" typed in Times New Roman, kept as a text

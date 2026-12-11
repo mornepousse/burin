@@ -3,7 +3,7 @@
 use super::{CodeError, CodeKind};
 
 /// The widths of each sign's three bars and three gaps, in turn, the bar first.
-pub(in crate::codes) const PATTERNS: [&[u8; 6]; 106] = [
+pub(in crate::cam::codes) const PATTERNS: [&[u8; 6]; 106] = [
     b"212222", b"222122", b"222221", b"121223", b"121322", b"131222", b"122213", b"122312", b"132212", b"221213", b"221312", b"231212",
     b"112232", b"122132", b"122231", b"113222", b"123122", b"123221", b"223211", b"221132", b"221231", b"213212", b"223112", b"312131",
     b"311222", b"321122", b"321221", b"312212", b"322112", b"322211", b"212123", b"212321", b"232121", b"111323", b"131123", b"131321",
@@ -23,7 +23,7 @@ const CHANGES: [u8; 3] = [101, 100, 99];
 /// The sets, the one that reads as ordinary text first: it is taken when none is shorter.
 const SETS: [usize; 3] = [1, 0, 2];
 
-pub(in crate::codes) fn widths(text: &str) -> Result<Vec<u8>, CodeError> {
+pub(in crate::cam::codes) fn widths(text: &str) -> Result<Vec<u8>, CodeError> {
     let signs = signs(text)?;
     let check = signs.iter().enumerate().map(|(k, s)| k.max(1) * *s as usize).sum::<usize>() % STARTS[0] as usize;
     let all = signs.iter().map(|s| *s as usize).chain([check]);

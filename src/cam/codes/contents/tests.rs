@@ -2,7 +2,7 @@
 //! where it writes them.
 
 use super::*;
-use crate::codes::{CodeKind, CodeOptions, Symbol};
+use crate::cam::codes::{CodeKind, CodeOptions, Symbol};
 
 fn wifi(name: &str, password: &str, security: WifiSecurity, hidden: bool) -> Result<String, ContentError> {
     Wifi { name: name.into(), password: password.into(), security, hidden }.text()

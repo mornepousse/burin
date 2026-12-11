@@ -1,7 +1,7 @@
-//! Setting up a machine: the person picks theirs among the common ones (crate::cam::machinelist), or
+//! Setting up a machine: the person picks theirs among the common ones (crate::cam::machine_models), or
 //! what drives it when it isn't there, checks its size, and it becomes the machine in use.
 
-use crate::cam::machinelist::{MachineModel, MODELS};
+use crate::cam::machine_models::{MachineModel, MODELS};
 use crate::i18n::tr;
 use crate::ui::app::*;
 use crate::ui::dialog;

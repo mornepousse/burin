@@ -31,7 +31,7 @@ pub(super) fn coded(text: &str, check: bool) -> Result<(Vec<u8>, String), CodeEr
 }
 
 /// The bars of an even number of digits.
-pub(in crate::codes) fn widths(all: &[u8]) -> Vec<u8> {
+pub(in crate::cam::codes) fn widths(all: &[u8]) -> Vec<u8> {
     let width = |wide: u8| if wide == 1 { WIDE_BAR } else { 1 };
     let mut widths = vec![1; 4];
     for pair in all.chunks(2) {

@@ -29,7 +29,7 @@ pub struct Component {
     pub face: Option<u8>,
     /// The file its heights were read from, and how, when nothing has changed them since.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub file: Option<Box<crate::import::mesh::ModelFile>>,
+    pub file: Option<Box<crate::model3d::mesh::ModelFile>>,
     /// What's done to its shape beyond its profile (shaping.rs).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shaping: Option<Box<crate::model3d::shaping::Shaping>>,

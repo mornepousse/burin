@@ -1,6 +1,6 @@
 //! Tests of PlanetCNC's machine files, as assets/posts/planetcnc.pp has them written.
 
-use crate::arcs::Step;
+use crate::cam::arcs::Step;
 use crate::cam::postp::{render, PostDef, PostJob};
 use crate::cam::toolpath::{blank_op, default_tools, generate, route_in_file, JobSize, Machine, Move, OpKind, PostPath, Tool};
 use crate::geom::{circle, rect, Path};
@@ -48,7 +48,7 @@ fn machine() -> Machine {
 
 /// The post processor file, by the name people's settings keep it under.
 fn planetcnc() -> &'static PostDef {
-    crate::cam::postlib::library().iter().find(|d| d.name == "PlanetCNC (mm) (*.gcode)").expect("it comes with Burin")
+    crate::cam::postp::library::library().iter().find(|d| d.name == "PlanetCNC (mm) (*.gcode)").expect("it comes with Burin")
 }
 
 /// What changes from one test to the next in how a file is written.

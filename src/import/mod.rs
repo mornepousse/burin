@@ -1,9 +1,11 @@
-//! Files read in from other programs: drawings (DXF, SVG, PDF), circuit boards and 3D meshes.
+//! Files read in from other programs: drawings (DXF, SVG, PDF), circuit boards, 3D meshes
+//! and whole projects (.crv3d).
 
 pub mod base64;
+pub mod crv3d;
 pub mod dxfin;
 mod left_out;
-pub mod mesh;
+pub mod obj;
 pub mod pcbin;
 pub mod pdfin;
 mod size_doubt;

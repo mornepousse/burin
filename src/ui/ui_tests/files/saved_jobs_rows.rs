@@ -239,7 +239,7 @@ fn joins_come_in_from_saved_jobs() {
     let (mut stored, mut kept) = (0, 0);
     for file in files {
         let bytes = std::fs::read(&file).unwrap();
-        let pattern = [0x20u8, 0, 0, 0, crate::model3d::crv3d::JOIN_KIND as u8, 0, 0, 0];
+        let pattern = [0x20u8, 0, 0, 0, crate::import::crv3d::JOIN_KIND as u8, 0, 0, 0];
         stored += bytes.windows(8).filter(|w| *w == pattern).count();
         let mut app = App::default();
         if app.open_project(&file).is_err() {

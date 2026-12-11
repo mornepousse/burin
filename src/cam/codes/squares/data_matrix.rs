@@ -9,7 +9,7 @@ use datamatrix::{DataMatrix, SymbolList};
 const LARGEST: usize = 144;
 
 /// A square Data Matrix, the smallest that holds the text and is as large as asked.
-pub(in crate::codes) fn square(text: &str, options: &CodeOptions) -> Result<Drawing, CodeError> {
+pub(in crate::cam::codes) fn square(text: &str, options: &CodeOptions) -> Result<Drawing, CodeError> {
     let sizes = SymbolList::default().enforce_square().enforce_width_in(options.smallest_columns.min(LARGEST)..);
     let code = DataMatrix::encode_str(text, sizes).map_err(|_| CodeError::TooLong)?;
     Ok(drawing(&code))

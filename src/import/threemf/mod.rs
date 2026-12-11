@@ -1,8 +1,8 @@
 //! Reading a 3MF model, what today's CAD programs and slicers save: the objects put on its
 //! build plate, as triangles in millimetres.
 
-use super::mesh::Triangle;
 use crate::i18n::tr;
+use crate::model3d::mesh::Triangle;
 use archive::Archive;
 use roxmltree::{Document, Node};
 use std::collections::HashMap;

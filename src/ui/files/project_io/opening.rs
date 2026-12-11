@@ -8,11 +8,11 @@ use super::saved_toolpaths::saved_kind;
 use super::saved_toolpaths::saved_options;
 use super::saved_toolpaths::saved_tool;
 use super::saved_toolpaths::FOLLOW_SLACK;
-use crate::arcs::Step;
+use crate::cam::arcs::Step;
 use crate::cam::toolpath::{self, Move, Op, OpKind};
 use crate::geom::{self, Path, P};
 use crate::i18n::tr;
-use crate::model3d::crv3d::{Project, SavedToolpath};
+use crate::import::crv3d::{Project, SavedToolpath};
 use crate::ui::app::*;
 use crate::ui::files::import_notice::FileNotice;
 use std::collections::{HashMap, HashSet};
@@ -48,7 +48,7 @@ impl App {
     /// Starts a new job from a .crv3d project file: its material, layers, shapes and toolpaths.
     pub(crate) fn open_project(&mut self, path: &std::path::Path) -> Result<(), String> {
         let bytes = crate::platform::read(path).map_err(|e| tf!("Could not open {}: {e}", path.display()))?;
-        let p = crate::model3d::crv3d::read(&bytes)?;
+        let p = crate::import::crv3d::read(&bytes)?;
         let mut doc = Doc::default();
         // Everything here counts from the sheet's bottom left corner.
         let shift = [-p.min[0], -p.min[1]];

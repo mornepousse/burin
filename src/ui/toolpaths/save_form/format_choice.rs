@@ -215,7 +215,7 @@ impl App {
     /// person's own under another name, and loads it.
     fn save_post_copy(&mut self) {
         let name = self.post_name(self.posts.index);
-        let Some(text) = crate::cam::postlib::text_of(&name) else { return };
+        let Some(text) = crate::cam::postp::library::text_of(&name) else { return };
         let ext = self.post_extension(self.posts.index);
         let file_name = format!("{}.pp", name.split(" (").next().unwrap_or("post").replace([' ', '/'], "-"));
         let Some(path) =
@@ -225,7 +225,7 @@ impl App {
         };
         // Its own name, so the list tells it from the one it was copied from.
         let own = tf!("{} (copy)", name.replace(&format!(" (*.{ext})"), ""));
-        let text = crate::cam::postlib::renamed(text, &format!("{own} (*.{ext})"));
+        let text = crate::cam::postp::library::renamed(text, &format!("{own} (*.{ext})"));
         if let Err(e) = crate::platform::write(&path, text) {
             self.message = Some(tf!("Could not write {}: {e}", path.display()));
             return;

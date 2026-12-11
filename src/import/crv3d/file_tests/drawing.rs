@@ -1,10 +1,10 @@
 //! Tests of reading the material, the drawing and the document's own data.
 
 use super::text_bytes;
-use crate::model3d::crv3d::document::{read_guides, read_look, read_snap_grid, SavedGrid};
-use crate::model3d::crv3d::outline::tabs_after;
-use crate::model3d::crv3d::read;
-use crate::model3d::crv3d::samples::*;
+use crate::import::crv3d::document::{read_guides, read_look, read_snap_grid, SavedGrid};
+use crate::import::crv3d::outline::tabs_after;
+use crate::import::crv3d::read;
+use crate::import::crv3d::samples::*;
 
 /// A version 8 material with its Z zero on top, its job type and its flip.
 fn material_with_sides(min: [f64; 3], max: [f64; 3], datum: u32, job_type: u32, flip: u32) -> Vec<u8> {

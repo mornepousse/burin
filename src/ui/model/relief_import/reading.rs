@@ -1,8 +1,8 @@
 //! Reading a model file's triangles.
 
 use crate::i18n::tr;
-use crate::import::mesh::{self, Triangle};
-use crate::import::threemf;
+use crate::import::{obj, threemf};
+use crate::model3d::mesh::Triangle;
 
 /// The triangles of an STL file, in either of its two forms.
 pub(super) fn parse_stl(bytes: &[u8]) -> Result<Vec<Triangle>, String> {
@@ -48,7 +48,7 @@ pub(super) fn parse_model(name: &str, bytes: &[u8]) -> Result<Vec<Triangle>, Str
     if !name.to_ascii_lowercase().ends_with(".obj") {
         return parse_stl(bytes);
     }
-    let tris = mesh::parse_obj(&String::from_utf8_lossy(bytes));
+    let tris = obj::parse_obj(&String::from_utf8_lossy(bytes));
     if tris.is_empty() {
         return Err(tr("This file has no 3D surface this program can read.").into());
     }

@@ -21,7 +21,7 @@ pub(in crate::ui) struct Toolpath {
     pub kept_moves: Option<Arc<Vec<Move>>>,
     /// The same moves with their exact arcs.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub kept_steps: Option<Arc<Vec<crate::arcs::Step>>>,
+    pub kept_steps: Option<Arc<Vec<crate::cam::arcs::Step>>>,
     /// The side of a two-sided job it cuts: 0 the top, 1 the bottom.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub face: u8,

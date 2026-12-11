@@ -14,7 +14,7 @@ const MOST_BITS: usize = 24_000;
 
 /// A QR code, of the smallest version that holds the text. Digits alone, or capitals and digits,
 /// take less room; the rest is written in UTF-8.
-pub(in crate::codes) fn code(text: &str, options: &CodeOptions) -> Result<Drawing, CodeError> {
+pub(in crate::cam::codes) fn code(text: &str, options: &CodeOptions) -> Result<Drawing, CodeError> {
     let versions = versions(options);
     let (smallest, largest) = (Version::new(*versions.start()), Version::new(*versions.end()));
     let segments = QrSegment::make_segments(text);
@@ -24,7 +24,7 @@ pub(in crate::codes) fn code(text: &str, options: &CodeOptions) -> Result<Drawin
 }
 
 /// A QR code of data for goods: the mark that says so (FNC1 in first place), then the bytes.
-pub(in crate::codes) fn goods(data: &[u8], options: &CodeOptions) -> Result<Drawing, CodeError> {
+pub(in crate::cam::codes) fn goods(data: &[u8], options: &CodeOptions) -> Result<Drawing, CodeError> {
     let wanted = correction(options);
     for version in versions(options).map(Version::new) {
         let counter = if version.value() < 10 { 8 } else { 16 };

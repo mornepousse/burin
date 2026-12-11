@@ -158,7 +158,7 @@ pub(super) fn machinesetup(app: &mut App) {
 pub(super) fn machinesetup2(app: &mut App) {
     two_machines(app);
     app.open_machine_setup();
-    let model = cam::machinelist::MODELS.iter().find(|m| m.model == "Desktop router 6040");
+    let model = cam::machine_models::MODELS.iter().find(|m| m.model == "Desktop router 6040");
     let machine = model.map(toolpaths::machinesetup::profile_of);
     app.machines.setup = Some(toolpaths::machinesetup::MachineSetup { machine, ..Default::default() });
 }

@@ -7,7 +7,7 @@
 //! cargo test --release --test reference -- --ignored --nocapture # how long each kind of toolpath takes
 //! ```
 
-use burin::arcs::Step;
+use burin::cam::arcs::Step;
 use burin::cam::photo::PhotoSource;
 use burin::cam::postp::{self, PostDef, PostJob};
 use burin::cam::toolpath::{
@@ -891,7 +891,7 @@ fn post_of(writer: &str) -> Option<&'static PostDef> {
         "sinumerik-mm" => "Siemens Sinumerik (MM) (*.mpf)",
         _ => return None,
     };
-    Some(burin::cam::postlib::library().iter().find(|d| d.name == name).expect("this post processor comes with Burin"))
+    Some(burin::cam::postp::library::library().iter().find(|d| d.name == name).expect("this post processor comes with Burin"))
 }
 
 /// From the job's unit to a file's.

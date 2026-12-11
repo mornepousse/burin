@@ -4,10 +4,8 @@
 
 #[macro_use]
 pub mod i18n;
-pub mod arcs;
 pub mod bezier;
 pub mod cam;
-pub mod codes;
 pub mod export;
 pub mod fit;
 pub mod fonts;

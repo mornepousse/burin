@@ -2,7 +2,7 @@
 
 use super::MOST_GRID_SIDE;
 use crate::i18n::tr;
-use crate::import::mesh::{self, ModelFile, Triangle};
+use crate::model3d::mesh::{self, ModelFile, Triangle};
 
 /// A model seen from straight above: heights, and its size in the file's own units.
 #[derive(Clone, Debug)]

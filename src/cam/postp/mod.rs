@@ -4,6 +4,7 @@
 //! and blocks of quoted lines (`begin RAPID_MOVE`) with fields in square brackets.
 
 mod fields;
+pub mod library;
 mod number_format;
 mod post_def;
 mod post_job;

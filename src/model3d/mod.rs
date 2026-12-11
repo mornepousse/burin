@@ -2,10 +2,10 @@
 //! is carved and drawn, and solids for CAD.
 
 pub mod clip3d;
-pub mod crv3d;
 pub mod gridtools;
 pub mod layers;
 pub mod levels;
+pub mod mesh;
 pub mod relief;
 pub mod render3d;
 pub mod shaping;

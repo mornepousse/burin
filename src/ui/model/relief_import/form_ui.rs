@@ -4,7 +4,7 @@ use super::picture_heights::{inverted, relief_picture};
 use super::relief_form::ReliefForm;
 use super::MOST_PIECES;
 use crate::i18n::tr;
-use crate::import::mesh::Up;
+use crate::model3d::mesh::Up;
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
 use crate::ui::{bold, card, labelled, labelled_from, pictured_pills, theme, title_card, worded_button, Pic};

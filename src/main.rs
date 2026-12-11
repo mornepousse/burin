@@ -6,7 +6,8 @@
 // The core (geometry, toolpaths, files, 3D) is the burin library: it can't call the interface.
 #[macro_use]
 extern crate burin;
-use burin::{arcs, bezier, cam, codes, export, fit, fonts, formula, geom, i18n, import, model3d, spelling};
+use burin::cam::codes;
+use burin::{bezier, cam, export, fit, fonts, formula, geom, i18n, import, model3d, spelling};
 
 /// The library's platform, except that in the program's tests file dialogs never open. The library's
 /// own `cfg(test)` is off while the program's tests run, so the guard has to live on this side: without

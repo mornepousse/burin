@@ -1,11 +1,13 @@
 //! Toolpaths and what goes to the machine: working out the cuts, post processors, machine files
-//! read back, feeds and speeds, nesting and the photo and sketch engravings.
+//! read back, feeds and speeds, nesting, the photo and
+//! sketch engravings, and the codes to cut (QR codes, bar codes).
 
+pub mod arcs;
+pub mod codes;
 pub mod gcodein;
-pub mod machinelist;
+pub mod machine_models;
 pub mod nest;
 pub mod photo;
-pub mod postlib;
 pub mod postp;
 pub mod rates;
 pub mod sketch;

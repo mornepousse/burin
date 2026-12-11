@@ -1,7 +1,7 @@
 //! The moves a toolpath was saved with.
 
 use super::bytes::{f64_at, u32_at};
-use crate::arcs::Step;
+use crate::cam::arcs::Step;
 use crate::cam::toolpath::Move;
 
 /// The kind of a stored move that is a join.

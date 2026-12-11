@@ -1,6 +1,6 @@
 //! Cutting paths: turns shapes and the 3D model into machine moves, and moves into G-code.
 
-use crate::arcs::{fit_arcs, Step};
+use crate::cam::arcs::{fit_arcs, Step};
 use crate::geom::{bbox, inside_even_odd, signed_area, Field, Path, P};
 use crate::model3d::relief::{tool_surface, Grid, ToolKind};
 pub use cuts::*;

@@ -2,7 +2,7 @@
 
 use crate::geom::{rect, Path as Outline};
 use crate::i18n::tr;
-use crate::import::mesh::{self, ModelFile, Triangle};
+use crate::model3d::mesh::{self, ModelFile, Triangle};
 use crate::model3d::relief::{Combine, Component, HeightMap, Profile};
 use crate::ui::app::*;
 use crate::ui::drawing::bitmap::Image;

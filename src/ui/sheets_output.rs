@@ -4,9 +4,9 @@ use crate::cam::toolpath::{self, Move};
 use crate::geom::P;
 use crate::ui::app::*;
 
-type MovesWithArcs = (Vec<Move>, Option<Vec<crate::arcs::Step>>, Option<toolpath::SlowMoves>);
+type MovesWithArcs = (Vec<Move>, Option<Vec<crate::cam::arcs::Step>>, Option<toolpath::SlowMoves>);
 /// A toolpath's moves as they go in a machine file, and its exact arcs when it keeps them.
-type MovesAndArcs = (Vec<Move>, Option<Vec<crate::arcs::Step>>);
+type MovesAndArcs = (Vec<Move>, Option<Vec<crate::cam::arcs::Step>>);
 
 impl App {
     /// Shows another sheet; what was chosen on the one before is let go.

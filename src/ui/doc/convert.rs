@@ -2,7 +2,7 @@
 
 use super::{Doc, Units};
 
-use crate::arcs::Step;
+use crate::cam::arcs::Step;
 
 use crate::cam::toolpath::Move;
 

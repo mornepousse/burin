@@ -2,7 +2,7 @@
 //! themselves, one file per subject, in ui_tests/.
 
 use crate::cam::toolpath::{self, blank_op, default_tools, Move, OpKind, Side};
-use crate::model3d::crv3d::tests::{material, sample_with_toolpath};
+use crate::import::crv3d::tests::{material, sample_with_toolpath};
 use crate::ui::app::{App, Datum, Job, LeftForm, Prim, RightMode, Screen, Units, Xform};
 use crate::ui::side_panels::PanelSide;
 use egui::{vec2, Pos2};

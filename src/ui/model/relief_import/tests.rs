@@ -4,7 +4,7 @@ use super::picture_heights::{inverted, picture_heights, smoothed};
 use super::reading::parse_stl;
 use super::top_view::top_view;
 use super::*;
-use crate::import::mesh::{ModelFile, Triangle, Up};
+use crate::model3d::mesh::{ModelFile, Triangle, Up};
 use crate::model3d::relief::{compose, Combine, Component, Profile};
 use crate::ui::drawing::bitmap::Image;
 use crate::ui::ui_tests::new_job as app;

@@ -3,7 +3,7 @@
 use super::*;
 use crate::cam::toolpath::{Move, OpKind, RampKind, StartAt};
 use crate::geom::Path;
-use crate::model3d::crv3d::tests::{material, sample, sample_compound};
+use crate::import::crv3d::tests::{material, sample, sample_compound};
 use crate::ui::toolpaths::recalc::{Finish, Message};
 use crate::ui::{allowance_says, AllowanceOn};
 use egui::{Event, Key, Modifiers};

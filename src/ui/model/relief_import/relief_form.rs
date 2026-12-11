@@ -1,7 +1,7 @@
 //! The form that brings a picture or a model in as a 3D shape.
 
 use super::top_view::laid_view;
-use crate::import::mesh::{ModelFile, Triangle};
+use crate::model3d::mesh::{ModelFile, Triangle};
 use crate::model3d::relief::Combine;
 use crate::ui::app::*;
 use std::sync::Arc;

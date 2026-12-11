@@ -5,7 +5,7 @@ use super::moves::{read_moves, Stored};
 use super::saved_options::{read_options, SavedOptions};
 use super::saved_tool::{read_tool, SavedTool};
 use super::settings::{read_settings, Setting};
-use crate::arcs::Step;
+use crate::cam::arcs::Step;
 
 /// A toolpath as the project saved it, moves included.
 #[derive(Clone, Debug, PartialEq)]
