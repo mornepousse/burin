@@ -2,15 +2,16 @@
 
 use crate::project::{DrawForm, DrawKind};
 use crate::ui::app::*;
+use crate::ui::drawing::canvas::View2dState;
 use crate::ui::icons::Icon;
 use crate::ui::panels::note;
 use crate::ui::theme;
 use crate::ui::{card, draw_pic, explain, icon_caps, number, number_from, wide, worded_button, Pic};
 use egui::{vec2, Sense, Ui};
 
-impl App {
+impl DrawingBoard {
     /// The form of the Lines and Curve tools.
-    pub(in crate::ui::drawing) fn line_form(&mut self, ui: &mut Ui, mut f: DrawForm) {
+    pub(in crate::ui) fn line_form(&mut self, work: &mut Work, ui: &mut Ui, mut f: DrawForm) {
         let icon = if f.kind == DrawKind::Curve { Icon::Curve } else { Icon::Lines };
         line_form_head(ui, f.kind, icon);
         let last = f.points.last().copied();
@@ -19,30 +20,30 @@ impl App {
         let typing = ui.ctx().text_edit_focused();
         card(ui, |ui| {
             icon_caps(ui, Icon::Move, crate::i18n::tr("Next point"));
-            let zero = self.work.doc.job.origin();
+            let zero = work.doc.job.origin();
             let changed = next_point_boxes(ui, &mut f, zero);
             follow_typed_point(&mut f, last.unwrap_or([0.0, 0.0]), changed);
             let add_typed = typing && ui.input(|i| i.key_pressed(egui::Key::Enter));
             ui.add_space(theme::GAP_GROUP);
-            self.line_point_buttons(ui, &mut f, add_typed);
+            self.line_point_buttons(work, ui, &mut f, add_typed);
             ui.separator();
-            self.cursor_position_lines(ui, &f);
+            cursor_position_lines(work, &self.view2d, ui, &f);
             ui.separator();
             line_form_help(ui, f.kind, icon);
         });
-        if matches!(self.drawing.left, LeftForm::Draw(_)) {
-            self.drawing.left = LeftForm::Draw(f);
+        if matches!(self.left, LeftForm::Draw(_)) {
+            self.left = LeftForm::Draw(f);
         }
         ui.horizontal(|ui| {
             ui.add_space((ui.available_width() - 80.0).max(0.0));
             if wide(ui, crate::i18n::tr("Close"), 74.0).clicked() {
-                self.drawing.left = LeftForm::None;
+                self.left = LeftForm::None;
             }
         });
     }
 
     /// The buttons that add the typed point, take the last one back, and finish the line.
-    fn line_point_buttons(&mut self, ui: &mut Ui, f: &mut DrawForm, add_typed: bool) {
+    fn line_point_buttons(&mut self, work: &mut Work, ui: &mut Ui, f: &mut DrawForm, add_typed: bool) {
         ui.horizontal_wrapped(|ui| {
             if worded_button(ui, true, Icon::Lines, crate::i18n::tr("Add")).clicked() || add_typed {
                 f.points.push(f.next);
@@ -51,26 +52,26 @@ impl App {
                 f.points.pop();
             }
             if ui.add_enabled(f.points.len() >= 2, egui::Button::new(crate::i18n::tr("Finish")).min_size(vec2(56.0, 20.0))).clicked() {
-                self.drawing.left = LeftForm::Draw(f.clone());
-                self.drawing.finish_line(&mut self.work, false);
+                self.left = LeftForm::Draw(f.clone());
+                self.finish_line(work, false);
                 f.points.clear();
             }
         });
     }
+}
 
-    /// Where the pointer is on the sheet, and how far and which way from the last point.
-    fn cursor_position_lines(&self, ui: &mut Ui, f: &DrawForm) {
-        icon_caps(ui, Icon::Select, crate::i18n::tr("Cursor Position"));
-        if let Some(c) = self.drawing.view2d.cursor {
-            let from = f.points.last().copied().unwrap_or([0.0, 0.0]);
-            let (dx, dy) = (c[0] - from[0], c[1] - from[1]);
-            let zero = self.work.doc.job.origin();
-            ui.label(format!("X: {:.4}   Y: {:.4}", c[0] - zero[0], c[1] - zero[1]));
-            ui.label(tf!("Angle: {:.2}   L: {:.4}", dy.atan2(dx).to_degrees(), dx.hypot(dy)));
-            ui.label(format!("dx: {dx:.4}   dy: {dy:.4}"));
-        } else {
-            note(ui, crate::i18n::tr("Move over the sheet to see it here."));
-        }
+/// Where the pointer is on the sheet, and how far and which way from the last point.
+fn cursor_position_lines(work: &Work, view: &View2dState, ui: &mut Ui, f: &DrawForm) {
+    icon_caps(ui, Icon::Select, crate::i18n::tr("Cursor Position"));
+    if let Some(c) = view.cursor {
+        let from = f.points.last().copied().unwrap_or([0.0, 0.0]);
+        let (dx, dy) = (c[0] - from[0], c[1] - from[1]);
+        let zero = work.doc.job.origin();
+        ui.label(format!("X: {:.4}   Y: {:.4}", c[0] - zero[0], c[1] - zero[1]));
+        ui.label(tf!("Angle: {:.2}   L: {:.4}", dy.atan2(dx).to_degrees(), dx.hypot(dy)));
+        ui.label(format!("dx: {dx:.4}   dy: {dy:.4}"));
+    } else {
+        note(ui, crate::i18n::tr("Move over the sheet to see it here."));
     }
 }
 

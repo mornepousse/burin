@@ -2,6 +2,7 @@
 
 use crate::project::Prim;
 use crate::ui::app::*;
+use crate::ui::drawing::canvas::View2dState;
 
 /// How near the pointer must be to a stretch of line to take hold of it, in pixels on screen.
 const STRETCH_REACH: f32 = 7.0;
@@ -17,66 +18,58 @@ pub(crate) struct Stretch {
     t: f64,
 }
 
-impl App {
-    /// The stretch of line of a chosen shape under `p`, to drag whole.
-    pub(in crate::ui::drawing) fn stretch_under(&self, p: egui::Pos2) -> Option<Stretch> {
-        let at = self.drawing.view2d.to_world(p);
-        let reach = (STRETCH_REACH / self.drawing.view2d.scale) as f64;
-        let mut best: Option<(f64, Stretch)> = None;
-        let mut offer = |d: f64, s: Stretch| {
-            if d <= reach && best.as_ref().is_none_or(|b| d < b.0) {
-                best = Some((d, s));
-            }
-        };
-        for v in self.work.chosen_vectors() {
-            if let Prim::Bezier { anchors, closed } = &v.prim {
-                if let Some((piece, t, _, d)) = crate::bezier::nearest(anchors, *closed, at) {
-                    offer(d, Stretch { id: v.id, path: 0, piece, t });
-                }
-                continue;
-            }
-            for (path, line) in v.paths.iter().enumerate() {
-                let n = line.pts.len();
-                for piece in 0..n {
-                    let d = crate::geom::dist2_seg(at, line.pts[piece], line.pts[(piece + 1) % n]).sqrt();
-                    if d <= reach && is_straight_stretch(line, piece) {
-                        offer(d, Stretch { id: v.id, path, piece, t: 0.5 });
-                    }
-                }
-            }
+/// The stretch of line of a chosen shape under `p`, to drag whole.
+pub(in crate::ui) fn stretch_under(work: &Work, view: &View2dState, p: egui::Pos2) -> Option<Stretch> {
+    let at = view.to_world(p);
+    let reach = (STRETCH_REACH / view.scale) as f64;
+    let mut best: Option<(f64, Stretch)> = None;
+    let mut offer = |d: f64, s: Stretch| {
+        if d <= reach && best.as_ref().is_none_or(|b| d < b.0) {
+            best = Some((d, s));
         }
-        best.map(|b| b.1)
-    }
-
-    /// Puts shape `s` drags a stretch of back to `from`, then moves that stretch by `d` (or, with
-    /// `bend`, pulls a curve's stretch into a bend).
-    pub(in crate::ui::drawing) fn drag_stretch(
-        &mut self,
-        s: Stretch,
-        from: &(Prim, Vec<crate::geom::Path>),
-        d: crate::geom::P,
-        bend: bool,
-    ) {
-        let Some(v) = self.work.doc.vectors.iter_mut().find(|v| v.id == s.id) else { return };
-        (v.prim, v.paths) = from.clone();
-        if d == [0.0, 0.0] {
-            return;
-        }
-        if let Prim::Bezier { anchors, closed } = &mut v.prim {
-            if bend {
-                crate::bezier::bend_piece(anchors, *closed, s.piece, s.t, d);
-            } else {
-                crate::bezier::shift_piece(anchors, *closed, s.piece, d);
+    };
+    for v in work.chosen_vectors() {
+        if let Prim::Bezier { anchors, closed } = &v.prim {
+            if let Some((piece, t, _, d)) = crate::bezier::nearest(anchors, *closed, at) {
+                offer(d, Stretch { id: v.id, path: 0, piece, t });
             }
-            v.paths = v.prim.paths();
-        } else if let Some(line) = v.paths.get_mut(s.path) {
+            continue;
+        }
+        for (path, line) in v.paths.iter().enumerate() {
             let n = line.pts.len();
-            for k in [s.piece, (s.piece + 1) % n] {
-                let q = &mut line.pts[k];
-                *q = [q[0] + d[0], q[1] + d[1]];
+            for piece in 0..n {
+                let d = crate::geom::dist2_seg(at, line.pts[piece], line.pts[(piece + 1) % n]).sqrt();
+                if d <= reach && is_straight_stretch(line, piece) {
+                    offer(d, Stretch { id: v.id, path, piece, t: 0.5 });
+                }
             }
-            v.prim = Prim::Free;
         }
+    }
+    best.map(|b| b.1)
+}
+
+/// Puts shape `s` drags a stretch of back to `from`, then moves that stretch by `d` (or, with
+/// `bend`, pulls a curve's stretch into a bend).
+pub(in crate::ui) fn drag_stretch(work: &mut Work, s: Stretch, from: &(Prim, Vec<crate::geom::Path>), d: crate::geom::P, bend: bool) {
+    let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id == s.id) else { return };
+    (v.prim, v.paths) = from.clone();
+    if d == [0.0, 0.0] {
+        return;
+    }
+    if let Prim::Bezier { anchors, closed } = &mut v.prim {
+        if bend {
+            crate::bezier::bend_piece(anchors, *closed, s.piece, s.t, d);
+        } else {
+            crate::bezier::shift_piece(anchors, *closed, s.piece, d);
+        }
+        v.paths = v.prim.paths();
+    } else if let Some(line) = v.paths.get_mut(s.path) {
+        let n = line.pts.len();
+        for k in [s.piece, (s.piece + 1) % n] {
+            let q = &mut line.pts[k];
+            *q = [q[0] + d[0], q[1] + d[1]];
+        }
+        v.prim = Prim::Free;
     }
 }
 

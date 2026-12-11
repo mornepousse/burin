@@ -2,16 +2,21 @@
 
 use crate::project::shapes::{classify, Class};
 use crate::ui::app::*;
+use crate::ui::drawing::xform_bulk::rejoin_all;
+use crate::ui::drawing::xform_copies::{xform_block_copy, xform_circular_copy, xform_copy_along};
+use crate::ui::drawing::xform_forms::edges::{xform_fillet, xform_join, xform_trim};
+use crate::ui::drawing::xform_forms::marks::{xform_dimension, xform_wave_texture};
+use crate::ui::drawing::xform_forms::placing::{xform_align, xform_mirror, xform_move, xform_rotate, xform_scale};
 use crate::ui::icons::Icon;
 use crate::ui::theme;
 use crate::ui::wide;
 use edges::xform_offset;
 use egui::{vec2, RichText, Sense, Ui};
 
-mod edges;
-mod line_form;
-mod marks;
-mod placing;
+pub(in crate::ui::drawing) mod edges;
+pub(in crate::ui::drawing) mod line_form;
+pub(in crate::ui::drawing) mod marks;
+pub(in crate::ui::drawing) mod placing;
 
 impl DrawingBoard {
     /// Opens the form of a transform, filled in to suit what is chosen.
@@ -56,27 +61,27 @@ impl App {
         });
         let mut apply_label = Some(crate::i18n::tr("Apply"));
         match f.kind {
-            Xform::WaveTexture => self.xform_wave_texture(ui, &mut f, some, unit, &mut apply_label),
+            Xform::WaveTexture => xform_wave_texture(ui, &mut f, some, unit, &mut apply_label),
             // The machine's zero, on its own: what it is, where it is, and where to put it.
             Xform::Move if f.zero_only => self.xform_zero_only(ui, &mut f, unit, &mut apply_label),
-            Xform::Move => self.xform_move(ui, &mut f, unit),
-            Xform::Scale => self.xform_scale(ui, &mut f, unit),
-            Xform::Rotate => self.xform_rotate(ui, &mut f),
-            Xform::Mirror => self.xform_mirror(ui, &mut f, &mut apply_label),
-            Xform::Align => self.xform_align(ui, &mut apply_label),
+            Xform::Move => xform_move(&self.work, ui, &mut f, unit),
+            Xform::Scale => xform_scale(&mut self.work, ui, &mut f, unit),
+            Xform::Rotate => xform_rotate(&self.work, ui, &mut f),
+            Xform::Mirror => xform_mirror(&mut self.work, ui, &mut f, &mut apply_label),
+            Xform::Align => xform_align(&mut self.work, ui, &mut apply_label),
             Xform::Offset => xform_offset(ui, &mut f, unit),
-            Xform::BlockCopy => self.xform_block_copy(ui, &mut f, unit, &mut apply_label),
-            Xform::CircularCopy => self.xform_circular_copy(ui, &mut f, unit, &mut apply_label),
-            Xform::CopyAlong => self.xform_copy_along(ui, &mut f, unit, &mut apply_label),
-            Xform::Join => self.xform_join(ui, &mut f, unit, &mut apply_label),
-            Xform::Fillet => self.xform_fillet(ui, &mut f, unit, &mut apply_label),
-            Xform::Trim => self.xform_trim(ui, &mut f, &mut apply_label),
-            Xform::Validate => self.xform_validate(ui, &mut apply_label),
-            Xform::Dimension => self.xform_dimension(ui, &mut f, unit, &mut apply_label),
-            Xform::Nest => self.xform_nest(ui, &mut f, unit, &mut apply_label),
+            Xform::BlockCopy => xform_block_copy(&self.work, ui, &mut f, unit, &mut apply_label),
+            Xform::CircularCopy => xform_circular_copy(ui, &mut f, unit, &mut apply_label),
+            Xform::CopyAlong => xform_copy_along(ui, &mut f, unit, &mut apply_label),
+            Xform::Join => xform_join(&self.work, ui, &mut f, unit, &mut apply_label),
+            Xform::Fillet => xform_fillet(ui, &mut f, unit, &mut apply_label),
+            Xform::Trim => xform_trim(&self.work, ui, &mut f, &mut apply_label),
+            Xform::Validate => self.drawing.xform_validate(&mut self.work, ui, &mut apply_label),
+            Xform::Dimension => xform_dimension(ui, &mut f, unit, &mut apply_label),
+            Xform::Nest => self.drawing.xform_nest(&mut self.work, ui, &mut f, unit, &mut apply_label),
             Xform::Bulk => {
                 apply_label = None;
-                self.bulk_form(ui, &mut f, unit);
+                self.drawing.bulk_form(&mut self.work, ui, &mut f, unit);
             }
             Xform::Constraints => {
                 apply_label = None;
@@ -116,11 +121,11 @@ impl App {
                     ui.add_space((ui.available_width() - 80.0).max(0.0));
                     if wide(ui, crate::i18n::tr("Close"), 74.0).clicked() {
                         if f.kind == Xform::Trim && f.rejoin {
-                            self.rejoin_all(f.distance.min(0.01));
+                            rejoin_all(&mut self.work, &mut self.drawing.rules, f.distance.min(0.01));
                         }
                         self.drawing.left = LeftForm::None;
                         self.drawing.issues.clear();
-                        self.bake_envelope();
+                        self.drawing.bake_envelope();
                         self.drawing.rules.picks.clear();
                         self.drawing.rules.hover_elem = None;
                     }

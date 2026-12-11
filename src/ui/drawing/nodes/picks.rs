@@ -34,98 +34,20 @@ fn is_plain(v: &Vector) -> bool {
         && !v.prim.is_words()
 }
 
-impl App {
-    /// How many points of a shape can be picked. A plain line held by drawing rules has none: its
-    /// points are moved one by one, with the rules.
-    fn nodes_to_pick(&self, v: &Vector) -> usize {
-        match &v.prim {
-            Prim::Bezier { anchors, .. } => anchors.len(),
-            _ if is_plain(v) && !has_rules(&self.work, v.id) => v.paths[0].pts.len(),
-            _ => 0,
-        }
-    }
-
-    /// The picked points still on a selected shape, as (shape, point).
-    pub(crate) fn live_picked_nodes(&self) -> Vec<(u64, usize)> {
-        self.work
-            .selection
-            .picked_nodes
-            .iter()
-            .copied()
-            .filter(|(id, k)| {
-                self.work.selection.shapes.contains(id) && self.work.doc.vectors.iter().any(|v| v.id == *id && *k < self.nodes_to_pick(v))
-            })
-            .collect()
-    }
-
-    /// Whether all the points of the chosen shapes are picked one by one.
-    pub(in crate::ui::drawing) fn all_pickable(&self) -> bool {
-        !self.work.selection.shapes.is_empty() && self.work.chosen_vectors().all(|v| self.nodes_to_pick(v) > 0)
-    }
-
-    /// The places of the points that can be picked, with their shape and number.
-    pub(in crate::ui::drawing) fn pickable_points(&self) -> impl Iterator<Item = (u64, usize, crate::geom::P)> + '_ {
-        self.work.chosen_vectors().flat_map(|v| {
-            let plain = if matches!(v.prim, Prim::Bezier { .. }) || self.nodes_to_pick(v) == 0 { &[][..] } else { &v.paths[0].pts[..] };
-            let anchors = if let Prim::Bezier { anchors, .. } = &v.prim { &anchors[..] } else { &[][..] };
-            let places = anchors.iter().map(|a| a.at).chain(plain.iter().copied());
-            places.enumerate().map(|(k, at)| (v.id, k, at))
-        })
-    }
-
-    /// Moves the picked points by `d`, a curve's handles with them.
-    pub(crate) fn move_picked_nodes(&mut self, d: crate::geom::P) {
-        let picked = self.live_picked_nodes();
-        for v in self.work.doc.vectors.iter_mut() {
-            let mine: Vec<usize> = picked.iter().filter(|n| n.0 == v.id).map(|n| n.1).collect();
-            if mine.is_empty() {
-                continue;
-            }
-            if let Prim::Bezier { anchors, closed } = &mut v.prim {
-                for k in mine {
-                    let a = anchors[k];
-                    crate::bezier::drag(&mut anchors[k], 0, [a.at[0] + d[0], a.at[1] + d[1]], false);
-                }
-                crate::bezier::refresh_smart(anchors, *closed);
-                v.paths = v.prim.paths();
-            } else {
-                for k in mine {
-                    let p = &mut v.paths[0].pts[k];
-                    *p = [p[0] + d[0], p[1] + d[1]];
-                }
-                v.prim = Prim::Free;
-            }
-        }
-    }
-
-    /// Takes picked points out of a plain line, which stays straight where they were. How many
-    /// went; a line keeps two points at least, a loop three.
-    pub(super) fn delete_plain_points(v: &mut Vector, mine: &[usize]) -> usize {
-        let least = if v.paths[0].closed { 3 } else { 2 };
-        let mut gone = 0;
-        for k in mine {
-            if v.paths[0].pts.len() > least {
-                v.paths[0].pts.remove(*k);
-                gone += 1;
-            }
-        }
-        v.prim = Prim::Free;
-        gone
-    }
-
+impl DrawingBoard {
     /// The parts of the lines the picked points mark: each run of three neighbours or more; or
     /// else what is between the picked points of a line, the short way on a loop.
-    pub(crate) fn picked_parts(&self) -> Vec<Part> {
-        if self.drawing.tool != Tool2::Nodes {
+    pub(super) fn picked_parts(&self, work: &Work) -> Vec<Part> {
+        if self.tool != Tool2::Nodes {
             return Vec::new();
         }
-        let picked = self.live_picked_nodes();
+        let picked = live_picked_nodes(work);
         let mut out = Vec::new();
-        for v in self.work.chosen_vectors() {
+        for v in work.chosen_vectors() {
             let mut mine: Vec<usize> = picked.iter().filter(|n| n.0 == v.id).map(|n| n.1).collect();
             mine.sort_unstable();
             mine.dedup();
-            if mine.len() < 2 || has_rules(&self.work, v.id) {
+            if mine.len() < 2 || has_rules(work, v.id) {
                 continue;
             }
             if let Some((anchors, closed)) = anchors_of(v) {
@@ -134,6 +56,81 @@ impl App {
         }
         out
     }
+}
+
+/// How many points of a shape can be picked. A plain line held by drawing rules has none: its
+/// points are moved one by one, with the rules.
+fn nodes_to_pick(work: &Work, v: &Vector) -> usize {
+    match &v.prim {
+        Prim::Bezier { anchors, .. } => anchors.len(),
+        _ if is_plain(v) && !has_rules(work, v.id) => v.paths[0].pts.len(),
+        _ => 0,
+    }
+}
+
+/// The picked points still on a selected shape, as (shape, point).
+pub(in crate::ui) fn live_picked_nodes(work: &Work) -> Vec<(u64, usize)> {
+    work.selection
+        .picked_nodes
+        .iter()
+        .copied()
+        .filter(|(id, k)| work.selection.shapes.contains(id) && work.doc.vectors.iter().any(|v| v.id == *id && *k < nodes_to_pick(work, v)))
+        .collect()
+}
+
+/// Whether all the points of the chosen shapes are picked one by one.
+pub(in crate::ui) fn all_pickable(work: &Work) -> bool {
+    !work.selection.shapes.is_empty() && work.chosen_vectors().all(|v| nodes_to_pick(work, v) > 0)
+}
+
+/// The places of the points that can be picked, with their shape and number.
+pub(in crate::ui) fn pickable_points(work: &Work) -> impl Iterator<Item = (u64, usize, crate::geom::P)> + '_ {
+    work.chosen_vectors().flat_map(|v| {
+        let plain = if matches!(v.prim, Prim::Bezier { .. }) || nodes_to_pick(work, v) == 0 { &[][..] } else { &v.paths[0].pts[..] };
+        let anchors = if let Prim::Bezier { anchors, .. } = &v.prim { &anchors[..] } else { &[][..] };
+        let places = anchors.iter().map(|a| a.at).chain(plain.iter().copied());
+        places.enumerate().map(|(k, at)| (v.id, k, at))
+    })
+}
+
+/// Moves the picked points by `d`, a curve's handles with them.
+pub(in crate::ui) fn move_picked_nodes(work: &mut Work, d: crate::geom::P) {
+    let picked = live_picked_nodes(work);
+    for v in work.doc.vectors.iter_mut() {
+        let mine: Vec<usize> = picked.iter().filter(|n| n.0 == v.id).map(|n| n.1).collect();
+        if mine.is_empty() {
+            continue;
+        }
+        if let Prim::Bezier { anchors, closed } = &mut v.prim {
+            for k in mine {
+                let a = anchors[k];
+                crate::bezier::drag(&mut anchors[k], 0, [a.at[0] + d[0], a.at[1] + d[1]], false);
+            }
+            crate::bezier::refresh_smart(anchors, *closed);
+            v.paths = v.prim.paths();
+        } else {
+            for k in mine {
+                let p = &mut v.paths[0].pts[k];
+                *p = [p[0] + d[0], p[1] + d[1]];
+            }
+            v.prim = Prim::Free;
+        }
+    }
+}
+
+/// Takes picked points out of a plain line, which stays straight where they were. How many
+/// went; a line keeps two points at least, a loop three.
+pub(super) fn delete_plain_points(v: &mut Vector, mine: &[usize]) -> usize {
+    let least = if v.paths[0].closed { 3 } else { 2 };
+    let mut gone = 0;
+    for k in mine {
+        if v.paths[0].pts.len() > least {
+            v.paths[0].pts.remove(*k);
+            gone += 1;
+        }
+    }
+    v.prim = Prim::Free;
+    gone
 }
 
 /// The parts of one line its picked points mark, as the points they go from and to.

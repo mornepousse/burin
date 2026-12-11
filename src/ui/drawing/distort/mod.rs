@@ -18,57 +18,9 @@ mod tests;
 pub(crate) const DISTORT_COMPONENT_COMMAND: u32 = 33265;
 
 impl App {
-    /// Which shapes are distorted and which are the curves, in the order they were clicked.
-    fn envelope_parts(&self, kind: EnvelopeKind) -> Result<(Vec<u64>, Vec<u64>), String> {
-        let order: Vec<u64> =
-            self.work.selection.shapes.iter().copied().filter(|id| self.work.doc.vectors.iter().any(|v| v.id == *id)).collect();
-        let curves_wanted = match kind {
-            EnvelopeKind::BoundingBox => 0,
-            EnvelopeKind::OneCurve => 1,
-            EnvelopeKind::TwoCurves => 2,
-        };
-        // A selected component with only the curves chosen: the component is what bends.
-        let component = self.work.selection.component.filter(|i| *i < self.work.doc.components.len());
-        if order.len() == curves_wanted && component.is_some() {
-            for id in &order {
-                let Some(v) = self.work.doc.vectors.iter().find(|v| v.id == *id) else { continue };
-                if v.paths.len() != 1 || v.paths[0].closed || v.paths[0].pts.len() < 2 {
-                    return Err(crate::i18n::tr("The last selected shapes must be open lines.").to_string());
-                }
-            }
-            if component.is_some_and(|i| !self.work.doc.components[i].visible) {
-                return Err(crate::i18n::tr(
-                    "The selected component is not visible. To work with a selected component it must be visible.",
-                )
-                .to_string());
-            }
-            return Ok((Vec::new(), order));
-        }
-        if order.len() <= curves_wanted {
-            return Err(match curves_wanted {
-                0 => crate::i18n::tr("Select the object to distort.").to_string(),
-                1 => crate::i18n::tr("Select the object, then one open line under it.").to_string(),
-                _ => crate::i18n::tr("Select the object, then two open lines.").to_string(),
-            });
-        }
-        let (objects, curves) = order.split_at(order.len() - curves_wanted);
-        for id in curves {
-            let Some(v) = self.work.doc.vectors.iter().find(|v| v.id == *id) else { continue };
-            if v.paths.len() != 1 || v.paths[0].closed || v.paths[0].pts.len() < 2 {
-                return Err(crate::i18n::tr("The last selected shapes must be open lines.").to_string());
-            }
-        }
-        Ok((objects.to_vec(), curves.to_vec()))
-    }
-
-    /// Says whether the selection suits the chosen envelope.
-    pub(crate) fn envelope_check(&self, kind: EnvelopeKind) -> Result<(), String> {
-        self.envelope_parts(kind).map(|_| ())
-    }
-
     /// Puts the selection into an envelope.
     pub(crate) fn apply_envelope(&mut self, kind: EnvelopeKind) -> bool {
-        let (objects, curves) = match self.envelope_parts(kind) {
+        let (objects, curves) = match envelope_parts(&self.work, kind) {
             Ok(parts) => parts,
             Err(why) => {
                 self.work.notices.status = why;
@@ -81,7 +33,7 @@ impl App {
             None => geom::bbox(self.work.doc.vectors.iter().filter(|v| objects.contains(&v.id)).flat_map(|v| v.paths.iter())),
         };
         let Some((lo, hi)) = bounds else { return false };
-        let curve_routes = self.envelope_curves(&curves, lo, hi);
+        let curve_routes = envelope_curves(&self.work, &curves, lo, hi);
         let step = (hi[0] - lo[0]).max(hi[1] - lo[1]).max(geom::NEAR) / 48.0;
         let orig: Vec<(u64, Vec<Path>)> = self
             .work
@@ -108,38 +60,6 @@ impl App {
         true
     }
 
-    /// The bottom and top lines of an envelope on curves: one curve chosen is the bottom, with the
-    /// top as far above it as the box from `lo` to `hi` is tall; of two, the lower is the bottom.
-    fn envelope_curves(&self, curves: &[u64], lo: P, hi: P) -> Option<(Vec<P>, Vec<P>)> {
-        // Both curves were checked to be one open line each when the selection was sorted out.
-        let route = |app: &App, id: u64| {
-            app.work.doc.vectors.iter().find(|v| v.id == id).and_then(|v| v.paths.first()).map_or_else(Vec::new, route_of)
-        };
-        match curves {
-            [c] => {
-                let bottom = route(self, *c);
-                let up = hi[1] - lo[1];
-                let top: Vec<P> = bottom.iter().map(|p| [p[0], p[1] + up]).collect();
-                Some((bottom, top))
-            }
-            [a, b] => {
-                let (mut first, mut second) = (route(self, *a), route(self, *b));
-                let mean = |r: &[P]| r.iter().map(|p| p[1]).sum::<f64>() / r.len() as f64;
-                if mean(&first) > mean(&second) {
-                    std::mem::swap(&mut first, &mut second);
-                }
-                // Both run the same way, left to right, whichever way they were drawn.
-                for r in [&mut first, &mut second] {
-                    if r[0][0] > r[r.len() - 1][0] {
-                        r.reverse();
-                    }
-                }
-                Some((first, second))
-            }
-            _ => None,
-        }
-    }
-
     /// Bends the component being distorted, when there is one.
     fn bend_component(&mut self, env: &Envelope) {
         let Some((i, before)) = &env.component else { return };
@@ -159,17 +79,95 @@ impl App {
         self.bend_component(&env);
         bend_shapes(&mut self.work, &env);
     }
+}
 
+impl DrawingBoard {
     /// The handles only exist while the Distort form is open.
-    pub(crate) fn drop_stale_envelope(&mut self) {
-        if self.drawing.envelope.is_some() && !matches!(&self.drawing.left, LeftForm::Xform(f) if f.kind == Xform::Distort) {
-            self.drawing.envelope = None;
+    pub(in crate::ui) fn drop_stale_envelope(&mut self) {
+        if self.envelope.is_some() && !matches!(&self.left, LeftForm::Xform(f) if f.kind == Xform::Distort) {
+            self.envelope = None;
         }
     }
 
     /// Finishes: the shapes keep their new form and the handles go away.
-    pub(crate) fn bake_envelope(&mut self) {
-        self.drawing.envelope = None;
+    pub(in crate::ui) fn bake_envelope(&mut self) {
+        self.envelope = None;
+    }
+}
+
+/// Which shapes are distorted and which are the curves, in the order they were clicked.
+fn envelope_parts(work: &Work, kind: EnvelopeKind) -> Result<(Vec<u64>, Vec<u64>), String> {
+    let order: Vec<u64> = work.selection.shapes.iter().copied().filter(|id| work.doc.vectors.iter().any(|v| v.id == *id)).collect();
+    let curves_wanted = match kind {
+        EnvelopeKind::BoundingBox => 0,
+        EnvelopeKind::OneCurve => 1,
+        EnvelopeKind::TwoCurves => 2,
+    };
+    // A selected component with only the curves chosen: the component is what bends.
+    let component = work.selection.component.filter(|i| *i < work.doc.components.len());
+    if order.len() == curves_wanted && component.is_some() {
+        for id in &order {
+            let Some(v) = work.doc.vectors.iter().find(|v| v.id == *id) else { continue };
+            if v.paths.len() != 1 || v.paths[0].closed || v.paths[0].pts.len() < 2 {
+                return Err(crate::i18n::tr("The last selected shapes must be open lines.").to_string());
+            }
+        }
+        if component.is_some_and(|i| !work.doc.components[i].visible) {
+            return Err(
+                crate::i18n::tr("The selected component is not visible. To work with a selected component it must be visible.").to_string()
+            );
+        }
+        return Ok((Vec::new(), order));
+    }
+    if order.len() <= curves_wanted {
+        return Err(match curves_wanted {
+            0 => crate::i18n::tr("Select the object to distort.").to_string(),
+            1 => crate::i18n::tr("Select the object, then one open line under it.").to_string(),
+            _ => crate::i18n::tr("Select the object, then two open lines.").to_string(),
+        });
+    }
+    let (objects, curves) = order.split_at(order.len() - curves_wanted);
+    for id in curves {
+        let Some(v) = work.doc.vectors.iter().find(|v| v.id == *id) else { continue };
+        if v.paths.len() != 1 || v.paths[0].closed || v.paths[0].pts.len() < 2 {
+            return Err(crate::i18n::tr("The last selected shapes must be open lines.").to_string());
+        }
+    }
+    Ok((objects.to_vec(), curves.to_vec()))
+}
+
+/// Says whether the selection suits the chosen envelope.
+pub(in crate::ui) fn envelope_check(work: &Work, kind: EnvelopeKind) -> Result<(), String> {
+    envelope_parts(work, kind).map(|_| ())
+}
+
+/// The bottom and top lines of an envelope on curves: one curve chosen is the bottom, with the
+/// top as far above it as the box from `lo` to `hi` is tall; of two, the lower is the bottom.
+fn envelope_curves(work: &Work, curves: &[u64], lo: P, hi: P) -> Option<(Vec<P>, Vec<P>)> {
+    // Both curves were checked to be one open line each when the selection was sorted out.
+    let route = |id: u64| work.doc.vectors.iter().find(|v| v.id == id).and_then(|v| v.paths.first()).map_or_else(Vec::new, route_of);
+    match curves {
+        [c] => {
+            let bottom = route(*c);
+            let up = hi[1] - lo[1];
+            let top: Vec<P> = bottom.iter().map(|p| [p[0], p[1] + up]).collect();
+            Some((bottom, top))
+        }
+        [a, b] => {
+            let (mut first, mut second) = (route(*a), route(*b));
+            let mean = |r: &[P]| r.iter().map(|p| p[1]).sum::<f64>() / r.len() as f64;
+            if mean(&first) > mean(&second) {
+                std::mem::swap(&mut first, &mut second);
+            }
+            // Both run the same way, left to right, whichever way they were drawn.
+            for r in [&mut first, &mut second] {
+                if r[0][0] > r[r.len() - 1][0] {
+                    r.reverse();
+                }
+            }
+            Some((first, second))
+        }
+        _ => None,
     }
 }
 

@@ -2,10 +2,15 @@
 
 use super::*;
 use crate::bezier::Anchor;
+use crate::bezier::Joint;
 use crate::geom::BoolOp;
 use crate::geom::FilletKind;
 use crate::geom::Path;
 use crate::geom::P;
+use crate::project::DrawForm;
+use crate::project::Prim;
+use crate::ui::drawing::nodes::Become;
+use crate::ui::drawing::nodes::Stretch;
 
 use crate::project::TurnedBox;
 use crate::ui::drawing::types::DimKind;
@@ -204,5 +209,99 @@ impl App {
 
     pub(in crate::ui) fn can_combine(&self, op: BoolOp) -> bool {
         crate::ui::drawing::selection_edit::combine::can_combine(&self.work, op)
+    }
+
+    #[cfg(test)]
+    pub(in crate::ui) fn envelope_check(&self, kind: crate::ui::drawing::types::EnvelopeKind) -> Result<(), String> {
+        crate::ui::drawing::distort::envelope_check(&self.work, kind)
+    }
+
+    pub(in crate::ui) fn drop_stale_envelope(&mut self) {
+        self.drawing.drop_stale_envelope()
+    }
+
+    #[cfg(test)]
+    pub(in crate::ui) fn bake_envelope(&mut self) {
+        self.drawing.bake_envelope()
+    }
+
+    pub(in crate::ui) fn paint_nest_parts(&self, painter: &egui::Painter) {
+        self.drawing.paint_nest_parts(&self.work, painter)
+    }
+
+    pub(in crate::ui) fn ends_to_join(&self) -> Option<[(u64, usize); 2]> {
+        self.drawing.ends_to_join(&self.work)
+    }
+
+    pub(in crate::ui) fn join_ends(&mut self, how: Joint) {
+        self.drawing.join_ends(&mut self.work, how)
+    }
+
+    pub(in crate::ui) fn add_node_at(&mut self, at: crate::geom::P, reach: f64) -> bool {
+        crate::ui::drawing::nodes::add_node_at(&mut self.work, at, reach)
+    }
+
+    pub(in crate::ui) fn delete_picked_nodes(&mut self) {
+        crate::ui::drawing::nodes::delete_picked_nodes(&mut self.work)
+    }
+
+    pub(in crate::ui) fn pick_nodes_in(&mut self, r: egui::Rect, add: bool) {
+        crate::ui::drawing::nodes::pick_nodes_in(&mut self.work, &self.drawing.view2d, r, add)
+    }
+
+    pub(in crate::ui) fn nudge_picked_nodes(&mut self, d: crate::geom::P) {
+        crate::ui::drawing::nodes::nudge_picked_nodes(&mut self.work, d)
+    }
+
+    pub(in crate::ui) fn form_to_nodes(&mut self) -> bool {
+        self.drawing.form_to_nodes(&mut self.work)
+    }
+
+    pub(in crate::ui) fn nodes_panel(&mut self, ui: &mut egui::Ui) {
+        self.drawing.nodes_panel(&mut self.work, &self.shape_windows.curve_fit, ui)
+    }
+
+    pub(in crate::ui) fn can_change_part(&self) -> bool {
+        self.drawing.can_change_part(&self.work)
+    }
+
+    pub(in crate::ui) fn picked_part_lines(&self) -> Vec<Vec<crate::geom::P>> {
+        self.drawing.picked_part_lines(&self.work)
+    }
+
+    pub(in crate::ui) fn change_parts(&mut self, into: Become) {
+        self.drawing.change_parts(&mut self.work, &self.shape_windows.curve_fit, into)
+    }
+
+    pub(in crate::ui) fn live_picked_nodes(&self) -> Vec<(u64, usize)> {
+        crate::ui::drawing::nodes::picks::live_picked_nodes(&self.work)
+    }
+
+    pub(in crate::ui) fn all_pickable(&self) -> bool {
+        crate::ui::drawing::nodes::picks::all_pickable(&self.work)
+    }
+
+    pub(in crate::ui) fn pickable_points(&self) -> impl Iterator<Item = (u64, usize, crate::geom::P)> + '_ {
+        crate::ui::drawing::nodes::picks::pickable_points(&self.work)
+    }
+
+    pub(in crate::ui) fn move_picked_nodes(&mut self, d: crate::geom::P) {
+        crate::ui::drawing::nodes::picks::move_picked_nodes(&mut self.work, d)
+    }
+
+    pub(in crate::ui) fn stretch_under(&self, p: egui::Pos2) -> Option<Stretch> {
+        crate::ui::drawing::nodes::stretch::stretch_under(&self.work, &self.drawing.view2d, p)
+    }
+
+    pub(in crate::ui) fn drag_stretch(&mut self, s: Stretch, from: &(Prim, Vec<crate::geom::Path>), d: crate::geom::P, bend: bool) {
+        crate::ui::drawing::nodes::stretch::drag_stretch(&mut self.work, s, from, d, bend)
+    }
+
+    pub(in crate::ui) fn rejoin_all(&mut self, tolerance: f64) {
+        crate::ui::drawing::xform_bulk::rejoin_all(&mut self.work, &mut self.drawing.rules, tolerance)
+    }
+
+    pub(in crate::ui) fn line_form(&mut self, ui: &mut egui::Ui, f: DrawForm) {
+        self.drawing.line_form(&mut self.work, ui, f)
     }
 }

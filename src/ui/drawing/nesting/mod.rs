@@ -3,6 +3,7 @@
 use crate::cam::nest::{Settings, INCH_PER_MM, RESOLUTION_MM};
 use crate::project::nesting::{NestPlan, Nesting};
 use crate::project::{Datum, Units};
+use crate::ui::app::Work;
 use crate::ui::app::{App, XformForm};
 use crate::ui::drawing::edit::arranging::selection_in_click_order;
 
@@ -27,7 +28,7 @@ impl App {
             }
         };
         self.work.checkpoint();
-        let plan = NestPlan { set: nest_settings(f, self.nest_resolution()), place: f.nest, by_shape: f.by_shape, turn: f.nest_turn };
+        let plan = NestPlan { set: nest_settings(f, nest_resolution(&self.work)), place: f.nest, by_shape: f.by_shape, turn: f.nest_turn };
         let mut nesting =
             Nesting::new(&mut self.work.doc, std::mem::take(&mut self.work.selection.shapes), self.work.selection.adjust_piece);
         let said = nesting.run(&plan, boundary);
@@ -52,14 +53,14 @@ impl App {
         }
         self.work.dirty = true;
     }
+}
 
-    /// The nester's resolution, in the job's units.
-    fn nest_resolution(&self) -> f64 {
-        if self.work.doc.job.units == Units::Mm {
-            RESOLUTION_MM
-        } else {
-            RESOLUTION_MM * INCH_PER_MM
-        }
+/// The nester's resolution, in the job's units.
+fn nest_resolution(work: &Work) -> f64 {
+    if work.doc.job.units == Units::Mm {
+        RESOLUTION_MM
+    } else {
+        RESOLUTION_MM * INCH_PER_MM
     }
 }
 

@@ -5,108 +5,45 @@ use crate::bezier::Kind;
 use crate::i18n::tr;
 use crate::project::Prim;
 use crate::ui::app::*;
+use crate::ui::drawing::curvefit::CurveFitState;
+use crate::ui::drawing::nodes::curves::{convert_to_curves, convertible_to_curves, toggle_closed_curves};
+use crate::ui::drawing::nodes::joining::break_at_picked_node;
+use crate::ui::drawing::nodes::picks::live_picked_nodes;
+use crate::ui::drawing::nodes::{delete_picked_nodes, picked_kind, set_picked_kind};
 use crate::ui::icons::Icon;
 use egui::{vec2, Align2, FontId, Sense, Stroke, StrokeKind, Ui};
 
-impl App {
-    pub(crate) fn nodes_panel(&mut self, ui: &mut Ui) {
+impl DrawingBoard {
+    pub(in crate::ui) fn nodes_panel(&mut self, work: &mut Work, fit: &CurveFitState, ui: &mut Ui) {
         nodes_panel_head(ui);
         ui.add_space(6.0);
-        let picked = self.live_picked_nodes().len();
-        self.point_kind_tiles(ui, picked);
+        let picked = live_picked_nodes(work).len();
+        point_kind_tiles(work, ui, picked);
         ui.add_space(6.0);
         points_of_line_help(ui);
-        self.node_buttons(ui, picked);
+        node_buttons(work, ui, picked);
         ui.add_space(6.0);
-        self.part_buttons(ui);
+        self.part_buttons(work, fit, ui);
         ui.add_space(6.0);
-        self.join_ends_buttons(ui);
+        self.join_ends_buttons(work, ui);
         ui.add_space(6.0);
         ui.horizontal(|ui| {
             ui.add_space((ui.available_width() - 80.0).max(0.0));
             if crate::ui::wide(ui, tr("Close"), 74.0).clicked() {
-                self.leave_nodes();
-            }
-        });
-    }
-
-    /// The three kinds of point as tiles, the picked points' kind lit; a click gives them that kind.
-    fn point_kind_tiles(&mut self, ui: &mut Ui, picked: usize) {
-        ui.label(egui::RichText::new(tr("Kind of point")).strong());
-        let current = self.picked_kind();
-        let mut chosen = None;
-        // The three side by side, whatever the panel's width.
-        let wide = ((ui.available_width() - 12.0) / 3.0).clamp(40.0, 78.0);
-        ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 6.0;
-            for (kind, icon, name, tip) in [
-                (Kind::Sharp, Icon::NodeSharp, tr("Sharp point"), tr("A corner: the lines meet straight at the point.")),
-                (Kind::Smooth, Icon::NodeSmooth, tr("Smooth point"), tr("The line goes through without a bend: its handles stay in line.")),
-                (Kind::Smart, Icon::NodeSmart, tr("Smart point"), tr("Smooth, its handles set by themselves from the points beside it.")),
-            ] {
-                if kind_tile(ui, wide, icon, name, tip, picked > 0, current == Some(kind)).clicked() {
-                    chosen = Some(kind);
-                }
-            }
-        });
-        if let Some(kind) = chosen {
-            self.set_picked_kind(kind);
-        }
-        let note = match picked {
-            0 => tr("No point picked.").to_string(),
-            n => tn!(n, "{n} point picked.", "{n} points picked."),
-        };
-        ui.label(egui::RichText::new(note).size(12.0).color(crate::ui::theme::MUTED()));
-        ui.add_space(4.0);
-        ui.label(
-            egui::RichText::new(tr(
-                "Alt while dragging a handle breaks the point into a corner. A double click on a point turns it smooth or sharp.",
-            ))
-            .size(12.0)
-            .color(crate::ui::theme::MUTED()),
-        );
-    }
-
-    /// The buttons that delete the picked points, cut at one, close or open the line, and turn a shape into a curve.
-    fn node_buttons(&mut self, ui: &mut Ui, picked: usize) {
-        ui.horizontal_wrapped(|ui| {
-            if crate::ui::worded_button(ui, picked > 0, Icon::Delete, tr("Delete the picked points")).clicked() {
-                self.delete_picked_nodes();
-            }
-            if crate::ui::worded_button(ui, picked == 1, Icon::Trim, tr("Cut at the point"))
-                .on_hover_text(tr("A closed line opens at the picked point; an open one becomes two."))
-                .clicked()
-            {
-                self.break_at_picked_node();
-            }
-            let curves = self
-                .work
-                .chosen_vectors()
-                .filter_map(|v| if let Prim::Bezier { closed, .. } = &v.prim { Some(*closed) } else { None })
-                .collect::<Vec<_>>();
-            let label = if !curves.is_empty() && curves.iter().all(|c| *c) { tr("Open the line") } else { tr("Close the line") };
-            if crate::ui::worded_button(ui, !curves.is_empty(), Icon::Close, label).clicked() {
-                self.toggle_closed_curves();
-            }
-            let convertible = !self.convertible_to_curves().is_empty();
-            if crate::ui::worded_button(ui, convertible, Icon::Curve, tr("Make it a curve with points"))
-                .on_hover_text(tr("A rectangle, a circle or a line becomes a curve with points, to move, add or take away."))
-                .clicked()
-            {
-                self.convert_to_curves();
+                self.leave_nodes(work);
             }
         });
     }
 
     /// The buttons that change the part of a line between picked points.
-    fn part_buttons(&mut self, ui: &mut Ui) {
+    fn part_buttons(&mut self, work: &mut Work, fit: &CurveFitState, ui: &mut Ui) {
         ui.label(egui::RichText::new(tr("Between the picked points")).strong());
         ui.label(
             egui::RichText::new(tr("Pick the two ends of a part of the line (the second with Shift), or draw a box around its points."))
                 .size(12.0)
                 .color(crate::ui::theme::MUTED()),
         );
-        let can = self.can_change_part();
+        let can = self.can_change_part(work);
         let mut chosen = None;
         ui.horizontal_wrapped(|ui| {
             for (into, icon, name) in becomes() {
@@ -116,14 +53,14 @@ impl App {
             }
         });
         if let Some(into) = chosen {
-            self.change_parts(into);
+            self.change_parts(work, fit, into);
         }
     }
 
     /// The buttons that join two picked ends of lines, one for each way of joining.
-    fn join_ends_buttons(&mut self, ui: &mut Ui) {
+    fn join_ends_buttons(&mut self, work: &mut Work, ui: &mut Ui) {
         ui.label(egui::RichText::new(tr("Two ends of lines")).strong());
-        let ends = self.ends_to_join().is_some();
+        let ends = self.ends_to_join(work).is_some();
         let mut joint = None;
         ui.horizontal_wrapped(|ui| {
             for (how, icon, name) in joints() {
@@ -137,9 +74,76 @@ impl App {
             }
         });
         if let Some(how) = joint {
-            self.join_ends(how);
+            self.join_ends(work, how);
         }
     }
+}
+
+/// The three kinds of point as tiles, the picked points' kind lit; a click gives them that kind.
+fn point_kind_tiles(work: &mut Work, ui: &mut Ui, picked: usize) {
+    ui.label(egui::RichText::new(tr("Kind of point")).strong());
+    let current = picked_kind(work);
+    let mut chosen = None;
+    // The three side by side, whatever the panel's width.
+    let wide = ((ui.available_width() - 12.0) / 3.0).clamp(40.0, 78.0);
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 6.0;
+        for (kind, icon, name, tip) in [
+            (Kind::Sharp, Icon::NodeSharp, tr("Sharp point"), tr("A corner: the lines meet straight at the point.")),
+            (Kind::Smooth, Icon::NodeSmooth, tr("Smooth point"), tr("The line goes through without a bend: its handles stay in line.")),
+            (Kind::Smart, Icon::NodeSmart, tr("Smart point"), tr("Smooth, its handles set by themselves from the points beside it.")),
+        ] {
+            if kind_tile(ui, wide, icon, name, tip, picked > 0, current == Some(kind)).clicked() {
+                chosen = Some(kind);
+            }
+        }
+    });
+    if let Some(kind) = chosen {
+        set_picked_kind(work, kind);
+    }
+    let note = match picked {
+        0 => tr("No point picked.").to_string(),
+        n => tn!(n, "{n} point picked.", "{n} points picked."),
+    };
+    ui.label(egui::RichText::new(note).size(12.0).color(crate::ui::theme::MUTED()));
+    ui.add_space(4.0);
+    ui.label(
+        egui::RichText::new(tr(
+            "Alt while dragging a handle breaks the point into a corner. A double click on a point turns it smooth or sharp.",
+        ))
+        .size(12.0)
+        .color(crate::ui::theme::MUTED()),
+    );
+}
+
+/// The buttons that delete the picked points, cut at one, close or open the line, and turn a shape into a curve.
+fn node_buttons(work: &mut Work, ui: &mut Ui, picked: usize) {
+    ui.horizontal_wrapped(|ui| {
+        if crate::ui::worded_button(ui, picked > 0, Icon::Delete, tr("Delete the picked points")).clicked() {
+            delete_picked_nodes(work);
+        }
+        if crate::ui::worded_button(ui, picked == 1, Icon::Trim, tr("Cut at the point"))
+            .on_hover_text(tr("A closed line opens at the picked point; an open one becomes two."))
+            .clicked()
+        {
+            break_at_picked_node(work);
+        }
+        let curves = work
+            .chosen_vectors()
+            .filter_map(|v| if let Prim::Bezier { closed, .. } = &v.prim { Some(*closed) } else { None })
+            .collect::<Vec<_>>();
+        let label = if !curves.is_empty() && curves.iter().all(|c| *c) { tr("Open the line") } else { tr("Close the line") };
+        if crate::ui::worded_button(ui, !curves.is_empty(), Icon::Close, label).clicked() {
+            toggle_closed_curves(work);
+        }
+        let convertible = !convertible_to_curves(work).is_empty();
+        if crate::ui::worded_button(ui, convertible, Icon::Curve, tr("Make it a curve with points"))
+            .on_hover_text(tr("A rectangle, a circle or a line becomes a curve with points, to move, add or take away."))
+            .clicked()
+        {
+            convert_to_curves(work);
+        }
+    });
 }
 
 /// The head of the node tool's panel: its icon and name, and how points are picked.
