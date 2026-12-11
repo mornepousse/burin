@@ -95,7 +95,7 @@ impl App {
         if entry(ui, "3D Relief from Picture...", true, None) {
             self.dialog_relief_picture();
         }
-        if entry(ui, "Import 3D Model (STL)...", true, None) {
+        if entry(ui, "Import 3D Model (STL, OBJ)...", true, None) {
             self.dialog_import_model();
         }
         if entry(ui, "Export as STL", has_model, None) {

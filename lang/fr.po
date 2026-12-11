@@ -28,9 +28,6 @@ msgstr "Formes à usiner"
 msgid "{} shapes picked"
 msgstr "choisies : {}"
 
-msgid "Adds every shape like those picked: same kind, same size."
-msgstr "Ajoute toutes les formes comme celles choisies : même sorte, même taille."
-
 msgid "Pick by groups of shapes alike"
 msgstr "Par groupes de formes semblables"
 
@@ -93,17 +90,8 @@ msgstr "Écart en dessous"
 msgid "Fast moves"
 msgstr "Déplacements rapides"
 
-msgid "Travel this high above the board"
-msgstr "Se déplacer à cette hauteur au-dessus du matériau"
-
-msgid "Slow down from this high"
-msgstr "Ralentir à partir de cette hauteur"
-
 msgid "Start and end at"
 msgstr "Partir et revenir à"
-
-msgid "this high above the board"
-msgstr "à cette hauteur au-dessus du matériau"
 
 msgid "travel {}"
 msgstr "rapide {}"
@@ -396,9 +384,6 @@ msgstr "Chacune fait {} × {} {unit}."
 msgid "How many"
 msgstr "Combien"
 
-msgid "Each row or column shifted by"
-msgstr "Chaque rangée ou colonne décalée de"
-
 msgid "The copies share this angle between them."
 msgstr "Les copies se partagent cet angle."
 
@@ -481,9 +466,6 @@ msgstr "modification"
 
 msgid "Starts at"
 msgstr "Commence à"
-
-msgid "Middle at"
-msgstr "Milieu à"
 
 msgid "Rounded corners"
 msgstr "Coins arrondis"
@@ -679,9 +661,6 @@ msgstr "Intérieur"
 msgid "On the line"
 msgstr "Sur le trait"
 
-msgid "Leave on the wall"
-msgstr "Laisser sur la paroi"
-
 msgid "Finishing pass"
 msgstr "Passe de finition"
 
@@ -852,17 +831,11 @@ msgstr "Une forme"
 msgid "Model section"
 msgstr "Coupe du modèle"
 
-msgid "Drag across the model: its height along the line is drawn as a new shape, standing on the line."
-msgstr "Glissez à travers le modèle : sa hauteur le long de la ligne est dessinée en une nouvelle forme, posée sur la ligne."
-
 msgid "There is no 3D model to cut through."
 msgstr "Il n'y a pas de modèle 3D à couper."
 
 msgid "Pointer"
 msgstr "Pointeur"
-
-msgid "Drag from one point to another. The points catch on shapes and the grid when snapping is on; hold Alt to place them freely."
-msgstr "Glissez d'un point à un autre. Les points s'accrochent aux formes et à la grille quand l'accrochage est actif ; maintenez Alt pour les placer librement."
 
 msgid "Across (X)"
 msgstr "En travers (X)"
@@ -989,9 +962,6 @@ msgstr "{} écrit"
 
 msgid "SolidCraft could not build the parts: {why}"
 msgstr "SolidCraft n'a pas pu construire les pièces : {why}"
-
-msgid "Exported {} part(s) as STEP and STL, in millimetres, into {}"
-msgstr "{} pièce(s) exportée(s) en STEP et STL, en millimètres, dans {}"
 
 msgid "Double-click a loose offcut in the 3D view to take it away."
 msgstr "Double-cliquez sur une chute détachée dans la vue 3D pour l'enlever."
@@ -1350,8 +1320,8 @@ msgstr "Ce fichier SVG compressé est abîmé."
 msgid "This is a DWG file, which Burin can't read: save the drawing as DXF instead."
 msgstr "C'est un fichier DWG, que Burin ne sait pas lire : enregistrez plutôt le dessin en DXF."
 
-msgid " {masked} objects are hidden in part by a mask in the file: they come in whole."
-msgstr " {masked} objets sont en partie cachés par un masque dans le fichier : ils sont importés entiers."
+msgid "{masked} objects are hidden in part by a mask in the file: they come in whole."
+msgstr "{masked} objets sont en partie cachés par un masque dans le fichier : ils sont importés entiers."
 
 msgid " Part of it lies outside the job."
 msgstr " Une partie se trouve hors du projet."
@@ -1392,9 +1362,6 @@ msgstr "Relief 3D depuis une image..."
 
 msgid "Import Bitmap / Trace..."
 msgstr "Importer une image / vectoriser..."
-
-msgid "Export Shapes (DXF)..."
-msgstr "Exporter les formes (DXF)..."
 
 msgid "Exit"
 msgstr "Quitter"
@@ -1598,12 +1565,6 @@ msgstr "Fichiers récents"
 msgid "Open the sample project"
 msgstr "Ouvrir le projet d'exemple"
 
-msgid "Modeling"
-msgstr "Modélisation"
-
-msgid "Clipart"
-msgstr "Cliparts"
-
 msgid "Layers"
 msgstr "Calques"
 
@@ -1614,32 +1575,8 @@ msgid "Hide right panel"
 msgstr "Masquer le panneau de droite"
 
 #. The job.
-msgid "Job Setup"
-msgstr "Configuration du projet"
-
-msgid "Sides to Cut"
-msgstr "Faces à usiner"
-
-msgid "Single Sided"
-msgstr "Une face"
-
-msgid "Double Sided"
-msgstr "Deux faces"
-
 msgid "Not in this version"
 msgstr "Pas dans cette version"
-
-msgid "Rotary"
-msgstr "Rotatif"
-
-msgid "Material Size"
-msgstr "Dimensions"
-
-msgid "Width (X):"
-msgstr "Larg. (X) :"
-
-msgid "Height (Y):"
-msgstr "Haut. (Y) :"
 
 msgid "Thickness"
 msgstr "Épaisseur"
@@ -1653,32 +1590,8 @@ msgstr "Y entrer ne déclenche aucune alerte ; le traverser, si."
 msgid "Units"
 msgstr "Unités"
 
-msgid "Height Zero (Z)"
-msgstr "Zéro en hauteur (Z)"
-
-msgid "Material Surface"
-msgstr "Surface"
-
-msgid "Machine Bed"
-msgstr "Table"
-
-msgid "Zero on the Sheet (X, Y)"
-msgstr "Zéro sur la plaque (X, Y)"
-
-msgid "Use Offset"
-msgstr "Utiliser un décalage"
-
-msgid "3D Detail"
-msgstr "Finesse de la 3D"
-
-msgid "Appearance"
-msgstr "Apparence"
-
 msgid "Solid Color"
 msgstr "Couleur unie"
-
-msgid "Solid Color:"
-msgstr "Couleur unie :"
 
 msgid "Job changed: some shapes are now outside the job."
 msgstr "Projet modifié : certaines formes sont maintenant hors du projet."
@@ -1695,29 +1608,8 @@ msgstr "3D"
 msgid "Library"
 msgstr "Bibliothèque"
 
-msgid "Material and Zero"
-msgstr "Matériau et zéro"
-
 msgid "Draw"
 msgstr "Dessiner"
-
-msgid "Click on the sheet to add points."
-msgstr "Cliquez sur la feuille pour ajouter des points."
-
-msgid "Double click or press Enter to finish."
-msgstr "Double-cliquez ou appuyez sur Entrée pour terminer."
-
-msgid "Click the first point to close the shape."
-msgstr "Cliquez sur le premier point pour fermer la forme."
-
-msgid "Points: {}"
-msgstr "Points : {}"
-
-msgid "Start Point"
-msgstr "Point de départ"
-
-msgid "Center Point"
-msgstr "Point central"
 
 msgid "Radius"
 msgstr "Rayon"
@@ -1725,65 +1617,11 @@ msgstr "Rayon"
 msgid "Diameter"
 msgstr "Diamètre"
 
-msgid "Radius X:"
-msgstr "Rayon X :"
-
-msgid "Radius Y:"
-msgstr "Rayon Y :"
-
-msgid "Width:"
-msgstr "Largeur :"
-
 msgid "Height:"
 msgstr "Hauteur :"
 
-msgid "Corners:"
-msgstr "Coins :"
-
-msgid "Radius:"
-msgstr "Rayon :"
-
-msgid "Sides:"
-msgstr "Côtés :"
-
-msgid "Outer:"
-msgstr "Extérieur :"
-
-msgid "Inner:"
-msgstr "Intérieur :"
-
-msgid "Points:"
-msgstr "Points :"
-
-msgid "Turns:"
-msgstr "Tours :"
-
-msgid "Start:"
-msgstr "Début :"
-
-msgid "Sweep:"
-msgstr "Balayage :"
-
-msgid "Apply changes this shape."
-msgstr "Appliquer modifie cette forme."
-
-msgid "Draw on the sheet to make a new one."
-msgstr "Dessinez sur la feuille pour en créer une nouvelle."
-
-msgid "To edit an existing shape"
-msgstr "Pour modifier une forme existante,"
-
-msgid "hold shift while selecting"
-msgstr "maintenez Maj en la sélectionnant"
-
 msgid "Apply"
 msgstr "Appliquer"
-
-msgid "Edit 3D Shape"
-msgstr "Modifier la forme 3D"
-
-msgid "Create 3D Shape"
-msgstr "Créer une forme 3D"
 
 msgid "Profile"
 msgstr "Profil"
@@ -1797,9 +1635,6 @@ msgstr "Angulaire"
 msgid "Flat"
 msgstr "Plat"
 
-msgid "Base Height:"
-msgstr "Hauteur de base :"
-
 msgid "Combine with the model"
 msgstr "Combiner avec le modèle"
 
@@ -1808,12 +1643,6 @@ msgstr "Ajouter"
 
 msgid "Subtract"
 msgstr "Soustraire"
-
-msgid "Merge (keep highest)"
-msgstr "Fusionner (garder le plus haut)"
-
-msgid "Low (keep lowest)"
-msgstr "Bas (garder le plus bas)"
 
 msgid "Selected shapes: {}"
 msgstr "Formes sélectionnées : {}"
@@ -1831,15 +1660,6 @@ msgstr "Aucun parcours créé"
 msgid "Its shapes have changed since it was calculated. Use Recalculate when you're ready."
 msgstr "Ses formes ont changé depuis le calcul. Utilisez Recalculer quand vous êtes prêt."
 
-msgid "Machine Vectors ..."
-msgstr "Usiner les tracés ..."
-
-msgid "Outside / Right"
-msgstr "Extérieur / Droite"
-
-msgid "Inside / Left"
-msgstr "Intérieur / Gauche"
-
 msgid "On"
 msgstr "Sur le trait"
 
@@ -1851,21 +1671,6 @@ msgstr "En avalant"
 
 msgid "Conventional"
 msgstr "En opposition"
-
-msgid "Allowance offset"
-msgstr "Surépaisseur"
-
-msgid "Do Separate Last Pass"
-msgstr "Faire une dernière passe séparée"
-
-msgid "Allowance (A)"
-msgstr "Surépaisseur (A)"
-
-msgid "Reverse direction"
-msgstr "Inverser le sens"
-
-msgid "Add tabs to toolpath"
-msgstr "Ajouter des attaches au parcours"
 
 msgid "Length"
 msgstr "Longueur"
@@ -1897,23 +1702,14 @@ msgstr "{} pièce(s) exportée(s) en STEP et STL, en millimètres, dans {}, et t
 msgid "Back to the number of tabs per shape, spread evenly"
 msgstr "Revenir au nombre d'attaches par forme, réparties également"
 
-msgid "Ramp"
-msgstr "Rampe"
-
 msgid "Leads"
 msgstr "Entrées et sorties"
 
 msgid "Order"
 msgstr "Ordre"
 
-msgid "Start At"
-msgstr "Partir de"
-
 msgid "Corners"
 msgstr "Coins"
-
-msgid "Add ramps to toolpath"
-msgstr "Ajouter des rampes au parcours"
 
 msgid "Smooth"
 msgstr "Douce"
@@ -1939,20 +1735,11 @@ msgstr "Angle"
 msgid "Longest"
 msgstr "La plus longue"
 
-msgid "Add leads"
-msgstr "Ajouter des entrées"
-
-msgid "Straight Line"
-msgstr "Ligne droite"
-
 msgid "Circular"
 msgstr "Circulaire"
 
 msgid "Lead"
 msgstr "Entrée"
-
-msgid "Do lead out"
-msgstr "Faire une sortie"
 
 msgid "Overcut"
 msgstr "Dépassement"
@@ -1975,15 +1762,6 @@ msgstr "Grille"
 msgid "Shortest Path"
 msgstr "Chemin le plus court"
 
-msgid "Keep Current Start Points"
-msgstr "Garder les points de départ actuels"
-
-msgid "Optimize Start Points"
-msgstr "Optimiser les points de départ"
-
-msgid "Move Start Points to be closest to selected point on vector bounding box"
-msgstr "Départ au plus près du point choisi sur le cadre"
-
 msgid "Start point {}"
 msgstr "Point de départ {}"
 
@@ -1996,35 +1774,8 @@ msgstr "Seulement pour les coupes à l'extérieur d'une forme."
 msgid "The tool goes all the way into each outside corner, instead of rounding it. Shapes inside each other stay rounded."
 msgstr "L'outil va jusqu'au bout de chaque angle extérieur au lieu de l'arrondir. Les formes imbriquées restent arrondies."
 
-msgid "Preview Toolpaths"
-msgstr "Aperçu des parcours"
-
 msgid "Solid Material"
 msgstr "Matériau uni"
-
-msgid "Machined Area Color ...."
-msgstr "Couleur de la zone usinée ...."
-
-msgid "Material Color"
-msgstr "Couleur matériau"
-
-msgid "Global Fill Color"
-msgstr "Couleur commune"
-
-msgid "Toolpath Color"
-msgstr "Couleur parcours"
-
-msgid "Set All"
-msgstr "Appliquer à tous"
-
-msgid "Give every toolpath the global fill color"
-msgstr "Donner à tous les parcours la couleur commune"
-
-msgid "Animate preview"
-msgstr "Animer l'aperçu"
-
-msgid "Draw tool"
-msgstr "Dessiner l'outil"
 
 msgid "3D quality"
 msgstr "Qualité 3D"
@@ -2034,9 +1785,6 @@ msgstr ", aperçu complet {s:.1} s"
 
 msgid "Last picture {picture:.1} s{whole}"
 msgstr "Dernière image {picture:.1} s{whole}"
-
-msgid "Preview Selected Toolpath"
-msgstr "Aperçu du parcours sélectionné"
 
 msgid "Play"
 msgstr "Lecture"
@@ -2056,33 +1804,8 @@ msgstr "Revenir au début"
 msgid "Speed"
 msgstr "Vitesse"
 
-msgid "Preview All Sides"
-msgstr "Aperçu de toutes les faces"
-
-msgid "Preview All Toolpaths"
-msgstr "Aperçu de tous les parcours"
-
-msgid "Preview Visible Toolpaths"
-msgstr "Aperçu des parcours visibles"
-
-msgid "Reset Preview"
-msgstr "Réinitialiser"
-
-msgid "Undo Last"
-msgstr "Annuler le dernier"
-
-msgid "Save Preview Image"
-msgstr "Enregistrer l'image"
-
 msgid "Picture"
 msgstr "Image"
-
-msgid ""
-"Double click on waste areas in 3D\n"
-"view to remove them."
-msgstr ""
-"Double-cliquez sur les chutes en\n"
-"vue 3D pour les retirer."
 
 msgid "Snap to grid"
 msgstr "Accrocher à la grille"
@@ -2151,15 +1874,6 @@ msgid "Check every machine file in a simulator or above the material before cutt
 msgstr "Vérifiez chaque fichier machine dans un simulateur ou au-dessus du matériau avant d'usiner."
 
 #. The panels.
-msgid "Tool:"
-msgstr "Outil :"
-
-msgid "Select ..."
-msgstr "Choisir ..."
-
-msgid "Edit ..."
-msgstr "Modifier ..."
-
 msgid "Shapes"
 msgstr "Formes"
 
@@ -2252,30 +1966,6 @@ msgstr "Esquisse"
 
 msgid "Smart dimension"
 msgstr "Cote intelligente"
-
-msgid "Coincident rule"
-msgstr "Règle de coïncidence"
-
-msgid "Horizontal rule"
-msgstr "Règle horizontale"
-
-msgid "Vertical rule"
-msgstr "Règle verticale"
-
-msgid "Parallel rule"
-msgstr "Règle de parallélisme"
-
-msgid "Perpendicular rule"
-msgstr "Règle de perpendicularité"
-
-msgid "Equal rule"
-msgstr "Règle d'égalité"
-
-msgid "Tangent rule"
-msgstr "Règle de tangence"
-
-msgid "Concentric rule"
-msgstr "Règle de concentricité"
 
 msgid "Normal / construction"
 msgstr "Normal / construction"
@@ -2538,15 +2228,6 @@ msgstr "Calque 1"
 msgid "Move Selection to Active Layer"
 msgstr "Mettre la sélection sur le calque actif"
 
-msgid "Create Curve"
-msgstr "Créer une courbe"
-
-msgid "Create Line / Polyline"
-msgstr "Créer une ligne / polyligne"
-
-msgid "Next Point"
-msgstr "Point suivant"
-
 msgid "Finish"
 msgstr "Terminer"
 
@@ -2571,12 +2252,6 @@ msgstr "Dimensionner"
 msgid "Alignment Tools"
 msgstr "Outils d'alignement"
 
-msgid "Array Copy"
-msgstr "Copie en réseau"
-
-msgid "Circular Copy"
-msgstr "Copie circulaire"
-
 msgid "Copy Along Vectors"
 msgstr "Copier le long des tracés"
 
@@ -2588,9 +2263,6 @@ msgstr "Créer des congés"
 
 msgid "Interactive Vector Trim"
 msgstr "Ajustage interactif des tracés"
-
-msgid "Vector Validator"
-msgstr "Validation des tracés"
 
 msgid "Nest Parts"
 msgstr "Imbriquer les pièces"
@@ -2610,35 +2282,11 @@ msgstr "Déformer l'objet"
 msgid "Anchor"
 msgstr "Point d'ancrage"
 
-msgid "Type of Move"
-msgstr "Type de déplacement"
-
-msgid "Absolute"
-msgstr "Absolu"
-
-msgid "Relative"
-msgstr "Relatif"
-
-msgid "X Position"
-msgstr "Position X"
-
-msgid "Y Position"
-msgstr "Position Y"
-
-msgid "Width (X)"
-msgstr "Largeur (X)"
-
-msgid "Link XY"
-msgstr "Garder les proportions"
-
 msgid "Each shape on its own"
 msgstr "Chaque forme séparément"
 
 msgid "Height"
 msgstr "Hauteur"
-
-msgid "Pivot Point"
-msgstr "Point de pivot"
 
 msgid "Pivot"
 msgstr "Pivot"
@@ -2658,21 +2306,6 @@ msgstr "Droite"
 msgid "Bottom"
 msgstr "Bas"
 
-msgid "Flip Horizontal"
-msgstr "Retourner horizontalement"
-
-msgid "Flip Vertical"
-msgstr "Retourner verticalement"
-
-msgid "Flip about job center"
-msgstr "Retourner autour du centre du projet"
-
-msgid "Create a mirrored copy"
-msgstr "Créer une copie miroir"
-
-msgid "Align to Material"
-msgstr "Aligner sur le matériau"
-
 msgid "Center X"
 msgstr "Centrer X"
 
@@ -2681,12 +2314,6 @@ msgstr "Centre"
 
 msgid "Center Y"
 msgstr "Centrer Y"
-
-msgid "Align to Selection"
-msgstr "Aligner sur la sélection"
-
-msgid "Aligns selected objects to the LAST item in the selection."
-msgstr "Aligne les objets sélectionnés sur le DERNIER élément de la sélection."
 
 msgid "Both"
 msgstr "Les deux"
@@ -2697,17 +2324,11 @@ msgstr "Bord intérieur"
 msgid "Outside Edge"
 msgstr "Bord extérieur"
 
-msgid "Space Selection"
-msgstr "Répartir la sélection"
-
 msgid "Across"
 msgstr "En largeur"
 
 msgid "Up and Down"
 msgstr "En hauteur"
-
-msgid "Distance:"
-msgstr "Distance :"
 
 msgid "Outward"
 msgstr "Vers l'extérieur"
@@ -2715,29 +2336,17 @@ msgstr "Vers l'extérieur"
 msgid "Inward"
 msgstr "Vers l'intérieur"
 
-msgid "Selected Objects Size"
-msgstr "Taille des objets sélectionnés"
-
 msgid "Rows (Y)"
 msgstr "Rangées (Y)"
 
 msgid "Columns"
 msgstr "Colonnes"
 
-msgid "Spacing ..."
-msgstr "Espacement ..."
-
 msgid "Gap"
 msgstr "Écart"
 
-msgid "Row/Column Displacement ..."
-msgstr "Décalage des rangées/colonnes ..."
-
 msgid "Group Copies"
 msgstr "Grouper les copies"
-
-msgid "Rotation Center"
-msgstr "Centre de rotation"
 
 msgid "Rotate Copies"
 msgstr "Pivoter les copies"
@@ -2745,26 +2354,14 @@ msgstr "Pivoter les copies"
 msgid "Number of items"
 msgstr "Nombre d'éléments"
 
-msgid "Angle ..."
-msgstr "Angle ..."
-
 msgid "Total Angle"
 msgstr "Angle total"
 
 msgid "Step Angle"
 msgstr "Angle entre copies"
 
-msgid "Copy object"
-msgstr "Copier l'objet"
-
 msgid "Select the object to copy, then one vector to copy it along."
 msgstr "Sélectionnez l'objet à copier, puis un tracé le long duquel le copier."
-
-msgid "Copy Circles"
-msgstr "Copier des cercles"
-
-msgid "Specify ..."
-msgstr "Préciser ..."
 
 msgid "Distance between copies"
 msgstr "Distance entre les copies"
@@ -2775,50 +2372,17 @@ msgstr "Forcer un espacement régulier"
 msgid "Number of copies"
 msgstr "Nombre de copies"
 
-msgid "Align objects to curve"
-msgstr "Aligner les objets sur la courbe"
-
 msgid "Create copies on new layer"
 msgstr "Créer les copies sur un nouveau calque"
 
 msgid "Join"
 msgstr "Joindre"
 
-msgid "Selected vectors:"
-msgstr "Tracés sélectionnés :"
-
-msgid "Closed: {}"
-msgstr "Fermés : {}"
-
-msgid "Open: {}"
-msgstr "Ouverts : {}"
-
-msgid "Tolerance:"
-msgstr "Tolérance :"
-
-msgid "Vectors after"
-msgstr "Tracés obtenus"
-
-msgid "Fillet / Tool"
-msgstr "Rayon (congé / outil)"
-
 msgid "Click on an angled corner to change it into a circular fillet. Undo removes a fillet."
 msgstr "Cliquez sur un angle pour le changer en congé arrondi. Annuler retire un congé."
 
-msgid "Fillet Type"
-msgstr "Type de congé"
-
-msgid "Normal fillet"
-msgstr "Congé normal"
-
-msgid "'Dog-Bone' Fillet"
-msgstr "Congé « os de chien »"
-
 msgid "Clears inside corners so slotted pieces fit together."
 msgstr "Dégage les angles intérieurs pour que les pièces à emboîter s'assemblent."
-
-msgid "'T-Bone' Fillet"
-msgstr "Congé « en T »"
 
 msgid "The same clearance, for when the slot is the same size as the tool. It goes along the side you click nearer to: click a little on one side of the corner or the other."
 msgstr "Le même dégagement, quand la rainure a la largeur de l'outil. Il part le long du côté le plus proche du clic : cliquez un peu d'un côté du coin ou de l'autre."
@@ -2829,17 +2393,8 @@ msgstr "Pour ajuster des tracés qui se croisent, cliquez sur les tronçons à s
 msgid "To delete closed non-overlapping vectors hold down the Shift key when clicking."
 msgstr "Pour supprimer des tracés fermés qui ne se croisent pas, maintenez Maj en cliquant."
 
-msgid "Rejoin trimmed sections automatically when form is closed."
-msgstr "Rejoindre automatiquement les tronçons à la fermeture du formulaire."
-
 msgid "Rules stay on the edges they were on. A dimension on a shortened line takes its new length, and rules on a removed part are removed."
 msgstr "Les règles restent sur leurs bords. Une cote sur une ligne raccourcie prend sa nouvelle longueur, et les règles d'une partie retirée sont retirées."
-
-msgid "If there is no selection, all visible vectors on visible layers will be validated."
-msgstr "Sans sélection, tous les tracés visibles des calques visibles sont validés."
-
-msgid "The following issues will be marked:"
-msgstr "Les problèmes suivants seront signalés :"
 
 msgid "Zero-length"
 msgstr "Longueur nulle"
@@ -2850,32 +2405,8 @@ msgstr "Chevauchements"
 msgid "Intersections"
 msgstr "Intersections"
 
-msgid "Search All"
-msgstr "Tout chercher"
-
-msgid "Fix Zero-length Spans"
-msgstr "Corriger les longueurs nulles"
-
-msgid "Length Dimension"
-msgstr "Cote de longueur"
-
-msgid "Vertical Dimension"
-msgstr "Cote verticale"
-
-msgid "Horizontal Dimension"
-msgstr "Cote horizontale"
-
 msgid "Text"
 msgstr "Texte"
-
-msgid "Decimal"
-msgstr "Décimales"
-
-msgid "Offset:"
-msgstr "Décalage :"
-
-msgid "Custom Text:"
-msgstr "Texte libre :"
 
 msgid "Drag on the sheet from the first point to the second."
 msgstr "Glissez sur la feuille du premier point au second."
@@ -2889,9 +2420,6 @@ msgstr "Une cote choisie sur la feuille montre des poignées : glissez ses bouts
 msgid "Nest"
 msgstr "Imbriquer"
 
-msgid "Tool and Clearance Settings"
-msgstr "Réglages de l'outil et du dégagement"
-
 msgid "Tool Dia. (D)"
 msgstr "Diam. outil (D)"
 
@@ -2901,23 +2429,14 @@ msgstr "Entre pièces"
 msgid "Border Gap"
 msgstr "Marge au bord"
 
-msgid "Sheet Options"
-msgstr "Options de la feuille"
-
 msgid "Nest from"
 msgstr "Imbriquer depuis"
-
-msgid "Nest Direction"
-msgstr "Sens d'imbrication"
 
 msgid "Along X"
 msgstr "Selon X"
 
 msgid "Along Y"
 msgstr "Selon Y"
-
-msgid "Parts are packed in rows by their outer box."
-msgstr "Les pièces sont rangées en lignes selon leur cadre extérieur."
 
 msgid "Create Envelope"
 msgstr "Créer une enveloppe"
@@ -2966,9 +2485,6 @@ msgstr "Distance de décalage"
 
 msgid "A positive offset sits above the curve, a negative one below."
 msgstr "Un décalage positif se place au-dessus de la courbe, un négatif en dessous."
-
-msgid "Text Alignment"
-msgstr "Alignement du texte"
 
 msgid "Middle"
 msgstr "Milieu"
@@ -3090,47 +2606,11 @@ msgstr "Recalculer tous les parcours"
 msgid "Save toolpaths"
 msgstr "Enregistrer les parcours"
 
-msgid "Material Setup"
-msgstr "Configuration du matériau"
-
 msgid "XY datum"
 msgstr "Origine XY"
 
-msgid "Z-Zero"
-msgstr "Zéro Z"
-
-msgid "Model Position in Material"
-msgstr "Position du modèle dans le matériau"
-
-msgid "Gap Above Model"
-msgstr "Écart au-dessus du modèle"
-
-msgid "Gap Below Model"
-msgstr "Écart sous le modèle"
-
 msgid "Model Thickness  {high:.3} {unit}"
 msgstr "Épaisseur du modèle  {high:.3} {unit}"
-
-msgid "Rapid Z Gaps above Material"
-msgstr "Hauteurs rapides au-dessus du matériau"
-
-msgid "Clearance (Z1)"
-msgstr "Hauteur de dégagement (Z1)"
-
-msgid "Plunge (Z2)"
-msgstr "Hauteur d'approche (Z2)"
-
-msgid "Home / Start Position"
-msgstr "Position d'origine / de départ"
-
-msgid "Z Gap above Material"
-msgstr "Écart Z au-dessus du matériau"
-
-msgid "Save Toolpaths"
-msgstr "Enregistrer les parcours"
-
-msgid "Output all visible toolpaths to one file"
-msgstr "Écrire tous les parcours visibles dans un seul fichier"
 
 msgid "Write curves as arcs (G2 / G3)"
 msgstr "Écrire les courbes en arcs (G2 / G3)"
@@ -3138,26 +2618,14 @@ msgstr "Écrire les courbes en arcs (G2 / G3)"
 msgid "Smaller files and smoother curves. Try it in the air on your machine first."
 msgstr "Fichiers plus petits et courbes plus lisses. Essayez d'abord à vide sur votre machine."
 
-msgid "Toolpaths to be saved ..."
-msgstr "Parcours à enregistrer ..."
-
 msgid "No Toolpaths"
 msgstr "Aucun parcours"
-
-msgid "Post Processor"
-msgstr "Post-processeur"
 
 msgid "Laid out like your own PlanetCNC file, in millimetres."
 msgstr "Mis en page comme votre propre fichier PlanetCNC, en millimètres."
 
-msgid "Load .pp Files ..."
-msgstr "Fichiers .pp ..."
-
 msgid "Post processor"
 msgstr "Post-processeur"
-
-msgid "Load a Folder ..."
-msgstr "Dossier ..."
 
 msgid "the job's unit ({})"
 msgstr "l'unité du projet ({})"
@@ -3173,12 +2641,6 @@ msgstr "Les courbes sont écrites en arcs (G2 / G3)."
 
 msgid "This file doesn't say how to write arcs, so curves stay short straight lines."
 msgstr "Ce fichier n'indique pas comment écrire les arcs : les courbes restent en petites lignes droites."
-
-msgid "Remove This One"
-msgstr "Retirer celui-ci"
-
-msgid "Save Toolpath(s) ..."
-msgstr "Enregistrer le(s) parcours ..."
 
 msgid "That folder has no .pp files."
 msgstr "Ce dossier ne contient aucun fichier .pp."
@@ -3202,26 +2664,8 @@ msgstr "Fichier machine"
 msgid "Saved toolpaths to {}"
 msgstr "Parcours enregistrés dans {}"
 
-msgid "Use Vector Selection Order"
-msgstr "Utiliser l'ordre de sélection des tracés"
-
 msgid "Calculate"
 msgstr "Calculer"
-
-msgid "Cutting Depths"
-msgstr "Profondeurs de coupe"
-
-msgid "Start Depth (D)"
-msgstr "Profondeur de départ (D)"
-
-msgid "Cut Depth (C)"
-msgstr "Profondeur de coupe (C)"
-
-msgid "Show advanced toolpath options"
-msgstr "Afficher les options avancées"
-
-msgid "Flat Depth (F)"
-msgstr "Profondeur du fond plat (F)"
 
 msgid "None"
 msgstr "Aucun"
@@ -3238,29 +2682,14 @@ msgstr "Sélectionnez d'abord les formes fermées."
 msgid "Start Depth"
 msgstr "Prof. de départ"
 
-msgid "Flute Depth (F)"
-msgstr "Prof. de cannelure (F)"
-
 msgid "Chamfer"
 msgstr "Chanfrein"
-
-msgid "Chamfer Width (W)"
-msgstr "Largeur du chanfrein (W)"
 
 msgid "Cut depth: {} {unit}"
 msgstr "Profondeur de coupe : {} {unit}"
 
 msgid "The tip of the V-bit follows the line."
 msgstr "La pointe de la fraise en V suit la ligne."
-
-msgid "Passes:"
-msgstr "Passes :"
-
-msgid "Auto"
-msgstr "Auto"
-
-msgid "Edit Passes ..."
-msgstr "Modifier ..."
 
 msgid "Pass depth"
 msgstr "Profondeur de passe"
@@ -3274,71 +2703,23 @@ msgstr "Broche"
 msgid "Depth / Pressure"
 msgstr "Profondeur / pression"
 
-msgid "Not using area clear tool"
-msgstr "Sans outil d'évidement"
-
-msgid "Use Larger Area Clearance Tool"
-msgstr "Utiliser un outil de dégagement plus gros"
-
-msgid "Clear Pocket ..."
-msgstr "Vider la poche ..."
-
 msgid "Raster"
 msgstr "Balayage"
 
 msgid "Cut Direction"
 msgstr "Sens de coupe"
 
-msgid "Raster Allowance"
-msgstr "Surépaisseur de balayage"
-
 msgid "Second raster at 90°"
 msgstr "Second balayage à 90°"
 
-msgid "Pocket Allowance"
-msgstr "Surépaisseur de poche"
-
-msgid "Ramp Plunge Moves"
-msgstr "Plongées en rampe"
-
-msgid "Use Flat Area Clearance Tool"
-msgstr "Utiliser un outil pour les zones plates"
-
-msgid "Flat Area Clearance ..."
-msgstr "Dégagement des zones plates ..."
-
-msgid "Raster Angle"
-msgstr "Angle de balayage"
-
-msgid "Safe"
-msgstr "Sécurité"
-
-msgid "Home"
-msgstr "Origine"
-
-msgid "Project toolpath onto 3D model"
-msgstr "Projeter le parcours sur le modèle 3D"
-
 msgid "Create a 3D shape first"
 msgstr "Créez d'abord une forme 3D"
-
-msgid "Vector Selection:"
-msgstr "Tracés :"
-
-msgid "{} selected"
-msgstr "{} choisi(s)"
-
-msgid "Selector ..."
-msgstr "Choisir ..."
 
 msgid "Selects shapes by kind, size and layer"
 msgstr "Sélectionne les formes par type, taille et calque"
 
 msgid "Selected vectors: {}"
 msgstr "Tracés sélectionnés : {}"
-
-msgid "Name:"
-msgstr "Nom :"
 
 msgid "Tool List"
 msgstr "Liste d'outils"
@@ -3382,35 +2763,17 @@ msgstr "{} n'est pas une liste d'outils."
 msgid "Export ..."
 msgstr "Exporter ..."
 
-msgid "Tool Info"
-msgstr "Informations sur l'outil"
-
 msgid "Name"
 msgstr "Nom"
-
-msgid "Tool Type"
-msgstr "Type d'outil"
 
 msgid "Notes"
 msgstr "Notes"
 
-msgid "Geometry"
-msgstr "Géométrie"
-
-msgid "Diameter (D)"
-msgstr "Diamètre (D)"
-
 msgid "Included Angle"
 msgstr "Angle au sommet"
 
-msgid "Cutting Parameters"
-msgstr "Paramètres de coupe"
-
 msgid "Pass Depth"
 msgstr "Profondeur de passe"
-
-msgid "Feeds and Speeds"
-msgstr "Avances et vitesses"
 
 msgid "Spindle Speed"
 msgstr "Vitesse de broche"
@@ -3439,30 +2802,6 @@ msgstr "Première"
 msgid "No Profile Pass"
 msgstr "Sans passe de profil"
 
-msgid "Use Peck Drilling"
-msgstr "Perçage par débourrage"
-
-msgid "Retract above the cutting start depth"
-msgstr "Remonter au-dessus de la profondeur de départ"
-
-msgid "Retract above the height of the previous pass"
-msgstr "Remonter au-dessus de la passe précédente"
-
-msgid "Retract Gap"
-msgstr "Écart de remontée"
-
-msgid "Peck Depth (P)   {} {unit}"
-msgstr "Profondeur de débourrage (P)   {} {unit}"
-
-msgid "Peck depth is the tool's Pass Depth."
-msgstr "La profondeur de débourrage est la profondeur de passe de l'outil."
-
-msgid "Dwell at the bottom of each drill pass"
-msgstr "Temporiser au fond de chaque passe de perçage"
-
-msgid "Dwell Time"
-msgstr "Temporisation"
-
 msgid "Outline"
 msgstr "Contour"
 
@@ -3474,18 +2813,6 @@ msgstr "Hachures"
 
 msgid "Cross Hatch"
 msgstr "Hachures croisées"
-
-msgid "Flute Type"
-msgstr "Type de cannelure"
-
-msgid "Ramp at both ends"
-msgstr "Rampe aux deux bouts"
-
-msgid "Ramp at the start only"
-msgstr "Rampe au début seulement"
-
-msgid "Ramp at the end only"
-msgstr "Rampe à la fin seulement"
 
 msgid "Ramp length"
 msgstr "Longueur de rampe"
@@ -3969,9 +3296,6 @@ msgstr "Mesurer"
 msgid "Stop this relation"
 msgstr "Arrêter cette relation"
 
-msgid "Rules in this drawing: {}"
-msgstr "Règles de ce dessin : {}"
-
 msgid "Show the rules on the sheet"
 msgstr "Afficher les règles sur la feuille"
 
@@ -4056,36 +3380,6 @@ msgstr "Maximale"
 
 msgid "8 million points"
 msgstr "8 millions de points"
-
-msgid "Draw Circle"
-msgstr "Dessiner un cercle"
-
-msgid "Draw Ellipse"
-msgstr "Dessiner une ellipse"
-
-msgid "Draw Rectangle"
-msgstr "Dessiner un rectangle"
-
-msgid "Draw Polygon"
-msgstr "Dessiner un polygone"
-
-msgid "Draw Star"
-msgstr "Dessiner une étoile"
-
-msgid "Draw Lines"
-msgstr "Dessiner des lignes"
-
-msgid "Draw Arc"
-msgstr "Dessiner un arc"
-
-msgid "Draw Curve"
-msgstr "Dessiner une courbe"
-
-msgid "Draw Spiral"
-msgstr "Dessiner une spirale"
-
-msgid "Draw Text"
-msgstr "Écrire un texte"
 
 msgid "Light"
 msgstr "Légère"
@@ -4514,14 +3808,8 @@ msgstr "Le sombre est en haut (lithophanie)"
 msgid "Smoothing"
 msgstr "Lissage"
 
-msgid "Combine"
-msgstr "Combiner"
-
 msgid "Merge"
 msgstr "Fusionner"
-
-msgid "Low"
-msgstr "Bas"
 
 msgid "The model is read from straight above: what is hidden underneath is filled in."
 msgstr "Le modèle est lu depuis le dessus : ce qui est caché en dessous est rempli."
@@ -4539,41 +3827,8 @@ msgid "This usually comes from the graphics card's driver. Updating it from the 
 msgstr "Cela vient souvent du pilote de la carte graphique. Le mettre à jour depuis le site du fabricant règle souvent le problème."
 
 #. Toolpath kinds.
-msgid "2D Profile Toolpath"
-msgstr "Parcours de profil 2D"
-
-msgid "Pocket Toolpath"
-msgstr "Parcours de poche"
-
-msgid "Drilling Toolpath"
-msgstr "Parcours de perçage"
-
 msgid "Quick Engrave"
 msgstr "Gravure rapide"
-
-msgid "V-Carve / Engraving Toolpath"
-msgstr "Parcours de gravure en V"
-
-msgid "Rough Machining Toolpath"
-msgstr "Parcours d'ébauche"
-
-msgid "Finish Machining Toolpath"
-msgstr "Parcours de finition"
-
-msgid "Prism Carving Toolpath"
-msgstr "Parcours de gravure prismatique"
-
-msgid "Texture Toolpath"
-msgstr "Parcours de texture"
-
-msgid "Moulding Toolpath"
-msgstr "Parcours de moulure"
-
-msgid "Fluting Toolpath"
-msgstr "Parcours de cannelure"
-
-msgid "Chamfer Toolpath"
-msgstr "Parcours de chanfrein"
 
 msgid "V-Carve"
 msgstr "Gravure en V"
@@ -5206,17 +4461,8 @@ msgstr "{} copies faites."
 msgid "The selected shapes are copied in rows; each copy is worked out with its own values."
 msgstr "Les formes sélectionnées sont copiées en colonnes et en lignes ; chaque copie est calculée avec ses propres valeurs."
 
-msgid "Lines of copies"
-msgstr "Lignes"
-
-msgid "With data, one copy per line of data: as many lines as that takes."
+msgid "With data, one copy per line of data: as many rows as that takes."
 msgstr "Avec des données, une copie par ligne de données : autant de lignes qu'il en faut."
-
-msgid "Between columns"
-msgstr "Entre les colonnes"
-
-msgid "Between lines"
-msgstr "Entre les lignes"
 
 msgid "Variables at each copy"
 msgstr "Variables à chaque copie"
@@ -5256,9 +4502,6 @@ msgstr ""
 
 msgid "Import a CSV file..."
 msgstr "Importer un fichier CSV..."
-
-msgid "{} copies"
-msgstr "{} copies"
 
 msgid "Make the copies"
 msgstr "Faire les copies"
@@ -5767,9 +5010,6 @@ msgstr "Déposer"
 msgid "Undo Brush"
 msgstr "Pinceau d'annulation"
 
-msgid "Twiddle"
-msgstr "Tourner la vue"
-
 msgid "Strength"
 msgstr "Force"
 
@@ -5835,15 +5075,6 @@ msgstr "Dessus d'un travail double face"
 
 msgid "Bottom side of a two-sided job"
 msgstr "Dessous d'un travail double face"
-
-msgid "Flip Direction Between Sides"
-msgstr "Sens de retournement entre les faces"
-
-msgid "Horizontal (around Y)"
-msgstr "Horizontal (autour de Y)"
-
-msgid "Vertical (around X)"
-msgstr "Vertical (autour de X)"
 
 msgid "New from Template"
 msgstr "Nouveau depuis un modèle"
@@ -6483,9 +5714,6 @@ msgstr "Changer le sens de retournement"
 
 msgid "Toggle Top / Bottom Side"
 msgstr "Basculer dessus / dessous"
-
-msgid "Both sides' toolpaths, each cutting its own side of one block"
-msgstr "Les parcours des deux faces, chacun taillant sa face d'un même bloc"
 
 msgid "For two-sided jobs"
 msgstr "Pour les travaux double face"
@@ -9913,3 +9141,6 @@ msgstr "Obtenir de l'aide"
 
 msgid "Help > Send Feedback writes a message about a problem or an idea, with the details that help. Help > Details for Support gives a text to paste when someone asks what computer and version you have."
 msgstr "Aide > Envoyer un retour prépare un message sur un problème ou une idée, avec les détails utiles. Aide > Détails pour l'assistance donne un texte à coller quand on vous demande votre ordinateur et votre version."
+
+msgid "OK"
+msgstr "OK"

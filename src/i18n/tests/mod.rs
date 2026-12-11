@@ -3,6 +3,8 @@
 mod files;
 mod invented;
 mod reading;
+mod source;
+mod texts;
 
 use super::*;
 

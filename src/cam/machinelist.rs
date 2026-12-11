@@ -129,6 +129,13 @@ mod tests {
     use super::*;
 
     #[test]
+    fn every_model_without_a_maker_has_its_name_in_every_language() {
+        for m in MODELS.iter().filter(|m| m.maker.is_empty()) {
+            assert_eq!(crate::i18n::missing_in(m.model), [""; 0], "{}", m.model);
+        }
+    }
+
+    #[test]
     fn every_model_writes_with_a_post_processor_burin_has() {
         for m in MODELS {
             let known = crate::cam::toolpath::POSTS.iter().any(|p| p.0 == m.post)
