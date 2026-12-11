@@ -1,6 +1,7 @@
 //! The right panel and its list of toolpaths: rows, sheet headers and the board layers card.
 
 use crate::model3d::layers::{BoardLayers, Coat, LayerKind};
+use crate::project::{Doc, Toolpath};
 use crate::ui::icons::{self, Icon};
 use crate::ui::theme::{self, ACCENT, LINE, MUTED, PANEL, TEXT};
 use crate::ui::toolpaths::allowance::{allowance_on, allowance_short};

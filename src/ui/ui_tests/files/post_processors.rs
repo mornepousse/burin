@@ -80,7 +80,7 @@ fn a_cnc_machine_picks_the_post_checks_the_job_and_times_it() {
     assert!(slow > fast, "{slow} > {fast}");
     // A machine too small for the material says so, here and in the checks.
     let width = h.state().doc.job.width;
-    let mm = if h.state().doc.job.units == crate::ui::app::Units::Mm { 1.0 } else { 25.4 };
+    let mm = if h.state().doc.job.units == crate::project::Units::Mm { 1.0 } else { 25.4 };
     h.state_mut().machines.list[0].travel[0] = width * mm / 2.0;
     h.run();
     h.get_by_label_contains("past the machine's");
@@ -167,7 +167,7 @@ fn post_processors_that_come_with_burin_are_in_the_list() {
     // Its file: LinuxCNC's own extension, in the job's unit.
     assert_eq!(h.state().post_extension(linuxcnc), "ngc");
     let text = h.state().gcode_text(None).unwrap();
-    let code = if h.state().doc.job.units == crate::ui::app::Units::Mm { "G21" } else { "G20" };
+    let code = if h.state().doc.job.units == crate::project::Units::Mm { "G21" } else { "G20" };
     assert!(text.contains(code) && text.contains("M30"), "{text}");
     // A machine can take it too.
     h.state_mut().right = RightMode::Machines;

@@ -23,7 +23,7 @@ impl App {
         }
         let k = wanted / top;
         self.checkpoint();
-        let crate::ui::app::Doc { components, levels, .. } = &mut self.doc;
+        let crate::project::Doc { components, levels, .. } = &mut self.doc;
         for c in components.iter_mut().filter(|c| crate::model3d::levels::is_shown(c, levels)) {
             c.height *= k;
             c.base *= k;

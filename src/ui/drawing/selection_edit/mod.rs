@@ -1,6 +1,7 @@
 //! Choosing shapes and editing them: the selection, copy and paste, moving and aligning, groups and pieces, welding and subtracting, and adding a 3D component.
 
 use crate::geom::{self, Path, P};
+use crate::project::{Prim, Units, Vector};
 use crate::ui::app::*;
 use std::sync::Arc;
 

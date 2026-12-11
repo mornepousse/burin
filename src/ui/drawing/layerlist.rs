@@ -1,7 +1,8 @@
 //! The layers tab: the list of layers, drawn in order, and what can be done with one or several.
 
 use crate::i18n::tr;
-use crate::ui::app::{App, Layer, Vector};
+use crate::project::{Layer, Vector};
+use crate::ui::app::App;
 use crate::ui::icons::Icon;
 use crate::ui::menus::pictured_row;
 use crate::ui::panels::note;
@@ -329,7 +330,7 @@ fn layer_drop(ui: &Ui, row: &egui::Response, i: usize, wanted: &mut Option<Wante
 mod tests {
     use super::*;
     use crate::geom::{rect, Path};
-    use crate::ui::app::Prim;
+    use crate::project::Prim;
 
     /// Three layers, "Layer 1", "B" and "C", with a square on each of the first two.
     fn layered() -> App {
@@ -359,7 +360,7 @@ mod tests {
         let tool = crate::cam::toolpath::default_tools().remove(0);
         let mut op = crate::cam::toolpath::blank_op(crate::cam::toolpath::OpKind::Pocket, "Pocket".into(), tool, 1.0, Vec::new());
         op.selector = Some(crate::cam::toolpath::VectorFilter { layers: vec![1], ..Default::default() });
-        a.doc.toolpaths.push(crate::ui::app::Toolpath {
+        a.doc.toolpaths.push(crate::project::Toolpath {
             group: None,
             op,
             visible: true,

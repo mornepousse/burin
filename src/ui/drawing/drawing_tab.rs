@@ -1,8 +1,10 @@
 //! The left panel's drawing and modeling tabs: the sections of buttons that start shapes, edits, transforms and sketches.
 
 use crate::geom::BoolOp;
+use crate::project::constraints::RELATIONS;
+use crate::project::DrawKind;
 use crate::ui::app::*;
-use crate::ui::drawing::constraints::{relation_icon, RELATIONS};
+use crate::ui::drawing::constraints::relation_icon;
 use crate::ui::icons::Icon;
 use crate::ui::keys::Action;
 use crate::ui::panels::note;
@@ -151,7 +153,7 @@ impl App {
                 // Every rule in one menu, each with its picture and its name.
                 let rules = icon_button(ui, Icon::RCoincident, crate::i18n::tr("Rules"), true, false);
                 egui::Popup::menu(&rules).width(230.0).show(|ui| {
-                    for kind in RELATIONS.into_iter().chain([crate::ui::drawing::constraints::Kind::Angle]) {
+                    for kind in RELATIONS.into_iter().chain([crate::project::constraints::Kind::Angle]) {
                         if crate::ui::worded_button(ui, true, relation_icon(kind), kind.name()).clicked() {
                             self.start_sketch_tool(Some(kind), false);
                             ui.close();

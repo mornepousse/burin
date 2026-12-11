@@ -3,6 +3,7 @@
 use crate::export::{ai_text, eps_text, grey_picture, pdf_bytes, stl_bytes, svg_text, POINTS_PER_MM};
 use crate::geom::Path;
 use crate::i18n::tr;
+use crate::project::Units;
 use crate::ui::app::*;
 
 impl App {

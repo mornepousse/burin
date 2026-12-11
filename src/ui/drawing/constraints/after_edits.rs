@@ -1,12 +1,10 @@
 //! Keeping the rules on the same edges, points and circles when an edit renumbers, splits or trims a shape.
 
-use super::body::{body_of, node_usable, round_shape, Body};
-use super::constraint::Constraint;
-use super::kind::Kind;
 use super::measuring::geom_line_gap;
 use crate::geom::{self, P};
+use crate::project::constraints::{body_of, node_usable, round_shape, Body, Constraint, Kind};
+use crate::project::{Elem, Vector};
 use crate::ui::app::*;
-use crate::ui::drawing::types::Elem;
 
 /// Where a rule's element went after an edit.
 enum Found {

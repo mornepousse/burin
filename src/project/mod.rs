@@ -1,0 +1,40 @@
+//! The project: what a job is made of (its shapes, sheets, rules, toolpaths) and what can be worked
+//! out about it, with no window and nothing of the program running (`App`).
+
+pub mod constraints;
+pub mod dimension;
+mod doc;
+mod draw_form;
+mod elem;
+mod fillet_mark;
+mod guide;
+mod history;
+mod job;
+mod layer;
+pub mod pictures;
+mod prim;
+mod shape_formulas;
+mod toolpath;
+mod turned_box;
+mod units;
+mod vector;
+
+pub use doc::{Doc, Unreadable, FORMAT};
+pub use draw_form::{DrawForm, DrawKind};
+pub use elem::Elem;
+pub use fillet_mark::FilletMark;
+pub use guide::Guide;
+pub use history::{History, Step};
+pub use job::{Job, MATERIALS, RESOLUTIONS};
+pub use layer::Layer;
+pub use prim::Prim;
+pub use shape_formulas::ShapeFormulas;
+pub use toolpath::Toolpath;
+pub use turned_box::{shared_turn, spun, TurnedBox};
+pub use units::{Datum, Units};
+pub use vector::Vector;
+
+/// Whether a number saved in a project is left out of its file, being 0.
+fn is_zero(v: &u8) -> bool {
+    *v == 0
+}

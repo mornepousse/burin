@@ -1,8 +1,9 @@
 //! The screens of sheets, pieces and nesting.
 
 use crate::geom;
+use crate::project::Prim;
 use crate::ui::*;
-use app::{LeftForm, Prim};
+use app::LeftForm;
 
 pub(super) fn nestshape(app: &mut App) {
     app.new_file();
@@ -127,16 +128,16 @@ pub(super) fn sheets(app: &mut App) {
     app.new_file();
     app.left = LeftForm::None;
     // Two sheets: a circle on the first, a row of squares on the second, which shows.
-    let unit = if app.doc.job.units == app::Units::Mm { 25.4 } else { 1.0 };
+    let unit = if app.doc.job.units == crate::project::Units::Mm { 25.4 } else { 1.0 };
     let (c, r) = ([8.0 * unit, 6.0 * unit], 3.0 * unit);
     app.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
     app.add_sheet();
     // The second sheet is a narrower board of its own, its zero in its middle.
-    let k = if app.doc.job.units == app::Units::Mm { 25.4 } else { 1.0 };
+    let k = if app.doc.job.units == crate::project::Units::Mm { 25.4 } else { 1.0 };
     app.doc.job.width = 12.0 * k;
     app.doc.job.height = 9.0 * k;
     app.doc.job.thickness = 0.25 * k;
-    app.doc.job.datum = app::Datum::Centre;
+    app.doc.job.datum = crate::project::Datum::Centre;
     for i in 0..3 {
         app.doc.add_vector(vec![geom::Path::closed(geom::rect([(2.5 + 3.5 * i as f64) * k, 4.5 * k], 2.0 * k, 2.0 * k, 0.0))], Prim::Free);
     }

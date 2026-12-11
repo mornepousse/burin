@@ -3,6 +3,7 @@
 use super::Finding;
 use super::Level;
 use crate::cam::toolpath::{self};
+use crate::project::{Toolpath, Units};
 use crate::ui::app::*;
 use std::collections::HashMap;
 

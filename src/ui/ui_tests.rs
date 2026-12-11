@@ -3,7 +3,8 @@
 
 use crate::cam::toolpath::{self, blank_op, default_tools, Move, OpKind, Side};
 use crate::import::crv3d::tests::{material, sample_with_toolpath};
-use crate::ui::app::{App, Datum, Job, LeftForm, Prim, RightMode, Screen, Units, Xform};
+use crate::project::{Datum, Job, Prim, Units};
+use crate::ui::app::{App, LeftForm, RightMode, Screen, Xform};
 use crate::ui::side_panels::PanelSide;
 use egui::{vec2, Pos2};
 use egui_kittest::kittest::{NodeT, Queryable};
@@ -433,7 +434,7 @@ fn two_parts_in_two_toolpaths(h: &mut Harness<'static, App>) {
     let outer = path(vec![square(1.0, 1.0, 3.0, -0.5), square(6.0, 1.0, 3.0, -0.5)]);
     for (name, moves) in [("Holes", inner), ("Outlines", outer)] {
         let op = toolpath::blank_op(OpKind::Profile, name.into(), tool.clone(), 0.5, Vec::new());
-        h.state_mut().doc.toolpaths.push(crate::ui::app::Toolpath {
+        h.state_mut().doc.toolpaths.push(crate::project::Toolpath {
             group: None,
             op,
             visible: true,
@@ -454,7 +455,7 @@ fn merged_depths(h: &Harness<'static, App>) -> Vec<(f64, f64)> {
 }
 
 fn a_layer_and_a_toolpath(h: &mut Harness<'static, App>) -> usize {
-    h.state_mut().doc.layers.push(crate::ui::app::Layer::named("Outlines"));
+    h.state_mut().doc.layers.push(crate::project::Layer::named("Outlines"));
     let on = h.state().doc.layers.len() - 1;
     let id = h.state().doc.vectors[0].id;
     h.state_mut().doc.vectors[0].layer = on;
@@ -464,7 +465,7 @@ fn a_layer_and_a_toolpath(h: &mut Harness<'static, App>) -> usize {
     let doc = &h.state().doc;
     let (machine, job) = (doc.machine_on_job(), toolpath::JobSize::new(doc.job.width, doc.job.height, doc.job.thickness));
     let moves = toolpath::generate(&op, machine, &job, None).unwrap();
-    h.state_mut().doc.toolpaths.push(crate::ui::app::Toolpath {
+    h.state_mut().doc.toolpaths.push(crate::project::Toolpath {
         group: None,
         op,
         visible: true,
@@ -521,7 +522,7 @@ fn part_with_pocket_and_hole() -> App {
     a.doc.job.width = 100.0;
     a.doc.job.height = 100.0;
     a.doc.job.thickness = 10.0;
-    a.doc.job.units = crate::ui::app::Units::Mm;
+    a.doc.job.units = crate::project::Units::Mm;
     let square = crate::geom::Path::closed(crate::geom::rect([50.0, 50.0], 20.0, 20.0, 0.0));
     let id = a.doc.add_vector(vec![square.clone()], Prim::Free);
     a.doc.vectors.iter_mut().find(|v| v.id == id).unwrap().piece = Some(77);
@@ -538,7 +539,7 @@ fn part_with_pocket_and_hole() -> App {
     );
     let drill = blank_op(OpKind::Drill, "Trou".into(), tool, 10.0, vec![crate::geom::Path::closed(crate::geom::circle([55.0, 55.0], 1.0))]);
     for op in [cut, pocket, drill] {
-        a.doc.toolpaths.push(crate::ui::app::Toolpath {
+        a.doc.toolpaths.push(crate::project::Toolpath {
             group: None,
             op,
             visible: true,

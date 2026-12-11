@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::geom::{rect, Path};
-use crate::ui::drawing::types::Guide;
+use crate::project::{Doc, Guide, Prim, Units};
 
 fn app() -> App {
     let mut a = crate::ui::ui_tests::new_job();

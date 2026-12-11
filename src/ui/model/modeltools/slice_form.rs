@@ -108,16 +108,16 @@ impl App {
         let layer = match self.doc.layers.iter().position(|l| l.name == name) {
             Some(k) => k,
             None => {
-                self.doc.layers.push(crate::ui::app::Layer::named(name));
+                self.doc.layers.push(crate::project::Layer::named(name));
                 self.doc.layers.len() - 1
             }
         };
         let id = self.doc.new_id();
-        self.doc.vectors.push(crate::ui::app::Vector {
+        self.doc.vectors.push(crate::project::Vector {
             id,
             paths,
             layer,
-            prim: crate::ui::app::Prim::Free,
+            prim: crate::project::Prim::Free,
             construction: false,
             members: Vec::new(),
             dimension: None,

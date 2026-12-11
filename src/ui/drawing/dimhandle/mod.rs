@@ -2,19 +2,16 @@
 //! how far its line stands from them, and where its text is.
 
 use crate::geom::{self, P};
-use crate::ui::app::{App, LeftForm, Tool2, Vector, Xform};
+use crate::project::dimension::{dot, left_of, Mark, Span};
+use crate::project::Vector;
+use crate::ui::app::{App, LeftForm, Tool2, Xform};
 use crate::ui::drawing::types::Drag;
 use crate::ui::theme;
 use egui::{Color32, Painter, Pos2, Rect, Stroke, StrokeKind};
-use span::{dot, left_of};
 
-mod span;
-#[cfg(test)]
-mod tests;
 mod types;
 
-pub(in crate::ui::drawing) use span::Span;
-pub(crate) use types::{Grip, Mark, Pull};
+pub(crate) use types::{Grip, Pull};
 
 impl App {
     /// The dimension whose handles show: the only shape chosen.

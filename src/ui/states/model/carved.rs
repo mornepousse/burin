@@ -1,10 +1,11 @@
 //! The screens of cuts carved in the 3D preview: three cuts seen close and far, tabs, the sample
 //! project, and a job opened from its file.
 
+use crate::project::Prim;
 use crate::ui::states::samples::tab_demo;
 use crate::ui::*;
 use crate::{cam, geom};
-use app::{Prim, RightMode};
+use app::RightMode;
 
 pub(in crate::ui::states) fn sharp3d(app: &mut App) {
     three_cuts_carved(app);

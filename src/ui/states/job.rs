@@ -1,9 +1,10 @@
 //! The screens of job setup: material, zero, faces, no-go areas.
 
 use super::samples;
+use crate::project::{Datum, Prim};
 use crate::ui::*;
 use crate::{cam, geom};
-use app::{Datum, LeftForm, Prim, RightMode};
+use app::{LeftForm, RightMode};
 
 pub(super) fn origin(app: &mut App) {
     circle_with_centre_origin(app);
@@ -97,10 +98,10 @@ pub(super) fn material_changed(app: &mut App) {
 
 pub(super) fn plates(app: &mut App) {
     app.new_file();
-    app.doc.job.units = app::Units::Mm;
+    app.doc.job.units = crate::project::Units::Mm;
     (app.doc.job.width, app.doc.job.height, app.doc.job.thickness) = (400.0, 400.0, 3.0);
-    let frame = app.doc.add_vector(vec![geom::Path::closed(geom::rect([60.0, 50.0], 114.0, 98.0, 0.0))], app::Prim::Free);
-    let prim = app::Prim::Text { at: [20.0, 40.0], height: 20.0, text: "Name".into(), style: Default::default() };
+    let frame = app.doc.add_vector(vec![geom::Path::closed(geom::rect([60.0, 50.0], 114.0, 98.0, 0.0))], crate::project::Prim::Free);
+    let prim = crate::project::Prim::Text { at: [20.0, 40.0], height: 20.0, text: "Name".into(), style: Default::default() };
     let text = app.doc.add_vector(prim.paths(), prim);
     app.selected = vec![frame, text];
     app.open_plates();

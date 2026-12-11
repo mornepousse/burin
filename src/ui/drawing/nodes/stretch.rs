@@ -1,5 +1,6 @@
 //! A stretch of a shape between two nodes, pulled sideways with the pointer.
 
+use crate::project::Prim;
 use crate::ui::app::*;
 
 /// How near the pointer must be to a stretch of line to take hold of it, in pixels on screen.

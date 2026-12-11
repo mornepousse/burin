@@ -1,11 +1,9 @@
 //! Clicks on the sheet while the sketch form is open: which element is under the pointer, and what the click does.
 
-use super::body::{arc_fit, body_of, Body};
-use super::kind::Kind;
-use crate::geom::as_circle;
-use crate::geom::{self, P};
+use crate::geom::{self, as_circle, P};
+use crate::project::constraints::{arc_fit, body_of, Body, Kind, Want};
+use crate::project::{Elem, Vector};
 use crate::ui::app::*;
-use crate::ui::drawing::types::{Elem, Want};
 
 /// Which kinds of element a click may take.
 struct Wanted {

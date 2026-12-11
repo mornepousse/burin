@@ -1,6 +1,8 @@
 //! The guide lines on the drawing: drawing them, finding one under the pointer, and dragging it.
 
 use super::SnapKind;
+use crate::geom::P;
+use crate::project::Guide;
 use crate::ui::app::*;
 use crate::ui::drawing::types::Drag;
 use egui::{pos2, Color32, Painter, Rect, Stroke};
@@ -32,7 +34,7 @@ impl App {
                 continue;
             }
             if !g.is_straight() {
-                if let Some(ends) = g.ends_in(rect, |p| self.to_screen(p)) {
+                if let Some(ends) = guide_ends(g, rect, |p| self.to_screen(p)) {
                     painter.extend(crate::ui::drawing::canvas::dashed_within(&ends, stroke, 8.0, 4.0, painter.clip_rect()));
                     // The point it turns about.
                     painter.circle_stroke(self.to_screen(g.point()), 3.0, stroke);
@@ -103,4 +105,21 @@ impl App {
             }
         }
     }
+}
+
+/// Where a guide crosses `rect` (a screen rectangle), given how the world maps to the screen.
+fn guide_ends(guide: &Guide, rect: Rect, to_screen: impl Fn(P) -> egui::Pos2) -> Option<[egui::Pos2; 2]> {
+    let o = to_screen(guide.point());
+    let far = to_screen({
+        let (p, d) = (guide.point(), guide.dir());
+        [p[0] + d[0], p[1] + d[1]]
+    });
+    let d = far - o;
+    if d.length() < 1e-9 {
+        return None;
+    }
+    let d = d / d.length();
+    let reach = rect.width() + rect.height() + (o - rect.center()).length();
+    let (a, b) = (o - d * reach, o + d * reach);
+    Some([a, b])
 }

@@ -30,7 +30,7 @@ fn the_interface_can_be_used_in_french() {
     let id = h
         .state_mut()
         .doc
-        .add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 2.0, 2.0, 0.0))], crate::ui::app::Prim::Free);
+        .add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 2.0, 2.0, 0.0))], crate::project::Prim::Free);
     h.state_mut().selected = vec![id];
     h.run();
     h.get_by_label("Modifier les formes");

@@ -3,41 +3,30 @@
 //! Each rule nudges the points it involves towards being satisfied, and the rules are repeated
 //! until all of them hold. Points being dragged, and points fixed in place, don't move.
 
+use crate::project::constraints::{definition, fingerprint, holds, solve, Constraint, Pins};
+use crate::project::Elem;
 use crate::ui::app::*;
-use crate::ui::drawing::types::{Drag, Elem};
-use solver::{definition, fingerprint, holds, solve, Pins};
+use crate::ui::drawing::types::Drag;
 
 mod adding;
 mod after_edits;
-mod body;
-mod constraint;
 mod dim_edit;
 mod dim_parts;
 mod dragging;
 mod form;
-mod kind;
 mod measuring;
 mod painting;
 mod picking;
+mod relation_icon;
 mod rules_state;
 mod rules_window;
-mod solver;
-mod vars;
-mod write_back;
 
 #[cfg(test)]
 mod tests;
 
-pub(super) use body::round_shape;
-pub use constraint::Constraint;
 pub(crate) use dim_edit::DimEdit;
-pub use kind::Kind;
-pub(super) use kind::{relation_icon, RELATIONS};
+pub(super) use relation_icon::relation_icon;
 pub(crate) use rules_state::RulesState;
-
-// The tests ask for this one by its old path.
-#[cfg(test)]
-use body::arc_fit;
 
 impl App {
     fn current_pins(&self) -> Pins {

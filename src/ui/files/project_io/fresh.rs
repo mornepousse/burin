@@ -3,6 +3,7 @@
 use crate::cam::toolpath::{self, OpKind};
 use crate::geom::{self, Path};
 use crate::model3d::relief::{Combine, Profile};
+use crate::project::{Doc, Prim, Units};
 use crate::ui::app::*;
 use std::sync::Arc;
 

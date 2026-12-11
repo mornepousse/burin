@@ -14,7 +14,6 @@ use crate::ui::app::App;
 use crate::ui::dialog;
 
 mod docvars_file;
-mod shape_formulas;
 #[cfg(test)]
 mod tests;
 
@@ -36,7 +35,7 @@ impl App {
             width: job.width,
             height: job.height,
             thickness: job.thickness,
-            metric: job.units == crate::ui::app::Units::Mm,
+            metric: job.units == crate::project::Units::Mm,
         }
     }
 
@@ -90,7 +89,7 @@ impl App {
             self.do_undo();
             return Err(why);
         }
-        if self.doc.constraints.iter().any(|c| c.kind != crate::ui::drawing::constraints::Kind::Keep) {
+        if self.doc.constraints.iter().any(|c| c.kind != crate::project::constraints::Kind::Keep) {
             self.maintain_constraints();
         }
         // The shapes whose lines changed, by a sum of their own or by a rule.

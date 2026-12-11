@@ -194,14 +194,14 @@ fn space_opens_the_last_drawing_form_again() {
     h.key_press(egui::Key::Space);
     h.run();
     assert!(matches!(h.state().left, LeftForm::None), "nothing drawn yet: nothing to open");
-    h.state_mut().start_draw(crate::ui::app::DrawKind::Star);
+    h.state_mut().start_draw(crate::project::DrawKind::Star);
     h.run();
     h.key_press(egui::Key::Escape);
     h.run();
     assert!(matches!(h.state().left, LeftForm::None));
     h.key_press(egui::Key::Space);
     h.run();
-    assert!(matches!(&h.state().left, LeftForm::Draw(f) if f.kind == crate::ui::app::DrawKind::Star));
+    assert!(matches!(&h.state().left, LeftForm::Draw(f) if f.kind == crate::project::DrawKind::Star));
 }
 
 /// `=` turns the Multi-Sided View on and off, only in a two-sided job, and Preview All Sides
@@ -227,7 +227,7 @@ fn equals_toggles_the_multi_sided_view() {
         Vec::new(),
     );
     op.tool.dia = 0.5;
-    h.state_mut().doc.toolpaths.push(crate::ui::app::Toolpath {
+    h.state_mut().doc.toolpaths.push(crate::project::Toolpath {
         group: None,
         op,
         visible: true,

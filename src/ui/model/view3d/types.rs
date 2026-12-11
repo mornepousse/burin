@@ -12,7 +12,7 @@ use std::sync::Arc;
 /// was left out for the lightest pictures.
 pub(super) type BakedFor = (u64, [f64; 3], bool, u32, bool, bool, Option<[u32; 3]>);
 
-pub(super) type WoodFor = (Option<usize>, [f64; 3], crate::ui::model::boardpicture::BoardKey);
+pub(super) type WoodFor = (Option<usize>, [f64; 3], crate::project::pictures::BoardKey);
 
 pub(crate) struct SurfaceCache {
     pub(super) key: ImageKey,

@@ -397,7 +397,7 @@ fn a_picture_is_moved_sized_and_turned_by_its_handles() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    let img = crate::ui::drawing::bitmap::Image { w: 20, h: 10, rgba: std::sync::Arc::new(vec![120; 800]) };
+    let img = crate::project::pictures::Image { w: 20, h: 10, rgba: std::sync::Arc::new(vec![120; 800]) };
     h.state_mut().place_bitmap("photo".into(), "photo".into(), img);
     h.state_mut().doc.bitmaps[0].width = 4.0;
     h.state_mut().doc.bitmaps[0].at = [3.0, 4.0];
@@ -465,7 +465,7 @@ fn a_turned_shape_keeps_its_own_box() {
     h.state_mut().mirror_in_box(b, true, None, false);
     assert_eq!(size(&h), half);
     // It's kept in the project, and can be set straight.
-    let again = crate::ui::app::Doc::from_text(&h.state().doc.to_text().unwrap()).unwrap();
+    let again = crate::project::Doc::from_text(&h.state().doc.to_text().unwrap()).unwrap();
     assert!((again.vectors[0].turn - 30.0).abs() < 1e-6);
     h.state_mut().straighten_box();
     assert_eq!(size(&h).0, 0.0);

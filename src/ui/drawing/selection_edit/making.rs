@@ -2,6 +2,7 @@
 
 use crate::geom::Path;
 use crate::model3d::relief::Component;
+use crate::project::{DrawKind, Prim, ShapeFormulas};
 use crate::ui::app::*;
 
 impl App {
@@ -48,7 +49,7 @@ impl App {
             return;
         }
         // A rule on the shape has the last word; say so rather than quietly undoing the typing.
-        let ruled = self.doc.constraints.iter().any(|c| c.items.iter().any(|e| e.vector_id() == id));
+        let ruled = self.doc.constraints.iter().any(|c| c.items.iter().any(|e| e.vector() == id));
         if ruled {
             self.maintain_constraints();
         }

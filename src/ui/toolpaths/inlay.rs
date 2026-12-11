@@ -7,6 +7,7 @@ use crate::cam::toolpath::{self, OpKind};
 use crate::geom::{Path, P};
 use crate::i18n::tr;
 use crate::model3d::relief::ToolKind;
+use crate::project::{Doc, Prim, Units};
 use crate::ui::app::*;
 use crate::ui::dialog;
 use egui::RichText;

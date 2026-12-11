@@ -72,7 +72,7 @@ impl App {
 
     /// Each machined part as a solid in millimetres, with its file stem.
     fn carved_part_solids(&self, stem: &str) -> Vec<(String, crate::model3d::solid::Solid)> {
-        let scale = if self.doc.job.units == crate::ui::app::Units::Mm { 1.0 } else { 25.4 };
+        let scale = if self.doc.job.units == crate::project::Units::Mm { 1.0 } else { 25.4 };
         self.named_parts(stem)
             .into_iter()
             .filter_map(|(file, _, outline, removals)| {

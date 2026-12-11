@@ -1,6 +1,7 @@
 //! The vector validator: repeated points, duplicated lines and crossings, and the fix for the first.
 
 use crate::geom::{lerp, segment_cross, P};
+use crate::project::Vector;
 use crate::ui::app::*;
 use crate::ui::drawing::types::{Issue, IssueKind};
 

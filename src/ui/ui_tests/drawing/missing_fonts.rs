@@ -95,7 +95,7 @@ fn opening_a_project_says_which_fonts_are_missing() {
 #[test]
 fn a_font_file_brought_into_the_job_is_the_one_the_text_is_written_in() {
     let mut h = job_with_square([8.0, 8.0]);
-    h.state_mut().start_draw(crate::ui::app::DrawKind::Text);
+    h.state_mut().start_draw(crate::project::DrawKind::Text);
     let file = scratch_folder("font-file").join("Any name.ttf");
     std::fs::write(&file, epaint_default_fonts::UBUNTU_LIGHT).unwrap();
     h.state_mut().import_files(&[file]);

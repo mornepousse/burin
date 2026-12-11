@@ -1,6 +1,7 @@
 //! The clipart tab: the folder browser and the tiles that put a picture on the job.
 
 use crate::geom;
+use crate::project::Prim;
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
 use crate::ui::panels::note;

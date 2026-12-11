@@ -1,10 +1,10 @@
 //! Dimensions: making one from what was clicked, and typing its value in the small box beside it.
 
-use super::kind::Kind;
-use super::solver::{solve, Pins};
 use crate::geom::{self};
+use crate::project::constraints::{solve, Kind, Pins};
+use crate::project::Elem;
 use crate::ui::app::*;
-use crate::ui::drawing::types::{DimMode, Elem};
+use crate::ui::drawing::types::DimMode;
 use crate::ui::icons::Icon;
 use crate::ui::theme;
 use crate::ui::worded_button;
@@ -19,7 +19,7 @@ pub(crate) struct DimEdit {
     pub error: Option<String>,
     /// The dimension being typed was made a moment ago: cancelling it takes it away.
     pub(super) just_made: bool,
-    pub(super) anchor: Option<crate::ui::drawing::types::Elem>,
+    pub(super) anchor: Option<crate::project::Elem>,
     /// The dimension the right-click menu is about.
     pub menu: Option<usize>,
 }

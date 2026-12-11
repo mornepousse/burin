@@ -1,5 +1,6 @@
 //! The form of the Lines and Curve tools.
 
+use crate::project::{DrawForm, DrawKind};
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
 use crate::ui::panels::note;

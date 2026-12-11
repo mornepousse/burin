@@ -373,7 +373,7 @@ fn pieces_are_named_and_listed_with_what_cuts_them() {
     h.run();
     h.get_by_label("Select Roue avant");
     let text = serde_json::to_string(&h.state().doc).unwrap();
-    let back: crate::ui::app::Doc = serde_json::from_str(&text).unwrap();
+    let back: crate::project::Doc = serde_json::from_str(&text).unwrap();
     assert_eq!(back.piece_name(first), "Roue avant");
     click(&mut h, "Release Roue avant");
     assert_eq!(h.state().doc.pieces().len(), 1);

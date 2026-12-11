@@ -2,7 +2,8 @@
 
 use crate::cam::nest::{sort_tallest_first, Settings, Sheet, INCH_PER_MM, RESOLUTION_MM};
 use crate::geom::Path;
-use crate::ui::app::{App, Datum, Units, Vector, XformForm};
+use crate::project::{Datum, Units, Vector};
+use crate::ui::app::{App, XformForm};
 use crate::ui::drawing::edit::Block;
 use company::Company;
 use sheets::Space;

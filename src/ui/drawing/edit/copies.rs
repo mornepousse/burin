@@ -1,6 +1,7 @@
 //! Copies of the chosen shapes: in rows and columns, round a centre, along a line.
 
 use crate::geom::{self, lerp, Path, P};
+use crate::project::{Layer, Prim, Vector};
 use crate::ui::app::*;
 
 impl App {

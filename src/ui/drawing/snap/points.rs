@@ -2,7 +2,7 @@
 
 use super::SnapKind;
 use crate::geom::{self, Path, P};
-use crate::ui::app::*;
+use crate::project::{Prim, Vector};
 
 /// A point on the circle `c`, `r` from it, at each quarter turn.
 pub(super) fn quarters(c: P, rx: f64, ry: f64) -> [P; 4] {

@@ -7,7 +7,8 @@ use super::scene::Scene;
 use super::types::{BakedFor, Finished, Source, Stage, WholeSource, WoodFor};
 use super::wood_table::WoodTable;
 use crate::model3d::render3d::wood;
-use crate::ui::app::{Machined, Quality3d, MATERIALS};
+use crate::project::MATERIALS;
+use crate::ui::app::{Machined, Quality3d};
 use egui::Rect;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -32,7 +33,7 @@ pub(super) struct Order {
     pub(super) wood_for: WoodFor,
     pub(super) wood: Option<Arc<WoodTable>>,
     /// The board's own picture, when it looks like one.
-    pub(super) picture: Option<crate::ui::model::boardpicture::BoardPicture>,
+    pub(super) picture: Option<crate::project::pictures::BoardPicture>,
     /// Which toolpath cut each cell, only when the machined area is coloured.
     pub(super) tags: Option<Vec<u8>>,
     pub(super) proj: Projection,
@@ -113,7 +114,7 @@ impl Order {
                 if let Some((img, p)) = self.picture.as_ref().and_then(|p| Some((p.image()?, p))) {
                     let wide = p.wide as f32;
                     return Arc::new(WoodTable::of(self.w, self.h, self.thick, |x, y| {
-                        crate::ui::model::boardpicture::board_colour(&img, wide, x, y)
+                        crate::project::pictures::board_colour(&img, wide, x, y)
                     }));
                 }
                 let (_, a, b) = MATERIALS[m.min(MATERIALS.len() - 1)];

@@ -1,6 +1,7 @@
 //! Convert Text to Curves: a text becomes plain shapes, one per letter.
 
 use crate::geom::{self, Path};
+use crate::project::Prim;
 use crate::ui::app::*;
 
 impl App {

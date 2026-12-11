@@ -4,6 +4,7 @@
 
 use crate::fit::FitKind;
 use crate::i18n::tr;
+use crate::project::Units;
 use crate::ui::app::*;
 use crate::ui::dialog;
 use crate::ui::icons::Icon;

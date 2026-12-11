@@ -9,7 +9,7 @@ use crate::ui::app::App;
 impl App {
     /// Splits the selected component in two with the one selected vector.
     pub(crate) fn split_component(&mut self) {
-        let vectors: Vec<&crate::ui::app::Vector> = self.chosen_vectors().collect();
+        let vectors: Vec<&crate::project::Vector> = self.chosen_vectors().collect();
         let Some(i) = self.selected_comp.filter(|i| *i < self.doc.components.len() && vectors.len() == 1) else {
             self.message = Some(tr("To split a component, select a single component and a single vector to split with. To split several components, bake them into one first.").into());
             return;
@@ -94,7 +94,7 @@ impl App {
             return;
         }
         self.checkpoint();
-        let id = self.doc.add_vector(paths, crate::ui::app::Prim::Free);
+        let id = self.doc.add_vector(paths, crate::project::Prim::Free);
         self.selected = vec![id];
         self.dirty = true;
         self.status = tr("Added the outline of the component.").into();

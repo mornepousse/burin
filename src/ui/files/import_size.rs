@@ -3,6 +3,7 @@
 use super::import_notice::FileNotice;
 use crate::geom::{self, Path, P};
 use crate::import::pcbin;
+use crate::project::{Prim, Units};
 use crate::ui::app::*;
 use std::collections::HashMap;
 

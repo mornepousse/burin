@@ -1,7 +1,8 @@
 //! The screens of codes: their form, in a wide and a narrow panel, and the list of their kinds.
 
 use crate::codes::{Code, CodeKind};
-use crate::ui::app::{App, DrawKind, LeftForm, Prim};
+use crate::project::{DrawKind, Prim};
+use crate::ui::app::{App, LeftForm};
 use crate::ui::side_panels::PanelSide;
 
 /// A code drawn on a millimetre job, its form open.

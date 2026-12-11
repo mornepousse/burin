@@ -4,6 +4,7 @@ use super::sorted::{sort_black_white, sort_colors, Sorted};
 use super::trace::{trace_color, TraceFit};
 use super::DEFAULT_FADE;
 use crate::geom::Path;
+use crate::project::Prim;
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
 use crate::ui::theme;

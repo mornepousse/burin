@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 /// The pictures placed on the job: their pixels, and the one being traced.
 pub(crate) struct PicturesState {
-    pub pixels: std::collections::HashMap<String, crate::ui::drawing::bitmap::Image>,
+    pub pixels: std::collections::HashMap<String, crate::project::pictures::Image>,
     pub(super) textures: std::collections::HashMap<String, egui::TextureHandle>,
     pub(super) missing: std::collections::HashSet<String>,
     /// A picture being chosen in the web version goes on the drawing.

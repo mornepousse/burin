@@ -1,9 +1,10 @@
 //! The screens of toolpath settings and their lists.
 
 use super::samples;
+use crate::project::Prim;
 use crate::ui::*;
 use crate::{cam, geom, model3d};
-use app::{LeftForm, Prim, RightMode};
+use app::{LeftForm, RightMode};
 
 /// How one screen of the profile form's advanced settings differs from the others.
 #[derive(Default)]
@@ -209,7 +210,7 @@ pub(super) fn allowance(app: &mut App) {
     let wanted = std::env::var("BURIN_ALLOWANCE").ok().and_then(|v| v.parse::<f64>().ok());
     let side = std::env::var("BURIN_SIDE").unwrap_or_default();
     if let RightMode::Op { op, .. } = &mut app.right {
-        op.allowance = wanted.unwrap_or(if app.doc.job.units == app::Units::Mm { 0.3 } else { 0.01 });
+        op.allowance = wanted.unwrap_or(if app.doc.job.units == crate::project::Units::Mm { 0.3 } else { 0.01 });
         op.side = match side.as_str() {
             "inside" => cam::toolpath::Side::Inside,
             "on" => cam::toolpath::Side::On,

@@ -1,10 +1,10 @@
 //! The rules drawn on the sheet: their badges, the dimensions, and what is being picked.
 
-use super::body::round_shape;
-use super::kind::{relation_icon, Kind};
+use super::relation_icon;
 use crate::geom::{self};
+use crate::project::constraints::{round_shape, Kind};
+use crate::project::Elem;
 use crate::ui::app::*;
-use crate::ui::drawing::types::Elem;
 use crate::ui::icons::{self};
 use crate::ui::theme;
 use egui::{vec2, Color32, FontId, Rect, Stroke};

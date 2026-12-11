@@ -1,6 +1,7 @@
 //! Tests that toolpaths worked out side by side are the same as one after another.
 
 use super::*;
+use crate::project::Prim;
 use toolpath::OpKind;
 
 /// Invented shapes, each with its own toolpath: round profiles and rectangle pockets.

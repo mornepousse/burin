@@ -5,6 +5,7 @@ use super::TemplateFile;
 use super::TEMPLATE_EXTENSION;
 use super::TEMPLATE_VERSION;
 use crate::i18n::tr;
+use crate::project::{Toolpath, Units};
 use crate::ui::app::*;
 
 impl App {

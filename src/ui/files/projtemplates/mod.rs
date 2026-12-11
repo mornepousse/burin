@@ -2,7 +2,8 @@
 //! material's form.
 
 use crate::i18n::tr;
-use crate::ui::app::{App, Doc, Screen};
+use crate::project::Doc;
+use crate::ui::app::{App, Screen};
 use crate::ui::form_types::Leave;
 use crate::ui::wide;
 use egui::{Align2, TextEdit, Ui};

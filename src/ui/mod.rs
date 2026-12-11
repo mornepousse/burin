@@ -24,7 +24,6 @@ mod crash;
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) mod desktop;
 mod dialog;
-mod doc;
 mod drawing;
 mod drawing_pics;
 mod faces;
@@ -33,7 +32,6 @@ mod files;
 mod folders;
 mod form_types;
 mod help;
-mod history;
 mod icons;
 mod illustrations;
 mod job_setup;
@@ -119,8 +117,8 @@ impl App {
         if self.doc.job.keep_sizes_sane() {
             self.status = tf!(
                 "The job's sizes are kept between 1 mm and {} m across, and up to {} m thick.",
-                crate::ui::app::Job::WIDEST_MM / 1000.0,
-                crate::ui::app::Job::THICKEST_MM / 1000.0
+                crate::project::Job::WIDEST_MM / 1000.0,
+                crate::project::Job::THICKEST_MM / 1000.0
             );
         }
         if self.message.is_none() {

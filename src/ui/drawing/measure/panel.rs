@@ -1,10 +1,10 @@
 //! The panel of the measure tool.
 
 use super::MeasureMode;
-use crate::geom::{self, P};
-use crate::geom::{Piece, PieceKind};
+use crate::geom::{self, Piece, PieceKind, P};
 use crate::i18n::tr;
-use crate::ui::app::{App, Prim, Tool2, Vector};
+use crate::project::{Prim, Vector};
+use crate::ui::app::{App, Tool2};
 use crate::ui::icons::Icon;
 use crate::ui::{card, icon_caps, pictured_pills, Pic};
 use egui::{pos2, vec2, Color32, Rect, RichText, Sense, Stroke, Ui};

@@ -4,8 +4,8 @@ use crate::geom::P;
 
 /// The drawing's rules: which are shown, pointed at or broken, and the shapes they fix.
 pub(crate) struct RulesState {
-    pub picks: Vec<crate::ui::drawing::types::Elem>,
-    pub hover_elem: Option<crate::ui::drawing::types::Elem>,
+    pub picks: Vec<crate::project::Elem>,
+    pub hover_elem: Option<crate::project::Elem>,
     /// The rule under the pointer, on the sheet or in the list.
     pub hover: Option<usize>,
     pub selected: Option<usize>,

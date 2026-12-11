@@ -1,8 +1,8 @@
 //! Mirroring, turning, lining up and spacing the chosen shapes, each piece moving as one block.
 
 use crate::geom::{self, P};
+use crate::project::{TurnedBox, Vector};
 use crate::ui::app::*;
-use crate::ui::drawing::turnedbox::TurnedBox;
 use crate::ui::drawing::types::Edge;
 
 /// Shapes that move as one, with the box around them.

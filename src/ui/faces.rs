@@ -4,7 +4,7 @@
 use crate::geom::P;
 use crate::i18n::tr;
 use crate::model3d::relief::{Component, Grid};
-use crate::ui::app::{App, Doc};
+use crate::ui::app::App;
 use crate::ui::toolpaths::recalc::{Finish, Task};
 use std::sync::Arc;
 
@@ -25,24 +25,6 @@ impl FaceModels {
         } else {
             self.here.as_ref()
         }
-    }
-}
-
-impl Doc {
-    /// Whether a component is part of the face worked on.
-    pub(super) fn component_on_side(&self, c: &Component) -> bool {
-        !self.job.two_sided || c.face.is_none_or(|f| f == self.active_face)
-    }
-
-    /// The model's heights on a face.
-    pub(super) fn model_heights_on(&self, face: u8, points: usize) -> Option<Grid> {
-        let j = &self.job;
-        let elsewhere = |c: &Component| j.two_sided && c.face.is_some_and(|f| f != face);
-        if !self.components.iter().any(elsewhere) {
-            return crate::model3d::levels::compose(&self.components, &self.levels, j.width, j.height, points);
-        }
-        let mine: Vec<Component> = self.components.iter().filter(|c| !elsewhere(c)).cloned().collect();
-        crate::model3d::levels::compose(&mine, &self.levels, j.width, j.height, points)
     }
 }
 

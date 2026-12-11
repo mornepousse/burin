@@ -2,6 +2,7 @@
 
 use crate::codes::{Code, CodeError, CodeKind, CodeRemark, CodeShape, CodeShapes, CodeSize, Correction};
 use crate::i18n::tr;
+use crate::project::DrawForm;
 use crate::ui::theme::{ERROR, MUTED, WARNING};
 use crate::ui::*;
 use egui::{RichText, TextEdit, Ui};

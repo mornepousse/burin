@@ -1,5 +1,6 @@
 //! The card for the machine's X0 Y0 on the job.
 
+use crate::project::Datum;
 use crate::ui::app::*;
 use crate::ui::panels::note;
 use crate::ui::theme;
@@ -21,7 +22,7 @@ impl App {
                 self.doc.job.set_origin(at);
             }
             ui.horizontal(|ui| {
-                let spot = self.selected_bbox().map(|(lo, hi)| crate::ui::drawing::edit::anchor_point(lo, hi, anchor));
+                let spot = self.selected_bbox().map(|(lo, hi)| anchor.of_box(lo, hi));
                 if ui
                     .add_enabled(spot.is_some(), egui::Button::new(crate::i18n::tr("Zero to Anchor")))
                     .on_hover_text(crate::i18n::tr("Puts the zero on the selection's anchor point"))

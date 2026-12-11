@@ -117,7 +117,7 @@ fn a_crv3d_project_opens_as_a_new_job() {
     assert_eq!(a.screen, Screen::Work);
     let j = &a.doc.job;
     assert_eq!((j.width, j.height, j.thickness), (300.0, 200.0, 13.0));
-    assert_eq!(j.units, crate::ui::app::Units::Mm);
+    assert_eq!(j.units, crate::project::Units::Mm);
     assert_eq!(j.datum, Datum::TopLeft);
     assert!(!j.use_offset, "the file's zero is the top left corner");
     assert!(!j.z_on_bed);
@@ -295,7 +295,7 @@ fn a_project_saved_over_itself_is_whole_and_leaves_nothing_beside_it() {
 fn a_piece_is_saved_with_the_project() {
     let (h, outline, hole, _) = sheet_with_a_piece();
     let text = serde_json::to_string(&h.state().doc).unwrap();
-    let back: crate::ui::app::Doc = serde_json::from_str(&text).unwrap();
+    let back: crate::project::Doc = serde_json::from_str(&text).unwrap();
     let piece = |id: u64| back.vectors.iter().find(|v| v.id == id).unwrap().piece;
     assert!(piece(outline).is_some());
     assert_eq!(piece(outline), piece(hole));
@@ -334,7 +334,7 @@ fn notes_stay_with_the_job_and_go_on_its_sheet() {
     let mut h = job_with_square([3.0, 3.0]);
     h.state_mut().doc.notes = "Screw down <well> first".into();
     let text = serde_json::to_string(&h.state().doc).unwrap();
-    assert!(serde_json::from_str::<crate::ui::app::Doc>(&text).unwrap().notes.contains("well"));
+    assert!(serde_json::from_str::<crate::project::Doc>(&text).unwrap().notes.contains("well"));
     assert!(h.state().job_sheet_html("x").contains("Screw down &lt;well&gt; first"));
     h.state_mut().doc.notes.clear();
     assert!(!h.state().job_sheet_html("x").contains("<h2>Notes</h2>"));

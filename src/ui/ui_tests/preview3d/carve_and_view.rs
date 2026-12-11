@@ -35,7 +35,7 @@ fn the_carve_preview_is_as_fine_as_the_smallest_tool_needs() {
         Vec::new(),
     );
     op.tool.dia = 3.0;
-    h.state_mut().doc.toolpaths.push(crate::ui::app::Toolpath {
+    h.state_mut().doc.toolpaths.push(crate::project::Toolpath {
         group: None,
         op: op.clone(),
         visible: true,

@@ -1,6 +1,7 @@
 //! A group cut as one run: its toolpaths' cuts put in the order that travels least.
 
 use super::route::route;
+use crate::project::Toolpath;
 use crate::ui::app::*;
 use std::hash::{Hash, Hasher};
 

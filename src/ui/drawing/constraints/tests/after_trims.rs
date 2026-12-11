@@ -172,7 +172,7 @@ fn a_fillet_keeps_the_rules_on_the_other_edges() {
     let mut a = app();
     let (plate, _) = ruled_plate(&mut a);
     // Round the far corner, away from the fixed one.
-    assert!(a.fillet_at([8.0, 7.0], 0.1, 0.5, crate::ui::drawing::edit::FilletKind::Normal));
+    assert!(a.fillet_at([8.0, 7.0], 0.1, 0.5, crate::geom::FilletKind::Normal));
     for _ in 0..3 {
         a.maintain_constraints();
     }

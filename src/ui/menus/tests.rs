@@ -3,6 +3,7 @@
 use super::file::incremented;
 use crate::export::{grey_picture, stl_bytes};
 use crate::geom::{self, rect, Path};
+use crate::project::{Layer, Prim, Units};
 use crate::ui::app::*;
 use crate::ui::drawing::types::Edge;
 use std::path::Path as FilePath;

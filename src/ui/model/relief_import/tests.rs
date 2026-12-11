@@ -6,7 +6,8 @@ use super::top_view::top_view;
 use super::*;
 use crate::model3d::mesh::{ModelFile, Triangle, Up};
 use crate::model3d::relief::{compose, Combine, Component, Profile};
-use crate::ui::drawing::bitmap::Image;
+use crate::project::pictures::Image;
+use crate::project::{Doc, Units};
 use crate::ui::ui_tests::new_job as app;
 use std::sync::Arc;
 

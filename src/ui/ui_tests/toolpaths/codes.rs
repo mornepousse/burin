@@ -8,7 +8,7 @@ use crate::ui::toolpaths::checks::{check_codes, Level};
 /// A code 42 mm wide (a QR code of 21 squares and 8 of empty room), chosen: squares of 1.45 mm.
 fn job_with(text: &str) -> App {
     let mut a = new_job();
-    a.doc.job.units = crate::ui::app::Units::Mm;
+    a.doc.job.units = crate::project::Units::Mm;
     (a.doc.job.width, a.doc.job.height, a.doc.job.thickness) = (100.0, 100.0, 10.0);
     let prim = Prim::Code { at: [10.0, 10.0], code: Code::new(CodeKind::Qr, text, 42.0) };
     let id = a.doc.add_vector(prim.paths(), prim);

@@ -2,12 +2,10 @@
 
 use crate::cam::toolpath::Op;
 use crate::model3d::relief::{Combine, Profile};
-use crate::ui::app::*;
+use crate::project::{Doc, DrawForm, Toolpath};
 
-mod draw_form;
 mod xform_form;
 
-pub(super) use draw_form::{DrawForm, DrawKind, ShapeFormulas};
 pub(super) use xform_form::{Xform, XformForm};
 
 /// The Tile Windows Horizontal command.

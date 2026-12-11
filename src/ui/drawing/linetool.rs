@@ -4,7 +4,8 @@
 use crate::bezier::Anchor;
 use crate::geom::P;
 use crate::i18n::tr;
-use crate::ui::app::{App, DrawKind, LeftForm};
+use crate::project::DrawKind;
+use crate::ui::app::{App, LeftForm};
 use crate::ui::theme;
 use egui::{vec2, Align2, Color32, FontId, Key, Painter, Stroke};
 use std::collections::BTreeMap;

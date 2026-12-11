@@ -1,7 +1,8 @@
 //! The round handles inside a rectangle's corners: dragging one rounds all four corners together.
 
 use crate::geom::P;
-use crate::ui::app::{App, LeftForm, Prim, Tool2, Units, Vector};
+use crate::project::{Prim, Units, Vector};
+use crate::ui::app::{App, LeftForm, Tool2};
 use crate::ui::drawing::types::Drag;
 use crate::ui::theme;
 use egui::{Color32, Painter, Pos2, Stroke};
@@ -30,7 +31,7 @@ impl App {
         };
         // Still drawn as the rectangle it began as: anything pulled out of shape isn't one any more.
         let is_rect = self.doc.vectors.iter().any(|v| v.id == id && upright_rect(v).is_some());
-        let ruled = self.doc.constraints.iter().any(|c| c.items.iter().any(|e| e.vector_id() == id));
+        let ruled = self.doc.constraints.iter().any(|c| c.items.iter().any(|e| e.vector() == id));
         (is_rect && !ruled).then_some(id)
     }
 

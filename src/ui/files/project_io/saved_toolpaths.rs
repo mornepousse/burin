@@ -4,7 +4,7 @@ use crate::cam::arcs::Step;
 use crate::cam::toolpath::{self, default_tools, Move, Op, OpKind, Tool};
 use crate::geom::{self, Path};
 use crate::model3d::relief::{self};
-use crate::ui::app::*;
+use crate::project::{Doc, Prim, Vector};
 
 /// For a start corner counted along the rows of the box, top to bottom, its place going round
 /// the box from the top left (place numbers, no unit).

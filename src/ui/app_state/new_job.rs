@@ -1,6 +1,7 @@
 //! `NewJob`: the sizes a new job starts with, remembered from the last one.
 
 use super::*;
+use crate::project::{Datum, Job, Toolpath, Units};
 use serde::{Deserialize, Serialize};
 
 /// How many of the 3D detail choices, from the first, a new job remembers for the next one; the

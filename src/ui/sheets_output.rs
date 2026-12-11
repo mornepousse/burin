@@ -2,6 +2,7 @@
 
 use crate::cam::toolpath::{self, Move};
 use crate::geom::P;
+use crate::project::{Toolpath, Units};
 use crate::ui::app::*;
 
 type MovesWithArcs = (Vec<Move>, Option<Vec<crate::cam::arcs::Step>>, Option<toolpath::SlowMoves>);

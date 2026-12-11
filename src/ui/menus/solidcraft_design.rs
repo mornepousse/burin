@@ -6,7 +6,7 @@ use crate::ui::app::*;
 impl App {
     /// The machined parts as a SolidCraft script, in millimetres.
     pub(in crate::ui) fn solidcraft_script(&self) -> Option<serde_json::Value> {
-        let scale = if self.doc.job.units == crate::ui::app::Units::Mm { 1.0 } else { 25.4 };
+        let scale = if self.doc.job.units == crate::project::Units::Mm { 1.0 } else { 25.4 };
         let parts: Vec<crate::ui::solidcraft::Part> = self
             .named_parts("parts")
             .into_iter()

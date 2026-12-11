@@ -2,6 +2,7 @@
 
 use super::machine_profile::job_fits;
 use super::machine_profile::MachineProfile;
+use crate::project::Toolpath;
 use crate::ui::app::*;
 use serde::{Deserialize, Serialize};
 

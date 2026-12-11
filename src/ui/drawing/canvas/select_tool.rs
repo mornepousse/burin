@@ -3,8 +3,8 @@
 use super::handles::BoxHandle;
 use super::picking::box_touches;
 use crate::geom::{self, P};
-use crate::ui::app::{App, Prim, Vector};
-use crate::ui::drawing::turnedbox::spun;
+use crate::project::{spun, Prim, Vector};
+use crate::ui::app::App;
 use crate::ui::drawing::types::Drag;
 use egui::CursorIcon::{ResizeHorizontal, ResizeNeSw, ResizeNwSe, ResizeVertical};
 use egui::Pos2;

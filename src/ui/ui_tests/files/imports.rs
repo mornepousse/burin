@@ -62,7 +62,7 @@ fn a_boards_drill_and_outline_files_come_in_on_layers_of_their_own() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().doc.job.units = crate::ui::app::Units::Mm;
+    h.state_mut().doc.job.units = crate::project::Units::Mm;
     h.state_mut().import_drawing(&drill).unwrap();
     h.state_mut().import_drawing(&edge).unwrap();
     std::fs::remove_dir_all(&dir).unwrap();
@@ -124,7 +124,7 @@ fn an_svgs_pictures_come_in_with_it() {
     // An inch wide, half as tall, in the middle of its place.
     assert!((b[0].width - 1.0).abs() < 1e-9 && (b[0].at[1] - 9.25).abs() < 1e-9, "{:?}", b[0].at);
     let text = h.state().doc.to_text().unwrap();
-    let back = crate::ui::app::Doc::from_text(&text).unwrap_or_else(|_| panic!("the project opens again"));
+    let back = crate::project::Doc::from_text(&text).unwrap_or_else(|_| panic!("the project opens again"));
     assert_eq!(back.bitmaps[0].data, b[0].data);
     // Its pixels come from the project itself.
     let mut other = App { doc: back, ..App::default() };
@@ -144,7 +144,7 @@ fn an_svgs_pictures_come_in_with_it() {
 #[test]
 fn another_programs_machine_file_comes_in_as_a_toolpath_that_stays_as_it_is() {
     let mut h = job_with_square([3.0, 3.0]);
-    h.state_mut().doc.set_units(crate::ui::app::Units::Mm);
+    h.state_mut().doc.set_units(crate::project::Units::Mm);
     h.state_mut().import_toolpath("other.nc", "G20\nG0 X1 Y1 Z0.2\nG1 Z-0.1\nG1 X2\nG0 Z0.2\n").unwrap();
     h.run();
     let tp = h.state().doc.toolpaths.last().unwrap().clone();
@@ -235,7 +235,7 @@ fn copies_with_variables_step_and_fill_from_data() {
     click(&mut h, "OK");
     h.state_mut().set_variables(vec![crate::formula::Variable { name: "a".into(), value: 10.0 }]).unwrap();
     // A rectangle {a} wide, and a text holding ##nom## (a column) and {a} (a variable).
-    let mut f = crate::ui::app::DrawForm::new(crate::ui::app::DrawKind::Rect, &h.state().doc.job);
+    let mut f = crate::project::DrawForm::new(crate::project::DrawKind::Rect, &h.state().doc.job);
     (f.w, f.h, f.c) = (10.0, 5.0, [20.0, 20.0]);
     f.formulas.insert("w".into(), "{a}".into());
     h.state_mut().left = LeftForm::Draw(f);
@@ -299,7 +299,7 @@ fn the_size_of_a_drawing_can_be_put_right_after_the_import() {
     let body = "0\nSECTION\n2\nENTITIES\n0\nLINE\n8\n0\n10\n1\n20\n1\n11\n3\n21\n2\n0\nTEXT\n8\n0\n1\nhi\n0\nENDSEC\n0\nEOF\n";
     std::fs::write(&file, format!("{header}{body}")).unwrap();
     let mut h = job_with_square([3.0, 3.0]);
-    h.state_mut().doc.set_units(crate::ui::app::Units::Mm);
+    h.state_mut().doc.set_units(crate::project::Units::Mm);
     h.state_mut().import_files(&[file]);
     h.run();
     let wide = |h: &egui_kittest::Harness<App>| {
@@ -336,7 +336,7 @@ fn imported(name: &str, text: &str) -> (egui_kittest::Harness<'static, App>, boo
     let file = dir.join(name);
     std::fs::write(&file, text).unwrap();
     let mut h = job_with_square([3.0, 3.0]);
-    h.state_mut().doc.set_units(crate::ui::app::Units::Mm);
+    h.state_mut().doc.set_units(crate::project::Units::Mm);
     h.state_mut().import_files(&[file]);
     h.run();
     let _ = std::fs::remove_dir_all(&dir);

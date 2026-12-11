@@ -7,6 +7,7 @@ use super::TEMPLATE_EXTENSION;
 use super::TEMPLATE_VERSION;
 use crate::cam::toolpath::VectorFilter;
 use crate::i18n::tr;
+use crate::project::{Layer, Toolpath, Units};
 use crate::ui::app::*;
 use std::sync::Arc;
 

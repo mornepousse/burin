@@ -4,9 +4,10 @@
 use super::*;
 use crate::codes::{Code, CodeKind};
 use crate::geom::{self, Path};
-use crate::ui::app::{App, Datum, Doc, DrawKind, Prim, XformForm};
-use crate::ui::drawing::constraints::Kind;
-use crate::ui::drawing::types::{DimMode, Elem};
+use crate::project::constraints::Kind;
+use crate::project::{Datum, Doc, DrawKind, Elem, Prim};
+use crate::ui::app::{App, XformForm};
+use crate::ui::drawing::types::DimMode;
 
 /// Something done to the chosen shape, which ends up chosen again (or what it made is).
 type Placing = (&'static str, fn(&mut App));
@@ -169,7 +170,7 @@ fn placings() -> Vec<Placing> {
         }),
         ("to another layer", |a| {
             a.turn_selected(30.0);
-            a.doc.layers.push(crate::ui::app::Layer::named("Other"));
+            a.doc.layers.push(crate::project::Layer::named("Other"));
             let id = a.selected[0];
             a.doc.vectors.iter_mut().find(|v| v.id == id).unwrap().layer = 1;
         }),
@@ -177,7 +178,7 @@ fn placings() -> Vec<Placing> {
 }
 
 /// Its form, opened as a double click does; none if there isn't one.
-fn form_of(a: &mut App) -> Option<crate::ui::app::DrawForm> {
+fn form_of(a: &mut App) -> Option<crate::project::DrawForm> {
     a.left = LeftForm::None;
     a.edit_selected_shape();
     match &a.left {
@@ -200,7 +201,7 @@ fn job_with(prim: &Prim) -> App {
     a
 }
 
-fn chosen(a: &App) -> &crate::ui::app::Vector {
+fn chosen(a: &App) -> &crate::project::Vector {
     a.doc.vectors.iter().find(|v| a.selected == [v.id]).expect("one shape chosen")
 }
 
@@ -419,12 +420,12 @@ fn sums_of_a_turned_or_grouped_shape_still_follow_their_variable() {
     let set = |a: &mut App, v: f64| a.set_variables(vec![crate::formula::Variable { name: "a".into(), value: v }]).unwrap();
     let mut a = new_job();
     set(&mut a, 2.0);
-    let mut f = crate::ui::app::DrawForm::new(DrawKind::Rect, &a.doc.job);
+    let mut f = crate::project::DrawForm::new(DrawKind::Rect, &a.doc.job);
     (f.c, f.w, f.h) = ([5.0, 5.0], 2.0, 1.0);
     f.formulas.insert("w".into(), "{a}".into());
     a.left = LeftForm::Draw(f);
     a.apply_draw();
-    let sides = |v: &crate::ui::app::Vector| {
+    let sides = |v: &crate::project::Vector| {
         let p = &v.paths[0].pts;
         let long = |a: usize, b: usize| ((p[a][0] - p[b][0]).hypot(p[a][1] - p[b][1]) * 1e6).round() / 1e6;
         (long(0, 1), long(1, 2))
@@ -432,7 +433,7 @@ fn sums_of_a_turned_or_grouped_shape_still_follow_their_variable() {
     a.turn_selected(30.0);
     set(&mut a, 3.0);
     assert_eq!(sides(&a.doc.vectors[0]), (3.0, 1.0));
-    let angle = |v: &crate::ui::app::Vector| {
+    let angle = |v: &crate::project::Vector| {
         let p = &v.paths[0].pts;
         (p[1][1] - p[0][1]).atan2(p[1][0] - p[0][0]).to_degrees().round()
     };

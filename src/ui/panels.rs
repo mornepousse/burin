@@ -1,6 +1,6 @@
 //! The small widgets the left panel's forms and the right panel's toolpath forms share.
 
-use crate::ui::app::*;
+use crate::project::Datum;
 use crate::ui::label_widget;
 use crate::ui::theme;
 use egui::{vec2, Rect, RichText, Sense, Stroke, StrokeKind, Ui};

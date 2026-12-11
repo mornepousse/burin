@@ -3,8 +3,8 @@
 use super::dashes::dashed_within;
 use super::picking::box_touches;
 use crate::geom::{self, P};
-use crate::ui::app::{App, DrawKind, LeftForm, Prim, Xform};
-use crate::ui::drawing::turnedbox::TurnedBox;
+use crate::project::{DrawKind, Prim, TurnedBox};
+use crate::ui::app::{App, LeftForm, Xform};
 use crate::ui::drawing::types::Drag;
 use crate::ui::theme;
 use egui::{pos2, vec2, Align2, Color32, CornerRadius, FontId, Pos2, Rect, Shape, Stroke, StrokeKind};
@@ -161,7 +161,7 @@ impl App {
     }
 
     /// The shape the Draw form is making: its outline, the points of a line so far, the cursor's place.
-    pub(super) fn paint_shape_in_progress(&self, painter: &egui::Painter, f: &crate::ui::app::DrawForm) {
+    pub(super) fn paint_shape_in_progress(&self, painter: &egui::Painter, f: &crate::project::DrawForm) {
         let preview = Stroke::new(1.0, Color32::from_rgb(0, 110, 230));
         // A text or a code shows as it will be while its form is open: its font, size and place change it.
         if matches!(self.view2d.drag, Drag::Draw { .. })
@@ -192,7 +192,7 @@ impl App {
     }
 
     /// A polyline or curve's points so far, with where the next click would put one.
-    fn paint_line_so_far(&self, painter: &egui::Painter, f: &crate::ui::app::DrawForm, preview: Stroke) {
+    fn paint_line_so_far(&self, painter: &egui::Painter, f: &crate::project::DrawForm, preview: Stroke) {
         let bent = self.bent_line(&f.points).filter(|_| f.kind == DrawKind::Polyline);
         let mut pts: Vec<P> = if f.kind == DrawKind::Curve { geom::smooth_curve(&f.points) } else { f.points.clone() };
         if let Some(c) = self.view2d.cursor.filter(|_| !self.line_tool.pulling) {

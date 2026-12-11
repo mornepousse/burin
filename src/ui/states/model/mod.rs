@@ -1,9 +1,10 @@
 //! The screens of the 3D model: its components, textures and the carved preview.
 
 use super::samples::{self, demo_picture, invented_picture};
+use crate::project::Prim;
 use crate::ui::*;
 use crate::{cam, export, formula, geom, model3d};
-use app::{LeftForm, Prim, RightMode};
+use app::{LeftForm, RightMode};
 
 mod carved;
 mod photo;
@@ -102,7 +103,7 @@ pub(super) fn draw_in_3d(app: &mut App) {
     app.shown.drawing3d = true;
     app.shown.flat = true;
     app.right = RightMode::List;
-    app.doc.guides.push(drawing::types::Guide::straight(true, 2.0));
+    app.doc.guides.push(crate::project::Guide::straight(true, 2.0));
     app.selected = app.doc.vectors.first().map(|v| v.id).into_iter().collect();
     app.handles_on = Some(app.selected.clone());
     app.doc.toolpaths.clear();
@@ -294,9 +295,9 @@ pub(super) fn model(app: &mut App) {
 
 pub(super) fn wavetexture(app: &mut App) {
     app.new_file();
-    app.doc.job.units = app::Units::Mm;
+    app.doc.job.units = crate::project::Units::Mm;
     (app.doc.job.width, app.doc.job.height, app.doc.job.thickness) = (400.0, 300.0, 18.0);
-    app.doc.add_vector(vec![geom::Path::closed(geom::rect([160.0, 160.0], 110.0, 90.0, 0.0))], app::Prim::Free);
+    app.doc.add_vector(vec![geom::Path::closed(geom::rect([160.0, 160.0], 110.0, 90.0, 0.0))], crate::project::Prim::Free);
     app.start_xform(app::Xform::WaveTexture);
     app.selected.clear();
 }

@@ -1,8 +1,8 @@
 //! Finding shapes that are alike, and changing them all at once.
 
 use crate::geom::{self, as_circle, is_rectangle, Path, P};
+use crate::project::{Datum, Prim, Vector};
 use crate::ui::app::*;
-use crate::ui::drawing::edit::anchor_point;
 use crate::ui::drawing::types::Class;
 
 /// A set of alike shapes on the sheet.
@@ -84,7 +84,7 @@ impl App {
         for v in self.doc.vectors.iter_mut().filter(|v| ids.contains(&v.id)) {
             let Some(class) = classify(v) else { continue };
             let Some((lo, hi)) = geom::bbox(&v.paths) else { continue };
-            let at = anchor_point(lo, hi, anchor);
+            let at = anchor.of_box(lo, hi);
             if let Class::Circle { d: old } = class {
                 let Some(new) = d else { continue };
                 let Some((c, _)) = as_circle(&v.paths[0]) else { continue };
@@ -205,6 +205,7 @@ mod tests {
     use super::*;
     use crate::cam::toolpath;
     use crate::geom::{circle, rect};
+    use crate::project::{Layer, Prim};
     use crate::ui::ui_tests::new_job as app;
 
     fn hole(a: &mut App, c: P, d: f64) -> u64 {

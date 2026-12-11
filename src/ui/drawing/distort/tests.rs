@@ -3,6 +3,7 @@
 use super::envelope::at_fraction;
 use super::*;
 use crate::geom::{bbox, rect};
+use crate::project::Prim;
 use crate::ui::ui_tests::new_job as app;
 
 fn square(a: &mut App) -> u64 {

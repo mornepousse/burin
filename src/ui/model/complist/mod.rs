@@ -2,8 +2,7 @@
 
 use crate::i18n::tr;
 use crate::model3d::levels;
-use crate::model3d::relief::Grid;
-use crate::ui::app::{App, Doc};
+use crate::ui::app::App;
 use crate::ui::icons::Icon;
 use crate::ui::panels::note;
 use crate::ui::{bold, icon_button, theme, worded_button};
@@ -14,30 +13,6 @@ mod level_changes;
 mod moving;
 mod rows;
 mod types;
-
-impl Doc {
-    /// The model's heights, as everything in it makes them; none without anything shown.
-    pub(crate) fn model_heights(&self, points: usize) -> Option<Grid> {
-        self.model_heights_on(self.active_face, points)
-    }
-
-    /// Whether a component is part of the model: shown, on a level that's shown.
-    pub(crate) fn is_in_model(&self, c: &crate::model3d::relief::Component) -> bool {
-        levels::is_shown(c, &self.levels) && self.component_on_side(c)
-    }
-
-    /// Components just made go on the level in use.
-    pub(crate) fn put_on_levels(&mut self) {
-        if self.levels.is_empty() {
-            return;
-        }
-        let at = if self.levels.iter().any(|l| l.id == self.active_level) { self.active_level } else { self.levels[0].id };
-        self.active_level = at;
-        for c in self.components.iter_mut().filter(|c| c.level.is_none()) {
-            c.level = Some(at);
-        }
-    }
-}
 
 impl App {
     fn model_changed(&mut self) {

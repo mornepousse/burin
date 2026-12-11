@@ -128,7 +128,7 @@ fn time_a_frame_with_a_big_drawing() {
         return;
     }
     h.state_mut().selected.clear();
-    h.state_mut().start_draw(crate::ui::app::DrawKind::Polyline);
+    h.state_mut().start_draw(crate::project::DrawKind::Polyline);
     time(&mut h, "drawing a line");
     h.state_mut().left = LeftForm::None;
     h.state_mut().tool = crate::ui::app::Tool2::Nodes;

@@ -23,7 +23,7 @@ impl App {
 
     /// Makes a component by turning or spinning the first selected vector.
     pub(crate) fn turn_spin(&mut self, form: TurnForm) -> bool {
-        let vectors: Vec<&crate::ui::app::Vector> =
+        let vectors: Vec<&crate::project::Vector> =
             self.selected.iter().filter_map(|id| self.doc.vectors.iter().find(|v| v.id == *id)).collect();
         let Some(path) = vectors.first().and_then(|v| v.paths.first()).cloned() else {
             self.message = Some(tr("Select a vector to turn or spin.").into());

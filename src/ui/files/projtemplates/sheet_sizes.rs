@@ -1,7 +1,8 @@
 //! The sheet sizes offered when starting a project: the common ones and those kept on this computer.
 
 use crate::i18n::tr;
-use crate::ui::app::{App, Job, Units};
+use crate::project::{Job, Units};
+use crate::ui::app::App;
 use crate::ui::icon_button;
 use crate::ui::icons::Icon;
 use egui::{vec2, Align2, Sense, Stroke, Ui};

@@ -1,6 +1,7 @@
 //! What the pointer does on the drawing: each tool and form is asked in turn whether the press, drag or click is its own.
 
-use crate::ui::app::{App, DrawKind, LeftForm, Tool2, Xform};
+use crate::project::DrawKind;
+use crate::ui::app::{App, LeftForm, Tool2, Xform};
 use crate::ui::drawing::types::Drag;
 use egui::{Pos2, Rect};
 

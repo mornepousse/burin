@@ -1,8 +1,8 @@
 //! The handles round the chosen shapes: for resizing, for turning, and the point they turn about.
 
 use crate::geom::P;
+use crate::project::{spun, TurnedBox};
 use crate::ui::app::App;
-use crate::ui::drawing::turnedbox::{spun, TurnedBox};
 use egui::{vec2, Pos2, Vec2};
 
 /// How far out from the selection's box its resizing handles are drawn, in pixels on screen.

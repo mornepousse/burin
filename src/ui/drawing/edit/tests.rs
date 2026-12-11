@@ -1,8 +1,7 @@
 //! Tests of the shape editing behind the Drawing tab's forms, and of the shape tools' forms.
 
-use crate::geom::{self, join_paths, Path, P};
-use crate::geom::{circle, rect};
-use crate::geom::{corner_points, FilletKind};
+use crate::geom::{self, circle, corner_points, join_paths, rect, FilletKind, Path, P};
+use crate::project::{Datum, DrawForm, DrawKind, Prim};
 use crate::ui::app::*;
 use crate::ui::drawing::types::{DimKind, Edge, IssueKind};
 use crate::ui::ui_tests::new_job as app;
@@ -276,7 +275,7 @@ fn trim_stops_at_what_can_be_seen() {
     add(&mut a, vec![Path::open(vec![[0.0, 5.0], [10.0, 5.0]])]);
     add(&mut a, vec![Path::open(vec![[3.0, 0.0], [3.0, 10.0]])]);
     let hidden = add(&mut a, vec![Path::open(vec![[7.0, 0.0], [7.0, 10.0]])]);
-    a.doc.layers.push(crate::ui::app::Layer::named("hidden"));
+    a.doc.layers.push(crate::project::Layer::named("hidden"));
     a.doc.layers[1].visible = false;
     a.doc.vectors.iter_mut().find(|v| v.id == hidden).unwrap().layer = 1;
     // A T: a line whose end sits on the first one.

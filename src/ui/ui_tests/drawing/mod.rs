@@ -2,11 +2,11 @@
 
 use super::*;
 use crate::cam::toolpath::{move_kind, Move, MoveKind};
-use crate::geom::{circle, ellipse, keep_proportions, rect, turned_degrees, Path};
-use crate::ui::drawing::constraints::Kind;
+use crate::geom::{circle, ellipse, keep_proportions, rect, turned_degrees, FilletKind, Path};
+use crate::project::constraints::Kind;
+use crate::project::Elem;
 use crate::ui::drawing::dimhandle::Grip;
-use crate::ui::drawing::edit::FilletKind;
-use crate::ui::drawing::types::{DimMode, Drag, Elem};
+use crate::ui::drawing::types::{DimMode, Drag};
 use egui::{Key, Modifiers};
 use egui_kittest::kittest::NodeT;
 

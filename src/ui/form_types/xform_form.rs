@@ -1,7 +1,7 @@
 //! `XformForm`: the form of the tools that change shapes, and the list of those tools.
 
-use super::*;
 use crate::geom::P;
+use crate::project::{Datum, Job, Units};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(in crate::ui) enum Xform {
@@ -69,7 +69,7 @@ pub(in crate::ui) struct XformForm {
     pub reverse: bool,
     pub size: f64,
     pub spacing: f64,
-    pub fillet: crate::ui::drawing::edit::FilletKind,
+    pub fillet: crate::geom::FilletKind,
     pub dim: crate::ui::drawing::types::DimKind,
     pub decimals: usize,
     pub text: String,
@@ -96,7 +96,7 @@ pub(in crate::ui) struct XformForm {
     pub nest: crate::ui::drawing::types::Where,
     /// Set Size and Rotate: treat each selected shape on its own.
     pub each: bool,
-    pub constraint: Option<crate::ui::drawing::constraints::Kind>,
+    pub constraint: Option<crate::project::constraints::Kind>,
     pub smart: bool,
     pub dim_mode: crate::ui::drawing::types::DimMode,
     pub envelope_kind: crate::ui::drawing::types::EnvelopeKind,
@@ -167,7 +167,7 @@ impl XformForm {
             reverse: false,
             size: if kind == Xform::CopyAlong { 0.1 * unit } else { 0.2 * unit },
             spacing: if kind == Xform::WaveTexture { 3.0 / 25.4 * unit } else { 1.0 },
-            fillet: crate::ui::drawing::edit::FilletKind::Normal,
+            fillet: crate::geom::FilletKind::Normal,
             dim: crate::ui::drawing::types::DimKind::Length,
             decimals: 4,
             text: String::new(),

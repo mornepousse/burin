@@ -1,6 +1,7 @@
 //! Joining the chosen open lines end to end.
 
 use crate::geom::join_paths;
+use crate::project::Prim;
 use crate::ui::app::*;
 
 impl App {

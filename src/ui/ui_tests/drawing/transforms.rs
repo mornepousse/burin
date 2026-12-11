@@ -59,7 +59,7 @@ fn the_trace_form_walks_from_nothing_to_vectors() {
     h.state_mut().place_bitmap(
         "square".into(),
         "square".into(),
-        crate::ui::drawing::bitmap::Image { w, h: size, rgba: std::sync::Arc::new(rgba) },
+        crate::project::pictures::Image { w, h: size, rgba: std::sync::Arc::new(rgba) },
     );
     h.run();
     click(&mut h, "Preview");
@@ -119,10 +119,10 @@ fn positions_are_shown_and_typed_from_the_chosen_origin() {
 /// The middles of the sides can hold a shape too: Set Size grows from the middle of the left side.
 #[test]
 fn the_middles_of_the_sides_are_anchors_too() {
-    assert_eq!(crate::ui::drawing::edit::anchor_point([0.0, 0.0], [4.0, 2.0], Datum::Left), [0.0, 1.0]);
-    assert_eq!(crate::ui::drawing::edit::anchor_point([0.0, 0.0], [4.0, 2.0], Datum::Top), [2.0, 2.0]);
-    assert_eq!(crate::ui::drawing::edit::anchor_point([0.0, 0.0], [4.0, 2.0], Datum::Right), [4.0, 1.0]);
-    assert_eq!(crate::ui::drawing::edit::anchor_point([0.0, 0.0], [4.0, 2.0], Datum::Bottom), [2.0, 0.0]);
+    assert_eq!(Datum::Left.of_box([0.0, 0.0], [4.0, 2.0]), [0.0, 1.0]);
+    assert_eq!(Datum::Top.of_box([0.0, 0.0], [4.0, 2.0]), [2.0, 2.0]);
+    assert_eq!(Datum::Right.of_box([0.0, 0.0], [4.0, 2.0]), [4.0, 1.0]);
+    assert_eq!(Datum::Bottom.of_box([0.0, 0.0], [4.0, 2.0]), [2.0, 0.0]);
     let mut h = job_with_square([5.0, 5.0]);
     click(&mut h, "Move");
     h.get_by_label("Anchor Left").click();

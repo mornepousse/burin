@@ -4,7 +4,8 @@ use super::copy_data::CopyData;
 use super::{filled_in, stepped_context, VarCopyForm};
 use crate::formula::{has_marks, read_data};
 use crate::i18n::tr;
-use crate::ui::app::{App, Vector};
+use crate::project::Vector;
+use crate::ui::app::App;
 use crate::ui::theme::MUTED;
 use egui::RichText;
 

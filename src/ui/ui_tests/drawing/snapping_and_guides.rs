@@ -125,7 +125,7 @@ fn the_grid_and_the_snap_count_from_the_moved_zero() {
 #[test]
 fn locked_guides_stay_where_they_are() {
     let mut h = job_with_square([1.0, 1.0]);
-    h.state_mut().doc.guides.push(crate::ui::drawing::types::Guide::straight(true, 6.0));
+    h.state_mut().doc.guides.push(crate::project::Guide::straight(true, 6.0));
     h.run();
     let at = h.state().to_screen([6.0, 6.0]);
     assert_eq!(h.state().guide_at(at), Some(0));
@@ -164,7 +164,7 @@ fn guides_catch_on_shapes_turn_and_are_edited_and_deleted() {
     let px = 1.0 / h.state().view2d.scale as f64;
     let corner = [cx - w / 8.0, cy - ht / 8.0];
     // Dragged, a guide catches on the shape's corner as it goes near it.
-    h.state_mut().doc.guides.push(crate::ui::drawing::types::Guide::straight(true, w * 0.1));
+    h.state_mut().doc.guides.push(crate::project::Guide::straight(true, w * 0.1));
     h.state_mut().view2d.drag = crate::ui::drawing::types::Drag::Guide(0);
     let near = h.state().to_screen([corner[0] + 3.0 * px, corner[1] + 2.0 * px]);
     let view = h.state().view2d.rect;
@@ -198,7 +198,7 @@ fn guides_catch_on_shapes_turn_and_are_edited_and_deleted() {
     assert!(g.distance(hit.at) < 1e-9);
     // Back to upright: a plain guide again, at the same X.
     h.state_mut().doc.guides[0].set_angle(90.0);
-    let mut plain = crate::ui::drawing::types::Guide::straight(true, corner[0]);
+    let mut plain = crate::project::Guide::straight(true, corner[0]);
     plain.pivot = ht * 0.2;
     assert_eq!(h.state().doc.guides[0], plain);
     // Delete from the window's own button; it can be undone.
@@ -212,8 +212,8 @@ fn guides_catch_on_shapes_turn_and_are_edited_and_deleted() {
     assert_eq!(h.state().doc.guides.len(), 1);
     assert_eq!(h.state().guide_form, Some(0));
     // An old file's guide (no angle) is still a plain one.
-    let old: crate::ui::drawing::types::Guide = serde_json::from_str(r#"{"vertical":false,"at":3.5}"#).unwrap();
-    assert_eq!(old, crate::ui::drawing::types::Guide::straight(false, 3.5));
+    let old: crate::project::Guide = serde_json::from_str(r#"{"vertical":false,"at":3.5}"#).unwrap();
+    assert_eq!(old, crate::project::Guide::straight(false, 3.5));
 }
 
 /// The person's report: moving a shape grabbed by its edge, its centre couldn't be put on another's.

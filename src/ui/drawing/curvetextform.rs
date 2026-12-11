@@ -3,7 +3,8 @@
 use crate::fonts::curve_text::{CurveText, Place};
 use crate::geom::{self, Path};
 use crate::i18n::tr;
-use crate::ui::app::{App, Datum, LeftForm, Prim, Tool2, Vector, Xform, XformForm};
+use crate::project::{Datum, Prim, Vector};
+use crate::ui::app::{App, LeftForm, Tool2, Xform, XformForm};
 use crate::ui::card;
 use crate::ui::drawing::missingfonts::keeps_a_missing_font;
 use crate::ui::drawing::types::Drag;

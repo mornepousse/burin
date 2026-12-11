@@ -6,6 +6,7 @@ use super::passes_dialog::tidy_passes;
 use super::*;
 use crate::cam::toolpath::VectorFilter;
 use crate::geom::{circle, rect, Path};
+use crate::project::{Layer, Prim};
 
 #[test]
 fn a_list_of_passes_stays_ordered_and_ends_at_full_depth() {

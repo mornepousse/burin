@@ -5,6 +5,7 @@
 
 use crate::geom::{self, P};
 use crate::i18n::tr;
+use crate::project::Vector;
 use crate::ui::app::*;
 use crate::ui::drawing::codes::series::{make_one_size, wrong_code};
 

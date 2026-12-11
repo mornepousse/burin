@@ -10,7 +10,7 @@ use burin::base::{formula, i18n, spelling};
 use burin::cam::codes;
 use burin::files::{export, import};
 use burin::geometry::{bezier, fit, fonts, geom};
-use burin::{cam, model3d};
+use burin::{cam, model3d, project};
 
 /// The library's platform, except that in the program's tests file dialogs never open. The library's
 /// own `cfg(test)` is off while the program's tests run, so the guard has to live on this side: without

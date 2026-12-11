@@ -3,8 +3,8 @@
 
 use super::*;
 use crate::geom::{self, Path};
-use crate::ui::app::Vector;
-use crate::ui::drawing::constraints::Kind;
+use crate::project::constraints::Kind;
+use crate::project::Vector;
 
 /// A frame 4 wide and 2 tall, and a text in it saying `words`: the job, the frame and the text.
 fn framed(words: &str) -> (Harness<'static, App>, u64, u64) {
@@ -88,7 +88,7 @@ fn ways() -> Vec<Done> {
         ("with sums on the frame", |a| {
             let id = a.selected[0];
             let values = [("w".to_string(), "3+{a}".to_string())].into_iter().collect();
-            a.doc.shape_formulas.insert(id, crate::ui::app::ShapeFormulas { values, anchor: Datum::Centre });
+            a.doc.shape_formulas.insert(id, crate::project::ShapeFormulas { values, anchor: Datum::Centre });
         }),
     ]
 }

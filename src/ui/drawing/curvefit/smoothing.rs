@@ -4,6 +4,7 @@ use super::joining::joined_shapes;
 use super::state::Preview;
 use crate::fit::{fitted, gap, FitHow, FitKind, Fitted, Whole};
 use crate::geom::{Path, P};
+use crate::project::{Prim, Units, Vector};
 use crate::ui::app::*;
 
 /// What smoothing the chosen shapes would make.
@@ -82,7 +83,7 @@ impl App {
 
     /// Whether a drawing rule holds on to this shape.
     pub(in crate::ui::drawing) fn has_rules(&self, id: u64) -> bool {
-        self.doc.constraints.iter().any(|c| c.items.iter().any(|e| e.vector_id() == id))
+        self.doc.constraints.iter().any(|c| c.items.iter().any(|e| e.vector() == id))
     }
 
     /// Puts the smoothed shapes in the place of the chosen ones, or beside them.

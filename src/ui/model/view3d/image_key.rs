@@ -13,7 +13,7 @@ pub(super) struct ImageKey {
     pub(super) pixels_per_point: f32,
     pub(super) size: [f64; 3],
     pub(super) material: Option<usize>,
-    pub(super) picture: crate::ui::model::boardpicture::BoardKey,
+    pub(super) picture: crate::project::pictures::BoardKey,
     pub(super) solid: [u8; 3],
     pub(super) layers: crate::model3d::layers::BoardLayers,
     pub(super) machined: Machined,

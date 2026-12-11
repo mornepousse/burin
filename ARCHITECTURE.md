@@ -37,6 +37,7 @@ src/base/       languages, computer or browser, sums typed in boxes, spelling
 | `src/cam/toolpath/` | The parts of the toolpath engine, a folder per kind of cut (profiles, pockets, V-carving, the 3D model…) and one for Burin's own G-code writer, a file per type (`Op`, `Tool`, `Machine`…), and the engine's tests | `profile/mod.rs` |
 | `src/files/import/` | Files read in: DXF, SVG, PDF, circuit boards, 3D models, .crv3d projects | `dxfin/mod.rs` |
 | `src/files/export/` | Files written for other programs: SVG, DXF, EPS, AI, PDF, STL | `mod.rs` |
+| `src/project/` | The project: shapes, sheets, the drawing's rules and their solver, undo, the saved file; no window | `doc/mod.rs`, `vector.rs` |
 | `src/ui/` | The program: `App`, the window's frame, menus, widgets, settings | `app.rs`, then `mod.rs` |
 | `src/ui/drawing/` | The 2D view, its mouse tools, the forms that make and change shapes | `canvas/mod.rs` |
 | `src/ui/toolpaths/` | The toolpath list and forms, working them out, the carve preview, tools, machines | `toolpath_ops.rs` |
@@ -54,20 +55,20 @@ src/base/       languages, computer or browser, sums typed in boxes, spelling
 The folders are the module tree: a file's path is its module's path. `src/cam/nest/rows.rs` is
 `crate::cam::nest::rows`, `src/ui/drawing/canvas/mod.rs` is `crate::ui::drawing::canvas`, and each
 folder's `mod.rs` names its files. A type that matters is in the file named after it. Every folder belongs to one layer: `base/`, `geometry/`, `model3d/`,
-`cam/` and `files/` are the core's, `main.rs` and `ui/` are the program. A
+`cam/`, `files/` and `project/` are the core's, `main.rs` and `ui/` are the program. A
 file that acts on `App` is under `ui/` even when its subject is toolpaths or the 3D model. The
 program imports the core's modules at its root, without their layer: `crate::geometry::geom` in
 the core is `crate::geom` in the program.
 
 ## The main pieces
 
-- **`Doc`** (ui/doc/, a file per type) is the project: sheets, shapes, layers, 3D components, toolpaths. It is
+- **`Doc`** (project/, a file per type) is the project: sheets, shapes, layers, 3D components, toolpaths. It is
   what a `.burin` file holds, as JSON headed by a format number. A field added to it needs
   `#[serde(default)]`.
 - **`App`** (ui/app.rs) is the program running: the `Doc`, the selection, the open window, the
   tool in hand. Each subject's fields are in a struct of its own (`app.measure`,
   `app.tool_list`…).
-- **Undo** (ui/files/project_io/history.rs and ui/history.rs): call `app.checkpoint()` before a change; only what differs is kept.
+- **Undo** (ui/files/project_io/history.rs and project/history.rs): call `app.checkpoint()` before a change; only what differs is kept.
 - **From a drawing to a machine file**: the shapes chosen and the settings of the form make an
   `Op` → `generate` in `cam/toolpath/mod.rs` works out the moves (`Move`), with the files of
   `cam/toolpath/` for each kind of cut; it refuses heights and numbers no machine could run

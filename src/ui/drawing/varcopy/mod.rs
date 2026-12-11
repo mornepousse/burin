@@ -7,6 +7,7 @@
 
 use crate::formula::{filled, placeholders, read_data, Variable, DATA_MARK};
 use crate::i18n::tr;
+use crate::project::Vector;
 use crate::ui::app::*;
 use crate::ui::drawing::codes::series::{make_one_size, wrong_code};
 use copy_data::{CopyData, DataLine};
@@ -79,7 +80,7 @@ impl App {
             .doc
             .constraints
             .iter()
-            .any(|c| !c.formula.trim().is_empty() && c.items.iter().all(|e| self.selected.contains(&e.vector_id())));
+            .any(|c| !c.formula.trim().is_empty() && c.items.iter().all(|e| self.selected.contains(&e.vector())));
         let wanted = self.data_names();
         let mut out = Vec::new();
         for v in self.chosen_vectors() {
@@ -246,11 +247,11 @@ impl App {
         made: Vec<Vector>,
         chosen: &[Vector],
         contexts: &[crate::formula::Context],
-    ) -> Result<(Vec<Vector>, Vec<crate::ui::drawing::constraints::Constraint>), String> {
+    ) -> Result<(Vec<Vector>, Vec<crate::project::constraints::Constraint>), String> {
         // The rules between the shapes copied go with each copy; a dimension typed with a sum takes
         // the copy's value (and keeps it: the copy no longer follows the variable).
-        let rules: Vec<crate::ui::drawing::constraints::Constraint> =
-            self.doc.constraints.iter().filter(|c| c.items.iter().all(|e| chosen.iter().any(|v| v.id == e.vector_id()))).cloned().collect();
+        let rules: Vec<crate::project::constraints::Constraint> =
+            self.doc.constraints.iter().filter(|c| c.items.iter().all(|e| chosen.iter().any(|v| v.id == e.vector()))).cloned().collect();
         let per_copy = chosen.len();
         let mut copies: Vec<Vector> = made;
         let mut new_rules = Vec::new();
@@ -267,7 +268,7 @@ impl App {
             let context = &contexts[k];
             for r in &rules {
                 let mut copy = r.clone();
-                copy.items = r.items.iter().map(|e| e.on_vector(map[&e.vector_id()])).collect();
+                copy.items = r.items.iter().map(|e| e.on_vector(map[&e.vector()])).collect();
                 if !r.formula.trim().is_empty() {
                     let shown = crate::formula::evaluate(&r.formula, context)
                         .map_err(|e| tf!("{} ({}): {}", r.kind.name(), r.formula, e.text()))?;

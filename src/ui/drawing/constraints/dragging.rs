@@ -1,10 +1,10 @@
 //! Dragging a point, a line or a circle while the rules are being set: it goes as far as they allow.
 
-use super::solver::{collapses, solve, square_rectangles, Pins};
-use crate::geom::as_circle;
-use crate::geom::{self, Path, P};
+use crate::geom::{self, as_circle, Path, P};
+use crate::project::constraints::{collapses, solve, square_rectangles, Pins};
+use crate::project::{Elem, Prim};
 use crate::ui::app::*;
-use crate::ui::drawing::types::{Drag, Elem};
+use crate::ui::drawing::types::Drag;
 
 impl App {
     /// Starts dragging something on the sheet while the rules are being set.

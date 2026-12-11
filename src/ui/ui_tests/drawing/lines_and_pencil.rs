@@ -107,7 +107,7 @@ fn a_line_keeps_its_typed_angle_enter_adds_the_point_and_angles_catch() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().start_draw(crate::ui::app::DrawKind::Polyline);
+    h.state_mut().start_draw(crate::project::DrawKind::Polyline);
     if let LeftForm::Draw(f) = &mut h.state_mut().left {
         f.points = vec![[1.0, 1.0]];
     }

@@ -3,7 +3,7 @@
 use super::top_view::laid_view;
 use crate::model3d::mesh::{ModelFile, Triangle};
 use crate::model3d::relief::Combine;
-use crate::ui::app::*;
+use crate::project::Job;
 use std::sync::Arc;
 
 /// The values of the open relief form.

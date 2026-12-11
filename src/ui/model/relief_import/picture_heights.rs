@@ -1,6 +1,6 @@
 //! Heights taken from a picture, turned over, softened, and shown as a picture again.
 
-use crate::ui::drawing::bitmap::Image;
+use crate::project::pictures::Image;
 use egui::Color32;
 
 /// A picture as heights: rows from the bottom, light is high.

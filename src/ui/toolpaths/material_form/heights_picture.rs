@@ -1,6 +1,7 @@
 //! The board seen from the side, with every height of the job drawn on it.
 
 use crate::cam::toolpath::{self, Machine};
+use crate::project::Job;
 use crate::ui::app::*;
 use crate::ui::theme;
 use egui::{pos2, vec2, Painter, Rect, Sense, Ui};

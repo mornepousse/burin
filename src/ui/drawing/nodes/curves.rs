@@ -1,6 +1,7 @@
 //! Turning the picked shapes' lines into curves, and closing or opening them.
 
 use crate::i18n::tr;
+use crate::project::Prim;
 use crate::ui::app::*;
 
 impl App {
@@ -17,7 +18,7 @@ impl App {
                     && v.paths[0].pts.len() >= 2
                     && !matches!(v.prim, Prim::Bezier { .. })
             })
-            .filter(|v| !self.doc.constraints.iter().any(|c| c.items.iter().any(|e| e.vector_id() == v.id)))
+            .filter(|v| !self.doc.constraints.iter().any(|c| c.items.iter().any(|e| e.vector() == v.id)))
             .map(|v| v.id)
             .collect()
     }

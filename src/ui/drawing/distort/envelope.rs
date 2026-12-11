@@ -22,7 +22,7 @@ pub struct Envelope {
 
 impl Envelope {
     pub(super) fn map(&self, p: P) -> P {
-        let p = crate::ui::drawing::turnedbox::spun(p, -self.angle);
+        let p = crate::project::spun(p, -self.angle);
         let (w, h) = ((self.hi[0] - self.lo[0]).max(crate::geom::SAME), (self.hi[1] - self.lo[1]).max(crate::geom::SAME));
         let (u, v) = ((p[0] - self.lo[0]) / w, (p[1] - self.lo[1]) / h);
         let (bottom, top) = match &self.curves {

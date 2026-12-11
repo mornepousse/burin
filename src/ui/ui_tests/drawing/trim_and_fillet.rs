@@ -151,7 +151,7 @@ fn trim_and_fillet_show_what_a_click_would_take() {
     let sq = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([15.0, 15.0], 4.0, 4.0, 0.0))], Prim::Free);
     h.state_mut().start_xform(crate::ui::app::Xform::Fillet);
     h.run();
-    let (corner, arc) = h.state().fillet_preview([13.1, 13.05], 0.3, 0.5, crate::ui::drawing::edit::FilletKind::Normal).expect("a corner");
+    let (corner, arc) = h.state().fillet_preview([13.1, 13.05], 0.3, 0.5, crate::geom::FilletKind::Normal).expect("a corner");
     assert_eq!(corner, [13.0, 13.0]);
     assert!(arc.is_some_and(|a| a.len() > 3));
     h.hover_at(h.state().to_screen([13.1, 13.05]));

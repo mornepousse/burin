@@ -3,6 +3,7 @@
 use super::anchors_of;
 use crate::bezier::Joint;
 use crate::i18n::tr;
+use crate::project::Prim;
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
 

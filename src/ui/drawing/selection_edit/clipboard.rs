@@ -1,6 +1,7 @@
 //! Copying the selected shapes and pasting them back.
 
 use crate::geom::Path;
+use crate::project::{Prim, Units};
 use crate::ui::app::*;
 
 impl App {

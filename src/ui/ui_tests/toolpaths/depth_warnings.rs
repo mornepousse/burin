@@ -262,6 +262,6 @@ fn the_board_is_set_in_the_job_and_material_forms_and_converts_with_units() {
     // A project saved before there was such a thing opens with none.
     let text = serde_json::to_string(&h.state().doc).unwrap().replace("\"spoil_board\":3.175,", "");
     assert!(!text.contains("spoil_board"));
-    let old: crate::ui::app::Doc = serde_json::from_str(&text).unwrap();
+    let old: crate::project::Doc = serde_json::from_str(&text).unwrap();
     assert_eq!(old.job.spoil_board, 0.0);
 }

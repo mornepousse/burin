@@ -4,6 +4,7 @@
 use crate::cam::gcodein::read;
 use crate::cam::toolpath::{self, Move, OpKind};
 use crate::i18n::tr;
+use crate::project::{Toolpath, Units};
 use crate::ui::app::*;
 use std::sync::Arc;
 

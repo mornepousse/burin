@@ -1,7 +1,7 @@
 //! Rounding a corner under a click: finding the corner, working out the fillet, showing it beforehand.
 
-use crate::geom::{self, P};
-use crate::geom::{corner_points, round_corner, FilletKind};
+use crate::geom::{self, corner_points, round_corner, FilletKind, P};
+use crate::project::Prim;
 use crate::ui::app::*;
 
 /// A fillet worked out: the path's new points, the arc alone, and where it starts and ends.
@@ -39,7 +39,7 @@ impl App {
         // What the corner was, kept so a click on it later can put it back or change the fillet.
         let id = self.doc.vectors[plan.vi].id;
         let old = self.doc.vectors[plan.vi].paths[plan.pi].pts.clone();
-        if let Some(mark) = crate::ui::drawing::filletmarks::FilletMark::between(id, plan.pi, &old, &plan.pts, kind, radius) {
+        if let Some(mark) = crate::project::FilletMark::between(id, plan.pi, &old, &plan.pts, kind, radius) {
             self.doc.fillets.push(mark);
         }
         let v = &mut self.doc.vectors[plan.vi];
@@ -86,8 +86,8 @@ impl App {
     /// The corner under `at` and the rounded corner a click would make there, to show beforehand.
     pub(crate) fn fillet_preview(&self, at: P, reach: f64, radius: f64, kind: FilletKind) -> Option<(P, Option<Vec<P>>)> {
         // A corner rounded before: what a click gives back (the corner as it was).
-        if let Some(m) = self.fillet_mark_at(at, reach) {
-            return self.fillet_mark_preview(m, at);
+        if let Some(m) = self.doc.fillet_mark_at(at, reach) {
+            return self.doc.fillet_mark_preview(m, at);
         }
         let (vi, pi, i) = self.fillet_corner(at, reach)?;
         let corner = self.doc.vectors[vi].paths[pi].pts[i];

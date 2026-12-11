@@ -3,6 +3,7 @@
 use super::{becomes, joints};
 use crate::bezier::Kind;
 use crate::i18n::tr;
+use crate::project::Prim;
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
 use egui::{vec2, Align2, FontId, Sense, Stroke, StrokeKind, Ui};

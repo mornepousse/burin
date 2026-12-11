@@ -2,6 +2,7 @@
 
 use crate::cam::toolpath::{self, OrderChoices};
 use crate::i18n::tr;
+use crate::project::Toolpath;
 use crate::ui::app::*;
 use crate::ui::dialog;
 use crate::ui::theme;

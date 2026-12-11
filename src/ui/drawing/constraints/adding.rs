@@ -1,10 +1,8 @@
 //! Adding rules to the drawing and taking them away.
 
-use super::constraint::Constraint;
-use super::kind::Kind;
-use super::solver::{collapses, is_implied, solve, square_rectangles, Pins};
+use crate::project::constraints::{collapses, is_implied, solve, square_rectangles, Constraint, Kind, Pins};
+use crate::project::Elem;
 use crate::ui::app::*;
-use crate::ui::drawing::types::Elem;
 
 impl App {
     /// Adds rules for new shapes and lets the drawing meet them, everything else staying put.

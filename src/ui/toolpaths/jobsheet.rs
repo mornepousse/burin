@@ -2,6 +2,7 @@
 //! file that any browser can show or print.
 
 use crate::i18n::tr;
+use crate::project::{Toolpath, Units};
 use crate::ui::app::*;
 use crate::ui::duration;
 use crate::ui::toolpaths::allowance::{allowance_on, allowance_short};

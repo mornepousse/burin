@@ -1,7 +1,7 @@
 //! The separate lines of a drawing joined end to end before they are smoothed.
 
 use crate::geom::{joined_from, Path};
-use crate::ui::app::*;
+use crate::project::{Prim, Vector};
 
 /// The shapes, those that are open lines touching at their ends joined into one (the first one's
 /// number, layer and the rest), each with the shapes it is made of.

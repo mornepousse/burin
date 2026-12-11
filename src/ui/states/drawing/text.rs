@@ -1,12 +1,13 @@
 //! The screens of text: spelling, fonts and spacing, text on a curve, and a word distorted.
 
+use crate::project::{DrawForm, DrawKind, Prim};
 use crate::ui::*;
 use crate::{fonts, geom};
-use app::{LeftForm, Prim};
+use app::LeftForm;
 
 pub(in crate::ui::states) fn spelling(app: &mut App) {
     app.new_file();
-    app.start_draw(app::DrawKind::Text);
+    app.start_draw(crate::project::DrawKind::Text);
     if let LeftForm::Draw(f) = &mut app.left {
         f.text = "Attelier de mennuiserie".into();
     }
@@ -96,7 +97,7 @@ pub(in crate::ui::states) fn single_line_sheet(app: &mut App) {
     const COLUMN: f64 = 480.0;
     app.new_file();
     let rows = fonts::SINGLE_LINE.len().div_ceil(2);
-    app.doc.set_units(crate::ui::app::Units::Mm);
+    app.doc.set_units(crate::project::Units::Mm);
     (app.doc.job.width, app.doc.job.height) = (2.0 * COLUMN, ROW * (rows as f64 + 0.6));
     app.left = LeftForm::None;
     for (i, font) in fonts::SINGLE_LINE.iter().enumerate() {

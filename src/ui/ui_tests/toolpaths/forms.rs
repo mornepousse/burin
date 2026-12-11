@@ -398,11 +398,11 @@ fn a_vcarve_inlay_makes_the_pocket_and_the_plug() {
     let (pocket, plug) = (&t[0], &t[1]);
     assert!(pocket.op.name.contains("pocket") && plug.op.name.contains("plug"));
     assert_eq!((pocket.sheet, plug.sheet), (0, 1), "the plug on a sheet of its own");
-    let lowest = |t: &crate::ui::app::Toolpath| t.moves.iter().filter(|m| !m.rapid).map(|m| m.p[2]).fold(0.0, f64::min);
+    let lowest = |t: &crate::project::Toolpath| t.moves.iter().filter(|m| !m.rapid).map(|m| m.p[2]).fold(0.0, f64::min);
     assert!((lowest(pocket) + 0.2).abs() < 1e-6, "{}", lowest(pocket));
     assert!((lowest(plug) + 0.3).abs() < 1e-6, "the gap then the pocket's depth: {}", lowest(plug));
     // The plug's frame and turned-over square are on the new sheet; the plug cuts round the square.
-    let on_new: Vec<&crate::ui::app::Vector> = h.state().doc.vectors.iter().filter(|v| v.sheet == 1).collect();
+    let on_new: Vec<&crate::project::Vector> = h.state().doc.vectors.iter().filter(|v| v.sheet == 1).collect();
     assert_eq!(on_new.len(), 2);
     assert!(
         plug.moves.iter().filter(|m| !m.rapid && m.p[2] < -0.1).all(|m| (m.p[0] - 5.0).abs() >= 0.95 || (m.p[1] - 5.0).abs() >= 0.95),

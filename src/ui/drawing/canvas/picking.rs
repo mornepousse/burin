@@ -5,11 +5,11 @@ use crate::ui::app::App;
 use egui::Pos2;
 
 impl App {
-    pub(in crate::ui::drawing) fn visible_vectors(&self) -> impl Iterator<Item = &crate::ui::app::Vector> {
+    pub(in crate::ui::drawing) fn visible_vectors(&self) -> impl Iterator<Item = &crate::project::Vector> {
         self.doc.vectors.iter().filter(|v| self.doc.shows(v))
     }
 
-    fn pickable(&self, v: &crate::ui::app::Vector) -> bool {
+    fn pickable(&self, v: &crate::project::Vector) -> bool {
         self.doc.can_pick(v)
     }
 

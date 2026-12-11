@@ -6,6 +6,7 @@
 
 use crate::geom::{Path, P};
 use crate::i18n::tr;
+use crate::project::Prim;
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
 use egui::{vec2, Color32, Sense, Stroke, Ui};

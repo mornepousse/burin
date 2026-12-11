@@ -53,7 +53,7 @@ impl App {
     }
 
     /// The grid, the material's outline and the job's zero.
-    pub(super) fn paint_stock_marks(&self, painter: &egui::Painter, proj: &Projection, job: &crate::ui::app::Job) {
+    pub(super) fn paint_stock_marks(&self, painter: &egui::Painter, proj: &Projection, job: &crate::project::Job) {
         // The grid lies on the top of the material.
         if self.view2d.grid {
             let (w, h) = (job.width, job.height);
@@ -118,7 +118,7 @@ impl App {
 
     /// One toolpath's moves, each kind in its colour; `turned` when it belongs to the other side
     /// and is shown where it really cuts. What falls outside `view` isn't drawn.
-    fn paint_toolpath_3d(&self, painter: &egui::Painter, proj: &Projection, view: Rect, tp: &crate::ui::app::Toolpath, turned: bool) {
+    fn paint_toolpath_3d(&self, painter: &egui::Painter, proj: &Projection, view: Rect, tp: &crate::project::Toolpath, turned: bool) {
         let (w, h, t, around_y) = (self.doc.job.width, self.doc.job.height, self.doc.job.thickness, self.doc.job.flip_around_y);
         let place = |p: [f64; 3]| -> [f64; 3] {
             if !turned {
@@ -173,7 +173,7 @@ impl App {
     }
 
     /// The tool where the animation has it.
-    pub(super) fn paint_tool_3d(&self, painter: &egui::Painter, proj: &Projection, job: &crate::ui::app::Job) {
+    pub(super) fn paint_tool_3d(&self, painter: &egui::Painter, proj: &Projection, job: &crate::project::Job) {
         if self.shown.tool {
             if let Some((p, index)) = self.carve.anim.tool_at {
                 if let Some(tp) = self.doc.toolpaths.get(index) {

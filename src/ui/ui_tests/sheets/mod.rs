@@ -1,7 +1,8 @@
 //! Sheets, layers, nesting and copies.
 
 use super::*;
-use crate::ui::drawing::types::{DimMode, Elem, OnSheet};
+use crate::project::Elem;
+use crate::ui::drawing::types::{DimMode, OnSheet};
 
 mod codes_in_series;
 mod copy_with_variables;

@@ -262,7 +262,7 @@ fn changing_the_unit_leaves_toolpaths_with_their_shapes() {
     let app = h.state_mut();
     app.load_sample();
     // A shape that keeps what it was drawn as: its lines are worked out again in each unit.
-    let circle = crate::ui::doc::Prim::Circle { c: [5.0, 5.0], r: 2.0 };
+    let circle = crate::project::Prim::Circle { c: [5.0, 5.0], r: 2.0 };
     let id = app.doc.add_vector(circle.paths(), circle);
     app.selected = vec![id];
     app.start_op(crate::cam::toolpath::OpKind::Profile);

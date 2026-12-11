@@ -1,6 +1,7 @@
 //! The 2D view: rulers, material sheet, shapes and the mouse tools.
 
-use crate::ui::app::{App, DrawKind, LeftForm, Tool2};
+use crate::project::DrawKind;
+use crate::ui::app::{App, LeftForm, Tool2};
 use crate::ui::drawing::types::Drag;
 use egui::{pos2, Rect, Sense};
 
@@ -84,7 +85,7 @@ impl App {
             if ruler.drag_started() {
                 self.checkpoint();
                 self.shown.guides = true;
-                self.doc.guides.push(crate::ui::drawing::types::Guide::straight(vertical, -1e6));
+                self.doc.guides.push(crate::project::Guide::straight(vertical, -1e6));
                 self.view2d.drag = Drag::Guide(self.doc.guides.len() - 1);
             }
         }

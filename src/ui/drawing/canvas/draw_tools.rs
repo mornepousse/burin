@@ -2,7 +2,8 @@
 
 use super::pointer::PointerNow;
 use crate::geom::{self, P};
-use crate::ui::app::{App, DrawKind, LeftForm};
+use crate::project::DrawKind;
+use crate::ui::app::{App, LeftForm};
 use crate::ui::drawing::types::Drag;
 use egui::Pos2;
 
@@ -112,7 +113,7 @@ impl App {
                 [0.0, 0.0]
             } else {
                 f.prim().and_then(|q| geom::bbox(&q.paths())).map_or([0.0, 0.0], |(lo, hi)| {
-                    let a = crate::ui::drawing::edit::anchor_point(lo, hi, f.anchor);
+                    let a = f.anchor.of_box(lo, hi);
                     [a[0] - f.c[0], a[1] - f.c[1]]
                 })
             };
@@ -133,7 +134,7 @@ impl App {
         // drag; Alt, which lets the pointer go free of snapping, lets the size go free too.
         let step = if self.view2d.snap_held_off {
             0.0
-        } else if self.doc.job.units == crate::ui::app::Units::Mm {
+        } else if self.doc.job.units == crate::project::Units::Mm {
             1.0
         } else {
             0.0625

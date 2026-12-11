@@ -20,7 +20,7 @@ pub(super) fn read(path: &FilePath) -> Option<Thumb> {
     let (lo, hi, paths): (P, P, Vec<Vec<P>>) = match ext.as_str() {
         "burin" => {
             let text = crate::platform::read_to_string(path).ok()?;
-            let doc: crate::ui::app::Doc = serde_json::from_str(&text).ok()?;
+            let doc: crate::project::Doc = serde_json::from_str(&text).ok()?;
             let paths = doc.vectors.iter().flat_map(|v| v.paths.iter().map(|p| p.pts.clone())).collect();
             ([0.0, 0.0], [doc.job.width, doc.job.height], paths)
         }
@@ -68,7 +68,7 @@ mod tests {
         app.new_file();
         app.doc.job.width = 20.0;
         app.doc.job.height = 10.0;
-        app.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([10.0, 5.0], 4.0, 2.0, 0.0))], crate::ui::app::Prim::Free);
+        app.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([10.0, 5.0], 4.0, 2.0, 0.0))], crate::project::Prim::Free);
         let file = dir.join("t.burin");
         std::fs::write(&file, serde_json::to_string(&app.doc).unwrap()).unwrap();
         let t = read(&file).unwrap();

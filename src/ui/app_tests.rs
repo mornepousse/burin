@@ -9,6 +9,7 @@ use std::sync::Arc;
 
 mod tests {
     use super::*;
+    use crate::project::{Datum, Doc, DrawKind, Job, Layer, Prim, Units};
 
     fn working() -> App {
         let mut a = App::default();
@@ -592,6 +593,7 @@ mod tests {
 
 mod file_format_tests {
     use super::*;
+    use crate::project::{Doc, Prim, Unreadable, FORMAT};
     use std::path::Path;
 
     /// testdata/: one invented project per released version, never a real job.

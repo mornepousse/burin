@@ -5,6 +5,7 @@
 //! vectors, its heights follow the envelope, in one step to undo ("Envelope Distort Component").
 
 use crate::geom::{self, Path, P};
+use crate::project::Prim;
 use crate::ui::app::*;
 use crate::ui::drawing::types::EnvelopeKind;
 
@@ -90,7 +91,7 @@ impl App {
             .map(|v| (v.id, v.paths.iter().map(|p| densify(p, step)).collect()))
             .collect();
         // Round turned shapes, their own box.
-        let straight = crate::ui::drawing::turnedbox::TurnedBox { angle: 0.0, lo, hi };
+        let straight = crate::project::TurnedBox { angle: 0.0, lo, hi };
         let own = matches!(&self.left, LeftForm::Xform(f) if f.own_box) && kind == EnvelopeKind::BoundingBox && component.is_none();
         let round = self.box_turned().filter(|_| own).unwrap_or(straight);
         let (lo, hi, corners) = (round.lo, round.hi, round.corners());

@@ -3,8 +3,8 @@
 //! value moves or resizes the selection at once. Burin's own.
 
 use crate::i18n::tr;
+use crate::project::TurnedBox;
 use crate::ui::app::*;
-use crate::ui::drawing::turnedbox::TurnedBox;
 use crate::ui::theme;
 use egui::{pos2, RichText};
 

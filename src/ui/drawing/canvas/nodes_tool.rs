@@ -1,6 +1,7 @@
 //! The Nodes tool: picking and dragging the points of shapes, and a curve's anchors and handles.
 
-use crate::ui::app::{App, Prim};
+use crate::project::Prim;
+use crate::ui::app::App;
 use crate::ui::drawing::types::Drag;
 use egui::{Pos2, Rect};
 

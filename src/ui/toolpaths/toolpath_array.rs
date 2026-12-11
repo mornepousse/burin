@@ -8,6 +8,7 @@
 use crate::cam::toolpath::{self, Move, OrderChoices};
 use crate::geom::P;
 use crate::i18n::tr;
+use crate::project::{Toolpath, Units};
 use crate::ui::app::*;
 use crate::ui::dialog;
 use crate::ui::theme;

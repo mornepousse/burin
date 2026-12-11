@@ -2,9 +2,9 @@
 //! drawn with until the person chooses another font for them.
 
 use crate::i18n::tr;
+use crate::project::{Doc, Vector};
 use crate::ui::app::*;
 use crate::ui::dialog;
-use crate::ui::doc::{Doc, Vector};
 use crate::{fonts, geom};
 use egui::RichText;
 

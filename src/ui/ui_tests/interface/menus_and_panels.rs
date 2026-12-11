@@ -262,7 +262,7 @@ fn rules_menu_and_the_rotation_centre_on_the_card() {
     h.run();
     // The rules, in one menu.
     click(&mut h, "Rules");
-    click(&mut h, crate::ui::drawing::constraints::Kind::Parallel.name());
+    click(&mut h, crate::project::constraints::Kind::Parallel.name());
     assert!(matches!(&h.state().left, LeftForm::Xform(f) if f.kind == crate::ui::app::Xform::Constraints));
     h.key_press(egui::Key::Escape);
     h.run();
@@ -302,7 +302,7 @@ fn rules_menu_and_the_rotation_centre_on_the_card() {
 fn a_layer_is_dragged_by_its_dots_in_the_list() {
     let (mut h, _) = job_with_shape(Prim::Rect { c: [5.0, 4.0], w: 6.0, h: 4.0, corner: 0.0 });
     for name in ["Second", "Third"] {
-        h.state_mut().doc.layers.push(crate::ui::app::Layer::named(name));
+        h.state_mut().doc.layers.push(crate::project::Layer::named(name));
     }
     h.state_mut().left = LeftForm::None;
     h.state_mut().left_tab = crate::ui::app::LeftTab::Layers;

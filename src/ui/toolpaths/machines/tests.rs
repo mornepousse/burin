@@ -4,7 +4,7 @@ use super::machine_profile::job_fits;
 use super::machine_profile::profile_problems;
 use super::machine_profile::tool_fits;
 use super::machine_profile::MachineProfile;
-use super::*;
+use crate::project::{Job, Units};
 
 #[test]
 fn a_machine_finds_what_the_job_asks_too_much() {

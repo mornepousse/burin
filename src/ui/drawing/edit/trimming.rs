@@ -1,6 +1,7 @@
 //! Trimming: the stretch of a line between its crossings with other lines is taken away.
 
 use crate::geom::{self, lerp, segment_cross, Path, P};
+use crate::project::Prim;
 use crate::ui::app::*;
 
 /// The line a trim works on and where it is crossed.
@@ -9,7 +10,7 @@ struct TrimTarget {
     pi: usize,
     closed: bool,
     segs: Vec<(P, P)>,
-    crossings: Vec<(f64, crate::ui::drawing::types::Elem)>,
+    crossings: Vec<(f64, crate::project::Elem)>,
     cuts: Vec<f64>,
     click: f64,
 }
@@ -72,7 +73,7 @@ impl TrimTarget {
     }
 
     /// The new ends that another shape made, each with what cut it there: a rule can tie them.
-    fn ends_to_attach(&self, ends_made: &[f64], trimmed_id: u64) -> Vec<(u64, P, crate::ui::drawing::types::Elem)> {
+    fn ends_to_attach(&self, ends_made: &[f64], trimmed_id: u64) -> Vec<(u64, P, crate::project::Elem)> {
         let total = self.segs.len() as f64;
         ends_made
             .iter()
@@ -82,7 +83,7 @@ impl TrimTarget {
                     .iter()
                     .find(|c| (c.0 - pos).abs() < geom::SAME)
                     .or_else(|| self.crossings.iter().find(|c| (c.0.rem_euclid(total) - pos).abs() < geom::SAME))?;
-                (hit.1.vector_id() != trimmed_id).then(|| (trimmed_id, self.point_at(*pos), hit.1))
+                (hit.1.vector() != trimmed_id).then(|| (trimmed_id, self.point_at(*pos), hit.1))
             })
             .collect()
     }
@@ -104,7 +105,7 @@ impl App {
         let others = self.lines_around(vi, pi);
         let segs: Vec<(P, P)> = path.segments().collect();
         // Position along the line of every crossing, as segment index plus fraction.
-        let mut crossings: Vec<(f64, crate::ui::drawing::types::Elem)> = Vec::new();
+        let mut crossings: Vec<(f64, crate::project::Elem)> = Vec::new();
         for (i, (a, b)) in segs.iter().enumerate() {
             for (c, d, e) in &others {
                 if let Some(t) = segment_cross(*a, *b, *c, *d) {
@@ -146,22 +147,22 @@ impl App {
     }
 
     /// Every other line, with what a rule would call it.
-    fn lines_around(&self, vi: usize, pi: usize) -> Vec<(P, P, crate::ui::drawing::types::Elem)> {
-        let mut others: Vec<(P, P, crate::ui::drawing::types::Elem)> = Vec::new();
+    fn lines_around(&self, vi: usize, pi: usize) -> Vec<(P, P, crate::project::Elem)> {
+        let mut others: Vec<(P, P, crate::project::Elem)> = Vec::new();
         for (ovi, v) in self.doc.vectors.iter().enumerate() {
             if !self.doc.shows(v) {
                 continue;
             }
-            let whole = crate::ui::drawing::constraints::round_shape(v).is_some();
+            let whole = crate::project::constraints::round_shape(v).is_some();
             for (opi, p) in v.paths.iter().enumerate() {
                 if ovi == vi && opi == pi {
                     continue;
                 }
                 for (osi, (c, d)) in p.segments().enumerate() {
                     let e = if whole {
-                        crate::ui::drawing::types::Elem::Round { v: v.id }
+                        crate::project::Elem::Round { v: v.id }
                     } else {
-                        crate::ui::drawing::types::Elem::Seg { v: v.id, path: opi, seg: osi }
+                        crate::project::Elem::Seg { v: v.id, path: opi, seg: osi }
                     };
                     others.push((c, d, e));
                 }

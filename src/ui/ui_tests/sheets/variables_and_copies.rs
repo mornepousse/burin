@@ -57,7 +57,7 @@ fn plates_from_data_lay_out_the_design_and_fill_its_texts() {
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
     let a = h.state_mut();
-    a.doc.job.units = crate::ui::app::Units::Mm;
+    a.doc.job.units = crate::project::Units::Mm;
     (a.doc.job.width, a.doc.job.height) = (400.0, 400.0);
     let frame = a.doc.add_vector(
         vec![crate::geom::Path::closed(crate::geom::rect([60.0, 50.0], 114.0, 98.0, 0.0))],
@@ -111,10 +111,10 @@ fn changing_a_variable_redraws_what_uses_it() {
     click(&mut h, "OK");
     h.state_mut().set_variables(vec![crate::formula::Variable { name: "len".into(), value: 3.0 }]).unwrap();
     // A rectangle typed with {len} wide and {len}/2 high, its corner at x = 1.
-    let mut f = crate::ui::app::DrawForm::new(crate::ui::app::DrawKind::Rect, &h.state().doc.job);
+    let mut f = crate::project::DrawForm::new(crate::project::DrawKind::Rect, &h.state().doc.job);
     f.w = 3.0;
     f.h = 1.5;
-    f.anchor = crate::ui::app::Datum::BottomLeft;
+    f.anchor = crate::project::Datum::BottomLeft;
     f.c = [2.5, 2.75];
     f.formulas.insert("w".into(), "{len}".into());
     f.formulas.insert("h".into(), "{len}/2".into());
@@ -131,7 +131,7 @@ fn changing_a_variable_redraws_what_uses_it() {
         Vec::new(),
     );
     op.source = vec![rect];
-    h.state_mut().doc.toolpaths.push(crate::ui::app::Toolpath {
+    h.state_mut().doc.toolpaths.push(crate::project::Toolpath {
         group: None,
         op,
         visible: true,
@@ -166,7 +166,7 @@ fn changing_a_variable_redraws_what_uses_it() {
     assert_eq!(behind, ["Outline"], "the toolpath on the rectangle is to be recalculated");
     // Opened again, the form shows the sums.
     h.state_mut().selected = vec![rect];
-    h.state_mut().start_draw(crate::ui::app::DrawKind::Rect);
+    h.state_mut().start_draw(crate::project::DrawKind::Rect);
     match &h.state().left {
         LeftForm::Draw(f) => assert_eq!(f.formulas.get("w").map(String::as_str), Some("{len}")),
         _ => panic!("the rectangle's form"),
@@ -276,7 +276,7 @@ fn copy_with_variables_fills_texts_from_each_line_of_data() {
             .iter()
             .flat_map(|v| {
                 let mut out = Vec::new();
-                v.each(&mut |m: &crate::ui::app::Vector| {
+                v.each(&mut |m: &crate::project::Vector| {
                     if let Prim::Text { text, .. } = &m.prim {
                         out.push(text.clone())
                     }

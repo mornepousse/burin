@@ -1,17 +1,18 @@
 //! The screens of sketches: rules between shapes, dimensions, and sizes that follow variables.
 
+use crate::project::constraints::Kind;
+use crate::project::{Elem, Prim};
 use crate::ui::*;
 use crate::{formula, geom};
-use app::{LeftForm, Prim};
-use drawing::constraints::Kind;
-use drawing::types::{DimMode, Elem};
+use app::LeftForm;
+use drawing::types::DimMode;
 
 pub(in crate::ui::states) fn sketch(app: &mut App) {
     app.new_file();
     app.left = LeftForm::None;
     app.right_open = false;
     // Sized for the job's units, so it shows at a readable size.
-    let k = if app.doc.job.units == app::Units::Mm { 40.0 } else { 1.0 };
+    let k = if app.doc.job.units == crate::project::Units::Mm { 40.0 } else { 1.0 };
     let plate = app.doc.add_vector(
         vec![geom::Path::closed(geom::rect([5.0 * k, 5.0 * k], 7.0 * k, 5.0 * k, 0.0))],
         Prim::Rect { c: [5.0 * k, 5.0 * k], w: 7.0 * k, h: 5.0 * k, corner: 0.0 },
@@ -56,9 +57,9 @@ pub(in crate::ui::states) fn varshape(app: &mut App) {
         formula::Variable { name: "len".into(), value: 200.0 },
         formula::Variable { name: "margin".into(), value: 40.0 },
     ]);
-    app.start_draw(app::DrawKind::Rect);
+    app.start_draw(crate::project::DrawKind::Rect);
     if let LeftForm::Draw(f) = &mut app.left {
-        f.anchor = app::Datum::BottomLeft;
+        f.anchor = crate::project::Datum::BottomLeft;
         f.formulas.insert("w".into(), "{len}".into());
         f.formulas.insert("h".into(), "{len}/2".into());
         f.formulas.insert("x".into(), "{margin}".into());
@@ -73,14 +74,14 @@ pub(in crate::ui::states) fn varshape(app: &mut App) {
     ]);
     let id = app.doc.vectors[0].id;
     app.selected = vec![id];
-    app.start_draw(app::DrawKind::Rect);
+    app.start_draw(crate::project::DrawKind::Rect);
 }
 
 pub(in crate::ui::states) fn varcopy(app: &mut App) {
     app.new_file();
     app.left = LeftForm::None;
     let _ = app.set_variables(vec![formula::Variable { name: "a".into(), value: 40.0 }]);
-    let mut f = app::DrawForm::new(app::DrawKind::Rect, &app.doc.job);
+    let mut f = crate::project::DrawForm::new(crate::project::DrawKind::Rect, &app.doc.job);
     (f.w, f.h, f.c) = (40.0, 30.0, [80.0, 300.0]);
     f.formulas.insert("w".into(), "{a}".into());
     app.left = LeftForm::Draw(f);
@@ -112,7 +113,7 @@ pub(in crate::ui::states) fn varcopy(app: &mut App) {
 pub(in crate::ui::states) fn anglearc(app: &mut App) {
     app.new_file();
     app.left = LeftForm::None;
-    let k = if app.doc.job.units == app::Units::Mm { 40.0 } else { 1.0 };
+    let k = if app.doc.job.units == crate::project::Units::Mm { 40.0 } else { 1.0 };
     let a = app.doc.add_vector(vec![geom::Path::open(vec![[3.0 * k, 6.0 * k], [9.0 * k, 6.0 * k]])], Prim::Free);
     let b = app.doc.add_vector(vec![geom::Path::open(vec![[3.0 * k, 1.0 * k], [3.0 * k, 6.0 * k]])], Prim::Free);
     let c = app.doc.add_vector(vec![geom::Path::open(vec![[10.0 * k, 2.0 * k], [13.0 * k, 7.0 * k]])], Prim::Free);

@@ -1,11 +1,9 @@
 //! Reading the drawing for the rules: where an element is, what a dimension measures, the angle seen at a corner.
 
-use super::body::round_shape;
-use super::constraint::Constraint;
-use super::kind::Kind;
 use crate::geom::{self, P};
+use crate::project::constraints::{round_shape, Constraint, Kind};
+use crate::project::Elem;
 use crate::ui::app::*;
-use crate::ui::drawing::types::Elem;
 
 impl App {
     /// Where an angle rule's two lines meet, and each one's direction going away from there.

@@ -3,11 +3,11 @@
 //! Burin's own layout: the three as pictured tabs at the top, the main result written large, the
 //! others in small tiles, a little picture of what is measured, and the points as X/Y pairs.
 
-use crate::geom::{self, P};
-use crate::geom::{piece_of, Piece};
+use crate::geom::{self, piece_of, Piece, P};
 use crate::i18n::tr;
 use crate::model3d::gridtools::section_path;
-use crate::ui::app::{App, Prim};
+use crate::project::Prim;
+use crate::ui::app::App;
 
 mod paint;
 mod panel;

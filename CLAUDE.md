@@ -26,11 +26,12 @@ states are in the `SCREENS` table (src/ui/states/mod.rs), each with a function o
   the core needs a small function that lives in an interface file, move the function into the
   core; don't call across.
 - The core is made of layers, each a folder that uses only those before it: base, geometry,
-  model3d, cam (machining), files. Code two layers need goes in the lower one. tests/layers.rs
+  model3d, cam (machining), files, project. Code two layers need goes in the lower one. tests/layers.rs
   fails when a layer names one above it.
 - The folders are the module tree, and each belongs to one crate. The core: src/base/ (words,
   platform, sums), src/geometry/ (shapes, curves, fonts), src/model3d/ (3D model, solids), src/cam/
-  (toolpaths, machine files, rates), src/files/ (files read in and written out). The program:
+  (toolpaths, machine files, rates), src/files/ (files read in and written out), src/project/ (what a
+  project is and what can be worked out about it: shapes, sheets, rules, undo, the saved file). The program:
   src/main.rs and src/ui/ (the window and every `impl App` file), with sub-folders drawing/,
   toolpaths/, model/ and files/; what the whole window leans on (`App`, menus, widgets,
   settings) stays in src/ui/ itself. A file that acts on `App` goes under src/ui/, whatever its
@@ -52,7 +53,9 @@ states are in the `SCREENS` table (src/ui/states/mod.rs), each with a function o
   program, not the core: file dialogs are swapped for a silent one by `mod platform` in
   src/main.rs. Tests must never put a window on the person's screen.
 - `App` is already too big. A new feature adds one field to `App`, of its own state type, and
-  its calculation lives in the core without egui.
+  its calculation lives in the core without egui. What only reads or changes the project (`Doc`,
+  its shapes, its rules) goes in src/project/, on the type it is about; the `App` method keeps
+  the selection, the step of undo and what is said.
 - Structure changes (moving, splitting, renaming) change no behaviour: same windows, same
   G-code byte for byte, same saved files. One structure step per commit, never mixed with a
   new feature.
@@ -121,4 +124,4 @@ states are in the `SCREENS` table (src/ui/states/mod.rs), each with a function o
 - Nothing is pushed or released unless the person asks for it.
 - At each release, turn "Unreleased" in CHANGELOG.md into the version, and add the version's sample project to testdata/ (see testdata/README.md).
 - When a project saved by this Burin can't be read right by an older one, raise `FORMAT`
-  (src/ui/doc/file.rs): older versions then refuse it with a clear message instead of losing parts.
+  (src/project/doc/file.rs): older versions then refuse it with a clear message instead of losing parts.

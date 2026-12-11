@@ -2,6 +2,7 @@
 
 use crate::geom::{self, Path};
 use crate::import::{dxfin, pcbin, pdfin, svg, LeftOut, LeftOuts, SizeDoubt, Weight};
+use crate::project::{Prim, Units};
 use crate::ui::files::import_notice::FileNotice;
 use crate::ui::files::importing::ending;
 use crate::ui::*;
@@ -71,7 +72,7 @@ impl App {
                 let layer = match self.doc.layers.iter().position(|l| &l.name == name) {
                     Some(at) => at,
                     None => {
-                        self.doc.layers.push(crate::ui::app::Layer::named(name));
+                        self.doc.layers.push(crate::project::Layer::named(name));
                         self.doc.layers.len() - 1
                     }
                 };

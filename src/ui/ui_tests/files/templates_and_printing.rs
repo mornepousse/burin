@@ -13,7 +13,7 @@ fn a_template_keeps_the_settings_and_finds_the_shapes_on_its_layer() {
 
     // Into a job with the layer: chosen by layer, and not calculated until asked.
     let mut other = job_with_square([6.0, 6.0]);
-    other.state_mut().doc.layers.push(crate::ui::app::Layer::named("Outlines"));
+    other.state_mut().doc.layers.push(crate::project::Layer::named("Outlines"));
     let at = other.state().doc.layers.len() - 1;
     other.state_mut().doc.vectors[0].layer = at;
     let shape = other.state().doc.vectors[0].id;
@@ -89,7 +89,7 @@ fn a_template_changes_unit_with_the_job_and_refuses_what_it_cannot_keep() {
     let text = serde_json::to_string(&file).unwrap();
     h.state_mut().load_template(&text).unwrap();
     h.run();
-    let k = if h.state().doc.job.units == crate::ui::app::Units::Mm { 25.4 } else { 1.0 / 25.4 };
+    let k = if h.state().doc.job.units == crate::project::Units::Mm { 25.4 } else { 1.0 / 25.4 };
     let new = &h.state().doc.toolpaths[1].op;
     assert!(
         (new.cut_depth - depth * k).abs() < 1e-9 && (new.tool.dia - dia).abs() < 1e-9 + dia * 26.0,

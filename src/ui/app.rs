@@ -3,10 +3,10 @@
 
 use crate::geom::{Path, P};
 use crate::model3d::relief::Grid;
+use crate::project::{Doc, DrawForm, DrawKind, Vector};
 use std::path::PathBuf;
 
 pub(super) use crate::ui::app_state::*;
-pub(super) use crate::ui::doc::*;
 pub(super) use crate::ui::form_types::*;
 pub(super) use crate::ui::settings_io::*;
 pub(super) use crate::ui::toolpaths::toolpath_ops::*;
@@ -19,8 +19,8 @@ pub(super) use crate::ui::files::project_io::*;
 
 pub(super) struct App {
     pub doc: Doc,
-    pub undo: crate::ui::history::History,
-    pub redo: crate::ui::history::History,
+    pub undo: crate::project::History,
+    pub redo: crate::project::History,
     pub path: Option<PathBuf>,
     pub dirty: bool,
     pub recent: Vec<PathBuf>,
@@ -123,7 +123,7 @@ pub(super) struct App {
     /// The Missing Fonts window, while open.
     pub missing_fonts: Option<crate::ui::drawing::missingfonts::MissingFonts>,
     /// The ends the last trim made: which shape, where, and what cut them.
-    pub trim_ends: Vec<(u64, P, crate::ui::drawing::types::Elem)>,
+    pub trim_ends: Vec<(u64, P, crate::project::Elem)>,
     pub trim_stroke: Option<crate::ui::drawing::canvas::TrimStroke>,
     /// The pictures placed on the job: their pixels, and the one being traced.
     pub pictures: crate::ui::drawing::bitmap::PicturesState,

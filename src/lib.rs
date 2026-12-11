@@ -12,3 +12,4 @@ pub mod model3d;
 // Machining.
 pub mod cam;
 pub mod files;
+pub mod project;

@@ -6,6 +6,8 @@ use super::trace::{trace_color, TraceFit};
 use super::*;
 use crate::cam::toolpath::OpKind;
 use crate::geom::{bbox, signed_area, Path};
+use crate::project::pictures::{BitmapRef, Image};
+use crate::project::Doc;
 
 /// White picture with a black disc, and optionally a red square.
 fn picture(w: usize, h: usize, red_square: bool) -> Image {
@@ -246,7 +248,7 @@ fn the_3d_model_is_carved_as_a_drawing_and_follows_the_model() {
     a.confirm_job();
     let (w, h) = (a.doc.job.width, a.doc.job.height);
     let dome = |a: &mut App, at: f64| {
-        let id = a.doc.add_vector(vec![Path::closed(crate::geom::circle([at, h / 2.0], h / 6.0))], crate::ui::app::Prim::Free);
+        let id = a.doc.add_vector(vec![Path::closed(crate::geom::circle([at, h / 2.0], h / 6.0))], crate::project::Prim::Free);
         a.selected = vec![id];
         a.add_component(crate::ui::app::ShapeForm {
             profile: crate::model3d::relief::Profile::Round,

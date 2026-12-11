@@ -1,7 +1,8 @@
 //! What goes along with a part when it is nested: the 3D shapes over it and the shapes on the other face.
 
 use crate::geom::{self, P};
-use crate::ui::app::{App, Vector, XformForm};
+use crate::project::Vector;
+use crate::ui::app::{App, XformForm};
 use crate::ui::drawing::edit::Block;
 
 /// What goes along with a part: the 3D shapes over it, and the shapes on the job's other face.

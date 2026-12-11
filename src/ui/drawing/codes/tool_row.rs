@@ -5,6 +5,7 @@ use crate::cam::toolpath::Tool;
 use crate::codes::{Code, CodeShape, CodeSize};
 use crate::i18n::tr;
 use crate::model3d::relief::ToolKind;
+use crate::project::{DrawForm, Units};
 use crate::ui::icons::Icon;
 use crate::ui::theme::MUTED;
 use crate::ui::*;

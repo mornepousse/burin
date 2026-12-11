@@ -2,6 +2,7 @@
 
 use crate::cam::toolpath::{self, JobSize};
 use crate::i18n::tr;
+use crate::project::Toolpath;
 use crate::ui::app::*;
 use crate::ui::icon_button;
 use crate::ui::icons::Icon;
@@ -19,68 +20,6 @@ mod unused_path_tests;
 
 pub(super) use file_names::{file_stem_of, report_written, unused_path, with_extension};
 pub(super) use output_choices::{load_one_file, save_one_file, OutputChoices};
-
-/// A piece as the list shows it.
-pub(super) struct PieceRow {
-    pub id: u64,
-    pub name: String,
-    pub shapes: Vec<u64>,
-}
-
-impl Doc {
-    /// The pieces, in the order they first come in the drawing.
-    pub(super) fn pieces(&self) -> Vec<PieceRow> {
-        let mut rows: Vec<PieceRow> = Vec::new();
-        for v in &self.vectors {
-            let Some(id) = v.piece else { continue };
-            match rows.iter_mut().find(|r| r.id == id) {
-                Some(row) => row.shapes.push(v.id),
-                None => {
-                    let name = self.piece_names.get(&id).cloned().unwrap_or_else(|| tf!("Piece {n}", n = rows.len() + 1));
-                    rows.push(PieceRow { id, name, shapes: vec![v.id] });
-                }
-            }
-        }
-        rows
-    }
-
-    pub(super) fn piece_name(&self, id: u64) -> String {
-        self.pieces().into_iter().find(|r| r.id == id).map_or_else(|| tr("Piece").to_string(), |r| r.name)
-    }
-
-    /// The first number that no piece is called by.
-    pub(super) fn next_piece_name(&self) -> String {
-        let rows = self.pieces();
-        let mut n = rows.len() + 1;
-        loop {
-            let name = tf!("Piece {n}");
-            if !rows.iter().any(|r| r.name == name) {
-                return name;
-            }
-            n += 1;
-        }
-    }
-
-    /// A copy in a piece is cut by the same toolpaths as what it was copied from. They then count
-    /// as out of date, as for any change of shape, until Recalculate. A copied text on a curve
-    /// follows the copy of the curve.
-    pub(super) fn join_copies_to_toolpaths(&mut self, pairs: &[(u64, u64)]) {
-        for v in self.vectors.iter_mut().filter(|v| pairs.iter().any(|(_, copy)| *copy == v.id)) {
-            if let Some(on) = &mut v.on_curve {
-                on.curve = pairs.iter().find(|(of, _)| *of == on.curve).map_or(on.curve, |(_, copy)| *copy);
-            }
-        }
-        let in_piece: Vec<(u64, u64)> =
-            pairs.iter().copied().filter(|(_, copy)| self.vectors.iter().any(|v| v.id == *copy && v.piece.is_some())).collect();
-        for t in &mut self.toolpaths {
-            for (original, copy) in &in_piece {
-                if t.op.source.contains(original) && !t.op.source.contains(copy) {
-                    t.op.source.push(*copy);
-                }
-            }
-        }
-    }
-}
 
 impl App {
     /// The toolpaths that cut any of these shapes.

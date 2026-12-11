@@ -3,7 +3,7 @@
 use super::*;
 use crate::codes::{Code, CodeKind, CodeSize};
 use crate::geom;
-use crate::ui::app::{Doc, DrawKind, Vector};
+use crate::project::{Doc, DrawKind, Vector};
 
 /// A job with a code on it, chosen.
 fn job_with(kind: CodeKind, text: &str) -> App {

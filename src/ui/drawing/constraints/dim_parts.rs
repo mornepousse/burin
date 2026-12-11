@@ -1,11 +1,9 @@
 //! Where a dimension's lines and label are drawn on the sheet.
 
-use super::body::round_shape;
-use super::constraint::Constraint;
-use super::kind::Kind;
 use crate::geom::{self, P};
+use crate::project::constraints::{round_shape, Constraint, Kind};
+use crate::project::Elem;
 use crate::ui::app::*;
-use crate::ui::drawing::types::Elem;
 use egui::{vec2, Rect};
 
 /// The lines and label of a dimension as drawn on the sheet.

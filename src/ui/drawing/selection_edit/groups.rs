@@ -1,5 +1,6 @@
 //! Groups and pieces: making them from the selection, and releasing them.
 
+use crate::project::{Prim, Vector};
 use crate::ui::app::*;
 
 impl App {
@@ -32,7 +33,7 @@ impl App {
         let id = self.doc.new_id();
         let paths = members.iter().flat_map(|m| m.paths.iter().cloned()).collect();
         let construction = members.iter().all(|m| m.construction);
-        let turn = crate::ui::drawing::turnedbox::shared_turn(members.iter());
+        let turn = crate::project::shared_turn(members.iter());
         let piece = members[0].piece.filter(|p| members.iter().all(|m| m.piece == Some(*p)));
         self.doc.vectors.push(Vector {
             id,

@@ -3,7 +3,8 @@
 
 use crate::codes::CodeRemark;
 use crate::i18n::tr;
-use crate::ui::app::{App, Vector};
+use crate::project::Vector;
+use crate::ui::app::App;
 
 /// How many letters of a text a message shows.
 const MOST_SHOWN: usize = 40;

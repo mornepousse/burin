@@ -4,6 +4,7 @@
 //! sheet worked on.
 
 use crate::i18n::tr;
+use crate::project::{Toolpath, Vector};
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
 use egui::{pos2, vec2, Align2, Color32, FontId, Pos2, Rect, Sense, Shape, Stroke};

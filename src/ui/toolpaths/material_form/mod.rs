@@ -1,5 +1,6 @@
 //! The material form: the size of the stock and the heights it sets for the job.
 
+use crate::project::Doc;
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
 use crate::ui::panels::{datum_grid, note};

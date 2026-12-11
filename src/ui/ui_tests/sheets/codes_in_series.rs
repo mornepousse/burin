@@ -3,14 +3,14 @@
 use super::*;
 use crate::codes::{Code, CodeKind, CodeShapes, Picture};
 use crate::geom;
-use crate::ui::app::{Doc, Vector};
+use crate::project::{Doc, Vector};
 use crate::ui::drawing::plates::Fill;
 use crate::ui::drawing::varcopy::VarCopyForm;
 
 /// A millimetre job with a code on it, chosen, and the variable `a` at 1.
 fn job_with(kind: CodeKind, text: &str) -> App {
     let mut a = new_job();
-    a.doc.job.units = crate::ui::app::Units::Mm;
+    a.doc.job.units = crate::project::Units::Mm;
     (a.doc.job.width, a.doc.job.height) = (600.0, 400.0);
     a.set_variables(vec![crate::formula::Variable { name: "a".into(), value: 1.0 }]).unwrap();
     let prim = Prim::Code { at: [10.0, 10.0], code: Code::new(kind, text, 30.0) };

@@ -2,6 +2,7 @@
 //! warning before a cut goes through the material.
 
 use crate::cam::toolpath::{self};
+use crate::project::Units;
 use crate::ui::app::*;
 use crate::ui::dialog;
 use crate::ui::primary;

@@ -13,6 +13,7 @@ use crate::cam::toolpath::{self, Move, Op, OpKind};
 use crate::geom::{self, Path, P};
 use crate::i18n::tr;
 use crate::import::crv3d::{Project, SavedToolpath};
+use crate::project::{Datum, Doc, Job, Layer, Prim, Toolpath, Units, MATERIALS};
 use crate::ui::app::*;
 use crate::ui::files::import_notice::FileNotice;
 use std::collections::{HashMap, HashSet};
@@ -392,11 +393,11 @@ fn saved_guides(doc: &mut Doc, p: &Project, shift: [f64; 2]) {
         let across = g.kind == 2 || g.direction[1].abs() < geom::SAME;
         let at = [g.point[0] + shift[0], g.point[1] + shift[1]];
         if vertical {
-            doc.guides.push(crate::ui::drawing::types::Guide::straight(true, at[0]));
+            doc.guides.push(crate::project::Guide::straight(true, at[0]));
         } else if across {
-            doc.guides.push(crate::ui::drawing::types::Guide::straight(false, at[1]));
+            doc.guides.push(crate::project::Guide::straight(false, at[1]));
         } else if g.direction[0].is_finite() && g.direction[1].is_finite() {
-            let mut guide = crate::ui::drawing::types::Guide::straight(false, at[1]);
+            let mut guide = crate::project::Guide::straight(false, at[1]);
             guide.pivot = at[0];
             guide.set_angle(g.direction[1].atan2(g.direction[0]).to_degrees());
             doc.guides.push(guide);

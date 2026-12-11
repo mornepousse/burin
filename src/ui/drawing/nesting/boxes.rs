@@ -5,7 +5,8 @@ use super::sheets::Space;
 use super::NestJob;
 use crate::cam::nest::{self, BoxPart, Settings};
 use crate::geom::{Path, P};
-use crate::ui::app::{App, Vector};
+use crate::project::Vector;
+use crate::ui::app::App;
 use crate::ui::drawing::edit::Block;
 
 impl App {

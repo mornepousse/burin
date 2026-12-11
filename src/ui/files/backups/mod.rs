@@ -4,6 +4,7 @@
 //! well as the last hour.
 
 use crate::i18n::tr;
+use crate::project::Doc;
 use crate::ui::app::*;
 use crate::ui::dialog;
 use egui::RichText;

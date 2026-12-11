@@ -1,14 +1,10 @@
 //! Pictures behind the drawing, and turning them into vectors.
 
-use crate::geom::P;
+use crate::project::pictures::{BitmapRef, Image};
 use crate::ui::app::*;
-use serde::{Deserialize, Serialize};
 use std::path::Path as FilePath;
 use std::sync::Arc;
 
-mod image;
-/// A project's own picture, written in it as base64.
-pub(crate) mod own_bytes;
 mod paint;
 mod pictures_state;
 mod sorted;
@@ -17,32 +13,12 @@ mod tests;
 mod trace;
 mod trace_form;
 
-pub(crate) use image::Image;
 pub(crate) use pictures_state::PicturesState;
 pub(crate) use sorted::sort_colors;
 pub(crate) use trace_form::TraceForm;
 
 /// How faded a picture is shown to begin with, from 0 (shown fully) to 1 (hidden).
 const DEFAULT_FADE: f32 = 0.52;
-
-/// A picture placed on the job. The pixels stay in the file it came from.
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub(crate) struct BitmapRef {
-    pub name: String,
-    pub file: String,
-    /// Bottom left corner, in job units.
-    pub at: P,
-    pub width: f64,
-    /// 0 shows the picture fully, 1 hides it.
-    pub fade: f32,
-    pub visible: bool,
-    /// Turned anticlockwise about its middle, in degrees.
-    #[serde(default, skip_serializing_if = "crate::geom::is_nought")]
-    pub angle: f64,
-    /// The picture itself, when it's in the project rather than in a file of its own.
-    #[serde(default, skip_serializing_if = "Option::is_none", with = "own_bytes")]
-    pub data: Option<Arc<Vec<u8>>>,
-}
 
 impl App {
     /// Adds a picture from a file, fitted to the job.

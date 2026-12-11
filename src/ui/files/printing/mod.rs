@@ -31,7 +31,7 @@ impl App {
             return;
         }
         let mut open = true;
-        let (_, points) = if self.doc.job.units == crate::ui::app::Units::Mm { ("mm", 72.0 / 25.4) } else { ("in", 72.0) };
+        let (_, points) = if self.doc.job.units == crate::project::Units::Mm { ("mm", 72.0 / 25.4) } else { ("in", 72.0) };
         let job = [self.doc.job.width * points, self.doc.job.height * points];
         dialog::tool_window(ctx, tr("Print Setup"), "print-setup", &mut open).show(ctx, |ui| {
             let setup = &mut self.print_setup;

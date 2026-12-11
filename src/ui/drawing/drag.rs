@@ -1,8 +1,7 @@
 //! What the mouse is dragging in the 2D view.
 
-use super::elem::Elem;
 use crate::geom::{Path, P};
-use crate::ui::doc::{Prim, Vector};
+use crate::project::{Elem, Prim, Vector};
 use egui::{Pos2, Vec2};
 
 #[derive(Clone, Debug, Default)]

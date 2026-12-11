@@ -1,6 +1,7 @@
 //! The wave texture form: the area it fills, its preview and the lines it makes.
 
 use crate::geom::Path;
+use crate::project::Prim;
 use crate::ui::app::*;
 
 impl App {
@@ -61,7 +62,7 @@ impl App {
             let layer = match self.doc.layers.iter().position(|l| l.name == name) {
                 Some(at) => at,
                 None => {
-                    self.doc.layers.push(crate::ui::app::Layer::named(&name));
+                    self.doc.layers.push(crate::project::Layer::named(&name));
                     self.doc.layers.len() - 1
                 }
             };

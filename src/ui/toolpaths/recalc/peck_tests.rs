@@ -1,6 +1,7 @@
 //! Tests of the simulation of a drilled hole.
 
 use super::*;
+use crate::project::Prim;
 use toolpath::OpKind;
 
 /// Step by step, the simulation shows a pecked hole as the tool goes down a little, comes up,

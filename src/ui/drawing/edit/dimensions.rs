@@ -1,6 +1,7 @@
 //! A measured dimension drawn as shapes: its lines, arrows and text on their own layer.
 
 use crate::geom::{self, P};
+use crate::project::{Layer, Prim, Vector};
 use crate::ui::app::*;
 use crate::ui::drawing::types::DimKind;
 
@@ -21,13 +22,9 @@ impl App {
             DimKind::Horizontal => [d[0].signum(), 0.0],
             DimKind::Vertical => [0.0, d[1].signum()],
         };
-        let span = crate::ui::drawing::dimhandle::Span { a, b, dir, off: f.distance, size: f.size };
-        let mark = crate::ui::drawing::dimhandle::Mark {
-            along: kind == DimKind::Length,
-            decimals: f.decimals,
-            text: f.text.clone(),
-            place: [0.0; 2],
-        };
+        let span = crate::project::dimension::Span { a, b, dir, off: f.distance, size: f.size };
+        let mark =
+            crate::project::dimension::Mark { along: kind == DimKind::Length, decimals: f.decimals, text: f.text.clone(), place: [0.0; 2] };
         let paths = span.paths(&mark);
         self.checkpoint();
         // Under its English name in the projects made in English.

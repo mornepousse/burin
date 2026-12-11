@@ -6,7 +6,7 @@ use super::*;
 fn a_template_starts_a_project_of_its_own() {
     let mut a = crate::ui::ui_tests::new_job();
     a.doc.job.width = 321.0;
-    a.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([2.0, 2.0], 1.0, 1.0, 0.0))], crate::ui::app::Prim::Free);
+    a.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([2.0, 2.0], 1.0, 1.0, 0.0))], crate::project::Prim::Free);
     assert!(a.keep_template("  ").is_err(), "a name is needed");
     a.keep_template("Door: 1/2").expect("kept");
     let path = templates().into_iter().find(|p| title(p) == "Door 12").expect("in the list");

@@ -1,6 +1,7 @@
 //! Smart snapping: the pointer catches on what is already drawn, and on guide lines.
 
 use crate::geom::{self, P};
+use crate::project::Vector;
 use crate::ui::app::*;
 use crate::ui::drawing::types::Drag;
 use points::{crossing, nearest_on, shape_points};
@@ -37,7 +38,7 @@ impl App {
             Drag::Scale { .. } | Drag::Rotate { .. } | Drag::RotateCentre => self.selected.clone(),
             Drag::Node { id, .. } => vec![*id],
             Drag::Dimension(pull) => vec![pull.id],
-            Drag::Sketch { elem, .. } => vec![elem.vector_id()],
+            Drag::Sketch { elem, .. } => vec![elem.vector()],
             _ => Vec::new(),
         }
     }

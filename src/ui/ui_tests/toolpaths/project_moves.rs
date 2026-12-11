@@ -26,7 +26,7 @@ fn a_zero_away_from_the_corners_is_kept_exactly() {
 #[test]
 fn a_change_of_units_carries_the_kept_moves_along() {
     let mut a = opened_with_toolpath("tp-units");
-    a.doc.set_units(crate::ui::app::Units::Inches);
+    a.doc.set_units(crate::project::Units::Inches);
     let t = &a.doc.toolpaths[0];
     assert!((t.moves[1].p[0] - 10.0 / 25.4).abs() < 1e-9);
     assert_eq!(t.kept_moves.as_ref().unwrap()[1], t.moves[1]);
@@ -59,7 +59,7 @@ fn the_move_form_moves_the_zero_and_the_gcode_counts_from_it() {
         LeftForm::Xform(f) => f.anchor,
         _ => panic!(),
     };
-    assert_eq!(h.state().doc.job.origin(), crate::ui::drawing::edit::anchor_point(lo, hi, anchor));
+    assert_eq!(h.state().doc.job.origin(), anchor.of_box(lo, hi));
     assert!(!h.state().undo.is_empty());
     click(&mut h, "Back to Corner");
     assert_eq!(h.state().doc.job.origin(), [0.0, 0.0]);

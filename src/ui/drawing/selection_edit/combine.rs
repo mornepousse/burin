@@ -1,6 +1,7 @@
 //! Combining the selected shapes: weld, subtract, overlap.
 
 use crate::geom::{self, BoolOp};
+use crate::project::{Prim, Vector};
 use crate::ui::app::*;
 
 impl App {

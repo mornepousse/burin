@@ -1,6 +1,7 @@
 //! The keys that change what shows: views, sides, zoom, tabs, panels, tools and forms.
 
 use super::*;
+use crate::project::DrawKind;
 use crate::ui::drawing::nodes::Become;
 use crate::ui::keys::Action;
 

@@ -2,6 +2,7 @@
 //! lines between them.
 
 use crate::bezier::Anchor;
+use crate::project::{Prim, Vector};
 use crate::ui::app::*;
 
 /// The part of a shape's line between two picked points.

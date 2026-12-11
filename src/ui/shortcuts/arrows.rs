@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::cam::toolpath;
+use crate::project::Units;
 use egui::Key;
 
 /// The arrow keys, and the way each one moves the selection: across, then up.

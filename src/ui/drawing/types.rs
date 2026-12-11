@@ -4,8 +4,6 @@ use crate::geom::P;
 
 pub(crate) use super::class::Class;
 pub(crate) use super::drag::Drag;
-pub(crate) use super::elem::Elem;
-pub(crate) use super::guide::Guide;
 pub(crate) use super::nest_where::Where;
 
 /// Which way a dimension between two points is measured.
@@ -14,17 +12,6 @@ pub enum DimMode {
     Smart,
     Horizontal,
     Vertical,
-}
-
-/// What a click may land on.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Want {
-    Point,
-    Line,
-    Circle,
-    LineOrCircle,
-    PointOrLine,
-    Any,
 }
 
 /// The sheet nesting lays the parts out on.

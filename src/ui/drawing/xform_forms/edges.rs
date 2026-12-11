@@ -1,7 +1,7 @@
 //! The forms that change shapes' edges: offset, trim, join, fillet, and the check of the drawing.
 
+use crate::geom::FilletKind;
 use crate::ui::app::*;
-use crate::ui::drawing::edit::FilletKind;
 use crate::ui::icons::Icon;
 use crate::ui::panels::note;
 use crate::ui::theme;

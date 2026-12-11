@@ -4,6 +4,7 @@ use super::picks::{anchors_of, Part};
 use crate::bezier::Anchor;
 use crate::cam::toolpath::trim;
 use crate::i18n::tr;
+use crate::project::{Prim, Units};
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
 

@@ -1,6 +1,7 @@
 //! Each relation makes the drawing true to it, and keeps it so when things move.
 
 use super::*;
+use crate::project::{Datum, Doc, Prim};
 
 #[test]
 fn horizontal_and_vertical_straighten_a_line() {

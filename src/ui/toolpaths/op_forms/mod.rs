@@ -1,6 +1,7 @@
 //! The toolpath operation form: its tabs for shapes, depths, tool and the footer, and the cards they share.
 
 use crate::cam::toolpath::{self, Op, OpKind};
+use crate::project::Units;
 use crate::ui::app::*;
 use crate::ui::drawing::types::Class;
 use crate::ui::icons::Icon;

@@ -1,10 +1,10 @@
 //! The window listing the drawing's rules: what each ties, its value, removing it.
 
-use super::constraint::Constraint;
-use super::kind::{relation_icon, Kind};
+use super::relation_icon;
 use crate::geom::{self};
+use crate::project::constraints::{Constraint, Kind};
+use crate::project::{Elem, Prim, Vector};
 use crate::ui::app::*;
-use crate::ui::drawing::types::Elem;
 use crate::ui::icons::{self, Icon};
 use crate::ui::theme;
 use crate::ui::worded_button;

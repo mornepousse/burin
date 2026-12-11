@@ -2,6 +2,7 @@
 //! the spots that pick the zero on the sheet and the height zero.
 
 use crate::i18n::tr;
+use crate::project::{Datum, Job};
 use crate::ui::theme::{self, ACCENT, INPUT, MUTED, TEXT};
 use crate::ui::*;
 use egui::{pos2, vec2, Align2, Color32, FontId, Rect, Sense, Shape, Stroke, Ui};

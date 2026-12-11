@@ -24,7 +24,7 @@ fn a_relief_form_goes_from_picture_to_3d_shape() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    let img = crate::ui::drawing::bitmap::Image { w: 4, h: 4, rgba: std::sync::Arc::new(vec![200; 64]) };
+    let img = crate::project::pictures::Image { w: 4, h: 4, rgba: std::sync::Arc::new(vec![200; 64]) };
     h.state_mut().open_relief_picture("wood.png".into(), &img);
     h.run();
     h.get_by_label("Dark is high (lithophane)");
@@ -39,7 +39,7 @@ fn closing_the_relief_form_adds_nothing() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    let img = crate::ui::drawing::bitmap::Image { w: 4, h: 4, rgba: std::sync::Arc::new(vec![200; 64]) };
+    let img = crate::project::pictures::Image { w: 4, h: 4, rgba: std::sync::Arc::new(vec![200; 64]) };
     h.state_mut().open_relief_picture("wood.png".into(), &img);
     h.run();
     click(&mut h, "Close");

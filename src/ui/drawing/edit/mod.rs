@@ -1,8 +1,7 @@
 //! Shape editing behind the Drawing tab's forms: transforms, copies, fillets, trimming and more.
 
-use crate::geom::P;
+use crate::project::TurnedBox;
 use crate::ui::app::*;
-use crate::ui::drawing::turnedbox::TurnedBox;
 
 mod arranging;
 mod copies;
@@ -18,23 +17,6 @@ mod validating;
 mod tests;
 
 pub(super) use arranging::Block;
-
-// Worked out in the core; other parts of the program still ask for it here.
-pub(crate) use crate::geom::FilletKind;
-
-pub(crate) fn anchor_point(lo: P, hi: P, anchor: Datum) -> P {
-    match anchor {
-        Datum::BottomLeft => lo,
-        Datum::BottomRight => [hi[0], lo[1]],
-        Datum::TopLeft => [lo[0], hi[1]],
-        Datum::TopRight => hi,
-        Datum::Centre => [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0],
-        Datum::Left => [lo[0], (lo[1] + hi[1]) / 2.0],
-        Datum::Right => [hi[0], (lo[1] + hi[1]) / 2.0],
-        Datum::Top => [(lo[0] + hi[0]) / 2.0, hi[1]],
-        Datum::Bottom => [(lo[0] + hi[0]) / 2.0, lo[1]],
-    }
-}
 
 impl App {
     /// The box a form works in: turned like the chosen shapes, unless the form says not to.
@@ -58,7 +40,7 @@ impl App {
             self.status = crate::i18n::tr("Select one or more shapes first.").into();
             return;
         };
-        let at = anchor_point(lo, hi, f.anchor);
+        let at = f.anchor.of_box(lo, hi);
         match f.kind {
             Xform::Move => {
                 self.checkpoint();
@@ -88,7 +70,7 @@ impl App {
         for id in self.selected.clone() {
             let keep = std::mem::replace(&mut self.selected, vec![id]);
             if let Some(b) = self.box_for(f) {
-                let own = anchor_point(b.lo, b.hi, f.anchor);
+                let own = f.anchor.of_box(b.lo, b.hi);
                 self.map_selected(b.along(|p| [own[0] + (p[0] - own[0]) * sx, own[1] + (p[1] - own[1]) * sy]));
             }
             self.selected = keep;
@@ -101,7 +83,7 @@ impl App {
         let (s, k) = f.angle.to_radians().sin_cos();
         let items = self.selection_in_click_order();
         for block in self.blocks(&items, None) {
-            let c = anchor_point(block.lo, block.hi, f.anchor);
+            let c = f.anchor.of_box(block.lo, block.hi);
             let keep = std::mem::replace(&mut self.selected, block.ids);
             self.map_selected(|p| {
                 let (x, y) = (p[0] - c[0], p[1] - c[1]);
@@ -116,7 +98,7 @@ impl App {
         self.checkpoint();
         let (sx, sy) = (f.sx / 100.0, if f.keep_ratio { f.sx } else { f.sy } / 100.0);
         if let Some(b) = self.box_for(f) {
-            let at = anchor_point(b.lo, b.hi, f.anchor);
+            let at = f.anchor.of_box(b.lo, b.hi);
             self.map_selected(b.along(|p| [at[0] + (p[0] - at[0]) * sx, at[1] + (p[1] - at[1]) * sy]));
         }
     }

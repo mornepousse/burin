@@ -2,6 +2,7 @@
 
 use crate::fonts::Margin;
 use crate::geom;
+use crate::project::{DrawForm, DrawKind};
 use crate::ui::icons::{self, Icon};
 use crate::ui::theme::{ACCENT, MUTED, TEXT};
 use crate::ui::*;
@@ -161,7 +162,7 @@ impl App {
         // the other selected shapes. The shape is still kept by its middle.
         let reach = f.prim().and_then(|p| geom::bbox(&p.paths()));
         let others = geom::bbox(self.chosen_vectors().filter(|v| Some(v.id) != f.editing).flat_map(|v| v.paths.iter()));
-        let base = others.or(f.reference).map(|(lo, hi)| crate::ui::drawing::edit::anchor_point(lo, hi, f.anchor));
+        let base = others.or(f.reference).map(|(lo, hi)| f.anchor.of_box(lo, hi));
         if base.is_none() {
             f.relative = false;
         }
@@ -179,7 +180,7 @@ impl App {
             }
         }
         let off = reach.map_or([0.0, 0.0], |(lo, hi)| {
-            let a = crate::ui::drawing::edit::anchor_point(lo, hi, f.anchor);
+            let a = f.anchor.of_box(lo, hi);
             [a[0] - f.c[0], a[1] - f.c[1]]
         });
         let from = if f.relative { base.unwrap_or([0.0, 0.0]) } else { zero };

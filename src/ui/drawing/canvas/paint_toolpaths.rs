@@ -86,7 +86,7 @@ impl App {
     }
 
     /// One toolpath's cutting moves as lines, with arrows showing which way the tool goes.
-    fn paint_toolpath_lines(&self, painter: &egui::Painter, tp: &crate::ui::app::Toolpath, view: Rect) {
+    fn paint_toolpath_lines(&self, painter: &egui::Painter, tp: &crate::project::Toolpath, view: Rect) {
         let line = Stroke::new(1.0, Color32::from_rgb(196, 96, 96));
         let mut drawn = std::collections::HashSet::new();
         let mut line_points: Vec<Pos2> = Vec::new();

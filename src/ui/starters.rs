@@ -3,6 +3,7 @@
 
 use crate::cam::toolpath::OpKind;
 use crate::geom::{self, Path};
+use crate::project::{Doc, Prim, Units};
 use crate::ui::app::*;
 
 #[derive(Clone, Copy, Debug, PartialEq)]

@@ -1,6 +1,7 @@
 //! The small state structs the interface keeps for its tabs (clipart, posts, output, tool and toolpath lists, carve), and the 3D quality and new-job choices.
 
 use crate::cam::toolpath::Tool;
+use crate::project::Toolpath;
 use crate::ui::app::*;
 
 mod carve;

@@ -1,6 +1,7 @@
 //! The screens of files, preferences, help and the other dialogs.
 
 use crate::formula;
+use crate::project::Units;
 use crate::ui::*;
 
 pub(super) fn unsaved(app: &mut App) {

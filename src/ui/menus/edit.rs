@@ -3,6 +3,7 @@
 use super::entry;
 use crate::geom::{self, Path};
 use crate::i18n::tr;
+use crate::project::{Units, Vector};
 use crate::ui::app::*;
 use crate::ui::drawing::types::Edge;
 use crate::ui::keys::Action;

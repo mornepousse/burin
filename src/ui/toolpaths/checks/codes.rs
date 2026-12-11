@@ -4,6 +4,7 @@ use super::{Finding, Level};
 use crate::cam::toolpath::OpKind;
 use crate::codes::CodeRemark;
 use crate::model3d::relief::ToolKind;
+use crate::project::{Doc, Toolpath, Units, Vector};
 use crate::ui::app::*;
 
 impl App {

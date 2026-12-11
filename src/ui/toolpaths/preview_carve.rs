@@ -2,6 +2,7 @@
 
 use crate::cam::toolpath::{self};
 use crate::model3d::relief::{self, Sim, ToolKind};
+use crate::project::Toolpath;
 use crate::ui::app::*;
 
 impl App {

@@ -1,7 +1,8 @@
 //! Values typed while dragging: Enter makes the move, turn or resize exact.
 
 use crate::geom::{self, P};
-use crate::ui::app::{App, Prim};
+use crate::project::Prim;
+use crate::ui::app::App;
 use crate::ui::drawing::types::Drag;
 
 impl App {

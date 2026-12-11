@@ -42,14 +42,14 @@ fn single_line_text_is_engraved_along_its_lines() {
     // Saved and read back, the text keeps its font.
     let text = serde_json::to_string(&h.state().doc).unwrap();
     assert!(text.contains("Single Line Sans"));
-    let back: crate::ui::app::Doc = serde_json::from_str(&text).unwrap();
+    let back: crate::project::Doc = serde_json::from_str(&text).unwrap();
     assert!(back.vectors.iter().any(|v| matches!(&v.prim, Prim::Text { style, .. } if style.font == "Single Line Sans")));
 }
 
 #[test]
 fn a_text_is_fitted_into_the_selected_shape() {
     let mut h = job_with_square([5.0, 5.0]);
-    h.state_mut().start_draw(crate::ui::app::DrawKind::Text);
+    h.state_mut().start_draw(crate::project::DrawKind::Text);
     h.run();
     assert!(h.query_by_label("Fit to Selected Shape").is_some());
     h.get_by_label("Fit to Selected Shape").click();
@@ -248,7 +248,7 @@ fn a_wrong_word_is_put_right() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().start_draw(crate::ui::app::DrawKind::Text);
+    h.state_mut().start_draw(crate::project::DrawKind::Text);
     let set = |h: &mut Harness<'static, App>, text: &str| {
         if let LeftForm::Draw(f) = &mut h.state_mut().left {
             f.text = text.into();

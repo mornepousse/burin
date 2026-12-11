@@ -34,7 +34,7 @@ fn the_planetcnc_format_is_in_the_list_and_uses_arcs() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().doc.set_units(crate::ui::app::Units::Mm);
+    h.state_mut().doc.set_units(crate::project::Units::Mm);
     let circle = Prim::Circle { c: [100.0, 100.0], r: 40.0 };
     let id = h.state_mut().doc.add_vector(circle.paths(), circle);
     h.state_mut().selected = vec![id];
@@ -61,7 +61,7 @@ fn the_planetcnc_file_goes_round_no_go_zones() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().doc.set_units(crate::ui::app::Units::Mm);
+    h.state_mut().doc.set_units(crate::project::Units::Mm);
     let ids: Vec<u64> = [40.0, 160.0]
         .map(|x| Prim::Circle { c: [x, 100.0], r: 20.0 })
         .map(|circle| h.state_mut().doc.add_vector(circle.paths(), circle))
@@ -297,7 +297,7 @@ fn merging_real_toolpaths_keeps_every_cut_and_makes_a_machine_file() {
         let op = toolpath::blank_op(kind, name.into(), tool.clone(), depth, paths);
         let moves = toolpath::generate(&op, machine, &job, None).unwrap();
         assert!(!moves.is_empty());
-        h.state_mut().doc.toolpaths.push(crate::ui::app::Toolpath {
+        h.state_mut().doc.toolpaths.push(crate::project::Toolpath {
             group: None,
             op,
             visible: true,
@@ -342,7 +342,7 @@ fn saving_stops_on_a_danger_until_told_to_go_on() {
         Move { p: [2.0, 1.0, -0.1], rapid: false, join: false },
         Move { p: [0.0, 0.0, 0.8], rapid: true, join: false },
     ];
-    h.state_mut().doc.toolpaths.push(crate::ui::app::Toolpath {
+    h.state_mut().doc.toolpaths.push(crate::project::Toolpath {
         group: None,
         op,
         visible: true,
@@ -409,7 +409,7 @@ fn sheets_at_the_top_and_a_file_for_each() {
             Move { p: [3.0, 2.0, -0.1], rapid: false, join: false },
             Move { p: [3.0, 2.0, 0.8], rapid: true, join: false },
         ]);
-        crate::ui::app::Toolpath {
+        crate::project::Toolpath {
             group: None,
             op,
             visible: true,
@@ -424,7 +424,7 @@ fn sheets_at_the_top_and_a_file_for_each() {
     h.state_mut().doc.toolpaths.push(tp(0, "First"));
     h.state_mut().add_sheet();
     // The second sheet's zero is in its middle.
-    h.state_mut().doc.job.datum = crate::ui::app::Datum::Centre;
+    h.state_mut().doc.job.datum = crate::project::Datum::Centre;
     h.state_mut().doc.toolpaths.push(tp(1, "Second"));
     h.state_mut().rename_sheet(1, "Walnut");
     h.run();

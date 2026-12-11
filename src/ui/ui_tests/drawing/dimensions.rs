@@ -185,7 +185,7 @@ fn right_click_leaves_a_shape_form_and_dimensions_name_their_variable() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().start_draw(crate::ui::app::DrawKind::Circle);
+    h.state_mut().start_draw(crate::project::DrawKind::Circle);
     h.run();
     assert!(matches!(h.state().left, LeftForm::Draw(_)));
     let at = h.state().view_rect.center();

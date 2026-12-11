@@ -131,7 +131,7 @@ fn a_shape_is_placed_by_a_corner_from_the_selection_and_enter_draws_it() {
     let id = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(vec![[4.0, 4.0], [6.0, 4.0], [5.0, 6.0]])], Prim::Free);
     h.state_mut().selected = vec![id];
     h.run();
-    h.state_mut().start_draw(crate::ui::app::DrawKind::Rect);
+    h.state_mut().start_draw(crate::project::DrawKind::Rect);
     if let LeftForm::Draw(f) = &mut h.state_mut().left {
         (f.c, f.w, f.h, f.corner) = ([10.0, 10.0], 2.0, 1.0, 0.0);
     }
@@ -162,17 +162,17 @@ fn circles_keep_the_diameter_go_down_with_a_click_and_drag_to_whole_sizes() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().doc.job.units = crate::ui::app::Units::Mm;
+    h.state_mut().doc.job.units = crate::project::Units::Mm;
     (h.state_mut().doc.job.width, h.state_mut().doc.job.height) = (200.0, 200.0);
     h.state_mut().view2d.auto_fit = true;
     h.state_mut().view2d.rect = egui::Rect::NOTHING;
     h.state_mut().view2d.snap = false;
-    h.state_mut().start_draw(crate::ui::app::DrawKind::Circle);
+    h.state_mut().start_draw(crate::project::DrawKind::Circle);
     h.run();
     h.get_by_label("Diameter").click();
     h.run();
     h.state_mut().left = LeftForm::None;
-    h.state_mut().start_draw(crate::ui::app::DrawKind::Circle);
+    h.state_mut().start_draw(crate::project::DrawKind::Circle);
     h.run();
     let LeftForm::Draw(f) = &h.state().left else { panic!("the circle form") };
     assert!(f.use_dia, "the diameter is still chosen");
@@ -206,20 +206,20 @@ fn each_shapes_form_keeps_its_last_sizes_and_choices() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().start_draw(crate::ui::app::DrawKind::Rect);
+    h.state_mut().start_draw(crate::project::DrawKind::Rect);
     if let LeftForm::Draw(f) = &mut h.state_mut().left {
         (f.w, f.h, f.corner, f.anchor) = (30.0, 12.0, 2.0, Datum::BottomLeft);
     }
     h.run();
     h.state_mut().left = LeftForm::None;
-    h.state_mut().start_draw(crate::ui::app::DrawKind::Circle);
+    h.state_mut().start_draw(crate::project::DrawKind::Circle);
     h.run();
-    h.state_mut().start_draw(crate::ui::app::DrawKind::Rect);
+    h.state_mut().start_draw(crate::project::DrawKind::Rect);
     h.run();
     let LeftForm::Draw(f) = &h.state().left else { panic!("the rectangle form") };
     assert_eq!((f.w, f.h, f.corner, f.anchor), (30.0, 12.0, 2.0, Datum::BottomLeft));
     // The circle's own settings are its own.
-    let circle = h.state().draw_memory.iter().find(|m| m.kind == crate::ui::app::DrawKind::Circle).unwrap();
+    let circle = h.state().draw_memory.iter().find(|m| m.kind == crate::project::DrawKind::Circle).unwrap();
     assert_eq!(circle.anchor, Datum::Centre);
 }
 
@@ -267,7 +267,7 @@ fn dragging_inside_a_rectangles_corner_rounds_it() {
 fn an_open_rectangle_form_follows_its_corners_being_dragged() {
     let (mut h, id) = job_with_shape(Prim::Rect { c: [5.0, 5.0], w: 6.0, h: 4.0, corner: 0.0 });
     let shape = h.state().doc.vectors[0].clone();
-    let mut form = crate::ui::app::DrawForm::new(crate::ui::app::DrawKind::Rect, &h.state().doc.job);
+    let mut form = crate::project::DrawForm::new(crate::project::DrawKind::Rect, &h.state().doc.job);
     assert!(form.load_shape(&shape));
     form.editing = Some(id);
     form.formulas.insert("corner".into(), "1/4".into());

@@ -1,8 +1,9 @@
 //! The pointer while a form that works on the drawing is open: fillet, trim, distort, rules, dimension.
 
 use super::pointer::PointerNow;
+use crate::project::constraints::Want;
 use crate::ui::app::{App, LeftForm, Xform};
-use crate::ui::drawing::types::{Drag, Want};
+use crate::ui::drawing::types::Drag;
 use egui::Pos2;
 
 impl App {

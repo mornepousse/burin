@@ -114,7 +114,7 @@ fn both_sides_preview_as_one_block() {
     op.tool.dia = 0.5;
     for (face, y) in [(0u8, 3.0), (1u8, 10.0 - 3.0)] {
         let moves = std::sync::Arc::new(slot(y));
-        h.state_mut().doc.toolpaths.push(crate::ui::app::Toolpath {
+        h.state_mut().doc.toolpaths.push(crate::project::Toolpath {
             group: None,
             op: op.clone(),
             visible: true,
@@ -127,7 +127,7 @@ fn both_sides_preview_as_one_block() {
         });
     }
     // A bottom-only slot elsewhere, which doesn't meet anything from the top.
-    h.state_mut().doc.toolpaths.push(crate::ui::app::Toolpath {
+    h.state_mut().doc.toolpaths.push(crate::project::Toolpath {
         group: None,
         op: op.clone(),
         visible: true,
@@ -178,7 +178,7 @@ fn both_sides_preview_from_the_active_side() {
     op.tool.dia = 0.5;
     // From the top at y = 3 (on the bottom that's y = 7), and a top-only slot at y = 8.
     for (face, y) in [(0u8, 3.0), (1u8, 7.0), (0u8, 8.0)] {
-        h.state_mut().doc.toolpaths.push(crate::ui::app::Toolpath {
+        h.state_mut().doc.toolpaths.push(crate::project::Toolpath {
             group: None,
             op: op.clone(),
             visible: false,

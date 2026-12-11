@@ -6,8 +6,8 @@ use super::*;
 fn a_piece_leaves_every_shape_on_its_own_layer() {
     let mut h = job_with_square([3.0, 3.0]);
     let outline = h.state().doc.vectors[0].id;
-    h.state_mut().doc.layers.push(crate::ui::app::Layer::named("Holes"));
-    h.state_mut().doc.layers.push(crate::ui::app::Layer::named("Third"));
+    h.state_mut().doc.layers.push(crate::project::Layer::named("Holes"));
+    h.state_mut().doc.layers.push(crate::project::Layer::named("Third"));
     h.state_mut().doc.active_layer = 1;
     let c = [3.0, 3.0];
     let hole = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle(c, 0.25))], Prim::Circle { c, r: 0.25 });
@@ -48,7 +48,7 @@ fn sheets_keep_their_own_shapes_and_toolpaths() {
     let on = |h: &Harness<'static, App>, id: u64| h.state().doc.vectors.iter().find(|v| v.id == id).map(|v| v.sheet);
     assert_eq!(on(&h, second), Some(1));
     // A toolpath made now belongs to this sheet.
-    h.state_mut().doc.toolpaths.push(crate::ui::app::Toolpath {
+    h.state_mut().doc.toolpaths.push(crate::project::Toolpath {
         group: None,
         op: crate::cam::toolpath::blank_op(
             crate::cam::toolpath::OpKind::Profile,
@@ -91,24 +91,24 @@ fn each_sheet_has_its_own_material_and_they_lie_side_by_side() {
     assert_eq!(h.state().doc.job.width, w0);
     h.state_mut().doc.job.width = w0 / 2.0;
     h.state_mut().doc.job.thickness = t0 / 4.0;
-    h.state_mut().doc.job.datum = crate::ui::app::Datum::Centre;
+    h.state_mut().doc.job.datum = crate::project::Datum::Centre;
     h.state_mut().show_sheet(0);
     assert_eq!((h.state().doc.job.width, h.state().doc.job.thickness), (w0, t0), "the first sheet's own board");
-    assert_ne!(h.state().doc.job.datum, crate::ui::app::Datum::Centre);
+    assert_ne!(h.state().doc.job.datum, crate::project::Datum::Centre);
     assert_eq!(h.state().doc.sheet_job(1).width, w0 / 2.0);
     assert!(!h.state().doc.same_material(1));
     // Saved and read back, each sheet keeps its own.
     let text = serde_json::to_string(&h.state().doc).unwrap();
-    let back: crate::ui::app::Doc = serde_json::from_str(&text).unwrap();
+    let back: crate::project::Doc = serde_json::from_str(&text).unwrap();
     assert_eq!((back.job.width, back.sheet_job(1).width, back.sheet_job(1).thickness), (w0, w0 / 2.0, t0 / 4.0));
     // Changing the units changes every sheet's.
     let other =
-        if h.state().doc.job.units == crate::ui::app::Units::Mm { crate::ui::app::Units::Inches } else { crate::ui::app::Units::Mm };
+        if h.state().doc.job.units == crate::project::Units::Mm { crate::project::Units::Inches } else { crate::project::Units::Mm };
     h.state_mut().doc.set_units(other);
     let k = h.state().doc.job.width / w0;
     assert!((h.state().doc.sheet_job(1).width - w0 / 2.0 * k).abs() < 1e-9);
     let other =
-        if h.state().doc.job.units == crate::ui::app::Units::Mm { crate::ui::app::Units::Inches } else { crate::ui::app::Units::Mm };
+        if h.state().doc.job.units == crate::project::Units::Mm { crate::project::Units::Inches } else { crate::project::Units::Mm };
     h.state_mut().doc.set_units(other);
     // The view takes in both sheets, the second to the right of the first.
     let view = h.state().view2d.rect;
@@ -146,7 +146,7 @@ fn sheet_tabs_rename_and_duplicate() {
         Vec::new(),
     );
     op.source = vec![square];
-    h.state_mut().doc.toolpaths.push(crate::ui::app::Toolpath {
+    h.state_mut().doc.toolpaths.push(crate::project::Toolpath {
         group: Some("Cuts".into()),
         op,
         visible: true,

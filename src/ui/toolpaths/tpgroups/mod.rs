@@ -3,6 +3,7 @@
 //! list, which is also the order they are cut in.
 
 use crate::i18n::tr;
+use crate::project::Toolpath;
 use crate::ui::app::*;
 
 mod header;

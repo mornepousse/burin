@@ -1,10 +1,9 @@
 //! The pictures on the drawing: choosing one with a click, moving, sizing and turning it by its handles.
 
-use crate::cam::photo::turned;
 use crate::geom::{inside_even_odd, Path, P};
 use crate::i18n::tr;
+use crate::project::pictures::BitmapRef;
 use crate::ui::app::{App, LeftForm, Tool2};
-use crate::ui::drawing::bitmap::BitmapRef;
 use crate::ui::theme;
 use egui::{vec2, Color32, Pos2, Shape, Stroke, Vec2};
 use std::sync::Arc;
@@ -31,19 +30,6 @@ pub struct Held {
     from: P,
     was: BitmapRef,
     tall: f64,
-}
-
-impl BitmapRef {
-    /// Its middle, when it's this tall.
-    fn middle(&self, tall: f64) -> P {
-        [self.at[0] + self.width / 2.0, self.at[1] + tall / 2.0]
-    }
-
-    /// Its corners on the job, from the bottom left one, anticlockwise.
-    pub(crate) fn corners(&self, tall: f64) -> [P; 4] {
-        let (x, y, w) = (self.at[0], self.at[1], self.width);
-        [[x, y], [x + w, y], [x + w, y + tall], [x, y + tall]].map(|p| turned(p, self.middle(tall), self.angle))
-    }
 }
 
 impl App {

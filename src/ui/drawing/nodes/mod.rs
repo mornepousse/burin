@@ -3,6 +3,7 @@
 
 use crate::bezier::Kind;
 use crate::i18n::tr;
+use crate::project::Prim;
 use crate::ui::app::*;
 
 mod curves;

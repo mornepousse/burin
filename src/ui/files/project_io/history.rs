@@ -1,5 +1,6 @@
 //! Undo and redo: a checkpoint before each change, and what follows going back or forward.
 
+use crate::project::Job;
 use crate::ui::app::*;
 use std::sync::Arc;
 

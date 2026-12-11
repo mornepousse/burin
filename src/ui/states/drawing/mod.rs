@@ -1,11 +1,12 @@
 //! The screens of the 2D drawing: shapes drawn, edited, moved and measured.
 
 use super::samples::{self, demo_picture};
+use crate::project::constraints::Kind;
+use crate::project::{DrawForm, DrawKind, Elem, Prim};
 use crate::ui::*;
 use crate::{cam, geom, model3d};
-use app::{DrawForm, DrawKind, LeftForm, Prim, RightMode};
-use drawing::constraints::Kind;
-use drawing::types::{DimMode, Elem};
+use app::{LeftForm, RightMode};
+use drawing::types::DimMode;
 
 mod codes;
 mod sketch;
@@ -71,7 +72,7 @@ fn measure_tool(app: &mut App) -> (f64, f64) {
     app.new_file();
     app.left = LeftForm::None;
     let (w, h) = (app.doc.job.width, app.doc.job.height);
-    app.doc.add_vector(vec![geom::Path::closed(geom::rect([w / 2.0, h / 2.0], w * 0.6, h * 0.5, w * 0.08))], app::Prim::Free);
+    app.doc.add_vector(vec![geom::Path::closed(geom::rect([w / 2.0, h / 2.0], w * 0.6, h * 0.5, w * 0.08))], crate::project::Prim::Free);
     app.tool = app::Tool2::Measure;
     (w, h)
 }
@@ -199,7 +200,7 @@ pub(super) fn tee_before(app: &mut App) {
 
 pub(super) fn tee_after(app: &mut App) {
     let post = joined_tee(app);
-    let i = app.doc.constraints.iter().position(|c| c.kind == Kind::Distance && c.items.iter().any(|e| e.vector_id() == post)).unwrap();
+    let i = app.doc.constraints.iter().position(|c| c.kind == Kind::Distance && c.items.iter().any(|e| e.vector() == post)).unwrap();
     app.set_dimension(i, 3.5);
     app.selected.clear();
     app.start_constraint_form();
@@ -454,7 +455,7 @@ pub(super) fn anchors(app: &mut App) {
 fn stepped_plate(app: &mut App) -> u64 {
     app.new_file();
     app.left = LeftForm::None;
-    app.doc.job.units = app::Units::Mm;
+    app.doc.job.units = crate::project::Units::Mm;
     (app.doc.job.width, app.doc.job.height, app.doc.job.thickness) = (140.0, 90.0, 10.0);
     let round = |c: [f64; 2], r: f64, start: f64, sweep: f64, sides: usize| {
         (0..=sides).map(move |k| {
@@ -537,8 +538,8 @@ pub(super) fn guideprops(app: &mut App) {
     app.left = LeftForm::None;
     let (w, h) = (app.doc.job.width, app.doc.job.height);
     app.doc.add_vector(vec![geom::Path::closed(geom::rect([w * 0.5, h * 0.5], w / 3.0, h / 3.0, 0.0))], Prim::Free);
-    app.doc.guides.push(drawing::types::Guide::straight(false, h / 3.0));
-    let mut g = drawing::types::Guide::straight(true, w / 3.0);
+    app.doc.guides.push(crate::project::Guide::straight(false, h / 3.0));
+    let mut g = crate::project::Guide::straight(true, w / 3.0);
     g.pivot = h / 3.0;
     g.set_angle(60.0);
     app.doc.guides.push(g);

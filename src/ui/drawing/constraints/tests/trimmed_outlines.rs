@@ -1,6 +1,7 @@
 //! An outline made by trimming keeps working under its rules: it stays closed, arcs stay arcs, new rules can be added.
 
 use super::*;
+use crate::project::Prim;
 
 /// Two dimensioned rectangles trimmed into one T-shaped outline, as in a real part.
 fn t_shape(a: &mut App) -> (u64, u64) {
@@ -130,7 +131,7 @@ fn a_cut_circle_stays_a_true_arc_when_its_rules_change() {
     }
     assert!(!a.rules.conflict, "{}", a.status);
     let v = a.doc.vectors.iter().find(|v| v.id == d).unwrap();
-    let (c, r) = crate::ui::drawing::constraints::arc_fit(v).expect("still an arc");
+    let (c, r) = crate::project::constraints::arc_fit(v).expect("still an arc");
     assert!((r - 3.0).abs() < 1e-2, "{r}");
     for p in &v.paths[0].pts {
         assert!(((p[0] - c[0]).hypot(p[1] - c[1]) - r).abs() < 1e-3, "every point is on the arc: {p:?}");
@@ -150,7 +151,7 @@ fn an_arc_can_take_new_rules_after_a_trim() {
     assert!(a.add_constraint(Kind::Concentric, vec![Elem::Round { v: d }, Elem::Round { v: e }]));
     a.maintain_constraints();
     let v = a.doc.vectors.iter().find(|v| v.id == d).unwrap();
-    let (c, _) = crate::ui::drawing::constraints::arc_fit(v).unwrap();
+    let (c, _) = crate::project::constraints::arc_fit(v).unwrap();
     assert!((c[0] - circle_of(&a, e).0[0]).abs() < 1e-3);
 }
 
@@ -158,7 +159,7 @@ fn an_arc_can_take_new_rules_after_a_trim() {
 fn a_fillet_keeps_its_shape_when_a_dimension_moves_its_edges() {
     let mut a = app();
     let (plate, _) = ruled_plate(&mut a);
-    assert!(a.fillet_at([8.0, 7.0], 0.05, 0.5, crate::ui::drawing::edit::FilletKind::Normal));
+    assert!(a.fillet_at([8.0, 7.0], 0.05, 0.5, crate::geom::FilletKind::Normal));
     a.maintain_constraints();
     let i = dim_on(&a, Kind::Distance, 6.0);
     assert!(a.set_dimension(i, 7.0));
@@ -196,11 +197,11 @@ fn new_rules_and_more_changes_keep_working_after_a_trim() {
         .doc
         .constraints
         .iter()
-        .position(|c| c.kind == Kind::Distance && (c.value - 4.0).abs() < 1e-3 && c.items.iter().any(|e| e.vector_id() == post))
+        .position(|c| c.kind == Kind::Distance && (c.value - 4.0).abs() < 1e-3 && c.items.iter().any(|e| e.vector() == post))
         .unwrap();
     a.doc.constraints.remove(right);
     let left = a.pick_element([4.0, 6.0], 0.05, Want::Line).expect("the side can still be picked");
-    assert_eq!(left.vector_id(), post);
+    assert_eq!(left.vector(), post);
     assert!(a.make_dimension(&[left], DimMode::Smart));
     a.dim.edit = None;
     let i = a.doc.constraints.len() - 1;
@@ -212,7 +213,7 @@ fn new_rules_and_more_changes_keep_working_after_a_trim() {
             .doc
             .constraints
             .iter()
-            .position(|c| c.kind == Kind::Distance && c.items.iter().any(|e| e.vector_id() == post) && c.items != [left])
+            .position(|c| c.kind == Kind::Distance && c.items.iter().any(|e| e.vector() == post) && c.items != [left])
             .unwrap();
         assert!(a.set_dimension(w, width));
         for _ in 0..3 {
@@ -243,7 +244,7 @@ fn joined_ends_do_not_keep_a_second_rule_for_the_same_thing() {
         .doc
         .constraints
         .iter()
-        .filter(|c| c.kind == Kind::PointOnLine && c.items[0].vector_id() == base && c.items[1].vector_id() == post)
+        .filter(|c| c.kind == Kind::PointOnLine && c.items[0].vector() == base && c.items[1].vector() == post)
         .count();
     assert_eq!(on_line, 0, "{:?}", a.doc.constraints);
 }

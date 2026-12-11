@@ -2,6 +2,7 @@
 //! when the program closes normally, or once the work has been saved.
 
 use crate::platform::Instant;
+use crate::project::Doc;
 use crate::ui::app::*;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};

@@ -27,7 +27,7 @@ impl App {
                 Some(tr("There are no components visible. There must be one or more components visible to be able to offset.").into());
             return;
         }
-        let distance = if self.doc.job.units == crate::ui::app::Units::Mm { OFFSET_DISTANCE_MM } else { OFFSET_DISTANCE_INCH };
+        let distance = if self.doc.job.units == crate::project::Units::Mm { OFFSET_DISTANCE_MM } else { OFFSET_DISTANCE_INCH };
         self.model_tools.offset = Some(OffsetForm { distance: self.model_tools.last_offset.unwrap_or(distance) });
     }
 

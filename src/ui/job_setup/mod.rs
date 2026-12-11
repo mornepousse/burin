@@ -1,6 +1,7 @@
 //! The job setup form: size, units, faces, the stock picture, and confirming or cancelling it.
 
 use crate::i18n::tr;
+use crate::project::{Units, RESOLUTIONS};
 use crate::ui::icons::{self, Icon};
 use crate::ui::theme::{MUTED, PANEL, TEXT};
 use crate::ui::*;
