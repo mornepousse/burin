@@ -61,19 +61,7 @@ impl DrawingBoard {
         bend_component(work, &env);
         env.bend(&mut work.doc.vectors);
     }
-}
 
-/// Bends the component being distorted, when there is one.
-fn bend_component(work: &mut Work, env: &Envelope) {
-    let Some((i, before)) = &env.component else { return };
-    let warped = env.warp(before);
-    if *i < work.doc.components.len() && crate::ui::model::modeltools::surface_from(&warped).is_some() {
-        crate::ui::model::modeltools::replace_heights(work, *i, &warped);
-        work.selection.component = Some(*i);
-    }
-}
-
-impl DrawingBoard {
     /// The handles only exist while the Distort form is open.
     pub(in crate::ui) fn drop_stale_envelope(&mut self) {
         if self.envelope.is_some() && !matches!(&self.left, LeftForm::Xform(f) if f.kind == Xform::Distort) {
@@ -84,6 +72,16 @@ impl DrawingBoard {
     /// Finishes: the shapes keep their new form and the handles go away.
     pub(in crate::ui) fn bake_envelope(&mut self) {
         self.envelope = None;
+    }
+}
+
+/// Bends the component being distorted, when there is one.
+fn bend_component(work: &mut Work, env: &Envelope) {
+    let Some((i, before)) = &env.component else { return };
+    let warped = env.warp(before);
+    if *i < work.doc.components.len() && crate::ui::model::modeltools::surface_from(&warped).is_some() {
+        crate::ui::model::modeltools::replace_heights(work, *i, &warped);
+        work.selection.component = Some(*i);
     }
 }
 

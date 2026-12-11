@@ -11,9 +11,7 @@ impl DrawingBoard {
         self.rules.picks.clear();
         self.start_xform(work, layout, Xform::Constraints);
     }
-}
 
-impl DrawingBoard {
     /// Opens the sketch form with one tool ready.
     pub(in crate::ui::drawing) fn start_sketch_tool(&mut self, work: &Work, layout: &mut WindowLayout, kind: Option<Kind>, smart: bool) {
         self.start_constraint_form(work, layout);

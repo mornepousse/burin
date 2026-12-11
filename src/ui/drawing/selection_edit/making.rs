@@ -63,9 +63,7 @@ impl DrawingBoard {
                 crate::i18n::tr("A rule on this shape kept its size. Change the rule's dimension, or remove the rule.").into();
         }
     }
-}
 
-impl DrawingBoard {
     /// Turns the clicked points of the line tools into a shape.
     pub(in crate::ui) fn finish_line(&mut self, work: &mut Work, close: bool) {
         let LeftForm::Draw(form) = &mut self.left else { return };

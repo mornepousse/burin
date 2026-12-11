@@ -20,9 +20,7 @@ impl CodesState {
         let made = self.pictures.entry(kind).or_insert_with(|| texture(ctx, &sample(kind), IN_LIST - Vec2::splat(2.0 * RIM)));
         made.clone()
     }
-}
 
-impl CodesState {
     /// The code being made, as it will look.
     pub(in crate::ui) fn code_preview(&mut self, ui: &mut Ui, code: &Code) {
         let (area, _) = ui.allocate_exact_size(vec2(ui.available_width(), PREVIEW_HEIGHT), Sense::hover());

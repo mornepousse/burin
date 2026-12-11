@@ -89,6 +89,13 @@ impl MeasureState {
         work.notices.status = tf!("Distance {:.4} {}, angle {angle:.1} degrees", d, work.doc.job.unit());
         (self.mode == MeasureMode::Section).then_some((start, end))
     }
+
+    /// The piece clicked, if its shape is still there.
+    pub(in crate::ui) fn inspected_piece(&self, doc: &Doc) -> Option<Piece> {
+        let i = self.inspected.as_ref()?;
+        let v = doc.vectors.iter().find(|v| v.id == i.vector)?;
+        piece_of(v.paths.get(i.path)?, i.edge)
+    }
 }
 
 impl Model3d {
@@ -111,15 +118,6 @@ impl Model3d {
             crate::cam::toolpath::trim((b[0] - a[0]).hypot(b[1] - a[1])),
             crate::cam::toolpath::trim(high)
         );
-    }
-}
-
-impl MeasureState {
-    /// The piece clicked, if its shape is still there.
-    pub(in crate::ui) fn inspected_piece(&self, doc: &Doc) -> Option<Piece> {
-        let i = self.inspected.as_ref()?;
-        let v = doc.vectors.iter().find(|v| v.id == i.vector)?;
-        piece_of(v.paths.get(i.path)?, i.edge)
     }
 }
 

@@ -78,9 +78,7 @@ impl DrawingBoard {
         });
         apply
     }
-}
 
-impl DrawingBoard {
     /// Changing the envelope once applied, and the button that keeps the distortion.
     fn edit_envelope_card(&mut self, ui: &mut Ui) {
         card(ui, |ui| {

@@ -26,9 +26,7 @@ impl DrawingBoard {
             work.notices.status = crate::i18n::tr("Ready").into();
         }
     }
-}
 
-impl DrawingBoard {
     /// Trims under the pointer: the moment the button goes down, then all along the sweep.
     pub(super) fn continue_trim_stroke(&mut self, work: &mut Work, at: Pos2, shift: bool) {
         let Some(stroke) = &self.trim_stroke else {

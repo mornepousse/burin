@@ -16,11 +16,6 @@ impl App {
         self.drawing.rules.make_dimension(&mut self.work, &mut self.drawing.dim, picks, mode)
     }
 
-    #[cfg(test)]
-    pub(in crate::ui) fn open_dimension(&mut self, i: usize) {
-        self.drawing.dim.open_dimension(&self.work, i)
-    }
-
     pub(in crate::ui) fn set_dimension(&mut self, i: usize, value: f64) -> bool {
         self.drawing.set_dimension(&mut self.work, i, value)
     }
@@ -29,40 +24,12 @@ impl App {
         self.drawing.dim.refresh_dimension_formulas(&mut self.work, &self.drawing.view2d, context)
     }
 
-    #[cfg(test)]
-    pub(in crate::ui) fn dim_parts(
-        &self,
-        c: &crate::project::constraints::Constraint,
-    ) -> Option<crate::ui::drawing::constraints::dim_parts::DimParts> {
-        self.drawing.view2d.dim_parts(&self.work.doc, c)
-    }
-
     pub(in crate::ui) fn dim_at(&self, at: egui::Pos2) -> Option<usize> {
         self.drawing.rules.dim_at(&self.work.doc, &self.drawing.view2d, at)
     }
 
-    #[cfg(test)]
-    pub(in crate::ui) fn set_construction(&mut self, on: bool) {
-        self.drawing.rules.set_construction(&mut self.work, on)
-    }
-
     pub(in crate::ui) fn maintain_constraints(&mut self) {
         self.drawing.maintain_constraints(&mut self.work)
-    }
-
-    #[cfg(test)]
-    pub(in crate::ui) fn rule_chips(&self) -> Vec<(usize, egui::Rect)> {
-        self.drawing.view2d.rule_chips(&self.work.doc)
-    }
-
-    #[cfg(test)]
-    pub(in crate::ui) fn sketch_click(&mut self, f: &XformForm, at: crate::geom::P, reach: f64) {
-        self.drawing.rules.sketch_click(&mut self.work, &mut self.drawing.dim, f, at, reach)
-    }
-
-    #[cfg(test)]
-    pub(in crate::ui) fn pick_for_constraint(&mut self, kind: crate::project::constraints::Kind, at: crate::geom::P, reach: f64) {
-        self.drawing.rules.pick_for_constraint(&mut self.work, &mut self.drawing.dim, kind, at, reach)
     }
 
     pub(in crate::ui) fn definition_text(&self) -> Option<(String, egui::Color32)> {
@@ -97,27 +64,12 @@ impl App {
         crate::ui::drawing::bitmap::photo_of_model(&self.work.doc)
     }
 
-    #[cfg(test)]
-    pub(in crate::ui) fn bitmap_image(&mut self, index: usize) -> Option<crate::project::pictures::Image> {
-        self.drawing.pictures.bitmap_image(&mut self.work, index)
-    }
-
     pub(in crate::ui) fn start_trace(&mut self) {
         self.drawing.start_trace(&mut self.layout)
     }
 
-    #[cfg(test)]
-    pub(in crate::ui) fn refresh_sorting(&mut self, f: &mut crate::ui::drawing::bitmap::TraceForm) {
-        self.drawing.pictures.refresh_sorting(&mut self.work, f)
-    }
-
     pub(in crate::ui) fn apply_trace(&mut self, f: &crate::ui::drawing::bitmap::TraceForm) -> usize {
         self.drawing.pictures.apply_trace(&mut self.work, f)
-    }
-
-    #[cfg(test)]
-    pub(in crate::ui) fn picture_tall(&self, i: usize) -> Option<f64> {
-        self.drawing.pictures.picture_tall(&self.work.doc, i)
     }
 
     pub(in crate::ui) fn delete_picture(&mut self) -> bool {
@@ -134,11 +86,6 @@ impl App {
 
     pub(in crate::ui) fn line_tool_keys(&mut self, ctx: &egui::Context) -> bool {
         crate::ui::drawing::linetool::line_tool_keys(&mut self.drawing, &mut self.work, &self.layout.shown, ctx)
-    }
-
-    #[cfg(test)]
-    pub(in crate::ui) fn inspected_piece(&self) -> Option<crate::geom::Piece> {
-        self.drawing.measure.inspected_piece(&self.work.doc)
     }
 
     pub(in crate::ui) fn measure_panel(&mut self, ui: &mut egui::Ui) {

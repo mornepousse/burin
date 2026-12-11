@@ -24,6 +24,49 @@ impl App {
     pub(in crate::ui) fn start_constraint_form(&mut self) {
         self.drawing.start_constraint_form(&self.work, &mut self.layout);
     }
+
+    pub(in crate::ui) fn open_dimension(&mut self, i: usize) {
+        self.drawing.dim.open_dimension(&self.work, i)
+    }
+
+    pub(in crate::ui) fn dim_parts(
+        &self,
+        c: &crate::project::constraints::Constraint,
+    ) -> Option<crate::ui::drawing::constraints::dim_parts::DimParts> {
+        self.drawing.view2d.dim_parts(&self.work.doc, c)
+    }
+
+    pub(in crate::ui) fn set_construction(&mut self, on: bool) {
+        self.drawing.rules.set_construction(&mut self.work, on)
+    }
+
+    pub(in crate::ui) fn rule_chips(&self) -> Vec<(usize, egui::Rect)> {
+        self.drawing.view2d.rule_chips(&self.work.doc)
+    }
+
+    pub(in crate::ui) fn sketch_click(&mut self, f: &XformForm, at: crate::geom::P, reach: f64) {
+        self.drawing.rules.sketch_click(&mut self.work, &mut self.drawing.dim, f, at, reach)
+    }
+
+    pub(in crate::ui) fn pick_for_constraint(&mut self, kind: crate::project::constraints::Kind, at: crate::geom::P, reach: f64) {
+        self.drawing.rules.pick_for_constraint(&mut self.work, &mut self.drawing.dim, kind, at, reach)
+    }
+
+    pub(in crate::ui) fn bitmap_image(&mut self, index: usize) -> Option<crate::project::pictures::Image> {
+        self.drawing.pictures.bitmap_image(&mut self.work, index)
+    }
+
+    pub(in crate::ui) fn refresh_sorting(&mut self, f: &mut crate::ui::drawing::bitmap::TraceForm) {
+        self.drawing.pictures.refresh_sorting(&mut self.work, f)
+    }
+
+    pub(in crate::ui) fn picture_tall(&self, i: usize) -> Option<f64> {
+        self.drawing.pictures.picture_tall(&self.work.doc, i)
+    }
+
+    pub(in crate::ui) fn inspected_piece(&self) -> Option<crate::geom::Piece> {
+        self.drawing.measure.inspected_piece(&self.work.doc)
+    }
 }
 
 /// About cutting.
