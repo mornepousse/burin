@@ -64,27 +64,6 @@ impl App {
         }
     }
 
-    /// Chooses how much the 3D view may use, and remembers it for next time. A carve already made
-    /// keeps its points until it's reset; only its picture changes.
-    pub(crate) fn set_quality3d(&mut self, quality: Quality3d) {
-        self.model3d.surface.quality = quality;
-        crate::ui::settings::write("3d-quality.txt", quality.name());
-    }
-
-    pub(crate) fn reset_preview(&mut self) {
-        self.model3d.carve.sim = None;
-        self.model3d.carve.undo = None;
-        self.model3d.carve.floor = None;
-        self.model3d.carve.anim = Anim::default();
-        self.bump_surface();
-    }
-
-    pub(crate) fn undo_preview(&mut self) {
-        self.model3d.carve.sim = self.model3d.carve.undo.take();
-        self.model3d.carve.anim = Anim::default();
-        self.bump_surface();
-    }
-
     pub(super) fn rewind_preview(&mut self) {
         let queue = std::mem::take(&mut self.model3d.carve.anim.queue);
         let staged = std::mem::take(&mut self.model3d.carve.anim.staged);
@@ -95,7 +74,7 @@ impl App {
         }
         self.ensure_sim();
         self.model3d.carve.anim = Anim { queue, at: 0, step: 0, playing: false, tool_at: None, rush: false, staged };
-        self.bump_surface();
+        self.model3d.bump_surface();
     }
 
     /// Goes to the end of the carve: at once for the tests, otherwise a little at each frame.
@@ -119,7 +98,7 @@ impl App {
             self.advance_preview(target);
         }
         self.model3d.carve.anim.playing = false;
-        self.bump_surface();
+        self.model3d.bump_surface();
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -135,14 +114,14 @@ impl App {
             self.model3d.carve.anim.playing = true;
             self.advance_preview(target - done);
             self.model3d.carve.anim.playing = false;
-            self.bump_surface();
+            self.model3d.bump_surface();
         }
     }
 
     pub(crate) fn finish_preview(&mut self) {
         self.model3d.carve.anim.playing = true;
         while self.advance_preview(usize::MAX) {}
-        self.bump_surface();
+        self.model3d.bump_surface();
     }
 
     /// Preview All Sides: every toolpath, shown or not, the active side's first and
@@ -180,7 +159,7 @@ impl App {
             self.ensure_sim();
             self.join_sides();
             self.layout.view3d = true;
-            self.bump_surface();
+            self.model3d.bump_surface();
         } else {
             self.preview(top);
         }

@@ -30,7 +30,7 @@ impl App {
             self.drawing.view2d.auto_fit = true;
             self.drawing.view2d.rect = egui::Rect::NOTHING;
             self.model3d.carve.sim = None;
-            self.bump_surface();
+            self.model3d.bump_surface();
         }
     }
 

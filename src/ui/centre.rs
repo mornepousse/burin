@@ -275,7 +275,7 @@ impl App {
                 self.layout.view3d = true;
                 self.model3d.carve.sim = None;
                 self.model3d.carve.anim = Anim::default();
-                self.bump_surface();
+                self.model3d.bump_surface();
             }
             Icon::TileSide => self.tile(crate::ui::app::Tiling::SideBySide),
             Icon::TileStacked => self.tile(crate::ui::app::Tiling::Stacked),

@@ -46,12 +46,6 @@ impl App {
         }
     }
 
-    /// Whether the picture on the screen is the sharp one.
-    #[cfg(test)]
-    pub(crate) fn mesh_is_sharp(&self) -> bool {
-        self.model3d.surface.mesh.as_ref().is_some_and(|m| m.key.fine)
-    }
-
     /// What the surface should be made from now.
     /// The light that casts shadows, when shadow shading is on. While it follows the viewer, the
     /// shadows are worked out again for each view, so they come in a step behind the turning.

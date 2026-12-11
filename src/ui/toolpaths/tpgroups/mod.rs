@@ -64,7 +64,7 @@ impl App {
                 self.tidy_toolpath_groups();
             }
         }
-        self.reset_preview();
+        self.model3d.reset_preview();
     }
 
     /// Brings each group's toolpaths together, where its first one is, keeping their order.
@@ -175,7 +175,7 @@ impl App {
         self.work.checkpoint();
         self.work.doc.toolpath_groups_mut().remove(name);
         self.work.selection.toolpath = (!self.work.doc.toolpaths.is_empty()).then(|| members[0].min(self.work.doc.toolpaths.len() - 1));
-        self.reset_preview();
+        self.model3d.reset_preview();
         self.work.notices.status =
             tn!(members.len(), "{} deleted with its {} toolpath.", "{} deleted with its {} toolpaths.", name, members.len());
     }

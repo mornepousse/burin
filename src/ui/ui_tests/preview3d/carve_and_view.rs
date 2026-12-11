@@ -77,7 +77,7 @@ fn the_sharp_3d_picture_is_made_away_from_the_window() {
     // Ordered, and the window goes on while it is made.
     assert!(h.state().model3d.surface.job.is_some() || h.state().model3d.surface.mesh.is_some());
     wait_for_picture(&mut h);
-    assert!(h.state().mesh_is_sharp());
+    assert!(h.state().model3d.surface.is_sharp());
     // Nothing new is ordered while nothing changes.
     h.step();
     assert!(h.state().model3d.surface.job.is_none());
@@ -102,7 +102,7 @@ fn without_threads_the_sharp_picture_comes_a_slice_at_a_time() {
         assert!(frames < 20_000, "the picture never came");
     }
     h.step();
-    assert!(h.state().mesh_is_sharp());
+    assert!(h.state().model3d.surface.is_sharp());
     assert!(frames > 1, "made over {frames} frames");
     // A frame also draws the window; the slice itself is far shorter than a whole picture.
     eprintln!("sharp picture over {frames} frames, the longest {longest:.0} ms");
@@ -121,7 +121,7 @@ fn without_threads_the_sharp_picture_comes_a_slice_at_a_time() {
     assert!(h.state().model3d.surface.job.is_none(), "nothing is waited for while it moves");
     h.drop_at(egui::pos2(930.0, 500.0));
     wait_for_picture(&mut h);
-    assert!(h.state().mesh_is_sharp());
+    assert!(h.state().model3d.surface.is_sharp());
 }
 
 #[test]
@@ -139,11 +139,11 @@ fn moving_the_view_shows_a_quick_picture_and_the_sharp_one_comes_after() {
         h.hover_at(egui::pos2(900.0 + k as f32 * 8.0, 500.0));
         h.step();
         assert!(h.state().model3d.surface.job.is_none(), "nothing is waited for while it moves");
-        assert!(!h.state().mesh_is_sharp(), "the quick picture");
+        assert!(!h.state().model3d.surface.is_sharp(), "the quick picture");
     }
     h.drop_at(egui::pos2(950.0, 500.0));
     wait_for_picture(&mut h);
-    assert!(h.state().mesh_is_sharp());
+    assert!(h.state().model3d.surface.is_sharp());
 }
 
 #[test]
@@ -194,12 +194,12 @@ fn the_3d_quality_can_be_chosen_from_the_preview_panel() {
     let mut h = carved_square();
     wait_for_picture(&mut h);
     assert_eq!(h.state().model3d.surface.quality, Quality3d::Balanced);
-    assert!(h.state().mesh_is_sharp());
+    assert!(h.state().model3d.surface.is_sharp());
     assert!(h.state().model3d.surface.picture_seconds.is_some(), "the time it took is told");
-    h.state_mut().set_quality3d(Quality3d::Light);
+    h.state_mut().model3d.set_quality(Quality3d::Light);
     h.run();
     wait_for_picture(&mut h);
-    assert!(h.state().mesh_is_sharp(), "the picture is made again for the new quality");
+    assert!(h.state().model3d.surface.is_sharp(), "the picture is made again for the new quality");
 }
 
 #[test]

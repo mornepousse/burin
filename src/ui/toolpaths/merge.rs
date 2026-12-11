@@ -116,7 +116,7 @@ impl App {
             sheet: self.work.doc.active_sheet,
         });
         self.work.selection.toolpath = Some(self.work.doc.toolpaths.len() - 1);
-        self.reset_preview();
+        self.model3d.reset_preview();
     }
 
     pub(crate) fn merge_window(&mut self, ctx: &egui::Context) {

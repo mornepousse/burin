@@ -50,7 +50,7 @@ pub(super) fn boardpicture(app: &mut App) {
 pub(super) fn replacebelow(app: &mut App) {
     app.load_sample();
     app.work.selection.component = Some(0);
-    app.refresh_model();
+    app.model3d.refresh_model(&mut app.work);
     app.layout.left_tab = crate::ui::app::LeftTab::Modeling;
     app.open_replace_below();
 }
@@ -186,7 +186,7 @@ pub(super) fn emboss(app: &mut App) {
         app.emboss_component(model::modeltools::EmbossForm { scale: 0.3, smoothness: 0.2 });
     }
     app.layout.left_tab = app::LeftTab::Modeling;
-    app.reset_preview();
+    app.model3d.reset_preview();
     app.layout.shown.toolpaths = false;
     app.layout.view3d = true;
     app.machining.right_open = false;

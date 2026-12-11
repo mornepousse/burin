@@ -12,7 +12,7 @@ impl App {
     /// The component tree is walked from its top, and it refuses when the
     /// composite model is empty. The name offered is the job's.
     pub(crate) fn export_3d_clipart(&mut self) {
-        self.refresh_model();
+        self.model3d.refresh_model(&mut self.work);
         let empty =
             self.work.model.as_ref().is_none_or(|m| m.data.iter().all(|v| *v == 0.0)) && !self.work.doc.components.iter().any(|c| c.whole);
         if self.work.doc.components.is_empty() || empty {

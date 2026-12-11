@@ -13,7 +13,7 @@ const DRAFT_SLIDER_MOST: f64 = 45.0;
 impl App {
     /// Opens the Add Draft form, or says why it can't.
     pub(crate) fn open_draft_model(&mut self) {
-        if self.model_top().is_none() {
+        if self.model3d.top(&mut self.work).is_none() {
             self.work.notices.message =
                 Some(tr("There are no components. There must be one or more components visible to be able to add draft.").into());
             return;

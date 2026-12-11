@@ -146,7 +146,7 @@ impl App {
             Icon::Step => {
                 self.model3d.carve.anim.playing = false;
                 self.advance_preview(1);
-                self.bump_surface();
+                self.model3d.bump_surface();
             }
             Icon::End => self.rush_preview(),
             _ => self.rewind_preview(),
@@ -159,10 +159,10 @@ impl App {
         ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;
                 if worded_button(ui, has_sim, Icon::JobSetup, tr("Start over")).on_hover_text(tr("Back to the uncut board")).clicked() {
-                    self.reset_preview();
+                    self.model3d.reset_preview();
                 }
                 if worded_button(ui, has_sim, Icon::Undo, tr("Undo last")).clicked() {
-                    self.undo_preview();
+                    self.model3d.undo_preview();
                 }
                 if worded_button(ui, true, Icon::Save, tr("Save picture...")).clicked() {
                     self.model3d.save_preview = crate::platform::FileDialog::new().add_filter(tr("Picture"), &["png"]).set_file_name("preview.png").save_file();

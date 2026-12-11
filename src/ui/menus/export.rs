@@ -88,7 +88,7 @@ impl App {
 
     fn model_for_export(&mut self) -> Option<crate::model3d::relief::Grid> {
         if self.work.model_dirty {
-            self.refresh_model();
+            self.model3d.refresh_model(&mut self.work);
         }
         self.work.model.clone()
     }

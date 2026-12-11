@@ -64,7 +64,7 @@ impl App {
         self.drawing.envelope = None;
         self.drawing.pictures.trace_preview = Arc::new(Vec::new());
         self.drawing.pictures.active = 0;
-        self.bump_surface();
+        self.model3d.bump_surface();
     }
 
     /// The 3D view's choices that are kept between sessions.
@@ -77,10 +77,6 @@ impl App {
             drawing3d: self.layout.shown.drawing3d,
             live_help: self.layout.shown.live_help,
         }
-    }
-
-    pub(crate) fn bump_surface(&mut self) {
-        self.model3d.surface.rev += 1;
     }
 
     /// A small finished project: a plaque with raised shapes, ready to preview.
@@ -108,7 +104,7 @@ impl App {
             shaping: Default::default(),
             editing: None,
         });
-        self.refresh_model();
+        self.model3d.refresh_model(&mut self.work);
         self.start_op(OpKind::Finish3D);
         if let RightMode::Op { op, .. } = &mut self.machining.right {
             op.boundary = toolpath::Boundary::Material;
@@ -135,8 +131,8 @@ impl App {
         self.work.dirty = false;
         if self.files.metric_by_default {
             self.work.doc.set_units(Units::Mm);
-            self.refresh_model();
-            self.bump_surface();
+            self.model3d.refresh_model(&mut self.work);
+            self.model3d.bump_surface();
         }
     }
 }

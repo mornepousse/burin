@@ -82,7 +82,7 @@ impl App {
     /// Draws the model's section between two points as a new shape, chosen.
     fn make_section(&mut self, a: P, b: P) {
         if self.work.model_dirty {
-            self.refresh_model();
+            self.model3d.refresh_model(&mut self.work);
         }
         let Some(grid) = self.work.model.as_ref() else {
             self.work.notices.status = tr("There is no 3D model to cut through.").into();

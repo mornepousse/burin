@@ -72,3 +72,11 @@ impl Drop for SurfaceJob {
         self.stop.store(true, Ordering::Relaxed);
     }
 }
+
+impl SurfaceState {
+    /// Whether the picture on the screen is the sharp one.
+    #[cfg(test)]
+    pub(crate) fn is_sharp(&self) -> bool {
+        self.mesh.as_ref().is_some_and(|m| m.key.fine)
+    }
+}

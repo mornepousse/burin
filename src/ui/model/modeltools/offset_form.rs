@@ -21,7 +21,7 @@ pub(crate) struct OffsetForm {
 impl App {
     /// Opens the Offset Model form, or says why it can't.
     pub(crate) fn open_offset_model(&mut self) {
-        let flat = self.model_top().is_none();
+        let flat = self.model3d.top(&mut self.work).is_none();
         if flat {
             self.work.notices.message =
                 Some(tr("There are no components visible. There must be one or more components visible to be able to offset.").into());

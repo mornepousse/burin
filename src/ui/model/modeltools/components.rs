@@ -54,7 +54,7 @@ impl App {
     }
 
     pub(crate) fn component_from_visible_model(&mut self) {
-        self.refresh_model();
+        self.model3d.refresh_model(&mut self.work);
         let Some(model) = self.work.model.clone() else {
             self.work.notices.message = Some(tr("There must be one or more components visible to be able to create a copy.").into());
             return;

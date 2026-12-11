@@ -21,11 +21,11 @@ impl App {
             self.work.selection.shapes.clear();
             self.work.selection.component = None;
             self.work.selection.toolpath = self.work.doc.toolpaths.iter().position(|t| self.work.doc.side().has_toolpath(t));
-            self.reset_preview();
+            self.model3d.reset_preview();
             // The 3D view shows this sheet's board and cuts.
             self.work.model_dirty = true;
             self.model3d.carve.sim = None;
-            self.bump_surface();
+            self.model3d.bump_surface();
         }
     }
 
@@ -56,7 +56,7 @@ impl App {
         self.work.checkpoint();
         self.work.doc.remove_active_sheet();
         self.work.selection.shapes.clear();
-        self.reset_preview();
+        self.model3d.reset_preview();
         if self.drawing.view2d.auto_fit {
             self.drawing.view2d.rect = egui::Rect::NOTHING;
         }

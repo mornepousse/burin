@@ -118,7 +118,7 @@ pub(super) fn allsides(app: &mut App) {
 
 pub(super) fn multisided(app: &mut App) {
     circle_cut_from_both_sides(app);
-    app.reset_preview();
+    app.model3d.reset_preview();
     app.layout.view3d = true;
     app.model3d.cam =
         model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 75f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };

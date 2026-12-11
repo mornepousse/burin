@@ -237,7 +237,7 @@ impl App {
         self.drawing.view2d.rect = Rect::NOTHING;
         self.work.model_dirty = true;
         self.model3d.carve.sim = None;
-        self.bump_surface();
+        self.model3d.bump_surface();
     }
 
     fn cancel_job(&mut self) {

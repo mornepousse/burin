@@ -408,7 +408,7 @@ mod tests {
         assert!(sim.grid.sample(4.3 + 1.325, 6.0) <= -0.49, "the ring goes through");
         assert_eq!(sim.grid.sample(4.3, 6.0), 0.0, "the disc is untouched");
         assert_eq!(sim.grid.sample(1.0, 1.0), 0.0, "the sheet is untouched");
-        a.undo_preview();
+        a.model3d.undo_preview();
         assert!(a.model3d.carve.sim.is_none());
     }
 

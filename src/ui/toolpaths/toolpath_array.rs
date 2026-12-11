@@ -136,7 +136,7 @@ impl App {
         }
         let made = self.work.doc.toolpaths.len() - first_new;
         self.work.selection.toolpath = Some(first_new);
-        self.reset_preview();
+        self.model3d.reset_preview();
         let toolpaths = tn!(made, "{made} new toolpath", "{made} new toolpaths");
         let mut status = tn!(offsets.len(), "{} copy made in {}.", "{} copies made in {}.", offsets.len(), toolpaths);
         status += " ";

@@ -57,7 +57,7 @@ impl App {
             self.warn_of_failures(failed, &reached, queued, stopped);
         }
         if !self.work.doc.toolpaths.is_empty() {
-            self.reset_preview();
+            self.model3d.reset_preview();
         }
         // Even those kept as saved: this is the moment the depths get looked at again.
         if warn {
@@ -158,7 +158,7 @@ impl App {
         }
         // What was carved in the preview was carved with the old moves.
         if done > 0 {
-            self.reset_preview();
+            self.model3d.reset_preview();
         }
         done
     }

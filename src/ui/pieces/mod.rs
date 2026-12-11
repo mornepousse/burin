@@ -40,7 +40,7 @@ impl App {
         if self.machining.recalc.is_some() {
             return;
         }
-        self.refresh_model();
+        self.model3d.refresh_model(&mut self.work);
         let wanted = self.toolpaths_cutting(shapes);
         let tasks: Vec<_> = self.work.doc.follow_tasks().into_iter().filter(|(i, _)| wanted.contains(i)).collect();
         let background = self.machining.background_recalc;
@@ -76,7 +76,7 @@ impl App {
             return Err(tr("No toolpath to be saved cuts this piece.").into());
         }
         if ops.iter().any(|(op, _)| op.kind.uses_model() || op.project) {
-            self.refresh_model();
+            self.model3d.refresh_model(&mut self.work);
         }
         let machine = self.work.doc.machine_on_job();
         let job = JobSize::new(self.work.doc.job.width, self.work.doc.job.height, self.work.doc.job.thickness);

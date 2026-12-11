@@ -71,7 +71,7 @@ impl App {
         if self.machining.recalc.is_some() {
             return;
         }
-        self.refresh_model();
+        self.model3d.refresh_model(&mut self.work);
         let RightMode::Op { op, editing, tab, .. } = &self.machining.right else { return };
         let (mut op, editing, tab) = (op.clone(), *editing, *tab);
         // Shapes chosen by filter are chosen afresh.
@@ -115,7 +115,7 @@ impl App {
             return;
         }
         self.machining.stale.all = false;
-        self.refresh_model();
+        self.model3d.refresh_model(&mut self.work);
         let mut tasks = self.work.doc.follow_tasks();
         let (mut unchanged, mut no_shapes) = (0, 0);
         // A toolpath is worked out with its own sheet's material: on a sheet whose material isn't

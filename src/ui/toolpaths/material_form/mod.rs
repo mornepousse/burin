@@ -139,7 +139,7 @@ impl App {
             let high = self.work.model.as_ref().map_or(0.0, |m| m.max() as f64);
             note(ui, &tf!("Model Thickness  {high:.3} {unit}"));
             if changed {
-                self.bump_surface();
+                self.model3d.bump_surface();
             }
         });
     }
@@ -172,12 +172,12 @@ impl App {
                 self.machining.right = RightMode::List;
                 self.model3d.carve.sim = None;
                 self.material_accepted(&backup);
-                self.bump_surface();
+                self.model3d.bump_surface();
             }
             Some(false) => {
                 self.work.doc = *backup;
                 self.machining.right = RightMode::List;
-                self.bump_surface();
+                self.model3d.bump_surface();
             }
             None => {}
         }

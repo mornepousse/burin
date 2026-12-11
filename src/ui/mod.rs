@@ -252,7 +252,7 @@ impl App {
             if !self.model3d.carve.anim.playing {
                 self.model3d.carve.anim.rush = false;
             }
-            self.bump_surface();
+            self.model3d.bump_surface();
             ui.ctx().request_repaint();
         }
     }

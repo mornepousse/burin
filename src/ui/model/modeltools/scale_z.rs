@@ -6,15 +6,9 @@ use crate::ui::app::App;
 use crate::ui::dialog;
 
 impl App {
-    /// The highest point of the model now.
-    pub(crate) fn model_top(&mut self) -> Option<f64> {
-        self.refresh_model();
-        self.work.model.as_ref().map(|m| m.max() as f64).filter(|t| *t > 0.0)
-    }
-
     /// Scales every visible component's height so the model's highest point is `wanted`.
     pub(crate) fn scale_model_height(&mut self, wanted: f64) -> bool {
-        let Some(top) = self.model_top() else {
+        let Some(top) = self.model3d.top(&mut self.work) else {
             self.work.notices.message = Some(tr("There must be shapes in the model to be able to scale it.").into());
             return false;
         };
@@ -74,7 +68,7 @@ impl App {
     }
 
     pub(crate) fn open_scale_z(&mut self) {
-        match self.model_top() {
+        match self.model3d.top(&mut self.work) {
             Some(top) => self.model3d.model_tools.scale_z = Some(top),
             None => self.work.notices.message = Some(tr("There must be shapes in the model to be able to scale it.").into()),
         }

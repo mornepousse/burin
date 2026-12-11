@@ -60,22 +60,4 @@ impl App {
         self.work.checkpoint();
         self.work.doc.vectors.close(&self.work.selection.shapes);
     }
-
-    pub(crate) fn refresh_model(&mut self) {
-        if !self.work.model_dirty {
-            return;
-        }
-        self.work.model_dirty = false;
-        self.work.doc.put_on_levels();
-        // Coarser while one of its handles is dragged, to keep up with it.
-        let points = self.work.doc.job.points();
-        self.work.model = self.work.doc.model().heights(
-            if self.model3d.shape_handles.held.is_some() || self.model3d.replace_below.as_ref().is_some_and(|r| r.is_held()) {
-                points.min(80_000)
-            } else {
-                points
-            },
-        );
-        self.bump_surface();
-    }
 }
