@@ -86,8 +86,8 @@ impl App {
     pub(super) fn view_controls(&mut self, ui: &mut Ui, rect: Rect) {
         let kept = self.view_prefs();
         let choices = [
-            (Icon::Pencil, tr("Show the drawing in the 3D view, and draw there"), self.shown.drawing3d),
-            (Icon::ViewFlat, tr("Without perspective"), self.shown.flat),
+            (Icon::Pencil, tr("Show the drawing in the 3D view, and draw there"), self.layout.shown.drawing3d),
+            (Icon::ViewFlat, tr("Without perspective"), self.layout.shown.flat),
         ];
         for (i, (icon, tip, on)) in choices.into_iter().enumerate() {
             let r = Rect::from_min_size(rect.right_top() + vec2(-193.0 + i as f32 * 27.0, 6.0), vec2(24.0, 24.0));
@@ -98,7 +98,7 @@ impl App {
             icons::paint(ui.painter(), r.shrink(1.0), icon, true);
             crate::ui::label_widget(&resp, tip);
             if resp.clicked() {
-                let choice = if i == 0 { &mut self.shown.drawing3d } else { &mut self.shown.flat };
+                let choice = if i == 0 { &mut self.layout.shown.drawing3d } else { &mut self.layout.shown.flat };
                 *choice = !on;
             }
         }
@@ -136,7 +136,7 @@ impl App {
     /// What the views show or leave out, all in one list.
     pub(crate) fn shown_menu(&mut self, ui: &mut Ui) {
         let kept = self.view_prefs();
-        let shown = &mut self.shown;
+        let shown = &mut self.layout.shown;
         let row = |ui: &mut Ui, icon: Icon, label: &str, on: &mut bool| {
             ui.horizontal(|ui| {
                 let (r, _) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::hover());
@@ -169,7 +169,7 @@ impl App {
 
     /// The view straight at a side. With perspective, a little from above: the top would not show.
     fn looking(&self, yaw: f32, tilt: f32) -> Camera {
-        Camera::look(yaw, if self.shown.flat { tilt } else { tilt.min(85.0) })
+        Camera::look(yaw, if self.layout.shown.flat { tilt } else { tilt.min(85.0) })
     }
 
     fn view_cube(&mut self, ui: &mut Ui, centre: Pos2) {
@@ -221,7 +221,7 @@ impl App {
 
     /// Turns the 3D view as the pointer is dragged across it.
     pub(super) fn turn_view(&mut self, by: egui::Vec2) {
-        let most = if self.shown.flat { 90f32 } else { 88f32 };
+        let most = if self.layout.shown.flat { 90f32 } else { 88f32 };
         self.model3d.cam.yaw -= by.x * 0.008;
         self.model3d.cam.tilt = (self.model3d.cam.tilt - by.y * 0.008).clamp(0.0, most.to_radians());
     }

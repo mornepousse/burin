@@ -13,7 +13,7 @@ pub(super) fn unsaved(app: &mut App) {
 /// A drawing imported from a file in inches into a job in millimetres, with words and hatchings in it.
 pub(super) fn import(app: &mut App) {
     app.load_sample();
-    app.view3d = false;
+    app.layout.view3d = false;
     app.work.doc.set_units(Units::Mm);
     let dir = std::env::temp_dir().join("burin-sample-import");
     let _ = std::fs::create_dir_all(&dir);
@@ -28,7 +28,7 @@ pub(super) fn import(app: &mut App) {
 /// A drill file that doesn't say how its numbers are written.
 pub(super) fn importdrill(app: &mut App) {
     app.load_sample();
-    app.view3d = false;
+    app.layout.view3d = false;
     app.work.doc.set_units(Units::Mm);
     let dir = std::env::temp_dir().join("burin-sample-import");
     let _ = std::fs::create_dir_all(&dir);
@@ -40,13 +40,13 @@ pub(super) fn importdrill(app: &mut App) {
 /// The sample's shapes in a group, selected.
 pub(super) fn preferences(app: &mut App) {
     app.load_sample();
-    app.view3d = false;
+    app.layout.view3d = false;
     app.help.prefs.open = true;
 }
 
 pub(super) fn backups(app: &mut App) {
     app.load_sample();
-    app.view3d = false;
+    app.layout.view3d = false;
     let dir = std::env::temp_dir().join("burin-sample-backups");
     let _ = std::fs::remove_dir_all(&dir);
     let _ = std::fs::create_dir_all(&dir);
@@ -64,7 +64,7 @@ pub(super) fn backups(app: &mut App) {
 
 pub(super) fn feedback(app: &mut App) {
     app.load_sample();
-    app.view3d = false;
+    app.layout.view3d = false;
     app.help.report.issues_page = Some("https://example.org/issues/new".into());
     let ctx = egui::Context::default();
     app.open_feedback(&ctx, None);
@@ -77,7 +77,7 @@ pub(super) fn feedback(app: &mut App) {
 
 pub(super) fn crashes(app: &mut App) {
     app.load_sample();
-    app.view3d = false;
+    app.layout.view3d = false;
     let dir = std::env::temp_dir().join("burin-sample-crashes");
     let _ = std::fs::remove_dir_all(&dir);
     let sample = crash::Report {
@@ -102,19 +102,19 @@ pub(super) fn crashes(app: &mut App) {
 
 pub(super) fn lasttime(app: &mut App) {
     app.load_sample();
-    app.view3d = false;
+    app.layout.view3d = false;
     app.work.dirty = false;
 }
 
 pub(super) fn support(app: &mut App) {
     app.load_sample();
-    app.view3d = false;
+    app.layout.view3d = false;
     app.help.support_open = true;
 }
 
 pub(super) fn variables(app: &mut App) {
     app.load_sample();
-    app.view3d = false;
+    app.layout.view3d = false;
     app.work.doc.variables =
         vec![formula::Variable { name: "thick".into(), value: 0.75 }, formula::Variable { name: "tab_len".into(), value: 0.5 }].into();
     app.open_variables();
@@ -122,14 +122,14 @@ pub(super) fn variables(app: &mut App) {
 
 pub(super) fn printsetup(app: &mut App) {
     app.load_sample();
-    app.view3d = false;
+    app.layout.view3d = false;
     app.files.print_setup.paper = files::printing::Paper::A4;
     app.files.print_setup_open = true;
 }
 
 pub(super) fn help(app: &mut App) {
     app.load_sample();
-    app.view3d = false;
+    app.layout.view3d = false;
     app.help.open = true;
     app.help.page = 4;
 }

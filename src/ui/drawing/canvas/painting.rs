@@ -26,7 +26,7 @@ impl App {
         if self.drawing.view2d.grid {
             self.paint_grid(&painter, rect, sheet);
         }
-        if self.shown.model2d {
+        if self.layout.shown.model2d {
             if let Some(model) = &self.work.model {
                 self.paint_model_outline(&painter, model);
             }
@@ -45,7 +45,7 @@ impl App {
         }
         painter.circle_filled(datum, 1.6, theme::ACCENT);
 
-        if self.shown.toolpaths {
+        if self.layout.shown.toolpaths {
             self.paint_toolpaths_2d(&painter);
         }
 
@@ -56,7 +56,7 @@ impl App {
     /// The shapes drawn, and everything that goes over them: their handles, what's being drawn or
     /// measured. `sheet` is where the sheet is in the view, `rect`.
     pub(crate) fn paint_drawing(&self, ui: &egui::Ui, painter: &egui::Painter, rect: Rect, sheet: Rect) {
-        if self.shown.vectors {
+        if self.layout.shown.vectors {
             self.paint_vectors(painter, sheet);
             self.paint_piece_frames(painter);
         }

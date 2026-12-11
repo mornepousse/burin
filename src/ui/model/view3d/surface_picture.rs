@@ -56,7 +56,7 @@ impl App {
     /// The light that casts shadows, when shadow shading is on. While it follows the viewer, the
     /// shadows are worked out again for each view, so they come in a step behind the turning.
     fn shadow_light(&self) -> Option<[f32; 3]> {
-        self.shown.shadows.then(|| key_light(&self.model3d.cam, self.shown.light_follows_viewer))
+        self.layout.shown.shadows.then(|| key_light(&self.model3d.cam, self.layout.shown.light_follows_viewer))
     }
 
     fn wanted_baked(&self, key: &ImageKey) -> (BakedFor, f32) {
@@ -107,10 +107,10 @@ impl App {
             machined: self.model3d.carve.machined,
             quick_pixels: self.model3d.surface.quick_pixels,
             layers: job.layers.clone(),
-            light: key_light(&self.model3d.cam, self.shown.light_follows_viewer),
+            light: key_light(&self.model3d.cam, self.layout.shown.light_follows_viewer),
             shadow_light: self.shadow_light(),
             // The plane lies at the model's zero; over a carving there's no model to show it against.
-            plane: (self.shown.modeling_plane && self.model3d.carve.sim.is_none() && self.work.model.is_some()).then_some(-top),
+            plane: (self.layout.shown.modeling_plane && self.model3d.carve.sim.is_none() && self.work.model.is_some()).then_some(-top),
             key,
         }
     }

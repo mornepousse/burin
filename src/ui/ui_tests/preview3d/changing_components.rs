@@ -182,7 +182,7 @@ fn a_component_is_split_in_two_by_a_vector() {
 fn component_list_takes_the_arrow_and_delete_keys() {
     let mut h = harness();
     h.state_mut().load_sample();
-    h.state_mut().left_tab = crate::ui::app::LeftTab::Modeling;
+    h.state_mut().layout.left_tab = crate::ui::app::LeftTab::Modeling;
     h.state_mut().work.selection.shapes.clear();
     h.state_mut().work.selection.component = Some(0);
     h.run();
@@ -217,7 +217,7 @@ fn a_zero_plane_lets_a_dish_go_into_the_material() {
     h.state_mut().add_component(f);
     h.state_mut().refresh_model();
     assert!(h.state().work.model.as_ref().is_none_or(|m| m.data.iter().all(|v| *v == 0.0)), "nothing to cut into");
-    h.state_mut().left_tab = crate::ui::app::LeftTab::Modeling;
+    h.state_mut().layout.left_tab = crate::ui::app::LeftTab::Modeling;
     h.state_mut().drawing.left = LeftForm::None;
     h.run();
     click(&mut h, "Add Zero Plane");
@@ -280,7 +280,7 @@ fn sculpting_raises_the_model_under_the_brush() {
     h.state_mut().refresh_model();
     let before = h.state().work.model.as_ref().unwrap().sample(5.0, 5.0);
     h.state_mut().open_sculpt();
-    assert!(h.state().model3d.sculpt.is_some() && h.state().view3d);
+    assert!(h.state().model3d.sculpt.is_some() && h.state().layout.view3d);
     h.state_mut().model3d.sculpt.as_mut().unwrap().tool = crate::ui::model::sculpt::SculptTool::Deposit;
     h.state_mut().sculpt_at([5.0, 5.0], true, false);
     h.state_mut().sculpt_at([5.1, 5.0], false, false);
@@ -342,7 +342,7 @@ fn emboss_flattens_a_component() {
 #[test]
 fn components_go_from_level_to_level_and_a_level_goes_with_its_own() {
     let mut h = two_components();
-    h.state_mut().view3d = true;
+    h.state_mut().layout.view3d = true;
     click(&mut h, "Add a level");
     assert_eq!(h.state().work.doc.levels.len(), 2, "what was there makes the first");
     // Dragged onto the second level's line, then a copy back onto the first one's.
@@ -379,7 +379,7 @@ fn a_level_is_clipped_to_a_shape() {
     let prim = Prim::Rect { c: [3.0, 5.0], w: 1.0, h: 1.0, corner: 0.0 };
     let id = a.work.doc.add_vector(prim.paths(), prim);
     a.work.selection.shapes = vec![id];
-    a.view3d = true;
+    a.layout.view3d = true;
     h.run();
     let at = h.get_by_label("Level 1").rect().center();
     right_click_at(&mut h, at);
@@ -420,7 +420,7 @@ fn what_is_under_a_plane_is_replaced() {
     h.state_mut().open_replace_below();
     h.run();
     let a = h.state();
-    let proj = crate::ui::model::view3d::Projection::new(a.model3d.cam, a.view_rect, a.work.doc.job.width, a.work.doc.job.height);
+    let proj = crate::ui::model::view3d::Projection::new(a.model3d.cam, a.layout.view_rect, a.work.doc.job.width, a.work.doc.job.height);
     let top = 0.3 - a.model_sunk();
     let p = proj.project(7.0, 5.0, top as f32);
     let found = proj.meets(p, a.work.model.as_ref().unwrap(), a.model_sunk()).unwrap();

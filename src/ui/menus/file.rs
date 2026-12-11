@@ -12,7 +12,7 @@ impl App {
     pub(in crate::ui) fn close_project(&mut self) {
         self.new_file();
         self.drawing.left = LeftForm::None;
-        self.screen = Screen::Start;
+        self.layout.screen = Screen::Start;
         self.work.path = None;
         self.work.dirty = false;
     }

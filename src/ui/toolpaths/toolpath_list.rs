@@ -11,11 +11,11 @@ use egui::{pos2, vec2, Align2, FontId, Frame, Margin, Rect, RichText, Sense, Str
 impl App {
     /// The toolpaths' panel. Returns where it is, if it's open.
     pub(crate) fn right_panel(&mut self, ui: &mut Ui) -> Option<Rect> {
-        if self.persona == Persona::Design {
+        if self.layout.persona == Persona::Design {
             return None;
         }
         // In Machining the toolpath panel sits on the left, by the strip that opens it again.
-        let on_left = self.persona == Persona::Machining;
+        let on_left = self.layout.persona == Persona::Machining;
         if !self.machining.right_open {
             if !on_left {
                 self.collapsed_strip(ui, false);

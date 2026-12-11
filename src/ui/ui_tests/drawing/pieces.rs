@@ -355,7 +355,7 @@ fn a_double_click_selects_the_whole_piece_and_keys_work_too() {
 #[test]
 fn pieces_are_named_and_listed_with_what_cuts_them() {
     let (mut h, outline, hole, _) = cut_piece();
-    h.state_mut().left_tab = crate::ui::app::LeftTab::Layers;
+    h.state_mut().layout.left_tab = crate::ui::app::LeftTab::Layers;
     h.run();
     h.get_by_label_contains("2 shapes. Toolpaths: ");
     click(&mut h, "Select Piece 1");

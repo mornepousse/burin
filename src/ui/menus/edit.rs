@@ -182,7 +182,7 @@ impl App {
             self.start_xform(Xform::Bulk);
         }
         if entry(ui, "Drawing Constraints...", true, None) {
-            self.left_tab = LeftTab::Drawing;
+            self.layout.left_tab = LeftTab::Drawing;
             self.start_constraint_form();
         }
     }

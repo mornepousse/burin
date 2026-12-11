@@ -138,7 +138,7 @@ impl App {
         let fresh = self.drawing.dim.focus;
         let (mut done, box_rect) = self.dim_editor_box(ctx, kind, at);
         // A click away is one on the drawing, outside the box (not on a panel's buttons).
-        let view = self.view_rect;
+        let view = self.layout.view_rect;
         let clicked_away = !fresh
             && box_rect.is_some_and(|rect| {
                 ctx.input(|i| {

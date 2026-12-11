@@ -39,7 +39,7 @@ impl App {
         self.drawing.pictures.pixels.insert(file.clone(), img);
         self.work.doc.bitmaps.push(BitmapRef { name, file, at, width, fade: DEFAULT_FADE, visible: true, angle: 0.0, data: None });
         self.drawing.pictures.active = self.work.doc.bitmaps.len() - 1;
-        self.view3d = false;
+        self.layout.view3d = false;
     }
 
     /// Puts a picture that comes inside another file on the job, in the project itself: its middle,

@@ -196,7 +196,7 @@ fn square_with_profile() -> Harness<'static, App> {
     h.run();
     click(&mut h, "Profile toolpath");
     click(&mut h, "Calculate");
-    h.state_mut().view3d = false;
+    h.state_mut().layout.view3d = false;
     h.state_mut().machining.right = RightMode::List;
     h.run();
     h
@@ -263,7 +263,7 @@ fn deep_profile() -> Harness<'static, App> {
     h.run();
     click(&mut h, "Calculate");
     click(&mut h, "Calculate Anyway");
-    h.state_mut().view3d = false;
+    h.state_mut().layout.view3d = false;
     h.state_mut().machining.right = RightMode::List;
     h.run();
     assert!(h.state().work.notices.message.is_none(), "already asked when it was calculated");
@@ -274,7 +274,7 @@ fn carved_square() -> Harness<'static, App> {
     let mut h = square_with_profile();
     h.state_mut().work.doc.toolpaths[0].visible = false;
     h.state_mut().machining.right = RightMode::Preview;
-    h.state_mut().view3d = true;
+    h.state_mut().layout.view3d = true;
     h.state_mut().preview(vec![0]);
     h.state_mut().finish_preview();
     h.state_mut().model3d.surface.in_background = true;
@@ -368,8 +368,8 @@ fn out_of_place(state: &str) -> Vec<String> {
 fn out_of_place_at(state: &str, widths: Option<(f32, f32)>) -> Vec<String> {
     let mut h = harness();
     if let Some((left, right)) = widths {
-        h.state_mut().side_panels.choose(PanelSide::Left, left);
-        h.state_mut().side_panels.choose(PanelSide::Right, right);
+        h.state_mut().layout.side_panels.choose(PanelSide::Left, left);
+        h.state_mut().layout.side_panels.choose(PanelSide::Right, right);
     }
     crate::ui::states::open_state(h.state_mut(), state);
     for _ in 0..4 {
@@ -407,7 +407,7 @@ fn cut_piece() -> (Harness<'static, App>, u64, u64, u64) {
     h.state_mut().start_op(toolpath::OpKind::Profile);
     h.state_mut().calculate_op();
     h.state_mut().machining.right = RightMode::List;
-    h.state_mut().view3d = false;
+    h.state_mut().layout.view3d = false;
     h.state_mut().work.selection.shapes.clear();
     h.run();
     (h, outline, hole, beside)

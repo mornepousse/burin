@@ -25,9 +25,9 @@ impl App {
             LeftForm::Draw(_) | LeftForm::Xform(_) | LeftForm::Shape(_) | LeftForm::Trace(_) | LeftForm::Relief(_) => 1,
             _ => 0,
         };
-        let (was_right, was_left) = (self.persona_seen.0, self.persona_seen.1);
-        self.persona_seen = (right, left);
-        if self.persona == Persona::Both {
+        let (was_right, was_left) = (self.layout.persona_seen.0, self.layout.persona_seen.1);
+        self.layout.persona_seen = (right, left);
+        if self.layout.persona == Persona::Both {
             return;
         }
         if right != was_right && right != 0 {
@@ -39,12 +39,12 @@ impl App {
 
     /// Shows one workspace and puts the other's panels away.
     pub(super) fn set_persona(&mut self, persona: Persona) {
-        if self.persona != persona {
+        if self.layout.persona != persona {
             self.drawing.view2d.auto_fit = true;
         }
-        self.persona = persona;
+        self.layout.persona = persona;
         match persona {
-            Persona::Design => self.left_open = true,
+            Persona::Design => self.layout.left_open = true,
             Persona::Machining => self.machining.right_open = true,
             Persona::Both => {}
         }
@@ -69,7 +69,7 @@ impl App {
         ui.painter().rect(whole, 7.0, CARD(), Stroke::new(1.0, LINE()), StrokeKind::Inside);
         for ((persona, icon, label, tip), r) in both.into_iter().zip(rects) {
             let resp = ui.interact(r, ui.scope_id().with(("persona", label)), Sense::click()).on_hover_text(tip);
-            let on = self.persona == persona;
+            let on = self.layout.persona == persona;
             // Each workspace in its own colour: drawing in the logo's orange, machining in the gold of its top.
             let hue = if persona == Persona::Machining { theme::HUE_AMBER() } else { theme::HUE_ORANGE() };
             if on {
@@ -99,7 +99,7 @@ impl App {
     /// programs such as Affinity keep theirs, rather than tabs under the panel. Clicking the open
     /// one folds the panel away; any other opens it there. Burin's own.
     fn section_rail(&mut self, ui: &mut Ui) {
-        if self.persona == Persona::Machining {
+        if self.layout.persona == Persona::Machining {
             self.machining_rail(ui);
             return;
         }
@@ -115,7 +115,7 @@ impl App {
             for (tab, icon, label, hue) in specs {
                 let r = Rect::from_min_size(pos2(whole.left() + 4.0, y), vec2(RAIL_W - 8.0, RAIL_W - 8.0));
                 let resp = ui.interact(r, ui.make_persistent_id(("rail", label)), Sense::click());
-                let active = self.left_open && self.left_tab == tab;
+                let active = self.layout.left_open && self.layout.left_tab == tab;
                 if active {
                     ui.painter().rect_filled(r, 8.0, theme::hue_soft(hue));
                     ui.painter().line_segment(
@@ -132,10 +132,10 @@ impl App {
                 let resp = resp.on_hover_text(label);
                 if resp.clicked() {
                     if active {
-                        self.left_open = false;
+                        self.layout.left_open = false;
                     } else {
-                        self.left_open = true;
-                        self.left_tab = tab;
+                        self.layout.left_open = true;
+                        self.layout.left_tab = tab;
                         self.close_left_form();
                     }
                 }
@@ -188,7 +188,7 @@ impl App {
                         match which {
                             1 => {
                                 self.machining.right = RightMode::Preview;
-                                self.view3d = true;
+                                self.layout.view3d = true;
                             }
                             2 => self.machining.right = RightMode::Save,
                             3 => self.machining.right = RightMode::Machines,
@@ -208,7 +208,7 @@ impl App {
     /// The left panel, after its strip of icons. Returns where it is, if it's open.
     pub(super) fn left_panel(&mut self, ui: &mut Ui) -> Option<Rect> {
         self.section_rail(ui);
-        if self.persona == Persona::Machining || !self.left_open {
+        if self.layout.persona == Persona::Machining || !self.layout.left_open {
             return None;
         }
         let wide = self.panel_width(PanelSide::Left, ui.ctx().content_rect().width());
@@ -224,7 +224,7 @@ impl App {
             }
             let header = Rect::from_min_size(whole.min, vec2(whole.width(), 22.0));
             let body = Rect::from_min_max(pos2(whole.left(), header.bottom()), whole.max);
-            let title = match self.left_tab {
+            let title = match self.layout.left_tab {
                 LeftTab::Drawing => crate::i18n::tr("Draw"),
                 LeftTab::Modeling => crate::i18n::tr("3D Model"),
                 LeftTab::Clipart => crate::i18n::tr("Library"),
@@ -241,14 +241,14 @@ impl App {
                 );
                 if form_open {
                     self.left_form(ui);
-                } else if self.drawing.tool == Tool2::Measure && self.drawing_here() && self.left_tab == LeftTab::Drawing {
+                } else if self.drawing.tool == Tool2::Measure && self.drawing_here() && self.layout.left_tab == LeftTab::Drawing {
                     self.measure_panel(ui);
-                } else if self.drawing.tool == Tool2::Pencil && self.drawing_here() && self.left_tab == LeftTab::Drawing {
+                } else if self.drawing.tool == Tool2::Pencil && self.drawing_here() && self.layout.left_tab == LeftTab::Drawing {
                     self.pencil_panel(ui);
-                } else if self.drawing.tool == Tool2::Nodes && self.drawing_here() && self.left_tab == LeftTab::Drawing {
+                } else if self.drawing.tool == Tool2::Nodes && self.drawing_here() && self.layout.left_tab == LeftTab::Drawing {
                     self.nodes_panel(ui);
                 } else {
-                    match self.left_tab {
+                    match self.layout.left_tab {
                         LeftTab::Drawing => self.drawing_tab(ui),
                         LeftTab::Modeling => self.modeling_tab(ui),
                         LeftTab::Clipart => self.clipart_tab(ui),
@@ -275,7 +275,7 @@ impl App {
             label_widget(&resp, label);
             if resp.clicked() {
                 if left {
-                    self.left_open = true;
+                    self.layout.left_open = true;
                 } else {
                     self.machining.right_open = true;
                 }
@@ -293,7 +293,7 @@ impl App {
         let b = Rect::from_center_size(pos2(rect.right() - 26.0, rect.center().y), vec2(16.0, 16.0));
         let name = if left {
             crate::i18n::tr("Hide left panel")
-        } else if self.persona == Persona::Machining {
+        } else if self.layout.persona == Persona::Machining {
             crate::i18n::tr("Hide the toolpath panel")
         } else {
             crate::i18n::tr("Hide right panel")
@@ -304,7 +304,7 @@ impl App {
         label_widget(&resp, name);
         if resp.clicked() {
             if left {
-                self.left_open = false;
+                self.layout.left_open = false;
             } else {
                 self.machining.right_open = false;
             }

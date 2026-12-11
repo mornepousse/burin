@@ -73,7 +73,7 @@ impl App {
             return;
         }
         self.work.selection.component = Some(comp);
-        self.view3d = true;
+        self.layout.view3d = true;
         self.model3d.replace_below = Some(ReplaceBelow {
             comp,
             was: self.work.doc.components[comp].clone(),

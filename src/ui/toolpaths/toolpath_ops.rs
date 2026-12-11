@@ -101,7 +101,7 @@ impl App {
         let side = self.work.doc.side();
         self.work.selection.toolpath = Some(self.work.doc.toolpaths.keep_calculated(results, editing, side));
         self.machining.right = RightMode::Preview;
-        self.view3d = self.machining.auto_open_3d;
+        self.layout.view3d = self.machining.auto_open_3d;
         self.work.notices.status = crate::i18n::tr("Ready").into();
     }
 

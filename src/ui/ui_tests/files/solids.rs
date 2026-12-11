@@ -42,7 +42,7 @@ fn the_model_goes_out_as_3d_clipart_and_comes_back() {
     h.state_mut().shape_windows.clipart.folders = vec![dir.clone()];
     h.state_mut().shape_windows.clipart.folder = 1;
     h.state_mut().shape_windows.clipart.tab = 0;
-    h.state_mut().left_tab = crate::ui::app::LeftTab::Clipart;
+    h.state_mut().layout.left_tab = crate::ui::app::LeftTab::Clipart;
     h.run();
     h.run();
     click(&mut h, "dome");

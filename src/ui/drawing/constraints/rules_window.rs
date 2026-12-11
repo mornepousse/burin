@@ -46,7 +46,7 @@ impl App {
             return;
         }
         let mut open = true;
-        let view = self.view_rect;
+        let view = self.layout.view_rect;
         let _ = view;
         let at = self.beside_card(ctx);
         let title = tf!("Rules in this drawing ({})", self.work.doc.constraints.iter().filter(|c| c.kind != Kind::Keep).count());

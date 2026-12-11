@@ -14,7 +14,7 @@ fn modeling_tab_makes_a_shape_visible_in_3d() {
     click(&mut h, "Create shape from selection");
     click(&mut h, "Apply");
     assert_eq!(h.state().work.doc.components.len(), 1);
-    assert!(h.state().view3d);
+    assert!(h.state().layout.view3d);
     h.run();
     assert!(h.state().work.model.is_some());
 }
@@ -30,7 +30,7 @@ fn a_relief_form_goes_from_picture_to_3d_shape() {
     h.get_by_label("Dark is high (lithophane)");
     click(&mut h, "Apply");
     assert_eq!(h.state().work.doc.components.len(), 1);
-    assert!(h.state().view3d);
+    assert!(h.state().layout.view3d);
     assert!(matches!(h.state().drawing.left, LeftForm::None));
 }
 
@@ -304,12 +304,12 @@ fn a_3d_shape_is_made_at_once_and_pulled_by_its_handles() {
     h.state_mut().model3d.cam = crate::ui::model::view3d::Camera::look(-20.0, 60.0);
     h.run_steps(4);
     assert_eq!(h.state().work.doc.components.len(), 1);
-    assert!(h.state().work.doc.components[0].shaping.is_some() && h.state().view3d);
+    assert!(h.state().work.doc.components[0].shaping.is_some() && h.state().layout.view3d);
     let tall = h.state().work.doc.components[0].height;
     let steps = h.state().work.undo.len();
     // Its round handle stands over its middle, on top of it: pulled up, it's higher.
     let a = h.state();
-    let proj = crate::ui::model::view3d::Projection::new(a.model3d.cam, a.view_rect, a.work.doc.job.width, a.work.doc.job.height);
+    let proj = crate::ui::model::view3d::Projection::new(a.model3d.cam, a.layout.view_rect, a.work.doc.job.width, a.work.doc.job.height);
     let sunk = a.work.doc.machine.model_top(a.work.doc.job.thickness, a.work.model.as_ref().unwrap().max() as f64);
     let at = proj.project(5.0, 5.0, (tall - sunk) as f32) - vec2(0.0, crate::ui::model::shapeform::HEIGHT_OFF);
     drag(&mut h, at, at - vec2(0.0, 40.0));

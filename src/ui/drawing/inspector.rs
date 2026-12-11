@@ -44,7 +44,7 @@ impl App {
     /// Where the windows that open at the top right of the drawing go: just left of this card, so
     /// it stays in sight beside them (their right edge, top).
     pub(crate) fn beside_card(&self, ctx: &egui::Context) -> egui::Pos2 {
-        let view = self.view_rect;
+        let view = self.layout.view_rect;
         if view.is_positive() && view.is_finite() && view.width() > 2.0 * CARD_WIDTH {
             pos2(view.right() - CARD_WIDTH - 20.0, view.top() + 10.0)
         } else {
@@ -53,18 +53,21 @@ impl App {
     }
 
     pub(crate) fn inspector(&mut self, ctx: &egui::Context) {
-        if self.screen != Screen::Work
+        if self.layout.screen != Screen::Work
             || !self.drawing_here()
-            || self.persona == Persona::Machining
+            || self.layout.persona == Persona::Machining
             || self.work.selection.shapes.is_empty()
-            || self.view_rect.width() < 2.0 * CARD_WIDTH
+            || self.layout.view_rect.width() < 2.0 * CARD_WIDTH
         {
             self.shape_forms.inspector_editing = false;
             return;
         }
         let Some((lo, hi)) = self.moving_bbox() else { return };
         let unit = self.work.doc.job.unit();
-        let at = pos2(self.view_rect.right() - CARD_WIDTH - 10.0, self.view_rect.top() + if self.view3d { 138.0 } else { 10.0 });
+        let at = pos2(
+            self.layout.view_rect.right() - CARD_WIDTH - 10.0,
+            self.layout.view_rect.top() + if self.layout.view3d { 138.0 } else { 10.0 },
+        );
         // Places counted from the job's zero, as on the rulers.
         let zero = self.work.doc.job.origin();
         // The size is a turned shape's own, unless it brings the rest of a piece along.

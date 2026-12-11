@@ -97,7 +97,7 @@ impl App {
         let mut guide: [Option<f64>; 2] = [None, None];
         // A guide turned at an angle catches on the nearest point along it.
         let mut slant: Option<P> = None;
-        if self.shown.guides {
+        if self.layout.shown.guides {
             // The guide being dragged doesn't catch on itself.
             let dragged = if let Drag::Guide(i) = self.drawing.view2d.drag { Some(i) } else { None };
             for (_, g) in self.work.doc.guides.iter().enumerate().filter(|(i, _)| Some(*i) != dragged) {

@@ -30,7 +30,7 @@ impl App {
     fn starter_job(&mut self, w: f64, h: f64, thickness: f64) {
         self.work.doc = Doc::default();
         self.reset_state();
-        self.screen = Screen::Work;
+        self.layout.screen = Screen::Work;
         self.work.doc.set_units(Units::Mm);
         self.work.doc.job.width = w;
         self.work.doc.job.height = h;
@@ -60,7 +60,7 @@ impl App {
         self.work.selection.toolpath = Some(0);
         // Opened on its drawing, its toolpaths listed.
         self.machining.right = RightMode::List;
-        self.view3d = false;
+        self.layout.view3d = false;
         // A new start: nothing of the project before can be undone or redone into it.
         self.work.undo.clear();
         self.work.redo.clear();

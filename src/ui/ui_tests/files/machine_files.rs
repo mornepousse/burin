@@ -220,7 +220,7 @@ fn moving_a_piece_leaves_its_toolpaths_until_recalculate_and_the_file_says_why()
     h.state_mut().start_op(toolpath::OpKind::Drill);
     h.state_mut().calculate_op();
     h.state_mut().machining.right = RightMode::List;
-    h.state_mut().view3d = false;
+    h.state_mut().layout.view3d = false;
     h.run();
     let moves = h.state().work.doc.toolpaths[0].moves.clone();
     assert_eq!(h.state().work.doc.toolpaths[0].op.source, [hole], "made from the hole alone");

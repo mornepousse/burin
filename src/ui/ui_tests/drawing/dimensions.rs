@@ -188,7 +188,7 @@ fn right_click_leaves_a_shape_form_and_dimensions_name_their_variable() {
     h.state_mut().start_draw(crate::project::DrawKind::Circle);
     h.run();
     assert!(matches!(h.state().drawing.left, LeftForm::Draw(_)));
-    let at = h.state().view_rect.center();
+    let at = h.state().layout.view_rect.center();
     h.hover_at(at);
     h.run();
     h.event(egui::Event::PointerButton {
@@ -244,7 +244,7 @@ fn dimension_box_rules_and_sheet_lines() {
     assert!(h.state_mut().make_dimension(&[Elem::Seg { v: line, path: 0, seg: 0 }], DimMode::Smart));
     h.run();
     h.run();
-    let away = h.state().view_rect.left_bottom() + vec2(30.0, -30.0);
+    let away = h.state().layout.view_rect.left_bottom() + vec2(30.0, -30.0);
     click_at(&mut h, away);
     assert!(
         h.state().work.doc.constraints.is_empty() && h.state().drawing.dim.edit.is_none(),
@@ -261,7 +261,7 @@ fn dimension_box_rules_and_sheet_lines() {
     assert_eq!(side, Some(2.0));
     assert!((h.state().work.doc.constraints[0].value - 4.0).abs() < 1e-9);
     // The angle rule, from the menu.
-    h.state_mut().left_tab = crate::ui::app::LeftTab::Drawing;
+    h.state_mut().layout.left_tab = crate::ui::app::LeftTab::Drawing;
     h.run();
     click(&mut h, "Rules");
     click(&mut h, Kind::Angle.name());
@@ -280,7 +280,7 @@ fn dimension_box_rules_and_sheet_lines() {
     // Two sheets: the toolpath list has a line for each, named after it.
     h.state_mut().add_sheet();
     h.state_mut().rename_sheet(1, "Walnut");
-    h.state_mut().persona = crate::ui::app::Persona::Machining;
+    h.state_mut().layout.persona = crate::ui::app::Persona::Machining;
     h.state_mut().machining.right_open = true;
     h.state_mut().machining.right = RightMode::List;
     h.run();

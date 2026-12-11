@@ -148,7 +148,7 @@ fn help_contents_opens_its_pages_and_the_light_settings_can_be_switched() {
     assert_eq!(h.state().help.page, 5);
     assert!(h.query_by_label_contains("Start Again From a Cut writes a file").is_some(), "the page's text shows");
 
-    assert!(!h.state().shown.shadows && !h.state().shown.light_follows_viewer, "both off at the start");
+    assert!(!h.state().layout.shown.shadows && !h.state().layout.shown.light_follows_viewer, "both off at the start");
     h.get_all_by_role_and_label(egui::accesskit::Role::Button, "View").next().unwrap().click();
     h.run();
     h.get_by_label("Use Shadow Shading").click();
@@ -159,7 +159,7 @@ fn help_contents_opens_its_pages_and_the_light_settings_can_be_switched() {
     }
     h.get_by_label("Light Follows Viewer").click();
     h.run();
-    assert!(h.state().shown.shadows && h.state().shown.light_follows_viewer);
+    assert!(h.state().layout.shown.shadows && h.state().layout.shown.light_follows_viewer);
 }
 
 /// The view toolbar's last two buttons are Tile Windows Vertical and Horizontal.
@@ -168,11 +168,11 @@ fn toolbar_tiles_the_views() {
     let mut h = job_with_square([5.0, 5.0]);
     h.run();
     click(&mut h, "Tile Windows Vertical");
-    assert_eq!(h.state().tiled, Some(Tiling::SideBySide));
+    assert_eq!(h.state().layout.tiled, Some(Tiling::SideBySide));
     click(&mut h, "Tile Windows Horizontal");
-    assert_eq!(h.state().tiled, Some(Tiling::Stacked));
+    assert_eq!(h.state().layout.tiled, Some(Tiling::Stacked));
     click(&mut h, "Tile Windows Horizontal");
-    assert_eq!(h.state().tiled, None);
+    assert_eq!(h.state().layout.tiled, None);
 }
 
 /// In a narrow window the two-sided buttons stay inside the view's toolbar.
@@ -202,32 +202,32 @@ fn two_sided_buttons_fit_a_narrow_window() {
 #[test]
 fn design_and_machining_workspaces_switch() {
     let mut h = harness();
-    h.state_mut().persona = crate::ui::app::Persona::Design;
+    h.state_mut().layout.persona = crate::ui::app::Persona::Design;
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
     let shown = |h: &Harness<'static, App>, label: &str| h.query_by_label(label).is_some();
     assert!(shown(&h, "Draw circle") || shown(&h, "Shapes"), "the drawing panel");
     assert!(!shown(&h, "Pocket toolpath"), "no toolpath panel in Design");
     click(&mut h, "Machining");
-    assert_eq!(h.state().persona, crate::ui::app::Persona::Machining);
+    assert_eq!(h.state().layout.persona, crate::ui::app::Persona::Machining);
     assert!(shown(&h, "Pocket toolpath"), "the toolpath panel");
     assert!(!shown(&h, "Shapes"), "no drawing panel in Machining");
     // A toolpath form stays in Machining; back to Design with its button.
     click(&mut h, "Pocket toolpath");
     assert!(matches!(h.state().machining.right, RightMode::Op { .. }));
-    assert_eq!(h.state().persona, crate::ui::app::Persona::Machining);
+    assert_eq!(h.state().layout.persona, crate::ui::app::Persona::Machining);
     click(&mut h, "Design");
-    assert_eq!(h.state().persona, crate::ui::app::Persona::Design, "the button wins over the open form");
+    assert_eq!(h.state().layout.persona, crate::ui::app::Persona::Design, "the button wins over the open form");
     h.run();
-    assert_eq!(h.state().persona, crate::ui::app::Persona::Design, "and stays");
+    assert_eq!(h.state().layout.persona, crate::ui::app::Persona::Design, "and stays");
     // Opening the preview goes to Machining by itself.
     h.state_mut().machining.right = RightMode::Preview;
     h.run();
-    assert_eq!(h.state().persona, crate::ui::app::Persona::Machining);
+    assert_eq!(h.state().layout.persona, crate::ui::app::Persona::Machining);
     // Opening the job's setup goes back to Design.
     h.state_mut().open_job_setup();
     h.run();
-    assert_eq!(h.state().persona, crate::ui::app::Persona::Design);
+    assert_eq!(h.state().layout.persona, crate::ui::app::Persona::Design);
 }
 
 /// A right click on a shape picks it and opens a menu of what it can do, each with its key:
@@ -259,7 +259,7 @@ fn a_right_click_opens_a_menu_of_what_the_shape_can_do() {
 #[test]
 fn rules_menu_and_the_rotation_centre_on_the_card() {
     let mut h = job_with_square([5.0, 5.0]);
-    h.state_mut().left_tab = crate::ui::app::LeftTab::Drawing;
+    h.state_mut().layout.left_tab = crate::ui::app::LeftTab::Drawing;
     h.run();
     // The rules, in one menu.
     click(&mut h, "Rules");
@@ -307,7 +307,7 @@ fn a_layer_is_dragged_by_its_dots_in_the_list() {
         h.state_mut().work.doc.layers.push(crate::project::Layer::named(name));
     }
     h.state_mut().drawing.left = LeftForm::None;
-    h.state_mut().left_tab = crate::ui::app::LeftTab::Layers;
+    h.state_mut().layout.left_tab = crate::ui::app::LeftTab::Layers;
     h.run();
     let grip = |h: &Harness<'static, App>, n: usize| h.get_by_label(&format!("Move layer {n}")).rect().center();
     let (from, to) = (grip(&h, 1), grip(&h, 3));
@@ -333,7 +333,7 @@ fn lists_are_as_tall_as_the_window_allows() {
 #[test]
 fn the_machines_come_before_the_machine_files_in_the_strip() {
     let mut h = harness();
-    h.state_mut().persona = crate::ui::app::Persona::Machining;
+    h.state_mut().layout.persona = crate::ui::app::Persona::Machining;
     click(&mut h, "Start a new project");
     h.state_mut().set_persona(crate::ui::app::Persona::Machining);
     h.run();

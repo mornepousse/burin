@@ -34,13 +34,13 @@ impl App {
         let holds = self.shapes_per_layer();
         let mut wanted = None;
         for (i, shapes) in holds.iter().copied().enumerate() {
-            if self.shown.full_layers_only && shapes == 0 && i != self.work.doc.active_layer {
+            if self.layout.shown.full_layers_only && shapes == 0 && i != self.work.doc.active_layer {
                 continue;
             }
             self.layer_row(ui, i, shapes, &mut wanted);
         }
         if holds.contains(&0) {
-            ui.checkbox(&mut self.shown.full_layers_only, tr("Leave out the empty layers"));
+            ui.checkbox(&mut self.layout.shown.full_layers_only, tr("Leave out the empty layers"));
         }
         ui.add_space(6.0);
         self.add_and_fill_layer_buttons(ui);

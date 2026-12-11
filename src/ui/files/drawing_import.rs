@@ -54,7 +54,7 @@ impl App {
         self.add_imported(objects, &layers);
         let first_picture = self.work.doc.bitmaps.len();
         left_out.add_some(LeftOut::Picture, self.add_svg_pictures(&pictures, path));
-        self.view3d = false;
+        self.layout.view3d = false;
         said.extend(left_out.sentence());
         let pictures = self.work.doc.bitmaps[first_picture..].iter().map(|b| b.file.clone()).collect();
         let shapes = self.work.selection.shapes.clone();

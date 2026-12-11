@@ -158,7 +158,7 @@ impl App {
         icon_row(ui, |ui| {
             if icon_button(ui, Icon::Preview, crate::i18n::tr("Preview toolpaths"), true, false).clicked() {
                 self.machining.right = RightMode::Preview;
-                self.view3d = true;
+                self.layout.view3d = true;
             }
             if icon_button(ui, Icon::Recalc, crate::i18n::tr("Recalculate all toolpaths"), any, false).clicked() {
                 self.recalculate_all();

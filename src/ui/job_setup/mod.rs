@@ -18,9 +18,9 @@ impl App {
             // it, or Redo would bring back the old job and lose what was typed.
             self.work.redo.clear();
         }
-        self.left_open = true;
+        self.layout.left_open = true;
         self.drawing.view2d.auto_fit = true;
-        self.view3d = false;
+        self.layout.view3d = false;
     }
 
     pub(super) fn job_setup(&mut self, ui: &mut Ui) {
@@ -249,7 +249,7 @@ impl App {
                 self.work.model_dirty = true;
                 self.model3d.carve.sim = None;
             }
-            LeftForm::Job { first: true, .. } => self.screen = Screen::Start,
+            LeftForm::Job { first: true, .. } => self.layout.screen = Screen::Start,
             other => self.drawing.left = other,
         }
     }

@@ -49,7 +49,7 @@ impl App {
         self.files.notes_open = doc.notes.starts_with('.');
         self.work.doc = doc;
         self.reset_state();
-        self.screen = Screen::Work;
+        self.layout.screen = Screen::Work;
         self.recalculate(false);
         self.notice_missing_fonts();
         self.work.notices.status = tf!("Opened {}", path.display());

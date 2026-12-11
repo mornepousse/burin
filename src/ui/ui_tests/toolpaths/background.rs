@@ -31,7 +31,7 @@ fn toolpaths_are_worked_out_away_from_the_window_with_the_same_result() {
     wait_for_recalc(&mut h);
     assert_eq!(h.state().work.doc.toolpaths.len(), 1);
     assert!(matches!(h.state().machining.right, RightMode::Preview));
-    assert!(h.state().view3d);
+    assert!(h.state().layout.view3d);
 }
 
 #[test]

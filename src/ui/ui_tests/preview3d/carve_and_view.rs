@@ -5,7 +5,7 @@ use super::*;
 /// Where a place on the drawing is in the 3D view.
 fn in_3d(h: &Harness<'static, App>, p: [f64; 2]) -> Pos2 {
     let a = h.state();
-    crate::ui::model::view3d::Projection::new(a.model3d.cam, a.view_rect, a.work.doc.job.width, a.work.doc.job.height).project(
+    crate::ui::model::view3d::Projection::new(a.model3d.cam, a.layout.view_rect, a.work.doc.job.width, a.work.doc.job.height).project(
         p[0] as f32,
         p[1] as f32,
         0.0,
@@ -207,12 +207,12 @@ fn the_drawing_is_worked_on_in_the_3d_view() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().view3d = true;
+    h.state_mut().layout.view3d = true;
     h.run_steps(4);
     click(&mut h, "Show the drawing in the 3D view, and draw there");
     click(&mut h, "Draw rectangle");
     h.run_steps(4);
-    assert!(h.state().view3d, "it stays in the 3D view");
+    assert!(h.state().layout.view3d, "it stays in the 3D view");
     let (a, b) = (in_3d(&h, [2.0, 2.0]), in_3d(&h, [5.0, 4.0]));
     drag(&mut h, a, b);
     let id = h.state().work.doc.vectors[0].id;
@@ -247,7 +247,7 @@ fn the_view_cube_turns_the_view_to_a_side() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().view3d = true;
+    h.state_mut().layout.view3d = true;
     h.run_steps(4);
     click(&mut h, "Without perspective");
     let cube = h.get_by_label("View cube").rect();
@@ -264,15 +264,15 @@ fn the_view_cube_turns_the_view_to_a_side() {
 #[test]
 fn a_line_says_what_the_mouse_does_in_the_3d_view() {
     let (mut h, _) = job_with_shape(Prim::Rect { c: [4.0, 4.0], w: 3.0, h: 3.0, corner: 0.0 });
-    h.state_mut().view3d = true;
+    h.state_mut().layout.view3d = true;
     h.run();
     let says = |h: &Harness<'static, App>, keys: &str| h.state().live_help().iter().any(|(k, _)| *k == keys);
     assert!(says(&h, "Drag") && !says(&h, "Wheel button"));
-    h.state_mut().shown.drawing3d = true;
+    h.state_mut().layout.shown.drawing3d = true;
     assert!(says(&h, "Wheel button"), "the left button draws: the view is turned by the wheel's");
-    h.state_mut().shown.drawing3d = false;
+    h.state_mut().layout.shown.drawing3d = false;
     let mut h = two_components();
-    h.state_mut().view3d = true;
+    h.state_mut().layout.view3d = true;
     h.state_mut().work.selection.component = Some(0);
     h.run();
     h.state_mut().open_replace_below();

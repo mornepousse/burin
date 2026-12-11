@@ -67,7 +67,7 @@ fn guides_come_out_of_the_rulers_and_go_back_in() {
     h.run();
     let steps = h.state().work.undo.len();
     let at = h.state().to_screen([7.0, 7.0]);
-    let ruler = egui::pos2(at.x, h.state().view_rect.top() - 10.0);
+    let ruler = egui::pos2(at.x, h.state().layout.view_rect.top() - 10.0);
     drag(&mut h, ruler, at);
     assert_eq!(h.state().work.doc.guides.len(), 1);
     let g = h.state().work.doc.guides[0];
@@ -82,7 +82,7 @@ fn guides_come_out_of_the_rulers_and_go_back_in() {
     assert!((h.state().work.doc.guides[0].at - 8.0).abs() < 0.03);
     // Dropped back on the ruler, gone; undo brings it back.
     let on = h.state().to_screen([8.5, 8.0]);
-    let off = egui::pos2(on.x, h.state().view_rect.top() - 10.0);
+    let off = egui::pos2(on.x, h.state().layout.view_rect.top() - 10.0);
     drag(&mut h, on, off);
     assert!(h.state().work.doc.guides.is_empty());
     h.state_mut().do_undo();
@@ -95,7 +95,7 @@ fn the_side_ruler_gives_an_upright_guide_and_the_toolbar_switch_works() {
     h.state_mut().drawing.view2d.snap = false;
     h.run();
     let at = h.state().to_screen([7.0, 6.0]);
-    let ruler = egui::pos2(h.state().view_rect.left() - 10.0, at.y);
+    let ruler = egui::pos2(h.state().layout.view_rect.left() - 10.0, at.y);
     drag(&mut h, ruler, at);
     assert!(h.state().work.doc.guides[0].vertical);
     assert!(h.state().drawing.view2d.snap_shapes);
@@ -109,7 +109,7 @@ fn the_grid_and_the_snap_count_from_the_moved_zero() {
     h.state_mut().work.doc.job.set_origin([3.137, 2.271]);
     h.state_mut().drawing.view2d.snap = true;
     h.state_mut().drawing.view2d.snap_shapes = false;
-    h.state_mut().shown.guides = false;
+    h.state_mut().layout.shown.guides = false;
     h.run();
     let step = h.state().grid_steps().0;
     let got = h.state().snapped([6.0, 7.0]);
@@ -141,7 +141,7 @@ fn a_set_grid_spacing_is_snapped_to() {
     let mut h = job_with_square([5.0, 5.0]);
     h.state_mut().drawing.view2d.snap = true;
     h.state_mut().drawing.view2d.snap_shapes = false;
-    h.state_mut().shown.guides = false;
+    h.state_mut().layout.shown.guides = false;
     h.state_mut().drawing.view2d.grid_spacing = 0.75;
     let p = h.state().snapped([1.1, 2.0]);
     let zero = h.state().work.doc.job.origin();

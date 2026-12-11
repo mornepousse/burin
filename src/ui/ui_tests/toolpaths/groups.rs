@@ -13,7 +13,7 @@ fn toolpaths_can_be_grouped() {
     third.op.name = "Drill".into();
     third.visible = false;
     h.state_mut().work.doc.toolpaths.insert(1, third);
-    h.state_mut().persona = crate::ui::app::Persona::Machining;
+    h.state_mut().layout.persona = crate::ui::app::Persona::Machining;
     h.state_mut().machining.right_open = true;
     h.state_mut().machining.right = RightMode::List;
     h.run();
@@ -179,7 +179,7 @@ fn toolpaths_are_dragged_in_the_list_and_constraints_toggle() {
     let mut third = h.state().work.doc.toolpaths[0].clone();
     third.op.name = "Drill".into();
     h.state_mut().work.doc.toolpaths.push(third);
-    h.state_mut().persona = crate::ui::app::Persona::Machining;
+    h.state_mut().layout.persona = crate::ui::app::Persona::Machining;
     h.state_mut().machining.right_open = true;
     h.state_mut().machining.right = RightMode::List;
     h.run();
@@ -204,8 +204,8 @@ fn toolpaths_are_dragged_in_the_list_and_constraints_toggle() {
     drag(&mut h, from, below);
     assert_eq!(names(&h)[2], ("Holes".into(), None));
     // The constraints' button, above the drawing.
-    h.state_mut().persona = crate::ui::app::Persona::Design;
-    h.state_mut().left_tab = crate::ui::app::LeftTab::Drawing;
+    h.state_mut().layout.persona = crate::ui::app::Persona::Design;
+    h.state_mut().layout.left_tab = crate::ui::app::LeftTab::Drawing;
     h.run();
     assert!(h.state().drawing.rules.shown);
     click(&mut h, "Show the drawing constraints");
@@ -414,7 +414,7 @@ fn only_toolpaths_with_the_same_tool_make_a_group() {
     other.op.tool.dia *= 2.0;
     other.op.tool.name = "Wide bit".into();
     h.state_mut().work.doc.toolpaths.push(other);
-    h.state_mut().persona = crate::ui::app::Persona::Machining;
+    h.state_mut().layout.persona = crate::ui::app::Persona::Machining;
     h.state_mut().machining.right_open = true;
     h.state_mut().machining.right = RightMode::List;
     h.run();

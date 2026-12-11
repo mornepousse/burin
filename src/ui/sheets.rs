@@ -19,7 +19,7 @@ impl App {
 
     /// The greyed sheet under the pointer, if any.
     pub(super) fn sheet_at(&self, p: Pos2) -> Option<usize> {
-        if self.work.doc.sheets().count() < 2 || self.view3d {
+        if self.work.doc.sheets().count() < 2 || self.layout.view3d {
             return None;
         }
         (0..self.work.doc.sheets().count()).filter(|k| *k != self.work.doc.active_sheet as usize).find(|k| self.sheet_rect(*k).contains(p))
@@ -51,10 +51,10 @@ impl App {
             }
             let lit = hovered == Some(k);
             paint_greyed_sheet(painter, r, lit);
-            if self.shown.vectors {
+            if self.layout.shown.vectors {
                 self.paint_sheet_shapes(painter, k, lit);
             }
-            if self.shown.toolpaths {
+            if self.layout.shown.toolpaths {
                 self.paint_sheet_cuts(painter, k, lit);
             }
             self.paint_sheet_origin(painter, k);

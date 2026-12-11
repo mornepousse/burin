@@ -36,7 +36,7 @@ pub(super) fn millimetres(app: &mut App) {
     app.work.selection.shapes = vec![id];
     app.start_op(cam::toolpath::OpKind::Pocket);
     app.calculate_op();
-    app.view3d = false;
+    app.layout.view3d = false;
     app.start_xform(app::Xform::Move);
     app.machining.right = RightMode::List;
 }
@@ -75,7 +75,7 @@ fn cut_into_spoil_board(app: &mut App) {
         op.tool.pass_depth = 100.0;
     }
     app.calculate_op();
-    app.view3d = false;
+    app.layout.view3d = false;
 }
 
 pub(super) fn zero(app: &mut App) {
@@ -91,7 +91,7 @@ pub(super) fn zero(app: &mut App) {
 
 pub(super) fn material_changed(app: &mut App) {
     app.load_sample();
-    app.view3d = false;
+    app.layout.view3d = false;
     app.machining.right = RightMode::List;
     app.machining.stale.ask = true;
 }
@@ -119,7 +119,7 @@ pub(super) fn allsides(app: &mut App) {
 pub(super) fn multisided(app: &mut App) {
     circle_cut_from_both_sides(app);
     app.reset_preview();
-    app.view3d = true;
+    app.layout.view3d = true;
     app.model3d.cam =
         model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 75f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
 }
@@ -163,7 +163,7 @@ pub(super) fn bottomside(app: &mut App) {
 /// Two clamps on the sample, drawn in red, with their window open.
 pub(super) fn nogo(app: &mut App) {
     app.load_sample();
-    app.view3d = false;
+    app.layout.view3d = false;
     let (w, h) = (app.work.doc.job.width, app.work.doc.job.height);
     app.work.doc.no_go = vec![
         geom::Path::closed(geom::rect([w * 0.5, -h * 0.04], w * 0.12, h * 0.1, 0.0)),

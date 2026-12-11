@@ -39,7 +39,7 @@ impl App {
                     let id = self.work.doc.add_vector(paths, Prim::Free);
                     self.work.selection.shapes.push(id);
                 }
-                self.view3d = false;
+                self.layout.view3d = false;
                 self.work.selection.handles_on = Some(self.work.selection.shapes.clone());
                 self.work.notices.status = tn!(
                     self.work.selection.shapes.len(),

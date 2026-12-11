@@ -68,7 +68,7 @@ impl App {
             sheet: self.work.doc.active_sheet,
         });
         self.work.selection.toolpath = Some(self.work.doc.toolpaths.len() - 1);
-        self.screen = Screen::Work;
+        self.layout.screen = Screen::Work;
         self.machining.right_open = true;
         self.machining.right = RightMode::Preview;
         self.work.notices.status = if read.skipped.is_empty() {

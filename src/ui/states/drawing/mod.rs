@@ -140,8 +140,8 @@ pub(super) fn railpairs(app: &mut App) {
         app.model3d.model_tools.sweep = Some(f);
     }
     app.work.selection.shapes.clear();
-    app.left_tab = app::LeftTab::Modeling;
-    app.view3d = true;
+    app.layout.left_tab = app::LeftTab::Modeling;
+    app.layout.view3d = true;
     app.model3d.cam =
         model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
 }
@@ -163,8 +163,8 @@ pub(super) fn railsweep(app: &mut App) {
         app.two_rail_sweep(&f);
         app.model3d.model_tools.sweep = Some(f);
     }
-    app.left_tab = app::LeftTab::Modeling;
-    app.view3d = true;
+    app.layout.left_tab = app::LeftTab::Modeling;
+    app.layout.view3d = true;
     app.model3d.cam =
         model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
 }
@@ -300,12 +300,12 @@ fn picture_to_trace(app: &mut App) {
 
 pub(super) fn grid(app: &mut App) {
     circle_on_grid(app);
-    app.view3d = false;
+    app.layout.view3d = false;
 }
 
 pub(super) fn grid3d(app: &mut App) {
     circle_on_grid(app);
-    app.view3d = true;
+    app.layout.view3d = true;
 }
 
 /// A circle on a new job, the grid showing.
@@ -340,12 +340,12 @@ pub(super) fn paths2d(app: &mut App) {
     app.work.selection.shapes = vec![big];
     app.start_op(cam::toolpath::OpKind::Pocket);
     app.calculate_op();
-    app.view3d = false;
+    app.layout.view3d = false;
     app.machining.right = RightMode::List;
     app.work.selection.shapes = vec![plate];
     app.start_op(cam::toolpath::OpKind::Profile);
     app.calculate_op();
-    app.view3d = false;
+    app.layout.view3d = false;
     app.machining.right = RightMode::List;
 }
 
@@ -411,7 +411,7 @@ fn circle_and_list(app: &mut App) {
 pub(super) fn handles(app: &mut App) {
     app.new_file();
     app.drawing.left = LeftForm::None;
-    app.screen = app::Screen::Work;
+    app.layout.screen = app::Screen::Work;
     let id = app.work.doc.add_vector(
         vec![geom::Path::closed(geom::rect([4.0, 5.0], 4.0, 3.0, 0.2))],
         Prim::Rect { c: [4.0, 5.0], w: 4.0, h: 3.0, corner: 0.2 },
@@ -422,7 +422,7 @@ pub(super) fn handles(app: &mut App) {
 
 pub(super) fn rotate(app: &mut App) {
     app.load_sample();
-    app.view3d = false;
+    app.layout.view3d = false;
     app.machining.right = RightMode::List;
     let id = app.work.doc.vectors[0].id;
     app.work.selection.shapes = vec![id];
@@ -512,7 +512,7 @@ pub(super) fn shapeform(app: &mut App) {
 pub(super) fn shape_handles(app: &mut App) {
     app.new_file();
     app.drawing.left = LeftForm::None;
-    app.screen = app::Screen::Work;
+    app.layout.screen = app::Screen::Work;
     let oval = app.work.doc.add_vector(vec![geom::Path::closed(geom::ellipse([5.0, 5.0], 3.6, 2.6))], Prim::Free);
     app.work.selection.shapes = vec![oval];
     app.make_shape(model3d::relief::Profile::Round, Some(model3d::shaping::Curve::Smooth));
@@ -533,7 +533,7 @@ pub(super) fn sketchcard(app: &mut App) {
     app.work.selection.handles_on = Some(vec![id]);
     app.set_rotation_centre(Some([w * 0.4 + w / 8.0, h * 0.5 + h / 8.0]));
     app.work.selection.keep_rotate_centre = true;
-    app.left_tab = app::LeftTab::Drawing;
+    app.layout.left_tab = app::LeftTab::Drawing;
 }
 
 pub(super) fn guideprops(app: &mut App) {

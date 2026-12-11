@@ -123,7 +123,7 @@ pub(super) fn nestsheets(app: &mut App) {
     app.apply_xform();
     app.drawing.left = LeftForm::None;
     app.show_sheet(1);
-    app.left_tab = app::LeftTab::Layers;
+    app.layout.left_tab = app::LeftTab::Layers;
 }
 
 pub(super) fn sheets(app: &mut App) {
@@ -146,14 +146,14 @@ pub(super) fn sheets(app: &mut App) {
             .add_vector(vec![geom::Path::closed(geom::rect([(2.5 + 3.5 * i as f64) * k, 4.5 * k], 2.0 * k, 2.0 * k, 0.0))], Prim::Free);
     }
     app.work.selection.shapes.clear();
-    app.left_tab = app::LeftTab::Layers;
+    app.layout.left_tab = app::LeftTab::Layers;
 }
 
 /// A piece with one of its shapes selected, on a layer with a long name.
 pub(super) fn piece(app: &mut App) {
     app.new_file();
     app.drawing.left = LeftForm::None;
-    app.screen = app::Screen::Work;
+    app.layout.screen = app::Screen::Work;
     app.work.doc.layers[0].name = "vue_du_solide_percages_et_decoupe".into();
     let plate = app.work.doc.add_vector(
         vec![geom::Path::closed(geom::rect([3.2, 6.0], 4.0, 3.0, 0.2))],

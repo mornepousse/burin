@@ -177,7 +177,7 @@ fn the_selection_card_shows_what_is_selected() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().persona = crate::ui::app::Persona::Design;
+    h.state_mut().layout.persona = crate::ui::app::Persona::Design;
     h.run();
     assert!(h.query_by_label_contains("Selected shape").is_none(), "nothing selected, no card");
     let id = h
@@ -249,7 +249,7 @@ fn a_pasted_copy_is_ready_to_move() {
 #[test]
 fn the_selection_card_stays_beside_the_rules_window() {
     let mut h = job_with_square([5.0, 5.0]);
-    h.state_mut().persona = crate::ui::app::Persona::Design;
+    h.state_mut().layout.persona = crate::ui::app::Persona::Design;
     h.state_mut().drawing.rules.open = true;
     h.run();
     h.run();

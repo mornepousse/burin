@@ -11,7 +11,7 @@ impl App {
     /// Draws the pictures under everything else on the sheet.
     pub(crate) fn paint_bitmaps(&mut self, ui: &Ui, painter: &egui::Painter) {
         let overlay = self.model3d.sculpt.as_ref().map(|s| s.overlay).filter(|o| *o > 0.0 && self.drawing.view2d.lens.is_some());
-        if !self.shown.pictures && overlay.is_none() {
+        if !self.layout.shown.pictures && overlay.is_none() {
             return;
         }
         for i in 0..self.work.doc.bitmaps.len() {

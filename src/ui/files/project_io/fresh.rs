@@ -26,7 +26,7 @@ impl App {
             saved.apply(&mut self.work.doc.job);
         }
         self.reset_state();
-        self.screen = Screen::Work;
+        self.layout.screen = Screen::Work;
         self.drawing.left = LeftForm::Job { backup: None, first: true };
         self.work.notices.status = crate::i18n::tr("Ready").into();
     }
@@ -50,9 +50,9 @@ impl App {
         self.model3d.carve.anim = Anim::default();
         self.work.model = None;
         self.work.model_dirty = true;
-        self.view3d = false;
+        self.layout.view3d = false;
         self.machining.right = RightMode::List;
-        self.left_tab = LeftTab::Drawing;
+        self.layout.left_tab = LeftTab::Drawing;
         self.drawing.left = LeftForm::None;
         self.drawing.tool = Tool2::Select;
         // Fitted again even when the window hasn't changed size: another job opened in it.
@@ -70,12 +70,12 @@ impl App {
     /// The 3D view's choices that are kept between sessions.
     pub(crate) fn view_prefs(&self) -> crate::ui::model::viewprefs::ViewPrefs {
         crate::ui::model::viewprefs::ViewPrefs {
-            draw_origin: self.shown.origin,
-            draw_block: self.shown.block,
-            shaded_background: self.shown.shaded_background,
-            flat: self.shown.flat,
-            drawing3d: self.shown.drawing3d,
-            live_help: self.shown.live_help,
+            draw_origin: self.layout.shown.origin,
+            draw_block: self.layout.shown.block,
+            shaded_background: self.layout.shown.shaded_background,
+            flat: self.layout.shown.flat,
+            drawing3d: self.layout.shown.drawing3d,
+            live_help: self.layout.shown.live_help,
         }
     }
 
@@ -87,7 +87,7 @@ impl App {
     pub(crate) fn load_sample(&mut self) {
         self.work.doc = Doc::default();
         self.reset_state();
-        self.screen = Screen::Work;
+        self.layout.screen = Screen::Work;
         let border = self.work.doc.add_vector(
             vec![Path::closed(geom::rect([5.0, 5.0], 9.0, 9.0, 0.6))],
             Prim::Rect { c: [5.0, 5.0], w: 9.0, h: 9.0, corner: 0.6 },

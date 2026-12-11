@@ -43,7 +43,7 @@ pub(in crate::ui) fn tab_demo(app: &mut App, tab_length: f64) {
     let moves = generate(&op, machine, &size, None).expect("the demo's toolpath");
     app.keep_calculated(vec![(op, std::sync::Arc::new(moves))], None);
     app.work.notices.message = None;
-    app.view3d = true;
+    app.layout.view3d = true;
     app.preview(vec![0]);
     app.work.notices.message = None;
     app.finish_preview();

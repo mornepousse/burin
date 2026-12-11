@@ -46,7 +46,7 @@ pub(crate) const MODELING_PLANE_COMMAND: u32 = 33188;
 impl App {
     pub(crate) fn view_3d(&mut self, ui: &mut egui::Ui, rect: Rect) {
         self.refresh_model();
-        self.model3d.cam.flat = self.shown.flat;
+        self.model3d.cam.flat = self.layout.shown.flat;
         let response = ui.allocate_rect(rect, Sense::click_and_drag());
         let painter = ui.painter_at(rect);
         self.paint_backdrop(&painter, rect);

@@ -47,7 +47,7 @@ impl App {
     /// Where the chosen shape's handles are, in the 3D view.
     fn shape_knobs(&self, proj: &Projection) -> Vec<Spot> {
         let Some(c) = self.work.selection.component.and_then(|i| self.work.doc.components.get(i)) else { return Vec::new() };
-        if self.left_tab != LeftTab::Modeling
+        if self.layout.left_tab != LeftTab::Modeling
             || self.model3d.sculpt.is_some()
             || self.model3d.replace_below.is_some()
             || self.model3d.carve.sim.is_some()
@@ -83,7 +83,7 @@ impl App {
 
     /// Drags the chosen shape's handles: whether the pointer is taken up by that.
     pub(in crate::ui::model) fn drag_shape_handles(&mut self, ui: &Ui, response: &egui::Response, proj: &Projection) -> bool {
-        if !self.view3d {
+        if !self.layout.view3d {
             return false;
         }
         let spots = self.shape_knobs(proj);

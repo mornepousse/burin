@@ -16,7 +16,7 @@ pub(super) fn smooth(app: &mut App) {
     app.load_sample();
     app.work.selection.component = Some(0);
     app.model3d.model_tools.smooth = Some(model::modeltools::SmoothForm::default());
-    app.view3d = false;
+    app.layout.view3d = false;
 }
 
 pub(super) fn modelimport(app: &mut App) {
@@ -51,7 +51,7 @@ pub(super) fn replacebelow(app: &mut App) {
     app.load_sample();
     app.work.selection.component = Some(0);
     app.refresh_model();
-    app.left_tab = crate::ui::app::LeftTab::Modeling;
+    app.layout.left_tab = crate::ui::app::LeftTab::Modeling;
     app.open_replace_below();
 }
 
@@ -63,7 +63,7 @@ pub(super) fn modeltrim(app: &mut App) {
     app.reset_component(true);
     app.work.selection.component = Some(1);
     app.boundary_around_component();
-    app.view3d = false;
+    app.layout.view3d = false;
 }
 
 pub(super) fn extrude(app: &mut App) {
@@ -91,8 +91,8 @@ pub(super) fn extrude(app: &mut App) {
         app.model3d.model_tools.extrude = Some(f);
     }
     app.work.selection.shapes.clear();
-    app.left_tab = app::LeftTab::Modeling;
-    app.view3d = true;
+    app.layout.left_tab = app::LeftTab::Modeling;
+    app.layout.view3d = true;
     app.model3d.cam =
         model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.4, pan: egui::Vec2::ZERO, flat: false };
 }
@@ -100,9 +100,9 @@ pub(super) fn extrude(app: &mut App) {
 /// Drawing in the 3D view, seen without perspective.
 pub(super) fn draw_in_3d(app: &mut App) {
     app.load_sample();
-    app.view3d = true;
-    app.shown.drawing3d = true;
-    app.shown.flat = true;
+    app.layout.view3d = true;
+    app.layout.shown.drawing3d = true;
+    app.layout.shown.flat = true;
     app.machining.right = RightMode::List;
     app.work.doc.guides.push(crate::project::Guide::straight(true, 2.0));
     app.work.selection.shapes = app.work.doc.vectors.first().map(|v| v.id).into_iter().collect();
@@ -114,9 +114,9 @@ pub(super) fn draw_in_3d(app: &mut App) {
 pub(super) fn model_levels(app: &mut App) {
     app.new_file();
     app.drawing.left = LeftForm::None;
-    app.screen = app::Screen::Work;
-    app.left_tab = app::LeftTab::Modeling;
-    app.view3d = true;
+    app.layout.screen = app::Screen::Work;
+    app.layout.left_tab = app::LeftTab::Modeling;
+    app.layout.view3d = true;
     let block = |name: &str, x: f64, w: f64, profile| model3d::relief::Component {
         name: name.into(),
         paths: vec![geom::Path::closed(geom::rect([x, 5.0], w, 6.0, 0.0))],
@@ -170,8 +170,8 @@ pub(super) fn extrudecomp(app: &mut App) {
         app.model3d.model_tools.extrude = Some(f);
     }
     app.work.selection.shapes.clear();
-    app.left_tab = app::LeftTab::Modeling;
-    app.view3d = true;
+    app.layout.left_tab = app::LeftTab::Modeling;
+    app.layout.view3d = true;
     app.model3d.cam =
         model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.4, pan: egui::Vec2::ZERO, flat: false };
 }
@@ -185,10 +185,10 @@ pub(super) fn emboss(app: &mut App) {
         app.work.selection.component = Some(i);
         app.emboss_component(model::modeltools::EmbossForm { scale: 0.3, smoothness: 0.2 });
     }
-    app.left_tab = app::LeftTab::Modeling;
+    app.layout.left_tab = app::LeftTab::Modeling;
     app.reset_preview();
-    app.shown.toolpaths = false;
-    app.view3d = true;
+    app.layout.shown.toolpaths = false;
+    app.layout.view3d = true;
     app.machining.right_open = false;
     app.model3d.cam =
         model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 50f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
@@ -294,7 +294,7 @@ pub(super) fn model(app: &mut App) {
     app.load_sample();
     app.machining.right_open = true;
     app.machining.right = RightMode::List;
-    app.view3d = true;
+    app.layout.view3d = true;
 }
 
 pub(super) fn wavetexture(app: &mut App) {
@@ -323,8 +323,8 @@ pub(super) fn texture(app: &mut App) {
     app.work.selection.component = Some(0);
     app.texture_area(model::modeltools::TextureForm { spacing: [10.0, 10.0], shift: [50.0, 0.0], mirror: [0; 4] });
     app.work.selection.shapes.clear();
-    app.left_tab = app::LeftTab::Modeling;
-    app.view3d = true;
+    app.layout.left_tab = app::LeftTab::Modeling;
+    app.layout.view3d = true;
 }
 
 pub(super) fn zeroplane(app: &mut App) {
@@ -340,9 +340,9 @@ pub(super) fn zeroplane(app: &mut App) {
     }
     app.drawing.left = LeftForm::None;
     app.add_zero_plane();
-    app.left_tab = app::LeftTab::Modeling;
+    app.layout.left_tab = app::LeftTab::Modeling;
     app.work.selection.shapes.clear();
-    app.view3d = true;
+    app.layout.view3d = true;
 }
 
 pub(super) fn tiled(app: &mut App) {
@@ -357,8 +357,8 @@ pub(super) fn stacked(app: &mut App) {
 fn both_views(app: &mut App, tiling: app::Tiling) {
     app.load_sample();
     app.work.selection.shapes.clear();
-    app.view3d = false;
-    app.tiled = Some(tiling);
+    app.layout.view3d = false;
+    app.layout.tiled = Some(tiling);
 }
 
 pub(super) fn turnspin(app: &mut App) {
@@ -372,7 +372,7 @@ pub(super) fn turnspin(app: &mut App) {
     if let Some(form) = app.model3d.model_tools.turn {
         app.turn_spin(form);
     }
-    app.view3d = true;
+    app.layout.view3d = true;
 }
 
 pub(super) fn distortcomp(app: &mut App) {
@@ -385,25 +385,25 @@ pub(super) fn distortcomp(app: &mut App) {
     if let Some(c) = app.drawing.envelope.as_ref().map(|e| e.corners[2]) {
         app.move_envelope_corner(2, [c[0] + 2.0, c[1] + 1.0]);
     }
-    app.view3d = false;
+    app.layout.view3d = false;
 }
 
 pub(super) fn draftmodel(app: &mut App) {
     app.load_sample();
-    app.view3d = false;
+    app.layout.view3d = false;
     app.open_draft_model();
 }
 
 pub(super) fn slicemodel(app: &mut App) {
     app.load_sample();
-    app.view3d = false;
+    app.layout.view3d = false;
     app.work.doc.job.thickness = 0.12;
     app.open_slice_model();
 }
 
 pub(super) fn offsetmodel(app: &mut App) {
     app.load_sample();
-    app.view3d = false;
+    app.layout.view3d = false;
     app.open_offset_model();
 }
 
@@ -414,12 +414,12 @@ pub(super) fn splitcomp(app: &mut App) {
     app.work.selection.component = Some(1);
     app.split_component();
     app.work.model_dirty = true;
-    app.view3d = false;
+    app.layout.view3d = false;
 }
 
 pub(super) fn texturesum(app: &mut App) {
     app.load_sample();
-    app.view3d = false;
+    app.layout.view3d = false;
     app.work.doc.variables = vec![formula::Variable { name: "grain".into(), value: 0.25 }].into();
     app.start_op(cam::toolpath::OpKind::Texture);
     let context = app.work.doc.variables.context(&app.work.doc.job);

@@ -82,7 +82,7 @@ impl App {
         let project = |p: &std::path::Path| ["burin", "crv3d", "crv"].contains(&crate::ui::files::importing::ending(p).as_str());
         if !project(&path) {
             // Anything else goes into the job open now.
-            if self.screen == Screen::Work {
+            if self.layout.screen == Screen::Work {
                 let all = ctx.input(|i| i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).collect::<Vec<_>>());
                 self.import_files(&all.into_iter().filter(|p| !project(p)).collect::<Vec<_>>());
             } else {

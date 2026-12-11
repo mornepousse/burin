@@ -401,7 +401,7 @@ mod tests {
         a.start_op(OpKind::Profile);
         a.calculate_op();
         assert!(matches!(a.machining.right, RightMode::Preview));
-        assert!(a.view3d);
+        assert!(a.layout.view3d);
         a.preview(vec![0]);
         a.finish_preview();
         let sim = a.model3d.carve.sim.as_ref().unwrap();

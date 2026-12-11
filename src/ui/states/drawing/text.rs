@@ -168,7 +168,7 @@ fn word_to_distort(app: &mut App) -> u64 {
 pub(in crate::ui::states) fn text_on_curve(app: &mut App) {
     app.new_file();
     app.drawing.left = LeftForm::None;
-    app.screen = app::Screen::Work;
+    app.layout.screen = app::Screen::Work;
     let arch = geom::Path::open(geom::circle([6.0, 4.0], 4.0).into_iter().filter(|p| p[1] >= 4.0).collect());
     let curve = app.work.doc.add_vector(vec![arch], Prim::Free);
     let prim = Prim::Text { at: [1.0, 1.0], height: 1.0, text: "Burin".into(), style: Default::default() };

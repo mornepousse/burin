@@ -23,7 +23,7 @@ impl App {
 
     /// The backdrop: a gradient, or the plain top colour.
     pub(super) fn paint_backdrop(&self, painter: &egui::Painter, rect: Rect) {
-        if self.shown.shaded_background {
+        if self.layout.shown.shaded_background {
             Self::gradient_background(painter, rect);
         } else {
             // Plain, both ends are painted with the top colour.
@@ -77,7 +77,7 @@ impl App {
         }
 
         // The material's outline, and where the job's zero is (View menu).
-        if self.shown.block {
+        if self.layout.shown.block {
             let (w, h, t) = (job.width as f32, job.height as f32, job.thickness as f32);
             let edge = Stroke::new(1.0, Color32::from_rgba_unmultiplied(230, 230, 235, 170));
             let corner = |x: f32, y: f32, z: f32| proj.project(x, y, z);
@@ -90,7 +90,7 @@ impl App {
                 painter.line_segment([corner(x, y, 0.0), corner(x, y, -t)], edge);
             }
         }
-        if self.shown.origin {
+        if self.layout.shown.origin {
             let o = self.work.doc.job.origin();
             let (ox, oy) = (o[0] as f32, o[1] as f32);
             let long = (job.width.max(job.height) * 0.12) as f32;
@@ -108,7 +108,7 @@ impl App {
     /// The cutting paths.
     pub(super) fn paint_toolpaths_3d(&self, painter: &egui::Painter, proj: &Projection, rect: Rect) {
         // Cutting paths: blue where cutting, red where travelling, cyan going down, green coming up, purple across.
-        if self.shown.toolpaths {
+        if self.layout.shown.toolpaths {
             let view = rect.expand(12.0);
             // With the Multi-Sided View on, the other side's toolpaths show too, where they really
             // cut: turned over the way the job flips, coming up from under the block.
@@ -138,7 +138,7 @@ impl App {
         let mut fast = crate::cam::toolpath::MoveKind::Cut;
         let mut last: Option<Pos2> = None;
         let mut last_at: Option<[f64; 3]> = None;
-        let shown = [true, self.shown.rapids, self.shown.plunges, self.shown.retracts, self.shown.joins];
+        let shown = [true, self.layout.shown.rapids, self.layout.shown.plunges, self.layout.shown.retracts, self.layout.shown.joins];
         let flush = |points: &mut Vec<Pos2>, kind: crate::cam::toolpath::MoveKind| {
             if points.len() >= 2 && shown[kind as usize] {
                 painter.add(Shape::line(std::mem::take(points), Stroke::new(1.0, move_colour(kind))));
@@ -179,7 +179,7 @@ impl App {
 
     /// The tool where the animation has it.
     pub(super) fn paint_tool_3d(&self, painter: &egui::Painter, proj: &Projection, job: &crate::project::Job) {
-        if self.shown.tool {
+        if self.layout.shown.tool {
             if let Some((p, index)) = self.model3d.carve.anim.tool_at {
                 if let Some(tp) = self.work.doc.toolpaths.get(index) {
                     let (x, y, z) = (p[0] as f32, p[1] as f32, p[2] as f32);

@@ -125,7 +125,7 @@ fn a_model_lands_on_the_job_with_its_proportions_and_undo_removes_it() {
     assert!((f.height - 5.0).abs() < 1e-9, "true proportions: {}", f.height);
     a.apply_relief(&f);
     assert!(matches!(a.drawing.left, LeftForm::None));
-    assert!(a.view3d);
+    assert!(a.layout.view3d);
     assert_eq!(a.work.doc.components.len(), 1);
     let j = &a.work.doc.job;
     let grid = compose(&a.work.doc.components, j.width, j.height, 40_000).unwrap();

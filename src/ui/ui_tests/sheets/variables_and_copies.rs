@@ -97,7 +97,7 @@ fn plates_from_data_lay_out_the_design_and_fill_its_texts() {
 #[test]
 fn the_document_variables_open_from_the_draw_panel() {
     let mut h = job_with_square([5.0, 5.0]);
-    h.state_mut().left_tab = crate::ui::app::LeftTab::Drawing;
+    h.state_mut().layout.left_tab = crate::ui::app::LeftTab::Drawing;
     h.run();
     click(&mut h, "Document Variables...");
     assert!(h.state().shape_windows.variables_form.is_some());

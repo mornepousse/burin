@@ -50,7 +50,7 @@ impl App {
             self.fit_view(sheet_rect);
         }
         self.drawing.view2d.rect = sheet_rect;
-        self.view_rect = sheet_rect;
+        self.layout.view_rect = sheet_rect;
 
         let response = ui.allocate_rect(sheet_rect, Sense::click_and_drag());
         self.drawing.view2d.snap_held_off = ui.input(|i| i.modifiers.alt);
@@ -84,7 +84,7 @@ impl App {
             crate::ui::label_widget(&ruler, name);
             if ruler.drag_started() {
                 self.checkpoint();
-                self.shown.guides = true;
+                self.layout.shown.guides = true;
                 self.work.doc.guides.push(crate::project::Guide::straight(vertical, -1e6));
                 self.drawing.view2d.drag = Drag::Guide(self.work.doc.guides.len() - 1);
             }

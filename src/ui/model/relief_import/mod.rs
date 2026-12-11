@@ -129,8 +129,8 @@ impl App {
     }
 
     fn show_relief_form(&mut self, form: ReliefForm) {
-        self.left_open = true;
-        self.left_tab = LeftTab::Modeling;
+        self.layout.left_open = true;
+        self.layout.left_tab = LeftTab::Modeling;
         self.drawing.left = LeftForm::Relief(Box::new(form));
     }
 
@@ -226,7 +226,7 @@ impl App {
         self.work.selection.component = self.work.doc.components.len().checked_sub(1);
         self.work.model_dirty = true;
         self.model3d.carve.sim = None;
-        self.view3d = true;
+        self.layout.view3d = true;
         self.drawing.left = LeftForm::None;
         self.work.notices.status = tf!("Added {} as a 3D shape.", f.name);
     }

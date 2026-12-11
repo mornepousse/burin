@@ -52,9 +52,9 @@ impl TraceForm {
 impl App {
     pub(crate) fn start_trace(&mut self) {
         self.drawing.tool = Tool2::Select;
-        self.left_tab = LeftTab::Drawing;
+        self.layout.left_tab = LeftTab::Drawing;
         self.drawing.left = LeftForm::Trace(Box::new(TraceForm::new()));
-        self.view3d = false;
+        self.layout.view3d = false;
     }
 
     /// Sorts the picture's colours again if the settings that decide them changed.

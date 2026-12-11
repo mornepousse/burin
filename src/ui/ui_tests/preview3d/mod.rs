@@ -24,7 +24,7 @@ fn two_components() -> Harness<'static, App> {
         });
     }
     a.work.model_dirty = true;
-    a.left_tab = crate::ui::app::LeftTab::Modeling;
+    a.layout.left_tab = crate::ui::app::LeftTab::Modeling;
     h.run();
     h
 }

@@ -19,32 +19,32 @@ impl App {
         let top = Rect::from_min_size(whole.min, vec2(whole.width(), if two_rows { 60.0 } else { 32.0 }));
         let view = Rect::from_min_max(pos2(whole.left() + 5.0, top.bottom()), whole.max);
         self.top_row(ui, top, view, two_rows);
-        let Some(tiling) = self.tiled else {
-            if self.view3d {
+        let Some(tiling) = self.layout.tiled else {
+            if self.layout.view3d {
                 self.view_3d(ui, view);
-                self.view_rect = view;
+                self.layout.view_rect = view;
             } else {
                 self.view_2d(ui, view);
             }
             return;
         };
         let (first, second) = tile_rects(view, tiling);
-        let (r2, r3) = if self.view3d { (second, first) } else { (first, second) };
+        let (r2, r3) = if self.layout.view3d { (second, first) } else { (first, second) };
         // A press in the other view makes it the one in use, as clicking a window does.
         if let Some(p) = ui.input(|i| if i.pointer.any_pressed() { i.pointer.interact_pos() } else { None }) {
             if r3.contains(p) {
-                self.view3d = true;
+                self.layout.view3d = true;
             } else if r2.contains(p) {
-                self.view3d = false;
+                self.layout.view3d = false;
             }
         }
         self.view_2d(ui, r2);
         self.view_3d(ui, r3);
-        if self.view3d {
-            self.view_rect = r3;
+        if self.layout.view3d {
+            self.layout.view_rect = r3;
         }
         // The view in use has its edge lit.
-        let (on, off) = if self.view3d { (r3, r2) } else { (r2, r3) };
+        let (on, off) = if self.layout.view3d { (r3, r2) } else { (r2, r3) };
         ui.painter().rect_stroke(off, 0.0, Stroke::new(1.0, LINE()), egui::StrokeKind::Inside);
         ui.painter().rect_stroke(on, 0.0, Stroke::new(1.5, theme::ACCENT), egui::StrokeKind::Inside);
     }
@@ -119,7 +119,7 @@ impl App {
 
     /// The same key again goes back to one view, like a maximised window.
     pub(super) fn tile(&mut self, tiling: crate::ui::app::Tiling) {
-        self.tiled = if self.tiled == Some(tiling) { None } else { Some(tiling) };
+        self.layout.tiled = if self.layout.tiled == Some(tiling) { None } else { Some(tiling) };
         self.drawing.view2d.auto_fit = true;
     }
 
@@ -152,18 +152,18 @@ impl App {
         let tab_y = top.top() + 8.0;
         let two = Rect::from_min_size(pos2(top.left() + 12.0, tab_y), vec2(76.0, 22.0));
         let three = Rect::from_min_size(pos2(two.right() - 4.0, tab_y), vec2(66.0, 22.0));
-        if side_tab(ui, two, crate::i18n::tr("2D View"), !self.view3d).clicked() {
-            self.view3d = false;
+        if side_tab(ui, two, crate::i18n::tr("2D View"), !self.layout.view3d).clicked() {
+            self.layout.view3d = false;
         }
-        if side_tab(ui, three, crate::i18n::tr("3D View"), self.view3d).clicked() {
-            self.view3d = true;
+        if side_tab(ui, three, crate::i18n::tr("3D View"), self.layout.view3d).clicked() {
+            self.layout.view3d = true;
         }
         let layer_at = pos2(three.right() + 42.0, top.top() + 6.0);
         ui.painter().line_segment([layer_at - vec2(5.0, -2.0), layer_at + vec2(-5.0, 22.0)], Stroke::new(1.0, LINE()));
         icons::paint(ui.painter(), Rect::from_min_size(layer_at, vec2(22.0, 22.0)), Icon::Layer, true);
         let mut layer_ui =
             ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_min_size(layer_at + vec2(22.0, 1.0), vec2(120.0, 24.0))));
-        if self.view3d && !self.work.doc.levels.is_empty() {
+        if self.layout.view3d && !self.work.doc.levels.is_empty() {
             self.level_menu(&mut layer_ui);
         } else {
             self.layer_menu(&mut layer_ui);
@@ -173,28 +173,34 @@ impl App {
 
     /// The view toolbar: each tool's icon, its hint, whether it can be used and is on, and the room it takes.
     fn view_tool_items(&self) -> [(Icon, &'static str, bool, bool, f32); 15] {
-        let view3d = self.view3d;
+        let view3d = self.layout.view3d;
         [
             (Icon::Snap, crate::i18n::tr("Snap to grid"), true, self.drawing.view2d.snap, 27.0),
             (Icon::SnapShapes, crate::i18n::tr("Snap to shapes"), !view3d, self.drawing.view2d.snap_shapes, 27.0),
-            (Icon::SnapObjects, crate::i18n::tr("Show model outlines in 2D"), true, self.shown.model2d, 27.0),
+            (Icon::SnapObjects, crate::i18n::tr("Show model outlines in 2D"), true, self.layout.shown.model2d, 27.0),
             (Icon::Grid, crate::i18n::tr("Show grid"), true, self.drawing.view2d.grid, 34.0),
             (Icon::Pan, crate::i18n::tr("Pan"), !view3d, self.drawing.tool == Tool2::Pan, 27.0),
             (Icon::ZoomBox, crate::i18n::tr("Zoom to box"), !view3d, self.drawing.tool == Tool2::ZoomBox, 27.0),
             (Icon::ZoomFit, crate::i18n::tr("Zoom to job"), true, false, 27.0),
             (Icon::ZoomSel, crate::i18n::tr("Zoom to selection"), !view3d, false, 34.0),
-            (Icon::ShowVectors, crate::i18n::tr("Show shapes"), true, self.shown.vectors, 27.0),
-            (Icon::ShowPaths, crate::i18n::tr("Show toolpaths"), true, self.shown.toolpaths, 27.0),
+            (Icon::ShowVectors, crate::i18n::tr("Show shapes"), true, self.layout.shown.vectors, 27.0),
+            (Icon::ShowPaths, crate::i18n::tr("Show toolpaths"), true, self.layout.shown.toolpaths, 27.0),
             (Icon::Constraint, crate::i18n::tr("Show the drawing constraints"), true, self.drawing.rules.shown, 34.0),
             (Icon::ShowModel, crate::i18n::tr("Show the 3D model"), true, false, 27.0),
             (Icon::Eye, crate::i18n::tr("What's shown"), true, false, 36.0),
             // The view toolbar ends with Tile Vertical, then Tile Horizontal.
-            (Icon::TileSide, crate::i18n::tr("Tile Windows Vertical"), true, self.tiled == Some(crate::ui::app::Tiling::SideBySide), 27.0),
+            (
+                Icon::TileSide,
+                crate::i18n::tr("Tile Windows Vertical"),
+                true,
+                self.layout.tiled == Some(crate::ui::app::Tiling::SideBySide),
+                27.0,
+            ),
             (
                 Icon::TileStacked,
                 crate::i18n::tr("Tile Windows Horizontal"),
                 true,
-                self.tiled == Some(crate::ui::app::Tiling::Stacked),
+                self.layout.tiled == Some(crate::ui::app::Tiling::Stacked),
                 27.0,
             ),
         ]
@@ -253,7 +259,7 @@ impl App {
         match icon {
             Icon::Snap => self.drawing.view2d.snap = !self.drawing.view2d.snap,
             Icon::SnapShapes => self.drawing.view2d.snap_shapes = !self.drawing.view2d.snap_shapes,
-            Icon::SnapObjects => self.shown.model2d = !self.shown.model2d,
+            Icon::SnapObjects => self.layout.shown.model2d = !self.layout.shown.model2d,
             Icon::Grid => self.drawing.view2d.grid = !self.drawing.view2d.grid,
             Icon::Pan => self.drawing.tool = if self.drawing.tool == Tool2::Pan { Tool2::Select } else { Tool2::Pan },
             Icon::ZoomBox => self.drawing.tool = if self.drawing.tool == Tool2::ZoomBox { Tool2::Select } else { Tool2::ZoomBox },
@@ -262,11 +268,11 @@ impl App {
                 let inner = Rect::from_min_max(view.min + vec2(25.0, 25.0), view.max - vec2(16.0, 16.0));
                 self.fit_selection(inner);
             }
-            Icon::ShowVectors => self.shown.vectors = !self.shown.vectors,
-            Icon::ShowPaths => self.shown.toolpaths = !self.shown.toolpaths,
+            Icon::ShowVectors => self.layout.shown.vectors = !self.layout.shown.vectors,
+            Icon::ShowPaths => self.layout.shown.toolpaths = !self.layout.shown.toolpaths,
             Icon::Constraint => self.drawing.rules.shown = !self.drawing.rules.shown,
             Icon::ShowModel => {
-                self.view3d = true;
+                self.layout.view3d = true;
                 self.model3d.carve.sim = None;
                 self.model3d.carve.anim = Anim::default();
                 self.bump_surface();

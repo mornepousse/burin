@@ -21,7 +21,7 @@ impl eframe::App for WebProgram {
         self.app.frame(ui);
         // Saving a picture of the 3D view: it downloads.
         if let Some(path) = self.app.model3d.save_preview.take() {
-            let area = self.app.view_rect;
+            let area = self.app.layout.view_rect;
             let ppp = ctx.pixels_per_point();
             ctx.request_screenshot(move |image| {
                 let _ = write_png(&path, &image.region(&area, Some(ppp)));

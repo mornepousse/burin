@@ -237,7 +237,7 @@ impl App {
     fn carve_options(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
             ui.checkbox(&mut self.model3d.carve.animate, tr("Animate"));
-            ui.checkbox(&mut self.shown.tool, tr("Show the tool"));
+            ui.checkbox(&mut self.layout.shown.tool, tr("Show the tool"));
         });
         ui.horizontal(|ui| {
             ui.label(tr("3D quality"));

@@ -13,7 +13,7 @@ impl App {
     /// The component list takes the keys when a component is chosen and no shape is, standing in for
     /// a tree having the focus.
     pub(super) fn component_list_in_use(&self) -> bool {
-        self.left_tab == LeftTab::Modeling
+        self.layout.left_tab == LeftTab::Modeling
             && self.work.selection.shapes.is_empty()
             && self.work.selection.component.is_some_and(|i| i < self.work.doc.components.len())
     }
@@ -24,7 +24,7 @@ impl App {
         if !self.component_list_in_use()
             || self.machining.recalc.is_some()
             || ctx.egui_wants_keyboard_input()
-            || self.screen != Screen::Work
+            || self.layout.screen != Screen::Work
         {
             return;
         }

@@ -43,7 +43,7 @@ impl App {
         if self.machining.recalc.is_some() {
             return;
         }
-        if ctx.egui_wants_keyboard_input() || self.screen != Screen::Work {
+        if ctx.egui_wants_keyboard_input() || self.layout.screen != Screen::Work {
             return;
         }
         // Keys typed while dragging are a value, not shortcuts.

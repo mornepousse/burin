@@ -108,7 +108,7 @@ impl App {
         let doc = Doc::from_text(&text).map_err(|why| why.say(&found.file))?;
         self.work.doc = doc;
         self.reset_state();
-        self.screen = Screen::Work;
+        self.layout.screen = Screen::Work;
         self.recalculate_all();
         self.notice_missing_fonts();
         self.work.path = found.project.clone();

@@ -57,18 +57,18 @@ pub(super) fn read(a: &App) -> Vec<(&'static str, String)> {
         RightMode::Machines => "Machines".to_string(),
     };
     let open = |open: bool| if open { "" } else { " shut" };
-    let view = match a.tiled {
+    let view = match a.layout.tiled {
         None => "",
         Some(Tiling::SideBySide) => " side by side",
         Some(Tiling::Stacked) => " stacked",
     };
     vec![
-        ("screen", format!("{:?} {:?}", a.screen, a.persona)),
-        ("left", format!("{left}{}", open(a.left_open))),
+        ("screen", format!("{:?} {:?}", a.layout.screen, a.layout.persona)),
+        ("left", format!("{left}{}", open(a.layout.left_open))),
         ("right", format!("{right}{}", open(a.machining.right_open))),
-        ("tab", format!("{:?}", a.left_tab)),
+        ("tab", format!("{:?}", a.layout.left_tab)),
         ("tool", format!("{:?}", a.drawing.tool)),
-        ("view", format!("{}{view}", if a.view3d { "3D" } else { "2D" })),
+        ("view", format!("{}{view}", if a.layout.view3d { "3D" } else { "2D" })),
         ("shapes", format!("{:?}", a.work.selection.shapes)),
         ("toolpath", a.work.selection.toolpath.map_or("none".into(), |i| i.to_string())),
         ("component", a.work.selection.component.map_or("none".into(), |i| i.to_string())),
@@ -111,13 +111,13 @@ pub(super) fn set_up(a: &mut App, start: Start) {
         "sample" => {
             open_state(a, "");
             a.load_sample();
-            (a.machining.right, a.view3d) = (RightMode::List, false);
+            (a.machining.right, a.layout.view3d) = (RightMode::List, false);
         }
         name => open_state(a, name),
     }
     // The 3D pictures aren't recorded: quick ones will do.
     a.model3d.surface.quality = Quality3d::Light;
-    a.persona = start.persona;
+    a.layout.persona = start.persona;
     a.machining.right_open |= matches!(start.screen, "shapes" | "sample");
     a.machining.background_recalc = start.background;
     a.machining.one_thread = start.one_thread;

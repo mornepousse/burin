@@ -263,7 +263,7 @@ impl App {
             .exact_size(34.0)
             .frame(Frame::new().fill(CHROME()).inner_margin(Margin::symmetric(8, 3)))
             .show(ui, |ui| self.menu_bar(ui));
-        if self.screen == Screen::Start {
+        if self.layout.screen == Screen::Start {
             self.start_screen(ui);
         } else {
             egui::Panel::bottom("status")
@@ -284,7 +284,7 @@ impl App {
     }
 
     fn zoom_to_job(&mut self) {
-        if self.view3d {
+        if self.layout.view3d {
             self.model3d.cam.zoom = 1.0;
             self.model3d.cam.pan = egui::Vec2::ZERO;
         } else {

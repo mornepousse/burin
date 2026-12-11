@@ -54,7 +54,7 @@ impl Program {
         }
         // Saving a picture of the 3D view from the preview panel.
         if let Some(path) = self.app.model3d.save_preview.take() {
-            let area = self.app.view_rect;
+            let area = self.app.layout.view_rect;
             let ppp = ctx.pixels_per_point();
             ctx.request_screenshot(move |image| {
                 let _ = write_png(&path, &image.region(&area, Some(ppp)));
@@ -92,7 +92,7 @@ impl Program {
                 self.app.carve_to(done as f64 / total as f64);
                 let stem = path.with_extension("");
                 let shot = PathBuf::from(format!("{}-{done:02}.png", stem.display()));
-                let area = self.app.view_rect;
+                let area = self.app.layout.view_rect;
                 let ppp = ctx.pixels_per_point();
                 // The picture is taken once the step above is drawn.
                 if self.frames >= 45 + done * 10 {

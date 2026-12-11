@@ -40,7 +40,7 @@ pub(in crate::ui::states) fn sketch(app: &mut App) {
 pub(in crate::ui::states) fn dimension_handles(app: &mut App) {
     app.new_file();
     app.drawing.left = LeftForm::None;
-    app.screen = app::Screen::Work;
+    app.layout.screen = app::Screen::Work;
     app.work.doc.add_vector(
         vec![geom::Path::closed(geom::rect([4.0, 5.0], 4.0, 3.0, 0.0))],
         Prim::Rect { c: [4.0, 5.0], w: 4.0, h: 3.0, corner: 0.0 },

@@ -94,7 +94,7 @@ impl App {
             Command::Preview => {
                 self.machining.right = RightMode::Preview;
                 self.machining.right_open = true;
-                self.view3d = true;
+                self.layout.view3d = true;
             }
             Command::SaveToolpaths => {
                 self.machining.right = RightMode::Save;
@@ -107,7 +107,10 @@ impl App {
     }
 
     pub(super) fn palette_window(&mut self, ctx: &egui::Context) {
-        if self.screen == Screen::Work && !self.help.palette.open && ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, Key::K)) {
+        if self.layout.screen == Screen::Work
+            && !self.help.palette.open
+            && ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, Key::K))
+        {
             self.help.palette.open = true;
             self.help.palette.query.clear();
             self.help.palette.pick = 0;

@@ -60,17 +60,17 @@ pub(super) fn toolgroups(app: &mut App) {
 
 pub(super) fn modeling(app: &mut App) {
     circle_beside_panel(app);
-    app.left_tab = app::LeftTab::Modeling;
+    app.layout.left_tab = app::LeftTab::Modeling;
 }
 
 pub(super) fn clipart(app: &mut App) {
     circle_beside_panel(app);
-    app.left_tab = app::LeftTab::Clipart;
+    app.layout.left_tab = app::LeftTab::Clipart;
 }
 
 pub(super) fn layers(app: &mut App) {
     circle_beside_panel(app);
-    app.left_tab = app::LeftTab::Layers;
+    app.layout.left_tab = app::LeftTab::Layers;
 }
 
 pub(super) fn material(app: &mut App) {
@@ -133,7 +133,7 @@ pub(super) fn posts(app: &mut App) {
     samples::circle(app);
     app.start_op(cam::toolpath::OpKind::Profile);
     app.calculate_op();
-    app.view3d = false;
+    app.layout.view3d = false;
     app.machining.right_open = true;
     app.machining.right = RightMode::Save;
     app.machining.posts.loaded.push(cam::postp::PostDef::parse(SAMPLE_POST_PROCESSOR, &|_| None).unwrap());
@@ -166,7 +166,7 @@ pub(super) fn machinesetup2(app: &mut App) {
 /// The sample project in the Machining workspace, the CNC machines tab open on two machines.
 fn two_machines(app: &mut App) {
     app.load_sample();
-    app.view3d = false;
+    app.layout.view3d = false;
     app.set_persona(app::Persona::Machining);
     app.machining.right_open = true;
     app.machining.right = RightMode::Machines;
@@ -183,7 +183,7 @@ fn two_machines(app: &mut App) {
 /// The machine file form with a post processor that comes with Burin.
 pub(super) fn postlib(app: &mut App) {
     app.load_sample();
-    app.view3d = false;
+    app.layout.view3d = false;
     app.set_persona(app::Persona::Machining);
     app.machining.right_open = true;
     app.machining.right = RightMode::Save;

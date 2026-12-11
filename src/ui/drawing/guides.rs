@@ -14,7 +14,7 @@ impl App {
     pub(super) fn open_guide(&mut self, i: usize) {
         if i < self.work.doc.guides.len() {
             self.checkpoint();
-            self.shown.guides = true;
+            self.layout.shown.guides = true;
             self.drawing.guide_form = Some(i);
         }
     }
@@ -26,7 +26,7 @@ impl App {
         let mut g = Guide::straight(true, zero[0]);
         g.pivot = zero[1];
         self.work.doc.guides.push(g);
-        self.shown.guides = true;
+        self.layout.shown.guides = true;
         self.drawing.guide_form = Some(self.work.doc.guides.len() - 1);
     }
 

@@ -91,7 +91,7 @@ fn only_the_toolpaths_that_went_too_deep_and_were_redone_are_named() {
     h.state_mut().start_op(crate::cam::toolpath::OpKind::Profile);
     h.state_mut().calculate_op();
     h.state_mut().work.doc.toolpaths[1].op.name = "Dedans".into();
-    h.state_mut().view3d = false;
+    h.state_mut().layout.view3d = false;
     h.state_mut().machining.right = RightMode::List;
     h.run();
     click(&mut h, "Recalculate all toolpaths");
@@ -194,7 +194,7 @@ fn cutting_into_the_sacrificial_board_brings_no_warning() {
     click(&mut h, "Calculate");
     assert!(h.state().machining.tp_list.through_warning.is_none());
     assert_eq!(h.state().work.doc.toolpaths.len(), 1, "calculated without asking");
-    h.state_mut().view3d = false;
+    h.state_mut().layout.view3d = false;
     h.state_mut().machining.right = RightMode::List;
     h.run();
     click(&mut h, "Recalculate all toolpaths");
@@ -219,7 +219,7 @@ fn going_past_the_board_warns_at_every_step() {
     h.get_by_label_contains("Sacrificial board: 3.0 mm, 16.0 mm in all");
     click(&mut h, "Calculate Anyway");
     assert_eq!(h.state().work.doc.toolpaths.len(), 1);
-    h.state_mut().view3d = false;
+    h.state_mut().layout.view3d = false;
     h.state_mut().machining.right = RightMode::List;
     h.run();
     click(&mut h, "Recalculate all toolpaths");
@@ -238,7 +238,7 @@ fn with_no_board_the_warning_starts_at_the_material_and_says_where_to_enter_one(
     click(&mut h, "Calculate");
     assert_eq!(h.state().machining.tp_list.through_warning, Some(13.8));
     click(&mut h, "Calculate Anyway");
-    h.state_mut().view3d = false;
+    h.state_mut().layout.view3d = false;
     h.state_mut().machining.right = RightMode::List;
     h.run();
     click(&mut h, "Recalculate all toolpaths");

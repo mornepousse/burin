@@ -60,11 +60,11 @@ impl App {
             let w = &mut ui.visuals_mut().widgets;
             w.inactive.bg_stroke = Stroke::NONE;
             w.inactive.weak_bg_fill = Color32::TRANSPARENT;
-            let work = self.screen == Screen::Work;
+            let work = self.layout.screen == Screen::Work;
             ui.add_space(2.0);
             bold_sized(ui, "Burin", 14.0, ACCENT);
             ui.add_space(4.0);
-            if work && self.persona != Persona::Both {
+            if work && self.layout.persona != Persona::Both {
                 self.persona_switch(ui);
                 ui.add_space(6.0);
             }
@@ -215,7 +215,7 @@ impl App {
         );
         let x = rect.right() - 540.0;
         let y = rect.right() - 358.0;
-        if self.drawing.view2d.grid && !self.view3d {
+        if self.drawing.view2d.grid && !self.layout.view3d {
             let unit = self.work.doc.job.unit();
             p.text(
                 pos2(y + 186.0, rect.center().y),

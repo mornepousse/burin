@@ -170,7 +170,7 @@ fn the_list_shows_what_kind_each_toolpath_is() {
     };
     h.run();
     click(&mut h, "Calculate");
-    h.state_mut().view3d = false;
+    h.state_mut().layout.view3d = false;
     h.state_mut().machining.right = RightMode::List;
     h.run();
     h.get_by_label("Profile cut");
@@ -318,7 +318,7 @@ fn allowances_are_spelled_out() {
     two_parts_in_two_toolpaths(&mut h);
     let unit = h.state().work.doc.job.unit();
     h.state_mut().work.doc.toolpaths[1].op.allowance = 0.25;
-    h.state_mut().persona = crate::ui::app::Persona::Machining;
+    h.state_mut().layout.persona = crate::ui::app::Persona::Machining;
     h.state_mut().machining.right_open = true;
     h.state_mut().machining.right = RightMode::List;
     h.run();

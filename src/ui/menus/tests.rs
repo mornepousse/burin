@@ -153,9 +153,9 @@ fn a_closed_line_with_next_to_no_area_counts_as_open() {
 #[test]
 fn closing_goes_back_to_the_first_screen() {
     let mut a = app_with(vec![vec![Path::closed(rect([1.0, 1.0], 2.0, 2.0, 0.0))]]);
-    a.screen = Screen::Work;
+    a.layout.screen = Screen::Work;
     a.close_project();
-    assert!(a.screen == Screen::Start);
+    assert!(a.layout.screen == Screen::Start);
     assert!(a.work.doc.vectors.is_empty() && a.work.path.is_none() && !a.has_unsaved_work());
 }
 

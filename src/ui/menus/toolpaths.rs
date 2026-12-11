@@ -56,18 +56,18 @@ impl App {
 
     /// The Toolpath Drawing sub menu: which moves the views draw.
     fn toolpath_drawing_menu(&mut self, ui: &mut Ui) {
-        ui.checkbox(&mut self.shown.toolpaths, tr("Draw 2D Previews"));
-        ui.checkbox(&mut self.shown.solid_previews, tr("Make 2D Previews Solid"));
+        ui.checkbox(&mut self.layout.shown.toolpaths, tr("Draw 2D Previews"));
+        ui.checkbox(&mut self.layout.shown.solid_previews, tr("Make 2D Previews Solid"));
         ui.checkbox(&mut self.machining.auto_open_3d, tr("Auto Open 3D View"));
-        ui.checkbox(&mut self.shown.rapids, tr("Draw rapid moves"));
+        ui.checkbox(&mut self.layout.shown.rapids, tr("Draw rapid moves"));
         ui.push_id(crate::cam::toolpath::DRAW_PLUNGES_COMMAND, |ui| {
-            ui.checkbox(&mut self.shown.plunges, tr("Draw plunge moves"));
+            ui.checkbox(&mut self.layout.shown.plunges, tr("Draw plunge moves"));
         });
         ui.push_id(crate::cam::toolpath::DRAW_RETRACTS_COMMAND, |ui| {
-            ui.checkbox(&mut self.shown.retracts, tr("Draw retract moves"));
+            ui.checkbox(&mut self.layout.shown.retracts, tr("Draw retract moves"));
         });
         ui.push_id(crate::cam::toolpath::DRAW_JOINS_COMMAND, |ui| {
-            ui.checkbox(&mut self.shown.joins, tr("Draw join moves"));
+            ui.checkbox(&mut self.layout.shown.joins, tr("Draw join moves"));
         });
     }
 

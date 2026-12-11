@@ -5,7 +5,7 @@ use super::*;
 #[test]
 fn from_start_screen_to_a_carved_ring() {
     let mut h = harness();
-    assert_eq!(h.state().screen, Screen::Start);
+    assert_eq!(h.state().layout.screen, Screen::Start);
     click(&mut h, "Start a new project");
     assert!(matches!(h.state().drawing.left, LeftForm::Job { .. }));
     click(&mut h, "OK");
@@ -38,7 +38,7 @@ fn from_start_screen_to_a_carved_ring() {
     assert!(matches!(h.state().machining.right, RightMode::Op { .. }));
     click(&mut h, "Calculate");
     assert_eq!(h.state().work.doc.toolpaths.len(), 1);
-    assert!(h.state().view3d, "calculating goes to the 3D view");
+    assert!(h.state().layout.view3d, "calculating goes to the 3D view");
     assert!(matches!(h.state().machining.right, RightMode::Preview));
 
     // Preview it: the disc inside the ring stays, the ring goes through.
@@ -75,7 +75,7 @@ fn cancel_on_a_new_file_returns_to_the_start_screen() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "Cancel");
-    assert_eq!(h.state().screen, Screen::Start);
+    assert_eq!(h.state().layout.screen, Screen::Start);
 }
 
 #[test]
@@ -114,7 +114,7 @@ fn a_crv3d_project_opens_as_a_new_job() {
     h.run();
     std::fs::remove_dir_all(&dir).unwrap();
     let a = h.state();
-    assert_eq!(a.screen, Screen::Work);
+    assert_eq!(a.layout.screen, Screen::Work);
     let j = &a.work.doc.job;
     assert_eq!((j.width, j.height, j.thickness), (300.0, 200.0, 13.0));
     assert_eq!(j.units, crate::project::Units::Mm);

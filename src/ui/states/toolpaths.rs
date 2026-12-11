@@ -65,7 +65,7 @@ pub(super) fn restpocket(app: &mut App) {
     let b = cam::toolpath::generate(&rest, machine, &size, None).expect("the demo's toolpath");
     app.keep_calculated(vec![(clear, std::sync::Arc::new(a)), (rest, std::sync::Arc::new(b))], None);
     app.work.notices.message = None;
-    app.view3d = true;
+    app.layout.view3d = true;
     app.preview(vec![0, 1]);
     app.finish_preview();
     app.model3d.cam =
@@ -94,7 +94,7 @@ pub(super) fn pocketchain(app: &mut App) {
         .collect();
     app.keep_calculated(made, None);
     app.work.notices.message = None;
-    app.view3d = true;
+    app.layout.view3d = true;
     app.preview(vec![0, 1, 2]);
     app.finish_preview();
     app.model3d.cam =
@@ -336,8 +336,8 @@ fn drilled_piece(app: &mut App, saving: bool) {
     app.work.selection.shapes = app.work.doc.pieces().rows()[0].shapes.iter().copied().skip(1).collect();
     app.start_op(cam::toolpath::OpKind::Drill);
     app.calculate_op();
-    app.view3d = false;
-    app.left_tab = app::LeftTab::Layers;
+    app.layout.view3d = false;
+    app.layout.left_tab = app::LeftTab::Layers;
     app.machining.right = if saving { app::RightMode::Save } else { app::RightMode::List };
     app.machining.right_open = true;
     app.machining.save_piece = saving.then(|| app.work.doc.pieces().rows()[0].id);
@@ -346,7 +346,7 @@ fn drilled_piece(app: &mut App, saving: bool) {
 
 pub(super) fn checks(app: &mut App) {
     app.load_sample();
-    app.view3d = false;
+    app.layout.view3d = false;
     app.work.doc.toolpaths[2].op.tool.flute_length = 0.05;
     app.work.doc.toolpaths[2].op.tool.feed = 0.0;
     app.machining.checks.open = true;
@@ -367,14 +367,14 @@ pub(super) fn joins(app: &mut App) {
     }
     app.calculate_op();
     app.work.selection.shapes.clear();
-    app.view3d = true;
+    app.layout.view3d = true;
     app.model3d.cam =
         model::view3d::Camera { yaw: 20f32.to_radians(), tilt: 50f32.to_radians(), zoom: 6.0, pan: egui::vec2(-900.0, 300.0), flat: false };
 }
 
 pub(super) fn missinglayers(app: &mut App) {
     app.load_sample();
-    app.view3d = false;
+    app.layout.view3d = false;
     let mut op = app.work.doc.toolpaths[0].op.clone();
     op.name = "Rough cut".into();
     op.selector = None;
@@ -388,8 +388,8 @@ pub(super) fn missinglayers(app: &mut App) {
 
 pub(super) fn tpgroups(app: &mut App) {
     app.load_sample();
-    app.view3d = false;
-    app.persona = app::Persona::Machining;
+    app.layout.view3d = false;
+    app.layout.persona = app::Persona::Machining;
     app.machining.right_open = true;
     app.machining.right = RightMode::List;
     // Two copies of the first toolpath, the others hidden: a group holds one tool's toolpaths.
@@ -409,14 +409,14 @@ pub(super) fn tpgroups(app: &mut App) {
 
 pub(super) fn toolpatharray(app: &mut App) {
     app.load_sample();
-    app.view3d = false;
+    app.layout.view3d = false;
     app.open_array_form();
 }
 
 /// 3D finishing with a larger ball nose first: its form lists the tools.
 pub(super) fn finishchain(app: &mut App) {
     app.load_sample();
-    app.view3d = false;
+    app.layout.view3d = false;
     app.set_persona(app::Persona::Machining);
     app.start_op(cam::toolpath::OpKind::Finish3D);
     let big = app.work.doc.tools.iter().find(|t| t.kind == model3d::relief::ToolKind::BallNose).cloned();
@@ -434,7 +434,7 @@ pub(super) fn finishchain(app: &mut App) {
 /// The V-carve inlay's window, the sample's circle selected.
 pub(super) fn inlay(app: &mut App) {
     app.load_sample();
-    app.view3d = false;
+    app.layout.view3d = false;
     app.work.selection.shapes =
         app.work.doc.vectors.iter().filter(|v| matches!(v.prim, Prim::Circle { .. })).map(|v| v.id).take(1).collect();
     app.open_inlay();
@@ -442,7 +442,7 @@ pub(super) fn inlay(app: &mut App) {
 
 pub(super) fn merge(app: &mut App) {
     app.load_sample();
-    app.view3d = false;
+    app.layout.view3d = false;
     app.open_merge_form();
 }
 
@@ -450,6 +450,6 @@ pub(super) fn grouped(app: &mut App) {
     app.load_sample();
     app.work.selection.shapes = app.work.doc.vectors.iter().take(2).map(|v| v.id).collect();
     app.group_selected();
-    app.view3d = false;
+    app.layout.view3d = false;
     app.machining.right = RightMode::List;
 }

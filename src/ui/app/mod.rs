@@ -22,6 +22,7 @@ pub(super) use project_files::ProjectFiles;
 pub(super) use selection::Selection;
 pub(super) use shape_forms::ShapeForms;
 pub(super) use shape_windows::ShapeWindows;
+pub(super) use window_layout::WindowLayout;
 pub(super) use work::Work;
 
 mod clipboard;
@@ -34,6 +35,7 @@ mod project_files;
 mod selection;
 mod shape_forms;
 mod shape_windows;
+mod window_layout;
 mod work;
 
 /// The program running. Each part of it is an object of its own below; what `App` does itself is
@@ -57,27 +59,11 @@ pub(super) struct App {
     pub files: ProjectFiles,
     /// Keys, preferences, the command search, help and reports.
     pub help: HelpAndKeys,
-    /// The panel sections folded away, by title.
-    pub folded: Vec<String>,
-    pub screen: Screen,
-    pub left_tab: LeftTab,
-    pub left_open: bool,
-    /// The workspace showing.
-    pub persona: Persona,
-    /// How wide the side panels are.
-    pub side_panels: crate::ui::side_panels::SidePanels,
-    /// What the two panels held last frame, to switch workspace when that changes.
-    pub persona_seen: (u8, u8),
-    pub view3d: bool,
-    /// Both views shown at once, and how.
-    pub tiled: Option<Tiling>,
-    /// What the views show of toolpaths, the block and the model.
-    pub shown: crate::ui::model::viewprefs::ShownState,
-
+    /// Which screen, workspace, panels and views show.
+    pub layout: WindowLayout,
     // 2D view
 
     // Model and preview
-    pub view_rect: egui::Rect,
 }
 
 impl Default for App {
@@ -92,18 +78,7 @@ impl Default for App {
             machining: Machining::default(),
             files: ProjectFiles::default(),
             help: HelpAndKeys::default(),
-            folded: load_folded(),
-            screen: Screen::Start,
-            left_tab: LeftTab::Drawing,
-            left_open: true,
-            // The tests see both sides at once, as most were written that way.
-            persona: if cfg!(test) { Persona::Both } else { Persona::Design },
-            persona_seen: (0, 0),
-            side_panels: crate::ui::side_panels::SidePanels::load(),
-            view3d: false,
-            tiled: None,
-            shown: Default::default(),
-            view_rect: egui::Rect::NOTHING,
+            layout: WindowLayout::default(),
         }
     }
 }

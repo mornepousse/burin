@@ -45,9 +45,9 @@ impl App {
             colours: self.work.doc.toolpaths.iter().map(|t| t.color).collect(),
             fine,
             quality: self.model3d.surface.quality,
-            shadows: self.shown.shadows,
-            light_follows: self.shown.light_follows_viewer,
-            plane: self.shown.modeling_plane,
+            shadows: self.layout.shown.shadows,
+            light_follows: self.layout.shown.light_follows_viewer,
+            plane: self.layout.shown.modeling_plane,
         }
     }
 }

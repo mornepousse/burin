@@ -14,7 +14,7 @@ impl App {
     pub(super) fn paint_toolpaths_2d(&self, painter: &egui::Painter) {
         let view = painter.clip_rect().expand(12.0);
         // Filled: each cut as wide as its tool, to see what will be taken away.
-        if self.shown.solid_previews {
+        if self.layout.shown.solid_previews {
             self.paint_solid_previews(painter);
         }
         // The tabs of the toolpath being set up, while they are put by hand.

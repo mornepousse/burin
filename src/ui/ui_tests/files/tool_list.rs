@@ -200,7 +200,7 @@ fn the_tool_list_keeps_to_the_tools_set_for_the_material() {
 #[test]
 fn the_tool_database_opens_with_no_job() {
     let mut h = harness();
-    assert!(h.state().screen == crate::ui::app::Screen::Start);
+    assert!(h.state().layout.screen == crate::ui::app::Screen::Start);
     h.get_all_by_role_and_label(egui::accesskit::Role::Button, "Toolpaths").next().unwrap().click();
     h.run();
     h.get_by_label("Install Post Processor...");

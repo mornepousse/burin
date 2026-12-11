@@ -18,7 +18,7 @@ pub(in crate::ui::states) fn sharp3dfar(app: &mut App) {
 
 pub(in crate::ui::states) fn toodeep(app: &mut App) {
     three_cuts(app);
-    app.view3d = false;
+    app.layout.view3d = false;
     app.machining.right = RightMode::List;
     app.recalculate_all();
 }
@@ -27,7 +27,7 @@ pub(in crate::ui::states) fn toodeep(app: &mut App) {
 fn three_cuts_carved(app: &mut App) {
     three_cuts(app);
     app.machining.right = RightMode::Preview;
-    app.view3d = true;
+    app.layout.view3d = true;
     app.preview(vec![0, 1, 2]);
     app.work.notices.message = None;
     app.finish_preview();
@@ -66,24 +66,24 @@ fn three_cuts(app: &mut App) {
 
 pub(in crate::ui::states) fn drawmoves(app: &mut App) {
     app.load_sample();
-    app.view3d = true;
+    app.layout.view3d = true;
     app.machining.right = RightMode::Preview;
-    app.shown.block = true;
-    app.shown.origin = true;
-    app.shown.solid_previews = true;
+    app.layout.shown.block = true;
+    app.layout.shown.origin = true;
+    app.layout.shown.solid_previews = true;
 }
 
 pub(in crate::ui::states) fn shadows(app: &mut App) {
     app.load_sample();
     app.machining.right_open = true;
     app.machining.right = RightMode::Preview;
-    app.view3d = true;
+    app.layout.view3d = true;
     app.preview(vec![0, 1, 2]);
     app.finish_preview();
     for t in &mut app.work.doc.toolpaths {
         t.visible = false;
     }
-    app.shown.shadows = true;
+    app.layout.shown.shadows = true;
 }
 
 /// A 6 mm tab with a 6 mm tool, and the same tool stopping only 6 mm apart as it used to.
@@ -99,7 +99,7 @@ pub(in crate::ui::states) fn carved(app: &mut App) {
     app.load_sample();
     app.machining.right_open = true;
     app.machining.right = RightMode::Preview;
-    app.view3d = true;
+    app.layout.view3d = true;
     app.preview(vec![0, 1, 2]);
     app.finish_preview();
     for t in &mut app.work.doc.toolpaths {
@@ -126,7 +126,7 @@ pub(in crate::ui::states) fn open_carved_job(app: &mut App, state: &str) {
     }
     app.machining.right_open = true;
     app.machining.right = RightMode::Preview;
-    app.view3d = true;
+    app.layout.view3d = true;
     let all: Vec<usize> = (0..app.work.doc.toolpaths.len()).collect();
     let started = crate::platform::Instant::now();
     app.preview(all);

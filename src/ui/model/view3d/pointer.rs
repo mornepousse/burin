@@ -32,7 +32,7 @@ impl App {
             self.turn_view(response.drag_delta());
         }
         // While drawing here the left button draws: the wheel's turns the view.
-        if self.shown.drawing3d && response.dragged_by(egui::PointerButton::Middle) {
+        if self.layout.shown.drawing3d && response.dragged_by(egui::PointerButton::Middle) {
             self.turn_view(response.drag_delta());
         } else if response.dragged_by(egui::PointerButton::Secondary) || response.dragged_by(egui::PointerButton::Middle) {
             self.model3d.cam.pan += response.drag_delta();

@@ -25,7 +25,7 @@ impl App {
         let (shapes, layers, toolpaths) = (p.shapes.len(), p.layers.len().max(1), p.toolpaths.len());
         self.work.doc = doc;
         self.reset_state();
-        self.shown.guides = p.guides_shown;
+        self.layout.shown.guides = p.guides_shown;
         // The file's snap grid: shown or not, snapping or not, and its spacing.
         if let Some(g) = p.snap_grid {
             self.drawing.view2d.grid = g.visible;
@@ -34,7 +34,7 @@ impl App {
                 self.drawing.view2d.grid_spacing = g.spacing;
             }
         }
-        self.screen = Screen::Work;
+        self.layout.screen = Screen::Work;
         // A separate file from the one it came from: saving asks where. The original file is still
         // there, so nothing is lost by leaving until something here changes.
         self.work.path = None;

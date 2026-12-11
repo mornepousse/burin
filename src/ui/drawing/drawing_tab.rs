@@ -357,7 +357,7 @@ impl App {
                 editing: None,
             },
         };
-        self.left_tab = LeftTab::Modeling;
+        self.layout.left_tab = LeftTab::Modeling;
         self.drawing.left = LeftForm::Shape(form);
     }
 

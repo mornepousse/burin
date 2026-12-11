@@ -10,7 +10,7 @@ use egui::{pos2, Color32, Painter, Rect, Stroke};
 impl App {
     /// Draws the guide lines across the view.
     pub(in crate::ui::drawing) fn paint_guides(&self, painter: &Painter, rect: Rect) {
-        if !self.shown.guides {
+        if !self.layout.shown.guides {
             return;
         }
         let stroke = Stroke::new(1.0, Color32::from_rgb(20, 170, 190));
@@ -63,7 +63,7 @@ impl App {
 
     /// The guide close to a screen position, locked or not.
     pub(in crate::ui::drawing) fn any_guide_at(&self, p: egui::Pos2) -> Option<usize> {
-        if !self.shown.guides {
+        if !self.layout.shown.guides {
             return None;
         }
         self.work.doc.guides.iter().position(|g| {

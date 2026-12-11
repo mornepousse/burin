@@ -108,23 +108,23 @@ fn the_first_keys_open_the_tools_and_views() {
     // The tabs and views.
     h.key_press_modifiers(Modifiers::COMMAND, Key::L);
     h.run();
-    assert!(h.state().left_tab == LeftTab::Layers);
+    assert!(h.state().layout.left_tab == LeftTab::Layers);
     h.key_press(Key::F8);
     h.run();
-    assert!(h.state().left_tab == LeftTab::Modeling);
+    assert!(h.state().layout.left_tab == LeftTab::Modeling);
     h.key_press_modifiers(Modifiers::COMMAND, Key::D);
     h.run();
-    assert!(h.state().left_tab == LeftTab::Drawing);
+    assert!(h.state().layout.left_tab == LeftTab::Drawing);
     h.key_press(Key::F3);
     h.run();
-    assert!(h.state().view3d);
+    assert!(h.state().layout.view3d);
     h.key_press(Key::F2);
     h.run();
-    assert!(!h.state().view3d);
-    let open = h.state().left_open;
+    assert!(!h.state().layout.view3d);
+    let open = h.state().layout.left_open;
     h.key_press(Key::F11);
     h.run();
-    assert_ne!(h.state().left_open, open);
+    assert_ne!(h.state().layout.left_open, open);
 }
 
 #[test]
@@ -161,12 +161,12 @@ fn letters_start_the_drawing_tools() {
 fn page_keys_show_both_views_at_once() {
     let mut h = job_with_square([5.0, 5.0]);
     h.run();
-    let whole = h.state().view_rect;
+    let whole = h.state().layout.view_rect;
     h.key_press(egui::Key::PageUp);
     h.run();
     h.run();
-    assert_eq!(h.state().tiled, Some(Tiling::SideBySide));
-    let left = h.state().view_rect;
+    assert_eq!(h.state().layout.tiled, Some(Tiling::SideBySide));
+    let left = h.state().layout.view_rect;
     assert!(left.width() < whole.width() * 0.6, "{left:?} {whole:?}");
     assert!((left.height() - whole.height()).abs() < 1.0);
     // The square is still drawn where the 2D view says it is, inside the left half.
@@ -174,15 +174,15 @@ fn page_keys_show_both_views_at_once() {
     assert!(left.contains(at), "{at:?} {left:?}");
     // A click in the right half makes the 3D view the one in use.
     click_at(&mut h, egui::pos2(whole.right() - 40.0, whole.center().y));
-    assert!(h.state().view3d);
+    assert!(h.state().layout.view3d);
     h.key_press(egui::Key::PageDown);
     h.run();
-    assert_eq!(h.state().tiled, Some(Tiling::Stacked));
-    let top = h.state().view_rect;
+    assert_eq!(h.state().layout.tiled, Some(Tiling::Stacked));
+    let top = h.state().layout.view_rect;
     assert!(top.height() < whole.height() * 0.6 && top.top() < whole.center().y, "the 3D view in use goes on top: {top:?}");
     h.key_press(egui::Key::PageDown);
     h.run();
-    assert_eq!(h.state().tiled, None);
+    assert_eq!(h.state().layout.tiled, None);
 }
 
 /// Space opens the last drawing form again.

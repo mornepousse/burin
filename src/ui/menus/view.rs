@@ -14,7 +14,7 @@ impl App {
         ui.separator();
         self.view_3d_items(ui);
         ui.separator();
-        if entry(ui, "Save Shaded Image", self.view3d, None) {
+        if entry(ui, "Save Shaded Image", self.layout.view3d, None) {
             self.model3d.save_preview =
                 crate::platform::FileDialog::new().add_filter(tr("Picture"), &["png"]).set_file_name("preview.png").save_file();
         }
@@ -25,12 +25,12 @@ impl App {
     /// The 2D view or the 3D view.
     fn view_choice_items(&mut self, ui: &mut Ui) {
         let keys = self.help.keys;
-        if ui.selectable_label(!self.view3d, tr("2D View")).on_hover_text(keys.text(Action::View2d)).clicked() {
-            self.view3d = false;
+        if ui.selectable_label(!self.layout.view3d, tr("2D View")).on_hover_text(keys.text(Action::View2d)).clicked() {
+            self.layout.view3d = false;
             ui.close();
         }
-        if ui.selectable_label(self.view3d, tr("3D View")).on_hover_text(keys.text(Action::View3d)).clicked() {
-            self.view3d = true;
+        if ui.selectable_label(self.layout.view3d, tr("3D View")).on_hover_text(keys.text(Action::View3d)).clicked() {
+            self.layout.view3d = true;
             ui.close();
         }
     }
@@ -51,15 +51,15 @@ impl App {
             self.drawing.view2d.grid_spacing = self.drawing.view2d.grid_spacing.max(0.0);
             ui.label(self.work.doc.job.unit());
         });
-        ui.checkbox(&mut self.shown.vectors, tr("Show Shapes"));
-        ui.checkbox(&mut self.shown.toolpaths, tr("Show Toolpaths"));
+        ui.checkbox(&mut self.layout.shown.vectors, tr("Show Shapes"));
+        ui.checkbox(&mut self.layout.shown.toolpaths, tr("Show Toolpaths"));
         ui.checkbox(&mut self.drawing.rules.shown, tr("Show the drawing constraints"));
         ui.menu_button(tr("Guide Lines"), |ui| self.guide_lines_menu(ui));
     }
 
     /// The Guide Lines sub menu.
     fn guide_lines_menu(&mut self, ui: &mut Ui) {
-        ui.checkbox(&mut self.shown.guides, tr("Show Guides"))
+        ui.checkbox(&mut self.layout.shown.guides, tr("Show Guides"))
             .on_hover_text(tr("Drag from a ruler onto the sheet to add one. Drag it back to remove it."));
         if entry(ui, "Add a Guide...", true, None) {
             self.add_guide();
@@ -79,11 +79,11 @@ impl App {
     /// What the 3D view draws and how it is lit; a change is kept for next time.
     fn view_3d_items(&mut self, ui: &mut Ui) {
         let kept = self.view_prefs();
-        ui.checkbox(&mut self.shown.origin, tr("Draw Origin"));
+        ui.checkbox(&mut self.layout.shown.origin, tr("Draw Origin"));
         ui.push_id(crate::ui::model::view3d::MODELING_PLANE_COMMAND, |ui| {
-            ui.checkbox(&mut self.shown.modeling_plane, tr("Draw Modeling Plane"));
+            ui.checkbox(&mut self.layout.shown.modeling_plane, tr("Draw Modeling Plane"));
         });
-        ui.checkbox(&mut self.shown.block, tr("Draw Material Block"));
+        ui.checkbox(&mut self.layout.shown.block, tr("Draw Material Block"));
         ui.separator();
         let two = self.work.doc.job.two_sided;
         ui.push_id(crate::ui::model::view3d::MULTI_SIDED_COMMAND, |ui| {
@@ -92,15 +92,15 @@ impl App {
         });
         later(ui, "Auto-Wrapping View");
         later(ui, "Color Shaded View");
-        ui.checkbox(&mut self.shown.shaded_background, tr("Use Shaded Background"));
+        ui.checkbox(&mut self.layout.shown.shaded_background, tr("Use Shaded Background"));
         if self.view_prefs() != kept {
             crate::ui::model::viewprefs::save(self.view_prefs());
         }
         ui.push_id(crate::ui::model::view3d::LIGHT_FOLLOWS_VIEWER_COMMAND, |ui| {
-            ui.checkbox(&mut self.shown.light_follows_viewer, tr("Light Follows Viewer"));
+            ui.checkbox(&mut self.layout.shown.light_follows_viewer, tr("Light Follows Viewer"));
         });
         ui.push_id(crate::ui::model::view3d::SHADOW_SHADING_COMMAND, |ui| {
-            ui.checkbox(&mut self.shown.shadows, tr("Use Shadow Shading"));
+            ui.checkbox(&mut self.layout.shown.shadows, tr("Use Shadow Shading"));
         });
         ui.menu_button(tr("3D Quality"), |ui| self.quality_list(ui));
     }
@@ -113,13 +113,13 @@ impl App {
             (crate::ui::app::TILE_VERTICAL_COMMAND, "Tile Windows Vertical", Tiling::SideBySide, Action::TileSideBySide),
         ] {
             if ui.push_id(command, |ui| entry(ui, label, true, Some(keys.text(action)))).inner {
-                self.tiled = Some(tiling);
+                self.layout.tiled = Some(tiling);
                 self.drawing.view2d.auto_fit = true;
             }
         }
         // One view at a time: Burin's views don't overlap, so this is the closest it has.
-        if ui.push_id(crate::ui::app::CASCADE_COMMAND, |ui| entry(ui, "Cascade Windows", self.tiled.is_some(), None)).inner {
-            self.tiled = None;
+        if ui.push_id(crate::ui::app::CASCADE_COMMAND, |ui| entry(ui, "Cascade Windows", self.layout.tiled.is_some(), None)).inner {
+            self.layout.tiled = None;
             self.drawing.view2d.auto_fit = true;
         }
     }

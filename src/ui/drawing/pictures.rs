@@ -46,7 +46,12 @@ impl App {
         let free =
             self.work.selection.shapes.is_empty() && matches!(self.drawing.left, LeftForm::None) && self.drawing.tool == Tool2::Select;
         let i = tracing.or(self.drawing.pictures.chosen.filter(|_| free))?;
-        self.work.doc.bitmaps.get(i).is_some_and(|b| b.visible && self.shown.pictures && self.drawing.view2d.lens.is_none()).then_some(i)
+        self.work
+            .doc
+            .bitmaps
+            .get(i)
+            .is_some_and(|b| b.visible && self.layout.shown.pictures && self.drawing.view2d.lens.is_none())
+            .then_some(i)
     }
 
     /// The chosen picture's handles on the screen.
@@ -64,7 +69,7 @@ impl App {
 
     /// The topmost picture under a point of the screen.
     fn picture_at(&self, p: Pos2) -> Option<usize> {
-        if !self.shown.pictures || self.drawing.view2d.lens.is_some() {
+        if !self.layout.shown.pictures || self.drawing.view2d.lens.is_some() {
             return None;
         }
         let at = self.to_world(p);

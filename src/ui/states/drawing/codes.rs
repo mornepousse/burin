@@ -24,17 +24,17 @@ pub(in crate::ui::states) fn code(app: &mut App) {
 
 pub(in crate::ui::states) fn code_narrow(app: &mut App) {
     code(app);
-    app.side_panels.choose(PanelSide::Left, 240.0);
+    app.layout.side_panels.choose(PanelSide::Left, 240.0);
 }
 
 pub(in crate::ui::states) fn code_bars(app: &mut App) {
     drawn(app, CodeKind::Code128, "A-0007");
-    app.side_panels.choose(PanelSide::Left, 240.0);
+    app.layout.side_panels.choose(PanelSide::Left, 240.0);
 }
 
 pub(in crate::ui::states) fn code_wrong(app: &mut App) {
     drawn(app, CodeKind::Ean13, "4006381333932");
-    app.side_panels.choose(PanelSide::Left, 240.0);
+    app.layout.side_panels.choose(PanelSide::Left, 240.0);
 }
 
 pub(in crate::ui::states) fn code_contact(app: &mut App) {
@@ -59,7 +59,7 @@ pub(in crate::ui::states) fn code_remarks(app: &mut App) {
     drawn(app, CodeKind::HanXin, "A-0007");
     app.map_selected(|p| [400.0 - p[0], p[1]]);
     app.start_draw(DrawKind::Code);
-    app.side_panels.choose(PanelSide::Left, 240.0);
+    app.layout.side_panels.choose(PanelSide::Left, 240.0);
     if let LeftForm::Draw(f) = &mut app.drawing.left {
         f.code_tool = Some(6.0);
     }

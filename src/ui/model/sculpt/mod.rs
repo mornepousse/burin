@@ -47,7 +47,7 @@ impl App {
         let side = self.work.doc.job.width.min(self.work.doc.job.height);
         self.model3d.sculpt = Some(Sculpt::new(comp, grid, side));
         self.work.selection.component = Some(comp);
-        self.view3d = true;
+        self.layout.view3d = true;
         self.work.notices.status = tr("Sculpting: drag over the model in the 3D view. Keys 1 to 6 choose the tool.").into();
     }
 

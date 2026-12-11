@@ -74,7 +74,7 @@ fn photo_carving(app: &mut App, screen: PhotoScreen) {
         if screen.carved {
             app.machining.right_open = true;
             app.machining.right = RightMode::Preview;
-            app.view3d = true;
+            app.layout.view3d = true;
             app.preview(vec![0]);
             app.finish_preview();
             app.work.doc.toolpaths[0].visible = false;

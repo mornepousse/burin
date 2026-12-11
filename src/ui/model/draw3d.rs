@@ -9,13 +9,13 @@ use egui::{Painter, PointerButton, Pos2, Rect, Response, Ui};
 impl App {
     /// Whether the drawing is worked on in the view in use: the 2D one, or the 3D one when asked for.
     pub(crate) fn drawing_here(&self) -> bool {
-        !self.view3d || self.shown.drawing3d
+        !self.layout.view3d || self.layout.shown.drawing3d
     }
 
     /// Goes to a view the drawing can be worked on in.
     pub(crate) fn show_drawing(&mut self) {
         if !self.drawing_here() {
-            self.view3d = false;
+            self.layout.view3d = false;
         }
     }
 
@@ -56,7 +56,7 @@ impl App {
 
     /// Lets the drawing's tools work in the 3D view: whether the pointer is taken up by them.
     pub(super) fn draw_in_3d(&mut self, ui: &mut Ui, response: &Response, rect: Rect, proj: Projection) -> bool {
-        if !self.view3d || !self.shown.drawing3d {
+        if !self.layout.view3d || !self.layout.shown.drawing3d {
             return false;
         }
         let press = response.drag_started_by(PointerButton::Primary).then(|| ui.input(|i| i.pointer.press_origin())).flatten();
@@ -85,7 +85,7 @@ impl App {
     pub(super) fn paint_drawing_in_3d(&mut self, ui: &mut Ui, painter: &Painter, rect: Rect, proj: Projection) {
         // While sculpting, the pictures may lie over the model, to follow them.
         let overlay = self.model3d.sculpt.as_ref().is_some_and(|s| s.overlay > 0.0);
-        if !self.shown.drawing3d || overlay {
+        if !self.layout.shown.drawing3d || overlay {
             if overlay {
                 self.through_lens(proj, rect, |a| a.paint_bitmaps(ui, painter));
             }

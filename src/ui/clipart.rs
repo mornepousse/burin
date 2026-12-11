@@ -22,7 +22,7 @@ impl App {
         let id = self.work.doc.add_vector(paths, Prim::Free);
         self.work.selection.shapes = vec![id];
         self.drawing.tool = Tool2::Select;
-        self.view3d = false;
+        self.layout.view3d = false;
     }
 
     fn reload_clip_folder(&mut self) {

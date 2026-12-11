@@ -27,7 +27,7 @@ impl App {
             .unwrap_or_default();
         let queue = if staged.is_empty() { queue } else { (0..staged.len()).collect() };
         self.model3d.carve.anim = Anim { queue, at: 0, step: 0, playing: true, tool_at: None, rush: false, staged };
-        self.view3d = true;
+        self.layout.view3d = true;
         if !self.model3d.carve.animate {
             self.rush_preview();
         }
@@ -179,7 +179,7 @@ impl App {
         if top.is_empty() {
             self.ensure_sim();
             self.join_sides();
-            self.view3d = true;
+            self.layout.view3d = true;
             self.bump_surface();
         } else {
             self.preview(top);

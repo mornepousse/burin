@@ -127,6 +127,6 @@ impl App {
         }
         self.work.model_dirty = true;
         self.model3d.carve.sim = None;
-        self.view3d = true;
+        self.layout.view3d = true;
     }
 }

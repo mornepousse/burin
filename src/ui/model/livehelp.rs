@@ -37,7 +37,7 @@ impl App {
             let plane = trim((r.plane * 1000.0).round() / 1000.0);
             say("Drag the round handle", tf!("moves the plane, now at {plane} {unit}"));
             say("Double-click", tr("takes the height there").into());
-        } else if self.shown.drawing3d {
+        } else if self.layout.shown.drawing3d {
             match self.drawing.tool {
                 Tool2::Nodes => say("Drag", tr("moves a point or a stretch of line").into()),
                 Tool2::Pan => say("Drag", tr("turns the view").into()),
@@ -62,7 +62,7 @@ impl App {
 
     /// The help line, at the foot of the 3D view.
     pub(super) fn paint_live_help(&self, painter: &Painter, rect: Rect) {
-        if !self.shown.live_help || rect.width() < 320.0 {
+        if !self.layout.shown.live_help || rect.width() < 320.0 {
             return;
         }
         let font = FontId::proportional(11.5);

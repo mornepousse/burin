@@ -12,10 +12,10 @@ impl App {
             k.ctx.request_repaint();
         }
         if k.fired(Action::View2d) {
-            self.view3d = false;
+            self.layout.view3d = false;
         }
         if k.fired(Action::View3d) {
-            self.view3d = true;
+            self.layout.view3d = true;
         }
     }
 
@@ -58,7 +58,7 @@ impl App {
     /// The tabs of the left panel.
     pub(super) fn tab_keys(&mut self, k: &KeyPress) {
         let tab = if k.fired(Action::DrawingOrModeling) {
-            Some(if self.left_tab == LeftTab::Modeling { LeftTab::Drawing } else { LeftTab::Modeling })
+            Some(if self.layout.left_tab == LeftTab::Modeling { LeftTab::Drawing } else { LeftTab::Modeling })
         } else if k.fired(Action::DrawingTab) {
             Some(LeftTab::Drawing)
         } else if k.fired(Action::LayersTab) {
@@ -67,10 +67,10 @@ impl App {
             None
         };
         if let Some(tab) = tab {
-            self.left_tab = tab;
-            self.left_open = true;
+            self.layout.left_tab = tab;
+            self.layout.left_open = true;
             self.close_left_form();
-            if self.persona == Persona::Machining {
+            if self.layout.persona == Persona::Machining {
                 self.set_persona(Persona::Design);
             }
         }
@@ -78,15 +78,15 @@ impl App {
 
     pub(super) fn panel_keys(&mut self, k: &KeyPress) {
         if k.fired(Action::LeftPanel) {
-            if self.persona == Persona::Machining {
+            if self.layout.persona == Persona::Machining {
                 self.set_persona(Persona::Design);
             } else {
-                self.left_open = !self.left_open;
+                self.layout.left_open = !self.layout.left_open;
             }
             self.drawing.view2d.auto_fit = true;
         }
         if k.fired(Action::RightPanel) {
-            if self.persona == Persona::Design {
+            if self.layout.persona == Persona::Design {
                 self.set_persona(Persona::Machining);
             } else {
                 self.machining.right_open = !self.machining.right_open;
@@ -97,7 +97,7 @@ impl App {
 
     /// Switching to the zoom box, node or measure tool.
     pub(super) fn tool_switch_keys(&mut self, k: &KeyPress) {
-        if k.fired(Action::ZoomBox) && !self.view3d {
+        if k.fired(Action::ZoomBox) && !self.layout.view3d {
             self.drawing.tool = if self.drawing.tool == Tool2::ZoomBox { Tool2::Select } else { Tool2::ZoomBox };
         }
         if k.fired(Action::NodesOrSelect) && !self.form_to_nodes() {

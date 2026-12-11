@@ -41,11 +41,11 @@ fn the_job_can_be_changed_from_the_drawing_tab_and_undone() {
 #[test]
 fn job_setup_opens_even_if_the_left_panel_was_hidden() {
     let mut h = job_with_square([5.0, 5.0]);
-    h.state_mut().left_open = false;
+    h.state_mut().layout.left_open = false;
     h.run();
     h.state_mut().open_job_setup();
     h.run();
-    assert!(h.state().left_open);
+    assert!(h.state().layout.left_open);
     h.get_by_label("OK");
 }
 
@@ -91,7 +91,7 @@ fn another_job_opened_in_the_same_window_is_fitted_to_it() {
     doc.job.height *= 10.0;
     h.state_mut().work.doc = doc;
     h.state_mut().reset_state();
-    h.state_mut().screen = Screen::Work;
+    h.state_mut().layout.screen = Screen::Work;
     h.run();
     let big = h.state().drawing.view2d.scale;
     assert!(big < small * 0.2, "zoomed out to the new job: {small} then {big}");
@@ -149,8 +149,8 @@ fn time_a_frame_with_a_big_drawing() {
     }
     h.state_mut().calculate_op();
     h.state_mut().work.selection.shapes.clear();
-    h.state_mut().view3d = false;
+    h.state_mut().layout.view3d = false;
     time(&mut h, "its toolpath shown");
-    h.state_mut().view3d = true;
+    h.state_mut().layout.view3d = true;
     time(&mut h, "3D view");
 }

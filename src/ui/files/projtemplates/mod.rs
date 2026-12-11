@@ -82,7 +82,7 @@ impl App {
                 self.files.notes_open = doc.notes.starts_with('.');
                 self.work.doc = doc;
                 self.reset_state();
-                self.screen = Screen::Work;
+                self.layout.screen = Screen::Work;
                 self.recalculate(false);
                 self.work.dirty = false;
                 self.work.notices.status = tf!("A new project from the template {}", title(&path));

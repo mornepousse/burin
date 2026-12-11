@@ -221,7 +221,7 @@ fn a_copied_piece_joins_the_toolpaths_of_what_it_came_from() {
     h.state_mut().start_op(crate::cam::toolpath::OpKind::Drill);
     h.state_mut().calculate_op();
     h.state_mut().machining.right = RightMode::List;
-    h.state_mut().view3d = false;
+    h.state_mut().layout.view3d = false;
     h.state_mut().work.selection.shapes = vec![beside];
     h.state_mut().copy_selected();
     h.state_mut().paste();
@@ -244,8 +244,8 @@ fn the_toolpaths_of_one_piece_can_be_recalculated_from_the_list() {
     h.state_mut().start_op(crate::cam::toolpath::OpKind::Drill);
     h.state_mut().calculate_op();
     h.state_mut().machining.right = RightMode::List;
-    h.state_mut().view3d = false;
-    h.state_mut().left_tab = crate::ui::app::LeftTab::Layers;
+    h.state_mut().layout.view3d = false;
+    h.state_mut().layout.left_tab = crate::ui::app::LeftTab::Layers;
     h.state_mut().work.selection.shapes = vec![beside];
     h.state_mut().translate_selected(0.5, 0.0);
     h.state_mut().work.selection.shapes = vec![hole];

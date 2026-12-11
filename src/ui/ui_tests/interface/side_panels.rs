@@ -88,11 +88,11 @@ fn the_widths_left_are_found_again() {
     let mut h = drawing_panel();
     drag_edge(&mut h, PanelSide::Left, -100.0);
     let left = width(&h, PanelSide::Left);
-    let kept = h.state().side_panels.to_text();
+    let kept = h.state().layout.side_panels.to_text();
     assert_eq!(crate::ui::side_panels::SidePanels::from_text(&kept).chosen(PanelSide::Left), left);
     // Kept by hand, or by a later Burin: what isn't there is the usual width, what makes no sense stays usable.
     let odd = crate::ui::side_panels::SidePanels::from_text(r#"{"left": -5.0, "top": 3}"#);
-    h.state_mut().side_panels = odd;
+    h.state_mut().layout.side_panels = odd;
     h.run();
     assert!(width(&h, PanelSide::Left) > 60.0);
     assert_eq!(width(&h, PanelSide::Right), 306.0);
@@ -130,10 +130,10 @@ fn a_narrow_panel_widens_for_a_form_and_goes_back_after() {
     click(&mut h, "Measure distance");
     assert!(width(&h, PanelSide::Left) >= 200.0, "so does a tool with a panel of its own");
     h.state_mut().drawing.tool = crate::ui::app::Tool2::Select;
-    h.state_mut().left_tab = LeftTab::Layers;
+    h.state_mut().layout.left_tab = LeftTab::Layers;
     h.run();
     assert!(width(&h, PanelSide::Left) >= 200.0, "and another tab");
-    h.state_mut().left_tab = LeftTab::Drawing;
+    h.state_mut().layout.left_tab = LeftTab::Drawing;
     h.run();
     assert_eq!(width(&h, PanelSide::Left), narrow);
 }

@@ -96,7 +96,7 @@ impl App {
         self.checkpoint();
         self.work.doc = doc;
         self.reset_state();
-        self.screen = Screen::Work;
+        self.layout.screen = Screen::Work;
         self.recalculate_all();
         self.notice_missing_fonts();
         self.work.path = project;
