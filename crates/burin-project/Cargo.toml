@@ -1,0 +1,18 @@
+[package]
+name = "burin-project"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+burin-base.workspace = true
+burin-geometry.workspace = true
+burin-model3d.workspace = true
+burin-cam.workspace = true
+burin-files.workspace = true
+image.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

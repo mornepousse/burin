@@ -6,7 +6,8 @@ license.workspace = true
 
 [dependencies]
 serde.workspace = true
-web-time.workspace = true
+# The same clock on a computer and in a web browser, where the standard one doesn't work.
+web-time = "1"
 
 [dev-dependencies]
 serde_json.workspace = true
@@ -17,7 +18,7 @@ rfd.workspace = true
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen.workspace = true
 wasm-bindgen-futures.workspace = true
-js-sys.workspace = true
+js-sys = "0.3"
 web-sys.workspace = true
 
 [lints]

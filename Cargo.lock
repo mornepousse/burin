@@ -493,13 +493,13 @@ dependencies = [
  "burin-files",
  "burin-geometry",
  "burin-model3d",
+ "burin-project",
  "eframe",
  "egui",
  "egui_kittest",
  "epaint_default_fonts",
  "i_overlay",
  "image",
- "miniz_oxide 0.8.9",
  "png",
  "rfd",
  "rqrr",
@@ -580,6 +580,20 @@ dependencies = [
  "serde",
  "serde_json",
  "spade",
+]
+
+[[package]]
+name = "burin-project"
+version = "0.16.0"
+dependencies = [
+ "burin-base",
+ "burin-cam",
+ "burin-files",
+ "burin-geometry",
+ "burin-model3d",
+ "image",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

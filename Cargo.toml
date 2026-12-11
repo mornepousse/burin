@@ -1,9 +1,10 @@
+# Burin: the program, in src/, and the crates it is made of, in crates/.
 [workspace]
 members = ["crates/*"]
 # What a plain `cargo build`, `cargo test` or `cargo clippy` is about: everything.
 default-members = [".", "crates/*"]
 
-# What every crate says of itself. The version is written here only.
+# What every crate says of itself. The version is written here and nowhere else.
 [workspace.package]
 version = "0.16.0"
 edition = "2021"
@@ -15,48 +16,21 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
-# The crates of Burin, and what several of them use.
-[workspace.dependencies]
-burin-base = { path = "crates/burin-base" }
-burin-geometry = { path = "crates/burin-geometry" }
-burin-model3d = { path = "crates/burin-model3d" }
-burin-cam = { path = "crates/burin-cam" }
-burin-files = { path = "crates/burin-files" }
-serde = { version = "1", features = ["derive", "rc"] }
-serde_json = "1"
-# The same clock on a computer and in a web browser, where the standard one doesn't work.
-web-time = "1"
-rfd = { version = "0.17", default-features = false, features = ["xdg-portal", "wayland", "pollster"] }
-# Must be the version of the wasm-bindgen program that finishes the build.
-wasm-bindgen = "0.2"
-wasm-bindgen-futures = "0.4"
-js-sys = "0.3"
-web-sys = { version = "0.3", features = ["Window", "Document", "Element", "DomTokenList", "HtmlCanvasElement", "HtmlElement", "HtmlAnchorElement", "HtmlInputElement", "FileList", "File", "Blob", "BlobPropertyBag", "Url", "Navigator", "Storage", "Location", "Node"] }
-ab_glyph = "0.2"
-epaint_default_fonts = "0.37"
-i_overlay = "9.1.0"
-# Unpacking the compressed pages of PDF and Illustrator files, for importing their drawings.
-miniz_oxide = "0.8"
-# Reads back the QR codes Burin draws.
-rqrr = { version = "0.11", default-features = false }
-image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp", "webp"] }
-
 [dependencies]
-burin-model3d.workspace = true
-image.workspace = true
-burin-cam.workspace = true
-burin-files.workspace = true
 burin-base.workspace = true
 burin-geometry.workspace = true
-ab_glyph.workspace = true
-epaint_default_fonts.workspace = true
-i_overlay.workspace = true
-miniz_oxide.workspace = true
+burin-model3d.workspace = true
+burin-cam.workspace = true
+burin-files.workspace = true
+burin-project.workspace = true
 eframe = { version = "0.37", features = ["glow"] }
 egui = "0.37"
 png = "0.18"
+image.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+ab_glyph.workspace = true
+i_overlay.workspace = true
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 rfd.workspace = true
@@ -69,6 +43,7 @@ web-sys.workspace = true
 
 [dev-dependencies]
 egui_kittest = "0.37"
+epaint_default_fonts.workspace = true
 rqrr.workspace = true
 
 [build-dependencies]
@@ -76,6 +51,31 @@ winresource = "0.1"
 
 [lints]
 workspace = true
+
+# The crates of Burin, each using only those above it (see ARCHITECTURE.md).
+[workspace.dependencies]
+burin-base = { path = "crates/burin-base" }
+burin-geometry = { path = "crates/burin-geometry" }
+burin-model3d = { path = "crates/burin-model3d" }
+burin-cam = { path = "crates/burin-cam" }
+burin-files = { path = "crates/burin-files" }
+burin-project = { path = "crates/burin-project" }
+# What several of them use from elsewhere.
+ab_glyph = "0.2"
+epaint_default_fonts = "0.37"
+i_overlay = "9.1.0"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp", "webp"] }
+# Unpacking what is compressed: the pages of PDF and Illustrator files, fonts.
+miniz_oxide = "0.8"
+rfd = { version = "0.17", default-features = false, features = ["xdg-portal", "wayland", "pollster"] }
+# Reads back the QR codes Burin draws, in the tests.
+rqrr = { version = "0.11", default-features = false }
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = "1"
+# For the web version. wasm-bindgen must be the version of the program of that name that finishes the build.
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = ["Window", "Document", "Element", "DomTokenList", "HtmlCanvasElement", "HtmlElement", "HtmlAnchorElement", "HtmlInputElement", "FileList", "File", "Blob", "BlobPropertyBag", "Url", "Navigator", "Storage", "Location", "Node"] }
 
 # Warnings the compiler leaves off unless asked, beside those it always gives.
 [workspace.lints.rust]

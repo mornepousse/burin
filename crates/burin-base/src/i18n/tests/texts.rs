@@ -21,8 +21,8 @@ const THAT_TRANSLATE: &[(&str, &str)] = &[("ui/menus/", "entry"), ("ui/menus/", 
 /// those in capitals only are kinds of files, the same in every language.
 const TABLES: &[(&str, &str)] = &[
     ("burin-cam/codes/catalogue.rs", "kind_info"),
-    ("project/job.rs", "MATERIALS"),
-    ("project/job.rs", "RESOLUTIONS"),
+    ("burin-project/job.rs", "MATERIALS"),
+    ("burin-project/job.rs", "RESOLUTIONS"),
     ("ui/app_state/carve.rs", "name"),
     ("ui/app_state/clipart.rs", "CLIPART"),
     ("ui/drawing/fontpick.rs", "weight_name"),
@@ -44,7 +44,7 @@ const TABLES: &[(&str, &str)] = &[
 const FROM_TABLES: &[(&str, usize)] = &[
     ("burin-cam/machine_models.rs", 1),
     ("burin-cam/codes/code_kind.rs", 3),
-    ("project/pictures/board_picture.rs", 1),
+    ("burin-project/pictures/board_picture.rs", 1),
     ("ui/clipart.rs", 1),
     ("ui/drawing/fontpick.rs", 1),
     ("ui/help.rs", 2),
