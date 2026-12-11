@@ -40,9 +40,12 @@ mod work;
 
 /// The program running. Each part of it is an object of its own below; what `App` does itself is
 /// what needs several of them: a whole frame, menus, keys, opening and closing a project.
+#[derive(Default)]
 pub(super) struct App {
     /// The project being worked on, what is chosen in it, and what Burin has to say.
     pub work: Work,
+    /// Which screen, workspace, panels and views show.
+    pub layout: WindowLayout,
     /// The 2D view, the tool in hand and the form on the left.
     pub drawing: DrawingBoard,
     /// The shapes copied, and the computer's clipboard.
@@ -55,30 +58,8 @@ pub(super) struct App {
     pub model3d: Model3d,
     /// The toolpaths' panel, tools, machines, working toolpaths out.
     pub machining: Machining,
-    /// Opening, saving, printing; templates, backups, recovery.
-    pub files: ProjectFiles,
     /// Keys, preferences, the command search, help and reports.
     pub help: HelpAndKeys,
-    /// Which screen, workspace, panels and views show.
-    pub layout: WindowLayout,
-    // 2D view
-
-    // Model and preview
-}
-
-impl Default for App {
-    fn default() -> Self {
-        App {
-            work: Work::default(),
-            drawing: DrawingBoard::default(),
-            clipboard: Clipboard::default(),
-            shape_forms: ShapeForms::default(),
-            shape_windows: ShapeWindows::default(),
-            model3d: Model3d::default(),
-            machining: Machining::default(),
-            files: ProjectFiles::default(),
-            help: HelpAndKeys::default(),
-            layout: WindowLayout::default(),
-        }
-    }
+    /// Opening, saving, printing; templates, backups, recovery.
+    pub files: ProjectFiles,
 }
