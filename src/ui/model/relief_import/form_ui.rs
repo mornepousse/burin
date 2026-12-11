@@ -17,95 +17,14 @@ const PREVIEW_SIDE: f32 = 120.0;
 type KeptPreview = Option<(usize, bool, egui::TextureHandle)>;
 
 impl App {
-    /// What's being brought in, seen from above.
-    fn relief_preview(ui: &mut Ui, f: &ReliefForm) {
-        let id = egui::Id::unique("relief preview");
-        let key = Arc::as_ptr(&f.heights) as usize;
-        let kept: KeptPreview = ui.data(|d| d.get_temp(id)).flatten().filter(|k: &(usize, bool, _)| k.0 == key && k.1 == f.invert);
-        let texture = match kept {
-            Some((_, _, t)) => t,
-            None => {
-                let heights = if f.invert { inverted(&f.heights) } else { f.heights.as_ref().clone() };
-                let t = ui.ctx().load_texture("relief preview", relief_picture(f.w, f.h, &heights, 240), egui::TextureOptions::LINEAR);
-                ui.data_mut(|d| d.insert_temp::<KeptPreview>(id, Some((key, f.invert, t.clone()))));
-                t
-            }
-        };
-        let [w, h] = texture.size();
-        let k = PREVIEW_SIDE / w.max(h) as f32;
-        ui.vertical_centered(|ui| {
-            let (r, _) = ui.allocate_exact_size(vec2(w as f32 * k, h as f32 * k), egui::Sense::hover());
-            let all = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0));
-            ui.painter().image(texture.id(), r, all, Color32::WHITE);
-        });
-    }
-
-    /// Which side of the model is up, how it's turned, and which of its pieces are brought in.
-    fn model_laying(&mut self, ui: &mut Ui, f: &mut ReliefForm) {
-        let before = f.file.clone();
-        card(ui, |ui| {
-            ui.spacing_mut().item_spacing.y = 3.0;
-            bold(ui, tr("Side facing up"));
-            let sides = [
-                (Some(Pic::Icon(Icon::SideTop)), tr("Top")),
-                (Some(Pic::Icon(Icon::SideBottom)), tr("Bottom")),
-                (Some(Pic::Icon(Icon::ViewY)), tr("Front")),
-                (Some(Pic::Icon(Icon::ViewY)), tr("Back")),
-                (Some(Pic::Icon(Icon::ViewX)), tr("Left")),
-                (Some(Pic::Icon(Icon::ViewX)), tr("Right")),
-            ];
-            let at = Up::ALL.iter().position(|u| *u == f.file.up).unwrap_or(0);
-            if let Some(k) = pictured_pills(ui, &sides, at) {
-                f.file.up = Up::ALL[k];
-            }
-            ui.horizontal(|ui| {
-                labelled(ui, tr("Turned by"), 44.0, &mut f.file.turn, 48.0, "°");
-                if worded_button(ui, true, Icon::Rotate, "90°").clicked() {
-                    f.file.turn = (f.file.turn + 90.0) % 360.0;
-                }
-            });
-            if f.pieces.len() > 1 {
-                ui.add_space(3.0);
-                bold(ui, &tf!("Its {} separate pieces", f.pieces.len()));
-                let now = match f.file.piece {
-                    Some(k) => tf!("Piece {} only", k + 1),
-                    None => tr("All of them").to_string(),
-                };
-                egui::ComboBox::from_id_salt("model piece").width(150.0).selected_text(now).show_ui(ui, |ui| {
-                    ui.selectable_value(&mut f.file.piece, None, tr("All of them"));
-                    for k in 0..f.pieces.len().min(MOST_PIECES) {
-                        ui.selectable_value(&mut f.file.piece, Some(k), tf!("Piece {} only", k + 1));
-                    }
-                });
-                if f.file.piece.is_none() {
-                    ui.checkbox(&mut f.apart, tr("Each piece as a 3D shape of its own"));
-                    if f.apart && f.pieces.len() > MOST_PIECES {
-                        ui.label(RichText::new(tf!("Only the {} largest are brought in.", MOST_PIECES)).color(theme::MUTED()));
-                    }
-                } else {
-                    f.apart = false;
-                }
-            }
-        });
-        if !f.file.turn.is_finite() {
-            f.file.turn = before.turn;
-        }
-        if (f.file.up, f.file.turn, f.file.piece) != (before.up, before.turn, before.piece) {
-            if let Err(why) = f.lay_again(&self.work.doc.job) {
-                f.file = before;
-                self.work.notices.message = Some(why);
-            }
-        }
-    }
-
     pub(crate) fn relief_form_ui(&mut self, ui: &mut Ui, mut f: ReliefForm) {
         let title = if f.is_picture { tr("3D Relief from Picture") } else { tr("Import 3D Model") };
         title_card(ui, if f.is_picture { Icon::ReliefPicture } else { Icon::ImportModel }, title);
         let unit = self.work.doc.job.unit();
         let zero = self.work.doc.job.origin();
-        Self::relief_preview(ui, &f);
+        relief_preview(ui, &f);
         if f.model.is_some() {
-            self.model_laying(ui, &mut f);
+            model_laying(&mut self.work, ui, &mut f);
         }
         card(ui, |ui| relief_place_and_size(ui, &mut f, zero, unit));
         card(ui, |ui| relief_height(ui, &mut f, unit));
@@ -125,6 +44,87 @@ impl App {
             self.apply_relief(&f);
         } else if matches!(self.drawing.left, LeftForm::Relief(_)) {
             self.drawing.left = LeftForm::Relief(Box::new(f));
+        }
+    }
+}
+
+/// What's being brought in, seen from above.
+fn relief_preview(ui: &mut Ui, f: &ReliefForm) {
+    let id = egui::Id::unique("relief preview");
+    let key = Arc::as_ptr(&f.heights) as usize;
+    let kept: KeptPreview = ui.data(|d| d.get_temp(id)).flatten().filter(|k: &(usize, bool, _)| k.0 == key && k.1 == f.invert);
+    let texture = match kept {
+        Some((_, _, t)) => t,
+        None => {
+            let heights = if f.invert { inverted(&f.heights) } else { f.heights.as_ref().clone() };
+            let t = ui.ctx().load_texture("relief preview", relief_picture(f.w, f.h, &heights, 240), egui::TextureOptions::LINEAR);
+            ui.data_mut(|d| d.insert_temp::<KeptPreview>(id, Some((key, f.invert, t.clone()))));
+            t
+        }
+    };
+    let [w, h] = texture.size();
+    let k = PREVIEW_SIDE / w.max(h) as f32;
+    ui.vertical_centered(|ui| {
+        let (r, _) = ui.allocate_exact_size(vec2(w as f32 * k, h as f32 * k), egui::Sense::hover());
+        let all = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0));
+        ui.painter().image(texture.id(), r, all, Color32::WHITE);
+    });
+}
+
+/// Which side of the model is up, how it's turned, and which of its pieces are brought in.
+fn model_laying(work: &mut Work, ui: &mut Ui, f: &mut ReliefForm) {
+    let before = f.file.clone();
+    card(ui, |ui| {
+        ui.spacing_mut().item_spacing.y = 3.0;
+        bold(ui, tr("Side facing up"));
+        let sides = [
+            (Some(Pic::Icon(Icon::SideTop)), tr("Top")),
+            (Some(Pic::Icon(Icon::SideBottom)), tr("Bottom")),
+            (Some(Pic::Icon(Icon::ViewY)), tr("Front")),
+            (Some(Pic::Icon(Icon::ViewY)), tr("Back")),
+            (Some(Pic::Icon(Icon::ViewX)), tr("Left")),
+            (Some(Pic::Icon(Icon::ViewX)), tr("Right")),
+        ];
+        let at = Up::ALL.iter().position(|u| *u == f.file.up).unwrap_or(0);
+        if let Some(k) = pictured_pills(ui, &sides, at) {
+            f.file.up = Up::ALL[k];
+        }
+        ui.horizontal(|ui| {
+            labelled(ui, tr("Turned by"), 44.0, &mut f.file.turn, 48.0, "°");
+            if worded_button(ui, true, Icon::Rotate, "90°").clicked() {
+                f.file.turn = (f.file.turn + 90.0) % 360.0;
+            }
+        });
+        if f.pieces.len() > 1 {
+            ui.add_space(3.0);
+            bold(ui, &tf!("Its {} separate pieces", f.pieces.len()));
+            let now = match f.file.piece {
+                Some(k) => tf!("Piece {} only", k + 1),
+                None => tr("All of them").to_string(),
+            };
+            egui::ComboBox::from_id_salt("model piece").width(150.0).selected_text(now).show_ui(ui, |ui| {
+                ui.selectable_value(&mut f.file.piece, None, tr("All of them"));
+                for k in 0..f.pieces.len().min(MOST_PIECES) {
+                    ui.selectable_value(&mut f.file.piece, Some(k), tf!("Piece {} only", k + 1));
+                }
+            });
+            if f.file.piece.is_none() {
+                ui.checkbox(&mut f.apart, tr("Each piece as a 3D shape of its own"));
+                if f.apart && f.pieces.len() > MOST_PIECES {
+                    ui.label(RichText::new(tf!("Only the {} largest are brought in.", MOST_PIECES)).color(theme::MUTED()));
+                }
+            } else {
+                f.apart = false;
+            }
+        }
+    });
+    if !f.file.turn.is_finite() {
+        f.file.turn = before.turn;
+    }
+    if (f.file.up, f.file.turn, f.file.piece) != (before.up, before.turn, before.piece) {
+        if let Err(why) = f.lay_again(&work.doc.job) {
+            f.file = before;
+            work.notices.message = Some(why);
         }
     }
 }

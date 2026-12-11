@@ -4,17 +4,19 @@
 use super::*;
 use crate::model3d::relief::{Component, Grid};
 use crate::model3d::sweep::{ExtrudeForm, SweepForm};
+use crate::project::pictures::Image;
 use crate::ui::model::modeltools::{EmbossForm, TextureForm, TurnForm};
 #[cfg(test)]
 use crate::ui::model::modeltools::{SliceForm, SmoothForm};
 use egui::Ui;
+use std::path::Path;
 
 impl App {
     pub(in crate::ui) fn look_choice(&mut self, ui: &mut Ui, carved: bool) {
         crate::ui::model::boardpicture::look_choice(&mut self.work, ui, carved);
     }
 
-    pub(in crate::ui) fn look_like_picture(&mut self, file: &std::path::Path, carved: bool) -> Result<(), String> {
+    pub(in crate::ui) fn look_like_picture(&mut self, file: &Path, carved: bool) -> Result<(), String> {
         crate::ui::model::boardpicture::look_like_picture(&mut self.work, file, carved)
     }
 
@@ -201,5 +203,30 @@ impl App {
 
     pub(in crate::ui) fn import_3d_clipart(&mut self, path: &std::path::Path) -> Result<(), String> {
         self.model3d.import_3d_clipart(&mut self.work, path)
+    }
+
+    pub(in crate::ui) fn open_relief_picture(&mut self, name: String, img: &Image) {
+        self.drawing.open_relief_picture(&self.work.doc.job, &mut self.layout, name, img);
+    }
+
+    pub(in crate::ui) fn open_model_bytes(&mut self, name: String, bytes: &[u8]) -> Result<(), String> {
+        self.drawing.open_model_bytes(&mut self.work, &mut self.layout, name, bytes)
+    }
+
+    #[cfg(test)]
+    pub(in crate::ui) fn read_model_again(&mut self, i: usize) {
+        crate::ui::model::relief_import::read_model_again(&mut self.work, i);
+    }
+
+    pub(in crate::ui) fn dialog_import_model(&mut self) {
+        self.drawing.dialog_import_model(&mut self.work, &mut self.layout);
+    }
+
+    pub(in crate::ui) fn open_model_file(&mut self, file: &Path) -> Result<(), String> {
+        self.drawing.open_model_file(&mut self.work, &mut self.layout, file)
+    }
+
+    pub(in crate::ui) fn dialog_relief_picture(&mut self) {
+        self.drawing.dialog_relief_picture(&mut self.work, &mut self.layout);
     }
 }

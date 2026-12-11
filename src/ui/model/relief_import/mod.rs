@@ -5,6 +5,7 @@ use crate::i18n::tr;
 use crate::model3d::mesh::{self, ModelFile, Triangle};
 use crate::model3d::relief::{Combine, Component, HeightMap, Profile};
 use crate::project::pictures::Image;
+use crate::project::Job;
 use crate::ui::app::*;
 use picture_heights::{inverted, picture_heights, smoothed};
 use reading::parse_model;
@@ -28,138 +29,91 @@ const MOST_GRID_SIDE: usize = 800;
 /// How many pieces of a model can be 3D shapes of their own.
 const MOST_PIECES: usize = 40;
 
-impl App {
-    fn relief_form(&self, name: String, is_picture: bool, w: usize, h: usize, heights: Vec<u16>, true_ratio: Option<f64>) -> ReliefForm {
-        let j = &self.work.doc.job;
-        let ratio = h as f64 / w as f64;
-        let width = j.width.min(j.height / ratio);
-        let height = match true_ratio {
-            Some(r) => (r * width).min(j.thickness),
-            None => j.thickness * 0.5,
-        };
-        ReliefForm {
-            name,
-            is_picture,
-            w,
-            h,
-            heights: Arc::new(heights),
-            true_ratio,
-            at: [(j.width - width) / 2.0, (j.height - width * ratio) / 2.0],
-            width,
-            height,
-            base: 0.0,
-            combine: Combine::Add,
-            invert: false,
-            smooth: if is_picture { 1 } else { 0 },
-            model: None,
-            pieces: Arc::new(Vec::new()),
-            apart: false,
-            file: ModelFile::default(),
-        }
-    }
-
-    pub(crate) fn open_relief_picture(&mut self, name: String, img: &Image) {
+impl DrawingBoard {
+    pub(crate) fn open_relief_picture(&mut self, job: &Job, layout: &mut WindowLayout, name: String, img: &Image) {
         let (w, h, heights) = picture_heights(img, MOST_GRID_SIDE);
-        let form = self.relief_form(name, true, w, h, heights, None);
-        self.show_relief_form(form);
+        let form = relief_form(job, name, true, w, h, heights, None);
+        self.show_relief_form(layout, form);
     }
 
     /// The form of a model from its file. When a 3D shape of the project came from that same file, the
     /// form starts with what that one was given.
-    pub(crate) fn open_model_bytes(&mut self, name: String, bytes: &[u8]) -> Result<(), String> {
-        self.open_model_from(name, String::new(), bytes)
+    pub(crate) fn open_model_bytes(
+        &mut self,
+        work: &mut Work,
+        layout: &mut WindowLayout,
+        name: String,
+        bytes: &[u8],
+    ) -> Result<(), String> {
+        self.open_model_from(work, layout, name, String::new(), bytes)
     }
 
-    fn open_model_from(&mut self, name: String, file: String, bytes: &[u8]) -> Result<(), String> {
+    fn open_model_from(
+        &mut self,
+        work: &mut Work,
+        layout: &mut WindowLayout,
+        name: String,
+        file: String,
+        bytes: &[u8],
+    ) -> Result<(), String> {
         let tris = parse_model(&name, bytes)?;
         let pieces = mesh::pieces(&tris);
         let before =
-            self.work.doc.components.iter().rev().find(|c| !file.is_empty() && c.file.as_ref().is_some_and(|f| f.file == file)).cloned();
+            work.doc.components.iter().rev().find(|c| !file.is_empty() && c.file.as_ref().is_some_and(|f| f.file == file)).cloned();
         let mut how = before.as_ref().and_then(|c| c.file.as_deref().cloned()).unwrap_or_default();
         how.piece = how.piece.filter(|k| *k < pieces.len());
         how.file = file;
         let view = laid_view(&tris, &pieces, &how)?;
-        let mut form = self.relief_form(name, false, view.w, view.h, view.heights, Some(view.size[2] / view.size[0]));
+        let mut form = relief_form(&work.doc.job, name, false, view.w, view.h, view.heights, Some(view.size[2] / view.size[0]));
         if let Some((c, map)) = before.as_ref().and_then(|c| Some((c, c.surface.as_ref()?))) {
             let wide = map.width / how.size[0].max(crate::geom::SAME) * view.size[0];
             (form.at, form.width, form.base, form.combine) = (map.at, wide, c.base, c.combine);
             form.height = c.height / how.size[2].max(crate::geom::SAME) * view.size[2];
             form.smooth = how.smooth;
-            self.work.notices.status = tr("This file has been brought in before: the form starts with the same settings.").into();
+            work.notices.status = tr("This file has been brought in before: the form starts with the same settings.").into();
         }
         how.size = view.size;
         form.file = how;
         form.model = Some(Arc::new(tris));
         form.pieces = Arc::new(pieces);
-        self.show_relief_form(form);
+        self.show_relief_form(layout, form);
         Ok(())
     }
 
-    /// Reads a 3D shape's file again, changed since: laid the same way, at the same place and scale.
-    pub(super) fn read_model_again(&mut self, i: usize) {
-        let Some(c) = self.work.doc.components.get(i) else { return };
-        let Some((how, old)) = c.file.clone().zip(c.surface.clone()) else { return };
-        let read = crate::platform::read(Path::new(&how.file)).map_err(|e| tf!("Could not read {}: {e}", how.file));
-        let view = read.and_then(|bytes| {
-            let tris = parse_model(&how.file, &bytes)?;
-            laid_view(&tris, &mesh::pieces(&tris), &how)
-        });
-        let view = match view {
-            Ok(v) => v,
-            Err(why) => {
-                self.work.notices.message = Some(why);
-                return;
-            }
-        };
-        self.work.checkpoint();
-        let c = &mut self.work.doc.components[i];
-        let scale = |k: usize| view.size[k] / how.size[k].max(crate::geom::SAME);
-        let tall = old.width * old.h as f64 / old.w as f64;
-        let mid = [old.at[0] + old.width / 2.0, old.at[1] + tall / 2.0];
-        let width = old.width * scale(0);
-        let tall = width * view.h as f64 / view.w as f64;
-        let data = Arc::new(smoothed(&view.heights, view.w, view.h, how.smooth));
-        c.surface = Some(HeightMap { w: view.w, h: view.h, data, at: [mid[0] - width / 2.0, mid[1] - tall / 2.0], width });
-        c.paths = vec![Outline::closed(rect(mid, width, tall, 0.0))];
-        c.height *= scale(2);
-        c.file = Some(Box::new(ModelFile { size: view.size, ..*how }));
-        self.work.notices.status = tf!("{} read again from its file.", c.name);
-        self.work.model_dirty = true;
-        self.work.dirty = true;
+    fn show_relief_form(&mut self, layout: &mut WindowLayout, form: ReliefForm) {
+        layout.left_open = true;
+        layout.left_tab = LeftTab::Modeling;
+        self.left = LeftForm::Relief(Box::new(form));
     }
 
-    fn show_relief_form(&mut self, form: ReliefForm) {
-        self.layout.left_open = true;
-        self.layout.left_tab = LeftTab::Modeling;
-        self.drawing.left = LeftForm::Relief(Box::new(form));
-    }
-
-    pub(crate) fn dialog_import_model(&mut self) {
+    pub(crate) fn dialog_import_model(&mut self, work: &mut Work, layout: &mut WindowLayout) {
         let Some(file) = crate::platform::FileDialog::new().add_filter(tr("3D model"), &crate::ui::files::importing::MODELS).pick_file()
         else {
             return;
         };
-        if let Err(why) = self.open_model_file(&file) {
-            self.work.notices.message = Some(why);
+        if let Err(why) = self.open_model_file(work, layout, &file) {
+            work.notices.message = Some(why);
         }
     }
 
-    pub(crate) fn open_model_file(&mut self, file: &Path) -> Result<(), String> {
+    pub(crate) fn open_model_file(&mut self, work: &mut Work, layout: &mut WindowLayout, file: &Path) -> Result<(), String> {
         let bytes = crate::platform::read(file).map_err(|e| tf!("Could not read {}: {e}", file.display()))?;
-        self.open_model_from(short_name(file), file.display().to_string(), &bytes)
+        self.open_model_from(work, layout, short_name(file), file.display().to_string(), &bytes)
     }
 
-    pub(crate) fn dialog_relief_picture(&mut self) {
+    pub(crate) fn dialog_relief_picture(&mut self, work: &mut Work, layout: &mut WindowLayout) {
         let Some(file) = crate::platform::FileDialog::new().add_filter(tr("Picture"), &crate::ui::files::importing::PICTURES).pick_file()
         else {
             return;
         };
         match Image::load(&file) {
-            Ok(img) => self.open_relief_picture(short_name(&file), &img),
-            Err(why) => self.work.notices.message = Some(why),
+            Ok(img) => self.open_relief_picture(&work.doc.job, layout, short_name(&file), &img),
+            Err(why) => work.notices.message = Some(why),
         }
     }
+}
 
+impl App {
     /// Adds the relief as a 3D shape, shown in the 3D view.
     pub(crate) fn apply_relief(&mut self, f: &ReliefForm) {
         if let Some(tris) = f.model.clone().filter(|_| f.apart && f.pieces.len() > 1) {
@@ -230,6 +184,67 @@ impl App {
         self.drawing.left = LeftForm::None;
         self.work.notices.status = tf!("Added {} as a 3D shape.", f.name);
     }
+}
+
+fn relief_form(job: &Job, name: String, is_picture: bool, w: usize, h: usize, heights: Vec<u16>, true_ratio: Option<f64>) -> ReliefForm {
+    let ratio = h as f64 / w as f64;
+    let width = job.width.min(job.height / ratio);
+    let height = match true_ratio {
+        Some(r) => (r * width).min(job.thickness),
+        None => job.thickness * 0.5,
+    };
+    ReliefForm {
+        name,
+        is_picture,
+        w,
+        h,
+        heights: Arc::new(heights),
+        true_ratio,
+        at: [(job.width - width) / 2.0, (job.height - width * ratio) / 2.0],
+        width,
+        height,
+        base: 0.0,
+        combine: Combine::Add,
+        invert: false,
+        smooth: if is_picture { 1 } else { 0 },
+        model: None,
+        pieces: Arc::new(Vec::new()),
+        apart: false,
+        file: ModelFile::default(),
+    }
+}
+
+/// Reads a 3D shape's file again, changed since: laid the same way, at the same place and scale.
+pub(crate) fn read_model_again(work: &mut Work, i: usize) {
+    let Some(c) = work.doc.components.get(i) else { return };
+    let Some((how, old)) = c.file.clone().zip(c.surface.clone()) else { return };
+    let read = crate::platform::read(Path::new(&how.file)).map_err(|e| tf!("Could not read {}: {e}", how.file));
+    let view = read.and_then(|bytes| {
+        let tris = parse_model(&how.file, &bytes)?;
+        laid_view(&tris, &mesh::pieces(&tris), &how)
+    });
+    let view = match view {
+        Ok(v) => v,
+        Err(why) => {
+            work.notices.message = Some(why);
+            return;
+        }
+    };
+    work.checkpoint();
+    let c = &mut work.doc.components[i];
+    let scale = |k: usize| view.size[k] / how.size[k].max(crate::geom::SAME);
+    let tall = old.width * old.h as f64 / old.w as f64;
+    let mid = [old.at[0] + old.width / 2.0, old.at[1] + tall / 2.0];
+    let width = old.width * scale(0);
+    let tall = width * view.h as f64 / view.w as f64;
+    let data = Arc::new(smoothed(&view.heights, view.w, view.h, how.smooth));
+    c.surface = Some(HeightMap { w: view.w, h: view.h, data, at: [mid[0] - width / 2.0, mid[1] - tall / 2.0], width });
+    c.paths = vec![Outline::closed(rect(mid, width, tall, 0.0))];
+    c.height *= scale(2);
+    c.file = Some(Box::new(ModelFile { size: view.size, ..*how }));
+    work.notices.status = tf!("{} read again from its file.", c.name);
+    work.model_dirty = true;
+    work.dirty = true;
 }
 
 pub(crate) fn short_name(file: &Path) -> String {
