@@ -19,9 +19,15 @@ impl App {
     pub(super) fn tool_row(&mut self, ui: &mut Ui, f: &mut DrawForm) {
         ui.add_space(4.0);
         icon_caps(ui, Icon::Tools, tr("Tool"));
-        let metric = self.doc.job.units == Units::Mm;
-        let tools: Vec<Tool> =
-            self.doc.tools.iter().filter(|t| matches!(t.kind, ToolKind::EndMill | ToolKind::Drill)).map(|t| t.in_units(metric)).collect();
+        let metric = self.work.doc.job.units == Units::Mm;
+        let tools: Vec<Tool> = self
+            .work
+            .doc
+            .tools
+            .iter()
+            .filter(|t| matches!(t.kind, ToolKind::EndMill | ToolKind::Drill))
+            .map(|t| t.in_units(metric))
+            .collect();
         let is = |tool: &Tool, dia: f64| (tool.dia - dia).abs() < crate::geom::NEAR;
         let named = |t: &Tool| if t.name.is_empty() { t.label() } else { t.name.clone() };
         let shown = f

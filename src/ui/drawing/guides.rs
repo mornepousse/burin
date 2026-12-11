@@ -12,7 +12,7 @@ use egui::{Align2, RichText};
 impl App {
     /// Opens guide `i`'s window. What it changes can be undone in one step.
     pub(super) fn open_guide(&mut self, i: usize) {
-        if i < self.doc.guides.len() {
+        if i < self.work.doc.guides.len() {
             self.checkpoint();
             self.shown.guides = true;
             self.guide_form = Some(i);
@@ -22,18 +22,18 @@ impl App {
     /// A new upright guide through the job's zero, and its window to place it.
     pub(crate) fn add_guide(&mut self) {
         self.checkpoint();
-        let zero = self.doc.job.origin();
+        let zero = self.work.doc.job.origin();
         let mut g = Guide::straight(true, zero[0]);
         g.pivot = zero[1];
-        self.doc.guides.push(g);
+        self.work.doc.guides.push(g);
         self.shown.guides = true;
-        self.guide_form = Some(self.doc.guides.len() - 1);
+        self.guide_form = Some(self.work.doc.guides.len() - 1);
     }
 
     fn delete_guide(&mut self, i: usize) {
-        if i < self.doc.guides.len() {
+        if i < self.work.doc.guides.len() {
             self.checkpoint();
-            self.doc.guides.remove(i);
+            self.work.doc.guides.remove(i);
             self.guide_form = None;
             self.status = tr("Guide deleted.").into();
         }
@@ -41,7 +41,7 @@ impl App {
 
     /// The right-click menu of a guide.
     pub(super) fn guide_menu(&mut self, ui: &mut egui::Ui, i: usize) {
-        let Some(g) = self.doc.guides.get(i).copied() else { return };
+        let Some(g) = self.work.doc.guides.get(i).copied() else { return };
         ui.set_min_width(220.0);
         if crate::ui::worded_button(ui, true, Icon::Edit, tr("Guide properties...")).clicked() {
             self.open_guide(i);
@@ -50,7 +50,7 @@ impl App {
         let (icon, label) = if g.locked { (Icon::Unlocked, tr("Unlock guide")) } else { (Icon::Locked, tr("Lock guide")) };
         if crate::ui::worded_button(ui, true, icon, label).clicked() {
             self.checkpoint();
-            self.doc.guides[i].locked = !g.locked;
+            self.work.doc.guides[i].locked = !g.locked;
             ui.close();
         }
         if crate::ui::worded_button(ui, true, Icon::Delete, tr("Delete guide")).clicked() {
@@ -60,7 +60,7 @@ impl App {
         ui.separator();
         if crate::ui::worded_button(ui, true, Icon::Trash, tr("Remove All Guides")).clicked() {
             self.checkpoint();
-            self.doc.guides.clear();
+            self.work.doc.guides.clear();
             self.guide_form = None;
             ui.close();
         }
@@ -68,12 +68,12 @@ impl App {
 
     pub(crate) fn guide_window(&mut self, ctx: &egui::Context) {
         let Some(i) = self.guide_form else { return };
-        let Some(mut g) = self.doc.guides.get(i).copied() else {
+        let Some(mut g) = self.work.doc.guides.get(i).copied() else {
             self.guide_form = None;
             return;
         };
-        let unit = self.doc.job.unit();
-        let zero = self.doc.job.origin();
+        let unit = self.work.doc.job.unit();
+        let zero = self.work.doc.job.origin();
         let mut open = true;
         let (mut close, mut delete) = (false, false);
         dialog::tool_window_at(tr("Guide"), "guide-properties", &mut open, Align2::RIGHT_TOP, self.beside_card(ctx))
@@ -96,7 +96,7 @@ impl App {
             self.delete_guide(i);
             return;
         }
-        if let Some(slot) = self.doc.guides.get_mut(i) {
+        if let Some(slot) = self.work.doc.guides.get_mut(i) {
             *slot = g;
         }
         if !open || close {

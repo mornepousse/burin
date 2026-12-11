@@ -12,17 +12,17 @@ use egui::{pos2, vec2, Align2, FontId, Pos2, Rect, Sense, Shape, Stroke, Ui};
 impl App {
     pub(crate) fn shape_form(&mut self, ui: &mut Ui, mut f: ShapeForm) {
         // A shape already made is changed as its form is, and as its handles are dragged.
-        let editing = f.editing.filter(|i| *i < self.doc.components.len());
+        let editing = f.editing.filter(|i| *i < self.work.doc.components.len());
         if let Some(i) = editing {
-            f = ShapeForm::of(&self.doc.components[i], i);
+            f = ShapeForm::of(&self.work.doc.components[i], i);
         }
-        let before = editing.map(|i| self.doc.components[i].clone());
+        let before = editing.map(|i| self.work.doc.components[i].clone());
         ui.horizontal(|ui| {
             let (r, _) = ui.allocate_exact_size(vec2(30.0, 30.0), Sense::hover());
             icons::paint(ui.painter(), r, Icon::Dome, true);
             bold_sized(ui, if editing.is_some() { tr("Changing a 3D shape") } else { tr("3D shape") }, 15.0, theme::TEXT());
         });
-        let unit = self.doc.job.unit();
+        let unit = self.work.doc.job.unit();
         section_preview(ui, &f, unit);
         card(ui, |ui| self.shape_across(ui, &mut f, unit));
         card(ui, |ui| fade_and_tilt(ui, &mut f));
@@ -90,10 +90,10 @@ impl App {
             self.checkpoint();
             self.shape_handles.kept = busy;
         }
-        self.doc.components[i] = now;
-        self.model_dirty = true;
+        self.work.doc.components[i] = now;
+        self.work.model_dirty = true;
         self.carve.sim = None;
-        self.dirty = true;
+        self.work.dirty = true;
     }
 
     /// The section across the shape: pictures of the profiles and curves.

@@ -13,10 +13,10 @@ impl App {
     pub(super) fn open_job_setup(&mut self) {
         // Already open: keep the state it started from, so Cancel still goes all the way back.
         if !matches!(self.left, LeftForm::Job { .. }) {
-            self.left = LeftForm::Job { backup: Some(Box::new(self.doc.clone())), first: false };
+            self.left = LeftForm::Job { backup: Some(Box::new(self.work.doc.clone())), first: false };
             // The form changes the job as it is typed: a step undone before can't be redone over
             // it, or Redo would bring back the old job and lose what was typed.
-            self.redo.clear();
+            self.work.redo.clear();
         }
         self.left_open = true;
         self.view2d.auto_fit = true;
@@ -24,12 +24,12 @@ impl App {
     }
 
     pub(super) fn job_setup(&mut self, ui: &mut Ui) {
-        let before = serde_json::to_string(&self.doc.job).ok();
+        let before = serde_json::to_string(&self.work.doc.job).ok();
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| self.job_setup_body(ui));
         // The form changes the job as it is typed: a step undone before can't be redone over it,
         // or Redo would bring back the old job and lose what was typed.
-        if serde_json::to_string(&self.doc.job).ok() != before {
-            self.redo.clear();
+        if serde_json::to_string(&self.work.doc.job).ok() != before {
+            self.work.redo.clear();
         }
     }
 
@@ -54,7 +54,7 @@ impl App {
                 self.view2d.auto_fit = true;
                 self.view2d.rect = Rect::NOTHING;
                 self.carve.sim = None;
-                self.model_dirty = true;
+                self.work.model_dirty = true;
             }
         });
     }
@@ -69,9 +69,9 @@ impl App {
                 ui.vertical(|ui| {
                     ui.spacing_mut().item_spacing.y = 1.0;
                     let value = match k {
-                        0 => &mut self.doc.job.width,
-                        1 => &mut self.doc.job.height,
-                        _ => &mut self.doc.job.thickness,
+                        0 => &mut self.work.doc.job.width,
+                        1 => &mut self.work.doc.job.height,
+                        _ => &mut self.work.doc.job.thickness,
                     };
                     // A size of nothing or less isn't taken: the box keeps its last good value.
                     let before = *value;
@@ -94,9 +94,9 @@ impl App {
 
     /// What the board lies on stays in sight: it decides when a cut too deep is warned about.
     fn sacrificial_board_row(&mut self, ui: &mut Ui) {
-        let unit = self.doc.job.unit();
-        if labelled(ui, tr("Sacrificial board"), 0.0, &mut self.doc.job.spoil_board, 44.0, unit) {
-            self.doc.job.spoil_board = self.doc.job.spoil_board.max(0.0);
+        let unit = self.work.doc.job.unit();
+        if labelled(ui, tr("Sacrificial board"), 0.0, &mut self.work.doc.job.spoil_board, 44.0, unit) {
+            self.work.doc.job.spoil_board = self.work.doc.job.spoil_board.max(0.0);
         }
         ui.label(RichText::new(tr("Cutting into it brings no warning; going past it does.")).size(11.0).color(MUTED()));
     }
@@ -107,14 +107,14 @@ impl App {
         ui.horizontal(|ui| {
             icon_caps(ui, Icon::Grid, tr("Units"));
             ui.add_space(8.0);
-            let inches = self.doc.job.units == Units::Inches;
+            let inches = self.work.doc.job.units == Units::Inches;
             match pills(ui, &["mm", tr("inches")], if inches { 1 } else { 0 }) {
                 Some(0) if inches => {
-                    self.doc.set_units(Units::Mm);
+                    self.work.doc.set_units(Units::Mm);
                     size_changed = true;
                 }
                 Some(1) if !inches => {
-                    self.doc.set_units(Units::Inches);
+                    self.work.doc.set_units(Units::Inches);
                     size_changed = true;
                 }
                 _ => {}
@@ -131,16 +131,16 @@ impl App {
             if let Some(k) = pictured_pills(
                 ui,
                 &[(Some(Pic::OneFace), tr("One face")), (Some(Pic::TwoFaces), tr("Two faces"))],
-                usize::from(self.doc.job.two_sided),
+                usize::from(self.work.doc.job.two_sided),
             ) {
-                self.doc.job.two_sided = k == 1;
+                self.work.doc.job.two_sided = k == 1;
             }
         });
-        if self.doc.job.two_sided {
+        if self.work.doc.job.two_sided {
             ui.horizontal(|ui| {
-                icon_caps(ui, if self.doc.job.flip_around_y { Icon::FlipAroundY } else { Icon::FlipAroundX }, tr("Turned"));
+                icon_caps(ui, if self.work.doc.job.flip_around_y { Icon::FlipAroundY } else { Icon::FlipAroundX }, tr("Turned"));
                 ui.add_space(8.0);
-                let around_y = self.doc.job.flip_around_y;
+                let around_y = self.work.doc.job.flip_around_y;
                 if let Some(k) = pictured_pills(
                     ui,
                     &[(Some(Pic::FlipLeftRight), tr("left to right")), (Some(Pic::FlipTopBottom), tr("top to bottom"))],
@@ -161,26 +161,26 @@ impl App {
             .default_open(false)
             .show(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = 4.0;
-                ui.checkbox(&mut self.doc.job.use_offset, tr("Move the origin by"));
-                ui.add_enabled_ui(self.doc.job.use_offset, |ui| {
+                ui.checkbox(&mut self.work.doc.job.use_offset, tr("Move the origin by"));
+                ui.add_enabled_ui(self.work.doc.job.use_offset, |ui| {
                     ui.horizontal(|ui| {
-                        labelled(ui, "X", 14.0, &mut self.doc.job.offset[0], 46.0, "");
-                        labelled(ui, "Y", 14.0, &mut self.doc.job.offset[1], 46.0, "");
+                        labelled(ui, "X", 14.0, &mut self.work.doc.job.offset[0], 46.0, "");
+                        labelled(ui, "Y", 14.0, &mut self.work.doc.job.offset[1], 46.0, "");
                     });
                 });
                 ui.horizontal(|ui| {
                     ui.label(tr("3D detail"));
-                    let before = self.doc.job.resolution;
+                    let before = self.work.doc.job.resolution;
                     egui::ComboBox::from_id_salt("res").selected_text(tr(RESOLUTIONS[before.min(3)].0)).width(150.0).show_ui(ui, |ui| {
                         for (i, r) in RESOLUTIONS.iter().enumerate() {
-                            ui.selectable_value(&mut self.doc.job.resolution, i, tr(r.0));
+                            ui.selectable_value(&mut self.work.doc.job.resolution, i, tr(r.0));
                         }
                     });
-                    if self.doc.job.resolution != before {
-                        self.model_dirty = true;
+                    if self.work.doc.job.resolution != before {
+                        self.work.model_dirty = true;
                     }
                 });
-                ui.label(RichText::new(tr(RESOLUTIONS[self.doc.job.resolution.min(3)].1)).size(11.0).color(MUTED()));
+                ui.label(RichText::new(tr(RESOLUTIONS[self.work.doc.job.resolution.min(3)].1)).size(11.0).color(MUTED()));
                 ui.horizontal(|ui| {
                     ui.label(tr("Looks like"));
                     self.look_choice(ui, false);
@@ -202,21 +202,21 @@ impl App {
     }
 
     pub(super) fn confirm_job(&mut self) {
-        let j = &mut self.doc.job;
+        let j = &mut self.work.doc.job;
         j.width = j.width.max(0.01);
         j.height = j.height.max(0.01);
         j.thickness = j.thickness.max(0.001);
         // A new job's material is kept for the next new job (its 3D detail only below the
         // highest).
         if matches!(self.left, LeftForm::Job { first: true, .. }) {
-            remember_new_job(&self.doc.job);
+            remember_new_job(&self.work.doc.job);
         }
         // Editing an existing job is one step of undo, and what it affects gets pointed out.
         if let LeftForm::Job { backup: Some(before), .. } = &self.left {
-            let (old, new) = (&before.job, &self.doc.job);
+            let (old, new) = (&before.job, &self.work.doc.job);
             if serde_json::to_string(old).ok() != serde_json::to_string(new).ok() {
                 let (w, h) = (new.width, new.height);
-                let outside = crate::geom::bbox(self.doc.vectors.iter().flat_map(|v| v.paths.iter())).is_some_and(|(lo, hi)| {
+                let outside = crate::geom::bbox(self.work.doc.vectors.iter().flat_map(|v| v.paths.iter())).is_some_and(|(lo, hi)| {
                     lo[0] < -1e-6 || lo[1] < -1e-6 || hi[0] > w + crate::geom::NEAR || hi[1] > h + crate::geom::NEAR
                 });
 
@@ -227,15 +227,15 @@ impl App {
                     unreachable!()
                 };
                 self.material_accepted(&before);
-                self.undo.keep(&mut before);
-                self.redo.clear();
-                self.dirty = true;
+                self.work.undo.keep(&mut before);
+                self.work.redo.clear();
+                self.work.dirty = true;
             }
         }
         self.left = LeftForm::None;
         self.view2d.auto_fit = true;
         self.view2d.rect = Rect::NOTHING;
-        self.model_dirty = true;
+        self.work.model_dirty = true;
         self.carve.sim = None;
         self.bump_surface();
     }
@@ -243,10 +243,10 @@ impl App {
     fn cancel_job(&mut self) {
         match std::mem::replace(&mut self.left, LeftForm::None) {
             LeftForm::Job { backup: Some(doc), .. } => {
-                self.doc = *doc;
+                self.work.doc = *doc;
                 self.view2d.auto_fit = true;
                 self.view2d.rect = Rect::NOTHING;
-                self.model_dirty = true;
+                self.work.model_dirty = true;
                 self.carve.sim = None;
             }
             LeftForm::Job { first: true, .. } => self.screen = Screen::Start,

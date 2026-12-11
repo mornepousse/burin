@@ -16,7 +16,7 @@ fn near(p: P, x: f64, y: f64) {
 }
 
 fn square(a: &mut App, c: P) -> u64 {
-    a.doc.add_vector(vec![Path::closed(rect(c, 2.0, 2.0, 0.0))], Prim::Free)
+    a.work.doc.add_vector(vec![Path::closed(rect(c, 2.0, 2.0, 0.0))], Prim::Free)
 }
 
 #[test]
@@ -34,7 +34,7 @@ fn corners_and_midpoints_of_a_shape_catch_the_pointer() {
 #[test]
 fn circles_catch_on_their_centre_and_quarters_not_their_many_small_sides() {
     let mut a = app();
-    a.doc.add_vector(vec![Path::closed(geom::circle([3.3, 3.3], 1.0))], Prim::Free);
+    a.work.doc.add_vector(vec![Path::closed(geom::circle([3.3, 3.3], 1.0))], Prim::Free);
     let c = a.smart_snap([3.32, 3.28]).unwrap();
     assert_eq!(c.kind, SnapKind::Center);
     near(c.at, 3.3, 3.3);
@@ -49,8 +49,8 @@ fn circles_catch_on_their_centre_and_quarters_not_their_many_small_sides() {
 #[test]
 fn where_two_shapes_cross_is_caught() {
     let mut a = app();
-    a.doc.add_vector(vec![Path::open(vec![[1.3, 3.3], [7.7, 3.3]])], Prim::Free);
-    a.doc.add_vector(vec![Path::open(vec![[3.7, 1.3], [3.7, 7.7]])], Prim::Free);
+    a.work.doc.add_vector(vec![Path::open(vec![[1.3, 3.3], [7.7, 3.3]])], Prim::Free);
+    a.work.doc.add_vector(vec![Path::open(vec![[3.7, 1.3], [3.7, 7.7]])], Prim::Free);
     let hit = a.smart_snap([3.75, 3.35]).unwrap();
     assert_eq!(hit.kind, SnapKind::Crossing);
     near(hit.at, 3.7, 3.3);
@@ -59,7 +59,7 @@ fn where_two_shapes_cross_is_caught() {
 #[test]
 fn points_beat_midpoints_and_midpoints_beat_the_edge() {
     let mut a = app();
-    a.doc.add_vector(vec![Path::open(vec![[1.3, 3.3], [1.5, 3.3], [7.7, 3.3]])], Prim::Free);
+    a.work.doc.add_vector(vec![Path::open(vec![[1.3, 3.3], [1.5, 3.3], [7.7, 3.3]])], Prim::Free);
     // Close to the line's middle section: its midpoint, not the edge.
     assert_eq!(a.smart_snap([4.61, 3.31]).unwrap().kind, SnapKind::Middle);
     assert_eq!(a.smart_snap([6.0, 3.32]).unwrap().kind, SnapKind::Edge);
@@ -109,7 +109,7 @@ fn hidden_layers_and_the_switch_turn_it_off() {
     a.view2d.snap_shapes = false;
     assert!(a.smart_snap([2.33, 2.33]).is_none());
     a.view2d.snap_shapes = true;
-    a.doc.layers[0].visible = false;
+    a.work.doc.layers[0].visible = false;
     assert_ne!(a.smart_snap([2.33, 2.33]).map(|h| h.at), Some([2.3, 2.3]));
 }
 
@@ -127,11 +127,11 @@ fn a_shape_being_moved_does_not_catch_on_itself() {
 #[test]
 fn guides_catch_alone_and_where_they_cross() {
     let mut a = app();
-    a.doc.guides.push(Guide::straight(true, 2.3));
+    a.work.doc.guides.push(Guide::straight(true, 2.3));
     let one = a.smart_snap([2.33, 7.77]).unwrap();
     assert_eq!(one.kind, SnapKind::Guide);
     near(one.at, 2.3, 7.77);
-    a.doc.guides.push(Guide::straight(false, 7.7));
+    a.work.doc.guides.push(Guide::straight(false, 7.7));
     let both = a.smart_snap([2.33, 7.73]).unwrap();
     assert_eq!(both.kind, SnapKind::Guide);
     near(both.at, 2.3, 7.7);
@@ -147,7 +147,7 @@ fn the_grid_only_decides_what_nothing_else_has() {
     let mut a = app();
     a.view2d.snap = true;
     let step = a.grid_steps().0;
-    a.doc.guides.push(Guide::straight(true, 2.3));
+    a.work.doc.guides.push(Guide::straight(true, 2.3));
     let p = a.snapped([2.33, 7.77]);
     assert!((p[0] - 2.3).abs() < 1e-9, "the guide decides X: {p:?}");
     assert!(((p[1] / step).round() * step - p[1]).abs() < 1e-9, "the grid decides Y: {p:?}");
@@ -158,9 +158,9 @@ fn the_grid_only_decides_what_nothing_else_has() {
 #[test]
 fn guides_follow_a_change_of_units_and_saving() {
     let mut a = app();
-    a.doc.guides.push(Guide::straight(false, 2.0));
-    let back: Doc = serde_json::from_str(&serde_json::to_string(&a.doc).unwrap()).unwrap();
-    assert_eq!(back.guides, a.doc.guides);
-    a.doc.set_units(Units::Mm);
-    assert!((a.doc.guides[0].at - 50.8).abs() < 1e-9);
+    a.work.doc.guides.push(Guide::straight(false, 2.0));
+    let back: Doc = serde_json::from_str(&serde_json::to_string(&a.work.doc).unwrap()).unwrap();
+    assert_eq!(back.guides, a.work.doc.guides);
+    a.work.doc.set_units(Units::Mm);
+    assert!((a.work.doc.guides[0].at - 50.8).abs() < 1e-9);
 }

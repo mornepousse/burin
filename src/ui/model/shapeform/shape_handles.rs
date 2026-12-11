@@ -46,13 +46,13 @@ struct Spot {
 impl App {
     /// Where the chosen shape's handles are, in the 3D view.
     fn shape_knobs(&self, proj: &Projection) -> Vec<Spot> {
-        let Some(c) = self.selected_comp.and_then(|i| self.doc.components.get(i)) else { return Vec::new() };
+        let Some(c) = self.selected_comp.and_then(|i| self.work.doc.components.get(i)) else { return Vec::new() };
         if self.left_tab != LeftTab::Modeling
             || self.sculpt.is_some()
             || self.replace_below.is_some()
             || self.carve.sim.is_some()
             || c.whole
-            || !self.doc.model().has(c)
+            || !self.work.doc.model().has(c)
         {
             return Vec::new();
         }
@@ -98,22 +98,22 @@ impl App {
         if response.drag_started_by(egui::PointerButton::Primary) {
             let origin = ui.input(|i| i.pointer.press_origin());
             if let (Some(i), Some((p, spot))) = (self.selected_comp, origin.and_then(|p| Some((p, grabs(p)?)))) {
-                let held = Held { knob: spot.knob, from: p, was: self.doc.components[i].clone() };
+                let held = Held { knob: spot.knob, from: p, was: self.work.doc.components[i].clone() };
                 self.checkpoint();
                 self.shape_handles.held = Some(held);
             }
         }
         let (Some(held), Some(i)) = (self.shape_handles.held.clone(), self.selected_comp) else { return false };
-        if let Some(p) = response.interact_pointer_pos().filter(|_| i < self.doc.components.len()) {
+        if let Some(p) = response.interact_pointer_pos().filter(|_| i < self.work.doc.components.len()) {
             let mut c = held.was.clone();
             self.pull_knob(&mut c, &held, p, proj);
-            self.doc.components[i] = c;
-            self.model_dirty = true;
-            self.dirty = true;
+            self.work.doc.components[i] = c;
+            self.work.model_dirty = true;
+            self.work.dirty = true;
         }
         if !response.dragged() {
             self.shape_handles.held = None;
-            self.model_dirty = true;
+            self.work.model_dirty = true;
         }
         true
     }
@@ -127,7 +127,7 @@ impl App {
         let lifted = ((p - held.from).dot(up) / up.length_sq().max(1e-6)) as f64;
         // To a thousandth of the job: no endless decimals.
         let neat = |v: f64| {
-            let step = 10f64.powf((self.doc.job.thickness.max(0.01) / 500.0).log10().floor());
+            let step = 10f64.powf((self.work.doc.job.thickness.max(0.01) / 500.0).log10().floor());
             (v / step).round() * step
         };
         let mut s = c.shaping.as_deref().cloned().unwrap_or_default();
@@ -203,8 +203,8 @@ impl App {
 
     /// What a handle's value is now, in words.
     fn knob_text(&self, knob: Knob) -> Option<String> {
-        let c = self.doc.components.get(self.selected_comp?)?;
-        let unit = self.doc.job.unit();
+        let c = self.work.doc.components.get(self.selected_comp?)?;
+        let unit = self.work.doc.job.unit();
         let s = c.shaping.as_deref();
         let number = crate::cam::toolpath::trim;
         Some(match knob {

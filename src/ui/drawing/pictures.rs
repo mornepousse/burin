@@ -35,7 +35,7 @@ pub struct Held {
 impl App {
     /// How tall a picture on the drawing is.
     pub(crate) fn picture_tall(&self, i: usize) -> Option<f64> {
-        let b = self.doc.bitmaps.get(i)?;
+        let b = self.work.doc.bitmaps.get(i)?;
         let img = self.pictures.pixels.get(&b.file)?;
         Some(b.width * img.h as f64 / img.w as f64)
     }
@@ -45,14 +45,14 @@ impl App {
         let tracing = matches!(self.left, LeftForm::Trace(_)).then_some(self.pictures.active);
         let free = self.selected.is_empty() && matches!(self.left, LeftForm::None) && self.tool == Tool2::Select;
         let i = tracing.or(self.pictures.chosen.filter(|_| free))?;
-        self.doc.bitmaps.get(i).is_some_and(|b| b.visible && self.shown.pictures && self.view2d.lens.is_none()).then_some(i)
+        self.work.doc.bitmaps.get(i).is_some_and(|b| b.visible && self.shown.pictures && self.view2d.lens.is_none()).then_some(i)
     }
 
     /// The chosen picture's handles on the screen.
     fn picture_handles(&self) -> Vec<(Part, Pos2)> {
         let Some(i) = self.picture_chosen() else { return Vec::new() };
         let Some(tall) = self.picture_tall(i) else { return Vec::new() };
-        let b = &self.doc.bitmaps[i];
+        let b = &self.work.doc.bitmaps[i];
         let corners = b.corners(tall).map(|p| self.to_screen(p));
         let mut out: Vec<(Part, Pos2)> = corners.iter().enumerate().map(|(k, p)| (Part::Corner(k), *p)).collect();
         let (top, low) = (corners[2].lerp(corners[3], 0.5), corners[0].lerp(corners[1], 0.5));
@@ -67,8 +67,8 @@ impl App {
             return None;
         }
         let at = self.to_world(p);
-        (0..self.doc.bitmaps.len()).rev().find(|i| {
-            let b = &self.doc.bitmaps[*i];
+        (0..self.work.doc.bitmaps.len()).rev().find(|i| {
+            let b = &self.work.doc.bitmaps[*i];
             let outline = self.picture_tall(*i).map(|tall| Path::closed(b.corners(tall).to_vec()));
             b.visible && outline.is_some_and(|o| inside_even_odd([&o], at))
         })
@@ -83,7 +83,7 @@ impl App {
         }
         if let (Some(p), Some(part), Some(i)) = (press, press.and_then(near), self.picture_chosen()) {
             if let Some(tall) = self.picture_tall(i) {
-                let held = Held { part, from: self.to_world(p), was: self.doc.bitmaps[i].clone(), tall };
+                let held = Held { part, from: self.to_world(p), was: self.work.doc.bitmaps[i].clone(), tall };
                 self.checkpoint();
                 self.pictures.held = Some(held);
             }
@@ -92,8 +92,8 @@ impl App {
             if let Some(p) = pointer {
                 let (shift, alt) = response.ctx.input(|i| (i.modifiers.shift, i.modifiers.alt));
                 let now = self.to_world(p);
-                self.doc.bitmaps[i] = self.pulled(&held, now, shift, alt);
-                self.dirty = true;
+                self.work.doc.bitmaps[i] = self.pulled(&held, now, shift, alt);
+                self.work.dirty = true;
                 // What was traced from it no longer lies over it.
                 if let LeftForm::Trace(f) = &mut self.left {
                     f.preview = Arc::new(Vec::new());
@@ -139,7 +139,7 @@ impl App {
                 let c = [stays[0] + (middle[0] - stays[0]) * grown, stays[1] + (middle[1] - stays[1]) * grown];
                 b.width *= grown;
                 b.at = [c[0] - b.width / 2.0, c[1] - held.tall * grown / 2.0];
-                self.status = tf!("{} wide", format!("{} {}", crate::cam::toolpath::trim(b.width), self.doc.job.unit()));
+                self.status = tf!("{} wide", format!("{} {}", crate::cam::toolpath::trim(b.width), self.work.doc.job.unit()));
             }
             Part::Turn => {
                 let by = crate::geom::turned_degrees(middle, held.from, now, alt);
@@ -156,10 +156,10 @@ impl App {
     pub(crate) fn delete_picture(&mut self) -> bool {
         let Some(i) = self.picture_chosen().filter(|_| matches!(self.left, LeftForm::None)) else { return false };
         self.checkpoint();
-        self.doc.bitmaps.remove(i);
+        self.work.doc.bitmaps.remove(i);
         self.pictures.chosen = None;
         self.pictures.active = 0;
-        self.dirty = true;
+        self.work.dirty = true;
         true
     }
 

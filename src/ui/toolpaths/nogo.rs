@@ -113,12 +113,12 @@ pub(super) fn cuts_inside(moves: &[Move], zones: &[Path]) -> usize {
 impl App {
     /// The zones' outlines for a tool this wide: grown by its radius and the gap.
     pub(crate) fn zone_loops(&self, tool_dia: f64) -> Vec<Vec<P>> {
-        grown(&self.doc.no_go, tool_dia / 2.0 + self.doc.no_go_gap)
+        grown(&self.work.doc.no_go, tool_dia / 2.0 + self.work.doc.no_go_gap)
     }
 
     /// A toolpath's moves as the machine makes them: fast moves round the no-go zones.
     pub(crate) fn moves_round_zones<'a>(&self, moves: &'a [Move], tool_dia: f64) -> Cow<'a, [Move]> {
-        if self.doc.no_go.is_empty() {
+        if self.work.doc.no_go.is_empty() {
             return Cow::Borrowed(moves);
         }
         Cow::Owned(detour(moves, &self.zone_loops(tool_dia)))
@@ -133,7 +133,7 @@ impl App {
         }
         self.checkpoint();
         self.status = tn!(paths.len(), "{} no-go zone.", "{} no-go zones.", paths.len());
-        self.doc.no_go = paths;
+        self.work.doc.no_go = paths;
     }
 
     pub(crate) fn no_go_window(&mut self, ctx: &egui::Context) {
@@ -141,23 +141,23 @@ impl App {
             return;
         }
         let mut open = true;
-        let unit = self.doc.job.unit();
+        let unit = self.work.doc.job.unit();
         dialog::tool_window_at(tr("No-go zones"), "no-go-zones", &mut open, egui::Align2::RIGHT_TOP, self.beside_card(ctx)).default_width(300.0).show(ctx, |ui| {
             ui.spacing_mut().item_spacing.y = 5.0;
             ui.label(RichText::new(tr("Places on the table the machine must keep away from on its fast moves: clamps, fixtures, a jig. Fast moves go round them, the tool's radius and the gap clear.")).size(12.0).color(crate::ui::theme::MUTED()));
-            let n = self.doc.no_go.len();
+            let n = self.work.doc.no_go.len();
             ui.label(RichText::new(if n == 0 { tr("No zone yet.").to_string() } else { tn!(n, "{} zone.", "{} zones.", n) }).strong());
             if crate::ui::worded_button(ui, true, crate::ui::icons::Icon::Select, tr("Use the selected closed shapes")).clicked() {
                 self.zones_from_selection();
             }
-            let mut gap = self.doc.no_go_gap;
+            let mut gap = self.work.doc.no_go_gap;
             if crate::ui::labelled(ui, tr("Gap"), 60.0, &mut gap, 60.0, unit) {
                 self.checkpoint();
-                self.doc.no_go_gap = gap.max(0.0);
+                self.work.doc.no_go_gap = gap.max(0.0);
             }
             if n > 0 && crate::ui::worded_button(ui, true, crate::ui::icons::Icon::Trash, tr("Remove the zones")).clicked() {
                 self.checkpoint();
-                self.doc.no_go.clear();
+                self.work.doc.no_go.clear();
             }
             ui.label(RichText::new(tr("Shown in red on the drawing. Cutting inside one is pointed out before saving.")).size(11.5).color(crate::ui::theme::MUTED()));
         });
@@ -167,7 +167,7 @@ impl App {
     /// The zones on the 2D drawing: a red outline and a light fill.
     pub(crate) fn paint_zones(&self, painter: &egui::Painter) {
         let red = egui::Color32::from_rgb(220, 60, 60);
-        for z in &self.doc.no_go {
+        for z in &self.work.doc.no_go {
             let pts: Vec<egui::Pos2> = z.pts.iter().map(|p| self.to_screen(*p)).collect();
             if pts.len() < 3 {
                 continue;

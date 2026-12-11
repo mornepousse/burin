@@ -31,15 +31,16 @@ fn passes_fill_by_the_tools_depth_or_by_number() {
 fn filters_choose_shapes_by_kind_size_and_layer() {
     let mut a = App::default();
     a.new_file();
-    a.doc.layers.push(Layer::named("deux"));
-    let hole = a.doc.add_vector(vec![Path::closed(circle([2.0, 2.0], 0.125))], Prim::Free);
-    let big = a.doc.add_vector(vec![Path::closed(circle([5.0, 5.0], 1.0))], Prim::Free);
-    let plate = a.doc.add_vector(vec![Path::closed(rect([5.0, 5.0], 8.0, 8.0, 0.0))], Prim::Free);
-    a.doc.active_layer = 1;
-    let line = a.doc.add_vector(vec![Path::open(vec![[0.0, 0.0], [1.0, 1.0]])], Prim::Free);
-    a.doc.active_layer = 0;
+    a.work.doc.layers.push(Layer::named("deux"));
+    let hole = a.work.doc.add_vector(vec![Path::closed(circle([2.0, 2.0], 0.125))], Prim::Free);
+    let big = a.work.doc.add_vector(vec![Path::closed(circle([5.0, 5.0], 1.0))], Prim::Free);
+    let plate = a.work.doc.add_vector(vec![Path::closed(rect([5.0, 5.0], 8.0, 8.0, 0.0))], Prim::Free);
+    a.work.doc.active_layer = 1;
+    let line = a.work.doc.add_vector(vec![Path::open(vec![[0.0, 0.0], [1.0, 1.0]])], Prim::Free);
+    a.work.doc.active_layer = 0;
     let base = VectorFilter { closed: false, open: false, ..VectorFilter::default() };
-    let check = |a: &App, f: &VectorFilter, want: &[u64]| assert_eq!(a.doc.vectors.filter_ids(f, 0.25, a.doc.sight()), want, "{f:?}");
+    let check =
+        |a: &App, f: &VectorFilter, want: &[u64]| assert_eq!(a.work.doc.vectors.filter_ids(f, 0.25, a.work.doc.sight()), want, "{f:?}");
     check(&a, &base, &[]);
     check(&a, &VectorFilter { open: true, ..base.clone() }, &[line]);
     check(&a, &VectorFilter { closed: true, ..base.clone() }, &[hole, big, plate]);
@@ -51,8 +52,8 @@ fn filters_choose_shapes_by_kind_size_and_layer() {
     let on_second = VectorFilter { open: true, closed: true, visible_layers: false, layers: vec![1], ..base.clone() };
     check(&a, &on_second, &[line]);
     // Hidden layers are left out of "all visible", construction lines always.
-    a.doc.layers[1].visible = false;
+    a.work.doc.layers[1].visible = false;
     check(&a, &VectorFilter { open: true, closed: true, ..base.clone() }, &[hole, big, plate]);
-    a.doc.vectors.iter_mut().find(|v| v.id == big).unwrap().construction = true;
+    a.work.doc.vectors.iter_mut().find(|v| v.id == big).unwrap().construction = true;
     check(&a, &VectorFilter { open: true, closed: true, ..base }, &[hole, plate]);
 }

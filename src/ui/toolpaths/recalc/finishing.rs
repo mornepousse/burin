@@ -56,12 +56,12 @@ impl App {
         if warn {
             self.warn_of_failures(failed, &reached, queued, stopped);
         }
-        if !self.doc.toolpaths.is_empty() {
+        if !self.work.doc.toolpaths.is_empty() {
             self.reset_preview();
         }
         // Even those kept as saved: this is the moment the depths get looked at again.
         if warn {
-            let all: Vec<usize> = (0..self.doc.toolpaths.len()).collect();
+            let all: Vec<usize> = (0..self.work.doc.toolpaths.len()).collect();
             self.warn_if_too_deep(&all);
         }
         done
@@ -130,8 +130,8 @@ impl App {
             self.message = Some(note);
         }
         // Asked before calculating when the settings gave the depth; else its moves tell only now.
-        let asked = toolpath::deepest_cut_in(&form, self.doc.job.thickness) > self.doc.job.deepest_allowed() + crate::geom::SAME;
-        let (first, count) = (editing.unwrap_or(self.doc.toolpaths.len()), made.len());
+        let asked = toolpath::deepest_cut_in(&form, self.work.doc.job.thickness) > self.work.doc.job.deepest_allowed() + crate::geom::SAME;
+        let (first, count) = (editing.unwrap_or(self.work.doc.toolpaths.len()), made.len());
         self.keep_calculated(made, editing);
         self.warn_of_codes();
         if !asked {
@@ -146,7 +146,7 @@ impl App {
         for (at, op, result) in results {
             match result {
                 Ok(moves) => {
-                    let Some(tp) = self.doc.toolpaths.get_mut(at) else { continue };
+                    let Some(tp) = self.work.doc.toolpaths.get_mut(at) else { continue };
                     tp.op = op;
                     tp.moves = Arc::new(moves);
                     tp.kept_moves = None;

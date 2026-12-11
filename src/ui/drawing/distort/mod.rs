@@ -19,22 +19,22 @@ pub(crate) const DISTORT_COMPONENT_COMMAND: u32 = 33265;
 impl App {
     /// Which shapes are distorted and which are the curves, in the order they were clicked.
     fn envelope_parts(&self, kind: EnvelopeKind) -> Result<(Vec<u64>, Vec<u64>), String> {
-        let order: Vec<u64> = self.selected.iter().copied().filter(|id| self.doc.vectors.iter().any(|v| v.id == *id)).collect();
+        let order: Vec<u64> = self.selected.iter().copied().filter(|id| self.work.doc.vectors.iter().any(|v| v.id == *id)).collect();
         let curves_wanted = match kind {
             EnvelopeKind::BoundingBox => 0,
             EnvelopeKind::OneCurve => 1,
             EnvelopeKind::TwoCurves => 2,
         };
         // A selected component with only the curves chosen: the component is what bends.
-        let component = self.selected_comp.filter(|i| *i < self.doc.components.len());
+        let component = self.selected_comp.filter(|i| *i < self.work.doc.components.len());
         if order.len() == curves_wanted && component.is_some() {
             for id in &order {
-                let Some(v) = self.doc.vectors.iter().find(|v| v.id == *id) else { continue };
+                let Some(v) = self.work.doc.vectors.iter().find(|v| v.id == *id) else { continue };
                 if v.paths.len() != 1 || v.paths[0].closed || v.paths[0].pts.len() < 2 {
                     return Err(crate::i18n::tr("The last selected shapes must be open lines.").to_string());
                 }
             }
-            if component.is_some_and(|i| !self.doc.components[i].visible) {
+            if component.is_some_and(|i| !self.work.doc.components[i].visible) {
                 return Err(crate::i18n::tr(
                     "The selected component is not visible. To work with a selected component it must be visible.",
                 )
@@ -51,7 +51,7 @@ impl App {
         }
         let (objects, curves) = order.split_at(order.len() - curves_wanted);
         for id in curves {
-            let Some(v) = self.doc.vectors.iter().find(|v| v.id == *id) else { continue };
+            let Some(v) = self.work.doc.vectors.iter().find(|v| v.id == *id) else { continue };
             if v.paths.len() != 1 || v.paths[0].closed || v.paths[0].pts.len() < 2 {
                 return Err(crate::i18n::tr("The last selected shapes must be open lines.").to_string());
             }
@@ -76,12 +76,13 @@ impl App {
         let component = if objects.is_empty() { self.selected_comp.map(|i| (i, self.component_grid(i))) } else { None };
         let bounds = match &component {
             Some((_, g)) => raised_bounds(g),
-            None => geom::bbox(self.doc.vectors.iter().filter(|v| objects.contains(&v.id)).flat_map(|v| v.paths.iter())),
+            None => geom::bbox(self.work.doc.vectors.iter().filter(|v| objects.contains(&v.id)).flat_map(|v| v.paths.iter())),
         };
         let Some((lo, hi)) = bounds else { return false };
         let curve_routes = self.envelope_curves(&curves, lo, hi);
         let step = (hi[0] - lo[0]).max(hi[1] - lo[1]).max(geom::NEAR) / 48.0;
         let orig: Vec<(u64, Vec<Path>)> = self
+            .work
             .doc
             .vectors
             .iter()
@@ -108,8 +109,9 @@ impl App {
     /// top as far above it as the box from `lo` to `hi` is tall; of two, the lower is the bottom.
     fn envelope_curves(&self, curves: &[u64], lo: P, hi: P) -> Option<(Vec<P>, Vec<P>)> {
         // Both curves were checked to be one open line each when the selection was sorted out.
-        let route =
-            |app: &App, id: u64| app.doc.vectors.iter().find(|v| v.id == id).and_then(|v| v.paths.first()).map_or_else(Vec::new, route_of);
+        let route = |app: &App, id: u64| {
+            app.work.doc.vectors.iter().find(|v| v.id == id).and_then(|v| v.paths.first()).map_or_else(Vec::new, route_of)
+        };
         match curves {
             [c] => {
                 let bottom = route(self, *c);
@@ -140,13 +142,13 @@ impl App {
         let Some(env) = self.envelope.clone() else { return };
         if let Some((i, before)) = &env.component {
             let warped = env.warp(before);
-            if *i < self.doc.components.len() && crate::ui::model::modeltools::surface_from(&warped).is_some() {
+            if *i < self.work.doc.components.len() && crate::ui::model::modeltools::surface_from(&warped).is_some() {
                 self.replace_heights(*i, &warped);
                 self.selected_comp = Some(*i);
             }
         }
         for (id, paths) in &env.orig {
-            if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == *id) {
+            if let Some(v) = self.work.doc.vectors.iter_mut().find(|v| v.id == *id) {
                 v.paths = paths.iter().map(|p| Path { pts: p.pts.iter().map(|q| env.map(*q)).collect(), closed: p.closed }).collect();
                 v.prim = Prim::Free;
             }

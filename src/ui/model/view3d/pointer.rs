@@ -12,11 +12,12 @@ impl App {
         let sculpting = self.sculpt.as_ref().is_some_and(|s| s.tool != crate::ui::model::sculpt::SculptTool::Twiddle) && !alt;
         if sculpting {
             self.sculpt_with_pointer(ui, response, rect);
-        } else if self.drag_plane(ui, response, &Projection::new(self.cam, rect, self.doc.job.width, self.doc.job.height)) {
+        } else if self.drag_plane(ui, response, &Projection::new(self.cam, rect, self.work.doc.job.width, self.work.doc.job.height)) {
             // The drag is the cutting plane's.
-        } else if self.drag_shape_handles(ui, response, &Projection::new(self.cam, rect, self.doc.job.width, self.doc.job.height)) {
+        } else if self.drag_shape_handles(ui, response, &Projection::new(self.cam, rect, self.work.doc.job.width, self.work.doc.job.height))
+        {
             // The drag is a shape's.
-        } else if self.draw_in_3d(ui, response, rect, Projection::new(self.cam, rect, self.doc.job.width, self.doc.job.height)) {
+        } else if self.draw_in_3d(ui, response, rect, Projection::new(self.cam, rect, self.work.doc.job.width, self.work.doc.job.height)) {
             // The drag is the drawing's.
         } else if response.dragged_by(egui::PointerButton::Primary) {
             self.turn_view(response.drag_delta());
@@ -38,7 +39,7 @@ impl App {
     /// While sculpting: the left button sculpts, a ring shows the brush, and the wheel changes its
     /// size or its strength.
     fn sculpt_with_pointer(&mut self, ui: &mut egui::Ui, response: &egui::Response, rect: Rect) {
-        let proj = Projection::new(self.cam, rect, self.doc.job.width, self.doc.job.height);
+        let proj = Projection::new(self.cam, rect, self.work.doc.job.width, self.work.doc.job.height);
         if response.dragged_by(egui::PointerButton::Primary) || response.drag_started_by(egui::PointerButton::Primary) || response.clicked()
         {
             if let Some(p) = response.interact_pointer_pos() {

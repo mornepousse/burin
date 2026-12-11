@@ -7,21 +7,21 @@ fn smart_dimension_with_clicks_then_type_a_value() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    let id = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[2.0, 5.0], [6.0, 5.0]])], Prim::Free);
+    let id = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[2.0, 5.0], [6.0, 5.0]])], Prim::Free);
     h.run();
     click(&mut h, "Smart dimension");
     let (on, off) = (h.state().to_screen([4.0, 5.0]), h.state().to_screen([4.0, 8.0]));
     click_at(&mut h, on);
     assert_eq!(h.state().rules.picks.len(), 1);
     click_at(&mut h, off);
-    assert_eq!(h.state().doc.constraints.len(), 1);
+    assert_eq!(h.state().work.doc.constraints.len(), 1);
     assert!(h.state().dim.edit.is_some());
     h.state_mut().dim.text = "7".into();
     h.run();
     click(&mut h, "Set Value");
     assert!(h.state().dim.edit.is_none());
     h.run();
-    let v = h.state().doc.vectors.iter().find(|v| v.id == id).unwrap();
+    let v = h.state().work.doc.vectors.iter().find(|v| v.id == id).unwrap();
     let (a, b) = (v.paths[0].pts[0], v.paths[0].pts[1]);
     assert!(((b[0] - a[0]).hypot(b[1] - a[1]) - 7.0).abs() < 1e-3);
 }
@@ -31,15 +31,15 @@ fn double_clicking_a_dimension_reopens_its_value_and_dragging_moves_its_label() 
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    let id = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[2.0, 5.0], [6.0, 5.0]])], Prim::Free);
+    let id = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[2.0, 5.0], [6.0, 5.0]])], Prim::Free);
     assert!(h.state_mut().make_dimension(&[Elem::Seg { v: id, path: 0, seg: 0 }], DimMode::Smart));
     h.state_mut().dim.edit = None;
     h.run();
-    let label = h.state().dim_parts(&h.state().doc.constraints[0]).unwrap().label;
+    let label = h.state().dim_parts(&h.state().work.doc.constraints[0]).unwrap().label;
     h.hover_at(label);
     h.run();
     drag(&mut h, label, label + vec2(0.0, -40.0));
-    let moved = h.state().dim_parts(&h.state().doc.constraints[0]).unwrap().label;
+    let moved = h.state().dim_parts(&h.state().work.doc.constraints[0]).unwrap().label;
     assert!((moved.y - (label.y - 40.0)).abs() < 2.0, "{label:?} -> {moved:?}");
     h.state_mut().open_dimension(0);
     assert_eq!(h.state().dim.edit, Some(0));
@@ -51,7 +51,7 @@ fn the_value_box_explains_a_refused_value_and_stays_open() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    let l = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[2.0, 5.0], [6.0, 5.0]])], Prim::Free);
+    let l = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[2.0, 5.0], [6.0, 5.0]])], Prim::Free);
     let s = h.state_mut();
     assert!(s.add_constraint(Kind::Fixed, vec![Elem::Node { v: l, path: 0, node: 0 }]));
     assert!(s.make_dimension(&[Elem::Seg { v: l, path: 0, seg: 0 }], DimMode::Smart));
@@ -83,14 +83,14 @@ fn a_dimension_keeps_a_rectangle_square_even_when_it_forgot_it_was_one() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    let id = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 4.0, 2.0, 0.0))], Prim::Free);
+    let id = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 4.0, 2.0, 0.0))], Prim::Free);
     assert!(h.state_mut().make_dimension(&[Elem::Seg { v: id, path: 0, seg: 0 }], DimMode::Smart));
     h.state_mut().dim.edit = None;
-    let last = h.state().doc.constraints.len() - 1;
+    let last = h.state().work.doc.constraints.len() - 1;
     assert!(h.state_mut().set_dimension(last, 6.0));
     h.run();
     assert!(is_square(h.state(), id));
-    let (lo, hi) = crate::geom::bbox(&h.state().doc.vectors[0].paths).unwrap();
+    let (lo, hi) = crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap();
     assert!((hi[0] - lo[0] - 6.0).abs() < 1e-3, "{lo:?} {hi:?}");
 }
 
@@ -103,7 +103,7 @@ fn the_measure_tool_measures_two_points_and_a_shape() {
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
     h.state_mut().view2d.snap = false;
-    let id = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 4.0, 2.0, 0.0))], Prim::Free);
+    let id = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 4.0, 2.0, 0.0))], Prim::Free);
     h.state_mut().tool = crate::ui::app::Tool2::Measure;
     h.run();
     let (a, b) = (h.state().to_screen([1.0, 1.0]), h.state().to_screen([4.0, 5.0]));
@@ -131,7 +131,7 @@ fn the_measure_tool_shows_where_its_point_catches() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 4.0, 2.0, 0.0))], Prim::Free);
+    h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 4.0, 2.0, 0.0))], Prim::Free);
     h.state_mut().tool = crate::ui::app::Tool2::Measure;
     h.run();
     // Two pixels off the corner at (3, 4).
@@ -207,20 +207,20 @@ fn right_click_leaves_a_shape_form_and_dimensions_name_their_variable() {
     assert!(matches!(h.state().left, LeftForm::None), "the form is closed");
     // A dimension typed as {len}*2 says so on the drawing.
     h.state_mut().set_variables(vec![crate::formula::Variable { name: "len".into(), value: 3.0 }]).unwrap();
-    let line = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[2.0, 8.0], [6.0, 8.0]])], Prim::Free);
+    let line = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[2.0, 8.0], [6.0, 8.0]])], Prim::Free);
     assert!(h.state_mut().make_dimension(&[Elem::Seg { v: line, path: 0, seg: 0 }], DimMode::Smart));
     h.run();
     h.state_mut().dim.text = "{len}*2".into();
     h.run();
     click(&mut h, "Set Value");
-    let c = h.state().doc.constraints[0].clone();
+    let c = h.state().work.doc.constraints[0].clone();
     assert_eq!(h.state().dim_parts(&c).unwrap().text, "6.0 (len*2)");
     // A plain number shows alone.
     h.state_mut().open_dimension(0);
     h.state_mut().dim.text = "5".into();
     h.run();
     click(&mut h, "Set Value");
-    let c = h.state().doc.constraints[0].clone();
+    let c = h.state().work.doc.constraints[0].clone();
     assert_eq!(h.state().dim_parts(&c).unwrap().text, "5.0");
 }
 
@@ -232,30 +232,30 @@ fn dimension_box_rules_and_sheet_lines() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    let line = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[2.0, 8.0], [6.0, 8.0]])], Prim::Free);
+    let line = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[2.0, 8.0], [6.0, 8.0]])], Prim::Free);
     // Escape takes away a dimension just made.
     assert!(h.state_mut().make_dimension(&[Elem::Seg { v: line, path: 0, seg: 0 }], DimMode::Smart));
     h.run();
     h.run();
     h.key_press(egui::Key::Escape);
     h.run();
-    assert!(h.state().doc.constraints.is_empty() && h.state().dim.edit.is_none());
+    assert!(h.state().work.doc.constraints.is_empty() && h.state().dim.edit.is_none());
     // A click on the drawing away from the box does too.
     assert!(h.state_mut().make_dimension(&[Elem::Seg { v: line, path: 0, seg: 0 }], DimMode::Smart));
     h.run();
     h.run();
     let away = h.state().view_rect.left_bottom() + vec2(30.0, -30.0);
     click_at(&mut h, away);
-    assert!(h.state().doc.constraints.is_empty() && h.state().dim.edit.is_none(), "{:?}", h.state().doc.constraints.len());
+    assert!(h.state().work.doc.constraints.is_empty() && h.state().dim.edit.is_none(), "{:?}", h.state().work.doc.constraints.len());
     // A variable named in the box that doesn't exist is made, keeping the length (4) as it is.
     assert!(h.state_mut().make_dimension(&[Elem::Seg { v: line, path: 0, seg: 0 }], DimMode::Smart));
     h.run();
     h.state_mut().dim.text = "{side}*2".into();
     h.run();
     click(&mut h, "Set Value");
-    let side = h.state().doc.variables.iter().find(|v| v.name == "side").map(|v| v.value);
+    let side = h.state().work.doc.variables.iter().find(|v| v.name == "side").map(|v| v.value);
     assert_eq!(side, Some(2.0));
-    assert!((h.state().doc.constraints[0].value - 4.0).abs() < 1e-9);
+    assert!((h.state().work.doc.constraints[0].value - 4.0).abs() < 1e-9);
     // The angle rule, from the menu.
     h.state_mut().left_tab = crate::ui::app::LeftTab::Drawing;
     h.run();
@@ -265,11 +265,11 @@ fn dimension_box_rules_and_sheet_lines() {
     h.key_press(egui::Key::Escape);
     h.run();
     // Two lines made parallel: the first picked turns, the last stays as it was.
-    let a = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[1.0, 1.0], [5.0, 2.0]])], Prim::Free);
-    let b = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[1.0, 4.0], [5.0, 4.0]])], Prim::Free);
+    let a = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[1.0, 1.0], [5.0, 2.0]])], Prim::Free);
+    let b = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[1.0, 4.0], [5.0, 4.0]])], Prim::Free);
     let seg = |v| Elem::Seg { v, path: 0, seg: 0 };
     assert!(h.state_mut().add_constraint(Kind::Parallel, vec![seg(a), seg(b)]));
-    let pts = |h: &Harness<'static, App>, id| h.state().doc.vectors.iter().find(|v| v.id == id).unwrap().paths[0].pts.clone();
+    let pts = |h: &Harness<'static, App>, id| h.state().work.doc.vectors.iter().find(|v| v.id == id).unwrap().paths[0].pts.clone();
     assert_eq!(pts(&h, b), [[1.0, 4.0], [5.0, 4.0]], "the last picked stays put");
     let pa = pts(&h, a);
     assert!((pa[0][1] - pa[1][1]).abs() < 1e-6, "the first turned level: {pa:?}");
@@ -285,7 +285,7 @@ fn dimension_box_rules_and_sheet_lines() {
     let lines: Vec<egui::Rect> = h.get_all_by_label("Sheet 1").map(|n| n.rect()).collect();
     let in_list = lines.into_iter().find(|r| r.left() < 400.0).expect("the first sheet's line in the list");
     click_at(&mut h, in_list.center());
-    assert_eq!(h.state().doc.active_sheet, 0);
+    assert_eq!(h.state().work.doc.active_sheet, 0);
 }
 
 /// The person's report: the arc of an angle dimension was drawn outside the corner. It sits between
@@ -296,14 +296,14 @@ fn an_angle_arc_sits_between_its_lines() {
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
     // A corner at (100, 100): one line going right from it, the other coming up to it from below.
-    let right = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[100.0, 100.0], [200.0, 100.0]])], Prim::Free);
-    let down = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[100.0, 0.0], [100.0, 100.0]])], Prim::Free);
+    let right = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[100.0, 100.0], [200.0, 100.0]])], Prim::Free);
+    let down = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[100.0, 0.0], [100.0, 100.0]])], Prim::Free);
     for (a, b) in [(right, down), (down, right)] {
-        h.state_mut().doc.constraints.clear();
+        h.state_mut().work.doc.constraints.clear();
         assert!(h.state_mut().add_constraint(Kind::Angle, vec![Elem::Seg { v: a, path: 0, seg: 0 }, Elem::Seg { v: b, path: 0, seg: 0 }]));
         h.run();
-        let c = h.state().doc.constraints[0].clone();
-        assert!((c.shown_value(&h.state().doc) - 90.0).abs() < 1e-6, "{}", c.value);
+        let c = h.state().work.doc.constraints[0].clone();
+        assert!((c.shown_value(&h.state().work.doc) - 90.0).abs() < 1e-6, "{}", c.value);
         let parts = h.state().dim_parts(&c).unwrap();
         let corner = h.state().to_screen([100.0, 100.0]);
         // Every point of the arc to the right of the corner and below it on the screen.
@@ -323,25 +323,25 @@ fn an_angle_shows_and_takes_the_angle_seen() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    let a = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[100.0, 50.0], [130.0, 100.0]])], Prim::Free);
-    let b = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[100.0, 50.0], [140.0, 55.0]])], Prim::Free);
+    let a = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[100.0, 50.0], [130.0, 100.0]])], Prim::Free);
+    let b = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[100.0, 50.0], [140.0, 55.0]])], Prim::Free);
     let seg = |v| Elem::Seg { v, path: 0, seg: 0 };
     assert!(h.state_mut().add_constraint(Kind::Angle, vec![seg(a), seg(b)]));
     h.run();
     let seen = |h: &Harness<'static, App>| {
-        let c = h.state().doc.constraints[0].clone();
-        c.shown_value(&h.state().doc)
+        let c = h.state().work.doc.constraints[0].clone();
+        c.shown_value(&h.state().work.doc)
     };
     let angle = |p: [f64; 2], q: [f64; 2]| (q[1] - p[1]).atan2(q[0] - p[0]);
     let between = (angle([100.0, 50.0], [130.0, 100.0]) - angle([100.0, 50.0], [140.0, 55.0])).to_degrees();
     assert!((seen(&h) - between).abs() < 1e-6, "{} vs {between}", seen(&h));
-    let c = h.state().doc.constraints[0].clone();
+    let c = h.state().work.doc.constraints[0].clone();
     assert!(h.state().dim_parts(&c).unwrap().text.starts_with(&format!("{:.2}", between)));
     // Typed 30 as seen: the lines end up 30° apart at their corner.
     assert!(h.state_mut().set_dimension(0, 30.0));
     h.run();
     h.run();
-    let pts = |id| h.state().doc.vectors.iter().find(|v| v.id == id).unwrap().paths[0].pts.clone();
+    let pts = |id| h.state().work.doc.vectors.iter().find(|v| v.id == id).unwrap().paths[0].pts.clone();
     let (pa, pb) = (pts(a), pts(b));
     let now = (angle(pa[0], pa[1]) - angle(pb[0], pb[1])).to_degrees().abs();
     assert!((now - 30.0).abs() < 1e-3, "{now}");
@@ -351,11 +351,11 @@ fn an_angle_shows_and_takes_the_angle_seen() {
 #[test]
 fn a_dimensions_handles_move_its_ends_its_line_and_its_text() {
     let (mut h, _) = job_with_shape(Prim::Rect { c: [5.0, 4.0], w: 6.0, h: 4.0, corner: 0.0 });
-    let f = crate::ui::app::XformForm::new(crate::ui::app::Xform::Dimension, &h.state().doc.job);
+    let f = crate::ui::app::XformForm::new(crate::ui::app::Xform::Dimension, &h.state().work.doc.job);
     h.state_mut().add_dimension([2.0, 6.0], [8.0, 6.0], crate::ui::drawing::types::DimKind::Length, &f);
     h.run();
     let grip = |h: &Harness<'static, App>, g: Grip| h.state().dimension_handles().into_iter().find(|(k, _)| *k == g).unwrap().1;
-    let line = |h: &Harness<'static, App>| h.state().doc.vectors[1].paths[2].pts.clone();
+    let line = |h: &Harness<'static, App>| h.state().work.doc.vectors[1].paths[2].pts.clone();
     let scale = h.state().view2d.scale;
     // Its line, further out.
     let before = line(&h);

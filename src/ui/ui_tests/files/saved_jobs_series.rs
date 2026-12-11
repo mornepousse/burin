@@ -69,20 +69,20 @@ fn series_against_saved_projects() {
         println!(
             "## {} — job {}x{}x{} shapes {}",
             file.file_name().unwrap().to_string_lossy(),
-            app.doc.job.width,
-            app.doc.job.height,
-            app.doc.job.thickness,
-            app.doc.vectors.len()
+            app.work.doc.job.width,
+            app.work.doc.job.height,
+            app.work.doc.job.thickness,
+            app.work.doc.vectors.len()
         );
-        for t in &app.doc.toolpaths {
+        for t in &app.work.doc.toolpaths {
             let o = &t.op;
             println!("== {:?} '{}' tool '{}' kind {:?} dia {:.3} angle {:.1} step {:.2} cut {:.3} pass {:.3} side {:?} ramp {} {:?} {:.2} tabs {} n{} len {:.2} thick {:.2} raster {} angle {:.0} profile {:?} climb {} lead {} {:.2} flat {:.2} clear {:?} sources {}",
                 o.kind, o.name, o.tool.name, o.tool.kind, o.tool.dia, o.tool.angle, o.tool.stepover, o.cut_depth, o.tool.pass_depth, o.side, o.ramp, o.ramp_kind, o.ramp_distance, o.tabs, o.tab_count, o.tab_length, o.tab_thickness, o.raster, o.raster_angle, o.profile_pass, o.climb, o.lead, o.lead_distance, o.flat_depth, o.clearance_tool.as_ref().map(|c| c.dia), o.source.len());
             let Some(saved) = &t.kept_moves else { continue };
             let mine = match toolpath::generate(
                 o,
-                app.doc.machine_on_job(),
-                &toolpath::JobSize::new(app.doc.job.width, app.doc.job.height, app.doc.job.thickness),
+                app.work.doc.machine_on_job(),
+                &toolpath::JobSize::new(app.work.doc.job.width, app.work.doc.job.height, app.work.doc.job.thickness),
                 None,
             ) {
                 Ok(m) => m,
@@ -94,7 +94,7 @@ fn series_against_saved_projects() {
                         &o.source[..o.source.len().min(5)]
                     );
                     for id in &o.source {
-                        if let Some(v) = app.doc.vectors.iter().find(|v| v.id == *id) {
+                        if let Some(v) = app.work.doc.vectors.iter().find(|v| v.id == *id) {
                             println!("     source {id}: {} paths box {:?}", v.paths.len(), crate::geom::bbox(&v.paths));
                         }
                     }
@@ -114,7 +114,7 @@ fn series_against_saved_projects() {
                         println!("     trace {:.1},{:.1} {:.1},{:.1} n {}", a[0], a[1], b[0], b[1], t.len());
                     }
                     for id in &o.source {
-                        if let Some(v) = app.doc.vectors.iter().find(|v| v.id == *id) {
+                        if let Some(v) = app.work.doc.vectors.iter().find(|v| v.id == *id) {
                             for p in &v.paths {
                                 let (a, b) = crate::geom::bbox(std::slice::from_ref(p)).unwrap();
                                 println!("     shape {id} {:.1},{:.1} {:.1},{:.1}", a[0], a[1], b[0], b[1]);

@@ -15,9 +15,9 @@ fn lines_tool_builds_a_closed_shape() {
     let start = h.state().to_screen([2.0, 2.0]);
     click_at(&mut h, start);
     let a = h.state();
-    assert_eq!(a.doc.vectors.len(), 1, "clicking the first point closes the shape");
-    assert!(a.doc.vectors[0].paths[0].closed);
-    assert_eq!(a.doc.vectors[0].paths[0].pts.len(), 3);
+    assert_eq!(a.work.doc.vectors.len(), 1, "clicking the first point closes the shape");
+    assert!(a.work.doc.vectors[0].paths[0].closed);
+    assert_eq!(a.work.doc.vectors[0].paths[0].pts.len(), 3);
 }
 
 /// With a point placed, digits typed over the sheet say where the next one goes; Up and Down
@@ -56,7 +56,7 @@ fn a_lines_next_point_is_typed_at_the_pointer() {
     h.key_press(egui::Key::ArrowDown);
     h.run();
     type_in(&mut h, "1,1");
-    let zero = h.state().doc.job.origin();
+    let zero = h.state().work.doc.job.origin();
     assert!(close(*h.state().line_points().unwrap().last().unwrap(), [zero[0] + 1.0, zero[1] + 1.0]));
     h.key_press(egui::Key::Backspace);
     h.run();
@@ -68,8 +68,8 @@ fn a_lines_next_point_is_typed_at_the_pointer() {
     // With nothing typed, Enter ends the line as before.
     h.key_press(egui::Key::Enter);
     h.run();
-    assert_eq!(h.state().doc.vectors.len(), 1);
-    assert_eq!(h.state().doc.vectors[0].paths[0].pts.len(), 4);
+    assert_eq!(h.state().work.doc.vectors.len(), 1);
+    assert_eq!(h.state().work.doc.vectors[0].paths[0].pts.len(), 4);
     assert!(h.state().typed.is_empty());
 }
 
@@ -89,7 +89,7 @@ fn pulling_a_point_bends_the_line() {
     assert_eq!(h.state().line_points().unwrap().len(), 3);
     h.key_press(egui::Key::Enter);
     h.run();
-    let Prim::Bezier { anchors, closed } = &h.state().doc.vectors[0].prim else { panic!("a curve") };
+    let Prim::Bezier { anchors, closed } = &h.state().work.doc.vectors[0].prim else { panic!("a curve") };
     assert!(!closed && anchors.len() == 3);
     assert!(anchors[1].smooth && (anchors[1].on[0] - anchors[1].at[0] - 1.0).abs() < 0.1, "{:?}", anchors[1]);
     assert!(!anchors[0].smooth && !anchors[2].smooth);
@@ -167,8 +167,8 @@ fn the_pencil_draws_closes_and_carries_on_lines() {
     // A wavy open line.
     let wave: Vec<[f64; 2]> = (0..=40).map(|i| [2.0 + i as f64 * 0.15, 5.0 + (i as f64 * 0.3).sin()]).collect();
     stroke(&mut h, &wave);
-    assert_eq!(h.state().doc.vectors.len(), 1, "{}", h.state().status);
-    let line = h.state().doc.vectors[0].clone();
+    assert_eq!(h.state().work.doc.vectors.len(), 1, "{}", h.state().status);
+    let line = h.state().work.doc.vectors[0].clone();
     assert!(!line.paths[0].closed && line.paths[0].pts.len() >= 3);
     let (lo, hi) = crate::geom::bbox(&line.paths).unwrap();
     assert!((lo[0] - 2.0).abs() < 0.1 && (hi[0] - 8.0).abs() < 0.1, "{lo:?} {hi:?}");
@@ -180,15 +180,15 @@ fn the_pencil_draws_closes_and_carries_on_lines() {
         })
         .collect();
     stroke(&mut h, &ring);
-    assert_eq!(h.state().doc.vectors.len(), 2);
-    assert!(h.state().doc.vectors[1].paths[0].closed, "{}", h.state().status);
+    assert_eq!(h.state().work.doc.vectors.len(), 2);
+    assert!(h.state().work.doc.vectors[1].paths[0].closed, "{}", h.state().status);
     // From the end of the selected wave: it carries on, no new shape.
     h.state_mut().selected = vec![line.id];
     let end = *line.paths[0].pts.last().unwrap();
     let more: Vec<[f64; 2]> = (0..=20).map(|i| [end[0] + i as f64 * 0.1, end[1] - i as f64 * 0.05]).collect();
     stroke(&mut h, &more);
-    assert_eq!(h.state().doc.vectors.len(), 2, "carried on, not a new shape");
-    let longer = h.state().doc.vectors.iter().find(|v| v.id == line.id).unwrap();
+    assert_eq!(h.state().work.doc.vectors.len(), 2, "carried on, not a new shape");
+    let longer = h.state().work.doc.vectors.iter().find(|v| v.id == line.id).unwrap();
     let (_, hi2) = crate::geom::bbox(&longer.paths).unwrap();
     assert!(hi2[0] > end[0] + 1.5, "{hi2:?}");
 }
@@ -217,7 +217,7 @@ fn the_pencil_on_a_string_draws_a_steady_line() {
         }
         h.drop_at(*shaky.last().unwrap());
         h.run();
-        let line = &h.state().doc.vectors[0].paths[0].pts;
+        let line = &h.state().work.doc.vectors[0].paths[0].pts;
         assert!(line.len() > 2);
         rough.push(line.windows(2).map(|w| (w[1][1] - w[0][1]).abs()).sum::<f64>());
     }

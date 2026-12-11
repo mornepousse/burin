@@ -55,11 +55,11 @@ impl App {
         // Shift + click loads an existing shape into the form.
         if shift && response.clicked() {
             if let Some(id) = pointer.and_then(|p| self.pick(p)) {
-                let shape = self.doc.vectors.iter().find(|v| v.id == id).cloned();
+                let shape = self.work.doc.vectors.iter().find(|v| v.id == id).cloned();
                 if let (Some(shape), LeftForm::Draw(f)) = (shape, &mut self.left) {
                     if f.load_shape(&shape) {
                         f.formulas.clear();
-                        self.doc.shape_formulas.into_form(f);
+                        self.work.doc.shape_formulas.into_form(f);
                         self.selected = vec![id];
                     } else {
                         self.status = crate::i18n::tr("That shape is a different kind, so this form can't edit it.").into();
@@ -134,7 +134,7 @@ impl App {
         // drag; Alt, which lets the pointer go free of snapping, lets the size go free too.
         let step = if self.view2d.snap_held_off {
             0.0
-        } else if self.doc.job.units == crate::project::Units::Mm {
+        } else if self.work.doc.job.units == crate::project::Units::Mm {
             1.0
         } else {
             0.0625

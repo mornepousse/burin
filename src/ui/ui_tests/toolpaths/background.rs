@@ -7,7 +7,7 @@ fn toolpaths_are_worked_out_away_from_the_window_with_the_same_result() {
     let (mut h, id) = profile_of_square();
     let cut = cut_right_edge(&h);
     h.state_mut().background_recalc = true;
-    for q in h.state_mut().doc.vectors[0].paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
+    for q in h.state_mut().work.doc.vectors[0].paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
         q[0] += 1.0;
     }
     h.step();
@@ -19,7 +19,7 @@ fn toolpaths_are_worked_out_away_from_the_window_with_the_same_result() {
     assert!(h.state().recalc.is_some() || h.state().status.contains("Recalculated"), "the button starts it");
     wait_for_recalc(&mut h);
     assert!((cut_right_edge(&h) - cut - 1.0).abs() < 0.03);
-    assert_eq!(h.state().doc.toolpaths[0].op.source, [id]);
+    assert_eq!(h.state().work.doc.toolpaths[0].op.source, [id]);
     assert!(h.state().status.contains("Recalculated 1 toolpath"), "{}", h.state().status);
     // And the form's Calculate, ending in the preview as it should.
     h.state_mut().selected_tp = Some(0);
@@ -29,7 +29,7 @@ fn toolpaths_are_worked_out_away_from_the_window_with_the_same_result() {
     h.get_by_label("Calculate").click();
     h.step();
     wait_for_recalc(&mut h);
-    assert_eq!(h.state().doc.toolpaths.len(), 1);
+    assert_eq!(h.state().work.doc.toolpaths.len(), 1);
     assert!(matches!(h.state().right, RightMode::Preview));
     assert!(h.state().view3d);
 }
@@ -37,7 +37,7 @@ fn toolpaths_are_worked_out_away_from_the_window_with_the_same_result() {
 #[test]
 fn a_bar_shows_how_far_it_has_gone_and_nothing_else_can_be_touched() {
     let (mut h, _) = profile_of_square();
-    let op = h.state().doc.toolpaths[0].op.clone();
+    let op = h.state().work.doc.toolpaths[0].op.clone();
     let x = square_left(&h);
     let send = hold_recalc(
         &mut h,
@@ -74,14 +74,14 @@ fn a_bar_shows_how_far_it_has_gone_and_nothing_else_can_be_touched() {
     h.step();
     h.step();
     assert!(h.state().recalc.is_none());
-    assert!(h.state().doc.toolpaths[0].moves.is_empty(), "what came back is kept");
+    assert!(h.state().work.doc.toolpaths[0].moves.is_empty(), "what came back is kept");
     assert!(h.state().status.contains("Stopped"), "only one of three came back: {}", h.state().status);
 }
 
 #[test]
 fn stopping_keeps_the_old_moves_of_what_isnt_finished() {
     let (mut h, _) = profile_of_square();
-    let before = h.state().doc.toolpaths[0].moves.clone();
+    let before = h.state().work.doc.toolpaths[0].moves.clone();
     let send = hold_recalc(
         &mut h,
         Finish::All { unchanged: 0, no_shapes: 0, warn: true, queued: vec!["Contour 1".into(), "Poche 2".into(), "Trous".into()] },
@@ -92,7 +92,7 @@ fn stopping_keeps_the_old_moves_of_what_isnt_finished() {
     h.step();
     h.step();
     assert!(h.state().recalc.is_none());
-    assert!(std::sync::Arc::ptr_eq(&before, &h.state().doc.toolpaths[0].moves));
+    assert!(std::sync::Arc::ptr_eq(&before, &h.state().work.doc.toolpaths[0].moves));
     assert!(h.state().status.contains("Stopped"), "{}", h.state().status);
     assert!(send.send(crate::ui::toolpaths::recalc::Message::Starting(String::new())).is_err(), "the work is told to stop");
     // A box names the toolpaths left unrecalculated.
@@ -111,7 +111,7 @@ fn recalculating_with_no_toolpaths_says_so() {
 #[test]
 fn stopping_a_calculation_leaves_the_toolpath_and_its_form() {
     let (mut h, _) = profile_of_square();
-    let before = h.state().doc.toolpaths[0].moves.clone();
+    let before = h.state().work.doc.toolpaths[0].moves.clone();
     h.state_mut().selected_tp = Some(0);
     h.state_mut().edit_toolpath();
     let RightMode::Op { op, .. } = h.state().right.clone() else { panic!() };
@@ -122,7 +122,7 @@ fn stopping_a_calculation_leaves_the_toolpath_and_its_form() {
     h.step();
     h.step();
     assert!(matches!(h.state().right, RightMode::Op { .. }), "still in the form");
-    assert!(std::sync::Arc::ptr_eq(&before, &h.state().doc.toolpaths[0].moves));
+    assert!(std::sync::Arc::ptr_eq(&before, &h.state().work.doc.toolpaths[0].moves));
 }
 
 #[test]
@@ -153,11 +153,11 @@ fn on_one_thread_the_bar_shows_before_the_work() {
     h.step();
     h.step();
     assert!(h.state().recalc.is_some(), "still to do");
-    assert!(h.state().doc.toolpaths.is_empty(), "nothing worked out before the bar was seen");
+    assert!(h.state().work.doc.toolpaths.is_empty(), "nothing worked out before the bar was seen");
     h.get_by_label("Calculating toolpaths");
     for _ in 0..6 {
         h.run();
     }
     assert!(h.state().recalc.is_none());
-    assert_eq!(h.state().doc.toolpaths.len(), 1);
+    assert_eq!(h.state().work.doc.toolpaths.len(), 1);
 }

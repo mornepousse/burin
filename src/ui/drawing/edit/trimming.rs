@@ -13,18 +13,18 @@ impl App {
     }
 
     fn trim_inner(&mut self, at: P, reach: f64, delete_whole: bool) -> bool {
-        let Some(t) = TrimTarget::at(&self.doc.vectors, self.doc.sight(), at, reach) else { return false };
+        let Some(t) = TrimTarget::at(&self.work.doc.vectors, self.work.doc.sight(), at, reach) else { return false };
         if !delete_whole && !t.is_crossed() {
             self.status = crate::i18n::tr("That line doesn't cross anything. Hold Shift and click to delete it.").into();
             return false;
         }
         self.checkpoint();
         if delete_whole {
-            t.delete(&mut self.doc.vectors);
+            t.delete(&mut self.work.doc.vectors);
         } else {
-            self.trim_ends = t.trim(&mut self.doc.vectors);
+            self.trim_ends = t.trim(&mut self.work.doc.vectors);
         }
-        self.selected.retain(|s| self.doc.vectors.iter().any(|v| v.id == *s));
+        self.selected.retain(|s| self.work.doc.vectors.iter().any(|v| v.id == *s));
         true
     }
 }

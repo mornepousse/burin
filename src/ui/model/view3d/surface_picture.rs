@@ -40,9 +40,9 @@ impl App {
     /// Wood in the carve preview; the job's own appearance while modelling.
     pub(super) fn shown_material(&self) -> Option<usize> {
         if self.carve.sim.is_some() || matches!(self.right, crate::ui::app::RightMode::Preview) {
-            self.doc.job.preview_material
+            self.work.doc.job.preview_material
         } else {
-            self.doc.job.material
+            self.work.doc.job.material
         }
     }
 
@@ -61,8 +61,8 @@ impl App {
 
     fn wanted_baked(&self, key: &ImageKey) -> (BakedFor, f32) {
         let carved = self.carve.sim.is_some();
-        let model = if carved { None } else { self.model.as_ref() };
-        let top = model.map_or(0.0, |g| self.doc.machine.model_top(self.doc.job.thickness, g.max() as f64) as f32);
+        let model = if carved { None } else { self.work.model.as_ref() };
+        let top = model.map_or(0.0, |g| self.work.doc.machine.model_top(self.work.doc.job.thickness, g.max() as f64) as f32);
         // While the tool is moving there's a new surface at every frame: a smaller one will do.
         let small = self.carve.anim.playing && carved;
         let shadows = self.shadow_light().map(|l| l.map(f32::to_bits));
@@ -71,14 +71,14 @@ impl App {
 
     /// Everything a picture needs, with the surface and wood kept if they haven't changed.
     pub(super) fn order(&self, proj: &Projection, rect: Rect, key: ImageKey) -> Order {
-        let job = &self.doc.job;
+        let job = &self.work.doc.job;
         let (baked_for, top) = self.wanted_baked(&key);
         let picture = self.board_picture(self.shown_material());
         let wood_for = (self.shown_material(), key.size, picture.map(|p| p.key()));
         let old = self.surface.mesh.as_ref();
         let source = match old.filter(|c| c.baked_for == baked_for) {
             Some(c) => Source::Ready(c.baked.clone()),
-            None => match (&self.carve.sim, &self.model) {
+            None => match (&self.carve.sim, &self.work.model) {
                 (Some(s), _) if baked_for.4 => Source::Small(s.grid.clone()),
                 (Some(s), _) if baked_for.5 => Source::Whole(Box::new(WholeSource::Grid(s.grid.clone()))),
                 (Some(s), _) => Source::Whole(Box::new(WholeSource::Carved(s.clone()))),
@@ -102,14 +102,14 @@ impl App {
             rect,
             solid: job.solid.map(|v| v as f32),
             fill: self.carve.fill.map(|v| v as f32),
-            palette: self.doc.toolpaths.iter().map(|t| t.color.map(|v| v as f32)).collect(),
+            palette: self.work.doc.toolpaths.iter().map(|t| t.color.map(|v| v as f32)).collect(),
             machined: self.carve.machined,
             quick_pixels: self.surface.quick_pixels,
             layers: job.layers.clone(),
             light: key_light(&self.cam, self.shown.light_follows_viewer),
             shadow_light: self.shadow_light(),
             // The plane lies at the model's zero; over a carving there's no model to show it against.
-            plane: (self.shown.modeling_plane && self.carve.sim.is_none() && self.model.is_some()).then_some(-top),
+            plane: (self.shown.modeling_plane && self.carve.sim.is_none() && self.work.model.is_some()).then_some(-top),
             key,
         }
     }

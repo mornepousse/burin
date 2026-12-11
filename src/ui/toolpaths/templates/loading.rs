@@ -28,7 +28,7 @@ impl App {
         if template.version > TEMPLATE_VERSION {
             return Err(tr("This template was made by a newer version of Burin.").into());
         }
-        let metric = self.doc.job.units == Units::Mm;
+        let metric = self.work.doc.job.units == Units::Mm;
         if template.metric != metric {
             let k = if metric { 25.4 } else { 1.0 / 25.4 };
             for item in &mut template.toolpaths {
@@ -37,7 +37,7 @@ impl App {
         }
         let mut missing: Vec<String> = Vec::new();
         for name in template.toolpaths.iter().flat_map(layers_wanted) {
-            if !self.doc.layers.iter().any(|l| l.name == *name) && !missing.contains(name) {
+            if !self.work.doc.layers.iter().any(|l| l.name == *name) && !missing.contains(name) {
                 missing.push(name.clone());
             }
         }
@@ -57,7 +57,7 @@ impl App {
             self.message = Some(tr("No toolpaths were left once those for the missing layers were removed.").into());
             return;
         }
-        if self.doc.sheets().count() > 1 {
+        if self.work.doc.sheets().count() > 1 {
             self.tp_tools.template_sheets = Some(items);
             return;
         }
@@ -67,31 +67,31 @@ impl App {
     /// The template's toolpaths on every sheet: on each, the same toolpaths with that sheet's shapes,
     /// named after the sheet.
     pub(super) fn add_template_items_everywhere(&mut self, items: Vec<Item>) {
-        let shown = self.doc.active_sheet as usize;
-        let before = self.doc.toolpaths.len();
-        let undo_from = self.undo.len();
-        for k in 0..self.doc.sheets().count() {
+        let shown = self.work.doc.active_sheet as usize;
+        let before = self.work.doc.toolpaths.len();
+        let undo_from = self.work.undo.len();
+        for k in 0..self.work.doc.sheets().count() {
             self.show_sheet(k);
-            let prefix = self.doc.sheets().name(k);
+            let prefix = self.work.doc.sheets().name(k);
             self.add_template_items_here(items.clone(), Some(&prefix));
         }
         self.show_sheet(shown);
         // One step of undo for them all: the one made before the first sheet's.
-        self.undo.truncate(undo_from + 1);
+        self.work.undo.truncate(undo_from + 1);
         self.status = tn!(
-            self.doc.toolpaths.len() - before,
+            self.work.doc.toolpaths.len() - before,
             "{} toolpath loaded from the template, on every sheet. Edit it to choose its shapes, or Recalculate.",
             "{} toolpaths loaded from the template, on every sheet. Edit them to choose their shapes, or Recalculate.",
-            self.doc.toolpaths.len() - before
+            self.work.doc.toolpaths.len() - before
         );
     }
 
     pub(super) fn add_template_items_here(&mut self, items: Vec<Item>, prefix: Option<&str>) {
         self.checkpoint();
         let count = items.len();
-        let lines = self.doc.vectors.current_paths();
+        let lines = self.work.doc.vectors.current_paths();
         for item in items {
-            let layer_at = |name: &String| self.doc.layers.iter().position(|l| l.name == *name);
+            let layer_at = |name: &String| self.work.doc.layers.iter().position(|l| l.name == *name);
             let mut op = item.op;
             if let Some(p) = prefix {
                 op.name = format!("{p} - {}", op.name);
@@ -110,10 +110,11 @@ impl App {
                     f.layers = item.selector_layers.iter().filter_map(layer_at).collect();
                 }
             }
-            op.source = op.selector.as_ref().map_or(Vec::new(), |f| self.doc.vectors.filter_ids(f, op.tool.dia, self.doc.sight()));
+            op.source =
+                op.selector.as_ref().map_or(Vec::new(), |f| self.work.doc.vectors.filter_ids(f, op.tool.dia, self.work.doc.sight()));
             op.paths = op.source.iter().filter_map(|id| lines.get(id)).flatten().cloned().collect();
-            let color = self.doc.toolpaths.next_colour();
-            self.doc.toolpaths.push(Toolpath {
+            let color = self.work.doc.toolpaths.next_colour();
+            self.work.doc.toolpaths.push(Toolpath {
                 group: None,
                 op,
                 visible: true,
@@ -121,11 +122,11 @@ impl App {
                 moves: Arc::new(Vec::new()),
                 kept_moves: None,
                 kept_steps: None,
-                face: self.doc.active_face,
-                sheet: self.doc.active_sheet,
+                face: self.work.doc.active_face,
+                sheet: self.work.doc.active_sheet,
             });
         }
-        self.selected_tp = Some(self.doc.toolpaths.len() - 1);
+        self.selected_tp = Some(self.work.doc.toolpaths.len() - 1);
         self.right_open = true;
         self.right = RightMode::List;
         self.status = tn!(
@@ -139,7 +140,7 @@ impl App {
     pub(super) fn create_template_layers(&mut self, waiting: Waiting) {
         self.checkpoint();
         for name in &waiting.missing {
-            self.doc.layers.push(Layer::named(name));
+            self.work.doc.layers.push(Layer::named(name));
         }
         self.add_template_items(waiting.items);
     }

@@ -30,7 +30,7 @@ impl App {
         let (fine, _) = self.grid_drawn_steps();
         let (lo, hi) = (self.to_world(rect.left_bottom()), self.to_world(rect.right_top()));
         // The grid counts from the X/Y zero, like the rulers.
-        let zero = self.doc.job.origin();
+        let zero = self.work.doc.job.origin();
         let on_sheet = painter.with_clip_rect(sheet.intersect(rect));
         let colours = |bold: bool, paper: bool| match (bold, paper) {
             (false, true) => theme::GRID_FINE,

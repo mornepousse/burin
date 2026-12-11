@@ -39,10 +39,10 @@ pub(super) fn boardpicture(app: &mut App) {
     let file = std::env::temp_dir().join("burin-photo-sample.png");
     let _ = invented_picture().save(&file);
     let _ = app.look_like_picture(&file, true);
-    if let Some(p) = &mut app.doc.job.picture {
+    if let Some(p) = &mut app.work.doc.job.picture {
         p.wide = 3.0;
     }
-    for t in &mut app.doc.toolpaths {
+    for t in &mut app.work.doc.toolpaths {
         t.visible = false;
     }
 }
@@ -57,7 +57,7 @@ pub(super) fn replacebelow(app: &mut App) {
 
 pub(super) fn modeltrim(app: &mut App) {
     app.load_sample();
-    let cut = app.doc.add_vector(vec![geom::Path::closed(geom::rect([6.2, 6.0], 2.4, 5.0, 0.0))], Prim::Free);
+    let cut = app.work.doc.add_vector(vec![geom::Path::closed(geom::rect([6.2, 6.0], 2.4, 5.0, 0.0))], Prim::Free);
     app.selected = vec![cut];
     app.selected_comp = Some(1);
     app.reset_component(true);
@@ -70,9 +70,9 @@ pub(super) fn extrude(app: &mut App) {
     app.new_file();
     app.left = LeftForm::None;
     // Two loops crossing each other, woven, with a rounded cross section.
-    let a = app.doc.add_vector(vec![geom::Path::closed(geom::circle([4.0, 5.0], 2.5))], Prim::Free);
-    let b = app.doc.add_vector(vec![geom::Path::closed(geom::circle([6.0, 5.0], 2.5))], Prim::Free);
-    let section = app.doc.add_vector(
+    let a = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([4.0, 5.0], 2.5))], Prim::Free);
+    let b = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([6.0, 5.0], 2.5))], Prim::Free);
+    let section = app.work.doc.add_vector(
         vec![geom::Path::open(
             (0..=16)
                 .map(|k| {
@@ -103,10 +103,10 @@ pub(super) fn draw_in_3d(app: &mut App) {
     app.shown.drawing3d = true;
     app.shown.flat = true;
     app.right = RightMode::List;
-    app.doc.guides.push(crate::project::Guide::straight(true, 2.0));
-    app.selected = app.doc.vectors.first().map(|v| v.id).into_iter().collect();
+    app.work.doc.guides.push(crate::project::Guide::straight(true, 2.0));
+    app.selected = app.work.doc.vectors.first().map(|v| v.id).into_iter().collect();
     app.handles_on = Some(app.selected.clone());
-    app.doc.toolpaths.clear();
+    app.work.doc.toolpaths.clear();
 }
 
 /// The 3D model on two levels, the second clipped to a ring.
@@ -123,22 +123,22 @@ pub(super) fn model_levels(app: &mut App) {
         height: 0.2,
         ..Default::default()
     };
-    app.doc.components = vec![block("Plaque", 5.0, 8.0, model3d::relief::Profile::Flat)];
+    app.work.doc.components = vec![block("Plaque", 5.0, 8.0, model3d::relief::Profile::Flat)];
     app.add_level();
-    app.doc.components.push(block("Tuile", 3.0, 3.0, model3d::relief::Profile::Round));
-    app.doc.components.push(block("Tuile 2", 7.0, 3.0, model3d::relief::Profile::Round));
-    app.doc.put_on_levels();
+    app.work.doc.components.push(block("Tuile", 3.0, 3.0, model3d::relief::Profile::Round));
+    app.work.doc.components.push(block("Tuile 2", 7.0, 3.0, model3d::relief::Profile::Round));
+    app.work.doc.put_on_levels();
     let ring = vec![geom::Path::closed(geom::circle([5.0, 5.0], 2.8)), geom::Path::closed(geom::circle([5.0, 5.0], 1.0))];
-    app.doc.levels[1].clip = Some(model3d::levels::Clip { shapes: vec![], paths: ring });
+    app.work.doc.levels[1].clip = Some(model3d::levels::Clip { shapes: vec![], paths: ring });
     app.selected_comp = Some(1);
-    app.model_dirty = true;
+    app.work.model_dirty = true;
 }
 
 pub(super) fn extrudecomp(app: &mut App) {
     app.new_file();
     app.left = LeftForm::None;
     // A rounded bead, used as the cross section and repeated along a wave.
-    app.doc.components.push(model3d::relief::Component {
+    app.work.doc.components.push(model3d::relief::Component {
         name: "Bead".into(),
         paths: vec![geom::Path::closed(geom::circle([1.0, 9.0], 0.45))],
         profile: model3d::relief::Profile::Round,
@@ -150,7 +150,7 @@ pub(super) fn extrudecomp(app: &mut App) {
         whole: false,
         ..Default::default()
     });
-    let wave = app.doc.add_vector(
+    let wave = app.work.doc.add_vector(
         vec![geom::Path::open(
             (0..=60)
                 .map(|k| {
@@ -178,7 +178,7 @@ pub(super) fn emboss(app: &mut App) {
     app.load_sample();
     app.left = LeftForm::None;
     app.selected.clear();
-    let n = app.doc.components.len();
+    let n = app.work.doc.components.len();
     for i in 0..n {
         app.selected_comp = Some(i);
         app.emboss_component(model::modeltools::EmbossForm { scale: 0.3, smoothness: 0.2 });
@@ -194,7 +194,7 @@ pub(super) fn emboss(app: &mut App) {
 pub(super) fn sculpt(app: &mut App) {
     app.new_file();
     app.left = LeftForm::None;
-    let disc = app.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 5.0], 3.5))], Prim::Free);
+    let disc = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 5.0], 3.5))], Prim::Free);
     app.selected = vec![disc];
     app.open_shape_form(None);
     if let LeftForm::Shape(mut f) = app.left.clone() {
@@ -258,7 +258,7 @@ fn op_on_slanted_line(app: &mut App, kind: cam::toolpath::OpKind) {
     app.new_file();
     app.confirm_job();
     let line = geom::Path::open(vec![[2.0, 2.0], [8.0, 8.0]]);
-    let shape = app.doc.add_vector(vec![line], Prim::Free);
+    let shape = app.work.doc.add_vector(vec![line], Prim::Free);
     app.selected = vec![shape];
     app.start_op(kind);
 }
@@ -267,7 +267,7 @@ fn op_on_slanted_line(app: &mut App, kind: cam::toolpath::OpKind) {
 pub(super) fn thread(app: &mut App) {
     app.new_file();
     app.confirm_job();
-    let hole = app.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 5.0], 0.25))], Prim::Circle { c: [5.0, 5.0], r: 0.25 });
+    let hole = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 5.0], 0.25))], Prim::Circle { c: [5.0, 5.0], r: 0.25 });
     app.selected = vec![hole];
     app.start_op(cam::toolpath::OpKind::Thread);
 }
@@ -277,11 +277,11 @@ pub(super) fn thread(app: &mut App) {
 pub(super) fn moulding(app: &mut App) {
     app.new_file();
     app.confirm_job();
-    let (w, h) = (app.doc.job.width, app.doc.job.height);
+    let (w, h) = (app.work.doc.job.width, app.work.doc.job.height);
     let profile = geom::Path::open(vec![[w * 0.08, h * 0.12], [w * 0.1, h * 0.17], [w * 0.13, h * 0.19], [w * 0.16, h * 0.2]]);
     let rail = geom::Path::closed(geom::rect([w * 0.55, h * 0.55], w * 0.55, h * 0.5, 0.0));
-    let a = app.doc.add_vector(vec![profile], Prim::Free);
-    let b = app.doc.add_vector(vec![rail], Prim::Free);
+    let a = app.work.doc.add_vector(vec![profile], Prim::Free);
+    let b = app.work.doc.add_vector(vec![rail], Prim::Free);
     app.selected = vec![a, b];
     app.start_op(cam::toolpath::OpKind::Moulding);
 }
@@ -295,9 +295,9 @@ pub(super) fn model(app: &mut App) {
 
 pub(super) fn wavetexture(app: &mut App) {
     app.new_file();
-    app.doc.job.units = crate::project::Units::Mm;
-    (app.doc.job.width, app.doc.job.height, app.doc.job.thickness) = (400.0, 300.0, 18.0);
-    app.doc.add_vector(vec![geom::Path::closed(geom::rect([160.0, 160.0], 110.0, 90.0, 0.0))], crate::project::Prim::Free);
+    app.work.doc.job.units = crate::project::Units::Mm;
+    (app.work.doc.job.width, app.work.doc.job.height, app.work.doc.job.thickness) = (400.0, 300.0, 18.0);
+    app.work.doc.add_vector(vec![geom::Path::closed(geom::rect([160.0, 160.0], 110.0, 90.0, 0.0))], crate::project::Prim::Free);
     app.start_xform(app::Xform::WaveTexture);
     app.selected.clear();
 }
@@ -305,7 +305,7 @@ pub(super) fn wavetexture(app: &mut App) {
 pub(super) fn texture(app: &mut App) {
     app.new_file();
     app.left = LeftForm::None;
-    let star = app.doc.add_vector(vec![geom::Path::closed(geom::circle([1.0, 1.0], 0.8))], Prim::Free);
+    let star = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([1.0, 1.0], 0.8))], Prim::Free);
     app.selected = vec![star];
     app.open_shape_form(None);
     if let LeftForm::Shape(mut f) = app.left.clone() {
@@ -314,7 +314,7 @@ pub(super) fn texture(app: &mut App) {
         app.add_component(f);
     }
     app.left = LeftForm::None;
-    let bound = app.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 5.0], 4.5))], Prim::Free);
+    let bound = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 5.0], 4.5))], Prim::Free);
     app.selected = vec![bound];
     app.selected_comp = Some(0);
     app.texture_area(model::modeltools::TextureForm { spacing: [10.0, 10.0], shift: [50.0, 0.0], mirror: [0; 4] });
@@ -360,6 +360,7 @@ fn both_views(app: &mut App, tiling: app::Tiling) {
 pub(super) fn turnspin(app: &mut App) {
     app.new_file();
     let arc = app
+        .work
         .doc
         .add_vector(vec![geom::Path { pts: vec![[2.0, 5.0], [3.0, 6.2], [5.0, 6.4], [7.0, 6.0], [8.0, 5.0]], closed: false }], Prim::Free);
     app.selected = vec![arc];
@@ -392,7 +393,7 @@ pub(super) fn draftmodel(app: &mut App) {
 pub(super) fn slicemodel(app: &mut App) {
     app.load_sample();
     app.view3d = false;
-    app.doc.job.thickness = 0.12;
+    app.work.doc.job.thickness = 0.12;
     app.open_slice_model();
 }
 
@@ -404,20 +405,20 @@ pub(super) fn offsetmodel(app: &mut App) {
 
 pub(super) fn splitcomp(app: &mut App) {
     app.load_sample();
-    let line = app.doc.add_vector(vec![geom::Path { pts: vec![[5.0, 2.0], [5.0, 9.9]], closed: false }], Prim::Free);
+    let line = app.work.doc.add_vector(vec![geom::Path { pts: vec![[5.0, 2.0], [5.0, 9.9]], closed: false }], Prim::Free);
     app.selected = vec![line];
     app.selected_comp = Some(1);
     app.split_component();
-    app.model_dirty = true;
+    app.work.model_dirty = true;
     app.view3d = false;
 }
 
 pub(super) fn texturesum(app: &mut App) {
     app.load_sample();
     app.view3d = false;
-    app.doc.variables = vec![formula::Variable { name: "grain".into(), value: 0.25 }].into();
+    app.work.doc.variables = vec![formula::Variable { name: "grain".into(), value: 0.25 }].into();
     app.start_op(cam::toolpath::OpKind::Texture);
-    let context = app.doc.variables.context(&app.doc.job);
+    let context = app.work.doc.variables.context(&app.work.doc.job);
     if let RightMode::Op { op, .. } = &mut app.right {
         op.formulas.texture_length = "{grain}*2".into();
         let _ = op.formulas.clone().apply(op, &context);

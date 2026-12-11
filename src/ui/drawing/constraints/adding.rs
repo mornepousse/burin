@@ -7,10 +7,10 @@ use crate::ui::app::*;
 impl App {
     /// Adds a rule, measuring its value from the drawing as it stands.
     pub(crate) fn add_constraint(&mut self, kind: Kind, items: Vec<Elem>) -> bool {
-        match with_rule(&self.doc, kind, items) {
+        match with_rule(&self.work.doc, kind, items) {
             Ok(doc) => {
                 self.checkpoint();
-                self.doc = doc;
+                self.work.doc = doc;
                 self.rules.note = None;
                 self.status = tf!("Added the {} rule.", kind.name().to_lowercase());
                 true
@@ -25,9 +25,9 @@ impl App {
 
     /// Removes one rule, in one step of undo.
     pub(crate) fn remove_rule(&mut self, i: usize) {
-        if i < self.doc.constraints.len() {
+        if i < self.work.doc.constraints.len() {
             self.checkpoint();
-            self.doc.constraints.remove(i);
+            self.work.doc.constraints.remove(i);
             self.rules.failed_print = None;
             self.rules.selected = None;
             self.rules.hover = None;

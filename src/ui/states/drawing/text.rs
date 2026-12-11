@@ -23,9 +23,9 @@ pub(in crate::ui::states) fn kerning(app: &mut App) {
         fonts::adjust_gap(text, 1.4, [2.0, 6.0], &mut style, gap, false, true);
     }
     let plain = Prim::Text { at: [2.0, 9.0], height: 1.4, text: "WAVE".into(), style: fonts::TextStyle::default() };
-    app.doc.add_vector(plain.paths(), plain);
+    app.work.doc.add_vector(plain.paths(), plain);
     let prim = Prim::Text { at: [2.0, 6.0], height: 1.4, text: text.into(), style };
-    let id = app.doc.add_vector(prim.paths(), prim);
+    let id = app.work.doc.add_vector(prim.paths(), prim);
     app.selected = vec![id];
 }
 
@@ -37,8 +37,8 @@ pub(in crate::ui::states) fn upright(app: &mut App) {
         text: "BOIS\nFER".into(),
         style: fonts::TextStyle { vertical: true, ..Default::default() },
     };
-    app.doc.add_vector(prim.paths(), prim);
-    let mut f = DrawForm::new(DrawKind::Text, &app.doc.job);
+    app.work.doc.add_vector(prim.paths(), prim);
+    let mut f = DrawForm::new(DrawKind::Text, &app.work.doc.job);
     f.text = "BOIS\nFER".into();
     f.text_style = fonts::TextStyle { vertical: true, ..Default::default() };
     app.left = LeftForm::Draw(f);
@@ -53,19 +53,19 @@ pub(in crate::ui::states) fn missing_fonts(app: &mut App) {
     {
         let style = |font: &str| fonts::TextStyle { font: font.into(), ..Default::default() };
         let drawn = Prim::Text { at: [2.0, y], height: 0.9, text: text.into(), style: style("Single Line Roman") };
-        app.doc.add_vector(drawn.paths(), Prim::Text { at: [2.0, y], height: 0.9, text: text.into(), style: style(font) });
+        app.work.doc.add_vector(drawn.paths(), Prim::Text { at: [2.0, y], height: 0.9, text: text.into(), style: style(font) });
     }
     app.notice_missing_fonts();
 }
 
 pub(in crate::ui::states) fn textfit(app: &mut App) {
     app.new_file();
-    let plate = app.doc.add_vector(
+    let plate = app.work.doc.add_vector(
         vec![geom::Path::closed(geom::rect([5.0, 5.0], 8.0, 3.0, 0.4))],
         Prim::Rect { c: [5.0, 5.0], w: 8.0, h: 3.0, corner: 0.4 },
     );
     app.selected = vec![plate];
-    let mut f = DrawForm::new(DrawKind::Text, &app.doc.job);
+    let mut f = DrawForm::new(DrawKind::Text, &app.work.doc.job);
     f.text = "Atelier".into();
     f.fill_percent = 85.0;
     if let Some((at, height)) = fonts::fit_in_box(&f.text, &f.text_style, [1.0, 3.5], [9.0, 6.5], f.fill_percent) {
@@ -97,17 +97,17 @@ pub(in crate::ui::states) fn single_line_sheet(app: &mut App) {
     const COLUMN: f64 = 480.0;
     app.new_file();
     let rows = fonts::SINGLE_LINE.len().div_ceil(2);
-    app.doc.set_units(crate::project::Units::Mm);
-    (app.doc.job.width, app.doc.job.height) = (2.0 * COLUMN, ROW * (rows as f64 + 0.6));
+    app.work.doc.set_units(crate::project::Units::Mm);
+    (app.work.doc.job.width, app.work.doc.job.height) = (2.0 * COLUMN, ROW * (rows as f64 + 0.6));
     app.left = LeftForm::None;
     for (i, font) in fonts::SINGLE_LINE.iter().enumerate() {
-        let (x, y) = ((i / rows) as f64 * COLUMN + 8.0, app.doc.job.height - ROW * (1.0 + (i % rows) as f64));
+        let (x, y) = ((i / rows) as f64 * COLUMN + 8.0, app.work.doc.job.height - ROW * (1.0 + (i % rows) as f64));
         let name = Prim::Text { at: [x, y + 2.0], height: 3.5, text: font.label().into(), style: Default::default() };
         let style = fonts::TextStyle { font: font.name.into(), ..Default::default() };
         let text = "Voix ambiguë d'un cœur : « Ça va », près d'Évry, 25 €, n° 7".into();
         let sentence = Prim::Text { at: [x + 48.0, y], height: 6.8, text, style };
         for prim in [name, sentence] {
-            app.doc.add_vector(prim.paths(), prim);
+            app.work.doc.add_vector(prim.paths(), prim);
         }
     }
     app.selected.clear();
@@ -131,9 +131,9 @@ fn font_list(app: &mut App, filter: String) {
     ];
     for (y, style, text) in lines {
         let prim = Prim::Text { at: [1.0, y], height: 1.2, text: text.into(), style };
-        app.doc.add_vector(prim.paths(), prim);
+        app.work.doc.add_vector(prim.paths(), prim);
     }
-    let mut f = DrawForm::new(DrawKind::Text, &app.doc.job);
+    let mut f = DrawForm::new(DrawKind::Text, &app.work.doc.job);
     f.text = "Bois & Fer".into();
     app.open_font_list = Some(filter);
     f.text_style = fonts::TextStyle { font: system, bold: true, ..Default::default() };
@@ -158,7 +158,7 @@ fn word_to_distort(app: &mut App) -> u64 {
     app.new_file();
     app.left = LeftForm::None;
     let text = Prim::Text { at: [2.2, 4.0], height: 1.6, text: "Burin".into(), style: Default::default() };
-    let word = app.doc.add_vector(text.paths(), text);
+    let word = app.work.doc.add_vector(text.paths(), text);
     app.selected = vec![word];
     app.start_xform(app::Xform::Distort);
     word
@@ -170,9 +170,9 @@ pub(in crate::ui::states) fn text_on_curve(app: &mut App) {
     app.left = LeftForm::None;
     app.screen = app::Screen::Work;
     let arch = geom::Path::open(geom::circle([6.0, 4.0], 4.0).into_iter().filter(|p| p[1] >= 4.0).collect());
-    let curve = app.doc.add_vector(vec![arch], Prim::Free);
+    let curve = app.work.doc.add_vector(vec![arch], Prim::Free);
     let prim = Prim::Text { at: [1.0, 1.0], height: 1.0, text: "Burin".into(), style: Default::default() };
-    let text = app.doc.add_vector(prim.paths(), prim);
+    let text = app.work.doc.add_vector(prim.paths(), prim);
     app.selected = vec![text, curve];
     app.start_xform(app::Xform::TextOnCurve);
     if let LeftForm::Xform(f) = &mut app.left {

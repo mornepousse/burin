@@ -11,7 +11,7 @@ use egui::{vec2, Sense, Stroke, StrokeKind, Ui};
 
 impl App {
     fn insert_paths_centred(&mut self, mut paths: Vec<geom::Path>, scale_to: Option<f64>) {
-        let (w, h) = (self.doc.job.width, self.doc.job.height);
+        let (w, h) = (self.work.doc.job.width, self.work.doc.job.height);
         let Some((lo, hi)) = geom::bbox(&paths) else { return };
         let middle = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
         let k = scale_to.map_or(1.0, |size| size / (hi[0] - lo[0]).max(hi[1] - lo[1]).max(geom::SAME));
@@ -19,7 +19,7 @@ impl App {
             *p = [w / 2.0 + (p[0] - middle[0]) * k, h / 2.0 + (p[1] - middle[1]) * k];
         }
         self.checkpoint();
-        let id = self.doc.add_vector(paths, Prim::Free);
+        let id = self.work.doc.add_vector(paths, Prim::Free);
         self.selected = vec![id];
         self.tool = Tool2::Select;
         self.view3d = false;
@@ -174,7 +174,7 @@ impl App {
                 for name in row {
                     let shape = clipart_shape(name);
                     if self.clip_tile(ui, crate::i18n::tr(name), &shape) {
-                        let size = self.doc.job.width.min(self.doc.job.height) * 0.3;
+                        let size = self.work.doc.job.width.min(self.work.doc.job.height) * 0.3;
                         self.insert_paths_centred(shape, Some(size));
                     }
                 }

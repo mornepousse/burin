@@ -131,7 +131,7 @@ impl App {
         // Gone from the drawing, there is nothing to choose.
         let (lo, hi) = self.imported_box(file)?;
         let trim = crate::cam::toolpath::trim;
-        ui.label(RichText::new(tf!("It is now {} × {} {}.", trim(hi[0] - lo[0]), trim(hi[1] - lo[1]), self.doc.job.unit())).strong());
+        ui.label(RichText::new(tf!("It is now {} × {} {}.", trim(hi[0] - lo[0]), trim(hi[1] - lo[1]), self.work.doc.job.unit())).strong());
         note(ui, tr("If that isn't right, choose how its numbers are counted:"));
         for (k, (name, now)) in doubt.choices().enumerate() {
             if ui.radio(now, name).clicked() && !now {

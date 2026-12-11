@@ -14,16 +14,16 @@ const PICTURES_FOLDER: &str = "boards";
 impl App {
     /// The picture the board is shown with, when its look is one.
     pub(super) fn board_picture(&self, look: Option<usize>) -> Option<&BoardPicture> {
-        self.doc.job.picture.as_ref().filter(|_| look == Some(OWN_LOOK))
+        self.work.doc.job.picture.as_ref().filter(|_| look == Some(OWN_LOOK))
     }
 
     /// Chooses how the board looks: a wood, a plain colour or a picture. `carved` is for the carve
     /// preview, else for the model.
     pub(crate) fn look_choice(&mut self, ui: &mut Ui, carved: bool) {
         let plain = if carved { tr("Solid Material") } else { tr("Solid Color") };
-        let before = if carved { self.doc.job.preview_material } else { self.doc.job.material };
+        let before = if carved { self.work.doc.job.preview_material } else { self.work.doc.job.material };
         let mut look = before;
-        let name = self.doc.job.look_name(look, plain);
+        let name = self.work.doc.job.look_name(look, plain);
         let mut chosen: Option<PathBuf> = None;
         egui::ComboBox::from_id_salt(("board look", carved)).selected_text(name).width(130.0).show_ui(ui, |ui| {
             ui.selectable_value(&mut look, None, plain);
@@ -31,7 +31,7 @@ impl App {
                 ui.selectable_value(&mut look, Some(i), tr(m.0));
             }
             ui.separator();
-            let own = self.doc.job.picture.as_ref().map(|p| p.name.clone());
+            let own = self.work.doc.job.picture.as_ref().map(|p| p.name.clone());
             if let Some(name) = &own {
                 ui.selectable_value(&mut look, Some(OWN_LOOK), name);
             }
@@ -45,7 +45,7 @@ impl App {
             }
         });
         if look.is_none() {
-            ui.color_edit_button_srgb(&mut self.doc.job.solid);
+            ui.color_edit_button_srgb(&mut self.work.doc.job.solid);
         }
         if look != before {
             self.set_look(look, carved);
@@ -58,21 +58,21 @@ impl App {
     }
 
     fn set_look(&mut self, look: Option<usize>, carved: bool) {
-        *(if carved { &mut self.doc.job.preview_material } else { &mut self.doc.job.material }) = look;
-        self.dirty = true;
+        *(if carved { &mut self.work.doc.job.preview_material } else { &mut self.work.doc.job.material }) = look;
+        self.work.dirty = true;
     }
 
     /// How wide the board's picture is on it, when it looks like one.
     pub(crate) fn look_width(&mut self, ui: &mut Ui, carved: bool) {
-        let look = if carved { self.doc.job.preview_material } else { self.doc.job.material };
+        let look = if carved { self.work.doc.job.preview_material } else { self.work.doc.job.material };
         if look != Some(OWN_LOOK) {
             return;
         }
-        let unit = self.doc.job.unit();
-        if let Some(p) = &mut self.doc.job.picture {
+        let unit = self.work.doc.job.unit();
+        if let Some(p) = &mut self.work.doc.job.picture {
             let was = p.wide;
             if crate::ui::labelled(ui, tr("One picture covers"), 0.0, &mut p.wide, 60.0, unit) {
-                self.dirty = true;
+                self.work.dirty = true;
             }
             if !(p.wide.is_finite() && p.wide > 0.0) {
                 p.wide = was;
@@ -84,10 +84,10 @@ impl App {
     pub(crate) fn look_like_picture(&mut self, file: &std::path::Path, carved: bool) -> Result<(), String> {
         let bytes = crate::platform::read(file).map_err(|e| tf!("Could not read this picture: {e}"))?;
         let name = file.file_stem().map_or_else(String::new, |n| n.to_string_lossy().to_string());
-        let picture = BoardPicture::of(name, &bytes, self.doc.job.width)?;
+        let picture = BoardPicture::of(name, &bytes, self.work.doc.job.width)?;
         keep(&picture);
         self.checkpoint();
-        self.doc.job.picture = Some(picture);
+        self.work.doc.job.picture = Some(picture);
         self.set_look(Some(OWN_LOOK), carved);
         Ok(())
     }
@@ -136,8 +136,8 @@ mod tests {
         let file = std::env::temp_dir().join(format!("burin-board-{}.png", std::process::id()));
         image::RgbImage::from_pixel(3000, 1000, image::Rgb([120, 80, 40])).save(&file).unwrap();
         a.look_like_picture(&file, true).unwrap();
-        assert_eq!(a.doc.job.preview_material, Some(OWN_LOOK));
-        let text = a.doc.to_text().unwrap();
+        assert_eq!(a.work.doc.job.preview_material, Some(OWN_LOOK));
+        let text = a.work.doc.to_text().unwrap();
         let back = crate::project::Doc::from_text(&text).unwrap_or_else(|_| panic!("it opens again"));
         let img = back.job.picture.as_ref().and_then(BoardPicture::image).unwrap();
         assert_eq!((img.w, img.h), (1200, 400));

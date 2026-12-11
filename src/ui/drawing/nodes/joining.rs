@@ -24,8 +24,8 @@ impl App {
             self.status = tr("Pick the one point to cut the line at.").into();
             return;
         };
-        let Some(vi) = self.doc.vectors.iter().position(|v| v.id == id) else { return };
-        let Some((anchors, closed)) = anchors_of(&self.doc.vectors[vi]) else { return };
+        let Some(vi) = self.work.doc.vectors.iter().position(|v| v.id == id) else { return };
+        let Some((anchors, closed)) = anchors_of(&self.work.doc.vectors[vi]) else { return };
         let n = anchors.len();
         if closed {
             // Opened at the point: it starts and ends there.
@@ -37,7 +37,7 @@ impl App {
             end.smooth = false;
             list.push(end);
             self.checkpoint();
-            let v = &mut self.doc.vectors[vi];
+            let v = &mut self.work.doc.vectors[vi];
             v.prim = Prim::Bezier { anchors: list, closed: false };
             v.paths = v.prim.paths();
             self.picked_nodes.clear();
@@ -57,13 +57,13 @@ impl App {
         second[0].back = second[0].at;
         second[0].smooth = false;
         self.checkpoint();
-        let layer = self.doc.vectors[vi].layer;
-        let v = &mut self.doc.vectors[vi];
+        let layer = self.work.doc.vectors[vi].layer;
+        let v = &mut self.work.doc.vectors[vi];
         v.prim = Prim::Bezier { anchors: first, closed: false };
         v.paths = v.prim.paths();
         let prim = Prim::Bezier { anchors: second, closed: false };
-        let other = self.doc.add_vector(prim.paths(), prim);
-        if let Some(o) = self.doc.vectors.iter_mut().find(|v| v.id == other) {
+        let other = self.work.doc.add_vector(prim.paths(), prim);
+        if let Some(o) = self.work.doc.vectors.iter_mut().find(|v| v.id == other) {
             o.layer = layer;
         }
         self.selected = vec![id, other];
@@ -79,7 +79,8 @@ impl App {
         let picked = self.live_picked_nodes();
         let [a, b] = picked.as_slice() else { return None };
         let ends = |(id, k): (u64, usize)| {
-            self.doc
+            self.work
+                .doc
                 .vectors
                 .iter()
                 .any(|v| v.id == id && anchors_of(v).is_some_and(|(a, closed)| !closed && a.len() >= 2 && (k == 0 || k + 1 == a.len())))
@@ -90,7 +91,7 @@ impl App {
     /// Joins the two picked ends: two curves become one, or a curve's own ends close it.
     pub(crate) fn join_ends(&mut self, how: Joint) {
         let Some([(a, ka), (b, kb)]) = self.ends_to_join() else { return };
-        let anchors_of = |id: u64| Some(anchors_of(self.doc.vectors.iter().find(|v| v.id == id)?)?.0);
+        let anchors_of = |id: u64| Some(anchors_of(self.work.doc.vectors.iter().find(|v| v.id == id)?)?.0);
         let (Some(first), Some(second)) = (anchors_of(a), anchors_of(b)) else { return };
         let (anchors, closed) = if a == b {
             let Some(loop_) = crate::bezier::close(&first, how) else {
@@ -107,9 +108,9 @@ impl App {
         self.checkpoint();
         self.keep_rules(|app| {
             if a != b {
-                app.doc.vectors.retain(|v| v.id != b);
+                app.work.doc.vectors.retain(|v| v.id != b);
             }
-            if let Some(v) = app.doc.vectors.iter_mut().find(|v| v.id == a) {
+            if let Some(v) = app.work.doc.vectors.iter_mut().find(|v| v.id == a) {
                 v.prim = Prim::Bezier { anchors, closed };
                 v.paths = v.prim.paths();
             }

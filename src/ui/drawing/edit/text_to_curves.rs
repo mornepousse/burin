@@ -16,12 +16,12 @@ impl App {
         self.checkpoint();
         let mut now_selected: Vec<u64> = self.selected.iter().copied().filter(|id| !texts.contains(id)).collect();
         for id in texts {
-            let Some(at) = self.doc.vectors.iter().position(|v| v.id == id) else { continue };
-            let text = self.doc.vectors.remove(at);
+            let Some(at) = self.work.doc.vectors.iter().position(|v| v.id == id) else { continue };
+            let text = self.work.doc.vectors.remove(at);
             let mut ids = Vec::new();
             for letter in letters_of(&text.paths) {
-                let new = self.doc.add_vector(letter, Prim::Free);
-                if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == new) {
+                let new = self.work.doc.add_vector(letter, Prim::Free);
+                if let Some(v) = self.work.doc.vectors.iter_mut().find(|v| v.id == new) {
                     v.layer = text.layer;
                     v.sheet = text.sheet;
                     v.face = text.face;

@@ -29,10 +29,10 @@ impl App {
     /// Undo, redo, cut, copy, paste and delete.
     fn edit_clipboard_items(&mut self, ui: &mut Ui, some: bool) {
         let keys = self.keys;
-        if entry(ui, "Undo", !self.undo.is_empty(), Some(keys.text(Action::Undo))) {
+        if entry(ui, "Undo", !self.work.undo.is_empty(), Some(keys.text(Action::Undo))) {
             self.do_undo();
         }
-        if entry(ui, "Redo", !self.redo.is_empty(), Some(keys.text(Action::Redo))) {
+        if entry(ui, "Redo", !self.work.redo.is_empty(), Some(keys.text(Action::Redo))) {
             self.do_redo();
         }
         ui.separator();
@@ -68,7 +68,7 @@ impl App {
             self.select_on_active_layer(adding);
         }
         if entry(ui, "Select Similar", some, Some(keys.text(Action::SelectSimilar))) {
-            let tol = self.doc.job.similar_tolerance();
+            let tol = self.work.doc.job.similar_tolerance();
             self.select_similar(tol);
         }
         if entry(ui, "Unselect All", some, None) {
@@ -195,12 +195,12 @@ impl App {
         if entry(
             ui,
             "Swap the two faces",
-            self.doc.job.two_sided,
+            self.work.doc.job.two_sided,
             Some(format!("\n{}", tr("What is on the top goes to the bottom, and the other way round."))),
         ) {
             self.swap_faces();
         }
-        if entry(ui, "Copy to the other face", self.doc.job.two_sided && some, None) {
+        if entry(ui, "Copy to the other face", self.work.doc.job.two_sided && some, None) {
             self.copy_to_other_face();
         }
         if entry(ui, "Move X/Y Zero...", true, None) {
@@ -233,7 +233,7 @@ impl App {
     }
 
     pub(in crate::ui) fn can_be_selected(&self, v: &Vector) -> bool {
-        self.doc.sight().can_pick(v)
+        self.work.doc.sight().can_pick(v)
     }
 
     /// Open lines, and closed ones with next to no area, which have nothing inside to cut. Groups
@@ -241,6 +241,7 @@ impl App {
     pub(super) fn select_open(&mut self) {
         let is_open = |p: &Path| !p.closed || geom::area_of(p) < if p.pts.len() == 2 { 1e-6 } else { 1e-9 };
         self.selected = self
+            .work
             .doc
             .vectors
             .iter()
@@ -259,8 +260,9 @@ impl App {
         if !adding {
             self.selected.clear();
         }
-        let layer = self.doc.active_layer;
+        let layer = self.work.doc.active_layer;
         let found: Vec<u64> = self
+            .work
             .doc
             .vectors
             .iter()
@@ -274,9 +276,15 @@ impl App {
     /// Shapes that lie on another one. Groups and text don't count, nor layers that are hidden or locked.
     /// The first of each stays out, so deleting the selection leaves it.
     pub(super) fn select_duplicates(&mut self) {
-        let tol = if self.doc.job.units == Units::Mm { 0.05 } else { 0.0019685 };
-        let shapes: Vec<&Vector> =
-            self.doc.vectors.iter().filter(|v| self.doc.sight().can_pick(v)).filter(|v| !v.is_group() && !v.prim.is_words()).collect();
+        let tol = if self.work.doc.job.units == Units::Mm { 0.05 } else { 0.0019685 };
+        let shapes: Vec<&Vector> = self
+            .work
+            .doc
+            .vectors
+            .iter()
+            .filter(|v| self.work.doc.sight().can_pick(v))
+            .filter(|v| !v.is_group() && !v.prim.is_words())
+            .collect();
         let mut found = Vec::new();
         for (i, v) in shapes.iter().enumerate() {
             let same = shapes[..i].iter().any(|w| {

@@ -12,7 +12,7 @@ const MOST: usize = 4;
 impl App {
     /// The texts to fill in, as the first copy and the last will have them.
     pub(super) fn var_copy_said(&self, ui: &mut egui::Ui, f: &VarCopyForm) {
-        let said = f.copies.first_and_last(&self.doc, &self.chosen_vectors().collect::<Vec<_>>());
+        let said = f.copies.first_and_last(&self.work.doc, &self.chosen_vectors().collect::<Vec<_>>());
         if said.is_empty() {
             return;
         }

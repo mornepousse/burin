@@ -8,7 +8,7 @@ use crate::ui::drawing::types::{DimKind, Edge};
 use crate::ui::ui_tests::new_job as app;
 
 fn add(a: &mut App, paths: Vec<Path>) -> u64 {
-    let id = a.doc.add_vector(paths, Prim::Free);
+    let id = a.work.doc.add_vector(paths, Prim::Free);
     a.selected.push(id);
     id
 }
@@ -17,7 +17,7 @@ fn add(a: &mut App, paths: Vec<Path>) -> u64 {
 fn move_uses_the_chosen_anchor() {
     let mut a = app();
     add(&mut a, vec![Path::closed(rect([2.0, 2.0], 2.0, 2.0, 0.0))]);
-    let mut f = XformForm::new(Xform::Move, &a.doc.job);
+    let mut f = XformForm::new(Xform::Move, &a.work.doc.job);
     f.anchor = Datum::BottomLeft;
     f.absolute = true;
     f.dx = 5.0;
@@ -32,12 +32,12 @@ fn move_uses_the_chosen_anchor() {
 fn rotate_turns_around_the_pivot() {
     let mut a = app();
     add(&mut a, vec![Path::open(vec![[1.0, 0.0], [2.0, 0.0]])]);
-    let mut f = XformForm::new(Xform::Rotate, &a.doc.job);
+    let mut f = XformForm::new(Xform::Rotate, &a.work.doc.job);
     f.pivot = [0.0, 0.0];
     f.angle = 90.0;
     a.left = LeftForm::Xform(f);
     a.apply_xform();
-    let p = a.doc.vectors[0].paths[0].pts[0];
+    let p = a.work.doc.vectors[0].paths[0].pts[0];
     assert!(p[0].abs() < 1e-9 && (p[1] - 1.0).abs() < 1e-9);
 }
 
@@ -46,7 +46,7 @@ fn mirror_can_make_a_copy_and_use_an_edge() {
     let mut a = app();
     add(&mut a, vec![Path::closed(rect([2.0, 2.0], 2.0, 2.0, 0.0))]);
     a.mirror(true, Some(Edge::Right), false, true);
-    assert_eq!(a.doc.vectors.len(), 2);
+    assert_eq!(a.work.doc.vectors.len(), 2);
     let (lo, hi) = a.selected_bbox().unwrap();
     assert!((lo[0] - 3.0).abs() < 1e-9 && (hi[0] - 5.0).abs() < 1e-9);
 }
@@ -57,10 +57,10 @@ fn alignment_to_the_last_selected_shape() {
     let small = add(&mut a, vec![Path::closed(rect([1.0, 1.0], 1.0, 1.0, 0.0))]);
     add(&mut a, vec![Path::closed(rect([6.0, 6.0], 4.0, 4.0, 0.0))]);
     a.align_to_last_center(true, true);
-    let bb = geom::bbox(&a.doc.vectors.iter().find(|v| v.id == small).unwrap().paths).unwrap();
+    let bb = geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id == small).unwrap().paths).unwrap();
     assert!(((bb.0[0] + bb.1[0]) / 2.0 - 6.0).abs() < 1e-9);
     a.align_to_last_edge(Edge::Right, false);
-    let bb = geom::bbox(&a.doc.vectors.iter().find(|v| v.id == small).unwrap().paths).unwrap();
+    let bb = geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id == small).unwrap().paths).unwrap();
     assert!((bb.0[0] - 8.0).abs() < 1e-9, "sits just outside the right edge");
 }
 
@@ -71,7 +71,7 @@ fn spacing_evens_out_the_middle_shape() {
     let middle = add(&mut a, vec![Path::closed(rect([2.0, 5.0], 1.0, 1.0, 0.0))]);
     add(&mut a, vec![Path::closed(rect([9.0, 5.0], 1.0, 1.0, 0.0))]);
     a.space_selection(true);
-    let bb = geom::bbox(&a.doc.vectors.iter().find(|v| v.id == middle).unwrap().paths).unwrap();
+    let bb = geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id == middle).unwrap().paths).unwrap();
     assert!(((bb.0[0] + bb.1[0]) / 2.0 - 5.0).abs() < 1e-9);
 }
 
@@ -83,32 +83,32 @@ fn join_reports_counts_and_respects_tolerance() {
     assert_eq!(a.join_counts(0.01), ([0, 2], [0, 2]));
     assert_eq!(a.join_counts(0.1), ([0, 2], [0, 1]));
     a.join_with(0.1);
-    assert_eq!(a.doc.vectors.len(), 1);
+    assert_eq!(a.work.doc.vectors.len(), 1);
 }
 
 #[test]
 fn array_and_circular_copies_with_grouping_and_angles() {
     let mut a = app();
     add(&mut a, vec![Path::closed(circle([1.0, 1.0], 0.5))]);
-    let mut f = XformForm::new(Xform::BlockCopy, &a.doc.job);
+    let mut f = XformForm::new(Xform::BlockCopy, &a.work.doc.job);
     (f.rows, f.cols, f.group) = (2, 2, true);
     a.left = LeftForm::Xform(f);
     a.apply_xform();
-    assert_eq!(a.doc.vectors.len(), 1, "the shape and its copies are in one group");
-    assert_eq!(a.doc.vectors[0].members.len(), 4);
-    assert_eq!(a.selected, [a.doc.vectors[0].id]);
-    let undo = a.undo.len();
+    assert_eq!(a.work.doc.vectors.len(), 1, "the shape and its copies are in one group");
+    assert_eq!(a.work.doc.vectors[0].members.len(), 4);
+    assert_eq!(a.selected, [a.work.doc.vectors[0].id]);
+    let undo = a.work.undo.len();
     a.ungroup_selected();
-    assert_eq!(a.undo.len(), undo + 1);
-    assert_eq!(a.doc.vectors.len(), 4);
+    assert_eq!(a.work.undo.len(), undo + 1);
+    assert_eq!(a.work.doc.vectors.len(), 4);
 
     let mut b = app();
     add(&mut b, vec![Path::closed(circle([8.0, 5.0], 0.5))]);
-    let mut f = XformForm::new(Xform::CircularCopy, &b.doc.job);
+    let mut f = XformForm::new(Xform::CircularCopy, &b.work.doc.job);
     (f.count, f.dx, f.dy, f.total_angle, f.angle) = (3, 5.0, 5.0, false, 90.0);
     b.left = LeftForm::Xform(f);
     b.apply_xform();
-    let (lo, _) = geom::bbox(&b.doc.vectors[1].paths).unwrap();
+    let (lo, _) = geom::bbox(&b.work.doc.vectors[1].paths).unwrap();
     assert!((lo[1] - 1.5).abs() < 0.01, "the first copy is a quarter turn clockwise, {lo:?}");
 }
 
@@ -116,14 +116,14 @@ fn array_and_circular_copies_with_grouping_and_angles() {
 fn a_copied_circle_is_still_a_circle_unless_it_was_changed() {
     let mut a = app();
     let c = [1.0, 1.0];
-    let id = a.doc.add_vector(vec![Path::closed(circle(c, 0.5))], Prim::Circle { c, r: 0.5 });
+    let id = a.work.doc.add_vector(vec![Path::closed(circle(c, 0.5))], Prim::Circle { c, r: 0.5 });
     a.selected = vec![id];
-    let mut f = XformForm::new(Xform::BlockCopy, &a.doc.job);
+    let mut f = XformForm::new(Xform::BlockCopy, &a.work.doc.job);
     (f.rows, f.cols, f.use_offset, f.dx, f.dy) = (1, 2, true, 3.0, 0.0);
     a.left = LeftForm::Xform(f);
     a.apply_xform();
-    assert_eq!(a.doc.vectors.len(), 2);
-    let Prim::Circle { c, r } = a.doc.vectors[1].prim else { panic!("{:?}", a.doc.vectors[1].prim) };
+    assert_eq!(a.work.doc.vectors.len(), 2);
+    let Prim::Circle { c, r } = a.work.doc.vectors[1].prim else { panic!("{:?}", a.work.doc.vectors[1].prim) };
     assert!((c[0] - 4.0).abs() < 1e-9 && (c[1] - 1.0).abs() < 1e-9 && (r - 0.5).abs() < 1e-9, "{c:?} {r}");
 }
 
@@ -131,12 +131,12 @@ fn a_copied_circle_is_still_a_circle_unless_it_was_changed() {
 fn copy_along_places_circles_and_objects_on_the_curve() {
     let mut a = app();
     add(&mut a, vec![Path::open(vec![[0.0, 0.0], [10.0, 0.0]])]);
-    let mut f = XformForm::new(Xform::CopyAlong, &a.doc.job);
+    let mut f = XformForm::new(Xform::CopyAlong, &a.work.doc.job);
     (f.copy_circles, f.by_number, f.count, f.size) = (true, true, 3, 0.2);
     a.left = LeftForm::Xform(f);
     a.apply_xform();
-    assert_eq!(a.doc.vectors.len(), 4);
-    let centres: Vec<f64> = a.doc.vectors[1..]
+    assert_eq!(a.work.doc.vectors.len(), 4);
+    let centres: Vec<f64> = a.work.doc.vectors[1..]
         .iter()
         .map(|v| {
             let (lo, hi) = geom::bbox(&v.paths).unwrap();
@@ -151,7 +151,7 @@ fn fillet_rounds_a_rectangle_corner_to_the_right_size() {
     let mut a = app();
     add(&mut a, vec![Path::closed(rect([5.0, 5.0], 4.0, 4.0, 0.0))]);
     assert!(a.fillet_at([3.0, 3.0], 0.1, 0.5, FilletKind::Normal));
-    let path = &a.doc.vectors[0].paths[0];
+    let path = &a.work.doc.vectors[0].paths[0];
     assert!(path.pts.len() > 10);
     assert!(!path.pts.iter().any(|p| p[0] == 3.0 && p[1] == 3.0), "the sharp corner is gone");
     let mid = path.pts[12];
@@ -180,7 +180,7 @@ fn fillet_rounds_a_corner_between_two_curves() {
     let cusp = [10.0 * 30f64.to_radians().cos(), 0.0];
     // Clicked a little off the corner, nearer the curve's own points.
     assert!(a.fillet_at([cusp[0] - 0.3, 0.2], 0.5, 1.0, FilletKind::Normal), "{}", a.status);
-    let path = &a.doc.vectors[0].paths[0];
+    let path = &a.work.doc.vectors[0].paths[0];
     assert!(path.closed);
     let nearest = path.pts.iter().map(|p| (p[0] - cusp[0]).hypot(p[1] - cusp[1])).fold(f64::MAX, f64::min);
     // A 120° corner: the arc's centre is r / sin 60° from the point, so the arc passes
@@ -249,7 +249,7 @@ fn t_bone_goes_along_the_side_clicked() {
         let mut a = app();
         add(&mut a, vec![Path::closed(rect([5.0, 5.0], 4.0, 4.0, 0.0))]);
         assert!(a.fillet_at(click, 0.6, 0.25, FilletKind::TBone), "{}", a.status);
-        let (lo, hi) = geom::bbox(&a.doc.vectors[0].paths).unwrap();
+        let (lo, hi) = geom::bbox(&a.work.doc.vectors[0].paths).unwrap();
         // Along the bottom side it bulges below it; along the left side, out to the left.
         if along_x {
             assert!(lo[1] < 3.0 - 0.2 && (lo[0] - 3.0).abs() < 1e-6, "{lo:?} {hi:?}");
@@ -264,7 +264,7 @@ fn dog_bone_extends_past_the_corner() {
     let mut a = app();
     add(&mut a, vec![Path::closed(rect([5.0, 5.0], 4.0, 4.0, 0.0))]);
     assert!(a.fillet_at([3.0, 3.0], 0.1, 0.25, FilletKind::DogBone));
-    let (lo, _) = geom::bbox(&a.doc.vectors[0].paths).unwrap();
+    let (lo, _) = geom::bbox(&a.work.doc.vectors[0].paths).unwrap();
     assert!(lo[0] < 3.0 && lo[1] < 3.0, "{lo:?}");
 }
 
@@ -276,18 +276,18 @@ fn trim_stops_at_what_can_be_seen() {
     add(&mut a, vec![Path::open(vec![[0.0, 5.0], [10.0, 5.0]])]);
     add(&mut a, vec![Path::open(vec![[3.0, 0.0], [3.0, 10.0]])]);
     let hidden = add(&mut a, vec![Path::open(vec![[7.0, 0.0], [7.0, 10.0]])]);
-    a.doc.layers.push(crate::project::Layer::named("hidden"));
-    a.doc.layers[1].visible = false;
-    a.doc.vectors.iter_mut().find(|v| v.id == hidden).unwrap().layer = 1;
+    a.work.doc.layers.push(crate::project::Layer::named("hidden"));
+    a.work.doc.layers[1].visible = false;
+    a.work.doc.vectors.iter_mut().find(|v| v.id == hidden).unwrap().layer = 1;
     // A T: a line whose end sits on the first one.
     add(&mut a, vec![Path::open(vec![[1.5, 10.0], [1.5, 5.0]])]);
     a.selected.clear();
     assert!(a.trim_at([8.0, 5.0], 0.2, false));
-    let first = &a.doc.vectors[0];
+    let first = &a.work.doc.vectors[0];
     let right = first.paths.iter().flat_map(|p| p.pts.iter().map(|q| q[0])).fold(0.0, f64::max);
     assert!((right - 3.0).abs() < 1e-9, "cut at the visible crossing, not the hidden line: {right}");
     assert!(a.trim_at([0.5, 5.0], 0.2, false));
-    let left = a.doc.vectors[0].paths.iter().flat_map(|p| p.pts.iter().map(|q| q[0])).fold(f64::MAX, f64::min);
+    let left = a.work.doc.vectors[0].paths.iter().flat_map(|p| p.pts.iter().map(|q| q[0])).fold(f64::MAX, f64::min);
     assert!((left - 1.5).abs() < 1e-9, "cut where the T touches it: {left}");
 }
 
@@ -298,7 +298,7 @@ fn trim_removes_only_the_clicked_stretch() {
     add(&mut a, vec![Path::open(vec![[3.0, 0.0], [3.0, 10.0]])]);
     add(&mut a, vec![Path::open(vec![[7.0, 0.0], [7.0, 10.0]])]);
     assert!(a.trim_at([5.0, 5.0], 0.1, false));
-    let line = &a.doc.vectors[0];
+    let line = &a.work.doc.vectors[0];
     assert_eq!(line.paths.len(), 2, "split into two pieces");
     assert!((line.paths[0].pts.last().unwrap()[0] - 3.0).abs() < 1e-9);
     assert!((line.paths[1].pts[0][0] - 7.0).abs() < 1e-9);
@@ -311,12 +311,12 @@ fn trim_on_a_closed_shape_keeps_the_rest_open() {
     add(&mut a, vec![Path::closed(rect([5.0, 5.0], 4.0, 4.0, 0.0))]);
     add(&mut a, vec![Path::open(vec![[5.0, 0.0], [5.0, 10.0]])]);
     assert!(a.trim_at([4.0, 3.0], 0.1, false));
-    let piece = &a.doc.vectors[0].paths[0];
+    let piece = &a.work.doc.vectors[0].paths[0];
     assert!(!piece.closed);
     assert!(piece.pts.iter().any(|p| p[0] == 7.0 && p[1] == 7.0), "the far side stays");
     let shift_del = a.trim_at([5.0, 9.5], 0.1, true);
     assert!(shift_del);
-    assert_eq!(a.doc.vectors.len(), 1);
+    assert_eq!(a.work.doc.vectors.len(), 1);
 }
 
 #[test]
@@ -333,16 +333,16 @@ fn validator_finds_and_fixes_problems() {
     assert_eq!(count(IssueKind::Overlap), 1);
     assert_eq!(count(IssueKind::Intersection), 1);
     a.fix_zero_length();
-    assert_eq!(a.doc.vectors[0].paths[0].pts.len(), 3);
+    assert_eq!(a.work.doc.vectors[0].paths[0].pts.len(), 3);
 }
 
 #[test]
 fn dimension_measures_and_goes_on_its_own_layer() {
     let mut a = app();
-    let f = XformForm::new(Xform::Dimension, &a.doc.job);
+    let f = XformForm::new(Xform::Dimension, &a.work.doc.job);
     a.add_dimension([1.0, 1.0], [4.0, 5.0], DimKind::Horizontal, &f);
-    assert_eq!(a.doc.layers.last().unwrap().name, "Dimensions");
-    let (lo, hi) = geom::bbox(a.doc.vectors[0].paths[..3].iter()).unwrap();
+    assert_eq!(a.work.doc.layers.last().unwrap().name, "Dimensions");
+    let (lo, hi) = geom::bbox(a.work.doc.vectors[0].paths[..3].iter()).unwrap();
     assert!((hi[0] - lo[0] - 3.0).abs() < 1e-9, "spans the horizontal distance");
 }
 
@@ -352,11 +352,11 @@ fn nesting_keeps_parts_apart_and_on_the_sheet() {
     for _ in 0..4 {
         add(&mut a, vec![Path::closed(rect([5.0, 5.0], 3.0, 2.0, 0.0))]);
     }
-    let mut f = XformForm::new(Xform::Nest, &a.doc.job);
+    let mut f = XformForm::new(Xform::Nest, &a.work.doc.job);
     (f.tool_dia, f.clearance, f.border) = (0.25, 0.0, 0.5);
     a.left = LeftForm::Xform(f);
     a.apply_xform();
-    let boxes: Vec<(P, P)> = a.doc.vectors.iter().map(|v| geom::bbox(&v.paths).unwrap()).collect();
+    let boxes: Vec<(P, P)> = a.work.doc.vectors.iter().map(|v| geom::bbox(&v.paths).unwrap()).collect();
     for b in &boxes {
         assert!(b.0[0] >= 0.5 - 1e-9 && b.1[0] <= 9.5 + 1e-9 && b.0[1] >= 0.5 - 1e-9, "{b:?}");
     }
@@ -373,15 +373,15 @@ fn nesting_keeps_parts_apart_and_on_the_sheet() {
 fn text_follows_the_curve() {
     let mut a = app();
     let prim = Prim::Text { at: [0.0, 0.0], height: 0.5, text: "AB".into(), style: Default::default() };
-    let t = a.doc.add_vector(prim.paths(), prim);
-    let c = a.doc.add_vector(vec![Path::open(vec![[0.0, 3.0], [10.0, 3.0]])], Prim::Free);
+    let t = a.work.doc.add_vector(prim.paths(), prim);
+    let c = a.work.doc.add_vector(vec![Path::open(vec![[0.0, 3.0], [10.0, 3.0]])], Prim::Free);
     a.selected = vec![t, c];
-    let mut f = XformForm::new(Xform::TextOnCurve, &a.doc.job);
+    let mut f = XformForm::new(Xform::TextOnCurve, &a.work.doc.job);
     f.anchor = Datum::Centre;
     f.distance = 0.0;
     a.left = LeftForm::Xform(f);
     a.apply_xform();
-    let (lo, hi) = geom::bbox(&a.doc.vectors[0].paths).unwrap();
+    let (lo, hi) = geom::bbox(&a.work.doc.vectors[0].paths).unwrap();
     assert!(lo[1] > 2.9 && hi[1] < 3.6, "{lo:?} {hi:?}");
     assert!((lo[0] + hi[0]) / 2.0 > 4.0 && (lo[0] + hi[0]) / 2.0 < 6.0, "centred on the curve");
 }
@@ -391,20 +391,20 @@ fn set_size_and_rotate_can_treat_each_shape_on_its_own() {
     let mut a = app();
     let one = add(&mut a, vec![Path::closed(rect([2.0, 2.0], 1.0, 1.0, 0.0))]);
     let two = add(&mut a, vec![Path::closed(rect([8.0, 8.0], 1.0, 1.0, 0.0))]);
-    let mut f = XformForm::new(Xform::Scale, &a.doc.job);
+    let mut f = XformForm::new(Xform::Scale, &a.work.doc.job);
     (f.sx, f.each) = (200.0, true);
     a.left = LeftForm::Xform(f);
     a.apply_xform();
     for (id, c) in [(one, 2.0), (two, 8.0)] {
-        let (lo, hi) = geom::bbox(&a.doc.vectors.iter().find(|v| v.id == id).unwrap().paths).unwrap();
+        let (lo, hi) = geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id == id).unwrap().paths).unwrap();
         assert!((hi[0] - lo[0] - 2.0).abs() < 1e-9, "doubled");
         assert!(((lo[0] + hi[0]) / 2.0 - c).abs() < 1e-9, "stays centred on itself");
     }
-    let mut f = XformForm::new(Xform::Rotate, &a.doc.job);
+    let mut f = XformForm::new(Xform::Rotate, &a.work.doc.job);
     (f.angle, f.each) = (45.0, true);
     a.left = LeftForm::Xform(f);
     a.apply_xform();
-    let (lo, hi) = geom::bbox(&a.doc.vectors.iter().find(|v| v.id == two).unwrap().paths).unwrap();
+    let (lo, hi) = geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id == two).unwrap().paths).unwrap();
     assert!(((lo[0] + hi[0]) / 2.0 - 8.0).abs() < 1e-9, "turned about its own centre");
 }
 
@@ -426,7 +426,7 @@ fn a_side_length_gives_the_radius_and_back() {
 fn the_edit_key_opens_the_tool_the_shape_was_drawn_with() {
     let mut a = app();
     let star = Prim::Star { c: [3.0, 3.0], outer: 2.0, inner: 1.0, points: 5 };
-    let id = a.doc.add_vector(star.paths(), star);
+    let id = a.work.doc.add_vector(star.paths(), star);
     a.selected = vec![id];
     assert!(a.edit_selected_shape());
     let LeftForm::Draw(f) = &a.left else { panic!("no form") };
@@ -436,7 +436,7 @@ fn the_edit_key_opens_the_tool_the_shape_was_drawn_with() {
 #[test]
 fn the_edit_key_knows_an_imported_circle() {
     let mut a = app();
-    let id = a.doc.add_vector(vec![geom::Path::closed(geom::circle([4.0, 4.0], 1.0))], Prim::Free);
+    let id = a.work.doc.add_vector(vec![geom::Path::closed(geom::circle([4.0, 4.0], 1.0))], Prim::Free);
     a.selected = vec![id];
     assert!(a.edit_selected_shape());
     let LeftForm::Draw(f) = &a.left else { panic!("no form") };
@@ -447,7 +447,7 @@ fn the_edit_key_knows_an_imported_circle() {
 #[test]
 fn the_edit_key_leaves_a_free_line_alone() {
     let mut a = app();
-    let id = a.doc.add_vector(vec![geom::Path::open(vec![[0.0, 0.0], [1.0, 2.0]])], Prim::Free);
+    let id = a.work.doc.add_vector(vec![geom::Path::open(vec![[0.0, 0.0], [1.0, 2.0]])], Prim::Free);
     a.selected = vec![id];
     assert!(!a.edit_selected_shape());
     assert!(matches!(a.left, LeftForm::None));

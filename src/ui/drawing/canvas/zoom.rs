@@ -37,10 +37,10 @@ impl App {
     pub(crate) fn fit_view(&mut self, rect: Rect) {
         // Never from a size of nothing or less (a value being typed): the view would have no scale.
         let sane = |v: f64| if v.is_finite() && v > 0.0 { v as f32 } else { 1.0 };
-        let (w, h) = (sane(self.doc.job.width), sane(self.doc.job.height));
+        let (w, h) = (sane(self.work.doc.job.width), sane(self.work.doc.job.height));
         // For pictures of a whole drawing that runs past its sheet: BURIN_FIT_ALL=1.
         if std::env::var_os("BURIN_FIT_ALL").is_some() {
-            if let Some((lo, hi)) = geom::bbox(self.doc.vectors.iter().flat_map(|v| v.paths.iter())) {
+            if let Some((lo, hi)) = geom::bbox(self.work.doc.vectors.iter().flat_map(|v| v.paths.iter())) {
                 let (lo, hi) = ([lo[0].min(0.0), lo[1].min(0.0)], [hi[0].max(w as f64), hi[1].max(h as f64)]);
                 let (dw, dh) = ((hi[0] - lo[0]) as f32, (hi[1] - lo[1]) as f32);
                 self.view2d.scale = (rect.width() * 0.953 / dw).min(rect.height() * 0.953 / dh);
@@ -51,11 +51,11 @@ impl App {
             }
         }
         // Several sheets: all of them side by side, with room above for their names.
-        let count = self.doc.sheets().count();
+        let count = self.work.doc.sheets().count();
         let (left, w, h) = if count > 1 {
-            let left = self.doc.sheets().shift(0);
-            let right = (0..count).map(|k| self.doc.sheets().shift(k) + self.doc.sheets().job(k).width).fold(f64::MIN, f64::max);
-            let tall = (0..count).map(|k| self.doc.sheets().job(k).height).fold(0.0, f64::max);
+            let left = self.work.doc.sheets().shift(0);
+            let right = (0..count).map(|k| self.work.doc.sheets().shift(k) + self.work.doc.sheets().job(k).width).fold(f64::MIN, f64::max);
+            let tall = (0..count).map(|k| self.work.doc.sheets().job(k).height).fold(0.0, f64::max);
             (left as f32, sane(right - left), sane(tall) * 1.08)
         } else {
             (0.0, w, h)
@@ -74,7 +74,7 @@ impl App {
     // min then max rather than clamp: a NaN gives 0.2 here, where clamp would pass it on.
     #[allow(clippy::manual_clamp)]
     fn least_scale(&self) -> f32 {
-        let (w, h) = (self.doc.job.width.max(1.0) as f32, self.doc.job.height.max(1.0) as f32);
+        let (w, h) = (self.work.doc.job.width.max(1.0) as f32, self.work.doc.job.height.max(1.0) as f32);
         let r = if self.view2d.rect.is_positive() { self.view2d.rect } else { Rect::from_min_size(Pos2::ZERO, vec2(400.0, 300.0)) };
         let fits = (r.width() / w).min(r.height() / h);
         (fits / 10.0).min(0.2).max(1e-4)

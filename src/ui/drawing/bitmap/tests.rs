@@ -125,7 +125,7 @@ fn very_large_pictures_are_reduced_for_the_screen_only() {
 fn a_missing_picture_is_only_searched_for_once() {
     let mut a = App::default();
     a.new_file();
-    a.doc.bitmaps.push(BitmapRef {
+    a.work.doc.bitmaps.push(BitmapRef {
         name: "gone".into(),
         file: "/nowhere/gone.png".into(),
         at: [0.0, 0.0],
@@ -170,15 +170,15 @@ fn apply_adds_vectors_and_undo_takes_them_away() {
     let mut a = App::default();
     a.new_file();
     a.place_bitmap("disc".into(), "memory".into(), picture(100, 100, false));
-    assert!((a.doc.bitmaps[0].width - 10.0).abs() < 1e-9, "fills the job");
+    assert!((a.work.doc.bitmaps[0].width - 10.0).abs() < 1e-9, "fills the job");
     let mut f = TraceForm::new();
     a.refresh_sorting(&mut f);
     assert_eq!(f.ticked, vec![true, false], "black is traced, the white background isn't");
     assert_eq!(a.apply_trace(&f), 1);
-    assert_eq!(a.doc.vectors.len(), 1);
+    assert_eq!(a.work.doc.vectors.len(), 1);
     assert_eq!(a.selected.len(), 1);
     a.do_undo();
-    assert!(a.doc.vectors.is_empty());
+    assert!(a.work.doc.vectors.is_empty());
     f.ticked = vec![false, false];
     assert_eq!(a.apply_trace(&f), 0);
     assert!(a.status.contains("Nothing to trace"));
@@ -192,7 +192,7 @@ fn grouping_makes_one_shape_from_many_outlines() {
     let mut f = TraceForm { color: true, colors: 3, group: true, ..TraceForm::new() };
     a.refresh_sorting(&mut f);
     assert_eq!(a.apply_trace(&f), 2, "black disc and red square");
-    assert_eq!(a.doc.vectors.len(), 2, "one group for each colour");
+    assert_eq!(a.work.doc.vectors.len(), 2, "one group for each colour");
 }
 
 #[test]
@@ -205,15 +205,15 @@ fn a_placed_picture_is_carved_as_grooves_deepest_where_it_is_darkest() {
     a.new_file();
     a.confirm_job();
     a.import_bitmap(&file).unwrap();
-    a.doc.bitmaps[0].width = a.doc.job.width / 3.0;
+    a.work.doc.bitmaps[0].width = a.work.doc.job.width / 3.0;
     a.start_op(OpKind::Photo);
     let RightMode::Op { op, .. } = &a.right else { panic!("the form opens") };
     let src = op.photo.clone().expect("the placed picture is taken");
     assert_eq!(op.tool.kind, crate::model3d::relief::ToolKind::VBit);
     assert!((src.size[1] / src.size[0] - 0.75).abs() < 1e-9, "its own proportions");
     a.calculate_op();
-    assert_eq!(a.doc.toolpaths.len(), 1, "{:?}", a.right);
-    let tp = &a.doc.toolpaths[0];
+    assert_eq!(a.work.doc.toolpaths.len(), 1, "{:?}", a.right);
+    let tp = &a.work.doc.toolpaths[0];
     let cuts: Vec<_> = tp.moves.iter().filter(|m| !m.rapid).collect();
     assert!(cuts.len() > 100);
     // The picture is 85% black at its darkest: grooves go that share of the depth down.
@@ -229,11 +229,11 @@ fn a_placed_picture_is_carved_as_grooves_deepest_where_it_is_darkest() {
     }
     // Recalculate works it out again, with no shapes chosen.
     let before = tp.moves.clone();
-    a.doc.toolpaths[0].moves = std::sync::Arc::new(Vec::new());
+    a.work.doc.toolpaths[0].moves = std::sync::Arc::new(Vec::new());
     a.recalculate_all();
-    assert_eq!(a.doc.toolpaths[0].moves, before);
+    assert_eq!(a.work.doc.toolpaths[0].moves, before);
     // And the project keeps it.
-    let back = Doc::from_text(&a.doc.to_text().unwrap()).unwrap();
+    let back = Doc::from_text(&a.work.doc.to_text().unwrap()).unwrap();
     assert_eq!(back.toolpaths[0].op.photo.as_ref(), Some(&src));
     let _ = std::fs::remove_dir_all(dir);
 }
@@ -244,9 +244,9 @@ fn the_3d_model_is_carved_as_a_drawing_and_follows_the_model() {
     let mut a = App::default();
     a.new_file();
     a.confirm_job();
-    let (w, h) = (a.doc.job.width, a.doc.job.height);
+    let (w, h) = (a.work.doc.job.width, a.work.doc.job.height);
     let dome = |a: &mut App, at: f64| {
-        let id = a.doc.add_vector(vec![Path::closed(crate::geom::circle([at, h / 2.0], h / 6.0))], crate::project::Prim::Free);
+        let id = a.work.doc.add_vector(vec![Path::closed(crate::geom::circle([at, h / 2.0], h / 6.0))], crate::project::Prim::Free);
         a.selected = vec![id];
         a.add_component(crate::ui::app::ShapeForm {
             profile: crate::model3d::relief::Profile::Round,
@@ -259,17 +259,17 @@ fn the_3d_model_is_carved_as_a_drawing_and_follows_the_model() {
         a.selected.clear();
     };
     dome(&mut a, w / 4.0);
-    assert!(!a.doc.components.is_empty());
+    assert!(!a.work.doc.components.is_empty());
     a.start_op(OpKind::Photo);
     let RightMode::Op { op, .. } = &mut a.right else { panic!("the form opens") };
     let photo = op.photo.as_mut().expect("the model is taken");
     assert!(photo.from_model);
     photo.sketch = true;
     a.calculate_op();
-    assert_eq!(a.doc.toolpaths.len(), 1, "{:?}", a.right);
-    let reach = |a: &App| a.doc.toolpaths[0].moves.iter().filter(|m| !m.rapid).map(|m| m.p[0]).fold(0.0, f64::max);
+    assert_eq!(a.work.doc.toolpaths.len(), 1, "{:?}", a.right);
+    let reach = |a: &App| a.work.doc.toolpaths[0].moves.iter().filter(|m| !m.rapid).map(|m| m.p[0]).fold(0.0, f64::max);
     assert!(reach(&a) < w / 2.0, "only where the shape is: {}", reach(&a));
-    let Some(c) = a.doc.components.last_mut() else { unreachable!() };
+    let Some(c) = a.work.doc.components.last_mut() else { unreachable!() };
     c.visible = false;
     dome(&mut a, w * 0.75);
     a.recalculate_all();
@@ -283,7 +283,7 @@ fn a_photo_carve_without_a_v_bit_or_a_picture_says_what_it_needs() {
     a.confirm_job();
     a.start_op(OpKind::Photo);
     a.calculate_op();
-    assert!(a.doc.toolpaths.is_empty());
+    assert!(a.work.doc.toolpaths.is_empty());
     assert!(matches!(&a.right, RightMode::Op { error: Some(e), .. } if e.contains("picture")), "{:?}", a.right);
 }
 
@@ -300,9 +300,9 @@ fn pictures_load_from_files_and_bad_files_are_explained() {
     let mut a = App::default();
     a.new_file();
     a.import_bitmap(&file).unwrap();
-    assert_eq!(a.doc.bitmaps[0].name, "shape.png");
-    assert!((a.doc.bitmaps[0].width - 10.0).abs() < 1e-9);
-    assert!((a.doc.bitmaps[0].at[1] - 2.5).abs() < 1e-9, "centred: {:?}", a.doc.bitmaps[0].at);
+    assert_eq!(a.work.doc.bitmaps[0].name, "shape.png");
+    assert!((a.work.doc.bitmaps[0].width - 10.0).abs() < 1e-9);
+    assert!((a.work.doc.bitmaps[0].at[1] - 2.5).abs() < 1e-9, "centred: {:?}", a.work.doc.bitmaps[0].at);
     let bad = dir.join("broken.png");
     crate::platform::write(&bad, "not a picture").unwrap();
     assert!(a.import_bitmap(&bad).unwrap_err().contains("Could not read"));

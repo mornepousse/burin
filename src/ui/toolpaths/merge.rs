@@ -33,30 +33,30 @@ pub(crate) struct MergeForm {
 
 impl App {
     pub(crate) fn open_merge_form(&mut self) {
-        self.tp_tools.merge = Some(MergeForm { name: self.doc.toolpaths.next_merged_name(), problem: None });
+        self.tp_tools.merge = Some(MergeForm { name: self.work.doc.toolpaths.next_merged_name(), problem: None });
     }
 
     /// Makes the merged toolpath, or says why it can't.
     fn merge_visible(&mut self, name: &str) -> Result<(), String> {
-        if self.doc.toolpaths.is_empty() {
+        if self.work.doc.toolpaths.is_empty() {
             return Err(tr("No Toolpaths").into());
         }
-        let chosen: Vec<usize> = (0..self.doc.toolpaths.len()).filter(|i| self.doc.toolpaths[*i].visible).collect();
+        let chosen: Vec<usize> = (0..self.work.doc.toolpaths.len()).filter(|i| self.work.doc.toolpaths[*i].visible).collect();
         if chosen.len() < 2 {
             return Err(tr("Two visible toolpaths at least are needed to merge.").into());
         }
-        if let Some(fault) = self.doc.machine.height_faults().first() {
+        if let Some(fault) = self.work.doc.machine.height_faults().first() {
             return Err(fault.text().into());
         }
-        let first = self.doc.toolpaths[chosen[0]].clone();
+        let first = self.work.doc.toolpaths[chosen[0]].clone();
         let tool = &first.op.tool;
         let same = |t: &toolpath::Tool| t.same_cutter(tool);
-        if !chosen.iter().all(|i| same(&self.doc.toolpaths[*i].op.tool)) {
+        if !chosen.iter().all(|i| same(&self.work.doc.toolpaths[*i].op.tool)) {
             return Err(tr("All the toolpaths to merge must use the same tool. The visible ones don't.").into());
         }
         let empty: Vec<&str> = chosen
             .iter()
-            .map(|i| &self.doc.toolpaths[*i])
+            .map(|i| &self.work.doc.toolpaths[*i])
             .filter(|t| toolpath::cuts_of(&t.moves, 0).is_empty())
             .map(|t| t.op.name.as_str())
             .collect();
@@ -67,11 +67,11 @@ impl App {
             ));
         }
         let moves = self.merged_moves_of(&chosen, tool.metric);
-        let source = self.doc.toolpaths.merged_sources(&chosen);
+        let source = self.work.doc.toolpaths.merged_sources(&chosen);
         let mut op = first.op;
         op.name = name.trim().to_string();
         if op.name.is_empty() {
-            op.name = self.doc.toolpaths.next_merged_name();
+            op.name = self.work.doc.toolpaths.next_merged_name();
         }
         op.merged = true;
         op.selector = None;
@@ -79,7 +79,7 @@ impl App {
         self.checkpoint();
         // They are left showing. Saving all that is visible would then cut everything twice.
         for i in &chosen {
-            self.doc.toolpaths[*i].visible = false;
+            self.work.doc.toolpaths[*i].visible = false;
         }
         self.add_merged_toolpath(op, moves, chosen.len());
         Ok(())
@@ -95,15 +95,15 @@ impl App {
             grid: c.grid,
             shortest: c.shortest,
         };
-        let lists: Vec<&[toolpath::Move]> = chosen.iter().map(|i| self.doc.toolpaths[*i].moves.as_slice()).collect();
-        Arc::new(toolpath::merged_moves(&lists, choices, c.by_part, self.doc.machine_on_job(), metric))
+        let lists: Vec<&[toolpath::Move]> = chosen.iter().map(|i| self.work.doc.toolpaths[*i].moves.as_slice()).collect();
+        Arc::new(toolpath::merged_moves(&lists, choices, c.by_part, self.work.doc.machine_on_job(), metric))
     }
 
     /// The merged toolpath joins the list, selected, and the status says how many went in.
     fn add_merged_toolpath(&mut self, op: toolpath::Op, moves: Arc<Vec<toolpath::Move>>, merged: usize) {
-        let color = self.doc.toolpaths.next_colour();
+        let color = self.work.doc.toolpaths.next_colour();
         self.status = tf!("{} toolpaths merged into {}. They are now hidden, so the file won't cut them twice.", merged, op.name);
-        self.doc.toolpaths.push(Toolpath {
+        self.work.doc.toolpaths.push(Toolpath {
             group: None,
             op,
             visible: true,
@@ -111,10 +111,10 @@ impl App {
             kept_moves: Some(moves.clone()),
             kept_steps: None,
             moves,
-            face: self.doc.active_face,
-            sheet: self.doc.active_sheet,
+            face: self.work.doc.active_face,
+            sheet: self.work.doc.active_sheet,
         });
-        self.selected_tp = Some(self.doc.toolpaths.len() - 1);
+        self.selected_tp = Some(self.work.doc.toolpaths.len() - 1);
         self.reset_preview();
     }
 
@@ -122,7 +122,7 @@ impl App {
         let Some(mut form) = self.tp_tools.merge.take() else { return };
         let mut open = true;
         let mut merge = false;
-        let rates = self.doc.toolpaths.merge_rates_differ(self.doc.side());
+        let rates = self.work.doc.toolpaths.merge_rates_differ(self.work.doc.side());
         dialog::tool_window(ctx, tr("Merge Visible Toolpaths"), "merge-toolpaths", &mut open).default_width(380.0).show(ctx, |ui| {
             ui.horizontal(|ui| {
                 ui.label(tr("Name"));

@@ -58,10 +58,10 @@ impl App {
         let Some(mut s) = self.sculpt.take() else { return };
         let mut open = true;
         let (mut keep, mut discard, mut close) = (false, false, false);
-        let unit = self.doc.job.unit();
-        let side = self.doc.job.width.min(self.doc.job.height);
-        let names: Vec<String> = self.doc.components.iter().map(|c| c.name.clone()).collect();
-        let has_pictures = self.doc.bitmaps.iter().any(|b| b.visible);
+        let unit = self.work.doc.job.unit();
+        let side = self.work.doc.job.width.min(self.work.doc.job.height);
+        let names: Vec<String> = self.work.doc.components.iter().map(|c| c.name.clone()).collect();
+        let has_pictures = self.work.doc.bitmaps.iter().any(|b| b.visible);
         // A component picked as the brush's shape, or the round brush.
         let mut shape = None;
         dialog::tool_window_at(

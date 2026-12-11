@@ -42,9 +42,10 @@ impl App {
     /// What to carve (the selected toolpath, the visible ones, all, or both faces) and the button that carves it.
     fn carve_controls(&mut self, ui: &mut Ui) {
         // In a two-sided job these are the active side's toolpaths, as the list shows.
-        let all: Vec<usize> = (0..self.doc.toolpaths.len()).filter(|i| self.doc.side().has_toolpath(&self.doc.toolpaths[*i])).collect();
-        let visible: Vec<usize> = all.iter().copied().filter(|i| self.doc.toolpaths[*i].visible).collect();
-        let two = self.doc.job.two_sided && !self.doc.toolpaths.is_empty();
+        let all: Vec<usize> =
+            (0..self.work.doc.toolpaths.len()).filter(|i| self.work.doc.side().has_toolpath(&self.work.doc.toolpaths[*i])).collect();
+        let visible: Vec<usize> = all.iter().copied().filter(|i| self.work.doc.toolpaths[*i].visible).collect();
+        let two = self.work.doc.job.two_sided && !self.work.doc.toolpaths.is_empty();
         let scope = self.carve_scope(ui, two);
         let can = match scope {
             0 => self.selected_tp.is_some(),
@@ -166,14 +167,14 @@ impl App {
                 if worded_button(ui, true, Icon::Save, tr("Save picture...")).clicked() {
                     self.save_preview = crate::platform::FileDialog::new().add_filter(tr("Picture"), &["png"]).set_file_name("preview.png").save_file();
                 }
-                if worded_button(ui, !self.doc.toolpaths.is_empty(), Icon::Export, tr("Export pieces (STEP, STL)..."))
+                if worded_button(ui, !self.work.doc.toolpaths.is_empty(), Icon::Export, tr("Export pieces (STEP, STL)..."))
                     .on_hover_text(tr("Each part the toolpaths cut out, as a solid in millimetres, in a new folder of the name you give (STEP and STL), named after its piece in the drawing: its outline from the drawing, less its holes, pockets, drillings and grooves cut flat to their depth, as a CAD program models it. A name already taken gets a number, nothing is written over. V-carves and 3D are left out. Burin's own extra."))
                     .clicked()
                 {
                     self.export_carved_pieces();
                 }
                 // A web page can't start a program.
-                if !crate::platform::WEB && worded_button(ui, !self.doc.toolpaths.is_empty() && self.solidcraft_job.is_none(), Icon::Export, tr("Open in SolidCraft..."))
+                if !crate::platform::WEB && worded_button(ui, !self.work.doc.toolpaths.is_empty() && self.solidcraft_job.is_none(), Icon::Export, tr("Open in SolidCraft..."))
                     .on_hover_text(tr("The same parts as a SolidCraft design you can change: a thickness parameter and one per depth, each part a component with its outline sketched in lines, arcs and circles and extruded, its pockets, drillings and grooves sketched and cut down from the top. Change a parameter in SolidCraft and the parts follow. Opens in SolidCraft when it is on this computer. Burin's own extra."))
                     .clicked()
                 {
@@ -206,7 +207,7 @@ impl App {
                 ui.horizontal(|ui| {
                     ui.color_edit_button_srgb(&mut self.carve.fill);
                     if ui.small_button(tr("Give it to every toolpath")).clicked() {
-                        for t in &mut self.doc.toolpaths {
+                        for t in &mut self.work.doc.toolpaths {
                             t.color = self.carve.fill;
                         }
                     }
@@ -214,9 +215,10 @@ impl App {
             }
             Machined::Toolpath => {
                 ui.horizontal(|ui| {
-                    let mut chosen = self.selected_tp.and_then(|i| self.doc.toolpaths.get(i)).map(|t| t.color).unwrap_or(self.carve.fill);
+                    let mut chosen =
+                        self.selected_tp.and_then(|i| self.work.doc.toolpaths.get(i)).map(|t| t.color).unwrap_or(self.carve.fill);
                     if ui.color_edit_button_srgb(&mut chosen).changed() {
-                        if let Some(tp) = self.selected_tp.and_then(|i| self.doc.toolpaths.get_mut(i)) {
+                        if let Some(tp) = self.selected_tp.and_then(|i| self.work.doc.toolpaths.get_mut(i)) {
                             tp.color = chosen;
                         }
                     }

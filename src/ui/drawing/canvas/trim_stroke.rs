@@ -17,7 +17,7 @@ impl App {
     /// Trims under the pointer: the moment the button goes down, then all along the sweep.
     pub(super) fn continue_trim_stroke(&mut self, at: Pos2, shift: bool) {
         let Some(stroke) = &self.trim_stroke else {
-            self.trim_stroke = Some(TrimStroke { last: at, undo_mark: self.undo.len(), trail: vec![at], trimmed: 0 });
+            self.trim_stroke = Some(TrimStroke { last: at, undo_mark: self.work.undo.len(), trail: vec![at], trimmed: 0 });
             let world = self.to_world(at);
             let hit = self.trim_at(world, (8.0 / self.view2d.scale) as f64, shift);
             if let Some(s) = &mut self.trim_stroke {
@@ -34,7 +34,7 @@ impl App {
         // line (or along the one just cut, near where it was crossed) takes nothing.
         let (from, to) = (self.to_world(last), self.to_world(at));
         let mut crossed: Vec<(f64, P)> = Vec::new();
-        for v in self.doc.vectors.iter().filter(|v| self.doc.sight().can_pick(v)) {
+        for v in self.work.doc.vectors.iter().filter(|v| self.work.doc.sight().can_pick(v)) {
             for path in &v.paths {
                 for (a, b) in path.segments() {
                     if let Some(t) = geom::segment_cross(from, to, a, b) {
@@ -59,7 +59,7 @@ impl App {
     pub(super) fn finish_trim_stroke(&mut self) {
         let Some(stroke) = self.trim_stroke.take() else { return };
         // However many pieces went, one undo brings them all back.
-        self.undo.truncate(stroke.undo_mark + usize::from(stroke.trimmed > 0));
+        self.work.undo.truncate(stroke.undo_mark + usize::from(stroke.trimmed > 0));
         if stroke.trimmed > 1 && !self.status.contains(crate::i18n::tr("rule")) {
             self.status = tf!("Trimmed {} sections.", stroke.trimmed);
         } else if stroke.trimmed > 0

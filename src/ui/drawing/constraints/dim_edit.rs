@@ -26,7 +26,7 @@ impl App {
     /// Remembers which end of a dimension stays put when its value changes.
     /// The last thing picked for a rule stays put; the others move to meet it.
     fn anchor_dimension(&mut self, i: usize) {
-        self.dim.anchor = self.doc.constraints.get(i).and_then(|c| c.items.last().copied());
+        self.dim.anchor = self.work.doc.constraints.get(i).and_then(|c| c.items.last().copied());
     }
 
     /// Adds the dimension that suits what was clicked, then asks for its value.
@@ -40,7 +40,7 @@ impl App {
         if !self.add_constraint(kind, items) {
             return false;
         }
-        let i = self.doc.constraints.len() - 1;
+        let i = self.work.doc.constraints.len() - 1;
         self.open_dimension(i);
         self.dim.just_made = true;
         true
@@ -48,7 +48,7 @@ impl App {
 
     /// The right-click menu of a dimension on the drawing.
     pub(in crate::ui::drawing) fn dimension_menu(&mut self, ui: &mut egui::Ui, i: usize) {
-        let Some(c) = self.doc.constraints.get(i) else { return };
+        let Some(c) = self.work.doc.constraints.get(i) else { return };
         ui.set_min_width(220.0);
         ui.label(egui::RichText::new(c.kind.name()).strong());
         if worded_button(ui, true, Icon::Edit, crate::i18n::tr("Change the value...")).clicked() {
@@ -63,9 +63,9 @@ impl App {
 
     /// Makes the variables a sum names that the document doesn't have, so that the sum comes to `value`.
     fn create_missing_variables(&mut self, sum: &str, value: f64) {
-        let made = self.doc.variables.create_missing(&self.doc.job, sum, value);
+        let made = self.work.doc.variables.create_missing(&self.work.doc.job, sum, value);
         if !made.is_empty() {
-            self.dirty = true;
+            self.work.dirty = true;
             self.status = tf!("New document variable: {}", made.join(", "));
         }
     }
@@ -73,9 +73,9 @@ impl App {
     /// Starts typing a new value for a dimension.
     pub(crate) fn open_dimension(&mut self, i: usize) {
         self.dim.just_made = false;
-        if let Some(c) = self.doc.constraints.get(i) {
+        if let Some(c) = self.work.doc.constraints.get(i) {
             self.dim.edit = Some(i);
-            let shown = c.shown_value(&self.doc);
+            let shown = c.shown_value(&self.work.doc);
             self.dim.text =
                 if c.formula.is_empty() { crate::cam::toolpath::trim((shown * 10_000.0).round() / 10_000.0) } else { c.formula.clone() };
             self.dim.focus = true;
@@ -85,20 +85,20 @@ impl App {
     /// Sets a dimension's value as shown (an angle as seen at its corner); the drawing follows on
     /// the next frame.
     pub(crate) fn set_dimension(&mut self, i: usize, value: f64) -> bool {
-        let Some(c) = self.doc.constraints.get(i).cloned() else { return false };
-        let value = if c.kind == Kind::Angle && value.is_finite() && value >= 0.0 { c.rule_value(&self.doc, value) } else { value };
+        let Some(c) = self.work.doc.constraints.get(i).cloned() else { return false };
+        let value = if c.kind == Kind::Angle && value.is_finite() && value >= 0.0 { c.rule_value(&self.work.doc, value) } else { value };
         self.set_rule_value(i, value)
     }
 
     fn set_rule_value(&mut self, i: usize, value: f64) -> bool {
-        let Some(kind) = self.doc.constraints.get(i).map(|c| c.kind) else { return false };
+        let Some(kind) = self.work.doc.constraints.get(i).map(|c| c.kind) else { return false };
         let lowest = if kind == Kind::Angle { 0.0 } else { 1e-6 };
         if !value.is_finite() || value < lowest {
             self.status = crate::i18n::tr("A dimension needs a value above zero.").into();
             return false;
         }
         // Try it on a copy first: a value the other rules can't allow is simply refused.
-        let mut trial = self.doc.clone();
+        let mut trial = self.work.doc.clone();
         trial.constraints[i].value = value;
         let anchor = trial.constraints[i].items.last().copied();
         let saved = std::mem::replace(&mut self.dim.anchor, anchor);
@@ -110,7 +110,7 @@ impl App {
             return false;
         }
         self.checkpoint();
-        self.doc.constraints[i].value = value;
+        self.work.doc.constraints[i].value = value;
         self.rules.failed_print = None;
         self.anchor_dimension(i);
         true
@@ -120,13 +120,13 @@ impl App {
     /// Nothing changes when a sum breaks or the rules can't all be met; it says why.
     pub(crate) fn refresh_dimension_formulas(&mut self, context: &crate::formula::Context) -> Result<usize, String> {
         let pins = self.current_pins();
-        work_out_dimensions(&mut self.doc, context, &pins)
+        work_out_dimensions(&mut self.work.doc, context, &pins)
     }
 
     /// The small box for typing a dimension's value, next to its label.
     pub(crate) fn dim_editor(&mut self, ctx: &egui::Context) {
         let Some(i) = self.dim.edit else { return };
-        let Some(c) = self.doc.constraints.get(i) else {
+        let Some(c) = self.work.doc.constraints.get(i) else {
             self.dim.edit = None;
             return;
         };
@@ -171,7 +171,7 @@ impl App {
     /// Shows the box: the value being typed, why it was refused, and its two buttons. Gives
     /// whether the value is to be set (true) or left (false), and where the box is.
     fn dim_editor_box(&mut self, ctx: &egui::Context, kind: Kind, at: egui::Pos2) -> (Option<bool>, Option<egui::Rect>) {
-        let unit = if kind == Kind::Angle { crate::i18n::tr("degrees") } else { self.doc.job.unit() };
+        let unit = if kind == Kind::Angle { crate::i18n::tr("degrees") } else { self.work.doc.job.unit() };
         let mut done: Option<bool> = None;
         let shown = egui::Window::new(crate::i18n::tr("Modify")).title_bar(false).resizable(false).fixed_pos(at).show(ctx, |ui| {
             crate::ui::bold(ui, kind.name());
@@ -210,17 +210,17 @@ impl App {
         // A variable named that the document doesn't have yet is made, with the value that
         // leaves the dimension as it is.
         if sum {
-            let current = self.doc.constraints.get(i).map_or(0.0, |c| c.shown_value(&self.doc));
+            let current = self.work.doc.constraints.get(i).map_or(0.0, |c| c.shown_value(&self.work.doc));
             self.create_missing_variables(&typed, current);
         }
         let value = if sum {
-            crate::formula::evaluate(&typed, &self.doc.variables.context(&self.doc.job)).map_err(|e| e.text())
+            crate::formula::evaluate(&typed, &self.work.doc.variables.context(&self.work.doc.job)).map_err(|e| e.text())
         } else {
             typed.replace(',', ".").parse::<f64>().map_err(|_| crate::i18n::tr("Type a number, for example 4 or 12.5.").to_string())
         };
         match value {
             Ok(v) if self.set_dimension(i, v) => {
-                if let Some(c) = self.doc.constraints.get_mut(i) {
+                if let Some(c) = self.work.doc.constraints.get_mut(i) {
                     c.formula = if sum { typed } else { String::new() };
                 }
                 self.dim.edit = None;

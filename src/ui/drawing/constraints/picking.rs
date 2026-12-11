@@ -22,7 +22,7 @@ impl App {
     /// What a click on the sheet does while the sketch form is open.
     pub(in crate::ui::drawing) fn sketch_click(&mut self, f: &XformForm, at: P, reach: f64) {
         if f.smart {
-            let hit = element_at(&self.doc, at, reach, Want::Any);
+            let hit = element_at(&self.work.doc, at, reach, Want::Any);
             match hit {
                 Some(e) if !self.rules.picks.contains(&e) => {
                     self.rules.picks.push(e);
@@ -42,7 +42,7 @@ impl App {
         } else if let Some(kind) = f.constraint {
             self.pick_for_constraint(kind, at, reach);
         } else {
-            match element_at(&self.doc, at, reach, Want::Any) {
+            match element_at(&self.work.doc, at, reach, Want::Any) {
                 Some(e) => {
                     if let Some(i) = self.rules.picks.iter().position(|p| *p == e) {
                         self.rules.picks.remove(i);
@@ -58,7 +58,7 @@ impl App {
     /// Records a click for the rule being made, and adds the rule once it has what it needs.
     pub(super) fn pick_for_constraint(&mut self, kind: Kind, at: P, reach: f64) {
         let Some(want) = kind.want(&self.rules.picks) else { return };
-        let Some(e) = element_at(&self.doc, at, reach, want) else {
+        let Some(e) = element_at(&self.work.doc, at, reach, want) else {
             self.status = kind.prompt().into();
             return;
         };
@@ -70,7 +70,7 @@ impl App {
             let items = std::mem::take(&mut self.rules.picks);
             // An angle is a value: its box opens to type it.
             if self.add_constraint(kind, items) && kind.has_value() {
-                let i = self.doc.constraints.len() - 1;
+                let i = self.work.doc.constraints.len() - 1;
                 self.open_dimension(i);
                 self.dim.just_made = true;
             }

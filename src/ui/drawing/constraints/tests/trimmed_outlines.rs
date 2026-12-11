@@ -6,8 +6,9 @@ use crate::project::Prim;
 
 /// Two dimensioned rectangles trimmed into one T-shaped outline, as in a real part.
 fn t_shape(a: &mut App) -> (u64, u64) {
-    let rect_at =
-        |a: &mut App, c: P, w: f64, h: f64| a.doc.add_vector(vec![Path::closed(rect(c, w, h, 0.0))], Prim::Rect { c, w, h, corner: 0.0 });
+    let rect_at = |a: &mut App, c: P, w: f64, h: f64| {
+        a.work.doc.add_vector(vec![Path::closed(rect(c, w, h, 0.0))], Prim::Rect { c, w, h, corner: 0.0 })
+    };
     let base = rect_at(a, [5.0, 3.0], 6.0, 2.0);
     let post = rect_at(a, [5.0, 5.5], 2.0, 5.0);
     assert!(a.add_constraint(Kind::Fixed, vec![Elem::Node { v: base, path: 0, node: 0 }]));
@@ -27,15 +28,16 @@ fn t_shape(a: &mut App) -> (u64, u64) {
 }
 
 fn dim_on(a: &App, kind: Kind, wanted: f64) -> usize {
-    a.doc
+    a.work
+        .doc
         .constraints
         .iter()
         .position(|c| c.kind == kind && (c.value - wanted).abs() < 1e-3)
-        .unwrap_or_else(|| panic!("no {kind:?} of {wanted}: {:?}", a.doc.constraints))
+        .unwrap_or_else(|| panic!("no {kind:?} of {wanted}: {:?}", a.work.doc.constraints))
 }
 
 fn ends(a: &App, id: u64) -> (P, P) {
-    let p = &a.doc.vectors.iter().find(|v| v.id == id).unwrap().paths[0];
+    let p = &a.work.doc.vectors.iter().find(|v| v.id == id).unwrap().paths[0];
     (p.pts[0], *p.pts.last().unwrap())
 }
 
@@ -47,7 +49,8 @@ fn joined(a: &App, x: u64, y: u64) -> bool {
 }
 
 fn square_corners(a: &App, id: u64) -> bool {
-    a.doc
+    a.work
+        .doc
         .vectors
         .iter()
         .find(|v| v.id == id)
@@ -65,6 +68,7 @@ fn after_trimming_the_outline_stays_closed_when_a_dimension_changes() {
     // Make the post wider: the base's cut ends must follow it.
     let i = dim_on(&a, Kind::Distance, 2.0);
     let post_width = a
+        .work
         .doc
         .constraints
         .iter()
@@ -86,7 +90,7 @@ fn after_trimming_the_outline_stays_closed_when_a_dimension_changes() {
     assert!(!a.rules.conflict, "{}", a.status);
     assert!(joined(&a, base, post), "the outline opened: {:?} {:?}", ends(&a, base), ends(&a, post));
     assert!(square_corners(&a, base) && square_corners(&a, post));
-    let (lo, hi) = geom::bbox(&a.doc.vectors.iter().find(|v| v.id == base).unwrap().paths).unwrap();
+    let (lo, hi) = geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id == base).unwrap().paths).unwrap();
     assert!((hi[0] - lo[0] - 8.0).abs() < 1e-3, "{lo:?} {hi:?}");
 }
 
@@ -112,7 +116,7 @@ fn trimming_without_any_rules_adds_none() {
     line(&mut a, [1.0, 5.0], [9.0, 5.0]);
     line(&mut a, [6.0, 1.0], [6.0, 9.0]);
     assert!(a.trim_at([8.0, 5.0], 0.05, false));
-    assert!(a.doc.constraints.is_empty());
+    assert!(a.work.doc.constraints.is_empty());
 }
 
 #[test]
@@ -124,14 +128,14 @@ fn a_cut_circle_stays_a_true_arc_when_its_rules_change() {
     a.dim.edit = None;
     assert!(a.trim_at([5.0, 7.0], 0.05, false));
     a.maintain_constraints();
-    assert_eq!(a.doc.constraints.iter().filter(|c| c.kind == Kind::Diameter).count(), 1, "{:?}", a.doc.constraints);
+    assert_eq!(a.work.doc.constraints.iter().filter(|c| c.kind == Kind::Diameter).count(), 1, "{:?}", a.work.doc.constraints);
     let i = dim_on(&a, Kind::Diameter, 4.0);
     assert!(a.set_dimension(i, 6.0));
     for _ in 0..3 {
         a.maintain_constraints();
     }
     assert!(!a.rules.conflict, "{}", a.status);
-    let v = a.doc.vectors.iter().find(|v| v.id == d).unwrap();
+    let v = a.work.doc.vectors.iter().find(|v| v.id == d).unwrap();
     let (c, r) = crate::project::constraints::arc_fit(v).expect("still an arc");
     assert!((r - 3.0).abs() < 1e-2, "{r}");
     for p in &v.paths[0].pts {
@@ -145,13 +149,13 @@ fn an_arc_can_take_new_rules_after_a_trim() {
     let d = disc(&mut a, [5.0, 5.0], 2.0);
     let e = disc(&mut a, [9.0, 9.0], 0.5);
     let cutter = line(&mut a, [1.0, 5.0], [9.0, 5.0]);
-    a.doc.constraints.clear();
+    a.work.doc.constraints.clear();
     assert!(a.trim_at([5.0, 7.0], 0.05, false));
     let _ = cutter;
-    assert_eq!(element_at(&a.doc, [5.0, 3.01], 0.05, Want::Circle), Some(Elem::Round { v: d }), "the arc still counts as round");
+    assert_eq!(element_at(&a.work.doc, [5.0, 3.01], 0.05, Want::Circle), Some(Elem::Round { v: d }), "the arc still counts as round");
     assert!(a.add_constraint(Kind::Concentric, vec![Elem::Round { v: d }, Elem::Round { v: e }]));
     a.maintain_constraints();
-    let v = a.doc.vectors.iter().find(|v| v.id == d).unwrap();
+    let v = a.work.doc.vectors.iter().find(|v| v.id == d).unwrap();
     let (c, _) = crate::project::constraints::arc_fit(v).unwrap();
     assert!((c[0] - circle_of(&a, e).0[0]).abs() < 1e-3);
 }
@@ -195,22 +199,24 @@ fn new_rules_and_more_changes_keep_working_after_a_trim() {
     let (base, post) = t_shape(&mut a);
     // Swap the post's right-side height for one on its left side, picked as the mouse would.
     let right = a
+        .work
         .doc
         .constraints
         .iter()
         .position(|c| c.kind == Kind::Distance && (c.value - 4.0).abs() < 1e-3 && c.items.iter().any(|e| e.vector() == post))
         .unwrap();
-    a.doc.constraints.remove(right);
-    let left = element_at(&a.doc, [4.0, 6.0], 0.05, Want::Line).expect("the side can still be picked");
+    a.work.doc.constraints.remove(right);
+    let left = element_at(&a.work.doc, [4.0, 6.0], 0.05, Want::Line).expect("the side can still be picked");
     assert_eq!(left.vector(), post);
     assert!(a.make_dimension(&[left], DimMode::Smart));
     a.dim.edit = None;
-    let i = a.doc.constraints.len() - 1;
-    assert!((a.doc.constraints[i].value - 4.0).abs() < 1e-3, "{}", a.doc.constraints[i].value);
+    let i = a.work.doc.constraints.len() - 1;
+    assert!((a.work.doc.constraints[i].value - 4.0).abs() < 1e-3, "{}", a.work.doc.constraints[i].value);
     for (value, width) in [(6.0, 2.5), (3.0, 1.5), (5.0, 3.0)] {
         assert!(a.set_dimension(i, value));
         a.maintain_constraints();
         let w = a
+            .work
             .doc
             .constraints
             .iter()
@@ -223,12 +229,12 @@ fn new_rules_and_more_changes_keep_working_after_a_trim() {
         assert!(!a.rules.conflict, "{value} {width}: {}", a.status);
         assert!(joined(&a, base, post), "{value} {width}: {:?} {:?}", ends(&a, base), ends(&a, post));
         assert!(square_corners(&a, base) && square_corners(&a, post), "{value} {width}");
-        let (lo, hi) = geom::bbox(&a.doc.vectors.iter().find(|v| v.id == post).unwrap().paths).unwrap();
+        let (lo, hi) = geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id == post).unwrap().paths).unwrap();
         assert!((hi[1] - lo[1] - value).abs() < 1e-3, "height {value}: {lo:?} {hi:?}");
         assert!((hi[0] - lo[0] - width).abs() < 1e-3, "width {width}: {lo:?} {hi:?}");
     }
     // Undo goes back through it all without leaving anything open.
-    while a.undo.len() > 1 {
+    while a.work.undo.len() > 1 {
         a.do_undo();
         a.maintain_constraints();
     }
@@ -239,15 +245,16 @@ fn new_rules_and_more_changes_keep_working_after_a_trim() {
 fn joined_ends_do_not_keep_a_second_rule_for_the_same_thing() {
     let mut a = app();
     let (base, post) = t_shape(&mut a);
-    let coincident = a.doc.constraints.iter().filter(|c| c.kind == Kind::Coincident).count();
-    assert_eq!(coincident, 2, "{:?}", a.doc.constraints);
+    let coincident = a.work.doc.constraints.iter().filter(|c| c.kind == Kind::Coincident).count();
+    assert_eq!(coincident, 2, "{:?}", a.work.doc.constraints);
     let on_line = a
+        .work
         .doc
         .constraints
         .iter()
         .filter(|c| c.kind == Kind::PointOnLine && c.items[0].vector() == base && c.items[1].vector() == post)
         .count();
-    assert_eq!(on_line, 0, "{:?}", a.doc.constraints);
+    assert_eq!(on_line, 0, "{:?}", a.work.doc.constraints);
 }
 
 #[test]
@@ -255,11 +262,11 @@ fn a_dimension_that_follows_from_the_others_is_refused_and_nothing_changes() {
     let mut a = app();
     let (_, post) = t_shape(&mut a);
     // The post's height is set by a dimension on its right side; its left side can't differ.
-    let left = element_at(&a.doc, [4.0, 6.0], 0.05, Want::Line).unwrap();
-    let (rules, shape) = (a.doc.constraints.len(), all_points(&a, post));
+    let left = element_at(&a.work.doc, [4.0, 6.0], 0.05, Want::Line).unwrap();
+    let (rules, shape) = (a.work.doc.constraints.len(), all_points(&a, post));
     assert!(!a.make_dimension(&[left], DimMode::Smart));
     assert!(a.status.contains("already make this true"), "{}", a.status);
-    assert_eq!(a.doc.constraints.len(), rules);
+    assert_eq!(a.work.doc.constraints.len(), rules);
     a.maintain_constraints();
     assert!(!a.rules.conflict, "nothing turns red");
     assert_eq!(all_points(&a, post), shape);

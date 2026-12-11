@@ -16,11 +16,11 @@ fn text(font: &str, at: [f64; 2]) -> Prim {
 
 /// A text drawn on another computer, in a font this one doesn't have: its letters stand for that font's.
 fn missing_text(h: &mut Harness<'static, App>, at: [f64; 2]) -> u64 {
-    h.state_mut().doc.add_vector(text("Single Line Roman", at).paths(), text(MISSING, at))
+    h.state_mut().work.doc.add_vector(text("Single Line Roman", at).paths(), text(MISSING, at))
 }
 
 fn paths_of(h: &Harness<'static, App>, id: u64) -> Vec<Path> {
-    h.state().doc.vectors.iter().find(|v| v.id == id).expect("still there").paths.clone()
+    h.state().work.doc.vectors.iter().find(|v| v.id == id).expect("still there").paths.clone()
 }
 
 #[test]
@@ -55,7 +55,7 @@ fn the_font_is_replaced_in_groups_and_along_curves_too() {
     let (one, other) = (missing_text(&mut h, [1.0, 1.0]), missing_text(&mut h, [1.0, 4.0]));
     h.state_mut().selected = vec![one, other];
     h.state_mut().group_selected();
-    let group = h.state().doc.vectors.iter().find(|v| v.is_group()).expect("a group").id;
+    let group = h.state().work.doc.vectors.iter().find(|v| v.is_group()).expect("a group").id;
     let on = crate::fonts::curve_text::CurveText {
         text: "Bois".into(),
         height: 1.0,
@@ -69,8 +69,8 @@ fn the_font_is_replaced_in_groups_and_along_curves_too() {
         back: false,
         place: crate::fonts::curve_text::Place::Start,
     };
-    let curved = h.state_mut().doc.add_vector(vec![Path::open(vec![[0.0, 0.0], [1.0, 1.0]])], Prim::Free);
-    h.state_mut().doc.vectors.iter_mut().find(|v| v.id == curved).unwrap().on_curve = Some(Box::new(on.clone()));
+    let curved = h.state_mut().work.doc.add_vector(vec![Path::open(vec![[0.0, 0.0], [1.0, 1.0]])], Prim::Free);
+    h.state_mut().work.doc.vectors.iter_mut().find(|v| v.id == curved).unwrap().on_curve = Some(Box::new(on.clone()));
     h.state_mut().replace_font(MISSING, "Single Line Relief");
     let wanted: Vec<Path> = [[1.0, 1.0], [1.0, 4.0]].iter().flat_map(|at| text("Single Line Relief", *at).paths()).collect();
     assert!(crate::geom::same_points(&paths_of(&h, group), &wanted, 1e-6));
@@ -86,10 +86,10 @@ fn opening_a_project_says_which_fonts_are_missing() {
     h.state_mut().open_path(file).unwrap();
     h.run();
     h.get_by_label("Invented Oldstyle: 1 text");
-    assert!(!h.state().dirty, "saying so changes nothing");
+    assert!(!h.state().work.dirty, "saying so changes nothing");
     click(&mut h, "Replace");
     assert!(h.state().missing_fonts.is_none());
-    assert!(h.state().doc.vectors.iter().any(|v| v.font() == Some("")), "in Burin's own, the one offered first");
+    assert!(h.state().work.doc.vectors.iter().any(|v| v.font() == Some("")), "in Burin's own, the one offered first");
 }
 
 #[test]

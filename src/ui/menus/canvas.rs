@@ -41,7 +41,7 @@ impl App {
         row(ui, Icon::Paste, Action::Paste, !self.clipboard.is_empty());
         row(ui, Icon::Delete, Action::Delete, some);
         ui.separator();
-        row(ui, Icon::SelectAll, Action::SelectAll, !self.doc.vectors.is_empty());
+        row(ui, Icon::SelectAll, Action::SelectAll, !self.work.doc.vectors.is_empty());
         row(ui, Icon::Similar, Action::SelectSimilar, some);
         row(ui, Icon::Edit, Action::EditShape, self.selected_shape_tool().is_some());
         row(ui, Icon::Smooth, Action::SmoothShapes, some);
@@ -58,7 +58,7 @@ impl App {
         row(ui, Icon::Rotate, Action::TurnLeft, some);
         row(ui, Icon::Rotate, Action::TurnRight, some);
         let mut to_other = false;
-        if self.doc.job.two_sided {
+        if self.work.doc.job.two_sided {
             to_other = pictured_row(ui, Icon::SideBottom, tr("Copy to the other face"), String::new(), some);
         }
         let mut convert = false;

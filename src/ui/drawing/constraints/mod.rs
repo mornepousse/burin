@@ -44,38 +44,38 @@ impl App {
 
     /// Keeps the drawing true to its rules after any change. Runs once per frame.
     pub(crate) fn maintain_constraints(&mut self) {
-        if self.doc.constraints.is_empty() {
+        if self.work.doc.constraints.is_empty() {
             self.rules.conflict = false;
             self.rules.defined.clear();
             self.rules.defined_print = None;
             return;
         }
-        let before = self.doc.constraints.len();
-        let doc = &self.doc;
+        let before = self.work.doc.constraints.len();
+        let doc = &self.work.doc;
         let kept: Vec<Constraint> = doc.constraints.iter().filter(|c| c.valid(doc)).cloned().collect();
-        self.doc.constraints = kept;
-        if self.doc.constraints.len() != before {
-            let gone = before - self.doc.constraints.len();
+        self.work.doc.constraints = kept;
+        if self.work.doc.constraints.len() != before {
+            let gone = before - self.work.doc.constraints.len();
             self.status = tn!(gone, "Removed {} rule whose shapes changed.", "Removed {} rules whose shapes changed.", gone);
         }
         let dragging = !matches!(self.view2d.drag, Drag::None);
         if !dragging {
-            let print = fingerprint(&self.doc);
+            let print = fingerprint(&self.work.doc);
             if self.rules.defined_print != Some(print) {
                 self.rules.defined_print = Some(print);
-                self.rules.defined = definition(&self.doc);
+                self.rules.defined = definition(&self.work.doc);
             }
         }
-        if holds(&self.doc) {
+        if holds(&self.work.doc) {
             self.rules.conflict = false;
         } else {
-            let print = fingerprint(&self.doc);
+            let print = fingerprint(&self.work.doc);
             if self.rules.failed_print == Some(print) {
                 return;
             }
             let pins = self.current_pins();
             self.dim.anchor = None;
-            let solved = solve(&mut self.doc, &pins) || solve(&mut self.doc, &Pins::default());
+            let solved = solve(&mut self.work.doc, &pins) || solve(&mut self.work.doc, &Pins::default());
             self.rules.conflict = !solved;
             if solved {
                 self.rules.failed_print = None;

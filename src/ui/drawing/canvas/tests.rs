@@ -22,8 +22,8 @@ fn a_line_is_only_left_out_when_it_cannot_cross_the_view() {
 #[test]
 fn a_very_big_sheet_can_be_zoomed_out_to_see_whole() {
     let mut a = App::default();
-    a.doc.job.width = 1200.0;
-    a.doc.job.height = 5000.0;
+    a.work.doc.job.width = 1200.0;
+    a.work.doc.job.height = 5000.0;
     a.view2d.rect = Rect::from_min_size(Pos2::ZERO, vec2(600.0, 400.0));
     a.view2d.scale = 1.0;
     for _ in 0..40 {
@@ -32,8 +32,8 @@ fn a_very_big_sheet_can_be_zoomed_out_to_see_whole() {
     assert!(a.view2d.scale * 5000.0 < 400.0 * 0.5, "the whole sheet fits with room: {}", a.view2d.scale);
     assert!(a.view2d.scale > 0.0);
     // A small sheet keeps the old floor.
-    a.doc.job.width = 100.0;
-    a.doc.job.height = 100.0;
+    a.work.doc.job.width = 100.0;
+    a.work.doc.job.height = 100.0;
     for _ in 0..40 {
         a.zoom_about(pos2(300.0, 200.0), 0.8);
     }

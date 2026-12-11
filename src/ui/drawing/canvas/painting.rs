@@ -8,7 +8,7 @@ impl App {
     pub(super) fn paint_sheet(&mut self, ui: &egui::Ui, rect: Rect) {
         let painter = ui.painter_at(rect);
         painter.rect_filled(rect, 0.0, theme::WORKSPACE());
-        let (w, h) = (self.doc.job.width, self.doc.job.height);
+        let (w, h) = (self.work.doc.job.width, self.work.doc.job.height);
         let sheet = Rect::from_two_pos(self.to_screen([0.0, 0.0]), self.to_screen([w, h]));
         // Faint lines through the origin, as in the pictures.
         let axis = Stroke::new(1.0, theme::CARD());
@@ -27,14 +27,14 @@ impl App {
             self.paint_grid(&painter, rect, sheet);
         }
         if self.shown.model2d {
-            if let Some(model) = &self.model {
+            if let Some(model) = &self.work.model {
                 self.paint_model_outline(&painter, model);
             }
         }
 
         // The machine's zero: Burin's own mark, a ring on two short axes, X along and Y up, in the
         // orange of its other zero marks.
-        let origin = self.doc.job.origin();
+        let origin = self.work.doc.job.origin();
         let datum = self.to_screen(origin);
         let ink = Stroke::new(1.8, theme::ACCENT);
         let halo = Stroke::new(4.0, Color32::from_white_alpha(200));

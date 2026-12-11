@@ -41,7 +41,7 @@ fn setting(name: &str, default: u64) -> u64 {
 
 /// Every point of every shape is a real number of a sane size.
 fn shapes_are_sound(app: &App) -> Result<(), String> {
-    for v in &app.doc.vectors {
+    for v in &app.work.doc.vectors {
         for p in v.paths.iter().flat_map(|p| p.pts.iter()) {
             if !p[0].is_finite() || !p[1].is_finite() || p[0].abs() > 1e12 || p[1].abs() > 1e12 {
                 return Err(format!("shape {} has the point {p:?}", v.id));
@@ -123,5 +123,5 @@ fn probe_a_kept_file() {
         "burin" => println!("{:?}", app.open_path(path.clone()).err()),
         _ => app.open_picked(path.clone()),
     }
-    println!("{} shapes, {:?}, {:?} {:?}", app.doc.vectors.len(), started.elapsed(), app.message, app.status);
+    println!("{} shapes, {:?}, {:?} {:?}", app.work.doc.vectors.len(), started.elapsed(), app.message, app.status);
 }

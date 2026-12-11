@@ -24,7 +24,7 @@ impl App {
     /// The shapes chosen, in the drawing's order.
     pub(crate) fn chosen_vectors(&self) -> impl Iterator<Item = &Vector> + Clone {
         let chosen = self.chosen();
-        self.doc.vectors.iter().filter(move |v| chosen.has(v.id))
+        self.work.doc.vectors.iter().filter(move |v| chosen.has(v.id))
     }
 
     /// What is chosen, to look shapes up in: quick however many there are.
@@ -46,12 +46,12 @@ impl App {
         }
         self.checkpoint();
         let sel = std::mem::take(&mut self.selected);
-        self.doc.vectors.retain(|v| !sel.contains(&v.id));
+        self.work.doc.vectors.retain(|v| !sel.contains(&v.id));
     }
 
     /// Turns, mirrors, stretches or moves the chosen shapes: each stays what it was drawn as.
     pub(crate) fn map_selected(&mut self, f: impl Fn(P) -> P) {
-        self.doc.vectors.place(&self.selected, f);
+        self.work.doc.vectors.place(&self.selected, f);
     }
 
     /// What moves when the selection does: the rest of its pieces too, unless adjusting within one.
@@ -59,14 +59,14 @@ impl App {
         if self.adjust_piece {
             self.selected.clone()
         } else {
-            self.doc.vectors.with_their_pieces(&self.selected)
+            self.work.doc.vectors.with_their_pieces(&self.selected)
         }
     }
 
     /// The box of what moves when the selection does.
     pub(super) fn moving_bbox(&self) -> Option<(P, P)> {
         let ids: std::collections::HashSet<u64> = self.moving_ids().into_iter().collect();
-        geom::bbox(self.doc.vectors.iter().filter(|v| ids.contains(&v.id)).flat_map(|v| v.paths.iter()))
+        geom::bbox(self.work.doc.vectors.iter().filter(|v| ids.contains(&v.id)).flat_map(|v| v.paths.iter()))
     }
 
     /// Reshapes what moves when the selection does: for what turns or flips a piece as one.
@@ -79,7 +79,7 @@ impl App {
 
     pub(crate) fn translate_selected(&mut self, dx: f64, dy: f64) {
         let ids = self.moving_ids();
-        self.doc.vectors.translate(&ids, dx, dy);
+        self.work.doc.vectors.translate(&ids, dx, dy);
         // Its rotation centre goes along with it.
         let key = self.centre_key();
         if let Some(c) = self.rotate_centres.get_mut(&key) {
@@ -111,7 +111,7 @@ impl App {
     pub(crate) fn align_selected(&mut self, ax: Option<i32>, ay: Option<i32>) {
         let Some((lo, hi)) = self.moving_bbox() else { return };
         self.checkpoint();
-        let (w, h) = (self.doc.job.width, self.doc.job.height);
+        let (w, h) = (self.work.doc.job.width, self.work.doc.job.height);
         let dx = match ax {
             Some(-1) => -lo[0],
             Some(1) => w - hi[0],
@@ -137,16 +137,16 @@ impl App {
         }
         let by = if outward { distance.abs() } else { -distance.abs() };
         // Rounds drawn to a two hundredth of a millimetre.
-        let sag = geom::arc_sag(self.doc.job.units == Units::Mm);
+        let sag = geom::arc_sag(self.work.doc.job.units == Units::Mm);
         let loops = crate::geom::regions::grown(&loops, by, sharp, sag);
         if loops.is_empty() {
             self.status = crate::i18n::tr("That offset leaves nothing: try a smaller distance.").into();
             return;
         }
         self.checkpoint();
-        let piece = self.doc.vectors.shared_piece(&self.selected);
-        let id = self.doc.add_vector(loops.into_iter().map(Path::closed).collect(), Prim::Free);
-        self.doc.vectors.put_in_piece(&[id], piece);
+        let piece = self.work.doc.vectors.shared_piece(&self.selected);
+        let id = self.work.doc.add_vector(loops.into_iter().map(Path::closed).collect(), Prim::Free);
+        self.work.doc.vectors.put_in_piece(&[id], piece);
         self.selected = vec![id];
     }
 
@@ -155,23 +155,24 @@ impl App {
             return;
         }
         self.checkpoint();
-        self.doc.vectors.close(&self.selected);
+        self.work.doc.vectors.close(&self.selected);
     }
 
     pub(crate) fn refresh_model(&mut self) {
-        if !self.model_dirty {
+        if !self.work.model_dirty {
             return;
         }
-        self.model_dirty = false;
-        self.doc.put_on_levels();
+        self.work.model_dirty = false;
+        self.work.doc.put_on_levels();
         // Coarser while one of its handles is dragged, to keep up with it.
-        let points = self.doc.job.points();
-        self.model =
-            self.doc.model().heights(if self.shape_handles.held.is_some() || self.replace_below.as_ref().is_some_and(|r| r.is_held()) {
+        let points = self.work.doc.job.points();
+        self.work.model = self.work.doc.model().heights(
+            if self.shape_handles.held.is_some() || self.replace_below.as_ref().is_some_and(|r| r.is_held()) {
                 points.min(80_000)
             } else {
                 points
-            });
+            },
+        );
         self.bump_surface();
     }
 }

@@ -20,7 +20,7 @@ impl App {
         }
         // As Copies in a grid starts: 2 by 2, a quarter of the size between copies.
         let (w, h) = self.selected_bbox().map_or((10.0, 10.0), |(lo, hi)| (hi[0] - lo[0], hi[1] - lo[1]));
-        let steps = self.doc.variables.iter().map(|v| (v.name.clone(), 0.0)).collect();
+        let steps = self.work.doc.variables.iter().map(|v| (v.name.clone(), 0.0)).collect();
         self.var_copy = Some(VarCopyForm {
             copies: VarCopies {
                 rows: 2,
@@ -47,11 +47,11 @@ impl App {
     /// Makes the copies, or says why it can't.
     pub(crate) fn make_var_copies(&mut self, f: &VarCopyForm) -> Result<usize, String> {
         let chosen: Vec<Vector> = self.chosen_vectors().cloned().collect();
-        let copies = f.copies.prepare(&self.doc, chosen)?;
+        let copies = f.copies.prepare(&self.work.doc, chosen)?;
         self.checkpoint();
         let count = copies.count;
         let mut all: Vec<u64> = copies.chosen.iter().map(|v| v.id).collect();
-        let new_ids = match copies.add_to(&mut self.doc) {
+        let new_ids = match copies.add_to(&mut self.work.doc) {
             Ok(ids) => ids,
             Err(why) => {
                 self.do_undo();
@@ -65,7 +65,7 @@ impl App {
         } else if !new_ids.is_empty() {
             self.selected = new_ids;
         }
-        self.dirty = true;
+        self.work.dirty = true;
         if f.copies.fill_original {
             self.note_changed_shapes();
         }

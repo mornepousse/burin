@@ -11,7 +11,7 @@ impl App {
     /// Create Texture Area: needs one component, the tile; closed shapes chosen as well bound it,
     /// or else it fills the job.
     pub(crate) fn open_texture_area(&mut self) {
-        if self.selected_comp.is_none_or(|i| i >= self.doc.components.len()) {
+        if self.selected_comp.is_none_or(|i| i >= self.work.doc.components.len()) {
             self.message =
                 Some(tr("Choose the component to repeat in the Modeling tab, and closed shapes to bound it if you like.").into());
             return;
@@ -22,8 +22,8 @@ impl App {
     /// Makes the textured area: a new component of the tile repeated, inside the chosen closed
     /// shapes or over the whole job. The tile is hidden then.
     pub(crate) fn texture_area(&mut self, form: TextureForm) -> bool {
-        let Some(i) = self.selected_comp.filter(|&i| i < self.doc.components.len()) else { return false };
-        let j = self.doc.job.clone();
+        let Some(i) = self.selected_comp.filter(|&i| i < self.work.doc.components.len()) else { return false };
+        let j = self.work.doc.job.clone();
         let tile = self.component_grid(i);
         let bounds: Vec<Path> = self.chosen_vectors().flat_map(|v| v.paths.iter().filter(|p| p.closed).cloned()).collect();
         let (bounds, lo) = match crate::geom::bbox(&bounds) {
@@ -40,11 +40,11 @@ impl App {
             return false;
         };
         self.checkpoint();
-        let combine = self.doc.components[i].combine;
-        self.doc.components[i].visible = false;
-        let n = self.doc.components.iter().filter(|c| c.name.starts_with(tr("Texture Area"))).count() + 1;
+        let combine = self.work.doc.components[i].combine;
+        self.work.doc.components[i].visible = false;
+        let n = self.work.doc.components.iter().filter(|c| c.name.starts_with(tr("Texture Area"))).count() + 1;
         let name = tf!("Texture Area {n}");
-        self.doc.components.push(Component {
+        self.work.doc.components.push(Component {
             name,
             paths: bounds,
             profile: Profile::Flat,
@@ -56,11 +56,11 @@ impl App {
             whole: false,
             ..Default::default()
         });
-        self.selected_comp = Some(self.doc.components.len() - 1);
+        self.selected_comp = Some(self.work.doc.components.len() - 1);
         self.model_tools.last_texture = Some(form.clamped());
-        self.model_dirty = true;
+        self.work.model_dirty = true;
         self.carve.sim = None;
-        self.dirty = true;
+        self.work.dirty = true;
         true
     }
 

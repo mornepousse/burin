@@ -19,16 +19,16 @@ pub(super) fn origin_set(app: &mut App) {
 fn circle_with_centre_origin(app: &mut App) {
     app.new_file();
     app.confirm_job();
-    let circle = app.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 5.0], 2.0))], Prim::Free);
+    let circle = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 5.0], 2.0))], Prim::Free);
     app.selected = vec![circle];
-    app.doc.job.datum = Datum::Centre;
+    app.work.doc.job.datum = Datum::Centre;
 }
 
 pub(super) fn millimetres(app: &mut App) {
     app.new_file();
     app.confirm_job();
     let (c, r) = ([300.0, 200.0], 80.0);
-    let id = app.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
+    let id = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
     app.selected = vec![id];
     app.right_open = true;
     app.start_op(cam::toolpath::OpKind::Profile);
@@ -44,13 +44,13 @@ pub(super) fn millimetres(app: &mut App) {
 pub(super) fn board(app: &mut App) {
     app.metric_by_default = true;
     app.new_file();
-    app.doc.job.thickness = 13.0;
-    app.doc.job.spoil_board = 3.0;
+    app.work.doc.job.thickness = 13.0;
+    app.work.doc.job.spoil_board = 3.0;
 }
 
 pub(super) fn boardmaterial(app: &mut App) {
     cut_into_spoil_board(app);
-    app.right = RightMode::Material(Box::new(app.doc.clone()));
+    app.right = RightMode::Material(Box::new(app.work.doc.clone()));
 }
 
 pub(super) fn boardalert(app: &mut App) {
@@ -64,9 +64,9 @@ fn cut_into_spoil_board(app: &mut App) {
     app.metric_by_default = true;
     app.new_file();
     app.confirm_job();
-    app.doc.job.thickness = 13.0;
-    app.doc.job.spoil_board = 3.0;
-    let id = app.doc.add_vector(vec![geom::Path::closed(geom::circle([300.0, 200.0], 80.0))], Prim::Free);
+    app.work.doc.job.thickness = 13.0;
+    app.work.doc.job.spoil_board = 3.0;
+    let id = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([300.0, 200.0], 80.0))], Prim::Free);
     app.selected = vec![id];
     app.right_open = true;
     app.start_op(cam::toolpath::OpKind::Profile);
@@ -82,9 +82,9 @@ pub(super) fn zero(app: &mut App) {
     app.metric_by_default = true;
     app.new_file();
     app.confirm_job();
-    let id = app.doc.add_vector(vec![geom::Path::closed(geom::circle([300.0, 200.0], 80.0))], Prim::Free);
+    let id = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([300.0, 200.0], 80.0))], Prim::Free);
     app.selected = vec![id];
-    app.doc.job.set_origin([317.0, 228.0]);
+    app.work.doc.job.set_origin([317.0, 228.0]);
     app.view2d.grid = true;
     app.start_xform(app::Xform::Move);
 }
@@ -98,11 +98,11 @@ pub(super) fn material_changed(app: &mut App) {
 
 pub(super) fn plates(app: &mut App) {
     app.new_file();
-    app.doc.job.units = crate::project::Units::Mm;
-    (app.doc.job.width, app.doc.job.height, app.doc.job.thickness) = (400.0, 400.0, 3.0);
-    let frame = app.doc.add_vector(vec![geom::Path::closed(geom::rect([60.0, 50.0], 114.0, 98.0, 0.0))], crate::project::Prim::Free);
+    app.work.doc.job.units = crate::project::Units::Mm;
+    (app.work.doc.job.width, app.work.doc.job.height, app.work.doc.job.thickness) = (400.0, 400.0, 3.0);
+    let frame = app.work.doc.add_vector(vec![geom::Path::closed(geom::rect([60.0, 50.0], 114.0, 98.0, 0.0))], crate::project::Prim::Free);
     let prim = crate::project::Prim::Text { at: [20.0, 40.0], height: 20.0, text: "Name".into(), style: Default::default() };
-    let text = app.doc.add_vector(prim.paths(), prim);
+    let text = app.work.doc.add_vector(prim.paths(), prim);
     app.selected = vec![frame, text];
     app.open_plates();
     if let Some(f) = &mut app.plates {
@@ -127,19 +127,19 @@ pub(super) fn multisided(app: &mut App) {
 fn circle_cut_from_both_sides(app: &mut App) {
     app.new_file();
     app.left = LeftForm::None;
-    app.doc.job.two_sided = true;
+    app.work.doc.job.two_sided = true;
     app.right_open = true;
     for (face, y) in [(0u8, 6.0), (1u8, 4.0)] {
-        app.doc.active_face = face;
-        let c = app.doc.add_vector(vec![geom::Path::closed(geom::circle([4.5, y], 2.0))], Prim::Free);
+        app.work.doc.active_face = face;
+        let c = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([4.5, y], 2.0))], Prim::Free);
         app.selected = vec![c];
         app.start_op(cam::toolpath::OpKind::Profile);
         if let RightMode::Op { op, .. } = &mut app.right {
-            op.cut_depth = app.doc.job.thickness * 0.55;
+            op.cut_depth = app.work.doc.job.thickness * 0.55;
         }
         app.calculate_op();
     }
-    app.doc.active_face = 0;
+    app.work.doc.active_face = 0;
     app.selected.clear();
     app.right = RightMode::Preview;
     app.preview_all_sides();
@@ -152,9 +152,9 @@ pub(super) fn bottomside(app: &mut App) {
     app.new_file();
     app.left = LeftForm::None;
     samples::circle(app);
-    app.doc.job.two_sided = true;
-    app.doc.active_face = 1;
-    app.doc.add_vector(vec![geom::Path::closed(vec![[5.5, 2.0], [8.5, 2.0], [8.5, 4.5], [5.5, 4.5]])], Prim::Free);
+    app.work.doc.job.two_sided = true;
+    app.work.doc.active_face = 1;
+    app.work.doc.add_vector(vec![geom::Path::closed(vec![[5.5, 2.0], [8.5, 2.0], [8.5, 4.5], [5.5, 4.5]])], Prim::Free);
     app.selected.clear();
 }
 
@@ -162,8 +162,8 @@ pub(super) fn bottomside(app: &mut App) {
 pub(super) fn nogo(app: &mut App) {
     app.load_sample();
     app.view3d = false;
-    let (w, h) = (app.doc.job.width, app.doc.job.height);
-    app.doc.no_go = vec![
+    let (w, h) = (app.work.doc.job.width, app.work.doc.job.height);
+    app.work.doc.no_go = vec![
         geom::Path::closed(geom::rect([w * 0.5, -h * 0.04], w * 0.12, h * 0.1, 0.0)),
         geom::Path::closed(geom::rect([w * 1.04, h * 0.5], w * 0.1, h * 0.12, 0.0)),
     ];

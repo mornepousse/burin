@@ -184,7 +184,7 @@ impl App {
         }
         if let Some(c) = self.view2d.cursor {
             let at = self.to_screen(c) + vec2(14.0, 14.0);
-            let zero = self.doc.job.origin();
+            let zero = self.work.doc.job.origin();
             let ink = if self.view2d.lens.is_some() { theme::TEXT() } else { Color32::BLACK };
             let text = format!("X:{:.4}\nY:{:.4}", c[0] - zero[0], c[1] - zero[1]);
             painter.text(at, Align2::LEFT_TOP, text, FontId::proportional(12.0), ink);
@@ -303,7 +303,9 @@ impl App {
         };
         match f.kind {
             Xform::Trim => {
-                if let Some((stretch, on, crossed)) = TrimTarget::at(&self.doc.vectors, self.doc.sight(), w, reach).map(|t| t.preview()) {
+                if let Some((stretch, on, crossed)) =
+                    TrimTarget::at(&self.work.doc.vectors, self.work.doc.sight(), w, reach).map(|t| t.preview())
+                {
                     let pts: Vec<Pos2> = stretch.iter().map(|q| self.to_screen(*q)).collect();
                     let ink = if crossed { red } else { red.gamma_multiply(0.45) };
                     painter.add(egui::Shape::line(pts, Stroke::new(3.0, ink)));
@@ -312,7 +314,7 @@ impl App {
             }
             Xform::Fillet => {
                 if let Some((corner, arc)) =
-                    fillet_preview(&self.doc.vectors, self.doc.sight(), &self.doc.fillets, (w, reach), f.distance, f.fillet)
+                    fillet_preview(&self.work.doc.vectors, self.work.doc.sight(), &self.work.doc.fillets, (w, reach), f.distance, f.fillet)
                 {
                     if let Some(arc) = arc {
                         let pts: Vec<Pos2> = arc.iter().map(|q| self.to_screen(*q)).collect();

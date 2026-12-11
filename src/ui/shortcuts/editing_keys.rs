@@ -132,7 +132,7 @@ impl App {
             self.select_all();
         }
         if k.fired(Action::SelectSimilar) {
-            let tol = self.doc.job.similar_tolerance();
+            let tol = self.work.doc.job.similar_tolerance();
             self.select_similar(tol);
         }
     }

@@ -73,7 +73,8 @@ struct Bench {
 impl App {
     /// Starts the work, here and now or away from the window. Returns how many were finished now.
     pub(crate) fn run_tasks(&mut self, tasks: Vec<Task>, finish: Finish, background: bool) -> usize {
-        let (machine, job) = (self.doc.machine_on_job(), JobSize::new(self.doc.job.width, self.doc.job.height, self.doc.job.thickness));
+        let (machine, job) =
+            (self.work.doc.machine_on_job(), JobSize::new(self.work.doc.job.width, self.work.doc.job.height, self.work.doc.job.thickness));
         let needs_model = tasks.iter().any(|(_, op)| op.kind.uses_model() || op.project || op.photo.as_ref().is_some_and(|p| p.from_model));
         self.hold_pictures();
         let mut model = self.face_models(&tasks, &finish);

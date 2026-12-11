@@ -9,7 +9,7 @@ use crate::project::{Doc, DrawKind, Vector};
 fn job_with(kind: CodeKind, text: &str) -> App {
     let mut a = new_job();
     let prim = Prim::Code { at: [2.0, 3.0], code: Code::new(kind, text, 4.0) };
-    let id = a.doc.add_vector(prim.paths(), prim);
+    let id = a.work.doc.add_vector(prim.paths(), prim);
     a.selected = vec![id];
     a
 }
@@ -21,14 +21,14 @@ fn width(v: &Vector) -> f64 {
 #[test]
 fn a_code_is_saved_and_opened_again() {
     let mut a = job_with(CodeKind::Qr, "A-0007");
-    let mark = |a: &App| serde_json::from_str::<serde_json::Value>(&a.doc.to_text().unwrap()).unwrap()["format"].clone();
+    let mark = |a: &App| serde_json::from_str::<serde_json::Value>(&a.work.doc.to_text().unwrap()).unwrap()["format"].clone();
     assert_eq!(mark(&a), 3);
     for done in ["as drawn", "turned", "in a group", "in a group, turned"] {
         match done {
             "turned" => a.turn_selected(30.0),
             "in a group" => {
                 let c = Prim::Circle { c: [1.0, 1.0], r: 0.4 };
-                let id = a.doc.add_vector(c.paths(), c);
+                let id = a.work.doc.add_vector(c.paths(), c);
                 a.selected.push(id);
                 a.group_selected();
             }
@@ -36,15 +36,15 @@ fn a_code_is_saved_and_opened_again() {
             _ => {}
         }
         assert_eq!(mark(&a), 3, "{done}");
-        let opened = Doc::from_text(&a.doc.to_text().unwrap()).unwrap();
-        let (now, then) = (&opened.vectors[0], &a.doc.vectors[0]);
+        let opened = Doc::from_text(&a.work.doc.to_text().unwrap()).unwrap();
+        let (now, then) = (&opened.vectors[0], &a.work.doc.vectors[0]);
         assert!(geom::same_points(&now.paths, &then.paths, 1e-9), "{done}");
         let mut codes = Vec::new();
         now.each(&mut |m| codes.extend(m.prim.code().cloned()));
         assert_eq!(codes, [Code::new(CodeKind::Qr, "A-0007", 4.0)], "{done}");
     }
     // Older Burins go on opening the projects they can read.
-    a.doc.vectors.clear();
+    a.work.doc.vectors.clear();
     assert_eq!(mark(&a), 1);
 }
 
@@ -56,34 +56,34 @@ fn a_code_is_taken_back_and_put_again() {
         f.code = Code::new(CodeKind::Ean13, "4006381333931", 4.0);
     }
     a.apply_draw();
-    assert_eq!(a.doc.vectors[0].words(), Some("4006381333931"));
+    assert_eq!(a.work.doc.vectors[0].words(), Some("4006381333931"));
     if let LeftForm::Draw(f) = &mut a.left {
         f.code.text = "9780306406157".into();
     }
     a.apply_draw();
-    assert_eq!((a.doc.vectors.len(), a.doc.vectors[0].words()), (1, Some("9780306406157")));
+    assert_eq!((a.work.doc.vectors.len(), a.work.doc.vectors[0].words()), (1, Some("9780306406157")));
     a.do_undo();
-    assert_eq!(a.doc.vectors[0].words(), Some("4006381333931"));
+    assert_eq!(a.work.doc.vectors[0].words(), Some("4006381333931"));
     a.do_undo();
-    assert!(a.doc.vectors.is_empty());
+    assert!(a.work.doc.vectors.is_empty());
     a.do_redo();
-    assert_eq!(a.doc.vectors[0].words(), Some("4006381333931"));
-    assert_eq!(a.doc.vectors[0].paths, a.doc.vectors[0].prim.paths());
+    assert_eq!(a.work.doc.vectors[0].words(), Some("4006381333931"));
+    assert_eq!(a.work.doc.vectors[0].paths, a.work.doc.vectors[0].prim.paths());
 }
 
 #[test]
 fn a_resized_code_keeps_what_it_says() {
     let mut a = job_with(CodeKind::Qr, "A-0007");
-    let before = width(&a.doc.vectors[0]);
+    let before = width(&a.work.doc.vectors[0]);
     a.map_selected(|p| [p[0] * 2.0, p[1] * 2.0]);
-    let v = &a.doc.vectors[0];
+    let v = &a.work.doc.vectors[0];
     assert!((width(v) - before * 2.0).abs() < 1e-9);
     let Prim::Code { code, .. } = &v.prim else { panic!("{:?}", v.prim) };
     assert_eq!((code.look.size, code.text.as_str()), (CodeSize::Width(8.0), "A-0007"));
     // Wider bars, no taller.
     let mut a = job_with(CodeKind::Code128, "A-0007");
     a.map_selected(|p| [p[0] * 2.0, p[1]]);
-    let Prim::Code { code, .. } = &a.doc.vectors[0].prim else { panic!("{:?}", a.doc.vectors[0].prim) };
+    let Prim::Code { code, .. } = &a.work.doc.vectors[0].prim else { panic!("{:?}", a.work.doc.vectors[0].prim) };
     assert_eq!(code.look.size, CodeSize::Width(8.0));
     assert!((code.look.bar_height - 1.6).abs() < 1e-9);
 }
@@ -102,7 +102,7 @@ fn a_kind_is_found_in_the_list_and_its_code_drawn() {
     click(&mut h, "Data Matrix");
     assert!(h.query_by_label("Kind of code: Data Matrix").is_some());
     click(&mut h, "Apply");
-    let code = h.state().doc.vectors[0].prim.code().expect("a code").clone();
+    let code = h.state().work.doc.vectors[0].prim.code().expect("a code").clone();
     assert_eq!((code.kind, code.text.as_str()), (CodeKind::DataMatrix, CodeKind::DataMatrix.sample()));
     // Its own text stays when the kind changes.
     if let LeftForm::Draw(f) = &mut h.state_mut().left {
@@ -112,7 +112,7 @@ fn a_kind_is_found_in_the_list_and_its_code_drawn() {
     h.run();
     click(&mut h, "EAN-13");
     click(&mut h, "Apply");
-    let code = h.state().doc.vectors[0].prim.code().expect("a code").clone();
+    let code = h.state().work.doc.vectors[0].prim.code().expect("a code").clone();
     assert_eq!((code.kind, code.text.as_str()), (CodeKind::Ean13, "4006381333931"));
     assert!(code.look.bar_height > 0.5, "bars of the usual height: {:?}", code.look);
 }
@@ -125,7 +125,7 @@ fn a_text_that_is_no_code_is_refused_with_the_reason() {
         f.code = Code::new(CodeKind::Ean13, "12AB", 4.0);
     }
     a.apply_draw();
-    assert!(a.doc.vectors.is_empty());
+    assert!(a.work.doc.vectors.is_empty());
     assert!(a.status.contains("EAN-13"), "{}", a.status);
 }
 
@@ -136,7 +136,7 @@ fn a_code_is_made_to_fit_the_tool() {
     h.run();
     click(&mut h, "Make it fit the tool");
     click(&mut h, "Apply");
-    let code = h.state().doc.vectors[0].prim.code().unwrap().clone();
+    let code = h.state().work.doc.vectors[0].prim.code().unwrap().clone();
     let shapes = code.shapes().unwrap();
     assert!(shapes.lets_through(3.175) && !shapes.lets_through(3.5), "{}", shapes.narrowest);
 }
@@ -152,7 +152,7 @@ fn a_code_is_drawn_as_wide_as_dragged() {
         (a.to_screen([2.0, 2.0]), a.to_screen([5.0, 5.0]))
     };
     drag(&mut h, from, to);
-    let Prim::Code { at, code } = &h.state().doc.vectors[0].prim else { panic!("a code") };
+    let Prim::Code { at, code } = &h.state().work.doc.vectors[0].prim else { panic!("a code") };
     let CodeSize::Width(wide) = code.look.size else { panic!("{:?}", code.look) };
     assert!((wide - 3.0).abs() < 0.1 && (at[0] - 2.0).abs() < 0.05 && (at[1] - 2.0).abs() < 0.05, "{at:?} {wide}");
 }
@@ -165,13 +165,13 @@ fn a_contact_filled_in_is_what_the_code_says() {
     crate::ui::states::open_state(h.state_mut(), "code-contact");
     h.run();
     h.state_mut().apply_draw();
-    let words = h.state().doc.vectors[0].words().unwrap().to_string();
+    let words = h.state().work.doc.vectors[0].words().unwrap().to_string();
     assert!(words.starts_with("BEGIN:VCARD") && words.contains("TEL:+33612345678"), "{words}");
     let prim = Prim::Code { at: [200.0, 100.0], code: Code::new(CodeKind::Qr, "B-0001", 40.0) };
-    let id = h.state_mut().doc.add_vector(prim.paths(), prim);
+    let id = h.state_mut().work.doc.add_vector(prim.paths(), prim);
     h.state_mut().selected = vec![id];
     h.state_mut().start_draw(DrawKind::Code);
     h.run();
     h.state_mut().apply_draw();
-    assert_eq!(h.state().doc.vectors[1].words(), Some("B-0001"));
+    assert_eq!(h.state().work.doc.vectors[1].words(), Some("B-0001"));
 }

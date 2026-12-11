@@ -19,7 +19,7 @@ impl App {
         let typing = ui.ctx().text_edit_focused();
         card(ui, |ui| {
             icon_caps(ui, Icon::Move, crate::i18n::tr("Next point"));
-            let zero = self.doc.job.origin();
+            let zero = self.work.doc.job.origin();
             let changed = next_point_boxes(ui, &mut f, zero);
             follow_typed_point(&mut f, last.unwrap_or([0.0, 0.0]), changed);
             let add_typed = typing && ui.input(|i| i.key_pressed(egui::Key::Enter));
@@ -64,7 +64,7 @@ impl App {
         if let Some(c) = self.view2d.cursor {
             let from = f.points.last().copied().unwrap_or([0.0, 0.0]);
             let (dx, dy) = (c[0] - from[0], c[1] - from[1]);
-            let zero = self.doc.job.origin();
+            let zero = self.work.doc.job.origin();
             ui.label(format!("X: {:.4}   Y: {:.4}", c[0] - zero[0], c[1] - zero[1]));
             ui.label(tf!("Angle: {:.2}   L: {:.4}", dy.atan2(dx).to_degrees(), dx.hypot(dy)));
             ui.label(format!("dx: {dx:.4}   dy: {dy:.4}"));

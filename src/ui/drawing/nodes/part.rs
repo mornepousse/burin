@@ -29,7 +29,7 @@ impl App {
     /// The lines of those parts.
     pub(in crate::ui::drawing) fn picked_part_lines(&self) -> Vec<Vec<crate::geom::P>> {
         let line = |part: Part| {
-            let (anchors, closed) = anchors_of(self.doc.vectors.iter().find(|v| v.id == part.id)?)?;
+            let (anchors, closed) = anchors_of(self.work.doc.vectors.iter().find(|v| v.id == part.id)?)?;
             Some(crate::bezier::part_points(&anchors, closed, part.from, part.to))
         };
         self.picked_parts().into_iter().filter(|p| self.points_inside(*p) > 0).filter_map(line).collect()
@@ -37,7 +37,7 @@ impl App {
 
     /// How many points a part has between its ends.
     fn points_inside(&self, part: Part) -> usize {
-        let n = self.doc.vectors.iter().find(|v| v.id == part.id).and_then(anchors_of).map_or(0, |a| a.0.len());
+        let n = self.work.doc.vectors.iter().find(|v| v.id == part.id).and_then(anchors_of).map_or(0, |a| a.0.len());
         if part.to > part.from {
             part.to - part.from - 1
         } else {
@@ -54,7 +54,7 @@ impl App {
         }
         // A loop's points are numbered anew from a part that goes past its start: that one last.
         parts.sort_by_key(|p| (p.to > p.from, p.from));
-        let before = self.doc.vectors.clone();
+        let before = self.work.doc.vectors.clone();
         let mut said = None;
         let mut changed: Vec<(u64, Vec<Anchor>, bool)> = Vec::new();
         while let Some(part) = parts.pop() {
@@ -81,12 +81,12 @@ impl App {
         };
         self.checkpoint();
         for (id, anchors, closed) in changed {
-            if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == id) {
+            if let Some(v) = self.work.doc.vectors.iter_mut().find(|v| v.id == id) {
                 v.prim = Prim::Bezier { anchors, closed };
                 v.paths = v.prim.paths();
             }
-            self.doc.shape_formulas.remove(&id);
-            self.doc.fillets.retain(|m| m.vector != id);
+            self.work.doc.shape_formulas.remove(&id);
+            self.work.doc.fillets.retain(|m| m.vector != id);
         }
         self.picked_nodes.clear();
         self.status = said;
@@ -94,8 +94,8 @@ impl App {
 
     /// A line's points with one part changed, and what to say of it.
     fn changed_part(&self, anchors: &[Anchor], closed: bool, (from, to): (usize, usize), into: Become) -> Option<(Vec<Anchor>, String)> {
-        let how = self.curve_fit.how(self.doc.job.units == Units::Mm);
-        let unit = self.doc.job.unit();
+        let how = self.curve_fit.how(self.work.doc.job.units == Units::Mm);
+        let unit = self.work.doc.job.unit();
         match into {
             Become::Arc => {
                 let (new, r, gap) = crate::fit::arc_part(anchors, closed, from, to, how.tol)?;

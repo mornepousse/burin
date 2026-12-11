@@ -100,7 +100,11 @@ impl App {
         card(ui, |ui| {
             crate::ui::icon_caps(ui, Icon::Similar, crate::i18n::tr("Shapes on the sheet"));
             note(ui, crate::i18n::tr("Click a line to select all the shapes in it."));
-            let groups = self.doc.vectors.similar_groups(self.doc.sight(), f.tolerance, f.layer_only.then_some(self.doc.active_layer));
+            let groups = self.work.doc.vectors.similar_groups(
+                self.work.doc.sight(),
+                f.tolerance,
+                f.layer_only.then_some(self.work.doc.active_layer),
+            );
             if groups.is_empty() {
                 note(ui, crate::i18n::tr("Nothing drawn yet."));
             }
@@ -193,7 +197,7 @@ impl App {
     }
 
     fn rejoin_inner(&mut self, tolerance: f64) {
-        for v in &mut self.doc.vectors {
+        for v in &mut self.work.doc.vectors {
             if v.paths.iter().any(|p| !p.closed) && v.paths.len() > 1 {
                 v.paths = crate::geom::join_paths(std::mem::take(&mut v.paths), tolerance);
             }

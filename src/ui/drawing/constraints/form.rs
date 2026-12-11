@@ -20,7 +20,7 @@ impl App {
         }
         self.checkpoint();
         let mut n = 0;
-        for v in self.doc.vectors.iter_mut().filter(|v| ids.contains(&v.id)) {
+        for v in self.work.doc.vectors.iter_mut().filter(|v| ids.contains(&v.id)) {
             v.construction = on;
             n += 1;
         }
@@ -206,7 +206,7 @@ impl App {
             self.rules.picks.clear();
             // An angle is a value: its box opens to type it.
             if self.add_constraint(kind, items) && kind.has_value() {
-                let i = self.doc.constraints.len() - 1;
+                let i = self.work.doc.constraints.len() - 1;
                 self.open_dimension(i);
                 self.dim.just_made = true;
             }
@@ -263,7 +263,7 @@ impl App {
     /// The button for the list of rules, the eye that shows them on the sheet, and the warning when they disagree.
     fn rules_list_row(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            let count = self.doc.constraints.iter().filter(|c| c.kind != Kind::Keep).count();
+            let count = self.work.doc.constraints.iter().filter(|c| c.kind != Kind::Keep).count();
             let label = tf!("Rules in this drawing ({})...", count);
             if worded_button(ui, true, Icon::Validate, &label)
                 .on_hover_text(crate::i18n::tr("The list of the rules made: what each ties, their values, and removing them."))
@@ -303,6 +303,6 @@ impl App {
                 }
             });
         });
-        ui.checkbox(&mut self.doc.new_construction, crate::i18n::tr("Draw new shapes as construction"));
+        ui.checkbox(&mut self.work.doc.new_construction, crate::i18n::tr("Draw new shapes as construction"));
     }
 }

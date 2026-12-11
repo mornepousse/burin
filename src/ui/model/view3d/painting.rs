@@ -87,7 +87,7 @@ impl App {
             }
         }
         if self.shown.origin {
-            let o = self.doc.job.origin();
+            let o = self.work.doc.job.origin();
             let (ox, oy) = (o[0] as f32, o[1] as f32);
             let long = (job.width.max(job.height) * 0.12) as f32;
             let at = proj.project(ox, oy, 0.0);
@@ -108,9 +108,9 @@ impl App {
             let view = rect.expand(12.0);
             // With the Multi-Sided View on, the other side's toolpaths show too, where they really
             // cut: turned over the way the job flips, coming up from under the block.
-            let both = self.carve.multi_sided && self.doc.job.two_sided;
-            for tp in self.doc.toolpaths.iter().filter(|t| t.visible && (both || self.doc.side().has_toolpath(t))) {
-                let turned = both && !self.doc.side().has_toolpath(tp);
+            let both = self.carve.multi_sided && self.work.doc.job.two_sided;
+            for tp in self.work.doc.toolpaths.iter().filter(|t| t.visible && (both || self.work.doc.side().has_toolpath(t))) {
+                let turned = both && !self.work.doc.side().has_toolpath(tp);
                 self.paint_toolpath_3d(painter, proj, view, tp, turned);
             }
         }
@@ -119,7 +119,8 @@ impl App {
     /// One toolpath's moves, each kind in its colour; `turned` when it belongs to the other side
     /// and is shown where it really cuts. What falls outside `view` isn't drawn.
     fn paint_toolpath_3d(&self, painter: &egui::Painter, proj: &Projection, view: Rect, tp: &crate::project::Toolpath, turned: bool) {
-        let (w, h, t, around_y) = (self.doc.job.width, self.doc.job.height, self.doc.job.thickness, self.doc.job.flip_around_y);
+        let (w, h, t, around_y) =
+            (self.work.doc.job.width, self.work.doc.job.height, self.work.doc.job.thickness, self.work.doc.job.flip_around_y);
         let place = |p: [f64; 3]| -> [f64; 3] {
             if !turned {
                 p
@@ -176,7 +177,7 @@ impl App {
     pub(super) fn paint_tool_3d(&self, painter: &egui::Painter, proj: &Projection, job: &crate::project::Job) {
         if self.shown.tool {
             if let Some((p, index)) = self.carve.anim.tool_at {
-                if let Some(tp) = self.doc.toolpaths.get(index) {
+                if let Some(tp) = self.work.doc.toolpaths.get(index) {
                     let (x, y, z) = (p[0] as f32, p[1] as f32, p[2] as f32);
                     let long = job.width.max(job.height) as f32 * 0.14;
                     let px = proj.scale * tp.op.tool.dia as f32;

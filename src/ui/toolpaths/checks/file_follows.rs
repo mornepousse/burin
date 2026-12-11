@@ -27,7 +27,7 @@ pub(super) fn file_follows(app: &App, tp: &Toolpath) -> Option<Finding> {
         .iter()
         .map(|m| toolpath::Move { p: [(m.p[0] - origin[0]) * k, (m.p[1] - origin[1]) * k, (m.p[2] + z_shift) * k], ..*m })
         .collect();
-    let mm = if app.doc.job.units == Units::Mm { 1.0 } else { 1.0 / 25.4 };
+    let mm = if app.work.doc.job.units == Units::Mm { 1.0 } else { 1.0 / 25.4 };
     let limit = FILE_STRAY_MM * mm * k;
     let cuts = |moves: &[toolpath::Move]| moves.iter().filter(|m| !m.rapid).map(|m| m.p).collect::<Vec<_>>();
     // Where the file cuts that the toolpath doesn't go, then what the toolpath cuts that the file misses.

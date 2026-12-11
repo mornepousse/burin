@@ -5,7 +5,7 @@ use super::*;
 #[test]
 fn passes_set_in_their_window_are_the_passes_cut() {
     let mut h = job_with_square([5.0, 5.0]);
-    let thick = h.state().doc.job.thickness;
+    let thick = h.state().work.doc.job.thickness;
     profile_on(&mut h, thick);
     click(&mut h, "Change passes...");
     assert!(h.state().tp_list.passes_dialog.is_some());
@@ -33,7 +33,7 @@ fn passes_set_in_their_window_are_the_passes_cut() {
     assert_eq!(op.passes.len(), 4);
     assert!((op.passes[0] - thick * 2.0 / 5.0).abs() < 1e-9, "the first was taken out: {:?}", op.passes);
     click(&mut h, "Calculate");
-    let moves = h.state().doc.toolpaths[0].moves.clone();
+    let moves = h.state().work.doc.toolpaths[0].moves.clone();
     let levels: std::collections::BTreeSet<i64> = moves.iter().filter(|m| !m.rapid).map(|m| (m.p[2] * 1e6).round() as i64).collect();
     assert_eq!(levels.len(), 4, "{levels:?}");
 }
@@ -41,7 +41,7 @@ fn passes_set_in_their_window_are_the_passes_cut() {
 #[test]
 fn the_last_pass_cannot_be_removed_and_clearing_leaves_one() {
     let mut h = job_with_square([5.0, 5.0]);
-    let thick = h.state().doc.job.thickness;
+    let thick = h.state().work.doc.job.thickness;
     profile_on(&mut h, thick);
     click(&mut h, "Change passes...");
     click(&mut h, "Clear All Passes");
@@ -91,8 +91,8 @@ fn every_tab_of_the_profile_form_changes_the_cut() {
     assert!(op.order_choices.unwrap().shortest);
     assert_eq!(op.start_at, StartAt::Near(4));
     click(&mut h, "Calculate");
-    assert_eq!(h.state().doc.toolpaths.len(), 1);
-    assert!(!h.state().doc.toolpaths[0].moves.is_empty());
+    assert_eq!(h.state().work.doc.toolpaths.len(), 1);
+    assert!(!h.state().work.doc.toolpaths[0].moves.is_empty());
 }
 
 #[test]
@@ -109,7 +109,7 @@ fn changing_where_a_toolpath_starts_moves_its_first_cut() {
     click(&mut h, "Start point 1");
     click(&mut h, "Calculate");
     h.run();
-    let top_left = first(&h.state().doc.toolpaths[0].moves);
+    let top_left = first(&h.state().work.doc.toolpaths[0].moves);
     // Opened again and changed, the same toolpath starts somewhere else.
     h.state_mut().selected_tp = Some(0);
     h.state_mut().edit_toolpath();
@@ -118,8 +118,8 @@ fn changing_where_a_toolpath_starts_moves_its_first_cut() {
     click(&mut h, "Start point 5");
     click(&mut h, "Calculate");
     h.run();
-    assert_eq!(h.state().doc.toolpaths.len(), 1);
-    let bottom_right = first(&h.state().doc.toolpaths[0].moves);
+    assert_eq!(h.state().work.doc.toolpaths.len(), 1);
+    let bottom_right = first(&h.state().work.doc.toolpaths[0].moves);
     assert!(bottom_right[0] > top_left[0] + 0.5 && bottom_right[1] < top_left[1] - 0.5, "{top_left:?} then {bottom_right:?}");
 }
 
@@ -184,13 +184,13 @@ fn tabs_are_put_on_taken_off_and_slid_by_hand() {
 #[test]
 fn tabs_put_on_a_shape_follow_it_when_it_moves() {
     let (mut h, _) = profile_of_square();
-    let edge = h.state().doc.toolpaths[0].op.paths[0].pts.clone();
+    let edge = h.state().work.doc.toolpaths[0].op.paths[0].pts.clone();
     let mid = [(edge[0][0] + edge[1][0]) / 2.0, (edge[0][1] + edge[1][1]) / 2.0];
     {
         let a = h.state_mut();
-        a.doc.toolpaths[0].op.tabs = true;
-        a.doc.toolpaths[0].op.tab_spots = vec![mid];
-        for q in a.doc.vectors[0].paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
+        a.work.doc.toolpaths[0].op.tabs = true;
+        a.work.doc.toolpaths[0].op.tab_spots = vec![mid];
+        for q in a.work.doc.vectors[0].paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
             q[0] += 1.0;
             q[1] += 2.0;
         }
@@ -205,7 +205,7 @@ fn tabs_put_on_a_shape_follow_it_when_it_moves() {
         std::thread::sleep(std::time::Duration::from_millis(5));
         h.run();
     }
-    let spots = &h.state().doc.toolpaths[0].op.tab_spots;
+    let spots = &h.state().work.doc.toolpaths[0].op.tab_spots;
     assert_eq!(spots.len(), 1);
     assert!((spots[0][0] - mid[0] - 1.0).abs() < 1e-9 && (spots[0][1] - mid[1] - 2.0).abs() < 1e-9, "{spots:?} from {mid:?}");
 }

@@ -29,8 +29,9 @@ impl App {
         let mut open = true;
         let mut save = false;
         let (mut index, mut cut) = self.resume.choice;
-        let visible: Vec<usize> =
-            (0..self.doc.toolpaths.len()).filter(|i| self.doc.toolpaths[*i].visible && !self.doc.toolpaths[*i].moves.is_empty()).collect();
+        let visible: Vec<usize> = (0..self.work.doc.toolpaths.len())
+            .filter(|i| self.work.doc.toolpaths[*i].visible && !self.work.doc.toolpaths[*i].moves.is_empty())
+            .collect();
         if !visible.contains(&index) {
             index = visible.first().copied().unwrap_or(0);
         }
@@ -41,16 +42,16 @@ impl App {
                 ))
                 .color(crate::ui::theme::MUTED()),
             );
-            let Some(tp) = self.doc.toolpaths.get(index) else {
+            let Some(tp) = self.work.doc.toolpaths.get(index) else {
                 ui.label(tr("No Toolpaths"));
                 return;
             };
             egui::ComboBox::from_id_salt("resume-toolpath").selected_text(tp.op.name.clone()).width(260.0).show_ui(ui, |ui| {
                 for i in &visible {
-                    ui.selectable_value(&mut index, *i, self.doc.toolpaths[*i].op.name.clone());
+                    ui.selectable_value(&mut index, *i, self.work.doc.toolpaths[*i].op.name.clone());
                 }
             });
-            let cuts = toolpath::cuts_of(&self.doc.toolpaths[index].moves, 0);
+            let cuts = toolpath::cuts_of(&self.work.doc.toolpaths[index].moves, 0);
             cut = cut.clamp(1, cuts.len().max(1));
             ui.horizontal(|ui| {
                 ui.label(crate::i18n::tr_in("one of the cuts of a toolpath", "Cut"));

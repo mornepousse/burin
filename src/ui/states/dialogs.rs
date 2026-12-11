@@ -6,7 +6,7 @@ use crate::ui::*;
 
 pub(super) fn unsaved(app: &mut App) {
     app.load_sample();
-    app.dirty = true;
+    app.work.dirty = true;
     app.leave_for(form_types::Leave::New);
 }
 
@@ -14,7 +14,7 @@ pub(super) fn unsaved(app: &mut App) {
 pub(super) fn import(app: &mut App) {
     app.load_sample();
     app.view3d = false;
-    app.doc.set_units(Units::Mm);
+    app.work.doc.set_units(Units::Mm);
     let dir = std::env::temp_dir().join("burin-sample-import");
     let _ = std::fs::create_dir_all(&dir);
     let header = "0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n1\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n";
@@ -29,7 +29,7 @@ pub(super) fn import(app: &mut App) {
 pub(super) fn importdrill(app: &mut App) {
     app.load_sample();
     app.view3d = false;
-    app.doc.set_units(Units::Mm);
+    app.work.doc.set_units(Units::Mm);
     let dir = std::env::temp_dir().join("burin-sample-import");
     let _ = std::fs::create_dir_all(&dir);
     let file = dir.join("plate.drl");
@@ -53,12 +53,12 @@ pub(super) fn backups(app: &mut App) {
     let file = dir.join("exemple.burin");
     let now = crate::platform::SystemTime::now().duration_since(crate::platform::UNIX_EPOCH).map_or(0, |d| d.as_secs());
     for (i, ago) in [180u64, 2400, 9000, 90000, 400000].iter().enumerate() {
-        let text = serde_json::to_string(&app.doc).unwrap_or_default() + &" ".repeat(i);
+        let text = serde_json::to_string(&app.work.doc).unwrap_or_default() + &" ".repeat(i);
         let _ = crate::platform::write(&file, text);
         let _ = files::backups::keep_before_saving(&file, b"", now - ago, files::backups::Settings::default());
     }
-    app.path = Some(file);
-    app.dirty = false;
+    app.work.path = Some(file);
+    app.work.dirty = false;
     app.backups_open = true;
 }
 
@@ -103,7 +103,7 @@ pub(super) fn crashes(app: &mut App) {
 pub(super) fn lasttime(app: &mut App) {
     app.load_sample();
     app.view3d = false;
-    app.dirty = false;
+    app.work.dirty = false;
 }
 
 pub(super) fn support(app: &mut App) {
@@ -115,7 +115,7 @@ pub(super) fn support(app: &mut App) {
 pub(super) fn variables(app: &mut App) {
     app.load_sample();
     app.view3d = false;
-    app.doc.variables =
+    app.work.doc.variables =
         vec![formula::Variable { name: "thick".into(), value: 0.75 }, formula::Variable { name: "tab_len".into(), value: 0.5 }].into();
     app.open_variables();
 }

@@ -61,7 +61,7 @@ impl App {
                 ui.radio_value(&mut self.curve_fit.kind, kind, label);
             });
         }
-        let metric = self.doc.job.units == Units::Mm;
+        let metric = self.work.doc.job.units == Units::Mm;
         ui.horizontal(|ui| {
             ui.label(tr("Allowed distance"))
                 .on_hover_text(tr("How far from the points of the shape the result may pass. Larger smooths more."));
@@ -69,7 +69,7 @@ impl App {
             if crate::ui::number(ui, &mut shown, 60.0) {
                 self.curve_fit.set_tolerance(shown, metric);
             }
-            ui.label(self.doc.job.unit());
+            ui.label(self.work.doc.job.unit());
         });
         ui.checkbox(&mut self.curve_fit.corners, tr("Keep sharp corners"));
         ui.add_enabled_ui(self.curve_fit.corners, |ui| {
@@ -93,8 +93,8 @@ impl App {
         if some {
             ui.label(RichText::new(tf!("{} points before, {} now.", result.before, result.after)).strong());
             let far = crate::cam::toolpath::trim((result.gap * 1000.0).ceil() / 1000.0);
-            ui.label(tf!("At most {} {} from the lines there were.", far, self.doc.job.unit()));
-            if result.gap > 1.1 * self.curve_fit.tolerance(self.doc.job.units == Units::Mm) {
+            ui.label(tf!("At most {} {} from the lines there were.", far, self.work.doc.job.unit()));
+            if result.gap > 1.1 * self.curve_fit.tolerance(self.work.doc.job.units == Units::Mm) {
                 let why = tr("More than the allowed distance: between the points, a curve bulges out from the straight lines.");
                 ui.label(RichText::new(why).color(theme::MUTED()));
             }

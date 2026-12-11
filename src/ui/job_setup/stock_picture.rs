@@ -91,20 +91,20 @@ impl App {
     /// on the sheet is picked by clicking a corner or the middle of its top, and the height zero
     /// by clicking the top or the foot of its front edge.
     pub(super) fn stock_picture(&mut self, ui: &mut Ui) {
-        let board = BoardPicture::lay_out(&self.doc.job, ui);
+        let board = BoardPicture::lay_out(&self.work.doc.job, ui);
         let p = ui.painter_at(board.area);
         p.rect_filled(board.area, 8.0, theme::CARD());
         board.paint_faces(&p);
-        board.paint_sizes(&p, &self.doc.job);
+        board.paint_sizes(&p, &self.work.doc.job);
         self.height_zero_spots(ui, &p, &board);
         self.sheet_zero_spots(ui, &p, &board);
-        paint_origin_words(&p, board.area, &self.doc.job);
+        paint_origin_words(&p, board.area, &self.work.doc.job);
     }
 
     /// The height zero: level with the top or the foot of the front edge, just left of it.
     fn height_zero_spots(&mut self, ui: &mut Ui, p: &egui::Painter, board: &BoardPicture) {
         let (edge_top, edge_foot) = (board.at(0.0, 0.0, board.t), board.at(0.0, 0.0, 0.0));
-        let z_on_bed = self.doc.job.z_on_bed;
+        let z_on_bed = self.work.doc.job.z_on_bed;
         let rail = edge_top.x - 16.0;
         p.line_segment([pos2(rail, edge_top.y), pos2(rail, edge_foot.y)], Stroke::new(1.0, MUTED()));
         for (spot, on_bed, name) in [(edge_top, false, "Z zero on the material surface"), (edge_foot, true, "Z zero on the machine bed")] {
@@ -120,14 +120,14 @@ impl App {
             );
             label_widget(&resp, tr(name));
             if resp.on_hover_text(tr(name)).clicked() {
-                self.doc.job.z_on_bed = on_bed;
+                self.work.doc.job.z_on_bed = on_bed;
             }
         }
     }
 
     /// The zero on the sheet: four corners and the middle of the top.
     fn sheet_zero_spots(&mut self, ui: &mut Ui, p: &egui::Painter, board: &BoardPicture) {
-        let datum = self.doc.job.datum;
+        let datum = self.work.doc.job.datum;
         for (u, v, d) in [
             (0.0, 0.0, Datum::BottomLeft),
             (1.0, 0.0, Datum::BottomRight),
@@ -150,7 +150,7 @@ impl App {
             }
             label_widget(&resp, &format!("Datum {d:?}"));
             if resp.on_hover_text(tr("Put the origin here")).clicked() {
-                self.doc.job.datum = d;
+                self.work.doc.job.datum = d;
             }
         }
     }

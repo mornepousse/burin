@@ -31,7 +31,7 @@ impl App {
     /// Model > Sculpt Visible Model: the chosen component (or the only one) is sculpted in the 3D
     /// view. A component drawn from an outline becomes heights first (it is baked).
     pub(crate) fn open_sculpt(&mut self) {
-        let comp = match (self.selected_comp, self.doc.components.len()) {
+        let comp = match (self.selected_comp, self.work.doc.components.len()) {
             (Some(i), n) if i < n => i,
             (_, 1) => 0,
             _ => {
@@ -44,7 +44,7 @@ impl App {
             self.message = Some(tr("The chosen component has nothing in it to sculpt.").into());
             return;
         }
-        let side = self.doc.job.width.min(self.doc.job.height);
+        let side = self.work.doc.job.width.min(self.work.doc.job.height);
         self.sculpt = Some(Sculpt::new(comp, grid, side));
         self.selected_comp = Some(comp);
         self.view3d = true;
@@ -53,14 +53,14 @@ impl App {
 
     /// Sculpts everything shown at once: it's made one component, over the others, which are hidden.
     pub(crate) fn sculpt_whole_model(&mut self) {
-        let before = self.doc.components.len();
+        let before = self.work.doc.components.len();
         self.component_from_visible_model();
-        if self.doc.components.len() == before {
+        if self.work.doc.components.len() == before {
             return;
         }
         for i in 0..before {
-            if self.doc.model().has(&self.doc.components[i]) {
-                self.doc.components[i].visible = false;
+            if self.work.doc.model().has(&self.work.doc.components[i]) {
+                self.work.doc.components[i].visible = false;
             }
         }
         self.open_sculpt();
@@ -69,7 +69,7 @@ impl App {
     /// Puts the sculpted heights into the component.
     fn write_sculpt(&mut self) {
         let Some(s) = &self.sculpt else { return };
-        let Some(c) = self.doc.components.get_mut(s.comp) else { return };
+        let Some(c) = self.work.doc.components.get_mut(s.comp) else { return };
         match crate::ui::model::modeltools::surface_from(&s.grid) {
             Some((surface, top)) => {
                 c.surface = Some(surface);
@@ -84,9 +84,9 @@ impl App {
             }
             None => c.height = 0.0,
         }
-        self.model_dirty = true;
+        self.work.model_dirty = true;
         self.carve.sim = None;
-        self.dirty = true;
+        self.work.dirty = true;
     }
 
     /// One dab at a point of the job, from the 3D view. A stroke's first dab is an undo step.

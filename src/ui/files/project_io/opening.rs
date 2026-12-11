@@ -23,7 +23,7 @@ impl App {
     /// The job read from the file becomes the one on the screen, and the status says what came in.
     fn show_opened(&mut self, doc: Doc, p: &Project, impossible: usize) {
         let (shapes, layers, toolpaths) = (p.shapes.len(), p.layers.len().max(1), p.toolpaths.len());
-        self.doc = doc;
+        self.work.doc = doc;
         self.reset_state();
         self.shown.guides = p.guides_shown;
         // The file's snap grid: shown or not, snapping or not, and its spacing.
@@ -37,8 +37,8 @@ impl App {
         self.screen = Screen::Work;
         // A separate file from the one it came from: saving asks where. The original file is still
         // there, so nothing is lost by leaving until something here changes.
-        self.path = None;
-        self.dirty = false;
+        self.work.path = None;
+        self.work.dirty = false;
         let on_layers = tn!(layers, "{layers} layer", "{layers} layers");
         let cut_by = tn!(toolpaths, "{toolpaths} toolpath", "{toolpaths} toolpaths");
         let drawn = tn!(shapes, "{shapes} shape", "{shapes} shapes");

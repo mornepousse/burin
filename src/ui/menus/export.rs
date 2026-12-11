@@ -8,7 +8,7 @@ use crate::ui::app::*;
 
 impl App {
     fn file_units(&self) -> (&'static str, f64) {
-        if self.doc.job.units == Units::Mm {
+        if self.work.doc.job.units == Units::Mm {
             ("mm", POINTS_PER_MM)
         } else {
             ("in", 72.0)
@@ -18,7 +18,7 @@ impl App {
     /// The selection, or everything that gets cut if nothing is selected.
     fn paths_to_export(&self) -> Vec<Path> {
         if self.selected.is_empty() {
-            self.doc.vectors.iter().filter(|v| !v.construction).flat_map(|v| v.paths.iter().cloned()).collect()
+            self.work.doc.vectors.iter().filter(|v| !v.construction).flat_map(|v| v.paths.iter().cloned()).collect()
         } else {
             self.selected_paths()
         }
@@ -33,7 +33,7 @@ impl App {
             return;
         }
         let (_, points) = self.file_units();
-        let bytes = crate::ui::files::printing::pdf(&paths, [self.doc.job.width, self.doc.job.height], points, &self.print_setup);
+        let bytes = crate::ui::files::printing::pdf(&paths, [self.work.doc.job.width, self.work.doc.job.height], points, &self.print_setup);
         if crate::platform::WEB {
             // A page can't open a file of its own: the PDF downloads, to print from there.
             let name = format!("{}.pdf", tr("Drawing"));
@@ -70,7 +70,7 @@ impl App {
         else {
             return;
         };
-        let (width, height) = (self.doc.job.width, self.doc.job.height);
+        let (width, height) = (self.work.doc.job.width, self.work.doc.job.height);
         let (unit, points) = self.file_units();
         let bytes = match extension {
             "svg" => svg_text(&paths, width, height, unit).into_bytes(),
@@ -86,10 +86,10 @@ impl App {
     }
 
     fn model_for_export(&mut self) -> Option<crate::model3d::relief::Grid> {
-        if self.model_dirty {
+        if self.work.model_dirty {
             self.refresh_model();
         }
-        self.model.clone()
+        self.work.model.clone()
     }
 
     pub(super) fn export_stl(&mut self) {

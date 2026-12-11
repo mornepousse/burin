@@ -12,7 +12,7 @@ impl App {
         if f.kind != Xform::Nest {
             return NestParts::default();
         }
-        NestParts::among(&self.doc.vectors, &self.selected, f.into_boundary, self.adjust_piece)
+        NestParts::among(&self.work.doc.vectors, &self.selected, f.into_boundary, self.adjust_piece)
     }
 
     /// The parts nesting would lay out, and their holes, while its form is open.

@@ -13,8 +13,8 @@ impl App {
         self.new_file();
         self.left = LeftForm::None;
         self.screen = Screen::Start;
-        self.path = None;
-        self.dirty = false;
+        self.work.path = None;
+        self.work.dirty = false;
     }
 
     /// Asks first if there's work to lose, as opening any other project does.
@@ -33,7 +33,7 @@ impl App {
 
     /// Saves under the next number. A project with no file yet is named first.
     pub(in crate::ui) fn increment_and_save(&mut self) {
-        match self.path.clone() {
+        match self.work.path.clone() {
             Some(path) => match incremented(&path) {
                 Some(next) => {
                     if let Err(why) = self.save_to(next) {

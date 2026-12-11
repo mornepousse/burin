@@ -79,7 +79,7 @@ impl App {
     fn quick_actions(&mut self, ui: &mut Ui) {
         let some = !self.selected.is_empty();
         // The job's size stays on the far right, however little room is left.
-        let job = self.doc.job.clone();
+        let job = self.work.doc.job.clone();
         let text = format!(
             "{} \u{d7} {} \u{d7} {} {}",
             toolpath::trim(job.width),
@@ -148,10 +148,10 @@ impl App {
             }
         }
         divider(ui);
-        if icon_button(ui, Icon::Undo, crate::i18n::tr("Undo"), !self.undo.is_empty(), false).clicked() {
+        if icon_button(ui, Icon::Undo, crate::i18n::tr("Undo"), !self.work.undo.is_empty(), false).clicked() {
             self.do_undo();
         }
-        if icon_button(ui, Icon::Redo, crate::i18n::tr("Redo"), !self.redo.is_empty(), false).clicked() {
+        if icon_button(ui, Icon::Redo, crate::i18n::tr("Redo"), !self.work.redo.is_empty(), false).clicked() {
             self.do_redo();
         }
     }
@@ -210,7 +210,7 @@ impl App {
         let x = rect.right() - 540.0;
         let y = rect.right() - 358.0;
         if self.view2d.grid && !self.view3d {
-            let unit = self.doc.job.unit();
+            let unit = self.work.doc.job.unit();
             p.text(
                 pos2(y + 186.0, rect.center().y),
                 Align2::LEFT_CENTER,
@@ -227,7 +227,7 @@ impl App {
         p.line_segment([pos2(y - 6.0, rect.top()), pos2(y - 6.0, rect.bottom())], line);
         if self.drawing_here() {
             if let Some(cursor) = self.view2d.cursor {
-                let zero = self.doc.job.origin();
+                let zero = self.work.doc.job.origin();
                 p.text(
                     pos2(x, rect.center().y),
                     Align2::LEFT_CENTER,
@@ -239,11 +239,12 @@ impl App {
         }
         if let Some((lo, hi)) = self.selected_bbox() {
             let layer = self
+                .work
                 .doc
                 .vectors
                 .iter()
                 .find(|v| self.selected.contains(&v.id))
-                .and_then(|v| self.doc.layers.get(v.layer))
+                .and_then(|v| self.work.doc.layers.get(v.layer))
                 .map_or("", |l| l.name.as_str());
             p.text(
                 pos2(y, rect.center().y),

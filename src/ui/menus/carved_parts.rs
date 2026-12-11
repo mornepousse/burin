@@ -24,14 +24,14 @@ impl App {
     /// What the toolpaths cut right through on its outside (the parts), and everything else they
     /// take away, each with its depth.
     fn parts_and_cuts(&self) -> (crate::geom::regions::Shapes, Vec<Removal>) {
-        let thickness = self.doc.job.thickness;
+        let thickness = self.work.doc.job.thickness;
         let through = |d: f64| d >= thickness - geom::NEAR;
         let closed = |paths: &[Path]| -> Vec<Vec<[f64; 2]>> {
             paths.iter().filter(|p| p.closed && p.pts.len() >= 3).map(|p| p.pts.clone()).collect()
         };
         let mut parts: crate::geom::regions::Shapes = Vec::new();
         let mut removals: Vec<Removal> = Vec::new();
-        for tp in &self.doc.toolpaths {
+        for tp in &self.work.doc.toolpaths {
             let op = &tp.op;
             let depth = op.cut_depth;
             let area = loops_of(&overlay(&closed(&op.paths), &[], OverlayRule::Subject));
@@ -72,11 +72,11 @@ impl App {
 
     /// Each machined part as a solid in millimetres, with its file stem.
     fn carved_part_solids(&self, stem: &str) -> Vec<(String, crate::model3d::solid::Solid)> {
-        let scale = if self.doc.job.units == crate::project::Units::Mm { 1.0 } else { 25.4 };
+        let scale = if self.work.doc.job.units == crate::project::Units::Mm { 1.0 } else { 25.4 };
         self.named_parts(stem)
             .into_iter()
             .filter_map(|(file, _, outline, removals)| {
-                crate::model3d::solid::part_solid(&outline, &removals, self.doc.job.thickness, scale).map(|solid| (file, solid))
+                crate::model3d::solid::part_solid(&outline, &removals, self.work.doc.job.thickness, scale).map(|solid| (file, solid))
             })
             .collect()
     }
@@ -87,8 +87,9 @@ impl App {
         &self,
         stem: &str,
     ) -> Vec<(String, String, crate::geom::regions::Shapes, Vec<crate::model3d::solid::Removal>)> {
-        let shapes = self.doc.vectors.current_paths();
+        let shapes = self.work.doc.vectors.current_paths();
         let named: Vec<(String, Vec<Path>)> = self
+            .work
             .doc
             .pieces()
             .rows()

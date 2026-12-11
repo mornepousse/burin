@@ -41,7 +41,7 @@ impl App {
         if k.fired(Action::BottomSide) {
             self.set_active_face(1);
         }
-        if k.fired(Action::MultiSided) && self.doc.job.two_sided {
+        if k.fired(Action::MultiSided) && self.work.doc.job.two_sided {
             self.carve.multi_sided = !self.carve.multi_sided;
         }
         if k.fired(Action::TileSideBySide) {

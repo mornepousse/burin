@@ -17,7 +17,7 @@ fn clicking_a_tool_with_its_kind_of_shape_selected_edits_it() {
     ];
     for (tool, prim, _title) in cases {
         let (mut h, id) = job_with_shape(prim.clone());
-        let steps = h.state().undo.len();
+        let steps = h.state().work.undo.len();
         click(&mut h, tool);
         {
             let a = h.state();
@@ -33,14 +33,14 @@ fn clicking_a_tool_with_its_kind_of_shape_selected_edits_it() {
         h.run();
         click(&mut h, "Apply");
         let a = h.state();
-        assert_eq!(a.doc.vectors.len(), 1, "{tool}: no second shape");
-        assert_eq!(a.doc.vectors[0].id, id);
-        assert_eq!(a.undo.len(), steps + 1, "{tool}");
-        let moved = a.doc.vectors[0].prim.paths();
-        assert_eq!(a.doc.vectors[0].paths, moved, "{tool}");
-        assert_ne!(format!("{:?}", a.doc.vectors[0].prim), format!("{prim:?}"), "{tool}: it changed");
+        assert_eq!(a.work.doc.vectors.len(), 1, "{tool}: no second shape");
+        assert_eq!(a.work.doc.vectors[0].id, id);
+        assert_eq!(a.work.undo.len(), steps + 1, "{tool}");
+        let moved = a.work.doc.vectors[0].prim.paths();
+        assert_eq!(a.work.doc.vectors[0].paths, moved, "{tool}");
+        assert_ne!(format!("{:?}", a.work.doc.vectors[0].prim), format!("{prim:?}"), "{tool}: it changed");
         h.state_mut().do_undo();
-        assert_eq!(format!("{:?}", h.state().doc.vectors[0].prim), format!("{prim:?}"), "{tool}");
+        assert_eq!(format!("{:?}", h.state().work.doc.vectors[0].prim), format!("{prim:?}"), "{tool}");
     }
 }
 
@@ -64,11 +64,11 @@ fn another_kind_or_several_shapes_still_make_a_new_one() {
     assert_eq!(f.editing, None);
     assert!(h.state().selected.is_empty());
     click(&mut h, "Apply");
-    assert_eq!(h.state().doc.vectors.len(), 2);
+    assert_eq!(h.state().work.doc.vectors.len(), 2);
 
     let (mut h, a) = job_with_shape(Prim::Circle { c: [3.0, 4.0], r: 1.5 });
     let circle = Prim::Circle { c: [7.0, 7.0], r: 1.0 };
-    let b = h.state_mut().doc.add_vector(circle.paths(), circle);
+    let b = h.state_mut().work.doc.add_vector(circle.paths(), circle);
     h.state_mut().selected = vec![a, b];
     h.run();
     click(&mut h, "Draw circle");
@@ -86,7 +86,7 @@ fn shapes_that_forgot_what_they_were_are_recognised_by_their_form() {
         let mut h = harness();
         click(&mut h, "Start a new project");
         click(&mut h, "OK");
-        let id = h.state_mut().doc.add_vector(vec![paths], Prim::Free);
+        let id = h.state_mut().work.doc.add_vector(vec![paths], Prim::Free);
         h.state_mut().selected = vec![id];
         h.run();
         click(&mut h, tool);
@@ -112,7 +112,7 @@ fn a_shape_moved_keeps_its_place_in_the_form_and_a_reshaped_one_is_not_trusted()
 
     // A star dragged out of shape can't be rebuilt from its old numbers.
     let (mut h, id) = job_with_shape(Prim::Star { c: [3.0, 4.0], outer: 1.5, inner: 0.5, points: 7 });
-    h.state_mut().doc.vectors[0].paths[0].pts[0][0] += 0.7;
+    h.state_mut().work.doc.vectors[0].paths[0].pts[0][0] += 0.7;
     h.run();
     click(&mut h, "Draw star");
     let LeftForm::Draw(f) = &h.state().left else { panic!("the form is open") };
@@ -128,7 +128,7 @@ fn a_shape_is_placed_by_a_corner_from_the_selection_and_enter_draws_it() {
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
     // A triangle from (4, 4) to (6, 6): selected, it is what the new shape is placed from.
-    let id = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(vec![[4.0, 4.0], [6.0, 4.0], [5.0, 6.0]])], Prim::Free);
+    let id = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(vec![[4.0, 4.0], [6.0, 4.0], [5.0, 6.0]])], Prim::Free);
     h.state_mut().selected = vec![id];
     h.run();
     h.state_mut().start_draw(crate::project::DrawKind::Rect);
@@ -148,8 +148,8 @@ fn a_shape_is_placed_by_a_corner_from_the_selection_and_enter_draws_it() {
     h.run();
     h.key_press(egui::Key::Enter);
     h.run();
-    assert_eq!(h.state().doc.vectors.len(), 2, "Enter drew it");
-    let (lo, hi) = crate::geom::bbox(&h.state().doc.vectors[1].paths).unwrap();
+    assert_eq!(h.state().work.doc.vectors.len(), 2, "Enter drew it");
+    let (lo, hi) = crate::geom::bbox(&h.state().work.doc.vectors[1].paths).unwrap();
     // "1" replaced the whole of "5.0" (a box reached is all chosen): 1 from the triangle's corner.
     assert!((lo[0] - 5.0).abs() < 1e-9 && (lo[1] - 9.5).abs() < 1e-9 && (hi[0] - lo[0] - 2.0).abs() < 1e-9, "{lo:?} {hi:?}");
 }
@@ -162,8 +162,8 @@ fn circles_keep_the_diameter_go_down_with_a_click_and_drag_to_whole_sizes() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().doc.job.units = crate::project::Units::Mm;
-    (h.state_mut().doc.job.width, h.state_mut().doc.job.height) = (200.0, 200.0);
+    h.state_mut().work.doc.job.units = crate::project::Units::Mm;
+    (h.state_mut().work.doc.job.width, h.state_mut().work.doc.job.height) = (200.0, 200.0);
     h.state_mut().view2d.auto_fit = true;
     h.state_mut().view2d.rect = egui::Rect::NOTHING;
     h.state_mut().view2d.snap = false;
@@ -185,17 +185,17 @@ fn circles_keep_the_diameter_go_down_with_a_click_and_drag_to_whole_sizes() {
         let p = h.state().to_screen(at);
         click_at(&mut h, p);
     }
-    assert_eq!(h.state().doc.vectors.len(), 2, "a circle per click");
-    for (v, at) in h.state().doc.vectors.iter().zip([[50.0, 50.0], [150.0, 50.0]]) {
+    assert_eq!(h.state().work.doc.vectors.len(), 2, "a circle per click");
+    for (v, at) in h.state().work.doc.vectors.iter().zip([[50.0, 50.0], [150.0, 50.0]]) {
         let (lo, hi) = crate::geom::bbox(&v.paths).unwrap();
         assert!(((lo[0] + hi[0]) / 2.0 - at[0]).abs() < 0.5 && (hi[0] - lo[0] - 5.0).abs() < 0.01, "{lo:?} {hi:?}");
     }
     // A dragged one: 2.3 out makes 4.6 across, taken as 5.
     let (a, b) = (h.state().to_screen([100.0, 150.0]), h.state().to_screen([102.3, 150.0]));
     drag(&mut h, a, b);
-    let v = h.state().doc.vectors.last().unwrap();
+    let v = h.state().work.doc.vectors.last().unwrap();
     let (lo, hi) = crate::geom::bbox(&v.paths).unwrap();
-    assert_eq!(h.state().doc.vectors.len(), 3);
+    assert_eq!(h.state().work.doc.vectors.len(), 3);
     assert!((hi[0] - lo[0] - 5.0).abs() < 0.01, "a whole diameter: {}", hi[0] - lo[0]);
 }
 
@@ -236,7 +236,7 @@ fn sums_are_worked_out_in_whole_number_boxes_too() {
 #[test]
 fn dragging_inside_a_rectangles_corner_rounds_it() {
     let (mut h, id) = job_with_shape(Prim::Rect { c: [5.0, 5.0], w: 6.0, h: 4.0, corner: 0.0 });
-    let corner = |h: &Harness<'static, App>| match h.state().doc.vectors.iter().find(|v| v.id == id).unwrap().prim {
+    let corner = |h: &Harness<'static, App>| match h.state().work.doc.vectors.iter().find(|v| v.id == id).unwrap().prim {
         Prim::Rect { corner, .. } => corner,
         _ => panic!("no longer a rectangle"),
     };
@@ -266,8 +266,8 @@ fn dragging_inside_a_rectangles_corner_rounds_it() {
 #[test]
 fn an_open_rectangle_form_follows_its_corners_being_dragged() {
     let (mut h, id) = job_with_shape(Prim::Rect { c: [5.0, 5.0], w: 6.0, h: 4.0, corner: 0.0 });
-    let shape = h.state().doc.vectors[0].clone();
-    let mut form = crate::project::DrawForm::new(crate::project::DrawKind::Rect, &h.state().doc.job);
+    let shape = h.state().work.doc.vectors[0].clone();
+    let mut form = crate::project::DrawForm::new(crate::project::DrawKind::Rect, &h.state().work.doc.job);
     assert!(form.load_shape(&shape));
     form.editing = Some(id);
     form.formulas.insert("corner".into(), "1/4".into());
@@ -276,7 +276,7 @@ fn an_open_rectangle_form_follows_its_corners_being_dragged() {
     let handles = h.state().corner_handles();
     let scale = h.state().view2d.scale;
     drag(&mut h, handles[1], handles[1] + vec2(-0.5 * scale, -0.5 * scale));
-    assert_eq!(h.state().doc.vectors.len(), 1, "no new shape drawn");
+    assert_eq!(h.state().work.doc.vectors.len(), 1, "no new shape drawn");
     let LeftForm::Draw(f) = &h.state().left else { panic!("the form closed") };
     assert!((f.corner - 0.5).abs() < 0.04, "{}", f.corner);
     assert_eq!(f.editing, Some(id));

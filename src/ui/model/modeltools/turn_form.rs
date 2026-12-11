@@ -17,19 +17,19 @@ pub(crate) struct TurnForm {
 impl App {
     /// Opens the Turn and Spin form.
     pub(crate) fn open_turn_spin(&mut self) {
-        let height = self.model_tools.turn_height.unwrap_or(self.doc.job.thickness / 2.0);
+        let height = self.model_tools.turn_height.unwrap_or(self.work.doc.job.thickness / 2.0);
         self.model_tools.turn = Some(TurnForm { turn: self.model_tools.turn_mode.unwrap_or(true), scale_to_height: false, height });
     }
 
     /// Makes a component by turning or spinning the first selected vector.
     pub(crate) fn turn_spin(&mut self, form: TurnForm) -> bool {
         let vectors: Vec<&crate::project::Vector> =
-            self.selected.iter().filter_map(|id| self.doc.vectors.iter().find(|v| v.id == *id)).collect();
+            self.selected.iter().filter_map(|id| self.work.doc.vectors.iter().find(|v| v.id == *id)).collect();
         let Some(path) = vectors.first().and_then(|v| v.paths.first()).cloned() else {
             self.message = Some(tr("Select a vector to turn or spin.").into());
             return false;
         };
-        let j = &self.doc.job;
+        let j = &self.work.doc.job;
         let mut grid = match turned_grid(&path, form.turn, j.width, j.height, j.points()) {
             Ok(g) => g,
             Err(why) => {
@@ -47,7 +47,7 @@ impl App {
             return false;
         };
         self.checkpoint();
-        self.doc.components.push(Component {
+        self.work.doc.components.push(Component {
             name: tr("Turned Component").into(),
             paths: outline_of(&grid),
             profile: Profile::Flat,
@@ -59,11 +59,11 @@ impl App {
             whole: false,
             ..Default::default()
         });
-        self.selected_comp = Some(self.doc.components.len() - 1);
+        self.selected_comp = Some(self.work.doc.components.len() - 1);
         self.model_tools.turn_mode = Some(form.turn);
         self.model_tools.turn_height = Some(form.height);
-        self.model_dirty = true;
-        self.dirty = true;
+        self.work.model_dirty = true;
+        self.work.dirty = true;
         true
     }
 
@@ -71,7 +71,7 @@ impl App {
         let Some(mut form) = self.model_tools.turn else { return };
         let mut open = true;
         let (mut apply, mut close) = (false, false);
-        let unit = self.doc.job.unit();
+        let unit = self.work.doc.job.unit();
         dialog::tool_window(ctx, tr("Turn and Spin"), "turn-spin", &mut open).show(ctx, |ui| {
             ui.radio_value(&mut form.turn, true, tr("Turn (rotate) around line from start point to end point"));
             ui.radio_value(&mut form.turn, false, tr("Spin around left end point"));

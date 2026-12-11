@@ -67,7 +67,7 @@ impl App {
         let last = self.line_points()?.last().copied();
         let Some(last) = last else {
             // The first point: only a place says where.
-            let zero = self.doc.job.origin();
+            let zero = self.work.doc.job.origin();
             return match values {
                 [x, y] => Some([zero[0] + x, zero[1] + y]),
                 _ => None,
@@ -84,7 +84,7 @@ impl App {
             (LineMode::Length | LineMode::LengthAngle, [length]) => Some(polar(*length, toward()?)),
             (LineMode::Length | LineMode::LengthAngle, [length, angle]) => Some(polar(*length, angle.to_radians())),
             (LineMode::Place, [x, y]) => {
-                let zero = self.doc.job.origin();
+                let zero = self.work.doc.job.origin();
                 Some([zero[0] + x, zero[1] + y])
             }
             (LineMode::Offset, [x, y]) => Some([last[0] + x, last[1] + y]),
@@ -230,7 +230,7 @@ impl App {
         };
         let at = self.line_point(c, Some(last)).0;
         let (dx, dy) = (at[0] - last[0], at[1] - last[1]);
-        let zero = self.doc.job.origin();
+        let zero = self.work.doc.job.origin();
         let shown = if !self.typed.is_empty() {
             self.typed.clone()
         } else {

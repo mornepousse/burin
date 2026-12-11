@@ -9,7 +9,7 @@ use crate::ui::dialog;
 impl App {
     /// Emboss Component: the chosen component, flattened to the shape of its slopes.
     pub(crate) fn open_emboss(&mut self) {
-        if self.selected_comp.is_none_or(|i| i >= self.doc.components.len()) {
+        if self.selected_comp.is_none_or(|i| i >= self.work.doc.components.len()) {
             self.message = Some(tr("Choose the component to emboss in the Modeling tab.").into());
             return;
         }
@@ -17,7 +17,7 @@ impl App {
     }
 
     pub(crate) fn emboss_component(&mut self, form: EmbossForm) -> bool {
-        let Some(i) = self.selected_comp.filter(|&i| i < self.doc.components.len()) else { return false };
+        let Some(i) = self.selected_comp.filter(|&i| i < self.work.doc.components.len()) else { return false };
         let grid = self.component_grid(i);
         let (lo, hi) = grid.data.iter().filter(|h| **h != 0.0).fold((f32::MAX, f32::MIN), |(l, h), v| (l.min(*v), h.max(*v)));
         if lo > hi {
@@ -31,15 +31,15 @@ impl App {
             return false;
         };
         self.checkpoint();
-        let c = &mut self.doc.components[i];
+        let c = &mut self.work.doc.components[i];
         c.surface = Some(surface);
         c.height = top;
         c.profile = Profile::Flat;
         c.shaping = None;
         c.base = 0.0;
-        self.model_dirty = true;
+        self.work.model_dirty = true;
         self.carve.sim = None;
-        self.dirty = true;
+        self.work.dirty = true;
         true
     }
 

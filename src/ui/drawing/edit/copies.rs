@@ -7,7 +7,7 @@ use crate::ui::app::*;
 
 impl App {
     pub(super) fn copy_selection(&mut self, f: impl Fn(P) -> P) -> Vec<u64> {
-        self.doc.copy_shapes(&self.selected, f)
+        self.work.doc.copy_shapes(&self.selected, f)
     }
 
     pub(super) fn array_copy(&mut self, f: &XformForm, lo: P, hi: P) {
@@ -81,10 +81,10 @@ impl App {
         let (count, spacing) = copies_along(f, geom::polyline_length(&route), rail.closed);
         self.checkpoint();
         let layer = if f.new_layer {
-            self.doc.layers.push(Layer::named(crate::i18n::tr("Copies")));
-            self.doc.layers.len() - 1
+            self.work.doc.layers.push(Layer::named(crate::i18n::tr("Copies")));
+            self.work.doc.layers.len() - 1
         } else {
-            self.doc.active_layer
+            self.work.doc.active_layer
         };
         let (blo, bhi) = geom::bbox(others.iter().flat_map(|v| v.paths.iter())).unwrap_or(([0.0, 0.0], [0.0, 0.0]));
         let origin = [(blo[0] + bhi[0]) / 2.0, (blo[1] + bhi[1]) / 2.0];
@@ -92,11 +92,11 @@ impl App {
         for i in 0..count {
             let (at, dir) = along(&route, spacing * i as f64);
             if f.copy_circles {
-                made.push(self.doc.add_circle_at(at, f.size / 2.0, layer));
+                made.push(self.work.doc.add_circle_at(at, f.size / 2.0, layer));
                 continue;
             }
             let (c, s) = if f.align { (dir[0], dir[1]) } else { (1.0, 0.0) };
-            made.extend(self.doc.copy_shapes_to(&others, origin, at, (c, s), layer));
+            made.extend(self.work.doc.copy_shapes_to(&others, origin, at, (c, s), layer));
         }
         self.selected = made;
     }

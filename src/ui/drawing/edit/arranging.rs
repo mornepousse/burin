@@ -8,16 +8,16 @@ use crate::ui::drawing::types::Edge;
 
 impl App {
     pub(in crate::ui::drawing) fn selection_in_click_order(&self) -> Vec<Vector> {
-        self.doc.vectors.in_order(&self.selected)
+        self.work.doc.vectors.in_order(&self.selected)
     }
 
     /// What these shapes move as (`Shapes::blocks`), each alone when adjusting within a piece.
     pub(in crate::ui::drawing) fn blocks(&self, items: &[Vector], within: Option<u64>) -> Vec<Block> {
-        self.doc.vectors.blocks(items, within, self.adjust_piece)
+        self.work.doc.vectors.blocks(items, within, self.adjust_piece)
     }
 
     fn blocks_to_align(&self, items: &[Vector], together: bool) -> Vec<Block> {
-        self.doc.vectors.blocks_to_align(items, together, self.adjust_piece)
+        self.work.doc.vectors.blocks_to_align(items, together, self.adjust_piece)
     }
 
     /// Mirrors about the selection's own centre, the job's centre, or one of its edges.
@@ -29,8 +29,8 @@ impl App {
             Some(Edge::Right) => hi[0],
             Some(Edge::Top) => hi[1],
             Some(Edge::Bottom) => lo[1],
-            None if about_job && horizontal => self.doc.job.width / 2.0,
-            None if about_job => self.doc.job.height / 2.0,
+            None if about_job && horizontal => self.work.doc.job.width / 2.0,
+            None if about_job => self.work.doc.job.height / 2.0,
             None if horizontal => (lo[0] + hi[0]) / 2.0,
             None => (lo[1] + hi[1]) / 2.0,
         };
@@ -91,7 +91,7 @@ impl App {
         for Block { ids, lo, hi } in self.blocks_to_align(&items, together) {
             let dx = if x { c[0] - (lo[0] + hi[0]) / 2.0 } else { 0.0 };
             let dy = if y { c[1] - (lo[1] + hi[1]) / 2.0 } else { 0.0 };
-            self.doc.vectors.translate(&ids, dx, dy);
+            self.work.doc.vectors.translate(&ids, dx, dy);
         }
     }
 
@@ -119,14 +119,14 @@ impl App {
                 (Edge::Bottom, true) => (0.0, tlo[1] - lo[1]),
                 (Edge::Bottom, false) => (0.0, tlo[1] - hi[1]),
             };
-            self.doc.vectors.translate(&ids, dx, dy);
+            self.work.doc.vectors.translate(&ids, dx, dy);
         }
     }
 
     /// Spaces the selected shapes evenly between the outermost two.
     pub(crate) fn space_selection(&mut self, horizontal: bool) {
         // Shapes all in one piece are arranged inside it.
-        let within = self.doc.vectors.shared_piece(&self.selected);
+        let within = self.work.doc.vectors.shared_piece(&self.selected);
         let items = self.selection_in_click_order();
         let mut blocks = self.blocks(&items, within);
         if blocks.len() < 3 {
@@ -142,9 +142,9 @@ impl App {
         for (i, block) in blocks.iter().enumerate() {
             let shift = first + gap * i as f64 - (block.lo[axis] + block.hi[axis]) / 2.0;
             if horizontal {
-                self.doc.vectors.translate(&block.ids, shift, 0.0);
+                self.work.doc.vectors.translate(&block.ids, shift, 0.0);
             } else {
-                self.doc.vectors.translate(&block.ids, 0.0, shift);
+                self.work.doc.vectors.translate(&block.ids, 0.0, shift);
             }
         }
     }

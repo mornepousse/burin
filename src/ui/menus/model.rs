@@ -7,7 +7,7 @@ use egui::Ui;
 
 impl App {
     pub(super) fn model_menu(&mut self, ui: &mut Ui) {
-        let has_model = !self.doc.components.is_empty();
+        let has_model = !self.work.doc.components.is_empty();
         ui.menu_button(tr("Create Component"), |ui| self.create_component_menu(ui));
         ui.menu_button(tr("Create Component from..."), |ui| self.component_from_menu(ui));
         ui.separator();
@@ -57,7 +57,7 @@ impl App {
         {
             self.bake_component();
         }
-        let has_model = !self.doc.components.is_empty();
+        let has_model = !self.work.doc.components.is_empty();
         if ui
             .push_id(crate::ui::model::modeltools::VISIBLE_MODEL_COMMAND, |ui| {
                 entry(ui, "Create Component from Visible Model", has_model, None)
@@ -176,9 +176,9 @@ impl App {
         }
         if entry(ui, "Delete All Shapes", has_model, None) {
             self.checkpoint();
-            self.doc.components.clear();
+            self.work.doc.components.clear();
             self.selected_comp = None;
-            self.model_dirty = true;
+            self.work.model_dirty = true;
         }
     }
 }

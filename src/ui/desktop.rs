@@ -354,8 +354,8 @@ fn open_what_was_asked(app: &mut App, mut state: Option<String>) {
         if let Err(why) = app.import_drawing(std::path::Path::new(file)) {
             app.message = Some(why);
         }
-        if let Some((lo, hi)) = geom::bbox(app.doc.vectors.iter().flat_map(|v| v.paths.iter())) {
-            (app.doc.job.width, app.doc.job.height) =
+        if let Some((lo, hi)) = geom::bbox(app.work.doc.vectors.iter().flat_map(|v| v.paths.iter())) {
+            (app.work.doc.job.width, app.work.doc.job.height) =
                 ((hi[0] - lo[0]).max(1.0) + lo[0].max(0.0), (hi[1] - lo[1]).max(1.0) + lo[1].max(0.0));
         }
         state = None;

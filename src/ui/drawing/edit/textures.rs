@@ -11,7 +11,7 @@ impl App {
         if !chosen.is_empty() {
             return chosen;
         }
-        let (w, h) = (self.doc.job.width, self.doc.job.height);
+        let (w, h) = (self.work.doc.job.width, self.work.doc.job.height);
         vec![Path::closed(vec![[0.0, 0.0], [w, 0.0], [w, h], [0.0, h]])]
     }
 
@@ -52,21 +52,21 @@ impl App {
             return;
         }
         self.checkpoint();
-        let id = self.doc.add_vector(lines, Prim::Free);
+        let id = self.work.doc.add_vector(lines, Prim::Free);
         if f.wave_layer {
             let name = if f.wave_layer_name.trim().is_empty() {
                 crate::i18n::tr("Texture").to_string()
             } else {
                 f.wave_layer_name.trim().to_string()
             };
-            let layer = match self.doc.layers.iter().position(|l| l.name == name) {
+            let layer = match self.work.doc.layers.iter().position(|l| l.name == name) {
                 Some(at) => at,
                 None => {
-                    self.doc.layers.push(crate::project::Layer::named(&name));
-                    self.doc.layers.len() - 1
+                    self.work.doc.layers.push(crate::project::Layer::named(&name));
+                    self.work.doc.layers.len() - 1
                 }
             };
-            if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == id) {
+            if let Some(v) = self.work.doc.vectors.iter_mut().find(|v| v.id == id) {
                 v.layer = layer;
             }
         }

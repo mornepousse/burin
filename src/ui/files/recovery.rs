@@ -83,7 +83,7 @@ impl App {
         if due && !WRITING_COPY.swap(true, Ordering::Relaxed) {
             self.unsaved.at = Some(Instant::now());
             self.unsaved.written = true;
-            let (doc, project) = (self.doc.clone(), self.path.clone());
+            let (doc, project) = (self.work.doc.clone(), self.work.path.clone());
             let run = move || {
                 if let Err(e) = write(&data, &doc, project.as_deref()) {
                     crate::ui::settings::tell(
@@ -105,13 +105,13 @@ impl App {
     pub(crate) fn restore_recovery(&mut self, found: &Found) -> Result<(), String> {
         let text = crate::platform::read_to_string(&found.file).map_err(|e| e.to_string())?;
         let doc = Doc::from_text(&text).map_err(|why| why.say(&found.file))?;
-        self.doc = doc;
+        self.work.doc = doc;
         self.reset_state();
         self.screen = Screen::Work;
         self.recalculate_all();
         self.notice_missing_fonts();
-        self.path = found.project.clone();
-        self.dirty = true;
+        self.work.path = found.project.clone();
+        self.work.dirty = true;
         self.unsaved.written = true;
         self.status = crate::i18n::tr("Work brought back. Save it to keep it.").into();
         Ok(())

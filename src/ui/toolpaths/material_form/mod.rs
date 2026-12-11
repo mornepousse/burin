@@ -13,7 +13,7 @@ mod heights_picture;
 impl App {
     pub(super) fn material_form(&mut self, ui: &mut Ui, backup: Box<Doc>) {
         let width = ui.available_width();
-        let unit = self.doc.job.unit();
+        let unit = self.work.doc.job.unit();
         let mut close: Option<bool> = None;
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
             egui::Frame::new().inner_margin(egui::Margin::symmetric(14, 8)).show(ui, |ui| {
@@ -48,9 +48,12 @@ impl App {
             crate::ui::icons::paint(ui.painter(), r, Icon::JobSetup, true);
             crate::ui::bold_sized(ui, crate::i18n::tr("Board and heights"), 15.0, theme::TEXT());
         });
-        if self.doc.sheets().count() > 1 {
-            let says =
-                tf!("Sheet {} of {}: its material and origin are its own.", self.doc.active_sheet as usize + 1, self.doc.sheets().count());
+        if self.work.doc.sheets().count() > 1 {
+            let says = tf!(
+                "Sheet {} of {}: its material and origin are its own.",
+                self.work.doc.active_sheet as usize + 1,
+                self.work.doc.sheets().count()
+            );
             ui.label(egui::RichText::new(says).color(theme::ACCENT));
         }
     }
@@ -60,16 +63,16 @@ impl App {
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             crate::ui::icon_caps(ui, Icon::Measure, crate::i18n::tr("Board"));
-            labelled(ui, crate::i18n::tr("Thickness"), theme::LABEL_AUTO, &mut self.doc.job.thickness, theme::FIELD_FORM_WIDER, unit);
+            labelled(ui, crate::i18n::tr("Thickness"), theme::LABEL_AUTO, &mut self.work.doc.job.thickness, theme::FIELD_FORM_WIDER, unit);
             if labelled(
                 ui,
                 crate::i18n::tr("Sacrificial board"),
                 theme::LABEL_AUTO,
-                &mut self.doc.job.spoil_board,
+                &mut self.work.doc.job.spoil_board,
                 theme::FIELD_FORM_WIDER,
                 unit,
             ) {
-                self.doc.job.spoil_board = self.doc.job.spoil_board.max(0.0);
+                self.work.doc.job.spoil_board = self.work.doc.job.spoil_board.max(0.0);
             }
             note(ui, crate::i18n::tr("Cutting into it brings no warning; going past it does."));
         });
@@ -81,12 +84,12 @@ impl App {
             ui.spacing_mut().item_spacing.y = 4.0;
             crate::ui::icon_caps(ui, Icon::Move, crate::i18n::tr("Zero"));
             ui.horizontal(|ui| {
-                datum_grid(ui, &mut self.doc.job.datum, crate::i18n::tr("XY datum"));
+                datum_grid(ui, &mut self.work.doc.job.datum, crate::i18n::tr("XY datum"));
                 ui.vertical(|ui| {
-                    ui.checkbox(&mut self.doc.job.use_offset, crate::i18n::tr("Move the origin by"));
-                    ui.add_enabled_ui(self.doc.job.use_offset, |ui| {
-                        labelled(ui, "X", theme::LABEL_AXIS, &mut self.doc.job.offset[0], theme::FIELD_FORM, "");
-                        labelled(ui, "Y", theme::LABEL_AXIS, &mut self.doc.job.offset[1], theme::FIELD_FORM, "");
+                    ui.checkbox(&mut self.work.doc.job.use_offset, crate::i18n::tr("Move the origin by"));
+                    ui.add_enabled_ui(self.work.doc.job.use_offset, |ui| {
+                        labelled(ui, "X", theme::LABEL_AXIS, &mut self.work.doc.job.offset[0], theme::FIELD_FORM, "");
+                        labelled(ui, "Y", theme::LABEL_AXIS, &mut self.work.doc.job.offset[1], theme::FIELD_FORM, "");
                     });
                 });
             });
@@ -96,9 +99,9 @@ impl App {
                     (Some(crate::ui::Pic::ZOnTop), crate::i18n::tr("Z on top")),
                     (Some(crate::ui::Pic::ZOnBed), crate::i18n::tr("Z on the bed")),
                 ],
-                usize::from(self.doc.job.z_on_bed),
+                usize::from(self.work.doc.job.z_on_bed),
             ) {
-                self.doc.job.z_on_bed = k == 1;
+                self.work.doc.job.z_on_bed = k == 1;
             }
         });
     }
@@ -111,7 +114,7 @@ impl App {
             let mut changed = false;
             // The form works on a copy of the heights and hands it back whole: the fields
             // themselves are out of reach from here.
-            let mut machine = self.doc.machine;
+            let mut machine = self.work.doc.machine;
             let above = machine.gap_below().is_none();
             if let Some(k) = crate::ui::pictured_pills(
                 ui,
@@ -132,8 +135,8 @@ impl App {
                 None => machine.with_gap_above(gap),
                 Some(_) => machine.with_gap_below(Some(gap)),
             };
-            self.doc.machine = machine;
-            let high = self.model.as_ref().map_or(0.0, |m| m.max() as f64);
+            self.work.doc.machine = machine;
+            let high = self.work.model.as_ref().map_or(0.0, |m| m.max() as f64);
             note(ui, &tf!("Model Thickness  {high:.3} {unit}"));
             if changed {
                 self.bump_surface();
@@ -146,7 +149,7 @@ impl App {
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             crate::ui::icon_caps(ui, Icon::Clock, crate::i18n::tr("Fast moves"));
-            let machine = self.doc.machine;
+            let machine = self.work.doc.machine;
             let (mut safe_z, mut plunge_gap, mut home) = (machine.safe_z(), machine.plunge_gap(), machine.home());
             labelled(ui, crate::i18n::tr("Travel at"), theme::LABEL_MACHINE_ROWS, &mut safe_z, theme::FIELD_FORM, unit);
             labelled(ui, crate::i18n::tr("Slow from"), theme::LABEL_MACHINE_ROWS, &mut plunge_gap, theme::FIELD_FORM, unit);
@@ -157,7 +160,7 @@ impl App {
                 labelled(ui, "Y", theme::LABEL_AXIS, &mut home[1], theme::FIELD_FORM, "");
             });
             labelled(ui, crate::i18n::tr("Height"), theme::LABEL_MACHINE_ROWS, &mut home[2], theme::FIELD_FORM, unit);
-            self.doc.machine = machine.with_safe_z(safe_z).with_plunge_gap(plunge_gap).with_home(home);
+            self.work.doc.machine = machine.with_safe_z(safe_z).with_plunge_gap(plunge_gap).with_home(home);
         });
     }
 
@@ -165,14 +168,14 @@ impl App {
     fn close_material_form(&mut self, close: Option<bool>, backup: Box<Doc>) {
         match close {
             Some(true) => {
-                self.doc.job.thickness = self.doc.job.thickness.max(0.001);
+                self.work.doc.job.thickness = self.work.doc.job.thickness.max(0.001);
                 self.right = RightMode::List;
                 self.carve.sim = None;
                 self.material_accepted(&backup);
                 self.bump_surface();
             }
             Some(false) => {
-                self.doc = *backup;
+                self.work.doc = *backup;
                 self.right = RightMode::List;
                 self.bump_surface();
             }

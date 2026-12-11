@@ -41,12 +41,12 @@ impl App {
                 ui.horizontal(|ui| {
                     let (r, resp) = ui.allocate_exact_size(vec2(72.0, 50.0), Sense::click());
                     wood_block(ui.painter(), r);
-                    let (job, zero) = (&self.doc.job, self.doc.job.origin());
+                    let (job, zero) = (&self.work.doc.job, self.work.doc.job.origin());
                     let (u, v) = (((zero[0] / job.width) as f32).clamp(0.0, 1.0), ((zero[1] / job.height) as f32).clamp(0.0, 1.0));
                     crate::ui::zero_marker(ui.painter(), crate::ui::wood_top_point(r, u, v));
                     label_widget(&resp, crate::i18n::tr("X/Y zero"));
                     if resp.on_hover_text(crate::i18n::tr("Where the machine's X0 Y0 is. Click to change it.")).clicked() {
-                        self.right = RightMode::Material(Box::new(self.doc.clone()));
+                        self.right = RightMode::Material(Box::new(self.work.doc.clone()));
                     }
                     ui.add_space(theme::GAP_SECTION);
                     ui.vertical(|ui| {
@@ -62,7 +62,7 @@ impl App {
                         let text = format!("X0 Y0: {}, {}", toolpath::trim(zero[0]), toolpath::trim(zero[1]));
                         ui.label(RichText::new(text).size(11.0).color(theme::MUTED()));
                         if ui.button(crate::i18n::tr("Set ...")).clicked() {
-                            self.right = RightMode::Material(Box::new(self.doc.clone()));
+                            self.right = RightMode::Material(Box::new(self.work.doc.clone()));
                         }
                     });
                 });
@@ -71,7 +71,7 @@ impl App {
 
     /// The height fast moves travel at and where the tool starts, on one line.
     fn heights_note(&self, ui: &mut Ui) {
-        let (safe, home) = (self.doc.machine.safe_z(), self.doc.machine.home());
+        let (safe, home) = (self.work.doc.machine.safe_z(), self.work.doc.machine.home());
         note(
             ui,
             &tf!(
@@ -132,7 +132,7 @@ impl App {
     /// The tools for toolpaths already made.
     fn toolpath_tool_icons(&mut self, ui: &mut Ui) {
         let some = self.selected_tp.is_some();
-        let any = !self.doc.toolpaths.is_empty();
+        let any = !self.work.doc.toolpaths.is_empty();
         icon_row(ui, |ui| {
             if icon_button(ui, Icon::Tools, crate::i18n::tr("Tool list"), true, false).clicked() {
                 self.open_tool_list(None);

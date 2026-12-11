@@ -27,28 +27,28 @@ impl App {
     /// The tool that can change the one selected shape, if there is one.
     pub(crate) fn selected_shape_tool(&self) -> Option<DrawKind> {
         let [only] = self.selected.as_slice() else { return None };
-        let v = self.doc.vectors.iter().find(|v| v.id == *only)?;
+        let v = self.work.doc.vectors.iter().find(|v| v.id == *only)?;
         let mut kinds = DrawForm::kind_of(v).into_iter().chain([DrawKind::Circle, DrawKind::Ellipse, DrawKind::Rect]);
-        kinds.find(|k| DrawForm::new(*k, &self.doc.job).load_shape(v))
+        kinds.find(|k| DrawForm::new(*k, &self.work.doc.job).load_shape(v))
     }
 
     pub(crate) fn start_draw(&mut self, kind: DrawKind) {
         self.tool = Tool2::Select;
-        let mut form = DrawForm::new(kind, &self.doc.job);
+        let mut form = DrawForm::new(kind, &self.work.doc.job);
         form.use_dia = self.circle_use_dia;
         if let Some(last) = self.draw_memory.iter().find(|m| m.kind == kind) {
             form.take_settings(&last.clone());
         }
         // With one shape of this kind selected, the tool edits it rather than making another.
         let chosen = match self.selected.as_slice() {
-            [only] => self.doc.vectors.iter().find(|v| v.id == *only),
+            [only] => self.work.doc.vectors.iter().find(|v| v.id == *only),
             _ => None,
         };
         // A text keeps the shapes chosen before it: it can be fitted into them. A new shape
         // keeps their box, to be placed from it.
         let editing = chosen.is_some_and(|v| form.load_shape(v));
         if editing {
-            self.doc.shape_formulas.into_form(&mut form);
+            self.work.doc.shape_formulas.into_form(&mut form);
         }
         if !editing {
             form.reference = geom::bbox(self.chosen_vectors().flat_map(|v| v.paths.iter()));
@@ -107,14 +107,14 @@ impl App {
             self.line_form(ui, f);
             return;
         }
-        let edited = f.editing.and_then(|id| self.doc.vectors.iter().find(|v| v.id == id));
+        let edited = f.editing.and_then(|id| self.work.doc.vectors.iter().find(|v| v.id == id));
         let editing = edited.is_some();
         // Turned, moved or undone while its form is open: the form goes by what it is now.
         if let Some(v) = edited.filter(|v| v.prim != *f.loaded) {
             f.load_shape(v);
         }
         draw_form_head(ui, f.kind, editing);
-        let unit = self.doc.job.unit();
+        let unit = self.work.doc.job.unit();
         if f.kind == DrawKind::Code {
             self.code_preview(ui, &f.code);
             card(ui, |ui| self.code_text_fields(ui, &mut f.code));
@@ -152,7 +152,7 @@ impl App {
     /// Where the shape goes: the starting point of a text, or X and Y of the chosen point of the
     /// shape's box.
     fn draw_form_place(&mut self, ui: &mut Ui, f: &mut DrawForm) {
-        let zero = self.doc.job.origin();
+        let zero = self.work.doc.job.origin();
         if f.kind == DrawKind::Text {
             text_start_fields(ui, f, zero);
             return;
@@ -236,7 +236,8 @@ impl App {
         labelled_formula(ui, crate::i18n::tr("Height"), 54.0, &mut f.text_height, slot(&mut f.formulas, "text_height"), 54.0, unit);
         // Filling a shape: the selected shapes that aren't this text.
         let target = geom::bbox(
-            self.doc
+            self.work
+                .doc
                 .vectors
                 .iter()
                 .filter(|v| self.selected.contains(&v.id) && Some(v.id) != f.editing && !v.prim.is_text())

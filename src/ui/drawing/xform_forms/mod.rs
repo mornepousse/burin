@@ -15,7 +15,7 @@ mod placing;
 
 impl App {
     pub(crate) fn start_xform(&mut self, kind: Xform) {
-        let mut form = XformForm::new(kind, &self.doc.job);
+        let mut form = XformForm::new(kind, &self.work.doc.job);
         if let Some((lo, hi)) = self.selected_bbox() {
             let middle = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
             match kind {
@@ -24,7 +24,7 @@ impl App {
                     let (a, b) = self.moving_bbox().unwrap_or((lo, hi));
                     form.pivot = [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
                 }
-                Xform::CircularCopy => (form.dx, form.dy) = (self.doc.job.width / 2.0, self.doc.job.height / 2.0),
+                Xform::CircularCopy => (form.dx, form.dy) = (self.work.doc.job.width / 2.0, self.work.doc.job.height / 2.0),
                 Xform::BlockCopy => {
                     form.dx = (hi[0] - lo[0]) * 0.25;
                     form.dy = (hi[1] - lo[1]) * 0.25;
@@ -33,7 +33,7 @@ impl App {
                 _ => {}
             }
         } else if kind == Xform::CircularCopy {
-            (form.dx, form.dy) = (self.doc.job.width / 2.0, self.doc.job.height / 2.0);
+            (form.dx, form.dy) = (self.work.doc.job.width / 2.0, self.work.doc.job.height / 2.0);
         }
         self.tool = Tool2::Select;
         self.left = LeftForm::Xform(form);
@@ -53,7 +53,7 @@ impl App {
 
     pub(super) fn xform_form(&mut self, ui: &mut Ui, mut f: XformForm) {
         let some = !self.selected.is_empty();
-        let unit = self.doc.job.unit();
+        let unit = self.work.doc.job.unit();
         let (icon, title) = xform_title(f.kind);
         let title = if f.zero_only { crate::i18n::tr("X/Y Zero") } else { title };
         // Burin's own head: the tool's icon, large, and its name.

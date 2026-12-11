@@ -75,7 +75,7 @@ pub(super) fn layers(app: &mut App) {
 
 pub(super) fn material(app: &mut App) {
     circle_beside_panel(app);
-    app.right = RightMode::Material(Box::new(app.doc.clone()));
+    app.right = RightMode::Material(Box::new(app.work.doc.clone()));
 }
 
 pub(super) fn pocket(app: &mut App) {

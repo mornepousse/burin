@@ -57,7 +57,7 @@ fn mirrored(paths: &[Path]) -> Vec<Path> {
 
 impl App {
     pub(crate) fn open_inlay(&mut self) {
-        self.tp_tools.inlay = Some(InlayForm::new(&self.doc));
+        self.tp_tools.inlay = Some(InlayForm::new(&self.work.doc));
     }
 
     /// Makes the two toolpaths. The pocket goes on this sheet; the plug's shapes and toolpath on a
@@ -67,8 +67,9 @@ impl App {
         if shapes.is_empty() {
             return Err(tr("Select the closed shapes to inlay first.").into());
         }
-        let metric = self.doc.job.units == Units::Mm;
+        let metric = self.work.doc.job.units == Units::Mm;
         let tool = self
+            .work
             .doc
             .tools
             .get(form.tool)
@@ -79,7 +80,7 @@ impl App {
             return Err(tr("The glue gap has to be less than the pocket's depth, and the depth more than 0.").into());
         }
         self.checkpoint();
-        let base = self.doc.toolpaths.iter().filter(|t| t.op.name.starts_with(tr("Inlay"))).count() / 2 + 1;
+        let base = self.work.doc.toolpaths.iter().filter(|t| t.op.name.starts_with(tr("Inlay"))).count() / 2 + 1;
         self.make_inlay_pocket(form, tool.clone(), base, chosen, &shapes)?;
         self.make_inlay_plug(form, tool, base, &shapes)?;
         self.status = if form.own_sheet {
@@ -96,9 +97,10 @@ impl App {
             .selected
             .iter()
             .copied()
-            .filter(|id| self.doc.vectors.iter().any(|v| v.id == *id && v.paths.iter().any(|p| p.closed)))
+            .filter(|id| self.work.doc.vectors.iter().any(|v| v.id == *id && v.paths.iter().any(|p| p.closed)))
             .collect();
         let shapes: Vec<Path> = self
+            .work
             .doc
             .vectors
             .iter()
@@ -120,8 +122,8 @@ impl App {
         // The pocket: the shapes as drawn, a flat bottom at its depth, the V-bit clearing it.
         let mut pocket = toolpath::blank_op(OpKind::VCarve, tf!("Inlay {} pocket", base), tool, form.pocket_depth, shapes.to_vec());
         (pocket.start_depth, pocket.flat_depth, pocket.clear_flat, pocket.source) = (0.0, form.pocket_depth, true, chosen);
-        let size = toolpath::JobSize::new(self.doc.job.width, self.doc.job.height, self.doc.job.thickness);
-        let pocket_moves = toolpath::generate(&pocket, self.doc.machine_on_job(), &size, None)?;
+        let size = toolpath::JobSize::new(self.work.doc.job.width, self.work.doc.job.height, self.work.doc.job.thickness);
+        let pocket_moves = toolpath::generate(&pocket, self.work.doc.machine_on_job(), &size, None)?;
         self.keep_calculated(vec![(pocket, std::sync::Arc::new(pocket_moves))], None);
         Ok(())
     }
@@ -140,28 +142,28 @@ impl App {
         if form.own_sheet {
             self.add_sheet();
         }
-        let frame_id = self.doc.add_vector(vec![frame.clone()], Prim::Free);
-        let turned_ids: Vec<u64> = turned.iter().map(|p| self.doc.add_vector(vec![p.clone()], Prim::Free)).collect();
+        let frame_id = self.work.doc.add_vector(vec![frame.clone()], Prim::Free);
+        let turned_ids: Vec<u64> = turned.iter().map(|p| self.work.doc.add_vector(vec![p.clone()], Prim::Free)).collect();
         let mut plug_paths = vec![frame];
         plug_paths.extend(turned);
         let mut plug = toolpath::blank_op(OpKind::VCarve, tf!("Inlay {} plug", base), tool, form.pocket_depth, plug_paths);
         (plug.start_depth, plug.flat_depth, plug.clear_flat) = (form.gap, form.pocket_depth, true);
         plug.source = std::iter::once(frame_id).chain(turned_ids).collect();
-        let size = toolpath::JobSize::new(self.doc.job.width, self.doc.job.height, self.doc.job.thickness);
-        let plug_moves = toolpath::generate(&plug, self.doc.machine_on_job(), &size, None)?;
+        let size = toolpath::JobSize::new(self.work.doc.job.width, self.work.doc.job.height, self.work.doc.job.thickness);
+        let plug_moves = toolpath::generate(&plug, self.work.doc.machine_on_job(), &size, None)?;
         self.keep_calculated(vec![(plug, std::sync::Arc::new(plug_moves))], None);
         Ok(())
     }
 
     pub(crate) fn inlay_window(&mut self, ctx: &egui::Context) {
         let Some(mut form) = self.tp_tools.inlay.clone() else { return };
-        let unit = self.doc.job.unit();
+        let unit = self.work.doc.job.unit();
         let mut open = true;
         let mut make = false;
         dialog::tool_window_at(tr("V-Carve Inlay"), "vcarve-inlay", &mut open, egui::Align2::RIGHT_TOP, self.beside_card(ctx)).default_width(310.0).show(ctx, |ui| {
             ui.spacing_mut().item_spacing.y = 5.0;
             ui.label(RichText::new(tr("Both halves of an inlay from the selected closed shapes: the pocket, and the plug turned over to cut from another board and glue in.")).size(12.0).color(crate::ui::theme::MUTED()));
-            let vbits: Vec<(usize, String)> = self.doc.tools.iter().enumerate().filter(|(_, t)| t.kind == ToolKind::VBit).map(|(i, t)| (i, t.label())).collect();
+            let vbits: Vec<(usize, String)> = self.work.doc.tools.iter().enumerate().filter(|(_, t)| t.kind == ToolKind::VBit).map(|(i, t)| (i, t.label())).collect();
             let shown = vbits.iter().find(|(i, _)| *i == form.tool).map_or_else(|| tr("Choose a V-bit").to_string(), |(_, n)| n.clone());
             egui::ComboBox::from_id_salt("inlay-vbit").selected_text(shown).width(ui.available_width() - 8.0).show_ui(ui, |ui| {
                 for (i, name) in &vbits {

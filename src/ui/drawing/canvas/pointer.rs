@@ -107,7 +107,7 @@ impl App {
         if let Drag::DimLabel { index, last } = self.view2d.drag {
             if let Some(p) = now.pointer {
                 let d = (p - last) / self.view2d.scale;
-                if let Some(c) = self.doc.constraints.get_mut(index) {
+                if let Some(c) = self.work.doc.constraints.get_mut(index) {
                     c.place[0] += d.x as f64;
                     c.place[1] -= d.y as f64;
                 }

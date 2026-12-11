@@ -26,8 +26,8 @@ impl App {
 
     /// How far under the material's top the model's base is.
     pub(crate) fn model_sunk(&self) -> f64 {
-        let highest = self.model.as_ref().map_or(0.0, |g| g.max() as f64);
-        self.doc.machine.model_top(self.doc.job.thickness, highest)
+        let highest = self.work.model.as_ref().map_or(0.0, |g| g.max() as f64);
+        self.work.doc.machine.model_top(self.work.doc.job.thickness, highest)
     }
 
     /// The plane dragged by its handle or set by a double-click: whether the pointer is taken up by that.
@@ -38,7 +38,7 @@ impl App {
             ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeVertical);
         }
         if response.double_clicked() {
-            let at = response.interact_pointer_pos().and_then(|p| proj.meets(p, self.model.as_ref()?, self.model_sunk()));
+            let at = response.interact_pointer_pos().and_then(|p| proj.meets(p, self.work.model.as_ref()?, self.model_sunk()));
             if let (Some(p), Some(r)) = (at, self.replace_below.as_mut()) {
                 r.plane = r.heights.sample(p[0], p[1]) as f64;
                 self.replace_below_now();

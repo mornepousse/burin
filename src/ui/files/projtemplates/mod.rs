@@ -61,7 +61,7 @@ impl App {
         });
         if ui.add_enabled(work, egui::Button::new(tr("Save as Template..."))).clicked() {
             ui.close();
-            let name = self.path.as_deref().map(title).unwrap_or_default();
+            let name = self.work.path.as_deref().map(title).unwrap_or_default();
             self.project_templates.naming = Some(name);
         }
     }
@@ -80,11 +80,11 @@ impl App {
             Ok(mut doc) => {
                 doc.leave_out_impossible();
                 self.notes_open = doc.notes.starts_with('.');
-                self.doc = doc;
+                self.work.doc = doc;
                 self.reset_state();
                 self.screen = Screen::Work;
                 self.recalculate(false);
-                self.dirty = false;
+                self.work.dirty = false;
                 self.status = tf!("A new project from the template {}", title(&path));
             }
             Err(e) => self.message = Some(e),
@@ -94,8 +94,8 @@ impl App {
     /// Keeps the project as a template of this name: what went wrong otherwise.
     fn keep_template(&mut self, name: &str) -> Result<(), String> {
         let path = place(name).ok_or_else(|| tr("Give it a name.").to_string())?;
-        self.doc.sheets_mut().keep_active();
-        let text = self.doc.to_text()?;
+        self.work.doc.sheets_mut().keep_active();
+        let text = self.work.doc.to_text()?;
         let wrote = folder().map_or(Ok(()), crate::platform::create_folder).and_then(|()| crate::platform::write(&path, text));
         wrote.map_err(|e| tf!("Could not write {}: {e}", path.display()))?;
         self.thumbs.remove(&path);

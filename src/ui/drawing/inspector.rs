@@ -63,15 +63,15 @@ impl App {
             return;
         }
         let Some((lo, hi)) = self.moving_bbox() else { return };
-        let unit = self.doc.job.unit();
+        let unit = self.work.doc.job.unit();
         let at = pos2(self.view_rect.right() - CARD_WIDTH - 10.0, self.view_rect.top() + if self.view3d { 138.0 } else { 10.0 });
         // Places counted from the job's zero, as on the rulers.
-        let zero = self.doc.job.origin();
+        let zero = self.work.doc.job.origin();
         // The size is a turned shape's own, unless it brings the rest of a piece along.
         let alone = self.moving_ids().len() == self.selected.len();
         let sides = self.box_turned().filter(|_| alone).unwrap_or(TurnedBox { angle: 0.0, lo, hi });
         let (long, tall) = (sides.hi[0] - sides.lo[0], sides.hi[1] - sides.lo[1]);
-        let layers: Vec<String> = self.doc.layers.iter().map(|l| l.name.clone()).collect();
+        let layers: Vec<String> = self.work.doc.layers.iter().map(|l| l.name.clone()).collect();
         let shared_layer = self.shared_layer();
         let mut card = self.card_values((lo, hi), zero, [long, tall], shared_layer);
         let mut typed = CardChanges::default();
@@ -98,7 +98,7 @@ impl App {
         }
         if typed.moved {
             self.translate_selected(card.place[0] + zero[0] - lo[0], card.place[1] + zero[1] - lo[1]);
-            self.dirty = true;
+            self.work.dirty = true;
         }
         if typed.sized {
             self.size_from_card(&sides, card.size_before, card.size);
@@ -144,16 +144,16 @@ impl App {
         let sy = if tall > crate::geom::SAME && h > crate::geom::SAME { h / tall } else { 1.0 };
         let at = sides.lo;
         self.map_moving(sides.along(|p| [at[0] + (p[0] - at[0]) * sx, at[1] + (p[1] - at[1]) * sy]));
-        self.dirty = true;
+        self.work.dirty = true;
     }
 
     /// Puts the selected shapes on the layer chosen in the card.
     fn selection_to_layer(&mut self, l: usize) {
         let ids = self.selected.clone();
-        for v in self.doc.vectors.iter_mut().filter(|v| ids.contains(&v.id)) {
+        for v in self.work.doc.vectors.iter_mut().filter(|v| ids.contains(&v.id)) {
             v.layer = l;
         }
-        self.dirty = true;
+        self.work.dirty = true;
     }
 }
 

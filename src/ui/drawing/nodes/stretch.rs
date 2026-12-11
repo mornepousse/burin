@@ -57,7 +57,7 @@ impl App {
         d: crate::geom::P,
         bend: bool,
     ) {
-        let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == s.id) else { return };
+        let Some(v) = self.work.doc.vectors.iter_mut().find(|v| v.id == s.id) else { return };
         (v.prim, v.paths) = from.clone();
         if d == [0.0, 0.0] {
             return;

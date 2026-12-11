@@ -29,7 +29,7 @@ pub(super) struct ImageKey {
 impl App {
     /// What the picture must show now.
     pub(super) fn image_key(&self, rect: Rect, pixels_per_point: f32, fine: bool) -> ImageKey {
-        let job = &self.doc.job;
+        let job = &self.work.doc.job;
         ImageKey {
             rev: self.surface.rev,
             cam: self.cam,
@@ -42,7 +42,7 @@ impl App {
             layers: job.layers.clone(),
             machined: self.carve.machined,
             fill: self.carve.fill,
-            colours: self.doc.toolpaths.iter().map(|t| t.color).collect(),
+            colours: self.work.doc.toolpaths.iter().map(|t| t.color).collect(),
             fine,
             quality: self.surface.quality,
             shadows: self.shown.shadows,

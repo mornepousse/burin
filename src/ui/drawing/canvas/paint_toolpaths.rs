@@ -27,7 +27,7 @@ impl App {
                 self.paint_moulding_setup(painter, op);
             }
         }
-        for tp in self.doc.toolpaths.iter().filter(|t| t.visible && self.doc.side().has_toolpath(t)) {
+        for tp in self.work.doc.toolpaths.iter().filter(|t| t.visible && self.work.doc.side().has_toolpath(t)) {
             self.paint_toolpath_lines(painter, tp, view);
             if tp.op.tabs {
                 self.paint_tabs(painter, &tp.op, view);
@@ -43,7 +43,7 @@ impl App {
 
     /// Each cut of the shown toolpaths as wide as its tool.
     fn paint_solid_previews(&self, painter: &egui::Painter) {
-        for tp in self.doc.toolpaths.iter().filter(|t| t.visible && self.doc.side().has_toolpath(t)) {
+        for tp in self.work.doc.toolpaths.iter().filter(|t| t.visible && self.work.doc.side().has_toolpath(t)) {
             let width = (tp.op.tool.dia as f32 * self.view2d.scale).max(1.0);
             let fill = Color32::from_rgba_unmultiplied(196, 96, 96, 70);
             let mut run: Vec<Pos2> = Vec::new();
@@ -68,7 +68,7 @@ impl App {
     /// A moulding being set up: the strip each rail carves, dashed, and its profile.
     fn paint_moulding_setup(&self, painter: &egui::Painter, op: &crate::cam::toolpath::Op) {
         let mut shaped = op.clone();
-        shaped.paths = self.doc.vectors.op_paths(op, &self.selected, self.doc.model());
+        shaped.paths = self.work.doc.vectors.op_paths(op, &self.selected, self.work.doc.model());
         let edge = egui::Stroke::new(1.2, theme::HUE_AMBER());
         for band in crate::cam::toolpath::moulding_band(&shaped) {
             for side in band {

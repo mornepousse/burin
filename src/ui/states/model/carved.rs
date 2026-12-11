@@ -31,7 +31,7 @@ fn three_cuts_carved(app: &mut App) {
     app.preview(vec![0, 1, 2]);
     app.message = None;
     app.finish_preview();
-    for t in &mut app.doc.toolpaths {
+    for t in &mut app.work.doc.toolpaths {
         t.visible = false;
     }
 }
@@ -41,9 +41,10 @@ fn three_cuts(app: &mut App) {
     app.metric_by_default = true;
     app.new_file();
     app.confirm_job();
-    let square = app.doc.add_vector(vec![geom::Path::closed(geom::rect([180.0, 210.0], 240.0, 180.0, 0.0))], Prim::Free);
-    let round = app.doc.add_vector(vec![geom::Path::closed(geom::circle([440.0, 240.0], 90.0))], Prim::Free);
+    let square = app.work.doc.add_vector(vec![geom::Path::closed(geom::rect([180.0, 210.0], 240.0, 180.0, 0.0))], Prim::Free);
+    let round = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([440.0, 240.0], 90.0))], Prim::Free);
     let star = app
+        .work
         .doc
         .add_vector(vec![geom::Path::closed(vec![[100.0, 40.0], [330.0, 60.0], [400.0, 30.0], [520.0, 110.0], [250.0, 95.0]])], Prim::Free);
     app.right_open = true;
@@ -79,7 +80,7 @@ pub(in crate::ui::states) fn shadows(app: &mut App) {
     app.view3d = true;
     app.preview(vec![0, 1, 2]);
     app.finish_preview();
-    for t in &mut app.doc.toolpaths {
+    for t in &mut app.work.doc.toolpaths {
         t.visible = false;
     }
     app.shown.shadows = true;
@@ -101,7 +102,7 @@ pub(in crate::ui::states) fn carved(app: &mut App) {
     app.view3d = true;
     app.preview(vec![0, 1, 2]);
     app.finish_preview();
-    for t in &mut app.doc.toolpaths {
+    for t in &mut app.work.doc.toolpaths {
         t.visible = false;
     }
 }
@@ -126,7 +127,7 @@ pub(in crate::ui::states) fn open_carved_job(app: &mut App, state: &str) {
     app.right_open = true;
     app.right = RightMode::Preview;
     app.view3d = true;
-    let all: Vec<usize> = (0..app.doc.toolpaths.len()).collect();
+    let all: Vec<usize> = (0..app.work.doc.toolpaths.len()).collect();
     let started = crate::platform::Instant::now();
     app.preview(all);
     app.message = None;
@@ -138,7 +139,7 @@ pub(in crate::ui::states) fn open_carved_job(app: &mut App, state: &str) {
         None => app.finish_preview(),
     }
     eprintln!("carved in {:?}, {} cells", started.elapsed(), app.carve.sim.as_ref().map_or(0, |s| s.grid.data.len()));
-    for t in &mut app.doc.toolpaths {
+    for t in &mut app.work.doc.toolpaths {
         t.visible = false;
     }
     let cam: Vec<f32> = std::env::var("BURIN_CAM").unwrap_or_default().split(',').filter_map(|v| v.trim().parse().ok()).collect();

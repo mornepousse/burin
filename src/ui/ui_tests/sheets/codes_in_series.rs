@@ -10,11 +10,11 @@ use crate::ui::drawing::varcopy::VarCopyForm;
 /// A millimetre job with a code on it, chosen, and the variable `a` at 1.
 fn job_with(kind: CodeKind, text: &str) -> App {
     let mut a = new_job();
-    a.doc.job.units = crate::project::Units::Mm;
-    (a.doc.job.width, a.doc.job.height) = (600.0, 400.0);
+    a.work.doc.job.units = crate::project::Units::Mm;
+    (a.work.doc.job.width, a.work.doc.job.height) = (600.0, 400.0);
     a.set_variables(vec![crate::formula::Variable { name: "a".into(), value: 1.0 }]).unwrap();
     let prim = Prim::Code { at: [10.0, 10.0], code: Code::new(kind, text, 30.0) };
-    let id = a.doc.add_vector(prim.paths(), prim);
+    let id = a.work.doc.add_vector(prim.paths(), prim);
     a.selected = vec![id];
     a
 }
@@ -30,7 +30,7 @@ fn form(a: &mut App, data: &str) -> VarCopyForm {
 }
 
 fn codes(a: &App) -> Vec<&Vector> {
-    a.doc.vectors.iter().filter(|v| v.prim.code().is_some()).collect()
+    a.work.doc.vectors.iter().filter(|v| v.prim.code().is_some()).collect()
 }
 
 /// What a QR code reader reads in the lines of a shape, whatever the shape says it is.
@@ -80,26 +80,26 @@ fn a_code_reads_back_after_all_that() {
     a.checkpoint();
     a.map_selected(|p| [p[0] * 4.0, p[1]]);
     a.do_undo();
-    a.doc = Doc::from_text(&a.doc.to_text().unwrap()).unwrap();
+    a.work.doc = Doc::from_text(&a.work.doc.to_text().unwrap()).unwrap();
     a.turn_selected(90.0);
     let frame = Prim::Rect { c: [40.0, 40.0], w: 80.0, h: 80.0, corner: 0.0 };
-    let frame = a.doc.add_vector(frame.paths(), frame);
-    a.selected = vec![a.doc.vectors[0].id, frame];
+    let frame = a.work.doc.add_vector(frame.paths(), frame);
+    a.selected = vec![a.work.doc.vectors[0].id, frame];
     a.group_selected();
     let mut f = form(&mut a, "");
     f.copies.dx = 100.0;
     a.make_var_copies(&f).unwrap();
-    a.doc = Doc::from_text(&a.doc.to_text().unwrap()).unwrap();
+    a.work.doc = Doc::from_text(&a.work.doc.to_text().unwrap()).unwrap();
     let read = |a: &App| -> Vec<String> {
-        let groups = a.doc.vectors.iter().filter_map(|v| v.members_now());
+        let groups = a.work.doc.vectors.iter().filter_map(|v| v.members_now());
         groups.flatten().filter(|m| m.prim.code().is_some()).filter_map(|m| read(&m)).collect()
     };
     assert_eq!(read(&a), ["https://example.org/{a:3}", "https://example.org/002", "https://example.org/003"]);
 
     // Then the last of them, on plates.
-    let last = a.doc.vectors.pop().unwrap();
-    a.doc.vectors = vec![last].into();
-    a.selected = vec![a.doc.vectors[0].id];
+    let last = a.work.doc.vectors.pop().unwrap();
+    a.work.doc.vectors = vec![last].into();
+    a.selected = vec![a.work.doc.vectors[0].id];
     a.open_plates();
     let mut f = a.plates.take().unwrap();
     f.plates.data = "\"one, two\"\nthree\n".into();
@@ -116,16 +116,16 @@ fn a_text_that_is_no_code_stops_the_whole_run() {
     let f = form(&mut a, "n\n4006381333931\n4006381333932\n9780306406157\n");
     let why = a.make_var_copies(&f).unwrap_err();
     assert!(why.contains("Line 3") && why.contains("4006381333932"), "{why}");
-    assert_eq!(a.doc.vectors.len(), 1);
+    assert_eq!(a.work.doc.vectors.len(), 1);
 
-    a.doc.vectors[0].set_words("4006381333931".into());
+    a.work.doc.vectors[0].set_words("4006381333931".into());
     a.open_plates();
     let mut f = a.plates.take().unwrap();
     f.plates.texts[0].2 = Fill::Column(0);
     f.plates.data = "4006381333931\n12\n".into();
     let why = a.make_plates(&f).unwrap_err();
     assert!(why.contains("Line 2"), "{why}");
-    assert_eq!((a.doc.vectors.len(), a.doc.vectors[0].words()), (1, Some("4006381333931")));
+    assert_eq!((a.work.doc.vectors.len(), a.work.doc.vectors[0].words()), (1, Some("4006381333931")));
     f.plates.data.clear();
     f.plates.texts[0].2 = Fill::Counter { start: 1.0, step: 1.0, digits: 3, decimals: 0 };
     assert!(a.make_plates(&f).unwrap_err().contains("Plate 1"));
@@ -135,9 +135,9 @@ fn a_text_that_is_no_code_stops_the_whole_run() {
 fn the_codes_of_a_run_are_all_of_a_size() {
     for (same_size, kind) in [(true, CodeKind::Qr), (false, CodeKind::Qr), (true, CodeKind::DataMatrix)] {
         let mut a = job_with(kind, "##t##");
-        let prim = a.doc.vectors[0].prim.code().unwrap().clone();
+        let prim = a.work.doc.vectors[0].prim.code().unwrap().clone();
         let by_square = crate::codes::CodeLook { size: crate::codes::CodeSize::Module(1.0), ..prim.look };
-        a.doc.vectors[0].change_code(&|code| code.look = by_square);
+        a.work.doc.vectors[0].change_code(&|code| code.look = by_square);
         let long = "a longer text, for which more squares are needed";
         let mut f = form(&mut a, &format!("t\nshort\n\"{long}\"\n"));
         f.copies.same_size = same_size;
@@ -181,8 +181,8 @@ fn the_window_shows_the_first_and_the_last() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().doc = job_with(CodeKind::Qr, "A-{a:4}").doc;
-    let id = h.state().doc.vectors[0].id;
+    h.state_mut().work.doc = job_with(CodeKind::Qr, "A-{a:4}").work.doc;
+    let id = h.state().work.doc.vectors[0].id;
     h.state_mut().selected = vec![id];
     let mut f = form(h.state_mut(), "");
     f.copies.cols = 5;

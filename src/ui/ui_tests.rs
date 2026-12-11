@@ -100,16 +100,16 @@ fn trim_setup() -> Harness<'static, App> {
     click(&mut h, "OK");
     let line = |p: [f64; 2], q: [f64; 2]| crate::geom::Path::open(vec![p, q]);
     for y in [3.0, 5.0, 7.0] {
-        h.state_mut().doc.add_vector(vec![line([1.0, y], [9.0, y])], Prim::Free);
+        h.state_mut().work.doc.add_vector(vec![line([1.0, y], [9.0, y])], Prim::Free);
     }
-    h.state_mut().doc.add_vector(vec![line([5.0, 1.0], [5.0, 9.0])], Prim::Free);
+    h.state_mut().work.doc.add_vector(vec![line([5.0, 1.0], [5.0, 9.0])], Prim::Free);
     h.run();
     click(&mut h, "Trim lines");
     h
 }
 
 fn right_ends(h: &Harness<'static, App>) -> Vec<f64> {
-    h.state().doc.vectors[..3].iter().map(|v| v.paths.iter().flat_map(|p| p.pts.iter().map(|q| q[0])).fold(0.0, f64::max)).collect()
+    h.state().work.doc.vectors[..3].iter().map(|v| v.paths.iter().flat_map(|p| p.pts.iter().map(|q| q[0])).fold(0.0, f64::max)).collect()
 }
 
 /// A started job with one square, nothing else open.
@@ -117,7 +117,7 @@ fn job_with_square(at: [f64; 2]) -> Harness<'static, App> {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    let id = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect(at, 2.0, 2.0, 0.0))], Prim::Free);
+    let id = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect(at, 2.0, 2.0, 0.0))], Prim::Free);
     h.state_mut().selected = vec![id];
     h.run();
     h
@@ -128,8 +128,8 @@ fn box_setup() -> (Harness<'static, App>, u64, u64) {
     let mut h = job_with_square([5.0, 5.0]);
     h.state_mut().view2d.snap = false;
     h.state_mut().selected.clear();
-    let square = h.state().doc.vectors[0].id;
-    let line = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[1.0, 8.0], [9.0, 8.0]])], Prim::Free);
+    let square = h.state().work.doc.vectors[0].id;
+    let line = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[1.0, 8.0], [9.0, 8.0]])], Prim::Free);
     h.run();
     (h, square, line)
 }
@@ -144,7 +144,7 @@ fn job_with_shape(prim: Prim) -> (Harness<'static, App>, u64) {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    let id = h.state_mut().doc.add_vector(prim.paths(), prim);
+    let id = h.state_mut().work.doc.add_vector(prim.paths(), prim);
     h.state_mut().selected = vec![id];
     h.run();
     (h, id)
@@ -158,13 +158,13 @@ fn sketch_rect() -> (Harness<'static, App>, u64) {
     h.state_mut().view2d.snap = false;
     h.state_mut().view2d.snap_shapes = false;
     let prim = Prim::Rect { c: [5.0, 5.0], w: 4.0, h: 2.0, corner: 0.0 };
-    let id = h.state_mut().doc.add_vector(prim.paths(), prim);
+    let id = h.state_mut().work.doc.add_vector(prim.paths(), prim);
     h.run();
     (h, id)
 }
 
 fn is_square(a: &App, id: u64) -> bool {
-    let v = a.doc.vectors.iter().find(|v| v.id == id).unwrap();
+    let v = a.work.doc.vectors.iter().find(|v| v.id == id).unwrap();
     crate::geom::is_rectangle(&v.paths[0])
 }
 
@@ -203,19 +203,19 @@ fn square_with_profile() -> Harness<'static, App> {
 }
 
 fn cut_right_edge(h: &Harness<'static, App>) -> f64 {
-    h.state().doc.toolpaths[0].moves.iter().filter(|m| !m.rapid).map(|m| m.p[0]).fold(f64::MIN, f64::max)
+    h.state().work.doc.toolpaths[0].moves.iter().filter(|m| !m.rapid).map(|m| m.p[0]).fold(f64::MIN, f64::max)
 }
 
 fn profile_of_square() -> (Harness<'static, App>, u64) {
     let mut h = square_with_profile();
-    let id = h.state().doc.vectors[0].id;
+    let id = h.state().work.doc.vectors[0].id;
     h.state_mut().selected_tp = Some(0);
     h.run();
     (h, id)
 }
 
 fn square_left(h: &Harness<'static, App>) -> f64 {
-    h.state().doc.vectors[0].paths[0].pts.iter().map(|p| p[0]).fold(f64::MAX, f64::min)
+    h.state().work.doc.vectors[0].paths[0].pts.iter().map(|p| p[0]).fold(f64::MAX, f64::min)
 }
 
 /// Lets the work away from the window finish, as frames go by.
@@ -253,7 +253,7 @@ fn hold_recalc(
 
 fn deep_profile() -> Harness<'static, App> {
     let mut h = job_with_square([3.0, 3.0]);
-    let thick = h.state().doc.job.thickness;
+    let thick = h.state().work.doc.job.thickness;
     h.get_all_by_label("Toolpaths").last().unwrap().click();
     h.run();
     click(&mut h, "Profile toolpath");
@@ -272,7 +272,7 @@ fn deep_profile() -> Harness<'static, App> {
 
 fn carved_square() -> Harness<'static, App> {
     let mut h = square_with_profile();
-    h.state_mut().doc.toolpaths[0].visible = false;
+    h.state_mut().work.doc.toolpaths[0].visible = false;
     h.state_mut().right = RightMode::Preview;
     h.state_mut().view3d = true;
     h.state_mut().preview(vec![0]);
@@ -297,11 +297,11 @@ fn wait_for_picture(h: &mut Harness<'static, App>) {
 /// A job of 13 thick with a square, in millimetres; and a contour to the given depth.
 fn job_on_board(board: f64, depth: f64) -> Harness<'static, App> {
     let mut h = job_with_square([5.0, 5.0]);
-    h.state_mut().doc.set_units(Units::Mm);
-    h.state_mut().doc.job.width = 600.0;
-    h.state_mut().doc.job.height = 400.0;
-    h.state_mut().doc.job.thickness = 13.0;
-    h.state_mut().doc.job.spoil_board = board;
+    h.state_mut().work.doc.set_units(Units::Mm);
+    h.state_mut().work.doc.job.width = 600.0;
+    h.state_mut().work.doc.job.height = 400.0;
+    h.state_mut().work.doc.job.thickness = 13.0;
+    h.state_mut().work.doc.job.spoil_board = board;
     h.get_all_by_label("Toolpaths").last().unwrap().click();
     h.run();
     click(&mut h, "Profile toolpath");
@@ -319,7 +319,7 @@ fn tabs_in_the_carve(app: &App) -> (f64, usize) {
         let (i, j) = ((x / sim.grid.cell).round() as usize, (y / sim.grid.cell).round() as usize);
         sim.grid.data[j * sim.grid.nx + i] as f64
     };
-    let moves = toolpath::working_moves(&app.doc.toolpaths[0].moves);
+    let moves = toolpath::working_moves(&app.work.doc.toolpaths[0].moves);
     let bottom = moves.iter().position(|m| m.p[2] < -11.9).unwrap();
     let (mut standing, mut count, mut inside) = (0.0, 0, false);
     for w in moves[bottom..].windows(2).take_while(|w| !w[1].rapid) {
@@ -341,11 +341,13 @@ fn tabs_in_the_carve(app: &App) -> (f64, usize) {
 /// Three shapes: a part's outline and hole in a piece, and something beside them.
 fn sheet_with_a_piece() -> (Harness<'static, App>, u64, u64, u64) {
     let mut h = job_with_square([3.0, 3.0]);
-    let outline = h.state().doc.vectors[0].id;
+    let outline = h.state().work.doc.vectors[0].id;
     let c = [3.0, 3.0];
-    let hole = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle(c, 0.25))], Prim::Circle { c, r: 0.25 });
+    let hole =
+        h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle(c, 0.25))], Prim::Circle { c, r: 0.25 });
     let c = [8.0, 8.0];
-    let beside = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle(c, 0.25))], Prim::Circle { c, r: 0.25 });
+    let beside =
+        h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle(c, 0.25))], Prim::Circle { c, r: 0.25 });
     h.state_mut().selected = vec![outline, hole];
     h.run();
     click(&mut h, "Make Piece");
@@ -353,7 +355,7 @@ fn sheet_with_a_piece() -> (Harness<'static, App>, u64, u64, u64) {
 }
 
 fn left_of(h: &Harness<'static, App>, id: u64) -> f64 {
-    crate::geom::bbox(&h.state().doc.vectors.iter().find(|v| v.id == id).unwrap().paths).unwrap().0[0]
+    crate::geom::bbox(&h.state().work.doc.vectors.iter().find(|v| v.id == id).unwrap().paths).unwrap().0[0]
 }
 
 /// What runs out of a side panel or the window on a screen of the program, not counting the menu bar
@@ -392,7 +394,7 @@ fn out_of_place_at(state: &str, widths: Option<(f32, f32)>) -> Vec<String> {
 }
 
 fn box_of(h: &Harness<'static, App>, id: u64) -> ([f64; 2], [f64; 2]) {
-    crate::geom::bbox(&h.state().doc.vectors.iter().find(|v| v.id == id).unwrap().paths).unwrap()
+    crate::geom::bbox(&h.state().work.doc.vectors.iter().find(|v| v.id == id).unwrap().paths).unwrap()
 }
 
 /// A sheet with the piece, its hole drilled and its outline cut.
@@ -434,7 +436,7 @@ fn two_parts_in_two_toolpaths(h: &mut Harness<'static, App>) {
     let outer = path(vec![square(1.0, 1.0, 3.0, -0.5), square(6.0, 1.0, 3.0, -0.5)]);
     for (name, moves) in [("Holes", inner), ("Outlines", outer)] {
         let op = toolpath::blank_op(OpKind::Profile, name.into(), tool.clone(), 0.5, Vec::new());
-        h.state_mut().doc.toolpaths.push(crate::project::Toolpath {
+        h.state_mut().work.doc.toolpaths.push(crate::project::Toolpath {
             group: None,
             op,
             visible: true,
@@ -450,22 +452,22 @@ fn two_parts_in_two_toolpaths(h: &mut Harness<'static, App>) {
 
 fn merged_depths(h: &Harness<'static, App>) -> Vec<(f64, f64)> {
     // Where each cut goes in: its first move down, in order.
-    let moves = &h.state().doc.toolpaths.last().unwrap().moves;
+    let moves = &h.state().work.doc.toolpaths.last().unwrap().moves;
     moves.windows(2).filter(|w| w[0].rapid && !w[1].rapid).map(|w| (w[1].p[0], w[1].p[2])).collect()
 }
 
 fn a_layer_and_a_toolpath(h: &mut Harness<'static, App>) -> usize {
-    h.state_mut().doc.layers.push(crate::project::Layer::named("Outlines"));
-    let on = h.state().doc.layers.len() - 1;
-    let id = h.state().doc.vectors[0].id;
-    h.state_mut().doc.vectors[0].layer = on;
-    let paths = h.state().doc.vectors[0].paths.clone();
+    h.state_mut().work.doc.layers.push(crate::project::Layer::named("Outlines"));
+    let on = h.state().work.doc.layers.len() - 1;
+    let id = h.state().work.doc.vectors[0].id;
+    h.state_mut().work.doc.vectors[0].layer = on;
+    let paths = h.state().work.doc.vectors[0].paths.clone();
     let mut op = toolpath::blank_op(OpKind::Profile, "Around".into(), toolpath::default_tools().remove(0), 0.25, paths);
     op.source = vec![id];
-    let doc = &h.state().doc;
+    let doc = &h.state().work.doc;
     let (machine, job) = (doc.machine_on_job(), toolpath::JobSize::new(doc.job.width, doc.job.height, doc.job.thickness));
     let moves = toolpath::generate(&op, machine, &job, None).unwrap();
-    h.state_mut().doc.toolpaths.push(crate::project::Toolpath {
+    h.state_mut().work.doc.toolpaths.push(crate::project::Toolpath {
         group: None,
         op,
         visible: true,
@@ -519,14 +521,14 @@ fn a_saved_crash(dir: &std::path::Path) {
 /// through, as a project to export parts from.
 fn part_with_pocket_and_hole() -> App {
     let mut a = App::default();
-    a.doc.job.width = 100.0;
-    a.doc.job.height = 100.0;
-    a.doc.job.thickness = 10.0;
-    a.doc.job.units = crate::project::Units::Mm;
+    a.work.doc.job.width = 100.0;
+    a.work.doc.job.height = 100.0;
+    a.work.doc.job.thickness = 10.0;
+    a.work.doc.job.units = crate::project::Units::Mm;
     let square = crate::geom::Path::closed(crate::geom::rect([50.0, 50.0], 20.0, 20.0, 0.0));
-    let id = a.doc.add_vector(vec![square.clone()], Prim::Free);
-    a.doc.vectors.iter_mut().find(|v| v.id == id).unwrap().piece = Some(77);
-    a.doc.piece_names.insert(77, "Couvercle".into());
+    let id = a.work.doc.add_vector(vec![square.clone()], Prim::Free);
+    a.work.doc.vectors.iter_mut().find(|v| v.id == id).unwrap().piece = Some(77);
+    a.work.doc.piece_names.insert(77, "Couvercle".into());
     let tool = default_tools().into_iter().find(|t| t.kind == crate::model3d::relief::ToolKind::EndMill && t.metric).unwrap();
     let mut cut = blank_op(OpKind::Profile, "Contour".into(), tool.clone(), 10.0, vec![square]);
     cut.side = Side::Outside;
@@ -539,7 +541,7 @@ fn part_with_pocket_and_hole() -> App {
     );
     let drill = blank_op(OpKind::Drill, "Trou".into(), tool, 10.0, vec![crate::geom::Path::closed(crate::geom::circle([55.0, 55.0], 1.0))]);
     for op in [cut, pocket, drill] {
-        a.doc.toolpaths.push(crate::project::Toolpath {
+        a.work.doc.toolpaths.push(crate::project::Toolpath {
             group: None,
             op,
             visible: true,

@@ -13,13 +13,13 @@ fn a_template_keeps_the_settings_and_finds_the_shapes_on_its_layer() {
 
     // Into a job with the layer: chosen by layer, and not calculated until asked.
     let mut other = job_with_square([6.0, 6.0]);
-    other.state_mut().doc.layers.push(crate::project::Layer::named("Outlines"));
-    let at = other.state().doc.layers.len() - 1;
-    other.state_mut().doc.vectors[0].layer = at;
-    let shape = other.state().doc.vectors[0].id;
+    other.state_mut().work.doc.layers.push(crate::project::Layer::named("Outlines"));
+    let at = other.state().work.doc.layers.len() - 1;
+    other.state_mut().work.doc.vectors[0].layer = at;
+    let shape = other.state().work.doc.vectors[0].id;
     other.state_mut().load_template(&text).unwrap();
     other.run();
-    let tp = &other.state().doc.toolpaths[0];
+    let tp = &other.state().work.doc.toolpaths[0];
     assert_eq!(tp.op.name, "Around");
     assert_eq!(tp.op.source, [shape]);
     assert!(tp.moves.is_empty());
@@ -41,40 +41,40 @@ fn a_template_asks_about_layers_this_job_does_not_have() {
     };
     // Asked first, with nothing added.
     let mut other = start();
-    assert!(other.state().doc.toolpaths.is_empty());
+    assert!(other.state().work.doc.toolpaths.is_empty());
     other.get_by_label("Outlines");
     click(&mut other, "Create these layers");
-    assert!(other.state().doc.layers.iter().any(|l| l.name == "Outlines"));
-    assert_eq!(other.state().doc.toolpaths.len(), 1);
-    assert!(other.state().doc.toolpaths[0].op.source.is_empty(), "nothing is on the new layer yet");
+    assert!(other.state().work.doc.layers.iter().any(|l| l.name == "Outlines"));
+    assert_eq!(other.state().work.doc.toolpaths.len(), 1);
+    assert!(other.state().work.doc.toolpaths[0].op.source.is_empty(), "nothing is on the new layer yet");
 
     // Shapes moved onto the layer are picked up when recalculating.
-    let at = other.state().doc.layers.iter().position(|l| l.name == "Outlines").unwrap();
-    other.state_mut().doc.vectors[0].layer = at;
+    let at = other.state().work.doc.layers.iter().position(|l| l.name == "Outlines").unwrap();
+    other.state_mut().work.doc.vectors[0].layer = at;
     other.state_mut().recalculate_all();
     for _ in 0..50 {
         other.run();
-        if !other.state().doc.toolpaths[0].moves.is_empty() {
+        if !other.state().work.doc.toolpaths[0].moves.is_empty() {
             break;
         }
     }
-    assert!(!other.state().doc.toolpaths[0].moves.is_empty(), "{}", other.state().status);
+    assert!(!other.state().work.doc.toolpaths[0].moves.is_empty(), "{}", other.state().status);
 
     // Taking away what lacks a layer can leave nothing, and says so.
     let mut other = start();
     click(&mut other, "Remove their toolpaths");
-    assert!(other.state().doc.toolpaths.is_empty());
+    assert!(other.state().work.doc.toolpaths.is_empty());
     assert!(other.state().message.as_ref().unwrap().contains("No toolpaths were left"));
 
     // As they are: no shapes yet, to be chosen by editing.
     let mut other = start();
-    let layers = other.state().doc.layers.len();
+    let layers = other.state().work.doc.layers.len();
     click(&mut other, "Load them as they are");
-    assert_eq!(other.state().doc.toolpaths.len(), 1);
-    assert_eq!(other.state().doc.layers.len(), layers);
+    assert_eq!(other.state().work.doc.toolpaths.len(), 1);
+    assert_eq!(other.state().work.doc.layers.len(), layers);
     other.state_mut().recalculate_all();
     other.run();
-    assert!(other.state().doc.toolpaths[0].moves.is_empty());
+    assert!(other.state().work.doc.toolpaths[0].moves.is_empty());
     assert!(other.state().status.contains("can't follow the drawing"), "{}", other.state().status);
 }
 
@@ -82,15 +82,15 @@ fn a_template_asks_about_layers_this_job_does_not_have() {
 fn a_template_changes_unit_with_the_job_and_refuses_what_it_cannot_keep() {
     let mut h = job_with_square([3.0, 3.0]);
     a_layer_and_a_toolpath(&mut h);
-    let depth = h.state().doc.toolpaths[0].op.cut_depth;
-    let dia = h.state().doc.toolpaths[0].op.tool.dia;
+    let depth = h.state().work.doc.toolpaths[0].op.cut_depth;
+    let dia = h.state().work.doc.toolpaths[0].op.tool.dia;
     let mut file = h.state().template_of(true).unwrap();
     file.metric = !file.metric;
     let text = serde_json::to_string(&file).unwrap();
     h.state_mut().load_template(&text).unwrap();
     h.run();
-    let k = if h.state().doc.job.units == crate::project::Units::Mm { 25.4 } else { 1.0 / 25.4 };
-    let new = &h.state().doc.toolpaths[1].op;
+    let k = if h.state().work.doc.job.units == crate::project::Units::Mm { 25.4 } else { 1.0 / 25.4 };
+    let new = &h.state().work.doc.toolpaths[1].op;
     assert!(
         (new.cut_depth - depth * k).abs() < 1e-9 && (new.tool.dia - dia).abs() < 1e-9 + dia * 26.0,
         "{} {}",
@@ -104,7 +104,7 @@ fn a_template_changes_unit_with_the_job_and_refuses_what_it_cannot_keep() {
     assert!(refused.unwrap_err().contains("newer"));
     assert!(h.state_mut().load_template("not a template").is_err());
 
-    h.state_mut().doc.toolpaths[0].op.merged = true;
+    h.state_mut().work.doc.toolpaths[0].op.merged = true;
     h.state_mut().selected_tp = Some(0);
     assert!(h.state().template_of(true).unwrap_err().contains("merged"));
     assert_eq!(h.state().template_of(false).unwrap().toolpaths.len(), 1, "others go, the merged one is left out");
@@ -114,7 +114,7 @@ fn a_template_changes_unit_with_the_job_and_refuses_what_it_cannot_keep() {
 fn the_job_sheet_lists_the_setup_and_each_toolpath() {
     let mut h = job_with_square([3.0, 3.0]);
     a_layer_and_a_toolpath(&mut h);
-    h.state_mut().doc.toolpaths[0].op.name = "Around <the> \"edge\" & more".into();
+    h.state_mut().work.doc.toolpaths[0].op.name = "Around <the> \"edge\" & more".into();
     let page = h.state().job_sheet_html("Wheel & hub");
     for part in [
         "<title>Wheel &amp; hub</title>",
@@ -132,7 +132,7 @@ fn the_job_sheet_lists_the_setup_and_each_toolpath() {
     }
     assert!(!page.contains("<the>"), "names can't break the page");
     assert!(!page.contains("Not calculated"));
-    h.state_mut().doc.toolpaths[0].moves = Default::default();
+    h.state_mut().work.doc.toolpaths[0].moves = Default::default();
     assert!(h.state().job_sheet_html("x").contains("Not calculated"));
 }
 
@@ -161,25 +161,25 @@ fn print_setup_lays_the_drawing_on_the_paper_chosen() {
 fn a_template_goes_on_every_sheet() {
     let mut h = square_with_profile();
     let template = serde_json::to_string(&h.state().template_of(false).unwrap()).unwrap();
-    h.state_mut().doc.toolpaths.clear();
+    h.state_mut().work.doc.toolpaths.clear();
     h.state_mut().add_sheet();
     h.state_mut().show_sheet(0);
-    let steps = h.state().undo.len();
+    let steps = h.state().work.undo.len();
     h.state_mut().load_template(&template).unwrap();
     assert!(h.state().tp_tools.template_sheets.is_some(), "asked first");
     h.run();
     click(&mut h, "Every sheet");
-    let t = &h.state().doc.toolpaths;
+    let t = &h.state().work.doc.toolpaths;
     assert_eq!(t.len(), 2);
     assert_eq!((t[0].sheet, t[1].sheet), (0, 1));
     assert!(
-        t[0].op.name.starts_with(&h.state().doc.sheets().name(0)) && t[1].op.name.starts_with(&h.state().doc.sheets().name(1)),
+        t[0].op.name.starts_with(&h.state().work.doc.sheets().name(0)) && t[1].op.name.starts_with(&h.state().work.doc.sheets().name(1)),
         "{} / {}",
         t[0].op.name,
         t[1].op.name
     );
-    assert_eq!(h.state().doc.active_sheet, 0, "back on the sheet shown");
-    assert_eq!(h.state().undo.len(), steps + 1, "one step of undo");
+    assert_eq!(h.state().work.doc.active_sheet, 0, "back on the sheet shown");
+    assert_eq!(h.state().work.undo.len(), steps + 1, "one step of undo");
     h.state_mut().do_undo();
-    assert!(h.state().doc.toolpaths.is_empty());
+    assert!(h.state().work.doc.toolpaths.is_empty());
 }

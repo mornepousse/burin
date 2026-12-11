@@ -6,7 +6,7 @@ use super::*;
 fn support_details_say_what_helps_and_nothing_private() {
     let mut h = job_with_square([3.0, 3.0]);
     a_layer_and_a_toolpath(&mut h);
-    h.state_mut().path = Some("/somewhere/private/wheel.burin".into());
+    h.state_mut().work.path = Some("/somewhere/private/wheel.burin".into());
     let text = h.state().support_text();
     for part in ["Burin ", "System:", "3D quality", "Whole preview", "1 toolpaths"] {
         assert!(text.contains(part), "{part}: {text}");
@@ -73,7 +73,7 @@ fn feedback_needs_a_title_and_shows_exactly_what_would_go() {
     h.state_mut().report.issues_page = Some("https://example.org/issues/new".into());
     // The draft on the project's page, as in a copy built without a mail address.
     h.state_mut().report.address = None;
-    h.state_mut().path = Some("/somewhere/private/wheel.burin".into());
+    h.state_mut().work.path = Some("/somewhere/private/wheel.burin".into());
     let ctx = h.ctx.clone();
     h.state_mut().open_feedback(&ctx, None);
     h.run();
@@ -113,8 +113,8 @@ fn unsaved_work_is_copied_and_can_be_brought_back() {
     h.state_mut().data_dir = Some(dir.clone());
     h.state_mut().crashes.checked = true;
     h.state_mut().unsaved.every = Some(0);
-    h.state_mut().path = Some("/nowhere/wheel.burin".into());
-    h.state_mut().dirty = true;
+    h.state_mut().work.path = Some("/nowhere/wheel.burin".into());
+    h.state_mut().work.dirty = true;
     h.run();
     let found = crate::ui::files::recovery::find(&dir).expect("copied");
     assert_eq!(found.project.as_deref(), Some(std::path::Path::new("/nowhere/wheel.burin")));
@@ -128,9 +128,9 @@ fn unsaved_work_is_copied_and_can_be_brought_back() {
     next.get_by_label("Get It Back");
     assert!(next.query_by_label("See the Report...").is_none());
     click(&mut next, "Get It Back");
-    assert_eq!(next.state().doc.vectors.len(), 1);
-    assert_eq!(next.state().path.as_deref(), Some(std::path::Path::new("/nowhere/wheel.burin")));
-    assert!(next.state().dirty);
+    assert_eq!(next.state().work.doc.vectors.len(), 1);
+    assert_eq!(next.state().work.path.as_deref(), Some(std::path::Path::new("/nowhere/wheel.burin")));
+    assert!(next.state().work.dirty);
 
     // Saving makes the copy pointless.
     let saved = dir.join("wheel.burin");
@@ -139,7 +139,7 @@ fn unsaved_work_is_copied_and_can_be_brought_back() {
     assert!(crate::ui::files::recovery::find(&dir).is_none());
 
     // Put off, it stays for next time and isn't written over.
-    crate::ui::files::recovery::write(&dir, &next.state().doc, None).unwrap();
+    crate::ui::files::recovery::write(&dir, &next.state().work.doc, None).unwrap();
     let before = std::fs::read(dir.join("recovery.burin")).unwrap();
     let mut later = harness();
     later.state_mut().data_dir = Some(dir.clone());
@@ -150,7 +150,7 @@ fn unsaved_work_is_copied_and_can_be_brought_back() {
     later.state_mut().unsaved.left = true;
     later.state_mut().unsaved.found = None;
     later.state_mut().load_sample();
-    later.state_mut().dirty = true;
+    later.state_mut().work.dirty = true;
     later.run();
     assert_eq!(std::fs::read(dir.join("recovery.burin")).unwrap(), before);
 
@@ -171,20 +171,20 @@ fn saving_keeps_the_earlier_version_and_it_can_be_opened_again() {
     let mut h = job_with_square([3.0, 3.0]);
     h.state_mut().save_to(file.clone()).unwrap();
     assert!(crate::ui::files::backups::list(&file).is_empty(), "nothing before the first save");
-    let id = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([6.0, 6.0], 1.0))], Prim::Free);
+    let id = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([6.0, 6.0], 1.0))], Prim::Free);
     h.state_mut().save_to(file.clone()).unwrap();
     let versions = crate::ui::files::backups::list(&file);
     assert_eq!(versions.len(), 1);
     assert!(!std::fs::read_to_string(&versions[0].file).unwrap().contains(&format!("\"id\":{id},")), "the version before the circle");
 
     // From the window: the old one comes back unsaved, under the project's own name.
-    h.state_mut().dirty = false;
+    h.state_mut().work.dirty = false;
     h.state_mut().backups_open = true;
     h.run();
     click(&mut h, "Open This Version");
-    assert_eq!(h.state().doc.vectors.len(), 1);
-    assert!(h.state().dirty);
-    assert_eq!(h.state().path.as_ref(), Some(&file));
+    assert_eq!(h.state().work.doc.vectors.len(), 1);
+    assert!(h.state().work.dirty);
+    assert_eq!(h.state().work.path.as_ref(), Some(&file));
     assert!(!h.state().backups_open);
 
     // Saving it keeps the one with the circle, so nothing is lost either way.
@@ -195,19 +195,19 @@ fn saving_keeps_the_earlier_version_and_it_can_be_opened_again() {
     assert!(texts.iter().any(|t| t.contains(&format!("\"id\":{id},"))));
 
     // Unsaved changes aren't thrown away by opening a version.
-    h.state_mut().dirty = true;
+    h.state_mut().work.dirty = true;
     h.state_mut().backups_open = true;
     h.run();
-    let shapes = h.state().doc.vectors.len();
+    let shapes = h.state().work.doc.vectors.len();
     h.get_all_by_label("Open This Version").next().unwrap().click();
     h.run();
-    assert_eq!(h.state().doc.vectors.len(), shapes);
+    assert_eq!(h.state().work.doc.vectors.len(), shapes);
     assert!(h.state().message.as_ref().unwrap().contains("first"));
 
     // Turned off, nothing more is kept.
     h.state_mut().message = None;
     h.state_mut().backup_settings.on = false;
-    h.state_mut().doc.vectors.clear();
+    h.state_mut().work.doc.vectors.clear();
     h.state_mut().save_to(file.clone()).unwrap();
     assert_eq!(crate::ui::files::backups::list(&file).len(), 2);
     let _ = std::fs::remove_dir_all(&dir);

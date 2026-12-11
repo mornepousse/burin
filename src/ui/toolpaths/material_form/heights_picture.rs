@@ -119,9 +119,9 @@ impl App {
     /// The board from the side, in proportion: the sacrificial board under it, the model inside,
     /// the slow-down and travel heights above it as dashed lines, the start point and the zero.
     pub(super) fn heights_picture(&self, ui: &mut Ui) {
-        let unit = self.doc.job.unit();
-        let job = &self.doc.job;
-        let m = &self.doc.machine;
+        let unit = self.work.doc.job.unit();
+        let job = &self.work.doc.job;
+        let m = &self.work.doc.machine;
         let w = ui.available_width();
         let (area, _) = ui.allocate_exact_size(vec2(w, 120.0), Sense::hover());
         let p = ui.painter_at(area);
@@ -139,7 +139,7 @@ impl App {
             egui::Stroke::new(1.0, egui::Color32::from_rgb(90, 28, 0)),
             egui::StrokeKind::Inside,
         );
-        if let Some(model) = &self.model {
+        if let Some(model) = &self.work.model {
             view.paint_model(&p, m, model.max() as f64);
         }
         view.paint_fast_heights(&p, m);

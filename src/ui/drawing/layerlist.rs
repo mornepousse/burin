@@ -27,14 +27,14 @@ enum Wanted {
 impl App {
     pub(crate) fn layers_tab(&mut self, ui: &mut Ui) {
         self.sheets_bar(ui);
-        let active = self.doc.active_layer;
-        let count = self.doc.layers.len();
+        let active = self.work.doc.active_layer;
+        let count = self.work.doc.layers.len();
         self.layers_head(ui, active, count);
         ui.separator();
         let holds = self.shapes_per_layer();
         let mut wanted = None;
         for (i, shapes) in holds.iter().copied().enumerate() {
-            if self.shown.full_layers_only && shapes == 0 && i != self.doc.active_layer {
+            if self.shown.full_layers_only && shapes == 0 && i != self.work.doc.active_layer {
                 continue;
             }
             self.layer_row(ui, i, shapes, &mut wanted);
@@ -71,15 +71,15 @@ impl App {
     fn add_and_fill_layer_buttons(&mut self, ui: &mut Ui) {
         if wide(ui, tr("Add New Layer ..."), ui.available_width() - 16.0).clicked() {
             self.checkpoint();
-            let n = self.doc.layers.len() + 1;
-            self.doc.layers.push(Layer::named(&tf!("Layer {n}")));
-            self.doc.active_layer = n - 1;
+            let n = self.work.doc.layers.len() + 1;
+            self.work.doc.layers.push(Layer::named(&tf!("Layer {n}")));
+            self.work.doc.active_layer = n - 1;
         }
         let some = !self.selected.is_empty();
         if ui.add_enabled(some, egui::Button::new(tr("Move Selection to Active Layer"))).clicked() {
             self.checkpoint();
-            let layer = self.doc.active_layer;
-            for v in self.doc.vectors.iter_mut().filter(|v| self.selected.contains(&v.id)) {
+            let layer = self.work.doc.active_layer;
+            for v in self.work.doc.vectors.iter_mut().filter(|v| self.selected.contains(&v.id)) {
                 v.layer = layer;
             }
         }
@@ -90,7 +90,7 @@ impl App {
         ui.menu_button(tr("Delete several layers"), |ui| {
             let pick = |f: &dyn Fn(usize) -> bool| (0..count).filter(|i| f(*i)).collect::<Vec<usize>>();
             let (empty, hidden, seen) =
-                (pick(&|i| holds[i] == 0), pick(&|i| !self.doc.layers[i].visible), pick(&|i| self.doc.layers[i].visible));
+                (pick(&|i| holds[i] == 0), pick(&|i| !self.work.doc.layers[i].visible), pick(&|i| self.work.doc.layers[i].visible));
             for (icon, label, which) in [
                 (Icon::Layer, tr("Delete the empty layers"), empty),
                 (Icon::EyeOff, tr("Delete the hidden layers and their shapes"), hidden),
@@ -109,7 +109,7 @@ impl App {
             Some(Wanted::Move(from, to)) => self.move_layer(from, to),
             Some(Wanted::Duplicate(i)) => self.duplicate_layer(i),
             Some(Wanted::Choose(i)) => {
-                self.selected = self.doc.vectors.iter().filter(|v| v.layer == i && self.can_be_selected(v)).map(|v| v.id).collect();
+                self.selected = self.work.doc.vectors.iter().filter(|v| v.layer == i && self.can_be_selected(v)).map(|v| v.id).collect();
                 self.handles_on = None;
             }
             Some(Wanted::Remove(i)) => self.remove_layer(i),
@@ -120,27 +120,27 @@ impl App {
 
     /// One layer's line in the list, which holds `shapes` shapes.
     fn layer_row(&mut self, ui: &mut Ui, i: usize, shapes: usize, wanted: &mut Option<Wanted>) {
-        let count = self.doc.layers.len();
+        let count = self.work.doc.layers.len();
         let row = ui
             .horizontal(|ui| {
                 let grip = crate::ui::model::complist::dots(ui, &tf!("Move layer {}", i + 1));
                 grip.dnd_set_drag_payload(LayerDrag(i));
                 let mut whole = grip.on_hover_cursor(egui::CursorIcon::Grab);
-                let on = self.doc.layers[i].visible;
-                let tip = tf!("Show or hide {}", self.doc.layers[i].name);
+                let on = self.work.doc.layers[i].visible;
+                let tip = tf!("Show or hide {}", self.work.doc.layers[i].name);
                 let eye = icon_button(ui, if on { Icon::Eye } else { Icon::EyeOff }, &tip, true, false);
                 if eye.clicked() {
-                    self.doc.layers[i].visible = !on;
+                    self.work.doc.layers[i].visible = !on;
                 }
                 whole |= eye;
-                ui.color_edit_button_srgb(&mut self.doc.layers[i].color).on_hover_text(tr("Line colour"));
+                ui.color_edit_button_srgb(&mut self.work.doc.layers[i].color).on_hover_text(tr("Line colour"));
                 let lock = self.layer_lock_button(ui, i);
                 whole |= lock;
-                whole |= ui.radio_value(&mut self.doc.active_layer, i, "").on_hover_text(tr("Draw on this layer"));
+                whole |= ui.radio_value(&mut self.work.doc.active_layer, i, "").on_hover_text(tr("Draw on this layer"));
                 // All the room left in the row, keeping some for the delete button. A longer name shows when pointed at.
                 let room = (ui.available_width() - if count > 1 { 40.0 } else { 8.0 }).max(34.0);
-                let name = self.doc.layers[i].name.clone();
-                whole |= ui.add(TextEdit::singleline(&mut self.doc.layers[i].name).desired_width(room)).on_hover_text(name);
+                let name = self.work.doc.layers[i].name.clone();
+                whole |= ui.add(TextEdit::singleline(&mut self.work.doc.layers[i].name).desired_width(room)).on_hover_text(name);
                 if count > 1 {
                     let bin = icon_button(ui, Icon::Delete, &tf!("Delete layer {}", i + 1), true, false);
                     if bin.clicked() {
@@ -158,13 +158,13 @@ impl App {
 
     /// The padlock of a layer; locking it takes its shapes out of the selection.
     fn layer_lock_button(&mut self, ui: &mut Ui, i: usize) -> egui::Response {
-        let locked = self.doc.layers[i].locked;
-        let tip = tf!("Lock {}", self.doc.layers[i].name);
+        let locked = self.work.doc.layers[i].locked;
+        let tip = tf!("Lock {}", self.work.doc.layers[i].name);
         let lock = icon_button(ui, if locked { Icon::Locked } else { Icon::Unlocked }, &tip, true, locked);
         if lock.clicked() {
-            self.doc.layers[i].locked = !locked;
+            self.work.doc.layers[i].locked = !locked;
             if !locked {
-                let in_layer: Vec<u64> = self.doc.vectors.iter().filter(|v| v.layer == i).map(|v| v.id).collect();
+                let in_layer: Vec<u64> = self.work.doc.vectors.iter().filter(|v| v.layer == i).map(|v| v.id).collect();
                 self.selected.retain(|s| !in_layer.contains(s));
             }
         }
@@ -179,8 +179,8 @@ impl App {
             }
             v.members.iter().for_each(|m| add(m, holds));
         }
-        let mut holds = vec![0; self.doc.layers.len()];
-        self.doc.vectors.iter().for_each(|v| add(v, &mut holds));
+        let mut holds = vec![0; self.work.doc.layers.len()];
+        self.work.doc.vectors.iter().for_each(|v| add(v, &mut holds));
         holds
     }
 
@@ -188,19 +188,19 @@ impl App {
     /// `i` went; None once it's gone, and what still speaks of it then goes by `instead`.
     fn relabel_layers(&mut self, to: &[Option<usize>], instead: usize) {
         let at = |l: usize| to.get(l).copied().flatten().unwrap_or(instead);
-        for v in &mut self.doc.vectors {
+        for v in &mut self.work.doc.vectors {
             v.each_mut(&mut |v| v.layer = at(v.layer));
         }
-        for f in self.doc.toolpaths.iter_mut().filter_map(|t| t.op.selector.as_mut()) {
+        for f in self.work.doc.toolpaths.iter_mut().filter_map(|t| t.op.selector.as_mut()) {
             f.layers = f.layers.iter().filter_map(|l| to.get(*l).copied().flatten()).collect();
         }
-        self.doc.active_layer = at(self.doc.active_layer).min(self.doc.layers.len().saturating_sub(1));
-        self.dirty = true;
+        self.work.doc.active_layer = at(self.work.doc.active_layer).min(self.work.doc.layers.len().saturating_sub(1));
+        self.work.dirty = true;
     }
 
     /// Moves layer `from` to place `to` in the list.
     fn move_layer(&mut self, from: usize, to: usize) {
-        let count = self.doc.layers.len();
+        let count = self.work.doc.layers.len();
         if from >= count || to >= count || from == to {
             return;
         }
@@ -208,38 +208,38 @@ impl App {
         let mut order: Vec<usize> = (0..count).collect();
         let moved = order.remove(from);
         order.insert(to, moved);
-        let layer = self.doc.layers.remove(from);
-        self.doc.layers.insert(to, layer);
+        let layer = self.work.doc.layers.remove(from);
+        self.work.doc.layers.insert(to, layer);
         let places: Vec<Option<usize>> = (0..count).map(|i| order.iter().position(|o| *o == i)).collect();
         self.relabel_layers(&places, 0);
     }
 
     /// Takes layer `gone` out of the list; its shapes go to the first one left.
     fn remove_layer(&mut self, gone: usize) {
-        let count = self.doc.layers.len();
+        let count = self.work.doc.layers.len();
         if count < 2 || gone >= count {
             return;
         }
         self.checkpoint();
-        self.doc.layers.remove(gone);
+        self.work.doc.layers.remove(gone);
         let places: Vec<Option<usize>> = (0..count).map(|i| (i != gone).then_some(i - usize::from(i > gone))).collect();
         self.relabel_layers(&places, 0);
     }
 
     /// Deletes the layers of `which` and the shapes on them. One layer is always left, empty.
     fn delete_layers(&mut self, which: &[usize]) {
-        let count = self.doc.layers.len();
+        let count = self.work.doc.layers.len();
         self.checkpoint();
-        let before = self.doc.vectors.len();
-        self.doc.vectors.retain(|v| !which.contains(&v.layer));
-        let left: std::collections::HashSet<u64> = self.doc.vectors.iter().map(|v| v.id).collect();
+        let before = self.work.doc.vectors.len();
+        self.work.doc.vectors.retain(|v| !which.contains(&v.layer));
+        let left: std::collections::HashSet<u64> = self.work.doc.vectors.iter().map(|v| v.id).collect();
         self.selected.retain(|id| left.contains(id));
         let mut kept: Vec<usize> = (0..count).filter(|i| !which.contains(i)).collect();
         if kept.is_empty() {
-            kept.push(self.doc.active_layer.min(count.saturating_sub(1)));
+            kept.push(self.work.doc.active_layer.min(count.saturating_sub(1)));
         }
         // What a group holds stays with it, on the group's own layer.
-        for v in &mut self.doc.vectors {
+        for v in &mut self.work.doc.vectors {
             let layer = v.layer;
             v.each_mut(&mut |m| {
                 if !kept.contains(&m.layer) {
@@ -248,10 +248,10 @@ impl App {
             });
         }
         let places: Vec<Option<usize>> = (0..count).map(|i| kept.iter().position(|k| *k == i)).collect();
-        let layers = std::mem::take(&mut self.doc.layers);
-        self.doc.layers = layers.into_iter().enumerate().filter(|(i, _)| kept.contains(i)).map(|(_, l)| l).collect();
+        let layers = std::mem::take(&mut self.work.doc.layers);
+        self.work.doc.layers = layers.into_iter().enumerate().filter(|(i, _)| kept.contains(i)).map(|(_, l)| l).collect();
         self.relabel_layers(&places, 0);
-        let (layers, shapes) = (count - kept.len(), before - self.doc.vectors.len());
+        let (layers, shapes) = (count - kept.len(), before - self.work.doc.vectors.len());
         let layers = tn!(layers, "{layers} layer", "{layers} layers");
         let shapes = tn!(shapes, "{shapes} shape", "{shapes} shapes");
         self.status = tf!("Deleted: {layers}, {shapes}");
@@ -260,37 +260,37 @@ impl App {
     /// Copies a layer with all its shapes just below it in the list; the copies are selected and the
     /// copy is the layer drawn on.
     fn duplicate_layer(&mut self, i: usize) {
-        let Some(mut layer) = self.doc.layers.get(i).cloned() else { return };
+        let Some(mut layer) = self.work.doc.layers.get(i).cloned() else { return };
         self.checkpoint();
         layer.name = tf!("{} copy", layer.name);
         layer.visible = true;
         let new = i + 1;
-        self.doc.layers.insert(new, layer);
-        let count = self.doc.layers.len() - 1;
+        self.work.doc.layers.insert(new, layer);
+        let count = self.work.doc.layers.len() - 1;
         let places: Vec<Option<usize>> = (0..count).map(|k| Some(k + usize::from(k > i))).collect();
         self.relabel_layers(&places, 0);
         let mut pieces: std::collections::HashMap<u64, u64> = std::collections::HashMap::new();
-        let mut copies: Vec<Vector> = self.doc.vectors.iter().filter(|v| v.layer == i).cloned().collect();
+        let mut copies: Vec<Vector> = self.work.doc.vectors.iter().filter(|v| v.layer == i).cloned().collect();
         for c in &mut copies {
             c.each_mut(&mut |m| {
-                m.id = self.doc.new_id();
+                m.id = self.work.doc.new_id();
                 if m.layer == i {
                     m.layer = new;
                 }
                 if let Some(p) = m.piece {
-                    m.piece = Some(*pieces.entry(p).or_insert_with(|| self.doc.new_id()));
+                    m.piece = Some(*pieces.entry(p).or_insert_with(|| self.work.doc.new_id()));
                 }
             });
         }
         for (old, fresh) in &pieces {
-            if let Some(name) = self.doc.piece_names.get(old).cloned() {
-                self.doc.piece_names.insert(*fresh, name);
+            if let Some(name) = self.work.doc.piece_names.get(old).cloned() {
+                self.work.doc.piece_names.insert(*fresh, name);
             }
         }
-        self.doc.active_layer = new;
+        self.work.doc.active_layer = new;
         self.selected = copies.iter().filter(|v| self.can_be_selected(v)).map(|v| v.id).collect();
         self.handles_on = None;
-        self.doc.vectors.extend(copies);
+        self.work.doc.vectors.extend(copies);
     }
 }
 
@@ -336,22 +336,22 @@ mod tests {
     fn layered() -> App {
         let mut a = crate::ui::ui_tests::new_job();
         for name in ["B", "C"] {
-            a.doc.layers.push(Layer::named(name));
+            a.work.doc.layers.push(Layer::named(name));
         }
         for layer in 0..2 {
-            a.doc.active_layer = layer;
-            a.doc.add_vector(vec![Path::closed(rect([2.0, 2.0], 1.0, 1.0, 0.0))], Prim::Free);
+            a.work.doc.active_layer = layer;
+            a.work.doc.add_vector(vec![Path::closed(rect([2.0, 2.0], 1.0, 1.0, 0.0))], Prim::Free);
         }
-        a.doc.active_layer = 0;
+        a.work.doc.active_layer = 0;
         a
     }
 
     fn names(a: &App) -> Vec<&str> {
-        a.doc.layers.iter().map(|l| l.name.as_str()).collect()
+        a.work.doc.layers.iter().map(|l| l.name.as_str()).collect()
     }
 
     fn on(a: &App) -> Vec<&str> {
-        a.doc.vectors.iter().map(|v| a.doc.layers[v.layer].name.as_str()).collect()
+        a.work.doc.vectors.iter().map(|v| a.work.doc.layers[v.layer].name.as_str()).collect()
     }
 
     #[test]
@@ -360,7 +360,7 @@ mod tests {
         let tool = crate::cam::toolpath::default_tools().remove(0);
         let mut op = crate::cam::toolpath::blank_op(crate::cam::toolpath::OpKind::Pocket, "Pocket".into(), tool, 1.0, Vec::new());
         op.selector = Some(crate::cam::toolpath::VectorFilter { layers: vec![1], ..Default::default() });
-        a.doc.toolpaths.push(crate::project::Toolpath {
+        a.work.doc.toolpaths.push(crate::project::Toolpath {
             group: None,
             op,
             visible: true,
@@ -371,12 +371,12 @@ mod tests {
             face: 0,
             sheet: 0,
         });
-        let (first, shapes) = (a.doc.layers[0].name.clone(), on(&a).len());
+        let (first, shapes) = (a.work.doc.layers[0].name.clone(), on(&a).len());
         a.move_layer(1, 0);
         assert_eq!(names(&a), ["B", first.as_str(), "C"]);
         assert_eq!((on(&a), shapes), (vec![first.as_str(), "B"], 2));
-        assert_eq!(a.doc.toolpaths[0].op.selector.as_ref().unwrap().layers, [0]);
-        assert_eq!(a.doc.active_layer, 1, "still drawing on the first");
+        assert_eq!(a.work.doc.toolpaths[0].op.selector.as_ref().unwrap().layers, [0]);
+        assert_eq!(a.work.doc.active_layer, 1, "still drawing on the first");
         a.move_layer(0, 2);
         assert_eq!(names(&a), [first.as_str(), "C", "B"]);
         assert_eq!(on(&a), [first.as_str(), "B"]);
@@ -388,28 +388,28 @@ mod tests {
         a.duplicate_layer(1);
         assert_eq!(names(&a)[1..], ["B", "B copy", "C"]);
         assert_eq!(on(&a)[1..], ["B", "B copy"]);
-        assert_eq!(a.selected, [a.doc.vectors[2].id]);
-        assert_ne!(a.doc.vectors[1].id, a.doc.vectors[2].id);
-        assert_eq!(a.doc.active_layer, 2);
+        assert_eq!(a.selected, [a.work.doc.vectors[2].id]);
+        assert_ne!(a.work.doc.vectors[1].id, a.work.doc.vectors[2].id);
+        assert_eq!(a.work.doc.active_layer, 2);
     }
 
     #[test]
     fn deleting_layers_takes_their_shapes_and_leaves_at_least_one_layer() {
         let mut a = layered();
-        let first = a.doc.layers[0].name.clone();
+        let first = a.work.doc.layers[0].name.clone();
         a.delete_layers(&[2]);
-        assert_eq!((names(&a), a.doc.vectors.len()), (vec![first.as_str(), "B"], 2), "an empty one");
-        a.doc.layers[0].visible = false;
+        assert_eq!((names(&a), a.work.doc.vectors.len()), (vec![first.as_str(), "B"], 2), "an empty one");
+        a.work.doc.layers[0].visible = false;
         a.delete_layers(&[0]);
         assert_eq!((names(&a), on(&a)), (vec!["B"], vec!["B"]));
         a.delete_layers(&[0]);
-        assert_eq!((names(&a), a.doc.vectors.len()), (vec!["B"], 0));
+        assert_eq!((names(&a), a.work.doc.vectors.len()), (vec!["B"], 0));
     }
 
     #[test]
     fn a_removed_layers_shapes_stay_in_the_drawing() {
         let mut a = layered();
-        let first = a.doc.layers[0].name.clone();
+        let first = a.work.doc.layers[0].name.clone();
         a.remove_layer(1);
         assert_eq!((names(&a), on(&a)), (vec![first.as_str(), "C"], vec![first.as_str(), first.as_str()]));
     }

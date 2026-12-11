@@ -16,29 +16,29 @@ mod types;
 
 impl App {
     fn model_changed(&mut self) {
-        self.model_dirty = true;
+        self.work.model_dirty = true;
         self.carve.sim = None;
-        self.dirty = true;
+        self.work.dirty = true;
     }
 
     /// The list of the components, under the modelling tools.
     pub(crate) fn component_list(&mut self, ui: &mut Ui) {
         self.component_list_head(ui);
         ui.separator();
-        if self.doc.components.is_empty() {
+        if self.work.doc.components.is_empty() {
             note(ui, tr("Draw a closed shape, select it, then use the first tool above to make it 3D."));
         }
         let mut wanted = None;
-        let before: Vec<bool> = self.doc.components.iter().map(|c| c.visible).collect();
+        let before: Vec<bool> = self.work.doc.components.iter().map(|c| c.visible).collect();
         self.component_rows(ui, before.len(), &mut wanted);
-        if before.iter().zip(&self.doc.components).any(|(was, c)| *was != c.visible) {
+        if before.iter().zip(&self.work.doc.components).any(|(was, c)| *was != c.visible) {
             self.model_changed();
         }
         ui.add_space(4.0);
         if worded_button(ui, true, Icon::Layer, tr("Add a level")).clicked() {
             self.add_level();
         }
-        if !self.doc.levels.is_empty() {
+        if !self.work.doc.levels.is_empty() {
             note(ui, tr("Drag a component by its dots to another place or level; with Ctrl held, a copy goes there. A right click on a level or a component shows what can be done with it."));
         }
         self.do_wanted_of_component(wanted);
@@ -48,9 +48,9 @@ impl App {
     fn component_list_head(&mut self, ui: &mut Ui) {
         let comp = self.selected_comp.is_some();
         ui.horizontal(|ui| {
-            let mut all = !self.doc.components.is_empty() && self.doc.components.iter().all(|c| c.visible);
+            let mut all = !self.work.doc.components.is_empty() && self.work.doc.components.iter().all(|c| c.visible);
             if ui.checkbox(&mut all, "").on_hover_text(tr("Show or hide all components")).changed() {
-                for c in &mut self.doc.components {
+                for c in &mut self.work.doc.components {
                     c.visible = all;
                 }
                 self.model_changed();
@@ -70,14 +70,15 @@ impl App {
     /// Every row: the components alone, or each level followed by those of the first `count`
     /// components that are on it.
     fn component_rows(&mut self, ui: &mut Ui, count: usize, wanted: &mut Option<Wanted>) {
-        if self.doc.levels.is_empty() {
-            for i in 0..self.doc.components.len() {
+        if self.work.doc.levels.is_empty() {
+            for i in 0..self.work.doc.components.len() {
                 self.component_row(ui, i, 0, wanted);
             }
         }
-        for k in 0..self.doc.levels.len() {
+        for k in 0..self.work.doc.levels.len() {
             self.level_row(ui, k, wanted);
-            let on_it: Vec<usize> = (0..count).filter(|i| levels::level_of(&self.doc.components[*i], &self.doc.levels) == k).collect();
+            let on_it: Vec<usize> =
+                (0..count).filter(|i| levels::level_of(&self.work.doc.components[*i], &self.work.doc.levels) == k).collect();
             for i in on_it {
                 self.component_row(ui, i, k, wanted);
             }

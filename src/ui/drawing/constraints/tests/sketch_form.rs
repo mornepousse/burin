@@ -13,8 +13,8 @@ fn picking_finds_small_holes_and_completes_the_rule() {
     assert_eq!(a.rules.picks.len(), 1, "a click on nothing changes nothing");
     a.pick_for_constraint(Kind::Concentric, [6.0, 2.0], 0.05);
     assert!(a.rules.picks.is_empty());
-    assert_eq!(a.doc.constraints.len(), 1);
-    assert_eq!(a.doc.constraints[0].items[1], Elem::Round { v: d2 });
+    assert_eq!(a.work.doc.constraints.len(), 1);
+    assert_eq!(a.work.doc.constraints[0].items[1], Elem::Round { v: d2 });
 }
 
 #[test]
@@ -38,20 +38,20 @@ fn definition_goes_from_under_to_fully_defined() {
     let mut a = app();
     let l = line(&mut a, [1.0, 1.0], [4.0, 1.0]);
     assert!(a.add_constraint(Kind::Horizontal, vec![seg(l)]));
-    assert_eq!(definition(&a.doc).get(&l), Some(&false), "it can still slide");
+    assert_eq!(definition(&a.work.doc).get(&l), Some(&false), "it can still slide");
     assert!(a.add_constraint(Kind::Fixed, vec![Elem::Node { v: l, path: 0, node: 0 }]));
-    assert_eq!(definition(&a.doc).get(&l), Some(&false), "it can still stretch");
+    assert_eq!(definition(&a.work.doc).get(&l), Some(&false), "it can still stretch");
     assert!(a.make_dimension(&[seg(l)], DimMode::Smart));
-    assert_eq!(definition(&a.doc).get(&l), Some(&true));
+    assert_eq!(definition(&a.work.doc).get(&l), Some(&true));
     a.maintain_constraints();
     assert_eq!(a.definition_text().unwrap().0, "Fully defined");
 
     let mut b = app();
     let d = disc(&mut b, [5.0, 5.0], 1.0);
     assert!(b.add_constraint(Kind::Fixed, vec![Elem::Centre { v: d }]));
-    assert_eq!(definition(&b.doc).get(&d), Some(&false), "its size can change");
+    assert_eq!(definition(&b.work.doc).get(&d), Some(&false), "its size can change");
     assert!(b.make_dimension(&[Elem::Round { v: d }], DimMode::Smart));
-    assert_eq!(definition(&b.doc).get(&d), Some(&true));
+    assert_eq!(definition(&b.work.doc).get(&d), Some(&true));
 }
 
 #[test]
@@ -61,36 +61,36 @@ fn construction_shapes_are_never_cut() {
     let guide = disc(&mut a, [7.0, 7.0], 1.0);
     a.selected = vec![guide];
     a.set_construction(true);
-    assert!(a.doc.vectors.iter().find(|v| v.id == guide).unwrap().construction);
+    assert!(a.work.doc.vectors.iter().find(|v| v.id == guide).unwrap().construction);
     // Alone, it can't make a toolpath.
     a.start_op(crate::cam::toolpath::OpKind::Profile);
     a.calculate_op();
-    assert!(a.doc.toolpaths.is_empty(), "construction only: nothing to cut");
+    assert!(a.work.doc.toolpaths.is_empty(), "construction only: nothing to cut");
     a.selected = vec![keep, guide];
     a.start_op(crate::cam::toolpath::OpKind::Profile);
     a.calculate_op();
-    let far = a.doc.toolpaths[0].moves.iter().filter(|m| !m.rapid && m.p[2] < 0.0).map(|m| m.p[0]).fold(0.0, f64::max);
+    let far = a.work.doc.toolpaths[0].moves.iter().filter(|m| !m.rapid && m.p[2] < 0.0).map(|m| m.p[0]).fold(0.0, f64::max);
     assert!(far < 5.0, "only the normal circle is cut: {far}");
     a.set_construction(false);
-    assert!(!a.doc.vectors.iter().find(|v| v.id == guide).unwrap().construction);
+    assert!(!a.work.doc.vectors.iter().find(|v| v.id == guide).unwrap().construction);
     // It still takes part in the rules.
-    a.doc.vectors.iter_mut().for_each(|v| v.construction = v.id == guide);
+    a.work.doc.vectors.iter_mut().for_each(|v| v.construction = v.id == guide);
     assert!(a.add_constraint(Kind::Concentric, vec![Elem::Round { v: keep }, Elem::Round { v: guide }]));
 }
 
 #[test]
 fn new_shapes_can_start_as_construction() {
     let mut a = app();
-    a.doc.new_construction = true;
+    a.work.doc.new_construction = true;
     let g = disc(&mut a, [5.0, 5.0], 1.0);
-    assert!(a.doc.vectors.iter().find(|v| v.id == g).unwrap().construction);
+    assert!(a.work.doc.vectors.iter().find(|v| v.id == g).unwrap().construction);
 }
 
 #[test]
 fn empty_clicks_clear_picks_and_a_second_click_on_a_pick_drops_it() {
     let mut a = app();
     let d = disc(&mut a, [5.0, 5.0], 1.0);
-    let f = XformForm::new(Xform::Constraints, &a.doc.job);
+    let f = XformForm::new(Xform::Constraints, &a.work.doc.job);
     a.sketch_click(&f, [5.5, 5.0], 0.1);
     assert_eq!(a.rules.picks, vec![Elem::Round { v: d }]);
     a.sketch_click(&f, [5.5, 5.0], 0.1);

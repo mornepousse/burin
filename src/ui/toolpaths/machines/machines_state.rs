@@ -29,14 +29,15 @@ impl App {
     pub(in crate::ui::toolpaths) fn machine_problems(&self, only: Option<usize>) -> Vec<String> {
         let Some(m) = self.machine_in_use() else { return Vec::new() };
         let chosen: Vec<&Toolpath> = self
+            .work
             .doc
             .toolpaths
             .iter()
             .enumerate()
-            .filter(|(i, t)| only.map_or(t.visible && self.doc.side().has_toolpath(t), |o| o == *i))
+            .filter(|(i, t)| only.map_or(t.visible && self.work.doc.side().has_toolpath(t), |o| o == *i))
             .map(|(_, t)| t)
             .collect();
-        job_fits(m, &self.doc.job, self.doc.machine.safe_z(), &chosen)
+        job_fits(m, &self.work.doc.job, self.work.doc.machine.safe_z(), &chosen)
     }
 
     /// The machine in use, if one is.

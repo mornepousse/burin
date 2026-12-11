@@ -28,13 +28,13 @@ impl Starter {
 impl App {
     /// A fresh job in millimetres of this size.
     fn starter_job(&mut self, w: f64, h: f64, thickness: f64) {
-        self.doc = Doc::default();
+        self.work.doc = Doc::default();
         self.reset_state();
         self.screen = Screen::Work;
-        self.doc.set_units(Units::Mm);
-        self.doc.job.width = w;
-        self.doc.job.height = h;
-        self.doc.job.thickness = thickness;
+        self.work.doc.set_units(Units::Mm);
+        self.work.doc.job.width = w;
+        self.work.doc.job.height = h;
+        self.work.doc.job.thickness = thickness;
     }
 
     /// Works out a toolpath of this kind for these shapes, with cut-out tabs when asked.
@@ -62,20 +62,20 @@ impl App {
         self.right = RightMode::List;
         self.view3d = false;
         // A new start: nothing of the project before can be undone or redone into it.
-        self.undo.clear();
-        self.redo.clear();
-        self.dirty = false;
+        self.work.undo.clear();
+        self.work.redo.clear();
+        self.work.dirty = false;
         self.view2d.auto_fit = true;
     }
 
     /// A name plaque: a word and a border carved with a V bit, then cut out.
     fn plaque_starter(&mut self) {
         self.starter_job(200.0, 80.0, 12.0);
-        let outline = self.doc.add_vector(
+        let outline = self.work.doc.add_vector(
             vec![Path::closed(geom::rect([100.0, 40.0], 192.0, 72.0, 10.0))],
             Prim::Rect { c: [100.0, 40.0], w: 192.0, h: 72.0, corner: 10.0 },
         );
-        let border = self.doc.add_vector(
+        let border = self.work.doc.add_vector(
             vec![Path::closed(geom::rect([100.0, 40.0], 176.0, 56.0, 6.0))],
             Prim::Rect { c: [100.0, 40.0], w: 176.0, h: 56.0, corner: 6.0 },
         );
@@ -85,7 +85,7 @@ impl App {
         let at =
             geom::bbox(trial.paths().iter()).map_or([40.0, 26.0], |(lo, hi)| [100.0 - (lo[0] + hi[0]) / 2.0, 40.0 - (lo[1] + hi[1]) / 2.0]);
         let text = Prim::Text { at, height: 28.0, text: "Burin".into(), style };
-        let word = self.doc.add_vector(text.paths(), text);
+        let word = self.work.doc.add_vector(text.paths(), text);
         self.starter_toolpath(vec![border, word], OpKind::VCarve, None, false);
         self.starter_toolpath(vec![outline], OpKind::Profile, Some(12.5), true);
     }
@@ -93,8 +93,9 @@ impl App {
     /// A coaster: a round dish pocketed, then cut out.
     fn coaster_starter(&mut self) {
         self.starter_job(100.0, 100.0, 8.0);
-        let rim = self.doc.add_vector(vec![Path::closed(geom::circle([50.0, 50.0], 46.0))], Prim::Circle { c: [50.0, 50.0], r: 46.0 });
-        let dish = self.doc.add_vector(vec![Path::closed(geom::circle([50.0, 50.0], 38.0))], Prim::Circle { c: [50.0, 50.0], r: 38.0 });
+        let rim = self.work.doc.add_vector(vec![Path::closed(geom::circle([50.0, 50.0], 46.0))], Prim::Circle { c: [50.0, 50.0], r: 46.0 });
+        let dish =
+            self.work.doc.add_vector(vec![Path::closed(geom::circle([50.0, 50.0], 38.0))], Prim::Circle { c: [50.0, 50.0], r: 38.0 });
         self.starter_toolpath(vec![dish], OpKind::Pocket, Some(2.0), false);
         self.starter_toolpath(vec![rim], OpKind::Profile, Some(8.5), true);
     }
@@ -113,7 +114,7 @@ impl App {
         let ids: Vec<u64> = panels
             .iter()
             .map(|(c, w, h)| {
-                self.doc.add_vector(vec![Path::closed(geom::rect(*c, *w, *h, 0.0))], Prim::Rect { c: *c, w: *w, h: *h, corner: 0.0 })
+                self.work.doc.add_vector(vec![Path::closed(geom::rect(*c, *w, *h, 0.0))], Prim::Rect { c: *c, w: *w, h: *h, corner: 0.0 })
             })
             .collect();
         self.starter_toolpath(ids, OpKind::Profile, Some(6.5), true);
@@ -129,17 +130,20 @@ mod tests {
         for which in Starter::ALL {
             let mut app = App::default();
             app.load_starter(which);
-            assert_eq!(app.doc.job.units, Units::Mm, "{which:?}");
-            assert!(!app.doc.vectors.is_empty(), "{which:?}");
+            assert_eq!(app.work.doc.job.units, Units::Mm, "{which:?}");
+            assert!(!app.work.doc.vectors.is_empty(), "{which:?}");
             assert!(
-                !app.doc.toolpaths.is_empty() && app.doc.toolpaths.iter().all(|t| !t.moves.is_empty()),
+                !app.work.doc.toolpaths.is_empty() && app.work.doc.toolpaths.iter().all(|t| !t.moves.is_empty()),
                 "{which:?}: {:?}",
-                app.doc.toolpaths.iter().map(|t| (t.op.name.clone(), t.moves.len())).collect::<Vec<_>>()
+                app.work.doc.toolpaths.iter().map(|t| (t.op.name.clone(), t.moves.len())).collect::<Vec<_>>()
             );
-            assert!(app.doc.follow_tasks().is_empty(), "{which:?}: no toolpath is behind its shapes");
+            assert!(app.work.doc.follow_tasks().is_empty(), "{which:?}: no toolpath is behind its shapes");
             // Everything on the material.
-            let (lo, hi) = geom::bbox(app.doc.vectors.iter().flat_map(|v| v.paths.iter())).unwrap();
-            assert!(lo[0] >= 0.0 && lo[1] >= 0.0 && hi[0] <= app.doc.job.width && hi[1] <= app.doc.job.height, "{which:?}: {lo:?} {hi:?}");
+            let (lo, hi) = geom::bbox(app.work.doc.vectors.iter().flat_map(|v| v.paths.iter())).unwrap();
+            assert!(
+                lo[0] >= 0.0 && lo[1] >= 0.0 && hi[0] <= app.work.doc.job.width && hi[1] <= app.work.doc.job.height,
+                "{which:?}: {lo:?} {hi:?}"
+            );
         }
     }
 }

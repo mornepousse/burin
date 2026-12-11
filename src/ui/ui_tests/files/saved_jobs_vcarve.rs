@@ -26,9 +26,13 @@ fn vcarve_flat_against_saved_jobs() {
             continue;
         }
         if std::env::var("BURIN_ANY").is_ok() {
-            println!("  vectors {} paths {}", app.doc.vectors.len(), app.doc.vectors.iter().map(|v| v.paths.len()).sum::<usize>());
+            println!(
+                "  vectors {} paths {}",
+                app.work.doc.vectors.len(),
+                app.work.doc.vectors.iter().map(|v| v.paths.len()).sum::<usize>()
+            );
         }
-        for t in &app.doc.toolpaths {
+        for t in &app.work.doc.toolpaths {
             if std::env::var("BURIN_ANY").is_ok() {
                 println!("  op paths {} source {:?}", t.op.paths.len(), t.op.source);
             }
@@ -55,8 +59,8 @@ fn vcarve_flat_against_saved_jobs() {
             }
             let mine = match toolpath::generate(
                 &op,
-                app.doc.machine_on_job(),
-                &toolpath::JobSize::new(app.doc.job.width, app.doc.job.height, app.doc.job.thickness),
+                app.work.doc.machine_on_job(),
+                &toolpath::JobSize::new(app.work.doc.job.width, app.work.doc.job.height, app.work.doc.job.thickness),
                 None,
             ) {
                 Ok(m) => m,

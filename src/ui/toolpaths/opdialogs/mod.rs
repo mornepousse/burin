@@ -29,10 +29,10 @@ impl App {
     /// Asks before calculating a cut deeper than the material.
     pub(crate) fn confirm_depth_then_calculate(&mut self) {
         let RightMode::Op { op, .. } = &self.right else { return };
-        let deepest = toolpath::deepest_cut_in(op, self.doc.job.thickness);
+        let deepest = toolpath::deepest_cut_in(op, self.work.doc.job.thickness);
         // With nothing to cut there is only the form's own message to give.
         let has_shapes = op.selector.is_some() || !self.selected.is_empty() || !op.paths.is_empty() || op.kind.uses_model();
-        if has_shapes && deepest > self.doc.job.deepest_allowed() + crate::geom::SAME {
+        if has_shapes && deepest > self.work.doc.job.deepest_allowed() + crate::geom::SAME {
             self.tp_list.through_warning = Some(deepest);
         } else {
             self.calculate_from_form();
@@ -58,8 +58,8 @@ impl App {
         }
         made.remove(0);
         let reached = toolpath::deepest_move(&made[0].1) - form.start_depth;
-        let unit = self.doc.job.unit();
-        let places = if self.doc.job.units == Units::Mm { 3 } else { 4 };
+        let unit = self.work.doc.job.unit();
+        let places = if self.work.doc.job.units == Units::Mm { 3 } else { 4 };
         let show = |v: f64| format!("{v:.places$} {unit}");
         Some(if form.flat_depth <= reached + crate::geom::SAME {
             tf!("No flat area is wide enough for the clearing tool, so it has nothing to cut. The carving tool reaches the flat depth on its own ({}); try a smaller clearing tool.", show(form.flat_depth))
@@ -71,12 +71,12 @@ impl App {
     /// Says so when any of these toolpaths goes through the material. Often that is wanted, to be
     /// sure a part comes free, so it only warns: what is under the material has to be able to take it.
     pub(crate) fn warn_if_too_deep(&mut self, queue: &[usize]) {
-        let deep = self.doc.toolpaths.too_deep(queue, &self.doc.job);
+        let deep = self.work.doc.toolpaths.too_deep(queue, &self.work.doc.job);
         if deep.is_empty() {
             return;
         }
         let (unit, thick, board, allowed) =
-            (self.doc.job.unit(), self.doc.job.thickness, self.doc.job.spoil_board, self.doc.job.deepest_allowed());
+            (self.work.doc.job.unit(), self.work.doc.job.thickness, self.work.doc.job.spoil_board, self.work.doc.job.deepest_allowed());
         let what = if board > 0.0 { crate::i18n::tr("the sacrificial board") } else { crate::i18n::tr("the material") };
         let mut list: Vec<String> = deep
             .iter()
@@ -110,7 +110,7 @@ impl App {
     fn through_window(&mut self, ctx: &egui::Context) {
         let Some(deepest) = self.tp_list.through_warning else { return };
         let (unit, thick, board, allowed) =
-            (self.doc.job.unit(), self.doc.job.thickness, self.doc.job.spoil_board, self.doc.job.deepest_allowed());
+            (self.work.doc.job.unit(), self.work.doc.job.thickness, self.work.doc.job.spoil_board, self.work.doc.job.deepest_allowed());
         let mut answer = None;
         let title = if board > 0.0 {
             crate::i18n::tr("Tool will cut through the sacrificial board")

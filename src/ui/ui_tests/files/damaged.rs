@@ -12,7 +12,7 @@ fn a_project_that_cant_be_read_leaves_the_current_job_alone() {
     let e = h.state_mut().open_path(file).unwrap_err();
     std::fs::remove_dir_all(&dir).unwrap();
     assert!(e.contains("not a project file"), "{e}");
-    assert_eq!(h.state().doc.vectors.len(), 1);
+    assert_eq!(h.state().work.doc.vectors.len(), 1);
 }
 
 /// The program's own readers, given damaged files (the others are in tests/damaged.rs).

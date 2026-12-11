@@ -9,7 +9,7 @@ impl App {
     /// The highest point of the model now.
     pub(crate) fn model_top(&mut self) -> Option<f64> {
         self.refresh_model();
-        self.model.as_ref().map(|m| m.max() as f64).filter(|t| *t > 0.0)
+        self.work.model.as_ref().map(|m| m.max() as f64).filter(|t| *t > 0.0)
     }
 
     /// Scales every visible component's height so the model's highest point is `wanted`.
@@ -23,7 +23,7 @@ impl App {
         }
         let k = wanted / top;
         self.checkpoint();
-        let crate::project::Doc { components, levels, .. } = &mut self.doc;
+        let crate::project::Doc { components, levels, .. } = &mut self.work.doc;
         for c in components.iter_mut().filter(|c| crate::model3d::levels::is_shown(c, levels)) {
             c.height *= k;
             c.base *= k;
@@ -31,8 +31,8 @@ impl App {
                 *limit *= k;
             }
         }
-        self.model_dirty = true;
-        self.dirty = true;
+        self.work.model_dirty = true;
+        self.work.dirty = true;
         true
     }
 
@@ -40,8 +40,8 @@ impl App {
         let Some(mut wanted) = self.model_tools.scale_z else { return };
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
-        let top = self.model.as_ref().map_or(0.0, |m| m.max() as f64);
-        let unit = self.doc.job.unit();
+        let top = self.work.model.as_ref().map_or(0.0, |m| m.max() as f64);
+        let unit = self.work.doc.job.unit();
         dialog::tool_window(ctx, tr("Scale Model Z Height"), "scale-z", &mut open).show(ctx, |ui| {
             ui.label(tf!("The model's highest point is {} {} now.", crate::cam::toolpath::trim(top), unit));
             ui.horizontal(|ui| {
@@ -67,8 +67,8 @@ impl App {
 
     /// The visible model's lowest and highest points, as a grid at the job's resolution.
     pub(super) fn model_range(&self) -> Option<(Grid, f64, f64)> {
-        let j = &self.doc.job;
-        let model = self.doc.model().heights(j.points())?;
+        let j = &self.work.doc.job;
+        let model = self.work.doc.model().heights(j.points())?;
         let (lo, hi) = model.data.iter().filter(|h| **h > 0.0).fold((f32::MAX, 0.0f32), |(l, h), v| (l.min(*v), h.max(*v)));
         (hi > 0.0).then_some((model, lo as f64, hi as f64))
     }

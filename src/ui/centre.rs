@@ -52,14 +52,14 @@ impl App {
     /// Makes one side of a two-sided job the one worked on: only
     /// its shapes and toolpaths show, and what's drawn or made goes on it.
     pub(super) fn set_active_face(&mut self, face: u8) {
-        if !self.doc.job.two_sided || self.doc.active_face == face {
+        if !self.work.doc.job.two_sided || self.work.doc.active_face == face {
             return;
         }
-        self.doc.active_face = face;
-        if self.doc.components.iter().any(|c| c.face.is_some()) {
-            self.model_dirty = true;
+        self.work.doc.active_face = face;
+        if self.work.doc.components.iter().any(|c| c.face.is_some()) {
+            self.work.model_dirty = true;
             self.selected_comp =
-                self.selected_comp.filter(|i| self.doc.components.get(*i).is_some_and(|c| self.doc.side().has_component(c)));
+                self.selected_comp.filter(|i| self.work.doc.components.get(*i).is_some_and(|c| self.work.doc.side().has_component(c)));
         }
         self.selected.clear();
         self.handles_on = None;
@@ -74,28 +74,28 @@ impl App {
     /// and the other way round, on every two-sided sheet. Each face is drawn as seen from its own
     /// side, so nothing moves on the screen but the side it's on.
     pub(super) fn swap_faces(&mut self) {
-        if !self.doc.job.two_sided {
+        if !self.work.doc.job.two_sided {
             return;
         }
         self.checkpoint();
-        let sheets: Vec<bool> = (0..self.doc.sheets().count()).map(|k| self.doc.sheets().job(k).two_sided).collect();
+        let sheets: Vec<bool> = (0..self.work.doc.sheets().count()).map(|k| self.work.doc.sheets().job(k).two_sided).collect();
         let swaps = |sheet: u8| sheets.get(sheet as usize).copied().unwrap_or(false);
-        for v in self.doc.vectors.iter_mut().filter(|v| swaps(v.sheet)) {
+        for v in self.work.doc.vectors.iter_mut().filter(|v| swaps(v.sheet)) {
             v.each_mut(&mut |v| v.face = 1 - v.face.min(1));
         }
-        for t in self.doc.toolpaths.iter_mut().filter(|t| swaps(t.sheet)) {
+        for t in self.work.doc.toolpaths.iter_mut().filter(|t| swaps(t.sheet)) {
             t.face = 1 - t.face.min(1);
         }
-        for c in &mut self.doc.components {
+        for c in &mut self.work.doc.components {
             c.face = c.face.map(|f| 1 - f.min(1));
         }
-        self.model_dirty = true;
+        self.work.model_dirty = true;
         self.selected.clear();
         self.handles_on = None;
         self.selected_tp = None;
         self.carve.sim = None;
         self.carve.floor = None;
-        self.dirty = true;
+        self.work.dirty = true;
         self.status = crate::i18n::tr("The two faces have been swapped.").into();
     }
 
@@ -104,14 +104,14 @@ impl App {
     /// keeping it over the same spot of the material.
     pub(super) fn change_flip_direction(&mut self) {
         self.checkpoint();
-        let (w, h) = (self.doc.job.width, self.doc.job.height);
-        for v in self.doc.vectors.iter_mut().filter(|v| v.face == 1) {
+        let (w, h) = (self.work.doc.job.width, self.work.doc.job.height);
+        for v in self.work.doc.vectors.iter_mut().filter(|v| v.face == 1) {
             v.each_mut(&mut |v| {
                 v.place(&|p| [w - p[0], h - p[1]]);
             });
         }
-        self.doc.job.flip_around_y = !self.doc.job.flip_around_y;
-        self.dirty = true;
+        self.work.doc.job.flip_around_y = !self.work.doc.job.flip_around_y;
+        self.work.dirty = true;
     }
 
     /// The same key again goes back to one view, like a maximised window.
@@ -122,12 +122,12 @@ impl App {
 
     /// The layer drawn on and the others, in the view's bar.
     fn layer_menu(&mut self, ui: &mut Ui) {
-        let name = self.doc.layers.get(self.doc.active_layer).map_or(String::new(), |l| l.name.clone());
+        let name = self.work.doc.layers.get(self.work.doc.active_layer).map_or(String::new(), |l| l.name.clone());
         // One line, however long the name: the whole of it shows when asked for, and in the list.
         let shown = egui::ComboBox::from_id_salt("layer").selected_text(name.clone()).truncate().width(78.0).show_ui(ui, |ui| {
             ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
-            for (i, l) in self.doc.layers.iter().enumerate() {
-                ui.selectable_value(&mut self.doc.active_layer, i, l.name.as_str());
+            for (i, l) in self.work.doc.layers.iter().enumerate() {
+                ui.selectable_value(&mut self.work.doc.active_layer, i, l.name.as_str());
             }
         });
         shown.response.on_hover_text(name);
@@ -139,7 +139,7 @@ impl App {
         let (x, tools_y) = self.view_tools(ui, top, view, two_rows, layer_at);
         // A two-sided job adds two buttons: which way the block turns over, and which side is in use
         // ("Change flip direction" and "Toggle Top / Bottom Side").
-        if self.doc.job.two_sided {
+        if self.work.doc.job.two_sided {
             self.side_buttons(ui, top, two_rows, x, tools_y);
         }
     }
@@ -160,7 +160,7 @@ impl App {
         icons::paint(ui.painter(), Rect::from_min_size(layer_at, vec2(22.0, 22.0)), Icon::Layer, true);
         let mut layer_ui =
             ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_min_size(layer_at + vec2(22.0, 1.0), vec2(120.0, 24.0))));
-        if self.view3d && !self.doc.levels.is_empty() {
+        if self.view3d && !self.work.doc.levels.is_empty() {
             self.level_menu(&mut layer_ui);
         } else {
             self.layer_menu(&mut layer_ui);
@@ -209,7 +209,7 @@ impl App {
         // the panel on the right.
         let wanted: f32 = items.iter().map(|i| i.4).sum();
         // A two-sided job's buttons come after them, on the same row.
-        let right = top.right() - 8.0 - if self.doc.job.two_sided && !two_rows { SIDE_BUTTONS_W } else { 0.0 };
+        let right = top.right() - 8.0 - if self.work.doc.job.two_sided && !two_rows { SIDE_BUTTONS_W } else { 0.0 };
         let start = if two_rows { start } else { start.min(right - wanted).max(layer_at.x + 138.0) };
         let room = right - start;
         let squeeze = if wanted > room { room / wanted } else { 1.0 };
@@ -282,8 +282,8 @@ impl App {
         } else {
             (x, tools_y)
         };
-        let flip = if self.doc.job.flip_around_y { Icon::FlipAroundY } else { Icon::FlipAroundX };
-        let side = if self.doc.active_face == 0 { Icon::SideTop } else { Icon::SideBottom };
+        let flip = if self.work.doc.job.flip_around_y { Icon::FlipAroundY } else { Icon::FlipAroundX };
+        let side = if self.work.doc.active_face == 0 { Icon::SideTop } else { Icon::SideBottom };
         for (i, (icon, tip)) in
             [(flip, crate::i18n::tr("Change flip direction")), (side, crate::i18n::tr("Toggle Top / Bottom Side"))].into_iter().enumerate()
         {
@@ -298,7 +298,7 @@ impl App {
                 if i == 0 {
                     self.change_flip_direction();
                 } else {
-                    self.set_active_face(1 - self.doc.active_face);
+                    self.set_active_face(1 - self.work.doc.active_face);
                 }
             }
             x += 27.0;
@@ -331,7 +331,7 @@ impl App {
         egui::Window::new(crate::i18n::tr("Machining Time")).open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
             let mut total = 0.0;
             let rapid = self.usual_rapid();
-            for t in self.doc.toolpaths.iter().filter(|t| t.visible && self.doc.side().has_toolpath(t)) {
+            for t in self.work.doc.toolpaths.iter().filter(|t| t.visible && self.work.doc.side().has_toolpath(t)) {
                 let s = self.toolpath_seconds(t, rapid);
                 total += s;
                 ui.label(tf!("{}: {}", t.op.name, duration(s)));
@@ -339,7 +339,7 @@ impl App {
             ui.separator();
             bold(ui, &tf!("Visible toolpaths: {}", duration(total)));
             // Optimised groups go in the file in a shorter order: the time that order takes.
-            let chosen: Vec<&Toolpath> = self.doc.toolpaths.iter().filter(|t| t.visible && self.doc.side().has_toolpath(t)).collect();
+            let chosen: Vec<&Toolpath> = self.work.doc.toolpaths.iter().filter(|t| t.visible && self.work.doc.side().has_toolpath(t)).collect();
             if let Some(list) = self.optimized_for_output(&chosen) {
                 let optimised: f64 = list.iter().map(|t| self.toolpath_seconds(t, rapid)).sum();
                 bold(ui, &tf!("In the optimised order: {}", duration(optimised)));

@@ -11,7 +11,7 @@ use egui::{Align2, RichText};
 impl App {
     pub(crate) fn plates_window(&mut self, ctx: &egui::Context) {
         let Some(mut f) = self.plates.take() else { return };
-        let unit = self.doc.job.unit();
+        let unit = self.work.doc.job.unit();
         let plate = self.plate_size();
         let mut open = true;
         let mut make = false;
@@ -46,8 +46,8 @@ impl App {
         ui.label(RichText::new(tr("Material size")).strong());
         ui.label(format!(
             "{} × {} {unit}",
-            crate::cam::toolpath::trim(self.doc.job.width),
-            crate::cam::toolpath::trim(self.doc.job.height)
+            crate::cam::toolpath::trim(self.work.doc.job.width),
+            crate::cam::toolpath::trim(self.work.doc.job.height)
         ));
         ui.label(RichText::new(tr("Plate size (the selected design)")).strong());
         ui.label(format!("{} × {} {unit}", crate::cam::toolpath::trim(plate[0]), crate::cam::toolpath::trim(plate[1])));
@@ -80,7 +80,7 @@ impl App {
         ui.add_space(6.0);
         ui.label(RichText::new(tr("Number of plates")).strong());
         ui.checkbox(&mut f.plates.auto_count, tr("As many as fit"));
-        let sheet = [self.doc.job.width, self.doc.job.height];
+        let sheet = [self.work.doc.job.width, self.work.doc.job.height];
         let (across, down, _) = f.plates.layout(sheet, plate, 0);
         if f.plates.auto_count {
             (f.plates.across, f.plates.down) = (across, down);

@@ -24,7 +24,7 @@ fn raster_rows_against_saved_jobs() {
         if app.open_project(&file).is_err() {
             continue;
         }
-        for t in &app.doc.toolpaths {
+        for t in &app.work.doc.toolpaths {
             if t.op.kind != toolpath::OpKind::Pocket || !t.op.raster {
                 continue;
             }
@@ -90,8 +90,8 @@ fn raster_rows_against_saved_jobs() {
             println!("   phases {:?}", &by[..by.len().min(4)]);
             let mine = toolpath::generate(
                 &t.op,
-                app.doc.machine_on_job(),
-                &toolpath::JobSize::new(app.doc.job.width, app.doc.job.height, app.doc.job.thickness),
+                app.work.doc.machine_on_job(),
+                &toolpath::JobSize::new(app.work.doc.job.width, app.work.doc.job.height, app.work.doc.job.thickness),
                 None,
             )
             .unwrap_or_default();
@@ -156,7 +156,7 @@ fn shortest_travel_against_saved_jobs() {
         if app.open_project(&file).is_err() {
             continue;
         }
-        for t in &app.doc.toolpaths {
+        for t in &app.work.doc.toolpaths {
             *kinds
                 .entry(format!(
                     "{:?} {:?}",
@@ -170,8 +170,8 @@ fn shortest_travel_against_saved_jobs() {
                 continue;
             }
             let Some(saved) = &t.kept_moves else { continue };
-            let job = toolpath::JobSize::new(app.doc.job.width, app.doc.job.height, app.doc.job.thickness);
-            let Ok(mine) = toolpath::generate(&t.op, app.doc.machine_on_job(), &job, None) else { continue };
+            let job = toolpath::JobSize::new(app.work.doc.job.width, app.work.doc.job.height, app.work.doc.job.thickness);
+            let Ok(mine) = toolpath::generate(&t.op, app.work.doc.machine_on_job(), &job, None) else { continue };
             let (a, b) = (travel(saved), travel(&mine));
             total_saved += a;
             total_mine += b;
@@ -202,10 +202,10 @@ fn shortest_travel_against_saved_jobs() {
                     "   first saved {:?} first burin {:?} home {:?} job {}x{} datum {:?}",
                     saved.first().map(|m| m.p),
                     mine.first().map(|m| m.p),
-                    app.doc.machine.home(),
-                    app.doc.job.width,
-                    app.doc.job.height,
-                    app.doc.job.datum
+                    app.work.doc.machine.home(),
+                    app.work.doc.job.width,
+                    app.work.doc.job.height,
+                    app.work.doc.job.datum
                 );
             }
         }
@@ -245,7 +245,8 @@ fn joins_come_in_from_saved_jobs() {
         if app.open_project(&file).is_err() {
             continue;
         }
-        kept += app.doc.toolpaths.iter().filter_map(|t| t.kept_moves.as_ref()).map(|m| m.iter().filter(|m| m.join).count()).sum::<usize>();
+        kept +=
+            app.work.doc.toolpaths.iter().filter_map(|t| t.kept_moves.as_ref()).map(|m| m.iter().filter(|m| m.join).count()).sum::<usize>();
     }
     eprintln!("joins stored {stored}, brought in {kept}");
     assert!(kept > 0 && kept * 10 >= stored * 9, "{kept} of {stored}");
@@ -262,6 +263,7 @@ fn a_centred_text_is_cut_where_the_saved_job_cut_it() {
     app.open_project(&file).unwrap();
     // The contour cut on the word: on its lines, 1 mm deep.
     let t = app
+        .work
         .doc
         .toolpaths
         .iter()
@@ -271,8 +273,8 @@ fn a_centred_text_is_cut_where_the_saved_job_cut_it() {
     let saved = t.kept_moves.as_ref().unwrap();
     let mine = toolpath::generate(
         &t.op,
-        app.doc.machine_on_job(),
-        &toolpath::JobSize::new(app.doc.job.width, app.doc.job.height, app.doc.job.thickness),
+        app.work.doc.machine_on_job(),
+        &toolpath::JobSize::new(app.work.doc.job.width, app.work.doc.job.height, app.work.doc.job.thickness),
         None,
     )
     .unwrap();
@@ -298,6 +300,7 @@ fn grouped_holes_are_found_and_led_into_as_in_the_saved_job() {
     app.open_project(&file).unwrap();
     // The contour round the holes: inside, 13.5 mm deep in passes of 2.
     let t = app
+        .work
         .doc
         .toolpaths
         .iter()
@@ -311,8 +314,8 @@ fn grouped_holes_are_found_and_led_into_as_in_the_saved_job() {
     let saved = t.kept_moves.as_ref().unwrap();
     let mine = toolpath::generate(
         &t.op,
-        app.doc.machine_on_job(),
-        &toolpath::JobSize::new(app.doc.job.width, app.doc.job.height, app.doc.job.thickness),
+        app.work.doc.machine_on_job(),
+        &toolpath::JobSize::new(app.work.doc.job.width, app.work.doc.job.height, app.work.doc.job.thickness),
         None,
     )
     .unwrap();
@@ -350,8 +353,9 @@ fn contours_behind_on_open_in_saved_jobs() {
         if app.open_project(&file).is_err() {
             continue;
         }
-        let late: Vec<String> = app.doc.follow_tasks().into_iter().map(|(i, _)| app.doc.toolpaths[i].op.name.clone()).collect();
-        contours += app.doc.toolpaths.iter().filter(|t| matches!(t.op.kind, toolpath::OpKind::Profile) && !t.op.source.is_empty()).count();
+        let late: Vec<String> = app.work.doc.follow_tasks().into_iter().map(|(i, _)| app.work.doc.toolpaths[i].op.name.clone()).collect();
+        contours +=
+            app.work.doc.toolpaths.iter().filter(|t| matches!(t.op.kind, toolpath::OpKind::Profile) && !t.op.source.is_empty()).count();
         behind += late.len();
         if !late.is_empty() {
             println!("{}: {:?}", file.file_name().unwrap().to_string_lossy(), late);

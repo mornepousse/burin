@@ -5,7 +5,11 @@ use super::*;
 /// Where a place on the drawing is in the 3D view.
 fn in_3d(h: &Harness<'static, App>, p: [f64; 2]) -> Pos2 {
     let a = h.state();
-    crate::ui::model::view3d::Projection::new(a.cam, a.view_rect, a.doc.job.width, a.doc.job.height).project(p[0] as f32, p[1] as f32, 0.0)
+    crate::ui::model::view3d::Projection::new(a.cam, a.view_rect, a.work.doc.job.width, a.work.doc.job.height).project(
+        p[0] as f32,
+        p[1] as f32,
+        0.0,
+    )
 }
 
 #[test]
@@ -24,9 +28,9 @@ fn the_carve_preview_is_as_fine_as_the_smallest_tool_needs() {
     let mut h = job_with_square([3.0, 3.0]);
     assert_eq!(h.state().sim_points(), 1_000_000, "nothing to cut yet");
     // A big sheet in millimetres with a 3 mm tool: 0.375 mm a cell.
-    h.state_mut().doc.set_units(Units::Mm);
-    h.state_mut().doc.job.width = 600.0;
-    h.state_mut().doc.job.height = 400.0;
+    h.state_mut().work.doc.set_units(Units::Mm);
+    h.state_mut().work.doc.job.width = 600.0;
+    h.state_mut().work.doc.job.height = 400.0;
     let mut op = crate::cam::toolpath::blank_op(
         crate::cam::toolpath::OpKind::Profile,
         "p".into(),
@@ -35,7 +39,7 @@ fn the_carve_preview_is_as_fine_as_the_smallest_tool_needs() {
         Vec::new(),
     );
     op.tool.dia = 3.0;
-    h.state_mut().doc.toolpaths.push(crate::project::Toolpath {
+    h.state_mut().work.doc.toolpaths.push(crate::project::Toolpath {
         group: None,
         op: op.clone(),
         visible: true,
@@ -50,18 +54,18 @@ fn the_carve_preview_is_as_fine_as_the_smallest_tool_needs() {
     let cell = (600.0f64 * 400.0 / points as f64).sqrt();
     assert!((cell - 0.375).abs() < 1e-3, "{cell}");
     // A huge one stops at what a computer can hold.
-    h.state_mut().doc.job.width = 3000.0;
-    h.state_mut().doc.job.height = 2000.0;
+    h.state_mut().work.doc.job.width = 3000.0;
+    h.state_mut().work.doc.job.height = 2000.0;
     assert_eq!(h.state().sim_points(), crate::ui::app::Quality3d::Balanced.most_points());
     // A small job with a big tool needs no less than the usual.
-    h.state_mut().doc.job.width = 100.0;
-    h.state_mut().doc.job.height = 100.0;
-    h.state_mut().doc.toolpaths[0].op.tool.dia = 25.0;
+    h.state_mut().work.doc.job.width = 100.0;
+    h.state_mut().work.doc.job.height = 100.0;
+    h.state_mut().work.doc.toolpaths[0].op.tool.dia = 25.0;
     assert_eq!(h.state().sim_points(), 1_000_000);
     // The simulation really uses it.
-    h.state_mut().doc.job.width = 600.0;
-    h.state_mut().doc.job.height = 400.0;
-    h.state_mut().doc.toolpaths[0].op.tool.dia = 3.0;
+    h.state_mut().work.doc.job.width = 600.0;
+    h.state_mut().work.doc.job.height = 400.0;
+    h.state_mut().work.doc.toolpaths[0].op.tool.dia = 3.0;
     h.state_mut().preview(vec![0]);
     assert!(h.state().carve.sim.as_ref().unwrap().grid.data.len() >= points);
 }
@@ -152,8 +156,8 @@ fn going_to_the_end_of_a_big_carve_never_holds_the_window_long() {
             crate::cam::toolpath::Move { p: [5.0 + 3.0 * a.cos(), 5.0 + 3.0 * a.sin(), -0.1], rapid: false, join: false }
         })
         .collect();
-    h.state_mut().doc.toolpaths[0].moves = std::sync::Arc::new(cut);
-    h.state_mut().doc.toolpaths[0].visible = false;
+    h.state_mut().work.doc.toolpaths[0].moves = std::sync::Arc::new(cut);
+    h.state_mut().work.doc.toolpaths[0].visible = false;
     h.state_mut().right = RightMode::Preview;
     h.state_mut().surface.in_background = true;
     h.state_mut().preview(vec![0]);
@@ -168,7 +172,7 @@ fn going_to_the_end_of_a_big_carve_never_holds_the_window_long() {
     assert!(!h.state().carve.anim.rush);
     // All of it was cut in the end, whatever the number of frames it took.
     let mut whole = square_with_profile();
-    whole.state_mut().doc.toolpaths[0].moves = h.state().doc.toolpaths[0].moves.clone();
+    whole.state_mut().work.doc.toolpaths[0].moves = h.state().work.doc.toolpaths[0].moves.clone();
     whole.state_mut().preview(vec![0]);
     whole.state_mut().finish_preview();
     assert!(h.state().carve.sim.as_ref().unwrap().grid.data == whole.state().carve.sim.as_ref().unwrap().grid.data, "the same carve");
@@ -208,7 +212,7 @@ fn the_drawing_is_worked_on_in_the_3d_view() {
     assert!(h.state().view3d, "it stays in the 3D view");
     let (a, b) = (in_3d(&h, [2.0, 2.0]), in_3d(&h, [5.0, 4.0]));
     drag(&mut h, a, b);
-    let id = h.state().doc.vectors[0].id;
+    let id = h.state().work.doc.vectors[0].id;
     let (lo, hi) = box_of(&h, id);
     assert!((lo[0] - 2.0).abs() < 0.1 && (hi[0] - 5.0).abs() < 0.1 && (hi[1] - 4.0).abs() < 0.1, "{lo:?} {hi:?}");
     click(&mut h, "Close");

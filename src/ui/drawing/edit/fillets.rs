@@ -10,13 +10,13 @@ impl App {
     pub(crate) fn fillet_at(&mut self, at: P, reach: f64, radius: f64, kind: FilletKind) -> bool {
         let done = self.keep_rules(|a| a.fillet_inner(at, reach, radius, kind));
         if let Some((id, start, end)) = self.rules.new_fillet.take() {
-            hold_fillet(&mut self.doc, id, start, end);
+            hold_fillet(&mut self.work.doc, id, start, end);
         }
         done
     }
 
     fn fillet_inner(&mut self, at: P, reach: f64, radius: f64, kind: FilletKind) -> bool {
-        let plan = match FilletPlan::at(&self.doc.vectors, self.doc.sight(), at, reach, radius, kind) {
+        let plan = match FilletPlan::at(&self.work.doc.vectors, self.work.doc.sight(), at, reach, radius, kind) {
             Ok(plan) => plan,
             Err(why) => {
                 self.status = why.into();
@@ -25,7 +25,7 @@ impl App {
         };
         self.checkpoint();
         let (start, end) = (plan.start, plan.end);
-        let id = plan.apply(&mut self.doc.vectors, &mut self.doc.fillets, kind, radius);
+        let id = plan.apply(&mut self.work.doc.vectors, &mut self.work.doc.fillets, kind, radius);
         if kind == FilletKind::Normal {
             self.rules.new_fillet = Some((id, start, end));
         }

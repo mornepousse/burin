@@ -39,7 +39,7 @@ impl App {
 
     /// A length: its two witness lines, the line between them with its arrows, and the label on it.
     fn length_dim_parts(&self, c: &Constraint, place: egui::Vec2, unit_value: String) -> Option<DimParts> {
-        let (a, b) = c.ends(&self.doc)?;
+        let (a, b) = c.ends(&self.work.doc)?;
         let (p, q) = match c.kind {
             Kind::DistanceX => (a, [b[0], a[1]]),
             Kind::DistanceY => (a, [a[0], b[1]]),
@@ -55,7 +55,7 @@ impl App {
         }
         // The side of a shape gets its dimension outside the shape.
         if let [Elem::Seg { v, .. }] = c.items.as_slice() {
-            if let Some((lo, hi)) = self.doc.vectors.iter().find(|x| x.id == *v).and_then(|x| geom::bbox(&x.paths)) {
+            if let Some((lo, hi)) = self.work.doc.vectors.iter().find(|x| x.id == *v).and_then(|x| geom::bbox(&x.paths)) {
                 let middle = self.to_screen([(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0]);
                 if (sp + d * 0.5 - middle).dot(n) < -1.0 {
                     n = -n;
@@ -77,7 +77,7 @@ impl App {
     /// A diameter or a radius: a leader from the circle's edge, with its arrow, to the label.
     fn round_dim_parts(&self, c: &Constraint, place: egui::Vec2, unit_value: String) -> Option<DimParts> {
         let Elem::Round { v } = c.items[0] else { return None };
-        let (centre, r) = round_shape(self.doc.vectors.iter().find(|x| x.id == v)?)?;
+        let (centre, r) = round_shape(self.work.doc.vectors.iter().find(|x| x.id == v)?)?;
         let s = self.to_screen(centre);
         let way = vec2(std::f32::consts::FRAC_1_SQRT_2, -std::f32::consts::FRAC_1_SQRT_2);
         let edge = s + way * (r as f32 * self.view2d.scale);
@@ -95,7 +95,7 @@ impl App {
 
     /// An angle: the arc between the two lines, going away from where they meet (the angle seen).
     fn angle_dim_parts(&self, c: &Constraint, place: egui::Vec2) -> Option<DimParts> {
-        let (pivot, t1, t2) = c.angle_corner(&self.doc)?;
+        let (pivot, t1, t2) = c.angle_corner(&self.work.doc)?;
         let s = self.to_screen(pivot);
         let wrap = |x: f64| (x + std::f64::consts::PI).rem_euclid(std::f64::consts::TAU) - std::f64::consts::PI;
         let start = t1 as f32;
@@ -109,7 +109,7 @@ impl App {
         }
         let middle = start + sweep / 2.0;
         let label = s + vec2(middle.cos(), -middle.sin()) * (radius + 16.0) + place;
-        Some(DimParts { lines, label, text: format!("{:.2}\u{00B0}", c.shown_value(&self.doc)) })
+        Some(DimParts { lines, label, text: format!("{:.2}\u{00B0}", c.shown_value(&self.work.doc)) })
     }
 
     /// The dimension whose label is under a screen position.
@@ -117,7 +117,7 @@ impl App {
         if !self.rules.shown {
             return None;
         }
-        self.doc.constraints.iter().enumerate().find_map(|(i, c)| {
+        self.work.doc.constraints.iter().enumerate().find_map(|(i, c)| {
             let parts = self.dim_parts(c)?;
             let size = vec2(parts.text.chars().count() as f32 * 7.0 + 10.0, 18.0);
             Rect::from_center_size(parts.label, size).contains(at).then_some(i)

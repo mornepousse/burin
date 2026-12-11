@@ -27,13 +27,13 @@ impl App {
                 Some(tr("There are no components visible. There must be one or more components visible to be able to offset.").into());
             return;
         }
-        let distance = if self.doc.job.units == crate::project::Units::Mm { OFFSET_DISTANCE_MM } else { OFFSET_DISTANCE_INCH };
+        let distance = if self.work.doc.job.units == crate::project::Units::Mm { OFFSET_DISTANCE_MM } else { OFFSET_DISTANCE_INCH };
         self.model_tools.offset = Some(OffsetForm { distance: self.model_tools.last_offset.unwrap_or(distance) });
     }
 
     /// Adds a component that is the visible model offset by `d`.
     pub(crate) fn offset_model(&mut self, d: f64) -> bool {
-        let j = &self.doc.job;
+        let j = &self.work.doc.job;
         let (w, h) = (j.width, j.height);
         let most = w.min(h) * OFFSET_MOST_SHARE;
         if d.abs() > most {
@@ -45,7 +45,7 @@ impl App {
         }
         let fine = (w * h / (d.abs() / OFFSET_MOST_CELLS).powi(2)) as usize;
         let points = j.points().min(fine).max(10_000);
-        let Some(model) = self.doc.model().heights(points).filter(|g| g.data.iter().any(|v| *v > 0.0)) else {
+        let Some(model) = self.work.doc.model().heights(points).filter(|g| g.data.iter().any(|v| *v > 0.0)) else {
             self.message =
                 Some(tr("There are no components visible. There must be one or more components visible to be able to offset.").into());
             return false;
@@ -58,7 +58,7 @@ impl App {
         self.checkpoint();
         let combine = if d > 0.0 { Combine::Merge } else { Combine::Low };
         let name = tf!("Model With {} Offset", format!("{d:.3}"));
-        self.doc.components.push(Component {
+        self.work.doc.components.push(Component {
             name,
             paths: outline_of(&moved),
             profile: Profile::Flat,
@@ -70,10 +70,10 @@ impl App {
             whole: false,
             ..Default::default()
         });
-        self.selected_comp = Some(self.doc.components.len() - 1);
+        self.selected_comp = Some(self.work.doc.components.len() - 1);
         self.model_tools.last_offset = Some(d);
-        self.model_dirty = true;
-        self.dirty = true;
+        self.work.model_dirty = true;
+        self.work.dirty = true;
         true
     }
 
@@ -81,7 +81,7 @@ impl App {
         let Some(mut form) = self.model_tools.offset else { return };
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
-        let unit = self.doc.job.unit();
+        let unit = self.work.doc.job.unit();
         dialog::tool_window(ctx, tr("Offset Model"), "offset-model", &mut open).show(ctx, |ui| {
             ui.set_max_width(320.0);
             ui.label(egui::RichText::new(tr("Give the offset distance, then OK makes a new component: the visible model with that offset added. Below 0 it goes inward.")).size(12.0).color(crate::ui::theme::MUTED()));

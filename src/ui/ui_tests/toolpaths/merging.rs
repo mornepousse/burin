@@ -11,7 +11,7 @@ fn merging_keeps_each_part_together_in_toolpath_order() {
     assert_eq!(h.state().tp_tools.merge.as_ref().unwrap().name, "Merged Toolpath 1");
     click(&mut h, "Merge");
     assert!(h.state().tp_tools.merge.is_none(), "{:?}", h.state().tp_tools.merge);
-    let list = &h.state().doc.toolpaths;
+    let list = &h.state().work.doc.toolpaths;
     assert_eq!(list.len(), 3);
     assert!(!list[0].visible && !list[1].visible && list[2].visible, "only the merged one still shows");
     assert_eq!(list[2].op.name, "Merged Toolpath 1");
@@ -19,14 +19,14 @@ fn merging_keeps_each_part_together_in_toolpath_order() {
     assert_eq!(h.state().selected_tp, Some(2));
     // Each part's hole, then its outline; no order ticked, so the parts stay as the toolpaths had them.
     assert_eq!(merged_depths(&h), [(2.0, -0.1), (1.0, -0.5), (7.0, -0.1), (6.0, -0.5)]);
-    let moves = &h.state().doc.toolpaths[2].moves;
+    let moves = &h.state().work.doc.toolpaths[2].moves;
     assert_eq!(moves.first(), moves.last(), "out from home and back");
     assert!(moves[0].rapid);
     let cutting = |m: &[crate::cam::toolpath::Move]| m.iter().filter(|m| !m.rapid).count();
-    let sources: usize = h.state().doc.toolpaths[..2].iter().map(|t| cutting(&t.moves)).sum();
+    let sources: usize = h.state().work.doc.toolpaths[..2].iter().map(|t| cutting(&t.moves)).sum();
     assert_eq!(cutting(moves), sources, "every cutting move is still there");
     // Any fast move across happens at the clearance height.
-    let safe = h.state().doc.machine_on_job().safe_z();
+    let safe = h.state().work.doc.machine_on_job().safe_z();
     for w in moves.windows(2) {
         let across = (w[0].p[0] - w[1].p[0]).hypot(w[0].p[1] - w[1].p[1]) > 1e-9;
         if w[1].rapid && across && w[1].p != moves[0].p {
@@ -59,20 +59,20 @@ fn merging_says_why_it_cannot() {
     click(&mut h, "Merge");
     h.get_by_label("No Toolpaths");
     two_parts_in_two_toolpaths(&mut h);
-    h.state_mut().doc.toolpaths[1].visible = false;
+    h.state_mut().work.doc.toolpaths[1].visible = false;
     h.run();
     click(&mut h, "Merge");
     h.get_by_label("Two visible toolpaths at least are needed to merge.");
-    h.state_mut().doc.toolpaths[1].visible = true;
-    h.state_mut().doc.toolpaths[1].op.tool.dia *= 2.0;
+    h.state_mut().work.doc.toolpaths[1].visible = true;
+    h.state_mut().work.doc.toolpaths[1].op.tool.dia *= 2.0;
     h.run();
     click(&mut h, "Merge");
     h.get_by_label("All the toolpaths to merge must use the same tool. The visible ones don't.");
-    h.state_mut().doc.toolpaths[1].op.tool.dia /= 2.0;
-    h.state_mut().doc.toolpaths[1].moves = Default::default();
+    h.state_mut().work.doc.toolpaths[1].op.tool.dia /= 2.0;
+    h.state_mut().work.doc.toolpaths[1].moves = Default::default();
     h.run();
     click(&mut h, "Merge");
-    assert_eq!(h.state().doc.toolpaths.len(), 2, "nothing was added");
+    assert_eq!(h.state().work.doc.toolpaths.len(), 2, "nothing was added");
     assert!(h.state().tp_tools.merge.as_ref().unwrap().problem.as_ref().unwrap().contains("Outlines"));
 }
 
@@ -80,15 +80,15 @@ fn merging_says_why_it_cannot() {
 fn a_merged_toolpath_warns_of_rates_and_stays_as_it_is() {
     let mut h = job_with_square([1.0, 1.0]);
     two_parts_in_two_toolpaths(&mut h);
-    h.state_mut().doc.toolpaths[1].op.tool.feed *= 2.0;
+    h.state_mut().work.doc.toolpaths[1].op.tool.feed *= 2.0;
     h.state_mut().open_merge_form();
     h.run();
-    let name = h.state().doc.toolpaths[0].op.tool.name.clone();
+    let name = h.state().work.doc.toolpaths[0].op.tool.name.clone();
     h.get_by_label(&format!(
         "These toolpaths have different feed rates or spindle speeds. The merged toolpath uses those of the first: {name}"
     ));
     click(&mut h, "Merge");
-    let moves = h.state().doc.toolpaths[2].moves.clone();
+    let moves = h.state().work.doc.toolpaths[2].moves.clone();
 
     // Editing is refused, and calculating everything again leaves it alone.
     h.state_mut().selected_tp = Some(2);
@@ -97,7 +97,7 @@ fn a_merged_toolpath_warns_of_rates_and_stays_as_it_is() {
     h.state_mut().message = None;
     h.state_mut().recalculate_all();
     h.run();
-    assert_eq!(*h.state().doc.toolpaths[2].moves, *moves);
+    assert_eq!(*h.state().work.doc.toolpaths[2].moves, *moves);
 
     // The next one gets the next free name, and the choices are remembered.
     h.state_mut().tp_tools.merge_choices.grid = true;
@@ -113,7 +113,7 @@ fn a_merged_toolpath_warns_of_rates_and_stays_as_it_is() {
 fn merging_and_copying_refuse_a_clearance_height_in_the_material() {
     let mut h = job_with_square([1.0, 1.0]);
     two_parts_in_two_toolpaths(&mut h);
-    h.state_mut().doc.machine = h.state().doc.machine.with_safe_z(0.0);
+    h.state_mut().work.doc.machine = h.state().work.doc.machine.with_safe_z(0.0);
     h.state_mut().open_merge_form();
     h.run();
     click(&mut h, "Merge");
@@ -125,7 +125,7 @@ fn merging_and_copying_refuse_a_clearance_height_in_the_material() {
     click(&mut h, "Calculate");
     let said = h.state().tp_tools.array.as_ref().and_then(|f| f.problem.clone()).unwrap_or_default();
     assert!(said.contains("clearance height"), "{said}");
-    assert_eq!(h.state().doc.toolpaths.len(), 2);
+    assert_eq!(h.state().work.doc.toolpaths.len(), 2);
 }
 
 /// The person's picture: the visible toolpaths copied in rows and columns, by a step from copy to
@@ -138,7 +138,7 @@ fn toolpaths_copied_in_a_grid() {
     let cutting = |m: &[crate::cam::toolpath::Move]| m.iter().filter(|m| !m.rapid).count();
     let mut h = job_with_square([1.0, 1.0]);
     two_parts_in_two_toolpaths(&mut h);
-    let before: Vec<usize> = h.state().doc.toolpaths.iter().map(|t| cutting(&t.moves)).collect();
+    let before: Vec<usize> = h.state().work.doc.toolpaths.iter().map(|t| cutting(&t.moves)).collect();
     h.state_mut().open_array_form();
     h.run();
     h.get_by_label("Copy Toolpaths in a Grid");
@@ -152,7 +152,7 @@ fn toolpaths_copied_in_a_grid() {
     h.run();
     click(&mut h, "Calculate");
     assert!(h.state().tp_tools.array.is_none(), "{:?}", h.state().tp_tools.array);
-    let list = &h.state().doc.toolpaths;
+    let list = &h.state().work.doc.toolpaths;
     assert_eq!(list.len(), 4, "one new toolpath for each one copied");
     assert!(!list[0].visible && !list[1].visible && list[2].visible && list[3].visible);
     assert_eq!(list[2].op.name, "Toolpath Array 1 - Holes");
@@ -174,14 +174,14 @@ fn toolpaths_copied_in_a_grid() {
     }
     h.run();
     click(&mut h, "Calculate");
-    let list = &h.state().doc.toolpaths;
+    let list = &h.state().work.doc.toolpaths;
     assert_eq!(list.len(), 4, "{:?}", list.iter().map(|t| &t.op.name).collect::<Vec<_>>());
     assert_eq!(cutting(&list[2].moves), before[0] + before[1]);
     // A gap of 2 after cuts 8 wide: the next copy 10 further on, its hole then its outline.
     assert_eq!(plunges(&list[3].moves)[..2], [[12.0, 2.0], [11.0, 1.0]]);
 
     // Nothing showing: it says so.
-    h.state_mut().doc.toolpaths.iter_mut().for_each(|t| t.visible = false);
+    h.state_mut().work.doc.toolpaths.iter_mut().for_each(|t| t.visible = false);
     h.state_mut().open_array_form();
     h.run();
     h.get_by_label("No visible toolpaths!");

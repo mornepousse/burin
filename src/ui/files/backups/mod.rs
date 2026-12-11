@@ -90,17 +90,17 @@ impl App {
 
     /// Opens a version as the project not yet saved: saving puts it back, after keeping what's there.
     fn open_version(&mut self, version: &Version) -> Result<(), String> {
-        let project = self.path.clone();
+        let project = self.work.path.clone();
         let text = crate::platform::read_to_string(&version.file).map_err(|e| e.to_string())?;
         let doc = Doc::from_text(&text).map_err(|why| why.say(&version.file))?;
         self.checkpoint();
-        self.doc = doc;
+        self.work.doc = doc;
         self.reset_state();
         self.screen = Screen::Work;
         self.recalculate_all();
         self.notice_missing_fonts();
-        self.path = project;
-        self.dirty = true;
+        self.work.path = project;
+        self.work.dirty = true;
         self.status = tf!(
             "The version from {} is open. Saving makes it the project again; what was saved before is kept as a backup.",
             crate::ui::crash::stamp(version.time)
@@ -114,13 +114,13 @@ impl App {
         }
         let mut open = true;
         let mut chosen = None;
-        let versions = self.path.as_deref().map(list).unwrap_or_default();
+        let versions = self.work.path.as_deref().map(list).unwrap_or_default();
         let now = crate::platform::seconds_now();
         dialog::tool_window(ctx, tr("Project Backups"), "backups", &mut open).resizable(true).default_width(520.0).show(ctx, |ui| {
             self.backup_settings_fields(ui);
             ui.separator();
             self.backup_list(ui, &versions, now, &mut chosen);
-            if let Some(project) = &self.path {
+            if let Some(project) = &self.work.path {
                 let folder = folder_for(project);
                 if folder.is_dir() && ui.button(tr("Show the Folder")).clicked() {
                     let address = folder.to_string_lossy().replace('\\', "/").replace(' ', "%20");
@@ -162,7 +162,7 @@ impl App {
 
     /// The project's earlier versions, newest first, each with its button to open it.
     fn backup_list(&self, ui: &mut egui::Ui, versions: &[Version], now: u64, chosen: &mut Option<Version>) {
-        match &self.path {
+        match &self.work.path {
             None => {
                 ui.label(tr("Save the project first: its backups are kept beside its file."));
             }

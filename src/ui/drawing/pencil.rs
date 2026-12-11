@@ -52,7 +52,7 @@ impl App {
     fn pencil_continues(&self, at: P) -> Option<(u64, usize, bool)> {
         let reach = self.pencil.continue_px / self.view2d.scale as f64;
         let mut best: Option<(f64, u64, usize, bool)> = None;
-        for v in self.chosen_vectors().filter(|v| self.doc.sight().can_pick(v)) {
+        for v in self.chosen_vectors().filter(|v| self.work.doc.sight().can_pick(v)) {
             for (pi, p) in v.paths.iter().enumerate().filter(|(_, p)| !p.closed && p.pts.len() >= 2) {
                 for (is_start, q) in [(true, p.pts[0]), (false, p.pts[p.pts.len() - 1])] {
                     let d = (q[0] - at[0]).hypot(q[1] - at[1]);
@@ -128,7 +128,7 @@ impl App {
         }
         let anchors = crate::bezier::fit(&stroke, closed, tol, PENCIL_CORNER);
         let prim = Prim::Bezier { closed: closed && anchors.len() >= 2, anchors };
-        let id = self.doc.add_vector(prim.paths(), prim);
+        let id = self.work.doc.add_vector(prim.paths(), prim);
         self.selected = vec![id];
         self.status = if closed { tr("Closed shape drawn.").into() } else { tr("Line drawn.").into() };
     }
@@ -136,7 +136,7 @@ impl App {
     /// Carries the selected line on from its end with the part just drawn, and closes it when asked
     /// or when its ends meet.
     fn carry_line_on(&mut self, (id, pi, from_start): (u64, usize, bool), added: Vec<crate::bezier::Anchor>, close_reach: f64, alt: bool) {
-        if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == id) {
+        if let Some(v) = self.work.doc.vectors.iter_mut().find(|v| v.id == id) {
             match &mut v.prim {
                 Prim::Bezier { anchors, closed } if pi == 0 && !*closed => {
                     if from_start {
@@ -216,7 +216,7 @@ impl App {
             let at = self.to_screen(w);
             painter.circle_filled(at, 2.0, accent);
             if let Some((id, pi, from_start)) = self.pencil_continues(w) {
-                if let Some(p) = self.doc.vectors.iter().find(|v| v.id == id).and_then(|v| v.paths.get(pi)) {
+                if let Some(p) = self.work.doc.vectors.iter().find(|v| v.id == id).and_then(|v| v.paths.get(pi)) {
                     let end = if from_start { p.pts[0] } else { p.pts[p.pts.len() - 1] };
                     painter.circle_stroke(self.to_screen(end), 7.0, Stroke::new(1.5, Color32::from_rgb(40, 150, 90)));
                 }
@@ -226,16 +226,16 @@ impl App {
 
     /// How faded the pictures on the sheet are, to draw over them.
     fn fade_pictures(&mut self, ui: &mut Ui) {
-        let Some(mut fade) = self.doc.bitmaps.iter().find(|b| b.visible).map(|b| b.fade) else { return };
+        let Some(mut fade) = self.work.doc.bitmaps.iter().find(|b| b.visible).map(|b| b.fade) else { return };
         ui.add_space(4.0);
         ui.label(egui::RichText::new(tr("Pictures on the sheet")).strong());
         ui.horizontal(|ui| {
             ui.label(tr("Bright"));
             if ui.add(egui::Slider::new(&mut fade, 0.0..=1.0).show_value(false)).changed() {
-                for b in self.doc.bitmaps.iter_mut().filter(|b| b.visible) {
+                for b in self.work.doc.bitmaps.iter_mut().filter(|b| b.visible) {
                     b.fade = fade;
                 }
-                self.dirty = true;
+                self.work.dirty = true;
             }
             ui.label(tr("Faded"));
         });

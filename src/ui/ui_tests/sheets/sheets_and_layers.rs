@@ -5,14 +5,15 @@ use super::*;
 #[test]
 fn a_piece_leaves_every_shape_on_its_own_layer() {
     let mut h = job_with_square([3.0, 3.0]);
-    let outline = h.state().doc.vectors[0].id;
-    h.state_mut().doc.layers.push(crate::project::Layer::named("Holes"));
-    h.state_mut().doc.layers.push(crate::project::Layer::named("Third"));
-    h.state_mut().doc.active_layer = 1;
+    let outline = h.state().work.doc.vectors[0].id;
+    h.state_mut().work.doc.layers.push(crate::project::Layer::named("Holes"));
+    h.state_mut().work.doc.layers.push(crate::project::Layer::named("Third"));
+    h.state_mut().work.doc.active_layer = 1;
     let c = [3.0, 3.0];
-    let hole = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle(c, 0.25))], Prim::Circle { c, r: 0.25 });
-    h.state_mut().doc.active_layer = 2;
-    let layer = |h: &Harness<'static, App>, id: u64| h.state().doc.vectors.iter().find(|v| v.id == id).unwrap().layer;
+    let hole =
+        h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle(c, 0.25))], Prim::Circle { c, r: 0.25 });
+    h.state_mut().work.doc.active_layer = 2;
+    let layer = |h: &Harness<'static, App>, id: u64| h.state().work.doc.vectors.iter().find(|v| v.id == id).unwrap().layer;
     let (first, second) = (layer(&h, outline), layer(&h, hole));
     assert_ne!(first, second);
     h.state_mut().selected = vec![outline, hole];
@@ -28,7 +29,7 @@ fn a_piece_leaves_every_shape_on_its_own_layer() {
     h.state_mut().selected = vec![outline, hole];
     h.run();
     click(&mut h, "Group");
-    assert_eq!(h.state().doc.vectors[0].layer, 2, "the active one, as they had none in common");
+    assert_eq!(h.state().work.doc.vectors[0].layer, 2, "the active one, as they had none in common");
     click(&mut h, "Make Piece");
     assert_eq!((layer(&h, outline), layer(&h, hole)), (first, second), "made from a group");
 }
@@ -38,17 +39,18 @@ fn a_piece_leaves_every_shape_on_its_own_layer() {
 #[test]
 fn sheets_keep_their_own_shapes_and_toolpaths() {
     let mut h = job_with_square([5.0, 5.0]);
-    let first = h.state().doc.vectors[0].id;
-    assert_eq!(h.state().doc.sheets().count(), 1);
+    let first = h.state().work.doc.vectors[0].id;
+    assert_eq!(h.state().work.doc.sheets().count(), 1);
     h.state_mut().add_sheet();
-    assert_eq!((h.state().doc.sheets().count(), h.state().doc.active_sheet), (2, 1));
-    let doc = &h.state().doc;
+    assert_eq!((h.state().work.doc.sheets().count(), h.state().work.doc.active_sheet), (2, 1));
+    let doc = &h.state().work.doc;
     assert!(!doc.sight().shows(&doc.vectors[0]), "the first sheet's square is not on the second");
-    let second = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([3.0, 3.0], 1.0, 1.0, 0.0))], Prim::Free);
-    let on = |h: &Harness<'static, App>, id: u64| h.state().doc.vectors.iter().find(|v| v.id == id).map(|v| v.sheet);
+    let second =
+        h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([3.0, 3.0], 1.0, 1.0, 0.0))], Prim::Free);
+    let on = |h: &Harness<'static, App>, id: u64| h.state().work.doc.vectors.iter().find(|v| v.id == id).map(|v| v.sheet);
     assert_eq!(on(&h, second), Some(1));
     // A toolpath made now belongs to this sheet.
-    h.state_mut().doc.toolpaths.push(crate::project::Toolpath {
+    h.state_mut().work.doc.toolpaths.push(crate::project::Toolpath {
         group: None,
         op: crate::cam::toolpath::blank_op(
             crate::cam::toolpath::OpKind::Profile,
@@ -65,19 +67,19 @@ fn sheets_keep_their_own_shapes_and_toolpaths() {
         face: 0,
         sheet: 1,
     });
-    assert!(h.state().doc.side().has_toolpath(&h.state().doc.toolpaths[0]));
+    assert!(h.state().work.doc.side().has_toolpath(&h.state().work.doc.toolpaths[0]));
     h.state_mut().show_sheet(0);
-    assert!(!h.state().doc.side().has_toolpath(&h.state().doc.toolpaths[0]));
+    assert!(!h.state().work.doc.side().has_toolpath(&h.state().work.doc.toolpaths[0]));
     // Send the square to sheet 2, then delete sheet 2: both shapes and the toolpath go.
     h.state_mut().selected = vec![first];
     h.state_mut().move_selected_to_sheet(1);
     assert_eq!(on(&h, first), Some(1));
     h.state_mut().show_sheet(1);
     h.state_mut().delete_sheet();
-    assert_eq!(h.state().doc.sheets().count(), 1);
-    assert!(h.state().doc.vectors.is_empty() && h.state().doc.toolpaths.is_empty());
+    assert_eq!(h.state().work.doc.sheets().count(), 1);
+    assert!(h.state().work.doc.vectors.is_empty() && h.state().work.doc.toolpaths.is_empty());
     h.state_mut().do_undo();
-    assert_eq!((h.state().doc.sheets().count(), h.state().doc.vectors.len()), (2, 2));
+    assert_eq!((h.state().work.doc.sheets().count(), h.state().work.doc.vectors.len()), (2, 2));
 }
 
 /// The person's request: each sheet has its own material and origin, all sheets show side by side
@@ -85,31 +87,31 @@ fn sheets_keep_their_own_shapes_and_toolpaths() {
 #[test]
 fn each_sheet_has_its_own_material_and_they_lie_side_by_side() {
     let mut h = job_with_square([5.0, 5.0]);
-    let (w0, t0) = (h.state().doc.job.width, h.state().doc.job.thickness);
+    let (w0, t0) = (h.state().work.doc.job.width, h.state().work.doc.job.thickness);
     h.state_mut().add_sheet();
     // A new sheet starts as the one it was added from, then gets its own board and zero.
-    assert_eq!(h.state().doc.job.width, w0);
-    h.state_mut().doc.job.width = w0 / 2.0;
-    h.state_mut().doc.job.thickness = t0 / 4.0;
-    h.state_mut().doc.job.datum = crate::project::Datum::Centre;
+    assert_eq!(h.state().work.doc.job.width, w0);
+    h.state_mut().work.doc.job.width = w0 / 2.0;
+    h.state_mut().work.doc.job.thickness = t0 / 4.0;
+    h.state_mut().work.doc.job.datum = crate::project::Datum::Centre;
     h.state_mut().show_sheet(0);
-    assert_eq!((h.state().doc.job.width, h.state().doc.job.thickness), (w0, t0), "the first sheet's own board");
-    assert_ne!(h.state().doc.job.datum, crate::project::Datum::Centre);
-    assert_eq!(h.state().doc.sheets().job(1).width, w0 / 2.0);
-    assert!(!h.state().doc.sheets().same_material(1));
+    assert_eq!((h.state().work.doc.job.width, h.state().work.doc.job.thickness), (w0, t0), "the first sheet's own board");
+    assert_ne!(h.state().work.doc.job.datum, crate::project::Datum::Centre);
+    assert_eq!(h.state().work.doc.sheets().job(1).width, w0 / 2.0);
+    assert!(!h.state().work.doc.sheets().same_material(1));
     // Saved and read back, each sheet keeps its own.
-    let text = serde_json::to_string(&h.state().doc).unwrap();
+    let text = serde_json::to_string(&h.state().work.doc).unwrap();
     let back: crate::project::Doc = serde_json::from_str(&text).unwrap();
     assert_eq!((back.job.width, back.sheets().job(1).width, back.sheets().job(1).thickness), (w0, w0 / 2.0, t0 / 4.0));
     // Changing the units changes every sheet's.
     let other =
-        if h.state().doc.job.units == crate::project::Units::Mm { crate::project::Units::Inches } else { crate::project::Units::Mm };
-    h.state_mut().doc.set_units(other);
-    let k = h.state().doc.job.width / w0;
-    assert!((h.state().doc.sheets().job(1).width - w0 / 2.0 * k).abs() < 1e-9);
+        if h.state().work.doc.job.units == crate::project::Units::Mm { crate::project::Units::Inches } else { crate::project::Units::Mm };
+    h.state_mut().work.doc.set_units(other);
+    let k = h.state().work.doc.job.width / w0;
+    assert!((h.state().work.doc.sheets().job(1).width - w0 / 2.0 * k).abs() < 1e-9);
     let other =
-        if h.state().doc.job.units == crate::project::Units::Mm { crate::project::Units::Inches } else { crate::project::Units::Mm };
-    h.state_mut().doc.set_units(other);
+        if h.state().work.doc.job.units == crate::project::Units::Mm { crate::project::Units::Inches } else { crate::project::Units::Mm };
+    h.state_mut().work.doc.set_units(other);
     // The view takes in both sheets, the second to the right of the first.
     let view = h.state().view2d.rect;
     h.state_mut().fit_view(view);
@@ -122,14 +124,14 @@ fn each_sheet_has_its_own_material_and_they_lie_side_by_side() {
     let at = b.center();
     let was = b;
     click_at(&mut h, at);
-    assert_eq!(h.state().doc.active_sheet, 1);
-    assert_eq!(h.state().doc.job.width, w0 / 2.0);
+    assert_eq!(h.state().work.doc.active_sheet, 1);
+    assert_eq!(h.state().work.doc.job.width, w0 / 2.0);
     let now = h.state().sheet_rect(1);
     assert!((now.left() - was.left()).abs() < 0.5 && (now.top() - was.top()).abs() < 0.5, "it stays put: {was:?} {now:?}");
     assert!(h.state().sheet_at(h.state().sheet_rect(0).center()) == Some(0));
     // Deleting it brings back the first sheet's board.
     h.state_mut().delete_sheet();
-    assert_eq!(h.state().doc.job.width, w0);
+    assert_eq!(h.state().work.doc.job.width, w0);
 }
 
 /// The person's request, continued: the sheets have tabs along the bottom of the view; a tab
@@ -137,7 +139,7 @@ fn each_sheet_has_its_own_material_and_they_lie_side_by_side() {
 #[test]
 fn sheet_tabs_rename_and_duplicate() {
     let mut h = job_with_square([5.0, 5.0]);
-    let square = h.state().doc.vectors[0].id;
+    let square = h.state().work.doc.vectors[0].id;
     let mut op = crate::cam::toolpath::blank_op(
         crate::cam::toolpath::OpKind::Profile,
         "Outline".into(),
@@ -146,7 +148,7 @@ fn sheet_tabs_rename_and_duplicate() {
         Vec::new(),
     );
     op.source = vec![square];
-    h.state_mut().doc.toolpaths.push(crate::project::Toolpath {
+    h.state_mut().work.doc.toolpaths.push(crate::project::Toolpath {
         group: Some("Cuts".into()),
         op,
         visible: true,
@@ -157,22 +159,22 @@ fn sheet_tabs_rename_and_duplicate() {
         face: 0,
         sheet: 0,
     });
-    h.state_mut().doc.job.thickness = 12.0;
+    h.state_mut().work.doc.job.thickness = 12.0;
     h.run();
     // One sheet: its tab, and + to add one.
     h.get_by_label("Sheet 1");
     click(&mut h, "Add a sheet of the job's size");
-    assert_eq!(h.state().doc.active_sheet, 1);
+    assert_eq!(h.state().work.doc.active_sheet, 1);
     click(&mut h, "Sheet 1");
-    assert_eq!(h.state().doc.active_sheet, 0);
+    assert_eq!(h.state().work.doc.active_sheet, 0);
     h.state_mut().rename_sheet(0, "Oak");
     h.run();
     h.get_by_label("Oak");
-    assert_eq!(h.state().doc.sheets().name(1), "Sheet 2");
+    assert_eq!(h.state().work.doc.sheets().name(1), "Sheet 2");
     // Duplicated: a third sheet with the same board, a copy of the square and of its toolpath,
     // which works on the copy.
     h.state_mut().duplicate_sheet(0);
-    let doc = &h.state().doc;
+    let doc = &h.state().work.doc;
     assert_eq!((doc.sheets().count(), doc.active_sheet), (3, 2));
     assert_eq!(doc.sheets().name(2), "Oak (copy)");
     assert_eq!(doc.job.thickness, 12.0);
@@ -185,7 +187,7 @@ fn sheet_tabs_rename_and_duplicate() {
     // Deleting the middle sheet keeps the names of the others with their sheets.
     h.state_mut().show_sheet(1);
     h.state_mut().delete_sheet();
-    assert_eq!((h.state().doc.sheets().name(0), h.state().doc.sheets().name(1)), ("Oak".to_string(), "Oak (copy)".to_string()));
+    assert_eq!((h.state().work.doc.sheets().name(0), h.state().work.doc.sheets().name(1)), ("Oak".to_string(), "Oak (copy)".to_string()));
 }
 
 /// A toolpath moves to another sheet from its right-click menu, out of its group, and shows there.
@@ -193,14 +195,14 @@ fn sheet_tabs_rename_and_duplicate() {
 fn a_toolpath_moves_to_another_sheet() {
     let mut h = square_with_profile();
     h.state_mut().add_sheet();
-    let other = h.state().doc.sheets().count() - 1;
-    h.state_mut().doc.active_sheet = 0;
-    h.state_mut().doc.toolpaths[0].group = Some("Parts".into());
+    let other = h.state().work.doc.sheets().count() - 1;
+    h.state_mut().work.doc.active_sheet = 0;
+    h.state_mut().work.doc.toolpaths[0].group = Some("Parts".into());
     h.state_mut().move_toolpath_to_sheet(0, other);
-    let t = &h.state().doc.toolpaths[0];
+    let t = &h.state().work.doc.toolpaths[0];
     assert_eq!((t.sheet as usize, t.group.clone()), (other, None));
     assert!(h.state().status.contains("moved to"), "{}", h.state().status);
     // Undo brings it back.
     h.state_mut().do_undo();
-    assert_eq!(h.state().doc.toolpaths[0].sheet, 0);
+    assert_eq!(h.state().work.doc.toolpaths[0].sheet, 0);
 }

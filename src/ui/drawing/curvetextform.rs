@@ -17,7 +17,7 @@ use egui::{Color32, Painter, Pos2, Stroke, TextEdit, Ui};
 impl App {
     /// The text on a curve with this id.
     fn curve_text(&self, id: u64) -> Option<&CurveText> {
-        self.doc.vectors.iter().find(|v| v.id == id)?.on_curve.as_deref()
+        self.work.doc.vectors.iter().find(|v| v.id == id)?.on_curve.as_deref()
     }
 
     /// The only shape chosen, when it's a text on a curve.
@@ -32,7 +32,7 @@ impl App {
         if self.chosen_curve_text().is_some() {
             return;
         }
-        let chosen: Vec<_> = self.selected.iter().filter_map(|id| self.doc.vectors.iter().find(|v| v.id == *id)).collect();
+        let chosen: Vec<_> = self.selected.iter().filter_map(|id| self.work.doc.vectors.iter().find(|v| v.id == *id)).collect();
         let text = chosen.iter().find_map(|v| match (v.drawn_as(), &v.on_curve) {
             (Some((Prim::Text { at, text, height, style }, _)), _) => Some((v.id, at, text, height, style)),
             (_, Some(t)) => Some((v.id, t.home, t.text.clone(), t.height, t.style.clone())),
@@ -68,14 +68,14 @@ impl App {
     /// Draws text `id` again as `on` says.
     fn put_on_curve(&mut self, id: u64, on: CurveText) {
         let paths = on.paths();
-        if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == id) {
+        if let Some(v) = self.work.doc.vectors.iter_mut().find(|v| v.id == id) {
             // While its words are being typed again, nothing typed yet leaves it as it was.
             if !paths.is_empty() {
                 v.paths = paths;
             }
             v.prim = Prim::Free;
             v.on_curve = Some(Box::new(on));
-            self.dirty = true;
+            self.work.dirty = true;
         }
     }
 
@@ -84,12 +84,12 @@ impl App {
         let Some(on) = self.curve_text(id).cloned() else { return };
         self.checkpoint();
         let prim = Prim::Text { at: on.home, height: on.height, text: on.text, style: on.style };
-        if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == id) {
+        if let Some(v) = self.work.doc.vectors.iter_mut().find(|v| v.id == id) {
             v.paths = prim.paths();
             v.prim = prim;
             v.on_curve = None;
         }
-        self.dirty = true;
+        self.work.dirty = true;
         self.status = tr("The text is off its curve, where it was before.").into();
     }
 
@@ -204,18 +204,19 @@ impl App {
             return;
         }
         let late: Vec<(u64, CurveText)> = self
+            .work
             .doc
             .vectors
             .iter()
             .filter_map(|v| {
                 let on = v.on_curve.as_deref().filter(|on| crate::fonts::has_font(&on.style.font) || !keeps_a_missing_font(v))?;
-                let now = self.doc.vectors.iter().find(|c| c.id == on.curve)?.paths.first()?;
+                let now = self.work.doc.vectors.iter().find(|c| c.id == on.curve)?.paths.first()?;
                 let same = now.closed == on.route.closed && now.pts == on.route.pts;
                 (!same && now.pts.len() > 1 && geom::sane(&now.pts)).then(|| (v.id, CurveText { route: now.clone(), ..on.clone() }))
             })
             .collect();
         for (id, on) in late {
-            let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == id) else { continue };
+            let Some(v) = self.work.doc.vectors.iter_mut().find(|v| v.id == id) else { continue };
             let as_set = v.on_curve.as_deref().is_some_and(|old| alike(&old.paths(), &v.paths));
             // Moved along with its curve, it's already where it would be set.
             if as_set || alike(&on.paths(), &v.paths) {

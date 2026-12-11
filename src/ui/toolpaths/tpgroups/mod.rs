@@ -23,44 +23,44 @@ impl App {
     /// Moves toolpath `src` where it was dropped. The list stays the cutting order, a group's
     /// toolpaths together.
     pub(crate) fn drop_toolpath(&mut self, src: usize, drop: TpDrop) {
-        if src >= self.doc.toolpaths.len() {
+        if src >= self.work.doc.toolpaths.len() {
             return;
         }
         match drop {
             TpDrop::Group(name) => {
-                if self.doc.toolpaths[src].group.as_deref() != Some(name.as_str()) {
+                if self.work.doc.toolpaths[src].group.as_deref() != Some(name.as_str()) {
                     self.put_in_group(src, Some(name));
                 }
             }
             TpDrop::Row { target, after } => {
-                if target == src || target >= self.doc.toolpaths.len() {
+                if target == src || target >= self.work.doc.toolpaths.len() {
                     return;
                 }
-                let group = self.doc.toolpaths[target].group.clone();
+                let group = self.work.doc.toolpaths[target].group.clone();
                 // Among a group's toolpaths only one with the group's tool can go.
                 if let Some(g) = &group {
-                    if !self.doc.toolpath_groups().fits(src, g) {
+                    if !self.work.doc.toolpath_groups().fits(src, g) {
                         self.refuse_group(src, g);
                         return;
                     }
                 }
                 self.checkpoint();
-                let mut t = self.doc.toolpaths.remove(src);
+                let mut t = self.work.doc.toolpaths.remove(src);
                 let target = if src < target { target - 1 } else { target };
-                let at = (target + usize::from(after)).min(self.doc.toolpaths.len());
+                let at = (target + usize::from(after)).min(self.work.doc.toolpaths.len());
                 t.group = group;
                 let name = t.op.name.clone();
-                self.doc.toolpaths.insert(at, t);
+                self.work.doc.toolpaths.insert(at, t);
                 self.selected_tp = Some(at);
                 self.tidy_toolpath_groups();
                 self.status = tf!("{} moved.", name);
             }
             TpDrop::End => {
                 self.checkpoint();
-                let mut t = self.doc.toolpaths.remove(src);
+                let mut t = self.work.doc.toolpaths.remove(src);
                 t.group = None;
-                self.doc.toolpaths.push(t);
-                self.selected_tp = Some(self.doc.toolpaths.len() - 1);
+                self.work.doc.toolpaths.push(t);
+                self.selected_tp = Some(self.work.doc.toolpaths.len() - 1);
                 self.tidy_toolpath_groups();
             }
         }
@@ -69,19 +69,19 @@ impl App {
 
     /// Brings each group's toolpaths together, where its first one is, keeping their order.
     pub(super) fn tidy_toolpath_groups(&mut self) {
-        let selected = self.selected_tp.map(|i| self.doc.toolpaths[i].op.name.clone());
-        self.doc.toolpath_groups_mut().tidy();
+        let selected = self.selected_tp.map(|i| self.work.doc.toolpaths[i].op.name.clone());
+        self.work.doc.toolpath_groups_mut().tidy();
         if let Some(name) = selected {
-            self.selected_tp = self.doc.toolpaths.iter().position(|t| t.op.name == name).or(self.selected_tp);
+            self.selected_tp = self.work.doc.toolpaths.iter().position(|t| t.op.name == name).or(self.selected_tp);
         }
     }
 
     fn refuse_group(&mut self, i: usize, name: &str) {
-        let tool = self.doc.toolpath_groups().tool(name, Some(i)).map(|t| t.name).unwrap_or_default();
-        let own = self.doc.toolpaths.get(i).map(|t| t.op.tool.name.clone()).unwrap_or_default();
+        let tool = self.work.doc.toolpath_groups().tool(name, Some(i)).map(|t| t.name).unwrap_or_default();
+        let own = self.work.doc.toolpaths.get(i).map(|t| t.op.tool.name.clone()).unwrap_or_default();
         self.status = tf!(
             "{} uses {}, and the toolpaths of {} use {}: a group holds toolpaths with the same tool only.",
-            self.doc.toolpaths.get(i).map(|t| t.op.name.clone()).unwrap_or_default(),
+            self.work.doc.toolpaths.get(i).map(|t| t.op.name.clone()).unwrap_or_default(),
             own,
             name,
             tool
@@ -90,17 +90,17 @@ impl App {
 
     /// Puts the visible toolpaths of this side in a new group.
     pub(crate) fn group_visible_toolpaths(&mut self) {
-        let chosen: Vec<usize> = (0..self.doc.toolpaths.len())
-            .filter(|i| self.doc.toolpaths[*i].visible && self.doc.side().has_toolpath(&self.doc.toolpaths[*i]))
+        let chosen: Vec<usize> = (0..self.work.doc.toolpaths.len())
+            .filter(|i| self.work.doc.toolpaths[*i].visible && self.work.doc.side().has_toolpath(&self.work.doc.toolpaths[*i]))
             .collect();
         if chosen.is_empty() {
             self.status = tr("No visible toolpaths!").into();
             return;
         }
-        if !self.doc.toolpath_groups().visible_share_a_tool() {
+        if !self.work.doc.toolpath_groups().visible_share_a_tool() {
             let mut tools: Vec<String> = Vec::new();
             for i in &chosen {
-                let name = self.doc.toolpaths[*i].op.tool.name.clone();
+                let name = self.work.doc.toolpaths[*i].op.tool.name.clone();
                 if !tools.contains(&name) {
                     tools.push(name);
                 }
@@ -109,9 +109,9 @@ impl App {
             return;
         }
         self.checkpoint();
-        let name = self.doc.toolpath_groups().next_name();
+        let name = self.work.doc.toolpath_groups().next_name();
         for i in &chosen {
-            self.doc.toolpaths[*i].group = Some(name.clone());
+            self.work.doc.toolpaths[*i].group = Some(name.clone());
         }
         self.tidy_toolpath_groups();
         self.status = tn!(chosen.len(), "{} toolpath grouped in {}.", "{} toolpaths grouped in {}.", chosen.len(), name);
@@ -119,31 +119,31 @@ impl App {
 
     /// Puts toolpath `i` in group `name` (a new group when None), at the end of that group.
     pub(crate) fn put_in_group(&mut self, i: usize, name: Option<String>) {
-        if i >= self.doc.toolpaths.len() {
+        if i >= self.work.doc.toolpaths.len() {
             return;
         }
         if let Some(g) = &name {
-            if !self.doc.toolpath_groups().fits(i, g) {
+            if !self.work.doc.toolpath_groups().fits(i, g) {
                 self.refuse_group(i, g);
                 return;
             }
         }
         self.checkpoint();
-        self.selected_tp = Some(self.doc.toolpath_groups_mut().put_in(i, name));
+        self.selected_tp = Some(self.work.doc.toolpath_groups_mut().put_in(i, name));
     }
 
     /// Takes toolpath `i` out of its group, just after the group.
     pub(crate) fn take_out_of_group(&mut self, i: usize) {
-        if self.doc.toolpaths.get(i).is_none_or(|t| t.group.is_none()) {
+        if self.work.doc.toolpaths.get(i).is_none_or(|t| t.group.is_none()) {
             return;
         }
         self.checkpoint();
-        self.selected_tp = Some(self.doc.toolpath_groups_mut().take_out(i));
+        self.selected_tp = Some(self.work.doc.toolpath_groups_mut().take_out(i));
     }
 
     pub(crate) fn ungroup_toolpaths(&mut self, name: &str) {
         self.checkpoint();
-        self.doc.toolpath_groups_mut().take_apart(name);
+        self.work.doc.toolpath_groups_mut().take_apart(name);
     }
 
     pub(crate) fn rename_toolpath_group(&mut self, old: &str, new: &str) {
@@ -152,14 +152,14 @@ impl App {
             return;
         }
         // Renamed as another group, it joins it: only with the same tool.
-        if let (Some(a), Some(b)) = (self.doc.toolpath_groups().tool(old, None), self.doc.toolpath_groups().tool(new, None)) {
+        if let (Some(a), Some(b)) = (self.work.doc.toolpath_groups().tool(old, None), self.work.doc.toolpath_groups().tool(new, None)) {
             if !a.same_cutter(&b) {
                 self.status = tf!("{} already holds toolpaths with another tool: a group holds toolpaths with the same tool only.", new);
                 return;
             }
         }
         self.checkpoint();
-        self.doc.toolpath_groups_mut().rename(old, new);
+        self.work.doc.toolpath_groups_mut().rename(old, new);
         if let Some(f) = self.tp_list.folded.iter_mut().find(|f| *f == old) {
             *f = new.to_string();
         }
@@ -167,13 +167,13 @@ impl App {
     }
 
     pub(crate) fn delete_toolpath_group(&mut self, name: &str) {
-        let members = self.doc.toolpath_groups().toolpaths_of(name);
+        let members = self.work.doc.toolpath_groups().toolpaths_of(name);
         if members.is_empty() {
             return;
         }
         self.checkpoint();
-        self.doc.toolpath_groups_mut().remove(name);
-        self.selected_tp = (!self.doc.toolpaths.is_empty()).then(|| members[0].min(self.doc.toolpaths.len() - 1));
+        self.work.doc.toolpath_groups_mut().remove(name);
+        self.selected_tp = (!self.work.doc.toolpaths.is_empty()).then(|| members[0].min(self.work.doc.toolpaths.len() - 1));
         self.reset_preview();
         self.status = tn!(members.len(), "{} deleted with its {} toolpath.", "{} deleted with its {} toolpaths.", name, members.len());
     }

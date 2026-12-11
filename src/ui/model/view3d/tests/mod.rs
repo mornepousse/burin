@@ -71,7 +71,7 @@ fn brightness_at(baked: &Baked, x: f32, y: f32) -> f32 {
 fn carved_sample() -> App {
     let mut a = App::default();
     a.load_sample();
-    let all: Vec<usize> = (0..a.doc.toolpaths.len()).collect();
+    let all: Vec<usize> = (0..a.work.doc.toolpaths.len()).collect();
     a.preview(all);
     a.message = None;
     a.finish_preview();

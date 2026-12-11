@@ -14,7 +14,7 @@ type Gesture = (&'static str, String);
 impl App {
     /// What the mouse and the keys do in the 3D view just now.
     pub(crate) fn live_help(&self) -> Vec<Gesture> {
-        let unit = self.doc.job.unit();
+        let unit = self.work.doc.job.unit();
         let mut out: Vec<Gesture> = Vec::new();
         let mut say = |keys: &'static str, what: String| out.push((tr(keys), what));
         if self.shape_handles.held.is_some() || self.replace_below.as_ref().is_some_and(|r| r.held.is_some()) {
@@ -48,7 +48,7 @@ impl App {
             say("Right drag", tr("slides the view").into());
             say("Wheel", tr("nearer or farther").into());
             return out;
-        } else if self.selected_comp.is_some_and(|i| self.doc.components.get(i).is_some_and(|c| c.shaping.is_some())) {
+        } else if self.selected_comp.is_some_and(|i| self.work.doc.components.get(i).is_some_and(|c| c.shaping.is_some())) {
             say("Drag a handle", tr("changes the 3D shape").into());
         }
         say("Drag", tr("turns the view").into());

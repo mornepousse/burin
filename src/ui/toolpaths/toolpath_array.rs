@@ -38,8 +38,8 @@ type ArrayCuts = (usize, String, Vec<Vec<Move>>);
 impl App {
     /// The toolpaths that would be copied: those showing, on the side being worked on.
     fn array_sources(&self) -> Vec<usize> {
-        (0..self.doc.toolpaths.len())
-            .filter(|i| self.doc.toolpaths[*i].visible && self.doc.side().has_toolpath(&self.doc.toolpaths[*i]))
+        (0..self.work.doc.toolpaths.len())
+            .filter(|i| self.work.doc.toolpaths[*i].visible && self.work.doc.side().has_toolpath(&self.work.doc.toolpaths[*i]))
             .collect()
     }
 
@@ -48,7 +48,7 @@ impl App {
         let mut lo = [f64::MAX; 2];
         let mut hi = [f64::MIN; 2];
         for i in self.array_sources() {
-            for m in self.doc.toolpaths[i].moves.iter().filter(|m| !m.rapid) {
+            for m in self.work.doc.toolpaths[i].moves.iter().filter(|m| !m.rapid) {
                 lo = [lo[0].min(m.p[0]), lo[1].min(m.p[1])];
                 hi = [hi[0].max(m.p[0]), hi[1].max(m.p[1])];
             }
@@ -58,7 +58,7 @@ impl App {
 
     pub(crate) fn open_array_form(&mut self) {
         // A gap of a tenth of the part (10 mm at least, or half an inch) between copies to begin with.
-        let least = if self.doc.job.units == Units::Mm { 10.0 } else { 0.5 };
+        let least = if self.work.doc.job.units == Units::Mm { 10.0 } else { 0.5 };
         let (x, y) = self.array_box().map_or((least * 10.0, least * 10.0), |(lo, hi)| {
             let (w, h) = (hi[0] - lo[0], hi[1] - lo[1]);
             (w + (w / 10.0).max(least), h + (h / 10.0).max(least))
@@ -71,7 +71,7 @@ impl App {
             x: round(x),
             y: round(y),
             fewer_tool_changes: true,
-            name: self.doc.toolpaths.next_array_name(),
+            name: self.work.doc.toolpaths.next_array_name(),
             problem: None,
         });
     }
@@ -101,12 +101,12 @@ impl App {
         if sources.is_empty() {
             return Err(tr("No visible toolpaths!").into());
         }
-        if let Some(fault) = self.doc.machine.height_faults().first() {
+        if let Some(fault) = self.work.doc.machine.height_faults().first() {
             return Err(fault.text().into());
         }
         let empty: Vec<&str> = sources
             .iter()
-            .map(|i| &self.doc.toolpaths[*i])
+            .map(|i| &self.work.doc.toolpaths[*i])
             .filter(|t| toolpath::cuts_of(&t.moves, 0).is_empty())
             .map(|t| t.op.name.as_str())
             .collect();
@@ -123,18 +123,18 @@ impl App {
         let (dx, dy) = (form.x, form.y);
         let (w, h) = self.array_box().map_or((0.0, 0.0), |(lo, hi)| (hi[0] - lo[0], hi[1] - lo[1]));
         let overlap = if form.gap { dx < 0.0 || dy < 0.0 } else { (form.columns > 1 && dx.abs() < w) || (form.rows > 1 && dy.abs() < h) };
-        let name = if form.name.trim().is_empty() { self.doc.toolpaths.next_array_name() } else { form.name.trim().to_string() };
-        let machine = self.doc.machine_on_job();
+        let name = if form.name.trim().is_empty() { self.work.doc.toolpaths.next_array_name() } else { form.name.trim().to_string() };
+        let machine = self.work.doc.machine_on_job();
         let made = self.array_cuts(form, &sources, &offsets, &name);
         self.checkpoint();
-        let first_new = self.doc.toolpaths.len();
+        let first_new = self.work.doc.toolpaths.len();
         for (from, title, lists) in made {
             self.add_array_toolpath(from, title, &lists, machine);
         }
         for i in &sources {
-            self.doc.toolpaths[*i].visible = false;
+            self.work.doc.toolpaths[*i].visible = false;
         }
-        let made = self.doc.toolpaths.len() - first_new;
+        let made = self.work.doc.toolpaths.len() - first_new;
         self.selected_tp = Some(first_new);
         self.reset_preview();
         let toolpaths = tn!(made, "{made} new toolpath", "{made} new toolpaths");
@@ -158,7 +158,7 @@ impl App {
         let label = |src: &str| if sources.len() == 1 { name.to_string() } else { format!("{name} - {src}") };
         if form.fewer_tool_changes || sources.len() == 1 {
             for &i in sources {
-                let t = &self.doc.toolpaths[i];
+                let t = &self.work.doc.toolpaths[i];
                 made.push((i, label(&t.op.name), offsets.iter().map(|at| moved(&t.moves, *at)).collect()));
             }
         } else {
@@ -167,13 +167,14 @@ impl App {
                 let mut group: Vec<usize> = Vec::new();
                 let flush = |group: &mut Vec<usize>, made: &mut Vec<ArrayCuts>| {
                     if let Some(&first) = group.first() {
-                        let lists = group.iter().map(|i| moved(&self.doc.toolpaths[*i].moves, *at)).collect();
-                        made.push((first, format!("{} {}", label(&self.doc.toolpaths[first].op.name), k + 1), lists));
+                        let lists = group.iter().map(|i| moved(&self.work.doc.toolpaths[*i].moves, *at)).collect();
+                        made.push((first, format!("{} {}", label(&self.work.doc.toolpaths[first].op.name), k + 1), lists));
                     }
                     group.clear();
                 };
                 for &i in sources {
-                    let same = group.last().is_some_and(|g| self.doc.toolpaths[*g].op.tool.same_cutter(&self.doc.toolpaths[i].op.tool));
+                    let same =
+                        group.last().is_some_and(|g| self.work.doc.toolpaths[*g].op.tool.same_cutter(&self.work.doc.toolpaths[i].op.tool));
                     if !same {
                         flush(&mut group, &mut made);
                     }
@@ -187,7 +188,7 @@ impl App {
 
     /// One new toolpath of copies: its cuts joined in the order given.
     fn add_array_toolpath(&mut self, from: usize, title: String, lists: &[Vec<Move>], machine: toolpath::Machine) {
-        let src = self.doc.toolpaths[from].clone();
+        let src = self.work.doc.toolpaths[from].clone();
         let slices: Vec<&[Move]> = lists.iter().map(|l| l.as_slice()).collect();
         // In the order given, each copy's cuts kept together.
         let moves = Arc::new(toolpath::merged_moves(
@@ -201,8 +202,8 @@ impl App {
         op.name = title;
         op.merged = true;
         op.selector = None;
-        let color = self.doc.toolpaths.next_colour();
-        self.doc.toolpaths.push(Toolpath {
+        let color = self.work.doc.toolpaths.next_colour();
+        self.work.doc.toolpaths.push(Toolpath {
             group: src.group.clone(),
             op,
             visible: true,
@@ -246,7 +247,7 @@ impl App {
         let mut open = true;
         let mut make = false;
         let mut close = false;
-        let unit = self.doc.job.unit();
+        let unit = self.work.doc.job.unit();
         let sources = self.array_sources();
         dialog::tool_window_at(tr("Copy Toolpaths in a Grid"), "toolpath-array", &mut open, Align2::RIGHT_TOP, self.beside_card(ctx))
             .default_width(340.0)
@@ -257,7 +258,7 @@ impl App {
                     ui.label(RichText::new(tr("No visible toolpaths!")).color(theme::WARNING));
                 } else {
                     for i in &sources {
-                        let t = &self.doc.toolpaths[*i];
+                        let t = &self.work.doc.toolpaths[*i];
                         ui.label(format!("• {}  ({})", t.op.name, t.op.tool.name));
                     }
                 }

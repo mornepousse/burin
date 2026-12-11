@@ -25,10 +25,10 @@ impl App {
     /// Lays the plates out and fills their texts, or says why it can't.
     pub(crate) fn make_plates(&mut self, f: &PlatesForm) -> Result<(), String> {
         let template: Vec<Vector> = self.chosen_vectors().cloned().collect();
-        let Some(plates) = f.plates.prepare(&self.doc, &template)? else { return Ok(()) };
+        let Some(plates) = f.plates.prepare(&self.work.doc, &template)? else { return Ok(()) };
         self.checkpoint();
         let count = plates.count;
-        self.selected = plates.add_to(&mut self.doc);
+        self.selected = plates.add_to(&mut self.work.doc);
         self.status = tn!(count, "{} plate made.", "{} plates made.", count);
         self.note_changed_shapes();
         Ok(())

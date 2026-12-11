@@ -78,7 +78,7 @@ impl App {
     /// The point being dragged goes exactly where was typed.
     fn typed_point_move(&mut self, id: u64, path: usize, index: usize, start: P, values: &[f64]) {
         // One value: that far from where it was, towards the mouse; two: by that much each way.
-        let now = self.doc.vectors.iter().find(|v| v.id == id).map_or(start, |v| v.paths[path].pts[index]);
+        let now = self.work.doc.vectors.iter().find(|v| v.id == id).map_or(start, |v| v.paths[path].pts[index]);
         let wanted = match values {
             [x, y] => [start[0] + x, start[1] + y],
             [d] => {
@@ -92,7 +92,7 @@ impl App {
             }
             _ => now,
         };
-        if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == id) {
+        if let Some(v) = self.work.doc.vectors.iter_mut().find(|v| v.id == id) {
             v.paths[path].pts[index] = wanted;
             v.prim = Prim::Free;
         }

@@ -11,16 +11,16 @@ impl App {
     /// A group's line in the toolpath list: fold arrow, show/hide all, its name (renamed in place)
     /// and how many it holds, with its menu on a right click. Says whether its toolpaths show.
     pub(in crate::ui::toolpaths) fn group_header(&mut self, ui: &mut Ui, name: &str) -> bool {
-        let members = self.doc.toolpath_groups().toolpaths_of(name);
+        let members = self.work.doc.toolpath_groups().toolpaths_of(name);
         let folded = self.tp_list.folded.iter().any(|f| f == name);
         let mut open = !folded;
         let row = ui
             .horizontal(|ui| {
                 ui.add_space(4.0);
-                let mut all = members.iter().all(|i| self.doc.toolpaths[*i].visible);
+                let mut all = members.iter().all(|i| self.work.doc.toolpaths[*i].visible);
                 if ui.checkbox(&mut all, "").on_hover_text(tr("Show or hide the group's toolpaths")).changed() {
                     for i in &members {
-                        self.doc.toolpaths[*i].visible = all;
+                        self.work.doc.toolpaths[*i].visible = all;
                     }
                 }
                 let arrow = fold_arrow(ui, open);
@@ -79,13 +79,13 @@ impl App {
         } else if resp.clicked() {
             toggle = true;
         }
-        let tools = self.doc.toolpath_groups().toolpaths_of(name);
-        let mixed = tools.windows(2).any(|w| !self.doc.toolpaths[w[0]].op.tool.same_cutter(&self.doc.toolpaths[w[1]].op.tool));
+        let tools = self.work.doc.toolpath_groups().toolpaths_of(name);
+        let mixed = tools.windows(2).any(|w| !self.work.doc.toolpaths[w[0]].op.tool.same_cutter(&self.work.doc.toolpaths[w[1]].op.tool));
         if mixed {
             ui.label(RichText::new(tr("several tools")).size(11.5).color(theme::WARNING))
                 .on_hover_text(tr("A group should hold toolpaths with the same tool only: take out those with another tool."));
         }
-        if self.doc.toolpath_groups().is_optimized(name) {
+        if self.work.doc.toolpath_groups().is_optimized(name) {
             ui.label(RichText::new(tr("optimised")).size(11.5).color(theme::ACCENT)).on_hover_text(tr("In the machine file this group is cut tool by tool, and with each tool part by part: a part's cuts in the list's order, then the nearest part."));
         }
         resp.context_menu(|ui| self.group_menu(ui, name));
@@ -95,7 +95,7 @@ impl App {
     /// The group's right-click menu.
     fn group_menu(&mut self, ui: &mut Ui, name: &str) {
         ui.set_min_width(260.0);
-        let mut on = self.doc.toolpath_groups().is_optimized(name);
+        let mut on = self.work.doc.toolpath_groups().is_optimized(name);
         if ui.checkbox(&mut on, tr("Optimise the order")).on_hover_text(tr("In the machine file this group is cut tool by tool, and with each tool part by part: a part's cuts in the list's order, then the nearest part.")).changed() {
             self.set_group_optimized(name, on);
         }
@@ -117,14 +117,14 @@ impl App {
     /// The right-click menu of a toolpath in the list: groups to put it in, or take it out.
     pub(in crate::ui::toolpaths) fn toolpath_group_menu(&mut self, ui: &mut Ui, i: usize) {
         ui.set_min_width(220.0);
-        let current = self.doc.toolpaths.get(i).and_then(|t| t.group.clone());
+        let current = self.work.doc.toolpaths.get(i).and_then(|t| t.group.clone());
         if crate::ui::worded_button(ui, true, Icon::TpGroup, tr("Put in a new group")).clicked() {
             self.put_in_group(i, None);
             ui.close();
         }
-        for g in self.doc.toolpath_groups().names().into_iter().filter(|g| Some(g) != current.as_ref()) {
+        for g in self.work.doc.toolpath_groups().names().into_iter().filter(|g| Some(g) != current.as_ref()) {
             // Only the groups with this toolpath's tool can take it.
-            let fits = self.doc.toolpath_groups().fits(i, &g);
+            let fits = self.work.doc.toolpath_groups().fits(i, &g);
             let resp = crate::ui::worded_button(ui, fits, Icon::TpGroup, &tf!("Move to {}", g));
             if !fits {
                 resp.on_hover_text(tr("Its toolpaths use another tool."));
@@ -138,7 +138,7 @@ impl App {
             ui.close();
         }
         // To the other face of a two-sided job.
-        if self.doc.job.two_sided {
+        if self.work.doc.job.two_sided {
             ui.separator();
             if crate::ui::worded_button(ui, true, Icon::SideBottom, tr("Move to the other face")).clicked() {
                 self.move_toolpath_to_other_face(i);
@@ -146,11 +146,11 @@ impl App {
             }
         }
         // To another sheet, with its moves.
-        let here = self.doc.toolpaths.get(i).map_or(0, |t| t.sheet as usize);
-        if self.doc.sheets().count() > 1 {
+        let here = self.work.doc.toolpaths.get(i).map_or(0, |t| t.sheet as usize);
+        if self.work.doc.sheets().count() > 1 {
             ui.separator();
-            for k in (0..self.doc.sheets().count()).filter(|k| *k != here) {
-                if crate::ui::worded_button(ui, true, Icon::TileSide, &tf!("Move to sheet {}", self.doc.sheets().name(k))).clicked() {
+            for k in (0..self.work.doc.sheets().count()).filter(|k| *k != here) {
+                if crate::ui::worded_button(ui, true, Icon::TileSide, &tf!("Move to sheet {}", self.work.doc.sheets().name(k))).clicked() {
                     self.move_toolpath_to_sheet(i, k);
                     ui.close();
                 }

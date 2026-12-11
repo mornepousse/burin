@@ -63,7 +63,7 @@ impl App {
             let r = ui.available_rect_before_wrap();
             ui.painter().line_segment([r.left_top(), r.right_top() - vec2(0.0, 0.0)], Stroke::new(1.0, LINE()));
             ui.add_space(4.0);
-            if self.doc.sheets().count() < 2 && !self.doc.toolpaths.iter().any(|t| self.doc.side().has_toolpath(t)) {
+            if self.work.doc.sheets().count() < 2 && !self.work.doc.toolpaths.iter().any(|t| self.work.doc.side().has_toolpath(t)) {
                 let rest = ui.available_rect_before_wrap();
                 ui.painter().text(
                     rest.center(),
@@ -92,18 +92,18 @@ impl App {
     fn toolpath_list_head(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
             let side = |d: &Doc, t: &Toolpath| d.side().has_toolpath(t);
-            let all = self.doc.toolpaths.iter().any(|t| side(&self.doc, t))
-                && self.doc.toolpaths.iter().filter(|t| side(&self.doc, t)).all(|t| t.visible);
+            let all = self.work.doc.toolpaths.iter().any(|t| side(&self.work.doc, t))
+                && self.work.doc.toolpaths.iter().filter(|t| side(&self.work.doc, t)).all(|t| t.visible);
             let mut toggle = all;
             if ui.checkbox(&mut toggle, "").on_hover_text(crate::i18n::tr("Show or hide all toolpaths")).changed() {
-                let doc = &mut self.doc;
+                let doc = &mut self.work.doc;
                 let (two, face) = (doc.job.two_sided, doc.active_face);
                 for t in doc.toolpaths.iter_mut().filter(|t| !two || t.face == face) {
                     t.visible = toggle;
                 }
             }
             // A two-sided job lists one side's toolpaths, and says which.
-            let title = match (self.doc.job.two_sided, self.doc.active_face) {
+            let title = match (self.work.doc.job.two_sided, self.work.doc.active_face) {
                 (false, _) => crate::i18n::tr("Toolpaths").to_string(),
                 (true, 0) => crate::i18n::tr("Toolpaths (Top)").to_string(),
                 (true, _) => crate::i18n::tr("Toolpaths (Bottom)").to_string(),
@@ -115,14 +115,14 @@ impl App {
                 if icon_button(ui, Icon::Up, crate::i18n::tr("Move toolpath up"), some, false).clicked() {
                     if let Some(i) = self.selected_tp {
                         self.checkpoint();
-                        self.doc.toolpaths.swap(i, i - 1);
+                        self.work.doc.toolpaths.swap(i, i - 1);
                         self.selected_tp = Some(i - 1);
                         self.tidy_toolpath_groups();
                     }
                 }
                 // Only toolpaths with the same tool make a group.
-                let any = self.doc.toolpaths.iter().any(|t| t.visible && self.doc.side().has_toolpath(t))
-                    && self.doc.toolpath_groups().visible_share_a_tool();
+                let any = self.work.doc.toolpaths.iter().any(|t| t.visible && self.work.doc.side().has_toolpath(t))
+                    && self.work.doc.toolpath_groups().visible_share_a_tool();
                 let resp = icon_button(ui, Icon::TpGroup, crate::i18n::tr("Group the visible toolpaths"), any, false);
                 if !any {
                     resp.on_disabled_hover_text(crate::i18n::tr("The visible toolpaths must all use the same tool to make a group."));
@@ -136,15 +136,15 @@ impl App {
     /// The toolpaths under their sheets, and the room under the list where one can be dropped.
     fn toolpath_sheets(&mut self, ui: &mut Ui, clicked_edit: &mut Option<usize>) {
         // Several sheets: a line for each, named after it, the one shown open with its toolpaths.
-        let sheets = self.doc.sheets().count();
+        let sheets = self.work.doc.sheets().count();
         for k in 0..sheets {
             if sheets > 1 && !self.sheet_header(ui, k) {
                 continue;
             }
-            if sheets > 1 && k != self.doc.active_sheet as usize {
+            if sheets > 1 && k != self.work.doc.active_sheet as usize {
                 continue;
             }
-            if sheets > 1 && !self.doc.toolpaths.iter().any(|t| self.doc.side().has_toolpath(t)) {
+            if sheets > 1 && !self.work.doc.toolpaths.iter().any(|t| self.work.doc.side().has_toolpath(t)) {
                 ui.label(RichText::new(crate::i18n::tr("No Toolpaths Created Yet")).size(12.0).color(MUTED()));
             }
             self.toolpath_rows(ui, clicked_edit);
@@ -163,19 +163,20 @@ impl App {
     /// The toolpaths of the side being worked on, each group under its own line.
     fn toolpath_rows(&mut self, ui: &mut Ui, clicked_edit: &mut Option<usize>) {
         let mut shown_groups: Vec<String> = Vec::new();
-        for i in 0..self.doc.toolpaths.len() {
-            if !self.doc.side().has_toolpath(&self.doc.toolpaths[i]) {
+        for i in 0..self.work.doc.toolpaths.len() {
+            if !self.work.doc.side().has_toolpath(&self.work.doc.toolpaths[i]) {
                 continue;
             }
-            if let Some(g) = self.doc.toolpaths[i].group.clone() {
+            if let Some(g) = self.work.doc.toolpaths[i].group.clone() {
                 if shown_groups.contains(&g) {
                     continue;
                 }
                 shown_groups.push(g.clone());
                 if self.group_header(ui, &g) {
-                    let members: Vec<usize> = (i..self.doc.toolpaths.len())
+                    let members: Vec<usize> = (i..self.work.doc.toolpaths.len())
                         .filter(|k| {
-                            self.doc.toolpaths[*k].group.as_ref() == Some(&g) && self.doc.side().has_toolpath(&self.doc.toolpaths[*k])
+                            self.work.doc.toolpaths[*k].group.as_ref() == Some(&g)
+                                && self.work.doc.side().has_toolpath(&self.work.doc.toolpaths[*k])
                         })
                         .collect();
                     for k in members {
@@ -191,9 +192,9 @@ impl App {
     /// A sheet's line in the toolpath list: its name and how many toolpaths it has, open when it's
     /// the sheet shown; a click shows it. True when it's the one shown.
     fn sheet_header(&mut self, ui: &mut Ui, k: usize) -> bool {
-        let active = k == self.doc.active_sheet as usize;
-        let count = self.doc.toolpaths.iter().filter(|t| t.sheet as usize == k).count();
-        let name = self.doc.sheets().name(k);
+        let active = k == self.work.doc.active_sheet as usize;
+        let count = self.work.doc.toolpaths.iter().filter(|t| t.sheet as usize == k).count();
+        let name = self.work.doc.sheets().name(k);
         let resp = ui.horizontal(|ui| {
             let (r, _) = ui.allocate_exact_size(vec2(14.0, 20.0), Sense::hover());
             let c = r.center();
@@ -217,14 +218,14 @@ impl App {
 
     /// One toolpath's line in the list, set in by `indent`.
     fn toolpath_row(&mut self, ui: &mut Ui, i: usize, indent: f32, clicked_edit: &mut Option<usize>) {
-        if i >= self.doc.toolpaths.len() {
+        if i >= self.work.doc.toolpaths.len() {
             return;
         }
         let row = ui
             .horizontal(|ui| {
                 ui.add_space(indent);
-                ui.checkbox(&mut self.doc.toolpaths[i].visible, "");
-                let kind = self.doc.toolpaths[i].op.kind;
+                ui.checkbox(&mut self.work.doc.toolpaths[i].visible, "");
+                let kind = self.work.doc.toolpaths[i].op.kind;
                 let (r, kind_resp) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::hover());
                 icons::paint(ui.painter(), r, crate::ui::toolpaths::op_cards::op_icon(kind), true);
                 label_widget(&kind_resp, kind.title());
@@ -238,7 +239,7 @@ impl App {
 
     /// A toolpath's name in its line: clicked to select it, dragged to move it, its menu.
     fn toolpath_name(&mut self, ui: &mut Ui, i: usize, clicked_edit: &mut Option<usize>) {
-        let name = self.doc.toolpaths[i].op.name.clone();
+        let name = self.work.doc.toolpaths[i].op.name.clone();
         let selected = self.selected_tp == Some(i);
         let behind = self.stale.behind.contains(&i);
         let colour = if behind {
@@ -279,9 +280,9 @@ impl App {
     /// Its allowance, when it leaves some (or cuts past the line), in plain sight.
     fn allowance_badge(&self, ui: &mut Ui, i: usize) {
         // Its allowance, when it leaves some (or cuts past the line), in plain sight.
-        let op = &self.doc.toolpaths[i].op;
+        let op = &self.work.doc.toolpaths[i].op;
         if let Some(on) = allowance_on(op).filter(|_| op.allowance.abs() > crate::geom::NIL) {
-            let unit = self.doc.job.unit();
+            let unit = self.work.doc.job.unit();
             let badge = ui.label(RichText::new(allowance_short(op.allowance, unit)).size(11.5).color(ACCENT));
             badge.on_hover_text(tf!("Allowance: {}", allowance_says(op.allowance, on, unit)));
         }
@@ -306,9 +307,9 @@ impl App {
     /// The board as layers in the carve preview: plain, a painted top, or plies, each layer's
     /// thickness and colour. Burin's own extra.
     pub(super) fn board_layers_card(&mut self, ui: &mut Ui) {
-        let unit = self.doc.job.unit();
-        let thickness = self.doc.job.thickness;
-        let layers = &mut self.doc.job.layers;
+        let unit = self.work.doc.job.unit();
+        let thickness = self.work.doc.job.thickness;
+        let layers = &mut self.work.doc.job.layers;
         board_kind_pills(ui, layers, thickness);
         if layers.kind == LayerKind::Plain {
             return;

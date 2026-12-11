@@ -39,7 +39,7 @@ impl Smoothing {
 impl App {
     /// Works the preview out again if the shapes or the settings changed.
     pub(super) fn refresh_smoothing(&mut self) {
-        let how = (self.curve_fit.how(self.doc.job.units == Units::Mm), self.curve_fit.join);
+        let how = (self.curve_fit.how(self.work.doc.job.units == Units::Mm), self.curve_fit.join);
         let same = self.curve_fit.preview.as_ref().is_some_and(|p| {
             p.how == how
                 && p.of.len() == self.chosen_vectors().count()
@@ -53,7 +53,7 @@ impl App {
 
     /// What smoothing the chosen shapes would make, as the window's settings are now.
     fn smoothing(&self) -> Smoothing {
-        let how = self.curve_fit.how(self.doc.job.units == Units::Mm);
+        let how = self.curve_fit.how(self.work.doc.job.units == Units::Mm);
         let chosen: Vec<&Vector> = self.chosen_vectors().collect();
         let usable: Vec<&Vector> = chosen.iter().copied().filter(|v| !self.has_rules(v.id) && can_smooth(v)).collect();
         let mut out = Smoothing { left: chosen.len() - usable.len(), ..Smoothing::default() };
@@ -83,7 +83,7 @@ impl App {
 
     /// Whether a drawing rule holds on to this shape.
     pub(in crate::ui::drawing) fn has_rules(&self, id: u64) -> bool {
-        self.doc.constraints.iter().any(|c| c.items.iter().any(|e| e.vector() == id))
+        self.work.doc.constraints.iter().any(|c| c.items.iter().any(|e| e.vector() == id))
     }
 
     /// Puts the smoothed shapes in the place of the chosen ones, or beside them.
@@ -103,9 +103,9 @@ impl App {
                 .shapes
                 .into_iter()
                 .map(|(_, mut shape)| {
-                    shape.each_mut(&mut |v| v.id = self.doc.new_id());
+                    shape.each_mut(&mut |v| v.id = self.work.doc.new_id());
                     let id = shape.id;
-                    self.doc.vectors.push(shape);
+                    self.work.doc.vectors.push(shape);
                     id
                 })
                 .collect();
@@ -120,12 +120,12 @@ impl App {
     fn replace_shapes(&mut self, from: &[u64], shape: Vector) {
         let id = shape.id;
         let gone = |v: u64| from.contains(&v) && v != id;
-        if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == id) {
+        if let Some(v) = self.work.doc.vectors.iter_mut().find(|v| v.id == id) {
             *v = shape;
         }
-        self.doc.vectors.retain(|v| !gone(v.id));
+        self.work.doc.vectors.retain(|v| !gone(v.id));
         self.selected.retain(|v| !gone(*v));
-        for t in &mut self.doc.toolpaths {
+        for t in &mut self.work.doc.toolpaths {
             if t.op.source.iter().any(|v| gone(*v)) {
                 let here = t.op.source.iter().position(|v| from.contains(v)).unwrap_or(0);
                 t.op.source.retain(|v| !from.contains(v));
@@ -134,9 +134,9 @@ impl App {
         }
         // What they were drawn with no longer applies.
         for v in from {
-            self.doc.shape_formulas.remove(v);
+            self.work.doc.shape_formulas.remove(v);
         }
-        self.doc.fillets.retain(|m| !from.contains(&m.vector));
+        self.work.doc.fillets.retain(|m| !from.contains(&m.vector));
     }
 }
 

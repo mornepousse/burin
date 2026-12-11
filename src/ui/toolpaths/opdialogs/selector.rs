@@ -9,14 +9,14 @@ use egui::{RichText, Ui};
 
 impl App {
     pub(crate) fn open_selector(&mut self, op: &toolpath::Op) {
-        let metric = self.doc.job.unit() == "mm";
+        let metric = self.work.doc.job.unit() == "mm";
         let mut f = op.selector.clone().unwrap_or_else(|| VectorFilter {
             diameter: op.tool.dia,
             tolerance: if metric { 0.1 } else { 0.004 },
             ..VectorFilter::default()
         });
         if f.layers.is_empty() {
-            f.layers = (0..self.doc.layers.len()).collect();
+            f.layers = (0..self.work.doc.layers.len()).collect();
         }
         self.tp_list.selector_dialog = Some(f);
     }
@@ -28,8 +28,8 @@ impl App {
             return;
         };
         let tool_dia = op.tool.dia;
-        let unit = self.doc.job.unit();
-        let names: Vec<String> = self.doc.layers.iter().map(|l| l.name.clone()).collect();
+        let unit = self.work.doc.job.unit();
+        let names: Vec<String> = self.work.doc.layers.iter().map(|l| l.name.clone()).collect();
         let before = f.clone();
         let mut close = false;
         dialog::modal(crate::i18n::tr("Vector Selector")).show(ctx, |ui| {
@@ -64,7 +64,7 @@ impl App {
         });
         // The selection follows the filters as they change, once there is one to follow.
         if f != before && (f.open || f.closed) {
-            self.selected = self.doc.vectors.filter_ids(&f, tool_dia, self.doc.sight());
+            self.selected = self.work.doc.vectors.filter_ids(&f, tool_dia, self.work.doc.sight());
         }
         if close {
             if let RightMode::Op { op, .. } = &mut self.right {

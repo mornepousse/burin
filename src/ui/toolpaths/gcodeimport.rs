@@ -33,16 +33,16 @@ impl App {
         if !read.moves.iter().any(|m| !m.rapid) {
             return Err(tr("There are no cutting moves in this file.").into());
         }
-        let job_metric = self.doc.job.units == Units::Mm;
+        let job_metric = self.work.doc.job.units == Units::Mm;
         let k = match (read.metric.unwrap_or(job_metric), job_metric) {
             (true, false) => 1.0 / 25.4,
             (false, true) => 25.4,
             _ => 1.0,
         };
         // The file counts from the machine's zero; the job from its own corner.
-        let zero = self.doc.job.origin();
-        let z_shift = if self.doc.job.z_on_bed { -self.doc.job.thickness } else { 0.0 };
-        let machine = self.doc.machine_on_job();
+        let zero = self.work.doc.job.origin();
+        let z_shift = if self.work.doc.job.z_on_bed { -self.work.doc.job.thickness } else { 0.0 };
+        let machine = self.work.doc.machine_on_job();
         let mut moves = vec![Move { p: machine.home(), rapid: true, join: false }];
         moves.extend(read.moves.iter().map(|m| Move {
             p: [m.p[0] * k + zero[0], m.p[1] * k + zero[1], m.p[2] * k + z_shift],
@@ -50,13 +50,13 @@ impl App {
             join: m.join,
         }));
         moves.push(Move { p: machine.home(), rapid: true, join: false });
-        let tool = self.doc.tools.first().cloned().unwrap_or_else(|| toolpath::default_tools().remove(0)).in_units(job_metric);
+        let tool = self.work.doc.tools.first().cloned().unwrap_or_else(|| toolpath::default_tools().remove(0)).in_units(job_metric);
         let mut op = toolpath::blank_op(OpKind::Profile, name.to_string(), tool, toolpath::deepest_move(&moves), Vec::new());
         op.imported = true;
         let moves = Arc::new(moves);
         self.checkpoint();
-        let color = self.doc.toolpaths.next_colour();
-        self.doc.toolpaths.push(Toolpath {
+        let color = self.work.doc.toolpaths.next_colour();
+        self.work.doc.toolpaths.push(Toolpath {
             group: None,
             op,
             visible: true,
@@ -64,10 +64,10 @@ impl App {
             moves: moves.clone(),
             kept_moves: Some(moves),
             kept_steps: None,
-            face: self.doc.active_face,
-            sheet: self.doc.active_sheet,
+            face: self.work.doc.active_face,
+            sheet: self.work.doc.active_sheet,
         });
-        self.selected_tp = Some(self.doc.toolpaths.len() - 1);
+        self.selected_tp = Some(self.work.doc.toolpaths.len() - 1);
         self.screen = Screen::Work;
         self.right_open = true;
         self.right = RightMode::Preview;

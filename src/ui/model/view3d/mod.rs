@@ -52,7 +52,7 @@ impl App {
         self.paint_backdrop(&painter, rect);
         self.view_input(ui, &response, rect);
 
-        let job = self.doc.job.clone();
+        let job = self.work.doc.job.clone();
         let proj = Projection::new(self.cam, rect, job.width, job.height);
         self.remove_loose_piece(&response, &proj);
         self.update_picture(ui, &response, &proj, rect);

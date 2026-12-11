@@ -30,7 +30,7 @@ const MOST_PIECES: usize = 40;
 
 impl App {
     fn relief_form(&self, name: String, is_picture: bool, w: usize, h: usize, heights: Vec<u16>, true_ratio: Option<f64>) -> ReliefForm {
-        let j = &self.doc.job;
+        let j = &self.work.doc.job;
         let ratio = h as f64 / w as f64;
         let width = j.width.min(j.height / ratio);
         let height = match true_ratio {
@@ -74,7 +74,7 @@ impl App {
         let tris = parse_model(&name, bytes)?;
         let pieces = mesh::pieces(&tris);
         let before =
-            self.doc.components.iter().rev().find(|c| !file.is_empty() && c.file.as_ref().is_some_and(|f| f.file == file)).cloned();
+            self.work.doc.components.iter().rev().find(|c| !file.is_empty() && c.file.as_ref().is_some_and(|f| f.file == file)).cloned();
         let mut how = before.as_ref().and_then(|c| c.file.as_deref().cloned()).unwrap_or_default();
         how.piece = how.piece.filter(|k| *k < pieces.len());
         how.file = file;
@@ -97,7 +97,7 @@ impl App {
 
     /// Reads a 3D shape's file again, changed since: laid the same way, at the same place and scale.
     pub(super) fn read_model_again(&mut self, i: usize) {
-        let Some(c) = self.doc.components.get(i) else { return };
+        let Some(c) = self.work.doc.components.get(i) else { return };
         let Some((how, old)) = c.file.clone().zip(c.surface.clone()) else { return };
         let read = crate::platform::read(Path::new(&how.file)).map_err(|e| tf!("Could not read {}: {e}", how.file));
         let view = read.and_then(|bytes| {
@@ -112,7 +112,7 @@ impl App {
             }
         };
         self.checkpoint();
-        let c = &mut self.doc.components[i];
+        let c = &mut self.work.doc.components[i];
         let scale = |k: usize| view.size[k] / how.size[k].max(crate::geom::SAME);
         let tall = old.width * old.h as f64 / old.w as f64;
         let mid = [old.at[0] + old.width / 2.0, old.at[1] + tall / 2.0];
@@ -124,8 +124,8 @@ impl App {
         c.height *= scale(2);
         c.file = Some(Box::new(ModelFile { size: view.size, ..*how }));
         self.status = tf!("{} read again from its file.", c.name);
-        self.model_dirty = true;
-        self.dirty = true;
+        self.work.model_dirty = true;
+        self.work.dirty = true;
     }
 
     fn show_relief_form(&mut self, form: ReliefForm) {
@@ -171,7 +171,7 @@ impl App {
         let tall = f.width * f.h as f64 / f.w as f64;
         let centre = [f.at[0] + f.width / 2.0, f.at[1] + tall / 2.0];
         self.checkpoint();
-        self.doc.components.push(Component {
+        self.work.doc.components.push(Component {
             name: f.name.clone(),
             paths: vec![Outline::closed(rect(centre, f.width, tall, 0.0))],
             profile: Profile::Flat,
@@ -218,13 +218,13 @@ impl App {
             });
         }
         self.checkpoint();
-        self.doc.components.extend(made);
+        self.work.doc.components.extend(made);
         self.relief_added(f);
     }
 
     fn relief_added(&mut self, f: &ReliefForm) {
-        self.selected_comp = self.doc.components.len().checked_sub(1);
-        self.model_dirty = true;
+        self.selected_comp = self.work.doc.components.len().checked_sub(1);
+        self.work.model_dirty = true;
         self.carve.sim = None;
         self.view3d = true;
         self.left = LeftForm::None;

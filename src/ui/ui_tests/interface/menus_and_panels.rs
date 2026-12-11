@@ -22,18 +22,18 @@ fn view_tools_stay_clear_of_the_right_panel_in_a_narrow_window() {
 #[test]
 fn the_job_icon_opens_the_same_form_and_cancel_goes_all_the_way_back() {
     let mut h = job_with_square([5.0, 5.0]);
-    let steps = h.state().undo.len();
+    let steps = h.state().work.undo.len();
     click(&mut h, "Stock & origin...");
-    h.state_mut().doc.job.width = 30.0;
+    h.state_mut().work.doc.job.width = 30.0;
     // Asking again while it is open must not forget where it started.
     h.state_mut().open_job_setup();
     h.run();
     click(&mut h, "Cancel");
-    assert_eq!(h.state().doc.job.width, 10.0);
-    assert_eq!(h.state().undo.len(), steps, "nothing changed, nothing to undo");
+    assert_eq!(h.state().work.doc.job.width, 10.0);
+    assert_eq!(h.state().work.undo.len(), steps, "nothing changed, nothing to undo");
     click(&mut h, "Stock & origin...");
     click(&mut h, "OK");
-    assert_eq!(h.state().undo.len(), steps, "OK with no change adds no undo step");
+    assert_eq!(h.state().work.undo.len(), steps, "OK with no change adds no undo step");
 }
 
 #[test]
@@ -54,7 +54,7 @@ fn the_new_toolpath_icons_open_their_forms() {
 #[test]
 fn the_form_windows_hold_still_once_open() {
     let mut h = job_with_square([5.0, 5.0]);
-    let thick = h.state().doc.job.thickness;
+    let thick = h.state().work.doc.job.thickness;
     profile_on(&mut h, thick + 0.1);
     let place = |h: &Harness<'static, App>, label: &str| h.get_by_label(label).rect();
     click(&mut h, "Pick by kind...");
@@ -186,7 +186,7 @@ fn two_sided_buttons_fit_a_narrow_window() {
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
     h.state_mut().right_open = true;
-    h.state_mut().doc.job.two_sided = true;
+    h.state_mut().work.doc.job.two_sided = true;
     h.run();
     h.run();
     for name in ["Change flip direction", "Toggle Top / Bottom Side"] {
@@ -194,7 +194,7 @@ fn two_sided_buttons_fit_a_narrow_window() {
         assert!(r.right() <= 943.0 - 282.0, "{name} ends at {}", r.right());
     }
     click(&mut h, "Toggle Top / Bottom Side");
-    assert_eq!(h.state().doc.active_face, 1);
+    assert_eq!(h.state().work.doc.active_face, 1);
 }
 
 /// Two workspaces, as Affinity's personas: Design shows the drawing panel alone, Machining the
@@ -235,7 +235,8 @@ fn design_and_machining_workspaces_switch() {
 #[test]
 fn a_right_click_opens_a_menu_of_what_the_shape_can_do() {
     let mut h = job_with_square([5.0, 5.0]);
-    let other = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([12.0, 5.0], 2.0, 2.0, 0.0))], Prim::Free);
+    let other =
+        h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([12.0, 5.0], 2.0, 2.0, 0.0))], Prim::Free);
     h.run();
     // On the other square: it becomes the one chosen.
     let at = h.state().to_screen([13.0, 5.0]);
@@ -250,7 +251,7 @@ fn a_right_click_opens_a_menu_of_what_the_shape_can_do() {
     h.get_all_by_label("Paste").last().unwrap().click();
     h.run();
     h.run();
-    assert_eq!(h.state().doc.vectors.len(), 3, "pasted from the menu");
+    assert_eq!(h.state().work.doc.vectors.len(), 3, "pasted from the menu");
 }
 
 /// The person's requests: the rules in one menu with the sketch tools, and the rotation centre on
@@ -267,7 +268,7 @@ fn rules_menu_and_the_rotation_centre_on_the_card() {
     h.key_press(egui::Key::Escape);
     h.run();
     // The card shows the rotation centre, in the middle to begin with.
-    let id = h.state().doc.vectors[0].id;
+    let id = h.state().work.doc.vectors[0].id;
     h.state_mut().selected = vec![id];
     h.run();
     h.get_by_label("Rotation centre");
@@ -278,7 +279,8 @@ fn rules_menu_and_the_rotation_centre_on_the_card() {
     h.run();
     h.get_by_label("Rotation centre (moved)");
     // Another shape has its own centre, in its own middle; back on the first, its centre is still there.
-    let other = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([2.0, 2.0], 1.0, 1.0, 0.0))], Prim::Free);
+    let other =
+        h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([2.0, 2.0], 1.0, 1.0, 0.0))], Prim::Free);
     h.state_mut().selected = vec![other];
     h.run();
     let c = h.state().rotation_centre().unwrap();
@@ -302,7 +304,7 @@ fn rules_menu_and_the_rotation_centre_on_the_card() {
 fn a_layer_is_dragged_by_its_dots_in_the_list() {
     let (mut h, _) = job_with_shape(Prim::Rect { c: [5.0, 4.0], w: 6.0, h: 4.0, corner: 0.0 });
     for name in ["Second", "Third"] {
-        h.state_mut().doc.layers.push(crate::project::Layer::named(name));
+        h.state_mut().work.doc.layers.push(crate::project::Layer::named(name));
     }
     h.state_mut().left = LeftForm::None;
     h.state_mut().left_tab = crate::ui::app::LeftTab::Layers;
@@ -310,9 +312,9 @@ fn a_layer_is_dragged_by_its_dots_in_the_list() {
     let grip = |h: &Harness<'static, App>, n: usize| h.get_by_label(&format!("Move layer {n}")).rect().center();
     let (from, to) = (grip(&h, 1), grip(&h, 3));
     drag(&mut h, from, to + vec2(0.0, 6.0));
-    let names: Vec<&str> = h.state().doc.layers.iter().skip(1).map(|l| l.name.as_str()).collect();
+    let names: Vec<&str> = h.state().work.doc.layers.iter().skip(1).map(|l| l.name.as_str()).collect();
     assert_eq!(names[0], "Third");
-    assert_eq!(h.state().doc.vectors[0].layer, 2, "its shapes go with it");
+    assert_eq!(h.state().work.doc.vectors[0].layer, 2, "its shapes go with it");
 }
 
 #[test]

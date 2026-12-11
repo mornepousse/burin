@@ -24,7 +24,14 @@ pub(super) use output_choices::{load_one_file, save_one_file, OutputChoices};
 impl App {
     /// The toolpaths that cut any of these shapes.
     fn toolpaths_cutting(&self, shapes: &[u64]) -> Vec<usize> {
-        self.doc.toolpaths.iter().enumerate().filter(|(_, t)| t.op.source.iter().any(|id| shapes.contains(id))).map(|(i, _)| i).collect()
+        self.work
+            .doc
+            .toolpaths
+            .iter()
+            .enumerate()
+            .filter(|(_, t)| t.op.source.iter().any(|id| shapes.contains(id)))
+            .map(|(i, _)| i)
+            .collect()
     }
 
     /// Recalculates what cuts this piece and is out of date. A toolpath shared with other pieces
@@ -35,7 +42,7 @@ impl App {
         }
         self.refresh_model();
         let wanted = self.toolpaths_cutting(shapes);
-        let tasks: Vec<_> = self.doc.follow_tasks().into_iter().filter(|(i, _)| wanted.contains(i)).collect();
+        let tasks: Vec<_> = self.work.doc.follow_tasks().into_iter().filter(|(i, _)| wanted.contains(i)).collect();
         let background = self.background_recalc;
         let queued = tasks.iter().map(|(_, op)| op.name.clone()).collect();
         self.run_tasks(tasks, crate::ui::toolpaths::recalc::Finish::All { unchanged: 0, no_shapes: 0, warn: true, queued }, background);
@@ -43,14 +50,15 @@ impl App {
 
     /// These toolpaths worked out again for only this piece's shapes. Nothing in the project changes.
     pub(super) fn piece_toolpaths(&mut self, piece: u64, only: Option<usize>) -> Result<Vec<Toolpath>, String> {
-        let shapes: Vec<u64> = self.doc.vectors.iter().filter(|v| v.piece == Some(piece)).map(|v| v.id).collect();
-        let lines = self.doc.vectors.current_paths();
+        let shapes: Vec<u64> = self.work.doc.vectors.iter().filter(|v| v.piece == Some(piece)).map(|v| v.id).collect();
+        let lines = self.work.doc.vectors.current_paths();
         let chosen: Vec<&Toolpath> = self
+            .work
             .doc
             .toolpaths
             .iter()
             .enumerate()
-            .filter(|(i, t)| only.map_or(t.visible && self.doc.side().has_toolpath(t), |o| o == *i) && !t.op.merged)
+            .filter(|(i, t)| only.map_or(t.visible && self.work.doc.side().has_toolpath(t), |o| o == *i) && !t.op.merged)
             .map(|(_, t)| t)
             .collect();
         let mut ops = Vec::new();
@@ -70,13 +78,13 @@ impl App {
         if ops.iter().any(|(op, _)| op.kind.uses_model() || op.project) {
             self.refresh_model();
         }
-        let machine = self.doc.machine_on_job();
-        let job = JobSize::new(self.doc.job.width, self.doc.job.height, self.doc.job.thickness);
+        let machine = self.work.doc.machine_on_job();
+        let job = JobSize::new(self.work.doc.job.width, self.work.doc.job.height, self.work.doc.job.thickness);
         let mut made = Vec::with_capacity(ops.len());
         for (op, color) in ops {
-            match toolpath::generate(&op, machine, &job, self.model.as_ref()) {
+            match toolpath::generate(&op, machine, &job, self.work.model.as_ref()) {
                 Ok(moves) if moves.is_empty() => return Err(tf!("These toolpaths have no moves, so there's nothing to write for them:\n\n{}\n\nUse Recalculate, or edit them to choose their shapes again, then save.", op.name)),
-                Ok(moves) => made.push(Toolpath { group: None, op, visible: true, color, moves: Arc::new(moves), kept_moves: None, kept_steps: None, face: self.doc.active_face, sheet: self.doc.active_sheet }),
+                Ok(moves) => made.push(Toolpath { group: None, op, visible: true, color, moves: Arc::new(moves), kept_moves: None, kept_steps: None, face: self.work.doc.active_face, sheet: self.work.doc.active_sheet }),
                 Err(why) => return Err(tf!("{}: {}", op.name, why)),
             }
         }
@@ -103,7 +111,7 @@ impl App {
             }
         };
         let ext = self.post_extension(self.posts.index);
-        let name = format!("{}.{ext}", file_stem_of(&self.doc.pieces().name(piece)));
+        let name = format!("{}.{ext}", file_stem_of(&self.work.doc.pieces().name(piece)));
         let Some(path) = crate::platform::FileDialog::new().add_filter(tr("Machine file"), &[ext.as_str()]).set_file_name(name).save_file()
         else {
             return;
@@ -122,7 +130,7 @@ impl App {
         ui.add_space(8.0);
         ui.separator();
         crate::ui::bold(ui, tr("Pieces"));
-        let rows = self.doc.pieces().rows();
+        let rows = self.work.doc.pieces().rows();
         if rows.is_empty() {
             ui.label(
                 RichText::new(tr("None yet. Select shapes, then use Make Piece in Edit Shapes."))
@@ -142,7 +150,7 @@ impl App {
                 let mut name = row.name.clone();
                 let room = (ui.available_width() - 62.0).max(50.0);
                 if ui.add(TextEdit::singleline(&mut name).desired_width(room)).changed() {
-                    self.doc.piece_names.insert(row.id, name);
+                    self.work.doc.piece_names.insert(row.id, name);
                 }
                 if icon_button(ui, Icon::SaveTp, &tf!("Save the toolpaths of {}", row.name), true, false).clicked() {
                     self.save_piece = Some(row.id);
@@ -155,7 +163,7 @@ impl App {
                 }
             });
             let cutting = self.toolpaths_cutting(&row.shapes);
-            let names: Vec<&str> = cutting.iter().map(|i| self.doc.toolpaths[*i].op.name.as_str()).collect();
+            let names: Vec<&str> = cutting.iter().map(|i| self.work.doc.toolpaths[*i].op.name.as_str()).collect();
             let text = if names.is_empty() {
                 tn!(row.shapes.len(), "{} shape. No toolpath yet.", "{} shapes. No toolpath yet.", row.shapes.len())
             } else {
@@ -173,7 +181,7 @@ impl App {
 
     /// In the save form: all the pieces, or only one.
     pub(super) fn piece_chooser(&mut self, ui: &mut Ui) {
-        let rows = self.doc.pieces().rows();
+        let rows = self.work.doc.pieces().rows();
         self.save_piece = self.save_piece.filter(|p| rows.iter().any(|r| r.id == *p));
         if rows.is_empty() {
             return;

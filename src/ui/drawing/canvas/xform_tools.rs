@@ -91,7 +91,7 @@ impl App {
             _ => Some(Want::Any),
         };
         self.rules.hover_elem = match (want, hover) {
-            (Some(w), Some(p)) => element_at(&self.doc, self.to_world(p), reach, w),
+            (Some(w), Some(p)) => element_at(&self.work.doc, self.to_world(p), reach, w),
             _ => None,
         };
         // The rules' badges answer to the pointer first.
@@ -105,7 +105,7 @@ impl App {
         // Drag anything to see how the rules let it move.
         if let Some(p) = press {
             let at = self.to_world(p);
-            if let Some(e) = element_at(&self.doc, at, reach, Want::Any) {
+            if let Some(e) = element_at(&self.work.doc, at, reach, Want::Any) {
                 self.rules.selected = None;
                 self.begin_sketch_drag(e, self.snapped(at));
             }
@@ -113,7 +113,7 @@ impl App {
         if let (Drag::Sketch { elem, last }, Some(p)) = (self.view2d.drag.clone(), pointer) {
             let to = self.snapped(self.to_world(p));
             if to != last {
-                drag_element(&mut self.doc, elem, last, to);
+                drag_element(&mut self.work.doc, elem, last, to);
                 self.view2d.drag = Drag::Sketch { elem, last: to };
             }
             if response.drag_stopped() {

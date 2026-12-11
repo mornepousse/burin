@@ -5,7 +5,7 @@ use super::*;
 #[test]
 fn the_keys_can_be_changed_from_the_preferences() {
     let mut h = job_with_square([5.0, 5.0]);
-    let id = h.state().doc.vectors[0].id;
+    let id = h.state().work.doc.vectors[0].id;
     h.state_mut().prefs.open = true;
     h.run();
 
@@ -38,7 +38,7 @@ fn the_keys_can_be_changed_from_the_preferences() {
     // While the window is open, keys do nothing to the drawing.
     h.key_press(egui::Key::K);
     h.run();
-    assert_eq!(h.state().doc.vectors.len(), 1);
+    assert_eq!(h.state().work.doc.vectors.len(), 1);
 
     // Afterwards the new key works, and the old one doesn't.
     h.state_mut().prefs.open = false;
@@ -46,10 +46,10 @@ fn the_keys_can_be_changed_from_the_preferences() {
     h.run();
     h.key_press(egui::Key::Delete);
     h.run();
-    assert_eq!(h.state().doc.vectors.len(), 1, "that's not the key any more");
+    assert_eq!(h.state().work.doc.vectors.len(), 1, "that's not the key any more");
     h.key_press(egui::Key::K);
     h.run();
-    assert!(h.state().doc.vectors.is_empty());
+    assert!(h.state().work.doc.vectors.is_empty());
 
     // The second Delete key is still there until it's removed too, and the defaults come back.
     h.state_mut().prefs.open = true;
@@ -73,7 +73,7 @@ fn a_key_can_be_chosen_by_clicking_its_button() {
 #[test]
 fn the_first_keys_open_the_tools_and_views() {
     let mut h = job_with_square([1.0, 1.0]);
-    let id = h.state().doc.vectors[0].id;
+    let id = h.state().work.doc.vectors[0].id;
     let form = |h: &Harness<'static, App>| match &h.state().left {
         LeftForm::Xform(f) => Some(f.kind),
         _ => None,
@@ -93,8 +93,8 @@ fn the_first_keys_open_the_tools_and_views() {
     // F9 puts the selection in the middle of the material.
     h.key_press(Key::F9);
     h.run();
-    let (lo, hi) = crate::geom::bbox(&h.state().doc.vectors[0].paths).unwrap();
-    let job = h.state().doc.job.clone();
+    let (lo, hi) = crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap();
+    let job = h.state().work.doc.job.clone();
     assert!((lo[0] + hi[0] - job.width).abs() < 1e-9 && (lo[1] + hi[1] - job.height).abs() < 1e-9);
 
     // N goes to editing points and back.
@@ -152,7 +152,7 @@ fn letters_start_the_drawing_tools() {
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
     h.run();
     assert!(matches!(h.state().left, LeftForm::None));
-    assert_eq!(h.state().selected.len(), h.state().doc.vectors.len());
+    assert_eq!(h.state().selected.len(), h.state().work.doc.vectors.len());
 }
 
 /// Page Up puts the 2D and 3D views side by side, Page Down one above the other, the view in
@@ -212,7 +212,7 @@ fn equals_toggles_the_multi_sided_view() {
     h.key_press(egui::Key::Equals);
     h.run();
     assert!(!h.state().carve.multi_sided, "a one-sided job has no other side");
-    h.state_mut().doc.job.two_sided = true;
+    h.state_mut().work.doc.job.two_sided = true;
     h.key_press(egui::Key::Equals);
     h.run();
     assert!(h.state().carve.multi_sided);
@@ -227,7 +227,7 @@ fn equals_toggles_the_multi_sided_view() {
         Vec::new(),
     );
     op.tool.dia = 0.5;
-    h.state_mut().doc.toolpaths.push(crate::project::Toolpath {
+    h.state_mut().work.doc.toolpaths.push(crate::project::Toolpath {
         group: None,
         op,
         visible: true,
@@ -269,12 +269,12 @@ fn tab_goes_to_the_next_box_with_its_number_chosen() {
     let boxes: Vec<egui::Rect> = h.get_all_by_role(egui::accesskit::Role::TextInput).map(|n| n.rect()).collect();
     assert!(boxes.len() >= 2);
     click_at(&mut h, boxes[0].center());
-    let before = (h.state().doc.job.width, h.state().doc.job.height, h.state().doc.job.thickness);
+    let before = (h.state().work.doc.job.width, h.state().work.doc.job.height, h.state().work.doc.job.thickness);
     h.key_press(egui::Key::Tab);
     h.run();
     h.event(egui::Event::Text("77".into()));
     h.run();
-    let after = (h.state().doc.job.width, h.state().doc.job.height, h.state().doc.job.thickness);
+    let after = (h.state().work.doc.job.width, h.state().work.doc.job.height, h.state().work.doc.job.thickness);
     // One of the next boxes now holds exactly 77: what was there was replaced, not added to.
     assert!(after != before, "{before:?} {after:?}");
     assert!([after.0, after.1, after.2].contains(&77.0), "{after:?}");

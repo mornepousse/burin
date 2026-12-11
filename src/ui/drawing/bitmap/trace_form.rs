@@ -78,7 +78,7 @@ impl App {
 
     /// The loops the current settings give, one list per ticked colour.
     fn traced_loops(&self, f: &TraceForm) -> Vec<Vec<Path>> {
-        let (Some(sorted), Some(b)) = (&f.sorted, self.doc.bitmaps.get(self.pictures.active)) else { return Vec::new() };
+        let (Some(sorted), Some(b)) = (&f.sorted, self.work.doc.bitmaps.get(self.pictures.active)) else { return Vec::new() };
         let fit = TraceFit { at: b.at, width: b.width, corner: f.corner as f64, noise: f.noise as f64 };
         (0..sorted.palette.len())
             .filter(|k| f.ticked.get(*k).copied().unwrap_or(false))
@@ -107,11 +107,11 @@ impl App {
         self.selected.clear();
         for loops in colors.into_iter().filter(|l| !l.is_empty()) {
             if f.group {
-                let id = self.doc.add_vector(loops, Prim::Free);
+                let id = self.work.doc.add_vector(loops, Prim::Free);
                 self.selected.push(id);
             } else {
                 for l in loops {
-                    let id = self.doc.add_vector(vec![l], Prim::Free);
+                    let id = self.work.doc.add_vector(vec![l], Prim::Free);
                     self.selected.push(id);
                 }
             }
@@ -122,9 +122,9 @@ impl App {
 
     pub(in crate::ui::drawing) fn trace_form(&mut self, ui: &mut Ui, mut f: TraceForm) {
         self.refresh_sorting(&mut f);
-        let has_bitmap = self.doc.bitmaps.get(self.pictures.active).is_some();
+        let has_bitmap = self.work.doc.bitmaps.get(self.pictures.active).is_some();
         title_card(ui, Icon::Trace, crate::i18n::tr("Trace Bitmap"));
-        let unit = self.doc.job.unit();
+        let unit = self.work.doc.job.unit();
         card(ui, |ui| self.trace_bitmap_card(ui, &mut f, has_bitmap, unit));
         card(ui, |ui| trace_colors_card(ui, &mut f));
         let before = (f.corner, f.noise, f.group);
@@ -157,8 +157,8 @@ impl App {
         self.traced_bitmap_choice(ui);
         self.import_or_remove_bitmap(ui, f, has_bitmap);
         let i = self.pictures.active;
-        let zero = self.doc.job.origin();
-        if let Some(b) = self.doc.bitmaps.get_mut(i) {
+        let zero = self.work.doc.job.origin();
+        if let Some(b) = self.work.doc.bitmaps.get_mut(i) {
             let was = (b.at, b.width, b.angle);
             ui.horizontal(|ui| {
                 labelled_from(ui, "X", 10.0, &mut b.at[0], zero[0], 52.0, "");
@@ -175,8 +175,8 @@ impl App {
 
     /// Which of the job's pictures is traced: a list when there are several, else its name.
     fn traced_bitmap_choice(&mut self, ui: &mut Ui) {
-        if self.doc.bitmaps.len() > 1 {
-            let names: Vec<String> = self.doc.bitmaps.iter().map(|b| b.name.clone()).collect();
+        if self.work.doc.bitmaps.len() > 1 {
+            let names: Vec<String> = self.work.doc.bitmaps.iter().map(|b| b.name.clone()).collect();
             let shown = names.get(self.pictures.active).cloned().unwrap_or_default();
             egui::ComboBox::from_id_salt("bitmap_choice").selected_text(shown).width(ui.available_width() - 8.0).truncate().show_ui(
                 ui,
@@ -186,7 +186,7 @@ impl App {
                     }
                 },
             );
-        } else if let Some(b) = self.doc.bitmaps.first() {
+        } else if let Some(b) = self.work.doc.bitmaps.first() {
             ui.add(egui::Label::new(b.name.as_str()).truncate());
         }
     }
@@ -206,7 +206,7 @@ impl App {
             }
             if ui.add_enabled(has_bitmap, egui::Button::new(crate::i18n::tr("Remove"))).clicked() {
                 self.checkpoint();
-                self.doc.bitmaps.remove(self.pictures.active);
+                self.work.doc.bitmaps.remove(self.pictures.active);
                 self.pictures.active = 0;
                 f.sorted = None;
             }
@@ -233,18 +233,18 @@ impl App {
         ui.horizontal_wrapped(|ui| {
             bold(ui, crate::i18n::tr("Bitmap"));
             if ui.add_enabled(has_bitmap, egui::Button::new(crate::i18n::tr("Default Fading"))).clicked() {
-                if let Some(b) = self.doc.bitmaps.get_mut(i) {
+                if let Some(b) = self.work.doc.bitmaps.get_mut(i) {
                     b.fade = DEFAULT_FADE;
                 }
             }
         });
         slider_ends(ui, crate::i18n::tr("None"), crate::i18n::tr("Full"));
-        let mut fade = self.doc.bitmaps.get(i).map_or(DEFAULT_FADE, |b| b.fade);
+        let mut fade = self.work.doc.bitmaps.get(i).map_or(DEFAULT_FADE, |b| b.fade);
         if ui
             .add_enabled(has_bitmap, egui::Slider::new(&mut fade, 0.0..=1.0).custom_formatter(|v, _| format!("{:.0}%", v * 100.0)))
             .changed()
         {
-            if let Some(b) = self.doc.bitmaps.get_mut(i) {
+            if let Some(b) = self.work.doc.bitmaps.get_mut(i) {
                 b.fade = fade;
             }
         }

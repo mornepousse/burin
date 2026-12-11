@@ -71,13 +71,14 @@ impl App {
     fn select_double_click(&mut self, pointer: Option<Pos2>) -> bool {
         // A double click on a text on a curve opens its settings.
         let hit = pointer.and_then(|p| self.pick(p));
-        if let Some(id) = hit.filter(|id| self.doc.vectors.iter().any(|v| v.id == *id && v.on_curve.is_some())) {
+        if let Some(id) = hit.filter(|id| self.work.doc.vectors.iter().any(|v| v.id == *id && v.on_curve.is_some())) {
             self.selected = vec![id];
             return self.edit_selected_shape();
         }
         // A double click takes in the whole of a piece, without choosing it from the buttons.
         if !self.adjust_piece {
-            let hit = pointer.and_then(|p| self.pick(p)).filter(|id| self.doc.vectors.iter().any(|v| v.id == *id && v.piece.is_some()));
+            let hit =
+                pointer.and_then(|p| self.pick(p)).filter(|id| self.work.doc.vectors.iter().any(|v| v.id == *id && v.piece.is_some()));
             if let Some(id) = hit {
                 self.selected = vec![id];
                 self.select_piece();
@@ -86,7 +87,7 @@ impl App {
             }
         }
         // On a text or a code, it opens its form.
-        if let Some(id) = hit.filter(|id| self.doc.vectors.iter().any(|v| v.id == *id && v.prim.is_words())) {
+        if let Some(id) = hit.filter(|id| self.work.doc.vectors.iter().any(|v| v.id == *id && v.prim.is_words())) {
             self.selected = vec![id];
             return self.edit_selected_shape();
         }
@@ -144,7 +145,7 @@ impl App {
         } else if let (Some(centre), true) = (self.rotation_centre(), self.rotate_handles().iter().any(|h| (*h - p).length() < 7.0)) {
             self.checkpoint();
             let moving = self.moving_ids();
-            let orig = self.doc.vectors.iter().filter(|v| moving.contains(&v.id)).cloned().collect();
+            let orig = self.work.doc.vectors.iter().filter(|v| moving.contains(&v.id)).cloned().collect();
             self.view2d.drag = Drag::Rotate { centre, start: self.to_world(p), orig };
         } else if !self.rotate_handles().is_empty() && self.rotation_centre().is_some_and(|c| (self.to_screen(c) - p).length() < 7.0) {
             self.view2d.drag = Drag::RotateCentre;
@@ -303,7 +304,7 @@ impl App {
     /// Puts shapes back as they were, then turns or stretches them by `f`.
     fn place_from(&mut self, orig: &[Vector], f: &impl Fn(P) -> P) {
         for before in orig {
-            if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == before.id) {
+            if let Some(v) = self.work.doc.vectors.iter_mut().find(|v| v.id == before.id) {
                 *v = before.clone();
                 v.place(f);
             }
@@ -313,7 +314,7 @@ impl App {
     /// With one text chosen, the gap between its letters or lines under the pointer.
     pub(crate) fn text_gap_under(&self, p: Pos2) -> Option<(u64, crate::fonts::TextGap)> {
         let [only] = self.selected.as_slice() else { return None };
-        let v = self.doc.vectors.iter().find(|v| v.id == *only)?;
+        let v = self.work.doc.vectors.iter().find(|v| v.id == *only)?;
         let (Prim::Text { at, height, text, style }, by) = v.drawn_as()? else { return None };
         if style.vertical {
             return None;
@@ -328,8 +329,8 @@ impl App {
     /// Shift, by a bigger step with Ctrl. One undo step each.
     /// `line`: every letter of the line the gap is in (Alt).
     fn move_text_gap(&mut self, id: u64, gap: crate::fonts::TextGap, apart: bool, coarse: bool, line: bool) {
-        let Some(i) = self.doc.vectors.iter().position(|v| v.id == id) else { return };
-        let Some((Prim::Text { at, height, text, mut style }, by)) = self.doc.vectors[i].drawn_as() else { return };
+        let Some(i) = self.work.doc.vectors.iter().position(|v| v.id == id) else { return };
+        let Some((Prim::Text { at, height, text, mut style }, by)) = self.work.doc.vectors[i].drawn_as() else { return };
         let changed = match gap {
             crate::fonts::TextGap::Letter(index) if line => crate::fonts::adjust_line(&text, height, at, &mut style, index, apart, coarse),
             _ => crate::fonts::adjust_gap(&text, height, at, &mut style, gap, apart, coarse),
@@ -339,8 +340,8 @@ impl App {
         }
         self.checkpoint();
         let prim = Prim::Text { at, height, text, style }.placed(by);
-        self.doc.vectors[i].paths = prim.paths();
-        self.doc.vectors[i].prim = prim;
-        self.dirty = true;
+        self.work.doc.vectors[i].paths = prim.paths();
+        self.work.doc.vectors[i].prim = prim;
+        self.work.dirty = true;
     }
 }

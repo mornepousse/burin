@@ -8,10 +8,10 @@ use crate::project::toolpaths::{check_codes, Level};
 /// A code 42 mm wide (a QR code of 21 squares and 8 of empty room), chosen: squares of 1.45 mm.
 fn job_with(text: &str) -> App {
     let mut a = new_job();
-    a.doc.job.units = crate::project::Units::Mm;
-    (a.doc.job.width, a.doc.job.height, a.doc.job.thickness) = (100.0, 100.0, 10.0);
+    a.work.doc.job.units = crate::project::Units::Mm;
+    (a.work.doc.job.width, a.work.doc.job.height, a.work.doc.job.thickness) = (100.0, 100.0, 10.0);
     let prim = Prim::Code { at: [10.0, 10.0], code: Code::new(CodeKind::Qr, text, 42.0) };
-    let id = a.doc.add_vector(prim.paths(), prim);
+    let id = a.work.doc.add_vector(prim.paths(), prim);
     a.selected = vec![id];
     a
 }
@@ -23,8 +23,8 @@ fn pocketed(a: &mut App, wide: f64) -> Vec<(Level, String)> {
     let op = crate::cam::toolpath::blank_op(OpKind::Pocket, "Code".into(), tool, 0.5, Vec::new());
     a.right = RightMode::Op { op: Box::new(op), editing: None, tab: 0, error: None };
     a.calculate_op();
-    let tp = a.doc.toolpaths.last().expect("calculated");
-    check_codes(&a.doc, tp).into_iter().map(|f| (f.level, f.text)).collect()
+    let tp = a.work.doc.toolpaths.last().expect("calculated");
+    check_codes(&a.work.doc, tp).into_iter().map(|f| (f.level, f.text)).collect()
 }
 
 fn danger(remark: CodeRemark) -> (Level, String) {
@@ -38,7 +38,7 @@ fn a_tool_too_wide_for_a_code_is_pointed_out() {
     assert_eq!(a.message.take().as_deref(), Some(CodeRemark::TooFine.text()));
     assert_eq!(pocketed(&mut a, 1.0), [], "a small tool finishes what the large one left");
     assert_eq!(a.message, None);
-    assert_eq!(check_codes(&a.doc, &a.doc.toolpaths[0]), [], "and nothing is said of the large one now");
+    assert_eq!(check_codes(&a.work.doc, &a.work.doc.toolpaths[0]), [], "and nothing is said of the large one now");
 }
 
 #[test]
@@ -53,7 +53,7 @@ fn a_mark_left_in_a_code_is_pointed_out() {
 fn a_code_in_a_group_is_looked_at_as_it_stands() {
     let mut a = job_with("A-0001");
     let frame = Prim::Rect { c: [31.0, 31.0], w: 50.0, h: 50.0, corner: 0.0 };
-    let frame = a.doc.add_vector(frame.paths(), frame);
+    let frame = a.work.doc.add_vector(frame.paths(), frame);
     a.selected.push(frame);
     a.group_selected();
     a.map_selected(|p| [-0.5 * p[0] + 80.0, 0.5 * p[1]]);

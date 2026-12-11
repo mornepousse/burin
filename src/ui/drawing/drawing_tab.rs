@@ -111,7 +111,7 @@ impl App {
                     self.start_xform(Xform::Validate);
                 }
                 if icon_button(ui, Icon::Similar, crate::i18n::tr("Select similar shapes"), some, false).clicked() {
-                    let tol = self.doc.job.similar_tolerance();
+                    let tol = self.work.doc.job.similar_tolerance();
                     self.select_similar(tol);
                 }
                 if icon_button(ui, Icon::Bulk, crate::i18n::tr("Modify several shapes"), true, false).clicked() {
@@ -172,12 +172,12 @@ impl App {
                 if icon_button(ui, Icon::Variables, crate::i18n::tr("Document Variables..."), true, vars_open).clicked() {
                     self.open_variables();
                 }
-                if !self.doc.constraints.is_empty() {
+                if !self.work.doc.constraints.is_empty() {
                     // The count opens the list of the rules.
                     if ui
                         .add(
                             egui::Label::new(
-                                RichText::new(tn!(self.doc.constraints.len(), "{} rule", "{} rules", self.doc.constraints.len()))
+                                RichText::new(tn!(self.work.doc.constraints.len(), "{} rule", "{} rules", self.work.doc.constraints.len()))
                                     .color(theme::MUTED())
                                     .underline(),
                             )
@@ -338,11 +338,11 @@ impl App {
     }
 
     pub(crate) fn open_shape_form(&mut self, editing: Option<usize>) {
-        let form = match editing.and_then(|i| Some((self.doc.components.get(i)?, i))) {
+        let form = match editing.and_then(|i| Some((self.work.doc.components.get(i)?, i))) {
             Some((c, i)) => ShapeForm::of(c, i),
             None => ShapeForm {
                 profile: crate::model3d::relief::Profile::Round,
-                height: self.doc.job.thickness * 0.5,
+                height: self.work.doc.job.thickness * 0.5,
                 base: 0.0,
                 combine: crate::model3d::relief::Combine::Add,
                 shaping: Default::default(),
@@ -402,29 +402,29 @@ impl App {
 
     /// Takes the chosen component away, the Delete key's job in the component list.
     pub(crate) fn delete_component(&mut self) {
-        if let Some(i) = self.selected_comp.filter(|&i| i < self.doc.components.len()) {
+        if let Some(i) = self.selected_comp.filter(|&i| i < self.work.doc.components.len()) {
             self.checkpoint();
-            self.doc.components.remove(i);
+            self.work.doc.components.remove(i);
             self.selected_comp = None;
-            self.model_dirty = true;
+            self.work.model_dirty = true;
             self.carve.sim = None;
         }
     }
 
     /// The sheets: which one shows, adding and removing them, and sending the chosen shapes to another.
     pub(super) fn sheets_bar(&mut self, ui: &mut Ui) {
-        let count = self.doc.sheets().count();
-        let names: Vec<String> = (0..count).map(|i| self.doc.sheets().name(i)).collect();
+        let count = self.work.doc.sheets().count();
+        let names: Vec<String> = (0..count).map(|i| self.work.doc.sheets().name(i)).collect();
         let name = |i: usize| names[i].clone();
         ui.horizontal(|ui| {
             bold(ui, crate::i18n::tr("Sheet"));
-            let mut showing = self.doc.active_sheet as usize;
+            let mut showing = self.work.doc.active_sheet as usize;
             egui::ComboBox::from_id_salt("sheet").selected_text(name(showing)).width(90.0).show_ui(ui, |ui| {
                 for i in 0..count {
                     ui.selectable_value(&mut showing, i, name(i));
                 }
             });
-            if showing != self.doc.active_sheet as usize {
+            if showing != self.work.doc.active_sheet as usize {
                 self.show_sheet(showing);
             }
             if ui.small_button("+").on_hover_text(crate::i18n::tr("Add a sheet of the job's size")).clicked() {
@@ -448,13 +448,13 @@ impl App {
         if count > 1 && !self.selected.is_empty() {
             ui.horizontal(|ui| {
                 ui.label(crate::i18n::tr("Move selection to"));
-                let mut target = self.doc.active_sheet as usize;
+                let mut target = self.work.doc.active_sheet as usize;
                 egui::ComboBox::from_id_salt("sheet-move").selected_text(name(target)).width(90.0).show_ui(ui, |ui| {
                     for i in 0..count {
                         ui.selectable_value(&mut target, i, name(i));
                     }
                 });
-                if target != self.doc.active_sheet as usize {
+                if target != self.work.doc.active_sheet as usize {
                     self.move_selected_to_sheet(target);
                 }
             });

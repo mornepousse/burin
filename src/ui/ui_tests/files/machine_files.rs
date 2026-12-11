@@ -7,7 +7,7 @@ fn the_save_form_offers_arcs_and_the_file_uses_them() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    let id = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([5.0, 5.0], 2.0))], Prim::Free);
+    let id = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([5.0, 5.0], 2.0))], Prim::Free);
     h.state_mut().selected = vec![id];
     h.state_mut().start_op(toolpath::OpKind::Profile);
     h.state_mut().calculate_op();
@@ -34,9 +34,9 @@ fn the_planetcnc_format_is_in_the_list_and_uses_arcs() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().doc.set_units(crate::project::Units::Mm);
+    h.state_mut().work.doc.set_units(crate::project::Units::Mm);
     let circle = Prim::Circle { c: [100.0, 100.0], r: 40.0 };
-    let id = h.state_mut().doc.add_vector(circle.paths(), circle);
+    let id = h.state_mut().work.doc.add_vector(circle.paths(), circle);
     h.state_mut().selected = vec![id];
     h.state_mut().start_op(toolpath::OpKind::Profile);
     h.state_mut().calculate_op();
@@ -61,20 +61,20 @@ fn the_planetcnc_file_goes_round_no_go_zones() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().doc.set_units(crate::project::Units::Mm);
+    h.state_mut().work.doc.set_units(crate::project::Units::Mm);
     let ids: Vec<u64> = [40.0, 160.0]
         .map(|x| Prim::Circle { c: [x, 100.0], r: 20.0 })
-        .map(|circle| h.state_mut().doc.add_vector(circle.paths(), circle))
+        .map(|circle| h.state_mut().work.doc.add_vector(circle.paths(), circle))
         .into();
     h.state_mut().selected = ids;
     h.state_mut().start_op(toolpath::OpKind::Profile);
     h.state_mut().calculate_op();
     let app = h.state_mut();
     app.posts.index = planetcnc_place(app);
-    let dia = app.doc.toolpaths[0].op.tool.dia;
+    let dia = app.work.doc.toolpaths[0].op.tool.dia;
     // A clamp between the two circles, across every straight way from one to the other.
-    app.doc.no_go = vec![crate::geom::Path::closed(crate::geom::rect([100.0, 100.0], 10.0, 80.0, 0.0))];
-    let origin = app.doc.job.origin();
+    app.work.doc.no_go = vec![crate::geom::Path::closed(crate::geom::rect([100.0, 100.0], 10.0, 80.0, 0.0))];
+    let origin = app.work.doc.job.origin();
     let text = app.gcode_text(None).unwrap();
     let mut at: Option<[f64; 2]> = None;
     let mut crossed = false;
@@ -115,7 +115,7 @@ fn a_file_of_several_toolpaths_goes_home_once_and_home_follows_the_zero() {
     let mut h = job_with_square([5.0, 5.0]);
     h.get_all_by_label("Toolpaths").last().unwrap().click();
     h.run();
-    let square = h.state().doc.vectors[0].id;
+    let square = h.state().work.doc.vectors[0].id;
     for _ in 0..2 {
         h.state_mut().selected = vec![square];
         h.state_mut().start_op(toolpath::OpKind::Profile);
@@ -123,7 +123,7 @@ fn a_file_of_several_toolpaths_goes_home_once_and_home_follows_the_zero() {
         click(&mut h, "Calculate");
         h.run();
     }
-    assert_eq!(h.state().doc.toolpaths.len(), 2);
+    assert_eq!(h.state().work.doc.toolpaths.len(), 2);
     let moved = |code: &str| -> Vec<(f64, f64)> {
         let word =
             |line: &str, letter: char| line.split_whitespace().find_map(|w| w.strip_prefix(letter).and_then(|v| v.parse::<f64>().ok()));
@@ -153,13 +153,13 @@ fn a_file_of_several_toolpaths_goes_home_once_and_home_follows_the_zero() {
     assert_eq!(points[0], (0.0, 0.0), "starts at home: {code}");
     assert_eq!(times_at_home(&points, (0.0, 0.0)), 2, "there at the start and end only");
     // With the zero moved, home is still X0 Y0 for the machine, and so is a new place on the job.
-    h.state_mut().doc.job.set_origin([3.0, 2.0]);
+    h.state_mut().work.doc.job.set_origin([3.0, 2.0]);
     let code = h.state().gcode_text(None).unwrap();
     let points = moved(&code);
     assert_eq!(points[0], (0.0, 0.0), "{code}");
     assert_eq!(*points.last().unwrap(), (0.0, 0.0), "{code}");
     assert_eq!(times_at_home(&points, (0.0, 0.0)), 2, "{code}");
-    let on_job = h.state().doc.machine_on_job().home();
+    let on_job = h.state().work.doc.machine_on_job().home();
     assert_eq!((on_job[0], on_job[1]), (3.0, 2.0));
 }
 
@@ -167,10 +167,12 @@ fn a_file_of_several_toolpaths_goes_home_once_and_home_follows_the_zero() {
 fn a_machine_file_is_refused_when_it_would_cut_the_wrong_thing() {
     let mut a = App::default();
     let tools = default_tools();
-    let id =
-        a.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([3.0, 3.0], 1.0))], Prim::Circle { c: [3.0, 3.0], r: 1.0 });
-    let paths = a.doc.vectors[0].paths.clone();
-    let (machine, job) = (a.doc.machine_on_job(), JobSize::new(10.0, 10.0, 1.0));
+    let id = a
+        .work
+        .doc
+        .add_vector(vec![crate::geom::Path::closed(crate::geom::circle([3.0, 3.0], 1.0))], Prim::Circle { c: [3.0, 3.0], r: 1.0 });
+    let paths = a.work.doc.vectors[0].paths.clone();
+    let (machine, job) = (a.work.doc.machine_on_job(), JobSize::new(10.0, 10.0, 1.0));
     let add = |a: &mut App, tool: toolpath::Tool, name: &str| {
         let mut op = blank_op(OpKind::Profile, name.to_string(), tool, 0.1, paths.clone());
         op.source = vec![id];
@@ -181,24 +183,24 @@ fn a_machine_file_is_refused_when_it_would_cut_the_wrong_thing() {
     assert_eq!(a.output_problem(None), None);
 
     // The shape moved and the toolpath didn't manage to follow.
-    let keep = a.doc.vectors[0].paths.clone();
-    a.doc.vectors[0].paths = vec![crate::geom::Path::closed(crate::geom::circle([6.0, 6.0], 1.0))];
+    let keep = a.work.doc.vectors[0].paths.clone();
+    a.work.doc.vectors[0].paths = vec![crate::geom::Path::closed(crate::geom::circle([6.0, 6.0], 1.0))];
     assert!(a.output_problem(None).is_some_and(|m| m.contains("First")));
     // Only the toolpath being saved counts.
-    a.doc.toolpaths[0].visible = false;
+    a.work.doc.toolpaths[0].visible = false;
     assert_eq!(a.output_problem(None), None);
-    a.doc.toolpaths[0].visible = true;
-    a.doc.vectors.clear();
+    a.work.doc.toolpaths[0].visible = true;
+    a.work.doc.vectors.clear();
     assert!(a.output_problem(None).is_some_and(|m| m.contains("First")), "its shape has gone");
-    a.doc.add_vector(keep, Prim::Free);
-    let new_id = a.doc.vectors[0].id;
-    a.doc.toolpaths[0].op.source = vec![new_id];
+    a.work.doc.add_vector(keep, Prim::Free);
+    let new_id = a.work.doc.vectors[0].id;
+    a.work.doc.toolpaths[0].op.source = vec![new_id];
     assert_eq!(a.output_problem(None), None);
 
     // Two different tools, through a post that has no way to ask for the second.
     let other = tools.iter().find(|t| t.dia != tools[0].dia).unwrap().clone();
     add(&mut a, other, "Second");
-    a.doc.toolpaths[1].op.source = vec![new_id];
+    a.work.doc.toolpaths[1].op.source = vec![new_id];
     let base = "POST_NAME = \"Plain (*.nc)\"\nFILE_EXTENSION = \"nc\"\nUNITS = \"INCHES\"\nVAR X_POSITION = [X|A|X|1.3]\nVAR Y_POSITION = [Y|A|Y|1.3]\nVAR Z_POSITION = [Z|A|Z|1.3]\nbegin RAPID_MOVE\n\"G0[X][Y][Z]\"\nbegin FEED_MOVE\n\"G1[X][Y][Z]\"\n";
     a.posts.loaded.push(PostDef::parse(base, &|_| None).unwrap());
     a.posts.index = toolpath::POSTS.len();
@@ -220,13 +222,13 @@ fn moving_a_piece_leaves_its_toolpaths_until_recalculate_and_the_file_says_why()
     h.state_mut().right = RightMode::List;
     h.state_mut().view3d = false;
     h.run();
-    let moves = h.state().doc.toolpaths[0].moves.clone();
-    assert_eq!(h.state().doc.toolpaths[0].op.source, [hole], "made from the hole alone");
+    let moves = h.state().work.doc.toolpaths[0].moves.clone();
+    assert_eq!(h.state().work.doc.toolpaths[0].op.source, [hole], "made from the hole alone");
     h.state_mut().selected = vec![outline];
     h.run();
     h.key_press(egui::Key::ArrowRight);
     h.run();
-    assert!(std::sync::Arc::ptr_eq(&moves, &h.state().doc.toolpaths[0].moves), "not recalculated");
+    assert!(std::sync::Arc::ptr_eq(&moves, &h.state().work.doc.toolpaths[0].moves), "not recalculated");
     assert_eq!(h.state().stale.behind, [0], "the hole went with the piece");
     assert!(h.state_mut().output_problem(None).is_some_and(|m| m.contains("Recalculate")));
     click(&mut h, "Recalculate all toolpaths");
@@ -243,26 +245,26 @@ fn one_piece_is_cut_alone_and_the_project_stays_as_it_was() {
     h.state_mut().translate_selected(4.0, 0.0);
     h.state_mut().recalculate_all();
     h.run();
-    let rows = h.state().doc.pieces().rows();
+    let rows = h.state().work.doc.pieces().rows();
     let (first, second) = (rows[0].id, rows[1].id);
     let across = |moves: &[toolpath::Move]| {
         let cut: Vec<f64> = moves.iter().filter(|m| m.p[2] < -1e-9).map(|m| m.p[0]).collect();
         (cut.iter().copied().fold(f64::MAX, f64::min), cut.iter().copied().fold(f64::MIN, f64::max))
     };
-    let whole = across(&h.state().doc.toolpaths[1].moves);
+    let whole = across(&h.state().work.doc.toolpaths[1].moves);
     assert!(whole.1 - whole.0 > 4.0, "the shared toolpath cuts both");
-    let kept = h.state().doc.toolpaths[1].moves.clone();
+    let kept = h.state().work.doc.toolpaths[1].moves.clone();
     let made = h.state_mut().piece_toolpaths(first, None).unwrap();
     assert_eq!(made.len(), 2);
     let (lo, hi) = across(&made[1].moves);
     assert!(hi - lo < 3.0 && hi < 6.0, "the first alone: {lo} to {hi}");
     let (lo2, _) = across(&h.state_mut().piece_toolpaths(second, None).unwrap()[1].moves);
     assert!(lo2 > lo + 3.0, "the second alone");
-    assert!(std::sync::Arc::ptr_eq(&kept, &h.state().doc.toolpaths[1].moves), "the project's toolpath is untouched");
+    assert!(std::sync::Arc::ptr_eq(&kept, &h.state().work.doc.toolpaths[1].moves), "the project's toolpath is untouched");
     let text = h.state_mut().piece_gcode(first, None, "piece").unwrap();
     assert!(text.len() < h.state().gcode_text(None).unwrap().len());
     // Only ticked toolpaths, and none that cut it means no file.
-    for t in &mut h.state_mut().doc.toolpaths {
+    for t in &mut h.state_mut().work.doc.toolpaths {
         t.visible = false;
     }
     assert!(h.state_mut().piece_gcode(first, None, "piece").is_err());
@@ -272,13 +274,13 @@ fn one_piece_is_cut_alone_and_the_project_stays_as_it_was() {
 #[test]
 fn the_save_form_can_choose_one_piece() {
     let (mut h, _, _, _) = cut_piece();
-    let first = h.state().doc.pieces().rows()[0].id;
+    let first = h.state().work.doc.pieces().rows()[0].id;
     h.state_mut().right = RightMode::Save;
     h.run();
     h.state_mut().save_piece = Some(first);
     h.run();
     // A piece that's gone isn't kept as the choice.
-    h.state_mut().selected = h.state().doc.pieces().rows()[0].shapes.clone();
+    h.state_mut().selected = h.state().work.doc.pieces().rows()[0].shapes.clone();
     h.state_mut().release_piece();
     h.run();
     assert_eq!(h.state().save_piece, None);
@@ -290,14 +292,14 @@ fn merging_real_toolpaths_keeps_every_cut_and_makes_a_machine_file() {
     let tool = toolpath::default_tools().remove(0);
     let squares = |size: f64| vec![Path::closed(rect([2.5, 2.5], size, size, 0.0)), Path::closed(rect([7.5, 2.5], size, size, 0.0))];
     let (machine, job) = {
-        let d = &h.state().doc;
+        let d = &h.state().work.doc;
         (d.machine_on_job(), JobSize::new(d.job.width, d.job.height, d.job.thickness))
     };
     for (kind, name, depth, paths) in [(OpKind::Pocket, "Inside", 0.1, squares(1.0)), (OpKind::Profile, "Around", 0.4, squares(3.0))] {
         let op = toolpath::blank_op(kind, name.into(), tool.clone(), depth, paths);
         let moves = toolpath::generate(&op, machine, &job, None).unwrap();
         assert!(!moves.is_empty());
-        h.state_mut().doc.toolpaths.push(crate::project::Toolpath {
+        h.state_mut().work.doc.toolpaths.push(crate::project::Toolpath {
             group: None,
             op,
             visible: true,
@@ -312,7 +314,7 @@ fn merging_real_toolpaths_keeps_every_cut_and_makes_a_machine_file() {
     h.state_mut().open_merge_form();
     h.run();
     click(&mut h, "Merge");
-    let list = &h.state().doc.toolpaths;
+    let list = &h.state().work.doc.toolpaths;
     let moves = list[2].moves.clone();
     let cutting = |m: &[toolpath::Move]| m.iter().filter(|m| !m.rapid).count();
     assert_eq!(cutting(&moves), cutting(&list[0].moves) + cutting(&list[1].moves));
@@ -326,7 +328,7 @@ fn merging_real_toolpaths_keeps_every_cut_and_makes_a_machine_file() {
         let deepest: Vec<f64> = cuts.iter().filter(|c| part(c.0) == side).map(|c| c.1).collect();
         assert!(deepest.first().unwrap() > deepest.last().unwrap(), "the pocket before the outline: {deepest:?}");
     }
-    let chosen = [&h.state().doc.toolpaths[2]];
+    let chosen = [&h.state().work.doc.toolpaths[2]];
     let file = h.state().gcode_from(&chosen, "merged.nc");
     assert!(file.is_some_and(|f| f.lines().count() as f64 > cutting(&moves) as f64 / 2.0));
 }
@@ -342,7 +344,7 @@ fn saving_stops_on_a_danger_until_told_to_go_on() {
         Move { p: [2.0, 1.0, -0.1], rapid: false, join: false },
         Move { p: [0.0, 0.0, 0.8], rapid: true, join: false },
     ];
-    h.state_mut().doc.toolpaths.push(crate::project::Toolpath {
+    h.state_mut().work.doc.toolpaths.push(crate::project::Toolpath {
         group: None,
         op,
         visible: true,
@@ -370,8 +372,8 @@ fn a_file_can_start_again_from_a_cut() {
     let mut h = harness();
     h.state_mut().load_sample();
     h.run();
-    let profile = h.state().doc.toolpaths.iter().position(|t| toolpath::cuts_of(&t.moves, 0).len() >= 2).unwrap();
-    let cuts = toolpath::cuts_of(&h.state().doc.toolpaths[profile].moves, 0);
+    let profile = h.state().work.doc.toolpaths.iter().position(|t| toolpath::cuts_of(&t.moves, 0).len() >= 2).unwrap();
+    let cuts = toolpath::cuts_of(&h.state().work.doc.toolpaths[profile].moves, 0);
     assert!(cuts.len() >= 2, "{}", cuts.len());
     let whole = h.state().gcode_text(None).unwrap();
     h.state_mut().resume.from = Some((profile, 1));
@@ -381,12 +383,12 @@ fn a_file_can_start_again_from_a_cut() {
     // It still comes from the clearance height down to where the second cut begins.
     let entry = cuts[1].moves[0].p;
     let moves = toolpath::moves_from_cut(
-        &h.state().doc.toolpaths[profile].moves,
+        &h.state().work.doc.toolpaths[profile].moves,
         1,
-        h.state().doc.machine_on_job(),
-        h.state().doc.toolpaths[profile].op.tool.metric,
+        h.state().work.doc.machine_on_job(),
+        h.state().work.doc.toolpaths[profile].op.tool.metric,
     );
-    let safe = h.state().doc.machine_on_job().safe_z();
+    let safe = h.state().work.doc.machine_on_job().safe_z();
     assert!(moves.iter().any(|m| m.rapid && m.p == [entry[0], entry[1], safe]));
     assert_eq!(moves.iter().filter(|m| !m.rapid).count(), cuts[1..].iter().map(|c| c.moves.len() - 1).sum::<usize>());
     h.state_mut().resume.open = true;
@@ -421,11 +423,11 @@ fn sheets_at_the_top_and_a_file_for_each() {
             sheet,
         }
     };
-    h.state_mut().doc.toolpaths.push(tp(0, "First"));
+    h.state_mut().work.doc.toolpaths.push(tp(0, "First"));
     h.state_mut().add_sheet();
     // The second sheet's zero is in its middle.
-    h.state_mut().doc.job.datum = crate::project::Datum::Centre;
-    h.state_mut().doc.toolpaths.push(tp(1, "Second"));
+    h.state_mut().work.doc.job.datum = crate::project::Datum::Centre;
+    h.state_mut().work.doc.toolpaths.push(tp(1, "Second"));
     h.state_mut().rename_sheet(1, "Walnut");
     h.run();
     // The chip says which sheet is shown; its list shows another.
@@ -434,13 +436,13 @@ fn sheets_at_the_top_and_a_file_for_each() {
     h.get_by_label_contains("Walnut   ");
     h.get_by_label_contains("Sheet 1   ").click();
     h.run();
-    assert_eq!(h.state().doc.active_sheet, 0);
+    assert_eq!(h.state().work.doc.active_sheet, 0);
     // One file for each sheet, each from its own toolpaths and measured from its own zero.
     let mut problems = Vec::new();
     let files = h.state_mut().sheet_files("job", &mut problems);
     assert!(problems.is_empty(), "{problems:?}");
     assert_eq!(files.iter().map(|f| f.0.as_str()).collect::<Vec<_>>(), ["Sheet 1", "Walnut"]);
-    let (w, ht) = (h.state().doc.sheets().job(1).width, h.state().doc.sheets().job(1).height);
+    let (w, ht) = (h.state().work.doc.sheets().job(1).width, h.state().work.doc.sheets().job(1).height);
     let x_of = |text: &str| -> f64 {
         let line =
             text.lines().find(|l| l.contains("X3") || l.contains(&format!("X{}", crate::cam::toolpath::trim(3.0 - w / 2.0)))).unwrap_or("");
@@ -450,10 +452,10 @@ fn sheets_at_the_top_and_a_file_for_each() {
     assert!((x_of(&files[1].1) - (3.0 - w / 2.0)).abs() < 1e-3, "{}", files[1].1);
     let _ = ht;
     // Working them out leaves the sheet shown as it was.
-    assert_eq!(h.state().doc.active_sheet, 0);
-    assert_eq!(h.state().doc.job.datum, h.state().doc.sheets().job(0).datum);
+    assert_eq!(h.state().work.doc.active_sheet, 0);
+    assert_eq!(h.state().work.doc.job.datum, h.state().work.doc.sheets().job(0).datum);
     // A clearance height in the material: no sheet's file is made, and each says why.
-    h.state_mut().doc.machine = h.state().doc.machine.with_safe_z(0.0);
+    h.state_mut().work.doc.machine = h.state().work.doc.machine.with_safe_z(0.0);
     assert!(h.state_mut().sheet_files("job", &mut problems).is_empty());
     assert_eq!(problems.len(), 2, "{problems:?}");
     assert!(problems.iter().all(|p| p.contains("clearance height")), "{problems:?}");
@@ -464,14 +466,14 @@ fn sheets_at_the_top_and_a_file_for_each() {
 #[test]
 fn one_machine_file_for_each_tool() {
     let mut h = square_with_profile();
-    let first = h.state().doc.toolpaths[0].clone();
+    let first = h.state().work.doc.toolpaths[0].clone();
     let mut same = first.clone();
     same.op.name = "Profile same tool".into();
     let mut other = first.clone();
     other.op.name = "Profile other tool".into();
     other.op.tool.dia *= 2.0;
     other.op.tool.name = "Bigger".into();
-    h.state_mut().doc.toolpaths.extend([same, other]);
+    h.state_mut().work.doc.toolpaths.extend([same, other]);
     assert_eq!(h.state().tool_files(), vec![vec![0, 1], vec![2]]);
     h.state_mut().right = RightMode::Save;
     h.run();
@@ -488,7 +490,7 @@ fn one_machine_file_for_each_tool() {
     assert!(one.contains("Profile same tool") && !one.contains("Profile other tool"), "{one}");
     assert!(two.contains("Profile other tool") && !two.contains("Profile same tool"));
     // Every toolpath shows again as it was.
-    assert!(h.state().doc.toolpaths.iter().all(|t| t.visible));
+    assert!(h.state().work.doc.toolpaths.iter().all(|t| t.visible));
 }
 
 /// The first machine file on a computer waits for a post processor to be chosen: none is picked

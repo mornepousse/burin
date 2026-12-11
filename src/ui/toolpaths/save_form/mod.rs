@@ -41,13 +41,15 @@ impl App {
         }
         self.piece_chooser(ui);
         let rows: Vec<(String, [u8; 3])> = self
+            .work
             .doc
             .toolpaths
             .iter()
             .enumerate()
             .filter(|(i, t)| if self.output.one_file { t.visible } else { self.selected_tp == Some(*i) })
             .filter(|(_, t)| {
-                self.save_piece.is_none_or(|piece| self.doc.vectors.iter().any(|v| v.piece == Some(piece) && t.op.source.contains(&v.id)))
+                self.save_piece
+                    .is_none_or(|piece| self.work.doc.vectors.iter().any(|v| v.piece == Some(piece) && t.op.source.contains(&v.id)))
             })
             .map(|(_, t)| (t.op.name.clone(), t.color))
             .collect();
@@ -131,7 +133,7 @@ impl App {
             }
         }
         // Several sheets: each one's file at once, with its own material and origin.
-        if self.doc.sheets().count() > 1
+        if self.work.doc.sheets().count() > 1
             && crate::ui::worded_button(ui, for_a_machine, Icon::SaveTp, crate::i18n::tr("Save every sheet's file..."))
                 .on_hover_text(crate::i18n::tr(
                     "One machine file for each sheet, from its visible toolpaths, each with its own material and origin.",

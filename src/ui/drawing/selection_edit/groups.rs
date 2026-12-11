@@ -8,7 +8,7 @@ impl App {
     }
 
     fn group_inner(&mut self) {
-        let chosen: Vec<u64> = self.selected.iter().copied().filter(|id| self.doc.vectors.iter().any(|v| v.id == *id)).collect();
+        let chosen: Vec<u64> = self.selected.iter().copied().filter(|id| self.work.doc.vectors.iter().any(|v| v.id == *id)).collect();
         if chosen.len() < 2 {
             self.status = crate::i18n::tr("Select two or more shapes to group.").into();
             return;
@@ -19,7 +19,7 @@ impl App {
 
     /// Puts these shapes in a new group, which ends up selected.
     pub(in crate::ui::drawing) fn group_now(&mut self, chosen: Vec<u64>) {
-        self.selected = vec![self.doc.shape_groups_mut().make(&chosen)];
+        self.selected = vec![self.work.doc.shape_groups_mut().make(&chosen)];
     }
 
     /// Makes a piece of the selection. Groups in it come apart first, so each shape can be chosen.
@@ -30,7 +30,7 @@ impl App {
         }
         self.keep_rules(|a| {
             a.checkpoint();
-            a.doc.make_piece(&mut a.selected);
+            a.work.doc.make_piece(&mut a.selected);
             let count = a.selected.len();
             a.status = tf!("Made a piece of {count} shapes: each can be selected alone, and they move together.");
         });
@@ -50,12 +50,12 @@ impl App {
             return;
         }
         self.checkpoint();
-        self.doc.vectors.release_pieces(&self.selected);
+        self.work.doc.vectors.release_pieces(&self.selected);
         self.adjust_piece = false;
     }
 
     pub(crate) fn select_piece(&mut self) {
-        self.selected = self.doc.vectors.with_their_pieces(&self.selected);
+        self.selected = self.work.doc.vectors.with_their_pieces(&self.selected);
     }
 
     /// Whether something selected can be taken apart.
@@ -81,6 +81,6 @@ impl App {
             return;
         }
         self.checkpoint();
-        self.doc.shape_groups_mut().take_apart(&mut self.selected, &chosen, deep, own_layers);
+        self.work.doc.shape_groups_mut().take_apart(&mut self.selected, &chosen, deep, own_layers);
     }
 }

@@ -10,13 +10,13 @@ mod opening;
 
 impl App {
     pub(crate) fn save_to(&mut self, path: PathBuf) -> Result<(), String> {
-        let text = self.doc.to_text()?;
+        let text = self.work.doc.to_text()?;
         if crate::platform::WEB {
             // A download: the browser keeps it, and there's nothing on disk to back up or replace.
             crate::platform::write(&path, text).map_err(|e| tf!("Could not save {}: {e}", path.display()))?;
             self.status = tf!("Saved {}", path.display());
-            self.path = Some(path);
-            self.dirty = false;
+            self.work.path = Some(path);
+            self.work.dirty = false;
             return Ok(());
         }
         // The version being replaced is kept first. If that fails, the save still goes ahead.
@@ -33,8 +33,8 @@ impl App {
             self.status = format!("{}. {why}", self.status);
         }
         self.remember(path.clone());
-        self.path = Some(path);
-        self.dirty = false;
+        self.work.path = Some(path);
+        self.work.dirty = false;
         Ok(())
     }
 
@@ -47,7 +47,7 @@ impl App {
         let impossible = doc.leave_out_impossible();
         // Notes starting with a dot ask to be read each time the job is opened.
         self.notes_open = doc.notes.starts_with('.');
-        self.doc = doc;
+        self.work.doc = doc;
         self.reset_state();
         self.screen = Screen::Work;
         self.recalculate(false);
@@ -66,7 +66,7 @@ impl App {
             );
         }
         self.remember(path.clone());
-        self.path = Some(path);
+        self.work.path = Some(path);
         Ok(())
     }
 

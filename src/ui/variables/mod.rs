@@ -25,42 +25,42 @@ pub(super) struct VariablesForm {
 
 impl App {
     pub(super) fn open_variables(&mut self) {
-        self.variables_form = Some(VariablesForm { rows: self.doc.variables.iter().map(|v| (v.name.clone(), v.value)).collect() });
+        self.variables_form = Some(VariablesForm { rows: self.work.doc.variables.iter().map(|v| (v.name.clone(), v.value)).collect() });
     }
 
     /// Keeps the variables, and works out again the depths that use them. Returns the names of the
     /// toolpaths whose depths changed, which need recalculating.
     pub(super) fn set_variables(&mut self, variables: Vec<Variable>) -> Result<Vec<String>, String> {
-        let changed = self.doc.variables.that_differ(&variables);
-        let mut context = self.doc.variables.context(&self.doc.job);
+        let changed = self.work.doc.variables.that_differ(&variables);
+        let mut context = self.work.doc.variables.context(&self.work.doc.job);
         context.variables = variables.clone();
         // All or nothing: a toolpath whose sum would break keeps the variables as they were.
-        let ops = self.doc.toolpaths.ops_with(&context)?;
+        let ops = self.work.doc.toolpaths.ops_with(&context)?;
         // The shapes typed with sums, worked out again on a copy first: all or nothing too.
-        let mut trial = self.doc.clone();
+        let mut trial = self.work.doc.clone();
         trial.shape_formulas.refresh(&mut trial.vectors, &trial.job, &context)?;
-        let before = self.doc.vectors.clone();
+        let before = self.work.doc.vectors.clone();
         self.checkpoint();
-        self.doc.variables = variables.into();
-        self.doc.vectors = trial.vectors;
-        self.doc.shape_formulas = trial.shape_formulas;
+        self.work.doc.variables = variables.into();
+        self.work.doc.vectors = trial.vectors;
+        self.work.doc.shape_formulas = trial.shape_formulas;
         // Then the dimensions typed with sums; the rules move the drawing to meet them. When
         // they can't, all of it goes back as it was.
         if let Err(why) = self.refresh_dimension_formulas(&context) {
             self.do_undo();
             return Err(why);
         }
-        if self.doc.constraints.iter().any(|c| c.kind != crate::project::constraints::Kind::Keep) {
+        if self.work.doc.constraints.iter().any(|c| c.kind != crate::project::constraints::Kind::Keep) {
             self.maintain_constraints();
         }
         // The shapes whose lines changed, by a sum of their own or by a rule.
-        let reshaped = self.doc.vectors.reshaped_since(&before);
+        let reshaped = self.work.doc.vectors.reshaped_since(&before);
         if !reshaped.is_empty() {
             self.status =
                 tn!(reshaped.len(), "{} shape redrawn with the new values.", "{} shapes redrawn with the new values.", reshaped.len());
         }
-        let behind = self.doc.toolpaths.take_ops(ops, &changed, &reshaped);
-        self.dirty = true;
+        let behind = self.work.doc.toolpaths.take_ops(ops, &changed, &reshaped);
+        self.work.dirty = true;
         Ok(behind)
     }
 

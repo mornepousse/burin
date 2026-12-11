@@ -95,11 +95,11 @@ impl App {
 
     /// The Templates sub menu.
     fn toolpath_templates_menu(&mut self, ui: &mut Ui) {
-        let has_selected = self.selected_tp.is_some_and(|i| i < self.doc.toolpaths.len());
+        let has_selected = self.selected_tp.is_some_and(|i| i < self.work.doc.toolpaths.len());
         if entry(ui, "Save Selected Toolpath as Template...", has_selected, None) {
             self.save_template_dialog(true);
         }
-        if entry(ui, "Save All Visible Toolpaths as Template...", self.doc.toolpaths.iter().any(|t| t.visible), None) {
+        if entry(ui, "Save All Visible Toolpaths as Template...", self.work.doc.toolpaths.iter().any(|t| t.visible), None) {
             self.save_template_dialog(false);
         }
         if entry(ui, "Load Template...", true, None) {

@@ -12,7 +12,7 @@ fn the_simulation_steps_through_each_peck_of_a_drilled_hole() {
     a.new_file();
     a.confirm_job();
     let hole = Prim::Circle { c: [3.0, 3.0], r: 0.125 };
-    let id = a.doc.add_vector(hole.paths(), hole);
+    let id = a.work.doc.add_vector(hole.paths(), hole);
     a.selected = vec![id];
     a.start_op(OpKind::Drill);
     if let RightMode::Op { op, .. } = &mut a.right {
@@ -20,7 +20,7 @@ fn the_simulation_steps_through_each_peck_of_a_drilled_hole() {
         op.tool.pass_depth = op.cut_depth / 4.0;
     }
     a.calculate_op();
-    assert_eq!(a.doc.toolpaths.len(), 1);
+    assert_eq!(a.work.doc.toolpaths.len(), 1);
     a.preview(vec![0]);
     a.carve.anim.playing = false;
     let mut heights = Vec::new();

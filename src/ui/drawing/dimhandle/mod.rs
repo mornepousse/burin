@@ -25,7 +25,7 @@ impl App {
         if self.tool != Tool2::Select || !ready {
             return None;
         }
-        let v = self.doc.vectors.iter().find(|v| v.id == *only)?;
+        let v = self.work.doc.vectors.iter().find(|v| v.id == *only)?;
         dimension_of(v).map(|(mark, span)| (v.id, mark, span))
     }
 
@@ -40,7 +40,7 @@ impl App {
             out.push((Grip::To, self.to_screen(span.b)));
         }
         out.push((Grip::Line, self.to_screen([(p[0] + q[0]) / 2.0, (p[1] + q[1]) / 2.0])));
-        let v = self.doc.vectors.iter().find(|v| v.id == id);
+        let v = self.work.doc.vectors.iter().find(|v| v.id == id);
         if let Some((lo, hi)) = v.and_then(|v| geom::bbox(v.paths.get(5..)?)) {
             out.push((Grip::Text, self.to_screen([(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0])));
         }
@@ -77,8 +77,8 @@ impl App {
 
     /// Draws a dimension again with the handle held now at `to`: whether that changed it.
     fn pull_dimension(&mut self, pull: &Pull, to: P) -> bool {
-        let Some(i) = self.doc.vectors.iter().position(|v| v.id == pull.id) else { return false };
-        let Some(mut mark) = self.doc.vectors[i].dimension.as_deref().cloned() else { return false };
+        let Some(i) = self.work.doc.vectors.iter().position(|v| v.id == pull.id) else { return false };
+        let Some(mut mark) = self.work.doc.vectors[i].dimension.as_deref().cloned() else { return false };
         let was = pull.span;
         let span = match pull.grip {
             Grip::From => was.between(to, was.b, &mark),
@@ -92,16 +92,16 @@ impl App {
         };
         let Some(span) = span else { return false };
         let paths = span.paths(&mark);
-        if paths == self.doc.vectors[i].paths {
+        if paths == self.work.doc.vectors[i].paths {
             return false;
         }
         if !pull.changed {
             self.checkpoint();
         }
-        self.doc.vectors[i].paths = paths;
-        self.doc.vectors[i].dimension = Some(Box::new(mark));
-        self.dirty = true;
-        let unit = self.doc.job.units.word();
+        self.work.doc.vectors[i].paths = paths;
+        self.work.doc.vectors[i].dimension = Some(Box::new(mark));
+        self.work.dirty = true;
+        let unit = self.work.doc.job.units.word();
         self.status = tf!("Dimension: {:.3} {}", span.length(), unit);
         true
     }

@@ -20,7 +20,7 @@ impl App {
         self.carve.undo = self.carve.sim.clone();
         self.ensure_sim();
         // Optimised groups carve in the order the machine file cuts them.
-        let chosen: Vec<&Toolpath> = queue.iter().filter_map(|i| self.doc.toolpaths.get(*i)).collect();
+        let chosen: Vec<&Toolpath> = queue.iter().filter_map(|i| self.work.doc.toolpaths.get(*i)).collect();
         let staged: Vec<(usize, Toolpath)> = self
             .optimized_with_origin(&chosen)
             .map(|list| list.into_iter().map(|(o, t)| (queue.get(o).copied().unwrap_or(o), t)).collect())
@@ -36,8 +36,9 @@ impl App {
     /// How many points the carve preview uses: fine enough for the job's smallest tool to look like
     /// itself, however big the sheet, up to what a modest computer can hold.
     pub(crate) fn sim_points(&self) -> usize {
-        let j = &self.doc.job;
+        let j = &self.work.doc.job;
         let finest = self
+            .work
             .doc
             .toolpaths
             .iter()
@@ -56,7 +57,7 @@ impl App {
     fn ensure_sim(&mut self) {
         if self.carve.sim.is_none() {
             let points = self.sim_points();
-            let j = &self.doc.job;
+            let j = &self.work.doc.job;
             let sim = Sim::new(j.width, j.height, j.thickness, points);
             self.carve.tag = vec![255; sim.grid.data.len()];
             self.carve.sim = Some(sim);
@@ -150,18 +151,18 @@ impl App {
     /// that side. Turned over the way the job flips, wherever the two meet the material is gone, so
     /// what shows is the active side with every hole that goes right through.
     pub(crate) fn preview_all_sides(&mut self) {
-        let face = self.doc.active_face;
-        let top: Vec<usize> = (0..self.doc.toolpaths.len()).filter(|&i| self.doc.toolpaths[i].face == face).collect();
-        let bottom: Vec<usize> = (0..self.doc.toolpaths.len()).filter(|&i| self.doc.toolpaths[i].face != face).collect();
+        let face = self.work.doc.active_face;
+        let top: Vec<usize> = (0..self.work.doc.toolpaths.len()).filter(|&i| self.work.doc.toolpaths[i].face == face).collect();
+        let bottom: Vec<usize> = (0..self.work.doc.toolpaths.len()).filter(|&i| self.work.doc.toolpaths[i].face != face).collect();
         if top.is_empty() && bottom.is_empty() {
             self.status = crate::i18n::tr("Create a toolpath first.").into();
             return;
         }
         let points = self.sim_points();
-        let j = self.doc.job.clone();
+        let j = self.work.doc.job.clone();
         let mut under = Sim::new(j.width, j.height, j.thickness, points);
         for &i in &bottom {
-            let tp = &self.doc.toolpaths[i];
+            let tp = &self.work.doc.toolpaths[i];
             let moves = toolpath::working_moves(&tp.moves);
             let tool = &tp.op.tool;
             let cutter = relief::Cutter::new(tool.kind, tool.dia, tool.angle, under.grid.cell);
@@ -188,7 +189,7 @@ impl App {
     /// Takes away the material wherever the bottom side's carve reaches up to the top side's.
     fn join_sides(&mut self) {
         let (Some(sim), Some(under)) = (self.carve.sim.as_mut(), self.carve.floor.as_ref()) else { return };
-        let (w, h, around_y) = (self.doc.job.width, self.doc.job.height, self.doc.job.flip_around_y);
+        let (w, h, around_y) = (self.work.doc.job.width, self.work.doc.job.height, self.work.doc.job.flip_around_y);
         let t = sim.thickness;
         let (nx, ny, cell) = (sim.grid.nx, sim.grid.ny, sim.grid.cell);
         for iy in 0..ny {
@@ -231,7 +232,7 @@ impl App {
             let origin =
                 if self.carve.anim.staged.is_empty() { index } else { self.carve.anim.staged.get(index).map_or(index, |(o, _)| *o) };
             let tp = if self.carve.anim.staged.is_empty() {
-                self.doc.toolpaths.get(index)
+                self.work.doc.toolpaths.get(index)
             } else {
                 self.carve.anim.staged.get(index).map(|(_, t)| t)
             };

@@ -16,8 +16,8 @@ impl App {
         let (mut plane, mut with) = (r.plane, r.with);
         let top = r.heights.max() as f64;
         let others: Vec<(usize, String)> =
-            self.doc.components.iter().enumerate().filter(|(i, _)| *i != r.comp).map(|(i, c)| (i, c.name.clone())).collect();
-        let unit = self.doc.job.unit();
+            self.work.doc.components.iter().enumerate().filter(|(i, _)| *i != r.comp).map(|(i, c)| (i, c.name.clone())).collect();
+        let unit = self.work.doc.job.unit();
         let mut open = true;
         let (mut keep, mut cancel) = (false, false);
         dialog::tool_window_at(

@@ -118,7 +118,7 @@ fn smoothing_softens_steps_and_leaves_empty_cells_alone() {
 #[test]
 fn a_model_lands_on_the_job_with_its_proportions_and_undo_removes_it() {
     let mut a = app();
-    a.doc.job.thickness = 10.0;
+    a.work.doc.job.thickness = 10.0;
     a.open_model_bytes("demo.stl".into(), &binary(&pyramid())).unwrap();
     let LeftForm::Relief(f) = a.left.clone() else { panic!("the form is open") };
     assert!((f.width - 10.0).abs() < 1e-9, "fills the 10 wide job");
@@ -126,13 +126,13 @@ fn a_model_lands_on_the_job_with_its_proportions_and_undo_removes_it() {
     a.apply_relief(&f);
     assert!(matches!(a.left, LeftForm::None));
     assert!(a.view3d);
-    assert_eq!(a.doc.components.len(), 1);
-    let j = &a.doc.job;
-    let grid = compose(&a.doc.components, j.width, j.height, 40_000).unwrap();
+    assert_eq!(a.work.doc.components.len(), 1);
+    let j = &a.work.doc.job;
+    let grid = compose(&a.work.doc.components, j.width, j.height, 40_000).unwrap();
     assert!((grid.sample(5.0, 5.0) - 5.0).abs() < 0.1, "peak {}", grid.sample(5.0, 5.0));
     assert!((grid.sample(2.5, 5.0) - 2.5).abs() < 0.1, "slope {}", grid.sample(2.5, 5.0));
     a.do_undo();
-    assert!(a.doc.components.is_empty());
+    assert!(a.work.doc.components.is_empty());
 }
 
 /// Two pyramids, the second half as big, standing higher and apart.
@@ -144,38 +144,38 @@ fn two_pyramids() -> Vec<Triangle> {
 #[test]
 fn a_models_pieces_become_3d_shapes_of_their_own() {
     let mut a = app();
-    a.doc.job.thickness = 10.0;
+    a.work.doc.job.thickness = 10.0;
     a.open_model_bytes("demo.stl".into(), &binary(&two_pyramids())).unwrap();
     let LeftForm::Relief(mut f) = a.left.clone() else { panic!("the form is open") };
     assert_eq!(f.pieces.len(), 2);
     f.apart = true;
     // 25 wide on a job of 10: everything at 0.4.
     a.apply_relief(&f);
-    assert_eq!(a.doc.components.len(), 2);
-    let (big, small) = (&a.doc.components[0], &a.doc.components[1]);
+    assert_eq!(a.work.doc.components.len(), 2);
+    let (big, small) = (&a.work.doc.components[0], &a.work.doc.components[1]);
     assert!((big.height - 2.0).abs() < 1e-6 && (small.height - 1.0).abs() < 1e-6);
     assert!((small.base - 0.4).abs() < 1e-6, "{}", small.base);
     let (m, n) = (big.surface.as_ref().unwrap(), small.surface.as_ref().unwrap());
     assert!((n.at[0] - m.at[0] - 8.0).abs() < 1e-6 && (n.width - 2.0).abs() < 0.02);
     a.do_undo();
-    assert!(a.doc.components.is_empty(), "one step of undo");
+    assert!(a.work.doc.components.is_empty(), "one step of undo");
     // Only the second one, its front up.
     f.apart = false;
     (f.file.piece, f.file.up) = (Some(1), Up::Front);
-    f.lay_again(&a.doc.job.clone()).unwrap();
+    f.lay_again(&a.work.doc.job.clone()).unwrap();
     assert!((f.file.size[0] - 5.0).abs() < 1e-5 && (f.file.size[1] - 2.5).abs() < 1e-5, "{:?}", f.file.size);
 }
 
 #[test]
 fn a_models_file_is_read_again_the_same_way() {
     let mut a = app();
-    a.doc.job.thickness = 10.0;
+    a.work.doc.job.thickness = 10.0;
     let file = std::env::temp_dir().join(format!("burin-again-{}.stl", std::process::id()));
     std::fs::write(&file, binary(&pyramid())).unwrap();
     a.open_model_file(&file).unwrap();
     let LeftForm::Relief(mut f) = a.left.clone() else { panic!("the form is open") };
     f.file.up = Up::Front;
-    f.lay_again(&a.doc.job.clone()).unwrap();
+    f.lay_again(&a.work.doc.job.clone()).unwrap();
     (f.width, f.at) = (4.0, [1.0, 1.0]);
     f.height = 4.0;
     a.apply_relief(&f);
@@ -183,7 +183,7 @@ fn a_models_file_is_read_again_the_same_way() {
     let bigger: Vec<Triangle> = pyramid().into_iter().map(|t| t.map(|p| p.map(|v| v * 2.0))).collect();
     std::fs::write(&file, binary(&bigger)).unwrap();
     a.read_model_again(0);
-    let c = &a.doc.components[0];
+    let c = &a.work.doc.components[0];
     let map = c.surface.as_ref().unwrap();
     assert!((map.width - 8.0).abs() < 1e-6 && (c.height - 8.0).abs() < 1e-6);
     assert!((map.at[0] + 4.0 - 3.0).abs() < 1e-6);
@@ -195,9 +195,9 @@ fn a_models_file_is_read_again_the_same_way() {
     // Once its heights are worked on, it isn't the file's any more.
     a.selected_comp = Some(0);
     a.bake_component();
-    assert!(a.doc.components[0].file.is_none());
+    assert!(a.work.doc.components[0].file.is_none());
     std::fs::remove_file(&file).unwrap();
-    a.doc.components[0].file = Some(Box::new(ModelFile { file: file.display().to_string(), ..Default::default() }));
+    a.work.doc.components[0].file = Some(Box::new(ModelFile { file: file.display().to_string(), ..Default::default() }));
     a.read_model_again(0);
     assert!(a.message.take().is_some_and(|m| m.contains("Could not read")));
 }
@@ -207,7 +207,7 @@ fn a_model_taller_than_the_material_starts_at_the_material_thickness() {
     let mut a = app();
     a.open_model_bytes("demo.stl".into(), &binary(&pyramid())).unwrap();
     let LeftForm::Relief(f) = a.left.clone() else { panic!("the form is open") };
-    assert!((f.height - a.doc.job.thickness).abs() < 1e-9);
+    assert!((f.height - a.work.doc.job.thickness).abs() < 1e-9);
     assert!((f.true_ratio.unwrap() * f.width - 5.0).abs() < 1e-9);
 }
 
@@ -222,8 +222,8 @@ fn placing_a_picture_puts_its_height_where_it_was_asked() {
     f.height = 0.4;
     f.smooth = 0;
     a.apply_relief(&f);
-    let j = &a.doc.job;
-    let grid = compose(&a.doc.components, j.width, j.height, 90_000).unwrap();
+    let j = &a.work.doc.job;
+    let grid = compose(&a.work.doc.components, j.width, j.height, 90_000).unwrap();
     assert!((grid.sample(3.0, 4.0) - 0.4).abs() < 0.01, "inside: {}", grid.sample(3.0, 4.0));
     assert_eq!(grid.sample(6.0, 8.0), 0.0, "nothing outside");
     assert_eq!(grid.sample(1.5, 4.0), 0.0);
@@ -236,7 +236,7 @@ fn imported_reliefs_survive_saving_and_units() {
     a.open_relief_picture("grey".into(), &img);
     let LeftForm::Relief(f) = a.left.clone() else { panic!("the form is open") };
     a.apply_relief(&f);
-    let text = serde_json::to_string(&a.doc).unwrap();
+    let text = serde_json::to_string(&a.work.doc).unwrap();
     let back: Doc = serde_json::from_str(&text).unwrap();
     let s = back.components[0].surface.as_ref().unwrap();
     assert_eq!((s.w, s.h), (f.w, f.h));
@@ -249,7 +249,7 @@ fn imported_reliefs_survive_saving_and_units() {
 #[test]
 fn older_projects_without_reliefs_still_open() {
     let mut a = app();
-    a.doc.components.push(Component {
+    a.work.doc.components.push(Component {
         name: "old".into(),
         paths: Vec::new(),
         profile: Profile::Flat,
@@ -261,7 +261,7 @@ fn older_projects_without_reliefs_still_open() {
         whole: false,
         ..Default::default()
     });
-    let text = serde_json::to_string(&a.doc).unwrap();
+    let text = serde_json::to_string(&a.work.doc).unwrap();
     assert!(!text.contains("surface"), "nothing extra is written for ordinary shapes");
     let back: Doc = serde_json::from_str(&text).unwrap();
     assert!(back.components[0].surface.is_none());

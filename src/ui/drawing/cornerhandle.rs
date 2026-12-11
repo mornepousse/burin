@@ -30,8 +30,8 @@ impl App {
             },
         };
         // Still drawn as the rectangle it began as: anything pulled out of shape isn't one any more.
-        let is_rect = self.doc.vectors.iter().any(|v| v.id == id && upright_rect(v).is_some());
-        let ruled = self.doc.constraints.iter().any(|c| c.items.iter().any(|e| e.vector() == id));
+        let is_rect = self.work.doc.vectors.iter().any(|v| v.id == id && upright_rect(v).is_some());
+        let ruled = self.work.doc.constraints.iter().any(|c| c.items.iter().any(|e| e.vector() == id));
         (is_rect && !ruled).then_some(id)
     }
 
@@ -39,7 +39,7 @@ impl App {
     /// with X towards Y.
     pub(crate) fn corner_handles(&self) -> Vec<Pos2> {
         let Some(id) = self.rounding_rect() else { return Vec::new() };
-        let Some(Prim::Rect { c, w, h, corner }) = self.doc.vectors.iter().find(|v| v.id == id).and_then(upright_rect) else {
+        let Some(Prim::Rect { c, w, h, corner }) = self.work.doc.vectors.iter().find(|v| v.id == id).and_then(upright_rect) else {
             return Vec::new();
         };
         let (hw, hh) = (w.abs() / 2.0, h.abs() / 2.0);
@@ -60,7 +60,7 @@ impl App {
         }
         if let Some((p, corner)) = press.and_then(|p| Some((p, under(self, p)?))) {
             if let Some(id) = self.rounding_rect() {
-                if let Some(Prim::Rect { corner: radius, .. }) = self.doc.vectors.iter().find(|v| v.id == id).and_then(upright_rect) {
+                if let Some(Prim::Rect { corner: radius, .. }) = self.work.doc.vectors.iter().find(|v| v.id == id).and_then(upright_rect) {
                     self.view2d.drag = Drag::Corner { id, corner, start: self.to_world(p), radius, changed: false };
                 }
             }
@@ -71,7 +71,7 @@ impl App {
             let [x, y] = INWARDS[corner];
             let wanted = radius + ((now[0] - start[0]) * x + (now[1] - start[1]) * y) / 2.0;
             // Neat sizes, as when drawing; Alt lets it go free.
-            let step = if self.doc.job.units == Units::Mm { 0.5 } else { 0.03125 };
+            let step = if self.work.doc.job.units == Units::Mm { 0.5 } else { 0.03125 };
             let free = response.ctx.input(|i| i.modifiers.alt);
             let wanted = if free { wanted } else { (wanted / step).round() * step };
             if self.round_rectangle(id, wanted, !changed) {
@@ -87,8 +87,8 @@ impl App {
     /// Gives rectangle `id` corners of radius `wanted`, as far as its sides allow: whether that
     /// changed it. `keep` first keeps the drawing for undo.
     fn round_rectangle(&mut self, id: u64, wanted: f64, keep: bool) -> bool {
-        let Some(i) = self.doc.vectors.iter().position(|v| v.id == id) else { return false };
-        let Some(Prim::Rect { c, w, h, corner: before }) = upright_rect(&self.doc.vectors[i]) else { return false };
+        let Some(i) = self.work.doc.vectors.iter().position(|v| v.id == id) else { return false };
+        let Some(Prim::Rect { c, w, h, corner: before }) = upright_rect(&self.work.doc.vectors[i]) else { return false };
         let corner = wanted.clamp(0.0, w.abs().min(h.abs()) / 2.0);
         if (corner - before).abs() < crate::geom::SAME {
             return false;
@@ -97,11 +97,11 @@ impl App {
             self.checkpoint();
         }
         let prim = Prim::Rect { c, w, h, corner };
-        self.doc.vectors[i].paths = prim.paths();
-        self.doc.vectors[i].prim = prim;
-        self.dirty = true;
+        self.work.doc.vectors[i].paths = prim.paths();
+        self.work.doc.vectors[i].prim = prim;
+        self.work.dirty = true;
         // Rounded by hand: a sum typed for the corners no longer holds.
-        if let Some(sums) = self.doc.shape_formulas.get_mut(&id) {
+        if let Some(sums) = self.work.doc.shape_formulas.get_mut(&id) {
             sums.values.remove("corner");
         }
         if let LeftForm::Draw(f) = &mut self.left {
@@ -110,7 +110,7 @@ impl App {
                 f.formulas.remove("corner");
             }
         }
-        let unit = self.doc.job.units.word();
+        let unit = self.work.doc.job.units.word();
         self.status = tf!("Corners rounded by {:.3} {}", corner, unit);
         true
     }

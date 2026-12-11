@@ -14,8 +14,8 @@ impl App {
         if !self.shown.pictures && overlay.is_none() {
             return;
         }
-        for i in 0..self.doc.bitmaps.len() {
-            let b = self.doc.bitmaps[i].clone();
+        for i in 0..self.work.doc.bitmaps.len() {
+            let b = self.work.doc.bitmaps[i].clone();
             if !b.visible {
                 continue;
             }

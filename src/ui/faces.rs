@@ -29,8 +29,8 @@ impl FaceModels {
 impl App {
     /// What toolpaths need of the model, face by face.
     pub(super) fn face_models(&self, tasks: &[Task], finish: &Finish) -> FaceModels {
-        let mut out = FaceModels { here: self.model.clone(), other: None, there: Vec::new() };
-        let doc = &self.doc;
+        let mut out = FaceModels { here: self.work.model.clone(), other: None, there: Vec::new() };
+        let doc = &self.work.doc;
         let apart = doc.job.two_sided && doc.components.iter().any(|c| c.face.is_some());
         if apart && matches!(finish, Finish::All { .. }) {
             let on_other = |at: &usize| doc.toolpaths.get(*at).is_some_and(|t| t.face != doc.active_face);
@@ -45,13 +45,13 @@ impl App {
     /// Copies the chosen shapes to the other face of a two-sided job, right through the material
     /// from where they are: seen from that side they are the other way round.
     pub(super) fn copy_to_other_face(&mut self) {
-        if !self.doc.job.two_sided || self.selected.is_empty() {
+        if !self.work.doc.job.two_sided || self.selected.is_empty() {
             return;
         }
         self.checkpoint();
-        let (face, count) = (1 - self.doc.active_face.min(1), self.chosen_vectors().count());
-        self.doc.copy_to_other_face(&self.selected);
-        self.dirty = true;
+        let (face, count) = (1 - self.work.doc.active_face.min(1), self.chosen_vectors().count());
+        self.work.doc.copy_to_other_face(&self.selected);
+        self.work.dirty = true;
         self.status = if face == 0 {
             tn!(count, "{} shape copied to the top face.", "{} shapes copied to the top face.", count)
         } else {
@@ -62,29 +62,29 @@ impl App {
     /// Copies a 3D shape to the other face, right through the material from where it is. Each of
     /// the two then is on its own face only.
     pub(super) fn copy_component_to_other_face(&mut self, i: usize) {
-        if !self.doc.job.two_sided || i >= self.doc.components.len() {
+        if !self.work.doc.job.two_sided || i >= self.work.doc.components.len() {
             return;
         }
         self.checkpoint();
-        let name = self.doc.copy_component_to_other_face(i);
-        self.status = if self.doc.active_face.min(1) == 1 {
+        let name = self.work.doc.copy_component_to_other_face(i);
+        self.status = if self.work.doc.active_face.min(1) == 1 {
             tf!("{} copied to the top face.", name)
         } else {
             tf!("{} copied to the bottom face.", name)
         };
-        self.model_dirty = true;
-        self.dirty = true;
+        self.work.model_dirty = true;
+        self.work.dirty = true;
     }
 
     /// Puts a 3D shape on the face worked on only, or on both.
     pub(super) fn put_component_on_face(&mut self, i: usize, only_here: bool) {
         self.checkpoint();
-        let face = self.doc.active_face.min(1);
-        if let Some(c) = self.doc.components.get_mut(i) {
+        let face = self.work.doc.active_face.min(1);
+        if let Some(c) = self.work.doc.components.get_mut(i) {
             c.face = only_here.then_some(face);
         }
-        self.model_dirty = true;
-        self.dirty = true;
+        self.work.model_dirty = true;
+        self.work.dirty = true;
         self.status =
             if only_here { tr("This 3D shape is now on this face only.") } else { tr("This 3D shape is now on both faces.") }.into();
     }

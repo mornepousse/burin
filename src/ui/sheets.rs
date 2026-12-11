@@ -12,38 +12,38 @@ use egui::{pos2, vec2, Align2, Color32, FontId, Pos2, Rect, Sense, Shape, Stroke
 impl App {
     /// Where sheet `k` is drawn, on the screen.
     pub(super) fn sheet_rect(&self, k: usize) -> Rect {
-        let job = self.doc.sheets().job(k);
-        let dx = self.doc.sheets().shift(k);
+        let job = self.work.doc.sheets().job(k);
+        let dx = self.work.doc.sheets().shift(k);
         Rect::from_two_pos(self.to_screen([dx, 0.0]), self.to_screen([dx + job.width, job.height]))
     }
 
     /// The greyed sheet under the pointer, if any.
     pub(super) fn sheet_at(&self, p: Pos2) -> Option<usize> {
-        if self.doc.sheets().count() < 2 || self.view3d {
+        if self.work.doc.sheets().count() < 2 || self.view3d {
             return None;
         }
-        (0..self.doc.sheets().count()).filter(|k| *k != self.doc.active_sheet as usize).find(|k| self.sheet_rect(*k).contains(p))
+        (0..self.work.doc.sheets().count()).filter(|k| *k != self.work.doc.active_sheet as usize).find(|k| self.sheet_rect(*k).contains(p))
     }
 
     /// A sheet's name and size, as written above it.
     fn sheet_caption(&self, k: usize) -> String {
-        let job = self.doc.sheets().job(k);
+        let job = self.work.doc.sheets().job(k);
         let unit = job.unit();
         let n = |v: f64| {
             let s = format!("{v:.2}");
             s.trim_end_matches('0').trim_end_matches('.').to_string()
         };
-        format!("{}   {} × {} × {} {}", self.doc.sheets().name(k), n(job.width), n(job.height), n(job.thickness), unit)
+        format!("{}   {} × {} × {} {}", self.work.doc.sheets().name(k), n(job.width), n(job.height), n(job.thickness), unit)
     }
 
     /// The other sheets, greyed, with their shapes and toolpaths; and every sheet's name above it.
     pub(super) fn paint_other_sheets(&self, painter: &egui::Painter, hovered: Option<usize>) {
-        let count = self.doc.sheets().count();
+        let count = self.work.doc.sheets().count();
         if count < 2 {
             return;
         }
         let view = painter.clip_rect();
-        let active = self.doc.active_sheet as usize;
+        let active = self.work.doc.active_sheet as usize;
         for k in (0..count).filter(|k| *k != active) {
             let r = self.sheet_rect(k);
             if !r.expand(30.0).intersects(view) {
@@ -72,14 +72,14 @@ impl App {
 
     /// A greyed sheet's shapes, in grey.
     fn paint_sheet_shapes(&self, painter: &egui::Painter, k: usize, lit: bool) {
-        let job = self.doc.sheets().job(k);
-        let dx = self.doc.sheets().shift(k);
+        let job = self.work.doc.sheets().job(k);
+        let dx = self.work.doc.sheets().shift(k);
         let at = |p: [f64; 2]| self.to_screen([p[0] + dx, p[1]]);
         let ink = Stroke::new(1.0, Color32::from_rgba_unmultiplied(40, 44, 52, if lit { 230 } else { 170 }));
         let shown = |v: &&Vector| {
-            v.sheet as usize == k && (!job.two_sided || v.face == 0) && self.doc.layers.get(v.layer).is_none_or(|l| l.visible)
+            v.sheet as usize == k && (!job.two_sided || v.face == 0) && self.work.doc.layers.get(v.layer).is_none_or(|l| l.visible)
         };
-        for v in self.doc.vectors.iter().filter(shown) {
+        for v in self.work.doc.vectors.iter().filter(shown) {
             for p in &v.paths {
                 let pts: Vec<Pos2> = p.pts.iter().map(|q| at(*q)).collect();
                 painter.add(if p.closed { Shape::closed_line(pts, ink) } else { Shape::line(pts, ink) });
@@ -89,10 +89,10 @@ impl App {
 
     /// A greyed sheet's toolpaths' cuts, faded in their colour.
     fn paint_sheet_cuts(&self, painter: &egui::Painter, k: usize, lit: bool) {
-        let job = self.doc.sheets().job(k);
-        let dx = self.doc.sheets().shift(k);
+        let job = self.work.doc.sheets().job(k);
+        let dx = self.work.doc.sheets().shift(k);
         let at = |p: [f64; 2]| self.to_screen([p[0] + dx, p[1]]);
-        for t in self.doc.toolpaths.iter().filter(|t| t.sheet as usize == k && t.visible && (!job.two_sided || t.face == 0)) {
+        for t in self.work.doc.toolpaths.iter().filter(|t| t.sheet as usize == k && t.visible && (!job.two_sided || t.face == 0)) {
             let c = Color32::from_rgba_unmultiplied(t.color[0], t.color[1], t.color[2], if lit { 170 } else { 110 });
             let mut run: Vec<Pos2> = Vec::new();
             for m in crate::cam::toolpath::working_moves(&t.moves) {
@@ -116,9 +116,9 @@ impl App {
 
     /// A greyed sheet's origin, faded.
     fn paint_sheet_origin(&self, painter: &egui::Painter, k: usize) {
-        let dx = self.doc.sheets().shift(k);
+        let dx = self.work.doc.sheets().shift(k);
         let at = |p: [f64; 2]| self.to_screen([p[0] + dx, p[1]]);
-        let o = at(self.doc.sheets().job(k).origin());
+        let o = at(self.work.doc.sheets().job(k).origin());
         let mark = Stroke::new(1.4, Color32::from_rgba_unmultiplied(255, 138, 40, 130));
         painter.line_segment([o, o + vec2(12.0, 0.0)], mark);
         painter.line_segment([o, o - vec2(0.0, 12.0)], mark);
@@ -129,36 +129,36 @@ impl App {
 impl App {
     /// Gives sheet `k` a name (an empty one goes back to "Sheet n").
     pub(super) fn rename_sheet(&mut self, k: usize, name: &str) {
-        if k >= self.doc.sheets().count() || self.doc.sheets().name(k) == name.trim() {
+        if k >= self.work.doc.sheets().count() || self.work.doc.sheets().name(k) == name.trim() {
             return;
         }
         self.checkpoint();
-        self.doc.sheets_mut().rename(k, name);
-        self.dirty = true;
+        self.work.doc.sheets_mut().rename(k, name);
+        self.work.dirty = true;
     }
 
     /// A copy of sheet `k` after the last one: its material and origin, its shapes and its
     /// toolpaths (which work on the copied shapes). The copy is shown.
     pub(super) fn duplicate_sheet(&mut self, k: usize) {
-        if k >= self.doc.sheets().count() || self.doc.sheets().count() >= u8::MAX as usize {
+        if k >= self.work.doc.sheets().count() || self.work.doc.sheets().count() >= u8::MAX as usize {
             return;
         }
         self.checkpoint();
-        let new = self.doc.duplicate_sheet(k);
+        let new = self.work.doc.duplicate_sheet(k);
         self.show_sheet(new);
         if self.view2d.auto_fit {
             self.view2d.rect = egui::Rect::NOTHING;
         }
-        self.dirty = true;
+        self.work.dirty = true;
     }
 
     /// The sheets' tabs along the bottom of the 2D view: a click shows one, a double click renames
     /// it, a right click opens its menu; + adds a sheet.
     pub(super) fn sheet_tabs(&mut self, ui: &mut egui::Ui, view: Rect) {
-        let count = self.doc.sheets().count();
+        let count = self.work.doc.sheets().count();
         let mut x = view.left() + 6.0;
         let y = view.bottom() - 26.0;
-        let active = self.doc.active_sheet as usize;
+        let active = self.work.doc.active_sheet as usize;
         let mut show = None;
         for k in 0..count {
             let (w, clicked) = self.sheet_tab(ui, k, pos2(x, y), k == active, count);
@@ -183,7 +183,7 @@ impl App {
     /// The tab of sheet `k`, its top left corner at `at`, lit when `on`. Returns its width, and
     /// whether a click on it asks for the sheet to be shown.
     fn sheet_tab(&mut self, ui: &mut egui::Ui, k: usize, at: Pos2, on: bool, count: usize) -> (f32, bool) {
-        let name = self.doc.sheets().name(k);
+        let name = self.work.doc.sheets().name(k);
         let renaming = self.tp_list.sheet_rename.as_ref().is_some_and(|(r, _)| *r == k);
         let galley = ui.painter().layout_no_wrap(name.clone(), FontId::proportional(12.0), crate::ui::theme::TEXT());
         let w = if renaming { 130.0 } else { galley.size().x + 18.0 };
@@ -255,19 +255,19 @@ impl App {
     /// (the sheet's name, the file's text), sheets with nothing to cut left out. `problems` gets
     /// what stops a sheet's file, by sheet.
     pub(super) fn sheet_files(&mut self, stem: &str, problems: &mut Vec<String>) -> Vec<(String, String)> {
-        let back = self.doc.active_sheet as usize;
+        let back = self.work.doc.active_sheet as usize;
         let mut out = Vec::new();
-        for k in 0..self.doc.sheets().count() {
-            self.doc.sheets_mut().activate(k);
-            let name = self.doc.sheets().name(k);
-            if !self.doc.toolpaths.iter().any(|t| t.visible && self.doc.side().has_toolpath(t)) {
+        for k in 0..self.work.doc.sheets().count() {
+            self.work.doc.sheets_mut().activate(k);
+            let name = self.work.doc.sheets().name(k);
+            if !self.work.doc.toolpaths.iter().any(|t| t.visible && self.work.doc.side().has_toolpath(t)) {
                 continue;
             }
             if let Some(problem) = self.output_problem(None) {
                 problems.push(format!("{name}: {problem}"));
                 continue;
             }
-            if let Some(fault) = self.doc.machine.height_faults().first() {
+            if let Some(fault) = self.work.doc.machine.height_faults().first() {
                 problems.push(format!("{name}: {}", fault.text()));
                 continue;
             }
@@ -275,7 +275,7 @@ impl App {
                 out.push((name, text));
             }
         }
-        self.doc.sheets_mut().activate(back);
+        self.work.doc.sheets_mut().activate(back);
         out
     }
 
@@ -322,18 +322,18 @@ impl App {
 
     /// What the sheet chip says: the sheet's name and its number among them, or only the number.
     pub(super) fn sheet_chip_label(&self, compact: bool) -> String {
-        let (k, count) = (self.doc.active_sheet as usize + 1, self.doc.sheets().count());
+        let (k, count) = (self.work.doc.active_sheet as usize + 1, self.work.doc.sheets().count());
         match (compact, count > 1) {
             (true, _) => format!("{k}/{count}"),
-            (false, true) => format!("{}  ({k}/{count})", self.doc.sheets().name(k - 1)),
-            (false, false) => self.doc.sheets().name(0),
+            (false, true) => format!("{}  ({k}/{count})", self.work.doc.sheets().name(k - 1)),
+            (false, false) => self.work.doc.sheets().name(0),
         }
     }
 
     /// The sheet chip beside the material's size at the top right: the active sheet's name; a click
     /// lists the sheets to show one, and what can be done with them.
     pub(super) fn sheet_chip(&mut self, ui: &mut egui::Ui, compact: bool) {
-        let count = self.doc.sheets().count();
+        let count = self.work.doc.sheets().count();
         let text = self.sheet_chip_label(compact);
         let galley = ui.painter().layout_no_wrap(text, FontId::proportional(12.5), crate::ui::theme::TEXT());
         let (rect, resp) = ui.allocate_exact_size(vec2(galley.size().x + 46.0, 24.0), Sense::click());
@@ -346,17 +346,17 @@ impl App {
     /// What a click on the sheet chip lists: the sheets, to show one, then what can be done with them.
     fn sheet_chip_menu(&mut self, ui: &mut egui::Ui, count: usize) {
         for k in 0..count {
-            let job = self.doc.sheets().job(k);
+            let job = self.work.doc.sheets().job(k);
             let n = |v: f64| crate::cam::toolpath::trim(v);
             let line =
-                format!("{}   {} × {} × {} {}", self.doc.sheets().name(k), n(job.width), n(job.height), n(job.thickness), job.unit());
-            if ui.selectable_label(k == self.doc.active_sheet as usize, line).clicked() {
+                format!("{}   {} × {} × {} {}", self.work.doc.sheets().name(k), n(job.width), n(job.height), n(job.thickness), job.unit());
+            if ui.selectable_label(k == self.work.doc.active_sheet as usize, line).clicked() {
                 self.show_sheet(k);
                 ui.close();
             }
         }
         ui.separator();
-        let active = self.doc.active_sheet as usize;
+        let active = self.work.doc.active_sheet as usize;
         if crate::ui::worded_button(ui, true, Icon::New, tr("Add a sheet of the job's size")).clicked() {
             self.add_sheet();
             ui.close();
@@ -366,7 +366,7 @@ impl App {
             ui.close();
         }
         if crate::ui::worded_button(ui, true, Icon::Edit, tr("Rename sheet")).clicked() {
-            self.tp_list.sheet_rename = Some((active, self.doc.sheets().name(active)));
+            self.tp_list.sheet_rename = Some((active, self.work.doc.sheets().name(active)));
             ui.close();
         }
         if crate::ui::worded_button(ui, true, Icon::JobSetup, tr("Material and origin...")).clicked() {

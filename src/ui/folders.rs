@@ -15,7 +15,7 @@ impl App {
         if cfg!(test) {
             return;
         }
-        places::set_project(self.path.as_deref());
+        places::set_project(self.work.path.as_deref());
         if self.prefs.folders.is_none() {
             if let Some(kept) = crate::ui::settings::read_json(FOLDERS_FILE) {
                 places::set_places(kept);

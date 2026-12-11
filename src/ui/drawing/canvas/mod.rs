@@ -85,8 +85,8 @@ impl App {
             if ruler.drag_started() {
                 self.checkpoint();
                 self.shown.guides = true;
-                self.doc.guides.push(crate::project::Guide::straight(vertical, -1e6));
-                self.view2d.drag = Drag::Guide(self.doc.guides.len() - 1);
+                self.work.doc.guides.push(crate::project::Guide::straight(vertical, -1e6));
+                self.view2d.drag = Drag::Guide(self.work.doc.guides.len() - 1);
             }
         }
         if let Drag::Guide(index) = self.view2d.drag {

@@ -8,7 +8,7 @@ fn text_on_a_line() -> (Harness<'static, App>, u64, u64) {
     let (mut h, id) = job_with_shape(text);
     let a = h.state_mut();
     (a.view2d.snap, a.view2d.snap_shapes) = (false, false);
-    let line = a.doc.add_vector(vec![crate::geom::Path::open(vec![[2.0, 6.0], [10.0, 6.0]])], Prim::Free);
+    let line = a.work.doc.add_vector(vec![crate::geom::Path::open(vec![[2.0, 6.0], [10.0, 6.0]])], Prim::Free);
     a.selected = vec![id, line];
     a.start_xform(Xform::TextOnCurve);
     if let LeftForm::Xform(f) = &mut a.left {
@@ -30,17 +30,17 @@ fn single_line_text_is_engraved_along_its_lines() {
     let mut h = job_with_square([8.0, 8.0]);
     let style = crate::fonts::TextStyle { font: "Single Line Sans".into(), ..Default::default() };
     let prim = Prim::Text { at: [1.0, 1.0], height: 1.0, text: "HI".into(), style };
-    let id = h.state_mut().doc.add_vector(prim.paths(), prim);
-    assert!(h.state().doc.vectors.iter().find(|v| v.id == id).unwrap().paths.iter().all(|p| !p.closed));
+    let id = h.state_mut().work.doc.add_vector(prim.paths(), prim);
+    assert!(h.state().work.doc.vectors.iter().find(|v| v.id == id).unwrap().paths.iter().all(|p| !p.closed));
     h.state_mut().selected = vec![id];
     h.state_mut().start_op(crate::cam::toolpath::OpKind::Engrave);
     h.state_mut().calculate_op();
     h.run();
-    let tp = h.state().doc.toolpaths.last().expect("a toolpath");
+    let tp = h.state().work.doc.toolpaths.last().expect("a toolpath");
     let cuts = tp.moves.iter().filter(|m| !m.rapid).count();
     assert!(cuts > 6, "the tool follows the strokes: {cuts} cuts");
     // Saved and read back, the text keeps its font.
-    let text = serde_json::to_string(&h.state().doc).unwrap();
+    let text = serde_json::to_string(&h.state().work.doc).unwrap();
     assert!(text.contains("Single Line Sans"));
     let back: crate::project::Doc = serde_json::from_str(&text).unwrap();
     assert!(back.vectors.iter().any(|v| matches!(&v.prim, Prim::Text { style, .. } if style.font == "Single Line Sans")));
@@ -68,7 +68,7 @@ fn a_text_is_fitted_into_the_selected_shape() {
 fn a_click_between_letters_moves_them() {
     let mut h = job_with_square([5.0, 5.0]);
     let prim = Prim::Text { at: [2.0, 5.0], height: 1.0, text: "WAV".into(), style: crate::fonts::TextStyle::default() };
-    let id = h.state_mut().doc.add_vector(prim.paths(), prim);
+    let id = h.state_mut().work.doc.add_vector(prim.paths(), prim);
     h.state_mut().selected = vec![id];
     h.run();
     let carets = crate::fonts::letter_carets("WAV", 1.0, [2.0, 5.0], &crate::fonts::TextStyle::default());
@@ -76,7 +76,7 @@ fn a_click_between_letters_moves_them() {
     let gap = h.state().to_screen([a.x, a.base + 0.5]);
     assert!(h.state().text_gap_under(gap).is_some());
     click_at(&mut h, gap);
-    let gaps = |h: &Harness<'static, App>| match &h.state().doc.vectors.iter().find(|v| v.id == id).unwrap().prim {
+    let gaps = |h: &Harness<'static, App>| match &h.state().work.doc.vectors.iter().find(|v| v.id == id).unwrap().prim {
         Prim::Text { style, .. } => style.letter_gaps.clone(),
         _ => Vec::new(),
     };
@@ -137,13 +137,13 @@ fn a_script_with_accents_is_engraved() {
     let mut h = job_with_square([8.0, 8.0]);
     let style = crate::fonts::TextStyle { font: "Single Line Allure".into(), ..Default::default() };
     let prim = Prim::Text { at: [1.0, 1.0], height: 1.0, text: "Héçœ".into(), style };
-    let id = h.state_mut().doc.add_vector(prim.paths(), prim);
+    let id = h.state_mut().work.doc.add_vector(prim.paths(), prim);
     let (lo, hi) = box_of(&h, id);
     h.state_mut().selected = vec![id];
     h.state_mut().start_op(crate::cam::toolpath::OpKind::Engrave);
     h.state_mut().calculate_op();
     h.run();
-    let tp = h.state().doc.toolpaths.last().expect("a toolpath");
+    let tp = h.state().work.doc.toolpaths.last().expect("a toolpath");
     let across = tp.moves.iter().filter(|m| !m.rapid).map(|m| m.p[0]).fold((f64::MAX, f64::MIN), |(l, r), x| (l.min(x), r.max(x)));
     assert!((across.0 - lo[0]).abs() < 0.01 && (across.1 - hi[0]).abs() < 0.01, "from end to end: {across:?} {lo:?} {hi:?}");
 }
@@ -157,14 +157,14 @@ fn a_text_converts_to_curves_letter_by_letter() {
     click(&mut h, "OK");
     let a = h.state_mut();
     let prim = Prim::Text { at: [1.0, 1.0], height: 2.0, text: "OB".into(), style: Default::default() };
-    let id = a.doc.add_vector(prim.paths(), prim);
-    let outline = a.doc.vectors.iter().find(|v| v.id == id).unwrap().paths.clone();
+    let id = a.work.doc.add_vector(prim.paths(), prim);
+    let outline = a.work.doc.vectors.iter().find(|v| v.id == id).unwrap().paths.clone();
     a.selected = vec![id];
     a.text_to_curves();
     h.run();
     let a = h.state();
-    assert!(!a.doc.vectors.iter().any(|v| matches!(v.prim, Prim::Text { .. })), "no text left");
-    let group = a.doc.vectors.iter().find(|v| a.selected.contains(&v.id)).unwrap();
+    assert!(!a.work.doc.vectors.iter().any(|v| matches!(v.prim, Prim::Text { .. })), "no text left");
+    let group = a.work.doc.vectors.iter().find(|v| a.selected.contains(&v.id)).unwrap();
     assert!(group.is_group());
     let mut holes: Vec<usize> = group.members.iter().map(|m| m.paths.len()).collect();
     holes.sort();
@@ -181,12 +181,12 @@ fn welding_a_text_joins_its_letters_and_keeps_their_insides() {
     let style = crate::fonts::TextStyle { spacing: 0.75, ..Default::default() };
     let (mut h, id) = job_with_shape(Prim::Text { at: [1.0, 4.0], height: 2.0, text: "BOB".into(), style });
     let area = |paths: &[crate::geom::Path]| crate::geom::bbox(paths).unwrap();
-    let before = h.state().doc.vectors[0].paths.clone();
+    let before = h.state().work.doc.vectors[0].paths.clone();
     assert_eq!(before.len(), 3 + 5, "three letters with five insides");
     click(&mut h, "Weld shapes");
-    let after = h.state().doc.vectors[0].paths.clone();
-    assert_eq!(h.state().doc.vectors.len(), 1);
-    assert_ne!(h.state().doc.vectors[0].id, id);
+    let after = h.state().work.doc.vectors[0].paths.clone();
+    assert_eq!(h.state().work.doc.vectors.len(), 1);
+    assert_ne!(h.state().work.doc.vectors[0].id, id);
     let turned = |sign: f64| after.iter().filter(|p| crate::geom::signed_area(&p.pts) * sign > 0.0).count();
     let (outer, inner) = (turned(1.0).min(turned(-1.0)), turned(1.0).max(turned(-1.0)));
     assert!(outer < 3 && inner >= 5, "{outer} outlines, {inner} insides");
@@ -198,7 +198,7 @@ fn welding_a_text_joins_its_letters_and_keeps_their_insides() {
     h.state_mut().text_to_curves();
     h.run();
     click(&mut h, "Weld shapes");
-    assert_eq!(h.state().doc.vectors[0].paths.len(), after.len());
+    assert_eq!(h.state().work.doc.vectors[0].paths.len(), after.len());
 }
 
 #[test]
@@ -214,7 +214,7 @@ fn a_text_on_a_curve_slides_by_its_handle_and_comes_off() {
     h.run_steps(3);
     assert!((middle_of(&h, id)[0] - 6.0).abs() < 0.2, "one step of undo, that the form doesn't do again");
     click(&mut h, "Take the text off the curve");
-    let v = h.state().doc.vectors.iter().find(|v| v.id == id).unwrap();
+    let v = h.state().work.doc.vectors.iter().find(|v| v.id == id).unwrap();
     assert!(matches!(&v.prim, Prim::Text { text, at, .. } if text == "AB" && *at == [1.0, 1.0]) && v.on_curve.is_none());
 }
 
@@ -222,7 +222,7 @@ fn a_text_on_a_curve_slides_by_its_handle_and_comes_off() {
 fn a_text_follows_its_curve_unless_it_was_changed_on_its_own() {
     let (mut h, id, line) = text_on_a_line();
     let up = |h: &mut Harness<'static, App>, ids: &[u64]| {
-        for v in h.state_mut().doc.vectors.iter_mut().filter(|v| ids.contains(&v.id)) {
+        for v in h.state_mut().work.doc.vectors.iter_mut().filter(|v| ids.contains(&v.id)) {
             for p in v.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
                 p[1] += 1.0;
             }
@@ -234,7 +234,7 @@ fn a_text_follows_its_curve_unless_it_was_changed_on_its_own() {
     assert!((middle_of(&h, id)[1] - before - 1.0).abs() < 1e-6, "it follows");
     up(&mut h, &[line, id]);
     assert!((middle_of(&h, id)[1] - before - 2.0).abs() < 1e-6, "moved together, it isn't moved twice");
-    let on = |h: &Harness<'static, App>| h.state().doc.vectors.iter().any(|v| v.id == id && v.on_curve.is_some());
+    let on = |h: &Harness<'static, App>| h.state().work.doc.vectors.iter().any(|v| v.id == id && v.on_curve.is_some());
     assert!(on(&h));
     up(&mut h, &[id]);
     up(&mut h, &[id]);

@@ -57,7 +57,7 @@ fn a_cnc_machine_picks_the_post_checks_the_job_and_times_it() {
     let other = h.state().post_name(3);
     assert_ne!(h.state().posts.index, 3);
     h.state_mut().machines.list[0].post = other.clone();
-    let plain = h.state().toolpath_seconds(&h.state().doc.toolpaths[0].clone(), toolpath::RAPID_RATE_MM);
+    let plain = h.state().toolpath_seconds(&h.state().work.doc.toolpaths[0].clone(), toolpath::RAPID_RATE_MM);
     click(&mut h, "Use this machine");
     assert_eq!(h.state().machines.chosen, Some(0));
     assert_eq!(h.state().posts.index, 3);
@@ -72,15 +72,15 @@ fn a_cnc_machine_picks_the_post_checks_the_job_and_times_it() {
     h.state_mut().right = RightMode::Machines;
     h.run();
     // The time now follows the machine: a slow one takes longer.
-    let t = h.state().doc.toolpaths[0].clone();
+    let t = h.state().work.doc.toolpaths[0].clone();
     let fast = h.state().toolpath_seconds(&t, toolpath::RAPID_RATE_MM);
     assert!(fast > 0.0 && (fast - plain).abs() > 1e-6, "{fast} vs {plain}");
     h.state_mut().machines.list[0].accel = 5.0;
     let slow = h.state().toolpath_seconds(&t, toolpath::RAPID_RATE_MM);
     assert!(slow > fast, "{slow} > {fast}");
     // A machine too small for the material says so, here and in the checks.
-    let width = h.state().doc.job.width;
-    let mm = if h.state().doc.job.units == crate::project::Units::Mm { 1.0 } else { 25.4 };
+    let width = h.state().work.doc.job.width;
+    let mm = if h.state().work.doc.job.units == crate::project::Units::Mm { 1.0 } else { 25.4 };
     h.state_mut().machines.list[0].travel[0] = width * mm / 2.0;
     h.run();
     h.get_by_label_contains("past the machine's");
@@ -94,7 +94,7 @@ fn a_cnc_machine_picks_the_post_checks_the_job_and_times_it() {
     click(&mut h, "A post processor");
     assert_eq!(h.state().machines.chosen, None);
     assert!(h.query_by_label_contains("Written with").is_none());
-    let t = h.state().doc.toolpaths[0].clone();
+    let t = h.state().work.doc.toolpaths[0].clone();
     assert!((h.state().toolpath_seconds(&t, toolpath::RAPID_RATE_MM) - plain).abs() < 1e-9, "the usual estimate again");
     // And the machine again.
     click(&mut h, "A CNC machine");
@@ -167,7 +167,7 @@ fn post_processors_that_come_with_burin_are_in_the_list() {
     // Its file: LinuxCNC's own extension, in the job's unit.
     assert_eq!(h.state().post_extension(linuxcnc), "ngc");
     let text = h.state().gcode_text(None).unwrap();
-    let code = if h.state().doc.job.units == crate::project::Units::Mm { "G21" } else { "G20" };
+    let code = if h.state().work.doc.job.units == crate::project::Units::Mm { "G21" } else { "G20" };
     assert!(text.contains(code) && text.contains("M30"), "{text}");
     // A machine can take it too.
     h.state_mut().right = RightMode::Machines;

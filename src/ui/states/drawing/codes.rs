@@ -10,7 +10,7 @@ fn drawn(app: &mut App, kind: CodeKind, text: &str) {
     app.metric_by_default = true;
     app.new_file();
     let prim = Prim::Code { at: [60.0, 120.0], code: Code::new(kind, text, 120.0) };
-    let id = app.doc.add_vector(prim.paths(), prim);
+    let id = app.work.doc.add_vector(prim.paths(), prim);
     app.selected = vec![id];
     app.start_draw(DrawKind::Code);
 }

@@ -15,13 +15,13 @@ impl App {
         }
         let stroke = Stroke::new(1.0, Color32::from_rgb(20, 170, 190));
         let locked = Stroke::new(1.0, Color32::from_rgb(120, 140, 150));
-        for g in &self.doc.guides {
+        for g in &self.work.doc.guides {
             let stroke = if g.locked || self.view2d.guides_locked { locked } else { stroke };
             // In the 3D view, as far as well past the sheet.
             if self.view2d.lens.is_some() {
                 let (o, d) = (g.point(), g.dir());
-                let reach = (self.doc.job.width + self.doc.job.height) * 0.6;
-                let mid = [self.doc.job.width / 2.0 - o[0], self.doc.job.height / 2.0 - o[1]];
+                let reach = (self.work.doc.job.width + self.work.doc.job.height) * 0.6;
+                let mid = [self.work.doc.job.width / 2.0 - o[0], self.work.doc.job.height / 2.0 - o[1]];
                 let along = mid[0] * d[0] + mid[1] * d[1];
                 let end = |s: f64| self.to_screen([o[0] + d[0] * (along + s), o[1] + d[1] * (along + s)]);
                 painter.extend(crate::ui::drawing::canvas::dashed_within(
@@ -58,7 +58,7 @@ impl App {
         if self.view2d.guides_locked {
             return None;
         }
-        self.any_guide_at(p).filter(|i| !self.doc.guides[*i].locked)
+        self.any_guide_at(p).filter(|i| !self.work.doc.guides[*i].locked)
     }
 
     /// The guide close to a screen position, locked or not.
@@ -66,7 +66,7 @@ impl App {
         if !self.shown.guides {
             return None;
         }
-        self.doc.guides.iter().position(|g| {
+        self.work.doc.guides.iter().position(|g| {
             if !g.is_straight() || self.view2d.lens.is_some() {
                 (g.distance(self.to_world(p)) * self.view2d.scale as f64) < 5.0
             } else if g.vertical {
@@ -81,14 +81,14 @@ impl App {
     pub(crate) fn drag_guide(&mut self, index: usize, p: Option<egui::Pos2>, down: bool, view: Rect) {
         let Some(p) = p else { return };
         let world = self.to_world(p);
-        let (step, zero) = (self.grid_steps().0, self.doc.job.origin());
+        let (step, zero) = (self.grid_steps().0, self.work.doc.job.origin());
         let snap = self.view2d.snap;
         // It catches on the points of the shapes and of the sheet (corners, middles, centres,
         // crossings) as it goes over them; otherwise on the grid when that is on.
         let hit =
             self.smart_snap(world).filter(|h| matches!(h.kind, SnapKind::Point | SnapKind::Center | SnapKind::Middle | SnapKind::Crossing));
         self.view2d.snap_hit.set(hit);
-        if let Some(g) = self.doc.guides.get_mut(index) {
+        if let Some(g) = self.work.doc.guides.get_mut(index) {
             if let Some(h) = hit {
                 g.through(h.at);
             } else if !g.is_straight() {
@@ -100,8 +100,8 @@ impl App {
         }
         if !down {
             self.view2d.drag = Drag::None;
-            if !view.contains(p) && index < self.doc.guides.len() {
-                self.doc.guides.remove(index);
+            if !view.contains(p) && index < self.work.doc.guides.len() {
+                self.work.doc.guides.remove(index);
             }
         }
     }

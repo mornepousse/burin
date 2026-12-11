@@ -21,10 +21,10 @@ impl App {
         let mut open = true;
         let (mut make, mut close) = (false, false);
         let mut below = f.below;
-        let unit = self.doc.job.unit();
+        let unit = self.work.doc.job.unit();
         // Variables made while the window is open take a step too.
-        f.copies.steps.retain(|(name, _)| self.doc.variables.iter().any(|v| v.name == *name));
-        for v in &self.doc.variables {
+        f.copies.steps.retain(|(name, _)| self.work.doc.variables.iter().any(|v| v.name == *name));
+        for v in &self.work.doc.variables {
             if !f.copies.steps.iter().any(|(name, _)| *name == v.name) {
                 f.copies.steps.push((v.name.clone(), 0.0));
             }
@@ -44,7 +44,7 @@ impl App {
                 let top = ui.cursor().top();
                 let has_data = !read_data(&f.copies.data, f.copies.titles).1.is_empty();
                 self.var_copy_texts(ui, &mut f);
-                var_copy_summary(ui, &f, has_data, &f.copies.warnings(&self.doc, &self.chosen_vectors().collect::<Vec<_>>()));
+                var_copy_summary(ui, &f, has_data, &f.copies.warnings(&self.work.doc, &self.chosen_vectors().collect::<Vec<_>>()));
                 ui.horizontal(|ui| {
                     if ui.button(tr("Make the copies")).clicked() {
                         make = true;
@@ -143,7 +143,7 @@ impl App {
             );
         }
         for (name, step) in f.copies.steps.iter_mut() {
-            let now = self.doc.variables.iter().find(|v| v.name == *name).map_or(0.0, |v| v.value);
+            let now = self.work.doc.variables.iter().find(|v| v.name == *name).map_or(0.0, |v| v.value);
             ui.horizontal(|ui| {
                 ui.label(RichText::new(format!("{name} = {name} +")).monospace());
                 crate::ui::number(ui, step, 56.0);

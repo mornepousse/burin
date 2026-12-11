@@ -10,18 +10,19 @@ impl App {
     /// Starts dragging something on the sheet while the rules are being set.
     pub(in crate::ui::drawing) fn begin_sketch_drag(&mut self, e: Elem, at: P) {
         self.checkpoint();
-        square_rectangles(&mut self.doc, &[e.vector()]);
+        square_rectangles(&mut self.work.doc, &[e.vector()]);
         self.view2d.drag = Drag::Sketch { elem: e, last: at };
     }
 
     /// Ends a drag; one that changed nothing leaves no step of undo.
     pub(in crate::ui::drawing) fn end_sketch_drag(&mut self) {
         self.view2d.drag = Drag::None;
-        let same = self.undo.last().is_some_and(|before| {
-            before.vectors.len() == self.doc.vectors.len() && before.vectors.iter().zip(&self.doc.vectors).all(|(a, b)| a.paths == b.paths)
+        let same = self.work.undo.last().is_some_and(|before| {
+            before.vectors.len() == self.work.doc.vectors.len()
+                && before.vectors.iter().zip(&self.work.doc.vectors).all(|(a, b)| a.paths == b.paths)
         });
         if same {
-            self.undo.drop_last();
+            self.work.undo.drop_last();
         }
     }
 }

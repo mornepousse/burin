@@ -31,8 +31,8 @@ impl App {
             return;
         }
         let mut open = true;
-        let (_, points) = if self.doc.job.units == crate::project::Units::Mm { ("mm", 72.0 / 25.4) } else { ("in", 72.0) };
-        let job = [self.doc.job.width * points, self.doc.job.height * points];
+        let (_, points) = if self.work.doc.job.units == crate::project::Units::Mm { ("mm", 72.0 / 25.4) } else { ("in", 72.0) };
+        let job = [self.work.doc.job.width * points, self.work.doc.job.height * points];
         dialog::tool_window(ctx, tr("Print Setup"), "print-setup", &mut open).show(ctx, |ui| {
             let setup = &mut self.print_setup;
             egui::Grid::new("print-setup-grid").num_columns(2).spacing([12.0, 8.0]).show(ui, |ui| {

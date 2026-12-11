@@ -14,9 +14,9 @@ fn framed(words: &str) -> (Harness<'static, App>, u64, u64) {
     let a = h.state_mut();
     a.set_variables(vec![crate::formula::Variable { name: "a".into(), value: 1.0 }]).unwrap();
     let frame = Prim::Rect { c: [4.0, 3.0], w: 4.0, h: 2.0, corner: 0.0 };
-    let frame = a.doc.add_vector(frame.paths(), frame);
+    let frame = a.work.doc.add_vector(frame.paths(), frame);
     let text = Prim::Text { at: [2.5, 2.6], height: 0.8, text: words.into(), style: Default::default() };
-    let text = a.doc.add_vector(text.paths(), text);
+    let text = a.work.doc.add_vector(text.paths(), text);
     h.run();
     (h, frame, text)
 }
@@ -42,7 +42,7 @@ fn texts(a: &App) -> Vec<Vector> {
         v.members_now().into_iter().flatten().for_each(|m| all(&m, out));
     }
     let mut out = Vec::new();
-    a.doc.vectors.iter().for_each(|v| all(v, &mut out));
+    a.work.doc.vectors.iter().for_each(|v| all(v, &mut out));
     out
 }
 
@@ -69,7 +69,7 @@ fn ways() -> Vec<Done> {
             a.group_selected();
             a.translate_selected(0.5, 0.0);
             let c = Prim::Circle { c: [1.0, 1.0], r: 0.4 };
-            let id = a.doc.add_vector(c.paths(), c);
+            let id = a.work.doc.add_vector(c.paths(), c);
             a.selected.push(id);
             a.group_selected();
             a.translate_selected(0.0, 1.0);
@@ -88,7 +88,7 @@ fn ways() -> Vec<Done> {
         ("with sums on the frame", |a| {
             let id = a.selected[0];
             let values = [("w".to_string(), "3+{a}".to_string())].into_iter().collect();
-            a.doc.shape_formulas.insert(id, crate::project::ShapeFormulas { values, anchor: Datum::Centre });
+            a.work.doc.shape_formulas.insert(id, crate::project::ShapeFormulas { values, anchor: Datum::Centre });
         }),
     ]
 }
@@ -136,7 +136,7 @@ fn the_lines_of_a_copied_group_are_its_members() {
     a.turn_selected(30.0);
     h.run();
     copies(&mut h, 9.0, "");
-    for v in &h.state().doc.vectors {
+    for v in &h.state().work.doc.vectors {
         let members = v.members_now().expect("a group whose lines are its members'");
         let lines: Vec<Path> = members.iter().flat_map(|m| m.paths.clone()).collect();
         assert!(geom::same_points(&lines, &v.paths, 1e-9));
@@ -149,7 +149,7 @@ fn copies_of_a_piece_with_several_texts_are_pieces_of_their_own() {
     let (mut h, frame, text) = framed("{a}");
     let a = h.state_mut();
     let more = Prim::Text { at: [4.5, 2.6], height: 0.5, text: "##n##".into(), style: Default::default() };
-    let more = a.doc.add_vector(more.paths(), more);
+    let more = a.work.doc.add_vector(more.paths(), more);
     a.selected = vec![frame, text, more];
     a.make_piece();
     h.run();
@@ -157,7 +157,7 @@ fn copies_of_a_piece_with_several_texts_are_pieces_of_their_own() {
     let a = h.state();
     let said: Vec<String> = texts(a).iter().filter_map(|v| v.words().map(str::to_string)).collect();
     assert_eq!(said, ["{a}", "##n##", "2", "X", "3", "Y"]);
-    let mut pieces: Vec<u64> = a.doc.vectors.iter().filter_map(|v| v.piece).collect();
+    let mut pieces: Vec<u64> = a.work.doc.vectors.iter().filter_map(|v| v.piece).collect();
     pieces.dedup();
     assert_eq!(pieces.len(), 3, "{pieces:?}");
 }
@@ -167,8 +167,8 @@ fn copies_of_a_piece_with_several_texts_are_pieces_of_their_own() {
 fn a_text_on_a_curve_is_filled_in() {
     let (mut h, frame, text) = framed("N {a}");
     let a = h.state_mut();
-    a.doc.vectors.retain(|v| v.id != frame);
-    let line = a.doc.add_vector(vec![Path::open(vec![[2.0, 6.0], [8.0, 6.0]])], Prim::Free);
+    a.work.doc.vectors.retain(|v| v.id != frame);
+    let line = a.work.doc.add_vector(vec![Path::open(vec![[2.0, 6.0], [8.0, 6.0]])], Prim::Free);
     a.selected = vec![text, line];
     a.start_xform(Xform::TextOnCurve);
     a.apply_xform();
@@ -178,7 +178,8 @@ fn a_text_on_a_curve_is_filled_in() {
     copies(&mut h, 1.0, "");
     h.run();
     let a = h.state();
-    let set: Vec<(&str, u64)> = a.doc.vectors.iter().filter_map(|v| v.on_curve.as_ref()).map(|on| (on.text.as_str(), on.curve)).collect();
+    let set: Vec<(&str, u64)> =
+        a.work.doc.vectors.iter().filter_map(|v| v.on_curve.as_ref()).map(|on| (on.text.as_str(), on.curve)).collect();
     assert_eq!(set.iter().map(|s| s.0).collect::<Vec<_>>(), ["N {a}", "N 2", "N 3"]);
     assert!(set[0].1 != set[1].1 && set[1].1 != set[2].1, "each on its own curve: {set:?}");
 }
@@ -214,6 +215,6 @@ fn plates_fill_a_text_in_a_group() {
     a.make_plates(&f).unwrap();
     let said: Vec<String> = texts(a).iter().filter_map(|v| v.words().map(str::to_string)).collect();
     assert_eq!(said, ["Anna", "Bo"]);
-    let turned: Vec<bool> = a.doc.vectors.iter().map(|v| v.members_now().unwrap()[1].paths.len() > 1).collect();
+    let turned: Vec<bool> = a.work.doc.vectors.iter().map(|v| v.members_now().unwrap()[1].paths.len() > 1).collect();
     assert_eq!(turned.len(), 2);
 }

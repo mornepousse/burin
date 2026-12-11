@@ -49,7 +49,7 @@ impl App {
             ui.label(tr("Grid Spacing")).on_hover_text(tr("0 follows the zoom."));
             crate::ui::number(ui, &mut self.view2d.grid_spacing, 50.0);
             self.view2d.grid_spacing = self.view2d.grid_spacing.max(0.0);
-            ui.label(self.doc.job.unit());
+            ui.label(self.work.doc.job.unit());
         });
         ui.checkbox(&mut self.shown.vectors, tr("Show Shapes"));
         ui.checkbox(&mut self.shown.toolpaths, tr("Show Toolpaths"));
@@ -64,9 +64,9 @@ impl App {
         if entry(ui, "Add a Guide...", true, None) {
             self.add_guide();
         }
-        if entry(ui, "Remove All Guides", !self.doc.guides.is_empty(), None) {
+        if entry(ui, "Remove All Guides", !self.work.doc.guides.is_empty(), None) {
             self.checkpoint();
-            self.doc.guides.clear();
+            self.work.doc.guides.clear();
         }
         if entry(ui, "Lock All Existing Guides", !self.view2d.guides_locked, None) {
             self.view2d.guides_locked = true;
@@ -85,7 +85,7 @@ impl App {
         });
         ui.checkbox(&mut self.shown.block, tr("Draw Material Block"));
         ui.separator();
-        let two = self.doc.job.two_sided;
+        let two = self.work.doc.job.two_sided;
         ui.push_id(crate::ui::model::view3d::MULTI_SIDED_COMMAND, |ui| {
             let r = ui.add_enabled(two, egui::Checkbox::new(&mut self.carve.multi_sided, tr("Multi-Sided View")));
             r.on_hover_text(self.keys.text(Action::MultiSided)).on_disabled_hover_text(tr("For two-sided jobs"));

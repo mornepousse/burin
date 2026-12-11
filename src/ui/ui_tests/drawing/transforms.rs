@@ -7,7 +7,7 @@ fn transform_forms_open_from_the_panel_and_apply() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    let id = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([3.0, 3.0], 2.0, 2.0, 0.0))], Prim::Free);
+    let id = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([3.0, 3.0], 2.0, 2.0, 0.0))], Prim::Free);
     h.state_mut().selected = vec![id];
     h.run();
     for label in [
@@ -64,10 +64,10 @@ fn the_trace_form_walks_from_nothing_to_vectors() {
     h.run();
     click(&mut h, "Preview");
     assert_eq!(h.state().pictures.trace_preview.len(), 1);
-    assert!(h.state().doc.vectors.is_empty(), "a preview draws nothing yet");
+    assert!(h.state().work.doc.vectors.is_empty(), "a preview draws nothing yet");
     click(&mut h, "Apply");
-    assert_eq!(h.state().doc.vectors.len(), 1);
-    assert!(h.state().doc.vectors[0].paths[0].closed);
+    assert_eq!(h.state().work.doc.vectors.len(), 1);
+    assert!(h.state().work.doc.vectors[0].paths[0].closed);
     h.get_all_by_label("Close").next().unwrap().click();
     h.run();
     assert!(matches!(h.state().left, LeftForm::None));
@@ -79,7 +79,7 @@ fn dragging_a_distort_corner_reshapes_the_object() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    let id = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 4.0, 4.0, 0.0))], Prim::Free);
+    let id = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 4.0, 4.0, 0.0))], Prim::Free);
     h.state_mut().selected = vec![id];
     h.run();
     click(&mut h, "Distort object");
@@ -88,18 +88,18 @@ fn dragging_a_distort_corner_reshapes_the_object() {
     assert!(h.state().envelope.is_some());
     let (from, to) = (h.state().to_screen([7.0, 7.0]), h.state().to_screen([9.0, 8.0]));
     drag(&mut h, from, to);
-    let (_, hi) = crate::geom::bbox(&h.state().doc.vectors[0].paths).unwrap();
+    let (_, hi) = crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap();
     assert!((hi[0] - 9.0).abs() < 0.05 && (hi[1] - 8.0).abs() < 0.05, "{hi:?}");
     click(&mut h, "Bake Distortion");
     assert!(h.state().envelope.is_none());
-    let (_, still) = crate::geom::bbox(&h.state().doc.vectors[0].paths).unwrap();
+    let (_, still) = crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap();
     assert!((still[0] - 9.0).abs() < 0.05, "the new form stays");
 }
 
 #[test]
 fn positions_are_shown_and_typed_from_the_chosen_origin() {
     let mut h = job_with_square([8.0, 8.0]);
-    h.state_mut().doc.job.datum = Datum::Centre;
+    h.state_mut().work.doc.job.datum = Datum::Centre;
     h.run();
     click(&mut h, "Move");
     // The square is at 8,8 on the sheet: 3,3 from the middle of a 10 wide job.
@@ -138,18 +138,18 @@ fn an_offset_says_it_is_working_before_it_runs() {
     let mut h = job_with_square([5.0, 5.0]);
     h.state_mut().start_xform(crate::ui::app::Xform::Offset);
     h.run();
-    let before = h.state().doc.vectors.len();
+    let before = h.state().work.doc.vectors.len();
     h.get_by_label("Apply").click();
     h.step();
     h.step();
     assert!(h.state().busy_apply.is_some(), "working on it, not yet done");
-    assert_eq!(h.state().doc.vectors.len(), before);
+    assert_eq!(h.state().work.doc.vectors.len(), before);
     h.get_all_by_label("Working it out...").next().expect("it says so");
     for _ in 0..5 {
         h.step();
     }
     assert!(h.state().busy_apply.is_none());
-    assert_eq!(h.state().doc.vectors.len(), before + 1, "the outline is made");
+    assert_eq!(h.state().work.doc.vectors.len(), before + 1, "the outline is made");
 }
 
 /// The person's report: 3 columns and 1 line put a copy on a second line. The grid holds the shapes
@@ -157,7 +157,7 @@ fn an_offset_says_it_is_working_before_it_runs() {
 #[test]
 fn columns_and_lines_count_the_shapes_copied_too() {
     let mut h = job_with_square([5.0, 5.0]);
-    let id = h.state().doc.vectors[0].id;
+    let id = h.state().work.doc.vectors[0].id;
     h.state_mut().selected = vec![id];
     h.state_mut().open_var_copy();
     {
@@ -167,8 +167,8 @@ fn columns_and_lines_count_the_shapes_copied_too() {
     h.run();
     h.get_by_label_contains("2 copies");
     click(&mut h, "Make the copies");
-    let ys: Vec<f64> = h.state().doc.vectors.iter().map(|v| crate::geom::bbox(&v.paths).unwrap().0[1]).collect();
-    assert_eq!(h.state().doc.vectors.len(), 3);
+    let ys: Vec<f64> = h.state().work.doc.vectors.iter().map(|v| crate::geom::bbox(&v.paths).unwrap().0[1]).collect();
+    assert_eq!(h.state().work.doc.vectors.len(), 3);
     assert!(ys.iter().all(|y| (y - ys[0]).abs() < 1e-9), "all on one line: {ys:?}");
     // 2 by 2: the square and three copies, two lines.
     h.state_mut().selected = vec![id];
@@ -179,9 +179,9 @@ fn columns_and_lines_count_the_shapes_copied_too() {
     }
     h.run();
     click(&mut h, "Make the copies");
-    assert_eq!(h.state().doc.vectors.len(), 6);
+    assert_eq!(h.state().work.doc.vectors.len(), 6);
     // The spacing as the space left between copies: the next starts that far past the last's edge.
-    let (lo, hi) = crate::geom::bbox(&h.state().doc.vectors.iter().find(|v| v.id == id).unwrap().paths).unwrap();
+    let (lo, hi) = crate::geom::bbox(&h.state().work.doc.vectors.iter().find(|v| v.id == id).unwrap().paths).unwrap();
     h.state_mut().selected = vec![id];
     h.state_mut().open_var_copy();
     {
@@ -190,7 +190,7 @@ fn columns_and_lines_count_the_shapes_copied_too() {
     }
     h.run();
     click(&mut h, "Make the copies");
-    let last = h.state().doc.vectors.last().unwrap();
+    let last = h.state().work.doc.vectors.last().unwrap();
     let (clo, _) = crate::geom::bbox(&last.paths).unwrap();
     assert!((clo[0] - (hi[0] + 3.0)).abs() < 1e-9, "{clo:?} after {hi:?}");
     let _ = lo;

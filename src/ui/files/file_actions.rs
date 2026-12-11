@@ -7,8 +7,8 @@ use crate::ui::*;
 impl App {
     /// Something in this project that a reopened file wouldn't have.
     pub(crate) fn has_unsaved_work(&self) -> bool {
-        let d = &self.doc;
-        self.dirty && !(d.vectors.is_empty() && d.toolpaths.is_empty() && d.components.is_empty() && d.bitmaps.is_empty())
+        let d = &self.work.doc;
+        self.work.dirty && !(d.vectors.is_empty() && d.toolpaths.is_empty() && d.components.is_empty() && d.bitmaps.is_empty())
     }
 
     /// Goes on with this, asking first if unsaved work would be lost.
@@ -84,7 +84,7 @@ impl App {
             if save {
                 self.dialog_save(false);
                 // Its file window was closed without choosing, or it couldn't be written.
-                if self.dirty {
+                if self.work.dirty {
                     return;
                 }
             }
@@ -96,7 +96,7 @@ impl App {
                 Leave::Recent => self.open_recent_wanted(),
                 Leave::Template => self.open_template_wanted(),
                 Leave::Close => {
-                    self.dirty = false;
+                    self.work.dirty = false;
                     ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                 }
             }
@@ -117,7 +117,7 @@ impl App {
     }
 
     pub(crate) fn dialog_save(&mut self, save_as: bool) {
-        let target = match (&self.path, save_as) {
+        let target = match (&self.work.path, save_as) {
             (Some(p), false) => Some(p.clone()),
             _ => crate::platform::FileDialog::new()
                 .add_filter(crate::i18n::tr("Burin project"), &["burin"])
@@ -133,7 +133,7 @@ impl App {
 
     pub(crate) fn dialog_export(&mut self) {
         let paths = if self.selected.is_empty() {
-            self.doc.vectors.iter().filter(|v| !v.construction).flat_map(|v| v.paths.iter().cloned()).collect::<Vec<Path>>()
+            self.work.doc.vectors.iter().filter(|v| !v.construction).flat_map(|v| v.paths.iter().cloned()).collect::<Vec<Path>>()
         } else {
             self.selected_paths()
         };

@@ -16,14 +16,14 @@ fn two_components() -> Harness<'static, App> {
     click(&mut h, "OK");
     let a = h.state_mut();
     for (k, x) in [3.0, 7.0].into_iter().enumerate() {
-        a.doc.components.push(crate::model3d::relief::Component {
+        a.work.doc.components.push(crate::model3d::relief::Component {
             name: format!("Block {k}"),
             paths: vec![crate::geom::Path::closed(crate::geom::rect([x, 5.0], 3.0, 3.0, 0.0))],
             height: 0.2 + 0.1 * k as f64,
             ..Default::default()
         });
     }
-    a.model_dirty = true;
+    a.work.model_dirty = true;
     a.left_tab = crate::ui::app::LeftTab::Modeling;
     h.run();
     h

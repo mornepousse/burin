@@ -6,36 +6,36 @@ use super::*;
 fn g_groups_and_u_ungroups_from_the_keyboard() {
     let mut h = job_with_square([5.0, 5.0]);
     let c = [2.0, 2.0];
-    let other = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle(c, 0.5))], Prim::Circle { c, r: 0.5 });
-    let first = h.state().doc.vectors[0].id;
+    let other = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle(c, 0.5))], Prim::Circle { c, r: 0.5 });
+    let first = h.state().work.doc.vectors[0].id;
     h.state_mut().selected = vec![first, other];
     h.run();
     h.key_press(Key::G);
     h.run();
-    assert_eq!(h.state().doc.vectors.len(), 1);
-    assert!(h.state().doc.vectors[0].is_group());
+    assert_eq!(h.state().work.doc.vectors.len(), 1);
+    assert!(h.state().work.doc.vectors[0].is_group());
     // Clicking any shape in it takes the whole group, which moves as one.
     h.key_press(Key::ArrowRight);
     h.run();
     h.key_press(Key::U);
     h.run();
-    assert_eq!(h.state().doc.vectors.len(), 2);
-    let circle = h.state().doc.vectors.iter().find(|v| v.id == other).unwrap().prim.clone();
+    assert_eq!(h.state().work.doc.vectors.len(), 2);
+    let circle = h.state().work.doc.vectors.iter().find(|v| v.id == other).unwrap().prim.clone();
     let Prim::Circle { c: moved, .. } = circle else { panic!("{circle:?}") };
     assert!((moved[0] - 2.05).abs() < 1e-9, "{moved:?}");
     // With Shift it takes every level.
     h.key_press(Key::G);
     h.run();
     let inner = h.state().selected[0];
-    let extra = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([8.0, 8.0], 0.5))], Prim::Free);
+    let extra = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([8.0, 8.0], 0.5))], Prim::Free);
     h.state_mut().selected = vec![inner, extra];
     h.run();
     h.key_press(Key::G);
     h.run();
     h.key_press_modifiers(Modifiers::SHIFT, Key::U);
     h.run();
-    assert_eq!(h.state().doc.vectors.len(), 3);
-    assert!(h.state().doc.vectors.iter().all(|v| !v.is_group()));
+    assert_eq!(h.state().work.doc.vectors.len(), 3);
+    assert!(h.state().work.doc.vectors.iter().all(|v| !v.is_group()));
 }
 
 #[test]
@@ -47,33 +47,33 @@ fn edit_objects_has_buttons_to_group_and_ungroup() {
     assert!(!enabled(&h, "Group") && !enabled(&h, "Ungroup") && !enabled(&h, "Ungroup All"), "nothing to do yet");
     let c = [2.0, 2.0];
     let (first, other) = (
-        h.state().doc.vectors[0].id,
-        h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle(c, 0.5))], Prim::Circle { c, r: 0.5 }),
+        h.state().work.doc.vectors[0].id,
+        h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle(c, 0.5))], Prim::Circle { c, r: 0.5 }),
     );
     h.state_mut().selected = vec![first, other];
     h.run();
     assert!(enabled(&h, "Group"));
     click(&mut h, "Group");
-    assert!(h.state().doc.vectors[0].is_group());
+    assert!(h.state().work.doc.vectors[0].is_group());
     assert!(!enabled(&h, "Group"), "one group selected: nothing to group it with");
     assert!(enabled(&h, "Ungroup") && enabled(&h, "Ungroup All"));
     click(&mut h, "Ungroup");
-    assert_eq!(h.state().doc.vectors.len(), 2);
+    assert_eq!(h.state().work.doc.vectors.len(), 2);
     click(&mut h, "Group");
     let inner = h.state().selected[0];
-    let extra = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([8.0, 8.0], 0.5))], Prim::Free);
+    let extra = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([8.0, 8.0], 0.5))], Prim::Free);
     h.state_mut().selected = vec![inner, extra];
     h.run();
     click(&mut h, "Group");
     click(&mut h, "Ungroup All");
-    assert_eq!(h.state().doc.vectors.len(), 3, "every level");
-    assert!(h.state().doc.vectors.iter().all(|v| !v.is_group()));
+    assert_eq!(h.state().work.doc.vectors.len(), 3, "every level");
+    assert!(h.state().work.doc.vectors.iter().all(|v| !v.is_group()));
 }
 
 #[test]
 fn a_piece_keeps_each_shape_selectable_alone_but_moves_together() {
     let (mut h, outline, hole, beside) = sheet_with_a_piece();
-    assert_eq!(h.state().doc.vectors.len(), 3, "still separate shapes");
+    assert_eq!(h.state().work.doc.vectors.len(), 3, "still separate shapes");
     // Clicking the hole takes the hole alone, as a toolpath needs.
     h.state_mut().selected.clear();
     h.run();
@@ -88,7 +88,7 @@ fn a_piece_keeps_each_shape_selectable_alone_but_moves_together() {
     assert_eq!(left_of(&h, beside), s);
     assert_eq!(h.state().selected, [hole], "still only the hole selected");
     // Its own circle goes along as a circle.
-    let v = h.state().doc.vectors.iter().find(|v| v.id == hole).unwrap();
+    let v = h.state().work.doc.vectors.iter().find(|v| v.id == hole).unwrap();
     assert!(matches!(v.prim, Prim::Circle { c, .. } if (c[0] - 3.05).abs() < 1e-9));
 }
 
@@ -109,7 +109,7 @@ fn a_shape_can_be_adjusted_alone_in_its_piece() {
     assert!((left_of(&h, outline) - o - 0.05).abs() < 1e-9, "linked again");
     // Its size only ever changes for what's selected.
     let width = |h: &Harness<'static, App>, id| {
-        let (lo, hi) = crate::geom::bbox(&h.state().doc.vectors.iter().find(|v| v.id == id).unwrap().paths).unwrap();
+        let (lo, hi) = crate::geom::bbox(&h.state().work.doc.vectors.iter().find(|v| v.id == id).unwrap().paths).unwrap();
         hi[0] - lo[0]
     };
     let before = width(&h, outline);
@@ -131,7 +131,7 @@ fn a_piece_can_be_selected_whole_and_released() {
     want.sort_unstable();
     assert_eq!(got, want);
     click(&mut h, "Release Piece");
-    assert!(h.state().doc.vectors.iter().all(|v| v.piece.is_none()));
+    assert!(h.state().work.doc.vectors.iter().all(|v| v.piece.is_none()));
     h.state_mut().selected = vec![hole];
     h.run();
     let o = left_of(&h, outline);
@@ -144,18 +144,19 @@ fn a_piece_can_be_selected_whole_and_released() {
 #[test]
 fn a_group_becomes_a_piece_of_its_own_shapes_with_their_kinds() {
     let mut h = job_with_square([3.0, 3.0]);
-    let outline = h.state().doc.vectors[0].id;
+    let outline = h.state().work.doc.vectors[0].id;
     let c = [3.0, 3.0];
-    let hole = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle(c, 0.25))], Prim::Circle { c, r: 0.25 });
+    let hole =
+        h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle(c, 0.25))], Prim::Circle { c, r: 0.25 });
     h.state_mut().selected = vec![outline, hole];
     h.run();
     click(&mut h, "Group");
-    assert_eq!(h.state().doc.vectors.len(), 1);
+    assert_eq!(h.state().work.doc.vectors.len(), 1);
     click(&mut h, "Make Piece");
-    assert_eq!(h.state().doc.vectors.len(), 2);
-    let piece = h.state().doc.vectors[0].piece;
-    assert!(piece.is_some() && h.state().doc.vectors.iter().all(|v| v.piece == piece && !v.is_group()));
-    assert!(matches!(h.state().doc.vectors.iter().find(|v| v.id == hole).unwrap().prim, Prim::Circle { .. }));
+    assert_eq!(h.state().work.doc.vectors.len(), 2);
+    let piece = h.state().work.doc.vectors[0].piece;
+    assert!(piece.is_some() && h.state().work.doc.vectors.iter().all(|v| v.piece == piece && !v.is_group()));
+    assert!(matches!(h.state().work.doc.vectors.iter().find(|v| v.id == hole).unwrap().prim, Prim::Circle { .. }));
 }
 
 #[test]
@@ -166,7 +167,7 @@ fn a_whole_piece_copied_is_a_new_piece_and_part_of_one_stays_in_it() {
     h.state_mut().paste();
     h.run();
     let copies = h.state().selected.clone();
-    let piece_of = |h: &Harness<'static, App>, id: u64| h.state().doc.vectors.iter().find(|v| v.id == id).unwrap().piece;
+    let piece_of = |h: &Harness<'static, App>, id: u64| h.state().work.doc.vectors.iter().find(|v| v.id == id).unwrap().piece;
     assert_eq!(copies.len(), 2);
     assert_eq!(piece_of(&h, copies[0]), piece_of(&h, copies[1]));
     assert!(piece_of(&h, copies[0]).is_some());
@@ -259,7 +260,7 @@ fn a_mirrored_copy_of_a_hole_lands_across_its_piece_and_belongs_to_it() {
     assert_ne!(copy, hole);
     let (c, d) = box_of(&h, copy);
     assert!((c[0] - (lo[0] + hi[0] - b[0])).abs() < 1e-6 && (d[0] - (lo[0] + hi[0] - a[0])).abs() < 1e-6);
-    let piece = |id: u64| h.state().doc.vectors.iter().find(|v| v.id == id).unwrap().piece;
+    let piece = |id: u64| h.state().work.doc.vectors.iter().find(|v| v.id == id).unwrap().piece;
     assert_eq!(piece(copy), piece(outline));
 }
 
@@ -273,30 +274,31 @@ fn centring_one_shape_centres_its_piece() {
     h.state_mut().align_selected(Some(0), Some(0));
     h.run();
     let (lo, hi) = box_of(&h, outline);
-    let job = h.state().doc.job.clone();
+    let job = h.state().work.doc.job.clone();
     assert!((lo[0] + hi[0] - job.width).abs() < 1e-9 && (lo[1] + hi[1] - job.height).abs() < 1e-9);
 }
 
 #[test]
 fn what_is_made_from_a_piece_stays_in_it_and_one_shape_left_is_no_piece() {
     let (mut h, outline, hole, _) = sheet_with_a_piece();
-    let piece = h.state().doc.vectors.iter().find(|v| v.id == outline).unwrap().piece;
+    let piece = h.state().work.doc.vectors.iter().find(|v| v.id == outline).unwrap().piece;
     let c = [3.0, 2.0];
-    let third = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle(c, 0.25))], Prim::Circle { c, r: 0.25 });
-    h.state_mut().doc.vectors.put_in_piece(&[third], piece);
+    let third =
+        h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle(c, 0.25))], Prim::Circle { c, r: 0.25 });
+    h.state_mut().work.doc.vectors.put_in_piece(&[third], piece);
     h.state_mut().selected = vec![outline, third];
     h.state_mut().offset_selected(0.1, true, false);
     let offset = h.state().selected[0];
-    assert_eq!(h.state().doc.vectors.iter().find(|v| v.id == offset).unwrap().piece, piece);
+    assert_eq!(h.state().work.doc.vectors.iter().find(|v| v.id == offset).unwrap().piece, piece);
     // Deleting all but one ends the piece.
     h.state_mut().selected = vec![outline, third, offset];
     h.state_mut().delete_selected();
     h.run();
-    assert_eq!(h.state().doc.vectors.iter().find(|v| v.id == hole).unwrap().piece, None);
+    assert_eq!(h.state().work.doc.vectors.iter().find(|v| v.id == hole).unwrap().piece, None);
     // And undo brings it all back.
     h.state_mut().do_undo();
     h.run();
-    assert_eq!(h.state().doc.vectors.iter().find(|v| v.id == hole).unwrap().piece, piece);
+    assert_eq!(h.state().work.doc.vectors.iter().find(|v| v.id == hole).unwrap().piece, piece);
 }
 
 #[test]
@@ -343,11 +345,11 @@ fn a_double_click_selects_the_whole_piece_and_keys_work_too() {
     assert!(!h.state().adjust_piece);
     h.key_press_modifiers(egui::Modifiers::COMMAND | egui::Modifiers::ALT, egui::Key::G);
     h.run();
-    assert!(h.state().doc.vectors.iter().all(|v| v.piece.is_none()));
+    assert!(h.state().work.doc.vectors.iter().all(|v| v.piece.is_none()));
     h.state_mut().selected = vec![outline, hole];
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::G);
     h.run();
-    assert!(h.state().doc.vectors.iter().find(|v| v.id == outline).unwrap().piece.is_some());
+    assert!(h.state().work.doc.vectors.iter().find(|v| v.id == outline).unwrap().piece.is_some());
 }
 
 #[test]
@@ -366,35 +368,36 @@ fn pieces_are_named_and_listed_with_what_cuts_them() {
     h.state_mut().copy_selected();
     h.state_mut().paste();
     h.run();
-    let rows = h.state().doc.pieces().rows();
+    let rows = h.state().work.doc.pieces().rows();
     assert_eq!(rows.iter().map(|r| r.name.as_str()).collect::<Vec<_>>(), ["Piece 1", "Piece 2"]);
     let first = rows[0].id;
-    h.state_mut().doc.piece_names.insert(first, "Roue avant".into());
+    h.state_mut().work.doc.piece_names.insert(first, "Roue avant".into());
     h.run();
     h.get_by_label("Select Roue avant");
-    let text = serde_json::to_string(&h.state().doc).unwrap();
+    let text = serde_json::to_string(&h.state().work.doc).unwrap();
     let back: crate::project::Doc = serde_json::from_str(&text).unwrap();
     assert_eq!(back.pieces().name(first), "Roue avant");
     click(&mut h, "Release Roue avant");
-    assert_eq!(h.state().doc.pieces().rows().len(), 1);
-    assert!(!h.state().doc.piece_names.contains_key(&first));
+    assert_eq!(h.state().work.doc.pieces().rows().len(), 1);
+    assert!(!h.state().work.doc.piece_names.contains_key(&first));
     // A project from before pieces had names still shows them.
-    h.state_mut().doc.piece_names.clear();
-    assert_eq!(h.state().doc.pieces().rows()[0].name, "Piece 1");
-    assert_eq!(h.state().doc.pieces().next_name(), "Piece 2");
+    h.state_mut().work.doc.piece_names.clear();
+    assert_eq!(h.state().work.doc.pieces().rows()[0].name, "Piece 1");
+    assert_eq!(h.state().work.doc.pieces().next_name(), "Piece 2");
 }
 
 #[test]
 fn a_piece_turns_as_one_from_the_handles() {
     let mut h = job_with_square([3.0, 3.0]);
-    let first = h.state().doc.vectors[0].id;
-    let second = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([7.0, 3.0], 1.0, 1.0, 0.0))], Prim::Free);
+    let first = h.state().work.doc.vectors[0].id;
+    let second =
+        h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([7.0, 3.0], 1.0, 1.0, 0.0))], Prim::Free);
     h.state_mut().selected = vec![first, second];
     h.state_mut().make_piece();
     h.state_mut().selected = vec![first];
     h.state_mut().handles_on = Some(vec![first]);
     h.run();
-    let other = |h: &Harness<'static, App>| h.state().doc.vectors.iter().find(|v| v.id == second).unwrap().paths[0].pts[0];
+    let other = |h: &Harness<'static, App>| h.state().work.doc.vectors.iter().find(|v| v.id == second).unwrap().paths[0].pts[0];
     let before = other(&h);
     let c = h.state().to_screen(h.state().rotation_centre().unwrap());
     let start = h.state().rotate_handles()[2];

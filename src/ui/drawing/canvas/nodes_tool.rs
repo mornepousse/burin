@@ -98,7 +98,7 @@ impl App {
             } else {
                 Vec::new()
             };
-            if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == id) {
+            if let Some(v) = self.work.doc.vectors.iter_mut().find(|v| v.id == id) {
                 let was = v.paths[path].pts[index];
                 for k in along {
                     let q = &mut v.paths[path].pts[k];
@@ -127,7 +127,7 @@ impl App {
         }
         if let Some((id, k, 0)) = on_part {
             self.checkpoint();
-            if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == id) {
+            if let Some(v) = self.work.doc.vectors.iter_mut().find(|v| v.id == id) {
                 if let Prim::Bezier { anchors, closed } = &mut v.prim {
                     crate::bezier::toggle_smooth(anchors, *closed, k);
                     crate::bezier::refresh_smart(anchors, *closed);
@@ -215,7 +215,7 @@ impl App {
         } else {
             Vec::new()
         };
-        if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == id) {
+        if let Some(v) = self.work.doc.vectors.iter_mut().find(|v| v.id == id) {
             if let Prim::Bezier { anchors, closed } = &mut v.prim {
                 if let Some(a) = anchors.get_mut(k) {
                     let d = [world[0] - a.at[0], world[1] - a.at[1]];
@@ -280,7 +280,7 @@ impl App {
         }
         if let Some((_, id, path, index)) = best {
             self.checkpoint();
-            let start = self.doc.vectors.iter().find(|v| v.id == id).map_or([0.0, 0.0], |v| v.paths[path].pts[index]);
+            let start = self.work.doc.vectors.iter().find(|v| v.id == id).map_or([0.0, 0.0], |v| v.paths[path].pts[index]);
             self.view2d.drag = Drag::Node { id, path, index, start };
         }
     }

@@ -9,14 +9,14 @@ fn the_model_goes_out_as_3d_clipart_and_comes_back() {
     let mut h = job_with_square([2.0, 2.0]);
     h.state_mut().export_3d_clipart();
     assert!(h.state_mut().message.take().is_some(), "nothing in the model: refused");
-    let id = h.state().doc.vectors[0].id;
+    let id = h.state().work.doc.vectors[0].id;
     h.state_mut().selected = vec![id];
     h.state_mut().open_shape_form(None);
     let LeftForm::Shape(f) = h.state().left.clone() else { panic!("the shape form") };
     h.state_mut().add_component(f);
     h.state_mut().left = LeftForm::None;
     h.state_mut().add_zero_plane();
-    let cs = h.state().doc.components.clone();
+    let cs = h.state().work.doc.components.clone();
     assert_eq!(cs.len(), 2);
     let text = crate::ui::model::modeltools::clip3d_text(&cs);
     let back = crate::ui::model::modeltools::read_clip3d(&text).unwrap();
@@ -33,9 +33,9 @@ fn the_model_goes_out_as_3d_clipart_and_comes_back() {
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("dome.3dclip"), &text).unwrap();
     h.state_mut().import_3d_clipart(&dir.join("dome.3dclip")).unwrap();
-    assert_eq!(h.state().doc.components.len(), 4);
-    let (lo, hi) = crate::geom::bbox(&h.state().doc.components[2].paths).unwrap();
-    let j = h.state().doc.job.clone();
+    assert_eq!(h.state().work.doc.components.len(), 4);
+    let (lo, hi) = crate::geom::bbox(&h.state().work.doc.components[2].paths).unwrap();
+    let j = h.state().work.doc.job.clone();
     assert!(((lo[0] + hi[0]) / 2.0 - j.width / 2.0).abs() < 1e-9, "together in the middle of the job");
     assert_eq!(h.state().selected_comp, Some(3));
     // In a library folder of the Clipart tab, a click brings it in.
@@ -46,7 +46,7 @@ fn the_model_goes_out_as_3d_clipart_and_comes_back() {
     h.run();
     h.run();
     click(&mut h, "dome");
-    assert_eq!(h.state().doc.components.len(), 6);
+    assert_eq!(h.state().work.doc.components.len(), 6);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -78,7 +78,7 @@ fn a_machined_part_comes_out_as_a_closed_solid_named_after_its_piece() {
     }
     assert!(edges.values().all(|v| *v == 0), "closed, its faces turned the same way");
     // The square, less the pocket and the drilled hole (the drill's size; its circle a polygon close to it).
-    let r = a.doc.toolpaths[2].op.tool.dia / 2.0;
+    let r = a.work.doc.toolpaths[2].op.tool.dia / 2.0;
     let expected = 20.0 * 20.0 * 10.0 - 6.0 * 6.0 * 3.0 - std::f64::consts::PI * r * r * 10.0;
     assert!((volume - expected).abs() < 0.01 * expected, "volume {volume:.1} against {expected:.1}");
 }
@@ -105,7 +105,7 @@ fn a_machined_part_comes_out_as_a_solidcraft_design() {
     assert_eq!(body["name"], "Couvercle");
     assert_eq!(body["closed"], true);
     assert_eq!(body["face_types"]["cylinder"], 1, "the drilled hole is round");
-    let r = a.doc.toolpaths[2].op.tool.dia / 2.0;
+    let r = a.work.doc.toolpaths[2].op.tool.dia / 2.0;
     let expected = 20.0 * 20.0 * 10.0 - 6.0 * 6.0 * 3.0 - std::f64::consts::PI * r * r * 10.0;
     let volume = body["volume_mm3"].as_f64().unwrap();
     assert!((volume - expected).abs() < 0.001 * expected, "volume {volume:.1} against {expected:.1}");

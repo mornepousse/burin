@@ -13,7 +13,7 @@ fn app_with(paths: Vec<Vec<Path>>) -> App {
     a.new_file();
     a.left = LeftForm::None;
     for p in paths {
-        a.doc.add_vector(p, Prim::Free);
+        a.work.doc.add_vector(p, Prim::Free);
     }
     a
 }
@@ -47,28 +47,28 @@ fn taken_numbers_are_passed_over_a_hundred_times_at_most() {
 fn duplicates_are_within_the_tolerance_of_a_twentieth_of_a_millimetre() {
     let square = |x: f64| vec![Path::closed(rect([5.0 + x, 5.0], 2.0, 2.0, 0.0))];
     let mut a = app_with(vec![square(0.0)]);
-    a.doc.job.units = Units::Mm;
+    a.work.doc.job.units = Units::Mm;
     a.select_duplicates();
     assert!(a.selected.is_empty());
     assert_eq!(a.status, "No duplicate vectors in design");
-    let close = a.doc.add_vector(square(0.03), Prim::Free);
-    let far = a.doc.add_vector(square(0.2), Prim::Free);
+    let close = a.work.doc.add_vector(square(0.03), Prim::Free);
+    let far = a.work.doc.add_vector(square(0.2), Prim::Free);
     a.select_duplicates();
     assert_eq!(a.selected, [close]);
     assert!(!a.selected.contains(&far));
     // In inches the same distance is much wider than the tolerance.
-    a.doc.job.units = Units::Inches;
+    a.work.doc.job.units = Units::Inches;
     a.select_duplicates();
     assert!(a.selected.is_empty());
     // The same square, started from another corner, isn't taken for one.
-    a.doc.job.units = Units::Mm;
+    a.work.doc.job.units = Units::Mm;
     let mut turned = square(0.0);
     turned[0].pts.rotate_left(1);
-    a.doc.add_vector(turned, Prim::Free);
+    a.work.doc.add_vector(turned, Prim::Free);
     a.select_duplicates();
     assert_eq!(a.selected, [close]);
     // Nor are locked layers looked at.
-    a.doc.layers[0].locked = true;
+    a.work.doc.layers[0].locked = true;
     a.select_duplicates();
     assert!(a.selected.is_empty());
 }
@@ -78,15 +78,15 @@ fn with_shift_the_others_move_as_one_block() {
     let square = |x: f64, y: f64| vec![Path::closed(rect([x, y], 2.0, 2.0, 0.0))];
     let mut a = app_with(vec![square(1.0, 2.0), square(1.0, 6.0), square(8.0, 4.0)]);
     // The others' sides: one at 0 to 2, the other at 2 to 4 after this move.
-    let ids: Vec<u64> = a.doc.vectors.iter().map(|v| v.id).collect();
-    a.doc.vectors.translate(&[ids[1]], 2.0, 0.0);
+    let ids: Vec<u64> = a.work.doc.vectors.iter().map(|v| v.id).collect();
+    a.work.doc.vectors.translate(&[ids[1]], 2.0, 0.0);
     a.selected = ids.clone();
     a.align_to_last_edge_as(Edge::Right, false, true);
-    let left = |a: &App, i: usize| geom::bbox(&a.doc.vectors[i].paths).unwrap().0[0];
+    let left = |a: &App, i: usize| geom::bbox(&a.work.doc.vectors[i].paths).unwrap().0[0];
     assert!((left(&a, 0) - 9.0).abs() < 1e-9, "the block's left side reaches the target's right side");
     assert!((left(&a, 1) - 11.0).abs() < 1e-9, "and they keep their places in it");
     let mut b = app_with(vec![square(1.0, 2.0), square(3.0, 6.0), square(8.0, 4.0)]);
-    b.selected = b.doc.vectors.iter().map(|v| v.id).collect();
+    b.selected = b.work.doc.vectors.iter().map(|v| v.id).collect();
     b.align_to_last_edge_as(Edge::Right, false, false);
     assert!((left(&b, 0) - 9.0).abs() < 1e-9 && (left(&b, 1) - 9.0).abs() < 1e-9, "each on its own");
 }
@@ -95,7 +95,7 @@ fn with_shift_the_others_move_as_one_block() {
 fn selections_of_the_edit_menu() {
     let square = || vec![Path::closed(rect([1.0, 1.0], 2.0, 2.0, 0.0))];
     let mut a = app_with(vec![square(), square(), vec![Path::open(vec![[0.0, 0.0], [1.0, 1.0]])]]);
-    let ids: Vec<u64> = a.doc.vectors.iter().map(|v| v.id).collect();
+    let ids: Vec<u64> = a.work.doc.vectors.iter().map(|v| v.id).collect();
     a.select_open();
     assert_eq!(a.selected, [ids[2]]);
     a.select_duplicates();
@@ -103,20 +103,20 @@ fn selections_of_the_edit_menu() {
     a.select_on_active_layer(false);
     assert_eq!(a.selected.len(), 3);
     // With Shift, what's on another layer stays selected.
-    a.doc.layers.push(Layer::named("Other"));
-    a.doc.active_layer = 1;
-    let other = a.doc.add_vector(square(), Prim::Free);
+    a.work.doc.layers.push(Layer::named("Other"));
+    a.work.doc.active_layer = 1;
+    let other = a.work.doc.add_vector(square(), Prim::Free);
     a.select_on_active_layer(true);
     assert_eq!(a.selected.len(), 4);
     a.select_on_active_layer(false);
     assert_eq!(a.selected, [other]);
     // A hidden or locked layer gives nothing, and says so for open lines.
-    a.doc.layers[0].locked = true;
+    a.work.doc.layers[0].locked = true;
     a.select_open();
     assert!(a.selected.is_empty());
     assert_eq!(a.status, "No open vectors in design");
-    a.doc.layers[0].locked = false;
-    a.doc.layers[1].visible = false;
+    a.work.doc.layers[0].locked = false;
+    a.work.doc.layers[1].visible = false;
     a.selected = vec![ids[0]];
     a.select_on_active_layer(false);
     assert!(a.selected.is_empty());
@@ -126,15 +126,15 @@ fn selections_of_the_edit_menu() {
 fn select_all_leaves_out_hidden_and_locked_layers() {
     let square = || vec![Path::closed(rect([1.0, 1.0], 2.0, 2.0, 0.0))];
     let mut a = app_with(vec![square()]);
-    let first = a.doc.vectors[0].id;
-    a.doc.layers.push(Layer::named("Locked"));
-    a.doc.layers.push(Layer::named("Hidden"));
-    a.doc.active_layer = 1;
-    a.doc.add_vector(square(), Prim::Free);
-    a.doc.active_layer = 2;
-    a.doc.add_vector(square(), Prim::Free);
-    a.doc.layers[1].locked = true;
-    a.doc.layers[2].visible = false;
+    let first = a.work.doc.vectors[0].id;
+    a.work.doc.layers.push(Layer::named("Locked"));
+    a.work.doc.layers.push(Layer::named("Hidden"));
+    a.work.doc.active_layer = 1;
+    a.work.doc.add_vector(square(), Prim::Free);
+    a.work.doc.active_layer = 2;
+    a.work.doc.add_vector(square(), Prim::Free);
+    a.work.doc.layers[1].locked = true;
+    a.work.doc.layers[2].visible = false;
     a.select_all();
     assert_eq!(a.selected, [first]);
 }
@@ -145,7 +145,7 @@ fn a_closed_line_with_next_to_no_area_counts_as_open() {
     let sliver = vec![Path::closed(vec![[0.0, 0.0], [1.0, 0.0], [0.0, 2e-10]])];
     let small = vec![Path::closed(vec![[0.0, 0.0], [1.0, 0.0], [0.0, 2e-8]])];
     let mut a = app_with(vec![there_and_back, sliver, small]);
-    let ids: Vec<u64> = a.doc.vectors.iter().map(|v| v.id).collect();
+    let ids: Vec<u64> = a.work.doc.vectors.iter().map(|v| v.id).collect();
     a.select_open();
     assert_eq!(a.selected, [ids[0], ids[1]]);
 }
@@ -156,7 +156,7 @@ fn closing_goes_back_to_the_first_screen() {
     a.screen = Screen::Work;
     a.close_project();
     assert!(a.screen == Screen::Start);
-    assert!(a.doc.vectors.is_empty() && a.path.is_none() && !a.has_unsaved_work());
+    assert!(a.work.doc.vectors.is_empty() && a.work.path.is_none() && !a.has_unsaved_work());
 }
 
 #[test]

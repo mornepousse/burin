@@ -33,12 +33,12 @@ impl App {
             .iter()
             .skip(2)
             .copied()
-            .filter(|id| self.doc.vectors.iter().any(|v| v.id == *id && v.paths.first().is_some_and(|p| !p.closed)))
+            .filter(|id| self.work.doc.vectors.iter().any(|v| v.id == *id && v.paths.first().is_some_and(|p| !p.closed)))
             .collect();
     }
 
     fn first_path(&self, id: u64) -> Option<Path> {
-        self.doc.vectors.iter().find(|v| v.id == id).and_then(|v| v.paths.first().cloned())
+        self.work.doc.vectors.iter().find(|v| v.id == id).and_then(|v| v.paths.first().cloned())
     }
 
     /// Makes the swept component, combining by Add. Rails come in left and right pairs, in the
@@ -65,7 +65,7 @@ impl App {
             self.message = Some(tr("No cross section is attached to the rails: choose an open vector as the cross section, last.").into());
             return false;
         }
-        let j = &self.doc.job;
+        let j = &self.work.doc.job;
         let like = Grid::new(j.width, j.height, j.points(), 0.0);
         let Some(grid) = highest_of_sweeps(&pairs, &sections, form, &like) else { return false };
         let Some((surface, top)) = crate::ui::model::modeltools::surface_from(&grid) else {
@@ -74,7 +74,7 @@ impl App {
         };
         self.checkpoint();
         let paths = crate::ui::model::modeltools::outline_of(&grid);
-        self.doc.components.push(Component {
+        self.work.doc.components.push(Component {
             name: tr("Two Rail Sweep").into(),
             paths,
             profile: Profile::Flat,
@@ -86,10 +86,10 @@ impl App {
             whole: false,
             ..Default::default()
         });
-        self.selected_comp = Some(self.doc.components.len() - 1);
-        self.model_dirty = true;
+        self.selected_comp = Some(self.work.doc.components.len() - 1);
+        self.work.model_dirty = true;
         self.carve.sim = None;
-        self.dirty = true;
+        self.work.dirty = true;
         true
     }
 
@@ -97,7 +97,7 @@ impl App {
         let Some(mut form) = self.model_tools.sweep.take() else { return };
         let mut open = true;
         let (mut apply, mut close, mut use_selection, mut add_pair) = (false, false, false, false);
-        let unit = self.doc.job.unit();
+        let unit = self.work.doc.job.unit();
         dialog::tool_window_at(
             tr("Two Rail Sweep"),
             "two-rail-sweep",
@@ -204,7 +204,7 @@ impl App {
     /// The last chosen shape is the cross section, when it's open; every one chosen before it is a rail.
     fn extrude_use_selection(&mut self, form: &mut ExtrudeForm) {
         let chosen = self.selected.clone();
-        let open = |id: &u64| self.doc.vectors.iter().any(|v| v.id == *id && v.paths.first().is_some_and(|p| !p.closed));
+        let open = |id: &u64| self.work.doc.vectors.iter().any(|v| v.id == *id && v.paths.first().is_some_and(|p| !p.closed));
         match chosen.split_last() {
             Some((last, rails)) if open(last) && !rails.is_empty() => {
                 form.rails = rails.to_vec();
@@ -220,7 +220,7 @@ impl App {
     /// Every path of a shape, each one a rail of its own: one rail for each
     /// span of each chosen vector. Rails of no length are left out.
     fn rail_paths(&self, id: u64) -> Vec<Path> {
-        let Some(v) = self.doc.vectors.iter().find(|v| v.id == id) else { return Vec::new() };
+        let Some(v) = self.work.doc.vectors.iter().find(|v| v.id == id) else { return Vec::new() };
         v.paths.iter().filter(|p| Rail::new(p).length() > 0.0).cloned().collect()
     }
 
@@ -235,11 +235,11 @@ impl App {
         }
         // With no cross section the one chosen component is used instead.
         let piece = if sections.is_empty() {
-            let j = &self.doc.job;
+            let j = &self.work.doc.job;
             // Half the model's spacing: four times the points.
             let points = (j.points() as f64 / (COMPONENT_SECTION_SAMPLING * COMPONENT_SECTION_SAMPLING)) as usize;
-            let sampled = |c: usize| crate::model3d::relief::component_height(&self.doc.components[c], j.width, j.height, points);
-            match self.selected_comp.filter(|c| *c < self.doc.components.len()).and_then(|c| Piece::from_grid(sampled(c))) {
+            let sampled = |c: usize| crate::model3d::relief::component_height(&self.work.doc.components[c], j.width, j.height, points);
+            match self.selected_comp.filter(|c| *c < self.work.doc.components.len()).and_then(|c| Piece::from_grid(sampled(c))) {
                 Some(p) => Some(p),
                 None => {
                     self.message =
@@ -250,7 +250,7 @@ impl App {
         } else {
             None
         };
-        let j = &self.doc.job;
+        let j = &self.work.doc.job;
         let like = Grid::new(j.width, j.height, j.points(), 0.0);
         let Some(grid) = extrude_with(&rails, &sections, piece.as_ref(), form, &like) else { return false };
         let Some((surface, top)) = crate::ui::model::modeltools::surface_from(&grid) else {
@@ -259,7 +259,7 @@ impl App {
         };
         self.checkpoint();
         let paths = crate::ui::model::modeltools::outline_of(&grid);
-        self.doc.components.push(Component {
+        self.work.doc.components.push(Component {
             name: tr("Extrude and Weave").into(),
             paths,
             profile: Profile::Flat,
@@ -273,11 +273,11 @@ impl App {
         });
         // With a component as the cross section it stays chosen, so Apply can be clicked again.
         if piece.is_none() {
-            self.selected_comp = Some(self.doc.components.len() - 1);
+            self.selected_comp = Some(self.work.doc.components.len() - 1);
         }
-        self.model_dirty = true;
+        self.work.model_dirty = true;
         self.carve.sim = None;
-        self.dirty = true;
+        self.work.dirty = true;
         true
     }
 
@@ -285,7 +285,7 @@ impl App {
         let Some(mut form) = self.model_tools.extrude.take() else { return };
         let mut open = true;
         let (mut apply, mut close, mut use_selection) = (false, false, false);
-        let unit = self.doc.job.unit();
+        let unit = self.work.doc.job.unit();
         dialog::tool_window_at(
             tr("Extrude and Weave"),
             "extrude-weave",
@@ -337,7 +337,7 @@ impl App {
 
     /// Says which component stands in for the cross section, when no open shape was chosen as one.
     fn component_as_cross_section(&self, ui: &mut egui::Ui) {
-        let name = self.selected_comp.and_then(|c| self.doc.components.get(c)).map(|c| c.name.clone());
+        let name = self.selected_comp.and_then(|c| self.work.doc.components.get(c)).map(|c| c.name.clone());
         ui.label(
             egui::RichText::new(match name {
                 Some(n) => tf!("Cross section: the component {}", n),

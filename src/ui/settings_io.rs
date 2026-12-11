@@ -193,14 +193,14 @@ pub(super) fn saved_tools() -> Option<(Vec<Tool>, Vec<String>)> {
 impl App {
     /// Keeps the tool list for this computer: new jobs start with it.
     pub(super) fn remember_tools(&self) {
-        let kept = KeptTools { tools: self.doc.tools.clone(), groups: self.doc.tool_groups.clone() };
+        let kept = KeptTools { tools: self.work.doc.tools.clone(), groups: self.work.doc.tool_groups.clone() };
         crate::ui::settings::write_json("tools.json", &kept);
     }
 
     /// At start, before any job: the tool list kept on this computer.
     pub(super) fn restore_tools(&mut self) {
         if let Some((tools, groups)) = saved_tools() {
-            (self.doc.tools, self.doc.tool_groups) = (tools, groups);
+            (self.work.doc.tools, self.work.doc.tool_groups) = (tools, groups);
         }
     }
 }

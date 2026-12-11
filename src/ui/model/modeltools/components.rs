@@ -10,11 +10,11 @@ impl App {
     /// Splits the selected component in two with the one selected vector.
     pub(crate) fn split_component(&mut self) {
         let vectors: Vec<&crate::project::Vector> = self.chosen_vectors().collect();
-        let Some(i) = self.selected_comp.filter(|i| *i < self.doc.components.len() && vectors.len() == 1) else {
+        let Some(i) = self.selected_comp.filter(|i| *i < self.work.doc.components.len() && vectors.len() == 1) else {
             self.message = Some(tr("To split a component, select a single component and a single vector to split with. To split several components, bake them into one first.").into());
             return;
         };
-        if !self.doc.components[i].visible {
+        if !self.work.doc.components[i].visible {
             self.message = Some(tr("The selected component is not visible. To work with a selected component it must be visible.").into());
             return;
         }
@@ -30,7 +30,7 @@ impl App {
         };
         let (first, second) = (half(true), half(false));
         self.checkpoint();
-        let mut other = self.doc.components[i].clone();
+        let mut other = self.work.doc.components[i].clone();
         other.name = tf!("{} (2)", other.name);
         self.replace_heights(i, &first);
         if let Some((surface, top)) = surface_from(&second) {
@@ -41,20 +41,20 @@ impl App {
             other.base = 0.0;
             other.profile = Profile::Flat;
             other.shaping = None;
-            self.doc.components.insert(i + 1, other);
+            self.work.doc.components.insert(i + 1, other);
         }
         self.selected_comp = Some(i);
         self.status = tr("Split the component in two along the vector.").into();
     }
 
     pub(crate) fn component_grid(&self, i: usize) -> Grid {
-        let j = &self.doc.job;
-        relief::component_height(&self.doc.components[i], j.width, j.height, j.points())
+        let j = &self.work.doc.job;
+        relief::component_height(&self.work.doc.components[i], j.width, j.height, j.points())
     }
 
     pub(crate) fn component_from_visible_model(&mut self) {
         self.refresh_model();
-        let Some(model) = self.model.clone() else {
+        let Some(model) = self.work.model.clone() else {
             self.message = Some(tr("There must be one or more components visible to be able to create a copy.").into());
             return;
         };
@@ -65,7 +65,7 @@ impl App {
         };
         self.checkpoint();
         let paths = outline_of(&model);
-        self.doc.components.push(Component {
+        self.work.doc.components.push(Component {
             name: tr("Copy of Visible Model").into(),
             paths,
             profile: Profile::Flat,
@@ -77,14 +77,14 @@ impl App {
             whole: false,
             ..Default::default()
         });
-        self.selected_comp = Some(self.doc.components.len() - 1);
-        self.model_dirty = true;
-        self.dirty = true;
+        self.selected_comp = Some(self.work.doc.components.len() - 1);
+        self.work.model_dirty = true;
+        self.work.dirty = true;
         self.status = tr("Made a component from the visible model; the components it came from are still there.").into();
     }
 
     pub(crate) fn boundary_around_component(&mut self) {
-        let Some(i) = self.selected_comp.filter(|i| *i < self.doc.components.len()) else {
+        let Some(i) = self.selected_comp.filter(|i| *i < self.work.doc.components.len()) else {
             self.message = Some(tr("There are no selected components. Select the component to outline first.").into());
             return;
         };
@@ -94,16 +94,16 @@ impl App {
             return;
         }
         self.checkpoint();
-        let id = self.doc.add_vector(paths, crate::project::Prim::Free);
+        let id = self.work.doc.add_vector(paths, crate::project::Prim::Free);
         self.selected = vec![id];
-        self.dirty = true;
+        self.work.dirty = true;
         self.status = tr("Added the outline of the component.").into();
     }
 
     /// Empties the selected component inside, or outside, the selected closed shapes.
     pub(crate) fn reset_component(&mut self, inside: bool) {
         let shapes: Vec<Path> = self.chosen_vectors().flat_map(|v| v.paths.iter().cloned()).filter(|p| p.closed).collect();
-        let Some(i) = self.selected_comp.filter(|i| *i < self.doc.components.len() && !shapes.is_empty()) else {
+        let Some(i) = self.selected_comp.filter(|i| *i < self.work.doc.components.len() && !shapes.is_empty()) else {
             self.message = Some(tr("Select a component and at least one closed shape to trim it with.").into());
             return;
         };
@@ -120,7 +120,7 @@ impl App {
 
     /// Puts a component's new heights back, as a grid of its own.
     pub(crate) fn replace_heights(&mut self, i: usize, grid: &Grid) {
-        let c = &mut self.doc.components[i];
+        let c = &mut self.work.doc.components[i];
         match surface_from(grid) {
             Some((surface, top)) => {
                 c.surface = Some(surface);
@@ -132,18 +132,18 @@ impl App {
                 c.paths = outline_of(grid);
             }
             None => {
-                self.doc.components.remove(i);
+                self.work.doc.components.remove(i);
                 self.selected_comp = None;
             }
         }
-        self.model_dirty = true;
-        self.dirty = true;
+        self.work.model_dirty = true;
+        self.work.dirty = true;
     }
 
     /// Bakes the selected component: its shape, base and height become heights of its own, which
     /// later changes then work on (this version bakes one component).
     pub(crate) fn bake_component(&mut self) {
-        let Some(i) = self.selected_comp.filter(|i| *i < self.doc.components.len()) else {
+        let Some(i) = self.selected_comp.filter(|i| *i < self.work.doc.components.len()) else {
             self.message = Some(tr("Select the component to bake first.").into());
             return;
         };
@@ -158,7 +158,7 @@ impl App {
     /// It goes first in the combine order, under everything, which is where it does its work.
     pub(crate) fn add_zero_plane(&mut self) {
         self.checkpoint();
-        let (w, h) = (self.doc.job.width, self.doc.job.height);
+        let (w, h) = (self.work.doc.job.width, self.work.doc.job.height);
         let paths = vec![Path::closed(vec![[0.0, 0.0], [w, 0.0], [w, h], [0.0, h]])];
         let plane = Component {
             name: tr("Zero Plane").into(),
@@ -172,9 +172,9 @@ impl App {
             whole: true,
             ..Default::default()
         };
-        self.doc.components.insert(0, plane);
+        self.work.doc.components.insert(0, plane);
         self.selected_comp = Some(0);
-        self.model_dirty = true;
+        self.work.model_dirty = true;
         self.carve.sim = None;
         self.status = tr("Added a zero plane under the model: shapes subtracted from it now go below zero.").into();
     }
@@ -185,11 +185,11 @@ impl App {
             self.message = Some(tr("There's no toolpath preview yet. Preview a toolpath first.").into());
             return false;
         };
-        let j = &self.doc.job;
-        let model = self.doc.model().heights(j.points());
+        let j = &self.work.doc.job;
+        let model = self.work.doc.model().heights(j.points());
         let highest = model.as_ref().map_or(0.0, |m| m.max() as f64);
         // The model's height 0, as a depth below the material's top.
-        let zero = self.doc.machine.model_top(j.thickness, highest) as f32;
+        let zero = self.work.doc.machine.model_top(j.thickness, highest) as f32;
         let g = &sim.grid;
         let mut out = g.clone();
         for iy in 0..g.ny {
@@ -205,7 +205,7 @@ impl App {
             return false;
         };
         self.checkpoint();
-        self.doc.components.push(Component {
+        self.work.doc.components.push(Component {
             name: tr("Toolpath Preview").into(),
             paths: outline_of(&out),
             profile: Profile::Flat,
@@ -217,9 +217,9 @@ impl App {
             whole: false,
             ..Default::default()
         });
-        self.selected_comp = Some(self.doc.components.len() - 1);
-        self.model_dirty = true;
-        self.dirty = true;
+        self.selected_comp = Some(self.work.doc.components.len() - 1);
+        self.work.model_dirty = true;
+        self.work.dirty = true;
         self.status = tr("Made a component from the toolpath preview.").into();
         true
     }

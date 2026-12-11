@@ -46,7 +46,7 @@ impl App {
     pub(super) fn paint_rulers(&self, ui: &egui::Ui, full: Rect, sheet: Rect) {
         let painter = ui.painter_at(full);
         // On the bottom side of a two-sided job the rulers turn orange.
-        let bottom = self.doc.job.two_sided && self.doc.active_face == 1;
+        let bottom = self.work.doc.job.two_sided && self.work.doc.active_face == 1;
         let bg = if bottom { theme::BOTTOM_RULER } else { theme::CHROME() };
         let top = Rect::from_min_max(pos2(sheet.left(), full.top()), pos2(sheet.right(), sheet.top()));
         let left = Rect::from_min_max(pos2(full.left(), sheet.top()), pos2(sheet.left(), sheet.bottom()));
@@ -80,7 +80,7 @@ impl App {
     fn paint_top_ruler_marks(&self, painter: &egui::Painter, top: Rect, marks: &RulerMarks) {
         let minor = marks.minor;
         // The numbers count from the job's origin.
-        let zero = self.doc.job.origin();
+        let zero = self.work.doc.job.origin();
         let (x0, x1) = (self.to_world(top.left_bottom())[0] - zero[0], self.to_world(top.right_bottom())[0] - zero[0]);
         let mut i = (x0 / minor).floor() as i64;
         while i as f64 * minor <= x1 {
@@ -99,7 +99,7 @@ impl App {
     /// The left ruler's ticks and numbers, the numbers written upwards.
     fn paint_left_ruler_marks(&self, painter: &egui::Painter, left: Rect, marks: &RulerMarks) {
         let minor = marks.minor;
-        let zero = self.doc.job.origin();
+        let zero = self.work.doc.job.origin();
         let (y0, y1) = (self.to_world(left.right_bottom())[1] - zero[1], self.to_world(left.right_top())[1] - zero[1]);
         let mut i = (y0 / minor).floor() as i64;
         while i as f64 * minor <= y1 {
@@ -165,7 +165,7 @@ impl App {
 
     /// Where the two scroll bars and their thumbs are, for the view as it stands.
     fn scroll_bars(&self, sheet: Rect) -> ScrollBars {
-        let (w, h) = (self.doc.job.width as f32 * self.view2d.scale, self.doc.job.height as f32 * self.view2d.scale);
+        let (w, h) = (self.work.doc.job.width as f32 * self.view2d.scale, self.work.doc.job.height as f32 * self.view2d.scale);
         // The scrollable range: the sheet plus one view on each side.
         let bar_h = Rect::from_min_max(pos2(sheet.left(), sheet.bottom()), pos2(sheet.right(), sheet.bottom() + SCROLL_BAR_WIDTH));
         let total_x = w + 2.0 * sheet.width();

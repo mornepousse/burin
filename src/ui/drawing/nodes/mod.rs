@@ -22,7 +22,7 @@ impl App {
     /// The kind the picked points share, or None when they differ or none is picked.
     fn picked_kind(&self) -> Option<Kind> {
         let mut kinds =
-            self.live_picked_nodes().into_iter().filter_map(|(id, k)| match &self.doc.vectors.iter().find(|v| v.id == id)?.prim {
+            self.live_picked_nodes().into_iter().filter_map(|(id, k)| match &self.work.doc.vectors.iter().find(|v| v.id == id)?.prim {
                 Prim::Bezier { anchors, .. } => Some(anchors[k].kind()),
                 _ => Some(Kind::Sharp),
             });
@@ -37,7 +37,7 @@ impl App {
             return;
         }
         self.checkpoint();
-        for v in self.doc.vectors.iter_mut() {
+        for v in self.work.doc.vectors.iter_mut() {
             let mine: Vec<usize> = picked.iter().filter(|n| n.0 == v.id).map(|n| n.1).collect();
             if mine.is_empty() {
                 continue;
@@ -71,7 +71,7 @@ impl App {
         }
         let Some((_, id, i, t)) = best else { return false };
         self.checkpoint();
-        let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == id) else { return false };
+        let Some(v) = self.work.doc.vectors.iter_mut().find(|v| v.id == id) else { return false };
         let Prim::Bezier { anchors, closed } = &mut v.prim else { return false };
         let Some(k) = crate::bezier::insert(anchors, *closed, i, t) else { return false };
         v.paths = v.prim.paths();
@@ -94,7 +94,7 @@ impl App {
         for id in ids {
             let mut mine: Vec<usize> = picked.iter().filter(|n| n.0 == id).map(|n| n.1).collect();
             mine.sort_unstable_by(|a, b| b.cmp(a));
-            let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == id) else { continue };
+            let Some(v) = self.work.doc.vectors.iter_mut().find(|v| v.id == id) else { continue };
             if let Prim::Bezier { anchors, closed } = &mut v.prim {
                 for k in mine {
                     if crate::bezier::remove(anchors, *closed, k) {
@@ -155,7 +155,7 @@ impl App {
     /// be is made a curve with points. False when the form open holds no shape of the drawing.
     pub(crate) fn form_to_nodes(&mut self) -> bool {
         let LeftForm::Draw(f) = &self.left else { return false };
-        let Some(id) = f.editing.filter(|id| self.doc.vectors.iter().any(|v| v.id == *id)) else { return false };
+        let Some(id) = f.editing.filter(|id| self.work.doc.vectors.iter().any(|v| v.id == *id)) else { return false };
         self.left = LeftForm::None;
         self.selected = vec![id];
         self.picked_nodes.clear();

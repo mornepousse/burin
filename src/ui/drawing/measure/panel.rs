@@ -12,8 +12,8 @@ use egui::{pos2, vec2, Color32, Rect, RichText, Sense, Stroke, Ui};
 impl App {
     /// The panel of the measure tool, in the left panel while the tool is on.
     pub(crate) fn measure_panel(&mut self, ui: &mut Ui) {
-        let unit = self.doc.job.unit();
-        let zero = self.doc.job.origin();
+        let unit = self.work.doc.job.unit();
+        let zero = self.work.doc.job.origin();
         ui.horizontal(|ui| {
             let (r, _) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::hover());
             crate::ui::icons::paint(ui.painter(), r, Icon::Measure, true);
@@ -39,7 +39,7 @@ impl App {
                         ui,
                         tr("Click two points across the model: its height along the line is drawn as a new shape, standing on the line."),
                     );
-                    if self.model.is_none() && !self.model_dirty {
+                    if self.work.model.is_none() && !self.work.model_dirty {
                         hint(ui, tr("There is no 3D model to cut through."));
                     }
                 });
@@ -103,8 +103,11 @@ impl App {
     }
 
     fn shape_panel(&mut self, ui: &mut Ui, unit: &str, zero: P) {
-        let found =
-            self.measure.inspected.as_ref().and_then(|i| self.doc.vectors.iter().find(|v| v.id == i.vector).map(|v| (v.clone(), i.path)));
+        let found = self
+            .measure
+            .inspected
+            .as_ref()
+            .and_then(|i| self.work.doc.vectors.iter().find(|v| v.id == i.vector).map(|v| (v.clone(), i.path)));
         let (Some(piece), Some((v, pi))) = (self.inspected_piece(), found) else {
             card(ui, |ui| {
                 hint(
@@ -136,7 +139,7 @@ impl App {
                 tile(ui, tr("Height"), &four_places(hi[1] - lo[1]));
                 tile(ui, tr("Nodes"), &path.pts.len().to_string());
             });
-            let layer = self.doc.layers.get(v.layer).map_or(String::new(), |l| l.name.clone());
+            let layer = self.work.doc.layers.get(v.layer).map_or(String::new(), |l| l.name.clone());
             let outlines = v.paths.len();
             let mut line = tf!("Layer: {}", layer);
             if outlines > 1 {

@@ -112,11 +112,11 @@ pub(super) fn damaged(good: &[u8], dice: &mut Dice) -> Vec<u8> {
 pub(super) fn good_files() -> Vec<(&'static str, Vec<u8>)> {
     let mut app = App::default();
     app.load_sample();
-    let paths: Vec<crate::geom::Path> = app.doc.vectors.iter().flat_map(|v| v.paths.iter().cloned()).collect();
-    let (w, h) = (app.doc.job.width, app.doc.job.height);
+    let paths: Vec<crate::geom::Path> = app.work.doc.vectors.iter().flat_map(|v| v.paths.iter().cloned()).collect();
+    let (w, h) = (app.work.doc.job.width, app.work.doc.job.height);
     let mut files: Vec<(&'static str, Vec<u8>)> = vec![
         ("crv3d", sample_compound(&material([0.0, -200.0, -13.0], [300.0, 0.0, 0.0], 3), &sample())),
-        ("burin", serde_json::to_vec(&app.doc).unwrap()),
+        ("burin", serde_json::to_vec(&app.work.doc).unwrap()),
         ("dxf", crate::export::dxf_text(&paths).into_bytes()),
         ("svg", crate::export::svg_text(&paths, w, h, "in").into_bytes()),
         ("pdf", crate::export::pdf_bytes(&paths, w, h, 72.0)),

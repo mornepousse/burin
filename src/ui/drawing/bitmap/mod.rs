@@ -29,7 +29,7 @@ impl App {
 
     /// Puts decoded pixels on the job, as large as fits and centred.
     pub(crate) fn place_bitmap(&mut self, name: String, file: String, img: Image) {
-        let (jw, jh) = (self.doc.job.width, self.doc.job.height);
+        let (jw, jh) = (self.work.doc.job.width, self.work.doc.job.height);
         let ratio = img.h as f64 / img.w as f64;
         let width = jw.min(jh / ratio);
         let at = [(jw - width) / 2.0, (jh - width * ratio) / 2.0];
@@ -37,8 +37,8 @@ impl App {
         self.pictures.missing.remove(&file);
         self.pictures.textures.remove(&file);
         self.pictures.pixels.insert(file.clone(), img);
-        self.doc.bitmaps.push(BitmapRef { name, file, at, width, fade: DEFAULT_FADE, visible: true, angle: 0.0, data: None });
-        self.pictures.active = self.doc.bitmaps.len() - 1;
+        self.work.doc.bitmaps.push(BitmapRef { name, file, at, width, fade: DEFAULT_FADE, visible: true, angle: 0.0, data: None });
+        self.pictures.active = self.work.doc.bitmaps.len() - 1;
         self.view3d = false;
     }
 
@@ -56,7 +56,7 @@ impl App {
         let file = format!("{name}#{stamp:016x}");
         self.pictures.missing.remove(&file);
         self.pictures.pixels.insert(file.clone(), img);
-        self.doc.bitmaps.push(BitmapRef {
+        self.work.doc.bitmaps.push(BitmapRef {
             name: name.to_string(),
             file,
             at: [p.middle[0] - width / 2.0, p.middle[1] - width * ratio / 2.0],
@@ -93,7 +93,7 @@ impl App {
 
     /// The project's own pictures, ready for the toolpaths that carve them.
     pub(crate) fn hold_pictures(&self) {
-        for b in &self.doc.bitmaps {
+        for b in &self.work.doc.bitmaps {
             if let Some(bytes) = &b.data {
                 crate::cam::photo::hold(&b.file, bytes);
             }
@@ -102,9 +102,10 @@ impl App {
 
     /// A placed picture as a photo V-carve takes it: its file, place and size on the job.
     pub(crate) fn photo_source(&mut self, index: usize) -> Option<crate::cam::photo::PhotoSource> {
-        let index = if self.doc.bitmaps.get(index).is_some() { index } else { self.doc.bitmaps.iter().position(|b| b.visible)? };
+        let index =
+            if self.work.doc.bitmaps.get(index).is_some() { index } else { self.work.doc.bitmaps.iter().position(|b| b.visible)? };
         let img = self.bitmap_image(index)?;
-        let b = &self.doc.bitmaps[index];
+        let b = &self.work.doc.bitmaps[index];
         Some(crate::cam::photo::PhotoSource {
             file: b.file.clone(),
             at: b.at,
@@ -116,12 +117,12 @@ impl App {
 
     /// The 3D model, seen from above, as a photo V-carve takes it.
     pub(crate) fn photo_of_model(&self) -> crate::cam::photo::PhotoSource {
-        crate::cam::photo::PhotoSource { from_model: true, size: [self.doc.job.width, self.doc.job.height], ..Default::default() }
+        crate::cam::photo::PhotoSource { from_model: true, size: [self.work.doc.job.width, self.work.doc.job.height], ..Default::default() }
     }
 
     /// Pixels for a placed picture, read again from its file after a project is opened.
     pub(crate) fn bitmap_image(&mut self, index: usize) -> Option<Image> {
-        let (file, own) = self.doc.bitmaps.get(index).map(|b| (b.file.clone(), b.data.clone()))?;
+        let (file, own) = self.work.doc.bitmaps.get(index).map(|b| (b.file.clone(), b.data.clone()))?;
         if !self.pictures.pixels.contains_key(&file) {
             // Looked for once: the drawing is repainted far too often to search each time.
             if self.pictures.missing.contains(&file) {

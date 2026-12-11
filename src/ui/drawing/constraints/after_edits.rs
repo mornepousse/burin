@@ -7,12 +7,12 @@ impl App {
     /// Runs an edit that may renumber a shape's points or split it, and keeps every rule on
     /// the same edge, point or circle as before, wherever that has gone.
     pub(in crate::ui::drawing) fn keep_rules<R>(&mut self, edit: impl FnOnce(&mut App) -> R) -> R {
-        if self.doc.constraints.is_empty() {
+        if self.work.doc.constraints.is_empty() {
             return edit(self);
         }
-        let before = self.doc.vectors.clone();
+        let before = self.work.doc.vectors.clone();
         let result = edit(self);
-        if let Some(dropped) = follow_edit(&mut self.doc, &before) {
+        if let Some(dropped) = follow_edit(&mut self.work.doc, &before) {
             self.rules.failed_print = None;
             if dropped > 0 {
                 self.status = tn!(
@@ -28,7 +28,7 @@ impl App {
     /// Ties the ends a trim just made to the lines that cut them, so the outline stays closed
     /// when the rules change later. A drawing with no rules on these shapes stays without any.
     pub(in crate::ui::drawing) fn attach_trim_ends(&mut self) {
-        crate::project::constraints::attach_trim_ends(&mut self.doc, std::mem::take(&mut self.trim_ends));
+        crate::project::constraints::attach_trim_ends(&mut self.work.doc, std::mem::take(&mut self.trim_ends));
         self.rules.failed_print = None;
     }
 }

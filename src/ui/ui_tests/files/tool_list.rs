@@ -45,9 +45,9 @@ fn tools_can_be_kept_in_a_group_of_their_own() {
     click_at(&mut h, tree);
     h.run();
     click(&mut h, "Use This Tool");
-    assert!(h.state().doc.tools.iter().any(|t| t.group == "Roughing"), "kept with the tools");
-    assert_eq!(h.state().doc.tool_groups, ["Roughing"], "and the group with the project");
-    let text = serde_json::to_string(&h.state().doc.tools).unwrap();
+    assert!(h.state().work.doc.tools.iter().any(|t| t.group == "Roughing"), "kept with the tools");
+    assert_eq!(h.state().work.doc.tool_groups, ["Roughing"], "and the group with the project");
+    let text = serde_json::to_string(&h.state().work.doc.tools).unwrap();
     assert_eq!(text.matches("\"group\"").count(), 1, "only grouped tools say so");
 }
 
@@ -123,16 +123,16 @@ fn web_addresses_in_tool_notes_are_found() {
 #[test]
 fn a_tool_chosen_for_a_toolpath_takes_its_rates_for_the_job_material() {
     let mut h = square_with_profile();
-    let mut tool = h.state().doc.tools[0].clone();
+    let mut tool = h.state().work.doc.tools[0].clone();
     tool.feed = 77.0;
     crate::cam::rates::keep_for(&mut tool, crate::cam::rates::Material::Mdf, None);
     tool.feed = 11.0;
-    h.state_mut().doc.cut_material = Some("mdf".into());
+    h.state_mut().work.doc.cut_material = Some("mdf".into());
     h.state_mut().edit_toolpath();
     h.state_mut().tool_list.picked = Some((0, tool));
     h.run();
     let crate::ui::app::RightMode::Op { op, .. } = &h.state().right else { panic!("the form") };
-    let k = if op.tool.metric == h.state().doc.tools[0].metric {
+    let k = if op.tool.metric == h.state().work.doc.tools[0].metric {
         1.0
     } else if op.tool.metric {
         25.4
@@ -147,7 +147,7 @@ fn a_tool_chosen_for_a_toolpath_takes_its_rates_for_the_job_material() {
 #[test]
 fn a_tool_takes_the_rates_kept_for_the_machine_in_use() {
     let mut h = square_with_profile();
-    let mut tool = h.state().doc.tools[0].clone();
+    let mut tool = h.state().work.doc.tools[0].clone();
     tool.feed = 77.0;
     crate::cam::rates::keep_for(&mut tool, crate::cam::rates::Material::Mdf, None);
     tool.feed = 99.0;
@@ -155,12 +155,12 @@ fn a_tool_takes_the_rates_kept_for_the_machine_in_use() {
     tool.feed = 11.0;
     h.state_mut().machines.list.push(crate::project::MachineProfile::new("Big router", "G-Code (inch) (*.tap)"));
     h.state_mut().machines.chosen = Some(0);
-    h.state_mut().doc.cut_material = Some("mdf".into());
+    h.state_mut().work.doc.cut_material = Some("mdf".into());
     h.state_mut().edit_toolpath();
     h.state_mut().tool_list.picked = Some((0, tool));
     h.run();
     let crate::ui::app::RightMode::Op { op, .. } = &h.state().right else { panic!("the form") };
-    let k = if op.tool.metric == h.state().doc.tools[0].metric {
+    let k = if op.tool.metric == h.state().work.doc.tools[0].metric {
         1.0
     } else if op.tool.metric {
         25.4
@@ -179,9 +179,9 @@ fn a_tool_takes_the_rates_kept_for_the_machine_in_use() {
 #[test]
 fn the_tool_list_keeps_to_the_tools_set_for_the_material() {
     let mut h = square_with_profile();
-    h.state_mut().doc.cut_material = Some("mdf".into());
-    let names: Vec<String> = h.state().doc.tools.iter().map(|t| t.name.clone()).collect();
-    crate::cam::rates::keep_for(&mut h.state_mut().doc.tools[1], crate::cam::rates::Material::Mdf, None);
+    h.state_mut().work.doc.cut_material = Some("mdf".into());
+    let names: Vec<String> = h.state().work.doc.tools.iter().map(|t| t.name.clone()).collect();
+    crate::cam::rates::keep_for(&mut h.state_mut().work.doc.tools[1], crate::cam::rates::Material::Mdf, None);
     h.state_mut().open_tool_list(None);
     h.run();
     assert!(h.query_by_label(&names[2]).is_some(), "every tool at first");

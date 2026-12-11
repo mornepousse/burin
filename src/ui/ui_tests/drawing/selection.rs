@@ -13,7 +13,7 @@ fn select_move_and_undo_with_the_mouse() {
         (s.to_screen([2.0, 2.0]), s.to_screen([4.0, 3.0]))
     };
     drag(&mut h, a, b);
-    assert_eq!(h.state().doc.vectors.len(), 1);
+    assert_eq!(h.state().work.doc.vectors.len(), 1);
     click(&mut h, "Close");
 
     // Click on empty sheet clears, click on the edge selects.
@@ -80,14 +80,15 @@ fn a_box_from_inside_a_shape_selects_what_is_within_and_leaves_the_outer_shape_a
     let mut h = job_with_square([5.0, 5.0]);
     h.state_mut().view2d.snap = false;
     h.state_mut().selected.clear();
-    let panel = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 8.0, 8.0, 0.0))], Prim::Free);
-    let hole = h.state().doc.vectors[0].id;
+    let panel =
+        h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 8.0, 8.0, 0.0))], Prim::Free);
+    let hole = h.state().work.doc.vectors[0].id;
     h.run();
-    let before = crate::geom::bbox(&h.state().doc.vectors[1].paths).unwrap();
+    let before = crate::geom::bbox(&h.state().work.doc.vectors[1].paths).unwrap();
     // Starting inside the panel, in both directions, with its outline out of reach.
     box_drag(&mut h, [7.0, 7.0], [3.5, 3.5]);
     assert_eq!(h.state().selected, vec![hole]);
-    assert_eq!(crate::geom::bbox(&h.state().doc.vectors[1].paths).unwrap(), before, "the panel didn't move");
+    assert_eq!(crate::geom::bbox(&h.state().work.doc.vectors[1].paths).unwrap(), before, "the panel didn't move");
     assert!(!h.state().selected.contains(&panel));
     h.state_mut().selected.clear();
     h.run();
@@ -98,7 +99,7 @@ fn a_box_from_inside_a_shape_selects_what_is_within_and_leaves_the_outer_shape_a
     h.state_mut().handles_on = Some(vec![panel]);
     h.run();
     box_drag(&mut h, [2.0, 2.0], [2.5, 2.0]);
-    let after = crate::geom::bbox(&h.state().doc.vectors[1].paths).unwrap();
+    let after = crate::geom::bbox(&h.state().work.doc.vectors[1].paths).unwrap();
     assert!((after.0[0] - before.0[0] - 0.5).abs() < 0.05, "{after:?}");
 }
 
@@ -107,17 +108,17 @@ fn locked_and_hidden_layers_stay_out_and_shift_adds_without_repeating() {
     let (mut h, square, line) = box_setup();
     box_drag(&mut h, [3.5, 3.5], [6.5, 6.5]);
     assert_eq!(h.state().selected, vec![square]);
-    h.state_mut().doc.layers[0].locked = true;
+    h.state_mut().work.doc.layers[0].locked = true;
     h.state_mut().selected.clear();
     h.run();
     box_drag(&mut h, [0.5, 0.5], [9.5, 9.5]);
     assert!(h.state().selected.is_empty(), "locked");
-    h.state_mut().doc.layers[0].locked = false;
-    h.state_mut().doc.layers[0].visible = false;
+    h.state_mut().work.doc.layers[0].locked = false;
+    h.state_mut().work.doc.layers[0].visible = false;
     h.run();
     box_drag(&mut h, [9.5, 9.5], [0.5, 0.5]);
     assert!(h.state().selected.is_empty(), "hidden");
-    h.state_mut().doc.layers[0].visible = true;
+    h.state_mut().work.doc.layers[0].visible = true;
     h.state_mut().selected = vec![square];
     h.run();
     let (a, b) = (h.state().to_screen([3.5, 3.5]), h.state().to_screen([6.5, 6.5]));
@@ -133,21 +134,21 @@ fn locked_and_hidden_layers_stay_out_and_shift_adds_without_repeating() {
 #[test]
 fn a_click_on_one_of_several_selected_shapes_keeps_them_all() {
     let mut h = job_with_square([5.0, 5.0]);
-    let first = h.state().doc.vectors[0].id;
+    let first = h.state().work.doc.vectors[0].id;
     let second = {
         let a = h.state_mut();
-        let mut copy = a.doc.vectors[0].clone();
-        copy.id = a.doc.new_id();
-        let far = a.doc.job.width / 4.0;
+        let mut copy = a.work.doc.vectors[0].clone();
+        copy.id = a.work.doc.new_id();
+        let far = a.work.doc.job.width / 4.0;
         copy.paths.iter_mut().flat_map(|p| p.pts.iter_mut()).for_each(|p| p[1] -= far);
         let id = copy.id;
-        a.doc.vectors.push(copy);
+        a.work.doc.vectors.push(copy);
         a.selected = vec![first, id];
         id
     };
     h.run();
     let edge = {
-        let (lo, hi) = crate::geom::bbox(&h.state().doc.vectors[0].paths).unwrap();
+        let (lo, hi) = crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap();
         h.state().to_screen([hi[0], (lo[1] + hi[1]) / 2.0])
     };
     click_at(&mut h, edge);
@@ -158,7 +159,7 @@ fn a_click_on_one_of_several_selected_shapes_keeps_them_all() {
 #[test]
 fn escape_drops_the_selection_only_from_the_select_tool() {
     let mut h = job_with_square([5.0, 5.0]);
-    let id = h.state().doc.vectors[0].id;
+    let id = h.state().work.doc.vectors[0].id;
     h.state_mut().selected = vec![id];
     h.state_mut().tool = crate::ui::app::Tool2::Nodes;
     h.run();
@@ -181,6 +182,7 @@ fn the_selection_card_shows_what_is_selected() {
     assert!(h.query_by_label_contains("Selected shape").is_none(), "nothing selected, no card");
     let id = h
         .state_mut()
+        .work
         .doc
         .add_vector(vec![crate::geom::Path::closed(crate::geom::circle([5.0, 5.0], 1.0))], Prim::Circle { c: [5.0, 5.0], r: 1.0 });
     h.state_mut().selected = vec![id];
@@ -197,10 +199,10 @@ fn the_selection_card_shows_what_is_selected() {
 #[test]
 fn the_first_press_on_a_shape_only_selects_it() {
     let mut h = job_with_square([5.0, 5.0]);
-    let id = h.state().doc.vectors[0].id;
+    let id = h.state().work.doc.vectors[0].id;
     h.state_mut().selected.clear();
     h.run();
-    let box_of = |h: &Harness<'static, App>| crate::geom::bbox(&h.state().doc.vectors[0].paths).unwrap();
+    let box_of = |h: &Harness<'static, App>| crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap();
     let before = box_of(&h);
     // From the square's left edge, 2 inches to the right.
     let (from, to) = (h.state().to_screen([4.0, 5.0]), h.state().to_screen([6.0, 5.0]));
@@ -227,19 +229,19 @@ fn a_pasted_copy_is_ready_to_move() {
     h.state_mut().copy_selected();
     h.state_mut().paste();
     h.run();
-    let copy = h.state().doc.vectors[1].id;
+    let copy = h.state().work.doc.vectors[1].id;
     assert_eq!(h.state().selected, vec![copy]);
     assert_eq!(h.state().handles_on.as_deref(), Some([copy].as_slice()), "its handles show at once");
-    let box_of = |h: &Harness<'static, App>| crate::geom::bbox(&h.state().doc.vectors[1].paths).unwrap();
+    let box_of = |h: &Harness<'static, App>| crate::geom::bbox(&h.state().work.doc.vectors[1].paths).unwrap();
     let before = box_of(&h);
-    let original = crate::geom::bbox(&h.state().doc.vectors[0].paths).unwrap();
+    let original = crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap();
     assert_eq!(before, original, "pasted in place");
     let edge = [before.0[0], (before.0[1] + before.1[1]) / 2.0];
     let (from, to) = (h.state().to_screen(edge), h.state().to_screen([edge[0], edge[1] - 2.0]));
     drag(&mut h, from, to);
     let after = box_of(&h);
     assert!((before.0[1] - after.0[1] - 2.0).abs() < 0.05, "the first drag moves the copy: {before:?} → {after:?}");
-    assert_eq!(crate::geom::bbox(&h.state().doc.vectors[0].paths).unwrap(), original, "the original stays");
+    assert_eq!(crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap(), original, "the original stays");
 }
 
 /// The person's report: opening the rules window made the selected shape's card disappear. The

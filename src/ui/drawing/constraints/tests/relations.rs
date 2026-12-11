@@ -46,7 +46,7 @@ fn concentric_holes_follow_each_other() {
     let (c2, r2) = circle_of(&a, outer);
     assert!((c1[0] - c2[0]).hypot(c1[1] - c2[1]) < 1e-4, "{c1:?} {c2:?}");
     assert!((r1 - 0.5).abs() < 1e-3 && (r2 - 1.0).abs() < 1e-3, "sizes are untouched");
-    assert!(matches!(a.doc.vectors[0].prim, Prim::Circle { .. }), "still an editable circle");
+    assert!(matches!(a.work.doc.vectors[0].prim, Prim::Circle { .. }), "still an editable circle");
 }
 
 #[test]
@@ -87,8 +87,8 @@ fn parallel_perpendicular_equal_length_and_angle() {
     let l1 = line(&mut c, [0.0, 0.0], [4.0, 0.0]);
     let l2 = line(&mut c, [0.0, 2.0], [2.0, 4.0]);
     assert!(c.add_constraint(Kind::Angle, vec![seg(l1), seg(l2)]));
-    assert!((c.doc.constraints[0].value - 45.0).abs() < 1e-6);
-    c.doc.constraints[0].value = 30.0;
+    assert!((c.work.doc.constraints[0].value - 45.0).abs() < 1e-6);
+    c.work.doc.constraints[0].value = 30.0;
     c.maintain_constraints();
     let (p, q) = (pts(&c, l1), pts(&c, l2));
     let turn = ((q[1][1] - q[0][1]).atan2(q[1][0] - q[0][0]) - (p[1][1] - p[0][1]).atan2(p[1][0] - p[0][0])).to_degrees();
@@ -145,8 +145,10 @@ fn fixed_shapes_stay_put_and_others_adjust() {
 #[test]
 fn a_rectangle_stays_square_when_tied_to_something() {
     let mut a = app();
-    let r =
-        a.doc.add_vector(vec![Path::closed(rect([5.0, 5.0], 4.0, 2.0, 0.0))], Prim::Rect { c: [5.0, 5.0], w: 4.0, h: 2.0, corner: 0.0 });
+    let r = a
+        .work
+        .doc
+        .add_vector(vec![Path::closed(rect([5.0, 5.0], 4.0, 2.0, 0.0))], Prim::Rect { c: [5.0, 5.0], w: 4.0, h: 2.0, corner: 0.0 });
     let d = disc(&mut a, [1.0, 1.0], 0.5);
     assert!(a.add_constraint(Kind::Coincident, vec![Elem::Node { v: r, path: 0, node: 0 }, Elem::Centre { v: d }]));
     let p = pts(&a, r);
@@ -161,9 +163,9 @@ fn impossible_rules_are_refused_and_change_nothing() {
     let d2 = disc(&mut a, [6.0, 2.0], 0.5);
     assert!(a.add_constraint(Kind::Fixed, vec![Elem::Centre { v: d1 }]));
     assert!(a.add_constraint(Kind::Fixed, vec![Elem::Centre { v: d2 }]));
-    let count = a.doc.constraints.len();
+    let count = a.work.doc.constraints.len();
     assert!(!a.add_constraint(Kind::Coincident, vec![Elem::Centre { v: d1 }, Elem::Centre { v: d2 }]));
-    assert_eq!(a.doc.constraints.len(), count);
+    assert_eq!(a.work.doc.constraints.len(), count);
     assert!((circle_of(&a, d2).0[0] - 6.0).abs() < 1e-6);
     assert!(a.status.contains("can't hold"));
 }
@@ -176,11 +178,11 @@ fn a_conflict_from_a_value_change_is_flagged_without_damage() {
     assert!(a.add_constraint(Kind::Fixed, vec![Elem::Centre { v: d1 }]));
     assert!(a.add_constraint(Kind::Distance, vec![Elem::Centre { v: d1 }, Elem::Centre { v: d2 }]));
     assert!(a.add_constraint(Kind::Fixed, vec![Elem::Centre { v: d2 }]));
-    a.doc.constraints[1].value = 9.0;
+    a.work.doc.constraints[1].value = 9.0;
     a.maintain_constraints();
     assert!(a.rules.conflict);
     assert!((circle_of(&a, d2).0[0] - 6.0).abs() < 1e-6, "shapes stay as they were");
-    a.doc.constraints[1].value = 4.0;
+    a.work.doc.constraints[1].value = 4.0;
     a.maintain_constraints();
     assert!(!a.rules.conflict, "fixing the value clears the warning");
 }
@@ -194,10 +196,10 @@ fn deleting_a_shape_removes_its_rules_and_undo_brings_both_back() {
     a.selected = vec![d1];
     a.delete_selected();
     a.maintain_constraints();
-    assert!(a.doc.constraints.is_empty());
+    assert!(a.work.doc.constraints.is_empty());
     a.do_undo();
     a.maintain_constraints();
-    assert_eq!(a.doc.constraints.len(), 1);
+    assert_eq!(a.work.doc.constraints.len(), 1);
 }
 
 #[test]
@@ -206,11 +208,11 @@ fn rules_are_saved_with_the_project() {
     let d1 = disc(&mut a, [2.0, 2.0], 0.5);
     let d2 = disc(&mut a, [6.0, 2.0], 0.5);
     assert!(a.add_constraint(Kind::Concentric, vec![Elem::Round { v: d1 }, Elem::Round { v: d2 }]));
-    let text = serde_json::to_string(&a.doc).unwrap();
+    let text = serde_json::to_string(&a.work.doc).unwrap();
     let back: Doc = serde_json::from_str(&text).unwrap();
     assert_eq!(back.constraints.len(), 1);
     assert_eq!(back.constraints[0].kind, Kind::Concentric);
-    assert_eq!(back.constraints[0].items, a.doc.constraints[0].items);
+    assert_eq!(back.constraints[0].items, a.work.doc.constraints[0].items);
 }
 
 #[test]
@@ -225,10 +227,10 @@ fn toolpaths_wait_for_recalculate_when_a_rule_moves_their_shapes() {
     assert!(a.add_constraint(Kind::Fixed, vec![Elem::Centre { v: d1 }]));
     assert!(a.add_constraint(Kind::Concentric, vec![Elem::Round { v: d2 }, Elem::Round { v: d1 }]));
     a.maintain_constraints();
-    let drilled = a.doc.toolpaths[0].moves.iter().find(|m| !m.rapid).unwrap().p;
+    let drilled = a.work.doc.toolpaths[0].moves.iter().find(|m| !m.rapid).unwrap().p;
     assert!((drilled[0] - 7.0).abs() < 1e-3, "not on its own: {drilled:?}");
     a.recalculate_all();
-    let drilled = a.doc.toolpaths[0].moves.iter().find(|m| !m.rapid).unwrap().p;
+    let drilled = a.work.doc.toolpaths[0].moves.iter().find(|m| !m.rapid).unwrap().p;
     assert!((drilled[0] - 2.0).abs() < 1e-3, "the drill went with the hole: {drilled:?}");
 }
 

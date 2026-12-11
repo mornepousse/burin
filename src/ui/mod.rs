@@ -114,7 +114,7 @@ impl App {
         if ctx.global_style().spacing.combo_height != tall {
             ctx.all_styles_mut(|s| s.spacing.combo_height = tall);
         }
-        if self.doc.job.keep_sizes_sane() {
+        if self.work.doc.job.keep_sizes_sane() {
             self.status = tf!(
                 "The job's sizes are kept between 1 mm and {} m across, and up to {} m thick.",
                 crate::project::Job::WIDEST_MM / 1000.0,
@@ -125,7 +125,7 @@ impl App {
             self.message = crate::ui::settings::trouble();
         }
         crate::ui::icons::set_tint(None);
-        crate::formula::set_context(self.doc.variables.context(&self.doc.job));
+        crate::formula::set_context(self.work.doc.variables.context(&self.work.doc.job));
         if let Some(filter) = self.open_font_list.take() {
             ctx.data_mut(|d| d.insert_temp(egui::Id::unique(crate::ui::drawing::fontpick::OPEN_FONT_LIST), filter));
         }
@@ -184,9 +184,9 @@ impl App {
         self.files_dropped(ctx);
         self.opening_window(ctx);
         crate::ui::crash::set_job(
-            self.doc.vectors.len(),
-            self.doc.toolpaths.len(),
-            self.doc.toolpaths.iter().map(|t| t.moves.len() as u64).sum(),
+            self.work.doc.vectors.len(),
+            self.work.doc.toolpaths.len(),
+            self.work.doc.toolpaths.iter().map(|t| t.moves.len() as u64).sum(),
         );
         self.recalc_question(ctx);
         self.poll_recalc();
@@ -290,7 +290,7 @@ impl App {
     }
 
     fn select_all(&mut self) {
-        self.selected = self.doc.vectors.iter().filter(|v| self.doc.sight().can_pick(v)).map(|v| v.id).collect();
+        self.selected = self.work.doc.vectors.iter().filter(|v| self.work.doc.sight().can_pick(v)).map(|v| v.id).collect();
     }
 
     fn close_left_form(&mut self) {

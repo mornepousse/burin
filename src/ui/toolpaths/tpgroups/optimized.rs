@@ -7,12 +7,12 @@ use std::hash::{Hash, Hasher};
 
 impl App {
     pub(crate) fn set_group_optimized(&mut self, name: &str, on: bool) {
-        if self.doc.toolpath_groups().is_optimized(name) == on {
+        if self.work.doc.toolpath_groups().is_optimized(name) == on {
             return;
         }
         self.checkpoint();
-        self.doc.toolpath_groups_mut().set_optimized(name, on);
-        self.dirty = true;
+        self.work.doc.toolpath_groups_mut().set_optimized(name, on);
+        self.work.dirty = true;
     }
 
     /// The toolpaths going in the machine file with the optimised groups put in order: in each
@@ -25,7 +25,7 @@ impl App {
 
     /// The same, each with where its first toolpath is in `chosen`.
     pub(in crate::ui::toolpaths) fn optimized_with_origin(&self, chosen: &[&Toolpath]) -> Option<Vec<(usize, Toolpath)>> {
-        if !chosen.iter().any(|t| t.group.as_deref().is_some_and(|g| self.doc.toolpath_groups().is_optimized(g))) {
+        if !chosen.iter().any(|t| t.group.as_deref().is_some_and(|g| self.work.doc.toolpath_groups().is_optimized(g))) {
             return None;
         }
         // Worked out once for the same toolpaths: windows ask again at every frame.
@@ -33,8 +33,8 @@ impl App {
         for t in chosen {
             (std::sync::Arc::as_ptr(&t.moves) as usize, t.moves.len(), &t.group, &t.op.name).hash(&mut h);
         }
-        self.doc.optimized_groups.hash(&mut h);
-        let m = self.doc.machine_on_job();
+        self.work.doc.optimized_groups.hash(&mut h);
+        let m = self.work.doc.machine_on_job();
         for v in [m.home()[0], m.home()[1], m.home()[2], m.safe_z()] {
             v.to_bits().hash(&mut h);
         }
@@ -44,7 +44,7 @@ impl App {
                 return Some(list.clone());
             }
         }
-        let list = optimized(&self.doc, chosen);
+        let list = optimized(&self.work.doc, chosen);
         *self.tp_list.optimized.borrow_mut() = Some((key, list.clone()));
         Some(list)
     }

@@ -35,7 +35,7 @@ impl App {
     pub(crate) fn import_drawing(&mut self, path: &std::path::Path) -> Result<(), String> {
         let bytes = crate::platform::read(path).map_err(|e| tf!("Could not read {}: {e}", path.display()))?;
         let DrawingRead { objects, layers, pictures, mut left_out, mut said, size_doubt, drill } =
-            read_drawing(path, &bytes, self.doc.job.units)?;
+            read_drawing(path, &bytes, self.work.doc.job.units)?;
         let (objects, layers, impossible) = sane_objects(objects, layers);
         if objects.is_empty() && pictures.is_empty() {
             said.insert(0, tf!("{} has no lines, curves or shapes this program can read.", path.display()));
@@ -52,11 +52,11 @@ impl App {
         }
         self.checkpoint();
         self.add_imported(objects, &layers);
-        let first_picture = self.doc.bitmaps.len();
+        let first_picture = self.work.doc.bitmaps.len();
         left_out.add_some(LeftOut::Picture, self.add_svg_pictures(&pictures, path));
         self.view3d = false;
         said.extend(left_out.sentence());
-        let pictures = self.doc.bitmaps[first_picture..].iter().map(|b| b.file.clone()).collect();
+        let pictures = self.work.doc.bitmaps[first_picture..].iter().map(|b| b.file.clone()).collect();
         let shapes = self.selected.clone();
         let notice = FileNotice { said, doubt: size_doubt, shapes, pictures, drill, ..FileNotice::of(path) };
         self.say_imported(notice);
@@ -67,16 +67,16 @@ impl App {
     fn add_imported(&mut self, objects: Vec<Vec<Path>>, dxf_layers: &[String]) {
         self.selected.clear();
         for (k, paths) in objects.into_iter().enumerate() {
-            let id = self.doc.add_vector(paths, Prim::Free);
+            let id = self.work.doc.add_vector(paths, Prim::Free);
             if let Some(name) = dxf_layers.get(k) {
-                let layer = match self.doc.layers.iter().position(|l| &l.name == name) {
+                let layer = match self.work.doc.layers.iter().position(|l| &l.name == name) {
                     Some(at) => at,
                     None => {
-                        self.doc.layers.push(crate::project::Layer::named(name));
-                        self.doc.layers.len() - 1
+                        self.work.doc.layers.push(crate::project::Layer::named(name));
+                        self.work.doc.layers.len() - 1
                     }
                 };
-                if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == id) {
+                if let Some(v) = self.work.doc.vectors.iter_mut().find(|v| v.id == id) {
                     v.layer = layer;
                 }
             }
@@ -95,7 +95,7 @@ impl App {
         }
         let picked = self.chosen_vectors();
         let found = geom::bbox(picked.flat_map(|v| v.paths.iter()));
-        let sheet = [self.doc.job.width, self.doc.job.height];
+        let sheet = [self.work.doc.job.width, self.work.doc.job.height];
         let mut odd = false;
         if let Some((lo, hi)) = found {
             notice.corner = Some(lo);
@@ -104,7 +104,7 @@ impl App {
             if notice.doubt.is_some() {
                 let trim = crate::cam::toolpath::trim;
                 note += " ";
-                note += &tf!("It is {} × {} {}.", trim(size[0]), trim(size[1]), self.doc.job.unit());
+                note += &tf!("It is {} × {} {}.", trim(size[0]), trim(size[1]), self.work.doc.job.unit());
             }
             if lo[0] < -1e-6 || lo[1] < -1e-6 || hi[0] > sheet[0] + geom::NEAR || hi[1] > sheet[1] + geom::NEAR {
                 note += crate::i18n::tr(" Part of it lies outside the job.");

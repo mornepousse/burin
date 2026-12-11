@@ -100,7 +100,7 @@ impl App {
         if self.shown.guides {
             // The guide being dragged doesn't catch on itself.
             let dragged = if let Drag::Guide(i) = self.view2d.drag { Some(i) } else { None };
-            for (_, g) in self.doc.guides.iter().enumerate().filter(|(i, _)| Some(*i) != dragged) {
+            for (_, g) in self.work.doc.guides.iter().enumerate().filter(|(i, _)| Some(*i) != dragged) {
                 if !g.is_straight() {
                     if g.distance(w) < tight && slant.is_none_or(|s| (s[0] - w[0]).hypot(s[1] - w[1]) > g.distance(w)) {
                         slant = Some(g.nearest(w));
@@ -118,13 +118,13 @@ impl App {
 
     /// The shapes that can catch the pointer: those shown, without the ones in `skips`.
     fn shapes_to_catch<'a>(&'a self, skips: &'a [u64]) -> impl Iterator<Item = &'a Vector> + 'a {
-        self.doc.vectors.iter().filter(|v| !skips.contains(&v.id) && self.doc.sight().shows(v))
+        self.work.doc.vectors.iter().filter(|v| !skips.contains(&v.id) && self.work.doc.sight().shows(v))
     }
 
     /// The points worth catching: the sheet's own, and those of the shapes.
     fn snap_keys(&self, skips: &[u64], long_enough: f64) -> Vec<(P, SnapKind)> {
         // The sheet itself has points worth catching.
-        let (jw, jh) = (self.doc.job.width, self.doc.job.height);
+        let (jw, jh) = (self.work.doc.job.width, self.work.doc.job.height);
         let mut keys: Vec<(P, SnapKind)> = vec![([jw / 2.0, jh / 2.0], SnapKind::Center)];
         for p in [[0.0, 0.0], [jw, 0.0], [jw, jh], [0.0, jh]] {
             keys.push((p, SnapKind::Point));
@@ -169,7 +169,7 @@ impl App {
         }
         if self.view2d.snap {
             // On the grid, which counts from the X/Y zero.
-            let (step, zero) = (self.grid_steps().0, self.doc.job.origin());
+            let (step, zero) = (self.grid_steps().0, self.work.doc.job.origin());
             for axis in 0..2 {
                 if free[axis] {
                     p[axis] = zero[axis] + ((p[axis] - zero[axis]) / step).round() * step;

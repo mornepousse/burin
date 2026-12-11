@@ -144,7 +144,7 @@ impl App {
             let unit = match def.metric {
                 Some(true) => crate::i18n::tr("millimetres").to_string(),
                 Some(false) => crate::i18n::tr("inches").to_string(),
-                None => tf!("the job's unit ({})", self.doc.job.unit()),
+                None => tf!("the job's unit ({})", self.work.doc.job.unit()),
             };
             let mut lines = vec![
                 tf!("Writes .{} files in {unit}.", def.extension),

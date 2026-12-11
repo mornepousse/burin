@@ -91,7 +91,7 @@ impl App {
             f.file.turn = before.turn;
         }
         if (f.file.up, f.file.turn, f.file.piece) != (before.up, before.turn, before.piece) {
-            if let Err(why) = f.lay_again(&self.doc.job) {
+            if let Err(why) = f.lay_again(&self.work.doc.job) {
                 f.file = before;
                 self.message = Some(why);
             }
@@ -101,8 +101,8 @@ impl App {
     pub(crate) fn relief_form_ui(&mut self, ui: &mut Ui, mut f: ReliefForm) {
         let title = if f.is_picture { tr("3D Relief from Picture") } else { tr("Import 3D Model") };
         title_card(ui, if f.is_picture { Icon::ReliefPicture } else { Icon::ImportModel }, title);
-        let unit = self.doc.job.unit();
-        let zero = self.doc.job.origin();
+        let unit = self.work.doc.job.unit();
+        let zero = self.work.doc.job.origin();
         Self::relief_preview(ui, &f);
         if f.model.is_some() {
             self.model_laying(ui, &mut f);

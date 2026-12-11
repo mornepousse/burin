@@ -42,7 +42,7 @@ impl App {
             self.measure.line = Some((start, now));
             let d = (now[0] - start[0]).hypot(now[1] - start[1]);
             let angle = (now[1] - start[1]).atan2(now[0] - start[0]).to_degrees();
-            self.status = tf!("Distance {:.4} {}, angle {angle:.1} degrees", d, self.doc.job.unit());
+            self.status = tf!("Distance {:.4} {}, angle {angle:.1} degrees", d, self.work.doc.job.unit());
         }
         // A click without moving is no drag: it counts as a press where it was.
         let press = press.or_else(|| response.clicked().then_some(pointer).flatten());
@@ -73,7 +73,7 @@ impl App {
         self.measure.press = None;
         let d = (end[0] - start[0]).hypot(end[1] - start[1]);
         let angle = (end[1] - start[1]).atan2(end[0] - start[0]).to_degrees();
-        self.status = tf!("Distance {:.4} {}, angle {angle:.1} degrees", d, self.doc.job.unit());
+        self.status = tf!("Distance {:.4} {}, angle {angle:.1} degrees", d, self.work.doc.job.unit());
         if self.measure.mode == MeasureMode::Section {
             self.make_section(start, end);
         }
@@ -81,17 +81,17 @@ impl App {
 
     /// Draws the model's section between two points as a new shape, chosen.
     fn make_section(&mut self, a: P, b: P) {
-        if self.model_dirty {
+        if self.work.model_dirty {
             self.refresh_model();
         }
-        let Some(grid) = self.model.as_ref() else {
+        let Some(grid) = self.work.model.as_ref() else {
             self.status = tr("There is no 3D model to cut through.").into();
             return;
         };
         let Some(path) = section_path(grid, a, b) else { return };
         let high = path.pts.iter().map(|q| geom::dist2_seg(*q, a, b).sqrt()).fold(0.0, f64::max);
         self.checkpoint();
-        let id = self.doc.add_vector(vec![path], Prim::Free);
+        let id = self.work.doc.add_vector(vec![path], Prim::Free);
         self.selected = vec![id];
         self.status = tf!(
             "Drew the model's section: {} long, {} high at most.",
@@ -103,7 +103,7 @@ impl App {
     /// The piece clicked, if its shape is still there.
     pub(crate) fn inspected_piece(&self) -> Option<Piece> {
         let i = self.measure.inspected.as_ref()?;
-        let v = self.doc.vectors.iter().find(|v| v.id == i.vector)?;
+        let v = self.work.doc.vectors.iter().find(|v| v.id == i.vector)?;
         piece_of(v.paths.get(i.path)?, i.edge)
     }
 }

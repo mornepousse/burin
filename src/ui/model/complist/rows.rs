@@ -15,21 +15,21 @@ impl App {
     /// One component's line in the list, on level `k`.
     pub(super) fn component_row(&mut self, ui: &mut Ui, i: usize, k: usize, wanted: &mut Option<Wanted>) {
         // What's on the other face only is listed there.
-        if !self.doc.side().has_component(&self.doc.components[i]) {
+        if !self.work.doc.side().has_component(&self.work.doc.components[i]) {
             return;
         }
         let chosen = self.selected_comp == Some(i);
-        let from_file = self.doc.components[i].file.is_some() && !crate::platform::WEB;
-        let (two, here) = (self.doc.job.two_sided, self.doc.components[i].face.is_some());
+        let from_file = self.work.doc.components[i].file.is_some() && !crate::platform::WEB;
+        let (two, here) = (self.work.doc.job.two_sided, self.work.doc.components[i].face.is_some());
         let row = ui
             .horizontal(|ui| {
-                if !self.doc.levels.is_empty() {
+                if !self.work.doc.levels.is_empty() {
                     ui.add_space(10.0);
                 }
-                let grip = dots(ui, &tf!("Move {}", self.doc.components[i].name));
+                let grip = dots(ui, &tf!("Move {}", self.work.doc.components[i].name));
                 grip.dnd_set_drag_payload(CompDrag(i));
                 let mut whole = grip.on_hover_cursor(egui::CursorIcon::Grab);
-                let c = &mut self.doc.components[i];
+                let c = &mut self.work.doc.components[i];
                 ui.checkbox(&mut c.visible, "");
                 let name = ui.selectable_label(chosen, c.name.as_str());
                 if name.clicked() {
@@ -82,16 +82,16 @@ impl App {
             ui.painter().line_segment([egui::pos2(row.rect.left(), y), egui::pos2(row.rect.right(), y)], Stroke::new(2.0, theme::ACCENT));
         }
         if let Some(d) = row.dnd_release_payload::<CompDrag>() {
-            let level = self.doc.levels.get(k).map_or(0, |l| l.id);
+            let level = self.work.doc.levels.get(k).map_or(0, |l| l.id);
             *wanted = Some(Wanted::Move(d.0, Some(i + usize::from(below)), level, ui.input(|i| i.modifiers.command)));
         }
     }
 
     /// A level's line in the list, above its components.
     pub(super) fn level_row(&mut self, ui: &mut Ui, k: usize, wanted: &mut Option<Wanted>) {
-        let count = self.doc.levels.len();
+        let count = self.work.doc.levels.len();
         let closed = self.chosen_clip().is_some();
-        let level = self.doc.levels[k].clone();
+        let level = self.work.doc.levels[k].clone();
         let mut wish = None;
         let row = ui
             .horizontal(|ui| {
@@ -102,10 +102,10 @@ impl App {
                 let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
                 icons::paint(ui.painter(), r, Icon::Layer, true);
                 let name = ui
-                    .selectable_label(self.doc.active_level == level.id, egui::RichText::new(&level.name).strong())
+                    .selectable_label(self.work.doc.active_level == level.id, egui::RichText::new(&level.name).strong())
                     .on_hover_text(tr("New components go on the level chosen."));
                 if name.clicked() {
-                    self.doc.active_level = level.id;
+                    self.work.doc.active_level = level.id;
                 }
                 if level.clip.is_some() {
                     let (r, clip) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());

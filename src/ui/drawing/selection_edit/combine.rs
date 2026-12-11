@@ -11,7 +11,7 @@ impl App {
     pub(in crate::ui::drawing) fn can_combine(&self, op: BoolOp) -> bool {
         match self.selected.as_slice() {
             [] => false,
-            [one] => op == BoolOp::Weld && self.doc.vectors.iter().any(|v| v.id == *one && (v.is_group() || v.prim.is_text())),
+            [one] => op == BoolOp::Weld && self.work.doc.vectors.iter().any(|v| v.id == *one && (v.is_group() || v.prim.is_text())),
             _ => true,
         }
     }
@@ -33,9 +33,9 @@ impl App {
         }
         self.checkpoint();
         let sel = std::mem::take(&mut self.selected);
-        let piece = self.doc.vectors.shared_piece(&sel);
-        self.doc.vectors.retain(|v| !sel.contains(&v.id));
-        self.selected = vec![self.doc.add_vector(result, Prim::Free)];
-        self.doc.vectors.put_in_piece(&self.selected.clone(), piece);
+        let piece = self.work.doc.vectors.shared_piece(&sel);
+        self.work.doc.vectors.retain(|v| !sel.contains(&v.id));
+        self.selected = vec![self.work.doc.add_vector(result, Prim::Free)];
+        self.work.doc.vectors.put_in_piece(&self.selected.clone(), piece);
     }
 }

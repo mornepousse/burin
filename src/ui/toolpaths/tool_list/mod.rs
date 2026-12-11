@@ -22,8 +22,8 @@ const GROUP_SEPARATOR: char = '/';
 
 impl App {
     pub(crate) fn open_tool_list(&mut self, target: Option<u8>) {
-        self.tool_list.edit = Some(self.doc.tools.clone());
-        self.tool_list.groups_edit = self.doc.tool_groups.clone();
+        self.tool_list.edit = Some(self.work.doc.tools.clone());
+        self.tool_list.groups_edit = self.work.doc.tool_groups.clone();
         self.tool_list.group_picked = None;
         self.tool_list.target = target;
         self.tool_list.open = true;
@@ -33,6 +33,7 @@ impl App {
         let Some(mut tools) = self.tool_list.edit.clone() else { return };
         // The material being cut, the job's: chosen in the tool's form, kept with the job.
         let mut chosen = self
+            .work
             .doc
             .cut_material
             .as_deref()
@@ -71,8 +72,8 @@ impl App {
             close = Some(false);
         }
         if chosen != chosen_before {
-            self.doc.cut_material = Some(crate::cam::rates::MATERIALS[chosen].key().to_string());
-            self.dirty = true;
+            self.work.doc.cut_material = Some(crate::cam::rates::MATERIALS[chosen].key().to_string());
+            self.work.dirty = true;
         }
         self.tool_list_finish(tools, close);
     }
@@ -121,8 +122,8 @@ impl App {
                 if let (Some(target), Some(t)) = (self.tool_list.target, tools.get(self.tool_list.index)) {
                     self.tool_list.picked = Some((target, t.clone()));
                 }
-                self.doc.tools = tools;
-                self.doc.tool_groups = std::mem::take(&mut self.tool_list.groups_edit);
+                self.work.doc.tools = tools;
+                self.work.doc.tool_groups = std::mem::take(&mut self.tool_list.groups_edit);
                 // Kept for this computer too: new jobs start with this list.
                 self.remember_tools();
                 self.tool_list.edit = None;

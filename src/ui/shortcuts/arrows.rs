@@ -13,7 +13,9 @@ impl App {
     /// The component list takes the keys when a component is chosen and no shape is, standing in for
     /// a tree having the focus.
     pub(super) fn component_list_in_use(&self) -> bool {
-        self.left_tab == LeftTab::Modeling && self.selected.is_empty() && self.selected_comp.is_some_and(|i| i < self.doc.components.len())
+        self.left_tab == LeftTab::Modeling
+            && self.selected.is_empty()
+            && self.selected_comp.is_some_and(|i| i < self.work.doc.components.len())
     }
 
     /// Up and Down choose the component above or below the chosen one, and stop at the ends,
@@ -25,8 +27,8 @@ impl App {
         let step = ctx.input(|i| i.key_pressed(egui::Key::ArrowDown) as i32 - i.key_pressed(egui::Key::ArrowUp) as i32);
         if let Some(i) = self.selected_comp.filter(|_| step != 0) {
             // In the order of the list: level after level.
-            let mut order: Vec<usize> = (0..self.doc.components.len()).collect();
-            order.sort_by_key(|i| crate::model3d::levels::level_of(&self.doc.components[*i], &self.doc.levels));
+            let mut order: Vec<usize> = (0..self.work.doc.components.len()).collect();
+            order.sort_by_key(|i| crate::model3d::levels::level_of(&self.work.doc.components[*i], &self.work.doc.levels));
             let to = order.iter().position(|o| *o == i).and_then(|at| at.checked_add_signed(step as isize));
             if let Some(j) = to.and_then(|at| order.get(at)) {
                 self.selected_comp = Some(*j);
@@ -68,7 +70,7 @@ impl App {
         self.status = tf!(
             "Moved the selection by {} {}. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed.",
             toolpath::trim(step),
-            self.doc.job.unit()
+            self.work.doc.job.unit()
         );
     }
 
@@ -84,7 +86,7 @@ impl App {
         } else {
             1.0
         };
-        let metric = self.doc.job.units == Units::Mm;
+        let metric = self.work.doc.job.units == Units::Mm;
         match (cmd && shift, metric) {
             (true, true) => 0.1,
             (true, false) => 0.125,
@@ -104,7 +106,7 @@ impl App {
             self.nudging = true;
         }
         ctx.request_repaint();
-        self.status = tf!("Moved the picked points by {} {}.", toolpath::trim(step), self.doc.job.unit());
+        self.status = tf!("Moved the picked points by {} {}.", toolpath::trim(step), self.work.doc.job.unit());
     }
 }
 

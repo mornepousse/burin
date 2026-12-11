@@ -17,7 +17,7 @@ fn toolpaths_wait_for_recalculate_when_a_shape_is_edited_this_way() {
     h.run();
     click(&mut h, "Apply");
     let drilled = |h: &Harness<'static, App>| {
-        h.state().doc.toolpaths[0].moves.iter().any(|m| !m.rapid && (m.p[0] - 7.0).abs() < 1e-6 && (m.p[1] - 7.0).abs() < 1e-6)
+        h.state().work.doc.toolpaths[0].moves.iter().any(|m| !m.rapid && (m.p[0] - 7.0).abs() < 1e-6 && (m.p[1] - 7.0).abs() < 1e-6)
     };
     assert!(!drilled(&h), "nothing is worked out on its own");
     assert_eq!(h.state().stale.behind, [0], "it's noted as out of date");
@@ -31,7 +31,7 @@ fn toolpaths_wait_for_recalculate_when_a_shape_is_edited_this_way() {
 fn a_toolpath_stays_as_it_is_when_its_shape_is_dragged_until_recalculate() {
     let mut h = square_with_profile();
     let before = cut_right_edge(&h);
-    let id = h.state().doc.vectors[0].id;
+    let id = h.state().work.doc.vectors[0].id;
     h.state_mut().selected = vec![id];
     h.state_mut().handles_on = Some(vec![id]);
     h.run();
@@ -65,7 +65,7 @@ fn a_toolpath_stays_as_it_is_after_any_other_change_of_its_shape() {
     let mut h = square_with_profile();
     let before = cut_right_edge(&h);
     // Changed from anywhere, not through a form the toolpaths are told about.
-    for q in h.state_mut().doc.vectors[0].paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
+    for q in h.state_mut().work.doc.vectors[0].paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
         q[0] += 1.0;
     }
     h.run();
@@ -94,7 +94,7 @@ fn a_carving_stays_until_its_toolpaths_are_recalculated() {
     h.state_mut().carve.anim.playing = false;
     h.run();
     assert!(h.state().carve.sim.is_some());
-    for q in h.state_mut().doc.vectors[0].paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
+    for q in h.state_mut().work.doc.vectors[0].paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
         q[1] += 1.0;
     }
     h.run();
@@ -110,31 +110,31 @@ fn an_unrelated_shape_leaves_the_toolpath_and_its_carving_alone() {
     h.state_mut().preview(vec![0]);
     h.state_mut().carve.anim.playing = false;
     h.run();
-    let moves = h.state().doc.toolpaths[0].moves.clone();
-    h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([8.0, 8.0], 0.5))], Prim::Free);
+    let moves = h.state().work.doc.toolpaths[0].moves.clone();
+    h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([8.0, 8.0], 0.5))], Prim::Free);
     h.run();
-    assert!(std::sync::Arc::ptr_eq(&moves, &h.state().doc.toolpaths[0].moves));
+    assert!(std::sync::Arc::ptr_eq(&moves, &h.state().work.doc.toolpaths[0].moves));
     assert!(h.state().carve.sim.is_some());
 }
 
 #[test]
 fn a_toolpath_that_cannot_follow_says_so_when_recalculated() {
     let mut a = opened_with_toolpath("tp-cannot");
-    a.doc.toolpaths[0].op.source.clear();
-    let saved = a.doc.toolpaths[0].moves.clone();
-    for q in a.doc.vectors.iter_mut().flat_map(|v| v.paths.iter_mut()).flat_map(|p| p.pts.iter_mut()) {
+    a.work.doc.toolpaths[0].op.source.clear();
+    let saved = a.work.doc.toolpaths[0].moves.clone();
+    for q in a.work.doc.vectors.iter_mut().flat_map(|v| v.paths.iter_mut()).flat_map(|p| p.pts.iter_mut()) {
         q[0] += 5.0;
     }
     a.recalculate_all();
     a.recalculate_all();
-    assert_eq!(saved, a.doc.toolpaths[0].moves, "kept, not silently emptied");
+    assert_eq!(saved, a.work.doc.toolpaths[0].moves, "kept, not silently emptied");
     assert!(a.status.contains("can't follow"), "{}", a.status);
 }
 
 #[test]
 fn holding_an_arrow_is_one_undo_and_the_toolpath_stays() {
     let (mut h, _) = profile_of_square();
-    let (x, cut, steps) = (square_left(&h), cut_right_edge(&h), h.state().undo.len());
+    let (x, cut, steps) = (square_left(&h), cut_right_edge(&h), h.state().work.undo.len());
     let down = |repeat: bool| Event::Key { key: Key::ArrowRight, physical_key: None, pressed: true, repeat, modifiers: Modifiers::NONE };
     h.event(down(false));
     h.run();
@@ -149,7 +149,7 @@ fn holding_an_arrow_is_one_undo_and_the_toolpath_stays() {
     h.run();
     assert_eq!(cut_right_edge(&h), cut, "nor on release");
     assert_eq!(h.state().stale.behind, [0]);
-    assert_eq!(h.state().undo.len(), steps + 1);
+    assert_eq!(h.state().work.undo.len(), steps + 1);
     h.state_mut().do_undo();
     h.run();
     assert_eq!(square_left(&h), x);
@@ -159,22 +159,22 @@ fn holding_an_arrow_is_one_undo_and_the_toolpath_stays() {
 #[test]
 fn changing_the_material_asks_before_recalculating() {
     let mut h = square_with_profile();
-    let moves = h.state().doc.toolpaths[0].moves.clone();
+    let moves = h.state().work.doc.toolpaths[0].moves.clone();
     // Nothing changed: nothing is asked, and nothing is worked out.
-    let before = h.state().doc.clone();
+    let before = h.state().work.doc.clone();
     h.state_mut().material_accepted(&before);
     h.run();
     assert!(!h.state().stale.ask);
-    assert!(std::sync::Arc::ptr_eq(&moves, &h.state().doc.toolpaths[0].moves));
+    assert!(std::sync::Arc::ptr_eq(&moves, &h.state().work.doc.toolpaths[0].moves));
     // Thicker: it asks, and still hasn't worked anything out.
-    h.state_mut().doc.job.thickness += 0.1;
+    h.state_mut().work.doc.job.thickness += 0.1;
     h.state_mut().material_accepted(&before);
     h.run();
     assert!(h.state().stale.ask);
-    assert!(std::sync::Arc::ptr_eq(&moves, &h.state().doc.toolpaths[0].moves));
+    assert!(std::sync::Arc::ptr_eq(&moves, &h.state().work.doc.toolpaths[0].moves));
     click(&mut h, "Later");
     assert!(!h.state().stale.ask);
-    assert!(std::sync::Arc::ptr_eq(&moves, &h.state().doc.toolpaths[0].moves), "still as it was");
+    assert!(std::sync::Arc::ptr_eq(&moves, &h.state().work.doc.toolpaths[0].moves), "still as it was");
     h.run();
     assert_eq!(h.state().stale.behind, [0], "and marked out of date");
     assert!(h.state_mut().output_problem(None).is_some());
@@ -183,13 +183,13 @@ fn changing_the_material_asks_before_recalculating() {
     h.run();
     click(&mut h, "Recalculate Now");
     assert!(!h.state().stale.all);
-    assert!(!std::sync::Arc::ptr_eq(&moves, &h.state().doc.toolpaths[0].moves), "worked out");
+    assert!(!std::sync::Arc::ptr_eq(&moves, &h.state().work.doc.toolpaths[0].moves), "worked out");
     h.run();
     assert!(h.state().stale.behind.is_empty());
     assert_eq!(h.state_mut().output_problem(None), None);
     // With no toolpaths there's nothing to ask.
-    h.state_mut().doc.toolpaths.clear();
-    h.state_mut().doc.job.thickness += 0.1;
+    h.state_mut().work.doc.toolpaths.clear();
+    h.state_mut().work.doc.job.thickness += 0.1;
     h.state_mut().material_accepted(&before);
     assert!(!h.state().stale.ask);
 }
@@ -197,7 +197,7 @@ fn changing_the_material_asks_before_recalculating() {
 #[test]
 fn a_copied_piece_joins_the_toolpaths_of_what_it_came_from() {
     let (mut h, outline, hole, beside) = cut_piece();
-    let moves = h.state().doc.toolpaths[0].moves.clone();
+    let moves = h.state().work.doc.toolpaths[0].moves.clone();
     h.state_mut().selected = vec![outline, hole];
     h.state_mut().copy_selected();
     h.state_mut().paste();
@@ -207,15 +207,15 @@ fn a_copied_piece_joins_the_toolpaths_of_what_it_came_from() {
     let copies = h.state().selected.clone();
     assert_eq!(copies.len(), 2);
     let (hole_copy, outline_copy) = (copies[1], copies[0]);
-    assert_eq!(h.state().doc.toolpaths[0].op.source, [hole, hole_copy]);
-    assert_eq!(h.state().doc.toolpaths[1].op.source, [outline, outline_copy]);
+    assert_eq!(h.state().work.doc.toolpaths[0].op.source, [hole, hole_copy]);
+    assert_eq!(h.state().work.doc.toolpaths[1].op.source, [outline, outline_copy]);
     // Not worked out yet, as for any change: it says so and waits.
-    assert!(std::sync::Arc::ptr_eq(&moves, &h.state().doc.toolpaths[0].moves));
+    assert!(std::sync::Arc::ptr_eq(&moves, &h.state().work.doc.toolpaths[0].moves));
     assert_eq!(h.state().stale.behind, [0, 1]);
     h.state_mut().recalculate_all();
     h.run();
     assert!(h.state().stale.behind.is_empty());
-    assert_eq!(h.state().doc.toolpaths[0].op.paths.len(), 2);
+    assert_eq!(h.state().work.doc.toolpaths[0].op.paths.len(), 2);
     // A shape in no piece stays out of it, however it's copied.
     h.state_mut().selected = vec![beside];
     h.state_mut().start_op(crate::cam::toolpath::OpKind::Drill);
@@ -226,14 +226,14 @@ fn a_copied_piece_joins_the_toolpaths_of_what_it_came_from() {
     h.state_mut().copy_selected();
     h.state_mut().paste();
     h.run();
-    assert_eq!(h.state().doc.toolpaths[2].op.source, [beside]);
+    assert_eq!(h.state().work.doc.toolpaths[2].op.source, [beside]);
     // Undo takes the copy back out of the toolpath.
     h.state_mut().selected = vec![outline, hole];
     h.state_mut().copy_selected();
     h.state_mut().paste();
     h.state_mut().do_undo();
     h.run();
-    assert_eq!(h.state().doc.toolpaths[0].op.source, [hole, hole_copy]);
+    assert_eq!(h.state().work.doc.toolpaths[0].op.source, [hole, hole_copy]);
 }
 
 #[test]
@@ -263,18 +263,18 @@ fn changing_the_unit_leaves_toolpaths_with_their_shapes() {
     app.load_sample();
     // A shape that keeps what it was drawn as: its lines are worked out again in each unit.
     let circle = crate::project::Prim::Circle { c: [5.0, 5.0], r: 2.0 };
-    let id = app.doc.add_vector(circle.paths(), circle);
+    let id = app.work.doc.add_vector(circle.paths(), circle);
     app.selected = vec![id];
     app.start_op(crate::cam::toolpath::OpKind::Profile);
     app.calculate_op();
-    assert!(app.doc.follow_tasks().is_empty());
+    assert!(app.work.doc.follow_tasks().is_empty());
     for units in [Units::Mm, Units::Inches, Units::Mm] {
-        app.doc.set_units(units);
-        assert!(app.doc.follow_tasks().is_empty(), "nothing was changed by {units:?}");
+        app.work.doc.set_units(units);
+        assert!(app.work.doc.follow_tasks().is_empty(), "nothing was changed by {units:?}");
     }
     // One that was behind still is.
-    app.doc.vectors.iter_mut().find(|v| v.id == id).unwrap().place(&|p| [p[0] + 10.0, p[1]]);
-    assert_eq!(app.doc.follow_tasks().len(), 1);
-    app.doc.set_units(Units::Inches);
-    assert_eq!(app.doc.follow_tasks().len(), 1);
+    app.work.doc.vectors.iter_mut().find(|v| v.id == id).unwrap().place(&|p| [p[0] + 10.0, p[1]]);
+    assert_eq!(app.work.doc.follow_tasks().len(), 1);
+    app.work.doc.set_units(Units::Inches);
+    assert_eq!(app.work.doc.follow_tasks().len(), 1);
 }

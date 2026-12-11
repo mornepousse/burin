@@ -36,7 +36,7 @@ impl App {
             self.message = Some(tr("The model is empty. There is nothing to slice.").into());
             return;
         };
-        let thickness = self.doc.job.thickness;
+        let thickness = self.work.doc.job.thickness;
         if hi - lo <= thickness {
             self.message = Some(tr("The model fits into the material thickness. When the model is no taller than the material, there is no need to slice it.").into());
             return;
@@ -66,8 +66,8 @@ impl App {
                 self.add_slice_boundaries(&name, &model, bottom, (i < last).then_some(top));
             }
         }
-        self.model_dirty = true;
-        self.dirty = true;
+        self.work.model_dirty = true;
+        self.work.dirty = true;
         self.status = tr("Sliced the model; the slices are hidden components, one per slice.").into();
         true
     }
@@ -76,7 +76,7 @@ impl App {
     fn add_slice_component(&mut self, name: &str, slice: &Grid) {
         if let Some((surface, height)) = surface_from(slice) {
             // The slices start hidden, so the model looks as it did.
-            self.doc.components.push(Component {
+            self.work.doc.components.push(Component {
                 name: name.to_string(),
                 paths: outline_of(slice),
                 profile: Profile::Flat,
@@ -105,15 +105,15 @@ impl App {
         if paths.is_empty() {
             return;
         }
-        let layer = match self.doc.layers.iter().position(|l| l.name == name) {
+        let layer = match self.work.doc.layers.iter().position(|l| l.name == name) {
             Some(k) => k,
             None => {
-                self.doc.layers.push(crate::project::Layer::named(name));
-                self.doc.layers.len() - 1
+                self.work.doc.layers.push(crate::project::Layer::named(name));
+                self.work.doc.layers.len() - 1
             }
         };
-        let id = self.doc.new_id();
-        self.doc.vectors.push(crate::project::Vector {
+        let id = self.work.doc.new_id();
+        self.work.doc.vectors.push(crate::project::Vector {
             id,
             paths,
             layer,
@@ -124,8 +124,8 @@ impl App {
             on_curve: None,
             turn: 0.0,
             piece: None,
-            face: self.doc.active_face,
-            sheet: self.doc.active_sheet,
+            face: self.work.doc.active_face,
+            sheet: self.work.doc.active_sheet,
         });
     }
 
@@ -133,10 +133,10 @@ impl App {
         let Some(mut form) = self.model_tools.slice.clone() else { return };
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
-        let unit = self.doc.job.unit();
+        let unit = self.work.doc.job.unit();
         let range = self.model_range().map(|(_, lo, hi)| (lo, hi));
         let height = range.map_or(0.0, |(lo, hi)| hi - lo);
-        let material = self.doc.job.thickness;
+        let material = self.work.doc.job.thickness;
         dialog::tool_window(ctx, tr("Slice Model"), "slice-model", &mut open).show(ctx, |ui| {
             ui.label(tf!("Model Thickness: {} {}", crate::cam::toolpath::trim(height), unit));
             ui.label(tf!("Material Thickness: {} {}", crate::cam::toolpath::trim(material), unit));

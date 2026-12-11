@@ -68,7 +68,7 @@ impl App {
                 },
             );
             // An absolute position counts from the job's origin; a relative one is only a distance.
-            let zero = if f.absolute { self.doc.job.origin() } else { [0.0, 0.0] };
+            let zero = if f.absolute { self.work.doc.job.origin() } else { [0.0, 0.0] };
             ui.horizontal(|ui| {
                 labelled_from(ui, "X", theme::LABEL_AXIS, &mut f.dx, zero[0], theme::FIELD_FORM_WIDER, "");
                 labelled_from(ui, "Y", theme::LABEL_AXIS, &mut f.dy, zero[1], theme::FIELD_FORM_WIDER, unit);
@@ -147,7 +147,7 @@ impl App {
                     }
                 }
                 ui.vertical(|ui| {
-                    let zero = self.doc.job.origin();
+                    let zero = self.work.doc.job.origin();
                     labelled_from(ui, "X", theme::LABEL_AXIS, &mut f.pivot[0], zero[0], theme::FIELD_PIVOT, "");
                     labelled_from(ui, "Y", theme::LABEL_AXIS, &mut f.pivot[1], zero[1], theme::FIELD_PIVOT, "");
                 });

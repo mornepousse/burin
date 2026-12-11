@@ -8,7 +8,7 @@ use crate::ui::dialog;
 impl App {
     /// The details, plain text. The start-up log says how the window was opened.
     pub(super) fn support_text(&self) -> String {
-        let moves: usize = self.doc.toolpaths.iter().map(|t| t.moves.len()).sum();
+        let moves: usize = self.work.doc.toolpaths.iter().map(|t| t.moves.len()).sum();
         let seconds = |s: Option<f32>| s.map_or("-".to_string(), |s| format!("{s:.1} s"));
         let log: Vec<String> =
             crate::ui::startup::previous_log().lines().filter(|l| !l.starts_with("Message box")).map(str::to_string).collect();
@@ -19,14 +19,14 @@ impl App {
             self.surface.quality.name(),
             seconds(self.surface.picture_seconds),
             seconds(self.surface.preview_seconds),
-            self.doc.job.width,
-            self.doc.job.height,
-            self.doc.job.thickness,
-            self.doc.job.units,
-            self.doc.vectors.len(),
-            self.doc.toolpaths.len(),
+            self.work.doc.job.width,
+            self.work.doc.job.height,
+            self.work.doc.job.thickness,
+            self.work.doc.job.units,
+            self.work.doc.vectors.len(),
+            self.work.doc.toolpaths.len(),
             moves,
-            self.doc.job.resolution,
+            self.work.doc.job.resolution,
         );
         out.push_str("Last start:\n");
         for line in log {
@@ -43,13 +43,13 @@ impl App {
             return;
         }
         let mut open = true;
-        let before = self.doc.notes.clone();
+        let before = self.work.doc.notes.clone();
         dialog::tool_window(ctx, tr("Notes"), "notes", &mut open).resizable(true).default_width(440.0).show(ctx, |ui| {
-            ui.add(egui::TextEdit::multiline(&mut self.doc.notes).desired_width(f32::INFINITY).desired_rows(10));
+            ui.add(egui::TextEdit::multiline(&mut self.work.doc.notes).desired_width(f32::INFINITY).desired_rows(10));
             ui.label(egui::RichText::new(tr("Saved with the job, printed on its job sheet, and written where a post processor asks for them. Start with a dot to see them each time the job opens.")).size(12.0).color(crate::ui::theme::MUTED()));
         });
-        if self.doc.notes != before {
-            self.dirty = true;
+        if self.work.doc.notes != before {
+            self.work.dirty = true;
         }
         self.notes_open = open;
     }

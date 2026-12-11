@@ -8,7 +8,8 @@ impl App {
     /// The selected shapes that can become curves with points: one line each, not curves already,
     /// and with no drawing rule on them.
     pub(super) fn convertible_to_curves(&self) -> Vec<u64> {
-        self.doc
+        self.work
+            .doc
             .vectors
             .iter()
             .filter(|v| {
@@ -18,7 +19,7 @@ impl App {
                     && v.paths[0].pts.len() >= 2
                     && !matches!(v.prim, Prim::Bezier { .. })
             })
-            .filter(|v| !self.doc.constraints.iter().any(|c| c.items.iter().any(|e| e.vector() == v.id)))
+            .filter(|v| !self.work.doc.constraints.iter().any(|c| c.items.iter().any(|e| e.vector() == v.id)))
             .map(|v| v.id)
             .collect()
     }
@@ -32,7 +33,7 @@ impl App {
             return;
         }
         self.checkpoint();
-        for v in self.doc.vectors.iter_mut().filter(|v| ids.contains(&v.id)) {
+        for v in self.work.doc.vectors.iter_mut().filter(|v| ids.contains(&v.id)) {
             let path = &v.paths[0];
             let anchors = crate::bezier::from_points(&path.pts, path.closed);
             v.prim = Prim::Bezier { closed: path.closed && anchors.len() >= 3, anchors };
@@ -40,9 +41,9 @@ impl App {
         }
         // What they were drawn with no longer applies.
         for id in &ids {
-            self.doc.shape_formulas.remove(id);
+            self.work.doc.shape_formulas.remove(id);
         }
-        self.doc.fillets.retain(|m| !ids.contains(&m.vector));
+        self.work.doc.fillets.retain(|m| !ids.contains(&m.vector));
         self.status = tn!(ids.len(), "{} shape made a curve with points.", "{} shapes made curves with points.", ids.len());
     }
 
@@ -56,7 +57,7 @@ impl App {
         }
         self.checkpoint();
         let mut closed_now = 0;
-        for v in self.doc.vectors.iter_mut().filter(|v| ids.contains(&v.id)) {
+        for v in self.work.doc.vectors.iter_mut().filter(|v| ids.contains(&v.id)) {
             if let Prim::Bezier { anchors, closed } = &mut v.prim {
                 if *closed {
                     // Opened: the piece back to the start goes; a copy of the first point ends it.

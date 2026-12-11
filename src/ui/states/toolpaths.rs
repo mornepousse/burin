@@ -22,9 +22,9 @@ pub(super) fn adaptive(app: &mut App) {
     app.left = LeftForm::None;
     // An L-shaped pocket cleared adaptively with a quarter inch cutter.
     let shape = geom::Path::closed(vec![[2.0, 2.0], [8.0, 2.0], [8.0, 4.5], [4.5, 4.5], [4.5, 8.0], [2.0, 8.0]]);
-    app.doc.add_vector(vec![shape.clone()], Prim::Free);
-    let machine = app.doc.machine_on_job();
-    let size = cam::toolpath::JobSize::new(app.doc.job.width, app.doc.job.height, app.doc.job.thickness);
+    app.work.doc.add_vector(vec![shape.clone()], Prim::Free);
+    let machine = app.work.doc.machine_on_job();
+    let size = cam::toolpath::JobSize::new(app.work.doc.job.width, app.work.doc.job.height, app.work.doc.job.thickness);
     let tool = cam::toolpath::default_tools()
         .into_iter()
         .find(|t| !t.metric && t.kind == model3d::relief::ToolKind::EndMill)
@@ -44,9 +44,9 @@ pub(super) fn restpocket(app: &mut App) {
     app.left = LeftForm::None;
     // A room with a narrow slot: a 1 inch tool clears the room, a 1/8 inch one the rest.
     let shape = geom::Path::closed(vec![[2.0, 2.0], [7.0, 2.0], [7.0, 6.0], [4.8, 6.0], [4.8, 8.5], [4.2, 8.5], [4.2, 6.0], [2.0, 6.0]]);
-    app.doc.add_vector(vec![shape.clone()], Prim::Free);
-    let machine = app.doc.machine_on_job();
-    let size = cam::toolpath::JobSize::new(app.doc.job.width, app.doc.job.height, app.doc.job.thickness);
+    app.work.doc.add_vector(vec![shape.clone()], Prim::Free);
+    let machine = app.work.doc.machine_on_job();
+    let size = cam::toolpath::JobSize::new(app.work.doc.job.width, app.work.doc.job.height, app.work.doc.job.thickness);
     let mut small = cam::toolpath::default_tools()
         .into_iter()
         .find(|t| !t.metric && t.kind == model3d::relief::ToolKind::EndMill)
@@ -77,9 +77,9 @@ pub(super) fn pocketchain(app: &mut App) {
     app.new_file();
     app.left = LeftForm::None;
     let shape = room_with_two_slots();
-    app.doc.add_vector(vec![shape.clone()], Prim::Free);
-    let machine = app.doc.machine_on_job();
-    let size = cam::toolpath::JobSize::new(app.doc.job.width, app.doc.job.height, app.doc.job.thickness);
+    app.work.doc.add_vector(vec![shape.clone()], Prim::Free);
+    let machine = app.work.doc.machine_on_job();
+    let size = cam::toolpath::JobSize::new(app.work.doc.job.width, app.work.doc.job.height, app.work.doc.job.thickness);
     let mut own = pocket_with_two_clearing_tools(shape);
     let mut ops = clearing_steps(&own);
     own.rest_only = true;
@@ -165,9 +165,9 @@ pub(super) fn op_shapes(app: &mut App) {
     circle_alone(app);
     for (i, c) in [[100.0, 100.0], [200.0, 100.0], [300.0, 100.0], [100.0, 300.0], [200.0, 300.0]].into_iter().enumerate() {
         let r = if i < 3 { 4.0 } else { 6.0 };
-        app.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
+        app.work.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
     }
-    let first = app.doc.vectors[app.doc.vectors.len() - 5].id;
+    let first = app.work.doc.vectors[app.work.doc.vectors.len() - 5].id;
     app.selected = vec![first];
     app.select_similar(0.01);
     app.start_op(cam::toolpath::OpKind::Profile);
@@ -188,7 +188,7 @@ pub(super) fn cut(app: &mut App) {
     circle_profiled(app);
     app.preview(vec![0]);
     app.finish_preview();
-    app.doc.toolpaths[0].visible = false;
+    app.work.doc.toolpaths[0].visible = false;
 }
 
 /// A circle on a new job with its profile toolpath calculated.
@@ -210,7 +210,7 @@ pub(super) fn allowance(app: &mut App) {
     let wanted = std::env::var("BURIN_ALLOWANCE").ok().and_then(|v| v.parse::<f64>().ok());
     let side = std::env::var("BURIN_SIDE").unwrap_or_default();
     if let RightMode::Op { op, .. } = &mut app.right {
-        op.allowance = wanted.unwrap_or(if app.doc.job.units == crate::project::Units::Mm { 0.3 } else { 0.01 });
+        op.allowance = wanted.unwrap_or(if app.work.doc.job.units == crate::project::Units::Mm { 0.3 } else { 0.01 });
         op.side = match side.as_str() {
             "inside" => cam::toolpath::Side::Inside,
             "on" => cam::toolpath::Side::On,
@@ -331,22 +331,22 @@ pub(super) fn savepiece(app: &mut App) {
 /// A piece whose holes are drilled, the list of pieces open; `saving` opens the form that saves it alone.
 fn drilled_piece(app: &mut App, saving: bool) {
     super::sheets::piece(app);
-    app.selected = app.doc.pieces().rows()[0].shapes.iter().copied().skip(1).collect();
+    app.selected = app.work.doc.pieces().rows()[0].shapes.iter().copied().skip(1).collect();
     app.start_op(cam::toolpath::OpKind::Drill);
     app.calculate_op();
     app.view3d = false;
     app.left_tab = app::LeftTab::Layers;
     app.right = if saving { app::RightMode::Save } else { app::RightMode::List };
     app.right_open = true;
-    app.save_piece = saving.then(|| app.doc.pieces().rows()[0].id);
+    app.save_piece = saving.then(|| app.work.doc.pieces().rows()[0].id);
     app.selected.clear();
 }
 
 pub(super) fn checks(app: &mut App) {
     app.load_sample();
     app.view3d = false;
-    app.doc.toolpaths[2].op.tool.flute_length = 0.05;
-    app.doc.toolpaths[2].op.tool.feed = 0.0;
+    app.work.doc.toolpaths[2].op.tool.flute_length = 0.05;
+    app.work.doc.toolpaths[2].op.tool.feed = 0.0;
     app.checks.open = true;
     app.checks.for_save = Some(None);
 }
@@ -354,7 +354,7 @@ pub(super) fn checks(app: &mut App) {
 pub(super) fn joins(app: &mut App) {
     app.new_file();
     app.left = LeftForm::None;
-    let r = app.doc.add_vector(vec![geom::Path::closed(vec![[2.0, 2.0], [8.0, 2.0], [8.0, 8.0], [2.0, 8.0]])], Prim::Free);
+    let r = app.work.doc.add_vector(vec![geom::Path::closed(vec![[2.0, 2.0], [8.0, 2.0], [8.0, 8.0], [2.0, 8.0]])], Prim::Free);
     app.selected = vec![r];
     app.right_open = true;
     app.start_op(cam::toolpath::OpKind::Pocket);
@@ -373,7 +373,7 @@ pub(super) fn joins(app: &mut App) {
 pub(super) fn missinglayers(app: &mut App) {
     app.load_sample();
     app.view3d = false;
-    let mut op = app.doc.toolpaths[0].op.clone();
+    let mut op = app.work.doc.toolpaths[0].op.clone();
     op.name = "Rough cut".into();
     op.selector = None;
     op.paths.clear();
@@ -391,15 +391,15 @@ pub(super) fn tpgroups(app: &mut App) {
     app.right_open = true;
     app.right = RightMode::List;
     // Two copies of the first toolpath, the others hidden: a group holds one tool's toolpaths.
-    let first = app.doc.toolpaths[0].clone();
-    for (k, t) in app.doc.toolpaths.iter_mut().enumerate() {
+    let first = app.work.doc.toolpaths[0].clone();
+    for (k, t) in app.work.doc.toolpaths.iter_mut().enumerate() {
         t.visible = k == 0;
     }
     let mut copy = first;
     copy.op.name = format!("{} (2)", copy.op.name);
-    app.doc.toolpaths.insert(1, copy);
+    app.work.doc.toolpaths.insert(1, copy);
     app.group_visible_toolpaths();
-    if let Some(g) = app.doc.toolpaths.iter().find_map(|t| t.group.clone()) {
+    if let Some(g) = app.work.doc.toolpaths.iter().find_map(|t| t.group.clone()) {
         app.set_group_optimized(&g, true);
     }
     app.time_open = std::env::var_os("BURIN_TIME").is_some();
@@ -417,7 +417,7 @@ pub(super) fn finishchain(app: &mut App) {
     app.view3d = false;
     app.set_persona(app::Persona::Machining);
     app.start_op(cam::toolpath::OpKind::Finish3D);
-    let big = app.doc.tools.iter().find(|t| t.kind == model3d::relief::ToolKind::BallNose).cloned();
+    let big = app.work.doc.tools.iter().find(|t| t.kind == model3d::relief::ToolKind::BallNose).cloned();
     if let (RightMode::Op { op, .. }, Some(mut big)) = (&mut app.right, big) {
         big.dia = op.tool.dia * 4.0;
         big.name = format!("Ball Nose ({} inch)", cam::toolpath::trim(big.dia));
@@ -433,7 +433,7 @@ pub(super) fn finishchain(app: &mut App) {
 pub(super) fn inlay(app: &mut App) {
     app.load_sample();
     app.view3d = false;
-    app.selected = app.doc.vectors.iter().filter(|v| matches!(v.prim, Prim::Circle { .. })).map(|v| v.id).take(1).collect();
+    app.selected = app.work.doc.vectors.iter().filter(|v| matches!(v.prim, Prim::Circle { .. })).map(|v| v.id).take(1).collect();
     app.open_inlay();
 }
 
@@ -445,7 +445,7 @@ pub(super) fn merge(app: &mut App) {
 
 pub(super) fn grouped(app: &mut App) {
     app.load_sample();
-    app.selected = app.doc.vectors.iter().take(2).map(|v| v.id).collect();
+    app.selected = app.work.doc.vectors.iter().take(2).map(|v| v.id).collect();
     app.group_selected();
     app.view3d = false;
     app.right = RightMode::List;

@@ -7,12 +7,17 @@ impl App {
     /// run's places in the list.
     pub(crate) fn tool_files(&self) -> Vec<Vec<usize>> {
         let mut runs: Vec<Vec<usize>> = Vec::new();
-        for (i, t) in
-            self.doc.toolpaths.iter().enumerate().filter(|(_, t)| t.visible && self.doc.side().has_toolpath(t) && !t.moves.is_empty())
+        for (i, t) in self
+            .work
+            .doc
+            .toolpaths
+            .iter()
+            .enumerate()
+            .filter(|(_, t)| t.visible && self.work.doc.side().has_toolpath(t) && !t.moves.is_empty())
         {
             match runs.last_mut() {
                 // A run is made with its first toolpath in it.
-                Some(run) if self.doc.toolpaths[*run.last().unwrap()].op.tool.same_cutter(&t.op.tool) => run.push(i),
+                Some(run) if self.work.doc.toolpaths[*run.last().unwrap()].op.tool.same_cutter(&t.op.tool) => run.push(i),
                 _ => runs.push(vec![i]),
             }
         }
@@ -21,12 +26,12 @@ impl App {
 
     /// The machine file of some toolpaths, as if only they were visible.
     fn gcode_text_of(&mut self, chosen: &[usize], file_name: &str) -> Option<String> {
-        let shown: Vec<bool> = self.doc.toolpaths.iter().map(|t| t.visible).collect();
-        for (i, t) in self.doc.toolpaths.iter_mut().enumerate() {
+        let shown: Vec<bool> = self.work.doc.toolpaths.iter().map(|t| t.visible).collect();
+        for (i, t) in self.work.doc.toolpaths.iter_mut().enumerate() {
             t.visible = chosen.contains(&i);
         }
         let text = self.gcode_text_named(None, file_name);
-        for (t, v) in self.doc.toolpaths.iter_mut().zip(shown) {
+        for (t, v) in self.work.doc.toolpaths.iter_mut().zip(shown) {
             t.visible = v;
         }
         text
@@ -75,7 +80,7 @@ impl App {
     pub(crate) fn write_tool_files(&mut self, dir: &std::path::Path, stem: &str, ext: &str) -> (usize, Vec<String>) {
         let (mut written, mut problems) = (0, Vec::new());
         for (k, run) in self.tool_files().iter().enumerate() {
-            let first = self.doc.toolpaths[run[0]].op.name.clone();
+            let first = self.work.doc.toolpaths[run[0]].op.name.clone();
             let safe: String = first.chars().map(|c| if c.is_alphanumeric() || " -_().".contains(c) { c } else { '_' }).collect();
             let file = dir.join(format!("{stem} - {} {safe}.{ext}", k + 1));
             let name = file.file_stem().map_or_else(|| stem.to_string(), |s| s.to_string_lossy().to_string());
@@ -133,11 +138,12 @@ impl App {
         let ext = self.post_extension(self.posts.index);
         // Called after the first toolpath going in the file.
         let first = self
+            .work
             .doc
             .toolpaths
             .iter()
             .enumerate()
-            .find(|(i, t)| only.map_or(t.visible && self.doc.side().has_toolpath(t), |o| o == *i))
+            .find(|(i, t)| only.map_or(t.visible && self.work.doc.side().has_toolpath(t), |o| o == *i))
             .map_or("", |(_, t)| t.op.name.as_str());
         let name = format!("{}.{ext}", crate::ui::pieces::file_stem_of(first));
         if let Some(path) =

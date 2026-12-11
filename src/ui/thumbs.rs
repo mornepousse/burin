@@ -66,11 +66,11 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let mut app = crate::ui::app::App::default();
         app.new_file();
-        app.doc.job.width = 20.0;
-        app.doc.job.height = 10.0;
-        app.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([10.0, 5.0], 4.0, 2.0, 0.0))], crate::project::Prim::Free);
+        app.work.doc.job.width = 20.0;
+        app.work.doc.job.height = 10.0;
+        app.work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([10.0, 5.0], 4.0, 2.0, 0.0))], crate::project::Prim::Free);
         let file = dir.join("t.burin");
-        std::fs::write(&file, serde_json::to_string(&app.doc).unwrap()).unwrap();
+        std::fs::write(&file, serde_json::to_string(&app.work.doc).unwrap()).unwrap();
         let t = read(&file).unwrap();
         assert_eq!(t.lines.len(), 1);
         assert!((t.aspect - 2.0).abs() < 1e-6);

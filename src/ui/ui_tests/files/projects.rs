@@ -21,8 +21,8 @@ fn from_start_screen_to_a_carved_ring() {
     drag(&mut h, from, to);
     {
         let a = h.state();
-        assert_eq!(a.doc.vectors.len(), 1);
-        let Prim::Circle { c, r } = a.doc.vectors[0].prim else { panic!("a circle was drawn") };
+        assert_eq!(a.work.doc.vectors.len(), 1);
+        let Prim::Circle { c, r } = a.work.doc.vectors[0].prim else { panic!("a circle was drawn") };
         assert!((c[0] - 5.0).abs() < 0.03 && (c[1] - 5.0).abs() < 0.03, "centre {c:?}");
         assert!((r - 1.0).abs() < 0.03, "radius {r}");
         assert_eq!(a.selected.len(), 1);
@@ -37,7 +37,7 @@ fn from_start_screen_to_a_carved_ring() {
     click(&mut h, "Profile toolpath");
     assert!(matches!(h.state().right, RightMode::Op { .. }));
     click(&mut h, "Calculate");
-    assert_eq!(h.state().doc.toolpaths.len(), 1);
+    assert_eq!(h.state().work.doc.toolpaths.len(), 1);
     assert!(h.state().view3d, "calculating goes to the 3D view");
     assert!(matches!(h.state().right, RightMode::Preview));
 
@@ -63,11 +63,11 @@ fn tabs_clipart_and_layers_work() {
     click(&mut h, "OK");
     click(&mut h, "Library");
     click(&mut h, "Heart");
-    assert_eq!(h.state().doc.vectors.len(), 1);
+    assert_eq!(h.state().work.doc.vectors.len(), 1);
     click(&mut h, "Layers");
     click(&mut h, "Add New Layer ...");
-    assert_eq!(h.state().doc.layers.len(), 2);
-    assert_eq!(h.state().doc.active_layer, 1);
+    assert_eq!(h.state().work.doc.layers.len(), 2);
+    assert_eq!(h.state().work.doc.active_layer, 1);
 }
 
 #[test]
@@ -115,34 +115,34 @@ fn a_crv3d_project_opens_as_a_new_job() {
     std::fs::remove_dir_all(&dir).unwrap();
     let a = h.state();
     assert_eq!(a.screen, Screen::Work);
-    let j = &a.doc.job;
+    let j = &a.work.doc.job;
     assert_eq!((j.width, j.height, j.thickness), (300.0, 200.0, 13.0));
     assert_eq!(j.units, crate::project::Units::Mm);
     assert_eq!(j.datum, Datum::TopLeft);
     assert!(!j.use_offset, "the file's zero is the top left corner");
     assert!(!j.z_on_bed);
     assert_eq!(j.origin(), [0.0, 200.0]);
-    assert_eq!(a.doc.vectors.len(), 3);
-    assert_eq!(a.doc.layers.iter().map(|l| l.name.as_str()).collect::<Vec<_>>(), ["per\u{e7}age", "courbes"]);
-    assert_eq!(a.doc.layers[0].color, [255, 0, 0]);
-    assert_eq!(a.doc.vectors.iter().map(|v| v.layer).collect::<Vec<_>>(), [0, 0, 1]);
+    assert_eq!(a.work.doc.vectors.len(), 3);
+    assert_eq!(a.work.doc.layers.iter().map(|l| l.name.as_str()).collect::<Vec<_>>(), ["per\u{e7}age", "courbes"]);
+    assert_eq!(a.work.doc.layers[0].color, [255, 0, 0]);
+    assert_eq!(a.work.doc.vectors.iter().map(|v| v.layer).collect::<Vec<_>>(), [0, 0, 1]);
     // On the sheet, measured from its bottom left, and the same distance from the machine's zero.
-    let (lo, hi) = crate::geom::bbox(&a.doc.vectors[0].paths).unwrap();
+    let (lo, hi) = crate::geom::bbox(&a.work.doc.vectors[0].paths).unwrap();
     assert_eq!((lo, hi), ([10.0, 140.0], [110.0, 190.0]));
     assert_eq!([lo[0] - j.origin()[0], hi[1] - j.origin()[1]], [10.0, -10.0], "as in the file");
-    assert!(a.path.is_none(), "saving won't overwrite the file it came from");
+    assert!(a.work.path.is_none(), "saving won't overwrite the file it came from");
     assert!(a.status.contains("3 shapes on 2 layers, 0 toolpaths"), "{}", a.status);
     // Circles are recognised, so the circle tool can edit them.
-    assert!(crate::geom::as_circle(&a.doc.vectors[1].paths[0]).is_some());
+    assert!(crate::geom::as_circle(&a.work.doc.vectors[1].paths[0]).is_some());
 }
 
 #[test]
 fn opening_a_project_brings_its_toolpaths_with_their_tool_settings_and_moves() {
     let a = opened_with_toolpath("tp");
-    assert_eq!(a.doc.toolpaths.len(), 1);
+    assert_eq!(a.work.doc.toolpaths.len(), 1);
     assert!(a.status.contains("1 toolpath."), "{}", a.status);
     assert!(a.right_open, "the list is shown");
-    let t = &a.doc.toolpaths[0];
+    let t = &a.work.doc.toolpaths[0];
     assert_eq!(t.op.name, "Contour \u{e9}");
     assert_eq!(t.op.kind, OpKind::Profile);
     assert_eq!(t.op.side, Side::Outside);
@@ -150,10 +150,10 @@ fn opening_a_project_brings_its_toolpaths_with_their_tool_settings_and_moves() {
     let tool = &t.op.tool;
     assert_eq!((tool.name.as_str(), tool.dia, tool.feed, tool.plunge, tool.rpm, tool.number), ("Fraise 3", 3.0, 800.0, 200.0, 18000.0, 3));
     assert!((tool.stepover - 0.4).abs() < 1e-9, "a share of the diameter here: {}", tool.stepover);
-    assert_eq!((a.doc.machine.safe_z(), a.doc.machine.plunge_gap()), (15.0, 2.0));
+    assert_eq!((a.work.doc.machine.safe_z(), a.work.doc.machine.plunge_gap()), (15.0, 2.0));
     // Moves sit on the sheet like the shapes do: 200 up from the file's Y.
-    assert_eq!(a.doc.machine_on_job().home(), [0.0, 200.0, 20.0]);
-    assert_eq!(a.doc.machine.home(), [0.0, 0.0, 20.0], "measured from the zero, at the sheet's top left here");
+    assert_eq!(a.work.doc.machine_on_job().home(), [0.0, 200.0, 20.0]);
+    assert_eq!(a.work.doc.machine.home(), [0.0, 0.0, 20.0], "measured from the zero, at the sheet's top left here");
     assert_eq!(t.moves[0], toolpath::Move { p: [0.0, 200.0, 20.0], rapid: true, join: false });
     assert_eq!(t.moves[1], toolpath::Move { p: [10.0, 190.0, 15.0], rapid: true, join: false });
     // It comes down fast to just above the material, then slowly.
@@ -175,35 +175,35 @@ fn its_moves_stay_exact_through_saving_until_the_toolpath_is_calculated_here() {
     let mut b = App::default();
     b.open_path(file).unwrap();
     std::fs::remove_dir_all(&dir).unwrap();
-    assert_eq!(b.doc.toolpaths[0].moves, a.doc.toolpaths[0].moves);
-    assert!(b.doc.toolpaths[0].kept_steps.is_some());
+    assert_eq!(b.work.doc.toolpaths[0].moves, a.work.doc.toolpaths[0].moves);
+    assert!(b.work.doc.toolpaths[0].kept_steps.is_some());
     // Changing the shape it was made from works it out here instead.
-    let id = b.doc.toolpaths[0].op.source[0];
-    if let Some(v) = b.doc.vectors.iter_mut().find(|v| v.id == id) {
+    let id = b.work.doc.toolpaths[0].op.source[0];
+    if let Some(v) = b.work.doc.vectors.iter_mut().find(|v| v.id == id) {
         for q in v.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
             q[0] += 5.0;
         }
     }
     b.recalculate_all();
-    assert!(b.doc.toolpaths[0].kept_moves.is_none() && b.doc.toolpaths[0].kept_steps.is_none());
+    assert!(b.work.doc.toolpaths[0].kept_moves.is_none() && b.work.doc.toolpaths[0].kept_steps.is_none());
 }
 
 #[test]
 fn a_toolpath_from_a_project_file_follows_its_shape_and_keeps_its_settings() {
     let mut a = opened_with_toolpath("tp-follow");
-    a.doc.toolpaths[0].op.climb = false;
-    let saved = a.doc.toolpaths[0].moves.clone();
+    a.work.doc.toolpaths[0].op.climb = false;
+    let saved = a.work.doc.toolpaths[0].moves.clone();
     // Nothing changed: its moves stay exactly as they came, even when asked to recalculate.
     a.recalculate_all();
     a.recalculate_all();
-    assert!(std::sync::Arc::ptr_eq(&saved, &a.doc.toolpaths[0].moves) || saved == a.doc.toolpaths[0].moves);
+    assert!(std::sync::Arc::ptr_eq(&saved, &a.work.doc.toolpaths[0].moves) || saved == a.work.doc.toolpaths[0].moves);
     assert!(a.status.contains("kept as saved"), "{}", a.status);
-    let id = a.doc.toolpaths[0].op.source[0];
-    for q in a.doc.vectors.iter_mut().filter(|v| v.id == id).flat_map(|v| v.paths.iter_mut()).flat_map(|p| p.pts.iter_mut()) {
+    let id = a.work.doc.toolpaths[0].op.source[0];
+    for q in a.work.doc.vectors.iter_mut().filter(|v| v.id == id).flat_map(|v| v.paths.iter_mut()).flat_map(|p| p.pts.iter_mut()) {
         q[0] += 5.0;
     }
     a.recalculate_all();
-    let t = &a.doc.toolpaths[0];
+    let t = &a.work.doc.toolpaths[0];
     assert!(t.kept_moves.is_none(), "worked out again");
     assert_ne!(saved, t.moves);
     assert!(!t.op.climb, "with the file's own settings");
@@ -216,9 +216,9 @@ fn a_new_job_starts_in_millimetres_with_mm_tools() {
     h.run();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    let j = &h.state().doc.job;
+    let j = &h.state().work.doc.job;
     assert_eq!((j.units, j.width, j.height, j.thickness), (Units::Mm, 600.0, 400.0, 18.0));
-    assert!((h.state().doc.machine.safe_z() - 5.08).abs() < 1e-9);
+    assert!((h.state().work.doc.machine.safe_z() - 5.08).abs() < 1e-9);
     h.state_mut().selected.clear();
     h.get_all_by_label("Toolpaths").last().unwrap().click();
     h.run();
@@ -231,11 +231,12 @@ fn a_new_job_starts_in_millimetres_with_mm_tools() {
 
 #[test]
 fn the_sample_opens_in_millimetres_too() {
-    let mut a = App { metric_by_default: true, ..App::default() };
+    let mut a = App::default();
+    a.metric_by_default = true;
     a.load_sample();
-    assert_eq!(a.doc.job.units, Units::Mm);
-    assert!((a.doc.job.width - 254.0).abs() < 1e-6);
-    assert!(a.doc.toolpaths.iter().all(|t| t.op.tool.metric));
+    assert_eq!(a.work.doc.job.units, Units::Mm);
+    assert!((a.work.doc.job.width - 254.0).abs() < 1e-6);
+    assert!(a.work.doc.toolpaths.iter().all(|t| t.op.tool.metric));
 }
 
 #[test]
@@ -249,6 +250,7 @@ fn leaving_unsaved_work_asks_first() {
 
     let id = h
         .state_mut()
+        .work
         .doc
         .add_vector(vec![crate::geom::Path::closed(crate::geom::circle([3.0, 3.0], 1.0))], Prim::Circle { c: [3.0, 3.0], r: 1.0 });
     h.state_mut().checkpoint();
@@ -260,13 +262,13 @@ fn leaving_unsaved_work_asks_first() {
     h.get_all_by_label("Cancel").last().unwrap().click();
     h.run();
     assert_eq!(h.state().leave, None);
-    assert!(h.state().doc.vectors.iter().any(|v| v.id == id), "cancel keeps it");
+    assert!(h.state().work.doc.vectors.iter().any(|v| v.id == id), "cancel keeps it");
 
     h.state_mut().leave_for(Leave::New);
     h.run();
     click(&mut h, "Don't Save");
     h.run();
-    assert!(h.state().doc.vectors.is_empty(), "the person chose to drop it");
+    assert!(h.state().work.doc.vectors.is_empty(), "the person chose to drop it");
     assert!(!h.state().has_unsaved_work());
 }
 
@@ -283,18 +285,18 @@ fn a_project_saved_over_itself_is_whole_and_leaves_nothing_beside_it() {
     assert_eq!(names.len(), 1, "{names:?}");
     let mut b = App::default();
     b.open_path(file).unwrap();
-    assert_eq!(b.doc.vectors.len(), a.doc.vectors.len());
+    assert_eq!(b.work.doc.vectors.len(), a.work.doc.vectors.len());
     // Somewhere it can't be written is said, and the work still counts as unsaved.
-    a.dirty = true;
+    a.work.dirty = true;
     assert!(a.save_to(dir.join("missing").join("two.burin")).is_err());
-    assert!(a.dirty);
+    assert!(a.work.dirty);
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
 #[test]
 fn a_piece_is_saved_with_the_project() {
     let (h, outline, hole, _) = sheet_with_a_piece();
-    let text = serde_json::to_string(&h.state().doc).unwrap();
+    let text = serde_json::to_string(&h.state().work.doc).unwrap();
     let back: crate::project::Doc = serde_json::from_str(&text).unwrap();
     let piece = |id: u64| back.vectors.iter().find(|v| v.id == id).unwrap().piece;
     assert!(piece(outline).is_some());
@@ -311,8 +313,8 @@ fn a_project_dropped_on_the_window_opens() {
     let mut other = harness();
     other.input_mut().dropped_files.push(std::sync::Arc::new(DroppedForTest(saved.clone())));
     other.run();
-    assert_eq!(other.state().doc.vectors.len(), 1);
-    assert_eq!(other.state().path.as_ref(), Some(&saved));
+    assert_eq!(other.state().work.doc.vectors.len(), 1);
+    assert_eq!(other.state().work.path.as_ref(), Some(&saved));
 
     let mut wrong = harness();
     wrong.input_mut().dropped_files.push(std::sync::Arc::new(DroppedForTest(dir.join("picture.png"))));
@@ -321,22 +323,22 @@ fn a_project_dropped_on_the_window_opens() {
 
     // Work not saved is asked about first.
     let mut busy = job_with_square([3.0, 3.0]);
-    busy.state_mut().dirty = true;
+    busy.state_mut().work.dirty = true;
     busy.input_mut().dropped_files.push(std::sync::Arc::new(DroppedForTest(saved.clone())));
     busy.run();
     assert!(busy.state().leave.is_some());
-    assert!(busy.state().path.is_none());
+    assert!(busy.state().work.path.is_none());
     let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn notes_stay_with_the_job_and_go_on_its_sheet() {
     let mut h = job_with_square([3.0, 3.0]);
-    h.state_mut().doc.notes = "Screw down <well> first".into();
-    let text = serde_json::to_string(&h.state().doc).unwrap();
+    h.state_mut().work.doc.notes = "Screw down <well> first".into();
+    let text = serde_json::to_string(&h.state().work.doc).unwrap();
     assert!(serde_json::from_str::<crate::project::Doc>(&text).unwrap().notes.contains("well"));
     assert!(h.state().job_sheet_html("x").contains("Screw down &lt;well&gt; first"));
-    h.state_mut().doc.notes.clear();
+    h.state_mut().work.doc.notes.clear();
     assert!(!h.state().job_sheet_html("x").contains("<h2>Notes</h2>"));
     h.state_mut().notes_open = true;
     h.run();
@@ -348,12 +350,12 @@ fn notes_starting_with_a_dot_open_with_the_job() {
     let dir = scratch_folder("dot");
     let mut h = job_with_square([3.0, 3.0]);
     let file = dir.join("job.burin");
-    h.state_mut().doc.notes = "Plain notes".into();
+    h.state_mut().work.doc.notes = "Plain notes".into();
     h.state_mut().save_to(file.clone()).unwrap();
     let mut other = harness();
     other.state_mut().open_path(file.clone()).unwrap();
     assert!(!other.state().notes_open);
-    h.state_mut().doc.notes = ".Read me first".into();
+    h.state_mut().work.doc.notes = ".Read me first".into();
     h.state_mut().save_to(file.clone()).unwrap();
     other.state_mut().open_path(file).unwrap();
     assert!(other.state().notes_open);
@@ -365,20 +367,20 @@ fn a_file_picked_in_the_web_version_opens_by_its_kind() {
     let dir = std::env::temp_dir().join(format!("burin-picked-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut h = job_with_square([3.0, 3.0]);
-    let before = h.state().doc.toolpaths.len();
+    let before = h.state().work.doc.toolpaths.len();
     let machine = dir.join("other.nc");
     std::fs::write(&machine, "G21\nG0 X1 Y1 Z2\nG1 Z-1\nG1 X5\nG0 Z2\n").unwrap();
     h.state_mut().open_picked(machine);
     h.run();
-    assert_eq!(h.state().doc.toolpaths.len(), before + 1, "a machine file becomes a toolpath");
-    assert!(h.state().doc.toolpaths.last().unwrap().op.imported);
+    assert_eq!(h.state().work.doc.toolpaths.len(), before + 1, "a machine file becomes a toolpath");
+    assert!(h.state().work.doc.toolpaths.last().unwrap().op.imported);
 
-    let shapes = h.state().doc.vectors.len();
+    let shapes = h.state().work.doc.vectors.len();
     let drawing = dir.join("shape.svg");
     std::fs::write(&drawing, r#"<svg xmlns="http://www.w3.org/2000/svg" width="10mm" height="10mm" viewBox="0 0 10 10"><rect x="1" y="1" width="4" height="4"/></svg>"#).unwrap();
     h.state_mut().open_picked(drawing);
     h.run();
-    assert!(h.state().doc.vectors.len() > shapes, "a drawing adds its shapes");
+    assert!(h.state().work.doc.vectors.len() > shapes, "a drawing adds its shapes");
 
     h.state_mut().open_picked(dir.join("notes.odt"));
     assert!(h.state().message.as_ref().is_some_and(|m| m.contains("notes.odt")), "anything else is explained");
@@ -419,9 +421,9 @@ fn a_chosen_file_is_opened_after_the_note() {
 fn opening_the_sample_leaves_nothing_to_redo_from_before() {
     let mut h = job_with_square([5.0, 5.0]);
     h.state_mut().checkpoint();
-    h.state_mut().doc.vectors.clear();
+    h.state_mut().work.doc.vectors.clear();
     h.state_mut().do_undo();
-    assert_eq!(h.state().redo.len(), 1);
+    assert_eq!(h.state().work.redo.len(), 1);
     h.state_mut().load_sample();
-    assert!(h.state().redo.is_empty() && h.state().undo.is_empty());
+    assert!(h.state().work.redo.is_empty() && h.state().work.undo.is_empty());
 }

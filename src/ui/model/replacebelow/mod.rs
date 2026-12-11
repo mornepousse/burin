@@ -58,7 +58,7 @@ fn replaced(heights: &Grid, plane: f64, level: bool, other: Option<&Grid>) -> Gr
 
 impl App {
     pub(crate) fn open_replace_below(&mut self) {
-        let comp = match (self.selected_comp, self.doc.components.len()) {
+        let comp = match (self.selected_comp, self.work.doc.components.len()) {
             (Some(i), n) if i < n => i,
             (_, 1) => 0,
             _ => {
@@ -76,7 +76,7 @@ impl App {
         self.view3d = true;
         self.replace_below = Some(ReplaceBelow {
             comp,
-            was: self.doc.components[comp].clone(),
+            was: self.work.doc.components[comp].clone(),
             heights,
             made: None,
             plane: top * 0.1,
@@ -90,7 +90,7 @@ impl App {
     /// Whether the component is still the one the window works on.
     fn replace_below_holds(&self) -> bool {
         let Some(r) = &self.replace_below else { return false };
-        let Some(c) = self.doc.components.get(r.comp) else { return false };
+        let Some(c) = self.work.doc.components.get(r.comp) else { return false };
         let same = |s: &Option<HeightMap>| match (&r.made, s) {
             (Some(m), Some(s)) => Arc::ptr_eq(m, &s.data),
             _ => false,
@@ -102,7 +102,7 @@ impl App {
     pub(crate) fn replace_below_now(&mut self) {
         let Some(mut r) = self.replace_below.take() else { return };
         let other = match r.with {
-            Under::Component(i) if i < self.doc.components.len() => Some(self.component_grid(i)),
+            Under::Component(i) if i < self.work.doc.components.len() => Some(self.component_grid(i)),
             _ => None,
         };
         let grid = replaced(&r.heights, r.plane, r.with == Under::Level, other.as_ref());
@@ -121,8 +121,8 @@ impl App {
                 c.base = 0.0;
             }
         }
-        self.doc.components[r.comp] = c;
-        self.model_dirty = true;
+        self.work.doc.components[r.comp] = c;
+        self.work.model_dirty = true;
         self.carve.sim = None;
         self.replace_below = Some(r);
     }
@@ -131,20 +131,20 @@ impl App {
     fn end_replace_below(&mut self, keep: bool) {
         let holds = self.replace_below_holds();
         let Some(r) = self.replace_below.take().filter(|_| holds) else { return };
-        let new = std::mem::replace(&mut self.doc.components[r.comp], r.was);
-        self.model_dirty = true;
+        let new = std::mem::replace(&mut self.work.doc.components[r.comp], r.was);
+        self.work.model_dirty = true;
         if !keep {
             return;
         }
         self.checkpoint();
-        self.doc.components[r.comp] = new;
+        self.work.doc.components[r.comp] = new;
         // The other's shape is in this one now: shown as well, it would count twice.
         if let Under::Component(i) = r.with {
-            if let Some(o) = self.doc.components.get_mut(i) {
+            if let Some(o) = self.work.doc.components.get_mut(i) {
                 o.visible = false;
                 self.status = tf!("{} is now part of it, and hidden on its own.", o.name);
             }
         }
-        self.dirty = true;
+        self.work.dirty = true;
     }
 }

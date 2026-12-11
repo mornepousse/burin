@@ -61,7 +61,7 @@ impl App {
             return;
         };
         let (start, total, tool_pass) = (op.start_depth, op.cut_depth, op.tool.pass_depth);
-        let unit = self.doc.job.unit();
+        let unit = self.work.doc.job.unit();
         let mut close = None;
         dialog::modal(crate::i18n::tr("Edit Passes")).show(ctx, |ui| {
             ui.set_width(380.0);

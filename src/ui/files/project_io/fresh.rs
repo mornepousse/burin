@@ -9,21 +9,21 @@ use std::sync::Arc;
 
 impl App {
     pub(crate) fn new_file(&mut self) {
-        self.doc = Doc::default();
+        self.work.doc = Doc::default();
         // This computer's own tool list, when one is kept.
         if let Some((tools, groups)) = saved_tools() {
-            (self.doc.tools, self.doc.tool_groups) = (tools, groups);
+            (self.work.doc.tools, self.work.doc.tool_groups) = (tools, groups);
         }
         if self.metric_by_default {
-            self.doc.set_units(Units::Mm);
-            (self.doc.job.width, self.doc.job.height, self.doc.job.thickness) = (600.0, 400.0, 18.0);
+            self.work.doc.set_units(Units::Mm);
+            (self.work.doc.job.width, self.work.doc.job.height, self.work.doc.job.thickness) = (600.0, 400.0, 18.0);
         }
         // The material of the last new job.
         if let Some(saved) = saved_new_job() {
-            if saved.units != self.doc.job.units {
-                self.doc.set_units(saved.units);
+            if saved.units != self.work.doc.job.units {
+                self.work.doc.set_units(saved.units);
             }
-            saved.apply(&mut self.doc.job);
+            saved.apply(&mut self.work.doc.job);
         }
         self.reset_state();
         self.screen = Screen::Work;
@@ -40,16 +40,16 @@ impl App {
         self.recalc = None;
         self.import_notice.clear();
         self.surface.job = None;
-        self.undo.clear();
-        self.redo.clear();
+        self.work.undo.clear();
+        self.work.redo.clear();
         self.selected.clear();
         self.selected_tp = None;
         self.selected_comp = None;
         self.carve.sim = None;
         self.carve.undo = None;
         self.carve.anim = Anim::default();
-        self.model = None;
-        self.model_dirty = true;
+        self.work.model = None;
+        self.work.model_dirty = true;
         self.view3d = false;
         self.right = RightMode::List;
         self.left_tab = LeftTab::Drawing;
@@ -58,8 +58,8 @@ impl App {
         // Fitted again even when the window hasn't changed size: another job opened in it.
         self.view2d.auto_fit = true;
         self.view2d.rect = egui::Rect::NOTHING;
-        self.path = None;
-        self.dirty = false;
+        self.work.path = None;
+        self.work.dirty = false;
         self.measure.line = None;
         self.envelope = None;
         self.pictures.trace_preview = Arc::new(Vec::new());
@@ -85,16 +85,16 @@ impl App {
 
     /// A small finished project: a plaque with raised shapes, ready to preview.
     pub(crate) fn load_sample(&mut self) {
-        self.doc = Doc::default();
+        self.work.doc = Doc::default();
         self.reset_state();
         self.screen = Screen::Work;
-        let border = self.doc.add_vector(
+        let border = self.work.doc.add_vector(
             vec![Path::closed(geom::rect([5.0, 5.0], 9.0, 9.0, 0.6))],
             Prim::Rect { c: [5.0, 5.0], w: 9.0, h: 9.0, corner: 0.6 },
         );
-        let disc = self.doc.add_vector(vec![Path::closed(geom::circle([5.0, 6.0], 2.2))], Prim::Circle { c: [5.0, 6.0], r: 2.2 });
+        let disc = self.work.doc.add_vector(vec![Path::closed(geom::circle([5.0, 6.0], 2.2))], Prim::Circle { c: [5.0, 6.0], r: 2.2 });
         let text = Prim::Text { at: [2.2, 1.6], height: 1.1, text: "Burin".into(), style: Default::default() };
-        let word = self.doc.add_vector(text.paths(), text);
+        let word = self.work.doc.add_vector(text.paths(), text);
         let flat =
             ShapeForm { profile: Profile::Flat, height: 0.1, base: 0.0, combine: Combine::Add, shaping: Default::default(), editing: None };
         self.selected = vec![border];
@@ -130,11 +130,11 @@ impl App {
         self.selected.clear();
         self.selected_tp = Some(0);
         // A new start: nothing of the project before can be undone or redone into it.
-        self.undo.clear();
-        self.redo.clear();
-        self.dirty = false;
+        self.work.undo.clear();
+        self.work.redo.clear();
+        self.work.dirty = false;
         if self.metric_by_default {
-            self.doc.set_units(Units::Mm);
+            self.work.doc.set_units(Units::Mm);
             self.refresh_model();
             self.bump_surface();
         }

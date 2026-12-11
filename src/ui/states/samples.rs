@@ -8,12 +8,12 @@ use cam::toolpath::{blank_op, default_tools, generate, JobSize, OpKind, Side};
 /// A square part held by tabs, cut with a 6 mm tool, with one tab in the middle of the job.
 pub(in crate::ui) fn tab_demo(app: &mut App, tab_length: f64) {
     app.load_sample();
-    app.doc = crate::project::Doc::default();
-    app.doc.set_units(crate::project::Units::Mm);
-    let job = &mut app.doc.job;
+    app.work.doc = crate::project::Doc::default();
+    app.work.doc.set_units(crate::project::Units::Mm);
+    let job = &mut app.work.doc.job;
     (job.width, job.height, job.thickness) = (240.0, 240.0, 12.0);
     let size = JobSize::new(240.0, 240.0, 12.0);
-    let machine = app.doc.machine_on_job();
+    let machine = app.work.doc.machine_on_job();
     let mut tool =
         default_tools().into_iter().find(|t| t.metric && t.kind == model3d::relief::ToolKind::EndMill).expect("an end mill in millimetres");
     tool.name = "End Mill (6 mm)".into();
@@ -47,7 +47,7 @@ pub(in crate::ui) fn tab_demo(app: &mut App, tab_length: f64) {
     app.preview(vec![0]);
     app.message = None;
     app.finish_preview();
-    app.doc.toolpaths[0].visible = false;
+    app.work.doc.toolpaths[0].visible = false;
     app.right_open = false;
     app.cam = model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 35f32.to_radians(), zoom: 12.0, pan: egui::Vec2::ZERO, flat: false };
 }
@@ -73,7 +73,7 @@ pub(in crate::ui) fn invented_picture() -> image::GrayImage {
 /// A circle of radius 1.2 in the job's upper right, selected.
 pub(super) fn circle(app: &mut App) {
     let (c, r) = ([4.3034, 5.9983], 1.2);
-    let id = app.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
+    let id = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
     app.selected = vec![id];
 }
 

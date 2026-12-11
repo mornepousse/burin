@@ -36,14 +36,14 @@ fn kinds() -> Vec<(&'static str, Prim)> {
 }
 
 fn scaled(a: &mut App, sx: f64, sy: f64, anchor: Datum) {
-    let mut f = XformForm::new(Xform::Scale, &a.doc.job);
+    let mut f = XformForm::new(Xform::Scale, &a.work.doc.job);
     (f.sx, f.sy, f.keep_ratio, f.anchor) = (sx, sy, false, anchor);
     a.left = LeftForm::Xform(f);
     a.apply_xform();
 }
 
 fn with_form(a: &mut App, kind: Xform, set: impl Fn(&mut XformForm)) {
-    let mut f = XformForm::new(kind, &a.doc.job);
+    let mut f = XformForm::new(kind, &a.work.doc.job);
     set(&mut f);
     a.left = LeftForm::Xform(f);
     a.apply_xform();
@@ -51,7 +51,7 @@ fn with_form(a: &mut App, kind: Xform, set: impl Fn(&mut XformForm)) {
 
 /// Put in a group with a plain line, something done to the group, and out of it again.
 fn in_a_group(a: &mut App, done: impl Fn(&mut App)) {
-    let line = a.doc.add_vector(vec![Path::open(vec![[0.5, 0.5], [2.0, 1.0]])], Prim::Free);
+    let line = a.work.doc.add_vector(vec![Path::open(vec![[0.5, 0.5], [2.0, 1.0]])], Prim::Free);
     a.selected.push(line);
     a.group_selected();
     done(a);
@@ -105,7 +105,7 @@ fn placings() -> Vec<Placing> {
             a.selected.remove(0);
         }),
         ("copied along a line", |a| {
-            let line = a.doc.add_vector(vec![Path::open(vec![[1.0, 1.0], [8.0, 5.0]])], Prim::Free);
+            let line = a.work.doc.add_vector(vec![Path::open(vec![[1.0, 1.0], [8.0, 5.0]])], Prim::Free);
             a.selected.push(line);
             with_form(a, Xform::CopyAlong, |f| (f.by_number, f.count, f.align) = (true, 2, true));
             a.selected.truncate(1);
@@ -118,38 +118,38 @@ fn placings() -> Vec<Placing> {
         ("turned in a group in a group", |a| in_a_group(a, |a| in_a_group(a, |a| a.turn_selected(40.0)))),
         ("made a piece, and turned", |a| {
             let id = a.selected[0];
-            let line = a.doc.add_vector(vec![Path::open(vec![[0.5, 0.5], [2.0, 1.0]])], Prim::Free);
+            let line = a.work.doc.add_vector(vec![Path::open(vec![[0.5, 0.5], [2.0, 1.0]])], Prim::Free);
             a.selected.push(line);
             a.make_piece();
             a.selected = vec![id];
             a.turn_selected(40.0);
         }),
         ("copied to the other face", |a| {
-            a.doc.job.two_sided = true;
+            a.work.doc.job.two_sided = true;
             a.copy_to_other_face();
-            a.selected = a.doc.vectors.last().map(|v| vec![v.id]).unwrap();
+            a.selected = a.work.doc.vectors.last().map(|v| vec![v.id]).unwrap();
         }),
         ("turned over the other way", |a| {
-            a.doc.job.two_sided = true;
-            a.doc.vectors[0].face = 1;
-            a.doc.active_face = 1;
+            a.work.doc.job.two_sided = true;
+            a.work.doc.vectors[0].face = 1;
+            a.work.doc.active_face = 1;
             a.change_flip_direction();
         }),
         ("in the other unit", |a| {
             a.turn_selected(30.0);
-            let units = if a.doc.job.units == Units::Mm { Units::Inches } else { Units::Mm };
-            a.doc.set_units(units);
+            let units = if a.work.doc.job.units == Units::Mm { Units::Inches } else { Units::Mm };
+            a.work.doc.set_units(units);
         }),
         ("saved and opened again", |a| {
             a.turn_selected(30.0);
             a.map_selected(|p| [p[0] * 1.5, p[1]]);
-            a.doc = Doc::from_text(&a.doc.to_text().unwrap()).unwrap();
+            a.work.doc = Doc::from_text(&a.work.doc.to_text().unwrap()).unwrap();
         }),
         ("undone and done again", |a| {
             a.turn_selected(30.0);
             a.do_undo();
             a.do_redo();
-            a.selected = vec![a.doc.vectors[0].id];
+            a.selected = vec![a.work.doc.vectors[0].id];
         }),
         ("resized among others alike", |a| {
             a.resize_each(Some(1.3), Some(1.3), Some(1.3), Datum::BottomLeft, false);
@@ -169,9 +169,9 @@ fn placings() -> Vec<Placing> {
         }),
         ("to another layer", |a| {
             a.turn_selected(30.0);
-            a.doc.layers.push(crate::project::Layer::named("Other"));
+            a.work.doc.layers.push(crate::project::Layer::named("Other"));
             let id = a.selected[0];
-            a.doc.vectors.iter_mut().find(|v| v.id == id).unwrap().layer = 1;
+            a.work.doc.vectors.iter_mut().find(|v| v.id == id).unwrap().layer = 1;
         }),
     ]
 }
@@ -195,13 +195,13 @@ fn difference(a: &[Path], b: &[Path]) -> f64 {
 
 fn job_with(prim: &Prim) -> App {
     let mut a = new_job();
-    let id = a.doc.add_vector(prim.paths(), prim.clone());
+    let id = a.work.doc.add_vector(prim.paths(), prim.clone());
     a.selected = vec![id];
     a
 }
 
 fn chosen(a: &App) -> &crate::project::Vector {
-    a.doc.vectors.iter().find(|v| a.selected == [v.id]).expect("one shape chosen")
+    a.work.doc.vectors.iter().find(|v| a.selected == [v.id]).expect("one shape chosen")
 }
 
 /// Every kind of shape, whatever was done to it, still opens its own form, and applying that
@@ -287,7 +287,7 @@ fn a_text_resized_by_its_handles_opens_again_on_a_double_click() {
         h.state_mut().handles_on = None;
         h.state_mut().selected.clear();
         h.run();
-        let letter = h.state().doc.vectors[0].paths[0].pts[0];
+        let letter = h.state().work.doc.vectors[0].paths[0].pts[0];
         let p = h.state().to_screen(letter);
         // The test's clock takes big steps.
         h.ctx.options_mut(|o| o.input_options.max_double_click_delay = 3.0);
@@ -313,7 +313,7 @@ fn a_text_resized_by_its_handles_opens_again_on_a_double_click() {
         if turned != 0.0 {
             click(&mut h, "Put it back straight");
             click(&mut h, "Apply");
-            assert!(matches!(h.state().doc.vectors[0].prim, Prim::Text { .. }));
+            assert!(matches!(h.state().work.doc.vectors[0].prim, Prim::Text { .. }));
         }
     }
 }
@@ -323,7 +323,7 @@ fn a_text_resized_by_its_handles_opens_again_on_a_double_click() {
 fn letters_of_a_turned_text_are_spaced_by_clicking() {
     let (mut h, id) = job_with_shape(Prim::Text { at: [2.0, 4.0], height: 1.0, text: "AB".into(), style: Default::default() });
     let gap = |h: &Harness<'static, App>| {
-        let letters = h.state().doc.vectors[0].paths.clone();
+        let letters = h.state().work.doc.vectors[0].paths.clone();
         let (one, two) = (letters[0].pts.clone(), letters.last().unwrap().pts.clone());
         let middle = |pts: &[[f64; 2]]| {
             let (lo, hi) = geom::bbox(&[Path::closed(pts.to_vec())]).unwrap();
@@ -350,7 +350,7 @@ fn a_rule_moves_a_resized_text_whole() {
     scaled(&mut a, 160.0, 100.0, Datum::BottomLeft);
     let id = a.selected[0];
     let circle = Prim::Circle { c: [7.0, 7.0], r: 1.0 };
-    let round = a.doc.add_vector(circle.paths(), circle);
+    let round = a.work.doc.add_vector(circle.paths(), circle);
     let shape = chosen(&a).paths.clone();
     a.add_constraint(Kind::Concentric, vec![Elem::Centre { v: id }, Elem::Centre { v: round }]);
     a.maintain_constraints();
@@ -370,7 +370,7 @@ fn rules_that_move_or_resize_a_shape_leave_it_its_kind() {
     h.run();
     click(&mut h, "Set Value");
     let a = h.state_mut();
-    let (lo, hi) = geom::bbox(&a.doc.vectors[0].paths).unwrap();
+    let (lo, hi) = geom::bbox(&a.work.doc.vectors[0].paths).unwrap();
     assert!((hi[0] - lo[0] - 6.0).abs() < 1e-4);
     a.selected = vec![id];
     let f = form_of(a).expect("its form");
@@ -382,14 +382,14 @@ fn rules_that_move_or_resize_a_shape_leave_it_its_kind() {
 fn a_text_on_a_curve_resized_with_it_stays_on_it() {
     let mut a = job_with(&Prim::Text { at: [1.0, 1.0], height: 0.5, text: "AB".into(), style: Default::default() });
     let id = a.selected[0];
-    let line = a.doc.add_vector(vec![Path::open(vec![[2.0, 6.0], [8.0, 6.0]])], Prim::Free);
+    let line = a.work.doc.add_vector(vec![Path::open(vec![[2.0, 6.0], [8.0, 6.0]])], Prim::Free);
     a.selected.push(line);
     a.start_xform(Xform::TextOnCurve);
     a.apply_xform();
     a.selected = vec![id, line];
     scaled(&mut a, 70.0, 70.0, Datum::BottomLeft);
     a.follow_curves();
-    let v = &a.doc.vectors[0];
+    let v = &a.work.doc.vectors[0];
     let on = v.on_curve.as_ref().expect("still on its curve");
     assert!((on.height - 0.35).abs() < 1e-9, "{}", on.height);
     assert!(geom::same_points(&on.paths(), &v.paths, 1e-6));
@@ -401,7 +401,7 @@ fn a_text_on_a_curve_resized_with_it_stays_on_it() {
 fn a_turned_shape_is_saved_as_lines_for_a_burin_that_does_not_know_better() {
     let mut a = job_with(&Prim::Text { at: [1.0, 1.0], height: 0.5, text: "AB".into(), style: Default::default() });
     a.turn_selected(30.0);
-    let saved: serde_json::Value = serde_json::from_str(&a.doc.to_text().unwrap()).unwrap();
+    let saved: serde_json::Value = serde_json::from_str(&a.work.doc.to_text().unwrap()).unwrap();
     let shape = &saved["vectors"][0];
     assert_eq!(shape["prim"], "Free");
     assert_eq!(shape["placed"]["made"]["Text"]["text"], "AB");
@@ -410,7 +410,7 @@ fn a_turned_shape_is_saved_as_lines_for_a_burin_that_does_not_know_better() {
     broken["vectors"][0]["placed"]["by"]["up"] = serde_json::json!([0.0, 0.0]);
     let doc = Doc::from_text(&broken.to_string()).unwrap();
     assert_eq!(doc.vectors[0].prim, Prim::Free);
-    assert_eq!(doc.vectors[0].paths.len(), a.doc.vectors[0].paths.len());
+    assert_eq!(doc.vectors[0].paths.len(), a.work.doc.vectors[0].paths.len());
 }
 
 /// Sums of variables typed for a turned rectangle, or one in a group, still change it.
@@ -419,7 +419,7 @@ fn sums_of_a_turned_or_grouped_shape_still_follow_their_variable() {
     let set = |a: &mut App, v: f64| a.set_variables(vec![crate::formula::Variable { name: "a".into(), value: v }]).unwrap();
     let mut a = new_job();
     set(&mut a, 2.0);
-    let mut f = crate::project::DrawForm::new(DrawKind::Rect, &a.doc.job);
+    let mut f = crate::project::DrawForm::new(DrawKind::Rect, &a.work.doc.job);
     (f.c, f.w, f.h) = ([5.0, 5.0], 2.0, 1.0);
     f.formulas.insert("w".into(), "{a}".into());
     a.left = LeftForm::Draw(f);
@@ -431,18 +431,18 @@ fn sums_of_a_turned_or_grouped_shape_still_follow_their_variable() {
     };
     a.turn_selected(30.0);
     set(&mut a, 3.0);
-    assert_eq!(sides(&a.doc.vectors[0]), (3.0, 1.0));
+    assert_eq!(sides(&a.work.doc.vectors[0]), (3.0, 1.0));
     let angle = |v: &crate::project::Vector| {
         let p = &v.paths[0].pts;
         (p[1][1] - p[0][1]).atan2(p[1][0] - p[0][0]).to_degrees().round()
     };
-    assert_eq!(angle(&a.doc.vectors[0]), 30.0);
+    assert_eq!(angle(&a.work.doc.vectors[0]), 30.0);
     in_a_group(&mut a, |a| {
         a.translate_selected(1.0, 1.0);
         set(a, 4.0);
-        assert_eq!(sides(&a.doc.vectors[0]), (4.0, 1.0), "in its group");
+        assert_eq!(sides(&a.work.doc.vectors[0]), (4.0, 1.0), "in its group");
     });
     set(&mut a, 2.5);
-    let v = a.doc.vectors.iter().find(|v| v.paths[0].closed).unwrap();
+    let v = a.work.doc.vectors.iter().find(|v| v.paths[0].closed).unwrap();
     assert_eq!((sides(v), angle(v)), ((2.5, 1.0), 30.0), "out of it again");
 }

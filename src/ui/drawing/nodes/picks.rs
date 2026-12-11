@@ -49,7 +49,7 @@ impl App {
         self.picked_nodes
             .iter()
             .copied()
-            .filter(|(id, k)| self.selected.contains(id) && self.doc.vectors.iter().any(|v| v.id == *id && *k < self.nodes_to_pick(v)))
+            .filter(|(id, k)| self.selected.contains(id) && self.work.doc.vectors.iter().any(|v| v.id == *id && *k < self.nodes_to_pick(v)))
             .collect()
     }
 
@@ -71,7 +71,7 @@ impl App {
     /// Moves the picked points by `d`, a curve's handles with them.
     pub(crate) fn move_picked_nodes(&mut self, d: crate::geom::P) {
         let picked = self.live_picked_nodes();
-        for v in self.doc.vectors.iter_mut() {
+        for v in self.work.doc.vectors.iter_mut() {
             let mine: Vec<usize> = picked.iter().filter(|n| n.0 == v.id).map(|n| n.1).collect();
             if mine.is_empty() {
                 continue;

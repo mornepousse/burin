@@ -43,8 +43,8 @@ impl App {
             // The piece a click would take, lit faintly under the pointer.
             let reach = (8.0 / self.view2d.scale) as f64;
             let hover = edge_near(self, w, reach).filter(|h| Some(h) != self.measure.inspected.as_ref());
-            if let Some(piece) =
-                hover.and_then(|h| self.doc.vectors.iter().find(|v| v.id == h.vector).and_then(|v| piece_of(v.paths.get(h.path)?, h.edge)))
+            if let Some(piece) = hover
+                .and_then(|h| self.work.doc.vectors.iter().find(|v| v.id == h.vector).and_then(|v| piece_of(v.paths.get(h.path)?, h.edge)))
             {
                 let pts: Vec<egui::Pos2> = piece.pts.iter().map(|q| self.to_screen(*q)).collect();
                 painter.add(egui::Shape::line(pts, Stroke::new(2.5, crate::ui::theme::ACCENT.gamma_multiply(0.55))));

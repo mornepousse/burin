@@ -1,9 +1,9 @@
-//! The program's state: `App` and its starting values. What it is made of lives in the files
-//! re-exported here, so every path through `crate::ui::app` keeps working.
+//! The program's state: `App`, and the objects it is made of, each in the file named after it. What
+//! else it is made of lives in the files re-exported here, so every path through `crate::ui::app`
+//! keeps working.
 
 use crate::geom::{Path, P};
-use crate::model3d::relief::Grid;
-use crate::project::{Doc, DrawForm, DrawKind, Vector};
+use crate::project::{DrawForm, DrawKind, Vector};
 use std::path::PathBuf;
 
 pub(super) use crate::ui::app_state::*;
@@ -16,12 +16,15 @@ pub(super) use crate::ui::drawing::selection_edit::*;
 #[allow(unused_imports)]
 pub(super) use crate::ui::files::project_io::*;
 
+pub(super) use work::Work;
+
+mod work;
+
+/// The program running. Each part of it is an object of its own below; what `App` does itself is
+/// what needs several of them: a whole frame, menus, keys, opening and closing a project.
 pub(super) struct App {
-    pub doc: Doc,
-    pub undo: crate::project::History,
-    pub redo: crate::project::History,
-    pub path: Option<PathBuf>,
-    pub dirty: bool,
+    /// The project being worked on, what is chosen in it, and what Burin has to say.
+    pub work: Work,
     pub recent: Vec<PathBuf>,
     /// The panel sections folded away, by title.
     pub folded: Vec<String>,
@@ -149,8 +152,6 @@ pub(super) struct App {
     pub draw_memory: Vec<DrawForm>,
 
     // Model and preview
-    pub model: Option<Grid>,
-    pub model_dirty: bool,
     /// The carving preview: the carved block, the animation and how it looks.
     pub carve: CarveState,
     /// Sculpting a component, while its form is open.
@@ -230,11 +231,7 @@ pub(super) struct App {
 impl Default for App {
     fn default() -> Self {
         App {
-            doc: Doc::default(),
-            undo: Default::default(),
-            redo: Default::default(),
-            path: None,
-            dirty: false,
+            work: Work::default(),
             leave: None,
             recent: load_recent(),
             folded: load_folded(),
@@ -307,8 +304,6 @@ impl Default for App {
             measure: Default::default(),
             circle_use_dia: false,
             draw_memory: Vec::new(),
-            model: None,
-            model_dirty: false,
             carve: Default::default(),
             sculpt: None,
             save_preview: None,

@@ -83,14 +83,14 @@ pub(super) fn read(a: &App) -> Vec<(&'static str, String)> {
         ("issues", a.issues.len().to_string()),
         ("envelope", a.envelope.is_some().to_string()),
         ("soon", format!("{:?}", a.busy_apply)),
-        ("model", if a.model_dirty { "old" } else { "made" }.to_string()),
+        ("model", if a.work.model_dirty { "old" } else { "made" }.to_string()),
         ("carved", format!("{} at {} {}", a.carve.sim.is_some(), a.carve.anim.at, a.carve.anim.step)),
         ("from", format!("{:.0?} to {:.0?}", a.to_screen([0.0, 0.0]), a.to_screen([1.0, 1.0]))),
         ("status", format!("{:?}", a.status)),
         ("message", format!("{:?}", a.message)),
-        ("undo", format!("{}/{}", a.undo.len(), a.redo.len())),
-        ("dirty", a.dirty.to_string()),
-        ("project", project_print(&a.doc)),
+        ("undo", format!("{}/{}", a.work.undo.len(), a.work.redo.len())),
+        ("dirty", a.work.dirty.to_string()),
+        ("project", project_print(&a.work.doc)),
     ]
 }
 
@@ -153,7 +153,7 @@ fn shapes(a: &mut App) {
         (vec![Path::open(vec![[5.0, 5.0], [9.0, 5.0]])], Prim::Free),
         (vec![Path::open(vec![[7.0, 4.5], [7.0, 8.0], [9.0, 8.0]])], Prim::Free),
     ] {
-        ids.push(a.doc.add_vector(paths, prim));
+        ids.push(a.work.doc.add_vector(paths, prim));
     }
     a.selected = ids[..2].to_vec();
 }
@@ -165,9 +165,9 @@ fn measured_line(a: &mut App, sum: &str, held: bool) -> u64 {
     a.new_file();
     a.left = LeftForm::None;
     let _ = a.set_variables(vec![crate::formula::Variable { name: "a".into(), value: 4.0 }]);
-    let v = a.doc.add_vector(vec![Path::open(vec![[2.0, 5.0], [6.0, 5.0]])], Prim::Free);
+    let v = a.work.doc.add_vector(vec![Path::open(vec![[2.0, 5.0], [6.0, 5.0]])], Prim::Free);
     a.add_constraint(Kind::Distance, vec![Elem::Seg { v, path: 0, seg: 0 }]);
-    if let Some(c) = a.doc.constraints.last_mut() {
+    if let Some(c) = a.work.doc.constraints.last_mut() {
         c.formula = sum.into();
     }
     if held {
@@ -181,10 +181,10 @@ fn measured_line(a: &mut App, sum: &str, held: bool) -> u64 {
 /// The variables' window, about to ask for a length that can't be: it undoes what it began.
 fn dimension_refused(a: &mut App) {
     measured_line(a, "{a}", true);
-    let as_they_are = a.doc.variables.clone();
-    a.doc.variables[0].value = 7.0;
+    let as_they_are = a.work.doc.variables.clone();
+    a.work.doc.variables[0].value = 7.0;
     a.open_variables();
-    a.doc.variables = as_they_are;
+    a.work.doc.variables = as_they_are;
 }
 
 /// Copy with Variables, about to make copies whose length is that sum: it undoes what it began.

@@ -40,14 +40,14 @@ impl ShapeForm {
 impl App {
     /// Makes a shape with this section across, straight from the shapes selected, and opens its form.
     pub(crate) fn make_shape(&mut self, profile: Profile, curve: Option<Curve>) {
-        let before = self.doc.components.len();
+        let before = self.work.doc.components.len();
         self.open_shape_form(None);
         let LeftForm::Shape(mut f) = self.left.clone() else { return };
         f.profile = profile;
         f.shaping.curve = curve;
         self.left = LeftForm::None;
         self.add_component(f);
-        if self.doc.components.len() > before {
+        if self.work.doc.components.len() > before {
             self.open_shape_form(Some(before));
         }
     }

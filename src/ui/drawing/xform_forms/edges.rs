@@ -25,7 +25,7 @@ impl App {
                 crate::i18n::tr("To delete closed non-overlapping vectors hold down the Shift key when clicking."),
             );
             ui.checkbox(&mut f.rejoin, crate::i18n::tr("Join what's left when closing"));
-            if !self.doc.constraints.is_empty() {
+            if !self.work.doc.constraints.is_empty() {
                 let wording = crate::i18n::tr(
                     "Rules stay on the edges they were on. A dimension on a shortened line \
                     takes its new length, and rules on a removed part are removed.",

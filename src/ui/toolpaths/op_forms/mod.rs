@@ -24,7 +24,7 @@ const ONE_LINE_OF_SHAPES: f32 = 268.0;
 impl App {
     pub(super) fn op_form(&mut self, ui: &mut Ui, mut op: Op, editing: Option<usize>, mut tab: usize, mut error: Option<String>) {
         let full = ui.available_rect_before_wrap();
-        let unit = self.doc.job.unit();
+        let unit = self.work.doc.job.unit();
         self.take_picked_tool(&mut op);
         let mut action = 0;
         let bar_height = if error.is_some() { 76.0 } else { 44.0 };
@@ -66,10 +66,10 @@ impl App {
     fn take_picked_tool(&mut self, op: &mut Op) {
         if let Some((target, mut tool)) = self.tool_list.picked.take() {
             // The tool's own rates for the material being cut, when it has some.
-            if let Some(m) = self.doc.cut_material.as_deref().and_then(crate::cam::rates::Material::from_key) {
+            if let Some(m) = self.work.doc.cut_material.as_deref().and_then(crate::cam::rates::Material::from_key) {
                 crate::cam::rates::use_for(&mut tool, m, self.machine_in_use().map(|x| x.name.as_str()));
             }
-            let tool = tool.in_units(self.doc.job.units == Units::Mm);
+            let tool = tool.in_units(self.work.doc.job.units == Units::Mm);
             if target == 0 {
                 if op.stepover > 0.0 {
                     op.stepover = (tool.dia * tool.stepover).max(1e-4);
@@ -140,7 +140,7 @@ impl App {
                         open = !open;
                     }
                     if icon_button(ui, Icon::Similar, crate::i18n::tr("Select similar shapes"), some, false).clicked() {
-                        let tol = self.doc.job.similar_tolerance();
+                        let tol = self.work.doc.job.similar_tolerance();
                         self.select_similar(tol);
                     }
                 });
@@ -156,7 +156,7 @@ impl App {
     /// The groups of shapes alike on the sheet, each a line to pick.
     fn shape_group_lines(&mut self, ui: &mut Ui, unit: &str) {
         note(ui, crate::i18n::tr("Click a line to pick its shapes; with Shift or Ctrl, to add or take them away."));
-        let groups = self.doc.vectors.similar_groups(self.doc.sight(), self.doc.job.similar_tolerance(), None);
+        let groups = self.work.doc.vectors.similar_groups(self.work.doc.sight(), self.work.doc.job.similar_tolerance(), None);
         if groups.is_empty() {
             note(ui, crate::i18n::tr("Nothing drawn yet."));
         }
@@ -214,7 +214,7 @@ impl App {
             }
             let is_3d = op.kind.uses_model();
             if !is_3d && op.kind != OpKind::Moulding && op.kind != OpKind::Engrave {
-                if self.doc.components.is_empty() {
+                if self.work.doc.components.is_empty() {
                     ui.add_enabled(false, egui::Checkbox::new(&mut op.project, crate::i18n::tr("Follow the 3D model's surface")))
                         .on_disabled_hover_text(crate::i18n::tr("Create a 3D shape first"));
                 } else {
@@ -230,7 +230,7 @@ impl App {
             if matches!(op.kind, OpKind::Profile | OpKind::Pocket) {
                 ui.checkbox(&mut self.show_advanced, crate::i18n::tr("Show every option"));
             }
-            let m = self.doc.machine;
+            let m = self.work.doc.machine;
             ui.add(
                 egui::Label::new(
                     RichText::new(tf!(

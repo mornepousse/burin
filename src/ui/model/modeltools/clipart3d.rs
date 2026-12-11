@@ -13,22 +13,27 @@ impl App {
     /// composite model is empty. The name offered is the job's.
     pub(crate) fn export_3d_clipart(&mut self) {
         self.refresh_model();
-        let empty = self.model.as_ref().is_none_or(|m| m.data.iter().all(|v| *v == 0.0)) && !self.doc.components.iter().any(|c| c.whole);
-        if self.doc.components.is_empty() || empty {
+        let empty =
+            self.work.model.as_ref().is_none_or(|m| m.data.iter().all(|v| *v == 0.0)) && !self.work.doc.components.iter().any(|c| c.whole);
+        if self.work.doc.components.is_empty() || empty {
             self.message = Some(
                 tr("There are no visible components. There must be shapes in the model to be able to export it as 3D clipart.").into(),
             );
             return;
         }
-        let stem =
-            self.path.as_ref().and_then(|p| p.file_stem()).map_or_else(|| tr("model").to_string(), |s| s.to_string_lossy().to_string());
+        let stem = self
+            .work
+            .path
+            .as_ref()
+            .and_then(|p| p.file_stem())
+            .map_or_else(|| tr("model").to_string(), |s| s.to_string_lossy().to_string());
         let name = format!("{stem}.{CLIP3D_EXTENSION}");
         let Some(path) =
             crate::platform::FileDialog::new().add_filter(tr("3D Clipart"), &[CLIP3D_EXTENSION]).set_file_name(&name).save_file()
         else {
             return;
         };
-        match crate::platform::write(&path, clip3d_text(&self.doc.components)) {
+        match crate::platform::write(&path, clip3d_text(&self.work.doc.components)) {
             Ok(()) => self.status = tf!("Exported {}", path.display()),
             Err(e) => self.message = Some(tr("Failed to write clipart data").to_string() + &format!(" ({}: {e})", path.display())),
         }
@@ -41,7 +46,7 @@ impl App {
             return;
         }
         if let Some((lo, hi)) = components_bbox(&cs) {
-            let (j, mid) = (&self.doc.job, [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0]);
+            let (j, mid) = (&self.work.doc.job, [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0]);
             let d = [j.width / 2.0 - mid[0], j.height / 2.0 - mid[1]];
             for c in &mut cs {
                 shift_component(c, d);
@@ -49,9 +54,9 @@ impl App {
         }
         cs.iter_mut().for_each(|c| c.level = None);
         self.checkpoint();
-        self.doc.components.extend(cs);
-        self.selected_comp = Some(self.doc.components.len() - 1);
-        self.model_dirty = true;
+        self.work.doc.components.extend(cs);
+        self.selected_comp = Some(self.work.doc.components.len() - 1);
+        self.work.model_dirty = true;
         self.carve.sim = None;
     }
 

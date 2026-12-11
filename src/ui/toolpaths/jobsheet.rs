@@ -13,7 +13,7 @@ const JOB_SHEET_STYLE: &str = "body{font:15px/1.4 system-ui,sans-serif;color:#1b
 impl App {
     /// The whole page.
     pub(crate) fn job_sheet_html(&self, title: &str) -> String {
-        let job = &self.doc.job;
+        let job = &self.work.doc.job;
         let inches = job.units == Units::Inches;
         let unit = if inches { "\"" } else { " mm" };
         let rapid = self.usual_rapid();
@@ -24,18 +24,18 @@ impl App {
         );
         out.push_str(&format!("<h1>{}</h1>\n<p>{}</p>\n", escaped(tr("Job Sheet")), escaped(title)));
 
-        if !self.doc.notes.trim().is_empty() {
+        if !self.work.doc.notes.trim().is_empty() {
             out.push_str(&format!(
                 "<section><h2>{}</h2><p style=\"white-space:pre-wrap\">{}</p></section>\n",
                 escaped(tr("Notes")),
-                escaped(self.doc.notes.trim())
+                escaped(self.work.doc.notes.trim())
             ));
         }
         self.sheet_layout(&mut out);
 
         self.sheet_material(&mut out, unit);
 
-        let list = &self.doc.toolpaths;
+        let list = &self.work.doc.toolpaths;
         self.sheet_summary(&mut out, rapid);
 
         for t in list {
@@ -51,10 +51,10 @@ impl App {
 
     /// The drawing as a small picture.
     fn sheet_layout(&self, out: &mut String) {
-        let job = &self.doc.job;
+        let job = &self.work.doc.job;
         out.push_str(&format!("<section><h2>{}</h2>\n", escaped(tr("Job layout"))));
         out.push_str(&format!("<svg viewBox=\"0 0 {} {}\" xmlns=\"http://www.w3.org/2000/svg\"><g transform=\"translate(0 {}) scale(1 -1)\" fill=\"none\" stroke=\"#1b1d21\">\n", job.width, job.height, job.height));
-        for v in self.doc.vectors.iter().filter(|v| !v.construction && self.doc.sight().shows(v)) {
+        for v in self.work.doc.vectors.iter().filter(|v| !v.construction && self.work.doc.sight().shows(v)) {
             for p in &v.paths {
                 let points: Vec<String> = p.pts.iter().map(|q| format!("{:.4},{:.4}", q[0], q[1])).collect();
                 let shape = if p.closed { "polygon" } else { "polyline" };
@@ -66,9 +66,9 @@ impl App {
 
     /// How to set the material up: its size, the zero, the heights and the machine.
     fn sheet_material(&self, out: &mut String, unit: &str) {
-        let job = &self.doc.job;
+        let job = &self.work.doc.job;
         let length = |v: f64| length_said(v, unit);
-        let machine = self.doc.machine_on_job();
+        let machine = self.work.doc.machine_on_job();
         out.push_str(&format!("<section><h2>{}</h2><table>\n", escaped(tr("Material setup"))));
         row(out, tr("Material block"), &format!("X {}  Y {}  Z {}", length(job.width), length(job.height), length(job.thickness)));
         row(out, tr("Z zero"), tr(if job.z_on_bed { "Bottom of the material" } else { "Top of the material" }));
@@ -90,7 +90,7 @@ impl App {
 
     /// The toolpaths in a table, with each one's tool and time, and the total.
     fn sheet_summary(&self, out: &mut String, rapid: f64) {
-        let list = &self.doc.toolpaths;
+        let list = &self.work.doc.toolpaths;
         let seconds = |t: &Toolpath| self.toolpath_seconds(t, rapid);
         let total: f64 = list.iter().filter(|t| calculated(t)).map(seconds).sum();
         out.push_str(&format!(
@@ -138,7 +138,7 @@ impl App {
         row(out, tr("Pass depth"), &length(tool.pass_depth));
         row(out, tr("Stepover"), &length(op.stepover));
         if let Some(on) = allowance_on(op) {
-            let unit = self.doc.job.unit();
+            let unit = self.work.doc.job.unit();
             let says = crate::ui::allowance_says(op.allowance, on, unit);
             let value =
                 if op.allowance.abs() > crate::geom::NIL { format!("{} ({})", allowance_short(op.allowance, unit), says) } else { says };
@@ -152,12 +152,16 @@ impl App {
 
     /// Asks where to put the page. With Ctrl held on the menu, it opens straight away.
     pub(crate) fn save_job_sheet_dialog(&mut self, ctx: &egui::Context, open_after: bool) {
-        let stem =
-            self.path.as_ref().and_then(|p| p.file_stem()).map_or_else(|| tr("Job sheet").to_string(), |s| s.to_string_lossy().to_string());
+        let stem = self
+            .work
+            .path
+            .as_ref()
+            .and_then(|p| p.file_stem())
+            .map_or_else(|| tr("Job sheet").to_string(), |s| s.to_string_lossy().to_string());
         let mut dialog = crate::platform::FileDialog::new()
             .add_filter(tr("Job sheet"), &["html"])
             .set_file_name(format!("{}.html", crate::ui::pieces::file_stem_of(&stem)));
-        if let Some(folder) = self.path.as_ref().and_then(|p| p.parent()) {
+        if let Some(folder) = self.work.path.as_ref().and_then(|p| p.parent()) {
             dialog = dialog.set_directory(folder);
         }
         let Some(path) = dialog.save_file() else { return };

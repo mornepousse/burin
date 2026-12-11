@@ -6,13 +6,13 @@ use crate::ui::app::*;
 impl App {
     /// The machined parts as a SolidCraft script, in millimetres.
     pub(in crate::ui) fn solidcraft_script(&self) -> Option<serde_json::Value> {
-        let scale = if self.doc.job.units == crate::project::Units::Mm { 1.0 } else { 25.4 };
+        let scale = if self.work.doc.job.units == crate::project::Units::Mm { 1.0 } else { 25.4 };
         let parts: Vec<crate::ui::solidcraft::Part> = self
             .named_parts("parts")
             .into_iter()
             .map(|(_, name, outline, removals)| crate::ui::solidcraft::Part { name, outline, removals })
             .collect();
-        (!parts.is_empty()).then(|| crate::ui::solidcraft::script(&parts, self.doc.job.thickness, scale))
+        (!parts.is_empty()).then(|| crate::ui::solidcraft::script(&parts, self.work.doc.job.thickness, scale))
     }
 
     /// Asks where, then writes the parts there as a SolidCraft design and opens it in SolidCraft.
@@ -27,7 +27,7 @@ impl App {
             self.message = Some(tr("No part to export: a part is a shape cut right through by a profile.").into());
             return;
         };
-        let stem = self.path.as_ref().and_then(|p| p.file_stem()).map_or("parts".to_string(), |s| s.to_string_lossy().to_string());
+        let stem = self.work.path.as_ref().and_then(|p| p.file_stem()).map_or("parts".to_string(), |s| s.to_string_lossy().to_string());
         if crate::ui::solidcraft::command_line().is_none() {
             let Some(path) = crate::platform::FileDialog::new()
                 .add_filter(tr("SolidCraft script"), &["json"])

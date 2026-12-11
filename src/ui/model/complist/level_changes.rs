@@ -13,7 +13,7 @@ impl App {
     /// The level in use and the others, in the view's bar.
     pub(crate) fn level_menu(&mut self, ui: &mut Ui) {
         let name = |l: &ModelLevel| l.name.clone();
-        let now = self.doc.levels.iter().find(|l| l.id == self.doc.active_level).map(name).unwrap_or_default();
+        let now = self.work.doc.levels.iter().find(|l| l.id == self.work.doc.active_level).map(name).unwrap_or_default();
         let mut add = false;
         let mut shown = None;
         egui::ComboBox::from_id_salt("model-level")
@@ -22,13 +22,13 @@ impl App {
             .width(78.0)
             .show_ui(ui, |ui| {
                 ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
-                for (k, l) in self.doc.levels.iter().enumerate() {
+                for (k, l) in self.work.doc.levels.iter().enumerate() {
                     ui.horizontal(|ui| {
                         let eye = if l.visible { Icon::Eye } else { Icon::EyeOff };
                         if icon_button(ui, eye, &tf!("Show or hide {}", l.name), true, false).clicked() {
                             shown = Some((k, !l.visible));
                         }
-                        ui.selectable_value(&mut self.doc.active_level, l.id, l.name.as_str());
+                        ui.selectable_value(&mut self.work.doc.active_level, l.id, l.name.as_str());
                     });
                 }
                 add = pictured_row(ui, Icon::Layer, tr("Add a level"), String::new(), true);
@@ -46,20 +46,20 @@ impl App {
     /// A new level over the others, where what's made next goes.
     pub(crate) fn add_level(&mut self) {
         self.checkpoint();
-        if self.doc.levels.is_empty() {
-            self.doc.levels.push(ModelLevel::new(0, tf!("Level {}", 1)));
-            for c in &mut self.doc.components {
+        if self.work.doc.levels.is_empty() {
+            self.work.doc.levels.push(ModelLevel::new(0, tf!("Level {}", 1)));
+            for c in &mut self.work.doc.components {
                 c.level = Some(0);
             }
         }
-        let id = self.doc.levels.iter().map(|l| l.id + 1).max().unwrap_or(0);
-        let mut n = self.doc.levels.len() + 1;
-        while self.doc.levels.iter().any(|l| l.name == tf!("Level {}", n)) {
+        let id = self.work.doc.levels.iter().map(|l| l.id + 1).max().unwrap_or(0);
+        let mut n = self.work.doc.levels.len() + 1;
+        while self.work.doc.levels.iter().any(|l| l.name == tf!("Level {}", n)) {
             n += 1;
         }
-        self.doc.levels.push(ModelLevel::new(id, tf!("Level {}", n)));
-        self.doc.active_level = id;
-        self.dirty = true;
+        self.work.doc.levels.push(ModelLevel::new(id, tf!("Level {}", n)));
+        self.work.doc.active_level = id;
+        self.work.dirty = true;
     }
 
     /// The closed shapes selected, to clip a level by.
@@ -75,13 +75,13 @@ impl App {
         }
         let clip = self.chosen_clip();
         self.checkpoint();
-        self.doc.put_on_levels();
-        let id = self.doc.levels[k].id;
+        self.work.doc.put_on_levels();
+        let id = self.work.doc.levels[k].id;
         match wish {
-            LevelWish::Combine(how) => self.doc.levels[k].combine = how,
+            LevelWish::Combine(how) => self.work.doc.levels[k].combine = how,
             LevelWish::Clip => {
                 if clip.is_some() {
-                    self.doc.levels[k].clip = clip;
+                    self.work.doc.levels[k].clip = clip;
                     self.status = tr("The level is clipped to the inside of the shapes.").into();
                 }
             }
@@ -90,19 +90,19 @@ impl App {
                     return;
                 }
             }
-            LevelWish::Unclip => self.doc.levels[k].clip = None,
-            LevelWish::Up => self.doc.levels.swap(k, k - 1),
-            LevelWish::Down => self.doc.levels.swap(k, k + 1),
+            LevelWish::Unclip => self.work.doc.levels[k].clip = None,
+            LevelWish::Up => self.work.doc.levels.swap(k, k - 1),
+            LevelWish::Down => self.work.doc.levels.swap(k, k + 1),
             LevelWish::Remove => self.remove_level_keeping_components(k, id),
             LevelWish::Delete => {
-                self.doc.levels.remove(k);
-                self.doc.components.retain(|c| c.level != Some(id));
+                self.work.doc.levels.remove(k);
+                self.work.doc.components.retain(|c| c.level != Some(id));
                 self.selected_comp = None;
             }
             LevelWish::Rename(_) | LevelWish::Show(_) => {}
         }
-        if !self.doc.levels.iter().any(|l| l.id == self.doc.active_level) {
-            self.doc.active_level = self.doc.levels.first().map_or(0, |l| l.id);
+        if !self.work.doc.levels.iter().any(|l| l.id == self.work.doc.active_level) {
+            self.work.doc.active_level = self.work.doc.levels.first().map_or(0, |l| l.id);
         }
         self.model_changed();
     }
@@ -111,12 +111,12 @@ impl App {
     fn rename_or_show_level(&mut self, k: usize, wish: &LevelWish) -> bool {
         match wish {
             LevelWish::Rename(name) => {
-                self.doc.levels[k].name = name.clone();
-                self.dirty = true;
+                self.work.doc.levels[k].name = name.clone();
+                self.work.dirty = true;
                 true
             }
             LevelWish::Show(on) => {
-                self.doc.levels[k].visible = *on;
+                self.work.doc.levels[k].visible = *on;
                 self.model_changed();
                 true
             }
@@ -126,8 +126,9 @@ impl App {
 
     /// Clips level `k` to its shapes as they are now. False when it wasn't clipped at all.
     fn clip_level_again(&mut self, k: usize) -> bool {
-        let Some(old) = self.doc.levels[k].clip.clone() else { return false };
+        let Some(old) = self.work.doc.levels[k].clip.clone() else { return false };
         let paths: Vec<_> = self
+            .work
             .doc
             .vectors
             .iter()
@@ -138,16 +139,16 @@ impl App {
         if paths.is_empty() {
             self.status = tr("The shapes it was clipped to are gone: select others, and clip it to those.").into();
         } else {
-            self.doc.levels[k].clip = Some(Clip { paths, ..old });
+            self.work.doc.levels[k].clip = Some(Clip { paths, ..old });
         }
         true
     }
 
     /// Takes level `k`, whose number is `id`, out of the list; its components go to the level before it.
     fn remove_level_keeping_components(&mut self, k: usize, id: u64) {
-        self.doc.levels.remove(k);
-        let to = self.doc.levels.get(k.saturating_sub(1)).map(|l| l.id);
-        for c in self.doc.components.iter_mut().filter(|c| c.level == Some(id)) {
+        self.work.doc.levels.remove(k);
+        let to = self.work.doc.levels.get(k.saturating_sub(1)).map(|l| l.id);
+        for c in self.work.doc.components.iter_mut().filter(|c| c.level == Some(id)) {
             c.level = to;
         }
     }

@@ -20,13 +20,13 @@ pub(in crate::ui) struct MissingFonts {
 impl App {
     /// Opens the window when the project just opened has texts in fonts this computer doesn't have.
     pub(in crate::ui) fn notice_missing_fonts(&mut self) {
-        self.missing_fonts = (!missing_in(&self.doc).is_empty()).then(MissingFonts::default);
+        self.missing_fonts = (!missing_in(&self.work.doc).is_empty()).then(MissingFonts::default);
     }
 
     /// Whether text `id` still has the letters of a font this computer doesn't have, which drawing it
     /// again would lose: the window that offers another font then opens.
     pub(super) fn ask_for_its_font(&mut self, id: u64) -> bool {
-        let keeps = self.doc.vectors.iter().find(|v| v.id == id).is_some_and(keeps_a_missing_font);
+        let keeps = self.work.doc.vectors.iter().find(|v| v.id == id).is_some_and(keeps_a_missing_font);
         if keeps {
             self.missing_fonts.get_or_insert_default();
         }
@@ -35,7 +35,7 @@ impl App {
 
     pub(in crate::ui) fn missing_fonts_window(&mut self, ctx: &egui::Context) {
         let Some(mut form) = self.missing_fonts.take() else { return };
-        let missing = missing_in(&self.doc);
+        let missing = missing_in(&self.work.doc);
         let (mut open, mut close) = (!missing.is_empty(), false);
         let mut swap = None;
         dialog::tool_window(ctx, tr("Missing fonts"), "missing-fonts", &mut open).default_width(400.0).show(ctx, |ui| {
@@ -60,7 +60,7 @@ impl App {
         if let Some((from, to)) = swap {
             self.replace_font(&from, &to);
         }
-        if open && !close && !missing_in(&self.doc).is_empty() {
+        if open && !close && !missing_in(&self.work.doc).is_empty() {
             self.missing_fonts = Some(form);
         }
     }
@@ -68,7 +68,7 @@ impl App {
     /// Draws every text written in font `from` again in font `to`, where and how it stands.
     pub(in crate::ui) fn replace_font(&mut self, from: &str, to: &str) {
         self.checkpoint();
-        for v in &mut self.doc.vectors {
+        for v in &mut self.work.doc.vectors {
             let mut uses = false;
             v.each(&mut |m| uses |= m.font() == Some(from));
             if !uses {

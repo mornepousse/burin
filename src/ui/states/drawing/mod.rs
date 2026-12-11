@@ -47,7 +47,7 @@ pub(super) fn measure(app: &mut App) {
 pub(super) fn inspect(app: &mut App) {
     let (w, h) = measure_tool(app);
     app.measure.mode = drawing::measure::MeasureMode::Shape;
-    let path = app.doc.vectors[0].paths[0].clone();
+    let path = app.work.doc.vectors[0].paths[0].clone();
     // The edge in the middle of the top right rounded corner.
     let target = [
         w / 2.0 + w * 0.3 - w * 0.08 + w * 0.08 * std::f64::consts::FRAC_1_SQRT_2,
@@ -63,15 +63,17 @@ pub(super) fn inspect(app: &mut App) {
             ))
         })
         .unwrap_or(0);
-    app.measure.inspected = Some(drawing::measure::Inspected { vector: app.doc.vectors[0].id, path: 0, edge });
+    app.measure.inspected = Some(drawing::measure::Inspected { vector: app.work.doc.vectors[0].id, path: 0, edge });
 }
 
 /// A rounded rectangle on a new job, the measure tool in hand. Returns the job's width and height.
 fn measure_tool(app: &mut App) -> (f64, f64) {
     app.new_file();
     app.left = LeftForm::None;
-    let (w, h) = (app.doc.job.width, app.doc.job.height);
-    app.doc.add_vector(vec![geom::Path::closed(geom::rect([w / 2.0, h / 2.0], w * 0.6, h * 0.5, w * 0.08))], crate::project::Prim::Free);
+    let (w, h) = (app.work.doc.job.width, app.work.doc.job.height);
+    app.work
+        .doc
+        .add_vector(vec![geom::Path::closed(geom::rect([w / 2.0, h / 2.0], w * 0.6, h * 0.5, w * 0.08))], crate::project::Prim::Free);
     app.tool = app::Tool2::Measure;
     (w, h)
 }
@@ -79,7 +81,7 @@ fn measure_tool(app: &mut App) -> (f64, f64) {
 pub(super) fn circle(app: &mut App) {
     app.new_file();
     samples::circle(app);
-    let mut f = DrawForm::new(DrawKind::Circle, &app.doc.job);
+    let mut f = DrawForm::new(DrawKind::Circle, &app.work.doc.job);
     f.c = [4.3034, 5.9983];
     f.r = 1.2;
     app.left = LeftForm::Draw(f);
@@ -90,10 +92,10 @@ pub(super) fn circle(app: &mut App) {
 pub(super) fn picturehandles(app: &mut App) {
     app.new_file();
     app.place_bitmap("photo".into(), "photo".into(), demo_picture());
-    app.doc.bitmaps[0].width = 5.0;
-    app.doc.bitmaps[0].at = [2.5, 3.0];
-    app.doc.bitmaps[0].angle = 20.0;
-    app.doc.bitmaps[0].fade = 0.2;
+    app.work.doc.bitmaps[0].width = 5.0;
+    app.work.doc.bitmaps[0].at = [2.5, 3.0];
+    app.work.doc.bitmaps[0].angle = 20.0;
+    app.work.doc.bitmaps[0].fade = 0.2;
     app.pictures.chosen = Some(0);
     app.left = LeftForm::None;
 }
@@ -101,7 +103,7 @@ pub(super) fn picturehandles(app: &mut App) {
 pub(super) fn turnedbox(app: &mut App) {
     app.new_file();
     app.left = LeftForm::None;
-    let id = app.doc.add_vector(vec![geom::Path::closed(geom::rect([5.0, 5.0], 5.0, 2.5, 0.0))], Prim::Free);
+    let id = app.work.doc.add_vector(vec![geom::Path::closed(geom::rect([5.0, 5.0], 5.0, 2.5, 0.0))], Prim::Free);
     app.selected = vec![id];
     app.turn_selected(25.0);
     app.handles_on = Some(vec![id]);
@@ -122,11 +124,11 @@ pub(super) fn railpairs(app: &mut App) {
     app.left = LeftForm::None;
     // Two frames swept at once: two pairs of closed rails, one moulding.
     let rect = |c: [f64; 2], w: f64, h: f64| geom::Path::closed(geom::rect(c, w, h, 0.0));
-    let o1 = app.doc.add_vector(vec![rect([3.0, 5.0], 4.0, 6.0)], Prim::Free);
-    let i1 = app.doc.add_vector(vec![rect([3.0, 5.0], 2.6, 4.6)], Prim::Free);
-    let o2 = app.doc.add_vector(vec![rect([7.5, 5.0], 4.0, 4.0)], Prim::Free);
-    let i2 = app.doc.add_vector(vec![rect([7.5, 5.0], 2.6, 2.6)], Prim::Free);
-    let moulding = app.doc.add_vector(
+    let o1 = app.work.doc.add_vector(vec![rect([3.0, 5.0], 4.0, 6.0)], Prim::Free);
+    let i1 = app.work.doc.add_vector(vec![rect([3.0, 5.0], 2.6, 4.6)], Prim::Free);
+    let o2 = app.work.doc.add_vector(vec![rect([7.5, 5.0], 4.0, 4.0)], Prim::Free);
+    let i2 = app.work.doc.add_vector(vec![rect([7.5, 5.0], 2.6, 2.6)], Prim::Free);
+    let moulding = app.work.doc.add_vector(
         vec![geom::Path::open(vec![[1.0, 9.6], [1.2, 9.75], [1.5, 9.8], [1.7, 9.95], [2.0, 9.98], [2.4, 9.9], [2.6, 9.6]])],
         Prim::Free,
     );
@@ -147,9 +149,9 @@ pub(super) fn railsweep(app: &mut App) {
     app.new_file();
     app.left = LeftForm::None;
     // A frame: two closed rails, a moulding's cross section, the middle filled.
-    let outer = app.doc.add_vector(vec![geom::Path::closed(geom::rect([5.0, 5.0], 8.0, 6.0, 0.0))], Prim::Free);
-    let inner = app.doc.add_vector(vec![geom::Path::closed(geom::rect([5.0, 5.0], 6.0, 4.0, 0.0))], Prim::Free);
-    let moulding = app.doc.add_vector(
+    let outer = app.work.doc.add_vector(vec![geom::Path::closed(geom::rect([5.0, 5.0], 8.0, 6.0, 0.0))], Prim::Free);
+    let inner = app.work.doc.add_vector(vec![geom::Path::closed(geom::rect([5.0, 5.0], 6.0, 4.0, 0.0))], Prim::Free);
+    let moulding = app.work.doc.add_vector(
         vec![geom::Path::open(vec![[1.0, 8.6], [1.2, 8.75], [1.5, 8.8], [1.7, 9.05], [2.0, 9.1], [2.4, 8.95], [2.6, 8.6]])],
         Prim::Free,
     );
@@ -178,11 +180,11 @@ pub(super) fn trim_after(app: &mut App) {
 fn plate_and_line_to_trim(app: &mut App) {
     app.new_file();
     app.left = LeftForm::None;
-    let plate = app.doc.add_vector(
+    let plate = app.work.doc.add_vector(
         vec![geom::Path::closed(geom::rect([5.0, 5.0], 6.0, 4.0, 0.0))],
         Prim::Rect { c: [5.0, 5.0], w: 6.0, h: 4.0, corner: 0.0 },
     );
-    app.doc.add_vector(vec![geom::Path::open(vec![[5.0, 1.5], [5.0, 8.5]])], Prim::Free);
+    app.work.doc.add_vector(vec![geom::Path::open(vec![[5.0, 1.5], [5.0, 8.5]])], Prim::Free);
     app.add_constraint(Kind::Fixed, vec![Elem::Node { v: plate, path: 0, node: 0 }]);
     app.make_dimension(&[Elem::Seg { v: plate, path: 0, seg: 0 }], DimMode::Smart);
     app.make_dimension(&[Elem::Seg { v: plate, path: 0, seg: 1 }], DimMode::Smart);
@@ -199,7 +201,7 @@ pub(super) fn tee_before(app: &mut App) {
 
 pub(super) fn tee_after(app: &mut App) {
     let post = joined_tee(app);
-    let i = app.doc.constraints.iter().position(|c| c.kind == Kind::Distance && c.items.iter().any(|e| e.vector() == post)).unwrap();
+    let i = app.work.doc.constraints.iter().position(|c| c.kind == Kind::Distance && c.items.iter().any(|e| e.vector() == post)).unwrap();
     app.set_dimension(i, 3.5);
     app.selected.clear();
     app.start_constraint_form();
@@ -210,7 +212,7 @@ fn joined_tee(app: &mut App) -> u64 {
     app.new_file();
     app.left = LeftForm::None;
     let mut rect_at = |c: [f64; 2], w: f64, h: f64| {
-        app.doc.add_vector(vec![geom::Path::closed(geom::rect(c, w, h, 0.0))], Prim::Rect { c, w, h, corner: 0.0 })
+        app.work.doc.add_vector(vec![geom::Path::closed(geom::rect(c, w, h, 0.0))], Prim::Rect { c, w, h, corner: 0.0 })
     };
     let base = rect_at([5.0, 3.0], 6.0, 2.0);
     let post = rect_at([5.0, 5.5], 2.0, 5.0);
@@ -231,9 +233,9 @@ pub(super) fn sweep(app: &mut App) {
     app.new_file();
     app.left = LeftForm::None;
     for y in [3.0, 4.5, 6.0, 7.5] {
-        app.doc.add_vector(vec![geom::Path::open(vec![[1.0, y], [9.0, y]])], Prim::Free);
+        app.work.doc.add_vector(vec![geom::Path::open(vec![[1.0, y], [9.0, y]])], Prim::Free);
     }
-    app.doc.add_vector(vec![geom::Path::open(vec![[5.0, 1.0], [5.0, 9.0]])], Prim::Free);
+    app.work.doc.add_vector(vec![geom::Path::open(vec![[5.0, 1.0], [5.0, 9.0]])], Prim::Free);
     app.selected.clear();
     app.start_xform(app::Xform::Trim);
     for y in [3.0, 4.5, 6.0] {
@@ -245,7 +247,7 @@ pub(super) fn editcircle(app: &mut App) {
     app.new_file();
     app.confirm_job();
     let circle = Prim::Circle { c: [4.0, 6.0], r: 1.5 };
-    let id = app.doc.add_vector(circle.paths(), circle);
+    let id = app.work.doc.add_vector(circle.paths(), circle);
     app.selected = vec![id];
     app.start_draw(DrawKind::Circle);
 }
@@ -254,7 +256,7 @@ pub(super) fn editpolygon(app: &mut App) {
     app.new_file();
     app.confirm_job();
     let hexagon = Prim::Polygon { c: [6.0, 4.0], r: 2.0, sides: 6 };
-    let id = app.doc.add_vector(hexagon.paths(), hexagon);
+    let id = app.work.doc.add_vector(hexagon.paths(), hexagon);
     app.selected = vec![id];
     app.edit_selected_shape();
 }
@@ -263,7 +265,7 @@ pub(super) fn edit_turned_text(app: &mut App) {
     app.new_file();
     app.confirm_job();
     let text = Prim::Text { at: [2.0, 3.0], height: 1.5, text: "Burin".into(), style: Default::default() };
-    let id = app.doc.add_vector(text.paths(), text);
+    let id = app.work.doc.add_vector(text.paths(), text);
     app.selected = vec![id];
     app.map_selected(|p| [p[0] * 1.3, p[1]]);
     app.turn_selected(30.0);
@@ -353,14 +355,14 @@ fn holed_plate(app: &mut App) -> HoledPlate {
     let mut holes = Vec::new();
     for (i, c) in [[2.0, 2.0], [8.0, 2.0], [2.0, 8.0], [8.0, 8.0]].into_iter().enumerate() {
         let r = if i < 4 { 0.08 } else { 0.2 };
-        holes.push(app.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r }));
+        holes.push(app.work.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r }));
     }
-    let plate = app.doc.add_vector(
+    let plate = app.work.doc.add_vector(
         vec![geom::Path::closed(geom::rect([5.0, 5.0], 8.0, 8.0, 0.0))],
         Prim::Rect { c: [5.0, 5.0], w: 8.0, h: 8.0, corner: 0.0 },
     );
     let (c, r) = ([5.0, 5.0], 1.5);
-    let big = app.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
+    let big = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
     HoledPlate { holes, plate, big }
 }
 
@@ -381,7 +383,7 @@ pub(super) fn array(app: &mut App) {
 
 pub(super) fn lines(app: &mut App) {
     circle_and_list(app);
-    app.left = LeftForm::Draw(DrawForm::new(DrawKind::Polyline, &app.doc.job));
+    app.left = LeftForm::Draw(DrawForm::new(DrawKind::Polyline, &app.work.doc.job));
 }
 
 pub(super) fn validate(app: &mut App) {
@@ -408,7 +410,7 @@ pub(super) fn handles(app: &mut App) {
     app.new_file();
     app.left = LeftForm::None;
     app.screen = app::Screen::Work;
-    let id = app.doc.add_vector(
+    let id = app.work.doc.add_vector(
         vec![geom::Path::closed(geom::rect([4.0, 5.0], 4.0, 3.0, 0.2))],
         Prim::Rect { c: [4.0, 5.0], w: 4.0, h: 3.0, corner: 0.2 },
     );
@@ -420,7 +422,7 @@ pub(super) fn rotate(app: &mut App) {
     app.load_sample();
     app.view3d = false;
     app.right = RightMode::List;
-    let id = app.doc.vectors[0].id;
+    let id = app.work.doc.vectors[0].id;
     app.selected = vec![id];
     app.handles_on = Some(vec![id]);
 }
@@ -454,8 +456,8 @@ pub(super) fn anchors(app: &mut App) {
 fn stepped_plate(app: &mut App) -> u64 {
     app.new_file();
     app.left = LeftForm::None;
-    app.doc.job.units = crate::project::Units::Mm;
-    (app.doc.job.width, app.doc.job.height, app.doc.job.thickness) = (140.0, 90.0, 10.0);
+    app.work.doc.job.units = crate::project::Units::Mm;
+    (app.work.doc.job.width, app.work.doc.job.height, app.work.doc.job.thickness) = (140.0, 90.0, 10.0);
     let round = |c: [f64; 2], r: f64, start: f64, sweep: f64, sides: usize| {
         (0..=sides).map(move |k| {
             let a = (start + sweep * k as f64 / sides as f64).to_radians();
@@ -466,7 +468,7 @@ fn stepped_plate(app: &mut App) -> u64 {
     pts.extend(round([105.0, 60.0], 15.0, 0.0, 90.0, 6));
     pts.extend(round([70.0, 75.0], 14.0, 0.0, -180.0, 10));
     pts.extend(round([35.0, 60.0], 15.0, 90.0, 90.0, 6));
-    let id = app.doc.add_vector(vec![geom::Path::closed(pts)], Prim::Free);
+    let id = app.work.doc.add_vector(vec![geom::Path::closed(pts)], Prim::Free);
     app.selected = vec![id];
     id
 }
@@ -495,7 +497,7 @@ pub(super) fn smoothed(app: &mut App) {
 pub(super) fn shapeform(app: &mut App) {
     app.new_file();
     app.left = LeftForm::None;
-    let disc = app.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 5.0], 2.0))], Prim::Free);
+    let disc = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 5.0], 2.0))], Prim::Free);
     app.selected = vec![disc];
     app.open_shape_form(None);
     if let LeftForm::Shape(mut f) = app.left.clone() {
@@ -509,22 +511,22 @@ pub(super) fn shape_handles(app: &mut App) {
     app.new_file();
     app.left = LeftForm::None;
     app.screen = app::Screen::Work;
-    let oval = app.doc.add_vector(vec![geom::Path::closed(geom::ellipse([5.0, 5.0], 3.6, 2.6))], Prim::Free);
+    let oval = app.work.doc.add_vector(vec![geom::Path::closed(geom::ellipse([5.0, 5.0], 3.6, 2.6))], Prim::Free);
     app.selected = vec![oval];
     app.make_shape(model3d::relief::Profile::Round, Some(model3d::shaping::Curve::Smooth));
     let fade = Some(model3d::shaping::Fade { dir: 20.0, left: 0.35 });
-    app.doc.components[0].height = 0.4;
-    app.doc.components[0].shaping =
+    app.work.doc.components[0].height = 0.4;
+    app.work.doc.components[0].shaping =
         model3d::shaping::Shaping { curve: Some(model3d::shaping::Curve::Smooth), fade, ..Default::default() }.boxed();
-    app.model_dirty = true;
+    app.work.model_dirty = true;
     app.cam = model::view3d::Camera { zoom: 1.0, ..model::view3d::Camera::look(-30.0, 60.0) };
 }
 
 pub(super) fn sketchcard(app: &mut App) {
     app.new_file();
     app.left = LeftForm::None;
-    let (w, h) = (app.doc.job.width, app.doc.job.height);
-    let id = app.doc.add_vector(vec![geom::Path::closed(geom::rect([w * 0.4, h * 0.5], w / 4.0, h / 4.0, 0.0))], Prim::Free);
+    let (w, h) = (app.work.doc.job.width, app.work.doc.job.height);
+    let id = app.work.doc.add_vector(vec![geom::Path::closed(geom::rect([w * 0.4, h * 0.5], w / 4.0, h / 4.0, 0.0))], Prim::Free);
     app.selected = vec![id];
     app.handles_on = Some(vec![id]);
     app.set_rotation_centre(Some([w * 0.4 + w / 8.0, h * 0.5 + h / 8.0]));
@@ -535,12 +537,12 @@ pub(super) fn sketchcard(app: &mut App) {
 pub(super) fn guideprops(app: &mut App) {
     app.new_file();
     app.left = LeftForm::None;
-    let (w, h) = (app.doc.job.width, app.doc.job.height);
-    app.doc.add_vector(vec![geom::Path::closed(geom::rect([w * 0.5, h * 0.5], w / 3.0, h / 3.0, 0.0))], Prim::Free);
-    app.doc.guides.push(crate::project::Guide::straight(false, h / 3.0));
+    let (w, h) = (app.work.doc.job.width, app.work.doc.job.height);
+    app.work.doc.add_vector(vec![geom::Path::closed(geom::rect([w * 0.5, h * 0.5], w / 3.0, h / 3.0, 0.0))], Prim::Free);
+    app.work.doc.guides.push(crate::project::Guide::straight(false, h / 3.0));
     let mut g = crate::project::Guide::straight(true, w / 3.0);
     g.pivot = h / 3.0;
     g.set_angle(60.0);
-    app.doc.guides.push(g);
+    app.work.doc.guides.push(g);
     app.guide_form = Some(1);
 }

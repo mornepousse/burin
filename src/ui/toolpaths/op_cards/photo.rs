@@ -16,7 +16,11 @@ impl App {
             ui,
             true,
             Icon::ReliefPicture,
-            if self.doc.bitmaps.is_empty() { crate::i18n::tr("Place a picture...") } else { crate::i18n::tr("Place another picture...") },
+            if self.work.doc.bitmaps.is_empty() {
+                crate::i18n::tr("Place a picture...")
+            } else {
+                crate::i18n::tr("Place another picture...")
+            },
         );
         if place.clicked() {
             if let Some(path) = crate::platform::FileDialog::new()
@@ -26,7 +30,7 @@ impl App {
                 match self.import_bitmap(&path) {
                     Ok(()) => {
                         let kept = op.photo.clone();
-                        op.photo = self.photo_source(self.doc.bitmaps.len() - 1).map(|mut p| {
+                        op.photo = self.photo_source(self.work.doc.bitmaps.len() - 1).map(|mut p| {
                             if let Some(k) = kept {
                                 p.keep_look_of(&k);
                             }
@@ -37,14 +41,14 @@ impl App {
                 }
             }
         }
-        if self.doc.bitmaps.is_empty() {
+        if self.work.doc.bitmaps.is_empty() {
             return;
         }
-        let chosen = op.photo.as_ref().and_then(|p| self.doc.bitmaps.iter().position(|b| b.file == p.file));
-        let shown = chosen.map_or_else(|| crate::i18n::tr("Choose...").to_string(), |i| self.doc.bitmaps[i].name.clone());
+        let chosen = op.photo.as_ref().and_then(|p| self.work.doc.bitmaps.iter().position(|b| b.file == p.file));
+        let shown = chosen.map_or_else(|| crate::i18n::tr("Choose...").to_string(), |i| self.work.doc.bitmaps[i].name.clone());
         let mut pick = None;
         egui::ComboBox::from_id_salt("photo-picture").selected_text(shown).width(ui.available_width() - 8.0).show_ui(ui, |ui| {
-            for (i, b) in self.doc.bitmaps.iter().enumerate() {
+            for (i, b) in self.work.doc.bitmaps.iter().enumerate() {
                 if ui.selectable_label(chosen == Some(i), &b.name).clicked() {
                     pick = Some(i);
                 }
@@ -82,7 +86,7 @@ impl App {
     /// A picture or the 3D model, when there is a model to choose.
     fn photo_source_choice(&mut self, ui: &mut Ui, op: &mut Op) {
         let from_model = op.photo.as_ref().is_some_and(|p| p.from_model);
-        if from_model || !self.doc.components.is_empty() {
+        if from_model || !self.work.doc.components.is_empty() {
             if let Some(k) = crate::ui::pictured_pills(
                 ui,
                 &[

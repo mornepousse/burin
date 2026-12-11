@@ -159,13 +159,15 @@ impl App {
             ui.label(crate::i18n::tr("Nest on"));
             let before = f.nest.sheet;
             let says = |app: &App, s: OnSheet| match s {
-                OnSheet::Number(k) if k < app.doc.sheets().count() && k != app.doc.active_sheet as usize => app.doc.sheets().name(k),
+                OnSheet::Number(k) if k < app.work.doc.sheets().count() && k != app.work.doc.active_sheet as usize => {
+                    app.work.doc.sheets().name(k)
+                }
                 OnSheet::New => crate::i18n::tr("A new sheet").to_string(),
                 _ => crate::i18n::tr("This sheet").to_string(),
             };
             egui::ComboBox::from_id_salt("nest-sheet").selected_text(says(self, f.nest.sheet)).width(130.0).show_ui(ui, |ui| {
                 ui.selectable_value(&mut f.nest.sheet, OnSheet::Shown, says(self, OnSheet::Shown));
-                for k in (0..self.doc.sheets().count()).filter(|k| *k != self.doc.active_sheet as usize) {
+                for k in (0..self.work.doc.sheets().count()).filter(|k| *k != self.work.doc.active_sheet as usize) {
                     ui.selectable_value(&mut f.nest.sheet, OnSheet::Number(k), says(self, OnSheet::Number(k)));
                 }
                 ui.selectable_value(&mut f.nest.sheet, OnSheet::New, says(self, OnSheet::New));
@@ -236,7 +238,7 @@ impl App {
         // The box shows each chosen shape's count, 1 when it
         // has none; the box shows it when they all agree and stays empty when they don't.
         let first = self.selected.first().copied();
-        let counts: Vec<u16> = self.selected.iter().map(|id| self.doc.nest_copies.get(id).copied().unwrap_or(1)).collect();
+        let counts: Vec<u16> = self.selected.iter().map(|id| self.work.doc.nest_copies.get(id).copied().unwrap_or(1)).collect();
         let agreed = counts.windows(2).all(|w| w[0] == w[1]);
         let shown = counts.first().copied().unwrap_or(1);
         let mut text = if agreed { shown.to_string() } else { String::new() };
@@ -251,12 +253,12 @@ impl App {
         if let (Some(copies), Some(_)) = (wanted, first) {
             for id in self.selected.clone() {
                 if copies > 1 {
-                    self.doc.nest_copies.insert(id, copies);
+                    self.work.doc.nest_copies.insert(id, copies);
                 } else {
-                    self.doc.nest_copies.remove(&id);
+                    self.work.doc.nest_copies.remove(&id);
                 }
             }
-            self.dirty = true;
+            self.work.dirty = true;
         }
     }
 
@@ -264,7 +266,7 @@ impl App {
     fn nest_fill_tick(&mut self, ui: &mut Ui) {
         let first = self.selected.first().copied();
         // Ticked when every chosen shape fills the room left.
-        let mut fills = first.is_some() && self.selected.iter().all(|id| self.doc.nest_fill.contains(id));
+        let mut fills = first.is_some() && self.selected.iter().all(|id| self.work.doc.nest_fill.contains(id));
         let tick = ui
             .add_enabled(first.is_some(), egui::Checkbox::new(&mut fills, crate::i18n::tr("Fill the room left with the selected parts")))
             .on_hover_text(crate::i18n::tr(
@@ -273,18 +275,18 @@ impl App {
         if tick.changed() {
             for id in &self.selected {
                 if fills {
-                    self.doc.nest_fill.insert(*id);
+                    self.work.doc.nest_fill.insert(*id);
                 } else {
-                    self.doc.nest_fill.remove(id);
+                    self.work.doc.nest_fill.remove(id);
                 }
             }
-            self.dirty = true;
+            self.work.dirty = true;
         }
     }
 
     /// How the parts are packed: what goes along, part in part, by true shape, in an outline.
     fn nest_packing_ticks(&mut self, ui: &mut Ui, f: &mut XformForm) {
-        if self.doc.job.two_sided || !self.doc.components.is_empty() {
+        if self.work.doc.job.two_sided || !self.work.doc.components.is_empty() {
             ui.checkbox(&mut f.nest.along, crate::i18n::tr("3D shapes and the other face go along"))
                 .on_hover_text(crate::i18n::tr("The 3D shapes over a part, and what is drawn on its other face, move with it."));
         }

@@ -29,15 +29,15 @@ impl App {
         self.checkpoint();
         // Under its English name in the projects made in English.
         let name = crate::i18n::tr("Dimensions");
-        let layer = match self.doc.layers.iter().position(|l| l.name == name || l.name == "Dimensions") {
+        let layer = match self.work.doc.layers.iter().position(|l| l.name == name || l.name == "Dimensions") {
             Some(i) => i,
             None => {
-                self.doc.layers.push(Layer::named(name));
-                self.doc.layers.len() - 1
+                self.work.doc.layers.push(Layer::named(name));
+                self.work.doc.layers.len() - 1
             }
         };
-        let id = self.doc.new_id();
-        self.doc.vectors.push(Vector {
+        let id = self.work.doc.new_id();
+        self.work.doc.vectors.push(Vector {
             id,
             paths,
             layer,
@@ -48,8 +48,8 @@ impl App {
             on_curve: None,
             turn: 0.0,
             piece: None,
-            face: self.doc.active_face,
-            sheet: self.doc.active_sheet,
+            face: self.work.doc.active_face,
+            sheet: self.work.doc.active_sheet,
         });
         self.selected = vec![id];
     }
