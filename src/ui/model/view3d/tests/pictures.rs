@@ -58,7 +58,7 @@ fn a_good_picture_comes_first_unless_the_light_one_is_all_there_is() {
     let handed = |a: &App| {
         let mut stages = Vec::new();
         let mut surfaces = 0;
-        a.order(&proj, TEST_VIEW, a.image_key(TEST_VIEW, 1.0, true)).run(&AtomicBool::new(false), &mut |done| {
+        a.model3d.order(&a.work, &a.layout, &proj, a.image_key(TEST_VIEW, 1.0, true)).run(&AtomicBool::new(false), &mut |done| {
             stages.push(done.key.fine);
             surfaces += usize::from(done.baked.cuts.is_some());
             assert_eq!(

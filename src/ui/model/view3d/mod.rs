@@ -2,6 +2,7 @@
 
 use crate::ui::app::App;
 use egui::{Rect, Sense};
+use painting::{paint_backdrop, paint_stock_marks};
 
 mod baked;
 mod camera;
@@ -49,17 +50,20 @@ impl App {
         self.model3d.cam.flat = self.layout.shown.flat;
         let response = ui.allocate_rect(rect, Sense::click_and_drag());
         let painter = ui.painter_at(rect);
-        self.paint_backdrop(&painter, rect);
+        paint_backdrop(&self.layout, &painter, rect);
         self.view_input(ui, &response, rect);
 
         let job = self.work.doc.job.clone();
         let proj = Projection::new(self.model3d.cam, rect, job.width, job.height);
-        self.remove_loose_piece(&response, &proj);
-        self.update_picture(ui, &response, &proj, rect);
-        self.paint_picture(&painter, rect);
-        self.paint_stock_marks(&painter, &proj, &job);
+        self.model3d.remove_loose_piece(&mut self.work.notices, &response, &proj);
+        // Quick while the view moves or the tool cuts, then one sharp picture.
+        let moving = response.dragged() || ui.input(|i| i.smooth_scroll_delta != egui::Vec2::ZERO) || self.model3d.carve.anim.playing;
+        let key = self.image_key(rect, ui.ctx().pixels_per_point(), !moving);
+        self.model3d.update_picture(&self.work, &self.layout, ui.ctx(), &proj, moving, key);
+        self.model3d.paint_picture(&painter, rect);
+        paint_stock_marks(&self.layout, self.drawing.view2d.grid, &painter, &proj, &job);
         self.paint_toolpaths_3d(&painter, &proj, rect);
-        self.paint_tool_3d(&painter, &proj, &job);
+        self.model3d.paint_tool_3d(&self.work, &self.layout, &painter, &proj, &job);
 
         self.paint_drawing_in_3d(ui, &painter, rect, proj);
         let busy = self.model3d.sculpt.is_some() || self.model3d.replace_below.is_some();
@@ -68,6 +72,6 @@ impl App {
         }
         self.model3d.paint_shape_handles(&self.work, &self.layout, &painter, &proj);
         self.model3d.paint_plane(&self.work, &painter, &proj);
-        self.view_controls(ui, rect);
+        self.model3d.view_controls(&mut self.layout, ui, rect);
     }
 }

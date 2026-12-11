@@ -267,4 +267,8 @@ impl App {
     pub(in crate::ui) fn sculpt_window(&mut self, ctx: &egui::Context) {
         self.model3d.sculpt_window(&mut self.work, ctx);
     }
+
+    pub(in crate::ui) fn shown_menu(&mut self, ui: &mut Ui) {
+        self.layout.shown_menu(ui, &mut self.drawing.view2d.grid, &mut self.drawing.rules.shown);
+    }
 }

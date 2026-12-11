@@ -2,7 +2,7 @@
 //! shows which way the job is turned and turns it.
 
 use crate::i18n::tr;
-use crate::ui::app::App;
+use crate::ui::app::{Model3d, WindowLayout};
 use crate::ui::icons::{self, Icon};
 use crate::ui::model::view3d::Camera;
 use crate::ui::theme;
@@ -81,13 +81,13 @@ fn inside(outline: &[Pos2], p: Pos2) -> bool {
     turns.iter().all(|t| *t >= 0.0) || turns.iter().all(|t| *t <= 0.0)
 }
 
-impl App {
+impl Model3d {
     /// The view's buttons and its cube, at the top right of the 3D view.
-    pub(super) fn view_controls(&mut self, ui: &mut Ui, rect: Rect) {
-        let kept = self.layout.view_prefs();
+    pub(super) fn view_controls(&mut self, layout: &mut WindowLayout, ui: &mut Ui, rect: Rect) {
+        let kept = layout.view_prefs();
         let choices = [
-            (Icon::Pencil, tr("Show the drawing in the 3D view, and draw there"), self.layout.shown.drawing3d),
-            (Icon::ViewFlat, tr("Without perspective"), self.layout.shown.flat),
+            (Icon::Pencil, tr("Show the drawing in the 3D view, and draw there"), layout.shown.drawing3d),
+            (Icon::ViewFlat, tr("Without perspective"), layout.shown.flat),
         ];
         for (i, (icon, tip, on)) in choices.into_iter().enumerate() {
             let r = Rect::from_min_size(rect.right_top() + vec2(-193.0 + i as f32 * 27.0, 6.0), vec2(24.0, 24.0));
@@ -98,19 +98,19 @@ impl App {
             icons::paint(ui.painter(), r.shrink(1.0), icon, true);
             crate::ui::label_widget(&resp, tip);
             if resp.clicked() {
-                let choice = if i == 0 { &mut self.layout.shown.drawing3d } else { &mut self.layout.shown.flat };
+                let choice = if i == 0 { &mut layout.shown.drawing3d } else { &mut layout.shown.flat };
                 *choice = !on;
             }
         }
-        if self.layout.view_prefs() != kept {
-            crate::ui::model::viewprefs::save(self.layout.view_prefs());
+        if layout.view_prefs() != kept {
+            crate::ui::model::viewprefs::save(layout.view_prefs());
         }
         let buttons = [
             (Icon::ViewFit, tr("Fit view"), None),
             (Icon::ViewIso, tr("Angled view"), Some(Camera::iso())),
             (Icon::ViewZ, tr("View from above"), Some(Camera::look(0.0, 0.0))),
-            (Icon::ViewX, tr("View along X"), Some(self.looking(-90.0, 90.0))),
-            (Icon::ViewY, tr("View along Y"), Some(self.looking(0.0, 90.0))),
+            (Icon::ViewX, tr("View along X"), Some(looking(layout, -90.0, 90.0))),
+            (Icon::ViewY, tr("View along Y"), Some(looking(layout, 0.0, 90.0))),
         ];
         for (i, (icon, tip, cam)) in buttons.into_iter().enumerate() {
             let r = Rect::from_min_size(rect.right_top() + vec2(-133.0 + i as f32 * 25.0, 6.0), vec2(24.0, 24.0));
@@ -120,66 +120,27 @@ impl App {
             crate::ui::label_widget(&resp, tip);
             if resp.clicked() {
                 match cam {
-                    Some(c) => self.model3d.cam = c,
+                    Some(c) => self.cam = c,
                     None => {
-                        self.model3d.cam.zoom = 1.0;
-                        self.model3d.cam.pan = egui::Vec2::ZERO;
+                        self.cam.zoom = 1.0;
+                        self.cam.pan = egui::Vec2::ZERO;
                     }
                 }
             }
         }
         if rect.height() > 220.0 {
-            self.view_cube(ui, pos2(rect.right() - 54.0, rect.top() + 84.0));
+            self.view_cube(layout, ui, pos2(rect.right() - 54.0, rect.top() + 84.0));
         }
     }
 
-    /// What the views show or leave out, all in one list.
-    pub(crate) fn shown_menu(&mut self, ui: &mut Ui) {
-        let kept = self.layout.view_prefs();
-        let shown = &mut self.layout.shown;
-        let row = |ui: &mut Ui, icon: Icon, label: &str, on: &mut bool| {
-            ui.horizontal(|ui| {
-                let (r, _) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::hover());
-                icons::paint(ui.painter(), r, icon, *on);
-                ui.checkbox(on, label);
-            });
-        };
-        crate::ui::bold(ui, tr("Everywhere"));
-        row(ui, Icon::ShowVectors, tr("Shapes"), &mut shown.vectors);
-        row(ui, Icon::ShowPaths, tr("Toolpaths"), &mut shown.toolpaths);
-        row(ui, Icon::Grid, tr("Grid"), &mut self.drawing.view2d.grid);
-        row(ui, Icon::ReliefPicture, tr("Pictures"), &mut shown.pictures);
-        row(ui, Icon::Move, tr("Guides"), &mut shown.guides);
-        row(ui, Icon::Dimension, tr("Dimensions and rules"), &mut self.drawing.rules.shown);
-        row(ui, Icon::SnapObjects, tr("Outlines of the 3D shapes"), &mut shown.model2d);
-        ui.separator();
-        crate::ui::bold(ui, tr("3D View"));
-        row(ui, Icon::Pencil, tr("The drawing"), &mut shown.drawing3d);
-        row(ui, Icon::ViewFit, tr("Edges of the material"), &mut shown.block);
-        row(ui, Icon::ViewIso, tr("Zero of the job"), &mut shown.origin);
-        row(ui, Icon::ZeroPlane, tr("Modeling plane"), &mut shown.modeling_plane);
-        row(ui, Icon::Tools, tr("Tool"), &mut shown.tool);
-        row(ui, Icon::Dome, tr("Shadows"), &mut shown.shadows);
-        row(ui, Icon::ViewFlat, tr("Without perspective"), &mut shown.flat);
-        row(ui, Icon::Pan, tr("What the mouse does"), &mut shown.live_help);
-        if self.layout.view_prefs() != kept {
-            crate::ui::model::viewprefs::save(self.layout.view_prefs());
-        }
-    }
-
-    /// The view straight at a side. With perspective, a little from above: the top would not show.
-    fn looking(&self, yaw: f32, tilt: f32) -> Camera {
-        Camera::look(yaw, if self.layout.shown.flat { tilt } else { tilt.min(85.0) })
-    }
-
-    fn view_cube(&mut self, ui: &mut Ui, centre: Pos2) {
+    fn view_cube(&mut self, layout: &WindowLayout, ui: &mut Ui, centre: Pos2) {
         let area = Rect::from_center_size(centre, vec2(84.0, 84.0));
         let resp = ui.interact(area, ui.scope_id().with("view-cube"), Sense::click_and_drag());
         crate::ui::label_widget(&resp, tr("View cube"));
         if resp.dragged() {
-            self.turn_view(resp.drag_delta() * 1.6);
+            self.turn_view(layout, resp.drag_delta() * 1.6);
         }
-        let seen = Seen { cam: self.model3d.cam, centre };
+        let seen = Seen { cam: self.cam, centre };
         let under = resp.hover_pos().filter(|_| !resp.dragged()).and_then(|p| seen.under(p));
         let painter = ui.painter();
         for (k, (n, name, ..)) in CUBE_SIDES.iter().enumerate() {
@@ -204,12 +165,10 @@ impl App {
         if resp.clicked() {
             match resp.interact_pointer_pos().and_then(|p| seen.under(p)) {
                 Some(Spot::Side(k)) => {
-                    self.model3d.cam =
-                        Camera { zoom: self.model3d.cam.zoom, pan: self.model3d.cam.pan, ..self.looking(CUBE_SIDES[k].2, CUBE_SIDES[k].3) }
+                    self.cam = Camera { zoom: self.cam.zoom, pan: self.cam.pan, ..looking(layout, CUBE_SIDES[k].2, CUBE_SIDES[k].3) }
                 }
                 Some(Spot::Corner(k)) => {
-                    self.model3d.cam =
-                        Camera { zoom: self.model3d.cam.zoom, pan: self.model3d.cam.pan, ..Camera::look(TOP_CORNERS[k].1, 54.7356) }
+                    self.cam = Camera { zoom: self.cam.zoom, pan: self.cam.pan, ..Camera::look(TOP_CORNERS[k].1, 54.7356) }
                 }
                 None => {}
             }
@@ -220,11 +179,52 @@ impl App {
     }
 
     /// Turns the 3D view as the pointer is dragged across it.
-    pub(super) fn turn_view(&mut self, by: egui::Vec2) {
-        let most = if self.layout.shown.flat { 90f32 } else { 88f32 };
-        self.model3d.cam.yaw -= by.x * 0.008;
-        self.model3d.cam.tilt = (self.model3d.cam.tilt - by.y * 0.008).clamp(0.0, most.to_radians());
+    pub(super) fn turn_view(&mut self, layout: &WindowLayout, by: egui::Vec2) {
+        let most = if layout.shown.flat { 90f32 } else { 88f32 };
+        self.cam.yaw -= by.x * 0.008;
+        self.cam.tilt = (self.cam.tilt - by.y * 0.008).clamp(0.0, most.to_radians());
     }
+}
+
+impl WindowLayout {
+    /// What the views show or leave out, all in one list; `grid` and `rules` say whether the drawing's do.
+    pub(crate) fn shown_menu(&mut self, ui: &mut Ui, grid: &mut bool, rules: &mut bool) {
+        let kept = self.view_prefs();
+        let shown = &mut self.shown;
+        let row = |ui: &mut Ui, icon: Icon, label: &str, on: &mut bool| {
+            ui.horizontal(|ui| {
+                let (r, _) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::hover());
+                icons::paint(ui.painter(), r, icon, *on);
+                ui.checkbox(on, label);
+            });
+        };
+        crate::ui::bold(ui, tr("Everywhere"));
+        row(ui, Icon::ShowVectors, tr("Shapes"), &mut shown.vectors);
+        row(ui, Icon::ShowPaths, tr("Toolpaths"), &mut shown.toolpaths);
+        row(ui, Icon::Grid, tr("Grid"), grid);
+        row(ui, Icon::ReliefPicture, tr("Pictures"), &mut shown.pictures);
+        row(ui, Icon::Move, tr("Guides"), &mut shown.guides);
+        row(ui, Icon::Dimension, tr("Dimensions and rules"), rules);
+        row(ui, Icon::SnapObjects, tr("Outlines of the 3D shapes"), &mut shown.model2d);
+        ui.separator();
+        crate::ui::bold(ui, tr("3D View"));
+        row(ui, Icon::Pencil, tr("The drawing"), &mut shown.drawing3d);
+        row(ui, Icon::ViewFit, tr("Edges of the material"), &mut shown.block);
+        row(ui, Icon::ViewIso, tr("Zero of the job"), &mut shown.origin);
+        row(ui, Icon::ZeroPlane, tr("Modeling plane"), &mut shown.modeling_plane);
+        row(ui, Icon::Tools, tr("Tool"), &mut shown.tool);
+        row(ui, Icon::Dome, tr("Shadows"), &mut shown.shadows);
+        row(ui, Icon::ViewFlat, tr("Without perspective"), &mut shown.flat);
+        row(ui, Icon::Pan, tr("What the mouse does"), &mut shown.live_help);
+        if self.view_prefs() != kept {
+            crate::ui::model::viewprefs::save(self.view_prefs());
+        }
+    }
+}
+
+/// The view straight at a side. With perspective, a little from above: the top would not show.
+fn looking(layout: &WindowLayout, yaw: f32, tilt: f32) -> Camera {
+    Camera::look(yaw, if layout.shown.flat { tilt } else { tilt.min(85.0) })
 }
 
 #[cfg(test)]
