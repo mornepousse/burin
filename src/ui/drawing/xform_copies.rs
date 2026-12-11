@@ -1,9 +1,9 @@
 //! The transform forms that make copies (block, circular, along a path) and the nesting form.
 
 use crate::cam::toolpath;
+use crate::project::nesting::OnSheet;
 use crate::project::Datum;
 use crate::ui::app::*;
-use crate::ui::drawing::types::OnSheet;
 use crate::ui::icons::Icon;
 use crate::ui::panels::{anchor_grid_with, copies_grid_preview, copies_round_preview, note};
 use crate::ui::theme;

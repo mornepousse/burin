@@ -434,7 +434,7 @@ fn nesting_goes_on_the_sheet_chosen_and_keeps_clear_of_what_is_there() {
         assert_eq!(h.state().selected.len(), 3);
         // On a new sheet.
         let f = crate::ui::app::XformForm {
-            nest: crate::ui::drawing::types::Where { sheet: OnSheet::New, ..Default::default() },
+            nest: crate::project::nesting::Where { sheet: OnSheet::New, ..Default::default() },
             ..nest_form_like(&h)
         };
         h.state_mut().left = LeftForm::Xform(f);

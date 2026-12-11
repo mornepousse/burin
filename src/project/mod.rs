@@ -15,6 +15,7 @@ mod layer;
 mod list;
 mod machine_profile;
 mod model;
+pub mod nesting;
 mod next_id;
 pub mod pictures;
 mod prim;

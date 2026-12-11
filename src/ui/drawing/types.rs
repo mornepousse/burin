@@ -1,17 +1,6 @@
 //! The words the drawing's files share: small types that several of them, or other folders, use.
 
 pub(crate) use super::drag::Drag;
-pub(crate) use super::nest_where::Where;
-
-/// The sheet nesting lays the parts out on.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub enum OnSheet {
-    /// The one showing.
-    #[default]
-    Shown,
-    Number(usize),
-    New,
-}
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum DimKind {

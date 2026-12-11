@@ -11,7 +11,7 @@ impl App {
         self.doc.vectors.in_order(&self.selected)
     }
 
-    /// What these shapes move as (`Doc::blocks`), each alone when adjusting within a piece.
+    /// What these shapes move as (`Shapes::blocks`), each alone when adjusting within a piece.
     pub(in crate::ui::drawing) fn blocks(&self, items: &[Vector], within: Option<u64>) -> Vec<Block> {
         self.doc.vectors.blocks(items, within, self.adjust_piece)
     }

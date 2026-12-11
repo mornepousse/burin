@@ -1,6 +1,14 @@
 //! Where nesting lays the parts out.
 
-use super::types::OnSheet;
+/// The sheet nesting lays the parts out on.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum OnSheet {
+    /// The one showing.
+    #[default]
+    Shown,
+    Number(usize),
+    New,
+}
 
 /// Where nesting lays the parts out.
 #[derive(Clone, Copy, Debug, PartialEq)]

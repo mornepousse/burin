@@ -93,7 +93,7 @@ pub(in crate::ui) struct XformForm {
     /// Text on a curve: where along it, as a share of its length, when it was slid there.
     pub curve_share: Option<f64>,
     /// Which sheet nesting fills, and what it does with what's there.
-    pub nest: crate::ui::drawing::types::Where,
+    pub nest: crate::project::nesting::Where,
     /// Set Size and Rotate: treat each selected shape on its own.
     pub each: bool,
     pub constraint: Option<crate::project::constraints::Kind>,
