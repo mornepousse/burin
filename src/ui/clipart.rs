@@ -141,6 +141,21 @@ impl ToolInHand {
         self.tool = Tool2::Select;
         layout.view3d = false;
     }
+
+    /// The shapes Burin comes with, three to a row.
+    fn sample_clipart(&mut self, work: &mut Work, layout: &mut WindowLayout, ui: &mut Ui) {
+        for row in CLIPART.chunks(3) {
+            ui.horizontal(|ui| {
+                for name in row {
+                    let shape = clipart_shape(name);
+                    if clip_tile(ui, crate::i18n::tr(name), &shape) {
+                        let size = work.doc.job.width.min(work.doc.job.height) * 0.3;
+                        self.insert_paths_centred(work, layout, shape, Some(size));
+                    }
+                }
+            });
+        }
+    }
 }
 
 impl App {
@@ -161,26 +176,11 @@ impl App {
         ui.separator();
         self.shape_windows.clipart.reload_clip_folder();
         if self.shape_windows.clipart.folder == 0 {
-            self.sample_clipart(ui);
+            self.drawing.in_hand.sample_clipart(&mut self.work, &mut self.layout, ui);
         } else if self.shape_windows.clipart.files.is_empty() && self.shape_windows.clipart.models.is_empty() {
             note(ui, crate::i18n::tr("No DXF or 3D clipart files in this folder."));
         } else {
             self.folder_clipart(ui);
-        }
-    }
-
-    /// The shapes Burin comes with, three to a row.
-    fn sample_clipart(&mut self, ui: &mut Ui) {
-        for row in CLIPART.chunks(3) {
-            ui.horizontal(|ui| {
-                for name in row {
-                    let shape = clipart_shape(name);
-                    if clip_tile(ui, crate::i18n::tr(name), &shape) {
-                        let size = self.work.doc.job.width.min(self.work.doc.job.height) * 0.3;
-                        self.drawing.in_hand.insert_paths_centred(&mut self.work, &mut self.layout, shape, Some(size));
-                    }
-                }
-            });
         }
     }
 

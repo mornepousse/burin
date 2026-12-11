@@ -15,7 +15,7 @@ pub(crate) struct View2dState {
     pub snap_shapes: bool,
     /// Alt is held: nothing catches for now.
     pub snap_held_off: bool,
-    pub snap_hit: std::cell::Cell<Option<SnapHit>>,
+    pub(in crate::ui::drawing) snap_hit: std::cell::Cell<Option<SnapHit>>,
     pub snap: bool,
     /// The grid's spacing in job units, as a project file can set it; 0 follows the zoom.
     pub grid_spacing: f64,

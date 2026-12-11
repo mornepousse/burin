@@ -4,7 +4,8 @@ use super::pointer::PointerNow;
 use super::View2dState;
 use crate::geom::{self, P};
 use crate::project::{DrawKind, Job};
-use crate::ui::app::{App, LeftForm, ToolInHand, Work};
+use crate::ui::app::{DrawingBoard, LeftForm, ToolInHand, Work};
+use crate::ui::drawing::codes::CodesState;
 use crate::ui::drawing::types::Drag;
 use egui::Pos2;
 
@@ -135,46 +136,48 @@ impl ToolInHand {
     }
 }
 
-impl App {
-    pub(super) fn handle_draw(&mut self, response: &egui::Response, pointer: Option<Pos2>, press: Option<Pos2>, shift: bool) {
+impl DrawingBoard {
+    /// The pointer while a shape's form is open: a click or a drag draws it, Shift + click loads one into the form.
+    pub(super) fn handle_draw(&mut self, work: &mut Work, codes: &mut CodesState, now: &PointerNow, shift: bool) {
+        let (response, pointer) = (now.response, now.pointer);
         // Shift + click loads an existing shape into the form.
         if shift && response.clicked() {
-            if let Some(id) = pointer.and_then(|p| self.drawing.view2d.camera.pick(&self.work, p)) {
-                let shape = self.work.doc.vectors.iter().find(|v| v.id == id).cloned();
-                if let (Some(shape), LeftForm::Draw(f)) = (shape, &mut self.drawing.in_hand.form) {
+            if let Some(id) = pointer.and_then(|p| self.view2d.camera.pick(work, p)) {
+                let shape = work.doc.vectors.iter().find(|v| v.id == id).cloned();
+                if let (Some(shape), LeftForm::Draw(f)) = (shape, &mut self.in_hand.form) {
                     if f.load_shape(&shape) {
                         f.formulas.clear();
-                        self.work.doc.shape_formulas.into_form(f);
-                        self.work.selection.shapes = vec![id];
+                        work.doc.shape_formulas.into_form(f);
+                        work.selection.shapes = vec![id];
                     } else {
-                        self.work.notices.status = crate::i18n::tr("That shape is a different kind, so this form can't edit it.").into();
+                        work.notices.status = crate::i18n::tr("That shape is a different kind, so this form can't edit it.").into();
                     }
                 }
             }
             return;
         }
         if response.clicked() {
-            if self.drawing.in_hand.place_drawn_shape(&self.work, &self.drawing.view2d, pointer) {
-                self.drawing.apply_draw(&mut self.work, &mut self.shape_windows.codes);
+            if self.in_hand.place_drawn_shape(work, &self.view2d, pointer) {
+                self.apply_draw(work, codes);
             }
             return;
         }
-        if let Some(p) = press {
-            let start = self.drawing.view2d.snapped(&self.work, self.drawing.view2d.camera.to_world(p));
-            self.drawing.view2d.drag = Drag::Draw { start };
-            if let LeftForm::Draw(f) = &mut self.drawing.in_hand.form {
+        if let Some(p) = now.press {
+            let start = self.view2d.snapped(work, self.view2d.camera.to_world(p));
+            self.view2d.drag = Drag::Draw { start };
+            if let LeftForm::Draw(f) = &mut self.in_hand.form {
                 (f.editing, f.by) = (None, geom::Linear::NONE);
                 // Drawn by hand: its size and place come from the drag, not from sums.
                 f.formulas.clear();
             }
         }
-        if let (Drag::Draw { start }, Some(p)) = (&self.drawing.view2d.drag, pointer) {
+        if let (Drag::Draw { start }, Some(p)) = (&self.view2d.drag, pointer) {
             let start = *start;
-            let now = self.drawing.view2d.snapped(&self.work, self.drawing.view2d.camera.to_world(p));
-            self.drawing.in_hand.size_form_by_drag(&self.work.doc.job, &self.drawing.view2d, start, now);
+            let to = self.view2d.snapped(work, self.view2d.camera.to_world(p));
+            self.in_hand.size_form_by_drag(&work.doc.job, &self.view2d, start, to);
             if response.drag_stopped() {
-                self.drawing.view2d.drag = Drag::None;
-                let valid = match &self.drawing.in_hand.form {
+                self.view2d.drag = Drag::None;
+                let valid = match &self.in_hand.form {
                     LeftForm::Draw(f) => match f.kind {
                         DrawKind::Rect => f.w > 0.0 && f.h > 0.0,
                         DrawKind::Ellipse => f.rx > 0.0 && f.ry > 0.0,
@@ -185,7 +188,7 @@ impl App {
                     _ => false,
                 };
                 if valid {
-                    self.drawing.apply_draw(&mut self.work, &mut self.shape_windows.codes);
+                    self.apply_draw(work, codes);
                 }
             }
         }

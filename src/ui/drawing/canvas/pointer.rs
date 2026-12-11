@@ -96,7 +96,7 @@ impl App {
             return;
         }
         if matches!(&self.drawing.in_hand.form, LeftForm::Draw(_)) {
-            self.handle_draw(response, pointer, press, modifiers.shift);
+            self.drawing.handle_draw(&mut self.work, &mut self.shape_windows.codes, &now, modifiers.shift);
             return;
         }
         if self.click_other_sheet(&now) {

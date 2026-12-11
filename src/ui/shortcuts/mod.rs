@@ -89,7 +89,7 @@ impl App {
         self.layout.tab_keys(&mut self.drawing, &mut self.machining, &k);
         self.layout.panel_keys(&mut self.drawing, &mut self.machining, &k);
         if self.layout.drawing_here() {
-            self.tool_switch_keys(&k);
+            self.drawing.in_hand.tool_switch_keys(&mut self.work, self.layout.view3d, &k);
             self.form_keys(&k);
             self.draw_shape_keys(&k);
         }

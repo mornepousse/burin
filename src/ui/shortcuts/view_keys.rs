@@ -49,6 +49,23 @@ impl WindowLayout {
     }
 }
 
+impl ToolInHand {
+    /// Switching to the zoom box, node or measure tool.
+    pub(super) fn tool_switch_keys(&mut self, work: &mut Work, view3d: bool, k: &KeyPress) {
+        if k.fired(Action::ZoomBox) && !view3d {
+            self.tool = if self.tool == Tool2::ZoomBox { Tool2::Select } else { Tool2::ZoomBox };
+        }
+        if k.fired(Action::NodesOrSelect) && !self.form_to_nodes(work) {
+            self.tool = if self.tool == Tool2::Nodes { Tool2::Select } else { Tool2::Nodes };
+            self.form = LeftForm::None;
+        }
+        if k.fired(Action::Measure) {
+            self.tool = Tool2::Measure;
+            self.form = LeftForm::None;
+        }
+    }
+}
+
 impl App {
     /// Space opens the last drawing form again; with a line being drawn it finishes the line
     /// instead, which is handled by the line tool.
@@ -83,21 +100,6 @@ impl App {
         }
         if k.fired(Action::ZoomFit) || k.fired(Action::ZoomFitAgain) {
             self.layout.zoom_to_job(&mut self.drawing, &mut self.model3d);
-        }
-    }
-
-    /// Switching to the zoom box, node or measure tool.
-    pub(super) fn tool_switch_keys(&mut self, k: &KeyPress) {
-        if k.fired(Action::ZoomBox) && !self.layout.view3d {
-            self.drawing.in_hand.tool = if self.drawing.in_hand.tool == Tool2::ZoomBox { Tool2::Select } else { Tool2::ZoomBox };
-        }
-        if k.fired(Action::NodesOrSelect) && !self.drawing.in_hand.form_to_nodes(&mut self.work) {
-            self.drawing.in_hand.tool = if self.drawing.in_hand.tool == Tool2::Nodes { Tool2::Select } else { Tool2::Nodes };
-            self.drawing.in_hand.form = LeftForm::None;
-        }
-        if k.fired(Action::Measure) {
-            self.drawing.in_hand.tool = Tool2::Measure;
-            self.drawing.in_hand.form = LeftForm::None;
         }
     }
 

@@ -3,6 +3,8 @@
 use super::{entry, later};
 use crate::i18n::tr;
 use crate::ui::app::*;
+use crate::ui::drawing::canvas::View2dState;
+use crate::ui::drawing::guides::GuideWindows;
 use crate::ui::keys::{Action, Keys};
 use crate::ui::model::view3d::{LIGHT_FOLLOWS_VIEWER_COMMAND, MODELING_PLANE_COMMAND, MULTI_SIDED_COMMAND, SHADOW_SHADING_COMMAND};
 use egui::Ui;
@@ -42,26 +44,7 @@ impl App {
         ui.checkbox(&mut self.layout.shown.vectors, tr("Show Shapes"));
         ui.checkbox(&mut self.layout.shown.toolpaths, tr("Show Toolpaths"));
         ui.checkbox(&mut self.drawing.rules.shown, tr("Show the drawing constraints"));
-        ui.menu_button(tr("Guide Lines"), |ui| self.guide_lines_menu(ui));
-    }
-
-    /// The Guide Lines sub menu.
-    fn guide_lines_menu(&mut self, ui: &mut Ui) {
-        ui.checkbox(&mut self.drawing.view2d.guides_shown, tr("Show Guides"))
-            .on_hover_text(tr("Drag from a ruler onto the sheet to add one. Drag it back to remove it."));
-        if entry(ui, "Add a Guide...", true, None) {
-            self.drawing.guides.add(&mut self.work, &mut self.drawing.view2d);
-        }
-        if entry(ui, "Remove All Guides", !self.work.doc.guides.is_empty(), None) {
-            self.work.checkpoint();
-            self.work.doc.guides.clear();
-        }
-        if entry(ui, "Lock All Existing Guides", !self.drawing.view2d.guides_locked, None) {
-            self.drawing.view2d.guides_locked = true;
-        }
-        if entry(ui, "Unlock All Existing Guides", self.drawing.view2d.guides_locked, None) {
-            self.drawing.view2d.guides_locked = false;
-        }
+        ui.menu_button(tr("Guide Lines"), |ui| self.drawing.guides.guide_lines_menu(&mut self.work, &mut self.drawing.view2d, ui));
     }
 
     /// What the 3D view draws and how it is lit; a change is kept for next time.
@@ -109,6 +92,27 @@ impl App {
         if ui.push_id(CASCADE_COMMAND, |ui| entry(ui, "Cascade Windows", self.layout.tiled.is_some(), None)).inner {
             self.layout.tiled = None;
             self.drawing.view2d.camera.auto_fit = true;
+        }
+    }
+}
+
+impl GuideWindows {
+    /// The Guide Lines sub menu.
+    pub(in crate::ui) fn guide_lines_menu(&mut self, work: &mut Work, view2d: &mut View2dState, ui: &mut Ui) {
+        ui.checkbox(&mut view2d.guides_shown, tr("Show Guides"))
+            .on_hover_text(tr("Drag from a ruler onto the sheet to add one. Drag it back to remove it."));
+        if entry(ui, "Add a Guide...", true, None) {
+            self.add(work, view2d);
+        }
+        if entry(ui, "Remove All Guides", !work.doc.guides.is_empty(), None) {
+            work.checkpoint();
+            work.doc.guides.clear();
+        }
+        if entry(ui, "Lock All Existing Guides", !view2d.guides_locked, None) {
+            view2d.guides_locked = true;
+        }
+        if entry(ui, "Unlock All Existing Guides", view2d.guides_locked, None) {
+            view2d.guides_locked = false;
         }
     }
 }

@@ -47,11 +47,11 @@ impl LineMode {
 /// The line tool, besides the points placed (which its form holds).
 #[derive(Default)]
 pub(crate) struct LineTool {
-    pub mode: LineMode,
+    mode: LineMode,
     /// The points pulled into bends: how far each one's handle toward the next point reaches.
     pub bends: BTreeMap<usize, P>,
     /// The last point is being pulled.
-    pub pulling: bool,
+    pub(super) pulling: bool,
 }
 
 impl ToolInHand {

@@ -42,7 +42,7 @@ impl App {
         painter.rect_filled(sheet.translate(vec2(4.0, 5.0)).expand(1.0), 2.0, Color32::from_rgba_unmultiplied(0, 0, 0, 110));
         painter.rect_filled(sheet, 0.0, theme::SHEET);
 
-        self.paint_bitmaps(ui, &painter);
+        self.drawing.paint_bitmaps(&mut self.work, &self.model3d, ui, &painter);
         if self.drawing.view2d.grid {
             paint_grid(&self.drawing.view2d, &self.work.doc, &painter, rect, sheet);
         }

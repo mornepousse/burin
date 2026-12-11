@@ -66,13 +66,13 @@ impl App {
         let overlay = self.model3d.sculpt.as_ref().is_some_and(|s| s.overlay > 0.0);
         if !self.layout.shown.drawing3d || overlay {
             if overlay {
-                self.through_lens(proj, rect, |a| a.paint_bitmaps(ui, painter));
+                self.through_lens(proj, rect, |a| a.drawing.paint_bitmaps(&mut a.work, &a.model3d, ui, painter));
             }
             return;
         }
         self.through_lens(proj, rect, |a| {
             if a.model3d.view.carve.sim.is_none() {
-                a.paint_bitmaps(ui, painter);
+                a.drawing.paint_bitmaps(&mut a.work, &a.model3d, ui, painter);
             }
             a.paint_drawing(ui, painter, rect, rect);
         });
