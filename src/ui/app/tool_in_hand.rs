@@ -44,4 +44,9 @@ impl LeftForm {
             _ => None,
         }
     }
+
+    /// A turned shape is worked on in its own box rather than one that stands straight.
+    pub(in crate::ui) fn wants_own_box(&self) -> bool {
+        matches!(self, LeftForm::Xform(f) if f.own_box)
+    }
 }

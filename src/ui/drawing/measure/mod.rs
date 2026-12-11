@@ -7,7 +7,8 @@ use crate::geom::{self, piece_of, Piece, P};
 use crate::i18n::tr;
 use crate::model3d::gridtools::section_path;
 use crate::project::{Doc, Prim};
-use crate::ui::app::{DrawingBoard, Model3d, Work};
+use crate::ui::app::{Model3d, Work};
+use crate::ui::drawing::canvas::{PointerNow, View2dState};
 
 pub(in crate::ui::drawing) mod paint;
 pub(in crate::ui) mod panel;
@@ -15,26 +16,21 @@ mod types;
 
 pub(crate) use types::{Inspected, MeasureMode, MeasureState};
 
-impl DrawingBoard {
+impl MeasureState {
     /// The measure tool on the drawing: by mode, two points dragged, a shape clicked, or a line
     /// dragged for a section. The pointer's place is kept to show in the panel. Gives the two ends of
     /// a section just placed, whose shape is then to be drawn.
-    pub(super) fn handle_measure(
-        &mut self,
-        work: &mut Work,
-        response: &egui::Response,
-        pointer: Option<egui::Pos2>,
-        press: Option<egui::Pos2>,
-    ) -> Option<(P, P)> {
-        if let Some(p) = response.hover_pos().or(pointer) {
-            self.measure.cursor = Some(self.view2d.snapped(work, self.view2d.camera.to_world(p)));
+    pub(super) fn handle_measure(&mut self, work: &mut Work, view2d: &View2dState, now: &PointerNow) -> Option<(P, P)> {
+        let (response, pointer) = (now.response, now.pointer);
+        if let Some(p) = now.hover.or(pointer) {
+            self.cursor = Some(view2d.snapped(work, view2d.camera.to_world(p)));
         }
-        if self.measure.mode == MeasureMode::Shape {
+        if self.mode == MeasureMode::Shape {
             if response.clicked() {
                 if let Some(p) = pointer {
-                    let reach = (8.0 / self.view2d.camera.scale) as f64;
-                    self.measure.inspected = edge_near(&work.doc, self.view2d.camera.to_world(p), reach);
-                    if self.measure.inspected.is_none() {
+                    let reach = (8.0 / view2d.camera.scale) as f64;
+                    self.inspected = edge_near(&work.doc, view2d.camera.to_world(p), reach);
+                    if self.inspected.is_none() {
                         work.notices.status = tr("Click on the line of a shape.").into();
                     }
                 }
@@ -45,38 +41,36 @@ impl DrawingBoard {
         // Two clicks: the first places the first point, the line then follows
         // the pointer, the second click places the other end (the person found holding the button
         // down awkward). Pressing, dragging and letting go far enough away also ends it.
-        let now = pointer.map(|p| self.view2d.snapped(work, self.view2d.camera.to_world(p)));
-        if let (Some((start, _)), Some(now)) = (self.measure.line.filter(|_| self.measure.pending), now) {
-            self.measure.line = Some((start, now));
+        let caught = pointer.map(|p| view2d.snapped(work, view2d.camera.to_world(p)));
+        if let (Some((start, _)), Some(now)) = (self.line.filter(|_| self.pending), caught) {
+            self.line = Some((start, now));
             let d = (now[0] - start[0]).hypot(now[1] - start[1]);
             let angle = (now[1] - start[1]).atan2(now[0] - start[0]).to_degrees();
             work.notices.status = tf!("Distance {:.4} {}, angle {angle:.1} degrees", d, work.doc.job.unit());
         }
         // A click without moving is no drag: it counts as a press where it was.
-        let press = press.or_else(|| response.clicked().then_some(pointer).flatten());
+        let press = now.press.or_else(|| response.clicked().then_some(pointer).flatten());
         if let Some(p) = press {
-            let at = self.view2d.snapped(work, self.view2d.camera.to_world(p));
-            match self.measure.line.filter(|_| self.measure.pending) {
-                Some((start, _)) => section = self.measure.end(work, start, at),
+            let at = view2d.snapped(work, view2d.camera.to_world(p));
+            match self.line.filter(|_| self.pending) {
+                Some((start, _)) => section = self.end(work, start, at),
                 None => {
-                    self.measure.line = Some((at, at));
-                    self.measure.pending = true;
-                    self.measure.press = Some(p);
+                    self.line = Some((at, at));
+                    self.pending = true;
+                    self.press = Some(p);
                     work.notices.status = tr("Click the second point. Escape starts again.").into();
                 }
             }
         }
-        if response.drag_stopped() && self.measure.pending {
-            let far = matches!((self.measure.press, pointer), (Some(a), Some(b)) if a.distance(b) > 6.0);
-            if let (true, Some((start, _)), Some(now)) = (far, self.measure.line, now) {
-                section = self.measure.end(work, start, now);
+        if response.drag_stopped() && self.pending {
+            let far = matches!((self.press, pointer), (Some(a), Some(b)) if a.distance(b) > 6.0);
+            if let (true, Some((start, _)), Some(now)) = (far, self.line, caught) {
+                section = self.end(work, start, now);
             }
         }
         section
     }
-}
 
-impl MeasureState {
     /// The second point placed: the measure stays shown. In a section, gives its two ends.
     fn end(&mut self, work: &mut Work, start: P, end: P) -> Option<(P, P)> {
         self.line = Some((start, end));

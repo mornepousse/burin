@@ -149,9 +149,7 @@ impl RulesState {
             }
         });
     }
-}
 
-impl RulesState {
     /// The rules of the drawing in their own window: what each ties, their values, removing them.
     pub(in crate::ui) fn rules_window(&mut self, work: &mut Work, layout: &WindowLayout, ctx: &egui::Context) {
         if !self.open {

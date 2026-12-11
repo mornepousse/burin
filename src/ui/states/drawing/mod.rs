@@ -229,7 +229,7 @@ fn joined_tee(app: &mut App) -> u64 {
     trimming::trim_at(&mut app.work, &mut app.drawing.rules, [5.0, 3.0], 0.05, false);
     xform_bulk::rejoin_all(&mut app.work, &mut app.drawing.rules, 0.01);
     app.drawing.rules.maintain_constraints(&mut app.work, &app.drawing.view2d);
-    app.drawing.drop_stale_envelope();
+    app.drawing.distort.drop_stale_envelope(&app.drawing.in_hand.form);
     post
 }
 
@@ -452,7 +452,7 @@ pub(super) fn anchors(app: &mut App) {
         (0..=120).map(|i| [100.0 + i as f64 * 3.0, 200.0 + (i as f64 * 0.08).sin() * 60.0 + if i % 3 == 0 { 0.8 } else { 0.0 }]).collect();
     // At the zoom the window will show, as when drawn by hand.
     app.drawing.view2d.camera.scale = 0.92;
-    app.drawing.finish_pencil(&mut app.work, false);
+    app.drawing.pencil.finish_pencil(&mut app.work, &app.drawing.view2d, false);
     app.drawing.in_hand.tool = app::Tool2::Nodes;
     if let Some(id) = app.work.selection.shapes.first().copied() {
         app.work.selection.picked_nodes = vec![(id, 2)];

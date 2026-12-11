@@ -175,7 +175,7 @@ impl App {
     }
 
     pub(in crate::ui) fn apply_envelope(&mut self, kind: EnvelopeKind) -> bool {
-        self.drawing.apply_envelope(&mut self.work, kind)
+        self.drawing.distort.apply_envelope(&mut self.work, &mut self.drawing.rules, kind, self.drawing.in_hand.form.wants_own_box())
     }
 
     pub(in crate::ui) fn move_envelope_corner(&mut self, corner: usize, to: P) {
@@ -330,7 +330,7 @@ impl App {
     }
 
     pub(in crate::ui) fn drop_stale_envelope(&mut self) {
-        self.drawing.drop_stale_envelope()
+        self.drawing.distort.drop_stale_envelope(&self.drawing.in_hand.form)
     }
 
     pub(in crate::ui) fn bake_envelope(&mut self) {

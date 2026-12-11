@@ -384,7 +384,12 @@ pub(super) fn distortcomp(app: &mut App) {
     app.work.selection.component = Some(1);
     app.drawing.in_hand.start_xform(&app.work, &mut app.layout, app::Xform::Distort);
     app.work.selection.component = Some(1);
-    app.drawing.apply_envelope(&mut app.work, drawing::types::EnvelopeKind::BoundingBox);
+    app.drawing.distort.apply_envelope(
+        &mut app.work,
+        &mut app.drawing.rules,
+        drawing::types::EnvelopeKind::BoundingBox,
+        app.drawing.in_hand.form.wants_own_box(),
+    );
     if let Some(c) = app.drawing.distort.envelope.as_ref().map(|e| e.corners[2]) {
         app.drawing.distort.move_envelope_corner(&mut app.work, 2, [c[0] + 2.0, c[1] + 1.0]);
     }

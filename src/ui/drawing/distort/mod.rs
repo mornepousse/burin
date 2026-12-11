@@ -5,10 +5,12 @@
 //! vectors, its heights follow the envelope, in one step to undo ("Envelope Distort Component").
 
 use super::turnedbox::box_turned;
-use super::types::EnvelopeKind;
+use super::types::{Drag, EnvelopeKind};
 use crate::geom::{self, P};
 use crate::project::shapes::Envelope;
 use crate::ui::app::*;
+use crate::ui::drawing::canvas::{PointerNow, View2dState};
+use crate::ui::drawing::constraints::RulesState;
 
 #[cfg(test)]
 mod tests;
@@ -22,9 +24,9 @@ pub(in crate::ui) struct DistortState {
     pub envelope: Option<Envelope>,
 }
 
-impl DrawingBoard {
-    /// Puts the selection into an envelope.
-    pub(in crate::ui) fn apply_envelope(&mut self, work: &mut Work, kind: EnvelopeKind) -> bool {
+impl DistortState {
+    /// Puts the selection into an envelope; a turned shape into its `own_box`, when that is wanted.
+    pub(in crate::ui) fn apply_envelope(&mut self, work: &mut Work, rules: &mut RulesState, kind: EnvelopeKind, own_box: bool) -> bool {
         let (objects, curves) = match envelope_parts(work, kind) {
             Ok(parts) => parts,
             Err(why) => {
@@ -43,12 +45,12 @@ impl DrawingBoard {
         let (curves, orig) = (Envelope::between(shapes, &curves, lo, hi), Envelope::ready_to_bend(shapes, &objects, lo, hi));
         // Round turned shapes, their own box.
         let straight = crate::project::TurnedBox { angle: 0.0, lo, hi };
-        let own = matches!(&self.in_hand.form, LeftForm::Xform(f) if f.own_box) && kind == EnvelopeKind::BoundingBox && component.is_none();
+        let own = own_box && kind == EnvelopeKind::BoundingBox && component.is_none();
         let round = box_turned(work).filter(|_| own).unwrap_or(straight);
         let (lo, hi, corners) = (round.lo, round.hi, round.corners());
         let envelope = Envelope { orig, lo, hi, corners, curves, angle: round.angle, component };
-        self.distort.envelope = Some(envelope.clone());
-        self.rules.keep(work, |work| {
+        self.envelope = Some(envelope.clone());
+        rules.keep(work, |work| {
             work.checkpoint();
             envelope.bend(&mut work.doc.vectors);
         });
@@ -59,14 +61,30 @@ impl DrawingBoard {
     }
 
     /// The handles only exist while the Distort form is open.
-    pub(in crate::ui) fn drop_stale_envelope(&mut self) {
-        if self.distort.envelope.is_some() && !matches!(&self.in_hand.form, LeftForm::Xform(f) if f.kind == Xform::Distort) {
-            self.distort.envelope = None;
+    pub(in crate::ui) fn drop_stale_envelope(&mut self, form: &LeftForm) {
+        if self.envelope.is_some() && !matches!(form, LeftForm::Xform(f) if f.kind == Xform::Distort) {
+            self.envelope = None;
         }
     }
-}
 
-impl DistortState {
+    /// The corners of the envelope are dragged.
+    pub(in crate::ui::drawing) fn handle_distort(&mut self, work: &mut Work, view2d: &mut View2dState, now: &PointerNow) {
+        if let Some(p) = now.press {
+            let Some(corners) = self.envelope.as_ref().map(|e| e.corners) else { return };
+            let hit = (0..4).find(|i| (view2d.camera.to_screen(corners[*i]) - p).length() < 10.0);
+            if let Some(i) = hit {
+                view2d.drag = Drag::Envelope(i);
+            }
+        }
+        if let (Drag::Envelope(i), Some(p)) = (&view2d.drag, now.pointer) {
+            let (i, to) = (*i, view2d.snapped(work, view2d.camera.to_world(p)));
+            self.move_envelope_corner(work, i, to);
+        }
+        if now.response.drag_stopped() {
+            view2d.drag = Drag::None;
+        }
+    }
+
     /// Moves one corner of the envelope.
     pub(in crate::ui) fn move_envelope_corner(&mut self, work: &mut Work, corner: usize, to: P) {
         if let Some(env) = &mut self.envelope {

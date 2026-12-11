@@ -149,7 +149,7 @@ pub(super) fn xform_distort(
         own_box_choice(work, ui, f);
     }
     if board.distort.create_envelope_card(work, ui, f) {
-        board.apply_envelope(work, f.envelope_kind);
+        board.distort.apply_envelope(work, &mut board.rules, f.envelope_kind, board.in_hand.form.wants_own_box());
     }
     board.distort.edit_envelope_card(ui);
 }

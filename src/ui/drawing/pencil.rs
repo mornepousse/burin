@@ -4,7 +4,7 @@
 //! when letting go) closes it; starting near an end of a selected open line carries that line on.
 //! Its ends catch on points and lines, as the other drawing tools do.
 
-use super::canvas::Camera2d;
+use super::canvas::{Camera2d, PointerNow, View2dState};
 use crate::bezier::Anchor;
 use crate::geom::{Path, NEAR, P};
 use crate::i18n::tr;
@@ -67,56 +67,54 @@ impl PencilState {
         }
         best.map(|(_, id, pi, s)| (id, pi, s))
     }
-}
 
-impl DrawingBoard {
-    pub(super) fn handle_pencil(&mut self, work: &mut Work, response: &egui::Response, pointer: Option<egui::Pos2>, alt: bool) {
-        let down = response.is_pointer_button_down_on() && response.ctx.input(|i| i.pointer.primary_down());
+    pub(super) fn handle_pencil(&mut self, work: &mut Work, view2d: &View2dState, now: &PointerNow, alt: bool) {
+        let down = now.response.is_pointer_button_down_on() && now.response.ctx.input(|i| i.pointer.primary_down());
         if down {
-            let Some(p) = pointer else { return };
-            let w = self.view2d.camera.to_world(p);
-            if self.pencil.stroke.is_empty() {
+            let Some(p) = now.pointer else { return };
+            let w = view2d.camera.to_world(p);
+            if self.stroke.is_empty() {
                 // It starts on a point or line it catches, else where the pen went down.
-                let start = self.view2d.smart_snap(work, w).map_or(w, |h| h.at);
-                self.pencil.stroke.push(start);
+                let start = view2d.smart_snap(work, w).map_or(w, |h| h.at);
+                self.stroke.push(start);
                 return;
             }
-            let last = self.pencil.stroke[self.pencil.stroke.len() - 1];
-            let (far, string) = ((self.view2d.camera.to_screen(last) - p).length() as f64, self.pencil.string_px);
+            let last = self.stroke[self.stroke.len() - 1];
+            let (far, string) = ((view2d.camera.to_screen(last) - p).length() as f64, self.string_px);
             if far >= string + 1.5 {
                 // Pulled just near enough for the string to be straight.
                 let k = 1.0 - string / far;
-                self.pencil.stroke.push([last[0] + (w[0] - last[0]) * k, last[1] + (w[1] - last[1]) * k]);
+                self.stroke.push([last[0] + (w[0] - last[0]) * k, last[1] + (w[1] - last[1]) * k]);
             }
-            response.ctx.request_repaint();
+            now.response.ctx.request_repaint();
             return;
         }
-        if !self.pencil.stroke.is_empty() {
-            self.finish_pencil(work, alt);
+        if !self.stroke.is_empty() {
+            self.finish_pencil(work, view2d, alt);
         }
     }
 
     /// Keeps the line drawn.
-    pub(in crate::ui) fn finish_pencil(&mut self, work: &mut Work, alt: bool) {
-        let mut stroke = std::mem::take(&mut self.pencil.stroke);
+    pub(in crate::ui) fn finish_pencil(&mut self, work: &mut Work, view2d: &View2dState, alt: bool) {
+        let mut stroke = std::mem::take(&mut self.stroke);
         if stroke.len() < 2 {
             return;
         }
         // The end catches too.
         if let Some(end) = stroke.last_mut() {
-            if let Some(hit) = self.view2d.smart_snap(work, *end) {
+            if let Some(hit) = view2d.smart_snap(work, *end) {
                 *end = hit.at;
             }
         }
         let length: f64 = stroke.windows(2).map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum();
-        if length * (self.view2d.camera.scale as f64) < 3.0 {
+        if length * (view2d.camera.scale as f64) < 3.0 {
             return;
         }
-        let close_reach = self.pencil.close_px / self.view2d.camera.scale as f64;
+        let close_reach = self.close_px / view2d.camera.scale as f64;
         let (start, end) = (stroke[0], stroke[stroke.len() - 1]);
         let ends_meet = (start[0] - end[0]).hypot(start[1] - end[1]) <= close_reach && length > close_reach * 4.0;
-        let tol = (self.pencil.fidelity / self.view2d.camera.scale as f64).max(NEAR);
-        let continues = self.pencil.pencil_continues(work, &self.view2d.camera, start);
+        let tol = (self.fidelity / view2d.camera.scale as f64).max(NEAR);
+        let continues = self.pencil_continues(work, &view2d.camera, start);
         work.checkpoint();
         if let Some(line) = continues {
             // Carried on from the selected line's end: the old line as it was, then the new part.

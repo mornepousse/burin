@@ -22,7 +22,7 @@ impl DrawingBoard {
                 true
             }
             Xform::Distort if self.distort.envelope.as_ref().is_some_and(|e| e.has_handles()) => {
-                self.handle_distort(work, now);
+                self.distort.handle_distort(work, &mut self.view2d, now);
                 true
             }
             Xform::Constraints => {
@@ -34,23 +34,6 @@ impl DrawingBoard {
                 true
             }
             _ => false,
-        }
-    }
-
-    fn handle_distort(&mut self, work: &mut Work, now: &PointerNow) {
-        if let Some(p) = now.press {
-            let Some(corners) = self.distort.envelope.as_ref().map(|e| e.corners) else { return };
-            let hit = (0..4).find(|i| (self.view2d.camera.to_screen(corners[*i]) - p).length() < 10.0);
-            if let Some(i) = hit {
-                self.view2d.drag = Drag::Envelope(i);
-            }
-        }
-        if let (Drag::Envelope(i), Some(p)) = (&self.view2d.drag, now.pointer) {
-            let (i, to) = (*i, self.view2d.snapped(work, self.view2d.camera.to_world(p)));
-            self.distort.move_envelope_corner(work, i, to);
-        }
-        if now.response.drag_stopped() {
-            self.view2d.drag = Drag::None;
         }
     }
 

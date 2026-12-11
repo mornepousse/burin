@@ -104,12 +104,12 @@ impl App {
         }
         match self.drawing.in_hand.tool {
             Tool2::Measure => {
-                let section = self.drawing.handle_measure(&mut self.work, response, pointer, press);
+                let section = self.drawing.measure.handle_measure(&mut self.work, &self.drawing.view2d, &now);
                 if let Some((from, to)) = section {
                     self.model3d.make_section(&mut self.work, from, to);
                 }
             }
-            Tool2::Pencil => self.drawing.handle_pencil(&mut self.work, response, pointer, modifiers.alt),
+            Tool2::Pencil => self.drawing.pencil.handle_pencil(&mut self.work, &self.drawing.view2d, &now, modifiers.alt),
             Tool2::ZoomBox => self.drawing.handle_zoom_box(&self.work.doc.job, response, pointer, press, rect),
             Tool2::Nodes => self.drawing.view2d.handle_nodes(&mut self.work, response, pointer, press),
             Tool2::Select | Tool2::Pan => self.handle_select(response, pointer, press, modifiers.shift),

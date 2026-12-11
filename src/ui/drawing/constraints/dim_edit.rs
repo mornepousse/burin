@@ -123,9 +123,7 @@ impl RulesState {
             ui.close();
         }
     }
-}
 
-impl RulesState {
     /// Sets a dimension's value as shown (an angle as seen at its corner); the drawing follows on
     /// the next frame.
     pub(in crate::ui) fn set_dimension(&mut self, work: &mut Work, view2d: &View2dState, i: usize, value: f64) -> bool {
