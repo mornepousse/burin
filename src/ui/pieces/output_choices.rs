@@ -1,7 +1,7 @@
 //! `OutputChoices`: how the machine files of pieces are written, kept between sessions.
 
-use super::*;
 use crate::cam::toolpath::{self};
+use crate::ui::app::OutputState;
 
 /// The machine file choices kept from one session to the next: slowing in tight corners and the
 /// LinuxCNC corner tolerance. Burin's own, as those options are.
@@ -48,15 +48,10 @@ impl Default for OutputChoices {
     }
 }
 
-impl App {
+impl OutputState {
     /// The machine file choices as they are now, to be kept.
-    pub(in crate::ui) fn output_choices(&self) -> OutputChoices {
-        OutputChoices {
-            corner_slow: self.machining.output.corner_slow,
-            corner_share: self.machining.output.corner_share,
-            blend: self.machining.output.blend,
-            blend_mm: self.machining.output.blend_mm,
-        }
+    pub(in crate::ui) fn choices(&self) -> OutputChoices {
+        OutputChoices { corner_slow: self.corner_slow, corner_share: self.corner_share, blend: self.blend, blend_mm: self.blend_mm }
     }
 }
 

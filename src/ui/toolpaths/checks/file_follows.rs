@@ -2,7 +2,7 @@
 
 use crate::cam::toolpath;
 use crate::project::toolpaths::{strays, Finding, Level};
-use crate::project::{Toolpath, Units};
+use crate::project::{Doc, Toolpath, Units};
 use crate::ui::app::*;
 
 /// How far the machine file may stray from the toolpath it was written from, in millimetres: its
@@ -10,25 +10,25 @@ use crate::ui::app::*;
 /// LinuxCNC refuses arcs whose ends don't agree.
 const FILE_STRAY_MM: f64 = 0.2;
 
-impl App {
+impl Machining {
     /// Reads the toolpath's machine file back as the machine would, and checks that it goes where the
     /// toolpath does and cuts all of it. Says nothing for a file Burin can't read back.
-    pub(super) fn file_follows(&self, tp: &Toolpath) -> Option<Finding> {
-        if self.machining.resume.from.is_some() {
+    pub(super) fn file_follows(&self, doc: &Doc, tp: &Toolpath) -> Option<Finding> {
+        if self.resume.from.is_some() {
             return None;
         }
-        let text = self.machining.gcode_from(&self.work.doc, &[tp], &tp.op.name)?;
+        let text = self.gcode_from(doc, &[tp], &tp.op.name)?;
         let read = crate::cam::gcodein::read(&text);
         if !read.moves.iter().any(|m| !m.rapid) {
             return None;
         }
-        let (origin, z_shift, k) = self.machining.posts.output_space(&self.work.doc);
+        let (origin, z_shift, k) = self.posts.output_space(doc);
         let expected: Vec<toolpath::Move> = tp
             .moves
             .iter()
             .map(|m| toolpath::Move { p: [(m.p[0] - origin[0]) * k, (m.p[1] - origin[1]) * k, (m.p[2] + z_shift) * k], ..*m })
             .collect();
-        let mm = if self.work.doc.job.units == Units::Mm { 1.0 } else { 1.0 / 25.4 };
+        let mm = if doc.job.units == Units::Mm { 1.0 } else { 1.0 / 25.4 };
         let limit = FILE_STRAY_MM * mm * k;
         let cuts = |moves: &[toolpath::Move]| moves.iter().filter(|m| !m.rapid).map(|m| m.p).collect::<Vec<_>>();
         // Where the file cuts that the toolpath doesn't go, then what the toolpath cuts that the file misses.

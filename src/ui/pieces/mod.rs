@@ -2,7 +2,7 @@
 
 use crate::cam::toolpath::{self, JobSize};
 use crate::i18n::tr;
-use crate::project::Toolpath;
+use crate::project::{Doc, Toolpath};
 use crate::ui::app::*;
 use crate::ui::icon_button;
 use crate::ui::icons::Icon;
@@ -34,85 +34,6 @@ impl App {
         let background = self.machining.background_recalc;
         let queued = tasks.iter().map(|(_, op)| op.name.clone()).collect();
         self.run_tasks(tasks, crate::ui::toolpaths::recalc::Finish::All { unchanged: 0, no_shapes: 0, warn: true, queued }, background);
-    }
-
-    /// These toolpaths worked out again for only this piece's shapes. Nothing in the project changes.
-    pub(super) fn piece_toolpaths(&mut self, piece: u64, only: Option<usize>) -> Result<Vec<Toolpath>, String> {
-        let shapes: Vec<u64> = self.work.doc.vectors.iter().filter(|v| v.piece == Some(piece)).map(|v| v.id).collect();
-        let lines = self.work.doc.vectors.current_paths();
-        let chosen: Vec<&Toolpath> = self
-            .work
-            .doc
-            .toolpaths
-            .iter()
-            .enumerate()
-            .filter(|(i, t)| only.map_or(t.visible && self.work.doc.side().has_toolpath(t), |o| o == *i) && !t.op.merged)
-            .map(|(_, t)| t)
-            .collect();
-        let mut ops = Vec::new();
-        for t in chosen {
-            let mine: Vec<u64> = t.op.source.iter().copied().filter(|id| shapes.contains(id)).collect();
-            if mine.is_empty() {
-                continue;
-            }
-            let mut op = t.op.clone();
-            op.paths = mine.iter().filter_map(|id| lines.get(id)).flatten().cloned().collect();
-            op.source = mine;
-            ops.push((op, t.color));
-        }
-        if ops.is_empty() {
-            return Err(tr("No toolpath to be saved cuts this piece.").into());
-        }
-        if ops.iter().any(|(op, _)| op.kind.uses_model() || op.project) {
-            self.model3d.refresh_model(&mut self.work);
-        }
-        let machine = self.work.doc.machine_on_job();
-        let job = JobSize::new(self.work.doc.job.width, self.work.doc.job.height, self.work.doc.job.thickness);
-        let mut made = Vec::with_capacity(ops.len());
-        for (op, color) in ops {
-            match toolpath::generate(&op, machine, &job, self.work.model.as_ref()) {
-                Ok(moves) if moves.is_empty() => return Err(tf!("These toolpaths have no moves, so there's nothing to write for them:\n\n{}\n\nUse Recalculate, or edit them to choose their shapes again, then save.", op.name)),
-                Ok(moves) => made.push(Toolpath { group: None, op, visible: true, color, moves: Arc::new(moves), kept_moves: None, kept_steps: None, face: self.work.doc.active_face, sheet: self.work.doc.active_sheet }),
-                Err(why) => return Err(tf!("{}: {}", op.name, why)),
-            }
-        }
-        if let Some(problem) = self.tool_change_problem(&made.iter().map(|t| &t.op.tool).collect::<Vec<_>>()) {
-            return Err(problem);
-        }
-        Ok(made)
-    }
-
-    /// The machine file for one piece.
-    #[cfg(test)]
-    pub(super) fn piece_gcode(&mut self, piece: u64, only: Option<usize>, file_name: &str) -> Result<String, String> {
-        let made = self.piece_toolpaths(piece, only)?;
-        let refs: Vec<&Toolpath> = made.iter().collect();
-        self.machining
-            .gcode_from(&self.work.doc, &refs, file_name)
-            .ok_or_else(|| tr("No toolpath to be saved cuts this piece.").to_string())
-    }
-
-    pub(super) fn save_piece_dialog(&mut self, piece: u64, only: Option<usize>) {
-        let made = match self.piece_toolpaths(piece, only) {
-            Ok(made) => made,
-            Err(why) => {
-                self.work.notices.message = Some(why);
-                return;
-            }
-        };
-        let ext = self.machining.posts.extension(self.machining.posts.index);
-        let name = format!("{}.{ext}", file_stem_of(&self.work.doc.pieces().name(piece)));
-        let Some(path) = crate::platform::FileDialog::new().add_filter(tr("Machine file"), &[ext.as_str()]).set_file_name(name).save_file()
-        else {
-            return;
-        };
-        let path = with_extension(path, &ext);
-        let stem = path.file_stem().map_or_else(|| "piece".to_string(), |s| s.to_string_lossy().to_string());
-        let refs: Vec<&Toolpath> = made.iter().collect();
-        let Some(text) = self.machining.gcode_from(&self.work.doc, &refs, &stem) else { return };
-        let bytes = self.machining.posts.file_bytes(text);
-        let written = crate::platform::write(&path, bytes);
-        report_written(&mut self.work.notices, &path, written);
     }
 
     /// Below the layers: each piece, with what cuts it.
@@ -168,27 +89,115 @@ impl App {
             }
         }
     }
+}
+
+impl Machining {
+    /// These toolpaths worked out again for only this piece's shapes. Nothing in the project changes.
+    pub(super) fn piece_toolpaths(
+        &self,
+        work: &mut Work,
+        model3d: &mut Model3d,
+        piece: u64,
+        only: Option<usize>,
+    ) -> Result<Vec<Toolpath>, String> {
+        let shapes: Vec<u64> = work.doc.vectors.iter().filter(|v| v.piece == Some(piece)).map(|v| v.id).collect();
+        let lines = work.doc.vectors.current_paths();
+        let chosen: Vec<&Toolpath> = work
+            .doc
+            .toolpaths
+            .iter()
+            .enumerate()
+            .filter(|(i, t)| only.map_or(t.visible && work.doc.side().has_toolpath(t), |o| o == *i) && !t.op.merged)
+            .map(|(_, t)| t)
+            .collect();
+        let mut ops = Vec::new();
+        for t in chosen {
+            let mine: Vec<u64> = t.op.source.iter().copied().filter(|id| shapes.contains(id)).collect();
+            if mine.is_empty() {
+                continue;
+            }
+            let mut op = t.op.clone();
+            op.paths = mine.iter().filter_map(|id| lines.get(id)).flatten().cloned().collect();
+            op.source = mine;
+            ops.push((op, t.color));
+        }
+        if ops.is_empty() {
+            return Err(tr("No toolpath to be saved cuts this piece.").into());
+        }
+        if ops.iter().any(|(op, _)| op.kind.uses_model() || op.project) {
+            model3d.refresh_model(work);
+        }
+        let machine = work.doc.machine_on_job();
+        let job = JobSize::new(work.doc.job.width, work.doc.job.height, work.doc.job.thickness);
+        let mut made = Vec::with_capacity(ops.len());
+        for (op, color) in ops {
+            match toolpath::generate(&op, machine, &job, work.model.as_ref()) {
+                Ok(moves) if moves.is_empty() => return Err(tf!("These toolpaths have no moves, so there's nothing to write for them:\n\n{}\n\nUse Recalculate, or edit them to choose their shapes again, then save.", op.name)),
+                Ok(moves) => made.push(Toolpath { group: None, op, visible: true, color, moves: Arc::new(moves), kept_moves: None, kept_steps: None, face: work.doc.active_face, sheet: work.doc.active_sheet }),
+                Err(why) => return Err(tf!("{}: {}", op.name, why)),
+            }
+        }
+        if let Some(problem) = self.posts.tool_change_problem(&made.iter().map(|t| &t.op.tool).collect::<Vec<_>>()) {
+            return Err(problem);
+        }
+        Ok(made)
+    }
+
+    /// The machine file for one piece.
+    #[cfg(test)]
+    pub(super) fn piece_gcode(
+        &self,
+        work: &mut Work,
+        model3d: &mut Model3d,
+        piece: u64,
+        only: Option<usize>,
+        file_name: &str,
+    ) -> Result<String, String> {
+        let made = self.piece_toolpaths(work, model3d, piece, only)?;
+        let refs: Vec<&Toolpath> = made.iter().collect();
+        self.gcode_from(&work.doc, &refs, file_name).ok_or_else(|| tr("No toolpath to be saved cuts this piece.").to_string())
+    }
+
+    pub(super) fn save_piece_dialog(&self, work: &mut Work, model3d: &mut Model3d, piece: u64, only: Option<usize>) {
+        let made = match self.piece_toolpaths(work, model3d, piece, only) {
+            Ok(made) => made,
+            Err(why) => {
+                work.notices.message = Some(why);
+                return;
+            }
+        };
+        let ext = self.posts.extension(self.posts.index);
+        let name = format!("{}.{ext}", file_stem_of(&work.doc.pieces().name(piece)));
+        let Some(path) = crate::platform::FileDialog::new().add_filter(tr("Machine file"), &[ext.as_str()]).set_file_name(name).save_file()
+        else {
+            return;
+        };
+        let path = with_extension(path, &ext);
+        let stem = path.file_stem().map_or_else(|| "piece".to_string(), |s| s.to_string_lossy().to_string());
+        let refs: Vec<&Toolpath> = made.iter().collect();
+        let Some(text) = self.gcode_from(&work.doc, &refs, &stem) else { return };
+        let bytes = self.posts.file_bytes(text);
+        let written = crate::platform::write(&path, bytes);
+        report_written(&mut work.notices, &path, written);
+    }
 
     /// In the save form: all the pieces, or only one.
-    pub(super) fn piece_chooser(&mut self, ui: &mut Ui) {
-        let rows = self.work.doc.pieces().rows();
-        self.machining.save_piece = self.machining.save_piece.filter(|p| rows.iter().any(|r| r.id == *p));
+    pub(super) fn piece_chooser(&mut self, doc: &Doc, ui: &mut Ui) {
+        let rows = doc.pieces().rows();
+        self.save_piece = self.save_piece.filter(|p| rows.iter().any(|r| r.id == *p));
         if rows.is_empty() {
             return;
         }
         crate::ui::bold(ui, tr("Pieces to cut"));
-        let shown = self
-            .machining
-            .save_piece
-            .and_then(|p| rows.iter().find(|r| r.id == p))
-            .map_or_else(|| tr("All pieces").to_string(), |r| r.name.clone());
+        let shown =
+            self.save_piece.and_then(|p| rows.iter().find(|r| r.id == p)).map_or_else(|| tr("All pieces").to_string(), |r| r.name.clone());
         egui::ComboBox::from_id_salt("save_piece").selected_text(shown).width(ui.available_width() - 16.0).show_ui(ui, |ui| {
-            ui.selectable_value(&mut self.machining.save_piece, None, tr("All pieces"));
+            ui.selectable_value(&mut self.save_piece, None, tr("All pieces"));
             for row in &rows {
-                ui.selectable_value(&mut self.machining.save_piece, Some(row.id), row.name.clone());
+                ui.selectable_value(&mut self.save_piece, Some(row.id), row.name.clone());
             }
         });
-        if self.machining.save_piece.is_some() {
+        if self.save_piece.is_some() {
             ui.label(
                 RichText::new(tr(
                     "Worked out again for this piece alone as the file is saved. The toolpaths in the project stay as they are.",

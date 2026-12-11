@@ -21,42 +21,6 @@ impl App {
         self.machining.right_open = true;
     }
 
-    pub(crate) fn edit_toolpath(&mut self) {
-        let Some(i) = self.work.selection.toolpath else {
-            self.work.notices.status = crate::i18n::tr("Select a toolpath to edit.").into();
-            return;
-        };
-        if self.work.doc.toolpaths[i].op.imported {
-            self.work.notices.message = Some(
-                crate::i18n::tr("This toolpath was read from another program's file: it can't be edited or calculated again here.").into(),
-            );
-            return;
-        }
-        if self.work.doc.toolpaths[i].op.merged {
-            self.work.notices.message = Some(
-                crate::i18n::tr(
-                    "A merged toolpath can't be edited or calculated again. Change the toolpaths it was made from and merge them again.",
-                )
-                .into(),
-            );
-            return;
-        }
-        let op = self.work.doc.toolpaths[i].op.clone();
-        // Its shapes are selected again, unless it works from the 3D model.
-        if !op.kind.uses_model() {
-            let mut chosen: Vec<u64> = Vec::new();
-            for top in op.source.iter().filter_map(|id| self.work.doc.vectors.top_of(*id)) {
-                if !chosen.contains(&top) {
-                    chosen.push(top);
-                }
-            }
-            self.work.selection.shapes = chosen;
-        }
-        self.machining.tp_list.placing_tabs = false;
-        self.machining.right = RightMode::Op { op: Box::new(op), editing: Some(i), tab: 0, error: None };
-        self.machining.right_open = true;
-    }
-
     /// Calculates at once, for what has more to do right after it.
     pub(crate) fn calculate_op(&mut self) {
         self.start_calculate(false);
@@ -93,16 +57,6 @@ impl App {
         }
         let tasks: Vec<crate::ui::toolpaths::recalc::Task> = clear_ops.into_iter().chain(std::iter::once(main)).enumerate().collect();
         self.run_tasks(tasks, crate::ui::toolpaths::recalc::Finish::Calculate { form: op, editing, tab }, background);
-    }
-
-    /// Puts newly calculated toolpaths in the list and shows them.
-    pub(crate) fn keep_calculated(&mut self, results: Vec<(Op, Arc<Vec<Move>>)>, editing: Option<usize>) {
-        self.work.checkpoint();
-        let side = self.work.doc.side();
-        self.work.selection.toolpath = Some(self.work.doc.toolpaths.keep_calculated(results, editing, side));
-        self.machining.right = RightMode::Preview;
-        self.layout.view3d = self.machining.auto_open_3d;
-        self.work.notices.status = crate::i18n::tr("Ready").into();
     }
 
     pub(crate) fn recalculate_all(&mut self) {
@@ -161,22 +115,6 @@ impl App {
         );
     }
 
-    pub(super) fn duplicate_toolpath(&mut self) {
-        let Some(i) = self.work.selection.toolpath else { return };
-        self.work.checkpoint();
-        let mut copy = self.work.doc.toolpaths[i].clone();
-        copy.op.name += crate::i18n::tr(" copy");
-        self.work.doc.toolpaths.insert(i + 1, copy);
-        self.work.selection.toolpath = Some(i + 1);
-    }
-
-    pub(super) fn delete_toolpath(&mut self) {
-        let Some(i) = self.work.selection.toolpath else { return };
-        self.work.checkpoint();
-        self.work.doc.toolpaths.remove(i);
-        self.work.selection.toolpath = (!self.work.doc.toolpaths.is_empty()).then(|| i.min(self.work.doc.toolpaths.len() - 1));
-    }
-
     /// After the material's settings were accepted: whether what they changed affects the toolpaths.
     /// If so asks about working them out again; otherwise only looks at how deep they go.
     pub(crate) fn material_accepted(&mut self, before: &Doc) {
@@ -193,21 +131,75 @@ impl App {
             self.warn_if_too_deep(&all);
         }
     }
+}
+
+impl Machining {
+    pub(crate) fn edit_toolpath(&mut self, work: &mut Work) {
+        let Some(i) = work.selection.toolpath else {
+            work.notices.status = crate::i18n::tr("Select a toolpath to edit.").into();
+            return;
+        };
+        if work.doc.toolpaths[i].op.imported {
+            work.notices.message = Some(
+                crate::i18n::tr("This toolpath was read from another program's file: it can't be edited or calculated again here.").into(),
+            );
+            return;
+        }
+        if work.doc.toolpaths[i].op.merged {
+            work.notices.message = Some(
+                crate::i18n::tr(
+                    "A merged toolpath can't be edited or calculated again. Change the toolpaths it was made from and merge them again.",
+                )
+                .into(),
+            );
+            return;
+        }
+        let op = work.doc.toolpaths[i].op.clone();
+        // Its shapes are selected again, unless it works from the 3D model.
+        if !op.kind.uses_model() {
+            let mut chosen: Vec<u64> = Vec::new();
+            for top in op.source.iter().filter_map(|id| work.doc.vectors.top_of(*id)) {
+                if !chosen.contains(&top) {
+                    chosen.push(top);
+                }
+            }
+            work.selection.shapes = chosen;
+        }
+        self.tp_list.placing_tabs = false;
+        self.right = RightMode::Op { op: Box::new(op), editing: Some(i), tab: 0, error: None };
+        self.right_open = true;
+    }
+
+    /// Puts newly calculated toolpaths in the list and shows them.
+    pub(crate) fn keep_calculated(
+        &mut self,
+        work: &mut Work,
+        layout: &mut WindowLayout,
+        results: Vec<(Op, Arc<Vec<Move>>)>,
+        editing: Option<usize>,
+    ) {
+        work.checkpoint();
+        let side = work.doc.side();
+        work.selection.toolpath = Some(work.doc.toolpaths.keep_calculated(results, editing, side));
+        self.right = RightMode::Preview;
+        layout.view3d = self.auto_open_3d;
+        work.notices.status = crate::i18n::tr("Ready").into();
+    }
 
     /// Why this machine file must not be written: it would cut something other than what's on screen.
-    pub(crate) fn output_problem(&mut self, only: Option<usize>) -> Option<String> {
-        if self.machining.stale.all {
+    pub(crate) fn output_problem(&self, doc: &mut Doc, only: Option<usize>) -> Option<String> {
+        if self.stale.all {
             return Some(
                 crate::i18n::tr("The material's settings have changed since the toolpaths were calculated.\n\nUse Recalculate, then save.")
                     .into(),
             );
         }
-        let behind: Vec<usize> = self.work.doc.follow_tasks().into_iter().map(|(i, _)| i).collect();
-        let (two, face) = (self.work.doc.job.two_sided, self.work.doc.active_face);
+        let behind: Vec<usize> = doc.follow_tasks().into_iter().map(|(i, _)| i).collect();
+        let (two, face) = (doc.job.two_sided, doc.active_face);
         let chosen = |i: usize, t: &Toolpath| only.map_or(t.visible && (!two || t.face == face), |o| o == i);
-        let shapes = self.work.doc.vectors.current_paths();
+        let shapes = doc.vectors.current_paths();
         let mut old: Vec<&str> = Vec::new();
-        for (i, t) in self.work.doc.toolpaths.iter().enumerate().filter(|(i, t)| chosen(*i, t)) {
+        for (i, t) in doc.toolpaths.iter().enumerate().filter(|(i, t)| chosen(*i, t)) {
             let gone = !t.op.source.is_empty() && !t.op.source.iter().any(|id| shapes.contains_key(id));
             if gone || behind.contains(&i) {
                 old.push(&t.op.name);
@@ -219,9 +211,7 @@ impl App {
                 old.join("\n")
             ));
         }
-        let empty: Vec<&str> = self
-            .work
-            .doc
+        let empty: Vec<&str> = doc
             .toolpaths
             .iter()
             .enumerate()
@@ -232,13 +222,75 @@ impl App {
             return Some(tf!("These toolpaths have no moves, so there's nothing to write for them:\n\n{}\n\nUse Recalculate, or edit them to choose their shapes again, then save.", empty.join("\n")));
         }
         let tools: Vec<&toolpath::Tool> =
-            self.work.doc.toolpaths.iter().enumerate().filter(|(i, t)| chosen(*i, t)).map(|(_, t)| &t.op.tool).collect();
-        self.tool_change_problem(&tools)
+            doc.toolpaths.iter().enumerate().filter(|(i, t)| chosen(*i, t)).map(|(_, t)| &t.op.tool).collect();
+        self.posts.tool_change_problem(&tools)
     }
 
+    #[cfg(test)]
+    pub(crate) fn keep_for_test(&mut self, work: &mut Work, layout: &mut WindowLayout, op: toolpath::Op, moves: Vec<Move>) {
+        self.keep_calculated(work, layout, vec![(op, Arc::new(moves))], None);
+    }
+
+    pub(crate) fn gcode_text(&self, doc: &Doc, only: Option<usize>) -> Option<String> {
+        self.gcode_text_named(doc, only, "toolpaths")
+    }
+
+    /// The machine file's text. `file_name` is what a post processor file can print in it.
+    pub(crate) fn gcode_text_named(&self, doc: &Doc, only: Option<usize>, file_name: &str) -> Option<String> {
+        let chosen: Vec<&Toolpath> = doc
+            .toolpaths
+            .iter()
+            .enumerate()
+            .filter(|(i, t)| only.map_or(t.visible && doc.side().has_toolpath(t), |o| o == *i))
+            .map(|(_, t)| t)
+            .collect();
+        // Starting again after a stop: the toolpaths before go, and that one starts from its cut.
+        if let Some((from, cut)) = self.resume.from {
+            let started = doc.toolpaths.get(from).map(|t| {
+                let mut t = t.clone();
+                t.moves = Arc::new(toolpath::moves_from_cut(&t.moves, cut, doc.machine_on_job(), t.op.tool.metric));
+                t.kept_steps = None;
+                t
+            });
+            let mut list: Vec<&Toolpath> = Vec::new();
+            for (i, t) in doc
+                .toolpaths
+                .iter()
+                .enumerate()
+                .filter(|(i, t)| (only.map_or(t.visible && doc.side().has_toolpath(t), |o| o == *i) || *i == from) && *i >= from)
+            {
+                if i == from {
+                    list.push(started.as_ref()?);
+                } else {
+                    list.push(t);
+                }
+            }
+            return self.gcode_from(doc, &list, file_name);
+        }
+        self.gcode_from(doc, &chosen, file_name)
+    }
+}
+
+pub(super) fn duplicate_toolpath(work: &mut Work) {
+    let Some(i) = work.selection.toolpath else { return };
+    work.checkpoint();
+    let mut copy = work.doc.toolpaths[i].clone();
+    copy.op.name += crate::i18n::tr(" copy");
+    work.doc.toolpaths.insert(i + 1, copy);
+    work.selection.toolpath = Some(i + 1);
+}
+
+pub(super) fn delete_toolpath(work: &mut Work) {
+    let Some(i) = work.selection.toolpath else { return };
+    work.checkpoint();
+    work.doc.toolpaths.remove(i);
+    work.selection.toolpath = (!work.doc.toolpaths.is_empty()).then(|| i.min(work.doc.toolpaths.len() - 1));
+}
+
+impl PostsState {
     /// When the post processor can't change tool and these need more than one.
     pub(crate) fn tool_change_problem(&self, tools: &[&toolpath::Tool]) -> Option<String> {
-        let def = self.machining.posts.def(self.machining.posts.index)?;
+        let def = self.def(self.index)?;
         if def.can_change_tool() {
             return None;
         }
@@ -248,50 +300,5 @@ impl App {
             "This post processor can't change tool, and these toolpaths use more than one:\n\n{}\n{}\n\nThe machine would cut them all with the first. Untick \"Output all visible toolpaths to one file\" and save each tool's toolpaths separately.",
             first.name, other.name
         ))
-    }
-
-    #[cfg(test)]
-    pub(crate) fn keep_for_test(&mut self, op: toolpath::Op, moves: Vec<Move>) {
-        self.keep_calculated(vec![(op, Arc::new(moves))], None);
-    }
-
-    pub(crate) fn gcode_text(&self, only: Option<usize>) -> Option<String> {
-        self.gcode_text_named(only, "toolpaths")
-    }
-
-    /// The machine file's text. `file_name` is what a post processor file can print in it.
-    pub(crate) fn gcode_text_named(&self, only: Option<usize>, file_name: &str) -> Option<String> {
-        let chosen: Vec<&Toolpath> = self
-            .work
-            .doc
-            .toolpaths
-            .iter()
-            .enumerate()
-            .filter(|(i, t)| only.map_or(t.visible && self.work.doc.side().has_toolpath(t), |o| o == *i))
-            .map(|(_, t)| t)
-            .collect();
-        // Starting again after a stop: the toolpaths before go, and that one starts from its cut.
-        if let Some((from, cut)) = self.machining.resume.from {
-            let started = self.work.doc.toolpaths.get(from).map(|t| {
-                let mut t = t.clone();
-                t.moves = Arc::new(toolpath::moves_from_cut(&t.moves, cut, self.work.doc.machine_on_job(), t.op.tool.metric));
-                t.kept_steps = None;
-                t
-            });
-            let mut list: Vec<&Toolpath> = Vec::new();
-            for (i, t) in
-                self.work.doc.toolpaths.iter().enumerate().filter(|(i, t)| {
-                    (only.map_or(t.visible && self.work.doc.side().has_toolpath(t), |o| o == *i) || *i == from) && *i >= from
-                })
-            {
-                if i == from {
-                    list.push(started.as_ref()?);
-                } else {
-                    list.push(t);
-                }
-            }
-            return self.machining.gcode_from(&self.work.doc, &list, file_name);
-        }
-        self.machining.gcode_from(&self.work.doc, &chosen, file_name)
     }
 }

@@ -254,44 +254,44 @@ impl ToolpathListState {
     }
 }
 
-impl App {
+impl Machining {
     /// Each sheet's machine file, from its visible toolpaths with its own material and origin:
     /// (the sheet's name, the file's text), sheets with nothing to cut left out. `problems` gets
     /// what stops a sheet's file, by sheet.
-    pub(super) fn sheet_files(&mut self, stem: &str, problems: &mut Vec<String>) -> Vec<(String, String)> {
-        let back = self.work.doc.active_sheet as usize;
+    pub(super) fn sheet_files(&self, doc: &mut Doc, stem: &str, problems: &mut Vec<String>) -> Vec<(String, String)> {
+        let back = doc.active_sheet as usize;
         let mut out = Vec::new();
-        for k in 0..self.work.doc.sheets().count() {
-            self.work.doc.sheets_mut().activate(k);
-            let name = self.work.doc.sheets().name(k);
-            if !self.work.doc.toolpaths.iter().any(|t| t.visible && self.work.doc.side().has_toolpath(t)) {
+        for k in 0..doc.sheets().count() {
+            doc.sheets_mut().activate(k);
+            let name = doc.sheets().name(k);
+            if !doc.toolpaths.iter().any(|t| t.visible && doc.side().has_toolpath(t)) {
                 continue;
             }
-            if let Some(problem) = self.output_problem(None) {
+            if let Some(problem) = self.output_problem(doc, None) {
                 problems.push(format!("{name}: {problem}"));
                 continue;
             }
-            if let Some(fault) = self.work.doc.machine.height_faults().first() {
+            if let Some(fault) = doc.machine.height_faults().first() {
                 problems.push(format!("{name}: {}", fault.text()));
                 continue;
             }
-            if let Some(text) = self.gcode_text_named(None, &format!("{stem} - {name}")) {
+            if let Some(text) = self.gcode_text_named(doc, None, &format!("{stem} - {name}")) {
                 out.push((name, text));
             }
         }
-        self.work.doc.sheets_mut().activate(back);
+        doc.sheets_mut().activate(back);
         out
     }
 
     /// Saves every sheet's machine file at once, beside each other: the name chosen, then the
     /// sheet's name.
-    pub(super) fn save_all_sheets_dialog(&mut self) {
-        if self.format_missing() {
+    pub(super) fn save_all_sheets_dialog(&mut self, work: &mut Work) {
+        if self.format_missing(&mut work.notices) {
             return;
         }
-        crate::ui::pieces::save_one_file(self.machining.output.one_file);
-        self.output_choices().save();
-        let ext = self.machining.posts.extension(self.machining.posts.index);
+        crate::ui::pieces::save_one_file(self.output.one_file);
+        self.output.choices().save();
+        let ext = self.posts.extension(self.posts.index);
         let Some(path) = crate::platform::FileDialog::new()
             .add_filter(tr("Machine file"), &[ext.as_str()])
             .set_file_name(format!("toolpaths.{ext}"))
@@ -303,28 +303,40 @@ impl App {
         let stem = path.file_stem().map_or_else(|| "toolpaths".to_string(), |s| s.to_string_lossy().to_string());
         let dir = path.parent().map(|p| p.to_path_buf()).unwrap_or_default();
         let mut problems = Vec::new();
-        let files = self.sheet_files(&stem, &mut problems);
+        let files = self.sheet_files(&mut work.doc, &stem, &mut problems);
         let mut written = 0;
         for (name, text) in files {
             // A sheet's name may hold characters a file name can't.
             let safe: String = name.chars().map(|c| if c.is_alphanumeric() || " -_().".contains(c) { c } else { '_' }).collect();
             let file = dir.join(format!("{stem} - {safe}.{ext}"));
-            let bytes = self.machining.posts.file_bytes(text);
+            let bytes = self.posts.file_bytes(text);
             if crate::platform::write(&file, bytes).is_ok() {
                 written += 1;
             } else {
                 problems.push(tf!("{} couldn't be written.", file.display()));
             }
         }
-        self.work.notices.status =
+        work.notices.status =
             tn!(written, "{} machine file saved, one for each sheet.", "{} machine files saved, one for each sheet.", written);
         if !problems.is_empty() {
-            self.work.notices.message = Some(tf!("Some sheets weren't saved:\n\n{}", problems.join("\n")));
+            work.notices.message = Some(tf!("Some sheets weren't saved:\n\n{}", problems.join("\n")));
         } else if written == 0 {
-            self.work.notices.message = Some(tr("Tick at least one toolpath in the list to save it.").into());
+            work.notices.message = Some(tr("Tick at least one toolpath in the list to save it.").into());
         }
     }
+}
 
+/// What the sheet chip says: the sheet's name and its number among them, or only the number.
+pub(super) fn sheet_chip_label(doc: &Doc, compact: bool) -> String {
+    let (k, count) = (doc.active_sheet as usize + 1, doc.sheets().count());
+    match (compact, count > 1) {
+        (true, _) => format!("{k}/{count}"),
+        (false, true) => format!("{}  ({k}/{count})", doc.sheets().name(k - 1)),
+        (false, false) => doc.sheets().name(0),
+    }
+}
+
+impl App {
     /// The sheet chip beside the material's size at the top right: the active sheet's name; a click
     /// lists the sheets to show one, and what can be done with them.
     pub(super) fn sheet_chip(&mut self, ui: &mut egui::Ui, compact: bool) {
@@ -372,16 +384,6 @@ impl App {
             self.drawing.delete_sheet(&mut self.work, &mut self.model3d);
             ui.close();
         }
-    }
-}
-
-/// What the sheet chip says: the sheet's name and its number among them, or only the number.
-pub(super) fn sheet_chip_label(doc: &Doc, compact: bool) -> String {
-    let (k, count) = (doc.active_sheet as usize + 1, doc.sheets().count());
-    match (compact, count > 1) {
-        (true, _) => format!("{k}/{count}"),
-        (false, true) => format!("{}  ({k}/{count})", doc.sheets().name(k - 1)),
-        (false, false) => doc.sheets().name(0),
     }
 }
 

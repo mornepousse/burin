@@ -84,31 +84,13 @@ impl App {
         }
         self.work.checkpoint();
         let base = self.work.doc.toolpaths.iter().filter(|t| t.op.name.starts_with(tr("Inlay"))).count() / 2 + 1;
-        self.make_inlay_pocket(form, tool.clone(), base, chosen, &shapes)?;
+        self.machining.make_inlay_pocket(&mut self.work, &mut self.layout, form, tool.clone(), base, chosen, &shapes)?;
         self.make_inlay_plug(form, tool, base, &shapes)?;
         self.work.notices.status = if form.own_sheet {
             tr("Inlay made: the pocket on this sheet, the plug on a new one, turned over.").into()
         } else {
             tr("Inlay made: the pocket and, beside it, the plug turned over.").into()
         };
-        Ok(())
-    }
-
-    /// The pocket the plug goes into.
-    fn make_inlay_pocket(
-        &mut self,
-        form: &InlayForm,
-        tool: toolpath::Tool,
-        base: usize,
-        chosen: Vec<u64>,
-        shapes: &[Path],
-    ) -> Result<(), String> {
-        // The pocket: the shapes as drawn, a flat bottom at its depth, the V-bit clearing it.
-        let mut pocket = toolpath::blank_op(OpKind::VCarve, tf!("Inlay {} pocket", base), tool, form.pocket_depth, shapes.to_vec());
-        (pocket.start_depth, pocket.flat_depth, pocket.clear_flat, pocket.source) = (0.0, form.pocket_depth, true, chosen);
-        let size = toolpath::JobSize::new(self.work.doc.job.width, self.work.doc.job.height, self.work.doc.job.thickness);
-        let pocket_moves = toolpath::generate(&pocket, self.work.doc.machine_on_job(), &size, None)?;
-        self.keep_calculated(vec![(pocket, std::sync::Arc::new(pocket_moves))], None);
         Ok(())
     }
 
@@ -135,7 +117,7 @@ impl App {
         plug.source = std::iter::once(frame_id).chain(turned_ids).collect();
         let size = toolpath::JobSize::new(self.work.doc.job.width, self.work.doc.job.height, self.work.doc.job.thickness);
         let plug_moves = toolpath::generate(&plug, self.work.doc.machine_on_job(), &size, None)?;
-        self.keep_calculated(vec![(plug, std::sync::Arc::new(plug_moves))], None);
+        self.machining.keep_calculated(&mut self.work, &mut self.layout, vec![(plug, std::sync::Arc::new(plug_moves))], None);
         Ok(())
     }
 
@@ -197,6 +179,28 @@ fn inlay_shapes(work: &Work) -> (Vec<u64>, Vec<Path>) {
         .flat_map(|v| v.paths.iter().filter(|p| p.closed && p.pts.len() >= 3).cloned())
         .collect();
     (chosen, shapes)
+}
+
+impl Machining {
+    /// The pocket the plug goes into.
+    fn make_inlay_pocket(
+        &mut self,
+        work: &mut Work,
+        layout: &mut WindowLayout,
+        form: &InlayForm,
+        tool: toolpath::Tool,
+        base: usize,
+        chosen: Vec<u64>,
+        shapes: &[Path],
+    ) -> Result<(), String> {
+        // The pocket: the shapes as drawn, a flat bottom at its depth, the V-bit clearing it.
+        let mut pocket = toolpath::blank_op(OpKind::VCarve, tf!("Inlay {} pocket", base), tool, form.pocket_depth, shapes.to_vec());
+        (pocket.start_depth, pocket.flat_depth, pocket.clear_flat, pocket.source) = (0.0, form.pocket_depth, true, chosen);
+        let size = toolpath::JobSize::new(work.doc.job.width, work.doc.job.height, work.doc.job.thickness);
+        let pocket_moves = toolpath::generate(&pocket, work.doc.machine_on_job(), &size, None)?;
+        self.keep_calculated(work, layout, vec![(pocket, std::sync::Arc::new(pocket_moves))], None);
+        Ok(())
+    }
 }
 
 #[cfg(test)]

@@ -8,8 +8,8 @@ use crate::project::{Toolpath, Units};
 use crate::ui::app::*;
 use std::sync::Arc;
 
-impl App {
-    pub(crate) fn import_toolpath_dialog(&mut self) {
+impl Machining {
+    pub(crate) fn import_toolpath_dialog(&mut self, work: &mut Work, layout: &mut WindowLayout) {
         let Some(path) =
             crate::platform::FileDialog::new().add_filter(tr("Machine file"), &["nc", "gcode", "ngc", "tap", "txt", "cnc"]).pick_file()
         else {
@@ -19,30 +19,30 @@ impl App {
         match crate::platform::read(&path) {
             Ok(bytes) => {
                 let text = String::from_utf8_lossy(&bytes).to_string();
-                if let Err(why) = self.import_toolpath(&name, &text) {
-                    self.work.notices.message = Some(why);
+                if let Err(why) = self.import_toolpath(work, layout, &name, &text) {
+                    work.notices.message = Some(why);
                 }
             }
-            Err(e) => self.work.notices.message = Some(tf!("Could not open {}: {e}", path.display())),
+            Err(e) => work.notices.message = Some(tf!("Could not open {}: {e}", path.display())),
         }
     }
 
     /// Adds the file's moves as a toolpath of their own, in the job's unit, from the job's zero.
-    pub(crate) fn import_toolpath(&mut self, name: &str, text: &str) -> Result<(), String> {
+    pub(crate) fn import_toolpath(&mut self, work: &mut Work, layout: &mut WindowLayout, name: &str, text: &str) -> Result<(), String> {
         let read = read(text);
         if !read.moves.iter().any(|m| !m.rapid) {
             return Err(tr("There are no cutting moves in this file.").into());
         }
-        let job_metric = self.work.doc.job.units == Units::Mm;
+        let job_metric = work.doc.job.units == Units::Mm;
         let k = match (read.metric.unwrap_or(job_metric), job_metric) {
             (true, false) => 1.0 / 25.4,
             (false, true) => 25.4,
             _ => 1.0,
         };
         // The file counts from the machine's zero; the job from its own corner.
-        let zero = self.work.doc.job.origin();
-        let z_shift = if self.work.doc.job.z_on_bed { -self.work.doc.job.thickness } else { 0.0 };
-        let machine = self.work.doc.machine_on_job();
+        let zero = work.doc.job.origin();
+        let z_shift = if work.doc.job.z_on_bed { -work.doc.job.thickness } else { 0.0 };
+        let machine = work.doc.machine_on_job();
         let mut moves = vec![Move { p: machine.home(), rapid: true, join: false }];
         moves.extend(read.moves.iter().map(|m| Move {
             p: [m.p[0] * k + zero[0], m.p[1] * k + zero[1], m.p[2] * k + z_shift],
@@ -50,13 +50,13 @@ impl App {
             join: m.join,
         }));
         moves.push(Move { p: machine.home(), rapid: true, join: false });
-        let tool = self.work.doc.tools.first().cloned().unwrap_or_else(|| toolpath::default_tools().remove(0)).in_units(job_metric);
+        let tool = work.doc.tools.first().cloned().unwrap_or_else(|| toolpath::default_tools().remove(0)).in_units(job_metric);
         let mut op = toolpath::blank_op(OpKind::Profile, name.to_string(), tool, toolpath::deepest_move(&moves), Vec::new());
         op.imported = true;
         let moves = Arc::new(moves);
-        self.work.checkpoint();
-        let color = self.work.doc.toolpaths.next_colour();
-        self.work.doc.toolpaths.push(Toolpath {
+        work.checkpoint();
+        let color = work.doc.toolpaths.next_colour();
+        work.doc.toolpaths.push(Toolpath {
             group: None,
             op,
             visible: true,
@@ -64,14 +64,14 @@ impl App {
             moves: moves.clone(),
             kept_moves: Some(moves),
             kept_steps: None,
-            face: self.work.doc.active_face,
-            sheet: self.work.doc.active_sheet,
+            face: work.doc.active_face,
+            sheet: work.doc.active_sheet,
         });
-        self.work.selection.toolpath = Some(self.work.doc.toolpaths.len() - 1);
-        self.layout.screen = Screen::Work;
-        self.machining.right_open = true;
-        self.machining.right = RightMode::Preview;
-        self.work.notices.status = if read.skipped.is_empty() {
+        work.selection.toolpath = Some(work.doc.toolpaths.len() - 1);
+        layout.screen = Screen::Work;
+        self.right_open = true;
+        self.right = RightMode::Preview;
+        work.notices.status = if read.skipped.is_empty() {
             tf!("{} imported. Check its tool: Burin can't read that from the file.", name)
         } else {
             tn!(

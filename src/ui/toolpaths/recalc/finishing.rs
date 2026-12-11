@@ -4,6 +4,7 @@ use super::Finish;
 use super::Outcome;
 use crate::cam::toolpath::{self};
 use crate::ui::app::*;
+use crate::ui::toolpaths::checks::warn_of_codes;
 use std::sync::Arc;
 
 impl App {
@@ -132,8 +133,8 @@ impl App {
         // Asked before calculating when the settings gave the depth; else its moves tell only now.
         let asked = toolpath::deepest_cut_in(&form, self.work.doc.job.thickness) > self.work.doc.job.deepest_allowed() + crate::geom::SAME;
         let (first, count) = (editing.unwrap_or(self.work.doc.toolpaths.len()), made.len());
-        self.keep_calculated(made, editing);
-        self.warn_of_codes();
+        self.machining.keep_calculated(&mut self.work, &mut self.layout, made, editing);
+        warn_of_codes(&mut self.work);
         if !asked {
             self.warn_if_too_deep(&(first..first + count).collect::<Vec<_>>());
         }

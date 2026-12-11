@@ -39,7 +39,7 @@ impl App {
                 }
                 RightMode::Op { op, editing, tab, error } => self.op_form(&mut child, *op, editing, tab, error),
                 RightMode::Save => {
-                    self.save_form(&mut child);
+                    self.machining.save_form(&mut self.work, &mut self.model3d, &mut child);
                     self.toolpath_list(&mut child);
                 }
                 RightMode::Preview => {
@@ -85,7 +85,7 @@ impl App {
             }
             if let Some(i) = clicked_edit {
                 self.work.selection.toolpath = Some(i);
-                self.edit_toolpath();
+                self.machining.edit_toolpath(&mut self.work);
             }
         });
     }

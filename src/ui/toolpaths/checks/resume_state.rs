@@ -20,18 +20,17 @@ impl Default for ResumeState {
     }
 }
 
-impl App {
+impl Machining {
     /// After a stop: a file from one cut of a toolpath on, then the toolpaths after it.
-    pub(crate) fn resume_window(&mut self, ctx: &egui::Context) {
-        if !self.machining.resume.open {
+    pub(crate) fn resume_window(&mut self, work: &mut Work, model3d: &mut Model3d, ctx: &egui::Context) {
+        if !self.resume.open {
             return;
         }
         let mut open = true;
         let mut save = false;
-        let (mut index, mut cut) = self.machining.resume.choice;
-        let visible: Vec<usize> = (0..self.work.doc.toolpaths.len())
-            .filter(|i| self.work.doc.toolpaths[*i].visible && !self.work.doc.toolpaths[*i].moves.is_empty())
-            .collect();
+        let (mut index, mut cut) = self.resume.choice;
+        let visible: Vec<usize> =
+            (0..work.doc.toolpaths.len()).filter(|i| work.doc.toolpaths[*i].visible && !work.doc.toolpaths[*i].moves.is_empty()).collect();
         if !visible.contains(&index) {
             index = visible.first().copied().unwrap_or(0);
         }
@@ -42,16 +41,16 @@ impl App {
                 ))
                 .color(crate::ui::theme::MUTED()),
             );
-            let Some(tp) = self.work.doc.toolpaths.get(index) else {
+            let Some(tp) = work.doc.toolpaths.get(index) else {
                 ui.label(tr("No Toolpaths"));
                 return;
             };
             egui::ComboBox::from_id_salt("resume-toolpath").selected_text(tp.op.name.clone()).width(260.0).show_ui(ui, |ui| {
                 for i in &visible {
-                    ui.selectable_value(&mut index, *i, self.work.doc.toolpaths[*i].op.name.clone());
+                    ui.selectable_value(&mut index, *i, work.doc.toolpaths[*i].op.name.clone());
                 }
             });
-            let cuts = toolpath::cuts_of(&self.work.doc.toolpaths[index].moves, 0);
+            let cuts = toolpath::cuts_of(&work.doc.toolpaths[index].moves, 0);
             cut = cut.clamp(1, cuts.len().max(1));
             ui.horizontal(|ui| {
                 ui.label(crate::i18n::tr_in("one of the cuts of a toolpath", "Cut"));
@@ -72,14 +71,14 @@ impl App {
                 save = true;
             }
         });
-        self.machining.resume.choice = (index, cut);
+        self.resume.choice = (index, cut);
         if save {
-            self.machining.resume.from = Some((index, cut - 1));
-            self.save_gcode_dialog();
-            if !self.machining.checks.open {
-                self.machining.resume.from = None;
+            self.resume.from = Some((index, cut - 1));
+            self.save_gcode_dialog(work, model3d);
+            if !self.checks.open {
+                self.resume.from = None;
             }
         }
-        self.machining.resume.open = open;
+        self.resume.open = open;
     }
 }

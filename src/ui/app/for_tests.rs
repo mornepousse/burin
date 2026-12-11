@@ -32,6 +32,14 @@ impl App {
         self.work.doc.tool_files()
     }
 
+    pub(in crate::ui) fn piece_toolpaths(&mut self, piece: u64, only: Option<usize>) -> Result<Vec<crate::project::Toolpath>, String> {
+        self.machining.piece_toolpaths(&mut self.work, &mut self.model3d, piece, only)
+    }
+
+    pub(in crate::ui) fn piece_gcode(&mut self, piece: u64, only: Option<usize>, file_name: &str) -> Result<String, String> {
+        self.machining.piece_gcode(&mut self.work, &mut self.model3d, piece, only, file_name)
+    }
+
     pub(in crate::ui) fn sheet_rect(&self, k: usize) -> egui::Rect {
         self.drawing.view2d.sheet_rect(&self.work.doc, k)
     }
@@ -42,6 +50,10 @@ impl App {
 
     pub(in crate::ui) fn duplicate_sheet(&mut self, k: usize) {
         self.drawing.duplicate_sheet(&mut self.work, &mut self.model3d, k)
+    }
+
+    pub(in crate::ui) fn sheet_files(&mut self, stem: &str, problems: &mut Vec<String>) -> Vec<(String, String)> {
+        self.machining.sheet_files(&mut self.work.doc, stem, problems)
     }
 
     pub(in crate::ui) fn move_toolpath_to_sheet(&mut self, i: usize, sheet: usize) {
@@ -56,12 +68,40 @@ impl App {
         self.machining.gcode_from(&self.work.doc, chosen, file_name)
     }
 
+    pub(in crate::ui) fn job_sheet_html(&self, title: &str) -> String {
+        self.machining.job_sheet_html(&self.work.doc, title)
+    }
+
+    pub(in crate::ui) fn write_tool_files(&mut self, dir: &std::path::Path, stem: &str, ext: &str) -> (usize, Vec<String>) {
+        self.machining.write_tool_files(&mut self.work.doc, dir, stem, ext)
+    }
+
+    pub(in crate::ui) fn save_gcode_dialog(&mut self) {
+        self.machining.save_gcode_dialog(&mut self.work, &mut self.model3d)
+    }
+
     pub(in crate::ui) fn load_template(&mut self, text: &str) -> Result<(), String> {
         self.machining.load_template(&mut self.work, text)
     }
 
     pub(in crate::ui) fn template_of(&self, only_selected: bool) -> Result<crate::ui::toolpaths::templates::TemplateFile, String> {
         crate::ui::toolpaths::templates::saving::template_of(&self.work, only_selected)
+    }
+
+    pub(in crate::ui) fn output_problem(&mut self, only: Option<usize>) -> Option<String> {
+        self.machining.output_problem(&mut self.work.doc, only)
+    }
+
+    pub(in crate::ui) fn keep_for_test(&mut self, op: crate::cam::toolpath::Op, moves: Vec<crate::cam::toolpath::Move>) {
+        self.machining.keep_for_test(&mut self.work, &mut self.layout, op, moves)
+    }
+
+    pub(in crate::ui) fn gcode_text(&self, only: Option<usize>) -> Option<String> {
+        self.machining.gcode_text(&self.work.doc, only)
+    }
+
+    pub(in crate::ui) fn gcode_text_named(&self, only: Option<usize>, file_name: &str) -> Option<String> {
+        self.machining.gcode_text_named(&self.work.doc, only, file_name)
     }
 
     pub(in crate::ui) fn drop_toolpath(&mut self, src: usize, drop: crate::ui::toolpaths::tpgroups::TpDrop) {

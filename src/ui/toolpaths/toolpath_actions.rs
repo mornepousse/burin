@@ -5,6 +5,7 @@ use crate::ui::app::*;
 use crate::ui::icons::Icon;
 use crate::ui::panels::note;
 use crate::ui::theme;
+use crate::ui::toolpaths::toolpath_ops::{delete_toolpath, duplicate_toolpath};
 use crate::ui::{bold, icon_button, icon_row, label_widget, wood_block};
 use egui::{vec2, RichText, Sense, Ui};
 
@@ -138,10 +139,10 @@ impl App {
                 self.machining.tool_list.open_tool_list(&self.work.doc, None);
             }
             if icon_button(ui, Icon::Edit, crate::i18n::tr("Edit toolpath"), some, false).clicked() {
-                self.edit_toolpath();
+                self.machining.edit_toolpath(&mut self.work);
             }
             if icon_button(ui, Icon::Duplicate, crate::i18n::tr("Copy toolpath"), some, false).clicked() {
-                self.duplicate_toolpath();
+                duplicate_toolpath(&mut self.work);
             }
             if icon_button(ui, Icon::BlockCopy, crate::i18n::tr("Copy Toolpaths in a Grid"), any, self.machining.tp_tools.array.is_some())
                 .clicked()
@@ -149,7 +150,7 @@ impl App {
                 self.machining.tp_tools.open_array_form(&self.work.doc);
             }
             if icon_button(ui, Icon::Trash, crate::i18n::tr("Delete toolpath"), some, false).clicked() {
-                self.delete_toolpath();
+                delete_toolpath(&mut self.work);
             }
             if icon_button(ui, Icon::Clock, crate::i18n::tr("Machining time"), any, false).clicked() {
                 self.machining.time_open = true;

@@ -60,8 +60,28 @@ impl App {
         self.machining.machines.rates(&self.work.doc)
     }
 
+    pub(in crate::ui) fn checks_window(&mut self, ctx: &egui::Context) {
+        self.machining.checks_window(&mut self.work, &mut self.model3d, ctx)
+    }
+
+    pub(in crate::ui) fn resume_window(&mut self, ctx: &egui::Context) {
+        self.machining.resume_window(&mut self.work, &mut self.model3d, ctx)
+    }
+
+    pub(in crate::ui) fn import_toolpath_dialog(&mut self) {
+        self.machining.import_toolpath_dialog(&mut self.work, &mut self.layout)
+    }
+
+    pub(in crate::ui) fn import_toolpath(&mut self, name: &str, text: &str) -> Result<(), String> {
+        self.machining.import_toolpath(&mut self.work, &mut self.layout, name, text)
+    }
+
     pub(in crate::ui) fn open_inlay(&mut self) {
         self.machining.tp_tools.open_inlay(&self.work.doc)
+    }
+
+    pub(in crate::ui) fn save_job_sheet_dialog(&mut self, ctx: &egui::Context, open_after: bool) {
+        self.machining.save_job_sheet_dialog(&mut self.work, ctx, open_after)
     }
 
     pub(in crate::ui) fn open_machine_setup(&mut self) {
@@ -110,6 +130,18 @@ impl App {
 
     pub(in crate::ui) fn paint_array_preview(&self, painter: &egui::Painter) {
         self.machining.tp_tools.paint_array_preview(&self.work.doc, &self.drawing.view2d, painter)
+    }
+
+    pub(in crate::ui) fn edit_toolpath(&mut self) {
+        self.machining.edit_toolpath(&mut self.work)
+    }
+
+    pub(in crate::ui) fn keep_calculated(
+        &mut self,
+        results: Vec<(crate::cam::toolpath::Op, std::sync::Arc<Vec<crate::cam::toolpath::Move>>)>,
+        editing: Option<usize>,
+    ) {
+        self.machining.keep_calculated(&mut self.work, &mut self.layout, results, editing)
     }
 
     pub(in crate::ui) fn group_visible_toolpaths(&mut self) {
