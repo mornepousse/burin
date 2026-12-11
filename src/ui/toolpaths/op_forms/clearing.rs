@@ -129,8 +129,8 @@ impl App {
                 ui.spacing_mut().item_spacing.y = 4.0;
                 crate::ui::icon_caps(ui, Icon::TpVCarve, crate::i18n::tr("Clearing the flats"));
                 let tooltip = crate::i18n::tr(
-                    "Usually only one ring a radius inside is cut; F-Engrave clears the \
-                    flat bottom too. Here a ring every stepover, until nothing is left. Burin's own extra.",
+                    "Usually only one ring a radius inside is cut. This clears the \
+                    flat bottom too: a ring every stepover, until nothing is left. Burin's own extra.",
                 );
                 ui.checkbox(&mut op.clear_flat, crate::i18n::tr("Clear the whole flat with this end mill")).on_hover_text(tooltip);
             });

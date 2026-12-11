@@ -5066,8 +5066,8 @@ msgstr "La gravure n'atteint jamais la profondeur du fond plat ({}) : elle desce
 msgid "Clear the whole flat with this end mill"
 msgstr "Vider tout le fond plat avec cette fraise"
 
-msgid "Usually only one ring a radius inside is cut; F-Engrave clears the flat bottom too. Here a ring every stepover, until nothing is left. Burin's own extra."
-msgstr "D'habitude, un seul anneau est coupé, à un rayon du bord ; F-Engrave vide aussi le fond plat. Ici, un anneau à chaque pas latéral, jusqu'à ce qu'il ne reste rien. Option propre à Burin."
+msgid "Usually only one ring a radius inside is cut. This clears the flat bottom too: a ring every stepover, until nothing is left. Burin's own extra."
+msgstr "D'habitude, un seul anneau est coupé, à un rayon du bord. Ceci vide aussi le fond plat : un anneau à chaque pas latéral, jusqu'à ce qu'il ne reste rien. Option propre à Burin."
 
 msgid "Near a sharp turn the cutter takes a wider bite; other CAM programs lower the rate there. Burin's own extra."
 msgstr "Dans un virage serré, l'outil mord plus large ; d'autres logiciels de FAO baissent l'avance à cet endroit. Option propre à Burin."
