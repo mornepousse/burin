@@ -11,6 +11,8 @@ mod groups;
 mod joined;
 mod letters;
 mod pieces;
+pub mod points;
+mod smoothing;
 mod trimming;
 mod validating;
 pub mod wave_texture;
@@ -26,6 +28,7 @@ pub use groups::ShapeGroupsMut;
 pub use joined::joined_shapes;
 pub use letters::letters_of;
 pub use pieces::{PieceRow, Pieces, PiecesMut};
+pub use smoothing::Smoothing;
 pub use trimming::TrimTarget;
 pub use validating::{issues, Issue, IssueKind};
 

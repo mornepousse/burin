@@ -1,10 +1,11 @@
 //! Breaking a shape at a node, and joining two ends.
 
 use super::picks::live_picked_nodes;
-use super::{anchors_of, the_picked_node};
+use super::the_picked_node;
 use crate::bezier::Joint;
 use crate::i18n::tr;
-use crate::project::Prim;
+use crate::project::shapes::points::Cut;
+use crate::project::Vector;
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
 
@@ -29,7 +30,7 @@ impl DrawingBoard {
             work.doc
                 .vectors
                 .iter()
-                .any(|v| v.id == id && anchors_of(v).is_some_and(|(a, closed)| !closed && a.len() >= 2 && (k == 0 || k + 1 == a.len())))
+                .any(|v| v.id == id && v.anchors().is_some_and(|(a, closed)| !closed && a.len() >= 2 && (k == 0 || k + 1 == a.len())))
         };
         (ends(*a) && ends(*b)).then_some([*a, *b])
     }
@@ -37,7 +38,7 @@ impl DrawingBoard {
     /// Joins the two picked ends: two curves become one, or a curve's own ends close it.
     pub(in crate::ui) fn join_ends(&mut self, work: &mut Work, how: Joint) {
         let Some([(a, ka), (b, kb)]) = self.ends_to_join(work) else { return };
-        let anchors_of = |id: u64| Some(anchors_of(work.doc.vectors.iter().find(|v| v.id == id)?)?.0);
+        let anchors_of = |id: u64| Some(work.doc.vectors.iter().find(|v| v.id == id)?.anchors()?.0);
         let (Some(first), Some(second)) = (anchors_of(a), anchors_of(b)) else { return };
         let (anchors, closed) = if a == b {
             let Some(loop_) = crate::bezier::close(&first, how) else {
@@ -57,8 +58,7 @@ impl DrawingBoard {
                 work.doc.vectors.retain(|v| v.id != b);
             }
             if let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id == a) {
-                v.prim = Prim::Bezier { anchors, closed };
-                v.paths = v.prim.paths();
+                v.set_curve(anchors, closed);
             }
         });
         work.selection.shapes = vec![a];
@@ -74,49 +74,18 @@ pub(super) fn break_at_picked_node(work: &mut Work) {
         work.notices.status = tr("Pick the one point to cut the line at.").into();
         return;
     };
-    let Some(vi) = work.doc.vectors.iter().position(|v| v.id == id) else { return };
-    let Some((anchors, closed)) = anchors_of(&work.doc.vectors[vi]) else { return };
-    let n = anchors.len();
-    if closed {
-        // Opened at the point: it starts and ends there.
-        let mut list: Vec<crate::bezier::Anchor> = anchors[k..].iter().chain(anchors[..k].iter()).copied().collect();
-        let mut end = list[0];
-        list[0].back = list[0].at;
-        list[0].smooth = false;
-        end.on = end.at;
-        end.smooth = false;
-        list.push(end);
-        work.checkpoint();
-        let v = &mut work.doc.vectors[vi];
-        v.prim = Prim::Bezier { anchors: list, closed: false };
-        v.paths = v.prim.paths();
-        work.selection.picked_nodes.clear();
-        work.notices.status = tr("Line opened at the point.").into();
-        return;
-    }
-    if k == 0 || k + 1 >= n {
+    let Some((anchors, closed)) = work.doc.vectors.iter().find(|v| v.id == id).and_then(Vector::anchors) else { return };
+    let Some(cut) = Cut::at(&anchors, closed, k) else {
         work.notices.status = tr("That point already ends the line.").into();
         return;
-    }
-    let mut first: Vec<crate::bezier::Anchor> = anchors[..=k].to_vec();
-    let mut second: Vec<crate::bezier::Anchor> = anchors[k..].to_vec();
-    if let Some(a) = first.last_mut() {
-        a.on = a.at;
-        a.smooth = false;
-    }
-    second[0].back = second[0].at;
-    second[0].smooth = false;
+    };
     work.checkpoint();
-    let layer = work.doc.vectors[vi].layer;
-    let v = &mut work.doc.vectors[vi];
-    v.prim = Prim::Bezier { anchors: first, closed: false };
-    v.paths = v.prim.paths();
-    let prim = Prim::Bezier { anchors: second, closed: false };
-    let other = work.doc.add_vector(prim.paths(), prim);
-    if let Some(o) = work.doc.vectors.iter_mut().find(|v| v.id == other) {
-        o.layer = layer;
-    }
-    work.selection.shapes = vec![id, other];
+    let other = cut.apply(&mut work.doc, id);
     work.selection.picked_nodes.clear();
-    work.notices.status = tr("Line cut in two at the point.").into();
+    if let Some(other) = other {
+        work.selection.shapes = vec![id, other];
+        work.notices.status = tr("Line cut in two at the point.").into();
+    } else {
+        work.notices.status = tr("Line opened at the point.").into();
+    }
 }

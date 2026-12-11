@@ -33,7 +33,7 @@ impl DrawingBoard {
         };
         // Still drawn as the rectangle it began as: anything pulled out of shape isn't one any more.
         let is_rect = work.doc.vectors.iter().any(|v| v.id == id && upright_rect(v).is_some());
-        let ruled = work.doc.constraints.iter().any(|c| c.items.iter().any(|e| e.vector() == id));
+        let ruled = work.doc.has_rules(id);
         (is_rect && !ruled).then_some(id)
     }
 

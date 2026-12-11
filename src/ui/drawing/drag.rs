@@ -77,7 +77,7 @@ pub enum Drag {
     Tab(usize),
     /// A stretch of line dragged whole with the node tool, from `start`; `from` is the shape as it was.
     Stretch {
-        stretch: crate::ui::drawing::nodes::Stretch,
+        stretch: crate::project::shapes::points::Stretch,
         start: P,
         from: Box<(Prim, Vec<Path>)>,
     },

@@ -1,8 +1,8 @@
 //! `CurveFitState`: the Smooth Shapes window, and what it would make.
 
-use super::smoothing::Smoothing;
 use crate::fit::{FitHow, FitKind};
 use crate::geom::Path;
+use crate::project::shapes::Smoothing;
 
 const MM_PER_INCH: f64 = 25.4;
 

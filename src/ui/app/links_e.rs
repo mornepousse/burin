@@ -4,9 +4,10 @@ use super::*;
 use crate::bezier::{Anchor, Joint};
 use crate::codes::Code;
 use crate::geom::{BoolOp, FilletKind, Path, P};
+use crate::project::shapes::points::Stretch;
 use crate::project::{DrawForm, Prim, TurnedBox};
 use crate::ui::drawing::dimhandle::Grip;
-use crate::ui::drawing::nodes::{Become, Stretch};
+use crate::ui::drawing::nodes::Become;
 use crate::ui::drawing::types::{DimKind, Edge};
 use egui::Ui;
 
@@ -288,7 +289,7 @@ impl App {
     }
 
     pub(in crate::ui) fn drag_stretch(&mut self, s: Stretch, from: &(Prim, Vec<crate::geom::Path>), d: crate::geom::P, bend: bool) {
-        crate::ui::drawing::nodes::stretch::drag_stretch(&mut self.work, s, from, d, bend)
+        s.drag(&mut self.work.doc.vectors, from, d, bend)
     }
 
     pub(in crate::ui) fn rejoin_all(&mut self, tolerance: f64) {
