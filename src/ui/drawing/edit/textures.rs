@@ -15,8 +15,8 @@ impl App {
         vec![Path::closed(vec![[0.0, 0.0], [w, 0.0], [w, h], [0.0, h]])]
     }
 
-    fn wave_settings(f: &XformForm) -> crate::ui::drawing::wavetexture::WaveSettings {
-        crate::ui::drawing::wavetexture::WaveSettings {
+    fn wave_settings(f: &XformForm) -> crate::project::shapes::wave_texture::WaveSettings {
+        crate::project::shapes::wave_texture::WaveSettings {
             angle: f.angle,
             spacing: f.spacing,
             variation: f.wave_variation,
@@ -40,13 +40,13 @@ impl App {
                 return lines.clone();
             }
         }
-        let lines = crate::ui::drawing::wavetexture::lines(&area, Self::wave_settings(f));
+        let lines = crate::project::shapes::wave_texture::lines(&area, Self::wave_settings(f));
         self.wave_preview = Some((key, lines.clone()));
         lines
     }
 
     pub(super) fn make_wave_texture(&mut self, f: &XformForm) {
-        let lines = crate::ui::drawing::wavetexture::lines(&self.wave_area(), Self::wave_settings(f));
+        let lines = crate::project::shapes::wave_texture::lines(&self.wave_area(), Self::wave_settings(f));
         if lines.is_empty() {
             self.status = crate::i18n::tr("No texture there: check the spacing and the wave length.").into();
             return;

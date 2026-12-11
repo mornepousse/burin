@@ -1,7 +1,5 @@
 //! The words the drawing's files share: small types that several of them, or other folders, use.
 
-use crate::geom::P;
-
 pub(crate) use super::class::Class;
 pub(crate) use super::drag::Drag;
 pub(crate) use super::nest_where::Where;
@@ -14,20 +12,6 @@ pub enum OnSheet {
     Shown,
     Number(usize),
     New,
-}
-
-/// A problem found by the vector validator, with where it is.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum IssueKind {
-    ZeroLength,
-    Overlap,
-    Intersection,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Issue {
-    pub kind: IssueKind,
-    pub at: P,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]

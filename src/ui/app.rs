@@ -81,7 +81,7 @@ pub(super) struct App {
     pub tp_list: ToolpathListState,
     /// What the views show of toolpaths, the block and the model.
     pub shown: crate::ui::model::viewprefs::ShownState,
-    pub issues: Vec<crate::ui::drawing::types::Issue>,
+    pub issues: Vec<crate::project::shapes::Issue>,
     /// The clipart tab: its folders, and what is in the one chosen.
     pub clipart: ClipartState,
     /// The drawing's rules: which are shown, pointed at or broken, and the shapes they fix.

@@ -1,43 +1,23 @@
 //! Mirroring, turning, lining up and spacing the chosen shapes, each piece moving as one block.
 
 use crate::geom::{self, P};
+use crate::project::shapes::Block;
 use crate::project::{TurnedBox, Vector};
 use crate::ui::app::*;
 use crate::ui::drawing::types::Edge;
 
-/// Shapes that move as one, with the box around them.
-pub(in crate::ui::drawing) struct Block {
-    pub ids: Vec<u64>,
-    pub lo: P,
-    pub hi: P,
-}
-
 impl App {
-    /// What these shapes move as: each on its own, but a whole piece only once, by the box around
-    /// all of it. Shapes in the piece `within`, or any with adjusting on, are arranged inside their
-    /// piece and move alone.
-    pub(in crate::ui::drawing) fn blocks(&self, items: &[Vector], within: Option<u64>) -> Vec<Block> {
-        let mut done = Vec::new();
-        let mut blocks = Vec::new();
-        for v in items {
-            let ids = match v.piece.filter(|p| !self.adjust_piece && Some(*p) != within) {
-                Some(piece) if done.contains(&piece) => continue,
-                Some(piece) => {
-                    done.push(piece);
-                    self.doc.vectors.iter().filter(|o| o.piece == Some(piece)).map(|o| o.id).collect()
-                }
-                None => vec![v.id],
-            };
-            let lines = self.doc.vectors.iter().filter(|o| ids.contains(&o.id)).flat_map(|o| o.paths.iter());
-            if let Some((lo, hi)) = geom::bbox(lines) {
-                blocks.push(Block { ids, lo, hi });
-            }
-        }
-        blocks
+    pub(in crate::ui::drawing) fn selection_in_click_order(&self) -> Vec<Vector> {
+        self.doc.shapes_in_order(&self.selected)
     }
 
-    pub(in crate::ui::drawing) fn selection_in_click_order(&self) -> Vec<Vector> {
-        self.selected.iter().filter_map(|id| self.doc.vectors.iter().find(|v| v.id == *id).cloned()).collect()
+    /// What these shapes move as (`Doc::blocks`), each alone when adjusting within a piece.
+    pub(in crate::ui::drawing) fn blocks(&self, items: &[Vector], within: Option<u64>) -> Vec<Block> {
+        self.doc.blocks(items, within, self.adjust_piece)
+    }
+
+    fn blocks_to_align(&self, items: &[Vector], together: bool) -> Vec<Block> {
+        self.doc.blocks_to_align(items, together, self.adjust_piece)
     }
 
     /// Mirrors about the selection's own centre, the job's centre, or one of its edges.
@@ -99,22 +79,6 @@ impl App {
         self.align_to_last_center_as(x, y, false);
     }
 
-    /// What moves when lining up with the last selected: each shape by its own box, or all of them
-    /// by the box around them, so they stay as they are to each other. A shape in the same piece as
-    /// the last one is arranged inside that piece, so it moves alone.
-    fn blocks_to_align(&self, items: &[Vector], together: bool) -> Vec<Block> {
-        let within = items.last().and_then(|v| v.piece);
-        let mut blocks = self.blocks(&items[..items.len() - 1], within);
-        if together {
-            let lo = blocks.iter().fold([f64::MAX; 2], |m, b| [m[0].min(b.lo[0]), m[1].min(b.lo[1])]);
-            let hi = blocks.iter().fold([f64::MIN; 2], |m, b| [m[0].max(b.hi[0]), m[1].max(b.hi[1])]);
-            for block in &mut blocks {
-                (block.lo, block.hi) = (lo, hi);
-            }
-        }
-        blocks
-    }
-
     pub(crate) fn align_to_last_center_as(&mut self, x: bool, y: bool, together: bool) {
         let items = self.selection_in_click_order();
         let Some(target) = items.last().and_then(|v| geom::bbox(&v.paths)) else { return };
@@ -127,7 +91,7 @@ impl App {
         for Block { ids, lo, hi } in self.blocks_to_align(&items, together) {
             let dx = if x { c[0] - (lo[0] + hi[0]) / 2.0 } else { 0.0 };
             let dy = if y { c[1] - (lo[1] + hi[1]) / 2.0 } else { 0.0 };
-            self.translate_ids(&ids, dx, dy);
+            self.doc.translate_ids(&ids, dx, dy);
         }
     }
 
@@ -155,7 +119,7 @@ impl App {
                 (Edge::Bottom, true) => (0.0, tlo[1] - lo[1]),
                 (Edge::Bottom, false) => (0.0, tlo[1] - hi[1]),
             };
-            self.translate_ids(&ids, dx, dy);
+            self.doc.translate_ids(&ids, dx, dy);
         }
     }
 
@@ -178,9 +142,9 @@ impl App {
         for (i, block) in blocks.iter().enumerate() {
             let shift = first + gap * i as f64 - (block.lo[axis] + block.hi[axis]) / 2.0;
             if horizontal {
-                self.translate_ids(&block.ids, shift, 0.0);
+                self.doc.translate_ids(&block.ids, shift, 0.0);
             } else {
-                self.translate_ids(&block.ids, 0.0, shift);
+                self.doc.translate_ids(&block.ids, 0.0, shift);
             }
         }
     }

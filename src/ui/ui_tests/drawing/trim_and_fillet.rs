@@ -138,7 +138,7 @@ fn trim_and_fillet_show_what_a_click_would_take() {
     let at = h.state().to_screen([7.0, 5.02]);
     h.hover_at(at);
     h.run();
-    let (stretch, on, crossed) = h.state().trim_preview([7.0, 5.02], 0.2).expect("caught on the line");
+    let (stretch, on, crossed) = h.state().doc.trim_preview([7.0, 5.02], 0.2).expect("caught on the line");
     assert!(crossed);
     assert!((on[1] - 5.0).abs() < 1e-9, "the reticle sits on the line");
     let xs: Vec<f64> = stretch.iter().map(|p| p[0]).collect();
@@ -151,7 +151,7 @@ fn trim_and_fillet_show_what_a_click_would_take() {
     let sq = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([15.0, 15.0], 4.0, 4.0, 0.0))], Prim::Free);
     h.state_mut().start_xform(crate::ui::app::Xform::Fillet);
     h.run();
-    let (corner, arc) = h.state().fillet_preview([13.1, 13.05], 0.3, 0.5, crate::geom::FilletKind::Normal).expect("a corner");
+    let (corner, arc) = h.state().doc.fillet_preview([13.1, 13.05], 0.3, 0.5, crate::geom::FilletKind::Normal).expect("a corner");
     assert_eq!(corner, [13.0, 13.0]);
     assert!(arc.is_some_and(|a| a.len() > 3));
     h.hover_at(h.state().to_screen([13.1, 13.05]));

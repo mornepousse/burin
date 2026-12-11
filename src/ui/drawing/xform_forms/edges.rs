@@ -108,7 +108,7 @@ impl App {
     /// The settings of Xform::Validate.
     pub(super) fn xform_validate(&mut self, ui: &mut Ui, apply_label: &mut Option<&'static str>) {
         *apply_label = None;
-        let zero = self.issues.iter().filter(|i| i.kind == crate::ui::drawing::types::IssueKind::ZeroLength).count();
+        let zero = self.issues.iter().filter(|i| i.kind == crate::project::shapes::IssueKind::ZeroLength).count();
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             explain(
@@ -121,21 +121,21 @@ impl App {
                     crate::i18n::tr("Zero-length"),
                     crate::i18n::tr("a span with no length"),
                     theme::RAPID,
-                    crate::ui::drawing::types::IssueKind::ZeroLength,
+                    crate::project::shapes::IssueKind::ZeroLength,
                     Pic::IssueZero,
                 ),
                 (
                     crate::i18n::tr("Overlaps"),
                     crate::i18n::tr("lines lying on each other"),
                     theme::WARNING,
-                    crate::ui::drawing::types::IssueKind::Overlap,
+                    crate::project::shapes::IssueKind::Overlap,
                     Pic::IssueOverlap,
                 ),
                 (
                     crate::i18n::tr("Intersections"),
                     crate::i18n::tr("a shape crossing itself or another"),
                     theme::CUT,
-                    crate::ui::drawing::types::IssueKind::Intersection,
+                    crate::project::shapes::IssueKind::Intersection,
                     Pic::IssueCross,
                 ),
             ] {

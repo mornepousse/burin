@@ -15,6 +15,7 @@ mod layer;
 pub mod pictures;
 mod prim;
 mod shape_formulas;
+pub mod shapes;
 mod toolpath;
 pub mod toolpaths;
 mod turned_box;

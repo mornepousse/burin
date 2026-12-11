@@ -1,9 +1,10 @@
 //! Tests of the shape editing behind the Drawing tab's forms, and of the shape tools' forms.
 
 use crate::geom::{self, circle, corner_points, join_paths, rect, FilletKind, Path, P};
+use crate::project::shapes::IssueKind;
 use crate::project::{Datum, DrawForm, DrawKind, Prim};
 use crate::ui::app::*;
-use crate::ui::drawing::types::{DimKind, Edge, IssueKind};
+use crate::ui::drawing::types::{DimKind, Edge};
 use crate::ui::ui_tests::new_job as app;
 
 fn add(a: &mut App, paths: Vec<Path>) -> u64 {

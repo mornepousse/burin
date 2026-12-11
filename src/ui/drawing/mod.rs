@@ -36,7 +36,6 @@ pub(super) mod spellcheck;
 pub(super) mod turnedbox;
 pub(super) mod types;
 pub(super) mod varcopy;
-mod wavetexture;
 mod xform_bulk;
 pub(super) mod xform_copies;
 mod xform_forms;

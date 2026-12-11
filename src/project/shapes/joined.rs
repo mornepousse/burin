@@ -1,11 +1,11 @@
 //! The separate lines of a drawing joined end to end before they are smoothed.
 
-use crate::geom::{joined_from, Path};
+use crate::geometry::geom::{joined_from, Path};
 use crate::project::{Prim, Vector};
 
 /// The shapes, those that are open lines touching at their ends joined into one (the first one's
 /// number, layer and the rest), each with the shapes it is made of.
-pub(super) fn joined_shapes(shapes: &[&Vector], tolerance: f64) -> Vec<(Vec<u64>, Vector)> {
+pub fn joined_shapes(shapes: &[&Vector], tolerance: f64) -> Vec<(Vec<u64>, Vector)> {
     let mut out = Vec::new();
     let mut sets: Vec<Vec<&Vector>> = Vec::new();
     for v in shapes {

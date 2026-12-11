@@ -1,9 +1,9 @@
 //! What smoothing makes of the chosen shapes, shown first, then put in their place.
 
-use super::joining::joined_shapes;
 use super::state::Preview;
 use crate::fit::{fitted, gap, FitHow, FitKind, Fitted, Whole};
 use crate::geom::{Path, P};
+use crate::project::shapes::joined_shapes;
 use crate::project::{Prim, Units, Vector};
 use crate::ui::app::*;
 

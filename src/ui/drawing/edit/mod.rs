@@ -16,8 +16,6 @@ mod validating;
 #[cfg(test)]
 mod tests;
 
-pub(super) use arranging::Block;
-
 impl App {
     /// The box a form works in: turned like the chosen shapes, unless the form says not to.
     pub(super) fn box_for(&self, f: &XformForm) -> Option<TurnedBox> {

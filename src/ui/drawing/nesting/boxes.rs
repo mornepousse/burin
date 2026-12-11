@@ -5,9 +5,9 @@ use super::sheets::Space;
 use super::NestJob;
 use crate::cam::nest::{self, BoxPart, Settings};
 use crate::geom::{Path, P};
+use crate::project::shapes::Block;
 use crate::project::Vector;
 use crate::ui::app::App;
-use crate::ui::drawing::edit::Block;
 
 impl App {
     /// Turns each part, in steps of the form's angle, to the turn that makes its row shallowest

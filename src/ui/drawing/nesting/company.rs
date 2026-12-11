@@ -1,9 +1,9 @@
 //! What goes along with a part when it is nested: the 3D shapes over it and the shapes on the other face.
 
 use crate::geom::{self, P};
+use crate::project::shapes::Block;
 use crate::project::Vector;
 use crate::ui::app::{App, XformForm};
-use crate::ui::drawing::edit::Block;
 
 /// What goes along with a part: the 3D shapes over it, and the shapes on the job's other face.
 #[derive(Clone, Debug, Default)]
@@ -109,14 +109,14 @@ impl App {
 
     /// Moves a part, and what goes along with it.
     pub(super) fn shift_part(&mut self, ids: &[u64], company: &Company, dx: f64, dy: f64) {
-        self.translate_ids(ids, dx, dy);
+        self.doc.translate_ids(ids, dx, dy);
         let (comps, others) = company.of(ids);
         for c in comps {
             crate::ui::model::modeltools::shift_component(&mut self.doc.components[c], [dx, dy]);
             self.model_dirty = true;
         }
         let (ox, oy) = if self.doc.job.flip_around_y { (-dx, dy) } else { (dx, -dy) };
-        self.translate_ids(&others, ox, oy);
+        self.doc.translate_ids(&others, ox, oy);
     }
 
     /// Turns a part, and what goes along with it.

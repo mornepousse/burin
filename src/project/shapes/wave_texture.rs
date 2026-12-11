@@ -3,7 +3,7 @@
 //! the lines lie side by side at most a set distance apart, nearer at random by the variation,
 //! and the noise shakes each line a little. The same settings always give the same lines.
 
-use crate::geom::{inside_even_odd, Path, P};
+use crate::geometry::geom::{inside_even_odd, Path, P};
 
 /// The most lines made: past this the gap is too small for the area, and the result would only
 /// be slow.
@@ -13,7 +13,7 @@ const MOST_LINES: usize = 4000;
 const MOST_POINTS: usize = 4000;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) struct WaveSettings {
+pub struct WaveSettings {
     /// The lines' direction, in degrees (0: they run across the sheet, along X, and swing up and
     /// down; 90: they run up it).
     pub angle: f64,
@@ -42,7 +42,7 @@ impl Dice {
 }
 
 /// The wavy lines filling `area` (closed loops, read even-odd), clipped to it.
-pub(super) fn lines(area: &[Path], s: WaveSettings) -> Vec<Path> {
+pub fn lines(area: &[Path], s: WaveSettings) -> Vec<Path> {
     let loops: Vec<&Path> = area.iter().filter(|p| p.closed && p.pts.len() >= 3).collect();
     if loops.is_empty() || s.spacing <= 0.0 || s.length <= 0.0 {
         return Vec::new();
@@ -104,14 +104,14 @@ fn clip(pts: &[P], loops: &[&Path]) -> Vec<Path> {
     for w in pts.windows(2) {
         let (a, b) = (w[0], w[1]);
         // Where this step crosses the loops, in order.
-        let mut cuts: Vec<f64> = edges.iter().filter_map(|(c, d)| crate::geom::segment_cross(a, b, *c, *d)).collect();
+        let mut cuts: Vec<f64> = edges.iter().filter_map(|(c, d)| crate::geometry::geom::segment_cross(a, b, *c, *d)).collect();
         cuts.sort_by(|x, y| x.total_cmp(y));
         let mut bounds = vec![0.0];
         bounds.extend(cuts);
         bounds.push(1.0);
         for k in bounds.windows(2) {
             let (t0, t1) = (k[0], k[1]);
-            if t1 - t0 < crate::geom::NIL {
+            if t1 - t0 < crate::geometry::geom::NIL {
                 continue;
             }
             let at = |t: f64| [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];

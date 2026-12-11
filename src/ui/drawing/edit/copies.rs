@@ -1,25 +1,13 @@
 //! Copies of the chosen shapes: in rows and columns, round a centre, along a line.
 
-use crate::geom::{self, lerp, Path, P};
-use crate::project::{Layer, Prim, Vector};
+use crate::geom::{self, P};
+use crate::project::shapes::along;
+use crate::project::{Layer, Vector};
 use crate::ui::app::*;
 
 impl App {
     pub(super) fn copy_selection(&mut self, f: impl Fn(P) -> P) -> Vec<u64> {
-        let items = self.selection_in_click_order();
-        let mut made = Vec::new();
-        let mut pairs = Vec::new();
-        for mut v in items {
-            let original = v.id;
-            v.id = self.doc.new_id();
-            pairs.push((original, v.id));
-            v.place(&f);
-            made.push(v.id);
-            self.doc.vectors.push(v);
-        }
-        self.doc.sort_out_copied_pieces(&made);
-        self.doc.join_copies_to_toolpaths(&pairs);
-        made
+        self.doc.copy_shapes(&self.selected, f)
     }
 
     pub(super) fn array_copy(&mut self, f: &XformForm, lo: P, hi: P) {
@@ -104,57 +92,13 @@ impl App {
         for i in 0..count {
             let (at, dir) = along(&route, spacing * i as f64);
             if f.copy_circles {
-                made.push(self.add_circle_at(at, f.size / 2.0, layer));
+                made.push(self.doc.add_circle_at(at, f.size / 2.0, layer));
                 continue;
             }
             let (c, s) = if f.align { (dir[0], dir[1]) } else { (1.0, 0.0) };
-            made.extend(self.copy_shapes_to(&others, origin, at, (c, s), layer));
+            made.extend(self.doc.copy_shapes_to(&others, origin, at, (c, s), layer));
         }
         self.selected = made;
-    }
-
-    /// A new circle on `layer`, on the side and sheet being worked on. Gives its number.
-    fn add_circle_at(&mut self, c: P, r: f64, layer: usize) -> u64 {
-        let id = self.doc.new_id();
-        self.doc.vectors.push(Vector {
-            id,
-            paths: vec![Path::closed(geom::circle(c, r))],
-            layer,
-            prim: Prim::Circle { c, r },
-            construction: false,
-            members: Vec::new(),
-            dimension: None,
-            on_curve: None,
-            turn: 0.0,
-            piece: None,
-            face: self.doc.active_face,
-            sheet: self.doc.active_sheet,
-        });
-        id
-    }
-
-    /// Copies `others` onto `layer` with their middle, `origin`, put at `at` and turned by the
-    /// cosine and sine in `turn`. Gives the copies' numbers.
-    fn copy_shapes_to(&mut self, others: &[Vector], origin: P, at: P, turn: (f64, f64), layer: usize) -> Vec<u64> {
-        let (c, s) = turn;
-        let mut now = Vec::new();
-        let mut pairs = Vec::new();
-        for v in others {
-            let mut copy = v.clone();
-            copy.id = self.doc.new_id();
-            pairs.push((v.id, copy.id));
-            copy.layer = layer;
-            let place = |p: P| {
-                let (x, y) = (p[0] - origin[0], p[1] - origin[1]);
-                [at[0] + x * c - y * s, at[1] + x * s + y * c]
-            };
-            copy.place(&place);
-            now.push(copy.id);
-            self.doc.vectors.push(copy);
-        }
-        self.doc.sort_out_copied_pieces(&now);
-        self.doc.join_copies_to_toolpaths(&pairs);
-        now
     }
 }
 
@@ -167,19 +111,4 @@ fn copies_along(f: &XformForm, total: f64, closed: bool) -> (usize, f64) {
         f.distance.max(geom::NEAR)
     };
     (count, spacing)
-}
-
-/// The point and direction `s` along a polyline.
-fn along(pts: &[P], s: f64) -> (P, P) {
-    let mut left = s.max(0.0);
-    for w in pts.windows(2) {
-        let d = (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]);
-        if left <= d || std::ptr::eq(w.as_ptr(), pts[pts.len() - 2..].as_ptr()) {
-            let t = if d > 0.0 { (left / d).min(1.0) } else { 0.0 };
-            let k = d.max(geom::NIL);
-            return (lerp(w[0], w[1], t), [(w[1][0] - w[0][0]) / k, (w[1][1] - w[0][1]) / k]);
-        }
-        left -= d;
-    }
-    (pts[0], [1.0, 0.0])
 }

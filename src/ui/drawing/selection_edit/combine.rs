@@ -1,6 +1,7 @@
 //! Combining the selected shapes: weld, subtract, overlap.
 
-use crate::geom::{self, BoolOp};
+use crate::geom::BoolOp;
+use crate::project::shapes::combined;
 use crate::project::{Prim, Vector};
 use crate::ui::app::*;
 
@@ -25,10 +26,7 @@ impl App {
             self.status = crate::i18n::tr("Select two or more closed shapes.").into();
             return;
         }
-        let mut result = items[0].solid_outline();
-        for v in &items[1..] {
-            result = geom::boolean(&result, &v.solid_outline(), op);
-        }
+        let result = combined(&items, op);
         if result.is_empty() {
             self.status = crate::i18n::tr("Those shapes don't overlap, so nothing is left.").into();
             return;

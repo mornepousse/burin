@@ -12,7 +12,6 @@ use crate::ui::theme;
 use egui::{vec2, RichText, Sense};
 pub(crate) use state::CurveFitState;
 
-mod joining;
 mod smoothing;
 mod state;
 

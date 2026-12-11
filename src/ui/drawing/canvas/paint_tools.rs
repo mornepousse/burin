@@ -302,7 +302,7 @@ impl App {
         };
         match f.kind {
             Xform::Trim => {
-                if let Some((stretch, on, crossed)) = self.trim_preview(w, reach) {
+                if let Some((stretch, on, crossed)) = self.doc.trim_preview(w, reach) {
                     let pts: Vec<Pos2> = stretch.iter().map(|q| self.to_screen(*q)).collect();
                     let ink = if crossed { red } else { red.gamma_multiply(0.45) };
                     painter.add(egui::Shape::line(pts, Stroke::new(3.0, ink)));
@@ -310,7 +310,7 @@ impl App {
                 }
             }
             Xform::Fillet => {
-                if let Some((corner, arc)) = self.fillet_preview(w, reach, f.distance, f.fillet) {
+                if let Some((corner, arc)) = self.doc.fillet_preview(w, reach, f.distance, f.fillet) {
                     if let Some(arc) = arc {
                         let pts: Vec<Pos2> = arc.iter().map(|q| self.to_screen(*q)).collect();
                         painter.add(egui::Shape::line(pts, Stroke::new(2.5, theme::ACCENT)));

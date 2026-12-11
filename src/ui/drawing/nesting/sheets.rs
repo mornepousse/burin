@@ -59,7 +59,7 @@ impl App {
                 // The other face of a sheet of another size lies elsewhere.
                 let (job, to) = (&self.doc.job, self.doc.sheet_job(sheet));
                 let (dx, dy) = if job.flip_around_y { (to.width - job.width, 0.0) } else { (0.0, to.height - job.height) };
-                self.translate_ids(&others, dx, dy);
+                self.doc.translate_ids(&others, dx, dy);
             }
             for v in self.doc.vectors.iter_mut().filter(|v| ids.contains(&v.id) || others.contains(&v.id)) {
                 v.sheet = sheet as u8;

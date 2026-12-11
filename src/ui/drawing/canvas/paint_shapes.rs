@@ -120,9 +120,9 @@ impl App {
     pub(super) fn paint_issues(&self, painter: &egui::Painter) {
         for issue in &self.issues {
             let colour = match issue.kind {
-                crate::ui::drawing::types::IssueKind::ZeroLength => theme::RAPID,
-                crate::ui::drawing::types::IssueKind::Overlap => theme::WARNING,
-                crate::ui::drawing::types::IssueKind::Intersection => Color32::from_rgb(30, 120, 220),
+                crate::project::shapes::IssueKind::ZeroLength => theme::RAPID,
+                crate::project::shapes::IssueKind::Overlap => theme::WARNING,
+                crate::project::shapes::IssueKind::Intersection => Color32::from_rgb(30, 120, 220),
             };
             let at = self.to_screen(issue.at);
             painter.rect_stroke(Rect::from_center_size(at, vec2(9.0, 9.0)), 1.0, Stroke::new(1.6, colour), StrokeKind::Inside);
