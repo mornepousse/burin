@@ -87,14 +87,14 @@ impl App {
             crate::ui::label_widget(&ruler, name);
             if ruler.drag_started() {
                 self.work.checkpoint();
-                self.layout.shown.guides = true;
+                self.drawing.view2d.guides_shown = true;
                 self.work.doc.guides.push(crate::project::Guide::straight(vertical, -1e6));
                 self.drawing.view2d.drag = Drag::Guide(self.work.doc.guides.len() - 1);
             }
         }
         if let Drag::Guide(index) = self.drawing.view2d.drag {
             let (at, down) = ui.input(|i| (i.pointer.latest_pos(), i.pointer.primary_down()));
-            self.drawing.view2d.drag_guide(&mut self.work, &self.layout.shown, index, at, down, sheet_rect);
+            self.drawing.view2d.drag_guide(&mut self.work, index, at, down, sheet_rect);
         }
         self.paint_sheet(ui, sheet_rect);
         self.sheet_tabs(ui, sheet_rect);
@@ -128,14 +128,14 @@ impl App {
                 // On a dimension, or a guide with no shape under it: their own menus.
                 self.drawing.dim.menu = at.and_then(|p| self.drawing.rules.dim_at(&self.work.doc, &self.drawing.view2d, p));
                 self.drawing.guides.menu = if shape.is_none() && self.drawing.dim.menu.is_none() {
-                    at.and_then(|p| self.drawing.view2d.any_guide_at(&self.work.doc, &self.layout.shown, p))
+                    at.and_then(|p| self.drawing.view2d.any_guide_at(&self.work.doc, p))
                 } else {
                     None
                 };
             }
             response.context_menu(|ui| match (self.drawing.dim.menu, self.drawing.guides.menu) {
                 (Some(i), _) => self.drawing.rules.dimension_menu(&mut self.work, &mut self.drawing.dim, ui, i),
-                (None, Some(i)) => self.drawing.guides.menu_items(&mut self.work, &mut self.layout.shown, ui, i),
+                (None, Some(i)) => self.drawing.guides.menu_items(&mut self.work, &mut self.drawing.view2d, ui, i),
                 (None, None) => self.canvas_menu(ui),
             });
         }

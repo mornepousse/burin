@@ -39,7 +39,7 @@ impl App {
             match self.drawing.rules.selected.filter(|_| matches!(&self.drawing.left, LeftForm::Xform(f) if f.kind == Xform::Constraints)) {
                 Some(i) => self.drawing.rules.remove_rule(&mut self.work, i),
                 None if arrows::component_list_in_use(&self.layout, &self.work) => self.model3d.delete_component(&mut self.work),
-                None if self.drawing.delete_picture(&mut self.work, &self.layout.shown) => {}
+                None if self.drawing.delete_picture(&mut self.work) => {}
                 None => self.work.delete_selected(),
             }
         }

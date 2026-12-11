@@ -5,13 +5,12 @@
 use crate::ui::app::{App, DrawingBoard, LeftForm, Tool2, Work};
 use crate::ui::drawing::{cornerhandle, dimhandle};
 use crate::ui::model::view3d::Projection;
-use crate::ui::model::viewprefs::ShownState;
 use egui::{Painter, PointerButton, Pos2, Rect, Response, Ui};
 
 impl DrawingBoard {
     /// Whether what's under the pointer in the 3D view is the drawing's, rather than a way to turn
     /// the view.
-    fn takes_press(&self, work: &Work, shown: &ShownState, p: Pos2) -> bool {
+    fn takes_press(&self, work: &Work, p: Pos2) -> bool {
         match (&self.left, self.tool) {
             (_, Tool2::Pan | Tool2::ZoomBox) => return false,
             (LeftForm::Draw(_) | LeftForm::Xform(_), _) => return true,
@@ -29,7 +28,7 @@ impl DrawingBoard {
             || dimhandle::dimension_handles(self, work).iter().any(|(_, at)| near(*at))
             || self.curve_text_handle(work).is_some_and(|(_, at)| near(at))
             || self.rules.dim_at(&work.doc, &self.view2d, p).is_some()
-            || self.view2d.guide_at(&work.doc, shown, p).is_some()
+            || self.view2d.guide_at(&work.doc, p).is_some()
     }
 }
 
@@ -43,7 +42,7 @@ impl App {
         let cursor = self.drawing.view2d.cursor;
         self.through_lens(proj, rect, |a| {
             if let Some(p) = press {
-                a.drawing.view2d.lens_held = a.drawing.takes_press(&a.work, &a.layout.shown, p);
+                a.drawing.view2d.lens_held = a.drawing.takes_press(&a.work, p);
             }
             let dragging = response.dragged_by(PointerButton::Primary) || response.drag_stopped_by(PointerButton::Primary);
             if a.drawing.view2d.lens_held || !dragging {

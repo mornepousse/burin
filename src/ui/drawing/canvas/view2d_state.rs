@@ -25,7 +25,11 @@ pub(crate) struct View2dState {
     pub grid: bool,
     pub drag: Drag,
     pub cursor: Option<P>,
+    /// The guide lines show, and the pointer catches on them.
+    pub guides_shown: bool,
     pub guides_locked: bool,
+    /// The pictures placed on the job show.
+    pub pictures_shown: bool,
     /// The 3D view the drawing is being worked on through (draw3d.rs), none in the 2D view.
     pub lens: Option<Projection>,
     /// A drag in the 3D view is the drawing's, rather than turning the view.
@@ -47,7 +51,9 @@ impl Default for View2dState {
             grid: false,
             drag: Drag::None,
             cursor: None,
+            guides_shown: true,
             guides_locked: false,
+            pictures_shown: true,
             lens: None,
             lens_held: false,
         }

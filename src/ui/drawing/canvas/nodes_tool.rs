@@ -5,7 +5,6 @@ use crate::project::Prim;
 use crate::ui::app::{DrawingBoard, Selection, Work};
 use crate::ui::drawing::nodes::{picks, stretch};
 use crate::ui::drawing::types::Drag;
-use crate::ui::model::viewprefs::ShownState;
 use egui::{Pos2, Rect};
 
 impl View2dState {
@@ -32,8 +31,8 @@ impl View2dState {
     }
 
     /// Moves the held part (shape, anchor, which part of it) of a curve to the pointer.
-    fn drag_curve_part(&self, work: &mut Work, shown: &ShownState, response: &egui::Response, (id, k, part): (u64, usize, u8), p: Pos2) {
-        let world = self.snapped(work, shown, self.to_world(p));
+    fn drag_curve_part(&self, work: &mut Work, response: &egui::Response, (id, k, part): (u64, usize, u8), p: Pos2) {
+        let world = self.snapped(work, self.to_world(p));
         // Alt breaks a smooth anchor's handles apart.
         let alt = response.ctx.input(|i| i.modifiers.alt);
         // The other points picked on the same curve move along with the one held.
@@ -142,10 +141,10 @@ impl View2dState {
 
     /// The drags on a curve follow the pointer: a point or a handle, the box that picks points, a
     /// stretch of line. True when one of them is under way.
-    fn follow_curve_drags(&mut self, work: &mut Work, shown: &ShownState, response: &egui::Response, pointer: Option<Pos2>) -> bool {
+    fn follow_curve_drags(&mut self, work: &mut Work, response: &egui::Response, pointer: Option<Pos2>) -> bool {
         if let (Drag::Handle { id, anchor, part }, Some(p)) = (&self.drag, pointer) {
             let (id, k, part) = (*id, *anchor, *part);
-            self.drag_curve_part(work, shown, response, (id, k, part), p);
+            self.drag_curve_part(work, response, (id, k, part), p);
             if response.drag_stopped() {
                 self.drag = Drag::None;
             }
@@ -224,14 +223,7 @@ impl Selection {
 }
 
 impl DrawingBoard {
-    pub(super) fn handle_nodes(
-        &mut self,
-        work: &mut Work,
-        shown: &ShownState,
-        response: &egui::Response,
-        pointer: Option<Pos2>,
-        press: Option<Pos2>,
-    ) {
+    pub(super) fn handle_nodes(&mut self, work: &mut Work, response: &egui::Response, pointer: Option<Pos2>, press: Option<Pos2>) {
         if response.double_clicked() && self.view2d.nodes_double_click(work, pointer) {
             return;
         }
@@ -253,7 +245,7 @@ impl DrawingBoard {
                 work.selection.pick_node(id, k, shift);
             }
         }
-        if self.view2d.follow_curve_drags(work, shown, response, pointer) {
+        if self.view2d.follow_curve_drags(work, response, pointer) {
             return;
         }
         if press.is_some_and(|p| self.view2d.begin_stretch(work, p)) {
@@ -281,7 +273,7 @@ impl DrawingBoard {
         }
         if let (Drag::Node { id, path, index, .. }, Some(p)) = (&self.view2d.drag, pointer) {
             let (id, path, index) = (*id, *path, *index);
-            let world = self.view2d.snapped(work, shown, self.view2d.to_world(p));
+            let world = self.view2d.snapped(work, self.view2d.to_world(p));
             // The other points picked on the same shape move along with the one held.
             let along: Vec<usize> = if work.selection.picked_nodes.contains(&(id, index)) {
                 picks::live_picked_nodes(work).iter().filter(|n| n.0 == id && n.1 != index).map(|n| n.1).collect()

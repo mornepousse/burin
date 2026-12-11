@@ -10,7 +10,6 @@ use crate::project::{DrawForm, DrawKind, Prim, TurnedBox};
 use crate::ui::app::{DrawingBoard, LeftForm, Work, Xform};
 use crate::ui::drawing::curvefit::CurveFitState;
 use crate::ui::drawing::types::Drag;
-use crate::ui::model::viewprefs::ShownState;
 use crate::ui::theme;
 use egui::{pos2, vec2, Align2, Color32, CornerRadius, FontId, Pos2, Rect, Shape, Stroke, StrokeKind};
 
@@ -164,13 +163,7 @@ fn paint_anchor(view2d: &View2dState, painter: &egui::Painter, a: &Anchor, picke
 
 /// The shape the Draw form is making: its outline, the points of a line so far (`bent`, when some
 /// were pulled into bends), the cursor's place.
-pub(super) fn paint_shape_in_progress(
-    board: &DrawingBoard,
-    work: &Work,
-    shown: &ShownState,
-    bent: Option<Vec<Anchor>>,
-    painter: &egui::Painter,
-) {
+pub(super) fn paint_shape_in_progress(board: &DrawingBoard, work: &Work, bent: Option<Vec<Anchor>>, painter: &egui::Painter) {
     let LeftForm::Draw(f) = &board.left else { return };
     let preview = Stroke::new(1.0, Color32::from_rgb(0, 110, 230));
     // A text or a code shows as it will be while its form is open: its font, size and place change it.
@@ -187,7 +180,7 @@ pub(super) fn paint_shape_in_progress(
         }
     }
     if !f.points.is_empty() {
-        paint_line_so_far(board, work, shown, f, bent, (painter, preview));
+        paint_line_so_far(board, work, f, bent, (painter, preview));
     }
     if let Some(c) = board.view2d.cursor {
         let at = board.view2d.to_screen(c) + vec2(14.0, 14.0);
@@ -202,7 +195,6 @@ pub(super) fn paint_shape_in_progress(
 fn paint_line_so_far(
     board: &DrawingBoard,
     work: &Work,
-    shown: &ShownState,
     f: &DrawForm,
     bent: Option<Vec<Anchor>>,
     (painter, preview): (&egui::Painter, Stroke),
@@ -211,7 +203,7 @@ fn paint_line_so_far(
     let mut pts: Vec<P> = if f.kind == DrawKind::Curve { geom::smooth_curve(&f.points) } else { f.points.clone() };
     if let Some(c) = board.view2d.cursor.filter(|_| !board.line_tool.pulling) {
         // Where the click would put the next point, its angle said when it is held.
-        let (at, held) = board.view2d.line_point(work, shown, c, f.points.last().copied());
+        let (at, held) = board.view2d.line_point(work, c, f.points.last().copied());
         pts.push(at);
         if let Some(a) = held {
             let label = board.view2d.to_screen(at) + vec2(14.0, -18.0);

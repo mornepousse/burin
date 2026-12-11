@@ -6,21 +6,20 @@ use crate::project::{Doc, Guide};
 use crate::ui::app::Work;
 use crate::ui::drawing::canvas::View2dState;
 use crate::ui::drawing::types::Drag;
-use crate::ui::model::viewprefs::ShownState;
 use egui::{pos2, Color32, Painter, Rect, Stroke};
 
 impl View2dState {
     /// The guide close to a screen position that can be dragged (not locked).
-    pub(crate) fn guide_at(&self, doc: &Doc, shown: &ShownState, p: egui::Pos2) -> Option<usize> {
+    pub(crate) fn guide_at(&self, doc: &Doc, p: egui::Pos2) -> Option<usize> {
         if self.guides_locked {
             return None;
         }
-        self.any_guide_at(doc, shown, p).filter(|i| !doc.guides[*i].locked)
+        self.any_guide_at(doc, p).filter(|i| !doc.guides[*i].locked)
     }
 
     /// The guide close to a screen position, locked or not.
-    pub(in crate::ui::drawing) fn any_guide_at(&self, doc: &Doc, shown: &ShownState, p: egui::Pos2) -> Option<usize> {
-        if !shown.guides {
+    pub(in crate::ui::drawing) fn any_guide_at(&self, doc: &Doc, p: egui::Pos2) -> Option<usize> {
+        if !self.guides_shown {
             return None;
         }
         doc.guides.iter().position(|g| {
@@ -35,7 +34,7 @@ impl View2dState {
     }
 
     /// Follows a guide being dragged; dropped outside the view, it goes away.
-    pub(crate) fn drag_guide(&mut self, work: &mut Work, shown: &ShownState, index: usize, p: Option<egui::Pos2>, down: bool, view: Rect) {
+    pub(crate) fn drag_guide(&mut self, work: &mut Work, index: usize, p: Option<egui::Pos2>, down: bool, view: Rect) {
         let Some(p) = p else { return };
         let world = self.to_world(p);
         let (step, zero) = (self.grid_steps().0, work.doc.job.origin());
@@ -43,7 +42,7 @@ impl View2dState {
         // It catches on the points of the shapes and of the sheet (corners, middles, centres,
         // crossings) as it goes over them; otherwise on the grid when that is on.
         let hit = self
-            .smart_snap(work, shown, world)
+            .smart_snap(work, world)
             .filter(|h| matches!(h.kind, SnapKind::Point | SnapKind::Center | SnapKind::Middle | SnapKind::Crossing));
         self.snap_hit.set(hit);
         if let Some(g) = work.doc.guides.get_mut(index) {
@@ -66,8 +65,8 @@ impl View2dState {
 }
 
 /// Draws the guide lines across the view.
-pub(in crate::ui::drawing) fn paint_guides(view2d: &View2dState, doc: &Doc, shown: &ShownState, painter: &Painter, rect: Rect) {
-    if !shown.guides {
+pub(in crate::ui::drawing) fn paint_guides(view2d: &View2dState, doc: &Doc, painter: &Painter, rect: Rect) {
+    if !view2d.guides_shown {
         return;
     }
     let stroke = Stroke::new(1.0, Color32::from_rgb(20, 170, 190));

@@ -162,7 +162,7 @@ impl App {
             if icon == Icon::Eye {
                 icons::set_tint(None);
                 egui::Popup::menu(&resp).width(270.0).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
-                    self.layout.shown_menu(ui, &mut self.drawing.view2d.grid, &mut self.drawing.rules.shown);
+                    self.layout.shown_menu(ui, &mut self.drawing.view2d, &mut self.drawing.rules.shown);
                 });
                 icons::set_tint(Some(theme::HUE_BLUE()));
             }

@@ -114,23 +114,23 @@ impl App {
     }
 
     pub(in crate::ui) fn guide_at(&self, p: Pos2) -> Option<usize> {
-        self.drawing.view2d.guide_at(&self.work.doc, &self.layout.shown, p)
+        self.drawing.view2d.guide_at(&self.work.doc, p)
     }
 
     pub(in crate::ui) fn drag_guide(&mut self, index: usize, p: Option<Pos2>, down: bool, view: Rect) {
-        self.drawing.view2d.drag_guide(&mut self.work, &self.layout.shown, index, p, down, view);
+        self.drawing.view2d.drag_guide(&mut self.work, index, p, down, view);
     }
 
     pub(in crate::ui) fn smart_snap(&self, w: P) -> Option<SnapHit> {
-        self.drawing.view2d.smart_snap(&self.work, &self.layout.shown, w)
+        self.drawing.view2d.smart_snap(&self.work, w)
     }
 
     pub(in crate::ui) fn snapped(&self, w: P) -> P {
-        self.drawing.view2d.snapped(&self.work, &self.layout.shown, w)
+        self.drawing.view2d.snapped(&self.work, w)
     }
 
     pub(in crate::ui) fn line_point(&self, w: P, last: Option<P>) -> (P, Option<f64>) {
-        self.drawing.view2d.line_point(&self.work, &self.layout.shown, w, last)
+        self.drawing.view2d.line_point(&self.work, w, last)
     }
 
     pub(in crate::ui) fn add_constraint(&mut self, kind: Kind, items: Vec<Elem>) -> bool {
@@ -170,7 +170,7 @@ impl App {
     }
 
     pub(in crate::ui) fn add_guide(&mut self) {
-        self.drawing.guides.add(&mut self.work, &mut self.layout.shown)
+        self.drawing.guides.add(&mut self.work, &mut self.drawing.view2d)
     }
 
     pub(in crate::ui) fn apply_envelope(&mut self, kind: EnvelopeKind) -> bool {

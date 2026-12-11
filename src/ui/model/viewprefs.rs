@@ -23,11 +23,10 @@ impl Default for ViewPrefs {
     }
 }
 
-/// What the views show of toolpaths, the block and the model.
+/// What the views show of toolpaths, the block and the model. Guides and pictures are the 2D view's
+/// (`View2dState`).
 pub(crate) struct ShownState {
-    pub guides: bool,
     pub vectors: bool,
-    pub pictures: bool,
     pub toolpaths: bool,
     pub model2d: bool,
     pub tool: bool,
@@ -63,9 +62,7 @@ impl Default for ShownState {
             flat: crate::ui::model::viewprefs::load().flat,
             drawing3d: crate::ui::model::viewprefs::load().drawing3d,
             live_help: crate::ui::model::viewprefs::load().live_help,
-            guides: true,
             vectors: true,
-            pictures: true,
             toolpaths: true,
             model2d: false,
             tool: true,

@@ -10,7 +10,6 @@ use crate::ui::app::{App, Work};
 use crate::ui::drawing::selection_edit::groups;
 use crate::ui::drawing::snap::SnapKind;
 use crate::ui::drawing::types::Drag;
-use crate::ui::model::viewprefs::ShownState;
 use egui::CursorIcon::{ResizeHorizontal, ResizeNeSw, ResizeNwSe, ResizeVertical};
 use egui::Pos2;
 
@@ -128,13 +127,13 @@ impl View2dState {
     }
 
     /// The drag under way follows the pointer: moving, resizing, turning, or placing the turning centre.
-    fn follow_select_drag(&mut self, work: &mut Work, shown: &ShownState, response: &egui::Response, p: Pos2, shift: bool) {
+    fn follow_select_drag(&mut self, work: &mut Work, response: &egui::Response, p: Pos2, shift: bool) {
         match self.drag.clone() {
             Drag::Move { last, start } => {
                 let raw = self.to_world(p);
                 let wanted = [raw[0] - start[0], raw[1] - start[1]];
                 let applied = [last[0] - start[0], last[1] - start[1]];
-                let (delta, caught) = self.move_snapped_saying(work, shown, wanted, applied);
+                let (delta, caught) = self.move_snapped_saying(work, wanted, applied);
                 if let Some(said) = caught {
                     work.notices.status = said;
                 }
@@ -145,7 +144,7 @@ impl View2dState {
                 let alt = response.ctx.input(|i| i.modifiers.alt);
                 // With Shift it grows from its middle.
                 let anchor = if shift { middle } else { anchor };
-                let now = spun(self.snapped(work, shown, self.to_world(p - out)), -angle);
+                let now = spun(self.snapped(work, self.to_world(p - out)), -angle);
                 let now = if corner && !alt { geom::keep_proportions(start, now, anchor) } else { now };
                 // Each way stretches by how far the handle has gone from what stays put; a handle level with it
                 // (exactly: both are the drawing's own numbers) leaves that way alone.
@@ -161,7 +160,7 @@ impl View2dState {
                 work.notices.status = tf!("Turned {:.1} degrees", degrees);
             }
             Drag::RotateCentre => {
-                let at = self.snapped(work, shown, self.to_world(p));
+                let at = self.snapped(work, self.to_world(p));
                 work.selection.set_rotation_centre(Some(at));
             }
             _ => {}
@@ -174,7 +173,7 @@ impl View2dState {
     /// centre, or lines up with it, wherever it was grabbed. Without a catch, the grid if it's on.
     /// `applied` is how far it has gone already.
     /// Also what caught: which point of the selection on what ("Centre on Point").
-    fn move_snapped_saying(&self, work: &Work, shown: &ShownState, wanted: P, applied: P) -> (P, Option<String>) {
+    fn move_snapped_saying(&self, work: &Work, wanted: P, applied: P) -> (P, Option<String>) {
         let Some((lo, hi)) = work.moving_bbox() else { return (wanted, None) };
         // The box where it was before the move.
         let (lo, hi) = ([lo[0] - applied[0], lo[1] - applied[1]], [hi[0] - applied[0], hi[1] - applied[1]]);
@@ -200,7 +199,7 @@ impl View2dState {
         // A little wider than the pointer's own reach: the shape's points are what's aimed with.
         for (p, name) in points.iter().zip(names) {
             let moved = [p[0] + wanted[0], p[1] + wanted[1]];
-            let Some(hit) = self.smart_snap_within(work, shown, moved, 12.0) else { continue };
+            let Some(hit) = self.smart_snap_within(work, moved, 12.0) else { continue };
             let fix = [hit.at[0] - moved[0], hit.at[1] - moved[1]];
             let d = fix[0].hypot(fix[1]);
             let r = rank(hit.kind);
@@ -216,7 +215,7 @@ impl View2dState {
         if self.snap {
             // On the grid: its bottom left corner on a grid point.
             let corner = [lo[0] + wanted[0], lo[1] + wanted[1]];
-            let on = self.snapped(work, shown, corner);
+            let on = self.snapped(work, corner);
             return ([on[0] - lo[0], on[1] - lo[1]], None);
         }
         (wanted, None)
@@ -258,7 +257,7 @@ impl App {
             return;
         }
         let Some(p) = pointer else { return };
-        self.drawing.view2d.follow_select_drag(&mut self.work, &self.layout.shown, response, p, shift);
+        self.drawing.view2d.follow_select_drag(&mut self.work, response, p, shift);
         if response.drag_stopped() {
             if let Drag::Box(start) = self.drawing.view2d.drag {
                 self.work.selection.handles_on = None;

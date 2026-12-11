@@ -11,7 +11,6 @@ use crate::i18n::tr;
 use crate::project::Prim;
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
-use crate::ui::model::viewprefs::ShownState;
 use crate::ui::theme::MUTED;
 use egui::{vec2, Color32, Sense, Stroke, Ui};
 
@@ -71,21 +70,14 @@ impl PencilState {
 }
 
 impl DrawingBoard {
-    pub(super) fn handle_pencil(
-        &mut self,
-        work: &mut Work,
-        shown: &ShownState,
-        response: &egui::Response,
-        pointer: Option<egui::Pos2>,
-        alt: bool,
-    ) {
+    pub(super) fn handle_pencil(&mut self, work: &mut Work, response: &egui::Response, pointer: Option<egui::Pos2>, alt: bool) {
         let down = response.is_pointer_button_down_on() && response.ctx.input(|i| i.pointer.primary_down());
         if down {
             let Some(p) = pointer else { return };
             let w = self.view2d.to_world(p);
             if self.pencil.stroke.is_empty() {
                 // It starts on a point or line it catches, else where the pen went down.
-                let start = self.view2d.smart_snap(work, shown, w).map_or(w, |h| h.at);
+                let start = self.view2d.smart_snap(work, w).map_or(w, |h| h.at);
                 self.pencil.stroke.push(start);
                 return;
             }
@@ -100,19 +92,19 @@ impl DrawingBoard {
             return;
         }
         if !self.pencil.stroke.is_empty() {
-            self.finish_pencil(work, shown, alt);
+            self.finish_pencil(work, alt);
         }
     }
 
     /// Keeps the line drawn.
-    pub(in crate::ui) fn finish_pencil(&mut self, work: &mut Work, shown: &ShownState, alt: bool) {
+    pub(in crate::ui) fn finish_pencil(&mut self, work: &mut Work, alt: bool) {
         let mut stroke = std::mem::take(&mut self.pencil.stroke);
         if stroke.len() < 2 {
             return;
         }
         // The end catches too.
         if let Some(end) = stroke.last_mut() {
-            if let Some(hit) = self.view2d.smart_snap(work, shown, *end) {
+            if let Some(hit) = self.view2d.smart_snap(work, *end) {
                 *end = hit.at;
             }
         }

@@ -5,7 +5,6 @@ use crate::geom::{piece_of, PieceKind};
 use crate::project::Doc;
 use crate::ui::app::{DrawingBoard, Tool2, Work};
 use crate::ui::drawing::canvas::View2dState;
-use crate::ui::model::viewprefs::ShownState;
 use egui::{vec2, Align2, Color32, FontId, Stroke};
 
 impl MeasureState {
@@ -54,12 +53,12 @@ impl MeasureState {
 
 /// What the measure tool shows on the drawing: the line between the points, or the piece
 /// clicked, thick, with its ends and its centre.
-pub(in crate::ui::drawing) fn paint_measure(board: &DrawingBoard, work: &Work, shown: &ShownState, painter: &egui::Painter) {
+pub(in crate::ui::drawing) fn paint_measure(board: &DrawingBoard, work: &Work, painter: &egui::Painter) {
     if board.tool != Tool2::Measure {
         return;
     }
     let red = Color32::from_rgb(210, 40, 40);
-    paint_measure_pointer(board, work, shown, painter, red);
+    paint_measure_pointer(board, work, painter, red);
     match board.measure.mode {
         MeasureMode::Points | MeasureMode::Section => {
             board.measure.paint_measured_line(&board.view2d, painter, red);
@@ -71,13 +70,11 @@ pub(in crate::ui::drawing) fn paint_measure(board: &DrawingBoard, work: &Work, s
 }
 
 /// Where a click of the measure tool would land: a small crosshair, or the piece under the pointer lit faintly.
-fn paint_measure_pointer(board: &DrawingBoard, work: &Work, shown: &ShownState, painter: &egui::Painter, red: Color32) {
+fn paint_measure_pointer(board: &DrawingBoard, work: &Work, painter: &egui::Painter, red: Color32) {
     // Where the pointer's point lands: a smart catch draws its own mark (`paint_snap`); on the
     // grid or free, a small crosshair.
     if board.measure.mode != MeasureMode::Shape {
-        if let Some(c) =
-            board.measure.cursor.filter(|_| board.view2d.cursor.is_some_and(|w| board.view2d.smart_snap(work, shown, w).is_none()))
-        {
+        if let Some(c) = board.measure.cursor.filter(|_| board.view2d.cursor.is_some_and(|w| board.view2d.smart_snap(work, w).is_none())) {
             let at = board.view2d.to_screen(c);
             let ink = Stroke::new(1.2, red);
             painter.line_segment([at - vec2(9.0, 0.0), at - vec2(3.0, 0.0)], ink);

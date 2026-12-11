@@ -5,16 +5,15 @@ use crate::geom::{self, P};
 use crate::project::{DrawKind, Job};
 use crate::ui::app::{App, DrawingBoard, LeftForm, Work};
 use crate::ui::drawing::types::Drag;
-use crate::ui::model::viewprefs::ShownState;
 use egui::Pos2;
 
 impl DrawingBoard {
     /// A click places a new shape of the form's size there, held by the form's chosen point
     /// (its middle unless another is chosen): holes on a square's corners take one click each. True
     /// when there was a click to place it at; the shape is then to be made.
-    fn place_drawn_shape(&mut self, work: &Work, shown: &ShownState, pointer: Option<Pos2>) -> bool {
+    fn place_drawn_shape(&mut self, work: &Work, pointer: Option<Pos2>) -> bool {
         if let (Some(p), LeftForm::Draw(f)) = (pointer, &self.left) {
-            let world = self.view2d.snapped(work, shown, self.view2d.to_world(p));
+            let world = self.view2d.snapped(work, self.view2d.to_world(p));
             let off = if f.kind == DrawKind::Text {
                 [0.0, 0.0]
             } else {
@@ -92,14 +91,7 @@ impl DrawingBoard {
     }
 
     /// Polyline and curve tools: a point per click, a double click or Enter-like key finishes.
-    pub(super) fn handle_line_tool(
-        &mut self,
-        work: &mut Work,
-        shown: &ShownState,
-        ui: &egui::Ui,
-        response: &egui::Response,
-        now: &PointerNow,
-    ) {
+    pub(super) fn handle_line_tool(&mut self, work: &mut Work, ui: &egui::Ui, response: &egui::Response, now: &PointerNow) {
         let (press, pointer) = (now.press, now.pointer);
         if response.secondary_clicked() {
             self.finish_line(work, false);
@@ -111,7 +103,7 @@ impl DrawingBoard {
             return;
         }
         let let_go = response.drag_stopped() || !ui.input(|i| i.pointer.primary_down());
-        if self.pull_line_point(work, shown, press, pointer, let_go) {
+        if self.pull_line_point(work, press, pointer, let_go) {
             return;
         }
         if response.double_clicked() {
@@ -122,7 +114,7 @@ impl DrawingBoard {
                     LeftForm::Draw(f) => f.points.last().copied(),
                     _ => None,
                 };
-                let world = self.view2d.line_point(work, shown, self.view2d.to_world(p), last).0;
+                let world = self.view2d.line_point(work, self.view2d.to_world(p), last).0;
                 let first = match &self.left {
                     LeftForm::Draw(f) => f.points.first().copied(),
                     _ => None,
@@ -161,13 +153,13 @@ impl App {
             return;
         }
         if response.clicked() {
-            if self.drawing.place_drawn_shape(&self.work, &self.layout.shown, pointer) {
+            if self.drawing.place_drawn_shape(&self.work, pointer) {
                 self.drawing.apply_draw(&mut self.work, &mut self.shape_windows.codes);
             }
             return;
         }
         if let Some(p) = press {
-            let start = self.drawing.view2d.snapped(&self.work, &self.layout.shown, self.drawing.view2d.to_world(p));
+            let start = self.drawing.view2d.snapped(&self.work, self.drawing.view2d.to_world(p));
             self.drawing.view2d.drag = Drag::Draw { start };
             if let LeftForm::Draw(f) = &mut self.drawing.left {
                 (f.editing, f.by) = (None, geom::Linear::NONE);
@@ -177,7 +169,7 @@ impl App {
         }
         if let (Drag::Draw { start }, Some(p)) = (&self.drawing.view2d.drag, pointer) {
             let start = *start;
-            let now = self.drawing.view2d.snapped(&self.work, &self.layout.shown, self.drawing.view2d.to_world(p));
+            let now = self.drawing.view2d.snapped(&self.work, self.drawing.view2d.to_world(p));
             self.drawing.size_form_by_drag(&self.work.doc.job, start, now);
             if response.drag_stopped() {
                 self.drawing.view2d.drag = Drag::None;

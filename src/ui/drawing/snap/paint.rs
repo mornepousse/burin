@@ -3,11 +3,10 @@
 use super::SnapKind;
 use crate::ui::app::{DrawingBoard, LeftForm, Work};
 use crate::ui::drawing::types::Drag;
-use crate::ui::model::viewprefs::ShownState;
 use egui::{pos2, vec2, Color32, FontId, Painter, Rect, Shape, Stroke};
 
 /// Shows what the pointer is catching on, while drawing or dragging.
-pub(in crate::ui::drawing) fn paint_snap(board: &DrawingBoard, work: &Work, shown: &ShownState, painter: &Painter) {
+pub(in crate::ui::drawing) fn paint_snap(board: &DrawingBoard, work: &Work, painter: &Painter) {
     let drawing = matches!(board.left, LeftForm::Draw(_));
     let dragging = matches!(
         board.view2d.drag,
@@ -26,7 +25,7 @@ pub(in crate::ui::drawing) fn paint_snap(board: &DrawingBoard, work: &Work, show
         return;
     }
     let Some(cursor) = board.view2d.cursor else { return };
-    let Some(hit) = board.view2d.smart_snap(work, shown, cursor) else { return };
+    let Some(hit) = board.view2d.smart_snap(work, cursor) else { return };
     let colour = Color32::from_rgb(235, 120, 20);
     let stroke = Stroke::new(1.6, colour);
     let at = board.view2d.to_screen(hit.at);

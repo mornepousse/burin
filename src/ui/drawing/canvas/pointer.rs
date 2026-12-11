@@ -4,7 +4,6 @@ use crate::project::DrawKind;
 use crate::ui::app::{App, DrawingBoard, LeftForm, Tool2, Work, Xform};
 use crate::ui::drawing::cornerhandle;
 use crate::ui::drawing::types::Drag;
-use crate::ui::model::viewprefs::ShownState;
 use egui::{Pos2, Rect};
 
 /// Where the pointer is in this frame, shared by the steps of `handle_pointer`.
@@ -16,10 +15,10 @@ pub(super) struct PointerNow {
 
 impl DrawingBoard {
     /// An existing guide can be picked up, unless a tool or a shape comes first.
-    fn pick_up_guide(&mut self, work: &mut Work, shown: &ShownState, now: &PointerNow) -> bool {
+    fn pick_up_guide(&mut self, work: &mut Work, now: &PointerNow) -> bool {
         if let Some(p) = now.press {
             let free = matches!(self.left, LeftForm::None) && self.tool == Tool2::Select && self.view2d.pick(work, p).is_none();
-            if let Some(i) = self.view2d.guide_at(&work.doc, shown, p).filter(|_| free) {
+            if let Some(i) = self.view2d.guide_at(&work.doc, p).filter(|_| free) {
                 work.checkpoint();
                 self.view2d.drag = Drag::Guide(i);
                 return true;
@@ -29,12 +28,12 @@ impl DrawingBoard {
     }
 
     /// A double click on a guide opens its window, unless a tool or a shape comes first.
-    fn open_guide_on_double_click(&mut self, work: &mut Work, shown: &mut ShownState, response: &egui::Response, now: &PointerNow) -> bool {
+    fn open_guide_on_double_click(&mut self, work: &mut Work, response: &egui::Response, now: &PointerNow) -> bool {
         if response.double_clicked() && matches!(self.left, LeftForm::None) && self.tool == Tool2::Select {
             if let Some(i) =
-                now.pointer.filter(|p| self.view2d.pick(work, *p).is_none()).and_then(|p| self.view2d.any_guide_at(&work.doc, shown, p))
+                now.pointer.filter(|p| self.view2d.pick(work, *p).is_none()).and_then(|p| self.view2d.any_guide_at(&work.doc, p))
             {
-                self.guides.open_window(work, shown, i);
+                self.guides.open_window(work, &mut self.view2d, i);
                 return true;
             }
         }
@@ -98,16 +97,16 @@ impl App {
             self.drawing.view2d.place_tabs(&mut self.machining.right, response, press, pointer);
             return;
         }
-        if self.drawing.open_guide_on_double_click(&mut self.work, &mut self.layout.shown, response, &now) {
+        if self.drawing.open_guide_on_double_click(&mut self.work, response, &now) {
             return;
         }
-        if crate::ui::drawing::dimhandle::drag_dimension(&mut self.drawing, &mut self.work, &self.layout.shown, response, pointer, press)
+        if crate::ui::drawing::dimhandle::drag_dimension(&mut self.drawing, &mut self.work, response, pointer, press)
             || self.drawing.drag_curve_text(&mut self.work, response, pointer, press)
-            || self.drawing.drag_picture(&mut self.work, &self.layout.shown, response, pointer, press)
+            || self.drawing.drag_picture(&mut self.work, response, pointer, press)
         {
             return;
         }
-        if self.drawing.pick_up_guide(&mut self.work, &self.layout.shown, &now) {
+        if self.drawing.pick_up_guide(&mut self.work, &now) {
             return;
         }
         if self.drawing.handle_dimension_label(&mut self.work, response, &now) {
@@ -115,10 +114,10 @@ impl App {
         }
         // Line tools add a point per click and finish on a double click.
         if matches!(&self.drawing.left, LeftForm::Draw(f) if matches!(f.kind, DrawKind::Polyline | DrawKind::Curve)) {
-            self.drawing.handle_line_tool(&mut self.work, &self.layout.shown, ui, response, &now);
+            self.drawing.handle_line_tool(&mut self.work, ui, response, &now);
             return;
         }
-        if self.drawing.handle_xform_tool(&mut self.work, &self.layout.shown, ui, response, &now) {
+        if self.drawing.handle_xform_tool(&mut self.work, ui, response, &now) {
             return;
         }
         if cornerhandle::drag_corners(&mut self.drawing, &mut self.work, response, pointer, press) {
@@ -133,14 +132,14 @@ impl App {
         }
         match self.drawing.tool {
             Tool2::Measure => {
-                let section = self.drawing.handle_measure(&mut self.work, &self.layout.shown, response, pointer, press);
+                let section = self.drawing.handle_measure(&mut self.work, response, pointer, press);
                 if let Some((from, to)) = section {
                     self.model3d.make_section(&mut self.work, from, to);
                 }
             }
-            Tool2::Pencil => self.drawing.handle_pencil(&mut self.work, &self.layout.shown, response, pointer, modifiers.alt),
+            Tool2::Pencil => self.drawing.handle_pencil(&mut self.work, response, pointer, modifiers.alt),
             Tool2::ZoomBox => self.drawing.handle_zoom_box(&self.work.doc.job, response, pointer, press, rect),
-            Tool2::Nodes => self.drawing.handle_nodes(&mut self.work, &self.layout.shown, response, pointer, press),
+            Tool2::Nodes => self.drawing.handle_nodes(&mut self.work, response, pointer, press),
             Tool2::Select | Tool2::Pan => self.handle_select(response, pointer, press, modifiers.shift),
         }
     }

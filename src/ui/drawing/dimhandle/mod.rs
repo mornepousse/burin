@@ -6,7 +6,6 @@ use crate::geom::{self, P};
 use crate::project::dimension::{dot, left_of, Mark, Span};
 use crate::project::Vector;
 use crate::ui::app::{DrawingBoard, LeftForm, Tool2, Work, Xform};
-use crate::ui::model::viewprefs::ShownState;
 use crate::ui::theme;
 use egui::{Color32, Painter, Pos2, Rect, Stroke, StrokeKind};
 
@@ -109,7 +108,6 @@ pub(super) fn paint_dimension_handles(board: &DrawingBoard, work: &Work, painter
 pub(super) fn drag_dimension(
     board: &mut DrawingBoard,
     work: &mut Work,
-    shown: &ShownState,
     response: &egui::Response,
     pointer: Option<Pos2>,
     press: Option<Pos2>,
@@ -130,7 +128,7 @@ pub(super) fn drag_dimension(
     let pull = Pull::clone(pull);
     if let Some(p) = pointer {
         let raw = board.view2d.to_world(p);
-        let to = if pull.grip == Grip::Text { raw } else { board.view2d.snapped(work, shown, raw) };
+        let to = if pull.grip == Grip::Text { raw } else { board.view2d.snapped(work, raw) };
         if pull_dimension(work, &pull, to) && !pull.changed {
             board.view2d.drag = Drag::Dimension(Box::new(Pull { changed: true, ..pull }));
         }

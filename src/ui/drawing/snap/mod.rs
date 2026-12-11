@@ -5,7 +5,6 @@ use crate::project::{Doc, Vector};
 use crate::ui::app::Work;
 use crate::ui::drawing::canvas::View2dState;
 use crate::ui::drawing::types::Drag;
-use crate::ui::model::viewprefs::ShownState;
 use points::{crossing, nearest_on, shape_points};
 
 mod guide_lines;
@@ -48,18 +47,18 @@ impl View2dState {
     }
 
     /// What the pointer at `w` catches on, nearest kind first.
-    pub(crate) fn smart_snap(&self, work: &Work, shown: &ShownState, w: P) -> Option<SnapHit> {
-        self.smart_snap_within(work, shown, w, 8.0)
+    pub(crate) fn smart_snap(&self, work: &Work, w: P) -> Option<SnapHit> {
+        self.smart_snap_within(work, w, 8.0)
     }
 
     /// The same, catching within `reach_px` pixels (lines and line-ups a little closer).
-    pub(super) fn smart_snap_within(&self, work: &Work, shown: &ShownState, w: P, reach_px: f64) -> Option<SnapHit> {
+    pub(super) fn smart_snap_within(&self, work: &Work, w: P, reach_px: f64) -> Option<SnapHit> {
         if self.snap_held_off {
             return None;
         }
         let px = 1.0 / self.scale as f64;
         let (reach, tight) = (reach_px * px, reach_px * 0.625 * px);
-        let (guide, slant) = self.guides_near(&work.doc, shown, w, tight);
+        let (guide, slant) = self.guides_near(&work.doc, w, tight);
         if !self.snap_shapes {
             return guides_alone(w, guide, slant);
         }
@@ -97,11 +96,11 @@ impl View2dState {
 
     /// The guides the pointer at `w` is within `tight` of: the straight ones' places, across and
     /// up, and the nearest point on a guide turned at an angle.
-    fn guides_near(&self, doc: &Doc, shown: &ShownState, w: P, tight: f64) -> ([Option<f64>; 2], Option<P>) {
+    fn guides_near(&self, doc: &Doc, w: P, tight: f64) -> ([Option<f64>; 2], Option<P>) {
         let mut guide: [Option<f64>; 2] = [None, None];
         // A guide turned at an angle catches on the nearest point along it.
         let mut slant: Option<P> = None;
-        if shown.guides {
+        if self.guides_shown {
             // The guide being dragged doesn't catch on itself.
             let dragged = if let Drag::Guide(i) = self.drag { Some(i) } else { None };
             for (_, g) in doc.guides.iter().enumerate().filter(|(i, _)| Some(*i) != dragged) {
@@ -121,8 +120,8 @@ impl View2dState {
     }
 
     /// Where the pointer ends up: on what it catches, otherwise on the grid if that is on.
-    pub(crate) fn snapped(&self, work: &Work, shown: &ShownState, w: P) -> P {
-        let hit = self.smart_snap(work, shown, w);
+    pub(crate) fn snapped(&self, work: &Work, w: P) -> P {
+        let hit = self.smart_snap(work, w);
         self.snap_hit.set(hit);
         let mut p = w;
         let mut free = [true, true];
@@ -150,10 +149,10 @@ impl View2dState {
     /// degrees (0, 15, 30, 45, 90...) within `LINE_ANGLE_CATCH`, keeping its distance along that
     /// direction (the person asked for lines held at 0, 45, 90...). Alt frees it. Also the angle it
     /// was held at.
-    pub(crate) fn line_point(&self, work: &Work, shown: &ShownState, w: P, last: Option<P>) -> (P, Option<f64>) {
-        let p = self.snapped(work, shown, w);
+    pub(crate) fn line_point(&self, work: &Work, w: P, last: Option<P>) -> (P, Option<f64>) {
+        let p = self.snapped(work, w);
         let Some(last) = last else { return (p, None) };
-        if self.snap_held_off || self.smart_snap(work, shown, w).is_some_and(|h| !matches!(h.kind, SnapKind::Aligned | SnapKind::Guide)) {
+        if self.snap_held_off || self.smart_snap(work, w).is_some_and(|h| !matches!(h.kind, SnapKind::Aligned | SnapKind::Guide)) {
             return (p, None);
         }
         let (dx, dy) = (p[0] - last[0], p[1] - last[1]);

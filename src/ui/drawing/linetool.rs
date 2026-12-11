@@ -6,7 +6,6 @@ use crate::geom::P;
 use crate::i18n::tr;
 use crate::project::DrawKind;
 use crate::ui::app::{DrawingBoard, LeftForm, Work};
-use crate::ui::model::viewprefs::ShownState;
 use crate::ui::theme;
 use egui::{vec2, Align2, Color32, FontId, Key, Painter, Stroke};
 use std::collections::BTreeMap;
@@ -87,7 +86,7 @@ impl DrawingBoard {
     /// The keys of the line tool: digits are the next point's place, Enter puts it there, Up and
     /// Down change what they say, Backspace takes back a digit, then the last point. True when
     /// the keys pressed were for it.
-    pub(in crate::ui) fn line_tool_keys(&mut self, work: &mut Work, shown: &ShownState, ctx: &egui::Context) -> bool {
+    pub(in crate::ui) fn line_tool_keys(&mut self, work: &mut Work, ctx: &egui::Context) -> bool {
         let Some(count) = self.left.line_points().map(Vec::len) else { return false };
         let (text, pressed) = ctx.input(|i| {
             let text: String = i.events.iter().filter_map(|e| if let egui::Event::Text(t) = e { Some(t.as_str()) } else { None }).collect();
@@ -132,7 +131,7 @@ impl DrawingBoard {
             return false;
         }
         let typed = std::mem::take(&mut self.typed);
-        match crate::ui::drawing::canvas::typed_numbers(&typed).and_then(|v| self.typed_line_point(work, shown, &v)) {
+        match crate::ui::drawing::canvas::typed_numbers(&typed).and_then(|v| self.typed_line_point(work, &v)) {
             Some(p) => self.add_line_point(p),
             None => work.notices.status = tf!("Can't read {} as: {}.", typed, self.line_tool.mode.name()),
         }
@@ -142,14 +141,7 @@ impl DrawingBoard {
     /// A point of the lines tool placed with the button held is pulled: its handles follow the
     /// pointer, and the line bends there. `press` is where the button went down this frame.
     /// True while pulling.
-    pub(super) fn pull_line_point(
-        &mut self,
-        work: &Work,
-        shown: &ShownState,
-        press: Option<egui::Pos2>,
-        pointer: Option<egui::Pos2>,
-        let_go: bool,
-    ) -> bool {
+    pub(super) fn pull_line_point(&mut self, work: &Work, press: Option<egui::Pos2>, pointer: Option<egui::Pos2>, let_go: bool) -> bool {
         let lines = matches!(&self.left, LeftForm::Draw(f) if f.kind == DrawKind::Polyline);
         let count = self.left.line_points().map_or(0, Vec::len);
         if count == 0 {
@@ -158,7 +150,7 @@ impl DrawingBoard {
         }
         if let Some(p) = press.filter(|_| lines) {
             let last = self.left.line_points().and_then(|q| q.last().copied());
-            let at = self.view2d.line_point(work, shown, self.view2d.to_world(p), last).0;
+            let at = self.view2d.line_point(work, self.view2d.to_world(p), last).0;
             self.add_line_point(at);
             self.line_tool.pulling = true;
         }
@@ -178,7 +170,7 @@ impl DrawingBoard {
     }
 
     /// Where the numbers typed put the next point; none when they don't say.
-    fn typed_line_point(&self, work: &Work, shown: &ShownState, values: &[f64]) -> Option<P> {
+    fn typed_line_point(&self, work: &Work, values: &[f64]) -> Option<P> {
         let last = self.left.line_points()?.last().copied();
         let Some(last) = last else {
             // The first point: only a place says where.
@@ -190,7 +182,7 @@ impl DrawingBoard {
         };
         let toward = || {
             let c = self.view2d.cursor?;
-            let at = self.view2d.line_point(work, shown, c, Some(last)).0;
+            let at = self.view2d.line_point(work, c, Some(last)).0;
             let (dx, dy) = (at[0] - last[0], at[1] - last[1]);
             (dx.hypot(dy) > crate::geom::NIL).then(|| dy.atan2(dx))
         };
@@ -228,7 +220,7 @@ impl LineTool {
 }
 
 /// Beside the pointer: what the numbers say, and those typed, or what they'd be as it is.
-pub(super) fn paint_line_tool(board: &DrawingBoard, work: &Work, shown: &ShownState, painter: &Painter) {
+pub(super) fn paint_line_tool(board: &DrawingBoard, work: &Work, painter: &Painter) {
     let Some(points) = board.left.line_points() else { return };
     let Some(c) = board.view2d.cursor else { return };
     let blue = Color32::from_rgb(0, 110, 230);
@@ -248,7 +240,7 @@ pub(super) fn paint_line_tool(board: &DrawingBoard, work: &Work, shown: &ShownSt
         }
         return;
     };
-    let at = board.view2d.line_point(work, shown, c, Some(last)).0;
+    let at = board.view2d.line_point(work, c, Some(last)).0;
     let (dx, dy) = (at[0] - last[0], at[1] - last[1]);
     let zero = work.doc.job.origin();
     let shown = if !board.typed.is_empty() {

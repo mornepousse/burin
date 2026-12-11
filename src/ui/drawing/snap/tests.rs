@@ -136,9 +136,9 @@ fn guides_catch_alone_and_where_they_cross() {
     let both = a.smart_snap([2.33, 7.73]).unwrap();
     assert_eq!(both.kind, SnapKind::Guide);
     near(both.at, 2.3, 7.7);
-    a.layout.shown.guides = false;
+    a.drawing.view2d.guides_shown = false;
     assert!(a.smart_snap([2.33, 7.77]).is_none());
-    a.layout.shown.guides = true;
+    a.drawing.view2d.guides_shown = true;
     a.drawing.view2d.snap_shapes = false;
     assert_eq!(a.smart_snap([2.33, 7.77]).unwrap().kind, SnapKind::Guide, "guides work on their own");
 }

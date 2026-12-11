@@ -25,7 +25,7 @@ impl App {
         let (shapes, layers, toolpaths) = (p.shapes.len(), p.layers.len().max(1), p.toolpaths.len());
         self.work.doc = doc;
         self.reset_state();
-        self.layout.shown.guides = p.guides_shown;
+        self.drawing.view2d.guides_shown = p.guides_shown;
         // The file's snap grid: shown or not, snapping or not, and its spacing.
         if let Some(g) = p.snap_grid {
             self.drawing.view2d.grid = g.visible;

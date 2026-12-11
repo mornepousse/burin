@@ -69,7 +69,7 @@ impl App {
         }
 
         self.paint_drawing(ui, &painter, rect, sheet);
-        self.drawing.paint_picture_handles(&self.work, &self.layout.shown, &painter);
+        self.drawing.paint_picture_handles(&self.work, &painter);
     }
 
     /// The shapes drawn, and everything that goes over them: their handles, what's being drawn or
@@ -81,9 +81,9 @@ impl App {
         }
         paint_issues(&self.drawing, painter);
         self.drawing.rules.paint_constraints(&self.work.doc, &self.drawing.view2d, painter);
-        paint_guides(&self.drawing.view2d, &self.work.doc, &self.layout.shown, painter, rect);
+        paint_guides(&self.drawing.view2d, &self.work.doc, painter, rect);
         self.drawing.view2d.paint_zones(&self.work.doc, painter);
-        paint_snap(&self.drawing, &self.work, &self.layout.shown, painter);
+        paint_snap(&self.drawing, &self.work, painter);
         paint_tool_previews(&self.drawing, painter);
 
         // Handles of the current tool.
@@ -102,11 +102,11 @@ impl App {
 
         // What is being drawn right now.
         if let LeftForm::Draw(f) = &self.drawing.left {
-            paint_shape_in_progress(&self.drawing, &self.work, &self.layout.shown, self.drawing.line_tool.bent_line(&f.points), painter);
-            paint_line_tool(&self.drawing, &self.work, &self.layout.shown, painter);
+            paint_shape_in_progress(&self.drawing, &self.work, self.drawing.line_tool.bent_line(&f.points), painter);
+            paint_line_tool(&self.drawing, &self.work, painter);
         }
         paint_drag_box(&self.drawing.view2d, ui, painter);
-        paint_measure(&self.drawing, &self.work, &self.layout.shown, painter);
+        paint_measure(&self.drawing, &self.work, painter);
         paint_pencil(&self.drawing, &self.work, painter);
         self.machining.tp_tools.paint_array_preview(&self.work.doc, &self.drawing.view2d, painter);
         paint_edit_reticle(&self.drawing, &self.work, painter);

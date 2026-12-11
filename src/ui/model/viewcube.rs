@@ -3,6 +3,7 @@
 
 use crate::i18n::tr;
 use crate::ui::app::{View3d, WindowLayout};
+use crate::ui::drawing::canvas::View2dState;
 use crate::ui::icons::{self, Icon};
 use crate::ui::model::view3d::Camera;
 use crate::ui::theme;
@@ -177,8 +178,8 @@ impl View3d {
 }
 
 impl WindowLayout {
-    /// What the views show or leave out, all in one list; `grid` and `rules` say whether the drawing's do.
-    pub(crate) fn shown_menu(&mut self, ui: &mut Ui, grid: &mut bool, rules: &mut bool) {
+    /// What the views show or leave out, all in one list; `rules` says whether the drawing's rules do.
+    pub(crate) fn shown_menu(&mut self, ui: &mut Ui, view2d: &mut View2dState, rules: &mut bool) {
         let kept = self.view_prefs();
         let shown = &mut self.shown;
         let row = |ui: &mut Ui, icon: Icon, label: &str, on: &mut bool| {
@@ -191,9 +192,9 @@ impl WindowLayout {
         crate::ui::bold(ui, tr("Everywhere"));
         row(ui, Icon::ShowVectors, tr("Shapes"), &mut shown.vectors);
         row(ui, Icon::ShowPaths, tr("Toolpaths"), &mut shown.toolpaths);
-        row(ui, Icon::Grid, tr("Grid"), grid);
-        row(ui, Icon::ReliefPicture, tr("Pictures"), &mut shown.pictures);
-        row(ui, Icon::Move, tr("Guides"), &mut shown.guides);
+        row(ui, Icon::Grid, tr("Grid"), &mut view2d.grid);
+        row(ui, Icon::ReliefPicture, tr("Pictures"), &mut view2d.pictures_shown);
+        row(ui, Icon::Move, tr("Guides"), &mut view2d.guides_shown);
         row(ui, Icon::Dimension, tr("Dimensions and rules"), rules);
         row(ui, Icon::SnapObjects, tr("Outlines of the 3D shapes"), &mut shown.model2d);
         ui.separator();

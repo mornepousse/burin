@@ -6,8 +6,8 @@ use crate::i18n::tr;
 use crate::project::Guide;
 use crate::ui::app::*;
 use crate::ui::dialog;
+use crate::ui::drawing::canvas::View2dState;
 use crate::ui::icons::Icon;
-use crate::ui::model::viewprefs::ShownState;
 use crate::ui::theme::MUTED;
 use egui::{Align2, RichText};
 
@@ -23,11 +23,11 @@ pub(in crate::ui) struct GuideWindows {
 
 impl GuideWindows {
     /// The right-click menu of a guide.
-    pub(super) fn menu_items(&mut self, work: &mut Work, shown: &mut ShownState, ui: &mut egui::Ui, i: usize) {
+    pub(super) fn menu_items(&mut self, work: &mut Work, view2d: &mut View2dState, ui: &mut egui::Ui, i: usize) {
         let Some(g) = work.doc.guides.get(i).copied() else { return };
         ui.set_min_width(220.0);
         if crate::ui::worded_button(ui, true, Icon::Edit, tr("Guide properties...")).clicked() {
-            self.open_window(work, shown, i);
+            self.open_window(work, view2d, i);
             ui.close();
         }
         let (icon, label) = if g.locked { (Icon::Unlocked, tr("Unlock guide")) } else { (Icon::Locked, tr("Lock guide")) };
@@ -88,22 +88,22 @@ impl GuideWindows {
     }
 
     /// Opens guide `i`'s window. What it changes can be undone in one step.
-    pub(super) fn open_window(&mut self, work: &mut Work, shown: &mut ShownState, i: usize) {
+    pub(super) fn open_window(&mut self, work: &mut Work, view2d: &mut View2dState, i: usize) {
         if i < work.doc.guides.len() {
             work.checkpoint();
-            shown.guides = true;
+            view2d.guides_shown = true;
             self.open = Some(i);
         }
     }
 
     /// A new upright guide through the job's zero, and its window to place it.
-    pub(in crate::ui) fn add(&mut self, work: &mut Work, shown: &mut ShownState) {
+    pub(in crate::ui) fn add(&mut self, work: &mut Work, view2d: &mut View2dState) {
         work.checkpoint();
         let zero = work.doc.job.origin();
         let mut g = Guide::straight(true, zero[0]);
         g.pivot = zero[1];
         work.doc.guides.push(g);
-        shown.guides = true;
+        view2d.guides_shown = true;
         self.open = Some(work.doc.guides.len() - 1);
     }
 

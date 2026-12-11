@@ -47,10 +47,10 @@ impl App {
 
     /// The Guide Lines sub menu.
     fn guide_lines_menu(&mut self, ui: &mut Ui) {
-        ui.checkbox(&mut self.layout.shown.guides, tr("Show Guides"))
+        ui.checkbox(&mut self.drawing.view2d.guides_shown, tr("Show Guides"))
             .on_hover_text(tr("Drag from a ruler onto the sheet to add one. Drag it back to remove it."));
         if entry(ui, "Add a Guide...", true, None) {
-            self.drawing.guides.add(&mut self.work, &mut self.layout.shown);
+            self.drawing.guides.add(&mut self.work, &mut self.drawing.view2d);
         }
         if entry(ui, "Remove All Guides", !self.work.doc.guides.is_empty(), None) {
             self.work.checkpoint();
