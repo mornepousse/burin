@@ -4,6 +4,7 @@ use crate::geom::{self, P};
 use crate::project::shapes::along;
 use crate::project::{Layer, Vector};
 use crate::ui::app::*;
+use crate::ui::drawing::selection_edit::groups::group_now;
 
 impl App {
     pub(super) fn copy_selection(&mut self, f: impl Fn(P) -> P) -> Vec<u64> {
@@ -58,7 +59,7 @@ impl App {
         self.work.selection.shapes.extend(made);
         if group && self.work.selection.shapes.len() > 1 {
             let chosen = self.work.selection.shapes.clone();
-            self.keep_rules(|a| a.group_now(chosen));
+            self.drawing.rules.keep(&mut self.work, |work| group_now(work, chosen));
         }
     }
 

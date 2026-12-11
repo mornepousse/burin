@@ -106,11 +106,11 @@ impl App {
             (crate::bezier::join(&first, &second, how), false)
         };
         self.work.checkpoint();
-        self.keep_rules(|app| {
+        self.drawing.rules.keep(&mut self.work, |work| {
             if a != b {
-                app.work.doc.vectors.retain(|v| v.id != b);
+                work.doc.vectors.retain(|v| v.id != b);
             }
-            if let Some(v) = app.work.doc.vectors.iter_mut().find(|v| v.id == a) {
+            if let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id == a) {
                 v.prim = Prim::Bezier { anchors, closed };
                 v.paths = v.prim.paths();
             }

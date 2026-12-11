@@ -1,7 +1,7 @@
 //! Tests of the shape editing behind the Drawing tab's forms, and of the shape tools' forms.
 
 use crate::geom::{self, circle, corner_points, join_paths, rect, FilletKind, Path, P};
-use crate::project::shapes::IssueKind;
+use crate::project::shapes::{FilletPlan, IssueKind};
 use crate::project::{Datum, DrawForm, DrawKind, Prim};
 use crate::ui::app::*;
 use crate::ui::drawing::types::{DimKind, Edge};
@@ -179,7 +179,10 @@ fn fillet_rounds_a_corner_between_two_curves() {
     add(&mut a, vec![Path::closed(pts)]);
     let cusp = [10.0 * 30f64.to_radians().cos(), 0.0];
     // Clicked a little off the corner, nearer the curve's own points.
-    assert!(a.fillet_at([cusp[0] - 0.3, 0.2], 0.5, 1.0, FilletKind::Normal), "{}", a.work.notices.status);
+    let click = [cusp[0] - 0.3, 0.2];
+    let plan = FilletPlan::at(&a.work.doc.vectors, a.work.doc.sight(), click, 0.5, 1.0, FilletKind::Normal);
+    let (start, end) = plan.map(|p| (p.start, p.end)).expect("a corner to round");
+    assert!(a.fillet_at(click, 0.5, 1.0, FilletKind::Normal), "{}", a.work.notices.status);
     let path = &a.work.doc.vectors[0].paths[0];
     assert!(path.closed);
     let nearest = path.pts.iter().map(|p| (p[0] - cusp[0]).hypot(p[1] - cusp[1])).fold(f64::MAX, f64::min);
@@ -187,12 +190,8 @@ fn fillet_rounds_a_corner_between_two_curves() {
     // 1.155 - 1 = 0.155 from it (a little more, as the sides bulge).
     assert!(nearest > 0.15 && nearest < 0.25, "the sharp point is gone: {nearest}");
     // The arc meets each curve: its ends lie on the two circles.
-    let (start, end) = a.drawing.rules.new_fillet.map(|f| (f.1, f.2)).unwrap_or(([0.0; 2], [0.0; 2]));
     let on = |p: P, cy: f64| ((p[0]).hypot(p[1] - cy) - 10.0).abs() < 0.05;
-    assert!(
-        a.drawing.rules.new_fillet.is_none() || ((on(start, -5.0) || on(start, 5.0)) && (on(end, -5.0) || on(end, 5.0))),
-        "{start:?} {end:?}"
-    );
+    assert!((on(start, -5.0) || on(start, 5.0)) && (on(end, -5.0) || on(end, 5.0)), "{start:?} {end:?}");
     // The other corner is still sharp.
     assert!(path.pts.iter().any(|p| (p[0] + cusp[0]).abs() < 1e-6 && p[1].abs() < 1e-6));
 }

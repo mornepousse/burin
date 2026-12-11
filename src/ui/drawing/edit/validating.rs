@@ -18,12 +18,12 @@ impl App {
     }
 
     pub(in crate::ui::drawing) fn fix_zero_length(&mut self) {
-        self.keep_rules(App::fix_zero_inner);
-    }
-
-    fn fix_zero_inner(&mut self) {
-        self.work.checkpoint();
-        self.work.doc.vectors.drop_repeated_points(&self.work.doc.job);
+        self.drawing.rules.keep(&mut self.work, drop_repeated_points);
         self.drawing.issues.retain(|i| i.kind != IssueKind::ZeroLength);
     }
+}
+
+fn drop_repeated_points(work: &mut Work) {
+    work.checkpoint();
+    work.doc.vectors.drop_repeated_points(&work.doc.job);
 }

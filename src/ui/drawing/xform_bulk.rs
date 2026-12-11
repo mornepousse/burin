@@ -195,16 +195,15 @@ impl App {
 
     /// After trimming, connects the pieces of each shape that still touch.
     pub(crate) fn rejoin_all(&mut self, tolerance: f64) {
-        self.keep_rules(|a| a.rejoin_inner(tolerance));
+        self.drawing.rules.keep(&mut self.work, |work| rejoin_lines(work, tolerance));
     }
+}
 
-    fn rejoin_inner(&mut self, tolerance: f64) {
-        for v in &mut self.work.doc.vectors {
-            if v.paths.iter().any(|p| !p.closed) && v.paths.len() > 1 {
-                v.paths = crate::geom::join_paths(std::mem::take(&mut v.paths), tolerance);
-            }
+/// Joins the lines of each shape made of several, some of them open.
+fn rejoin_lines(work: &mut Work, tolerance: f64) {
+    for v in &mut work.doc.vectors {
+        if v.paths.iter().any(|p| !p.closed) && v.paths.len() > 1 {
+            v.paths = crate::geom::join_paths(std::mem::take(&mut v.paths), tolerance);
         }
     }
-
-    // ----- Right panel -----
 }

@@ -3,6 +3,7 @@
 use crate::project::shapes::letters_of;
 use crate::project::Prim;
 use crate::ui::app::*;
+use crate::ui::drawing::selection_edit::groups::group_now;
 
 impl App {
     /// Convert Text to Curves: each selected text becomes plain shapes that can be edited point by
@@ -29,7 +30,7 @@ impl App {
                 ids.push(new);
             }
             if ids.len() > 1 {
-                self.group_now(ids);
+                group_now(&mut self.work, ids);
                 now_selected.extend(self.work.selection.shapes.iter().copied());
             } else {
                 now_selected.extend(ids);

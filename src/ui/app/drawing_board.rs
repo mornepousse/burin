@@ -26,8 +26,6 @@ pub(in crate::ui) struct DrawingBoard {
     pub typed: String,
     /// The shapes being trimmed as the pointer is dragged over them.
     pub trim_stroke: Option<crate::ui::drawing::canvas::TrimStroke>,
-    /// The ends the last trim made: which shape, where, and what cut them.
-    pub trim_ends: Vec<crate::project::constraints::TrimEnd>,
     /// The dimension being typed, and the one the right-click menu is about.
     pub dim: crate::ui::drawing::constraints::DimEdit,
     /// The guide the right-click menu is about.
@@ -60,7 +58,6 @@ impl Default for DrawingBoard {
             measure: Default::default(),
             typed: String::new(),
             trim_stroke: None,
-            trim_ends: Vec::new(),
             dim: Default::default(),
             menu_guide: None,
             guide_form: None,

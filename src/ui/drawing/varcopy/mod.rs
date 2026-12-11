@@ -5,6 +5,7 @@ use crate::i18n::tr;
 use crate::project::series::var_copies::VarCopies;
 use crate::project::Vector;
 use crate::ui::app::*;
+use crate::ui::drawing::selection_edit::groups::group_now;
 
 mod said;
 mod var_copy_form;
@@ -61,7 +62,7 @@ impl App {
         if f.copies.group {
             // As Copies in a grid: the shapes copied and the copies, one group.
             all.extend(new_ids.iter().copied());
-            self.keep_rules(|a| a.group_now(all));
+            self.drawing.rules.keep(&mut self.work, |work| group_now(work, all));
         } else if !new_ids.is_empty() {
             self.work.selection.shapes = new_ids;
         }

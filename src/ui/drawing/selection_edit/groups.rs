@@ -4,23 +4,7 @@ use crate::ui::app::*;
 
 impl App {
     pub(crate) fn group_selected(&mut self) {
-        self.keep_rules(App::group_inner);
-    }
-
-    fn group_inner(&mut self) {
-        let chosen: Vec<u64> =
-            self.work.selection.shapes.iter().copied().filter(|id| self.work.doc.vectors.iter().any(|v| v.id == *id)).collect();
-        if chosen.len() < 2 {
-            self.work.notices.status = crate::i18n::tr("Select two or more shapes to group.").into();
-            return;
-        }
-        self.work.checkpoint();
-        self.group_now(chosen);
-    }
-
-    /// Puts these shapes in a new group, which ends up selected.
-    pub(in crate::ui::drawing) fn group_now(&mut self, chosen: Vec<u64>) {
-        self.work.selection.shapes = vec![self.work.doc.shape_groups_mut().make(&chosen)];
+        self.drawing.rules.keep(&mut self.work, group_chosen);
     }
 
     /// Makes a piece of the selection. Groups in it come apart first, so each shape can be chosen.
@@ -29,11 +13,11 @@ impl App {
             self.work.notices.status = crate::i18n::tr("Select two or more shapes, or a group, to make a piece.").into();
             return;
         }
-        self.keep_rules(|a| {
-            a.work.checkpoint();
-            a.work.doc.make_piece(&mut a.work.selection.shapes);
-            let count = a.work.selection.shapes.len();
-            a.work.notices.status = tf!("Made a piece of {count} shapes: each can be selected alone, and they move together.");
+        self.drawing.rules.keep(&mut self.work, |work| {
+            work.checkpoint();
+            work.doc.make_piece(&mut work.selection.shapes);
+            let count = work.selection.shapes.len();
+            work.notices.status = tf!("Made a piece of {count} shapes: each can be selected alone, and they move together.");
         });
     }
 
@@ -72,16 +56,31 @@ impl App {
     /// `deep` takes apart the groups inside as well. Without `own_layers` everything stays on the
     /// layer the group was on.
     pub(crate) fn ungroup_with(&mut self, deep: bool, own_layers: bool) {
-        self.keep_rules(|a| a.ungroup_inner(deep, own_layers));
+        self.drawing.rules.keep(&mut self.work, |work| ungroup(work, deep, own_layers));
     }
+}
 
-    fn ungroup_inner(&mut self, deep: bool, own_layers: bool) {
-        let chosen: Vec<u64> = self.work.chosen_vectors().filter(|v| v.is_group() || v.paths.len() > 1).map(|v| v.id).collect();
-        if chosen.is_empty() {
-            self.work.notices.status = crate::i18n::tr("Select a group to ungroup.").into();
-            return;
-        }
-        self.work.checkpoint();
-        self.work.doc.shape_groups_mut().take_apart(&mut self.work.selection.shapes, &chosen, deep, own_layers);
+/// Puts these shapes in a new group, which ends up selected.
+pub(in crate::ui::drawing) fn group_now(work: &mut Work, chosen: Vec<u64>) {
+    work.selection.shapes = vec![work.doc.shape_groups_mut().make(&chosen)];
+}
+
+fn group_chosen(work: &mut Work) {
+    let chosen: Vec<u64> = work.selection.shapes.iter().copied().filter(|id| work.doc.vectors.iter().any(|v| v.id == *id)).collect();
+    if chosen.len() < 2 {
+        work.notices.status = crate::i18n::tr("Select two or more shapes to group.").into();
+        return;
     }
+    work.checkpoint();
+    group_now(work, chosen);
+}
+
+fn ungroup(work: &mut Work, deep: bool, own_layers: bool) {
+    let chosen: Vec<u64> = work.chosen_vectors().filter(|v| v.is_group() || v.paths.len() > 1).map(|v| v.id).collect();
+    if chosen.is_empty() {
+        work.notices.status = crate::i18n::tr("Select a group to ungroup.").into();
+        return;
+    }
+    work.checkpoint();
+    work.doc.shape_groups_mut().take_apart(&mut work.selection.shapes, &chosen, deep, own_layers);
 }

@@ -96,11 +96,12 @@ impl App {
         let round = self.box_turned().filter(|_| own).unwrap_or(straight);
         let (lo, hi, corners) = (round.lo, round.hi, round.corners());
         let envelope = Envelope { orig, lo, hi, corners, curves: curve_routes, angle: round.angle, component };
-        self.keep_rules(|a| {
-            a.work.checkpoint();
-            a.drawing.envelope = Some(envelope);
-            a.redraw_envelope();
+        self.drawing.envelope = Some(envelope.clone());
+        self.drawing.rules.keep(&mut self.work, |work| {
+            work.checkpoint();
+            bend_shapes(work, &envelope);
         });
+        self.bend_component(&envelope);
         self.work.selection.shapes = objects;
         self.work.notices.status = crate::i18n::tr("Distortion applied.").into();
         true
@@ -138,21 +139,13 @@ impl App {
         }
     }
 
-    /// Reshapes the shapes from their originals and the envelope as it is now.
-    fn redraw_envelope(&mut self) {
-        let Some(env) = self.drawing.envelope.clone() else { return };
-        if let Some((i, before)) = &env.component {
-            let warped = env.warp(before);
-            if *i < self.work.doc.components.len() && crate::ui::model::modeltools::surface_from(&warped).is_some() {
-                self.replace_heights(*i, &warped);
-                self.work.selection.component = Some(*i);
-            }
-        }
-        for (id, paths) in &env.orig {
-            if let Some(v) = self.work.doc.vectors.iter_mut().find(|v| v.id == *id) {
-                v.paths = paths.iter().map(|p| Path { pts: p.pts.iter().map(|q| env.map(*q)).collect(), closed: p.closed }).collect();
-                v.prim = Prim::Free;
-            }
+    /// Bends the component being distorted, when there is one.
+    fn bend_component(&mut self, env: &Envelope) {
+        let Some((i, before)) = &env.component else { return };
+        let warped = env.warp(before);
+        if *i < self.work.doc.components.len() && crate::ui::model::modeltools::surface_from(&warped).is_some() {
+            self.replace_heights(*i, &warped);
+            self.work.selection.component = Some(*i);
         }
     }
 
@@ -161,7 +154,9 @@ impl App {
         if let Some(env) = &mut self.drawing.envelope {
             env.corners[corner] = to;
         }
-        self.redraw_envelope();
+        let Some(env) = self.drawing.envelope.clone() else { return };
+        self.bend_component(&env);
+        bend_shapes(&mut self.work, &env);
     }
 
     /// The handles only exist while the Distort form is open.
@@ -174,6 +169,16 @@ impl App {
     /// Finishes: the shapes keep their new form and the handles go away.
     pub(crate) fn bake_envelope(&mut self) {
         self.drawing.envelope = None;
+    }
+}
+
+/// Reshapes the shapes from their originals and the envelope as it is now.
+fn bend_shapes(work: &mut Work, env: &Envelope) {
+    for (id, paths) in &env.orig {
+        if let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id == *id) {
+            v.paths = paths.iter().map(|p| Path { pts: p.pts.iter().map(|q| env.map(*q)).collect(), closed: p.closed }).collect();
+            v.prim = Prim::Free;
+        }
     }
 }
 

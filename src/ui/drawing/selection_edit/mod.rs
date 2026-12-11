@@ -6,7 +6,7 @@ use crate::ui::app::*;
 
 mod clipboard;
 mod combine;
-mod groups;
+pub(super) mod groups;
 mod making;
 
 impl App {
