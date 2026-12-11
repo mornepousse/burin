@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -18,21 +18,31 @@
 <canvas id="burin"></canvas>
 <div id="status">
   <img src="burin.png" alt="">
-  <p id="message">Chargement de Burin…</p>
-  <noscript><p>Burin a besoin de JavaScript pour fonctionner dans le navigateur.</p></noscript>
+  <p id="message">Loading Burin…</p>
+  <noscript><p>Burin needs JavaScript to run in the browser.</p></noscript>
 </div>
 <script type="module">
   // Both halves of the program carry this build's mark, so a browser can't put an old one it
   // kept with a new one: they must come from the same build.
+  // What is said before the program is there to say it, in the browser's language. A language the
+  // program has (lang/ in the sources) gets its lines here too; without them these stay in English.
+  const said = {
+    en: { loading: "Loading Burin…", failed: "Burin could not start in this browser: ", reload: " — reload the page (Ctrl+Shift+R) for the latest version." },
+    fr: { loading: "Chargement de Burin…", failed: "Burin n'a pas pu démarrer dans ce navigateur : ", reload: " — rechargez la page (Ctrl+Maj+R) pour prendre la dernière version." },
+  };
+  const code = navigator.language.slice(0, 2);
+  const here = said[code] ?? said.en;
+  if (said[code]) document.documentElement.lang = code;
   const message = document.getElementById("message");
+  message.textContent = here.loading;
   try {
-    const { default: init, start } = await import("./burin.js?v=43d6eb09c368");
-    await init({ module_or_path: "./burin_bg.wasm?v=43d6eb09c368" });
+    const { default: init, start } = await import("./burin.js?v=00617e0b5f8b");
+    await init({ module_or_path: "./burin_bg.wasm?v=00617e0b5f8b" });
     start("burin");
     document.getElementById("status").classList.add("hidden");
   } catch (e) {
-    message.textContent = "Burin n'a pas pu démarrer dans ce navigateur : " + e
-      + (e instanceof WebAssembly.LinkError ? " — rechargez la page (Ctrl+Maj+R) pour prendre la dernière version." : "");
+    message.textContent = here.failed + e
+      + (e instanceof WebAssembly.LinkError ? here.reload : "");
   }
 </script>
 </body>
