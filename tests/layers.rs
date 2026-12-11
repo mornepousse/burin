@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 
 /// The layers, each a folder of src/ that uses only those before it.
-const LAYERS: [&str; 2] = ["files", "project"];
+const LAYERS: [&str; 1] = ["project"];
 
 /// The folder of the program's code.
 fn source() -> PathBuf {

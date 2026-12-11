@@ -490,6 +490,7 @@ dependencies = [
  "ab_glyph",
  "burin-base",
  "burin-cam",
+ "burin-files",
  "burin-geometry",
  "burin-model3d",
  "eframe",
@@ -501,7 +502,6 @@ dependencies = [
  "miniz_oxide 0.8.9",
  "png",
  "rfd",
- "roxmltree",
  "rqrr",
  "serde",
  "serde_json",
@@ -540,6 +540,20 @@ dependencies = [
  "rqrr",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "burin-files"
+version = "0.16.0"
+dependencies = [
+ "burin-base",
+ "burin-cam",
+ "burin-geometry",
+ "burin-model3d",
+ "i_overlay",
+ "image",
+ "miniz_oxide 0.8.9",
+ "roxmltree",
 ]
 
 [[package]]

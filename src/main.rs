@@ -6,11 +6,11 @@
 // The core (geometry, toolpaths, files, 3D) is in other crates: it can't call the interface.
 #[macro_use]
 extern crate burin_base;
-use burin::files::{export, import};
 use burin::project;
 use burin_base::{formula, i18n, spelling};
 use burin_cam as cam;
 use burin_cam::codes;
+use burin_files::{export, import};
 use burin_geometry::{bezier, fit, fonts, geom};
 use burin_model3d as model3d;
 

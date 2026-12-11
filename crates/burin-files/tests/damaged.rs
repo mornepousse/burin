@@ -1,0 +1,134 @@
+//! Damaged files: every reader is given its file cut short at every length, with bytes changed at
+//! random, with its numbers swapped for absurd ones, and plain noise. None may panic or hang:
+//! whatever can't be read gives an error or nothing.
+//!
+//! BURIN_DAMAGE=20000 cargo test --release --test damaged    tries that many of each kind of damage.
+
+mod damage;
+use damage::{as_text, survives};
+
+#[test]
+fn damaged_dxf_files() {
+    let block = "0\nBLOCK\n8\n0\n2\nPLATE\n10\n0\n20\n0\n0\nLWPOLYLINE\n8\n0\n90\n4\n70\n1\n10\n0\n20\n0\n42\n0.5\n10\n10\n20\n0\n10\n10\n20\n5\n10\n0\n20\n5\n0\nENDBLK\n";
+    let entities = "0\nINSERT\n8\nCUT\n2\nPLATE\n10\n100\n20\n50\n70\n3\n71\n2\n44\n20\n45\n20\n0\nINSERT\n8\nENGRAVE\n2\nPLATE\n10\n0\n20\n0\n41\n2\n42\n2\n50\n90\n0\nELLIPSE\n8\nA\n10\n50\n20\n50\n11\n10\n21\n0\n40\n0.5\n41\n0\n42\n6.28\n0\nCIRCLE\n8\nB\n10\n30\n20\n0\n40\n5\n230\n-1\n0\nARC\n8\nB\n10\n0\n20\n0\n40\n3\n50\n10\n51\n200\n0\nSPLINE\n8\nS\n70\n8\n71\n3\n72\n8\n73\n4\n40\n0\n40\n0\n40\n0\n40\n0\n40\n1\n40\n1\n40\n1\n40\n1\n10\n0\n20\n0\n10\n1\n20\n2\n10\n3\n20\n2\n10\n4\n20\n0\n0\nPOLYLINE\n8\nP\n70\n1\n0\nVERTEX\n10\n0\n20\n0\n42\n1\n0\nVERTEX\n10\n5\n20\n5\n0\nSEQEND\n0\nLINE\n8\nL\n10\n0\n20\n0\n11\n9\n21\n9\n0\nTEXT\n8\nT\n10\n0\n20\n0\n40\n2\n1\nhello\n";
+    let dxf = format!("0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nBLOCKS\n{block}0\nENDSEC\n0\nSECTION\n2\nENTITIES\n{entities}0\nENDSEC\n0\nEOF\n");
+    assert!(burin_files::import::dxfin::read(dxf.as_bytes(), true).unwrap().shapes.len() >= 6, "whole, it reads");
+    survives("DXF", dxf.as_bytes(), true, |b| {
+        let _ = burin_files::import::dxfin::read(b, true);
+    });
+}
+
+/// A PDF of one page drawing `content`, compressed or not.
+fn pdf(content: &str, compressed: bool) -> Vec<u8> {
+    let data = if compressed { miniz_oxide::deflate::compress_to_vec_zlib(content.as_bytes(), 6) } else { content.as_bytes().to_vec() };
+    let filter = if compressed { "/Filter /FlateDecode " } else { "" };
+    let mut pdf = b"%PDF-1.5\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 720 360] >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Resources << /XObject << /F 5 0 R >> >> >>\nendobj\n5 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 9 9] /Matrix [1 0 0 1 2 2] /Length 24 >>\nstream\n0 0 m 5 5 l S /F Do 0 0 m\nendstream\nendobj\n".to_vec();
+    pdf.extend_from_slice(format!("4 0 obj\n<< {filter}/Length {} >>\nstream\n", data.len()).as_bytes());
+    pdf.extend_from_slice(&data);
+    pdf.extend_from_slice(b"\nendstream\nendobj\ntrailer << /Root 1 0 R >>\n%%EOF\n");
+    pdf
+}
+
+#[test]
+fn damaged_pdf_files() {
+    let content = "q 1 0 0 1 72 72 cm 0 0 72 36 re S Q\n0.5 w 300 100 m 372 100 l 372 172 l h f 0 0 m 0 72 72 72 72 0 c S /F Do (text (nested) \\051) Tj";
+    for compressed in [false, true] {
+        let file = pdf(content, compressed);
+        assert!(burin_files::import::pdfin::read(&file, 1.0).unwrap().objects.len() >= 3, "whole, it reads");
+        survives(if compressed { "compressed PDF" } else { "PDF" }, &file, !compressed, |b| {
+            let _ = burin_files::import::pdfin::read(b, 1.0);
+        });
+    }
+}
+
+#[test]
+fn damaged_svg_files() {
+    let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100mm" height="50mm" viewBox="0 0 200 100">
+<defs><g id="a"><rect x="20" y="10" width="40" height="20" rx="3"/></g></defs><style>.x{display:none}</style>
+<use xlink:href="#a" x="5" y="5" transform="rotate(30 10 10) scale(2 -1) skewX(5)"/>
+<path d="M10 10 h5 v-5 l3,3 C1 2 3 4 5 6 s7 8 9 10 Q1 2 3 4 t5 6 A5 3 20 1 0 30 30 z m1 1 l2 2"/>
+<circle cx="5" cy="5" r="3"/><ellipse cx="9" cy="9" rx="4" ry="2" transform="matrix(1 2 3 4 5 6)"/>
+<polygon points="0,0 10,0 10,10"/><polyline points="1 1 2 2 3 1"/><line x1="0" y1="0" x2="9" y2="9"/></svg>"##;
+    assert!(burin_files::import::svg::read(svg, 25.4).unwrap().objects.len() >= 6, "whole, it reads");
+    survives("SVG", svg.as_bytes(), true, |b| {
+        let _ = burin_files::import::svg::read_file(b, 25.4);
+    });
+}
+
+#[test]
+fn damaged_circuit_board_files() {
+    let drill =
+        "M48\nMETRIC,TZ\nT1C0.800\nT2C3.0\n%\nG90\nG05\nT1\nX010000Y010000\nX020000Y010000\nR3X010000\nM25\nX1.0Y9.0\nM01\nM02X4.0\nG91\nX1.0\nG90\nT2\nX5.0Y5.0\nX1.0Y1.0G85X6.0Y1.0\nG00X1Y1\nM15\nG01X5Y5\nG02X9Y9A3\nM16\nM30\n";
+    assert!(burin_files::import::pcbin::read("plate.drl", drill, 1.0).objects.len() >= 4, "whole, it reads");
+    survives("drill file", drill.as_bytes(), true, |b| {
+        burin_files::import::pcbin::read("plate.drl", &as_text(b), 1.0);
+    });
+    let gerber = "%FSLAX46Y46*%\n%MOMM*%\n%ADD10C,0.5*%\n%ADD11R,2.0X1.0X0.3*%\n%ADD12O,2X1*%\n%ADD13P,2X6X30*%\n%AMMINE*1,1,1.5,0,0*21,1,$1,1,0,0,45*4,1,3,0,0,1,0,1,1,0,0,0*%\n%ADD14MINE,2.0*%\n%LPD*%\nD10*\nX0Y0D02*\nG01X10000000Y0D01*\nG75*\nG03X20000000Y10000000I0J10000000D01*\nD11*\nX5000000Y5000000D03*\nD12*\nX7000000Y5000000D03*\nD13*\nX9000000Y5000000D03*\nD14*\nX1000000Y9000000D03*\n%SRX2Y2I30J30*%\nG36*\nX0Y0D02*\nG01X4000000D01*\nY4000000D01*\nX0Y0D01*\nG37*\n%SR*%\n%ABD15*%\nD10*\nX0Y0D03*\n%AB*%\n%LR30*%\nD15*\nX0Y0D03*\n%LPC*%\nD11*\nX2000000Y2000000D03*\nM02*\n";
+    assert!(!burin_files::import::pcbin::read("plate.gbr", gerber, 1.0).objects.is_empty(), "whole, it reads");
+    survives("Gerber file", gerber.as_bytes(), true, |b| {
+        burin_files::import::pcbin::read("plate.gbr", &as_text(b), 1.0);
+    });
+}
+
+#[test]
+fn damaged_3d_models() {
+    // An archive with one file that isn't packed, as the reader finds it: its head, then the list.
+    let model = r#"<model><resources><object id="1"><mesh><vertices><vertex x="0" y="0" z="0"/><vertex x="1" y="0" z="0"/><vertex x="0" y="2" z="3"/></vertices><triangles><triangle v1="0" v2="1" v3="2"/></triangles></mesh></object></resources><build><item objectid="1" transform="1 0 0 0 1 0 0 0 1 5 0 0"/></build></model>"#;
+    let length = (model.len() as u32).to_le_bytes();
+    let said = [&[20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0][..], &length, &length, &[7, 0, 0, 0]].concat();
+    let mut file = [b"PK\x03\x04", &said[..], b"a.model", model.as_bytes()].concat();
+    let start = (file.len() as u32).to_le_bytes();
+    file.extend(
+        [b"PK\x01\x02\x14\x00", &said[..], &[0; 14], b"a.model", b"PK\x05\x06\0\0\0\0\x01\0\x01\0\0\0\0\0", &start, &[0, 0]].concat(),
+    );
+    assert_eq!(burin_files::import::threemf::read(&file).map(|t| t.len()), Ok(1), "whole, it reads");
+    survives("3MF model", &file, false, |b| {
+        let _ = burin_files::import::threemf::read(b);
+    });
+}
+
+#[test]
+fn damaged_machine_files() {
+    let gcode = "%\nO100\n(a comment)\nG21 G90 G17\nT1 M6\nS12000 M3\nG0 X10 Y5 Z5 ; there\nG1 Z-2 F300\nX20\nG2 X10 Y0 I10 J0\nG3 X0 Y10 R10 Z-1\nG18 G2 X5 Z-3 I2 K1\nG83 X5 Y5 Z-9 R2 Q1\nX9\nG80\nG91 G1 X5\n#1=5\nG1 X[#1+2]\nM30\n%";
+    assert!(burin_cam::gcodein::read(gcode).moves.len() > 10, "whole, it reads");
+    survives("machine file", gcode.as_bytes(), true, |b| {
+        burin_cam::gcodein::read(&as_text(b));
+    });
+}
+
+#[test]
+fn damaged_job_files() {
+    use burin_files::import::crv3d::tests::{material, sample_with_toolpath};
+    let file = sample_with_toolpath(&material([0.0, -200.0, -13.0], [300.0, 0.0, 0.0], 3));
+    assert!(burin_files::import::crv3d::read(&file).is_ok(), "whole, it reads");
+    survives("job", &file, false, |b| {
+        let _ = burin_files::import::crv3d::read(b);
+    });
+}
+
+#[test]
+fn damaged_pictures() {
+    let picture = image::RgbaImage::from_fn(23, 17, |x, y| image::Rgba([x as u8 * 9, y as u8 * 11, (x * y) as u8, 255]));
+    let picture = image::DynamicImage::ImageRgba8(picture);
+    for (name, format) in [("PNG", image::ImageFormat::Png), ("JPEG", image::ImageFormat::Jpeg), ("BMP", image::ImageFormat::Bmp)] {
+        let mut file = std::io::Cursor::new(Vec::new());
+        let as_saved = if name == "JPEG" { image::DynamicImage::ImageRgb8(picture.to_rgb8()) } else { picture.clone() };
+        as_saved.write_to(&mut file, format).unwrap();
+        let file = file.into_inner();
+        assert!(burin_cam::photo::Shades::decode(&file).is_ok(), "whole, it reads");
+        survives(name, &file, false, |b| {
+            let _ = burin_cam::photo::Shades::decode(b);
+        });
+    }
+}
+
+#[test]
+fn damaged_sums_and_tables() {
+    let context = burin_base::formula::Context::default();
+    survives("sum", b"(1/2 + 3.5) * 2in - sqrt(9) / 4'6\" + -w", true, |b| {
+        let _ = burin_base::formula::evaluate(&as_text(b), &context);
+    });
+    survives("table", "Name;Room\nAnna;\"12;3\"\nBob;7\n".as_bytes(), true, |b| {
+        burin_base::formula::read_data(&as_text(b), true);
+    });
+}

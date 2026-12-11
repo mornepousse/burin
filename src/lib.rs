@@ -8,5 +8,4 @@
 #[macro_use]
 extern crate burin_base;
 
-pub mod files;
 pub mod project;

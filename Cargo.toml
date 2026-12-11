@@ -21,6 +21,7 @@ burin-base = { path = "crates/burin-base" }
 burin-geometry = { path = "crates/burin-geometry" }
 burin-model3d = { path = "crates/burin-model3d" }
 burin-cam = { path = "crates/burin-cam" }
+burin-files = { path = "crates/burin-files" }
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = "1"
 # The same clock on a computer and in a web browser, where the standard one doesn't work.
@@ -44,6 +45,7 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg",
 burin-model3d.workspace = true
 image.workspace = true
 burin-cam.workspace = true
+burin-files.workspace = true
 burin-base.workspace = true
 burin-geometry.workspace = true
 ab_glyph.workspace = true
@@ -55,7 +57,6 @@ egui = "0.37"
 png = "0.18"
 serde.workspace = true
 serde_json.workspace = true
-roxmltree = "0.21"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 rfd.workspace = true

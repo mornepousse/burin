@@ -11,7 +11,7 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::Harness;
 use std::io::Write;
 
-#[path = "../../tests/damage/mod.rs"]
+#[path = "../../crates/burin-files/tests/damage/mod.rs"]
 mod damage;
 mod drawing;
 mod files;

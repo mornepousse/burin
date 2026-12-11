@@ -1,0 +1,18 @@
+[package]
+name = "burin-files"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+burin-base.workspace = true
+burin-geometry.workspace = true
+burin-model3d.workspace = true
+burin-cam.workspace = true
+i_overlay.workspace = true
+image.workspace = true
+miniz_oxide.workspace = true
+roxmltree = "0.21"
+
+[lints]
+workspace = true

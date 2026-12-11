@@ -2,10 +2,10 @@
 
 use super::saved_options::{fast_descent_steps, fast_descents, kept_moves_follow, saved_kind, saved_options, saved_tool, FOLLOW_SLACK};
 use super::ShapesRead;
-use crate::files::import::crv3d::{Project, SavedToolpath};
 use crate::project::{Doc, Toolpath};
 use burin_cam::arcs::Step;
 use burin_cam::toolpath::{self, Move, Op, OpKind};
+use burin_files::import::crv3d::{Project, SavedToolpath};
 use burin_geometry::geom::{self, Path};
 use std::collections::HashSet;
 use std::sync::Arc;
