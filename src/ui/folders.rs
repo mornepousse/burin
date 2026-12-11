@@ -16,17 +16,17 @@ impl App {
             return;
         }
         places::set_project(self.work.path.as_deref());
-        if self.prefs.folders.is_none() {
+        if self.help.prefs.folders.is_none() {
             if let Some(kept) = crate::ui::settings::read_json(FOLDERS_FILE) {
                 places::set_places(kept);
             }
         }
         let now = places::places();
-        if self.prefs.folders.as_ref() != Some(&now) {
-            if self.prefs.folders.is_some() {
+        if self.help.prefs.folders.as_ref() != Some(&now) {
+            if self.help.prefs.folders.is_some() {
                 crate::ui::settings::write_json(FOLDERS_FILE, &now);
             }
-            self.prefs.folders = Some(now);
+            self.help.prefs.folders = Some(now);
         }
     }
 

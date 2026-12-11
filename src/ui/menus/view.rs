@@ -24,7 +24,7 @@ impl App {
 
     /// The 2D view or the 3D view.
     fn view_choice_items(&mut self, ui: &mut Ui) {
-        let keys = self.keys;
+        let keys = self.help.keys;
         if ui.selectable_label(!self.view3d, tr("2D View")).on_hover_text(keys.text(Action::View2d)).clicked() {
             self.view3d = false;
             ui.close();
@@ -37,7 +37,7 @@ impl App {
 
     /// The sheet: zoom, grid, what is shown on it, and the guide lines.
     fn view_sheet_items(&mut self, ui: &mut Ui) {
-        let keys = self.keys;
+        let keys = self.help.keys;
         if entry(ui, "Zoom to job", true, Some(keys.text(Action::ZoomFit))) {
             self.zoom_to_job();
         }
@@ -88,7 +88,7 @@ impl App {
         let two = self.work.doc.job.two_sided;
         ui.push_id(crate::ui::model::view3d::MULTI_SIDED_COMMAND, |ui| {
             let r = ui.add_enabled(two, egui::Checkbox::new(&mut self.model3d.carve.multi_sided, tr("Multi-Sided View")));
-            r.on_hover_text(self.keys.text(Action::MultiSided)).on_disabled_hover_text(tr("For two-sided jobs"));
+            r.on_hover_text(self.help.keys.text(Action::MultiSided)).on_disabled_hover_text(tr("For two-sided jobs"));
         });
         later(ui, "Auto-Wrapping View");
         later(ui, "Color Shaded View");
@@ -107,7 +107,7 @@ impl App {
 
     /// The two views side by side, one above the other, or one at a time.
     fn view_tiling_items(&mut self, ui: &mut Ui) {
-        let keys = self.keys;
+        let keys = self.help.keys;
         for (command, label, tiling, action) in [
             (crate::ui::app::TILE_HORIZONTAL_COMMAND, "Tile Windows Horizontal", Tiling::Stacked, Action::TileStacked),
             (crate::ui::app::TILE_VERTICAL_COMMAND, "Tile Windows Vertical", Tiling::SideBySide, Action::TileSideBySide),

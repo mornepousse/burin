@@ -30,7 +30,7 @@ impl App {
     pub(super) fn keyboard(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
         // Keys pressed while choosing them don't do anything else.
-        if self.prefs.open {
+        if self.help.prefs.open {
             return;
         }
         self.nudge(&ctx);
@@ -54,8 +54,8 @@ impl App {
             return;
         }
         // An action chosen in the command search counts as its key pressed.
-        let forced = self.palette.action.take();
-        let k = KeyPress { keys: self.keys, forced, ctx };
+        let forced = self.help.palette.action.take();
+        let k = KeyPress { keys: self.help.keys, forced, ctx };
         // The order below is the order the keys are tried in: an earlier one can use up a key.
         if self.drawing_here() {
             self.group_keys(&k);

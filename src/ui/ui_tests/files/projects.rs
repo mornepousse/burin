@@ -395,7 +395,7 @@ fn the_version_shows_on_the_start_screen_and_in_about() {
     let mut h = harness();
     h.run();
     h.get_by_label_contains(&format!("Version {version}"));
-    h.state_mut().about_open = true;
+    h.state_mut().help.about_open = true;
     h.run();
     h.get_by_label_contains(&format!("Burin {version} (OpenGL)"));
     h.get_by_label_contains("GNU GPL");

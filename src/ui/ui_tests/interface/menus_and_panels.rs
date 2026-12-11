@@ -142,10 +142,10 @@ fn help_contents_opens_its_pages_and_the_light_settings_can_be_switched() {
     h.run();
     h.get_by_label("Help Contents").click();
     h.run();
-    assert!(h.state().help_open);
+    assert!(h.state().help.open);
     h.get_by_label("Saving for the Machine").click();
     h.run();
-    assert_eq!(h.state().help_page, 5);
+    assert_eq!(h.state().help.page, 5);
     assert!(h.query_by_label_contains("Start Again From a Cut writes a file").is_some(), "the page's text shows");
 
     assert!(!h.state().shown.shadows && !h.state().shown.light_follows_viewer, "both off at the start");

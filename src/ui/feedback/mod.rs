@@ -157,7 +157,7 @@ impl App {
         let picture = Arc::new(Mutex::new(None));
         let title = crash.as_ref().map_or(String::new(), Report::headline);
         let text = if crash.is_some() { tr("What were you doing when it stopped?").to_string() } else { String::new() };
-        self.report.form = Some(FeedbackForm {
+        self.help.report.form = Some(FeedbackForm {
             kind: Kind::Problem,
             title,
             text,
@@ -169,12 +169,12 @@ impl App {
             sent: false,
         });
         // Taken at once, so the picture shows the work rather than this form.
-        self.report.want_picture = Some(picture);
+        self.help.report.want_picture = Some(picture);
         ctx.request_repaint();
     }
 
     pub(super) fn feedback_window(&mut self, ctx: &egui::Context) {
-        let Some(mut form) = self.report.form.take() else { return };
+        let Some(mut form) = self.help.report.form.take() else { return };
         let details = self.support_text();
         let mut open = true;
         dialog::tool_window(ctx, tr("Send Feedback"), "feedback", &mut open).resizable(true).default_width(560.0).show(ctx, |ui| {
@@ -192,7 +192,7 @@ impl App {
                 self.browser_button(ui, &mut form, &body, ready);
                 copy_and_picture_buttons(ui, &mut form, &body);
             });
-            if self.report.issues_page.is_none() && self.report.address.is_none() && self.report.relay.is_none() {
+            if self.help.report.issues_page.is_none() && self.help.report.address.is_none() && self.help.report.relay.is_none() {
                 ui.label(
                     RichText::new(tr("This copy of Burin doesn't know where to send drafts. Copy the text instead."))
                         .size(12.0)
@@ -204,14 +204,14 @@ impl App {
             }
         });
         if open {
-            self.report.form = Some(form);
+            self.help.report.form = Some(form);
         }
     }
 
     /// What is said under the draft about where it goes, and that nothing goes by itself.
     fn sending_note(&self) -> &'static str {
-        let by_mail = self.report.address.clone();
-        let relay = self.report.relay.clone();
+        let by_mail = self.help.report.address.clone();
+        let relay = self.help.report.relay.clone();
         if relay.is_some() {
             tr("Nothing leaves until you press Send. Then exactly the text shown above goes to Burin's author over the internet, and nothing else: your job and its file names are never in it.")
         } else if by_mail.is_some() {
@@ -224,7 +224,7 @@ impl App {
     /// The button that sends the report through the relay, and the wait for its answer.
     fn send_button(&mut self, ui: &mut egui::Ui, form: &mut FeedbackForm, body: &str, ready: bool) {
         let on_its_way = form.sending.is_some();
-        if let Some(url) = self.report.relay.clone() {
+        if let Some(url) = self.help.report.relay.clone() {
             let label = if form.sent { tr("Sent") } else { tr("Send") };
             if ui
                 .add_enabled(
@@ -239,7 +239,7 @@ impl App {
                 let answer = Arc::new(Mutex::new(None));
                 form.sending = Some(answer.clone());
                 form.said = None;
-                self.report.last_draft = Some(message.clone());
+                self.help.report.last_draft = Some(message.clone());
                 let ctx = ui.ctx().clone();
                 std::thread::spawn(move || {
                     let result = post_report(&url, &message);
@@ -258,8 +258,8 @@ impl App {
 
     /// The button that opens the report as a message in the mail program.
     fn mail_button(&mut self, ui: &mut egui::Ui, form: &mut FeedbackForm, body: &str, ready: bool) {
-        if let Some(to) = self.report.address.clone() {
-            let button = if self.report.relay.is_some() {
+        if let Some(to) = self.help.report.address.clone() {
+            let button = if self.help.report.relay.is_some() {
                 egui::Button::new(tr("Send by Mail"))
             } else {
                 egui::Button::new(RichText::new(tr("Send by Mail")).strong().color(theme::ON_ACCENT)).fill(theme::ACCENT)
@@ -276,7 +276,7 @@ impl App {
                 } else {
                     form.said = Some(tr("The message is open in your mail program. Send it when you're happy with it.").to_string());
                 }
-                self.report.last_draft = Some(link.clone());
+                self.help.report.last_draft = Some(link.clone());
                 ui.ctx().open_url(egui::OpenUrl::same_tab(link));
             }
         }
@@ -284,7 +284,7 @@ impl App {
 
     /// The button that opens the report as a draft on the project's page, when there is no address to mail.
     fn browser_button(&mut self, ui: &mut egui::Ui, form: &mut FeedbackForm, body: &str, ready: bool) {
-        if let Some(page) = self.report.issues_page.clone().filter(|_| self.report.address.is_none()) {
+        if let Some(page) = self.help.report.issues_page.clone().filter(|_| self.help.report.address.is_none()) {
             if ui.add_enabled(ready, egui::Button::new(tr("Open a Draft in the Browser"))).clicked() {
                 crash::note("Open a Draft in the Browser");
                 let (address, too_long) = draft_address(&page, &form.title_of_draft(), body);
@@ -295,7 +295,7 @@ impl App {
                 } else {
                     form.said = Some(tr("The draft is open in your browser. Submit it there when you're happy with it.").to_string());
                 }
-                self.report.last_draft = Some(address.clone());
+                self.help.report.last_draft = Some(address.clone());
                 ui.ctx().open_url(egui::OpenUrl::new_tab(address));
             }
         }

@@ -21,7 +21,7 @@ struct ReportsAnswer {
 impl App {
     /// The list of crash reports, and the one chosen.
     pub(in crate::ui) fn crash_window(&mut self, ctx: &egui::Context) {
-        if !self.crashes.open {
+        if !self.help.crashes.open {
             return;
         }
         let dir = self.files.data_dir.as_ref().map(|d| d.join("crashes"));
@@ -42,9 +42,9 @@ impl App {
                 let _ = std::fs::remove_file(&r.file);
             }
         }
-        self.crashes.open = open;
+        self.help.crashes.open = open;
         if let Some(report) = asked.report_it {
-            self.crashes.open = false;
+            self.help.crashes.open = false;
             self.open_feedback(ctx, Some(report));
         }
     }
@@ -66,12 +66,12 @@ impl App {
             for (i, r) in reports.iter().enumerate() {
                 let times = if r.count > 1 { format!(" (x{})", r.count) } else { String::new() };
                 let line = format!("{}{times}  {}", r.last_seen, r.headline());
-                if ui.selectable_label(self.crashes.chosen == i, line).clicked() {
-                    self.crashes.chosen = i;
+                if ui.selectable_label(self.help.crashes.chosen == i, line).clicked() {
+                    self.help.crashes.chosen = i;
                 }
             }
         });
-        let chosen = self.crashes.chosen.min(reports.len() - 1);
+        let chosen = self.help.crashes.chosen.min(reports.len() - 1);
         ui.separator();
         let text = reports[chosen].text();
         egui::ScrollArea::vertical().id_salt("crash-text").max_height(220.0).show(ui, |ui| {
@@ -99,13 +99,13 @@ impl App {
     /// Said once at the start, after a crash: what was kept, and what can be got back.
     pub(in crate::ui) fn after_crash_window(&mut self, ctx: &egui::Context) {
         self.look_at_last_time();
-        if self.crashes.unseen == 0 && self.files.unsaved.found.is_none() {
+        if self.help.crashes.unseen == 0 && self.files.unsaved.found.is_none() {
             return;
         }
         let mut open = true;
         let (mut see, mut restore, mut forget) = (false, false, false);
         dialog::tool_window(ctx, tr("Last Time"), "after-crash", &mut open).default_width(420.0).show(ctx, |ui| {
-            if self.crashes.unseen > 0 {
+            if self.help.crashes.unseen > 0 {
                 ui.label(tr("Burin didn't close normally last time. A report is on this computer, and nothing has been sent."));
                 ui.add_space(4.0);
                 if ui.button(tr("See the Report...")).clicked() {
@@ -127,8 +127,8 @@ impl App {
             }
         });
         if see {
-            self.crashes.open = true;
-            self.crashes.unseen = 0;
+            self.help.crashes.open = true;
+            self.help.crashes.unseen = 0;
         }
         self.answer_about_unsaved_work(restore, forget);
         if !open {
@@ -154,10 +154,10 @@ impl App {
 
     /// Once, at the start: how many crash reports haven't been seen, and the unsaved work kept.
     fn look_at_last_time(&mut self) {
-        if !self.crashes.checked {
-            self.crashes.checked = true;
+        if !self.help.crashes.checked {
+            self.help.crashes.checked = true;
             if let Some(data) = self.files.data_dir.clone() {
-                self.crashes.unseen = crash::list_in(&data.join("crashes")).into_iter().filter(|r| !r.seen).count();
+                self.help.crashes.unseen = crash::list_in(&data.join("crashes")).into_iter().filter(|r| !r.seen).count();
                 self.files.unsaved.found = crate::ui::files::recovery::find(&data);
             }
         }
@@ -165,7 +165,7 @@ impl App {
 
     /// Closed unanswered: the copy stays for next time, and the report in its list.
     fn last_time_left_unanswered(&mut self) {
-        self.crashes.unseen = 0;
+        self.help.crashes.unseen = 0;
         self.files.unsaved.left = self.files.unsaved.found.take().is_some();
         if let Some(data) = &self.files.data_dir {
             crash::mark_seen(&mut crash::list_in(&data.join("crashes")));

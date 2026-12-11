@@ -7,7 +7,7 @@ fn the_language_changes_at_once_from_the_preferences() {
     let _english_again = InFrench::start();
     crate::set_language(crate::i18n::Lang::english());
     let mut h = job_with_square([5.0, 5.0]);
-    h.state_mut().prefs.open = true;
+    h.state_mut().help.prefs.open = true;
     h.run();
     h.get_by_label("Language");
     click(&mut h, "Français");

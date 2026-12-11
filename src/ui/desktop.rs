@@ -45,7 +45,7 @@ impl Program {
     /// The pictures the window itself asks for: one for a report, one of the 3D view to save.
     fn take_pictures_asked_for(&mut self, ctx: &egui::Context) {
         // A picture of the window for a report, which may come to want it.
-        if let Some(slot) = self.app.report.want_picture.take() {
+        if let Some(slot) = self.app.help.report.want_picture.take() {
             ctx.request_screenshot(move |image| {
                 if let Ok(mut held) = slot.lock() {
                     *held = Some((*image).clone());

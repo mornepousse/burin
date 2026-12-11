@@ -118,7 +118,7 @@ impl App {
     }
 
     pub(super) fn support_window(&mut self, ctx: &egui::Context) {
-        if !self.support_open {
+        if !self.help.support_open {
             return;
         }
         let mut open = true;
@@ -132,6 +132,6 @@ impl App {
                 self.work.notices.status = tr("Copied. Paste this where you were asked for it.").into();
             }
         });
-        self.support_open = open;
+        self.help.support_open = open;
     }
 }

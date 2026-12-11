@@ -10,7 +10,7 @@ use egui::Ui;
 impl App {
     /// The right-click menu of the drawing: what the chosen shapes can do, each with its key.
     pub(in crate::ui) fn canvas_menu(&mut self, ui: &mut Ui) {
-        let keys = self.keys;
+        let keys = self.help.keys;
         let some = !self.work.selection.shapes.is_empty();
         let many = self.work.selection.shapes.len() >= 2;
         let mut chosen = None;
@@ -73,7 +73,7 @@ impl App {
             self.text_to_curves();
         }
         if let Some(action) = chosen {
-            self.palette.action = Some(action);
+            self.help.palette.action = Some(action);
             ui.ctx().request_repaint();
         }
     }

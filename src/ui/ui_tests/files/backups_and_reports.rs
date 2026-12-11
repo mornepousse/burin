@@ -12,7 +12,7 @@ fn support_details_say_what_helps_and_nothing_private() {
         assert!(text.contains(part), "{part}: {text}");
     }
     assert!(!text.contains("private") && !text.contains("wheel"), "{text}");
-    h.state_mut().support_open = true;
+    h.state_mut().help.support_open = true;
     h.run();
     click(&mut h, "Copy These Details");
     assert!(h.state().work.notices.status.contains("Copied"));
@@ -24,42 +24,42 @@ fn after_a_crash_it_says_so_and_a_report_can_be_read_and_sent_on() {
     a_saved_crash(&dir);
     let mut h = harness();
     h.state_mut().files.data_dir = Some(dir.clone());
-    h.state_mut().crashes.checked = false;
-    h.state_mut().report.issues_page = Some("https://example.org/issues/new".into());
+    h.state_mut().help.crashes.checked = false;
+    h.state_mut().help.report.issues_page = Some("https://example.org/issues/new".into());
     // The draft on the project's page, as in a copy built without a mail address.
-    h.state_mut().report.address = None;
+    h.state_mut().help.report.address = None;
     h.run();
     h.get_by_label("Burin didn't close normally last time. A report is on this computer, and nothing has been sent.");
     click(&mut h, "See the Report...");
-    assert!(h.state().crashes.open);
-    assert_eq!(h.state().crashes.unseen, 0);
+    assert!(h.state().help.crashes.open);
+    assert_eq!(h.state().help.crashes.unseen, 0);
     h.run();
     assert!(crate::ui::crash::list_in(&dir.join("crashes"))[0].seen, "told once");
 
     click(&mut h, "Report This...");
-    assert!(!h.state().crashes.open);
+    assert!(!h.state().help.crashes.open);
     {
-        let form = h.state().report.form.as_ref().unwrap();
+        let form = h.state().help.report.form.as_ref().unwrap();
         assert_eq!(form.title_of_draft(), "[Crash] index out of bounds");
     }
     click(&mut h, "Open a Draft in the Browser");
-    let address = h.state().report.last_draft.clone().unwrap();
+    let address = h.state().help.report.last_draft.clone().unwrap();
     assert!(address.starts_with("https://example.org/issues/new?title=%5BCrash%5D%20index"), "{address}");
     assert!(address.contains("src%2Fa.rs"), "the report is in it: {address}");
-    assert!(h.state().report.form.is_some(), "the form stays open");
+    assert!(h.state().help.report.form.is_some(), "the form stays open");
 
     // A second start has nothing new to say.
     let mut again = harness();
     again.state_mut().files.data_dir = Some(dir.clone());
-    again.state_mut().crashes.checked = false;
+    again.state_mut().help.crashes.checked = false;
     again.run();
     assert!(again.query_by_label("See the Report...").is_none());
 
     // And it can be deleted.
     let mut h = harness();
     h.state_mut().files.data_dir = Some(dir.clone());
-    h.state_mut().crashes.checked = false;
-    h.state_mut().crashes.open = true;
+    h.state_mut().help.crashes.checked = false;
+    h.state_mut().help.crashes.open = true;
     h.run();
     click(&mut h, "Delete");
     assert!(crate::ui::crash::list_in(&dir.join("crashes")).is_empty());
@@ -70,35 +70,35 @@ fn after_a_crash_it_says_so_and_a_report_can_be_read_and_sent_on() {
 #[test]
 fn feedback_needs_a_title_and_shows_exactly_what_would_go() {
     let mut h = job_with_square([3.0, 3.0]);
-    h.state_mut().report.issues_page = Some("https://example.org/issues/new".into());
+    h.state_mut().help.report.issues_page = Some("https://example.org/issues/new".into());
     // The draft on the project's page, as in a copy built without a mail address.
-    h.state_mut().report.address = None;
+    h.state_mut().help.report.address = None;
     h.state_mut().work.path = Some("/somewhere/private/wheel.burin".into());
     let ctx = h.ctx.clone();
     h.state_mut().open_feedback(&ctx, None);
     h.run();
-    assert!(h.state().report.want_picture.is_some(), "a picture from before the form is asked for");
+    assert!(h.state().help.report.want_picture.is_some(), "a picture from before the form is asked for");
     click(&mut h, "Open a Draft in the Browser");
-    assert!(h.state().report.last_draft.is_none(), "not with no title");
+    assert!(h.state().help.report.last_draft.is_none(), "not with no title");
 
     {
-        let form = h.state_mut().report.form.as_mut().unwrap();
+        let form = h.state_mut().help.report.form.as_mut().unwrap();
         form.title = "Holes".into();
         form.text = "A hole is missing".into();
     }
     h.run();
     click(&mut h, "An idea");
     click(&mut h, "Open a Draft in the Browser");
-    let address = h.state().report.last_draft.clone().unwrap();
+    let address = h.state().help.report.last_draft.clone().unwrap();
     assert!(address.contains("title=%5BIdea%5D%20Holes"), "{address}");
     assert!(address.contains("A%20hole%20is%20missing") && address.contains("Details"), "{address}");
     assert!(!address.contains("private") && !address.contains("wheel"), "{address}");
     click(&mut h, "Add the technical details below");
     click(&mut h, "Open a Draft in the Browser");
-    assert!(!h.state().report.last_draft.clone().unwrap().contains("Details"));
+    assert!(!h.state().help.report.last_draft.clone().unwrap().contains("Details"));
 
     // With nowhere to send it, the text can still be copied.
-    h.state_mut().report.issues_page = None;
+    h.state_mut().help.report.issues_page = None;
     h.run();
     assert!(h.query_by_label("Open a Draft in the Browser").is_none());
     h.get_by_label("This copy of Burin doesn't know where to send drafts. Copy the text instead.");
@@ -111,7 +111,7 @@ fn unsaved_work_is_copied_and_can_be_brought_back() {
     let dir = scratch_folder("recovery");
     let mut h = job_with_square([3.0, 3.0]);
     h.state_mut().files.data_dir = Some(dir.clone());
-    h.state_mut().crashes.checked = true;
+    h.state_mut().help.crashes.checked = true;
     h.state_mut().files.unsaved.every = Some(0);
     h.state_mut().work.path = Some("/nowhere/wheel.burin".into());
     h.state_mut().work.dirty = true;
@@ -123,7 +123,7 @@ fn unsaved_work_is_copied_and_can_be_brought_back() {
     // A new start offers it, and takes it back unsaved under the same name.
     let mut next = harness();
     next.state_mut().files.data_dir = Some(dir.clone());
-    next.state_mut().crashes.checked = false;
+    next.state_mut().help.crashes.checked = false;
     next.run();
     next.get_by_label("Get It Back");
     assert!(next.query_by_label("See the Report...").is_none());
@@ -143,7 +143,7 @@ fn unsaved_work_is_copied_and_can_be_brought_back() {
     let before = std::fs::read(dir.join("recovery.burin")).unwrap();
     let mut later = harness();
     later.state_mut().files.data_dir = Some(dir.clone());
-    later.state_mut().crashes.checked = false;
+    later.state_mut().help.crashes.checked = false;
     later.run();
     later.get_by_label("Delete It");
     later.state_mut().files.unsaved.every = Some(0);
@@ -157,7 +157,7 @@ fn unsaved_work_is_copied_and_can_be_brought_back() {
     // Refused, it's gone.
     let mut last = harness();
     last.state_mut().files.data_dir = Some(dir.clone());
-    last.state_mut().crashes.checked = false;
+    last.state_mut().help.crashes.checked = false;
     last.run();
     click(&mut last, "Delete It");
     assert!(crate::ui::files::recovery::find(&dir).is_none());
@@ -233,8 +233,8 @@ fn feedback_goes_by_mail_when_the_release_has_an_address() {
     let (_, long) = crate::ui::feedback::mail_link("reports@example.org", "t", &"x".repeat(3000));
     assert!(long, "too long for a mail link");
     let mut h = harness();
-    h.state_mut().report.address = Some("reports@example.org".into());
-    h.state_mut().report.issues_page = Some("https://example.org/issues/new".into());
+    h.state_mut().help.report.address = Some("reports@example.org".into());
+    h.state_mut().help.report.issues_page = Some("https://example.org/issues/new".into());
     let ctx = h.ctx.clone();
     h.state_mut().open_feedback(&ctx, None);
     h.run();
@@ -244,7 +244,7 @@ fn feedback_goes_by_mail_when_the_release_has_an_address() {
     h.run();
     h.get_by_label("Send by Mail").click();
     h.run();
-    let sent = h.state().report.last_draft.clone().unwrap();
+    let sent = h.state().help.report.last_draft.clone().unwrap();
     assert!(sent.starts_with("mailto:reports@example.org?subject=Burin%3A%20%5BProblem%5D%20Cut%20stops"), "{sent}");
     assert!(h.query_by_label("Open a Draft in the Browser").is_none(), "by mail only");
 }
@@ -285,8 +285,8 @@ fn feedback_is_sent_straight_to_the_relay() {
         String::from_utf8_lossy(&got).to_string()
     });
     let mut h = harness();
-    h.state_mut().report.relay = Some(url);
-    h.state_mut().report.address = Some("reports@example.org".into());
+    h.state_mut().help.report.relay = Some(url);
+    h.state_mut().help.report.address = Some("reports@example.org".into());
     let ctx = h.ctx.clone();
     h.state_mut().open_feedback(&ctx, None);
     h.run();
@@ -306,7 +306,7 @@ fn feedback_is_sent_straight_to_the_relay() {
     // The answer comes back on another thread.
     for _ in 0..100 {
         h.step();
-        if h.state().report.form.as_ref().is_some_and(|f| f.sent) {
+        if h.state().help.report.form.as_ref().is_some_and(|f| f.sent) {
             break;
         }
         std::thread::sleep(std::time::Duration::from_millis(50));

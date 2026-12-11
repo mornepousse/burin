@@ -322,7 +322,7 @@ impl App {
         if self.machining.time_open {
             self.machining_time_window(&ctx);
         }
-        if self.about_open {
+        if self.help.about_open {
             self.about_window(&ctx);
         }
         self.message_window(&ctx);
@@ -373,7 +373,7 @@ impl App {
             ui.add_space(4.0);
             font_licences(ui);
         });
-        self.about_open = open;
+        self.help.about_open = open;
     }
 
     /// The message to read and close with OK, in the middle of the window.

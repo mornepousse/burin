@@ -40,8 +40,8 @@ pub(super) fn palette(app: &mut App) {
     app.new_file();
     app.drawing.left = LeftForm::None;
     samples::circle(app);
-    app.palette.open = true;
-    app.palette.query = "po".into();
+    app.help.palette.open = true;
+    app.help.palette.query = "po".into();
 }
 
 pub(super) fn toolgroups(app: &mut App) {

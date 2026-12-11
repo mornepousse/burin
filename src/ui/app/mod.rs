@@ -14,6 +14,7 @@ pub(super) use crate::ui::files::project_io::*;
 
 pub(super) use clipboard::Clipboard;
 pub(super) use drawing_board::DrawingBoard;
+pub(super) use help_and_keys::HelpAndKeys;
 pub(super) use machining::Machining;
 pub(super) use model3d::Model3d;
 pub(super) use notices::Notices;
@@ -25,6 +26,7 @@ pub(super) use work::Work;
 
 mod clipboard;
 mod drawing_board;
+mod help_and_keys;
 mod machining;
 mod model3d;
 mod notices;
@@ -53,6 +55,8 @@ pub(super) struct App {
     pub machining: Machining,
     /// Opening, saving, printing; templates, backups, recovery.
     pub files: ProjectFiles,
+    /// Keys, preferences, the command search, help and reports.
+    pub help: HelpAndKeys,
     /// The panel sections folded away, by title.
     pub folded: Vec<String>,
     pub screen: Screen,
@@ -64,29 +68,15 @@ pub(super) struct App {
     pub side_panels: crate::ui::side_panels::SidePanels,
     /// What the two panels held last frame, to switch workspace when that changes.
     pub persona_seen: (u8, u8),
-    /// The command search (Ctrl+K).
-    pub palette: crate::ui::palette::PaletteState,
     pub view3d: bool,
     /// Both views shown at once, and how.
     pub tiled: Option<Tiling>,
     /// What the views show of toolpaths, the block and the model.
     pub shown: crate::ui::model::viewprefs::ShownState,
-    pub about_open: bool,
 
     // 2D view
 
     // Model and preview
-    /// The keyboard shortcuts in use, and the window that changes them.
-    pub keys: crate::ui::keys::Keys,
-    /// The preferences window, and changing a shortcut in it.
-    pub prefs: crate::ui::keys::PrefsState,
-    pub support_open: bool,
-    pub help_open: bool,
-    pub help_page: usize,
-    /// Telling the author something: the form, and where what it makes goes.
-    pub report: crate::ui::feedback::ReportState,
-    /// The reports of Burin stopping by itself, and the window that lists them.
-    pub crashes: crate::ui::crash::CrashState,
     pub view_rect: egui::Rect,
 }
 
@@ -101,6 +91,7 @@ impl Default for App {
             model3d: Model3d::default(),
             machining: Machining::default(),
             files: ProjectFiles::default(),
+            help: HelpAndKeys::default(),
             folded: load_folded(),
             screen: Screen::Start,
             left_tab: LeftTab::Drawing,
@@ -109,18 +100,9 @@ impl Default for App {
             persona: if cfg!(test) { Persona::Both } else { Persona::Design },
             persona_seen: (0, 0),
             side_panels: crate::ui::side_panels::SidePanels::load(),
-            palette: Default::default(),
             view3d: false,
             tiled: None,
             shown: Default::default(),
-            about_open: false,
-            keys: crate::ui::keys::load(),
-            prefs: Default::default(),
-            support_open: false,
-            help_open: false,
-            help_page: 0,
-            report: Default::default(),
-            crashes: Default::default(),
             view_rect: egui::Rect::NOTHING,
         }
     }

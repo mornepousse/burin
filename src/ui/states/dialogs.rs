@@ -41,7 +41,7 @@ pub(super) fn importdrill(app: &mut App) {
 pub(super) fn preferences(app: &mut App) {
     app.load_sample();
     app.view3d = false;
-    app.prefs.open = true;
+    app.help.prefs.open = true;
 }
 
 pub(super) fn backups(app: &mut App) {
@@ -65,11 +65,11 @@ pub(super) fn backups(app: &mut App) {
 pub(super) fn feedback(app: &mut App) {
     app.load_sample();
     app.view3d = false;
-    app.report.issues_page = Some("https://example.org/issues/new".into());
+    app.help.report.issues_page = Some("https://example.org/issues/new".into());
     let ctx = egui::Context::default();
     app.open_feedback(&ctx, None);
-    app.report.want_picture = None;
-    if let Some(form) = &mut app.report.form {
+    app.help.report.want_picture = None;
+    if let Some(form) = &mut app.help.report.form {
         form.title = "Le perçage saute un trou".into();
         form.text = "Sur un cercle de 6 mm, le troisième trou est oublié.".into();
     }
@@ -96,8 +96,8 @@ pub(super) fn crashes(app: &mut App) {
     };
     crash::save_in(&dir.join("crashes"), sample, 1794041400);
     app.files.data_dir = Some(dir);
-    app.crashes.checked = true;
-    app.crashes.open = true;
+    app.help.crashes.checked = true;
+    app.help.crashes.open = true;
 }
 
 pub(super) fn lasttime(app: &mut App) {
@@ -109,7 +109,7 @@ pub(super) fn lasttime(app: &mut App) {
 pub(super) fn support(app: &mut App) {
     app.load_sample();
     app.view3d = false;
-    app.support_open = true;
+    app.help.support_open = true;
 }
 
 pub(super) fn variables(app: &mut App) {
@@ -130,6 +130,6 @@ pub(super) fn printsetup(app: &mut App) {
 pub(super) fn help(app: &mut App) {
     app.load_sample();
     app.view3d = false;
-    app.help_open = true;
-    app.help_page = 4;
+    app.help.open = true;
+    app.help.page = 4;
 }

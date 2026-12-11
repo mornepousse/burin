@@ -28,7 +28,7 @@ impl App {
 
     /// Undo, redo, cut, copy, paste and delete.
     fn edit_clipboard_items(&mut self, ui: &mut Ui, some: bool) {
-        let keys = self.keys;
+        let keys = self.help.keys;
         if entry(ui, "Undo", !self.work.undo.is_empty(), Some(keys.text(Action::Undo))) {
             self.do_undo();
         }
@@ -53,7 +53,7 @@ impl App {
 
     /// The Selection sub menu.
     fn selection_menu(&mut self, ui: &mut Ui, some: bool) {
-        let keys = self.keys;
+        let keys = self.help.keys;
         if entry(ui, "Select All", true, Some(keys.text(Action::SelectAll))) {
             self.select_all();
         }
@@ -81,7 +81,7 @@ impl App {
 
     /// The Align Selected Objects sub menu.
     fn align_menu(&mut self, ui: &mut Ui, some: bool) {
-        let keys = self.keys;
+        let keys = self.help.keys;
         if entry(ui, "Center In Material", some, Some(keys.text(Action::CentreOnMaterial))) {
             self.align_selected(Some(0), Some(0));
         }
@@ -123,7 +123,7 @@ impl App {
 
     /// Group and ungroup, text to curves, and the Pieces sub menu.
     fn edit_group_items(&mut self, ui: &mut Ui) {
-        let keys = self.keys;
+        let keys = self.help.keys;
         if entry(ui, "Group", self.work.selection.shapes.len() > 1, Some(keys.text(Action::Group))) {
             self.group_selected();
         }
@@ -165,7 +165,7 @@ impl App {
 
     /// The tools that work on the shapes: join, plates, smooth, nest, modify several, constraints.
     fn edit_tool_items(&mut self, ui: &mut Ui) {
-        let keys = self.keys;
+        let keys = self.help.keys;
         if entry(ui, "Join Vectors", true, Some(keys.text(Action::JoinForm))) {
             self.start_xform(Xform::Join);
         }
@@ -229,7 +229,7 @@ impl App {
                 .on_hover_text(tr("Hold Alt to turn it off for a moment."));
         });
         if entry(ui, "Preferences...", true, None) {
-            self.prefs.open = true;
+            self.help.prefs.open = true;
         }
     }
 

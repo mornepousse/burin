@@ -77,7 +77,7 @@ impl App {
         ui.separator();
         // The Edit menu has this once there's a project.
         if !work && entry(ui, "Preferences...", true, None) {
-            self.prefs.open = true;
+            self.help.prefs.open = true;
         }
         if ui.button(tr("Exit")).clicked() {
             ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
@@ -86,7 +86,7 @@ impl App {
 
     /// New, open, close, and the ways to save.
     fn file_project_items(&mut self, ui: &mut Ui, work: bool) {
-        let keys = self.keys;
+        let keys = self.help.keys;
         if entry(ui, "New", true, Some(keys.text(Action::New))) {
             self.leave_for(Leave::New);
         }
@@ -144,7 +144,7 @@ impl App {
 
     /// The Import sub menu.
     fn import_menu(&mut self, ui: &mut Ui) {
-        let keys = self.keys;
+        let keys = self.help.keys;
         if entry(ui, "Import any file...", true, Some(keys.text(Action::Import))) {
             self.dialog_import();
         }

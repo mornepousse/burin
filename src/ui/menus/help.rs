@@ -10,28 +10,28 @@ impl App {
     pub(in crate::ui) fn help_menu(&mut self, ui: &mut Ui) {
         let help = ui.push_id(crate::ui::help::HELP_CONTENTS_COMMAND, |ui| entry(ui, "Help Contents", true, None)).inner;
         if help {
-            self.help_open = true;
+            self.help.open = true;
         }
         if entry(ui, "Keyboard Shortcuts", true, None) {
-            self.prefs.open = true;
+            self.help.prefs.open = true;
         }
         // Burin's own: a problem goes straight to the author (by the relay, or by mail), when this
         // copy knows where.
-        if self.report.relay.is_some() {
+        if self.help.report.relay.is_some() {
             if entry(ui, "Report a Problem...", true, None) {
                 self.open_feedback(ui.ctx(), None);
             }
-        } else if self.report.address.is_some() && entry(ui, "Report a Problem by Mail...", true, None) {
+        } else if self.help.report.address.is_some() && entry(ui, "Report a Problem by Mail...", true, None) {
             self.open_feedback(ui.ctx(), None);
         }
         if entry(ui, "Send Feedback...", true, None) {
             self.open_feedback(ui.ctx(), None);
         }
         if entry(ui, "Crash Reports...", true, None) {
-            self.crashes.open = true;
+            self.help.crashes.open = true;
         }
         if entry(ui, "Details for Support...", true, None) {
-            self.support_open = true;
+            self.help.support_open = true;
         }
         if cfg!(target_os = "linux") {
             if let Some(data) = crate::ui::linuxmenu::data_home() {
@@ -44,7 +44,7 @@ impl App {
         }
         ui.separator();
         if entry(ui, "About", true, None) {
-            self.about_open = true;
+            self.help.about_open = true;
         }
     }
 

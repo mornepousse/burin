@@ -6,34 +6,34 @@ use super::*;
 fn the_keys_can_be_changed_from_the_preferences() {
     let mut h = job_with_square([5.0, 5.0]);
     let id = h.state().work.doc.vectors[0].id;
-    h.state_mut().prefs.open = true;
+    h.state_mut().help.prefs.open = true;
     h.run();
 
     // Press a new key for Delete.
-    h.state_mut().prefs.waiting = Some(Action::Delete);
+    h.state_mut().help.prefs.waiting = Some(Action::Delete);
     h.run();
     h.key_press(egui::Key::K);
     h.run();
-    assert_eq!(h.state().prefs.waiting, None);
-    assert_eq!(h.state().keys.text(Action::Delete), "K");
+    assert_eq!(h.state().help.prefs.waiting, None);
+    assert_eq!(h.state().help.keys.text(Action::Delete), "K");
 
     // A key that's taken is refused and it says by what, and the list keeps waiting.
-    h.state_mut().prefs.waiting = Some(Action::Delete);
+    h.state_mut().help.prefs.waiting = Some(Action::Delete);
     h.run();
     h.key_press(egui::Key::G);
     h.run();
-    assert!(h.state().prefs.note.contains("Group"), "{}", h.state().prefs.note);
-    assert_eq!(h.state().keys.text(Action::Delete), "K");
-    assert_eq!(h.state().prefs.waiting, Some(Action::Delete));
+    assert!(h.state().help.prefs.note.contains("Group"), "{}", h.state().help.prefs.note);
+    assert_eq!(h.state().help.keys.text(Action::Delete), "K");
+    assert_eq!(h.state().help.prefs.waiting, Some(Action::Delete));
 
     // So is one with a use of its own, and Escape gives up.
     h.key_press(egui::Key::Space);
     h.run();
-    assert!(h.state().prefs.note.contains("own use"), "{}", h.state().prefs.note);
+    assert!(h.state().help.prefs.note.contains("own use"), "{}", h.state().help.prefs.note);
     h.key_press(egui::Key::Escape);
     h.run();
-    assert_eq!(h.state().prefs.waiting, None);
-    assert_eq!(h.state().keys.text(Action::Delete), "K");
+    assert_eq!(h.state().help.prefs.waiting, None);
+    assert_eq!(h.state().help.keys.text(Action::Delete), "K");
 
     // While the window is open, keys do nothing to the drawing.
     h.key_press(egui::Key::K);
@@ -41,7 +41,7 @@ fn the_keys_can_be_changed_from_the_preferences() {
     assert_eq!(h.state().work.doc.vectors.len(), 1);
 
     // Afterwards the new key works, and the old one doesn't.
-    h.state_mut().prefs.open = false;
+    h.state_mut().help.prefs.open = false;
     h.state_mut().work.selection.shapes = vec![id];
     h.run();
     h.key_press(egui::Key::Delete);
@@ -52,22 +52,22 @@ fn the_keys_can_be_changed_from_the_preferences() {
     assert!(h.state().work.doc.vectors.is_empty());
 
     // The second Delete key is still there until it's removed too, and the defaults come back.
-    h.state_mut().prefs.open = true;
+    h.state_mut().help.prefs.open = true;
     h.run();
     click(&mut h, "Restore Default Keys");
-    assert_eq!(h.state().keys, crate::ui::keys::Keys::default());
+    assert_eq!(h.state().help.keys, crate::ui::keys::Keys::default());
 }
 
 #[test]
 fn a_key_can_be_chosen_by_clicking_its_button() {
     let mut h = job_with_square([5.0, 5.0]);
-    h.state_mut().prefs.open = true;
+    h.state_mut().help.prefs.open = true;
     h.run();
     click(&mut h, "Ctrl+S");
-    assert_eq!(h.state().prefs.waiting, Some(Action::Save));
+    assert_eq!(h.state().help.prefs.waiting, Some(Action::Save));
     h.key_press_modifiers(egui::Modifiers::COMMAND | egui::Modifiers::SHIFT, egui::Key::K);
     h.run();
-    assert_eq!(h.state().keys.text(Action::Save), "Ctrl+Shift+K");
+    assert_eq!(h.state().help.keys.text(Action::Save), "Ctrl+Shift+K");
 }
 
 #[test]
@@ -249,13 +249,13 @@ fn the_command_search_finds_and_does_a_command() {
     click(&mut h, "OK");
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::K);
     h.run();
-    assert!(h.state().palette.open, "Ctrl+K opens it");
-    h.state_mut().palette.query = "circle".into();
+    assert!(h.state().help.palette.open, "Ctrl+K opens it");
+    h.state_mut().help.palette.query = "circle".into();
     h.run();
     h.key_press(egui::Key::Enter);
     h.run();
     h.run();
-    assert!(!h.state().palette.open, "closed once done");
+    assert!(!h.state().help.palette.open, "closed once done");
     assert!(
         matches!(h.state().drawing.left, LeftForm::Draw(_)),
         "the circle form is open: {:?}",

@@ -85,7 +85,7 @@ fn matching(query: &str) -> Vec<(Command, String)> {
 impl App {
     fn run_command(&mut self, command: Command) {
         match command {
-            Command::Act(action) => self.palette.action = Some(action),
+            Command::Act(action) => self.help.palette.action = Some(action),
             Command::Toolpath(kind) => {
                 self.set_persona(Persona::Machining);
                 self.start_op(kind);
@@ -107,17 +107,17 @@ impl App {
     }
 
     pub(super) fn palette_window(&mut self, ctx: &egui::Context) {
-        if self.screen == Screen::Work && !self.palette.open && ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, Key::K)) {
-            self.palette.open = true;
-            self.palette.query.clear();
-            self.palette.pick = 0;
+        if self.screen == Screen::Work && !self.help.palette.open && ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, Key::K)) {
+            self.help.palette.open = true;
+            self.help.palette.query.clear();
+            self.help.palette.pick = 0;
         }
-        if !self.palette.open {
+        if !self.help.palette.open {
             return;
         }
-        let found = matching(&self.palette.query);
+        let found = matching(&self.help.palette.query);
         let (enter, escape) = self.palette_keys(ctx, found.len());
-        let mut chosen = if enter { found.get(self.palette.pick).map(|f| f.0) } else { None };
+        let mut chosen = if enter { found.get(self.help.palette.pick).map(|f| f.0) } else { None };
         let top = ctx.content_rect().top() + 70.0;
         egui::Window::new(tr("Find a command"))
             .id(egui::Id::unique("command-search"))
@@ -132,10 +132,10 @@ impl App {
                 }
             });
         if escape {
-            self.palette.open = false;
+            self.help.palette.open = false;
         }
         if let Some(command) = chosen {
-            self.palette.open = false;
+            self.help.palette.open = false;
             self.run_command(command);
         }
     }
@@ -153,12 +153,12 @@ impl App {
         });
         let last = found.min(MOST_LINES_SHOWN).saturating_sub(1);
         if down {
-            self.palette.pick = (self.palette.pick + 1).min(last);
+            self.help.palette.pick = (self.help.palette.pick + 1).min(last);
         }
         if up {
-            self.palette.pick = self.palette.pick.saturating_sub(1);
+            self.help.palette.pick = self.help.palette.pick.saturating_sub(1);
         }
-        self.palette.pick = self.palette.pick.min(last);
+        self.help.palette.pick = self.help.palette.pick.min(last);
         (enter, escape)
     }
 
@@ -166,18 +166,18 @@ impl App {
     /// command clicked, if one was.
     fn palette_lines(&mut self, ui: &mut egui::Ui, found: &[(Command, String)]) -> Option<Command> {
         let mut clicked = None;
-        let field =
-            ui.add(egui::TextEdit::singleline(&mut self.palette.query).hint_text(tr("Find a command ...")).desired_width(f32::INFINITY));
+        let field = ui
+            .add(egui::TextEdit::singleline(&mut self.help.palette.query).hint_text(tr("Find a command ...")).desired_width(f32::INFINITY));
         field.request_focus();
         if field.changed() {
-            self.palette.pick = 0;
+            self.help.palette.pick = 0;
         }
         ui.add_space(4.0);
         if found.is_empty() {
             ui.label(RichText::new(tr("Nothing has that name.")).color(theme::MUTED()));
         }
         for (i, (command, name)) in found.iter().take(MOST_LINES_SHOWN).enumerate() {
-            if self.palette_line(ui, *command, name, i == self.palette.pick).clicked() {
+            if self.palette_line(ui, *command, name, i == self.help.palette.pick).clicked() {
                 clicked = Some(*command);
             }
         }
@@ -188,7 +188,7 @@ impl App {
 
     /// One command found: its name, and its key at the right when it has one.
     fn palette_line(&self, ui: &mut egui::Ui, command: Command, name: &str, picked: bool) -> egui::Response {
-        let keys = self.keys;
+        let keys = self.help.keys;
         let line = ui.horizontal(|ui| {
             ui.set_width(ui.available_width());
             let text = if picked { RichText::new(name).color(theme::TEXT()).strong() } else { RichText::new(name).color(theme::MUTED()) };

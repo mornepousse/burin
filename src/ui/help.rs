@@ -83,7 +83,7 @@ impl Page {
 
 impl App {
     pub(super) fn help_window(&mut self, ctx: &egui::Context) {
-        if !self.help_open {
+        if !self.help.open {
             return;
         }
         let mut open = true;
@@ -94,14 +94,14 @@ impl App {
                     ui.vertical(|ui| {
                         ui.set_width(200.0);
                         for (i, page) in PAGES.iter().enumerate() {
-                            if ui.selectable_label(self.help_page == i, page.shown().0).clicked() {
-                                self.help_page = i;
+                            if ui.selectable_label(self.help.page == i, page.shown().0).clicked() {
+                                self.help.page = i;
                             }
                         }
                     });
                     ui.separator();
                     ui.vertical(|ui| {
-                        let (title, text) = PAGES[self.help_page.min(PAGES.len() - 1)].shown();
+                        let (title, text) = PAGES[self.help.page.min(PAGES.len() - 1)].shown();
                         ui.heading(title);
                         ui.add_space(4.0);
                         egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
@@ -111,7 +111,7 @@ impl App {
                 });
             },
         );
-        self.help_open = open;
+        self.help.open = open;
     }
 }
 

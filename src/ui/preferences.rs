@@ -9,7 +9,7 @@ use egui::{pos2, vec2, Align2, Color32, FontId, Frame, Rect, RichText, Sense, St
 impl App {
     /// Choosing the language and the keys. The list waits for a key while one is being changed.
     pub(super) fn preferences_window(&mut self, ctx: &egui::Context) {
-        if !self.prefs.open {
+        if !self.help.prefs.open {
             return;
         }
         self.take_pressed_key(ctx);
@@ -26,28 +26,28 @@ impl App {
             .default_pos(ctx.content_rect().center())
             .show(ctx, |ui| self.preferences_body(ui));
         if !open {
-            self.prefs.open = false;
-            self.prefs.waiting = None;
-            self.prefs.note.clear();
+            self.help.prefs.open = false;
+            self.help.prefs.waiting = None;
+            self.help.prefs.note.clear();
         }
     }
 
     /// The key pressed while a shortcut waits for its new one: taken, refused with a note, or cancelled.
     fn take_pressed_key(&mut self, ctx: &egui::Context) {
-        if let Some(action) = self.prefs.waiting {
+        if let Some(action) = self.help.prefs.waiting {
             if let Some(key) = ctx.input(Shortcut::pressed_now) {
                 if key.key == egui::Key::Escape {
-                    self.prefs.waiting = None;
-                    self.prefs.note.clear();
+                    self.help.prefs.waiting = None;
+                    self.help.prefs.note.clear();
                 } else if crate::ui::keys::reserved(key.key) {
-                    self.prefs.note = tf!("{} can't be changed: it already has its own use.", key.text());
-                } else if let Some(other) = self.keys.taken_by(key, action) {
-                    self.prefs.note = tf!("{} is already used by: {}", key.text(), crate::ui::keys::action_name(other));
+                    self.help.prefs.note = tf!("{} can't be changed: it already has its own use.", key.text());
+                } else if let Some(other) = self.help.keys.taken_by(key, action) {
+                    self.help.prefs.note = tf!("{} is already used by: {}", key.text(), crate::ui::keys::action_name(other));
                 } else {
-                    self.keys.set(action, Some(key));
-                    self.prefs.waiting = None;
-                    self.prefs.note.clear();
-                    crate::ui::keys::save(self.keys);
+                    self.help.keys.set(action, Some(key));
+                    self.help.prefs.waiting = None;
+                    self.help.prefs.note.clear();
+                    crate::ui::keys::save(self.help.keys);
                 }
             }
         }
@@ -73,7 +73,7 @@ impl App {
         }
         ui.separator();
         self.shortcut_finder(ui);
-        let filter = self.prefs.filter.trim().to_lowercase();
+        let filter = self.help.prefs.filter.trim().to_lowercase();
         egui::ScrollArea::vertical()
             .max_height(ui.available_height() - 74.0)
             .auto_shrink([false, false])
@@ -81,10 +81,10 @@ impl App {
         ui.separator();
         ui.label(RichText::new(crate::i18n::tr("These keys can't be changed: the arrows move the selection, Escape cancels, Enter finishes a line, and Space starts a new one.")).size(11.5).color(MUTED()));
         if worded_button(ui, true, Icon::Undo, crate::i18n::tr("Restore Default Keys")).clicked() {
-            self.keys = crate::ui::keys::Keys::default();
-            self.prefs.waiting = None;
-            self.prefs.note.clear();
-            crate::ui::keys::save(self.keys);
+            self.help.keys = crate::ui::keys::Keys::default();
+            self.help.prefs.waiting = None;
+            self.help.prefs.note.clear();
+            crate::ui::keys::save(self.help.keys);
         }
     }
 
@@ -99,7 +99,7 @@ impl App {
             if let Some(k) = pills(ui, &names, at) {
                 if langs[k] != crate::i18n::language() {
                     crate::set_language(langs[k]);
-                    crate::ui::keys::save(self.keys);
+                    crate::ui::keys::save(self.help.keys);
                 }
             }
             let ui = &mut cols[1];
@@ -124,13 +124,15 @@ impl App {
         ui.horizontal(|ui| {
             let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
             icons::paint(ui.painter(), r, Icon::ZoomSel, true);
-            ui.add(egui::TextEdit::singleline(&mut self.prefs.filter).hint_text(crate::i18n::tr("Find a command")).desired_width(200.0));
+            ui.add(
+                egui::TextEdit::singleline(&mut self.help.prefs.filter).hint_text(crate::i18n::tr("Find a command")).desired_width(200.0),
+            );
         });
         ui.label(
             RichText::new(crate::i18n::tr("Click a key to change it, then press the new one. Escape cancels.")).size(11.5).color(MUTED()),
         );
-        if !self.prefs.note.is_empty() {
-            ui.label(RichText::new(self.prefs.note.as_str()).color(theme::ERROR));
+        if !self.help.prefs.note.is_empty() {
+            ui.label(RichText::new(self.help.prefs.note.as_str()).color(theme::ERROR));
         }
     }
 
@@ -169,23 +171,23 @@ impl App {
             ui.set_min_width(name_width);
             ui.add(egui::Label::new(crate::ui::keys::action_name(action)).truncate());
         });
-        let waiting = self.prefs.waiting == Some(action);
-        let text = if waiting { crate::i18n::tr("Press a key...").to_string() } else { self.keys.text(action) };
+        let waiting = self.help.prefs.waiting == Some(action);
+        let text = if waiting { crate::i18n::tr("Press a key...").to_string() } else { self.help.keys.text(action) };
         if key_cap(ui, &text, waiting).clicked() {
-            self.prefs.waiting = (!waiting).then_some(action);
-            self.prefs.note.clear();
+            self.help.prefs.waiting = (!waiting).then_some(action);
+            self.help.prefs.note.clear();
         }
-        let has = self.keys.get(action).is_some();
+        let has = self.help.keys.get(action).is_some();
         let (r, response) = ui.allocate_exact_size(vec2(20.0, 20.0), if has { Sense::click() } else { Sense::hover() });
         if has {
             icons::paint(ui.painter(), r.shrink(2.0), Icon::Trash, response.hovered());
         }
         label_widget(&response, crate::i18n::tr("Remove this key"));
         if response.on_hover_text(crate::i18n::tr("Remove this key")).clicked() && has {
-            self.keys.set(action, None);
-            self.prefs.waiting = None;
-            self.prefs.note.clear();
-            crate::ui::keys::save(self.keys);
+            self.help.keys.set(action, None);
+            self.help.prefs.waiting = None;
+            self.help.prefs.note.clear();
+            crate::ui::keys::save(self.help.keys);
         }
     }
 }

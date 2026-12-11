@@ -239,7 +239,7 @@ impl App {
             ui,
             Icon::Group,
             crate::i18n::tr("Group"),
-            &tf!("Group ({})\nHold the selected shapes together. Select two or more.", self.keys.text(Action::Group)),
+            &tf!("Group ({})\nHold the selected shapes together. Select two or more.", self.help.keys.text(Action::Group)),
             many,
             false,
         )
@@ -250,8 +250,8 @@ impl App {
         let wording = tf!(
             "Ungroup ({})\nTake the selected groups apart by one level, each shape back on its own \
                 layer.\n{}: they stay on the group's layer.",
-            self.keys.text(Action::Ungroup),
-            self.keys.text(Action::UngroupStay)
+            self.help.keys.text(Action::Ungroup),
+            self.help.keys.text(Action::UngroupStay)
         );
         if icon_button_saying(ui, Icon::Ungroup, crate::i18n::tr("Ungroup"), &wording, apart, false).clicked() {
             self.ungroup_selected();
@@ -260,7 +260,7 @@ impl App {
             ui,
             Icon::UngroupAll,
             crate::i18n::tr("Ungroup All"),
-            &tf!("Ungroup All ({})\nTake the selected groups apart, and the groups inside them.", self.keys.text(Action::UngroupAll)),
+            &tf!("Ungroup All ({})\nTake the selected groups apart, and the groups inside them.", self.help.keys.text(Action::UngroupAll)),
             apart,
             false,
         )
@@ -275,7 +275,7 @@ impl App {
         let wording = tf!(
             "Make Piece ({})\nEach shape can still be selected alone, for its toolpaths, but moving \
                 one moves them all. A group in the selection comes apart. Select two or more shapes, or a group.",
-            self.keys.text(Action::MakePiece)
+            self.help.keys.text(Action::MakePiece)
         );
         if icon_button_saying(ui, Icon::MakePiece, crate::i18n::tr("Make Piece"), &wording, can_make, false).clicked() {
             self.make_piece();
@@ -284,7 +284,7 @@ impl App {
             ui,
             Icon::SelectPiece,
             crate::i18n::tr("Select Piece"),
-            &tf!("Select Piece ({})\nSelect all the shapes of this piece.", self.keys.text(Action::SelectPiece)),
+            &tf!("Select Piece ({})\nSelect all the shapes of this piece.", self.help.keys.text(Action::SelectPiece)),
             in_piece,
             false,
         )
@@ -295,7 +295,7 @@ impl App {
         let wording = tf!(
             "Adjust Alone ({})\nWhile this is on, moving or turning a shape of a piece leaves the \
                 rest where it is, to adjust its place in the piece. Its size can always be changed alone.",
-            self.keys.text(Action::AdjustPiece)
+            self.help.keys.text(Action::AdjustPiece)
         );
         if icon_button_saying(
             ui,
@@ -313,7 +313,10 @@ impl App {
             ui,
             Icon::ReleasePiece,
             crate::i18n::tr("Release Piece"),
-            &tf!("Release Piece ({})\nThe shapes stay as they are, but no longer move together.", self.keys.text(Action::ReleasePiece)),
+            &tf!(
+                "Release Piece ({})\nThe shapes stay as they are, but no longer move together.",
+                self.help.keys.text(Action::ReleasePiece)
+            ),
             in_piece,
             false,
         )
