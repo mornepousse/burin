@@ -10,6 +10,7 @@ use super::types::{BakedFor, Finished, Source, SurfaceCache, WholeSource};
 use super::{KEY_LIGHT, MOST_QUICK_PIXELS};
 use crate::model3d::relief::Grid;
 use crate::ui::app::{App, Machined, Quality3d};
+use crate::ui::model::boardpicture::board_picture;
 use egui::Rect;
 use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::{channel, TryRecvError};
@@ -67,7 +68,7 @@ impl App {
     pub(super) fn order(&self, proj: &Projection, rect: Rect, key: ImageKey) -> Order {
         let job = &self.work.doc.job;
         let (baked_for, top) = self.wanted_baked(&key);
-        let picture = self.board_picture(self.shown_material());
+        let picture = board_picture(&self.work.doc.job, self.shown_material());
         let wood_for = (self.shown_material(), key.size, picture.map(|p| p.key()));
         let old = self.model3d.surface.mesh.as_ref();
         let source = match old.filter(|c| c.baked_for == baked_for) {

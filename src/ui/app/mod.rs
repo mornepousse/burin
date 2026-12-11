@@ -30,6 +30,7 @@ mod drawing_board;
 #[cfg(test)]
 mod for_tests;
 mod help_and_keys;
+mod links_d3;
 mod machining;
 mod model3d;
 mod notices;

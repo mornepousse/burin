@@ -2,6 +2,7 @@
 
 use super::camera::Camera;
 use crate::ui::app::{App, Machined, Quality3d};
+use crate::ui::model::boardpicture::board_picture;
 use egui::Rect;
 
 /// What the finished picture depends on.
@@ -37,7 +38,7 @@ impl App {
             pixels_per_point,
             size: [job.width, job.height, job.thickness],
             material: self.shown_material(),
-            picture: self.board_picture(self.shown_material()).map(|p| p.key()),
+            picture: board_picture(&self.work.doc.job, self.shown_material()).map(|p| p.key()),
             solid: job.solid,
             layers: job.layers.clone(),
             machined: self.model3d.carve.machined,
