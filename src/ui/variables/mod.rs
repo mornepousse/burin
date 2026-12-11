@@ -102,7 +102,8 @@ impl App {
             .map(|v| v.id)
             .collect();
         if !reshaped.is_empty() {
-            self.status = tf!("{} shapes redrawn with the new values.", reshaped.len());
+            self.status =
+                tn!(reshaped.len(), "{} shape redrawn with the new values.", "{} shapes redrawn with the new values.", reshaped.len());
         }
         let mut behind = Vec::new();
         for (t, (op, moved)) in self.doc.toolpaths.iter_mut().zip(ops) {
@@ -169,7 +170,9 @@ impl App {
             match crate::platform::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| read_docvars(&t, rows)) {
                 Ok(0) => {}
                 Ok(skipped) => {
-                    self.message = Some(tf!(
+                    self.message = Some(tn!(
+                        skipped,
+                        "{} variable in the file was left out: a name must start with a letter, then use letters, digits or _.",
                         "{} variables in the file were left out: a name must start with a letter, then use letters, digits or _.",
                         skipped
                     ))

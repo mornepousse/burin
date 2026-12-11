@@ -60,7 +60,12 @@ impl App {
             self.status = format!(
                 "{} {}",
                 self.status,
-                tf!("{} shapes with impossible coordinates were left out (the file may be damaged).", impossible)
+                tn!(
+                    impossible,
+                    "{} shape with impossible coordinates was left out (the file may be damaged).",
+                    "{} shapes with impossible coordinates were left out (the file may be damaged).",
+                    impossible
+                )
             );
         }
         self.remember(path.clone());

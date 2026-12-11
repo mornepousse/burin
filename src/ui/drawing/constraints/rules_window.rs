@@ -34,7 +34,10 @@ impl App {
         Some(if open == 0 && !self.rules.defined.is_empty() {
             (crate::i18n::tr("Fully defined").into(), Color32::from_rgb(120, 214, 140))
         } else {
-            (tf!("Under defined: {open} shape(s) can still move"), Color32::from_rgb(120, 170, 250))
+            (
+                tn!(open, "Under defined: {open} shape can still move", "Under defined: {open} shapes can still move"),
+                Color32::from_rgb(120, 170, 250),
+            )
         })
     }
 

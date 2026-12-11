@@ -24,9 +24,13 @@ impl App {
             n += 1;
         }
         self.status = if on {
-            tf!("{n} shape(s) are now construction: they guide the drawing but are never cut.")
+            tn!(
+                n,
+                "{n} shape is now construction: it guides the drawing but is never cut.",
+                "{n} shapes are now construction: they guide the drawing but are never cut."
+            )
         } else {
-            tf!("{n} shape(s) are now normal.")
+            tn!(n, "{n} shape is now normal.", "{n} shapes are now normal.")
         };
     }
 
@@ -88,7 +92,12 @@ impl App {
                 crate::i18n::tr("Click things on the sheet, or drag them to see what can still move. The rules that fit stay lit.")
                     .to_string()
             }
-            _ => tf!("{} picked. Choose a rule, or click empty sheet to start over.", self.rules.picks.len()),
+            _ => tn!(
+                self.rules.picks.len(),
+                "{} picked. Choose a rule, or click empty sheet to start over.",
+                "{} picked. Choose a rule, or click empty sheet to start over.",
+                self.rules.picks.len()
+            ),
         };
         let pic = match (f.smart, f.constraint) {
             (true, _) => match f.dim_mode {

@@ -328,7 +328,12 @@ impl Drill {
             }
         }
         if unknown_tool > 0 {
-            board.notes.push(tf!("{} holes use a drill size the file doesn't give: they were left out.", unknown_tool));
+            board.notes.push(tn!(
+                unknown_tool,
+                "{} hole uses a drill size the file doesn't give: it was left out.",
+                "{} holes use a drill size the file doesn't give: they were left out.",
+                unknown_tool
+            ));
         }
         board
     }

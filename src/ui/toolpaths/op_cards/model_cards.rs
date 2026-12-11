@@ -12,7 +12,7 @@ pub(in crate::ui::toolpaths) fn model_cards(ui: &mut Ui, op: &mut Op, unit: &str
         bold(ui, crate::i18n::tr("Machining Limit Boundary"));
         ui.radio_value(&mut op.boundary, Boundary::Model, crate::i18n::tr("Model Boundary"));
         ui.radio_value(&mut op.boundary, Boundary::Material, crate::i18n::tr("Material Boundary"));
-        ui.radio_value(&mut op.boundary, Boundary::Selected, crate::i18n::tr("Selected Vector(s)"));
+        ui.radio_value(&mut op.boundary, Boundary::Selected, crate::i18n::tr("Selected Vectors"));
         labelled(ui, crate::i18n::tr("Boundary"), theme::LABEL_BOUNDARY, &mut op.boundary_offset, theme::FIELD_FORM_WIDE, unit);
     });
     if op.kind == OpKind::Rough3D {

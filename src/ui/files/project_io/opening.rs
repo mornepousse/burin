@@ -95,12 +95,20 @@ impl App {
         // there, so nothing is lost by leaving until something here changes.
         self.path = None;
         self.dirty = false;
-        self.status = tf!("{shapes} shapes on {layers} layers, {toolpaths} toolpaths.");
+        let on_layers = tn!(layers, "{layers} layer", "{layers} layers");
+        let cut_by = tn!(toolpaths, "{toolpaths} toolpath", "{toolpaths} toolpaths");
+        let drawn = tn!(shapes, "{shapes} shape", "{shapes} shapes");
+        self.status = tf!("{drawn} on {on_layers}, {cut_by}.");
         if impossible > 0 {
             self.status = format!(
                 "{} {}",
                 self.status,
-                tf!("{} shapes with impossible coordinates were left out (the file may be damaged).", impossible)
+                tn!(
+                    impossible,
+                    "{} shape with impossible coordinates was left out (the file may be damaged).",
+                    "{} shapes with impossible coordinates were left out (the file may be damaged).",
+                    impossible
+                )
             );
         }
         if toolpaths > 0 {

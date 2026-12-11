@@ -428,9 +428,12 @@ impl Gerber {
             }
         }
         if self.no_aperture > 0 {
-            board
-                .notes
-                .push(tf!("{} lines or pads are drawn with a pen the file doesn't give: check that nothing is missing.", self.no_aperture));
+            board.notes.push(tn!(
+                self.no_aperture,
+                "{} line or pad is drawn with a pen the file doesn't give: check that nothing is missing.",
+                "{} lines or pads are drawn with a pen the file doesn't give: check that nothing is missing.",
+                self.no_aperture
+            ));
         }
         if self.old_settings {
             board.notes.push(crate::i18n::tr("The file moves, scales or reverses its whole drawing the old way, which Burin doesn't follow: check its size and place.").to_string());

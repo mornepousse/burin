@@ -56,11 +56,12 @@ impl App {
         self.put_on_sheets(&landed, job.space, company);
         let (placed, left, used) = (landed.len(), found.left_out, found.sheets);
         self.status = if left > 0 {
-            tf!("Nested {placed} parts by shape; {left} didn't fit.")
+            let placed = tn!(placed, "Nested {placed} part by shape.", "Nested {placed} parts by shape.");
+            format!("{placed} {}", tn!(left, "{left} part didn't fit.", "{left} parts didn't fit."))
         } else if used > 1 {
-            tf!("Nested {placed} parts by shape on {used} sheets.")
+            tn!(placed, "Nested {placed} part by shape on {used} sheets.", "Nested {placed} parts by shape on {used} sheets.")
         } else {
-            tf!("Nested {placed} parts by shape.")
+            tn!(placed, "Nested {placed} part by shape.", "Nested {placed} parts by shape.")
         };
     }
 }

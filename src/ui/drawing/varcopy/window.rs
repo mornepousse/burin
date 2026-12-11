@@ -225,11 +225,21 @@ fn var_copy_data_fields(ui: &mut egui::Ui, f: &mut VarCopyForm, data_names: &[St
 /// How many copies would be made, and what stands in the way of making them.
 fn var_copy_summary(ui: &mut egui::Ui, f: &VarCopyForm, has_data: bool, warnings: &[String]) {
     let small = |text: String| RichText::new(text).size(11.5).color(crate::ui::theme::MUTED());
-    ui.label(RichText::new(tf!("{} copies, beside the shapes copied (the grid's first place)", f.count())).strong());
+    ui.label(
+        RichText::new(tn!(
+            f.count(),
+            "{} copy, beside the shapes copied (the grid's first place)",
+            "{} copies, beside the shapes copied (the grid's first place)",
+            f.count()
+        ))
+        .strong(),
+    );
     if has_data && f.fill_original {
         ui.label(small(tr("One for each line of data: the shapes copied take the first, their copies the rest.").into()));
     } else if has_data {
-        ui.label(small(tf!(
+        ui.label(small(tn!(
+            f.count(),
+            "One copy for the {} line of data; the shapes copied stay as they are, with their ##names##.",
             "One copy for each of the {} lines of data; the shapes copied stay as they are, with their ##names##.",
             f.count()
         )));

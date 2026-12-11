@@ -13,8 +13,8 @@ fn what_was_filled_in_goes_to_the_right_blanks() {
     set_language(Lang::from_code("fr").unwrap());
     assert_eq!(fill("Could not read {}: {e}", "Could not read a.svg: gone".into()), "Impossible de lire a.svg : gone");
     assert_eq!(
-        fill("Loaded {added}. These couldn't be read:\n{}", "Loaded 2. These couldn't be read:\nb.pp".into()),
-        "2 chargé(s). Ceux-ci n'ont pas pu être lus :\nb.pp"
+        fill("Some sheets weren't saved:\n\n{}", "Some sheets weren't saved:\n\nb.nc".into()),
+        "Certaines feuilles n'ont pas été enregistrées :\n\nb.nc"
     );
     // A named blank can change places.
     assert_eq!(

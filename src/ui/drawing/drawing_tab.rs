@@ -174,8 +174,12 @@ impl App {
                     // The count opens the list of the rules.
                     if ui
                         .add(
-                            egui::Label::new(RichText::new(tf!("{} rules", self.doc.constraints.len())).color(theme::MUTED()).underline())
-                                .sense(Sense::click()),
+                            egui::Label::new(
+                                RichText::new(tn!(self.doc.constraints.len(), "{} rule", "{} rules", self.doc.constraints.len()))
+                                    .color(theme::MUTED())
+                                    .underline(),
+                            )
+                            .sense(Sense::click()),
                         )
                         .on_hover_text(crate::i18n::tr("The list of the rules made: what each ties, their values, and removing them."))
                         .clicked()

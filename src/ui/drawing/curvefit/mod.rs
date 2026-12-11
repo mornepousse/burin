@@ -104,7 +104,10 @@ impl App {
             ui.label(tr("Nothing to smooth: these shapes have no short lines in a curve."));
         }
         if some && result.left > 0 {
-            ui.label(RichText::new(tf!("{} of the shapes stay as they are.", result.left)).color(theme::MUTED()));
+            ui.label(
+                RichText::new(tn!(result.left, "{} of the shapes stays as it is.", "{} of the shapes stay as they are.", result.left))
+                    .color(theme::MUTED()),
+            );
         }
         some
     }

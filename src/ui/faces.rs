@@ -85,8 +85,11 @@ impl App {
         }
         self.doc.sort_out_copied_pieces(&made);
         self.dirty = true;
-        self.status =
-            if face == 0 { tf!("{} shapes copied to the top face.", count) } else { tf!("{} shapes copied to the bottom face.", count) };
+        self.status = if face == 0 {
+            tn!(count, "{} shape copied to the top face.", "{} shapes copied to the top face.", count)
+        } else {
+            tn!(count, "{} shape copied to the bottom face.", "{} shapes copied to the bottom face.", count)
+        };
     }
 
     /// Copies a 3D shape to the other face, right through the material from where it is. Each of

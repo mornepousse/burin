@@ -155,7 +155,7 @@ impl App {
                                 self.use_machine(c);
                             }
                             self.remember_machines();
-                            self.status = tf!("{} machines read.", n);
+                            self.status = tn!(n, "{} machine read.", "{} machines read.", n);
                         }
                         Err(e) => self.message = Some(tf!("Could not read {}: {e}", path.display())),
                     }

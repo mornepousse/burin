@@ -92,11 +92,11 @@ impl App {
         let sheets = landed.iter().map(|l| l.1).max().unwrap_or(0) + 1;
         self.put_on_sheets(&landed, job.space, company);
         self.status = if sheets > 1 {
-            tf!("Nested {placed} parts on {sheets} sheets.")
+            tn!(placed, "Nested {placed} part on {sheets} sheets.", "Nested {placed} parts on {sheets} sheets.")
         } else if found.over {
-            tf!("Nested {placed} parts, but they run past the sheet.")
+            tn!(placed, "Nested {placed} part, but it runs past the sheet.", "Nested {placed} parts, but they run past the sheet.")
         } else {
-            tf!("Nested {placed} parts.")
+            tn!(placed, "Nested {placed} part.", "Nested {placed} parts.")
         };
     }
 
@@ -127,9 +127,10 @@ impl App {
             }
         }
         self.status = if left > 0 {
-            tf!("Nested {placed} parts in the outline; {left} didn't fit.")
+            let placed = tn!(placed, "Nested {placed} part in the outline.", "Nested {placed} parts in the outline.");
+            format!("{placed} {}", tn!(left, "{left} part didn't fit.", "{left} parts didn't fit."))
         } else {
-            tf!("Nested {placed} parts in the outline.")
+            tn!(placed, "Nested {placed} part in the outline.", "Nested {placed} parts in the outline.")
         };
     }
 }

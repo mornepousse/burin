@@ -387,7 +387,7 @@ impl App {
                 problems.push(tf!("{} couldn't be written.", file.display()));
             }
         }
-        self.status = tf!("{} machine files saved, one for each sheet.", written);
+        self.status = tn!(written, "{} machine file saved, one for each sheet.", "{} machine files saved, one for each sheet.", written);
         if !problems.is_empty() {
             self.message = Some(tf!("Some sheets weren't saved:\n\n{}", problems.join("\n")));
         } else if written == 0 {

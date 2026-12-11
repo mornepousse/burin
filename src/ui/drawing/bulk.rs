@@ -62,7 +62,7 @@ impl App {
             .filter(|v| self.editable(v) && classify(v).is_some_and(|c| seeds.iter().any(|s| s.same_as(&c, tol))))
             .map(|v| v.id)
             .collect();
-        self.status = tf!("{} similar shapes selected.", matches.len());
+        self.status = tn!(matches.len(), "{} similar shape selected.", "{} similar shapes selected.", matches.len());
         self.selected = matches;
     }
 
@@ -118,7 +118,7 @@ impl App {
             }
             changed += 1;
         }
-        self.status = tf!("Changed {changed} shapes.");
+        self.status = tn!(changed, "Changed {changed} shape.", "Changed {changed} shapes.");
         changed
     }
 
@@ -190,7 +190,12 @@ impl App {
             self.stale.behind = (0..self.doc.toolpaths.len()).collect();
         }
         if self.stale.behind.len() > before {
-            self.status = tf!("{} toolpath(s) no longer match their shapes. Use Recalculate when you're ready.", self.stale.behind.len());
+            self.status = tn!(
+                self.stale.behind.len(),
+                "{} toolpath no longer matches its shapes. Use Recalculate when you're ready.",
+                "{} toolpaths no longer match their shapes. Use Recalculate when you're ready.",
+                self.stale.behind.len()
+            );
         }
     }
 }

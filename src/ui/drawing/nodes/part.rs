@@ -103,7 +103,17 @@ impl App {
             Become::Smooth => {
                 let (new, gap) = crate::fit::smooth_part(anchors, closed, from, to, how);
                 let gone = anchors.len().saturating_sub(new.len());
-                Some((new, tf!("Smoothed: {} points fewer, at most {} {} from the lines there were.", gone, trim(gap), unit)))
+                Some((
+                    new,
+                    tn!(
+                        gone,
+                        "Smoothed: {} point fewer, at most {} {} from the lines there were.",
+                        "Smoothed: {} points fewer, at most {} {} from the lines there were.",
+                        gone,
+                        trim(gap),
+                        unit
+                    ),
+                ))
             }
         }
     }

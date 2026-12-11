@@ -48,7 +48,7 @@ impl App {
                 }
             }
         }
-        self.status = tf!("Found {} issue(s).", issues.len());
+        self.status = tn!(issues.len(), "Found {} issue.", "Found {} issues.", issues.len());
         self.issues = issues;
     }
 

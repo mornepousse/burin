@@ -220,7 +220,14 @@ fn fill_rows(ui: &mut Ui, d: &mut PassesDialog, [start, total, tool_pass]: [f64;
     bold(ui, crate::i18n::tr("Fill the list"));
     let by_depth = passes_by_depth(start, total, tool_pass, d.exact);
     ui.label(
-        RichText::new(tf!("From the tool's pass depth of {} {unit}: {} passes", toolpath::trim(tool_pass), by_depth.len())).size(12.0),
+        RichText::new(tn!(
+            by_depth.len(),
+            "From the tool's pass depth of {} {unit}: {} pass",
+            "From the tool's pass depth of {} {unit}: {} passes",
+            toolpath::trim(tool_pass),
+            by_depth.len()
+        ))
+        .size(12.0),
     );
     ui.horizontal(|ui| {
         ui.checkbox(&mut d.exact, crate::i18n::tr("Keep exactly to the tool's pass depth"));

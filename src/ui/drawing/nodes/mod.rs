@@ -111,11 +111,11 @@ impl App {
             }
         }
         self.picked_nodes.clear();
-        self.status = if kept > 0 {
-            tf!("{} points taken away; {} kept, the line needs them.", gone, kept)
-        } else {
-            tf!("{} points taken away.", gone)
-        };
+        self.status = tn!(gone, "{} point taken away.", "{} points taken away.", gone);
+        if kept > 0 {
+            self.status += " ";
+            self.status += &tn!(kept, "{} kept: the line needs it.", "{} kept: the line needs them.", kept);
+        }
     }
 
     /// Picks the points of the selected shapes inside `r` (a rectangle on the screen); with `add`,

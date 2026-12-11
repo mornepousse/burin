@@ -65,7 +65,7 @@ impl App {
         }
         self.doc.sort_out_copied_pieces(&made);
         self.selected = made;
-        self.status = tf!("{} plates made.", count);
+        self.status = tn!(count, "{} plate made.", "{} plates made.", count);
         self.note_changed_shapes();
         Ok(())
     }

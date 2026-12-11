@@ -250,7 +250,10 @@ impl App {
         let layers = std::mem::take(&mut self.doc.layers);
         self.doc.layers = layers.into_iter().enumerate().filter(|(i, _)| kept.contains(i)).map(|(_, l)| l).collect();
         self.relabel_layers(&places, 0);
-        self.status = tf!("Deleted: {} layers, {} shapes", count - kept.len(), before - self.doc.vectors.len());
+        let (layers, shapes) = (count - kept.len(), before - self.doc.vectors.len());
+        let layers = tn!(layers, "{layers} layer", "{layers} layers");
+        let shapes = tn!(shapes, "{shapes} shape", "{shapes} shapes");
+        self.status = tf!("Deleted: {layers}, {shapes}");
     }
 
     /// Copies a layer with all its shapes just below it in the list; the copies are selected and the

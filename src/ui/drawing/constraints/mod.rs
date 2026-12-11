@@ -67,7 +67,8 @@ impl App {
         let kept: Vec<Constraint> = doc.constraints.iter().filter(|c| c.valid(doc)).cloned().collect();
         self.doc.constraints = kept;
         if self.doc.constraints.len() != before {
-            self.status = tf!("Removed {} rule(s) whose shapes changed.", before - self.doc.constraints.len());
+            let gone = before - self.doc.constraints.len();
+            self.status = tn!(gone, "Removed {} rule whose shapes changed.", "Removed {} rules whose shapes changed.", gone);
         }
         let dragging = !matches!(self.view2d.drag, Drag::None);
         if !dragging {

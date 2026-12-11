@@ -166,8 +166,10 @@ impl App {
                 return;
             }
         }
-        self.status = tf!(
-            "Exported {} part(s) as STEP and STL, in millimetres, into {}, and all of them as one assembly",
+        self.status = tn!(
+            steps.len(),
+            "Exported {} part as STEP and STL, in millimetres, into {}, and as an assembly",
+            "Exported {} parts as STEP and STL, in millimetres, into {}, and all of them as one assembly",
             steps.len(),
             folder.display()
         );

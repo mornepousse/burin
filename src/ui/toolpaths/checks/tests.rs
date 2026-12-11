@@ -152,7 +152,7 @@ fn an_ordinary_cut_says_nothing() {
 fn a_fast_move_through_the_material_is_a_danger() {
     let tp = toolpath(&[([10.0, 10.0, -1.0], false), ([60.0, 10.0, -1.0], true)]);
     let found = texts(&tp);
-    assert!(found.iter().any(|(l, t)| *l == Level::Danger && t.contains("fast moves go across")), "{found:?}");
+    assert!(found.iter().any(|(l, t)| *l == Level::Danger && t.contains("1 fast move goes across")), "{found:?}");
 }
 
 #[test]

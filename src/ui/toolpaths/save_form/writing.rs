@@ -65,7 +65,7 @@ impl App {
         let stem = path.file_stem().map_or_else(|| "toolpaths".to_string(), |s| s.to_string_lossy().to_string());
         let dir = path.parent().map(|p| p.to_path_buf()).unwrap_or_default();
         let (written, problems) = self.write_tool_files(&dir, &stem, &ext);
-        self.status = tf!("{} machine files saved, one for each tool.", written);
+        self.status = tn!(written, "{} machine file saved, one for each tool.", "{} machine files saved, one for each tool.", written);
         if !problems.is_empty() {
             self.message = Some(tf!("Some files weren't saved:\n\n{}", problems.join("\n")));
         }

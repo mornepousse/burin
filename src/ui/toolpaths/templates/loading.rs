@@ -77,7 +77,9 @@ impl App {
         self.show_sheet(shown);
         // One step of undo for them all: the one made before the first sheet's.
         self.undo.truncate(undo_from + 1);
-        self.status = tf!(
+        self.status = tn!(
+            self.doc.toolpaths.len() - before,
+            "{} toolpath loaded from the template, on every sheet. Edit it to choose its shapes, or Recalculate.",
             "{} toolpaths loaded from the template, on every sheet. Edit them to choose their shapes, or Recalculate.",
             self.doc.toolpaths.len() - before
         );
@@ -125,7 +127,12 @@ impl App {
         self.selected_tp = Some(self.doc.toolpaths.len() - 1);
         self.right_open = true;
         self.right = RightMode::List;
-        self.status = tf!("{} toolpaths loaded from the template. Edit them to choose their shapes, or Recalculate.", count);
+        self.status = tn!(
+            count,
+            "{} toolpath loaded from the template. Edit it to choose its shapes, or Recalculate.",
+            "{} toolpaths loaded from the template. Edit them to choose their shapes, or Recalculate.",
+            count
+        );
     }
 
     pub(super) fn create_template_layers(&mut self, waiting: Waiting) {

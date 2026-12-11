@@ -116,7 +116,7 @@ impl App {
                 }
             }
         }
-        self.status = tf!("Traced {total} outlines.");
+        self.status = tn!(total, "Traced {total} outline.", "Traced {total} outlines.");
         total
     }
 
@@ -135,7 +135,7 @@ impl App {
         let ready = has_bitmap && f.sorted.is_some();
         if ui.add_enabled(ready, egui::Button::new(crate::i18n::tr("Preview")).min_size(vec2(ui.available_width() - 4.0, 20.0))).clicked() {
             f.preview = Arc::new(self.traced_loops(&f).into_iter().flatten().collect());
-            self.status = tf!("{} outlines would be made.", f.preview.len());
+            self.status = tn!(f.preview.len(), "{} outline would be made.", "{} outlines would be made.", f.preview.len());
         }
         let (close, apply) = close_and_apply(ui, ready);
         if apply && self.apply_trace(&f) > 0 {

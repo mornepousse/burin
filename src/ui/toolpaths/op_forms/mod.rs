@@ -129,7 +129,10 @@ impl App {
                 if !narrow {
                     crate::ui::icon_caps(ui, Icon::Select, crate::i18n::tr("Shapes to cut"));
                 }
-                ui.label(RichText::new(tf!("{} shapes picked", self.selected.len())).color(theme::MUTED()));
+                ui.label(
+                    RichText::new(tn!(self.selected.len(), "{} shape picked", "{} shapes picked", self.selected.len()))
+                        .color(theme::MUTED()),
+                );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let some = !self.selected.is_empty();
                     if icon_button(ui, Icon::Bulk, crate::i18n::tr("Pick by groups of shapes alike"), true, open).clicked() {
@@ -197,7 +200,7 @@ impl App {
                 ui.horizontal_wrapped(|ui| {
                     let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
                     crate::ui::icons::paint(ui.painter(), r, Icon::Select, true);
-                    ui.label(tf!("Shapes: {} selected", self.selected.len()));
+                    ui.label(tn!(self.selected.len(), "Shapes: {} selected", "Shapes: {} selected", self.selected.len()));
                     if crate::ui::worded_button(ui, true, Icon::Similar, crate::i18n::tr("Pick by kind..."))
                         .on_hover_text(crate::i18n::tr("Selects shapes by kind, size and layer"))
                         .clicked()

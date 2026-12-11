@@ -77,7 +77,14 @@ impl App {
             .map_err(|e| e.to_string())
             .and_then(|text| crate::platform::write(&path, text).map_err(|e| e.to_string()));
         match written {
-            Ok(()) => self.status = tf!("{} toolpaths saved as a template.", template.toolpaths.len()),
+            Ok(()) => {
+                self.status = tn!(
+                    template.toolpaths.len(),
+                    "{} toolpath saved as a template.",
+                    "{} toolpaths saved as a template.",
+                    template.toolpaths.len()
+                )
+            }
             Err(e) => self.message = Some(tf!("Could not write {}: {e}", path.display())),
         }
     }

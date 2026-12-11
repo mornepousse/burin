@@ -42,7 +42,12 @@ impl App {
             return Err(said.join(" "));
         }
         if impossible > 0 {
-            said.push(tf!("{} shapes with impossible coordinates were left out (the file may be damaged).", impossible));
+            said.push(tn!(
+                impossible,
+                "{} shape with impossible coordinates was left out (the file may be damaged).",
+                "{} shapes with impossible coordinates were left out (the file may be damaged).",
+                impossible
+            ));
         }
         self.checkpoint();
         self.add_imported(objects, &layers);
@@ -151,7 +156,11 @@ fn read_drawing(path: &std::path::Path, bytes: &[u8], units: Units) -> Result<Dr
                 ..Default::default()
             };
             if masked > 0 {
-                read.said.push(tf!("{masked} objects are hidden in part by a mask in the file: they come in whole."));
+                read.said.push(tn!(
+                    masked,
+                    "{masked} object is hidden in part by a mask in the file: it comes in whole.",
+                    "{masked} objects are hidden in part by a mask in the file: they come in whole."
+                ));
             }
             Ok(read)
         }

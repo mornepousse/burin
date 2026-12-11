@@ -247,9 +247,14 @@ impl App {
             self.posts.never_chosen = false;
             self.remember_posts();
         }
-        self.status = tf!("Loaded {added} post processor(s).");
+        self.status = tn!(added, "Loaded {added} post processor.", "Loaded {added} post processors.");
         if !failed.is_empty() {
-            self.message = Some(tf!("Loaded {added}. These couldn't be read:\n{}", failed.join("\n")));
+            self.message = Some(tn!(
+                added,
+                "Loaded {added}. These couldn't be read:\n{}",
+                "Loaded {added}. These couldn't be read:\n{}",
+                failed.join("\n")
+            ));
         }
     }
 }

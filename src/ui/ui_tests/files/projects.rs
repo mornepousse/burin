@@ -140,7 +140,7 @@ fn a_crv3d_project_opens_as_a_new_job() {
 fn opening_a_project_brings_its_toolpaths_with_their_tool_settings_and_moves() {
     let a = opened_with_toolpath("tp");
     assert_eq!(a.doc.toolpaths.len(), 1);
-    assert!(a.status.contains("1 toolpaths"), "{}", a.status);
+    assert!(a.status.contains("1 toolpath."), "{}", a.status);
     assert!(a.right_open, "the list is shown");
     let t = &a.doc.toolpaths[0];
     assert_eq!(t.op.name, "Contour \u{e9}");

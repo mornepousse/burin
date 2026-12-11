@@ -170,7 +170,7 @@ impl App {
         if f.fill_original {
             self.note_changed_shapes();
         }
-        self.status = tf!("{} copies made.", count);
+        self.status = tn!(count, "{} copy made.", "{} copies made.", count);
         Ok(count)
     }
 

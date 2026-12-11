@@ -43,7 +43,7 @@ impl App {
             ui.label(tr("This computer doesn't have every font of this project. The letters drawn with them are kept, and can be cut as they are. To change their words, choose another font: they are then drawn again."));
             for (font, texts) in &missing {
                 ui.separator();
-                let said = if *texts == 1 { tf!("{}: 1 text", font) } else { tf!("{}: {} texts", font, texts) };
+                let said = tn!(*texts, "{}: {} text", "{}: {} texts", font, texts);
                 ui.label(RichText::new(said).strong());
                 let instead = form.instead.entry(font.clone()).or_default();
                 ui.horizontal(|ui| {

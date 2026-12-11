@@ -79,8 +79,7 @@ impl App {
                 bold(ui, crate::i18n::tr("Selection:"));
                 ui.label(match self.selected.len() {
                     0 => crate::i18n::tr("No objects selected").to_string(),
-                    1 => crate::i18n::tr("1 object selected").to_string(),
-                    n => tf!("{n} objects selected"),
+                    n => tn!(n, "{n} object selected", "{n} objects selected"),
                 });
             });
             ui.separator();

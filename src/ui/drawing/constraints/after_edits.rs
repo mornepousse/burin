@@ -56,7 +56,11 @@ impl App {
         self.doc.constraints = kept;
         self.rules.failed_print = None;
         if dropped > 0 {
-            self.status = tf!("{dropped} rule(s) on the part that changed were removed.");
+            self.status = tn!(
+                dropped,
+                "{dropped} rule on the part that changed was removed.",
+                "{dropped} rules on the part that changed were removed."
+            );
         }
     }
 

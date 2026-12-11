@@ -104,6 +104,10 @@ included.
 - The drawing tools take less room. In a narrow panel they are a small grid of icons, with each name under the
   pointer; a form opened from there widens the panel, which goes back when the form closes.
 
+**Languages.**
+- The messages that count things are written right for one and for several, in English and in French:
+  "1 toolpath", "2 toolpaths" rather than "toolpath(s)".
+
 ## 0.16.0 (2026-12-10)
 
 **Drawing.**

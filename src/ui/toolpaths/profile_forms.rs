@@ -55,7 +55,11 @@ impl App {
                     "Each tab moves to the nearest straight side, clear of its corners: it holds better and cleans off more easily.",
                 ));
             } else {
-                ui.label(RichText::new(tf!("{} tabs put on the shapes", op.tab_spots.len())).size(11.5).color(MUTED()));
+                ui.label(
+                    RichText::new(tn!(op.tab_spots.len(), "{} tab put on the shapes", "{} tabs put on the shapes", op.tab_spots.len()))
+                        .size(11.5)
+                        .color(MUTED()),
+                );
             }
             self.place_tabs_row(ui, op);
         }

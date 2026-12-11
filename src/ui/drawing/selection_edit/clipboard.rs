@@ -40,7 +40,12 @@ impl App {
                 }
                 self.view3d = false;
                 self.handles_on = Some(self.selected.clone());
-                self.status = tf!("Pasted {} shapes from the clipboard's drawing.", self.selected.len());
+                self.status = tn!(
+                    self.selected.len(),
+                    "Pasted {} shape from the clipboard's drawing.",
+                    "Pasted {} shapes from the clipboard's drawing.",
+                    self.selected.len()
+                );
                 if let Some(left) = d.left_out.sentence() {
                     self.status += &format!(" {left}");
                 }

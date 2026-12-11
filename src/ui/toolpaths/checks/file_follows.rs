@@ -42,7 +42,9 @@ pub(super) fn file_follows(app: &App, tp: &Toolpath) -> Option<Finding> {
     Some(Finding {
         level: Level::Danger,
         toolpath: tp.op.name.clone(),
-        text: tf!(
+        text: tn!(
+            wrong + missed,
+            "Read back, its machine file strays more than {} {unit} from the toolpath at {} point, near X{} Y{} Z{}: the machine wouldn't cut what the toolpath shows. Don't run it; save it with another machine, or without arcs.",
             "Read back, its machine file strays more than {} {unit} from the toolpath at {} points, the first near X{} Y{} Z{}: the machine wouldn't cut what the toolpath shows. Don't run it; save it with another machine, or without arcs.",
             toolpath::trim(limit),
             wrong + missed,

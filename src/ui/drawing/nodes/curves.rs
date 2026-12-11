@@ -42,7 +42,7 @@ impl App {
             self.doc.shape_formulas.remove(id);
         }
         self.doc.fillets.retain(|m| !ids.contains(&m.vector));
-        self.status = tf!("{} shapes made curves with points.", ids.len());
+        self.status = tn!(ids.len(), "{} shape made a curve with points.", "{} shapes made curves with points.", ids.len());
     }
 
     /// Closes the selected open curves (their ends joined by a straight piece), or opens a closed

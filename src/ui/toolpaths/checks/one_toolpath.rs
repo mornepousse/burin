@@ -150,9 +150,12 @@ fn check_moves(tp: &Toolpath, job: &Job, moves: &[toolpath::Move], said: &mut Sa
         last = Some(m.p);
     }
     if low_rapids > 0 {
-        said.say(Level::Danger, tf!("{} fast moves go across below the top of the material, down to {} {unit}: unless that part is already cut away, the tool would hit it.", low_rapids, toolpath::trim(-lowest)));
+        said.say(Level::Danger, tn!(low_rapids, "{} fast move goes across below the top of the material, down to {} {unit}: unless that part is already cut away, the tool would hit it.", "{} fast moves go across below the top of the material, down to {} {unit}: unless that part is already cut away, the tool would hit it.", low_rapids, toolpath::trim(-lowest)));
     }
     if outside > 0 {
-        said.say(Level::Check, tf!("{} cutting moves are outside the material.", outside));
+        said.say(
+            Level::Check,
+            tn!(outside, "{} cutting move is outside the material.", "{} cutting moves are outside the material.", outside),
+        );
     }
 }

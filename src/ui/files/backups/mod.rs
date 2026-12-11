@@ -74,8 +74,7 @@ fn how_long_ago(seconds: u64) -> String {
         s if s < 60 => tr("just now").to_string(),
         s if s < 3600 => tf!("{} min ago", s / 60),
         s if s < DAY_SECONDS => tf!("{} h ago", s / 3600),
-        s if s < 2 * DAY_SECONDS => tr("1 day ago").to_string(),
-        s => tf!("{} days ago", s / DAY_SECONDS),
+        s => tn!(s / DAY_SECONDS, "{} day ago", "{} days ago", s / DAY_SECONDS),
     }
 }
 

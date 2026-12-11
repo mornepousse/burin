@@ -145,11 +145,10 @@ impl App {
         let made = self.doc.toolpaths.len() - first_new;
         self.selected_tp = Some(first_new);
         self.reset_preview();
-        let mut status = tf!(
-            "{} copies made in {} new toolpaths. The toolpaths copied are now hidden, so the file won't cut them twice.",
-            offsets.len(),
-            made
-        );
+        let toolpaths = tn!(made, "{made} new toolpath", "{made} new toolpaths");
+        let mut status = tn!(offsets.len(), "{} copy made in {}.", "{} copies made in {}.", offsets.len(), toolpaths);
+        status += " ";
+        status += tr("The toolpaths copied are now hidden, so the file won't cut them twice.");
         if overlap {
             status = tf!("{} Careful: the copies overlap.", status);
         }

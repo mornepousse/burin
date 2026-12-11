@@ -175,7 +175,7 @@ impl App {
             self.doc.toolpaths[*i].group = Some(name.clone());
         }
         self.tidy_toolpath_groups();
-        self.status = tf!("{} toolpaths grouped in {}.", chosen.len(), name);
+        self.status = tn!(chosen.len(), "{} toolpath grouped in {}.", "{} toolpaths grouped in {}.", chosen.len(), name);
     }
 
     /// Puts toolpath `i` in group `name` (a new group when None), at the end of that group.
@@ -276,6 +276,6 @@ impl App {
         }
         self.selected_tp = (!self.doc.toolpaths.is_empty()).then(|| members[0].min(self.doc.toolpaths.len() - 1));
         self.reset_preview();
-        self.status = tf!("{} deleted with its {} toolpaths.", name, members.len());
+        self.status = tn!(members.len(), "{} deleted with its {} toolpath.", "{} deleted with its {} toolpaths.", name, members.len());
     }
 }

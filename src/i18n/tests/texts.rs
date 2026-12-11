@@ -89,10 +89,8 @@ fn asked_in(source: &Source) -> (Vec<String>, usize) {
             let before = found.len();
             found.extend(texts(called(at + 1)).cloned());
             elsewhere += usize::from(found.len() == before);
-        } else if reads(tokens, at, "tf", "!(") {
+        } else if reads(tokens, at, "tf", "!(") || reads(tokens, at, "tn", "!(") {
             found.extend(texts(called(at + 2)).next().cloned());
-        } else if reads(tokens, at, "tn", "!(") {
-            found.extend(texts(called(at + 2)).take(2).cloned());
         } else if THAT_TRANSLATE.iter().any(|(path, name)| source.path.starts_with(path) && reads(tokens, at, name, "(")) {
             let text = texts(called(at + 1)).next();
             elsewhere += usize::from(text.is_none());
@@ -162,7 +160,8 @@ fn every_text_asked_for_is_one_the_tests_know() {
 #[test]
 fn no_language_has_a_wording_for_a_text_that_is_gone() {
     let sources = sources();
-    let said: HashSet<&String> = sources.iter().flat_map(|s| texts(&s.tokens)).collect();
+    let mut said: HashSet<String> = sources.iter().flat_map(|s| texts(&s.tokens)).cloned().collect();
+    said.extend(every_text().into_iter().map(|asked| asked.text));
     let mut unused = Vec::new();
     for (_, name, file) in LANGUAGES {
         for entry in po::read(file).entries {

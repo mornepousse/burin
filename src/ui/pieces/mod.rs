@@ -218,9 +218,9 @@ impl App {
             let cutting = self.toolpaths_cutting(&row.shapes);
             let names: Vec<&str> = cutting.iter().map(|i| self.doc.toolpaths[*i].op.name.as_str()).collect();
             let text = if names.is_empty() {
-                tf!("{} shapes. No toolpath yet.", row.shapes.len())
+                tn!(row.shapes.len(), "{} shape. No toolpath yet.", "{} shapes. No toolpath yet.", row.shapes.len())
             } else {
-                tf!("{} shapes. Toolpaths: {}", row.shapes.len(), names.join(", "))
+                tn!(row.shapes.len(), "{} shape. Toolpaths: {}", "{} shapes. Toolpaths: {}", row.shapes.len(), names.join(", "))
             };
             ui.add(egui::Label::new(RichText::new(text).size(11.5).color(crate::ui::theme::MUTED())).wrap());
             if !self.stale.all && cutting.iter().any(|i| self.stale.behind.contains(i)) {

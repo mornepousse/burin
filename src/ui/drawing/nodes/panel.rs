@@ -53,8 +53,7 @@ impl App {
         }
         let note = match picked {
             0 => tr("No point picked.").to_string(),
-            1 => tr("1 point picked.").to_string(),
-            n => tr("{n} points picked.").replace("{n}", &n.to_string()),
+            n => tn!(n, "{n} point picked.", "{n} points picked."),
         };
         ui.label(egui::RichText::new(note).size(12.0).color(crate::ui::theme::MUTED()));
         ui.add_space(4.0);

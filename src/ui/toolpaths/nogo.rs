@@ -132,7 +132,7 @@ impl App {
             return;
         }
         self.checkpoint();
-        self.status = tf!("{} no-go zones.", paths.len());
+        self.status = tn!(paths.len(), "{} no-go zone.", "{} no-go zones.", paths.len());
         self.doc.no_go = paths;
     }
 
@@ -146,7 +146,7 @@ impl App {
             ui.spacing_mut().item_spacing.y = 5.0;
             ui.label(RichText::new(tr("Places on the table the machine must keep away from on its fast moves: clamps, fixtures, a jig. Fast moves go round them, the tool's radius and the gap clear.")).size(12.0).color(crate::ui::theme::MUTED()));
             let n = self.doc.no_go.len();
-            ui.label(RichText::new(if n == 0 { tr("No zone yet.").to_string() } else { tf!("{} zones.", n) }).strong());
+            ui.label(RichText::new(if n == 0 { tr("No zone yet.").to_string() } else { tn!(n, "{} zone.", "{} zones.", n) }).strong());
             if crate::ui::worded_button(ui, true, crate::ui::icons::Icon::Select, tr("Use the selected closed shapes")).clicked() {
                 self.zones_from_selection();
             }

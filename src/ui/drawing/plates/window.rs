@@ -94,9 +94,10 @@ impl App {
         });
         let count = self.plate_count(f, plate);
         let per_sheet = (f.across * f.down).max(1);
-        ui.label(
-            RichText::new(tf!("{} plates, on {} sheet(s).", count, count.div_ceil(per_sheet).max(1))).color(crate::ui::theme::MUTED()),
-        );
+        let sheets = count.div_ceil(per_sheet).max(1);
+        let plates = tn!(count, "{count} plate", "{count} plates");
+        let sheets = tn!(sheets, "{sheets} sheet", "{sheets} sheets");
+        ui.label(RichText::new(tf!("{plates}, on {sheets}.")).color(crate::ui::theme::MUTED()));
     }
 
     /// The right column: the data, what each text becomes, and the button. Says whether the plates are to be made.

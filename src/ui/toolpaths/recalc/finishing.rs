@@ -31,18 +31,26 @@ impl App {
         let reached: Vec<String> = results.iter().map(|(_, op, _)| op.name.clone()).collect();
         let failed: Vec<String> = results.iter().filter(|(_, _, r)| r.is_err()).map(|(_, op, _)| op.name.clone()).collect();
         let done = self.keep_results(results);
-        let mut told = tf!("Recalculated {done} toolpath(s).");
+        let mut told = tn!(done, "Recalculated {done} toolpath.", "Recalculated {done} toolpaths.");
         if unchanged > 0 {
-            told += &tf!(" {unchanged} from the project file kept as saved: their shapes have not changed.");
+            told += &tn!(
+                unchanged,
+                " {unchanged} from the project file kept as saved: its shapes have not changed.",
+                " {unchanged} from the project file kept as saved: their shapes have not changed."
+            );
         }
         if no_shapes > 0 {
-            told += &tf!(" {no_shapes} can't follow the drawing: a shape it was made from has gone, or it is a V-carve. Edit it to choose its shapes.");
+            told += &tn!(no_shapes, " {no_shapes} can't follow the drawing: a shape it was made from has gone, or it is a V-carve. Edit it to choose its shapes.", " {no_shapes} can't follow the drawing: a shape they were made from has gone, or they are V-carves. Edit them to choose their shapes.");
         }
         if tried > done {
-            told += &tf!(" {} could not be recalculated.", tried - done);
+            told += &tn!(tried - done, " {} could not be recalculated.", " {} could not be recalculated.", tried - done);
         }
         if stopped {
-            told = tf!("Stopped after {done} toolpath(s). The others still have their old moves: Recalculate finishes them.");
+            told = tn!(
+                done,
+                "Stopped after {done} toolpath. The others still have their old moves: Recalculate finishes them.",
+                "Stopped after {done} toolpaths. The others still have their old moves: Recalculate finishes them."
+            );
         }
         self.status = told;
         if warn {

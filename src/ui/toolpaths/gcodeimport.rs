@@ -73,7 +73,13 @@ impl App {
         self.status = if read.skipped.is_empty() {
             tf!("{} imported. Check its tool: Burin can't read that from the file.", name)
         } else {
-            tf!("{} imported, but {} lines with commands Burin doesn't follow were left out. Check its tool too.", name, read.skipped.len())
+            tn!(
+                read.skipped.len(),
+                "{} imported, but {} line with commands Burin doesn't follow was left out. Check its tool too.",
+                "{} imported, but {} lines with commands Burin doesn't follow were left out. Check its tool too.",
+                name,
+                read.skipped.len()
+            )
         };
         Ok(())
     }
