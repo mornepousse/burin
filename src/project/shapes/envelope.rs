@@ -1,6 +1,8 @@
 //! The four-cornered frame that distorts what is inside it.
 
-use crate::geometry::geom::{Path, P};
+use super::Shapes;
+use crate::geometry::geom::{self, Path, P};
+use crate::project::Prim;
 
 /// How many divisions each way the lattice a component is bent through has.
 const LATTICE: usize = 100;
@@ -21,10 +23,55 @@ pub struct Envelope {
 }
 
 impl Envelope {
+    /// The bottom and top lines of an envelope on curves: one curve chosen is the bottom, with the
+    /// top as far above it as the box from `lo` to `hi` is tall; of two, the lower is the bottom.
+    pub fn between(shapes: &Shapes, curves: &[u64], lo: P, hi: P) -> Option<(Vec<P>, Vec<P>)> {
+        // Both curves were checked to be one open line each when the selection was sorted out.
+        let route = |id: u64| shapes.iter().find(|v| v.id == id).and_then(|v| v.paths.first()).map_or_else(Vec::new, route_of);
+        match curves {
+            [c] => {
+                let bottom = route(*c);
+                let up = hi[1] - lo[1];
+                let top: Vec<P> = bottom.iter().map(|p| [p[0], p[1] + up]).collect();
+                Some((bottom, top))
+            }
+            [a, b] => {
+                let (mut first, mut second) = (route(*a), route(*b));
+                let mean = |r: &[P]| r.iter().map(|p| p[1]).sum::<f64>() / r.len() as f64;
+                if mean(&first) > mean(&second) {
+                    std::mem::swap(&mut first, &mut second);
+                }
+                // Both run the same way, left to right, whichever way they were drawn.
+                for r in [&mut first, &mut second] {
+                    if r[0][0] > r[r.len() - 1][0] {
+                        r.reverse();
+                    }
+                }
+                Some((first, second))
+            }
+            _ => None,
+        }
+    }
+
+    /// Shapes as they are in the box from `lo` to `hi`, with points added so they can bend.
+    pub fn ready_to_bend(shapes: &Shapes, ids: &[u64], lo: P, hi: P) -> Vec<(u64, Vec<Path>)> {
+        let step = (hi[0] - lo[0]).max(hi[1] - lo[1]).max(geom::NEAR) / 48.0;
+        shapes.iter().filter(|v| ids.contains(&v.id)).map(|v| (v.id, v.paths.iter().map(|p| densify(p, step)).collect())).collect()
+    }
+
+    /// Reshapes the shapes from their originals and the envelope as it is now.
+    pub fn bend(&self, shapes: &mut Shapes) {
+        for (id, paths) in &self.orig {
+            if let Some(v) = shapes.iter_mut().find(|v| v.id == *id) {
+                v.paths = paths.iter().map(|p| Path { pts: p.pts.iter().map(|q| self.map(*q)).collect(), closed: p.closed }).collect();
+                v.prim = Prim::Free;
+            }
+        }
+    }
+
     pub fn map(&self, p: P) -> P {
         let p = crate::project::spun(p, -self.angle);
-        let (w, h) =
-            ((self.hi[0] - self.lo[0]).max(crate::geometry::geom::SAME), (self.hi[1] - self.lo[1]).max(crate::geometry::geom::SAME));
+        let (w, h) = ((self.hi[0] - self.lo[0]).max(geom::SAME), (self.hi[1] - self.lo[1]).max(geom::SAME));
         let (u, v) = ((p[0] - self.lo[0]) / w, (p[1] - self.lo[1]) / h);
         let (bottom, top) = match &self.curves {
             Some((b, t)) => (at_fraction(b, u), at_fraction(t, u)),
@@ -55,8 +102,7 @@ impl Envelope {
     /// enough that a stretched envelope leaves no gaps.
     pub fn warp(&self, src: &crate::model3d::relief::Grid) -> crate::model3d::relief::Grid {
         let (nx, ny, cell) = (src.nx, src.ny, src.cell);
-        let (w, h) =
-            ((self.hi[0] - self.lo[0]).max(crate::geometry::geom::SAME), (self.hi[1] - self.lo[1]).max(crate::geometry::geom::SAME));
+        let (w, h) = ((self.hi[0] - self.lo[0]).max(geom::SAME), (self.hi[1] - self.lo[1]).max(geom::SAME));
         let mut out = crate::model3d::relief::Grid { data: vec![0.0; nx * ny], ..src.clone() };
         let k = self.samples_per_cell(w, h);
         let (ix0, ix1) = (((self.lo[0] / cell).floor().max(0.0)) as usize, (((self.hi[0] / cell).ceil() as usize) + 1).min(nx));
@@ -135,6 +181,32 @@ fn lattice_place(lattice: &[P], u: f64, v: f64) -> P {
     let lower = [a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s];
     let upper = [d[0] + (c[0] - d[0]) * s, d[1] + (c[1] - d[1]) * s];
     [lower[0] + (upper[0] - lower[0]) * t, lower[1] + (upper[1] - lower[1]) * t]
+}
+
+/// The points of a line, back to the first when it is closed.
+fn route_of(path: &Path) -> Vec<P> {
+    let mut r = path.pts.clone();
+    if path.closed {
+        r.push(r[0]);
+    }
+    r
+}
+
+/// Adds points along long straight stretches, so they can bend.
+fn densify(path: &Path, step: f64) -> Path {
+    let mut pts = Vec::with_capacity(path.pts.len());
+    for (a, b) in path.segments() {
+        pts.push(a);
+        let n = ((a[0] - b[0]).hypot(a[1] - b[1]) / step).ceil() as usize;
+        for i in 1..n {
+            let t = i as f64 / n as f64;
+            pts.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+        }
+    }
+    if !path.closed {
+        pts.extend(path.pts.last());
+    }
+    Path { pts, closed: path.closed }
 }
 
 /// The point a fraction of the way along a polyline.

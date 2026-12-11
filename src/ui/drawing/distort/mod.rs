@@ -6,9 +6,8 @@
 
 use super::turnedbox::box_turned;
 use super::types::EnvelopeKind;
-use crate::geom::{self, Path, P};
+use crate::geom::{self, P};
 use crate::project::shapes::Envelope;
-use crate::project::Prim;
 use crate::ui::app::*;
 
 #[cfg(test)]
@@ -29,30 +28,22 @@ impl App {
         };
         let component = if objects.is_empty() { self.work.selection.component.map(|i| (i, self.component_grid(i))) } else { None };
         let bounds = match &component {
-            Some((_, g)) => raised_bounds(g),
+            Some((_, g)) => g.raised_box(),
             None => geom::bbox(self.work.doc.vectors.iter().filter(|v| objects.contains(&v.id)).flat_map(|v| v.paths.iter())),
         };
         let Some((lo, hi)) = bounds else { return false };
-        let curve_routes = envelope_curves(&self.work, &curves, lo, hi);
-        let step = (hi[0] - lo[0]).max(hi[1] - lo[1]).max(geom::NEAR) / 48.0;
-        let orig: Vec<(u64, Vec<Path>)> = self
-            .work
-            .doc
-            .vectors
-            .iter()
-            .filter(|v| objects.contains(&v.id))
-            .map(|v| (v.id, v.paths.iter().map(|p| densify(p, step)).collect()))
-            .collect();
+        let shapes = &self.work.doc.vectors;
+        let (curves, orig) = (Envelope::between(shapes, &curves, lo, hi), Envelope::ready_to_bend(shapes, &objects, lo, hi));
         // Round turned shapes, their own box.
         let straight = crate::project::TurnedBox { angle: 0.0, lo, hi };
         let own = matches!(&self.drawing.left, LeftForm::Xform(f) if f.own_box) && kind == EnvelopeKind::BoundingBox && component.is_none();
         let round = box_turned(&self.work).filter(|_| own).unwrap_or(straight);
         let (lo, hi, corners) = (round.lo, round.hi, round.corners());
-        let envelope = Envelope { orig, lo, hi, corners, curves: curve_routes, angle: round.angle, component };
+        let envelope = Envelope { orig, lo, hi, corners, curves, angle: round.angle, component };
         self.drawing.envelope = Some(envelope.clone());
         self.drawing.rules.keep(&mut self.work, |work| {
             work.checkpoint();
-            bend_shapes(work, &envelope);
+            envelope.bend(&mut work.doc.vectors);
         });
         self.bend_component(&envelope);
         self.work.selection.shapes = objects;
@@ -77,7 +68,7 @@ impl App {
         }
         let Some(env) = self.drawing.envelope.clone() else { return };
         self.bend_component(&env);
-        bend_shapes(&mut self.work, &env);
+        env.bend(&mut self.work.doc.vectors);
     }
 }
 
@@ -139,83 +130,4 @@ fn envelope_parts(work: &Work, kind: EnvelopeKind) -> Result<(Vec<u64>, Vec<u64>
 /// Says whether the selection suits the chosen envelope.
 pub(in crate::ui) fn envelope_check(work: &Work, kind: EnvelopeKind) -> Result<(), String> {
     envelope_parts(work, kind).map(|_| ())
-}
-
-/// The bottom and top lines of an envelope on curves: one curve chosen is the bottom, with the
-/// top as far above it as the box from `lo` to `hi` is tall; of two, the lower is the bottom.
-fn envelope_curves(work: &Work, curves: &[u64], lo: P, hi: P) -> Option<(Vec<P>, Vec<P>)> {
-    // Both curves were checked to be one open line each when the selection was sorted out.
-    let route = |id: u64| work.doc.vectors.iter().find(|v| v.id == id).and_then(|v| v.paths.first()).map_or_else(Vec::new, route_of);
-    match curves {
-        [c] => {
-            let bottom = route(*c);
-            let up = hi[1] - lo[1];
-            let top: Vec<P> = bottom.iter().map(|p| [p[0], p[1] + up]).collect();
-            Some((bottom, top))
-        }
-        [a, b] => {
-            let (mut first, mut second) = (route(*a), route(*b));
-            let mean = |r: &[P]| r.iter().map(|p| p[1]).sum::<f64>() / r.len() as f64;
-            if mean(&first) > mean(&second) {
-                std::mem::swap(&mut first, &mut second);
-            }
-            // Both run the same way, left to right, whichever way they were drawn.
-            for r in [&mut first, &mut second] {
-                if r[0][0] > r[r.len() - 1][0] {
-                    r.reverse();
-                }
-            }
-            Some((first, second))
-        }
-        _ => None,
-    }
-}
-
-/// Reshapes the shapes from their originals and the envelope as it is now.
-fn bend_shapes(work: &mut Work, env: &Envelope) {
-    for (id, paths) in &env.orig {
-        if let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id == *id) {
-            v.paths = paths.iter().map(|p| Path { pts: p.pts.iter().map(|q| env.map(*q)).collect(), closed: p.closed }).collect();
-            v.prim = Prim::Free;
-        }
-    }
-}
-
-/// The box around the raised cells of a component's heights.
-fn raised_bounds(g: &crate::model3d::relief::Grid) -> Option<(P, P)> {
-    let mut b: Option<(P, P)> = None;
-    for iy in 0..g.ny {
-        for ix in 0..g.nx {
-            if g.data[iy * g.nx + ix] > 0.0 {
-                let p = [ix as f64 * g.cell, iy as f64 * g.cell];
-                b = Some(b.map_or((p, p), |(l, h)| ([l[0].min(p[0]), l[1].min(p[1])], [h[0].max(p[0]), h[1].max(p[1])])));
-            }
-        }
-    }
-    b
-}
-
-fn route_of(path: &Path) -> Vec<P> {
-    let mut r = path.pts.clone();
-    if path.closed {
-        r.push(r[0]);
-    }
-    r
-}
-
-/// Adds points along long straight stretches, so they can bend.
-fn densify(path: &Path, step: f64) -> Path {
-    let mut pts = Vec::with_capacity(path.pts.len());
-    for (a, b) in path.segments() {
-        pts.push(a);
-        let n = ((a[0] - b[0]).hypot(a[1] - b[1]) / step).ceil() as usize;
-        for i in 1..n {
-            let t = i as f64 / n as f64;
-            pts.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
-        }
-    }
-    if !path.closed {
-        pts.extend(path.pts.last());
-    }
-    Path { pts, closed: path.closed }
 }

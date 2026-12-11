@@ -1,7 +1,7 @@
 //! The layers tab: the list of layers, drawn in order, and what can be done with one or several.
 
 use crate::i18n::tr;
-use crate::project::{Layer, Vector};
+use crate::project::Layer;
 use crate::ui::app::{App, Work};
 use crate::ui::icons::Icon;
 use crate::ui::menus::pictured_row;
@@ -30,7 +30,7 @@ impl App {
         let count = self.work.doc.layers.len();
         layers_head(&mut self.work, ui, active, count);
         ui.separator();
-        let holds = shapes_per_layer(&self.work);
+        let holds = self.work.doc.shapes_per_layer();
         let mut wanted = None;
         for (i, shapes) in holds.iter().copied().enumerate() {
             if self.layout.shown.full_layers_only && shapes == 0 && i != self.work.doc.active_layer {
@@ -172,87 +172,35 @@ fn layer_lock_button(work: &mut Work, ui: &mut Ui, i: usize) -> egui::Response {
     lock
 }
 
-/// How many shapes each layer holds, those in groups too.
-fn shapes_per_layer(work: &Work) -> Vec<usize> {
-    fn add(v: &Vector, holds: &mut [usize]) {
-        if let Some(n) = holds.get_mut(v.layer) {
-            *n += 1;
-        }
-        v.members.iter().for_each(|m| add(m, holds));
-    }
-    let mut holds = vec![0; work.doc.layers.len()];
-    work.doc.vectors.iter().for_each(|v| add(v, &mut holds));
-    holds
-}
-
-/// Follows the layers to their new places everywhere they're spoken of. `to[i]` is where layer
-/// `i` went; None once it's gone, and what still speaks of it then goes by `instead`.
-fn relabel_layers(work: &mut Work, to: &[Option<usize>], instead: usize) {
-    let at = |l: usize| to.get(l).copied().flatten().unwrap_or(instead);
-    for v in &mut work.doc.vectors {
-        v.each_mut(&mut |v| v.layer = at(v.layer));
-    }
-    for f in work.doc.toolpaths.iter_mut().filter_map(|t| t.op.selector.as_mut()) {
-        f.layers = f.layers.iter().filter_map(|l| to.get(*l).copied().flatten()).collect();
-    }
-    work.doc.active_layer = at(work.doc.active_layer).min(work.doc.layers.len().saturating_sub(1));
-    work.dirty = true;
-}
-
 /// Moves layer `from` to place `to` in the list.
-pub(in crate::ui) fn move_layer(work: &mut Work, from: usize, to: usize) {
+fn move_layer(work: &mut Work, from: usize, to: usize) {
     let count = work.doc.layers.len();
     if from >= count || to >= count || from == to {
         return;
     }
     work.checkpoint();
-    let mut order: Vec<usize> = (0..count).collect();
-    let moved = order.remove(from);
-    order.insert(to, moved);
-    let layer = work.doc.layers.remove(from);
-    work.doc.layers.insert(to, layer);
-    let places: Vec<Option<usize>> = (0..count).map(|i| order.iter().position(|o| *o == i)).collect();
-    relabel_layers(work, &places, 0);
+    work.doc.move_layer(from, to);
+    work.dirty = true;
 }
 
 /// Takes layer `gone` out of the list; its shapes go to the first one left.
-pub(in crate::ui) fn remove_layer(work: &mut Work, gone: usize) {
+fn remove_layer(work: &mut Work, gone: usize) {
     let count = work.doc.layers.len();
     if count < 2 || gone >= count {
         return;
     }
     work.checkpoint();
-    work.doc.layers.remove(gone);
-    let places: Vec<Option<usize>> = (0..count).map(|i| (i != gone).then_some(i - usize::from(i > gone))).collect();
-    relabel_layers(work, &places, 0);
+    work.doc.remove_layer(gone);
+    work.dirty = true;
 }
 
 /// Deletes the layers of `which` and the shapes on them. One layer is always left, empty.
-pub(in crate::ui) fn delete_layers(work: &mut Work, which: &[usize]) {
-    let count = work.doc.layers.len();
+fn delete_layers(work: &mut Work, which: &[usize]) {
     work.checkpoint();
-    let before = work.doc.vectors.len();
-    work.doc.vectors.retain(|v| !which.contains(&v.layer));
+    let (layers, shapes) = work.doc.delete_layers(which);
+    work.dirty = true;
     let left: std::collections::HashSet<u64> = work.doc.vectors.iter().map(|v| v.id).collect();
     work.selection.shapes.retain(|id| left.contains(id));
-    let mut kept: Vec<usize> = (0..count).filter(|i| !which.contains(i)).collect();
-    if kept.is_empty() {
-        kept.push(work.doc.active_layer.min(count.saturating_sub(1)));
-    }
-    // What a group holds stays with it, on the group's own layer.
-    for v in &mut work.doc.vectors {
-        let layer = v.layer;
-        v.each_mut(&mut |m| {
-            if !kept.contains(&m.layer) {
-                m.layer = layer;
-            }
-        });
-    }
-    let places: Vec<Option<usize>> = (0..count).map(|i| kept.iter().position(|k| *k == i)).collect();
-    let layers = std::mem::take(&mut work.doc.layers);
-    work.doc.layers = layers.into_iter().enumerate().filter(|(i, _)| kept.contains(i)).map(|(_, l)| l).collect();
-    relabel_layers(work, &places, 0);
-    let (layers, shapes) = (count - kept.len(), before - work.doc.vectors.len());
     let layers = tn!(layers, "{layers} layer", "{layers} layers");
     let shapes = tn!(shapes, "{shapes} shape", "{shapes} shapes");
     work.notices.status = tf!("Deleted: {layers}, {shapes}");
@@ -260,38 +208,14 @@ pub(in crate::ui) fn delete_layers(work: &mut Work, which: &[usize]) {
 
 /// Copies a layer with all its shapes just below it in the list; the copies are selected and the
 /// copy is the layer drawn on.
-pub(in crate::ui) fn duplicate_layer(work: &mut Work, i: usize) {
-    let Some(mut layer) = work.doc.layers.get(i).cloned() else { return };
+fn duplicate_layer(work: &mut Work, i: usize) {
+    let Some(name) = work.doc.layers.get(i).map(|l| tf!("{} copy", l.name)) else { return };
     work.checkpoint();
-    layer.name = tf!("{} copy", layer.name);
-    layer.visible = true;
-    let new = i + 1;
-    work.doc.layers.insert(new, layer);
-    let count = work.doc.layers.len() - 1;
-    let places: Vec<Option<usize>> = (0..count).map(|k| Some(k + usize::from(k > i))).collect();
-    relabel_layers(work, &places, 0);
-    let mut pieces: std::collections::HashMap<u64, u64> = std::collections::HashMap::new();
-    let mut copies: Vec<Vector> = work.doc.vectors.iter().filter(|v| v.layer == i).cloned().collect();
-    for c in &mut copies {
-        c.each_mut(&mut |m| {
-            m.id = work.doc.new_id();
-            if m.layer == i {
-                m.layer = new;
-            }
-            if let Some(p) = m.piece {
-                m.piece = Some(*pieces.entry(p).or_insert_with(|| work.doc.new_id()));
-            }
-        });
-    }
-    for (old, fresh) in &pieces {
-        if let Some(name) = work.doc.piece_names.get(old).cloned() {
-            work.doc.piece_names.insert(*fresh, name);
-        }
-    }
-    work.doc.active_layer = new;
-    work.selection.shapes = copies.iter().filter(|v| work.doc.sight().can_pick(v)).map(|v| v.id).collect();
+    let copies = work.doc.duplicate_layer(i, name);
+    work.dirty = true;
+    let sight = work.doc.sight();
+    work.selection.shapes = work.doc.vectors.iter().filter(|v| copies.contains(&v.id) && sight.can_pick(v)).map(|v| v.id).collect();
     work.selection.handles_on = None;
-    work.doc.vectors.extend(copies);
 }
 
 /// What a right click on a layer offers: duplicate it, select its shapes, delete it with or without them.
@@ -323,94 +247,5 @@ fn layer_drop(ui: &Ui, row: &egui::Response, i: usize, wanted: &mut Option<Wante
         // Taken out of the list first, what's after it moves up by one.
         let to = i + usize::from(below);
         *wanted = Some(Wanted::Move(d.0, if d.0 < to { to - 1 } else { to }));
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::geom::{rect, Path};
-    use crate::project::Prim;
-
-    /// Three layers, "Layer 1", "B" and "C", with a square on each of the first two.
-    fn layered() -> App {
-        let mut a = crate::ui::ui_tests::new_job();
-        for name in ["B", "C"] {
-            a.work.doc.layers.push(Layer::named(name));
-        }
-        for layer in 0..2 {
-            a.work.doc.active_layer = layer;
-            a.work.doc.add_vector(vec![Path::closed(rect([2.0, 2.0], 1.0, 1.0, 0.0))], Prim::Free);
-        }
-        a.work.doc.active_layer = 0;
-        a
-    }
-
-    fn names(a: &App) -> Vec<&str> {
-        a.work.doc.layers.iter().map(|l| l.name.as_str()).collect()
-    }
-
-    fn on(a: &App) -> Vec<&str> {
-        a.work.doc.vectors.iter().map(|v| a.work.doc.layers[v.layer].name.as_str()).collect()
-    }
-
-    #[test]
-    fn shapes_and_toolpath_filters_follow_a_layer_moved_in_the_list() {
-        let mut a = layered();
-        let tool = crate::cam::toolpath::default_tools().remove(0);
-        let mut op = crate::cam::toolpath::blank_op(crate::cam::toolpath::OpKind::Pocket, "Pocket".into(), tool, 1.0, Vec::new());
-        op.selector = Some(crate::cam::toolpath::VectorFilter { layers: vec![1], ..Default::default() });
-        a.work.doc.toolpaths.push(crate::project::Toolpath {
-            group: None,
-            op,
-            visible: true,
-            color: [0; 3],
-            moves: Default::default(),
-            kept_moves: None,
-            kept_steps: None,
-            face: 0,
-            sheet: 0,
-        });
-        let (first, shapes) = (a.work.doc.layers[0].name.clone(), on(&a).len());
-        a.move_layer(1, 0);
-        assert_eq!(names(&a), ["B", first.as_str(), "C"]);
-        assert_eq!((on(&a), shapes), (vec![first.as_str(), "B"], 2));
-        assert_eq!(a.work.doc.toolpaths[0].op.selector.as_ref().unwrap().layers, [0]);
-        assert_eq!(a.work.doc.active_layer, 1, "still drawing on the first");
-        a.move_layer(0, 2);
-        assert_eq!(names(&a), [first.as_str(), "C", "B"]);
-        assert_eq!(on(&a), [first.as_str(), "B"]);
-    }
-
-    #[test]
-    fn a_duplicated_layer_brings_its_shapes() {
-        let mut a = layered();
-        a.duplicate_layer(1);
-        assert_eq!(names(&a)[1..], ["B", "B copy", "C"]);
-        assert_eq!(on(&a)[1..], ["B", "B copy"]);
-        assert_eq!(a.work.selection.shapes, [a.work.doc.vectors[2].id]);
-        assert_ne!(a.work.doc.vectors[1].id, a.work.doc.vectors[2].id);
-        assert_eq!(a.work.doc.active_layer, 2);
-    }
-
-    #[test]
-    fn deleting_layers_takes_their_shapes_and_leaves_at_least_one_layer() {
-        let mut a = layered();
-        let first = a.work.doc.layers[0].name.clone();
-        a.delete_layers(&[2]);
-        assert_eq!((names(&a), a.work.doc.vectors.len()), (vec![first.as_str(), "B"], 2), "an empty one");
-        a.work.doc.layers[0].visible = false;
-        a.delete_layers(&[0]);
-        assert_eq!((names(&a), on(&a)), (vec!["B"], vec!["B"]));
-        a.delete_layers(&[0]);
-        assert_eq!((names(&a), a.work.doc.vectors.len()), (vec!["B"], 0));
-    }
-
-    #[test]
-    fn a_removed_layers_shapes_stay_in_the_drawing() {
-        let mut a = layered();
-        let first = a.work.doc.layers[0].name.clone();
-        a.remove_layer(1);
-        assert_eq!((names(&a), on(&a)), (vec![first.as_str(), "C"], vec![first.as_str(), first.as_str()]));
     }
 }

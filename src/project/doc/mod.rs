@@ -16,6 +16,7 @@ mod convert;
 mod cuts;
 mod faces;
 mod file;
+mod layers;
 mod levels;
 #[cfg(test)]
 mod saved_tests;

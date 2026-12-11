@@ -378,26 +378,6 @@ impl App {
         self.shape_forms.inspector(&mut self.work, &self.layout, ctx)
     }
 
-    #[cfg(test)]
-    pub(in crate::ui) fn move_layer(&mut self, from: usize, to: usize) {
-        crate::ui::drawing::layerlist::move_layer(&mut self.work, from, to)
-    }
-
-    #[cfg(test)]
-    pub(in crate::ui) fn remove_layer(&mut self, gone: usize) {
-        crate::ui::drawing::layerlist::remove_layer(&mut self.work, gone)
-    }
-
-    #[cfg(test)]
-    pub(in crate::ui) fn delete_layers(&mut self, which: &[usize]) {
-        crate::ui::drawing::layerlist::delete_layers(&mut self.work, which)
-    }
-
-    #[cfg(test)]
-    pub(in crate::ui) fn duplicate_layer(&mut self, i: usize) {
-        crate::ui::drawing::layerlist::duplicate_layer(&mut self.work, i)
-    }
-
     pub(in crate::ui) fn notice_missing_fonts(&mut self) {
         self.shape_windows.notice_missing_fonts(&self.work)
     }

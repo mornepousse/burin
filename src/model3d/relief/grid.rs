@@ -34,6 +34,20 @@ impl Grid {
         a * (1.0 - ty) + b * ty
     }
 
+    /// The box around the cells raised above the sheet.
+    pub fn raised_box(&self) -> Option<([f64; 2], [f64; 2])> {
+        let mut b: Option<([f64; 2], [f64; 2])> = None;
+        for iy in 0..self.ny {
+            for ix in 0..self.nx {
+                if self.data[iy * self.nx + ix] > 0.0 {
+                    let p = [ix as f64 * self.cell, iy as f64 * self.cell];
+                    b = Some(b.map_or((p, p), |(l, h)| ([l[0].min(p[0]), l[1].min(p[1])], [h[0].max(p[0]), h[1].max(p[1])])));
+                }
+            }
+        }
+        b
+    }
+
     pub fn max(&self) -> f32 {
         self.data.iter().copied().fold(f32::MIN, f32::max)
     }

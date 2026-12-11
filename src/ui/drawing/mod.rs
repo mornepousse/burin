@@ -19,7 +19,7 @@ pub(super) mod fontfiles;
 pub(super) mod fontpick;
 mod guides;
 pub(super) mod inspector;
-pub(super) mod layerlist;
+mod layerlist;
 pub(super) mod linetool;
 pub(super) mod measure;
 pub(super) mod missingfonts;
