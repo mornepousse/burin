@@ -15,6 +15,7 @@ use crate::ui::drawing::pencil::PencilState;
 ///
 /// The shapes themselves are in the project (`Work`). A form that makes or changes shapes is opened
 /// by putting it in `in_hand`: there is one at a time.
+#[derive(Default)]
 pub(in crate::ui) struct DrawingBoard {
     /// The 2D view: where it looks, its grid, and what the pointer does and catches on.
     pub view2d: View2dState,
@@ -36,21 +37,4 @@ pub(in crate::ui) struct DrawingBoard {
     pub rules: RulesState,
     /// The pictures placed on the job: their pixels, and the one being traced.
     pub pictures: PicturesState,
-}
-
-impl Default for DrawingBoard {
-    fn default() -> Self {
-        DrawingBoard {
-            view2d: Default::default(),
-            in_hand: Default::default(),
-            pencil: Default::default(),
-            measure: Default::default(),
-            trim: Default::default(),
-            guides: Default::default(),
-            distort: Default::default(),
-            check: Default::default(),
-            rules: Default::default(),
-            pictures: Default::default(),
-        }
-    }
 }
