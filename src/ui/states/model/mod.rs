@@ -302,7 +302,7 @@ pub(super) fn wavetexture(app: &mut App) {
     app.work.doc.job.units = crate::project::Units::Mm;
     (app.work.doc.job.width, app.work.doc.job.height, app.work.doc.job.thickness) = (400.0, 300.0, 18.0);
     app.work.doc.add_vector(vec![geom::Path::closed(geom::rect([160.0, 160.0], 110.0, 90.0, 0.0))], crate::project::Prim::Free);
-    app.start_xform(app::Xform::WaveTexture);
+    app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::WaveTexture);
     app.work.selection.shapes.clear();
 }
 
@@ -379,7 +379,7 @@ pub(super) fn distortcomp(app: &mut App) {
     app.load_sample();
     app.work.selection.shapes.clear();
     app.work.selection.component = Some(1);
-    app.start_xform(app::Xform::Distort);
+    app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Distort);
     app.work.selection.component = Some(1);
     app.apply_envelope(drawing::types::EnvelopeKind::BoundingBox);
     if let Some(c) = app.drawing.envelope.as_ref().map(|e| e.corners[2]) {

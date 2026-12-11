@@ -107,7 +107,7 @@ impl App {
         let shape_form = matches!(&self.drawing.left, LeftForm::Draw(f) if !matches!(f.kind, DrawKind::Polyline | DrawKind::Curve));
         self.handle_pointer(ui, response, rect);
         if shape_form && response.secondary_clicked() {
-            self.close_left_form();
+            self.drawing.close_form();
             self.drawing.tool = Tool2::Select;
             self.work.notices.status = crate::i18n::tr("Form closed.").into();
         }

@@ -114,7 +114,7 @@ impl App {
                 f.points.clear();
             }
             self.drawing.rules.picks.clear();
-            self.close_left_form();
+            self.drawing.close_form();
             self.drawing.tool = Tool2::Select;
             self.work.selection.handles_on = None;
         }

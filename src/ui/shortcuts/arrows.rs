@@ -55,7 +55,7 @@ impl App {
             return;
         }
         // While a line is drawn the arrows are the line's.
-        if self.line_points().is_some_and(|p| !p.is_empty()) {
+        if self.drawing.line_points().is_some_and(|p| !p.is_empty()) {
             return;
         }
         let (dx, dy) = arrows_pressed(ctx);

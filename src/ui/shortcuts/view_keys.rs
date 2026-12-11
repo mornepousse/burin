@@ -69,7 +69,7 @@ impl App {
         if let Some(tab) = tab {
             self.layout.left_tab = tab;
             self.layout.left_open = true;
-            self.close_left_form();
+            self.drawing.close_form();
             if self.layout.persona == Persona::Machining {
                 self.set_persona(Persona::Design);
             }
@@ -120,7 +120,7 @@ impl App {
             (Action::AlignForm, Xform::Align),
         ] {
             if k.fired(action) {
-                self.start_xform(form);
+                self.drawing.start_xform(&self.work, &mut self.layout, form);
             }
         }
         if k.fired(Action::CentreOnMaterial) {

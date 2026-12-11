@@ -1,7 +1,8 @@
 //! `DrawingBoard`: the 2D view and what is done on it.
 
 use super::{LeftForm, Tool2};
-use crate::geom::Path;
+use crate::geom::{Path, P};
+use crate::project::DrawKind;
 
 /// The drawing: the 2D view, the tool in hand, the form open on its left, and what the view shows
 /// over the shapes (rules, dimensions, guides, pictures, what is about to be made).
@@ -69,6 +70,23 @@ impl Default for DrawingBoard {
             wave_preview: None,
             nudging: false,
             pictures: Default::default(),
+        }
+    }
+}
+
+impl DrawingBoard {
+    /// Closes the form on the left, unless it is the job's, which stays.
+    pub(in crate::ui) fn close_form(&mut self) {
+        if !matches!(self.left, LeftForm::Job { .. }) {
+            self.left = LeftForm::None;
+        }
+    }
+
+    /// The points of the line being drawn, when a line tool is in hand.
+    pub(in crate::ui) fn line_points(&self) -> Option<&Vec<P>> {
+        match &self.left {
+            LeftForm::Draw(f) if matches!(f.kind, DrawKind::Polyline | DrawKind::Curve) => Some(&f.points),
+            _ => None,
         }
     }
 }

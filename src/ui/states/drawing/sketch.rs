@@ -30,7 +30,7 @@ pub(in crate::ui::states) fn sketch(app: &mut App) {
     app.add_constraint(Kind::PointOnLine, vec![Elem::Centre { v: hole }, Elem::Seg { v: axis, path: 0, seg: 0 }]);
     app.drawing.dim.edit = None;
     app.work.selection.shapes.clear();
-    app.start_constraint_form();
+    app.drawing.start_constraint_form(&app.work, &mut app.layout);
     app.drawing.rules.open = std::env::var_os("BURIN_RULES").is_some();
     if app.drawing.rules.open {
         app.work.selection.shapes = vec![plate];

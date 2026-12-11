@@ -13,44 +13,36 @@ mod line_form;
 mod marks;
 mod placing;
 
-impl App {
-    pub(crate) fn start_xform(&mut self, kind: Xform) {
-        let mut form = XformForm::new(kind, &self.work.doc.job);
-        if let Some((lo, hi)) = self.work.selected_bbox() {
+impl DrawingBoard {
+    /// Opens the form of a transform, filled in to suit what is chosen.
+    pub(in crate::ui) fn start_xform(&mut self, work: &Work, layout: &mut WindowLayout, kind: Xform) {
+        let mut form = XformForm::new(kind, &work.doc.job);
+        if let Some((lo, hi)) = work.selected_bbox() {
             let middle = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
             match kind {
                 Xform::Move => (form.dx, form.dy) = (middle[0], middle[1]),
                 Xform::Rotate => {
-                    let (a, b) = self.work.moving_bbox().unwrap_or((lo, hi));
+                    let (a, b) = work.moving_bbox().unwrap_or((lo, hi));
                     form.pivot = [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
                 }
-                Xform::CircularCopy => (form.dx, form.dy) = (self.work.doc.job.width / 2.0, self.work.doc.job.height / 2.0),
+                Xform::CircularCopy => (form.dx, form.dy) = (work.doc.job.width / 2.0, work.doc.job.height / 2.0),
                 Xform::BlockCopy => {
                     form.dx = (hi[0] - lo[0]) * 0.25;
                     form.dy = (hi[1] - lo[1]) * 0.25;
                 }
-                Xform::Bulk => self.prefill_bulk(&mut form),
+                Xform::Bulk => prefill_bulk(work, &mut form),
                 _ => {}
             }
         } else if kind == Xform::CircularCopy {
-            (form.dx, form.dy) = (self.work.doc.job.width / 2.0, self.work.doc.job.height / 2.0);
+            (form.dx, form.dy) = (work.doc.job.width / 2.0, work.doc.job.height / 2.0);
         }
-        self.drawing.tool = Tool2::Select;
-        self.drawing.left = LeftForm::Xform(form);
-        self.layout.show_drawing();
+        self.tool = Tool2::Select;
+        self.left = LeftForm::Xform(form);
+        layout.show_drawing();
     }
+}
 
-    /// Fills the bulk form with the size of the first selected shape of each kind.
-    pub(super) fn prefill_bulk(&self, f: &mut XformForm) {
-        for v in self.work.chosen_vectors() {
-            match classify(v) {
-                Some(Class::Circle { d }) if f.bulk_d == 0.0 => f.bulk_d = d,
-                Some(Class::Rectangle { w, h } | Class::Other { w, h }) if f.bulk_w == 0.0 => (f.bulk_w, f.bulk_h) = (w, h),
-                _ => {}
-            }
-        }
-    }
-
+impl App {
     pub(super) fn xform_form(&mut self, ui: &mut Ui, mut f: XformForm) {
         let some = !self.work.selection.shapes.is_empty();
         let unit = self.work.doc.job.unit();
@@ -179,5 +171,16 @@ fn xform_title(kind: Xform) -> (Icon, &'static str) {
         Xform::Constraints => (Icon::Constraint, crate::i18n::tr("Dimensions and Rules")),
         Xform::Distort => (Icon::Distort, crate::i18n::tr("Distort Object")),
         Xform::WaveTexture => (Icon::TpTexture, crate::i18n::tr("Create Vector Texture")),
+    }
+}
+
+/// Fills the bulk form with the size of the first selected shape of each kind.
+pub(super) fn prefill_bulk(work: &Work, f: &mut XformForm) {
+    for v in work.chosen_vectors() {
+        match classify(v) {
+            Some(Class::Circle { d }) if f.bulk_d == 0.0 => f.bulk_d = d,
+            Some(Class::Rectangle { w, h } | Class::Other { w, h }) if f.bulk_w == 0.0 => (f.bulk_w, f.bulk_h) = (w, h),
+            _ => {}
+        }
     }
 }

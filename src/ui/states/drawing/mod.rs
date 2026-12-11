@@ -107,7 +107,7 @@ pub(super) fn turnedbox(app: &mut App) {
     app.work.selection.shapes = vec![id];
     app.turn_selected(25.0);
     app.work.selection.handles_on = Some(vec![id]);
-    app.start_xform(app::Xform::Scale);
+    app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Scale);
 }
 
 pub(super) fn gridspacing(app: &mut App) {
@@ -192,13 +192,13 @@ fn plate_and_line_to_trim(app: &mut App) {
     app.make_dimension(&[Elem::Seg { v: plate, path: 0, seg: 1 }], DimMode::Smart);
     app.drawing.dim.edit = None;
     app.work.selection.shapes.clear();
-    app.start_xform(app::Xform::Trim);
+    app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Trim);
 }
 
 pub(super) fn tee_before(app: &mut App) {
     joined_tee(app);
     app.work.selection.shapes.clear();
-    app.start_constraint_form();
+    app.drawing.start_constraint_form(&app.work, &mut app.layout);
 }
 
 pub(super) fn tee_after(app: &mut App) {
@@ -206,7 +206,7 @@ pub(super) fn tee_after(app: &mut App) {
     let i = app.work.doc.constraints.iter().position(|c| c.kind == Kind::Distance && c.items.iter().any(|e| e.vector() == post)).unwrap();
     app.set_dimension(i, 3.5);
     app.work.selection.shapes.clear();
-    app.start_constraint_form();
+    app.drawing.start_constraint_form(&app.work, &mut app.layout);
 }
 
 /// Two dimensioned rectangles trimmed and joined into a T. Returns the upright one's number.
@@ -239,7 +239,7 @@ pub(super) fn sweep(app: &mut App) {
     }
     app.work.doc.add_vector(vec![geom::Path::open(vec![[5.0, 1.0], [5.0, 9.0]])], Prim::Free);
     app.work.selection.shapes.clear();
-    app.start_xform(app::Xform::Trim);
+    app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Trim);
     for y in [3.0, 4.5, 6.0] {
         app.trim_at([7.0, y], 0.05, false);
     }
@@ -320,7 +320,7 @@ fn circle_on_grid(app: &mut App) {
 pub(super) fn similar(app: &mut App) {
     let plate = holed_plate(app);
     app.work.selection.shapes = vec![plate.holes[0]];
-    app.start_xform(app::Xform::Bulk);
+    app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Bulk);
     app.select_similar(0.01);
 }
 
@@ -332,7 +332,7 @@ pub(super) fn rules(app: &mut App) {
     app.add_constraint(Kind::Diameter, vec![round(big)]);
     app.add_constraint(Kind::Coincident, vec![Elem::Node { v: plate, path: 0, node: 0 }, Elem::Centre { v: holes[0] }]);
     app.work.selection.shapes.clear();
-    app.start_constraint_form();
+    app.drawing.start_constraint_form(&app.work, &mut app.layout);
 }
 
 pub(super) fn paths2d(app: &mut App) {
@@ -370,17 +370,17 @@ fn holed_plate(app: &mut App) -> HoledPlate {
 
 pub(super) fn move_screen(app: &mut App) {
     circle_and_list(app);
-    app.start_xform(app::Xform::Move);
+    app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Move);
 }
 
 pub(super) fn align(app: &mut App) {
     circle_and_list(app);
-    app.start_xform(app::Xform::Align);
+    app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Align);
 }
 
 pub(super) fn array(app: &mut App) {
     circle_and_list(app);
-    app.start_xform(app::Xform::BlockCopy);
+    app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::BlockCopy);
 }
 
 pub(super) fn lines(app: &mut App) {
@@ -390,13 +390,13 @@ pub(super) fn lines(app: &mut App) {
 
 pub(super) fn validate(app: &mut App) {
     circle_and_list(app);
-    app.start_xform(app::Xform::Validate);
+    app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Validate);
     app.validate();
 }
 
 pub(super) fn dimension(app: &mut App) {
     circle_and_list(app);
-    app.start_xform(app::Xform::Dimension);
+    app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Dimension);
 }
 
 /// A selected circle on a new job, the right panel open, no form on the left.

@@ -100,7 +100,7 @@ impl App {
         if self.ask_for_its_font(id) {
             return;
         }
-        self.start_xform(Xform::TextOnCurve);
+        self.drawing.start_xform(&self.work, &mut self.layout, Xform::TextOnCurve);
     }
 
     /// The form shows the settings of the text on a curve that's chosen.

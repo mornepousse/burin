@@ -136,7 +136,7 @@ impl App {
                     } else {
                         self.layout.left_open = true;
                         self.layout.left_tab = tab;
-                        self.close_left_form();
+                        self.drawing.close_form();
                     }
                 }
                 y += RAIL_W - 4.0;

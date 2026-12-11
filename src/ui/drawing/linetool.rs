@@ -54,17 +54,9 @@ pub(crate) struct LineTool {
 }
 
 impl App {
-    /// The points of the line being drawn, when a line tool is in hand.
-    pub(crate) fn line_points(&self) -> Option<&Vec<P>> {
-        match &self.drawing.left {
-            LeftForm::Draw(f) if matches!(f.kind, DrawKind::Polyline | DrawKind::Curve) => Some(&f.points),
-            _ => None,
-        }
-    }
-
     /// Where the numbers typed put the next point; none when they don't say.
     fn typed_line_point(&self, values: &[f64]) -> Option<P> {
-        let last = self.line_points()?.last().copied();
+        let last = self.drawing.line_points()?.last().copied();
         let Some(last) = last else {
             // The first point: only a place says where.
             let zero = self.work.doc.job.origin();
@@ -96,7 +88,7 @@ impl App {
     /// Down change what they say, Backspace takes back a digit, then the last point. True when
     /// the keys pressed were for it.
     pub(crate) fn line_tool_keys(&mut self, ctx: &egui::Context) -> bool {
-        let Some(count) = self.line_points().map(Vec::len) else { return false };
+        let Some(count) = self.drawing.line_points().map(Vec::len) else { return false };
         let (text, pressed) = ctx.input(|i| {
             let text: String = i.events.iter().filter_map(|e| if let egui::Event::Text(t) = e { Some(t.as_str()) } else { None }).collect();
             (text, [Key::Enter, Key::Escape, Key::Backspace, Key::ArrowUp, Key::ArrowDown].map(|k| i.key_pressed(k)))
@@ -164,13 +156,13 @@ impl App {
     /// True while pulling.
     pub(super) fn pull_line_point(&mut self, press: Option<egui::Pos2>, pointer: Option<egui::Pos2>, let_go: bool) -> bool {
         let lines = matches!(&self.drawing.left, LeftForm::Draw(f) if f.kind == DrawKind::Polyline);
-        let count = self.line_points().map_or(0, Vec::len);
+        let count = self.drawing.line_points().map_or(0, Vec::len);
         if count == 0 {
             self.drawing.line_tool.bends.clear();
             self.drawing.line_tool.pulling = false;
         }
         if let Some(p) = press.filter(|_| lines) {
-            let last = self.line_points().and_then(|q| q.last().copied());
+            let last = self.drawing.line_points().and_then(|q| q.last().copied());
             let at = self.line_point(self.drawing.view2d.to_world(p), last).0;
             self.add_line_point(at);
             self.drawing.line_tool.pulling = true;
@@ -178,8 +170,8 @@ impl App {
         if !self.drawing.line_tool.pulling {
             return false;
         }
-        let Some(k) = self.line_points().map_or(0, Vec::len).checked_sub(1) else { return false };
-        let at = self.line_points().map_or([0.0, 0.0], |q| q[k]);
+        let Some(k) = self.drawing.line_points().map_or(0, Vec::len).checked_sub(1) else { return false };
+        let at = self.drawing.line_points().map_or([0.0, 0.0], |q| q[k]);
         if let Some(p) = pointer {
             let to = self.drawing.view2d.to_world(p);
             self.drawing.line_tool.bends.insert(k, [to[0] - at[0], to[1] - at[1]]);
@@ -209,7 +201,7 @@ impl App {
 
     /// Beside the pointer: what the numbers say, and those typed, or what they'd be as it is.
     pub(super) fn paint_line_tool(&self, painter: &Painter) {
-        let Some(points) = self.line_points() else { return };
+        let Some(points) = self.drawing.line_points() else { return };
         let Some(c) = self.drawing.view2d.cursor else { return };
         let blue = Color32::from_rgb(0, 110, 230);
         for (k, h) in &self.drawing.line_tool.bends {

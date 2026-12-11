@@ -66,7 +66,7 @@ fn the_move_form_moves_the_zero_and_the_gcode_counts_from_it() {
     h.state_mut().work.doc.job.set_origin([2.0, 1.0]);
     h.state_mut().machining.right = RightMode::List;
     h.state_mut().machining.right_open = true;
-    h.state_mut().close_left_form();
+    h.state_mut().drawing.close_form();
     h.run();
     // Seen in the toolpath panel, and one click from the settings.
     h.get_by_label_contains("X0 Y0: 2.0, 1.0");

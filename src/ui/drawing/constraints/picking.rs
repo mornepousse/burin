@@ -4,15 +4,18 @@ use crate::geom::P;
 use crate::project::constraints::{element_at, Kind, Want};
 use crate::ui::app::*;
 
-impl App {
-    pub(crate) fn start_constraint_form(&mut self) {
-        self.drawing.rules.picks.clear();
-        self.start_xform(Xform::Constraints);
+impl DrawingBoard {
+    /// Opens the form of the rules, with nothing picked yet.
+    pub(in crate::ui) fn start_constraint_form(&mut self, work: &Work, layout: &mut WindowLayout) {
+        self.rules.picks.clear();
+        self.start_xform(work, layout, Xform::Constraints);
     }
+}
 
+impl App {
     /// Opens the sketch form with one tool ready.
     pub(in crate::ui::drawing) fn start_sketch_tool(&mut self, kind: Option<Kind>, smart: bool) {
-        self.start_constraint_form();
+        self.drawing.start_constraint_form(&self.work, &mut self.layout);
         if let LeftForm::Xform(f) = &mut self.drawing.left {
             f.constraint = kind;
             f.smart = smart;

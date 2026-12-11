@@ -169,7 +169,7 @@ impl App {
             .push_id(crate::ui::drawing::distort::DISTORT_COMPONENT_COMMAND, |ui| entry(ui, "Distort Selected Component", comp, None))
             .inner
         {
-            self.start_xform(crate::ui::app::Xform::Distort);
+            self.drawing.start_xform(&self.work, &mut self.layout, crate::ui::app::Xform::Distort);
         }
     }
 

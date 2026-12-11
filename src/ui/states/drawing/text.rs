@@ -160,7 +160,7 @@ fn word_to_distort(app: &mut App) -> u64 {
     let text = Prim::Text { at: [2.2, 4.0], height: 1.6, text: "Burin".into(), style: Default::default() };
     let word = app.work.doc.add_vector(text.paths(), text);
     app.work.selection.shapes = vec![word];
-    app.start_xform(app::Xform::Distort);
+    app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Distort);
     word
 }
 
@@ -174,7 +174,7 @@ pub(in crate::ui::states) fn text_on_curve(app: &mut App) {
     let prim = Prim::Text { at: [1.0, 1.0], height: 1.0, text: "Burin".into(), style: Default::default() };
     let text = app.work.doc.add_vector(prim.paths(), prim);
     app.work.selection.shapes = vec![text, curve];
-    app.start_xform(app::Xform::TextOnCurve);
+    app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::TextOnCurve);
     if let LeftForm::Xform(f) = &mut app.drawing.left {
         f.curve_share = Some(0.4);
     }

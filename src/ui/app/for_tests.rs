@@ -16,4 +16,12 @@ impl App {
     pub(in crate::ui) fn model_top(&mut self) -> Option<f64> {
         self.model3d.top(&mut self.work)
     }
+
+    pub(in crate::ui) fn start_xform(&mut self, kind: Xform) {
+        self.drawing.start_xform(&self.work, &mut self.layout, kind);
+    }
+
+    pub(in crate::ui) fn start_constraint_form(&mut self) {
+        self.drawing.start_constraint_form(&self.work, &mut self.layout);
+    }
 }

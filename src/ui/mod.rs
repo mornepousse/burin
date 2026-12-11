@@ -292,12 +292,6 @@ impl App {
             self.drawing.view2d.rect = Rect::NOTHING;
         }
     }
-
-    fn close_left_form(&mut self) {
-        if !matches!(self.drawing.left, LeftForm::Job { .. }) {
-            self.drawing.left = LeftForm::None;
-        }
-    }
 }
 
 fn duration(seconds: f64) -> String {

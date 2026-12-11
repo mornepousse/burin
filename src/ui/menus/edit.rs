@@ -117,7 +117,7 @@ impl App {
         }
         ui.separator();
         if entry(ui, "Alignment Tools", true, Some(keys.text(Action::AlignForm))) {
-            self.start_xform(Xform::Align);
+            self.drawing.start_xform(&self.work, &mut self.layout, Xform::Align);
         }
     }
 
@@ -167,7 +167,7 @@ impl App {
     fn edit_tool_items(&mut self, ui: &mut Ui) {
         let keys = self.help.keys;
         if entry(ui, "Join Vectors", true, Some(keys.text(Action::JoinForm))) {
-            self.start_xform(Xform::Join);
+            self.drawing.start_xform(&self.work, &mut self.layout, Xform::Join);
         }
         if entry(ui, "Plates from Data...", !self.work.selection.shapes.is_empty(), None) {
             self.open_plates();
@@ -176,14 +176,14 @@ impl App {
             self.open_curve_fit();
         }
         if entry(ui, "Nest Selected Objects", true, None) {
-            self.start_xform(Xform::Nest);
+            self.drawing.start_xform(&self.work, &mut self.layout, Xform::Nest);
         }
         if entry(ui, "Modify Several Shapes...", true, None) {
-            self.start_xform(Xform::Bulk);
+            self.drawing.start_xform(&self.work, &mut self.layout, Xform::Bulk);
         }
         if entry(ui, "Drawing Constraints...", true, None) {
             self.layout.left_tab = LeftTab::Drawing;
-            self.start_constraint_form();
+            self.drawing.start_constraint_form(&self.work, &mut self.layout);
         }
     }
 
@@ -204,7 +204,7 @@ impl App {
             self.copy_to_other_face();
         }
         if entry(ui, "Move X/Y Zero...", true, None) {
-            self.start_xform(Xform::Move);
+            self.drawing.start_xform(&self.work, &mut self.layout, Xform::Move);
             if let LeftForm::Xform(f) = &mut self.drawing.left {
                 f.zero_only = true;
             }

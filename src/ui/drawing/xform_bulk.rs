@@ -3,6 +3,7 @@
 use crate::project::shapes::{classify, Class};
 use crate::ui::app::*;
 use crate::ui::drawing::types::EnvelopeKind;
+use crate::ui::drawing::xform_forms::prefill_bulk;
 use crate::ui::icons::Icon;
 use crate::ui::panels::{anchor_grid, note};
 use crate::ui::theme;
@@ -131,7 +132,7 @@ impl App {
                         f.bulk_d = 0.0;
                         f.bulk_w = 0.0;
                         f.bulk_h = 0.0;
-                        self.prefill_bulk(f);
+                        prefill_bulk(&self.work, f);
                         self.drawing.tool = Tool2::Select;
                     }
                 }

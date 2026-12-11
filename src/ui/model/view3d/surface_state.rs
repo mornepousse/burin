@@ -57,6 +57,14 @@ impl Default for SurfaceState {
     }
 }
 
+impl SurfaceState {
+    /// Whether the picture on the screen is the sharp one.
+    #[cfg(test)]
+    pub(crate) fn is_sharp(&self) -> bool {
+        self.mesh.as_ref().is_some_and(|m| m.key.fine)
+    }
+}
+
 /// A picture being made away from the window, which keeps showing the last one until it is ready.
 pub(crate) struct SurfaceJob {
     pub(super) started: crate::platform::Instant,
@@ -70,13 +78,5 @@ pub(crate) struct SurfaceJob {
 impl Drop for SurfaceJob {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::Relaxed);
-    }
-}
-
-impl SurfaceState {
-    /// Whether the picture on the screen is the sharp one.
-    #[cfg(test)]
-    pub(crate) fn is_sharp(&self) -> bool {
-        self.mesh.as_ref().is_some_and(|m| m.key.fine)
     }
 }

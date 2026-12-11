@@ -37,7 +37,7 @@ pub(super) fn millimetres(app: &mut App) {
     app.start_op(cam::toolpath::OpKind::Pocket);
     app.calculate_op();
     app.layout.view3d = false;
-    app.start_xform(app::Xform::Move);
+    app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Move);
     app.machining.right = RightMode::List;
 }
 
@@ -86,7 +86,7 @@ pub(super) fn zero(app: &mut App) {
     app.work.selection.shapes = vec![id];
     app.work.doc.job.set_origin([317.0, 228.0]);
     app.drawing.view2d.grid = true;
-    app.start_xform(app::Xform::Move);
+    app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Move);
 }
 
 pub(super) fn material_changed(app: &mut App) {
