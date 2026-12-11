@@ -3,8 +3,10 @@
 use crate::i18n::tr;
 use crate::model3d::gridtools::{outline_of, surface_from, turned_grid};
 use crate::model3d::relief::{Combine, Component, Profile};
-use crate::ui::app::App;
+use crate::project::Job;
+use crate::ui::app::Work;
 use crate::ui::dialog;
+use crate::ui::model::modeltools::ModelToolsState;
 
 /// The Turn and Spin window's choices.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -14,27 +16,26 @@ pub(crate) struct TurnForm {
     pub height: f64,
 }
 
-impl App {
+impl ModelToolsState {
     /// Opens the Turn and Spin form.
-    pub(crate) fn open_turn_spin(&mut self) {
-        let height = self.model3d.model_tools.turn_height.unwrap_or(self.work.doc.job.thickness / 2.0);
-        self.model3d.model_tools.turn =
-            Some(TurnForm { turn: self.model3d.model_tools.turn_mode.unwrap_or(true), scale_to_height: false, height });
+    pub(crate) fn open_turn_spin(&mut self, job: &Job) {
+        let height = self.turn_height.unwrap_or(job.thickness / 2.0);
+        self.turn = Some(TurnForm { turn: self.turn_mode.unwrap_or(true), scale_to_height: false, height });
     }
 
     /// Makes a component by turning or spinning the first selected vector.
-    pub(crate) fn turn_spin(&mut self, form: TurnForm) -> bool {
+    pub(crate) fn turn_spin(&mut self, work: &mut Work, form: TurnForm) -> bool {
         let vectors: Vec<&crate::project::Vector> =
-            self.work.selection.shapes.iter().filter_map(|id| self.work.doc.vectors.iter().find(|v| v.id == *id)).collect();
+            work.selection.shapes.iter().filter_map(|id| work.doc.vectors.iter().find(|v| v.id == *id)).collect();
         let Some(path) = vectors.first().and_then(|v| v.paths.first()).cloned() else {
-            self.work.notices.message = Some(tr("Select a vector to turn or spin.").into());
+            work.notices.message = Some(tr("Select a vector to turn or spin.").into());
             return false;
         };
-        let j = &self.work.doc.job;
+        let j = &work.doc.job;
         let mut grid = match turned_grid(&path, form.turn, j.width, j.height, j.points()) {
             Ok(g) => g,
             Err(why) => {
-                self.work.notices.message = Some(why);
+                work.notices.message = Some(why);
                 return false;
             }
         };
@@ -44,11 +45,11 @@ impl App {
             grid.data.iter_mut().for_each(|h| *h *= k);
         }
         let Some((surface, height)) = surface_from(&grid) else {
-            self.work.notices.message = Some(tr("The vector makes no shape: draw it on the side above the line between its ends.").into());
+            work.notices.message = Some(tr("The vector makes no shape: draw it on the side above the line between its ends.").into());
             return false;
         };
-        self.work.checkpoint();
-        self.work.doc.components.push(Component {
+        work.checkpoint();
+        work.doc.components.push(Component {
             name: tr("Turned Component").into(),
             paths: outline_of(&grid),
             profile: Profile::Flat,
@@ -60,19 +61,19 @@ impl App {
             whole: false,
             ..Default::default()
         });
-        self.work.selection.component = Some(self.work.doc.components.len() - 1);
-        self.model3d.model_tools.turn_mode = Some(form.turn);
-        self.model3d.model_tools.turn_height = Some(form.height);
-        self.work.model_dirty = true;
-        self.work.dirty = true;
+        work.selection.component = Some(work.doc.components.len() - 1);
+        self.turn_mode = Some(form.turn);
+        self.turn_height = Some(form.height);
+        work.model_dirty = true;
+        work.dirty = true;
         true
     }
 
-    pub(crate) fn turn_spin_window(&mut self, ctx: &egui::Context) {
-        let Some(mut form) = self.model3d.model_tools.turn else { return };
+    pub(crate) fn turn_spin_window(&mut self, work: &mut Work, ctx: &egui::Context) {
+        let Some(mut form) = self.turn else { return };
         let mut open = true;
         let (mut apply, mut close) = (false, false);
-        let unit = self.work.doc.job.unit();
+        let unit = work.doc.job.unit();
         dialog::tool_window(ctx, tr("Turn and Spin"), "turn-spin", &mut open).show(ctx, |ui| {
             ui.radio_value(&mut form.turn, true, tr("Turn (rotate) around line from start point to end point"));
             ui.radio_value(&mut form.turn, false, tr("Spin around left end point"));
@@ -90,8 +91,8 @@ impl App {
             });
         });
         if apply {
-            self.turn_spin(form);
+            self.turn_spin(work, form);
         }
-        self.model3d.model_tools.turn = if close || !open { None } else { Some(form) };
+        self.turn = if close || !open { None } else { Some(form) };
     }
 }

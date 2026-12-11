@@ -1,9 +1,11 @@
 //! Smoothing a component: the window's choices and what it does.
 
+use super::replace_heights;
 use crate::i18n::tr;
 use crate::model3d::gridtools::smoothed;
-use crate::ui::app::App;
+use crate::ui::app::Work;
 use crate::ui::dialog;
+use crate::ui::model::modeltools::ModelToolsState;
 
 /// How much a smoothed component takes from its softened self, at first: it
 /// starts at 0.5 and shows as a percentage.
@@ -23,26 +25,9 @@ impl Default for SmoothForm {
     }
 }
 
-impl App {
-    /// Smooths the selected component (refused with no component visible
-    /// or none selected).
-    pub(crate) fn smooth_component(&mut self, form: SmoothForm) -> bool {
-        if !self.work.doc.components.iter().any(|c| self.work.doc.model().has(c)) {
-            self.work.notices.message = Some(tr("There must be one or more components visible to be able to smooth them.").into());
-            return false;
-        }
-        let Some(i) = self.work.selection.component.filter(|i| *i < self.work.doc.components.len()) else {
-            self.work.notices.message = Some(tr("To smooth a component, select it first.").into());
-            return false;
-        };
-        let grid = smoothed(&self.component_grid(i), form.blend, form.keep_empty);
-        self.work.checkpoint();
-        self.replace_heights(i, &grid);
-        true
-    }
-
-    pub(crate) fn smooth_window(&mut self, ctx: &egui::Context) {
-        let Some(mut form) = self.model3d.model_tools.smooth else { return };
+impl ModelToolsState {
+    pub(crate) fn smooth_window(&mut self, work: &mut Work, ctx: &egui::Context) {
+        let Some(mut form) = self.smooth else { return };
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
         dialog::tool_window(ctx, tr("Smooth Components"), "smooth", &mut open).show(ctx, |ui| {
@@ -60,9 +45,26 @@ impl App {
                 cancel = ui.button(tr("Cancel")).clicked();
             });
         });
-        self.model3d.model_tools.smooth = if apply || cancel || !open { None } else { Some(form) };
+        self.smooth = if apply || cancel || !open { None } else { Some(form) };
         if apply {
-            self.smooth_component(form);
+            smooth_component(work, form);
         }
     }
+}
+
+/// Smooths the selected component (refused with no component visible
+/// or none selected).
+pub(crate) fn smooth_component(work: &mut Work, form: SmoothForm) -> bool {
+    if !work.doc.components.iter().any(|c| work.doc.model().has(c)) {
+        work.notices.message = Some(tr("There must be one or more components visible to be able to smooth them.").into());
+        return false;
+    }
+    let Some(i) = work.selection.component.filter(|i| *i < work.doc.components.len()) else {
+        work.notices.message = Some(tr("To smooth a component, select it first.").into());
+        return false;
+    };
+    let grid = smoothed(&work.doc.model().component_heights(i), form.blend, form.keep_empty);
+    work.checkpoint();
+    replace_heights(work, i, &grid);
+    true
 }

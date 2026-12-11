@@ -4,6 +4,7 @@ use crate::i18n::tr;
 use crate::model3d::levels;
 use crate::ui::app::{App, Model3d, Work};
 use crate::ui::icons::Icon;
+use crate::ui::model::modeltools::{bake_component, boundary_around_component};
 use crate::ui::panels::note;
 use crate::ui::{bold, icon_button, theme, worded_button};
 use egui::{vec2, Sense, Ui};
@@ -90,11 +91,11 @@ impl App {
             }
             Some(Wanted::Bake(i)) => {
                 self.work.selection.component = Some(i);
-                self.bake_component();
+                bake_component(&mut self.work);
             }
             Some(Wanted::Outline(i)) => {
                 self.work.selection.component = Some(i);
-                self.boundary_around_component();
+                boundary_around_component(&mut self.work);
             }
             Some(Wanted::Delete(i)) => {
                 self.work.selection.component = Some(i);

@@ -1,23 +1,22 @@
 //! Scaling the model's height.
 
 use crate::i18n::tr;
-use crate::model3d::relief::Grid;
-use crate::ui::app::App;
+use crate::ui::app::{Model3d, Work};
 use crate::ui::dialog;
 
-impl App {
+impl Model3d {
     /// Scales every visible component's height so the model's highest point is `wanted`.
-    pub(crate) fn scale_model_height(&mut self, wanted: f64) -> bool {
-        let Some(top) = self.model3d.top(&mut self.work) else {
-            self.work.notices.message = Some(tr("There must be shapes in the model to be able to scale it.").into());
+    pub(crate) fn scale_model_height(&mut self, work: &mut Work, wanted: f64) -> bool {
+        let Some(top) = self.top(work) else {
+            work.notices.message = Some(tr("There must be shapes in the model to be able to scale it.").into());
             return false;
         };
         if wanted <= 0.0 {
             return false;
         }
         let k = wanted / top;
-        self.work.checkpoint();
-        let crate::project::Doc { components, levels, .. } = &mut self.work.doc;
+        work.checkpoint();
+        let crate::project::Doc { components, levels, .. } = &mut work.doc;
         for c in components.iter_mut().filter(|c| crate::model3d::levels::is_shown(c, levels)) {
             c.height *= k;
             c.base *= k;
@@ -25,17 +24,17 @@ impl App {
                 *limit *= k;
             }
         }
-        self.work.model_dirty = true;
-        self.work.dirty = true;
+        work.model_dirty = true;
+        work.dirty = true;
         true
     }
 
-    pub(crate) fn scale_z_window(&mut self, ctx: &egui::Context) {
-        let Some(mut wanted) = self.model3d.model_tools.scale_z else { return };
+    pub(crate) fn scale_z_window(&mut self, work: &mut Work, ctx: &egui::Context) {
+        let Some(mut wanted) = self.model_tools.scale_z else { return };
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
-        let top = self.work.model.as_ref().map_or(0.0, |m| m.max() as f64);
-        let unit = self.work.doc.job.unit();
+        let top = work.model.as_ref().map_or(0.0, |m| m.max() as f64);
+        let unit = work.doc.job.unit();
         dialog::tool_window(ctx, tr("Scale Model Z Height"), "scale-z", &mut open).show(ctx, |ui| {
             ui.label(tf!("The model's highest point is {} {} now.", crate::cam::toolpath::trim(top), unit));
             ui.horizontal(|ui| {
@@ -53,24 +52,16 @@ impl App {
                 cancel = ui.button(tr("Cancel")).clicked();
             });
         });
-        self.model3d.model_tools.scale_z = if apply || cancel || !open { None } else { Some(wanted) };
+        self.model_tools.scale_z = if apply || cancel || !open { None } else { Some(wanted) };
         if apply {
-            self.scale_model_height(wanted);
+            self.scale_model_height(work, wanted);
         }
     }
 
-    /// The visible model's lowest and highest points, as a grid at the job's resolution.
-    pub(super) fn model_range(&self) -> Option<(Grid, f64, f64)> {
-        let j = &self.work.doc.job;
-        let model = self.work.doc.model().heights(j.points())?;
-        let (lo, hi) = model.data.iter().filter(|h| **h > 0.0).fold((f32::MAX, 0.0f32), |(l, h), v| (l.min(*v), h.max(*v)));
-        (hi > 0.0).then_some((model, lo as f64, hi as f64))
-    }
-
-    pub(crate) fn open_scale_z(&mut self) {
-        match self.model3d.top(&mut self.work) {
-            Some(top) => self.model3d.model_tools.scale_z = Some(top),
-            None => self.work.notices.message = Some(tr("There must be shapes in the model to be able to scale it.").into()),
+    pub(crate) fn open_scale_z(&mut self, work: &mut Work) {
+        match self.top(work) {
+            Some(top) => self.model_tools.scale_z = Some(top),
+            None => work.notices.message = Some(tr("There must be shapes in the model to be able to scale it.").into()),
         }
     }
 }

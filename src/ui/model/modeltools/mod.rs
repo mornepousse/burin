@@ -53,6 +53,12 @@ mod smooth_form;
 mod texture_area;
 mod turn_form;
 
+pub(crate) use components::{bake_component, boundary_around_component, replace_heights, reset_component, split_component};
+#[cfg(test)]
+pub(crate) use slice_form::slice_model;
+#[cfg(test)]
+pub(crate) use smooth_form::smooth_component;
+
 // The calculations are in the core (gridtools, clip3d); the rest of the program still asks for these here.
 pub(crate) use crate::model3d::clip3d::{clip3d_text, read_clip3d, shift_component, CLIP3D_EXTENSION};
 pub(crate) use crate::model3d::gridtools::{outline_of, surface_from, EmbossForm, TextureForm};

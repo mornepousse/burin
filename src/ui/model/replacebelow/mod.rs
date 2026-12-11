@@ -66,7 +66,7 @@ impl App {
                 return;
             }
         };
-        let heights = self.component_grid(comp);
+        let heights = self.work.doc.model().component_heights(comp);
         let top = heights.max() as f64;
         if top <= 0.0 {
             self.work.notices.message = Some(tr("The chosen component has nothing in it.").into());
@@ -102,7 +102,7 @@ impl App {
     pub(crate) fn replace_below_now(&mut self) {
         let Some(mut r) = self.model3d.replace_below.take() else { return };
         let other = match r.with {
-            Under::Component(i) if i < self.work.doc.components.len() => Some(self.component_grid(i)),
+            Under::Component(i) if i < self.work.doc.components.len() => Some(self.work.doc.model().component_heights(i)),
             _ => None,
         };
         let grid = replaced(&r.heights, r.plane, r.with == Under::Level, other.as_ref());

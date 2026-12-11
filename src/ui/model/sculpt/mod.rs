@@ -39,7 +39,7 @@ impl App {
                 return;
             }
         };
-        let grid = self.component_grid(comp);
+        let grid = self.work.doc.model().component_heights(comp);
         if grid.data.iter().all(|h| *h == 0.0) {
             self.work.notices.message = Some(tr("The chosen component has nothing in it to sculpt.").into());
             return;
@@ -54,7 +54,7 @@ impl App {
     /// Sculpts everything shown at once: it's made one component, over the others, which are hidden.
     pub(crate) fn sculpt_whole_model(&mut self) {
         let before = self.work.doc.components.len();
-        self.component_from_visible_model();
+        self.model3d.component_from_visible_model(&mut self.work);
         if self.work.doc.components.len() == before {
             return;
         }

@@ -4,28 +4,31 @@ use super::{DRAFT_ANGLE, OFFSET_MOST_CELLS};
 use crate::i18n::tr;
 use crate::model3d::gridtools::{draft_grid, outline_of, surface_from, DRAFT_MOST, DRAFT_REACH};
 use crate::model3d::relief::{Combine, Component, Profile};
-use crate::ui::app::App;
+use crate::ui::app::{Model3d, Work};
 use crate::ui::dialog;
+use crate::ui::model::modeltools::ModelToolsState;
 
 /// The largest draft angle the slider offers, in degrees.
 const DRAFT_SLIDER_MOST: f64 = 45.0;
 
-impl App {
+impl Model3d {
     /// Opens the Add Draft form, or says why it can't.
-    pub(crate) fn open_draft_model(&mut self) {
-        if self.model3d.top(&mut self.work).is_none() {
-            self.work.notices.message =
+    pub(crate) fn open_draft_model(&mut self, work: &mut Work) {
+        if self.top(work).is_none() {
+            work.notices.message =
                 Some(tr("There are no components. There must be one or more components visible to be able to add draft.").into());
             return;
         }
-        self.model3d.model_tools.draft = Some(self.model3d.model_tools.last_draft.unwrap_or(DRAFT_ANGLE));
+        self.model_tools.draft = Some(self.model_tools.last_draft.unwrap_or(DRAFT_ANGLE));
     }
+}
 
+impl ModelToolsState {
     /// Adds a component that is the visible model with draft.
-    pub(crate) fn draft_model(&mut self, angle: f64) -> bool {
-        let j = &self.work.doc.job;
-        let Some(model) = self.work.doc.model().heights(j.points()).filter(|g| g.data.iter().any(|v| *v > 0.0)) else {
-            self.work.notices.message =
+    pub(crate) fn draft_model(&mut self, work: &mut Work, angle: f64) -> bool {
+        let j = &work.doc.job;
+        let Some(model) = work.doc.model().heights(j.points()).filter(|g| g.data.iter().any(|v| *v > 0.0)) else {
+            work.notices.message =
                 Some(tr("There are no components. There must be one or more components visible to be able to add draft.").into());
             return false;
         };
@@ -37,12 +40,12 @@ impl App {
         } else {
             j.points()
         };
-        let model = if points < j.points() { self.work.doc.model().heights(points).unwrap_or(model) } else { model };
+        let model = if points < j.points() { work.doc.model().heights(points).unwrap_or(model) } else { model };
         let drafted = draft_grid(&model, angle);
         let Some((surface, top)) = surface_from(&drafted) else { return false };
-        self.work.checkpoint();
+        work.checkpoint();
         let name = tf!("Model With {}° Draft", format!("{angle:.1}"));
-        self.work.doc.components.push(Component {
+        work.doc.components.push(Component {
             name,
             paths: outline_of(&drafted),
             profile: Profile::Flat,
@@ -54,15 +57,15 @@ impl App {
             whole: false,
             ..Default::default()
         });
-        self.work.selection.component = Some(self.work.doc.components.len() - 1);
-        self.model3d.model_tools.last_draft = Some(angle);
-        self.work.model_dirty = true;
-        self.work.dirty = true;
+        work.selection.component = Some(work.doc.components.len() - 1);
+        self.last_draft = Some(angle);
+        work.model_dirty = true;
+        work.dirty = true;
         true
     }
 
-    pub(crate) fn draft_model_window(&mut self, ctx: &egui::Context) {
-        let Some(mut angle) = self.model3d.model_tools.draft else { return };
+    pub(crate) fn draft_model_window(&mut self, work: &mut Work, ctx: &egui::Context) {
+        let Some(mut angle) = self.draft else { return };
         let mut open = true;
         let (mut apply, mut close) = (false, false);
         dialog::tool_window(ctx, tr("Add Draft to Model"), "draft-model", &mut open).show(ctx, |ui| {
@@ -84,8 +87,8 @@ impl App {
             });
         });
         if apply {
-            self.draft_model(angle);
+            self.draft_model(work, angle);
         }
-        self.model3d.model_tools.draft = if close || !open { None } else { Some(angle) };
+        self.draft = if close || !open { None } else { Some(angle) };
     }
 }

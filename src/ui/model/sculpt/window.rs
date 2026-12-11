@@ -94,7 +94,7 @@ impl App {
         });
         match shape {
             Some(None) => s.stamp = None,
-            Some(Some(k)) => s.stamp = ShapedBrush::of(&names[k], &self.component_grid(k)),
+            Some(Some(k)) => s.stamp = ShapedBrush::of(&names[k], &self.work.doc.model().component_heights(k)),
             None => {}
         }
         self.model3d.sculpt = Some(s);
