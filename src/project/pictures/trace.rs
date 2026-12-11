@@ -1,21 +1,21 @@
 //! The outlines of one colour of a sorted picture.
 
 use super::sorted::Sorted;
-use crate::geom::{signed_area, Field, Path, P};
+use crate::geometry::geom::{signed_area, Field, Path, P};
 
 /// Where to put the traced loops, and how closely to follow the picture.
 #[derive(Clone, Copy, Debug)]
-pub(super) struct TraceFit {
-    pub(super) at: P,
-    pub(super) width: f64,
+pub struct TraceFit {
+    pub at: P,
+    pub width: f64,
     /// 0 (loose) to 1 (tight).
-    pub(super) corner: f64,
+    pub corner: f64,
     /// Patches smaller than this many pixels across are ignored.
-    pub(super) noise: f64,
+    pub noise: f64,
 }
 
 /// The outlines of one colour of a sorted picture, as closed loops in job units.
-pub(super) fn trace_color(sorted: &Sorted, label: u8, fit: TraceFit) -> Vec<Path> {
+pub fn trace_color(sorted: &Sorted, label: u8, fit: TraceFit) -> Vec<Path> {
     let (w, h) = (sorted.w, sorted.h);
     let cell = fit.width / w as f64;
     // A margin of two empty cells, so shapes touching the picture's edge still close.
@@ -78,7 +78,7 @@ fn thin_loop(pts: &[P], tol: f64) -> Vec<P> {
         let (pa, pb) = (pts[a], pts[b % pts.len()]);
         let mut worst = (0.0, a);
         for (i, p) in pts.iter().enumerate().take(b).skip(a + 1) {
-            let d = crate::geom::dist2_seg(*p, pa, pb);
+            let d = crate::geometry::geom::dist2_seg(*p, pa, pb);
             if d > worst.0 {
                 worst = (d, i);
             }

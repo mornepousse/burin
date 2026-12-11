@@ -1,10 +1,6 @@
 //! Tests of what a machine says of a job and of a tool.
 
-use super::machine_profile::job_fits;
-use super::machine_profile::profile_problems;
-use super::machine_profile::tool_fits;
-use super::machine_profile::MachineProfile;
-use crate::project::{Job, Units};
+use crate::project::{job_fits, profile_problems, tool_fits, Job, MachineProfile, Units};
 
 #[test]
 fn a_machine_finds_what_the_job_asks_too_much() {

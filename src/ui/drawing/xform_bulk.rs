@@ -1,8 +1,8 @@
 //! The distort and bulk transform forms, and joining open paths back together.
 
+use crate::project::shapes::{classify, Class};
 use crate::ui::app::*;
-use crate::ui::drawing::bulk::classify;
-use crate::ui::drawing::types::{Class, EnvelopeKind};
+use crate::ui::drawing::types::EnvelopeKind;
 use crate::ui::icons::Icon;
 use crate::ui::panels::{anchor_grid, note};
 use crate::ui::theme;
@@ -100,7 +100,7 @@ impl App {
         card(ui, |ui| {
             crate::ui::icon_caps(ui, Icon::Similar, crate::i18n::tr("Shapes on the sheet"));
             note(ui, crate::i18n::tr("Click a line to select all the shapes in it."));
-            let groups = self.similar_groups(f.tolerance, f.layer_only);
+            let groups = self.doc.similar_groups(f.tolerance, f.layer_only);
             if groups.is_empty() {
                 note(ui, crate::i18n::tr("Nothing drawn yet."));
             }

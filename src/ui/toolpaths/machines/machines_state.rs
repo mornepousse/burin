@@ -1,8 +1,6 @@
 //! The machines this computer knows and the one in use, kept between sessions.
 
-use super::machine_profile::job_fits;
-use super::machine_profile::MachineProfile;
-use crate::project::Toolpath;
+use crate::project::{job_fits, MachineProfile, Toolpath};
 use crate::ui::app::*;
 use serde::{Deserialize, Serialize};
 
@@ -16,7 +14,7 @@ struct Kept {
 #[derive(Default)]
 pub struct MachinesState {
     /// The CNC machines kept on this computer, the one in use and the one whose form is open.
-    pub list: Vec<crate::ui::toolpaths::machines::MachineProfile>,
+    pub list: Vec<crate::project::MachineProfile>,
     pub chosen: Option<usize>,
     pub edit: Option<usize>,
     /// The file form chooses a CNC machine rather than a post processor (kept while none is chosen yet).

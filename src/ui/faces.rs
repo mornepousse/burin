@@ -1,12 +1,10 @@
 //! The two faces of a job turned over: copying from one to the other, and 3D shapes that are on
 //! one face only.
 
-use crate::geom::P;
 use crate::i18n::tr;
-use crate::model3d::relief::{Component, Grid};
+use crate::model3d::relief::Grid;
 use crate::ui::app::App;
 use crate::ui::toolpaths::recalc::{Finish, Task};
-use std::sync::Arc;
 
 /// The model's heights for toolpaths being worked out: the face worked on's, and the other's when
 /// some of the toolpaths are on it and it isn't the same.
@@ -51,21 +49,8 @@ impl App {
             return;
         }
         self.checkpoint();
-        let face = 1 - self.doc.active_face.min(1);
-        let chosen: Vec<_> = self.chosen_vectors().cloned().collect();
-        let count = chosen.len();
-        let mut made = Vec::new();
-        for mut v in chosen {
-            v.each_mut(&mut |v| {
-                v.id = self.doc.new_id();
-                v.face = face;
-                v.place(&|p| self.through(p));
-                (v.on_curve, v.dimension) = (None, None);
-            });
-            made.push(v.id);
-            self.doc.vectors.push(v);
-        }
-        self.doc.sort_out_copied_pieces(&made);
+        let (face, count) = (1 - self.doc.active_face.min(1), self.chosen_vectors().count());
+        self.doc.copy_to_other_face(&self.selected);
         self.dirty = true;
         self.status = if face == 0 {
             tn!(count, "{} shape copied to the top face.", "{} shapes copied to the top face.", count)
@@ -81,15 +66,12 @@ impl App {
             return;
         }
         self.checkpoint();
-        let (w, h, across) = (self.doc.job.width, self.doc.job.height, self.doc.job.flip_around_y);
-        let here = self.doc.active_face.min(1);
-        let mut copy = self.doc.components[i].clone();
-        mirror_component(&mut copy, across, if across { w } else { h });
-        copy.face = Some(1 - here);
-        self.doc.components[i].face = Some(here);
-        self.status =
-            if here == 1 { tf!("{} copied to the top face.", copy.name) } else { tf!("{} copied to the bottom face.", copy.name) };
-        self.doc.components.push(copy);
+        let name = self.doc.copy_component_to_other_face(i);
+        self.status = if self.doc.active_face.min(1) == 1 {
+            tf!("{} copied to the top face.", name)
+        } else {
+            tf!("{} copied to the bottom face.", name)
+        };
         self.model_dirty = true;
         self.dirty = true;
     }
@@ -105,39 +87,5 @@ impl App {
         self.dirty = true;
         self.status =
             if only_here { tr("This 3D shape is now on this face only.") } else { tr("This 3D shape is now on both faces.") }.into();
-    }
-
-    /// Where a place on one face of the job is on its other face.
-    pub(super) fn through(&self, p: P) -> P {
-        if self.doc.job.flip_around_y {
-            [self.doc.job.width - p[0], p[1]]
-        } else {
-            [p[0], self.doc.job.height - p[1]]
-        }
-    }
-}
-
-/// Mirrors a component: across the job (left for right) or up and down, on a job this big.
-fn mirror_component(c: &mut Component, across: bool, size: f64) {
-    let k = if across { 0 } else { 1 };
-    for q in c.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
-        q[k] = size - q[k];
-    }
-    if let Some(map) = &mut c.surface {
-        let (w, h) = (map.w, map.h);
-        let tall = map.width * h as f64 / w as f64;
-        map.at[k] = size - map.at[k] - if across { map.width } else { tall };
-        c.file = None;
-        let from = |x: usize, y: usize| if across { y * w + (w - 1 - x) } else { (h - 1 - y) * w + x };
-        map.data = Arc::new((0..w * h).map(|i| map.data[from(i % w, i / w)]).collect());
-    }
-    if let Some(s) = &mut c.shaping {
-        let turned = |dir: f64| if across { 180.0 - dir } else { -dir };
-        if let Some(t) = &mut s.tilt {
-            t.dir = turned(t.dir);
-        }
-        if let Some(f) = &mut s.fade {
-            f.dir = turned(f.dir);
-        }
     }
 }

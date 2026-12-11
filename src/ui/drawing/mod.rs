@@ -3,7 +3,6 @@
 pub(super) mod bitmap;
 pub(super) mod bulk;
 pub(super) mod canvas;
-mod class;
 pub(super) mod codes;
 pub(super) mod constraints;
 mod cornerhandle;

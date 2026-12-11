@@ -4,7 +4,7 @@
 //! sheet worked on.
 
 use crate::i18n::tr;
-use crate::project::{Toolpath, Vector};
+use crate::project::Vector;
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
 use egui::{pos2, vec2, Align2, Color32, FontId, Pos2, Rect, Sense, Shape, Stroke};
@@ -133,10 +133,7 @@ impl App {
             return;
         }
         self.checkpoint();
-        while self.doc.sheet_names.len() <= k {
-            self.doc.sheet_names.push(String::new());
-        }
-        self.doc.sheet_names[k] = name.trim().to_string();
+        self.doc.rename_sheet(k, name);
         self.dirty = true;
     }
 
@@ -147,74 +144,12 @@ impl App {
             return;
         }
         self.checkpoint();
-        self.doc.keep_active_job();
-        let new = self.doc.sheet_count() as u8;
-        let job = self.doc.sheet_job(k).clone();
-        let ids = self.copy_sheet_shapes(k, new);
-        self.copy_sheet_toolpaths(k, new, &ids);
-        self.doc.extra_sheets += 1;
-        self.doc.sheet_jobs.push(job);
-        let name = tf!("{} (copy)", self.doc.sheet_name(k));
-        while self.doc.sheet_names.len() < new as usize {
-            self.doc.sheet_names.push(String::new());
-        }
-        self.doc.sheet_names.push(name);
-        self.show_sheet(new as usize);
+        let new = self.doc.duplicate_sheet(k);
+        self.show_sheet(new);
         if self.view2d.auto_fit {
             self.view2d.rect = egui::Rect::NOTHING;
         }
         self.dirty = true;
-    }
-
-    /// Copies the shapes of sheet `k` onto sheet `new`, with new ids for the shapes (and what
-    /// groups hold), and new pieces, so nothing is shared. Returns each shape's new id by its old one.
-    fn copy_sheet_shapes(&mut self, k: usize, new: u8) -> std::collections::HashMap<u64, u64> {
-        let mut ids: std::collections::HashMap<u64, u64> = std::collections::HashMap::new();
-        let mut pieces: std::collections::HashMap<u64, u64> = std::collections::HashMap::new();
-        let mut copies: Vec<Vector> = Vec::new();
-        for v in self.doc.vectors.clone().into_iter().filter(|v| v.sheet as usize == k) {
-            let mut c = v;
-            c.each_mut(&mut |m: &mut Vector| {
-                let id = self.doc.next_id;
-                self.doc.next_id += 1;
-                ids.insert(m.id, id);
-                m.id = id;
-                m.sheet = new;
-                if let Some(p) = m.piece {
-                    let fresh = *pieces.entry(p).or_insert_with(|| {
-                        let id = self.doc.next_id;
-                        self.doc.next_id += 1;
-                        id
-                    });
-                    m.piece = Some(fresh);
-                }
-            });
-            copies.push(c);
-        }
-        for (old, fresh) in &pieces {
-            if let Some(name) = self.doc.piece_names.get(old).cloned() {
-                self.doc.piece_names.insert(*fresh, name);
-            }
-        }
-        self.doc.vectors.extend(copies);
-        ids
-    }
-
-    /// Copies the toolpaths of sheet `k` onto sheet `new`, working on the copied shapes.
-    fn copy_sheet_toolpaths(&mut self, k: usize, new: u8, ids: &std::collections::HashMap<u64, u64>) {
-        let toolpaths: Vec<Toolpath> = self
-            .doc
-            .toolpaths
-            .iter()
-            .filter(|t| t.sheet as usize == k)
-            .cloned()
-            .map(|mut t| {
-                t.sheet = new;
-                t.op.source = t.op.source.iter().map(|id| *ids.get(id).unwrap_or(id)).collect();
-                t
-            })
-            .collect();
-        self.doc.toolpaths.extend(toolpaths);
     }
 
     /// The sheets' tabs along the bottom of the 2D view: a click shows one, a double click renames
@@ -316,17 +251,6 @@ impl App {
 }
 
 impl App {
-    /// Makes sheet `k` the active one without touching the view or what is chosen: for working
-    /// something out on each sheet in turn.
-    fn swap_to_sheet(&mut self, k: usize) {
-        if k >= self.doc.sheet_count() || k == self.doc.active_sheet as usize {
-            return;
-        }
-        self.doc.keep_active_job();
-        self.doc.active_sheet = k as u8;
-        self.doc.job = self.doc.sheet_jobs[k].clone();
-    }
-
     /// Each sheet's machine file, from its visible toolpaths with its own material and origin:
     /// (the sheet's name, the file's text), sheets with nothing to cut left out. `problems` gets
     /// what stops a sheet's file, by sheet.
@@ -334,7 +258,7 @@ impl App {
         let back = self.doc.active_sheet as usize;
         let mut out = Vec::new();
         for k in 0..self.doc.sheet_count() {
-            self.swap_to_sheet(k);
+            self.doc.swap_to_sheet(k);
             let name = self.doc.sheet_name(k);
             if !self.doc.toolpaths.iter().any(|t| t.visible && self.doc.toolpath_on_side(t)) {
                 continue;
@@ -351,7 +275,7 @@ impl App {
                 out.push((name, text));
             }
         }
-        self.swap_to_sheet(back);
+        self.doc.swap_to_sheet(back);
         out
     }
 

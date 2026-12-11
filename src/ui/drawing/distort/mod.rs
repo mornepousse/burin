@@ -5,15 +5,13 @@
 //! vectors, its heights follow the envelope, in one step to undo ("Envelope Distort Component").
 
 use crate::geom::{self, Path, P};
+use crate::project::shapes::Envelope;
 use crate::project::Prim;
 use crate::ui::app::*;
 use crate::ui::drawing::types::EnvelopeKind;
 
-mod envelope;
 #[cfg(test)]
 mod tests;
-
-pub use envelope::Envelope;
 
 /// The Distort Selected Component command.
 pub(crate) const DISTORT_COMPONENT_COMMAND: u32 = 33265;

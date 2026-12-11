@@ -1,53 +1,10 @@
 //! Finding shapes that are alike, and changing them all at once.
 
-use crate::geom::{self, as_circle, is_rectangle, Path, P};
-use crate::project::{Datum, Prim, Vector};
+use crate::project::shapes::{classify, Class};
+use crate::project::Datum;
 use crate::ui::app::*;
-use crate::ui::drawing::types::Class;
-
-/// A set of alike shapes on the sheet.
-#[derive(Clone, Debug)]
-pub(crate) struct SimilarGroup {
-    pub class: Class,
-    pub ids: Vec<u64>,
-}
-
-pub(super) fn classify(v: &Vector) -> Option<Class> {
-    if let [only] = v.paths.as_slice() {
-        if let Some((_, r)) = as_circle(only) {
-            return Some(Class::Circle { d: r * 2.0 });
-        }
-        if is_rectangle(only) {
-            let (lo, hi) = geom::bbox(&v.paths)?;
-            return Some(Class::Rectangle { w: hi[0] - lo[0], h: hi[1] - lo[1] });
-        }
-    }
-    let (lo, hi) = geom::bbox(&v.paths)?;
-    match v.prim.kind() {
-        Prim::Rect { .. } => Some(Class::Rectangle { w: hi[0] - lo[0], h: hi[1] - lo[1] }),
-        _ => Some(Class::Other { w: hi[0] - lo[0], h: hi[1] - lo[1] }),
-    }
-}
 
 impl App {
-    fn editable(&self, v: &Vector) -> bool {
-        self.doc.can_pick(v)
-    }
-
-    /// Groups the visible shapes by kind and size, the biggest groups first.
-    pub(crate) fn similar_groups(&self, tol: f64, active_layer_only: bool) -> Vec<SimilarGroup> {
-        let mut groups: Vec<SimilarGroup> = Vec::new();
-        for v in self.doc.vectors.iter().filter(|v| self.editable(v) && (!active_layer_only || v.layer == self.doc.active_layer)) {
-            let Some(class) = classify(v) else { continue };
-            match groups.iter_mut().find(|g| g.class.same_as(&class, tol)) {
-                Some(g) => g.ids.push(v.id),
-                None => groups.push(SimilarGroup { class, ids: vec![v.id] }),
-            }
-        }
-        groups.sort_by_key(|g| std::cmp::Reverse(g.ids.len()));
-        groups
-    }
-
     /// Adds to the selection every shape alike one that is already selected.
     pub(crate) fn select_similar(&mut self, tol: f64) {
         let seeds: Vec<Class> = self.chosen_vectors().filter_map(classify).collect();
@@ -59,16 +16,11 @@ impl App {
             .doc
             .vectors
             .iter()
-            .filter(|v| self.editable(v) && classify(v).is_some_and(|c| seeds.iter().any(|s| s.same_as(&c, tol))))
+            .filter(|v| self.doc.can_pick(v) && classify(v).is_some_and(|c| seeds.iter().any(|s| s.same_as(&c, tol))))
             .map(|v| v.id)
             .collect();
         self.status = tn!(matches.len(), "{} similar shape selected.", "{} similar shapes selected.", matches.len());
         self.selected = matches;
-    }
-
-    /// The tolerance used when none was typed: a tenth of a percent of the job.
-    pub(crate) fn default_similar_tolerance(&self) -> f64 {
-        self.doc.job.width.max(self.doc.job.height) * 1e-3
     }
 
     /// Resizes each selected shape on its own: circles to `d`, the others to `w` by `h`.
@@ -79,45 +31,7 @@ impl App {
             return 0;
         }
         self.checkpoint();
-        let mut changed = 0;
-        let ids = self.selected.clone();
-        for v in self.doc.vectors.iter_mut().filter(|v| ids.contains(&v.id)) {
-            let Some(class) = classify(v) else { continue };
-            let Some((lo, hi)) = geom::bbox(&v.paths) else { continue };
-            let at = anchor.of_box(lo, hi);
-            if let Class::Circle { d: old } = class {
-                let Some(new) = d else { continue };
-                let Some((c, _)) = as_circle(&v.paths[0]) else { continue };
-                let c = [at[0] + (c[0] - at[0]) * new / old, at[1] + (c[1] - at[1]) * new / old];
-                v.paths = vec![Path::closed(geom::circle(c, new / 2.0))];
-                v.prim = Prim::Circle { c, r: new / 2.0 };
-                changed += 1;
-                continue;
-            }
-            if w.is_none() && h.is_none() {
-                continue;
-            }
-            let (old_w, old_h) = (hi[0] - lo[0], hi[1] - lo[1]);
-            let sx = w.map_or(1.0, |n| if old_w > 0.0 { n / old_w } else { 1.0 });
-            let sy = h.map_or(1.0, |n| if old_h > 0.0 { n / old_h } else { 1.0 });
-            let (sx, sy) = match (w, h) {
-                (Some(_), None) if in_proportion => (sx, sx),
-                (None, Some(_)) if in_proportion => (sy, sy),
-                _ => (sx, sy),
-            };
-            // A rounded corner keeps its radius, unless all of the shape grows or shrinks alike.
-            let round = if in_proportion && sx == sy { sx } else { 1.0 };
-            let sized = |p: P| [at[0] + (p[0] - at[0]) * sx, at[1] + (p[1] - at[1]) * sy];
-            match v.prim {
-                // Still drawn as the rectangle it began as: its rounded corners can stay round.
-                Prim::Rect { c, w: pw, h: ph, corner } if v.drawn_as().is_some() => {
-                    v.prim = Prim::Rect { c: sized(c), w: pw * sx, h: ph * sy, corner: corner * round };
-                    v.paths = v.prim.paths();
-                }
-                _ => v.place(&sized),
-            }
-            changed += 1;
-        }
+        let changed = self.doc.resize_each(&self.selected, d, w, h, anchor, in_proportion);
         self.status = tn!(changed, "Changed {changed} shape.", "Changed {changed} shapes.");
         changed
     }
@@ -172,7 +86,7 @@ impl App {
 mod tests {
     use super::*;
     use crate::cam::toolpath;
-    use crate::geom::{circle, rect};
+    use crate::geom::{self, as_circle, circle, rect, Path, P};
     use crate::project::{Layer, Prim};
     use crate::ui::ui_tests::new_job as app;
 
@@ -199,7 +113,7 @@ mod tests {
             hole(&mut a, [1.0 + i as f64, 1.0], 0.16);
         }
         hole(&mut a, [1.0, 3.0], 0.25);
-        let groups = a.similar_groups(0.005, false);
+        let groups = a.doc.similar_groups(0.005, false);
         assert_eq!(groups.len(), 2);
         assert_eq!(groups[0].ids.len(), 4);
         assert!(groups[0].class.describe("inches").contains("0.16"));

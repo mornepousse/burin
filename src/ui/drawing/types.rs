@@ -1,6 +1,5 @@
 //! The words the drawing's files share: small types that several of them, or other folders, use.
 
-pub(crate) use super::class::Class;
 pub(crate) use super::drag::Drag;
 pub(crate) use super::nest_where::Where;
 

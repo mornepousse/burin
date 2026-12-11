@@ -68,7 +68,7 @@ impl App {
             self.select_on_active_layer(adding);
         }
         if entry(ui, "Select Similar", some, Some(keys.text(Action::SelectSimilar))) {
-            let tol = self.default_similar_tolerance();
+            let tol = self.doc.default_similar_tolerance();
             self.select_similar(tol);
         }
         if entry(ui, "Unselect All", some, None) {

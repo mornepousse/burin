@@ -48,7 +48,7 @@ impl App {
             let other = |v: &&Vector| v.sheet == self.doc.active_sheet && v.face != self.doc.active_face && !chosen.contains(&v.id);
             for v in self.doc.vectors.iter().filter(other) {
                 let Some((lo, hi)) = geom::bbox(&v.paths) else { continue };
-                let (a, b) = (self.through(lo), self.through(hi));
+                let (a, b) = (self.doc.through(lo), self.doc.through(hi));
                 let (lo, hi) = ([a[0].min(b[0]), a[1].min(b[1])], [a[0].max(b[0]), a[1].max(b[1])]);
                 if let Some(id) = holder(lo, hi) {
                     out.by_part.entry(id).or_default().1.push(v.id);

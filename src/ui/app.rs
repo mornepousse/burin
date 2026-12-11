@@ -126,7 +126,7 @@ pub(super) struct App {
     pub trim_stroke: Option<crate::ui::drawing::canvas::TrimStroke>,
     /// The pictures placed on the job: their pixels, and the one being traced.
     pub pictures: crate::ui::drawing::bitmap::PicturesState,
-    pub envelope: Option<crate::ui::drawing::distort::Envelope>,
+    pub envelope: Option<crate::project::shapes::Envelope>,
     pub about_open: bool,
     pub time_open: bool,
     /// The no-go zones' window.

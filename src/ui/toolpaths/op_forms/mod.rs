@@ -1,9 +1,9 @@
 //! The toolpath operation form: its tabs for shapes, depths, tool and the footer, and the cards they share.
 
 use crate::cam::toolpath::{self, Op, OpKind};
+use crate::project::shapes::Class;
 use crate::project::Units;
 use crate::ui::app::*;
-use crate::ui::drawing::types::Class;
 use crate::ui::icons::Icon;
 use crate::ui::panels::note;
 use crate::ui::theme;
@@ -140,7 +140,7 @@ impl App {
                         open = !open;
                     }
                     if icon_button(ui, Icon::Similar, crate::i18n::tr("Select similar shapes"), some, false).clicked() {
-                        let tol = self.default_similar_tolerance();
+                        let tol = self.doc.default_similar_tolerance();
                         self.select_similar(tol);
                     }
                 });
@@ -156,7 +156,7 @@ impl App {
     /// The groups of shapes alike on the sheet, each a line to pick.
     fn shape_group_lines(&mut self, ui: &mut Ui, unit: &str) {
         note(ui, crate::i18n::tr("Click a line to pick its shapes; with Shift or Ctrl, to add or take them away."));
-        let groups = self.similar_groups(self.default_similar_tolerance(), false);
+        let groups = self.doc.similar_groups(self.doc.default_similar_tolerance(), false);
         if groups.is_empty() {
             note(ui, crate::i18n::tr("Nothing drawn yet."));
         }

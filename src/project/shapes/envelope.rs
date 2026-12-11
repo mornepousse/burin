@@ -1,29 +1,30 @@
 //! The four-cornered frame that distorts what is inside it.
 
-use crate::geom::{Path, P};
+use crate::geometry::geom::{Path, P};
 
 /// How many divisions each way the lattice a component is bent through has.
-pub(in crate::ui::drawing) const LATTICE: usize = 100;
+const LATTICE: usize = 100;
 
 /// A distortion in progress: the shapes as they were and the box they came from.
 #[derive(Clone, Debug)]
 pub struct Envelope {
-    pub(super) orig: Vec<(u64, Vec<Path>)>,
-    pub(super) lo: P,
-    pub(super) hi: P,
+    pub orig: Vec<(u64, Vec<Path>)>,
+    pub lo: P,
+    pub hi: P,
     /// Bottom left, bottom right, top right, top left.
     pub corners: [P; 4],
-    pub(super) curves: Option<(Vec<P>, Vec<P>)>,
+    pub curves: Option<(Vec<P>, Vec<P>)>,
     /// How far the box is turned, in degrees.
-    pub(super) angle: f64,
+    pub angle: f64,
     /// A component being distorted, and its heights before.
-    pub(super) component: Option<(usize, crate::model3d::relief::Grid)>,
+    pub component: Option<(usize, crate::model3d::relief::Grid)>,
 }
 
 impl Envelope {
-    pub(super) fn map(&self, p: P) -> P {
+    pub fn map(&self, p: P) -> P {
         let p = crate::project::spun(p, -self.angle);
-        let (w, h) = ((self.hi[0] - self.lo[0]).max(crate::geom::SAME), (self.hi[1] - self.lo[1]).max(crate::geom::SAME));
+        let (w, h) =
+            ((self.hi[0] - self.lo[0]).max(crate::geometry::geom::SAME), (self.hi[1] - self.lo[1]).max(crate::geometry::geom::SAME));
         let (u, v) = ((p[0] - self.lo[0]) / w, (p[1] - self.lo[1]) / h);
         let (bottom, top) = match &self.curves {
             Some((b, t)) => (at_fraction(b, u), at_fraction(t, u)),
@@ -52,9 +53,10 @@ impl Envelope {
 
     /// A component's heights carried into the envelope: each cell spread to where the envelope puts it, finely
     /// enough that a stretched envelope leaves no gaps.
-    pub(super) fn warp(&self, src: &crate::model3d::relief::Grid) -> crate::model3d::relief::Grid {
+    pub fn warp(&self, src: &crate::model3d::relief::Grid) -> crate::model3d::relief::Grid {
         let (nx, ny, cell) = (src.nx, src.ny, src.cell);
-        let (w, h) = ((self.hi[0] - self.lo[0]).max(crate::geom::SAME), (self.hi[1] - self.lo[1]).max(crate::geom::SAME));
+        let (w, h) =
+            ((self.hi[0] - self.lo[0]).max(crate::geometry::geom::SAME), (self.hi[1] - self.lo[1]).max(crate::geometry::geom::SAME));
         let mut out = crate::model3d::relief::Grid { data: vec![0.0; nx * ny], ..src.clone() };
         let k = self.samples_per_cell(w, h);
         let (ix0, ix1) = (((self.lo[0] / cell).floor().max(0.0)) as usize, (((self.hi[0] / cell).ceil() as usize) + 1).min(nx));
@@ -136,7 +138,7 @@ fn lattice_place(lattice: &[P], u: f64, v: f64) -> P {
 }
 
 /// The point a fraction of the way along a polyline.
-pub(super) fn at_fraction(route: &[P], t: f64) -> P {
+pub fn at_fraction(route: &[P], t: f64) -> P {
     let total: f64 = route.windows(2).map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum();
     let mut left = t.clamp(0.0, 1.0) * total;
     for w in route.windows(2) {

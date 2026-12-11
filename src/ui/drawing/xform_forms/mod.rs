@@ -1,8 +1,7 @@
 //! The form that opens for a transform (move, scale, rotate, mirror, align, join, fillet, trim...), and the line form.
 
+use crate::project::shapes::{classify, Class};
 use crate::ui::app::*;
-use crate::ui::drawing::bulk::classify;
-use crate::ui::drawing::types::Class;
 use crate::ui::icons::Icon;
 use crate::ui::theme;
 use crate::ui::wide;

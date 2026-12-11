@@ -5,16 +5,16 @@ use std::sync::Arc;
 
 /// The picture sorted into a few colours, ready to trace.
 #[derive(Clone, Debug)]
-pub(crate) struct Sorted {
-    pub(super) w: usize,
-    pub(super) h: usize,
+pub struct Sorted {
+    pub w: usize,
+    pub h: usize,
     /// Which colour each cell belongs to, rows from the top.
-    pub(super) labels: Arc<Vec<u8>>,
-    pub(super) palette: Vec<[u8; 3]>,
+    pub labels: Arc<Vec<u8>>,
+    pub palette: Vec<[u8; 3]>,
 }
 
 /// Black and white: everything darker than `threshold` (0 to 1) is one colour.
-pub(super) fn sort_black_white(img: &Image, threshold: f32) -> Sorted {
+pub fn sort_black_white(img: &Image, threshold: f32) -> Sorted {
     let (stride, w, h) = work_size(img);
     let mut labels = Vec::with_capacity(w * h);
     for y in 0..h {
@@ -26,7 +26,7 @@ pub(super) fn sort_black_white(img: &Image, threshold: f32) -> Sorted {
 }
 
 /// Sorts the picture into up to `count` colours by repeated averaging.
-pub(crate) fn sort_colors(img: &Image, count: usize) -> Sorted {
+pub fn sort_colors(img: &Image, count: usize) -> Sorted {
     let count = count.clamp(2, 16);
     let (stride, w, h) = work_size(img);
     let sample_step = ((w * h) / 20_000).max(1);

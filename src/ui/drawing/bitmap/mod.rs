@@ -7,14 +7,11 @@ use std::sync::Arc;
 
 mod paint;
 mod pictures_state;
-mod sorted;
 #[cfg(test)]
 mod tests;
-mod trace;
 mod trace_form;
 
 pub(crate) use pictures_state::PicturesState;
-pub(crate) use sorted::sort_colors;
 pub(crate) use trace_form::TraceForm;
 
 /// How faded a picture is shown to begin with, from 0 (shown fully) to 1 (hidden).

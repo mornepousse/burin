@@ -111,7 +111,7 @@ impl App {
                     self.start_xform(Xform::Validate);
                 }
                 if icon_button(ui, Icon::Similar, crate::i18n::tr("Select similar shapes"), some, false).clicked() {
-                    let tol = self.default_similar_tolerance();
+                    let tol = self.doc.default_similar_tolerance();
                     self.select_similar(tol);
                 }
                 if icon_button(ui, Icon::Bulk, crate::i18n::tr("Modify several shapes"), true, false).clicked() {

@@ -170,10 +170,10 @@ fn two_machines(app: &mut App) {
     app.set_persona(app::Persona::Machining);
     app.right_open = true;
     app.right = RightMode::Machines;
-    let mut m = toolpaths::machines::MachineProfile::new("Atelier 600", &app.post_name(1));
+    let mut m = crate::project::MachineProfile::new("Atelier 600", &app.post_name(1));
     m.travel = [600.0, 400.0, 90.0];
     m.notes = "Broche 2,2 kW".into();
-    let mut small = toolpaths::machines::MachineProfile::new("3018", &app.post_name(0));
+    let mut small = crate::project::MachineProfile::new("3018", &app.post_name(0));
     (small.travel, small.rapid, small.max_feed, small.accel, small.spindle) = ([300.0, 180.0, 45.0], 1500.0, 1000.0, 200.0, [0.0, 10000.0]);
     app.machines.list = vec![m, small];
     // Set here rather than with use_machine, which would keep them on this computer.

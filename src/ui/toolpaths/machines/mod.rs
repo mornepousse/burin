@@ -5,20 +5,17 @@
 //! post processors, not in the jobs; they can be written to a file and read back.
 
 use crate::i18n::tr;
+use crate::project::{profile_problems, MachineProfile};
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
 use crate::ui::theme;
 use egui::Color32;
 use egui::{RichText, Ui};
 
-mod machine_profile;
 mod machines_state;
 #[cfg(test)]
 mod tests;
 
-pub(super) use machine_profile::profile_problems;
-pub(super) use machine_profile::tool_fits;
-pub use machine_profile::MachineProfile;
 pub use machines_state::MachinesState;
 
 impl App {

@@ -1,6 +1,6 @@
 //! One machine: its travel, speeds and post processor, and what a job or a tool asks that it cannot do.
 
-use crate::i18n::tr;
+use crate::base::i18n::tr;
 use crate::project::{Job, Toolpath, Units};
 use serde::{Deserialize, Serialize};
 
@@ -46,18 +46,18 @@ impl MachineProfile {
 /// What a machine finds wrong with the job and its toolpaths, in words.
 /// `clear` is the clearance height above the material, in the job's units: the material and it
 /// together have to fit under the machine's Z travel.
-pub(super) fn job_fits(m: &MachineProfile, job: &Job, clear: f64, toolpaths: &[&Toolpath]) -> Vec<String> {
+pub fn job_fits(m: &MachineProfile, job: &Job, clear: f64, toolpaths: &[&Toolpath]) -> Vec<String> {
     let mut out = Vec::new();
     let mm = |v: f64| if job.units == Units::Mm { v } else { v * 25.4 };
     let trim = |v: f64| crate::cam::toolpath::trim((v * 10.0).round() / 10.0);
     let size = [mm(job.width), mm(job.height), mm(job.thickness)];
     for (k, axis) in ["X", "Y", "Z"].iter().enumerate() {
-        if m.travel[k] > 0.0 && size[k] > m.travel[k] + crate::geom::NEAR {
+        if m.travel[k] > 0.0 && size[k] > m.travel[k] + crate::geometry::geom::NEAR {
             out.push(tf!("The material is {} mm in {}, past the machine's {} mm.", trim(size[k]), axis, trim(m.travel[k])));
         }
     }
     let lifted = size[2] + mm(clear);
-    if m.travel[2] > 0.0 && size[2] <= m.travel[2] + crate::geom::NEAR && lifted > m.travel[2] + crate::geom::NEAR {
+    if m.travel[2] > 0.0 && size[2] <= m.travel[2] + crate::geometry::geom::NEAR && lifted > m.travel[2] + crate::geometry::geom::NEAR {
         out.push(tf!(
             "The material and the clearance height above it take {} mm in Z, past the machine's {} mm.",
             trim(lifted),
@@ -80,11 +80,11 @@ pub(super) fn job_fits(m: &MachineProfile, job: &Job, clear: f64, toolpaths: &[&
 
 /// What a machine finds past it in one tool's rates: its feed and its spindle speed. The same
 /// words in a toolpath's form and in the checks.
-pub(in crate::ui::toolpaths) fn tool_fits(m: &MachineProfile, tool: &crate::cam::toolpath::Tool) -> Vec<String> {
+pub fn tool_fits(m: &MachineProfile, tool: &crate::cam::toolpath::Tool) -> Vec<String> {
     let mut out = Vec::new();
     let trim = |v: f64| crate::cam::toolpath::trim((v * 10.0).round() / 10.0);
     let per_min = |v: f64| if tool.metric { v } else { v * 25.4 };
-    if m.max_feed > 0.0 && per_min(tool.feed) > m.max_feed + crate::geom::NEAR {
+    if m.max_feed > 0.0 && per_min(tool.feed) > m.max_feed + crate::geometry::geom::NEAR {
         out.push(tf!(
             "The feed ({} mm/min) is past the machine's fastest cut ({} mm/min); it will go slower.",
             trim(per_min(tool.feed)),
@@ -92,14 +92,16 @@ pub(in crate::ui::toolpaths) fn tool_fits(m: &MachineProfile, tool: &crate::cam:
         ));
     }
     let [low, high] = m.spindle;
-    if tool.rpm > 0.0 && ((low > 0.0 && tool.rpm < low - crate::geom::NEAR) || (high > 0.0 && tool.rpm > high + crate::geom::NEAR)) {
+    if tool.rpm > 0.0
+        && ((low > 0.0 && tool.rpm < low - crate::geometry::geom::NEAR) || (high > 0.0 && tool.rpm > high + crate::geometry::geom::NEAR))
+    {
         out.push(tf!("The spindle speed ({} rpm) is outside the machine's {} to {} rpm.", trim(tool.rpm), trim(low), trim(high)));
     }
     out
 }
 
 /// What doesn't hold together in a machine's own numbers.
-pub(in crate::ui::toolpaths) fn profile_problems(m: &MachineProfile) -> Vec<&'static str> {
+pub fn profile_problems(m: &MachineProfile) -> Vec<&'static str> {
     let mut out = Vec::new();
     if m.spindle[0] > 0.0 && m.spindle[1] > 0.0 && m.spindle[0] > m.spindle[1] {
         out.push(tr("The spindle's slowest speed is above its fastest."));

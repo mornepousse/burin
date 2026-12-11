@@ -1,12 +1,10 @@
 //! Tests of placing and tracing pictures.
 
 use super::paint::{shown_pixels, SHOWN_SIDE};
-use super::sorted::sort_black_white;
-use super::trace::{trace_color, TraceFit};
 use super::*;
 use crate::cam::toolpath::OpKind;
 use crate::geom::{bbox, signed_area, Path};
-use crate::project::pictures::{BitmapRef, Image};
+use crate::project::pictures::{sort_black_white, sort_colors, trace_color, BitmapRef, Image, TraceFit};
 use crate::project::Doc;
 
 /// White picture with a black disc, and optionally a red square.

@@ -9,6 +9,7 @@ use crate::project::{is_zero, FilletMark, Guide, Job, Layer, Prim, ShapeFormulas
 use serde::{Deserialize, Serialize};
 
 mod convert;
+mod faces;
 mod file;
 mod model;
 mod pieces;

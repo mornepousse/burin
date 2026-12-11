@@ -73,7 +73,7 @@ impl Vector {
 
     /// The outline of all it covers, as one: overlapping letters of a text, or shapes of a group,
     /// welded, each keeping its own insides.
-    pub fn solid_outline(&self) -> Vec<Path> {
+    pub(crate) fn solid_outline(&self) -> Vec<Path> {
         if self.prim.is_text() {
             return geom::letters_welded(&self.paths);
         }

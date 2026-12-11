@@ -277,7 +277,7 @@ pub(super) fn trace(app: &mut App) {
 pub(super) fn traced(app: &mut App) {
     picture_to_trace(app);
     let mut f = drawing::bitmap::TraceForm { color: true, ..drawing::bitmap::TraceForm::new() };
-    f.sorted = Some(drawing::bitmap::sort_colors(&demo_picture(), 4));
+    f.sorted = Some(crate::project::pictures::sort_colors(&demo_picture(), 4));
     f.ticked = vec![true, true, true, false];
     app.apply_trace(&f);
     app.selected.clear();
