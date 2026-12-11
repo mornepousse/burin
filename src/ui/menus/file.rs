@@ -19,12 +19,12 @@ impl App {
 
     /// Asks first if there's work to lose, as opening any other project does.
     fn open_recent(&mut self, path: PathBuf) {
-        self.recent_wanted = Some(path);
+        self.files.recent_wanted = Some(path);
         self.leave_for(Leave::Recent);
     }
 
     pub(in crate::ui) fn open_recent_wanted(&mut self) {
-        if let Some(path) = self.recent_wanted.take() {
+        if let Some(path) = self.files.recent_wanted.take() {
             if let Err(why) = self.open_path(path) {
                 self.work.notices.message = Some(why);
             }
@@ -104,7 +104,7 @@ impl App {
             self.dialog_save(true);
         }
         if entry(ui, "Project Backups...", work, None) {
-            self.backups_open = true;
+            self.files.backups_open = true;
         }
         if entry(ui, "Increment and Save", work, Some(keys.text(Action::IncrementSave))) {
             self.increment_and_save();
@@ -118,7 +118,7 @@ impl App {
         }
         let setup = ui.push_id(crate::ui::files::printing::PRINT_SETUP_COMMAND, |ui| entry(ui, "Print Setup...", work, None)).inner;
         if setup {
-            self.print_setup_open = true;
+            self.files.print_setup_open = true;
         }
     }
 
@@ -134,8 +134,8 @@ impl App {
                 }
             });
         });
-        if entry(ui, "About the import", self.import_notice.any(), None) {
-            self.import_notice.show();
+        if entry(ui, "About the import", self.files.import_notice.any(), None) {
+            self.files.import_notice.show();
         }
         if entry(ui, "Open Settings Folder...", true, None) {
             self.open_settings_folder();
@@ -164,9 +164,9 @@ impl App {
 
     /// The Recent Files sub menu.
     fn recent_files_menu(&mut self, ui: &mut Ui) {
-        ui.add_enabled_ui(!self.recent.is_empty(), |ui| {
+        ui.add_enabled_ui(!self.files.recent.is_empty(), |ui| {
             ui.menu_button(tr("Recent Files"), |ui| {
-                for path in self.recent.clone() {
+                for path in self.files.recent.clone() {
                     let name = path.file_name().map_or_else(|| path.display().to_string(), |n| n.to_string_lossy().into_owned());
                     if ui.button(name).on_hover_text(path.display().to_string()).clicked() {
                         ui.close();

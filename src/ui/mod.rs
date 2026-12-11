@@ -89,7 +89,7 @@ impl App {
             ctx.copy_text(text);
         }
         self.poll_solidcraft();
-        if self.solidcraft_job.is_some() {
+        if self.files.solidcraft_job.is_some() {
             ctx.request_repaint_after(std::time::Duration::from_millis(200));
         }
         self.keyboard(ui);
@@ -131,7 +131,7 @@ impl App {
         }
         if ctx.input(|i| i.viewport().close_requested()) && self.has_unsaved_work() {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-            self.leave = Some(Leave::Close);
+            self.files.leave = Some(Leave::Close);
         }
     }
 

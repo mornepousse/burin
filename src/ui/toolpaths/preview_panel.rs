@@ -174,7 +174,7 @@ impl App {
                     self.export_carved_pieces();
                 }
                 // A web page can't start a program.
-                if !crate::platform::WEB && worded_button(ui, !self.work.doc.toolpaths.is_empty() && self.solidcraft_job.is_none(), Icon::Export, tr("Open in SolidCraft..."))
+                if !crate::platform::WEB && worded_button(ui, !self.work.doc.toolpaths.is_empty() && self.files.solidcraft_job.is_none(), Icon::Export, tr("Open in SolidCraft..."))
                     .on_hover_text(tr("The same parts as a SolidCraft design you can change: a thickness parameter and one per depth, each part a component with its outline sketched in lines, arcs and circles and extruded, its pockets, drillings and grooves sketched and cut down from the top. Change a parameter in SolidCraft and the parts follow. Opens in SolidCraft when it is on this computer. Burin's own extra."))
                     .clicked()
                 {

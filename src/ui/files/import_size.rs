@@ -18,7 +18,7 @@ impl App {
     /// Counts the numbers of an imported file another way, as if it had been read that way. What
     /// has been moved since stays where it was put.
     pub(super) fn choose_import_size(&mut self, file: usize, choice: usize) {
-        let mut notice = std::mem::take(&mut self.import_notice);
+        let mut notice = std::mem::take(&mut self.files.import_notice);
         if let Some(file) = notice.file_mut(file) {
             self.checkpoint();
             self.work.doc.import_sizes.insert(file.number, choice);
@@ -28,7 +28,7 @@ impl App {
                 self.rescale_import(file, choice);
             }
         }
-        self.import_notice = notice;
+        self.files.import_notice = notice;
         self.work.model_dirty = true;
     }
 

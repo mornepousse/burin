@@ -351,9 +351,9 @@ fn the_window_about_an_import_opens_only_for_what_matters() {
     assert!(!shown, "a size in dots is only said");
     let status = &h.state().work.notices.status;
     assert!(status.contains("96 dots to the inch") && status.contains("It is 25.4 × 12.7 mm."), "{status}");
-    assert!(h.state().import_notice.any(), "it can still be opened");
+    assert!(h.state().files.import_notice.any(), "it can still be opened");
     let (h, shown) = imported("real.svg", r#"<svg width="9mm" height="9mm" viewBox="0 0 9 9"><rect width="9" height="9"/></svg>"#);
-    assert!(!shown && !h.state().import_notice.any());
+    assert!(!shown && !h.state().files.import_notice.any());
     let (_, shown) = imported("words.svg", r#"<svg width="96" height="48"><rect width="96" height="48"/><text>a</text></svg>"#);
     assert!(shown, "something was left out");
     let dxf = |to: f64| format!("0\nSECTION\n2\nENTITIES\n0\nLINE\n8\n0\n10\n0\n20\n0\n11\n{to}\n21\n1\n0\nENDSEC\n0\nEOF\n");

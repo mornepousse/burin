@@ -214,7 +214,7 @@ impl App {
     /// Notes, variables, snapping and preferences.
     fn edit_misc_items(&mut self, ui: &mut Ui) {
         if entry(ui, "Notes", true, None) {
-            self.notes_open = true;
+            self.files.notes_open = true;
         }
         let variables = ui.push_id(crate::formula::DOCUMENT_VARIABLES_COMMAND, |ui| entry(ui, "Document Variables...", true, None)).inner;
         if variables {

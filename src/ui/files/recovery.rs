@@ -67,22 +67,23 @@ pub(crate) fn write(data: &Path, doc: &Doc, project: Option<&Path>) -> Result<()
 impl App {
     /// Called every frame: keeps the copy up to date, on another thread, and clears it once saved.
     pub(crate) fn keep_recovery(&mut self) {
-        let Some(data) = self.data_dir.clone() else { return };
+        let Some(data) = self.files.data_dir.clone() else { return };
         // Waiting on an answer about the last copy: it mustn't be overwritten yet.
-        if self.unsaved.found.is_some() || self.unsaved.left {
+        if self.files.unsaved.found.is_some() || self.files.unsaved.left {
             return;
         }
         if !self.has_unsaved_work() {
-            if self.unsaved.written {
+            if self.files.unsaved.written {
                 remove(&data);
-                self.unsaved.written = false;
+                self.files.unsaved.written = false;
             }
             return;
         }
-        let due = self.unsaved.at.get_or_insert_with(Instant::now).elapsed().as_secs() >= self.unsaved.every.unwrap_or(COPY_EVERY_SECONDS);
+        let due = self.files.unsaved.at.get_or_insert_with(Instant::now).elapsed().as_secs()
+            >= self.files.unsaved.every.unwrap_or(COPY_EVERY_SECONDS);
         if due && !WRITING_COPY.swap(true, Ordering::Relaxed) {
-            self.unsaved.at = Some(Instant::now());
-            self.unsaved.written = true;
+            self.files.unsaved.at = Some(Instant::now());
+            self.files.unsaved.written = true;
             let (doc, project) = (self.work.doc.clone(), self.work.path.clone());
             let run = move || {
                 if let Err(e) = write(&data, &doc, project.as_deref()) {
@@ -112,7 +113,7 @@ impl App {
         self.notice_missing_fonts();
         self.work.path = found.project.clone();
         self.work.dirty = true;
-        self.unsaved.written = true;
+        self.files.unsaved.written = true;
         self.work.notices.status = crate::i18n::tr("Work brought back. Save it to keep it.").into();
         Ok(())
     }

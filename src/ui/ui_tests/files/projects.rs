@@ -212,7 +212,7 @@ fn a_toolpath_from_a_project_file_follows_its_shape_and_keeps_its_settings() {
 #[test]
 fn a_new_job_starts_in_millimetres_with_mm_tools() {
     let mut h = harness();
-    h.state_mut().metric_by_default = true;
+    h.state_mut().files.metric_by_default = true;
     h.run();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
@@ -232,7 +232,7 @@ fn a_new_job_starts_in_millimetres_with_mm_tools() {
 #[test]
 fn the_sample_opens_in_millimetres_too() {
     let mut a = App::default();
-    a.metric_by_default = true;
+    a.files.metric_by_default = true;
     a.load_sample();
     assert_eq!(a.work.doc.job.units, Units::Mm);
     assert!((a.work.doc.job.width - 254.0).abs() < 1e-6);
@@ -246,7 +246,7 @@ fn leaving_unsaved_work_asks_first() {
     click(&mut h, "OK");
     // A new job with nothing in it has nothing to lose.
     h.state_mut().leave_for(Leave::New);
-    assert_eq!(h.state().leave, None);
+    assert_eq!(h.state().files.leave, None);
 
     let id = h
         .state_mut()
@@ -257,11 +257,11 @@ fn leaving_unsaved_work_asks_first() {
     assert!(h.state().has_unsaved_work());
     h.state_mut().leave_for(Leave::New);
     h.run();
-    assert_eq!(h.state().leave, Some(Leave::New));
+    assert_eq!(h.state().files.leave, Some(Leave::New));
     // A form behind it may have its own: the window on top is the last one.
     h.get_all_by_label("Cancel").last().unwrap().click();
     h.run();
-    assert_eq!(h.state().leave, None);
+    assert_eq!(h.state().files.leave, None);
     assert!(h.state().work.doc.vectors.iter().any(|v| v.id == id), "cancel keeps it");
 
     h.state_mut().leave_for(Leave::New);
@@ -326,7 +326,7 @@ fn a_project_dropped_on_the_window_opens() {
     busy.state_mut().work.dirty = true;
     busy.input_mut().dropped_files.push(std::sync::Arc::new(DroppedForTest(saved.clone())));
     busy.run();
-    assert!(busy.state().leave.is_some());
+    assert!(busy.state().files.leave.is_some());
     assert!(busy.state().work.path.is_none());
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -340,7 +340,7 @@ fn notes_stay_with_the_job_and_go_on_its_sheet() {
     assert!(h.state().job_sheet_html("x").contains("Screw down &lt;well&gt; first"));
     h.state_mut().work.doc.notes.clear();
     assert!(!h.state().job_sheet_html("x").contains("<h2>Notes</h2>"));
-    h.state_mut().notes_open = true;
+    h.state_mut().files.notes_open = true;
     h.run();
     h.get_by_label("Saved with the job, printed on its job sheet, and written where a post processor asks for them. Start with a dot to see them each time the job opens.");
 }
@@ -354,11 +354,11 @@ fn notes_starting_with_a_dot_open_with_the_job() {
     h.state_mut().save_to(file.clone()).unwrap();
     let mut other = harness();
     other.state_mut().open_path(file.clone()).unwrap();
-    assert!(!other.state().notes_open);
+    assert!(!other.state().files.notes_open);
     h.state_mut().work.doc.notes = ".Read me first".into();
     h.state_mut().save_to(file.clone()).unwrap();
     other.state_mut().open_path(file).unwrap();
-    assert!(other.state().notes_open);
+    assert!(other.state().files.notes_open);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -406,14 +406,14 @@ fn the_version_shows_on_the_start_screen_and_in_about() {
 fn a_chosen_file_is_opened_after_the_note() {
     let mut h = harness();
     h.run();
-    h.state_mut().web_opening.push(std::path::PathBuf::from("/nowhere/plaque.crv3d"));
+    h.state_mut().files.web_opening.push(std::path::PathBuf::from("/nowhere/plaque.crv3d"));
     h.step();
     h.step();
     h.get_by_label("Opening plaque.crv3d...");
-    assert_eq!(h.state().web_opening.len(), 1, "not opened before the note is seen");
+    assert_eq!(h.state().files.web_opening.len(), 1, "not opened before the note is seen");
     h.step();
     h.step();
-    assert!(h.state().web_opening.is_empty(), "taken to be opened");
+    assert!(h.state().files.web_opening.is_empty(), "taken to be opened");
 }
 
 /// Opening the sample starts afresh: a change undone in the project before can't be redone into it.

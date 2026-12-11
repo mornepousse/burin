@@ -33,7 +33,8 @@ impl App {
             return;
         }
         let (_, points) = self.file_units();
-        let bytes = crate::ui::files::printing::pdf(&paths, [self.work.doc.job.width, self.work.doc.job.height], points, &self.print_setup);
+        let bytes =
+            crate::ui::files::printing::pdf(&paths, [self.work.doc.job.width, self.work.doc.job.height], points, &self.files.print_setup);
         if crate::platform::WEB {
             // A page can't open a file of its own: the PDF downloads, to print from there.
             let name = format!("{}.pdf", tr("Drawing"));

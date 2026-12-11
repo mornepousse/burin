@@ -54,7 +54,7 @@ impl App {
         egui::CentralPanel::default().frame(Frame::new().fill(theme::WORKSPACE())).show(ui, |ui| {
             let whole = ui.max_rect();
             let width = 460.0_f32.min(whole.width() - 32.0);
-            let recent = self.recent.clone();
+            let recent = self.files.recent.clone();
             let cards = |n: usize| if n == 0 { 0.0 } else { 34.0 + n.div_ceil(3) as f32 * 120.0 };
             let height = 340.0 + cards(recent.len()) + cards(crate::ui::files::projtemplates::templates().len().min(6));
             let top = (whole.center().y - height / 2.0).max(whole.top() + 16.0);
@@ -102,10 +102,10 @@ impl App {
     /// The logo as a small picture, made again when the look changes.
     fn start_logo_texture(&mut self, ctx: &egui::Context) -> egui::TextureId {
         // The logo on a cream ground in the light look, on slate in the dark one.
-        if self.start_logo.as_ref().is_some_and(|(light, _)| *light != theme::light()) {
-            self.start_logo = None;
+        if self.files.start_logo.as_ref().is_some_and(|(light, _)| *light != theme::light()) {
+            self.files.start_logo = None;
         }
-        let (_, picture) = self.start_logo.get_or_insert_with(|| {
+        let (_, picture) = self.files.start_logo.get_or_insert_with(|| {
             // Made small here, as its fine lines would shimmer if the screen did it.
             let full = if theme::light() {
                 image::load_from_memory(include_bytes!("../../release/burin-light.png"))
@@ -193,7 +193,7 @@ impl App {
 
     /// A recent project on the start screen: its drawing on a small sheet, and its name.
     pub(super) fn recent_card(&mut self, ui: &mut Ui, path: &std::path::Path, width: f32) -> bool {
-        let thumb = self.thumbs.entry(path.to_path_buf()).or_insert_with(|| crate::ui::thumbs::read(path)).clone();
+        let thumb = self.files.thumbs.entry(path.to_path_buf()).or_insert_with(|| crate::ui::thumbs::read(path)).clone();
         let name = path.file_stem().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
         let (rect, resp) = ui.allocate_exact_size(vec2(width, 112.0), Sense::click());
         ui.painter().rect(

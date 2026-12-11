@@ -46,7 +46,7 @@ impl App {
 
     /// Brings files into the job, one after the other. What's wrong with any of them is said.
     pub(crate) fn import_files(&mut self, files: &[PathBuf]) {
-        self.import_notice.clear();
+        self.files.import_notice.clear();
         let mut wrong: Vec<String> = Vec::new();
         for path in files {
             if let Err(why) = self.import_file(path) {
@@ -96,7 +96,7 @@ impl App {
         let placing = std::mem::take(&mut self.drawing.pictures.placing);
         let result = match end.as_str() {
             "burin" | "crv3d" | "crv" => {
-                self.recent_wanted = Some(path);
+                self.files.recent_wanted = Some(path);
                 self.leave_for(crate::ui::form_types::Leave::Recent);
                 Ok(())
             }

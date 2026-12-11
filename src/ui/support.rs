@@ -39,7 +39,7 @@ impl App {
 
     /// Notes about the job, kept in its file.
     pub(super) fn notes_window(&mut self, ctx: &egui::Context) {
-        if !self.notes_open {
+        if !self.files.notes_open {
             return;
         }
         let mut open = true;
@@ -51,7 +51,7 @@ impl App {
         if self.work.doc.notes != before {
             self.work.dirty = true;
         }
-        self.notes_open = open;
+        self.files.notes_open = open;
     }
 
     /// A project's file dropped on the window opens as if chosen from the menu. In the web version a
@@ -59,10 +59,10 @@ impl App {
     pub(super) fn files_dropped(&mut self, ctx: &egui::Context) {
         // Each opened on the frame after the note "Opening..." has been drawn, so the page shows
         // something while it works instead of freezing.
-        self.web_opening.extend(crate::platform::picked());
-        if !self.web_opening.is_empty() && self.web_opening_shown >= 2 {
-            let path = self.web_opening.remove(0);
-            self.web_opening_shown = 0;
+        self.files.web_opening.extend(crate::platform::picked());
+        if !self.files.web_opening.is_empty() && self.files.web_opening_shown >= 2 {
+            let path = self.files.web_opening.remove(0);
+            self.files.web_opening_shown = 0;
             self.open_picked(path);
         }
         let dropped = ctx.input(|i| i.raw.dropped_files.first().cloned());
@@ -93,13 +93,13 @@ impl App {
             }
             return;
         }
-        self.recent_wanted = Some(path);
+        self.files.recent_wanted = Some(path);
         self.leave_for(Leave::Recent);
     }
 
     /// The web version's note while a chosen file waits to be opened.
     pub(super) fn opening_window(&mut self, ctx: &egui::Context) {
-        let Some(path) = self.web_opening.first() else { return };
+        let Some(path) = self.files.web_opening.first() else { return };
         let name = path.file_name().map_or(String::new(), |n| n.to_string_lossy().to_string());
         egui::Modal::new(egui::Id::NULL.with("web-opening")).show(ctx, |ui| {
             ui.set_width(320.0);
@@ -113,7 +113,7 @@ impl App {
                     .color(crate::ui::theme::MUTED()),
             );
         });
-        self.web_opening_shown = self.web_opening_shown.saturating_add(1);
+        self.files.web_opening_shown = self.files.web_opening_shown.saturating_add(1);
         ctx.request_repaint();
     }
 

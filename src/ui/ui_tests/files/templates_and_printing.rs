@@ -143,15 +143,15 @@ fn print_setup_lays_the_drawing_on_the_paper_chosen() {
     h.run();
     h.get_by_label("Print Setup...").click();
     h.run();
-    assert!(h.state().print_setup_open);
+    assert!(h.state().files.print_setup_open);
     assert!(h.query_by_label_contains("One page the size of the job").is_some());
-    h.state_mut().print_setup.paper = crate::ui::files::printing::Paper::A4;
+    h.state_mut().files.print_setup.paper = crate::ui::files::printing::Paper::A4;
     h.run();
     // The job is 10 x 10 inches: 254 mm, over 190 x 277 mm of A4 inside the margins.
     assert!(h.query_by_label_contains("2 pages, 2 across and 1 up").is_some());
     h.get_by_label("Shrink to one page").click();
     h.run();
-    assert!(h.state().print_setup.fit);
+    assert!(h.state().files.print_setup.fit);
     assert!(h.query_by_label_contains("One page, at 74.8% of the real size.").is_some());
 }
 

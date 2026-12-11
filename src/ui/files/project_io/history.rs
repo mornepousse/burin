@@ -48,7 +48,7 @@ impl App {
         self.drawing.pictures.trace_preview = Arc::new(Vec::new());
         let ids: Vec<u64> = self.work.doc.vectors.iter().map(|v| v.id).collect();
         self.work.selection.shapes.retain(|s| ids.contains(s));
-        self.import_notice.follow(&self.work.doc.import_sizes);
+        self.files.import_notice.follow(&self.work.doc.import_sizes);
         self.work.model_dirty = true;
         self.work.selection.toolpath = self.work.selection.toolpath.filter(|i| *i < self.work.doc.toolpaths.len());
         self.work.selection.component = self.work.selection.component.filter(|i| *i < self.work.doc.components.len());

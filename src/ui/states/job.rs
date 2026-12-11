@@ -42,7 +42,7 @@ pub(super) fn millimetres(app: &mut App) {
 }
 
 pub(super) fn board(app: &mut App) {
-    app.metric_by_default = true;
+    app.files.metric_by_default = true;
     app.new_file();
     app.work.doc.job.thickness = 13.0;
     app.work.doc.job.spoil_board = 3.0;
@@ -61,7 +61,7 @@ pub(super) fn boardalert(app: &mut App) {
 
 /// A circle cut deeper than the material and its spoil board together, in millimetres.
 fn cut_into_spoil_board(app: &mut App) {
-    app.metric_by_default = true;
+    app.files.metric_by_default = true;
     app.new_file();
     app.confirm_job();
     app.work.doc.job.thickness = 13.0;
@@ -79,7 +79,7 @@ fn cut_into_spoil_board(app: &mut App) {
 }
 
 pub(super) fn zero(app: &mut App) {
-    app.metric_by_default = true;
+    app.files.metric_by_default = true;
     app.new_file();
     app.confirm_job();
     let id = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([300.0, 200.0], 80.0))], Prim::Free);

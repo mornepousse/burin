@@ -2,8 +2,6 @@
 //! else it is made of lives in the files re-exported here, so every path through `crate::ui::app`
 //! keeps working.
 
-use std::path::PathBuf;
-
 pub(super) use crate::ui::app_state::*;
 pub(super) use crate::ui::form_types::*;
 pub(super) use crate::ui::settings_io::*;
@@ -19,6 +17,7 @@ pub(super) use drawing_board::DrawingBoard;
 pub(super) use machining::Machining;
 pub(super) use model3d::Model3d;
 pub(super) use notices::Notices;
+pub(super) use project_files::ProjectFiles;
 pub(super) use selection::Selection;
 pub(super) use shape_forms::ShapeForms;
 pub(super) use shape_windows::ShapeWindows;
@@ -29,6 +28,7 @@ mod drawing_board;
 mod machining;
 mod model3d;
 mod notices;
+mod project_files;
 mod selection;
 mod shape_forms;
 mod shape_windows;
@@ -51,7 +51,8 @@ pub(super) struct App {
     pub model3d: Model3d,
     /// The toolpaths' panel, tools, machines, working toolpaths out.
     pub machining: Machining,
-    pub recent: Vec<PathBuf>,
+    /// Opening, saving, printing; templates, backups, recovery.
+    pub files: ProjectFiles,
     /// The panel sections folded away, by title.
     pub folded: Vec<String>,
     pub screen: Screen,
@@ -65,26 +66,12 @@ pub(super) struct App {
     pub persona_seen: (u8, u8),
     /// The command search (Ctrl+K).
     pub palette: crate::ui::palette::PaletteState,
-    pub project_templates: crate::ui::files::projtemplates::TemplateState,
-    /// Recent projects' small drawings for the start screen, read once each.
-    pub thumbs: std::collections::HashMap<PathBuf, Option<crate::ui::thumbs::Thumb>>,
     pub view3d: bool,
     /// Both views shown at once, and how.
     pub tiled: Option<Tiling>,
     /// What the views show of toolpaths, the block and the model.
     pub shown: crate::ui::model::viewprefs::ShownState,
-    /// Files chosen in the web version waiting to be opened, and whether the note saying so has
-    /// been shown: the browser has one thread, so it opens them on the frame after the note.
-    pub web_opening: Vec<PathBuf>,
-    /// Frames the note has been drawn: a window shows on its second.
-    pub web_opening_shown: u8,
-    /// The parts being built into a SolidCraft design, in the background.
-    pub solidcraft_job: Option<std::sync::mpsc::Receiver<Result<PathBuf, String>>>,
-    /// New jobs start in millimetres. The tests' numbers are written in inches, so they ask for that.
-    pub metric_by_default: bool,
     pub about_open: bool,
-    /// Waiting for an answer about unsaved work before doing this.
-    pub leave: Option<Leave>,
 
     // 2D view
 
@@ -95,27 +82,11 @@ pub(super) struct App {
     pub prefs: crate::ui::keys::PrefsState,
     pub support_open: bool,
     pub help_open: bool,
-    pub print_setup_open: bool,
-    /// Kept for the session.
-    pub print_setup: crate::ui::files::printing::PrintSetup,
     pub help_page: usize,
     /// Telling the author something: the form, and where what it makes goes.
     pub report: crate::ui::feedback::ReportState,
     /// The reports of Burin stopping by itself, and the window that lists them.
     pub crashes: crate::ui::crash::CrashState,
-    /// Where reports and the copy of unsaved work are kept. None in tests and pictures.
-    pub data_dir: Option<PathBuf>,
-    /// The copy of unsaved work, kept in case Burin stops by itself.
-    pub unsaved: crate::ui::files::recovery::RecoveryState,
-    pub notes_open: bool,
-    /// Earlier versions kept beside each project, and the window that lists them.
-    pub backup_settings: crate::ui::files::backups::Settings,
-    pub backups_open: bool,
-    /// What there is to say of the files just imported.
-    pub import_notice: crate::ui::files::import_notice::ImportNotice,
-    pub recent_wanted: Option<PathBuf>,
-    /// The picture on the first screen, once it has been shown.
-    pub start_logo: Option<(bool, egui::TextureHandle)>,
     pub view_rect: egui::Rect,
 }
 
@@ -129,8 +100,7 @@ impl Default for App {
             shape_windows: ShapeWindows::default(),
             model3d: Model3d::default(),
             machining: Machining::default(),
-            leave: None,
-            recent: load_recent(),
+            files: ProjectFiles::default(),
             folded: load_folded(),
             screen: Screen::Start,
             left_tab: LeftTab::Drawing,
@@ -140,33 +110,17 @@ impl Default for App {
             persona_seen: (0, 0),
             side_panels: crate::ui::side_panels::SidePanels::load(),
             palette: Default::default(),
-            project_templates: Default::default(),
-            thumbs: std::collections::HashMap::new(),
             view3d: false,
             tiled: None,
             shown: Default::default(),
-            web_opening: Vec::new(),
-            web_opening_shown: 0,
-            solidcraft_job: None,
-            metric_by_default: !cfg!(test),
             about_open: false,
             keys: crate::ui::keys::load(),
             prefs: Default::default(),
             support_open: false,
             help_open: false,
-            print_setup_open: false,
-            print_setup: Default::default(),
             help_page: 0,
             report: Default::default(),
             crashes: Default::default(),
-            data_dir: None,
-            unsaved: Default::default(),
-            notes_open: false,
-            backup_settings: crate::ui::files::backups::load_settings(),
-            backups_open: false,
-            import_notice: Default::default(),
-            recent_wanted: None,
-            start_logo: None,
             view_rect: egui::Rect::NOTHING,
         }
     }

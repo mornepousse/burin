@@ -245,7 +245,7 @@ pub(super) fn names() -> impl Iterator<Item = &'static str> {
 /// Opens one of the known screens, for checking the look against the pictures.
 pub(super) fn open_state(app: &mut App, state: &str) {
     // The numbers below are in inches; only this one shows a new job as it really starts.
-    app.metric_by_default = state == "millimetres";
+    app.files.metric_by_default = state == "millimetres";
     app.machining.background_recalc = false;
     app.model3d.surface.in_background = false;
     if state.starts_with("file:") {

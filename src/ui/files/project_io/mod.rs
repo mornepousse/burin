@@ -46,7 +46,7 @@ impl App {
         let mut doc = Doc::from_text(&text).map_err(|why| why.say(&path))?;
         let impossible = doc.leave_out_impossible();
         // Notes starting with a dot ask to be read each time the job is opened.
-        self.notes_open = doc.notes.starts_with('.');
+        self.files.notes_open = doc.notes.starts_with('.');
         self.work.doc = doc;
         self.reset_state();
         self.screen = Screen::Work;
@@ -71,10 +71,10 @@ impl App {
     }
 
     fn remember(&mut self, path: PathBuf) {
-        self.recent.retain(|p| *p != path);
-        self.recent.insert(0, path);
-        self.recent.truncate(RECENT_FILES);
-        let lines: Vec<String> = self.recent.iter().map(|p| p.display().to_string()).collect();
+        self.files.recent.retain(|p| *p != path);
+        self.files.recent.insert(0, path);
+        self.files.recent.truncate(RECENT_FILES);
+        let lines: Vec<String> = self.files.recent.iter().map(|p| p.display().to_string()).collect();
         crate::ui::settings::write("recent.txt", lines.join("\n"));
     }
 }

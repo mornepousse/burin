@@ -24,7 +24,7 @@ impl App {
         if !self.crashes.open {
             return;
         }
-        let dir = self.data_dir.as_ref().map(|d| d.join("crashes"));
+        let dir = self.files.data_dir.as_ref().map(|d| d.join("crashes"));
         let mut reports = dir.as_ref().map_or(Vec::new(), |d| crash::list_in(d));
         crash::mark_seen(&mut reports);
         let mut open = true;
@@ -99,7 +99,7 @@ impl App {
     /// Said once at the start, after a crash: what was kept, and what can be got back.
     pub(in crate::ui) fn after_crash_window(&mut self, ctx: &egui::Context) {
         self.look_at_last_time();
-        if self.crashes.unseen == 0 && self.unsaved.found.is_none() {
+        if self.crashes.unseen == 0 && self.files.unsaved.found.is_none() {
             return;
         }
         let mut open = true;
@@ -113,7 +113,7 @@ impl App {
                 }
                 ui.add_space(8.0);
             }
-            if let Some(found) = &self.unsaved.found {
+            if let Some(found) = &self.files.unsaved.found {
                 ui.label(tf!("Work that wasn't saved was kept automatically at {} (universal time).", found.saved_at));
                 ui.add_space(4.0);
                 ui.horizontal(|ui| {
@@ -139,14 +139,14 @@ impl App {
     /// The unsaved work kept last time is got back, or its copy deleted, as answered.
     fn answer_about_unsaved_work(&mut self, restore: bool, forget: bool) {
         if restore {
-            if let Some(found) = self.unsaved.found.take() {
+            if let Some(found) = self.files.unsaved.found.take() {
                 if let Err(why) = self.restore_recovery(&found) {
                     self.work.notices.message = Some(why);
                 }
             }
         }
         if forget {
-            if let (Some(data), Some(_)) = (self.data_dir.clone(), self.unsaved.found.take()) {
+            if let (Some(data), Some(_)) = (self.files.data_dir.clone(), self.files.unsaved.found.take()) {
                 crate::ui::files::recovery::remove(&data);
             }
         }
@@ -156,9 +156,9 @@ impl App {
     fn look_at_last_time(&mut self) {
         if !self.crashes.checked {
             self.crashes.checked = true;
-            if let Some(data) = self.data_dir.clone() {
+            if let Some(data) = self.files.data_dir.clone() {
                 self.crashes.unseen = crash::list_in(&data.join("crashes")).into_iter().filter(|r| !r.seen).count();
-                self.unsaved.found = crate::ui::files::recovery::find(&data);
+                self.files.unsaved.found = crate::ui::files::recovery::find(&data);
             }
         }
     }
@@ -166,8 +166,8 @@ impl App {
     /// Closed unanswered: the copy stays for next time, and the report in its list.
     fn last_time_left_unanswered(&mut self) {
         self.crashes.unseen = 0;
-        self.unsaved.left = self.unsaved.found.take().is_some();
-        if let Some(data) = &self.data_dir {
+        self.files.unsaved.left = self.files.unsaved.found.take().is_some();
+        if let Some(data) = &self.files.data_dir {
             crash::mark_seen(&mut crash::list_in(&data.join("crashes")));
         }
     }

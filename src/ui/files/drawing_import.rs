@@ -117,7 +117,7 @@ impl App {
             Weight::Real => true,
         });
         let show = doubtful || !notice.said.is_empty();
-        self.import_notice.add(notice, show);
+        self.files.import_notice.add(notice, show);
     }
 }
 

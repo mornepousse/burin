@@ -7,7 +7,7 @@ use crate::ui::side_panels::PanelSide;
 
 /// A code drawn on a millimetre job, its form open.
 fn drawn(app: &mut App, kind: CodeKind, text: &str) {
-    app.metric_by_default = true;
+    app.files.metric_by_default = true;
     app.new_file();
     let prim = Prim::Code { at: [60.0, 120.0], code: Code::new(kind, text, 120.0) };
     let id = app.work.doc.add_vector(prim.paths(), prim);

@@ -82,7 +82,7 @@ fn how_long_ago(seconds: u64) -> String {
 impl App {
     /// Called just before the project's file is written.
     pub(super) fn backup_before_saving(&mut self, path: &Path, new: &[u8]) -> Option<String> {
-        match keep_before_saving(path, new, crate::platform::seconds_now(), self.backup_settings) {
+        match keep_before_saving(path, new, crate::platform::seconds_now(), self.files.backup_settings) {
             Ok(_) => None,
             Err(e) => Some(tf!("No backup could be kept: {}", e)),
         }
@@ -109,7 +109,7 @@ impl App {
     }
 
     pub(crate) fn backups_window(&mut self, ctx: &egui::Context) {
-        if !self.backups_open {
+        if !self.files.backups_open {
             return;
         }
         let mut open = true;
@@ -129,7 +129,7 @@ impl App {
                 }
             }
         });
-        self.backups_open = open;
+        self.files.backups_open = open;
         if let Some(v) = chosen {
             // Work not saved would go: asked about in the usual way first.
             if self.has_unsaved_work() {
@@ -138,14 +138,14 @@ impl App {
             } else if let Err(why) = self.open_version(&v) {
                 self.work.notices.message = Some(why);
             } else {
-                self.backups_open = false;
+                self.files.backups_open = false;
             }
         }
     }
 
     /// Whether earlier versions are kept, and how much room they may take.
     fn backup_settings_fields(&mut self, ui: &mut egui::Ui) {
-        let mut s = self.backup_settings;
+        let mut s = self.files.backup_settings;
         ui.checkbox(&mut s.on, tr("Keep the earlier version each time a project is saved"));
         ui.horizontal(|ui| {
             ui.label(tr("At most, for each project (MB)"));
@@ -154,8 +154,8 @@ impl App {
                 s.most_mb = most.clamp(10, 10000) as u64;
             }
         });
-        if s != self.backup_settings {
-            self.backup_settings = s;
+        if s != self.files.backup_settings {
+            self.files.backup_settings = s;
             save_settings(s);
         }
         ui.label(RichText::new(tr("They go in a folder beside the project. Every version from the last hour is kept, then one an hour for a day, one a day for a month, and one a week after that.")).size(12.0).color(crate::ui::theme::MUTED()));

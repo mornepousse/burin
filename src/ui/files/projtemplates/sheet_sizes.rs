@@ -30,6 +30,7 @@ impl App {
     pub(crate) fn sheet_sizes(&mut self, ui: &mut Ui) -> bool {
         let units = self.work.doc.job.units;
         let kept = self
+            .files
             .project_templates
             .sizes
             .get_or_insert_with(|| crate::ui::settings::read_json(SHEET_SIZES_FILE).unwrap_or_default())
@@ -68,7 +69,7 @@ impl App {
         });
         if keeping != kept {
             crate::ui::settings::write_json(SHEET_SIZES_FILE, &keeping);
-            self.project_templates.sizes = Some(keeping);
+            self.files.project_templates.sizes = Some(keeping);
         }
         let Some((w, h, t)) = chosen else { return false };
         let job = &mut self.work.doc.job;

@@ -13,9 +13,9 @@ impl App {
         let p = crate::import::crv3d::read(&bytes)?;
         let (doc, impossible) = doc_from(&p);
         self.show_opened(doc, &p, impossible);
-        self.import_notice.clear();
+        self.files.import_notice.clear();
         let notice = FileNotice { said: not_read(&p), ..FileNotice::of(path) };
-        self.import_notice.add(notice, true);
+        self.files.import_notice.add(notice, true);
         self.remember(path.to_path_buf());
         Ok(())
     }

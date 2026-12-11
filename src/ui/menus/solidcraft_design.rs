@@ -49,7 +49,7 @@ impl App {
         };
         let path = if path.extension().is_none() { path.with_extension("sc") } else { path };
         let (send, receive) = std::sync::mpsc::channel();
-        self.solidcraft_job = Some(receive);
+        self.files.solidcraft_job = Some(receive);
         self.work.notices.status = tf!("Building the parts in SolidCraft: {}...", path.display());
         std::thread::spawn(move || {
             let _ = send.send(crate::ui::solidcraft::write_design(&script, &path).map(|()| path));
@@ -58,9 +58,9 @@ impl App {
 
     /// Once SolidCraft has built the design: opens it there, or says what went wrong.
     pub(in crate::ui) fn poll_solidcraft(&mut self) {
-        let Some(job) = &self.solidcraft_job else { return };
+        let Some(job) = &self.files.solidcraft_job else { return };
         let Ok(done) = job.try_recv() else { return };
-        self.solidcraft_job = None;
+        self.files.solidcraft_job = None;
         match done {
             Ok(path) => match crate::ui::solidcraft::program() {
                 Some(program) => match std::process::Command::new(program)

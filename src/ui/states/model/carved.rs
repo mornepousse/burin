@@ -38,7 +38,7 @@ fn three_cuts_carved(app: &mut App) {
 
 /// A pocket in a square, a circle cut deeper than the board, and a shallow pocket in a star, in millimetres.
 fn three_cuts(app: &mut App) {
-    app.metric_by_default = true;
+    app.files.metric_by_default = true;
     app.new_file();
     app.confirm_job();
     let square = app.work.doc.add_vector(vec![geom::Path::closed(geom::rect([180.0, 210.0], 240.0, 180.0, 0.0))], Prim::Free);

@@ -59,7 +59,7 @@ pub(super) fn backups(app: &mut App) {
     }
     app.work.path = Some(file);
     app.work.dirty = false;
-    app.backups_open = true;
+    app.files.backups_open = true;
 }
 
 pub(super) fn feedback(app: &mut App) {
@@ -95,7 +95,7 @@ pub(super) fn crashes(app: &mut App) {
         ..Default::default()
     };
     crash::save_in(&dir.join("crashes"), sample, 1794041400);
-    app.data_dir = Some(dir);
+    app.files.data_dir = Some(dir);
     app.crashes.checked = true;
     app.crashes.open = true;
 }
@@ -123,8 +123,8 @@ pub(super) fn variables(app: &mut App) {
 pub(super) fn printsetup(app: &mut App) {
     app.load_sample();
     app.view3d = false;
-    app.print_setup.paper = files::printing::Paper::A4;
-    app.print_setup_open = true;
+    app.files.print_setup.paper = files::printing::Paper::A4;
+    app.files.print_setup_open = true;
 }
 
 pub(super) fn help(app: &mut App) {

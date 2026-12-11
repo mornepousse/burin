@@ -132,7 +132,7 @@ fn the_icon_is_a_rounded_square_with_clear_corners() {
     // The first screen makes its small copy without trouble.
     let mut h = harness();
     h.run();
-    assert!(h.state().start_logo.is_some());
+    assert!(h.state().files.start_logo.is_some());
 }
 
 #[test]

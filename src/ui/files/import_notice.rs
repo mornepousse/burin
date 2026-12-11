@@ -86,7 +86,7 @@ impl ImportNotice {
 
 impl App {
     pub(crate) fn import_notice_window(&mut self, ctx: &egui::Context) {
-        if !self.import_notice.shown || !self.import_notice.any() {
+        if !self.files.import_notice.shown || !self.files.import_notice.any() {
             return;
         }
         let (mut open, mut done, mut chosen) = (true, false, None);
@@ -101,7 +101,7 @@ impl App {
             .default_pos(top)
             .show(ctx, |ui| {
                 egui::ScrollArea::vertical().max_height(420.0).show(ui, |ui| {
-                    for (k, file) in self.import_notice.files.iter().enumerate() {
+                    for (k, file) in self.files.import_notice.files.iter().enumerate() {
                         if let Some(choice) = self.file_notice_ui(ui, file) {
                             chosen = Some((k, choice));
                         }
@@ -114,7 +114,7 @@ impl App {
             self.choose_import_size(k, choice);
         }
         if done || !open {
-            self.import_notice.shown = false;
+            self.files.import_notice.shown = false;
         }
     }
 

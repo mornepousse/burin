@@ -27,14 +27,14 @@ const MARGIN_PT: f64 = 10.0 * 72.0 / 25.4;
 
 impl App {
     pub(crate) fn print_setup_window(&mut self, ctx: &egui::Context) {
-        if !self.print_setup_open {
+        if !self.files.print_setup_open {
             return;
         }
         let mut open = true;
         let (_, points) = if self.work.doc.job.units == crate::project::Units::Mm { ("mm", 72.0 / 25.4) } else { ("in", 72.0) };
         let job = [self.work.doc.job.width * points, self.work.doc.job.height * points];
         dialog::tool_window(ctx, tr("Print Setup"), "print-setup", &mut open).show(ctx, |ui| {
-            let setup = &mut self.print_setup;
+            let setup = &mut self.files.print_setup;
             egui::Grid::new("print-setup-grid").num_columns(2).spacing([12.0, 8.0]).show(ui, |ui| {
                 ui.label(tr("Paper"));
                 egui::ComboBox::from_id_salt("print-paper").selected_text(setup.paper.name()).show_ui(ui, |ui| {
@@ -78,12 +78,12 @@ impl App {
             ui.label(egui::RichText::new(note).color(crate::ui::theme::MUTED()));
             ui.add_space(4.0);
             if ui.button(tr("Print...")).clicked() {
-                self.print_setup_open = false;
+                self.files.print_setup_open = false;
                 self.print_drawing(ctx);
             }
         });
         if !open {
-            self.print_setup_open = false;
+            self.files.print_setup_open = false;
         }
     }
 }

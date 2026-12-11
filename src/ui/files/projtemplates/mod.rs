@@ -62,24 +62,24 @@ impl App {
         if ui.add_enabled(work, egui::Button::new(tr("Save as Template..."))).clicked() {
             ui.close();
             let name = self.work.path.as_deref().map(title).unwrap_or_default();
-            self.project_templates.naming = Some(name);
+            self.files.project_templates.naming = Some(name);
         }
     }
 
     /// Starts a project from a template, asking first if unsaved work would be lost.
     pub(crate) fn start_from(&mut self, template: PathBuf) {
-        self.project_templates.wanted = Some(template);
+        self.files.project_templates.wanted = Some(template);
         self.leave_for(Leave::Template);
     }
 
     /// Opens the template asked for as a project of no name yet, so saving it never changes the template.
     pub(super) fn open_template_wanted(&mut self) {
-        let Some(path) = self.project_templates.wanted.take() else { return };
+        let Some(path) = self.files.project_templates.wanted.take() else { return };
         let read = crate::platform::read_to_string(&path).map_err(|e| tf!("Could not open {}: {e}", path.display()));
         match read.and_then(|text| Doc::from_text(&text).map_err(|why| why.say(&path))) {
             Ok(mut doc) => {
                 doc.leave_out_impossible();
-                self.notes_open = doc.notes.starts_with('.');
+                self.files.notes_open = doc.notes.starts_with('.');
                 self.work.doc = doc;
                 self.reset_state();
                 self.screen = Screen::Work;
@@ -98,13 +98,13 @@ impl App {
         let text = self.work.doc.to_text()?;
         let wrote = folder().map_or(Ok(()), crate::platform::create_folder).and_then(|()| crate::platform::write(&path, text));
         wrote.map_err(|e| tf!("Could not write {}: {e}", path.display()))?;
-        self.thumbs.remove(&path);
+        self.files.thumbs.remove(&path);
         self.work.notices.status = tf!("Kept as the template {}", title(&path));
         Ok(())
     }
 
     pub(crate) fn keep_template_window(&mut self, ctx: &egui::Context) {
-        let Some(mut name) = self.project_templates.naming.take() else { return };
+        let Some(mut name) = self.files.project_templates.naming.take() else { return };
         let mut open = true;
         let (mut keep, mut drop_it) = (false, false);
         egui::Window::new(tr("Save as Template"))
@@ -140,7 +140,7 @@ impl App {
             }
         }
         if open && !drop_it {
-            self.project_templates.naming = Some(name);
+            self.files.project_templates.naming = Some(name);
         }
     }
 

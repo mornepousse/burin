@@ -14,7 +14,7 @@ impl App {
         if let Some((tools, groups)) = saved_tools() {
             (self.work.doc.tools, self.work.doc.tool_groups) = (tools, groups);
         }
-        if self.metric_by_default {
+        if self.files.metric_by_default {
             self.work.doc.set_units(Units::Mm);
             (self.work.doc.job.width, self.work.doc.job.height, self.work.doc.job.thickness) = (600.0, 400.0, 18.0);
         }
@@ -38,7 +38,7 @@ impl App {
         self.machining.stale.ask = false;
         self.machining.stale.all = false;
         self.machining.recalc = None;
-        self.import_notice.clear();
+        self.files.import_notice.clear();
         self.model3d.surface.job = None;
         self.work.undo.clear();
         self.work.redo.clear();
@@ -133,7 +133,7 @@ impl App {
         self.work.undo.clear();
         self.work.redo.clear();
         self.work.dirty = false;
-        if self.metric_by_default {
+        if self.files.metric_by_default {
             self.work.doc.set_units(Units::Mm);
             self.refresh_model();
             self.bump_surface();

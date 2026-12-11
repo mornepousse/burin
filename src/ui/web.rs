@@ -51,7 +51,7 @@ pub fn start(canvas_id: &str) -> Result<(), JsValue> {
                     // Nothing can run beside the page, and nothing is kept on disk.
                     app.model3d.surface.in_background = false;
                     app.machining.background_recalc = false;
-                    app.data_dir = None;
+                    app.files.data_dir = None;
                     app.restore_posts();
                     app.restore_machines();
                     app.restore_tools();

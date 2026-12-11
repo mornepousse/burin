@@ -14,6 +14,6 @@ fn a_template_starts_a_project_of_its_own() {
     b.start_from(path.clone());
     assert_eq!((b.work.doc.job.width, b.work.doc.vectors.len()), (321.0, 1), "{}", b.work.notices.status);
     assert_eq!((b.work.path.clone(), b.work.dirty), (None, false));
-    assert!(!b.recent.contains(&path));
+    assert!(!b.files.recent.contains(&path));
     std::fs::remove_file(path).unwrap();
 }

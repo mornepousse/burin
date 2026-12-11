@@ -14,7 +14,7 @@ impl App {
     /// Goes on with this, asking first if unsaved work would be lost.
     pub(crate) fn leave_for(&mut self, leave: Leave) {
         if self.has_unsaved_work() {
-            self.leave = Some(leave);
+            self.files.leave = Some(leave);
         } else {
             match leave {
                 Leave::New => self.new_file(),
@@ -62,7 +62,7 @@ impl App {
     }
 
     pub(crate) fn leave_window(&mut self, ctx: &egui::Context) {
-        let Some(leave) = self.leave else { return };
+        let Some(leave) = self.files.leave else { return };
         let (mut save, mut drop_it, mut cancel) = (false, false, false);
         let shown = egui::Modal::new(egui::Id::NULL.with("unsaved-work")).show(ctx, |ui| {
             ui.set_width(350.0);
@@ -78,9 +78,9 @@ impl App {
             });
         });
         if cancel || shown.should_close() {
-            self.leave = None;
+            self.files.leave = None;
         } else if save || drop_it {
-            self.leave = None;
+            self.files.leave = None;
             if save {
                 self.dialog_save(false);
                 // Its file window was closed without choosing, or it couldn't be written.

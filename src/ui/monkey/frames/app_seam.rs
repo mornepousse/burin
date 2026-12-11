@@ -74,7 +74,7 @@ pub(super) fn read(a: &App) -> Vec<(&'static str, String)> {
         ("component", a.work.selection.component.map_or("none".into(), |i| i.to_string())),
         ("handles", format!("{:?}", a.work.selection.handles_on.as_ref().map(Vec::len))),
         ("dragging", (!matches!(a.drawing.view2d.drag, Drag::None)).to_string()),
-        ("leaving", format!("{:?}", a.leave)),
+        ("leaving", format!("{:?}", a.files.leave)),
         ("copied", a.clipboard.shapes.len().to_string()),
         ("behind", a.machining.stale.behind.len().to_string()),
         ("working", a.machining.recalc.is_some().to_string()),

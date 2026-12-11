@@ -109,7 +109,7 @@ impl Program {
 impl eframe::App for Program {
     /// Closing normally: nothing to get back next time.
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
-        if let (Some(data), None, false) = (&self.app.data_dir, &self.app.unsaved.found, self.app.unsaved.left) {
+        if let (Some(data), None, false) = (&self.app.files.data_dir, &self.app.files.unsaved.found, self.app.files.unsaved.left) {
             recovery::remove(data);
         }
     }
@@ -340,7 +340,7 @@ fn app_for_this_window(picture: bool, state: Option<&str>) -> App {
     app.restore_tools();
     // Pictures for a check shouldn't show this computer's reports, or touch its copy of unsaved work.
     let quiet = picture && state.is_none_or(|s| s != "lasttime");
-    app.data_dir = if quiet || startup::is_second_copy() { None } else { crate::ui::settings::folder() };
+    app.files.data_dir = if quiet || startup::is_second_copy() { None } else { crate::ui::settings::folder() };
     app
 }
 
