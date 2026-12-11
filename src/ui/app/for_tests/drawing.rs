@@ -29,7 +29,6 @@ use crate::ui::drawing::edit::joining;
 use crate::ui::drawing::edit::text_to_curves;
 use crate::ui::drawing::edit::trimming;
 use crate::ui::drawing::filletmarks;
-use crate::ui::drawing::guides;
 use crate::ui::drawing::missingfonts;
 use crate::ui::drawing::nodes::picks;
 use crate::ui::drawing::selection_edit;
@@ -171,7 +170,7 @@ impl App {
     }
 
     pub(in crate::ui) fn add_guide(&mut self) {
-        guides::add_guide(&mut self.drawing, &mut self.work, &mut self.layout.shown)
+        self.drawing.guides.add(&mut self.work, &mut self.layout.shown)
     }
 
     pub(in crate::ui) fn apply_envelope(&mut self, kind: EnvelopeKind) -> bool {
@@ -179,7 +178,7 @@ impl App {
     }
 
     pub(in crate::ui) fn move_envelope_corner(&mut self, corner: usize, to: P) {
-        self.drawing.move_envelope_corner(&mut self.work, corner, to)
+        self.drawing.distort.move_envelope_corner(&mut self.work, corner, to)
     }
 
     pub(in crate::ui) fn apply_xform(&mut self) {
@@ -334,11 +333,11 @@ impl App {
     }
 
     pub(in crate::ui) fn bake_envelope(&mut self) {
-        self.drawing.bake_envelope()
+        self.drawing.distort.bake_envelope()
     }
 
     pub(in crate::ui) fn ends_to_join(&self) -> Option<[(u64, usize); 2]> {
-        self.drawing.ends_to_join(&self.work)
+        self.drawing.tool.ends_to_join(&self.work)
     }
 
     pub(in crate::ui) fn live_picked_nodes(&self) -> Vec<(u64, usize)> {

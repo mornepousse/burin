@@ -2,7 +2,6 @@
 
 use crate::ui::app::*;
 use crate::ui::drawing::canvas::View2dState;
-use crate::ui::drawing::linetool;
 use crate::ui::keys::Action;
 use egui::Ui;
 
@@ -64,7 +63,7 @@ impl App {
         if self.drawing.view2d.dragging_a_value() {
             return;
         }
-        if self.layout.drawing_here() && linetool::line_tool_keys(&mut self.drawing, &mut self.work, &self.layout.shown, &ctx) {
+        if self.layout.drawing_here() && self.drawing.line_tool_keys(&mut self.work, &self.layout.shown, &ctx) {
             return;
         }
         // An action chosen in the command search counts as its key pressed.
@@ -82,13 +81,13 @@ impl App {
         }
         self.history_and_selection_keys(&k);
         self.file_keys(&k);
-        self.clipboard_keys(&k);
+        self.clipboard.clipboard_keys(&mut self.work, &mut self.layout, &k);
         self.import_keys(&k);
         view_keys::view_keys(&mut self.layout, &k);
         self.repeat_draw_key(&k);
         self.side_and_zoom_keys(&k);
-        self.tab_keys(&k);
-        self.panel_keys(&k);
+        self.layout.tab_keys(&mut self.drawing, &mut self.machining, &k);
+        self.layout.panel_keys(&mut self.drawing, &mut self.machining, &k);
         if self.layout.drawing_here() {
             self.tool_switch_keys(&k);
             self.form_keys(&k);

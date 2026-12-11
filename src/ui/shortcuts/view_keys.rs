@@ -7,6 +7,48 @@ use crate::ui::drawing::selection_edit;
 use crate::ui::faces;
 use crate::ui::keys::Action;
 
+impl WindowLayout {
+    /// The tabs of the left panel.
+    pub(super) fn tab_keys(&mut self, drawing: &mut DrawingBoard, machining: &mut Machining, k: &KeyPress) {
+        let tab = if k.fired(Action::DrawingOrModeling) {
+            Some(if self.left_tab == LeftTab::Modeling { LeftTab::Drawing } else { LeftTab::Modeling })
+        } else if k.fired(Action::DrawingTab) {
+            Some(LeftTab::Drawing)
+        } else if k.fired(Action::LayersTab) {
+            Some(LeftTab::Layers)
+        } else {
+            None
+        };
+        if let Some(tab) = tab {
+            self.left_tab = tab;
+            self.left_open = true;
+            drawing.close_form();
+            if self.persona == Persona::Machining {
+                self.set_persona(drawing, machining, Persona::Design);
+            }
+        }
+    }
+
+    pub(super) fn panel_keys(&mut self, drawing: &mut DrawingBoard, machining: &mut Machining, k: &KeyPress) {
+        if k.fired(Action::LeftPanel) {
+            if self.persona == Persona::Machining {
+                self.set_persona(drawing, machining, Persona::Design);
+            } else {
+                self.left_open = !self.left_open;
+            }
+            drawing.view2d.auto_fit = true;
+        }
+        if k.fired(Action::RightPanel) {
+            if self.persona == Persona::Design {
+                self.set_persona(drawing, machining, Persona::Machining);
+            } else {
+                machining.right_open = !machining.right_open;
+            }
+            drawing.view2d.auto_fit = true;
+        }
+    }
+}
+
 impl App {
     /// Space opens the last drawing form again; with a line being drawn it finishes the line
     /// instead, which is handled by the line tool.
@@ -40,47 +82,7 @@ impl App {
             self.layout.tile(&mut self.drawing.view2d, crate::ui::app::Tiling::Stacked);
         }
         if k.fired(Action::ZoomFit) || k.fired(Action::ZoomFitAgain) {
-            self.zoom_to_job();
-        }
-    }
-
-    /// The tabs of the left panel.
-    pub(super) fn tab_keys(&mut self, k: &KeyPress) {
-        let tab = if k.fired(Action::DrawingOrModeling) {
-            Some(if self.layout.left_tab == LeftTab::Modeling { LeftTab::Drawing } else { LeftTab::Modeling })
-        } else if k.fired(Action::DrawingTab) {
-            Some(LeftTab::Drawing)
-        } else if k.fired(Action::LayersTab) {
-            Some(LeftTab::Layers)
-        } else {
-            None
-        };
-        if let Some(tab) = tab {
-            self.layout.left_tab = tab;
-            self.layout.left_open = true;
-            self.drawing.close_form();
-            if self.layout.persona == Persona::Machining {
-                self.layout.set_persona(&mut self.drawing, &mut self.machining, Persona::Design);
-            }
-        }
-    }
-
-    pub(super) fn panel_keys(&mut self, k: &KeyPress) {
-        if k.fired(Action::LeftPanel) {
-            if self.layout.persona == Persona::Machining {
-                self.layout.set_persona(&mut self.drawing, &mut self.machining, Persona::Design);
-            } else {
-                self.layout.left_open = !self.layout.left_open;
-            }
-            self.drawing.view2d.auto_fit = true;
-        }
-        if k.fired(Action::RightPanel) {
-            if self.layout.persona == Persona::Design {
-                self.layout.set_persona(&mut self.drawing, &mut self.machining, Persona::Machining);
-            } else {
-                self.machining.right_open = !self.machining.right_open;
-            }
-            self.drawing.view2d.auto_fit = true;
+            self.layout.zoom_to_job(&mut self.drawing, &mut self.model3d);
         }
     }
 

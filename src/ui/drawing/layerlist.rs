@@ -1,6 +1,5 @@
 //! The layers tab: the list of layers, drawn in order, and what can be done with one or several.
 
-use super::drawing_tab::sheets_bar;
 use crate::i18n::tr;
 use crate::project::Layer;
 use crate::ui::app::{App, Work};
@@ -26,7 +25,7 @@ enum Wanted {
 
 impl App {
     pub(crate) fn layers_tab(&mut self, ui: &mut Ui) {
-        sheets_bar(&mut self.drawing, &mut self.work, &mut self.model3d, ui);
+        self.drawing.sheets_bar(&mut self.work, &mut self.model3d, ui);
         let active = self.work.doc.active_layer;
         let count = self.work.doc.layers.len();
         layers_head(&mut self.work, ui, active, count);

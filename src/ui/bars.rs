@@ -33,6 +33,69 @@ impl Clipboard {
     }
 }
 
+impl WindowLayout {
+    pub(super) fn status_bar(&mut self, work: &Work, drawing: &DrawingBoard, ui: &mut Ui) {
+        let rect = ui.max_rect();
+        let p = ui.painter();
+        let font = FontId::proportional(12.0);
+        let c = TEXT();
+        // The status message gives way to the sketch state when the window is narrow.
+        let state_width = drawing
+            .rules
+            .definition_text(&work.doc)
+            .map_or(0.0, |(text, colour)| p.layout_no_wrap(text, font.clone(), colour).size().x + 18.0);
+        let status_end = (rect.right() - 546.0 - state_width).max(rect.left() + 40.0);
+        let status_area = Rect::from_min_max(rect.min, pos2(status_end, rect.bottom()));
+        p.with_clip_rect(status_area).text(rect.left_center() + vec2(2.0, 0.0), Align2::LEFT_CENTER, &work.notices.status, font.clone(), c);
+        let x = rect.right() - 540.0;
+        let y = rect.right() - 358.0;
+        if drawing.view2d.grid && !self.view3d {
+            let unit = work.doc.job.unit();
+            p.text(
+                pos2(y + 186.0, rect.center().y),
+                Align2::LEFT_CENTER,
+                tf!("Grid {} {unit}", toolpath::trim(drawing.view2d.grid_steps().0)),
+                font.clone(),
+                MUTED(),
+            );
+        }
+        if let Some((text, colour)) = drawing.rules.definition_text(&work.doc) {
+            p.text(pos2(x - 12.0, rect.center().y), Align2::RIGHT_CENTER, text, font.clone(), colour);
+        }
+        let line = Stroke::new(1.0, LINE());
+        p.line_segment([pos2(x - 6.0, rect.top()), pos2(x - 6.0, rect.bottom())], line);
+        p.line_segment([pos2(y - 6.0, rect.top()), pos2(y - 6.0, rect.bottom())], line);
+        if self.drawing_here() {
+            if let Some(cursor) = drawing.view2d.cursor {
+                let zero = work.doc.job.origin();
+                p.text(
+                    pos2(x, rect.center().y),
+                    Align2::LEFT_CENTER,
+                    format!("X: {:.4} Y: {:.4}", cursor[0] - zero[0], cursor[1] - zero[1]),
+                    font.clone(),
+                    c,
+                );
+            }
+        }
+        if let Some((lo, hi)) = work.selected_bbox() {
+            let layer = work
+                .doc
+                .vectors
+                .iter()
+                .find(|v| work.selection.shapes.contains(&v.id))
+                .and_then(|v| work.doc.layers.get(v.layer))
+                .map_or("", |l| l.name.as_str());
+            p.text(
+                pos2(y, rect.center().y),
+                Align2::LEFT_CENTER,
+                format!("W:{:.4}  H:{:.4}  L:{layer}", hi[0] - lo[0], hi[1] - lo[1]),
+                font,
+                c,
+            );
+        }
+    }
+}
+
 impl App {
     pub(super) fn menu_bar(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
@@ -139,75 +202,6 @@ impl App {
         let tip = tf!("Stock & origin: change the size, thickness, units and origin.\nOrigin: {}", job.datum.label());
         if resp.on_hover_text(tip).clicked() {
             self.open_job_setup();
-        }
-    }
-
-    pub(super) fn status_bar(&mut self, ui: &mut Ui) {
-        let rect = ui.max_rect();
-        let p = ui.painter();
-        let font = FontId::proportional(12.0);
-        let c = TEXT();
-        // The status message gives way to the sketch state when the window is narrow.
-        let state_width = self
-            .drawing
-            .rules
-            .definition_text(&self.work.doc)
-            .map_or(0.0, |(text, colour)| p.layout_no_wrap(text, font.clone(), colour).size().x + 18.0);
-        let status_end = (rect.right() - 546.0 - state_width).max(rect.left() + 40.0);
-        let status_area = Rect::from_min_max(rect.min, pos2(status_end, rect.bottom()));
-        p.with_clip_rect(status_area).text(
-            rect.left_center() + vec2(2.0, 0.0),
-            Align2::LEFT_CENTER,
-            &self.work.notices.status,
-            font.clone(),
-            c,
-        );
-        let x = rect.right() - 540.0;
-        let y = rect.right() - 358.0;
-        if self.drawing.view2d.grid && !self.layout.view3d {
-            let unit = self.work.doc.job.unit();
-            p.text(
-                pos2(y + 186.0, rect.center().y),
-                Align2::LEFT_CENTER,
-                tf!("Grid {} {unit}", toolpath::trim(self.drawing.view2d.grid_steps().0)),
-                font.clone(),
-                MUTED(),
-            );
-        }
-        if let Some((text, colour)) = self.drawing.rules.definition_text(&self.work.doc) {
-            p.text(pos2(x - 12.0, rect.center().y), Align2::RIGHT_CENTER, text, font.clone(), colour);
-        }
-        let line = Stroke::new(1.0, LINE());
-        p.line_segment([pos2(x - 6.0, rect.top()), pos2(x - 6.0, rect.bottom())], line);
-        p.line_segment([pos2(y - 6.0, rect.top()), pos2(y - 6.0, rect.bottom())], line);
-        if self.layout.drawing_here() {
-            if let Some(cursor) = self.drawing.view2d.cursor {
-                let zero = self.work.doc.job.origin();
-                p.text(
-                    pos2(x, rect.center().y),
-                    Align2::LEFT_CENTER,
-                    format!("X: {:.4} Y: {:.4}", cursor[0] - zero[0], cursor[1] - zero[1]),
-                    font.clone(),
-                    c,
-                );
-            }
-        }
-        if let Some((lo, hi)) = self.work.selected_bbox() {
-            let layer = self
-                .work
-                .doc
-                .vectors
-                .iter()
-                .find(|v| self.work.selection.shapes.contains(&v.id))
-                .and_then(|v| self.work.doc.layers.get(v.layer))
-                .map_or("", |l| l.name.as_str());
-            p.text(
-                pos2(y, rect.center().y),
-                Align2::LEFT_CENTER,
-                format!("W:{:.4}  H:{:.4}  L:{layer}", hi[0] - lo[0], hi[1] - lo[1]),
-                font,
-                c,
-            );
         }
     }
 }

@@ -30,7 +30,7 @@ fn a_lines_next_point_is_typed_at_the_pointer() {
     click(&mut h, "Draw lines");
     let at = h.state().drawing.view2d.to_screen([2.0, 2.0]);
     click_at(&mut h, at);
-    let start = h.state().drawing.line_points().unwrap()[0];
+    let start = h.state().drawing.left.line_points().unwrap()[0];
     let type_in = |h: &mut Harness<'static, App>, text: &str| {
         h.event(egui::Event::Text(text.into()));
         h.run();
@@ -38,7 +38,7 @@ fn a_lines_next_point_is_typed_at_the_pointer() {
         h.run();
     };
     let off = |h: &Harness<'static, App>| {
-        let p = *h.state().drawing.line_points().unwrap().last().unwrap();
+        let p = *h.state().drawing.left.line_points().unwrap().last().unwrap();
         [p[0] - start[0], p[1] - start[1]]
     };
     let close = |a: [f64; 2], b: [f64; 2]| (a[0] - b[0]).hypot(a[1] - b[1]) < 1e-6;
@@ -57,10 +57,10 @@ fn a_lines_next_point_is_typed_at_the_pointer() {
     h.run();
     type_in(&mut h, "1,1");
     let zero = h.state().work.doc.job.origin();
-    assert!(close(*h.state().drawing.line_points().unwrap().last().unwrap(), [zero[0] + 1.0, zero[1] + 1.0]));
+    assert!(close(*h.state().drawing.left.line_points().unwrap().last().unwrap(), [zero[0] + 1.0, zero[1] + 1.0]));
     h.key_press(egui::Key::Backspace);
     h.run();
-    assert_eq!(h.state().drawing.line_points().unwrap().len(), 3);
+    assert_eq!(h.state().drawing.left.line_points().unwrap().len(), 3);
     h.key_press(egui::Key::ArrowDown);
     h.run();
     type_in(&mut h, "-1,0.5");
@@ -86,7 +86,7 @@ fn pulling_a_point_bends_the_line() {
     drag(&mut h, from, to);
     let at = h.state().drawing.view2d.to_screen([8.0, 2.0]);
     click_at(&mut h, at);
-    assert_eq!(h.state().drawing.line_points().unwrap().len(), 3);
+    assert_eq!(h.state().drawing.left.line_points().unwrap().len(), 3);
     h.key_press(egui::Key::Enter);
     h.run();
     let Prim::Bezier { anchors, closed } = &h.state().work.doc.vectors[0].prim else { panic!("a curve") };

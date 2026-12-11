@@ -9,7 +9,7 @@ use crate::ui::panels::{anchor_grid_with, copies_grid_preview, copies_round_prev
 use crate::ui::{card, count_box, explain, icon_caps, labelled, pictured_pills, theme, Pic};
 use egui::{vec2, RichText, Sense, Ui};
 
-impl DrawingBoard {
+impl LeftForm {
     /// The settings of Xform::Nest.
     pub(super) fn xform_nest(
         &mut self,

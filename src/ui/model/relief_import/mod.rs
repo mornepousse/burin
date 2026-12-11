@@ -29,7 +29,7 @@ const MOST_GRID_SIDE: usize = 800;
 /// How many pieces of a model can be 3D shapes of their own.
 const MOST_PIECES: usize = 40;
 
-impl DrawingBoard {
+impl LeftForm {
     pub(crate) fn open_relief_picture(&mut self, job: &Job, layout: &mut WindowLayout, name: String, img: &Image) {
         let (w, h, heights) = picture_heights(img, MOST_GRID_SIDE);
         let form = relief_form(job, name, true, w, h, heights, None);
@@ -83,7 +83,7 @@ impl DrawingBoard {
     fn show_relief_form(&mut self, layout: &mut WindowLayout, form: ReliefForm) {
         layout.left_open = true;
         layout.left_tab = LeftTab::Modeling;
-        self.left = LeftForm::Relief(Box::new(form));
+        *self = LeftForm::Relief(Box::new(form));
     }
 
     pub(crate) fn dialog_import_model(&mut self, work: &mut Work, layout: &mut WindowLayout) {

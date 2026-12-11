@@ -31,10 +31,10 @@ pub(super) fn millimetres(app: &mut App) {
     let id = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
     app.work.selection.shapes = vec![id];
     app.machining.right_open = true;
-    app.start_op(cam::toolpath::OpKind::Profile);
+    app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Profile);
     app.calculate_op();
     app.work.selection.shapes = vec![id];
-    app.start_op(cam::toolpath::OpKind::Pocket);
+    app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Pocket);
     app.calculate_op();
     app.layout.view3d = false;
     app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Move);
@@ -69,7 +69,7 @@ fn cut_into_spoil_board(app: &mut App) {
     let id = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([300.0, 200.0], 80.0))], Prim::Free);
     app.work.selection.shapes = vec![id];
     app.machining.right_open = true;
-    app.start_op(cam::toolpath::OpKind::Profile);
+    app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Profile);
     if let RightMode::Op { op, .. } = &mut app.machining.right {
         op.cut_depth = 16.5;
         op.tool.pass_depth = 100.0;
@@ -134,7 +134,7 @@ fn circle_cut_from_both_sides(app: &mut App) {
         app.work.doc.active_face = face;
         let c = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([4.5, y], 2.0))], Prim::Free);
         app.work.selection.shapes = vec![c];
-        app.start_op(cam::toolpath::OpKind::Profile);
+        app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Profile);
         if let RightMode::Op { op, .. } = &mut app.machining.right {
             op.cut_depth = app.work.doc.job.thickness * 0.55;
         }

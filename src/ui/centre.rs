@@ -52,6 +52,30 @@ impl WindowLayout {
         self.tiled = if self.tiled == Some(tiling) { None } else { Some(tiling) };
         view2d.auto_fit = true;
     }
+
+    /// The 2D and 3D tabs, then the layer (or the level) new work goes on. Returns where the layer starts.
+    fn view_tabs_and_layer(&mut self, work: &mut Work, model3d: &mut Model3d, ui: &mut Ui, top: Rect) -> egui::Pos2 {
+        let tab_y = top.top() + 8.0;
+        let two = Rect::from_min_size(pos2(top.left() + 12.0, tab_y), vec2(76.0, 22.0));
+        let three = Rect::from_min_size(pos2(two.right() - 4.0, tab_y), vec2(66.0, 22.0));
+        if side_tab(ui, two, crate::i18n::tr("2D View"), !self.view3d).clicked() {
+            self.view3d = false;
+        }
+        if side_tab(ui, three, crate::i18n::tr("3D View"), self.view3d).clicked() {
+            self.view3d = true;
+        }
+        let layer_at = pos2(three.right() + 42.0, top.top() + 6.0);
+        ui.painter().line_segment([layer_at - vec2(5.0, -2.0), layer_at + vec2(-5.0, 22.0)], Stroke::new(1.0, LINE()));
+        icons::paint(ui.painter(), Rect::from_min_size(layer_at, vec2(22.0, 22.0)), Icon::Layer, true);
+        let mut layer_ui =
+            ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_min_size(layer_at + vec2(22.0, 1.0), vec2(120.0, 24.0))));
+        if self.view3d && !work.doc.levels.is_empty() {
+            model3d.level_menu(work, &mut layer_ui);
+        } else {
+            layer_menu(&mut work.doc, &mut layer_ui);
+        }
+        layer_at
+    }
 }
 
 impl App {
@@ -94,37 +118,13 @@ impl App {
 
     fn top_row(&mut self, ui: &mut Ui, top: Rect, view: Rect, two_rows: bool) {
         ui.painter().rect_filled(top, 0.0, CHROME());
-        let layer_at = self.view_tabs_and_layer(ui, top);
+        let layer_at = self.layout.view_tabs_and_layer(&mut self.work, &mut self.model3d, ui, top);
         let (x, tools_y) = self.view_tools(ui, top, view, two_rows, layer_at);
         // A two-sided job adds two buttons: which way the block turns over, and which side is in use
         // ("Change flip direction" and "Toggle Top / Bottom Side").
         if self.work.doc.job.two_sided {
             side_buttons(&mut self.work, &mut self.model3d, ui, top, two_rows, x, tools_y);
         }
-    }
-
-    /// The 2D and 3D tabs, then the layer (or the level) new work goes on. Returns where the layer starts.
-    fn view_tabs_and_layer(&mut self, ui: &mut Ui, top: Rect) -> egui::Pos2 {
-        let tab_y = top.top() + 8.0;
-        let two = Rect::from_min_size(pos2(top.left() + 12.0, tab_y), vec2(76.0, 22.0));
-        let three = Rect::from_min_size(pos2(two.right() - 4.0, tab_y), vec2(66.0, 22.0));
-        if side_tab(ui, two, crate::i18n::tr("2D View"), !self.layout.view3d).clicked() {
-            self.layout.view3d = false;
-        }
-        if side_tab(ui, three, crate::i18n::tr("3D View"), self.layout.view3d).clicked() {
-            self.layout.view3d = true;
-        }
-        let layer_at = pos2(three.right() + 42.0, top.top() + 6.0);
-        ui.painter().line_segment([layer_at - vec2(5.0, -2.0), layer_at + vec2(-5.0, 22.0)], Stroke::new(1.0, LINE()));
-        icons::paint(ui.painter(), Rect::from_min_size(layer_at, vec2(22.0, 22.0)), Icon::Layer, true);
-        let mut layer_ui =
-            ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_min_size(layer_at + vec2(22.0, 1.0), vec2(120.0, 24.0))));
-        if self.layout.view3d && !self.work.doc.levels.is_empty() {
-            self.model3d.level_menu(&mut self.work, &mut layer_ui);
-        } else {
-            layer_menu(&mut self.work.doc, &mut layer_ui);
-        }
-        layer_at
     }
 
     /// The view tools, placed as in the pictures. Returns where the row of tools ends, and its height.
@@ -184,7 +184,7 @@ impl App {
             Icon::Grid => self.drawing.view2d.grid = !self.drawing.view2d.grid,
             Icon::Pan => self.drawing.tool = if self.drawing.tool == Tool2::Pan { Tool2::Select } else { Tool2::Pan },
             Icon::ZoomBox => self.drawing.tool = if self.drawing.tool == Tool2::ZoomBox { Tool2::Select } else { Tool2::ZoomBox },
-            Icon::ZoomFit => self.zoom_to_job(),
+            Icon::ZoomFit => self.layout.zoom_to_job(&mut self.drawing, &mut self.model3d),
             Icon::ZoomSel => {
                 let inner = Rect::from_min_max(view.min + vec2(25.0, 25.0), view.max - vec2(16.0, 16.0));
                 self.drawing.view2d.fit_selection(&self.work, inner);

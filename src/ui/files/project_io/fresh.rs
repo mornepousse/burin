@@ -61,7 +61,7 @@ impl App {
         self.work.path = None;
         self.work.dirty = false;
         self.drawing.measure.line = None;
-        self.drawing.envelope = None;
+        self.drawing.distort.envelope = None;
         self.drawing.pictures.trace_preview = Arc::new(Vec::new());
         self.drawing.pictures.active = 0;
         self.model3d.view.bump_surface();
@@ -97,20 +97,20 @@ impl App {
             },
         );
         self.model3d.refresh_model(&mut self.work);
-        self.start_op(OpKind::Finish3D);
+        self.machining.start_op(&mut self.work, &mut self.drawing.pictures, OpKind::Finish3D);
         if let RightMode::Op { op, .. } = &mut self.machining.right {
             op.boundary = toolpath::Boundary::Material;
             op.raster = true;
         }
         self.calculate_op();
         self.work.selection.shapes = vec![word];
-        self.start_op(OpKind::VCarve);
+        self.machining.start_op(&mut self.work, &mut self.drawing.pictures, OpKind::VCarve);
         if let RightMode::Op { op, .. } = &mut self.machining.right {
             op.project = true;
         }
         self.calculate_op();
         self.work.selection.shapes = vec![border];
-        self.start_op(OpKind::Profile);
+        self.machining.start_op(&mut self.work, &mut self.drawing.pictures, OpKind::Profile);
         if let RightMode::Op { op, .. } = &mut self.machining.right {
             op.tabs = true;
         }

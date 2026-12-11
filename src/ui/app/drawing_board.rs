@@ -28,12 +28,10 @@ pub(in crate::ui) struct DrawingBoard {
     pub trim_stroke: Option<crate::ui::drawing::canvas::TrimStroke>,
     /// The dimension being typed, and the one the right-click menu is about.
     pub dim: crate::ui::drawing::constraints::DimEdit,
-    /// The guide the right-click menu is about.
-    pub menu_guide: Option<usize>,
-    /// The guide whose window is open.
-    pub guide_form: Option<usize>,
+    /// The menu and the window of a guide.
+    pub guides: crate::ui::drawing::guides::GuideWindows,
     /// The shape a selection is being bent into, while its form is open.
-    pub envelope: Option<crate::project::shapes::Envelope>,
+    pub distort: crate::ui::drawing::distort::DistortState,
     /// What the search for trouble in the shapes has found.
     pub issues: Vec<crate::project::shapes::Issue>,
     /// The drawing's rules: which are shown, pointed at or broken, and the shapes they fix.
@@ -59,9 +57,8 @@ impl Default for DrawingBoard {
             typed: String::new(),
             trim_stroke: None,
             dim: Default::default(),
-            menu_guide: None,
-            guide_form: None,
-            envelope: None,
+            guides: Default::default(),
+            distort: Default::default(),
             issues: Vec::new(),
             rules: Default::default(),
             wave_preview: None,
@@ -78,10 +75,12 @@ impl DrawingBoard {
             self.left = LeftForm::None;
         }
     }
+}
 
+impl LeftForm {
     /// The points of the line being drawn, when a line tool is in hand.
     pub(in crate::ui) fn line_points(&self) -> Option<&Vec<P>> {
-        match &self.left {
+        match self {
             LeftForm::Draw(f) if matches!(f.kind, DrawKind::Polyline | DrawKind::Curve) => Some(&f.points),
             _ => None,
         }

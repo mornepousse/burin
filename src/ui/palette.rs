@@ -113,7 +113,7 @@ impl App {
             Command::Act(action) => self.help.palette.action = Some(action),
             Command::Toolpath(kind) => {
                 self.layout.set_persona(&mut self.drawing, &mut self.machining, Persona::Machining);
-                self.start_op(kind);
+                self.machining.start_op(&mut self.work, &mut self.drawing.pictures, kind);
             }
             Command::Workspace(p) => self.layout.set_persona(&mut self.drawing, &mut self.machining, p),
             Command::Preview => {

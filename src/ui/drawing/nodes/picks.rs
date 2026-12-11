@@ -4,11 +4,11 @@
 use crate::project::shapes::points::Part;
 use crate::ui::app::*;
 
-impl DrawingBoard {
+impl Tool2 {
     /// The parts of the lines the picked points mark: each run of three neighbours or more; or
     /// else what is between the picked points of a line, the short way on a loop.
-    pub(super) fn picked_parts(&self, work: &Work) -> Vec<Part> {
-        if self.tool != Tool2::Nodes {
+    pub(super) fn picked_parts(self, work: &Work) -> Vec<Part> {
+        if self != Tool2::Nodes {
             return Vec::new();
         }
         let picked = live_picked_nodes(work);

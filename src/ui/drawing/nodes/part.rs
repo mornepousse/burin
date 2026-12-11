@@ -22,20 +22,9 @@ pub(crate) fn becomes() -> [(Become, Icon, &'static str); 2] {
 }
 
 impl DrawingBoard {
-    /// Whether the picked points mark a part of a line with points between its ends.
-    pub(in crate::ui) fn can_change_part(&self, work: &Work) -> bool {
-        self.picked_parts(work).iter().any(|p| p.points_inside(&work.doc.vectors) > 0)
-    }
-
-    /// The lines of those parts.
-    pub(in crate::ui) fn picked_part_lines(&self, work: &Work) -> Vec<Vec<crate::geom::P>> {
-        let shapes = &work.doc.vectors;
-        self.picked_parts(work).into_iter().filter(|p| p.points_inside(shapes) > 0).filter_map(|p| p.line(shapes)).collect()
-    }
-
     /// Makes the parts of lines between the picked points arcs, or smooths them.
     pub(in crate::ui) fn change_parts(&mut self, work: &mut Work, fit: &CurveFitState, into: Become) {
-        let parts: Vec<Part> = self.picked_parts(work).into_iter().filter(|p| p.points_inside(&work.doc.vectors) > 0).collect();
+        let parts: Vec<Part> = self.tool.picked_parts(work).into_iter().filter(|p| p.points_inside(&work.doc.vectors) > 0).collect();
         if parts.is_empty() {
             work.notices.status =
                 tr("With the point tool, pick the two ends of the part first: click one, then the other with Shift.").into();
@@ -51,6 +40,19 @@ impl DrawingBoard {
         work.doc.redraw_lines(changed.lines);
         work.selection.picked_nodes.clear();
         work.notices.status = said;
+    }
+}
+
+impl Tool2 {
+    /// Whether the picked points mark a part of a line with points between its ends.
+    pub(in crate::ui) fn can_change_part(self, work: &Work) -> bool {
+        self.picked_parts(work).iter().any(|p| p.points_inside(&work.doc.vectors) > 0)
+    }
+
+    /// The lines of those parts.
+    pub(in crate::ui) fn picked_part_lines(self, work: &Work) -> Vec<Vec<crate::geom::P>> {
+        let shapes = &work.doc.vectors;
+        self.picked_parts(work).into_iter().filter(|p| p.points_inside(shapes) > 0).filter_map(|p| p.line(shapes)).collect()
     }
 }
 

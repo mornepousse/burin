@@ -18,7 +18,7 @@ impl App {
         let many = self.work.selection.shapes.len() >= 2;
         let mut chosen = None;
         // The part of a line between the points picked with the node tool.
-        let part = (self.drawing.tool == Tool2::Nodes).then(|| self.drawing.can_change_part(&self.work));
+        let part = (self.drawing.tool == Tool2::Nodes).then(|| self.drawing.tool.can_change_part(&self.work));
         let mut row = |ui: &mut Ui, icon: Icon, action: Action, enabled: bool| {
             if action_row(ui, &keys, icon, action, enabled) {
                 chosen = Some(action);
@@ -26,7 +26,7 @@ impl App {
         };
         ui.set_min_width(MENU_WIDTH);
         // Two ends of lines picked with the node tool: the ways to join them come first.
-        if self.drawing.ends_to_join(&self.work).is_some() {
+        if self.drawing.tool.ends_to_join(&self.work).is_some() {
             for (how, icon, label) in crate::ui::drawing::nodes::joints() {
                 if pictured_row(ui, icon, label, String::new(), true) {
                     self.drawing.join_ends(&mut self.work, how);

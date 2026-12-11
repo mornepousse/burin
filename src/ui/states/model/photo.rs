@@ -67,7 +67,7 @@ fn photo_carving(app: &mut App, screen: PhotoScreen) {
         let (w, h) = (app.work.doc.job.width / 3.0, app.work.doc.job.width / 3.0 * 0.75);
         app.work.doc.bitmaps[0].width = w;
         app.work.doc.bitmaps[0].at = [(app.work.doc.job.width - w) / 2.0, (app.work.doc.job.height - h) / 2.0];
-        app.start_op(cam::toolpath::OpKind::Photo);
+        app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Photo);
         photo_settings(app, &screen);
         app.calculate_op();
         photo_board(app, &screen);

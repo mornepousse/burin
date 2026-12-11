@@ -222,4 +222,8 @@ impl App {
         let made = self.machining.confirm_depth_then_calculate(&mut self.work, &mut self.model3d);
         self.show_worked_out(made)
     }
+
+    pub(in crate::ui) fn start_op(&mut self, kind: crate::cam::toolpath::OpKind) {
+        self.machining.start_op(&mut self.work, &mut self.drawing.pictures, kind)
+    }
 }

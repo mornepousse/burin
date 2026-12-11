@@ -2,7 +2,6 @@
 
 use crate::project::Doc;
 use crate::ui::app::*;
-use crate::ui::drawing::guides;
 use egui::{Frame, Margin, Rect, Ui};
 
 use crate::ui::illustrations::*;
@@ -113,6 +112,18 @@ impl View3d {
     }
 }
 
+impl WindowLayout {
+    fn zoom_to_job(&mut self, drawing: &mut DrawingBoard, model3d: &mut Model3d) {
+        if self.view3d {
+            model3d.view.cam.zoom = 1.0;
+            model3d.view.cam.pan = egui::Vec2::ZERO;
+        } else {
+            drawing.view2d.auto_fit = true;
+            drawing.view2d.rect = Rect::NOTHING;
+        }
+    }
+}
+
 impl App {
     // ----- The whole window -----
 
@@ -180,13 +191,13 @@ impl App {
         self.help.preferences_window(ctx);
         self.machining.tp_tools.merge_window(&mut self.work, &mut self.model3d, ctx);
         self.array_window(ctx);
-        guides::guide_window(&mut self.drawing, &mut self.work, &self.layout, ctx);
+        self.drawing.guides.window(&mut self.work, &self.layout, ctx);
         self.var_copy_window(ctx);
         self.shape_windows.missing_fonts_window(&mut self.work, ctx);
         self.pick_wanted_font(ctx);
         self.drawing.rules_window(&mut self.work, &self.layout, ctx);
         self.template_window(ctx);
-        self.support_window(ctx);
+        self.help.support_window(&mut self.work, &self.model3d.view.surface, ctx);
         self.help.help_window(ctx);
         self.model3d.scale_z_window(&mut self.work, ctx);
         self.model3d.model_tools.smooth_window(&mut self.work, ctx);
@@ -210,7 +221,7 @@ impl App {
         self.files.import_notice.import_notice_window(&mut self.work, ctx);
         self.plates_window(ctx);
         self.machining.machine_files.machine_setup_window(&mut self.work.notices, ctx);
-        self.feedback_window(ctx);
+        self.help.feedback_window(&self.work, &self.model3d.view.surface, ctx);
         self.help.crash_window(&mut self.files, ctx);
         self.after_crash_window(ctx);
         self.palette_window(ctx);
@@ -272,7 +283,7 @@ impl App {
             egui::Panel::bottom("status")
                 .exact_size(22.0)
                 .frame(Frame::new().fill(CHROME()).inner_margin(Margin::symmetric(4, 2)))
-                .show(ui, |ui| self.status_bar(ui));
+                .show(ui, |ui| self.layout.status_bar(&self.work, &self.drawing, ui));
             self.layout.follow_persona(&mut self.drawing, &mut self.machining);
             let left = self.left_panel(ui);
             let right = self.right_panel(ui);
@@ -283,16 +294,6 @@ impl App {
                 }
             }
             self.shape_forms.inspector(&mut self.work, &self.layout, ctx);
-        }
-    }
-
-    fn zoom_to_job(&mut self) {
-        if self.layout.view3d {
-            self.model3d.view.cam.zoom = 1.0;
-            self.model3d.view.cam.pan = egui::Vec2::ZERO;
-        } else {
-            self.drawing.view2d.auto_fit = true;
-            self.drawing.view2d.rect = Rect::NOTHING;
         }
     }
 }

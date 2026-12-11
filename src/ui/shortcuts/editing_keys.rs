@@ -6,11 +6,26 @@ use crate::ui::drawing::constraints::RulesState;
 use crate::ui::drawing::edit::arranging;
 use crate::ui::drawing::nodes;
 use crate::ui::drawing::nodes::picks;
-use crate::ui::drawing::pictures;
 use crate::ui::drawing::selection_edit::groups;
 use crate::ui::keys::Action;
 use crate::ui::shortcuts::arrows;
 use egui::Key;
+
+impl Clipboard {
+    pub(super) fn clipboard_keys(&mut self, work: &mut Work, layout: &mut WindowLayout, k: &KeyPress) {
+        if k.fired(Action::Copy) {
+            self.copy_selected(work);
+        }
+        if k.fired(Action::Cut) {
+            self.copy_selected(work);
+            work.delete_selected();
+        }
+        if k.fired(Action::Paste) {
+            let text = k.ctx.input(|i| i.events.iter().find_map(|e| if let egui::Event::Paste(t) = e { Some(t.clone()) } else { None }));
+            self.paste_from(work, layout, text);
+        }
+    }
+}
 
 impl App {
     pub(super) fn delete_keys(&mut self, k: &KeyPress) {
@@ -25,7 +40,7 @@ impl App {
             match self.drawing.rules.selected.filter(|_| matches!(&self.drawing.left, LeftForm::Xform(f) if f.kind == Xform::Constraints)) {
                 Some(i) => self.drawing.rules.remove_rule(&mut self.work, i),
                 None if arrows::component_list_in_use(&self.layout, &self.work) => self.model3d.delete_component(&mut self.work),
-                None if pictures::delete_picture(&mut self.drawing, &mut self.work, &self.layout.shown) => {}
+                None if self.drawing.delete_picture(&mut self.work, &self.layout.shown) => {}
                 None => self.work.delete_selected(),
             }
         }
@@ -59,20 +74,6 @@ impl App {
         }
         if k.fired(Action::New) {
             self.leave_for(Leave::New);
-        }
-    }
-
-    pub(super) fn clipboard_keys(&mut self, k: &KeyPress) {
-        if k.fired(Action::Copy) {
-            self.clipboard.copy_selected(&self.work);
-        }
-        if k.fired(Action::Cut) {
-            self.clipboard.copy_selected(&self.work);
-            self.work.delete_selected();
-        }
-        if k.fired(Action::Paste) {
-            let text = k.ctx.input(|i| i.events.iter().find_map(|e| if let egui::Event::Paste(t) = e { Some(t.clone()) } else { None }));
-            self.clipboard.paste_from(&mut self.work, &mut self.layout, text);
         }
     }
 

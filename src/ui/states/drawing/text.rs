@@ -147,9 +147,9 @@ pub(in crate::ui::states) fn distort(app: &mut App) {
 pub(in crate::ui::states) fn distorted(app: &mut App) {
     let word = word_to_distort(app);
     app.drawing.apply_envelope(&mut app.work, drawing::types::EnvelopeKind::BoundingBox);
-    let c = app.drawing.envelope.as_ref().unwrap().corners;
-    app.drawing.move_envelope_corner(&mut app.work, 2, [c[2][0] + 0.5, c[2][1] + 2.2]);
-    app.drawing.move_envelope_corner(&mut app.work, 3, [c[3][0] - 0.5, c[3][1] + 0.6]);
+    let c = app.drawing.distort.envelope.as_ref().unwrap().corners;
+    app.drawing.distort.move_envelope_corner(&mut app.work, 2, [c[2][0] + 0.5, c[2][1] + 2.2]);
+    app.drawing.distort.move_envelope_corner(&mut app.work, 3, [c[3][0] - 0.5, c[3][1] + 0.6]);
     app.work.selection.shapes = vec![word];
 }
 

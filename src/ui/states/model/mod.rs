@@ -32,7 +32,8 @@ pub(super) fn modelimport(app: &mut App) {
     };
     let grid = model3d::relief::compose(&[step(2.5, 0.5), step(7.0, 1.0)], 10.0, 10.0, 10_000)
         .unwrap_or_else(|| model3d::relief::Grid::new(1.0, 1.0, 4, 0.0));
-    if let Err(why) = app.drawing.open_model_bytes(&mut app.work, &mut app.layout, "escalier.stl".into(), &export::stl_bytes(&grid, 20_000))
+    if let Err(why) =
+        app.drawing.left.open_model_bytes(&mut app.work, &mut app.layout, "escalier.stl".into(), &export::stl_bytes(&grid, 20_000))
     {
         app.work.notices.message = Some(why);
     }
@@ -203,7 +204,7 @@ pub(super) fn sculpt(app: &mut App) {
     app.drawing.left = LeftForm::None;
     let disc = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 5.0], 3.5))], Prim::Free);
     app.work.selection.shapes = vec![disc];
-    app.drawing.open_shape_form(&app.work, &mut app.layout, None);
+    app.drawing.left.open_shape_form(&app.work, &mut app.layout, None);
     if let LeftForm::Shape(mut f) = app.drawing.left.clone() {
         f.profile = model3d::relief::Profile::Round;
         f.height = 0.3;
@@ -250,7 +251,7 @@ pub(super) fn relief3d(app: &mut App) {
 fn relief_form(app: &mut App) {
     app.new_file();
     app.confirm_job();
-    app.drawing.open_relief_picture(&app.work.doc.job, &mut app.layout, "sample.png".into(), &demo_picture());
+    app.drawing.left.open_relief_picture(&app.work.doc.job, &mut app.layout, "sample.png".into(), &demo_picture());
 }
 
 pub(super) fn flute(app: &mut App) {
@@ -268,7 +269,7 @@ fn op_on_slanted_line(app: &mut App, kind: cam::toolpath::OpKind) {
     let line = geom::Path::open(vec![[2.0, 2.0], [8.0, 8.0]]);
     let shape = app.work.doc.add_vector(vec![line], Prim::Free);
     app.work.selection.shapes = vec![shape];
-    app.start_op(kind);
+    app.machining.start_op(&mut app.work, &mut app.drawing.pictures, kind);
 }
 
 /// Thread milling round a half inch hole.
@@ -277,7 +278,7 @@ pub(super) fn thread(app: &mut App) {
     app.confirm_job();
     let hole = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 5.0], 0.25))], Prim::Circle { c: [5.0, 5.0], r: 0.25 });
     app.work.selection.shapes = vec![hole];
-    app.start_op(cam::toolpath::OpKind::Thread);
+    app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Thread);
 }
 
 /// A moulding with its profile picked first and its rail last: the profile is found anyway,
@@ -291,7 +292,7 @@ pub(super) fn moulding(app: &mut App) {
     let a = app.work.doc.add_vector(vec![profile], Prim::Free);
     let b = app.work.doc.add_vector(vec![rail], Prim::Free);
     app.work.selection.shapes = vec![a, b];
-    app.start_op(cam::toolpath::OpKind::Moulding);
+    app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Moulding);
 }
 
 pub(super) fn model(app: &mut App) {
@@ -315,7 +316,7 @@ pub(super) fn texture(app: &mut App) {
     app.drawing.left = LeftForm::None;
     let star = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([1.0, 1.0], 0.8))], Prim::Free);
     app.work.selection.shapes = vec![star];
-    app.drawing.open_shape_form(&app.work, &mut app.layout, None);
+    app.drawing.left.open_shape_form(&app.work, &mut app.layout, None);
     if let LeftForm::Shape(mut f) = app.drawing.left.clone() {
         f.profile = model3d::relief::Profile::Round;
         f.height = 0.2;
@@ -335,7 +336,7 @@ pub(super) fn zeroplane(app: &mut App) {
     app.new_file();
     app.drawing.left = LeftForm::None;
     samples::circle(app);
-    app.drawing.open_shape_form(&app.work, &mut app.layout, None);
+    app.drawing.left.open_shape_form(&app.work, &mut app.layout, None);
     if let LeftForm::Shape(mut f) = app.drawing.left.clone() {
         f.combine = model3d::relief::Combine::Subtract;
         f.profile = model3d::relief::Profile::Round;
@@ -386,8 +387,8 @@ pub(super) fn distortcomp(app: &mut App) {
     app.drawing.start_xform(&app.work, &mut app.layout, app::Xform::Distort);
     app.work.selection.component = Some(1);
     app.drawing.apply_envelope(&mut app.work, drawing::types::EnvelopeKind::BoundingBox);
-    if let Some(c) = app.drawing.envelope.as_ref().map(|e| e.corners[2]) {
-        app.drawing.move_envelope_corner(&mut app.work, 2, [c[0] + 2.0, c[1] + 1.0]);
+    if let Some(c) = app.drawing.distort.envelope.as_ref().map(|e| e.corners[2]) {
+        app.drawing.distort.move_envelope_corner(&mut app.work, 2, [c[0] + 2.0, c[1] + 1.0]);
     }
     app.layout.view3d = false;
 }
@@ -425,7 +426,7 @@ pub(super) fn texturesum(app: &mut App) {
     app.load_sample();
     app.layout.view3d = false;
     app.work.doc.variables = vec![formula::Variable { name: "grain".into(), value: 0.25 }].into();
-    app.start_op(cam::toolpath::OpKind::Texture);
+    app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Texture);
     let context = app.work.doc.variables.context(&app.work.doc.job);
     if let RightMode::Op { op, .. } = &mut app.machining.right {
         op.formulas.texture_length = "{grain}*2".into();

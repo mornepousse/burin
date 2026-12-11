@@ -1,7 +1,6 @@
 //! Shape editing behind the Drawing tab's forms: transforms, copies, fillets, trimming and more.
 
 use super::curvetextform::set_text_on_curve;
-use super::nesting::nest_selected;
 use super::selection_edit::offset_selected;
 use super::turnedbox::turned_box;
 use crate::project::TurnedBox;
@@ -53,7 +52,7 @@ impl DrawingBoard {
             Xform::CircularCopy => circular_copy(work, &mut self.rules, &f),
             Xform::CopyAlong => copy_along(work, &f),
             Xform::Join => join_with(work, &mut self.rules, f.distance),
-            Xform::Nest => nest_selected(self, work, model3d, &f),
+            Xform::Nest => self.nest_selected(work, model3d, &f),
             Xform::TextOnCurve => set_text_on_curve(work, &f),
             Xform::WaveTexture => make_wave_texture(work, &f),
             _ => {}

@@ -62,7 +62,7 @@ impl App {
         self.model3d.view.update_picture(&self.work, &self.layout, ui.ctx(), &proj, moving, key);
         self.model3d.view.paint_picture(&painter, rect);
         paint_stock_marks(&self.layout, self.drawing.view2d.grid, &painter, &proj, &job);
-        self.paint_toolpaths_3d(&painter, &proj, rect);
+        self.model3d.view.paint_toolpaths_3d(&self.work.doc, &self.layout.shown, &painter, &proj, rect);
         self.model3d.view.paint_tool_3d(&self.work, &self.layout, &painter, &proj, &job);
 
         self.paint_drawing_in_3d(ui, &painter, rect, proj);

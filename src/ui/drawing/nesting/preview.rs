@@ -5,19 +5,9 @@ use crate::project::nesting::NestParts;
 use crate::ui::app::{DrawingBoard, LeftForm, Work, Xform};
 
 impl DrawingBoard {
-    /// What nesting would lay out, for showing before it's done: each part's outlines and its holes,
-    /// and how many chosen shapes hold nothing closed.
-    pub(in crate::ui::drawing) fn nest_parts(&self, work: &Work) -> NestParts {
-        let LeftForm::Xform(f) = &self.left else { return NestParts::default() };
-        if f.kind != Xform::Nest {
-            return NestParts::default();
-        }
-        NestParts::among(&work.doc.vectors, &work.selection.shapes, f.into_boundary, work.selection.adjust_piece)
-    }
-
     /// The parts nesting would lay out, and their holes, while its form is open.
     pub(in crate::ui) fn paint_nest_parts(&self, work: &Work, painter: &egui::Painter) {
-        let found = self.nest_parts(work);
+        let found = self.left.nest_parts(work);
         let draw = |paths: &[Path], colour: egui::Color32| {
             for p in paths {
                 let mut line: Vec<egui::Pos2> = p.pts.iter().map(|q| self.view2d.to_screen(*q)).collect();
@@ -33,5 +23,17 @@ impl DrawingBoard {
             let stroke = egui::Stroke::new(2.5, crate::ui::theme::MUTED());
             painter.extend(crate::ui::drawing::canvas::dashed_within(&line, stroke, 8.0, 5.0, painter.clip_rect()));
         }
+    }
+}
+
+impl LeftForm {
+    /// What nesting would lay out, for showing before it's done: each part's outlines and its holes,
+    /// and how many chosen shapes hold nothing closed.
+    pub(in crate::ui::drawing) fn nest_parts(&self, work: &Work) -> NestParts {
+        let LeftForm::Xform(f) = self else { return NestParts::default() };
+        if f.kind != Xform::Nest {
+            return NestParts::default();
+        }
+        NestParts::among(&work.doc.vectors, &work.selection.shapes, f.into_boundary, work.selection.adjust_piece)
     }
 }

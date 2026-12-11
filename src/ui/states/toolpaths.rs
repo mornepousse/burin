@@ -166,7 +166,7 @@ fn clearing_steps(own: &cam::toolpath::Op) -> Vec<cam::toolpath::Op> {
 
 pub(super) fn profile(app: &mut App) {
     circle_alone(app);
-    app.start_op(cam::toolpath::OpKind::Profile);
+    app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Profile);
 }
 
 /// Holes of two sizes and a plate, the groups list open in the toolpath's form.
@@ -179,7 +179,7 @@ pub(super) fn op_shapes(app: &mut App) {
     let first = app.work.doc.vectors[app.work.doc.vectors.len() - 5].id;
     app.work.selection.shapes = vec![first];
     bulk::select_similar(&mut app.work, 0.01);
-    app.start_op(cam::toolpath::OpKind::Profile);
+    app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Profile);
 }
 
 /// A selected circle on a new job, no form on the left.
@@ -205,7 +205,7 @@ fn circle_profiled(app: &mut App) {
     app.new_file();
     app.drawing.left = LeftForm::None;
     samples::circle(app);
-    app.start_op(cam::toolpath::OpKind::Profile);
+    app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Profile);
     app.calculate_op();
 }
 
@@ -214,7 +214,7 @@ pub(super) fn allowance(app: &mut App) {
     app.drawing.left = LeftForm::None;
     app.machining.right_open = true;
     samples::circle(app);
-    app.start_op(cam::toolpath::OpKind::Profile);
+    app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Profile);
     // BURIN_ALLOWANCE and BURIN_SIDE (inside, on) show the other cases.
     let wanted = std::env::var("BURIN_ALLOWANCE").ok().and_then(|v| v.parse::<f64>().ok());
     let side = std::env::var("BURIN_SIDE").unwrap_or_default();
@@ -256,7 +256,7 @@ pub(super) fn toolrates(app: &mut App) {
     app.confirm_job();
     samples::circle(app);
     app.machining.right_open = true;
-    app.start_op(cam::toolpath::OpKind::Profile);
+    app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Profile);
     app.machining.tp_list.edit_passes = true;
     if let RightMode::Op { op, .. } = &mut app.machining.right {
         op.tool.per_second = true;
@@ -316,7 +316,7 @@ fn advanced_profile(app: &mut App, screen: ProfileScreen) {
     samples::circle(app);
     app.machining.right_open = true;
     app.machining.show_advanced = true;
-    app.start_op(cam::toolpath::OpKind::Profile);
+    app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Profile);
     if let RightMode::Op { tab, op, .. } = &mut app.machining.right {
         *tab = screen.tab;
         if screen.through {
@@ -342,7 +342,7 @@ pub(super) fn savepiece(app: &mut App) {
 fn drilled_piece(app: &mut App, saving: bool) {
     super::sheets::piece(app);
     app.work.selection.shapes = app.work.doc.pieces().rows()[0].shapes.iter().copied().skip(1).collect();
-    app.start_op(cam::toolpath::OpKind::Drill);
+    app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Drill);
     app.calculate_op();
     app.layout.view3d = false;
     app.layout.left_tab = app::LeftTab::Layers;
@@ -367,7 +367,7 @@ pub(super) fn joins(app: &mut App) {
     let r = app.work.doc.add_vector(vec![geom::Path::closed(vec![[2.0, 2.0], [8.0, 2.0], [8.0, 8.0], [2.0, 8.0]])], Prim::Free);
     app.work.selection.shapes = vec![r];
     app.machining.right_open = true;
-    app.start_op(cam::toolpath::OpKind::Pocket);
+    app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Pocket);
     if let RightMode::Op { op, .. } = &mut app.machining.right {
         op.raster = true;
         op.cut_depth = 0.1;
@@ -426,7 +426,7 @@ pub(super) fn finishchain(app: &mut App) {
     app.load_sample();
     app.layout.view3d = false;
     app.layout.set_persona(&mut app.drawing, &mut app.machining, app::Persona::Machining);
-    app.start_op(cam::toolpath::OpKind::Finish3D);
+    app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Finish3D);
     let big = app.work.doc.tools.iter().find(|t| t.kind == model3d::relief::ToolKind::BallNose).cloned();
     if let (RightMode::Op { op, .. }, Some(mut big)) = (&mut app.machining.right, big) {
         big.dia = op.tool.dia * 4.0;

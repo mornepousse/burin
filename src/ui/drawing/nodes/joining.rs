@@ -19,25 +19,9 @@ pub(crate) fn joints() -> [(Joint, Icon, &'static str); 3] {
 }
 
 impl DrawingBoard {
-    /// The two ends of open curves to join: exactly two points picked, each ending a curve.
-    pub(in crate::ui) fn ends_to_join(&self, work: &Work) -> Option<[(u64, usize); 2]> {
-        if self.tool != Tool2::Nodes {
-            return None;
-        }
-        let picked = live_picked_nodes(work);
-        let [a, b] = picked.as_slice() else { return None };
-        let ends = |(id, k): (u64, usize)| {
-            work.doc
-                .vectors
-                .iter()
-                .any(|v| v.id == id && v.anchors().is_some_and(|(a, closed)| !closed && a.len() >= 2 && (k == 0 || k + 1 == a.len())))
-        };
-        (ends(*a) && ends(*b)).then_some([*a, *b])
-    }
-
     /// Joins the two picked ends: two curves become one, or a curve's own ends close it.
     pub(in crate::ui) fn join_ends(&mut self, work: &mut Work, how: Joint) {
-        let Some([(a, ka), (b, kb)]) = self.ends_to_join(work) else { return };
+        let Some([(a, ka), (b, kb)]) = self.tool.ends_to_join(work) else { return };
         let anchors_of = |id: u64| Some(work.doc.vectors.iter().find(|v| v.id == id)?.anchors()?.0);
         let (Some(first), Some(second)) = (anchors_of(a), anchors_of(b)) else { return };
         let (anchors, closed) = if a == b {
@@ -64,6 +48,24 @@ impl DrawingBoard {
         work.selection.shapes = vec![a];
         work.selection.picked_nodes.clear();
         work.notices.status = if closed { tr("Line closed.").into() } else { tr("The two lines are now one.").into() };
+    }
+}
+
+impl Tool2 {
+    /// The two ends of open curves to join: exactly two points picked, each ending a curve.
+    pub(in crate::ui) fn ends_to_join(self, work: &Work) -> Option<[(u64, usize); 2]> {
+        if self != Tool2::Nodes {
+            return None;
+        }
+        let picked = live_picked_nodes(work);
+        let [a, b] = picked.as_slice() else { return None };
+        let ends = |(id, k): (u64, usize)| {
+            work.doc
+                .vectors
+                .iter()
+                .any(|v| v.id == id && v.anchors().is_some_and(|(a, closed)| !closed && a.len() >= 2 && (k == 0 || k + 1 == a.len())))
+        };
+        (ends(*a) && ends(*b)).then_some([*a, *b])
     }
 }
 

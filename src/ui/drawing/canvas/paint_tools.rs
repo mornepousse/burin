@@ -33,7 +33,7 @@ pub(super) fn paint_tool_previews(board: &DrawingBoard, painter: &egui::Painter)
         painter.add(Shape::line(pts, Stroke::new(1.5, Color32::from_rgb(30, 110, 230))));
     }
     // The corners of a distortion.
-    if let Some(env) = board.envelope.as_ref().filter(|e| e.has_handles()) {
+    if let Some(env) = board.distort.envelope.as_ref().filter(|e| e.has_handles()) {
         let mut outline: Vec<Pos2> = env.corners.iter().map(|c| board.view2d.to_screen(*c)).collect();
         outline.push(outline[0]);
         painter.extend(dashed_within(&outline, Stroke::new(1.0, Color32::from_rgb(30, 80, 200)), 5.0, 4.0, painter.clip_rect()));

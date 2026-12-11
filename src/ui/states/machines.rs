@@ -12,7 +12,7 @@ pub(super) fn tools(app: &mut App) {
     app.new_file();
     app.drawing.left = LeftForm::None;
     app.machining.right_open = true;
-    app.start_op(cam::toolpath::OpKind::Profile);
+    app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Profile);
     app.machining.tool_list.open_tool_list(&app.work.doc, Some(0));
     // A link in the first tool's notes, shown under them.
     if let Some(tools) = app.machining.tool_list.edit.as_mut() {
@@ -48,7 +48,7 @@ pub(super) fn toolgroups(app: &mut App) {
     app.new_file();
     app.drawing.left = LeftForm::None;
     app.machining.right_open = true;
-    app.start_op(cam::toolpath::OpKind::Profile);
+    app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Profile);
     app.machining.tool_list.open_tool_list(&app.work.doc, Some(0));
     app.machining.tool_list.groups_edit = vec!["Roughing/Big".into(), "Finishing".into()];
     if let Some(tools) = app.machining.tool_list.edit.as_mut() {
@@ -80,32 +80,32 @@ pub(super) fn material(app: &mut App) {
 
 pub(super) fn pocket(app: &mut App) {
     circle_beside_panel(app);
-    app.start_op(cam::toolpath::OpKind::Pocket);
+    app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Pocket);
 }
 
 pub(super) fn vcarve(app: &mut App) {
     circle_beside_panel(app);
-    app.start_op(cam::toolpath::OpKind::VCarve);
+    app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::VCarve);
 }
 
 pub(super) fn rough(app: &mut App) {
     circle_beside_panel(app);
-    app.start_op(cam::toolpath::OpKind::Rough3D);
+    app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Rough3D);
 }
 
 pub(super) fn finish(app: &mut App) {
     circle_beside_panel(app);
-    app.start_op(cam::toolpath::OpKind::Finish3D);
+    app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Finish3D);
 }
 
 pub(super) fn drill(app: &mut App) {
     circle_beside_panel(app);
-    app.start_op(cam::toolpath::OpKind::Drill);
+    app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Drill);
 }
 
 pub(super) fn engrave(app: &mut App) {
     circle_beside_panel(app);
-    app.start_op(cam::toolpath::OpKind::Engrave);
+    app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Engrave);
 }
 
 pub(super) fn save(app: &mut App) {
@@ -131,7 +131,7 @@ pub(super) fn posts(app: &mut App) {
     app.new_file();
     app.drawing.left = LeftForm::None;
     samples::circle(app);
-    app.start_op(cam::toolpath::OpKind::Profile);
+    app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Profile);
     app.calculate_op();
     app.layout.view3d = false;
     app.machining.right_open = true;

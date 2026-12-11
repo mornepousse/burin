@@ -7,6 +7,7 @@ use crate::i18n::tr;
 use crate::ui::app::*;
 use crate::ui::crash::{self, Report};
 use crate::ui::dialog;
+use crate::ui::model::view3d::SurfaceState;
 use crate::ui::support;
 use crate::ui::theme;
 use egui::RichText;
@@ -268,27 +269,27 @@ impl ReportState {
     }
 }
 
-impl App {
-    pub(super) fn feedback_window(&mut self, ctx: &egui::Context) {
-        let Some(mut form) = self.help.report.form.take() else { return };
-        let details = support::support_text(&self.work.doc, &self.model3d.view.surface);
+impl HelpAndKeys {
+    pub(super) fn feedback_window(&mut self, work: &Work, surface: &SurfaceState, ctx: &egui::Context) {
+        let Some(mut form) = self.report.form.take() else { return };
+        let details = support::support_text(&work.doc, surface);
         let mut open = true;
         dialog::tool_window(ctx, tr("Send Feedback"), "feedback", &mut open).resizable(true).default_width(560.0).show(ctx, |ui| {
             feedback_fields(ui, &mut form);
             let body = form.body(&details);
             draft_preview(ui, &body);
             ui.add_space(4.0);
-            ui.label(RichText::new(self.help.report.sending_note()).size(12.0).color(theme::MUTED()));
+            ui.label(RichText::new(self.report.sending_note()).size(12.0).color(theme::MUTED()));
             ui.add_space(6.0);
             relay_answered(&mut form);
             ui.horizontal_wrapped(|ui| {
                 let ready = !form.title.trim().is_empty();
-                self.help.report.send_button(ui, &mut form, &body, ready);
-                self.help.report.mail_button(ui, &mut form, &body, ready);
-                self.help.report.browser_button(ui, &mut form, &body, ready);
+                self.report.send_button(ui, &mut form, &body, ready);
+                self.report.mail_button(ui, &mut form, &body, ready);
+                self.report.browser_button(ui, &mut form, &body, ready);
                 copy_and_picture_buttons(ui, &mut form, &body);
             });
-            if self.help.report.issues_page.is_none() && self.help.report.address.is_none() && self.help.report.relay.is_none() {
+            if self.report.issues_page.is_none() && self.report.address.is_none() && self.report.relay.is_none() {
                 ui.label(
                     RichText::new(tr("This copy of Burin doesn't know where to send drafts. Copy the text instead."))
                         .size(12.0)
@@ -300,7 +301,7 @@ impl App {
             }
         });
         if open {
-            self.help.report.form = Some(form);
+            self.report.form = Some(form);
         }
     }
 }

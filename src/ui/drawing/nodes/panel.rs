@@ -42,7 +42,7 @@ impl DrawingBoard {
                 .size(12.0)
                 .color(crate::ui::theme::MUTED()),
         );
-        let can = self.can_change_part(work);
+        let can = self.tool.can_change_part(work);
         let mut chosen = None;
         ui.horizontal_wrapped(|ui| {
             for (into, icon, name) in becomes() {
@@ -59,7 +59,7 @@ impl DrawingBoard {
     /// The buttons that join two picked ends of lines, one for each way of joining.
     fn join_ends_buttons(&mut self, work: &mut Work, ui: &mut Ui) {
         ui.label(egui::RichText::new(tr("Two ends of lines")).strong());
-        let ends = self.ends_to_join(work).is_some();
+        let ends = self.tool.ends_to_join(work).is_some();
         let mut joint = None;
         ui.horizontal_wrapped(|ui| {
             for (how, icon, name) in joints() {

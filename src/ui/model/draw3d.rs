@@ -2,49 +2,39 @@
 //! same tools as in the 2D view. While it's being worked on, the 2D view's way from the drawing to
 //! the screen goes through the 3D view's (`View2dState::lens`).
 
-use crate::ui::app::{App, LeftForm, Tool2};
+use crate::ui::app::{App, DrawingBoard, LeftForm, Tool2, Work};
 use crate::ui::drawing::cornerhandle;
 use crate::ui::drawing::dimhandle;
 use crate::ui::model::view3d::Projection;
+use crate::ui::model::viewprefs::ShownState;
 use egui::{Painter, PointerButton, Pos2, Rect, Response, Ui};
 
-impl App {
+impl DrawingBoard {
     /// Whether what's under the pointer in the 3D view is the drawing's, rather than a way to turn
     /// the view.
-    fn takes_press(&self, p: Pos2) -> bool {
-        match (&self.drawing.left, self.drawing.tool) {
+    fn takes_press(&self, work: &Work, shown: &ShownState, p: Pos2) -> bool {
+        match (&self.left, self.tool) {
             (_, Tool2::Pan | Tool2::ZoomBox) => return false,
             (LeftForm::Draw(_) | LeftForm::Xform(_), _) => return true,
             (_, Tool2::Select) => {}
             _ => return true,
         }
         let near = |at: Pos2| (at - p).length() < 8.0;
-        self.drawing.view2d.pick_edge(&self.work, p).is_some()
-            || self.drawing.view2d.pick(&self.work, p).is_some_and(|id| self.work.selection.shapes.contains(&id))
-            || self.drawing.view2d.handle_rects(crate::ui::drawing::canvas::handles::handle_box(&self.work)).iter().any(|(at, _)| near(*at))
-            || self.drawing.view2d.rotate_handles(crate::ui::drawing::canvas::handles::handle_box(&self.work)).into_iter().any(near)
-            || (!self.drawing.view2d.rotate_handles(crate::ui::drawing::canvas::handles::handle_box(&self.work)).is_empty()
-                && self.work.rotation_centre().is_some_and(|c| near(self.drawing.view2d.to_screen(c))))
-            || cornerhandle::corner_handles(&self.drawing, &self.work).into_iter().any(near)
-            || dimhandle::dimension_handles(&self.drawing, &self.work).iter().any(|(_, at)| near(*at))
-            || self.drawing.curve_text_handle(&self.work).is_some_and(|(_, at)| near(at))
-            || self.drawing.rules.dim_at(&self.work.doc, &self.drawing.view2d, p).is_some()
-            || self.drawing.view2d.guide_at(&self.work.doc, &self.layout.shown, p).is_some()
+        self.view2d.pick_edge(work, p).is_some()
+            || self.view2d.pick(work, p).is_some_and(|id| work.selection.shapes.contains(&id))
+            || self.view2d.handle_rects(crate::ui::drawing::canvas::handles::handle_box(work)).iter().any(|(at, _)| near(*at))
+            || self.view2d.rotate_handles(crate::ui::drawing::canvas::handles::handle_box(work)).into_iter().any(near)
+            || (!self.view2d.rotate_handles(crate::ui::drawing::canvas::handles::handle_box(work)).is_empty()
+                && work.rotation_centre().is_some_and(|c| near(self.view2d.to_screen(c))))
+            || cornerhandle::corner_handles(self, work).into_iter().any(near)
+            || dimhandle::dimension_handles(self, work).iter().any(|(_, at)| near(*at))
+            || self.curve_text_handle(work).is_some_and(|(_, at)| near(at))
+            || self.rules.dim_at(&work.doc, &self.view2d, p).is_some()
+            || self.view2d.guide_at(&work.doc, shown, p).is_some()
     }
+}
 
-    /// Does something with the drawing as the 3D view sees it.
-    fn through_lens<R>(&mut self, proj: Projection, rect: Rect, f: impl FnOnce(&mut App) -> R) -> R {
-        let (scale, flat_rect) = (self.drawing.view2d.scale, self.drawing.view2d.rect);
-        self.drawing.view2d.lens = Some(proj);
-        self.drawing.view2d.scale = proj.scale();
-        self.drawing.view2d.rect = rect;
-        let out = f(self);
-        self.drawing.view2d.lens = None;
-        self.drawing.view2d.scale = scale;
-        self.drawing.view2d.rect = flat_rect;
-        out
-    }
-
+impl App {
     /// Lets the drawing's tools work in the 3D view: whether the pointer is taken up by them.
     pub(super) fn draw_in_3d(&mut self, ui: &mut Ui, response: &Response, rect: Rect, proj: Projection) -> bool {
         if !self.layout.view3d || !self.layout.shown.drawing3d {
@@ -54,7 +44,7 @@ impl App {
         let cursor = self.drawing.view2d.cursor;
         self.through_lens(proj, rect, |a| {
             if let Some(p) = press {
-                a.drawing.view2d.lens_held = a.takes_press(p);
+                a.drawing.view2d.lens_held = a.drawing.takes_press(&a.work, &a.layout.shown, p);
             }
             let dragging = response.dragged_by(PointerButton::Primary) || response.drag_stopped_by(PointerButton::Primary);
             if a.drawing.view2d.lens_held || !dragging {
@@ -88,5 +78,18 @@ impl App {
             }
             a.paint_drawing(ui, painter, rect, rect);
         });
+    }
+
+    /// Does something with the drawing as the 3D view sees it.
+    fn through_lens<R>(&mut self, proj: Projection, rect: Rect, f: impl FnOnce(&mut App) -> R) -> R {
+        let (scale, flat_rect) = (self.drawing.view2d.scale, self.drawing.view2d.rect);
+        self.drawing.view2d.lens = Some(proj);
+        self.drawing.view2d.scale = proj.scale();
+        self.drawing.view2d.rect = rect;
+        let out = f(self);
+        self.drawing.view2d.lens = None;
+        self.drawing.view2d.scale = scale;
+        self.drawing.view2d.rect = flat_rect;
+        out
     }
 }

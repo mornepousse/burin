@@ -50,7 +50,7 @@ fn three_cuts(app: &mut App) {
     app.machining.right_open = true;
     let pass = |app: &mut App, ids: Vec<u64>, kind, depth: f64, setup: &dyn Fn(&mut cam::toolpath::Op)| {
         app.work.selection.shapes = ids;
-        app.start_op(kind);
+        app.machining.start_op(&mut app.work, &mut app.drawing.pictures, kind);
         if let RightMode::Op { op, .. } = &mut app.machining.right {
             op.cut_depth = depth;
             op.tool.pass_depth = 100.0;

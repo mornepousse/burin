@@ -7,6 +7,49 @@ use crate::ui::files::exporting;
 use crate::ui::model::modeltools;
 use egui::Ui;
 
+impl Model3d {
+    /// Sculpting and smoothing.
+    fn sculpt_items(&mut self, work: &mut Work, layout: &mut WindowLayout, ui: &mut Ui, has_model: bool) {
+        if ui.push_id(crate::ui::model::sculpt::SCULPT_COMMAND, |ui| entry(ui, "Sculpt Visible Model", has_model, None)).inner {
+            self.open_sculpt(work, layout);
+        }
+        if entry(ui, "Sculpt the Whole Model", has_model, None) {
+            self.sculpt_whole_model(work, layout);
+        }
+        if ui.push_id(crate::ui::model::modeltools::SMOOTH_COMMAND, |ui| entry(ui, "Smooth Selected Components", has_model, None)).inner {
+            self.model_tools.smooth = Some(crate::ui::model::modeltools::SmoothForm::default());
+        }
+    }
+
+    /// What is done to the selected component: reset, split, replace below, a boundary around it.
+    fn selected_component_items(&mut self, work: &mut Work, layout: &mut WindowLayout, ui: &mut Ui, has_model: bool, comp: bool) {
+        if ui.push_id(crate::ui::model::modeltools::RESET_INSIDE_COMMAND, |ui| entry(ui, "Reset Inside Selected Vectors", comp, None)).inner
+        {
+            modeltools::reset_component(work, true);
+        }
+        if ui
+            .push_id(crate::ui::model::modeltools::RESET_OUTSIDE_COMMAND, |ui| entry(ui, "Reset Outside Selected Vectors", comp, None))
+            .inner
+        {
+            modeltools::reset_component(work, false);
+        }
+        if ui.push_id(crate::ui::model::modeltools::SPLIT_COMMAND, |ui| entry(ui, "Split Selected Component", comp, None)).inner {
+            modeltools::split_component(work);
+        }
+        if entry(ui, "Replace Below...", has_model, None) {
+            self.open_replace_below(work, layout);
+        }
+        if ui
+            .push_id(crate::ui::model::modeltools::BOUNDARY_COMMAND, |ui| {
+                entry(ui, "Create Vector Boundary Around Selected Components", comp, None)
+            })
+            .inner
+        {
+            modeltools::boundary_around_component(work);
+        }
+    }
+}
+
 impl App {
     pub(super) fn model_menu(&mut self, ui: &mut Ui) {
         let has_model = !self.work.doc.components.is_empty();
@@ -15,9 +58,9 @@ impl App {
         ui.separator();
         self.model_file_items(ui, has_model);
         ui.separator();
-        self.sculpt_items(ui, has_model);
+        self.model3d.sculpt_items(&mut self.work, &mut self.layout, ui, has_model);
         let comp = self.work.selection.component.is_some();
-        self.selected_component_items(ui, has_model, comp);
+        self.model3d.selected_component_items(&mut self.work, &mut self.layout, ui, has_model, comp);
         ui.separator();
         self.model_height_items(ui, has_model, comp);
         ui.separator();
@@ -27,7 +70,7 @@ impl App {
     /// The Create Component sub menu: a component made from the drawing.
     fn create_component_menu(&mut self, ui: &mut Ui) {
         if entry(ui, "Create Shape from Selection...", true, None) {
-            self.drawing.open_shape_form(&self.work, &mut self.layout, None);
+            self.drawing.left.open_shape_form(&self.work, &mut self.layout, None);
         }
         if ui.push_id(crate::ui::model::sweepwin::TWO_RAIL_SWEEP_COMMAND, |ui| entry(ui, "Two Rail Sweep", true, None)).inner {
             self.model3d.model_tools.open_two_rail_sweep(&self.work);
@@ -54,10 +97,10 @@ impl App {
     /// The model read from files and written to them.
     fn model_file_items(&mut self, ui: &mut Ui, has_model: bool) {
         if entry(ui, "3D Relief from Picture...", true, None) {
-            self.drawing.dialog_relief_picture(&mut self.work, &mut self.layout);
+            self.drawing.left.dialog_relief_picture(&mut self.work, &mut self.layout);
         }
         if entry(ui, "Import 3D Model (STL, OBJ)...", true, None) {
-            self.drawing.dialog_import_model(&mut self.work, &mut self.layout);
+            self.drawing.left.dialog_import_model(&mut self.work, &mut self.layout);
         }
         if entry(ui, "Export as STL", has_model, None) {
             exporting::export_stl(&mut self.work, &mut self.model3d);
@@ -67,47 +110,6 @@ impl App {
         }
         if ui.push_id(crate::ui::model::modeltools::EXPORT_CLIP3D_COMMAND, |ui| entry(ui, "Export as 3D Clipart", has_model, None)).inner {
             self.model3d.export_3d_clipart(&mut self.work);
-        }
-    }
-
-    /// Sculpting and smoothing.
-    fn sculpt_items(&mut self, ui: &mut Ui, has_model: bool) {
-        if ui.push_id(crate::ui::model::sculpt::SCULPT_COMMAND, |ui| entry(ui, "Sculpt Visible Model", has_model, None)).inner {
-            self.model3d.open_sculpt(&mut self.work, &mut self.layout);
-        }
-        if entry(ui, "Sculpt the Whole Model", has_model, None) {
-            self.model3d.sculpt_whole_model(&mut self.work, &mut self.layout);
-        }
-        if ui.push_id(crate::ui::model::modeltools::SMOOTH_COMMAND, |ui| entry(ui, "Smooth Selected Components", has_model, None)).inner {
-            self.model3d.model_tools.smooth = Some(crate::ui::model::modeltools::SmoothForm::default());
-        }
-    }
-
-    /// What is done to the selected component: reset, split, replace below, a boundary around it.
-    fn selected_component_items(&mut self, ui: &mut Ui, has_model: bool, comp: bool) {
-        if ui.push_id(crate::ui::model::modeltools::RESET_INSIDE_COMMAND, |ui| entry(ui, "Reset Inside Selected Vectors", comp, None)).inner
-        {
-            modeltools::reset_component(&mut self.work, true);
-        }
-        if ui
-            .push_id(crate::ui::model::modeltools::RESET_OUTSIDE_COMMAND, |ui| entry(ui, "Reset Outside Selected Vectors", comp, None))
-            .inner
-        {
-            modeltools::reset_component(&mut self.work, false);
-        }
-        if ui.push_id(crate::ui::model::modeltools::SPLIT_COMMAND, |ui| entry(ui, "Split Selected Component", comp, None)).inner {
-            modeltools::split_component(&mut self.work);
-        }
-        if entry(ui, "Replace Below...", has_model, None) {
-            self.model3d.open_replace_below(&mut self.work, &mut self.layout);
-        }
-        if ui
-            .push_id(crate::ui::model::modeltools::BOUNDARY_COMMAND, |ui| {
-                entry(ui, "Create Vector Boundary Around Selected Components", comp, None)
-            })
-            .inner
-        {
-            modeltools::boundary_around_component(&mut self.work);
         }
     }
 
@@ -135,7 +137,7 @@ impl App {
     /// The selected component's properties, and deleting every shape.
     fn model_last_items(&mut self, ui: &mut Ui, has_model: bool) {
         if entry(ui, "Selected Component Properties", self.work.selection.component.is_some(), None) {
-            self.drawing.open_shape_form(&self.work, &mut self.layout, self.work.selection.component);
+            self.drawing.left.open_shape_form(&self.work, &mut self.layout, self.work.selection.component);
         }
         if entry(ui, "Delete All Shapes", has_model, None) {
             self.work.checkpoint();

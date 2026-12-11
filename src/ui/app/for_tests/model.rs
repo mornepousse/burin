@@ -125,11 +125,11 @@ impl App {
     }
 
     pub(in crate::ui) fn open_relief_picture(&mut self, name: String, img: &Image) {
-        self.drawing.open_relief_picture(&self.work.doc.job, &mut self.layout, name, img);
+        self.drawing.left.open_relief_picture(&self.work.doc.job, &mut self.layout, name, img);
     }
 
     pub(in crate::ui) fn open_model_bytes(&mut self, name: String, bytes: &[u8]) -> Result<(), String> {
-        self.drawing.open_model_bytes(&mut self.work, &mut self.layout, name, bytes)
+        self.drawing.left.open_model_bytes(&mut self.work, &mut self.layout, name, bytes)
     }
 
     pub(in crate::ui) fn read_model_again(&mut self, i: usize) {
@@ -137,7 +137,7 @@ impl App {
     }
 
     pub(in crate::ui) fn open_model_file(&mut self, file: &Path) -> Result<(), String> {
-        self.drawing.open_model_file(&mut self.work, &mut self.layout, file)
+        self.drawing.left.open_model_file(&mut self.work, &mut self.layout, file)
     }
 
     pub(in crate::ui) fn open_replace_below(&mut self) {
@@ -181,7 +181,7 @@ impl App {
     }
 
     pub(in crate::ui) fn open_shape_form(&mut self, editing: Option<usize>) {
-        self.drawing.open_shape_form(&self.work, &mut self.layout, editing)
+        self.drawing.left.open_shape_form(&self.work, &mut self.layout, editing)
     }
 
     pub(in crate::ui) fn add_component(&mut self, form: ShapeForm) {

@@ -3,7 +3,6 @@
 use super::{entry, later};
 use crate::i18n::tr;
 use crate::ui::app::*;
-use crate::ui::drawing::guides;
 use crate::ui::keys::Action;
 use crate::ui::keys::Keys;
 use egui::Ui;
@@ -28,7 +27,7 @@ impl App {
     fn view_sheet_items(&mut self, ui: &mut Ui) {
         let keys = self.help.keys;
         if entry(ui, "Zoom to job", true, Some(keys.text(Action::ZoomFit))) {
-            self.zoom_to_job();
+            self.layout.zoom_to_job(&mut self.drawing, &mut self.model3d);
         }
         if entry(ui, "Refresh 2D View", true, Some(keys.text(Action::Refresh))) {
             ui.ctx().request_repaint();
@@ -51,7 +50,7 @@ impl App {
         ui.checkbox(&mut self.layout.shown.guides, tr("Show Guides"))
             .on_hover_text(tr("Drag from a ruler onto the sheet to add one. Drag it back to remove it."));
         if entry(ui, "Add a Guide...", true, None) {
-            guides::add_guide(&mut self.drawing, &mut self.work, &mut self.layout.shown);
+            self.drawing.guides.add(&mut self.work, &mut self.layout.shown);
         }
         if entry(ui, "Remove All Guides", !self.work.doc.guides.is_empty(), None) {
             self.work.checkpoint();

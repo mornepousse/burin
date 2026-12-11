@@ -346,12 +346,12 @@ pub(super) fn rules(app: &mut App) {
 pub(super) fn paths2d(app: &mut App) {
     let HoledPlate { plate, big, .. } = holed_plate(app);
     app.work.selection.shapes = vec![big];
-    app.start_op(cam::toolpath::OpKind::Pocket);
+    app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Pocket);
     app.calculate_op();
     app.layout.view3d = false;
     app.machining.right = RightMode::List;
     app.work.selection.shapes = vec![plate];
-    app.start_op(cam::toolpath::OpKind::Profile);
+    app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Profile);
     app.calculate_op();
     app.layout.view3d = false;
     app.machining.right = RightMode::List;
@@ -509,7 +509,7 @@ pub(super) fn shapeform(app: &mut App) {
     app.drawing.left = LeftForm::None;
     let disc = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 5.0], 2.0))], Prim::Free);
     app.work.selection.shapes = vec![disc];
-    app.drawing.open_shape_form(&app.work, &mut app.layout, None);
+    app.drawing.left.open_shape_form(&app.work, &mut app.layout, None);
     if let LeftForm::Shape(mut f) = app.drawing.left.clone() {
         f.base = 0.1;
         app.drawing.left = LeftForm::Shape(f);
@@ -554,5 +554,5 @@ pub(super) fn guideprops(app: &mut App) {
     g.pivot = h / 3.0;
     g.set_angle(60.0);
     app.work.doc.guides.push(g);
-    app.drawing.guide_form = Some(1);
+    app.drawing.guides.open = Some(1);
 }

@@ -37,8 +37,9 @@ impl App {
             rect,
             pixels_per_point,
             size: [job.width, job.height, job.thickness],
-            material: self.shown_material(),
-            picture: board_picture(&self.work.doc.job, self.shown_material()).map(|p| p.key()),
+            material: self.machining.shown_material(&self.work, &self.model3d.view.carve),
+            picture: board_picture(&self.work.doc.job, self.machining.shown_material(&self.work, &self.model3d.view.carve))
+                .map(|p| p.key()),
             solid: job.solid,
             layers: job.layers.clone(),
             machined: self.model3d.view.carve.machined,

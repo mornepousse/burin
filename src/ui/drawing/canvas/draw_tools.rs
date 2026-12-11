@@ -90,52 +90,59 @@ impl DrawingBoard {
             }
         }
     }
-}
 
-impl App {
     /// Polyline and curve tools: a point per click, a double click or Enter-like key finishes.
-    pub(super) fn handle_line_tool(&mut self, ui: &egui::Ui, response: &egui::Response, now: &PointerNow) {
+    pub(super) fn handle_line_tool(
+        &mut self,
+        work: &mut Work,
+        shown: &ShownState,
+        ui: &egui::Ui,
+        response: &egui::Response,
+        now: &PointerNow,
+    ) {
         let (press, pointer) = (now.press, now.pointer);
         if response.secondary_clicked() {
-            self.drawing.finish_line(&mut self.work, false);
-            self.drawing.left = LeftForm::None;
+            self.finish_line(work, false);
+            self.left = LeftForm::None;
             return;
         }
         if ui.input(|i| i.key_pressed(egui::Key::Space)) && !ui.ctx().egui_wants_keyboard_input() {
-            self.drawing.finish_line(&mut self.work, false);
+            self.finish_line(work, false);
             return;
         }
         let let_go = response.drag_stopped() || !ui.input(|i| i.pointer.primary_down());
-        if crate::ui::drawing::linetool::pull_line_point(&mut self.drawing, &self.work, &self.layout.shown, press, pointer, let_go) {
+        if self.pull_line_point(work, shown, press, pointer, let_go) {
             return;
         }
         if response.double_clicked() {
-            self.drawing.finish_line(&mut self.work, false);
+            self.finish_line(work, false);
         } else if response.clicked() {
             if let Some(p) = pointer {
-                let last = match &self.drawing.left {
+                let last = match &self.left {
                     LeftForm::Draw(f) => f.points.last().copied(),
                     _ => None,
                 };
-                let world = self.drawing.view2d.line_point(&self.work, &self.layout.shown, self.drawing.view2d.to_world(p), last).0;
-                let first = match &self.drawing.left {
+                let world = self.view2d.line_point(work, shown, self.view2d.to_world(p), last).0;
+                let first = match &self.left {
                     LeftForm::Draw(f) => f.points.first().copied(),
                     _ => None,
                 };
-                let count = match &self.drawing.left {
+                let count = match &self.left {
                     LeftForm::Draw(f) => f.points.len(),
                     _ => 0,
                 };
-                let closes = first.is_some_and(|f| count >= 3 && (self.drawing.view2d.to_screen(f) - p).length() < 8.0);
+                let closes = first.is_some_and(|f| count >= 3 && (self.view2d.to_screen(f) - p).length() < 8.0);
                 if closes {
-                    self.drawing.finish_line(&mut self.work, true);
+                    self.finish_line(work, true);
                 } else {
-                    self.drawing.add_line_point(world);
+                    self.add_line_point(world);
                 }
             }
         }
     }
+}
 
+impl App {
     pub(super) fn handle_draw(&mut self, response: &egui::Response, pointer: Option<Pos2>, press: Option<Pos2>, shift: bool) {
         // Shift + click loads an existing shape into the form.
         if shift && response.clicked() {

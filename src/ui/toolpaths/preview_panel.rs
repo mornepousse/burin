@@ -11,6 +11,38 @@ use crate::ui::toolpaths::toolpath_list::board_layers_card;
 use crate::ui::*;
 use egui::{pos2, vec2, Frame, Margin, Rect, RichText, Sense, Shape, Stroke, Ui};
 
+impl Model3d {
+    /// Start over, undo, save a picture, and the exports.
+    fn preview_buttons(&mut self, work: &mut Work, files: &mut ProjectFiles, ui: &mut Ui) {
+        let has_sim = self.view.carve.sim.is_some();
+        ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().item_spacing.x = 4.0;
+                if worded_button(ui, has_sim, Icon::JobSetup, tr("Start over")).on_hover_text(tr("Back to the uncut board")).clicked() {
+                    self.view.reset_preview();
+                }
+                if worded_button(ui, has_sim, Icon::Undo, tr("Undo last")).clicked() {
+                    self.view.undo_preview();
+                }
+                if worded_button(ui, true, Icon::Save, tr("Save picture...")).clicked() {
+                    self.view.save_preview = crate::platform::FileDialog::new().add_filter(tr("Picture"), &["png"]).set_file_name("preview.png").save_file();
+                }
+                if worded_button(ui, !work.doc.toolpaths.is_empty(), Icon::Export, tr("Export pieces (STEP, STL)..."))
+                    .on_hover_text(tr("Each part the toolpaths cut out, as a solid in millimetres, in a new folder of the name you give (STEP and STL), named after its piece in the drawing: its outline from the drawing, less its holes, pockets, drillings and grooves cut flat to their depth, as a CAD program models it. A name already taken gets a number, nothing is written over. V-carves and 3D are left out. Burin's own extra."))
+                    .clicked()
+                {
+                    carved_parts::export_carved_pieces(work);
+                }
+                // A web page can't start a program.
+                if !crate::platform::WEB && worded_button(ui, !work.doc.toolpaths.is_empty() && files.solidcraft_job.is_none(), Icon::Export, tr("Open in SolidCraft..."))
+                    .on_hover_text(tr("The same parts as a SolidCraft design you can change: a thickness parameter and one per depth, each part a component with its outline sketched in lines, arcs and circles and extruded, its pockets, drillings and grooves sketched and cut down from the top. Change a parameter in SolidCraft and the parts follow. Opens in SolidCraft when it is on this computer. Burin's own extra."))
+                    .clicked()
+                {
+                    files.open_in_solidcraft(work);
+                }
+            });
+    }
+}
+
 impl App {
     pub(super) fn preview_panel(&mut self, ui: &mut Ui) {
         // Burin's own layout: say what to carve, carve it, then a player bar; the looks of the
@@ -22,7 +54,7 @@ impl App {
             preview_head(ui);
             self.carve_controls(ui);
             player_bar(&mut self.model3d, &self.work.doc, ui);
-            self.preview_buttons(ui);
+            self.model3d.preview_buttons(&mut self.work, &mut self.files, ui);
             preview_notes(ui, &self.model3d.view.surface);
             // How the carving looks.
             ui.add_space(4.0);
@@ -76,36 +108,6 @@ impl App {
                 _ => self.preview_all_sides(),
             }
         }
-    }
-
-    /// Start over, undo, save a picture, and the exports.
-    fn preview_buttons(&mut self, ui: &mut Ui) {
-        let has_sim = self.model3d.view.carve.sim.is_some();
-        ui.horizontal_wrapped(|ui| {
-                ui.spacing_mut().item_spacing.x = 4.0;
-                if worded_button(ui, has_sim, Icon::JobSetup, tr("Start over")).on_hover_text(tr("Back to the uncut board")).clicked() {
-                    self.model3d.view.reset_preview();
-                }
-                if worded_button(ui, has_sim, Icon::Undo, tr("Undo last")).clicked() {
-                    self.model3d.view.undo_preview();
-                }
-                if worded_button(ui, true, Icon::Save, tr("Save picture...")).clicked() {
-                    self.model3d.view.save_preview = crate::platform::FileDialog::new().add_filter(tr("Picture"), &["png"]).set_file_name("preview.png").save_file();
-                }
-                if worded_button(ui, !self.work.doc.toolpaths.is_empty(), Icon::Export, tr("Export pieces (STEP, STL)..."))
-                    .on_hover_text(tr("Each part the toolpaths cut out, as a solid in millimetres, in a new folder of the name you give (STEP and STL), named after its piece in the drawing: its outline from the drawing, less its holes, pockets, drillings and grooves cut flat to their depth, as a CAD program models it. A name already taken gets a number, nothing is written over. V-carves and 3D are left out. Burin's own extra."))
-                    .clicked()
-                {
-                    carved_parts::export_carved_pieces(&mut self.work);
-                }
-                // A web page can't start a program.
-                if !crate::platform::WEB && worded_button(ui, !self.work.doc.toolpaths.is_empty() && self.files.solidcraft_job.is_none(), Icon::Export, tr("Open in SolidCraft..."))
-                    .on_hover_text(tr("The same parts as a SolidCraft design you can change: a thickness parameter and one per depth, each part a component with its outline sketched in lines, arcs and circles and extruded, its pockets, drillings and grooves sketched and cut down from the top. Change a parameter in SolidCraft and the parts follow. Opens in SolidCraft when it is on this computer. Burin's own extra."))
-                    .clicked()
-                {
-                    self.files.open_in_solidcraft(&mut self.work);
-                }
-            });
     }
 }
 

@@ -180,7 +180,7 @@ fn guides_catch_on_shapes_turn_and_are_edited_and_deleted() {
     }
     click_at(&mut h, on);
     click_at(&mut h, on);
-    assert_eq!(h.state().drawing.guide_form, Some(0));
+    assert_eq!(h.state().drawing.guides.open, Some(0));
     h.get_by_label("Guide");
     // Turned to 30 degrees about its point, it catches the pointer anywhere along it.
     let undo = h.state().work.undo.len();
@@ -205,13 +205,13 @@ fn guides_catch_on_shapes_turn_and_are_edited_and_deleted() {
     // Delete from the window's own button; it can be undone.
     h.run();
     click(&mut h, "Delete guide");
-    assert!(h.state().work.doc.guides.is_empty() && h.state().drawing.guide_form.is_none());
+    assert!(h.state().work.doc.guides.is_empty() && h.state().drawing.guides.open.is_none());
     assert!(h.state().work.undo.len() > undo);
     // View > Guide Lines > Add a Guide... makes one through the zero and opens its window.
     h.state_mut().add_guide();
     h.run();
     assert_eq!(h.state().work.doc.guides.len(), 1);
-    assert_eq!(h.state().drawing.guide_form, Some(0));
+    assert_eq!(h.state().drawing.guides.open, Some(0));
     // An old file's guide (no angle) is still a plain one.
     let old: crate::project::Guide = serde_json::from_str(r#"{"vertical":false,"at":3.5}"#).unwrap();
     assert_eq!(old, crate::project::Guide::straight(false, 3.5));

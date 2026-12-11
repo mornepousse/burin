@@ -8,6 +8,7 @@ use super::xform_forms::placing::own_box_choice;
 use super::xform_forms::prefill_bulk;
 use crate::project::shapes::{classify, Class};
 use crate::ui::app::*;
+use crate::ui::drawing::distort::DistortState;
 use crate::ui::icons::Icon;
 use crate::ui::panels::{anchor_grid, note};
 use crate::ui::{card, labelled, theme};
@@ -22,16 +23,67 @@ pub(super) fn xform_distort(
     apply_label: &mut Option<&'static str>,
 ) {
     *apply_label = None;
-    if f.envelope_kind == EnvelopeKind::BoundingBox && board.envelope.is_none() {
+    if f.envelope_kind == EnvelopeKind::BoundingBox && board.distort.envelope.is_none() {
         own_box_choice(work, ui, f);
     }
-    if board.create_envelope_card(work, ui, f) {
+    if board.distort.create_envelope_card(work, ui, f) {
         board.apply_envelope(work, f.envelope_kind);
     }
-    board.edit_envelope_card(ui);
+    board.distort.edit_envelope_card(ui);
 }
 
 impl DrawingBoard {
+    /// Lists the alike shapes on the sheet, and changes the selected ones together.
+    pub(super) fn bulk_form(&mut self, work: &mut Work, ui: &mut Ui, f: &mut XformForm, unit: &str) {
+        self.similar_shapes_card(work, ui, f, unit);
+        bulk_resize_card(work, ui, f, unit);
+    }
+
+    /// The alike shapes on the sheet, one line per kind and size; a click selects a line's shapes.
+    fn similar_shapes_card(&mut self, work: &mut Work, ui: &mut Ui, f: &mut XformForm, unit: &str) {
+        card(ui, |ui| {
+            crate::ui::icon_caps(ui, Icon::Similar, crate::i18n::tr("Shapes on the sheet"));
+            note(ui, crate::i18n::tr("Click a line to select all the shapes in it."));
+            let groups = work.doc.vectors.similar_groups(work.doc.sight(), f.tolerance, f.layer_only.then_some(work.doc.active_layer));
+            if groups.is_empty() {
+                note(ui, crate::i18n::tr("Nothing drawn yet."));
+            }
+            egui::ScrollArea::vertical().max_height(190.0).id_salt("similar_groups").show(ui, |ui| {
+                for g in &groups {
+                    let chosen = g.ids.iter().all(|id| work.selection.shapes.contains(id)) && g.ids.len() == work.selection.shapes.len();
+                    let text = format!("{} x  {}", g.ids.len(), g.class.describe(unit));
+                    // Each line with a picture of its kind of shape.
+                    let icon = match g.class {
+                        Class::Circle { .. } => Icon::Circle,
+                        Class::Rectangle { .. } => Icon::Rect,
+                        Class::Other { .. } => Icon::Curve,
+                    };
+                    let picked = ui
+                        .horizontal_wrapped(|ui| {
+                            let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
+                            crate::ui::icons::paint(ui.painter(), r, icon, true);
+                            ui.selectable_label(chosen, text).clicked()
+                        })
+                        .inner;
+                    if picked {
+                        work.selection.shapes = g.ids.clone();
+                        f.bulk_d = 0.0;
+                        f.bulk_w = 0.0;
+                        f.bulk_h = 0.0;
+                        prefill_bulk(work, f);
+                        self.tool = Tool2::Select;
+                    }
+                }
+            });
+            ui.separator();
+            labelled(ui, crate::i18n::tr("Alike within"), theme::LABEL_TOOL_ROWS, &mut f.tolerance, theme::FIELD_FORM, unit);
+            f.tolerance = f.tolerance.max(0.0);
+            ui.checkbox(&mut f.layer_only, crate::i18n::tr("Only the active layer"));
+        });
+    }
+}
+
+impl DistortState {
     /// Making the envelope: which kind, whether the selection suits it, and the button that applies it.
     /// Says whether that one was clicked.
     fn create_envelope_card(&self, work: &Work, ui: &mut Ui, f: &mut XformForm) -> bool {
@@ -98,55 +150,6 @@ impl DrawingBoard {
             {
                 self.bake_envelope();
             }
-        });
-    }
-
-    /// Lists the alike shapes on the sheet, and changes the selected ones together.
-    pub(super) fn bulk_form(&mut self, work: &mut Work, ui: &mut Ui, f: &mut XformForm, unit: &str) {
-        self.similar_shapes_card(work, ui, f, unit);
-        bulk_resize_card(work, ui, f, unit);
-    }
-
-    /// The alike shapes on the sheet, one line per kind and size; a click selects a line's shapes.
-    fn similar_shapes_card(&mut self, work: &mut Work, ui: &mut Ui, f: &mut XformForm, unit: &str) {
-        card(ui, |ui| {
-            crate::ui::icon_caps(ui, Icon::Similar, crate::i18n::tr("Shapes on the sheet"));
-            note(ui, crate::i18n::tr("Click a line to select all the shapes in it."));
-            let groups = work.doc.vectors.similar_groups(work.doc.sight(), f.tolerance, f.layer_only.then_some(work.doc.active_layer));
-            if groups.is_empty() {
-                note(ui, crate::i18n::tr("Nothing drawn yet."));
-            }
-            egui::ScrollArea::vertical().max_height(190.0).id_salt("similar_groups").show(ui, |ui| {
-                for g in &groups {
-                    let chosen = g.ids.iter().all(|id| work.selection.shapes.contains(id)) && g.ids.len() == work.selection.shapes.len();
-                    let text = format!("{} x  {}", g.ids.len(), g.class.describe(unit));
-                    // Each line with a picture of its kind of shape.
-                    let icon = match g.class {
-                        Class::Circle { .. } => Icon::Circle,
-                        Class::Rectangle { .. } => Icon::Rect,
-                        Class::Other { .. } => Icon::Curve,
-                    };
-                    let picked = ui
-                        .horizontal_wrapped(|ui| {
-                            let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
-                            crate::ui::icons::paint(ui.painter(), r, icon, true);
-                            ui.selectable_label(chosen, text).clicked()
-                        })
-                        .inner;
-                    if picked {
-                        work.selection.shapes = g.ids.clone();
-                        f.bulk_d = 0.0;
-                        f.bulk_w = 0.0;
-                        f.bulk_h = 0.0;
-                        prefill_bulk(work, f);
-                        self.tool = Tool2::Select;
-                    }
-                }
-            });
-            ui.separator();
-            labelled(ui, crate::i18n::tr("Alike within"), theme::LABEL_TOOL_ROWS, &mut f.tolerance, theme::FIELD_FORM, unit);
-            f.tolerance = f.tolerance.max(0.0);
-            ui.checkbox(&mut f.layer_only, crate::i18n::tr("Only the active layer"));
         });
     }
 }

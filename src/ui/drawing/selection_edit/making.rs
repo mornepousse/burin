@@ -69,7 +69,7 @@ impl DrawingBoard {
         let LeftForm::Draw(form) = &mut self.left else { return };
         let pts = std::mem::take(&mut form.points);
         let curve = form.kind == DrawKind::Curve;
-        let bent = self.bent_line(&pts).filter(|_| !curve);
+        let bent = self.line_tool.bent_line(&pts).filter(|_| !curve);
         self.line_tool.bends.clear();
         self.line_tool.pulling = false;
         if pts.len() < 2 {

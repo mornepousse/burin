@@ -40,7 +40,7 @@ impl App {
     /// Works out a toolpath of this kind for these shapes, with cut-out tabs when asked.
     fn starter_toolpath(&mut self, shapes: Vec<u64>, kind: OpKind, depth: Option<f64>, tabs: bool) {
         self.work.selection.shapes = shapes;
-        self.start_op(kind);
+        self.machining.start_op(&mut self.work, &mut self.drawing.pictures, kind);
         if let RightMode::Op { op, .. } = &mut self.machining.right {
             if let Some(d) = depth {
                 op.cut_depth = d;

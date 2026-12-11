@@ -2,7 +2,7 @@
 
 use super::View2dState;
 use crate::project::Prim;
-use crate::ui::app::{App, Selection, Work};
+use crate::ui::app::{DrawingBoard, Selection, Work};
 use crate::ui::drawing::nodes::picks;
 use crate::ui::drawing::nodes::stretch;
 use crate::ui::drawing::types::Drag;
@@ -231,65 +231,72 @@ impl Selection {
     }
 }
 
-impl App {
-    pub(super) fn handle_nodes(&mut self, response: &egui::Response, pointer: Option<Pos2>, press: Option<Pos2>) {
-        if response.double_clicked() && self.drawing.view2d.nodes_double_click(&mut self.work, pointer) {
+impl DrawingBoard {
+    pub(super) fn handle_nodes(
+        &mut self,
+        work: &mut Work,
+        shown: &ShownState,
+        response: &egui::Response,
+        pointer: Option<Pos2>,
+        press: Option<Pos2>,
+    ) {
+        if response.double_clicked() && self.view2d.nodes_double_click(work, pointer) {
             return;
         }
         if response.clicked() {
-            self.drawing.view2d.nodes_click(&mut self.work, response, pointer);
+            self.view2d.nodes_click(work, response, pointer);
             return;
         }
         if let Some(p) = press {
-            if let Some((id, anchor, part)) = self.drawing.view2d.curve_part_at(&self.work, p) {
+            if let Some((id, anchor, part)) = self.view2d.curve_part_at(work, p) {
                 // Pressing on a point picks it (Shift adds it to those picked, or takes it out).
                 if part == 0 {
                     let shift = response.ctx.input(|i| i.modifiers.shift);
-                    self.work.selection.pick_node(id, anchor, shift);
+                    work.selection.pick_node(id, anchor, shift);
                 }
-                self.work.checkpoint();
-                self.drawing.view2d.drag = Drag::Handle { id, anchor, part };
-            } else if let Some((id, k)) = self.drawing.view2d.plain_point_at(&self.work, p) {
+                work.checkpoint();
+                self.view2d.drag = Drag::Handle { id, anchor, part };
+            } else if let Some((id, k)) = self.view2d.plain_point_at(work, p) {
                 let shift = response.ctx.input(|i| i.modifiers.shift);
-                self.work.selection.pick_node(id, k, shift);
+                work.selection.pick_node(id, k, shift);
             }
         }
-        if self.drawing.view2d.follow_curve_drags(&mut self.work, &self.layout.shown, response, pointer) {
+        if self.view2d.follow_curve_drags(work, shown, response, pointer) {
             return;
         }
-        if press.is_some_and(|p| self.drawing.view2d.begin_stretch(&mut self.work, p)) {
+        if press.is_some_and(|p| self.view2d.begin_stretch(work, p)) {
             return;
         }
         if response.hover_pos().is_some_and(|p| {
-            self.drawing.view2d.curve_part_at(&self.work, p).is_none()
-                && !self.drawing.view2d.plain_point_near(&self.work, p)
-                && stretch::stretch_under(&self.work, &self.drawing.view2d, p).is_some()
+            self.view2d.curve_part_at(work, p).is_none()
+                && !self.view2d.plain_point_near(work, p)
+                && stretch::stretch_under(work, &self.view2d, p).is_some()
         }) {
             response.ctx.set_cursor_icon(egui::CursorIcon::Move);
         }
         if let Some(p) = press {
-            if picks::all_pickable(&self.work) && !self.drawing.view2d.plain_point_near(&self.work, p) {
-                self.drawing.view2d.drag = Drag::NodeBox(p);
+            if picks::all_pickable(work) && !self.view2d.plain_point_near(work, p) {
+                self.view2d.drag = Drag::NodeBox(p);
                 return;
             }
         }
         if let Some(p) = press {
-            self.drawing.view2d.begin_point_drag(&mut self.work, p);
+            self.view2d.begin_point_drag(work, p);
         }
         // Values typed while dragging a point place it.
-        if self.drawing.typed_value(&mut self.work, &response.ctx) {
+        if self.typed_value(work, &response.ctx) {
             return;
         }
-        if let (Drag::Node { id, path, index, .. }, Some(p)) = (&self.drawing.view2d.drag, pointer) {
+        if let (Drag::Node { id, path, index, .. }, Some(p)) = (&self.view2d.drag, pointer) {
             let (id, path, index) = (*id, *path, *index);
-            let world = self.drawing.view2d.snapped(&self.work, &self.layout.shown, self.drawing.view2d.to_world(p));
+            let world = self.view2d.snapped(work, shown, self.view2d.to_world(p));
             // The other points picked on the same shape move along with the one held.
-            let along: Vec<usize> = if self.work.selection.picked_nodes.contains(&(id, index)) {
-                picks::live_picked_nodes(&self.work).iter().filter(|n| n.0 == id && n.1 != index).map(|n| n.1).collect()
+            let along: Vec<usize> = if work.selection.picked_nodes.contains(&(id, index)) {
+                picks::live_picked_nodes(work).iter().filter(|n| n.0 == id && n.1 != index).map(|n| n.1).collect()
             } else {
                 Vec::new()
             };
-            if let Some(v) = self.work.doc.vectors.iter_mut().find(|v| v.id == id) {
+            if let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id == id) {
                 let was = v.paths[path].pts[index];
                 for k in along {
                     let q = &mut v.paths[path].pts[k];
@@ -299,7 +306,7 @@ impl App {
                 v.prim = Prim::Free;
             }
             if response.drag_stopped() {
-                self.drawing.view2d.drag = Drag::None;
+                self.view2d.drag = Drag::None;
             }
         }
     }

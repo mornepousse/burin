@@ -2,7 +2,7 @@
 
 use super::projection::Projection;
 use crate::project::Doc;
-use crate::ui::app::{App, View3d, WindowLayout, Work};
+use crate::ui::app::{View3d, WindowLayout, Work};
 use crate::ui::model::viewprefs::ShownState;
 use egui::epaint::{Mesh, Vertex};
 use egui::{pos2, vec2, Color32, Pos2, Rect, Shape, Stroke};
@@ -56,20 +56,18 @@ impl View3d {
             }
         }
     }
-}
 
-impl App {
     /// The cutting paths.
-    pub(super) fn paint_toolpaths_3d(&self, painter: &egui::Painter, proj: &Projection, rect: Rect) {
+    pub(super) fn paint_toolpaths_3d(&self, doc: &Doc, shown: &ShownState, painter: &egui::Painter, proj: &Projection, rect: Rect) {
         // Cutting paths: blue where cutting, red where travelling, cyan going down, green coming up, purple across.
-        if self.layout.shown.toolpaths {
+        if shown.toolpaths {
             let view = rect.expand(12.0);
             // With the Multi-Sided View on, the other side's toolpaths show too, where they really
             // cut: turned over the way the job flips, coming up from under the block.
-            let both = self.model3d.view.carve.multi_sided && self.work.doc.job.two_sided;
-            for tp in self.work.doc.toolpaths.iter().filter(|t| t.visible && (both || self.work.doc.side().has_toolpath(t))) {
-                let turned = both && !self.work.doc.side().has_toolpath(tp);
-                paint_toolpath_3d(&self.work.doc, &self.layout.shown, painter, proj, view, tp, turned);
+            let both = self.carve.multi_sided && doc.job.two_sided;
+            for tp in doc.toolpaths.iter().filter(|t| t.visible && (both || doc.side().has_toolpath(t))) {
+                let turned = both && !doc.side().has_toolpath(tp);
+                paint_toolpath_3d(doc, shown, painter, proj, view, tp, turned);
             }
         }
     }

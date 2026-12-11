@@ -108,10 +108,10 @@ impl App {
             self.drawing.start_trace(&mut self.layout);
         }
         if entry(ui, "Import 3D Model (STL, OBJ)...", true, None) {
-            self.drawing.dialog_import_model(&mut self.work, &mut self.layout);
+            self.drawing.left.dialog_import_model(&mut self.work, &mut self.layout);
         }
         if entry(ui, "3D Relief from Picture...", true, None) {
-            self.drawing.dialog_relief_picture(&mut self.work, &mut self.layout);
+            self.drawing.left.dialog_relief_picture(&mut self.work, &mut self.layout);
         }
         if entry(ui, "Import Toolpaths from Other Programs...", true, None) {
             self.machining.import_toolpath_dialog(&mut self.work, &mut self.layout);

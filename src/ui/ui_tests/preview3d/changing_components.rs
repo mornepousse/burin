@@ -81,7 +81,7 @@ fn a_component_bends_inside_an_envelope() {
     let same = crate::model3d::relief::component_height(&app.work.doc.components[1], 10.0, 10.0, 40_000);
     assert!((same.sample(5.0, 6.0) - before.sample(5.0, 6.0)).abs() < 0.02, "a new envelope leaves it where it was");
     // Pulling the top right corner out to the right: the disc reaches further that way.
-    let corner = app.drawing.envelope.as_ref().unwrap().corners[2];
+    let corner = app.drawing.distort.envelope.as_ref().unwrap().corners[2];
     let far = [corner[0] + 2.0, corner[1]];
     assert_eq!(before.sample(far[0] - 0.6, corner[1] - 0.3), 0.0);
     app.move_envelope_corner(2, far);

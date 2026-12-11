@@ -9,7 +9,8 @@ use super::surface_state::SurfaceJob;
 use super::types::{BakedFor, Finished, Source, SurfaceCache, WholeSource};
 use super::{KEY_LIGHT, MOST_QUICK_PIXELS};
 use crate::model3d::relief::Grid;
-use crate::ui::app::{App, Machined, Quality3d, View3d, WindowLayout, Work};
+use crate::ui::app::CarveState;
+use crate::ui::app::{Machined, Machining, Quality3d, View3d, WindowLayout, Work};
 use crate::ui::model::boardpicture::board_picture;
 use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::{channel, TryRecvError};
@@ -264,13 +265,13 @@ impl View3d {
     }
 }
 
-impl App {
+impl Machining {
     /// Wood in the carve preview; the job's own appearance while modelling.
-    pub(super) fn shown_material(&self) -> Option<usize> {
-        if self.model3d.view.carve.sim.is_some() || matches!(self.machining.right, crate::ui::app::RightMode::Preview) {
-            self.work.doc.job.preview_material
+    pub(super) fn shown_material(&self, work: &Work, carve: &CarveState) -> Option<usize> {
+        if carve.sim.is_some() || matches!(self.right, crate::ui::app::RightMode::Preview) {
+            work.doc.job.preview_material
         } else {
-            self.work.doc.job.material
+            work.doc.job.material
         }
     }
 }

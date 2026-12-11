@@ -4,23 +4,14 @@ use super::entry;
 use crate::cam::toolpath::OpKind;
 use crate::i18n::tr;
 use crate::ui::app::*;
+use crate::ui::drawing::bitmap::PicturesState;
 use crate::ui::model::viewprefs::ShownState;
 use crate::ui::toolpaths::templates::saving;
 use egui::Ui;
 
-impl App {
-    pub(super) fn toolpaths_menu(&mut self, ui: &mut Ui) {
-        self.toolpath_kind_items(ui);
-        ui.separator();
-        self.toolpath_list_items(ui);
-        ui.separator();
-        toolpath_work_items(&mut self.machining, &mut self.work, ui);
-        ui.separator();
-        toolpath_machine_items(&mut self.machining, &mut self.work, ui);
-    }
-
+impl Machining {
     /// One entry per kind of toolpath.
-    fn toolpath_kind_items(&mut self, ui: &mut Ui) {
+    fn toolpath_kind_items(&mut self, work: &mut Work, pictures: &mut PicturesState, ui: &mut Ui) {
         for (kind, label) in [
             (OpKind::Profile, "Profile..."),
             (OpKind::Pocket, "Pocket..."),
@@ -38,9 +29,21 @@ impl App {
             (OpKind::Photo, "Photo V-Carve..."),
         ] {
             if entry(ui, label, true, None) {
-                self.start_op(kind);
+                self.start_op(work, pictures, kind);
             }
         }
+    }
+}
+
+impl App {
+    pub(super) fn toolpaths_menu(&mut self, ui: &mut Ui) {
+        self.machining.toolpath_kind_items(&mut self.work, &mut self.drawing.pictures, ui);
+        ui.separator();
+        self.toolpath_list_items(ui);
+        ui.separator();
+        toolpath_work_items(&mut self.machining, &mut self.work, ui);
+        ui.separator();
+        toolpath_machine_items(&mut self.machining, &mut self.work, ui);
     }
 
     /// The toolpath tab, the tools, recalculating, and how toolpaths are drawn.

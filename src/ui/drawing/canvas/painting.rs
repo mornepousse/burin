@@ -15,7 +15,6 @@ use crate::ui::drawing::linetool::paint_line_tool;
 use crate::ui::drawing::measure::paint::paint_measure;
 use crate::ui::drawing::nodes::picks;
 use crate::ui::drawing::pencil::paint_pencil;
-use crate::ui::drawing::pictures::paint_picture_handles;
 use crate::ui::drawing::snap::{paint_guides, paint_snap};
 use crate::ui::theme;
 use egui::{pos2, vec2, Color32, Rect, Stroke};
@@ -71,7 +70,7 @@ impl App {
         }
 
         self.paint_drawing(ui, &painter, rect, sheet);
-        paint_picture_handles(&self.drawing, &self.work, &self.layout.shown, &painter);
+        self.drawing.paint_picture_handles(&self.work, &self.layout.shown, &painter);
     }
 
     /// The shapes drawn, and everything that goes over them: their handles, what's being drawn or
@@ -98,13 +97,13 @@ impl App {
             paint_selection_handles(&self.drawing, &self.work, handle_box(&self.work), ui, painter);
         }
         if self.drawing.tool == Tool2::Nodes {
-            paint_picked_parts(&self.drawing.view2d, &self.drawing.picked_part_lines(&self.work), painter);
+            paint_picked_parts(&self.drawing.view2d, &self.drawing.tool.picked_part_lines(&self.work), painter);
             paint_node_handles(&self.drawing.view2d, &self.work, &picks::live_picked_nodes(&self.work), painter);
         }
 
         // What is being drawn right now.
         if let LeftForm::Draw(f) = &self.drawing.left {
-            paint_shape_in_progress(&self.drawing, &self.work, &self.layout.shown, self.drawing.bent_line(&f.points), painter);
+            paint_shape_in_progress(&self.drawing, &self.work, &self.layout.shown, self.drawing.line_tool.bent_line(&f.points), painter);
             paint_line_tool(&self.drawing, &self.work, &self.layout.shown, painter);
         }
         paint_drag_box(&self.drawing.view2d, ui, painter);

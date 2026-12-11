@@ -12,43 +12,45 @@ mod preview;
 /// before the saved values are read.
 pub(crate) const NEST_FORM_STEP: f64 = 45.0;
 
-/// Nests the chosen parts as the form says.
-pub(super) fn nest_selected(board: &mut DrawingBoard, work: &mut Work, model3d: &mut Model3d, f: &XformForm) {
-    let items = selection_in_click_order(work);
-    if items.is_empty() {
-        return;
-    }
-    let boundary = match f.into_boundary.then(|| Nesting::outline_among(&items)).transpose() {
-        Ok(boundary) => boundary,
-        Err(why) => {
-            work.notices.status = why.into();
+impl DrawingBoard {
+    /// Nests the chosen parts as the form says.
+    pub(super) fn nest_selected(&mut self, work: &mut Work, model3d: &mut Model3d, f: &XformForm) {
+        let items = selection_in_click_order(work);
+        if items.is_empty() {
             return;
         }
-    };
-    work.checkpoint();
-    let plan = NestPlan { set: nest_settings(f, nest_resolution(work)), place: f.nest, by_shape: f.by_shape, turn: f.nest_turn };
-    let mut nesting = Nesting::new(&mut work.doc, std::mem::take(&mut work.selection.shapes), work.selection.adjust_piece);
-    let said = nesting.run(&plan, boundary);
-    let (selected, model_changed, filled) = (nesting.selected, nesting.model_changed, nesting.filled);
-    work.selection.shapes = selected;
-    work.model_dirty |= model_changed;
-    if let Some(sheet) = filled {
-        show_nested(board, work, model3d, sheet);
+        let boundary = match f.into_boundary.then(|| Nesting::outline_among(&items)).transpose() {
+            Ok(boundary) => boundary,
+            Err(why) => {
+                work.notices.status = why.into();
+                return;
+            }
+        };
+        work.checkpoint();
+        let plan = NestPlan { set: nest_settings(f, nest_resolution(work)), place: f.nest, by_shape: f.by_shape, turn: f.nest_turn };
+        let mut nesting = Nesting::new(&mut work.doc, std::mem::take(&mut work.selection.shapes), work.selection.adjust_piece);
+        let said = nesting.run(&plan, boundary);
+        let (selected, model_changed, filled) = (nesting.selected, nesting.model_changed, nesting.filled);
+        work.selection.shapes = selected;
+        work.model_dirty |= model_changed;
+        if let Some(sheet) = filled {
+            self.show_nested(work, model3d, sheet);
+        }
+        if let Some(said) = said {
+            work.notices.status = said;
+        }
     }
-    if let Some(said) = said {
-        work.notices.status = said;
-    }
-}
 
-/// Shows the sheet that was filled, what's on it staying chosen.
-fn show_nested(board: &mut DrawingBoard, work: &mut Work, model3d: &mut Model3d, sheet: usize) {
-    if sheet != work.doc.active_sheet as usize {
-        let chosen = std::mem::take(&mut work.selection.shapes);
-        board.show_sheet(work, model3d, sheet);
-        let here: Vec<u64> = work.doc.vectors.iter().filter(|v| v.sheet as usize == sheet).map(|v| v.id).collect();
-        work.selection.shapes = chosen.into_iter().filter(|id| here.contains(id)).collect();
+    /// Shows the sheet that was filled, what's on it staying chosen.
+    fn show_nested(&mut self, work: &mut Work, model3d: &mut Model3d, sheet: usize) {
+        if sheet != work.doc.active_sheet as usize {
+            let chosen = std::mem::take(&mut work.selection.shapes);
+            self.show_sheet(work, model3d, sheet);
+            let here: Vec<u64> = work.doc.vectors.iter().filter(|v| v.sheet as usize == sheet).map(|v| v.id).collect();
+            work.selection.shapes = chosen.into_iter().filter(|id| here.contains(id)).collect();
+        }
+        work.dirty = true;
     }
-    work.dirty = true;
 }
 
 /// The nester's resolution, in the job's units.

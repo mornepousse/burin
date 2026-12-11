@@ -46,6 +46,26 @@ impl ProjectFiles {
     }
 }
 
+impl HelpAndKeys {
+    pub(super) fn support_window(&mut self, work: &mut Work, surface: &SurfaceState, ctx: &egui::Context) {
+        if !self.support_open {
+            return;
+        }
+        let mut open = true;
+        let text = support_text(&work.doc, surface);
+        dialog::tool_window(ctx, tr("Details for Support"), "support", &mut open).resizable(true).default_width(520.0).show(ctx, |ui| {
+            let mut shown = text.as_str();
+            ui.add(egui::TextEdit::multiline(&mut shown).desired_width(f32::INFINITY).desired_rows(14).font(egui::TextStyle::Monospace));
+            ui.add_space(6.0);
+            if ui.button(tr("Copy These Details")).clicked() {
+                ui.ctx().copy_text(text.clone());
+                work.notices.status = tr("Copied. Paste this where you were asked for it.").into();
+            }
+        });
+        self.support_open = open;
+    }
+}
+
 impl App {
     /// A project's file dropped on the window opens as if chosen from the menu. In the web version a
     /// dropped file has no place on disk: its bytes are kept, and any kind Burin reads is opened.
@@ -88,24 +108,6 @@ impl App {
         }
         self.files.recent_wanted = Some(path);
         self.leave_for(Leave::Recent);
-    }
-
-    pub(super) fn support_window(&mut self, ctx: &egui::Context) {
-        if !self.help.support_open {
-            return;
-        }
-        let mut open = true;
-        let text = support_text(&self.work.doc, &self.model3d.view.surface);
-        dialog::tool_window(ctx, tr("Details for Support"), "support", &mut open).resizable(true).default_width(520.0).show(ctx, |ui| {
-            let mut shown = text.as_str();
-            ui.add(egui::TextEdit::multiline(&mut shown).desired_width(f32::INFINITY).desired_rows(14).font(egui::TextStyle::Monospace));
-            ui.add_space(6.0);
-            if ui.button(tr("Copy These Details")).clicked() {
-                ui.ctx().copy_text(text.clone());
-                self.work.notices.status = tr("Copied. Paste this where you were asked for it.").into();
-            }
-        });
-        self.help.support_open = open;
     }
 }
 

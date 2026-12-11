@@ -16,6 +16,12 @@ mod tests;
 /// The Distort Selected Component command.
 pub(crate) const DISTORT_COMPONENT_COMMAND: u32 = 33265;
 
+/// The shape a selection is being bent into, while the form is open.
+#[derive(Default)]
+pub(in crate::ui) struct DistortState {
+    pub envelope: Option<Envelope>,
+}
+
 impl DrawingBoard {
     /// Puts the selection into an envelope.
     pub(in crate::ui) fn apply_envelope(&mut self, work: &mut Work, kind: EnvelopeKind) -> bool {
@@ -41,7 +47,7 @@ impl DrawingBoard {
         let round = box_turned(work).filter(|_| own).unwrap_or(straight);
         let (lo, hi, corners) = (round.lo, round.hi, round.corners());
         let envelope = Envelope { orig, lo, hi, corners, curves, angle: round.angle, component };
-        self.envelope = Some(envelope.clone());
+        self.distort.envelope = Some(envelope.clone());
         self.rules.keep(work, |work| {
             work.checkpoint();
             envelope.bend(&mut work.doc.vectors);
@@ -52,6 +58,15 @@ impl DrawingBoard {
         true
     }
 
+    /// The handles only exist while the Distort form is open.
+    pub(in crate::ui) fn drop_stale_envelope(&mut self) {
+        if self.distort.envelope.is_some() && !matches!(&self.left, LeftForm::Xform(f) if f.kind == Xform::Distort) {
+            self.distort.envelope = None;
+        }
+    }
+}
+
+impl DistortState {
     /// Moves one corner of the envelope.
     pub(in crate::ui) fn move_envelope_corner(&mut self, work: &mut Work, corner: usize, to: P) {
         if let Some(env) = &mut self.envelope {
@@ -60,13 +75,6 @@ impl DrawingBoard {
         let Some(env) = self.envelope.clone() else { return };
         bend_component(work, &env);
         env.bend(&mut work.doc.vectors);
-    }
-
-    /// The handles only exist while the Distort form is open.
-    pub(in crate::ui) fn drop_stale_envelope(&mut self) {
-        if self.envelope.is_some() && !matches!(&self.left, LeftForm::Xform(f) if f.kind == Xform::Distort) {
-            self.envelope = None;
-        }
     }
 
     /// Finishes: the shapes keep their new form and the handles go away.

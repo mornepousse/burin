@@ -34,7 +34,7 @@ impl DrawingBoard {
             if let Some(i) =
                 now.pointer.filter(|p| self.view2d.pick(work, *p).is_none()).and_then(|p| self.view2d.any_guide_at(&work.doc, shown, p))
             {
-                crate::ui::drawing::guides::open_guide(self, work, shown, i);
+                self.guides.open_window(work, shown, i);
                 return true;
             }
         }
@@ -103,7 +103,7 @@ impl App {
         }
         if crate::ui::drawing::dimhandle::drag_dimension(&mut self.drawing, &mut self.work, &self.layout.shown, response, pointer, press)
             || self.drawing.drag_curve_text(&mut self.work, response, pointer, press)
-            || crate::ui::drawing::pictures::drag_picture(&mut self.drawing, &mut self.work, &self.layout.shown, response, pointer, press)
+            || self.drawing.drag_picture(&mut self.work, &self.layout.shown, response, pointer, press)
         {
             return;
         }
@@ -115,10 +115,10 @@ impl App {
         }
         // Line tools add a point per click and finish on a double click.
         if matches!(&self.drawing.left, LeftForm::Draw(f) if matches!(f.kind, DrawKind::Polyline | DrawKind::Curve)) {
-            self.handle_line_tool(ui, response, &now);
+            self.drawing.handle_line_tool(&mut self.work, &self.layout.shown, ui, response, &now);
             return;
         }
-        if self.handle_xform_tool(ui, response, &now) {
+        if self.drawing.handle_xform_tool(&mut self.work, &self.layout.shown, ui, response, &now) {
             return;
         }
         if cornerhandle::drag_corners(&mut self.drawing, &mut self.work, response, pointer, press) {
@@ -140,7 +140,7 @@ impl App {
             }
             Tool2::Pencil => self.drawing.handle_pencil(&mut self.work, &self.layout.shown, response, pointer, modifiers.alt),
             Tool2::ZoomBox => self.drawing.handle_zoom_box(&self.work.doc.job, response, pointer, press, rect),
-            Tool2::Nodes => self.handle_nodes(response, pointer, press),
+            Tool2::Nodes => self.drawing.handle_nodes(&mut self.work, &self.layout.shown, response, pointer, press),
             Tool2::Select | Tool2::Pan => self.handle_select(response, pointer, press, modifiers.shift),
         }
     }

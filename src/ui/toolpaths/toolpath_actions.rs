@@ -3,6 +3,7 @@
 use crate::cam::toolpath::{self, OpKind};
 use crate::project::Doc;
 use crate::ui::app::*;
+use crate::ui::drawing::bitmap::PicturesState;
 use crate::ui::icons::Icon;
 use crate::ui::panels::note;
 use crate::ui::theme;
@@ -22,56 +23,11 @@ impl App {
             heights_note(&self.work.doc, ui);
             ui.add_space(theme::GAP_SECTION);
             if self.layout.section_open(ui, crate::i18n::tr("New Toolpath")) {
-                self.new_toolpath_icons(ui);
+                self.machining.new_toolpath_icons(&mut self.work, &mut self.drawing.pictures, ui);
             }
             // The tools for toolpaths already made, in blue.
             crate::ui::icons::set_tint(Some(theme::HUE_BLUE()));
             self.toolpath_tool_icons(ui);
-        });
-    }
-
-    /// A button for each kind of toolpath to make, a colour per family.
-    fn new_toolpath_icons(&mut self, ui: &mut Ui) {
-        icon_row(ui, |ui| {
-            for (icon, tip, kind) in [
-                (Icon::TpProfile, crate::i18n::tr("Profile toolpath"), OpKind::Profile),
-                (Icon::TpPocket, crate::i18n::tr("Pocket toolpath"), OpKind::Pocket),
-                (Icon::TpDrill, crate::i18n::tr("Drill toolpath"), OpKind::Drill),
-                (Icon::TpEngrave, crate::i18n::tr("Quick engrave toolpath"), OpKind::Engrave),
-                (Icon::TpVCarve, crate::i18n::tr("V-Carve toolpath"), OpKind::VCarve),
-            ] {
-                if icon_button(ui, icon, tip, true, false).clicked() {
-                    self.start_op(kind);
-                }
-            }
-        });
-        // The 3D and textured cuts in amber, the edge cuts in violet: a colour per family.
-        crate::ui::icons::set_tint(Some(theme::HUE_AMBER()));
-        icon_row(ui, |ui| {
-            for (icon, tip, kind) in [
-                (Icon::TpPrism, crate::i18n::tr("Prism carve toolpath"), OpKind::Prism),
-                (Icon::TpTexture, crate::i18n::tr("Texture toolpath"), OpKind::Texture),
-                (Icon::TpMoulding, crate::i18n::tr("Moulding toolpath"), OpKind::Moulding),
-                (Icon::TpRough, crate::i18n::tr("3D roughing toolpath"), OpKind::Rough3D),
-                (Icon::TpFinish, crate::i18n::tr("3D finishing toolpath"), OpKind::Finish3D),
-            ] {
-                if icon_button(ui, icon, tip, true, false).clicked() {
-                    self.start_op(kind);
-                }
-            }
-        });
-        crate::ui::icons::set_tint(Some(theme::HUE_VIOLET()));
-        icon_row(ui, |ui| {
-            for (icon, tip, kind) in [
-                (Icon::TpFlute, crate::i18n::tr("Fluting toolpath"), OpKind::Flute),
-                (Icon::TpChamfer, crate::i18n::tr("Chamfer toolpath"), OpKind::Chamfer),
-                (Icon::TpThread, crate::i18n::tr("Thread milling toolpath"), OpKind::Thread),
-                (Icon::TpPhoto, crate::i18n::tr("Photo V-carve toolpath"), OpKind::Photo),
-            ] {
-                if icon_button(ui, icon, tip, true, false).clicked() {
-                    self.start_op(kind);
-                }
-            }
         });
     }
 
@@ -156,6 +112,51 @@ impl Machining {
                     });
                 });
             });
+    }
+
+    /// A button for each kind of toolpath to make, a colour per family.
+    fn new_toolpath_icons(&mut self, work: &mut Work, pictures: &mut PicturesState, ui: &mut Ui) {
+        icon_row(ui, |ui| {
+            for (icon, tip, kind) in [
+                (Icon::TpProfile, crate::i18n::tr("Profile toolpath"), OpKind::Profile),
+                (Icon::TpPocket, crate::i18n::tr("Pocket toolpath"), OpKind::Pocket),
+                (Icon::TpDrill, crate::i18n::tr("Drill toolpath"), OpKind::Drill),
+                (Icon::TpEngrave, crate::i18n::tr("Quick engrave toolpath"), OpKind::Engrave),
+                (Icon::TpVCarve, crate::i18n::tr("V-Carve toolpath"), OpKind::VCarve),
+            ] {
+                if icon_button(ui, icon, tip, true, false).clicked() {
+                    self.start_op(work, pictures, kind);
+                }
+            }
+        });
+        // The 3D and textured cuts in amber, the edge cuts in violet: a colour per family.
+        crate::ui::icons::set_tint(Some(theme::HUE_AMBER()));
+        icon_row(ui, |ui| {
+            for (icon, tip, kind) in [
+                (Icon::TpPrism, crate::i18n::tr("Prism carve toolpath"), OpKind::Prism),
+                (Icon::TpTexture, crate::i18n::tr("Texture toolpath"), OpKind::Texture),
+                (Icon::TpMoulding, crate::i18n::tr("Moulding toolpath"), OpKind::Moulding),
+                (Icon::TpRough, crate::i18n::tr("3D roughing toolpath"), OpKind::Rough3D),
+                (Icon::TpFinish, crate::i18n::tr("3D finishing toolpath"), OpKind::Finish3D),
+            ] {
+                if icon_button(ui, icon, tip, true, false).clicked() {
+                    self.start_op(work, pictures, kind);
+                }
+            }
+        });
+        crate::ui::icons::set_tint(Some(theme::HUE_VIOLET()));
+        icon_row(ui, |ui| {
+            for (icon, tip, kind) in [
+                (Icon::TpFlute, crate::i18n::tr("Fluting toolpath"), OpKind::Flute),
+                (Icon::TpChamfer, crate::i18n::tr("Chamfer toolpath"), OpKind::Chamfer),
+                (Icon::TpThread, crate::i18n::tr("Thread milling toolpath"), OpKind::Thread),
+                (Icon::TpPhoto, crate::i18n::tr("Photo V-carve toolpath"), OpKind::Photo),
+            ] {
+                if icon_button(ui, icon, tip, true, false).clicked() {
+                    self.start_op(work, pictures, kind);
+                }
+            }
+        });
     }
 }
 

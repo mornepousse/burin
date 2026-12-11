@@ -76,7 +76,7 @@ impl App {
             Xform::Trim => xform_trim(&self.work, ui, &mut f, &mut apply_label),
             Xform::Validate => self.drawing.xform_validate(&mut self.work, ui, &mut apply_label),
             Xform::Dimension => xform_dimension(ui, &mut f, unit, &mut apply_label),
-            Xform::Nest => self.drawing.xform_nest(&mut self.work, ui, &mut f, unit, &mut apply_label),
+            Xform::Nest => self.drawing.left.xform_nest(&mut self.work, ui, &mut f, unit, &mut apply_label),
             Xform::Bulk => {
                 apply_label = None;
                 self.drawing.bulk_form(&mut self.work, ui, &mut f, unit);
@@ -123,7 +123,7 @@ impl App {
                         }
                         self.drawing.left = LeftForm::None;
                         self.drawing.issues.clear();
-                        self.drawing.bake_envelope();
+                        self.drawing.distort.bake_envelope();
                         self.drawing.rules.picks.clear();
                         self.drawing.rules.hover_elem = None;
                     }
