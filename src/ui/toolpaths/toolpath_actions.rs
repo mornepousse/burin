@@ -6,9 +6,8 @@ use crate::ui::app::*;
 use crate::ui::drawing::bitmap::PicturesState;
 use crate::ui::icons::Icon;
 use crate::ui::panels::note;
-use crate::ui::theme;
 use crate::ui::toolpaths::toolpath_ops::{delete_toolpath, duplicate_toolpath};
-use crate::ui::{bold, icon_button, icon_row, label_widget, wood_block};
+use crate::ui::{bold, icon_button, icon_row, label_widget, theme, wood_block};
 use egui::{vec2, RichText, Sense, Ui};
 
 impl Machining {

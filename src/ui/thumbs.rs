@@ -2,6 +2,7 @@
 //! kept, scaled into a card. Burin's own.
 
 use crate::geom::P;
+use crate::project::Doc;
 use std::path::Path as FilePath;
 
 /// The most points kept for one drawing: enough to recognise it, little to draw.
@@ -20,7 +21,7 @@ pub(super) fn read(path: &FilePath) -> Option<Thumb> {
     let (lo, hi, paths): (P, P, Vec<Vec<P>>) = match ext.as_str() {
         "burin" => {
             let text = crate::platform::read_to_string(path).ok()?;
-            let doc: crate::project::Doc = serde_json::from_str(&text).ok()?;
+            let doc: Doc = serde_json::from_str(&text).ok()?;
             let paths = doc.vectors.iter().flat_map(|v| v.paths.iter().map(|p| p.pts.clone())).collect();
             ([0.0, 0.0], [doc.job.width, doc.job.height], paths)
         }

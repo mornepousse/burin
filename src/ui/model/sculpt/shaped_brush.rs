@@ -1,5 +1,6 @@
 //! A brush that prints the shape of a component.
 
+use crate::geom::SAME;
 use crate::model3d::relief::Grid;
 
 /// A brush in the shape of a component: its heights, from 0 to 1, `grid.cell` apart.
@@ -28,7 +29,7 @@ impl ShapedBrush {
 
     /// How high it is, from 0 to 1, this far from its middle, when it's `diameter` across.
     pub(super) fn share(&self, dx: f64, dy: f64, diameter: f64) -> f64 {
-        let k = self.side / diameter.max(crate::geom::SAME);
+        let k = self.side / diameter.max(SAME);
         let g = &self.grid;
         let x = dx * k / g.cell + (g.nx as f64 - 1.0) / 2.0;
         let y = dy * k / g.cell + (g.ny as f64 - 1.0) / 2.0;

@@ -1,11 +1,10 @@
 //! The window that sets the depth of each pass of a toolpath.
 
 use crate::cam::toolpath::{self};
+use crate::geom::SAME;
 use crate::project::Doc;
 use crate::ui::app::*;
-use crate::ui::dialog;
-use crate::ui::theme;
-use crate::ui::{bold, number, primary};
+use crate::ui::{bold, dialog, number, primary, theme};
 use egui::{pos2, vec2, Color32, RichText, Sense, Stroke, Ui};
 
 /// The Edit Passes window while it is open.
@@ -101,10 +100,10 @@ impl Machining {
 
 /// What a list of passes looks like after a change: in order, none repeated, ending at full depth.
 pub(super) fn tidy_passes(list: &mut Vec<f64>, start: f64, total: f64) {
-    list.retain(|d| *d > start + crate::geom::SAME && *d < total - crate::geom::SAME);
+    list.retain(|d| *d > start + SAME && *d < total - SAME);
     list.push(total);
     list.sort_by(f64::total_cmp);
-    list.dedup_by(|a, b| (*a - *b).abs() < crate::geom::SAME);
+    list.dedup_by(|a, b| (*a - *b).abs() < SAME);
 }
 
 /// Passes from the tool's pass depth: evenly shared, or exact with a shorter last one.
@@ -123,7 +122,7 @@ fn pass_bar(ui: &mut Ui, d: &mut PassesDialog, start: f64, total: f64) {
     let p = ui.painter();
     p.rect_filled(rect, 0.0, Color32::from_rgb(230, 178, 110));
     p.rect_stroke(rect, 0.0, Stroke::new(1.0, Color32::BLACK), egui::StrokeKind::Inside);
-    let y_of = |v: f64| rect.top() + ((v - start) / (total - start).max(crate::geom::SAME)) as f32 * rect.height();
+    let y_of = |v: f64| rect.top() + ((v - start) / (total - start).max(SAME)) as f32 * rect.height();
     for (i, v) in d.list.iter().enumerate() {
         let y = y_of(*v);
         let colour = if i == d.selected { Color32::from_rgb(210, 30, 30) } else { Color32::BLACK };
@@ -190,7 +189,7 @@ fn chosen_pass_fields(ui: &mut Ui, d: &mut PassesDialog, start: f64, total: f64,
                 let value = d.depth;
                 d.list[d.selected] = value;
                 tidy_passes(&mut d.list, start, total);
-                d.selected = d.list.iter().position(|v| (*v - value).abs() < crate::geom::SAME).unwrap_or(0);
+                d.selected = d.list.iter().position(|v| (*v - value).abs() < SAME).unwrap_or(0);
                 d.depth = d.list[d.selected];
             }
         });

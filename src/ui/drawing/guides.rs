@@ -8,6 +8,7 @@ use crate::ui::app::*;
 use crate::ui::dialog;
 use crate::ui::icons::Icon;
 use crate::ui::model::viewprefs::ShownState;
+use crate::ui::theme::MUTED;
 use egui::{Align2, RichText};
 
 /// The guides' windows: the menu and the window open for one of them. The guides themselves are in
@@ -136,7 +137,7 @@ fn guide_fields(ui: &mut egui::Ui, g: &mut Guide, zero: [f64; 2], unit: &str) {
             g.at = v + zero[axis];
         }
     } else {
-        ui.label(RichText::new(tr("Through the point")).size(12.0).color(crate::ui::theme::MUTED()));
+        ui.label(RichText::new(tr("Through the point")).size(12.0).color(MUTED()));
         let p = g.point();
         let (mut x, mut y) = (p[0] - zero[0], p[1] - zero[1]);
         let a = crate::ui::labelled(ui, "X", 70.0, &mut x, 80.0, unit);

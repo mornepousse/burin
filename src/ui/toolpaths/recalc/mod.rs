@@ -8,6 +8,8 @@ use crate::platform::Instant;
 use crate::ui::app::*;
 use crate::ui::drawing::bitmap;
 use crate::ui::faces;
+use crate::ui::faces::FaceModels;
+use crate::ui::theme::MUTED;
 use egui::{vec2, Color32, Id, RichText};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Sender, TryRecvError};
@@ -76,7 +78,7 @@ pub struct StaleState {
 struct Bench {
     machine: toolpath::Machine,
     job: JobSize,
-    model: crate::ui::faces::FaceModels,
+    model: FaceModels,
     send: Sender<Message>,
     /// Set when the person stops the work.
     stopped: Arc<AtomicBool>,
@@ -195,7 +197,7 @@ impl Machining {
             ui.add(egui::Label::new(text).truncate());
             ui.add_space(4.0);
             ui.horizontal(|ui| {
-                ui.label(RichText::new(format!("{} s", waited.as_secs())).size(11.5).color(crate::ui::theme::MUTED()));
+                ui.label(RichText::new(format!("{} s", waited.as_secs())).size(11.5).color(MUTED()));
                 ui.add_space((ui.available_width() - 66.0).max(0.0));
                 stop = ui.button(crate::i18n::tr("Stop")).clicked();
             });

@@ -3,6 +3,7 @@
 
 use super::canvas::View2dState;
 use crate::bezier::Kind;
+use crate::geom::P;
 use crate::i18n::tr;
 use crate::project::shapes::points::nearest_on_curves;
 use crate::ui::app::*;
@@ -60,7 +61,7 @@ fn set_picked_kind(work: &mut Work, kind: Kind) {
 
 /// A double click on a selected curve puts a point there (the curve keeps its shape) and picks
 /// it. False when no selected curve is within `reach`.
-pub(super) fn add_node_at(work: &mut Work, at: crate::geom::P, reach: f64) -> bool {
+pub(super) fn add_node_at(work: &mut Work, at: P, reach: f64) -> bool {
     let Some((id, i, t)) = nearest_on_curves(work.chosen_vectors(), at, reach) else { return false };
     work.checkpoint();
     let Some(k) = work.doc.vectors.add_point(id, i, t) else { return false };
@@ -102,7 +103,7 @@ pub(super) fn pick_nodes_in(work: &mut Work, view: &View2dState, r: egui::Rect, 
 }
 
 /// Moves the picked points by `d`, as one step to undo.
-pub(in crate::ui) fn nudge_picked_nodes(work: &mut Work, d: crate::geom::P) {
+pub(in crate::ui) fn nudge_picked_nodes(work: &mut Work, d: P) {
     if live_picked_nodes(work).is_empty() {
         return;
     }

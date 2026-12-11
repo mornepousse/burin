@@ -9,6 +9,7 @@ use crate::project::Doc;
 use crate::ui::app::{Model3d, Work};
 use crate::ui::dialog;
 use crate::ui::model::modeltools::ModelToolsState;
+use crate::ui::theme::MUTED;
 
 /// Model > Create Component > Two Rail Sweep.
 pub(crate) const TWO_RAIL_SWEEP_COMMAND: u32 = 33179;
@@ -102,7 +103,7 @@ impl Model3d {
             ui.label(
                 egui::RichText::new(tr("Choose the two rails first, then the open cross sections, and click Use Selection."))
                     .size(12.0)
-                    .color(crate::ui::theme::MUTED()),
+                    .color(MUTED()),
             );
             ui.label(tf!("Rail pairs: {}, cross sections: {}", form.rails.len() / 2, form.sections.len()));
             ui.horizontal(|ui| {
@@ -207,7 +208,7 @@ impl Model3d {
             ui.label(
                 egui::RichText::new(tr("Choose the rails first, then the open cross section last, and click Use Selection."))
                     .size(12.0)
-                    .color(crate::ui::theme::MUTED()),
+                    .color(MUTED()),
             );
             ui.label(tf!("Rails: {}, cross sections: {}", form.rails.len(), form.sections.len()));
             ui.horizontal(|ui| {
@@ -294,7 +295,7 @@ fn component_as_cross_section(work: &Work, ui: &mut egui::Ui) {
             None => tr("Without an open cross section, the chosen component is used.").to_string(),
         })
         .size(12.0)
-        .color(crate::ui::theme::MUTED()),
+        .color(MUTED()),
     );
 }
 

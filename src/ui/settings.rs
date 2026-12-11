@@ -1,6 +1,7 @@
 //! The program's settings: one small text or JSON file for each, all in one folder. Everything
 //! that keeps a setting reads and writes it here, by the file's name.
 
+use crate::platform::SETTINGS;
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
@@ -16,7 +17,7 @@ static TROUBLE_TOLD: Mutex<Vec<String>> = Mutex::new(Vec::new());
 pub(super) fn folder() -> Option<PathBuf> {
     if crate::platform::WEB {
         // Kept by the browser for this site.
-        return Some(PathBuf::from(crate::platform::SETTINGS));
+        return Some(PathBuf::from(SETTINGS));
     }
     // Tests keep their settings in a folder of their own, never the person's.
     if cfg!(test) {

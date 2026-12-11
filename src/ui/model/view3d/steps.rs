@@ -5,6 +5,7 @@ use super::image_key::ImageKey;
 use super::order::Order;
 use super::types::{Finished, Pass, Raster, Stage};
 use super::wood_table::WoodTable;
+use crate::platform::Instant;
 use egui::Color32;
 use std::sync::mpsc::Sender;
 use std::sync::Arc;
@@ -19,12 +20,12 @@ pub(super) struct Steps {
     stages: Vec<Stage>,
     pass: Option<Pass>,
     send: Sender<Finished>,
-    started: crate::platform::Instant,
+    started: Instant,
 }
 
 impl Steps {
     pub(super) fn new(order: Order, send: Sender<Finished>) -> Steps {
-        let started = crate::platform::Instant::now();
+        let started = Instant::now();
         let (baked, wood) = order.prepare();
         let mut stages = order.stages();
         stages.reverse();
@@ -33,7 +34,7 @@ impl Steps {
 
     /// Goes on for about `ms` milliseconds. True once every stage is handed over.
     pub(super) fn step(&mut self, ms: f32) -> bool {
-        let began = crate::platform::Instant::now();
+        let began = Instant::now();
         loop {
             if self.pass.is_none() {
                 let Some(stage) = self.stages.pop() else { return true };

@@ -1,9 +1,11 @@
 //! What the program remembers about the drawing's rules between frames.
 
+use crate::project::Elem;
+
 /// The drawing's rules: which are shown, pointed at or broken, and the shapes they fix.
 pub(crate) struct RulesState {
-    pub picks: Vec<crate::project::Elem>,
-    pub hover_elem: Option<crate::project::Elem>,
+    pub picks: Vec<Elem>,
+    pub hover_elem: Option<Elem>,
     /// The rule under the pointer, on the sheet or in the list.
     pub hover: Option<usize>,
     pub selected: Option<usize>,

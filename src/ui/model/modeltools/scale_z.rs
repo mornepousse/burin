@@ -3,6 +3,7 @@
 use crate::i18n::tr;
 use crate::ui::app::{Model3d, Work};
 use crate::ui::dialog;
+use crate::ui::theme::MUTED;
 
 impl Model3d {
     /// Scales every visible component's height so the model's highest point is `wanted`.
@@ -42,11 +43,7 @@ impl Model3d {
                 crate::ui::number(ui, &mut wanted, 60.0);
                 ui.label(unit);
             });
-            ui.label(
-                egui::RichText::new(tr("Every visible component is scaled up or down by the same amount."))
-                    .size(12.0)
-                    .color(crate::ui::theme::MUTED()),
-            );
+            ui.label(egui::RichText::new(tr("Every visible component is scaled up or down by the same amount.")).size(12.0).color(MUTED()));
             ui.horizontal(|ui| {
                 apply = ui.add_enabled(wanted > 0.0, egui::Button::new(tr("OK"))).clicked();
                 cancel = ui.button(tr("Cancel")).clicked();

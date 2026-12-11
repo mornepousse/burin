@@ -5,12 +5,14 @@
 //! Its ends catch on points and lines, as the other drawing tools do.
 
 use super::canvas::View2dState;
-use crate::geom::{Path, P};
+use crate::bezier::Anchor;
+use crate::geom::{Path, NEAR, P};
 use crate::i18n::tr;
 use crate::project::Prim;
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
 use crate::ui::model::viewprefs::ShownState;
+use crate::ui::theme::MUTED;
 use egui::{vec2, Color32, Sense, Stroke, Ui};
 
 /// Turns sharper than this (degrees) stay corners of the drawn line.
@@ -40,11 +42,11 @@ impl Default for PencilState {
 
 impl PencilState {
     /// The stroke being drawn, as the curve it would be kept as: its anchors, and its line.
-    fn pencil_fitted(&self, view2d: &View2dState) -> Option<(Vec<crate::bezier::Anchor>, Path)> {
+    fn pencil_fitted(&self, view2d: &View2dState) -> Option<(Vec<Anchor>, Path)> {
         if self.stroke.len() < 2 {
             return None;
         }
-        let tol = (self.fidelity / view2d.scale as f64).max(crate::geom::NEAR);
+        let tol = (self.fidelity / view2d.scale as f64).max(NEAR);
         let anchors = crate::bezier::fit(&self.stroke, false, tol, PENCIL_CORNER);
         let line = Path::open(crate::bezier::sample(&anchors, false));
         Some((anchors, line))
@@ -121,7 +123,7 @@ impl DrawingBoard {
         let close_reach = self.pencil.close_px / self.view2d.scale as f64;
         let (start, end) = (stroke[0], stroke[stroke.len() - 1]);
         let ends_meet = (start[0] - end[0]).hypot(start[1] - end[1]) <= close_reach && length > close_reach * 4.0;
-        let tol = (self.pencil.fidelity / self.view2d.scale as f64).max(crate::geom::NEAR);
+        let tol = (self.pencil.fidelity / self.view2d.scale as f64).max(NEAR);
         let continues = self.pencil.pencil_continues(work, &self.view2d, start);
         work.checkpoint();
         if let Some(line) = continues {
@@ -147,13 +149,7 @@ impl DrawingBoard {
 
 /// Carries the selected line on from its end with the part just drawn, and closes it when asked
 /// or when its ends meet.
-fn carry_line_on(
-    work: &mut Work,
-    (id, pi, from_start): (u64, usize, bool),
-    added: Vec<crate::bezier::Anchor>,
-    close_reach: f64,
-    alt: bool,
-) {
+fn carry_line_on(work: &mut Work, (id, pi, from_start): (u64, usize, bool), added: Vec<Anchor>, close_reach: f64, alt: bool) {
     if let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id == id) {
         match &mut v.prim {
             Prim::Bezier { anchors, closed } if pi == 0 && !*closed => {
@@ -262,7 +258,7 @@ pub(in crate::ui) fn pencil_panel(board: &mut DrawingBoard, work: &mut Work, ui:
     });
     ui.label(
         egui::RichText::new(tr("Hold the button down and draw. The line is smoothed when you let go; sharp turns stay corners."))
-            .color(crate::ui::theme::MUTED()),
+            .color(MUTED()),
     );
     ui.add_space(4.0);
     ui.label(egui::RichText::new(tr("Fidelity")).strong());
@@ -301,7 +297,7 @@ pub(in crate::ui) fn pencil_panel(board: &mut DrawingBoard, work: &mut Work, ui:
             "Alt when letting go closes the line. Start on the end of a selected open line to carry it on. Escape leaves the pencil.",
         ))
         .size(12.0)
-        .color(crate::ui::theme::MUTED()),
+        .color(MUTED()),
     );
     ui.add_space(6.0);
     ui.horizontal(|ui| {

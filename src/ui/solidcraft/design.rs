@@ -4,6 +4,7 @@ use crate::i18n::tr;
 use crate::project::Doc;
 use crate::ui::app::*;
 use crate::ui::files::carved_parts;
+use crate::ui::solidcraft::Part;
 
 impl ProjectFiles {
     /// Asks where, then writes the parts there as a SolidCraft design and opens it in SolidCraft.
@@ -74,9 +75,7 @@ impl ProjectFiles {
 /// The machined parts as a SolidCraft script, in millimetres.
 pub(in crate::ui) fn solidcraft_script(doc: &Doc) -> Option<serde_json::Value> {
     let scale = if doc.job.units == crate::project::Units::Mm { 1.0 } else { 25.4 };
-    let parts: Vec<crate::ui::solidcraft::Part> = carved_parts::named_parts(doc, "parts")
-        .into_iter()
-        .map(|(_, name, outline, removals)| crate::ui::solidcraft::Part { name, outline, removals })
-        .collect();
+    let parts: Vec<Part> =
+        carved_parts::named_parts(doc, "parts").into_iter().map(|(_, name, outline, removals)| Part { name, outline, removals }).collect();
     (!parts.is_empty()).then(|| crate::ui::solidcraft::script(&parts, doc.job.thickness, scale))
 }

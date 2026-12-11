@@ -2,8 +2,7 @@
 
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
-use crate::ui::theme;
-use crate::ui::wide;
+use crate::ui::{theme, wide};
 use egui::{vec2, RichText, Ui};
 
 mod format_choice;

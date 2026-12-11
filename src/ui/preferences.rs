@@ -1,9 +1,9 @@
 //! The preferences window.
 
+use crate::i18n::Lang;
 use crate::ui::folders;
 use crate::ui::icons::{self, Icon};
-use crate::ui::keys::Shortcut;
-use crate::ui::keys::{Keys, PrefsState};
+use crate::ui::keys::{Action, Keys, PrefsState, Shortcut};
 use crate::ui::theme::{self, ACCENT, CARD, LINE, MUTED, TEXT};
 use crate::ui::*;
 use egui::{pos2, vec2, Align2, Color32, FontId, Frame, Rect, RichText, Sense, Stroke, StrokeKind, Ui};
@@ -119,7 +119,7 @@ impl HelpAndKeys {
     }
 
     /// One command with its key, drawn as a key cap to click, and the bin that removes it.
-    fn shortcut_row(&mut self, ui: &mut Ui, action: crate::ui::keys::Action) {
+    fn shortcut_row(&mut self, ui: &mut Ui, action: Action) {
         let name_width = (ui.available_width() - 160.0).max(80.0);
         ui.allocate_ui_with_layout(vec2(name_width, 22.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
             ui.set_min_width(name_width);
@@ -247,7 +247,7 @@ fn language_and_look(keys: &Keys, ui: &mut Ui) {
     ui.columns(2, |cols| {
         let ui = &mut cols[0];
         heading(ui, Icon::Text, crate::i18n::tr("Language"));
-        let langs: Vec<crate::i18n::Lang> = crate::i18n::Lang::all().collect();
+        let langs: Vec<Lang> = Lang::all().collect();
         let names: Vec<&str> = langs.iter().map(|l| l.name()).collect();
         let at = langs.iter().position(|l| *l == crate::i18n::language()).unwrap_or(0);
         if let Some(k) = pills(ui, &names, at) {

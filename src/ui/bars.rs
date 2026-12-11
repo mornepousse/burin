@@ -1,7 +1,7 @@
 //! The menu bar, the quick actions row, the status bar and the update notice.
 
 use crate::cam::toolpath;
-use crate::project::Job;
+use crate::project::{Doc, Job};
 use crate::ui::files::file_actions;
 use crate::ui::icons::{self, Icon};
 use crate::ui::sheets;
@@ -256,7 +256,7 @@ pub(super) fn update_notice(ui: &mut Ui, width: f32) {
 /// The sheet chip beside the job's, as wide as the sheet's name; only its number when room is short.
 /// Too narrow even for that, it gives way: the tabs under the view still show the sheets.
 /// Returns whether it shows, whether with its number only, and its width.
-fn sheet_chip_room(doc: &crate::project::Doc, ui: &Ui, chip_width: f32) -> (bool, bool, f32) {
+fn sheet_chip_room(doc: &Doc, ui: &Ui, chip_width: f32) -> (bool, bool, f32) {
     let width_of = |compact: bool| {
         ui.painter().layout_no_wrap(sheets::sheet_chip_label(doc, compact), FontId::proportional(12.5), TEXT()).size().x + 52.0
     };

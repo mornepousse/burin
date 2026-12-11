@@ -4,6 +4,7 @@ use crate::geom::Path;
 use crate::i18n::tr;
 use crate::model3d::gridtools::{outline_of, split_parts, surface_from};
 use crate::model3d::relief::{self, Combine, Component, Grid, Profile};
+use crate::project::Vector;
 use crate::ui::app::{Model3d, Work};
 
 impl Model3d {
@@ -111,7 +112,7 @@ impl Model3d {
 
 /// Splits the selected component in two with the one selected vector.
 pub(crate) fn split_component(work: &mut Work) {
-    let vectors: Vec<&crate::project::Vector> = work.chosen_vectors().collect();
+    let vectors: Vec<&Vector> = work.chosen_vectors().collect();
     let Some(i) = work.selection.component.filter(|i| *i < work.doc.components.len() && vectors.len() == 1) else {
         work.notices.message = Some(tr("To split a component, select a single component and a single vector to split with. To split several components, bake them into one first.").into());
         return;

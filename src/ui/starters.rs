@@ -2,6 +2,7 @@
 //! and with its toolpaths worked out, in millimetres, ready to change. Burin's own.
 
 use crate::cam::toolpath::OpKind;
+use crate::fonts::TextStyle;
 use crate::geom::{self, Path};
 use crate::project::{Doc, Prim, Units};
 use crate::ui::app::*;
@@ -80,7 +81,7 @@ impl App {
             Prim::Rect { c: [100.0, 40.0], w: 176.0, h: 56.0, corner: 6.0 },
         );
         // The word in the middle of the plaque: measured where it would start, then written there.
-        let style: crate::fonts::TextStyle = Default::default();
+        let style: TextStyle = Default::default();
         let trial = Prim::Text { at: [0.0, 0.0], height: 28.0, text: "Burin".into(), style: style.clone() };
         let at =
             geom::bbox(trial.paths().iter()).map_or([40.0, 26.0], |(lo, hi)| [100.0 - (lo[0] + hi[0]) / 2.0, 40.0 - (lo[1] + hi[1]) / 2.0]);

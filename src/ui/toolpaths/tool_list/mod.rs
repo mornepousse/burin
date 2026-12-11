@@ -1,5 +1,6 @@
 //! The tool list window: the tree of tools and groups, the tool form, and the pure group helpers.
 
+use crate::cam::rates::MATERIALS;
 use crate::cam::toolpath::{OpKind, Tool};
 use crate::project::Doc;
 use crate::ui::app::*;
@@ -63,13 +64,13 @@ impl Machining {
             .cut_material
             .as_deref()
             .and_then(crate::cam::rates::Material::from_key)
-            .and_then(|m| crate::cam::rates::MATERIALS.iter().position(|x| *x == m))
+            .and_then(|m| MATERIALS.iter().position(|x| *x == m))
             .unwrap_or(0);
         let chosen_before = chosen;
         // The CNC machine in use, whose own rates a tool may keep.
         let machine: Option<String> = self.machine_files.machines.in_use().map(|m| m.name.clone());
         // Only the tools set for the job's material, when asked.
-        let keep_to: Option<String> = self.tool_list.for_material.then(|| crate::cam::rates::MATERIALS[chosen].key().to_string());
+        let keep_to: Option<String> = self.tool_list.for_material.then(|| MATERIALS[chosen].key().to_string());
         let mut close: Option<bool> = None;
         let mut open = true;
         self.tool_list.index = self.tool_list.index.min(tools.len().saturating_sub(1));
@@ -97,7 +98,7 @@ impl Machining {
             close = Some(false);
         }
         if chosen != chosen_before {
-            work.doc.cut_material = Some(crate::cam::rates::MATERIALS[chosen].key().to_string());
+            work.doc.cut_material = Some(MATERIALS[chosen].key().to_string());
             work.dirty = true;
         }
         self.tool_list.tool_list_finish(&mut work.doc, tools, close);

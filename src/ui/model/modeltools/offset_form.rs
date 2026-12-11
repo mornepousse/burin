@@ -7,6 +7,7 @@ use crate::model3d::relief::{Combine, Component, Profile};
 use crate::ui::app::{Model3d, Work};
 use crate::ui::dialog;
 use crate::ui::model::modeltools::ModelToolsState;
+use crate::ui::theme::MUTED;
 
 /// The Offset Model form's first distance on a job in millimetres, in millimetres.
 const OFFSET_DISTANCE_MM: f64 = 2.5;
@@ -87,7 +88,7 @@ impl ModelToolsState {
         let unit = work.doc.job.unit();
         dialog::tool_window(ctx, tr("Offset Model"), "offset-model", &mut open).show(ctx, |ui| {
             ui.set_max_width(320.0);
-            ui.label(egui::RichText::new(tr("Give the offset distance, then OK makes a new component: the visible model with that offset added. Below 0 it goes inward.")).size(12.0).color(crate::ui::theme::MUTED()));
+            ui.label(egui::RichText::new(tr("Give the offset distance, then OK makes a new component: the visible model with that offset added. Below 0 it goes inward.")).size(12.0).color(MUTED()));
             ui.horizontal(|ui| {
                 ui.label(tr("Offset Distance"));
                 crate::ui::number(ui, &mut form.distance, 60.0);

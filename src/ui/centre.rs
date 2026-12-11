@@ -1,7 +1,7 @@
 //! The centre of the window: the 2D and 3D views, their top row, the faces and the floating windows.
 
-use crate::project::Doc;
-use crate::project::Toolpath;
+use crate::project::{Doc, Toolpath};
+use crate::ui::app::Tiling;
 use crate::ui::drawing::canvas::View2dState;
 use crate::ui::faces;
 use crate::ui::icons::{self, Icon};
@@ -48,7 +48,7 @@ impl Machining {
 
 impl WindowLayout {
     /// The same key again goes back to one view, like a maximised window.
-    pub(super) fn tile(&mut self, view2d: &mut View2dState, tiling: crate::ui::app::Tiling) {
+    pub(super) fn tile(&mut self, view2d: &mut View2dState, tiling: Tiling) {
         self.tiled = if self.tiled == Some(tiling) { None } else { Some(tiling) };
         view2d.auto_fit = true;
     }
@@ -198,8 +198,8 @@ impl App {
                 self.model3d.view.carve.anim = Anim::default();
                 self.model3d.view.bump_surface();
             }
-            Icon::TileSide => self.layout.tile(&mut self.drawing.view2d, crate::ui::app::Tiling::SideBySide),
-            Icon::TileStacked => self.layout.tile(&mut self.drawing.view2d, crate::ui::app::Tiling::Stacked),
+            Icon::TileSide => self.layout.tile(&mut self.drawing.view2d, Tiling::SideBySide),
+            Icon::TileStacked => self.layout.tile(&mut self.drawing.view2d, Tiling::Stacked),
             _ => {}
         }
     }
@@ -227,14 +227,14 @@ impl App {
 }
 
 /// The two halves of the view area, the first one for the view in use, with a small gap between.
-fn tile_rects(view: Rect, tiling: crate::ui::app::Tiling) -> (Rect, Rect) {
+fn tile_rects(view: Rect, tiling: Tiling) -> (Rect, Rect) {
     let gap = TILE_GAP / 2.0;
     match tiling {
-        crate::ui::app::Tiling::SideBySide => {
+        Tiling::SideBySide => {
             let mid = view.center().x;
             (Rect::from_min_max(view.min, pos2(mid - gap, view.bottom())), Rect::from_min_max(pos2(mid + gap, view.top()), view.max))
         }
-        crate::ui::app::Tiling::Stacked => {
+        Tiling::Stacked => {
             let mid = view.center().y;
             (Rect::from_min_max(view.min, pos2(view.right(), mid - gap)), Rect::from_min_max(pos2(view.left(), mid + gap), view.max))
         }
@@ -272,8 +272,8 @@ fn view_tool_items(layout: &WindowLayout, drawing: &DrawingBoard) -> [(Icon, &'s
         (Icon::ShowModel, crate::i18n::tr("Show the 3D model"), true, false, 27.0),
         (Icon::Eye, crate::i18n::tr("What's shown"), true, false, 36.0),
         // The view toolbar ends with Tile Vertical, then Tile Horizontal.
-        (Icon::TileSide, crate::i18n::tr("Tile Windows Vertical"), true, layout.tiled == Some(crate::ui::app::Tiling::SideBySide), 27.0),
-        (Icon::TileStacked, crate::i18n::tr("Tile Windows Horizontal"), true, layout.tiled == Some(crate::ui::app::Tiling::Stacked), 27.0),
+        (Icon::TileSide, crate::i18n::tr("Tile Windows Vertical"), true, layout.tiled == Some(Tiling::SideBySide), 27.0),
+        (Icon::TileStacked, crate::i18n::tr("Tile Windows Horizontal"), true, layout.tiled == Some(Tiling::Stacked), 27.0),
     ]
 }
 

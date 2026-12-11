@@ -3,8 +3,8 @@
 use super::{entry, later};
 use crate::i18n::tr;
 use crate::ui::app::*;
-use crate::ui::keys::Action;
-use crate::ui::keys::Keys;
+use crate::ui::keys::{Action, Keys};
+use crate::ui::model::view3d::{LIGHT_FOLLOWS_VIEWER_COMMAND, MODELING_PLANE_COMMAND, MULTI_SIDED_COMMAND, SHADOW_SHADING_COMMAND};
 use egui::Ui;
 
 impl App {
@@ -68,13 +68,13 @@ impl App {
     fn view_3d_items(&mut self, ui: &mut Ui) {
         let kept = self.layout.view_prefs();
         ui.checkbox(&mut self.layout.shown.origin, tr("Draw Origin"));
-        ui.push_id(crate::ui::model::view3d::MODELING_PLANE_COMMAND, |ui| {
+        ui.push_id(MODELING_PLANE_COMMAND, |ui| {
             ui.checkbox(&mut self.layout.shown.modeling_plane, tr("Draw Modeling Plane"));
         });
         ui.checkbox(&mut self.layout.shown.block, tr("Draw Material Block"));
         ui.separator();
         let two = self.work.doc.job.two_sided;
-        ui.push_id(crate::ui::model::view3d::MULTI_SIDED_COMMAND, |ui| {
+        ui.push_id(MULTI_SIDED_COMMAND, |ui| {
             let r = ui.add_enabled(two, egui::Checkbox::new(&mut self.model3d.view.carve.multi_sided, tr("Multi-Sided View")));
             r.on_hover_text(self.help.keys.text(Action::MultiSided)).on_disabled_hover_text(tr("For two-sided jobs"));
         });
@@ -84,10 +84,10 @@ impl App {
         if self.layout.view_prefs() != kept {
             crate::ui::model::viewprefs::save(self.layout.view_prefs());
         }
-        ui.push_id(crate::ui::model::view3d::LIGHT_FOLLOWS_VIEWER_COMMAND, |ui| {
+        ui.push_id(LIGHT_FOLLOWS_VIEWER_COMMAND, |ui| {
             ui.checkbox(&mut self.layout.shown.light_follows_viewer, tr("Light Follows Viewer"));
         });
-        ui.push_id(crate::ui::model::view3d::SHADOW_SHADING_COMMAND, |ui| {
+        ui.push_id(SHADOW_SHADING_COMMAND, |ui| {
             ui.checkbox(&mut self.layout.shown.shadows, tr("Use Shadow Shading"));
         });
         ui.menu_button(tr("3D Quality"), |ui| self.model3d.view.quality_list(ui));
@@ -97,8 +97,8 @@ impl App {
     fn view_tiling_items(&mut self, ui: &mut Ui) {
         let keys = self.help.keys;
         for (command, label, tiling, action) in [
-            (crate::ui::app::TILE_HORIZONTAL_COMMAND, "Tile Windows Horizontal", Tiling::Stacked, Action::TileStacked),
-            (crate::ui::app::TILE_VERTICAL_COMMAND, "Tile Windows Vertical", Tiling::SideBySide, Action::TileSideBySide),
+            (TILE_HORIZONTAL_COMMAND, "Tile Windows Horizontal", Tiling::Stacked, Action::TileStacked),
+            (TILE_VERTICAL_COMMAND, "Tile Windows Vertical", Tiling::SideBySide, Action::TileSideBySide),
         ] {
             if ui.push_id(command, |ui| entry(ui, label, true, Some(keys.text(action)))).inner {
                 self.layout.tiled = Some(tiling);
@@ -106,7 +106,7 @@ impl App {
             }
         }
         // One view at a time: Burin's views don't overlap, so this is the closest it has.
-        if ui.push_id(crate::ui::app::CASCADE_COMMAND, |ui| entry(ui, "Cascade Windows", self.layout.tiled.is_some(), None)).inner {
+        if ui.push_id(CASCADE_COMMAND, |ui| entry(ui, "Cascade Windows", self.layout.tiled.is_some(), None)).inner {
             self.layout.tiled = None;
             self.drawing.view2d.auto_fit = true;
         }

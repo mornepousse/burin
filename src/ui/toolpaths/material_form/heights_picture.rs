@@ -1,6 +1,7 @@
 //! The board seen from the side, with every height of the job drawn on it.
 
 use crate::cam::toolpath::{self, Machine};
+use crate::geom::NEAR;
 use crate::project::Job;
 use crate::ui::app::*;
 use crate::ui::theme;
@@ -23,14 +24,14 @@ struct SideView {
 impl SideView {
     /// The scale that fits the sacrificial board, the material and the heights above it in `area`.
     fn fitting(job: &Job, m: &Machine, area: Rect) -> SideView {
-        let t = job.thickness.max(crate::geom::NEAR);
+        let t = job.thickness.max(NEAR);
         let board = job.spoil_board.max(0.0);
         let above = m.safe_z().max(m.plunge_gap()).max(m.home()[2]).max(0.0);
         let total = board + t + above;
         let room = Rect::from_min_max(area.min + vec2(40.0, 16.0), area.max - vec2(58.0, 12.0));
         // The spoil board keeps at least 16 px so it stays visible; the rest is in proportion.
-        let band = if board > 0.0 { ((board * room.height() as f64 / total.max(crate::geom::NEAR)) as f32).max(16.0) } else { 0.0 };
-        let k = (room.height() - band) as f64 / (t + above).max(crate::geom::NEAR);
+        let band = if board > 0.0 { ((board * room.height() as f64 / total.max(NEAR)) as f32).max(16.0) } else { 0.0 };
+        let k = (room.height() - band) as f64 / (t + above).max(NEAR);
         SideView { room, band, k, board, t }
     }
 

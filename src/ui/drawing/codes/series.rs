@@ -6,6 +6,7 @@ use crate::i18n::tr;
 use crate::project::series::can_be_one_size;
 use crate::project::Vector;
 use crate::ui::app::Work;
+use crate::ui::theme::MUTED;
 
 /// Whether one of the chosen shapes, or of those in them, is a code.
 pub(in crate::ui::drawing) fn codes_are_chosen(work: &Work) -> bool {
@@ -20,7 +21,7 @@ pub(in crate::ui::drawing) fn codes_can_be_one_size(work: &Work) -> bool {
 
 /// A quiet line for a series of codes, to try one first.
 pub(in crate::ui::drawing) fn try_one_first(ui: &mut egui::Ui) {
-    ui.label(egui::RichText::new(CodeRemark::Unverified.text()).size(11.5).color(crate::ui::theme::MUTED()));
+    ui.label(egui::RichText::new(CodeRemark::Unverified.text()).size(11.5).color(MUTED()));
 }
 
 /// The box to tick for codes all of a size.

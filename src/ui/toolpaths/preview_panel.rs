@@ -6,6 +6,7 @@ use crate::ui::app::{CarveState, Model3d, Selection, WindowLayout, Work};
 use crate::ui::files::carved_parts;
 use crate::ui::icons::{self, Icon};
 use crate::ui::model::boardpicture;
+use crate::ui::model::view3d::SurfaceState;
 use crate::ui::theme::{self, ACCENT, LINE, MUTED, TEXT};
 use crate::ui::toolpaths::toolpath_list::board_layers_card;
 use crate::ui::*;
@@ -228,7 +229,7 @@ fn carve_button(ui: &mut Ui, can: bool) -> egui::Response {
 }
 
 /// A hint about offcuts, and how long the last picture took.
-fn preview_notes(ui: &mut Ui, surface: &crate::ui::model::view3d::SurfaceState) {
+fn preview_notes(ui: &mut Ui, surface: &SurfaceState) {
     ui.horizontal(|ui| {
         let (r, _) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
         icons::paint(ui.painter(), r, Icon::Select, true);

@@ -1,12 +1,13 @@
 //! 3D reliefs from outside: pictures turned into height, and STL models seen from above.
 
-use crate::geom::{rect, Path as Outline};
+use crate::geom::{rect, Path as Outline, SAME};
 use crate::i18n::tr;
 use crate::model3d::mesh::{self, ModelFile, Triangle};
 use crate::model3d::relief::{Combine, Component, HeightMap, Profile};
 use crate::project::pictures::Image;
 use crate::project::Job;
 use crate::ui::app::*;
+use crate::ui::files::importing::{MODELS, PICTURES};
 use picture_heights::{inverted, picture_heights, smoothed};
 use reading::parse_model;
 use std::path::Path;
@@ -66,9 +67,9 @@ impl LeftForm {
         let view = laid_view(&tris, &pieces, &how)?;
         let mut form = relief_form(&work.doc.job, name, false, view.w, view.h, view.heights, Some(view.size[2] / view.size[0]));
         if let Some((c, map)) = before.as_ref().and_then(|c| Some((c, c.surface.as_ref()?))) {
-            let wide = map.width / how.size[0].max(crate::geom::SAME) * view.size[0];
+            let wide = map.width / how.size[0].max(SAME) * view.size[0];
             (form.at, form.width, form.base, form.combine) = (map.at, wide, c.base, c.combine);
-            form.height = c.height / how.size[2].max(crate::geom::SAME) * view.size[2];
+            form.height = c.height / how.size[2].max(SAME) * view.size[2];
             form.smooth = how.smooth;
             work.notices.status = tr("This file has been brought in before: the form starts with the same settings.").into();
         }
@@ -87,8 +88,7 @@ impl LeftForm {
     }
 
     pub(crate) fn dialog_import_model(&mut self, work: &mut Work, layout: &mut WindowLayout) {
-        let Some(file) = crate::platform::FileDialog::new().add_filter(tr("3D model"), &crate::ui::files::importing::MODELS).pick_file()
-        else {
+        let Some(file) = crate::platform::FileDialog::new().add_filter(tr("3D model"), &MODELS).pick_file() else {
             return;
         };
         if let Err(why) = self.open_model_file(work, layout, &file) {
@@ -102,8 +102,7 @@ impl LeftForm {
     }
 
     pub(crate) fn dialog_relief_picture(&mut self, work: &mut Work, layout: &mut WindowLayout) {
-        let Some(file) = crate::platform::FileDialog::new().add_filter(tr("Picture"), &crate::ui::files::importing::PICTURES).pick_file()
-        else {
+        let Some(file) = crate::platform::FileDialog::new().add_filter(tr("Picture"), &PICTURES).pick_file() else {
             return;
         };
         match Image::load(&file) {
@@ -145,8 +144,8 @@ impl App {
     fn apply_pieces(&mut self, f: &ReliefForm, tris: &[Triangle]) {
         let whole = mesh::laid(tris, f.file.up, f.file.turn);
         let Some((lo, _)) = mesh::bounds(&whole) else { return };
-        let across = f.width / f.file.size[0].max(crate::geom::SAME);
-        let up = f.height / f.file.size[2].max(crate::geom::SAME);
+        let across = f.width / f.file.size[0].max(SAME);
+        let up = f.height / f.file.size[2].max(SAME);
         let mut made: Vec<Component> = Vec::new();
         for (k, piece) in f.pieces.iter().take(MOST_PIECES).enumerate() {
             let how = ModelFile { piece: Some(k), smooth: f.smooth, ..f.file.clone() };
@@ -231,7 +230,7 @@ pub(crate) fn read_model_again(work: &mut Work, i: usize) {
     };
     work.checkpoint();
     let c = &mut work.doc.components[i];
-    let scale = |k: usize| view.size[k] / how.size[k].max(crate::geom::SAME);
+    let scale = |k: usize| view.size[k] / how.size[k].max(SAME);
     let tall = old.width * old.h as f64 / old.w as f64;
     let mid = [old.at[0] + old.width / 2.0, old.at[1] + tall / 2.0];
     let width = old.width * scale(0);

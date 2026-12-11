@@ -4,6 +4,7 @@ use super::entry;
 use crate::i18n::tr;
 use crate::ui::app::*;
 use crate::ui::files::exporting;
+use crate::ui::files::printing::PRINT_SETUP_COMMAND;
 use crate::ui::folders;
 use crate::ui::keys::Action;
 use egui::Ui;
@@ -139,7 +140,7 @@ fn file_print_items(files: &mut ProjectFiles, work: &mut Work, ui: &mut Ui, has_
     if entry(ui, "Print...", has_project, Some("Ctrl+P".into())) || entry(ui, "Print Preview", has_project, None) {
         files.print_drawing(work, ui.ctx());
     }
-    let setup = ui.push_id(crate::ui::files::printing::PRINT_SETUP_COMMAND, |ui| entry(ui, "Print Setup...", has_project, None)).inner;
+    let setup = ui.push_id(PRINT_SETUP_COMMAND, |ui| entry(ui, "Print Setup...", has_project, None)).inner;
     if setup {
         files.print_setup_open = true;
     }

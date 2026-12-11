@@ -1,9 +1,9 @@
 //! The stock picture of the job setup form: the board drawn large, its sizes along its edges, and
 //! the spots that pick the zero on the sheet and the height zero.
 
+use crate::geom::SAME;
 use crate::i18n::tr;
-use crate::project::Doc;
-use crate::project::{Datum, Job};
+use crate::project::{Datum, Doc, Job};
 use crate::ui::theme::{self, ACCENT, INPUT, MUTED, TEXT};
 use crate::ui::*;
 use egui::{pos2, vec2, Align2, Color32, FontId, Rect, Sense, Shape, Stroke, Ui};
@@ -33,7 +33,7 @@ impl BoardPicture {
         let w = ui.available_width();
         // The board in proportion, a thin one drawn thin (but never thinner than the two height
         // spots need): its depth goes back at an angle, shortened, as on a drawing of a part.
-        let big = job.width.max(job.height).max(crate::geom::SAME);
+        let big = job.width.max(job.height).max(SAME);
         let (a, b) = ((job.width / big) as f32, (job.height / big) as f32);
         let (dx, dy) = (0.7 * 40f32.to_radians().cos(), -0.7 * 40f32.to_radians().sin());
         let (left, right, top, bottom) = (30.0, 74.0, 16.0, 38.0);

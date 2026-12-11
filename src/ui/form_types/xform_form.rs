@@ -1,7 +1,11 @@
 //! `XformForm`: the form of the tools that change shapes, and the list of those tools.
 
-use crate::geom::P;
+use crate::geom::{FilletKind, P};
+use crate::project::constraints::{DimMode, Kind};
+use crate::project::nesting::Where;
 use crate::project::{Datum, Job, Units};
+use crate::ui::drawing::nesting::NEST_FORM_STEP;
+use crate::ui::drawing::types::{DimKind, EnvelopeKind};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(in crate::ui) enum Xform {
@@ -69,8 +73,8 @@ pub(in crate::ui) struct XformForm {
     pub reverse: bool,
     pub size: f64,
     pub spacing: f64,
-    pub fillet: crate::geom::FilletKind,
-    pub dim: crate::ui::drawing::types::DimKind,
+    pub fillet: FilletKind,
+    pub dim: DimKind,
     pub decimals: usize,
     pub text: String,
     pub rejoin: bool,
@@ -93,13 +97,13 @@ pub(in crate::ui) struct XformForm {
     /// Text on a curve: where along it, as a share of its length, when it was slid there.
     pub curve_share: Option<f64>,
     /// Which sheet nesting fills, and what it does with what's there.
-    pub nest: crate::project::nesting::Where,
+    pub nest: Where,
     /// Set Size and Rotate: treat each selected shape on its own.
     pub each: bool,
-    pub constraint: Option<crate::project::constraints::Kind>,
+    pub constraint: Option<Kind>,
     pub smart: bool,
-    pub dim_mode: crate::project::constraints::DimMode,
-    pub envelope_kind: crate::ui::drawing::types::EnvelopeKind,
+    pub dim_mode: DimMode,
+    pub envelope_kind: EnvelopeKind,
     /// Bulk edit: the new sizes, and which ones to apply.
     pub bulk_d: f64,
     pub bulk_w: f64,
@@ -167,8 +171,8 @@ impl XformForm {
             reverse: false,
             size: if kind == Xform::CopyAlong { 0.1 * unit } else { 0.2 * unit },
             spacing: if kind == Xform::WaveTexture { 3.0 / 25.4 * unit } else { 1.0 },
-            fillet: crate::geom::FilletKind::Normal,
-            dim: crate::ui::drawing::types::DimKind::Length,
+            fillet: FilletKind::Normal,
+            dim: DimKind::Length,
             decimals: 4,
             text: String::new(),
             rejoin: true,
@@ -183,12 +187,12 @@ impl XformForm {
             nest_mirror: false,
             curve_share: None,
             nest: Default::default(),
-            nest_step: crate::ui::drawing::nesting::NEST_FORM_STEP,
+            nest_step: NEST_FORM_STEP,
             each: false,
             constraint: None,
             smart: false,
-            dim_mode: crate::project::constraints::DimMode::Smart,
-            envelope_kind: crate::ui::drawing::types::EnvelopeKind::BoundingBox,
+            dim_mode: DimMode::Smart,
+            envelope_kind: EnvelopeKind::BoundingBox,
             bulk_d: 0.0,
             bulk_w: 0.0,
             bulk_h: 0.0,

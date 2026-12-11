@@ -9,13 +9,12 @@ use super::paint_tools::{
     paint_shape_in_progress, paint_tool_previews,
 };
 use crate::ui::app::{App, LeftForm, Tool2};
-use crate::ui::drawing::cornerhandle;
-use crate::ui::drawing::dimhandle;
 use crate::ui::drawing::linetool::paint_line_tool;
 use crate::ui::drawing::measure::paint::paint_measure;
 use crate::ui::drawing::nodes::picks;
 use crate::ui::drawing::pencil::paint_pencil;
 use crate::ui::drawing::snap::{paint_guides, paint_snap};
+use crate::ui::drawing::{cornerhandle, dimhandle};
 use crate::ui::theme;
 use egui::{pos2, vec2, Color32, Rect, Stroke};
 

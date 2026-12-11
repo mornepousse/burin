@@ -1,6 +1,10 @@
 //! `Model3d`: the 3D view and what is done in it.
 
 use super::{View3d, Work};
+use crate::ui::model::modeltools::ModelToolsState;
+use crate::ui::model::replacebelow::ReplaceBelow;
+use crate::ui::model::sculpt::Sculpt;
+use crate::ui::model::shapeform::ShapeHandles;
 
 /// The 3D view, and the tools that shape and sculpt the model in it. The model itself is in the
 /// project (`Work`).
@@ -9,13 +13,13 @@ pub(in crate::ui) struct Model3d {
     /// The 3D view: where it looks from, its picture, the carving shown.
     pub view: View3d,
     /// The 3D model tools' windows, and what each was last set to.
-    pub model_tools: crate::ui::model::modeltools::ModelToolsState,
+    pub model_tools: ModelToolsState,
     /// Sculpting a component, while its form is open.
-    pub sculpt: Option<crate::ui::model::sculpt::Sculpt>,
+    pub sculpt: Option<Sculpt>,
     /// The handles of the component form on the model.
-    pub shape_handles: crate::ui::model::shapeform::ShapeHandles,
+    pub shape_handles: ShapeHandles,
     /// The window that replaces what is under a height, while open.
-    pub replace_below: Option<crate::ui::model::replacebelow::ReplaceBelow>,
+    pub replace_below: Option<ReplaceBelow>,
 }
 
 impl Model3d {

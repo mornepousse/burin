@@ -9,8 +9,7 @@ use crate::project::{profile_problems, Doc, MachineProfile};
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
 use crate::ui::theme;
-use egui::Color32;
-use egui::{RichText, Ui};
+use egui::{Color32, RichText, Ui};
 
 mod machines_state;
 #[cfg(test)]

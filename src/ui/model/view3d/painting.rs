@@ -1,9 +1,11 @@
 //! What the 3D view paints: the backdrop, the picture of the surface, the marks of the material, the toolpaths and the tool.
 
 use super::projection::Projection;
-use crate::project::Doc;
+use crate::cam::toolpath::MoveKind;
+use crate::project::{Doc, Job, Toolpath};
 use crate::ui::app::{View3d, WindowLayout, Work};
 use crate::ui::model::viewprefs::ShownState;
+use crate::ui::theme::BACKDROP_TOP;
 use egui::epaint::{Mesh, Vertex};
 use egui::{pos2, vec2, Color32, Pos2, Rect, Shape, Stroke};
 use std::sync::Arc;
@@ -35,14 +37,7 @@ impl View3d {
     }
 
     /// The tool where the animation has it.
-    pub(super) fn paint_tool_3d(
-        &self,
-        work: &Work,
-        layout: &WindowLayout,
-        painter: &egui::Painter,
-        proj: &Projection,
-        job: &crate::project::Job,
-    ) {
+    pub(super) fn paint_tool_3d(&self, work: &Work, layout: &WindowLayout, painter: &egui::Painter, proj: &Projection, job: &Job) {
         if layout.shown.tool {
             if let Some((p, index)) = self.carve.anim.tool_at {
                 if let Some(tp) = work.doc.toolpaths.get(index) {
@@ -75,7 +70,7 @@ impl View3d {
 
 fn gradient_background(painter: &egui::Painter, rect: Rect) {
     let mut mesh = Mesh::default();
-    let (top, bottom) = (crate::ui::theme::BACKDROP_TOP(), crate::ui::theme::BACKDROP_BOTTOM());
+    let (top, bottom) = (BACKDROP_TOP(), crate::ui::theme::BACKDROP_BOTTOM());
     for (p, c) in [(rect.left_top(), top), (rect.right_top(), top), (rect.right_bottom(), bottom), (rect.left_bottom(), bottom)] {
         mesh.vertices.push(Vertex { pos: p, uv: WHITE_UV, color: c });
     }
@@ -89,12 +84,12 @@ pub(super) fn paint_backdrop(layout: &WindowLayout, painter: &egui::Painter, rec
         gradient_background(painter, rect);
     } else {
         // Plain, both ends are painted with the top colour.
-        painter.rect_filled(rect, 0.0, crate::ui::theme::BACKDROP_TOP());
+        painter.rect_filled(rect, 0.0, BACKDROP_TOP());
     }
 }
 
 /// The grid, the material's outline and the job's zero.
-pub(super) fn paint_stock_marks(layout: &WindowLayout, grid: bool, painter: &egui::Painter, proj: &Projection, job: &crate::project::Job) {
+pub(super) fn paint_stock_marks(layout: &WindowLayout, grid: bool, painter: &egui::Painter, proj: &Projection, job: &Job) {
     // The grid lies on the top of the material.
     if grid {
         let (w, h) = (job.width, job.height);
@@ -143,27 +138,19 @@ pub(super) fn paint_stock_marks(layout: &WindowLayout, grid: bool, painter: &egu
 }
 
 /// The colour each kind of move is drawn in.
-fn move_colour(kind: crate::cam::toolpath::MoveKind) -> egui::Color32 {
+fn move_colour(kind: MoveKind) -> egui::Color32 {
     match kind {
-        crate::cam::toolpath::MoveKind::Cut => crate::ui::theme::CUT,
-        crate::cam::toolpath::MoveKind::Rapid => crate::ui::theme::RAPID,
-        crate::cam::toolpath::MoveKind::Plunge => crate::ui::theme::PLUNGE,
-        crate::cam::toolpath::MoveKind::Retract => crate::ui::theme::RETRACT,
-        crate::cam::toolpath::MoveKind::Join => crate::ui::theme::JOIN,
+        MoveKind::Cut => crate::ui::theme::CUT,
+        MoveKind::Rapid => crate::ui::theme::RAPID,
+        MoveKind::Plunge => crate::ui::theme::PLUNGE,
+        MoveKind::Retract => crate::ui::theme::RETRACT,
+        MoveKind::Join => crate::ui::theme::JOIN,
     }
 }
 
 /// One toolpath's moves, each kind in its colour; `turned` when it belongs to the other side
 /// and is shown where it really cuts. What falls outside `view` isn't drawn.
-fn paint_toolpath_3d(
-    doc: &Doc,
-    shown: &ShownState,
-    painter: &egui::Painter,
-    proj: &Projection,
-    view: Rect,
-    tp: &crate::project::Toolpath,
-    turned: bool,
-) {
+fn paint_toolpath_3d(doc: &Doc, shown: &ShownState, painter: &egui::Painter, proj: &Projection, view: Rect, tp: &Toolpath, turned: bool) {
     let (w, h, t, around_y) = (doc.job.width, doc.job.height, doc.job.thickness, doc.job.flip_around_y);
     let place = |p: [f64; 3]| -> [f64; 3] {
         if !turned {
@@ -175,11 +162,11 @@ fn paint_toolpath_3d(
         }
     };
     let mut line: Vec<Pos2> = Vec::new();
-    let mut fast = crate::cam::toolpath::MoveKind::Cut;
+    let mut fast = MoveKind::Cut;
     let mut last: Option<Pos2> = None;
     let mut last_at: Option<[f64; 3]> = None;
     let shown = [true, shown.rapids, shown.plunges, shown.retracts, shown.joins];
-    let flush = |points: &mut Vec<Pos2>, kind: crate::cam::toolpath::MoveKind| {
+    let flush = |points: &mut Vec<Pos2>, kind: MoveKind| {
         if points.len() >= 2 && shown[kind as usize] {
             painter.add(Shape::line(std::mem::take(points), Stroke::new(1.0, move_colour(kind))));
         } else {
@@ -190,7 +177,7 @@ fn paint_toolpath_3d(
     for m in crate::cam::toolpath::working_moves(&round) {
         let at = place(m.p);
         let q = proj.project(at[0] as f32, at[1] as f32, at[2] as f32);
-        let kind = last_at.map_or(crate::cam::toolpath::MoveKind::Cut, |from| crate::cam::toolpath::move_kind(from, m));
+        let kind = last_at.map_or(MoveKind::Cut, |from| crate::cam::toolpath::move_kind(from, m));
         last_at = Some(m.p);
         let Some(p) = last else {
             last = Some(q);

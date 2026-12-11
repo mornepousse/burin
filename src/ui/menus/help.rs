@@ -3,11 +3,12 @@
 use super::entry;
 use crate::i18n::tr;
 use crate::ui::app::*;
+use crate::ui::help::HELP_CONTENTS_COMMAND;
 use egui::Ui;
 use std::path::Path as FilePath;
 
 pub(in crate::ui) fn help_menu(help: &mut HelpAndKeys, notices: &mut Notices, ui: &mut Ui) {
-    let contents = ui.push_id(crate::ui::help::HELP_CONTENTS_COMMAND, |ui| entry(ui, "Help Contents", true, None)).inner;
+    let contents = ui.push_id(HELP_CONTENTS_COMMAND, |ui| entry(ui, "Help Contents", true, None)).inner;
     if contents {
         help.open = true;
     }

@@ -1,11 +1,11 @@
 //! The form of one tool in the tool list: its name, kind, size, cutting numbers and its rates for each material.
 
+use crate::cam::rates::{Material, MATERIALS};
 use crate::cam::toolpath::{self, Tool};
 use crate::model3d::relief::ToolKind;
 use crate::ui::icons::Icon;
-use crate::ui::theme;
 use crate::ui::toolpaths::op_cards::rate_fields;
-use crate::ui::{bold, count_box, labelled, number};
+use crate::ui::{bold, count_box, labelled, number, theme, Pic};
 use egui::{vec2, RichText, Sense, TextEdit, Ui};
 
 /// The form of the chosen tool, on the right.
@@ -58,15 +58,9 @@ fn tool_head(ui: &mut Ui, t: &mut Tool, unit: &str) {
 /// Its kind as pictured choices, its notes and the addresses in them.
 fn tool_kind_and_notes(ui: &mut Ui, t: &mut Tool) {
     let kinds = [ToolKind::EndMill, ToolKind::BallNose, ToolKind::VBit, ToolKind::Engraving, ToolKind::Drill];
-    let pics = [
-        crate::ui::Pic::BitEndMill,
-        crate::ui::Pic::BitBallNose,
-        crate::ui::Pic::BitV,
-        crate::ui::Pic::BitEngraving,
-        crate::ui::Pic::BitDrill,
-    ];
+    let pics = [Pic::BitEndMill, Pic::BitBallNose, Pic::BitV, Pic::BitEngraving, Pic::BitDrill];
     let at = kinds.iter().position(|k| *k == t.kind).unwrap_or(0);
-    let options: Vec<(Option<crate::ui::Pic>, &str)> = kinds.iter().zip(pics).map(|(k, p)| (Some(p), kind_name(*k))).collect();
+    let options: Vec<(Option<Pic>, &str)> = kinds.iter().zip(pics).map(|(k, p)| (Some(p), kind_name(*k))).collect();
     if let Some(k) = crate::ui::pictured_pills(ui, &options, at) {
         t.kind = kinds[k];
     }
@@ -151,7 +145,7 @@ fn tool_material(ui: &mut Ui, t: &mut Tool, chosen: &mut usize, machine: Option<
     let before = *chosen;
     let mut flutes: u32 = ui.data(|d| d.get_temp(memory.with("flutes"))).unwrap_or(2);
     material_choice(ui, t, chosen, &mut flutes);
-    let material = crate::cam::rates::MATERIALS[*chosen];
+    let material = MATERIALS[*chosen];
     // Kept for the machine in use alone, when asked.
     let mut on_machine: bool = ui.data(|d| d.get_temp(memory.with("on-machine"))).unwrap_or(false);
     if *chosen != before {
@@ -173,19 +167,13 @@ fn tool_material(ui: &mut Ui, t: &mut Tool, chosen: &mut usize, machine: Option<
 /// The material, the number of flutes, and the button that suggests rates from them.
 fn material_choice(ui: &mut Ui, t: &mut Tool, chosen: &mut usize, flutes: &mut u32) {
     ui.horizontal(|ui| {
-        egui::ComboBox::from_id_salt("rates-material").selected_text(crate::cam::rates::MATERIALS[*chosen].name()).width(130.0).show_ui(
-            ui,
-            |ui| {
-                for (i, m) in crate::cam::rates::MATERIALS.iter().enumerate() {
-                    let own = if t.for_materials.iter().any(|r| r.material == m.key()) {
-                        format!("{} ✓", m.name())
-                    } else {
-                        m.name().to_string()
-                    };
-                    ui.selectable_value(chosen, i, own);
-                }
-            },
-        );
+        egui::ComboBox::from_id_salt("rates-material").selected_text(MATERIALS[*chosen].name()).width(130.0).show_ui(ui, |ui| {
+            for (i, m) in MATERIALS.iter().enumerate() {
+                let own =
+                    if t.for_materials.iter().any(|r| r.material == m.key()) { format!("{} ✓", m.name()) } else { m.name().to_string() };
+                ui.selectable_value(chosen, i, own);
+            }
+        });
         let mut many = *flutes as usize;
         if count_box(ui, &mut many, 30.0) {
             *flutes = many.clamp(1, 6) as u32;
@@ -196,13 +184,13 @@ fn material_choice(ui: &mut Ui, t: &mut Tool, chosen: &mut usize, flutes: &mut u
                 size. Starting points: your tool maker's figures come first.",
         );
         if ui.button(crate::i18n::tr("Suggest")).on_hover_text(tooltip).clicked() {
-            *t = crate::cam::rates::suggest(t, crate::cam::rates::MATERIALS[*chosen], *flutes);
+            *t = crate::cam::rates::suggest(t, MATERIALS[*chosen], *flutes);
         }
     });
 }
 
 /// Keeping the rates as this tool's own for the material, and the materials it has some for.
-fn kept_rates(ui: &mut Ui, t: &mut Tool, material: crate::cam::rates::Material, only_on: Option<&str>) {
+fn kept_rates(ui: &mut Ui, t: &mut Tool, material: Material, only_on: Option<&str>) {
     ui.horizontal_wrapped(|ui| {
         let tooltip = crate::i18n::tr(
             "These rates become this tool's own for this material: choosing the \
@@ -215,7 +203,7 @@ fn kept_rates(ui: &mut Ui, t: &mut Tool, material: crate::cam::rates::Material, 
             .for_materials
             .iter()
             .filter_map(|r| {
-                let name = crate::cam::rates::Material::from_key(&r.material)?.name();
+                let name = Material::from_key(&r.material)?.name();
                 Some(if r.machine.is_empty() { name.to_string() } else { format!("{name} ({})", r.machine) })
             })
             .collect();
@@ -244,11 +232,11 @@ fn bit_side_view(ui: &mut Ui, t: &Tool, unit: &str) {
     let p = ui.painter_at(area);
     p.rect_filled(area, 8.0, theme::CARD());
     let pic = match t.kind {
-        ToolKind::EndMill => crate::ui::Pic::BitEndMill,
-        ToolKind::BallNose => crate::ui::Pic::BitBallNose,
-        ToolKind::VBit => crate::ui::Pic::BitV,
-        ToolKind::Engraving => crate::ui::Pic::BitEngraving,
-        ToolKind::Drill => crate::ui::Pic::BitDrill,
+        ToolKind::EndMill => Pic::BitEndMill,
+        ToolKind::BallNose => Pic::BitBallNose,
+        ToolKind::VBit => Pic::BitV,
+        ToolKind::Engraving => Pic::BitEngraving,
+        ToolKind::Drill => Pic::BitDrill,
     };
     let square = egui::Rect::from_min_size(area.min + vec2(18.0, 6.0), vec2(60.0, 60.0));
     crate::ui::draw_pic(&p, square, pic, theme::ACCENT);

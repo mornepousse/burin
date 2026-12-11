@@ -3,9 +3,9 @@
 
 use crate::i18n::tr;
 use crate::project::pictures::{BoardPicture, OWN_LOOK};
-use crate::project::Job;
-use crate::project::MATERIALS;
+use crate::project::{Job, MATERIALS};
 use crate::ui::app::Work;
+use crate::ui::files::importing::PICTURES;
 use egui::Ui;
 use std::path::PathBuf;
 
@@ -41,7 +41,7 @@ pub(crate) fn look_choice(work: &mut Work, ui: &mut Ui, carved: bool) {
             }
         }
         if !crate::platform::WEB && ui.selectable_label(false, tr("A picture of your own...")).clicked() {
-            chosen = crate::platform::FileDialog::new().add_filter(tr("Picture"), &crate::ui::files::importing::PICTURES).pick_file();
+            chosen = crate::platform::FileDialog::new().add_filter(tr("Picture"), &PICTURES).pick_file();
         }
     });
     if look.is_none() {

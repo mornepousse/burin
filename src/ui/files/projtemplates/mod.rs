@@ -4,9 +4,9 @@
 use crate::i18n::tr;
 use crate::project::Doc;
 use crate::ui::app::{App, ProjectFiles, Screen, Work};
-use crate::ui::folders;
 use crate::ui::form_types::Leave;
-use crate::ui::wide;
+use crate::ui::theme::WARNING;
+use crate::ui::{folders, wide};
 use egui::{Align2, TextEdit, Ui};
 use sheet_sizes::SheetSize;
 use std::path::{Path, PathBuf};
@@ -59,7 +59,7 @@ impl ProjectFiles {
                 });
                 let there = place(&name).is_some_and(|p| p.exists());
                 if there {
-                    ui.colored_label(crate::ui::theme::WARNING, tr("There is a template of this name already: it will be replaced."));
+                    ui.colored_label(WARNING, tr("There is a template of this name already: it will be replaced."));
                 }
                 ui.add_space(8.0);
                 ui.horizontal(|ui| {

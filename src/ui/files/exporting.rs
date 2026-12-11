@@ -2,6 +2,7 @@
 
 use crate::export::{ai_text, eps_text, grey_picture, pdf_bytes, stl_bytes, svg_text};
 use crate::i18n::tr;
+use crate::model3d::relief::Grid;
 use crate::ui::app::*;
 use crate::ui::files::printing;
 
@@ -33,7 +34,7 @@ pub(in crate::ui) fn export_drawing_as(work: &mut Work, extension: &str) {
     }
 }
 
-fn model_for_export(work: &mut Work, model3d: &mut Model3d) -> Option<crate::model3d::relief::Grid> {
+fn model_for_export(work: &mut Work, model3d: &mut Model3d) -> Option<Grid> {
     if work.model_dirty {
         model3d.refresh_model(work);
     }

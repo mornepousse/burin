@@ -5,8 +5,7 @@
 use crate::cam::toolpath::OpKind;
 use crate::i18n::tr;
 use crate::ui::app::*;
-use crate::ui::keys::Action;
-use crate::ui::keys::Keys;
+use crate::ui::keys::{Action, Keys};
 use crate::ui::theme;
 use egui::{Align2, Key, RichText};
 
@@ -50,7 +49,7 @@ pub(super) struct PaletteState {
     pub query: String,
     pick: usize,
     /// An action asked for by the command search, done as its key would do it.
-    pub action: Option<crate::ui::keys::Action>,
+    pub action: Option<Action>,
 }
 
 impl PaletteState {

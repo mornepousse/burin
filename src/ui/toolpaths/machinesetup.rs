@@ -5,10 +5,9 @@ use crate::cam::machine_models::{MachineModel, MODELS};
 use crate::i18n::tr;
 use crate::project::MachineProfile;
 use crate::ui::app::*;
-use crate::ui::dialog;
 use crate::ui::icons::Icon;
-use crate::ui::theme;
 use crate::ui::toolpaths::machines::MachinesState;
+use crate::ui::{dialog, theme};
 use egui::RichText;
 
 /// The window, while open.

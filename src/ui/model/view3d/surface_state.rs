@@ -3,14 +3,16 @@
 use super::image_key::ImageKey;
 use super::steps::Steps;
 use super::types::Finished;
+use crate::platform::{Instant, WEB};
 use crate::ui::app::Quality3d;
+use crate::ui::model::view3d::SurfaceCache;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Receiver;
 use std::sync::Arc;
 
 /// The 3D view's pictures: the last one, the one being made, and how long they take.
 pub(crate) struct SurfaceState {
-    pub mesh: Option<crate::ui::model::view3d::SurfaceCache>,
+    pub mesh: Option<SurfaceCache>,
     /// The 3D picture being made away from the window.
     pub job: Option<crate::ui::model::view3d::SurfaceJob>,
     /// The tests and the screenshot option want each picture at once.
@@ -22,9 +24,9 @@ pub(crate) struct SurfaceState {
     /// How long the last sharp picture took, and the last preview from its start to that picture.
     pub picture_seconds: Option<f32>,
     pub preview_seconds: Option<f32>,
-    pub preview_started: Option<crate::platform::Instant>,
+    pub preview_started: Option<Instant>,
     /// While the tool cuts: not before this, so copying the carve can't take up the window's time.
-    pub(super) next_cut: Option<crate::platform::Instant>,
+    pub(super) next_cut: Option<Instant>,
     /// How big the quick picture is, to suit how fast this computer is.
     pub(super) quick_pixels: f32,
     pub rev: u64,
@@ -36,7 +38,7 @@ impl Default for SurfaceState {
             mesh: None,
             job: None,
             in_background: !cfg!(test),
-            sliced: crate::platform::WEB,
+            sliced: WEB,
             quality: crate::ui::app::load_quality(),
             picture_seconds: None,
             preview_seconds: None,
@@ -45,7 +47,7 @@ impl Default for SurfaceState {
             // A browser has one thread for everything, so it starts smaller and grows if it keeps up.
             quick_pixels: if cfg!(test) {
                 crate::ui::model::view3d::MOST_QUICK_PIXELS
-            } else if crate::platform::WEB {
+            } else if WEB {
                 100_000.0
             } else {
                 400_000.0
@@ -65,7 +67,7 @@ impl SurfaceState {
 
 /// A picture being made away from the window, which keeps showing the last one until it is ready.
 pub(crate) struct SurfaceJob {
-    pub(super) started: crate::platform::Instant,
+    pub(super) started: Instant,
     pub(super) key: ImageKey,
     pub(super) stop: Arc<AtomicBool>,
     pub(super) pictures: Receiver<Finished>,

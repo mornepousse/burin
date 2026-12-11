@@ -10,6 +10,7 @@ use crate::model3d::relief::ToolKind;
 use crate::project::{Doc, Prim, Units};
 use crate::ui::app::*;
 use crate::ui::dialog;
+use crate::ui::theme::MUTED;
 use crate::ui::toolpaths::templates::ToolpathToolsState;
 use egui::RichText;
 
@@ -133,7 +134,7 @@ impl App {
         let mut make = false;
         dialog::tool_window_at(tr("V-Carve Inlay"), "vcarve-inlay", &mut open, egui::Align2::RIGHT_TOP, self.layout.beside_card(ctx)).default_width(310.0).show(ctx, |ui| {
             ui.spacing_mut().item_spacing.y = 5.0;
-            ui.label(RichText::new(tr("Both halves of an inlay from the selected closed shapes: the pocket, and the plug turned over to cut from another board and glue in.")).size(12.0).color(crate::ui::theme::MUTED()));
+            ui.label(RichText::new(tr("Both halves of an inlay from the selected closed shapes: the pocket, and the plug turned over to cut from another board and glue in.")).size(12.0).color(MUTED()));
             let vbits: Vec<(usize, String)> = self.work.doc.tools.iter().enumerate().filter(|(_, t)| t.kind == ToolKind::VBit).map(|(i, t)| (i, t.label())).collect();
             let shown = vbits.iter().find(|(i, _)| *i == form.tool).map_or_else(|| tr("Choose a V-bit").to_string(), |(_, n)| n.clone());
             egui::ComboBox::from_id_salt("inlay-vbit").selected_text(shown).width(ui.available_width() - 8.0).show_ui(ui, |ui| {
@@ -144,7 +145,7 @@ impl App {
             crate::ui::labelled(ui, tr("Pocket depth"), 110.0, &mut form.pocket_depth, 60.0, unit);
             crate::ui::labelled(ui, tr("Glue gap"), 110.0, &mut form.gap, 60.0, unit);
             crate::ui::labelled(ui, tr("Frame around"), 110.0, &mut form.margin, 60.0, unit);
-            ui.label(RichText::new(tf!("The plug starts {} {} down, so that much is left under it for glue, and goes as deep as the pocket below that.", toolpath::trim(form.gap), unit)).size(11.5).color(crate::ui::theme::MUTED()));
+            ui.label(RichText::new(tf!("The plug starts {} {} down, so that much is left under it for glue, and goes as deep as the pocket below that.", toolpath::trim(form.gap), unit)).size(11.5).color(MUTED()));
             ui.checkbox(&mut form.own_sheet, tr("The plug on a sheet of its own"));
             ui.add_space(4.0);
             if crate::ui::primary(ui, tr("Make the pocket and the plug"), 230.0).clicked() {

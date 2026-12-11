@@ -3,10 +3,8 @@
 
 use crate::cam::toolpath::{self};
 use crate::ui::app::*;
-use crate::ui::dialog;
-use crate::ui::primary;
-use crate::ui::theme;
 use crate::ui::toolpaths::recalc::WorkedOut;
+use crate::ui::{dialog, primary, theme};
 use egui::RichText;
 
 mod passes_dialog;

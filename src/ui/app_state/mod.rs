@@ -1,8 +1,9 @@
 //! The small state structs the interface keeps for its tabs (clipart, posts, output, tool and toolpath lists, carve), and the 3D quality and new-job choices.
 
-use crate::cam::toolpath::Tool;
+use crate::cam::toolpath::{Tool, VectorFilter};
 use crate::project::Toolpath;
 use crate::ui::app::*;
+use crate::ui::toolpaths::opdialogs::PassesDialog;
 
 mod carve;
 mod clipart;
@@ -74,8 +75,8 @@ pub(super) struct ToolpathListState {
     pub placing_tabs: bool,
     /// The deepest cut, while the warning about going through the material is up.
     pub through_warning: Option<f64>,
-    pub passes_dialog: Option<crate::ui::toolpaths::opdialogs::PassesDialog>,
-    pub selector_dialog: Option<crate::cam::toolpath::VectorFilter>,
+    pub passes_dialog: Option<PassesDialog>,
+    pub selector_dialog: Option<VectorFilter>,
     pub edit_passes: bool,
     /// Toolpath groups folded away in the list.
     pub folded: Vec<String>,

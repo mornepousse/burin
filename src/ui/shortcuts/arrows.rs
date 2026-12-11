@@ -2,8 +2,7 @@
 
 use super::*;
 use crate::cam::toolpath;
-use crate::project::Doc;
-use crate::project::Units;
+use crate::project::{Doc, Units};
 use crate::ui::drawing::nodes;
 use crate::ui::drawing::nodes::picks;
 use egui::Key;

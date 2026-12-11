@@ -1,6 +1,12 @@
 //! `ProjectFiles`: what surrounds the project's file.
 
 use super::{load_recent, Leave, RECENT_FILES};
+use crate::ui::files::backups::Settings;
+use crate::ui::files::import_notice::ImportNotice;
+use crate::ui::files::printing::PrintSetup;
+use crate::ui::files::projtemplates::TemplateState;
+use crate::ui::files::recovery::RecoveryState;
+use crate::ui::thumbs::Thumb;
 use std::path::PathBuf;
 
 /// What surrounds the project's file: the recent projects and the start screen, templates, the copies
@@ -12,19 +18,19 @@ pub(in crate::ui) struct ProjectFiles {
     /// A recent project clicked, opened once unsaved work is seen to.
     pub recent_wanted: Option<PathBuf>,
     /// Recent projects' small drawings for the start screen, read once each.
-    pub thumbs: std::collections::HashMap<PathBuf, Option<crate::ui::thumbs::Thumb>>,
+    pub thumbs: std::collections::HashMap<PathBuf, Option<Thumb>>,
     /// The picture on the first screen, once it has been shown.
     pub start_logo: Option<(bool, egui::TextureHandle)>,
     /// Waiting for an answer about unsaved work before doing this.
     pub leave: Option<Leave>,
     /// The projects kept as templates.
-    pub project_templates: crate::ui::files::projtemplates::TemplateState,
+    pub project_templates: TemplateState,
     /// What there is to say of the files just imported.
-    pub import_notice: crate::ui::files::import_notice::ImportNotice,
+    pub import_notice: ImportNotice,
     /// The copy of unsaved work, kept in case Burin stops by itself.
-    pub unsaved: crate::ui::files::recovery::RecoveryState,
+    pub unsaved: RecoveryState,
     /// How many earlier versions are kept beside each project.
-    pub backup_settings: crate::ui::files::backups::Settings,
+    pub backup_settings: Settings,
     /// The window that lists the earlier versions is open.
     pub backups_open: bool,
     /// Files chosen in the web version waiting to be opened, and whether the note saying so has
@@ -35,7 +41,7 @@ pub(in crate::ui) struct ProjectFiles {
     /// The parts being built into a SolidCraft design, in the background.
     pub solidcraft_job: Option<std::sync::mpsc::Receiver<Result<PathBuf, String>>>,
     /// How the drawing is printed. Kept for the session.
-    pub print_setup: crate::ui::files::printing::PrintSetup,
+    pub print_setup: PrintSetup,
     /// The printing window is open.
     pub print_setup_open: bool,
     /// The project's notes are open.

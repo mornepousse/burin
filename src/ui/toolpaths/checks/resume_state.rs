@@ -4,6 +4,7 @@ use crate::cam::toolpath::{self};
 use crate::i18n::tr;
 use crate::ui::app::*;
 use crate::ui::dialog;
+use crate::ui::theme::MUTED;
 use egui::RichText;
 
 /// Writing the machine file from a toolpath's cut on, after a stop.
@@ -39,7 +40,7 @@ impl Machining {
                 RichText::new(tr(
                     "After a stop, write a file that starts from one of a toolpath's cuts, then goes on with the toolpaths after it.",
                 ))
-                .color(crate::ui::theme::MUTED()),
+                .color(MUTED()),
             );
             let Some(tp) = work.doc.toolpaths.get(index) else {
                 ui.label(tr("No Toolpaths"));

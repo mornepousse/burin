@@ -2,7 +2,7 @@
 
 use super::bitmap::PicturesState;
 use super::canvas::View2dState;
-use crate::geom::{inside_even_odd, Path, P};
+use crate::geom::{inside_even_odd, Path, NIL, P};
 use crate::i18n::tr;
 use crate::project::pictures::BitmapRef;
 use crate::project::Doc;
@@ -61,7 +61,7 @@ impl View2dState {
                 let stays = if shift { middle } else { corners[(k + 2) % 4] };
                 let reach = [corners[k][0] - stays[0], corners[k][1] - stays[1]];
                 let along = (now[0] - stays[0]) * reach[0] + (now[1] - stays[1]) * reach[1];
-                let grown = (along / (reach[0].powi(2) + reach[1].powi(2)).max(crate::geom::NIL)).max(0.01);
+                let grown = (along / (reach[0].powi(2) + reach[1].powi(2)).max(NIL)).max(0.01);
                 let c = [stays[0] + (middle[0] - stays[0]) * grown, stays[1] + (middle[1] - stays[1]) * grown];
                 b.width *= grown;
                 b.at = [c[0] - b.width / 2.0, c[1] - held.tall * grown / 2.0];

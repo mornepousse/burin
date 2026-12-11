@@ -2,6 +2,7 @@
 
 use super::paper::Paper;
 use super::MARGIN_PT;
+use crate::geom::SAME;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct PrintSetup {
@@ -20,7 +21,7 @@ impl PrintSetup {
         let page = if self.landscape { [h, w] } else { [w, h] };
         let room = [page[0] - 2.0 * MARGIN_PT, page[1] - 2.0 * MARGIN_PT];
         if self.fit {
-            let scale = (room[0] / size[0].max(crate::geom::SAME)).min(room[1] / size[1].max(crate::geom::SAME)).min(1.0);
+            let scale = (room[0] / size[0].max(SAME)).min(room[1] / size[1].max(SAME)).min(1.0);
             return Layout { page, scale, across: 1, up: 1 };
         }
         // A whisker over a page is still one page: 0.1 mm.

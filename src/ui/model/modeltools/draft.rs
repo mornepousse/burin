@@ -7,6 +7,7 @@ use crate::model3d::relief::{Combine, Component, Profile};
 use crate::ui::app::{Model3d, Work};
 use crate::ui::dialog;
 use crate::ui::model::modeltools::ModelToolsState;
+use crate::ui::theme::MUTED;
 
 /// The largest draft angle the slider offers, in degrees.
 const DRAFT_SLIDER_MOST: f64 = 45.0;
@@ -75,7 +76,7 @@ impl ModelToolsState {
                     "Adjust the angle and press Apply to create a new component: the visible model with the draft angle added.",
                 ))
                 .size(12.0)
-                .color(crate::ui::theme::MUTED()),
+                .color(MUTED()),
             );
             ui.horizontal(|ui| {
                 ui.label(tr("Draft Angle"));

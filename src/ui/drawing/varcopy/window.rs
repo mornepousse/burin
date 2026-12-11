@@ -8,6 +8,7 @@ use crate::project::series::var_copies::data_names;
 use crate::ui::app::*;
 use crate::ui::dialog;
 use crate::ui::drawing::codes::series::{codes_are_chosen, codes_can_be_one_size, one_size_box, try_one_first};
+use crate::ui::theme::{ERROR, MUTED, WARNING};
 use egui::{Align2, RichText};
 
 /// What the window's title and edges take of the screen's height.
@@ -79,9 +80,7 @@ impl App {
 fn var_copy_fields(work: &Work, ui: &mut egui::Ui, f: &mut VarCopyForm, unit: &str) {
     let data_names = data_names(&work.chosen_vectors().collect::<Vec<_>>());
     ui.label(
-        RichText::new(tr("The selected shapes are copied in rows; each copy is worked out with its own values."))
-            .size(12.0)
-            .color(crate::ui::theme::MUTED()),
+        RichText::new(tr("The selected shapes are copied in rows; each copy is worked out with its own values.")).size(12.0).color(MUTED()),
     );
     let has_data = !read_data(&f.copies.data, f.copies.titles).1.is_empty();
     var_copy_how_many(work, ui, f, unit, has_data);
@@ -115,7 +114,7 @@ fn var_copy_how_many(work: &Work, ui: &mut egui::Ui, f: &mut VarCopyForm, unit: 
     ui.label(
         RichText::new(tf!("Each one is {} × {} {unit}.", crate::cam::toolpath::trim(size[0]), crate::cam::toolpath::trim(size[1])))
             .size(12.0)
-            .color(crate::ui::theme::MUTED()),
+            .color(MUTED()),
     );
     crate::ui::icon_caps(ui, crate::ui::icons::Icon::BlockCopy, tr("How many"));
     ui.horizontal(|ui| {
@@ -138,18 +137,14 @@ fn var_copy_how_many(work: &Work, ui: &mut egui::Ui, f: &mut VarCopyForm, unit: 
 fn var_copy_steps(work: &Work, ui: &mut egui::Ui, f: &mut VarCopyForm) {
     crate::ui::icon_caps(ui, crate::ui::icons::Icon::Variables, tr("Variables at each copy"));
     if f.copies.steps.is_empty() {
-        ui.label(
-            RichText::new(tr("The document has no number variables (Edit > Document Variables)."))
-                .size(12.0)
-                .color(crate::ui::theme::MUTED()),
-        );
+        ui.label(RichText::new(tr("The document has no number variables (Edit > Document Variables).")).size(12.0).color(MUTED()));
     }
     for (name, step) in f.copies.steps.iter_mut() {
         let now = work.doc.variables.iter().find(|v| v.name == *name).map_or(0.0, |v| v.value);
         ui.horizontal(|ui| {
             ui.label(RichText::new(format!("{name} = {name} +")).monospace());
             crate::ui::number(ui, step, 56.0);
-            ui.label(RichText::new(tf!("(now {})", crate::cam::toolpath::trim(now))).size(11.5).color(crate::ui::theme::MUTED()));
+            ui.label(RichText::new(tf!("(now {})", crate::cam::toolpath::trim(now))).size(11.5).color(MUTED()));
         });
     }
 }
@@ -199,7 +194,7 @@ fn var_copy_data_fields(ui: &mut egui::Ui, f: &mut VarCopyForm, data_names: &[St
                 "In a selected text, write a column's name between ## (##name##) to fill it from the data; {a} gives a variable's value.",
             ))
             .size(12.0)
-            .color(crate::ui::theme::MUTED()),
+            .color(MUTED()),
         );
     } else {
         let (names, _) = read_data(&f.copies.data, f.copies.titles);
@@ -235,7 +230,7 @@ fn var_copy_data_fields(ui: &mut egui::Ui, f: &mut VarCopyForm, data_names: &[St
 
 /// How many copies would be made, and what stands in the way of making them.
 fn var_copy_summary(ui: &mut egui::Ui, f: &VarCopyForm, has_data: bool, warnings: &[String]) {
-    let small = |text: String| RichText::new(text).size(11.5).color(crate::ui::theme::MUTED());
+    let small = |text: String| RichText::new(text).size(11.5).color(MUTED());
     ui.label(
         RichText::new(tn!(
             f.copies.count(),
@@ -260,13 +255,13 @@ fn var_copy_summary(ui: &mut egui::Ui, f: &VarCopyForm, has_data: bool, warnings
         ui.label(
             RichText::new(tr("Every step is 0 and there is no data: the copies will all be the same. Give a variable a step."))
                 .size(12.0)
-                .color(crate::ui::theme::WARNING),
+                .color(WARNING),
         );
     }
     for said in warnings {
-        ui.label(RichText::new(said).size(12.0).color(crate::ui::theme::WARNING));
+        ui.label(RichText::new(said).size(12.0).color(WARNING));
     }
     if let Some(p) = &f.problem {
-        ui.label(RichText::new(p).color(crate::ui::theme::ERROR));
+        ui.label(RichText::new(p).color(ERROR));
     }
 }

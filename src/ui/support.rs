@@ -6,6 +6,7 @@ use crate::project::Doc;
 use crate::ui::app::*;
 use crate::ui::dialog;
 use crate::ui::model::view3d::SurfaceState;
+use crate::ui::theme::MUTED;
 
 impl ProjectFiles {
     /// The web version's note while a chosen file waits to be opened.
@@ -18,11 +19,7 @@ impl ProjectFiles {
                 ui.add(egui::Spinner::new().size(20.0));
                 ui.label(egui::RichText::new(tf!("Opening {}...", name)).strong());
             });
-            ui.label(
-                egui::RichText::new(tr("A large project can take a few seconds in the browser."))
-                    .size(11.5)
-                    .color(crate::ui::theme::MUTED()),
-            );
+            ui.label(egui::RichText::new(tr("A large project can take a few seconds in the browser.")).size(11.5).color(MUTED()));
         });
         self.web_opening_shown = self.web_opening_shown.saturating_add(1);
         ctx.request_repaint();
@@ -37,7 +34,7 @@ impl ProjectFiles {
         let before = work.doc.notes.clone();
         dialog::tool_window(ctx, tr("Notes"), "notes", &mut open).resizable(true).default_width(440.0).show(ctx, |ui| {
             ui.add(egui::TextEdit::multiline(&mut work.doc.notes).desired_width(f32::INFINITY).desired_rows(10));
-            ui.label(egui::RichText::new(tr("Saved with the job, printed on its job sheet, and written where a post processor asks for them. Start with a dot to see them each time the job opens.")).size(12.0).color(crate::ui::theme::MUTED()));
+            ui.label(egui::RichText::new(tr("Saved with the job, printed on its job sheet, and written where a post processor asks for them. Start with a dot to see them each time the job opens.")).size(12.0).color(MUTED()));
         });
         if work.doc.notes != before {
             work.dirty = true;

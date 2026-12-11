@@ -4,9 +4,8 @@ use crate::cam::toolpath::{self, OrderChoices};
 use crate::i18n::tr;
 use crate::project::{Doc, Toolpath};
 use crate::ui::app::*;
-use crate::ui::dialog;
-use crate::ui::theme;
 use crate::ui::toolpaths::templates::ToolpathToolsState;
+use crate::ui::{dialog, theme};
 use egui::RichText;
 use std::sync::Arc;
 

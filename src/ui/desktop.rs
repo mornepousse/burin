@@ -3,9 +3,8 @@
 
 use crate::ui::app::App;
 use crate::ui::files::recovery;
-use crate::ui::settings_io;
 use crate::ui::startup::Engine;
-use crate::ui::{app, crash, startup, states};
+use crate::ui::{app, crash, settings_io, startup, states};
 use crate::{fit_scale, geom, icon, ui, write_png};
 use eframe::egui_wgpu::{wgpu, WgpuSetupCreateNew};
 use eframe::glow::HasContext;

@@ -10,10 +10,9 @@ use crate::geom::P;
 use crate::i18n::tr;
 use crate::project::{Doc, Toolpath, Units};
 use crate::ui::app::*;
-use crate::ui::dialog;
 use crate::ui::drawing::canvas::View2dState;
-use crate::ui::theme;
 use crate::ui::toolpaths::templates::ToolpathToolsState;
+use crate::ui::{dialog, theme};
 use egui::{Align2, Color32, RichText, Stroke};
 use std::sync::Arc;
 

@@ -1,5 +1,6 @@
 //! `PostsState`: the list of machine file formats, kept between sessions.
 
+use crate::cam::postp::PostDef;
 use crate::cam::toolpath;
 use std::path::PathBuf;
 
@@ -10,7 +11,7 @@ pub(in crate::ui) struct PostsState {
     /// one, rather than being written for a machine picked by default.
     pub never_chosen: bool,
     /// Post processor files the user has loaded; they follow the built-in formats in the list.
-    pub loaded: Vec<crate::cam::postp::PostDef>,
+    pub loaded: Vec<PostDef>,
     /// The post processors chosen last, newest first (5 at most), at the top of the list.
     recent: Vec<String>,
 }
@@ -53,7 +54,7 @@ impl PostsState {
 
     /// The post processor file behind entry `i`: one the person loaded or one that comes with
     /// Burin. None for the formats written by Burin's own code.
-    pub(in crate::ui) fn def(&self, i: usize) -> Option<&crate::cam::postp::PostDef> {
+    pub(in crate::ui) fn def(&self, i: usize) -> Option<&PostDef> {
         let k = i.checked_sub(toolpath::POSTS.len())?;
         self.loaded.get(k).or_else(|| crate::cam::postp::library::library().get(k - self.loaded.len()))
     }
@@ -99,7 +100,7 @@ impl PostsState {
             if self.loaded.iter().any(|p| p.source.as_ref() == Some(&file)) {
                 continue;
             }
-            match crate::cam::postp::PostDef::load(&file) {
+            match PostDef::load(&file) {
                 Ok(def) => {
                     self.loaded.push(def);
                     added += 1;
@@ -172,7 +173,7 @@ impl PostsState {
         let mut lines = text.lines();
         let chosen = lines.next().unwrap_or_default().to_string();
         for line in lines {
-            if let Ok(def) = crate::cam::postp::PostDef::load(std::path::Path::new(line)) {
+            if let Ok(def) = PostDef::load(std::path::Path::new(line)) {
                 self.loaded.push(def);
             }
         }

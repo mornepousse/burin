@@ -1,6 +1,9 @@
 //! What the 2D view remembers between frames.
 
 use crate::geom::{self, Path, P};
+use crate::ui::drawing::snap::SnapHit;
+use crate::ui::drawing::types::Drag;
+use crate::ui::model::view3d::Projection;
 use egui::{pos2, Pos2};
 
 /// The 2D view: where it looks, its grid, and what the pointer does and catches on.
@@ -11,7 +14,7 @@ pub(crate) struct View2dState {
     pub snap_shapes: bool,
     /// Alt is held: nothing catches for now.
     pub snap_held_off: bool,
-    pub snap_hit: std::cell::Cell<Option<crate::ui::drawing::snap::SnapHit>>,
+    pub snap_hit: std::cell::Cell<Option<SnapHit>>,
     pub scale: f32,
     pub origin: egui::Pos2,
     pub auto_fit: bool,
@@ -20,11 +23,11 @@ pub(crate) struct View2dState {
     /// The grid's spacing in job units, as a project file can set it; 0 follows the zoom.
     pub grid_spacing: f64,
     pub grid: bool,
-    pub drag: crate::ui::drawing::types::Drag,
+    pub drag: Drag,
     pub cursor: Option<P>,
     pub guides_locked: bool,
     /// The 3D view the drawing is being worked on through (draw3d.rs), none in the 2D view.
-    pub lens: Option<crate::ui::model::view3d::Projection>,
+    pub lens: Option<Projection>,
     /// A drag in the 3D view is the drawing's, rather than turning the view.
     pub lens_held: bool,
 }
@@ -42,7 +45,7 @@ impl Default for View2dState {
             snap: false,
             grid_spacing: 0.0,
             grid: false,
-            drag: crate::ui::drawing::types::Drag::None,
+            drag: Drag::None,
             cursor: None,
             guides_locked: false,
             lens: None,

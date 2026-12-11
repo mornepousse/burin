@@ -1,6 +1,7 @@
 //! The form of a 3D shape: its section, its heights and how it joins the others.
 
 use super::drawn_curve;
+use crate::geom::SAME;
 use crate::i18n::tr;
 use crate::model3d::relief::{Combine, Component, Profile};
 use crate::model3d::shaping::{Curve, Fade, Tilt};
@@ -183,7 +184,7 @@ fn section_preview(ui: &mut Ui, f: &ShapeForm, unit: &str) {
     let (area, _) = ui.allocate_exact_size(vec2(w, 78.0), Sense::hover());
     let p = ui.painter_at(area);
     p.rect_filled(area, 8.0, theme::CARD());
-    let total = (height + base).max(crate::geom::SAME);
+    let total = (height + base).max(SAME);
     let room = area.shrink2(vec2(40.0, 12.0));
     let ground = room.bottom();
     let k = room.height() as f64 / total;
@@ -194,7 +195,7 @@ fn section_preview(ui: &mut Ui, f: &ShapeForm, unit: &str) {
     if base > 0.0 {
         p.rect_filled(Rect::from_min_max(pos2(l, base_top), pos2(r, ground)), 1.0, theme::ACCENT_SOFT());
     }
-    let most = f.shaping.limit.map_or(1.0, |m| (m / height.max(crate::geom::SAME)).clamp(0.0, 1.0) as f32);
+    let most = f.shaping.limit.map_or(1.0, |m| (m / height.max(SAME)).clamp(0.0, 1.0) as f32);
     let up = |t: f32| match (&f.shaping.curve, f.profile) {
         (Some(curve), _) => curve.share(t),
         (None, Profile::Round) => (1.0 - (1.0 - t) * (1.0 - t)).max(0.0).sqrt(),

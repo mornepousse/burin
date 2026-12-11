@@ -3,7 +3,7 @@
 use crate::i18n::tr;
 use crate::model3d::gridtools::{outline_of, surface_from, turned_grid};
 use crate::model3d::relief::{Combine, Component, Profile};
-use crate::project::Job;
+use crate::project::{Job, Vector};
 use crate::ui::app::Work;
 use crate::ui::dialog;
 use crate::ui::model::modeltools::ModelToolsState;
@@ -25,8 +25,7 @@ impl ModelToolsState {
 
     /// Makes a component by turning or spinning the first selected vector.
     pub(crate) fn turn_spin(&mut self, work: &mut Work, form: TurnForm) -> bool {
-        let vectors: Vec<&crate::project::Vector> =
-            work.selection.shapes.iter().filter_map(|id| work.doc.vectors.iter().find(|v| v.id == *id)).collect();
+        let vectors: Vec<&Vector> = work.selection.shapes.iter().filter_map(|id| work.doc.vectors.iter().find(|v| v.id == *id)).collect();
         let Some(path) = vectors.first().and_then(|v| v.paths.first()).cloned() else {
             work.notices.message = Some(tr("Select a vector to turn or spin.").into());
             return false;

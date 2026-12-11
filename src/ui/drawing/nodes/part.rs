@@ -2,6 +2,7 @@
 
 use crate::bezier::Anchor;
 use crate::cam::toolpath::trim;
+use crate::geom::P;
 use crate::i18n::tr;
 use crate::project::shapes::points::{Part, PartsChanged};
 use crate::project::Units;
@@ -45,7 +46,7 @@ impl Tool2 {
     }
 
     /// The lines of those parts.
-    pub(in crate::ui::drawing) fn picked_part_lines(self, work: &Work) -> Vec<Vec<crate::geom::P>> {
+    pub(in crate::ui::drawing) fn picked_part_lines(self, work: &Work) -> Vec<Vec<P>> {
         let shapes = &work.doc.vectors;
         self.picked_parts(work).into_iter().filter(|p| p.points_inside(shapes) > 0).filter_map(|p| p.line(shapes)).collect()
     }

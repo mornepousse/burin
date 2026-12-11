@@ -3,10 +3,8 @@
 use super::samples::{self, demo_picture};
 use crate::project::constraints::{DimMode, Kind};
 use crate::project::{DrawForm, DrawKind, Elem, Prim};
-use crate::ui::drawing::bulk;
-use crate::ui::drawing::edit::arranging;
-use crate::ui::drawing::edit::trimming;
-use crate::ui::drawing::xform_bulk;
+use crate::ui::drawing::edit::{arranging, trimming};
+use crate::ui::drawing::{bulk, xform_bulk};
 use crate::ui::*;
 use crate::{cam, geom, model3d};
 use app::{LeftForm, RightMode};

@@ -1,7 +1,7 @@
 //! The surface made ready for drawing: its heights, its slopes and the light on each cell.
 
 use super::KEY_LIGHT;
-use crate::model3d::relief::Grid;
+use crate::model3d::relief::{CutIndex, Grid, Sim, SHAPED, WALL};
 use crate::model3d::render3d::{box_blur, lit, par_rows, shrunk};
 
 /// How wide, in cells, the nearer of the two rings is that tell how hollow a spot is.
@@ -40,7 +40,7 @@ pub(super) struct Baked {
     shade_cell: f32,
     /// The cells where the true surface is worked out from the tool's moves, not read from the grid.
     pub(super) walls: Vec<bool>,
-    pub(super) cuts: Option<crate::model3d::relief::CutIndex>,
+    pub(super) cuts: Option<CutIndex>,
     pub(super) z_max: f32,
     pub(super) floor: f32,
 }
@@ -49,24 +49,16 @@ impl Baked {
     /// `top` is the height of the material's top in the grid; heights end up 0 there. `walls` marks
     /// the cells whose slope only stands for an upright wall.
     #[cfg(test)]
-    pub(super) fn new(g: &Grid, carved: Option<&crate::model3d::relief::Sim>, top: f32, thick: f32, w: f32, h: f32) -> Baked {
+    pub(super) fn new(g: &Grid, carved: Option<&Sim>, top: f32, thick: f32, w: f32, h: f32) -> Baked {
         Baked::lit_by(g, carved, top, thick, w, h, Some(KEY_LIGHT))
     }
 
     /// `shadow_light` is the light that casts shadows; none when shadows are off.
-    pub(super) fn lit_by(
-        g: &Grid,
-        carved: Option<&crate::model3d::relief::Sim>,
-        top: f32,
-        thick: f32,
-        w: f32,
-        h: f32,
-        shadow_light: Option<[f32; 3]>,
-    ) -> Baked {
+    pub(super) fn lit_by(g: &Grid, carved: Option<&Sim>, top: f32, thick: f32, w: f32, h: f32, shadow_light: Option<[f32; 3]>) -> Baked {
         let (nx, ny, cell) = (g.nx, g.ny, g.cell as f32);
         let floor = -thick;
         let z: Vec<f32> = g.data.iter().map(|v| (v - top).max(floor)).collect();
-        let cuts = carved.and_then(crate::model3d::relief::CutIndex::build);
+        let cuts = carved.and_then(CutIndex::build);
         let walls = cells_of_true_shape(cuts.as_ref(), carved);
         let z_max = z.iter().copied().fold(f32::MIN, f32::max);
         let z_min = z.iter().copied().fold(f32::MAX, f32::min);
@@ -207,18 +199,14 @@ impl Baked {
 
 /// Which cells have their true shape worked out from the moves that cut them: upright walls, and
 /// the shapes tools leave. Worked out only where a picture stays quick; the grid does for the rest.
-fn cells_of_true_shape(cuts: Option<&crate::model3d::relief::CutIndex>, carved: Option<&crate::model3d::relief::Sim>) -> Vec<bool> {
+fn cells_of_true_shape(cuts: Option<&CutIndex>, carved: Option<&Sim>) -> Vec<bool> {
     match (cuts, carved) {
         (Some(c), Some(s)) => {
             let share = |kind: u8| s.walls.iter().filter(|w| **w == kind).count() as f32 / s.walls.len().max(1) as f32;
-            let (walls_work, shapes_work) =
-                (share(crate::model3d::relief::WALL) * c.crowding, share(crate::model3d::relief::SHAPED) * c.crowding);
+            let (walls_work, shapes_work) = (share(WALL) * c.crowding, share(SHAPED) * c.crowding);
             let walls = walls_work <= MOST_WALL_WORK && c.crowding <= MOST_CROWDING;
             let shapes = walls && walls_work + shapes_work <= MOST_SHAPE_WORK;
-            s.walls
-                .iter()
-                .map(|w| (walls && *w == crate::model3d::relief::WALL) || (shapes && *w == crate::model3d::relief::SHAPED))
-                .collect()
+            s.walls.iter().map(|w| (walls && *w == WALL) || (shapes && *w == SHAPED)).collect()
         }
         _ => Vec::new(),
     }

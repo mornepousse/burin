@@ -1,12 +1,11 @@
 //! The keys that change the drawing or the project: groups, pieces, mirrors, delete, undo, files, clipboard.
 
 use super::*;
-use crate::ui::drawing::bulk;
 use crate::ui::drawing::constraints::RulesState;
 use crate::ui::drawing::edit::arranging;
-use crate::ui::drawing::nodes;
 use crate::ui::drawing::nodes::picks;
 use crate::ui::drawing::selection_edit::groups;
+use crate::ui::drawing::{bulk, nodes};
 use crate::ui::keys::Action;
 use crate::ui::shortcuts::arrows;
 use egui::Key;

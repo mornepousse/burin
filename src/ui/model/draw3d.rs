@@ -3,8 +3,7 @@
 //! the screen goes through the 3D view's (`View2dState::lens`).
 
 use crate::ui::app::{App, DrawingBoard, LeftForm, Tool2, Work};
-use crate::ui::drawing::cornerhandle;
-use crate::ui::drawing::dimhandle;
+use crate::ui::drawing::{cornerhandle, dimhandle};
 use crate::ui::model::view3d::Projection;
 use crate::ui::model::viewprefs::ShownState;
 use egui::{Painter, PointerButton, Pos2, Rect, Response, Ui};

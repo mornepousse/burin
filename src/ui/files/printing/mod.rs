@@ -8,10 +8,10 @@
 use crate::export::POINTS_PER_MM;
 use crate::geom::Path;
 use crate::i18n::tr;
-use crate::project::Doc;
-use crate::project::Units;
+use crate::project::{Doc, Units};
 use crate::ui::app::{ProjectFiles, Work};
 use crate::ui::dialog;
+use crate::ui::theme::MUTED;
 
 mod paper;
 mod pdf;
@@ -79,7 +79,7 @@ impl ProjectFiles {
                     layout.up
                 )
             };
-            ui.label(egui::RichText::new(note).color(crate::ui::theme::MUTED()));
+            ui.label(egui::RichText::new(note).color(MUTED()));
             ui.add_space(4.0);
             if ui.button(tr("Print...")).clicked() {
                 self.print_setup_open = false;

@@ -1,6 +1,7 @@
 //! `View3d`: the 3D view itself.
 
 use super::{Anim, CarveState, Quality3d};
+use crate::ui::model::view3d::{Camera, SurfaceState};
 use std::path::PathBuf;
 
 /// The 3D view: where it looks from, its picture, and the carving shown in it. Part of `Model3d`,
@@ -8,9 +9,9 @@ use std::path::PathBuf;
 #[derive(Default)]
 pub(in crate::ui) struct View3d {
     /// Where the view looks from.
-    pub cam: crate::ui::model::view3d::Camera,
+    pub cam: Camera,
     /// The 3D view's pictures: the last one, the one being made, and how long they take.
-    pub surface: crate::ui::model::view3d::SurfaceState,
+    pub surface: SurfaceState,
     /// The carving preview: the carved block, the animation and how it looks.
     pub carve: CarveState,
     /// Where to save the picture of the preview, once it is drawn.

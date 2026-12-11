@@ -1,5 +1,6 @@
 //! The keyboard shortcuts, which can each be changed, and the file that keeps them with the language.
 
+use crate::platform::places::Places;
 use egui::Key;
 
 mod action;
@@ -27,7 +28,7 @@ pub(super) struct PrefsState {
     /// Words typed to find a shortcut in the preferences.
     pub filter: String,
     /// The folders file boxes open in, as last kept.
-    pub folders: Option<crate::platform::places::Places>,
+    pub folders: Option<Places>,
 }
 
 /// Keys with a use of their own: drawing a line, moving the selection, leaving a tool, moving between boxes.

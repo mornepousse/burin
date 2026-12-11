@@ -6,6 +6,7 @@ use crate::i18n::tr;
 use crate::project::series::plates::{counted, Fill};
 use crate::ui::app::*;
 use crate::ui::drawing::codes::series::{codes_are_chosen, codes_can_be_one_size, one_size_box, try_one_first};
+use crate::ui::theme::{ACCENT, ERROR, MUTED, ON_ACCENT};
 use egui::{Align2, RichText};
 
 impl App {
@@ -95,7 +96,7 @@ fn plates_sizes(work: &Work, ui: &mut egui::Ui, f: &mut PlatesForm, plate: [f64;
     let sheets = count.div_ceil(per_sheet).max(1);
     let plates = tn!(count, "{count} plate", "{count} plates");
     let sheets = tn!(sheets, "{sheets} sheet", "{sheets} sheets");
-    ui.label(RichText::new(tf!("{plates}, on {sheets}.")).color(crate::ui::theme::MUTED()));
+    ui.label(RichText::new(tf!("{plates}, on {sheets}.")).color(MUTED()));
 }
 
 /// The right column: the data, what each text becomes, and the button. Says whether the plates are to be made.
@@ -121,11 +122,11 @@ fn plates_data(work: &mut Work, ui: &mut egui::Ui, f: &mut PlatesForm) -> bool {
     });
     plates_import_row(work, ui, f);
     let (names, rows) = f.plates.rows();
-    ui.label(RichText::new(tf!("Lines of data: {}", rows.len())).color(crate::ui::theme::MUTED()));
+    ui.label(RichText::new(tf!("Lines of data: {}", rows.len())).color(MUTED()));
     ui.add_space(6.0);
     ui.label(RichText::new(tr("What each text becomes")).strong());
     if f.plates.texts.is_empty() {
-        ui.label(RichText::new(tr("The selected design has no text: every plate is the same.")).color(crate::ui::theme::MUTED()));
+        ui.label(RichText::new(tr("The selected design has no text: every plate is the same.")).color(MUTED()));
     }
     let chosen = f.chosen_text.min(f.plates.texts.len().saturating_sub(1));
     for (k, (_, now, _)) in f.plates.texts.iter().enumerate() {
@@ -144,13 +145,12 @@ fn plates_data(work: &mut Work, ui: &mut egui::Ui, f: &mut PlatesForm) -> bool {
         try_one_first(ui);
     }
     if let Some(why) = &f.problem {
-        ui.label(RichText::new(why).color(crate::ui::theme::ERROR));
+        ui.label(RichText::new(why).color(ERROR));
     }
     if ui
         .add_enabled(
             !work.selection.shapes.is_empty(),
-            egui::Button::new(RichText::new(tr("Make the Plates")).strong().color(crate::ui::theme::ON_ACCENT))
-                .fill(crate::ui::theme::ACCENT),
+            egui::Button::new(RichText::new(tr("Make the Plates")).strong().color(ON_ACCENT)).fill(ACCENT),
         )
         .clicked()
     {
@@ -226,6 +226,6 @@ fn counter_fields(ui: &mut egui::Ui, start: &mut f64, step: &mut f64, digits: &m
             counted(*start, *step, *digits, *decimals, 1),
             counted(*start, *step, *digits, *decimals, 2)
         ))
-        .color(crate::ui::theme::MUTED()),
+        .color(MUTED()),
     );
 }

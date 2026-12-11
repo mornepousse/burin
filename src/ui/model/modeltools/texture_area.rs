@@ -7,6 +7,7 @@ use crate::model3d::relief::{self, Component, Profile};
 use crate::ui::app::{Model3d, Work};
 use crate::ui::dialog;
 use crate::ui::model::modeltools::ModelToolsState;
+use crate::ui::theme::MUTED;
 
 impl ModelToolsState {
     /// Create Texture Area: needs one component, the tile; closed shapes chosen as well bound it,
@@ -71,7 +72,7 @@ impl Model3d {
         let (mut apply, mut cancel) = (false, false);
         dialog::tool_window(ctx, tr("Create Texture Area"), "texture-area", &mut open).show(ctx, |ui| {
             ui.set_max_width(320.0);
-            ui.label(egui::RichText::new(tr("The chosen component is repeated inside the chosen closed shapes, or over the whole job. Values are percent of its size.")).size(12.0).color(crate::ui::theme::MUTED()));
+            ui.label(egui::RichText::new(tr("The chosen component is repeated inside the chosen closed shapes, or over the whole job. Values are percent of its size.")).size(12.0).color(MUTED()));
             for (label, values, least) in [(tr("Spacing"), &mut form.spacing, TEXTURE_SPACING_LEAST), (tr("Shift every other row or column"), &mut form.shift, 0.0)] {
                 ui.label(egui::RichText::new(label).strong());
                 for (k, axis) in ["X", "Y"].into_iter().enumerate() {

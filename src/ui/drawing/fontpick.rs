@@ -4,6 +4,7 @@
 use crate::fonts::*;
 use crate::ui::icons::Icon;
 use crate::ui::illustrations::Pic;
+use crate::ui::theme::{MUTED, WARNING};
 use ab_glyph::{Font, FontVec, ScaleFont};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -212,7 +213,7 @@ fn single_line_rows(ui: &mut egui::Ui, chosen: &mut String, wanted: impl Fn(&str
 
 /// The name of a part of the list.
 fn list_heading(ui: &mut egui::Ui, text: &str) {
-    ui.label(egui::RichText::new(text).size(11.0).color(crate::ui::theme::MUTED()));
+    ui.label(egui::RichText::new(text).size(11.0).color(MUTED()));
 }
 
 /// How far apart the letters and the lines of a text are.
@@ -256,19 +257,17 @@ fn font_notes(ui: &mut egui::Ui, style: &TextStyle, text: &str) {
             missing.chars().count(),
             missing.chars().take(12).map(String::from).collect::<Vec<_>>().join(" ")
         );
-        ui.label(egui::RichText::new(said).size(12.0).color(crate::ui::theme::WARNING));
+        ui.label(egui::RichText::new(said).size(12.0).color(WARNING));
     }
     if is_single_line(&style.font) {
         ui.label(
             egui::RichText::new(crate::i18n::tr("Each letter is lines, not outlines: engrave along them, with the tool on the line."))
                 .size(12.0)
-                .color(crate::ui::theme::MUTED()),
+                .color(MUTED()),
         );
     } else if !has_font(&style.font) {
         ui.label(
-            egui::RichText::new(crate::i18n::tr("This computer doesn't have this font: Burin's own is used."))
-                .size(12.0)
-                .color(crate::ui::theme::WARNING),
+            egui::RichText::new(crate::i18n::tr("This computer doesn't have this font: Burin's own is used.")).size(12.0).color(WARNING),
         );
     }
 }

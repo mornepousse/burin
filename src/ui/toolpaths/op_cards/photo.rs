@@ -5,9 +5,9 @@ use crate::cam::toolpath::{self, Op};
 use crate::ui::app::*;
 use crate::ui::drawing::bitmap;
 use crate::ui::drawing::bitmap::PicturesState;
+use crate::ui::files::importing::PICTURES;
 use crate::ui::icons::Icon;
-use crate::ui::theme;
-use crate::ui::{card, labelled};
+use crate::ui::{card, labelled, theme};
 use egui::{RichText, Ui};
 
 impl PicturesState {
@@ -21,10 +21,7 @@ impl PicturesState {
             if work.doc.bitmaps.is_empty() { crate::i18n::tr("Place a picture...") } else { crate::i18n::tr("Place another picture...") },
         );
         if place.clicked() {
-            if let Some(path) = crate::platform::FileDialog::new()
-                .add_filter(crate::i18n::tr("Picture"), &crate::ui::files::importing::PICTURES)
-                .pick_file()
-            {
+            if let Some(path) = crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Picture"), &PICTURES).pick_file() {
                 match self.import_bitmap(work, layout, &path) {
                     Ok(()) => {
                         let kept = op.photo.clone();

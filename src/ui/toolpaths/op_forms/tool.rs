@@ -5,9 +5,8 @@ use crate::model3d::relief::ToolKind;
 use crate::project::Doc;
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
-use crate::ui::theme;
 use crate::ui::toolpaths::op_cards::rate_fields;
-use crate::ui::{card, labelled, labelled_formula};
+use crate::ui::{card, labelled, labelled_formula, theme};
 use egui::{RichText, Ui};
 
 impl Machining {

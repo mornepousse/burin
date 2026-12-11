@@ -1,6 +1,7 @@
 //! Turns job positions into screen positions, and back.
 
 use super::camera::Camera;
+use crate::model3d::relief::Grid;
 use egui::{pos2, vec2, Pos2, Rect};
 
 /// How much of the 3D view the board takes when the view is fitted, along the side that limits it
@@ -75,7 +76,7 @@ impl Projection {
 
     /// Where the line of sight through a screen point first meets a model whose base is `sunk`
     /// under the material's top.
-    pub fn meets(&self, at: Pos2, model: &crate::model3d::relief::Grid, sunk: f64) -> Option<[f64; 3]> {
+    pub fn meets(&self, at: Pos2, model: &Grid, sunk: f64) -> Option<[f64; 3]> {
         let (eye, dir) = self.ray(at);
         let sunk = sunk as f32;
         let (low, high) = model.data.iter().fold((f32::MAX, f32::MIN), |(l, h), v| (l.min(*v), h.max(*v)));

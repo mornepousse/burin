@@ -1,6 +1,7 @@
 //! The pictures placed on the job: their pixels, and the one being traced.
 
 use crate::geom::Path;
+use crate::ui::drawing::pictures::Held;
 use std::sync::Arc;
 
 /// The pictures placed on the job: their pixels, and the one being traced.
@@ -12,7 +13,7 @@ pub(crate) struct PicturesState {
     pub placing: bool,
     /// The picture chosen on the drawing, and what's being dragged of it.
     pub chosen: Option<usize>,
-    pub held: Option<crate::ui::drawing::pictures::Held>,
+    pub held: Option<Held>,
     pub active: usize,
     pub trace_preview: Arc<Vec<Path>>,
 }

@@ -1,7 +1,8 @@
 //! `WindowLayout`: what shows where in the window.
 
 use super::{load_folded, LeftTab, Persona, Screen, Tiling};
-use crate::ui::model::viewprefs::ViewPrefs;
+use crate::ui::model::viewprefs::{ShownState, ViewPrefs};
+use crate::ui::side_panels::SidePanels;
 
 /// What shows where in the window: which screen, which workspace, which panels are open and how wide,
 /// whether the drawing or the 3D view is seen, and what the views show. It knows no other part.
@@ -17,7 +18,7 @@ pub(in crate::ui) struct WindowLayout {
     /// The left panel is open.
     pub left_open: bool,
     /// How wide the side panels are.
-    pub side_panels: crate::ui::side_panels::SidePanels,
+    pub side_panels: SidePanels,
     /// The panel sections folded away, by title.
     pub folded: Vec<String>,
     /// The 3D view shows, rather than the drawing.
@@ -27,7 +28,7 @@ pub(in crate::ui) struct WindowLayout {
     /// Where the view is in the window.
     pub view_rect: egui::Rect,
     /// What the views show of toolpaths, the block and the model.
-    pub shown: crate::ui::model::viewprefs::ShownState,
+    pub shown: ShownState,
     /// The picture at the foot of the left panel, once it has been drawn.
     pub ornament: Option<egui::TextureHandle>,
 }
@@ -41,7 +42,7 @@ impl Default for WindowLayout {
             persona_seen: (0, 0),
             left_tab: LeftTab::Drawing,
             left_open: true,
-            side_panels: crate::ui::side_panels::SidePanels::load(),
+            side_panels: SidePanels::load(),
             folded: load_folded(),
             view3d: false,
             tiled: None,

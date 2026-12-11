@@ -2,7 +2,7 @@
 
 use crate::ui::app::*;
 use crate::ui::drawing::canvas::View2dState;
-use crate::ui::keys::Action;
+use crate::ui::keys::{Action, Keys};
 use egui::Ui;
 
 mod arrows;
@@ -13,7 +13,7 @@ mod view_keys;
 /// chosen in the command search (which counts as its key pressed).
 struct KeyPress {
     ctx: egui::Context,
-    keys: crate::ui::keys::Keys,
+    keys: Keys,
     forced: Option<Action>,
 }
 

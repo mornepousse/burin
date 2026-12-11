@@ -4,7 +4,7 @@ use super::pointer::PointerNow;
 use super::View2dState;
 use crate::project::constraints::{drag_element, element_at, Want};
 use crate::project::Doc;
-use crate::ui::app::{DrawingBoard, LeftForm, Work, Xform};
+use crate::ui::app::{DrawingBoard, LeftForm, Work, Xform, XformForm};
 use crate::ui::drawing::types::Drag;
 use crate::ui::model::viewprefs::ShownState;
 use egui::Pos2;
@@ -71,7 +71,7 @@ impl DrawingBoard {
         shown: &ShownState,
         response: &egui::Response,
         now: &PointerNow,
-        f: &crate::ui::app::XformForm,
+        f: &XformForm,
         reach: f64,
     ) {
         let (hover, press, pointer) = (now.hover, now.press, now.pointer);
@@ -126,7 +126,7 @@ impl DrawingBoard {
         }
     }
 
-    fn handle_fillet(&mut self, work: &mut Work, response: &egui::Response, now: &PointerNow, f: &crate::ui::app::XformForm, reach: f64) {
+    fn handle_fillet(&mut self, work: &mut Work, response: &egui::Response, now: &PointerNow, f: &XformForm, reach: f64) {
         if response.clicked() {
             if let Some(p) = now.pointer {
                 let at = self.view2d.to_world(p);
@@ -157,14 +157,7 @@ impl DrawingBoard {
 }
 
 impl View2dState {
-    fn handle_dimension_tool(
-        &mut self,
-        work: &mut Work,
-        shown: &ShownState,
-        response: &egui::Response,
-        now: &PointerNow,
-        f: &crate::ui::app::XformForm,
-    ) {
+    fn handle_dimension_tool(&mut self, work: &mut Work, shown: &ShownState, response: &egui::Response, now: &PointerNow, f: &XformForm) {
         if let Some(p) = now.press {
             self.drag = Drag::Measure { start: self.snapped(work, shown, self.to_world(p)) };
         }

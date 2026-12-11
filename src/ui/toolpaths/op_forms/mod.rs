@@ -7,12 +7,11 @@ use crate::ui::app::*;
 use crate::ui::drawing::bulk;
 use crate::ui::icons::Icon;
 use crate::ui::panels::note;
-use crate::ui::theme;
 use crate::ui::toolpaths::op_cards::{
     drill_cards, engrave_cards, flute_cards, model_cards, moulding_cards, op_icon, texture_cards, thread_cards,
 };
 use crate::ui::toolpaths::op_forms::depths::op_depths;
-use crate::ui::{bold, card, icon_button, primary, wide};
+use crate::ui::{bold, card, icon_button, primary, theme, wide};
 use egui::{vec2, RichText, Sense, TextEdit, Ui};
 
 mod clearing;

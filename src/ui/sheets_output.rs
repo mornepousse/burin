@@ -1,15 +1,17 @@
 //! Sheets (show, add, delete, move shapes and toolpaths between them), machining time estimates, and writing the machine file text for the toolpaths.
 
+use crate::cam::arcs::Step;
+use crate::cam::postp::PostDef;
 use crate::cam::toolpath::{self, Move};
 use crate::geom::P;
 use crate::project::{Doc, Toolpath, Units};
 use crate::ui::app::*;
 use crate::ui::toolpaths::machines::MachinesState;
 
-type MovesWithArcs = (Vec<Move>, Option<Vec<crate::cam::arcs::Step>>, Option<toolpath::SlowMoves>);
+type MovesWithArcs = (Vec<Move>, Option<Vec<Step>>, Option<toolpath::SlowMoves>);
 
 /// A toolpath's moves as they go in a machine file, and its exact arcs when it keeps them.
-type MovesAndArcs = (Vec<Move>, Option<Vec<crate::cam::arcs::Step>>);
+type MovesAndArcs = (Vec<Move>, Option<Vec<Step>>);
 
 impl DrawingBoard {
     /// Shows another sheet; what was chosen on the one before is let go.
@@ -119,7 +121,7 @@ impl MachineFiles {
     fn post_processor_text(
         &self,
         doc: &Doc,
-        def: &crate::cam::postp::PostDef,
+        def: &PostDef,
         items: &[toolpath::PostPath],
         machine: toolpath::Machine,
         file_name: &str,

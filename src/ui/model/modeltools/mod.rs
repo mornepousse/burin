@@ -42,6 +42,8 @@
 //!   must cut it into two separate areas that both hold some of its heights. It is one step to undo, "Split
 //!   Component".
 
+use crate::model3d::sweep::{ExtrudeForm, SweepForm};
+
 mod clipart3d;
 mod components;
 mod draft;
@@ -117,19 +119,19 @@ pub(crate) const OFFSET_DISTANCE_INCH: f64 = 0.125;
 pub(crate) struct ModelToolsState {
     /// The Scale Model Z Height window, with the height asked for.
     scale_z: Option<f64>,
-    pub smooth: Option<crate::ui::model::modeltools::SmoothForm>,
-    pub offset: Option<crate::ui::model::modeltools::OffsetForm>,
+    pub smooth: Option<SmoothForm>,
+    pub offset: Option<OffsetForm>,
     pub texture: Option<crate::ui::model::modeltools::TextureForm>,
     pub emboss: Option<crate::ui::model::modeltools::EmbossForm>,
-    pub sweep: Option<crate::model3d::sweep::SweepForm>,
-    pub extrude: Option<crate::model3d::sweep::ExtrudeForm>,
+    pub sweep: Option<SweepForm>,
+    pub extrude: Option<ExtrudeForm>,
     /// The texture settings last used, offered again.
     last_texture: Option<crate::ui::model::modeltools::TextureForm>,
-    pub slice: Option<crate::ui::model::modeltools::SliceForm>,
+    pub slice: Option<SliceForm>,
     /// The Add Draft form's angle while it is open, and the last angle used.
     pub draft: Option<f64>,
     pub last_draft: Option<f64>,
-    pub turn: Option<crate::ui::model::modeltools::TurnForm>,
+    pub turn: Option<TurnForm>,
     /// Turn or Spin, and the height, as last used.
     turn_mode: Option<bool>,
     turn_height: Option<f64>,

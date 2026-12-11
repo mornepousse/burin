@@ -6,7 +6,9 @@ use super::projection::Projection;
 use super::scene::Scene;
 use super::types::{BakedFor, Finished, Source, Stage, WholeSource, WoodFor};
 use super::wood_table::WoodTable;
+use crate::model3d::layers::BoardLayers;
 use crate::model3d::render3d::wood;
+use crate::project::pictures::BoardPicture;
 use crate::project::MATERIALS;
 use crate::ui::app::{Machined, Quality3d};
 use egui::Rect;
@@ -33,7 +35,7 @@ pub(super) struct Order {
     pub(super) wood_for: WoodFor,
     pub(super) wood: Option<Arc<WoodTable>>,
     /// The board's own picture, when it looks like one.
-    pub(super) picture: Option<crate::project::pictures::BoardPicture>,
+    pub(super) picture: Option<BoardPicture>,
     /// Which toolpath cut each cell, only when the machined area is coloured.
     pub(super) tags: Option<Vec<u8>>,
     pub(super) proj: Projection,
@@ -43,7 +45,7 @@ pub(super) struct Order {
     pub(super) palette: Vec<[f32; 3]>,
     pub(super) machined: Machined,
     pub(super) quick_pixels: f32,
-    pub(super) layers: crate::model3d::layers::BoardLayers,
+    pub(super) layers: BoardLayers,
     pub(super) light: [f32; 3],
     /// The light that casts shadows, when they are on.
     pub(super) shadow_light: Option<[f32; 3]>,

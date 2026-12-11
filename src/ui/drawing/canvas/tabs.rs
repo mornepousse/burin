@@ -1,6 +1,7 @@
 //! Tabs put on a toolpath's shapes by hand: clicking and sliding them, and drawing them.
 
 use super::View2dState;
+use crate::cam::toolpath::Op;
 use crate::geom::{self, P};
 use crate::ui::app::RightMode;
 use crate::ui::drawing::types::Drag;
@@ -68,7 +69,7 @@ impl View2dState {
 
 /// The tabs put on the drawing, as small bars across the shape where each one stands, its
 /// length along the shape there.
-pub(super) fn paint_tabs(view2d: &View2dState, painter: &egui::Painter, op: &crate::cam::toolpath::Op, view: Rect) {
+pub(super) fn paint_tabs(view2d: &View2dState, painter: &egui::Painter, op: &Op, view: Rect) {
     let half = (op.tab_length / 2.0) as f32 * view2d.scale;
     for spot in &op.tab_spots {
         let c = view2d.to_screen(*spot);

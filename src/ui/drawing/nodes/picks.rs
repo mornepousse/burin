@@ -1,6 +1,7 @@
 //! The points picked with the node tool: which ones are still there, moving them, and the parts of
 //! lines between them.
 
+use crate::geom::P;
 use crate::project::shapes::points::Part;
 use crate::ui::app::*;
 
@@ -29,12 +30,12 @@ pub(in crate::ui::drawing) fn all_pickable(work: &Work) -> bool {
 }
 
 /// The places of the points that can be picked, with their shape and number.
-pub(in crate::ui::drawing) fn pickable_points(work: &Work) -> impl Iterator<Item = (u64, usize, crate::geom::P)> + '_ {
+pub(in crate::ui::drawing) fn pickable_points(work: &Work) -> impl Iterator<Item = (u64, usize, P)> + '_ {
     work.chosen_vectors().flat_map(|v| work.doc.places_to_pick(v).enumerate().map(|(k, at)| (v.id, k, at)))
 }
 
 /// Moves the picked points by `d`, a curve's handles with them.
-pub(in crate::ui) fn move_picked_nodes(work: &mut Work, d: crate::geom::P) {
+pub(in crate::ui) fn move_picked_nodes(work: &mut Work, d: P) {
     let picked = live_picked_nodes(work);
     work.doc.vectors.move_points(&picked, d);
 }

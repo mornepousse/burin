@@ -3,10 +3,11 @@
 use crate::i18n::tr;
 use crate::model3d::gridtools::{board_bands, outline_of, slice_bands, slice_of, surface_from, MOST_SLICES};
 use crate::model3d::relief::{Combine, Component, Grid, Profile};
-use crate::project::Doc;
+use crate::project::{Doc, Vector};
 use crate::ui::app::Work;
 use crate::ui::dialog;
 use crate::ui::model::modeltools::ModelToolsState;
+use crate::ui::theme::MUTED;
 
 /// The Slice Model window's choices.
 #[derive(Clone, Debug, PartialEq)]
@@ -143,7 +144,7 @@ fn add_slice_boundaries(doc: &mut Doc, name: &str, model: &Grid, bottom: f64, to
         }
     };
     let id = doc.new_id();
-    doc.vectors.push(crate::project::Vector {
+    doc.vectors.push(Vector {
         id,
         paths,
         layer,
@@ -210,23 +211,19 @@ fn slice_boards(ui: &mut egui::Ui, form: &mut SliceForm, unit: &str) {
             form.boards.push(form.boards.last().copied().unwrap_or(form.thickness));
         }
     });
-    ui.label(egui::RichText::new(tr("The last one goes on up to the top.")).color(crate::ui::theme::MUTED()));
+    ui.label(egui::RichText::new(tr("The last one goes on up to the top.")).color(MUTED()));
 }
 
 /// What the choices come to: how many slices, and how thick they and the top one are.
 fn slice_summary(ui: &mut egui::Ui, form: &SliceForm, bands: &[(f64, f64)], range: Option<(f64, f64)>, unit: &str) {
     if let (Some(first), Some(top)) = (bands.first(), bands.last()) {
         let (_, hi) = range.unwrap_or((0.0, 0.0));
-        ui.label(egui::RichText::new(tf!("Number of Slices: {}", bands.len())).color(crate::ui::theme::MUTED()));
+        ui.label(egui::RichText::new(tf!("Number of Slices: {}", bands.len())).color(MUTED()));
         if !form.uneven {
             ui.label(
-                egui::RichText::new(tf!("Slice Thickness: {} {}", crate::cam::toolpath::trim(first.1 - first.0), unit))
-                    .color(crate::ui::theme::MUTED()),
+                egui::RichText::new(tf!("Slice Thickness: {} {}", crate::cam::toolpath::trim(first.1 - first.0), unit)).color(MUTED()),
             );
         }
-        ui.label(
-            egui::RichText::new(tf!("Top Slice Thickness: {} {}", crate::cam::toolpath::trim(hi - top.0), unit))
-                .color(crate::ui::theme::MUTED()),
-        );
+        ui.label(egui::RichText::new(tf!("Top Slice Thickness: {} {}", crate::cam::toolpath::trim(hi - top.0), unit)).color(MUTED()));
     }
 }

@@ -4,6 +4,9 @@ use crate::cam::toolpath::Op;
 use crate::i18n::tr;
 use crate::ui::app::*;
 use crate::ui::dialog;
+use crate::ui::toolpaths::inlay::InlayForm;
+use crate::ui::toolpaths::merge::{MergeChoices, MergeForm};
+use crate::ui::toolpaths::toolpath_array::ArrayForm;
 use egui::RichText;
 use serde::{Deserialize, Serialize};
 
@@ -45,12 +48,12 @@ pub(crate) struct Waiting {
 #[derive(Default)]
 pub struct ToolpathToolsState {
     /// The V-carve inlay's window, while open.
-    pub inlay: Option<crate::ui::toolpaths::inlay::InlayForm>,
+    pub inlay: Option<InlayForm>,
     /// The form for merging the visible toolpaths, and what it was last set to.
-    pub merge: Option<crate::ui::toolpaths::merge::MergeForm>,
+    pub merge: Option<MergeForm>,
     /// The window copying the visible toolpaths in a grid, while open.
-    pub array: Option<crate::ui::toolpaths::toolpath_array::ArrayForm>,
-    pub merge_choices: crate::ui::toolpaths::merge::MergeChoices,
+    pub array: Option<ArrayForm>,
+    pub merge_choices: MergeChoices,
     /// A template waiting for a decision on the layers it needs.
     pub template_waiting: Option<crate::ui::toolpaths::templates::Waiting>,
     /// A template's toolpaths waiting for the answer: every sheet, or this one.

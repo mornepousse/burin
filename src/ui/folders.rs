@@ -4,6 +4,7 @@ use crate::i18n::tr;
 use crate::platform::places::{self, Kind, Way};
 use crate::ui::app::{Notices, Work};
 use crate::ui::keys::PrefsState;
+use crate::ui::theme::MUTED;
 use egui::{RichText, Ui};
 
 /// The settings file that keeps the folders the file boxes open in.
@@ -33,7 +34,7 @@ impl PrefsState {
 }
 
 pub(super) fn folder_choices(ui: &mut Ui) {
-    ui.label(RichText::new(tr("Where the boxes to open and save files start.")).size(11.5).color(crate::ui::theme::MUTED()));
+    ui.label(RichText::new(tr("Where the boxes to open and save files start.")).size(11.5).color(MUTED()));
     let mut now = places::places();
     let before = now.clone();
     egui::Grid::new("folders").num_columns(2).spacing([10.0, 4.0]).show(ui, |ui| {

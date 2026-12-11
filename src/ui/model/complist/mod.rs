@@ -3,12 +3,11 @@
 use crate::i18n::tr;
 use crate::model3d::levels;
 use crate::ui::app::{App, Model3d, Work};
-use crate::ui::faces;
 use crate::ui::icons::Icon;
 use crate::ui::model::modeltools::{bake_component, boundary_around_component};
 use crate::ui::model::relief_import::read_model_again;
 use crate::ui::panels::note;
-use crate::ui::{bold, icon_button, theme, worded_button};
+use crate::ui::{bold, faces, icon_button, theme, worded_button};
 use egui::{vec2, Sense, Ui};
 use rows::{component_row, level_row};
 use types::Wanted;

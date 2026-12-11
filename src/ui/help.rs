@@ -3,8 +3,7 @@
 
 use crate::i18n::tr;
 use crate::ui::app::HelpAndKeys;
-use crate::ui::dialog;
-use crate::ui::theme;
+use crate::ui::{dialog, theme};
 use egui::RichText;
 
 /// The Help Contents command.

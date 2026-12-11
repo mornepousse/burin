@@ -1,17 +1,15 @@
 //! The Edit menu and its sub menus, and the selections only it makes.
 
 use super::entry;
+use crate::formula::DOCUMENT_VARIABLES_COMMAND;
 use crate::i18n::tr;
 use crate::ui::app::*;
-use crate::ui::drawing::bulk;
-use crate::ui::drawing::edit::arranging;
-use crate::ui::drawing::edit::text_to_curves;
-use crate::ui::drawing::selection_edit;
+use crate::ui::drawing::edit::{arranging, text_to_curves};
 use crate::ui::drawing::selection_edit::groups;
 use crate::ui::drawing::types::Edge;
+use crate::ui::drawing::{bulk, selection_edit};
 use crate::ui::faces;
-use crate::ui::keys::Action;
-use crate::ui::keys::Keys;
+use crate::ui::keys::{Action, Keys};
 use egui::Ui;
 
 impl App {
@@ -193,7 +191,7 @@ impl App {
         if entry(ui, "Notes", true, None) {
             self.files.notes_open = true;
         }
-        let variables = ui.push_id(crate::formula::DOCUMENT_VARIABLES_COMMAND, |ui| entry(ui, "Document Variables...", true, None)).inner;
+        let variables = ui.push_id(DOCUMENT_VARIABLES_COMMAND, |ui| entry(ui, "Document Variables...", true, None)).inner;
         if variables {
             self.shape_windows.open_variables(&self.work.doc);
         }

@@ -2,7 +2,8 @@
 
 use super::tabs::paint_tabs;
 use super::View2dState;
-use crate::project::Doc;
+use crate::cam::toolpath::Op;
+use crate::project::{Doc, Toolpath};
 use crate::ui::app::{Machining, RightMode, Work};
 use crate::ui::theme;
 use egui::{vec2, Color32, Pos2, Rect, Stroke, StrokeKind};
@@ -64,7 +65,7 @@ pub(super) fn paint_solid_previews(view2d: &View2dState, doc: &Doc, painter: &eg
 }
 
 /// A moulding being set up: the strip each rail carves, dashed, and its profile.
-fn paint_moulding_setup(view2d: &View2dState, work: &Work, painter: &egui::Painter, op: &crate::cam::toolpath::Op) {
+fn paint_moulding_setup(view2d: &View2dState, work: &Work, painter: &egui::Painter, op: &Op) {
     let mut shaped = op.clone();
     shaped.paths = work.doc.vectors.op_paths(op, &work.selection.shapes, work.doc.model());
     let edge = egui::Stroke::new(1.2, theme::HUE_AMBER());
@@ -84,7 +85,7 @@ fn paint_moulding_setup(view2d: &View2dState, work: &Work, painter: &egui::Paint
 }
 
 /// One toolpath's cutting moves as lines, with arrows showing which way the tool goes.
-fn paint_toolpath_lines(view2d: &View2dState, painter: &egui::Painter, tp: &crate::project::Toolpath, view: Rect) {
+fn paint_toolpath_lines(view2d: &View2dState, painter: &egui::Painter, tp: &Toolpath, view: Rect) {
     let line = Stroke::new(1.0, Color32::from_rgb(196, 96, 96));
     let mut drawn = std::collections::HashSet::new();
     let mut line_points: Vec<Pos2> = Vec::new();

@@ -1,12 +1,13 @@
 //! The clipart tab: the folder browser and the tiles that put a picture on the job.
 
 use crate::geom;
+use crate::model3d::relief::Component;
 use crate::project::Prim;
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
+use crate::ui::model::modeltools::CLIP3D_EXTENSION;
 use crate::ui::panels::note;
-use crate::ui::theme;
-use crate::ui::{bold, icon_button, label_widget, wide};
+use crate::ui::{bold, icon_button, label_widget, theme, wide};
 use egui::{vec2, Sense, Stroke, StrokeKind, Ui};
 use std::path::PathBuf;
 
@@ -17,7 +18,7 @@ pub(in crate::ui) struct ClipartState {
     pub folder: usize,
     files: Vec<(String, Vec<geom::Path>)>,
     /// The 3D clipart in the chosen library folder, by name.
-    models: Vec<(String, Vec<crate::model3d::relief::Component>)>,
+    models: Vec<(String, Vec<Component>)>,
     loaded: Option<PathBuf>,
 }
 
@@ -41,7 +42,7 @@ impl ClipartState {
                 let mut files: Vec<_> = entries
                     .flatten()
                     .map(|e| e.path())
-                    .filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case(crate::ui::model::modeltools::CLIP3D_EXTENSION)))
+                    .filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case(CLIP3D_EXTENSION)))
                     .collect();
                 files.sort();
                 for f in files {

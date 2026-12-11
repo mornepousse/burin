@@ -1,8 +1,7 @@
 //! The sheet sizes offered when starting a project: the common ones and those kept on this computer.
 
 use crate::i18n::tr;
-use crate::project::Doc;
-use crate::project::{Job, Units};
+use crate::project::{Doc, Job, Units};
 use crate::ui::files::projtemplates::TemplateState;
 use crate::ui::icon_button;
 use crate::ui::icons::Icon;

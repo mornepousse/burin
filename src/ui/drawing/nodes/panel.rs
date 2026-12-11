@@ -10,6 +10,7 @@ use crate::project::Prim;
 use crate::ui::app::*;
 use crate::ui::drawing::curvefit::CurveFitState;
 use crate::ui::icons::Icon;
+use crate::ui::theme::MUTED;
 use egui::{vec2, Align2, FontId, Sense, Stroke, StrokeKind, Ui};
 
 impl DrawingBoard {
@@ -40,7 +41,7 @@ impl DrawingBoard {
         ui.label(
             egui::RichText::new(tr("Pick the two ends of a part of the line (the second with Shift), or draw a box around its points."))
                 .size(12.0)
-                .color(crate::ui::theme::MUTED()),
+                .color(MUTED()),
         );
         let can = self.tool.can_change_part(work);
         let mut chosen = None;
@@ -104,14 +105,14 @@ fn point_kind_tiles(work: &mut Work, ui: &mut Ui, picked: usize) {
         0 => tr("No point picked.").to_string(),
         n => tn!(n, "{n} point picked.", "{n} points picked."),
     };
-    ui.label(egui::RichText::new(note).size(12.0).color(crate::ui::theme::MUTED()));
+    ui.label(egui::RichText::new(note).size(12.0).color(MUTED()));
     ui.add_space(4.0);
     ui.label(
         egui::RichText::new(tr(
             "Alt while dragging a handle breaks the point into a corner. A double click on a point turns it smooth or sharp.",
         ))
         .size(12.0)
-        .color(crate::ui::theme::MUTED()),
+        .color(MUTED()),
     );
 }
 
@@ -152,9 +153,7 @@ fn nodes_panel_head(ui: &mut Ui) {
         crate::ui::icons::paint(ui.painter(), r, Icon::Nodes, true);
         crate::ui::bold_sized(ui, tr("Edit points"), 15.0, crate::ui::theme::TEXT());
     });
-    ui.label(
-        egui::RichText::new(tr("Click a point to pick it (Shift for more), then drag it or its handles.")).color(crate::ui::theme::MUTED()),
-    );
+    ui.label(egui::RichText::new(tr("Click a point to pick it (Shift for more), then drag it or its handles.")).color(MUTED()));
 }
 
 /// How points are added, taken away, picked together and moved, in words.
@@ -163,18 +162,14 @@ fn points_of_line_help(ui: &mut Ui) {
     ui.label(
         egui::RichText::new(tr("A double click on the line adds a point there. Delete takes the picked points away."))
             .size(12.0)
-            .color(crate::ui::theme::MUTED()),
+            .color(MUTED()),
     );
     ui.label(
         egui::RichText::new(tr("A box drawn from an empty place picks the points inside it; the arrow keys move the picked points."))
             .size(12.0)
-            .color(crate::ui::theme::MUTED()),
+            .color(MUTED()),
     );
-    ui.label(
-        egui::RichText::new(tr("Drag a stretch of the line to move it whole; hold Alt to bend it."))
-            .size(12.0)
-            .color(crate::ui::theme::MUTED()),
-    );
+    ui.label(egui::RichText::new(tr("Drag a stretch of the line to move it whole; hold Alt to bend it.")).size(12.0).color(MUTED()));
 }
 
 /// A button showing a kind of point: its picture above its name, lit when it's the picked points' kind.
@@ -194,7 +189,7 @@ fn kind_tile(ui: &mut Ui, wide: f32, icon: Icon, name: &str, tip: &str, enabled:
     }
     let pic = egui::Rect::from_center_size(rect.center_top() + vec2(0.0, 20.0), vec2(28.0, 28.0));
     crate::ui::icons::paint(p, pic, icon, enabled);
-    let colour = if enabled { crate::ui::theme::TEXT() } else { crate::ui::theme::MUTED() };
+    let colour = if enabled { crate::ui::theme::TEXT() } else { MUTED() };
     p.text(rect.center_bottom() - vec2(0.0, 10.0), Align2::CENTER_CENTER, name, FontId::proportional(12.0), colour);
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, name));
     resp.on_hover_text(tip)

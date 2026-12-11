@@ -54,7 +54,7 @@ pub fn start(canvas_id: &str) -> Result<(), JsValue> {
                     app.files.data_dir = None;
                     app.machining.machine_files.restore_posts();
                     app.machining.machine_files.restore_machines();
-                    app.restore_tools();
+                    crate::ui::settings_io::restore_tools(&mut app.work.doc);
                     // `?open=carved` and the like show one of the known screens, as `--open` does.
                     let search = web_sys::window().and_then(|w| w.location().search().ok()).unwrap_or_default();
                     if let Some(state) = search.trim_start_matches('?').split('&').find_map(|p| p.strip_prefix("open=")) {

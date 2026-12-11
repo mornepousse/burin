@@ -3,10 +3,12 @@
 use super::handles::{handle_box, handle_points, BoxHandle};
 use super::picking::{box_picks, box_touches};
 use super::View2dState;
+use crate::fonts::TextGap;
 use crate::geom::{self, P};
 use crate::project::{spun, Prim, TurnedBox};
 use crate::ui::app::{App, Work};
 use crate::ui::drawing::selection_edit::groups;
+use crate::ui::drawing::snap::SnapKind;
 use crate::ui::drawing::types::Drag;
 use crate::ui::model::viewprefs::ShownState;
 use egui::CursorIcon::{ResizeHorizontal, ResizeNeSw, ResizeNwSe, ResizeVertical};
@@ -31,7 +33,7 @@ impl View2dState {
             // Between letters or lines of the chosen text: a click there moves them.
             work.notices.status =
                 crate::i18n::tr("Click: closer. Shift: apart. Ctrl: a bigger step. Alt: all the letters of the line.").into();
-            response.ctx.set_cursor_icon(if matches!(gap, crate::fonts::TextGap::Letter(_)) { ResizeHorizontal } else { ResizeVertical });
+            response.ctx.set_cursor_icon(if matches!(gap, TextGap::Letter(_)) { ResizeHorizontal } else { ResizeVertical });
         }
     }
 
@@ -190,11 +192,8 @@ impl View2dState {
             crate::i18n::tr("Middle of a side"),
         ];
         // A point, centre or crossing caught beats a line followed or a line-up.
-        let rank = |k: crate::ui::drawing::snap::SnapKind| match k {
-            crate::ui::drawing::snap::SnapKind::Point
-            | crate::ui::drawing::snap::SnapKind::Center
-            | crate::ui::drawing::snap::SnapKind::Middle
-            | crate::ui::drawing::snap::SnapKind::Crossing => 0,
+        let rank = |k: SnapKind| match k {
+            SnapKind::Point | SnapKind::Center | SnapKind::Middle | SnapKind::Crossing => 0,
             _ => 1,
         };
         let mut best: Option<(usize, f64, P, crate::ui::drawing::snap::SnapHit, &str)> = None;
@@ -224,7 +223,7 @@ impl View2dState {
     }
 
     /// With one text chosen, the gap between its letters or lines under the pointer.
-    pub(crate) fn text_gap_under(&self, work: &Work, p: Pos2) -> Option<(u64, crate::fonts::TextGap)> {
+    pub(crate) fn text_gap_under(&self, work: &Work, p: Pos2) -> Option<(u64, TextGap)> {
         let [only] = work.selection.shapes.as_slice() else { return None };
         let v = work.doc.vectors.iter().find(|v| v.id == *only)?;
         let (Prim::Text { at, height, text, style }, by) = v.drawn_as()? else { return None };
@@ -310,11 +309,11 @@ impl App {
 /// Text spacing clicks: letters or lines closer, apart with
 /// Shift, by a bigger step with Ctrl. One undo step each.
 /// `line`: every letter of the line the gap is in (Alt).
-fn move_text_gap(work: &mut Work, id: u64, gap: crate::fonts::TextGap, apart: bool, coarse: bool, line: bool) {
+fn move_text_gap(work: &mut Work, id: u64, gap: TextGap, apart: bool, coarse: bool, line: bool) {
     let Some(i) = work.doc.vectors.iter().position(|v| v.id == id) else { return };
     let Some((Prim::Text { at, height, text, mut style }, by)) = work.doc.vectors[i].drawn_as() else { return };
     let changed = match gap {
-        crate::fonts::TextGap::Letter(index) if line => crate::fonts::adjust_line(&text, height, at, &mut style, index, apart, coarse),
+        TextGap::Letter(index) if line => crate::fonts::adjust_line(&text, height, at, &mut style, index, apart, coarse),
         _ => crate::fonts::adjust_gap(&text, height, at, &mut style, gap, apart, coarse),
     };
     if !changed {

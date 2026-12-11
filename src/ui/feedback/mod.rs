@@ -6,10 +6,8 @@
 use crate::i18n::tr;
 use crate::ui::app::*;
 use crate::ui::crash::{self, Report};
-use crate::ui::dialog;
 use crate::ui::model::view3d::SurfaceState;
-use crate::ui::support;
-use crate::ui::theme;
+use crate::ui::{dialog, support, theme};
 use egui::RichText;
 use std::sync::{Arc, Mutex};
 

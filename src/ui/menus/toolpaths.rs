@@ -1,7 +1,7 @@
 //! The Toolpaths menu.
 
 use super::entry;
-use crate::cam::toolpath::OpKind;
+use crate::cam::toolpath::{OpKind, DRAW_JOINS_COMMAND, DRAW_PLUNGES_COMMAND, DRAW_RETRACTS_COMMAND};
 use crate::i18n::tr;
 use crate::ui::app::*;
 use crate::ui::drawing::bitmap::PicturesState;
@@ -66,13 +66,13 @@ fn toolpath_drawing_menu(machining: &mut Machining, shown: &mut ShownState, ui: 
     ui.checkbox(&mut shown.solid_previews, tr("Make 2D Previews Solid"));
     ui.checkbox(&mut machining.auto_open_3d, tr("Auto Open 3D View"));
     ui.checkbox(&mut shown.rapids, tr("Draw rapid moves"));
-    ui.push_id(crate::cam::toolpath::DRAW_PLUNGES_COMMAND, |ui| {
+    ui.push_id(DRAW_PLUNGES_COMMAND, |ui| {
         ui.checkbox(&mut shown.plunges, tr("Draw plunge moves"));
     });
-    ui.push_id(crate::cam::toolpath::DRAW_RETRACTS_COMMAND, |ui| {
+    ui.push_id(DRAW_RETRACTS_COMMAND, |ui| {
         ui.checkbox(&mut shown.retracts, tr("Draw retract moves"));
     });
-    ui.push_id(crate::cam::toolpath::DRAW_JOINS_COMMAND, |ui| {
+    ui.push_id(DRAW_JOINS_COMMAND, |ui| {
         ui.checkbox(&mut shown.joins, tr("Draw join moves"));
     });
 }

@@ -1,6 +1,8 @@
 //! `MachineFiles`: how toolpaths are written as machine files.
 
 use super::{Notices, OptimizedOrder, OutputState, PostsState};
+use crate::ui::toolpaths::checks::ResumeState;
+use crate::ui::toolpaths::machines::MachinesState;
 
 /// How toolpaths are written as machine files: the machines kept on this computer, the formats they
 /// read, what is chosen about the files, and the sheet that goes with them. Part of `Machining`.
@@ -9,11 +11,11 @@ pub(in crate::ui) struct MachineFiles {
     /// The post processors: the formats machine files are written in.
     pub posts: PostsState,
     /// The CNC machines kept on this computer.
-    pub machines: crate::ui::toolpaths::machines::MachinesState,
+    pub machines: MachinesState,
     /// How machine files are written.
     pub output: OutputState,
     /// Writing the machine file from a toolpath's cut on, after a stop.
-    pub resume: crate::ui::toolpaths::checks::ResumeState,
+    pub resume: ResumeState,
     /// The one piece the save form is for, if not all of them.
     pub save_piece: Option<u64>,
     /// The optimised groups' order last worked out, by what it was worked out from.

@@ -3,7 +3,7 @@
 use crate::i18n::tr;
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
-use crate::ui::keys::Action;
+use crate::ui::keys::{Action, Keys};
 use egui::Ui;
 
 pub(super) mod canvas;
@@ -96,7 +96,7 @@ fn entry(ui: &mut Ui, label: &'static str, enabled: bool, key: Option<String>) -
 
 /// A row of the right-click menu: its picture, its words, and its key on the right. Picked, it
 /// counts as its key pressed (`forced_action`), so it does exactly what the key does.
-fn action_row(ui: &mut Ui, keys: &crate::ui::keys::Keys, icon: crate::ui::icons::Icon, action: Action, enabled: bool) -> bool {
+fn action_row(ui: &mut Ui, keys: &Keys, icon: Icon, action: Action, enabled: bool) -> bool {
     let key = if keys.get(action).is_some() { keys.text(action) } else { String::new() };
     pictured_row(ui, icon, crate::ui::keys::action_name(action), key, enabled)
 }

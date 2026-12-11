@@ -3,8 +3,7 @@
 use crate::i18n::tr;
 use crate::ui::app::*;
 use crate::ui::crash::{self, CrashState};
-use crate::ui::dialog;
-use crate::ui::theme;
+use crate::ui::{dialog, theme};
 use egui::RichText;
 
 /// What was asked for in the list of crash reports.

@@ -2,6 +2,7 @@
 
 use crate::geom::{Path, P};
 use crate::project::{Elem, Prim, Vector};
+use crate::ui::drawing::dimhandle::Pull;
 use egui::{Pos2, Vec2};
 
 #[derive(Clone, Debug, Default)]
@@ -56,7 +57,7 @@ pub enum Drag {
         changed: bool,
     },
     /// A handle of a dimension.
-    Dimension(Box<crate::ui::drawing::dimhandle::Pull>),
+    Dimension(Box<Pull>),
     /// A text slid along its curve.
     CurveText(u64),
     Measure {

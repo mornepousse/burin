@@ -1,7 +1,7 @@
 //! The parts the toolpaths cut out, as solids: worked out from the drawing, named, and written as files.
 
 use crate::cam::toolpath::{Op, OpKind, Side};
-use crate::geom::regions::{band, loops_of, overlay};
+use crate::geom::regions::{band, loops_of, overlay, Shapes};
 use crate::geom::{self, Path};
 use crate::i18n::tr;
 use crate::model3d::solid::Removal;
@@ -34,10 +34,7 @@ fn drilled_holes(op: &Op) -> Vec<Vec<[f64; 2]>> {
 
 /// Each part with what is cut into it: a part lying inside another one is cut out of it, and
 /// only what reaches into a part's box is cut into it.
-fn parts_with_their_cuts(
-    parts: &crate::geom::regions::Shapes,
-    removals: &[Removal],
-) -> Vec<(crate::geom::regions::Shapes, Vec<crate::model3d::solid::Removal>)> {
+fn parts_with_their_cuts(parts: &Shapes, removals: &[Removal]) -> Vec<(Shapes, Vec<Removal>)> {
     // A part lying inside another one is cut out of it.
     let inside_point = |shape: &Vec<Vec<[f64; 2]>>| {
         let (a, b) = (shape[0][0], shape[0][1]);
@@ -87,19 +84,19 @@ fn parts_with_their_cuts(
 /// its depth, a drilling is a round hole of the drill's size, a shallower profile a groove of
 /// the tool's width. V-carves, 3D and textures aren't shapes a CAD program models this way and
 /// are left out.
-fn machined_parts(doc: &Doc) -> Vec<(crate::geom::regions::Shapes, Vec<crate::model3d::solid::Removal>)> {
+fn machined_parts(doc: &Doc) -> Vec<(Shapes, Vec<Removal>)> {
     let (parts, removals) = parts_and_cuts(doc);
     parts_with_their_cuts(&parts, &removals)
 }
 
 /// What the toolpaths cut right through on its outside (the parts), and everything else they
 /// take away, each with its depth.
-fn parts_and_cuts(doc: &Doc) -> (crate::geom::regions::Shapes, Vec<Removal>) {
+fn parts_and_cuts(doc: &Doc) -> (Shapes, Vec<Removal>) {
     let thickness = doc.job.thickness;
     let through = |d: f64| d >= thickness - geom::NEAR;
     let closed =
         |paths: &[Path]| -> Vec<Vec<[f64; 2]>> { paths.iter().filter(|p| p.closed && p.pts.len() >= 3).map(|p| p.pts.clone()).collect() };
-    let mut parts: crate::geom::regions::Shapes = Vec::new();
+    let mut parts: Shapes = Vec::new();
     let mut removals: Vec<Removal> = Vec::new();
     for tp in &doc.toolpaths {
         let op = &tp.op;
@@ -150,10 +147,7 @@ fn carved_part_solids(doc: &Doc, stem: &str) -> Vec<(String, crate::model3d::sol
 
 /// Each machined part, biggest first, with its file stem (`stem-name`, or numbered) and its
 /// name: the drawing's piece it lies in, or "Part n".
-pub(in crate::ui) fn named_parts(
-    doc: &Doc,
-    stem: &str,
-) -> Vec<(String, String, crate::geom::regions::Shapes, Vec<crate::model3d::solid::Removal>)> {
+pub(in crate::ui) fn named_parts(doc: &Doc, stem: &str) -> Vec<(String, String, Shapes, Vec<Removal>)> {
     let shapes = doc.vectors.current_paths();
     let named: Vec<(String, Vec<Path>)> = doc
         .pieces()
@@ -165,7 +159,7 @@ pub(in crate::ui) fn named_parts(
     // Biggest first, as a person lists them.
     parts.sort_by(|a, b| geom::signed_area(&b.0[0][0]).total_cmp(&geom::signed_area(&a.0[0][0])));
     let count = parts.len();
-    let mut out: Vec<(String, String, crate::geom::regions::Shapes, Vec<crate::model3d::solid::Removal>)> = Vec::new();
+    let mut out: Vec<(String, String, Shapes, Vec<Removal>)> = Vec::new();
     for (k, (outline, removals)) in parts.into_iter().enumerate() {
         let ring = &outline[0][0];
         let (a, b) = (ring[0], ring[1]);

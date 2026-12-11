@@ -10,10 +10,10 @@
 
 use crate::formula::Variable;
 use crate::i18n::tr;
-use crate::project::Doc;
-use crate::project::{docvars_text, read_docvars, variables_problem, DOCVARS_EXTENSION};
+use crate::project::{docvars_text, read_docvars, variables_problem, Doc, DOCVARS_EXTENSION};
 use crate::ui::app::{App, Notices, ShapeWindows};
 use crate::ui::dialog;
+use crate::ui::theme::{MUTED, WARNING};
 
 #[cfg(test)]
 mod tests;
@@ -76,7 +76,7 @@ impl App {
                 egui::RichText::new(tr(
                     "Type {name} in any number box to use a value. Sums can also use W, H and T for the job's width, height and thickness.",
                 ))
-                .color(crate::ui::theme::MUTED()),
+                .color(MUTED()),
             );
             ui.add_space(6.0);
             variable_rows(ui, &mut form.rows);
@@ -98,7 +98,7 @@ impl App {
             ui.add_space(6.0);
             let problem = variables_problem(&form.rows);
             if let Some(p) = &problem {
-                ui.label(egui::RichText::new(p).color(crate::ui::theme::WARNING));
+                ui.label(egui::RichText::new(p).color(WARNING));
             }
             ui.horizontal(|ui| {
                 apply = ui.add_enabled(problem.is_none(), egui::Button::new(tr("OK"))).clicked();

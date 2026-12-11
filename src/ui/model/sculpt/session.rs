@@ -3,7 +3,7 @@
 use super::brush_preset::{BrushPreset, BRUSHES_FILE};
 use super::sculpt_tool::{SculptMode, SculptTool};
 use super::shaped_brush::ShapedBrush;
-use crate::geom::P;
+use crate::geom::{P, SAME};
 use crate::model3d::relief::Grid;
 
 /// How wide the brush starts: a tenth of the job's smaller side (a share, no unit). Burin's own
@@ -90,7 +90,7 @@ impl Sculpt {
         BrushPreset {
             name: name.into(),
             tool: self.tool,
-            size: self.diameter / side.max(crate::geom::SAME),
+            size: self.diameter / side.max(SAME),
             strength: self.strength,
             smoothness: self.smoothness,
             mode: self.mode,
@@ -130,7 +130,7 @@ impl Sculpt {
                 }
                 let h = dab.before.data[k] as f64;
                 let new = self.height_after(&dab, ix, iy, w);
-                if (new - h).abs() > crate::geom::SAME {
+                if (new - h).abs() > SAME {
                     self.grid.data[k] = new as f32;
                     changed = true;
                 }
@@ -230,6 +230,6 @@ pub(super) fn falloff(t: f64, smoothness: f64) -> f64 {
     if t <= inner {
         1.0
     } else {
-        0.5 * (1.0 + (std::f64::consts::PI * (t - inner) / (1.0 - inner).max(crate::geom::SAME)).cos())
+        0.5 * (1.0 + (std::f64::consts::PI * (t - inner) / (1.0 - inner).max(SAME)).cos())
     }
 }

@@ -4,9 +4,8 @@ use crate::project::Doc;
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
 use crate::ui::panels::{datum_grid, note};
-use crate::ui::theme;
 use crate::ui::toolpaths::material_form::heights_picture::heights_picture;
-use crate::ui::{card, labelled, primary, wide};
+use crate::ui::{card, labelled, primary, theme, wide};
 use egui::{vec2, Sense, Ui};
 
 mod heights_picture;

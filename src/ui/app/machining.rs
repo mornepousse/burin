@@ -1,6 +1,10 @@
 //! `Machining`: everything about cutting.
 
 use super::{MachineFiles, RightMode, ToolListState, ToolpathListState};
+use crate::platform::WEB;
+use crate::ui::toolpaths::checks::ChecksState;
+use crate::ui::toolpaths::recalc::{Running, StaleState};
+use crate::ui::toolpaths::templates::ToolpathToolsState;
 
 /// Everything about cutting: the panel on the right, the tools, working toolpaths out away from the
 /// window, checking them. Writing them as machine files is `machine_files`. The toolpaths themselves are
@@ -17,13 +21,13 @@ pub(in crate::ui) struct Machining {
     /// The toolpath list: groups folded away, names being typed, a toolpath being dropped.
     pub tp_list: ToolpathListState,
     /// The windows that work on toolpaths already made: merging, copying, templates.
-    pub tp_tools: crate::ui::toolpaths::templates::ToolpathToolsState,
+    pub tp_tools: ToolpathToolsState,
     /// The look over the toolpaths before cutting.
-    pub checks: crate::ui::toolpaths::checks::ChecksState,
+    pub checks: ChecksState,
     /// The toolpaths being worked out, while the progress bar is up.
-    pub recalc: Option<crate::ui::toolpaths::recalc::Running>,
+    pub recalc: Option<Running>,
     /// The toolpaths whose shapes or material have changed since they were calculated.
-    pub stale: crate::ui::toolpaths::recalc::StaleState,
+    pub stale: StaleState,
     /// Work toolpaths out away from the window. The tests want each result at once.
     pub background_recalc: bool,
     /// Working on one thread, as in a browser: long work waits until its progress is on screen.
@@ -51,7 +55,7 @@ impl Default for Machining {
             recalc: None,
             stale: Default::default(),
             background_recalc: !cfg!(test),
-            one_thread: crate::platform::WEB,
+            one_thread: WEB,
             auto_open_3d: true,
             no_go_open: false,
             time_open: false,

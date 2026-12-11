@@ -7,6 +7,7 @@ use crate::ui::app::*;
 use crate::ui::drawing::selection_edit::groups;
 use crate::ui::icon_button;
 use crate::ui::icons::Icon;
+use crate::ui::theme::MUTED;
 use egui::{RichText, TextEdit, Ui};
 use std::sync::Arc;
 
@@ -46,11 +47,7 @@ impl Machining {
         crate::ui::bold(ui, tr("Pieces"));
         let rows = work.doc.pieces().rows();
         if rows.is_empty() {
-            ui.label(
-                RichText::new(tr("None yet. Select shapes, then use Make Piece in Edit Shapes."))
-                    .size(11.5)
-                    .color(crate::ui::theme::MUTED()),
-            );
+            ui.label(RichText::new(tr("None yet. Select shapes, then use Make Piece in Edit Shapes.")).size(11.5).color(MUTED()));
             return;
         }
         for row in rows {
@@ -83,7 +80,7 @@ impl Machining {
             } else {
                 tn!(row.shapes.len(), "{} shape. Toolpaths: {}", "{} shapes. Toolpaths: {}", row.shapes.len(), names.join(", "))
             };
-            ui.add(egui::Label::new(RichText::new(text).size(11.5).color(crate::ui::theme::MUTED())).wrap());
+            ui.add(egui::Label::new(RichText::new(text).size(11.5).color(MUTED())).wrap());
             if !self.stale.all && cutting.iter().any(|i| self.stale.behind.contains(i)) {
                 let response = ui.button(tf!("Recalculate for {}", row.name)).on_hover_text(tr("Only the toolpaths that cut this piece and are out of date. A toolpath shared with other pieces is worked out for all of them."));
                 if response.clicked() {
@@ -206,7 +203,7 @@ impl MachineFiles {
                     "Worked out again for this piece alone as the file is saved. The toolpaths in the project stay as they are.",
                 ))
                 .size(11.5)
-                .color(crate::ui::theme::MUTED()),
+                .color(MUTED()),
             );
         }
     }

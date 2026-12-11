@@ -1,6 +1,8 @@
 //! What a picture of the 3D view was made for: when any of it changes, a new one is due.
 
 use super::camera::Camera;
+use crate::model3d::layers::BoardLayers;
+use crate::project::pictures::BoardKey;
 use crate::ui::app::{App, Machined, Quality3d};
 use crate::ui::model::boardpicture::board_picture;
 use egui::Rect;
@@ -14,9 +16,9 @@ pub(super) struct ImageKey {
     pub(super) pixels_per_point: f32,
     pub(super) size: [f64; 3],
     pub(super) material: Option<usize>,
-    pub(super) picture: crate::project::pictures::BoardKey,
+    pub(super) picture: BoardKey,
     pub(super) solid: [u8; 3],
-    pub(super) layers: crate::model3d::layers::BoardLayers,
+    pub(super) layers: BoardLayers,
     pub(super) machined: Machined,
     pub(super) fill: [u8; 3],
     pub(super) colours: Vec<[u8; 3]>,

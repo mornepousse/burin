@@ -1,5 +1,7 @@
 //! Pictures behind the drawing, and turning them into vectors.
 
+use crate::cam::photo::PhotoSource;
+use crate::import::svg::SvgPicture;
 use crate::project::pictures::{BitmapRef, Image};
 use crate::project::Doc;
 use crate::ui::app::*;
@@ -45,7 +47,7 @@ impl PicturesState {
 
     /// Puts a picture that comes inside another file on the job, in the project itself: its middle,
     /// its width, and how it's turned.
-    fn add_own_picture(&mut self, work: &mut Work, name: &str, bytes: Vec<u8>, p: &crate::import::svg::SvgPicture) -> bool {
+    fn add_own_picture(&mut self, work: &mut Work, name: &str, bytes: Vec<u8>, p: &SvgPicture) -> bool {
         let Ok(img) = Image::decode(&bytes) else { return false };
         // As large as fits in its place, keeping its proportions.
         let ratio = img.h as f64 / img.w as f64;
@@ -72,12 +74,7 @@ impl PicturesState {
 
     /// Puts the pictures of an SVG file on the job: those inside it, and those in files beside it.
     /// Returns how many couldn't be.
-    pub(in crate::ui) fn add_svg_pictures(
-        &mut self,
-        work: &mut Work,
-        pictures: &[crate::import::svg::SvgPicture],
-        svg: &FilePath,
-    ) -> usize {
+    pub(in crate::ui) fn add_svg_pictures(&mut self, work: &mut Work, pictures: &[SvgPicture], svg: &FilePath) -> usize {
         let name = svg.file_stem().map_or_else(String::new, |n| n.to_string_lossy().to_string());
         let mut left = 0;
         for (k, p) in pictures.iter().enumerate() {
@@ -98,11 +95,11 @@ impl PicturesState {
     }
 
     /// A placed picture as a photo V-carve takes it: its file, place and size on the job.
-    pub(in crate::ui) fn photo_source(&mut self, work: &mut Work, index: usize) -> Option<crate::cam::photo::PhotoSource> {
+    pub(in crate::ui) fn photo_source(&mut self, work: &mut Work, index: usize) -> Option<PhotoSource> {
         let index = if work.doc.bitmaps.get(index).is_some() { index } else { work.doc.bitmaps.iter().position(|b| b.visible)? };
         let img = self.bitmap_image(work, index)?;
         let b = &work.doc.bitmaps[index];
-        Some(crate::cam::photo::PhotoSource {
+        Some(PhotoSource {
             file: b.file.clone(),
             at: b.at,
             size: [b.width, b.width * img.h as f64 / img.w as f64],
@@ -145,6 +142,6 @@ pub(in crate::ui) fn hold_pictures(doc: &Doc) {
 }
 
 /// The 3D model, seen from above, as a photo V-carve takes it.
-pub(in crate::ui) fn photo_of_model(doc: &Doc) -> crate::cam::photo::PhotoSource {
-    crate::cam::photo::PhotoSource { from_model: true, size: [doc.job.width, doc.job.height], ..Default::default() }
+pub(in crate::ui) fn photo_of_model(doc: &Doc) -> PhotoSource {
+    PhotoSource { from_model: true, size: [doc.job.width, doc.job.height], ..Default::default() }
 }

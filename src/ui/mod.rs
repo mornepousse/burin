@@ -2,6 +2,7 @@
 
 use crate::project::Doc;
 use crate::ui::app::*;
+use crate::ui::drawing::fontpick::OPEN_FONT_LIST;
 use egui::{Frame, Margin, Rect, Ui};
 
 use crate::ui::illustrations::*;
@@ -9,8 +10,7 @@ use crate::ui::job_setup::*;
 use crate::ui::picture_widgets::*;
 use crate::ui::rails::*;
 use crate::ui::side_panels::PanelSide;
-use crate::ui::theme::setup_style;
-use crate::ui::theme::{CHROME, WORKSPACE};
+use crate::ui::theme::{setup_style, CHROME, WORKSPACE};
 use crate::ui::toolpaths::allowance::*;
 use crate::ui::widgets::*;
 
@@ -177,7 +177,7 @@ impl App {
         crate::ui::icons::set_tint(None);
         crate::formula::set_context(self.work.doc.variables.context(&self.work.doc.job));
         if let Some(filter) = self.shape_forms.open_font_list.take() {
-            ctx.data_mut(|d| d.insert_temp(egui::Id::unique(crate::ui::drawing::fontpick::OPEN_FONT_LIST), filter));
+            ctx.data_mut(|d| d.insert_temp(egui::Id::unique(OPEN_FONT_LIST), filter));
         }
         if ctx.input(|i| i.viewport().close_requested()) && self.work.has_unsaved_work() {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);

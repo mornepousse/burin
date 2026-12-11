@@ -11,6 +11,7 @@ use crate::project::Doc;
 use crate::ui::app::*;
 use crate::ui::dialog;
 use crate::ui::drawing::canvas::View2dState;
+use crate::ui::theme::MUTED;
 use egui::RichText;
 
 impl Machining {
@@ -22,7 +23,7 @@ impl Machining {
         let unit = work.doc.job.unit();
         dialog::tool_window_at(tr("No-go zones"), "no-go-zones", &mut open, egui::Align2::RIGHT_TOP, layout.beside_card(ctx)).default_width(300.0).show(ctx, |ui| {
             ui.spacing_mut().item_spacing.y = 5.0;
-            ui.label(RichText::new(tr("Places on the table the machine must keep away from on its fast moves: clamps, fixtures, a jig. Fast moves go round them, the tool's radius and the gap clear.")).size(12.0).color(crate::ui::theme::MUTED()));
+            ui.label(RichText::new(tr("Places on the table the machine must keep away from on its fast moves: clamps, fixtures, a jig. Fast moves go round them, the tool's radius and the gap clear.")).size(12.0).color(MUTED()));
             let n = work.doc.no_go.len();
             ui.label(RichText::new(if n == 0 { tr("No zone yet.").to_string() } else { tn!(n, "{} zone.", "{} zones.", n) }).strong());
             if crate::ui::worded_button(ui, true, crate::ui::icons::Icon::Select, tr("Use the selected closed shapes")).clicked() {
@@ -37,7 +38,7 @@ impl Machining {
                 work.checkpoint();
                 work.doc.no_go.clear();
             }
-            ui.label(RichText::new(tr("Shown in red on the drawing. Cutting inside one is pointed out before saving.")).size(11.5).color(crate::ui::theme::MUTED()));
+            ui.label(RichText::new(tr("Shown in red on the drawing. Cutting inside one is pointed out before saving.")).size(11.5).color(MUTED()));
         });
         self.no_go_open = open;
     }

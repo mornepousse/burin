@@ -6,7 +6,7 @@
 //! own commands, which its command line replays into a design (`.sc`). Burin's own.
 
 use crate::geom::regions::{loops_of, overlay, union_all, Shapes};
-use crate::geom::P;
+use crate::geom::{Path, NIL, P};
 use crate::model3d::solid::Removal;
 use i_overlay::core::overlay_rule::OverlayRule;
 use pieces::Pieces;
@@ -155,7 +155,7 @@ fn part_floors(part: &Part, base: &Shapes, depths: &[f64], thickness: f64) -> Ve
 fn inner_point(shape: &[Vec<P>]) -> P {
     let edges: Vec<(P, P)> = shape.iter().flat_map(|l| (0..l.len()).map(move |k| (l[k], l[(k + 1) % l.len()]))).collect();
     let clearance = |q: P| edges.iter().map(|(a, b)| crate::geom::dist2_seg(q, *a, *b).sqrt()).fold(f64::INFINITY, f64::min);
-    let paths: Vec<crate::geom::Path> = shape.iter().map(|l| crate::geom::Path::closed(l.clone())).collect();
+    let paths: Vec<Path> = shape.iter().map(|l| Path::closed(l.clone())).collect();
     let outline = &shape[0];
     let mut order: Vec<usize> = (0..outline.len()).collect();
     let length = |k: usize| {
@@ -178,7 +178,7 @@ fn inner_point(shape: &[Vec<P>]) -> P {
         }
     }
     let (a, b) = (outline[0], outline[1]);
-    let len = (b[0] - a[0]).hypot(b[1] - a[1]).max(crate::geom::NIL);
+    let len = (b[0] - a[0]).hypot(b[1] - a[1]).max(NIL);
     [(a[0] + b[0]) / 2.0 - (b[1] - a[1]) / len * 1e-3, (a[1] + b[1]) / 2.0 + (b[0] - a[0]) / len * 1e-3]
 }
 
@@ -186,7 +186,7 @@ fn inner_point(shape: &[Vec<P>]) -> P {
 fn clean(shapes: Shapes) -> Shapes {
     let wide = |l: &Vec<P>| {
         let perimeter: f64 = (0..l.len()).map(|k| (l[(k + 1) % l.len()][0] - l[k][0]).hypot(l[(k + 1) % l.len()][1] - l[k][1])).sum();
-        l.len() >= 3 && 2.0 * crate::geom::signed_area(l).abs() / perimeter.max(crate::geom::NIL) > NARROWEST
+        l.len() >= 3 && 2.0 * crate::geom::signed_area(l).abs() / perimeter.max(NIL) > NARROWEST
     };
     let loops: Vec<Vec<P>> = loops_of(&shapes)
         .into_iter()

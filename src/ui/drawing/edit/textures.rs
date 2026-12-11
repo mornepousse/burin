@@ -1,6 +1,7 @@
 //! The wave texture form: the area it fills, its preview and the lines it makes.
 
 use crate::geom::Path;
+use crate::project::shapes::wave_texture::WaveSettings;
 use crate::project::Prim;
 use crate::ui::app::*;
 
@@ -34,8 +35,8 @@ fn wave_area(work: &Work) -> Vec<Path> {
     vec![Path::closed(vec![[0.0, 0.0], [w, 0.0], [w, h], [0.0, h]])]
 }
 
-fn wave_settings(f: &XformForm) -> crate::project::shapes::wave_texture::WaveSettings {
-    crate::project::shapes::wave_texture::WaveSettings {
+fn wave_settings(f: &XformForm) -> WaveSettings {
+    WaveSettings {
         angle: f.angle,
         spacing: f.spacing,
         variation: f.wave_variation,

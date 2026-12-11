@@ -1,6 +1,7 @@
 //! Dimensions: making one from what was clicked, and typing its value in the small box beside it.
 
 use super::RulesState;
+use crate::formula::Context;
 use crate::project::constraints::{dimension_for, solve, work_out_dimensions, DimMode, Kind, Pins};
 use crate::project::Elem;
 use crate::ui::app::*;
@@ -18,7 +19,7 @@ pub(crate) struct DimEdit {
     pub error: Option<String>,
     /// The dimension being typed was made a moment ago: cancelling it takes it away.
     pub(super) just_made: bool,
-    pub(super) anchor: Option<crate::project::Elem>,
+    pub(super) anchor: Option<Elem>,
     /// The dimension the right-click menu is about.
     pub menu: Option<usize>,
 }
@@ -48,7 +49,7 @@ impl DimEdit {
         &self,
         work: &mut Work,
         view2d: &View2dState,
-        context: &crate::formula::Context,
+        context: &Context,
     ) -> Result<usize, String> {
         let pins = self.current_pins(work, view2d);
         work_out_dimensions(&mut work.doc, context, &pins)

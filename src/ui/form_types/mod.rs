@@ -2,7 +2,10 @@
 
 use crate::cam::toolpath::Op;
 use crate::model3d::relief::{Combine, Profile};
+use crate::model3d::shaping::Shaping;
 use crate::project::{Doc, DrawForm, Toolpath};
+use crate::ui::drawing::bitmap::TraceForm;
+use crate::ui::model::relief_import::ReliefForm;
 
 mod xform_form;
 
@@ -68,7 +71,7 @@ pub(super) struct ShapeForm {
     pub height: f64,
     pub base: f64,
     pub combine: Combine,
-    pub shaping: crate::model3d::shaping::Shaping,
+    pub shaping: Shaping,
     pub editing: Option<usize>,
 }
 
@@ -79,8 +82,8 @@ pub(super) enum LeftForm {
     Draw(DrawForm),
     Xform(XformForm),
     Shape(ShapeForm),
-    Trace(Box<crate::ui::drawing::bitmap::TraceForm>),
-    Relief(Box<crate::ui::model::relief_import::ReliefForm>),
+    Trace(Box<TraceForm>),
+    Relief(Box<ReliefForm>),
 }
 
 #[derive(Clone, Debug)]

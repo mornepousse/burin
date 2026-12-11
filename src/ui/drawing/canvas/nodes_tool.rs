@@ -3,8 +3,7 @@
 use super::View2dState;
 use crate::project::Prim;
 use crate::ui::app::{DrawingBoard, Selection, Work};
-use crate::ui::drawing::nodes::picks;
-use crate::ui::drawing::nodes::stretch;
+use crate::ui::drawing::nodes::{picks, stretch};
 use crate::ui::drawing::types::Drag;
 use crate::ui::model::viewprefs::ShownState;
 use egui::{Pos2, Rect};

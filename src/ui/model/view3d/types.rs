@@ -3,7 +3,7 @@
 use super::baked::Baked;
 use super::image_key::ImageKey;
 use super::wood_table::WoodTable;
-use crate::model3d::relief::Grid;
+use crate::model3d::relief::{Grid, Sim};
 use egui::{Color32, Rect};
 use std::sync::Arc;
 
@@ -44,7 +44,7 @@ pub(super) enum Source {
 }
 
 pub(super) enum WholeSource {
-    Carved(crate::model3d::relief::Sim),
+    Carved(Sim),
     Grid(Grid),
 }
 

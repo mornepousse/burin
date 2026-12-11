@@ -1,7 +1,6 @@
 //! `Curve`: a run of points as a circle, an arc or lines, as a person would sketch it.
 
-use crate::geom::ring_arcs;
-use crate::geom::P;
+use crate::geom::{ring_arcs, NIL, P};
 
 /// How far a point may stray from the circle it is taken to lie on, in the drawing's units.
 const ARC_TOLERANCE: f64 = 0.01;
@@ -125,7 +124,7 @@ fn arc_or_lines(run: &[P], c: crate::geom::Circle) -> Curve {
         })
         .collect();
     let sweep: f64 = steps.iter().sum();
-    let one_way = steps.iter().all(|d| d.signum() == sweep.signum() && d.abs() > crate::geom::NIL);
+    let one_way = steps.iter().all(|d| d.signum() == sweep.signum() && d.abs() > NIL);
     if run.len() < 3 || !one_way || sweep.abs() >= std::f64::consts::TAU - 0.05 {
         return Curve::Lines(straightened(run.to_vec()));
     }
@@ -141,7 +140,7 @@ fn straightened(pts: Vec<P>) -> Vec<P> {
             let (a, b) = (out[out.len() - 2], out[out.len() - 1]);
             let (dx, dy) = (p[0] - a[0], p[1] - a[1]);
             let len = dx.hypot(dy);
-            let off = ((b[0] - a[0]) * dy - (b[1] - a[1]) * dx).abs() / len.max(crate::geom::NIL);
+            let off = ((b[0] - a[0]) * dy - (b[1] - a[1]) * dx).abs() / len.max(NIL);
             let between = (b[0] - a[0]) * dx + (b[1] - a[1]) * dy >= 0.0 && (p[0] - b[0]) * dx + (p[1] - b[1]) * dy >= 0.0;
             if off < crate::geom::NEAR && between {
                 out.pop();

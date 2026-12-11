@@ -4,9 +4,7 @@ use crate::geom;
 use crate::geom::Path;
 use crate::i18n::tr;
 use crate::project::shapes::{classify, Class};
-use crate::project::Doc;
-use crate::project::Units;
-use crate::project::{Datum, Vector};
+use crate::project::{Datum, Doc, Units, Vector};
 use crate::ui::app::*;
 
 impl Machining {

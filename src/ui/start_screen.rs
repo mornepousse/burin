@@ -2,6 +2,7 @@
 
 use crate::ui::bars;
 use crate::ui::icons::{self, Icon};
+use crate::ui::starters::Starter;
 use crate::ui::theme::{self, CARD, LINE, PANEL, TEXT};
 use crate::ui::*;
 use egui::{pos2, vec2, Align2, Color32, FontId, Frame, Rect, RichText, Sense, Stroke, StrokeKind, Ui};
@@ -216,16 +217,10 @@ impl App {
     fn starter_links(&mut self, ui: &mut Ui, width: f32) {
         bold_sized(ui, crate::i18n::tr("Start from a model"), 12.5, theme::MUTED());
         let half = (width - 8.0) / 2.0;
-        let mut choice: Option<Option<crate::ui::starters::Starter>> = None;
-        let models: Vec<(Option<crate::ui::starters::Starter>, Icon, &str)> =
-            std::iter::once((None, Icon::Sample, crate::i18n::tr("Open the sample project")))
-                .chain(
-                    crate::ui::starters::Starter::ALL
-                        .into_iter()
-                        .zip([Icon::Text, Icon::Circle, Icon::Nest])
-                        .map(|(s, i)| (Some(s), i, s.name())),
-                )
-                .collect();
+        let mut choice: Option<Option<Starter>> = None;
+        let models: Vec<(Option<Starter>, Icon, &str)> = std::iter::once((None, Icon::Sample, crate::i18n::tr("Open the sample project")))
+            .chain(Starter::ALL.into_iter().zip([Icon::Text, Icon::Circle, Icon::Nest]).map(|(s, i)| (Some(s), i, s.name())))
+            .collect();
         for pair in models.chunks(2) {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 8.0;

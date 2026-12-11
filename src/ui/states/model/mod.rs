@@ -2,9 +2,7 @@
 
 use super::samples::{self, demo_picture, invented_picture};
 use crate::project::Prim;
-use crate::ui::model::boardpicture;
-use crate::ui::model::complist;
-use crate::ui::model::modeltools;
+use crate::ui::model::{boardpicture, complist, modeltools};
 use crate::ui::*;
 use crate::{cam, export, formula, geom, model3d};
 use app::{LeftForm, RightMode};

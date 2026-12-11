@@ -1,8 +1,6 @@
 //! What happens to toolpaths once they are worked out: kept, previewed or written.
 
-use super::Finish;
-use super::Outcome;
-use super::WorkedOut;
+use super::{Finish, Outcome, WorkedOut};
 use crate::cam::toolpath::{self};
 use crate::ui::app::*;
 use crate::ui::toolpaths::checks::warn_of_codes;

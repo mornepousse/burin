@@ -5,6 +5,7 @@ use crate::geom::Path;
 use crate::project::pictures::{sort_black_white, sort_colors, trace_color, Sorted, TraceFit};
 use crate::project::{Doc, Prim};
 use crate::ui::app::*;
+use crate::ui::files::importing::PICTURES;
 use crate::ui::icons::Icon;
 use crate::ui::{bold, card, labelled, labelled_from, theme, title_card, wide};
 use egui::{vec2, Color32, RichText, Sense, Ui};
@@ -174,10 +175,7 @@ impl PicturesState {
     fn import_or_remove_bitmap(&mut self, work: &mut Work, layout: &mut WindowLayout, ui: &mut Ui, f: &mut TraceForm, has_bitmap: bool) {
         ui.horizontal_wrapped(|ui| {
             if ui.button(crate::i18n::tr("Import Bitmap ...")).clicked() {
-                if let Some(path) = crate::platform::FileDialog::new()
-                    .add_filter(crate::i18n::tr("Picture"), &crate::ui::files::importing::PICTURES)
-                    .pick_file()
-                {
+                if let Some(path) = crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Picture"), &PICTURES).pick_file() {
                     if let Err(e) = self.import_bitmap(work, layout, &path) {
                         work.notices.message = Some(e);
                     }

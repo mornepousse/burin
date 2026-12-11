@@ -6,6 +6,7 @@ use crate::model3d::relief::Profile;
 use crate::ui::app::{Model3d, Work};
 use crate::ui::dialog;
 use crate::ui::model::modeltools::ModelToolsState;
+use crate::ui::theme::MUTED;
 
 impl ModelToolsState {
     /// Emboss Component: the chosen component, flattened to the shape of its slopes.
@@ -54,7 +55,7 @@ impl Model3d {
             ui.label(
                 egui::RichText::new(tr("Embossing is meant for imported components or 3D models, and works best with high relief."))
                     .size(12.0)
-                    .color(crate::ui::theme::MUTED()),
+                    .color(MUTED()),
             );
             let mut scale = form.scale * 100.0;
             ui.horizontal(|ui| {

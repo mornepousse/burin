@@ -6,6 +6,7 @@ use crate::i18n::tr;
 use crate::project::{Doc, Prim, Vector};
 use crate::ui::app::{DrawingBoard, Tool2, Work};
 use crate::ui::icons::Icon;
+use crate::ui::theme::{INPUT, MUTED, TEXT};
 use crate::ui::{card, icon_caps, pictured_pills, Pic};
 use egui::{pos2, vec2, Color32, Rect, RichText, Sense, Stroke, Ui};
 
@@ -25,8 +26,8 @@ impl MeasureState {
             ui.horizontal(|ui| {
                 legs_picture(ui, dx, dy);
                 ui.vertical(|ui| {
-                    ui.label(RichText::new(tr("Distance")).size(11.0).color(crate::ui::theme::MUTED()));
-                    ui.label(RichText::new(format!("{} {unit}", four_places(d))).size(22.0).strong().color(crate::ui::theme::TEXT()));
+                    ui.label(RichText::new(tr("Distance")).size(11.0).color(MUTED()));
+                    ui.label(RichText::new(format!("{} {unit}", four_places(d))).size(22.0).strong().color(TEXT()));
                 });
             });
             ui.add_space(4.0);
@@ -71,7 +72,7 @@ pub(in crate::ui) fn measure_panel(board: &mut DrawingBoard, work: &mut Work, ui
     ui.horizontal(|ui| {
         let (r, _) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::hover());
         crate::ui::icons::paint(ui.painter(), r, Icon::Measure, true);
-        crate::ui::bold_sized(ui, tr("Measure and inspect"), 15.0, crate::ui::theme::TEXT());
+        crate::ui::bold_sized(ui, tr("Measure and inspect"), 15.0, TEXT());
     });
     let modes = [MeasureMode::Points, MeasureMode::Shape, MeasureMode::Section];
     let at = modes.iter().position(|m| *m == board.measure.mode).unwrap_or(0);
@@ -98,7 +99,7 @@ pub(in crate::ui) fn measure_panel(board: &mut DrawingBoard, work: &mut Work, ui
     }
     if let Some(c) = board.measure.cursor {
         ui.horizontal(|ui| {
-            ui.label(RichText::new(tr("Pointer")).size(11.0).color(crate::ui::theme::MUTED()));
+            ui.label(RichText::new(tr("Pointer")).size(11.0).color(MUTED()));
             ui.label(
                 RichText::new(format!("X {}   Y {}", four_places(c[0] - zero[0]), four_places(c[1] - zero[1]))).size(11.0).monospace(),
             );
@@ -142,7 +143,7 @@ fn outline_card(doc: &Doc, ui: &mut Ui, v: &Vector, pi: usize, unit: &str) {
         if let Prim::Circle { r, .. } = v.prim {
             line += &tf!(" · a circle of diameter {}", four_places(r * 2.0));
         }
-        ui.label(RichText::new(line).size(11.0).color(crate::ui::theme::MUTED()));
+        ui.label(RichText::new(line).size(11.0).color(MUTED()));
     });
 }
 
@@ -157,7 +158,7 @@ fn piece_card(ui: &mut Ui, piece: &Piece, unit: &str, zero: P) {
         };
         icon_caps(ui, pic, kind);
         ui.horizontal(|ui| {
-            ui.label(RichText::new(tr("Length")).size(11.0).color(crate::ui::theme::MUTED()));
+            ui.label(RichText::new(tr("Length")).size(11.0).color(MUTED()));
             ui.label(RichText::new(format!("{} {unit}", four_places(piece.length))).size(20.0).strong());
         });
         point_row(ui, tr("Starts at"), rel(piece.pts[0]));
@@ -184,14 +185,14 @@ fn four_places(v: f64) -> String {
 }
 
 fn hint(ui: &mut Ui, text: &str) {
-    ui.add(egui::Label::new(RichText::new(text).size(11.5).color(crate::ui::theme::MUTED())).wrap());
+    ui.add(egui::Label::new(RichText::new(text).size(11.5).color(MUTED())).wrap());
 }
 
 /// A small box with a name over a value.
 fn tile(ui: &mut Ui, name: &str, value: &str) {
-    egui::Frame::new().fill(crate::ui::theme::INPUT()).corner_radius(6).inner_margin(egui::Margin::symmetric(6, 3)).show(ui, |ui| {
+    egui::Frame::new().fill(INPUT()).corner_radius(6).inner_margin(egui::Margin::symmetric(6, 3)).show(ui, |ui| {
         ui.vertical(|ui| {
-            ui.label(RichText::new(name).size(10.5).color(crate::ui::theme::MUTED()));
+            ui.label(RichText::new(name).size(10.5).color(MUTED()));
             ui.label(RichText::new(value).size(13.0).strong().monospace());
         });
     });
@@ -200,7 +201,7 @@ fn tile(ui: &mut Ui, name: &str, value: &str) {
 /// A point as "name  X …  Y …", counted from the job's zero.
 fn point_row(ui: &mut Ui, name: &str, q: P) {
     ui.horizontal(|ui| {
-        ui.add_sized(vec2(70.0, 16.0), egui::Label::new(RichText::new(name).size(11.5).color(crate::ui::theme::MUTED())));
+        ui.add_sized(vec2(70.0, 16.0), egui::Label::new(RichText::new(name).size(11.5).color(MUTED())));
         ui.label(RichText::new(format!("X {}", four_places(q[0]))).monospace());
         ui.label(RichText::new(format!("Y {}", four_places(q[1]))).monospace());
     });
@@ -211,14 +212,14 @@ fn point_row(ui: &mut Ui, name: &str, q: P) {
 fn legs_picture(ui: &mut Ui, dx: f64, dy: f64) {
     let (r, _) = ui.allocate_exact_size(vec2(64.0, 52.0), Sense::hover());
     let p = ui.painter_at(r);
-    p.rect_filled(r, 6.0, crate::ui::theme::INPUT());
+    p.rect_filled(r, 6.0, INPUT());
     let inner = r.shrink(10.0);
     let big = dx.abs().max(dy.abs()).max(geom::NIL);
     let (w, h) = ((dx.abs() / big) as f32 * inner.width(), (dy.abs() / big) as f32 * inner.height());
     let a = pos2(if dx >= 0.0 { inner.left() } else { inner.right() }, if dy >= 0.0 { inner.bottom() } else { inner.top() });
     let b = a + vec2(if dx >= 0.0 { w } else { -w }, if dy >= 0.0 { -h } else { h });
     let corner = pos2(b.x, a.y);
-    let faint = Stroke::new(1.0, crate::ui::theme::MUTED());
+    let faint = Stroke::new(1.0, MUTED());
     p.line_segment([a, corner], faint);
     p.line_segment([corner, b], faint);
     p.line_segment([a, b], Stroke::new(2.0, Color32::from_rgb(220, 70, 60)));

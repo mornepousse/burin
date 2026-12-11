@@ -4,6 +4,7 @@ use super::Level;
 use crate::i18n::tr;
 use crate::ui::app::*;
 use crate::ui::dialog;
+use crate::ui::theme::MUTED;
 use egui::RichText;
 
 /// The look over the toolpaths before cutting.
@@ -46,7 +47,7 @@ impl Machining {
             ui.label(
                 RichText::new(tr("Burin can't see clamps, the holder's shape or how the material is held: check those yourself."))
                     .size(12.0)
-                    .color(crate::ui::theme::MUTED()),
+                    .color(MUTED()),
             );
             if self.checks.for_save.is_some() {
                 ui.add_space(6.0);

@@ -6,6 +6,7 @@ use super::session::Sculpt;
 use super::shaped_brush::ShapedBrush;
 use crate::i18n::tr;
 use crate::ui::app::{Model3d, Work};
+use crate::ui::theme::MUTED;
 use crate::ui::{dialog, explain, icon_caps, pictured_pills, Pic};
 
 impl Model3d {
@@ -134,7 +135,7 @@ fn tool_choice(ui: &mut egui::Ui, s: &mut Sculpt) {
             SculptTool::Twiddle => tr("Twists the surface round the brush."),
         },
     );
-    ui.label(egui::RichText::new(tr("Hold Shift with the Undo Brush to erase.")).size(11.0).color(crate::ui::theme::MUTED()));
+    ui.label(egui::RichText::new(tr("Hold Shift with the Undo Brush to erase.")).size(11.0).color(MUTED()));
 }
 
 /// The brush's diameter, strength and smoothness; `side` is the job's smaller side.
