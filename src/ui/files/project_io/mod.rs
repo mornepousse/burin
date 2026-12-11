@@ -1,4 +1,4 @@
-//! Undo and redo, new, open and save a project (including reading a saved project file back into a document), the sample project, and the helpers that turn saved toolpaths back into this program's types.
+//! Undo and redo, new, open and save a project, and the sample project.
 
 use crate::project::Doc;
 use crate::ui::app::*;
@@ -7,10 +7,6 @@ use std::path::PathBuf;
 mod fresh;
 mod history;
 mod opening;
-mod saved_toolpaths;
-
-#[cfg(test)]
-pub(crate) use saved_toolpaths::kept_moves_follow;
 
 impl App {
     pub(crate) fn save_to(&mut self, path: PathBuf) -> Result<(), String> {

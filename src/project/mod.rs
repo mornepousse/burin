@@ -10,6 +10,7 @@ mod fillet_mark;
 mod guide;
 mod history;
 mod job;
+pub mod job_file;
 mod layer;
 pub mod pictures;
 mod prim;
