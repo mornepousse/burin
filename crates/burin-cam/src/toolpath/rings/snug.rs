@@ -23,14 +23,15 @@ impl<'a> Boxed<'a> {
             let dy = (lo[1] - q[1]).max(q[1] - hi[1]).max(0.0);
             dx.hypot(dy)
         };
-        let mut order: Vec<(f64, &Path)> = self.shapes.iter().map(|(p, lo, hi)| (to_box(*lo, *hi), *p)).collect();
-        order.sort_by(|a, b| a.0.total_cmp(&b.0));
-        let mut best = f64::MAX;
-        for (far, path) in order {
-            if far > best {
-                break;
+        let far: Vec<f64> = self.shapes.iter().map(|(_, lo, hi)| to_box(*lo, *hi)).collect();
+        // The shape whose box is nearest first, for a good guess; then only those whose box is
+        // no further than the nearest found so far.
+        let Some(first) = (0..far.len()).min_by(|a, b| far[*a].total_cmp(&far[*b])) else { return f64::MAX };
+        let mut best = distance_to_path(q, self.shapes[first].0);
+        for (i, (path, ..)) in self.shapes.iter().enumerate() {
+            if i != first && far[i] <= best {
+                best = best.min(distance_to_path(q, path));
             }
-            best = best.min(distance_to_path(q, path));
         }
         best
     }

@@ -151,20 +151,26 @@ impl Rings<'_> {
     /// turns the same way and lies nearest. Each branch is cut from the inside out and a ring right
     /// after one of its own, so the tool goes on from the last child to its parent and lifts only to
     /// start another branch, as rings chain from parent to child.
-    pub(super) fn ring_tree(&self, e: &mut Emit, levels: &[f64], pass: Pass) {
+    /// The tree is the same at every depth: it is made once (`ring_tree`), and cut at each one
+    /// (`cut_tree`). None when there is no ring.
+    pub(super) fn ring_tree(&self, levels: &[f64]) -> Option<Tree> {
         let (mut rings, leftovers) = self.rings_with_ears(levels);
         let stroke_from = self.add_middle_strokes(&mut rings, &leftovers, levels);
         let (children, after) = ring_parents(&rings, &stroke_from);
         if rings.is_empty() {
-            return;
+            return None;
         }
         let starts = self.branch_starts(&rings, &children);
-        let tree = Tree { rings, children, after, starts };
+        Some(Tree { rings, children, after, starts })
+    }
+
+    /// Cuts the tree at one depth, from the branch nearest the tool, then each nearest the last.
+    pub(super) fn cut_tree(&self, e: &mut Emit, tree: &Tree, pass: Pass) {
         let top = &tree.rings[0];
         let mut roots: Vec<usize> = (0..top.len()).collect();
         while !roots.is_empty() {
             let r = roots.swap_remove(nearest_of(e, &roots.iter().map(|k| &top[*k]).collect::<Vec<_>>()));
-            self.cut_branch(e, &tree, r, pass);
+            self.cut_branch(e, tree, r, pass);
         }
     }
 

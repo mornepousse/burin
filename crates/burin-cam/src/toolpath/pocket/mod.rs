@@ -6,7 +6,7 @@ use leftovers::leftovers_after;
 use rings::Rings;
 use rows::raster_pass;
 use spots::{cut_spots, tuck_spots};
-use types::Pass;
+use types::{Pass, Tree};
 
 pub(super) use grid::squared_distances;
 pub(super) use helix::adaptive_helix;
@@ -98,6 +98,8 @@ fn pocket_set(e: &mut Emit, op: &Op) {
     let cut_from = e.moves.len();
     let mut spots: Option<Vec<P>> = None;
     let mut adaptive: Option<Vec<(Vec<P>, bool)>> = None;
+    // The rings, the same at every depth, made at the first.
+    let mut tree: Option<Option<Tree>> = None;
     // With ramping on, where an adaptive pocket's first cut comes down and how wide a helix fits there.
     let entry = (op.adaptive && op.ramp && !op.rest_only).then(|| adaptive_helix(&field, &op.paths, op.tool.dia / 2.0, radius));
     for z in &zs {
@@ -111,8 +113,13 @@ fn pocket_set(e: &mut Emit, op: &Op) {
             raster_pass(e, &rings, pass, (lo, hi));
         } else {
             // Clear from the middle outward, so the last ring cleans the wall.
-            let levels = if op.even_rings { even_levels(&field, radius, step) } else { ring_levels(&field, radius, step) };
-            rings.ring_tree(e, &levels, pass);
+            let tree = tree.get_or_insert_with(|| {
+                let levels = if op.even_rings { even_levels(&field, radius, step) } else { ring_levels(&field, radius, step) };
+                rings.ring_tree(&levels)
+            });
+            if let Some(tree) = tree {
+                rings.cut_tree(e, tree, pass);
+            }
         }
         snug_circles(e, op, &snug, *z);
         // What the passes above didn't reach, worked out once and cut at every depth, going on from
