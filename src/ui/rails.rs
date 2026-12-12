@@ -226,12 +226,7 @@ impl App {
             }
             let header = Rect::from_min_size(whole.min, vec2(whole.width(), 22.0));
             let body = Rect::from_min_max(pos2(whole.left(), header.bottom()), whole.max);
-            let title = match self.layout.left_tab {
-                LeftTab::Drawing => crate::i18n::tr("Draw"),
-                LeftTab::Modeling => crate::i18n::tr("3D Model"),
-                LeftTab::Clipart => crate::i18n::tr("Library"),
-                LeftTab::Layers => crate::i18n::tr("Layers"),
-            };
+            let title = left_title(self.layout.left_tab);
             self.layout.panel_header(&mut self.drawing, &mut self.machining, ui, header, title, true);
             let side = if body.width() < TOOLS_CLOSE_BELOW { 6.0 } else { 10.0 };
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(body.shrink2(vec2(side, 6.0))));
@@ -359,4 +354,14 @@ fn machining_rail(layout: &mut WindowLayout, machining: &mut Machining, ui: &mut
             y += RAIL_W - 4.0;
         }
     });
+}
+
+/// The left panel's title for each of its tabs.
+fn left_title(tab: LeftTab) -> &'static str {
+    match tab {
+        LeftTab::Drawing => crate::i18n::tr("Draw"),
+        LeftTab::Modeling => crate::i18n::tr("3D Model"),
+        LeftTab::Clipart => crate::i18n::tr("Library"),
+        LeftTab::Layers => crate::i18n::tr("Layers"),
+    }
 }

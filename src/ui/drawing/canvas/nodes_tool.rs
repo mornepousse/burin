@@ -234,18 +234,7 @@ impl View2dState {
             return;
         }
         if let Some(p) = press {
-            if let Some((id, anchor, part)) = self.camera.curve_part_at(work, p) {
-                // Pressing on a point picks it (Shift adds it to those picked, or takes it out).
-                if part == 0 {
-                    let shift = response.ctx.input(|i| i.modifiers.shift);
-                    work.selection.pick_node(id, anchor, shift);
-                }
-                work.checkpoint();
-                self.drag = Drag::Handle { id, anchor, part };
-            } else if let Some((id, k)) = self.camera.plain_point_at(work, p) {
-                let shift = response.ctx.input(|i| i.modifiers.shift);
-                work.selection.pick_node(id, k, shift);
-            }
+            self.press_on_point(work, response, p);
         }
         if self.follow_curve_drags(work, response, pointer) {
             return;
@@ -273,6 +262,28 @@ impl View2dState {
         if self.typed_value(work, &response.ctx) {
             return;
         }
+        self.follow_point_drag(work, response, pointer);
+    }
+
+    /// A press on a curve's point or handle picks it (Shift adds it to those picked, or takes it
+    /// out) and holds it; one on a plain shape's point picks it.
+    fn press_on_point(&mut self, work: &mut Work, response: &egui::Response, p: Pos2) {
+        if let Some((id, anchor, part)) = self.camera.curve_part_at(work, p) {
+            if part == 0 {
+                let shift = response.ctx.input(|i| i.modifiers.shift);
+                work.selection.pick_node(id, anchor, shift);
+            }
+            work.checkpoint();
+            self.drag = Drag::Handle { id, anchor, part };
+        } else if let Some((id, k)) = self.camera.plain_point_at(work, p) {
+            let shift = response.ctx.input(|i| i.modifiers.shift);
+            work.selection.pick_node(id, k, shift);
+        }
+    }
+
+    /// A plain shape's point held and dragged goes where the pointer is, snapped, with the other
+    /// points picked on the same shape; let go, the drag ends.
+    fn follow_point_drag(&mut self, work: &mut Work, response: &egui::Response, pointer: Option<Pos2>) {
         if let (Drag::Node { id, path, index, .. }, Some(p)) = (&self.drag, pointer) {
             let (id, path, index) = (*id, *path, *index);
             let world = self.snapped(work, self.camera.to_world(p));

@@ -13,17 +13,7 @@ use egui::Ui;
 impl App {
     /// The right-click menu of the drawing: what the chosen shapes can do, each with its key.
     pub(in crate::ui) fn canvas_menu(&mut self, ui: &mut Ui) {
-        let keys = self.help.keys;
         let some = !self.work.selection.shapes.is_empty();
-        let many = self.work.selection.shapes.len() >= 2;
-        let mut chosen = None;
-        // The part of a line between the points picked with the node tool.
-        let part = (self.drawing.in_hand.tool == Tool2::Nodes).then(|| self.drawing.in_hand.tool.can_change_part(&self.work));
-        let mut row = |ui: &mut Ui, icon: Icon, action: Action, enabled: bool| {
-            if action_row(ui, &keys, icon, action, enabled) {
-                chosen = Some(action);
-            }
-        };
         ui.set_min_width(MENU_WIDTH);
         // Two ends of lines picked with the node tool: the ways to join them come first.
         if self.drawing.in_hand.tool.ends_to_join(&self.work).is_some() {
@@ -34,32 +24,7 @@ impl App {
             }
             ui.separator();
         }
-        if let Some(can) = part {
-            row(ui, Icon::Arc, Action::ArcPart, can);
-            row(ui, Icon::Smooth, Action::SmoothPart, can);
-            ui.separator();
-        }
-        row(ui, Icon::Cut, Action::Cut, some);
-        row(ui, Icon::Copy, Action::Copy, some);
-        row(ui, Icon::Paste, Action::Paste, self.clipboard.held() > 0);
-        row(ui, Icon::Delete, Action::Delete, some);
-        ui.separator();
-        row(ui, Icon::SelectAll, Action::SelectAll, !self.work.doc.vectors.is_empty());
-        row(ui, Icon::Similar, Action::SelectSimilar, some);
-        row(ui, Icon::Edit, Action::EditShape, draw_forms::selected_shape_tool(&self.work).is_some());
-        row(ui, Icon::Smooth, Action::SmoothShapes, some);
-        ui.separator();
-        row(ui, Icon::Group, Action::Group, many);
-        row(ui, Icon::Ungroup, Action::Ungroup, some);
-        row(ui, Icon::MakePiece, Action::MakePiece, some);
-        ui.separator();
-        row(ui, Icon::Move, Action::MoveForm, some);
-        row(ui, Icon::Scale, Action::SizeForm, some);
-        row(ui, Icon::Rotate, Action::RotateForm, some);
-        row(ui, Icon::FlipAroundY, Action::MirrorX, some);
-        row(ui, Icon::FlipAroundX, Action::MirrorY, some);
-        row(ui, Icon::Rotate, Action::TurnLeft, some);
-        row(ui, Icon::Rotate, Action::TurnRight, some);
+        let chosen = shape_rows(ui, &self.work, self.drawing.in_hand.tool, self.clipboard.held() > 0, &self.help.keys);
         let mut to_other = false;
         if self.work.doc.job.two_sided {
             to_other = pictured_row(ui, Icon::SideBottom, tr("Copy to the other face"), String::new(), some);
@@ -80,4 +45,46 @@ impl App {
             ui.ctx().request_repaint();
         }
     }
+}
+
+/// The rows of what can be done to the shapes chosen, or to the part of a line picked with the
+/// node tool (`tool`); `pasting` when something is there to paste. The action chosen, if any.
+fn shape_rows(ui: &mut Ui, work: &Work, tool: Tool2, pasting: bool, keys: &crate::ui::keys::Keys) -> Option<Action> {
+    let some = !work.selection.shapes.is_empty();
+    let many = work.selection.shapes.len() >= 2;
+    let mut chosen = None;
+    // The part of a line between the points picked with the node tool.
+    let part = (tool == Tool2::Nodes).then(|| tool.can_change_part(work));
+    let mut row = |ui: &mut Ui, icon: Icon, action: Action, enabled: bool| {
+        if action_row(ui, keys, icon, action, enabled) {
+            chosen = Some(action);
+        }
+    };
+    if let Some(can) = part {
+        row(ui, Icon::Arc, Action::ArcPart, can);
+        row(ui, Icon::Smooth, Action::SmoothPart, can);
+        ui.separator();
+    }
+    row(ui, Icon::Cut, Action::Cut, some);
+    row(ui, Icon::Copy, Action::Copy, some);
+    row(ui, Icon::Paste, Action::Paste, pasting);
+    row(ui, Icon::Delete, Action::Delete, some);
+    ui.separator();
+    row(ui, Icon::SelectAll, Action::SelectAll, !work.doc.vectors.is_empty());
+    row(ui, Icon::Similar, Action::SelectSimilar, some);
+    row(ui, Icon::Edit, Action::EditShape, draw_forms::selected_shape_tool(work).is_some());
+    row(ui, Icon::Smooth, Action::SmoothShapes, some);
+    ui.separator();
+    row(ui, Icon::Group, Action::Group, many);
+    row(ui, Icon::Ungroup, Action::Ungroup, some);
+    row(ui, Icon::MakePiece, Action::MakePiece, some);
+    ui.separator();
+    row(ui, Icon::Move, Action::MoveForm, some);
+    row(ui, Icon::Scale, Action::SizeForm, some);
+    row(ui, Icon::Rotate, Action::RotateForm, some);
+    row(ui, Icon::FlipAroundY, Action::MirrorX, some);
+    row(ui, Icon::FlipAroundX, Action::MirrorY, some);
+    row(ui, Icon::Rotate, Action::TurnLeft, some);
+    row(ui, Icon::Rotate, Action::TurnRight, some);
+    chosen
 }

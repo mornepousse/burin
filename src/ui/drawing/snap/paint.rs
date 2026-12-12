@@ -3,7 +3,7 @@
 use crate::project::snap::SnapKind;
 use crate::ui::app::{DrawingBoard, LeftForm, Work};
 use crate::ui::drawing::types::Drag;
-use egui::{pos2, vec2, Color32, FontId, Painter, Rect, Shape, Stroke};
+use egui::{pos2, vec2, Color32, FontId, Painter, Pos2, Rect, Shape, Stroke};
 
 /// Shows what the pointer is catching on, while drawing or dragging.
 pub(in crate::ui::drawing) fn paint_snap(board: &DrawingBoard, work: &Work, painter: &Painter) {
@@ -39,8 +39,15 @@ pub(in crate::ui::drawing) fn paint_snap(board: &DrawingBoard, work: &Work, pain
             painter.clip_rect(),
         ));
     }
+    snap_mark(painter, at, hit.kind, stroke, colour);
+    painter.text(at + vec2(9.0, -14.0), egui::Align2::LEFT_BOTTOM, hit.kind.label(), FontId::proportional(11.5), colour);
+}
+
+/// The mark of a kind of catch at `at` on the screen: a square on a point, a ring on a centre, a
+/// triangle on a middle, a cross on a crossing, a diamond on a side, a plus on a guide.
+fn snap_mark(painter: &Painter, at: Pos2, kind: SnapKind, stroke: Stroke, colour: Color32) {
     let r = 5.0;
-    match hit.kind {
+    match kind {
         SnapKind::Point => {
             painter.rect_stroke(Rect::from_center_size(at, vec2(r * 2.0, r * 2.0)), 0.0, stroke, egui::StrokeKind::Middle);
         }
@@ -65,5 +72,4 @@ pub(in crate::ui::drawing) fn paint_snap(board: &DrawingBoard, work: &Work, pain
             painter.line_segment([at + vec2(0.0, -r), at + vec2(0.0, r)], stroke);
         }
     }
-    painter.text(at + vec2(9.0, -14.0), egui::Align2::LEFT_BOTTOM, hit.kind.label(), FontId::proportional(11.5), colour);
 }
