@@ -101,3 +101,13 @@ pub(super) fn demo_picture() -> crate::project::pictures::Image {
     }
     crate::project::pictures::Image { w, h, rgba: std::sync::Arc::new(rgba) }
 }
+
+/// A folder of the computer's temporary files for a screen's own files, called `what`: one for each
+/// thread, so that two screens shown at once in tests never write over each other, and no more
+/// folders than threads however often the tests run.
+pub(super) fn sample_folder(what: &str) -> std::path::PathBuf {
+    let thread = format!("{:?}", std::thread::current().id()).chars().filter(char::is_ascii_digit).collect::<String>();
+    let dir = std::env::temp_dir().join(format!("burin-{what}-{thread}"));
+    let _ = std::fs::create_dir_all(&dir);
+    dir
+}

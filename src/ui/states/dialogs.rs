@@ -15,8 +15,7 @@ pub(super) fn import(app: &mut App) {
     app.load_sample();
     app.layout.view3d = false;
     app.work.doc.set_units(Units::Mm);
-    let dir = std::env::temp_dir().join("burin-sample-import");
-    let _ = std::fs::create_dir_all(&dir);
+    let dir = super::samples::sample_folder("sample-import");
     let header = "0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n1\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n";
     let circle = "0\nCIRCLE\n8\n0\n10\n2\n20\n2\n40\n1.5\n";
     let left_out = "0\nTEXT\n8\n0\n1\na\n0\nTEXT\n8\n0\n1\nb\n0\nHATCH\n8\n0\n";
@@ -30,8 +29,7 @@ pub(super) fn importdrill(app: &mut App) {
     app.load_sample();
     app.layout.view3d = false;
     app.work.doc.set_units(Units::Mm);
-    let dir = std::env::temp_dir().join("burin-sample-import");
-    let _ = std::fs::create_dir_all(&dir);
+    let dir = super::samples::sample_folder("sample-import");
     let file = dir.join("plate.drl");
     std::fs::write(&file, "M48\nMETRIC,TZ\nT1C3.0\n%\nT1\nX10000Y10000\nX90000Y10000\nX90000Y60000\nX10000Y60000\nM30\n").unwrap();
     app.import_files(&[file]);
@@ -47,7 +45,7 @@ pub(super) fn preferences(app: &mut App) {
 pub(super) fn backups(app: &mut App) {
     app.load_sample();
     app.layout.view3d = false;
-    let dir = std::env::temp_dir().join("burin-sample-backups");
+    let dir = super::samples::sample_folder("sample-backups");
     let _ = std::fs::remove_dir_all(&dir);
     let _ = std::fs::create_dir_all(&dir);
     let file = dir.join("exemple.burin");
@@ -78,7 +76,7 @@ pub(super) fn feedback(app: &mut App) {
 pub(super) fn crashes(app: &mut App) {
     app.load_sample();
     app.layout.view3d = false;
-    let dir = std::env::temp_dir().join("burin-sample-crashes");
+    let dir = super::samples::sample_folder("sample-crashes");
     let _ = std::fs::remove_dir_all(&dir);
     let sample = crash::Report {
         format: "burin-crash/1".into(),

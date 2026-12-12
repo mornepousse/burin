@@ -60,7 +60,7 @@ fn photo_carving(app: &mut App, screen: PhotoScreen) {
         // A lithophane's thin board: the carving goes most of the way through.
         app.work.doc.job.thickness = if app.work.doc.job.unit() == "mm" { 3.0 } else { 0.12 };
     }
-    let file = std::env::temp_dir().join("burin-photo-sample.png");
+    let file = super::super::samples::sample_folder("photo").join("sample.png");
     let _ = invented_picture().save(&file);
     if app.drawing.pictures.import_bitmap(&mut app.work, &mut app.layout, &file).is_ok() {
         // A third of the job's width, in its middle.

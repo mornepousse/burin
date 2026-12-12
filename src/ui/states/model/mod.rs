@@ -39,7 +39,7 @@ pub(super) fn modelimport(app: &mut App) {
 
 pub(super) fn boardpicture(app: &mut App) {
     app.load_sample();
-    let file = std::env::temp_dir().join("burin-photo-sample.png");
+    let file = super::samples::sample_folder("photo").join("sample.png");
     let _ = invented_picture().save(&file);
     let _ = boardpicture::look_like_picture(&mut app.work, &file, true);
     if let Some(p) = &mut app.work.doc.job.picture {
