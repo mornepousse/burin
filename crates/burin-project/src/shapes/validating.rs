@@ -24,30 +24,27 @@ pub struct Issue {
 /// Looks for repeated points, duplicated lines and crossings: points nearer than `tol` are one.
 pub fn issues(scope: &[&Vector], tol: f64) -> Vec<Issue> {
     let mut issues = Vec::new();
-    let mut segments: Vec<(P, P, usize)> = Vec::new();
-    let mut owner = 0;
+    let mut segments: Vec<(P, P)> = Vec::new();
     for v in scope {
         for path in &v.paths {
             for (a, b) in path.segments() {
                 if (a[0] - b[0]).hypot(a[1] - b[1]) <= tol {
                     issues.push(Issue { kind: IssueKind::ZeroLength, at: a });
                 } else {
-                    segments.push((a, b, owner));
+                    segments.push((a, b));
                 }
             }
-            owner += 1;
         }
     }
     let same = |p: P, q: P| (p[0] - q[0]).hypot(p[1] - q[1]) <= tol;
     'outer: for i in 0..segments.len() {
-        let (a, b, oa) = segments[i];
-        for &(c, d, ob) in &segments[i + 1..] {
+        let (a, b) = segments[i];
+        for &(c, d) in &segments[i + 1..] {
             if (same(a, c) && same(b, d)) || (same(a, d) && same(b, c)) {
                 issues.push(Issue { kind: IssueKind::Overlap, at: lerp(a, b, 0.5) });
             } else if same(a, c) || same(a, d) || same(b, c) || same(b, d) {
                 continue;
             } else if let Some(t) = segment_cross(a, b, c, d) {
-                let _ = (oa, ob);
                 issues.push(Issue { kind: IssueKind::Intersection, at: lerp(a, b, t) });
             }
             if issues.len() >= MOST_ISSUES {

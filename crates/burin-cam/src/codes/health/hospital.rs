@@ -10,7 +10,7 @@ use super::{CodeError, CodeKind, CodeOptions};
 /// What it holds, each counting as its place in the sum that checks the others.
 const CHARACTERS: &str = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-. $/+%";
 /// The longest the standard lets it be, and the longest that is still read as bars.
-const MOST: usize = 110;
+const LONGEST: usize = 110;
 const MOST_IN_BARS: usize = 80;
 
 pub(super) fn code(kind: CodeKind, text: &str, options: &CodeOptions) -> Made {
@@ -31,7 +31,7 @@ pub(super) fn code(kind: CodeKind, text: &str, options: &CodeOptions) -> Made {
 fn checked(kind: CodeKind, text: &str) -> Result<String, CodeError> {
     let text = text.trim().to_ascii_uppercase();
     let mut all = if text.starts_with('+') { text } else { format!("+{text}") };
-    if all.len() > MOST + 1 {
+    if all.len() > LONGEST + 1 {
         return Err(CodeError::TooLong);
     }
     if !all[1..].starts_with(|c: char| c.is_ascii_uppercase()) {

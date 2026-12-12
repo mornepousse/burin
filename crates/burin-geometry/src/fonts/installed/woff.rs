@@ -5,7 +5,7 @@ const HEADING: usize = 44;
 const ENTRY: usize = 20;
 
 /// The most a font's table may hold unpacked: more is no font.
-const MOST: usize = 64 << 20;
+const LARGEST_UNPACKED: usize = 64 << 20;
 
 /// The font's file as it was before it was packed. None when it is damaged.
 pub(super) fn unpacked(bytes: &[u8]) -> Option<Vec<u8>> {
@@ -25,7 +25,7 @@ pub(super) fn unpacked(bytes: &[u8]) -> Option<Vec<u8>> {
         let (place, packed, length) = (be32(at + 4)? as usize, be32(at + 8)? as usize, be32(at + 12)? as usize);
         let data = bytes.get(place..place.checked_add(packed)?)?;
         let table = if packed < length {
-            miniz_oxide::inflate::decompress_to_vec_zlib_with_limit(data, length.min(MOST)).ok()?
+            miniz_oxide::inflate::decompress_to_vec_zlib_with_limit(data, length.min(LARGEST_UNPACKED)).ok()?
         } else {
             data.to_vec()
         };
@@ -37,7 +37,7 @@ pub(super) fn unpacked(bytes: &[u8]) -> Option<Vec<u8>> {
         tables.extend(&table);
         // Each table starts on a multiple of four.
         tables.resize(tables.len().next_multiple_of(4), 0);
-        if tables.len() > MOST {
+        if tables.len() > LARGEST_UNPACKED {
             return None;
         }
     }
