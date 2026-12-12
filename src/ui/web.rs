@@ -30,6 +30,13 @@ impl eframe::App for WebProgram {
     }
 }
 
+/// Called by the page's worker (release/web/worker.js): works out one numbered toolpath order and
+/// gives its numbered result, away from the page.
+#[wasm_bindgen]
+pub fn work_order(order: &[u8]) -> Vec<u8> {
+    crate::ui::toolpaths::recalc::run_numbered(order)
+}
+
 /// Called by the page once the program is loaded: draws Burin in the canvas with this id.
 #[wasm_bindgen]
 pub fn start(canvas_id: &str) -> Result<(), JsValue> {

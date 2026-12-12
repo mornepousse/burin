@@ -49,6 +49,7 @@ wasm-opt -Os --strip-debug --enable-bulk-memory --enable-nontrapping-float-to-in
 # The build's mark, from the program itself: a new build is a new address for both halves.
 BUILD=$(sha256sum "$OUT/burin_bg.wasm" | cut -c1-12)
 sed "s/{{BUILD}}/$BUILD/g" release/web/index.html > "$OUT/index.html"
+cp release/web/worker.js "$OUT/"
 cp release/burin.png "$OUT/"
 
 if strings -a "$OUT/burin_bg.wasm" | grep -F -e "$HOME" -e "$PWD" | head -n 3 | grep . ; then

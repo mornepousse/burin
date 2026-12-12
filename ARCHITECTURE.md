@@ -21,7 +21,10 @@ crates/burin-base/      languages, computer or browser, sums typed in boxes, spe
 
 The six libraries are the core. None of them knows `App`, egui, or where settings are kept (burin-model3d makes the 3D picture with egui's points and colours, the `emath` and `ecolor` crates, which have no window and draw nothing). What differs between a computer and a web browser is behind
 `crates/burin-base/src/platform/` in the core, and in `src/ui/desktop.rs` and `src/ui/web.rs` in the
-program.
+program. A browser has no threads: there the page starts a worker (`release/web/worker.js`), the
+same program a second time, and toolpaths are sent to it as bytes (`cam::toolpath::work_order`,
+`src/ui/toolpaths/recalc/away.rs`), so the page goes on answering while they are worked out; the
+3D picture is made a slice at each frame (`src/ui/in_a_browser.rs` sets this up).
 
 The `Cargo.toml` at the root holds what they share: the version (written there only), the versions
 of the libraries from elsewhere that several use, the compiler's warnings and the ways of building.

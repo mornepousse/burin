@@ -36,13 +36,56 @@
   const message = document.getElementById("message");
   message.textContent = here.loading;
   try {
-    const { default: init, start } = await import("./burin.js?v={{BUILD}}");
-    await init({ module_or_path: "./burin_bg.wasm?v={{BUILD}}" });
+    const glue = "./burin.js?v={{BUILD}}";
+    const { default: init, start } = await import(glue);
+    // Compiled once: the page and its worker each run it.
+    const wasm = fetch("./burin_bg.wasm?v={{BUILD}}");
+    const module = await WebAssembly.compileStreaming(wasm)
+      .catch(async () => WebAssembly.compile(await (await fetch("./burin_bg.wasm?v={{BUILD}}")).arrayBuffer()));
+    await init({ module_or_path: module });
+    startWorker(module, new URL(glue, location.href).href);
     start("burin");
     document.getElementById("status").classList.add("hidden");
   } catch (e) {
     message.textContent = here.failed + e
       + (e instanceof WebAssembly.LinkError ? here.reload : "");
+  }
+
+  // Toolpaths are worked out by a worker of the page's own, so the page goes on answering while a
+  // long one is worked out. Burin hands orders over with burinWorkSend and takes results with
+  // burinWorkTake; without a worker it works them out itself.
+  function startWorker(module, glue) {
+    let worker;
+    const back = [];
+    const begin = () => {
+      try {
+        worker = new Worker("./worker.js?v={{BUILD}}", { type: "module" });
+      } catch (e) {
+        window.burinWorkSend = () => false;
+        return;
+      }
+      worker.onmessage = (event) => back.push(event.data);
+      // A worker that fails sends no more work to it, and the order it had is worked out here.
+      worker.onerror = () => {
+        window.burinWorkSend = () => false;
+        back.push(new Uint8Array(0));
+      };
+      worker.postMessage({ module, glue });
+    };
+    begin();
+    // The order is a view of the program's memory: copied before it is sent.
+    window.burinWorkSend = (order) => {
+      const copy = order.slice();
+      worker.postMessage({ order: copy }, [copy.buffer]);
+      return true;
+    };
+    window.burinWorkTake = () => back.shift();
+    // Work given up: that worker is put down, with what it was doing, and a fresh one started.
+    window.burinWorkRestart = () => {
+      worker.terminate();
+      back.length = 0;
+      begin();
+    };
   }
 </script>
 </body>

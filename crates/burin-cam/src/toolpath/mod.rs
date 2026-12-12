@@ -31,6 +31,7 @@ pub use tool::{default_tools, Tool};
 pub use types::{Boundary, FluteEnds, Order, ProfilePass, RampKind, Side, StartAt};
 pub use vcarve::*;
 pub use vector_filter::VectorFilter;
+pub use work_order::{order_bytes, result_of_bytes, run_order_bytes};
 
 // Each kind of cut in a file of its own; what they share stays here.
 mod cuts;
@@ -58,6 +59,7 @@ mod tool;
 mod types;
 mod vcarve;
 mod vector_filter;
+mod work_order;
 
 /// A thousandth of a millimetre.
 pub const SAME_SPOT_MM: f64 = 0.001;

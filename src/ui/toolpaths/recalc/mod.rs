@@ -16,6 +16,7 @@ use std::sync::mpsc::{channel, Sender, TryRecvError};
 use std::sync::Arc;
 use std::time::Duration;
 
+mod away;
 mod finishing;
 #[cfg(test)]
 mod peck_tests;
@@ -25,6 +26,8 @@ mod tests;
 #[cfg(test)]
 mod timing;
 
+#[cfg(target_arch = "wasm32")]
+pub(crate) use away::run_numbered;
 pub(crate) use running::Running;
 
 /// The bar only appears for work long enough to need it, so short jobs don't flash.
@@ -214,14 +217,42 @@ impl Machining {
 fn one_each_frame(tasks: Vec<Task>, bench: Bench) -> Box<dyn FnMut() -> bool> {
     let Bench { machine, job, model, send, stopped } = bench;
     // One toolpath each frame, after the bar is up: the browser's page shows the bar and
-    // its progress instead of freezing with nothing to see until all are done.
+    // its progress instead of freezing with nothing to see until all are done. Where the page has
+    // a worker, the toolpath is worked out there and the page only waits for it, answering.
     let mut queue: std::collections::VecDeque<Task> = tasks.into();
+    let mut away: Option<away::Sent> = None;
     Box::new(move || -> bool {
-        let Some((at, op)) = queue.pop_front() else { return false };
         if stopped.load(Ordering::Relaxed) {
             return false;
         }
-        let made = toolpath::generate(&op, machine, &job, model.of(at));
+        let ((at, op), made) = match away.as_mut() {
+            Some(sent) => match sent.back() {
+                None => return true,
+                // An order the worker could not read is worked out here.
+                Some(((at, op), back)) => {
+                    away = None;
+                    let made = toolpath::result_of_bytes(&back).unwrap_or_else(|| toolpath::generate(&op, machine, &job, model.of(at)));
+                    ((at, op), made)
+                }
+            },
+            None => {
+                let Some((at, op)) = queue.pop_front() else { return false };
+                // A photo's toolpath reads pictures held here, which the worker hasn't.
+                let order = op.photo.is_none().then(|| toolpath::order_bytes(&op, machine, &job, model.of(at)));
+                let task = match order {
+                    Some(order) => match away::send(&order, (at, op)) {
+                        Ok(sent) => {
+                            away = Some(sent);
+                            return true;
+                        }
+                        Err(task) => *task,
+                    },
+                    None => (at, op),
+                };
+                let made = toolpath::generate(&task.1, machine, &job, model.of(task.0));
+                (task, made)
+            }
+        };
         if send.send(Message::Done(Box::new((at, op, made)))).is_err() {
             return false;
         }
