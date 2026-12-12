@@ -75,7 +75,7 @@ serde_json = "1"
 # For the web version. wasm-bindgen must be the version of the program of that name that finishes the build.
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
-web-sys = { version = "0.3", features = ["Window", "Document", "Element", "DomTokenList", "HtmlCanvasElement", "HtmlElement", "HtmlAnchorElement", "HtmlInputElement", "FileList", "File", "Blob", "BlobPropertyBag", "Url", "Navigator", "Storage", "Location", "Node"] }
+web-sys = { version = "0.3", features = ["Window", "Document", "Element", "DomTokenList", "HtmlCanvasElement", "HtmlElement", "HtmlAnchorElement", "HtmlInputElement", "FileList", "File", "Blob", "BlobPropertyBag", "Url", "Navigator", "Storage", "Location", "Node", "Request", "RequestInit", "Response", "Headers"] }
 
 # Warnings the compiler leaves off unless asked, beside those it always gives.
 [workspace.lints.rust]

@@ -27,7 +27,50 @@ pub(in crate::ui) fn relay_answer(code: u16, reached: bool) -> Result<(), String
     }
 }
 
+/// What a report sent waits for: how it went, once the relay has answered.
+type Answer = std::sync::Arc<std::sync::Mutex<Option<Result<(), String>>>>;
+
+/// Sends a report to the relay beside the program, and puts how it went in `answer`.
+#[cfg(not(target_arch = "wasm32"))]
+pub(super) fn send_report(url: String, message: String, answer: Answer, ctx: egui::Context) {
+    std::thread::spawn(move || {
+        let result = post_report(&url, &message);
+        if let Ok(mut a) = answer.lock() {
+            *a = Some(result);
+        }
+        ctx.request_repaint();
+    });
+}
+
+/// Sends a report to the relay from the page, as the browser sends anything, and puts how it went in
+/// `answer`.
+#[cfg(target_arch = "wasm32")]
+pub(super) fn send_report(url: String, message: String, answer: Answer, ctx: egui::Context) {
+    wasm_bindgen_futures::spawn_local(async move {
+        let code = fetch_post(&url, &message).await;
+        if let Ok(mut a) = answer.lock() {
+            *a = Some(relay_answer(code.unwrap_or(0), code.is_some()));
+        }
+        ctx.request_repaint();
+    });
+}
+
+/// Posts the message as JSON; the answer's status, or None when the relay couldn't be reached.
+#[cfg(target_arch = "wasm32")]
+async fn fetch_post(url: &str, message: &str) -> Option<u16> {
+    use wasm_bindgen::JsCast;
+    let init = web_sys::RequestInit::new();
+    init.set_method("POST");
+    init.set_body(&wasm_bindgen::JsValue::from_str(message));
+    let request = web_sys::Request::new_with_str_and_init(url, &init).ok()?;
+    request.headers().set("Content-Type", "application/json").ok()?;
+    let sent = web_sys::window()?.fetch_with_request(&request);
+    let answer = wasm_bindgen_futures::JsFuture::from(sent).await.ok()?;
+    Some(answer.dyn_into::<web_sys::Response>().ok()?.status())
+}
+
 /// Posts a report to the relay and says how it went (curl, as for the update check).
+#[cfg(not(target_arch = "wasm32"))]
 pub(super) fn post_report(url: &str, message: &str) -> Result<(), String> {
     let options = ["-sS", "--max-time", "20", "-w", "\n%{http_code}", "-H", "Content-Type: application/json", "--data-binary", "@-", url];
     let Some((_, answer)) = crate::platform::curl(&options, message.as_bytes()) else { return relay_answer(0, false) };

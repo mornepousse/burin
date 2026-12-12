@@ -30,6 +30,9 @@ stepover, so that they are all the same distance apart up to the middle.
 hidden, found on the drawing (to move, size or turn it) or removed. Before, once traced, its outlines covered it
 and it could only be removed from the trace form.
 
+**Reports from the web version.** Send now works in the browser too, through burin.cc, with no account: before,
+the feedback form there could only copy the text.
+
 ## 0.17.0 (2026-12-11)
 
 **Drawings from other programs.**

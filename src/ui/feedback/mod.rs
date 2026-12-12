@@ -19,7 +19,7 @@ mod tests;
 pub(super) use sending::mail_link;
 #[cfg(test)]
 pub(super) use sending::relay_answer;
-use sending::{draft_address, post_report, relay_message};
+use sending::{draft_address, relay_message, send_report};
 
 /// The page for new reports, written in at build time from where the code is kept. A copy built by
 /// hand has none, and offers to copy the text instead.
@@ -30,8 +30,9 @@ pub(super) const ISSUES_PAGE: Option<&str> = option_env!("BURIN_ISSUES_URL");
 const REPORT_ADDRESS: Option<&str> = option_env!("BURIN_REPORT_EMAIL");
 
 /// Where Send posts a report: the relay on Burin's site, which passes it on to the author by mail.
-/// A build can name another with BURIN_REPORT_RELAY. Tests and the web version send nothing.
-const RELAY: Option<&str> = if cfg!(test) || crate::platform::WEB {
+/// A build can name another with BURIN_REPORT_RELAY. Tests send nothing; the web version sends
+/// through the browser.
+const RELAY: Option<&str> = if cfg!(test) {
     None
 } else {
     match option_env!("BURIN_REPORT_RELAY") {
@@ -204,14 +205,7 @@ impl ReportState {
                 form.sending = Some(answer.clone());
                 form.said = None;
                 self.last_draft = Some(message.clone());
-                let ctx = ui.ctx().clone();
-                std::thread::spawn(move || {
-                    let result = post_report(&url, &message);
-                    if let Ok(mut a) = answer.lock() {
-                        *a = Some(result);
-                    }
-                    ctx.request_repaint();
-                });
+                send_report(url, message, answer, ui.ctx().clone());
             }
             if on_its_way {
                 ui.spinner();
