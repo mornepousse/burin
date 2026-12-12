@@ -16,6 +16,12 @@ TOOLS=${BURIN_RELEASE_TOOLS:-/tmp/burin-release}
 mkdir -p "$TOOLS"
 export RUSTUP_HOME=$TOOLS/rustup XDG_CACHE_HOME=$TOOLS/cache CARGO_TARGET_DIR=$TOOLS/target
 export CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=$HOME=/build"$'\x1f'"--remap-path-prefix=$TOOLS/source-web=/build/burin"
+# Where a report's draft opens: the project's page, if it's kept on GitHub, as in the other programs.
+ORIGIN=$(git remote get-url origin 2>/dev/null || true)
+OWNER_REPO=$(printf '%s' "$ORIGIN" | sed -nE 's#^(https://([^@/]*@)?github\.com/|git@github\.com:)([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)$#\3#p' | sed 's/\.git$//')
+if [ -n "$OWNER_REPO" ]; then
+    export BURIN_ISSUES_URL="https://github.com/$OWNER_REPO/issues/new"
+fi
 # Problem reports go through the relay (relay/): no address is written into the programs.
 unset BURIN_REPORT_EMAIL
 unset LD_LIBRARY_PATH
