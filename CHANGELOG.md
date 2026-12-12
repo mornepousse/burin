@@ -6,6 +6,18 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
 
 ## Unreleased
 
+**The web version no longer freezes while it works.** Toolpaths are worked out away from the page, and the 3D
+picture is made a little at a time, so the page goes on answering and shows its progress bar, with a Stop that
+works. Recalculate All on the sample froze a browser for nearly two minutes; a pocket over three thousand small
+shapes, for more than eight.
+
+**The 3D model in millimetres.** Opening a project in millimetres, as the sample is when millimetres are the
+default, kept its 3D model in the old units: a model a tenth of its size in a corner, and a 3D finish that came
+out wrong and very slow. The model is now made again whenever the job changes size or units.
+
+**Pockets over many small shapes, much quicker.** Three thousand small overlapping shapes took two minutes on one
+core, now fifteen seconds; adaptive pockets a third less. The same toolpaths as before.
+
 **Smaller downloads.** The program is about a third of its size on Windows and two thirds on Linux. A crash
 report names the functions it went through, on Windows too, where most had no name.
 
