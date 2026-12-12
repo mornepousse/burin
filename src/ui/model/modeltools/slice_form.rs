@@ -1,9 +1,7 @@
 //! Slicing the model: the window's choices and the slices they make.
 
 use crate::i18n::tr;
-use crate::model3d::gridtools::{board_bands, outline_of, slice_bands, slice_of, surface_from, MOST_SLICES};
-use crate::model3d::relief::{Combine, Component, Grid, Profile};
-use crate::project::{Doc, Vector};
+use crate::model3d::gridtools::{board_bands, slice_bands, MOST_SLICES};
 use crate::ui::app::Work;
 use crate::ui::dialog;
 use crate::ui::model::modeltools::ModelToolsState;
@@ -90,61 +88,11 @@ pub(crate) fn slice_model(work: &mut Work, form: &SliceForm) -> bool {
         return false;
     }
     work.checkpoint();
-    let last = bands.len() - 1;
-    for (i, (bottom, top)) in bands.into_iter().enumerate() {
-        let name = tf!("Slice {}", i + 1);
-        let slice = slice_of(&model, bottom, top);
-        add_slice_component(&mut work.doc, &name, &slice);
-        if form.boundaries {
-            add_slice_boundaries(&mut work.doc, &name, &model, bottom, (i < last).then_some(top));
-        }
-    }
+    work.doc.add_slices(&model, &bands, form.boundaries);
     work.model_dirty = true;
     work.dirty = true;
     work.notices.status = tr("Sliced the model; the slices are hidden components, one per slice.").into();
     true
-}
-
-/// Makes a slice's heights a component of its name, when there is anything in it.
-fn add_slice_component(doc: &mut Doc, name: &str, slice: &Grid) {
-    if let Some((surface, height)) = surface_from(slice) {
-        // The slices start hidden, so the model looks as it did.
-        doc.components.push(Component {
-            name: name.to_string(),
-            paths: outline_of(slice),
-            profile: Profile::Flat,
-            height,
-            base: 0.0,
-            combine: Combine::Add,
-            visible: false,
-            surface: Some(surface),
-            whole: false,
-            ..Default::default()
-        });
-    }
-}
-
-/// Draws where the model reaches a slice's bottom, and its top when one is given, on a layer
-/// of the slice's name.
-fn add_slice_boundaries(doc: &mut Doc, name: &str, model: &Grid, bottom: f64, top: Option<f64>) {
-    let above =
-        |z: f64| Grid { data: model.data.iter().map(|h| if *h > 0.0 && *h as f64 >= z { 1.0 } else { 0.0 }).collect(), ..model.clone() };
-    let mut paths = outline_of(&above(bottom));
-    if let Some(top) = top {
-        paths.extend(outline_of(&above(top)));
-    }
-    if paths.is_empty() {
-        return;
-    }
-    let layer = match doc.layers.iter().position(|l| l.name == name) {
-        Some(k) => k,
-        None => {
-            doc.layers.push(crate::project::Layer::named(name));
-            doc.layers.len() - 1
-        }
-    };
-    let id = doc.new_id();
-    doc.vectors.push(Vector::new(id, paths, crate::project::Prim::Free).placed(layer, doc.active_face, doc.active_sheet));
 }
 
 /// The two even ways of slicing: by a thickness, or into a number of slices.

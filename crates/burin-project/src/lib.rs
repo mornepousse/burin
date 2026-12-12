@@ -19,6 +19,7 @@ mod layer;
 mod list;
 mod machine_profile;
 mod model;
+mod model_slices;
 pub mod nesting;
 mod next_id;
 pub mod pictures;
