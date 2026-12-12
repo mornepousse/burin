@@ -1,8 +1,6 @@
 //! Tests of bringing pictures and models in as 3D shapes.
 
 use super::picture_heights::{inverted, picture_heights, smoothed};
-use super::reading::parse_stl;
-use super::top_view::top_view;
 use super::*;
 use crate::model3d::mesh::{ModelFile, Triangle, Up};
 use crate::model3d::relief::{compose, Combine, Component, Profile};
@@ -31,60 +29,6 @@ fn binary(tris: &[Triangle]) -> Vec<u8> {
         out.extend_from_slice(&[0u8; 2]);
     }
     out
-}
-
-fn ascii(tris: &[Triangle]) -> String {
-    let mut s = String::from("solid demo\n");
-    for t in tris {
-        s += " facet normal 0 0 1\n  outer loop\n";
-        for p in t {
-            s += &format!("   vertex {} {} {}\n", p[0], p[1], p[2]);
-        }
-        s += "  endloop\n endfacet\n";
-    }
-    s + "endsolid demo\n"
-}
-
-#[test]
-fn both_stl_forms_read_the_same_triangles() {
-    let bin = parse_stl(&binary(&pyramid())).unwrap();
-    let txt = parse_stl(ascii(&pyramid()).as_bytes()).unwrap();
-    assert_eq!(bin.len(), 6);
-    assert_eq!(bin, txt);
-    assert!(parse_stl(b"nothing useful here").unwrap_err().contains("no 3D surface"));
-}
-
-#[test]
-fn a_pyramid_seen_from_above_peaks_in_the_middle() {
-    let v = top_view(&pyramid(), 100).unwrap();
-    assert_eq!((v.w, v.h), (100, 100));
-    assert_eq!(v.size, [10.0, 10.0, 5.0]);
-    let at = |x: usize, y: usize| v.heights[y * v.w + x] as f64 / 65535.0;
-    assert!(at(50, 50) > 0.97, "{}", at(50, 50));
-    assert!(at(25, 50) > 0.45 && at(25, 50) < 0.55, "halfway up: {}", at(25, 50));
-    assert!(at(1, 1) < 0.06, "{}", at(1, 1));
-    assert!(v.heights.iter().all(|h| *h > 0), "no pinholes between the triangles");
-}
-
-#[test]
-fn parts_the_model_does_not_cover_stay_empty() {
-    // One triangle covers only half of its box.
-    let v = top_view(&[[[0.0, 0.0, 0.0], [10.0, 0.0, 1.0], [0.0, 10.0, 2.0]]], 50).unwrap();
-    assert_eq!(v.heights[v.w * v.h - 1], 0);
-    assert!(v.heights[0] > 0);
-}
-
-#[test]
-fn a_model_with_no_width_is_explained() {
-    let wall = [[[0.0, 0.0, 0.0], [0.0, 10.0, 0.0], [0.0, 0.0, 5.0]]];
-    assert!(top_view(&wall, 50).unwrap_err().contains("no width"));
-}
-
-#[test]
-fn broken_numbers_in_a_model_do_not_spoil_it() {
-    let mut tris = pyramid();
-    tris.push([[f32::NAN, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]);
-    assert_eq!(top_view(&tris, 20).unwrap().size, [10.0, 10.0, 5.0]);
 }
 
 #[test]

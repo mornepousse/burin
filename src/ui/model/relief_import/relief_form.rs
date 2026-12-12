@@ -1,8 +1,8 @@
 //! The form that brings a picture or a model in as a 3D shape.
 
-use super::top_view::laid_view;
 use crate::model3d::mesh::{ModelFile, Triangle};
 use crate::model3d::relief::Combine;
+use crate::model3d::top_view::laid_view;
 use crate::project::Job;
 use std::sync::Arc;
 
@@ -37,7 +37,7 @@ impl ReliefForm {
     /// Reads the model's heights again, its laying having changed. When it can't be, it stays as it was.
     pub(super) fn lay_again(&mut self, j: &Job) -> Result<(), String> {
         let Some(tris) = self.model.clone() else { return Ok(()) };
-        let view = laid_view(&tris, &self.pieces, &self.file)?;
+        let view = laid_view(&tris, &self.pieces, &self.file, super::MOST_GRID_SIDE)?;
         self.file.size = view.size;
         (self.w, self.h, self.heights) = (view.w, view.h, Arc::new(view.heights));
         self.true_ratio = Some(view.size[2] / view.size[0]);

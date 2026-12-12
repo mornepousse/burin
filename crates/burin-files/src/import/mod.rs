@@ -5,6 +5,7 @@ pub mod base64;
 pub mod crv3d;
 pub mod dxfin;
 mod left_out;
+pub mod model;
 pub mod obj;
 pub mod pcbin;
 pub mod pdfin;

@@ -2,25 +2,23 @@
 
 use crate::geom::{rect, Path as Outline, SAME};
 use crate::i18n::tr;
+use crate::import::model::parse_model;
 use crate::model3d::mesh::{self, ModelFile, Triangle};
 use crate::model3d::relief::{Combine, Component, HeightMap, Profile};
+use crate::model3d::top_view::{laid_view, top_view};
 use crate::project::pictures::Image;
 use crate::project::Job;
 use crate::ui::app::*;
 use crate::ui::files::importing::{MODELS, PICTURES};
 use picture_heights::{inverted, picture_heights, smoothed};
-use reading::parse_model;
 use std::path::Path;
 use std::sync::Arc;
-use top_view::{laid_view, top_view};
 
 mod form_ui;
 mod picture_heights;
-mod reading;
 mod relief_form;
 #[cfg(test)]
 mod tests;
-mod top_view;
 
 pub(crate) use relief_form::ReliefForm;
 
@@ -64,7 +62,7 @@ impl LeftForm {
         let mut how = before.as_ref().and_then(|c| c.file.as_deref().cloned()).unwrap_or_default();
         how.piece = how.piece.filter(|k| *k < pieces.len());
         how.file = file;
-        let view = laid_view(&tris, &pieces, &how)?;
+        let view = laid_view(&tris, &pieces, &how, MOST_GRID_SIDE)?;
         let mut form = relief_form(&work.doc.job, name, false, view.w, view.h, view.heights, Some(view.size[2] / view.size[0]));
         if let Some((c, map)) = before.as_ref().and_then(|c| Some((c, c.surface.as_ref()?))) {
             let wide = map.width / how.size[0].max(SAME) * view.size[0];
@@ -219,7 +217,7 @@ pub(crate) fn read_model_again(work: &mut Work, i: usize) {
     let read = crate::platform::read(Path::new(&how.file)).map_err(|e| tf!("Could not read {}: {e}", how.file));
     let view = read.and_then(|bytes| {
         let tris = parse_model(&how.file, &bytes)?;
-        laid_view(&tris, &mesh::pieces(&tris), &how)
+        laid_view(&tris, &mesh::pieces(&tris), &how, MOST_GRID_SIDE)
     });
     let view = match view {
         Ok(v) => v,

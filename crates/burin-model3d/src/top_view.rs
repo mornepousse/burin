@@ -1,20 +1,19 @@
 //! A model seen from straight above, and how its triangles become one.
 
-use super::MOST_GRID_SIDE;
-use crate::i18n::tr;
-use crate::model3d::mesh::{self, ModelFile, Triangle};
+use crate::mesh::{self, ModelFile, Triangle};
+use burin_base::i18n::tr;
 
 /// A model seen from straight above: heights, and its size in the file's own units.
 #[derive(Clone, Debug)]
-pub(super) struct TopView {
-    pub(super) w: usize,
-    pub(super) h: usize,
+pub struct TopView {
+    pub w: usize,
+    pub h: usize,
     /// Rows from the low Y upward. 0 is nothing there; 1 to 65535 go from lowest to highest.
-    pub(super) heights: Vec<u16>,
-    pub(super) size: [f64; 3],
+    pub heights: Vec<u16>,
+    pub size: [f64; 3],
 }
 
-pub(super) fn top_view(tris: &[Triangle], max_side: usize) -> Result<TopView, String> {
+pub fn top_view(tris: &[Triangle], max_side: usize) -> Result<TopView, String> {
     let finite = |t: &&Triangle| t.iter().flatten().all(|v| v.is_finite());
     let mut lo = [f32::MAX; 3];
     let mut hi = [f32::MIN; 3];
@@ -67,11 +66,56 @@ pub(super) fn top_view(tris: &[Triangle], max_side: usize) -> Result<TopView, St
     Ok(TopView { w, h, heights, size })
 }
 
-/// The heights of a model laid as `how` says.
-pub(super) fn laid_view(tris: &[Triangle], pieces: &[Vec<usize>], how: &ModelFile) -> Result<TopView, String> {
+/// The heights of a model laid as `how` says, on a grid at most `max_side` cells across.
+pub fn laid_view(tris: &[Triangle], pieces: &[Vec<usize>], how: &ModelFile, max_side: usize) -> Result<TopView, String> {
     let own: Vec<Triangle> = match how.piece.and_then(|k| pieces.get(k)) {
         Some(p) => p.iter().map(|i| tris[*i]).collect(),
         None => tris.to_vec(),
     };
-    top_view(&mesh::laid(&own, how.up, how.turn), MOST_GRID_SIDE)
+    top_view(&mesh::laid(&own, how.up, how.turn), max_side)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A square pyramid: base 10 by 10 at z = 0, top at z = 5.
+    fn pyramid() -> Vec<Triangle> {
+        let (a, b, c, d) = ([0.0, 0.0, 0.0], [10.0, 0.0, 0.0], [10.0, 10.0, 0.0], [0.0, 10.0, 0.0]);
+        let tip = [5.0, 5.0, 5.0];
+        vec![[a, b, tip], [b, c, tip], [c, d, tip], [d, a, tip], [a, c, b], [a, d, c]]
+    }
+
+    #[test]
+    fn a_pyramid_seen_from_above_peaks_in_the_middle() {
+        let v = top_view(&pyramid(), 100).unwrap();
+        assert_eq!((v.w, v.h), (100, 100));
+        assert_eq!(v.size, [10.0, 10.0, 5.0]);
+        let at = |x: usize, y: usize| v.heights[y * v.w + x] as f64 / 65535.0;
+        assert!(at(50, 50) > 0.97, "{}", at(50, 50));
+        assert!(at(25, 50) > 0.45 && at(25, 50) < 0.55, "halfway up: {}", at(25, 50));
+        assert!(at(1, 1) < 0.06, "{}", at(1, 1));
+        assert!(v.heights.iter().all(|h| *h > 0), "no pinholes between the triangles");
+    }
+
+    #[test]
+    fn parts_the_model_does_not_cover_stay_empty() {
+        // One triangle covers only half of its box.
+        let v = top_view(&[[[0.0, 0.0, 0.0], [10.0, 0.0, 1.0], [0.0, 10.0, 2.0]]], 50).unwrap();
+        assert_eq!(v.heights[v.w * v.h - 1], 0);
+        assert!(v.heights[0] > 0);
+    }
+
+    #[test]
+    fn a_model_with_no_width_is_explained() {
+        let wall = [[[0.0, 0.0, 0.0], [0.0, 10.0, 0.0], [0.0, 0.0, 5.0]]];
+        assert!(top_view(&wall, 50).unwrap_err().contains("no width"));
+    }
+
+    #[test]
+    fn broken_numbers_in_a_model_do_not_spoil_it() {
+        let mut tris = pyramid();
+        tris.push([[f32::NAN, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]);
+        assert_eq!(top_view(&tris, 20).unwrap().size, [10.0, 10.0, 5.0]);
+    }
 }

@@ -11,3 +11,4 @@ pub mod render3d;
 pub mod shaping;
 pub mod solid;
 pub mod sweep;
+pub mod top_view;

@@ -1,11 +1,11 @@
 //! Reading a model file's triangles.
 
-use crate::i18n::tr;
-use crate::import::{obj, threemf};
-use crate::model3d::mesh::Triangle;
+use super::{obj, threemf};
+use burin_base::i18n::tr;
+use burin_model3d::mesh::Triangle;
 
 /// The triangles of an STL file, in either of its two forms.
-pub(super) fn parse_stl(bytes: &[u8]) -> Result<Vec<Triangle>, String> {
+pub fn parse_stl(bytes: &[u8]) -> Result<Vec<Triangle>, String> {
     if bytes.len() >= 84 {
         let count = u32::from_le_bytes([bytes[80], bytes[81], bytes[82], bytes[83]]) as usize;
         if count > 0 && count.checked_mul(50).is_some_and(|len| len <= bytes.len() - 84) {
@@ -41,7 +41,7 @@ pub(super) fn parse_stl(bytes: &[u8]) -> Result<Vec<Triangle>, String> {
 }
 
 /// The triangles of an STL, OBJ or 3MF file.
-pub(super) fn parse_model(name: &str, bytes: &[u8]) -> Result<Vec<Triangle>, String> {
+pub fn parse_model(name: &str, bytes: &[u8]) -> Result<Vec<Triangle>, String> {
     if threemf::is_archive(bytes) {
         return threemf::read(bytes);
     }
@@ -53,4 +53,52 @@ pub(super) fn parse_model(name: &str, bytes: &[u8]) -> Result<Vec<Triangle>, Str
         return Err(tr("This file has no 3D surface this program can read.").into());
     }
     Ok(tris)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A square pyramid: base 10 by 10 at z = 0, top at z = 5.
+    fn pyramid() -> Vec<Triangle> {
+        let (a, b, c, d) = ([0.0, 0.0, 0.0], [10.0, 0.0, 0.0], [10.0, 10.0, 0.0], [0.0, 10.0, 0.0]);
+        let tip = [5.0, 5.0, 5.0];
+        vec![[a, b, tip], [b, c, tip], [c, d, tip], [d, a, tip], [a, c, b], [a, d, c]]
+    }
+
+    fn binary(tris: &[Triangle]) -> Vec<u8> {
+        let mut out = vec![0u8; 80];
+        out.extend_from_slice(&(tris.len() as u32).to_le_bytes());
+        for t in tris {
+            out.extend_from_slice(&[0u8; 12]);
+            for p in t {
+                for v in p {
+                    out.extend_from_slice(&v.to_le_bytes());
+                }
+            }
+            out.extend_from_slice(&[0u8; 2]);
+        }
+        out
+    }
+
+    fn ascii(tris: &[Triangle]) -> String {
+        let mut s = String::from("solid demo\n");
+        for t in tris {
+            s += " facet normal 0 0 1\n  outer loop\n";
+            for p in t {
+                s += &format!("   vertex {} {} {}\n", p[0], p[1], p[2]);
+            }
+            s += "  endloop\n endfacet\n";
+        }
+        s + "endsolid demo\n"
+    }
+
+    #[test]
+    fn both_stl_forms_read_the_same_triangles() {
+        let bin = parse_stl(&binary(&pyramid())).unwrap();
+        let txt = parse_stl(ascii(&pyramid()).as_bytes()).unwrap();
+        assert_eq!(bin.len(), 6);
+        assert_eq!(bin, txt);
+        assert!(parse_stl(b"nothing useful here").unwrap_err().contains("no 3D surface"));
+    }
 }
