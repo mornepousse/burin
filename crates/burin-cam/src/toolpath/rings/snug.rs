@@ -3,16 +3,50 @@
 
 use super::*;
 
+/// The closed shapes with the box round each, to find the nearest without measuring them all.
+struct Boxed<'a> {
+    shapes: Vec<(&'a Path, P, P)>,
+}
+
+impl<'a> Boxed<'a> {
+    fn of(paths: &'a [Path]) -> Boxed<'a> {
+        let shapes = paths.iter().filter(|p| p.closed).filter_map(|p| bbox([p]).map(|(lo, hi)| (p, lo, hi))).collect();
+        Boxed { shapes }
+    }
+
+    /// The distance from `q` to the nearest shape: the same as measuring every one, but those
+    /// whose box is already further than the nearest found so far are left out, as no line in
+    /// them can be nearer.
+    fn nearest(&self, q: P) -> f64 {
+        let to_box = |lo: P, hi: P| {
+            let dx = (lo[0] - q[0]).max(q[0] - hi[0]).max(0.0);
+            let dy = (lo[1] - q[1]).max(q[1] - hi[1]).max(0.0);
+            dx.hypot(dy)
+        };
+        let mut order: Vec<(f64, &Path)> = self.shapes.iter().map(|(p, lo, hi)| (to_box(*lo, *hi), *p)).collect();
+        order.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let mut best = f64::MAX;
+        for (far, path) in order {
+            if far > best {
+                break;
+            }
+            best = best.min(distance_to_path(q, path));
+        }
+        best
+    }
+}
+
 /// The widest point of each part of the shape that is no wider than the tool but within
 /// `tolerance` of it: there the first ring, a radius in, comes to nothing, yet the tool fits. The
 /// grid's best point is refined on the shapes themselves.
 pub(in crate::toolpath) fn snug_spots(field: &Field, paths: &[Path], radius: f64, tolerance: f64) -> Vec<P> {
     let (nx, ny, cell) = (field.nx, field.ny, field.cell);
+    let shapes = Boxed::of(paths);
     let exact = |q: P| -> f64 {
         if field.sample(q[0], q[1]) <= 0.0 {
             return -1.0;
         }
-        paths.iter().filter(|p| p.closed).map(|p| distance_to_path(q, p)).fold(f64::MAX, f64::min)
+        shapes.nearest(q)
     };
     let mut seen = vec![false; nx * ny];
     let mut out = Vec::new();
