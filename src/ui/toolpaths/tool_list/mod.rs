@@ -2,7 +2,7 @@
 
 use crate::cam::rates::MATERIALS;
 use crate::cam::toolpath::{OpKind, Tool};
-use crate::project::Doc;
+use crate::project::{Doc, GROUP_SEPARATOR};
 use crate::ui::app::*;
 use crate::ui::settings_io::remember_tools;
 use crate::ui::toolpaths::op_cards::{vcarve_can_use, vcarve_clearing_can_use};
@@ -11,17 +11,12 @@ use egui::{vec2, Ui};
 use tool_form::tool_form;
 
 mod group_tree;
-mod groups;
 mod tool_form;
 mod tree;
 
 #[cfg(test)]
-pub(crate) use groups::{group_paths, move_group};
 #[cfg(test)]
 pub(crate) use tool_form::web_links;
-
-/// Between a group and the group it's in, in a tool's group: `Roughing/Big` is Big inside Roughing.
-const GROUP_SEPARATOR: char = '/';
 
 impl ToolListState {
     pub(crate) fn open_tool_list(&mut self, doc: &Doc, target: Option<u8>) {

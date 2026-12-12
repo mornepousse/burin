@@ -2,11 +2,10 @@
 
 use super::group_tree::GroupDrag;
 use super::group_tree::GroupTree;
-use super::groups::group_paths;
-use super::groups::move_group;
 use super::GROUP_SEPARATOR;
 use crate::cam::toolpath::{self, Tool};
 use crate::model3d::relief::ToolKind;
+use crate::project::{group_paths, move_group};
 use crate::ui::app::*;
 use crate::ui::theme;
 use crate::ui::wide;

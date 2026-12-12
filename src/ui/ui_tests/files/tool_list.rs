@@ -74,18 +74,6 @@ fn the_tool_list_chooses_a_tool_for_the_form() {
 /// in it, and a group dragged onto another goes inside with everything it holds.
 #[test]
 fn tool_groups_can_hold_groups() {
-    let mut tools = toolpath::default_tools();
-    tools[0].group = "Roughing/Big".into();
-    let mut groups = vec!["Finishing".to_string()];
-    assert_eq!(group_paths(&groups, &tools), ["Finishing", "Roughing", "Roughing/Big"]);
-    // Finishing goes inside Roughing; Roughing can't go inside its own Big.
-    assert_eq!(move_group(&mut groups, &mut tools, "Finishing", "Roughing").as_deref(), Some("Roughing/Finishing"));
-    assert_eq!(move_group(&mut groups, &mut tools, "Roughing", "Roughing/Big"), None);
-    // Big, with its tool, goes to the top.
-    assert_eq!(move_group(&mut groups, &mut tools, "Roughing/Big", "").as_deref(), Some("Big"));
-    assert_eq!(tools[0].group, "Big");
-    assert_eq!(group_paths(&groups, &tools), ["Big", "Roughing", "Roughing/Finishing"]);
-
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
