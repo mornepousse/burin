@@ -21,13 +21,8 @@ impl ProjectFiles {
         }
         // The version being replaced is kept first. If that fails, the save still goes ahead.
         let no_backup = self.backup_settings.backup_before_saving(&path, text.as_bytes());
-        // Written beside it first: a full disk or a crash must not cost the copy already there.
-        let beside = path.with_extension("burin-saving");
-        let written = crate::platform::write(&beside, text).and_then(|()| std::fs::rename(&beside, &path));
-        if let Err(e) = written {
-            let _ = std::fs::remove_file(&beside);
-            return Err(tf!("Could not save {}: {e}", path.display()));
-        }
+        // Written beside it first (platform::write): a full disk or a crash must not cost the copy already there.
+        crate::platform::write(&path, text).map_err(|e| tf!("Could not save {}: {e}", path.display()))?;
         work.notices.status = tf!("Saved {}", path.display());
         if let Some(why) = no_backup {
             work.notices.status = format!("{}. {why}", work.notices.status);

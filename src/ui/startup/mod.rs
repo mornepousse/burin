@@ -182,7 +182,7 @@ pub(super) fn remembered_failures(died: Option<Engine>) -> Vec<Engine> {
         if let Some(dir) = f.parent() {
             let _ = std::fs::create_dir_all(dir);
         }
-        let _ = std::fs::write(f, list.iter().map(|e| format!("{}\n", e.word())).collect::<String>());
+        let _ = crate::platform::write(f, list.iter().map(|e| format!("{}\n", e.word())).collect::<String>());
     }
     list
 }

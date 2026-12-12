@@ -93,8 +93,7 @@ pub(crate) fn keep_before_saving(project: &Path, new: &[u8], now: u64, settings:
         time += 1;
     }
     let file = folder.join(name_at(&stem_of(project), time));
-    let beside = file.with_extension("saving");
-    crate::platform::write(&beside, &bytes).and_then(|()| std::fs::rename(&beside, &file)).map_err(|e| e.to_string())?;
+    crate::platform::write(&file, &bytes).map_err(|e| e.to_string())?;
     let versions = list(project);
     for i in to_remove(&versions, now, settings.most_mb * 1024 * 1024) {
         let _ = std::fs::remove_file(&versions[i].file);

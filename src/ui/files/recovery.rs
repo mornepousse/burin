@@ -115,9 +115,7 @@ pub(crate) fn remove(data: &Path) {
 pub(crate) fn write(data: &Path, doc: &Doc, project: Option<&Path>) -> Result<(), String> {
     std::fs::create_dir_all(data).map_err(|e| e.to_string())?;
     let text = doc.to_text()?;
-    let beside = data.join("recovery.saving");
-    crate::platform::write(&beside, text).map_err(|e| e.to_string())?;
-    std::fs::rename(&beside, data.join(COPY_FILE)).map_err(|e| e.to_string())?;
+    crate::platform::write(data.join(COPY_FILE), text).map_err(|e| e.to_string())?;
     crate::platform::write(data.join(PROJECT_PATH_FILE), project.map_or(String::new(), |p| p.to_string_lossy().to_string()))
         .map_err(|e| e.to_string())
 }

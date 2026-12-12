@@ -16,6 +16,8 @@ use std::process::{Command, Stdio};
 mod clock;
 mod file_dialog;
 pub mod places;
+#[cfg(test)]
+mod tests;
 #[cfg(target_arch = "wasm32")]
 mod web;
 
@@ -68,6 +70,19 @@ pub fn spawn(f: impl FnOnce() + Send + 'static) {
     f();
 }
 
+/// The file is written under a name beside it, then renamed to it, which replaces the old one whole.
+#[cfg(not(target_arch = "wasm32"))]
+fn write_beside_then_rename(path: &Path, contents: &[u8]) -> io::Result<()> {
+    let mut beside = path.as_os_str().to_owned();
+    beside.push(".burin-writing");
+    let beside = PathBuf::from(beside);
+    let written = std::fs::write(&beside, contents).and_then(|()| std::fs::rename(&beside, path));
+    if written.is_err() {
+        let _ = std::fs::remove_file(&beside);
+    }
+    written
+}
+
 /// Reads a file. In a browser, only files the person chose or dropped on the page are there.
 pub fn read(path: impl AsRef<Path>) -> io::Result<Vec<u8>> {
     #[cfg(not(target_arch = "wasm32"))]
@@ -80,11 +95,12 @@ pub fn read_to_string(path: impl AsRef<Path>) -> io::Result<String> {
     String::from_utf8(read(path)?).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
 }
 
-/// Writes a file. In a browser, a file the person chose to save is downloaded; anything else is kept
-/// for as long as the page stays open.
+/// Writes a file. On a computer it is written beside first, then put in place in one step: a full
+/// disk or a crash part way leaves the file as it was, never half written. In a browser, a file the
+/// person chose to save is downloaded; anything else is kept for as long as the page stays open.
 pub fn write(path: impl AsRef<Path>, contents: impl AsRef<[u8]>) -> io::Result<()> {
     #[cfg(not(target_arch = "wasm32"))]
-    return std::fs::write(path, contents);
+    return write_beside_then_rename(path.as_ref(), contents.as_ref());
     #[cfg(target_arch = "wasm32")]
     return web::write(path.as_ref(), contents.as_ref());
 }
