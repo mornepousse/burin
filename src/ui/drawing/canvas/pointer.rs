@@ -42,6 +42,32 @@ impl DrawingBoard {
         }
         false
     }
+
+    /// Guides, dimensions, text on a curve, pictures, line tools, transform tools and corner
+    /// handles are asked first, in this order: true when one took the pointer.
+    fn taken_by_a_handle(&mut self, work: &mut Work, now: &PointerNow) -> bool {
+        if self.open_guide_on_double_click(work, now) {
+            return true;
+        }
+        let (response, pointer, press) = (now.response, now.pointer, now.press);
+        if crate::ui::drawing::dimhandle::drag_dimension(self, work, response, pointer, press)
+            || self.in_hand.drag_curve_text(work, &mut self.view2d, now)
+            || self.drag_picture(work, now)
+            || self.pick_up_guide(work, now)
+        {
+            return true;
+        }
+        let trimming = matches!(&self.in_hand.form, LeftForm::Xform(f) if f.kind == Xform::Trim);
+        if self.rules.handle_dimension_label(work, &mut self.view2d, now, trimming) {
+            return true;
+        }
+        // Line tools add a point per click and finish on a double click.
+        if matches!(&self.in_hand.form, LeftForm::Draw(f) if matches!(f.kind, DrawKind::Polyline | DrawKind::Curve)) {
+            self.in_hand.handle_line_tool(work, &self.view2d, now);
+            return true;
+        }
+        self.handle_xform_tool(work, now) || cornerhandle::drag_corners(self, work, response, pointer, press)
+    }
 }
 
 impl App {
@@ -68,31 +94,7 @@ impl App {
             self.drawing.view2d.place_tabs(&mut self.machining.right, response, press, pointer);
             return;
         }
-        if self.drawing.open_guide_on_double_click(&mut self.work, &now) {
-            return;
-        }
-        if crate::ui::drawing::dimhandle::drag_dimension(&mut self.drawing, &mut self.work, response, pointer, press)
-            || self.drawing.in_hand.drag_curve_text(&mut self.work, &mut self.drawing.view2d, &now)
-            || self.drawing.drag_picture(&mut self.work, &now)
-        {
-            return;
-        }
-        if self.drawing.pick_up_guide(&mut self.work, &now) {
-            return;
-        }
-        let trimming = matches!(&self.drawing.in_hand.form, LeftForm::Xform(f) if f.kind == Xform::Trim);
-        if self.drawing.rules.handle_dimension_label(&mut self.work, &mut self.drawing.view2d, &now, trimming) {
-            return;
-        }
-        // Line tools add a point per click and finish on a double click.
-        if matches!(&self.drawing.in_hand.form, LeftForm::Draw(f) if matches!(f.kind, DrawKind::Polyline | DrawKind::Curve)) {
-            self.drawing.in_hand.handle_line_tool(&mut self.work, &self.drawing.view2d, &now);
-            return;
-        }
-        if self.drawing.handle_xform_tool(&mut self.work, &now) {
-            return;
-        }
-        if cornerhandle::drag_corners(&mut self.drawing, &mut self.work, response, pointer, press) {
+        if self.drawing.taken_by_a_handle(&mut self.work, &now) {
             return;
         }
         if matches!(&self.drawing.in_hand.form, LeftForm::Draw(_)) {
