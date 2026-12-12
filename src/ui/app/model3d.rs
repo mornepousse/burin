@@ -31,9 +31,12 @@ impl Model3d {
         work.dirty = true;
     }
 
-    /// Puts the 3D model together again when its components have changed.
+    /// Puts the 3D model together again when its components have changed, or when the job no
+    /// longer has the size or the units it was made for.
     pub(in crate::ui) fn refresh_model(&mut self, work: &mut Work) {
-        if !work.model_dirty {
+        let job = &work.doc.job;
+        let stale = work.model.as_ref().is_some_and(|g| !g.covers(job.width(), job.height()));
+        if !work.model_dirty && !stale {
             return;
         }
         work.model_dirty = false;

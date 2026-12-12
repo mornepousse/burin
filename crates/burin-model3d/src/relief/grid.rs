@@ -22,6 +22,17 @@ impl Grid {
         Grid { nx, ny, cell, data: vec![fill; nx * ny] }
     }
 
+    /// Whether it is the grid `new` makes for a job of this size: its last row and column reach
+    /// the job's far sides, by less than a cell. A grid made before the job changed size or units
+    /// is not.
+    pub fn covers(&self, width: f64, height: f64) -> bool {
+        let fits = |cells: usize, side: f64| {
+            let reach = (cells - 1) as f64 * self.cell;
+            reach >= side - self.cell * 1e-6 && reach < side + self.cell * 1.000_001
+        };
+        fits(self.nx, width) && fits(self.ny, height)
+    }
+
     /// Interpolated value; positions outside the grid use the nearest edge.
     pub fn sample(&self, x: f64, y: f64) -> f32 {
         let fx = (x / self.cell).clamp(0.0, (self.nx - 1) as f64);
