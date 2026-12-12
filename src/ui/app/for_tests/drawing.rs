@@ -134,7 +134,7 @@ impl App {
         self.drawing.view2d.line_point(&self.work, w, last)
     }
 
-    pub(in crate::ui) fn add_constraint(&mut self, kind: Kind, items: Vec<Elem>) -> bool {
+    pub(in crate::ui) fn add_constraint(&mut self, kind: Kind, items: &[Elem]) -> bool {
         self.drawing.rules.add_constraint(&mut self.work, kind, items)
     }
 

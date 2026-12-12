@@ -100,7 +100,7 @@ impl RulesState {
             }
             return false;
         };
-        if !self.add_constraint(work, kind, items) {
+        if !self.add_constraint(work, kind, &items) {
             return false;
         }
         let i = work.doc.constraints.len() - 1;

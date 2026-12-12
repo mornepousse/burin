@@ -97,7 +97,7 @@ fn delete_several_menu(work: &Work, ui: &mut Ui, count: usize, holds: &[usize], 
             (Icon::EyeOff, tr("Delete the hidden layers and their shapes"), hidden),
             (Icon::Eye, tr("Delete the layers shown and their shapes"), seen),
         ] {
-            if pictured_row(ui, icon, label, String::new(), !which.is_empty()) {
+            if pictured_row(ui, icon, label, "", !which.is_empty()) {
                 *wanted = Some(Wanted::Delete(which));
             }
         }
@@ -221,17 +221,17 @@ fn duplicate_layer(work: &mut Work, i: usize) {
 
 /// What a right click on a layer offers: duplicate it, select its shapes, delete it with or without them.
 fn layer_menu_rows(ui: &mut Ui, i: usize, shapes: usize, count: usize, wanted: &mut Option<Wanted>) {
-    if pictured_row(ui, Icon::Duplicate, tr("Duplicate the layer and its shapes"), String::new(), true) {
+    if pictured_row(ui, Icon::Duplicate, tr("Duplicate the layer and its shapes"), "", true) {
         *wanted = Some(Wanted::Duplicate(i));
     }
-    if pictured_row(ui, Icon::Select, tr("Select its shapes"), String::new(), shapes > 0) {
+    if pictured_row(ui, Icon::Select, tr("Select its shapes"), "", shapes > 0) {
         *wanted = Some(Wanted::Choose(i));
     }
     ui.separator();
-    if pictured_row(ui, Icon::Delete, tr("Delete the layer, keeping its shapes"), String::new(), count > 1) {
+    if pictured_row(ui, Icon::Delete, tr("Delete the layer, keeping its shapes"), "", count > 1) {
         *wanted = Some(Wanted::Remove(i));
     }
-    if pictured_row(ui, Icon::Trash, tr("Delete the layer and its shapes"), String::new(), count > 1) {
+    if pictured_row(ui, Icon::Trash, tr("Delete the layer and its shapes"), "", count > 1) {
         *wanted = Some(Wanted::Delete(vec![i]));
     }
 }

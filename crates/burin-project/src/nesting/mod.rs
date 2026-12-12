@@ -73,7 +73,7 @@ impl<'a> Nesting<'a> {
     /// new sheets after the others, laid out the same way: a sheet is offered to the nester up to
     /// 999 times, then each part moves to the sheet it landed on and the sheets that are needed
     /// are made. What to say about it, if anything.
-    pub fn run(&mut self, plan: &NestPlan, boundary: Option<(u64, Path)>) -> Option<String> {
+    pub fn run(&mut self, plan: &NestPlan, boundary: Option<&(u64, Path)>) -> Option<String> {
         let bid = boundary.as_ref().map(|b| b.0);
         // What fills the room left; asked for once.
         let fill: Vec<u64> = self.selected.iter().copied().filter(|id| self.doc.nest_fill.remove(id) && Some(*id) != bid).collect();
@@ -95,7 +95,7 @@ impl<'a> Nesting<'a> {
         let job = NestJob { space: &space, outline: boundary.as_ref().map(|b| &b.1), fill: &fill, set: plan.set };
         if plan.by_shape {
             let parts: Vec<Vec<u64>> = sized.into_iter().map(|b| b.ids).collect();
-            return Some(self.nest_by_shape(parts, &job));
+            return Some(self.nest_by_shape(&parts, &job));
         }
         sort_tallest_first(&mut sized, plan.set.along_x, |b| (b.lo, b.hi));
         let mut guests: Vec<(Vec<u64>, usize)> = Vec::new();
@@ -103,9 +103,9 @@ impl<'a> Nesting<'a> {
             (sized, guests) = self.nest_guests(sized, &job);
         }
         if job.outline.is_some() {
-            return self.nest_in_outline(sized, &guests, &job);
+            return self.nest_in_outline(&sized, &guests, &job);
         }
-        Some(self.nest_in_rows(sized, &guests, &job))
+        Some(self.nest_in_rows(&sized, &guests, &job))
     }
 
     fn chosen(&self) -> Vec<Vector> {

@@ -18,7 +18,7 @@ impl LeftForm {
         use_added_fonts();
         let family = fonts::add_font(&name, bytes)?;
         if let LeftForm::Draw(f) = self {
-            f.text_style.font = family.clone();
+            f.text_style.font.clone_from(&family);
         }
         work.notices.status = tf!("The font {} is in the list of fonts.", family);
         Ok(())

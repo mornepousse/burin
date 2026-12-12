@@ -25,6 +25,7 @@ pub(super) fn of(text: &str) -> Vec<(i32, &str)> {
 }
 
 /// What kind of value follows a code in the binary form.
+#[derive(Clone, Copy)]
 enum Kind {
     Text,
     Real,

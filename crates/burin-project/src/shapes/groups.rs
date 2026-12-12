@@ -51,14 +51,14 @@ impl ShapeGroupsMut<'_> {
         for id in groups {
             if let Some(at) = self.shapes.iter().position(|v| v.id() == *id) {
                 let group = self.shapes.remove(at);
-                let released = self.release(group, deep, own_layers);
+                let released = self.release(&group, deep, own_layers);
                 selected.extend(released);
             }
         }
     }
 
     /// Puts what a group holds back on the sheet, and says what's there now.
-    fn release(&mut self, group: Vector, deep: bool, own_layers: bool) -> Vec<u64> {
+    fn release(&mut self, group: &Vector, deep: bool, own_layers: bool) -> Vec<u64> {
         let members = match group.members_now() {
             Some(members) => members,
             // Lines that were never separate shapes, or a group whose lines have since been changed.
@@ -75,7 +75,7 @@ impl ShapeGroupsMut<'_> {
         let mut ids = Vec::with_capacity(members.len());
         for mut member in members {
             if deep && member.is_group() {
-                ids.extend(self.release(member, deep, own_layers));
+                ids.extend(self.release(&member, deep, own_layers));
                 continue;
             }
             // A copy of a group holds shapes that go by the same names as the first one's.

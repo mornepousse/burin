@@ -35,7 +35,7 @@ impl ToolpathListState {
         let edit = child.add(egui::TextEdit::singleline(&mut text).desired_width(w - 8.0));
         edit.request_focus();
         if let Some((_, t)) = &mut self.sheet_rename {
-            *t = text.clone();
+            t.clone_from(&text);
         }
         if edit.lost_focus() || child.input(|i| i.key_pressed(egui::Key::Enter)) {
             self.sheet_rename = None;

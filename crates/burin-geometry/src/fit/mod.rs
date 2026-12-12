@@ -116,7 +116,7 @@ fn fitted_loop(pts: &[P], how: FitHow) -> Fitted {
 }
 
 fn fitted_run(run: &[P], ends: Ends, how: FitHow) -> run::Made {
-    let pieces = mark_curves(run, pieces_along(run, how.tol), how.kind, how.tol);
+    let pieces = mark_curves(run, &pieces_along(run, how.tol), how.kind, how.tol);
     made_of(run, &pieces, ends, how.tol)
 }
 

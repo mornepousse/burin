@@ -24,16 +24,12 @@ pub(in crate::ui::states) fn sketch(app: &mut App) {
     let axis = app.work.doc.add_vector(vec![geom::Path::open(vec![[5.0 * k, 1.5 * k], [5.0 * k, 8.5 * k]])], Prim::Free);
     app.work.doc.new_construction = false;
     let side = |seg| Elem::Seg { v: plate, path: 0, seg };
-    app.drawing.rules.add_constraint(&mut app.work, Kind::Fixed, vec![Elem::Node { v: plate, path: 0, node: 0 }]);
+    app.drawing.rules.add_constraint(&mut app.work, Kind::Fixed, &[Elem::Node { v: plate, path: 0, node: 0 }]);
     app.drawing.rules.make_dimension(&mut app.work, &[side(0)], DimMode::Smart);
     app.drawing.rules.make_dimension(&mut app.work, &[side(1)], DimMode::Smart);
     app.drawing.rules.make_dimension(&mut app.work, &[Elem::Round { v: hole }], DimMode::Smart);
-    app.drawing.rules.add_constraint(&mut app.work, Kind::Vertical, vec![Elem::Seg { v: axis, path: 0, seg: 0 }]);
-    app.drawing.rules.add_constraint(
-        &mut app.work,
-        Kind::PointOnLine,
-        vec![Elem::Centre { v: hole }, Elem::Seg { v: axis, path: 0, seg: 0 }],
-    );
+    app.drawing.rules.add_constraint(&mut app.work, Kind::Vertical, &[Elem::Seg { v: axis, path: 0, seg: 0 }]);
+    app.drawing.rules.add_constraint(&mut app.work, Kind::PointOnLine, &[Elem::Centre { v: hole }, Elem::Seg { v: axis, path: 0, seg: 0 }]);
     app.drawing.rules.dim.edit = None;
     app.work.selection.shapes.clear();
     app.drawing.start_constraint_form(&app.work, &mut app.layout);
@@ -124,7 +120,7 @@ pub(in crate::ui::states) fn anglearc(app: &mut App) {
     let c = app.work.doc.add_vector(vec![geom::Path::open(vec![[10.0 * k, 2.0 * k], [13.0 * k, 7.0 * k]])], Prim::Free);
     let d = app.work.doc.add_vector(vec![geom::Path::open(vec![[10.0 * k, 2.0 * k], [14.0 * k, 2.5 * k]])], Prim::Free);
     let seg = |v| Elem::Seg { v, path: 0, seg: 0 };
-    app.drawing.rules.add_constraint(&mut app.work, Kind::Angle, vec![seg(a), seg(b)]);
-    app.drawing.rules.add_constraint(&mut app.work, Kind::Angle, vec![seg(c), seg(d)]);
+    app.drawing.rules.add_constraint(&mut app.work, Kind::Angle, &[seg(a), seg(b)]);
+    app.drawing.rules.add_constraint(&mut app.work, Kind::Angle, &[seg(c), seg(d)]);
     app.work.selection.shapes.clear();
 }

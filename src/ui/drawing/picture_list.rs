@@ -7,6 +7,7 @@ use crate::ui::{bold, icon_button};
 use egui::Ui;
 
 /// What to do with a picture of the list, once it is drawn.
+#[derive(Clone, Copy)]
 enum Wanted {
     Show(usize),
     Find(usize),

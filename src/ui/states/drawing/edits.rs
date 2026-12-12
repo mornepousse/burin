@@ -71,7 +71,7 @@ fn plate_and_line_to_trim(app: &mut App) {
         Prim::Rect { c: [5.0, 5.0], w: 6.0, h: 4.0, corner: 0.0 },
     );
     app.work.doc.add_vector(vec![geom::Path::open(vec![[5.0, 1.5], [5.0, 8.5]])], Prim::Free);
-    app.drawing.rules.add_constraint(&mut app.work, Kind::Fixed, vec![Elem::Node { v: plate, path: 0, node: 0 }]);
+    app.drawing.rules.add_constraint(&mut app.work, Kind::Fixed, &[Elem::Node { v: plate, path: 0, node: 0 }]);
     app.drawing.rules.make_dimension(&mut app.work, &[Elem::Seg { v: plate, path: 0, seg: 0 }], DimMode::Smart);
     app.drawing.rules.make_dimension(&mut app.work, &[Elem::Seg { v: plate, path: 0, seg: 1 }], DimMode::Smart);
     app.drawing.rules.dim.edit = None;
@@ -102,7 +102,7 @@ fn joined_tee(app: &mut App) -> u64 {
     };
     let base = rect_at([5.0, 3.0], 6.0, 2.0);
     let post = rect_at([5.0, 5.5], 2.0, 5.0);
-    app.drawing.rules.add_constraint(&mut app.work, Kind::Fixed, vec![Elem::Node { v: base, path: 0, node: 0 }]);
+    app.drawing.rules.add_constraint(&mut app.work, Kind::Fixed, &[Elem::Node { v: base, path: 0, node: 0 }]);
     app.drawing.rules.make_dimension(&mut app.work, &[Elem::Seg { v: base, path: 0, seg: 0 }], DimMode::Smart);
     app.drawing.rules.make_dimension(&mut app.work, &[Elem::Seg { v: base, path: 0, seg: 1 }], DimMode::Smart);
     app.drawing.rules.make_dimension(&mut app.work, &[Elem::Seg { v: post, path: 0, seg: 2 }], DimMode::Smart);

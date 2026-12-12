@@ -74,13 +74,13 @@ impl ModelToolsState {
                 cancel = ui.button(tr("Close")).clicked();
             });
         });
-        let done = apply && slice_model(work, form.clone());
+        let done = apply && slice_model(work, &form);
         self.slice = if done || cancel || !open { None } else { Some(form) };
     }
 }
 
 /// Cuts the visible model into slices, each a component of its own.
-pub(crate) fn slice_model(work: &mut Work, form: SliceForm) -> bool {
+pub(crate) fn slice_model(work: &mut Work, form: &SliceForm) -> bool {
     let Some((model, lo, hi)) = work.doc.model().range() else {
         work.notices.message = Some(tr("The model is empty. There is nothing to slice.").into());
         return false;

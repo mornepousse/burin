@@ -183,13 +183,13 @@ pub(super) fn similar(app: &mut App) {
 pub(super) fn rules(app: &mut App) {
     let HoledPlate { holes, plate, big } = holed_plate(app);
     let round = |v| Elem::Round { v };
-    app.drawing.rules.add_constraint(&mut app.work, Kind::Equal, vec![round(holes[0]), round(holes[1])]);
-    app.drawing.rules.add_constraint(&mut app.work, Kind::Equal, vec![round(holes[1]), round(holes[2])]);
-    app.drawing.rules.add_constraint(&mut app.work, Kind::Diameter, vec![round(big)]);
+    app.drawing.rules.add_constraint(&mut app.work, Kind::Equal, &[round(holes[0]), round(holes[1])]);
+    app.drawing.rules.add_constraint(&mut app.work, Kind::Equal, &[round(holes[1]), round(holes[2])]);
+    app.drawing.rules.add_constraint(&mut app.work, Kind::Diameter, &[round(big)]);
     app.drawing.rules.add_constraint(
         &mut app.work,
         Kind::Coincident,
-        vec![Elem::Node { v: plate, path: 0, node: 0 }, Elem::Centre { v: holes[0] }],
+        &[Elem::Node { v: plate, path: 0, node: 0 }, Elem::Centre { v: holes[0] }],
     );
     app.work.selection.shapes.clear();
     app.drawing.start_constraint_form(&app.work, &mut app.layout);

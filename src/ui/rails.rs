@@ -173,7 +173,7 @@ impl WindowLayout {
         &mut self,
         drawing: &mut DrawingBoard,
         machining: &mut Machining,
-        ui: &mut Ui,
+        ui: &Ui,
         rect: Rect,
         title: &str,
         left: bool,

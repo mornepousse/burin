@@ -25,7 +25,7 @@ impl DrawingBoard {
         let existing = form.editing.filter(|id| work.doc.vectors.iter().any(|v| v.id() == *id));
         let id = match existing.and_then(|id| work.doc.vectors.iter_mut().find(|v| v.id() == id)) {
             Some(v) => {
-                v.paths = paths.clone();
+                v.paths.clone_from(&paths);
                 v.set_prim(prim);
                 v.id()
             }

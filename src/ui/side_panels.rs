@@ -151,7 +151,7 @@ impl WindowLayout {
 
     /// The edge of a panel, dragged to change its width; a double click gives the usual one back.
     /// `panel` is where the panel is. Shown after the view, which would take the pointer otherwise.
-    pub(super) fn panel_edge(&mut self, drawing: &DrawingBoard, machining: &Machining, ui: &mut Ui, side: PanelSide, panel: Rect) {
+    pub(super) fn panel_edge(&mut self, drawing: &DrawingBoard, machining: &Machining, ui: &Ui, side: PanelSide, panel: Rect) {
         let window = ui.max_rect().width();
         // Dragged to the right, a panel at the left gets wider and one at the right narrower.
         let at_left = side == PanelSide::Left || self.persona == Persona::Machining;

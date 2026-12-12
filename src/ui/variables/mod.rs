@@ -36,7 +36,7 @@ impl App {
     pub(super) fn set_variables(&mut self, variables: Vec<Variable>) -> Result<Vec<String>, String> {
         let changed = self.work.doc.variables.that_differ(&variables);
         let mut context = self.work.doc.variables.context(&self.work.doc.job);
-        context.variables = variables.clone();
+        context.variables.clone_from(&variables);
         // All or nothing: a toolpath whose sum would break keeps the variables as they were.
         let ops = self.work.doc.toolpaths.ops_with(&context)?;
         // The shapes typed with sums, worked out again on a copy first: all or nothing too.

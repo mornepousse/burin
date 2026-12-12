@@ -352,7 +352,7 @@ fn a_rule_moves_a_resized_text_whole() {
     let circle = Prim::Circle { c: [7.0, 7.0], r: 1.0 };
     let round = a.work.doc.add_vector(circle.paths(), circle);
     let shape = chosen(&a).paths.clone();
-    a.add_constraint(Kind::Concentric, vec![Elem::Centre { v: id }, Elem::Centre { v: round }]);
+    a.add_constraint(Kind::Concentric, &[Elem::Centre { v: id }, Elem::Centre { v: round }]);
     a.maintain_constraints();
     let now = chosen(&a);
     assert!(geom::map_between(&shape, &now.paths, 1e-6).is_some(), "only moved");

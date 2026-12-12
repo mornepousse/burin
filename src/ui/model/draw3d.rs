@@ -34,7 +34,7 @@ impl DrawingBoard {
 
 impl App {
     /// Lets the drawing's tools work in the 3D view: whether the pointer is taken up by them.
-    pub(super) fn draw_in_3d(&mut self, ui: &mut Ui, response: &Response, rect: Rect, proj: Projection) -> bool {
+    pub(super) fn draw_in_3d(&mut self, ui: &Ui, response: &Response, rect: Rect, proj: Projection) -> bool {
         if !self.layout.view3d || !self.layout.shown.drawing3d {
             return false;
         }
@@ -61,7 +61,7 @@ impl App {
     }
 
     /// The drawing, over the picture of the 3D view.
-    pub(super) fn paint_drawing_in_3d(&mut self, ui: &mut Ui, painter: &Painter, rect: Rect, proj: Projection) {
+    pub(super) fn paint_drawing_in_3d(&mut self, ui: &Ui, painter: &Painter, rect: Rect, proj: Projection) {
         // While sculpting, the pictures may lie over the model, to follow them.
         let overlay = self.model3d.sculpt.as_ref().is_some_and(|s| s.overlay > 0.0);
         if !self.layout.shown.drawing3d || overlay {

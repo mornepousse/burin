@@ -192,7 +192,7 @@ impl PicturesState {
 
     /// The last card of the trace form: how closely to follow corners, the noise ignored, the
     /// picture's fading, and whether the outlines are grouped.
-    fn trace_fit_card(&mut self, work: &mut Work, ui: &mut Ui, f: &mut TraceForm, has_bitmap: bool) {
+    fn trace_fit_card(&self, work: &mut Work, ui: &mut Ui, f: &mut TraceForm, has_bitmap: bool) {
         ui.spacing_mut().item_spacing.y = 3.0;
         ui.spacing_mut().slider_width = 130.0;
         corner_fit_fields(ui, f);

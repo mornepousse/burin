@@ -84,7 +84,7 @@ fn saved_op(doc: &Doc, saved: &SavedToolpath, shapes: &ShapesRead) -> Op {
     op.passes = saved.passes.iter().map(|d| d + saved.start_depth).collect();
     op.allowance = saved.allowance;
     op.dwell = saved.dwell;
-    op.notes = saved.notes.clone();
+    op.notes.clone_from(&saved.notes);
     // Only a toolpath that can be made again the same way follows its shapes. Others keep
     // their moves as saved: V-carves, and those made partly from shapes since removed.
     let can_follow = (saved.kind.starts_with("Profile") || saved.kind == "Pocket" || saved.kind == "Drill")

@@ -91,6 +91,11 @@ expect_used = "warn"
 panic = "warn"
 unreachable = "warn"
 unwrap_used = "warn"
+# Stricter ones that change no result: a copy made where a look would do, a `&mut` never used
+# to change anything, a value taken whole where a look would do.
+assigning_clones = "warn"
+needless_pass_by_ref_mut = "warn"
+needless_pass_by_value = "warn"
 
 [profile.dev]
 opt-level = 2

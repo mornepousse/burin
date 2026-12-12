@@ -235,7 +235,7 @@ fn fill_rows(ui: &mut Ui, d: &mut PassesDialog, [start, total, tool_pass]: [f64;
         ui.checkbox(&mut d.exact, crate::i18n::tr("Keep exactly to the tool's pass depth"));
         ui.add_space((ui.available_width() - 76.0).max(0.0));
         if ui.button(crate::i18n::tr("Use Tool Depth")).clicked() {
-            d.list = by_depth.clone();
+            d.list.clone_from(&by_depth);
             d.selected = 0;
             d.depth = d.list[0];
         }

@@ -48,7 +48,7 @@ impl ToolInHand {
                         })
                         .inner;
                     if picked {
-                        work.selection.shapes = g.ids.clone();
+                        work.selection.shapes.clone_from(&g.ids);
                         f.bulk_d = 0.0;
                         f.bulk_w = 0.0;
                         f.bulk_h = 0.0;

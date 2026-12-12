@@ -10,5 +10,5 @@ pub(super) fn code(text: &str) -> Result<Drawing, CodeError> {
     }
     let encoder = DotCodeEncoder::new();
     let built = encoder.build_bytes(text.as_bytes());
-    cells(CodeKind::DotCode, encoder, built).map(Drawing::Dots)
+    cells(CodeKind::DotCode, &encoder, built).map(Drawing::Dots)
 }

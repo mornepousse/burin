@@ -53,7 +53,7 @@ impl Clipboard {
     /// Ctrl+V with what the computer's clipboard holds: an SVG drawing another program put there
     /// comes in as shapes, selected, where it was drawn; anything else (Burin's own copy, other
     /// text, a picture, nothing) pastes the shapes Burin copied.
-    pub(in crate::ui) fn paste_from(&mut self, work: &mut Work, layout: &mut WindowLayout, text: Option<String>) {
+    pub(in crate::ui) fn paste_from(&self, work: &mut Work, layout: &mut WindowLayout, text: Option<String>) {
         let foreign_svg = text.filter(|t| Some(t) != self.text_sent.as_ref() && t.contains("<svg"));
         let Some(svg) = foreign_svg else {
             self.paste(work);

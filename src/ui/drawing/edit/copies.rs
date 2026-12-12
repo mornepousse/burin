@@ -60,7 +60,7 @@ fn finish_copies(work: &mut Work, rules: &mut RulesState, made: Vec<u64>, group:
     work.selection.shapes.extend(made);
     if group && work.selection.shapes.len() > 1 {
         let chosen = work.selection.shapes.clone();
-        rules.keep(work, |work| group_now(work, chosen));
+        rules.keep(work, |work| group_now(work, &chosen));
     }
 }
 

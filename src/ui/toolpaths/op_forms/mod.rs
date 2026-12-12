@@ -200,7 +200,7 @@ fn shape_group_lines(work: &mut Work, ui: &mut Ui, unit: &str) {
                 .inner;
             if picked {
                 if !adding {
-                    work.selection.shapes = g.ids.clone();
+                    work.selection.shapes.clone_from(&g.ids);
                 } else if all {
                     work.selection.shapes.retain(|id| !g.ids.contains(id));
                 } else {

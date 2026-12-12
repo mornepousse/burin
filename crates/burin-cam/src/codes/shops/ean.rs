@@ -84,7 +84,7 @@ fn small(kind: CodeKind, text: &str) -> Result<(Cells, String), CodeError> {
     let text = written(&digits(kind, text)?);
     let encoder = EanEncoder::new();
     let built = if kind == CodeKind::Ean2 { encoder.build_ean2(&text) } else { encoder.build_ean5(&text) };
-    Ok((cells(kind, encoder, built)?, text))
+    Ok((cells(kind, &encoder, built)?, text))
 }
 
 /// UPC-E: the 12 digits of a UPC-A with four or five zeros left out, as 6 digits between the
@@ -115,7 +115,7 @@ fn upc_e(text: &str) -> Made {
     let readable = written(&all);
     let encoder = EanEncoder::new();
     let built = encoder.build_upce(&readable);
-    Ok((Drawing::bars(cells(kind, encoder, built)?), readable))
+    Ok((Drawing::bars(cells(kind, &encoder, built)?), readable))
 }
 
 /// The bars of the left half and the right half, with the guards at both ends and between them.

@@ -40,7 +40,7 @@ impl View2dState {
 }
 
 impl App {
-    pub(super) fn keyboard(&mut self, ui: &mut Ui) {
+    pub(super) fn keyboard(&mut self, ui: &Ui) {
         let ctx = ui.ctx().clone();
         // Keys pressed while choosing them don't do anything else.
         if self.help.prefs.open {

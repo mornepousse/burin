@@ -28,7 +28,7 @@ struct ScrollBars {
 }
 
 impl Camera2d {
-    pub(super) fn scrollbars(&mut self, job: &Job, ui: &mut egui::Ui, sheet: Rect) {
+    pub(super) fn scrollbars(&mut self, job: &Job, ui: &egui::Ui, sheet: Rect) {
         let bars = self.scroll_bars(job, sheet);
         let ScrollBars { bar_h, bar_v, total_x, total_y, thumb_w, thumb_h, .. } = bars;
 

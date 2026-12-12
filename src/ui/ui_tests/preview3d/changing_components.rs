@@ -113,7 +113,7 @@ fn the_model_is_sliced_into_hidden_components_and_boundaries() {
     let form = app.model3d.model_tools.slice.clone().expect("the form opens");
     assert!(form.count >= 3 && !form.by_count);
     let (comps, layers) = (app.work.doc.components.len(), app.work.doc.layers.len());
-    assert!(app.slice_model(form.clone()));
+    assert!(app.slice_model(&form));
     let slices: Vec<_> = app.work.doc.components[comps..].iter().collect();
     assert_eq!(slices.len(), form.count, "one per slice");
     assert!(slices.iter().all(|c| !c.visible) && slices[0].name == "Slice 1");
@@ -123,7 +123,7 @@ fn the_model_is_sliced_into_hidden_components_and_boundaries() {
     assert_eq!(app.work.doc.components.len(), comps);
     // By number: three slices of a third each.
     let three = crate::ui::model::modeltools::SliceForm { by_count: true, count: 3, boundaries: false, ..form };
-    assert!(app.slice_model(three));
+    assert!(app.slice_model(&three));
     assert_eq!(app.work.doc.components.len(), comps + 3);
 }
 

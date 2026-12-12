@@ -24,36 +24,36 @@ struct PhotoScreen {
 }
 
 pub(in crate::ui::states) fn photo(app: &mut App) {
-    photo_carving(app, PhotoScreen { sketch: false, board: PhotoBoard::Plain, carved: false });
+    photo_carving(app, &PhotoScreen { sketch: false, board: PhotoBoard::Plain, carved: false });
 }
 
 pub(in crate::ui::states) fn photo3d(app: &mut App) {
-    photo_carving(app, PhotoScreen { sketch: false, board: PhotoBoard::Plain, carved: true });
+    photo_carving(app, &PhotoScreen { sketch: false, board: PhotoBoard::Plain, carved: true });
 }
 
 pub(in crate::ui::states) fn painted3d(app: &mut App) {
-    photo_carving(app, PhotoScreen { sketch: false, board: PhotoBoard::Painted, carved: true });
+    photo_carving(app, &PhotoScreen { sketch: false, board: PhotoBoard::Painted, carved: true });
 }
 
 pub(in crate::ui::states) fn plies3d(app: &mut App) {
-    photo_carving(app, PhotoScreen { sketch: false, board: PhotoBoard::Plies, carved: true });
+    photo_carving(app, &PhotoScreen { sketch: false, board: PhotoBoard::Plies, carved: true });
 }
 
 pub(in crate::ui::states) fn lithophane3d(app: &mut App) {
-    photo_carving(app, PhotoScreen { sketch: false, board: PhotoBoard::Backlit, carved: true });
+    photo_carving(app, &PhotoScreen { sketch: false, board: PhotoBoard::Backlit, carved: true });
 }
 
 pub(in crate::ui::states) fn engraving(app: &mut App) {
-    photo_carving(app, PhotoScreen { sketch: true, board: PhotoBoard::Plain, carved: false });
+    photo_carving(app, &PhotoScreen { sketch: true, board: PhotoBoard::Plain, carved: false });
 }
 
 pub(in crate::ui::states) fn engraving3d(app: &mut App) {
-    photo_carving(app, PhotoScreen { sketch: true, board: PhotoBoard::Plain, carved: true });
+    photo_carving(app, &PhotoScreen { sketch: true, board: PhotoBoard::Plain, carved: true });
 }
 
 /// A photo V-carve of an invented picture (a shaded ball on a fading ground), calculated,
 /// with its form open or carved in the preview.
-fn photo_carving(app: &mut App, screen: PhotoScreen) {
+fn photo_carving(app: &mut App, screen: &PhotoScreen) {
     app.new_file();
     app.confirm_job();
     if screen.board == PhotoBoard::Backlit {
@@ -68,9 +68,9 @@ fn photo_carving(app: &mut App, screen: PhotoScreen) {
         app.work.doc.bitmaps[0].width = w;
         app.work.doc.bitmaps[0].at = [(app.work.doc.job.width() - w) / 2.0, (app.work.doc.job.height() - h) / 2.0];
         app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Photo);
-        photo_settings(app, &screen);
+        photo_settings(app, screen);
         app.calculate_op();
-        photo_board(app, &screen);
+        photo_board(app, screen);
         if screen.carved {
             app.machining.right_open = true;
             app.machining.right = RightMode::Preview;

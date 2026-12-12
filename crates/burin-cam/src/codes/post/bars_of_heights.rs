@@ -25,7 +25,7 @@ pub(super) fn code(kind: CodeKind, text: &str) -> Made {
         CodeKind::Mailmark => encoder.build_mailmark(text),
         _ => encoder.build_japanpost(&packed),
     };
-    let cells = cells(kind, encoder, built)?;
+    let cells = cells(kind, &encoder, built)?;
     let shares: &[f64] = if matches!(kind, CodeKind::Postnet | CodeKind::Planet) { &TWO_HEIGHTS } else { &FOUR_STATES };
     let cells = cells.first_rows(shares.len());
     Ok((Drawing::Rows(cells, shares.iter().map(|s| RowHeight::Share(*s)).collect()), text.to_string()))

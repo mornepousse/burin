@@ -41,7 +41,7 @@ fn adaptive_faults(o: &Op) -> Vec<String> {
 
 /// A pocket 12 by 10 tools across round an island turned a little, so that no corner of it
 /// lies along the grid.
-fn round_an_island(island: Vec<P>) -> [Vec<P>; 2] {
+fn round_an_island(island: &[P]) -> [Vec<P>; 2] {
     let (s, c) = 0.3f64.sin_cos();
     [rect([20.0, 20.0], 12.0, 10.0, 0.0), island.iter().map(|p| [20.0 + p[0] * c - p[1] * s, 20.0 + p[0] * s + p[1] * c]).collect()]
 }
@@ -180,11 +180,11 @@ fn an_adaptive_step_does_not_cut_across_the_corner_of_an_island() {
 #[test]
 #[ignore = "shows a bug: with a large tool a stroke through places the passes missed comes nearer a round island than the tolerance"]
 fn strokes_through_missed_places_keep_off_a_round_island() {
-    let mut o = helix_pocket(true, 0.0, &round_an_island(circle([0.0, 0.0], 2.5)));
+    let mut o = helix_pocket(true, 0.0, &round_an_island(&circle([0.0, 0.0], 2.5)));
     o.tool = tool_near(ToolKind::EndMill, 12.0, true);
     let d = o.tool.dia;
     o.paths =
-        round_an_island(circle([0.0, 0.0], 2.5)).iter().map(|s| Path::closed(s.iter().map(|p| [p[0] * d, p[1] * d]).collect())).collect();
+        round_an_island(&circle([0.0, 0.0], 2.5)).iter().map(|s| Path::closed(s.iter().map(|p| [p[0] * d, p[1] * d]).collect())).collect();
     (o.stepover, o.ramp, o.cut_depth, o.tool.pass_depth) = (0.1 * d, false, d / 2.0, d / 2.0);
     let (moves, _) = made_and_checked(&o, M, &J, None);
     let worst = moves.windows(2).map(|w| wall_shortfall(w[0].p, &w[1], &o.paths, d / 2.0)).fold(0.0, f64::max);
@@ -199,11 +199,11 @@ fn strokes_through_missed_places_keep_off_a_round_island() {
 fn an_adaptive_pocket_keeps_off_every_corner_of_its_walls_and_islands() {
     let here = [0.0, 0.0];
     let shapes: [(&str, Vec<Vec<P>>); 6] = [
-        ("a sharp island", round_an_island(vec![[-3.0, -0.4], [3.0, 0.0], [-3.0, 0.4]]).to_vec()),
-        ("a triangle", round_an_island(burin_geometry::geom::polygon(here, 2.5, 3)).to_vec()),
-        ("a square", round_an_island(rect(here, 4.0, 3.0, 0.0)).to_vec()),
-        ("a blunt island", round_an_island(burin_geometry::geom::polygon(here, 2.5, 8)).to_vec()),
-        ("a round island", round_an_island(circle(here, 2.5)).to_vec()),
+        ("a sharp island", round_an_island(&[[-3.0, -0.4], [3.0, 0.0], [-3.0, 0.4]]).to_vec()),
+        ("a triangle", round_an_island(&burin_geometry::geom::polygon(here, 2.5, 3)).to_vec()),
+        ("a square", round_an_island(&rect(here, 4.0, 3.0, 0.0)).to_vec()),
+        ("a blunt island", round_an_island(&burin_geometry::geom::polygon(here, 2.5, 8)).to_vec()),
+        ("a round island", round_an_island(&circle(here, 2.5)).to_vec()),
         ("a star with no island", vec![burin_geometry::geom::star([20.0, 20.0], 7.0, 3.0, 5)]),
     ];
     for (metric, sizes) in [(false, [0.125, 0.25, 0.5]), (true, [3.0, 6.0, 12.0])] {

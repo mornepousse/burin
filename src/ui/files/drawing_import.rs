@@ -74,7 +74,7 @@ impl App {
         let bytes = crate::platform::read(path).map_err(|e| tf!("Could not read {}: {e}", path.display()))?;
         let DrawingRead { objects, layers, pictures, mut left_out, mut said, size_doubt, drill } =
             read_drawing(path, &bytes, self.work.doc.job.units)?;
-        let (objects, layers, impossible) = sane_objects(objects, layers);
+        let (objects, layers, impossible) = sane_objects(objects, &layers);
         if objects.is_empty() && pictures.is_empty() {
             said.insert(0, tf!("{} has no lines, curves or shapes this program can read.", path.display()));
             said.extend(left_out.sentence());
@@ -168,7 +168,7 @@ fn read_dxf(d: dxfin::Drawing) -> DrawingRead {
 
 /// Leaves out the objects with impossible numbers, keeping each one's layer beside it. Says how
 /// many were left out.
-fn sane_objects(objects: Vec<Vec<Path>>, dxf_layers: Vec<String>) -> (Vec<Vec<Path>>, Vec<String>, usize) {
+fn sane_objects(objects: Vec<Vec<Path>>, dxf_layers: &[String]) -> (Vec<Vec<Path>>, Vec<String>, usize) {
     // Shapes with impossible numbers (a damaged file) are left out, and said so.
     let mut impossible = 0;
     let (objects, layers): (Vec<Vec<Path>>, Vec<Option<String>>) = objects

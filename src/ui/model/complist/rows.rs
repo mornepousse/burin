@@ -55,20 +55,20 @@ fn component_menu(ui: &mut Ui, i: usize, from_file: bool, faces: (bool, bool), w
         (Icon::Select, tr("Draw its outline"), Wanted::Outline(i)),
         (Icon::Trash, tr("Delete shape"), Wanted::Delete(i)),
     ] {
-        if pictured_row(ui, icon, label, String::new(), true) {
+        if pictured_row(ui, icon, label, "", true) {
             *wanted = Some(wish);
         }
     }
-    if from_file && pictured_row(ui, Icon::Recalc, tr("Read its file again"), String::new(), true) {
+    if from_file && pictured_row(ui, Icon::Recalc, tr("Read its file again"), "", true) {
         *wanted = Some(Wanted::Reread(i));
     }
     if two {
         ui.separator();
-        if pictured_row(ui, Icon::SideBottom, tr("Copy to the other face"), String::new(), true) {
+        if pictured_row(ui, Icon::SideBottom, tr("Copy to the other face"), "", true) {
             *wanted = Some(Wanted::OtherFace(i));
         }
         let label = if here { tr("Put on both faces") } else { tr("Keep on this face only") };
-        if pictured_row(ui, Icon::SideTop, label, String::new(), true) {
+        if pictured_row(ui, Icon::SideTop, label, "", true) {
             *wanted = Some(Wanted::Face(i, !here));
         }
     }
@@ -158,7 +158,7 @@ fn level_row_menu(ui: &mut Ui, level: &ModelLevel, place: (usize, usize), closed
         (Icon::Delete, tr("Delete the level, keeping its components"), true, LevelWish::Remove),
         (Icon::Trash, tr("Delete the level and its components"), count > 1, LevelWish::Delete),
     ] {
-        if pictured_row(ui, icon, label, String::new(), able) {
+        if pictured_row(ui, icon, label, "", able) {
             *wish = Some(what);
         }
     }

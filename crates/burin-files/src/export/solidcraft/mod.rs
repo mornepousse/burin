@@ -115,7 +115,7 @@ fn part_commands(commands: &mut Vec<Value>, part: &Part, depths: &[f64], thickne
 fn part_base(part: &Part, thickness: f64) -> Shapes {
     let outline = loops_of(&part.outline);
     let holes: Vec<Vec<P>> = union_all(part.removals.iter().filter(|r| through(r.depth, thickness)).map(|r| &r.region));
-    clean(if holes.is_empty() { overlay(&outline, &[], OverlayRule::Subject) } else { overlay(&outline, &holes, OverlayRule::Difference) })
+    clean(&if holes.is_empty() { overlay(&outline, &[], OverlayRule::Subject) } else { overlay(&outline, &holes, OverlayRule::Difference) })
 }
 
 /// The floors: each depth's face is what is cut to that depth and no deeper, with the number of its depth.
@@ -140,7 +140,7 @@ fn part_floors(part: &Part, base: &Shapes, depths: &[f64], thickness: f64) -> Ve
                 return None;
             }
             let deeper = depths.get(k + 1).map(|n| covered(*n)).unwrap_or_default();
-            let face = clean(if deeper.is_empty() {
+            let face = clean(&if deeper.is_empty() {
                 overlay(&here, &[], OverlayRule::Subject)
             } else {
                 overlay(&here, &deeper, OverlayRule::Difference)
@@ -183,12 +183,12 @@ fn inner_point(shape: &[Vec<P>]) -> P {
 }
 
 /// `shapes` without their slivers and with points closer than a thousandth taken as one.
-fn clean(shapes: Shapes) -> Shapes {
+fn clean(shapes: &Shapes) -> Shapes {
     let wide = |l: &Vec<P>| {
         let perimeter: f64 = (0..l.len()).map(|k| (l[(k + 1) % l.len()][0] - l[k][0]).hypot(l[(k + 1) % l.len()][1] - l[k][1])).sum();
         l.len() >= 3 && 2.0 * burin_geometry::geom::signed_area(l).abs() / perimeter.max(NIL) > NARROWEST
     };
-    let loops: Vec<Vec<P>> = loops_of(&shapes)
+    let loops: Vec<Vec<P>> = loops_of(shapes)
         .into_iter()
         .map(|l| {
             let mut out: Vec<P> = Vec::with_capacity(l.len());

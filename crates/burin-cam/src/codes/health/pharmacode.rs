@@ -20,7 +20,7 @@ pub(super) fn code(kind: CodeKind, text: &str) -> Made {
     let drawing = if kind == CodeKind::Pharmacode {
         let encoder = PharmacodeEncoder::new();
         let built = encoder.build(number);
-        Drawing::bars(cells(kind, encoder, built)?)
+        Drawing::bars(cells(kind, &encoder, built)?)
     } else {
         two_tracks(number)
     };

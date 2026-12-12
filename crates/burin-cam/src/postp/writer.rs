@@ -164,7 +164,7 @@ impl Writer<'_> {
     }
 
     /// A field that is text: a name, a date, the notes, or one of Burin's own.
-    fn text_field(&mut self, token: &str) -> String {
+    fn text_field(&self, token: &str) -> String {
         let tool = self.tool;
         let text = match token {
             "FILE_NOTES" => return self.note(self.job.notes),

@@ -92,7 +92,7 @@ impl App {
         self.model3d.model_tools.open_slice_model(&mut self.work);
     }
 
-    pub(in crate::ui) fn slice_model(&mut self, form: SliceForm) -> bool {
+    pub(in crate::ui) fn slice_model(&mut self, form: &SliceForm) -> bool {
         modeltools::slice_model(&mut self.work, form)
     }
 

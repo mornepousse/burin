@@ -76,7 +76,7 @@ fn brush_presets(ui: &mut egui::Ui, s: &mut Sculpt, side: f64) {
             _ => crate::ui::icons::Icon::ReliefPicture,
         };
         for (name, b) in own_presets() {
-            if crate::ui::menus::pictured_row(ui, icon(b.tool), name, String::new(), true) {
+            if crate::ui::menus::pictured_row(ui, icon(b.tool), name, "", true) {
                 s.take(&b, side);
             }
         }

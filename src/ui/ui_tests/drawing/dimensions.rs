@@ -53,9 +53,9 @@ fn the_value_box_explains_a_refused_value_and_stays_open() {
     click(&mut h, "OK");
     let l = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[2.0, 5.0], [6.0, 5.0]])], Prim::Free);
     let s = h.state_mut();
-    assert!(s.add_constraint(Kind::Fixed, vec![Elem::Node { v: l, path: 0, node: 0 }]));
+    assert!(s.add_constraint(Kind::Fixed, &[Elem::Node { v: l, path: 0, node: 0 }]));
     assert!(s.make_dimension(&[Elem::Seg { v: l, path: 0, seg: 0 }], DimMode::Smart));
-    assert!(s.add_constraint(Kind::Fixed, vec![Elem::Node { v: l, path: 0, node: 1 }]));
+    assert!(s.add_constraint(Kind::Fixed, &[Elem::Node { v: l, path: 0, node: 1 }]));
     s.drawing.rules.dim.text = "9".into();
     h.run();
     click(&mut h, "Set Value");
@@ -272,7 +272,7 @@ fn dimension_box_rules_and_sheet_lines() {
     let a = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[1.0, 1.0], [5.0, 2.0]])], Prim::Free);
     let b = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[1.0, 4.0], [5.0, 4.0]])], Prim::Free);
     let seg = |v| Elem::Seg { v, path: 0, seg: 0 };
-    assert!(h.state_mut().add_constraint(Kind::Parallel, vec![seg(a), seg(b)]));
+    assert!(h.state_mut().add_constraint(Kind::Parallel, &[seg(a), seg(b)]));
     let pts = |h: &Harness<'static, App>, id| h.state().work.doc.vectors.iter().find(|v| v.id() == id).unwrap().paths[0].pts.clone();
     assert_eq!(pts(&h, b), [[1.0, 4.0], [5.0, 4.0]], "the last picked stays put");
     let pa = pts(&h, a);
@@ -304,7 +304,7 @@ fn an_angle_arc_sits_between_its_lines() {
     let down = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[100.0, 0.0], [100.0, 100.0]])], Prim::Free);
     for (a, b) in [(right, down), (down, right)] {
         h.state_mut().work.doc.constraints.clear();
-        assert!(h.state_mut().add_constraint(Kind::Angle, vec![Elem::Seg { v: a, path: 0, seg: 0 }, Elem::Seg { v: b, path: 0, seg: 0 }]));
+        assert!(h.state_mut().add_constraint(Kind::Angle, &[Elem::Seg { v: a, path: 0, seg: 0 }, Elem::Seg { v: b, path: 0, seg: 0 }]));
         h.run();
         let c = h.state().work.doc.constraints[0].clone();
         assert!((c.shown_value(&h.state().work.doc) - 90.0).abs() < 1e-6, "{}", c.value);
@@ -330,7 +330,7 @@ fn an_angle_shows_and_takes_the_angle_seen() {
     let a = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[100.0, 50.0], [130.0, 100.0]])], Prim::Free);
     let b = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[100.0, 50.0], [140.0, 55.0]])], Prim::Free);
     let seg = |v| Elem::Seg { v, path: 0, seg: 0 };
-    assert!(h.state_mut().add_constraint(Kind::Angle, vec![seg(a), seg(b)]));
+    assert!(h.state_mut().add_constraint(Kind::Angle, &[seg(a), seg(b)]));
     h.run();
     let seen = |h: &Harness<'static, App>| {
         let c = h.state().work.doc.constraints[0].clone();

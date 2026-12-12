@@ -37,9 +37,9 @@ fn relation_buttons_only_fit_what_is_picked() {
 fn definition_goes_from_under_to_fully_defined() {
     let mut a = app();
     let l = line(&mut a, [1.0, 1.0], [4.0, 1.0]);
-    assert!(a.add_constraint(Kind::Horizontal, vec![seg(l)]));
+    assert!(a.add_constraint(Kind::Horizontal, &[seg(l)]));
     assert_eq!(definition(&a.work.doc).get(&l), Some(&false), "it can still slide");
-    assert!(a.add_constraint(Kind::Fixed, vec![Elem::Node { v: l, path: 0, node: 0 }]));
+    assert!(a.add_constraint(Kind::Fixed, &[Elem::Node { v: l, path: 0, node: 0 }]));
     assert_eq!(definition(&a.work.doc).get(&l), Some(&false), "it can still stretch");
     assert!(a.make_dimension(&[seg(l)], DimMode::Smart));
     assert_eq!(definition(&a.work.doc).get(&l), Some(&true));
@@ -48,7 +48,7 @@ fn definition_goes_from_under_to_fully_defined() {
 
     let mut b = app();
     let d = disc(&mut b, [5.0, 5.0], 1.0);
-    assert!(b.add_constraint(Kind::Fixed, vec![Elem::Centre { v: d }]));
+    assert!(b.add_constraint(Kind::Fixed, &[Elem::Centre { v: d }]));
     assert_eq!(definition(&b.work.doc).get(&d), Some(&false), "its size can change");
     assert!(b.make_dimension(&[Elem::Round { v: d }], DimMode::Smart));
     assert_eq!(definition(&b.work.doc).get(&d), Some(&true));
@@ -75,7 +75,7 @@ fn construction_shapes_are_never_cut() {
     assert!(!a.work.doc.vectors.iter().find(|v| v.id() == guide).unwrap().construction);
     // It still takes part in the rules.
     a.work.doc.vectors.iter_mut().for_each(|v| v.construction = v.id() == guide);
-    assert!(a.add_constraint(Kind::Concentric, vec![Elem::Round { v: keep }, Elem::Round { v: guide }]));
+    assert!(a.add_constraint(Kind::Concentric, &[Elem::Round { v: keep }, Elem::Round { v: guide }]));
 }
 
 #[test]

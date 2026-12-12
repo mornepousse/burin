@@ -27,7 +27,7 @@ fn trimming_a_ruled_shape_with_the_mouse_leaves_it_in_place() {
     );
     h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[5.0, 1.0], [5.0, 9.0]])], Prim::Free);
     let s = h.state_mut();
-    assert!(s.add_constraint(Kind::Fixed, vec![Elem::Node { v: plate, path: 0, node: 0 }]));
+    assert!(s.add_constraint(Kind::Fixed, &[Elem::Node { v: plate, path: 0, node: 0 }]));
     assert!(s.make_dimension(&[Elem::Seg { v: plate, path: 0, seg: 0 }], DimMode::Smart));
     assert!(s.make_dimension(&[Elem::Seg { v: plate, path: 0, seg: 1 }], DimMode::Smart));
     s.drawing.rules.dim.edit = None;

@@ -26,7 +26,7 @@ const GROUP_SEPARATOR: char = '/';
 impl ToolListState {
     pub(crate) fn open_tool_list(&mut self, doc: &Doc, target: Option<u8>) {
         self.edit = Some(doc.tools.clone());
-        self.groups_edit = doc.tool_groups.clone();
+        self.groups_edit.clone_from(&doc.tool_groups);
         self.group_picked = None;
         self.target = target;
         self.open = true;

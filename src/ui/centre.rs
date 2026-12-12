@@ -128,7 +128,7 @@ impl App {
     }
 
     /// The view tools, placed as in the pictures. Returns where the row of tools ends, and its height.
-    fn view_tools(&mut self, ui: &mut Ui, top: Rect, view: Rect, two_rows: bool, layer_at: egui::Pos2) -> (f32, f32) {
+    fn view_tools(&mut self, ui: &Ui, top: Rect, view: Rect, two_rows: bool, layer_at: egui::Pos2) -> (f32, f32) {
         let (start, tools_y) = if two_rows {
             (top.left() + 12.0, top.top() + 33.0)
         } else {
@@ -206,7 +206,7 @@ impl App {
         }
     }
 
-    pub(super) fn windows(&mut self, ui: &mut Ui) {
+    pub(super) fn windows(&mut self, ui: &Ui) {
         let ctx = ui.ctx().clone();
         self.dim_editor(&ctx);
         self.files.keep_template_window(&mut self.work, &ctx);
@@ -280,7 +280,7 @@ fn view_tool_items(layout: &WindowLayout, drawing: &DrawingBoard) -> [(Icon, &'s
 }
 
 /// The two buttons of a two-sided job, after the view tools.
-fn side_buttons(work: &mut Work, model3d: &mut Model3d, ui: &mut Ui, top: Rect, two_rows: bool, x: f32, tools_y: f32) {
+fn side_buttons(work: &mut Work, model3d: &mut Model3d, ui: &Ui, top: Rect, two_rows: bool, x: f32, tools_y: f32) {
     // When they don't fit after the tools, they go at the end of the row above.
     let (mut x, tools_y) = if x + SIDE_BUTTONS_W > top.right() - 4.0 && two_rows {
         (top.right() - SIDE_BUTTONS_W - 4.0, top.top() + 4.0)

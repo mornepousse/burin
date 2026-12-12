@@ -263,7 +263,7 @@ fn add_array_toolpath(doc: &mut Doc, from: usize, title: String, lists: &[Vec<Mo
     op.selector = None;
     let color = doc.toolpaths.next_colour();
     let mut copies = Toolpath::new(op, color, src.face, src.sheet).with_kept_moves(moves);
-    copies.group = src.group.clone();
+    copies.group.clone_from(&src.group);
     doc.toolpaths.push(copies);
 }
 

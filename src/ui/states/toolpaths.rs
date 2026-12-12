@@ -264,27 +264,27 @@ pub(super) fn toolrates(app: &mut App) {
 }
 
 pub(super) fn ramp(app: &mut App) {
-    advanced_profile(app, ProfileScreen { ramp: true, ..Default::default() });
+    advanced_profile(app, &ProfileScreen { ramp: true, ..Default::default() });
 }
 
 pub(super) fn leads(app: &mut App) {
-    advanced_profile(app, ProfileScreen { tab: 1, lead: true, ..Default::default() });
+    advanced_profile(app, &ProfileScreen { tab: 1, lead: true, ..Default::default() });
 }
 
 pub(super) fn order(app: &mut App) {
-    advanced_profile(app, ProfileScreen { tab: 2, ..Default::default() });
+    advanced_profile(app, &ProfileScreen { tab: 2, ..Default::default() });
 }
 
 pub(super) fn startat(app: &mut App) {
-    advanced_profile(app, ProfileScreen { tab: 3, ..Default::default() });
+    advanced_profile(app, &ProfileScreen { tab: 3, ..Default::default() });
 }
 
 pub(super) fn corners(app: &mut App) {
-    advanced_profile(app, ProfileScreen { tab: 4, ..Default::default() });
+    advanced_profile(app, &ProfileScreen { tab: 4, ..Default::default() });
 }
 
 pub(super) fn passes(app: &mut App) {
-    advanced_profile(app, ProfileScreen::default());
+    advanced_profile(app, &ProfileScreen::default());
     if let RightMode::Op { op, .. } = app.machining.right.clone() {
         let mut o = (*op).clone();
         o.cut_depth = 1.0;
@@ -295,14 +295,14 @@ pub(super) fn passes(app: &mut App) {
 }
 
 pub(super) fn selector(app: &mut App) {
-    advanced_profile(app, ProfileScreen::default());
+    advanced_profile(app, &ProfileScreen::default());
     if let RightMode::Op { op, .. } = app.machining.right.clone() {
         app.machining.tp_list.open_selector(&app.work.doc, &op);
     }
 }
 
 pub(super) fn through(app: &mut App) {
-    advanced_profile(app, ProfileScreen { through: true, ..Default::default() });
+    advanced_profile(app, &ProfileScreen { through: true, ..Default::default() });
     if matches!(app.machining.right, RightMode::Op { .. }) {
         let made = app.machining.confirm_depth_then_calculate(&mut app.work, &mut app.model3d);
         app.show_worked_out(made);
@@ -310,7 +310,7 @@ pub(super) fn through(app: &mut App) {
 }
 
 /// The profile form with its advanced settings, open on a circle.
-fn advanced_profile(app: &mut App, screen: ProfileScreen) {
+fn advanced_profile(app: &mut App, screen: &ProfileScreen) {
     app.new_file();
     app.confirm_job();
     samples::circle(app);

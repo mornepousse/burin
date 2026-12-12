@@ -180,7 +180,7 @@ impl App {
         let same_kind = matches!(&self.drawing.in_hand.form, LeftForm::Draw(now) if now.kind == f.kind);
         if same_kind {
             if let LeftForm::Draw(now) = &self.drawing.in_hand.form {
-                f.points = now.points.clone();
+                f.points.clone_from(&now.points);
             }
             // Kept for the next time this kind of shape is drawn.
             self.shape_forms.draw_memory.retain(|m| m.kind != f.kind);

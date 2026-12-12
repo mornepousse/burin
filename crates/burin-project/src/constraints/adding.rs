@@ -22,8 +22,8 @@ pub(crate) fn add_rules_for(doc: &mut Doc, rules: Vec<Constraint>, shapes: &[u64
 
 /// The project with one more rule, its value measured from the drawing as it stands, and the
 /// drawing true to it; or why it can't have it.
-pub fn with_rule(doc: &Doc, kind: Kind, items: Vec<Elem>) -> Result<Doc, String> {
-    let value = kind.measure(doc, &items);
+pub fn with_rule(doc: &Doc, kind: Kind, items: &[Elem]) -> Result<Doc, String> {
+    let value = kind.measure(doc, items);
     let at = items.first().and_then(|e| e.point_in(doc)).unwrap_or([0.0, 0.0]);
     let mut trial = doc.clone();
     let ids: Vec<u64> = items.iter().map(|e| e.vector()).collect();
@@ -34,7 +34,7 @@ pub fn with_rule(doc: &Doc, kind: Kind, items: Vec<Elem>) -> Result<Doc, String>
     }
     // Keeping a rectangle square may have just made this very rule.
     if !trial.constraints.iter().any(same) {
-        let rule = Constraint { kind, items: items.clone(), value, at, place: [0.0, 0.0], formula: String::new() };
+        let rule = Constraint { kind, items: items.to_owned(), value, at, place: [0.0, 0.0], formula: String::new() };
         if is_implied(&trial, &rule) {
             return Err(tf!("No need for a {} rule: the others already make this true.", kind.name().to_lowercase()));
         }

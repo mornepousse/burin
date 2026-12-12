@@ -17,14 +17,14 @@ pub(super) fn full(text: &str, options: &CodeOptions) -> Result<Drawing, CodeErr
     let level = EcLevel::new(level(text, options.correction)).ok_or(CodeError::Form(CodeKind::Pdf417))?;
     let encoder = Pdf417Encoder::new();
     let built = encoder.build(segments(text), level);
-    let cells = cells(CodeKind::Pdf417, encoder, built)?;
+    let cells = cells(CodeKind::Pdf417, &encoder, built)?;
     Ok(Drawing::even_rows(cells.every_row(ROW), ROW as f64))
 }
 
 pub(super) fn micro(text: &str) -> Result<Drawing, CodeError> {
     let encoder = MicroPdf417Encoder::new();
     let built = encoder.build(segments(text));
-    let cells = cells(CodeKind::MicroPdf417, encoder, built)?;
+    let cells = cells(CodeKind::MicroPdf417, &encoder, built)?;
     Ok(Drawing::even_rows(cells.every_row(MICRO_ROW), MICRO_ROW as f64))
 }
 

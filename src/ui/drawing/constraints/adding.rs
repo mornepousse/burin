@@ -7,7 +7,7 @@ use crate::ui::app::*;
 
 impl RulesState {
     /// Adds a rule, measuring its value from the drawing as it stands.
-    pub(in crate::ui) fn add_constraint(&mut self, work: &mut Work, kind: Kind, items: Vec<Elem>) -> bool {
+    pub(in crate::ui) fn add_constraint(&mut self, work: &mut Work, kind: Kind, items: &[Elem]) -> bool {
         match with_rule(&work.doc, kind, items) {
             Ok(doc) => {
                 work.checkpoint();

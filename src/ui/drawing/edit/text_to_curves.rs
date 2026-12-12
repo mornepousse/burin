@@ -16,7 +16,7 @@ pub(in crate::ui) fn text_to_curves(work: &mut Work) {
     for id in texts {
         let Some(ids) = work.doc.letters_apart(id) else { continue };
         if ids.len() > 1 {
-            group_now(work, ids);
+            group_now(work, &ids);
             now_selected.extend(work.selection.shapes.iter().copied());
         } else {
             now_selected.extend(ids);

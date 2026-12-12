@@ -7,7 +7,7 @@ use egui::{Pos2, Rect, Shape, Stroke};
 impl Model3d {
     /// While sculpting: the left button sculpts, a ring shows the brush, and the wheel changes its
     /// size or its strength.
-    fn sculpt_with_pointer(&mut self, work: &mut Work, ui: &mut egui::Ui, response: &egui::Response, rect: Rect) {
+    fn sculpt_with_pointer(&mut self, work: &mut Work, ui: &egui::Ui, response: &egui::Response, rect: Rect) {
         let proj = Projection::new(self.view.cam, rect, work.doc.job.width(), work.doc.job.height());
         if response.dragged_by(egui::PointerButton::Primary) || response.drag_started_by(egui::PointerButton::Primary) || response.clicked()
         {
@@ -65,7 +65,7 @@ impl Model3d {
 
 impl App {
     /// What the mouse does in the view: sculpts, moves the plane or a shape, draws, turns, pans and zooms.
-    pub(super) fn view_input(&mut self, ui: &mut egui::Ui, response: &egui::Response, rect: Rect) {
+    pub(super) fn view_input(&mut self, ui: &egui::Ui, response: &egui::Response, rect: Rect) {
         // While sculpting, the left button sculpts, unless the tool is Twiddle or Alt is held.
         let alt = ui.input(|i| i.modifiers.alt);
         let sculpting = self.model3d.sculpt.as_ref().is_some_and(|s| s.tool != crate::ui::model::sculpt::SculptTool::Twiddle) && !alt;

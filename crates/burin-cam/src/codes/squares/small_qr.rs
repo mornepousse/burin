@@ -14,7 +14,7 @@ pub(super) fn micro(text: &str, options: &CodeOptions) -> Result<Drawing, CodeEr
     };
     let encoder = MicroQrEncoder::new();
     let built = encoder.build_text(text, level);
-    cells(CodeKind::MicroQr, encoder, built).map(Drawing::squares)
+    cells(CodeKind::MicroQr, &encoder, built).map(Drawing::squares)
 }
 
 pub(super) fn rectangular(text: &str, options: &CodeOptions) -> Result<Drawing, CodeError> {
@@ -24,5 +24,5 @@ pub(super) fn rectangular(text: &str, options: &CodeOptions) -> Result<Drawing, 
     };
     let encoder = RmqrEncoder::new();
     let built = encoder.build_text(text, level);
-    cells(CodeKind::RectQr, encoder, built).map(Drawing::squares)
+    cells(CodeKind::RectQr, &encoder, built).map(Drawing::squares)
 }

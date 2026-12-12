@@ -11,7 +11,7 @@ fn t_shape(a: &mut App) -> (u64, u64) {
     };
     let base = rect_at(a, [5.0, 3.0], 6.0, 2.0);
     let post = rect_at(a, [5.0, 5.5], 2.0, 5.0);
-    assert!(a.add_constraint(Kind::Fixed, vec![Elem::Node { v: base, path: 0, node: 0 }]));
+    assert!(a.add_constraint(Kind::Fixed, &[Elem::Node { v: base, path: 0, node: 0 }]));
     assert!(a.make_dimension(&[Elem::Seg { v: base, path: 0, seg: 0 }], DimMode::Smart));
     assert!(a.make_dimension(&[Elem::Seg { v: base, path: 0, seg: 1 }], DimMode::Smart));
     assert!(a.make_dimension(&[Elem::Seg { v: post, path: 0, seg: 2 }], DimMode::Smart));
@@ -99,8 +99,8 @@ fn a_line_cut_by_another_stays_on_it_when_that_line_moves() {
     let mut a = app();
     let l = line(&mut a, [1.0, 5.0], [9.0, 5.0]);
     let wall = line(&mut a, [6.0, 1.0], [6.0, 9.0]);
-    assert!(a.add_constraint(Kind::Horizontal, vec![seg(l)]));
-    assert!(a.add_constraint(Kind::Vertical, vec![seg(wall)]));
+    assert!(a.add_constraint(Kind::Horizontal, &[seg(l)]));
+    assert!(a.add_constraint(Kind::Vertical, &[seg(wall)]));
     assert!(a.trim_at([8.0, 5.0], 0.05, false));
     a.maintain_constraints();
     a.work.selection.shapes = vec![wall];
@@ -153,7 +153,7 @@ fn an_arc_can_take_new_rules_after_a_trim() {
     assert!(a.trim_at([5.0, 7.0], 0.05, false));
     let _ = cutter;
     assert_eq!(element_at(&a.work.doc, [5.0, 3.01], 0.05, Want::Circle), Some(Elem::Round { v: d }), "the arc still counts as round");
-    assert!(a.add_constraint(Kind::Concentric, vec![Elem::Round { v: d }, Elem::Round { v: e }]));
+    assert!(a.add_constraint(Kind::Concentric, &[Elem::Round { v: d }, Elem::Round { v: e }]));
     a.maintain_constraints();
     let v = a.work.doc.vectors.iter().find(|v| v.id() == d).unwrap();
     let (c, _) = crate::project::constraints::arc_fit(v).unwrap();

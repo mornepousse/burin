@@ -7,13 +7,13 @@ fn distance_and_diameter_values_can_be_changed_later() {
     let mut a = app();
     let d1 = disc(&mut a, [2.0, 5.0], 0.5);
     let d2 = disc(&mut a, [6.0, 5.0], 0.5);
-    assert!(a.add_constraint(Kind::Distance, vec![Elem::Centre { v: d1 }, Elem::Centre { v: d2 }]));
+    assert!(a.add_constraint(Kind::Distance, &[Elem::Centre { v: d1 }, Elem::Centre { v: d2 }]));
     assert!((a.work.doc.constraints[0].value - 4.0).abs() < 1e-3);
     a.work.doc.constraints[0].value = 6.0;
     a.maintain_constraints();
     let (c1, c2) = (circle_of(&a, d1).0, circle_of(&a, d2).0);
     assert!(((c1[0] - c2[0]).hypot(c1[1] - c2[1]) - 6.0).abs() < 1e-3);
-    assert!(a.add_constraint(Kind::Diameter, vec![Elem::Round { v: d1 }]));
+    assert!(a.add_constraint(Kind::Diameter, &[Elem::Round { v: d1 }]));
     let n = a.work.doc.constraints.len() - 1;
     a.work.doc.constraints[n].value = 2.0;
     a.maintain_constraints();

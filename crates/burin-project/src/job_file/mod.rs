@@ -43,7 +43,7 @@ pub fn doc_from(p: &Project) -> (Doc, usize) {
     }
     saved_guides(&mut doc, p, shift);
     if !p.notes.is_empty() {
-        doc.notes = p.notes.clone();
+        doc.notes.clone_from(&p.notes);
     }
     saved_look(&mut doc.job, p);
     (doc, shapes.impossible)

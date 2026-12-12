@@ -29,7 +29,7 @@ impl DrawingBoard {
         work.checkpoint();
         let plan = NestPlan { set: nest_settings(f, nest_resolution(work)), place: f.nest, by_shape: f.by_shape, turn: f.nest_turn };
         let mut nesting = Nesting::new(&mut work.doc, std::mem::take(&mut work.selection.shapes), work.selection.adjust_piece);
-        let said = nesting.run(&plan, boundary);
+        let said = nesting.run(&plan, boundary.as_ref());
         let (selected, model_changed, filled) = (nesting.selected, nesting.model_changed, nesting.filled);
         work.selection.shapes = selected;
         work.model_dirty |= model_changed;

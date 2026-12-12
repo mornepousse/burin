@@ -16,14 +16,14 @@ const FEWEST_STEPS: usize = 3;
 
 /// Puts together the runs of pieces one smooth curve must replace: the steps no arc fits, and with
 /// `Bezier` the arcs met one after the other too.
-pub(super) fn mark_curves(pts: &[P], pieces: Vec<Piece>, kind: FitKind, tol: f64) -> Vec<Piece> {
+pub(super) fn mark_curves(pts: &[P], pieces: &[Piece], kind: FitKind, tol: f64) -> Vec<Piece> {
     let free: Vec<bool> = (0..pieces.len())
         .map(|k| match pieces[k].shape {
             Shape::Arc(..) => kind == FitKind::Bezier,
-            _ => is_step(pts, &pieces, k, tol),
+            _ => is_step(pts, pieces, k, tol),
         })
         .collect();
-    let free: Vec<bool> = (0..pieces.len()).map(|k| free[k] && !too_few(&pieces, &free, k)).collect();
+    let free: Vec<bool> = (0..pieces.len()).map(|k| free[k] && !too_few(pieces, &free, k)).collect();
     let mut out: Vec<Piece> = Vec::new();
     for (k, piece) in pieces.iter().enumerate() {
         let goes_on = free[k] && k > 0 && free[k - 1] && turn_between(pts, pieces[k - 1], *piece) <= MOST_TURN;

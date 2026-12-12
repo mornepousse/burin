@@ -12,7 +12,7 @@ use egui::{vec2, RichText, Sense, Ui};
 impl LeftForm {
     /// The settings of Xform::Nest.
     pub(super) fn xform_nest(
-        &mut self,
+        &self,
         work: &mut Work,
         ui: &mut Ui,
         f: &mut XformForm,

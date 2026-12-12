@@ -204,7 +204,7 @@ impl RulesState {
         if let Some((kind, items)) = apply {
             self.picks.clear();
             // An angle is a value: its box opens to type it.
-            if self.add_constraint(work, kind, items) && kind.has_value() {
+            if self.add_constraint(work, kind, &items) && kind.has_value() {
                 let i = work.doc.constraints.len() - 1;
                 self.dim.open_dimension(work, i);
                 self.dim.just_made = true;
@@ -286,7 +286,7 @@ impl RulesState {
     }
 
     /// The line kinds, and drawing new shapes as construction.
-    fn line_type_row(&mut self, work: &mut Work, ui: &mut egui::Ui) {
+    fn line_type_row(&self, work: &mut Work, ui: &mut egui::Ui) {
         icon_caps(ui, Icon::RConstruction, crate::i18n::tr("Line Type"));
         let some = !self.picks.is_empty() || !work.selection.shapes.is_empty();
         ui.horizontal(|ui| {

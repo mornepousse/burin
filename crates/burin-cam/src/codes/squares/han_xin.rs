@@ -17,5 +17,5 @@ pub(super) fn code(text: &str, options: &CodeOptions) -> Result<Drawing, CodeErr
     };
     let encoder = HanXinEncoder::new();
     let built = encoder.build_text(text, level);
-    cells(CodeKind::HanXin, encoder, built).map(Drawing::squares)
+    cells(CodeKind::HanXin, &encoder, built).map(Drawing::squares)
 }

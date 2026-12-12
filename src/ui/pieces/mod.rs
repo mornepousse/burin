@@ -54,7 +54,7 @@ impl Machining {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 2.0;
                 if icon_button(ui, Icon::SelectPiece, &tf!("Select {}", row.name), true, whole).clicked() {
-                    work.selection.shapes = row.shapes.clone();
+                    work.selection.shapes.clone_from(&row.shapes);
                     work.selection.handles_on = None;
                 }
                 let mut name = row.name.clone();
@@ -68,7 +68,7 @@ impl Machining {
                     self.right_open = true;
                 }
                 if icon_button(ui, Icon::ReleasePiece, &tf!("Release {}", row.name), true, false).clicked() {
-                    work.selection.shapes = row.shapes.clone();
+                    work.selection.shapes.clone_from(&row.shapes);
                     groups::release_piece(work);
                 }
             });

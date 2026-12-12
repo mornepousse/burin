@@ -40,7 +40,7 @@ fn ruled_plate(a: &mut App) -> (u64, u64) {
         .add_vector(vec![Path::closed(rect([5.0, 5.0], 6.0, 4.0, 0.0))], Prim::Rect { c: [5.0, 5.0], w: 6.0, h: 4.0, corner: 0.0 });
     let cutter = line(a, [5.0, 0.5], [5.0, 9.5]);
     line(a, [0.5, 5.0], [9.5, 5.0]);
-    assert!(a.add_constraint(Kind::Fixed, vec![Elem::Node { v: plate, path: 0, node: 0 }]));
+    assert!(a.add_constraint(Kind::Fixed, &[Elem::Node { v: plate, path: 0, node: 0 }]));
     assert!(a.make_dimension(&[Elem::Seg { v: plate, path: 0, seg: 0 }], DimMode::Smart));
     assert!(a.make_dimension(&[Elem::Seg { v: plate, path: 0, seg: 1 }], DimMode::Smart));
     a.drawing.rules.dim.edit = None;

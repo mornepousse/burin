@@ -106,7 +106,7 @@ impl App {
     }
 
     /// What the pointer does to the drawing, its right clicks too.
-    pub(crate) fn point_at_drawing(&mut self, ui: &mut egui::Ui, response: &egui::Response, rect: Rect) {
+    pub(crate) fn point_at_drawing(&mut self, ui: &egui::Ui, response: &egui::Response, rect: Rect) {
         // A right click ends a line being drawn; otherwise it opens the menu below.
         let drawing_line =
             matches!(&self.drawing.in_hand.form, LeftForm::Draw(f) if matches!(f.kind, DrawKind::Polyline | DrawKind::Curve));

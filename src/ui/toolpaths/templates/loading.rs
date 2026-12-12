@@ -120,14 +120,14 @@ impl Machining {
 impl App {
     /// The template's toolpaths on every sheet: on each, the same toolpaths with that sheet's shapes,
     /// named after the sheet.
-    pub(super) fn add_template_items_everywhere(&mut self, items: Vec<Item>) {
+    pub(super) fn add_template_items_everywhere(&mut self, items: &[Item]) {
         let shown = self.work.doc.active_sheet as usize;
         let before = self.work.doc.toolpaths.len();
         let undo_from = self.work.undo.len();
         for k in 0..self.work.doc.sheets().count() {
             self.drawing.view2d.show_sheet(&mut self.work, &mut self.model3d, k);
             let prefix = self.work.doc.sheets().name(k);
-            self.machining.add_template_items_here(&mut self.work, items.clone(), Some(&prefix));
+            self.machining.add_template_items_here(&mut self.work, items.to_owned(), Some(&prefix));
         }
         self.drawing.view2d.show_sheet(&mut self.work, &mut self.model3d, shown);
         // One step of undo for them all: the one made before the first sheet's.

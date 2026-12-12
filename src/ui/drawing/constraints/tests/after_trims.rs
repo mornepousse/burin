@@ -70,7 +70,7 @@ fn a_rule_on_a_removed_edge_goes_away_and_says_so() {
     let mut a = app();
     let l = line(&mut a, [1.0, 5.0], [3.0, 5.0]);
     let keep = line(&mut a, [4.0, 5.0], [9.0, 5.0]);
-    assert!(a.add_constraint(Kind::Parallel, vec![seg(l), seg(keep)]));
+    assert!(a.add_constraint(Kind::Parallel, &[seg(l), seg(keep)]));
     assert!(a.trim_at([2.0, 5.0], 0.1, true), "shift-click deletes the line");
     a.maintain_constraints();
     assert!(a.work.doc.constraints.is_empty());
@@ -84,7 +84,7 @@ fn a_cut_circle_keeps_its_circle_rules_without_moving() {
     let d = disc(&mut a, [5.0, 5.0], 2.0);
     let e = disc(&mut a, [5.0, 5.0], 1.0);
     let cutter = line(&mut a, [1.0, 5.0], [9.0, 5.0]);
-    assert!(a.add_constraint(Kind::Concentric, vec![Elem::Round { v: d }, Elem::Round { v: e }]));
+    assert!(a.add_constraint(Kind::Concentric, &[Elem::Round { v: d }, Elem::Round { v: e }]));
     assert!(a.make_dimension(&[Elem::Round { v: d }], DimMode::Smart));
     a.drawing.rules.dim.edit = None;
     let before = geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id() == e).unwrap().paths).unwrap();
@@ -108,7 +108,7 @@ fn splitting_a_line_keeps_both_pieces_in_line_and_level() {
     let l = line(&mut a, [1.0, 5.0], [9.0, 5.0]);
     let _c1 = line(&mut a, [4.0, 1.0], [4.0, 9.0]);
     let _c2 = line(&mut a, [6.0, 1.0], [6.0, 9.0]);
-    assert!(a.add_constraint(Kind::Horizontal, vec![seg(l)]));
+    assert!(a.add_constraint(Kind::Horizontal, &[seg(l)]));
     assert!(a.trim_at([5.0, 5.0], 0.1, false));
     a.maintain_constraints();
     let v = a.work.doc.vectors.iter().find(|v| v.id() == l).unwrap();
@@ -143,7 +143,7 @@ fn equal_on_a_shortened_line_is_dropped_rather_than_stretching_the_other() {
     let l = line(&mut a, [1.0, 5.0], [9.0, 5.0]);
     let m = line(&mut a, [1.0, 8.0], [9.0, 8.0]);
     let _c = line(&mut a, [6.0, 1.0], [6.0, 6.0]);
-    assert!(a.add_constraint(Kind::Equal, vec![seg(l), seg(m)]));
+    assert!(a.add_constraint(Kind::Equal, &[seg(l), seg(m)]));
     assert!(a.trim_at([8.0, 5.0], 0.1, false));
     a.maintain_constraints();
     assert!(a.work.doc.constraints.is_empty());
@@ -189,7 +189,7 @@ fn group_ungroup_and_join_keep_rules_on_the_same_edges() {
     let mut a = app();
     let l1 = line(&mut a, [1.0, 1.0], [3.0, 1.0]);
     let l2 = line(&mut a, [3.0, 1.0], [5.0, 4.0]);
-    assert!(a.add_constraint(Kind::Horizontal, vec![seg(l1)]));
+    assert!(a.add_constraint(Kind::Horizontal, &[seg(l1)]));
     a.work.selection.shapes = vec![l1, l2];
     a.group_selected();
     a.maintain_constraints();

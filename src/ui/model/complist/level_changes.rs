@@ -32,21 +32,21 @@ impl Model3d {
                         ui.selectable_value(&mut work.doc.active_level, l.id, l.name.as_str());
                     });
                 }
-                add = pictured_row(ui, Icon::Layer, tr("Add a level"), String::new(), true);
+                add = pictured_row(ui, Icon::Layer, tr("Add a level"), "", true);
             })
             .response
             .on_hover_text(tr("The level new components go on"));
         if let Some((k, on)) = shown {
-            self.change_level(work, k, LevelWish::Show(on));
+            self.change_level(work, k, &LevelWish::Show(on));
         }
         if add {
             add_level(work);
         }
     }
 
-    pub(super) fn change_level(&mut self, work: &mut Work, k: usize, wish: LevelWish) {
+    pub(super) fn change_level(&mut self, work: &mut Work, k: usize, wish: &LevelWish) {
         // Its name is typed letter by letter, and showing it isn't a change to undo.
-        if self.rename_or_show_level(work, k, &wish) {
+        if self.rename_or_show_level(work, k, wish) {
             return;
         }
         let clip = chosen_clip(work);
@@ -54,7 +54,7 @@ impl Model3d {
         work.doc.put_on_levels();
         let id = work.doc.levels[k].id;
         match wish {
-            LevelWish::Combine(how) => work.doc.levels[k].combine = how,
+            LevelWish::Combine(how) => work.doc.levels[k].combine = *how,
             LevelWish::Clip => {
                 if clip.is_some() {
                     work.doc.levels[k].clip = clip;
@@ -87,7 +87,7 @@ impl Model3d {
     fn rename_or_show_level(&mut self, work: &mut Work, k: usize, wish: &LevelWish) -> bool {
         match wish {
             LevelWish::Rename(name) => {
-                work.doc.levels[k].name = name.clone();
+                work.doc.levels[k].name.clone_from(name);
                 work.dirty = true;
                 true
             }

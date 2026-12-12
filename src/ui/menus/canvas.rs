@@ -18,7 +18,7 @@ impl App {
         // Two ends of lines picked with the node tool: the ways to join them come first.
         if self.drawing.in_hand.tool.ends_to_join(&self.work).is_some() {
             for (how, icon, label) in crate::ui::drawing::nodes::joints() {
-                if pictured_row(ui, icon, label, String::new(), true) {
+                if pictured_row(ui, icon, label, "", true) {
                     self.drawing.in_hand.tool.join_ends(&mut self.work, &mut self.drawing.rules, how);
                 }
             }
@@ -27,7 +27,7 @@ impl App {
         let chosen = shape_rows(ui, &self.work, self.drawing.in_hand.tool, self.clipboard.held() > 0, &self.help.keys);
         let mut to_other = false;
         if self.work.doc.job.two_sided {
-            to_other = pictured_row(ui, Icon::SideBottom, tr("Copy to the other face"), String::new(), some);
+            to_other = pictured_row(ui, Icon::SideBottom, tr("Copy to the other face"), "", some);
         }
         let mut convert = false;
         if self.work.chosen_vectors().any(|v| v.prim().is_text()) {

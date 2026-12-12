@@ -87,7 +87,7 @@ impl App {
         self.layout.screen = Screen::Work;
         self.machining.recalculate_all(&mut self.work, &mut self.model3d);
         self.shape_windows.notice_missing_fonts(&self.work);
-        self.work.path = found.project.clone();
+        self.work.path.clone_from(&found.project);
         self.work.dirty = true;
         self.files.unsaved.written = true;
         self.work.notices.status = crate::i18n::tr("Work brought back. Save it to keep it.").into();

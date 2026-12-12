@@ -60,8 +60,8 @@ pub(in crate::ui) fn ungroup_with(work: &mut Work, rules: &mut RulesState, deep:
 }
 
 /// Puts these shapes in a new group, which ends up selected.
-pub(in crate::ui::drawing) fn group_now(work: &mut Work, chosen: Vec<u64>) {
-    work.selection.shapes = vec![work.doc.shape_groups_mut().make(&chosen)];
+pub(in crate::ui::drawing) fn group_now(work: &mut Work, chosen: &[u64]) {
+    work.selection.shapes = vec![work.doc.shape_groups_mut().make(chosen)];
 }
 
 fn group_chosen(work: &mut Work) {
@@ -71,7 +71,7 @@ fn group_chosen(work: &mut Work) {
         return;
     }
     work.checkpoint();
-    group_now(work, chosen);
+    group_now(work, &chosen);
 }
 
 fn ungroup(work: &mut Work, deep: bool, own_layers: bool) {

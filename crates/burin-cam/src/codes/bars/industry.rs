@@ -36,22 +36,22 @@ fn signs(kind: CodeKind, text: &str, check: bool) -> Made {
         CodeKind::Code93 => {
             let encoder = Code93Encoder::new();
             let built = encoder.build(bytes, true);
-            cells(kind, encoder, built)?
+            cells(kind, &encoder, built)?
         }
         CodeKind::Code11 => {
             let encoder = Code11Encoder::new();
             let built = encoder.build(bytes, if bytes.len() > ONE_CHECK_CODE_11 { 2 } else { 1 });
-            cells(kind, encoder, built)?
+            cells(kind, &encoder, built)?
         }
         CodeKind::Telepen => {
             let encoder = TelepenEncoder::new();
             let built = encoder.build(bytes, true);
-            cells(kind, encoder, built)?
+            cells(kind, &encoder, built)?
         }
         _ => {
             let encoder = Code39Encoder::new();
             let built = encoder.build(bytes, true, check);
-            cells(kind, encoder, built)?
+            cells(kind, &encoder, built)?
         }
     };
     Ok((Drawing::bars(cells), text.to_string()))
@@ -70,14 +70,14 @@ fn codabar(text: &str) -> Made {
     }
     let encoder = CodabarEncoder::new();
     let built = encoder.build(start, inside, stop);
-    Ok((Drawing::bars(cells(CodeKind::Codabar, encoder, built)?), text))
+    Ok((Drawing::bars(cells(CodeKind::Codabar, &encoder, built)?), text))
 }
 
 fn msi(text: &str, check: bool) -> Made {
     let mut all = digits(CodeKind::Msi, text)?;
     let encoder = MsiEncoder::new();
     let built = encoder.build_msi(written(&all).as_bytes(), if check { MsiCheck::Mod10 } else { MsiCheck::None });
-    let cells = cells(CodeKind::Msi, encoder, built)?;
+    let cells = cells(CodeKind::Msi, &encoder, built)?;
     if check {
         all.push(luhn(&all));
     }
@@ -98,7 +98,7 @@ fn plessey(text: &str) -> Made {
     }
     let encoder = MsiEncoder::new();
     let built = encoder.build_plessey(text.as_bytes());
-    Ok((Drawing::bars(cells(CodeKind::Plessey, encoder, built)?), text))
+    Ok((Drawing::bars(cells(CodeKind::Plessey, &encoder, built)?), text))
 }
 
 fn two_of_5(kind: CodeKind, text: &str, check: bool) -> Made {
@@ -114,5 +114,5 @@ fn two_of_5(kind: CodeKind, text: &str, check: bool) -> Made {
     let readable = written(&all);
     let encoder = TwoOf5Encoder::new();
     let built = encoder.build(symbology, readable.as_bytes());
-    Ok((Drawing::bars(cells(kind, encoder, built)?), readable))
+    Ok((Drawing::bars(cells(kind, &encoder, built)?), readable))
 }

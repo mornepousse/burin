@@ -169,13 +169,13 @@ fn measured_line(a: &mut App, sum: &str, held: bool) -> u64 {
     a.drawing.in_hand.form = LeftForm::None;
     let _ = a.set_variables(vec![crate::formula::Variable { name: "a".into(), value: 4.0 }]);
     let v = a.work.doc.add_vector(vec![Path::open(vec![[2.0, 5.0], [6.0, 5.0]])], Prim::Free);
-    a.add_constraint(Kind::Distance, vec![Elem::Seg { v, path: 0, seg: 0 }]);
+    a.add_constraint(Kind::Distance, &[Elem::Seg { v, path: 0, seg: 0 }]);
     if let Some(c) = a.work.doc.constraints.last_mut() {
         c.formula = sum.into();
     }
     if held {
-        a.add_constraint(Kind::Fixed, vec![Elem::Node { v, path: 0, node: 0 }]);
-        a.add_constraint(Kind::Fixed, vec![Elem::Node { v, path: 0, node: 1 }]);
+        a.add_constraint(Kind::Fixed, &[Elem::Node { v, path: 0, node: 0 }]);
+        a.add_constraint(Kind::Fixed, &[Elem::Node { v, path: 0, node: 1 }]);
     }
     a.work.selection.shapes = vec![v];
     v

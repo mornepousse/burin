@@ -45,8 +45,8 @@ impl Nesting<'_> {
 
     /// Nests by true shape (see `nest::by_shape`): the parts go where it says, a part with no room
     /// left on a new sheet (or, in an outline, it stays where it was).
-    pub(super) fn nest_by_shape(&mut self, parts: Vec<Vec<u64>>, job: &NestJob) -> String {
-        let shapes = self.nest_shapes(&parts, job.fill);
+    pub(super) fn nest_by_shape(&mut self, parts: &[Vec<u64>], job: &NestJob) -> String {
+        let shapes = self.nest_shapes(parts, job.fill);
         let found = nest::by_shape(&shapes, &job.space.room, job.outline, &job.set);
         let mut landed: Vec<(Vec<u64>, usize)> = Vec::new();
         for laid in &found.laid {

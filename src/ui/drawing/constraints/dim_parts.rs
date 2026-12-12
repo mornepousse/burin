@@ -34,7 +34,7 @@ impl DimParts {
             Kind::Distance | Kind::DistanceX | Kind::DistanceY | Kind::LineDistance => {
                 Self::length_parts(camera, doc, c, place, unit_value)
             }
-            Kind::Diameter | Kind::Radius => Self::round_parts(camera, doc, c, place, unit_value),
+            Kind::Diameter | Kind::Radius => Self::round_parts(camera, doc, c, place, &unit_value),
             Kind::Angle => Self::angle_parts(camera, doc, c, place),
             _ => None,
         }
@@ -78,7 +78,7 @@ impl DimParts {
     }
 
     /// A diameter or a radius: a leader from the circle's edge, with its arrow, to the label.
-    fn round_parts(camera: &Camera2d, doc: &Doc, c: &Constraint, place: egui::Vec2, unit_value: String) -> Option<DimParts> {
+    fn round_parts(camera: &Camera2d, doc: &Doc, c: &Constraint, place: egui::Vec2, unit_value: &str) -> Option<DimParts> {
         let Elem::Round { v } = c.items[0] else { return None };
         let (centre, r) = round_shape(doc.vectors.iter().find(|x| x.id() == v)?)?;
         let s = camera.to_screen(centre);

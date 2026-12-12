@@ -276,7 +276,7 @@ impl DrawForm {
             (DrawKind::Text, Prim::Text { at, height, text, style }) => {
                 self.c = *at;
                 self.text_height = *height;
-                self.text = text.clone();
+                self.text.clone_from(text);
                 self.text_style = style.clone();
             }
             (DrawKind::Code, Prim::Code { at, code }) => {

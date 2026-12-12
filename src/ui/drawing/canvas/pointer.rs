@@ -45,7 +45,7 @@ impl DrawingBoard {
 }
 
 impl App {
-    pub(super) fn handle_pointer(&mut self, ui: &mut egui::Ui, response: &egui::Response, rect: Rect) {
+    pub(super) fn handle_pointer(&mut self, ui: &egui::Ui, response: &egui::Response, rect: Rect) {
         let (modifiers, scroll) = ui.input(|i| (i.modifiers, i.smooth_scroll_delta.y));
         let hover = response.hover_pos();
         self.drawing.view2d.cursor = hover.map(|p| self.drawing.view2d.camera.to_world(p));

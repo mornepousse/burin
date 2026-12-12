@@ -132,7 +132,7 @@ fn bold_button(ui: &mut egui::Ui, style: &mut TextStyle) {
 }
 
 /// Opens the list of fonts when a screen of the known states asked for it.
-fn open_font_list_if_asked(ui: &mut egui::Ui) {
+fn open_font_list_if_asked(ui: &egui::Ui) {
     // A screen of the known states can ask for the list to be open.
     if let Some(filter) = ui.ctx().data_mut(|d| d.remove_temp::<String>(egui::Id::unique(OPEN_FONT_LIST))) {
         let button = ui.make_persistent_id(egui::IdSalt::new("text-font"));

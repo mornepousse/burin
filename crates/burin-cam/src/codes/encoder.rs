@@ -10,7 +10,7 @@ use anyd::traits::Encode;
 pub(super) type Made = Result<(Drawing, String), CodeError>;
 
 /// The squares, or the one row of bars, of what the crate was asked to build.
-pub(super) fn cells(kind: CodeKind, encoder: impl Encode, built: anyd::Result<anyd::Symbol>) -> Result<Cells, CodeError> {
+pub(super) fn cells(kind: CodeKind, encoder: &impl Encode, built: anyd::Result<anyd::Symbol>) -> Result<Cells, CodeError> {
     let encoding = built.and_then(|symbol| encoder.encode(&symbol)).map_err(|e| match e {
         anyd::Error::Capacity { .. } => CodeError::TooLong,
         _ => CodeError::Form(kind),

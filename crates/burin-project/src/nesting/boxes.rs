@@ -63,8 +63,8 @@ impl Nesting<'_> {
 
     /// Lays the parts out in rows from the chosen corner, around what's on the sheet already (see
     /// `nest::in_rows`). Those with no room go on new sheets, which are made once all are placed.
-    pub(super) fn nest_in_rows(&mut self, sized: Vec<Block>, guests: &[(Vec<u64>, usize)], job: &NestJob) -> String {
-        let found = nest::in_rows(&box_parts(&sized, job.fill), &job.space.room, &job.set);
+    pub(super) fn nest_in_rows(&mut self, sized: &[Block], guests: &[(Vec<u64>, usize)], job: &NestJob) -> String {
+        let found = nest::in_rows(&box_parts(sized, job.fill), &job.space.room, &job.set);
         let mut placed = 0;
         let mut landed: Vec<(Vec<u64>, usize)> = Vec::new();
         for (bi, (Block { ids, lo, .. }, laid)) in sized.iter().zip(&found.laid).enumerate() {
@@ -103,9 +103,9 @@ impl Nesting<'_> {
     /// Fills a chosen outline instead of the sheet (see `nest::in_outline`). A copy that fills the
     /// room left starts from where its part was put, with nothing in its holes. Parts that don't
     /// fit stay where they were.
-    pub(super) fn nest_in_outline(&mut self, sized: Vec<Block>, guests: &[(Vec<u64>, usize)], job: &NestJob) -> Option<String> {
+    pub(super) fn nest_in_outline(&mut self, sized: &[Block], guests: &[(Vec<u64>, usize)], job: &NestJob) -> Option<String> {
         let outline = job.outline?;
-        let found = nest::in_outline(&box_parts(&sized, job.fill), outline, &job.set)?;
+        let found = nest::in_outline(&box_parts(sized, job.fill), outline, &job.set)?;
         let (mut placed, mut left) = (0, 0);
         for (i, places) in found {
             let Block { ids, lo, .. } = &sized[i];

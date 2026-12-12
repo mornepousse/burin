@@ -46,11 +46,11 @@ impl App {
     }
 }
 
-pub(super) fn pictured_row(ui: &mut Ui, icon: Icon, label: &'static str, key: String, enabled: bool) -> bool {
+pub(super) fn pictured_row(ui: &mut Ui, icon: Icon, label: &'static str, key: &str, enabled: bool) -> bool {
     let font = egui::FontId::proportional(13.0);
     let colour = if enabled { crate::ui::theme::TEXT() } else { crate::ui::theme::MUTED() };
     let words = ui.painter().layout_no_wrap(label.to_string(), font.clone(), colour);
-    let shortcut = ui.painter().layout_no_wrap(key.clone(), egui::FontId::proportional(11.5), crate::ui::theme::MUTED());
+    let shortcut = ui.painter().layout_no_wrap(key.to_string(), egui::FontId::proportional(11.5), crate::ui::theme::MUTED());
     let width = (30.0 + words.size().x + 24.0 + shortcut.size().x + 8.0).max(MENU_WIDTH);
     let (r, resp) = ui.allocate_exact_size(egui::vec2(width, 24.0), if enabled { egui::Sense::click() } else { egui::Sense::hover() });
     if enabled && resp.hovered() {
@@ -98,7 +98,7 @@ fn entry(ui: &mut Ui, label: &'static str, enabled: bool, key: Option<String>) -
 /// counts as its key pressed (`forced_action`), so it does exactly what the key does.
 fn action_row(ui: &mut Ui, keys: &Keys, icon: Icon, action: Action, enabled: bool) -> bool {
     let key = if keys.get(action).is_some() { keys.text(action) } else { String::new() };
-    pictured_row(ui, icon, crate::ui::keys::action_name(action), key, enabled)
+    pictured_row(ui, icon, crate::ui::keys::action_name(action), &key, enabled)
 }
 
 /// An entry that Burin doesn't do yet. It stays in its place, greyed.

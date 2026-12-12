@@ -87,7 +87,7 @@ impl ToolInHand {
 
 impl View3d {
     /// Plays the carving a little at a time.
-    fn play_preview(&mut self, doc: &Doc, ui: &mut Ui) {
+    fn play_preview(&mut self, doc: &Doc, ui: &Ui) {
         if self.carve.anim.playing {
             let total: usize = self.carve.anim.queue.iter().filter_map(|i| self.carve.anim.queued(doc, *i)).map(|t| t.moves().len()).sum();
             let mut left = if self.carve.anim.rush { usize::MAX } else { 1 + (self.carve.speed.powi(4) * total as f32 / 45.0) as usize };

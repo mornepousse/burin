@@ -36,7 +36,7 @@ impl Clipboard {
 impl WindowLayout {
     /// The line at the bottom: what was last done, or what the program is busy with (`busy`), and
     /// where the pointer is.
-    pub(super) fn status_bar(&self, work: &Work, drawing: &DrawingBoard, busy: Option<&str>, ui: &mut Ui) {
+    pub(super) fn status_bar(&self, work: &Work, drawing: &DrawingBoard, busy: Option<&str>, ui: &Ui) {
         let rect = ui.max_rect();
         let p = ui.painter();
         let font = FontId::proportional(12.0);

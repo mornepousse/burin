@@ -24,7 +24,7 @@ pub fn step_text(solid: &Solid, name: &str) -> String {
     let brep = brep_into(&mut w, solid, &name);
     let c = contexts_into(&mut w);
     product_into(&mut w, &c, &name, "ADVANCED_BREP_SHAPE_REPRESENTATION", &[brep]);
-    step_file(&name, w)
+    step_file(&name, &w)
 }
 
 /// Every part in one STEP assembly named `name`: each part a product of its own placed in the
@@ -39,13 +39,13 @@ pub fn step_assembly(parts: &[(String, Solid)], name: &str) -> String {
         let part = step_name(part);
         let brep = brep_into(&mut w, solid, &part);
         let (definition, rep, axis) = product_into(&mut w, &c, &part, "ADVANCED_BREP_SHAPE_REPRESENTATION", &[brep]);
-        let usage = w.add(format!("NEXT_ASSEMBLY_USAGE_OCCURRENCE('{}','{part}','',#{whole},#{definition},$)", k + 1));
-        let usage_shape = w.add(format!("PRODUCT_DEFINITION_SHAPE('','',#{usage})"));
-        let moved = w.add(format!("ITEM_DEFINED_TRANSFORMATION('','',#{axis},#{whole_axis})"));
-        let relation = w.add(format!("(REPRESENTATION_RELATIONSHIP('','',#{rep},#{whole_rep})REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION(#{moved})SHAPE_REPRESENTATION_RELATIONSHIP())"));
-        w.add(format!("CONTEXT_DEPENDENT_SHAPE_REPRESENTATION(#{relation},#{usage_shape})"));
+        let usage = w.add(&format!("NEXT_ASSEMBLY_USAGE_OCCURRENCE('{}','{part}','',#{whole},#{definition},$)", k + 1));
+        let usage_shape = w.add(&format!("PRODUCT_DEFINITION_SHAPE('','',#{usage})"));
+        let moved = w.add(&format!("ITEM_DEFINED_TRANSFORMATION('','',#{axis},#{whole_axis})"));
+        let relation = w.add(&format!("(REPRESENTATION_RELATIONSHIP('','',#{rep},#{whole_rep})REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION(#{moved})SHAPE_REPRESENTATION_RELATIONSHIP())"));
+        w.add(&format!("CONTEXT_DEPENDENT_SHAPE_REPRESENTATION(#{relation},#{usage_shape})"));
     }
-    step_file(&name, w)
+    step_file(&name, &w)
 }
 
 /// The walls with those standing one on the other merged into one, where no face meets them in
@@ -105,8 +105,8 @@ fn brep_into(w: &mut Writer, solid: &Solid, name: &str) -> usize {
         }
     }
     let list: Vec<String> = faces.iter().map(|f| format!("#{f}")).collect();
-    let shell = w.add(format!("CLOSED_SHELL('',({}))", list.join(",")));
-    w.add(format!("MANIFOLD_SOLID_BREP('{name}',#{shell})"))
+    let shell = w.add(&format!("CLOSED_SHELL('',({}))", list.join(",")));
+    w.add(&format!("MANIFOLD_SOLID_BREP('{name}',#{shell})"))
 }
 
 /// A point of the drawing at the height `z`, put on its circle when it ends an arc.
@@ -130,8 +130,8 @@ fn flat_face_into(w: &mut Writer, arcs: &Arcs, flat: &Flat) -> usize {
         bounds.push(format!("#{}", w.bound(&edges, k == 0)));
     }
     let axis = w.placement([0.0, 0.0, flat.z], [0.0, 0.0, if flat.up { 1.0 } else { -1.0 }], [1.0, 0.0, 0.0]);
-    let plane = w.add(format!("PLANE('',#{axis})"));
-    w.add(format!("ADVANCED_FACE('',({}),#{plane},.T.)", bounds.join(",")))
+    let plane = w.add(&format!("PLANE('',#{axis})"));
+    w.add(&format!("ADVANCED_FACE('',({}),#{plane},.T.)", bounds.join(",")))
 }
 
 /// One piece of a wall written out, from one end of an edge to the next: flat along a line, a
@@ -148,30 +148,30 @@ fn wall_face_into(w: &mut Writer, arcs: &Arcs, ring: &Ring, pts: &[P], c: Option
         None => {
             let len = dx.hypot(dy).max(burin_geometry::geom::NIL);
             let axis = w.placement(a, [dy / len, -dx / len, 0.0], [0.0, 0.0, 1.0]);
-            let plane = w.add(format!("PLANE('',#{axis})"));
-            w.add(format!("ADVANCED_FACE('',(#{bound}),#{plane},.T.)"))
+            let plane = w.add(&format!("PLANE('',#{axis})"));
+            w.add(&format!("ADVANCED_FACE('',(#{bound}),#{plane},.T.)"))
         }
         Some((_, c)) => {
             let axis = w.placement([c.c[0], c.c[1], 0.0], [0.0, 0.0, 1.0], [1.0, 0.0, 0.0]);
-            let surface = w.add(format!("CYLINDRICAL_SURFACE('',#{axis},{:.6})", c.r));
+            let surface = w.add(&format!("CYLINDRICAL_SURFACE('',#{axis},{:.6})", c.r));
             // Facing away from the axis where the part is on the axis's side.
             let mid = [(a[0] + low[1][0]) / 2.0, (a[1] + low[1][1]) / 2.0];
             let outwards = dy * (mid[0] - c.c[0]) - dx * (mid[1] - c.c[1]) > 0.0;
-            w.add(format!("ADVANCED_FACE('',(#{bound}),#{surface},{})", if outwards { ".T." } else { ".F." }))
+            w.add(&format!("ADVANCED_FACE('',(#{bound}),#{surface},{})", if outwards { ".T." } else { ".F." }))
         }
     }
 }
 
 fn contexts_into(w: &mut Writer) -> StepContexts {
-    let mm = w.add("(LENGTH_UNIT()NAMED_UNIT(*)SI_UNIT(.MILLI.,.METRE.))".into());
-    let rad = w.add("(NAMED_UNIT(*)PLANE_ANGLE_UNIT()SI_UNIT($,.RADIAN.))".into());
-    let sr = w.add("(NAMED_UNIT(*)SI_UNIT($,.STERADIAN.)SOLID_ANGLE_UNIT())".into());
-    let fuzz = w.add(format!("UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-06),#{mm},'distance_accuracy_value','')"));
-    let geometry = w.add(format!("(GEOMETRIC_REPRESENTATION_CONTEXT(3)GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT((#{fuzz}))GLOBAL_UNIT_ASSIGNED_CONTEXT((#{mm},#{rad},#{sr}))REPRESENTATION_CONTEXT('',''))"));
-    let app = w.add("APPLICATION_CONTEXT('automotive design')".into());
-    w.add(format!("APPLICATION_PROTOCOL_DEFINITION('international standard','automotive_design',2000,#{app})"));
-    let product = w.add(format!("PRODUCT_CONTEXT('',#{app},'mechanical')"));
-    let definition = w.add(format!("PRODUCT_DEFINITION_CONTEXT('part definition',#{app},'design')"));
+    let mm = w.add("(LENGTH_UNIT()NAMED_UNIT(*)SI_UNIT(.MILLI.,.METRE.))");
+    let rad = w.add("(NAMED_UNIT(*)PLANE_ANGLE_UNIT()SI_UNIT($,.RADIAN.))");
+    let sr = w.add("(NAMED_UNIT(*)SI_UNIT($,.STERADIAN.)SOLID_ANGLE_UNIT())");
+    let fuzz = w.add(&format!("UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-06),#{mm},'distance_accuracy_value','')"));
+    let geometry = w.add(&format!("(GEOMETRIC_REPRESENTATION_CONTEXT(3)GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT((#{fuzz}))GLOBAL_UNIT_ASSIGNED_CONTEXT((#{mm},#{rad},#{sr}))REPRESENTATION_CONTEXT('',''))"));
+    let app = w.add("APPLICATION_CONTEXT('automotive design')");
+    w.add(&format!("APPLICATION_PROTOCOL_DEFINITION('international standard','automotive_design',2000,#{app})"));
+    let product = w.add(&format!("PRODUCT_CONTEXT('',#{app},'mechanical')"));
+    let definition = w.add(&format!("PRODUCT_DEFINITION_CONTEXT('part definition',#{app},'design')"));
     StepContexts { geometry, product, definition }
 }
 
@@ -180,17 +180,17 @@ fn contexts_into(w: &mut Writer) -> StepContexts {
 fn product_into(w: &mut Writer, c: &StepContexts, name: &str, kind: &str, items: &[usize]) -> (usize, usize, usize) {
     let axis = w.placement([0.0; 3], [0.0, 0.0, 1.0], [1.0, 0.0, 0.0]);
     let list: Vec<String> = items.iter().chain(std::iter::once(&axis)).map(|i| format!("#{i}")).collect();
-    let rep = w.add(format!("{kind}('{name}',({}),#{})", list.join(","), c.geometry));
-    let product = w.add(format!("PRODUCT('{name}','{name}','',(#{}))", c.product));
-    w.add(format!("PRODUCT_RELATED_PRODUCT_CATEGORY('part',$,(#{product}))"));
-    let formation = w.add(format!("PRODUCT_DEFINITION_FORMATION('','',#{product})"));
-    let definition = w.add(format!("PRODUCT_DEFINITION('design','',#{formation},#{})", c.definition));
-    let shape = w.add(format!("PRODUCT_DEFINITION_SHAPE('','',#{definition})"));
-    w.add(format!("SHAPE_DEFINITION_REPRESENTATION(#{shape},#{rep})"));
+    let rep = w.add(&format!("{kind}('{name}',({}),#{})", list.join(","), c.geometry));
+    let product = w.add(&format!("PRODUCT('{name}','{name}','',(#{}))", c.product));
+    w.add(&format!("PRODUCT_RELATED_PRODUCT_CATEGORY('part',$,(#{product}))"));
+    let formation = w.add(&format!("PRODUCT_DEFINITION_FORMATION('','',#{product})"));
+    let definition = w.add(&format!("PRODUCT_DEFINITION('design','',#{formation},#{})", c.definition));
+    let shape = w.add(&format!("PRODUCT_DEFINITION_SHAPE('','',#{definition})"));
+    w.add(&format!("SHAPE_DEFINITION_REPRESENTATION(#{shape},#{rep})"));
     (definition, rep, axis)
 }
 
-fn step_file(name: &str, w: Writer) -> String {
+fn step_file(name: &str, w: &Writer) -> String {
     format!(
         "ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('Burin carved piece'),'2;1');\nFILE_NAME('{name}.step','',(''),(''),'Burin','Burin','');\nFILE_SCHEMA(('AUTOMOTIVE_DESIGN {{ 1 0 10303 214 1 1 1 1 }}'));\nENDSEC;\nDATA;\n{}\nENDSEC;\nEND-ISO-10303-21;\n",
         w.lines.join("\n")

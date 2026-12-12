@@ -125,7 +125,7 @@ pub(super) fn stock_picture(doc: &mut Doc, ui: &mut Ui) {
 }
 
 /// The height zero: level with the top or the foot of the front edge, just left of it.
-fn height_zero_spots(doc: &mut Doc, ui: &mut Ui, p: &egui::Painter, board: &BoardPicture) {
+fn height_zero_spots(doc: &mut Doc, ui: &Ui, p: &egui::Painter, board: &BoardPicture) {
     let (edge_top, edge_foot) = (board.at(0.0, 0.0, board.t), board.at(0.0, 0.0, 0.0));
     let z_on_bed = doc.job.z_on_bed;
     let rail = edge_top.x - 16.0;
@@ -149,7 +149,7 @@ fn height_zero_spots(doc: &mut Doc, ui: &mut Ui, p: &egui::Painter, board: &Boar
 }
 
 /// The zero on the sheet: four corners and the middle of the top.
-fn sheet_zero_spots(doc: &mut Doc, ui: &mut Ui, p: &egui::Painter, board: &BoardPicture) {
+fn sheet_zero_spots(doc: &mut Doc, ui: &Ui, p: &egui::Painter, board: &BoardPicture) {
     let datum = doc.job.datum;
     for (u, v, d) in [
         (0.0, 0.0, Datum::BottomLeft),

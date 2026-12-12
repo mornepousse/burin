@@ -84,7 +84,7 @@ fn monkey_damaged_files_never_crash_burin() {
         for round in 0..=rounds {
             let bytes = if round == 0 { good.clone() } else { damaged(&good, &mut dice) };
             n += 1;
-            if let Err(why) = open_damaged(ending, bytes.clone(), &dir, n) {
+            if let Err(why) = open_damaged(ending, &bytes, &dir, n) {
                 let kept = dir.join(format!("failed-{n}.{ending}"));
                 let _ = std::fs::write(&kept, &bytes);
                 failures.push(format!("{ending} (seed {seed}, file {k}, round {round}): {why} — kept as {}", kept.display()));

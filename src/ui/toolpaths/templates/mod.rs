@@ -79,7 +79,7 @@ impl App {
             });
         });
         match answer {
-            1 => self.add_template_items_everywhere(items),
+            1 => self.add_template_items_everywhere(&items),
             2 => self.machining.add_template_items_here(&mut self.work, items, None),
             _ if open => self.machining.tp_tools.template_sheets = Some(items),
             _ => {}

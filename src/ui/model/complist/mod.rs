@@ -96,7 +96,7 @@ impl App {
                 self.work.selection.component = Some(i);
                 self.model3d.delete_component(&mut self.work);
             }
-            Some(Wanted::Level(k, wish)) => self.model3d.change_level(&mut self.work, k, wish),
+            Some(Wanted::Level(k, wish)) => self.model3d.change_level(&mut self.work, k, &wish),
             None => {}
         }
     }

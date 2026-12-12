@@ -80,7 +80,7 @@ fn read_drill_again(doc: &mut Doc, file: &mut FileNotice, choice: usize) {
             (Some((now, _)), Some((read, _))) if !near(now, read) => [now[0] - read[0], now[1] - read[1]],
             _ => [0.0, 0.0],
         };
-        v.paths = new.clone();
+        v.paths.clone_from(new);
         for p in v.paths.iter_mut().flat_map(|path| path.pts.iter_mut()) {
             *p = [p[0] + moved[0], p[1] + moved[1]];
         }

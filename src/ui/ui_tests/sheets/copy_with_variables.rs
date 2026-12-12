@@ -83,7 +83,7 @@ fn ways() -> Vec<Done> {
         ("mirrored", |a| a.mirror(true, None, false, false)),
         ("tied by a rule", |a| {
             let [frame, text] = [a.work.selection.shapes[0], a.work.selection.shapes[1]];
-            assert!(a.add_constraint(Kind::DistanceX, vec![Elem::Centre { v: text }, Elem::Node { v: frame, path: 0, node: 0 }]));
+            assert!(a.add_constraint(Kind::DistanceX, &[Elem::Centre { v: text }, Elem::Node { v: frame, path: 0, node: 0 }]));
         }),
         ("with sums on the frame", |a| {
             let id = a.work.selection.shapes[0];

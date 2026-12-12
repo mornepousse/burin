@@ -222,8 +222,8 @@ pub(super) fn save_in(dir: &Path, mut report: Report, now: u64) -> PathBuf {
         return same.file;
     }
     report.count = 1;
-    report.first_seen = when.clone();
-    report.last_seen = when.clone();
+    report.first_seen.clone_from(&when);
+    report.last_seen.clone_from(&when);
     let name = format!("{}-{}.json", when.replace([' ', ':', '-'], ""), report.signature);
     report.file = dir.join(name);
     write(&report);
@@ -249,14 +249,14 @@ pub(super) fn mark_seen(reports: &mut [Report]) {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn base_report(kind: &str, message: String, location: String) -> Report {
+fn base_report(kind: &str, message: &str, location: &str) -> Report {
     let recent = RECENT_ACTION_NAMES.try_lock().map(|r| r.iter().cloned().collect()).unwrap_or_default();
     Report {
         format: REPORT_FORMAT.to_string(),
         kind: kind.to_string(),
-        signature: signature(kind, &location, &message),
-        message: without_home(&message),
-        location: without_home(&location),
+        signature: signature(kind, location, message),
+        message: without_home(message),
+        location: without_home(location),
         version: env!("CARGO_PKG_VERSION").to_string(),
         system: crate::ui::startup::system_line(),
         graphics: crate::ui::startup::graphics_line(),
@@ -276,7 +276,7 @@ pub(super) fn record_panic(info: &std::panic::PanicHookInfo<'_>) {
     let Some(dir) = folder() else { return };
     let message = crate::ui::startup::panic_text(info.payload());
     let location = info.location().map_or(String::new(), |l| l.to_string());
-    let mut report = base_report("panic", message, location);
+    let mut report = base_report("panic", &message, &location);
     report.thread = std::thread::current().name().unwrap_or("unnamed").to_string();
     report.backtrace = clean_frames(&std::backtrace::Backtrace::force_capture().to_string());
     save_in(&dir, report, crate::platform::seconds_now());
@@ -285,7 +285,7 @@ pub(super) fn record_panic(info: &std::panic::PanicHookInfo<'_>) {
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) fn record_no_window(reasons: &[String]) {
     let Some(dir) = folder() else { return };
-    save_in(&dir, base_report("no_window", reasons.join("\n"), String::new()), crate::platform::seconds_now());
+    save_in(&dir, base_report("no_window", &reasons.join("\n"), ""), crate::platform::seconds_now());
 }
 
 #[cfg(not(target_arch = "wasm32"))]

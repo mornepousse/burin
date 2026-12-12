@@ -64,7 +64,7 @@ impl App {
         if f.copies.group {
             // As Copies in a grid: the shapes copied and the copies, one group.
             all.extend(new_ids.iter().copied());
-            self.drawing.rules.keep(&mut self.work, |work| group_now(work, all));
+            self.drawing.rules.keep(&mut self.work, |work| group_now(work, &all));
         } else if !new_ids.is_empty() {
             self.work.selection.shapes = new_ids;
         }

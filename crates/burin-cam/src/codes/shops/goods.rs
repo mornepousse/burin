@@ -29,17 +29,17 @@ pub(super) fn described(kind: CodeKind, text: &str, options: &CodeOptions) -> Ma
         CodeKind::Gs1DataMatrix => {
             let encoder = DataMatrixEncoder::new();
             let built = encoder.build_gs1(&bytes);
-            Drawing::squares(cells(kind, encoder, built)?)
+            Drawing::squares(cells(kind, &encoder, built)?)
         }
         CodeKind::Gs1DotCode => {
             let encoder = DotCodeEncoder::new();
             let built = encoder.build_gs1_reduced(&bytes);
-            Drawing::Dots(cells(kind, encoder, built)?)
+            Drawing::Dots(cells(kind, &encoder, built)?)
         }
         CodeKind::DataBarExpanded => {
             let encoder = DataBarEncoder::new();
             let built = encoder.build_expanded(&bytes);
-            Drawing::bars(cells(kind, encoder, built)?)
+            Drawing::bars(cells(kind, &encoder, built)?)
         }
         CodeKind::DataBarExpandedStacked => expanded_stacked(&bytes)?,
         _ => goods_128(&bytes)?,
@@ -60,7 +60,7 @@ fn goods_128(data: &[u8]) -> Result<Drawing, CodeError> {
     let sign = |byte: &u8| if *byte == SEPARATOR { Code128Input::Fnc1 } else { Code128Input::Data(*byte) };
     let encoder = Code128Encoder::new();
     let built = encoder.build_gs1(&data.iter().map(sign).collect::<Vec<Code128Input>>());
-    Ok(Drawing::bars(cells(CodeKind::Gs1_128, encoder, built)?))
+    Ok(Drawing::bars(cells(CodeKind::Gs1_128, &encoder, built)?))
 }
 
 /// A box's number, in bars with a frame that keeps a worn plate from being read in part.

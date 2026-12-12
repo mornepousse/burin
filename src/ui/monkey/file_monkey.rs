@@ -162,9 +162,9 @@ pub(super) fn good_files() -> Vec<(&'static str, Vec<u8>)> {
 }
 
 /// Opens a file as a dropped file is opened, in a program of its own, and says what went wrong.
-pub(super) fn open_damaged(ending: &str, bytes: Vec<u8>, dir: &std::path::Path, n: usize) -> Result<(), String> {
+pub(super) fn open_damaged(ending: &str, bytes: &[u8], dir: &std::path::Path, n: usize) -> Result<(), String> {
     let path = dir.join(format!("case-{n}.{ending}"));
-    std::fs::write(&path, &bytes).map_err(|e| e.to_string())?;
+    std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
     let ending = ending.to_string();
     let (send, receive) = std::sync::mpsc::channel();
     let thread = std::thread::spawn(move || {

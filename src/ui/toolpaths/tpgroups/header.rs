@@ -60,7 +60,7 @@ impl ToolpathListState {
         let edit = ui.add(egui::TextEdit::singleline(&mut text).desired_width(150.0));
         edit.request_focus();
         if let Some((_, t)) = &mut self.group_rename {
-            *t = text.clone();
+            t.clone_from(&text);
         }
         if edit.lost_focus() || ui.input(|i| i.key_pressed(egui::Key::Enter)) {
             self.group_rename = None;

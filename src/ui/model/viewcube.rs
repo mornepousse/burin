@@ -74,7 +74,7 @@ impl Seen {
 
 impl View3d {
     /// The view's buttons and its cube, at the top right of the 3D view.
-    pub(super) fn view_controls(&mut self, layout: &mut WindowLayout, ui: &mut Ui, rect: Rect) {
+    pub(super) fn view_controls(&mut self, layout: &mut WindowLayout, ui: &Ui, rect: Rect) {
         let kept = layout.view_prefs();
         let choices = [
             (Icon::Pencil, tr("Show the drawing in the 3D view, and draw there"), layout.shown.drawing3d),
@@ -124,7 +124,7 @@ impl View3d {
         }
     }
 
-    fn view_cube(&mut self, layout: &WindowLayout, ui: &mut Ui, centre: Pos2) {
+    fn view_cube(&mut self, layout: &WindowLayout, ui: &Ui, centre: Pos2) {
         let area = Rect::from_center_size(centre, vec2(84.0, 84.0));
         let resp = ui.interact(area, ui.scope_id().with("view-cube"), Sense::click_and_drag());
         crate::ui::label_widget(&resp, tr("View cube"));

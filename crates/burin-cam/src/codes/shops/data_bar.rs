@@ -26,7 +26,7 @@ pub(super) fn code(kind: CodeKind, text: &str) -> Made {
         CodeKind::DataBarLimited => encoder.build_limited(without_check),
         _ => encoder.build_omni(without_check),
     };
-    let cells = cells(kind, encoder, built)?;
+    let cells = cells(kind, &encoder, built)?;
     let drawing = match kind {
         CodeKind::DataBarStacked => Drawing::Rows(cells, STACKED.map(RowHeight::Modules).to_vec()),
         CodeKind::DataBarStackedOmni => Drawing::Rows(cells, STACKED_OMNI.map(RowHeight::Modules).to_vec()),
@@ -39,7 +39,7 @@ pub(super) fn code(kind: CodeKind, text: &str) -> Made {
 pub(super) fn expanded_stacked(data: &[u8]) -> Result<Drawing, CodeError> {
     let encoder = DataBarEncoder::new();
     let built = encoder.build_expanded_stacked(data, 2);
-    let cells = cells(CodeKind::DataBarExpandedStacked, encoder, built)?;
+    let cells = cells(CodeKind::DataBarExpandedStacked, &encoder, built)?;
     let heights = (0..cells.rows()).map(|r| RowHeight::Modules(EXPANDED[r % EXPANDED.len()])).collect();
     Ok(Drawing::Rows(cells, heights))
 }
