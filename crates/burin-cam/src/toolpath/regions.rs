@@ -53,15 +53,7 @@ pub(super) fn segments_meet(a: P, b: P, c: P, d: P) -> bool {
     (side(a, b, c) > 0.0) != (side(a, b, d) > 0.0) && (side(c, d, a) > 0.0) != (side(c, d, b) > 0.0)
 }
 
-/// The member that names the set `k` is in, when `set[i]` is another member of `i`'s set, or `i`
-/// itself for the one that names it. Shortens the way there as it goes.
-pub(super) fn set_root(set: &mut [usize], mut k: usize) -> usize {
-    while set[k] != k {
-        set[k] = set[set[k]];
-        k = set[k];
-    }
-    k
-}
+pub(super) use burin_base::sets::set_root;
 
 pub(super) fn distance_to_path(q: P, path: &Path) -> f64 {
     let n = path.pts.len();

@@ -6,4 +6,5 @@
 pub mod i18n;
 pub mod formula;
 pub mod platform;
+pub mod sets;
 pub mod spelling;

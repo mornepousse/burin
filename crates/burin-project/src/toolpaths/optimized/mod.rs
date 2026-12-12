@@ -1,6 +1,7 @@
 //! A group cut as one run: its toolpaths' cuts put in the order that travels least.
 
 use crate::{Doc, Toolpath};
+use burin_base::sets::set_root;
 use burin_cam::toolpath::{Held, JobSize, Op, OpKind, StartAt};
 use entries::{shortest, Way};
 use last_hold::end_where_held;
@@ -153,7 +154,7 @@ fn parts_of(boxes: &[Box2]) -> Vec<Vec<usize>> {
             }
             let overlap_y = boxes[b].0[1] <= boxes[a].1[1] + hair && boxes[a].0[1] <= boxes[b].1[1] + hair;
             if overlap_y {
-                let (ra, rb) = (root_of(&mut root, a), root_of(&mut root, b));
+                let (ra, rb) = (set_root(&mut root, a), set_root(&mut root, b));
                 if ra != rb {
                     root[ra.max(rb)] = ra.min(rb);
                 }
@@ -163,7 +164,7 @@ fn parts_of(boxes: &[Box2]) -> Vec<Vec<usize>> {
     let mut parts: Vec<Vec<usize>> = Vec::new();
     let mut part_of: std::collections::HashMap<usize, usize> = std::collections::HashMap::new();
     for i in 0..boxes.len() {
-        let r = root_of(&mut root, i);
+        let r = set_root(&mut root, i);
         let k = *part_of.entry(r).or_insert_with(|| {
             parts.push(Vec::new());
             parts.len() - 1
@@ -171,15 +172,6 @@ fn parts_of(boxes: &[Box2]) -> Vec<Vec<usize>> {
         parts[k].push(i);
     }
     parts
-}
-
-/// The cut that stands for the part cut `i` is in.
-fn root_of(root: &mut [usize], mut i: usize) -> usize {
-    while root[i] != i {
-        root[i] = root[root[i]];
-        i = root[i];
-    }
-    i
 }
 
 fn xy(p: [f64; 3]) -> [f64; 2] {

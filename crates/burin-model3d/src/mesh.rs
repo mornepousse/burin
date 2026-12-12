@@ -1,5 +1,6 @@
 //! A 3D model made of triangles, as files hold them: which side of it is up, and the separate pieces it's made of.
 
+use burin_base::sets::set_root;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
@@ -90,13 +91,13 @@ pub fn pieces(tris: &[Triangle]) -> Vec<Vec<usize>> {
     for (i, t) in tris.iter().enumerate() {
         for p in t {
             let other = *seen.entry(key(p)).or_insert(i);
-            let (a, b) = (root(&mut parent, i), root(&mut parent, other));
+            let (a, b) = (set_root(&mut parent, i), set_root(&mut parent, other));
             parent[a.max(b)] = a.min(b);
         }
     }
     let mut groups: HashMap<usize, Vec<usize>> = HashMap::new();
     for i in 0..tris.len() {
-        groups.entry(root(&mut parent, i)).or_default().push(i);
+        groups.entry(set_root(&mut parent, i)).or_default().push(i);
     }
     let mut out: Vec<(f64, Vec<usize>)> = groups
         .into_values()
@@ -109,14 +110,6 @@ pub fn pieces(tris: &[Triangle]) -> Vec<Vec<usize>> {
     // In the file's order when they're as big.
     out.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1[0].cmp(&b.1[0])));
     out.into_iter().map(|(_, g)| g).collect()
-}
-
-fn root(parent: &mut [usize], mut k: usize) -> usize {
-    while parent[k] != k {
-        parent[k] = parent[parent[k]];
-        k = parent[k];
-    }
-    k
 }
 
 #[cfg(test)]
