@@ -9,23 +9,31 @@ use last_hold::end_where_held;
 mod entries;
 mod last_hold;
 
+/// Where the tool is between the toolpaths of a machine file, and what is already cut through.
+struct Run<'a> {
+    doc: &'a Doc,
+    machine: burin_cam::toolpath::Machine,
+    at: [f64; 3],
+    held: Held,
+}
+
 /// The toolpaths `chosen` for the machine file with the optimised groups put in order: in each such
 /// group, the toolpaths of one kind (same cutter and rates) are cut together, the nearest part
 /// next, each part's cuts kept together in their order; each kind in the order it first comes in
 /// the group, starting where the one before ended. Each with where its first toolpath is in `chosen`.
 pub fn optimized(doc: &Doc, chosen: &[&Toolpath]) -> Vec<(usize, Toolpath)> {
     let machine = doc.machine_on_job();
+    let held = Held::new(&JobSize::new(doc.job.width, doc.job.height, doc.job.thickness));
+    let mut run = Run { doc, machine, at: machine.home(), held };
     let mut out: Vec<(usize, Toolpath)> = Vec::new();
-    let mut at = machine.home();
-    let mut held = Held::new(&JobSize::new(doc.job.width, doc.job.height, doc.job.thickness));
     let mut i = 0;
     while i < chosen.len() {
         let t = chosen[i];
         let Some(g) = t.group.clone().filter(|g| doc.toolpath_groups().is_optimized(g)) else {
             if let Some(m) = t.moves.iter().rev().find(|m| !m.rapid) {
-                at = m.p;
+                run.at = m.p;
             }
-            last_hold::note_cuts(&mut held, t, doc.job.thickness);
+            last_hold::note_cuts(&mut run.held, t, doc.job.thickness);
             out.push((i, t.clone()));
             i += 1;
             continue;
@@ -35,47 +43,61 @@ pub fn optimized(doc: &Doc, chosen: &[&Toolpath]) -> Vec<(usize, Toolpath)> {
         while end < chosen.len() && chosen[end].group.as_deref() == Some(g.as_str()) {
             end += 1;
         }
-        let run = &chosen[i..end];
-        let mut kinds: Vec<Vec<&Toolpath>> = Vec::new();
-        for t in run {
-            match kinds.iter_mut().find(|k| same_run(k[0], t)) {
-                Some(k) => k.push(t),
-                None => kinds.push(vec![t]),
+        for kind in kinds_of(&chosen[i..end]) {
+            if let Some(joined) = run.joined(&g, &kind) {
+                let origin = chosen.iter().position(|c| std::ptr::eq(*c, kind[0])).unwrap_or(i);
+                out.push((origin, joined));
             }
-        }
-        for kind in kinds {
-            let first = kind[0];
-            let lists: Vec<&[burin_cam::toolpath::Move]> = kind.iter().map(|t| t.moves.as_slice()).collect();
-            if lists.iter().all(|m| burin_cam::toolpath::cuts_of(m, 0).is_empty()) {
-                continue;
-            }
-            // Part by part: each part's cuts in the list's order (passes depth by depth), the
-            // parts in the shortest way found, from where the tool before ended.
-            let metric = first.op.tool.metric;
-            let same_spot = if metric { burin_cam::toolpath::SAME_SPOT_MM } else { burin_cam::toolpath::SAME_SPOT_MM / 25.4 };
-            let ops: Vec<&Op> = kind.iter().map(|t| &t.op).collect();
-            let mut ordered = parts_in_order(&lists, &ops, doc.job.thickness, at);
-            end_where_held(&mut ordered, &ops, &mut held, doc.job.thickness, xy(at));
-            let moves = std::sync::Arc::new(burin_cam::toolpath::join_cuts(ordered.iter(), machine, same_spot));
-            if let Some(m) = moves.iter().rev().find(|m| !m.rapid) {
-                at = m.p;
-            }
-            let mut joined = first.clone();
-            if kind.len() > 1 {
-                // Named by its kind of cut when they share one, else by its tool.
-                let one_kind = kind.iter().all(|t| t.op.kind == first.op.kind);
-                joined.op.name =
-                    format!("{} - {}", g, if one_kind { first.op.kind.title().to_string() } else { first.op.tool.name.clone() });
-            }
-            joined.moves = moves.clone();
-            joined.kept_moves = Some(moves);
-            joined.kept_steps = None;
-            let origin = chosen.iter().position(|c| std::ptr::eq(*c, first)).unwrap_or(i);
-            out.push((origin, joined));
         }
         i = end;
     }
     out
+}
+
+/// A group's toolpaths sorted by kind (same cutter and rates), each kind in the order it first comes.
+fn kinds_of<'a>(run: &[&'a Toolpath]) -> Vec<Vec<&'a Toolpath>> {
+    let mut kinds: Vec<Vec<&Toolpath>> = Vec::new();
+    for t in run {
+        match kinds.iter_mut().find(|k| same_run(k[0], t)) {
+            Some(k) => k.push(t),
+            None => kinds.push(vec![t]),
+        }
+    }
+    kinds
+}
+
+impl Run<'_> {
+    /// The toolpaths of one kind in group `g` as one toolpath, from where the tool is; None when
+    /// they cut nothing.
+    fn joined(&mut self, g: &str, kind: &[&Toolpath]) -> Option<Toolpath> {
+        let first = kind[0];
+        let lists: Vec<&[burin_cam::toolpath::Move]> = kind.iter().map(|t| t.moves.as_slice()).collect();
+        if lists.iter().all(|m| burin_cam::toolpath::cuts_of(m, 0).is_empty()) {
+            return None;
+        }
+        // Part by part: each part's cuts in the list's order (passes depth by depth), the
+        // parts in the shortest way found, from where the tool before ended.
+        let metric = first.op.tool.metric;
+        let same_spot = if metric { burin_cam::toolpath::SAME_SPOT_MM } else { burin_cam::toolpath::SAME_SPOT_MM / 25.4 };
+        let ops: Vec<&Op> = kind.iter().map(|t| &t.op).collect();
+        let thickness = self.doc.job.thickness;
+        let mut ordered = parts_in_order(&lists, &ops, thickness, self.at);
+        end_where_held(&mut ordered, &ops, &mut self.held, thickness, xy(self.at));
+        let moves = std::sync::Arc::new(burin_cam::toolpath::join_cuts(ordered.iter(), self.machine, same_spot));
+        if let Some(m) = moves.iter().rev().find(|m| !m.rapid) {
+            self.at = m.p;
+        }
+        let mut joined = first.clone();
+        if kind.len() > 1 {
+            // Named by its kind of cut when they share one, else by its tool.
+            let one_kind = kind.iter().all(|t| t.op.kind == first.op.kind);
+            joined.op.name = format!("{} - {}", g, if one_kind { first.op.kind.title().to_string() } else { first.op.tool.name.clone() });
+        }
+        joined.moves = moves.clone();
+        joined.kept_moves = Some(moves);
+        joined.kept_steps = None;
+        Some(joined)
+    }
 }
 
 /// A box seen from above: its lowest and highest corners.
