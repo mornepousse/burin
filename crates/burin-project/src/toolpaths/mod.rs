@@ -47,7 +47,7 @@ impl Toolpaths {
             .iter()
             .filter_map(|i| self.get(*i))
             // What its settings say, or what its moves really do where the depth comes from the shape.
-            .map(|t| (t.op.name.clone(), toolpath::deepest_cut_in(&t.op, thickness).max(toolpath::deepest_move(&t.moves))))
+            .map(|t| (t.op.name.clone(), toolpath::deepest_cut_in(&t.op, thickness).max(toolpath::deepest_move(t.moves()))))
             .filter(|(_, d)| *d > allowed + burin_geometry::geom::SAME)
             .collect()
     }

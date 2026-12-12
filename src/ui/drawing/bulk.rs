@@ -31,7 +31,7 @@ impl Machining {
             }
         }
         for t in &work.doc.toolpaths {
-            eat(std::sync::Arc::as_ptr(&t.moves) as usize as u64);
+            eat(std::sync::Arc::as_ptr(t.moves()) as usize as u64);
         }
         eat(u64::from(self.stale.all));
         if self.stale.shapes_print == Some(print) {
@@ -289,7 +289,7 @@ mod tests {
         a.calculate_op();
         assert_eq!(a.work.doc.toolpaths[0].op.source.len(), 2);
         let widest =
-            |a: &App| a.work.doc.toolpaths[0].moves.iter().filter(|m| !m.rapid && m.p[2] < 0.0).map(|m| m.p[0]).fold(0.0, f64::max);
+            |a: &App| a.work.doc.toolpaths[0].moves().iter().filter(|m| !m.rapid && m.p[2] < 0.0).map(|m| m.p[0]).fold(0.0, f64::max);
         let before = widest(&a);
         a.resize_each(Some(2.0), None, None, Datum::Centre, false);
         assert_eq!(widest(&a), before, "not on its own");

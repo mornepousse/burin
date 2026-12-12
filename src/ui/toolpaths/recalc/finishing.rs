@@ -163,9 +163,7 @@ fn keep_results(work: &mut Work, model3d: &mut Model3d, results: Vec<Outcome>) -
             Ok(moves) => {
                 let Some(tp) = work.doc.toolpaths.get_mut(at) else { continue };
                 tp.op = op;
-                tp.moves = Arc::new(moves);
-                tp.kept_moves = None;
-                tp.kept_steps = None;
+                tp.set_calculated(moves);
                 done += 1;
             }
             Err(_) => work.notices.status = tf!("{} no longer fits its shapes. Check its tool.", op.name),

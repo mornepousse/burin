@@ -224,13 +224,13 @@ fn moving_a_piece_leaves_its_toolpaths_until_recalculate_and_the_file_says_why()
     h.state_mut().machining.right = RightMode::List;
     h.state_mut().layout.view3d = false;
     h.run();
-    let moves = h.state().work.doc.toolpaths[0].moves.clone();
+    let moves = h.state().work.doc.toolpaths[0].moves().clone();
     assert_eq!(h.state().work.doc.toolpaths[0].op.source, [hole], "made from the hole alone");
     h.state_mut().work.selection.shapes = vec![outline];
     h.run();
     h.key_press(egui::Key::ArrowRight);
     h.run();
-    assert!(std::sync::Arc::ptr_eq(&moves, &h.state().work.doc.toolpaths[0].moves), "not recalculated");
+    assert!(std::sync::Arc::ptr_eq(&moves, h.state().work.doc.toolpaths[0].moves()), "not recalculated");
     assert_eq!(h.state().machining.stale.behind, [0], "the hole went with the piece");
     assert!(h.state_mut().output_problem(None).is_some_and(|m| m.contains("Recalculate")));
     click(&mut h, "Recalculate all toolpaths");
@@ -253,16 +253,16 @@ fn one_piece_is_cut_alone_and_the_project_stays_as_it_was() {
         let cut: Vec<f64> = moves.iter().filter(|m| m.p[2] < -1e-9).map(|m| m.p[0]).collect();
         (cut.iter().copied().fold(f64::MAX, f64::min), cut.iter().copied().fold(f64::MIN, f64::max))
     };
-    let whole = across(&h.state().work.doc.toolpaths[1].moves);
+    let whole = across(h.state().work.doc.toolpaths[1].moves());
     assert!(whole.1 - whole.0 > 4.0, "the shared toolpath cuts both");
-    let kept = h.state().work.doc.toolpaths[1].moves.clone();
+    let kept = h.state().work.doc.toolpaths[1].moves().clone();
     let made = h.state_mut().piece_toolpaths(first, None).unwrap();
     assert_eq!(made.len(), 2);
-    let (lo, hi) = across(&made[1].moves);
+    let (lo, hi) = across(made[1].moves());
     assert!(hi - lo < 3.0 && hi < 6.0, "the first alone: {lo} to {hi}");
-    let (lo2, _) = across(&h.state_mut().piece_toolpaths(second, None).unwrap()[1].moves);
+    let (lo2, _) = across(h.state_mut().piece_toolpaths(second, None).unwrap()[1].moves());
     assert!(lo2 > lo + 3.0, "the second alone");
-    assert!(std::sync::Arc::ptr_eq(&kept, &h.state().work.doc.toolpaths[1].moves), "the project's toolpath is untouched");
+    assert!(std::sync::Arc::ptr_eq(&kept, h.state().work.doc.toolpaths[1].moves()), "the project's toolpath is untouched");
     let text = h.state_mut().piece_gcode(first, None, "piece").unwrap();
     assert!(text.len() < h.state().gcode_text(None).unwrap().len());
     // Only ticked toolpaths, and none that cut it means no file.
@@ -301,25 +301,15 @@ fn merging_real_toolpaths_keeps_every_cut_and_makes_a_machine_file() {
         let op = toolpath::blank_op(kind, name.into(), tool.clone(), depth, paths);
         let moves = toolpath::generate(&op, machine, &job, None).unwrap();
         assert!(!moves.is_empty());
-        h.state_mut().work.doc.toolpaths.push(crate::project::Toolpath {
-            group: None,
-            op,
-            visible: true,
-            color: [0, 0, 0],
-            moves: std::sync::Arc::new(moves),
-            kept_moves: None,
-            kept_steps: None,
-            face: 0,
-            sheet: 0,
-        });
+        h.state_mut().work.doc.toolpaths.push(crate::project::Toolpath::new(op, [0, 0, 0], 0, 0).with_moves(moves));
     }
     h.state_mut().open_merge_form();
     h.run();
     click(&mut h, "Merge");
     let list = &h.state().work.doc.toolpaths;
-    let moves = list[2].moves.clone();
+    let moves = list[2].moves().clone();
     let cutting = |m: &[toolpath::Move]| m.iter().filter(|m| !m.rapid).count();
-    assert_eq!(cutting(&moves), cutting(&list[0].moves) + cutting(&list[1].moves));
+    assert_eq!(cutting(&moves), cutting(list[0].moves()) + cutting(list[1].moves()));
 
     // Everything on the left is cut before anything on the right, and each part goes shallow, then deep.
     let cuts: Vec<(f64, f64)> =
@@ -346,17 +336,7 @@ fn saving_stops_on_a_danger_until_told_to_go_on() {
         Move { p: [2.0, 1.0, -0.1], rapid: false, join: false },
         Move { p: [0.0, 0.0, 0.8], rapid: true, join: false },
     ];
-    h.state_mut().work.doc.toolpaths.push(crate::project::Toolpath {
-        group: None,
-        op,
-        visible: true,
-        color: [0, 0, 0],
-        moves: std::sync::Arc::new(moves),
-        kept_moves: None,
-        kept_steps: None,
-        face: 0,
-        sheet: 0,
-    });
+    h.state_mut().work.doc.toolpaths.push(crate::project::Toolpath::new(op, [0, 0, 0], 0, 0).with_moves(moves));
     h.state_mut().save_gcode_dialog();
     assert!(h.state().machining.checks.open);
     assert_eq!(h.state().machining.checks.for_save, Some(None));
@@ -374,8 +354,8 @@ fn a_file_can_start_again_from_a_cut() {
     let mut h = harness();
     h.state_mut().load_sample();
     h.run();
-    let profile = h.state().work.doc.toolpaths.iter().position(|t| toolpath::cuts_of(&t.moves, 0).len() >= 2).unwrap();
-    let cuts = toolpath::cuts_of(&h.state().work.doc.toolpaths[profile].moves, 0);
+    let profile = h.state().work.doc.toolpaths.iter().position(|t| toolpath::cuts_of(t.moves(), 0).len() >= 2).unwrap();
+    let cuts = toolpath::cuts_of(h.state().work.doc.toolpaths[profile].moves(), 0);
     assert!(cuts.len() >= 2, "{}", cuts.len());
     let whole = h.state().gcode_text(None).unwrap();
     h.state_mut().machining.machine_files.resume.from = Some((profile, 1));
@@ -385,7 +365,7 @@ fn a_file_can_start_again_from_a_cut() {
     // It still comes from the clearance height down to where the second cut begins.
     let entry = cuts[1].moves[0].p;
     let moves = toolpath::moves_from_cut(
-        &h.state().work.doc.toolpaths[profile].moves,
+        h.state().work.doc.toolpaths[profile].moves(),
         1,
         h.state().work.doc.machine_on_job(),
         h.state().work.doc.toolpaths[profile].op.tool.metric,
@@ -413,17 +393,7 @@ fn sheets_at_the_top_and_a_file_for_each() {
             Move { p: [3.0, 2.0, -0.1], rapid: false, join: false },
             Move { p: [3.0, 2.0, 0.8], rapid: true, join: false },
         ]);
-        crate::project::Toolpath {
-            group: None,
-            op,
-            visible: true,
-            color: [0, 0, 0],
-            moves: moves.clone(),
-            kept_moves: Some(moves),
-            kept_steps: None,
-            face: 0,
-            sheet,
-        }
+        crate::project::Toolpath::new(op, [0, 0, 0], 0, sheet).with_kept_moves(moves)
     };
     h.state_mut().work.doc.toolpaths.push(tp(0, "First"));
     h.state_mut().add_sheet();

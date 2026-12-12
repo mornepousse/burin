@@ -28,7 +28,7 @@ fn raster_rows_against_saved_jobs() {
             if t.op.kind != toolpath::OpKind::Pocket || !t.op.raster {
                 continue;
             }
-            let Some(saved) = &t.kept_moves else { continue };
+            let Some(saved) = &t.kept_moves() else { continue };
             let step = if t.op.stepover > 0.0 { t.op.stepover } else { t.op.tool.dia * t.op.tool.stepover };
             let (s, k) = t.op.raster_angle.to_radians().sin_cos();
             let normal = [-s, k];
@@ -169,7 +169,7 @@ fn shortest_travel_against_saved_jobs() {
             if c.selection || c.shortest || t.op.kind == toolpath::OpKind::Pocket || t.op.source.is_empty() {
                 continue;
             }
-            let Some(saved) = &t.kept_moves else { continue };
+            let Some(saved) = &t.kept_moves() else { continue };
             let job = toolpath::JobSize::new(app.work.doc.job.width, app.work.doc.job.height, app.work.doc.job.thickness);
             let Ok(mine) = toolpath::generate(&t.op, app.work.doc.machine_on_job(), &job, None) else { continue };
             let (a, b) = (travel(saved), travel(&mine));
@@ -245,8 +245,7 @@ fn joins_come_in_from_saved_jobs() {
         if app.open_project(&file).is_err() {
             continue;
         }
-        kept +=
-            app.work.doc.toolpaths.iter().filter_map(|t| t.kept_moves.as_ref()).map(|m| m.iter().filter(|m| m.join).count()).sum::<usize>();
+        kept += app.work.doc.toolpaths.iter().filter_map(|t| t.kept_moves()).map(|m| m.iter().filter(|m| m.join).count()).sum::<usize>();
     }
     eprintln!("joins stored {stored}, brought in {kept}");
     assert!(kept > 0 && kept * 10 >= stored * 9, "{kept} of {stored}");
@@ -270,7 +269,7 @@ fn a_centred_text_is_cut_where_the_saved_job_cut_it() {
         .find(|t| t.op.kind == toolpath::OpKind::Profile && t.op.side == toolpath::Side::On && (t.op.cut_depth - 1.0).abs() < 1e-6)
         .unwrap();
     assert!(t.op.paths.len() >= 9, "the contour lost its letters");
-    let saved = t.kept_moves.as_ref().unwrap();
+    let saved = t.kept_moves().unwrap();
     let mine = toolpath::generate(
         &t.op,
         app.work.doc.machine_on_job(),
@@ -311,7 +310,7 @@ fn grouped_holes_are_found_and_led_into_as_in_the_saved_job() {
                 && (t.op.tool.pass_depth - 2.0).abs() < 1e-6
         })
         .unwrap();
-    let saved = t.kept_moves.as_ref().unwrap();
+    let saved = t.kept_moves().unwrap();
     let mine = toolpath::generate(
         &t.op,
         app.work.doc.machine_on_job(),

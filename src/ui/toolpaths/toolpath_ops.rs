@@ -65,21 +65,20 @@ impl Machining {
                 continue;
             }
             // Moves from another program's file stay exactly as they came.
-            match &tp.kept_moves {
-                Some(kept) => {
-                    tp.moves = kept.clone();
-                    if tp.op.merged || tp.op.imported {
-                        continue;
-                    }
-                    if tp.op.source.is_empty() {
-                        no_shapes += 1;
-                    } else {
-                        unchanged += 1;
-                    }
+            if tp.show_kept_moves() {
+                if tp.op.merged || tp.op.imported {
+                    continue;
                 }
+                if tp.op.source.is_empty() {
+                    no_shapes += 1;
+                } else {
+                    unchanged += 1;
+                }
+            } else if tp.op.paths.is_empty() && !tp.op.kind.uses_model() && tp.op.kind != OpKind::Photo {
                 // A template's toolpath with no shapes yet waits for them to be chosen.
-                None if tp.op.paths.is_empty() && !tp.op.kind.uses_model() && tp.op.kind != OpKind::Photo => no_shapes += 1,
-                None => tasks.push((i, tp.op.clone())),
+                no_shapes += 1;
+            } else {
+                tasks.push((i, tp.op.clone()));
             }
         }
         tasks.sort_by_key(|(at, _)| *at);
@@ -172,7 +171,7 @@ impl Machining {
             .toolpaths
             .iter()
             .enumerate()
-            .filter(|(i, t)| chosen(*i, t) && t.moves.is_empty())
+            .filter(|(i, t)| chosen(*i, t) && t.moves().is_empty())
             .map(|(_, t)| t.op.name.as_str())
             .collect();
         if !empty.is_empty() {
@@ -221,8 +220,7 @@ impl MachineFiles {
         if let Some((from, cut)) = self.resume.from {
             let started = doc.toolpaths.get(from).map(|t| {
                 let mut t = t.clone();
-                t.moves = Arc::new(toolpath::moves_from_cut(&t.moves, cut, doc.machine_on_job(), t.op.tool.metric));
-                t.kept_steps = None;
+                t.cut_short(toolpath::moves_from_cut(t.moves(), cut, doc.machine_on_job(), t.op.tool.metric));
                 t
             });
             let mut list: Vec<&Toolpath> = Vec::new();

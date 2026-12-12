@@ -73,23 +73,17 @@ fn an_optimised_group_takes_the_nearest_cut_across_its_toolpaths() {
         let mut op = crate::cam::toolpath::blank_op(kind, name.into(), tool.clone(), 0.5, Vec::new());
         op.merged = true;
         let moves = holes(xs);
-        crate::project::Toolpath {
-            group: Some("Parts".into()),
-            op,
-            visible: true,
-            color: [0, 0, 0],
-            moves: moves.clone(),
-            kept_moves: Some(moves),
-            kept_steps: None,
-            face: 0,
-            sheet: 0,
+        {
+            let mut t = crate::project::Toolpath::new(op, [0, 0, 0], 0, 0).with_kept_moves(moves);
+            t.group = Some("Parts".into());
+            t
         }
     };
     h.state_mut().work.doc.toolpaths =
         vec![tp("Drill A", OpKind::Drill, &[1.0, 9.0]), tp("Drill B", OpKind::Drill, &[2.0, 8.0]), tp("Outline", OpKind::Profile, &[5.0])]
             .into();
     let entries = |list: &[crate::project::Toolpath]| -> Vec<Vec<f64>> {
-        list.iter().map(|t| t.moves.windows(2).filter(|w| w[0].rapid && !w[1].rapid).map(|w| w[1].p[0]).collect()).collect()
+        list.iter().map(|t| t.moves().windows(2).filter(|w| w[0].rapid && !w[1].rapid).map(|w| w[1].p[0]).collect()).collect()
     };
     let chosen: Vec<crate::project::Toolpath> = h.state().work.doc.toolpaths.to_vec();
     let refs: Vec<&crate::project::Toolpath> = chosen.iter().collect();
@@ -101,7 +95,7 @@ fn an_optimised_group_takes_the_nearest_cut_across_its_toolpaths() {
     assert_eq!(entries(&out), [vec![1.0, 2.0, 5.0, 8.0, 9.0]]);
     assert_eq!(out[0].op.name, format!("Parts - {}", h.state().work.doc.toolpaths[0].op.tool.name));
     // Every cutting move is still there.
-    let cutting = |l: &[crate::project::Toolpath]| l.iter().map(|t| t.moves.iter().filter(|m| !m.rapid).count()).sum::<usize>();
+    let cutting = |l: &[crate::project::Toolpath]| l.iter().map(|t| t.moves().iter().filter(|m| !m.rapid).count()).sum::<usize>();
     assert_eq!(cutting(&out), cutting(&chosen));
     // The machine file follows that order.
     let text = h.state().gcode_text(None).unwrap();
@@ -144,16 +138,10 @@ fn an_optimised_group_keeps_each_parts_passes_in_order() {
     let moves = std::sync::Arc::new(moves);
     let mut op = crate::cam::toolpath::blank_op(OpKind::Pocket, "Pockets".into(), tool, 0.2, Vec::new());
     op.merged = true;
-    h.state_mut().work.doc.toolpaths = vec![crate::project::Toolpath {
-        group: Some("G".into()),
-        op,
-        visible: true,
-        color: [0, 0, 0],
-        moves: moves.clone(),
-        kept_moves: Some(moves),
-        kept_steps: None,
-        face: 0,
-        sheet: 0,
+    h.state_mut().work.doc.toolpaths = vec![{
+        let mut t = crate::project::Toolpath::new(op, [0, 0, 0], 0, 0).with_kept_moves(moves);
+        t.group = Some("G".into());
+        t
     }]
     .into();
     h.state_mut().set_group_optimized("G", true);
@@ -161,13 +149,13 @@ fn an_optimised_group_keeps_each_parts_passes_in_order() {
     let refs: Vec<&crate::project::Toolpath> = chosen.iter().collect();
     let out = h.state().optimized_for_output(&refs).unwrap();
     let plunges: Vec<[f64; 2]> = out[0]
-        .moves
+        .moves()
         .windows(2)
         .filter(|w| w[0].p[2] > w[1].p[2] && !w[1].rapid && w[1].p[2] < 0.0)
         .map(|w| [w[1].p[0], w[1].p[2]])
         .collect();
     // The near square first, its shallow pass then its deep one; then the far square the same way.
-    assert_eq!(plunges, [[2.0, -0.1], [2.0, -0.2], [8.0, -0.1], [8.0, -0.2]], "{:?}", out[0].moves);
+    assert_eq!(plunges, [[2.0, -0.1], [2.0, -0.2], [8.0, -0.1], [8.0, -0.2]], "{:?}", out[0].moves());
 }
 
 /// The person's report: after a hole at one end of a slot, the tool crossed the whole part to start
@@ -186,16 +174,10 @@ fn an_optimised_group_starts_each_cut_on_the_near_side() {
         let mut op = blank_op(OpKind::Profile, name.into(), tool.clone(), 0.1, paths);
         (op.side, op.start_at) = (Side::On, start);
         let moves = generate(&op, Machine::new(0.2, [0.0, 0.0, 0.8], 0.2), &JobSize::new(10.0, 10.0, 0.5), None).unwrap();
-        crate::project::Toolpath {
-            group: Some("G".into()),
-            op,
-            visible: true,
-            color: [0, 0, 0],
-            moves: std::sync::Arc::new(moves),
-            kept_moves: None,
-            kept_steps: None,
-            face: 0,
-            sheet: 0,
+        {
+            let mut t = crate::project::Toolpath::new(op, [0, 0, 0], 0, 0).with_moves(moves);
+            t.group = Some("G".into());
+            t
         }
     };
     let hole = made("Hole", StartAt::Keep, vec![Path::closed(rect([0.5, 5.0], 0.2, 0.2, 0.0))]);
@@ -207,7 +189,7 @@ fn an_optimised_group_starts_each_cut_on_the_near_side() {
         h.state_mut().set_group_optimized("G", true);
         let list = h.state().work.doc.toolpaths.clone();
         let out = h.state().optimized_for_output(&list.iter().collect::<Vec<_>>()).unwrap();
-        let slot = cuts_of(&out[0].moves, 0).into_iter().find(|c| c.moves.iter().any(|m| m.p[0] > 8.0)).unwrap();
+        let slot = cuts_of(out[0].moves(), 0).into_iter().find(|c| c.moves.iter().any(|m| m.p[0] > 8.0)).unwrap();
         assert_eq!(slot.moves[0].p[0] < 5.0, near, "{:?}", slot.moves);
     }
 }
@@ -272,16 +254,10 @@ fn the_optimised_order_is_carved_and_timed() {
         let mut op = crate::cam::toolpath::blank_op(OpKind::Drill, name.into(), tool.clone(), 0.5, Vec::new());
         op.merged = true;
         let moves = holes(xs);
-        crate::project::Toolpath {
-            group: Some("Parts".into()),
-            op,
-            visible: true,
-            color: [0, 0, 0],
-            moves: moves.clone(),
-            kept_moves: Some(moves),
-            kept_steps: None,
-            face: 0,
-            sheet: 0,
+        {
+            let mut t = crate::project::Toolpath::new(op, [0, 0, 0], 0, 0).with_kept_moves(moves);
+            t.group = Some("Parts".into());
+            t
         }
     };
     // Holes far enough apart for the travel to count.
@@ -290,14 +266,13 @@ fn the_optimised_order_is_carved_and_timed() {
     let machine = h.state().work.doc.machine_on_job();
     for t in h.state_mut().work.doc.toolpaths.iter_mut() {
         let joined = std::sync::Arc::new(crate::cam::toolpath::merged_moves(
-            &[t.moves.as_slice()],
+            &[t.moves().as_slice()],
             Default::default(),
             true,
             machine,
             t.op.tool.metric,
         ));
-        t.moves = joined.clone();
-        t.kept_moves = Some(joined);
+        t.keep_moves(joined, None);
     }
     h.state_mut().set_group_optimized("Parts", true);
     // The preview carves the two drillings as one, in the file's order.
@@ -365,16 +340,10 @@ fn an_optimised_group_works_part_by_part_with_each_tool() {
     let tp = |name: &str, kind: OpKind, tool: &crate::cam::toolpath::Tool, moves: std::sync::Arc<Vec<Move>>| {
         let mut op = crate::cam::toolpath::blank_op(kind, name.into(), tool.clone(), 6.0, Vec::new());
         op.merged = true;
-        crate::project::Toolpath {
-            group: Some("Batch".into()),
-            op,
-            visible: true,
-            color: [0, 0, 0],
-            moves: moves.clone(),
-            kept_moves: Some(moves),
-            kept_steps: None,
-            face: 0,
-            sheet: 0,
+        {
+            let mut t = crate::project::Toolpath::new(op, [0, 0, 0], 0, 0).with_kept_moves(moves);
+            t.group = Some("Batch".into());
+            t
         }
     };
     h.state_mut().work.doc.toolpaths = vec![
@@ -392,7 +361,7 @@ fn an_optimised_group_works_part_by_part_with_each_tool() {
     assert_eq!(out[0].op.name, "Holes");
     assert_eq!(out[1].op.name, format!("Batch - {}", mill.name));
     let plunges = |t: &crate::project::Toolpath| -> Vec<(f64, f64)> {
-        t.moves
+        t.moves()
             .windows(2)
             .filter(|w| !w[1].rapid && w[1].p[2] < w[0].p[2] && (w[1].p[0] - w[0].p[0]).abs() < 1e-9)
             .map(|w| (w[1].p[0], w[1].p[2]))
@@ -417,7 +386,7 @@ fn an_optimised_group_works_part_by_part_with_each_tool() {
         ]
     );
     // Every cutting move is still there (going from a pass down to the next adds a short one).
-    let cutting = |l: &[crate::project::Toolpath]| l.iter().map(|t| t.moves.iter().filter(|m| !m.rapid).count()).sum::<usize>();
+    let cutting = |l: &[crate::project::Toolpath]| l.iter().map(|t| t.moves().iter().filter(|m| !m.rapid).count()).sum::<usize>();
     assert!(cutting(&out) >= cutting(&chosen));
 }
 

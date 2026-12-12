@@ -17,13 +17,13 @@ impl MachineFiles {
     /// A toolpath's machining time, counting the slower corners when they're asked for.
     pub(super) fn toolpath_seconds(&self, doc: &Doc, t: &Toolpath, rapid: f64) -> f64 {
         // Fast moves go round the no-go zones, as the machine does.
-        let round = doc.moves_round_zones(&t.moves, t.op.tool.dia);
+        let round = doc.moves_round_zones(t.moves(), t.op.tool.dia);
         let moves = toolpath::working_moves(&round);
         // The moves are in the job's units: the tool's rates too.
         let tool = &t.op.tool.in_units(doc.job.units == Units::Mm);
         // The machine in use: its own fast moves, fastest cut and acceleration, in the job's units.
         if let Some((rapid, max_feed, accel)) = self.machines.rates(doc) {
-            let seconds = if self.output.corner_slow && t.kept_steps.is_none() {
+            let seconds = if self.output.corner_slow && t.kept_steps().is_none() {
                 let (split, slow) = toolpath::slow_corners(moves, tool.dia, self.output.corner_share, toolpath::CORNER_REACH);
                 toolpath::estimate_moving(&split, tool, rapid, max_feed, accel, t.op.dwell, Some(&slow))
             } else {
@@ -31,7 +31,7 @@ impl MachineFiles {
             };
             return seconds;
         }
-        if self.output.corner_slow && t.kept_steps.is_none() {
+        if self.output.corner_slow && t.kept_steps().is_none() {
             let (split, slow) = toolpath::slow_corners(moves, tool.dia, self.output.corner_share, toolpath::CORNER_REACH);
             return toolpath::estimate_with(&split, tool, rapid, t.op.dwell, Some(&slow));
         }
@@ -177,8 +177,8 @@ impl PostsState {
             .enumerate()
             .map(|(k, t)| {
                 toolpath::route_in_file(
-                    &t.moves,
-                    t.kept_steps.as_ref().map(|s| s.as_slice()),
+                    t.moves(),
+                    t.kept_steps().map(|s| s.as_slice()),
                     machine.home(),
                     own_format && k == 0,
                     own_format && (k + 1 == chosen.len() || tool_changes_after(k)),

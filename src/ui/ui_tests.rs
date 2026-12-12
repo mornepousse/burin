@@ -203,7 +203,7 @@ fn square_with_profile() -> Harness<'static, App> {
 }
 
 fn cut_right_edge(h: &Harness<'static, App>) -> f64 {
-    h.state().work.doc.toolpaths[0].moves.iter().filter(|m| !m.rapid).map(|m| m.p[0]).fold(f64::MIN, f64::max)
+    h.state().work.doc.toolpaths[0].moves().iter().filter(|m| !m.rapid).map(|m| m.p[0]).fold(f64::MIN, f64::max)
 }
 
 fn profile_of_square() -> (Harness<'static, App>, u64) {
@@ -319,7 +319,7 @@ fn tabs_in_the_carve(app: &App) -> (f64, usize) {
         let (i, j) = ((x / sim.grid.cell).round() as usize, (y / sim.grid.cell).round() as usize);
         sim.grid.data[j * sim.grid.nx + i] as f64
     };
-    let moves = toolpath::working_moves(&app.work.doc.toolpaths[0].moves);
+    let moves = toolpath::working_moves(app.work.doc.toolpaths[0].moves());
     let bottom = moves.iter().position(|m| m.p[2] < -11.9).unwrap();
     let (mut standing, mut count, mut inside) = (0.0, 0, false);
     for w in moves[bottom..].windows(2).take_while(|w| !w[1].rapid) {
@@ -436,23 +436,13 @@ fn two_parts_in_two_toolpaths(h: &mut Harness<'static, App>) {
     let outer = path(vec![square(1.0, 1.0, 3.0, -0.5), square(6.0, 1.0, 3.0, -0.5)]);
     for (name, moves) in [("Holes", inner), ("Outlines", outer)] {
         let op = toolpath::blank_op(OpKind::Profile, name.into(), tool.clone(), 0.5, Vec::new());
-        h.state_mut().work.doc.toolpaths.push(crate::project::Toolpath {
-            group: None,
-            op,
-            visible: true,
-            color: [0, 0, 0],
-            moves,
-            kept_moves: None,
-            kept_steps: None,
-            face: 0,
-            sheet: 0,
-        });
+        h.state_mut().work.doc.toolpaths.push(crate::project::Toolpath::new(op, [0, 0, 0], 0, 0).with_moves(moves));
     }
 }
 
 fn merged_depths(h: &Harness<'static, App>) -> Vec<(f64, f64)> {
     // Where each cut goes in: its first move down, in order.
-    let moves = &h.state().work.doc.toolpaths.last().unwrap().moves;
+    let moves = &h.state().work.doc.toolpaths.last().unwrap().moves();
     moves.windows(2).filter(|w| w[0].rapid && !w[1].rapid).map(|w| (w[1].p[0], w[1].p[2])).collect()
 }
 
@@ -467,17 +457,7 @@ fn a_layer_and_a_toolpath(h: &mut Harness<'static, App>) -> usize {
     let doc = &h.state().work.doc;
     let (machine, job) = (doc.machine_on_job(), toolpath::JobSize::new(doc.job.width, doc.job.height, doc.job.thickness));
     let moves = toolpath::generate(&op, machine, &job, None).unwrap();
-    h.state_mut().work.doc.toolpaths.push(crate::project::Toolpath {
-        group: None,
-        op,
-        visible: true,
-        color: [0, 0, 0],
-        moves: std::sync::Arc::new(moves),
-        kept_moves: None,
-        kept_steps: None,
-        face: 0,
-        sheet: 0,
-    });
+    h.state_mut().work.doc.toolpaths.push(crate::project::Toolpath::new(op, [0, 0, 0], 0, 0).with_moves(moves));
     h.state_mut().work.selection.toolpath = Some(0);
     on
 }
@@ -541,17 +521,7 @@ fn part_with_pocket_and_hole() -> App {
     );
     let drill = blank_op(OpKind::Drill, "Trou".into(), tool, 10.0, vec![crate::geom::Path::closed(crate::geom::circle([55.0, 55.0], 1.0))]);
     for op in [cut, pocket, drill] {
-        a.work.doc.toolpaths.push(crate::project::Toolpath {
-            group: None,
-            op,
-            visible: true,
-            color: [0, 0, 0],
-            moves: Default::default(),
-            kept_moves: None,
-            kept_steps: None,
-            face: 0,
-            sheet: 0,
-        });
+        a.work.doc.toolpaths.push(crate::project::Toolpath::new(op, [0, 0, 0], 0, 0));
     }
     a
 }

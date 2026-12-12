@@ -26,7 +26,7 @@ pub(super) fn end_where_held(cuts: &mut [Cut], ops: &[&Op], held: &mut Held, thi
 /// Keeps in mind what a toolpath that stays as it is cuts through.
 pub(super) fn note_cuts(held: &mut Held, t: &Toolpath, thickness: f64) {
     if cuts_free(&t.op, thickness) {
-        for cut in cuts_of(&t.moves, 0) {
+        for cut in cuts_of(t.moves(), 0) {
             held.add(line_of(&cut), t.op.tool.dia);
         }
     }

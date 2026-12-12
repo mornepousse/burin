@@ -167,7 +167,7 @@ fn make_toolpath_array(work: &mut Work, model3d: &mut Model3d, form: &ArrayForm)
     let empty: Vec<&str> = sources
         .iter()
         .map(|i| &work.doc.toolpaths[*i])
-        .filter(|t| toolpath::cuts_of(&t.moves, 0).is_empty())
+        .filter(|t| toolpath::cuts_of(t.moves(), 0).is_empty())
         .map(|t| t.op.name.as_str())
         .collect();
     if !empty.is_empty() {
@@ -219,7 +219,7 @@ fn array_cuts(doc: &Doc, form: &ArrayForm, sources: &[usize], offsets: &[P], nam
     if form.fewer_tool_changes || sources.len() == 1 {
         for &i in sources {
             let t = &doc.toolpaths[i];
-            made.push((i, label(&t.op.name), offsets.iter().map(|at| moved(&t.moves, *at)).collect()));
+            made.push((i, label(&t.op.name), offsets.iter().map(|at| moved(t.moves(), *at)).collect()));
         }
     } else {
         // A copy at a time; toolpaths next to each other with the same tool stay one toolpath.
@@ -227,7 +227,7 @@ fn array_cuts(doc: &Doc, form: &ArrayForm, sources: &[usize], offsets: &[P], nam
             let mut group: Vec<usize> = Vec::new();
             let flush = |group: &mut Vec<usize>, made: &mut Vec<ArrayCuts>| {
                 if let Some(&first) = group.first() {
-                    let lists = group.iter().map(|i| moved(&doc.toolpaths[*i].moves, *at)).collect();
+                    let lists = group.iter().map(|i| moved(doc.toolpaths[*i].moves(), *at)).collect();
                     made.push((first, format!("{} {}", label(&doc.toolpaths[first].op.name), k + 1), lists));
                 }
                 group.clear();
@@ -262,17 +262,9 @@ fn add_array_toolpath(doc: &mut Doc, from: usize, title: String, lists: &[Vec<Mo
     op.merged = true;
     op.selector = None;
     let color = doc.toolpaths.next_colour();
-    doc.toolpaths.push(Toolpath {
-        group: src.group.clone(),
-        op,
-        visible: true,
-        color,
-        kept_moves: Some(moves.clone()),
-        kept_steps: None,
-        moves,
-        face: src.face,
-        sheet: src.sheet,
-    });
+    let mut copies = Toolpath::new(op, color, src.face, src.sheet).with_kept_moves(moves);
+    copies.group = src.group.clone();
+    doc.toolpaths.push(copies);
 }
 
 /// The fields of the grid: rows and columns, the step between copies, the order and the name.

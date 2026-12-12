@@ -134,9 +134,9 @@ mod tests {
             assert_eq!(app.work.doc.job.units, Units::Mm, "{which:?}");
             assert!(!app.work.doc.vectors.is_empty(), "{which:?}");
             assert!(
-                !app.work.doc.toolpaths.is_empty() && app.work.doc.toolpaths.iter().all(|t| !t.moves.is_empty()),
+                !app.work.doc.toolpaths.is_empty() && app.work.doc.toolpaths.iter().all(|t| !t.moves().is_empty()),
                 "{which:?}: {:?}",
-                app.work.doc.toolpaths.iter().map(|t| (t.op.name.clone(), t.moves.len())).collect::<Vec<_>>()
+                app.work.doc.toolpaths.iter().map(|t| (t.op.name.clone(), t.moves().len())).collect::<Vec<_>>()
             );
             assert!(app.work.doc.follow_tasks().is_empty(), "{which:?}: no toolpath is behind its shapes");
             // Everything on the material.

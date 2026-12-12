@@ -78,7 +78,7 @@ fn series_against_saved_projects() {
             let o = &t.op;
             println!("== {:?} '{}' tool '{}' kind {:?} dia {:.3} angle {:.1} step {:.2} cut {:.3} pass {:.3} side {:?} ramp {} {:?} {:.2} tabs {} n{} len {:.2} thick {:.2} raster {} angle {:.0} profile {:?} climb {} lead {} {:.2} flat {:.2} clear {:?} sources {}",
                 o.kind, o.name, o.tool.name, o.tool.kind, o.tool.dia, o.tool.angle, o.tool.stepover, o.cut_depth, o.tool.pass_depth, o.side, o.ramp, o.ramp_kind, o.ramp_distance, o.tabs, o.tab_count, o.tab_length, o.tab_thickness, o.raster, o.raster_angle, o.profile_pass, o.climb, o.lead, o.lead_distance, o.flat_depth, o.clearance_tool.as_ref().map(|c| c.dia), o.source.len());
-            let Some(saved) = &t.kept_moves else { continue };
+            let Some(saved) = &t.kept_moves() else { continue };
             let mine = match toolpath::generate(
                 o,
                 app.work.doc.machine_on_job(),

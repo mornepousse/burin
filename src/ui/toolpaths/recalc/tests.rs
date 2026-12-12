@@ -24,10 +24,10 @@ fn many_toolpaths() -> App {
 fn toolpaths_worked_out_side_by_side_are_the_same_as_one_after_another() {
     let mut a = many_toolpaths();
     assert_eq!(a.work.doc.toolpaths.len(), 8);
-    let before: Vec<Vec<Move>> = a.work.doc.toolpaths.iter().map(|t| t.moves.to_vec()).collect();
+    let before: Vec<Vec<Move>> = a.work.doc.toolpaths.iter().map(|t| t.moves().to_vec()).collect();
     assert!(before.iter().all(|m| m.iter().any(|m| !m.rapid)));
     for tp in &mut a.work.doc.toolpaths {
-        tp.moves = Arc::new(Vec::new());
+        tp.clear_moves();
     }
     a.machining.background_recalc = true;
     a.recalculate_all();
@@ -37,7 +37,7 @@ fn toolpaths_worked_out_side_by_side_are_the_same_as_one_after_another() {
         a.poll_recalc();
         std::thread::sleep(Duration::from_millis(5));
     }
-    let after: Vec<Vec<Move>> = a.work.doc.toolpaths.iter().map(|t| t.moves.to_vec()).collect();
+    let after: Vec<Vec<Move>> = a.work.doc.toolpaths.iter().map(|t| t.moves().to_vec()).collect();
     assert_eq!(before, after, "the same moves, on the same toolpaths");
     assert!(a.work.notices.status.contains("Recalculated 8 toolpath"), "{}", a.work.notices.status);
 }

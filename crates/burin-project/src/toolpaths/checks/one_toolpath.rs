@@ -32,7 +32,7 @@ impl Said {
 /// Everything worth saying about one toolpath. `top` is the material's top, where Z is 0.
 pub fn check_toolpath(tp: &Toolpath, job: &Job, machine: &toolpath::Machine) -> Vec<Finding> {
     let mut said = Said { toolpath: tp.op.name.clone(), out: Vec::new() };
-    let moves = toolpath::working_moves(&tp.moves);
+    let moves = toolpath::working_moves(tp.moves());
 
     check_rates(&tp.op.tool, &mut said);
     check_depths(tp, job, moves, &mut said);

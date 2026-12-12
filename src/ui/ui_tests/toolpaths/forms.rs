@@ -90,7 +90,7 @@ fn a_flute_and_a_chamfer_calculate_from_the_toolpath_panel() {
         h.run();
         click(&mut h, "Calculate");
         assert_eq!(h.state().work.doc.toolpaths.len(), 1, "{kind:?}");
-        assert!(!h.state().work.doc.toolpaths[0].moves.is_empty());
+        assert!(!h.state().work.doc.toolpaths[0].moves().is_empty());
     }
 }
 
@@ -340,7 +340,7 @@ fn allowances_are_spelled_out() {
 fn fast_moves_go_round_no_go_zones_and_cuts_inside_are_pointed_out() {
     let mut h = square_with_profile();
     let plain = h.state().gcode_text(None).unwrap();
-    let start = h.state().work.doc.toolpaths[0].moves.iter().find(|m| !m.rapid).map(|m| m.p).unwrap();
+    let start = h.state().work.doc.toolpaths[0].moves().iter().find(|m| !m.rapid).map(|m| m.p).unwrap();
     let home = h.state().work.doc.machine_on_job().home();
     // A small clamp halfway along the straight way from home to the start of the cut.
     let mid = [(home[0] + start[0]) / 2.0, (home[1] + start[1]) / 2.0];
@@ -402,14 +402,14 @@ fn a_vcarve_inlay_makes_the_pocket_and_the_plug() {
     let (pocket, plug) = (&t[0], &t[1]);
     assert!(pocket.op.name.contains("pocket") && plug.op.name.contains("plug"));
     assert_eq!((pocket.sheet, plug.sheet), (0, 1), "the plug on a sheet of its own");
-    let lowest = |t: &crate::project::Toolpath| t.moves.iter().filter(|m| !m.rapid).map(|m| m.p[2]).fold(0.0, f64::min);
+    let lowest = |t: &crate::project::Toolpath| t.moves().iter().filter(|m| !m.rapid).map(|m| m.p[2]).fold(0.0, f64::min);
     assert!((lowest(pocket) + 0.2).abs() < 1e-6, "{}", lowest(pocket));
     assert!((lowest(plug) + 0.3).abs() < 1e-6, "the gap then the pocket's depth: {}", lowest(plug));
     // The plug's frame and turned-over square are on the new sheet; the plug cuts round the square.
     let on_new: Vec<&crate::project::Vector> = h.state().work.doc.vectors.iter().filter(|v| v.sheet == 1).collect();
     assert_eq!(on_new.len(), 2);
     assert!(
-        plug.moves.iter().filter(|m| !m.rapid && m.p[2] < -0.1).all(|m| (m.p[0] - 5.0).abs() >= 0.95 || (m.p[1] - 5.0).abs() >= 0.95),
+        plug.moves().iter().filter(|m| !m.rapid && m.p[2] < -0.1).all(|m| (m.p[0] - 5.0).abs() >= 0.95 || (m.p[1] - 5.0).abs() >= 0.95),
         "nothing taken from the plug itself"
     );
     // Without a selection it says why.

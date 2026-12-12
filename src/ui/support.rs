@@ -110,7 +110,7 @@ impl App {
 
 /// The details, plain text. The start-up log says how the window was opened.
 pub(super) fn support_text(doc: &Doc, surface: &SurfaceState) -> String {
-    let moves: usize = doc.toolpaths.iter().map(|t| t.moves.len()).sum();
+    let moves: usize = doc.toolpaths.iter().map(|t| t.moves().len()).sum();
     let seconds = |s: Option<f32>| s.map_or("-".to_string(), |s| format!("{s:.1} s"));
     let log: Vec<String> =
         crate::ui::startup::previous_log().lines().filter(|l| !l.starts_with("Message box")).map(str::to_string).collect();

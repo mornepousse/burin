@@ -89,7 +89,7 @@ impl View3d {
     /// Plays the carving a little at a time.
     fn play_preview(&mut self, doc: &Doc, ui: &mut Ui) {
         if self.carve.anim.playing {
-            let total: usize = self.carve.anim.queue.iter().filter_map(|i| self.carve.anim.queued(doc, *i)).map(|t| t.moves.len()).sum();
+            let total: usize = self.carve.anim.queue.iter().filter_map(|i| self.carve.anim.queued(doc, *i)).map(|t| t.moves().len()).sum();
             let mut left = if self.carve.anim.rush { usize::MAX } else { 1 + (self.carve.speed.powi(4) * total as f32 / 45.0) as usize };
             // A little at a time, and never for long: the window must go on answering.
             let started = crate::platform::Instant::now();
@@ -235,7 +235,7 @@ impl App {
         crate::ui::crash::set_job(
             self.work.doc.vectors.len(),
             self.work.doc.toolpaths.len(),
-            self.work.doc.toolpaths.iter().map(|t| t.moves.len() as u64).sum(),
+            self.work.doc.toolpaths.iter().map(|t| t.moves().len() as u64).sum(),
         );
         self.recalc_question(ctx);
         let made = self.machining.poll_recalc(&mut self.work, &mut self.model3d);

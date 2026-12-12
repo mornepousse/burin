@@ -30,8 +30,9 @@ impl Machining {
         let mut open = true;
         let mut save = false;
         let (mut index, mut cut) = self.machine_files.resume.choice;
-        let visible: Vec<usize> =
-            (0..work.doc.toolpaths.len()).filter(|i| work.doc.toolpaths[*i].visible && !work.doc.toolpaths[*i].moves.is_empty()).collect();
+        let visible: Vec<usize> = (0..work.doc.toolpaths.len())
+            .filter(|i| work.doc.toolpaths[*i].visible && !work.doc.toolpaths[*i].moves().is_empty())
+            .collect();
         if !visible.contains(&index) {
             index = visible.first().copied().unwrap_or(0);
         }
@@ -51,7 +52,7 @@ impl Machining {
                     ui.selectable_value(&mut index, *i, work.doc.toolpaths[*i].op.name.clone());
                 }
             });
-            let cuts = toolpath::cuts_of(&work.doc.toolpaths[index].moves, 0);
+            let cuts = toolpath::cuts_of(work.doc.toolpaths[index].moves(), 0);
             cut = cut.clamp(1, cuts.len().max(1));
             ui.horizontal(|ui| {
                 ui.label(crate::i18n::tr_in("one of the cuts of a toolpath", "Cut"));

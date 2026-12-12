@@ -15,17 +15,7 @@ fn toolpath(points: &[([f64; 3], bool)]) -> Toolpath {
     let mut moves = vec![Move { p: [0.0, 0.0, 20.0], rapid: true, join: false }];
     moves.extend(points.iter().map(|(p, rapid)| Move { p: *p, rapid: *rapid, join: false }));
     moves.push(Move { p: [0.0, 0.0, 20.0], rapid: true, join: false });
-    Toolpath {
-        group: None,
-        op,
-        visible: true,
-        color: [0, 0, 0],
-        moves: std::sync::Arc::new(moves),
-        kept_moves: None,
-        kept_steps: None,
-        face: 0,
-        sheet: 0,
-    }
+    Toolpath::new(op, [0, 0, 0], 0, 0).with_moves(moves)
 }
 
 fn job() -> Job {
@@ -55,17 +45,7 @@ fn cut(units: Units) -> Toolpath {
     let size = toolpath::JobSize::new(100.0, 100.0, 18.0);
     let moves = toolpath::generate(&op, machine(), &size, None).unwrap();
     let _ = units;
-    Toolpath {
-        group: None,
-        op,
-        visible: true,
-        color: [0, 0, 0],
-        moves: std::sync::Arc::new(moves),
-        kept_moves: None,
-        kept_steps: None,
-        face: 0,
-        sheet: 0,
-    }
+    Toolpath::new(op, [0, 0, 0], 0, 0).with_moves(moves)
 }
 
 #[test]
@@ -185,7 +165,7 @@ fn carving(thickness: f64, flat_depth: f64) -> (Toolpath, Job) {
     tp.op = toolpath::blank_op(OpKind::VCarve, "Carving".into(), tool, 0.0, shapes);
     tp.op.flat_depth = flat_depth;
     let size = toolpath::JobSize::new(100.0, 100.0, thickness);
-    tp.moves = std::sync::Arc::new(toolpath::generate(&tp.op, machine(), &size, None).unwrap());
+    tp.set_calculated(toolpath::generate(&tp.op, machine(), &size, None).unwrap());
     (tp, Job { thickness, ..job() })
 }
 

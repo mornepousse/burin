@@ -74,14 +74,14 @@ fn a_bar_shows_how_far_it_has_gone_and_nothing_else_can_be_touched() {
     h.step();
     h.step();
     assert!(h.state().machining.recalc.is_none());
-    assert!(h.state().work.doc.toolpaths[0].moves.is_empty(), "what came back is kept");
+    assert!(h.state().work.doc.toolpaths[0].moves().is_empty(), "what came back is kept");
     assert!(h.state().work.notices.status.contains("Stopped"), "only one of three came back: {}", h.state().work.notices.status);
 }
 
 #[test]
 fn stopping_keeps_the_old_moves_of_what_isnt_finished() {
     let (mut h, _) = profile_of_square();
-    let before = h.state().work.doc.toolpaths[0].moves.clone();
+    let before = h.state().work.doc.toolpaths[0].moves().clone();
     let send = hold_recalc(
         &mut h,
         Finish::All { unchanged: 0, no_shapes: 0, warn: true, queued: vec!["Contour 1".into(), "Poche 2".into(), "Trous".into()] },
@@ -92,7 +92,7 @@ fn stopping_keeps_the_old_moves_of_what_isnt_finished() {
     h.step();
     h.step();
     assert!(h.state().machining.recalc.is_none());
-    assert!(std::sync::Arc::ptr_eq(&before, &h.state().work.doc.toolpaths[0].moves));
+    assert!(std::sync::Arc::ptr_eq(&before, h.state().work.doc.toolpaths[0].moves()));
     assert!(h.state().work.notices.status.contains("Stopped"), "{}", h.state().work.notices.status);
     assert!(send.send(crate::ui::toolpaths::recalc::Message::Starting(String::new())).is_err(), "the work is told to stop");
     // A box names the toolpaths left unrecalculated.
@@ -111,7 +111,7 @@ fn recalculating_with_no_toolpaths_says_so() {
 #[test]
 fn stopping_a_calculation_leaves_the_toolpath_and_its_form() {
     let (mut h, _) = profile_of_square();
-    let before = h.state().work.doc.toolpaths[0].moves.clone();
+    let before = h.state().work.doc.toolpaths[0].moves().clone();
     h.state_mut().work.selection.toolpath = Some(0);
     h.state_mut().edit_toolpath();
     let RightMode::Op { op, .. } = h.state().machining.right.clone() else { panic!() };
@@ -122,7 +122,7 @@ fn stopping_a_calculation_leaves_the_toolpath_and_its_form() {
     h.step();
     h.step();
     assert!(matches!(h.state().machining.right, RightMode::Op { .. }), "still in the form");
-    assert!(std::sync::Arc::ptr_eq(&before, &h.state().work.doc.toolpaths[0].moves));
+    assert!(std::sync::Arc::ptr_eq(&before, h.state().work.doc.toolpaths[0].moves()));
 }
 
 #[test]

@@ -79,20 +79,7 @@ impl Toolpaths {
         }
         for (o, moves) in results {
             let color = self.next_colour();
-            self.insert(
-                index,
-                Toolpath {
-                    group: None,
-                    op: o,
-                    visible: true,
-                    color,
-                    moves,
-                    kept_moves: None,
-                    kept_steps: None,
-                    face: side.face,
-                    sheet: side.sheet,
-                },
-            );
+            self.insert(index, Toolpath::new(o, color, side.face, side.sheet).with_moves(moves));
             index += 1;
         }
         index - 1

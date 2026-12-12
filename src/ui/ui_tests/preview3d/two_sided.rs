@@ -114,30 +114,10 @@ fn both_sides_preview_as_one_block() {
     op.tool.dia = 0.5;
     for (face, y) in [(0u8, 3.0), (1u8, 10.0 - 3.0)] {
         let moves = std::sync::Arc::new(slot(y));
-        h.state_mut().work.doc.toolpaths.push(crate::project::Toolpath {
-            group: None,
-            op: op.clone(),
-            visible: true,
-            color: [0, 0, 0],
-            moves,
-            kept_moves: None,
-            kept_steps: None,
-            face,
-            sheet: 0,
-        });
+        h.state_mut().work.doc.toolpaths.push(crate::project::Toolpath::new(op.clone(), [0, 0, 0], face, 0).with_moves(moves));
     }
     // A bottom-only slot elsewhere, which doesn't meet anything from the top.
-    h.state_mut().work.doc.toolpaths.push(crate::project::Toolpath {
-        group: None,
-        op: op.clone(),
-        visible: true,
-        color: [0, 0, 0],
-        moves: std::sync::Arc::new(slot(10.0 - 7.0)),
-        kept_moves: None,
-        kept_steps: None,
-        face: 1,
-        sheet: 0,
-    });
+    h.state_mut().work.doc.toolpaths.push(crate::project::Toolpath::new(op.clone(), [0, 0, 0], 1, 0).with_moves(slot(10.0 - 7.0)));
     assert!(t < 0.6 + 1e-9, "0.3 from each side reaches through {t}");
     h.state_mut().preview_all_sides();
     h.state_mut().finish_preview();
@@ -178,16 +158,10 @@ fn both_sides_preview_from_the_active_side() {
     op.tool.dia = 0.5;
     // From the top at y = 3 (on the bottom that's y = 7), and a top-only slot at y = 8.
     for (face, y) in [(0u8, 3.0), (1u8, 7.0), (0u8, 8.0)] {
-        h.state_mut().work.doc.toolpaths.push(crate::project::Toolpath {
-            group: None,
-            op: op.clone(),
-            visible: false,
-            color: [0, 0, 0],
-            moves: slot(y),
-            kept_moves: None,
-            kept_steps: None,
-            face,
-            sheet: 0,
+        h.state_mut().work.doc.toolpaths.push({
+            let mut t = crate::project::Toolpath::new(op.clone(), [0, 0, 0], face, 0).with_moves(slot(y));
+            t.visible = false;
+            t
         });
     }
     h.state_mut().set_active_face(1);

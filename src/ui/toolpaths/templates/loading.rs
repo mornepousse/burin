@@ -9,7 +9,6 @@ use crate::cam::toolpath::VectorFilter;
 use crate::i18n::tr;
 use crate::project::{Layer, Toolpath, Units};
 use crate::ui::app::*;
-use std::sync::Arc;
 
 impl Machining {
     pub(crate) fn load_template_dialog(&mut self, work: &mut Work) {
@@ -91,17 +90,7 @@ impl Machining {
             op.source = op.selector.as_ref().map_or(Vec::new(), |f| work.doc.vectors.filter_ids(f, op.tool.dia, work.doc.sight()));
             op.paths = op.source.iter().filter_map(|id| lines.get(id)).flatten().cloned().collect();
             let color = work.doc.toolpaths.next_colour();
-            work.doc.toolpaths.push(Toolpath {
-                group: None,
-                op,
-                visible: true,
-                color,
-                moves: Arc::new(Vec::new()),
-                kept_moves: None,
-                kept_steps: None,
-                face: work.doc.active_face,
-                sheet: work.doc.active_sheet,
-            });
+            work.doc.toolpaths.push(Toolpath::new(op, color, work.doc.active_face, work.doc.active_sheet));
         }
         work.selection.toolpath = Some(work.doc.toolpaths.len() - 1);
         self.right_open = true;

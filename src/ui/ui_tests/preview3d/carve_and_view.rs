@@ -39,17 +39,7 @@ fn the_carve_preview_is_as_fine_as_the_smallest_tool_needs() {
         Vec::new(),
     );
     op.tool.dia = 3.0;
-    h.state_mut().work.doc.toolpaths.push(crate::project::Toolpath {
-        group: None,
-        op: op.clone(),
-        visible: true,
-        color: [0, 0, 0],
-        moves: Default::default(),
-        kept_moves: None,
-        kept_steps: None,
-        face: 0,
-        sheet: 0,
-    });
+    h.state_mut().work.doc.toolpaths.push(crate::project::Toolpath::new(op.clone(), [0, 0, 0], 0, 0));
     let points = h.state().sim_points();
     let cell = (600.0f64 * 400.0 / points as f64).sqrt();
     assert!((cell - 0.375).abs() < 1e-3, "{cell}");
@@ -156,7 +146,7 @@ fn going_to_the_end_of_a_big_carve_never_holds_the_window_long() {
             crate::cam::toolpath::Move { p: [5.0 + 3.0 * a.cos(), 5.0 + 3.0 * a.sin(), -0.1], rapid: false, join: false }
         })
         .collect();
-    h.state_mut().work.doc.toolpaths[0].moves = std::sync::Arc::new(cut);
+    h.state_mut().work.doc.toolpaths[0].set_calculated(cut);
     h.state_mut().work.doc.toolpaths[0].visible = false;
     h.state_mut().machining.right = RightMode::Preview;
     h.state_mut().model3d.view.surface.in_background = true;
@@ -172,7 +162,7 @@ fn going_to_the_end_of_a_big_carve_never_holds_the_window_long() {
     assert!(!h.state().model3d.view.carve.anim.rush);
     // All of it was cut in the end, whatever the number of frames it took.
     let mut whole = square_with_profile();
-    whole.state_mut().work.doc.toolpaths[0].moves = h.state().work.doc.toolpaths[0].moves.clone();
+    whole.state_mut().work.doc.toolpaths[0].set_calculated(h.state().work.doc.toolpaths[0].moves().clone());
     whole.state_mut().preview(vec![0]);
     whole.state_mut().finish_preview();
     assert!(

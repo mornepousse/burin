@@ -25,7 +25,7 @@ impl MachineFiles {
             .iter()
             .enumerate()
             // The same toolpaths as the file: the visible ones of the side shown, or one.
-            .filter(|(i, t)| only.map_or(t.visible && doc.side().has_toolpath(t), |o| o == *i) && !t.moves.is_empty())
+            .filter(|(i, t)| only.map_or(t.visible && doc.side().has_toolpath(t), |o| o == *i) && !t.moves().is_empty())
             .flat_map(|(_, t)| {
                 let mut found = check_toolpath(t, &doc.job, &machine);
                 found.extend(check_codes(doc, t));
@@ -47,7 +47,7 @@ impl MachineFiles {
                 .filter(|(i, t)| only.map_or(t.visible && doc.side().has_toolpath(t), |o| o == *i))
                 .map(|(_, t)| t)
             {
-                if crate::project::toolpaths::cuts_inside(&t.moves, &doc.no_go) > 0 {
+                if crate::project::toolpaths::cuts_inside(t.moves(), &doc.no_go) > 0 {
                     out.push(Finding {
                         level: Level::Danger,
                         toolpath: t.op.name.clone(),

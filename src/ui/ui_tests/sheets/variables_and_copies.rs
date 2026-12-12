@@ -132,17 +132,7 @@ fn changing_a_variable_redraws_what_uses_it() {
         Vec::new(),
     );
     op.source = vec![rect];
-    h.state_mut().work.doc.toolpaths.push(crate::project::Toolpath {
-        group: None,
-        op,
-        visible: true,
-        color: [0, 0, 0],
-        moves: Default::default(),
-        kept_moves: None,
-        kept_steps: None,
-        face: 0,
-        sheet: 0,
-    });
+    h.state_mut().work.doc.toolpaths.push(crate::project::Toolpath::new(op, [0, 0, 0], 0, 0));
     // A line with a dimension typed as {len}*2.
     let line = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[2.0, 8.0], [6.0, 8.0]])], Prim::Free);
     assert!(h.state_mut().make_dimension(&[Elem::Seg { v: line, path: 0, seg: 0 }], DimMode::Smart));

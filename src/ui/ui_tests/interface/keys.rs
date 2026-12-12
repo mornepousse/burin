@@ -227,17 +227,7 @@ fn equals_toggles_the_multi_sided_view() {
         Vec::new(),
     );
     op.tool.dia = 0.5;
-    h.state_mut().work.doc.toolpaths.push(crate::project::Toolpath {
-        group: None,
-        op,
-        visible: true,
-        color: [0, 0, 0],
-        moves: Default::default(),
-        kept_moves: None,
-        kept_steps: None,
-        face: 1,
-        sheet: 0,
-    });
+    h.state_mut().work.doc.toolpaths.push(crate::project::Toolpath::new(op, [0, 0, 0], 1, 0));
     h.state_mut().preview_all_sides();
     assert!(h.state().model3d.view.carve.multi_sided);
 }

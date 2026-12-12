@@ -158,17 +158,7 @@ mod tests {
         let tool = burin_cam::toolpath::default_tools().remove(0);
         let mut op = burin_cam::toolpath::blank_op(burin_cam::toolpath::OpKind::Pocket, "Pocket".into(), tool, 1.0, Vec::new());
         op.selector = Some(burin_cam::toolpath::VectorFilter { layers: vec![1], ..Default::default() });
-        a.toolpaths.push(crate::Toolpath {
-            group: None,
-            op,
-            visible: true,
-            color: [0; 3],
-            moves: Default::default(),
-            kept_moves: None,
-            kept_steps: None,
-            face: 0,
-            sheet: 0,
-        });
+        a.toolpaths.push(crate::Toolpath::new(op, [0; 3], 0, 0));
         let (first, shapes) = (a.layers[0].name.clone(), on(&a).len());
         a.move_layer(1, 0);
         assert_eq!(names(&a), ["B", first.as_str(), "C"]);

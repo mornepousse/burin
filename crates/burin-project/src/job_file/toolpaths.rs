@@ -53,17 +53,9 @@ pub(super) fn saved_toolpaths(doc: &mut Doc, p: &Project, shift: [f64; 2], shape
         }
         let moves = Arc::new(moves);
         let steps = placed_steps(saved, &placing);
-        doc.toolpaths.push(Toolpath {
-            group: None,
-            op,
-            visible: true,
-            kept_moves: Some(moves.clone()),
-            kept_steps: Some(Arc::new(steps)),
-            moves,
-            color: palette[k % palette.len()],
-            face: doc.active_face,
-            sheet: doc.active_sheet,
-        });
+        let mut toolpath = Toolpath::new(op, palette[k % palette.len()], doc.active_face, doc.active_sheet);
+        toolpath.keep_moves(moves, Some(Arc::new(steps)));
+        doc.toolpaths.push(toolpath);
     }
 }
 

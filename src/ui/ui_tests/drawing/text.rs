@@ -37,7 +37,7 @@ fn single_line_text_is_engraved_along_its_lines() {
     h.state_mut().calculate_op();
     h.run();
     let tp = h.state().work.doc.toolpaths.last().expect("a toolpath");
-    let cuts = tp.moves.iter().filter(|m| !m.rapid).count();
+    let cuts = tp.moves().iter().filter(|m| !m.rapid).count();
     assert!(cuts > 6, "the tool follows the strokes: {cuts} cuts");
     // Saved and read back, the text keeps its font.
     let text = serde_json::to_string(&h.state().work.doc).unwrap();
@@ -144,7 +144,7 @@ fn a_script_with_accents_is_engraved() {
     h.state_mut().calculate_op();
     h.run();
     let tp = h.state().work.doc.toolpaths.last().expect("a toolpath");
-    let across = tp.moves.iter().filter(|m| !m.rapid).map(|m| m.p[0]).fold((f64::MAX, f64::MIN), |(l, r), x| (l.min(x), r.max(x)));
+    let across = tp.moves().iter().filter(|m| !m.rapid).map(|m| m.p[0]).fold((f64::MAX, f64::MIN), |(l, r), x| (l.min(x), r.max(x)));
     assert!((across.0 - lo[0]).abs() < 0.01 && (across.1 - hi[0]).abs() < 0.01, "from end to end: {across:?} {lo:?} {hi:?}");
 }
 

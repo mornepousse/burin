@@ -192,5 +192,5 @@ fn length_said(v: f64, unit: &str) -> String {
 
 /// Whether a toolpath has moves to speak of.
 fn calculated(t: &Toolpath) -> bool {
-    !t.moves.is_empty()
+    !t.moves().is_empty()
 }

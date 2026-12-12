@@ -17,16 +17,10 @@ fn an_optimised_group_ends_each_piece_where_the_material_holds_it() {
         let mut op = blank_op(OpKind::Profile, name.into(), tool, 0.5, vec![Path::closed(rect([x, 5.0], 2.0, 2.0, 0.0))]);
         (op.side, op.start_at, op.tabs) = (Side::Outside, StartAt::Optimize, false);
         let moves = generate(&op, Machine::new(0.2, [0.0, 0.0, 0.8], 0.2), &JobSize::new(12.0, 10.0, 0.5), None).unwrap();
-        crate::project::Toolpath {
-            group: Some("G".into()),
-            op,
-            visible: true,
-            color: [0, 0, 0],
-            moves: std::sync::Arc::new(moves),
-            kept_moves: None,
-            kept_steps: None,
-            face: 0,
-            sheet: 0,
+        {
+            let mut t = crate::project::Toolpath::new(op, [0, 0, 0], 0, 0).with_moves(moves);
+            t.group = Some("G".into());
+            t
         }
     };
     doc.toolpaths = vec![made("Left", 2.0), made("Right", 4.8)].into();
@@ -34,7 +28,7 @@ fn an_optimised_group_ends_each_piece_where_the_material_holds_it() {
     let chosen = h.state().work.doc.toolpaths.clone();
     let refs: Vec<&crate::project::Toolpath> = chosen.iter().collect();
     let out = h.state().optimized_for_output(&refs).unwrap();
-    let cuts = cuts_of(&out[0].moves, 0);
+    let cuts = cuts_of(out[0].moves(), 0);
     let last = cuts[cuts.len() - 1].moves.last().unwrap().p;
     assert!(last[0] > 5.0, "the second piece ends at {last:?}, beside the first");
 }

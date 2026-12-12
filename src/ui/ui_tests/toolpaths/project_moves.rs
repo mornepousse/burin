@@ -28,9 +28,9 @@ fn a_change_of_units_carries_the_kept_moves_along() {
     let mut a = opened_with_toolpath("tp-units");
     a.work.doc.set_units(crate::project::Units::Inches);
     let t = &a.work.doc.toolpaths[0];
-    assert!((t.moves[1].p[0] - 10.0 / 25.4).abs() < 1e-9);
-    assert_eq!(t.kept_moves.as_ref().unwrap()[1], t.moves[1]);
-    assert!(matches!(t.kept_steps.as_ref().unwrap()[1], crate::cam::arcs::Step::Straight(m) if (m.p[0] - 10.0 / 25.4).abs() < 1e-9));
+    assert!((t.moves()[1].p[0] - 10.0 / 25.4).abs() < 1e-9);
+    assert_eq!(t.kept_moves().unwrap()[1], t.moves()[1]);
+    assert!(matches!(t.kept_steps().unwrap()[1], crate::cam::arcs::Step::Straight(m) if (m.p[0] - 10.0 / 25.4).abs() < 1e-9));
 }
 
 #[test]
@@ -94,8 +94,8 @@ fn a_saved_ramp_keeps_its_own_kind_and_limit_when_followed() {
 fn a_toolpath_with_no_moves_is_not_written() {
     let (mut h, _, _, _) = cut_piece();
     assert_eq!(h.state_mut().output_problem(None), None);
-    h.state_mut().work.doc.toolpaths[0].moves = std::sync::Arc::new(Vec::new());
-    h.state_mut().work.doc.toolpaths[0].kept_moves = None;
+    h.state_mut().work.doc.toolpaths[0].clear_moves();
+    h.state_mut().work.doc.toolpaths[0].forget_kept_moves();
     let name = h.state().work.doc.toolpaths[0].op.name.clone();
     let problem = h.state_mut().output_problem(None).unwrap();
     assert!(problem.contains("no moves") && problem.contains(&name), "{problem}");
@@ -129,7 +129,7 @@ fn raster_rows_by_pocket() {
             if t.op.kind != crate::cam::toolpath::OpKind::Pocket || !t.op.raster || t.op.raster_angle != 0.0 {
                 continue;
             }
-            let Some(saved) = &t.kept_moves else { continue };
+            let Some(saved) = &t.kept_moves() else { continue };
             let step = if t.op.stepover > 0.0 { t.op.stepover } else { t.op.tool.dia * t.op.tool.stepover };
             let radius = t.op.tool.dia / 2.0 + t.op.allowance;
             let extra = if t.op.profile_pass == crate::cam::toolpath::ProfilePass::None { 0.0 } else { t.op.raster_allowance.abs() };
@@ -218,7 +218,7 @@ fn one_toolpath_moves() {
         t.op.cut_depth,
         t.op.tool.pass_depth
     );
-    for (label, m) in [("saved", t.kept_moves.as_ref().unwrap().as_slice()), ("burin", mine.as_slice())] {
+    for (label, m) in [("saved", t.kept_moves().unwrap().as_slice()), ("burin", mine.as_slice())] {
         let rapids = m.iter().filter(|x| x.rapid).count();
         let zs: Vec<f64> = m.iter().filter(|x| x.rapid).map(|x| x.p[2]).collect();
         let lowest = zs.iter().copied().fold(f64::MAX, f64::min);
@@ -249,7 +249,7 @@ fn a_vcarve_clearing_pocket_keeps_off_the_letters_by_the_flat() {
     let t =
         app.work.doc.toolpaths.iter().find(|t| t.op.kind == crate::cam::toolpath::OpKind::Pocket && t.op.name == carve.op.name).unwrap();
     assert!((t.op.allowance - 1.0).abs() < 1e-6, "{}", t.op.allowance);
-    let saved = t.kept_moves.as_ref().unwrap();
+    let saved = t.kept_moves().unwrap();
     let mine = crate::cam::toolpath::generate(
         &t.op,
         app.work.doc.machine_on_job(),

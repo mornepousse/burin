@@ -50,23 +50,18 @@ fn sheets_keep_their_own_shapes_and_toolpaths() {
     let on = |h: &Harness<'static, App>, id: u64| h.state().work.doc.vectors.iter().find(|v| v.id == id).map(|v| v.sheet);
     assert_eq!(on(&h, second), Some(1));
     // A toolpath made now belongs to this sheet.
-    h.state_mut().work.doc.toolpaths.push(crate::project::Toolpath {
-        group: None,
-        op: crate::cam::toolpath::blank_op(
+    h.state_mut().work.doc.toolpaths.push(crate::project::Toolpath::new(
+        crate::cam::toolpath::blank_op(
             crate::cam::toolpath::OpKind::Profile,
             "p".into(),
             crate::cam::toolpath::default_tools()[0].clone(),
             0.1,
             Vec::new(),
         ),
-        visible: true,
-        color: [0, 0, 0],
-        moves: Default::default(),
-        kept_moves: None,
-        kept_steps: None,
-        face: 0,
-        sheet: 1,
-    });
+        [0, 0, 0],
+        0,
+        1,
+    ));
     assert!(h.state().work.doc.side().has_toolpath(&h.state().work.doc.toolpaths[0]));
     h.state_mut().show_sheet(0);
     assert!(!h.state().work.doc.side().has_toolpath(&h.state().work.doc.toolpaths[0]));
@@ -148,16 +143,10 @@ fn sheet_tabs_rename_and_duplicate() {
         Vec::new(),
     );
     op.source = vec![square];
-    h.state_mut().work.doc.toolpaths.push(crate::project::Toolpath {
-        group: Some("Cuts".into()),
-        op,
-        visible: true,
-        color: [0, 0, 0],
-        moves: Default::default(),
-        kept_moves: None,
-        kept_steps: None,
-        face: 0,
-        sheet: 0,
+    h.state_mut().work.doc.toolpaths.push({
+        let mut t = crate::project::Toolpath::new(op, [0, 0, 0], 0, 0);
+        t.group = Some("Cuts".into());
+        t
     });
     h.state_mut().work.doc.job.thickness = 12.0;
     h.run();

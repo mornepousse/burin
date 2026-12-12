@@ -22,7 +22,7 @@ impl MachineFiles {
         // Worked out once for the same toolpaths: windows ask again at every frame.
         let mut h = std::collections::hash_map::DefaultHasher::new();
         for t in chosen {
-            (std::sync::Arc::as_ptr(&t.moves) as usize, t.moves.len(), &t.group, &t.op.name).hash(&mut h);
+            (std::sync::Arc::as_ptr(t.moves()) as usize, t.moves().len(), &t.group, &t.op.name).hash(&mut h);
         }
         doc.optimized_groups.hash(&mut h);
         let m = doc.machine_on_job();

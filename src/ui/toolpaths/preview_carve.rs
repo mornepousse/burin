@@ -68,7 +68,7 @@ impl View3d {
             .queue
             .iter()
             .filter_map(|i| self.carve.anim.queued(doc, *i))
-            .map(|t| toolpath::working_moves(&t.moves).len())
+            .map(|t| toolpath::working_moves(t.moves()).len())
             .sum();
         let target = ((total as f64) * share.clamp(0.0, 1.0)).round() as usize;
         self.carve.anim.playing = true;
@@ -88,7 +88,7 @@ impl View3d {
             .anim
             .queue
             .iter()
-            .map(|i| self.carve.anim.queued(doc, *i).map_or(0, |t| toolpath::working_moves(&t.moves).len()))
+            .map(|i| self.carve.anim.queued(doc, *i).map_or(0, |t| toolpath::working_moves(t.moves()).len()))
             .collect();
         let total: usize = counts.iter().sum();
         let done: usize = counts.iter().take(self.carve.anim.at).sum::<usize>() + self.carve.anim.step;
@@ -157,7 +157,7 @@ impl CarveState {
                 self.anim.at += 1;
                 continue;
             };
-            let all_moves = tp.moves.clone();
+            let all_moves = tp.moves().clone();
             let moves = toolpath::working_moves(&all_moves);
             let tool = &tp.op.tool;
             let cutter = relief::Cutter::new(tool.kind, tool.dia, tool.angle, sim.grid.cell);
@@ -242,7 +242,7 @@ impl App {
         let mut under = Sim::new(j.width, j.height, j.thickness, points);
         for &i in &bottom {
             let tp = &self.work.doc.toolpaths[i];
-            let moves = toolpath::working_moves(&tp.moves);
+            let moves = toolpath::working_moves(tp.moves());
             let tool = &tp.op.tool;
             let cutter = relief::Cutter::new(tool.kind, tool.dia, tool.angle, under.grid.cell);
             for w in moves.windows(2) {

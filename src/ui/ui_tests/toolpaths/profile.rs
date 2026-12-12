@@ -33,7 +33,7 @@ fn passes_set_in_their_window_are_the_passes_cut() {
     assert_eq!(op.passes.len(), 4);
     assert!((op.passes[0] - thick * 2.0 / 5.0).abs() < 1e-9, "the first was taken out: {:?}", op.passes);
     click(&mut h, "Calculate");
-    let moves = h.state().work.doc.toolpaths[0].moves.clone();
+    let moves = h.state().work.doc.toolpaths[0].moves().clone();
     let levels: std::collections::BTreeSet<i64> = moves.iter().filter(|m| !m.rapid).map(|m| (m.p[2] * 1e6).round() as i64).collect();
     assert_eq!(levels.len(), 4, "{levels:?}");
 }
@@ -92,7 +92,7 @@ fn every_tab_of_the_profile_form_changes_the_cut() {
     assert_eq!(op.start_at, StartAt::Near(4));
     click(&mut h, "Calculate");
     assert_eq!(h.state().work.doc.toolpaths.len(), 1);
-    assert!(!h.state().work.doc.toolpaths[0].moves.is_empty());
+    assert!(!h.state().work.doc.toolpaths[0].moves().is_empty());
 }
 
 #[test]
@@ -109,7 +109,7 @@ fn changing_where_a_toolpath_starts_moves_its_first_cut() {
     click(&mut h, "Start point 1");
     click(&mut h, "Calculate");
     h.run();
-    let top_left = first(&h.state().work.doc.toolpaths[0].moves);
+    let top_left = first(h.state().work.doc.toolpaths[0].moves());
     // Opened again and changed, the same toolpath starts somewhere else.
     h.state_mut().work.selection.toolpath = Some(0);
     h.state_mut().edit_toolpath();
@@ -119,7 +119,7 @@ fn changing_where_a_toolpath_starts_moves_its_first_cut() {
     click(&mut h, "Calculate");
     h.run();
     assert_eq!(h.state().work.doc.toolpaths.len(), 1);
-    let bottom_right = first(&h.state().work.doc.toolpaths[0].moves);
+    let bottom_right = first(h.state().work.doc.toolpaths[0].moves());
     assert!(bottom_right[0] > top_left[0] + 0.5 && bottom_right[1] < top_left[1] - 0.5, "{top_left:?} then {bottom_right:?}");
 }
 

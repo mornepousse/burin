@@ -24,7 +24,7 @@ impl MachineFiles {
         }
         let (origin, z_shift, k) = self.posts.output_space(doc);
         let expected: Vec<toolpath::Move> = tp
-            .moves
+            .moves()
             .iter()
             .map(|m| toolpath::Move { p: [(m.p[0] - origin[0]) * k, (m.p[1] - origin[1]) * k, (m.p[2] + z_shift) * k], ..*m })
             .collect();

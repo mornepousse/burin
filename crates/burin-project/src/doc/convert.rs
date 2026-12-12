@@ -10,7 +10,6 @@ use burin_cam::toolpath::Move;
 use burin_geometry::geom::Path;
 
 use std::collections::HashMap;
-use std::sync::Arc;
 
 impl Doc {
     /// Changes the unit of the job, converting every stored length.
@@ -103,13 +102,7 @@ fn convert_model(doc: &mut Doc, k: f64) {
 fn convert_toolpaths(doc: &mut Doc, k: f64, metric: bool) {
     for tp in &mut doc.toolpaths {
         tp.op.change_units(k, metric);
-        tp.moves = Arc::new(tp.moves.iter().map(|m| scaled_move(m, k)).collect());
-        if tp.kept_moves.is_some() {
-            tp.kept_moves = Some(tp.moves.clone());
-        }
-        if let Some(steps) = &tp.kept_steps {
-            tp.kept_steps = Some(Arc::new(steps.iter().map(|s| scaled_step(s, k)).collect()));
-        }
+        tp.change_moves(|m| scaled_move(m, k), |s| scaled_step(s, k));
     }
 }
 

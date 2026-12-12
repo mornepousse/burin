@@ -81,7 +81,7 @@ mod tests {
         std::fs::remove_file(&file).unwrap();
         assert_eq!(b.work.doc.vectors.len(), 1);
         assert_eq!(b.work.doc.toolpaths.len(), 1);
-        assert!(!b.work.doc.toolpaths[0].moves.is_empty(), "paths come back after opening");
+        assert!(!b.work.doc.toolpaths[0].moves().is_empty(), "paths come back after opening");
         assert!(b.open_path(PathBuf::from("/nonexistent/file.burin")).is_err());
     }
 
@@ -652,7 +652,7 @@ mod file_format_tests {
             assert!(a.work.doc.vectors.iter().any(|v| matches!(&v.prim, Prim::Text { text, .. } if text == "Burin")), "{name}");
             assert_eq!(a.work.doc.toolpaths.len(), 2, "{name}");
             for tp in &a.work.doc.toolpaths {
-                assert!(tp.moves.iter().any(|m| !m.rapid), "{name}: {} is worked out again", tp.op.name);
+                assert!(tp.moves().iter().any(|m| !m.rapid), "{name}: {} is worked out again", tp.op.name);
             }
             assert!(a.work.doc.notes.contains("invented"), "{name}");
             seen += 1;

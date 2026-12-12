@@ -44,7 +44,7 @@ fn vcarve_flat_against_saved_jobs() {
                     t.op.name,
                     t.op.tool.dia,
                     t.op.tool.angle,
-                    t.kept_moves.as_ref().map_or(0, |m| m.len())
+                    t.kept_moves().map_or(0, |m| m.len())
                 );
             }
             if t.op.kind != toolpath::OpKind::VCarve
@@ -52,7 +52,7 @@ fn vcarve_flat_against_saved_jobs() {
             {
                 continue;
             }
-            let Some(saved) = &t.kept_moves else { continue };
+            let Some(saved) = &t.kept_moves() else { continue };
             let op = t.op.clone();
             if std::env::var("BURIN_ANY").is_err() {
                 assert!(op.clearance_tool.is_some(), "the import pairs the V-Carve with its clearing tool");

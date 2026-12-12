@@ -154,11 +154,11 @@ fn opening_a_project_brings_its_toolpaths_with_their_tool_settings_and_moves() {
     // Moves sit on the sheet like the shapes do: 200 up from the file's Y.
     assert_eq!(a.work.doc.machine_on_job().home(), [0.0, 200.0, 20.0]);
     assert_eq!(a.work.doc.machine.home(), [0.0, 0.0, 20.0], "measured from the zero, at the sheet's top left here");
-    assert_eq!(t.moves[0], toolpath::Move { p: [0.0, 200.0, 20.0], rapid: true, join: false });
-    assert_eq!(t.moves[1], toolpath::Move { p: [10.0, 190.0, 15.0], rapid: true, join: false });
+    assert_eq!(t.moves()[0], toolpath::Move { p: [0.0, 200.0, 20.0], rapid: true, join: false });
+    assert_eq!(t.moves()[1], toolpath::Move { p: [10.0, 190.0, 15.0], rapid: true, join: false });
     // It comes down fast to just above the material, then slowly.
-    assert_eq!(t.moves[2], toolpath::Move { p: [10.0, 190.0, 2.0], rapid: true, join: false });
-    assert_eq!(t.moves[3], toolpath::Move { p: [10.0, 190.0, -6.0], rapid: false, join: false });
+    assert_eq!(t.moves()[2], toolpath::Move { p: [10.0, 190.0, 2.0], rapid: true, join: false });
+    assert_eq!(t.moves()[3], toolpath::Move { p: [10.0, 190.0, -6.0], rapid: false, join: false });
     // It knows which shapes it was made from.
     assert_eq!(t.op.source.len(), 1);
     assert!(!t.op.paths.is_empty());
@@ -175,8 +175,8 @@ fn its_moves_stay_exact_through_saving_until_the_toolpath_is_calculated_here() {
     let mut b = App::for_tests();
     b.open_path(file).unwrap();
     std::fs::remove_dir_all(&dir).unwrap();
-    assert_eq!(b.work.doc.toolpaths[0].moves, a.work.doc.toolpaths[0].moves);
-    assert!(b.work.doc.toolpaths[0].kept_steps.is_some());
+    assert_eq!(b.work.doc.toolpaths[0].moves(), a.work.doc.toolpaths[0].moves());
+    assert!(b.work.doc.toolpaths[0].kept_steps().is_some());
     // Changing the shape it was made from works it out here instead.
     let id = b.work.doc.toolpaths[0].op.source[0];
     if let Some(v) = b.work.doc.vectors.iter_mut().find(|v| v.id == id) {
@@ -185,18 +185,18 @@ fn its_moves_stay_exact_through_saving_until_the_toolpath_is_calculated_here() {
         }
     }
     b.recalculate_all();
-    assert!(b.work.doc.toolpaths[0].kept_moves.is_none() && b.work.doc.toolpaths[0].kept_steps.is_none());
+    assert!(b.work.doc.toolpaths[0].kept_moves().is_none() && b.work.doc.toolpaths[0].kept_steps().is_none());
 }
 
 #[test]
 fn a_toolpath_from_a_project_file_follows_its_shape_and_keeps_its_settings() {
     let mut a = opened_with_toolpath("tp-follow");
     a.work.doc.toolpaths[0].op.climb = false;
-    let saved = a.work.doc.toolpaths[0].moves.clone();
+    let saved = a.work.doc.toolpaths[0].moves().clone();
     // Nothing changed: its moves stay exactly as they came, even when asked to recalculate.
     a.recalculate_all();
     a.recalculate_all();
-    assert!(std::sync::Arc::ptr_eq(&saved, &a.work.doc.toolpaths[0].moves) || saved == a.work.doc.toolpaths[0].moves);
+    assert!(std::sync::Arc::ptr_eq(&saved, a.work.doc.toolpaths[0].moves()) || saved == *a.work.doc.toolpaths[0].moves());
     assert!(a.work.notices.status.contains("kept as saved"), "{}", a.work.notices.status);
     let id = a.work.doc.toolpaths[0].op.source[0];
     for q in a.work.doc.vectors.iter_mut().filter(|v| v.id == id).flat_map(|v| v.paths.iter_mut()).flat_map(|p| p.pts.iter_mut()) {
@@ -204,8 +204,8 @@ fn a_toolpath_from_a_project_file_follows_its_shape_and_keeps_its_settings() {
     }
     a.recalculate_all();
     let t = &a.work.doc.toolpaths[0];
-    assert!(t.kept_moves.is_none(), "worked out again");
-    assert_ne!(saved, t.moves);
+    assert!(t.kept_moves().is_none(), "worked out again");
+    assert_ne!(saved, *t.moves());
     assert!(!t.op.climb, "with the file's own settings");
 }
 

@@ -385,7 +385,7 @@ fn paint_sheet_cuts(camera: &Camera2d, doc: &Doc, painter: &egui::Painter, k: us
     for t in doc.toolpaths.iter().filter(|t| t.sheet as usize == k && t.visible && (!job.two_sided || t.face == 0)) {
         let c = Color32::from_rgba_unmultiplied(t.color[0], t.color[1], t.color[2], if lit { 170 } else { 110 });
         let mut run: Vec<Pos2> = Vec::new();
-        for m in crate::cam::toolpath::working_moves(&t.moves) {
+        for m in crate::cam::toolpath::working_moves(t.moves()) {
             if m.rapid {
                 if run.len() >= 2 {
                     painter.add(Shape::line(std::mem::take(&mut run), Stroke::new(1.0, c)));

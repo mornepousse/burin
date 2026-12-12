@@ -56,17 +56,7 @@ impl Machining {
         let moves = Arc::new(moves);
         work.checkpoint();
         let color = work.doc.toolpaths.next_colour();
-        work.doc.toolpaths.push(Toolpath {
-            group: None,
-            op,
-            visible: true,
-            color,
-            moves: moves.clone(),
-            kept_moves: Some(moves),
-            kept_steps: None,
-            face: work.doc.active_face,
-            sheet: work.doc.active_sheet,
-        });
+        work.doc.toolpaths.push(Toolpath::new(op, color, work.doc.active_face, work.doc.active_sheet).with_kept_moves(moves));
         work.selection.toolpath = Some(work.doc.toolpaths.len() - 1);
         layout.screen = Screen::Work;
         self.right_open = true;

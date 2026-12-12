@@ -22,7 +22,7 @@ fn a_template_keeps_the_settings_and_finds_the_shapes_on_its_layer() {
     let tp = &other.state().work.doc.toolpaths[0];
     assert_eq!(tp.op.name, "Around");
     assert_eq!(tp.op.source, [shape]);
-    assert!(tp.moves.is_empty());
+    assert!(tp.moves().is_empty());
     assert!(tp.op.selector.as_ref().unwrap().layers == [at]);
     assert_eq!(other.state().work.selection.toolpath, Some(0));
     assert!(other.state().machining.tp_tools.template_waiting.is_none());
@@ -54,11 +54,11 @@ fn a_template_asks_about_layers_this_job_does_not_have() {
     other.state_mut().recalculate_all();
     for _ in 0..50 {
         other.run();
-        if !other.state().work.doc.toolpaths[0].moves.is_empty() {
+        if !other.state().work.doc.toolpaths[0].moves().is_empty() {
             break;
         }
     }
-    assert!(!other.state().work.doc.toolpaths[0].moves.is_empty(), "{}", other.state().work.notices.status);
+    assert!(!other.state().work.doc.toolpaths[0].moves().is_empty(), "{}", other.state().work.notices.status);
 
     // Taking away what lacks a layer can leave nothing, and says so.
     let mut other = start();
@@ -74,7 +74,7 @@ fn a_template_asks_about_layers_this_job_does_not_have() {
     assert_eq!(other.state().work.doc.layers.len(), layers);
     other.state_mut().recalculate_all();
     other.run();
-    assert!(other.state().work.doc.toolpaths[0].moves.is_empty());
+    assert!(other.state().work.doc.toolpaths[0].moves().is_empty());
     assert!(other.state().work.notices.status.contains("can't follow the drawing"), "{}", other.state().work.notices.status);
 }
 
@@ -132,7 +132,7 @@ fn the_job_sheet_lists_the_setup_and_each_toolpath() {
     }
     assert!(!page.contains("<the>"), "names can't break the page");
     assert!(!page.contains("Not calculated"));
-    h.state_mut().work.doc.toolpaths[0].moves = Default::default();
+    h.state_mut().work.doc.toolpaths[0].clear_moves();
     assert!(h.state().job_sheet_html("x").contains("Not calculated"));
 }
 

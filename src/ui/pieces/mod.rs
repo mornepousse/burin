@@ -9,7 +9,6 @@ use crate::ui::icon_button;
 use crate::ui::icons::Icon;
 use crate::ui::theme::MUTED;
 use egui::{RichText, TextEdit, Ui};
-use std::sync::Arc;
 
 mod file_names;
 #[cfg(test)]
@@ -133,7 +132,7 @@ impl MachineFiles {
         for (op, color) in ops {
             match toolpath::generate(&op, machine, &job, work.model.as_ref()) {
                 Ok(moves) if moves.is_empty() => return Err(tf!("These toolpaths have no moves, so there's nothing to write for them:\n\n{}\n\nUse Recalculate, or edit them to choose their shapes again, then save.", op.name)),
-                Ok(moves) => made.push(Toolpath { group: None, op, visible: true, color, moves: Arc::new(moves), kept_moves: None, kept_steps: None, face: work.doc.active_face, sheet: work.doc.active_sheet }),
+                Ok(moves) => made.push(Toolpath::new(op, color, work.doc.active_face, work.doc.active_sheet ).with_moves(moves)),
                 Err(why) => return Err(tf!("{}: {}", op.name, why)),
             }
         }

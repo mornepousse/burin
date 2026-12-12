@@ -69,7 +69,7 @@ fn construction_shapes_are_never_cut() {
     a.work.selection.shapes = vec![keep, guide];
     a.start_op(crate::cam::toolpath::OpKind::Profile);
     a.calculate_op();
-    let far = a.work.doc.toolpaths[0].moves.iter().filter(|m| !m.rapid && m.p[2] < 0.0).map(|m| m.p[0]).fold(0.0, f64::max);
+    let far = a.work.doc.toolpaths[0].moves().iter().filter(|m| !m.rapid && m.p[2] < 0.0).map(|m| m.p[0]).fold(0.0, f64::max);
     assert!(far < 5.0, "only the normal circle is cut: {far}");
     a.set_construction(false);
     assert!(!a.work.doc.vectors.iter().find(|v| v.id == guide).unwrap().construction);

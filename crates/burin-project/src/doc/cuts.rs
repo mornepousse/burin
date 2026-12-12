@@ -13,7 +13,7 @@ impl Doc {
     /// run's places in the list.
     pub fn tool_files(&self) -> Vec<Vec<usize>> {
         let mut runs: Vec<Vec<usize>> = Vec::new();
-        for (i, t) in self.toolpaths.iter().enumerate().filter(|(_, t)| t.visible && self.side().has_toolpath(t) && !t.moves.is_empty()) {
+        for (i, t) in self.toolpaths.iter().enumerate().filter(|(_, t)| t.visible && self.side().has_toolpath(t) && !t.moves().is_empty()) {
             match runs.last_mut() {
                 // A run is made with its first toolpath in it.
                 Some(run) if run.last().is_some_and(|&k| self.toolpaths[k].op.tool.same_cutter(&t.op.tool)) => run.push(i),
@@ -33,7 +33,7 @@ impl Doc {
         let mut lo = [f64::MAX; 2];
         let mut hi = [f64::MIN; 2];
         for i in self.visible_toolpaths() {
-            for m in self.toolpaths[i].moves.iter().filter(|m| !m.rapid) {
+            for m in self.toolpaths[i].moves().iter().filter(|m| !m.rapid) {
                 lo = [lo[0].min(m.p[0]), lo[1].min(m.p[1])];
                 hi = [hi[0].max(m.p[0]), hi[1].max(m.p[1])];
             }

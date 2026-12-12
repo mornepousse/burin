@@ -53,7 +53,7 @@ impl MergeChoices {
         let empty: Vec<&str> = chosen
             .iter()
             .map(|i| &work.doc.toolpaths[*i])
-            .filter(|t| toolpath::cuts_of(&t.moves, 0).is_empty())
+            .filter(|t| toolpath::cuts_of(t.moves(), 0).is_empty())
             .map(|t| t.op.name.as_str())
             .collect();
         if !empty.is_empty() {
@@ -91,7 +91,7 @@ impl MergeChoices {
             grid: c.grid,
             shortest: c.shortest,
         };
-        let lists: Vec<&[toolpath::Move]> = chosen.iter().map(|i| doc.toolpaths[*i].moves.as_slice()).collect();
+        let lists: Vec<&[toolpath::Move]> = chosen.iter().map(|i| doc.toolpaths[*i].moves().as_slice()).collect();
         Arc::new(toolpath::merged_moves(&lists, choices, c.by_part, doc.machine_on_job(), metric))
     }
 }
@@ -167,17 +167,7 @@ impl ToolpathToolsState {
 fn add_merged_toolpath(work: &mut Work, model3d: &mut Model3d, op: toolpath::Op, moves: Arc<Vec<toolpath::Move>>, merged: usize) {
     let color = work.doc.toolpaths.next_colour();
     work.notices.status = tf!("{} toolpaths merged into {}. They are now hidden, so the file won't cut them twice.", merged, op.name);
-    work.doc.toolpaths.push(Toolpath {
-        group: None,
-        op,
-        visible: true,
-        color,
-        kept_moves: Some(moves.clone()),
-        kept_steps: None,
-        moves,
-        face: work.doc.active_face,
-        sheet: work.doc.active_sheet,
-    });
+    work.doc.toolpaths.push(Toolpath::new(op, color, work.doc.active_face, work.doc.active_sheet).with_kept_moves(moves));
     work.selection.toolpath = Some(work.doc.toolpaths.len() - 1);
     model3d.view.reset_preview();
 }

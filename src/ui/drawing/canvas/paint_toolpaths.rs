@@ -31,8 +31,8 @@ pub(super) fn paint_toolpaths_2d(camera: &Camera2d, work: &Work, machining: &Mac
         if tp.op.tabs {
             paint_tabs(camera, painter, &tp.op, view);
         }
-        if let Some(i) = tp.moves.iter().position(|m| !m.rapid) {
-            let start = tp.moves[i.saturating_sub(1)].p;
+        if let Some(i) = tp.moves().iter().position(|m| !m.rapid) {
+            let start = tp.moves()[i.saturating_sub(1)].p;
             let r = Rect::from_center_size(camera.to_screen([start[0], start[1]]), vec2(8.0, 8.0));
             painter.rect_filled(r, 0.0, Color32::from_rgb(46, 160, 72));
             painter.rect_stroke(r, 0.0, Stroke::new(1.0, theme::SHEET_INK), StrokeKind::Inside);
@@ -46,7 +46,7 @@ pub(super) fn paint_solid_previews(camera: &Camera2d, doc: &Doc, painter: &egui:
         let width = (tp.op.tool.dia as f32 * camera.scale).max(1.0);
         let fill = Color32::from_rgba_unmultiplied(196, 96, 96, 70);
         let mut run: Vec<Pos2> = Vec::new();
-        for m in crate::cam::toolpath::working_moves(&tp.moves) {
+        for m in crate::cam::toolpath::working_moves(tp.moves()) {
             let q = camera.to_screen([m.p[0], m.p[1]]);
             if m.rapid {
                 if run.len() >= 2 {
@@ -98,7 +98,7 @@ fn paint_toolpath_lines(camera: &Camera2d, painter: &egui::Painter, tp: &Toolpat
             points.clear();
         }
     };
-    for m in crate::cam::toolpath::working_moves(&tp.moves) {
+    for m in crate::cam::toolpath::working_moves(tp.moves()) {
         let q = camera.to_screen([m.p[0], m.p[1]]);
         if m.rapid {
             flush(&mut line_points);

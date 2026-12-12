@@ -140,13 +140,13 @@ fn a_project_opening_is_not_a_warning_yet() {
     let dir = std::env::temp_dir().join(format!("burin-open-deep-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("job.burin");
-    h.state_mut().work.doc.toolpaths[0].moves = Default::default();
+    h.state_mut().work.doc.toolpaths[0].clear_moves();
     std::fs::write(&file, serde_json::to_string(&h.state().work.doc).unwrap()).unwrap();
     let mut a = App::for_tests();
     a.open_path(file).unwrap();
     std::fs::remove_dir_all(&dir).unwrap();
     assert!(a.work.notices.message.is_none());
-    assert!(!a.work.doc.toolpaths[0].moves.is_empty(), "its moves are worked out again all the same");
+    assert!(!a.work.doc.toolpaths[0].moves().is_empty(), "its moves are worked out again all the same");
     // The preview still tells.
     a.preview(vec![0]);
     assert!(a.work.notices.message.as_deref().unwrap_or("").contains("cut through"));
@@ -159,7 +159,7 @@ fn a_toolpath_deeper_than_its_settings_say_warns_from_its_moves() {
     let thick = h.state().work.doc.job.thickness;
     h.state_mut().work.doc.toolpaths[0].op.kind = crate::cam::toolpath::OpKind::VCarve;
     h.state_mut().work.doc.toolpaths[0].op.flat_depth = 0.0;
-    h.state_mut().work.doc.toolpaths[0].moves = std::sync::Arc::new(vec![
+    h.state_mut().work.doc.toolpaths[0].set_calculated(vec![
         crate::cam::toolpath::Move { p: [1.0, 1.0, 1.0], rapid: true, join: false },
         crate::cam::toolpath::Move { p: [1.0, 1.0, -thick - 0.2], rapid: false, join: false },
     ]);
@@ -179,7 +179,7 @@ fn a_v_carve_wider_than_the_material_is_deep_stays_within_it_and_warns_of_nothin
     h.state_mut().confirm_depth_then_calculate();
     assert!(h.state().machining.tp_list.through_warning.is_none());
     let tp = &h.state().work.doc.toolpaths[0];
-    let deep = crate::cam::toolpath::deepest_move(&tp.moves);
+    let deep = crate::cam::toolpath::deepest_move(tp.moves());
     assert!((deep - thick).abs() < 1e-9, "down to the bottom of the material, {thick}, and no further: {deep}");
     assert!(crate::cam::toolpath::deepest_cut_in(&tp.op, thick) <= thick + 1e-9);
     assert!(!h.state().work.notices.message.as_deref().unwrap_or("").contains("cut through"), "{:?}", h.state().work.notices.message);

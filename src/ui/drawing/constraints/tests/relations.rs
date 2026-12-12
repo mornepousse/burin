@@ -227,10 +227,10 @@ fn toolpaths_wait_for_recalculate_when_a_rule_moves_their_shapes() {
     assert!(a.add_constraint(Kind::Fixed, vec![Elem::Centre { v: d1 }]));
     assert!(a.add_constraint(Kind::Concentric, vec![Elem::Round { v: d2 }, Elem::Round { v: d1 }]));
     a.maintain_constraints();
-    let drilled = a.work.doc.toolpaths[0].moves.iter().find(|m| !m.rapid).unwrap().p;
+    let drilled = a.work.doc.toolpaths[0].moves().iter().find(|m| !m.rapid).unwrap().p;
     assert!((drilled[0] - 7.0).abs() < 1e-3, "not on its own: {drilled:?}");
     a.recalculate_all();
-    let drilled = a.work.doc.toolpaths[0].moves.iter().find(|m| !m.rapid).unwrap().p;
+    let drilled = a.work.doc.toolpaths[0].moves().iter().find(|m| !m.rapid).unwrap().p;
     assert!((drilled[0] - 2.0).abs() < 1e-3, "the drill went with the hole: {drilled:?}");
 }
 

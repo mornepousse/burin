@@ -30,7 +30,7 @@ pub fn optimized(doc: &Doc, chosen: &[&Toolpath]) -> Vec<(usize, Toolpath)> {
     while i < chosen.len() {
         let t = chosen[i];
         let Some(g) = t.group.clone().filter(|g| doc.toolpath_groups().is_optimized(g)) else {
-            if let Some(m) = t.moves.iter().rev().find(|m| !m.rapid) {
+            if let Some(m) = t.moves().iter().rev().find(|m| !m.rapid) {
                 run.at = m.p;
             }
             last_hold::note_cuts(&mut run.held, t, doc.job.thickness);
@@ -71,7 +71,7 @@ impl Run<'_> {
     /// they cut nothing.
     fn joined(&mut self, g: &str, kind: &[&Toolpath]) -> Option<Toolpath> {
         let first = kind[0];
-        let lists: Vec<&[burin_cam::toolpath::Move]> = kind.iter().map(|t| t.moves.as_slice()).collect();
+        let lists: Vec<&[burin_cam::toolpath::Move]> = kind.iter().map(|t| t.moves().as_slice()).collect();
         if lists.iter().all(|m| burin_cam::toolpath::cuts_of(m, 0).is_empty()) {
             return None;
         }
@@ -93,9 +93,7 @@ impl Run<'_> {
             let one_kind = kind.iter().all(|t| t.op.kind == first.op.kind);
             joined.op.name = format!("{} - {}", g, if one_kind { first.op.kind.title().to_string() } else { first.op.tool.name.clone() });
         }
-        joined.moves = moves.clone();
-        joined.kept_moves = Some(moves);
-        joined.kept_steps = None;
+        joined.keep_moves(moves, None);
         Some(joined)
     }
 }

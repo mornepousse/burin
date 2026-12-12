@@ -214,7 +214,7 @@ fn a_placed_picture_is_carved_as_grooves_deepest_where_it_is_darkest() {
     a.calculate_op();
     assert_eq!(a.work.doc.toolpaths.len(), 1, "{:?}", a.machining.right);
     let tp = &a.work.doc.toolpaths[0];
-    let cuts: Vec<_> = tp.moves.iter().filter(|m| !m.rapid).collect();
+    let cuts: Vec<_> = tp.moves().iter().filter(|m| !m.rapid).collect();
     assert!(cuts.len() > 100);
     // The picture is 85% black at its darkest: grooves go that share of the depth down.
     let deepest = cuts.iter().map(|m| m.p[2]).fold(0.0, f64::min);
@@ -228,10 +228,10 @@ fn a_placed_picture_is_carved_as_grooves_deepest_where_it_is_darkest() {
         );
     }
     // Recalculate works it out again, with no shapes chosen.
-    let before = tp.moves.clone();
-    a.work.doc.toolpaths[0].moves = std::sync::Arc::new(Vec::new());
+    let before = tp.moves().clone();
+    a.work.doc.toolpaths[0].clear_moves();
     a.recalculate_all();
-    assert_eq!(a.work.doc.toolpaths[0].moves, before);
+    assert_eq!(*a.work.doc.toolpaths[0].moves(), before);
     // And the project keeps it.
     let back = Doc::from_text(&a.work.doc.to_text().unwrap()).unwrap();
     assert_eq!(back.toolpaths[0].op.photo.as_ref(), Some(&src));
@@ -267,7 +267,7 @@ fn the_3d_model_is_carved_as_a_drawing_and_follows_the_model() {
     photo.sketch = true;
     a.calculate_op();
     assert_eq!(a.work.doc.toolpaths.len(), 1, "{:?}", a.machining.right);
-    let reach = |a: &App| a.work.doc.toolpaths[0].moves.iter().filter(|m| !m.rapid).map(|m| m.p[0]).fold(0.0, f64::max);
+    let reach = |a: &App| a.work.doc.toolpaths[0].moves().iter().filter(|m| !m.rapid).map(|m| m.p[0]).fold(0.0, f64::max);
     assert!(reach(&a) < w / 2.0, "only where the shape is: {}", reach(&a));
     let Some(c) = a.work.doc.components.last_mut() else { panic!("the model is there") };
     c.visible = false;

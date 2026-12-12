@@ -134,7 +134,7 @@ fn an_svgs_pictures_come_in_with_it() {
     (other.work.doc.bitmaps[0].width, other.work.doc.bitmaps[0].at, other.work.doc.bitmaps[0].angle) = (4.0, [3.0, 4.0], 90.0);
     other.start_op(toolpath::OpKind::Photo);
     other.calculate_op();
-    let moves = &other.work.doc.toolpaths[0].moves;
+    let moves = &other.work.doc.toolpaths[0].moves();
     let (lo, hi) = moves.iter().filter(|m| m.p[2] < 0.0).fold(([f64::MAX; 2], [f64::MIN; 2]), |(lo, hi), m| {
         ([lo[0].min(m.p[0]), lo[1].min(m.p[1])], [hi[0].max(m.p[0]), hi[1].max(m.p[1])])
     });
@@ -151,7 +151,7 @@ fn another_programs_machine_file_comes_in_as_a_toolpath_that_stays_as_it_is() {
     let tp = h.state().work.doc.toolpaths.last().unwrap().clone();
     assert_eq!(tp.op.name, "other.nc");
     assert!(tp.op.imported);
-    let cut: Vec<[f64; 3]> = tp.moves.iter().filter(|m| !m.rapid).map(|m| m.p).collect();
+    let cut: Vec<[f64; 3]> = tp.moves().iter().filter(|m| !m.rapid).map(|m| m.p).collect();
     let zero = h.state().work.doc.job.origin();
     assert!((cut[1][0] - (50.8 + zero[0])).abs() < 1e-9, "inches turned to millimetres: {cut:?}");
     assert!(h.state().work.notices.status.contains("Check its tool"));
@@ -161,7 +161,7 @@ fn another_programs_machine_file_comes_in_as_a_toolpath_that_stays_as_it_is() {
     h.state_mut().work.notices.message = None;
     h.state_mut().recalculate_all();
     h.run();
-    assert_eq!(*h.state().work.doc.toolpaths.last().unwrap().moves, *tp.moves, "recalculating leaves it alone");
+    assert_eq!(*h.state().work.doc.toolpaths.last().unwrap().moves(), *tp.moves(), "recalculating leaves it alone");
     assert!(h.state_mut().import_toolpath("x.nc", "G0 X1\nM30").is_err());
 }
 
