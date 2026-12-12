@@ -1,10 +1,10 @@
 //! A picture made a little at a time between frames, where there are no threads.
 
-use super::baked::Baked;
 use super::image_key::ImageKey;
 use super::order::Order;
 use super::types::{Finished, Pass, Raster, Stage};
-use super::wood_table::WoodTable;
+use crate::model3d::render3d::Baked;
+use crate::model3d::render3d::WoodTable;
 use crate::platform::Instant;
 use egui::Color32;
 use std::sync::mpsc::Sender;

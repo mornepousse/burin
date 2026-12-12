@@ -1,9 +1,9 @@
 //! The small types of the 3D view: what a picture is made from, in which stage, and what a line of sight meets.
 
-use super::baked::Baked;
 use super::image_key::ImageKey;
-use super::wood_table::WoodTable;
 use crate::model3d::relief::{Grid, Sim};
+use crate::model3d::render3d::Baked;
+use crate::model3d::render3d::WoodTable;
 use egui::{Color32, Rect};
 use std::sync::Arc;
 

@@ -1,6 +1,15 @@
 //! The 3D picture's own sums, on plain numbers: the grain of wood, how bright a lit spot is, and
 //! the filters that soften and shrink a grid of heights before it is shaded.
 
+mod baked;
+mod wood_table;
+
+pub use baked::{Baked, MOST_CROWDING, SHADE_CELLS};
+pub use wood_table::{WoodTable, GRAIN_PER_DEPTH};
+
+/// Main light, from the viewer's side so the walls they look at are lit, and a weak one
+/// from the other side so nothing goes black (`FILL_LIGHT`).
+pub const KEY_LIGHT: [f32; 3] = [-0.46, -0.38, 0.8];
 /// The weak light from the side away from the main one, so nothing goes black.
 const FILL_LIGHT: [f32; 3] = [0.5, 0.25, 0.45];
 

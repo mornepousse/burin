@@ -1,10 +1,10 @@
 //! The 3D view: draws the material, the model or the carve result as a shaded surface.
 
+use crate::model3d::render3d::KEY_LIGHT;
 use crate::ui::app::App;
 use egui::{Rect, Sense};
 use painting::{paint_backdrop, paint_stock_marks};
 
-mod baked;
 mod camera;
 mod image_key;
 mod order;
@@ -18,7 +18,6 @@ mod surface_state;
 #[cfg(test)]
 mod tests;
 mod types;
-mod wood_table;
 
 pub use camera::Camera;
 pub use projection::Projection;
@@ -27,10 +26,6 @@ pub(crate) use types::SurfaceCache;
 
 /// The most pixels of the quick picture; fewer on a computer that can't keep up.
 const MOST_QUICK_PIXELS: f32 = 1_200_000.0;
-
-/// Main light, from the viewer's side so the walls they look at are lit, and a weak one
-/// from the other side so nothing goes black (`render3d::FILL_LIGHT`).
-const KEY_LIGHT: [f32; 3] = [-0.46, -0.38, 0.8];
 
 /// The Light Follows Viewer command: the number its menu entry goes by.
 pub(crate) const LIGHT_FOLLOWS_VIEWER_COMMAND: u32 = 32889;

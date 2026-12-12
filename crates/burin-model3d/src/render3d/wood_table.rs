@@ -1,12 +1,12 @@
 //! The colour of the wood at each spot of the board, worked out once.
 
-use crate::model3d::render3d::par_rows;
+use super::par_rows;
 
 /// Grain runs through the wood: each level down shows a slightly different layer.
-pub(super) const GRAIN_PER_DEPTH: f32 = 1.2;
+pub const GRAIN_PER_DEPTH: f32 = 1.2;
 
 /// Wood colours worked out ahead, since the grain is slow to compute at every pixel.
-pub(super) struct WoodTable {
+pub struct WoodTable {
     nx: usize,
     ny: usize,
     /// Job units per table step.
@@ -18,7 +18,7 @@ pub(super) struct WoodTable {
 
 impl WoodTable {
     /// The colours of a board, as `colour` gives them at each place.
-    pub(super) fn of(w: f32, h: f32, thick: f32, colour: impl Fn(f32, f32) -> [f32; 3] + Sync) -> WoodTable {
+    pub fn of(w: f32, h: f32, thick: f32, colour: impl Fn(f32, f32) -> [f32; 3] + Sync) -> WoodTable {
         let size = w.max(h);
         let step = size / 1024.0;
         let y0 = -thick * GRAIN_PER_DEPTH - step;
@@ -32,7 +32,7 @@ impl WoodTable {
         WoodTable { nx, ny, step, y0, rgb }
     }
 
-    pub(super) fn at(&self, x: f32, y: f32) -> [f32; 3] {
+    pub fn at(&self, x: f32, y: f32) -> [f32; 3] {
         let fx = (x / self.step).clamp(0.0, (self.nx - 1) as f32);
         let fy = ((y - self.y0) / self.step).clamp(0.0, (self.ny - 1) as f32);
         let (ix, iy) = ((fx as usize).min(self.nx - 2), (fy as usize).min(self.ny - 2));

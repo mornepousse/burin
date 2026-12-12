@@ -1,8 +1,8 @@
 //! The surface made ready for drawing: its heights, its slopes and the light on each cell.
 
 use super::KEY_LIGHT;
-use crate::model3d::relief::{CutIndex, Grid, Sim, SHAPED, WALL};
-use crate::model3d::render3d::{box_blur, lit, par_rows, shrunk};
+use super::{box_blur, lit, par_rows, shrunk};
+use crate::relief::{CutIndex, Grid, Sim, SHAPED, WALL};
 
 /// How wide, in cells, the nearer of the two rings is that tell how hollow a spot is.
 const NEAR_RING: usize = 6;
@@ -16,45 +16,44 @@ const MOST_SHAPE_WORK: f32 = 8.0;
 /// The same limit for upright walls, in the same measure as `MOST_SHAPE_WORK`.
 const MOST_WALL_WORK: f32 = 30.0;
 /// Even a little of it is too slow when each look-up goes through this many moves.
-pub(super) const MOST_CROWDING: f32 = 150.0;
+pub const MOST_CROWDING: f32 = 150.0;
 
 /// How far along the light's beam a cast shadow is looked for, in cells of the shading grid.
 const SHADOW_REACH: [f32; 16] = [1.0, 2.0, 3.0, 4.0, 6.0, 8.0, 11.0, 15.0, 20.0, 27.0, 36.0, 48.0, 64.0, 85.0, 113.0, 150.0];
 
 /// How many cells the soft part of the light is worked out on, however fine the surface is.
-pub(super) const SHADE_CELLS: usize = 1_000_000;
+pub const SHADE_CELLS: usize = 1_000_000;
 
 /// The surface ready for drawing: its heights, and what its lighting is worked out from.
-pub(super) struct Baked {
-    pub(super) nx: usize,
-    pub(super) ny: usize,
-    pub(super) cell: f32,
-    pub(super) w: f32,
-    pub(super) h: f32,
+pub struct Baked {
+    pub nx: usize,
+    pub ny: usize,
+    pub cell: f32,
+    pub w: f32,
+    pub h: f32,
     z: Vec<f32>,
     /// Average height nearby and further out, and shadow, on a grid of its own that is never very
     /// large. Empty for a flat surface. All of these vary smoothly, so walls are shaded without stripes.
-    pub(super) shade: Vec<[f32; 3]>,
+    pub shade: Vec<[f32; 3]>,
     shade_nx: usize,
     shade_ny: usize,
     shade_cell: f32,
     /// The cells where the true surface is worked out from the tool's moves, not read from the grid.
-    pub(super) walls: Vec<bool>,
-    pub(super) cuts: Option<CutIndex>,
-    pub(super) z_max: f32,
-    pub(super) floor: f32,
+    pub walls: Vec<bool>,
+    pub cuts: Option<CutIndex>,
+    pub z_max: f32,
+    pub floor: f32,
 }
 
 impl Baked {
     /// `top` is the height of the material's top in the grid; heights end up 0 there. `walls` marks
     /// the cells whose slope only stands for an upright wall.
-    #[cfg(test)]
-    pub(super) fn new(g: &Grid, carved: Option<&Sim>, top: f32, thick: f32, w: f32, h: f32) -> Baked {
+    pub fn new(g: &Grid, carved: Option<&Sim>, top: f32, thick: f32, w: f32, h: f32) -> Baked {
         Baked::lit_by(g, carved, top, thick, w, h, Some(KEY_LIGHT))
     }
 
     /// `shadow_light` is the light that casts shadows; none when shadows are off.
-    pub(super) fn lit_by(g: &Grid, carved: Option<&Sim>, top: f32, thick: f32, w: f32, h: f32, shadow_light: Option<[f32; 3]>) -> Baked {
+    pub fn lit_by(g: &Grid, carved: Option<&Sim>, top: f32, thick: f32, w: f32, h: f32, shadow_light: Option<[f32; 3]>) -> Baked {
         let (nx, ny, cell) = (g.nx, g.ny, g.cell as f32);
         let floor = -thick;
         let z: Vec<f32> = g.data.iter().map(|v| (v - top).max(floor)).collect();
@@ -80,12 +79,11 @@ impl Baked {
     }
 
     /// A much smaller copy, quick enough to make afresh at every frame while the tool is moving.
-    #[cfg(test)]
-    pub(super) fn quick(g: &Grid, top: f32, thick: f32, w: f32, h: f32) -> Baked {
+    pub fn quick(g: &Grid, top: f32, thick: f32, w: f32, h: f32) -> Baked {
         Baked::quick_lit(g, top, thick, w, h, Some(KEY_LIGHT))
     }
 
-    pub(super) fn quick_lit(g: &Grid, top: f32, thick: f32, w: f32, h: f32, shadow_light: Option<[f32; 3]>) -> Baked {
+    pub fn quick_lit(g: &Grid, top: f32, thick: f32, w: f32, h: f32, shadow_light: Option<[f32; 3]>) -> Baked {
         let shrink = (((g.nx * g.ny) as f32 / SHADE_CELLS as f32).sqrt().ceil() as usize).max(1);
         if shrink == 1 {
             return Baked::lit_by(g, None, top, thick, w, h, shadow_light);
@@ -108,7 +106,7 @@ impl Baked {
         (iy * self.nx + ix, fx - ix as f32, fy - iy as f32)
     }
 
-    pub(super) fn height(&self, x: f32, y: f32) -> f32 {
+    pub fn height(&self, x: f32, y: f32) -> f32 {
         let (i, ..) = self.locate(x, y);
         if let (Some(cuts), true) = (&self.cuts, self.near_wall(i)) {
             return cuts.surface(x, y).0.max(self.floor);
@@ -117,7 +115,7 @@ impl Baked {
     }
 
     /// The height from the grid alone, as the slopes standing for walls really are.
-    pub(super) fn raw_height(&self, x: f32, y: f32) -> f32 {
+    pub fn raw_height(&self, x: f32, y: f32) -> f32 {
         let (i, tx, ty) = self.locate(x, y);
         let v = &self.z;
         let low = v[i] * (1.0 - tx) + v[i + 1] * tx;
@@ -126,13 +124,12 @@ impl Baked {
     }
 
     /// The light at a point on the surface, from its true height rather than its cell's.
-    #[cfg(test)]
-    pub(super) fn brightness(&self, x: f32, y: f32, z: f32) -> f32 {
+    pub fn brightness(&self, x: f32, y: f32, z: f32) -> f32 {
         self.brightness_of(x, y, z, true, KEY_LIGHT)
     }
 
     /// `exact` is the true surface; without it, what the grid says, much quicker while things move.
-    pub(super) fn brightness_of(&self, x: f32, y: f32, z: f32, exact: bool, key: [f32; 3]) -> f32 {
+    pub fn brightness_of(&self, x: f32, y: f32, z: f32, exact: bool, key: [f32; 3]) -> f32 {
         if self.shade.is_empty() {
             return 1.0;
         }
@@ -192,7 +189,7 @@ impl Baked {
     }
 
     /// Nothing is left here: the tool went right through.
-    pub(super) fn is_air(&self, height: f32) -> bool {
+    pub fn is_air(&self, height: f32) -> bool {
         height <= self.floor + (-self.floor * 1e-3).max(1e-5)
     }
 }

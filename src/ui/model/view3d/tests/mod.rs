@@ -1,12 +1,12 @@
 //! Tests of the 3D view: what they share.
 
-use super::baked::{Baked, MOST_CROWDING, SHADE_CELLS};
 use super::order::picture_size;
 use super::scene::{Scene, MODELING_PLANE_OPACITY};
 use super::surface_picture::key_light;
 use super::types::Hit;
 use super::*;
 use crate::model3d::relief::{CutIndex, Cutter, Grid, Sim, ToolKind, WALL};
+use crate::model3d::render3d::{Baked, MOST_CROWDING, SHADE_CELLS};
 use crate::ui::app::{App, Machined, Quality3d};
 use egui::{pos2, vec2, Color32, Rect};
 use std::sync::atomic::AtomicBool;

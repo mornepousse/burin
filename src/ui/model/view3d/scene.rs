@@ -1,10 +1,10 @@
 //! What a picture is drawn from: follows each line of sight to the surface and colours what it meets.
 
-use super::baked::Baked;
 use super::projection::Projection;
 use super::types::{Hit, Raster};
-use super::wood_table::{WoodTable, GRAIN_PER_DEPTH};
+use crate::model3d::render3d::Baked;
 use crate::model3d::render3d::{lit, par_rows};
+use crate::model3d::render3d::{WoodTable, GRAIN_PER_DEPTH};
 use crate::ui::app::Machined;
 use egui::{pos2, Color32, Pos2, Rect};
 use std::sync::atomic::{AtomicBool, Ordering};
