@@ -66,6 +66,11 @@ impl Camera2d {
             self.fit_view(&work.doc, rect);
             return;
         };
+        self.fit_box(lo, hi, rect);
+    }
+
+    /// Looks at this box of the sheet, from its lowest to its highest corner, with room around it.
+    pub(crate) fn fit_box(&mut self, lo: [f64; 2], hi: [f64; 2], rect: Rect) {
         let (w, h) = (((hi[0] - lo[0]) as f32).max(0.01), ((hi[1] - lo[1]) as f32).max(0.01));
         self.scale = (rect.width() * 0.7 / w).min(rect.height() * 0.7 / h);
         let c = rect.center();

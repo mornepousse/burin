@@ -26,6 +26,7 @@ pub(super) mod missingfonts;
 pub(super) mod nesting;
 pub(super) mod nodes;
 pub(super) mod pencil;
+mod picture_list;
 pub(in crate::ui) mod pictures;
 pub(super) mod plates;
 pub(super) mod selection_edit;

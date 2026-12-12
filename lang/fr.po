@@ -9383,3 +9383,13 @@ msgid "{loose} piece has little to hold it at the end of its cut and could come 
 msgid_plural "{loose} pieces have little to hold them at the end of their cuts and could come loose: tick Tabs to hold the part, or fix them down."
 msgstr[0] "{loose} pièce est mal tenue à la fin de sa découpe et pourrait se détacher : cochez « Attaches pour tenir la pièce », ou fixez-la."
 msgstr[1] "{loose} pièces sont mal tenues à la fin de leur découpe et pourraient se détacher : cochez « Attaches pour tenir la pièce », ou fixez-les."
+
+#. The pictures listed below the layers (drawing/picture_list.rs).
+msgid "Find {} on the drawing"
+msgstr "Trouver {} sur le dessin"
+
+msgid "Remove {}"
+msgstr "Supprimer {}"
+
+msgid "A picture is behind the drawing, on no layer. Choose one to move, size or turn it."
+msgstr "Une image est derrière le dessin, sur aucun calque. Choisissez-en une pour la déplacer, la redimensionner ou la tourner."

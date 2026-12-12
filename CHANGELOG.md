@@ -26,6 +26,10 @@ stepover, so that they are all the same distance apart up to the middle.
   instead of where the way there is shortest. A start you chose yourself stays.
 - Check Before Cutting suggests tabs for the pieces that little would hold.
 
+**Pictures in the layers panel.** A picture brought in to trace is now listed under the layers, where it can be
+hidden, found on the drawing (to move, size or turn it) or removed. Before, once traced, its outlines covered it
+and it could only be removed from the trace form.
+
 ## 0.17.0 (2026-12-11)
 
 **Drawings from other programs.**
