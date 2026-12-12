@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Mutex;
 use wasm_bindgen::{closure::Closure, JsCast};
 
@@ -15,6 +16,25 @@ const UPLOADS: &str = "/uploads";
 static PAGE_FILES: Mutex<Option<HashMap<PathBuf, Vec<u8>>>> = Mutex::new(None);
 /// Files chosen or dropped since the program last asked, waiting for `take_picked`.
 static PICKED_FILES: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
+/// Whether the browser's file picker is open, as far as the page can tell.
+static PICKING: AtomicBool = AtomicBool::new(false);
+/// How many chosen files the browser is still reading.
+static READING: AtomicUsize = AtomicUsize::new(0);
+
+/// What the page waits for from the browser.
+pub(super) fn waiting() -> Option<super::Waiting> {
+    if READING.load(Ordering::Relaxed) > 0 {
+        Some(super::Waiting::Reading)
+    } else {
+        PICKING.load(Ordering::Relaxed).then_some(super::Waiting::Choice)
+    }
+}
+
+/// The picker closed without a file: nothing more is waited for.
+fn picking_ended() {
+    PICKING.store(false, Ordering::Relaxed);
+    super::wake();
+}
 
 fn unsupported(path: &Path) -> io::Error {
     io::Error::new(io::ErrorKind::NotFound, format!("{} isn't in this page", path.display()))
@@ -105,19 +125,32 @@ pub(super) fn pick(extensions: &[String], several: bool) {
     }
     let chosen = input.clone();
     let on_change = Closure::<dyn FnMut()>::new(move || {
-        let Some(files) = chosen.files() else { return };
+        PICKING.store(false, Ordering::Relaxed);
+        let Some(files) = chosen.files() else { return super::wake() };
+        READING.fetch_add(files.length() as usize, Ordering::Relaxed);
         for i in 0..files.length() {
-            let Some(file) = files.get(i) else { continue };
+            let Some(file) = files.get(i) else {
+                READING.fetch_sub(1, Ordering::Relaxed);
+                continue;
+            };
             let name = file.name();
             wasm_bindgen_futures::spawn_local(async move {
-                let Ok(buffer) = wasm_bindgen_futures::JsFuture::from(file.array_buffer()).await else { return };
-                let bytes = js_sys::Uint8Array::new(&buffer).to_vec();
-                arrived(keep(&name, bytes));
+                let read = wasm_bindgen_futures::JsFuture::from(file.array_buffer()).await;
+                READING.fetch_sub(1, Ordering::Relaxed);
+                match read {
+                    Ok(buffer) => arrived(keep(&name, js_sys::Uint8Array::new(&buffer).to_vec())),
+                    Err(_) => super::wake(),
+                }
             });
         }
+        super::wake();
     });
     input.set_onchange(Some(on_change.as_ref().unchecked_ref()));
     on_change.forget();
+    let on_cancel = Closure::<dyn FnMut()>::new(picking_ended);
+    input.set_oncancel(Some(on_cancel.as_ref().unchecked_ref()));
+    on_cancel.forget();
+    PICKING.store(true, Ordering::Relaxed);
     // Firefox and Safari only open a picker straight from a click, and Burin asks for it a frame
     // after the click. Chromium allows it a moment later; elsewhere a real button on the page
     // takes the click and opens the picker from it.
@@ -170,7 +203,10 @@ fn ask_with_button(document: &web_sys::Document, input: web_sys::HtmlInputElemen
     choose.set_onclick(Some(on_choose.as_ref().unchecked_ref()));
     on_choose.forget();
     let gone = shade.clone();
-    let on_cancel = Closure::<dyn FnMut()>::new(move || gone.remove());
+    let on_cancel = Closure::<dyn FnMut()>::new(move || {
+        gone.remove();
+        picking_ended();
+    });
     cancel.set_onclick(Some(on_cancel.as_ref().unchecked_ref()));
     on_cancel.forget();
     choose.focus()?;

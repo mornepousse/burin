@@ -9393,3 +9393,10 @@ msgstr "Supprimer {}"
 
 msgid "A picture is behind the drawing, on no layer. Choose one to move, size or turn it."
 msgstr "Une image est derrière le dessin, sur aucun calque. Choisissez-en une pour la déplacer, la redimensionner ou la tourner."
+
+#. The bottom line while the web version waits for the browser (app/project_files.rs).
+msgid "Waiting for the file you choose..."
+msgstr "En attente du fichier à choisir..."
+
+msgid "Reading the file..."
+msgstr "Lecture du fichier..."

@@ -34,11 +34,12 @@ impl Clipboard {
 }
 
 impl WindowLayout {
-    pub(super) fn status_bar(&self, work: &Work, drawing: &DrawingBoard, ui: &mut Ui) {
+    /// The line at the bottom: what was last done, or what the program is busy with (`busy`), and
+    /// where the pointer is.
+    pub(super) fn status_bar(&self, work: &Work, drawing: &DrawingBoard, busy: Option<&str>, ui: &mut Ui) {
         let rect = ui.max_rect();
         let p = ui.painter();
         let font = FontId::proportional(12.0);
-        let c = TEXT();
         // The status message gives way to the sketch state when the window is narrow.
         let state_width = drawing
             .rules
@@ -46,7 +47,7 @@ impl WindowLayout {
             .map_or(0.0, |(text, colour)| p.layout_no_wrap(text, font.clone(), colour).size().x + 18.0);
         let status_end = (rect.right() - 546.0 - state_width).max(rect.left() + 40.0);
         let status_area = Rect::from_min_max(rect.min, pos2(status_end, rect.bottom()));
-        p.with_clip_rect(status_area).text(rect.left_center() + vec2(2.0, 0.0), Align2::LEFT_CENTER, &work.notices.status, font.clone(), c);
+        status_line(ui, status_area, &work.notices.status, busy, font.clone());
         let x = rect.right() - 540.0;
         let y = rect.right() - 358.0;
         if drawing.view2d.grid && !self.view3d {
@@ -73,7 +74,7 @@ impl WindowLayout {
                     Align2::LEFT_CENTER,
                     format!("X: {:.4} Y: {:.4}", cursor[0] - zero[0], cursor[1] - zero[1]),
                     font.clone(),
-                    c,
+                    TEXT(),
                 );
             }
         }
@@ -90,7 +91,7 @@ impl WindowLayout {
                 Align2::LEFT_CENTER,
                 format!("W:{:.4}  H:{:.4}  L:{layer}", hi[0] - lo[0], hi[1] - lo[1]),
                 font,
-                c,
+                TEXT(),
             );
         }
     }
@@ -268,5 +269,23 @@ fn sheet_chip_room(doc: &Doc, ui: &Ui, chip_width: f32) -> (bool, bool, f32) {
         (true, true, small_width)
     } else {
         (false, true, 0.0)
+    }
+}
+
+/// The left of the bottom line: what was last done, or with a turning wheel what the program is busy
+/// with, so that a wait doesn't look like a freeze.
+fn status_line(ui: &Ui, area: Rect, status: &str, busy: Option<&str>, font: FontId) {
+    let painter = ui.painter().with_clip_rect(area);
+    let middle = area.left_center();
+    match busy {
+        Some(what) => {
+            let side = 14.0;
+            let wheel = Rect::from_center_size(middle + vec2(2.0 + side / 2.0, 0.0), vec2(side, side));
+            egui::Spinner::new().size(side).color(ACCENT).paint_at(ui, wheel);
+            painter.text(middle + vec2(side + 8.0, 0.0), Align2::LEFT_CENTER, what, font, ACCENT);
+        }
+        None => {
+            painter.text(middle + vec2(2.0, 0.0), Align2::LEFT_CENTER, status, font, TEXT());
+        }
     }
 }

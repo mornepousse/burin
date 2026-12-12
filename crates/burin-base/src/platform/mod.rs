@@ -117,6 +117,24 @@ pub fn curl(options: &[&str], input: &[u8]) -> Option<(bool, String)> {
     Some((out.status.success(), String::from_utf8_lossy(&out.stdout).into_owned()))
 }
 
+/// What the web version is waiting for from the browser, so that the page can say it is busy.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Waiting {
+    /// The browser's file picker is open.
+    Choice,
+    /// Files chosen are being read by the browser.
+    Reading,
+}
+
+/// What the browser is still to hand over, if anything. Never anything on a computer, where a file
+/// is chosen and read while the program waits.
+pub fn waiting() -> Option<Waiting> {
+    #[cfg(target_arch = "wasm32")]
+    return web::waiting();
+    #[cfg(not(target_arch = "wasm32"))]
+    None
+}
+
 /// Files chosen in the browser's picker since the last call, kept so they can be read.
 pub fn picked() -> Vec<PathBuf> {
     #[cfg(target_arch = "wasm32")]

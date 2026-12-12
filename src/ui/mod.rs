@@ -283,7 +283,7 @@ impl App {
             egui::Panel::bottom("status")
                 .exact_size(22.0)
                 .frame(Frame::new().fill(CHROME()).inner_margin(Margin::symmetric(4, 2)))
-                .show(ui, |ui| self.layout.status_bar(&self.work, &self.drawing, ui));
+                .show(ui, |ui| self.layout.status_bar(&self.work, &self.drawing, self.files.busy().as_deref(), ui));
             self.layout.follow_persona(&mut self.drawing, &mut self.machining);
             let left = self.left_panel(ui);
             let right = self.right_panel(ui);

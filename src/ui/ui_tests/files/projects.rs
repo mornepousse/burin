@@ -411,9 +411,12 @@ fn a_chosen_file_is_opened_after_the_note() {
     h.step();
     h.get_by_label("Opening plaque.crv3d...");
     assert_eq!(h.state().files.web_opening.len(), 1, "not opened before the note is seen");
+    // The bottom line says so too, as long as it lasts: the person's wish, a sign that it isn't stuck.
+    assert_eq!(h.state().files.busy().as_deref(), Some("Opening plaque.crv3d..."));
     h.step();
     h.step();
     assert!(h.state().files.web_opening.is_empty(), "taken to be opened");
+    assert!(h.state().files.busy().is_none(), "nothing more is waited for");
 }
 
 /// Opening the sample starts afresh: a change undone in the project before can't be redone into it.

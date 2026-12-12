@@ -78,6 +78,19 @@ impl Default for ProjectFiles {
 }
 
 impl ProjectFiles {
+    /// What the web version is busy with, to show at the bottom while it lasts: the browser's file
+    /// picker, a file it reads, or a file being opened.
+    pub(in crate::ui) fn busy(&self) -> Option<String> {
+        if let Some(path) = self.web_opening.first() {
+            let name = path.file_name().map_or(String::new(), |n| n.to_string_lossy().to_string());
+            return Some(tf!("Opening {}...", name));
+        }
+        match crate::platform::waiting()? {
+            crate::platform::Waiting::Choice => Some(crate::i18n::tr("Waiting for the file you choose...").to_string()),
+            crate::platform::Waiting::Reading => Some(crate::i18n::tr("Reading the file...").to_string()),
+        }
+    }
+
     /// Puts a project first among the recent ones.
     pub(in crate::ui) fn remember(&mut self, path: PathBuf) {
         self.recent.retain(|p| *p != path);

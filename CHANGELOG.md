@@ -33,6 +33,9 @@ and it could only be removed from the trace form.
 **Reports from the web version.** Send now works in the browser too, through burin.cc, with no account: before,
 the feedback form there could only copy the text. Its details now name the browser instead of an empty system.
 
+**A sign that the web version is working.** While the browser's file picker is open, a chosen file is read or a
+file is opened, the bottom line shows a turning wheel and says so, instead of looking frozen.
+
 ## 0.17.0 (2026-12-11)
 
 **Drawings from other programs.**
