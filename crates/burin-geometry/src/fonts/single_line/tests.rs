@@ -82,7 +82,8 @@ fn the_first_two_fonts_are_as_they_were() {
     for (name, bold, file) in files {
         let style = TextStyle { font: name.into(), bold, ..Default::default() };
         // A letter on its own, its height chosen so that one of the file's units is one long.
-        let values = |line: &'static str| line.as_bytes()[8..].chunks_exact(2).map(|c| [f64::from(c[0]) - 82.0, 82.0 - f64::from(c[1])]);
+        let values =
+            |line: &'static str| line.as_bytes()[8..].as_chunks::<2>().0.iter().map(|c| [f64::from(c[0]) - 82.0, 82.0 - f64::from(c[1])]);
         let h: Vec<f64> = values(file.lines().nth(40).unwrap()).skip(1).filter(|p| p[0] != -50.0).map(|p| p[1]).collect();
         let (base, top) = h.iter().fold((f64::MAX, f64::MIN), |(lo, hi), y| (lo.min(*y), hi.max(*y)));
         for (ch, line) in (' '..='~').zip(file.lines()) {

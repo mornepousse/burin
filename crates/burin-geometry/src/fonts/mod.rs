@@ -89,11 +89,11 @@ fn laid_out(text: &str, height: f64, origin: P, style: &TextStyle, carets: &mut 
         return single_line(text, height, origin, font, style, carets);
     }
     if let Some((font, index, lean)) = computers_font(style) {
-        let kerning = Some(font.font_data()).filter(|_| style.kerning).and_then(|bytes| Kerning::of(bytes, index));
+        let kerning = style.kerning.then_some(font.font_data()).and_then(|bytes| Kerning::of(bytes, index));
         return outlines(text, height, origin, &FaceToDraw { font: font.as_ref(), kerning, lean }, style, carets);
     }
     let Some(font) = burins_font() else { return Vec::new() };
-    let kerning = Some(font.font_data()).filter(|_| style.kerning).and_then(|bytes| Kerning::of(bytes, 0));
+    let kerning = style.kerning.then_some(font.font_data()).and_then(|bytes| Kerning::of(bytes, 0));
     outlines(text, height, origin, &FaceToDraw { font: &font, kerning, lean: style.italic }, style, carets)
 }
 

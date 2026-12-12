@@ -69,7 +69,7 @@ pub(super) fn complete(font: &mut StrokeFont) {
     }
     for (mark, letters) in MARKED {
         let letters: Vec<char> = letters.chars().collect();
-        for pair in letters.chunks_exact(2) {
+        for pair in letters.as_chunks::<2>().0 {
             build(font, pair[1], |font| marked(font, pair[0], mark));
         }
     }
