@@ -131,8 +131,7 @@ pub(in crate::toolpath) fn without_straight_points(pts: Vec<P>) -> Vec<P> {
     };
     let mut out = vec![pts[0]];
     for k in 1..n {
-        // `out` starts with the first point, so it is never empty.
-        if !on_line(*out.last().unwrap(), pts[k], pts[(k + 1) % n]) {
+        if out.last().is_none_or(|&last| !on_line(last, pts[k], pts[(k + 1) % n])) {
             out.push(pts[k]);
         }
     }

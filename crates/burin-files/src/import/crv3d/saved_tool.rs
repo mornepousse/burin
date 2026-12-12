@@ -1,6 +1,6 @@
 //! The tool a saved toolpath was cut with.
 
-use super::bytes::{f64_at, u32_at};
+use super::bytes::{f32_at, f64_at, u32_at};
 
 /// The smallest diameter a tool record holds, in millimetres: under it the bytes are a chance match, not a tool.
 const SMALLEST_TOOL: f64 = 1e-3;
@@ -39,11 +39,9 @@ pub(super) fn read_tool(d: &[u8]) -> Option<SavedTool> {
         // Version 2, the kind (0 ball nose, 1 end mill, 3 V-bit...), the radius and tip height as
         // floats, then the rest. Only end mills were read before: a V-bit's tip height isn't 0.
         let kind = d[i + 4];
-        let tip_ok = || {
-            let (r, h) =
-                // Slices of exactly four bytes, inside `d` as the loop keeps 80 bytes ahead.
-                (f32::from_le_bytes(d[i + 8..i + 12].try_into().unwrap()), f32::from_le_bytes(d[i + 12..i + 16].try_into().unwrap()));
-            r.is_finite() && h.is_finite() && (0.0..1000.0).contains(&r) && (0.0..1000.0).contains(&h)
+        let tip_ok = || match (f32_at(d, i + 8), f32_at(d, i + 12)) {
+            (Some(r), Some(h)) => r.is_finite() && h.is_finite() && (0.0..1000.0).contains(&r) && (0.0..1000.0).contains(&h),
+            _ => false,
         };
         if d[i..i + 4] == [2, 0, 0, 0] && kind < TOOL_KINDS && d[i + 5..i + 8] == [0, 0, 0] && d[i + 17..i + 20] == [0, 0, 0] && tip_ok() {
             let at = i + 21;
@@ -60,11 +58,7 @@ pub(super) fn read_tool(d: &[u8]) -> Option<SavedTool> {
                 if let Some(raw) = d.get(at + 56..at + 56 + len) {
                     // The file's own text ends in a zero, which must not reach a machine file.
                     let name: String = raw.iter().take_while(|b| **b != 0).map(|b| *b as char).collect();
-                    let tip = (
-                        // Four bytes, inside `d` as the loop keeps 80 bytes ahead.
-                        f32::from_le_bytes(d[i + 8..i + 12].try_into().unwrap()) * k as f32,
-                        f32::from_le_bytes(d[i + 12..i + 16].try_into().unwrap()) * k as f32,
-                    );
+                    let tip = (f32_at(d, i + 8)? * k as f32, f32_at(d, i + 12)? * k as f32);
                     // Just after the name, the stepover it clears with between V-carve
                     // passes (every saved tool has one: 0.794 for a 3.175 mm V-bit).
                     let clear_step = f64_at(d, at + 56 + len).filter(|v| v.is_finite() && (0.0..1000.0).contains(v)).unwrap_or(0.0) * k;

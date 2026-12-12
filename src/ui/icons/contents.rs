@@ -55,6 +55,7 @@ pub(super) fn content_icons(g: &Ctx, icon: Icon) {
             g.line(&[(-9.0, -2.0), (3.0, -2.0)], TEAL, 1.5);
             g.line(&[(-9.0, 2.0), (2.0, 2.0)], TEAL, 1.5);
         }
-        _ => unreachable!("content_icons is only called for its own icons"),
+        // content_icons is only called for its own icons: any other draws nothing.
+        _ => {}
     }
 }

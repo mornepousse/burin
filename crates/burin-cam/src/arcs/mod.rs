@@ -56,7 +56,7 @@ pub(crate) fn fit_arcs(moves: &[Move], tol: f64) -> Vec<Step> {
                 }
             }
             // `best` was set together with `last_good`, so there is one.
-            out.push(best.expect("a fit was found"));
+            out.extend(best);
             i = lo;
         } else {
             out.push(Step::Straight(moves[i + 1]));

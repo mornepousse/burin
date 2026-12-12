@@ -37,7 +37,9 @@ fn jhf_letter(line: &str) -> StrokeLetter {
         } else {
             let (x, y) = pair(i);
             // `strokes` starts with one stroke and only grows.
-            strokes.last_mut().unwrap().push([x, -y]);
+            if let Some(stroke) = strokes.last_mut() {
+                stroke.push([x, -y]);
+            }
         }
     }
     strokes.retain(|s| s.len() >= 2);

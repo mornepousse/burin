@@ -3,6 +3,7 @@
 //! whatever can't be read gives an error or nothing.
 //!
 //! BURIN_DAMAGE=20000 cargo test --release --test damaged    tries that many of each kind of damage.
+#![allow(clippy::expect_used, clippy::panic, clippy::unwrap_used, reason = "a test stops at the first thing wrong")]
 
 mod damage;
 use damage::{as_text, survives};

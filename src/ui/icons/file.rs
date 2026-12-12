@@ -84,6 +84,7 @@ pub(super) fn file_icons(g: &Ctx, icon: Icon) {
             g.p.circle_filled(g.c, 9.0 * g.s, g.tone(Color32::from_gray(45)));
             g.fill(&[(-5.0, 3.0), (3.0, -6.0), (5.0, -4.0), (-3.0, 5.0)], Color32::from_gray(220));
         }
-        _ => unreachable!("file_icons is only called for its own icons"),
+        // file_icons is only called for its own icons: any other draws nothing.
+        _ => {}
     }
 }

@@ -38,7 +38,7 @@ impl<'a> ModelCut<'a> {
         let field = Field::build(limits, margin, 800)?;
         let offset = op.boundary_offset;
         // The field was built from these limits, so they have a box.
-        let (lo, hi) = bbox(limits).unwrap();
+        let (lo, hi) = bbox(limits)?;
         let lo = [lo[0] - offset, lo[1] - offset];
         let hi = [hi[0] + offset, hi[1] + offset];
         let mut levels: Vec<Option<f64>> = Vec::new();
@@ -142,7 +142,7 @@ impl<'a> ModelCut<'a> {
         let tip = &self.tip;
         // From the top of the material: what's already at it needs nothing.
         // Only the last level is None (the model's own surface), so the one above any level is a height.
-        let above = if li == 0 { 0.0 } else { self.levels[li - 1].unwrap() };
+        let above = if li == 0 { 0.0 } else { self.levels[li - 1].unwrap_or(0.0) };
         let (nx, ny) = (tip.nx, tip.ny);
         let wanted = |c: usize| {
             let (x, y) = ((c % nx) as f64 * tip.cell, (c / nx) as f64 * tip.cell);
@@ -227,7 +227,7 @@ impl<'a> ModelCut<'a> {
                 member[*c] = true;
             }
             // Only the last level is None (the model's own surface), so the one above any level is a height.
-            let above = if li == 0 { 0.0 } else { levels[li - 1].unwrap() };
+            let above = if li == 0 { 0.0 } else { levels[li - 1].unwrap_or(0.0) };
             self.rows_at(e, li, above, Some(&member));
             let below = if li + 1 < levels.len() { self.regions(Some(&member), li + 1) } else { Vec::new() };
             for c in &next {

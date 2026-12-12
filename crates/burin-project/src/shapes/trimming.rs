@@ -59,7 +59,10 @@ impl TrimTarget {
         }
         let (from, to) = if self.closed {
             // With no cuts it returned just above.
-            let before = self.cuts.iter().rev().find(|c| **c <= self.click).copied().unwrap_or(*self.cuts.last().unwrap() - total);
+            let before = match self.cuts.iter().rev().find(|c| **c <= self.click) {
+                Some(&c) => c,
+                None => self.cuts.last().map_or(0.0, |&c| c - total),
+            };
             let after = self.cuts.iter().find(|c| **c > self.click).copied().unwrap_or(self.cuts[0] + total);
             (before, after)
         } else {

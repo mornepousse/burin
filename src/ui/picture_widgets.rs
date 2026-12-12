@@ -70,7 +70,9 @@ pub(super) fn pictured_pills(ui: &mut Ui, options: &[(Option<Pic>, &str)], chose
             used = 0.0;
         }
         // `rows` starts with one row and only grows.
-        rows.last_mut().unwrap().push(k);
+        if let Some(row) = rows.last_mut() {
+            row.push(k);
+        }
         used += w;
     }
     let mut clicked = None;

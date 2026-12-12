@@ -1,5 +1,7 @@
 //! Puts the icon on the Windows program file.
 
+#![allow(clippy::expect_used, reason = "a build script stops the build by stopping")]
+
 fn main() {
     // Reports go through the relay (relay/), so no address is written into the program. One can
     // still be given for a build of its own with BURIN_REPORT_EMAIL (read by option_env!).

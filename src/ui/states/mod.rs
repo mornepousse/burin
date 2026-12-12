@@ -5,6 +5,8 @@
 //! Nobody reaches these from the program itself, so the `unwrap`s here are fine: a screen that
 //! can't be set up should stop there and say so, rather than give a picture of something else.
 
+#![allow(clippy::expect_used, clippy::unwrap_used, reason = "see above")]
+
 use crate::ui::app::App;
 
 mod dialogs;

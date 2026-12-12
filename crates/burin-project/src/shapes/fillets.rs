@@ -28,21 +28,22 @@ impl FilletPlan {
         // A rounded corner between curves too: where the two sides, moved in by the radius, meet
         // is the arc's centre, and the arc touches each side at the foot from there.
         if kind == FilletKind::Normal {
-            if let Some(plan) = round_corner(&path.pts, path.closed, i, radius) {
+            if let Some((pts, arc)) = round_corner(&path.pts, path.closed, i, radius) {
                 // A rounded corner's arc always has its two ends.
-                return Ok(FilletPlan { vi, pi, start: plan.1[0], end: *plan.1.last().unwrap(), arc: plan.1, pts: plan.0 });
+                if let (Some(&start), Some(&end)) = (arc.first(), arc.last()) {
+                    return Ok(FilletPlan { vi, pi, start, end, arc, pts });
+                }
             }
         }
         let (a, c, b) = (path.pts[(i + n - 1) % n], path.pts[i], path.pts[(i + 1) % n]);
         // A T-bone goes along the side the click is nearer to: clicking a little on one side of the
         // corner or the other chooses.
         let t_on_first = geom::dist2_seg(at, c, a) < geom::dist2_seg(at, c, b);
-        let Some(replacement) = corner_points(a, c, b, radius, kind, t_on_first) else {
+        let replacement = corner_points(a, c, b, radius, kind, t_on_first).unwrap_or_default();
+        let (Some(&start), Some(&end)) = (replacement.first(), replacement.last()) else {
             return Err(burin_base::i18n::tr("That corner is too small or too flat for this radius."));
         };
         let mut pts = path.pts.clone();
-        // Every replacement made above has points.
-        let (start, end) = (replacement[0], *replacement.last().unwrap());
         pts.splice(i..=i, replacement.clone());
         Ok(FilletPlan { vi, pi, pts, arc: replacement, start, end })
     }

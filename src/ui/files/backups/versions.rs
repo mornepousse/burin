@@ -65,8 +65,7 @@ pub(super) fn to_remove(versions: &[Version], now: u64, most_bytes: u64) -> Vec<
     }
     let mut total: u64 = keep.iter().map(|i| versions[*i].size).sum();
     while total > most_bytes && keep.len() > 1 {
-        // More than one is kept, checked by the loop.
-        let oldest = keep.pop().unwrap();
+        let Some(oldest) = keep.pop() else { break };
         total -= versions[oldest].size;
     }
     (0..versions.len()).filter(|i| !keep.contains(i)).collect()

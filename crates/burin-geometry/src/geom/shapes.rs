@@ -100,8 +100,7 @@ pub fn smooth_curve(points: &[P]) -> Vec<P> {
             out.push([f(0), f(1)]);
         }
     }
-    // Shorter than three points returned early, so there is a last one.
-    out.push(*points.last().unwrap());
+    out.extend(points.last().copied());
     out
 }
 

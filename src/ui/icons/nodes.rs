@@ -127,6 +127,7 @@ pub(super) fn node_icons(g: &Ctx, icon: Icon) {
             g.handle(a.0, a.1);
             g.handle(b.0, b.1);
         }
-        _ => unreachable!("node_icons is only called for its own icons"),
+        // node_icons is only called for its own icons: any other draws nothing.
+        _ => {}
     }
 }

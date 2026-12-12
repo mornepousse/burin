@@ -89,7 +89,7 @@ fn op_with_every_field_set() -> Op {
 fn fields(o: &Op) -> serde_json::Map<String, Value> {
     match serde_json::to_value(o).unwrap() {
         Value::Object(m) => m,
-        _ => unreachable!("settings are saved as named fields"),
+        _ => panic!("settings are saved as named fields"),
     }
 }
 

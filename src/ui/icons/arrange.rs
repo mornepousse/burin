@@ -107,7 +107,8 @@ pub(super) fn arrange_icons(g: &Ctx, icon: Icon) {
             g.filled(-7.0, 1.0, 2.0, 7.0, YELLOW);
             g.filled(4.0, -1.0, 7.0, 7.0, SKY);
         }
-        _ => unreachable!("arrange_icons is only called for its own icons"),
+        // arrange_icons is only called for its own icons: any other draws nothing.
+        _ => {}
     }
 }
 
@@ -169,6 +170,7 @@ pub(super) fn piece_icons(g: &Ctx, icon: Icon) {
             g.ring(-4.0, 0.0, 2.2, BLUE, 1.2);
             g.ring(4.0, 0.0, 2.2, BLUE, 1.2);
         }
-        _ => unreachable!("piece_icons is only called for its own icons"),
+        // piece_icons is only called for its own icons: any other draws nothing.
+        _ => {}
     }
 }

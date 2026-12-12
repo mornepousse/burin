@@ -126,6 +126,7 @@ fn the_menus_have_all_their_entries() {
 fn the_icon_is_a_rounded_square_with_clear_corners() {
     let icon = crate::icon();
     assert_eq!((icon.width, icon.height), (512, 512));
+    assert!(image::load_from_memory(include_bytes!("../../../../release/burin-light.png")).is_ok(), "the light logo reads");
     let alpha = |x: u32, y: u32| icon.rgba[((y * icon.width + x) * 4 + 3) as usize];
     assert_eq!(alpha(0, 0), 0, "the corner is clear");
     assert_eq!(alpha(256, 256), 255, "the middle is solid");

@@ -129,6 +129,7 @@ pub(super) fn edit_icons(g: &Ctx, icon: Icon) {
                 g.ring(x, y, 4.2, YELLOW, 1.1);
             }
         }
-        _ => unreachable!("edit_icons is only called for its own icons"),
+        // edit_icons is only called for its own icons: any other draws nothing.
+        _ => {}
     }
 }

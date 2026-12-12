@@ -84,6 +84,14 @@ unused_import_braces = "warn"
 unused_lifetimes = "warn"
 unused_macro_rules = "warn"
 
+# Burin must not stop on its own: a crash loses the person's work. Outside the tests, a missing
+# value or a failed step is handled, not left to stop the program (clippy.toml lets the tests).
+[workspace.lints.clippy]
+expect_used = "warn"
+panic = "warn"
+unreachable = "warn"
+unwrap_used = "warn"
+
 [profile.dev]
 opt-level = 2
 

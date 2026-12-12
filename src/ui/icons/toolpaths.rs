@@ -132,7 +132,8 @@ pub(super) fn toolpath_icons(g: &Ctx, icon: Icon) {
             g.fill(&[(-4.0, 0.0), (0.0, -2.2), (4.0, 0.0), (0.0, 2.2)], WOOD_DARK);
             g.line(&[(-9.0, 0.0), (0.0, -5.0), (9.0, 0.0), (9.0, 3.0), (0.0, 8.0), (-9.0, 3.0), (-9.0, 0.0)], BLUE, 1.1);
         }
-        _ => unreachable!("toolpath_icons is only called for its own icons"),
+        // toolpath_icons is only called for its own icons: any other draws nothing.
+        _ => {}
     }
 }
 
@@ -222,6 +223,7 @@ pub(super) fn carving_icons(g: &Ctx, icon: Icon) {
             g.line(&[(2.0, -5.0), (8.0, 1.0)], TEAL, 2.2);
             g.line(&[(8.0, 1.0), (8.0, 7.0)], BLACK, 1.0);
         }
-        _ => unreachable!("carving_icons is only called for its own icons"),
+        // carving_icons is only called for its own icons: any other draws nothing.
+        _ => {}
     }
 }

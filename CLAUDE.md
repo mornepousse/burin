@@ -102,6 +102,10 @@ states are in the `SCREENS` table (src/ui/states/mod.rs), each with a function o
   (`Machine`, `JobSize`) keeps its fields private and is read through its functions. No
   `#[allow(dead_code)]` to keep unused code: remove it.
 - A name says what the thing is, in plain words: no `MOST`, `FAR` or `TABLE` at file level.
+- Burin never stops on its own: outside the tests, no `unwrap()`, `expect()`, `panic!` or
+  `unreachable!` (clippy warns, set in Cargo.toml and clippy.toml). A value that "is always there"
+  is taken with `if let`, `let ... else`, `?` or a sensible fallback. The few places meant to stop
+  (the `--open` screens in src/ui/states/, `--test-crash`, build.rs) say why in an `allow`.
 - A new module is declared with an ordinary `mod` line in its folder's mod.rs; no `#[path]`
   (the one exception is named above).
 

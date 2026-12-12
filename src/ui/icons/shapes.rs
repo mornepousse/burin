@@ -123,7 +123,8 @@ pub(super) fn shape_icons(g: &Ctx, icon: Icon) {
             g.p.circle_filled(g.at(0.0, -1.0), 5.5 * g.s, g.tone(Color32::from_rgb(240, 200, 150)));
             g.p.circle_filled(g.at(-1.5, -2.5), 2.5 * g.s, g.tone(Color32::from_rgb(252, 234, 204)));
         }
-        _ => unreachable!("shape_icons is only called for its own icons"),
+        // shape_icons is only called for its own icons: any other draws nothing.
+        _ => {}
     }
 }
 
@@ -186,7 +187,8 @@ pub(super) fn text_icons(g: &Ctx, icon: Icon) {
             g.p.circle_filled(g.at(4.0, -4.0), 2.0 * g.s, g.tone(YELLOW));
             g.boxed(-9.0, -8.0, 9.0, 8.0, BLUE, 1.2);
         }
-        _ => unreachable!("text_icons is only called for its own icons"),
+        // text_icons is only called for its own icons: any other draws nothing.
+        _ => {}
     }
 }
 

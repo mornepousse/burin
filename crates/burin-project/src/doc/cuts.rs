@@ -16,7 +16,7 @@ impl Doc {
         for (i, t) in self.toolpaths.iter().enumerate().filter(|(_, t)| t.visible && self.side().has_toolpath(t) && !t.moves.is_empty()) {
             match runs.last_mut() {
                 // A run is made with its first toolpath in it.
-                Some(run) if self.toolpaths[*run.last().unwrap()].op.tool.same_cutter(&t.op.tool) => run.push(i),
+                Some(run) if run.last().is_some_and(|&k| self.toolpaths[k].op.tool.same_cutter(&t.op.tool)) => run.push(i),
                 _ => runs.push(vec![i]),
             }
         }

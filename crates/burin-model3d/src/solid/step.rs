@@ -60,13 +60,13 @@ fn stacked(solid: &Solid) -> Vec<Ring> {
         keys
     };
     let mut by_foot: HashMap<(i64, Vec<PointKey>), usize> = HashMap::new();
-    for (i, r) in rings.iter().enumerate() {
-        // Every ring is still there (Some) until the merging below takes them.
-        by_foot.insert((kz(r.as_ref().unwrap().low), sign(r.as_ref().unwrap())), i);
+    // Read from the solid's own rings: `rings` holds the same, in the same places, until the merging
+    // below takes them.
+    for (i, r) in solid.rings.iter().enumerate() {
+        by_foot.insert((kz(r.low), sign(r)), i);
     }
     let mut order: Vec<usize> = (0..rings.len()).collect();
-    // Still all there before the merging.
-    order.sort_by(|a, b| rings[*a].as_ref().unwrap().low.total_cmp(&rings[*b].as_ref().unwrap().low));
+    order.sort_by(|a, b| solid.rings[*a].low.total_cmp(&solid.rings[*b].low));
     for i in order {
         let Some(mut r) = rings[i].take() else { continue };
         let key = sign(&r);

@@ -51,7 +51,7 @@ impl Steps {
                 });
             }
             // Made just above when there was none.
-            let pass = self.pass.as_mut().unwrap();
+            let Some(pass) = self.pass.as_mut() else { return true };
             let scene = self.order.scene(&self.baked, self.wood.as_deref(), pass.stage, None);
             let raster = Raster::new(self.order.rect, pass.width, pass.height);
             while pass.row < pass.height {
@@ -75,7 +75,7 @@ impl Steps {
                 continue;
             }
             // The pass just worked on.
-            let pass = self.pass.take().unwrap();
+            let Some(pass) = self.pass.take() else { return self.stages.is_empty() };
             // A first picture is handed over as not yet the sharp one, as when made on a thread.
             let fine = self.order.key.fine && pass.stage != Stage::First;
             let _ = self.send.send(Finished {

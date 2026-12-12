@@ -126,7 +126,9 @@ impl PencilState {
         if closed && ends_meet {
             // Shut exactly where it began.
             // A stroke kept this far has two points or more.
-            *stroke.last_mut().unwrap() = start;
+            if let Some(last) = stroke.last_mut() {
+                *last = start;
+            }
             stroke.pop();
         }
         let anchors = crate::bezier::fit(&stroke, closed, tol, PENCIL_CORNER);
@@ -158,8 +160,9 @@ fn carry_line_on(work: &mut Work, (id, pi, from_start): (u64, usize, bool), adde
                 let (s, e) = (anchors[0].at, anchors[anchors.len() - 1].at);
                 if alt || ((s[0] - e[0]).hypot(s[1] - e[1]) <= close_reach && anchors.len() > 2) {
                     // The line carried on has anchors, read just above.
-                    let last = anchors.pop().unwrap();
-                    anchors[0].back = last.back;
+                    if let Some(last) = anchors.pop() {
+                        anchors[0].back = last.back;
+                    }
                     *closed = true;
                 }
                 v.paths = v.prim.paths();

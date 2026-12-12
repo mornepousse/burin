@@ -92,7 +92,7 @@ fn pocket_set(e: &mut Emit, op: &Op) {
     // point is tested against the radius less the tolerance).
     let snug = if op.rest_only { Vec::new() } else { snug_spots(&field, &op.paths, radius, toolpath_tolerance(op)) };
     // The field was built, so there are closed shapes and a box round them.
-    let (lo, hi) = bbox(&op.paths).unwrap();
+    let Some((lo, hi)) = bbox(&op.paths) else { return };
     let rings = Rings { op, field: &field, step, radius, exact };
     let mut previous = -op.start_depth;
     let cut_from = e.moves.len();

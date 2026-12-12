@@ -57,9 +57,8 @@ pub(super) fn engrave(e: &mut Emit, op: &Op) {
     let step = step_of(op);
     let lines: Vec<Path> = op.paths.clone();
     if op.fill {
-        if let Some(field) = Field::build(&op.paths, op.tool.dia.max(step), 900) {
-            // The field was built, so there are closed shapes and a box round them.
-            let (lo, hi) = bbox(&op.paths).unwrap();
+        // A field is built only round closed shapes, which have a box.
+        if let (Some(field), Some((lo, hi))) = (Field::build(&op.paths, op.tool.dia.max(step), 900), bbox(&op.paths)) {
             if op.hatch {
                 let mut angles = vec![op.raster_angle];
                 if op.cross_hatch {

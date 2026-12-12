@@ -21,7 +21,7 @@ fn a_round_hole_is_a_circle_and_a_rounded_corner_an_arc() {
     let found = curves(&l);
     let arcs: Vec<&Curve> = found.iter().filter(|c| matches!(c, Curve::Arc(..))).collect();
     assert_eq!(arcs.len(), 1, "{found:?}");
-    let Curve::Arc(a, _, b) = arcs[0] else { unreachable!() };
+    let Curve::Arc(a, _, b) = arcs[0] else { panic!("an arc was kept") };
     assert!((a[0] - 100.0).abs() < 1e-9 && (a[1] - 50.0).abs() < 1e-9 && (b[0] - 90.0).abs() < 1e-9 && (b[1] - 60.0).abs() < 1e-9);
     // The straight sides are one line each, not many little ones.
     let points: usize = found.iter().map(|c| if let Curve::Lines(p) = c { p.len() } else { 0 }).sum();

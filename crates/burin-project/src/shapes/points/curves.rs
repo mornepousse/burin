@@ -68,9 +68,9 @@ impl Vector {
             // Ends on the same spot become one point; otherwise a straight piece joins them.
             let (s, e) = (anchors[0].at, anchors[anchors.len() - 1].at);
             if (s[0] - e[0]).hypot(s[1] - e[1]) < geom::SAME && anchors.len() > 2 {
-                // More than two anchors, checked just above.
-                let last = anchors.pop().unwrap();
-                anchors[0].back = last.back;
+                if let Some(last) = anchors.pop() {
+                    anchors[0].back = last.back;
+                }
             }
             *closed = anchors.len() >= 2;
             closed_now = true;

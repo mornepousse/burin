@@ -67,10 +67,11 @@ pub fn joined_from(paths: Vec<Path>, tolerance: f64) -> Vec<(Path, Vec<usize>)> 
 /// An end of an open line: end 2k is line k's start, 2k+1 its end.
 fn end_point(open: &[Vec<P>], e: usize) -> P {
     // Only lines of two points or more are in `open`.
+    let line = &open[e / 2];
     if e.is_multiple_of(2) {
-        open[e / 2][0]
+        line[0]
     } else {
-        *open[e / 2].last().unwrap()
+        line[line.len() - 1]
     }
 }
 
@@ -152,8 +153,9 @@ fn walk_chain(open: &[Vec<P>], link: &[Option<usize>], e: usize, used: &mut [boo
             Some(next) if next / 2 == first && next == e => {
                 // Back where it began: the last joint closes the shape.
                 // `out` holds at least this line's points by now.
-                let last = out.pop().unwrap();
-                out[0] = mid(last, out[0]);
+                if let Some(last) = out.pop() {
+                    out[0] = mid(last, out[0]);
+                }
                 return (out, true, walked);
             }
             Some(next) if !used[next / 2] => at = next,

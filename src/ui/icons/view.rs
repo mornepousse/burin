@@ -100,7 +100,8 @@ pub(super) fn view_icons(g: &Ctx, icon: Icon) {
             g.line(&[(-8.0, 7.0), (7.0, -8.0)], BLUE, 1.3);
             g.boxed(-3.0, -3.0, 3.0, 3.0, YELLOW, 1.6);
         }
-        _ => unreachable!("view_icons is only called for its own icons"),
+        // view_icons is only called for its own icons: any other draws nothing.
+        _ => {}
     }
 }
 
@@ -125,6 +126,7 @@ pub(super) fn playback_icons(g: &Ctx, icon: Icon) {
             g.filled(-8.0, -8.0, 8.0, -5.0, BLUE);
             g.fill(&[(0.0, -3.0), (8.0, 7.0), (-8.0, 7.0)], BLUE);
         }
-        _ => unreachable!("playback_icons is only called for its own icons"),
+        // playback_icons is only called for its own icons: any other draws nothing.
+        _ => {}
     }
 }

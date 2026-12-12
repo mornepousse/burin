@@ -97,9 +97,9 @@ fn parts_between(anchors: &[Anchor], closed: bool, picked: &[usize]) -> Vec<(usi
     }
     // A loop's last point is beside its first.
     if closed && runs.len() > 1 && runs[0].0 == 0 && runs[runs.len() - 1].1 == n - 1 {
-        // More than one, checked just above.
-        let last = runs.pop().unwrap();
-        runs[0].0 = last.0;
+        if let Some(last) = runs.pop() {
+            runs[0].0 = last.0;
+        }
     }
     if picked.len() == n && closed {
         return vec![(0, 0)];

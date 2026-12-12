@@ -102,7 +102,9 @@ fn fit_scale(ctx: &egui::Context) {
 }
 
 fn icon() -> egui::IconData {
-    let picture = image::load_from_memory(include_bytes!("../release/burin.png")).expect("the icon is part of the program").into_rgba8();
+    // Part of the program, and checked by a test; a blank square should it ever not read.
+    let picture =
+        image::load_from_memory(include_bytes!("../release/burin.png")).map_or_else(|_| image::RgbaImage::new(1, 1), |p| p.into_rgba8());
     egui::IconData { width: picture.width(), height: picture.height(), rgba: picture.into_raw() }
 }
 

@@ -6,6 +6,7 @@
 //! BURIN_GOLDEN_UPDATE=1 cargo test --release --test reference    # writes them again, after a change meant to alter them
 //! cargo test --release --test reference -- --ignored --nocapture # how long each kind of toolpath takes
 //! ```
+#![allow(clippy::expect_used, clippy::panic, clippy::unwrap_used, reason = "a test stops at the first thing wrong")]
 
 use burin_cam::arcs::Step;
 use burin_cam::photo::PhotoSource;

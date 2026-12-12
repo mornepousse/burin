@@ -269,7 +269,7 @@ fn the_3d_model_is_carved_as_a_drawing_and_follows_the_model() {
     assert_eq!(a.work.doc.toolpaths.len(), 1, "{:?}", a.machining.right);
     let reach = |a: &App| a.work.doc.toolpaths[0].moves.iter().filter(|m| !m.rapid).map(|m| m.p[0]).fold(0.0, f64::max);
     assert!(reach(&a) < w / 2.0, "only where the shape is: {}", reach(&a));
-    let Some(c) = a.work.doc.components.last_mut() else { unreachable!() };
+    let Some(c) = a.work.doc.components.last_mut() else { panic!("the model is there") };
     c.visible = false;
     dome(&mut a, w * 0.75);
     a.recalculate_all();

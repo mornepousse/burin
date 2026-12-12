@@ -30,6 +30,7 @@ struct Program {
 impl Program {
     /// Drawn more than once: this way of drawing works on this computer. The third time says so
     /// in the log, and is when a crash asked for with --test-crash happens.
+    #[expect(clippy::panic, reason = "--test-crash asks for exactly this")]
     fn count_frame_drawn(&mut self) {
         self.drawn = self.drawn.saturating_add(1);
         if self.drawn == 3 {

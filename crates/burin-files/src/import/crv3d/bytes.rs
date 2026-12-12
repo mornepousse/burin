@@ -26,6 +26,10 @@ pub(super) fn u32_at(d: &[u8], at: usize) -> Option<u32> {
     Some(u32::from_le_bytes(d.get(at..at + 4)?.try_into().ok()?))
 }
 
+pub(super) fn f32_at(d: &[u8], at: usize) -> Option<f32> {
+    Some(f32::from_le_bytes(d.get(at..at + 4)?.try_into().ok()?))
+}
+
 pub(super) fn f64_at(d: &[u8], at: usize) -> Option<f64> {
     Some(f64::from_le_bytes(d.get(at..at + 8)?.try_into().ok()?))
 }

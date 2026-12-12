@@ -116,7 +116,7 @@ fn the_node_panel_shows_and_changes_the_kind_of_point_and_closes() {
     // A smart point follows its neighbour when that one is dragged.
     let before = match &h.state().work.doc.vectors[0].prim {
         Prim::Bezier { anchors, .. } => anchors[2],
-        _ => unreachable!(),
+        _ => panic!("the shape is still a curve"),
     };
     h.state_mut().work.selection.picked_nodes.clear();
     let end = h.state().drawing.view2d.camera.to_screen([8.0, 4.0]);
@@ -124,7 +124,7 @@ fn the_node_panel_shows_and_changes_the_kind_of_point_and_closes() {
     drag(&mut h, end, up);
     let after = match &h.state().work.doc.vectors[0].prim {
         Prim::Bezier { anchors, .. } => anchors[2],
-        _ => unreachable!(),
+        _ => panic!("the shape is still a curve"),
     };
     assert!(after.on[1] > before.on[1] + 0.3, "{before:?} {after:?}");
     // Smooth again from the panel.

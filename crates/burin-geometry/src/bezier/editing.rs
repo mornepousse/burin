@@ -223,9 +223,8 @@ pub fn remove(anchors: &mut Vec<Anchor>, closed: bool, k: usize) -> bool {
             let a = &mut anchors[0];
             a.back = a.at;
             a.smooth = false;
-        } else {
+        } else if let Some(a) = anchors.last_mut() {
             // There were more than two anchors before this one went, so some are left.
-            let a = anchors.last_mut().unwrap();
             a.on = a.at;
             a.smooth = false;
         }

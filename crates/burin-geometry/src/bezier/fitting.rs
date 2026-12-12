@@ -70,11 +70,11 @@ pub fn fit(points: &[P], closed: bool, tol: f64, corner_degrees: f64) -> Vec<Anc
     let (bounds, smooth_splits) = run_bounds(&pts, closed, tol, corner_degrees);
     let (pieces, corner_after) = fitted_pieces(&pts, &bounds, &smooth_splits, tol);
     let mut anchors = anchors_of(&pieces, &corner_after);
+    // The last anchor is the first again: one anchor, a corner where the line began and ended.
     if closed && anchors.len() > 2 {
-        // The last anchor is the first again: one anchor, a corner where the line began and ended.
-        // More than two anchors, checked just above.
-        let last = anchors.pop().unwrap();
-        anchors[0].back = last.back;
+        if let Some(last) = anchors.pop() {
+            anchors[0].back = last.back;
+        }
     }
     handles_in_line(&mut anchors);
     anchors

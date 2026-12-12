@@ -65,9 +65,8 @@ pub(super) fn text_blocks(d: &[u8]) -> Vec<TextBlock> {
 /// The text block written from `t` up to `end`; none when its lines, its base line or its
 /// letters' outlines can't be found.
 fn text_block(d: &[u8], t: usize, end: usize) -> Option<TextBlock> {
-    let (mark, layer) = (d.get(t + 12..t + 28)?, d.get(t + 28..t + 44)?);
-    // Both were taken 16 bytes long just above.
-    let (mark, layer): ([u8; 16], [u8; 16]) = (mark.try_into().unwrap(), layer.try_into().unwrap());
+    let mark: [u8; 16] = d.get(t + 12..t + 28)?.try_into().ok()?;
+    let layer: [u8; 16] = d.get(t + 28..t + 44)?.try_into().ok()?;
     let line_starts = text_line_starts(d, t, end);
     if line_starts.is_empty() {
         return None;

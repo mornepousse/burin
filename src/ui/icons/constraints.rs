@@ -107,6 +107,7 @@ pub(super) fn constraint_icons(g: &Ctx, icon: Icon) {
             g.ring(4.0, -3.0, 4.0, SKY, 1.3);
             g.dot(4.0, -3.0, YELLOW);
         }
-        _ => unreachable!("constraint_icons is only called for its own icons"),
+        // constraint_icons is only called for its own icons: any other draws nothing.
+        _ => {}
     }
 }

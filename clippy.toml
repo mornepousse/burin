@@ -1,0 +1,4 @@
+# The tests may stop at the first thing that goes wrong: that is how they report it.
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-unwrap-in-tests = true

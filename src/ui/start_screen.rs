@@ -91,12 +91,12 @@ impl ProjectFiles {
         let (_, picture) = self.start_logo.get_or_insert_with(|| {
             // Made small here, as its fine lines would shimmer if the screen did it.
             let full = if theme::light() {
+                // Part of the program; a blank square should it ever not read.
                 image::load_from_memory(include_bytes!("../../release/burin-light.png"))
-                    .expect("the light logo is part of the program")
-                    .into_rgba8()
+                    .map_or_else(|_| image::RgbaImage::new(184, 184), |p| p.into_rgba8())
             } else {
                 let icon = crate::icon();
-                image::RgbaImage::from_raw(icon.width, icon.height, icon.rgba).expect("the icon has its full size")
+                image::RgbaImage::from_raw(icon.width, icon.height, icon.rgba).unwrap_or_else(|| image::RgbaImage::new(184, 184))
             };
             let small = image::imageops::resize(&full, 184, 184, image::imageops::FilterType::Lanczos3);
             let colours = egui::ColorImage::from_rgba_unmultiplied([184, 184], small.as_raw());

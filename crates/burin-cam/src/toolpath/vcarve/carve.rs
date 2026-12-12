@@ -141,7 +141,9 @@ impl Carve<'_> {
         for q in pts {
             if walked(&q) {
                 // `runs` starts with one run and is only ever added to here.
-                runs.last_mut().unwrap().push(q);
+                if let Some(run) = runs.last_mut() {
+                    run.push(q);
+                }
             } else if runs.last().is_some_and(|r| !r.is_empty()) {
                 runs.push(Vec::new());
             }
@@ -156,20 +158,19 @@ impl Carve<'_> {
         let close = |a: &P, b: &P| (a[0] - b[0]).hypot(a[1] - b[1]) <= self.join;
         let mut chains: Vec<Vec<P>> = Vec::new();
         while let Some(mut chain) = runs.pop() {
-            loop {
-                // Empty runs were dropped before chaining, and chains only grow, so none is empty.
-                let end = *chain.last().unwrap();
+            // Empty runs were dropped before chaining, and chains only grow, so none is empty.
+            while let Some(&end) = chain.last() {
                 let Some((k, flip)) = runs.iter().enumerate().find_map(|(k, r)| {
                     if close(&end, &r[0]) {
                         Some((k, false))
-                    } else if close(&end, r.last().unwrap()) {
+                    } else if r.last().is_some_and(|last| close(&end, last)) {
                         Some((k, true))
                     } else {
                         None
                     }
                 }) else {
                     let start = chain[0];
-                    match runs.iter().position(|r| close(&start, r.last().unwrap()) || close(&start, &r[0])) {
+                    match runs.iter().position(|r| r.last().is_some_and(|last| close(&start, last)) || close(&start, &r[0])) {
                         Some(k) => {
                             let mut r = runs.swap_remove(k);
                             if close(&start, &r[0]) {
@@ -209,8 +210,8 @@ impl Carve<'_> {
                 found.retain(|r| !outlines.iter().any(|o| o.len() == r.len() && o[0] == r[0]));
             }
             let pass = RingPass { z, step, first, capped_full: plan.capped && n == last_depth };
-            while !outlines.is_empty() {
-                let outline = outlines.swap_remove(nearest_ring(e, &outlines));
+            while let Some(k) = nearest_ring(e, &outlines) {
+                let outline = outlines.swap_remove(k);
                 let group = with_rings_inside(outline, &mut levels);
                 let inner = group.len() - 1;
                 let mut started = false;
@@ -331,7 +332,7 @@ impl Carve<'_> {
             while k < chains.len() {
                 let c = &chains[k];
                 // Chains are never empty (see above).
-                match (near_ring(&c[0]), near_ring(c.last().unwrap())) {
+                match (near_ring(&c[0]), c.last().and_then(near_ring)) {
                     (Some((at, t, f, _)), Some(_)) if c.len() >= 2 => taken.push((at, t, f, chains.swap_remove(k))),
                     _ => k += 1,
                 }
@@ -379,14 +380,16 @@ impl Carve<'_> {
             while !chains.is_empty() {
                 let l = e.last();
                 let far = |q: &P| (q[0] - l[0]).hypot(q[1] - l[1]);
-                let (k, flip) = chains
+                // The loop runs while `chains` isn't empty, and no chain is: there is a nearest end.
+                let Some((k, flip)) = chains
                     .iter()
                     .enumerate()
-                    // The loop runs while `chains` isn't empty, and no chain is: there is a nearest end.
-                    .flat_map(|(k, c)| [(k, false, far(&c[0])), (k, true, far(c.last().unwrap()))])
+                    .flat_map(|(k, c)| [(k, false, far(&c[0])), (k, true, c.last().map_or(f64::MAX, far))])
                     .min_by(|a, b| a.2.total_cmp(&b.2))
                     .map(|(k, f, _)| (k, f))
-                    .unwrap();
+                else {
+                    break;
+                };
                 let mut run = chains.swap_remove(k);
                 if flip {
                     run.reverse();
@@ -429,12 +432,11 @@ fn ring_length(r: &[P]) -> f64 {
     (0..r.len()).map(|k| (r[(k + 1) % r.len()][0] - r[k][0]).hypot(r[(k + 1) % r.len()][1] - r[k][1])).sum()
 }
 
-/// Which of these rings is nearest the tool. There must be one.
-fn nearest_ring(e: &Emit, rings: &[Vec<P>]) -> usize {
+/// Which of these rings is nearest the tool, if there are any.
+fn nearest_ring(e: &Emit, rings: &[Vec<P>]) -> Option<usize> {
     let last = e.last();
     let near = |r: &Vec<P>| r.iter().map(|q| (q[0] - last[0]).hypot(q[1] - last[1])).fold(f64::MAX, f64::min);
-    // The caller's loop runs while there are rings, so there is a nearest.
-    (0..rings.len()).min_by(|a, b| near(&rings[*a]).total_cmp(&near(&rings[*b]))).unwrap()
+    (0..rings.len()).min_by(|a, b| near(&rings[*a]).total_cmp(&near(&rings[*b])))
 }
 
 /// The rings that lie inside an outline's ring, taken out of `levels`, from the inside out, then

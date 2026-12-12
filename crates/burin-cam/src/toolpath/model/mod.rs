@@ -15,7 +15,7 @@ pub(super) fn machine_model(e: &mut Emit, op: &Op, surface: &Grid, top: f64, job
     let depth_first = op.kind == OpKind::Rough3D && op.z_level && op.depth_first && cut.levels.len() > 1 && !offset_strategy;
     for li in 0..cut.levels.len() {
         // Only the last level is None, so the one above any level is a height.
-        let above = if li == 0 { top.max(0.0) } else { cut.levels[li - 1].unwrap() };
+        let above = if li == 0 { top.max(0.0) } else { cut.levels[li - 1].unwrap_or(top.max(0.0)) };
         if offset_strategy {
             cut.offset_rings(e);
             continue;

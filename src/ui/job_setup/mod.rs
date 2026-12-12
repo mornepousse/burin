@@ -95,14 +95,12 @@ impl App {
                 self.work.notices.status =
                     if outside { tr("Job changed: some shapes are now outside the job.").into() } else { tr("Job changed.").into() };
                 // The form open was just found to be this one, with its backup.
-                let LeftForm::Job { backup: Some(mut before), .. } = std::mem::replace(&mut self.drawing.in_hand.form, LeftForm::None)
-                else {
-                    unreachable!()
-                };
-                self.machining.stale.material_accepted(&mut self.work, &before);
-                self.work.undo.keep(&mut before);
-                self.work.redo.clear();
-                self.work.dirty = true;
+                if let LeftForm::Job { backup: Some(mut before), .. } = std::mem::replace(&mut self.drawing.in_hand.form, LeftForm::None) {
+                    self.machining.stale.material_accepted(&mut self.work, &before);
+                    self.work.undo.keep(&mut before);
+                    self.work.redo.clear();
+                    self.work.dirty = true;
+                }
             }
         }
         self.drawing.in_hand.form = LeftForm::None;

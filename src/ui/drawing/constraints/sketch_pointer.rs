@@ -87,9 +87,8 @@ impl RulesState {
             }
             return true;
         }
-        if let Some(i) = now.press.filter(|_| !trimming).and_then(|p| self.dim_at(&work.doc, &view2d.camera, p)) {
-            // `i` was found from the press, so there is one.
-            view2d.drag = Drag::DimLabel { index: i, last: now.press.unwrap() };
+        if let Some((i, press)) = now.press.filter(|_| !trimming).and_then(|p| self.dim_at(&work.doc, &view2d.camera, p).map(|i| (i, p))) {
+            view2d.drag = Drag::DimLabel { index: i, last: press };
             return true;
         }
         // A click on a dimension opens its value to change it.
