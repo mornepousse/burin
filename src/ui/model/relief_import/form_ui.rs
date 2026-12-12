@@ -1,10 +1,11 @@
 //! What the form for bringing in a 3D shape shows: its preview, how the model is laid, and its choices.
 
-use super::picture_heights::{inverted, relief_picture};
 use super::relief_form::ReliefForm;
+use super::relief_preview::relief_picture;
 use super::MOST_PIECES;
 use crate::i18n::tr;
 use crate::model3d::mesh::Up;
+use crate::project::pictures::inverted_heights;
 use crate::ui::app::*;
 use crate::ui::drawing::draw_forms;
 use crate::ui::icons::Icon;
@@ -57,7 +58,7 @@ fn relief_preview(ui: &mut Ui, f: &ReliefForm) {
     let texture = match kept {
         Some((_, _, t)) => t,
         None => {
-            let heights = if f.invert { inverted(&f.heights) } else { f.heights.as_ref().clone() };
+            let heights = if f.invert { inverted_heights(&f.heights) } else { f.heights.as_ref().clone() };
             let t = ui.ctx().load_texture("relief preview", relief_picture(f.w, f.h, &heights, 240), egui::TextureOptions::LINEAR);
             ui.data_mut(|d| d.insert_temp::<KeptPreview>(id, Some((key, f.invert, t.clone()))));
             t

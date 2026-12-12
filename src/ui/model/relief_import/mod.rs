@@ -7,16 +7,16 @@ use crate::model3d::mesh::{self, ModelFile, Triangle};
 use crate::model3d::relief::{Combine, Component, HeightMap, Profile};
 use crate::model3d::top_view::{laid_view, top_view};
 use crate::project::pictures::Image;
+use crate::project::pictures::{inverted_heights, picture_heights, smoothed_heights};
 use crate::project::Job;
 use crate::ui::app::*;
 use crate::ui::files::importing::{MODELS, PICTURES};
-use picture_heights::{inverted, picture_heights, smoothed};
 use std::path::Path;
 use std::sync::Arc;
 
 mod form_ui;
-mod picture_heights;
 mod relief_form;
+mod relief_preview;
 #[cfg(test)]
 mod tests;
 
@@ -117,8 +117,8 @@ impl App {
             self.apply_pieces(f, &tris);
             return;
         }
-        let flipped = if f.invert { inverted(&f.heights) } else { f.heights.as_ref().clone() };
-        let heights = smoothed(&flipped, f.w, f.h, f.smooth);
+        let flipped = if f.invert { inverted_heights(&f.heights) } else { f.heights.as_ref().clone() };
+        let heights = smoothed_heights(&flipped, f.w, f.h, f.smooth);
         let tall = f.width * f.h as f64 / f.w as f64;
         let centre = [f.at[0] + f.width / 2.0, f.at[1] + tall / 2.0];
         self.work.checkpoint();
@@ -153,7 +153,7 @@ impl App {
             let at = [f.at[0] + offset(0) * across, f.at[1] + offset(1) * across];
             let width = view.size[0] * across;
             let tall = width * view.h as f64 / view.w as f64;
-            let data = Arc::new(smoothed(&view.heights, view.w, view.h, f.smooth));
+            let data = Arc::new(smoothed_heights(&view.heights, view.w, view.h, f.smooth));
             let map = HeightMap { w: view.w, h: view.h, data, at, width };
             // One over another doesn't add to it: the higher shows.
             let over = made.iter().filter_map(|c| c.surface.as_ref()).any(|m| overlap(m, &map));
@@ -233,7 +233,7 @@ pub(crate) fn read_model_again(work: &mut Work, i: usize) {
     let mid = [old.at[0] + old.width / 2.0, old.at[1] + tall / 2.0];
     let width = old.width * scale(0);
     let tall = width * view.h as f64 / view.w as f64;
-    let data = Arc::new(smoothed(&view.heights, view.w, view.h, how.smooth));
+    let data = Arc::new(smoothed_heights(&view.heights, view.w, view.h, how.smooth));
     c.surface = Some(HeightMap { w: view.w, h: view.h, data, at: [mid[0] - width / 2.0, mid[1] - tall / 2.0], width });
     c.paths = vec![Outline::closed(rect(mid, width, tall, 0.0))];
     c.height *= scale(2);

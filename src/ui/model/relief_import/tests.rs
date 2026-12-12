@@ -1,6 +1,5 @@
 //! Tests of bringing pictures and models in as 3D shapes.
 
-use super::picture_heights::{inverted, picture_heights, smoothed};
 use super::*;
 use crate::model3d::mesh::{ModelFile, Triangle, Up};
 use crate::model3d::relief::{compose, Combine, Component, Profile};
@@ -29,34 +28,6 @@ fn binary(tris: &[Triangle]) -> Vec<u8> {
         out.extend_from_slice(&[0u8; 2]);
     }
     out
-}
-
-#[test]
-fn a_picture_keeps_top_at_the_top_and_light_high() {
-    // Two rows: white on top, black underneath.
-    let img = Image { w: 1, h: 2, rgba: Arc::new(vec![255, 255, 255, 255, 0, 0, 0, 255]) };
-    let (w, h, heights) = picture_heights(&img, 100);
-    assert_eq!((w, h), (1, 2));
-    assert!(heights[0] < 10, "row 0 of the result is the bottom of the picture");
-    assert!(heights[1] > 65000);
-    let flipped = inverted(&heights);
-    assert!(flipped[0] > 65000 && flipped[1] < 10);
-}
-
-#[test]
-fn large_pictures_are_reduced() {
-    let img = Image { w: 3000, h: 1500, rgba: Arc::new(vec![128; 3000 * 1500 * 4]) };
-    let (w, h, heights) = picture_heights(&img, 800);
-    assert!(w <= 800 && h <= 800 && heights.len() == w * h, "{w} {h}");
-}
-
-#[test]
-fn smoothing_softens_steps_and_leaves_empty_cells_alone() {
-    let heights = vec![1000, 1000, 0, 3000, 3000, 0];
-    let soft = smoothed(&heights, 3, 2, 1);
-    assert!(soft[0] > 1000 && soft[0] < 3000, "{soft:?}");
-    assert_eq!(soft[2], 0);
-    assert_eq!(smoothed(&heights, 3, 2, 0), heights);
 }
 
 #[test]
