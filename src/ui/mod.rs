@@ -35,6 +35,8 @@ mod form_types;
 mod help;
 mod icons;
 mod illustrations;
+#[cfg(any(target_arch = "wasm32", test))]
+mod in_a_browser;
 mod job_setup;
 mod keys;
 mod linuxmenu;

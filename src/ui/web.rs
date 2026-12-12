@@ -48,10 +48,7 @@ pub fn start(canvas_id: &str) -> Result<(), JsValue> {
                     platform::set_waker(move || ctx.request_repaint());
                     crate::ui::drawing::fontfiles::use_added_fonts();
                     let mut app = App::default();
-                    // Nothing can run beside the page, and nothing is kept on disk.
-                    app.model3d.view.surface.in_background = false;
-                    app.machining.background_recalc = false;
-                    app.files.data_dir = None;
+                    crate::ui::in_a_browser::as_in_a_browser(&mut app);
                     app.machining.machine_files.restore_posts();
                     app.machining.machine_files.restore_machines();
                     crate::ui::settings_io::restore_tools(&mut app.work.doc);

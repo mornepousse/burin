@@ -161,3 +161,33 @@ fn on_one_thread_the_bar_shows_before_the_work() {
     assert!(h.state().machining.recalc.is_none());
     assert_eq!(h.state().work.doc.toolpaths.len(), 1);
 }
+
+/// With the web version's own settings, Recalculate does one toolpath at a frame with its bar up,
+/// and going to the end of the carving goes a little at each frame: nothing holds the page until
+/// all of it is done.
+#[test]
+fn in_a_browser_the_work_is_done_a_piece_at_each_frame() {
+    let mut h = harness();
+    crate::ui::in_a_browser::as_in_a_browser(h.state_mut());
+    h.state_mut().load_sample();
+    // The 3D picture comes a slice at each frame: about a hundred frames.
+    h.run_steps(150);
+    let total = h.state().work.doc.toolpaths.len();
+    assert!(total > 1, "the sample has several toolpaths");
+    h.state_mut().recalculate_all();
+    h.step();
+    assert!(h.state().machining.recalc.is_some(), "not all worked out in the frame it was asked in");
+    let mut frames = 0;
+    while h.state().machining.recalc.is_some() && frames < 50 {
+        h.step();
+        frames += 1;
+    }
+    assert!(h.state().machining.recalc.is_none(), "done after {frames} frames");
+    assert!(frames >= total - 1, "one toolpath a frame: {frames} frames for {total}");
+
+    let all: Vec<usize> = (0..total).collect();
+    h.state_mut().preview(all);
+    h.state_mut().rush_preview();
+    h.step();
+    assert!(h.state().model3d.view.carve.anim.playing, "the carving goes on over the next frames");
+}
