@@ -4,6 +4,7 @@
 #[macro_use]
 extern crate burin_base;
 
+pub mod carved_parts;
 pub mod constraints;
 pub mod dimension;
 mod doc;

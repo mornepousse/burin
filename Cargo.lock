@@ -594,6 +594,7 @@ dependencies = [
  "burin-files",
  "burin-geometry",
  "burin-model3d",
+ "i_overlay",
  "image",
  "serde",
  "serde_json",

@@ -3,7 +3,6 @@
 use crate::ui::app::*;
 use crate::ui::drawing::bulk;
 use crate::ui::faces;
-use crate::ui::files::carved_parts;
 use crate::ui::files::solidcraft_design as design;
 use crate::ui::side_panels::PanelSide;
 use crate::ui::support;
@@ -51,7 +50,7 @@ impl App {
     }
 
     pub(in crate::ui) fn carved_piece_files_as(&self, stem: &str, step: bool) -> Vec<(String, Vec<u8>)> {
-        carved_parts::carved_piece_files_as(&self.work.doc, stem, step)
+        crate::project::carved_parts::carved_piece_files_as(&self.work.doc, stem, step)
     }
 
     pub(in crate::ui) fn solidcraft_script(&self) -> Option<serde_json::Value> {
@@ -59,7 +58,7 @@ impl App {
     }
 
     pub(in crate::ui) fn carved_assembly_step(&self, stem: &str) -> Option<Vec<u8>> {
-        carved_parts::carved_assembly_step(&self.work.doc, stem)
+        crate::project::carved_parts::carved_assembly_step(&self.work.doc, stem)
     }
 
     pub(in crate::ui) fn panel_width(&self, side: PanelSide, window: f32) -> f32 {

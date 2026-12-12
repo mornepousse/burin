@@ -8,6 +8,7 @@ license.workspace = true
 burin-base.workspace = true
 burin-geometry.workspace = true
 burin-model3d.workspace = true
+i_overlay.workspace = true
 burin-cam.workspace = true
 burin-files.workspace = true
 image.workspace = true

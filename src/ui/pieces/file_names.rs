@@ -2,17 +2,6 @@
 
 use super::*;
 
-/// A name made fit for a file: the characters that can't be in one become underscores.
-pub(in crate::ui) fn file_stem_of(name: &str) -> String {
-    let stem: String = name.chars().map(|c| if ":\"/'<>?*|^\\".contains(c) { '_' } else { c }).collect();
-    let stem = stem.trim();
-    if stem.is_empty() {
-        "toolpaths".to_string()
-    } else {
-        stem.to_string()
-    }
-}
-
 /// A name nothing has yet: the path itself when it is free, else the same name with -2, -3...
 /// before its extension (`pieces` → `pieces-2`, `pieces.step` → `pieces-2.step`). Nothing is ever
 /// written over.

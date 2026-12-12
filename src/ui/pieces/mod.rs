@@ -19,7 +19,8 @@ mod tests;
 #[cfg(test)]
 mod unused_path_tests;
 
-pub(super) use file_names::{file_stem_of, report_written, unused_path, with_extension};
+pub(super) use crate::project::carved_parts::file_stem_of;
+pub(super) use file_names::{report_written, unused_path, with_extension};
 pub(super) use output_choices::{load_one_file, save_one_file, OutputChoices};
 
 impl Machining {
