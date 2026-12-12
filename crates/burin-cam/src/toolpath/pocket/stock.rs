@@ -5,6 +5,9 @@ use super::types::Bites;
 use super::walls::Walls;
 use super::*;
 
+/// How many places to start again from are looked at, the nearest first.
+pub(super) const MOST_STARTS: usize = 40;
+
 /// The material an adaptive pocket has left to clear, on a grid of its own over the pocket's
 /// distance field.
 pub(super) struct Stock<'a> {
@@ -163,23 +166,28 @@ impl<'a> Stock<'a> {
         chosen
     }
 
-    /// Places where material starts, nearest to `p` first, each with how far it is.
+    /// Places where material starts, nearest to `p` first, each with how far it is: the nearest
+    /// `MOST_STARTS` at most, as no more are looked at.
     pub(super) fn starts_from(&self, p: P, bites: &Bites) -> Vec<(f64, P)> {
-        let mut starts: Vec<(f64, P)> = Vec::new();
+        let mut free: Vec<(f64, P)> = Vec::new();
         for iy in (0..self.ny).step_by(2) {
             for ix in (0..self.nx).step_by(2) {
                 let q = self.at(ix, iy);
-                if !self.allowed(q) || self.material[iy * self.nx + ix] {
-                    continue;
-                }
-                let b = self.bite(q);
-                if b >= bites.floor && (b as f64) <= bites.target * 2.0 {
-                    starts.push(((q[0] - p[0]).hypot(q[1] - p[1]), q));
+                if self.allowed(q) && !self.material[iy * self.nx + ix] {
+                    free.push(((q[0] - p[0]).hypot(q[1] - p[1]), q));
                 }
             }
         }
-        starts.sort_by(|a, b| a.0.total_cmp(&b.0));
-        starts
+        // Nearest first, then the bite counted only until enough are found: counting it is what
+        // takes the time. A stable sort, so places as near keep the order they were found in.
+        free.sort_by(|a, b| a.0.total_cmp(&b.0));
+        free.into_iter()
+            .filter(|(_, q)| {
+                let b = self.bite(*q);
+                b >= bites.floor && (b as f64) <= bites.target * 2.0
+            })
+            .take(MOST_STARTS)
+            .collect()
     }
 
     /// Whether the cutter can go straight from `p` to `q` at depth, taking no more than `target`

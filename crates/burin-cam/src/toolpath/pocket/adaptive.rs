@@ -2,7 +2,7 @@
 
 use super::helix::helix_down;
 use super::rings::Rings;
-use super::stock::Stock;
+use super::stock::{Stock, MOST_STARTS};
 use super::types::{Bites, Pass};
 use super::*;
 
@@ -127,8 +127,12 @@ fn move_on(stock: &mut Stock, p: P, bites: &Bites, tool: f64) -> Option<(P, f64,
     }
     // Of the nearest few, the first the cutter can reach without lifting, else the nearest.
     let nearest = starts[0];
-    let found =
-        starts.iter().take(40).take_while(|s| s.0 <= nearest.0 * 4.0 + tool * 2.0).find(|s| stock.way_clear(p, s.1, bites.target)).copied();
+    let found = starts
+        .iter()
+        .take(MOST_STARTS)
+        .take_while(|s| s.0 <= nearest.0 * 4.0 + tool * 2.0)
+        .find(|s| stock.way_clear(p, s.1, bites.target))
+        .copied();
     let (d, q) = found.unwrap_or(nearest);
     let stay_down = found.is_some();
     let n = ((d / stock.cell).ceil() as usize).max(1);
