@@ -1,11 +1,7 @@
 //! Tests of sculpting.
 
-use super::brush_preset::own_presets;
-use super::sculpt_tool::SculptMode;
-use super::session::falloff;
-use super::shaped_brush::ShapedBrush;
 use super::*;
-use crate::model3d::relief::Grid;
+use crate::relief::Grid;
 
 fn dome() -> Grid {
     let mut g = Grid::new(10.0, 10.0, 40_000, 0.0);
@@ -23,7 +19,7 @@ fn dome() -> Grid {
 
 #[test]
 fn each_tool_changes_the_heights_its_own_way() {
-    let mut s = Sculpt::new(0, dome(), 10.0);
+    let mut s = Sculpt::new(0, dome(), 10.0, Vec::new());
     let middle = |s: &Sculpt| s.grid.sample(5.0, 5.0);
     let h = middle(&s);
     s.tool = SculptTool::Deposit;
@@ -64,7 +60,7 @@ fn each_tool_changes_the_heights_its_own_way() {
 fn a_component_prints_its_shape_once_at_each_place() {
     let mut flat = dome();
     flat.data.fill(1.0);
-    let mut s = Sculpt::new(0, flat, 10.0);
+    let mut s = Sculpt::new(0, flat, 10.0, Vec::new());
     s.stamp = ShapedBrush::of("Dome", &dome());
     (s.tool, s.diameter, s.strength) = (SculptTool::Deposit, 3.0, 1.0);
     assert!(s.dab([5.0, 5.0], false));
@@ -85,7 +81,7 @@ fn a_component_prints_its_shape_once_at_each_place() {
 
 #[test]
 fn smudging_drags_the_heights_along() {
-    let mut s = Sculpt::new(0, dome(), 10.0);
+    let mut s = Sculpt::new(0, dome(), 10.0, Vec::new());
     s.tool = SculptTool::Smudge;
     s.strength = 1.0;
     s.diameter = 3.0;

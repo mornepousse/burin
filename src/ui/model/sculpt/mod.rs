@@ -13,16 +13,13 @@ use crate::model3d::relief::Profile;
 use crate::ui::app::{Model3d, WindowLayout, Work};
 use egui::Key;
 
-mod brush_preset;
-mod sculpt_tool;
-mod session;
-mod shaped_brush;
-#[cfg(test)]
-mod tests;
 mod window;
 
-pub use sculpt_tool::SculptTool;
-pub(crate) use session::Sculpt;
+pub(crate) use crate::model3d::sculpt::Sculpt;
+pub use crate::model3d::sculpt::SculptTool;
+
+/// The file the person's own brushes are kept in, among the settings.
+const BRUSHES_FILE: &str = "brushes.json";
 
 /// Model > Sculpt Visible Model.
 pub(crate) const SCULPT_COMMAND: u32 = 33182;
@@ -45,7 +42,7 @@ impl Model3d {
             return;
         }
         let side = work.doc.job.width().min(work.doc.job.height());
-        self.sculpt = Some(Sculpt::new(comp, grid, side));
+        self.sculpt = Some(Sculpt::new(comp, grid, side, crate::ui::settings::read_json(BRUSHES_FILE).unwrap_or_default()));
         work.selection.component = Some(comp);
         layout.view3d = true;
         work.notices.status = tr("Sculpting: drag over the model in the 3D view. Keys 1 to 6 choose the tool.").into();

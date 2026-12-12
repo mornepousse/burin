@@ -1,10 +1,11 @@
 //! The Sculpt window: the tools, the brush's settings and the brushes kept.
 
-use super::brush_preset::{own_presets, BRUSHES_FILE};
-use super::sculpt_tool::{SculptMode, SculptTool};
-use super::session::Sculpt;
-use super::shaped_brush::ShapedBrush;
+use super::BRUSHES_FILE;
 use crate::i18n::tr;
+use crate::model3d::sculpt::own_presets;
+use crate::model3d::sculpt::Sculpt;
+use crate::model3d::sculpt::ShapedBrush;
+use crate::model3d::sculpt::{SculptMode, SculptTool};
 use crate::ui::app::{Model3d, Work};
 use crate::ui::theme::MUTED;
 use crate::ui::{dialog, explain, icon_caps, pictured_pills, Pic};

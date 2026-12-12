@@ -1,21 +1,21 @@
 //! A brush that prints the shape of a component.
 
-use crate::geom::SAME;
-use crate::model3d::relief::Grid;
+use crate::relief::Grid;
+use burin_geometry::geom::SAME;
 
 /// A brush in the shape of a component: its heights, from 0 to 1, `grid.cell` apart.
 #[derive(Clone, Debug)]
-pub(super) struct ShapedBrush {
-    pub(super) name: String,
+pub struct ShapedBrush {
+    pub name: String,
     grid: Grid,
     /// Its longest side and its height, on the job.
-    pub(super) side: f64,
-    pub(super) height: f64,
+    pub side: f64,
+    pub height: f64,
 }
 
 impl ShapedBrush {
     /// The brush a component's heights make; none when it's empty.
-    pub(super) fn of(name: &str, g: &Grid) -> Option<ShapedBrush> {
+    pub fn of(name: &str, g: &Grid) -> Option<ShapedBrush> {
         let top = g.max();
         let on = |k: &usize| g.data[*k] > 0.0;
         let cells: Vec<usize> = (0..g.data.len()).filter(on).collect();
@@ -28,7 +28,7 @@ impl ShapedBrush {
     }
 
     /// How high it is, from 0 to 1, this far from its middle, when it's `diameter` across.
-    pub(super) fn share(&self, dx: f64, dy: f64, diameter: f64) -> f64 {
+    pub fn share(&self, dx: f64, dy: f64, diameter: f64) -> f64 {
         let k = self.side / diameter.max(SAME);
         let g = &self.grid;
         let x = dx * k / g.cell + (g.nx as f64 - 1.0) / 2.0;

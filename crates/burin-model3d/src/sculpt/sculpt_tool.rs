@@ -1,6 +1,6 @@
 //! The sculpting tools, and the mode two of them work in.
 
-use crate::i18n::tr;
+use burin_base::i18n::tr;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -31,7 +31,7 @@ impl SculptTool {
 
 /// For smoothing and smudging: either way, only up, or only down.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-pub(super) enum SculptMode {
+pub enum SculptMode {
     Normal,
     Raise,
     Lower,

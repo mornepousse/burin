@@ -8,6 +8,7 @@ pub mod levels;
 pub mod mesh;
 pub mod relief;
 pub mod render3d;
+pub mod sculpt;
 pub mod shaping;
 pub mod solid;
 pub mod sweep;

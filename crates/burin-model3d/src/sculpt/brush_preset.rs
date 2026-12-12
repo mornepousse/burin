@@ -2,15 +2,12 @@
 
 use super::sculpt_tool::SculptMode::{Lower, Normal};
 use super::sculpt_tool::{SculptMode, SculptTool};
-use crate::i18n::tr;
+use burin_base::i18n::tr;
 use serde::{Deserialize, Serialize};
-
-/// The file the person's own brushes are kept in, among the settings.
-pub(super) const BRUSHES_FILE: &str = "brushes.json";
 
 /// The settings of a brush kept under a name.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub(super) struct BrushPreset {
+pub struct BrushPreset {
     pub name: String,
     pub tool: SculptTool,
     /// Its diameter, as a share of the job's smaller side, so it suits any job.
@@ -21,7 +18,7 @@ pub(super) struct BrushPreset {
 }
 
 /// The brushes that are always there.
-pub(super) fn own_presets() -> Vec<(&'static str, BrushPreset)> {
+pub fn own_presets() -> Vec<(&'static str, BrushPreset)> {
     let one = |name: &'static str, tool, size, strength, smoothness, mode| {
         (name, BrushPreset { name: name.into(), tool, size, strength, smoothness, mode })
     };

@@ -1,10 +1,10 @@
 //! The sculpting in progress: the heights being changed, the brush, and what each dab does.
 
-use super::brush_preset::{BrushPreset, BRUSHES_FILE};
+use super::brush_preset::BrushPreset;
 use super::sculpt_tool::{SculptMode, SculptTool};
 use super::shaped_brush::ShapedBrush;
-use crate::geom::{P, SAME};
-use crate::model3d::relief::Grid;
+use crate::relief::Grid;
+use burin_geometry::geom::{P, SAME};
 
 /// How wide the brush starts: a tenth of the job's smaller side (a share, no unit). Burin's own
 /// starting number, as the three after it.
@@ -32,7 +32,7 @@ struct Dab {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct Sculpt {
+pub struct Sculpt {
     /// The component being sculpted.
     pub comp: usize,
     pub tool: SculptTool,
@@ -40,7 +40,7 @@ pub(crate) struct Sculpt {
     pub strength: f64,
     pub smoothness: f64,
     pub preserve: bool,
-    pub(super) mode: SculptMode,
+    pub mode: SculptMode,
     /// The heights now, over the whole job.
     pub grid: Grid,
     /// As they were when sculpting began: for the Undo Brush and the component's own edge.
@@ -50,16 +50,18 @@ pub(crate) struct Sculpt {
     /// Where the last dab of this stroke was, for smudging.
     pub last: Option<P>,
     /// The brush in the shape of a component; none, it's round.
-    pub(super) stamp: Option<ShapedBrush>,
+    pub stamp: Option<ShapedBrush>,
     /// How strongly the pictures show over the model, from 0 to 1.
     pub overlay: f32,
-    pub(super) presets: Vec<BrushPreset>,
+    pub presets: Vec<BrushPreset>,
     /// The name being given to a new preset.
-    pub(super) naming: String,
+    pub naming: String,
 }
 
 impl Sculpt {
-    pub(super) fn new(comp: usize, grid: Grid, job_side: f64) -> Sculpt {
+    /// Sculpting component `comp`, whose heights over the whole job are `grid`, with the
+    /// person's own brushes `presets`.
+    pub fn new(comp: usize, grid: Grid, job_side: f64, presets: Vec<BrushPreset>) -> Sculpt {
         Sculpt {
             comp,
             tool: SculptTool::Smooth,
@@ -74,19 +76,19 @@ impl Sculpt {
             last: None,
             stamp: None,
             overlay: 0.0,
-            presets: crate::ui::settings::read_json(BRUSHES_FILE).unwrap_or_default(),
+            presets,
             naming: String::new(),
         }
     }
 
     /// Takes a preset's settings, on a job whose smaller side is `side`.
-    pub(super) fn take(&mut self, b: &BrushPreset, side: f64) {
+    pub fn take(&mut self, b: &BrushPreset, side: f64) {
         (self.tool, self.strength, self.smoothness, self.mode) = (b.tool, b.strength, b.smoothness, b.mode);
         self.diameter = b.size * side;
     }
 
     /// The settings now, as a preset.
-    pub(super) fn preset(&self, name: &str, side: f64) -> BrushPreset {
+    pub fn preset(&self, name: &str, side: f64) -> BrushPreset {
         BrushPreset {
             name: name.into(),
             tool: self.tool,
@@ -98,7 +100,7 @@ impl Sculpt {
     }
 
     /// One dab of the brush at `p`; `erase` is Shift with the Undo Brush. True if anything changed.
-    pub(super) fn dab(&mut self, p: P, erase: bool) -> bool {
+    pub fn dab(&mut self, p: P, erase: bool) -> bool {
         let (nx, cell) = (self.grid.nx, self.grid.cell);
         let r = (self.diameter / 2.0).max(cell);
         // A stamp is put down whole, once at each place.
@@ -222,7 +224,7 @@ impl Sculpt {
 
 /// How much of the brush's effect reaches `t` (0 in the middle, 1 at the edge): full inside, then
 /// easing off over the outer part, which grows with the smoothness.
-pub(super) fn falloff(t: f64, smoothness: f64) -> f64 {
+pub fn falloff(t: f64, smoothness: f64) -> f64 {
     if t >= 1.0 {
         return 0.0;
     }
