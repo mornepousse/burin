@@ -208,6 +208,7 @@ pub(super) fn begin_log() {
 }
 
 /// The system and what the processor can do, as much as the program can tell.
+#[cfg(not(target_arch = "wasm32"))]
 pub(super) fn system_line() -> String {
     #[cfg(windows)]
     let system = native_crash::windows_version();
@@ -219,6 +220,15 @@ pub(super) fn system_line() -> String {
     #[cfg(not(target_arch = "x86_64"))]
     let extras = String::new();
     format!("System: {system}, {cores} threads, {extras}")
+}
+
+/// In a page: the browser, as it names itself, and how many threads the computer has.
+#[cfg(target_arch = "wasm32")]
+pub(super) fn system_line() -> String {
+    let navigator = web_sys::window().map(|w| w.navigator());
+    let browser = navigator.as_ref().and_then(|n| n.user_agent().ok()).unwrap_or_default();
+    let cores = navigator.map_or(0.0, |n| n.hardware_concurrency());
+    format!("System: web browser, {cores} threads, {browser}")
 }
 
 /// A crash outside the program's own code, in a graphics driver say, ends it with no message at all.

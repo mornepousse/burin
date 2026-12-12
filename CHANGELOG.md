@@ -31,7 +31,7 @@ hidden, found on the drawing (to move, size or turn it) or removed. Before, once
 and it could only be removed from the trace form.
 
 **Reports from the web version.** Send now works in the browser too, through burin.cc, with no account: before,
-the feedback form there could only copy the text.
+the feedback form there could only copy the text. Its details now name the browser instead of an empty system.
 
 ## 0.17.0 (2026-12-11)
 
