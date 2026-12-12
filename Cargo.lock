@@ -554,6 +554,7 @@ dependencies = [
  "image",
  "miniz_oxide 0.8.9",
  "roxmltree",
+ "serde_json",
 ]
 
 [[package]]

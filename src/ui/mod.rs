@@ -55,7 +55,6 @@ mod sheets;
 mod sheets_output;
 mod shortcuts;
 mod side_panels;
-mod solidcraft;
 mod start_screen;
 mod starters;
 mod startup;

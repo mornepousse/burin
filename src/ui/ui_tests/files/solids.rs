@@ -90,12 +90,12 @@ fn a_machined_part_comes_out_as_a_closed_solid_named_after_its_piece() {
 fn a_machined_part_comes_out_as_a_solidcraft_design() {
     let a = part_with_pocket_and_hole();
     let script = a.solidcraft_script().unwrap();
-    let Some(_) = crate::ui::solidcraft::command_line() else { return };
+    let Some(_) = crate::export::solidcraft::command_line() else { return };
     let folder = std::env::temp_dir().join(format!("burin-sc-test-{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
     let design = folder.join("part.sc");
-    crate::ui::solidcraft::write_design(&script, &design).unwrap();
-    let out = crate::ui::solidcraft::command_line().unwrap().arg("eval").arg("--in").arg(&design).output().unwrap();
+    crate::export::solidcraft::write_design(&script, &design).unwrap();
+    let out = crate::export::solidcraft::command_line().unwrap().arg("eval").arg("--in").arg(&design).output().unwrap();
     let _ = std::fs::remove_dir_all(&folder);
     let text = String::from_utf8_lossy(&out.stdout);
     let measured: serde_json::Value = serde_json::from_str(&text[text.find('{').unwrap()..]).unwrap();

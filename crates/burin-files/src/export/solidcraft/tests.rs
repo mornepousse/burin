@@ -9,7 +9,7 @@ fn square(x: f64, y: f64, s: f64) -> Vec<P> {
 
 #[test]
 fn a_round_hole_is_a_circle_and_a_rounded_corner_an_arc() {
-    let hole = crate::geom::circle([30.0, 30.0], 5.0);
+    let hole = burin_geometry::geom::circle([30.0, 30.0], 5.0);
     assert!(matches!(curves(&hole)[..], [Curve::Circle(c)] if (c.r - 5.0).abs() < 0.01 && (c.c[0] - 30.0).abs() < 0.01));
     // A square with one corner rounded: lines, then one arc, then lines.
     let mut l = vec![[0.0, 0.0], [100.0, 0.0], [100.0, 50.0]];
@@ -34,7 +34,7 @@ fn a_part_is_its_outline_extruded_less_its_pockets_cut_to_their_depth() {
         name: "Plate".into(),
         outline: vec![vec![square(0.0, 0.0, 100.0)]],
         removals: vec![
-            Removal { region: vec![crate::geom::circle([20.0, 20.0], 4.0)], depth: 18.0 },
+            Removal { region: vec![burin_geometry::geom::circle([20.0, 20.0], 4.0)], depth: 18.0 },
             Removal { region: vec![square(50.0, 50.0, 30.0)], depth: 6.0 },
         ],
     };
@@ -61,7 +61,7 @@ fn a_part_is_its_outline_extruded_less_its_pockets_cut_to_their_depth() {
 /// wall along the edge drawn apart from the edge was refused by its kernel.
 #[test]
 fn a_pocket_reaching_the_edge_of_a_round_part_is_built() {
-    let disc = crate::geom::circle([0.0, 0.0], 50.0);
+    let disc = burin_geometry::geom::circle([0.0, 0.0], 50.0);
     let notch = vec![[20.0, -15.0], [70.0, -15.0], [70.0, 15.0], [20.0, 15.0]];
     let deep = vec![[30.0, -5.0], [40.0, -5.0], [40.0, 5.0], [30.0, 5.0]];
     let part = Part {
@@ -81,7 +81,7 @@ fn a_pocket_reaching_the_edge_of_a_round_part_is_built() {
     let measured: Value = serde_json::from_str(&text[text.find('{').unwrap()..]).unwrap();
     let body = &measured["bodies"][0];
     assert_eq!(body["closed"], true);
-    let area = |shapes: &Shapes| shapes.iter().map(|s| s.iter().map(|l| crate::geom::signed_area(l)).sum::<f64>()).sum::<f64>();
+    let area = |shapes: &Shapes| shapes.iter().map(|s| s.iter().map(|l| burin_geometry::geom::signed_area(l)).sum::<f64>()).sum::<f64>();
     let notched = area(&overlay(&[notch], std::slice::from_ref(&disc), OverlayRule::Intersect));
     let expected = area(&overlay(&[disc], &[], OverlayRule::Subject)) * 12.0 - notched * 4.0 - 100.0 * 4.0;
     let volume = body["volume_mm3"].as_f64().unwrap();

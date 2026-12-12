@@ -10,7 +10,7 @@ static DESIGNS_WRITTEN: std::sync::atomic::AtomicUsize = std::sync::atomic::Atom
 /// up to date by SolidCraft itself), else a `solidcraft-cli` that still runs (an AppImage's
 /// launcher can outlive the AppImage it was written for once SolidCraft is updated), else the
 /// newest AppImage where people keep them.
-pub(in crate::ui) fn command_line() -> Option<std::process::Command> {
+pub fn command_line() -> Option<std::process::Command> {
     let from_image = |image: PathBuf| {
         let mut command = std::process::Command::new(image);
         command.env("SOLIDCRAFT_APPIMAGE_CLI", "1");
@@ -26,15 +26,15 @@ pub(in crate::ui) fn command_line() -> Option<std::process::Command> {
 }
 
 /// SolidCraft itself, to open a design in.
-pub(in crate::ui) fn program() -> Option<PathBuf> {
+pub fn program() -> Option<PathBuf> {
     desktop_image()
         .or_else(|| on_path(if cfg!(windows) { "solidcraft.exe" } else { "solidcraft" }).filter(|f| launcher_works(f)))
         .or_else(app_image)
 }
 
 /// Replays `script` into a SolidCraft design at `target`, with SolidCraft's command line.
-pub(in crate::ui) fn write_design(script: &Value, target: &std::path::Path) -> Result<(), String> {
-    let mut command = command_line().ok_or_else(|| crate::i18n::tr("SolidCraft isn't on this computer.").to_string())?;
+pub fn write_design(script: &Value, target: &std::path::Path) -> Result<(), String> {
+    let mut command = command_line().ok_or_else(|| burin_base::i18n::tr("SolidCraft isn't on this computer.").to_string())?;
     // A folder of its own, even with two built at once.
     let folder = std::env::temp_dir().join(format!(
         "burin-solidcraft-{}-{}",

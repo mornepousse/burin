@@ -1,10 +1,10 @@
 //! The machined parts sent to SolidCraft: the script, the design built in the background, and its opening.
 
+use crate::export::solidcraft::{self, Part};
 use crate::i18n::tr;
 use crate::project::Doc;
 use crate::ui::app::*;
 use crate::ui::files::carved_parts;
-use crate::ui::solidcraft::Part;
 
 impl ProjectFiles {
     /// Asks where, then writes the parts there as a SolidCraft design and opens it in SolidCraft.
@@ -20,7 +20,7 @@ impl ProjectFiles {
             return;
         };
         let stem = work.path.as_ref().and_then(|p| p.file_stem()).map_or("parts".to_string(), |s| s.to_string_lossy().to_string());
-        if crate::ui::solidcraft::command_line().is_none() {
+        if solidcraft::command_line().is_none() {
             let Some(path) = crate::platform::FileDialog::new()
                 .add_filter(tr("SolidCraft script"), &["json"])
                 .set_file_name(format!("{stem}.json"))
@@ -44,7 +44,7 @@ impl ProjectFiles {
         self.solidcraft_job = Some(receive);
         work.notices.status = tf!("Building the parts in SolidCraft: {}...", path.display());
         std::thread::spawn(move || {
-            let _ = send.send(crate::ui::solidcraft::write_design(&script, &path).map(|()| path));
+            let _ = send.send(solidcraft::write_design(&script, &path).map(|()| path));
         });
     }
 
@@ -54,7 +54,7 @@ impl ProjectFiles {
         let Ok(done) = job.try_recv() else { return };
         self.solidcraft_job = None;
         match done {
-            Ok(path) => match crate::ui::solidcraft::program() {
+            Ok(path) => match solidcraft::program() {
                 Some(program) => match std::process::Command::new(program)
                     .arg(&path)
                     .stdin(std::process::Stdio::null())
@@ -77,5 +77,5 @@ pub(in crate::ui) fn solidcraft_script(doc: &Doc) -> Option<serde_json::Value> {
     let scale = if doc.job.units == crate::project::Units::Mm { 1.0 } else { 25.4 };
     let parts: Vec<Part> =
         carved_parts::named_parts(doc, "parts").into_iter().map(|(_, name, outline, removals)| Part { name, outline, removals }).collect();
-    (!parts.is_empty()).then(|| crate::ui::solidcraft::script(&parts, doc.job.thickness, scale))
+    (!parts.is_empty()).then(|| solidcraft::script(&parts, doc.job.thickness, scale))
 }

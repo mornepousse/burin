@@ -13,3 +13,4 @@ pub(super) mod printing;
 pub(super) mod project_io;
 pub(super) mod projtemplates;
 pub(super) mod recovery;
+pub(super) mod solidcraft_design;

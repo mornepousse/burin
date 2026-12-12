@@ -1,13 +1,13 @@
 //! `EdgeNet`: the welded edges and how they join, walked into the chains between the points where edges meet.
 
 /// The welded edges, each with the faces it bounds, and for each point the points its edges lead to.
-pub(super) struct EdgeNet {
+pub struct EdgeNet {
     edges: std::collections::BTreeMap<(usize, usize), u64>,
     around: std::collections::HashMap<usize, Vec<usize>>,
 }
 
 impl EdgeNet {
-    pub(super) fn of(edges: std::collections::BTreeMap<(usize, usize), u64>) -> EdgeNet {
+    pub fn of(edges: std::collections::BTreeMap<(usize, usize), u64>) -> EdgeNet {
         let mut around: std::collections::HashMap<usize, Vec<usize>> = std::collections::HashMap::new();
         for &(a, b) in edges.keys() {
             around.entry(a).or_default().push(b);
@@ -18,7 +18,7 @@ impl EdgeNet {
 
     /// The chains that run from a point where edges meet to the next one, each with the faces it
     /// bounds. `used` takes the edges they pass along.
-    pub(super) fn open_chains(&self, used: &mut std::collections::HashSet<(usize, usize)>) -> Vec<(Vec<usize>, u64)> {
+    pub fn open_chains(&self, used: &mut std::collections::HashSet<(usize, usize)>) -> Vec<(Vec<usize>, u64)> {
         let mut ends: Vec<usize> = self.around.keys().copied().filter(|v| !self.inner(*v)).collect();
         ends.sort_unstable();
         let mut chains = Vec::new();
@@ -35,7 +35,7 @@ impl EdgeNet {
     }
 
     /// What is left are loops nothing meets: each whole, with the faces it bounds.
-    pub(super) fn whole_loops(&self, used: &mut std::collections::HashSet<(usize, usize)>) -> Vec<(Vec<usize>, u64)> {
+    pub fn whole_loops(&self, used: &mut std::collections::HashSet<(usize, usize)>) -> Vec<(Vec<usize>, u64)> {
         let rest: Vec<(usize, usize)> = self.edges.keys().copied().filter(|e| !used.contains(e)).collect();
         let mut loops = Vec::new();
         for (a, b) in rest {

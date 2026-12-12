@@ -1,11 +1,11 @@
 //! Welding the outlines of several faces: points that are one, and edges split where another outline's point lies on them.
 
-use crate::geom::regions::Shapes;
-use crate::geom::P;
+use burin_geometry::geom::regions::Shapes;
+use burin_geometry::geom::P;
 
 /// The faces' loops as numbers of welded points: the points, and each loop with the face it
 /// belongs to (the first 64 faces).
-pub(super) fn welded_loops(faces: &[&Shapes]) -> (Vec<P>, Vec<(usize, Vec<usize>)>) {
+pub fn welded_loops(faces: &[&Shapes]) -> (Vec<P>, Vec<(usize, Vec<usize>)>) {
     // Points closer than a thousandth are one: the faces come from separate boolean
     // operations, which may round a shared point differently.
     let mut points: Vec<P> = Vec::new();
@@ -36,7 +36,7 @@ pub(super) fn welded_loops(faces: &[&Shapes]) -> (Vec<P>, Vec<(usize, Vec<usize>
 }
 
 /// Each edge of the welded loops with the faces it bounds (bit k for face k).
-pub(super) fn edges_with_faces(points: &[P], welded: &[(usize, Vec<usize>)]) -> std::collections::BTreeMap<(usize, usize), u64> {
+pub fn edges_with_faces(points: &[P], welded: &[(usize, Vec<usize>)]) -> std::collections::BTreeMap<(usize, usize), u64> {
     let coarse = coarse_cells(points);
     // Each edge with the faces it bounds.
     let mut edges: std::collections::BTreeMap<(usize, usize), u64> = std::collections::BTreeMap::new();
@@ -85,7 +85,7 @@ fn points_on_edge(a: usize, b: usize, points: &[P], coarse: &std::collections::H
     let (pa, pb) = (points[a], points[b]);
     let (dx, dy) = (pb[0] - pa[0], pb[1] - pa[1]);
     let len2 = dx * dx + dy * dy;
-    if len2 < crate::geom::NIL {
+    if len2 < burin_geometry::geom::NIL {
         return Vec::new();
     }
     let steps = (len2.sqrt() / 0.5).ceil() as usize;
@@ -110,7 +110,7 @@ fn points_on_edge(a: usize, b: usize, points: &[P], coarse: &std::collections::H
         .filter_map(|v| {
             let q = points[v];
             let t = ((q[0] - pa[0]) * dx + (q[1] - pa[1]) * dy) / len2;
-            (t > 0.0 && t < 1.0 && crate::geom::dist2_seg(q, pa, pb) <= crate::geom::NEAR).then_some((t, v))
+            (t > 0.0 && t < 1.0 && burin_geometry::geom::dist2_seg(q, pa, pb) <= burin_geometry::geom::NEAR).then_some((t, v))
         })
         .collect();
     on.sort_by(|x, y| x.0.total_cmp(&y.0));

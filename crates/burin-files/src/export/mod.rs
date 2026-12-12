@@ -12,6 +12,7 @@ mod dxf;
 mod height_picture;
 mod pdf;
 mod postscript;
+pub mod solidcraft;
 mod stl;
 mod svg;
 #[cfg(test)]

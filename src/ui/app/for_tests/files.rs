@@ -4,8 +4,8 @@ use crate::ui::app::*;
 use crate::ui::drawing::bulk;
 use crate::ui::faces;
 use crate::ui::files::carved_parts;
+use crate::ui::files::solidcraft_design as design;
 use crate::ui::side_panels::PanelSide;
-use crate::ui::solidcraft::design;
 use crate::ui::support;
 use std::path::PathBuf;
 

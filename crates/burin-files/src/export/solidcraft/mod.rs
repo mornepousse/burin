@@ -5,17 +5,16 @@
 //! Change a parameter in SolidCraft and the parts rebuild. Written as a script of SolidCraft's
 //! own commands, which its command line replays into a design (`.sc`). Burin's own.
 
-use crate::geom::regions::{loops_of, overlay, union_all, Shapes};
-use crate::geom::{Path, NIL, P};
-use crate::model3d::solid::Removal;
+use burin_geometry::geom::regions::{loops_of, overlay, union_all, Shapes};
+use burin_geometry::geom::{Path, NIL, P};
+use burin_model3d::solid::Removal;
 use i_overlay::core::overlay_rule::OverlayRule;
 use pieces::Pieces;
 use serde_json::{json, Value};
 
-pub(super) use installed::{command_line, program, write_design};
+pub use installed::{command_line, program, write_design};
 
 mod curve;
-pub(super) mod design;
 mod edge_net;
 mod installed;
 mod pieces;
@@ -29,14 +28,14 @@ mod welding;
 const NARROWEST: f64 = 0.01;
 
 /// One part: the name it gets in SolidCraft, its outline and what is cut into it.
-pub(super) struct Part {
+pub struct Part {
     pub name: String,
     pub outline: Shapes,
     pub removals: Vec<Removal>,
 }
 
 /// The script building every part, lengths times `scale` (to millimetres).
-pub(super) fn script(parts: &[Part], thickness: f64, scale: f64) -> Value {
+pub fn script(parts: &[Part], thickness: f64, scale: f64) -> Value {
     let depths = cut_depths(parts, thickness);
     let mut commands = parameter_commands(thickness, &depths, scale);
     for part in parts {
@@ -47,7 +46,7 @@ pub(super) fn script(parts: &[Part], thickness: f64, scale: f64) -> Value {
 
 /// Whether a cut `d` deep goes right through the material.
 fn through(d: f64, thickness: f64) -> bool {
-    d >= thickness - crate::geom::NEAR
+    d >= thickness - burin_geometry::geom::NEAR
 }
 
 /// Each depth something is cut to, shallowest first: one parameter each.
@@ -55,10 +54,10 @@ fn cut_depths(parts: &[Part], thickness: f64) -> Vec<f64> {
     let mut depths: Vec<f64> = parts
         .iter()
         .flat_map(|p| p.removals.iter().map(|r| r.depth))
-        .filter(|d| *d > crate::geom::NEAR && !through(*d, thickness))
+        .filter(|d| *d > burin_geometry::geom::NEAR && !through(*d, thickness))
         .collect();
     depths.sort_by(f64::total_cmp);
-    depths.dedup_by(|a, b| (*a - *b).abs() < crate::geom::NEAR);
+    depths.dedup_by(|a, b| (*a - *b).abs() < burin_geometry::geom::NEAR);
     depths
 }
 
@@ -123,8 +122,9 @@ fn part_base(part: &Part, thickness: f64) -> Shapes {
 fn part_floors(part: &Part, base: &Shapes, depths: &[f64], thickness: f64) -> Vec<(usize, Shapes)> {
     let base_loops = loops_of(base);
     let covered = |d: f64| -> Vec<Vec<P>> {
-        let at: Vec<Vec<P>> =
-            union_all(part.removals.iter().filter(|r| r.depth > d - crate::geom::NEAR && !through(r.depth, thickness)).map(|r| &r.region));
+        let at: Vec<Vec<P>> = union_all(
+            part.removals.iter().filter(|r| r.depth > d - burin_geometry::geom::NEAR && !through(r.depth, thickness)).map(|r| &r.region),
+        );
         if at.is_empty() {
             at
         } else {
@@ -154,7 +154,7 @@ fn part_floors(part: &Part, base: &Shapes, depths: &[f64], thickness: f64) -> Ve
 /// sketch by: beside the middle of an edge of the outline, as far in as the shape allows.
 fn inner_point(shape: &[Vec<P>]) -> P {
     let edges: Vec<(P, P)> = shape.iter().flat_map(|l| (0..l.len()).map(move |k| (l[k], l[(k + 1) % l.len()]))).collect();
-    let clearance = |q: P| edges.iter().map(|(a, b)| crate::geom::dist2_seg(q, *a, *b).sqrt()).fold(f64::INFINITY, f64::min);
+    let clearance = |q: P| edges.iter().map(|(a, b)| burin_geometry::geom::dist2_seg(q, *a, *b).sqrt()).fold(f64::INFINITY, f64::min);
     let paths: Vec<Path> = shape.iter().map(|l| Path::closed(l.clone())).collect();
     let outline = &shape[0];
     let mut order: Vec<usize> = (0..outline.len()).collect();
@@ -172,7 +172,7 @@ fn inner_point(shape: &[Vec<P>]) -> P {
             }
             // The outline runs anticlockwise: inside is on its left.
             let q = [(a[0] + b[0]) / 2.0 - (b[1] - a[1]) / len * off, (a[1] + b[1]) / 2.0 + (b[0] - a[0]) / len * off];
-            if crate::geom::inside_even_odd(paths.iter(), q) && clearance(q) >= off * 0.9 {
+            if burin_geometry::geom::inside_even_odd(paths.iter(), q) && clearance(q) >= off * 0.9 {
                 return q;
             }
         }
@@ -186,7 +186,7 @@ fn inner_point(shape: &[Vec<P>]) -> P {
 fn clean(shapes: Shapes) -> Shapes {
     let wide = |l: &Vec<P>| {
         let perimeter: f64 = (0..l.len()).map(|k| (l[(k + 1) % l.len()][0] - l[k][0]).hypot(l[(k + 1) % l.len()][1] - l[k][1])).sum();
-        l.len() >= 3 && 2.0 * crate::geom::signed_area(l).abs() / perimeter.max(NIL) > NARROWEST
+        l.len() >= 3 && 2.0 * burin_geometry::geom::signed_area(l).abs() / perimeter.max(NIL) > NARROWEST
     };
     let loops: Vec<Vec<P>> = loops_of(&shapes)
         .into_iter()
