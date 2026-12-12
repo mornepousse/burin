@@ -9,7 +9,7 @@ pub use dragging::{keep_proportions, turned_degrees};
 pub use field::Field;
 pub use linear::{map_between, Linear};
 pub use measure::{
-    area_of, bbox, dist2_seg, inside_even_odd, is_nought, length_through, lerp, nice_step, polyline_length, sane, signed_area,
+    area_of, bbox, dist2_seg, inside_even_odd, is_nought, length_through, lerp, nice_step, polyline_length, same_place, sane, signed_area,
     tab_direction,
 };
 pub use path::Path;

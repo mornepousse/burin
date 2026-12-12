@@ -6,7 +6,6 @@ use crate::import::pcbin;
 use crate::project::{Doc, Units};
 use crate::ui::app::*;
 use crate::ui::files::import_notice::ImportNotice;
-use std::collections::HashMap;
 
 impl ImportNotice {
     /// Counts the numbers of an imported file another way, as if it had been read that way. What
@@ -27,16 +26,9 @@ impl ImportNotice {
     }
 }
 
-/// Whether two places are the same, to a hair.
-fn near(a: P, b: P) -> bool {
-    (a[0] - b[0]).abs() < geom::NEAR && (a[1] - b[1]).abs() < geom::NEAR
-}
-
 /// The box round a file's shapes; none when none is left.
 pub(super) fn imported_box(doc: &Doc, file: &FileNotice) -> Option<(P, P)> {
-    let ids: std::collections::HashSet<u64> = file.shapes.iter().copied().collect();
-    let own = doc.vectors.iter().filter(|v| ids.contains(&v.id()));
-    geom::bbox(own.flat_map(|v| v.paths.iter()))
+    doc.box_of_shapes(&file.shapes)
 }
 
 /// A drawing's shapes and pictures grow or shrink, about the job's corner.
@@ -47,19 +39,9 @@ fn rescale_import(doc: &mut Doc, file: &mut FileNotice, choice: usize) {
     let mut first = doubt.clone();
     let since = 1.0 / first.take(file.first);
     let left = file.corner.map(|c| [c[0] * since, c[1] * since]);
-    let about = now.filter(|n| !left.is_some_and(|l| near(l, *n))).unwrap_or([0.0, 0.0]);
+    let about = now.filter(|n| !left.is_some_and(|l| geom::same_place(l, *n))).unwrap_or([0.0, 0.0]);
     let k = doubt.take(choice);
-    let larger = |p: P| [about[0] + (p[0] - about[0]) * k, about[1] + (p[1] - about[1]) * k];
-    for v in doc.vectors.iter_mut().filter(|v| file.shapes.contains(&v.id())) {
-        for p in v.paths.iter_mut().flat_map(|path| path.pts.iter_mut()) {
-            *p = larger(*p);
-        }
-        v.forget_drawn_as();
-    }
-    for b in doc.bitmaps.iter_mut().filter(|b| file.pictures.contains(&b.file)) {
-        b.at = larger(b.at);
-        b.width *= k;
-    }
+    doc.scale_shapes_and_pictures(&file.shapes, &file.pictures, about, k);
 }
 
 /// A drill file's holes go further apart or closer, as big as they were.
@@ -72,18 +54,5 @@ fn read_drill_again(doc: &mut Doc, file: &mut FileNotice, choice: usize) {
     };
     let (before, after) = (holes(doubt.taken()), holes(choice));
     doubt.take(choice);
-    let places: HashMap<u64, usize> = file.shapes.iter().enumerate().map(|(k, id)| (*id, k)).collect();
-    for v in &mut doc.vectors {
-        let Some((was, new)) = places.get(&v.id()).and_then(|k| Some((before.get(*k)?, after.get(*k)?))) else { continue };
-        // Moved since by as much as it is off where it was read.
-        let moved = match (geom::bbox(v.paths.iter()), geom::bbox(was)) {
-            (Some((now, _)), Some((read, _))) if !near(now, read) => [now[0] - read[0], now[1] - read[1]],
-            _ => [0.0, 0.0],
-        };
-        v.paths.clone_from(new);
-        for p in v.paths.iter_mut().flat_map(|path| path.pts.iter_mut()) {
-            *p = [p[0] + moved[0], p[1] + moved[1]];
-        }
-        v.forget_drawn_as();
-    }
+    doc.read_again(&file.shapes, &before, &after);
 }

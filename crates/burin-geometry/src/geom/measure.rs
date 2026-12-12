@@ -1,6 +1,6 @@
 //! Measuring lines: their box, length, area, how far a point is from them and whether it is inside.
 
-use super::{Path, FARTHEST, P, SAME};
+use super::{Path, FARTHEST, NEAR, P, SAME};
 
 /// Whether a number is nothing, so it needn't be written in a file.
 pub fn is_nought(v: &f64) -> bool {
@@ -103,6 +103,11 @@ pub fn tab_direction(path: &Path, spot: P) -> Option<(f64, [f64; 2])> {
             (len > SAME).then(|| (dist2_seg(spot, a, b), [dx / len, dy / len]))
         })
         .min_by(|a, b| a.0.total_cmp(&b.0))
+}
+
+/// Whether two places are the same, to a hair (`NEAR` along each axis).
+pub fn same_place(a: P, b: P) -> bool {
+    (a[0] - b[0]).abs() < NEAR && (a[1] - b[1]).abs() < NEAR
 }
 
 /// The point a share `t` of the way from `a` to `b`.
