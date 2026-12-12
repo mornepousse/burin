@@ -3,10 +3,10 @@
 use crate::geom::{Path, P};
 
 /// The names of the built-in clipart shapes, in the order they are shown.
-pub(in crate::ui) const CLIPART: [&str; 9] = ["Heart", "Arrow", "Leaf", "Flower", "Cross", "Moon", "Shield", "Gear", "Drop"];
+pub const CLIPART: [&str; 9] = ["Heart", "Arrow", "Leaf", "Flower", "Cross", "Moon", "Shield", "Gear", "Drop"];
 
 /// Sample shapes for the Clipart tab, in a unit box around the origin.
-pub(in crate::ui) fn clipart_shape(name: &str) -> Vec<Path> {
+pub fn clipart_shape(name: &str) -> Vec<Path> {
     let pts: Vec<P> = match name {
         "Heart" => heart_points(),
         "Arrow" => vec![[-1.0, -0.3], [0.2, -0.3], [0.2, -0.7], [1.0, 0.0], [0.2, 0.7], [0.2, 0.3], [-1.0, 0.3]],
@@ -110,4 +110,17 @@ fn drop_points() -> Vec<P> {
             [t.sin() * (0.5 * t).sin().powi(2), t.cos()]
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_clipart_shape_is_closed_and_has_area() {
+        for name in CLIPART {
+            let p = clipart_shape(name);
+            assert!(p[0].closed && crate::geom::signed_area(&p[0].pts).abs() > 0.2, "{name}");
+        }
+    }
 }
