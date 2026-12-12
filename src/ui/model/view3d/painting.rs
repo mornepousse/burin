@@ -1,7 +1,7 @@
 //! What the 3D view paints: the backdrop, the picture of the surface, the marks of the material, the toolpaths and the tool.
 
-use super::projection::Projection;
 use crate::cam::toolpath::MoveKind;
+use crate::model3d::render3d::Projection;
 use crate::project::{Doc, Job, Toolpath};
 use crate::ui::app::{View3d, WindowLayout, Work};
 use crate::ui::model::viewprefs::ShownState;

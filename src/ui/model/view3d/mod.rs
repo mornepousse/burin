@@ -5,13 +5,10 @@ use crate::ui::app::App;
 use egui::{Rect, Sense};
 use painting::{paint_backdrop, paint_stock_marks};
 
-mod camera;
 mod image_key;
 mod order;
 mod painting;
 mod pointer;
-mod projection;
-mod scene;
 mod steps;
 mod surface_picture;
 mod surface_state;
@@ -19,8 +16,7 @@ mod surface_state;
 mod tests;
 mod types;
 
-pub use camera::Camera;
-pub use projection::Projection;
+pub use crate::model3d::render3d::{Camera, Projection};
 pub(crate) use surface_state::{SurfaceJob, SurfaceState};
 pub(crate) use types::SurfaceCache;
 

@@ -14,12 +14,12 @@ src/                    the program `burin`: windows, mouse, menus, settings    
 crates/burin-project/   the project: shapes, sheets, rules, undo, the saved file
 crates/burin-files/     files of other programs, read in and written out
 crates/burin-cam/       machining: toolpaths, machine files, rates, nesting, codes to cut
-crates/burin-model3d/   heights, components, solids, triangles
+crates/burin-model3d/   heights, components, solids, triangles, the 3D picture
 crates/burin-geometry/  flat shapes, curves, curves fitted to points, letters
 crates/burin-base/      languages, computer or browser, sums typed in boxes, spelling
 ```
 
-The six libraries are the core. None of them knows `App`, egui, or where settings are kept. What differs between a computer and a web browser is behind
+The six libraries are the core. None of them knows `App`, egui, or where settings are kept (burin-model3d makes the 3D picture with egui's points and colours, the `emath` and `ecolor` crates, which have no window and draw nothing). What differs between a computer and a web browser is behind
 `crates/burin-base/src/platform/` in the core, and in `src/ui/desktop.rs` and `src/ui/web.rs` in the
 program.
 
@@ -32,7 +32,7 @@ of the libraries from elsewhere that several use, the compiler's warnings and th
 |---|---|---|
 | `crates/burin-base/src/` | What everything else leans on: the languages, what differs between a computer and a browser, sums typed in boxes, spelling | `i18n/mod.rs`, `platform/mod.rs` |
 | `crates/burin-geometry/src/` | Flat shapes (`geom`, its `regions` put together and cut out), curves (`bezier`), curves fitted to points (`fit`), letters (`fonts`) | `geom/mod.rs`, `bezier/mod.rs` |
-| `crates/burin-model3d/src/` | The 3D model as a grid of heights, carving it, solids for CAD, models made of triangles | `relief/mod.rs` |
+| `crates/burin-model3d/src/` | The 3D model as a grid of heights, carving it, solids for CAD, models made of triangles, and the 3D picture's sums (`render3d/`: the camera, the light on the surface, each line of sight followed to the colour it meets) | `relief/mod.rs`, `render3d/mod.rs` |
 | `crates/burin-cam/src/` | Toolpaths, machine files, post processors, feeds and speeds, nesting, arcs fitted to moves, codes to cut (QR codes, bar codes) | `toolpath/mod.rs` |
 | `crates/burin-cam/src/toolpath/` | The parts of the toolpath engine, a folder per kind of cut (profiles, pockets, V-carving, the 3D model…) and one for Burin's own G-code writer, a file per type (`Op`, `Tool`, `Machine`…), and the engine's tests | `profile/mod.rs` |
 | `crates/burin-files/src/import/` | Files read in: DXF, SVG, PDF, circuit boards, 3D models, .crv3d projects | `dxfin/mod.rs` |
@@ -42,7 +42,7 @@ of the libraries from elsewhere that several use, the compiler's warnings and th
 | `src/ui/app/` | `App` and the objects it is made of, a file each | `mod.rs`, then `work.rs` |
 | `src/ui/drawing/` | The 2D view, its mouse tools, the forms that make and change shapes | `canvas/mod.rs` |
 | `src/ui/toolpaths/` | The toolpath list and forms, working them out, the carve preview, tools, machines | `toolpath_ops.rs` |
-| `src/ui/model/` | The 3D view, the component list, shaping and sculpting | `view3d/mod.rs` |
+| `src/ui/model/` | The 3D view (its picture made in stages on threads from `render3d`, and shown), the component list, shaping and sculpting | `view3d/mod.rs` |
 | `src/ui/files/` | New, open, save, import, print, templates, the copies kept in case of trouble | `project_io/mod.rs` |
 | `src/ui/ui_tests/` | Tests that click and drag in the real interface | `mod.rs` (helpers), `shape_setups.rs`, `toolpath_setups.rs` |
 | `crates/burin-cam/tests/` | Machine files compared with the 77 kept in `golden/` | `reference/main.rs`, `golden/README.md` |

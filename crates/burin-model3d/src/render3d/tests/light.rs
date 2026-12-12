@@ -53,21 +53,9 @@ fn without_shadow_shading_a_wall_casts_no_shadow() {
 }
 
 #[test]
-fn the_light_stays_on_the_job_unless_it_follows_the_viewer() {
-    let turned = Camera { yaw: Camera::iso().yaw + std::f32::consts::FRAC_PI_2, ..Camera::iso() };
-    assert_eq!(key_light(&turned, false), KEY_LIGHT);
-    let start = key_light(&Camera::iso(), true);
-    assert!(start.iter().zip(KEY_LIGHT).all(|(a, b)| (a - b).abs() < 1e-6), "the same at the starting view");
-    let follows = key_light(&turned, true);
-    // A quarter turn of the view takes the light a quarter turn the other way around the job.
-    assert!((follows[0] - KEY_LIGHT[1]).abs() < 1e-5 && (follows[1] + KEY_LIGHT[0]).abs() < 1e-5, "{follows:?}");
-    assert_eq!(follows[2], KEY_LIGHT[2]);
-}
-
-#[test]
 fn lit_from_behind_the_thin_floor_of_a_pocket_glows_brighter_than_the_top() {
     let baked = surface(40_000, |x, y| inside(x, y, 3.0, 7.0).then_some(-0.4));
-    let lamp = crate::model3d::layers::BoardLayers::backlit(0.5);
+    let lamp = crate::layers::BoardLayers::backlit(0.5);
     let mut s = scene(&baked);
     s.layers = &lamp;
     let floor = s.colour(s.trace(s.proj.project(5.0, 5.0, -0.4)).unwrap());
@@ -104,8 +92,8 @@ fn the_flat_beside_a_wall_is_lit_like_any_other_flat() {
 #[test]
 fn the_flat_all_around_a_hole_is_lit_evenly_with_no_collar() {
     // Drilled like a real hole: one plunge, deep, on a fine grid.
-    let mut sim = crate::model3d::relief::Sim::new(100.0, 100.0, 13.0, 4_000_000);
-    let cutter = crate::model3d::relief::Cutter::new(ToolKind::EndMill, 3.175, 0.0, sim.grid.cell);
+    let mut sim = crate::relief::Sim::new(100.0, 100.0, 13.0, 4_000_000);
+    let cutter = crate::relief::Cutter::new(ToolKind::EndMill, 3.175, 0.0, sim.grid.cell);
     sim.cut_move(&cutter, &mut [], [50.013, 50.007, -10.0], [50.013, 50.007, -10.0], 0);
     let baked = Baked::new(&sim.grid, Some(&sim), 0.0, 13.0, 100.0, 100.0);
     let far = baked.brightness(20.0, 20.0, 0.0);

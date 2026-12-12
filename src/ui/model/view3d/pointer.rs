@@ -1,6 +1,6 @@
 //! The pointer and the keys in the 3D view: turning, moving and zooming, and removing a loose piece.
 
-use super::projection::Projection;
+use crate::model3d::render3d::Projection;
 use crate::ui::app::{App, Model3d, Notices, Work};
 use egui::{Pos2, Rect, Shape, Stroke};
 

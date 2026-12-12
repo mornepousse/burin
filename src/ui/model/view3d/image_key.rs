@@ -1,7 +1,7 @@
 //! What a picture of the 3D view was made for: when any of it changes, a new one is due.
 
-use super::camera::Camera;
 use crate::model3d::layers::BoardLayers;
+use crate::model3d::render3d::Camera;
 use crate::project::pictures::BoardKey;
 use crate::ui::app::{App, Machined, Quality3d};
 use crate::ui::model::boardpicture::board_picture;

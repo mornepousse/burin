@@ -1,12 +1,8 @@
 //! What a picture is drawn from: follows each line of sight to the surface and colours what it meets.
 
-use super::projection::Projection;
-use super::types::{Hit, Raster};
-use crate::model3d::render3d::Baked;
-use crate::model3d::render3d::{lit, par_rows};
-use crate::model3d::render3d::{WoodTable, GRAIN_PER_DEPTH};
-use crate::ui::app::Machined;
-use egui::{pos2, Color32, Pos2, Rect};
+use super::{lit, par_rows, Baked, Hit, Machined, Projection, Raster, WoodTable, GRAIN_PER_DEPTH};
+use ecolor::Color32;
+use emath::{pos2, Pos2, Rect};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 /// How close to the modeling plane, in cells, a point of the surface counts as lying on it. The
@@ -15,29 +11,29 @@ use std::sync::atomic::{AtomicBool, Ordering};
 const PLANE_REACH: f32 = 0.05;
 
 /// How solid the modeling plane is drawn, from 0 (not seen) to 1 (hides what is behind).
-pub(super) const MODELING_PLANE_OPACITY: f32 = 0.4;
+pub const MODELING_PLANE_OPACITY: f32 = 0.4;
 
 /// Everything needed to work out the colour of one spot.
-pub(super) struct Scene<'a> {
-    pub(super) proj: Projection,
-    pub(super) baked: &'a Baked,
-    pub(super) wood: Option<&'a WoodTable>,
-    pub(super) solid: [f32; 3],
+pub struct Scene<'a> {
+    pub proj: Projection,
+    pub baked: &'a Baked,
+    pub wood: Option<&'a WoodTable>,
+    pub solid: [f32; 3],
     /// The board's layers, coloured by depth.
-    pub(super) layers: &'a crate::model3d::layers::BoardLayers,
+    pub layers: &'a crate::layers::BoardLayers,
     /// Which toolpath cut each cell, when the machined area is coloured.
-    pub(super) tags: Option<&'a [u8]>,
-    pub(super) machined: Machined,
-    pub(super) fill: [f32; 3],
-    pub(super) palette: Vec<[f32; 3]>,
+    pub tags: Option<&'a [u8]>,
+    pub machined: Machined,
+    pub fill: [f32; 3],
+    pub palette: Vec<[f32; 3]>,
     /// Where the main light comes from.
-    pub(super) light: [f32; 3],
+    pub light: [f32; 3],
     /// The quick picture: the grid alone, not the true surface.
-    pub(super) quick: bool,
+    pub quick: bool,
     /// Set when the picture is no longer wanted.
-    pub(super) stop: Option<&'a AtomicBool>,
+    pub stop: Option<&'a AtomicBool>,
     /// The modeling plane's height, when it's drawn.
-    pub(super) plane: Option<f32>,
+    pub plane: Option<f32>,
 }
 
 impl Scene<'_> {
@@ -54,7 +50,7 @@ impl Scene<'_> {
     }
 
     /// Follows the line of sight through a screen point until it meets the material.
-    pub(super) fn trace(&self, at: Pos2) -> Option<Hit> {
+    pub fn trace(&self, at: Pos2) -> Option<Hit> {
         let b = self.baked;
         let (o, d) = self.proj.ray(at);
         let (t0, t1, entry) = self.through_block(o, d)?;
@@ -138,7 +134,7 @@ impl Scene<'_> {
         None
     }
 
-    pub(super) fn colour(&self, hit: Hit) -> [f32; 3] {
+    pub fn colour(&self, hit: Hit) -> [f32; 3] {
         let [x, y, z] = hit.p;
         // Lit from behind: only the light coming through what is left below this spot shows.
         if let Some(glow) = self.layers.glow((z - self.baked.floor) as f64) {
@@ -209,7 +205,7 @@ impl Scene<'_> {
 
     /// Draws at `samples` spots a side, then looks again much closer wherever colours jump
     /// from one pixel to the next: that is where edges would look like stairs.
-    pub(super) fn render(&self, rect: Rect, width: usize, height: usize, samples: usize, refine: usize) -> Vec<Color32> {
+    pub fn render(&self, rect: Rect, width: usize, height: usize, samples: usize, refine: usize) -> Vec<Color32> {
         let mut out = vec![Color32::TRANSPARENT; width * height];
         let raster = Raster::new(rect, width, height);
         par_rows(&mut out, width, |y, row| {
@@ -233,14 +229,14 @@ impl Scene<'_> {
     }
 
     /// One row of the picture at `samples` spots a side.
-    pub(super) fn base_row(&self, raster: &Raster, y: usize, row: &mut [Color32], samples: usize) {
+    pub fn base_row(&self, raster: &Raster, y: usize, row: &mut [Color32], samples: usize) {
         for (x, pixel) in row.iter_mut().enumerate() {
             *pixel = self.pixel(raster.rect, raster.pw, raster.ph, x, y, samples);
         }
     }
 
     /// One row looked at again, closer, wherever its colour jumps from a neighbour's in `first`.
-    pub(super) fn refine_row(&self, raster: &Raster, first: &[Color32], y: usize, row: &mut [Color32], refine: usize) {
+    pub fn refine_row(&self, raster: &Raster, first: &[Color32], y: usize, row: &mut [Color32], refine: usize) {
         let Raster { rect, pw, ph, width, height } = *raster;
         let jump = |a: Color32, b: Color32| {
             let d = |p: u8, q: u8| (p as i32 - q as i32).abs();

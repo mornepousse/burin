@@ -2,8 +2,9 @@
 
 use super::image_key::ImageKey;
 use super::order::Order;
-use super::types::{Finished, Pass, Raster, Stage};
+use super::types::{Finished, Pass, Stage};
 use crate::model3d::render3d::Baked;
+use crate::model3d::render3d::Raster;
 use crate::model3d::render3d::WoodTable;
 use crate::platform::Instant;
 use egui::Color32;

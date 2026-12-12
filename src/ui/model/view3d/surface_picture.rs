@@ -1,14 +1,14 @@
 //! The shaded surface of the 3D view: orders its pictures, has them made away from the window and keeps them.
 
-use super::camera::Camera;
 use super::image_key::ImageKey;
 use super::order::Order;
-use super::projection::Projection;
 use super::steps::Steps;
 use super::surface_state::SurfaceJob;
 use super::types::{BakedFor, Finished, Source, SurfaceCache, WholeSource};
 use super::{KEY_LIGHT, MOST_QUICK_PIXELS};
 use crate::model3d::relief::Grid;
+use crate::model3d::render3d::Camera;
+use crate::model3d::render3d::Projection;
 use crate::ui::app::{CarveState, Machined, Machining, Quality3d, View3d, WindowLayout, Work};
 use crate::ui::model::boardpicture::board_picture;
 use std::sync::atomic::AtomicBool;

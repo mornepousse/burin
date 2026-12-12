@@ -111,3 +111,15 @@ fn the_quick_picture_is_as_small_as_it_is_told() {
     assert!(w * h <= 61_000 && samples == 1, "{w} {h}");
     assert!((w as f32 / h as f32 - 2.0).abs() < 0.05, "keeping its shape");
 }
+
+#[test]
+fn the_light_stays_on_the_job_unless_it_follows_the_viewer() {
+    let turned = Camera { yaw: Camera::iso().yaw + std::f32::consts::FRAC_PI_2, ..Camera::iso() };
+    assert_eq!(key_light(&turned, false), KEY_LIGHT);
+    let start = key_light(&Camera::iso(), true);
+    assert!(start.iter().zip(KEY_LIGHT).all(|(a, b)| (a - b).abs() < 1e-6), "the same at the starting view");
+    let follows = key_light(&turned, true);
+    // A quarter turn of the view takes the light a quarter turn the other way around the job.
+    assert!((follows[0] - KEY_LIGHT[1]).abs() < 1e-5 && (follows[1] + KEY_LIGHT[0]).abs() < 1e-5, "{follows:?}");
+    assert_eq!(follows[2], KEY_LIGHT[2]);
+}

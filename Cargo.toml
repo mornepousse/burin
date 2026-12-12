@@ -63,6 +63,9 @@ burin-project = { path = "crates/burin-project" }
 # What several of them use from elsewhere.
 ab_glyph = "0.2"
 epaint_default_fonts = "0.37"
+# Points, rectangles and colours of egui, without its windows or drawing: the 3D picture is made with them.
+ecolor = "0.37"
+emath = "0.37"
 i_overlay = "9.1.0"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp", "webp"] }
 # Unpacking what is compressed: the pages of PDF and Illustrator files, fonts.

@@ -2,9 +2,19 @@
 //! the filters that soften and shrink a grid of heights before it is shaded.
 
 mod baked;
+mod camera;
+mod projection;
+mod raster;
+mod scene;
+#[cfg(test)]
+mod tests;
 mod wood_table;
 
 pub use baked::{Baked, MOST_CROWDING, SHADE_CELLS};
+pub use camera::Camera;
+pub use projection::Projection;
+pub use raster::{Hit, Raster};
+pub use scene::{Scene, MODELING_PLANE_OPACITY};
 pub use wood_table::{WoodTable, GRAIN_PER_DEPTH};
 
 /// Main light, from the viewer's side so the walls they look at are lit, and a weak one
@@ -13,6 +23,14 @@ pub const KEY_LIGHT: [f32; 3] = [-0.46, -0.38, 0.8];
 /// The weak light from the side away from the main one, so nothing goes black.
 const FILL_LIGHT: [f32; 3] = [0.5, 0.25, 0.45];
 
+/// How the machined area is coloured in the 3D view: like the material, in one colour, or each
+/// toolpath in its own.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Machined {
+    Material,
+    Global,
+    Toolpath,
+}
 /// A soft, repeatable wobble for wood grain.
 fn noise(v: f32) -> f32 {
     let (i, t) = (v.floor(), v.fract());
@@ -107,19 +125,4 @@ pub fn shrunk(z: &[f32], nx: usize, ny: usize, k: usize, sx: usize, sy: usize) -
         }
     });
     out
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn shrinking_averages_and_keeps_the_places() {
-        let z: Vec<f32> = (0..81).map(|i| (i % 9) as f32).collect();
-        let small = shrunk(&z, 9, 9, 2, 5, 5);
-        assert_eq!(small.len(), 25);
-        // Along X it rises as before, a cell of the copy being two of the original.
-        assert!((small[2] - 4.0).abs() < 1e-5, "{small:?}");
-        assert!((small[3] - 6.0).abs() < 1e-5, "{small:?}");
-    }
 }

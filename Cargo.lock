@@ -577,6 +577,8 @@ version = "0.17.0"
 dependencies = [
  "burin-base",
  "burin-geometry",
+ "ecolor",
+ "emath",
  "i_overlay",
  "serde",
  "serde_json",

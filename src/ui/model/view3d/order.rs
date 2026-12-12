@@ -1,12 +1,12 @@
 //! An order for a picture of the surface: all it takes to draw one away from the window.
 
 use super::image_key::ImageKey;
-use super::projection::Projection;
-use super::scene::Scene;
 use super::types::{BakedFor, Finished, Source, Stage, WholeSource, WoodFor};
 use crate::model3d::layers::BoardLayers;
 use crate::model3d::render3d::wood;
 use crate::model3d::render3d::Baked;
+use crate::model3d::render3d::Projection;
+use crate::model3d::render3d::Scene;
 use crate::model3d::render3d::WoodTable;
 use crate::project::pictures::BoardPicture;
 use crate::project::MATERIALS;

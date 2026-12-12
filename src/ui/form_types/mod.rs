@@ -107,12 +107,7 @@ pub(super) enum Tool2 {
     Pan,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) enum Machined {
-    Material,
-    Global,
-    Toolpath,
-}
+pub(super) use crate::model3d::render3d::Machined;
 
 /// The animated carve preview.
 #[derive(Clone, Debug, Default)]

@@ -1,8 +1,8 @@
 //! Turns job positions into screen positions, and back.
 
 use super::camera::Camera;
-use crate::model3d::relief::Grid;
-use egui::{pos2, vec2, Pos2, Rect};
+use crate::relief::Grid;
+use emath::{pos2, vec2, Pos2, Rect};
 
 /// How much of the 3D view the board takes when the view is fitted, along the side that limits it
 /// (a share of that side, from 0 to 1).
@@ -17,7 +17,7 @@ pub struct Projection {
     cos: f32,
     tilt_sin: f32,
     tilt_cos: f32,
-    pub(super) scale: f32,
+    pub scale: f32,
     distance: f32,
     flat: bool,
 }
@@ -59,7 +59,7 @@ impl Projection {
     }
 
     /// The eye and the direction of the line of sight through a screen point, in job space.
-    pub(super) fn ray(&self, at: Pos2) -> ([f32; 3], [f32; 3]) {
+    pub fn ray(&self, at: Pos2) -> ([f32; 3], [f32; 3]) {
         let (px, py) = ((at.x - self.centre.x) / self.scale, (self.centre.y - at.y) / self.scale);
         let world = |vx: f32, up: f32, depth: f32| {
             let vy = up * self.tilt_cos - depth * self.tilt_sin;

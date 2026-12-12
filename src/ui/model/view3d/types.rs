@@ -4,7 +4,7 @@ use super::image_key::ImageKey;
 use crate::model3d::relief::{Grid, Sim};
 use crate::model3d::render3d::Baked;
 use crate::model3d::render3d::WoodTable;
-use egui::{Color32, Rect};
+use egui::Color32;
 use std::sync::Arc;
 
 /// The last picture of the surface, and what was prepared to make it.
@@ -70,29 +70,4 @@ pub(super) struct Pass {
     /// The picture before its edges were looked at again, once that has begun.
     pub(super) first: Option<Vec<Color32>>,
     pub(super) row: usize,
-}
-
-/// A picture being made: the rectangle on the screen it covers, how big a pixel of it is there,
-/// and its size in pixels.
-#[derive(Clone, Copy)]
-pub(super) struct Raster {
-    pub(super) rect: Rect,
-    pub(super) pw: f32,
-    pub(super) ph: f32,
-    pub(super) width: usize,
-    pub(super) height: usize,
-}
-
-impl Raster {
-    pub(super) fn new(rect: Rect, width: usize, height: usize) -> Raster {
-        Raster { rect, pw: rect.width() / width as f32, ph: rect.height() / height as f32, width, height }
-    }
-}
-
-/// Where a line of sight lands on the material.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) struct Hit {
-    pub(super) p: [f32; 3],
-    /// Set on the outer sides of the material, which the height grid doesn't describe.
-    pub(super) side: Option<[f32; 3]>,
 }

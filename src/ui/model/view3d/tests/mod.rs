@@ -1,21 +1,16 @@
 //! Tests of the 3D view: what they share.
 
 use super::order::picture_size;
-use super::scene::{Scene, MODELING_PLANE_OPACITY};
 use super::surface_picture::key_light;
-use super::types::Hit;
 use super::*;
-use crate::model3d::relief::{CutIndex, Cutter, Grid, Sim, ToolKind, WALL};
-use crate::model3d::render3d::{Baked, MOST_CROWDING, SHADE_CELLS};
+use crate::model3d::relief::Grid;
+use crate::model3d::render3d::Baked;
+use crate::model3d::render3d::Scene;
 use crate::ui::app::{App, Machined, Quality3d};
 use egui::{pos2, vec2, Color32, Rect};
 use std::sync::atomic::AtomicBool;
 
-mod carved_surface;
-mod light;
 mod pictures;
-mod projection;
-mod sight;
 
 /// Spots per side of a pixel on edges, in the sharpest picture.
 #[cfg(test)]
@@ -63,10 +58,6 @@ fn inside(x: f64, y: f64, lo: f64, hi: f64) -> bool {
     (lo..hi).contains(&x) && (lo..hi).contains(&y)
 }
 
-fn brightness_at(baked: &Baked, x: f32, y: f32) -> f32 {
-    baked.brightness(x, y, baked.height(x, y))
-}
-
 /// A carve of the sample project.
 fn carved_sample() -> App {
     let mut a = App::for_tests();
@@ -76,26 +67,4 @@ fn carved_sample() -> App {
     a.work.notices.message = None;
     a.finish_preview();
     a
-}
-
-/// A square cut with its walls along the grid, at a place that falls between the cells.
-fn cut_pocket(kind: crate::model3d::relief::ToolKind, dia: f64, angle: f64, depth: f64) -> crate::model3d::relief::Sim {
-    let mut sim = crate::model3d::relief::Sim::new(10.0, 10.0, 0.5, 250_000);
-    let cutter = crate::model3d::relief::Cutter::new(kind, dia, angle, sim.grid.cell);
-    // Rows that land exactly on y = 5, where the tests look, so that no scallop is in the way.
-    let mut y = 3.0;
-    while y < 7.0 {
-        sim.cut_move(&cutter, &mut [], [3.037, y, -depth], [7.037, y, -depth], 0);
-        y += 0.125;
-    }
-    sim
-}
-
-/// A straight wall running at an angle, its true place known at every point.
-fn slanted_cut(depth: f32) -> (crate::model3d::relief::Sim, [f32; 2], [f32; 2]) {
-    let mut sim = crate::model3d::relief::Sim::new(100.0, 100.0, 13.0, 1_000_000);
-    let cutter = crate::model3d::relief::Cutter::new(crate::model3d::relief::ToolKind::EndMill, 3.0, 0.0, sim.grid.cell);
-    let (a, b) = ([20.03f32, 31.07f32], [80.11f32, 57.41f32]);
-    sim.cut_move(&cutter, &mut [], [a[0] as f64, a[1] as f64, depth as f64], [b[0] as f64, b[1] as f64, depth as f64], 0);
-    (sim, a, b)
 }
