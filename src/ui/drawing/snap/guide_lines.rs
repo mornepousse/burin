@@ -1,7 +1,7 @@
 //! The guide lines on the drawing: drawing them, finding one under the pointer, and dragging it.
 
-use super::SnapKind;
 use crate::geom::P;
+use crate::project::snap::SnapKind;
 use crate::project::{Doc, Guide};
 use crate::ui::app::Work;
 use crate::ui::drawing::canvas::View2dState;

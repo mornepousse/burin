@@ -1,6 +1,6 @@
 //! Drawing the point that caught the pointer.
 
-use super::SnapKind;
+use crate::project::snap::SnapKind;
 use crate::ui::app::{DrawingBoard, LeftForm, Work};
 use crate::ui::drawing::types::Drag;
 use egui::{pos2, vec2, Color32, FontId, Painter, Rect, Shape, Stroke};

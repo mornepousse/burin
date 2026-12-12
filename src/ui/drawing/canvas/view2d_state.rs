@@ -2,7 +2,7 @@
 
 use super::Camera2d;
 use crate::geom::{self, P};
-use crate::ui::drawing::snap::SnapHit;
+use crate::project::snap::SnapHit;
 use crate::ui::drawing::types::Drag;
 
 /// The 2D view: where it looks, its grid, and what the pointer does and catches on.

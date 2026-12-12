@@ -27,6 +27,7 @@ mod shape_formulas;
 pub mod shapes;
 mod sheets;
 mod side;
+pub mod snap;
 mod toolpath;
 pub mod toolpaths;
 mod turned_box;

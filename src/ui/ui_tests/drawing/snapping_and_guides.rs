@@ -195,7 +195,7 @@ fn guides_catch_on_shapes_turn_and_are_edited_and_deleted() {
     let reach = 60.0 * px;
     let along = [corner[0] + reach * 30f64.to_radians().cos(), ht * 0.2 + reach * 30f64.to_radians().sin()];
     let hit = h.state().smart_snap([along[0] + 1.5 * px, along[1] - 2.0 * px]).expect("caught by the guide");
-    assert_eq!(hit.kind, crate::ui::drawing::snap::SnapKind::Guide);
+    assert_eq!(hit.kind, crate::project::snap::SnapKind::Guide);
     assert!(g.distance(hit.at) < 1e-9);
     // Back to upright: a plain guide again, at the same X.
     h.state_mut().work.doc.guides[0].set_angle(90.0);

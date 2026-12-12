@@ -5,10 +5,10 @@ use super::picking::{box_picks, box_touches};
 use super::{Camera2d, View2dState};
 use crate::fonts::TextGap;
 use crate::geom::{self, P};
+use crate::project::snap::SnapKind;
 use crate::project::{spun, Prim, TurnedBox};
 use crate::ui::app::{App, Work};
 use crate::ui::drawing::selection_edit::groups;
-use crate::ui::drawing::snap::SnapKind;
 use crate::ui::drawing::types::Drag;
 use egui::CursorIcon::{ResizeHorizontal, ResizeNeSw, ResizeNwSe, ResizeVertical};
 use egui::Pos2;
@@ -216,7 +216,7 @@ impl View2dState {
             SnapKind::Point | SnapKind::Center | SnapKind::Middle | SnapKind::Crossing => 0,
             _ => 1,
         };
-        let mut best: Option<(usize, f64, P, crate::ui::drawing::snap::SnapHit, &str)> = None;
+        let mut best: Option<(usize, f64, P, crate::project::snap::SnapHit, &str)> = None;
         // A little wider than the pointer's own reach: the shape's points are what's aimed with.
         for (p, name) in points.iter().zip(names) {
             let moved = [p[0] + wanted[0], p[1] + wanted[1]];
