@@ -38,7 +38,7 @@ impl DistortState {
             if objects.is_empty() { work.selection.component.map(|i| (i, work.doc.model().component_heights(i))) } else { None };
         let bounds = match &component {
             Some((_, g)) => g.raised_box(),
-            None => geom::bbox(work.doc.vectors.iter().filter(|v| objects.contains(&v.id)).flat_map(|v| v.paths.iter())),
+            None => geom::bbox(work.doc.vectors.iter().filter(|v| objects.contains(&v.id())).flat_map(|v| v.paths.iter())),
         };
         let Some((lo, hi)) = bounds else { return false };
         let shapes = &work.doc.vectors;
@@ -113,7 +113,7 @@ fn bend_component(work: &mut Work, env: &Envelope) {
 
 /// Which shapes are distorted and which are the curves, in the order they were clicked.
 fn envelope_parts(work: &Work, kind: EnvelopeKind) -> Result<(Vec<u64>, Vec<u64>), String> {
-    let order: Vec<u64> = work.selection.shapes.iter().copied().filter(|id| work.doc.vectors.iter().any(|v| v.id == *id)).collect();
+    let order: Vec<u64> = work.selection.shapes.iter().copied().filter(|id| work.doc.vectors.iter().any(|v| v.id() == *id)).collect();
     let curves_wanted = match kind {
         EnvelopeKind::BoundingBox => 0,
         EnvelopeKind::OneCurve => 1,
@@ -123,7 +123,7 @@ fn envelope_parts(work: &Work, kind: EnvelopeKind) -> Result<(Vec<u64>, Vec<u64>
     let component = work.selection.component.filter(|i| *i < work.doc.components.len());
     if order.len() == curves_wanted && component.is_some() {
         for id in &order {
-            let Some(v) = work.doc.vectors.iter().find(|v| v.id == *id) else { continue };
+            let Some(v) = work.doc.vectors.iter().find(|v| v.id() == *id) else { continue };
             if v.paths.len() != 1 || v.paths[0].closed || v.paths[0].pts.len() < 2 {
                 return Err(crate::i18n::tr("The last selected shapes must be open lines.").to_string());
             }
@@ -144,7 +144,7 @@ fn envelope_parts(work: &Work, kind: EnvelopeKind) -> Result<(Vec<u64>, Vec<u64>
     }
     let (objects, curves) = order.split_at(order.len() - curves_wanted);
     for id in curves {
-        let Some(v) = work.doc.vectors.iter().find(|v| v.id == *id) else { continue };
+        let Some(v) = work.doc.vectors.iter().find(|v| v.id() == *id) else { continue };
         if v.paths.len() != 1 || v.paths[0].closed || v.paths[0].pts.len() < 2 {
             return Err(crate::i18n::tr("The last selected shapes must be open lines.").to_string());
         }

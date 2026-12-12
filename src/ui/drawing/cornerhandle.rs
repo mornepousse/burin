@@ -20,7 +20,7 @@ const INWARDS: [[f64; 2]; 4] = [[1.0, 1.0], [-1.0, 1.0], [-1.0, -1.0], [1.0, -1.
 /// The rectangle a shape is, standing straight (or on its side), if it is one.
 fn upright_rect(v: &Vector) -> Option<Prim> {
     // Asked at every frame, of shapes of any size: most say no at once.
-    matches!(v.prim.kind(), Prim::Rect { .. }).then(|| v.drawn_as())?.filter(|(_, by)| by.is_none()).map(|(drawn, _)| drawn)
+    matches!(v.prim().kind(), Prim::Rect { .. }).then(|| v.drawn_as())?.filter(|(_, by)| by.is_none()).map(|(drawn, _)| drawn)
 }
 
 /// The rectangle whose corners can be dragged: the one its form has open, or the only shape
@@ -37,7 +37,7 @@ fn rounding_rect(board: &DrawingBoard, work: &Work) -> Option<u64> {
         },
     };
     // Still drawn as the rectangle it began as: anything pulled out of shape isn't one any more.
-    let is_rect = work.doc.vectors.iter().any(|v| v.id == id && upright_rect(v).is_some());
+    let is_rect = work.doc.vectors.iter().any(|v| v.id() == id && upright_rect(v).is_some());
     let ruled = work.doc.has_rules(id);
     (is_rect && !ruled).then_some(id)
 }
@@ -46,7 +46,7 @@ fn rounding_rect(board: &DrawingBoard, work: &Work) -> Option<u64> {
 /// with X towards Y.
 pub(in crate::ui) fn corner_handles(board: &DrawingBoard, work: &Work) -> Vec<Pos2> {
     let Some(id) = rounding_rect(board, work) else { return Vec::new() };
-    let Some(Prim::Rect { c, w, h, corner }) = work.doc.vectors.iter().find(|v| v.id == id).and_then(upright_rect) else {
+    let Some(Prim::Rect { c, w, h, corner }) = work.doc.vectors.iter().find(|v| v.id() == id).and_then(upright_rect) else {
         return Vec::new();
     };
     let (hw, hh) = (w.abs() / 2.0, h.abs() / 2.0);
@@ -73,7 +73,7 @@ pub(super) fn drag_corners(
     }
     if let Some((p, corner)) = press.and_then(|p| Some((p, under(board, work, p)?))) {
         if let Some(id) = rounding_rect(board, work) {
-            if let Some(Prim::Rect { corner: radius, .. }) = work.doc.vectors.iter().find(|v| v.id == id).and_then(upright_rect) {
+            if let Some(Prim::Rect { corner: radius, .. }) = work.doc.vectors.iter().find(|v| v.id() == id).and_then(upright_rect) {
                 board.view2d.drag = Drag::Corner { id, corner, start: board.view2d.camera.to_world(p), radius, changed: false };
             }
         }
@@ -100,7 +100,7 @@ pub(super) fn drag_corners(
 /// Gives rectangle `id` corners of radius `wanted`, as far as its sides allow: whether that
 /// changed it. `keep` first keeps the drawing for undo.
 fn round_rectangle(board: &mut DrawingBoard, work: &mut Work, id: u64, wanted: f64, keep: bool) -> bool {
-    let Some(i) = work.doc.vectors.iter().position(|v| v.id == id) else { return false };
+    let Some(i) = work.doc.vectors.iter().position(|v| v.id() == id) else { return false };
     let Some(Prim::Rect { c, w, h, corner: before }) = upright_rect(&work.doc.vectors[i]) else { return false };
     let corner = wanted.clamp(0.0, w.abs().min(h.abs()) / 2.0);
     if (corner - before).abs() < crate::geom::SAME {
@@ -111,7 +111,7 @@ fn round_rectangle(board: &mut DrawingBoard, work: &mut Work, id: u64, wanted: f
     }
     let prim = Prim::Rect { c, w, h, corner };
     work.doc.vectors[i].paths = prim.paths();
-    work.doc.vectors[i].prim = prim;
+    work.doc.vectors[i].set_prim(prim);
     work.dirty = true;
     // Rounded by hand: a sum typed for the corners no longer holds.
     if let Some(sums) = work.doc.shape_formulas.get_mut(&id) {

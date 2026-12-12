@@ -80,8 +80,11 @@ impl Constraint {
                 Elem::Node { node, .. } => tf!("{}, point {}", shape, node + 1),
                 Elem::Seg { seg, .. } => {
                     // A line of one side is just the line.
-                    let sides =
-                        doc.vectors.iter().find(|v| v.id == e.vector()).map_or(0, |v| v.paths.first().map_or(0, |p| p.segments().count()));
+                    let sides = doc
+                        .vectors
+                        .iter()
+                        .find(|v| v.id() == e.vector())
+                        .map_or(0, |v| v.paths.first().map_or(0, |p| p.segments().count()));
                     if sides <= 1 {
                         shape
                     } else {
@@ -118,9 +121,9 @@ impl Kind {
                 (Some(q), Some((a, b))) => geom_line_gap(a, b, q),
                 _ => 0.0,
             },
-            (Kind::Radius, [Elem::Round { v }]) => doc.vectors.iter().find(|x| x.id == *v).and_then(round_shape).map_or(0.0, |(_, r)| r),
+            (Kind::Radius, [Elem::Round { v }]) => doc.vectors.iter().find(|x| x.id() == *v).and_then(round_shape).map_or(0.0, |(_, r)| r),
             (Kind::Diameter, [Elem::Round { v }]) => {
-                doc.vectors.iter().find(|x| x.id == *v).and_then(round_shape).map_or(0.0, |(_, r)| r * 2.0)
+                doc.vectors.iter().find(|x| x.id() == *v).and_then(round_shape).map_or(0.0, |(_, r)| r * 2.0)
             }
             (Kind::Angle, [s1, s2]) => match (s1.line_in(doc), s2.line_in(doc)) {
                 (Some((a, b)), Some((c, d))) => {

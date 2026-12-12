@@ -63,7 +63,7 @@ impl<'a> Nesting<'a> {
         if items.last().is_some_and(|v| v.paths.iter().any(|p| !p.closed)) {
             return Err(tr("Invalid boundary for nesting: the boundary contains open lines."));
         }
-        match items.last().and_then(|v| v.paths.iter().find(|p| p.closed).cloned().map(|p| (v.id, p))) {
+        match items.last().and_then(|v| v.paths.iter().find(|p| p.closed).cloned().map(|p| (v.id(), p))) {
             Some(b) if items.len() > 1 => Ok(b),
             _ => Err(tr("Select the parts, then the closed outline to nest them in, last.")),
         }
@@ -77,7 +77,7 @@ impl<'a> Nesting<'a> {
         let bid = boundary.as_ref().map(|b| b.0);
         // What fills the room left; asked for once.
         let fill: Vec<u64> = self.selected.iter().copied().filter(|id| self.doc.nest_fill.remove(id) && Some(*id) != bid).collect();
-        let parts: Vec<Vector> = self.chosen().into_iter().filter(|v| Some(v.id) != bid).collect();
+        let parts: Vec<Vector> = self.chosen().into_iter().filter(|v| Some(v.id()) != bid).collect();
         if !parts.iter().any(|v| v.paths.iter().any(|p| p.closed && p.pts.len() > 2)) {
             return Some(tr("No suitable parts to nest are selected").into());
         }
@@ -147,7 +147,7 @@ impl<'a> Nesting<'a> {
     fn nest_blocks(&self, items: &[Vector]) -> Vec<Block> {
         let mut sized = self.blocks(items);
         sized.retain(|b| {
-            self.doc.vectors.iter().filter(|v| b.ids.contains(&v.id)).any(|v| v.paths.iter().any(|p| p.closed && p.pts.len() > 2))
+            self.doc.vectors.iter().filter(|v| b.ids.contains(&v.id())).any(|v| v.paths.iter().any(|p| p.closed && p.pts.len() > 2))
         });
         sized
     }

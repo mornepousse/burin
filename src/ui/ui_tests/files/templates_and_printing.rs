@@ -16,7 +16,7 @@ fn a_template_keeps_the_settings_and_finds_the_shapes_on_its_layer() {
     other.state_mut().work.doc.layers.push(crate::project::Layer::named("Outlines"));
     let at = other.state().work.doc.layers.len() - 1;
     other.state_mut().work.doc.vectors[0].layer = at;
-    let shape = other.state().work.doc.vectors[0].id;
+    let shape = other.state().work.doc.vectors[0].id();
     other.state_mut().load_template(&text).unwrap();
     other.run();
     let tp = &other.state().work.doc.toolpaths[0];

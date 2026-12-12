@@ -58,7 +58,7 @@ impl DimParts {
         }
         // The side of a shape gets its dimension outside the shape.
         if let [Elem::Seg { v, .. }] = c.items.as_slice() {
-            if let Some((lo, hi)) = doc.vectors.iter().find(|x| x.id == *v).and_then(|x| geom::bbox(&x.paths)) {
+            if let Some((lo, hi)) = doc.vectors.iter().find(|x| x.id() == *v).and_then(|x| geom::bbox(&x.paths)) {
                 let middle = camera.to_screen([(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0]);
                 if (sp + d * 0.5 - middle).dot(n) < -1.0 {
                     n = -n;
@@ -80,7 +80,7 @@ impl DimParts {
     /// A diameter or a radius: a leader from the circle's edge, with its arrow, to the label.
     fn round_parts(camera: &Camera2d, doc: &Doc, c: &Constraint, place: egui::Vec2, unit_value: String) -> Option<DimParts> {
         let Elem::Round { v } = c.items[0] else { return None };
-        let (centre, r) = round_shape(doc.vectors.iter().find(|x| x.id == v)?)?;
+        let (centre, r) = round_shape(doc.vectors.iter().find(|x| x.id() == v)?)?;
         let s = camera.to_screen(centre);
         let way = vec2(std::f32::consts::FRAC_1_SQRT_2, -std::f32::consts::FRAC_1_SQRT_2);
         let edge = s + way * (r as f32 * camera.scale);

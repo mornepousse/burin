@@ -65,7 +65,7 @@ pub(in crate::ui::drawing) fn group_now(work: &mut Work, chosen: Vec<u64>) {
 }
 
 fn group_chosen(work: &mut Work) {
-    let chosen: Vec<u64> = work.selection.shapes.iter().copied().filter(|id| work.doc.vectors.iter().any(|v| v.id == *id)).collect();
+    let chosen: Vec<u64> = work.selection.shapes.iter().copied().filter(|id| work.doc.vectors.iter().any(|v| v.id() == *id)).collect();
     if chosen.len() < 2 {
         work.notices.status = crate::i18n::tr("Select two or more shapes to group.").into();
         return;
@@ -75,7 +75,7 @@ fn group_chosen(work: &mut Work) {
 }
 
 fn ungroup(work: &mut Work, deep: bool, own_layers: bool) {
-    let chosen: Vec<u64> = work.chosen_vectors().filter(|v| v.is_group() || v.paths.len() > 1).map(|v| v.id).collect();
+    let chosen: Vec<u64> = work.chosen_vectors().filter(|v| v.is_group() || v.paths.len() > 1).map(|v| v.id()).collect();
     if chosen.is_empty() {
         work.notices.status = crate::i18n::tr("Select a group to ungroup.").into();
         return;

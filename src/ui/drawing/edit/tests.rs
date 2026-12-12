@@ -57,10 +57,10 @@ fn alignment_to_the_last_selected_shape() {
     let small = add(&mut a, vec![Path::closed(rect([1.0, 1.0], 1.0, 1.0, 0.0))]);
     add(&mut a, vec![Path::closed(rect([6.0, 6.0], 4.0, 4.0, 0.0))]);
     a.align_to_last_center(true, true);
-    let bb = geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id == small).unwrap().paths).unwrap();
+    let bb = geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id() == small).unwrap().paths).unwrap();
     assert!(((bb.0[0] + bb.1[0]) / 2.0 - 6.0).abs() < 1e-9);
     a.align_to_last_edge(Edge::Right, false);
-    let bb = geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id == small).unwrap().paths).unwrap();
+    let bb = geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id() == small).unwrap().paths).unwrap();
     assert!((bb.0[0] - 8.0).abs() < 1e-9, "sits just outside the right edge");
 }
 
@@ -71,7 +71,7 @@ fn spacing_evens_out_the_middle_shape() {
     let middle = add(&mut a, vec![Path::closed(rect([2.0, 5.0], 1.0, 1.0, 0.0))]);
     add(&mut a, vec![Path::closed(rect([9.0, 5.0], 1.0, 1.0, 0.0))]);
     a.space_selection(true);
-    let bb = geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id == middle).unwrap().paths).unwrap();
+    let bb = geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id() == middle).unwrap().paths).unwrap();
     assert!(((bb.0[0] + bb.1[0]) / 2.0 - 5.0).abs() < 1e-9);
 }
 
@@ -96,7 +96,7 @@ fn array_and_circular_copies_with_grouping_and_angles() {
     a.apply_xform();
     assert_eq!(a.work.doc.vectors.len(), 1, "the shape and its copies are in one group");
     assert_eq!(a.work.doc.vectors[0].members.len(), 4);
-    assert_eq!(a.work.selection.shapes, [a.work.doc.vectors[0].id]);
+    assert_eq!(a.work.selection.shapes, [a.work.doc.vectors[0].id()]);
     let undo = a.work.undo.len();
     a.ungroup_selected();
     assert_eq!(a.work.undo.len(), undo + 1);
@@ -123,7 +123,7 @@ fn a_copied_circle_is_still_a_circle_unless_it_was_changed() {
     a.drawing.in_hand.form = LeftForm::Xform(f);
     a.apply_xform();
     assert_eq!(a.work.doc.vectors.len(), 2);
-    let Prim::Circle { c, r } = a.work.doc.vectors[1].prim else { panic!("{:?}", a.work.doc.vectors[1].prim) };
+    let Prim::Circle { c, r } = a.work.doc.vectors[1].prim() else { panic!("{:?}", a.work.doc.vectors[1].prim()) };
     assert!((c[0] - 4.0).abs() < 1e-9 && (c[1] - 1.0).abs() < 1e-9 && (r - 0.5).abs() < 1e-9, "{c:?} {r}");
 }
 
@@ -280,7 +280,7 @@ fn trim_stops_at_what_can_be_seen() {
     let hidden = add(&mut a, vec![Path::open(vec![[7.0, 0.0], [7.0, 10.0]])]);
     a.work.doc.layers.push(crate::project::Layer::named("hidden"));
     a.work.doc.layers[1].visible = false;
-    a.work.doc.vectors.iter_mut().find(|v| v.id == hidden).unwrap().layer = 1;
+    a.work.doc.vectors.iter_mut().find(|v| v.id() == hidden).unwrap().layer = 1;
     // A T: a line whose end sits on the first one.
     add(&mut a, vec![Path::open(vec![[1.5, 10.0], [1.5, 5.0]])]);
     a.work.selection.shapes.clear();
@@ -398,7 +398,7 @@ fn set_size_and_rotate_can_treat_each_shape_on_its_own() {
     a.drawing.in_hand.form = LeftForm::Xform(f);
     a.apply_xform();
     for (id, c) in [(one, 2.0), (two, 8.0)] {
-        let (lo, hi) = geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id == id).unwrap().paths).unwrap();
+        let (lo, hi) = geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id() == id).unwrap().paths).unwrap();
         assert!((hi[0] - lo[0] - 2.0).abs() < 1e-9, "doubled");
         assert!(((lo[0] + hi[0]) / 2.0 - c).abs() < 1e-9, "stays centred on itself");
     }
@@ -406,7 +406,7 @@ fn set_size_and_rotate_can_treat_each_shape_on_its_own() {
     (f.angle, f.each) = (45.0, true);
     a.drawing.in_hand.form = LeftForm::Xform(f);
     a.apply_xform();
-    let (lo, hi) = geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id == two).unwrap().paths).unwrap();
+    let (lo, hi) = geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id() == two).unwrap().paths).unwrap();
     assert!(((lo[0] + hi[0]) / 2.0 - 8.0).abs() < 1e-9, "turned about its own centre");
 }
 

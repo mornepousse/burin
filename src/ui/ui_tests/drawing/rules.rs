@@ -72,7 +72,7 @@ fn pick_things_first_then_only_fitting_relations_apply() {
     assert!(h.state().drawing.rules.picks.is_empty());
     let dir = |id| {
         let s = h.state();
-        let v = s.work.doc.vectors.iter().find(|v| v.id == id).unwrap();
+        let v = s.work.doc.vectors.iter().find(|v| v.id() == id).unwrap();
         let (a, b) = (v.paths[0].pts[0], v.paths[0].pts[1]);
         (b[1] - a[1]).atan2(b[0] - a[0])
     };
@@ -140,7 +140,7 @@ fn a_rule_that_would_crush_a_line_is_refused() {
     assert!(h.state_mut().add_constraint(Kind::Horizontal, vec![seg]));
     assert!(!h.state_mut().add_constraint(Kind::Vertical, vec![seg]), "level and upright at once leaves no line");
     assert!(h.state().drawing.rules.note.as_deref().unwrap().contains("shrink"), "{:?}", h.state().drawing.rules.note);
-    let pts = &h.state().work.doc.vectors.iter().find(|v| v.id == line).unwrap().paths[0].pts;
+    let pts = &h.state().work.doc.vectors.iter().find(|v| v.id() == line).unwrap().paths[0].pts;
     assert!((pts[0][0] - pts[1][0]).abs() > 3.0, "the line is untouched: {pts:?}");
 }
 

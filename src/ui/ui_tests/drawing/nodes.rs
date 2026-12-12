@@ -5,7 +5,7 @@ use super::*;
 #[test]
 fn a_value_typed_while_dragging_a_point_places_it() {
     let mut h = job_with_square([3.0, 3.0]);
-    let id = h.state().work.doc.vectors[0].id;
+    let id = h.state().work.doc.vectors[0].id();
     h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().drawing.in_hand.tool = crate::ui::app::Tool2::Nodes;
     h.run();
@@ -45,7 +45,7 @@ fn curve_anchors_and_handles_are_edited_with_the_node_tool() {
     h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().drawing.in_hand.tool = crate::ui::app::Tool2::Nodes;
     h.run();
-    let curve = |h: &Harness<'static, App>| match &h.state().work.doc.vectors[0].prim {
+    let curve = |h: &Harness<'static, App>| match &h.state().work.doc.vectors[0].prim() {
         Prim::Bezier { anchors, .. } => anchors.clone(),
         _ => panic!("still a curve"),
     };
@@ -91,7 +91,7 @@ fn the_node_panel_shows_and_changes_the_kind_of_point_and_closes() {
     h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().drawing.in_hand.tool = crate::ui::app::Tool2::Nodes;
     h.run();
-    let kinds = |h: &Harness<'static, App>| match &h.state().work.doc.vectors[0].prim {
+    let kinds = |h: &Harness<'static, App>| match &h.state().work.doc.vectors[0].prim() {
         Prim::Bezier { anchors, .. } => anchors.iter().map(|a| a.kind()).collect::<Vec<_>>(),
         _ => panic!("still a curve"),
     };
@@ -114,7 +114,7 @@ fn the_node_panel_shows_and_changes_the_kind_of_point_and_closes() {
     click(&mut h, "Smart point");
     assert_eq!(kinds(&h)[1..3], [Kind::Smart, Kind::Smart]);
     // A smart point follows its neighbour when that one is dragged.
-    let before = match &h.state().work.doc.vectors[0].prim {
+    let before = match &h.state().work.doc.vectors[0].prim() {
         Prim::Bezier { anchors, .. } => anchors[2],
         _ => panic!("the shape is still a curve"),
     };
@@ -122,7 +122,7 @@ fn the_node_panel_shows_and_changes_the_kind_of_point_and_closes() {
     let end = h.state().drawing.view2d.camera.to_screen([8.0, 4.0]);
     let up = h.state().drawing.view2d.camera.to_screen([8.0, 7.0]);
     drag(&mut h, end, up);
-    let after = match &h.state().work.doc.vectors[0].prim {
+    let after = match &h.state().work.doc.vectors[0].prim() {
         Prim::Bezier { anchors, .. } => anchors[2],
         _ => panic!("the shape is still a curve"),
     };
@@ -148,13 +148,13 @@ fn the_node_panel_shows_and_changes_the_kind_of_point_and_closes() {
 fn points_are_added_and_taken_away_on_a_curve() {
     let mut h = job_with_square([5.0, 5.0]);
     h.state_mut().drawing.view2d.snap = false;
-    let id = h.state().work.doc.vectors[0].id;
+    let id = h.state().work.doc.vectors[0].id();
     h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().drawing.in_hand.tool = crate::ui::app::Tool2::Nodes;
     h.run();
     // The square (a plain shape) made a curve with a corner at each of its four points.
     click(&mut h, "Make it a curve with points");
-    let anchors = |h: &Harness<'static, App>| match &h.state().work.doc.vectors[0].prim {
+    let anchors = |h: &Harness<'static, App>| match &h.state().work.doc.vectors[0].prim() {
         Prim::Bezier { anchors, .. } => anchors.clone(),
         _ => panic!("a curve now"),
     };
@@ -187,12 +187,12 @@ fn points_are_added_and_taken_away_on_a_curve() {
 fn points_picked_with_a_box_nudged_cut_and_lines_closed() {
     let mut h = job_with_square([5.0, 5.0]);
     h.state_mut().drawing.view2d.snap = false;
-    let id = h.state().work.doc.vectors[0].id;
+    let id = h.state().work.doc.vectors[0].id();
     h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().drawing.in_hand.tool = crate::ui::app::Tool2::Nodes;
     h.run();
     click(&mut h, "Make it a curve with points");
-    let anchors = |h: &Harness<'static, App>, id: u64| match &h.state().work.doc.vectors.iter().find(|v| v.id == id).unwrap().prim {
+    let anchors = |h: &Harness<'static, App>, id: u64| match &h.state().work.doc.vectors.iter().find(|v| v.id() == id).unwrap().prim() {
         Prim::Bezier { anchors, closed } => (anchors.clone(), *closed),
         _ => panic!("a curve"),
     };
@@ -220,7 +220,7 @@ fn points_picked_with_a_box_nudged_cut_and_lines_closed() {
     h.run();
     click(&mut h, "Cut at the point");
     assert_eq!(h.state().work.doc.vectors.len(), 2);
-    let other = h.state().work.doc.vectors[1].id;
+    let other = h.state().work.doc.vectors[1].id();
     assert_eq!(anchors(&h, id).0.len(), 3);
     assert_eq!(anchors(&h, other).0.len(), 3);
     // One of them closed, then opened again.
@@ -249,7 +249,7 @@ fn a_stretch_of_line_is_dragged_whole_with_the_node_tool() {
     let (from, to) = (h.state().drawing.view2d.camera.to_screen([5.0, 7.0]), h.state().drawing.view2d.camera.to_screen([5.0, 8.0]));
     drag(&mut h, from, to);
     assert!((box_of(&h, id).1[1] - 8.0).abs() < 0.02);
-    let ends = |h: &Harness<'static, App>| match &h.state().work.doc.vectors[0].prim {
+    let ends = |h: &Harness<'static, App>| match &h.state().work.doc.vectors[0].prim() {
         Prim::Bezier { anchors, .. } => anchors.iter().map(|a| a.at).collect::<Vec<_>>(),
         _ => panic!("a curve"),
     };
@@ -274,7 +274,7 @@ fn two_ends_picked_join_into_one_line() {
     for prim in [curve([2.0, 2.0], [6.0, 2.0]), curve([2.0, 5.0], [6.0, 5.0])] {
         h.state_mut().work.doc.add_vector(prim.paths(), prim);
     }
-    let ids: Vec<u64> = h.state().work.doc.vectors.iter().map(|v| v.id).collect();
+    let ids: Vec<u64> = h.state().work.doc.vectors.iter().map(|v| v.id()).collect();
     h.state_mut().work.selection.shapes = vec![ids[0]];
     h.state_mut().drawing.in_hand.tool = crate::ui::app::Tool2::Nodes;
     h.run();
@@ -311,7 +311,7 @@ fn a_shape_form_leads_straight_to_its_points() {
     click(&mut h, "Edit its points");
     assert!(h.state().drawing.in_hand.tool == crate::ui::app::Tool2::Nodes && matches!(h.state().drawing.in_hand.form, LeftForm::None));
     assert_eq!(h.state().work.selection.shapes, [id]);
-    let Prim::Bezier { anchors, closed: true } = &h.state().work.doc.vectors[0].prim else { panic!("a curve with points") };
+    let Prim::Bezier { anchors, closed: true } = &h.state().work.doc.vectors[0].prim() else { panic!("a curve with points") };
     assert!(anchors.len() <= 8, "{} points", anchors.len());
     // The N key does the same from the form.
     click(&mut h, "Undo");
@@ -321,6 +321,7 @@ fn a_shape_form_leads_straight_to_its_points() {
     h.key_press(egui::Key::N);
     h.run();
     assert!(
-        matches!(h.state().work.doc.vectors[0].prim, Prim::Bezier { .. }) && h.state().drawing.in_hand.tool == crate::ui::app::Tool2::Nodes
+        matches!(h.state().work.doc.vectors[0].prim(), Prim::Bezier { .. })
+            && h.state().drawing.in_hand.tool == crate::ui::app::Tool2::Nodes
     );
 }

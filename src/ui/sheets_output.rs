@@ -213,7 +213,7 @@ pub(super) fn move_selected_to_sheet(work: &mut Work, sheet: usize) {
     }
     work.checkpoint();
     let chosen = work.selection.shapes.clone();
-    for v in work.doc.vectors.iter_mut().filter(|v| chosen.contains(&v.id)) {
+    for v in work.doc.vectors.iter_mut().filter(|v| chosen.contains(&v.id())) {
         v.sheet = sheet as u8;
     }
     work.selection.shapes.clear();

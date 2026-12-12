@@ -83,7 +83,7 @@ impl WindowLayout {
                 .doc
                 .vectors
                 .iter()
-                .find(|v| work.selection.shapes.contains(&v.id))
+                .find(|v| work.selection.shapes.contains(&v.id()))
                 .and_then(|v| work.doc.layers.get(v.layer))
                 .map_or("", |l| l.name.as_str());
             p.text(

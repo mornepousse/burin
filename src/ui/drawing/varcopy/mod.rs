@@ -53,7 +53,7 @@ impl App {
         let copies = f.copies.prepare(&self.work.doc, chosen)?;
         self.work.checkpoint();
         let count = copies.count;
-        let mut all: Vec<u64> = copies.chosen.iter().map(|v| v.id).collect();
+        let mut all: Vec<u64> = copies.chosen.iter().map(|v| v.id()).collect();
         let new_ids = match copies.add_to(&mut self.work.doc) {
             Ok(ids) => ids,
             Err(why) => {

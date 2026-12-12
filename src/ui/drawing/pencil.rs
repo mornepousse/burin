@@ -60,7 +60,7 @@ impl PencilState {
                 for (is_start, q) in [(true, p.pts[0]), (false, p.pts[p.pts.len() - 1])] {
                     let d = (q[0] - at[0]).hypot(q[1] - at[1]);
                     if d <= reach && best.is_none_or(|b| d < b.0) {
-                        best = Some((d, v.id, pi, is_start));
+                        best = Some((d, v.id(), pi, is_start));
                     }
                 }
             }
@@ -142,9 +142,9 @@ impl PencilState {
 /// Carries the selected line on from its end with the part just drawn, and closes it when asked
 /// or when its ends meet.
 fn carry_line_on(work: &mut Work, (id, pi, from_start): (u64, usize, bool), added: Vec<Anchor>, close_reach: f64, alt: bool) {
-    if let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id == id) {
-        match &mut v.prim {
-            Prim::Bezier { anchors, closed } if pi == 0 && !*closed => {
+    if let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id() == id) {
+        match v.curve_mut() {
+            Some((anchors, closed)) if pi == 0 && !*closed => {
                 if from_start {
                     anchors.reverse();
                     for a in anchors.iter_mut() {
@@ -165,7 +165,7 @@ fn carry_line_on(work: &mut Work, (id, pi, from_start): (u64, usize, bool), adde
                     }
                     *closed = true;
                 }
-                v.paths = v.prim.paths();
+                v.paths = v.prim().paths();
             }
             _ => {
                 let line = crate::bezier::sample(&added, false);
@@ -179,7 +179,7 @@ fn carry_line_on(work: &mut Work, (id, pi, from_start): (u64, usize, bool), adde
                     old.pts.pop();
                     old.closed = true;
                 }
-                v.prim = Prim::Free;
+                v.forget_drawn_as();
             }
         }
     }
@@ -218,7 +218,7 @@ pub(super) fn paint_pencil(board: &DrawingBoard, work: &Work, painter: &egui::Pa
         let at = board.view2d.camera.to_screen(w);
         painter.circle_filled(at, 2.0, accent);
         if let Some((id, pi, from_start)) = board.pencil.pencil_continues(work, &board.view2d.camera, w) {
-            if let Some(p) = work.doc.vectors.iter().find(|v| v.id == id).and_then(|v| v.paths.get(pi)) {
+            if let Some(p) = work.doc.vectors.iter().find(|v| v.id() == id).and_then(|v| v.paths.get(pi)) {
                 let end = if from_start { p.pts[0] } else { p.pts[p.pts.len() - 1] };
                 painter.circle_stroke(board.view2d.camera.to_screen(end), 7.0, Stroke::new(1.5, Color32::from_rgb(40, 150, 90)));
             }

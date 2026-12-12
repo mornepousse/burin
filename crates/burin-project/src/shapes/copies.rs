@@ -10,11 +10,11 @@ impl Doc {
         let mut made = Vec::new();
         let mut pairs = Vec::new();
         for mut v in items {
-            let original = v.id;
-            v.id = self.new_id();
-            pairs.push((original, v.id));
+            let original = v.id();
+            v.set_id(self.new_id());
+            pairs.push((original, v.id()));
             v.place(&f);
-            made.push(v.id);
+            made.push(v.id());
             self.vectors.push(v);
         }
         self.pieces_mut().sort_out_copies(&made);
@@ -25,20 +25,11 @@ impl Doc {
     /// A new circle on `layer`, on the side and sheet being worked on. Gives its number.
     pub fn add_circle_at(&mut self, c: P, r: f64, layer: usize) -> u64 {
         let id = self.new_id();
-        self.vectors.push(Vector {
-            id,
-            paths: vec![Path::closed(geom::circle(c, r))],
+        self.vectors.push(Vector::new(id, vec![Path::closed(geom::circle(c, r))], Prim::Circle { c, r }).placed(
             layer,
-            prim: Prim::Circle { c, r },
-            construction: false,
-            members: Vec::new(),
-            dimension: None,
-            on_curve: None,
-            turn: 0.0,
-            piece: None,
-            face: self.active_face,
-            sheet: self.active_sheet,
-        });
+            self.active_face,
+            self.active_sheet,
+        ));
         id
     }
 
@@ -50,15 +41,15 @@ impl Doc {
         let mut pairs = Vec::new();
         for v in others {
             let mut copy = v.clone();
-            copy.id = self.new_id();
-            pairs.push((v.id, copy.id));
+            copy.set_id(self.new_id());
+            pairs.push((v.id(), copy.id()));
             copy.layer = layer;
             let place = |p: P| {
                 let (x, y) = (p[0] - origin[0], p[1] - origin[1]);
                 [at[0] + x * c - y * s, at[1] + x * s + y * c]
             };
             copy.place(&place);
-            now.push(copy.id);
+            now.push(copy.id());
             self.vectors.push(copy);
         }
         self.pieces_mut().sort_out_copies(&now);
@@ -70,13 +61,13 @@ impl Doc {
     /// as out of date, as for any change of shape, until Recalculate. A copied text on a curve
     /// follows the copy of the curve.
     pub fn join_copies_to_toolpaths(&mut self, pairs: &[(u64, u64)]) {
-        for v in self.vectors.iter_mut().filter(|v| pairs.iter().any(|(_, copy)| *copy == v.id)) {
+        for v in self.vectors.iter_mut().filter(|v| pairs.iter().any(|(_, copy)| *copy == v.id())) {
             if let Some(on) = &mut v.on_curve {
                 on.curve = pairs.iter().find(|(of, _)| *of == on.curve).map_or(on.curve, |(_, copy)| *copy);
             }
         }
         let in_piece: Vec<(u64, u64)> =
-            pairs.iter().copied().filter(|(_, copy)| self.vectors.iter().any(|v| v.id == *copy && v.piece.is_some())).collect();
+            pairs.iter().copied().filter(|(_, copy)| self.vectors.iter().any(|v| v.id() == *copy && v.piece.is_some())).collect();
         for t in &mut self.toolpaths {
             for (original, copy) in &in_piece {
                 if t.op.source.contains(original) && !t.op.source.contains(copy) {

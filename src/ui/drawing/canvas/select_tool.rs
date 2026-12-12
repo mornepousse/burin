@@ -76,7 +76,7 @@ impl Camera2d {
     /// With one text chosen, the gap between its letters or lines under the pointer.
     pub(crate) fn text_gap_under(&self, work: &Work, p: Pos2) -> Option<(u64, TextGap)> {
         let [only] = work.selection.shapes.as_slice() else { return None };
-        let v = work.doc.vectors.iter().find(|v| v.id == *only)?;
+        let v = work.doc.vectors.iter().find(|v| v.id() == *only)?;
         let (Prim::Text { at, height, text, style }, by) = v.drawn_as()? else { return None };
         if style.vertical {
             return None;
@@ -84,7 +84,7 @@ impl Camera2d {
         let reach = (TEXT_GAP_REACH / self.scale) as f64;
         // Where that is in the text as it would be written straight.
         let p = by.undone()?.about(at, self.to_world(p));
-        crate::fonts::gap_at(&text, height, at, &style, p, reach / by.stretch()[0]).map(|g| (v.id, g))
+        crate::fonts::gap_at(&text, height, at, &style, p, reach / by.stretch()[0]).map(|g| (v.id(), g))
     }
 }
 
@@ -106,7 +106,7 @@ impl View2dState {
         {
             work.checkpoint();
             let moving = work.moving_ids();
-            let orig = work.doc.vectors.iter().filter(|v| moving.contains(&v.id)).cloned().collect();
+            let orig = work.doc.vectors.iter().filter(|v| moving.contains(&v.id())).cloned().collect();
             self.drag = Drag::Rotate { centre, start: self.camera.to_world(p), orig };
         } else if !self.camera.rotate_handles(frame).is_empty()
             && work.rotation_centre().is_some_and(|c| (self.camera.to_screen(c) - p).length() < 7.0)
@@ -291,7 +291,7 @@ impl App {
     fn select_double_click(&mut self, pointer: Option<Pos2>) -> bool {
         // A double click on a text on a curve opens its settings.
         let hit = pointer.and_then(|p| self.drawing.view2d.camera.pick(&self.work, p));
-        if let Some(id) = hit.filter(|id| self.work.doc.vectors.iter().any(|v| v.id == *id && v.on_curve.is_some())) {
+        if let Some(id) = hit.filter(|id| self.work.doc.vectors.iter().any(|v| v.id() == *id && v.on_curve.is_some())) {
             self.work.selection.shapes = vec![id];
             return self.edit_selected_shape();
         }
@@ -299,7 +299,7 @@ impl App {
         if !self.work.selection.adjust_piece {
             let hit = pointer
                 .and_then(|p| self.drawing.view2d.camera.pick(&self.work, p))
-                .filter(|id| self.work.doc.vectors.iter().any(|v| v.id == *id && v.piece.is_some()));
+                .filter(|id| self.work.doc.vectors.iter().any(|v| v.id() == *id && v.piece.is_some()));
             if let Some(id) = hit {
                 self.work.selection.shapes = vec![id];
                 groups::select_piece(&mut self.work);
@@ -308,7 +308,7 @@ impl App {
             }
         }
         // On a text or a code, it opens its form.
-        if let Some(id) = hit.filter(|id| self.work.doc.vectors.iter().any(|v| v.id == *id && v.prim.is_words())) {
+        if let Some(id) = hit.filter(|id| self.work.doc.vectors.iter().any(|v| v.id() == *id && v.prim().is_words())) {
             self.work.selection.shapes = vec![id];
             return self.edit_selected_shape();
         }
@@ -320,7 +320,7 @@ impl App {
 /// Shift, by a bigger step with Ctrl. One undo step each.
 /// `line`: every letter of the line the gap is in (Alt).
 fn move_text_gap(work: &mut Work, id: u64, gap: TextGap, apart: bool, coarse: bool, line: bool) {
-    let Some(i) = work.doc.vectors.iter().position(|v| v.id == id) else { return };
+    let Some(i) = work.doc.vectors.iter().position(|v| v.id() == id) else { return };
     let Some((Prim::Text { at, height, text, mut style }, by)) = work.doc.vectors[i].drawn_as() else { return };
     let changed = match gap {
         TextGap::Letter(index) if line => crate::fonts::adjust_line(&text, height, at, &mut style, index, apart, coarse),
@@ -332,6 +332,6 @@ fn move_text_gap(work: &mut Work, id: u64, gap: TextGap, apart: bool, coarse: bo
     work.checkpoint();
     let prim = Prim::Text { at, height, text, style }.placed(by);
     work.doc.vectors[i].paths = prim.paths();
-    work.doc.vectors[i].prim = prim;
+    work.doc.vectors[i].set_prim(prim);
     work.dirty = true;
 }

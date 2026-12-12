@@ -22,9 +22,9 @@ pub struct Smoothing {
 impl Smoothing {
     /// What smoothing these shapes would make, joining those whose ends meet if `join`.
     pub fn of(doc: &Doc, chosen: &[&Vector], how: FitHow, join: bool) -> Smoothing {
-        let usable: Vec<&Vector> = chosen.iter().copied().filter(|v| !doc.has_rules(v.id) && can_smooth(v)).collect();
+        let usable: Vec<&Vector> = chosen.iter().copied().filter(|v| !doc.has_rules(v.id()) && can_smooth(v)).collect();
         let mut out = Smoothing { left: chosen.len() - usable.len(), ..Smoothing::default() };
-        let shapes = if join { joined_shapes(&usable, how.tol) } else { usable.iter().map(|v| (vec![v.id], (*v).clone())).collect() };
+        let shapes = if join { joined_shapes(&usable, how.tol) } else { usable.iter().map(|v| (vec![v.id()], (*v).clone())).collect() };
         for (from, shape) in shapes {
             let points = |v: &Vector| v.paths.iter().map(|p| p.pts.len()).sum::<usize>();
             match smoothed(&shape, how) {
@@ -36,7 +36,7 @@ impl Smoothing {
                 }
                 // Joined, if nothing more.
                 None if from.len() > 1 => {
-                    let before: usize = chosen.iter().filter(|v| from.contains(&v.id)).map(|v| points(v)).sum();
+                    let before: usize = chosen.iter().filter(|v| from.contains(&v.id())).map(|v| points(v)).sum();
                     out.before += before;
                     out.after += points(&shape);
                     out.shapes.push((from, shape));
@@ -52,7 +52,7 @@ impl Smoothing {
         let mut out = Vec::new();
         for (_, v) in &self.shapes {
             v.each(&mut |m| {
-                if let Prim::Bezier { anchors, .. } = &m.prim {
+                if let Prim::Bezier { anchors, .. } = m.prim() {
                     out.extend(anchors.iter().map(|a| a.at));
                 }
             });
@@ -66,7 +66,7 @@ impl Doc {
     /// those were all in. The lines' numbers.
     pub fn put_lines_instead(&mut self, of: &[u64], lines: Vec<Path>) -> Vec<u64> {
         let piece = self.vectors.shared_piece(of);
-        self.vectors.retain(|v| !of.contains(&v.id));
+        self.vectors.retain(|v| !of.contains(&v.id()));
         let mut made = Vec::new();
         for line in lines {
             let id = self.add_vector(vec![line], Prim::Free);
@@ -79,12 +79,12 @@ impl Doc {
     /// Puts a shape in the place of those it is made of: it goes by the first one's number, so it
     /// stays in the toolpaths they are in.
     pub fn replace_shapes(&mut self, from: &[u64], shape: Vector) {
-        let id = shape.id;
+        let id = shape.id();
         let gone = |v: u64| from.contains(&v) && v != id;
-        if let Some(v) = self.vectors.iter_mut().find(|v| v.id == id) {
+        if let Some(v) = self.vectors.iter_mut().find(|v| v.id() == id) {
             *v = shape;
         }
-        self.vectors.retain(|v| !gone(v.id));
+        self.vectors.retain(|v| !gone(v.id()));
         for t in &mut self.toolpaths {
             if t.op.source.iter().any(|v| gone(*v)) {
                 let here = t.op.source.iter().position(|v| from.contains(v)).unwrap_or(0);
@@ -109,7 +109,7 @@ fn can_smooth(v: &Vector) -> bool {
     if v.is_group() {
         return v.members.iter().any(can_smooth);
     }
-    v.dimension.is_none() && v.on_curve.is_none() && matches!(v.prim, Prim::Free | Prim::Bezier { .. } | Prim::Arc { .. })
+    v.dimension.is_none() && v.on_curve.is_none() && matches!(v.prim(), Prim::Free | Prim::Bezier { .. } | Prim::Arc { .. })
 }
 
 /// The shape smoothed; none when that changes nothing.
@@ -117,11 +117,11 @@ fn smoothed(v: &Vector, how: FitHow) -> Option<Smoothed> {
     if v.is_group() {
         return group_smoothed(v, how);
     }
-    if !can_smooth(v) || matches!(v.prim, Prim::Arc { .. }) {
+    if !can_smooth(v) || matches!(v.prim(), Prim::Arc { .. }) {
         return None;
     }
     let fits: Vec<Fitted> = v.paths.iter().map(|p| fitted(p, how)).collect();
-    let had = match &v.prim {
+    let had = match v.prim() {
         Prim::Bezier { anchors, .. } => anchors.len(),
         _ => v.paths.iter().map(|p| p.pts.len()).sum(),
     };
@@ -135,7 +135,16 @@ fn smoothed(v: &Vector, how: FitHow) -> Option<Smoothed> {
         [only] if how.kind != FitKind::Lines => prim_of(only),
         _ => Prim::Free,
     };
-    Some(Smoothed { shape: Vector { paths, prim, ..v.clone() }, points, gap })
+    Some(Smoothed {
+        shape: {
+            let mut v = v.clone();
+            v.paths = paths;
+            v.set_prim(prim);
+            v
+        },
+        points,
+        gap,
+    })
 }
 
 /// A group with each of its shapes smoothed.
@@ -151,7 +160,8 @@ fn group_smoothed(v: &Vector, how: FitHow) -> Option<Smoothed> {
             None => points += m.paths.iter().map(|p| p.pts.len()).sum::<usize>(),
         }
     }
-    let mut shape = Vector { members, ..v.clone() };
+    let mut shape = v.clone();
+    shape.members = members;
     shape.refresh_group_paths();
     some.then_some(Smoothed { shape, points, gap: far })
 }

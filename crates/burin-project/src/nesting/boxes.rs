@@ -14,7 +14,7 @@ impl Nesting<'_> {
     pub(super) fn turn_parts_to_nest(&mut self, items: &[Vector], set: &Settings, space: &Space) {
         for Block { ids, lo, hi } in self.blocks(items) {
             // Open lines are never parts, so they aren't turned either.
-            if !self.doc.vectors.iter().filter(|v| ids.contains(&v.id)).any(|v| v.paths.iter().any(|p| p.closed && p.pts.len() > 2)) {
+            if !self.doc.vectors.iter().filter(|v| ids.contains(&v.id())).any(|v| v.paths.iter().any(|p| p.closed && p.pts.len() > 2)) {
                 continue;
             }
             if !self.may_turn(&ids) {
@@ -25,7 +25,7 @@ impl Nesting<'_> {
                 .doc
                 .vectors
                 .iter()
-                .filter(|v| ids.contains(&v.id))
+                .filter(|v| ids.contains(&v.id()))
                 .flat_map(|v| v.paths.iter().flat_map(|p| p.pts.iter().copied()))
                 .collect();
             let Some(a) = nest::row_turn(&pts, c, &space.room, set) else { continue };
@@ -40,7 +40,7 @@ impl Nesting<'_> {
     /// The closed outlines of a part inside its biggest: its holes.
     fn holes_of(&self, ids: &[u64]) -> Vec<Path> {
         let closed: Vec<Path> =
-            self.doc.vectors.iter().filter(|v| ids.contains(&v.id)).flat_map(|v| v.paths.iter().filter(|p| p.closed).cloned()).collect();
+            self.doc.vectors.iter().filter(|v| ids.contains(&v.id())).flat_map(|v| v.paths.iter().filter(|p| p.closed).cloned()).collect();
         nest::holes_among(closed)
     }
 

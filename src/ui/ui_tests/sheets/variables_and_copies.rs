@@ -80,7 +80,7 @@ fn plates_from_data_lay_out_the_design_and_fill_its_texts() {
         .doc
         .vectors
         .iter()
-        .filter_map(|v| match &v.prim {
+        .filter_map(|v| match v.prim() {
             Prim::Text { text, .. } => Some(text.clone()),
             _ => None,
         })
@@ -88,7 +88,7 @@ fn plates_from_data_lay_out_the_design_and_fill_its_texts() {
     assert_eq!(texts, ["Anna", "Bob", "Chloé"]);
     assert_eq!(a.work.doc.vectors.len(), 6, "three plates of two shapes");
     let boxes: Vec<([f64; 2], [f64; 2])> =
-        a.work.doc.vectors.iter().filter(|v| matches!(v.prim, Prim::Rect { .. })).map(|v| crate::geom::bbox(&v.paths).unwrap()).collect();
+        a.work.doc.vectors.iter().filter(|v| matches!(v.prim(), Prim::Rect { .. })).map(|v| crate::geom::bbox(&v.paths).unwrap()).collect();
     assert!((boxes[0].0[0] - 10.0).abs() < 1e-6 && (boxes[0].1[1] - 390.0).abs() < 1e-6, "the first at the top left: {:?}", boxes[0]);
     assert!((boxes[1].0[0] - 129.0).abs() < 1e-6, "the next to its right: {:?}", boxes[1]);
 }
@@ -122,7 +122,7 @@ fn changing_a_variable_redraws_what_uses_it() {
     f.formulas.insert("x".into(), "1".into());
     h.state_mut().drawing.in_hand.form = LeftForm::Draw(f);
     h.state_mut().apply_draw();
-    let rect = h.state().work.doc.vectors[0].id;
+    let rect = h.state().work.doc.vectors[0].id();
     // A toolpath cuts it.
     let mut op = crate::cam::toolpath::blank_op(
         crate::cam::toolpath::OpKind::Profile,
@@ -142,14 +142,14 @@ fn changing_a_variable_redraws_what_uses_it() {
     click(&mut h, "Set Value");
     assert_eq!(h.state().work.doc.constraints[0].formula, "{len}*2");
     let length = |h: &Harness<'static, App>| {
-        let v = h.state().work.doc.vectors.iter().find(|v| v.id == line).unwrap();
+        let v = h.state().work.doc.vectors.iter().find(|v| v.id() == line).unwrap();
         let (a, b) = (v.paths[0].pts[0], v.paths[0].pts[1]);
         (b[0] - a[0]).hypot(b[1] - a[1])
     };
     assert!((length(&h) - 6.0).abs() < 1e-6, "{}", length(&h));
     // len becomes 4: the rectangle is 4 by 2, its corner still at x = 1; the line 8 long.
     let behind = h.state_mut().set_variables(vec![crate::formula::Variable { name: "len".into(), value: 4.0 }]).unwrap();
-    let (lo, hi) = crate::geom::bbox(&h.state().work.doc.vectors.iter().find(|v| v.id == rect).unwrap().paths).unwrap();
+    let (lo, hi) = crate::geom::bbox(&h.state().work.doc.vectors.iter().find(|v| v.id() == rect).unwrap().paths).unwrap();
     assert!((hi[0] - lo[0] - 4.0).abs() < 1e-9 && (hi[1] - lo[1] - 2.0).abs() < 1e-9, "{lo:?} {hi:?}");
     let zero = h.state().work.doc.job.origin();
     assert!((lo[0] - zero[0] - 1.0).abs() < 1e-9, "{lo:?}");
@@ -205,7 +205,7 @@ fn copies_with_variables_follow_a_dimension_typed_with_a_variable() {
         .doc
         .vectors
         .iter()
-        .filter(|v| matches!(v.prim, Prim::Circle { .. }) || crate::geom::as_circle(&v.paths[0]).is_some())
+        .filter(|v| matches!(v.prim(), Prim::Circle { .. }) || crate::geom::as_circle(&v.paths[0]).is_some())
         .map(|v| crate::geom::as_circle(&v.paths[0]).unwrap().1 * 2.0)
         .collect();
     assert_eq!(diameters.len(), 3);
@@ -222,7 +222,7 @@ fn copies_with_variables_follow_a_dimension_typed_with_a_variable() {
 #[test]
 fn copies_with_variables_go_the_way_asked_and_can_be_grouped() {
     let mut h = job_with_square([5.0, 5.0]);
-    let id = h.state().work.doc.vectors[0].id;
+    let id = h.state().work.doc.vectors[0].id();
     let (lo, _) = crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap();
     h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().open_var_copy();
@@ -279,7 +279,7 @@ fn copy_with_variables_fills_texts_from_each_line_of_data() {
             .flat_map(|v| {
                 let mut out = Vec::new();
                 v.each(&mut |m: &crate::project::Vector| {
-                    if let Prim::Text { text, .. } = &m.prim {
+                    if let Prim::Text { text, .. } = m.prim() {
                         out.push(text.clone())
                     }
                 });

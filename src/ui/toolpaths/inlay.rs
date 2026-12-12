@@ -190,13 +190,13 @@ fn inlay_shapes(work: &Work) -> (Vec<u64>, Vec<Path>) {
         .shapes
         .iter()
         .copied()
-        .filter(|id| work.doc.vectors.iter().any(|v| v.id == *id && v.paths.iter().any(|p| p.closed)))
+        .filter(|id| work.doc.vectors.iter().any(|v| v.id() == *id && v.paths.iter().any(|p| p.closed)))
         .collect();
     let shapes: Vec<Path> = work
         .doc
         .vectors
         .iter()
-        .filter(|v| chosen.contains(&v.id))
+        .filter(|v| chosen.contains(&v.id()))
         .flat_map(|v| v.paths.iter().filter(|p| p.closed && p.pts.len() >= 3).cloned())
         .collect();
     (chosen, shapes)

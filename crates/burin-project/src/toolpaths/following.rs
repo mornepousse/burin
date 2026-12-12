@@ -10,10 +10,10 @@ impl Shapes {
     pub fn op_paths(&self, op: &Op, chosen: &[u64], model: Model) -> Vec<Path> {
         let cut_ids: Vec<u64> = self.cut_ids(chosen);
         let by_click = || -> Vec<Path> {
-            cut_ids.iter().filter_map(|id| self.iter().find(|v| v.id == *id)).flat_map(|v| v.paths.iter().cloned()).collect()
+            cut_ids.iter().filter_map(|id| self.iter().find(|v| v.id() == *id)).flat_map(|v| v.paths.iter().cloned()).collect()
         };
         let by_drawing =
-            || -> Vec<Path> { self.iter().filter(|v| cut_ids.contains(&v.id)).flat_map(|v| v.paths.iter().cloned()).collect() };
+            || -> Vec<Path> { self.iter().filter(|v| cut_ids.contains(&v.id())).flat_map(|v| v.paths.iter().cloned()).collect() };
         match op.kind {
             OpKind::Rough3D | OpKind::Finish3D => match op.boundary {
                 toolpath::Boundary::Model => model.outlines(),
@@ -27,7 +27,7 @@ impl Shapes {
 
     /// The chosen shapes that can be cut: construction geometry is left out.
     pub fn cut_ids(&self, chosen: &[u64]) -> Vec<u64> {
-        chosen.iter().copied().filter(|id| self.iter().any(|v| v.id == *id && !v.construction)).collect()
+        chosen.iter().copied().filter(|id| self.iter().any(|v| v.id() == *id && !v.construction)).collect()
     }
 
     /// Shapes that pass a set of filters, in drawing order.
@@ -58,7 +58,7 @@ impl Shapes {
                     _ => true,
                 }
             })
-            .map(|v| v.id)
+            .map(|v| v.id())
             .collect()
     }
 }

@@ -24,7 +24,7 @@ fn combine(work: &mut Work, op: BoolOp) {
     work.checkpoint();
     let sel = std::mem::take(&mut work.selection.shapes);
     let piece = work.doc.vectors.shared_piece(&sel);
-    work.doc.vectors.retain(|v| !sel.contains(&v.id));
+    work.doc.vectors.retain(|v| !sel.contains(&v.id()));
     work.selection.shapes = vec![work.doc.add_vector(result, Prim::Free)];
     work.doc.vectors.put_in_piece(&work.selection.shapes.clone(), piece);
 }
@@ -34,7 +34,7 @@ fn combine(work: &mut Work, op: BoolOp) {
 pub(in crate::ui::drawing) fn can_combine(work: &Work, op: BoolOp) -> bool {
     match work.selection.shapes.as_slice() {
         [] => false,
-        [one] => op == BoolOp::Weld && work.doc.vectors.iter().any(|v| v.id == *one && (v.is_group() || v.prim.is_text())),
+        [one] => op == BoolOp::Weld && work.doc.vectors.iter().any(|v| v.id() == *one && (v.is_group() || v.prim().is_text())),
         _ => true,
     }
 }

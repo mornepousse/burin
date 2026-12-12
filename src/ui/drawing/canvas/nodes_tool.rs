@@ -12,7 +12,7 @@ impl Camera2d {
     fn curve_part_at(&self, work: &Work, p: Pos2) -> Option<(u64, usize, u8)> {
         let mut best: Option<(f32, u64, usize, u8)> = None;
         for v in work.chosen_vectors() {
-            let Prim::Bezier { anchors, .. } = &v.prim else { continue };
+            let Prim::Bezier { anchors, .. } = v.prim() else { continue };
             for (k, a) in anchors.iter().enumerate() {
                 for (part, q) in [(0u8, a.at), (1, a.back), (2, a.on)] {
                     if part > 0 && q == a.at {
@@ -22,7 +22,7 @@ impl Camera2d {
                     // Anchors win a tie with their own handles.
                     let d = if part == 0 { d - 0.5 } else { d };
                     if d < 8.0 && best.is_none_or(|b| d < b.0) {
-                        best = Some((d, v.id, k, part));
+                        best = Some((d, v.id(), k, part));
                     }
                 }
             }
@@ -33,7 +33,7 @@ impl Camera2d {
     /// Whether a point of a plain shape (not a curve) being edited is under `p`.
     fn plain_point_near(&self, work: &Work, p: Pos2) -> bool {
         work.chosen_vectors()
-            .filter(|v| !matches!(v.prim, Prim::Bezier { .. }))
+            .filter(|v| !matches!(v.prim(), Prim::Bezier { .. }))
             .any(|v| v.paths.iter().flat_map(|q| &q.pts).any(|q| (self.to_screen(*q) - p).length() < 8.0))
     }
 
@@ -51,12 +51,12 @@ impl Camera2d {
         }
         if let Some((id, k, 0)) = on_part {
             work.checkpoint();
-            if let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id == id) {
-                if let Prim::Bezier { anchors, closed } = &mut v.prim {
+            if let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id() == id) {
+                if let Some((anchors, closed)) = v.curve_mut() {
                     crate::bezier::toggle_smooth(anchors, *closed, k);
                     crate::bezier::refresh_smart(anchors, *closed);
                 }
-                v.paths = v.prim.paths();
+                v.paths = v.prim().paths();
             }
             return true;
         }
@@ -91,7 +91,7 @@ impl Camera2d {
 
     /// The point of a plain line under `p` that can be picked: (shape, point).
     fn plain_point_at(&self, work: &Work, p: Pos2) -> Option<(u64, usize)> {
-        let is_curve = |id: u64| work.chosen_vectors().any(|v| v.id == id && matches!(v.prim, Prim::Bezier { .. }));
+        let is_curve = |id: u64| work.chosen_vectors().any(|v| v.id() == id && matches!(v.prim(), Prim::Bezier { .. }));
         crate::ui::drawing::nodes::picks::pickable_points(work)
             .filter(|(id, _, _)| !is_curve(*id))
             .map(|(id, k, at)| ((self.to_screen(at) - p).length(), id, k))
@@ -113,8 +113,8 @@ impl View2dState {
         } else {
             Vec::new()
         };
-        if let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id == id) {
-            if let Prim::Bezier { anchors, closed } = &mut v.prim {
+        if let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id() == id) {
+            if let Some((anchors, closed)) = v.curve_mut() {
                 if let Some(a) = anchors.get_mut(k) {
                     let d = [world[0] - a.at[0], world[1] - a.at[1]];
                     crate::bezier::drag(a, part, world, alt);
@@ -127,7 +127,7 @@ impl View2dState {
                 }
                 crate::bezier::refresh_smart(anchors, *closed);
             }
-            v.paths = v.prim.paths();
+            v.paths = v.prim().paths();
         }
     }
 
@@ -135,19 +135,19 @@ impl View2dState {
     fn begin_point_drag(&mut self, work: &mut Work, p: Pos2) {
         let mut best: Option<(f32, u64, usize, usize)> = None;
         // Curves are edited by their anchors and handles, not the points drawn along them.
-        for v in work.chosen_vectors().filter(|v| !matches!(v.prim, Prim::Bezier { .. })) {
+        for v in work.chosen_vectors().filter(|v| !matches!(v.prim(), Prim::Bezier { .. })) {
             for (pi, path) in v.paths.iter().enumerate() {
                 for (ni, n) in path.pts.iter().enumerate() {
                     let d = (self.camera.to_screen(*n) - p).length();
                     if d < 8.0 && best.is_none_or(|b| d < b.0) {
-                        best = Some((d, v.id, pi, ni));
+                        best = Some((d, v.id(), pi, ni));
                     }
                 }
             }
         }
         if let Some((_, id, path, index)) = best {
             work.checkpoint();
-            let start = work.doc.vectors.iter().find(|v| v.id == id).map_or([0.0, 0.0], |v| v.paths[path].pts[index]);
+            let start = work.doc.vectors.iter().find(|v| v.id() == id).map_or([0.0, 0.0], |v| v.paths[path].pts[index]);
             self.drag = Drag::Node { id, path, index, start };
         }
     }
@@ -197,7 +197,7 @@ impl View2dState {
             .filter(|p| !self.camera.plain_point_near(work, *p))
             .and_then(|p| Some((p, crate::ui::drawing::nodes::stretch::stretch_under(work, &self.camera, p)?)))
         {
-            let from = work.chosen_vectors().find(|v| v.id == stretch.id).map(|v| (v.prim.clone(), v.paths.clone()));
+            let from = work.chosen_vectors().find(|v| v.id() == stretch.id).map(|v| (v.prim().clone(), v.paths.clone()));
             if let Some(from) = from {
                 work.checkpoint();
                 self.drag = Drag::Stretch { stretch, start: self.camera.to_world(p), from: Box::new(from) };
@@ -293,14 +293,14 @@ impl View2dState {
             } else {
                 Vec::new()
             };
-            if let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id == id) {
+            if let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id() == id) {
                 let was = v.paths[path].pts[index];
                 for k in along {
                     let q = &mut v.paths[path].pts[k];
                     *q = [q[0] + world[0] - was[0], q[1] + world[1] - was[1]];
                 }
                 v.paths[path].pts[index] = world;
-                v.prim = Prim::Free;
+                v.forget_drawn_as();
             }
             if response.drag_stopped() {
                 self.drag = Drag::None;

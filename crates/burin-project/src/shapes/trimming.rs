@@ -2,7 +2,7 @@
 
 use super::Shapes;
 use crate::constraints::{round_shape, TrimEnd};
-use crate::{Elem, Prim, Sight, Vector};
+use crate::{Elem, Sight, Vector};
 use burin_geometry::geom::{self, lerp, segment_cross, Path, P};
 
 /// The line a trim works on and where it is crossed.
@@ -170,9 +170,9 @@ impl TrimTarget {
     /// new ends that other shapes cut.
     pub fn trim(&self, shapes: &mut Shapes) -> Vec<TrimEnd> {
         let (kept, ends_made) = self.kept_pieces();
-        let ends = self.ends_to_attach(&ends_made, shapes[self.vi].id);
+        let ends = self.ends_to_attach(&ends_made, shapes[self.vi].id());
         let v = &mut shapes[self.vi];
-        v.prim = Prim::Free;
+        v.forget_drawn_as();
         v.paths.remove(self.pi);
         for pts in kept {
             v.paths.push(Path::open(pts));
@@ -218,7 +218,7 @@ fn lines_around(shapes: &[Vector], sight: Sight, vi: usize, pi: usize) -> Vec<(P
                 continue;
             }
             for (osi, (c, d)) in p.segments().enumerate() {
-                let e = if whole { Elem::Round { v: v.id } } else { Elem::Seg { v: v.id, path: opi, seg: osi } };
+                let e = if whole { Elem::Round { v: v.id() } } else { Elem::Seg { v: v.id(), path: opi, seg: osi } };
                 others.push((c, d, e));
             }
         }

@@ -206,7 +206,8 @@ fn the_clearance_and_home_heights_are_looked_at() {
 
 /// A project with squares of 40 mm side by side, `gap` apart, cut out by one outline of 3 mm.
 fn squares(gap: f64, tabs: bool) -> Doc {
-    let mut doc = Doc { job: Job { width: 400.0, height: 300.0, ..job() }, ..Default::default() };
+    let mut doc = Doc::default();
+    doc.job = Job { width: 400.0, height: 300.0, ..job() };
     let shapes = (0..2).map(|i| crate::geom::Path::closed(crate::geom::rect([150.0 + i as f64 * (40.0 + gap), 150.0], 40.0, 40.0, 0.0)));
     let mut tp = toolpath(&[([10.0, 10.0, -1.0], false)]);
     tp.op.paths = shapes.collect();

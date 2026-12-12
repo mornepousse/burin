@@ -1,4 +1,7 @@
 //! `Vector`: a shape on the sheet, or a group of them.
+//!
+//! Its number and what it was drawn as are private: the number is given by the project (`Doc`),
+//! never twice, and what it was drawn as changes only through the functions here.
 
 use super::{is_zero, Prim};
 
@@ -16,12 +19,12 @@ const SAME_MEMBER: f64 = 1e-6;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Vector {
-    pub id: u64,
+    id: u64,
     pub paths: Vec<Path>,
     pub layer: usize,
     /// What it was drawn as.
     #[serde(flatten, with = "crate::prim::saved")]
-    pub prim: Prim,
+    prim: Prim,
     /// Guides the drawing, but is never cut.
     #[serde(default)]
     pub construction: bool,
@@ -50,6 +53,63 @@ pub struct Vector {
 }
 
 impl Vector {
+    /// A shape with this number, on the first layer, side and sheet, alone (not a group).
+    pub fn new(id: u64, paths: Vec<Path>, prim: Prim) -> Vector {
+        Vector {
+            id,
+            paths,
+            layer: 0,
+            prim,
+            construction: false,
+            members: Vec::new(),
+            piece: None,
+            face: 0,
+            sheet: 0,
+            dimension: None,
+            on_curve: None,
+            turn: 0.0,
+        }
+    }
+
+    /// The same, on this layer, side and sheet.
+    pub fn placed(mut self, layer: usize, face: u8, sheet: u8) -> Vector {
+        (self.layer, self.face, self.sheet) = (layer, face, sheet);
+        self
+    }
+
+    /// Its number, which no other shape of the project has.
+    pub fn id(&self) -> u64 {
+        self.id
+    }
+
+    /// A new number for it, from `Doc::new_id` (`Doc::renumber` outside this crate).
+    pub(crate) fn set_id(&mut self, id: u64) {
+        self.id = id;
+    }
+
+    /// What it was drawn as.
+    pub fn prim(&self) -> &Prim {
+        &self.prim
+    }
+
+    /// Now drawn as this: its lines must already be that shape.
+    pub fn set_prim(&mut self, prim: Prim) {
+        self.prim = prim;
+    }
+
+    /// Its lines were changed by hand: it is no longer the circle, rectangle or text it was drawn as.
+    pub fn forget_drawn_as(&mut self) {
+        self.prim = Prim::Free;
+    }
+
+    /// The anchors of a curve, and whether it is closed, to change them; none for any other shape.
+    pub fn curve_mut(&mut self) -> Option<(&mut Vec<burin_geometry::bezier::Anchor>, &mut bool)> {
+        match &mut self.prim {
+            Prim::Bezier { anchors, closed } => Some((anchors, closed)),
+            _ => None,
+        }
+    }
+
     pub fn is_group(&self) -> bool {
         !self.members.is_empty()
     }

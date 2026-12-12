@@ -15,7 +15,7 @@ pub(crate) fn write_back(doc: &mut Doc, x: &Vars, rules: &[Constraint]) -> bool 
     let arc_ids: Vec<u64> = x.arc_ends.iter().map(|e| e.0).collect();
     let held = points_held(doc, rules);
     for v in &mut doc.vectors {
-        let id = v.id;
+        let id = v.id();
         let moved = if arc_ids.contains(&id) {
             write_arcs(v, x)
         } else if x.index.contains_key(&(id, CENTRE, 0)) {
@@ -39,7 +39,7 @@ fn points_held(doc: &Doc, rules: &[Constraint]) -> std::collections::HashSet<Key
                 held.insert((v, path, node));
             }
             Elem::Seg { v, path, seg } => {
-                let n = doc.vectors.iter().find(|x| x.id == v).and_then(|x| x.paths.get(path)).map_or(1, |p| p.pts.len());
+                let n = doc.vectors.iter().find(|x| x.id() == v).and_then(|x| x.paths.get(path)).map_or(1, |p| p.pts.len());
                 held.insert((v, path, seg));
                 held.insert((v, path, (seg + 1) % n));
             }
@@ -51,7 +51,7 @@ fn points_held(doc: &Doc, rules: &[Constraint]) -> std::collections::HashSet<Key
 
 /// Arcs of one circle: each is redrawn on the solved circle between its solved ends. True when any moved.
 fn write_arcs(v: &mut Vector, x: &Vars) -> bool {
-    let id = v.id;
+    let id = v.id();
     let c = x.pts[x.index[&(id, CENTRE, 0)]];
     let r = x.radius[&id].0;
     let mut moved = false;
@@ -80,13 +80,13 @@ fn write_arcs(v: &mut Vector, x: &Vars) -> bool {
 /// A circle is drawn again at its solved centre and radius; a shape that moves whole is shifted
 /// to its solved centre. True when it changed.
 fn write_whole_shape(v: &mut Vector, x: &Vars) -> bool {
-    let id = v.id;
+    let id = v.id();
     let c = x.pts[x.index[&(id, CENTRE, 0)]];
     if let Some((r, _)) = x.radius.get(&id) {
         let (old_c, old_r) = as_circle(&v.paths[0]).unwrap_or((c, *r));
         if (old_c[0] - c[0]).abs() + (old_c[1] - c[1]).abs() + (old_r - r).abs() > UNMOVED {
             v.paths = vec![Path::closed(geom::circle(c, *r))];
-            v.prim = Prim::Circle { c, r: *r };
+            v.set_prim(Prim::Circle { c, r: *r });
             return true;
         }
     } else if let Some((lo, hi)) = geom::bbox(&v.paths) {
@@ -102,7 +102,7 @@ fn write_whole_shape(v: &mut Vector, x: &Vars) -> bool {
 /// A shape whose points move one by one: each takes its solved place, and the curved stretches
 /// between follow. True when any moved.
 fn write_points(v: &mut Vector, x: &Vars, held: &std::collections::HashSet<Key>) -> bool {
-    let id = v.id;
+    let id = v.id();
     let mut moved = false;
     let before = v.paths.clone();
     for (pi, path) in v.paths.iter_mut().enumerate() {

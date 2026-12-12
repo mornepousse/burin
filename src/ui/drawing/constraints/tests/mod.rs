@@ -25,11 +25,11 @@ fn seg(v: u64) -> Elem {
 }
 
 fn pts(a: &App, id: u64) -> Vec<P> {
-    a.work.doc.vectors.iter().find(|v| v.id == id).unwrap().paths[0].pts.clone()
+    a.work.doc.vectors.iter().find(|v| v.id() == id).unwrap().paths[0].pts.clone()
 }
 
 fn circle_of(a: &App, id: u64) -> (P, f64) {
-    as_circle(&a.work.doc.vectors.iter().find(|v| v.id == id).unwrap().paths[0]).unwrap()
+    as_circle(&a.work.doc.vectors.iter().find(|v| v.id() == id).unwrap().paths[0]).unwrap()
 }
 
 /// A rectangle with its rules, crossed by a line, as in a real drawing.
@@ -49,5 +49,5 @@ fn ruled_plate(a: &mut App) -> (u64, u64) {
 }
 
 fn all_points(a: &App, id: u64) -> Vec<P> {
-    a.work.doc.vectors.iter().find(|v| v.id == id).unwrap().paths.iter().flat_map(|p| p.pts.iter().copied()).collect()
+    a.work.doc.vectors.iter().find(|v| v.id() == id).unwrap().paths.iter().flat_map(|p| p.pts.iter().copied()).collect()
 }

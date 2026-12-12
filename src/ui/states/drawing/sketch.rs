@@ -77,7 +77,7 @@ pub(in crate::ui::states) fn varshape(app: &mut App) {
         formula::Variable { name: "len".into(), value: 300.0 },
         formula::Variable { name: "margin".into(), value: 40.0 },
     ]);
-    let id = app.work.doc.vectors[0].id;
+    let id = app.work.doc.vectors[0].id();
     app.work.selection.shapes = vec![id];
     app.start_draw(crate::project::DrawKind::Rect);
 }
@@ -92,7 +92,7 @@ pub(in crate::ui::states) fn varcopy(app: &mut App) {
     app.drawing.in_hand.form = LeftForm::Draw(f);
     app.drawing.apply_draw(&mut app.work, &mut app.shape_windows.codes);
     app.drawing.in_hand.form = LeftForm::None;
-    let rect = app.work.doc.vectors[0].id;
+    let rect = app.work.doc.vectors[0].id();
     let label = Prim::Text { at: [62.0, 270.0], height: 10.0, text: "##nom## {a}".into(), style: Default::default() };
     let text = app.work.doc.add_vector(label.paths(), label);
     app.work.selection.shapes = vec![rect, text];

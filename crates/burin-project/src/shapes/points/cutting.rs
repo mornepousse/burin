@@ -44,12 +44,12 @@ impl Cut {
             Cut::Opened(line) => (line, None),
             Cut::InTwo(first, second) => (first, Some(second)),
         };
-        let v = doc.vectors.iter_mut().find(|v| v.id == id)?;
+        let v = doc.vectors.iter_mut().find(|v| v.id() == id)?;
         v.set_curve(line, false);
         let layer = v.layer;
         let prim = Prim::Bezier { anchors: rest?, closed: false };
         let other = doc.add_vector(prim.paths(), prim);
-        if let Some(o) = doc.vectors.iter_mut().find(|v| v.id == other) {
+        if let Some(o) = doc.vectors.iter_mut().find(|v| v.id() == other) {
             o.layer = layer;
         }
         Some(other)

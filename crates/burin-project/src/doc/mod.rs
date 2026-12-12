@@ -43,7 +43,7 @@ pub struct Doc {
     pub tool_groups: Vec<String>,
     pub toolpaths: Toolpaths,
     pub machine: Machine,
-    pub next_id: NextId,
+    next_id: NextId,
     #[serde(default)]
     pub constraints: Vec<Constraint>,
     /// Lines across the job to draw against.
@@ -122,8 +122,14 @@ impl Doc {
         self.machine.with_home([home[0] + zero[0], home[1] + zero[1], home[2]])
     }
 
+    /// A number no shape of the project has had: numbers are never given twice.
     pub fn new_id(&mut self) -> u64 {
         self.next_id.take()
+    }
+
+    /// Gives a shape (a copy, say) a number of its own.
+    pub fn renumber(&mut self, v: &mut Vector) {
+        v.set_id(self.new_id());
     }
 
     /// The side being worked on: the active sheet and face.
@@ -188,7 +194,7 @@ impl Doc {
 
     /// Makes a piece of these shapes. Groups among them come apart first, so each shape can be chosen.
     pub fn make_piece(&mut self, selected: &mut Vec<u64>) {
-        let groups: Vec<u64> = self.vectors.iter().filter(|v| selected.contains(&v.id) && v.is_group()).map(|v| v.id).collect();
+        let groups: Vec<u64> = self.vectors.iter().filter(|v| selected.contains(&v.id()) && v.is_group()).map(|v| v.id()).collect();
         self.shape_groups_mut().take_apart(selected, &groups, true, true);
         self.pieces_mut().make(selected);
     }
@@ -200,19 +206,10 @@ impl Doc {
 
     pub fn add_vector(&mut self, paths: Vec<Path>, prim: Prim) -> u64 {
         let id = self.new_id();
-        self.vectors.push(Vector {
-            id,
-            paths,
-            layer: self.active_layer,
-            prim,
-            construction: self.new_construction,
-            members: Vec::new(),
-            dimension: None,
-            on_curve: None,
-            turn: 0.0,
-            piece: None,
-            face: self.active_face,
-            sheet: self.active_sheet,
+        self.vectors.push({
+            let mut v = Vector::new(id, paths, prim).placed(self.active_layer, self.active_face, self.active_sheet);
+            v.construction = self.new_construction;
+            v
         });
         id
     }

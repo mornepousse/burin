@@ -255,18 +255,18 @@ fn sweep_use_selection(work: &Work, form: &mut SweepForm) {
         .iter()
         .skip(2)
         .copied()
-        .filter(|id| work.doc.vectors.iter().any(|v| v.id == *id && v.paths.first().is_some_and(|p| !p.closed)))
+        .filter(|id| work.doc.vectors.iter().any(|v| v.id() == *id && v.paths.first().is_some_and(|p| !p.closed)))
         .collect();
 }
 
 fn first_path(doc: &Doc, id: u64) -> Option<Path> {
-    doc.vectors.iter().find(|v| v.id == id).and_then(|v| v.paths.first().cloned())
+    doc.vectors.iter().find(|v| v.id() == id).and_then(|v| v.paths.first().cloned())
 }
 
 /// The last chosen shape is the cross section, when it's open; every one chosen before it is a rail.
 fn extrude_use_selection(work: &Work, form: &mut ExtrudeForm) {
     let chosen = work.selection.shapes.clone();
-    let open = |id: &u64| work.doc.vectors.iter().any(|v| v.id == *id && v.paths.first().is_some_and(|p| !p.closed));
+    let open = |id: &u64| work.doc.vectors.iter().any(|v| v.id() == *id && v.paths.first().is_some_and(|p| !p.closed));
     match chosen.split_last() {
         Some((last, rails)) if open(last) && !rails.is_empty() => {
             form.rails = rails.to_vec();
@@ -282,7 +282,7 @@ fn extrude_use_selection(work: &Work, form: &mut ExtrudeForm) {
 /// Every path of a shape, each one a rail of its own: one rail for each
 /// span of each chosen vector. Rails of no length are left out.
 fn rail_paths(doc: &Doc, id: u64) -> Vec<Path> {
-    let Some(v) = doc.vectors.iter().find(|v| v.id == id) else { return Vec::new() };
+    let Some(v) = doc.vectors.iter().find(|v| v.id() == id) else { return Vec::new() };
     v.paths.iter().filter(|p| Rail::new(p).length() > 0.0).cloned().collect()
 }
 

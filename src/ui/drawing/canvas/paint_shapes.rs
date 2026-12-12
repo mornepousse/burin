@@ -25,11 +25,11 @@ pub(super) fn paint_vectors(board: &DrawingBoard, work: &Work, painter: &egui::P
         work.doc.vectors.with_their_pieces(&work.selection.shapes).into_iter().collect();
     let all_chosen = work.selection.chosen();
     for v in visible_vectors(&work.doc) {
-        let chosen = all_chosen.has(v.id);
-        let piece_mate = !chosen && in_selected_piece.contains(&v.id);
+        let chosen = all_chosen.has(v.id());
+        let piece_mate = !chosen && in_selected_piece.contains(&v.id());
         let colour = work.doc.layers.get(v.layer).map_or([24, 26, 30], |l| l.color);
         // Lines under rules show how settled they are: blue can still move, red disagrees.
-        let colour = match (board.rules.conflict, board.rules.defined.get(&v.id)) {
+        let colour = match (board.rules.conflict, board.rules.defined.get(&v.id())) {
             (true, Some(_)) => [200, 50, 40],
             (_, Some(false)) => [28, 92, 196],
             _ => colour,

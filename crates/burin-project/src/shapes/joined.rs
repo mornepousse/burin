@@ -10,7 +10,7 @@ pub fn joined_shapes(shapes: &[&Vector], tolerance: f64) -> Vec<(Vec<u64>, Vecto
     let mut sets: Vec<Vec<&Vector>> = Vec::new();
     for v in shapes {
         if !is_open_line(v) {
-            out.push((vec![v.id], (*v).clone()));
+            out.push((vec![v.id()], (*v).clone()));
             continue;
         }
         // Only lines on the same layer, side and sheet, of the same piece, guides or not.
@@ -24,14 +24,20 @@ pub fn joined_shapes(shapes: &[&Vector], tolerance: f64) -> Vec<(Vec<u64>, Vecto
         for (path, mut from) in joined_from(lines, tolerance) {
             if let [only] = from[..] {
                 if !path.closed || set[only].paths[0].closed {
-                    out.push((vec![set[only].id], set[only].clone()));
+                    out.push((vec![set[only].id()], set[only].clone()));
                     continue;
                 }
             }
             from.sort_unstable();
             let first = set[from[0]];
-            let joined = Vector { paths: vec![path], prim: Prim::Free, turn: 0.0, ..first.clone() };
-            out.push((from.into_iter().map(|k| set[k].id).collect(), joined));
+            let joined = {
+                let mut v = first.clone();
+                v.paths = vec![path];
+                v.set_prim(Prim::Free);
+                v.turn = 0.0;
+                v
+            };
+            out.push((from.into_iter().map(|k| set[k].id()).collect(), joined));
         }
     }
     out

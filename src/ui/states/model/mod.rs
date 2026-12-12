@@ -108,7 +108,7 @@ pub(super) fn draw_in_3d(app: &mut App) {
     app.layout.shown.flat = true;
     app.machining.right = RightMode::List;
     app.work.doc.guides.push(crate::project::Guide::straight(true, 2.0));
-    app.work.selection.shapes = app.work.doc.vectors.first().map(|v| v.id).into_iter().collect();
+    app.work.selection.shapes = app.work.doc.vectors.first().map(|v| v.id()).into_iter().collect();
     app.work.selection.handles_on = Some(app.work.selection.shapes.clone());
     app.work.doc.toolpaths.clear();
 }

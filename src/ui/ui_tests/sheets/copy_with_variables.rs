@@ -167,7 +167,7 @@ fn copies_of_a_piece_with_several_texts_are_pieces_of_their_own() {
 fn a_text_on_a_curve_is_filled_in() {
     let (mut h, frame, text) = framed("N {a}");
     let a = h.state_mut();
-    a.work.doc.vectors.retain(|v| v.id != frame);
+    a.work.doc.vectors.retain(|v| v.id() != frame);
     let line = a.work.doc.add_vector(vec![Path::open(vec![[2.0, 6.0], [8.0, 6.0]])], Prim::Free);
     a.work.selection.shapes = vec![text, line];
     a.start_xform(Xform::TextOnCurve);

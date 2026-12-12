@@ -58,7 +58,7 @@ pub(super) fn make_wave_texture(work: &mut Work, f: &XformForm) {
         let name =
             if f.wave_layer_name.trim().is_empty() { crate::i18n::tr("Texture").to_string() } else { f.wave_layer_name.trim().to_string() };
         let layer = work.doc.layer_called(&[&name]);
-        if let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id == id) {
+        if let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id() == id) {
             v.layer = layer;
         }
     }

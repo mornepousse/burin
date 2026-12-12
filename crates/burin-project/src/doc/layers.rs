@@ -103,7 +103,7 @@ impl Doc {
         let mut copies: Vec<Vector> = self.vectors.iter().filter(|v| v.layer == i).cloned().collect();
         for c in &mut copies {
             c.each_mut(&mut |m| {
-                m.id = self.new_id();
+                m.set_id(self.new_id());
                 if m.layer == i {
                     m.layer = new;
                 }
@@ -118,7 +118,7 @@ impl Doc {
             }
         }
         self.active_layer = new;
-        let ids = copies.iter().map(|v| v.id).collect();
+        let ids = copies.iter().map(|v| v.id()).collect();
         self.vectors.extend(copies);
         ids
     }
@@ -176,8 +176,8 @@ mod tests {
         let copies = a.duplicate_layer(1, "B copy".into());
         assert_eq!(names(&a)[1..], ["B", "B copy", "C"]);
         assert_eq!(on(&a)[1..], ["B", "B copy"]);
-        assert_eq!(copies, [a.vectors[2].id]);
-        assert_ne!(a.vectors[1].id, a.vectors[2].id);
+        assert_eq!(copies, [a.vectors[2].id()]);
+        assert_ne!(a.vectors[1].id(), a.vectors[2].id());
         assert_eq!(a.active_layer, 2);
     }
 

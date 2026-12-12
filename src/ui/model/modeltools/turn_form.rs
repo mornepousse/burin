@@ -25,7 +25,7 @@ impl ModelToolsState {
 
     /// Makes a component by turning or spinning the first selected vector.
     pub(crate) fn turn_spin(&mut self, work: &mut Work, form: TurnForm) -> bool {
-        let vectors: Vec<&Vector> = work.selection.shapes.iter().filter_map(|id| work.doc.vectors.iter().find(|v| v.id == *id)).collect();
+        let vectors: Vec<&Vector> = work.selection.shapes.iter().filter_map(|id| work.doc.vectors.iter().find(|v| v.id() == *id)).collect();
         let Some(path) = vectors.first().and_then(|v| v.paths.first()).cloned() else {
             work.notices.message = Some(tr("Select a vector to turn or spin.").into());
             return false;

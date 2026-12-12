@@ -157,7 +157,7 @@ fn an_offset_says_it_is_working_before_it_runs() {
 #[test]
 fn columns_and_lines_count_the_shapes_copied_too() {
     let mut h = job_with_square([5.0, 5.0]);
-    let id = h.state().work.doc.vectors[0].id;
+    let id = h.state().work.doc.vectors[0].id();
     h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().open_var_copy();
     {
@@ -181,7 +181,7 @@ fn columns_and_lines_count_the_shapes_copied_too() {
     click(&mut h, "Make the copies");
     assert_eq!(h.state().work.doc.vectors.len(), 6);
     // The spacing as the space left between copies: the next starts that far past the last's edge.
-    let (lo, hi) = crate::geom::bbox(&h.state().work.doc.vectors.iter().find(|v| v.id == id).unwrap().paths).unwrap();
+    let (lo, hi) = crate::geom::bbox(&h.state().work.doc.vectors.iter().find(|v| v.id() == id).unwrap().paths).unwrap();
     h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().open_var_copy();
     {

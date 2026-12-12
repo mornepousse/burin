@@ -123,14 +123,20 @@ pub(crate) fn add_level(work: &mut Work) {
 /// The closed shapes selected, to clip a level by.
 pub(super) fn chosen_clip(work: &Work) -> Option<Clip> {
     let paths: Vec<_> = work.chosen_vectors().flat_map(|v| v.paths.iter().cloned()).filter(|p| p.closed).collect();
-    (!paths.is_empty()).then(|| Clip { shapes: work.chosen_vectors().map(|v| v.id).collect(), paths })
+    (!paths.is_empty()).then(|| Clip { shapes: work.chosen_vectors().map(|v| v.id()).collect(), paths })
 }
 
 /// Clips level `k` to its shapes as they are now. False when it wasn't clipped at all.
 fn clip_level_again(work: &mut Work, k: usize) -> bool {
     let Some(old) = work.doc.levels[k].clip.clone() else { return false };
-    let paths: Vec<_> =
-        work.doc.vectors.iter().filter(|v| old.shapes.contains(&v.id)).flat_map(|v| v.paths.iter().cloned()).filter(|p| p.closed).collect();
+    let paths: Vec<_> = work
+        .doc
+        .vectors
+        .iter()
+        .filter(|v| old.shapes.contains(&v.id()))
+        .flat_map(|v| v.paths.iter().cloned())
+        .filter(|p| p.closed)
+        .collect();
     if paths.is_empty() {
         work.notices.status = tr("The shapes it was clipped to are gone: select others, and clip it to those.").into();
     } else {

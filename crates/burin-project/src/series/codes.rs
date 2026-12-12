@@ -14,7 +14,7 @@ pub fn can_be_one_size(v: &Vector) -> bool {
 pub(super) fn wrong_code(v: &Vector) -> Option<String> {
     let mut wrong = None;
     v.each(&mut |m| {
-        let Some(code) = m.prim.code().filter(|_| wrong.is_none()) else { return };
+        let Some(code) = m.prim().code().filter(|_| wrong.is_none()) else { return };
         let made = code.symbol().and_then(|symbol| symbol.shapes(&code.look));
         wrong = made.err().map(|why| format!("“{}”: {}", shortened(&code.text), why.text()));
     });
@@ -54,7 +54,7 @@ fn sizes(v: &Vector) -> Vec<Option<usize>> {
 
 /// The same of the shape alone; none when it isn't a code whose size can be chosen.
 fn own_size(v: &Vector) -> Option<usize> {
-    let code = v.prim.code().filter(|code| code.kind.size_is_a_choice())?;
+    let code = v.prim().code().filter(|code| code.kind.size_is_a_choice())?;
     Some(code.symbol().map_or(0, |symbol| symbol.columns()))
 }
 

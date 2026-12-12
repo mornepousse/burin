@@ -19,7 +19,7 @@ impl RulesState {
         }
         work.checkpoint();
         let mut n = 0;
-        for v in work.doc.vectors.iter_mut().filter(|v| ids.contains(&v.id)) {
+        for v in work.doc.vectors.iter_mut().filter(|v| ids.contains(&v.id())) {
             v.construction = on;
             n += 1;
         }

@@ -73,7 +73,7 @@ pub(in crate::ui::states) fn rotate(app: &mut App) {
     app.load_sample();
     app.layout.view3d = false;
     app.machining.right = RightMode::List;
-    let id = app.work.doc.vectors[0].id;
+    let id = app.work.doc.vectors[0].id();
     app.work.selection.shapes = vec![id];
     app.work.selection.handles_on = Some(vec![id]);
 }

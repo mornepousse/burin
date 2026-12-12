@@ -127,7 +127,7 @@ fn placings() -> Vec<Placing> {
         ("copied to the other face", |a| {
             a.work.doc.job.two_sided = true;
             a.copy_to_other_face();
-            a.work.selection.shapes = a.work.doc.vectors.last().map(|v| vec![v.id]).unwrap();
+            a.work.selection.shapes = a.work.doc.vectors.last().map(|v| vec![v.id()]).unwrap();
         }),
         ("turned over the other way", |a| {
             a.work.doc.job.two_sided = true;
@@ -149,7 +149,7 @@ fn placings() -> Vec<Placing> {
             a.turn_selected(30.0);
             a.do_undo();
             a.do_redo();
-            a.work.selection.shapes = vec![a.work.doc.vectors[0].id];
+            a.work.selection.shapes = vec![a.work.doc.vectors[0].id()];
         }),
         ("resized among others alike", |a| {
             a.resize_each(Some(1.3), Some(1.3), Some(1.3), Datum::BottomLeft, false);
@@ -171,7 +171,7 @@ fn placings() -> Vec<Placing> {
             a.turn_selected(30.0);
             a.work.doc.layers.push(crate::project::Layer::named("Other"));
             let id = a.work.selection.shapes[0];
-            a.work.doc.vectors.iter_mut().find(|v| v.id == id).unwrap().layer = 1;
+            a.work.doc.vectors.iter_mut().find(|v| v.id() == id).unwrap().layer = 1;
         }),
     ]
 }
@@ -201,7 +201,7 @@ fn job_with(prim: &Prim) -> App {
 }
 
 fn chosen(a: &App) -> &crate::project::Vector {
-    a.work.doc.vectors.iter().find(|v| a.work.selection.shapes == [v.id]).expect("one shape chosen")
+    a.work.doc.vectors.iter().find(|v| a.work.selection.shapes == [v.id()]).expect("one shape chosen")
 }
 
 /// Every kind of shape, whatever was done to it, still opens its own form, and applying that
@@ -313,7 +313,7 @@ fn a_text_resized_by_its_handles_opens_again_on_a_double_click() {
         if turned != 0.0 {
             click(&mut h, "Put it back straight");
             click(&mut h, "Apply");
-            assert!(matches!(h.state().work.doc.vectors[0].prim, Prim::Text { .. }));
+            assert!(matches!(h.state().work.doc.vectors[0].prim(), Prim::Text { .. }));
         }
     }
 }
@@ -409,7 +409,7 @@ fn a_turned_shape_is_saved_as_lines_for_a_burin_that_does_not_know_better() {
     let mut broken = saved.clone();
     broken["vectors"][0]["placed"]["by"]["up"] = serde_json::json!([0.0, 0.0]);
     let doc = Doc::from_text(&broken.to_string()).unwrap();
-    assert_eq!(doc.vectors[0].prim, Prim::Free);
+    assert_eq!(*doc.vectors[0].prim(), Prim::Free);
     assert_eq!(doc.vectors[0].paths.len(), a.work.doc.vectors[0].paths.len());
 }
 

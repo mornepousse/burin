@@ -3,7 +3,7 @@
 use super::import_notice::FileNotice;
 use crate::geom::{self, Path, P};
 use crate::import::pcbin;
-use crate::project::{Doc, Prim, Units};
+use crate::project::{Doc, Units};
 use crate::ui::app::*;
 use crate::ui::files::import_notice::ImportNotice;
 use std::collections::HashMap;
@@ -35,7 +35,7 @@ fn near(a: P, b: P) -> bool {
 /// The box round a file's shapes; none when none is left.
 pub(super) fn imported_box(doc: &Doc, file: &FileNotice) -> Option<(P, P)> {
     let ids: std::collections::HashSet<u64> = file.shapes.iter().copied().collect();
-    let own = doc.vectors.iter().filter(|v| ids.contains(&v.id));
+    let own = doc.vectors.iter().filter(|v| ids.contains(&v.id()));
     geom::bbox(own.flat_map(|v| v.paths.iter()))
 }
 
@@ -50,11 +50,11 @@ fn rescale_import(doc: &mut Doc, file: &mut FileNotice, choice: usize) {
     let about = now.filter(|n| !left.is_some_and(|l| near(l, *n))).unwrap_or([0.0, 0.0]);
     let k = doubt.take(choice);
     let larger = |p: P| [about[0] + (p[0] - about[0]) * k, about[1] + (p[1] - about[1]) * k];
-    for v in doc.vectors.iter_mut().filter(|v| file.shapes.contains(&v.id)) {
+    for v in doc.vectors.iter_mut().filter(|v| file.shapes.contains(&v.id())) {
         for p in v.paths.iter_mut().flat_map(|path| path.pts.iter_mut()) {
             *p = larger(*p);
         }
-        v.prim = Prim::Free;
+        v.forget_drawn_as();
     }
     for b in doc.bitmaps.iter_mut().filter(|b| file.pictures.contains(&b.file)) {
         b.at = larger(b.at);
@@ -74,7 +74,7 @@ fn read_drill_again(doc: &mut Doc, file: &mut FileNotice, choice: usize) {
     doubt.take(choice);
     let places: HashMap<u64, usize> = file.shapes.iter().enumerate().map(|(k, id)| (*id, k)).collect();
     for v in &mut doc.vectors {
-        let Some((was, new)) = places.get(&v.id).and_then(|k| Some((before.get(*k)?, after.get(*k)?))) else { continue };
+        let Some((was, new)) = places.get(&v.id()).and_then(|k| Some((before.get(*k)?, after.get(*k)?))) else { continue };
         // Moved since by as much as it is off where it was read.
         let moved = match (geom::bbox(v.paths.iter()), geom::bbox(was)) {
             (Some((now, _)), Some((read, _))) if !near(now, read) => [now[0] - read[0], now[1] - read[1]],
@@ -84,6 +84,6 @@ fn read_drill_again(doc: &mut Doc, file: &mut FileNotice, choice: usize) {
         for p in v.paths.iter_mut().flat_map(|path| path.pts.iter_mut()) {
             *p = [p[0] + moved[0], p[1] + moved[1]];
         }
-        v.prim = Prim::Free;
+        v.forget_drawn_as();
     }
 }

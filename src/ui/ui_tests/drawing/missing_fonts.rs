@@ -20,7 +20,7 @@ fn missing_text(h: &mut Harness<'static, App>, at: [f64; 2]) -> u64 {
 }
 
 fn paths_of(h: &Harness<'static, App>, id: u64) -> Vec<Path> {
-    h.state().work.doc.vectors.iter().find(|v| v.id == id).expect("still there").paths.clone()
+    h.state().work.doc.vectors.iter().find(|v| v.id() == id).expect("still there").paths.clone()
 }
 
 #[test]
@@ -55,7 +55,7 @@ fn the_font_is_replaced_in_groups_and_along_curves_too() {
     let (one, other) = (missing_text(&mut h, [1.0, 1.0]), missing_text(&mut h, [1.0, 4.0]));
     h.state_mut().work.selection.shapes = vec![one, other];
     h.state_mut().group_selected();
-    let group = h.state().work.doc.vectors.iter().find(|v| v.is_group()).expect("a group").id;
+    let group = h.state().work.doc.vectors.iter().find(|v| v.is_group()).expect("a group").id();
     let on = crate::fonts::curve_text::CurveText {
         text: "Bois".into(),
         height: 1.0,
@@ -70,7 +70,7 @@ fn the_font_is_replaced_in_groups_and_along_curves_too() {
         place: crate::fonts::curve_text::Place::Start,
     };
     let curved = h.state_mut().work.doc.add_vector(vec![Path::open(vec![[0.0, 0.0], [1.0, 1.0]])], Prim::Free);
-    h.state_mut().work.doc.vectors.iter_mut().find(|v| v.id == curved).unwrap().on_curve = Some(Box::new(on.clone()));
+    h.state_mut().work.doc.vectors.iter_mut().find(|v| v.id() == curved).unwrap().on_curve = Some(Box::new(on.clone()));
     h.state_mut().replace_font(MISSING, "Single Line Relief");
     let wanted: Vec<Path> = [[1.0, 1.0], [1.0, 4.0]].iter().flat_map(|at| text("Single Line Relief", *at).paths()).collect();
     assert!(crate::geom::same_points(&paths_of(&h, group), &wanted, 1e-6));

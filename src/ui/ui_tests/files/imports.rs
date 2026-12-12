@@ -242,7 +242,7 @@ fn copies_with_variables_step_and_fill_from_data() {
     f.formulas.insert("w".into(), "{a}".into());
     h.state_mut().drawing.in_hand.form = LeftForm::Draw(f);
     h.state_mut().apply_draw();
-    let rect = h.state().work.doc.vectors[0].id;
+    let rect = h.state().work.doc.vectors[0].id();
     let label = Prim::Text { at: [15.0, 10.0], height: 3.0, text: "##nom## {a}".into(), style: Default::default() };
     let text = h.state_mut().work.doc.add_vector(label.paths(), label);
     h.state_mut().drawing.in_hand.form = LeftForm::None;
@@ -263,13 +263,13 @@ fn copies_with_variables_step_and_fill_from_data() {
     // Two lines of data: two copies, each a rectangle and a text.
     assert_eq!(doc.vectors.len(), 6);
     let texts: Vec<String> =
-        doc.vectors.iter().filter_map(|v| if let Prim::Text { text, .. } = &v.prim { Some(text.clone()) } else { None }).collect();
+        doc.vectors.iter().filter_map(|v| if let Prim::Text { text, .. } = v.prim() { Some(text.clone()) } else { None }).collect();
     assert_eq!(texts, ["##nom## {a}", "Martin 20", "Durand 30"]);
     // The copies' rectangles are a = 20 and 30 wide, placed one step on each.
     let widths: Vec<f64> = doc
         .vectors
         .iter()
-        .filter(|v| matches!(v.prim, Prim::Rect { .. }))
+        .filter(|v| matches!(v.prim(), Prim::Rect { .. }))
         .map(|v| {
             let (lo, hi) = crate::geom::bbox(&v.paths).unwrap();
             hi[0] - lo[0]
@@ -279,7 +279,7 @@ fn copies_with_variables_step_and_fill_from_data() {
     let middles: Vec<f64> = doc
         .vectors
         .iter()
-        .filter(|v| matches!(v.prim, Prim::Rect { .. }))
+        .filter(|v| matches!(v.prim(), Prim::Rect { .. }))
         .map(|v| {
             let (lo, hi) = crate::geom::bbox(&v.paths).unwrap();
             (lo[0] + hi[0]) / 2.0

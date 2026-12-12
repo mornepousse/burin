@@ -132,7 +132,7 @@ fn saved_shapes(doc: &mut Doc, p: &Project, shift: [f64; 2]) -> ShapesRead {
         // The letters of one text block share its mark: they stay one object.
         let same =
             p.marks.get(i).filter(|m| p.texts.contains(m) && i > 0 && p.marks.get(i - 1) == Some(*m)).and_then(|m| by_mark.get(m).copied());
-        if let Some(v) = same.and_then(|id| doc.vectors.iter_mut().find(|v| v.id == id)) {
+        if let Some(v) = same.and_then(|id| doc.vectors.iter_mut().find(|v| v.id() == id)) {
             v.paths.push(outline);
             continue;
         }

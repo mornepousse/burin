@@ -89,7 +89,7 @@ fn pulling_a_point_bends_the_line() {
     assert_eq!(h.state().drawing.in_hand.form.line_points().unwrap().len(), 3);
     h.key_press(egui::Key::Enter);
     h.run();
-    let Prim::Bezier { anchors, closed } = &h.state().work.doc.vectors[0].prim else { panic!("a curve") };
+    let Prim::Bezier { anchors, closed } = &h.state().work.doc.vectors[0].prim() else { panic!("a curve") };
     assert!(!closed && anchors.len() == 3);
     assert!(anchors[1].smooth && (anchors[1].on[0] - anchors[1].at[0] - 1.0).abs() < 0.1, "{:?}", anchors[1]);
     assert!(!anchors[0].smooth && !anchors[2].smooth);
@@ -183,12 +183,12 @@ fn the_pencil_draws_closes_and_carries_on_lines() {
     assert_eq!(h.state().work.doc.vectors.len(), 2);
     assert!(h.state().work.doc.vectors[1].paths[0].closed, "{}", h.state().work.notices.status);
     // From the end of the selected wave: it carries on, no new shape.
-    h.state_mut().work.selection.shapes = vec![line.id];
+    h.state_mut().work.selection.shapes = vec![line.id()];
     let end = *line.paths[0].pts.last().unwrap();
     let more: Vec<[f64; 2]> = (0..=20).map(|i| [end[0] + i as f64 * 0.1, end[1] - i as f64 * 0.05]).collect();
     stroke(&mut h, &more);
     assert_eq!(h.state().work.doc.vectors.len(), 2, "carried on, not a new shape");
-    let longer = h.state().work.doc.vectors.iter().find(|v| v.id == line.id).unwrap();
+    let longer = h.state().work.doc.vectors.iter().find(|v| v.id() == line.id()).unwrap();
     let (_, hi2) = crate::geom::bbox(&longer.paths).unwrap();
     assert!(hi2[0] > end[0] + 1.5, "{hi2:?}");
 }

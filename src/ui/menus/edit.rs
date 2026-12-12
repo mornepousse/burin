@@ -114,7 +114,7 @@ impl App {
         if entry(ui, "Ungroup All Levels", apart, Some(keys.text(Action::UngroupAll))) {
             groups::ungroup_with(&mut self.work, &mut self.drawing.rules, true, true);
         }
-        let has_text = self.work.chosen_vectors().any(|v| v.prim.is_text());
+        let has_text = self.work.chosen_vectors().any(|v| v.prim().is_text());
         if entry(
             ui,
             "Convert Text to Curves",

@@ -42,13 +42,13 @@ impl Company {
         }
         if doc.job.two_sided {
             let chosen: Vec<u64> = parts.iter().flat_map(|b| b.ids.iter().copied()).collect();
-            let other = |v: &&Vector| v.sheet == doc.active_sheet && v.face != doc.active_face && !chosen.contains(&v.id);
+            let other = |v: &&Vector| v.sheet == doc.active_sheet && v.face != doc.active_face && !chosen.contains(&v.id());
             for v in doc.vectors.iter().filter(other) {
                 let Some((lo, hi)) = geom::bbox(&v.paths) else { continue };
                 let (a, b) = (doc.job.through(lo), doc.job.through(hi));
                 let (lo, hi) = ([a[0].min(b[0]), a[1].min(b[1])], [a[0].max(b[0]), a[1].max(b[1])]);
                 if let Some(id) = holder(lo, hi) {
-                    out.by_part.entry(id).or_default().1.push(v.id);
+                    out.by_part.entry(id).or_default().1.push(v.id());
                 }
             }
         }
@@ -62,7 +62,7 @@ impl Nesting<'_> {
     /// piece. The counts go back to one once the copies are made, so nesting again doesn't
     /// multiply them.
     pub(super) fn make_nest_copies(&mut self, boundary: Option<u64>) {
-        let items: Vec<Vector> = self.chosen().into_iter().filter(|v| Some(v.id) != boundary).collect();
+        let items: Vec<Vector> = self.chosen().into_iter().filter(|v| Some(v.id()) != boundary).collect();
         for b in self.blocks(&items) {
             let copies = b.ids.iter().filter_map(|id| self.doc.nest_copies.get(id)).copied().max().unwrap_or(1);
             for id in &b.ids {
@@ -77,15 +77,15 @@ impl Nesting<'_> {
     /// Copies a part where it is, with what goes along with it, and adds the copy to the selection:
     /// its shapes.
     pub(super) fn copy_part(&mut self, ids: &[u64]) -> Vec<u64> {
-        let originals: Vec<Vector> = self.doc.vectors.iter().filter(|v| ids.contains(&v.id)).cloned().collect();
+        let originals: Vec<Vector> = self.doc.vectors.iter().filter(|v| ids.contains(&v.id())).cloned().collect();
         let piece = originals.iter().find_map(|v| v.piece).map(|_| self.doc.new_id());
         let mut made = Vec::new();
         for mut v in originals {
-            v.id = self.doc.new_id();
+            v.set_id(self.doc.new_id());
             if v.piece.is_some() {
                 v.piece = piece;
             }
-            made.push(v.id);
+            made.push(v.id());
             self.doc.vectors.push(v);
         }
         self.selected.extend(&made);
@@ -96,9 +96,9 @@ impl Nesting<'_> {
                 along.0.push(self.doc.components.len());
                 self.doc.components.push(self.doc.components[c].clone());
             }
-            for mut v in self.doc.vectors.iter().filter(|v| others.contains(&v.id)).cloned().collect::<Vec<_>>() {
-                v.id = self.doc.new_id();
-                along.1.push(v.id);
+            for mut v in self.doc.vectors.iter().filter(|v| others.contains(&v.id())).cloned().collect::<Vec<_>>() {
+                v.set_id(self.doc.new_id());
+                along.1.push(v.id());
                 self.doc.vectors.push(v);
             }
             self.company.by_part.insert(*first, along);

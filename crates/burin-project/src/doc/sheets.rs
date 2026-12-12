@@ -32,8 +32,8 @@ impl Doc {
             let mut c = v;
             c.each_mut(&mut |m: &mut Vector| {
                 let id = self.next_id.take();
-                ids.insert(m.id, id);
-                m.id = id;
+                ids.insert(m.id(), id);
+                m.set_id(id);
                 m.sheet = new;
                 if let Some(p) = m.piece {
                     let fresh = *pieces.entry(p).or_insert_with(|| self.next_id.take());

@@ -30,19 +30,10 @@ pub(in crate::ui) fn add_dimension(work: &mut Work, a: P, b: P, kind: DimKind, f
     let name = crate::i18n::tr("Dimensions");
     let layer = work.doc.layer_called(&[name, "Dimensions"]);
     let id = work.doc.new_id();
-    work.doc.vectors.push(Vector {
-        id,
-        paths,
-        layer,
-        prim: Prim::Free,
-        construction: false,
-        members: Vec::new(),
-        dimension: Some(Box::new(mark)),
-        on_curve: None,
-        turn: 0.0,
-        piece: None,
-        face: work.doc.active_face,
-        sheet: work.doc.active_sheet,
+    work.doc.vectors.push({
+        let mut v = Vector::new(id, paths, Prim::Free).placed(layer, work.doc.active_face, work.doc.active_sheet);
+        v.dimension = Some(Box::new(mark));
+        v
     });
     work.selection.shapes = vec![id];
 }

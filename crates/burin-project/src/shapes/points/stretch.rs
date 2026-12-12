@@ -26,9 +26,9 @@ impl Stretch {
             }
         };
         for v in shapes {
-            if let Prim::Bezier { anchors, closed } = &v.prim {
+            if let Prim::Bezier { anchors, closed } = v.prim() {
                 if let Some((piece, t, _, d)) = bezier::nearest(anchors, *closed, at) {
-                    offer(d, Stretch { id: v.id, path: 0, piece, t });
+                    offer(d, Stretch { id: v.id(), path: 0, piece, t });
                 }
                 continue;
             }
@@ -37,7 +37,7 @@ impl Stretch {
                 for piece in 0..n {
                     let d = geom::dist2_seg(at, line.pts[piece], line.pts[(piece + 1) % n]).sqrt();
                     if d <= reach && is_straight_stretch(line, piece) {
-                        offer(d, Stretch { id: v.id, path, piece, t: 0.5 });
+                        offer(d, Stretch { id: v.id(), path, piece, t: 0.5 });
                     }
                 }
             }
@@ -48,25 +48,27 @@ impl Stretch {
     /// Puts the shape back to `from`, then moves the stretch by `d` (or, with `bend`, pulls a
     /// curve's stretch into a bend).
     pub fn drag(self, shapes: &mut Shapes, from: &(Prim, Vec<Path>), d: P, bend: bool) {
-        let Some(v) = shapes.iter_mut().find(|v| v.id == self.id) else { return };
-        (v.prim, v.paths) = from.clone();
+        let Some(v) = shapes.iter_mut().find(|v| v.id() == self.id) else { return };
+        let (prim, paths) = from.clone();
+        v.set_prim(prim);
+        v.paths = paths;
         if d == [0.0, 0.0] {
             return;
         }
-        if let Prim::Bezier { anchors, closed } = &mut v.prim {
+        if let Some((anchors, closed)) = v.curve_mut() {
             if bend {
                 bezier::bend_piece(anchors, *closed, self.piece, self.t, d);
             } else {
                 bezier::shift_piece(anchors, *closed, self.piece, d);
             }
-            v.paths = v.prim.paths();
+            v.paths = v.prim().paths();
         } else if let Some(line) = v.paths.get_mut(self.path) {
             let n = line.pts.len();
             for k in [self.piece, (self.piece + 1) % n] {
                 let q = &mut line.pts[k];
                 *q = [q[0] + d[0], q[1] + d[1]];
             }
-            v.prim = Prim::Free;
+            v.forget_drawn_as();
         }
     }
 }

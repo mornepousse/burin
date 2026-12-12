@@ -31,7 +31,7 @@ fn toolpaths_wait_for_recalculate_when_a_shape_is_edited_this_way() {
 fn a_toolpath_stays_as_it_is_when_its_shape_is_dragged_until_recalculate() {
     let mut h = square_with_profile();
     let before = cut_right_edge(&h);
-    let id = h.state().work.doc.vectors[0].id;
+    let id = h.state().work.doc.vectors[0].id();
     h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().work.selection.handles_on = Some(vec![id]);
     h.run();
@@ -273,7 +273,7 @@ fn changing_the_unit_leaves_toolpaths_with_their_shapes() {
         assert!(app.work.doc.follow_tasks().is_empty(), "nothing was changed by {units:?}");
     }
     // One that was behind still is.
-    app.work.doc.vectors.iter_mut().find(|v| v.id == id).unwrap().place(&|p| [p[0] + 10.0, p[1]]);
+    app.work.doc.vectors.iter_mut().find(|v| v.id() == id).unwrap().place(&|p| [p[0] + 10.0, p[1]]);
     assert_eq!(app.work.doc.follow_tasks().len(), 1);
     app.work.doc.set_units(Units::Inches);
     assert_eq!(app.work.doc.follow_tasks().len(), 1);

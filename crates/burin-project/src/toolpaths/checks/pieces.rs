@@ -78,7 +78,7 @@ fn pieces_of<'a>(doc: &Doc, toolpath: usize, t: &'a Toolpath) -> Vec<Piece<'a>> 
 fn piece_name(doc: &Doc, t: &Toolpath, outline: &Path) -> Option<String> {
     let at = outline.pts[0];
     let same = |p: &Path| p.pts.iter().any(|q| (q[0] - at[0]).hypot(q[1] - at[1]) < NEAR);
-    let shape = doc.vectors.iter().find(|v| t.op.source.contains(&v.id) && v.paths.iter().any(same))?;
+    let shape = doc.vectors.iter().find(|v| t.op.source.contains(&v.id()) && v.paths.iter().any(same))?;
     Some(doc.pieces().name(shape.piece?))
 }
 

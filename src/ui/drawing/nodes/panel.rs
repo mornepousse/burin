@@ -133,7 +133,7 @@ fn node_buttons(work: &mut Work, ui: &mut Ui, picked: usize) {
         }
         let curves = work
             .chosen_vectors()
-            .filter_map(|v| if let Prim::Bezier { closed, .. } = &v.prim { Some(*closed) } else { None })
+            .filter_map(|v| if let Prim::Bezier { closed, .. } = v.prim() { Some(*closed) } else { None })
             .collect::<Vec<_>>();
         let label = if !curves.is_empty() && curves.iter().all(|c| *c) { tr("Open the line") } else { tr("Close the line") };
         if crate::ui::worded_button(ui, !curves.is_empty(), Icon::Close, label).clicked() {

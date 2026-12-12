@@ -33,7 +33,7 @@ impl Elem {
 
     /// Where it is on the drawing: a point, a centre, or the middle of a line.
     pub fn point_in(self, doc: &Doc) -> Option<P> {
-        let v = doc.vectors.iter().find(|v| v.id == self.vector())?;
+        let v = doc.vectors.iter().find(|v| v.id() == self.vector())?;
         match self {
             Elem::Node { path, node, .. } => v.paths.get(path)?.pts.get(node).copied(),
             Elem::Centre { .. } | Elem::Round { .. } => {
@@ -53,6 +53,6 @@ impl Elem {
     /// The two ends of the line it is.
     pub fn line_in(self, doc: &Doc) -> Option<(P, P)> {
         let Elem::Seg { v, path, seg } = self else { return None };
-        doc.vectors.iter().find(|x| x.id == v)?.paths.get(path)?.segments().nth(seg)
+        doc.vectors.iter().find(|x| x.id() == v)?.paths.get(path)?.segments().nth(seg)
     }
 }

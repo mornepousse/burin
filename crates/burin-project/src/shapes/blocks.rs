@@ -14,7 +14,7 @@ pub struct Block {
 impl Shapes {
     /// Copies of these shapes, in this order.
     pub fn in_order(&self, ids: &[u64]) -> Vec<Vector> {
-        ids.iter().filter_map(|id| self.iter().find(|v| v.id == *id).cloned()).collect()
+        ids.iter().filter_map(|id| self.iter().find(|v| v.id() == *id).cloned()).collect()
     }
 
     /// What these shapes move as: each on its own, but a whole piece only once, by the box around
@@ -28,11 +28,11 @@ impl Shapes {
                 Some(piece) if done.contains(&piece) => continue,
                 Some(piece) => {
                     done.push(piece);
-                    self.iter().filter(|o| o.piece == Some(piece)).map(|o| o.id).collect()
+                    self.iter().filter(|o| o.piece == Some(piece)).map(|o| o.id()).collect()
                 }
-                None => vec![v.id],
+                None => vec![v.id()],
             };
-            let lines = self.iter().filter(|o| ids.contains(&o.id)).flat_map(|o| o.paths.iter());
+            let lines = self.iter().filter(|o| ids.contains(&o.id())).flat_map(|o| o.paths.iter());
             if let Some((lo, hi)) = geom::bbox(lines) {
                 blocks.push(Block { ids, lo, hi });
             }

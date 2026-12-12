@@ -47,7 +47,7 @@ impl Plates {
     pub fn of<'a>(design: impl Iterator<Item = &'a Vector>) -> Self {
         let mut texts = Vec::new();
         for v in design {
-            v.each(&mut |m| texts.extend(m.words().map(|words| (m.id, words.to_string(), Fill::Same))));
+            v.each(&mut |m| texts.extend(m.words().map(|words| (m.id(), words.to_string(), Fill::Same))));
         }
         Plates {
             margins: [0.0; 4],
@@ -145,7 +145,7 @@ impl Plates {
                 v.settle_members();
                 // A text inside a group is filled in there.
                 v.each_mut(&mut |m| {
-                    if let Some(words) = self.text_of(m.id, k, &rows) {
+                    if let Some(words) = self.text_of(m.id(), k, &rows) {
                         m.set_words(words);
                     }
                 });
@@ -187,10 +187,10 @@ impl PlatesToAdd {
             let k = n / self.per_plate;
             v.sheet = doc.active_sheet + self.spots[k].1 as u8;
             if k > 0 {
-                v.id = doc.new_id();
+                v.set_id(doc.new_id());
             }
-            made.push(v.id);
-            match doc.vectors.iter_mut().find(|x| x.id == v.id) {
+            made.push(v.id());
+            match doc.vectors.iter_mut().find(|x| x.id() == v.id()) {
                 Some(slot) if k == 0 => *slot = v,
                 _ => doc.vectors.push(v),
             }

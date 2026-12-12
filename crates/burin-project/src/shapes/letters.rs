@@ -35,12 +35,12 @@ fn letters_of(paths: &[Path]) -> Vec<Vec<Path>> {
 impl Doc {
     /// Puts plain shapes, one for each letter, in the place of text `id`. Their numbers.
     pub fn letters_apart(&mut self, id: u64) -> Option<Vec<u64>> {
-        let at = self.vectors.iter().position(|v| v.id == id)?;
+        let at = self.vectors.iter().position(|v| v.id() == id)?;
         let text = self.vectors.remove(at);
         let mut ids = Vec::new();
         for letter in letters_of(&text.paths) {
             let new = self.add_vector(letter, Prim::Free);
-            if let Some(v) = self.vectors.iter_mut().find(|v| v.id == new) {
+            if let Some(v) = self.vectors.iter_mut().find(|v| v.id() == new) {
                 v.layer = text.layer;
                 v.sheet = text.sheet;
                 v.face = text.face;

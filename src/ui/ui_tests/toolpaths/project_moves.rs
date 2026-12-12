@@ -83,7 +83,7 @@ fn a_saved_ramp_keeps_its_own_kind_and_limit_when_followed() {
     saved.ramp_kind = crate::cam::toolpath::RampKind::ZigZag;
     saved.ramp_distance = 5.0;
     let id = a.work.doc.toolpaths[0].op.source[0];
-    for q in a.work.doc.vectors.iter_mut().filter(|v| v.id == id).flat_map(|v| v.paths.iter_mut()).flat_map(|p| p.pts.iter_mut()) {
+    for q in a.work.doc.vectors.iter_mut().filter(|v| v.id() == id).flat_map(|v| v.paths.iter_mut()).flat_map(|p| p.pts.iter_mut()) {
         q[0] += 5.0;
     }
     a.recalculate_all();

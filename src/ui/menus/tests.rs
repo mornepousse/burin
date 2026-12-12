@@ -78,7 +78,7 @@ fn with_shift_the_others_move_as_one_block() {
     let square = |x: f64, y: f64| vec![Path::closed(rect([x, y], 2.0, 2.0, 0.0))];
     let mut a = app_with(vec![square(1.0, 2.0), square(1.0, 6.0), square(8.0, 4.0)]);
     // The others' sides: one at 0 to 2, the other at 2 to 4 after this move.
-    let ids: Vec<u64> = a.work.doc.vectors.iter().map(|v| v.id).collect();
+    let ids: Vec<u64> = a.work.doc.vectors.iter().map(|v| v.id()).collect();
     a.work.doc.vectors.translate(&[ids[1]], 2.0, 0.0);
     a.work.selection.shapes = ids.clone();
     a.align_to_last_edge_as(Edge::Right, false, true);
@@ -86,7 +86,7 @@ fn with_shift_the_others_move_as_one_block() {
     assert!((left(&a, 0) - 9.0).abs() < 1e-9, "the block's left side reaches the target's right side");
     assert!((left(&a, 1) - 11.0).abs() < 1e-9, "and they keep their places in it");
     let mut b = app_with(vec![square(1.0, 2.0), square(3.0, 6.0), square(8.0, 4.0)]);
-    b.work.selection.shapes = b.work.doc.vectors.iter().map(|v| v.id).collect();
+    b.work.selection.shapes = b.work.doc.vectors.iter().map(|v| v.id()).collect();
     b.align_to_last_edge_as(Edge::Right, false, false);
     assert!((left(&b, 0) - 9.0).abs() < 1e-9 && (left(&b, 1) - 9.0).abs() < 1e-9, "each on its own");
 }
@@ -95,7 +95,7 @@ fn with_shift_the_others_move_as_one_block() {
 fn selections_of_the_edit_menu() {
     let square = || vec![Path::closed(rect([1.0, 1.0], 2.0, 2.0, 0.0))];
     let mut a = app_with(vec![square(), square(), vec![Path::open(vec![[0.0, 0.0], [1.0, 1.0]])]]);
-    let ids: Vec<u64> = a.work.doc.vectors.iter().map(|v| v.id).collect();
+    let ids: Vec<u64> = a.work.doc.vectors.iter().map(|v| v.id()).collect();
     a.select_open();
     assert_eq!(a.work.selection.shapes, [ids[2]]);
     a.select_duplicates();
@@ -126,7 +126,7 @@ fn selections_of_the_edit_menu() {
 fn select_all_leaves_out_hidden_and_locked_layers() {
     let square = || vec![Path::closed(rect([1.0, 1.0], 2.0, 2.0, 0.0))];
     let mut a = app_with(vec![square()]);
-    let first = a.work.doc.vectors[0].id;
+    let first = a.work.doc.vectors[0].id();
     a.work.doc.layers.push(Layer::named("Locked"));
     a.work.doc.layers.push(Layer::named("Hidden"));
     a.work.doc.active_layer = 1;
@@ -145,7 +145,7 @@ fn a_closed_line_with_next_to_no_area_counts_as_open() {
     let sliver = vec![Path::closed(vec![[0.0, 0.0], [1.0, 0.0], [0.0, 2e-10]])];
     let small = vec![Path::closed(vec![[0.0, 0.0], [1.0, 0.0], [0.0, 2e-8]])];
     let mut a = app_with(vec![there_and_back, sliver, small]);
-    let ids: Vec<u64> = a.work.doc.vectors.iter().map(|v| v.id).collect();
+    let ids: Vec<u64> = a.work.doc.vectors.iter().map(|v| v.id()).collect();
     a.select_open();
     assert_eq!(a.work.selection.shapes, [ids[0], ids[1]]);
 }

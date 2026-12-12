@@ -54,7 +54,7 @@ impl Work {
     /// The shapes chosen, in the drawing's order.
     pub(in crate::ui) fn chosen_vectors(&self) -> impl Iterator<Item = &Vector> + Clone {
         let chosen = self.selection.chosen();
-        self.doc.vectors.iter().filter(move |v| chosen.has(v.id))
+        self.doc.vectors.iter().filter(move |v| chosen.has(v.id()))
     }
 
     pub(in crate::ui) fn selected_paths(&self) -> Vec<Path> {
@@ -67,7 +67,7 @@ impl Work {
 
     /// Chooses every shape that shows and isn't locked.
     pub(in crate::ui) fn select_all(&mut self) {
-        self.selection.shapes = self.doc.vectors.iter().filter(|v| self.doc.sight().can_pick(v)).map(|v| v.id).collect();
+        self.selection.shapes = self.doc.vectors.iter().filter(|v| self.doc.sight().can_pick(v)).map(|v| v.id()).collect();
     }
 
     pub(in crate::ui) fn delete_selected(&mut self) {
@@ -76,7 +76,7 @@ impl Work {
         }
         self.checkpoint();
         let sel = std::mem::take(&mut self.selection.shapes);
-        self.doc.vectors.retain(|v| !sel.contains(&v.id));
+        self.doc.vectors.retain(|v| !sel.contains(&v.id()));
     }
 
     /// Turns, mirrors, stretches or moves the chosen shapes: each stays what it was drawn as.
@@ -96,7 +96,7 @@ impl Work {
     /// The box of what moves when the selection does.
     pub(in crate::ui) fn moving_bbox(&self) -> Option<(P, P)> {
         let ids: std::collections::HashSet<u64> = self.moving_ids().into_iter().collect();
-        geom::bbox(self.doc.vectors.iter().filter(|v| ids.contains(&v.id)).flat_map(|v| v.paths.iter()))
+        geom::bbox(self.doc.vectors.iter().filter(|v| ids.contains(&v.id())).flat_map(|v| v.paths.iter()))
     }
 
     /// Reshapes what moves when the selection does: for what turns or flips a piece as one.

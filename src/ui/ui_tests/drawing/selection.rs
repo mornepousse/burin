@@ -82,7 +82,7 @@ fn a_box_from_inside_a_shape_selects_what_is_within_and_leaves_the_outer_shape_a
     h.state_mut().work.selection.shapes.clear();
     let panel =
         h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 8.0, 8.0, 0.0))], Prim::Free);
-    let hole = h.state().work.doc.vectors[0].id;
+    let hole = h.state().work.doc.vectors[0].id();
     h.run();
     let before = crate::geom::bbox(&h.state().work.doc.vectors[1].paths).unwrap();
     // Starting inside the panel, in both directions, with its outline out of reach.
@@ -134,14 +134,14 @@ fn locked_and_hidden_layers_stay_out_and_shift_adds_without_repeating() {
 #[test]
 fn a_click_on_one_of_several_selected_shapes_keeps_them_all() {
     let mut h = job_with_square([5.0, 5.0]);
-    let first = h.state().work.doc.vectors[0].id;
+    let first = h.state().work.doc.vectors[0].id();
     let second = {
         let a = h.state_mut();
         let mut copy = a.work.doc.vectors[0].clone();
-        copy.id = a.work.doc.new_id();
+        a.work.doc.renumber(&mut copy);
         let far = a.work.doc.job.width / 4.0;
         copy.paths.iter_mut().flat_map(|p| p.pts.iter_mut()).for_each(|p| p[1] -= far);
-        let id = copy.id;
+        let id = copy.id();
         a.work.doc.vectors.push(copy);
         a.work.selection.shapes = vec![first, id];
         id
@@ -159,7 +159,7 @@ fn a_click_on_one_of_several_selected_shapes_keeps_them_all() {
 #[test]
 fn escape_drops_the_selection_only_from_the_select_tool() {
     let mut h = job_with_square([5.0, 5.0]);
-    let id = h.state().work.doc.vectors[0].id;
+    let id = h.state().work.doc.vectors[0].id();
     h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().drawing.in_hand.tool = crate::ui::app::Tool2::Nodes;
     h.run();
@@ -199,7 +199,7 @@ fn the_selection_card_shows_what_is_selected() {
 #[test]
 fn the_first_press_on_a_shape_only_selects_it() {
     let mut h = job_with_square([5.0, 5.0]);
-    let id = h.state().work.doc.vectors[0].id;
+    let id = h.state().work.doc.vectors[0].id();
     h.state_mut().work.selection.shapes.clear();
     h.run();
     let box_of = |h: &Harness<'static, App>| crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap();
@@ -229,7 +229,7 @@ fn a_pasted_copy_is_ready_to_move() {
     h.state_mut().copy_selected();
     h.state_mut().paste();
     h.run();
-    let copy = h.state().work.doc.vectors[1].id;
+    let copy = h.state().work.doc.vectors[1].id();
     assert_eq!(h.state().work.selection.shapes, vec![copy]);
     assert_eq!(h.state().work.selection.handles_on.as_deref(), Some([copy].as_slice()), "its handles show at once");
     let box_of = |h: &Harness<'static, App>| crate::geom::bbox(&h.state().work.doc.vectors[1].paths).unwrap();

@@ -13,10 +13,10 @@ impl CurveFitState {
         let same = self.preview.as_ref().is_some_and(|p| {
             p.how == how
                 && p.of.len() == work.chosen_vectors().count()
-                && p.of.iter().zip(work.chosen_vectors()).all(|(a, v)| a.0 == v.id && a.1 == v.paths)
+                && p.of.iter().zip(work.chosen_vectors()).all(|(a, v)| a.0 == v.id() && a.1 == v.paths)
         });
         if !same {
-            let of = work.chosen_vectors().map(|v| (v.id, v.paths.clone())).collect();
+            let of = work.chosen_vectors().map(|v| (v.id(), v.paths.clone())).collect();
             self.preview = Some(Preview { how, of, result: self.smoothing(work) });
         }
     }
@@ -38,7 +38,7 @@ impl CurveFitState {
         work.checkpoint();
         if self.replace {
             for (from, shape) in result.shapes {
-                let id = shape.id;
+                let id = shape.id();
                 work.doc.replace_shapes(&from, shape);
                 work.selection.shapes.retain(|v| *v == id || !from.contains(v));
             }
@@ -47,8 +47,8 @@ impl CurveFitState {
                 .shapes
                 .into_iter()
                 .map(|(_, mut shape)| {
-                    shape.each_mut(&mut |v| v.id = work.doc.new_id());
-                    let id = shape.id;
+                    shape.each_mut(&mut |v| work.doc.renumber(v));
+                    let id = shape.id();
                     work.doc.vectors.push(shape);
                     id
                 })

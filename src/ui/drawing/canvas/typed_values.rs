@@ -2,7 +2,6 @@
 
 use super::View2dState;
 use crate::geom::{self, P};
-use crate::project::Prim;
 use crate::ui::app::Work;
 use crate::ui::drawing::types::Drag;
 
@@ -80,7 +79,7 @@ fn typed_move(work: &mut Work, last: P, start: P, values: &[f64]) {
 /// The point being dragged goes exactly where was typed.
 fn typed_point_move(work: &mut Work, id: u64, path: usize, index: usize, start: P, values: &[f64]) {
     // One value: that far from where it was, towards the mouse; two: by that much each way.
-    let now = work.doc.vectors.iter().find(|v| v.id == id).map_or(start, |v| v.paths[path].pts[index]);
+    let now = work.doc.vectors.iter().find(|v| v.id() == id).map_or(start, |v| v.paths[path].pts[index]);
     let wanted = match values {
         [x, y] => [start[0] + x, start[1] + y],
         [d] => {
@@ -94,9 +93,9 @@ fn typed_point_move(work: &mut Work, id: u64, path: usize, index: usize, start: 
         }
         _ => now,
     };
-    if let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id == id) {
+    if let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id() == id) {
         v.paths[path].pts[index] = wanted;
-        v.prim = Prim::Free;
+        v.forget_drawn_as();
     }
     work.notices.status = tf!("Moved the point to {}, {}", crate::cam::toolpath::trim(wanted[0]), crate::cam::toolpath::trim(wanted[1]));
 }

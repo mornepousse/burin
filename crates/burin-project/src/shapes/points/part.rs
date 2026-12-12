@@ -23,18 +23,18 @@ impl Part {
             return Vec::new();
         }
         let Some((anchors, closed)) = v.anchors() else { return Vec::new() };
-        parts_between(&anchors, closed, &picked).into_iter().map(|(from, to)| Part { id: v.id, from, to }).collect()
+        parts_between(&anchors, closed, &picked).into_iter().map(|(from, to)| Part { id: v.id(), from, to }).collect()
     }
 
     /// The part's line.
     pub fn line(self, shapes: &Shapes) -> Option<Vec<P>> {
-        let (anchors, closed) = shapes.iter().find(|v| v.id == self.id)?.anchors()?;
+        let (anchors, closed) = shapes.iter().find(|v| v.id() == self.id)?.anchors()?;
         Some(bezier::part_points(&anchors, closed, self.from, self.to))
     }
 
     /// How many points the part has between its ends.
     pub fn points_inside(self, shapes: &Shapes) -> usize {
-        let n = shapes.iter().find(|v| v.id == self.id).and_then(Vector::anchors).map_or(0, |a| a.0.len());
+        let n = shapes.iter().find(|v| v.id() == self.id).and_then(Vector::anchors).map_or(0, |a| a.0.len());
         if self.to > self.from {
             self.to - self.from - 1
         } else {
@@ -62,7 +62,7 @@ impl<T> PartsChanged<T> {
         parts.sort_by_key(|p| (p.to > p.from, p.from));
         let mut said = None;
         let mut lines: Vec<(u64, Vec<Anchor>, bool)> = Vec::new();
-        let as_drawn = |id: u64| shapes.iter().find(|v| v.id == id).and_then(Vector::anchors);
+        let as_drawn = |id: u64| shapes.iter().find(|v| v.id() == id).and_then(Vector::anchors);
         while let Some(part) = parts.pop() {
             let known = lines.iter().position(|c| c.0 == part.id);
             let Some((anchors, closed)) = (match known {

@@ -11,7 +11,7 @@ pub(crate) fn add_rules_for(doc: &mut Doc, rules: Vec<Constraint>, shapes: &[u64
     }
     let mut trial = doc.clone();
     trial.constraints.extend(rules);
-    let still: Vec<u64> = trial.vectors.iter().map(|v| v.id).filter(|id| !shapes.contains(id)).collect();
+    let still: Vec<u64> = trial.vectors.iter().map(|v| v.id()).filter(|id| !shapes.contains(id)).collect();
     let pins = Pins { vectors: still, ..Pins::default() };
     if !solve(&mut trial, &pins) {
         return false;

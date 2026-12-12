@@ -42,7 +42,7 @@ fn path_points(path: &Path, long_enough: f64, out: &mut Vec<(P, SnapKind)>) {
 /// The spots of a shape worth catching on.
 pub(crate) fn shape_points(v: &Vector, long_enough: f64) -> Vec<(P, SnapKind)> {
     let mut out = Vec::new();
-    match &v.prim {
+    match v.prim() {
         Prim::Text { at, .. } => {
             out.push((*at, SnapKind::Point));
             return out;

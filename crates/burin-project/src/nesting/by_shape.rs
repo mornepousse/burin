@@ -15,7 +15,7 @@ impl Nesting<'_> {
                 .doc
                 .vectors
                 .iter()
-                .filter(|v| ids.contains(&v.id))
+                .filter(|v| ids.contains(&v.id()))
                 .flat_map(|v| v.paths.iter().filter(|p| p.closed && p.pts.len() > 2).cloned())
                 .collect();
             Shape { outlines, may_turn: self.may_turn(ids), fills: fills_room(fill, ids) }

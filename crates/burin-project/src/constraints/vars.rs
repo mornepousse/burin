@@ -35,7 +35,7 @@ impl Vars {
 
     pub fn seg(&self, e: Elem, doc: &Doc) -> Option<(usize, usize)> {
         let Elem::Seg { v, path, seg } = e else { return None };
-        let p = doc.vectors.iter().find(|x| x.id == v)?.paths.get(path)?;
+        let p = doc.vectors.iter().find(|x| x.id() == v)?.paths.get(path)?;
         let n = p.pts.len();
         if seg >= p.segments().count() {
             return None;
@@ -51,7 +51,7 @@ impl Vars {
     /// Takes in one shape under a rule: its centre and radius, or its points, each free to move unless pinned.
     fn add_shape(&mut self, v: &Vector, pins: &Pins) {
         let x = self;
-        let id = v.id;
+        let id = v.id();
         let pinned = pins.vectors.contains(&id);
         match body_of(v) {
             Body::Round => {
@@ -104,7 +104,7 @@ pub(crate) fn build_vars(doc: &Doc, rules: &[Constraint], pins: &Pins, snap_fixe
     involved.sort_unstable();
     involved.dedup();
     for id in involved {
-        let Some(v) = doc.vectors.iter().find(|v| v.id == id) else { continue };
+        let Some(v) = doc.vectors.iter().find(|v| v.id() == id) else { continue };
         x.add_shape(v, pins);
     }
     for c in rules.iter().filter(|c| c.kind == Kind::Fixed) {

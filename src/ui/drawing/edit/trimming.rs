@@ -28,6 +28,6 @@ fn trim(work: &mut Work, at: P, reach: f64, delete_whole: bool) -> Option<Vec<Tr
     } else {
         t.trim(&mut work.doc.vectors)
     };
-    work.selection.shapes.retain(|s| work.doc.vectors.iter().any(|v| v.id == *s));
+    work.selection.shapes.retain(|s| work.doc.vectors.iter().any(|v| v.id() == *s));
     Some(ends)
 }

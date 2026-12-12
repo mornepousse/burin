@@ -88,7 +88,7 @@ fn paint_measure_pointer(board: &DrawingBoard, work: &Work, painter: &egui::Pain
         let reach = (8.0 / board.view2d.camera.scale) as f64;
         let hover = edge_near(&work.doc, w, reach).filter(|h| Some(h) != board.measure.inspected.as_ref());
         if let Some(piece) =
-            hover.and_then(|h| work.doc.vectors.iter().find(|v| v.id == h.vector).and_then(|v| piece_of(v.paths.get(h.path)?, h.edge)))
+            hover.and_then(|h| work.doc.vectors.iter().find(|v| v.id() == h.vector).and_then(|v| piece_of(v.paths.get(h.path)?, h.edge)))
         {
             let pts: Vec<egui::Pos2> = piece.pts.iter().map(|q| board.view2d.camera.to_screen(*q)).collect();
             painter.add(egui::Shape::line(pts, Stroke::new(2.5, crate::ui::theme::ACCENT.gamma_multiply(0.55))));

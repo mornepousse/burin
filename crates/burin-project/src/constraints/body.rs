@@ -22,7 +22,7 @@ pub(crate) fn body_of(v: &Vector) -> Body {
         return Body::Arc;
     }
     let total: usize = v.paths.iter().map(|p| p.pts.len()).sum();
-    let plain = match v.prim.kind() {
+    let plain = match v.prim().kind() {
         Prim::Free | Prim::Polygon { .. } | Prim::Star { .. } => true,
         Prim::Rect { corner, .. } => *corner <= 0.0,
         _ => false,
@@ -78,19 +78,6 @@ pub fn arc_fit(v: &Vector) -> Option<(P, f64)> {
 }
 
 pub(crate) fn arc_fit_path(path: &Path) -> Option<(P, f64)> {
-    let probe = Vector {
-        id: 0,
-        paths: vec![path.clone()],
-        layer: 0,
-        prim: Prim::Free,
-        construction: false,
-        members: Vec::new(),
-        dimension: None,
-        on_curve: None,
-        turn: 0.0,
-        piece: None,
-        face: 0,
-        sheet: 0,
-    };
+    let probe = Vector::new(0, vec![path.clone()], Prim::Free);
     arc_fit(&probe)
 }

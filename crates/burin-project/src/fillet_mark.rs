@@ -3,7 +3,7 @@
 //! even long after (it's saved with the job, and still found when the shape has been moved).
 
 use super::list::works_as_a_list;
-use crate::{Prim, Sight, Vector};
+use crate::{Sight, Vector};
 use burin_geometry::geom::{FilletKind, P};
 use serde::{Deserialize, Serialize};
 
@@ -35,7 +35,7 @@ impl FilletMark {
     /// Where its rounded corner is now: the shape, the first of its points along the line,
     /// and how far the shape has been moved since.
     pub fn place_in(&self, shapes: &[Vector]) -> Option<(usize, usize, P)> {
-        let vi = shapes.iter().position(|v| v.id == self.vector)?;
+        let vi = shapes.iter().position(|v| v.id() == self.vector)?;
         let path = shapes[vi].paths.get(self.path)?;
         let (pts, n) = (&path.pts, path.pts.len());
         if self.now.len() > n {
@@ -119,7 +119,7 @@ impl Fillets {
         path.pts.rotate_left(k);
         path.pts.splice(0..mark.now.len(), was.iter().copied());
         path.pts.rotate_right(k);
-        v.prim = Prim::Free;
+        v.forget_drawn_as();
         self.remove(m);
         was.first().copied()
     }

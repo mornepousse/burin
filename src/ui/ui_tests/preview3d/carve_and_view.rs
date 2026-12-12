@@ -205,7 +205,7 @@ fn the_drawing_is_worked_on_in_the_3d_view() {
     assert!(h.state().layout.view3d, "it stays in the 3D view");
     let (a, b) = (in_3d(&h, [2.0, 2.0]), in_3d(&h, [5.0, 4.0]));
     drag(&mut h, a, b);
-    let id = h.state().work.doc.vectors[0].id;
+    let id = h.state().work.doc.vectors[0].id();
     let (lo, hi) = box_of(&h, id);
     assert!((lo[0] - 2.0).abs() < 0.1 && (hi[0] - 5.0).abs() < 0.1 && (hi[1] - 4.0).abs() < 0.1, "{lo:?} {hi:?}");
     click(&mut h, "Close");

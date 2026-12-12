@@ -50,7 +50,7 @@ impl MeasureState {
     }
 
     fn shape_panel(&self, doc: &Doc, ui: &mut Ui, unit: &str, zero: P) {
-        let found = self.inspected.as_ref().and_then(|i| doc.vectors.iter().find(|v| v.id == i.vector).map(|v| (v.clone(), i.path)));
+        let found = self.inspected.as_ref().and_then(|i| doc.vectors.iter().find(|v| v.id() == i.vector).map(|v| (v.clone(), i.path)));
         let (Some(piece), Some((v, pi))) = (self.inspected_piece(doc), found) else {
             card(ui, |ui| {
                 hint(
@@ -140,7 +140,7 @@ fn outline_card(doc: &Doc, ui: &mut Ui, v: &Vector, pi: usize, unit: &str) {
         if outlines > 1 {
             line += &tf!(" · outline {} of {}", pi + 1, outlines);
         }
-        if let Prim::Circle { r, .. } = v.prim {
+        if let Prim::Circle { r, .. } = v.prim() {
             line += &tf!(" · a circle of diameter {}", four_places(r * 2.0));
         }
         ui.label(RichText::new(line).size(11.0).color(MUTED()));

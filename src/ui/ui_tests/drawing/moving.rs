@@ -67,7 +67,7 @@ fn arrows_need_a_selection_and_leave_typing_alone() {
     assert_eq!(square_left(&h), x);
     assert!(h.state().work.undo.is_empty() || h.state().work.undo.len() == 1 && !h.state().drawing.view2d.nudging);
     // With the cursor in a number box the arrow belongs to the box.
-    let id = h.state().work.doc.vectors[0].id;
+    let id = h.state().work.doc.vectors[0].id();
     h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().start_xform(Xform::Move);
     h.run();
@@ -108,7 +108,7 @@ fn the_select_tool_mirrors_and_turns_from_the_keyboard() {
     h.run();
 
     // Ctrl: a copy, which ends up selected. Ctrl+V doesn't mirror.
-    let original = h.state().work.doc.vectors[0].id;
+    let original = h.state().work.doc.vectors[0].id();
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::H);
     h.run();
     assert_eq!(h.state().work.doc.vectors.len(), 2);
@@ -138,7 +138,7 @@ fn the_select_tool_mirrors_and_turns_from_the_keyboard() {
 #[test]
 fn clicking_what_is_selected_changes_between_moving_and_resizing() {
     let mut h = job_with_square([5.0, 5.0]);
-    let id = h.state().work.doc.vectors[0].id;
+    let id = h.state().work.doc.vectors[0].id();
     h.state_mut().work.selection.shapes.clear();
     h.run();
     let edge = {
@@ -172,7 +172,7 @@ fn clicking_what_is_selected_changes_between_moving_and_resizing() {
 fn a_turned_square_can_be_resized_by_its_handles() {
     // Resizing a turned square used to stretch it millions of times from a side handle and stop the program.
     let mut h = job_with_square([5.0, 5.0]);
-    let id = h.state().work.doc.vectors[0].id;
+    let id = h.state().work.doc.vectors[0].id();
     h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().work.selection.handles_on = Some(vec![id]);
     h.run();
@@ -225,7 +225,7 @@ fn with_handles_a_side_stretches_one_way_and_without_them_nothing_moves() {
         let (a, b) = crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap();
         (a, b[0] - a[0], b[1] - a[1])
     };
-    let id = h.state().work.doc.vectors[0].id;
+    let id = h.state().work.doc.vectors[0].id();
     // Selected, no handles (the first selection mode): dragging there changes nothing, as
     // a selection is only dragged with its handles on.
     h.state_mut().work.selection.shapes = vec![id];
@@ -285,7 +285,7 @@ fn corners_keep_proportions_unless_alt_is_held() {
 #[test]
 fn dragging_a_turning_handle_turns_the_selection_about_its_centre() {
     let mut h = job_with_square([5.0, 5.0]);
-    let id = h.state().work.doc.vectors[0].id;
+    let id = h.state().work.doc.vectors[0].id();
     let (lo, hi) = crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap();
     let middle = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
     assert!(h.state().rotate_handles().is_empty(), "nothing until a click on the selection");
@@ -332,7 +332,7 @@ fn dragging_a_turning_handle_turns_the_selection_about_its_centre() {
 #[test]
 fn a_value_typed_while_dragging_makes_the_move_exact() {
     let mut h = job_with_square([3.0, 3.0]);
-    let id = h.state().work.doc.vectors[0].id;
+    let id = h.state().work.doc.vectors[0].id();
     let first = |h: &Harness<'static, App>| h.state().work.doc.vectors[0].paths[0].pts[0];
     let before = first(&h);
     h.state_mut().work.selection.shapes = vec![id];

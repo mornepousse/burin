@@ -27,10 +27,10 @@ impl Pieces<'_> {
         for v in self.shapes {
             let Some(id) = v.piece else { continue };
             match rows.iter_mut().find(|r| r.id == id) {
-                Some(row) => row.shapes.push(v.id),
+                Some(row) => row.shapes.push(v.id()),
                 None => {
                     let name = self.names.get(&id).cloned().unwrap_or_else(|| tf!("Piece {n}", n = rows.len() + 1));
-                    rows.push(PieceRow { id, name, shapes: vec![v.id] });
+                    rows.push(PieceRow { id, name, shapes: vec![v.id()] });
                 }
             }
         }
@@ -105,7 +105,7 @@ impl PiecesMut<'_> {
 
     /// Copies made together: a whole piece copied is a new piece, but part of one stays in it.
     pub fn sort_out_copies(&mut self, copies: &[u64]) {
-        let copied: Vec<u64> = self.shapes.iter().filter(|v| copies.contains(&v.id)).filter_map(|v| v.piece).collect();
+        let copied: Vec<u64> = self.shapes.iter().filter(|v| copies.contains(&v.id())).filter_map(|v| v.piece).collect();
         let mut done: Vec<u64> = Vec::new();
         for old in copied {
             if done.contains(&old) {
@@ -113,12 +113,12 @@ impl PiecesMut<'_> {
             }
             done.push(old);
             let here = |v: &Vector| v.piece == Some(old);
-            let among = self.shapes.iter().filter(|v| here(v) && copies.contains(&v.id)).count();
-            let others = self.shapes.iter().filter(|v| here(v) && !copies.contains(&v.id)).count();
+            let among = self.shapes.iter().filter(|v| here(v) && copies.contains(&v.id())).count();
+            let others = self.shapes.iter().filter(|v| here(v) && !copies.contains(&v.id())).count();
             if among == others {
                 let name = self.read().next_name();
                 let new = self.next_id.take();
-                for v in self.shapes.iter_mut().filter(|v| v.piece == Some(old) && copies.contains(&v.id)) {
+                for v in self.shapes.iter_mut().filter(|v| v.piece == Some(old) && copies.contains(&v.id())) {
                     v.piece = Some(new);
                 }
                 self.names.insert(new, name);
@@ -131,33 +131,33 @@ impl Shapes {
     /// What's in the same piece as these shapes, these included.
     pub fn with_their_pieces(&self, ids: &[u64]) -> Vec<u64> {
         let ids: std::collections::HashSet<u64> = ids.iter().copied().collect();
-        let pieces: std::collections::HashSet<u64> = self.iter().filter(|v| ids.contains(&v.id)).filter_map(|v| v.piece).collect();
-        self.iter().filter(|v| ids.contains(&v.id) || v.piece.is_some_and(|p| pieces.contains(&p))).map(|v| v.id).collect()
+        let pieces: std::collections::HashSet<u64> = self.iter().filter(|v| ids.contains(&v.id())).filter_map(|v| v.piece).collect();
+        self.iter().filter(|v| ids.contains(&v.id()) || v.piece.is_some_and(|p| pieces.contains(&p))).map(|v| v.id()).collect()
     }
 
     /// Puts these shapes in a piece, or in none.
     pub fn put_in_piece(&mut self, ids: &[u64], piece: Option<u64>) {
-        for v in self.iter_mut().filter(|v| ids.contains(&v.id)) {
+        for v in self.iter_mut().filter(|v| ids.contains(&v.id())) {
             v.piece = piece;
         }
     }
 
     /// The piece all of these shapes are in, if they share one.
     pub fn shared_piece(&self, ids: &[u64]) -> Option<u64> {
-        let mut found = self.iter().filter(|v| ids.contains(&v.id)).map(|v| v.piece);
+        let mut found = self.iter().filter(|v| ids.contains(&v.id())).map(|v| v.piece);
         let first = found.next()??;
         found.all(|p| p == Some(first)).then_some(first)
     }
 
     /// The shape on the sheet that this is, or that holds it.
     pub fn top_of(&self, id: u64) -> Option<u64> {
-        self.iter().find(|v| v.holds(id)).map(|v| v.id)
+        self.iter().find(|v| v.holds(id)).map(|v| v.id())
     }
 
     /// The pieces these shapes are in come apart: their shapes stay, and no longer move together.
     pub fn release_pieces(&mut self, ids: &[u64]) {
         let ids = self.with_their_pieces(ids);
-        for v in self.iter_mut().filter(|v| ids.contains(&v.id)) {
+        for v in self.iter_mut().filter(|v| ids.contains(&v.id())) {
             v.piece = None;
         }
     }

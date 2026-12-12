@@ -201,7 +201,7 @@ fn add_imported(work: &mut Work, objects: Vec<Vec<Path>>, dxf_layers: &[String])
                     work.doc.layers.len() - 1
                 }
             };
-            if let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id == id) {
+            if let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id() == id) {
                 v.layer = layer;
             }
         }

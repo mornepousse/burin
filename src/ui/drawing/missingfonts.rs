@@ -26,7 +26,7 @@ impl ShapeWindows {
     /// Whether text `id` still has the letters of a font this computer doesn't have, which drawing it
     /// again would lose: the window that offers another font then opens.
     pub(super) fn ask_for_its_font(&mut self, work: &Work, id: u64) -> bool {
-        let keeps = work.doc.vectors.iter().find(|v| v.id == id).is_some_and(keeps_a_missing_font);
+        let keeps = work.doc.vectors.iter().find(|v| v.id() == id).is_some_and(keeps_a_missing_font);
         if keeps {
             self.missing_fonts.get_or_insert_default();
         }
@@ -91,6 +91,6 @@ pub(super) fn keeps_a_missing_font(v: &Vector) -> bool {
     if v.font().is_none_or(fonts::has_font) {
         return false;
     }
-    let now = v.on_curve.as_ref().map_or_else(|| v.prim.paths(), |on| on.paths());
+    let now = v.on_curve.as_ref().map_or_else(|| v.prim().paths(), |on| on.paths());
     !geom::same_points(&now, &v.paths, SAME_LETTERS)
 }

@@ -22,7 +22,7 @@ impl Machining {
             print = print.wrapping_mul(0x100_0000_01b3);
         };
         for v in &work.doc.vectors {
-            eat(v.id);
+            eat(v.id());
             eat(u64::from(v.construction));
             eat(v.layer as u64);
             for q in v.paths.iter().flat_map(|p| p.pts.iter()) {
@@ -98,9 +98,9 @@ pub(in crate::ui) fn select_open(work: &mut Work) {
         .doc
         .vectors
         .iter()
-        .filter(|v| can_be_selected(&work.doc, v) && !v.is_group() && !v.prim.is_words())
+        .filter(|v| can_be_selected(&work.doc, v) && !v.is_group() && !v.prim().is_words())
         .filter(|v| v.paths.iter().any(is_open))
-        .map(|v| v.id)
+        .map(|v| v.id())
         .collect();
     work.selection.handles_on = None;
     if work.selection.shapes.is_empty() {
@@ -118,8 +118,8 @@ pub(in crate::ui) fn select_on_active_layer(work: &mut Work, adding: bool) {
         .doc
         .vectors
         .iter()
-        .filter(|v| v.layer == layer && can_be_selected(&work.doc, v) && !work.selection.shapes.contains(&v.id))
-        .map(|v| v.id)
+        .filter(|v| v.layer == layer && can_be_selected(&work.doc, v) && !work.selection.shapes.contains(&v.id()))
+        .map(|v| v.id())
         .collect();
     work.selection.shapes.extend(found);
     work.selection.handles_on = None;
@@ -130,17 +130,17 @@ pub(in crate::ui) fn select_on_active_layer(work: &mut Work, adding: bool) {
 pub(in crate::ui) fn select_duplicates(work: &mut Work) {
     let tol = if work.doc.job.units == Units::Mm { 0.05 } else { 0.0019685 };
     let shapes: Vec<&Vector> =
-        work.doc.vectors.iter().filter(|v| work.doc.sight().can_pick(v)).filter(|v| !v.is_group() && !v.prim.is_words()).collect();
+        work.doc.vectors.iter().filter(|v| work.doc.sight().can_pick(v)).filter(|v| !v.is_group() && !v.prim().is_words()).collect();
     let mut found = Vec::new();
     for (i, v) in shapes.iter().enumerate() {
         let same = shapes[..i].iter().any(|w| {
-            !found.contains(&w.id)
+            !found.contains(&w.id())
                 && v.paths.len() == w.paths.len()
                 && !v.paths.is_empty()
                 && v.paths.iter().zip(&w.paths).all(|(a, b)| geom::same_line(a, b, tol))
         });
         if same {
-            found.push(v.id);
+            found.push(v.id());
         }
     }
     if found.is_empty() {
@@ -168,7 +168,7 @@ mod tests {
         let c = hole(&mut a, [1.0, 1.0], 0.16);
         let r = a.work.doc.add_vector(vec![Path::closed(rect([5.0, 5.0], 2.0, 1.0, 0.0))], Prim::Free);
         let s = a.work.doc.add_vector(vec![Path::closed(geom::star([5.0, 5.0], 2.0, 1.0, 5))], Prim::Free);
-        let class = |a: &App, id| classify(a.work.doc.vectors.iter().find(|v| v.id == id).unwrap()).unwrap();
+        let class = |a: &App, id| classify(a.work.doc.vectors.iter().find(|v| v.id() == id).unwrap()).unwrap();
         assert!(matches!(class(&a, c), Class::Circle { d } if (d - 0.16).abs() < 1e-3));
         assert!(matches!(class(&a, r), Class::Rectangle { w, h } if (w - 2.0).abs() < 1e-9 && (h - 1.0).abs() < 1e-9));
         assert!(matches!(class(&a, s), Class::Other { .. }));
@@ -220,11 +220,11 @@ mod tests {
         a.work.selection.shapes = ids.clone();
         assert_eq!(a.resize_each(Some(0.25), None, None, Datum::Centre, false), 3);
         for (i, id) in ids.iter().enumerate() {
-            let v = a.work.doc.vectors.iter().find(|v| v.id == *id).unwrap();
+            let v = a.work.doc.vectors.iter().find(|v| v.id() == *id).unwrap();
             let (c, r) = as_circle(&v.paths[0]).unwrap();
             assert!((r - 0.125).abs() < 1e-3, "radius {r}");
             assert!((c[0] - (1.0 + i as f64 * 2.0)).abs() < 1e-6 && (c[1] - 2.0).abs() < 1e-6, "{c:?}");
-            assert!(matches!(v.prim, Prim::Circle { .. }), "stays an editable circle");
+            assert!(matches!(v.prim(), Prim::Circle { .. }), "stays an editable circle");
         }
         a.do_undo();
         let (_, r) = as_circle(&a.work.doc.vectors[0].paths[0]).unwrap();
@@ -243,7 +243,7 @@ mod tests {
         a.resize_each(Some(0.3), Some(4.0), None, Datum::Centre, false);
         let (lo, hi) = geom::bbox(&a.work.doc.vectors[1].paths).unwrap();
         assert!((hi[0] - lo[0] - 4.0).abs() < 1e-9 && (hi[1] - lo[1] - 1.0).abs() < 1e-9);
-        assert!(matches!(a.work.doc.vectors[1].prim, Prim::Rect { w, .. } if (w - 4.0).abs() < 1e-9));
+        assert!(matches!(a.work.doc.vectors[1].prim(), Prim::Rect { w, .. } if (w - 4.0).abs() < 1e-9));
         let (_, radius) = as_circle(&a.work.doc.vectors[0].paths[0]).unwrap();
         assert!((radius - 0.15).abs() < 1e-3);
     }
@@ -264,7 +264,7 @@ mod tests {
             a.work.doc.vectors.iter().map(|v| geom::bbox(&v.paths).map(|(lo, hi)| (hi[0] - lo[0], hi[1] - lo[1])).unwrap()).collect();
         assert!((sizes[0].1 - 2.0).abs() < 1e-9 && (sizes[1].1 - 12.0).abs() < 1e-9, "{sizes:?}");
         // What each is drawn as still matches its line.
-        assert!(a.work.doc.vectors.iter().all(|v| v.prim.paths()[0]
+        assert!(a.work.doc.vectors.iter().all(|v| v.prim().paths()[0]
             .pts
             .iter()
             .zip(&v.paths[0].pts)

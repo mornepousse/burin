@@ -34,13 +34,13 @@ fn clicking_a_tool_with_its_kind_of_shape_selected_edits_it() {
         click(&mut h, "Apply");
         let a = h.state();
         assert_eq!(a.work.doc.vectors.len(), 1, "{tool}: no second shape");
-        assert_eq!(a.work.doc.vectors[0].id, id);
+        assert_eq!(a.work.doc.vectors[0].id(), id);
         assert_eq!(a.work.undo.len(), steps + 1, "{tool}");
-        let moved = a.work.doc.vectors[0].prim.paths();
+        let moved = a.work.doc.vectors[0].prim().paths();
         assert_eq!(a.work.doc.vectors[0].paths, moved, "{tool}");
-        assert_ne!(format!("{:?}", a.work.doc.vectors[0].prim), format!("{prim:?}"), "{tool}: it changed");
+        assert_ne!(format!("{:?}", a.work.doc.vectors[0].prim()), format!("{prim:?}"), "{tool}: it changed");
         h.state_mut().do_undo();
-        assert_eq!(format!("{:?}", h.state().work.doc.vectors[0].prim), format!("{prim:?}"), "{tool}");
+        assert_eq!(format!("{:?}", h.state().work.doc.vectors[0].prim()), format!("{prim:?}"), "{tool}");
     }
 }
 
@@ -236,8 +236,8 @@ fn sums_are_worked_out_in_whole_number_boxes_too() {
 #[test]
 fn dragging_inside_a_rectangles_corner_rounds_it() {
     let (mut h, id) = job_with_shape(Prim::Rect { c: [5.0, 5.0], w: 6.0, h: 4.0, corner: 0.0 });
-    let corner = |h: &Harness<'static, App>| match h.state().work.doc.vectors.iter().find(|v| v.id == id).unwrap().prim {
-        Prim::Rect { corner, .. } => corner,
+    let corner = |h: &Harness<'static, App>| match h.state().work.doc.vectors.iter().find(|v| v.id() == id).unwrap().prim() {
+        Prim::Rect { corner, .. } => *corner,
         _ => panic!("no longer a rectangle"),
     };
     assert!(h.state().corner_handles().is_empty(), "none until the handles show");

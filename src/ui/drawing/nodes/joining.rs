@@ -14,7 +14,7 @@ impl Tool2 {
     /// Joins the two picked ends: two curves become one, or a curve's own ends close it.
     pub(in crate::ui) fn join_ends(self, work: &mut Work, rules: &mut RulesState, how: Joint) {
         let Some([(a, ka), (b, kb)]) = self.ends_to_join(work) else { return };
-        let anchors_of = |id: u64| Some(work.doc.vectors.iter().find(|v| v.id == id)?.anchors()?.0);
+        let anchors_of = |id: u64| Some(work.doc.vectors.iter().find(|v| v.id() == id)?.anchors()?.0);
         let (Some(first), Some(second)) = (anchors_of(a), anchors_of(b)) else { return };
         let (anchors, closed) = if a == b {
             let Some(loop_) = crate::bezier::close(&first, how) else {
@@ -31,9 +31,9 @@ impl Tool2 {
         work.checkpoint();
         rules.keep(work, |work| {
             if a != b {
-                work.doc.vectors.retain(|v| v.id != b);
+                work.doc.vectors.retain(|v| v.id() != b);
             }
-            if let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id == a) {
+            if let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id() == a) {
                 v.set_curve(anchors, closed);
             }
         });
@@ -53,7 +53,7 @@ impl Tool2 {
             work.doc
                 .vectors
                 .iter()
-                .any(|v| v.id == id && v.anchors().is_some_and(|(a, closed)| !closed && a.len() >= 2 && (k == 0 || k + 1 == a.len())))
+                .any(|v| v.id() == id && v.anchors().is_some_and(|(a, closed)| !closed && a.len() >= 2 && (k == 0 || k + 1 == a.len())))
         };
         (ends(*a) && ends(*b)).then_some([*a, *b])
     }
@@ -75,7 +75,7 @@ pub(super) fn break_at_picked_node(work: &mut Work) {
         work.notices.status = tr("Pick the one point to cut the line at.").into();
         return;
     };
-    let Some((anchors, closed)) = work.doc.vectors.iter().find(|v| v.id == id).and_then(Vector::anchors) else { return };
+    let Some((anchors, closed)) = work.doc.vectors.iter().find(|v| v.id() == id).and_then(Vector::anchors) else { return };
     let Some(cut) = Cut::at(&anchors, closed, k) else {
         work.notices.status = tr("That point already ends the line.").into();
         return;

@@ -87,12 +87,12 @@ impl ShapeSums {
         for v in shapes.iter_mut() {
             let mut sums = false;
             v.each(&mut |m| {
-                there.insert(m.id);
-                sums |= self.contains_key(&m.id);
+                there.insert(m.id());
+                sums |= self.contains_key(&m.id());
             });
             if sums {
                 match self.work_out(v, job, context) {
-                    Ok(true) => changed.push(v.id),
+                    Ok(true) => changed.push(v.id()),
                     Ok(false) => {}
                     Err(why) => problem = Some(why),
                 }
@@ -113,11 +113,11 @@ impl ShapeSums {
         let mut changed = false;
         let mut problem = None;
         v.each_mut(&mut |m: &mut Vector| {
-            let Some(sf) = self.get(&m.id) else { return };
+            let Some(sf) = self.get(&m.id()) else { return };
             match sf.prim_of(m, job, context) {
-                Ok(Some(prim)) if prim != m.prim => {
+                Ok(Some(prim)) if prim != *m.prim() => {
                     m.paths = prim.paths();
-                    m.prim = prim;
+                    m.set_prim(prim);
                     changed = true;
                 }
                 Ok(_) => {}

@@ -21,7 +21,7 @@ fn smart_dimension_with_clicks_then_type_a_value() {
     click(&mut h, "Set Value");
     assert!(h.state().drawing.rules.dim.edit.is_none());
     h.run();
-    let v = h.state().work.doc.vectors.iter().find(|v| v.id == id).unwrap();
+    let v = h.state().work.doc.vectors.iter().find(|v| v.id() == id).unwrap();
     let (a, b) = (v.paths[0].pts[0], v.paths[0].pts[1]);
     assert!(((b[0] - a[0]).hypot(b[1] - a[1]) - 7.0).abs() < 1e-3);
 }
@@ -273,7 +273,7 @@ fn dimension_box_rules_and_sheet_lines() {
     let b = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[1.0, 4.0], [5.0, 4.0]])], Prim::Free);
     let seg = |v| Elem::Seg { v, path: 0, seg: 0 };
     assert!(h.state_mut().add_constraint(Kind::Parallel, vec![seg(a), seg(b)]));
-    let pts = |h: &Harness<'static, App>, id| h.state().work.doc.vectors.iter().find(|v| v.id == id).unwrap().paths[0].pts.clone();
+    let pts = |h: &Harness<'static, App>, id| h.state().work.doc.vectors.iter().find(|v| v.id() == id).unwrap().paths[0].pts.clone();
     assert_eq!(pts(&h, b), [[1.0, 4.0], [5.0, 4.0]], "the last picked stays put");
     let pa = pts(&h, a);
     assert!((pa[0][1] - pa[1][1]).abs() < 1e-6, "the first turned level: {pa:?}");
@@ -345,7 +345,7 @@ fn an_angle_shows_and_takes_the_angle_seen() {
     assert!(h.state_mut().set_dimension(0, 30.0));
     h.run();
     h.run();
-    let pts = |id| h.state().work.doc.vectors.iter().find(|v| v.id == id).unwrap().paths[0].pts.clone();
+    let pts = |id| h.state().work.doc.vectors.iter().find(|v| v.id() == id).unwrap().paths[0].pts.clone();
     let (pa, pb) = (pts(a), pts(b));
     let now = (angle(pa[0], pa[1]) - angle(pb[0], pb[1])).to_degrees().abs();
     assert!((now - 30.0).abs() < 1e-3, "{now}");

@@ -22,7 +22,7 @@ pub struct SnapHit {
 
 /// The shapes that can catch the pointer: those shown, without the ones in `skips`.
 fn shapes_to_catch<'a>(doc: &'a Doc, skips: &'a [u64]) -> impl Iterator<Item = &'a Vector> + 'a {
-    doc.vectors.iter().filter(|v| !skips.contains(&v.id) && doc.sight().shows(v))
+    doc.vectors.iter().filter(|v| !skips.contains(&v.id()) && doc.sight().shows(v))
 }
 
 /// The points worth catching: the sheet's own, and those of the shapes.
@@ -48,7 +48,7 @@ pub fn sides_near(doc: &Doc, skips: &[u64], w: P, reach: f64) -> Vec<(P, P, u64)
     for v in shapes_to_catch(doc, skips) {
         for (a, b) in v.paths.iter().flat_map(|p| p.segments()) {
             if geom::dist2_seg(w, a, b) < reach * reach {
-                near.push((a, b, v.id));
+                near.push((a, b, v.id()));
                 if near.len() >= 256 {
                     break;
                 }

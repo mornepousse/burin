@@ -40,7 +40,7 @@ impl App {
         self.drawing.rules.note = None;
         self.drawing.distort.envelope = None;
         self.drawing.pictures.trace_preview = Arc::new(Vec::new());
-        let ids: Vec<u64> = self.work.doc.vectors.iter().map(|v| v.id).collect();
+        let ids: Vec<u64> = self.work.doc.vectors.iter().map(|v| v.id()).collect();
         self.work.selection.shapes.retain(|s| ids.contains(s));
         self.files.import_notice.follow(&self.work.doc.import_sizes);
         self.work.model_dirty = true;

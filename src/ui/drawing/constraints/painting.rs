@@ -83,7 +83,7 @@ impl RulesState {
 
 /// Where a rule's badge goes for one of the things it holds, and which way to shift when crowded.
 fn chip_spot(camera: &Camera2d, doc: &Doc, e: Elem) -> Option<(egui::Pos2, egui::Vec2)> {
-    let v = doc.vectors.iter().find(|x| x.id == e.vector())?;
+    let v = doc.vectors.iter().find(|x| x.id() == e.vector())?;
     match e {
         Elem::Seg { .. } => {
             let (a, b) = e.line_in(doc)?;
@@ -157,7 +157,7 @@ fn highlight_element(camera: &Camera2d, doc: &Doc, painter: &egui::Painter, e: E
             }
         }
         Elem::Round { v } => {
-            if let Some((c, r)) = doc.vectors.iter().find(|x| x.id == v).and_then(round_shape) {
+            if let Some((c, r)) = doc.vectors.iter().find(|x| x.id() == v).and_then(round_shape) {
                 painter.circle_stroke(camera.to_screen(c), r as f32 * camera.scale, stroke);
             }
         }

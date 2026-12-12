@@ -128,7 +128,7 @@ fn box_setup() -> (Harness<'static, App>, u64, u64) {
     let mut h = job_with_square([5.0, 5.0]);
     h.state_mut().drawing.view2d.snap = false;
     h.state_mut().work.selection.shapes.clear();
-    let square = h.state().work.doc.vectors[0].id;
+    let square = h.state().work.doc.vectors[0].id();
     let line = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[1.0, 8.0], [9.0, 8.0]])], Prim::Free);
     h.run();
     (h, square, line)
@@ -164,7 +164,7 @@ fn sketch_rect() -> (Harness<'static, App>, u64) {
 }
 
 fn is_square(a: &App, id: u64) -> bool {
-    let v = a.work.doc.vectors.iter().find(|v| v.id == id).unwrap();
+    let v = a.work.doc.vectors.iter().find(|v| v.id() == id).unwrap();
     crate::geom::is_rectangle(&v.paths[0])
 }
 
@@ -208,7 +208,7 @@ fn cut_right_edge(h: &Harness<'static, App>) -> f64 {
 
 fn profile_of_square() -> (Harness<'static, App>, u64) {
     let mut h = square_with_profile();
-    let id = h.state().work.doc.vectors[0].id;
+    let id = h.state().work.doc.vectors[0].id();
     h.state_mut().work.selection.toolpath = Some(0);
     h.run();
     (h, id)
@@ -341,7 +341,7 @@ fn tabs_in_the_carve(app: &App) -> (f64, usize) {
 /// Three shapes: a part's outline and hole in a piece, and something beside them.
 fn sheet_with_a_piece() -> (Harness<'static, App>, u64, u64, u64) {
     let mut h = job_with_square([3.0, 3.0]);
-    let outline = h.state().work.doc.vectors[0].id;
+    let outline = h.state().work.doc.vectors[0].id();
     let c = [3.0, 3.0];
     let hole =
         h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle(c, 0.25))], Prim::Circle { c, r: 0.25 });
@@ -355,7 +355,7 @@ fn sheet_with_a_piece() -> (Harness<'static, App>, u64, u64, u64) {
 }
 
 fn left_of(h: &Harness<'static, App>, id: u64) -> f64 {
-    crate::geom::bbox(&h.state().work.doc.vectors.iter().find(|v| v.id == id).unwrap().paths).unwrap().0[0]
+    crate::geom::bbox(&h.state().work.doc.vectors.iter().find(|v| v.id() == id).unwrap().paths).unwrap().0[0]
 }
 
 /// What runs out of a side panel or the window on a screen of the program, not counting the menu bar
@@ -394,7 +394,7 @@ fn out_of_place_at(state: &str, widths: Option<(f32, f32)>) -> Vec<String> {
 }
 
 fn box_of(h: &Harness<'static, App>, id: u64) -> ([f64; 2], [f64; 2]) {
-    crate::geom::bbox(&h.state().work.doc.vectors.iter().find(|v| v.id == id).unwrap().paths).unwrap()
+    crate::geom::bbox(&h.state().work.doc.vectors.iter().find(|v| v.id() == id).unwrap().paths).unwrap()
 }
 
 /// A sheet with the piece, its hole drilled and its outline cut.
@@ -449,7 +449,7 @@ fn merged_depths(h: &Harness<'static, App>) -> Vec<(f64, f64)> {
 fn a_layer_and_a_toolpath(h: &mut Harness<'static, App>) -> usize {
     h.state_mut().work.doc.layers.push(crate::project::Layer::named("Outlines"));
     let on = h.state().work.doc.layers.len() - 1;
-    let id = h.state().work.doc.vectors[0].id;
+    let id = h.state().work.doc.vectors[0].id();
     h.state_mut().work.doc.vectors[0].layer = on;
     let paths = h.state().work.doc.vectors[0].paths.clone();
     let mut op = toolpath::blank_op(OpKind::Profile, "Around".into(), toolpath::default_tools().remove(0), 0.25, paths);
@@ -507,7 +507,7 @@ fn part_with_pocket_and_hole() -> App {
     a.work.doc.job.units = crate::project::Units::Mm;
     let square = crate::geom::Path::closed(crate::geom::rect([50.0, 50.0], 20.0, 20.0, 0.0));
     let id = a.work.doc.add_vector(vec![square.clone()], Prim::Free);
-    a.work.doc.vectors.iter_mut().find(|v| v.id == id).unwrap().piece = Some(77);
+    a.work.doc.vectors.iter_mut().find(|v| v.id() == id).unwrap().piece = Some(77);
     a.work.doc.piece_names.insert(77, "Couvercle".into());
     let tool = default_tools().into_iter().find(|t| t.kind == crate::model3d::relief::ToolKind::EndMill && t.metric).unwrap();
     let mut cut = blank_op(OpKind::Profile, "Contour".into(), tool.clone(), 10.0, vec![square]);

@@ -54,7 +54,7 @@ fn nesting_and_spacing_count_a_piece_once() {
         let c = [x, 3.0];
         let id =
             h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle(c, 0.1))], Prim::Circle { c, r: 0.1 });
-        let piece = h.state().work.doc.vectors.iter().find(|v| v.id == outline).unwrap().piece;
+        let piece = h.state().work.doc.vectors.iter().find(|v| v.id() == outline).unwrap().piece;
         h.state_mut().work.doc.vectors.put_in_piece(&[id], piece);
         id
     };
@@ -193,16 +193,16 @@ fn nesting_puts_small_parts_in_holes() {
     h.state_mut().apply_xform();
     h.run();
     let doc = &h.state().work.doc;
-    let fr = doc.vectors.iter().find(|v| v.id == frame).unwrap();
+    let fr = doc.vectors.iter().find(|v| v.id() == frame).unwrap();
     let (flo, fhi) = crate::geom::bbox(&fr.paths[1..]).unwrap();
     for id in &smalls {
-        let v = doc.vectors.iter().find(|v| v.id == *id).unwrap();
+        let v = doc.vectors.iter().find(|v| v.id() == *id).unwrap();
         let (lo, hi) = crate::geom::bbox(&v.paths).unwrap();
         assert!(lo[0] >= flo[0] && lo[1] >= flo[1] && hi[0] <= fhi[0] && hi[1] <= fhi[1], "in the hole: {lo:?} {hi:?} vs {flo:?} {fhi:?}");
     }
     // Apart from each other.
     let boxes: Vec<_> =
-        smalls.iter().map(|id| crate::geom::bbox(&doc.vectors.iter().find(|v| v.id == *id).unwrap().paths).unwrap()).collect();
+        smalls.iter().map(|id| crate::geom::bbox(&doc.vectors.iter().find(|v| v.id() == *id).unwrap().paths).unwrap()).collect();
     for i in 0..3 {
         for j in i + 1..3 {
             let (a, b) = (boxes[i], boxes[j]);
@@ -237,9 +237,9 @@ fn nesting_fills_a_chosen_outline() {
     h.state_mut().apply_xform();
     h.run();
     let doc = &h.state().work.doc;
-    assert_eq!(doc.vectors.iter().find(|v| v.id == ring).unwrap().paths[0].pts, circle, "the outline stays put");
+    assert_eq!(doc.vectors.iter().find(|v| v.id() == ring).unwrap().paths[0].pts, circle, "the outline stays put");
     for id in &parts {
-        let (lo, hi) = crate::geom::bbox(&doc.vectors.iter().find(|v| v.id == *id).unwrap().paths).unwrap();
+        let (lo, hi) = crate::geom::bbox(&doc.vectors.iter().find(|v| v.id() == *id).unwrap().paths).unwrap();
         for c in [lo, hi, [lo[0], hi[1]], [hi[0], lo[1]]] {
             assert!((c[0] - 5.0).hypot(c[1] - 4.5) <= 3.5, "inside the circle: {c:?}");
         }
@@ -337,8 +337,8 @@ fn nesting_leaves_open_lines_alone() {
     h.state_mut().start_xform(Xform::Nest);
     h.state_mut().apply_xform();
     let doc = &h.state().work.doc;
-    assert_eq!(doc.vectors.iter().find(|v| v.id == line).unwrap().paths[0].pts[0], [6.0, 6.0], "the line didn't move");
-    let (lo, _) = crate::geom::bbox(&doc.vectors.iter().find(|v| v.id == square).unwrap().paths).unwrap();
+    assert_eq!(doc.vectors.iter().find(|v| v.id() == line).unwrap().paths[0].pts[0], [6.0, 6.0], "the line didn't move");
+    let (lo, _) = crate::geom::bbox(&doc.vectors.iter().find(|v| v.id() == square).unwrap().paths).unwrap();
     assert!(lo[0] < 1.0 && lo[1] < 1.0, "the square was nested: {lo:?}");
 }
 
@@ -421,7 +421,7 @@ fn nesting_fills_the_room_left_with_copies() {
     h.state_mut().work.doc.nest_fill.insert(ids[0]);
     nest_form(&mut h).into_boundary = true;
     h.state_mut().apply_xform();
-    h.state_mut().work.doc.vectors.retain(|v| v.id != ids[1]);
+    h.state_mut().work.doc.vectors.retain(|v| v.id() != ids[1]);
     let n = none_overlap(h.state(), 0);
     assert!((25..=36).contains(&n), "{n} in the outline");
 }
@@ -481,7 +481,7 @@ fn nesting_takes_along_the_other_face_and_the_3d_shapes() {
         let (lo, hi) = crate::geom::bbox(paths).unwrap();
         [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0]
     };
-    let of = |id: u64| middle(&a.work.doc.vectors.iter().find(|v| v.id == id).unwrap().paths);
+    let of = |id: u64| middle(&a.work.doc.vectors.iter().find(|v| v.id() == id).unwrap().paths);
     let close = |p: [f64; 2], q: [f64; 2]| assert!((p[0] - q[0]).abs() < 1e-6 && (p[1] - q[1]).abs() < 1e-6, "{p:?} {q:?}");
     close(of(ids[0]), [2.5, 2.5]);
     close(middle(&a.work.doc.components[0].paths), [3.0, 2.5]);

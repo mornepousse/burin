@@ -117,9 +117,9 @@ pub fn square_rectangles(doc: &mut Doc, ids: &[u64]) {
     ids.dedup();
     for id in ids {
         let is_rect = doc.vectors.iter().any(|v| {
-            v.id == id
+            v.id() == id
                 && matches!(v.paths.as_slice(), [only] if geom::is_rectangle(only))
-                && matches!(v.prim.kind(), Prim::Rect { .. } | Prim::Free)
+                && matches!(v.prim().kind(), Prim::Rect { .. } | Prim::Free)
         });
         if is_rect
             && !doc
@@ -146,7 +146,7 @@ fn jiggle(doc: &mut Doc, seed: f64) {
     let ids: Vec<u64> = doc.constraints.iter().flat_map(|c| c.items.iter().map(|e| e.vector())).collect();
     let size = doc.job.width.max(doc.job.height) * 0.01;
     let wobble = |k: f64| (k * 12.9898 + seed * 78.233).sin() * size;
-    for (n, v) in doc.vectors.iter_mut().filter(|v| ids.contains(&v.id)).enumerate() {
+    for (n, v) in doc.vectors.iter_mut().filter(|v| ids.contains(&v.id())).enumerate() {
         let k = n as f64 + 1.0;
         let (dx, dy) = (wobble(k), wobble(k + 0.37));
         match body_of(v) {
@@ -154,14 +154,14 @@ fn jiggle(doc: &mut Doc, seed: f64) {
                 let Some((c, r)) = as_circle(&v.paths[0]) else { continue };
                 let (c, r) = ([c[0] + dx, c[1] + dy], r * (1.0 + 0.02 * (k + seed).sin()));
                 v.paths = vec![Path::closed(geom::circle(c, r))];
-                v.prim = Prim::Circle { c, r };
+                v.set_prim(Prim::Circle { c, r });
             }
             Body::Nodes => {
                 for (i, q) in v.paths.iter_mut().flat_map(|p| p.pts.iter_mut()).enumerate() {
                     let j = k * 7.0 + i as f64 * 1.61;
                     *q = [q[0] + wobble(j), q[1] + wobble(j + 0.53)];
                 }
-                v.prim = Prim::Free;
+                v.forget_drawn_as();
             }
             _ => {
                 v.shift(dx, dy);
@@ -196,7 +196,7 @@ pub(crate) fn is_implied(doc: &Doc, rule: &Constraint) -> bool {
 pub(crate) fn collapses(before: &Doc, after: &Doc) -> bool {
     let small = before.job.width.max(before.job.height) * 1e-4;
     before.vectors.iter().any(|old| {
-        let Some(new) = after.vectors.iter().find(|v| v.id == old.id) else { return false };
+        let Some(new) = after.vectors.iter().find(|v| v.id() == old.id()) else { return false };
         old.paths.iter().zip(&new.paths).any(|(p, q)| {
             p.pts.len() == q.pts.len()
                 && p.segments()
@@ -224,7 +224,7 @@ pub fn fingerprint(doc: &Doc) -> u64 {
     };
     for c in &doc.constraints {
         eat(c.value);
-        for v in c.items.iter().filter_map(|e| doc.vectors.iter().find(|v| v.id == e.vector())) {
+        for v in c.items.iter().filter_map(|e| doc.vectors.iter().find(|v| v.id() == e.vector())) {
             for p in v.paths.iter().flat_map(|p| p.pts.iter()) {
                 eat(p[0]);
                 eat(p[1]);

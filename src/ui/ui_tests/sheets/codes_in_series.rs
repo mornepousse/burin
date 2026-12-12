@@ -30,7 +30,7 @@ fn form(a: &mut App, data: &str) -> VarCopyForm {
 }
 
 fn codes(a: &App) -> Vec<&Vector> {
-    a.work.doc.vectors.iter().filter(|v| v.prim.code().is_some()).collect()
+    a.work.doc.vectors.iter().filter(|v| v.prim().code().is_some()).collect()
 }
 
 /// What a QR code reader reads in the lines of a shape, whatever the shape says it is.
@@ -84,7 +84,7 @@ fn a_code_reads_back_after_all_that() {
     a.turn_selected(90.0);
     let frame = Prim::Rect { c: [40.0, 40.0], w: 80.0, h: 80.0, corner: 0.0 };
     let frame = a.work.doc.add_vector(frame.paths(), frame);
-    a.work.selection.shapes = vec![a.work.doc.vectors[0].id, frame];
+    a.work.selection.shapes = vec![a.work.doc.vectors[0].id(), frame];
     a.group_selected();
     let mut f = form(&mut a, "");
     f.copies.dx = 100.0;
@@ -92,14 +92,14 @@ fn a_code_reads_back_after_all_that() {
     a.work.doc = Doc::from_text(&a.work.doc.to_text().unwrap()).unwrap();
     let read = |a: &App| -> Vec<String> {
         let groups = a.work.doc.vectors.iter().filter_map(|v| v.members_now());
-        groups.flatten().filter(|m| m.prim.code().is_some()).filter_map(|m| read(&m)).collect()
+        groups.flatten().filter(|m| m.prim().code().is_some()).filter_map(|m| read(&m)).collect()
     };
     assert_eq!(read(&a), ["https://example.org/{a:3}", "https://example.org/002", "https://example.org/003"]);
 
     // Then the last of them, on plates.
     let last = a.work.doc.vectors.pop().unwrap();
     a.work.doc.vectors = vec![last].into();
-    a.work.selection.shapes = vec![a.work.doc.vectors[0].id];
+    a.work.selection.shapes = vec![a.work.doc.vectors[0].id()];
     a.open_plates();
     let mut f = a.shape_windows.plates.take().unwrap();
     f.plates.data = "\"one, two\"\nthree\n".into();
@@ -135,7 +135,7 @@ fn a_text_that_is_no_code_stops_the_whole_run() {
 fn the_codes_of_a_run_are_all_of_a_size() {
     for (same_size, kind) in [(true, CodeKind::Qr), (false, CodeKind::Qr), (true, CodeKind::DataMatrix)] {
         let mut a = job_with(kind, "##t##");
-        let prim = a.work.doc.vectors[0].prim.code().unwrap().clone();
+        let prim = a.work.doc.vectors[0].prim().code().unwrap().clone();
         let by_square = crate::codes::CodeLook { size: crate::codes::CodeSize::Module(1.0), ..prim.look };
         a.work.doc.vectors[0].change_code(&|code| code.look = by_square);
         let long = "a longer text, for which more squares are needed";
@@ -182,7 +182,7 @@ fn the_window_shows_the_first_and_the_last() {
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
     h.state_mut().work.doc = job_with(CodeKind::Qr, "A-{a:4}").work.doc;
-    let id = h.state().work.doc.vectors[0].id;
+    let id = h.state().work.doc.vectors[0].id();
     h.state_mut().work.selection.shapes = vec![id];
     let mut f = form(h.state_mut(), "");
     f.copies.cols = 5;

@@ -117,7 +117,7 @@ fn a_file_of_several_toolpaths_goes_home_once_and_home_follows_the_zero() {
     let mut h = job_with_square([5.0, 5.0]);
     h.get_all_by_label("Toolpaths").last().unwrap().click();
     h.run();
-    let square = h.state().work.doc.vectors[0].id;
+    let square = h.state().work.doc.vectors[0].id();
     for _ in 0..2 {
         h.state_mut().work.selection.shapes = vec![square];
         h.state_mut().start_op(toolpath::OpKind::Profile);
@@ -195,7 +195,7 @@ fn a_machine_file_is_refused_when_it_would_cut_the_wrong_thing() {
     a.work.doc.vectors.clear();
     assert!(a.output_problem(None).is_some_and(|m| m.contains("First")), "its shape has gone");
     a.work.doc.add_vector(keep, Prim::Free);
-    let new_id = a.work.doc.vectors[0].id;
+    let new_id = a.work.doc.vectors[0].id();
     a.work.doc.toolpaths[0].op.source = vec![new_id];
     assert_eq!(a.output_problem(None), None);
 

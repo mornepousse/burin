@@ -207,7 +207,7 @@ fn component_list_takes_the_arrow_and_delete_keys() {
 #[test]
 fn a_zero_plane_lets_a_dish_go_into_the_material() {
     let mut h = job_with_square([5.0, 5.0]);
-    let id = h.state().work.doc.vectors[0].id;
+    let id = h.state().work.doc.vectors[0].id();
     h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().open_shape_form(None);
     let crate::ui::app::LeftForm::Shape(mut f) = h.state().drawing.in_hand.form.clone() else { panic!("the shape form") };
@@ -235,7 +235,7 @@ fn a_zero_plane_lets_a_dish_go_into_the_material() {
 #[test]
 fn a_component_repeats_inside_a_shape_as_a_texture() {
     let mut h = job_with_square([2.0, 2.0]);
-    let id = h.state().work.doc.vectors[0].id;
+    let id = h.state().work.doc.vectors[0].id();
     h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().open_shape_form(None);
     let LeftForm::Shape(f) = h.state().drawing.in_hand.form.clone() else { panic!("the shape form") };
@@ -270,7 +270,7 @@ fn a_component_repeats_inside_a_shape_as_a_texture() {
 #[test]
 fn sculpting_raises_the_model_under_the_brush() {
     let mut h = job_with_square([5.0, 5.0]);
-    let id = h.state().work.doc.vectors[0].id;
+    let id = h.state().work.doc.vectors[0].id();
     h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().open_shape_form(None);
     let LeftForm::Shape(f) = h.state().drawing.in_hand.form.clone() else { panic!("the shape form") };
@@ -317,7 +317,7 @@ fn the_whole_model_is_sculpted() {
 #[test]
 fn emboss_flattens_a_component() {
     let mut h = job_with_square([5.0, 5.0]);
-    let id = h.state().work.doc.vectors[0].id;
+    let id = h.state().work.doc.vectors[0].id();
     h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().open_shape_form(None);
     let LeftForm::Shape(mut f) = h.state().drawing.in_hand.form.clone() else { panic!("the shape form") };

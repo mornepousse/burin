@@ -269,7 +269,7 @@ fn rules_menu_and_the_rotation_centre_on_the_card() {
     h.key_press(egui::Key::Escape);
     h.run();
     // The card shows the rotation centre, in the middle to begin with.
-    let id = h.state().work.doc.vectors[0].id;
+    let id = h.state().work.doc.vectors[0].id();
     h.state_mut().work.selection.shapes = vec![id];
     h.run();
     h.get_by_label("Rotation centre");

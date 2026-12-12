@@ -100,7 +100,7 @@ pub(super) fn paint_selection_handles(board: &DrawingBoard, work: &Work, frame: 
 pub(super) fn paint_node_handles(camera: &Camera2d, work: &Work, picked: &[(u64, usize)], painter: &egui::Painter) {
     let blue = Color32::from_rgb(40, 80, 220);
     for v in work.chosen_vectors() {
-        if let Prim::Bezier { anchors, .. } = &v.prim {
+        if let Prim::Bezier { anchors, .. } = v.prim() {
             // A curve: its anchors, each with its handles on thin lines.
             for a in anchors {
                 let at = camera.to_screen(a.at);
@@ -114,7 +114,7 @@ pub(super) fn paint_node_handles(camera: &Camera2d, work: &Work, picked: &[(u64,
                 }
             }
             for (k, a) in anchors.iter().enumerate() {
-                let picked = work.selection.picked_nodes.contains(&(v.id, k));
+                let picked = work.selection.picked_nodes.contains(&(v.id(), k));
                 paint_anchor(camera, painter, a, picked, blue);
             }
             continue;
@@ -124,7 +124,7 @@ pub(super) fn paint_node_handles(camera: &Camera2d, work: &Work, picked: &[(u64,
             painter.rect_filled(r, CornerRadius::ZERO, blue);
         }
         for (id, k) in picked.iter().copied() {
-            if let Some(p) = v.paths.first().filter(|_| id == v.id).and_then(|p| p.pts.get(k)) {
+            if let Some(p) = v.paths.first().filter(|_| id == v.id()).and_then(|p| p.pts.get(k)) {
                 paint_anchor(camera, painter, &Anchor::corner(*p), true, blue);
             }
         }

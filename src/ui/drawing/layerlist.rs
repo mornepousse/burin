@@ -80,7 +80,7 @@ fn add_and_fill_layer_buttons(work: &mut Work, ui: &mut Ui) {
     if ui.add_enabled(some, egui::Button::new(tr("Move Selection to Active Layer"))).clicked() {
         work.checkpoint();
         let layer = work.doc.active_layer;
-        for v in work.doc.vectors.iter_mut().filter(|v| work.selection.shapes.contains(&v.id)) {
+        for v in work.doc.vectors.iter_mut().filter(|v| work.selection.shapes.contains(&v.id())) {
             v.layer = layer;
         }
     }
@@ -111,7 +111,7 @@ fn do_wanted_of_layer(work: &mut Work, wanted: Option<Wanted>) {
         Some(Wanted::Duplicate(i)) => duplicate_layer(work, i),
         Some(Wanted::Choose(i)) => {
             work.selection.shapes =
-                work.doc.vectors.iter().filter(|v| v.layer == i && work.doc.sight().can_pick(v)).map(|v| v.id).collect();
+                work.doc.vectors.iter().filter(|v| v.layer == i && work.doc.sight().can_pick(v)).map(|v| v.id()).collect();
             work.selection.handles_on = None;
         }
         Some(Wanted::Remove(i)) => remove_layer(work, i),
@@ -166,7 +166,7 @@ fn layer_lock_button(work: &mut Work, ui: &mut Ui, i: usize) -> egui::Response {
     if lock.clicked() {
         work.doc.layers[i].locked = !locked;
         if !locked {
-            let in_layer: Vec<u64> = work.doc.vectors.iter().filter(|v| v.layer == i).map(|v| v.id).collect();
+            let in_layer: Vec<u64> = work.doc.vectors.iter().filter(|v| v.layer == i).map(|v| v.id()).collect();
             work.selection.shapes.retain(|s| !in_layer.contains(s));
         }
     }
@@ -200,7 +200,7 @@ fn delete_layers(work: &mut Work, which: &[usize]) {
     work.checkpoint();
     let (layers, shapes) = work.doc.delete_layers(which);
     work.dirty = true;
-    let left: std::collections::HashSet<u64> = work.doc.vectors.iter().map(|v| v.id).collect();
+    let left: std::collections::HashSet<u64> = work.doc.vectors.iter().map(|v| v.id()).collect();
     work.selection.shapes.retain(|id| left.contains(id));
     let layers = tn!(layers, "{layers} layer", "{layers} layers");
     let shapes = tn!(shapes, "{shapes} shape", "{shapes} shapes");
@@ -215,7 +215,7 @@ fn duplicate_layer(work: &mut Work, i: usize) {
     let copies = work.doc.duplicate_layer(i, name);
     work.dirty = true;
     let sight = work.doc.sight();
-    work.selection.shapes = work.doc.vectors.iter().filter(|v| copies.contains(&v.id) && sight.can_pick(v)).map(|v| v.id).collect();
+    work.selection.shapes = work.doc.vectors.iter().filter(|v| copies.contains(&v.id()) && sight.can_pick(v)).map(|v| v.id()).collect();
     work.selection.handles_on = None;
 }
 

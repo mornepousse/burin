@@ -143,7 +143,7 @@ impl DrawingBoard {
         // Shift + click loads an existing shape into the form.
         if shift && response.clicked() {
             if let Some(id) = pointer.and_then(|p| self.view2d.camera.pick(work, p)) {
-                let shape = work.doc.vectors.iter().find(|v| v.id == id).cloned();
+                let shape = work.doc.vectors.iter().find(|v| v.id() == id).cloned();
                 if let (Some(shape), LeftForm::Draw(f)) = (shape, &mut self.in_hand.form) {
                     if f.load_shape(&shape) {
                         f.formulas.clear();

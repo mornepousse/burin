@@ -77,7 +77,7 @@ fn saved_op(doc: &Doc, saved: &SavedToolpath, shapes: &ShapesRead) -> Op {
     let op_kind = saved_kind(&saved.kind);
     let sources: Vec<u64> = saved.sources.iter().filter_map(|m| shapes.by_mark.get(m).copied()).collect();
     let paths: Vec<Path> =
-        sources.iter().filter_map(|id| doc.vectors.iter().find(|v| v.id == *id)).flat_map(|v| v.paths.iter().cloned()).collect();
+        sources.iter().filter_map(|id| doc.vectors.iter().find(|v| v.id() == *id)).flat_map(|v| v.paths.iter().cloned()).collect();
     // The file counts its cut depth and passes from the start depth; here they count from the top.
     let mut op = toolpath::blank_op(op_kind, saved.name.clone(), tool, saved.start_depth + saved.cut_depth, paths);
     op.start_depth = saved.start_depth;

@@ -95,7 +95,7 @@ impl Doc {
         }
         let sane = |paths: &[Path]| paths.iter().all(|p| geom::sane(&p.pts));
         let before = self.vectors.len() + self.components.len();
-        self.vectors.retain(|v| sane(&v.paths) && sane(&v.prim.paths()));
+        self.vectors.retain(|v| sane(&v.paths) && sane(&v.prim().paths()));
         self.components.retain(|c| {
             sane(&c.paths)
                 && geom::sane(&[[c.height, c.base]])

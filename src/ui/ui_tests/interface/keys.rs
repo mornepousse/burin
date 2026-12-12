@@ -5,7 +5,7 @@ use super::*;
 #[test]
 fn the_keys_can_be_changed_from_the_preferences() {
     let mut h = job_with_square([5.0, 5.0]);
-    let id = h.state().work.doc.vectors[0].id;
+    let id = h.state().work.doc.vectors[0].id();
     h.state_mut().help.prefs.open = true;
     h.run();
 
@@ -73,7 +73,7 @@ fn a_key_can_be_chosen_by_clicking_its_button() {
 #[test]
 fn the_first_keys_open_the_tools_and_views() {
     let mut h = job_with_square([1.0, 1.0]);
-    let id = h.state().work.doc.vectors[0].id;
+    let id = h.state().work.doc.vectors[0].id();
     let form = |h: &Harness<'static, App>| match &h.state().drawing.in_hand.form {
         LeftForm::Xform(f) => Some(f.kind),
         _ => None,

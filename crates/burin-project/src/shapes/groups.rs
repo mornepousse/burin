@@ -20,7 +20,7 @@ impl ShapeGroupsMut<'_> {
     pub fn make(&mut self, chosen: &[u64]) -> u64 {
         let mut members = Vec::with_capacity(chosen.len());
         for id in chosen {
-            if let Some(at) = self.shapes.iter().position(|v| v.id == *id) {
+            if let Some(at) = self.shapes.iter().position(|v| v.id() == *id) {
                 members.push(self.shapes.remove(at));
             }
         }
@@ -32,19 +32,13 @@ impl ShapeGroupsMut<'_> {
         let construction = members.iter().all(|m| m.construction);
         let turn = shared_turn(members.iter());
         let piece = members[0].piece.filter(|p| members.iter().all(|m| m.piece == Some(*p)));
-        self.shapes.push(Vector {
-            id,
-            paths,
-            layer,
-            prim: Prim::Free,
-            construction,
-            members,
-            dimension: None,
-            on_curve: None,
-            turn,
-            piece,
-            face: self.side.face,
-            sheet: self.side.sheet,
+        self.shapes.push({
+            let mut v = Vector::new(id, paths, Prim::Free).placed(layer, self.side.face, self.side.sheet);
+            v.construction = construction;
+            v.members = members;
+            v.turn = turn;
+            v.piece = piece;
+            v
         });
         id
     }
@@ -55,7 +49,7 @@ impl ShapeGroupsMut<'_> {
     pub fn take_apart(&mut self, selected: &mut Vec<u64>, groups: &[u64], deep: bool, own_layers: bool) {
         selected.retain(|id| !groups.contains(id));
         for id in groups {
-            if let Some(at) = self.shapes.iter().position(|v| v.id == *id) {
+            if let Some(at) = self.shapes.iter().position(|v| v.id() == *id) {
                 let group = self.shapes.remove(at);
                 let released = self.release(group, deep, own_layers);
                 selected.extend(released);
@@ -71,19 +65,10 @@ impl ShapeGroupsMut<'_> {
             None => group
                 .paths
                 .iter()
-                .map(|p| Vector {
-                    id: self.next_id.take(),
-                    paths: vec![p.clone()],
-                    layer: group.layer,
-                    prim: Prim::Free,
-                    construction: group.construction,
-                    members: Vec::new(),
-                    dimension: None,
-                    on_curve: None,
-                    turn: 0.0,
-                    piece: None,
-                    face: group.face,
-                    sheet: group.sheet,
+                .map(|p| {
+                    let mut v = Vector::new(self.next_id.take(), vec![p.clone()], Prim::Free).placed(group.layer, group.face, group.sheet);
+                    v.construction = group.construction;
+                    v
                 })
                 .collect(),
         };
@@ -94,19 +79,19 @@ impl ShapeGroupsMut<'_> {
                 continue;
             }
             // A copy of a group holds shapes that go by the same names as the first one's.
-            if self.shapes.top_of(member.id).is_some() {
-                member.id = self.next_id.take();
+            if self.shapes.top_of(member.id()).is_some() {
+                member.set_id(self.next_id.take());
             }
             if !own_layers || member.layer >= self.layers.len() {
                 member.layer = group.layer;
             }
             self.show_layer(member.layer);
-            ids.push(member.id);
+            ids.push(member.id());
             self.shapes.push(member);
         }
         // A toolpath made from the group goes on with what was in it.
         for t in self.toolpaths.iter_mut() {
-            if let Some(at) = t.op.source.iter().position(|s| *s == group.id) {
+            if let Some(at) = t.op.source.iter().position(|s| *s == group.id()) {
                 t.op.source.splice(at..=at, ids.iter().copied());
             }
         }

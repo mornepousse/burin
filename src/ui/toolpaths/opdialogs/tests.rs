@@ -54,6 +54,6 @@ fn filters_choose_shapes_by_kind_size_and_layer() {
     // Hidden layers are left out of "all visible", construction lines always.
     a.work.doc.layers[1].visible = false;
     check(&a, &VectorFilter { open: true, closed: true, ..base.clone() }, &[hole, big, plate]);
-    a.work.doc.vectors.iter_mut().find(|v| v.id == big).unwrap().construction = true;
+    a.work.doc.vectors.iter_mut().find(|v| v.id() == big).unwrap().construction = true;
     check(&a, &VectorFilter { open: true, closed: true, ..base }, &[hole, plate]);
 }

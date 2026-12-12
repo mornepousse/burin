@@ -94,7 +94,7 @@ impl MachineFiles {
             .enumerate()
             .filter(|(i, t)| if self.output.one_file { t.visible } else { work.selection.toolpath == Some(*i) })
             .filter(|(_, t)| {
-                self.save_piece.is_none_or(|piece| work.doc.vectors.iter().any(|v| v.piece == Some(piece) && t.op.source.contains(&v.id)))
+                self.save_piece.is_none_or(|piece| work.doc.vectors.iter().any(|v| v.piece == Some(piece) && t.op.source.contains(&v.id())))
             })
             .map(|(_, t)| (t.op.name.clone(), t.color))
             .collect();

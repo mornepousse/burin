@@ -25,7 +25,7 @@ impl NestParts {
             out.sheet = items.pop().map(|v| v.paths);
         }
         for b in shapes.blocks(&items, None, alone) {
-            let of_part = shapes.iter().filter(|v| b.ids.contains(&v.id));
+            let of_part = shapes.iter().filter(|v| b.ids.contains(&v.id()));
             let closed: Vec<&Path> = of_part.flat_map(|v| v.paths.iter()).filter(|p| p.closed && p.pts.len() > 2).collect();
             if closed.is_empty() {
                 out.left_out += 1;

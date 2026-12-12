@@ -1,7 +1,6 @@
 //! The four-cornered frame that distorts what is inside it.
 
 use super::Shapes;
-use crate::Prim;
 use burin_geometry::geom::{self, Path, P};
 
 /// How many divisions each way the lattice a component is bent through has.
@@ -27,7 +26,7 @@ impl Envelope {
     /// top as far above it as the box from `lo` to `hi` is tall; of two, the lower is the bottom.
     pub fn between(shapes: &Shapes, curves: &[u64], lo: P, hi: P) -> Option<(Vec<P>, Vec<P>)> {
         // Both curves were checked to be one open line each when the selection was sorted out.
-        let route = |id: u64| shapes.iter().find(|v| v.id == id).and_then(|v| v.paths.first()).map_or_else(Vec::new, route_of);
+        let route = |id: u64| shapes.iter().find(|v| v.id() == id).and_then(|v| v.paths.first()).map_or_else(Vec::new, route_of);
         match curves {
             [c] => {
                 let bottom = route(*c);
@@ -56,15 +55,15 @@ impl Envelope {
     /// Shapes as they are in the box from `lo` to `hi`, with points added so they can bend.
     pub fn ready_to_bend(shapes: &Shapes, ids: &[u64], lo: P, hi: P) -> Vec<(u64, Vec<Path>)> {
         let step = (hi[0] - lo[0]).max(hi[1] - lo[1]).max(geom::NEAR) / 48.0;
-        shapes.iter().filter(|v| ids.contains(&v.id)).map(|v| (v.id, v.paths.iter().map(|p| densify(p, step)).collect())).collect()
+        shapes.iter().filter(|v| ids.contains(&v.id())).map(|v| (v.id(), v.paths.iter().map(|p| densify(p, step)).collect())).collect()
     }
 
     /// Reshapes the shapes from their originals and the envelope as it is now.
     pub fn bend(&self, shapes: &mut Shapes) {
         for (id, paths) in &self.orig {
-            if let Some(v) = shapes.iter_mut().find(|v| v.id == *id) {
+            if let Some(v) = shapes.iter_mut().find(|v| v.id() == *id) {
                 v.paths = paths.iter().map(|p| Path { pts: p.pts.iter().map(|q| self.map(*q)).collect(), closed: p.closed }).collect();
-                v.prim = Prim::Free;
+                v.forget_drawn_as();
             }
         }
     }

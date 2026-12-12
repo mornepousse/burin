@@ -22,7 +22,7 @@ fn from_start_screen_to_a_carved_ring() {
     {
         let a = h.state();
         assert_eq!(a.work.doc.vectors.len(), 1);
-        let Prim::Circle { c, r } = a.work.doc.vectors[0].prim else { panic!("a circle was drawn") };
+        let Prim::Circle { c, r } = a.work.doc.vectors[0].prim() else { panic!("a circle was drawn") };
         assert!((c[0] - 5.0).abs() < 0.03 && (c[1] - 5.0).abs() < 0.03, "centre {c:?}");
         assert!((r - 1.0).abs() < 0.03, "radius {r}");
         assert_eq!(a.work.selection.shapes.len(), 1);
@@ -179,7 +179,7 @@ fn its_moves_stay_exact_through_saving_until_the_toolpath_is_calculated_here() {
     assert!(b.work.doc.toolpaths[0].kept_steps().is_some());
     // Changing the shape it was made from works it out here instead.
     let id = b.work.doc.toolpaths[0].op.source[0];
-    if let Some(v) = b.work.doc.vectors.iter_mut().find(|v| v.id == id) {
+    if let Some(v) = b.work.doc.vectors.iter_mut().find(|v| v.id() == id) {
         for q in v.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
             q[0] += 5.0;
         }
@@ -199,7 +199,7 @@ fn a_toolpath_from_a_project_file_follows_its_shape_and_keeps_its_settings() {
     assert!(std::sync::Arc::ptr_eq(&saved, a.work.doc.toolpaths[0].moves()) || saved == *a.work.doc.toolpaths[0].moves());
     assert!(a.work.notices.status.contains("kept as saved"), "{}", a.work.notices.status);
     let id = a.work.doc.toolpaths[0].op.source[0];
-    for q in a.work.doc.vectors.iter_mut().filter(|v| v.id == id).flat_map(|v| v.paths.iter_mut()).flat_map(|p| p.pts.iter_mut()) {
+    for q in a.work.doc.vectors.iter_mut().filter(|v| v.id() == id).flat_map(|v| v.paths.iter_mut()).flat_map(|p| p.pts.iter_mut()) {
         q[0] += 5.0;
     }
     a.recalculate_all();
@@ -262,7 +262,7 @@ fn leaving_unsaved_work_asks_first() {
     h.get_all_by_label("Cancel").last().unwrap().click();
     h.run();
     assert_eq!(h.state().files.leave, None);
-    assert!(h.state().work.doc.vectors.iter().any(|v| v.id == id), "cancel keeps it");
+    assert!(h.state().work.doc.vectors.iter().any(|v| v.id() == id), "cancel keeps it");
 
     h.state_mut().leave_for(Leave::New);
     h.run();
@@ -298,7 +298,7 @@ fn a_piece_is_saved_with_the_project() {
     let (h, outline, hole, _) = sheet_with_a_piece();
     let text = serde_json::to_string(&h.state().work.doc).unwrap();
     let back: crate::project::Doc = serde_json::from_str(&text).unwrap();
-    let piece = |id: u64| back.vectors.iter().find(|v| v.id == id).unwrap().piece;
+    let piece = |id: u64| back.vectors.iter().find(|v| v.id() == id).unwrap().piece;
     assert!(piece(outline).is_some());
     assert_eq!(piece(outline), piece(hole));
 }

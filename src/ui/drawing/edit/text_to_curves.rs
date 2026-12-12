@@ -6,7 +6,7 @@ use crate::ui::drawing::selection_edit::groups::group_now;
 /// Convert Text to Curves: each selected text becomes plain shapes that can be edited point by
 /// point, one per letter (its outline with its holes), the letters of one text grouped.
 pub(in crate::ui) fn text_to_curves(work: &mut Work) {
-    let texts: Vec<u64> = work.chosen_vectors().filter(|v| v.prim.is_text()).map(|v| v.id).collect();
+    let texts: Vec<u64> = work.chosen_vectors().filter(|v| v.prim().is_text()).map(|v| v.id()).collect();
     if texts.is_empty() {
         work.notices.status = crate::i18n::tr("Select a text to convert.").into();
         return;

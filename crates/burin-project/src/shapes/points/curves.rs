@@ -11,21 +11,21 @@ impl Doc {
         self.vectors
             .iter()
             .filter(|v| {
-                ids.contains(&v.id)
+                ids.contains(&v.id())
                     && v.members.is_empty()
                     && v.paths.len() == 1
                     && v.paths[0].pts.len() >= 2
-                    && !matches!(v.prim, Prim::Bezier { .. })
+                    && !matches!(v.prim(), Prim::Bezier { .. })
             })
-            .filter(|v| !self.has_rules(v.id))
-            .map(|v| v.id)
+            .filter(|v| !self.has_rules(v.id()))
+            .map(|v| v.id())
             .collect()
     }
 
     /// Makes these shapes curves with points: corners where they turn sharply, smooth points where
     /// they bend.
     pub fn make_curves(&mut self, ids: &[u64]) {
-        for v in self.vectors.iter_mut().filter(|v| ids.contains(&v.id)) {
+        for v in self.vectors.iter_mut().filter(|v| ids.contains(&v.id())) {
             let path = &v.paths[0];
             let anchors = bezier::from_points(&path.pts, path.closed);
             let closed = path.closed && anchors.len() >= 3;
@@ -37,7 +37,7 @@ impl Doc {
     /// Gives these shapes other lines, each as its points and whether it's a loop.
     pub fn redraw_lines(&mut self, lines: Vec<(u64, Vec<bezier::Anchor>, bool)>) {
         for (id, anchors, closed) in lines {
-            if let Some(v) = self.vectors.iter_mut().find(|v| v.id == id) {
+            if let Some(v) = self.vectors.iter_mut().find(|v| v.id() == id) {
                 v.set_curve(anchors, closed);
             }
             self.forget_how_drawn(&[id]);
@@ -49,7 +49,7 @@ impl Vector {
     /// Closes an open curve, its ends joined by a straight piece, or opens a closed one between its
     /// last point and its first. Whether it was closed.
     fn toggle_closed(&mut self) -> bool {
-        let Prim::Bezier { anchors, closed } = &mut self.prim else { return false };
+        let Some((anchors, closed)) = self.curve_mut() else { return false };
         let mut closed_now = false;
         if *closed {
             // Opened: the piece back to the start goes; a copy of the first point ends it.
@@ -75,7 +75,7 @@ impl Vector {
             *closed = anchors.len() >= 2;
             closed_now = true;
         }
-        self.paths = self.prim.paths();
+        self.paths = self.prim().paths();
         closed_now
     }
 }
@@ -83,6 +83,6 @@ impl Vector {
 impl Shapes {
     /// Closes the open curves among these, or opens the closed ones. How many were closed.
     pub fn toggle_closed(&mut self, ids: &[u64]) -> usize {
-        self.iter_mut().filter(|v| ids.contains(&v.id)).map(Vector::toggle_closed).filter(|closed| *closed).count()
+        self.iter_mut().filter(|v| ids.contains(&v.id())).map(Vector::toggle_closed).filter(|closed| *closed).count()
     }
 }

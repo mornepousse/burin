@@ -5,7 +5,7 @@ use super::*;
 #[test]
 fn a_piece_leaves_every_shape_on_its_own_layer() {
     let mut h = job_with_square([3.0, 3.0]);
-    let outline = h.state().work.doc.vectors[0].id;
+    let outline = h.state().work.doc.vectors[0].id();
     h.state_mut().work.doc.layers.push(crate::project::Layer::named("Holes"));
     h.state_mut().work.doc.layers.push(crate::project::Layer::named("Third"));
     h.state_mut().work.doc.active_layer = 1;
@@ -13,7 +13,7 @@ fn a_piece_leaves_every_shape_on_its_own_layer() {
     let hole =
         h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle(c, 0.25))], Prim::Circle { c, r: 0.25 });
     h.state_mut().work.doc.active_layer = 2;
-    let layer = |h: &Harness<'static, App>, id: u64| h.state().work.doc.vectors.iter().find(|v| v.id == id).unwrap().layer;
+    let layer = |h: &Harness<'static, App>, id: u64| h.state().work.doc.vectors.iter().find(|v| v.id() == id).unwrap().layer;
     let (first, second) = (layer(&h, outline), layer(&h, hole));
     assert_ne!(first, second);
     h.state_mut().work.selection.shapes = vec![outline, hole];
@@ -39,7 +39,7 @@ fn a_piece_leaves_every_shape_on_its_own_layer() {
 #[test]
 fn sheets_keep_their_own_shapes_and_toolpaths() {
     let mut h = job_with_square([5.0, 5.0]);
-    let first = h.state().work.doc.vectors[0].id;
+    let first = h.state().work.doc.vectors[0].id();
     assert_eq!(h.state().work.doc.sheets().count(), 1);
     h.state_mut().add_sheet();
     assert_eq!((h.state().work.doc.sheets().count(), h.state().work.doc.active_sheet), (2, 1));
@@ -47,7 +47,7 @@ fn sheets_keep_their_own_shapes_and_toolpaths() {
     assert!(!doc.sight().shows(&doc.vectors[0]), "the first sheet's square is not on the second");
     let second =
         h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([3.0, 3.0], 1.0, 1.0, 0.0))], Prim::Free);
-    let on = |h: &Harness<'static, App>, id: u64| h.state().work.doc.vectors.iter().find(|v| v.id == id).map(|v| v.sheet);
+    let on = |h: &Harness<'static, App>, id: u64| h.state().work.doc.vectors.iter().find(|v| v.id() == id).map(|v| v.sheet);
     assert_eq!(on(&h, second), Some(1));
     // A toolpath made now belongs to this sheet.
     h.state_mut().work.doc.toolpaths.push(crate::project::Toolpath::new(
@@ -134,7 +134,7 @@ fn each_sheet_has_its_own_material_and_they_lie_side_by_side() {
 #[test]
 fn sheet_tabs_rename_and_duplicate() {
     let mut h = job_with_square([5.0, 5.0]);
-    let square = h.state().work.doc.vectors[0].id;
+    let square = h.state().work.doc.vectors[0].id();
     let mut op = crate::cam::toolpath::blank_op(
         crate::cam::toolpath::OpKind::Profile,
         "Outline".into(),
@@ -168,9 +168,9 @@ fn sheet_tabs_rename_and_duplicate() {
     assert_eq!(doc.sheets().name(2), "Oak (copy)");
     assert_eq!(doc.job.thickness, 12.0);
     let copy = doc.vectors.iter().find(|v| v.sheet == 2).expect("the square copied");
-    assert_ne!(copy.id, square);
+    assert_ne!(copy.id(), square);
     let tp = doc.toolpaths.iter().find(|t| t.sheet == 2).expect("the toolpath copied");
-    assert_eq!(tp.op.source, vec![copy.id]);
+    assert_eq!(tp.op.source, vec![copy.id()]);
     assert_eq!(tp.group.as_deref(), Some("Cuts"));
     assert_eq!(doc.toolpaths.iter().filter(|t| t.sheet == 0).count(), 1, "the first sheet keeps its own");
     // Deleting the middle sheet keeps the names of the others with their sheets.

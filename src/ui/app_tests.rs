@@ -196,10 +196,10 @@ mod tests {
         let mut a = working();
         let id = add_circle(&mut a, [2.0, 3.0], 1.0);
         a.work.translate_selected(1.0, 1.0);
-        let v = a.work.doc.vectors.iter().find(|v| v.id == id).unwrap();
-        assert_eq!(v.prim, Prim::Circle { c: [3.0, 4.0], r: 1.0 });
+        let v = a.work.doc.vectors.iter().find(|v| v.id() == id).unwrap();
+        assert_eq!(*v.prim(), Prim::Circle { c: [3.0, 4.0], r: 1.0 });
         a.work.map_selected(|p| [p[0] * 2.0, p[1]]);
-        assert!(matches!(a.work.doc.vectors[0].prim.kind(), Prim::Circle { .. }));
+        assert!(matches!(a.work.doc.vectors[0].prim().kind(), Prim::Circle { .. }));
         a.start_draw(DrawKind::Ellipse);
         assert!(matches!(&a.drawing.in_hand.form, LeftForm::Draw(f) if f.editing == Some(id) && (f.rx, f.ry) == (2.0, 1.0)));
     }
@@ -232,8 +232,8 @@ mod tests {
         a.work.translate_selected(1.0, 2.0);
         a.ungroup_selected();
         assert_eq!(a.work.selection.shapes, [two, one], "the shapes come back as themselves, and selected");
-        let circle = a.work.doc.vectors.iter().find(|v| v.id == one).unwrap();
-        let Prim::Circle { c, r } = circle.prim else { panic!("{:?}", circle.prim) };
+        let circle = a.work.doc.vectors.iter().find(|v| v.id() == one).unwrap();
+        let Prim::Circle { c, r } = circle.prim() else { panic!("{:?}", circle.prim()) };
         assert!((c[0] - 4.0).abs() < 1e-9 && (c[1] - 5.0).abs() < 1e-9 && (r - 1.0).abs() < 1e-9, "{c:?} {r}");
         let (lo, _) = geom::bbox(&circle.paths).unwrap();
         assert!((lo[0] - 3.0).abs() < 1e-6, "its lines moved too");
@@ -253,7 +253,7 @@ mod tests {
         }
         a.ungroup_selected();
         assert_eq!(a.work.doc.vectors.len(), 2);
-        assert!(a.work.doc.vectors.iter().all(|v| v.prim == Prim::Free), "a bent circle isn't one");
+        assert!(a.work.doc.vectors.iter().all(|v| *v.prim() == Prim::Free), "a bent circle isn't one");
     }
 
     #[test]
@@ -294,12 +294,12 @@ mod tests {
         a.ungroup_selected();
 
         // On different layers, the group goes on the active one; each shape then goes home.
-        a.work.doc.vectors.iter_mut().find(|v| v.id == two).unwrap().layer = 0;
+        a.work.doc.vectors.iter_mut().find(|v| v.id() == two).unwrap().layer = 0;
         a.work.selection.shapes = vec![one, two];
         a.group_selected();
         assert_eq!(a.work.doc.vectors[0].layer, 2);
         a.ungroup_selected();
-        let layer = |a: &App, id| a.work.doc.vectors.iter().find(|v| v.id == id).unwrap().layer;
+        let layer = |a: &App, id| a.work.doc.vectors.iter().find(|v| v.id() == id).unwrap().layer;
         assert_eq!((layer(&a, one), layer(&a, two)), (1, 0));
 
         // Or all stay with the group.
@@ -349,7 +349,7 @@ mod tests {
         assert_ne!(first, second);
         a.work.selection.shapes = vec![first, second];
         a.ungroup_selected();
-        let mut ids: Vec<u64> = a.work.doc.vectors.iter().map(|v| v.id).collect();
+        let mut ids: Vec<u64> = a.work.doc.vectors.iter().map(|v| v.id()).collect();
         assert_eq!(ids.len(), 4);
         ids.sort_unstable();
         ids.dedup();
@@ -365,7 +365,7 @@ mod tests {
         let text = serde_json::to_string(&a.work.doc).unwrap();
         let back: Doc = serde_json::from_str(&text).unwrap();
         assert_eq!(back.vectors[0].members.len(), 2);
-        assert!(matches!(back.vectors[0].members[0].prim, Prim::Circle { .. }));
+        assert!(matches!(back.vectors[0].members[0].prim(), Prim::Circle { .. }));
         // A project saved before groups were kept like this still opens.
         let plain = serde_json::to_string(&Doc::default()).unwrap();
         assert!(serde_json::from_str::<Doc>(&plain).is_ok());
@@ -649,7 +649,7 @@ mod file_format_tests {
             a.open_path(path.clone()).unwrap_or_else(|why| panic!("{why}"));
             let name = path.display();
             assert_eq!(a.work.doc.vectors.len(), 3, "{name}");
-            assert!(a.work.doc.vectors.iter().any(|v| matches!(&v.prim, Prim::Text { text, .. } if text == "Burin")), "{name}");
+            assert!(a.work.doc.vectors.iter().any(|v| matches!(v.prim(), Prim::Text { text, .. } if text == "Burin")), "{name}");
             assert_eq!(a.work.doc.toolpaths.len(), 2, "{name}");
             for tp in &a.work.doc.toolpaths {
                 assert!(tp.moves().iter().any(|m| !m.rapid), "{name}: {} is worked out again", tp.op.name);

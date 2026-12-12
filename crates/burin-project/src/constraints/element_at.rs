@@ -30,13 +30,13 @@ impl Nearest {
         let Some((c, r)) = as_circle(&v.paths[0]) else { return };
         let d = (at[0] - c[0]).hypot(at[1] - c[1]);
         if wanted.points {
-            self.consider(d * 0.5, Elem::Centre { v: v.id });
+            self.consider(d * 0.5, Elem::Centre { v: v.id() });
         }
         if wanted.circles {
             // Anywhere inside counts, so small holes are easy to hit;
             // when the centre can be picked too, a click right on it means the centre.
             let inside = if wanted.points { self.reach * 0.4 } else { 0.0 };
-            self.consider(if d <= r { inside } else { d - r }, Elem::Round { v: v.id });
+            self.consider(if d <= r { inside } else { d - r }, Elem::Round { v: v.id() });
         }
     }
 
@@ -44,17 +44,17 @@ impl Nearest {
     fn try_arcs(&mut self, v: &Vector, at: P, wanted: &Wanted) {
         let Some((c, _)) = arc_fit(v) else { return };
         if wanted.points {
-            self.consider((at[0] - c[0]).hypot(at[1] - c[1]) * 0.5, Elem::Centre { v: v.id });
+            self.consider((at[0] - c[0]).hypot(at[1] - c[1]) * 0.5, Elem::Centre { v: v.id() });
             for (pi, path) in v.paths.iter().enumerate() {
                 for ni in [0, path.pts.len() - 1] {
                     let q = path.pts[ni];
-                    self.consider((q[0] - at[0]).hypot(q[1] - at[1]) * 0.5, Elem::Node { v: v.id, path: pi, node: ni });
+                    self.consider((q[0] - at[0]).hypot(q[1] - at[1]) * 0.5, Elem::Node { v: v.id(), path: pi, node: ni });
                 }
             }
         }
         if wanted.circles {
             let gap = v.paths.iter().flat_map(|p| p.segments()).map(|(a, b)| geom::dist2_seg(at, a, b)).fold(f64::MAX, f64::min).sqrt();
-            self.consider(gap, Elem::Round { v: v.id });
+            self.consider(gap, Elem::Round { v: v.id() });
         }
     }
 
@@ -63,12 +63,12 @@ impl Nearest {
         for (pi, path) in v.paths.iter().enumerate() {
             if wanted.points {
                 for (ni, q) in path.pts.iter().enumerate() {
-                    self.consider((q[0] - at[0]).hypot(q[1] - at[1]) * 0.5, Elem::Node { v: v.id, path: pi, node: ni });
+                    self.consider((q[0] - at[0]).hypot(q[1] - at[1]) * 0.5, Elem::Node { v: v.id(), path: pi, node: ni });
                 }
             }
             if wanted.lines {
                 for (si, (a, b)) in path.segments().enumerate() {
-                    self.consider(geom::dist2_seg(at, a, b).sqrt(), Elem::Seg { v: v.id, path: pi, seg: si });
+                    self.consider(geom::dist2_seg(at, a, b).sqrt(), Elem::Seg { v: v.id(), path: pi, seg: si });
                 }
             }
         }
@@ -90,7 +90,7 @@ pub fn element_at(doc: &Doc, at: P, reach: f64, want: Want) -> Option<Elem> {
             Body::Rigid => {
                 if wanted.points {
                     if let Some((lo, hi)) = geom::bbox(&v.paths) {
-                        near.consider((at[0] - (lo[0] + hi[0]) / 2.0).hypot(at[1] - (lo[1] + hi[1]) / 2.0), Elem::Centre { v: v.id });
+                        near.consider((at[0] - (lo[0] + hi[0]) / 2.0).hypot(at[1] - (lo[1] + hi[1]) / 2.0), Elem::Centre { v: v.id() });
                     }
                 }
             }

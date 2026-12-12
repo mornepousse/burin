@@ -61,7 +61,7 @@ fn construction_shapes_are_never_cut() {
     let guide = disc(&mut a, [7.0, 7.0], 1.0);
     a.work.selection.shapes = vec![guide];
     a.set_construction(true);
-    assert!(a.work.doc.vectors.iter().find(|v| v.id == guide).unwrap().construction);
+    assert!(a.work.doc.vectors.iter().find(|v| v.id() == guide).unwrap().construction);
     // Alone, it can't make a toolpath.
     a.start_op(crate::cam::toolpath::OpKind::Profile);
     a.calculate_op();
@@ -72,9 +72,9 @@ fn construction_shapes_are_never_cut() {
     let far = a.work.doc.toolpaths[0].moves().iter().filter(|m| !m.rapid && m.p[2] < 0.0).map(|m| m.p[0]).fold(0.0, f64::max);
     assert!(far < 5.0, "only the normal circle is cut: {far}");
     a.set_construction(false);
-    assert!(!a.work.doc.vectors.iter().find(|v| v.id == guide).unwrap().construction);
+    assert!(!a.work.doc.vectors.iter().find(|v| v.id() == guide).unwrap().construction);
     // It still takes part in the rules.
-    a.work.doc.vectors.iter_mut().for_each(|v| v.construction = v.id == guide);
+    a.work.doc.vectors.iter_mut().for_each(|v| v.construction = v.id() == guide);
     assert!(a.add_constraint(Kind::Concentric, vec![Elem::Round { v: keep }, Elem::Round { v: guide }]));
 }
 
@@ -83,7 +83,7 @@ fn new_shapes_can_start_as_construction() {
     let mut a = app();
     a.work.doc.new_construction = true;
     let g = disc(&mut a, [5.0, 5.0], 1.0);
-    assert!(a.work.doc.vectors.iter().find(|v| v.id == g).unwrap().construction);
+    assert!(a.work.doc.vectors.iter().find(|v| v.id() == g).unwrap().construction);
 }
 
 #[test]

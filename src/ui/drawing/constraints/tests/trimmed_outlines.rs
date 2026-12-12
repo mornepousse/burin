@@ -37,7 +37,7 @@ fn dim_on(a: &App, kind: Kind, wanted: f64) -> usize {
 }
 
 fn ends(a: &App, id: u64) -> (P, P) {
-    let p = &a.work.doc.vectors.iter().find(|v| v.id == id).unwrap().paths[0];
+    let p = &a.work.doc.vectors.iter().find(|v| v.id() == id).unwrap().paths[0];
     (p.pts[0], *p.pts.last().unwrap())
 }
 
@@ -53,7 +53,7 @@ fn square_corners(a: &App, id: u64) -> bool {
         .doc
         .vectors
         .iter()
-        .find(|v| v.id == id)
+        .find(|v| v.id() == id)
         .unwrap()
         .paths
         .iter()
@@ -90,7 +90,7 @@ fn after_trimming_the_outline_stays_closed_when_a_dimension_changes() {
     assert!(!a.drawing.rules.conflict, "{}", a.work.notices.status);
     assert!(joined(&a, base, post), "the outline opened: {:?} {:?}", ends(&a, base), ends(&a, post));
     assert!(square_corners(&a, base) && square_corners(&a, post));
-    let (lo, hi) = geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id == base).unwrap().paths).unwrap();
+    let (lo, hi) = geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id() == base).unwrap().paths).unwrap();
     assert!((hi[0] - lo[0] - 8.0).abs() < 1e-3, "{lo:?} {hi:?}");
 }
 
@@ -135,7 +135,7 @@ fn a_cut_circle_stays_a_true_arc_when_its_rules_change() {
         a.maintain_constraints();
     }
     assert!(!a.drawing.rules.conflict, "{}", a.work.notices.status);
-    let v = a.work.doc.vectors.iter().find(|v| v.id == d).unwrap();
+    let v = a.work.doc.vectors.iter().find(|v| v.id() == d).unwrap();
     let (c, r) = crate::project::constraints::arc_fit(v).expect("still an arc");
     assert!((r - 3.0).abs() < 1e-2, "{r}");
     for p in &v.paths[0].pts {
@@ -155,7 +155,7 @@ fn an_arc_can_take_new_rules_after_a_trim() {
     assert_eq!(element_at(&a.work.doc, [5.0, 3.01], 0.05, Want::Circle), Some(Elem::Round { v: d }), "the arc still counts as round");
     assert!(a.add_constraint(Kind::Concentric, vec![Elem::Round { v: d }, Elem::Round { v: e }]));
     a.maintain_constraints();
-    let v = a.work.doc.vectors.iter().find(|v| v.id == d).unwrap();
+    let v = a.work.doc.vectors.iter().find(|v| v.id() == d).unwrap();
     let (c, _) = crate::project::constraints::arc_fit(v).unwrap();
     assert!((c[0] - circle_of(&a, e).0[0]).abs() < 1e-3);
 }
@@ -229,7 +229,7 @@ fn new_rules_and_more_changes_keep_working_after_a_trim() {
         assert!(!a.drawing.rules.conflict, "{value} {width}: {}", a.work.notices.status);
         assert!(joined(&a, base, post), "{value} {width}: {:?} {:?}", ends(&a, base), ends(&a, post));
         assert!(square_corners(&a, base) && square_corners(&a, post), "{value} {width}");
-        let (lo, hi) = geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id == post).unwrap().paths).unwrap();
+        let (lo, hi) = geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id() == post).unwrap().paths).unwrap();
         assert!((hi[1] - lo[1] - value).abs() < 1e-3, "height {value}: {lo:?} {hi:?}");
         assert!((hi[0] - lo[0] - width).abs() < 1e-3, "width {width}: {lo:?} {hi:?}");
     }

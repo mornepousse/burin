@@ -23,7 +23,7 @@ impl Machining {
         });
         // Open lines: how a line that doesn't close is gone over.
         let has_open = op.paths.iter().any(|p| !p.closed)
-            || work.selection.shapes.iter().any(|id| work.doc.vectors.iter().any(|v| v.id == *id && v.paths.iter().any(|p| !p.closed)));
+            || work.selection.shapes.iter().any(|id| work.doc.vectors.iter().any(|v| v.id() == *id && v.paths.iter().any(|p| !p.closed)));
         if has_open {
             open_lines_card(ui, op);
         }

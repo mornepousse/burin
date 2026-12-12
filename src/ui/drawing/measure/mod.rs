@@ -85,7 +85,7 @@ impl MeasureState {
     /// The piece clicked, if its shape is still there.
     pub(in crate::ui) fn inspected_piece(&self, doc: &Doc) -> Option<Piece> {
         let i = self.inspected.as_ref()?;
-        let v = doc.vectors.iter().find(|v| v.id == i.vector)?;
+        let v = doc.vectors.iter().find(|v| v.id() == i.vector)?;
         piece_of(v.paths.get(i.path)?, i.edge)
     }
 }
@@ -123,7 +123,7 @@ fn edge_near(doc: &Doc, w: P, reach: f64) -> Option<Inspected> {
             for k in 0..edges {
                 let d = geom::dist2_seg(w, p.pts[k], p.pts[(k + 1) % n]);
                 if d <= reach * reach && best.as_ref().is_none_or(|(old, _)| d < *old) {
-                    best = Some((d, Inspected { vector: v.id, path: pi, edge: k }));
+                    best = Some((d, Inspected { vector: v.id(), path: pi, edge: k }));
                 }
             }
         }

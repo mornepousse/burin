@@ -144,20 +144,7 @@ fn add_slice_boundaries(doc: &mut Doc, name: &str, model: &Grid, bottom: f64, to
         }
     };
     let id = doc.new_id();
-    doc.vectors.push(Vector {
-        id,
-        paths,
-        layer,
-        prim: crate::project::Prim::Free,
-        construction: false,
-        members: Vec::new(),
-        dimension: None,
-        on_curve: None,
-        turn: 0.0,
-        piece: None,
-        face: doc.active_face,
-        sheet: doc.active_sheet,
-    });
+    doc.vectors.push(Vector::new(id, paths, crate::project::Prim::Free).placed(layer, doc.active_face, doc.active_sheet));
 }
 
 /// The two even ways of slicing: by a thickness, or into a number of slices.

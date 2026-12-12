@@ -424,7 +424,7 @@ impl Constraint {
 
     pub fn valid(&self, doc: &Doc) -> bool {
         self.items.iter().all(|e| {
-            let Some(v) = doc.vectors.iter().find(|v| v.id == e.vector()) else { return false };
+            let Some(v) = doc.vectors.iter().find(|v| v.id() == e.vector()) else { return false };
             match *e {
                 Elem::Node { path, node, .. } => node_usable(v, path, node),
                 Elem::Seg { path, seg, .. } => body_of(v) == Body::Nodes && v.paths.get(path).is_some_and(|p| seg < p.segments().count()),

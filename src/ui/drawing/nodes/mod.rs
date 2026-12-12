@@ -25,7 +25,7 @@ impl ToolInHand {
     /// be is made a curve with points. False when the form open holds no shape of the drawing.
     pub(in crate::ui) fn form_to_nodes(&mut self, work: &mut Work) -> bool {
         let LeftForm::Draw(f) = &self.form else { return false };
-        let Some(id) = f.editing.filter(|id| work.doc.vectors.iter().any(|v| v.id == *id)) else { return false };
+        let Some(id) = f.editing.filter(|id| work.doc.vectors.iter().any(|v| v.id() == *id)) else { return false };
         self.form = LeftForm::None;
         work.selection.shapes = vec![id];
         work.selection.picked_nodes.clear();

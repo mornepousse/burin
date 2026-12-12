@@ -176,7 +176,7 @@ pub(super) fn op_shapes(app: &mut App) {
         let r = if i < 3 { 4.0 } else { 6.0 };
         app.work.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
     }
-    let first = app.work.doc.vectors[app.work.doc.vectors.len() - 5].id;
+    let first = app.work.doc.vectors[app.work.doc.vectors.len() - 5].id();
     app.work.selection.shapes = vec![first];
     bulk::select_similar(&mut app.work, 0.01);
     app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Profile);
@@ -444,7 +444,7 @@ pub(super) fn inlay(app: &mut App) {
     app.load_sample();
     app.layout.view3d = false;
     app.work.selection.shapes =
-        app.work.doc.vectors.iter().filter(|v| matches!(v.prim, Prim::Circle { .. })).map(|v| v.id).take(1).collect();
+        app.work.doc.vectors.iter().filter(|v| matches!(v.prim(), Prim::Circle { .. })).map(|v| v.id()).take(1).collect();
     app.machining.tp_tools.open_inlay(&app.work.doc);
 }
 
@@ -456,7 +456,7 @@ pub(super) fn merge(app: &mut App) {
 
 pub(super) fn grouped(app: &mut App) {
     app.load_sample();
-    app.work.selection.shapes = app.work.doc.vectors.iter().take(2).map(|v| v.id).collect();
+    app.work.selection.shapes = app.work.doc.vectors.iter().take(2).map(|v| v.id()).collect();
     groups::group_selected(&mut app.work, &mut app.drawing.rules);
     app.layout.view3d = false;
     app.machining.right = RightMode::List;

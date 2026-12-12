@@ -77,7 +77,7 @@ impl View2dState {
         if sheet != work.doc.active_sheet as usize {
             let chosen = std::mem::take(&mut work.selection.shapes);
             self.show_sheet(work, model3d, sheet);
-            let here: Vec<u64> = work.doc.vectors.iter().filter(|v| v.sheet as usize == sheet).map(|v| v.id).collect();
+            let here: Vec<u64> = work.doc.vectors.iter().filter(|v| v.sheet as usize == sheet).map(|v| v.id()).collect();
             work.selection.shapes = chosen.into_iter().filter(|id| here.contains(id)).collect();
         }
         work.dirty = true;

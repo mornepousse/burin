@@ -75,13 +75,13 @@ impl VarCopies {
         for v in chosen {
             v.each(&mut |m: &Vector| {
                 marks.extend(m.words().map_or_else(Vec::new, |words| placeholders(words, "{", "}")));
-                sums |= doc.shape_formulas.contains_key(&m.id);
+                sums |= doc.shape_formulas.contains_key(&m.id());
             });
         }
         sums |= doc
             .constraints
             .iter()
-            .any(|c| !c.formula.trim().is_empty() && c.items.iter().all(|e| chosen.iter().any(|v| v.id == e.vector())));
+            .any(|c| !c.formula.trim().is_empty() && c.items.iter().all(|e| chosen.iter().any(|v| v.id() == e.vector())));
         let wanted = data_names(chosen);
         let mut out = Vec::new();
         for v in chosen {
@@ -227,17 +227,17 @@ impl CopiesToAdd {
             // The first ones made stand where the shapes copied are, and take their place.
             self.contexts.remove(0);
             for filled in self.made.drain(..chosen.len()) {
-                if let Some(v) = doc.vectors.iter_mut().find(|v| v.id == filled.id) {
+                if let Some(v) = doc.vectors.iter_mut().find(|v| v.id() == filled.id()) {
                     *v = filled;
                 }
             }
         }
         let (copies, new_rules) = numbered(doc, self.made, chosen, &self.contexts)?;
-        let new_ids: Vec<u64> = copies.iter().map(|c| c.id).collect();
+        let new_ids: Vec<u64> = copies.iter().map(|c| c.id()).collect();
         for one in copies.chunks(chosen.len()) {
             doc.vectors.extend_from_slice(one);
             // A copy of a piece is a piece of its own, and a text on a curve follows its copy's.
-            let pairs: Vec<(u64, u64)> = chosen.iter().zip(one).map(|(v, copy)| (v.id, copy.id)).collect();
+            let pairs: Vec<(u64, u64)> = chosen.iter().zip(one).map(|(v, copy)| (v.id(), copy.id())).collect();
             doc.pieces_mut().sort_out_copies(&pairs.iter().map(|p| p.1).collect::<Vec<_>>());
             doc.join_copies_to_toolpaths(&pairs);
         }
@@ -295,7 +295,7 @@ fn numbered(doc: &mut Doc, made: Vec<Vector>, chosen: &[Vector], contexts: &[Con
     // The rules between the shapes copied go with each copy; a dimension typed with a sum takes
     // the copy's value (and keeps it: the copy no longer follows the variable).
     let rules: Vec<Constraint> =
-        doc.constraints.iter().filter(|c| c.items.iter().all(|e| chosen.iter().any(|v| v.id == e.vector()))).cloned().collect();
+        doc.constraints.iter().filter(|c| c.items.iter().all(|e| chosen.iter().any(|v| v.id() == e.vector()))).cloned().collect();
     let per_copy = chosen.len();
     let mut copies: Vec<Vector> = made;
     let mut new_rules = Vec::new();
@@ -303,10 +303,10 @@ fn numbered(doc: &mut Doc, made: Vec<Vector>, chosen: &[Vector], contexts: &[Con
         let mut map: std::collections::HashMap<u64, u64> = std::collections::HashMap::new();
         for (c, v) in chunk.iter_mut().zip(chosen) {
             c.each_mut(&mut |m: &mut Vector| {
-                m.id = doc.next_id.take();
+                m.set_id(doc.new_id());
                 m.sheet = doc.active_sheet;
             });
-            map.insert(v.id, c.id);
+            map.insert(v.id(), c.id());
         }
         let context = &contexts[k];
         for r in &rules {

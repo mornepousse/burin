@@ -7,7 +7,7 @@ use super::*;
 #[test]
 fn a_two_sided_job_keeps_each_side_apart() {
     let mut h = job_with_square([5.0, 5.0]);
-    let top = h.state().work.doc.vectors[0].id;
+    let top = h.state().work.doc.vectors[0].id();
     h.state_mut().work.doc.job.two_sided = true;
     h.run();
     h.key_press(egui::Key::Num2);
@@ -15,7 +15,7 @@ fn a_two_sided_job_keeps_each_side_apart() {
     assert_eq!(h.state().work.doc.active_face, 1);
     assert!(h.query_by_label("Toggle Top / Bottom Side").is_some(), "the side button shows");
     let bottom = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([3.0, 3.0], 1.0))], Prim::Free);
-    assert_eq!(h.state().work.doc.vectors.iter().find(|v| v.id == bottom).unwrap().face, 1);
+    assert_eq!(h.state().work.doc.vectors.iter().find(|v| v.id() == bottom).unwrap().face, 1);
     // Select all takes only the bottom side's shape.
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
     h.run();
@@ -40,12 +40,12 @@ fn a_two_sided_job_keeps_each_side_apart() {
     // Turning the block the other way puts the bottom side's shapes half a turn round the middle.
     h.state_mut().change_flip_direction();
     assert!(h.state().work.doc.job.flip_around_y);
-    let (lo, hi) = crate::geom::bbox(&h.state().work.doc.vectors.iter().find(|v| v.id == bottom).unwrap().paths).unwrap();
+    let (lo, hi) = crate::geom::bbox(&h.state().work.doc.vectors.iter().find(|v| v.id() == bottom).unwrap().paths).unwrap();
     assert!(((lo[0] + hi[0]) / 2.0 - 7.0).abs() < 1e-6 && ((lo[1] + hi[1]) / 2.0 - 7.0).abs() < 1e-6);
     // One step undoes it.
     h.state_mut().do_undo();
     assert!(!h.state().work.doc.job.flip_around_y);
-    let (lo, hi) = crate::geom::bbox(&h.state().work.doc.vectors.iter().find(|v| v.id == bottom).unwrap().paths).unwrap();
+    let (lo, hi) = crate::geom::bbox(&h.state().work.doc.vectors.iter().find(|v| v.id() == bottom).unwrap().paths).unwrap();
     assert!(((lo[0] + hi[0]) / 2.0 - 3.0).abs() < 1e-6, "back where it was");
     // A single-sided job shows everything again.
     h.state_mut().work.doc.job.two_sided = false;
@@ -64,7 +64,7 @@ fn what_is_copied_to_the_other_face_lies_behind() {
     h.state_mut().copy_to_other_face();
     let copy = h.state().work.doc.vectors.last().unwrap();
     let (lo, hi) = crate::geom::bbox(&copy.paths).unwrap();
-    assert_eq!((copy.face, copy.id == id), (1, false));
+    assert_eq!((copy.face, copy.id() == id), (1, false));
     assert!(((lo[0] + hi[0]) / 2.0 - 8.0).abs() < 1e-6 && ((lo[1] + hi[1]) / 2.0 - 3.0).abs() < 1e-6);
     let at = |h: &mut Harness<'static, App>, x: f64| {
         h.state_mut().refresh_model();

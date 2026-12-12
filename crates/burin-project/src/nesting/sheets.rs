@@ -27,7 +27,7 @@ impl Nesting<'_> {
             let mut there = Vec::new();
             for v in &self.doc.vectors {
                 let same_face = !self.doc.job.two_sided || v.face == self.doc.active_face;
-                if v.sheet as usize == sheet && same_face && !parts.contains(&v.id) && !v.construction {
+                if v.sheet as usize == sheet && same_face && !parts.contains(&v.id()) && !v.construction {
                     there.extend(v.paths.iter().filter(|p| p.closed && p.pts.len() > 2).cloned());
                 }
             }
@@ -60,7 +60,7 @@ impl Nesting<'_> {
                 let (dx, dy) = if job.flip_around_y { (to.width - job.width, 0.0) } else { (0.0, to.height - job.height) };
                 self.doc.vectors.translate(&others, dx, dy);
             }
-            for v in self.doc.vectors.iter_mut().filter(|v| ids.contains(&v.id) || others.contains(&v.id)) {
+            for v in self.doc.vectors.iter_mut().filter(|v| ids.contains(&v.id()) || others.contains(&v.id())) {
                 v.sheet = sheet as u8;
             }
         }

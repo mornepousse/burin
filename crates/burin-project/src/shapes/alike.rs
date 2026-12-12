@@ -16,7 +16,7 @@ impl Doc {
     pub fn shapes_like(&self, seeds: &[Class], tol: f64) -> Vec<u64> {
         let sight = self.sight();
         let like = |v: &Vector| classify(v).is_some_and(|c| seeds.iter().any(|s| s.same_as(&c, tol)));
-        self.vectors.iter().filter(|v| sight.can_pick(v) && like(v)).map(|v| v.id).collect()
+        self.vectors.iter().filter(|v| sight.can_pick(v) && like(v)).map(|v| v.id()).collect()
     }
 }
 
@@ -32,7 +32,7 @@ pub fn classify(v: &Vector) -> Option<Class> {
         }
     }
     let (lo, hi) = geom::bbox(&v.paths)?;
-    match v.prim.kind() {
+    match v.prim().kind() {
         Prim::Rect { .. } => Some(Class::Rectangle { w: hi[0] - lo[0], h: hi[1] - lo[1] }),
         _ => Some(Class::Other { w: hi[0] - lo[0], h: hi[1] - lo[1] }),
     }
@@ -46,8 +46,8 @@ impl Shapes {
         for v in self.iter().filter(|v| sight.can_pick(v) && layer.is_none_or(|l| v.layer == l)) {
             let Some(class) = classify(v) else { continue };
             match groups.iter_mut().find(|g| g.class.same_as(&class, tol)) {
-                Some(g) => g.ids.push(v.id),
-                None => groups.push(SimilarGroup { class, ids: vec![v.id] }),
+                Some(g) => g.ids.push(v.id()),
+                None => groups.push(SimilarGroup { class, ids: vec![v.id()] }),
             }
         }
         groups.sort_by_key(|g| std::cmp::Reverse(g.ids.len()));
@@ -67,7 +67,7 @@ impl Shapes {
         in_proportion: bool,
     ) -> usize {
         let mut changed = 0;
-        for v in self.iter_mut().filter(|v| ids.contains(&v.id)) {
+        for v in self.iter_mut().filter(|v| ids.contains(&v.id())) {
             let Some(class) = classify(v) else { continue };
             let Some((lo, hi)) = geom::bbox(&v.paths) else { continue };
             let at = anchor.of_box(lo, hi);
@@ -76,7 +76,7 @@ impl Shapes {
                 let Some((c, _)) = as_circle(&v.paths[0]) else { continue };
                 let c = [at[0] + (c[0] - at[0]) * new / old, at[1] + (c[1] - at[1]) * new / old];
                 v.paths = vec![Path::closed(geom::circle(c, new / 2.0))];
-                v.prim = Prim::Circle { c, r: new / 2.0 };
+                v.set_prim(Prim::Circle { c, r: new / 2.0 });
                 changed += 1;
                 continue;
             }
@@ -94,11 +94,11 @@ impl Shapes {
             // A rounded corner keeps its radius, unless all of the shape grows or shrinks alike.
             let round = if in_proportion && sx == sy { sx } else { 1.0 };
             let sized = |p: P| [at[0] + (p[0] - at[0]) * sx, at[1] + (p[1] - at[1]) * sy];
-            match v.prim {
+            match v.prim().clone() {
                 // Still drawn as the rectangle it began as: its rounded corners can stay round.
                 Prim::Rect { c, w: pw, h: ph, corner } if v.drawn_as().is_some() => {
-                    v.prim = Prim::Rect { c: sized(c), w: pw * sx, h: ph * sy, corner: corner * round };
-                    v.paths = v.prim.paths();
+                    v.set_prim(Prim::Rect { c: sized(c), w: pw * sx, h: ph * sy, corner: corner * round });
+                    v.paths = v.prim().paths();
                 }
                 _ => v.place(&sized),
             }

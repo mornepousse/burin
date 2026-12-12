@@ -27,7 +27,7 @@ pub(super) fn convert_to_curves(work: &mut Work) {
 /// one between its last point and its first.
 pub(super) fn toggle_closed_curves(work: &mut Work) {
     let ids: Vec<u64> =
-        work.chosen_vectors().filter(|v| matches!(&v.prim, Prim::Bezier { anchors, .. } if anchors.len() >= 2)).map(|v| v.id).collect();
+        work.chosen_vectors().filter(|v| matches!(v.prim(), Prim::Bezier { anchors, .. } if anchors.len() >= 2)).map(|v| v.id()).collect();
     if ids.is_empty() {
         return;
     }

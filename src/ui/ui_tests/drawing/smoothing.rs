@@ -28,7 +28,7 @@ fn job_with_plate() -> (Harness<'static, App>, u64) {
 }
 
 fn anchors(h: &Harness<'static, App>) -> Vec<crate::bezier::Anchor> {
-    match &h.state().work.doc.vectors[0].prim {
+    match &h.state().work.doc.vectors[0].prim() {
         Prim::Bezier { anchors, .. } => anchors.clone(),
         other => panic!("a curve, not {other:?}"),
     }
@@ -41,7 +41,7 @@ fn the_window_smooths_the_chosen_shape_in_its_place() {
     assert!(h.query_by_label_contains("28 points before, 12 now.").is_some());
     click(&mut h, "Apply");
     assert_eq!(h.state().work.doc.vectors.len(), 1);
-    assert_eq!((h.state().work.doc.vectors[0].id, h.state().work.selection.shapes.clone()), (id, vec![id]), "the same shape");
+    assert_eq!((h.state().work.doc.vectors[0].id(), h.state().work.selection.shapes.clone()), (id, vec![id]), "the same shape");
     assert_eq!(anchors(&h).len(), 12);
     let round = anchors(&h).iter().filter(|a| ((a.at[0] - 7.0).hypot(a.at[1] - 6.0) - 1.0).abs() < 1e-6).count();
     assert_eq!(round, 3, "the corner's two ends and middle are on its circle");
@@ -73,7 +73,7 @@ fn separate_lines_are_joined_and_smoothed_and_stay_in_their_toolpath() {
     let doc = &h.state().work.doc;
     assert_eq!(doc.vectors.len(), 1);
     assert!(doc.vectors[0].paths[0].closed && doc.vectors[0].layer == layer);
-    assert_eq!(doc.toolpaths[0].op.source, [doc.vectors[0].id]);
+    assert_eq!(doc.toolpaths[0].op.source, [doc.vectors[0].id()]);
     assert_eq!(anchors(&h).len(), 12);
 }
 
@@ -88,8 +88,8 @@ fn a_group_keeps_its_shapes_each_smoothed() {
     h.run();
     click(&mut h, "Apply");
     let v = &h.state().work.doc.vectors[0];
-    assert!(v.id == group && v.members.len() == 2 && v.paths.len() == 2);
-    assert!(matches!(&v.members[0].prim, Prim::Bezier { anchors, .. } if anchors.len() == 12));
+    assert!(v.id() == group && v.members.len() == 2 && v.paths.len() == 2);
+    assert!(matches!(v.members[0].prim(), Prim::Bezier { anchors, .. } if anchors.len() == 12));
     assert_eq!(v.members[1].paths[0].pts.len(), 4, "the square is left alone");
     assert!(v.members_now().is_some(), "can be ungrouped");
 }
@@ -100,7 +100,7 @@ fn shapes_drawn_as_what_they_are_stay() {
     h.state_mut().open_curve_fit();
     h.run();
     assert!(h.query_by_label_contains("Nothing to smooth").is_some());
-    assert!(matches!(h.state().work.doc.vectors[0].prim, Prim::Circle { .. }));
+    assert!(matches!(h.state().work.doc.vectors[0].prim(), Prim::Circle { .. }));
 }
 
 /// The person's request: part of a shape only, the rest left as it was.
@@ -127,7 +127,10 @@ fn part_of_a_line_is_made_an_arc_with_the_node_tool() {
     }
     assert!(h.state().work.notices.status.contains("Arc of radius 1.0 "), "{}", h.state().work.notices.status);
     click(&mut h, "Undo");
-    assert!(matches!(h.state().work.doc.vectors[0].prim, Prim::Free) && h.state().work.doc.vectors[0].paths[0].pts == pts, "one step back");
+    assert!(
+        matches!(h.state().work.doc.vectors[0].prim(), Prim::Free) && h.state().work.doc.vectors[0].paths[0].pts == pts,
+        "one step back"
+    );
 }
 
 #[test]
@@ -168,5 +171,5 @@ fn the_points_of_a_plain_line_are_picked_moved_and_taken_away() {
     h.run();
     let left = &h.state().work.doc.vectors[0];
     assert_eq!(left.paths[0].pts.len(), 26);
-    assert!(matches!(left.prim, Prim::Free));
+    assert!(matches!(left.prim(), Prim::Free));
 }

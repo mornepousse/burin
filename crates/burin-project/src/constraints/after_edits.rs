@@ -22,8 +22,8 @@ pub type TrimEnd = (u64, P, Elem);
 pub fn follow_edit(doc: &mut Doc, before: &[Vector]) -> Option<usize> {
     let changed: Vec<u64> = before
         .iter()
-        .filter(|old| doc.vectors.iter().find(|v| v.id == old.id).is_none_or(|v| v.paths != old.paths))
-        .map(|v| v.id)
+        .filter(|old| doc.vectors.iter().find(|v| v.id() == old.id()).is_none_or(|v| v.paths != old.paths))
+        .map(|v| v.id())
         .collect();
     if changed.is_empty() {
         return None;
@@ -105,10 +105,10 @@ fn rule_after_edit(
 
 /// Finds, after an edit, what a rule's element pointed at before it.
 fn find_again(doc: &Doc, before: &[Vector], e: Elem, tol: f64) -> Found {
-    let Some(old) = before.iter().find(|v| v.id == e.vector()) else { return Found::Gone };
+    let Some(old) = before.iter().find(|v| v.id() == e.vector()) else { return Found::Gone };
     // Its own shape first, then wherever the edit may have moved it.
     // A shape that still exists keeps its own rules: another one may just happen to line up.
-    let own: Vec<&Vector> = doc.vectors.iter().filter(|v| v.id == old.id).collect();
+    let own: Vec<&Vector> = doc.vectors.iter().filter(|v| v.id() == old.id()).collect();
     let search: Vec<&Vector> = if own.is_empty() { doc.vectors.iter().collect() } else { own };
     match e {
         Elem::Node { path, node, .. } => point_again(&search, old, path, node, tol),
@@ -123,14 +123,18 @@ fn round_again(doc: &Doc, search: &[&Vector], old: &Vector, e: Elem, tol: f64) -
         for v in search.iter().filter(|v| matches!(body_of(v), Body::Round | Body::Arc)) {
             if let Some((c2, r2)) = round_shape(v) {
                 if (c[0] - c2[0]).hypot(c[1] - c2[1]) <= tol && (r - r2).abs() <= tol {
-                    return Found::One(if matches!(e, Elem::Round { .. }) { Elem::Round { v: v.id } } else { Elem::Centre { v: v.id } });
+                    return Found::One(if matches!(e, Elem::Round { .. }) {
+                        Elem::Round { v: v.id() }
+                    } else {
+                        Elem::Centre { v: v.id() }
+                    });
                 }
             }
         }
         return Found::Gone;
     }
     // A rigid shape's centre only means the same thing if the shape is unchanged.
-    let Some(now) = doc.vectors.iter().find(|v| v.id == old.id) else { return Found::Gone };
+    let Some(now) = doc.vectors.iter().find(|v| v.id() == old.id()) else { return Found::Gone };
     match (geom::bbox(&old.paths), geom::bbox(&now.paths)) {
         (Some(a), Some(b))
             if body_of(now) == Body::Rigid
@@ -152,7 +156,7 @@ pub fn attach_trim_ends(doc: &mut Doc, pending: Vec<TrimEnd>) {
             continue;
         }
         let node_at = |id: u64| -> Option<Elem> {
-            let v = doc.vectors.iter().find(|x| x.id == id)?;
+            let v = doc.vectors.iter().find(|x| x.id() == id)?;
             for (pi, q) in v.paths.iter().enumerate() {
                 for (ni, x) in q.pts.iter().enumerate() {
                     if node_usable(v, pi, ni) && (x[0] - point[0]).hypot(x[1] - point[1]) <= tol {
@@ -189,7 +193,7 @@ pub fn hold_fillet(doc: &mut Doc, id: u64, start: P, end: P) {
         return;
     }
     let tol = doc.job.width.max(doc.job.height) * 1e-6;
-    let Some(v) = doc.vectors.iter().find(|x| x.id == id) else { return };
+    let Some(v) = doc.vectors.iter().find(|x| x.id() == id) else { return };
     // The first point of the fillet, the point before it, and its last point.
     let spot = v.paths.iter().enumerate().find_map(|(pi, q)| {
         let n = q.pts.len();
@@ -250,7 +254,7 @@ fn point_again(search: &[&Vector], old: &Vector, path: usize, node: usize, tol: 
         for (pi, q) in v.paths.iter().enumerate() {
             let spot = q.pts.iter().enumerate().position(|(ni, x)| node_usable(v, pi, ni) && (x[0] - p[0]).hypot(x[1] - p[1]) <= tol);
             if let Some(ni) = spot {
-                return Found::One(Elem::Node { v: v.id, path: pi, node: ni });
+                return Found::One(Elem::Node { v: v.id(), path: pi, node: ni });
             }
         }
     }
@@ -276,7 +280,7 @@ fn line_again(search: &[&Vector], old: &Vector, path: usize, seg: usize, tol: f6
                 let (lo, hi) = (t(c).min(t(d)), t(c).max(t(d)));
                 let overlap = hi.min(len) - lo.max(0.0);
                 if overlap > tol {
-                    pieces.push((overlap, Elem::Seg { v: v.id, path: pi, seg: si }));
+                    pieces.push((overlap, Elem::Seg { v: v.id(), path: pi, seg: si }));
                 }
             }
         }

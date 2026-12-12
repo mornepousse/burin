@@ -159,7 +159,7 @@ pub(super) fn saved_group(
     for item in &group.items {
         match item {
             burin_files::import::crv3d::SavedItem::Shape(mark) => {
-                let at = by_mark.get(mark).and_then(|id| doc.vectors.iter().position(|v| v.id == *id));
+                let at = by_mark.get(mark).and_then(|id| doc.vectors.iter().position(|v| v.id() == *id));
                 members.extend(at.map(|at| doc.vectors.remove(at)));
             }
             burin_files::import::crv3d::SavedItem::Group(inner) => members.extend(saved_group(doc, by_mark, inner)),
@@ -170,19 +170,10 @@ pub(super) fn saved_group(
     }
     let layer = group.layer.unwrap_or(members[0].layer);
     let paths = members.iter().flat_map(|m| m.paths.iter().cloned()).collect();
-    Some(Vector {
-        id: doc.new_id(),
-        paths,
-        layer,
-        prim: Prim::Free,
-        construction: false,
-        members,
-        piece: None,
-        face: 0,
-        sheet: 0,
-        dimension: None,
-        on_curve: None,
-        turn: 0.0,
+    Some({
+        let mut v = Vector::new(doc.new_id(), paths, Prim::Free).placed(layer, 0, 0);
+        v.members = members;
+        v
     })
 }
 

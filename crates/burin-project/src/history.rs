@@ -103,10 +103,10 @@ fn share_shapes(now: &[Vector], kept: &[Arc<Vector>]) -> Vec<Arc<Vector>> {
     now.iter()
         .enumerate()
         .map(|(i, v)| {
-            let at = if kept.get(i).is_some_and(|o| o.id == v.id) {
+            let at = if kept.get(i).is_some_and(|o| o.id() == v.id()) {
                 Some(i)
             } else {
-                places.get_or_insert_with(|| kept.iter().enumerate().map(|(k, o)| (o.id, k)).collect()).get(&v.id).copied()
+                places.get_or_insert_with(|| kept.iter().enumerate().map(|(k, o)| (o.id(), k)).collect()).get(&v.id()).copied()
             };
             at.map(|k| &kept[k]).filter(|o| ***o == *v).cloned().unwrap_or_else(|| Arc::new(v.clone()))
         })
@@ -173,7 +173,7 @@ mod tests {
         doc.vectors.remove(0);
         undo.keep(&mut doc);
         let shared = |id: u64| {
-            let found = |s: &Step| s.vectors.iter().find(|v| v.id == id).cloned().unwrap();
+            let found = |s: &Step| s.vectors.iter().find(|v| v.id() == id).cloned().unwrap();
             Arc::ptr_eq(&found(&undo.0[0]), &found(&undo.0[1]))
         };
         assert!(shared(ids[1]) && shared(ids[3]), "the same shape, kept once");

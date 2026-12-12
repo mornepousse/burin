@@ -99,7 +99,7 @@ impl MachineFiles {
         piece: u64,
         only: Option<usize>,
     ) -> Result<Vec<Toolpath>, String> {
-        let shapes: Vec<u64> = work.doc.vectors.iter().filter(|v| v.piece == Some(piece)).map(|v| v.id).collect();
+        let shapes: Vec<u64> = work.doc.vectors.iter().filter(|v| v.piece == Some(piece)).map(|v| v.id()).collect();
         let lines = work.doc.vectors.current_paths();
         let chosen: Vec<&Toolpath> = work
             .doc

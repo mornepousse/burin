@@ -41,7 +41,7 @@ fn trimming_a_ruled_shape_with_the_mouse_leaves_it_in_place() {
     h.run();
     let a = h.state();
     assert!(!a.drawing.rules.conflict, "{}", a.work.notices.status);
-    let v = a.work.doc.vectors.iter().find(|v| v.id == plate).unwrap();
+    let v = a.work.doc.vectors.iter().find(|v| v.id() == plate).unwrap();
     let pts: Vec<[f64; 2]> = v.paths.iter().flat_map(|p| p.pts.iter().copied()).collect();
     assert!(pts.iter().any(|p| p[0] == 2.0 && p[1] == 7.0), "the far corner stays: {pts:?}");
     assert!(!pts.iter().any(|p| p[0] == 8.0 && p[1] == 7.0), "the trimmed corner is gone: {pts:?}");
@@ -99,7 +99,7 @@ fn a_quick_click_still_trims_exactly_once() {
 #[test]
 fn a_sweep_that_starts_on_a_dimension_label_still_trims() {
     let mut h = trim_setup();
-    let id = h.state().work.doc.vectors[0].id;
+    let id = h.state().work.doc.vectors[0].id();
     assert!(h.state_mut().make_dimension(&[Elem::Seg { v: id, path: 0, seg: 0 }], DimMode::Smart));
     h.state_mut().drawing.rules.dim.edit = None;
     h.run();
@@ -167,7 +167,7 @@ fn trim_and_fillet_show_what_a_click_would_take() {
     assert!(arc.is_some_and(|a| a.len() > 3));
     h.hover_at(h.state().drawing.view2d.camera.to_screen([13.1, 13.05]));
     h.run();
-    assert!(h.state().work.doc.vectors.iter().any(|v| v.id == sq && v.paths[0].pts.len() == 4), "nothing changed yet");
+    assert!(h.state().work.doc.vectors.iter().any(|v| v.id() == sq && v.paths[0].pts.len() == 4), "nothing changed yet");
 }
 
 /// The person's request: a second click on a rounded corner puts it back; with another kind or
@@ -176,7 +176,7 @@ fn trim_and_fillet_show_what_a_click_would_take() {
 fn a_rounded_corner_is_put_back_or_changed_by_clicking_it_again() {
     let mut h = job_with_square([5.0, 5.0]);
     let sq = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([15.0, 15.0], 4.0, 4.0, 0.0))], Prim::Free);
-    let pts = |h: &Harness<'static, App>| h.state().work.doc.vectors.iter().find(|v| v.id == sq).unwrap().paths[0].pts.clone();
+    let pts = |h: &Harness<'static, App>| h.state().work.doc.vectors.iter().find(|v| v.id() == sq).unwrap().paths[0].pts.clone();
     let square = pts(&h);
     // Rounded, then the same click puts the corner back exactly.
     assert!(h.state_mut().fillet_at([13.05, 13.05], 0.3, 0.5, FilletKind::Normal));

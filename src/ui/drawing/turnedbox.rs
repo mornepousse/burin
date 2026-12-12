@@ -20,7 +20,7 @@ pub(in crate::ui) fn box_turned(work: &Work) -> Option<TurnedBox> {
 /// The chosen shapes' box is straight on the sheet again; the shapes stay as they are.
 pub(in crate::ui) fn straighten_box(work: &mut Work) {
     work.checkpoint();
-    for v in work.doc.vectors.iter_mut().filter(|v| work.selection.shapes.contains(&v.id)) {
+    for v in work.doc.vectors.iter_mut().filter(|v| work.selection.shapes.contains(&v.id())) {
         v.turn = 0.0;
     }
     work.dirty = true;

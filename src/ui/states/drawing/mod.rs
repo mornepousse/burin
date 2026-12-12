@@ -74,7 +74,7 @@ pub(super) fn inspect(app: &mut App) {
             ))
         })
         .unwrap_or(0);
-    app.drawing.measure.inspected = Some(drawing::measure::Inspected { vector: app.work.doc.vectors[0].id, path: 0, edge });
+    app.drawing.measure.inspected = Some(drawing::measure::Inspected { vector: app.work.doc.vectors[0].id(), path: 0, edge });
 }
 
 /// A rounded rectangle on a new job, the measure tool in hand. Returns the job's width and height.

@@ -49,9 +49,9 @@ impl Shapes {
     /// A shape's short name, as the rules list gives it: its kind and its number among those of
     /// that kind ("Rectangle 1", "Circle 2", "Line 3").
     pub fn label(&self, id: u64) -> String {
-        let Some(v) = self.iter().find(|v| v.id == id) else { return "?".into() };
+        let Some(v) = self.iter().find(|v| v.id() == id) else { return "?".into() };
         let kind = v.kind_name();
-        let number = self.iter().take_while(|w| w.id != id).filter(|w| w.kind_name() == kind).count() + 1;
+        let number = self.iter().take_while(|w| w.id() != id).filter(|w| w.kind_name() == kind).count() + 1;
         format!("{kind} {number}")
     }
 
@@ -66,6 +66,6 @@ impl Shapes {
 
     /// The shapes whose lines aren't what they were.
     pub fn reshaped_since(&self, before: &[Vector]) -> Vec<u64> {
-        self.iter().filter(|v| before.iter().find(|b| b.id == v.id).is_none_or(|b| b.paths != v.paths)).map(|v| v.id).collect()
+        self.iter().filter(|v| before.iter().find(|b| b.id() == v.id()).is_none_or(|b| b.paths != v.paths)).map(|v| v.id()).collect()
     }
 }

@@ -1,7 +1,7 @@
 //! Rounding a corner: finding it, working out the fillet, showing it beforehand.
 
 use super::Shapes;
-use crate::{FilletMark, Fillets, Prim, Sight, Vector};
+use crate::{FilletMark, Fillets, Sight, Vector};
 use burin_geometry::geom::{self, corner_points, round_corner, FilletKind, P};
 
 /// A fillet worked out: the path's new points, the arc alone, and where it starts and ends.
@@ -51,14 +51,14 @@ impl FilletPlan {
     /// Rounds the corner. The shape it is on.
     pub fn apply(self, shapes: &mut Shapes, fillets: &mut Fillets, kind: FilletKind, radius: f64) -> u64 {
         // What the corner was, kept so a click on it later can put it back or change the fillet.
-        let id = shapes[self.vi].id;
+        let id = shapes[self.vi].id();
         let old = shapes[self.vi].paths[self.pi].pts.clone();
         if let Some(mark) = FilletMark::between(id, self.pi, &old, &self.pts, kind, radius) {
             fillets.push(mark);
         }
         let v = &mut shapes[self.vi];
         v.paths[self.pi].pts = self.pts;
-        v.prim = Prim::Free;
+        v.forget_drawn_as();
         id
     }
 }

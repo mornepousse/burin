@@ -47,7 +47,7 @@ fn rules_follow_their_edge_after_a_trim() {
     a.maintain_constraints();
     // The right side keeps its upright rule: moving its top corner must keep it upright.
     let (mut top, mut bottom) = (None, None);
-    for (pi, path) in a.work.doc.vectors.iter().find(|v| v.id == plate).unwrap().paths.iter().enumerate() {
+    for (pi, path) in a.work.doc.vectors.iter().find(|v| v.id() == plate).unwrap().paths.iter().enumerate() {
         for (ni, q) in path.pts.iter().enumerate() {
             if (q[0] - 8.0).abs() < 1e-6 && (q[1] - 7.0).abs() < 1e-6 {
                 top = Some((pi, ni));
@@ -59,9 +59,9 @@ fn rules_follow_their_edge_after_a_trim() {
     }
     let (tp, tn) = top.unwrap();
     let (bp, bn) = bottom.unwrap();
-    a.work.doc.vectors.iter_mut().find(|v| v.id == plate).unwrap().paths[tp].pts[tn][0] = 9.0;
+    a.work.doc.vectors.iter_mut().find(|v| v.id() == plate).unwrap().paths[tp].pts[tn][0] = 9.0;
     a.maintain_constraints();
-    let v = a.work.doc.vectors.iter().find(|v| v.id == plate).unwrap();
+    let v = a.work.doc.vectors.iter().find(|v| v.id() == plate).unwrap();
     assert!((v.paths[tp].pts[tn][0] - v.paths[bp].pts[bn][0]).abs() < 1e-3, "the side stayed upright");
 }
 
@@ -87,7 +87,7 @@ fn a_cut_circle_keeps_its_circle_rules_without_moving() {
     assert!(a.add_constraint(Kind::Concentric, vec![Elem::Round { v: d }, Elem::Round { v: e }]));
     assert!(a.make_dimension(&[Elem::Round { v: d }], DimMode::Smart));
     a.drawing.rules.dim.edit = None;
-    let before = geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id == e).unwrap().paths).unwrap();
+    let before = geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id() == e).unwrap().paths).unwrap();
     assert!(a.trim_at([5.0, 7.0], 0.1, false));
     a.maintain_constraints();
     assert_eq!(
@@ -96,8 +96,8 @@ fn a_cut_circle_keeps_its_circle_rules_without_moving() {
         "circle rules carry over to the arc: {:?}",
         a.work.doc.constraints
     );
-    assert_eq!(geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id == e).unwrap().paths).unwrap(), before);
-    let (lo, hi) = geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id == d).unwrap().paths).unwrap();
+    assert_eq!(geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id() == e).unwrap().paths).unwrap(), before);
+    let (lo, hi) = geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id() == d).unwrap().paths).unwrap();
     assert!((hi[1] - 5.0).abs() < 1e-3 && (lo[1] - 3.0).abs() < 1e-3 && (hi[0] - lo[0] - 4.0).abs() < 0.01, "half a circle: {lo:?} {hi:?}");
     let _ = cutter;
 }
@@ -111,14 +111,14 @@ fn splitting_a_line_keeps_both_pieces_in_line_and_level() {
     assert!(a.add_constraint(Kind::Horizontal, vec![seg(l)]));
     assert!(a.trim_at([5.0, 5.0], 0.1, false));
     a.maintain_constraints();
-    let v = a.work.doc.vectors.iter().find(|v| v.id == l).unwrap();
+    let v = a.work.doc.vectors.iter().find(|v| v.id() == l).unwrap();
     assert_eq!(v.paths.len(), 2);
     assert!(a.work.doc.constraints.iter().filter(|c| c.kind == Kind::Horizontal).count() >= 2, "{:?}", a.work.doc.constraints);
     assert!(a.work.doc.constraints.iter().any(|c| c.kind == Kind::Collinear), "{:?}", a.work.doc.constraints);
     // Lifting one piece lifts the other.
-    a.work.doc.vectors.iter_mut().find(|v| v.id == l).unwrap().paths[0].pts[0][1] = 6.0;
+    a.work.doc.vectors.iter_mut().find(|v| v.id() == l).unwrap().paths[0].pts[0][1] = 6.0;
     a.maintain_constraints();
-    let v = a.work.doc.vectors.iter().find(|v| v.id == l).unwrap();
+    let v = a.work.doc.vectors.iter().find(|v| v.id() == l).unwrap();
     let ys: Vec<f64> = v.paths.iter().flat_map(|p| p.pts.iter().map(|q| q[1])).collect();
     assert!(ys.iter().all(|y| (y - ys[0]).abs() < 1e-3), "{ys:?}");
 }
@@ -177,7 +177,7 @@ fn a_fillet_keeps_the_rules_on_the_other_edges() {
         a.maintain_constraints();
     }
     assert!(!a.drawing.rules.conflict, "{}", a.work.notices.status);
-    let (lo, hi) = geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id == plate).unwrap().paths).unwrap();
+    let (lo, hi) = geom::bbox(&a.work.doc.vectors.iter().find(|v| v.id() == plate).unwrap().paths).unwrap();
     assert!(
         (lo[0] - 2.0).abs() < 1e-3 && (hi[0] - 8.0).abs() < 1e-3 && (lo[1] - 3.0).abs() < 1e-3 && (hi[1] - 7.0).abs() < 1e-3,
         "{lo:?} {hi:?}"

@@ -15,7 +15,7 @@ fn template_item(doc: &Doc, tp: &Toolpath) -> Item {
     let selector_layers: Vec<String> =
         op.selector.as_ref().filter(|f| !f.visible_layers).map_or(Vec::new(), |f| f.layers.iter().filter_map(|i| name_of(*i)).collect());
     // With no filter, the layer its shapes are on says which shapes it is for.
-    let mut on: Vec<usize> = doc.vectors.iter().filter(|v| op.source.contains(&v.id)).map(|v| v.layer).collect();
+    let mut on: Vec<usize> = doc.vectors.iter().filter(|v| op.source.contains(&v.id())).map(|v| v.layer).collect();
     on.dedup();
     on.sort_unstable();
     on.dedup();

@@ -11,16 +11,16 @@ impl Doc {
     pub fn copy_to_other_face(&mut self, ids: &[u64]) {
         let face = 1 - self.active_face.min(1);
         let ids: HashSet<u64> = ids.iter().copied().collect();
-        let chosen: Vec<_> = self.vectors.iter().filter(|v| ids.contains(&v.id)).cloned().collect();
+        let chosen: Vec<_> = self.vectors.iter().filter(|v| ids.contains(&v.id())).cloned().collect();
         let mut made = Vec::new();
         for mut v in chosen {
             v.each_mut(&mut |v| {
-                v.id = self.new_id();
+                v.set_id(self.new_id());
                 v.face = face;
                 v.place(&|p| self.job.through(p));
                 (v.on_curve, v.dimension) = (None, None);
             });
-            made.push(v.id);
+            made.push(v.id());
             self.vectors.push(v);
         }
         self.pieces_mut().sort_out_copies(&made);

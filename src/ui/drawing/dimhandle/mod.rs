@@ -15,7 +15,7 @@ pub(crate) use types::{Grip, Pull};
 
 /// Draws a dimension again with the handle held now at `to`: whether that changed it.
 fn pull_dimension(work: &mut Work, pull: &Pull, to: P) -> bool {
-    let Some(i) = work.doc.vectors.iter().position(|v| v.id == pull.id) else { return false };
+    let Some(i) = work.doc.vectors.iter().position(|v| v.id() == pull.id) else { return false };
     let Some(mut mark) = work.doc.vectors[i].dimension.as_deref().cloned() else { return false };
     let was = pull.span;
     let span = match pull.grip {
@@ -60,8 +60,8 @@ fn chosen_dimension<'a>(board: &DrawingBoard, work: &'a Work) -> Option<(u64, &'
     if board.in_hand.tool != Tool2::Select || !ready {
         return None;
     }
-    let v = work.doc.vectors.iter().find(|v| v.id == *only)?;
-    dimension_of(v).map(|(mark, span)| (v.id, mark, span))
+    let v = work.doc.vectors.iter().find(|v| v.id() == *only)?;
+    dimension_of(v).map(|(mark, span)| (v.id(), mark, span))
 }
 
 /// The chosen dimension's handles, on the screen. While more dimensions are being drawn, its ends
@@ -75,7 +75,7 @@ pub(in crate::ui) fn dimension_handles(board: &DrawingBoard, work: &Work) -> Vec
         out.push((Grip::To, board.view2d.camera.to_screen(span.b)));
     }
     out.push((Grip::Line, board.view2d.camera.to_screen([(p[0] + q[0]) / 2.0, (p[1] + q[1]) / 2.0])));
-    let v = work.doc.vectors.iter().find(|v| v.id == id);
+    let v = work.doc.vectors.iter().find(|v| v.id() == id);
     if let Some((lo, hi)) = v.and_then(|v| geom::bbox(v.paths.get(5..)?)) {
         out.push((Grip::Text, board.view2d.camera.to_screen([(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0])));
     }

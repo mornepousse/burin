@@ -46,7 +46,7 @@ fn concentric_holes_follow_each_other() {
     let (c2, r2) = circle_of(&a, outer);
     assert!((c1[0] - c2[0]).hypot(c1[1] - c2[1]) < 1e-4, "{c1:?} {c2:?}");
     assert!((r1 - 0.5).abs() < 1e-3 && (r2 - 1.0).abs() < 1e-3, "sizes are untouched");
-    assert!(matches!(a.work.doc.vectors[0].prim, Prim::Circle { .. }), "still an editable circle");
+    assert!(matches!(a.work.doc.vectors[0].prim(), Prim::Circle { .. }), "still an editable circle");
 }
 
 #[test]

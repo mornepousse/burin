@@ -62,7 +62,7 @@ impl Spelling {
             work.doc
                 .vectors
                 .iter()
-                .filter(|v| work.selection.shapes.contains(&v.id) && Some(v.id) != f.editing && !v.prim.is_text())
+                .filter(|v| work.selection.shapes.contains(&v.id()) && Some(v.id()) != f.editing && !v.prim().is_text())
                 .flat_map(|v| v.paths.iter()),
         );
         fit_text_row(ui, f, target);
@@ -97,7 +97,7 @@ impl App {
         }
         // With one shape of this kind selected, the tool edits it rather than making another.
         let chosen = match self.work.selection.shapes.as_slice() {
-            [only] => self.work.doc.vectors.iter().find(|v| v.id == *only),
+            [only] => self.work.doc.vectors.iter().find(|v| v.id() == *only),
             _ => None,
         };
         // A text keeps the shapes chosen before it: it can be fitted into them. A new shape
@@ -133,10 +133,10 @@ impl App {
             self.drawing.in_hand.line_form(&mut self.work, &self.drawing.view2d, ui, f);
             return;
         }
-        let edited = f.editing.and_then(|id| self.work.doc.vectors.iter().find(|v| v.id == id));
+        let edited = f.editing.and_then(|id| self.work.doc.vectors.iter().find(|v| v.id() == id));
         let editing = edited.is_some();
         // Turned, moved or undone while its form is open: the form goes by what it is now.
-        if let Some(v) = edited.filter(|v| v.prim != *f.loaded) {
+        if let Some(v) = edited.filter(|v| *v.prim() != *f.loaded) {
             f.load_shape(v);
         }
         draw_form_head(ui, f.kind, editing);
@@ -196,7 +196,7 @@ impl App {
 /// The tool that can change the one selected shape, if there is one.
 pub(in crate::ui) fn selected_shape_tool(work: &Work) -> Option<DrawKind> {
     let [only] = work.selection.shapes.as_slice() else { return None };
-    let v = work.doc.vectors.iter().find(|v| v.id == *only)?;
+    let v = work.doc.vectors.iter().find(|v| v.id() == *only)?;
     let mut kinds = DrawForm::kind_of(v).into_iter().chain([DrawKind::Circle, DrawKind::Ellipse, DrawKind::Rect]);
     kinds.find(|k| DrawForm::new(*k, &work.doc.job).load_shape(v))
 }
@@ -213,7 +213,7 @@ fn draw_form_place(work: &mut Work, ui: &mut Ui, f: &mut DrawForm) {
     // side, or the middle), counted from the job's zero or from the same point of
     // the other selected shapes. The shape is still kept by its middle.
     let reach = f.prim().and_then(|p| geom::bbox(&p.paths()));
-    let others = geom::bbox(work.chosen_vectors().filter(|v| Some(v.id) != f.editing).flat_map(|v| v.paths.iter()));
+    let others = geom::bbox(work.chosen_vectors().filter(|v| Some(v.id()) != f.editing).flat_map(|v| v.paths.iter()));
     let base = others.or(f.reference).map(|(lo, hi)| f.anchor.of_box(lo, hi));
     if base.is_none() {
         f.relative = false;

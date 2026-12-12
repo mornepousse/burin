@@ -149,9 +149,9 @@ impl DrawForm {
     /// it was drawn as (imported, say) but still has the form. False when it is another kind.
     pub fn load_shape(&mut self, v: &Vector) -> bool {
         self.by = Linear::NONE;
-        *self.loaded = v.prim.clone();
+        *self.loaded = v.prim().clone();
         if let Some((drawn, by)) = v.drawn_as() {
-            if self.load(v.id, &drawn) {
+            if self.load(v.id(), &drawn) {
                 self.by = by;
                 return true;
             }
@@ -181,7 +181,7 @@ impl DrawForm {
             }
             _ => return false,
         }
-        self.editing = Some(v.id);
+        self.editing = Some(v.id());
         true
     }
 

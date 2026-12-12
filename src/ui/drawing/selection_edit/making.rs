@@ -22,12 +22,12 @@ impl DrawingBoard {
             return;
         }
         work.checkpoint();
-        let existing = form.editing.filter(|id| work.doc.vectors.iter().any(|v| v.id == *id));
-        let id = match existing.and_then(|id| work.doc.vectors.iter_mut().find(|v| v.id == id)) {
+        let existing = form.editing.filter(|id| work.doc.vectors.iter().any(|v| v.id() == *id));
+        let id = match existing.and_then(|id| work.doc.vectors.iter_mut().find(|v| v.id() == id)) {
             Some(v) => {
                 v.paths = paths.clone();
-                v.prim = prim;
-                v.id
+                v.set_prim(prim);
+                v.id()
             }
             None => work.doc.add_vector(paths.clone(), prim),
         };
@@ -43,8 +43,8 @@ impl DrawingBoard {
         if form.kind == DrawKind::Code {
             codes.note_used(form.code.kind);
         }
-        if let (LeftForm::Draw(f), Some(v)) = (&mut self.in_hand.form, work.doc.vectors.iter().find(|v| v.id == id)) {
-            (f.editing, f.loaded) = (Some(id), Box::new(v.prim.clone()));
+        if let (LeftForm::Draw(f), Some(v)) = (&mut self.in_hand.form, work.doc.vectors.iter().find(|v| v.id() == id)) {
+            (f.editing, f.loaded) = (Some(id), Box::new(v.prim().clone()));
         }
         if existing.is_none() {
             return;
@@ -54,7 +54,7 @@ impl DrawingBoard {
         if ruled {
             self.rules.maintain_constraints(work, &self.view2d);
         }
-        let now = work.doc.vectors.iter().find(|v| v.id == id).cloned();
+        let now = work.doc.vectors.iter().find(|v| v.id() == id).cloned();
         if let Some(v) = now.filter(|v| ruled && v.paths != paths) {
             if let LeftForm::Draw(f) = &mut self.in_hand.form {
                 f.load_shape(&v);
@@ -104,7 +104,7 @@ impl Model3d {
                 .doc
                 .vectors
                 .iter()
-                .filter(|v| cut.contains(&v.id))
+                .filter(|v| cut.contains(&v.id()))
                 .flat_map(|v| v.paths.iter().cloned())
                 .filter(|p| p.closed)
                 .collect();

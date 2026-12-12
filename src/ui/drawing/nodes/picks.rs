@@ -14,13 +14,13 @@ impl Tool2 {
         }
         let picked = live_picked_nodes(work);
         let on = |id: u64| picked.iter().filter(|n| n.0 == id).map(|n| n.1).collect();
-        work.chosen_vectors().filter(|v| !work.doc.has_rules(v.id)).flat_map(|v| Part::marked(v, on(v.id))).collect()
+        work.chosen_vectors().filter(|v| !work.doc.has_rules(v.id())).flat_map(|v| Part::marked(v, on(v.id()))).collect()
     }
 }
 
 /// The picked points still on a selected shape, as (shape, point).
 pub(in crate::ui) fn live_picked_nodes(work: &Work) -> Vec<(u64, usize)> {
-    let there = |id: u64, k: usize| work.doc.vectors.iter().any(|v| v.id == id && k < work.doc.points_to_pick(v));
+    let there = |id: u64, k: usize| work.doc.vectors.iter().any(|v| v.id() == id && k < work.doc.points_to_pick(v));
     work.selection.picked_nodes.iter().copied().filter(|(id, k)| work.selection.shapes.contains(id) && there(*id, *k)).collect()
 }
 
@@ -31,7 +31,7 @@ pub(in crate::ui::drawing) fn all_pickable(work: &Work) -> bool {
 
 /// The places of the points that can be picked, with their shape and number.
 pub(in crate::ui::drawing) fn pickable_points(work: &Work) -> impl Iterator<Item = (u64, usize, P)> + '_ {
-    work.chosen_vectors().flat_map(|v| work.doc.places_to_pick(v).enumerate().map(|(k, at)| (v.id, k, at)))
+    work.chosen_vectors().flat_map(|v| work.doc.places_to_pick(v).enumerate().map(|(k, at)| (v.id(), k, at)))
 }
 
 /// Moves the picked points by `d`, a curve's handles with them.

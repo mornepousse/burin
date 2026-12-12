@@ -44,7 +44,7 @@ fn shapes_are_sound(app: &App) -> Result<(), String> {
     for v in &app.work.doc.vectors {
         for p in v.paths.iter().flat_map(|p| p.pts.iter()) {
             if !p[0].is_finite() || !p[1].is_finite() || p[0].abs() > 1e12 || p[1].abs() > 1e12 {
-                return Err(format!("shape {} has the point {p:?}", v.id));
+                return Err(format!("shape {} has the point {p:?}", v.id()));
             }
         }
     }

@@ -94,7 +94,7 @@ fn series_against_saved_projects() {
                         &o.source[..o.source.len().min(5)]
                     );
                     for id in &o.source {
-                        if let Some(v) = app.work.doc.vectors.iter().find(|v| v.id == *id) {
+                        if let Some(v) = app.work.doc.vectors.iter().find(|v| v.id() == *id) {
                             println!("     source {id}: {} paths box {:?}", v.paths.len(), crate::geom::bbox(&v.paths));
                         }
                     }
@@ -114,7 +114,7 @@ fn series_against_saved_projects() {
                         println!("     trace {:.1},{:.1} {:.1},{:.1} n {}", a[0], a[1], b[0], b[1], t.len());
                     }
                     for id in &o.source {
-                        if let Some(v) = app.work.doc.vectors.iter().find(|v| v.id == *id) {
+                        if let Some(v) = app.work.doc.vectors.iter().find(|v| v.id() == *id) {
                             for p in &v.paths {
                                 let (a, b) = crate::geom::bbox(std::slice::from_ref(p)).unwrap();
                                 println!("     shape {id} {:.1},{:.1} {:.1},{:.1}", a[0], a[1], b[0], b[1]);

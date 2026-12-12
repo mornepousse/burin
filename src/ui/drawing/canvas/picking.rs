@@ -15,8 +15,8 @@ impl Camera2d {
         for v in visible_vectors(&work.doc).filter(|v| work.doc.sight().can_pick(v)) {
             for (a, b) in v.paths.iter().flat_map(|p| p.segments()) {
                 let d = geom::dist2_seg(w, a, b);
-                if d <= reach * reach && best.is_none_or(|(old, id)| picks_over(&work.selection, d, v.id, old, id)) {
-                    best = Some((d, v.id));
+                if d <= reach * reach && best.is_none_or(|(old, id)| picks_over(&work.selection, d, v.id(), old, id)) {
+                    best = Some((d, v.id()));
                 }
             }
         }
@@ -34,8 +34,8 @@ impl Camera2d {
             if geom::inside_even_odd(&v.paths, w) {
                 let (lo, hi) = geom::bbox(&v.paths)?;
                 let area = (hi[0] - lo[0]) * (hi[1] - lo[1]);
-                if inside.is_none_or(|(old, old_id)| picks_over(&work.selection, area, v.id, old, old_id)) {
-                    inside = Some((area, v.id));
+                if inside.is_none_or(|(old, old_id)| picks_over(&work.selection, area, v.id(), old, old_id)) {
+                    inside = Some((area, v.id()));
                 }
             }
         }
@@ -73,7 +73,7 @@ pub(super) fn box_picks(doc: &Doc, a: P, b: P, touches: bool) -> Vec<u64> {
             }
             touches && v.paths.iter().any(|p| p.segments().any(|(s, e)| geom::segment_meets_box(s, e, lo, hi)))
         })
-        .map(|v| v.id)
+        .map(|v| v.id())
         .collect()
 }
 

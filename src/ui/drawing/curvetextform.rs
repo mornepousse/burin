@@ -115,13 +115,13 @@ impl View2dState {
             .iter()
             .filter_map(|v| {
                 let on = v.on_curve.as_deref().filter(|on| crate::fonts::has_font(&on.style.font) || !keeps_a_missing_font(v))?;
-                let now = work.doc.vectors.iter().find(|c| c.id == on.curve)?.paths.first()?;
+                let now = work.doc.vectors.iter().find(|c| c.id() == on.curve)?.paths.first()?;
                 let same = now.closed == on.route.closed && now.pts == on.route.pts;
-                (!same && now.pts.len() > 1 && geom::sane(&now.pts)).then(|| (v.id, CurveText { route: now.clone(), ..on.clone() }))
+                (!same && now.pts.len() > 1 && geom::sane(&now.pts)).then(|| (v.id(), CurveText { route: now.clone(), ..on.clone() }))
             })
             .collect();
         for (id, on) in late {
-            let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id == id) else { continue };
+            let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id() == id) else { continue };
             let as_set = v.on_curve.as_deref().is_some_and(|old| alike(&old.paths(), &v.paths));
             // Moved along with its curve, it's already where it would be set.
             if as_set || alike(&on.paths(), &v.paths) {
@@ -146,7 +146,7 @@ impl App {
 
 /// The text on a curve with this id.
 pub(in crate::ui) fn curve_text(work: &Work, id: u64) -> Option<&CurveText> {
-    work.doc.vectors.iter().find(|v| v.id == id)?.on_curve.as_deref()
+    work.doc.vectors.iter().find(|v| v.id() == id)?.on_curve.as_deref()
 }
 
 /// The only shape chosen, when it's a text on a curve.
@@ -161,14 +161,14 @@ pub(super) fn set_text_on_curve(work: &mut Work, f: &XformForm) {
     if chosen_curve_text(work).is_some() {
         return;
     }
-    let chosen: Vec<_> = work.selection.shapes.iter().filter_map(|id| work.doc.vectors.iter().find(|v| v.id == *id)).collect();
+    let chosen: Vec<_> = work.selection.shapes.iter().filter_map(|id| work.doc.vectors.iter().find(|v| v.id() == *id)).collect();
     let text = chosen.iter().find_map(|v| match (v.drawn_as(), &v.on_curve) {
-        (Some((Prim::Text { at, text, height, style }, _)), _) => Some((v.id, at, text, height, style)),
-        (_, Some(t)) => Some((v.id, t.home, t.text.clone(), t.height, t.style.clone())),
+        (Some((Prim::Text { at, text, height, style }, _)), _) => Some((v.id(), at, text, height, style)),
+        (_, Some(t)) => Some((v.id(), t.home, t.text.clone(), t.height, t.style.clone())),
         _ => None,
     });
-    let is_curve = |v: &&&Vector| !v.prim.is_text() && v.on_curve.is_none();
-    let curve = chosen.iter().rev().find(is_curve).and_then(|v| Some((v.id, v.paths.first().cloned()?)));
+    let is_curve = |v: &&&Vector| !v.prim().is_text() && v.on_curve.is_none();
+    let curve = chosen.iter().rev().find(is_curve).and_then(|v| Some((v.id(), v.paths.first().cloned()?)));
     let (Some((id, home, text, height, style)), Some((curve, route))) = (text, curve) else {
         work.notices.status = tr("Select a line of text and the curve to wrap it onto.").into();
         return;
@@ -186,12 +186,12 @@ pub(super) fn set_text_on_curve(work: &mut Work, f: &XformForm) {
 /// Draws text `id` again as `on` says.
 fn put_on_curve(work: &mut Work, id: u64, on: CurveText) {
     let paths = on.paths();
-    if let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id == id) {
+    if let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id() == id) {
         // While its words are being typed again, nothing typed yet leaves it as it was.
         if !paths.is_empty() {
             v.paths = paths;
         }
-        v.prim = Prim::Free;
+        v.forget_drawn_as();
         v.on_curve = Some(Box::new(on));
         work.dirty = true;
     }
@@ -202,9 +202,9 @@ fn take_off_curve(work: &mut Work, id: u64) {
     let Some(on) = curve_text(work, id).cloned() else { return };
     work.checkpoint();
     let prim = Prim::Text { at: on.home, height: on.height, text: on.text, style: on.style };
-    if let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id == id) {
+    if let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id() == id) {
         v.paths = prim.paths();
-        v.prim = prim;
+        v.set_prim(prim);
         v.on_curve = None;
     }
     work.dirty = true;

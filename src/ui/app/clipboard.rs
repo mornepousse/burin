@@ -95,14 +95,14 @@ impl Clipboard {
         work.selection.shapes.clear();
         let mut pairs = Vec::new();
         for mut v in items {
-            let original = v.id;
-            v.id = work.doc.new_id();
-            pairs.push((original, v.id));
+            let original = v.id();
+            work.doc.renumber(&mut v);
+            pairs.push((original, v.id()));
             v.layer = work.doc.active_layer;
             // Pasted onto the sheet and side showing, wherever it was copied from.
             v.sheet = work.doc.active_sheet;
             v.face = work.doc.active_face;
-            work.selection.shapes.push(v.id);
+            work.selection.shapes.push(v.id());
             work.doc.vectors.push(v);
         }
         let pasted = work.selection.shapes.clone();

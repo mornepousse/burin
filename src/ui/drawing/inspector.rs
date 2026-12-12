@@ -155,7 +155,7 @@ fn size_from_card(work: &mut Work, sides: &TurnedBox, [long, tall]: [f64; 2], [w
 /// Puts the selected shapes on the layer chosen in the card.
 fn selection_to_layer(work: &mut Work, l: usize) {
     let ids = work.selection.shapes.clone();
-    for v in work.doc.vectors.iter_mut().filter(|v| ids.contains(&v.id)) {
+    for v in work.doc.vectors.iter_mut().filter(|v| ids.contains(&v.id())) {
         v.layer = l;
     }
     work.dirty = true;
