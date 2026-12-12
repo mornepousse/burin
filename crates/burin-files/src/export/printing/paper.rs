@@ -1,9 +1,9 @@
 //! The paper a drawing is printed on.
 
-use crate::i18n::tr;
+use burin_base::i18n::tr;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) enum Paper {
+pub enum Paper {
     /// One page the size of the job: nothing to work out, the drawing as it is.
     JobSize,
     A4,
@@ -13,9 +13,9 @@ pub(crate) enum Paper {
 
 impl Paper {
     /// Every paper the form offers, in the order shown.
-    pub(super) const ALL: [Paper; 4] = [Paper::JobSize, Paper::A4, Paper::A3, Paper::Letter];
+    pub const ALL: [Paper; 4] = [Paper::JobSize, Paper::A4, Paper::A3, Paper::Letter];
 
-    pub(super) fn name(self) -> &'static str {
+    pub fn name(self) -> &'static str {
         match self {
             Paper::JobSize => tr("Size of the job"),
             Paper::A4 => "A4",
@@ -25,7 +25,7 @@ impl Paper {
     }
 
     /// Width and height upright, in points.
-    pub(super) fn size(self) -> Option<[f64; 2]> {
+    pub fn size(self) -> Option<[f64; 2]> {
         let mm = |w: f64, h: f64| Some([w * 72.0 / 25.4, h * 72.0 / 25.4]);
         match self {
             Paper::JobSize => None,

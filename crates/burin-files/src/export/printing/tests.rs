@@ -3,7 +3,7 @@
 use super::paper::Paper;
 use super::pdf::pdf;
 use super::print_setup::PrintSetup;
-use crate::geom::Path;
+use burin_geometry::geom::Path;
 
 /// A sheet of A4, upright: its width and height in points.
 const A4: [f64; 2] = [595.2756, 841.8898];
@@ -37,7 +37,7 @@ fn the_pdf_has_one_page_for_each_part() {
     assert!(text.contains("/Count 8"), "4 across and 2 up");
     // To look at it: BURIN_PDF_OUT=/some/file.pdf cargo test the_pdf_has
     if let Ok(out) = std::env::var("BURIN_PDF_OUT") {
-        let circle = Path::closed(crate::geom::circle([300.0, 200.0], 150.0));
+        let circle = Path::closed(burin_geometry::geom::circle([300.0, 200.0], 150.0));
         std::fs::write(out, pdf(&[square.clone(), circle], [600.0, 400.0], 72.0 / 25.4, &setup)).unwrap();
     }
     assert!(text.contains("(B2   Page 6 / 8)"), "each page says where it goes");

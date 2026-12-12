@@ -13,21 +13,10 @@ use crate::ui::app::{ProjectFiles, Work};
 use crate::ui::dialog;
 use crate::ui::theme::MUTED;
 
-mod paper;
-mod pdf;
-mod print_setup;
-#[cfg(test)]
-mod tests;
-
-pub(crate) use paper::Paper;
-pub(crate) use pdf::pdf;
-pub(crate) use print_setup::PrintSetup;
+pub(crate) use crate::export::printing::{pdf, Paper, PrintSetup};
 
 /// The Print Setup command.
 pub(crate) const PRINT_SETUP_COMMAND: u32 = 57606;
-
-/// Room left round each page, where printers often can't print: 10 mm, in points.
-const MARGIN_PT: f64 = 10.0 * 72.0 / 25.4;
 
 impl ProjectFiles {
     pub(crate) fn print_setup_window(&mut self, work: &mut Work, ctx: &egui::Context) {

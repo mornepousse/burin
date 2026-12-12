@@ -3,12 +3,12 @@
 use super::paper::Paper;
 use super::print_setup::{Layout, PrintSetup};
 use super::MARGIN_PT;
-use crate::geom::Path;
-use crate::i18n::tr;
+use burin_base::i18n::tr;
+use burin_geometry::geom::Path;
 
 /// The drawing as a PDF on the paper chosen. `size` is the job's width and height in its units, and
 /// `points_per_unit` turns those into points.
-pub(crate) fn pdf(paths: &[Path], size: [f64; 2], points_per_unit: f64, setup: &PrintSetup) -> Vec<u8> {
+pub fn pdf(paths: &[Path], size: [f64; 2], points_per_unit: f64, setup: &PrintSetup) -> Vec<u8> {
     let job = [size[0] * points_per_unit, size[1] * points_per_unit];
     let layout = setup.layout(job);
     let art = drawing_strokes(paths, points_per_unit);

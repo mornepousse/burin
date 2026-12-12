@@ -2,10 +2,10 @@
 
 use super::paper::Paper;
 use super::MARGIN_PT;
-use crate::geom::SAME;
+use burin_geometry::geom::SAME;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct PrintSetup {
+pub struct PrintSetup {
     pub paper: Paper,
     pub landscape: bool,
     /// Shrunk to one page rather than at its real size over several.
@@ -14,7 +14,7 @@ pub(crate) struct PrintSetup {
 
 impl PrintSetup {
     /// For a job of `size` points.
-    pub(super) fn layout(&self, size: [f64; 2]) -> Layout {
+    pub fn layout(&self, size: [f64; 2]) -> Layout {
         let Some([w, h]) = self.paper.size() else {
             return Layout { page: size, scale: 1.0, across: 1, up: 1 };
         };
@@ -38,9 +38,9 @@ impl Default for PrintSetup {
 
 /// How the drawing goes on the paper: the page size, its scale, and how many pages across and up.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) struct Layout {
-    pub(super) page: [f64; 2],
-    pub(super) scale: f64,
-    pub(super) across: usize,
-    pub(super) up: usize,
+pub struct Layout {
+    pub page: [f64; 2],
+    pub scale: f64,
+    pub across: usize,
+    pub up: usize,
 }

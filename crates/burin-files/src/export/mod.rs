@@ -12,6 +12,7 @@ mod dxf;
 mod height_picture;
 mod pdf;
 mod postscript;
+pub mod printing;
 pub mod solidcraft;
 mod stl;
 mod svg;
