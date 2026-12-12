@@ -140,7 +140,7 @@ cargo test --release    # all the tests
 ```
 
 The tests open no window, even those that click in the interface. Among them,
-`crates/burin-cam/tests/reference.rs` writes the machine files of invented jobs and compares them byte for byte
+`crates/burin-cam/tests/reference/` writes the machine files of invented jobs and compares them byte for byte
 with the ones kept in `golden/` beside it, so a change that alters the G-code is seen at once.
 
 `release/build.sh` builds the AppImage, the `.exe`, the `.deb` and the `.rpm` into `dist/`. It needs

@@ -42,7 +42,7 @@ struct Limits<'a> {
     on_model: bool,
 }
 
-/// The shapes of tests/reference.rs, by their factor: 1 in millimetres on a 120 by 80 sheet.
+/// The shapes of tests/reference/, by their factor: 1 in millimetres on a 120 by 80 sheet.
 struct Shapes(f64);
 
 impl Shapes {
@@ -351,7 +351,7 @@ fn make(kind: OpKind, name: &str, tool: Tool, depth: f64, paths: Vec<Path>, chan
     op
 }
 
-/// The same toolpaths as the jobs of tests/reference.rs, whose machine files are kept: every way
+/// The same toolpaths as the jobs of tests/reference/, whose machine files are kept: every way
 /// of cutting an outline, a pocket, a hole, a carving, a stroke and a 3D model, and a job in inches.
 fn invented_jobs() -> Vec<InventedJob> {
     let machine = Machine::new(5.0, [0.0, 0.0, 20.0], 2.0);

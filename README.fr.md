@@ -113,7 +113,7 @@ cargo test --release    # tous les tests
 ```
 
 Les tests n'ouvrent aucune fenêtre, même ceux qui cliquent dans l'interface.
-Parmi eux, `crates/burin-cam/tests/reference.rs` écrit les fichiers machine de travaux inventés et les compare octet
+Parmi eux, `crates/burin-cam/tests/reference/` écrit les fichiers machine de travaux inventés et les compare octet
 par octet à ceux gardés dans `golden/`, à côté : un changement qui modifie le G-code se voit aussitôt.
 
 `release/build.sh` fabrique l'AppImage, le `.exe`, le `.deb` et le `.rpm` dans `dist/`. Il ne demande

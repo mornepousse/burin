@@ -44,8 +44,8 @@ of the libraries from elsewhere that several use, the compiler's warnings and th
 | `src/ui/toolpaths/` | The toolpath list and forms, working them out, the carve preview, tools, machines | `toolpath_ops.rs` |
 | `src/ui/model/` | The 3D view, the component list, shaping and sculpting | `view3d/mod.rs` |
 | `src/ui/files/` | New, open, save, import, print, templates, the copies kept in case of trouble | `project_io/mod.rs` |
-| `src/ui/ui_tests/` | Tests that click and drag in the real interface | `../ui_tests.rs` (helpers) |
-| `crates/burin-cam/tests/` | Machine files compared with the 77 kept in `golden/` | `reference.rs`, `golden/README.md` |
+| `src/ui/ui_tests/` | Tests that click and drag in the real interface | `mod.rs` (helpers), `shape_setups.rs`, `toolpath_setups.rs` |
+| `crates/burin-cam/tests/` | Machine files compared with the 77 kept in `golden/` | `reference/main.rs`, `golden/README.md` |
 | `crates/burin-files/tests/` | Damaged files given to every reader; `damage/` has the ways of damaging one, shared with the program's tests | `damaged.rs` |
 | `tests/frames/` | What the program's recorded sessions showed, compared with what it shows now | |
 | `assets/` | The post processors and fonts built into the program | |
@@ -141,12 +141,12 @@ that reaches it is about two subjects, and one of them becomes an object inside 
 
 - Beside the code: a `mod tests` at the foot of a file tests that file, a tests.rs tests its folder.
   The toolpath engine's are in `crates/burin-cam/src/toolpath/tests/`.
-- `crates/burin-cam/tests/reference.rs` writes the machine files of 17 invented jobs, in one way or seven, and compares
+- `crates/burin-cam/tests/reference/` writes the machine files of 17 invented jobs, in one way or seven, and compares
   each byte for byte with the one kept in `golden/` beside it. It is what shows that a change of
   structure changed nothing, and what a change of the G-code is read from.
 - `crates/burin-files/tests/damaged.rs` gives every reader files cut short, changed at random and full of absurd
   numbers: none may stop Burin.
-- `src/ui/app_tests.rs` tests the program's state without clicking, and opens the sample
+- `src/ui/app_tests/` tests the program's state without clicking, and opens the sample
   project of every released version (`testdata/`).
 - `src/ui/app/for_tests/` has the calls tests make on `App` that the program makes on its objects: a
   test reaches `App` through its harness, one part at a time, so it can't hand one part to another.

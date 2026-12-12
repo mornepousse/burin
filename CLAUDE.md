@@ -41,13 +41,14 @@ states are in the `SCREENS` table (src/ui/states/mod.rs), each with a function o
   program imports the core's modules at its root, in src/main.rs: `burin_geometry::geom` is
   `crate::geom` in the program, `burin_cam` is `crate::cam`. No crate gives out another's types again: each
   names the crate they come from. A new file is named in its folder's mod.rs (src/ui/mod.rs is also
-  the window's frame). No `#[path]`, except the one in src/ui/ui_tests.rs that shares
+  the window's frame). No `#[path]`, except the one in src/ui/ui_tests/mod.rs that shares
   crates/burin-files/tests/damage/ with the tests of burin-files.
 - The interface tests sit in src/ui/ui_tests/, one folder per subject (drawing, toolpaths,
   preview3d, sheets, files, interface); the helpers they share (`harness`, `click`, `drag`…)
-  stay in src/ui/ui_tests.rs. A new test goes in its subject's folder, a new helper in the parent.
-  Tests of `App` without clicks are in src/ui/app_tests.rs. Tests of a crate from outside are in its tests/:
-  burin-cam's reference.rs (machine files), burin-files's damaged.rs (damaged files).
+  stay in src/ui/ui_tests/mod.rs, and the jobs set up for them in shape_setups.rs and
+  toolpath_setups.rs beside it. A new test goes in its subject's folder.
+  Tests of `App` without clicks are in src/ui/app_tests/, one file per subject. Tests of a crate from outside are in its tests/:
+  burin-cam's reference/ (machine files), burin-files's damaged.rs (damaged files).
 - A crate's `#[cfg(test)]` code is only compiled for its own tests, not when those of another crate
   run. Helpers both need are compiled always (see `burin_files::import::crv3d::tests`), and the core never
   asks `cfg!(test)`: tests choose their language with `set_language_here`, and only the
@@ -68,7 +69,7 @@ states are in the `SCREENS` table (src/ui/states/mod.rs), each with a function o
 - Structure changes (moving, splitting, renaming) change no behaviour: same windows, same
   G-code byte for byte, same saved files. One structure step per commit, never mixed with a
   new feature.
-- For anything touching the toolpaths or the writers of machine files (crates/burin-cam/): its tests/reference.rs
+- For anything touching the toolpaths or the writers of machine files (crates/burin-cam/): its tests/reference/
   compares the machine files of invented jobs byte for byte with the 77 kept in tests/golden/ beside it.
   A structure change leaves them all as they are. When a change is meant to alter the G-code,
   write them again (`BURIN_GOLDEN_UPDATE=1 cargo test --release --test reference`), read the

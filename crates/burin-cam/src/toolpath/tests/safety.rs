@@ -185,7 +185,7 @@ fn numbers_the_work_would_never_end_with_are_refused_at_once() {
     }
 }
 
-// ----- The invented jobs of tests/reference.rs, checked for what every toolpath must hold to -----
+// ----- The invented jobs of tests/reference/, checked for what every toolpath must hold to -----
 
 #[test]
 fn every_invented_job_is_safe_to_run() {

@@ -1,0 +1,175 @@
+//! Toolpaths made from shapes and models, their clearing tools and their machine files.
+
+use super::*;
+
+#[test]
+fn profile_flow_ends_in_preview_with_a_cut_through_ring() {
+    let mut a = working();
+    add_circle(&mut a, [4.3, 6.0], 1.2);
+    a.start_op(OpKind::Profile);
+    a.calculate_op();
+    assert!(matches!(a.machining.right, RightMode::Preview));
+    assert!(a.layout.view3d);
+    a.preview(vec![0]);
+    a.finish_preview();
+    let sim = a.model3d.view.carve.sim.as_ref().unwrap();
+    assert!(sim.grid.sample(4.3 + 1.325, 6.0) <= -0.49, "the ring goes through");
+    assert_eq!(sim.grid.sample(4.3, 6.0), 0.0, "the disc is untouched");
+    assert_eq!(sim.grid.sample(1.0, 1.0), 0.0, "the sheet is untouched");
+    a.model3d.view.undo_preview();
+    assert!(a.model3d.view.carve.sim.is_none());
+}
+
+#[test]
+fn calculate_without_a_selection_explains_itself() {
+    let mut a = working();
+    a.start_op(OpKind::Profile);
+    a.calculate_op();
+    match &a.machining.right {
+        RightMode::Op { error: Some(e), .. } => assert!(e.contains("Select")),
+        other => panic!("expected an explanation, got {other:?}"),
+    }
+    assert!(a.work.doc.toolpaths.is_empty());
+}
+
+#[test]
+fn model_shapes_feed_3d_cuts() {
+    let mut a = working();
+    add_circle(&mut a, [5.0, 5.0], 3.0);
+    let form =
+        ShapeForm { profile: Profile::Round, height: 0.4, base: 0.0, combine: Combine::Add, shaping: Default::default(), editing: None };
+    a.add_component(form);
+    a.refresh_model();
+    assert!((a.work.model.as_ref().unwrap().max() - 0.4).abs() < 0.01);
+    a.start_op(OpKind::Finish3D);
+    if let RightMode::Op { op, .. } = &mut a.machining.right {
+        op.boundary = toolpath::Boundary::Material;
+        op.raster = true;
+    }
+    a.calculate_op();
+    assert_eq!(a.work.doc.toolpaths.len(), 1);
+    a.preview(vec![0]);
+    a.finish_preview();
+    let sim = a.model3d.view.carve.sim.as_ref().unwrap();
+    assert!(sim.grid.sample(5.0, 5.0) > -0.03, "peak is near the top");
+    assert!(sim.grid.sample(0.5, 0.5) < -0.35, "around the shape is cut down");
+}
+
+#[test]
+fn a_clearance_tool_makes_a_second_path_for_the_wall() {
+    let mut a = working();
+    a.work.doc.add_vector(vec![Path::closed(geom::rect([5.0, 5.0], 4.0, 4.0, 0.0))], Prim::Free);
+    a.work.select_all();
+    a.start_op(OpKind::Pocket);
+    let big = a.work.doc.tools.iter().find(|t| t.label() == "End Mill (0.5 inch)").unwrap().clone();
+    if let RightMode::Op { op, .. } = &mut a.machining.right {
+        op.clearance_tool = Some(big);
+    }
+    a.calculate_op();
+    assert_eq!(a.work.doc.toolpaths.len(), 2);
+    assert!(a.work.doc.toolpaths[0].op.name.starts_with("Pocket 1 [Clear: "), "{}", a.work.doc.toolpaths[0].op.name);
+    assert_eq!(a.work.doc.toolpaths[1].op.name, "Pocket 1");
+    assert!(a.work.doc.toolpaths[1].op.rest_only);
+}
+
+/// Three clearing tools: a toolpath for each, the smaller ones cutting only what was left;
+/// changing the pocket again replaces them rather than adding more.
+#[test]
+fn clearing_tools_make_a_toolpath_each_and_editing_replaces_them() {
+    let mut a = working();
+    a.work.doc.add_vector(vec![Path::closed(geom::rect([5.0, 5.0], 4.0, 4.0, 0.0))], Prim::Free);
+    a.work.select_all();
+    a.start_op(OpKind::Pocket);
+    let tool = |a: &App, label: &str| a.work.doc.tools.iter().find(|t| t.label() == label).unwrap().clone();
+    let (big, mid) = (tool(&a, "End Mill (0.5 inch)"), tool(&a, "End Mill (0.25 inch)"));
+    if let RightMode::Op { op, .. } = &mut a.machining.right {
+        op.clearance_tool = Some(big.clone());
+        op.more_clearance = vec![mid.clone()];
+        assert!(op.tool.dia < mid.dia, "the toolpath's own tool is the smallest");
+    }
+    a.calculate_op();
+    let names: Vec<&str> = a.work.doc.toolpaths.iter().map(|t| t.op.name.as_str()).collect();
+    assert_eq!(names.len(), 3, "{names:?}");
+    assert!(names[0].starts_with("Pocket 1 [Clear 1: ") && names[1].starts_with("Pocket 1 [Clear 2: "), "{names:?}");
+    assert_eq!(names[2], "Pocket 1");
+    let t = &a.work.doc.toolpaths;
+    assert!(!t[0].op.rest_only && t[1].op.rest_only && t[2].op.rest_only);
+    assert_eq!(t[1].op.clearance_tool.as_ref().map(|c| c.dia), Some(big.dia), "the middle one follows the big one");
+    assert_eq!(t[2].op.last_clearance().map(|c| c.dia), Some(mid.dia), "the toolpath's own tool follows the middle one");
+    // Edited again: still three.
+    a.work.selection.toolpath = Some(2);
+    a.edit_toolpath();
+    a.calculate_op();
+    assert_eq!(a.work.doc.toolpaths.len(), 3, "{:?}", a.work.doc.toolpaths.iter().map(|t| t.op.name.as_str()).collect::<Vec<_>>());
+}
+
+/// A V-Carve's clearing toolpath that would cut nothing is left out, with a message that
+/// says why: a narrow strip has no flat wide enough for a big clearing tool.
+#[test]
+fn an_empty_flat_clearing_is_dropped_with_a_reason() {
+    for (width, flat, says) in [(0.2, 0.05, "wide enough"), (0.2, 0.4, "never gets down")] {
+        let mut a = working();
+        a.work.doc.add_vector(vec![Path::closed(geom::rect([5.0, 5.0], width, 4.0, 0.0))], Prim::Free);
+        a.work.select_all();
+        a.start_op(OpKind::VCarve);
+        let big = a.work.doc.tools.iter().find(|t| t.label() == "End Mill (0.5 inch)").unwrap().clone();
+        let vbit = a.work.doc.tools.iter().find(|t| t.label() == "V-Bit (90 deg 1.25 inch)").unwrap().clone();
+        if let RightMode::Op { op, .. } = &mut a.machining.right {
+            op.tool = vbit;
+            op.flat_depth = flat;
+            op.clearance_tool = Some(big);
+        }
+        a.calculate_op();
+        assert_eq!(a.work.doc.toolpaths.len(), 1, "only the carving is kept ({says})");
+        assert_eq!(a.work.doc.toolpaths[0].op.kind, OpKind::VCarve);
+        let note = a.work.notices.message.clone().unwrap_or_default();
+        assert!(note.contains(says), "{note}");
+    }
+}
+
+#[test]
+fn output_scales_when_the_machine_file_uses_another_unit() {
+    let mut a = working();
+    add_circle(&mut a, [5.0, 5.0], 1.0);
+    a.start_op(OpKind::Drill);
+    a.calculate_op();
+    a.machining.machine_files.posts.index = 1;
+    let text = a.gcode_text(None).unwrap();
+    assert!(text.contains("G21"), "{text}");
+    assert!(text.contains("X127.0000 Y127.0000 Z-12.7000"), "{text}");
+}
+
+#[test]
+fn a_loaded_post_processor_writes_the_machine_file() {
+    let dir = std::env::temp_dir().join(format!("burin-posts-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let good = dir.join("router.pp");
+    crate::platform::write(&good, "POST_NAME = \"Router (mm) (*.tap)\"\nFILE_EXTENSION = \"tap\"\nUNITS = \"MM\"\nVAR X_POSITION = [X|C|X|1.1]\nVAR Y_POSITION = [Y|C|Y|1.1]\nVAR Z_POSITION = [Z|C|Z|1.1]\nbegin HEADER\n\"(file [TP_FILENAME])\"\nbegin RAPID_MOVE\n\"G0 [X][Y][Z]\"\nbegin FEED_MOVE\n\"G1 [X][Y][Z]\"\nbegin FOOTER\n\"END\"\n").unwrap();
+    crate::platform::write(dir.join("notes.pp"), "this is not a post processor").unwrap();
+    crate::platform::write(dir.join("readme.txt"), "ignored").unwrap();
+    let mut a = working();
+    add_circle(&mut a, [5.0, 5.0], 1.0);
+    a.start_op(OpKind::Drill);
+    a.calculate_op();
+    let files = PostsState::files_in(&dir);
+    assert_eq!(files.len(), 2, "only .pp files: {files:?}");
+    let (added, failed) = a.machining.machine_files.posts.load(files.clone());
+    assert_eq!(added, 1);
+    assert_eq!(failed.len(), 1);
+    assert!(failed[0].contains("notes.pp") && failed[0].contains("POST_NAME"), "{failed:?}");
+    assert_eq!(a.machining.machine_files.posts.load(vec![good]).0, 0, "the same file isn't added twice");
+    a.machining.machine_files.posts.index = toolpath::POSTS.len();
+    assert_eq!(a.machining.machine_files.posts.name(a.machining.machine_files.posts.index), "Router (mm) (*.tap)");
+    assert_eq!(a.machining.machine_files.posts.extension(a.machining.machine_files.posts.index), "tap");
+    let text = a.gcode_text_named(None, "plate").unwrap();
+    assert!(text.starts_with("(file plate)\n"), "{text}");
+    assert!(
+        text.contains("G0 X127.0Y127.0Z5.1\nG1 Z-12.7\n"),
+        "the job's inches become the file's mm, and only what changed is written: {text}"
+    );
+    assert!(text.trim_end().ends_with("END"));
+    a.machining.machine_files.posts.remove_selected();
+    assert!(a.machining.machine_files.posts.loaded.is_empty());
+    assert_eq!(a.machining.machine_files.posts.index, 0, "falls back to a built-in format");
+    std::fs::remove_dir_all(&dir).unwrap();
+}
