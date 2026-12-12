@@ -54,7 +54,7 @@ impl Default for Machining {
             checks: Default::default(),
             recalc: None,
             stale: Default::default(),
-            background_recalc: !cfg!(test),
+            background_recalc: true,
             one_thread: WEB,
             auto_open_3d: true,
             no_go_open: false,

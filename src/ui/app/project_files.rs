@@ -72,7 +72,7 @@ impl Default for ProjectFiles {
             print_setup_open: false,
             notes_open: false,
             data_dir: None,
-            metric_by_default: !cfg!(test),
+            metric_by_default: true,
         }
     }
 }

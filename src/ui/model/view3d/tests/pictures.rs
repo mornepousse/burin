@@ -81,7 +81,7 @@ fn a_good_picture_comes_first_unless_the_light_one_is_all_there_is() {
 fn the_quality_decides_how_much_each_picture_looks_at() {
     assert_eq!(Quality3d::Sharp.samples(), (3, EDGE_SAMPLES), "sharp is the picture there was before");
     assert!(Quality3d::Light.samples().0 == 1 && Quality3d::Balanced.samples().1 < EDGE_SAMPLES);
-    let mut a = App::default();
+    let mut a = App::for_tests();
     a.load_sample();
     a.work.doc.toolpaths[0].op.tool.dia = 0.001;
     for (q, most) in [(Quality3d::Light, 4_000_000), (Quality3d::Balanced, 8_000_000), (Quality3d::Sharp, 16_000_000)] {

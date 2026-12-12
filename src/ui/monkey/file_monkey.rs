@@ -110,7 +110,7 @@ pub(super) fn damaged(good: &[u8], dice: &mut Dice) -> Vec<u8> {
 
 /// Good files of every kind, by their file ending.
 pub(super) fn good_files() -> Vec<(&'static str, Vec<u8>)> {
-    let mut app = App::default();
+    let mut app = App::for_tests();
     app.load_sample();
     let paths: Vec<crate::geom::Path> = app.work.doc.vectors.iter().flat_map(|v| v.paths.iter().cloned()).collect();
     let (w, h) = (app.work.doc.job.width, app.work.doc.job.height);
@@ -171,7 +171,7 @@ pub(super) fn open_damaged(ending: &str, bytes: Vec<u8>, dir: &std::path::Path, 
         // The panic is caught and reported below; its message would only clutter the output.
         panic_quietly_here();
         let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            let mut app = App::default();
+            let mut app = App::for_tests();
             match ending.as_str() {
                 "crv3d" => {
                     let _ = app.open_project(&path);

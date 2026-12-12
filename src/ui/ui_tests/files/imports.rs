@@ -127,7 +127,7 @@ fn an_svgs_pictures_come_in_with_it() {
     let back = crate::project::Doc::from_text(&text).unwrap_or_else(|_| panic!("the project opens again"));
     assert_eq!(back.bitmaps[0].data, b[0].data);
     // Its pixels come from the project itself.
-    let mut other = App::default();
+    let mut other = App::for_tests();
     other.work.doc = back;
     assert_eq!(other.bitmap_image(0).map(|i| (i.w, i.h)), Some((20, 10)));
     // Carved turned on its side, it's taller than wide.

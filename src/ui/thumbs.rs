@@ -65,7 +65,7 @@ mod tests {
     fn a_saved_project_gives_its_outlines_in_a_unit_square() {
         let dir = std::env::temp_dir().join(format!("burin-thumb-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let mut app = crate::ui::app::App::default();
+        let mut app = crate::ui::app::App::for_tests();
         app.new_file();
         app.work.doc.job.width = 20.0;
         app.work.doc.job.height = 10.0;

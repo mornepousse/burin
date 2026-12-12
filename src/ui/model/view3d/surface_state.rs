@@ -37,7 +37,7 @@ impl Default for SurfaceState {
         SurfaceState {
             mesh: None,
             job: None,
-            in_background: !cfg!(test),
+            in_background: true,
             sliced: WEB,
             quality: crate::ui::app::load_quality(),
             picture_seconds: None,
@@ -45,13 +45,7 @@ impl Default for SurfaceState {
             preview_started: None,
             next_cut: None,
             // A browser has one thread for everything, so it starts smaller and grows if it keeps up.
-            quick_pixels: if cfg!(test) {
-                crate::ui::model::view3d::MOST_QUICK_PIXELS
-            } else if WEB {
-                100_000.0
-            } else {
-                400_000.0
-            },
+            quick_pixels: if WEB { 100_000.0 } else { 400_000.0 },
             rev: 1,
         }
     }
@@ -78,5 +72,15 @@ pub(crate) struct SurfaceJob {
 impl Drop for SurfaceJob {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::Relaxed);
+    }
+}
+
+#[cfg(test)]
+impl SurfaceState {
+    /// As every test has it: worked out while the test waits, at the largest quick size, so that
+    /// each run draws the same.
+    pub(in crate::ui) fn as_in_tests(&mut self) {
+        self.in_background = false;
+        self.quick_pixels = super::MOST_QUICK_PIXELS;
     }
 }

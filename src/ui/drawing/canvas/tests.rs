@@ -21,7 +21,7 @@ fn a_line_is_only_left_out_when_it_cannot_cross_the_view() {
 /// room around it (at the old floor of 0.2 pixel per unit it stayed 1,000 pixels tall).
 #[test]
 fn a_very_big_sheet_can_be_zoomed_out_to_see_whole() {
-    let mut a = App::default();
+    let mut a = App::for_tests();
     a.work.doc.job.width = 1200.0;
     a.work.doc.job.height = 5000.0;
     a.drawing.view2d.camera.rect = Rect::from_min_size(Pos2::ZERO, vec2(600.0, 400.0));

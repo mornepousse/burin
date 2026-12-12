@@ -38,7 +38,7 @@ impl Default for WindowLayout {
         WindowLayout {
             screen: Screen::Start,
             // The tests see both sides at once, as most were written that way.
-            persona: if cfg!(test) { Persona::Both } else { Persona::Design },
+            persona: Persona::Design,
             persona_seen: (0, 0),
             left_tab: LeftTab::Drawing,
             left_open: true,

@@ -18,7 +18,7 @@ fn a_project_that_cant_be_read_leaves_the_current_job_alone() {
 /// The program's own readers, given damaged files (the others are in tests/damaged.rs).
 #[test]
 fn damaged_reliefs_clipart_and_variables_are_turned_down() {
-    let app = std::cell::RefCell::new(App::default());
+    let app = std::cell::RefCell::new(App::for_tests());
     let mut solid = vec![0u8; 80];
     solid.extend(2u32.to_le_bytes());
     for z in [0.0f32, 3.0] {

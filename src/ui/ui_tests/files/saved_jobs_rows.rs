@@ -20,7 +20,7 @@ fn raster_rows_against_saved_jobs() {
         }
     }
     for file in files {
-        let mut app = App::default();
+        let mut app = App::for_tests();
         if app.open_project(&file).is_err() {
             continue;
         }
@@ -152,7 +152,7 @@ fn shortest_travel_against_saved_jobs() {
     let started = std::time::Instant::now();
     let mut kinds = std::collections::BTreeMap::new();
     for file in files {
-        let mut app = App::default();
+        let mut app = App::for_tests();
         if app.open_project(&file).is_err() {
             continue;
         }
@@ -241,7 +241,7 @@ fn joins_come_in_from_saved_jobs() {
         let bytes = std::fs::read(&file).unwrap();
         let pattern = [0x20u8, 0, 0, 0, crate::import::crv3d::JOIN_KIND as u8, 0, 0, 0];
         stored += bytes.windows(8).filter(|w| *w == pattern).count();
-        let mut app = App::default();
+        let mut app = App::for_tests();
         if app.open_project(&file).is_err() {
             continue;
         }
@@ -259,7 +259,7 @@ fn joins_come_in_from_saved_jobs() {
 #[test]
 fn a_centred_text_is_cut_where_the_saved_job_cut_it() {
     let Some(file) = local_job("texte-centre.crv3d") else { return };
-    let mut app = App::default();
+    let mut app = App::for_tests();
     app.open_project(&file).unwrap();
     // The contour cut on the word: on its lines, 1 mm deep.
     let t = app
@@ -296,7 +296,7 @@ fn a_centred_text_is_cut_where_the_saved_job_cut_it() {
 #[test]
 fn grouped_holes_are_found_and_led_into_as_in_the_saved_job() {
     let Some(file) = local_job("trous-en-groupe.crv3d") else { return };
-    let mut app = App::default();
+    let mut app = App::for_tests();
     app.open_project(&file).unwrap();
     // The contour round the holes: inside, 13.5 mm deep in passes of 2.
     let t = app
@@ -349,7 +349,7 @@ fn contours_behind_on_open_in_saved_jobs() {
     files.sort();
     let (mut contours, mut behind) = (0, 0);
     for file in files {
-        let mut app = App::default();
+        let mut app = App::for_tests();
         if app.open_project(&file).is_err() {
             continue;
         }

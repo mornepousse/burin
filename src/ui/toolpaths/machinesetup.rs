@@ -182,7 +182,7 @@ mod tests {
 
     #[test]
     fn a_machine_picked_is_added_and_put_in_use() {
-        let mut a = App::default();
+        let mut a = App::for_tests();
         a.machining.machine_files.posts.never_chosen = true;
         let shapeoko = MODELS.iter().find(|m| m.model == "Shapeoko 4 XXL").expect("in the list");
         a.machining.machine_files.add_machine(&mut a.work.notices, profile_of(shapeoko));

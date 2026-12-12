@@ -12,7 +12,7 @@ mod tests {
     use crate::project::{Datum, Doc, DrawKind, Job, Layer, Prim, Units};
 
     fn working() -> App {
-        let mut a = App::default();
+        let mut a = App::for_tests();
         a.new_file();
         a.drawing.in_hand.form = LeftForm::None;
         a
@@ -76,7 +76,7 @@ mod tests {
         assert_eq!(a.work.doc.toolpaths.len(), 1);
         let file = std::env::temp_dir().join(format!("burin-test-{}.burin", std::process::id()));
         a.save_to(file.clone()).unwrap();
-        let mut b = App::default();
+        let mut b = App::for_tests();
         b.open_path(file.clone()).unwrap();
         std::fs::remove_file(&file).unwrap();
         assert_eq!(b.work.doc.vectors.len(), 1);
@@ -575,7 +575,7 @@ mod tests {
 
     #[test]
     fn the_sample_project_is_complete() {
-        let mut a = App::default();
+        let mut a = App::for_tests();
         a.load_sample();
         assert_eq!(a.work.doc.vectors.len(), 3);
         assert_eq!(a.work.doc.components.len(), 2);
@@ -604,7 +604,7 @@ mod file_format_tests {
 
     /// A small invented project: a circle cut round, a rectangle pocketed, and a text.
     fn sample() -> App {
-        let mut a = App::default();
+        let mut a = App::for_tests();
         a.new_file();
         a.confirm_job();
         let circle = Prim::Circle { c: [3.0, 3.0], r: 1.5 };
@@ -645,7 +645,7 @@ mod file_format_tests {
             if path.extension().is_none_or(|e| e != "burin") {
                 continue;
             }
-            let mut a = App::default();
+            let mut a = App::for_tests();
             a.open_path(path.clone()).unwrap_or_else(|why| panic!("{why}"));
             let name = path.display();
             assert_eq!(a.work.doc.vectors.len(), 3, "{name}");

@@ -103,7 +103,7 @@ fn stopping_keeps_the_old_moves_of_what_isnt_finished() {
 /// With no toolpaths, Recalculate says there is nothing to recalculate.
 #[test]
 fn recalculating_with_no_toolpaths_says_so() {
-    let mut a = App::default();
+    let mut a = App::for_tests();
     a.recalculate_all();
     assert!(a.work.notices.message.as_deref().is_some_and(|m| m.contains("No toolpaths to recalculate")), "{:?}", a.work.notices.message);
 }

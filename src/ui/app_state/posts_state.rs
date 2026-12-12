@@ -20,8 +20,8 @@ impl Default for PostsState {
     fn default() -> Self {
         PostsState {
             // The first of the list that writes millimetres.
-            index: usize::from(!cfg!(test)),
-            never_chosen: !cfg!(test),
+            index: 1,
+            never_chosen: true,
             loaded: Vec::new(),
             recent: Vec::new(),
         }

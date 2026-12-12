@@ -6,7 +6,7 @@ use toolpath::OpKind;
 
 /// Invented shapes, each with its own toolpath: round profiles and rectangle pockets.
 fn many_toolpaths() -> App {
-    let mut a = App::default();
+    let mut a = App::for_tests();
     a.new_file();
     a.confirm_job();
     for k in 0..8 {

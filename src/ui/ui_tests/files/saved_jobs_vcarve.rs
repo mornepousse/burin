@@ -21,7 +21,7 @@ fn vcarve_flat_against_saved_jobs() {
     }
     files.sort();
     for file in files {
-        let mut app = App::default();
+        let mut app = App::for_tests();
         if app.open_project(&file).is_err() {
             continue;
         }

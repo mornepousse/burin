@@ -99,7 +99,7 @@ pub(super) fn read(a: &App) -> Vec<(&'static str, String)> {
 
 /// Puts the program where a run starts.
 pub(super) fn set_up(a: &mut App, start: Start) {
-    *a = App::default();
+    *a = App::for_tests();
     match start.screen {
         "start" => {}
         "shapes" => shapes(a),

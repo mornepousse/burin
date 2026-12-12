@@ -7,7 +7,7 @@ fn view_tools_stay_clear_of_the_right_panel_in_a_narrow_window() {
     let mut h = Harness::builder()
         .with_size(vec2(943.0, 700.0))
         .with_accessibility_check(false)
-        .build_ui_state(|ui, app: &mut App| app.frame(ui), App::default());
+        .build_ui_state(|ui, app: &mut App| app.frame(ui), App::for_tests());
     crate::ui::setup_style(&h.ctx);
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
@@ -181,7 +181,7 @@ fn two_sided_buttons_fit_a_narrow_window() {
     let mut h = Harness::builder()
         .with_size(vec2(943.0, 700.0))
         .with_accessibility_check(false)
-        .build_ui_state(|ui, app: &mut App| app.frame(ui), App::default());
+        .build_ui_state(|ui, app: &mut App| app.frame(ui), App::for_tests());
     crate::ui::setup_style(&h.ctx);
     click(&mut h, "Start a new project");
     click(&mut h, "OK");

@@ -72,7 +72,7 @@ fn cut(units: Units) -> Toolpath {
 fn every_machine_file_reads_back_as_its_toolpath() {
     for units in [Units::Mm, Units::Inches] {
         for (datum, on_bed) in [(Datum::BottomLeft, false), (Datum::Centre, true)] {
-            let mut a = App::default();
+            let mut a = App::for_tests();
             a.work.doc.job = Job { width: 100.0, height: 100.0, thickness: 18.0, units, datum, z_on_bed: on_bed, ..Default::default() };
             let tp = cut(units);
             let planetcnc = (0..a.machining.machine_files.posts.count())
@@ -97,7 +97,7 @@ fn every_machine_file_reads_back_as_its_toolpath() {
 #[test]
 fn the_linuxcnc_corner_tolerance_is_written_only_when_asked() {
     let tp = cut(Units::Mm);
-    let mut a = App::default();
+    let mut a = App::for_tests();
     a.work.doc.job = Job { width: 100.0, height: 100.0, thickness: 18.0, units: Units::Mm, ..Default::default() };
     let mm = toolpath::POSTS.iter().position(|p| p.0 == "Generic G-code (mm) (*.nc)").unwrap();
     let inch = toolpath::POSTS.iter().position(|p| p.0 == "Generic G-code (inch) (*.nc)").unwrap();

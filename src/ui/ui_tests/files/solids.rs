@@ -119,7 +119,7 @@ fn a_machined_part_comes_out_as_a_solidcraft_design() {
 #[ignore = "probe: set BURIN_SC_JOB=<job file or starter> and BURIN_SC_OUT=<file to write> and run with --ignored"]
 fn a_job_as_a_solidcraft_script() {
     let (Some(job), Some(out)) = (std::env::var_os("BURIN_SC_JOB"), std::env::var_os("BURIN_SC_OUT")) else { return };
-    let mut app = App::default();
+    let mut app = App::for_tests();
     // `coaster`, `plaque` or `box`: one of the starters instead of a file.
     match job.to_str() {
         Some("coaster") => app.load_starter(crate::ui::starters::Starter::Coaster),

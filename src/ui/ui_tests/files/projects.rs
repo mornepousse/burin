@@ -172,7 +172,7 @@ fn its_moves_stay_exact_through_saving_until_the_toolpath_is_calculated_here() {
     let file = dir.join("copie.burin");
     let mut a = a;
     a.save_to(file.clone()).unwrap();
-    let mut b = App::default();
+    let mut b = App::for_tests();
     b.open_path(file).unwrap();
     std::fs::remove_dir_all(&dir).unwrap();
     assert_eq!(b.work.doc.toolpaths[0].moves, a.work.doc.toolpaths[0].moves);
@@ -231,7 +231,7 @@ fn a_new_job_starts_in_millimetres_with_mm_tools() {
 
 #[test]
 fn the_sample_opens_in_millimetres_too() {
-    let mut a = App::default();
+    let mut a = App::for_tests();
     a.files.metric_by_default = true;
     a.load_sample();
     assert_eq!(a.work.doc.job.units, Units::Mm);
@@ -277,13 +277,13 @@ fn a_project_saved_over_itself_is_whole_and_leaves_nothing_beside_it() {
     let dir = std::env::temp_dir().join(format!("burin-save-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("one.burin");
-    let mut a = App::default();
+    let mut a = App::for_tests();
     a.load_sample();
     a.save_to(file.clone()).unwrap();
     a.save_to(file.clone()).unwrap();
     let names: Vec<_> = std::fs::read_dir(&dir).unwrap().flatten().map(|e| e.file_name()).collect();
     assert_eq!(names.len(), 1, "{names:?}");
-    let mut b = App::default();
+    let mut b = App::for_tests();
     b.open_path(file).unwrap();
     assert_eq!(b.work.doc.vectors.len(), a.work.doc.vectors.len());
     // Somewhere it can't be written is said, and the work still counts as unsaved.

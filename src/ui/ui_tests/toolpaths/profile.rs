@@ -125,14 +125,14 @@ fn changing_where_a_toolpath_starts_moves_its_first_cut() {
 
 #[test]
 fn a_tab_is_as_long_in_the_carve_as_was_asked() {
-    let mut app = App::default();
+    let mut app = App::for_tests();
     crate::ui::states::tab_demo(&mut app, 6.0);
     let (long, count) = tabs_in_the_carve(&app);
     println!("with the fix: {count} tabs, each {long:.2} mm");
     assert_eq!(count, 4);
     assert!((long - 6.0).abs() < 0.6, "{long}");
     // The tool stopping only the tab's length apart, as it did before.
-    let mut before = App::default();
+    let mut before = App::for_tests();
     crate::ui::states::tab_demo(&mut before, 0.001);
     let (long, count) = tabs_in_the_carve(&before);
     println!("before the fix: {count} tabs, each {long:.2} mm");

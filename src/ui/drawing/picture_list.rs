@@ -92,7 +92,7 @@ mod tests {
     /// traced outlines lie over it, so a click on the drawing chooses them, never the picture.
     #[test]
     fn a_picture_is_hidden_found_and_removed_from_the_list() {
-        let mut a = App::default();
+        let mut a = App::for_tests();
         a.new_file();
         let white = Image { w: 4, h: 2, rgba: Arc::new(vec![255; 4 * 2 * 4]) };
         a.place_bitmap("plan.png".into(), "memory".into(), white);

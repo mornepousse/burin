@@ -142,7 +142,7 @@ fn a_project_opening_is_not_a_warning_yet() {
     let file = dir.join("job.burin");
     h.state_mut().work.doc.toolpaths[0].moves = Default::default();
     std::fs::write(&file, serde_json::to_string(&h.state().work.doc).unwrap()).unwrap();
-    let mut a = App::default();
+    let mut a = App::for_tests();
     a.open_path(file).unwrap();
     std::fs::remove_dir_all(&dir).unwrap();
     assert!(a.work.notices.message.is_none());

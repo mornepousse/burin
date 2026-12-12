@@ -8,7 +8,7 @@ use toolpath::OpKind;
 /// and goes down further: each peck is a step of its own.
 #[test]
 fn the_simulation_steps_through_each_peck_of_a_drilled_hole() {
-    let mut a = App::default();
+    let mut a = App::for_tests();
     a.new_file();
     a.confirm_job();
     let hole = Prim::Circle { c: [3.0, 3.0], r: 0.125 };

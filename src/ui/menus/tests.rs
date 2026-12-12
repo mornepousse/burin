@@ -9,7 +9,7 @@ use crate::ui::files::file_actions::incremented;
 use std::path::Path as FilePath;
 
 fn app_with(paths: Vec<Vec<Path>>) -> App {
-    let mut a = App::default();
+    let mut a = App::for_tests();
     a.new_file();
     a.drawing.in_hand.form = LeftForm::None;
     for p in paths {

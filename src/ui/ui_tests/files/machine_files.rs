@@ -167,7 +167,7 @@ fn a_file_of_several_toolpaths_goes_home_once_and_home_follows_the_zero() {
 
 #[test]
 fn a_machine_file_is_refused_when_it_would_cut_the_wrong_thing() {
-    let mut a = App::default();
+    let mut a = App::for_tests();
     let tools = default_tools();
     let id = a
         .work

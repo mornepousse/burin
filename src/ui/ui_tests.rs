@@ -52,14 +52,14 @@ fn harness() -> Harness<'static, App> {
     let h = Harness::builder()
         .with_size(vec2(1910.0, 1040.0))
         .with_accessibility_check(false)
-        .build_ui_state(|ui, app: &mut App| app.frame(ui), App::default());
+        .build_ui_state(|ui, app: &mut App| app.frame(ui), App::for_tests());
     crate::ui::setup_style(&h.ctx);
     h
 }
 
 /// A new job with nothing in it and no form open, for tests that need no window.
 pub(super) fn new_job() -> App {
-    let mut a = App::default();
+    let mut a = App::for_tests();
     a.new_file();
     a.drawing.in_hand.form = LeftForm::None;
     a
@@ -174,7 +174,7 @@ fn opened_with_toolpath(dir_name: &str) -> App {
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("sample.crv3d");
     std::fs::write(&file, sample_with_toolpath(&material([0.0, -200.0, -13.0], [300.0, 0.0, 0.0], 3))).unwrap();
-    let mut a = App::default();
+    let mut a = App::for_tests();
     a.open_path(file).unwrap();
     std::fs::remove_dir_all(&dir).unwrap();
     a
@@ -520,7 +520,7 @@ fn a_saved_crash(dir: &std::path::Path) {
 /// A 20 mm square cut out by a profile right through, with a pocket 3 mm deep and a hole drilled
 /// through, as a project to export parts from.
 fn part_with_pocket_and_hole() -> App {
-    let mut a = App::default();
+    let mut a = App::for_tests();
     a.work.doc.job.width = 100.0;
     a.work.doc.job.height = 100.0;
     a.work.doc.job.thickness = 10.0;

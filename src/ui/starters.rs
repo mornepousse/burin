@@ -129,7 +129,7 @@ mod tests {
     #[test]
     fn each_starter_has_its_shapes_and_toolpaths_ready() {
         for which in Starter::ALL {
-            let mut app = App::default();
+            let mut app = App::for_tests();
             app.load_starter(which);
             assert_eq!(app.work.doc.job.units, Units::Mm, "{which:?}");
             assert!(!app.work.doc.vectors.is_empty(), "{which:?}");

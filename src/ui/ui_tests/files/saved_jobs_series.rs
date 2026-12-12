@@ -61,7 +61,7 @@ fn series_against_saved_projects() {
         best
     };
     for file in files {
-        let mut app = App::default();
+        let mut app = App::for_tests();
         if let Err(e) = app.open_project(&file) {
             println!("## {}: {e}", file.display());
             continue;

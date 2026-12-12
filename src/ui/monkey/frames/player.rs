@@ -49,7 +49,7 @@ impl Player {
         self.held = Modifiers::NONE;
         self.frame = 0;
         // Written down: what isn't as in the drawing most parts start from.
-        let mut usual = App::default();
+        let mut usual = App::for_tests();
         app_seam::set_up(&mut usual, Start::on("shapes"));
         self.last = app_seam::read(&usual);
         self.last.push(("windows", "[]".into()));
@@ -233,7 +233,7 @@ fn small_window() -> Harness<'static, App> {
         .with_size(egui::vec2(1600.0, 960.0))
         .with_pixels_per_point(0.25)
         .with_accessibility_check(false)
-        .build_ui_state(|ui, app: &mut App| app.frame(ui), App::default());
+        .build_ui_state(|ui, app: &mut App| app.frame(ui), App::for_tests());
     crate::ui::setup_style(&h.ctx);
     h
 }

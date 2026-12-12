@@ -15,7 +15,7 @@ fn a_zero_away_from_the_corners_is_kept_exactly() {
     ] {
         let file = dir.join(name);
         std::fs::write(&file, sample_compound(&material(min, max, datum), &sample())).unwrap();
-        let mut a = App::default();
+        let mut a = App::for_tests();
         a.open_path(file).unwrap();
         assert_eq!(a.work.doc.job.origin(), origin, "{name}");
         assert_eq!(a.work.doc.job.z_on_bed, bed, "{name}");
@@ -121,7 +121,7 @@ fn raster_rows_by_pocket() {
         }
     }
     for file in files {
-        let mut app = App::default();
+        let mut app = App::for_tests();
         if app.open_project(&file).is_err() {
             continue;
         }
@@ -192,7 +192,7 @@ fn raster_rows_by_pocket() {
 #[ignore = "probe: set BURIN_JOB=<job file> and BURIN_TP=<toolpath name> and run with --ignored"]
 fn one_toolpath_moves() {
     let (Ok(file), Ok(name)) = (std::env::var("BURIN_JOB"), std::env::var("BURIN_TP")) else { return };
-    let mut app = App::default();
+    let mut app = App::for_tests();
     app.open_project(std::path::Path::new(&file)).unwrap();
     let t = app.work.doc.toolpaths.iter().find(|t| t.op.name == name).unwrap();
     let job = crate::cam::toolpath::JobSize::new(app.work.doc.job.width, app.work.doc.job.height, app.work.doc.job.thickness);
@@ -242,7 +242,7 @@ fn one_toolpath_moves() {
 #[test]
 fn a_vcarve_clearing_pocket_keeps_off_the_letters_by_the_flat() {
     let Some(file) = local_job("vcarve-degagement.crv3d") else { return };
-    let mut app = App::default();
+    let mut app = App::for_tests();
     app.open_project(&file).unwrap();
     let carve =
         app.work.doc.toolpaths.iter().find(|t| t.op.kind == crate::cam::toolpath::OpKind::VCarve && t.op.clearance_tool.is_some()).unwrap();

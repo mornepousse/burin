@@ -29,7 +29,7 @@ fn passes_fill_by_the_tools_depth_or_by_number() {
 
 #[test]
 fn filters_choose_shapes_by_kind_size_and_layer() {
-    let mut a = App::default();
+    let mut a = App::for_tests();
     a.new_file();
     a.work.doc.layers.push(Layer::named("deux"));
     let hole = a.work.doc.add_vector(vec![Path::closed(circle([2.0, 2.0], 0.125))], Prim::Free);

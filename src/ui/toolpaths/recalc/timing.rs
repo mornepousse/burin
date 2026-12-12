@@ -7,7 +7,7 @@ use super::*;
 #[ignore = "timing probe: set BURIN_TIME_JOB=<project file> and run with --ignored"]
 fn time_recalculate_all_on_a_local_job() {
     let Ok(job) = std::env::var("BURIN_TIME_JOB") else { return };
-    let mut a = App::default();
+    let mut a = App::for_tests();
     a.open_path(std::path::PathBuf::from(job)).unwrap();
     for tp in &mut a.work.doc.toolpaths {
         tp.kept_moves = None;

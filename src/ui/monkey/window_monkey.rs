@@ -97,7 +97,7 @@ fn window_harness() -> Harness<'static, App> {
     let h = Harness::builder()
         .with_size(vec2(1600.0, 960.0))
         .with_accessibility_check(false)
-        .build_ui_state(|ui, app: &mut App| app.frame(ui), App::default());
+        .build_ui_state(|ui, app: &mut App| app.frame(ui), App::for_tests());
     crate::ui::setup_style(&h.ctx);
     h
 }

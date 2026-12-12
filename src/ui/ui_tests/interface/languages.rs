@@ -48,7 +48,7 @@ fn the_interface_can_be_used_in_french() {
 
 #[test]
 fn files_for_the_machine_are_the_same_in_either_language() {
-    let mut a = App::default();
+    let mut a = App::for_tests();
     a.load_sample();
     let english = a.gcode_text(None).unwrap();
     let _french = InFrench::start();

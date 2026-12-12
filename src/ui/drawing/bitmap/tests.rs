@@ -123,7 +123,7 @@ fn very_large_pictures_are_reduced_for_the_screen_only() {
 
 #[test]
 fn a_missing_picture_is_only_searched_for_once() {
-    let mut a = App::default();
+    let mut a = App::for_tests();
     a.new_file();
     a.work.doc.bitmaps.push(BitmapRef {
         name: "gone".into(),
@@ -167,7 +167,7 @@ fn a_shape_with_a_hole_gives_two_outlines() {
 
 #[test]
 fn apply_adds_vectors_and_undo_takes_them_away() {
-    let mut a = App::default();
+    let mut a = App::for_tests();
     a.new_file();
     a.place_bitmap("disc".into(), "memory".into(), picture(100, 100, false));
     assert!((a.work.doc.bitmaps[0].width - 10.0).abs() < 1e-9, "fills the job");
@@ -186,7 +186,7 @@ fn apply_adds_vectors_and_undo_takes_them_away() {
 
 #[test]
 fn grouping_makes_one_shape_from_many_outlines() {
-    let mut a = App::default();
+    let mut a = App::for_tests();
     a.new_file();
     a.place_bitmap("disc".into(), "memory".into(), picture(200, 100, true));
     let mut f = TraceForm { color: true, colors: 3, group: true, ..TraceForm::new() };
@@ -201,7 +201,7 @@ fn a_placed_picture_is_carved_as_grooves_deepest_where_it_is_darkest() {
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("ball.png");
     crate::ui::states::invented_picture().save(&file).unwrap();
-    let mut a = App::default();
+    let mut a = App::for_tests();
     a.new_file();
     a.confirm_job();
     a.import_bitmap(&file).unwrap();
@@ -241,7 +241,7 @@ fn a_placed_picture_is_carved_as_grooves_deepest_where_it_is_darkest() {
 /// With a 3D model and no picture, the model is what's carved, drawn like a pencil drawing.
 #[test]
 fn the_3d_model_is_carved_as_a_drawing_and_follows_the_model() {
-    let mut a = App::default();
+    let mut a = App::for_tests();
     a.new_file();
     a.confirm_job();
     let (w, h) = (a.work.doc.job.width, a.work.doc.job.height);
@@ -278,7 +278,7 @@ fn the_3d_model_is_carved_as_a_drawing_and_follows_the_model() {
 
 #[test]
 fn a_photo_carve_without_a_v_bit_or_a_picture_says_what_it_needs() {
-    let mut a = App::default();
+    let mut a = App::for_tests();
     a.new_file();
     a.confirm_job();
     a.start_op(OpKind::Photo);
@@ -297,7 +297,7 @@ fn pictures_load_from_files_and_bad_files_are_explained() {
     enc.set_color(png::ColorType::Rgba);
     enc.set_depth(png::BitDepth::Eight);
     enc.write_header().unwrap().write_image_data(&[0u8; 32]).unwrap();
-    let mut a = App::default();
+    let mut a = App::for_tests();
     a.new_file();
     a.import_bitmap(&file).unwrap();
     assert_eq!(a.work.doc.bitmaps[0].name, "shape.png");

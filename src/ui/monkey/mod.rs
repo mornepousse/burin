@@ -116,7 +116,7 @@ fn monkey_random_use_of_the_window_never_crashes_burin() {
 fn probe_a_kept_file() {
     let Ok(file) = std::env::var("BURIN_PROBE") else { return };
     let path = std::path::PathBuf::from(&file);
-    let mut app = App::default();
+    let mut app = App::for_tests();
     let started = Instant::now();
     match path.extension().and_then(|e| e.to_str()).unwrap_or("") {
         "crv3d" => println!("{:?}", app.open_project(&path).err()),
