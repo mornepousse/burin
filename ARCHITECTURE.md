@@ -6,7 +6,8 @@ One page to find your way. The rules for changing things are in [CLAUDE.md](CLAU
 
 Burin is seven crates in one workspace, as a solution holds several projects: the program, at the
 root of the repository, and six libraries, in `crates/`. Each uses those under it and no other: its
-Cargo.toml names them, and the compiler refuses the rest.
+Cargo.toml names them, and the compiler refuses the rest. tests/layers.rs checks that each Cargo.toml
+names only crates under it, and no window library.
 
 ```
 src/                    the program `burin`: windows, mouse, menus, settings        egui, eframe
