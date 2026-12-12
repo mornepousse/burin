@@ -36,7 +36,7 @@ fn the_model_goes_out_as_3d_clipart_and_comes_back() {
     assert_eq!(h.state().work.doc.components.len(), 4);
     let (lo, hi) = crate::geom::bbox(&h.state().work.doc.components[2].paths).unwrap();
     let j = h.state().work.doc.job.clone();
-    assert!(((lo[0] + hi[0]) / 2.0 - j.width / 2.0).abs() < 1e-9, "together in the middle of the job");
+    assert!(((lo[0] + hi[0]) / 2.0 - j.width() / 2.0).abs() < 1e-9, "together in the middle of the job");
     assert_eq!(h.state().work.selection.component, Some(3));
     // In a library folder of the Clipart tab, a click brings it in.
     h.state_mut().shape_windows.clipart.folders = vec![dir.clone()];

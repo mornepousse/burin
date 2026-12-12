@@ -19,7 +19,14 @@ fn toolpath(points: &[([f64; 3], bool)]) -> Toolpath {
 }
 
 fn job() -> Job {
-    Job { width: 100.0, height: 100.0, thickness: 18.0, units: Units::Mm, ..Default::default() }
+    job_in(Units::Mm)
+}
+
+/// A board of 100 by 100 by 18 in these units.
+fn job_in(units: Units) -> Job {
+    let mut job = Job::default();
+    job.units = units;
+    job.with_size(100.0, 100.0, 18.0)
 }
 
 fn machine() -> toolpath::Machine {
@@ -53,7 +60,8 @@ fn every_machine_file_reads_back_as_its_toolpath() {
     for units in [Units::Mm, Units::Inches] {
         for (datum, on_bed) in [(Datum::BottomLeft, false), (Datum::Centre, true)] {
             let mut a = App::for_tests();
-            a.work.doc.job = Job { width: 100.0, height: 100.0, thickness: 18.0, units, datum, z_on_bed: on_bed, ..Default::default() };
+            a.work.doc.job = job_in(units);
+            (a.work.doc.job.datum, a.work.doc.job.z_on_bed) = (datum, on_bed);
             let tp = cut(units);
             let planetcnc = (0..a.machining.machine_files.posts.count())
                 .find(|i| a.machining.machine_files.posts.name(*i).starts_with("PlanetCNC"))
@@ -78,7 +86,7 @@ fn every_machine_file_reads_back_as_its_toolpath() {
 fn the_linuxcnc_corner_tolerance_is_written_only_when_asked() {
     let tp = cut(Units::Mm);
     let mut a = App::for_tests();
-    a.work.doc.job = Job { width: 100.0, height: 100.0, thickness: 18.0, units: Units::Mm, ..Default::default() };
+    a.work.doc.job = job();
     let mm = toolpath::POSTS.iter().position(|p| p.0 == "Generic G-code (mm) (*.nc)").unwrap();
     let inch = toolpath::POSTS.iter().position(|p| p.0 == "Generic G-code (inch) (*.nc)").unwrap();
     let grbl = toolpath::POSTS.iter().position(|p| p.0.starts_with("GRBL (mm)")).unwrap();
@@ -166,7 +174,9 @@ fn carving(thickness: f64, flat_depth: f64) -> (Toolpath, Job) {
     tp.op.flat_depth = flat_depth;
     let size = toolpath::JobSize::new(100.0, 100.0, thickness);
     tp.set_calculated(toolpath::generate(&tp.op, machine(), &size, None).unwrap());
-    (tp, Job { thickness, ..job() })
+    let mut job = job();
+    job.set_thickness(thickness);
+    (tp, job)
 }
 
 #[test]
@@ -207,7 +217,7 @@ fn the_clearance_and_home_heights_are_looked_at() {
 /// A project with squares of 40 mm side by side, `gap` apart, cut out by one outline of 3 mm.
 fn squares(gap: f64, tabs: bool) -> Doc {
     let mut doc = Doc::default();
-    doc.job = Job { width: 400.0, height: 300.0, ..job() };
+    doc.job = job().with_size(400.0, 300.0, 18.0);
     let shapes = (0..2).map(|i| crate::geom::Path::closed(crate::geom::rect([150.0 + i as f64 * (40.0 + gap), 150.0], 40.0, 40.0, 0.0)));
     let mut tp = toolpath(&[([10.0, 10.0, -1.0], false)]);
     tp.op.paths = shapes.collect();
@@ -250,7 +260,7 @@ fn tabs_are_suggested_where_little_holds_a_piece() {
     assert!(tabs(&squares(10.0, false)) && !tabs(&squares(10.0, true)) && !tabs(&squares(20.0, false)));
     // By the edge of the material.
     let mut edge = squares(20.0, false);
-    edge.job.height = 175.0;
+    edge.job.set_height(175.0);
     assert!(tabs(&edge));
 }
 

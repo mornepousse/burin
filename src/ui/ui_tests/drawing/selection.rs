@@ -139,7 +139,7 @@ fn a_click_on_one_of_several_selected_shapes_keeps_them_all() {
         let a = h.state_mut();
         let mut copy = a.work.doc.vectors[0].clone();
         a.work.doc.renumber(&mut copy);
-        let far = a.work.doc.job.width / 4.0;
+        let far = a.work.doc.job.width() / 4.0;
         copy.paths.iter_mut().flat_map(|p| p.pts.iter_mut()).for_each(|p| p[1] -= far);
         let id = copy.id();
         a.work.doc.vectors.push(copy);

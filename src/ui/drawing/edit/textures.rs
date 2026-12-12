@@ -31,7 +31,7 @@ fn wave_area(work: &Work) -> Vec<Path> {
     if !chosen.is_empty() {
         return chosen;
     }
-    let (w, h) = (work.doc.job.width, work.doc.job.height);
+    let (w, h) = (work.doc.job.width(), work.doc.job.height());
     vec![Path::closed(vec![[0.0, 0.0], [w, 0.0], [w, h], [0.0, h]])]
 }
 

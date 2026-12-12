@@ -62,7 +62,7 @@ fn smoothing_softens_steps_and_leaves_empty_cells_alone() {
 #[test]
 fn a_model_lands_on_the_job_with_its_proportions_and_undo_removes_it() {
     let mut a = app();
-    a.work.doc.job.thickness = 10.0;
+    a.work.doc.job.set_thickness(10.0);
     a.open_model_bytes("demo.stl".into(), &binary(&pyramid())).unwrap();
     let LeftForm::Relief(f) = a.drawing.in_hand.form.clone() else { panic!("the form is open") };
     assert!((f.width - 10.0).abs() < 1e-9, "fills the 10 wide job");
@@ -72,7 +72,7 @@ fn a_model_lands_on_the_job_with_its_proportions_and_undo_removes_it() {
     assert!(a.layout.view3d);
     assert_eq!(a.work.doc.components.len(), 1);
     let j = &a.work.doc.job;
-    let grid = compose(&a.work.doc.components, j.width, j.height, 40_000).unwrap();
+    let grid = compose(&a.work.doc.components, j.width(), j.height(), 40_000).unwrap();
     assert!((grid.sample(5.0, 5.0) - 5.0).abs() < 0.1, "peak {}", grid.sample(5.0, 5.0));
     assert!((grid.sample(2.5, 5.0) - 2.5).abs() < 0.1, "slope {}", grid.sample(2.5, 5.0));
     a.do_undo();
@@ -88,7 +88,7 @@ fn two_pyramids() -> Vec<Triangle> {
 #[test]
 fn a_models_pieces_become_3d_shapes_of_their_own() {
     let mut a = app();
-    a.work.doc.job.thickness = 10.0;
+    a.work.doc.job.set_thickness(10.0);
     a.open_model_bytes("demo.stl".into(), &binary(&two_pyramids())).unwrap();
     let LeftForm::Relief(mut f) = a.drawing.in_hand.form.clone() else { panic!("the form is open") };
     assert_eq!(f.pieces.len(), 2);
@@ -113,7 +113,7 @@ fn a_models_pieces_become_3d_shapes_of_their_own() {
 #[test]
 fn a_models_file_is_read_again_the_same_way() {
     let mut a = app();
-    a.work.doc.job.thickness = 10.0;
+    a.work.doc.job.set_thickness(10.0);
     let file = std::env::temp_dir().join(format!("burin-again-{}.stl", std::process::id()));
     std::fs::write(&file, binary(&pyramid())).unwrap();
     a.open_model_file(&file).unwrap();
@@ -151,7 +151,7 @@ fn a_model_taller_than_the_material_starts_at_the_material_thickness() {
     let mut a = app();
     a.open_model_bytes("demo.stl".into(), &binary(&pyramid())).unwrap();
     let LeftForm::Relief(f) = a.drawing.in_hand.form.clone() else { panic!("the form is open") };
-    assert!((f.height - a.work.doc.job.thickness).abs() < 1e-9);
+    assert!((f.height - a.work.doc.job.thickness()).abs() < 1e-9);
     assert!((f.true_ratio.unwrap() * f.width - 5.0).abs() < 1e-9);
 }
 
@@ -167,7 +167,7 @@ fn placing_a_picture_puts_its_height_where_it_was_asked() {
     f.smooth = 0;
     a.apply_relief(&f);
     let j = &a.work.doc.job;
-    let grid = compose(&a.work.doc.components, j.width, j.height, 90_000).unwrap();
+    let grid = compose(&a.work.doc.components, j.width(), j.height(), 90_000).unwrap();
     assert!((grid.sample(3.0, 4.0) - 0.4).abs() < 0.01, "inside: {}", grid.sample(3.0, 4.0));
     assert_eq!(grid.sample(6.0, 8.0), 0.0, "nothing outside");
     assert_eq!(grid.sample(1.5, 4.0), 0.0);

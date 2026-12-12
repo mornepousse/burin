@@ -99,7 +99,7 @@ fn a_component_is_made_from_the_carve_preview() {
     assert!(!app.component_from_preview(), "no preview yet");
     assert!(app.work.notices.message.take().is_some());
     let j = app.work.doc.job.clone();
-    let mut sim = crate::model3d::relief::Sim::new(j.width, j.height, j.thickness, 40_000);
+    let mut sim = crate::model3d::relief::Sim::new(j.width(), j.height(), j.thickness(), 40_000);
     let g = &mut sim.grid;
     for iy in 0..g.ny {
         for ix in 0..g.nx {
@@ -119,7 +119,7 @@ fn a_component_is_made_from_the_carve_preview() {
     assert!(app.component_from_preview());
     let c = app.work.doc.components.last().unwrap();
     assert_eq!(c.name, "Toolpath Preview");
-    let grid = crate::model3d::relief::component_height(c, j.width, j.height, 40_000);
+    let grid = crate::model3d::relief::component_height(c, j.width(), j.height(), 40_000);
     assert!((grid.sample(3.0, 3.0) - 0.1).abs() < 1e-3, "{}", grid.sample(3.0, 3.0));
     assert_eq!(grid.sample(7.0, 7.0), 0.0, "uncut, with no model: nothing");
 }
@@ -293,7 +293,7 @@ fn a_vector_texture_fills_the_material_or_the_chosen_shape() {
     assert!(made.paths.len() > 10 && made.paths.iter().all(|p| !p.closed));
     assert_eq!(a.work.doc.layers[made.layer].name, "Waves");
     let (lo, hi) = crate::geom::bbox(&made.paths).unwrap();
-    assert!(lo[0] >= -1e-6 && lo[1] >= -1e-6 && hi[0] <= a.work.doc.job.width + 1e-6 && hi[1] <= a.work.doc.job.height + 1e-6);
+    assert!(lo[0] >= -1e-6 && lo[1] >= -1e-6 && hi[0] <= a.work.doc.job.width() + 1e-6 && hi[1] <= a.work.doc.job.height() + 1e-6);
 }
 
 #[test]
@@ -310,8 +310,8 @@ fn a_3d_shape_is_made_at_once_and_pulled_by_its_handles() {
     // Its round handle stands over its middle, on top of it: pulled up, it's higher.
     let a = h.state();
     let proj =
-        crate::ui::model::view3d::Projection::new(a.model3d.view.cam, a.layout.view_rect, a.work.doc.job.width, a.work.doc.job.height);
-    let sunk = a.work.doc.machine.model_top(a.work.doc.job.thickness, a.work.model.as_ref().unwrap().max() as f64);
+        crate::ui::model::view3d::Projection::new(a.model3d.view.cam, a.layout.view_rect, a.work.doc.job.width(), a.work.doc.job.height());
+    let sunk = a.work.doc.machine.model_top(a.work.doc.job.thickness(), a.work.model.as_ref().unwrap().max() as f64);
     let at = proj.project(5.0, 5.0, (tall - sunk) as f32) - vec2(0.0, crate::ui::model::shapeform::HEIGHT_OFF);
     drag(&mut h, at, at - vec2(0.0, 40.0));
     h.run_steps(3);

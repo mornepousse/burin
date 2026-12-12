@@ -8,7 +8,7 @@ impl Model3d {
     /// While sculpting: the left button sculpts, a ring shows the brush, and the wheel changes its
     /// size or its strength.
     fn sculpt_with_pointer(&mut self, work: &mut Work, ui: &mut egui::Ui, response: &egui::Response, rect: Rect) {
-        let proj = Projection::new(self.view.cam, rect, work.doc.job.width, work.doc.job.height);
+        let proj = Projection::new(self.view.cam, rect, work.doc.job.width(), work.doc.job.height());
         if response.dragged_by(egui::PointerButton::Primary) || response.drag_started_by(egui::PointerButton::Primary) || response.clicked()
         {
             if let Some(p) = response.interact_pointer_pos() {
@@ -69,7 +69,7 @@ impl App {
         // While sculpting, the left button sculpts, unless the tool is Twiddle or Alt is held.
         let alt = ui.input(|i| i.modifiers.alt);
         let sculpting = self.model3d.sculpt.as_ref().is_some_and(|s| s.tool != crate::ui::model::sculpt::SculptTool::Twiddle) && !alt;
-        let proj = Projection::new(self.model3d.view.cam, rect, self.work.doc.job.width, self.work.doc.job.height);
+        let proj = Projection::new(self.model3d.view.cam, rect, self.work.doc.job.width(), self.work.doc.job.height());
         if sculpting {
             self.model3d.sculpt_with_pointer(&mut self.work, ui, response, rect);
         } else if self.model3d.drag_plane(&mut self.work, ui, response, &proj) {

@@ -21,7 +21,7 @@ pub(super) struct SheetSize {
 
 impl SheetSize {
     fn of(job: &Job) -> SheetSize {
-        SheetSize { width: job.width, height: job.height, thickness: job.thickness, units: job.units }
+        SheetSize { width: job.width(), height: job.height(), thickness: job.thickness(), units: job.units }
     }
 }
 
@@ -68,8 +68,9 @@ impl TemplateState {
         }
         let Some((w, h, t)) = chosen else { return false };
         let job = &mut doc.job;
-        (job.width, job.height) = (w, h);
-        job.thickness = t.unwrap_or(job.thickness);
+        job.set_width(w);
+        job.set_height(h);
+        job.set_thickness(t.unwrap_or(job.thickness()));
         true
     }
 }

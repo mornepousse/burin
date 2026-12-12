@@ -69,9 +69,9 @@ fn series_against_saved_projects() {
         println!(
             "## {} — job {}x{}x{} shapes {}",
             file.file_name().unwrap().to_string_lossy(),
-            app.work.doc.job.width,
-            app.work.doc.job.height,
-            app.work.doc.job.thickness,
+            app.work.doc.job.width(),
+            app.work.doc.job.height(),
+            app.work.doc.job.thickness(),
             app.work.doc.vectors.len()
         );
         for t in &app.work.doc.toolpaths {
@@ -82,7 +82,7 @@ fn series_against_saved_projects() {
             let mine = match toolpath::generate(
                 o,
                 app.work.doc.machine_on_job(),
-                &toolpath::JobSize::new(app.work.doc.job.width, app.work.doc.job.height, app.work.doc.job.thickness),
+                &toolpath::JobSize::new(app.work.doc.job.width(), app.work.doc.job.height(), app.work.doc.job.thickness()),
                 None,
             ) {
                 Ok(m) => m,

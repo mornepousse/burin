@@ -37,7 +37,7 @@ impl DrawingCheck {
         } else {
             work.chosen_vectors().collect()
         };
-        let issues = issues(&scope, work.doc.job.width.max(work.doc.job.height) * 1e-5);
+        let issues = issues(&scope, work.doc.job.width().max(work.doc.job.height()) * 1e-5);
         work.notices.status = tn!(issues.len(), "Found {} issue.", "Found {} issues.", issues.len());
         self.issues = issues;
     }

@@ -41,7 +41,7 @@ impl Machining {
         };
         // The file counts from the machine's zero; the job from its own corner.
         let zero = work.doc.job.origin();
-        let z_shift = if work.doc.job.z_on_bed { -work.doc.job.thickness } else { 0.0 };
+        let z_shift = if work.doc.job.z_on_bed { -work.doc.job.thickness() } else { 0.0 };
         let machine = work.doc.machine_on_job();
         let mut moves = vec![Move { p: machine.home(), rapid: true, join: false }];
         moves.extend(read.moves.iter().map(|m| Move {

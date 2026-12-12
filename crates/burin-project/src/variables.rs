@@ -18,9 +18,9 @@ impl Variables {
     pub fn context(&self, job: &Job) -> formula::Context {
         formula::Context {
             variables: self.to_vec(),
-            width: job.width,
-            height: job.height,
-            thickness: job.thickness,
+            width: job.width(),
+            height: job.height(),
+            thickness: job.thickness(),
             metric: job.units == Units::Mm,
         }
     }

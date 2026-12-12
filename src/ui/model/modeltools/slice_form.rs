@@ -39,7 +39,7 @@ impl ModelToolsState {
             work.notices.message = Some(tr("The model is empty. There is nothing to slice.").into());
             return;
         };
-        let thickness = work.doc.job.thickness;
+        let thickness = work.doc.job.thickness();
         if hi - lo <= thickness {
             work.notices.message = Some(tr("The model fits into the material thickness. When the model is no taller than the material, there is no need to slice it.").into());
             return;
@@ -55,7 +55,7 @@ impl ModelToolsState {
         let unit = work.doc.job.unit();
         let range = work.doc.model().range().map(|(_, lo, hi)| (lo, hi));
         let height = range.map_or(0.0, |(lo, hi)| hi - lo);
-        let material = work.doc.job.thickness;
+        let material = work.doc.job.thickness();
         dialog::tool_window(ctx, tr("Slice Model"), "slice-model", &mut open).show(ctx, |ui| {
             ui.label(tf!("Model Thickness: {} {}", crate::cam::toolpath::trim(height), unit));
             ui.label(tf!("Material Thickness: {} {}", crate::cam::toolpath::trim(material), unit));

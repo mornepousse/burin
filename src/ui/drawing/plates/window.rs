@@ -46,7 +46,11 @@ impl App {
 /// The left column: the sizes, the margins, the gaps and how many plates.
 fn plates_sizes(work: &Work, ui: &mut egui::Ui, f: &mut PlatesForm, plate: [f64; 2], unit: &str) {
     ui.label(RichText::new(tr("Material size")).strong());
-    ui.label(format!("{} × {} {unit}", crate::cam::toolpath::trim(work.doc.job.width), crate::cam::toolpath::trim(work.doc.job.height)));
+    ui.label(format!(
+        "{} × {} {unit}",
+        crate::cam::toolpath::trim(work.doc.job.width()),
+        crate::cam::toolpath::trim(work.doc.job.height())
+    ));
     ui.label(RichText::new(tr("Plate size (the selected design)")).strong());
     ui.label(format!("{} × {} {unit}", crate::cam::toolpath::trim(plate[0]), crate::cam::toolpath::trim(plate[1])));
     ui.add_space(6.0);
@@ -78,7 +82,7 @@ fn plates_sizes(work: &Work, ui: &mut egui::Ui, f: &mut PlatesForm, plate: [f64;
     ui.add_space(6.0);
     ui.label(RichText::new(tr("Number of plates")).strong());
     ui.checkbox(&mut f.plates.auto_count, tr("As many as fit"));
-    let sheet = [work.doc.job.width, work.doc.job.height];
+    let sheet = [work.doc.job.width(), work.doc.job.height()];
     let (across, down, _) = f.plates.layout(sheet, plate, 0);
     if f.plates.auto_count {
         (f.plates.across, f.plates.down) = (across, down);

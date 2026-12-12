@@ -98,10 +98,11 @@ pub(in crate::ui::states) fn single_line_sheet(app: &mut App) {
     app.new_file();
     let rows = fonts::SINGLE_LINE.len().div_ceil(2);
     app.work.doc.set_units(crate::project::Units::Mm);
-    (app.work.doc.job.width, app.work.doc.job.height) = (2.0 * COLUMN, ROW * (rows as f64 + 0.6));
+    app.work.doc.job.set_width(2.0 * COLUMN);
+    app.work.doc.job.set_height(ROW * (rows as f64 + 0.6));
     app.drawing.in_hand.form = LeftForm::None;
     for (i, font) in fonts::SINGLE_LINE.iter().enumerate() {
-        let (x, y) = ((i / rows) as f64 * COLUMN + 8.0, app.work.doc.job.height - ROW * (1.0 + (i % rows) as f64));
+        let (x, y) = ((i / rows) as f64 * COLUMN + 8.0, app.work.doc.job.height() - ROW * (1.0 + (i % rows) as f64));
         let name = Prim::Text { at: [x, y + 2.0], height: 3.5, text: font.label().into(), style: Default::default() };
         let style = fonts::TextStyle { font: font.name.into(), ..Default::default() };
         let text = "Voix ambiguë d'un cœur : « Ça va », près d'Évry, 25 €, n° 7".into();

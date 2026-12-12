@@ -23,7 +23,7 @@ struct Run<'a> {
 /// the group, starting where the one before ended. Each with where its first toolpath is in `chosen`.
 pub fn optimized(doc: &Doc, chosen: &[&Toolpath]) -> Vec<(usize, Toolpath)> {
     let machine = doc.machine_on_job();
-    let held = Held::new(&JobSize::new(doc.job.width, doc.job.height, doc.job.thickness));
+    let held = Held::new(&JobSize::new(doc.job.width(), doc.job.height(), doc.job.thickness()));
     let mut run = Run { doc, machine, at: machine.home(), held };
     let mut out: Vec<(usize, Toolpath)> = Vec::new();
     let mut i = 0;
@@ -33,7 +33,7 @@ pub fn optimized(doc: &Doc, chosen: &[&Toolpath]) -> Vec<(usize, Toolpath)> {
             if let Some(m) = t.moves().iter().rev().find(|m| !m.rapid) {
                 run.at = m.p;
             }
-            last_hold::note_cuts(&mut run.held, t, doc.job.thickness);
+            last_hold::note_cuts(&mut run.held, t, doc.job.thickness());
             out.push((i, t.clone()));
             i += 1;
             continue;
@@ -80,7 +80,7 @@ impl Run<'_> {
         let metric = first.op.tool.metric;
         let same_spot = if metric { burin_cam::toolpath::SAME_SPOT_MM } else { burin_cam::toolpath::SAME_SPOT_MM / 25.4 };
         let ops: Vec<&Op> = kind.iter().map(|t| &t.op).collect();
-        let thickness = self.doc.job.thickness;
+        let thickness = self.doc.job.thickness();
         let mut ordered = parts_in_order(&lists, &ops, thickness, self.at);
         end_where_held(&mut ordered, &ops, &mut self.held, thickness, xy(self.at));
         let moves = std::sync::Arc::new(burin_cam::toolpath::join_cuts(ordered.iter(), self.machine, same_spot));

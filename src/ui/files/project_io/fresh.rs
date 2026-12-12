@@ -16,7 +16,9 @@ impl App {
         }
         if self.files.metric_by_default {
             self.work.doc.set_units(Units::Mm);
-            (self.work.doc.job.width, self.work.doc.job.height, self.work.doc.job.thickness) = (600.0, 400.0, 18.0);
+            self.work.doc.job.set_width(600.0);
+            self.work.doc.job.set_height(400.0);
+            self.work.doc.job.set_thickness(18.0);
         }
         // The material of the last new job.
         if let Some(saved) = saved_new_job() {

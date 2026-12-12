@@ -10,7 +10,9 @@ fn an_optimised_group_ends_each_piece_where_the_material_holds_it() {
     use crate::geom::{rect, Path};
     let mut h = job_with_square([5.0, 5.0]);
     let doc = &mut h.state_mut().work.doc;
-    (doc.job.width, doc.job.height, doc.job.thickness) = (12.0, 10.0, 0.5);
+    doc.job.set_width(12.0);
+    doc.job.set_height(10.0);
+    doc.job.set_thickness(0.5);
     let made = |name: &str, x: f64| {
         let mut tool = default_tools()[0].clone();
         tool.dia = 0.25;

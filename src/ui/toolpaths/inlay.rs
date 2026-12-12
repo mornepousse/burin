@@ -92,7 +92,7 @@ impl App {
         // The pocket: the shapes as drawn, a flat bottom at its depth, the V-bit clearing it.
         let mut pocket = toolpath::blank_op(OpKind::VCarve, tf!("Inlay {} pocket", base), tool, form.pocket_depth, shapes.to_vec());
         (pocket.start_depth, pocket.flat_depth, pocket.clear_flat, pocket.source) = (0.0, form.pocket_depth, true, chosen);
-        let size = toolpath::JobSize::new(self.work.doc.job.width, self.work.doc.job.height, self.work.doc.job.thickness);
+        let size = toolpath::JobSize::new(self.work.doc.job.width(), self.work.doc.job.height(), self.work.doc.job.thickness());
         let pocket_moves = toolpath::generate(&pocket, self.work.doc.machine_on_job(), &size, None)?;
         let made = self.machining.keep_calculated(&mut self.work, vec![(pocket, std::sync::Arc::new(pocket_moves))], None);
         self.show_worked_out(made);
@@ -120,7 +120,7 @@ impl App {
         let mut plug = toolpath::blank_op(OpKind::VCarve, tf!("Inlay {} plug", base), tool, form.pocket_depth, plug_paths);
         (plug.start_depth, plug.flat_depth, plug.clear_flat) = (form.gap, form.pocket_depth, true);
         plug.source = std::iter::once(frame_id).chain(turned_ids).collect();
-        let size = toolpath::JobSize::new(self.work.doc.job.width, self.work.doc.job.height, self.work.doc.job.thickness);
+        let size = toolpath::JobSize::new(self.work.doc.job.width(), self.work.doc.job.height(), self.work.doc.job.thickness());
         let plug_moves = toolpath::generate(&plug, self.work.doc.machine_on_job(), &size, None)?;
         let made = self.machining.keep_calculated(&mut self.work, vec![(plug, std::sync::Arc::new(plug_moves))], None);
         self.show_worked_out(made);

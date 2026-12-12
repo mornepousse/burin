@@ -25,7 +25,7 @@ impl ProjectFiles {
         }
         let mut open = true;
         let (_, points) = if work.doc.job.units == crate::project::Units::Mm { ("mm", 72.0 / 25.4) } else { ("in", 72.0) };
-        let job = [work.doc.job.width * points, work.doc.job.height * points];
+        let job = [work.doc.job.width() * points, work.doc.job.height() * points];
         dialog::tool_window(ctx, tr("Print Setup"), "print-setup", &mut open).show(ctx, |ui| {
             let setup = &mut self.print_setup;
             egui::Grid::new("print-setup-grid").num_columns(2).spacing([12.0, 8.0]).show(ui, |ui| {
@@ -89,7 +89,7 @@ impl ProjectFiles {
             return;
         }
         let (_, points) = file_units(&work.doc);
-        let bytes = crate::ui::files::printing::pdf(&paths, [work.doc.job.width, work.doc.job.height], points, &self.print_setup);
+        let bytes = crate::ui::files::printing::pdf(&paths, [work.doc.job.width(), work.doc.job.height()], points, &self.print_setup);
         if crate::platform::WEB {
             // A page can't open a file of its own: the PDF downloads, to print from there.
             let name = format!("{}.pdf", tr("Drawing"));

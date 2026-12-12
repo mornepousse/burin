@@ -19,7 +19,7 @@ pub(crate) struct TurnForm {
 impl ModelToolsState {
     /// Opens the Turn and Spin form.
     pub(crate) fn open_turn_spin(&mut self, job: &Job) {
-        let height = self.turn_height.unwrap_or(job.thickness / 2.0);
+        let height = self.turn_height.unwrap_or(job.thickness() / 2.0);
         self.turn = Some(TurnForm { turn: self.turn_mode.unwrap_or(true), scale_to_height: false, height });
     }
 
@@ -31,7 +31,7 @@ impl ModelToolsState {
             return false;
         };
         let j = &work.doc.job;
-        let mut grid = match turned_grid(&path, form.turn, j.width, j.height, j.points()) {
+        let mut grid = match turned_grid(&path, form.turn, j.width(), j.height(), j.points()) {
             Ok(g) => g,
             Err(why) => {
                 work.notices.message = Some(why);

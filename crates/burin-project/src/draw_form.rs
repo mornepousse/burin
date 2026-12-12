@@ -72,10 +72,10 @@ pub struct DrawForm {
 
 impl DrawForm {
     pub fn new(kind: DrawKind, job: &Job) -> Self {
-        let size = job.width.min(job.height);
+        let size = job.width().min(job.height());
         DrawForm {
             kind,
-            c: [job.width / 2.0, job.height / 2.0],
+            c: [job.width() / 2.0, job.height() / 2.0],
             r: size * 0.12,
             use_dia: false,
             rx: size * 0.2,

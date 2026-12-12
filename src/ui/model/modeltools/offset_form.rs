@@ -38,7 +38,7 @@ impl ModelToolsState {
     /// Adds a component that is the visible model offset by `d`.
     pub(crate) fn offset_model(&mut self, work: &mut Work, d: f64) -> bool {
         let j = &work.doc.job;
-        let (w, h) = (j.width, j.height);
+        let (w, h) = (j.width(), j.height());
         let most = w.min(h) * OFFSET_MOST_SHARE;
         if d.abs() > most {
             work.notices.message = Some(tf!("The largest offset is 10% of the model's size ({}).", crate::cam::toolpath::trim(most)));

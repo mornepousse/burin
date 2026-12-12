@@ -99,7 +99,7 @@ fn both_sides_preview_as_one_block() {
     let mut h = job_with_square([5.0, 5.0]);
     h.state_mut().work.doc.job.two_sided = true;
     h.state_mut().machining.right_open = true;
-    let t = h.state().work.doc.job.thickness;
+    let t = h.state().work.doc.job.thickness();
     // A slot 0.3 deep from the top along y = 3, and one 0.3 deep from underneath at the same spot
     // (around X, y on the bottom is H - y).
     let slot = |y: f64| -> Vec<Move> {

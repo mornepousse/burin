@@ -11,10 +11,10 @@ fn material_setup_cancel_restores_values() {
     h.run();
     click(&mut h, "Set ...");
     assert!(matches!(h.state().machining.right, RightMode::Material(_)));
-    h.state_mut().work.doc.job.thickness = 2.0;
+    h.state_mut().work.doc.job.set_thickness(2.0);
     h.run();
     click(&mut h, "Cancel");
-    assert_eq!(h.state().work.doc.job.thickness, 0.5);
+    assert_eq!(h.state().work.doc.job.thickness(), 0.5);
 }
 
 #[test]
@@ -23,7 +23,7 @@ fn the_job_can_be_changed_from_the_drawing_tab_and_undone() {
     let steps = h.state().work.undo.len();
     click(&mut h, "Stock & origin...");
     assert!(matches!(h.state().drawing.in_hand.form, LeftForm::Job { first: false, .. }));
-    h.state_mut().work.doc.job.width = 20.0;
+    h.state_mut().work.doc.job.set_width(20.0);
     h.run();
     click(&mut h, "Datum Centre");
     assert_eq!(h.state().work.doc.job.datum, Datum::Centre);
@@ -32,10 +32,10 @@ fn the_job_can_be_changed_from_the_drawing_tab_and_undone() {
     assert_eq!(h.state().work.undo.len(), steps + 1, "one step of undo");
     assert_eq!(h.state().work.doc.job.origin(), [10.0, 5.0]);
     h.state_mut().do_undo();
-    assert_eq!(h.state().work.doc.job.width, 10.0);
+    assert_eq!(h.state().work.doc.job.width(), 10.0);
     assert_eq!(h.state().work.doc.job.datum, Datum::BottomLeft);
     h.state_mut().do_redo();
-    assert_eq!(h.state().work.doc.job.width, 20.0);
+    assert_eq!(h.state().work.doc.job.width(), 20.0);
 }
 
 #[test]
@@ -53,7 +53,7 @@ fn job_setup_opens_even_if_the_left_panel_was_hidden() {
 fn shrinking_the_job_says_when_shapes_end_up_outside() {
     let mut h = job_with_square([8.0, 8.0]);
     h.state_mut().open_job_setup();
-    h.state_mut().work.doc.job.width = 4.0;
+    h.state_mut().work.doc.job.set_width(4.0);
     h.run();
     click(&mut h, "OK");
     assert!(h.state().work.notices.status.contains("outside the job"), "{}", h.state().work.notices.status);
@@ -87,8 +87,8 @@ fn another_job_opened_in_the_same_window_is_fitted_to_it() {
     let small = h.state().drawing.view2d.camera.scale;
     // A job ten times as wide, as another project opened over this one.
     let mut doc = h.state().work.doc.clone();
-    doc.job.width *= 10.0;
-    doc.job.height *= 10.0;
+    doc.job.set_width(doc.job.width() * 10.0);
+    doc.job.set_height(doc.job.height() * 10.0);
     h.state_mut().work.doc = doc;
     h.state_mut().reset_state();
     h.state_mut().layout.screen = Screen::Work;

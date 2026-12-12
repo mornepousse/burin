@@ -5,7 +5,7 @@ use super::*;
 #[test]
 fn passes_set_in_their_window_are_the_passes_cut() {
     let mut h = job_with_square([5.0, 5.0]);
-    let thick = h.state().work.doc.job.thickness;
+    let thick = h.state().work.doc.job.thickness();
     profile_on(&mut h, thick);
     click(&mut h, "Change passes...");
     assert!(h.state().machining.tp_list.passes_dialog.is_some());
@@ -41,7 +41,7 @@ fn passes_set_in_their_window_are_the_passes_cut() {
 #[test]
 fn the_last_pass_cannot_be_removed_and_clearing_leaves_one() {
     let mut h = job_with_square([5.0, 5.0]);
-    let thick = h.state().work.doc.job.thickness;
+    let thick = h.state().work.doc.job.thickness();
     profile_on(&mut h, thick);
     click(&mut h, "Change passes...");
     click(&mut h, "Clear All Passes");

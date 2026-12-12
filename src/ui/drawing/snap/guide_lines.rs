@@ -76,8 +76,8 @@ pub(in crate::ui::drawing) fn paint_guides(view2d: &View2dState, doc: &Doc, pain
         // In the 3D view, as far as well past the sheet.
         if view2d.camera.lens.is_some() {
             let (o, d) = (g.point(), g.dir());
-            let reach = (doc.job.width + doc.job.height) * 0.6;
-            let mid = [doc.job.width / 2.0 - o[0], doc.job.height / 2.0 - o[1]];
+            let reach = (doc.job.width() + doc.job.height()) * 0.6;
+            let mid = [doc.job.width() / 2.0 - o[0], doc.job.height() / 2.0 - o[1]];
             let along = mid[0] * d[0] + mid[1] * d[1];
             let end = |s: f64| view2d.camera.to_screen([o[0] + d[0] * (along + s), o[1] + d[1] * (along + s)]);
             painter.extend(crate::ui::drawing::canvas::dashed_within(&[end(-reach), end(reach)], stroke, 8.0, 4.0, painter.clip_rect()));

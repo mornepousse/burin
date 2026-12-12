@@ -81,7 +81,7 @@ pub(super) fn inspect(app: &mut App) {
 fn measure_tool(app: &mut App) -> (f64, f64) {
     app.new_file();
     app.drawing.in_hand.form = LeftForm::None;
-    let (w, h) = (app.work.doc.job.width, app.work.doc.job.height);
+    let (w, h) = (app.work.doc.job.width(), app.work.doc.job.height());
     app.work
         .doc
         .add_vector(vec![geom::Path::closed(geom::rect([w / 2.0, h / 2.0], w * 0.6, h * 0.5, w * 0.08))], crate::project::Prim::Free);

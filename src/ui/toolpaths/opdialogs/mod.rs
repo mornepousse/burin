@@ -21,7 +21,7 @@ impl Machining {
     /// Asks before calculating a cut deeper than the material.
     pub(crate) fn confirm_depth_then_calculate(&mut self, work: &mut Work, model3d: &mut Model3d) -> WorkedOut {
         let RightMode::Op { op, .. } = &self.right else { return WorkedOut::Nothing };
-        let deepest = toolpath::deepest_cut_in(op, work.doc.job.thickness);
+        let deepest = toolpath::deepest_cut_in(op, work.doc.job.thickness());
         // With nothing to cut there is only the form's own message to give.
         let has_shapes = op.selector.is_some() || !work.selection.shapes.is_empty() || !op.paths.is_empty() || op.kind.uses_model();
         if has_shapes && deepest > work.doc.job.deepest_allowed() + crate::geom::SAME {
@@ -35,7 +35,7 @@ impl Machining {
     fn through_window(&mut self, work: &mut Work, model3d: &mut Model3d, ctx: &egui::Context) -> WorkedOut {
         let Some(deepest) = self.tp_list.through_warning else { return WorkedOut::Nothing };
         let (unit, thick, board, allowed) =
-            (work.doc.job.unit(), work.doc.job.thickness, work.doc.job.spoil_board, work.doc.job.deepest_allowed());
+            (work.doc.job.unit(), work.doc.job.thickness(), work.doc.job.spoil_board(), work.doc.job.deepest_allowed());
         let mut answer = None;
         let title = if board > 0.0 {
             crate::i18n::tr("Tool will cut through the sacrificial board")
@@ -98,7 +98,7 @@ pub(crate) fn warn_if_too_deep(work: &mut Work, queue: &[usize]) {
         return;
     }
     let (unit, thick, board, allowed) =
-        (work.doc.job.unit(), work.doc.job.thickness, work.doc.job.spoil_board, work.doc.job.deepest_allowed());
+        (work.doc.job.unit(), work.doc.job.thickness(), work.doc.job.spoil_board(), work.doc.job.deepest_allowed());
     let what = if board > 0.0 { crate::i18n::tr("the sacrificial board") } else { crate::i18n::tr("the material") };
     let mut list: Vec<String> = deep
         .iter()

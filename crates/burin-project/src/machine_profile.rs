@@ -50,7 +50,7 @@ pub fn job_fits(m: &MachineProfile, job: &Job, clear: f64, toolpaths: &[&Toolpat
     let mut out = Vec::new();
     let mm = |v: f64| if job.units == Units::Mm { v } else { v * 25.4 };
     let trim = |v: f64| burin_cam::toolpath::trim((v * 10.0).round() / 10.0);
-    let size = [mm(job.width), mm(job.height), mm(job.thickness)];
+    let size = [mm(job.width()), mm(job.height()), mm(job.thickness())];
     for (k, axis) in ["X", "Y", "Z"].iter().enumerate() {
         if m.travel[k] > 0.0 && size[k] > m.travel[k] + burin_geometry::geom::NEAR {
             out.push(tf!("The material is {} mm in {}, past the machine's {} mm.", trim(size[k]), axis, trim(m.travel[k])));

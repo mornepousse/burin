@@ -24,8 +24,8 @@ struct SideView {
 impl SideView {
     /// The scale that fits the sacrificial board, the material and the heights above it in `area`.
     fn fitting(job: &Job, m: &Machine, area: Rect) -> SideView {
-        let t = job.thickness.max(NEAR);
-        let board = job.spoil_board.max(0.0);
+        let t = job.thickness().max(NEAR);
+        let board = job.spoil_board().max(0.0);
         let above = m.safe_z().max(m.plunge_gap()).max(m.home()[2]).max(0.0);
         let total = board + t + above;
         let room = Rect::from_min_max(area.min + vec2(40.0, 16.0), area.max - vec2(58.0, 12.0));

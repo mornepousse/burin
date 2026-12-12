@@ -82,28 +82,28 @@ fn sheets_keep_their_own_shapes_and_toolpaths() {
 #[test]
 fn each_sheet_has_its_own_material_and_they_lie_side_by_side() {
     let mut h = job_with_square([5.0, 5.0]);
-    let (w0, t0) = (h.state().work.doc.job.width, h.state().work.doc.job.thickness);
+    let (w0, t0) = (h.state().work.doc.job.width(), h.state().work.doc.job.thickness());
     h.state_mut().add_sheet();
     // A new sheet starts as the one it was added from, then gets its own board and zero.
-    assert_eq!(h.state().work.doc.job.width, w0);
-    h.state_mut().work.doc.job.width = w0 / 2.0;
-    h.state_mut().work.doc.job.thickness = t0 / 4.0;
+    assert_eq!(h.state().work.doc.job.width(), w0);
+    h.state_mut().work.doc.job.set_width(w0 / 2.0);
+    h.state_mut().work.doc.job.set_thickness(t0 / 4.0);
     h.state_mut().work.doc.job.datum = crate::project::Datum::Centre;
     h.state_mut().show_sheet(0);
-    assert_eq!((h.state().work.doc.job.width, h.state().work.doc.job.thickness), (w0, t0), "the first sheet's own board");
+    assert_eq!((h.state().work.doc.job.width(), h.state().work.doc.job.thickness()), (w0, t0), "the first sheet's own board");
     assert_ne!(h.state().work.doc.job.datum, crate::project::Datum::Centre);
-    assert_eq!(h.state().work.doc.sheets().job(1).width, w0 / 2.0);
+    assert_eq!(h.state().work.doc.sheets().job(1).width(), w0 / 2.0);
     assert!(!h.state().work.doc.sheets().same_material(1));
     // Saved and read back, each sheet keeps its own.
     let text = serde_json::to_string(&h.state().work.doc).unwrap();
     let back: crate::project::Doc = serde_json::from_str(&text).unwrap();
-    assert_eq!((back.job.width, back.sheets().job(1).width, back.sheets().job(1).thickness), (w0, w0 / 2.0, t0 / 4.0));
+    assert_eq!((back.job.width(), back.sheets().job(1).width(), back.sheets().job(1).thickness()), (w0, w0 / 2.0, t0 / 4.0));
     // Changing the units changes every sheet's.
     let other =
         if h.state().work.doc.job.units == crate::project::Units::Mm { crate::project::Units::Inches } else { crate::project::Units::Mm };
     h.state_mut().work.doc.set_units(other);
-    let k = h.state().work.doc.job.width / w0;
-    assert!((h.state().work.doc.sheets().job(1).width - w0 / 2.0 * k).abs() < 1e-9);
+    let k = h.state().work.doc.job.width() / w0;
+    assert!((h.state().work.doc.sheets().job(1).width() - w0 / 2.0 * k).abs() < 1e-9);
     let other =
         if h.state().work.doc.job.units == crate::project::Units::Mm { crate::project::Units::Inches } else { crate::project::Units::Mm };
     h.state_mut().work.doc.set_units(other);
@@ -120,13 +120,13 @@ fn each_sheet_has_its_own_material_and_they_lie_side_by_side() {
     let was = b;
     click_at(&mut h, at);
     assert_eq!(h.state().work.doc.active_sheet, 1);
-    assert_eq!(h.state().work.doc.job.width, w0 / 2.0);
+    assert_eq!(h.state().work.doc.job.width(), w0 / 2.0);
     let now = h.state().sheet_rect(1);
     assert!((now.left() - was.left()).abs() < 0.5 && (now.top() - was.top()).abs() < 0.5, "it stays put: {was:?} {now:?}");
     assert!(h.state().sheet_at(h.state().sheet_rect(0).center()) == Some(0));
     // Deleting it brings back the first sheet's board.
     h.state_mut().delete_sheet();
-    assert_eq!(h.state().work.doc.job.width, w0);
+    assert_eq!(h.state().work.doc.job.width(), w0);
 }
 
 /// The person's request, continued: the sheets have tabs along the bottom of the view; a tab
@@ -148,7 +148,7 @@ fn sheet_tabs_rename_and_duplicate() {
         t.group = Some("Cuts".into());
         t
     });
-    h.state_mut().work.doc.job.thickness = 12.0;
+    h.state_mut().work.doc.job.set_thickness(12.0);
     h.run();
     // One sheet: its tab, and + to add one.
     h.get_by_label("Sheet 1");
@@ -166,7 +166,7 @@ fn sheet_tabs_rename_and_duplicate() {
     let doc = &h.state().work.doc;
     assert_eq!((doc.sheets().count(), doc.active_sheet), (3, 2));
     assert_eq!(doc.sheets().name(2), "Oak (copy)");
-    assert_eq!(doc.job.thickness, 12.0);
+    assert_eq!(doc.job.thickness(), 12.0);
     let copy = doc.vectors.iter().find(|v| v.sheet == 2).expect("the square copied");
     assert_ne!(copy.id(), square);
     let tp = doc.toolpaths.iter().find(|t| t.sheet == 2).expect("the toolpath copied");

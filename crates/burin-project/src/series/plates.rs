@@ -102,7 +102,7 @@ impl Plates {
     pub fn prepare(&self, doc: &Doc, template: &[Vector]) -> Result<Option<PlatesToAdd>, String> {
         let Some((lo, hi)) = geom::bbox(template.iter().flat_map(|v| v.paths.iter())) else { return Ok(None) };
         let plate = [hi[0] - lo[0], hi[1] - lo[1]];
-        let sheet = [doc.job.width, doc.job.height];
+        let sheet = [doc.job.width(), doc.job.height()];
         let count = self.count(sheet, plate).min(2000);
         let (_, _, spots) = self.layout(sheet, plate, count);
         let sheets_needed = spots.iter().map(|s| s.1).max().unwrap_or(0) + doc.active_sheet as usize + 1;

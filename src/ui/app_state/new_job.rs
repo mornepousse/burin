@@ -27,9 +27,9 @@ impl NewJob {
     pub(in crate::ui) fn of(job: &Job) -> NewJob {
         NewJob {
             units: job.units,
-            width: job.width,
-            height: job.height,
-            thickness: job.thickness,
+            width: job.width(),
+            height: job.height(),
+            thickness: job.thickness(),
             z_on_bed: job.z_on_bed,
             datum: job.datum,
             two_sided: job.two_sided,
@@ -42,7 +42,9 @@ impl NewJob {
     pub(in crate::ui) fn apply(&self, job: &mut Job) {
         job.units = self.units;
         if self.width > 0.0 && self.height > 0.0 && self.thickness > 0.0 {
-            (job.width, job.height, job.thickness) = (self.width, self.height, self.thickness);
+            job.set_width(self.width);
+            job.set_height(self.height);
+            job.set_thickness(self.thickness);
         }
         job.z_on_bed = self.z_on_bed;
         job.datum = self.datum;

@@ -163,7 +163,8 @@ fn circles_keep_the_diameter_go_down_with_a_click_and_drag_to_whole_sizes() {
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
     h.state_mut().work.doc.job.units = crate::project::Units::Mm;
-    (h.state_mut().work.doc.job.width, h.state_mut().work.doc.job.height) = (200.0, 200.0);
+    h.state_mut().work.doc.job.set_width(200.0);
+    h.state_mut().work.doc.job.set_height(200.0);
     h.state_mut().drawing.view2d.camera.auto_fit = true;
     h.state_mut().drawing.view2d.camera.rect = egui::Rect::NOTHING;
     h.state_mut().drawing.view2d.snap = false;

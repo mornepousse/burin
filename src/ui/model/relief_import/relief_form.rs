@@ -42,9 +42,9 @@ impl ReliefForm {
         (self.w, self.h, self.heights) = (view.w, view.h, Arc::new(view.heights));
         self.true_ratio = Some(view.size[2] / view.size[0]);
         let ratio = self.h as f64 / self.w as f64;
-        self.width = j.width.min(j.height / ratio);
-        self.height = (view.size[2] / view.size[0] * self.width).min(j.thickness);
-        self.at = [(j.width - self.width) / 2.0, (j.height - self.width * ratio) / 2.0];
+        self.width = j.width().min(j.height() / ratio);
+        self.height = (view.size[2] / view.size[0] * self.width).min(j.thickness());
+        self.at = [(j.width() - self.width) / 2.0, (j.height() - self.width * ratio) / 2.0];
         Ok(())
     }
 }

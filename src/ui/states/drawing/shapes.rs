@@ -108,7 +108,9 @@ fn stepped_plate(app: &mut App) -> u64 {
     app.new_file();
     app.drawing.in_hand.form = LeftForm::None;
     app.work.doc.job.units = crate::project::Units::Mm;
-    (app.work.doc.job.width, app.work.doc.job.height, app.work.doc.job.thickness) = (140.0, 90.0, 10.0);
+    app.work.doc.job.set_width(140.0);
+    app.work.doc.job.set_height(90.0);
+    app.work.doc.job.set_thickness(10.0);
     let round = |c: [f64; 2], r: f64, start: f64, sweep: f64, sides: usize| {
         (0..=sides).map(move |k| {
             let a = (start + sweep * k as f64 / sides as f64).to_radians();
@@ -176,7 +178,7 @@ pub(in crate::ui::states) fn shape_handles(app: &mut App) {
 pub(in crate::ui::states) fn sketchcard(app: &mut App) {
     app.new_file();
     app.drawing.in_hand.form = LeftForm::None;
-    let (w, h) = (app.work.doc.job.width, app.work.doc.job.height);
+    let (w, h) = (app.work.doc.job.width(), app.work.doc.job.height());
     let id = app.work.doc.add_vector(vec![geom::Path::closed(geom::rect([w * 0.4, h * 0.5], w / 4.0, h / 4.0, 0.0))], Prim::Free);
     app.work.selection.shapes = vec![id];
     app.work.selection.handles_on = Some(vec![id]);
@@ -188,7 +190,7 @@ pub(in crate::ui::states) fn sketchcard(app: &mut App) {
 pub(in crate::ui::states) fn guideprops(app: &mut App) {
     app.new_file();
     app.drawing.in_hand.form = LeftForm::None;
-    let (w, h) = (app.work.doc.job.width, app.work.doc.job.height);
+    let (w, h) = (app.work.doc.job.width(), app.work.doc.job.height());
     app.work.doc.add_vector(vec![geom::Path::closed(geom::rect([w * 0.5, h * 0.5], w / 3.0, h / 3.0, 0.0))], Prim::Free);
     app.work.doc.guides.push(crate::project::Guide::straight(false, h / 3.0));
     let mut g = crate::project::Guide::straight(true, w / 3.0);

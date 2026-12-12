@@ -29,8 +29,8 @@ pub(in crate::ui) fn mirror(work: &mut Work, horizontal: bool, edge: Option<Edge
         Some(Edge::Right) => hi[0],
         Some(Edge::Top) => hi[1],
         Some(Edge::Bottom) => lo[1],
-        None if about_job && horizontal => work.doc.job.width / 2.0,
-        None if about_job => work.doc.job.height / 2.0,
+        None if about_job && horizontal => work.doc.job.width() / 2.0,
+        None if about_job => work.doc.job.height() / 2.0,
         None if horizontal => (lo[0] + hi[0]) / 2.0,
         None => (lo[1] + hi[1]) / 2.0,
     };

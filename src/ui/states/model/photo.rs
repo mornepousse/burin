@@ -58,15 +58,15 @@ fn photo_carving(app: &mut App, screen: PhotoScreen) {
     app.confirm_job();
     if screen.board == PhotoBoard::Backlit {
         // A lithophane's thin board: the carving goes most of the way through.
-        app.work.doc.job.thickness = if app.work.doc.job.unit() == "mm" { 3.0 } else { 0.12 };
+        app.work.doc.job.set_thickness(if app.work.doc.job.unit() == "mm" { 3.0 } else { 0.12 });
     }
     let file = super::super::samples::sample_folder("photo").join("sample.png");
     let _ = invented_picture().save(&file);
     if app.drawing.pictures.import_bitmap(&mut app.work, &mut app.layout, &file).is_ok() {
         // A third of the job's width, in its middle.
-        let (w, h) = (app.work.doc.job.width / 3.0, app.work.doc.job.width / 3.0 * 0.75);
+        let (w, h) = (app.work.doc.job.width() / 3.0, app.work.doc.job.width() / 3.0 * 0.75);
         app.work.doc.bitmaps[0].width = w;
-        app.work.doc.bitmaps[0].at = [(app.work.doc.job.width - w) / 2.0, (app.work.doc.job.height - h) / 2.0];
+        app.work.doc.bitmaps[0].at = [(app.work.doc.job.width() - w) / 2.0, (app.work.doc.job.height() - h) / 2.0];
         app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Photo);
         photo_settings(app, &screen);
         app.calculate_op();
@@ -111,8 +111,8 @@ fn photo_settings(app: &mut App, screen: &PhotoScreen) {
 fn photo_board(app: &mut App, screen: &PhotoScreen) {
     match screen.board {
         PhotoBoard::Plain => {}
-        PhotoBoard::Painted => app.work.doc.job.layers = model3d::layers::BoardLayers::painted(app.work.doc.job.thickness),
-        PhotoBoard::Plies => app.work.doc.job.layers = model3d::layers::BoardLayers::laminated(app.work.doc.job.thickness / 2.0),
-        PhotoBoard::Backlit => app.work.doc.job.layers = model3d::layers::BoardLayers::backlit(app.work.doc.job.thickness),
+        PhotoBoard::Painted => app.work.doc.job.layers = model3d::layers::BoardLayers::painted(app.work.doc.job.thickness()),
+        PhotoBoard::Plies => app.work.doc.job.layers = model3d::layers::BoardLayers::laminated(app.work.doc.job.thickness() / 2.0),
+        PhotoBoard::Backlit => app.work.doc.job.layers = model3d::layers::BoardLayers::backlit(app.work.doc.job.thickness()),
     }
 }

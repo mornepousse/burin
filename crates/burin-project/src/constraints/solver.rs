@@ -48,7 +48,7 @@ pub fn definition(doc: &Doc) -> HashMap<u64, bool> {
         return out;
     }
     let tol = tolerance(doc) * 2.0;
-    let delta = doc.job.width.max(doc.job.height) * 0.002;
+    let delta = doc.job.width().max(doc.job.height()) * 0.002;
     let settles = |mut x: Vars, check: &dyn Fn(&Vars) -> bool| -> bool {
         for _ in 0..500 {
             if all_hold(rules, &x, doc, tol) {
@@ -144,7 +144,7 @@ pub fn square_rectangles(doc: &mut Doc, ids: &[u64]) {
 /// Nudges every shape under a rule, each point differently, to see what the rules then restore.
 fn jiggle(doc: &mut Doc, seed: f64) {
     let ids: Vec<u64> = doc.constraints.iter().flat_map(|c| c.items.iter().map(|e| e.vector())).collect();
-    let size = doc.job.width.max(doc.job.height) * 0.01;
+    let size = doc.job.width().max(doc.job.height()) * 0.01;
     let wobble = |k: f64| (k * 12.9898 + seed * 78.233).sin() * size;
     for (n, v) in doc.vectors.iter_mut().filter(|v| ids.contains(&v.id())).enumerate() {
         let k = n as f64 + 1.0;
@@ -194,7 +194,7 @@ pub(crate) fn is_implied(doc: &Doc, rule: &Constraint) -> bool {
 
 /// Whether a change shrank a side of some shape down to nothing.
 pub(crate) fn collapses(before: &Doc, after: &Doc) -> bool {
-    let small = before.job.width.max(before.job.height) * 1e-4;
+    let small = before.job.width().max(before.job.height()) * 1e-4;
     before.vectors.iter().any(|old| {
         let Some(new) = after.vectors.iter().find(|v| v.id() == old.id()) else { return false };
         old.paths.iter().zip(&new.paths).any(|(p, q)| {
@@ -207,7 +207,7 @@ pub(crate) fn collapses(before: &Doc, after: &Doc) -> bool {
 }
 
 fn tolerance(doc: &Doc) -> f64 {
-    doc.job.width.max(doc.job.height) * 1e-6
+    doc.job.width().max(doc.job.height()) * 1e-6
 }
 
 pub fn holds(doc: &Doc) -> bool {

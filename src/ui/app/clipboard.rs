@@ -45,7 +45,7 @@ impl Clipboard {
         }
         let paths: Vec<Path> = self.shapes.iter().flat_map(|v| v.paths.iter().cloned()).collect();
         let unit = if work.doc.job.units == Units::Mm { "mm" } else { "in" };
-        let svg = crate::export::svg_text(&paths, work.doc.job.width, work.doc.job.height, unit);
+        let svg = crate::export::svg_text(&paths, work.doc.job.width(), work.doc.job.height(), unit);
         self.text_sent = Some(svg.clone());
         self.text_out = Some(svg);
     }

@@ -29,7 +29,7 @@ impl Placing {
 /// The file's toolpaths, with the moves and arcs they were saved with.
 pub(super) fn saved_toolpaths(doc: &mut Doc, p: &Project, shift: [f64; 2], shapes: &ShapesRead) {
     // Heights in the file count from where its Z zero is; here they count from the top.
-    let down = if doc.job.z_on_bed { doc.job.thickness } else { 0.0 };
+    let down = if doc.job.z_on_bed { doc.job.thickness() } else { 0.0 };
     let placing = Placing { shift, down };
     let palette = [[80, 150, 230], [230, 120, 70], [90, 190, 120], [200, 110, 200], [220, 190, 70], [90, 190, 200]];
     for (k, saved) in p.toolpaths.iter().enumerate() {

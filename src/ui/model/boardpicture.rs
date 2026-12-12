@@ -84,7 +84,7 @@ pub(crate) fn look_width(work: &mut Work, ui: &mut Ui, carved: bool) {
 pub(crate) fn look_like_picture(work: &mut Work, file: &std::path::Path, carved: bool) -> Result<(), String> {
     let bytes = crate::platform::read(file).map_err(|e| tf!("Could not read this picture: {e}"))?;
     let name = file.file_stem().map_or_else(String::new, |n| n.to_string_lossy().to_string());
-    let picture = BoardPicture::of(name, &bytes, work.doc.job.width)?;
+    let picture = BoardPicture::of(name, &bytes, work.doc.job.width())?;
     keep(&picture);
     work.checkpoint();
     work.doc.job.picture = Some(picture);

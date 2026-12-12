@@ -11,7 +11,9 @@ pub(in crate::ui) fn tab_demo(app: &mut App, tab_length: f64) {
     app.work.doc = crate::project::Doc::default();
     app.work.doc.set_units(crate::project::Units::Mm);
     let job = &mut app.work.doc.job;
-    (job.width, job.height, job.thickness) = (240.0, 240.0, 12.0);
+    job.set_width(240.0);
+    job.set_height(240.0);
+    job.set_thickness(12.0);
     let size = JobSize::new(240.0, 240.0, 12.0);
     let machine = app.work.doc.machine_on_job();
     let mut tool =

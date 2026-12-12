@@ -61,7 +61,7 @@ impl Model3d {
             return false;
         }
         let j = &work.doc.job;
-        let like = Grid::new(j.width, j.height, j.points(), 0.0);
+        let like = Grid::new(j.width(), j.height(), j.points(), 0.0);
         let Some(grid) = highest_of_sweeps(&pairs, &sections, form, &like) else { return false };
         let Some((surface, top)) = crate::ui::model::modeltools::surface_from(&grid) else {
             work.notices.message = Some(tr("Failed to create sweep shape data").into());
@@ -150,7 +150,7 @@ impl Model3d {
             let j = &work.doc.job;
             // Half the model's spacing: four times the points.
             let points = (j.points() as f64 / (COMPONENT_SECTION_SAMPLING * COMPONENT_SECTION_SAMPLING)) as usize;
-            let sampled = |c: usize| crate::model3d::relief::component_height(&work.doc.components[c], j.width, j.height, points);
+            let sampled = |c: usize| crate::model3d::relief::component_height(&work.doc.components[c], j.width(), j.height(), points);
             match work.selection.component.filter(|c| *c < work.doc.components.len()).and_then(|c| Piece::from_grid(sampled(c))) {
                 Some(p) => Some(p),
                 None => {
@@ -163,7 +163,7 @@ impl Model3d {
             None
         };
         let j = &work.doc.job;
-        let like = Grid::new(j.width, j.height, j.points(), 0.0);
+        let like = Grid::new(j.width(), j.height(), j.points(), 0.0);
         let Some(grid) = extrude_with(&rails, &sections, piece.as_ref(), form, &like) else { return false };
         let Some((surface, top)) = crate::ui::model::modeltools::surface_from(&grid) else {
             work.notices.message = Some(tr("Failed to create sweep shape data").into());

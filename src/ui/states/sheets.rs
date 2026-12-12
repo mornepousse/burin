@@ -97,7 +97,7 @@ pub(super) fn partinpart(app: &mut App) {
 
 pub(super) fn nestturn(app: &mut App) {
     app.new_file();
-    app.work.doc.job.height = 5.0;
+    app.work.doc.job.set_height(5.0);
     // Parts taller than the sheet, turned to lie along the rows.
     let ids: Vec<u64> = (0..3)
         .map(|k| app.work.doc.add_vector(vec![geom::Path::closed(geom::rect([2.0 + k as f64 * 1.5, 2.5], 1.0, 6.0, 0.0))], Prim::Free))
@@ -137,9 +137,9 @@ pub(super) fn sheets(app: &mut App) {
     app.drawing.view2d.add_sheet(&mut app.work, &mut app.model3d);
     // The second sheet is a narrower board of its own, its zero in its middle.
     let k = if app.work.doc.job.units == crate::project::Units::Mm { 25.4 } else { 1.0 };
-    app.work.doc.job.width = 12.0 * k;
-    app.work.doc.job.height = 9.0 * k;
-    app.work.doc.job.thickness = 0.25 * k;
+    app.work.doc.job.set_width(12.0 * k);
+    app.work.doc.job.set_height(9.0 * k);
+    app.work.doc.job.set_thickness(0.25 * k);
     app.work.doc.job.datum = crate::project::Datum::Centre;
     for i in 0..3 {
         app.work

@@ -81,7 +81,7 @@ impl MachineFiles {
         let (date, time) = crate::platform::now_strings();
         let info = crate::cam::postp::PostJob {
             origin: j.origin(),
-            z_shift: if j.z_on_bed { j.thickness } else { 0.0 },
+            z_shift: if j.z_on_bed { j.thickness() } else { 0.0 },
             scale,
             metric: def.metric.unwrap_or(job_metric),
             job_metric,
@@ -90,7 +90,7 @@ impl MachineFiles {
             } else {
                 self.output.blend_mm / 25.4
             }),
-            size: [j.width, j.height, j.thickness],
+            size: [j.width(), j.height(), j.thickness()],
             home: machine.home(),
             safe_z: machine.safe_z(),
             file_name,
@@ -117,7 +117,7 @@ impl MachineFiles {
                 inches: !metric,
                 job_metric: j.units == Units::Mm,
                 origin: j.origin(),
-                z_shift: if j.z_on_bed { j.thickness } else { 0.0 },
+                z_shift: if j.z_on_bed { j.thickness() } else { 0.0 },
                 scale,
                 arcs: self.output.arcs.then_some(if j.units == Units::Mm { 0.012 } else { 0.0005 }),
                 blend: (self.output.blend && self.posts.takes_blend()).then_some(if metric {
@@ -162,7 +162,7 @@ impl PostsState {
                 _ => 1.0,
             }
         };
-        (j.origin(), if j.z_on_bed { j.thickness } else { 0.0 }, scale)
+        (j.origin(), if j.z_on_bed { j.thickness() } else { 0.0 }, scale)
     }
 
     /// Each toolpath's moves as they go in the file, with the trips to and from the home position.

@@ -91,7 +91,7 @@ fn raster_rows_against_saved_jobs() {
             let mine = toolpath::generate(
                 &t.op,
                 app.work.doc.machine_on_job(),
-                &toolpath::JobSize::new(app.work.doc.job.width, app.work.doc.job.height, app.work.doc.job.thickness),
+                &toolpath::JobSize::new(app.work.doc.job.width(), app.work.doc.job.height(), app.work.doc.job.thickness()),
                 None,
             )
             .unwrap_or_default();
@@ -170,7 +170,7 @@ fn shortest_travel_against_saved_jobs() {
                 continue;
             }
             let Some(saved) = &t.kept_moves() else { continue };
-            let job = toolpath::JobSize::new(app.work.doc.job.width, app.work.doc.job.height, app.work.doc.job.thickness);
+            let job = toolpath::JobSize::new(app.work.doc.job.width(), app.work.doc.job.height(), app.work.doc.job.thickness());
             let Ok(mine) = toolpath::generate(&t.op, app.work.doc.machine_on_job(), &job, None) else { continue };
             let (a, b) = (travel(saved), travel(&mine));
             total_saved += a;
@@ -203,8 +203,8 @@ fn shortest_travel_against_saved_jobs() {
                     saved.first().map(|m| m.p),
                     mine.first().map(|m| m.p),
                     app.work.doc.machine.home(),
-                    app.work.doc.job.width,
-                    app.work.doc.job.height,
+                    app.work.doc.job.width(),
+                    app.work.doc.job.height(),
                     app.work.doc.job.datum
                 );
             }
@@ -273,7 +273,7 @@ fn a_centred_text_is_cut_where_the_saved_job_cut_it() {
     let mine = toolpath::generate(
         &t.op,
         app.work.doc.machine_on_job(),
-        &toolpath::JobSize::new(app.work.doc.job.width, app.work.doc.job.height, app.work.doc.job.thickness),
+        &toolpath::JobSize::new(app.work.doc.job.width(), app.work.doc.job.height(), app.work.doc.job.thickness()),
         None,
     )
     .unwrap();
@@ -314,7 +314,7 @@ fn grouped_holes_are_found_and_led_into_as_in_the_saved_job() {
     let mine = toolpath::generate(
         &t.op,
         app.work.doc.machine_on_job(),
-        &toolpath::JobSize::new(app.work.doc.job.width, app.work.doc.job.height, app.work.doc.job.thickness),
+        &toolpath::JobSize::new(app.work.doc.job.width(), app.work.doc.job.height(), app.work.doc.job.thickness()),
         None,
     )
     .unwrap();

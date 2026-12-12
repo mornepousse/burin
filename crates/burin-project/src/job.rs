@@ -1,4 +1,8 @@
 //! `Job`: the material a sheet is cut from, its looks and its origin.
+//!
+//! Its sizes and the origin's offset are private, for one rule: they always make sense (see
+//! `keep_sizes_sane`). They are read with their functions and changed with `set_` ones, which
+//! bring a size that makes no sense back within what a machine can hold.
 
 use super::{Datum, Units};
 
@@ -27,17 +31,17 @@ pub const RESOLUTIONS: [(&str, &str, usize); 4] = [
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Job {
-    pub width: f64,
-    pub height: f64,
-    pub thickness: f64,
+    width: f64,
+    height: f64,
+    thickness: f64,
     /// The board under the material, which the tool may cut into on the way through.
     #[serde(default)]
-    pub spoil_board: f64,
+    spoil_board: f64,
     pub units: Units,
     pub z_on_bed: bool,
     pub datum: Datum,
-    pub use_offset: bool,
-    pub offset: P,
+    use_offset: bool,
+    offset: P,
     pub resolution: usize,
     /// How the model looks: `None` means a solid colour.
     pub material: Option<usize>,
@@ -64,6 +68,82 @@ impl Job {
     /// a typing slip (or a damaged file) and would leave every toolpath working for hours.
     pub const WIDEST_MM: f64 = 50_000.0;
     pub const THICKEST_MM: f64 = 2_000.0;
+
+    /// The material's width (along X), in its units.
+    pub fn width(&self) -> f64 {
+        self.width
+    }
+
+    /// Its depth (along Y).
+    pub fn height(&self) -> f64 {
+        self.height
+    }
+
+    pub fn thickness(&self) -> f64 {
+        self.thickness
+    }
+
+    /// The board under the material, which the tool may cut into on the way through.
+    pub fn spoil_board(&self) -> f64 {
+        self.spoil_board
+    }
+
+    /// Whether the origin is moved from the datum by `offset`.
+    pub fn use_offset(&self) -> bool {
+        self.use_offset
+    }
+
+    /// How far the origin is moved from the datum, when `use_offset`.
+    pub fn offset(&self) -> P {
+        self.offset
+    }
+
+    pub fn set_width(&mut self, width: f64) {
+        self.width = width;
+        self.keep_sizes_sane();
+    }
+
+    pub fn set_height(&mut self, height: f64) {
+        self.height = height;
+        self.keep_sizes_sane();
+    }
+
+    pub fn set_thickness(&mut self, thickness: f64) {
+        self.thickness = thickness;
+        self.keep_sizes_sane();
+    }
+
+    pub fn set_spoil_board(&mut self, spoil_board: f64) {
+        self.spoil_board = spoil_board;
+        self.keep_sizes_sane();
+    }
+
+    pub fn set_use_offset(&mut self, use_offset: bool) {
+        self.use_offset = use_offset;
+    }
+
+    pub fn set_offset(&mut self, offset: P) {
+        self.offset = offset;
+        self.keep_sizes_sane();
+    }
+
+    /// The same material in other units: its sizes, origin and picture times `k`.
+    pub fn change_units(&mut self, units: Units, k: f64) {
+        self.units = units;
+        (self.width, self.height, self.thickness, self.spoil_board) =
+            (self.width * k, self.height * k, self.thickness * k, self.spoil_board * k);
+        self.offset = [self.offset[0] * k, self.offset[1] * k];
+        if let Some(p) = &mut self.picture {
+            p.wide *= k;
+        }
+    }
+
+    /// The same job with this width, depth and thickness.
+    pub fn with_size(mut self, width: f64, height: f64, thickness: f64) -> Job {
+        (self.width, self.height, self.thickness) = (width, height, thickness);
+        self.keep_sizes_sane();
+        self
+    }
 
     /// Brings sizes that make no sense back within what a machine can hold; true when one changed.
     pub fn keep_sizes_sane(&mut self) -> bool {
@@ -159,5 +239,24 @@ impl Default for Job {
             two_sided: false,
             flip_around_y: false,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_size_that_makes_no_sense_is_brought_back_when_set() {
+        let mut job = Job { units: Units::Mm, ..Job::default() };
+        job.set_width(f64::NAN);
+        job.set_height(-5.0);
+        job.set_thickness(0.0);
+        job.set_spoil_board(-1.0);
+        job.set_offset([1e9, -1e9]);
+        assert_eq!((job.width(), job.height(), job.thickness(), job.spoil_board()), (1.0, 1.0, 0.1, 0.0));
+        assert_eq!(job.offset(), [Job::WIDEST_MM, -Job::WIDEST_MM]);
+        let job = job.with_size(600.0, 1e12, 18.0);
+        assert_eq!((job.width(), job.height(), job.thickness()), (600.0, Job::WIDEST_MM, 18.0));
     }
 }

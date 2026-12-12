@@ -25,7 +25,7 @@ impl Machining {
                     let (r, resp) = ui.allocate_exact_size(vec2(72.0, 50.0), Sense::click());
                     wood_block(ui.painter(), r);
                     let (job, zero) = (&doc.job, doc.job.origin());
-                    let (u, v) = (((zero[0] / job.width) as f32).clamp(0.0, 1.0), ((zero[1] / job.height) as f32).clamp(0.0, 1.0));
+                    let (u, v) = (((zero[0] / job.width()) as f32).clamp(0.0, 1.0), ((zero[1] / job.height()) as f32).clamp(0.0, 1.0));
                     crate::ui::zero_marker(ui.painter(), crate::ui::wood_top_point(r, u, v));
                     label_widget(&resp, crate::i18n::tr("X/Y zero"));
                     if resp.on_hover_text(crate::i18n::tr("Where the machine's X0 Y0 is. Click to change it.")).clicked() {
@@ -36,9 +36,9 @@ impl Machining {
                         bold(ui, crate::i18n::tr("Material"));
                         let size = format!(
                             "{} \u{d7} {} \u{d7} {} {}",
-                            toolpath::trim(job.width),
-                            toolpath::trim(job.height),
-                            toolpath::trim(job.thickness),
+                            toolpath::trim(job.width()),
+                            toolpath::trim(job.height()),
+                            toolpath::trim(job.thickness()),
                             job.unit()
                         );
                         ui.label(RichText::new(size).size(12.0).color(theme::TEXT()));

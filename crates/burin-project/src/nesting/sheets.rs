@@ -36,7 +36,7 @@ impl Nesting<'_> {
             Vec::new()
         };
         let job = self.doc.sheets().job(sheet);
-        Space { sheet, room: Sheet { w: job.width, h: job.height, there } }
+        Space { sheet, room: Sheet { w: job.width(), h: job.height(), there } }
     }
 
     /// Puts the parts on their sheets: `landed` says each one's, 0 for the sheet being filled and
@@ -57,7 +57,7 @@ impl Nesting<'_> {
             if sheet != self.doc.active_sheet as usize && !others.is_empty() {
                 // The other face of a sheet of another size lies elsewhere.
                 let (job, to) = (&self.doc.job, self.doc.sheets().job(sheet));
-                let (dx, dy) = if job.flip_around_y { (to.width - job.width, 0.0) } else { (0.0, to.height - job.height) };
+                let (dx, dy) = if job.flip_around_y { (to.width() - job.width(), 0.0) } else { (0.0, to.height() - job.height()) };
                 self.doc.vectors.translate(&others, dx, dy);
             }
             for v in self.doc.vectors.iter_mut().filter(|v| ids.contains(&v.id()) || others.contains(&v.id())) {

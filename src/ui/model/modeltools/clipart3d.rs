@@ -42,7 +42,7 @@ impl Model3d {
         }
         if let Some((lo, hi)) = components_bbox(&cs) {
             let (j, mid) = (&work.doc.job, [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0]);
-            let d = [j.width / 2.0 - mid[0], j.height / 2.0 - mid[1]];
+            let d = [j.width() / 2.0 - mid[0], j.height() / 2.0 - mid[1]];
             for c in &mut cs {
                 shift_component(c, d);
             }

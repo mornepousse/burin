@@ -318,7 +318,7 @@ fn allowance_badge(doc: &Doc, ui: &mut Ui, i: usize) {
 /// thickness and colour. Burin's own extra.
 pub(super) fn board_layers_card(doc: &mut Doc, ui: &mut Ui) {
     let unit = doc.job.unit();
-    let thickness = doc.job.thickness;
+    let thickness = doc.job.thickness();
     let layers = &mut doc.job.layers;
     board_kind_pills(ui, layers, thickness);
     if layers.kind == LayerKind::Plain {

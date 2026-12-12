@@ -31,7 +31,7 @@ impl FaceModels {
 /// keeping it over the same spot of the material.
 pub(in crate::ui) fn change_flip_direction(work: &mut Work) {
     work.checkpoint();
-    let (w, h) = (work.doc.job.width, work.doc.job.height);
+    let (w, h) = (work.doc.job.width(), work.doc.job.height());
     for v in work.doc.vectors.iter_mut().filter(|v| v.face == 1) {
         v.each_mut(&mut |v| {
             v.place(&|p| [w - p[0], h - p[1]]);

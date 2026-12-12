@@ -54,7 +54,7 @@ impl App {
         self.view_input(ui, &response, rect);
 
         let job = self.work.doc.job.clone();
-        let proj = Projection::new(self.model3d.view.cam, rect, job.width, job.height);
+        let proj = Projection::new(self.model3d.view.cam, rect, job.width(), job.height());
         self.model3d.remove_loose_piece(&mut self.work.notices, &response, &proj);
         // Quick while the view moves or the tool cuts, then one sharp picture.
         let moving = response.dragged() || ui.input(|i| i.smooth_scroll_delta != egui::Vec2::ZERO) || self.model3d.view.carve.anim.playing;

@@ -37,7 +37,7 @@ impl View3d {
     fn wanted_baked(&self, work: &Work, layout: &WindowLayout, key: &ImageKey) -> (BakedFor, f32) {
         let carved = self.carve.sim.is_some();
         let model = if carved { None } else { work.model.as_ref() };
-        let top = model.map_or(0.0, |g| work.doc.machine.model_top(work.doc.job.thickness, g.max() as f64) as f32);
+        let top = model.map_or(0.0, |g| work.doc.machine.model_top(work.doc.job.thickness(), g.max() as f64) as f32);
         // While the tool is moving there's a new surface at every frame: a smaller one will do.
         let small = self.carve.anim.playing && carved;
         let shadows = self.shadow_light(layout).map(|l| l.map(f32::to_bits));
@@ -58,16 +58,16 @@ impl View3d {
                 (Some(s), _) if baked_for.5 => Source::Whole(Box::new(WholeSource::Grid(s.grid.clone()))),
                 (Some(s), _) => Source::Whole(Box::new(WholeSource::Carved(s.clone()))),
                 (None, Some(g)) => Source::Whole(Box::new(WholeSource::Grid(g.clone()))),
-                (None, None) => Source::Whole(Box::new(WholeSource::Grid(Grid::new(job.width, job.height, 16, 0.0)))),
+                (None, None) => Source::Whole(Box::new(WholeSource::Grid(Grid::new(job.width(), job.height(), 16, 0.0)))),
             },
         };
         Order {
             baked_for,
             source,
             top,
-            thick: job.thickness as f32,
-            w: job.width as f32,
-            h: job.height as f32,
+            thick: job.thickness() as f32,
+            w: job.width() as f32,
+            h: job.height() as f32,
             wood_for,
             wood: old.filter(|c| c.wood_for == wood_for).and_then(|c| c.wood.clone()),
             picture: picture.cloned(),

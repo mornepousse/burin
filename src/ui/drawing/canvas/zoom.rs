@@ -12,7 +12,7 @@ impl Camera2d {
     pub(crate) fn fit_view(&mut self, doc: &Doc, rect: Rect) {
         // Never from a size of nothing or less (a value being typed): the view would have no scale.
         let sane = |v: f64| if v.is_finite() && v > 0.0 { v as f32 } else { 1.0 };
-        let (w, h) = (sane(doc.job.width), sane(doc.job.height));
+        let (w, h) = (sane(doc.job.width()), sane(doc.job.height()));
         // For pictures of a whole drawing that runs past its sheet: BURIN_FIT_ALL=1.
         if std::env::var_os("BURIN_FIT_ALL").is_some() {
             if let Some((lo, hi)) = geom::bbox(doc.vectors.iter().flat_map(|v| v.paths.iter())) {
@@ -28,8 +28,8 @@ impl Camera2d {
         let count = doc.sheets().count();
         let (left, w, h) = if count > 1 {
             let left = doc.sheets().shift(0);
-            let right = (0..count).map(|k| doc.sheets().shift(k) + doc.sheets().job(k).width).fold(f64::MIN, f64::max);
-            let tall = (0..count).map(|k| doc.sheets().job(k).height).fold(0.0, f64::max);
+            let right = (0..count).map(|k| doc.sheets().shift(k) + doc.sheets().job(k).width()).fold(f64::MIN, f64::max);
+            let tall = (0..count).map(|k| doc.sheets().job(k).height()).fold(0.0, f64::max);
             (left as f32, sane(right - left), sane(tall) * 1.08)
         } else {
             (0.0, w, h)
@@ -48,7 +48,7 @@ impl Camera2d {
     // min then max rather than clamp: a NaN gives 0.2 here, where clamp would pass it on.
     #[allow(clippy::manual_clamp)]
     fn least_scale(&self, job: &Job) -> f32 {
-        let (w, h) = (job.width.max(1.0) as f32, job.height.max(1.0) as f32);
+        let (w, h) = (job.width().max(1.0) as f32, job.height().max(1.0) as f32);
         let r = if self.rect.is_positive() { self.rect } else { Rect::from_min_size(Pos2::ZERO, vec2(400.0, 300.0)) };
         let fits = (r.width() / w).min(r.height() / h);
         (fits / 10.0).min(0.2).max(1e-4)

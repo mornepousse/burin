@@ -41,7 +41,7 @@ impl ImportNotice {
         }
         let picked = work.chosen_vectors();
         let found = geom::bbox(picked.flat_map(|v| v.paths.iter()));
-        let sheet = [work.doc.job.width, work.doc.job.height];
+        let sheet = [work.doc.job.width(), work.doc.job.height()];
         let mut odd = false;
         if let Some((lo, hi)) = found {
             notice.corner = Some(lo);

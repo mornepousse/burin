@@ -128,7 +128,7 @@ impl ClipartState {
 
 impl ToolInHand {
     fn insert_paths_centred(&mut self, work: &mut Work, layout: &mut WindowLayout, mut paths: Vec<geom::Path>, scale_to: Option<f64>) {
-        let (w, h) = (work.doc.job.width, work.doc.job.height);
+        let (w, h) = (work.doc.job.width(), work.doc.job.height());
         let Some((lo, hi)) = geom::bbox(&paths) else { return };
         let middle = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
         let k = scale_to.map_or(1.0, |size| size / (hi[0] - lo[0]).max(hi[1] - lo[1]).max(geom::SAME));
@@ -149,7 +149,7 @@ impl ToolInHand {
                 for name in row {
                     let shape = clipart_shape(name);
                     if clip_tile(ui, crate::i18n::tr(name), &shape) {
-                        let size = work.doc.job.width.min(work.doc.job.height) * 0.3;
+                        let size = work.doc.job.width().min(work.doc.job.height()) * 0.3;
                         self.insert_paths_centred(work, layout, shape, Some(size));
                     }
                 }

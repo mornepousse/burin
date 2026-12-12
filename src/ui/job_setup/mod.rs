@@ -75,9 +75,9 @@ impl App {
 
     pub(super) fn confirm_job(&mut self) {
         let j = &mut self.work.doc.job;
-        j.width = j.width.max(0.01);
-        j.height = j.height.max(0.01);
-        j.thickness = j.thickness.max(0.001);
+        j.set_width(j.width().max(0.01));
+        j.set_height(j.height().max(0.01));
+        j.set_thickness(j.thickness().max(0.001));
         // A new job's material is kept for the next new job (its 3D detail only below the
         // highest).
         if matches!(self.drawing.in_hand.form, LeftForm::Job { first: true, .. }) {
@@ -87,7 +87,7 @@ impl App {
         if let LeftForm::Job { backup: Some(before), .. } = &self.drawing.in_hand.form {
             let (old, new) = (&before.job, &self.work.doc.job);
             if serde_json::to_string(old).ok() != serde_json::to_string(new).ok() {
-                let (w, h) = (new.width, new.height);
+                let (w, h) = (new.width(), new.height());
                 let outside = crate::geom::bbox(self.work.doc.vectors.iter().flat_map(|v| v.paths.iter())).is_some_and(|(lo, hi)| {
                     lo[0] < -1e-6 || lo[1] < -1e-6 || hi[0] > w + crate::geom::NEAR || hi[1] > h + crate::geom::NEAR
                 });
@@ -177,19 +177,19 @@ fn job_size_row(doc: &mut Doc, ui: &mut Ui) -> bool {
         for (k, caption) in [(0, tr("width")), (1, tr("depth")), (2, tr("thickness"))] {
             ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing.y = 1.0;
-                let value = match k {
-                    0 => &mut doc.job.width,
-                    1 => &mut doc.job.height,
-                    _ => &mut doc.job.thickness,
+                let mut value = match k {
+                    0 => doc.job.width(),
+                    1 => doc.job.height(),
+                    _ => doc.job.thickness(),
                 };
                 // A size of nothing or less isn't taken: the box keeps its last good value.
-                let before = *value;
-                if number(ui, value, 50.0) {
-                    if *value > 0.0 && value.is_finite() {
-                        size_changed = true;
-                    } else {
-                        *value = before;
+                if number(ui, &mut value, 50.0) && value > 0.0 && value.is_finite() {
+                    match k {
+                        0 => doc.job.set_width(value),
+                        1 => doc.job.set_height(value),
+                        _ => doc.job.set_thickness(value),
                     }
+                    size_changed = true;
                 }
                 ui.label(RichText::new(caption).size(10.5).color(MUTED()));
             });
@@ -204,8 +204,9 @@ fn job_size_row(doc: &mut Doc, ui: &mut Ui) -> bool {
 /// What the board lies on stays in sight: it decides when a cut too deep is warned about.
 fn sacrificial_board_row(doc: &mut Doc, ui: &mut Ui) {
     let unit = doc.job.unit();
-    if labelled(ui, tr("Sacrificial board"), 0.0, &mut doc.job.spoil_board, 44.0, unit) {
-        doc.job.spoil_board = doc.job.spoil_board.max(0.0);
+    let mut spoil_board = doc.job.spoil_board();
+    if labelled(ui, tr("Sacrificial board"), 0.0, &mut spoil_board, 44.0, unit) {
+        doc.job.set_spoil_board(spoil_board);
     }
     ui.label(RichText::new(tr("Cutting into it brings no warning; going past it does.")).size(11.0).color(MUTED()));
 }
@@ -270,11 +271,16 @@ fn job_more_settings(work: &mut Work, ui: &mut Ui) {
         .default_open(false)
         .show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
-            ui.checkbox(&mut work.doc.job.use_offset, tr("Move the origin by"));
-            ui.add_enabled_ui(work.doc.job.use_offset, |ui| {
+            let (mut use_offset, mut offset) = (work.doc.job.use_offset(), work.doc.job.offset());
+            if ui.checkbox(&mut use_offset, tr("Move the origin by")).changed() {
+                work.doc.job.set_use_offset(use_offset);
+            }
+            ui.add_enabled_ui(use_offset, |ui| {
                 ui.horizontal(|ui| {
-                    labelled(ui, "X", 14.0, &mut work.doc.job.offset[0], 46.0, "");
-                    labelled(ui, "Y", 14.0, &mut work.doc.job.offset[1], 46.0, "");
+                    let x = labelled(ui, "X", 14.0, &mut offset[0], 46.0, "");
+                    if labelled(ui, "Y", 14.0, &mut offset[1], 46.0, "") || x {
+                        work.doc.job.set_offset(offset);
+                    }
                 });
             });
             ui.horizontal(|ui| {

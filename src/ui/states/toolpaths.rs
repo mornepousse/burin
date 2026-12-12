@@ -28,7 +28,7 @@ pub(super) fn adaptive(app: &mut App) {
     let shape = geom::Path::closed(vec![[2.0, 2.0], [8.0, 2.0], [8.0, 4.5], [4.5, 4.5], [4.5, 8.0], [2.0, 8.0]]);
     app.work.doc.add_vector(vec![shape.clone()], Prim::Free);
     let machine = app.work.doc.machine_on_job();
-    let size = cam::toolpath::JobSize::new(app.work.doc.job.width, app.work.doc.job.height, app.work.doc.job.thickness);
+    let size = cam::toolpath::JobSize::new(app.work.doc.job.width(), app.work.doc.job.height(), app.work.doc.job.thickness());
     let tool = cam::toolpath::default_tools()
         .into_iter()
         .find(|t| !t.metric && t.kind == model3d::relief::ToolKind::EndMill)
@@ -51,7 +51,7 @@ pub(super) fn restpocket(app: &mut App) {
     let shape = geom::Path::closed(vec![[2.0, 2.0], [7.0, 2.0], [7.0, 6.0], [4.8, 6.0], [4.8, 8.5], [4.2, 8.5], [4.2, 6.0], [2.0, 6.0]]);
     app.work.doc.add_vector(vec![shape.clone()], Prim::Free);
     let machine = app.work.doc.machine_on_job();
-    let size = cam::toolpath::JobSize::new(app.work.doc.job.width, app.work.doc.job.height, app.work.doc.job.thickness);
+    let size = cam::toolpath::JobSize::new(app.work.doc.job.width(), app.work.doc.job.height(), app.work.doc.job.thickness());
     let mut small = cam::toolpath::default_tools()
         .into_iter()
         .find(|t| !t.metric && t.kind == model3d::relief::ToolKind::EndMill)
@@ -86,7 +86,7 @@ pub(super) fn pocketchain(app: &mut App) {
     let shape = room_with_two_slots();
     app.work.doc.add_vector(vec![shape.clone()], Prim::Free);
     let machine = app.work.doc.machine_on_job();
-    let size = cam::toolpath::JobSize::new(app.work.doc.job.width, app.work.doc.job.height, app.work.doc.job.thickness);
+    let size = cam::toolpath::JobSize::new(app.work.doc.job.width(), app.work.doc.job.height(), app.work.doc.job.thickness());
     let mut own = pocket_with_two_clearing_tools(shape);
     let mut ops = clearing_steps(&own);
     own.rest_only = true;

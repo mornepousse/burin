@@ -58,7 +58,8 @@ fn plates_from_data_lay_out_the_design_and_fill_its_texts() {
     click(&mut h, "OK");
     let a = h.state_mut();
     a.work.doc.job.units = crate::project::Units::Mm;
-    (a.work.doc.job.width, a.work.doc.job.height) = (400.0, 400.0);
+    a.work.doc.job.set_width(400.0);
+    a.work.doc.job.set_height(400.0);
     let frame = a.work.doc.add_vector(
         vec![crate::geom::Path::closed(crate::geom::rect([60.0, 50.0], 114.0, 98.0, 0.0))],
         Prim::Rect { c: [60.0, 50.0], w: 114.0, h: 98.0, corner: 0.0 },

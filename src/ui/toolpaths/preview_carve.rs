@@ -22,7 +22,7 @@ impl View3d {
             })
             .filter(|c| *c > 0.0)
             .fold(f64::MAX, f64::min);
-        let wanted = if finest == f64::MAX { 0.0 } else { j.width * j.height / (finest * finest) };
+        let wanted = if finest == f64::MAX { 0.0 } else { j.width() * j.height() / (finest * finest) };
         (wanted.ceil() as usize).clamp(1_000_000, self.surface.quality.most_points())
     }
 
@@ -30,7 +30,7 @@ impl View3d {
         if self.carve.sim.is_none() {
             let points = self.sim_points(doc);
             let j = &doc.job;
-            let sim = Sim::new(j.width, j.height, j.thickness, points);
+            let sim = Sim::new(j.width(), j.height(), j.thickness(), points);
             self.carve.tag = vec![255; sim.grid.data.len()];
             self.carve.sim = Some(sim);
         }
@@ -112,7 +112,7 @@ impl CarveState {
     /// Takes away the material wherever the bottom side's carve reaches up to the top side's.
     fn join_sides(&mut self, job: &Job) {
         let (Some(sim), Some(under)) = (self.sim.as_mut(), self.floor.as_ref()) else { return };
-        let (w, h, around_y) = (job.width, job.height, job.flip_around_y);
+        let (w, h, around_y) = (job.width(), job.height(), job.flip_around_y);
         let t = sim.thickness;
         let (nx, ny, cell) = (sim.grid.nx, sim.grid.ny, sim.grid.cell);
         for iy in 0..ny {
@@ -239,7 +239,7 @@ impl App {
         }
         let points = self.model3d.view.sim_points(&self.work.doc);
         let j = self.work.doc.job.clone();
-        let mut under = Sim::new(j.width, j.height, j.thickness, points);
+        let mut under = Sim::new(j.width(), j.height(), j.thickness(), points);
         for &i in &bottom {
             let tp = &self.work.doc.toolpaths[i];
             let moves = toolpath::working_moves(tp.moves());

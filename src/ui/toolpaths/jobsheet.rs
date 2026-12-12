@@ -55,7 +55,7 @@ impl MachineFiles {
         let length = |v: f64| length_said(v, unit);
         let machine = doc.machine_on_job();
         out.push_str(&format!("<section><h2>{}</h2><table>\n", escaped(tr("Material setup"))));
-        row(out, tr("Material block"), &format!("X {}  Y {}  Z {}", length(job.width), length(job.height), length(job.thickness)));
+        row(out, tr("Material block"), &format!("X {}  Y {}  Z {}", length(job.width()), length(job.height()), length(job.thickness())));
         row(out, tr("Z zero"), tr(if job.z_on_bed { "Bottom of the material" } else { "Top of the material" }));
         row(out, tr("XY origin"), job.datum.label());
         row(
@@ -165,7 +165,7 @@ impl MachineFiles {
 fn sheet_layout(doc: &Doc, out: &mut String) {
     let job = &doc.job;
     out.push_str(&format!("<section><h2>{}</h2>\n", escaped(tr("Job layout"))));
-    out.push_str(&format!("<svg viewBox=\"0 0 {} {}\" xmlns=\"http://www.w3.org/2000/svg\"><g transform=\"translate(0 {}) scale(1 -1)\" fill=\"none\" stroke=\"#1b1d21\">\n", job.width, job.height, job.height));
+    out.push_str(&format!("<svg viewBox=\"0 0 {} {}\" xmlns=\"http://www.w3.org/2000/svg\"><g transform=\"translate(0 {}) scale(1 -1)\" fill=\"none\" stroke=\"#1b1d21\">\n", job.width(), job.height(), job.height()));
     for v in doc.vectors.iter().filter(|v| !v.construction && doc.sight().shows(v)) {
         for p in &v.paths {
             let points: Vec<String> = p.pts.iter().map(|q| format!("{:.4},{:.4}", q[0], q[1])).collect();

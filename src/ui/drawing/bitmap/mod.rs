@@ -32,7 +32,7 @@ impl PicturesState {
 
     /// Puts decoded pixels on the job, as large as fits and centred.
     pub(in crate::ui) fn place_bitmap(&mut self, work: &mut Work, layout: &mut WindowLayout, name: String, file: String, img: Image) {
-        let (jw, jh) = (work.doc.job.width, work.doc.job.height);
+        let (jw, jh) = (work.doc.job.width(), work.doc.job.height());
         let ratio = img.h as f64 / img.w as f64;
         let width = jw.min(jh / ratio);
         let at = [(jw - width) / 2.0, (jh - width * ratio) / 2.0];
@@ -143,5 +143,5 @@ pub(in crate::ui) fn hold_pictures(doc: &Doc) {
 
 /// The 3D model, seen from above, as a photo V-carve takes it.
 pub(in crate::ui) fn photo_of_model(doc: &Doc) -> PhotoSource {
-    PhotoSource { from_model: true, size: [doc.job.width, doc.job.height], ..Default::default() }
+    PhotoSource { from_model: true, size: [doc.job.width(), doc.job.height()], ..Default::default() }
 }

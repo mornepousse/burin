@@ -41,7 +41,7 @@ impl Toolpaths {
             .map(|t| t.in_units(metric))
             .unwrap_or_else(|| default_tools()[0].in_units(metric));
         let depth = match kind {
-            OpKind::VCarve | OpKind::Flute => job.thickness * 0.2,
+            OpKind::VCarve | OpKind::Flute => job.thickness() * 0.2,
             OpKind::Engrave => 0.0,
             // Grooves about 2 mm deep at the darkest: fine enough to draw a picture.
             OpKind::Photo => {
@@ -51,8 +51,8 @@ impl Toolpaths {
                     0.08
                 }
             }
-            OpKind::Pocket => job.thickness * 0.5,
-            _ => job.thickness,
+            OpKind::Pocket => job.thickness() * 0.5,
+            _ => job.thickness(),
         };
         blank_op(kind, name, tool, depth, Vec::new())
     }

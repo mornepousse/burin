@@ -126,9 +126,9 @@ impl App {
         let job = self.work.doc.job.clone();
         let text = format!(
             "{} \u{d7} {} \u{d7} {} {}",
-            toolpath::trim(job.width),
-            toolpath::trim(job.height),
-            toolpath::trim(job.thickness),
+            toolpath::trim(job.width()),
+            toolpath::trim(job.height()),
+            toolpath::trim(job.thickness()),
             job.unit()
         );
         let galley = ui.painter().layout_no_wrap(text, FontId::proportional(12.5), TEXT());

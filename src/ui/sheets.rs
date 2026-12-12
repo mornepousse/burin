@@ -15,7 +15,7 @@ impl Camera2d {
     pub(super) fn sheet_rect(&self, doc: &Doc, k: usize) -> Rect {
         let job = doc.sheets().job(k);
         let dx = doc.sheets().shift(k);
-        Rect::from_two_pos(self.to_screen([dx, 0.0]), self.to_screen([dx + job.width, job.height]))
+        Rect::from_two_pos(self.to_screen([dx, 0.0]), self.to_screen([dx + job.width(), job.height()]))
     }
 
     /// The greyed sheet under the pointer, if any.
@@ -217,8 +217,14 @@ impl App {
         for k in 0..count {
             let job = self.work.doc.sheets().job(k);
             let n = |v: f64| crate::cam::toolpath::trim(v);
-            let line =
-                format!("{}   {} × {} × {} {}", self.work.doc.sheets().name(k), n(job.width), n(job.height), n(job.thickness), job.unit());
+            let line = format!(
+                "{}   {} × {} × {} {}",
+                self.work.doc.sheets().name(k),
+                n(job.width()),
+                n(job.height()),
+                n(job.thickness()),
+                job.unit()
+            );
             if ui.selectable_label(k == self.work.doc.active_sheet as usize, line).clicked() {
                 self.drawing.view2d.show_sheet(&mut self.work, &mut self.model3d, k);
                 ui.close();
@@ -257,7 +263,7 @@ fn sheet_caption(doc: &Doc, k: usize) -> String {
         let s = format!("{v:.2}");
         s.trim_end_matches('0').trim_end_matches('.').to_string()
     };
-    format!("{}   {} × {} × {} {}", doc.sheets().name(k), n(job.width), n(job.height), n(job.thickness), unit)
+    format!("{}   {} × {} × {} {}", doc.sheets().name(k), n(job.width()), n(job.height()), n(job.thickness()), unit)
 }
 
 /// Gives sheet `k` a name (an empty one goes back to "Sheet n").

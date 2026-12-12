@@ -5,7 +5,7 @@ use super::*;
 #[test]
 fn a_cut_through_the_material_asks_first() {
     let mut h = job_with_square([5.0, 5.0]);
-    let thick = h.state().work.doc.job.thickness;
+    let thick = h.state().work.doc.job.thickness();
     profile_on(&mut h, thick + 0.1);
     click(&mut h, "Calculate");
     assert!(h.state().machining.tp_list.through_warning.is_some());
@@ -23,7 +23,7 @@ fn a_cut_through_the_material_asks_first() {
 #[test]
 fn a_cut_to_exactly_the_thickness_does_not_ask() {
     let mut h = job_with_square([5.0, 5.0]);
-    let thick = h.state().work.doc.job.thickness;
+    let thick = h.state().work.doc.job.thickness();
     profile_on(&mut h, thick);
     click(&mut h, "Calculate");
     assert!(h.state().machining.tp_list.through_warning.is_none());
@@ -33,13 +33,13 @@ fn a_cut_to_exactly_the_thickness_does_not_ask() {
 #[test]
 fn the_preview_warns_of_toolpaths_now_deeper_than_the_material() {
     let mut h = job_with_square([5.0, 5.0]);
-    let thick = h.state().work.doc.job.thickness;
+    let thick = h.state().work.doc.job.thickness();
     profile_on(&mut h, thick);
     click(&mut h, "Calculate");
     assert!(h.state().work.notices.message.is_none());
     h.state_mut().preview(vec![0]);
     assert!(h.state().work.notices.message.is_none(), "still fits");
-    h.state_mut().work.doc.job.thickness = thick / 2.0;
+    h.state_mut().work.doc.job.set_thickness(thick / 2.0);
     h.state_mut().preview(vec![0]);
     let name = h.state().work.doc.toolpaths[0].op.name.clone();
     let told = h.state().work.notices.message.clone().expect("a warning");
@@ -156,7 +156,7 @@ fn a_project_opening_is_not_a_warning_yet() {
 fn a_toolpath_deeper_than_its_settings_say_warns_from_its_moves() {
     // Such as a V-carve, whose depth comes from the width of the shape.
     let mut h = square_with_profile();
-    let thick = h.state().work.doc.job.thickness;
+    let thick = h.state().work.doc.job.thickness();
     h.state_mut().work.doc.toolpaths[0].op.kind = crate::cam::toolpath::OpKind::VCarve;
     h.state_mut().work.doc.toolpaths[0].op.flat_depth = 0.0;
     h.state_mut().work.doc.toolpaths[0].set_calculated(vec![
@@ -172,7 +172,7 @@ fn a_v_carve_wider_than_the_material_is_deep_stays_within_it_and_warns_of_nothin
     // A V-carve goes as deep as the shape is wide, and no deeper than the bottom of the material:
     // 2 wide with this bit would go through it.
     let mut h = job_with_square([5.0, 5.0]);
-    let thick = h.state().work.doc.job.thickness;
+    let thick = h.state().work.doc.job.thickness();
     h.state_mut().start_op(crate::cam::toolpath::OpKind::VCarve);
     let RightMode::Op { op, .. } = &h.state().machining.right else { panic!() };
     assert!(crate::cam::toolpath::deepest_cut_in(op, thick) <= thick, "its settings see no danger");
@@ -252,9 +252,9 @@ fn the_board_is_set_in_the_job_and_material_forms_and_converts_with_units() {
     click(&mut h, "Start a new project");
     h.get_by_label_contains("Cutting into it brings no warning");
     click(&mut h, "OK");
-    h.state_mut().work.doc.job.spoil_board = 0.125;
+    h.state_mut().work.doc.job.set_spoil_board(0.125);
     h.state_mut().work.doc.set_units(Units::Mm);
-    assert!((h.state().work.doc.job.spoil_board - 3.175).abs() < 1e-9);
+    assert!((h.state().work.doc.job.spoil_board() - 3.175).abs() < 1e-9);
     h.state_mut().machining.right_open = true;
     h.state_mut().machining.right = RightMode::Material(Box::new(h.state().work.doc.clone()));
     h.run();
@@ -263,5 +263,5 @@ fn the_board_is_set_in_the_job_and_material_forms_and_converts_with_units() {
     let text = serde_json::to_string(&h.state().work.doc).unwrap().replace("\"spoil_board\":3.175,", "");
     assert!(!text.contains("spoil_board"));
     let old: crate::project::Doc = serde_json::from_str(&text).unwrap();
-    assert_eq!(old.job.spoil_board, 0.0);
+    assert_eq!(old.job.spoil_board(), 0.0);
 }

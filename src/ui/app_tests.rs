@@ -89,9 +89,9 @@ mod tests {
     fn changing_units_converts_lengths() {
         let mut d = Doc::default();
         d.set_units(Units::Mm);
-        assert!((d.job.width - 254.0).abs() < 1e-9);
+        assert!((d.job.width() - 254.0).abs() < 1e-9);
         d.set_units(Units::Inches);
-        assert!((d.job.width - 10.0).abs() < 1e-9);
+        assert!((d.job.width() - 10.0).abs() < 1e-9);
     }
 
     /// A thread, tabs put by hand and a carved picture follow the job into the other unit.
@@ -143,20 +143,24 @@ mod tests {
     #[test]
     fn a_new_job_takes_the_last_new_jobs_material() {
         let mut last = Job::default();
-        (last.units, last.width, last.height, last.thickness) = (Units::Mm, 300.0, 200.0, 12.0);
+        last.units = Units::Mm;
+        last.set_width(300.0);
+        last.set_height(200.0);
+        last.set_thickness(12.0);
         last.z_on_bed = true;
         last.datum = Datum::Centre;
         last.resolution = 3;
         let saved = NewJob::of(&last);
         assert_eq!(saved.resolution, None, "the highest detail isn't kept");
-        let mut next = Job { offset: [1.0, 2.0], ..Job::default() };
+        let mut next = Job::default();
+        next.set_offset([1.0, 2.0]);
         saved.apply(&mut next);
         assert_eq!(
-            (next.units, next.width, next.height, next.thickness, next.z_on_bed, next.datum),
+            (next.units, next.width(), next.height(), next.thickness(), next.z_on_bed, next.datum),
             (Units::Mm, 300.0, 200.0, 12.0, true, Datum::Centre)
         );
         assert_eq!(next.resolution, 0);
-        assert_eq!(next.offset, [1.0, 2.0], "its own offset stays");
+        assert_eq!(next.offset(), [1.0, 2.0], "its own offset stays");
         last.resolution = 2;
         NewJob::of(&last).apply(&mut next);
         assert_eq!(next.resolution, 2);

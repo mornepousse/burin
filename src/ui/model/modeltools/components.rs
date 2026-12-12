@@ -44,7 +44,7 @@ impl Model3d {
     /// It goes first in the combine order, under everything, which is where it does its work.
     pub(crate) fn add_zero_plane(&mut self, work: &mut Work) {
         work.checkpoint();
-        let (w, h) = (work.doc.job.width, work.doc.job.height);
+        let (w, h) = (work.doc.job.width(), work.doc.job.height());
         let paths = vec![Path::closed(vec![[0.0, 0.0], [w, 0.0], [w, h], [0.0, h]])];
         let plane = Component {
             name: tr("Zero Plane").into(),
@@ -74,7 +74,7 @@ impl Model3d {
         let model = work.doc.model().heights(j.points());
         let highest = model.as_ref().map_or(0.0, |m| m.max() as f64);
         // The model's height 0, as a depth below the material's top.
-        let zero = work.doc.machine.model_top(j.thickness, highest) as f32;
+        let zero = work.doc.machine.model_top(j.thickness(), highest) as f32;
         let g = &sim.grid;
         let mut out = g.clone();
         for iy in 0..g.ny {

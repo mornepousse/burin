@@ -205,7 +205,7 @@ fn a_placed_picture_is_carved_as_grooves_deepest_where_it_is_darkest() {
     a.new_file();
     a.confirm_job();
     a.import_bitmap(&file).unwrap();
-    a.work.doc.bitmaps[0].width = a.work.doc.job.width / 3.0;
+    a.work.doc.bitmaps[0].width = a.work.doc.job.width() / 3.0;
     a.start_op(OpKind::Photo);
     let RightMode::Op { op, .. } = &a.machining.right else { panic!("the form opens") };
     let src = op.photo.clone().expect("the placed picture is taken");
@@ -244,7 +244,7 @@ fn the_3d_model_is_carved_as_a_drawing_and_follows_the_model() {
     let mut a = App::for_tests();
     a.new_file();
     a.confirm_job();
-    let (w, h) = (a.work.doc.job.width, a.work.doc.job.height);
+    let (w, h) = (a.work.doc.job.width(), a.work.doc.job.height());
     let dome = |a: &mut App, at: f64| {
         let id = a.work.doc.add_vector(vec![Path::closed(crate::geom::circle([at, h / 2.0], h / 6.0))], crate::project::Prim::Free);
         a.work.selection.shapes = vec![id];

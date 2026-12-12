@@ -33,13 +33,13 @@ impl BoardPicture {
         let w = ui.available_width();
         // The board in proportion, a thin one drawn thin (but never thinner than the two height
         // spots need): its depth goes back at an angle, shortened, as on a drawing of a part.
-        let big = job.width.max(job.height).max(SAME);
-        let (a, b) = ((job.width / big) as f32, (job.height / big) as f32);
+        let big = job.width().max(job.height()).max(SAME);
+        let (a, b) = ((job.width() / big) as f32, (job.height() / big) as f32);
         let (dx, dy) = (0.7 * 40f32.to_radians().cos(), -0.7 * 40f32.to_radians().sin());
         let (left, right, top, bottom) = (30.0, 74.0, 16.0, 38.0);
         let s = (w - left - right) / (a + b * dx);
         // A picture too narrow for its margins would ask for more than 0.3: it gets 0.3.
-        let t = ((job.thickness / big) as f32).clamp((12.0 / s.max(1e-3)).min(0.3), 0.3);
+        let t = ((job.thickness() / big) as f32).clamp((12.0 / s.max(1e-3)).min(0.3), 0.3);
         let tall = (b * -dy + t) * s;
         let (area, _) = ui.allocate_exact_size(vec2(w, tall + top + bottom), Sense::hover());
         let offset = pos2(area.left() + left, area.top() + top + b * -dy * s + t * s);
@@ -74,11 +74,11 @@ impl BoardPicture {
         let caption = |pos: egui::Pos2, text: String, align: Align2| {
             p.text(pos, align, text, FontId::proportional(11.5), TEXT());
         };
-        caption(at(a / 2.0, 0.0, 0.0) + vec2(0.0, 3.0), size(job.width), Align2::CENTER_TOP);
+        caption(at(a / 2.0, 0.0, 0.0) + vec2(0.0, 3.0), size(job.width()), Align2::CENTER_TOP);
         let x_label = self.sizes_x;
         for (edge_mid, y, text) in [
-            (at(a, b * 0.5, t), at(a, b * 0.75, t).y - 6.0, size(job.height)),
-            (at(a + b * dx * 0.5, b * 0.5, t * 0.5) - vec2(b * dx * 0.5 * s, 0.0), at(a, b * 0.15, 0.0).y + 6.0, size(job.thickness)),
+            (at(a, b * 0.5, t), at(a, b * 0.75, t).y - 6.0, size(job.height())),
+            (at(a + b * dx * 0.5, b * 0.5, t * 0.5) - vec2(b * dx * 0.5 * s, 0.0), at(a, b * 0.15, 0.0).y + 6.0, size(job.thickness())),
         ] {
             let label_at = pos2(x_label, y);
             p.line_segment([edge_mid, label_at - vec2(3.0, 0.0)], Stroke::new(1.0, MUTED()));

@@ -37,7 +37,7 @@ impl ModelToolsState {
         // A grid on which the cone spans at most 32 cells, so a steep model doesn't take minutes.
         let reach = angle.clamp(0.0, DRAFT_MOST).to_radians().tan() * (hi - lo) as f64 * DRAFT_REACH;
         let points = if reach > 0.0 {
-            j.points().min((j.width * j.height / (reach / OFFSET_MOST_CELLS).powi(2)) as usize).max(10_000)
+            j.points().min((j.width() * j.height() / (reach / OFFSET_MOST_CELLS).powi(2)) as usize).max(10_000)
         } else {
             j.points()
         };

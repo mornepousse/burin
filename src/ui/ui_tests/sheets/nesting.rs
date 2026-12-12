@@ -105,7 +105,7 @@ fn nesting_more_than_fits_adds_sheets() {
 fn nesting_may_turn_parts() {
     let make = |h: &mut Harness<'static, App>| {
         h.state_mut().new_file();
-        h.state_mut().work.doc.job.height = 5.0;
+        h.state_mut().work.doc.job.set_height(5.0);
         let ids: Vec<u64> = (0..3)
             .map(|k| {
                 h.state_mut()
@@ -252,7 +252,7 @@ fn nesting_fills_a_chosen_outline() {
 fn a_zero_turn_step_means_no_turning() {
     let mut h = harness();
     h.state_mut().new_file();
-    h.state_mut().work.doc.job.height = 5.0;
+    h.state_mut().work.doc.job.set_height(5.0);
     let id = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([3.0, 2.5], 1.0, 6.0, 0.0))], Prim::Free);
     h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().start_xform(Xform::Nest);

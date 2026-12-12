@@ -42,7 +42,7 @@ struct Between<'a> {
 /// Everything worth saying about the pieces these toolpaths cut free, when they are cut together.
 pub fn check_pieces(doc: &Doc, chosen: &[&Toolpath]) -> Vec<Finding> {
     let pieces: Vec<Piece> =
-        chosen.iter().enumerate().filter(|(_, t)| cuts_free(&t.op, doc.job.thickness)).flat_map(|(i, t)| pieces_of(doc, i, t)).collect();
+        chosen.iter().enumerate().filter(|(_, t)| cuts_free(&t.op, doc.job.thickness())).flat_map(|(i, t)| pieces_of(doc, i, t)).collect();
     let mut near = Vec::new();
     for (i, a) in pieces.iter().enumerate() {
         near.extend(pieces[i + 1..].iter().filter_map(|b| between(a, b, chosen)));
@@ -136,7 +136,7 @@ fn too_close(n: &Between, job: &Job, chosen: &[&Toolpath]) -> Option<Finding> {
 /// Whether little holds a piece: it is small, or by the edge of the material or another piece.
 fn is_loose(p: &Piece, near: &[Between], job: &Job, dia: f64) -> bool {
     let narrow = (p.hi[0] - p.lo[0]).min(p.hi[1] - p.lo[1]);
-    let edge = p.lo[0].min(p.lo[1]).min(job.width - p.hi[0]).min(job.height - p.hi[1]) - p.reach;
+    let edge = p.lo[0].min(p.lo[1]).min(job.width() - p.hi[0]).min(job.height() - p.hi[1]) - p.reach;
     let beside = |n: &Between| std::ptr::eq(n.a, p) || std::ptr::eq(n.b, p);
     narrow < SMALL * dia || edge < HOLDS * dia || near.iter().any(beside)
 }

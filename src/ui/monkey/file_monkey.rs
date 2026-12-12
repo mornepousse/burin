@@ -113,7 +113,7 @@ pub(super) fn good_files() -> Vec<(&'static str, Vec<u8>)> {
     let mut app = App::for_tests();
     app.load_sample();
     let paths: Vec<crate::geom::Path> = app.work.doc.vectors.iter().flat_map(|v| v.paths.iter().cloned()).collect();
-    let (w, h) = (app.work.doc.job.width, app.work.doc.job.height);
+    let (w, h) = (app.work.doc.job.width(), app.work.doc.job.height());
     let mut files: Vec<(&'static str, Vec<u8>)> = vec![
         ("crv3d", sample_compound(&material([0.0, -200.0, -13.0], [300.0, 0.0, 0.0], 3), &sample())),
         ("burin", serde_json::to_vec(&app.work.doc).unwrap()),

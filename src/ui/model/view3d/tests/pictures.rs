@@ -54,7 +54,7 @@ fn picture_sizes_stay_within_their_limits() {
 fn a_good_picture_comes_first_unless_the_light_one_is_all_there_is() {
     let mut a = carved_sample();
     let job = a.work.doc.job.clone();
-    let proj = Projection::new(a.model3d.view.cam, TEST_VIEW, job.width, job.height);
+    let proj = Projection::new(a.model3d.view.cam, TEST_VIEW, job.width(), job.height());
     let handed = |a: &App| {
         let mut stages = Vec::new();
         let mut surfaces = 0;

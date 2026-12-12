@@ -77,5 +77,5 @@ pub(in crate::ui) fn solidcraft_script(doc: &Doc) -> Option<serde_json::Value> {
     let scale = if doc.job.units == crate::project::Units::Mm { 1.0 } else { 25.4 };
     let parts: Vec<Part> =
         carved_parts::named_parts(doc, "parts").into_iter().map(|(_, name, outline, removals)| Part { name, outline, removals }).collect();
-    (!parts.is_empty()).then(|| solidcraft::script(&parts, doc.job.thickness, scale))
+    (!parts.is_empty()).then(|| solidcraft::script(&parts, doc.job.thickness(), scale))
 }

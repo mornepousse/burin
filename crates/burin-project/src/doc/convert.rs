@@ -49,15 +49,7 @@ fn keep_in_step(doc: &mut Doc, in_step: &[bool]) {
 /// Every sheet's material: its unit, sizes, origin and picture.
 fn convert_jobs(doc: &mut Doc, units: Units, k: f64) {
     for j in std::iter::once(&mut doc.job).chain(doc.sheet_jobs.iter_mut()) {
-        j.units = units;
-        j.width *= k;
-        j.height *= k;
-        j.thickness *= k;
-        j.spoil_board *= k;
-        j.offset = [j.offset[0] * k, j.offset[1] * k];
-        if let Some(p) = &mut j.picture {
-            p.wide *= k;
-        }
+        j.change_units(units, k);
     }
 }
 

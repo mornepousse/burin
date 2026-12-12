@@ -28,7 +28,7 @@ fn shapes_to_catch<'a>(doc: &'a Doc, skips: &'a [u64]) -> impl Iterator<Item = &
 /// The points worth catching: the sheet's own, and those of the shapes.
 pub fn snap_keys(doc: &Doc, skips: &[u64], long_enough: f64) -> Vec<(P, SnapKind)> {
     // The sheet itself has points worth catching.
-    let (jw, jh) = (doc.job.width, doc.job.height);
+    let (jw, jh) = (doc.job.width(), doc.job.height());
     let mut keys: Vec<(P, SnapKind)> = vec![([jw / 2.0, jh / 2.0], SnapKind::Center)];
     for p in [[0.0, 0.0], [jw, 0.0], [jw, jh], [0.0, jh]] {
         keys.push((p, SnapKind::Point));

@@ -90,7 +90,7 @@ fn check_depths(tp: &Toolpath, job: &Job, moves: &[toolpath::Move], said: &mut S
         );
     }
     // A carving held back by its bit or by the material: its wide parts are cut flat there.
-    if let Some(depth) = toolpath::carve_held(&tp.op, moves, job.thickness) {
+    if let Some(depth) = toolpath::carve_held(&tp.op, moves, job.thickness()) {
         said.say(
             Level::Check,
             tf!("The carving was limited to {} {unit} deep because the material is not thick enough: its wide parts are cut flat at that depth.", toolpath::trim(depth)),
@@ -144,7 +144,7 @@ fn check_moves(tp: &Toolpath, job: &Job, moves: &[toolpath::Move], said: &mut Sa
                 lowest = lowest.min(m.p[2].min(p[2]));
             }
         }
-        if !m.rapid && (m.p[0] < -reach || m.p[1] < -reach || m.p[0] > job.width + reach || m.p[1] > job.height + reach) {
+        if !m.rapid && (m.p[0] < -reach || m.p[1] < -reach || m.p[0] > job.width() + reach || m.p[1] > job.height() + reach) {
             outside += 1;
         }
         last = Some(m.p);

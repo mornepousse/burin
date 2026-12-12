@@ -68,9 +68,9 @@ pub fn not_read(p: &Project) -> Vec<String> {
 fn saved_job(j: &mut Job, p: &Project, shift: [f64; 2]) {
     let (w, h) = (p.max[0] - p.min[0], p.max[1] - p.min[1]);
     j.units = Units::Mm;
-    j.width = w;
-    j.height = h;
-    j.thickness = p.max[2] - p.min[2];
+    j.set_width(w);
+    j.set_height(h);
+    j.set_thickness(p.max[2] - p.min[2]);
     // Zero at the bottom of the material means the machine bed.
     j.z_on_bed = p.max[2] > 0.0 && p.min[2] >= 0.0;
     // Cut from two sides, and turned over around which axis. A rotary job
@@ -85,12 +85,12 @@ fn saved_job(j: &mut Job, p: &Project, shift: [f64; 2]) {
         _ => Datum::BottomLeft,
     };
     // The machine's zero stays exactly where the file has it, even off the named spot.
-    j.use_offset = false;
+    j.set_use_offset(false);
     let named = j.origin();
     let gap = [named[0] - shift[0], named[1] - shift[1]];
     if gap[0].abs() > geom::NEAR || gap[1].abs() > geom::NEAR {
-        j.use_offset = true;
-        j.offset = gap;
+        j.set_use_offset(true);
+        j.set_offset(gap);
     }
 }
 

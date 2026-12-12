@@ -35,7 +35,7 @@ impl Machining {
             // Remember which shapes these were, so the path can follow them when they change.
             op.source = if model_based { Vec::new() } else { work.doc.vectors.cut_ids(&work.selection.shapes) };
         }
-        let clear_ops = clearing_ops(&op, work.doc.job.thickness);
+        let clear_ops = clearing_ops(&op, work.doc.job.thickness());
         let mut main = (*op).clone();
         if !clear_ops.is_empty() && (op.kind == OpKind::Pocket || op.kind.uses_model()) {
             main.rest_only = true;
@@ -246,7 +246,7 @@ impl StaleState {
     /// After the material's settings were accepted: whether what they changed affects the toolpaths.
     /// If so asks about working them out again; otherwise only looks at how deep they go.
     pub(crate) fn material_accepted(&mut self, work: &mut Work, before: &Doc) {
-        let sizes = |d: &Doc| (d.job.width, d.job.height, d.job.thickness, d.job.z_on_bed);
+        let sizes = |d: &Doc| (d.job.width(), d.job.height(), d.job.thickness(), d.job.z_on_bed);
         let heights = |d: &Doc| serde_json::to_string(&d.machine).ok();
         let changed = sizes(before) != sizes(&work.doc) || heights(before) != heights(&work.doc);
         if work.doc.toolpaths.is_empty() {

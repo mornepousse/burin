@@ -11,7 +11,8 @@ use crate::ui::drawing::varcopy::VarCopyForm;
 fn job_with(kind: CodeKind, text: &str) -> App {
     let mut a = new_job();
     a.work.doc.job.units = crate::project::Units::Mm;
-    (a.work.doc.job.width, a.work.doc.job.height) = (600.0, 400.0);
+    a.work.doc.job.set_width(600.0);
+    a.work.doc.job.set_height(400.0);
     a.set_variables(vec![crate::formula::Variable { name: "a".into(), value: 1.0 }]).unwrap();
     let prim = Prim::Code { at: [10.0, 10.0], code: Code::new(kind, text, 30.0) };
     let id = a.work.doc.add_vector(prim.paths(), prim);

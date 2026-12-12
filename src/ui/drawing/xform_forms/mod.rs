@@ -28,7 +28,7 @@ impl ToolInHand {
                     let (a, b) = work.moving_bbox().unwrap_or((lo, hi));
                     form.pivot = [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
                 }
-                Xform::CircularCopy => (form.dx, form.dy) = (work.doc.job.width / 2.0, work.doc.job.height / 2.0),
+                Xform::CircularCopy => (form.dx, form.dy) = (work.doc.job.width() / 2.0, work.doc.job.height() / 2.0),
                 Xform::BlockCopy => {
                     form.dx = (hi[0] - lo[0]) * 0.25;
                     form.dy = (hi[1] - lo[1]) * 0.25;
@@ -37,7 +37,7 @@ impl ToolInHand {
                 _ => {}
             }
         } else if kind == Xform::CircularCopy {
-            (form.dx, form.dy) = (work.doc.job.width / 2.0, work.doc.job.height / 2.0);
+            (form.dx, form.dy) = (work.doc.job.width() / 2.0, work.doc.job.height() / 2.0);
         }
         self.tool = Tool2::Select;
         self.form = LeftForm::Xform(form);

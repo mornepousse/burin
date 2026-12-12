@@ -284,7 +284,7 @@ pub(super) fn thread(app: &mut App) {
 pub(super) fn moulding(app: &mut App) {
     app.new_file();
     app.confirm_job();
-    let (w, h) = (app.work.doc.job.width, app.work.doc.job.height);
+    let (w, h) = (app.work.doc.job.width(), app.work.doc.job.height());
     let profile = geom::Path::open(vec![[w * 0.08, h * 0.12], [w * 0.1, h * 0.17], [w * 0.13, h * 0.19], [w * 0.16, h * 0.2]]);
     let rail = geom::Path::closed(geom::rect([w * 0.55, h * 0.55], w * 0.55, h * 0.5, 0.0));
     let a = app.work.doc.add_vector(vec![profile], Prim::Free);
@@ -303,7 +303,9 @@ pub(super) fn model(app: &mut App) {
 pub(super) fn wavetexture(app: &mut App) {
     app.new_file();
     app.work.doc.job.units = crate::project::Units::Mm;
-    (app.work.doc.job.width, app.work.doc.job.height, app.work.doc.job.thickness) = (400.0, 300.0, 18.0);
+    app.work.doc.job.set_width(400.0);
+    app.work.doc.job.set_height(300.0);
+    app.work.doc.job.set_thickness(18.0);
     app.work.doc.add_vector(vec![geom::Path::closed(geom::rect([160.0, 160.0], 110.0, 90.0, 0.0))], crate::project::Prim::Free);
     app.drawing.in_hand.start_xform(&app.work, &mut app.layout, app::Xform::WaveTexture);
     app.work.selection.shapes.clear();
@@ -405,7 +407,7 @@ pub(super) fn draftmodel(app: &mut App) {
 pub(super) fn slicemodel(app: &mut App) {
     app.load_sample();
     app.layout.view3d = false;
-    app.work.doc.job.thickness = 0.12;
+    app.work.doc.job.set_thickness(0.12);
     app.model3d.model_tools.open_slice_model(&mut app.work);
 }
 

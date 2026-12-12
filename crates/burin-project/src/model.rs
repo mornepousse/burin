@@ -23,10 +23,10 @@ impl<'a> Model<'a> {
     pub fn heights(self, points: usize) -> Option<Grid> {
         let j = self.job;
         if self.components.iter().all(|c| self.side.has_component(c)) {
-            return levels::compose(self.components, self.levels, j.width, j.height, points);
+            return levels::compose(self.components, self.levels, j.width(), j.height(), points);
         }
         let mine: Vec<Component> = self.components.iter().filter(|c| self.side.has_component(c)).cloned().collect();
-        levels::compose(&mine, self.levels, j.width, j.height, points)
+        levels::compose(&mine, self.levels, j.width(), j.height(), points)
     }
 
     /// Whether a component is part of the model: shown, on a level that's shown.
@@ -42,7 +42,7 @@ impl<'a> Model<'a> {
     /// The heights of component `i` alone, shown or not.
     pub fn component_heights(self, i: usize) -> Grid {
         let j = self.job;
-        relief::component_height(&self.components[i], j.width, j.height, j.points())
+        relief::component_height(&self.components[i], j.width(), j.height(), j.points())
     }
 
     /// The heights at the job's resolution, with the lowest and the highest point of what stands above nothing.

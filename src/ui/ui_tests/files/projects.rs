@@ -116,10 +116,10 @@ fn a_crv3d_project_opens_as_a_new_job() {
     let a = h.state();
     assert_eq!(a.layout.screen, Screen::Work);
     let j = &a.work.doc.job;
-    assert_eq!((j.width, j.height, j.thickness), (300.0, 200.0, 13.0));
+    assert_eq!((j.width(), j.height(), j.thickness()), (300.0, 200.0, 13.0));
     assert_eq!(j.units, crate::project::Units::Mm);
     assert_eq!(j.datum, Datum::TopLeft);
-    assert!(!j.use_offset, "the file's zero is the top left corner");
+    assert!(!j.use_offset(), "the file's zero is the top left corner");
     assert!(!j.z_on_bed);
     assert_eq!(j.origin(), [0.0, 200.0]);
     assert_eq!(a.work.doc.vectors.len(), 3);
@@ -217,7 +217,7 @@ fn a_new_job_starts_in_millimetres_with_mm_tools() {
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
     let j = &h.state().work.doc.job;
-    assert_eq!((j.units, j.width, j.height, j.thickness), (Units::Mm, 600.0, 400.0, 18.0));
+    assert_eq!((j.units, j.width(), j.height(), j.thickness()), (Units::Mm, 600.0, 400.0, 18.0));
     assert!((h.state().work.doc.machine.safe_z() - 5.08).abs() < 1e-9);
     h.state_mut().work.selection.shapes.clear();
     h.get_all_by_label("Toolpaths").last().unwrap().click();
@@ -235,7 +235,7 @@ fn the_sample_opens_in_millimetres_too() {
     a.files.metric_by_default = true;
     a.load_sample();
     assert_eq!(a.work.doc.job.units, Units::Mm);
-    assert!((a.work.doc.job.width - 254.0).abs() < 1e-6);
+    assert!((a.work.doc.job.width() - 254.0).abs() < 1e-6);
     assert!(a.work.doc.toolpaths.iter().all(|t| t.op.tool.metric));
 }
 

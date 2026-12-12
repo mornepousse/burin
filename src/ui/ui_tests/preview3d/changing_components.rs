@@ -105,10 +105,10 @@ fn the_model_is_sliced_into_hidden_components_and_boundaries() {
     let app = h.state_mut();
     let top = app.model_top().unwrap();
     // As thick as the model: nothing to slice.
-    app.work.doc.job.thickness = top + 0.1;
+    app.work.doc.job.set_thickness(top + 0.1);
     app.open_slice_model();
     assert!(app.model3d.model_tools.slice.is_none() && app.work.notices.message.take().is_some());
-    app.work.doc.job.thickness = top / 2.5;
+    app.work.doc.job.set_thickness(top / 2.5);
     app.open_slice_model();
     let form = app.model3d.model_tools.slice.clone().expect("the form opens");
     assert!(form.count >= 3 && !form.by_count);
@@ -421,7 +421,7 @@ fn what_is_under_a_plane_is_replaced() {
     h.run();
     let a = h.state();
     let proj =
-        crate::ui::model::view3d::Projection::new(a.model3d.view.cam, a.layout.view_rect, a.work.doc.job.width, a.work.doc.job.height);
+        crate::ui::model::view3d::Projection::new(a.model3d.view.cam, a.layout.view_rect, a.work.doc.job.width(), a.work.doc.job.height());
     let top = 0.3 - a.model_sunk();
     let p = proj.project(7.0, 5.0, top as f32);
     let found = proj.meets(p, a.work.model.as_ref().unwrap(), a.model_sunk()).unwrap();

@@ -92,7 +92,7 @@ fn machined_parts(doc: &Doc) -> Vec<(Shapes, Vec<Removal>)> {
 /// What the toolpaths cut right through on its outside (the parts), and everything else they
 /// take away, each with its depth.
 fn parts_and_cuts(doc: &Doc) -> (Shapes, Vec<Removal>) {
-    let thickness = doc.job.thickness;
+    let thickness = doc.job.thickness();
     let through = |d: f64| d >= thickness - geom::NEAR;
     let closed =
         |paths: &[Path]| -> Vec<Vec<[f64; 2]>> { paths.iter().filter(|p| p.closed && p.pts.len() >= 3).map(|p| p.pts.clone()).collect() };
@@ -140,7 +140,7 @@ fn carved_part_solids(doc: &Doc, stem: &str) -> Vec<(String, crate::model3d::sol
     named_parts(doc, stem)
         .into_iter()
         .filter_map(|(file, _, outline, removals)| {
-            crate::model3d::solid::part_solid(&outline, &removals, doc.job.thickness, scale).map(|solid| (file, solid))
+            crate::model3d::solid::part_solid(&outline, &removals, doc.job.thickness(), scale).map(|solid| (file, solid))
         })
         .collect()
 }

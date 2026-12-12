@@ -43,7 +43,7 @@ impl Machining {
     fn close_material_form(&mut self, work: &mut Work, model3d: &mut Model3d, close: Option<bool>, backup: Box<Doc>) {
         match close {
             Some(true) => {
-                work.doc.job.thickness = work.doc.job.thickness.max(0.001);
+                work.doc.job.set_thickness(work.doc.job.thickness().max(0.001));
                 self.right = RightMode::List;
                 model3d.view.carve.sim = None;
                 self.stale.material_accepted(work, &backup);
@@ -79,9 +79,13 @@ fn board_card(doc: &mut Doc, ui: &mut Ui, unit: &str) {
     card(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 4.0;
         crate::ui::icon_caps(ui, Icon::Measure, crate::i18n::tr("Board"));
-        labelled(ui, crate::i18n::tr("Thickness"), theme::LABEL_AUTO, &mut doc.job.thickness, theme::FIELD_FORM_WIDER, unit);
-        if labelled(ui, crate::i18n::tr("Sacrificial board"), theme::LABEL_AUTO, &mut doc.job.spoil_board, theme::FIELD_FORM_WIDER, unit) {
-            doc.job.spoil_board = doc.job.spoil_board.max(0.0);
+        let mut thickness = doc.job.thickness();
+        if labelled(ui, crate::i18n::tr("Thickness"), theme::LABEL_AUTO, &mut thickness, theme::FIELD_FORM_WIDER, unit) {
+            doc.job.set_thickness(thickness);
+        }
+        let mut spoil_board = doc.job.spoil_board();
+        if labelled(ui, crate::i18n::tr("Sacrificial board"), theme::LABEL_AUTO, &mut spoil_board, theme::FIELD_FORM_WIDER, unit) {
+            doc.job.set_spoil_board(spoil_board);
         }
         note(ui, crate::i18n::tr("Cutting into it brings no warning; going past it does."));
     });
@@ -95,10 +99,15 @@ fn material_zero_card(doc: &mut Doc, ui: &mut Ui) {
         ui.horizontal(|ui| {
             datum_grid(ui, &mut doc.job.datum, crate::i18n::tr("XY datum"));
             ui.vertical(|ui| {
-                ui.checkbox(&mut doc.job.use_offset, crate::i18n::tr("Move the origin by"));
-                ui.add_enabled_ui(doc.job.use_offset, |ui| {
-                    labelled(ui, "X", theme::LABEL_AXIS, &mut doc.job.offset[0], theme::FIELD_FORM, "");
-                    labelled(ui, "Y", theme::LABEL_AXIS, &mut doc.job.offset[1], theme::FIELD_FORM, "");
+                let (mut use_offset, mut offset) = (doc.job.use_offset(), doc.job.offset());
+                if ui.checkbox(&mut use_offset, crate::i18n::tr("Move the origin by")).changed() {
+                    doc.job.set_use_offset(use_offset);
+                }
+                ui.add_enabled_ui(use_offset, |ui| {
+                    let x = labelled(ui, "X", theme::LABEL_AXIS, &mut offset[0], theme::FIELD_FORM, "");
+                    if labelled(ui, "Y", theme::LABEL_AXIS, &mut offset[1], theme::FIELD_FORM, "") || x {
+                        doc.job.set_offset(offset);
+                    }
                 });
             });
         });

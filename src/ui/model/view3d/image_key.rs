@@ -38,7 +38,7 @@ impl App {
             cam: self.model3d.view.cam,
             rect,
             pixels_per_point,
-            size: [job.width, job.height, job.thickness],
+            size: [job.width(), job.height(), job.thickness()],
             material: self.machining.shown_material(&self.work, &self.model3d.view.carve),
             picture: board_picture(&self.work.doc.job, self.machining.shown_material(&self.work, &self.model3d.view.carve))
                 .map(|p| p.key()),

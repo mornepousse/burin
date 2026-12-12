@@ -9,7 +9,9 @@ use crate::project::toolpaths::{check_codes, Level};
 fn job_with(text: &str) -> App {
     let mut a = new_job();
     a.work.doc.job.units = crate::project::Units::Mm;
-    (a.work.doc.job.width, a.work.doc.job.height, a.work.doc.job.thickness) = (100.0, 100.0, 10.0);
+    a.work.doc.job.set_width(100.0);
+    a.work.doc.job.set_height(100.0);
+    a.work.doc.job.set_thickness(10.0);
     let prim = Prim::Code { at: [10.0, 10.0], code: Code::new(CodeKind::Qr, text, 42.0) };
     let id = a.work.doc.add_vector(prim.paths(), prim);
     a.work.selection.shapes = vec![id];

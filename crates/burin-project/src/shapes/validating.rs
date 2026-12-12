@@ -58,7 +58,7 @@ pub fn issues(scope: &[&Vector], tol: f64) -> Vec<Issue> {
 impl Shapes {
     /// Takes out the points that repeat the one before.
     pub fn drop_repeated_points(&mut self, job: &Job) {
-        let tol = job.width.max(job.height) * 1e-5;
+        let tol = job.width().max(job.height()) * 1e-5;
         for v in self.iter_mut() {
             for p in &mut v.paths {
                 p.pts.dedup_by(|a, b| (a[0] - b[0]).hypot(a[1] - b[1]) <= tol);

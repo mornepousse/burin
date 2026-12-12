@@ -26,7 +26,7 @@ impl App {
     /// Undo or redo may have changed the sheet itself: fit the view to it again.
     fn after_job_history(&mut self, was: &Job) {
         let j = &self.work.doc.job;
-        if (was.width, was.height, was.thickness, was.units) != (j.width, j.height, j.thickness, j.units) {
+        if (was.width(), was.height(), was.thickness(), was.units) != (j.width(), j.height(), j.thickness(), j.units) {
             self.drawing.view2d.camera.auto_fit = true;
             self.drawing.view2d.camera.rect = egui::Rect::NOTHING;
             self.model3d.view.carve.sim = None;

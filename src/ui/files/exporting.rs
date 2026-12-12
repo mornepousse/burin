@@ -19,7 +19,7 @@ pub(in crate::ui) fn export_drawing_as(work: &mut Work, extension: &str) {
     else {
         return;
     };
-    let (width, height) = (work.doc.job.width, work.doc.job.height);
+    let (width, height) = (work.doc.job.width(), work.doc.job.height());
     let (unit, points) = printing::file_units(&work.doc);
     let bytes = match extension {
         "svg" => svg_text(&paths, width, height, unit).into_bytes(),

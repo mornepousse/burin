@@ -84,7 +84,7 @@ fn the_select_tool_mirrors_and_turns_from_the_keyboard() {
     let shape = |h: &Harness<'static, App>| crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap();
     let first = |h: &Harness<'static, App>| h.state().work.doc.vectors[0].paths[0].pts[0];
     let (lo, hi) = shape(&h);
-    let (w, size) = (h.state().work.doc.job.width, hi[0] - lo[0]);
+    let (w, size) = (h.state().work.doc.job.width(), hi[0] - lo[0]);
     let start = first(&h);
 
     // About its own middle: it stays where it is, with its points swapped over.
@@ -253,7 +253,7 @@ fn with_handles_a_side_stretches_one_way_and_without_them_nothing_moves() {
 #[test]
 fn ctrl_shift_v_makes_a_mirrored_copy_about_the_job_centre() {
     let mut h = job_with_square([1.0, 1.0]);
-    let height = h.state().work.doc.job.height;
+    let height = h.state().work.doc.job.height();
     let (lo, hi) = crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap();
     h.key_press_modifiers(egui::Modifiers::COMMAND | egui::Modifiers::SHIFT, egui::Key::V);
     h.run();

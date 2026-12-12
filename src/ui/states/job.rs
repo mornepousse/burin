@@ -44,8 +44,8 @@ pub(super) fn millimetres(app: &mut App) {
 pub(super) fn board(app: &mut App) {
     app.files.metric_by_default = true;
     app.new_file();
-    app.work.doc.job.thickness = 13.0;
-    app.work.doc.job.spoil_board = 3.0;
+    app.work.doc.job.set_thickness(13.0);
+    app.work.doc.job.set_spoil_board(3.0);
 }
 
 pub(super) fn boardmaterial(app: &mut App) {
@@ -64,8 +64,8 @@ fn cut_into_spoil_board(app: &mut App) {
     app.files.metric_by_default = true;
     app.new_file();
     app.confirm_job();
-    app.work.doc.job.thickness = 13.0;
-    app.work.doc.job.spoil_board = 3.0;
+    app.work.doc.job.set_thickness(13.0);
+    app.work.doc.job.set_spoil_board(3.0);
     let id = app.work.doc.add_vector(vec![geom::Path::closed(geom::circle([300.0, 200.0], 80.0))], Prim::Free);
     app.work.selection.shapes = vec![id];
     app.machining.right_open = true;
@@ -99,7 +99,9 @@ pub(super) fn material_changed(app: &mut App) {
 pub(super) fn plates(app: &mut App) {
     app.new_file();
     app.work.doc.job.units = crate::project::Units::Mm;
-    (app.work.doc.job.width, app.work.doc.job.height, app.work.doc.job.thickness) = (400.0, 400.0, 3.0);
+    app.work.doc.job.set_width(400.0);
+    app.work.doc.job.set_height(400.0);
+    app.work.doc.job.set_thickness(3.0);
     let frame = app.work.doc.add_vector(vec![geom::Path::closed(geom::rect([60.0, 50.0], 114.0, 98.0, 0.0))], crate::project::Prim::Free);
     let prim = crate::project::Prim::Text { at: [20.0, 40.0], height: 20.0, text: "Name".into(), style: Default::default() };
     let text = app.work.doc.add_vector(prim.paths(), prim);
@@ -136,7 +138,7 @@ fn circle_cut_from_both_sides(app: &mut App) {
         app.work.selection.shapes = vec![c];
         app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Profile);
         if let RightMode::Op { op, .. } = &mut app.machining.right {
-            op.cut_depth = app.work.doc.job.thickness * 0.55;
+            op.cut_depth = app.work.doc.job.thickness() * 0.55;
         }
         app.calculate_op();
     }
@@ -164,7 +166,7 @@ pub(super) fn bottomside(app: &mut App) {
 pub(super) fn nogo(app: &mut App) {
     app.load_sample();
     app.layout.view3d = false;
-    let (w, h) = (app.work.doc.job.width, app.work.doc.job.height);
+    let (w, h) = (app.work.doc.job.width(), app.work.doc.job.height());
     app.work.doc.no_go = vec![
         geom::Path::closed(geom::rect([w * 0.5, -h * 0.04], w * 0.12, h * 0.1, 0.0)),
         geom::Path::closed(geom::rect([w * 1.04, h * 0.5], w * 0.1, h * 0.12, 0.0)),

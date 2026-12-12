@@ -60,7 +60,7 @@ fn vcarve_flat_against_saved_jobs() {
             let mine = match toolpath::generate(
                 &op,
                 app.work.doc.machine_on_job(),
-                &toolpath::JobSize::new(app.work.doc.job.width, app.work.doc.job.height, app.work.doc.job.thickness),
+                &toolpath::JobSize::new(app.work.doc.job.width(), app.work.doc.job.height(), app.work.doc.job.thickness()),
                 None,
             ) {
                 Ok(m) => m,

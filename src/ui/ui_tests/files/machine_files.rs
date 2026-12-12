@@ -295,7 +295,7 @@ fn merging_real_toolpaths_keeps_every_cut_and_makes_a_machine_file() {
     let squares = |size: f64| vec![Path::closed(rect([2.5, 2.5], size, size, 0.0)), Path::closed(rect([7.5, 2.5], size, size, 0.0))];
     let (machine, job) = {
         let d = &h.state().work.doc;
-        (d.machine_on_job(), JobSize::new(d.job.width, d.job.height, d.job.thickness))
+        (d.machine_on_job(), JobSize::new(d.job.width(), d.job.height(), d.job.thickness()))
     };
     for (kind, name, depth, paths) in [(OpKind::Pocket, "Inside", 0.1, squares(1.0)), (OpKind::Profile, "Around", 0.4, squares(3.0))] {
         let op = toolpath::blank_op(kind, name.into(), tool.clone(), depth, paths);
@@ -414,7 +414,7 @@ fn sheets_at_the_top_and_a_file_for_each() {
     let files = h.state_mut().sheet_files("job", &mut problems);
     assert!(problems.is_empty(), "{problems:?}");
     assert_eq!(files.iter().map(|f| f.0.as_str()).collect::<Vec<_>>(), ["Sheet 1", "Walnut"]);
-    let (w, ht) = (h.state().work.doc.sheets().job(1).width, h.state().work.doc.sheets().job(1).height);
+    let (w, ht) = (h.state().work.doc.sheets().job(1).width(), h.state().work.doc.sheets().job(1).height());
     let x_of = |text: &str| -> f64 {
         let line =
             text.lines().find(|l| l.contains("X3") || l.contains(&format!("X{}", crate::cam::toolpath::trim(3.0 - w / 2.0)))).unwrap_or("");

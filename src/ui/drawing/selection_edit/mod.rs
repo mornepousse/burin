@@ -12,7 +12,7 @@ mod making;
 pub(in crate::ui) fn align_selected(work: &mut Work, ax: Option<i32>, ay: Option<i32>) {
     let Some((lo, hi)) = work.moving_bbox() else { return };
     work.checkpoint();
-    let (w, h) = (work.doc.job.width, work.doc.job.height);
+    let (w, h) = (work.doc.job.width(), work.doc.job.height());
     let dx = match ax {
         Some(-1) => -lo[0],
         Some(1) => w - hi[0],

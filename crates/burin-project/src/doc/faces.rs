@@ -29,7 +29,7 @@ impl Doc {
     /// Copies a 3D shape to the other face, right through the material from where it is. Each of
     /// the two then is on its own face only. The shape's name.
     pub fn copy_component_to_other_face(&mut self, i: usize) -> String {
-        let (w, h, across) = (self.job.width, self.job.height, self.job.flip_around_y);
+        let (w, h, across) = (self.job.width(), self.job.height(), self.job.flip_around_y);
         let here = self.active_face.min(1);
         let mut copy = self.components[i].clone();
         mirror_component(&mut copy, across, if across { w } else { h });

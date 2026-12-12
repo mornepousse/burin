@@ -176,7 +176,7 @@ fn pull_knob(job: &Job, c: &mut Component, held: &Held, p: Pos2, proj: &Projecti
     let lifted = ((p - held.from).dot(up) / up.length_sq().max(1e-6)) as f64;
     // To a thousandth of the job: no endless decimals.
     let neat = |v: f64| {
-        let step = 10f64.powf((job.thickness.max(0.01) / 500.0).log10().floor());
+        let step = 10f64.powf((job.thickness().max(0.01) / 500.0).log10().floor());
         (v / step).round() * step
     };
     let mut s = c.shaping.as_deref().cloned().unwrap_or_default();

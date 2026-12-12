@@ -95,7 +95,7 @@ fn the_first_keys_open_the_tools_and_views() {
     h.run();
     let (lo, hi) = crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap();
     let job = h.state().work.doc.job.clone();
-    assert!((lo[0] + hi[0] - job.width).abs() < 1e-9 && (lo[1] + hi[1] - job.height).abs() < 1e-9);
+    assert!((lo[0] + hi[0] - job.width()).abs() < 1e-9 && (lo[1] + hi[1] - job.height()).abs() < 1e-9);
 
     // N goes to editing points and back.
     h.key_press(Key::N);
@@ -263,12 +263,12 @@ fn tab_goes_to_the_next_box_with_its_number_chosen() {
     let boxes: Vec<egui::Rect> = h.get_all_by_role(egui::accesskit::Role::TextInput).map(|n| n.rect()).collect();
     assert!(boxes.len() >= 2);
     click_at(&mut h, boxes[0].center());
-    let before = (h.state().work.doc.job.width, h.state().work.doc.job.height, h.state().work.doc.job.thickness);
+    let before = (h.state().work.doc.job.width(), h.state().work.doc.job.height(), h.state().work.doc.job.thickness());
     h.key_press(egui::Key::Tab);
     h.run();
     h.event(egui::Event::Text("77".into()));
     h.run();
-    let after = (h.state().work.doc.job.width, h.state().work.doc.job.height, h.state().work.doc.job.thickness);
+    let after = (h.state().work.doc.job.width(), h.state().work.doc.job.height(), h.state().work.doc.job.thickness());
     // One of the next boxes now holds exactly 77: what was there was replaced, not added to.
     assert!(after != before, "{before:?} {after:?}");
     assert!([after.0, after.1, after.2].contains(&77.0), "{after:?}");

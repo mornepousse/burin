@@ -24,12 +24,12 @@ fn the_job_icon_opens_the_same_form_and_cancel_goes_all_the_way_back() {
     let mut h = job_with_square([5.0, 5.0]);
     let steps = h.state().work.undo.len();
     click(&mut h, "Stock & origin...");
-    h.state_mut().work.doc.job.width = 30.0;
+    h.state_mut().work.doc.job.set_width(30.0);
     // Asking again while it is open must not forget where it started.
     h.state_mut().open_job_setup();
     h.run();
     click(&mut h, "Cancel");
-    assert_eq!(h.state().work.doc.job.width, 10.0);
+    assert_eq!(h.state().work.doc.job.width(), 10.0);
     assert_eq!(h.state().work.undo.len(), steps, "nothing changed, nothing to undo");
     click(&mut h, "Stock & origin...");
     click(&mut h, "OK");
@@ -54,7 +54,7 @@ fn the_new_toolpath_icons_open_their_forms() {
 #[test]
 fn the_form_windows_hold_still_once_open() {
     let mut h = job_with_square([5.0, 5.0]);
-    let thick = h.state().work.doc.job.thickness;
+    let thick = h.state().work.doc.job.thickness();
     profile_on(&mut h, thick + 0.1);
     let place = |h: &Harness<'static, App>, label: &str| h.get_by_label(label).rect();
     click(&mut h, "Pick by kind...");

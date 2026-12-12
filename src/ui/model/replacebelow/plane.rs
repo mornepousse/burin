@@ -80,5 +80,5 @@ impl Model3d {
 /// How far under the material's top the model's base is.
 pub(crate) fn model_sunk(work: &Work) -> f64 {
     let highest = work.model.as_ref().map_or(0.0, |g| g.max() as f64);
-    work.doc.machine.model_top(work.doc.job.thickness, highest)
+    work.doc.machine.model_top(work.doc.job.thickness(), highest)
 }

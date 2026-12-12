@@ -157,7 +157,7 @@ fn a_set_grid_spacing_is_snapped_to() {
 fn guides_catch_on_shapes_turn_and_are_edited_and_deleted() {
     let mut h = job_with_square([5.0, 5.0]);
     h.state_mut().drawing.view2d.snap = false;
-    let (w, ht) = (h.state().work.doc.job.width, h.state().work.doc.job.height);
+    let (w, ht) = (h.state().work.doc.job.width(), h.state().work.doc.job.height());
     let (cx, cy) = (w * 0.6, ht * 0.5);
     h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([cx, cy], w / 4.0, ht / 4.0, 0.0))], Prim::Free);
     h.state_mut().work.selection.shapes.clear();
@@ -223,7 +223,7 @@ fn guides_catch_on_shapes_turn_and_are_edited_and_deleted() {
 fn a_moved_shape_catches_by_its_centre_wherever_it_was_grabbed() {
     let mut h = job_with_square([5.0, 5.0]);
     h.state_mut().drawing.view2d.snap = false;
-    let (w, ht) = (h.state().work.doc.job.width, h.state().work.doc.job.height);
+    let (w, ht) = (h.state().work.doc.job.width(), h.state().work.doc.job.height());
     let unit = w.min(ht) / 10.0;
     // A circle to line up on, and a square to move.
     let target = [w * 0.3, ht * 0.5];

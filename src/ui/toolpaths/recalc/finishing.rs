@@ -62,7 +62,7 @@ impl Machining {
             work.notices.message = Some(note);
         }
         // Asked before calculating when the settings gave the depth; else its moves tell only now.
-        let asked = toolpath::deepest_cut_in(&form, work.doc.job.thickness) > work.doc.job.deepest_allowed() + crate::geom::SAME;
+        let asked = toolpath::deepest_cut_in(&form, work.doc.job.thickness()) > work.doc.job.deepest_allowed() + crate::geom::SAME;
         let (first, count) = (editing.unwrap_or(work.doc.toolpaths.len()), made.len());
         let made = self.keep_calculated(work, made, editing);
         warn_of_codes(work);

@@ -36,8 +36,8 @@ pub(crate) fn zero_card(work: &mut Work, ui: &mut Ui, anchor: Datum, unit: &str)
             if ui.button(crate::i18n::tr("Back to Corner")).clicked() {
                 work.checkpoint();
                 work.doc.job.datum = Datum::BottomLeft;
-                work.doc.job.use_offset = false;
-                work.doc.job.offset = [0.0, 0.0];
+                work.doc.job.set_use_offset(false);
+                work.doc.job.set_offset([0.0, 0.0]);
             }
         });
     });

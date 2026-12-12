@@ -42,7 +42,7 @@ impl View3d {
             if let Some((p, index)) = self.carve.anim.tool_at {
                 if let Some(tp) = work.doc.toolpaths.get(index) {
                     let (x, y, z) = (p[0] as f32, p[1] as f32, p[2] as f32);
-                    let long = job.width.max(job.height) as f32 * 0.14;
+                    let long = job.width().max(job.height()) as f32 * 0.14;
                     let px = proj.scale * tp.op.tool.dia as f32;
                     let (tip, neck, top) = (proj.project(x, y, z), proj.project(x, y, z + long * 0.5), proj.project(x, y, z + long));
                     painter.line_segment([tip, neck], Stroke::new(px.max(3.0), Color32::from_rgb(214, 180, 70)));
@@ -92,7 +92,7 @@ pub(super) fn paint_backdrop(layout: &WindowLayout, painter: &egui::Painter, rec
 pub(super) fn paint_stock_marks(layout: &WindowLayout, grid: bool, painter: &egui::Painter, proj: &Projection, job: &Job) {
     // The grid lies on the top of the material.
     if grid {
-        let (w, h) = (job.width, job.height);
+        let (w, h) = (job.width(), job.height());
         let step = crate::geom::nice_step(w.max(h) / 12.0);
         let stroke = Stroke::new(1.0, Color32::from_rgba_unmultiplied(50, 34, 18, 110));
         let flat = |x: f64, y: f64| proj.project(x as f32, y as f32, 0.002);
@@ -110,7 +110,7 @@ pub(super) fn paint_stock_marks(layout: &WindowLayout, grid: bool, painter: &egu
 
     // The material's outline, and where the job's zero is (View menu).
     if layout.shown.block {
-        let (w, h, t) = (job.width as f32, job.height as f32, job.thickness as f32);
+        let (w, h, t) = (job.width() as f32, job.height() as f32, job.thickness() as f32);
         let edge = Stroke::new(1.0, Color32::from_rgba_unmultiplied(230, 230, 235, 170));
         let corner = |x: f32, y: f32, z: f32| proj.project(x, y, z);
         for z in [0.0, -t] {
@@ -125,7 +125,7 @@ pub(super) fn paint_stock_marks(layout: &WindowLayout, grid: bool, painter: &egu
     if layout.shown.origin {
         let o = job.origin();
         let (ox, oy) = (o[0] as f32, o[1] as f32);
-        let long = (job.width.max(job.height) * 0.12) as f32;
+        let long = (job.width().max(job.height()) * 0.12) as f32;
         let at = proj.project(ox, oy, 0.0);
         for (end, colour) in [
             ((ox + long, oy, 0.0), Color32::from_rgb(230, 70, 60)),
@@ -151,7 +151,7 @@ fn move_colour(kind: MoveKind) -> egui::Color32 {
 /// One toolpath's moves, each kind in its colour; `turned` when it belongs to the other side
 /// and is shown where it really cuts. What falls outside `view` isn't drawn.
 fn paint_toolpath_3d(doc: &Doc, shown: &ShownState, painter: &egui::Painter, proj: &Projection, view: Rect, tp: &Toolpath, turned: bool) {
-    let (w, h, t, around_y) = (doc.job.width, doc.job.height, doc.job.thickness, doc.job.flip_around_y);
+    let (w, h, t, around_y) = (doc.job.width(), doc.job.height(), doc.job.thickness(), doc.job.flip_around_y);
     let place = |p: [f64; 3]| -> [f64; 3] {
         if !turned {
             p

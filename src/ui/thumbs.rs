@@ -23,7 +23,7 @@ pub(super) fn read(path: &FilePath) -> Option<Thumb> {
             let text = crate::platform::read_to_string(path).ok()?;
             let doc: Doc = serde_json::from_str(&text).ok()?;
             let paths = doc.vectors.iter().flat_map(|v| v.paths.iter().map(|p| p.pts.clone())).collect();
-            ([0.0, 0.0], [doc.job.width, doc.job.height], paths)
+            ([0.0, 0.0], [doc.job.width(), doc.job.height()], paths)
         }
         "crv3d" | "crv" => {
             let bytes = crate::platform::read(path).ok()?;
@@ -67,8 +67,8 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let mut app = crate::ui::app::App::for_tests();
         app.new_file();
-        app.work.doc.job.width = 20.0;
-        app.work.doc.job.height = 10.0;
+        app.work.doc.job.set_width(20.0);
+        app.work.doc.job.set_height(10.0);
         app.work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([10.0, 5.0], 4.0, 2.0, 0.0))], crate::project::Prim::Free);
         let file = dir.join("t.burin");
         std::fs::write(&file, serde_json::to_string(&app.work.doc).unwrap()).unwrap();

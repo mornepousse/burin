@@ -120,7 +120,7 @@ impl<'a> Nesting<'a> {
     fn nest_sheet(&mut self, place: Where, boundary: Option<u64>) -> Space {
         if boundary.is_some() {
             let job = &self.doc.job;
-            Space { sheet: self.doc.active_sheet as usize, room: Sheet { w: job.width, h: job.height, there: Vec::new() } }
+            Space { sheet: self.doc.active_sheet as usize, room: Sheet { w: job.width(), h: job.height(), there: Vec::new() } }
         } else {
             let chosen: Vec<Vector> = self.chosen();
             let parts: Vec<u64> = self.blocks(&chosen).into_iter().flat_map(|b| b.ids).collect();

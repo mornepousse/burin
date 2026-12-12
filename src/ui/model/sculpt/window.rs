@@ -15,7 +15,7 @@ impl Model3d {
         let mut open = true;
         let (mut keep, mut discard, mut close) = (false, false, false);
         let unit = work.doc.job.unit();
-        let side = work.doc.job.width.min(work.doc.job.height);
+        let side = work.doc.job.width().min(work.doc.job.height());
         let names: Vec<String> = work.doc.components.iter().map(|c| c.name.clone()).collect();
         let has_pictures = work.doc.bitmaps.iter().any(|b| b.visible);
         // A component picked as the brush's shape, or the round brush.

@@ -24,7 +24,7 @@ impl App {
     pub(super) fn paint_sheet(&mut self, ui: &egui::Ui, rect: Rect) {
         let painter = ui.painter_at(rect);
         painter.rect_filled(rect, 0.0, theme::WORKSPACE());
-        let (w, h) = (self.work.doc.job.width, self.work.doc.job.height);
+        let (w, h) = (self.work.doc.job.width(), self.work.doc.job.height());
         let sheet = Rect::from_two_pos(self.drawing.view2d.camera.to_screen([0.0, 0.0]), self.drawing.view2d.camera.to_screen([w, h]));
         // Faint lines through the origin, as in the pictures.
         let axis = Stroke::new(1.0, theme::CARD());

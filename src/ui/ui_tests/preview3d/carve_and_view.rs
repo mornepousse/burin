@@ -5,11 +5,8 @@ use super::*;
 /// Where a place on the drawing is in the 3D view.
 fn in_3d(h: &Harness<'static, App>, p: [f64; 2]) -> Pos2 {
     let a = h.state();
-    crate::ui::model::view3d::Projection::new(a.model3d.view.cam, a.layout.view_rect, a.work.doc.job.width, a.work.doc.job.height).project(
-        p[0] as f32,
-        p[1] as f32,
-        0.0,
-    )
+    crate::ui::model::view3d::Projection::new(a.model3d.view.cam, a.layout.view_rect, a.work.doc.job.width(), a.work.doc.job.height())
+        .project(p[0] as f32, p[1] as f32, 0.0)
 }
 
 #[test]
@@ -29,8 +26,8 @@ fn the_carve_preview_is_as_fine_as_the_smallest_tool_needs() {
     assert_eq!(h.state().sim_points(), 1_000_000, "nothing to cut yet");
     // A big sheet in millimetres with a 3 mm tool: 0.375 mm a cell.
     h.state_mut().work.doc.set_units(Units::Mm);
-    h.state_mut().work.doc.job.width = 600.0;
-    h.state_mut().work.doc.job.height = 400.0;
+    h.state_mut().work.doc.job.set_width(600.0);
+    h.state_mut().work.doc.job.set_height(400.0);
     let mut op = crate::cam::toolpath::blank_op(
         crate::cam::toolpath::OpKind::Profile,
         "p".into(),
@@ -44,17 +41,17 @@ fn the_carve_preview_is_as_fine_as_the_smallest_tool_needs() {
     let cell = (600.0f64 * 400.0 / points as f64).sqrt();
     assert!((cell - 0.375).abs() < 1e-3, "{cell}");
     // A huge one stops at what a computer can hold.
-    h.state_mut().work.doc.job.width = 3000.0;
-    h.state_mut().work.doc.job.height = 2000.0;
+    h.state_mut().work.doc.job.set_width(3000.0);
+    h.state_mut().work.doc.job.set_height(2000.0);
     assert_eq!(h.state().sim_points(), crate::ui::app::Quality3d::Balanced.most_points());
     // A small job with a big tool needs no less than the usual.
-    h.state_mut().work.doc.job.width = 100.0;
-    h.state_mut().work.doc.job.height = 100.0;
+    h.state_mut().work.doc.job.set_width(100.0);
+    h.state_mut().work.doc.job.set_height(100.0);
     h.state_mut().work.doc.toolpaths[0].op.tool.dia = 25.0;
     assert_eq!(h.state().sim_points(), 1_000_000);
     // The simulation really uses it.
-    h.state_mut().work.doc.job.width = 600.0;
-    h.state_mut().work.doc.job.height = 400.0;
+    h.state_mut().work.doc.job.set_width(600.0);
+    h.state_mut().work.doc.job.set_height(400.0);
     h.state_mut().work.doc.toolpaths[0].op.tool.dia = 3.0;
     h.state_mut().preview(vec![0]);
     assert!(h.state().model3d.view.carve.sim.as_ref().unwrap().grid.data.len() >= points);

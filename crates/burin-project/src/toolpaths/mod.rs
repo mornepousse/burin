@@ -42,7 +42,7 @@ impl Toolpaths {
 
     /// Those of these toolpaths that would go through this job's material, and how deep.
     pub fn too_deep(&self, queue: &[usize], job: &Job) -> Vec<(String, f64)> {
-        let (allowed, thickness) = (job.deepest_allowed(), job.thickness);
+        let (allowed, thickness) = (job.deepest_allowed(), job.thickness());
         queue
             .iter()
             .filter_map(|i| self.get(*i))

@@ -28,7 +28,7 @@ pub fn follow_edit(doc: &mut Doc, before: &[Vector]) -> Option<usize> {
     if changed.is_empty() {
         return None;
     }
-    let tol = doc.job.width.max(doc.job.height) * 1e-4;
+    let tol = doc.job.width().max(doc.job.height()) * 1e-4;
     let mut kept: Vec<Constraint> = Vec::new();
     let mut dropped = 0;
     let mut splits: Vec<Vec<Elem>> = Vec::new();
@@ -149,7 +149,7 @@ fn round_again(doc: &Doc, search: &[&Vector], old: &Vector, e: Elem, tol: f64) -
 /// Ties the ends a trim just made to the lines that cut them, so the outline stays closed
 /// when the rules change later. A drawing with no rules on these shapes stays without any.
 pub fn attach_trim_ends(doc: &mut Doc, pending: Vec<TrimEnd>) {
-    let tol = doc.job.width.max(doc.job.height) * 1e-4;
+    let tol = doc.job.width().max(doc.job.height()) * 1e-4;
     for (trimmed, point, cutter) in pending {
         let cutter_id = cutter.vector();
         if !doc.constraints.iter().any(|c| c.items.iter().any(|e| e.vector() == trimmed || e.vector() == cutter_id)) {
@@ -192,7 +192,7 @@ pub fn hold_fillet(doc: &mut Doc, id: u64, start: P, end: P) {
     if !doc.constraints.iter().any(|c| c.items.iter().any(|e| e.vector() == id)) {
         return;
     }
-    let tol = doc.job.width.max(doc.job.height) * 1e-6;
+    let tol = doc.job.width().max(doc.job.height()) * 1e-6;
     let Some(v) = doc.vectors.iter().find(|x| x.id() == id) else { return };
     // The first point of the fillet, the point before it, and its last point.
     let spot = v.paths.iter().enumerate().find_map(|(pi, q)| {

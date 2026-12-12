@@ -127,7 +127,7 @@ impl MachineFiles {
             model3d.refresh_model(work);
         }
         let machine = work.doc.machine_on_job();
-        let job = JobSize::new(work.doc.job.width, work.doc.job.height, work.doc.job.thickness);
+        let job = JobSize::new(work.doc.job.width(), work.doc.job.height(), work.doc.job.thickness());
         let mut made = Vec::with_capacity(ops.len());
         for (op, color) in ops {
             match toolpath::generate(&op, machine, &job, work.model.as_ref()) {

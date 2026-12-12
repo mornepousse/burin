@@ -80,7 +80,7 @@ fn a_cnc_machine_picks_the_post_checks_the_job_and_times_it() {
     let slow = h.state().toolpath_seconds(&t, toolpath::RAPID_RATE_MM);
     assert!(slow > fast, "{slow} > {fast}");
     // A machine too small for the material says so, here and in the checks.
-    let width = h.state().work.doc.job.width;
+    let width = h.state().work.doc.job.width();
     let mm = if h.state().work.doc.job.units == crate::project::Units::Mm { 1.0 } else { 25.4 };
     h.state_mut().machining.machine_files.machines.list[0].travel[0] = width * mm / 2.0;
     h.run();

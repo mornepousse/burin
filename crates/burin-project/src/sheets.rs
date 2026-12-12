@@ -40,7 +40,7 @@ impl<'a> Sheets<'a> {
 
     /// The room left between sheets side by side: a twentieth of the widest, at least a little.
     fn gap(self) -> f64 {
-        let widest = (0..self.count()).map(|k| self.job(k).width).fold(0.0, f64::max);
+        let widest = (0..self.count()).map(|k| self.job(k).width()).fold(0.0, f64::max);
         (widest / 20.0).max(if self.active_job.units == Units::Mm { 20.0 } else { 0.8 })
     }
 
@@ -48,15 +48,15 @@ impl<'a> Sheets<'a> {
     /// order, along their bottom edges.
     pub fn shift(self, k: usize) -> f64 {
         let gap = self.gap();
-        let left = |k: usize| (0..k).map(|j| self.job(j).width + gap).sum::<f64>();
+        let left = |k: usize| (0..k).map(|j| self.job(j).width() + gap).sum::<f64>();
         left(k) - left(self.active as usize)
     }
 
     /// Whether a sheet's material (size, thickness, origin) is the active sheet's.
     pub fn same_material(self, k: usize) -> bool {
         let (a, b) = (self.job(k), self.active_job);
-        (a.width, a.height, a.thickness, a.spoil_board, a.z_on_bed, a.datum, a.use_offset, a.offset)
-            == (b.width, b.height, b.thickness, b.spoil_board, b.z_on_bed, b.datum, b.use_offset, b.offset)
+        (a.width(), a.height(), a.thickness(), a.spoil_board(), a.z_on_bed, a.datum, a.use_offset(), a.offset())
+            == (b.width(), b.height(), b.thickness(), b.spoil_board(), b.z_on_bed, b.datum, b.use_offset(), b.offset())
     }
 }
 

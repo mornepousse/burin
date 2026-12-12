@@ -253,7 +253,7 @@ fn hold_recalc(
 
 fn deep_profile() -> Harness<'static, App> {
     let mut h = job_with_square([3.0, 3.0]);
-    let thick = h.state().work.doc.job.thickness;
+    let thick = h.state().work.doc.job.thickness();
     h.get_all_by_label("Toolpaths").last().unwrap().click();
     h.run();
     click(&mut h, "Profile toolpath");
@@ -298,10 +298,10 @@ fn wait_for_picture(h: &mut Harness<'static, App>) {
 fn job_on_board(board: f64, depth: f64) -> Harness<'static, App> {
     let mut h = job_with_square([5.0, 5.0]);
     h.state_mut().work.doc.set_units(Units::Mm);
-    h.state_mut().work.doc.job.width = 600.0;
-    h.state_mut().work.doc.job.height = 400.0;
-    h.state_mut().work.doc.job.thickness = 13.0;
-    h.state_mut().work.doc.job.spoil_board = board;
+    h.state_mut().work.doc.job.set_width(600.0);
+    h.state_mut().work.doc.job.set_height(400.0);
+    h.state_mut().work.doc.job.set_thickness(13.0);
+    h.state_mut().work.doc.job.set_spoil_board(board);
     h.get_all_by_label("Toolpaths").last().unwrap().click();
     h.run();
     click(&mut h, "Profile toolpath");
@@ -455,7 +455,7 @@ fn a_layer_and_a_toolpath(h: &mut Harness<'static, App>) -> usize {
     let mut op = toolpath::blank_op(OpKind::Profile, "Around".into(), toolpath::default_tools().remove(0), 0.25, paths);
     op.source = vec![id];
     let doc = &h.state().work.doc;
-    let (machine, job) = (doc.machine_on_job(), toolpath::JobSize::new(doc.job.width, doc.job.height, doc.job.thickness));
+    let (machine, job) = (doc.machine_on_job(), toolpath::JobSize::new(doc.job.width(), doc.job.height(), doc.job.thickness()));
     let moves = toolpath::generate(&op, machine, &job, None).unwrap();
     h.state_mut().work.doc.toolpaths.push(crate::project::Toolpath::new(op, [0, 0, 0], 0, 0).with_moves(moves));
     h.state_mut().work.selection.toolpath = Some(0);
@@ -501,9 +501,9 @@ fn a_saved_crash(dir: &std::path::Path) {
 /// through, as a project to export parts from.
 fn part_with_pocket_and_hole() -> App {
     let mut a = App::for_tests();
-    a.work.doc.job.width = 100.0;
-    a.work.doc.job.height = 100.0;
-    a.work.doc.job.thickness = 10.0;
+    a.work.doc.job.set_width(100.0);
+    a.work.doc.job.set_height(100.0);
+    a.work.doc.job.set_thickness(10.0);
     a.work.doc.job.units = crate::project::Units::Mm;
     let square = crate::geom::Path::closed(crate::geom::rect([50.0, 50.0], 20.0, 20.0, 0.0));
     let id = a.work.doc.add_vector(vec![square.clone()], Prim::Free);

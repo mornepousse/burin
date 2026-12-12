@@ -33,9 +33,9 @@ impl App {
         self.reset_state();
         self.layout.screen = Screen::Work;
         self.work.doc.set_units(Units::Mm);
-        self.work.doc.job.width = w;
-        self.work.doc.job.height = h;
-        self.work.doc.job.thickness = thickness;
+        self.work.doc.job.set_width(w);
+        self.work.doc.job.set_height(h);
+        self.work.doc.job.set_thickness(thickness);
     }
 
     /// Works out a toolpath of this kind for these shapes, with cut-out tabs when asked.
@@ -142,7 +142,7 @@ mod tests {
             // Everything on the material.
             let (lo, hi) = geom::bbox(app.work.doc.vectors.iter().flat_map(|v| v.paths.iter())).unwrap();
             assert!(
-                lo[0] >= 0.0 && lo[1] >= 0.0 && hi[0] <= app.work.doc.job.width && hi[1] <= app.work.doc.job.height,
+                lo[0] >= 0.0 && lo[1] >= 0.0 && hi[0] <= app.work.doc.job.width() && hi[1] <= app.work.doc.job.height(),
                 "{which:?}: {lo:?} {hi:?}"
             );
         }

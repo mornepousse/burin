@@ -94,7 +94,7 @@ impl LeftForm {
             Some((c, i)) => ShapeForm::of(c, i),
             None => ShapeForm {
                 profile: crate::model3d::relief::Profile::Round,
-                height: work.doc.job.thickness * 0.5,
+                height: work.doc.job.thickness() * 0.5,
                 base: 0.0,
                 combine: crate::model3d::relief::Combine::Add,
                 shaping: Default::default(),

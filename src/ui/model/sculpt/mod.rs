@@ -44,7 +44,7 @@ impl Model3d {
             work.notices.message = Some(tr("The chosen component has nothing in it to sculpt.").into());
             return;
         }
-        let side = work.doc.job.width.min(work.doc.job.height);
+        let side = work.doc.job.width().min(work.doc.job.height());
         self.sculpt = Some(Sculpt::new(comp, grid, side));
         work.selection.component = Some(comp);
         layout.view3d = true;

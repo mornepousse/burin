@@ -94,7 +94,8 @@ impl Machining {
         finish: Finish,
         background: bool,
     ) -> WorkedOut {
-        let (machine, job) = (work.doc.machine_on_job(), JobSize::new(work.doc.job.width, work.doc.job.height, work.doc.job.thickness));
+        let (machine, job) =
+            (work.doc.machine_on_job(), JobSize::new(work.doc.job.width(), work.doc.job.height(), work.doc.job.thickness()));
         let needs_model = tasks.iter().any(|(_, op)| op.kind.uses_model() || op.project || op.photo.as_ref().is_some_and(|p| p.from_model));
         bitmap::hold_pictures(&work.doc);
         let mut model = faces::face_models(work, &tasks, &finish);

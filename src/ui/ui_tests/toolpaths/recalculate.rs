@@ -167,7 +167,8 @@ fn changing_the_material_asks_before_recalculating() {
     assert!(!h.state().machining.stale.ask);
     assert!(std::sync::Arc::ptr_eq(&moves, h.state().work.doc.toolpaths[0].moves()));
     // Thicker: it asks, and still hasn't worked anything out.
-    h.state_mut().work.doc.job.thickness += 0.1;
+    let thicker = h.state().work.doc.job.thickness() + 0.1;
+    h.state_mut().work.doc.job.set_thickness(thicker);
     h.state_mut().material_accepted(&before);
     h.run();
     assert!(h.state().machining.stale.ask);
@@ -189,7 +190,8 @@ fn changing_the_material_asks_before_recalculating() {
     assert_eq!(h.state_mut().output_problem(None), None);
     // With no toolpaths there's nothing to ask.
     h.state_mut().work.doc.toolpaths.clear();
-    h.state_mut().work.doc.job.thickness += 0.1;
+    let thicker = h.state().work.doc.job.thickness() + 0.1;
+    h.state_mut().work.doc.job.set_thickness(thicker);
     h.state_mut().material_accepted(&before);
     assert!(!h.state().machining.stale.ask);
 }

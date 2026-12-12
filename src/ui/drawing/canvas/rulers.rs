@@ -76,7 +76,7 @@ impl Camera2d {
 
     /// Where the two scroll bars and their thumbs are, for the view as it stands.
     fn scroll_bars(&self, job: &Job, sheet: Rect) -> ScrollBars {
-        let (w, h) = (job.width as f32 * self.scale, job.height as f32 * self.scale);
+        let (w, h) = (job.width() as f32 * self.scale, job.height() as f32 * self.scale);
         // The scrollable range: the sheet plus one view on each side.
         let bar_h = Rect::from_min_max(pos2(sheet.left(), sheet.bottom()), pos2(sheet.right(), sheet.bottom() + SCROLL_BAR_WIDTH));
         let total_x = w + 2.0 * sheet.width();

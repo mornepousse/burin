@@ -275,7 +275,7 @@ fn centring_one_shape_centres_its_piece() {
     h.run();
     let (lo, hi) = box_of(&h, outline);
     let job = h.state().work.doc.job.clone();
-    assert!((lo[0] + hi[0] - job.width).abs() < 1e-9 && (lo[1] + hi[1] - job.height).abs() < 1e-9);
+    assert!((lo[0] + hi[0] - job.width()).abs() < 1e-9 && (lo[1] + hi[1] - job.height()).abs() < 1e-9);
 }
 
 #[test]

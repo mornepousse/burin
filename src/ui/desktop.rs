@@ -356,8 +356,8 @@ fn open_what_was_asked(app: &mut App, mut state: Option<String>) {
             app.work.notices.message = Some(why);
         }
         if let Some((lo, hi)) = geom::bbox(app.work.doc.vectors.iter().flat_map(|v| v.paths.iter())) {
-            (app.work.doc.job.width, app.work.doc.job.height) =
-                ((hi[0] - lo[0]).max(1.0) + lo[0].max(0.0), (hi[1] - lo[1]).max(1.0) + lo[1].max(0.0));
+            app.work.doc.job.set_width((hi[0] - lo[0]).max(1.0) + lo[0].max(0.0));
+            app.work.doc.job.set_height((hi[1] - lo[1]).max(1.0) + lo[1].max(0.0));
         }
         state = None;
     }

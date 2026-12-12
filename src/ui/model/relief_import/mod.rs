@@ -184,10 +184,10 @@ impl App {
 
 fn relief_form(job: &Job, name: String, is_picture: bool, w: usize, h: usize, heights: Vec<u16>, true_ratio: Option<f64>) -> ReliefForm {
     let ratio = h as f64 / w as f64;
-    let width = job.width.min(job.height / ratio);
+    let width = job.width().min(job.height() / ratio);
     let height = match true_ratio {
-        Some(r) => (r * width).min(job.thickness),
-        None => job.thickness * 0.5,
+        Some(r) => (r * width).min(job.thickness()),
+        None => job.thickness() * 0.5,
     };
     ReliefForm {
         name,
@@ -196,7 +196,7 @@ fn relief_form(job: &Job, name: String, is_picture: bool, w: usize, h: usize, he
         h,
         heights: Arc::new(heights),
         true_ratio,
-        at: [(job.width - width) / 2.0, (job.height - width * ratio) / 2.0],
+        at: [(job.width() - width) / 2.0, (job.height() - width * ratio) / 2.0],
         width,
         height,
         base: 0.0,
