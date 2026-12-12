@@ -7,6 +7,7 @@ use burin_base::formula;
 use burin_cam::toolpath::{self, Op};
 use serde::{Deserialize, Serialize};
 
+mod array;
 mod checks;
 mod clearing;
 mod following;
@@ -17,6 +18,7 @@ mod no_go;
 mod optimized;
 mod route;
 
+pub use array::{ArrayGrid, MOST_ROWS_OR_COLUMNS};
 pub use checks::{check_codes, check_pieces, check_toolpath, strays, Finding, Level};
 pub use clearing::{clearing_ops, empty_flat_clearing};
 pub use groups::{ToolpathGroups, ToolpathGroupsMut};
