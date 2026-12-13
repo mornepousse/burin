@@ -14,6 +14,8 @@ const FIRST_LID_PLAY_MM: f64 = 0.5;
 const FIRST_LID_HEIGHT_MM: f64 = 30.0;
 /// The finger width to start with, in board thicknesses.
 const FINGER_IN_THICKNESSES: f64 = 3.0;
+/// The screw holes' diameter to start with, in millimetres: a 3.5 mm wood screw's clearance hole.
+const FIRST_SCREW_MM: f64 = 3.5;
 
 #[derive(Clone, Debug)]
 pub(crate) struct BoxForm {
@@ -23,6 +25,8 @@ pub(crate) struct BoxForm {
     /// Write each panel's name in its middle, and make a piece of the two called by that name.
     pub labels: bool,
     pub problem: Option<String>,
+    /// The screw holes' diameter, kept while there are none.
+    pub screw: f64,
 }
 
 impl BoxForm {
@@ -33,19 +37,25 @@ impl BoxForm {
         let per_mm = if metric { 1.0 } else { 1.0 / 25.4 };
         let thickness = doc.job.thickness();
         let cutter = doc.toolpaths.new_op(OpKind::Profile, &doc.tools, &doc.job).tool.in_units(metric).dia;
-        let finger = (thickness * FINGER_IN_THICKNESSES).max(cutter * 2.0);
-        let spec = BoxSpec {
+        let mut spec = BoxSpec {
             size: FIRST_SIZE_MM.map(|v| v * per_mm),
             measured: Measured::Outside,
             lid: Lid::Closed,
             thickness,
-            finger,
+            fingers: [3; 3],
             play: FIRST_PLAY_MM * per_mm,
             lid_play: FIRST_LID_PLAY_MM * per_mm,
             lid_height: FIRST_LID_HEIGHT_MM * per_mm,
             dividers: [0, 0],
             cutter,
+            screws: None,
         };
-        BoxForm { spec, profile: true, labels: true, problem: None }
+        spec.fingers = BoxForm::fingers_wanted(&spec);
+        BoxForm { spec, profile: true, labels: true, problem: None, screw: FIRST_SCREW_MM * per_mm }
+    }
+
+    /// Finger counts for fingers about three boards wide, and at least two cutters.
+    pub(super) fn fingers_wanted(spec: &BoxSpec) -> [usize; 3] {
+        spec.fingers_for((spec.thickness * FINGER_IN_THICKNESSES).max(spec.cutter * 2.0))
     }
 }

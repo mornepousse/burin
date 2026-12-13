@@ -2,11 +2,11 @@
 //! cutter, and put on the sheet ready to be cut out.
 
 use crate::boxes::BoxProblem;
-use crate::cam::toolpath::{OpKind, Side};
+use crate::cam::toolpath::{self, JobSize, OpKind, Side, Tool};
 use crate::i18n::tr;
 use crate::model3d::relief::ToolKind;
 use crate::project::series::box_panels::BoxPanels;
-use crate::project::Units;
+use crate::project::{Doc, Units};
 use crate::ui::app::*;
 use crate::ui::drawing::bitmap::PicturesState;
 
@@ -32,26 +32,52 @@ impl Machining {
     pub(in crate::ui) fn start_box_profile(&mut self, work: &mut Work, pictures: &mut PicturesState, f: &BoxForm) {
         self.start_op(work, pictures, OpKind::Profile);
         let job = &work.doc.job;
-        let metric = job.units == Units::Mm;
-        let per_mm = if metric { 1.0 } else { 1.0 / 25.4 };
+        let per_mm = if job.units == Units::Mm { 1.0 } else { 1.0 / 25.4 };
         let RightMode::Op { op, .. } = &mut self.right else { return };
         op.side = Side::Outside;
         op.tabs = true;
         op.cut_depth = (f.spec.thickness + THROUGH_MM * per_mm).min(job.deepest_allowed());
-        let same = |dia: f64| (dia - f.spec.cutter).abs() < SAME_CUTTER_MM * per_mm;
-        if !same(op.tool.in_units(metric).dia) {
-            let found = work.doc.tools.iter().find(|t| t.kind == ToolKind::EndMill && same(t.in_units(metric).dia));
-            op.tool = match found {
-                Some(t) => t.clone(),
-                None => {
-                    let mut t = op.tool.in_units(metric);
-                    t.dia = f.spec.cutter;
-                    t.name = t.label();
-                    t
-                }
-            };
+        op.tool = tool_of(&work.doc, &op.tool, ToolKind::EndMill, f.spec.cutter);
+    }
+}
+
+/// `tool` when it is of this kind and diameter, else a project tool that is, else `tool` made so.
+fn tool_of(doc: &Doc, tool: &Tool, kind: ToolKind, dia: f64) -> Tool {
+    let metric = doc.job.units == Units::Mm;
+    let per_mm = if metric { 1.0 } else { 1.0 / 25.4 };
+    let same = |t: &Tool| t.kind == kind && (t.in_units(metric).dia - dia).abs() < SAME_CUTTER_MM * per_mm;
+    if same(tool) {
+        return tool.clone();
+    }
+    match doc.tools.iter().find(|t| same(t)) {
+        Some(t) => t.clone(),
+        None => {
+            let mut t = tool.in_units(metric);
+            t.kind = kind;
+            t.dia = dia;
+            t.name = t.label();
+            t
         }
     }
+}
+
+/// A drilling toolpath through the screw holes `holes`, through the board, worked out now: listed
+/// before the cut-out, so the holes are drilled while the panels are still held.
+fn drill_screw_holes(work: &mut Work, f: &BoxForm, holes: &[u64]) -> Result<(), String> {
+    let Some(d) = f.spec.screws else { return Ok(()) };
+    let doc = &work.doc;
+    let per_mm = if doc.job.units == Units::Mm { 1.0 } else { 1.0 / 25.4 };
+    let mut op = doc.toolpaths.new_op(OpKind::Drill, &doc.tools, &doc.job);
+    op.name = tr("Box screw holes").into();
+    op.tool = tool_of(doc, &op.tool, ToolKind::Drill, d);
+    op.cut_depth = (f.spec.thickness + THROUGH_MM * per_mm).min(doc.job.deepest_allowed());
+    op.paths = doc.vectors.op_paths(&op, holes, doc.model());
+    op.source = doc.vectors.cut_ids(holes);
+    let job = JobSize::new(doc.job.width(), doc.job.height(), doc.job.thickness());
+    let moves = toolpath::generate(&op, doc.machine_on_job(), &job, None)?;
+    let side = doc.side();
+    work.doc.toolpaths.keep_calculated(vec![(op, std::sync::Arc::new(moves))], None, side);
+    Ok(())
 }
 
 /// Puts the box's panels on the sheet, chosen, or says why it can't.
@@ -60,9 +86,15 @@ pub(in crate::ui) fn make_box(work: &mut Work, f: &BoxForm) -> Result<(), String
     work.checkpoint();
     let fits = panels.fits();
     let made = panels.add_to(&mut work.doc, f.labels);
-    let count = made.len();
-    work.selection.shapes = made;
+    let count = made.panels.len();
     let mut status = tn!(count, "{} panel made.", "{} panels made.", count);
+    if !made.to_drill.is_empty() {
+        match drill_screw_holes(work, f, &made.to_drill) {
+            Ok(()) => status = format!("{status} {}", tr("The screw holes are drilled first, with their own toolpath.")),
+            Err(why) => status = format!("{status} {}", tf!("The screw holes could not be drilled: {}", why)),
+        }
+    }
+    work.selection.shapes = made.panels;
     if !fits {
         status = format!("{status} {}", tr("Some go past the sheet: move them or make the sheet bigger."));
     }
@@ -80,10 +112,10 @@ pub(super) fn said(problem: BoxProblem) -> String {
             crate::cam::toolpath::trim(w)
         ),
         BoxProblem::GapsTooNarrow(w) => {
-            tf!(
-                "The gaps between the fingers ({}) would be narrower than the cutter: make the fingers wider.",
-                crate::cam::toolpath::trim(w)
-            )
+            tf!("The gaps between the fingers ({}) would be narrower than the cutter: take fewer fingers.", crate::cam::toolpath::trim(w))
+        }
+        BoxProblem::ScrewsTooBig(w) => {
+            tf!("The screw holes must be narrower than the board and the fingers: under {}.", crate::cam::toolpath::trim(w))
         }
     }
 }

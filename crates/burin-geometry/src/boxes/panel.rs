@@ -41,6 +41,8 @@ pub struct Panel {
     holes: Vec<Vec<P>>,
     /// Where a label can go without crossing a slot: its lower and upper corners.
     room: [P; 2],
+    /// The middles of its screw holes.
+    screws: Vec<P>,
 }
 
 impl Panel {
@@ -74,6 +76,11 @@ impl Panel {
         &self.holes
     }
 
+    /// The middles of its screw holes, each as wide as the box's screws.
+    pub fn screws(&self) -> &[P] {
+        &self.screws
+    }
+
     /// Where a label can go on it without crossing a slot: lower and upper corners.
     pub fn label_room(&self) -> [P; 2] {
         self.room
@@ -82,7 +89,7 @@ impl Panel {
     /// A panel of this outline, anticlockwise from its origin, its inside corners cleared for the cutter.
     pub(super) fn shaped(kind: PanelKind, outline: &[P], size: [f64; 2], spec: &BoxSpec) -> Panel {
         let outline = cleared(&straightened(outline), relief(spec));
-        Panel { kind, outline, size, in_lid: false, holes: Vec::new(), room: [[0.0; 2], size] }
+        Panel { kind, outline, size, in_lid: false, holes: Vec::new(), room: [[0.0; 2], size], screws: Vec::new() }
     }
 
     /// Cuts rectangular slots through it, `lo` to `hi`, their corners cleared for the cutter.
@@ -122,7 +129,18 @@ impl Panel {
         if outline.len() > 1 && outline.first().zip(outline.last()).is_some_and(|(a, b)| same(*a, *b)) {
             outline.pop();
         }
-        Panel::shaped(kind, &outline, [w, h], spec)
+        let mut panel = Panel::shaped(kind, &outline, [w, h], spec);
+        if spec.screws.is_some() {
+            // Halfway into the board's thickness from the edge: the middle of the other panel's end.
+            let depth = spec.thickness / 2.0;
+            for (i, edge) in edges.iter().enumerate() {
+                let (c, (u, v)) = (corners[i], ways[i]);
+                for along in edge.screw_spots() {
+                    panel.screws.push([c[0] + u[0] * along + v[0] * depth, c[1] + u[1] * along + v[1] * depth]);
+                }
+            }
+        }
+        panel
     }
 }
 

@@ -7,12 +7,14 @@ fn spec() -> BoxSpec {
         measured: Measured::Outside,
         lid: Lid::Closed,
         thickness: 6.0,
-        finger: 20.0,
+        // About 20 wide.
+        fingers: [9, 7, 5],
         play: 0.0,
         lid_play: 0.5,
         lid_height: 30.0,
         dividers: [0, 0],
         cutter: 0.0,
+        screws: None,
     }
 }
 
@@ -138,7 +140,7 @@ fn inside_sizes_add_the_boards() {
 fn boxes_that_cant_be_made_say_why() {
     assert_eq!(BoxSpec { thickness: 0.0, ..spec() }.panels(), Err(BoxProblem::NotASize));
     assert_eq!(BoxSpec { size: [10.0, 150.0, 100.0], ..spec() }.panels(), Err(BoxProblem::TooSmall));
-    assert!(matches!(BoxSpec { finger: 3.0, cutter: 6.0, ..spec() }.panels(), Err(BoxProblem::GapsTooNarrow(_))));
+    assert!(matches!(BoxSpec { fingers: [61, 45, 29], cutter: 6.0, ..spec() }.panels(), Err(BoxProblem::GapsTooNarrow(_))));
 }
 
 /// A set-on lid: the box is open at the top, and two plain panels come with it: the lid the size of the
@@ -216,8 +218,65 @@ fn dividers_stand_in_slots_and_cross_each_other() {
 
 #[test]
 fn dividers_need_slots_the_cutter_can_cut() {
-    let s = BoxSpec { dividers: [1, 0], cutter: 8.0, finger: 20.0, ..spec() };
+    let s = BoxSpec { dividers: [1, 0], cutter: 8.0, ..spec() };
     assert!(matches!(s.panels(), Err(BoxProblem::SlotsTooNarrow(_))));
     let crowded = BoxSpec { dividers: [20, 0], ..spec() };
     assert_eq!(crowded.panels(), Err(BoxProblem::TooSmall));
+}
+
+#[test]
+fn finger_counts_are_as_asked_made_odd() {
+    let front = |fingers: [usize; 3]| {
+        let panels = BoxSpec { fingers, ..spec() }.panels().unwrap();
+        panels.into_iter().find(|p| p.kind() == PanelKind::Front).unwrap().outline().to_vec()
+    };
+    assert_eq!(front([4, 7, 5]), front([5, 7, 5]), "an even count is taken as the next odd one");
+    assert_eq!(front([1, 7, 5]), front([3, 7, 5]), "at least three");
+    assert_ne!(front([3, 7, 5]), front([5, 7, 5]));
+    // 9 along the width: 5 fingers and 4 gaps on the front's bottom edge, 8 changes of depth there.
+    let bottom_edge = front([9, 7, 5]).iter().filter(|p| p[1].abs() < 1e-9 || (p[1] - 6.0).abs() < 1e-9).count();
+    assert!(bottom_edge >= 2 * 8, "{bottom_edge}");
+    assert_eq!(BoxSpec::fingers_near(200.0, 6.0, 20.0), 9);
+    assert_eq!(BoxSpec::fingers_near(100.0, 6.0, 20.0), 5);
+    assert_eq!(spec().fingers_for(20.0), [9, 7, 5]);
+}
+
+/// A screw hole in the middle of every finger, halfway into the board: each goes through its finger
+/// into the end of the panel it meets.
+#[test]
+fn a_screw_hole_in_every_finger() {
+    let panels = BoxSpec { screws: Some(3.0), ..spec() }.panels().unwrap();
+    let count = |kind: PanelKind| panels.iter().filter(|p| p.kind() == kind).map(|p| p.screws().len()).sum::<usize>();
+    // Every finger of every edge, on one panel or the other: 4 edges of 9, of 7 and of 5.
+    assert_eq!(panels.iter().map(|p| p.screws().len()).sum::<usize>(), 4 * 9 + 4 * 7 + 4 * 5);
+    assert_eq!(count(PanelKind::Front), 5 + 5 + 3 + 3);
+    assert_eq!(count(PanelKind::Bottom), 4 + 4 + 4 + 4);
+    assert_eq!(count(PanelKind::Left), 3 + 3 + 2 + 2);
+    for p in &panels {
+        for s in p.screws() {
+            assert!(inside(p.outline(), *s), "{:?} {s:?}", p.kind());
+            // Halfway into the board from the nearest edge.
+            let [w, h] = p.size();
+            let edge = s[0].min(w - s[0]).min(s[1]).min(h - s[1]);
+            assert!((edge - 3.0).abs() < 1e-9, "{:?} {s:?}", p.kind());
+        }
+    }
+    // A screw on the front's bottom edge goes into the bottom where the bottom has a gap: its
+    // finger fills that gap.
+    let front = panels.iter().find(|p| p.kind() == PanelKind::Front).unwrap();
+    let bottom = panels.iter().find(|p| p.kind() == PanelKind::Bottom).unwrap();
+    for s in front.screws().iter().filter(|s| s[1] < 6.0) {
+        assert!(!inside(bottom.outline(), [s[0], 3.0]), "{s:?}");
+    }
+    // None without.
+    assert!(spec().panels().unwrap().iter().all(|p| p.screws().is_empty()));
+}
+
+#[test]
+fn screws_must_fit_in_the_board_and_the_fingers() {
+    assert!(matches!(BoxSpec { screws: Some(6.0), ..spec() }.panels(), Err(BoxProblem::ScrewsTooBig(r)) if r == 6.0));
+    // 41 fingers up 100: 2.15 each, narrower than the board.
+    let thin = BoxSpec { screws: Some(2.5), fingers: [9, 7, 41], ..spec() }.panels();
+    assert!(matches!(thin, Err(BoxProblem::ScrewsTooBig(r)) if r < 2.5), "{thin:?}");
+    assert!(BoxSpec { screws: Some(0.0), ..spec() }.panels().is_err());
 }

@@ -20,7 +20,8 @@ fn the_box_maker_puts_six_panels_on_their_own_layer_in_one_step() {
     a.shape_windows.open_box_maker(&a.work.doc);
     let mut f = a.shape_windows.box_maker.take().unwrap();
     assert_eq!(f.spec.thickness, 6.0);
-    assert!(f.spec.finger >= 2.0 * f.spec.cutter);
+    // Fingers about three boards wide, and odd: (200 - 12) / 18 is about 10, so 11; (150 - 12) / 18 about 8, so 9.
+    assert_eq!(f.spec.fingers, [11, 9, 5]);
     f.labels = false;
     make_box(&mut a.work, &f).unwrap();
     assert_eq!(a.work.doc.vectors.len(), 6);
@@ -45,7 +46,7 @@ fn a_box_that_cant_be_made_says_why_and_makes_nothing() {
     f.spec.size = [10.0, 10.0, 10.0];
     assert!(make_box(&mut a.work, &f).unwrap_err().contains("too small"));
     f.spec.size = [200.0, 150.0, 100.0];
-    (f.spec.finger, f.spec.cutter) = (4.0, 6.0);
+    (f.spec.fingers, f.spec.cutter) = ([41, 31, 21], 6.0);
     assert!(make_box(&mut a.work, &f).unwrap_err().contains("narrower than the cutter"));
     assert!(a.work.doc.vectors.is_empty());
 }
@@ -158,4 +159,56 @@ fn the_profile_cuts_the_slots_from_inside() {
     let (lo, hi) = geom::bbox(&bottom.paths[1..2]).unwrap();
     let within = |p: [f64; 3]| p[0] > lo[0] && p[0] < hi[0] && p[1] > lo[1] && p[1] < hi[1];
     assert!(moves.iter().any(|m| !m.rapid && m.p[2] < 0.0 && within(m.p)), "the slot is cut from inside");
+}
+
+/// Screw holes narrower than the cutter: a circle each, in its panel's piece, and a drilling toolpath
+/// through them all with a drill of their size, made at once.
+#[test]
+fn small_screw_holes_are_drilled_with_their_own_toolpath() {
+    let mut a = board_job();
+    a.shape_windows.open_box_maker(&a.work.doc);
+    let mut f = a.shape_windows.box_maker.take().unwrap();
+    (f.spec.cutter, f.spec.screws) = (6.0, Some(3.0));
+    make_box(&mut a.work, &f).unwrap();
+    assert_eq!(a.work.selection.shapes.len(), 6, "the panels are chosen, for their profile");
+    let holes: Vec<u64> = a
+        .work
+        .doc
+        .vectors
+        .iter()
+        .filter(|v| matches!(v.prim(), crate::project::Prim::Circle { r, .. } if *r == 1.5))
+        .map(|v| v.id())
+        .collect();
+    // Every finger of every edge: four edges of 11, of 9 and of 5.
+    assert_eq!(holes.len(), 4 * 11 + 4 * 9 + 4 * 5);
+    let rows = a.work.doc.pieces().rows();
+    assert!(holes.iter().all(|h| rows.iter().any(|r| r.shapes.contains(h))), "each hole moves with its panel");
+    assert_eq!(a.work.doc.toolpaths.len(), 1);
+    let drill = &a.work.doc.toolpaths[0];
+    assert_eq!(drill.op.kind, crate::cam::toolpath::OpKind::Drill);
+    assert_eq!(drill.op.tool.kind, crate::model3d::relief::ToolKind::Drill);
+    assert!((drill.op.tool.in_units(true).dia - 3.0).abs() < 1e-9);
+    assert!(drill.op.cut_depth >= 6.0);
+    let plunges = drill.moves().windows(2).filter(|w| w[1].p[2] < 0.0 && w[0].p[2] >= 0.0).count();
+    assert_eq!(plunges, holes.len());
+    // The profile then comes after it in the list.
+    a.machining.start_box_profile(&mut a.work, &mut a.drawing.pictures, &f);
+    a.calculate_op();
+    assert_eq!(a.work.doc.toolpaths.len(), 2);
+    assert_eq!(a.work.doc.toolpaths[1].op.kind, crate::cam::toolpath::OpKind::Profile);
+}
+
+/// Screw holes wider than the cutter are cut from inside by the panels' profile: they are part of
+/// each panel's shape, and no drilling toolpath is made.
+#[test]
+fn wide_screw_holes_are_cut_with_the_profile() {
+    let mut a = board_job();
+    a.shape_windows.open_box_maker(&a.work.doc);
+    let mut f = a.shape_windows.box_maker.take().unwrap();
+    (f.spec.cutter, f.spec.screws) = (3.0, Some(5.0));
+    make_box(&mut a.work, &f).unwrap();
+    assert!(a.work.doc.toolpaths.is_empty());
+    // Bottom, top, then the front.
+    let front = a.work.doc.vectors.iter().find(|v| v.id() == a.work.selection.shapes[2]).unwrap();
+    assert_eq!(front.paths.len(), 1 + 6 + 6 + 3 + 3);
 }

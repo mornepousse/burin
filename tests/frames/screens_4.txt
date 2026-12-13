@@ -448,7 +448,7 @@
 
 == screen boxmaker
   1 left=Job(new) right=List shut shapes=[] from=[382 888] to [384 886] project=cc3c3fa4 shown=ae42
-  2 windows=["Box Maker"] shown=f402
+  2 windows=["Box Maker"] shown=84a1
 # Close (if any) + Enter
 # Ctrl+Z
 # Escape
@@ -500,7 +500,7 @@
   1 shapes=[1, 2, 3, 4, 5, 6] shown=59fc
 
 == screen box
-  1 screen=Work Design shapes=[] toolpath=0 model=made from=[383 895] to [387 891] status="Two pieces are too close: nothing will be left between them (near X 140.0 Y 185.0). Cutting the second one can push the first, already free, into the tool." project=5d7707cf shown=dab8
+  1 screen=Work Design shapes=[] toolpath=0 model=made from=[383 895] to [387 891] status="Two pieces are too close: nothing will be left between them (near X 140.0 Y 190.0). Cutting the second one can push the first, already free, into the tool." project=60762385 shown=dab8
 # Close (if any) + Enter
 # Ctrl+Z
 # Escape
@@ -508,7 +508,7 @@
 # Ctrl+Y
 # Ctrl+A + Escape
   1 shapes=[1, 2, 3, 4, 5] shown=8f9f
-  2 shown=450d
+  2 shown=0e8d
 
 == screen layers
   1 screen=Work Machining tab=Layers shapes=[1] from=[594 895] to [671 817] project=853725af shown=ddcd

@@ -28,14 +28,10 @@ pub(super) struct Edge {
 }
 
 impl Edge {
-    /// An edge of `length` between two panels of thickness `t`, cut into an odd number of fingers
-    /// and gaps as near `finger` wide as fits, between the corners.
-    pub(super) fn fingers(length: f64, t: f64, finger: f64) -> Edge {
-        let between = length - 2.0 * t;
-        // Odd, so both ends are alike; at least three, so the two panels hold each other.
-        let wanted = (between / finger).round().max(1.0) as usize;
-        let count = if wanted.is_multiple_of(2) { wanted + 1 } else { wanted }.max(3);
-        Edge { length, t, count, side: EdgeSide::Keeps }
+    /// An edge of `length` between two panels of thickness `t`, cut into `count` fingers and gaps
+    /// between the corners, made odd and at least three.
+    pub(super) fn counted(length: f64, t: f64, count: usize) -> Edge {
+        Edge { length, t, count: odd(count), side: EdgeSide::Keeps }
     }
 
     /// A straight edge with nothing to meet, on a board `t` thick.
@@ -65,8 +61,23 @@ impl Edge {
         self.step() + play
     }
 
+    /// How wide each finger is, with `play` taken off it.
+    pub(super) fn finger(&self, play: f64) -> f64 {
+        if self.count == 0 {
+            return f64::MAX;
+        }
+        self.step() - play
+    }
+
+    /// Where along the edge the middle of each of this panel's own fingers between the corners is: a
+    /// screw goes through each, into the end of the other panel.
+    pub(super) fn screw_spots(&self) -> Vec<f64> {
+        let step = self.step();
+        (0..self.count).filter(|k| (k % 2 == 0) == (self.side == EdgeSide::Keeps)).map(|k| self.t + (k as f64 + 0.5) * step).collect()
+    }
+
     /// The width of one finger or gap, before play.
-    fn step(&self) -> f64 {
+    pub(super) fn step(&self) -> f64 {
         (self.length - 2.0 * self.t) / self.count.max(1) as f64
     }
 
@@ -123,5 +134,16 @@ impl Edge {
             }
         }
         pts
+    }
+}
+
+/// A count of fingers as it can be: odd, so both ends of an edge are alike, and at least three, so the
+/// two panels hold each other.
+pub(super) fn odd(count: usize) -> usize {
+    let count = count.max(3);
+    if count.is_multiple_of(2) {
+        count + 1
+    } else {
+        count
     }
 }

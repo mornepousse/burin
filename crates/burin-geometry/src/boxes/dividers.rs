@@ -28,9 +28,9 @@ pub(super) fn add(spec: &BoxSpec, outside: [f64; 3], panels: &mut Vec<Panel>) ->
     let (xs, ys) = (spaced(w, t, across), spaced(d, t, along));
     // Where the dividers of the other way cross each, from its own start.
     let (cross_x, cross_y): (Vec<f64>, Vec<f64>) = (xs.iter().map(|x| x - t).collect(), ys.iter().map(|y| y - t).collect());
-    let ends = tabs(height, &[], spec.finger, slot);
-    let low_front_to_back = tabs(d - 2.0 * t, &cross_y, spec.finger, slot);
-    let low_side_to_side = tabs(w - 2.0 * t, &cross_x, spec.finger, slot);
+    let ends = tabs(height, &[], spec.finger_up(), slot);
+    let low_front_to_back = tabs(d - 2.0 * t, &cross_y, spec.finger_up(), slot);
+    let low_side_to_side = tabs(w - 2.0 * t, &cross_x, spec.finger_up(), slot);
     let narrowest = ends.iter().chain(&low_front_to_back).chain(&low_side_to_side).map(|(a, b)| b - a).fold(f64::MAX, f64::min);
     if slot.min(narrowest + spec.play) < spec.cutter {
         return Err(BoxProblem::SlotsTooNarrow(slot.min(narrowest + spec.play)));

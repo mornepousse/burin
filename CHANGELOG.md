@@ -4,6 +4,18 @@ What changed for the people who use Burin, newest first. Every version is on the
 [releases page](https://github.com/mornepousse/burin/releases). Only a few real jobs have been
 cut with Burin so far: check every file in a simulator, then run it in the air, before you cut.
 
+## Unreleased
+
+**Box maker: as many fingers as you want, and screw holes.** The number of fingers is now chosen along the
+width, the depth and the height (odd, so both ends of an edge are alike), with Suggest to start again from
+fingers about three boards wide. Screw holes can be added, of the diameter given: one in the middle of every
+finger, halfway into the board, so each screw goes through its finger into the end of the panel it meets.
+Holes wider than the cutter are cut out with the panels' profile; narrower ones get a drilling toolpath of
+their own, made at once with a drill of their size, ahead of the cut-out.
+
+**The small box template no longer comes out in one piece.** A side and an end of its panels touched along
+60 mm, so they came out joined. They are now 12 mm apart.
+
 ## 0.19.0 (2026-12-13)
 
 **Any rounded corner put back sharp.** With Create Fillets, a click on a rounded corner puts it back sharp, or

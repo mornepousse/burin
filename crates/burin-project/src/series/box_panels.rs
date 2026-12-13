@@ -16,11 +16,31 @@ const LABEL_WIDTH: f64 = 0.6;
 
 /// The panels of a box, laid out on the sheet.
 pub struct BoxPanels {
-    /// What each panel is called, its outline and slots where it goes on the sheet, and where its label
-    /// can go there.
-    outlines: Vec<(&'static str, Vec<Path>, [P; 2])>,
+    /// Each panel, where it goes on the sheet.
+    outlines: Vec<Placed>,
+    /// The radius of the holes to drill.
+    drill: f64,
     /// Whether they all lie within the sheet.
     fits: bool,
+}
+
+/// A panel where it goes on the sheet.
+struct Placed {
+    name: &'static str,
+    /// Its outline, its slots and the screw holes the cutter can cut.
+    paths: Vec<Path>,
+    /// Where its label can go: lower and upper corners.
+    room: [P; 2],
+    /// The middles of its screw holes too narrow for the cutter, to be drilled.
+    drilled: Vec<P>,
+}
+
+/// The shapes a box was made of.
+pub struct MadeBox {
+    /// Each panel's outline, with its slots and the screw holes the cutter can cut.
+    pub panels: Vec<u64>,
+    /// The screw holes narrower than the cutter, each a circle of its own, to drill.
+    pub to_drill: Vec<u64>,
 }
 
 impl BoxPanels {
@@ -33,6 +53,7 @@ impl BoxPanels {
         let mut row_height: f64 = 0.0;
         let mut outlines = Vec::with_capacity(panels.len());
         let mut fits = true;
+        let drill = spec.screws.unwrap_or(0.0) / 2.0;
         for panel in &panels {
             let [w, h] = panel.size();
             if at[0] + w + gap > width && at[0] > gap {
@@ -41,11 +62,21 @@ impl BoxPanels {
             }
             fits &= at[0] + w + gap <= width && at[1] + h + gap <= height;
             let [lo, hi] = panel.label_room();
-            outlines.push((name(panel), placed(panel, at), [[lo[0] + at[0], lo[1] + at[1]], [hi[0] + at[0], hi[1] + at[1]]]));
+            let mut paths = placed(panel, at);
+            // A hole wider than the cutter is cut from inside with the outline; a narrower one drilled.
+            let middles: Vec<P> = panel.screws().iter().map(|s| [s[0] + at[0], s[1] + at[1]]).collect();
+            let drilled = if spec.screws.is_some_and(|d| d > spec.cutter) {
+                paths.extend(middles.iter().map(|c| Path::closed(geom::circle(*c, drill))));
+                Vec::new()
+            } else {
+                middles
+            };
+            let room = [[lo[0] + at[0], lo[1] + at[1]], [hi[0] + at[0], hi[1] + at[1]]];
+            outlines.push(Placed { name: name(panel), paths, room, drilled });
             at[0] += w + gap;
             row_height = row_height.max(h);
         }
-        Ok(BoxPanels { outlines, fits })
+        Ok(BoxPanels { outlines, drill, fits })
     }
 
     /// Whether every panel lies within the sheet.
@@ -53,24 +84,33 @@ impl BoxPanels {
         self.fits
     }
 
-    /// Puts the panels in the project, on the box layer, and gives their outlines. With `labels`, each
-    /// has its name written in its middle, and the two make a piece called by that name.
-    pub fn add_to(self, doc: &mut Doc, labels: bool) -> Vec<u64> {
+    /// Puts the panels in the project, on the box layer. With `labels`, each has its name written in
+    /// its middle; the panel, its name and its holes to drill make a piece called by that name.
+    pub fn add_to(self, doc: &mut Doc, labels: bool) -> MadeBox {
         let layer = doc.layer_called(&[tr("Box")]);
         let before = doc.active_layer;
         doc.active_layer = layer;
-        let mut ids = Vec::with_capacity(self.outlines.len());
-        for (name, paths, room) in self.outlines {
+        let mut made = MadeBox { panels: Vec::with_capacity(self.outlines.len()), to_drill: Vec::new() };
+        for Placed { name, paths, room, drilled } in self.outlines {
             let label = labels.then(|| label(name, room));
             let id = doc.add_vector(paths, Prim::Free);
-            if let Some(prim) = label {
-                let text = doc.add_vector(prim.paths(), prim);
-                doc.pieces_mut().make_named(&[id, text], name);
+            let mut piece = vec![id];
+            for c in drilled {
+                let circle = Prim::Circle { c, r: self.drill };
+                let hole = doc.add_vector(circle.paths(), circle);
+                piece.push(hole);
+                made.to_drill.push(hole);
             }
-            ids.push(id);
+            if let Some(prim) = label {
+                piece.push(doc.add_vector(prim.paths(), prim));
+            }
+            if piece.len() > 1 {
+                doc.pieces_mut().make_named(&piece, name);
+            }
+            made.panels.push(id);
         }
         doc.active_layer = before;
-        ids
+        made
     }
 }
 

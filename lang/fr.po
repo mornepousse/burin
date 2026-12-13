@@ -9421,8 +9421,8 @@ msgstr "Chaque dimension doit être plus grande que zéro."
 msgid "The box is too small for boards this thick."
 msgstr "La boîte est trop petite pour des planches aussi épaisses."
 
-msgid "The gaps between the fingers ({}) would be narrower than the cutter: make the fingers wider."
-msgstr "Les creux entre les doigts ({}) seraient plus étroits que la fraise : élargissez les doigts."
+msgid "The gaps between the fingers ({}) would be narrower than the cutter: take fewer fingers."
+msgstr "Les creux entre les doigts ({}) seraient plus étroits que la fraise : mettez moins d'entailles."
 
 msgid "Box Maker"
 msgstr "Création de boîte"
@@ -9448,11 +9448,11 @@ msgstr "Épaisseur de planche"
 msgid "Measure the real board: it is rarely what it says."
 msgstr "Mesurez la vraie planche : elle fait rarement l'épaisseur annoncée."
 
-msgid "Finger width"
-msgstr "Largeur des doigts"
+msgid "Fingers"
+msgstr "Entailles"
 
-msgid "About this wide; each edge gets an odd number."
-msgstr "Environ cette largeur ; chaque arête en reçoit un nombre impair."
+msgid "How many fingers and gaps on each edge: an odd number, so both ends are alike."
+msgstr "Combien de doigts et de creux sur chaque arête : un nombre impair, pour que les deux bouts soient pareils."
 
 msgid "Joint play"
 msgstr "Jeu d'assemblage"
@@ -9578,3 +9578,36 @@ msgstr "Séparation avant-arrière"
 msgctxt "box panel"
 msgid "Divider, side to side"
 msgstr "Séparation gauche-droite"
+
+msgid "Fingers about three boards wide."
+msgstr "Des doigts larges d'environ trois épaisseurs de planche."
+
+msgid "Along the width"
+msgstr "Sur la largeur"
+
+msgid "the depth"
+msgstr "la profondeur"
+
+msgid "the height"
+msgstr "la hauteur"
+
+msgid "Screw holes"
+msgstr "Trous de vis"
+
+msgid "A hole in the middle of every finger, through it into the end of the panel it meets."
+msgstr "Un trou au milieu de chaque doigt : la vis le traverse et entre dans le chant du panneau qu'il rejoint."
+
+msgid "Narrower than the cutter: drilled first, with a toolpath of their own."
+msgstr "Plus étroits que la fraise : percés d'abord, avec leur propre parcours."
+
+msgid "Box screw holes"
+msgstr "Trous de vis de la boîte"
+
+msgid "The screw holes are drilled first, with their own toolpath."
+msgstr "Les trous de vis sont percés d'abord, avec leur propre parcours."
+
+msgid "The screw holes could not be drilled: {}"
+msgstr "Les trous de vis n'ont pas pu être percés : {}"
+
+msgid "The screw holes must be narrower than the board and the fingers: under {}."
+msgstr "Les trous de vis doivent être plus étroits que la planche et les doigts : moins de {}."

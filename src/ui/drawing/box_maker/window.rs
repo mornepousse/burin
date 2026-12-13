@@ -13,6 +13,8 @@ use egui::{pos2, vec2, Align2, RichText, Sense, Stroke};
 const PREVIEW_HEIGHT: f32 = 260.0;
 /// How many dividers can be asked for each way, at the outside.
 const DIVIDER_LIMIT: usize = 20;
+/// How many fingers an edge can be asked to have, at the outside.
+const FINGER_LIMIT: usize = 199;
 /// The room between panels in the drawing, in points.
 const PREVIEW_GAP: f32 = 8.0;
 
@@ -35,6 +37,8 @@ impl ShapeWindows {
                 box_sizes(ui, &mut f, unit);
                 ui.add_space(6.0);
                 board_and_cutter(ui, &mut f, unit);
+                fingers(ui, &mut f);
+                screws(ui, &mut f, unit);
                 dividers(ui, &mut f);
                 ui.add_space(6.0);
                 make = preview_and_make(ui, &mut f);
@@ -97,9 +101,8 @@ fn box_sizes(ui: &mut egui::Ui, f: &mut BoxForm, unit: &str) {
 fn board_and_cutter(ui: &mut egui::Ui, f: &mut BoxForm, unit: &str) {
     let lid = f.spec.lid;
     egui::Grid::new("box-board").num_columns(3).spacing([8.0, 4.0]).show(ui, |ui| {
-        let rows: [(&str, &mut f64, &str); 6] = [
+        let rows: [(&str, &mut f64, &str); 5] = [
             (tr("Board thickness"), &mut f.spec.thickness, tr("Measure the real board: it is rarely what it says.")),
-            (tr("Finger width"), &mut f.spec.finger, tr("About this wide; each edge gets an odd number.")),
             (tr("Joint play"), &mut f.spec.play, tr("Fingers this much narrower than their gaps, so the panels go together.")),
             (tr("Cutter diameter"), &mut f.spec.cutter, tr("Inside corners are cleared for it.")),
             (tr("Lid play"), &mut f.spec.lid_play, tr("Room left between the lid and the box, on each side.")),
@@ -107,8 +110,8 @@ fn board_and_cutter(ui: &mut egui::Ui, f: &mut BoxForm, unit: &str) {
         ];
         for (k, (name, value, tip)) in rows.into_iter().enumerate() {
             let shown = match k {
-                4 => matches!(lid, Lid::SetOn | Lid::SlipOn),
-                5 => lid == Lid::SlipOn,
+                3 => matches!(lid, Lid::SetOn | Lid::SlipOn),
+                4 => lid == Lid::SlipOn,
                 _ => true,
             };
             if !shown {
@@ -120,6 +123,54 @@ fn board_and_cutter(ui: &mut egui::Ui, f: &mut BoxForm, unit: &str) {
             ui.end_row();
         }
     });
+}
+
+/// How many fingers on the edges along each size of the box.
+fn fingers(ui: &mut egui::Ui, f: &mut BoxForm) {
+    ui.add_space(4.0);
+    ui.horizontal(|ui| {
+        ui.label(RichText::new(tr("Fingers")).strong())
+            .on_hover_text(tr("How many fingers and gaps on each edge: an odd number, so both ends are alike."));
+        if ui.small_button(tr("Suggest")).on_hover_text(tr("Fingers about three boards wide.")).clicked() {
+            f.spec.fingers = BoxForm::fingers_wanted(&f.spec);
+        }
+    });
+    ui.horizontal(|ui| {
+        let ways = [tr("Along the width"), tr("the depth"), tr("the height")];
+        for (k, way) in ways.iter().enumerate() {
+            ui.label(*way);
+            let before = f.spec.fingers[k];
+            ui.add(egui::DragValue::new(&mut f.spec.fingers[k]).range(3..=FINGER_LIMIT).speed(0.1));
+            f.spec.fingers[k] = odd_from(before, f.spec.fingers[k]);
+        }
+    });
+}
+
+/// The count `now`, made odd the way it was going from `before`: down to the odd below, up to the one above.
+fn odd_from(before: usize, now: usize) -> usize {
+    match now % 2 {
+        1 => now,
+        _ if now < before => now.saturating_sub(1).max(3),
+        _ => now + 1,
+    }
+}
+
+/// Screw holes in the fingers, and how wide.
+fn screws(ui: &mut egui::Ui, f: &mut BoxForm, unit: &str) {
+    ui.horizontal(|ui| {
+        let mut on = f.spec.screws.is_some();
+        ui.checkbox(&mut on, tr("Screw holes"))
+            .on_hover_text(tr("A hole in the middle of every finger, through it into the end of the panel it meets."));
+        if on {
+            ui.label(tr("Diameter"));
+            crate::ui::number(ui, &mut f.screw, 56.0);
+            ui.label(unit);
+        }
+        f.spec.screws = on.then_some(f.screw);
+    });
+    if f.spec.screws.is_some_and(|d| d <= f.spec.cutter) {
+        ui.label(RichText::new(tr("Narrower than the cutter: drilled first, with a toolpath of their own.")).size(11.5).color(MUTED()));
+    }
 }
 
 /// How many dividers stand inside, each way.
@@ -181,9 +232,12 @@ fn draw_panels(ui: &mut egui::Ui, panels: &[Panel]) {
             let on_screen = |pts: &[crate::geom::P]| -> Vec<egui::Pos2> {
                 pts.iter().map(|p| pos2(x + (p[0] * scale) as f32, bottom - (p[1] * scale) as f32)).collect()
             };
-            // The outline, then the slots through it.
+            // The outline, then the slots through it, then the screw holes.
             for line in std::iter::once(panel.outline()).chain(panel.holes().iter().map(Vec::as_slice)) {
                 ui.painter().add(egui::Shape::closed_line(on_screen(line), stroke));
+            }
+            for s in panel.screws() {
+                ui.painter().circle_filled(on_screen(&[*s])[0], 1.5, ACCENT);
             }
             x += (w * scale) as f32 + PREVIEW_GAP;
         }
