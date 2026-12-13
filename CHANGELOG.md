@@ -4,7 +4,7 @@ What changed for the people who use Burin, newest first. Every version is on the
 [releases page](https://github.com/mornepousse/burin/releases). Only a few real jobs have been
 cut with Burin so far: check every file in a simulator, then run it in the air, before you cut.
 
-## Unreleased
+## 0.18.0 (2026-12-13)
 
 **The web version no longer freezes while it works.** Toolpaths are worked out away from the page, and the 3D
 picture is made a little at a time, so the page goes on answering and shows its progress bar, with a Stop that
