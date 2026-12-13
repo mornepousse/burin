@@ -9555,3 +9555,26 @@ msgstr "Gauche du couvercle"
 msgctxt "box panel"
 msgid "Lid right"
 msgstr "Droite du couvercle"
+
+msgid "The slots for the dividers ({}) would be narrower than the cutter: take a smaller cutter or a thicker board."
+msgstr "Les fentes des séparations ({}) seraient plus étroites que la fraise : prenez une fraise plus fine ou une planche plus épaisse."
+
+msgid "Dividers"
+msgstr "Séparations"
+
+msgid "Held by tabs through slots in the bottom and the walls; where two cross, each is cut halfway."
+msgstr "Tenues par des languettes dans des fentes du fond et des murs ; là où deux se croisent, chacune est entaillée à mi-hauteur."
+
+msgid "Front to back"
+msgstr "De l'avant à l'arrière"
+
+msgid "Side to side"
+msgstr "D'un côté à l'autre"
+
+msgctxt "box panel"
+msgid "Divider, front to back"
+msgstr "Séparation avant-arrière"
+
+msgctxt "box panel"
+msgid "Divider, side to side"
+msgstr "Séparation gauche-droite"

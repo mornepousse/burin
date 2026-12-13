@@ -183,5 +183,6 @@ pub(super) fn boxmaker(app: &mut App) {
     app.shape_windows.open_box_maker(&app.work.doc);
     if let Some(f) = &mut app.shape_windows.box_maker {
         f.spec.lid = crate::boxes::Lid::SlipOn;
+        f.spec.dividers = [2, 1];
     }
 }

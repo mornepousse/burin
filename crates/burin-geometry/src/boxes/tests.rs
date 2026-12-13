@@ -11,6 +11,7 @@ fn spec() -> BoxSpec {
         play: 0.0,
         lid_play: 0.5,
         lid_height: 30.0,
+        dividers: [0, 0],
         cutter: 0.0,
     }
 }
@@ -174,4 +175,49 @@ fn a_slip_on_lid_is_a_shallow_box_over_the_top() {
     assert_eq!(lid[0].size(), [213.0, 163.0]);
     assert_eq!(lid[1].size(), [213.0, 30.0]);
     assert_eq!(BoxSpec { lid_height: 10.0, ..s }.panels(), Err(BoxProblem::TooSmall));
+}
+
+/// Two dividers front to back and one side to side: three panels more, the bottom and the walls they meet
+/// slotted, and each divider's tabs as many as the slots it goes through.
+#[test]
+fn dividers_stand_in_slots_and_cross_each_other() {
+    let s = BoxSpec { dividers: [2, 1], cutter: 3.0, ..spec() };
+    let panels = s.panels().unwrap();
+    use PanelKind::*;
+    let count = |k: PanelKind| panels.iter().filter(|p| p.kind() == k).count();
+    assert_eq!((count(DividerFrontToBack), count(DividerSideToSide)), (2, 1));
+    let of = |k: PanelKind| panels.iter().find(|p| p.kind() == k).unwrap();
+    // Between the walls, standing on the bottom, up to the closed top; and the tabs of their ends.
+    assert_eq!(of(DividerFrontToBack).size(), [150.0 - 12.0 + 12.0, 100.0 - 12.0 + 6.0]);
+    assert_eq!(of(DividerSideToSide).size(), [200.0 - 12.0 + 12.0, 100.0 - 12.0 + 6.0]);
+    let ends = of(DividerFrontToBack).outline().iter().filter(|p| p[0] < 1e-9).count() / 2;
+    assert!(ends >= 1);
+    // Each wall a divider meets has a slot for each of its end tabs; the others have none.
+    assert_eq!(of(Front).holes().len(), 2 * ends);
+    assert_eq!(of(Left).holes().len(), ends);
+    assert!(of(Top).holes().is_empty());
+    // The slots are as wide as the board and the play, no narrower than the cutter, and inside the panel.
+    for p in [of(Bottom), of(Front), of(Left)] {
+        for hole in p.holes() {
+            let (xs, ys): (Vec<f64>, Vec<f64>) = hole.iter().map(|q| (q[0], q[1])).unzip();
+            let span = |v: &[f64]| v.iter().cloned().fold(f64::MIN, f64::max) - v.iter().cloned().fold(f64::MAX, f64::min);
+            assert!(span(&xs).min(span(&ys)) >= 6.0 - 1e-9, "{:?}", p.kind());
+            assert!(inside(p.outline(), hole[0]), "{:?}", p.kind());
+        }
+    }
+    // Where they cross, each is cut halfway: one from the top, the other from the bottom.
+    let mid = 6.0 + (100.0 - 12.0) / 2.0;
+    assert!(of(DividerFrontToBack).outline().iter().any(|p| (p[1] - mid).abs() < 1e-9));
+    assert!(of(DividerSideToSide).outline().iter().any(|p| (p[1] - mid).abs() < 1e-9));
+    // A label goes where no slot is.
+    let [lo, hi] = of(Bottom).label_room();
+    assert!(hi[0] < 200.0 / 3.0 && hi[1] < 75.0 && lo[0] >= 6.0);
+}
+
+#[test]
+fn dividers_need_slots_the_cutter_can_cut() {
+    let s = BoxSpec { dividers: [1, 0], cutter: 8.0, finger: 20.0, ..spec() };
+    assert!(matches!(s.panels(), Err(BoxProblem::SlotsTooNarrow(_))));
+    let crowded = BoxSpec { dividers: [20, 0], ..spec() };
+    assert_eq!(crowded.panels(), Err(BoxProblem::TooSmall));
 }

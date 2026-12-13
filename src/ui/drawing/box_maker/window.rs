@@ -11,6 +11,8 @@ use egui::{pos2, vec2, Align2, RichText, Sense, Stroke};
 
 /// The height of the drawing of the panels, in points.
 const PREVIEW_HEIGHT: f32 = 260.0;
+/// How many dividers can be asked for each way, at the outside.
+const DIVIDER_LIMIT: usize = 20;
 /// The room between panels in the drawing, in points.
 const PREVIEW_GAP: f32 = 8.0;
 
@@ -33,6 +35,7 @@ impl ShapeWindows {
                 box_sizes(ui, &mut f, unit);
                 ui.add_space(6.0);
                 board_and_cutter(ui, &mut f, unit);
+                dividers(ui, &mut f);
                 ui.add_space(6.0);
                 make = preview_and_make(ui, &mut f);
             });
@@ -119,6 +122,20 @@ fn board_and_cutter(ui: &mut egui::Ui, f: &mut BoxForm, unit: &str) {
     });
 }
 
+/// How many dividers stand inside, each way.
+fn dividers(ui: &mut egui::Ui, f: &mut BoxForm) {
+    ui.add_space(4.0);
+    ui.label(RichText::new(tr("Dividers")).strong())
+        .on_hover_text(tr("Held by tabs through slots in the bottom and the walls; where two cross, each is cut halfway."));
+    ui.horizontal(|ui| {
+        let ways = [tr("Front to back"), tr("Side to side")];
+        for (k, way) in ways.iter().enumerate() {
+            ui.label(*way);
+            ui.add(egui::DragValue::new(&mut f.spec.dividers[k]).range(0..=DIVIDER_LIMIT));
+        }
+    });
+}
+
 /// The panels drawn as they come out, what is wrong if anything, and the button that makes them.
 fn preview_and_make(ui: &mut egui::Ui, f: &mut BoxForm) -> bool {
     match f.spec.panels() {
@@ -161,9 +178,13 @@ fn draw_panels(ui: &mut egui::Ui, panels: &[Panel]) {
         for panel in row {
             let [w, h] = panel.size();
             let bottom = top + h_row / 2.0 + (h * scale / 2.0) as f32;
-            let pts: Vec<egui::Pos2> =
-                panel.outline().iter().map(|p| pos2(x + (p[0] * scale) as f32, bottom - (p[1] * scale) as f32)).collect();
-            ui.painter().add(egui::Shape::closed_line(pts, stroke));
+            let on_screen = |pts: &[crate::geom::P]| -> Vec<egui::Pos2> {
+                pts.iter().map(|p| pos2(x + (p[0] * scale) as f32, bottom - (p[1] * scale) as f32)).collect()
+            };
+            // The outline, then the slots through it.
+            for line in std::iter::once(panel.outline()).chain(panel.holes().iter().map(Vec::as_slice)) {
+                ui.painter().add(egui::Shape::closed_line(on_screen(line), stroke));
+            }
             x += (w * scale) as f32 + PREVIEW_GAP;
         }
         top += h_row + PREVIEW_GAP;

@@ -21,6 +21,10 @@ pub enum PanelKind {
     Lid,
     /// The plug glued under a set-on lid, that fits inside the box.
     LidPlug,
+    /// A divider standing across the width, from the front to the back.
+    DividerFrontToBack,
+    /// A divider standing across the depth, from side to side.
+    DividerSideToSide,
 }
 
 /// A panel of a box, drawn from its own origin, lying flat.
@@ -33,6 +37,10 @@ pub struct Panel {
     size: [f64; 2],
     /// Whether it is part of a slip-on lid rather than of the box itself.
     in_lid: bool,
+    /// Slots through it, each a closed outline going clockwise.
+    holes: Vec<Vec<P>>,
+    /// Where a label can go without crossing a slot: its lower and upper corners.
+    room: [P; 2],
 }
 
 impl Panel {
@@ -61,6 +69,36 @@ impl Panel {
         self.size
     }
 
+    /// The slots through it, each a closed outline.
+    pub fn holes(&self) -> &[Vec<P>] {
+        &self.holes
+    }
+
+    /// Where a label can go on it without crossing a slot: lower and upper corners.
+    pub fn label_room(&self) -> [P; 2] {
+        self.room
+    }
+
+    /// A panel of this outline, anticlockwise from its origin, its inside corners cleared for the cutter.
+    pub(super) fn shaped(kind: PanelKind, outline: &[P], size: [f64; 2], spec: &BoxSpec) -> Panel {
+        let outline = cleared(&straightened(outline), relief(spec));
+        Panel { kind, outline, size, in_lid: false, holes: Vec::new(), room: [[0.0; 2], size] }
+    }
+
+    /// Cuts rectangular slots through it, `lo` to `hi`, their corners cleared for the cutter.
+    pub(super) fn add_slots(&mut self, slots: &[[P; 2]], spec: &BoxSpec) {
+        for [lo, hi] in slots {
+            // Clockwise, so every corner turns the way an inside corner does.
+            let hole = [[lo[0], lo[1]], [lo[0], hi[1]], [hi[0], hi[1]], [hi[0], lo[1]]];
+            self.holes.push(cleared(&hole, relief(spec)));
+        }
+    }
+
+    /// Sets where a label can go.
+    pub(super) fn set_label_room(&mut self, room: [P; 2]) {
+        self.room = room;
+    }
+
     /// The panel whose four edges, bottom, right, top and left (anticlockwise), are `edges`:
     /// each edge's fingers, then every inside corner cleared for the cutter.
     pub(super) fn traced(kind: PanelKind, edges: [Edge; 4], spec: &BoxSpec) -> Panel {
@@ -84,10 +122,16 @@ impl Panel {
         if outline.len() > 1 && outline.first().zip(outline.last()).is_some_and(|(a, b)| same(*a, *b)) {
             outline.pop();
         }
-        // A little wider than the cutter, so it cuts the whole relief.
-        let r = if spec.cutter > 0.0 { spec.cutter / 2.0 * (1.0 + RELIEF_ROOM) } else { 0.0 };
-        let outline = cleared(&straightened(&outline), r);
-        Panel { kind, outline, size: [w, h], in_lid: false }
+        Panel::shaped(kind, &outline, [w, h], spec)
+    }
+}
+
+/// The radius of the relief at an inside corner: a little wider than the cutter, so it cuts it whole.
+fn relief(spec: &BoxSpec) -> f64 {
+    if spec.cutter > 0.0 {
+        spec.cutter / 2.0 * (1.0 + RELIEF_ROOM)
+    } else {
+        0.0
     }
 }
 

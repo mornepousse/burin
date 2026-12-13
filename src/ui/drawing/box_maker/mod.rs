@@ -75,6 +75,10 @@ pub(super) fn said(problem: BoxProblem) -> String {
     match problem {
         BoxProblem::NotASize => tr("Every size must be more than zero.").into(),
         BoxProblem::TooSmall => tr("The box is too small for boards this thick.").into(),
+        BoxProblem::SlotsTooNarrow(w) => tf!(
+            "The slots for the dividers ({}) would be narrower than the cutter: take a smaller cutter or a thicker board.",
+            crate::cam::toolpath::trim(w)
+        ),
         BoxProblem::GapsTooNarrow(w) => {
             tf!(
                 "The gaps between the fingers ({}) would be narrower than the cutter: make the fingers wider.",

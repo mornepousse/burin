@@ -42,6 +42,8 @@ pub struct BoxSpec {
     pub lid_play: f64,
     /// How tall a slip-on lid is, outside.
     pub lid_height: f64,
+    /// How many dividers stand inside: from the front to the back, and from side to side.
+    pub dividers: [usize; 2],
     /// The cutter's diameter: inside corners are cleared for it, and no gap is narrower than it.
     pub cutter: f64,
 }
@@ -55,6 +57,8 @@ pub enum BoxProblem {
     TooSmall,
     /// The gaps between fingers would be narrower than the cutter: the narrowest gap.
     GapsTooNarrow(f64),
+    /// The slots that hold the dividers would be narrower than the cutter: how wide they are.
+    SlotsTooNarrow(f64),
 }
 
 impl BoxSpec {
@@ -107,6 +111,9 @@ impl BoxSpec {
         for kind in [PanelKind::Left, PanelKind::Right] {
             panels.push(Panel::traced(kind, [ly, lz, top(ly), lz], self));
         }
+        if self.dividers.iter().any(|n| *n > 0) {
+            super::dividers::add(self, [w, d, h], &mut panels)?;
+        }
         match self.lid {
             Lid::SetOn => panels.extend(self.set_on_lid([w, d])?),
             Lid::SlipOn => panels.extend(self.slip_on_lid([w, d])?),
@@ -130,8 +137,13 @@ impl BoxSpec {
     /// the box's outside with the lid's play all round, its bottom the lid's top.
     fn slip_on_lid(&self, outside: [f64; 2]) -> Result<Vec<Panel>, BoxProblem> {
         let room = 2.0 * (self.thickness + self.lid_play);
-        let lid =
-            BoxSpec { size: [outside[0] + room, outside[1] + room, self.lid_height], measured: Measured::Outside, lid: Lid::Open, ..*self };
+        let lid = BoxSpec {
+            size: [outside[0] + room, outside[1] + room, self.lid_height],
+            measured: Measured::Outside,
+            lid: Lid::Open,
+            dividers: [0, 0],
+            ..*self
+        };
         Ok(lid.panels()?.into_iter().map(Panel::of_lid).collect())
     }
 

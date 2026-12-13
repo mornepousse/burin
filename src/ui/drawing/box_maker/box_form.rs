@@ -43,6 +43,7 @@ impl BoxForm {
             play: FIRST_PLAY_MM * per_mm,
             lid_play: FIRST_LID_PLAY_MM * per_mm,
             lid_height: FIRST_LID_HEIGHT_MM * per_mm,
+            dividers: [0, 0],
             cutter,
         };
         BoxForm { spec, profile: true, labels: true, problem: None }

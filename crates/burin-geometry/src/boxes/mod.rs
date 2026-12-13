@@ -5,6 +5,7 @@
 //! its height. Each corner where three panels meet belongs to the front or back panel; along the
 //! edges, the fingers of one panel go into the gaps of the other.
 
+mod dividers;
 mod edge;
 mod panel;
 mod spec;

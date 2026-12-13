@@ -16,7 +16,9 @@ with fingers: give its sizes, inside or outside, closed, open at the top or with
 with a plug glued under it that fits inside the box) or with a lid that slips over it (a shallow box turned
 over, as tall as asked, jointed like the box), each lid with its own play, the board's thickness, the finger
 width, the play and the cutter. Each edge gets an odd number of fingers, the inside corners are cleared for the
-round cutter, and the panels are put on the sheet on a Box layer, each with its name (Bottom, Front, Left…)
+round cutter. Dividers can stand inside, front to back and side to side: each is held by tabs through slots
+in the bottom and the walls, and where two cross each is cut halfway, so they slide together. The panels
+are put on the sheet on a Box layer, each with its name (Bottom, Front, Left…)
 written in its middle, ready to engrave, the two making a piece called by that name. A profile toolpath that cuts them out then
 opens, set outside them, through the board, with tabs and the box's cutter. The window shows the panels as
 they will come out.

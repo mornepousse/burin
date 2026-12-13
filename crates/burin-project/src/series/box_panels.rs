@@ -16,8 +16,9 @@ const LABEL_WIDTH: f64 = 0.6;
 
 /// The panels of a box, laid out on the sheet.
 pub struct BoxPanels {
-    /// What each panel is called, and its outline where it goes on the sheet.
-    outlines: Vec<(&'static str, Path)>,
+    /// What each panel is called, its outline and slots where it goes on the sheet, and where its label
+    /// can go there.
+    outlines: Vec<(&'static str, Vec<Path>, [P; 2])>,
     /// Whether they all lie within the sheet.
     fits: bool,
 }
@@ -39,7 +40,8 @@ impl BoxPanels {
                 row_height = 0.0;
             }
             fits &= at[0] + w + gap <= width && at[1] + h + gap <= height;
-            outlines.push((name(panel), placed(panel, at)));
+            let [lo, hi] = panel.label_room();
+            outlines.push((name(panel), placed(panel, at), [[lo[0] + at[0], lo[1] + at[1]], [hi[0] + at[0], hi[1] + at[1]]]));
             at[0] += w + gap;
             row_height = row_height.max(h);
         }
@@ -58,9 +60,9 @@ impl BoxPanels {
         let before = doc.active_layer;
         doc.active_layer = layer;
         let mut ids = Vec::with_capacity(self.outlines.len());
-        for (name, outline) in self.outlines {
-            let label = labels.then(|| label(name, &outline));
-            let id = doc.add_vector(vec![outline], Prim::Free);
+        for (name, paths, room) in self.outlines {
+            let label = labels.then(|| label(name, room));
+            let id = doc.add_vector(paths, Prim::Free);
             if let Some(prim) = label {
                 let text = doc.add_vector(prim.paths(), prim);
                 doc.pieces_mut().make_named(&[id, text], name);
@@ -92,12 +94,13 @@ fn name(panel: &Panel) -> &'static str {
         PanelKind::Right => tr_in("box panel", "Right"),
         PanelKind::Lid => tr_in("box panel", "Lid"),
         PanelKind::LidPlug => tr_in("box panel", "Lid plug"),
+        PanelKind::DividerFrontToBack => tr_in("box panel", "Divider, front to back"),
+        PanelKind::DividerSideToSide => tr_in("box panel", "Divider, side to side"),
     }
 }
 
-/// The panel's name written in its middle, as tall as fits.
-fn label(text: &str, outline: &Path) -> Prim {
-    let Some((lo, hi)) = geom::bbox(std::slice::from_ref(outline)) else { return written(text, [0.0; 2], 1.0) };
+/// The panel's name written in the middle of `room`, as tall as fits.
+fn label(text: &str, [lo, hi]: [P; 2]) -> Prim {
     let (w, h) = (hi[0] - lo[0], hi[1] - lo[1]);
     let middle = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
     let mut height = w.min(h) * LABEL_HEIGHT;
@@ -120,7 +123,8 @@ fn extent(prim: &Prim) -> (f64, P) {
     geom::bbox(&prim.paths()).map_or((0.0, [0.0; 2]), |(lo, hi)| (hi[0] - lo[0], [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0]))
 }
 
-/// The panel's outline moved to `at`.
-fn placed(panel: &Panel, at: [f64; 2]) -> Path {
-    Path::closed(panel.outline().iter().map(|p| [p[0] + at[0], p[1] + at[1]]).collect())
+/// The panel's outline, then its slots, moved to `at`.
+fn placed(panel: &Panel, at: [f64; 2]) -> Vec<Path> {
+    let moved = |pts: &[P]| Path::closed(pts.iter().map(|p| [p[0] + at[0], p[1] + at[1]]).collect());
+    std::iter::once(panel.outline()).chain(panel.holes().iter().map(Vec::as_slice)).map(moved).collect()
 }

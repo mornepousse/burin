@@ -123,3 +123,39 @@ fn a_slip_on_lid_has_its_own_named_panels() {
     let names: Vec<String> = a.work.doc.pieces().rows().into_iter().map(|r| r.name).collect();
     assert_eq!(names, ["Bottom", "Front", "Back", "Left", "Right", "Lid", "Lid front", "Lid back", "Lid left", "Lid right"]);
 }
+
+/// With dividers: they come as panels of their own, named, and the slots that hold them are cut through
+/// the bottom and the walls, in the same shape as the panel's outline, so one profile cuts both.
+#[test]
+fn dividers_come_with_the_slots_that_hold_them() {
+    let mut a = board_job();
+    a.work.doc.job.set_width(900.0);
+    a.shape_windows.open_box_maker(&a.work.doc);
+    let mut f = a.shape_windows.box_maker.take().unwrap();
+    (f.spec.dividers, f.spec.cutter) = ([1, 1], 3.0);
+    make_box(&mut a.work, &f).unwrap();
+    let rows = a.work.doc.pieces().rows();
+    let names: Vec<&str> = rows.iter().map(|r| r.name.as_str()).collect();
+    assert_eq!(names[6..], ["Divider, front to back", "Divider, side to side"]);
+    let bottom = a.work.doc.vectors.iter().find(|v| v.id() == rows[0].shapes[0]).unwrap();
+    assert!(bottom.paths.len() > 1 && bottom.paths.iter().all(|p| p.closed));
+}
+
+/// The profile that opens with a box cuts its slots from inside them: the cutter's centre goes round
+/// within each slot, and round the outside of the panel.
+#[test]
+fn the_profile_cuts_the_slots_from_inside() {
+    let mut a = board_job();
+    a.work.doc.job.set_width(900.0);
+    a.shape_windows.open_box_maker(&a.work.doc);
+    let mut f = a.shape_windows.box_maker.take().unwrap();
+    (f.spec.dividers, f.spec.cutter) = ([1, 0], 3.0);
+    make_box(&mut a.work, &f).unwrap();
+    a.machining.start_box_profile(&mut a.work, &mut a.drawing.pictures, &f);
+    a.calculate_op();
+    let moves = a.work.doc.toolpaths.last().unwrap().moves();
+    let bottom = a.work.doc.vectors.iter().find(|v| v.id() == a.work.selection.shapes[0]).unwrap();
+    let (lo, hi) = geom::bbox(&bottom.paths[1..2]).unwrap();
+    let within = |p: [f64; 3]| p[0] > lo[0] && p[0] < hi[0] && p[1] > lo[1] && p[1] < hi[1];
+    assert!(moves.iter().any(|m| !m.rapid && m.p[2] < 0.0 && within(m.p)), "the slot is cut from inside");
+}
