@@ -10,6 +10,8 @@ const FIRST_SIZE_MM: [f64; 3] = [200.0, 150.0, 100.0];
 const FIRST_PLAY_MM: f64 = 0.1;
 /// The play to start with between a set-on lid's plug and the box, in millimetres: loose enough to lift.
 const FIRST_LID_PLAY_MM: f64 = 0.5;
+/// How tall a slip-on lid is to start with, in millimetres.
+const FIRST_LID_HEIGHT_MM: f64 = 30.0;
 /// The finger width to start with, in board thicknesses.
 const FINGER_IN_THICKNESSES: f64 = 3.0;
 
@@ -40,6 +42,7 @@ impl BoxForm {
             finger,
             play: FIRST_PLAY_MM * per_mm,
             lid_play: FIRST_LID_PLAY_MM * per_mm,
+            lid_height: FIRST_LID_HEIGHT_MM * per_mm,
             cutter,
         };
         BoxForm { spec, profile: true, labels: true, problem: None }

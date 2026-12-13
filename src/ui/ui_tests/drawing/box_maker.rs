@@ -111,3 +111,15 @@ fn a_set_on_lid_comes_with_its_plug() {
     let names: Vec<String> = a.work.doc.pieces().rows().into_iter().map(|r| r.name).collect();
     assert_eq!(names, ["Bottom", "Front", "Back", "Left", "Right", "Lid", "Lid plug"]);
 }
+
+/// A box with a lid that slips over: ten panels, those of the lid named for it.
+#[test]
+fn a_slip_on_lid_has_its_own_named_panels() {
+    let mut a = board_job();
+    a.shape_windows.open_box_maker(&a.work.doc);
+    let mut f = a.shape_windows.box_maker.take().unwrap();
+    f.spec.lid = crate::boxes::Lid::SlipOn;
+    make_box(&mut a.work, &f).unwrap();
+    let names: Vec<String> = a.work.doc.pieces().rows().into_iter().map(|r| r.name).collect();
+    assert_eq!(names, ["Bottom", "Front", "Back", "Left", "Right", "Lid", "Lid front", "Lid back", "Lid left", "Lid right"]);
+}

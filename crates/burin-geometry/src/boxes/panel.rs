@@ -31,12 +31,24 @@ pub struct Panel {
     outline: Vec<P>,
     /// Its width and height, fingers included.
     size: [f64; 2],
+    /// Whether it is part of a slip-on lid rather than of the box itself.
+    in_lid: bool,
 }
 
 impl Panel {
     /// Which panel it is.
     pub fn kind(&self) -> PanelKind {
         self.kind
+    }
+
+    /// Whether it is part of a slip-on lid: the lid's bottom is its top, seen from outside.
+    pub fn in_lid(&self) -> bool {
+        self.in_lid
+    }
+
+    /// The same panel, as part of a slip-on lid.
+    pub(super) fn of_lid(self) -> Panel {
+        Panel { in_lid: true, ..self }
     }
 
     /// Its closed outline, anticlockwise, from the origin up and to the right.
@@ -75,7 +87,7 @@ impl Panel {
         // A little wider than the cutter, so it cuts the whole relief.
         let r = if spec.cutter > 0.0 { spec.cutter / 2.0 * (1.0 + RELIEF_ROOM) } else { 0.0 };
         let outline = cleared(&straightened(&outline), r);
-        Panel { kind, outline, size: [w, h] }
+        Panel { kind, outline, size: [w, h], in_lid: false }
     }
 }
 

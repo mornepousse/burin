@@ -16,8 +16,8 @@ const LABEL_WIDTH: f64 = 0.6;
 
 /// The panels of a box, laid out on the sheet.
 pub struct BoxPanels {
-    /// Each panel, and its outline where it goes on the sheet.
-    outlines: Vec<(PanelKind, Path)>,
+    /// What each panel is called, and its outline where it goes on the sheet.
+    outlines: Vec<(&'static str, Path)>,
     /// Whether they all lie within the sheet.
     fits: bool,
 }
@@ -39,7 +39,7 @@ impl BoxPanels {
                 row_height = 0.0;
             }
             fits &= at[0] + w + gap <= width && at[1] + h + gap <= height;
-            outlines.push((panel.kind(), placed(panel, at)));
+            outlines.push((name(panel), placed(panel, at)));
             at[0] += w + gap;
             row_height = row_height.max(h);
         }
@@ -58,12 +58,12 @@ impl BoxPanels {
         let before = doc.active_layer;
         doc.active_layer = layer;
         let mut ids = Vec::with_capacity(self.outlines.len());
-        for (kind, outline) in self.outlines {
-            let label = labels.then(|| label(name(kind), &outline));
+        for (name, outline) in self.outlines {
+            let label = labels.then(|| label(name, &outline));
             let id = doc.add_vector(vec![outline], Prim::Free);
             if let Some(prim) = label {
                 let text = doc.add_vector(prim.paths(), prim);
-                doc.pieces_mut().make_named(&[id, text], name(kind));
+                doc.pieces_mut().make_named(&[id, text], name);
             }
             ids.push(id);
         }
@@ -73,8 +73,17 @@ impl BoxPanels {
 }
 
 /// What a panel is called.
-fn name(kind: PanelKind) -> &'static str {
-    match kind {
+fn name(panel: &Panel) -> &'static str {
+    if panel.in_lid() {
+        return match panel.kind() {
+            PanelKind::Front => tr_in("box panel", "Lid front"),
+            PanelKind::Back => tr_in("box panel", "Lid back"),
+            PanelKind::Left => tr_in("box panel", "Lid left"),
+            PanelKind::Right => tr_in("box panel", "Lid right"),
+            _ => tr_in("box panel", "Lid"),
+        };
+    }
+    match panel.kind() {
         PanelKind::Bottom => tr_in("box panel", "Bottom"),
         PanelKind::Top => tr_in("box panel", "Top"),
         PanelKind::Front => tr_in("box panel", "Front"),

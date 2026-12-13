@@ -10,6 +10,7 @@ fn spec() -> BoxSpec {
         finger: 20.0,
         play: 0.0,
         lid_play: 0.5,
+        lid_height: 30.0,
         cutter: 0.0,
     }
 }
@@ -156,4 +157,21 @@ fn a_set_on_lid_is_a_flat_lid_and_its_plug() {
     let open = BoxSpec { lid: super::Lid::Open, ..spec() }.panels().unwrap();
     assert_eq!(&panels[..5], &open[..]);
     assert_eq!(BoxSpec { lid_play: 70.0, ..s }.panels(), Err(BoxProblem::TooSmall));
+}
+
+/// A slip-on lid: a shallow open box, turned over, whose inside is the box's outside and the play.
+#[test]
+fn a_slip_on_lid_is_a_shallow_box_over_the_top() {
+    let s = BoxSpec { lid: super::Lid::SlipOn, ..spec() };
+    let panels = s.panels().unwrap();
+    let open = BoxSpec { lid: super::Lid::Open, ..spec() }.panels().unwrap();
+    assert_eq!(&panels[..5], &open[..]);
+    let lid: Vec<&Panel> = panels[5..].iter().collect();
+    assert!(lid.iter().all(|p| p.in_lid()) && !panels[..5].iter().any(|p| p.in_lid()));
+    use PanelKind::*;
+    assert_eq!(lid.iter().map(|p| p.kind()).collect::<Vec<_>>(), vec![Bottom, Front, Back, Left, Right]);
+    // Inside it: 200 + 2 × 0.5 by 150 + 2 × 0.5, so 213 by 163 outside.
+    assert_eq!(lid[0].size(), [213.0, 163.0]);
+    assert_eq!(lid[1].size(), [213.0, 30.0]);
+    assert_eq!(BoxSpec { lid_height: 10.0, ..s }.panels(), Err(BoxProblem::TooSmall));
 }

@@ -9525,5 +9525,33 @@ msgstr "Un couvercle plat, avec dessous un bouchon collé qui entre dans la boî
 msgid "Lid play"
 msgstr "Jeu du couvercle"
 
-msgid "The plug this much smaller than the inside of the box, on each side."
-msgstr "Le bouchon est plus petit que l'intérieur de la boîte d'autant, de chaque côté."
+msgid "Room left between the lid and the box, on each side."
+msgstr "Place laissée entre le couvercle et la boîte, de chaque côté."
+
+msgid "Lid that slips over"
+msgstr "Couvercle emboîté"
+
+msgid "A shallow box turned over, that fits over the top of the box."
+msgstr "Une boîte basse retournée, qui coiffe le haut de la boîte."
+
+msgid "Lid height"
+msgstr "Hauteur du couvercle"
+
+msgid "How far the lid comes down over the box, from outside."
+msgstr "Jusqu'où le couvercle descend sur la boîte, mesuré dehors."
+
+msgctxt "box panel"
+msgid "Lid front"
+msgstr "Devant du couvercle"
+
+msgctxt "box panel"
+msgid "Lid back"
+msgstr "Arrière du couvercle"
+
+msgctxt "box panel"
+msgid "Lid left"
+msgstr "Gauche du couvercle"
+
+msgctxt "box panel"
+msgid "Lid right"
+msgstr "Droite du couvercle"

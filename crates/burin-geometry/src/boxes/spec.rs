@@ -20,6 +20,8 @@ pub enum Lid {
     /// The sides end straight, and a loose lid sits on them: a flat panel the size of the box, with a
     /// plug glued under it that fits inside the box and holds it in place.
     SetOn,
+    /// The sides end straight, and a shallow box turned over fits over their top.
+    SlipOn,
 }
 
 /// A box to make, in the job's unit.
@@ -35,8 +37,11 @@ pub struct BoxSpec {
     pub finger: f64,
     /// The play left between a finger and its gap, so the panels go together.
     pub play: f64,
-    /// The play left on each side between a set-on lid's plug and the inside of the box.
+    /// The play left on each side between a lid and the box: a set-on lid's plug and the inside of
+    /// the box, or a slip-on lid's inside and the outside of the box.
     pub lid_play: f64,
+    /// How tall a slip-on lid is, outside.
+    pub lid_height: f64,
     /// The cutter's diameter: inside corners are cleared for it, and no gap is narrower than it.
     pub cutter: f64,
 }
@@ -71,7 +76,7 @@ impl BoxSpec {
             return Err(BoxProblem::NotASize);
         }
         let at_least_none = |v: f64| v.is_finite() && v >= 0.0;
-        if ![self.play, self.lid_play, self.cutter].into_iter().all(at_least_none) {
+        if ![self.play, self.lid_play, self.lid_height, self.cutter].into_iter().all(at_least_none) {
             return Err(BoxProblem::NotASize);
         }
         let [w, d, h] = self.outside();
@@ -102,8 +107,10 @@ impl BoxSpec {
         for kind in [PanelKind::Left, PanelKind::Right] {
             panels.push(Panel::traced(kind, [ly, lz, top(ly), lz], self));
         }
-        if self.lid == Lid::SetOn {
-            panels.extend(self.set_on_lid([w, d])?);
+        match self.lid {
+            Lid::SetOn => panels.extend(self.set_on_lid([w, d])?),
+            Lid::SlipOn => panels.extend(self.slip_on_lid([w, d])?),
+            Lid::Closed | Lid::Open => {}
         }
         Ok(panels)
     }
@@ -117,6 +124,15 @@ impl BoxSpec {
         }
         let plain = |[w, d]: [f64; 2]| [Edge::plain(w, t), Edge::plain(d, t), Edge::plain(w, t), Edge::plain(d, t)];
         Ok([Panel::traced(PanelKind::Lid, plain(outside), self), Panel::traced(PanelKind::LidPlug, plain(plug), self)])
+    }
+
+    /// A slip-on lid for a box `outside` wide and deep: an open box as tall as the lid, whose inside is
+    /// the box's outside with the lid's play all round, its bottom the lid's top.
+    fn slip_on_lid(&self, outside: [f64; 2]) -> Result<Vec<Panel>, BoxProblem> {
+        let room = 2.0 * (self.thickness + self.lid_play);
+        let lid =
+            BoxSpec { size: [outside[0] + room, outside[1] + room, self.lid_height], measured: Measured::Outside, lid: Lid::Open, ..*self };
+        Ok(lid.panels()?.into_iter().map(Panel::of_lid).collect())
     }
 
     /// Whether a panel's corner is kept: when both edges meeting there keep their ends.
