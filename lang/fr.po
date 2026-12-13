@@ -9466,8 +9466,11 @@ msgstr "Diamètre de la fraise"
 msgid "Inside corners are cleared for it."
 msgstr "Les coins intérieurs sont dégagés pour elle."
 
-msgid "Each panel is a shape of its own, on the Box layer: give them a profile toolpath to cut them out."
-msgstr "Chaque panneau est une forme à part, sur le calque Boîte : donnez-leur un parcours de profil pour les découper."
+msgid "Each panel is a shape of its own, on the Box layer."
+msgstr "Chaque panneau est une forme à part, sur le calque Boîte."
+
+msgid "Then open a profile toolpath that cuts them out"
+msgstr "Puis ouvrir un parcours de profil qui les découpe"
 
 msgid "Make the box"
 msgstr "Créer la boîte"

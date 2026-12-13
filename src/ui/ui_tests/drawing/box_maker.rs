@@ -60,3 +60,31 @@ fn the_box_maker_opens_from_the_draw_tab_and_makes_the_box() {
     assert!(h.state().shape_windows.box_maker.is_none());
     assert_eq!(h.state().work.doc.vectors.len(), 6);
 }
+
+/// Made with its profile asked for: the toolpath form opens on the panels, outside them, through the
+/// board, with tabs and the box's cutter.
+#[test]
+fn the_box_comes_with_its_profile_toolpath_ready() {
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    click(&mut h, "Box maker: panels jointed with fingers");
+    // A cutter half as wide as the one the project's profile would take: that one is used, made to measure.
+    let (thickness, cutter) = {
+        let f = h.state_mut().shape_windows.box_maker.as_mut().unwrap();
+        f.spec.cutter /= 2.0;
+        (f.spec.thickness, f.spec.cutter)
+    };
+    h.run();
+    click(&mut h, "Make the box");
+    let a = h.state();
+    assert_eq!(a.work.selection.shapes.len(), 6);
+    let RightMode::Op { op, .. } = &a.machining.right else { panic!("no toolpath form open") };
+    assert_eq!(op.kind, crate::cam::toolpath::OpKind::Profile);
+    assert_eq!(op.side, crate::cam::toolpath::Side::Outside);
+    assert!(op.tabs);
+    // Through the board, no deeper than the job allows (it has no spoil board to cut into).
+    assert!(op.cut_depth >= thickness.min(a.work.doc.job.deepest_allowed()) - 1e-9);
+    let metric = a.work.doc.job.units == crate::project::Units::Mm;
+    assert!((op.tool.in_units(metric).dia - cutter).abs() < 1e-9);
+}

@@ -15,9 +15,9 @@ const PREVIEW_HEIGHT: f32 = 260.0;
 const PREVIEW_GAP: f32 = 8.0;
 
 impl ShapeWindows {
-    /// The Box Maker window, while open; whether it put a box on the sheet.
-    pub(in crate::ui) fn box_maker_window(&mut self, ctx: &egui::Context, work: &mut Work) -> bool {
-        let Some(mut f) = self.box_maker.take() else { return false };
+    /// The Box Maker window, while open; what was asked for when it has just put a box on the sheet.
+    pub(in crate::ui) fn box_maker_window(&mut self, ctx: &egui::Context, work: &mut Work) -> Option<BoxForm> {
+        let mut f = self.box_maker.take()?;
         let unit = work.doc.job.unit();
         let mut open = true;
         let mut make = false;
@@ -34,7 +34,7 @@ impl ShapeWindows {
                 ui.add_space(6.0);
                 board_and_cutter(ui, &mut f, unit);
                 ui.add_space(6.0);
-                make = preview_and_make(ui, &f);
+                make = preview_and_make(ui, &mut f);
             });
         let mut made = false;
         if make {
@@ -43,10 +43,13 @@ impl ShapeWindows {
                 Err(why) => f.problem = Some(why),
             }
         }
-        if open && !made {
+        if made {
+            return Some(f);
+        }
+        if open {
             self.box_maker = Some(f);
         }
-        made
+        None
     }
 }
 
@@ -91,7 +94,7 @@ fn board_and_cutter(ui: &mut egui::Ui, f: &mut BoxForm, unit: &str) {
 }
 
 /// The panels drawn as they come out, what is wrong if anything, and the button that makes them.
-fn preview_and_make(ui: &mut egui::Ui, f: &BoxForm) -> bool {
+fn preview_and_make(ui: &mut egui::Ui, f: &mut BoxForm) -> bool {
     match f.spec.panels() {
         Ok(panels) => draw_panels(ui, &panels),
         Err(problem) => {
@@ -101,11 +104,8 @@ fn preview_and_make(ui: &mut egui::Ui, f: &BoxForm) -> bool {
     if let Some(why) = &f.problem {
         ui.label(RichText::new(why).color(ERROR));
     }
-    ui.label(
-        RichText::new(tr("Each panel is a shape of its own, on the Box layer: give them a profile toolpath to cut them out."))
-            .size(11.5)
-            .color(MUTED()),
-    );
+    ui.label(RichText::new(tr("Each panel is a shape of its own, on the Box layer.")).size(11.5).color(MUTED()));
+    ui.checkbox(&mut f.profile, tr("Then open a profile toolpath that cuts them out"));
     ui.add_space(4.0);
     ui.button(tr("Make the box")).clicked()
 }
