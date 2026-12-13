@@ -5,6 +5,7 @@ use crate::i18n::tr;
 use crate::project::Doc;
 use crate::ui::app::*;
 use crate::ui::dialog;
+use crate::ui::dialog::FitsTheScreen;
 use crate::ui::model::view3d::SurfaceState;
 use crate::ui::theme::MUTED;
 
@@ -32,7 +33,7 @@ impl ProjectFiles {
         }
         let mut open = true;
         let before = work.doc.notes.clone();
-        dialog::tool_window(ctx, tr("Notes"), "notes", &mut open).resizable(true).default_width(440.0).show(ctx, |ui| {
+        dialog::tool_window(ctx, tr("Notes"), "notes", &mut open).resizable(true).default_width(440.0).show_fitting(ctx, |ui| {
             ui.add(egui::TextEdit::multiline(&mut work.doc.notes).desired_width(f32::INFINITY).desired_rows(10));
             ui.label(egui::RichText::new(tr("Saved with the job, printed on its job sheet, and written where a post processor asks for them. Start with a dot to see them each time the job opens.")).size(12.0).color(MUTED()));
         });
@@ -50,15 +51,20 @@ impl HelpAndKeys {
         }
         let mut open = true;
         let text = support_text(&work.doc, surface);
-        dialog::tool_window(ctx, tr("Details for Support"), "support", &mut open).resizable(true).default_width(520.0).show(ctx, |ui| {
-            let mut shown = text.as_str();
-            ui.add(egui::TextEdit::multiline(&mut shown).desired_width(f32::INFINITY).desired_rows(14).font(egui::TextStyle::Monospace));
-            ui.add_space(6.0);
-            if ui.button(tr("Copy These Details")).clicked() {
-                ui.ctx().copy_text(text.clone());
-                work.notices.status = tr("Copied. Paste this where you were asked for it.").into();
-            }
-        });
+        dialog::tool_window(ctx, tr("Details for Support"), "support", &mut open).resizable(true).default_width(520.0).show_fitting(
+            ctx,
+            |ui| {
+                let mut shown = text.as_str();
+                ui.add(
+                    egui::TextEdit::multiline(&mut shown).desired_width(f32::INFINITY).desired_rows(14).font(egui::TextStyle::Monospace),
+                );
+                ui.add_space(6.0);
+                if ui.button(tr("Copy These Details")).clicked() {
+                    ui.ctx().copy_text(text.clone());
+                    work.notices.status = tr("Copied. Paste this where you were asked for it.").into();
+                }
+            },
+        );
         self.support_open = open;
     }
 }

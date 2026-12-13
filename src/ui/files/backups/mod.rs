@@ -7,6 +7,7 @@ use crate::i18n::tr;
 use crate::project::Doc;
 use crate::ui::app::*;
 use crate::ui::dialog;
+use crate::ui::dialog::FitsTheScreen;
 use crate::ui::theme::MUTED;
 use egui::RichText;
 use std::path::{Path, PathBuf};
@@ -105,19 +106,22 @@ impl App {
         let mut chosen = None;
         let versions = self.work.path.as_deref().map(list).unwrap_or_default();
         let now = crate::platform::seconds_now();
-        dialog::tool_window(ctx, tr("Project Backups"), "backups", &mut open).resizable(true).default_width(520.0).show(ctx, |ui| {
-            self.files.backup_settings.backup_settings_fields(ui);
-            ui.separator();
-            backup_list(&self.work, ui, &versions, now, &mut chosen);
-            if let Some(project) = &self.work.path {
-                let folder = folder_for(project);
-                if folder.is_dir() && ui.button(tr("Show the Folder")).clicked() {
-                    let address = folder.to_string_lossy().replace('\\', "/").replace(' ', "%20");
-                    let slash = if address.starts_with('/') { "" } else { "/" };
-                    ui.ctx().open_url(egui::OpenUrl::new_tab(format!("file://{slash}{address}")));
+        dialog::tool_window(ctx, tr("Project Backups"), "backups", &mut open).resizable(true).default_width(520.0).show_fitting(
+            ctx,
+            |ui| {
+                self.files.backup_settings.backup_settings_fields(ui);
+                ui.separator();
+                backup_list(&self.work, ui, &versions, now, &mut chosen);
+                if let Some(project) = &self.work.path {
+                    let folder = folder_for(project);
+                    if folder.is_dir() && ui.button(tr("Show the Folder")).clicked() {
+                        let address = folder.to_string_lossy().replace('\\', "/").replace(' ', "%20");
+                        let slash = if address.starts_with('/') { "" } else { "/" };
+                        ui.ctx().open_url(egui::OpenUrl::new_tab(format!("file://{slash}{address}")));
+                    }
                 }
-            }
-        });
+            },
+        );
         self.files.backups_open = open;
         if let Some(v) = chosen {
             // Work not saved would go: asked about in the usual way first.

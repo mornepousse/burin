@@ -6,6 +6,7 @@ use crate::model3d::gridtools::{offset_grid, outline_of, surface_from};
 use crate::model3d::relief::{Combine, Component, Profile};
 use crate::ui::app::{Model3d, Work};
 use crate::ui::dialog;
+use crate::ui::dialog::FitsTheScreen;
 use crate::ui::model::modeltools::ModelToolsState;
 use crate::ui::theme::MUTED;
 
@@ -86,7 +87,7 @@ impl ModelToolsState {
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
         let unit = work.doc.job.unit();
-        dialog::tool_window(ctx, tr("Offset Model"), "offset-model", &mut open).show(ctx, |ui| {
+        dialog::tool_window(ctx, tr("Offset Model"), "offset-model", &mut open).show_fitting(ctx, |ui| {
             ui.set_max_width(320.0);
             ui.label(egui::RichText::new(tr("Give the offset distance, then OK makes a new component: the visible model with that offset added. Below 0 it goes inward.")).size(12.0).color(MUTED()));
             ui.horizontal(|ui| {

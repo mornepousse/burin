@@ -6,6 +6,7 @@ use crate::model3d::gridtools::{draft_grid, outline_of, surface_from, DRAFT_MOST
 use crate::model3d::relief::{Combine, Component, Profile};
 use crate::ui::app::{Model3d, Work};
 use crate::ui::dialog;
+use crate::ui::dialog::FitsTheScreen;
 use crate::ui::model::modeltools::ModelToolsState;
 use crate::ui::theme::MUTED;
 
@@ -69,7 +70,7 @@ impl ModelToolsState {
         let Some(mut angle) = self.draft else { return };
         let mut open = true;
         let (mut apply, mut close) = (false, false);
-        dialog::tool_window(ctx, tr("Add Draft to Model"), "draft-model", &mut open).show(ctx, |ui| {
+        dialog::tool_window(ctx, tr("Add Draft to Model"), "draft-model", &mut open).show_fitting(ctx, |ui| {
             ui.set_max_width(320.0);
             ui.label(
                 egui::RichText::new(tr(

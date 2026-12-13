@@ -5,6 +5,7 @@ use crate::model3d::gridtools::{emboss_grids, emboss_heights, surface_from, Embo
 use crate::model3d::relief::Profile;
 use crate::ui::app::{Model3d, Work};
 use crate::ui::dialog;
+use crate::ui::dialog::FitsTheScreen;
 use crate::ui::model::modeltools::ModelToolsState;
 use crate::ui::theme::MUTED;
 
@@ -49,7 +50,7 @@ impl Model3d {
         let Some(mut form) = self.model_tools.emboss else { return };
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
-        dialog::tool_window(ctx, tr("Emboss Component"), "emboss", &mut open).show(ctx, |ui| {
+        dialog::tool_window(ctx, tr("Emboss Component"), "emboss", &mut open).show_fitting(ctx, |ui| {
             ui.set_max_width(320.0);
             // The warning is shown in the form rather than before it.
             ui.label(

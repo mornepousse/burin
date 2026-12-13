@@ -7,6 +7,7 @@ use crate::i18n::tr;
 use crate::project::series::var_copies::data_names;
 use crate::ui::app::*;
 use crate::ui::dialog;
+use crate::ui::dialog::FitsTheScreen;
 use crate::ui::drawing::codes::series::{codes_are_chosen, codes_can_be_one_size, one_size_box, try_one_first};
 use crate::ui::theme::{ERROR, MUTED, WARNING};
 use egui::{Align2, RichText};
@@ -36,7 +37,7 @@ impl App {
         let at = self.layout.beside_card(ctx);
         let shown = dialog::tool_window_at(tr("Copy with Variables"), "var-copy", &mut open, Align2::RIGHT_TOP, at)
             .default_width(360.0)
-            .show(ctx, |ui| {
+            .show_fitting(ctx, |ui| {
                 ui.spacing_mut().item_spacing.y = 5.0;
                 // On a low screen the fields scroll, and the buttons stay in sight.
                 let most = (ctx.content_rect().height() - ITS_TITLE - f.below).max(LEAST_FIELDS);

@@ -6,6 +6,7 @@ use crate::i18n::tr;
 use crate::project::Guide;
 use crate::ui::app::*;
 use crate::ui::dialog;
+use crate::ui::dialog::FitsTheScreen;
 use crate::ui::drawing::canvas::View2dState;
 use crate::ui::icons::Icon;
 use crate::ui::theme::MUTED;
@@ -61,7 +62,7 @@ impl GuideWindows {
         let (mut close, mut delete) = (false, false);
         dialog::tool_window_at(tr("Guide"), "guide-properties", &mut open, Align2::RIGHT_TOP, layout.beside_card(ctx))
             .default_width(260.0)
-            .show(ctx, |ui| {
+            .show_fitting(ctx, |ui| {
                 ui.spacing_mut().item_spacing.y = 5.0;
                 guide_fields(ui, &mut g, zero, unit);
                 ui.add_space(4.0);

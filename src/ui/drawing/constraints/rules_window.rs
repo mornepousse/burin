@@ -5,6 +5,7 @@ use crate::geom::{self};
 use crate::project::constraints::Kind;
 use crate::project::Doc;
 use crate::ui::app::*;
+use crate::ui::dialog::FitsTheScreen;
 use crate::ui::icons::{self, Icon};
 use crate::ui::{theme, worded_button};
 use egui::{vec2, Color32};
@@ -168,7 +169,7 @@ impl RulesState {
             .default_width(300.0)
             .pivot(egui::Align2::RIGHT_TOP)
             .default_pos(at)
-            .show(ctx, |ui| {
+            .show_fitting(ctx, |ui| {
                 self.rules_list(work, ui);
             });
         if !open {

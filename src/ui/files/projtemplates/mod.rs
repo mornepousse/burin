@@ -4,6 +4,7 @@
 use crate::i18n::tr;
 use crate::project::Doc;
 use crate::ui::app::{App, ProjectFiles, Screen, Work};
+use crate::ui::dialog::FitsTheScreen;
 use crate::ui::form_types::Leave;
 use crate::ui::theme::WARNING;
 use crate::ui::{folders, wide};
@@ -48,7 +49,7 @@ impl ProjectFiles {
             .resizable(false)
             .pivot(Align2::CENTER_CENTER)
             .default_pos(ctx.content_rect().center())
-            .show(ctx, |ui| {
+            .show_fitting(ctx, |ui| {
                 ui.set_width(300.0);
                 ui.label(tr("The whole project is kept: material, shapes, layers and toolpaths. File > New from Template starts from it."));
                 ui.add_space(6.0);

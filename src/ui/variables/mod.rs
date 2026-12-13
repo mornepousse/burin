@@ -13,6 +13,7 @@ use crate::i18n::tr;
 use crate::project::{docvars_text, read_docvars, variables_problem, Doc, DOCVARS_EXTENSION};
 use crate::ui::app::{App, Notices, ShapeWindows};
 use crate::ui::dialog;
+use crate::ui::dialog::FitsTheScreen;
 use crate::ui::theme::{MUTED, WARNING};
 
 #[cfg(test)]
@@ -71,7 +72,7 @@ impl App {
         let Some(mut form) = self.shape_windows.variables_form.take() else { return };
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
-        dialog::tool_window(ctx, tr("Document Variables"), "document-variables", &mut open).show(ctx, |ui| {
+        dialog::tool_window(ctx, tr("Document Variables"), "document-variables", &mut open).show_fitting(ctx, |ui| {
             ui.label(
                 egui::RichText::new(tr(
                     "Type {name} in any number box to use a value. Sums can also use W, H and T for the job's width, height and thickness.",

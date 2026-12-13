@@ -6,6 +6,7 @@ use crate::i18n::tr;
 use crate::import::SizeDoubt;
 use crate::project::Doc;
 use crate::ui::app::Work;
+use crate::ui::dialog::FitsTheScreen;
 use crate::ui::files::import_size;
 use crate::ui::panels::note;
 use egui::{vec2, Align2, RichText, Ui};
@@ -99,7 +100,7 @@ impl ImportNotice {
             .default_width(380.0)
             .pivot(Align2::CENTER_TOP)
             .default_pos(top)
-            .show(ctx, |ui| {
+            .show_fitting(ctx, |ui| {
                 egui::ScrollArea::vertical().max_height(420.0).show(ui, |ui| {
                     for (k, file) in self.files.iter().enumerate() {
                         if let Some(choice) = file_notice_ui(&work.doc, ui, file) {

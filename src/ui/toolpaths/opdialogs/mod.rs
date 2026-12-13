@@ -3,6 +3,7 @@
 
 use crate::cam::toolpath::{self};
 use crate::ui::app::*;
+use crate::ui::dialog::FitsTheScreen;
 use crate::ui::toolpaths::recalc::WorkedOut;
 use crate::ui::{dialog, primary, theme};
 use egui::RichText;
@@ -42,7 +43,7 @@ impl Machining {
         } else {
             crate::i18n::tr("Tool will cut through the material")
         };
-        dialog::modal(title).show(ctx, |ui| {
+        dialog::modal(title).show_fitting(ctx, |ui| {
             ui.set_width(330.0);
             let headline = if board > 0.0 { crate::i18n::tr("This toolpath goes deeper than the material and its board.") } else { crate::i18n::tr("This toolpath goes deeper than the material is thick.") };
             ui.label(RichText::new(headline).strong().color(theme::ERROR));

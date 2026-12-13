@@ -4,6 +4,7 @@ use crate::i18n::tr;
 use crate::model3d::gridtools::{board_bands, slice_bands, MOST_SLICES};
 use crate::ui::app::Work;
 use crate::ui::dialog;
+use crate::ui::dialog::FitsTheScreen;
 use crate::ui::model::modeltools::ModelToolsState;
 use crate::ui::theme::MUTED;
 
@@ -54,7 +55,7 @@ impl ModelToolsState {
         let range = work.doc.model().range().map(|(_, lo, hi)| (lo, hi));
         let height = range.map_or(0.0, |(lo, hi)| hi - lo);
         let material = work.doc.job.thickness();
-        dialog::tool_window(ctx, tr("Slice Model"), "slice-model", &mut open).show(ctx, |ui| {
+        dialog::tool_window(ctx, tr("Slice Model"), "slice-model", &mut open).show_fitting(ctx, |ui| {
             ui.label(tf!("Model Thickness: {} {}", crate::cam::toolpath::trim(height), unit));
             ui.label(tf!("Material Thickness: {} {}", crate::cam::toolpath::trim(material), unit));
             slice_thickness_or_count(ui, &mut form, unit);

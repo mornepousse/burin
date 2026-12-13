@@ -2,6 +2,7 @@
 
 use crate::project::{Doc, Toolpath};
 use crate::ui::app::Tiling;
+use crate::ui::dialog::FitsTheScreen;
 use crate::ui::drawing::canvas::View2dState;
 use crate::ui::faces;
 use crate::ui::icons::{self, Icon};
@@ -18,7 +19,7 @@ impl Machining {
     /// How long the visible toolpaths take, one by one and together.
     fn machining_time_window(&mut self, doc: &Doc, ctx: &egui::Context) {
         let mut open = true;
-        egui::Window::new(crate::i18n::tr("Machining Time")).open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
+        egui::Window::new(crate::i18n::tr("Machining Time")).open(&mut open).collapsible(false).resizable(false).show_fitting(ctx, |ui| {
             let mut total = 0.0;
             let rapid = doc.job.usual_rapid();
             for t in doc.toolpaths.iter().filter(|t| t.visible && doc.side().has_toolpath(t)) {

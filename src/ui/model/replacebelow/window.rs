@@ -3,6 +3,7 @@
 use super::Under;
 use crate::i18n::tr;
 use crate::ui::app::{Model3d, Work};
+use crate::ui::dialog::FitsTheScreen;
 use crate::ui::icons::Icon;
 use crate::ui::{dialog, explain, icon_caps, pictured_pills, theme, Pic};
 use egui::{pos2, Ui};
@@ -27,7 +28,7 @@ impl Model3d {
             egui::Align2::LEFT_TOP,
             pos2(ctx.content_rect().right() - 320.0, 90.0),
         )
-        .show(ctx, |ui| {
+        .show_fitting(ctx, |ui| {
             ui.set_max_width(280.0);
             plane_height_choice(ui, &mut plane, top, unit);
             what_goes_under_choice(ui, &mut with, &others);

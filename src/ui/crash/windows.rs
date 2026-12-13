@@ -3,6 +3,7 @@
 use crate::i18n::tr;
 use crate::ui::app::*;
 use crate::ui::crash::{self, CrashState};
+use crate::ui::dialog::FitsTheScreen;
 use crate::ui::{dialog, theme};
 use egui::RichText;
 
@@ -32,7 +33,7 @@ impl HelpAndKeys {
             .resizable(true)
             .default_width(640.0)
             .default_height(420.0)
-            .show(ctx, |ui| asked = self.crashes.crash_reports(ui, &reports));
+            .show_fitting(ctx, |ui| asked = self.crashes.crash_reports(ui, &reports));
         if let Some(file) = asked.remove {
             let _ = std::fs::remove_file(file);
         }
@@ -127,7 +128,7 @@ impl App {
         }
         let mut open = true;
         let (mut see, mut restore, mut forget) = (false, false, false);
-        dialog::tool_window(ctx, tr("Last Time"), "after-crash", &mut open).default_width(420.0).show(ctx, |ui| {
+        dialog::tool_window(ctx, tr("Last Time"), "after-crash", &mut open).default_width(420.0).show_fitting(ctx, |ui| {
             if self.help.crashes.unseen > 0 {
                 ui.label(tr("Burin didn't close normally last time. A report is on this computer, and nothing has been sent."));
                 ui.add_space(4.0);

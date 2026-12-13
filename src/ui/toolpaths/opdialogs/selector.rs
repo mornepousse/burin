@@ -4,6 +4,7 @@ use crate::cam::toolpath::{self, VectorFilter};
 use crate::project::Doc;
 use crate::ui::app::*;
 use crate::ui::dialog;
+use crate::ui::dialog::FitsTheScreen;
 use crate::ui::theme;
 use crate::ui::{bold, number, primary};
 use egui::{RichText, Ui};
@@ -35,7 +36,7 @@ impl Machining {
         let names: Vec<String> = work.doc.layers.iter().map(|l| l.name.clone()).collect();
         let before = f.clone();
         let mut close = false;
-        dialog::modal(crate::i18n::tr("Vector Selector")).show(ctx, |ui| {
+        dialog::modal(crate::i18n::tr("Vector Selector")).show_fitting(ctx, |ui| {
             ui.set_width(470.0);
             ui.label(
                 RichText::new(crate::i18n::tr(

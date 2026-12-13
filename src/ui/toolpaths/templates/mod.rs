@@ -4,6 +4,7 @@ use crate::cam::toolpath::Op;
 use crate::i18n::tr;
 use crate::ui::app::*;
 use crate::ui::dialog;
+use crate::ui::dialog::FitsTheScreen;
 use crate::ui::toolpaths::inlay::InlayForm;
 use crate::ui::toolpaths::merge::{MergeChoices, MergeForm};
 use crate::ui::toolpaths::toolpath_array::ArrayForm;
@@ -66,7 +67,7 @@ impl App {
         let Some(items) = self.machining.tp_tools.template_sheets.take() else { return };
         let mut open = true;
         let mut answer = 0;
-        dialog::tool_window(ctx, tr("Toolpath Template"), "template-sheets", &mut open).default_width(360.0).show(ctx, |ui| {
+        dialog::tool_window(ctx, tr("Toolpath Template"), "template-sheets", &mut open).default_width(360.0).show_fitting(ctx, |ui| {
             ui.label(tf!("This job has {} sheets. Put the template's toolpaths on every sheet, each with that sheet's shapes and named after it, or only on this one?", self.work.doc.sheets().count()));
             ui.add_space(6.0);
             ui.horizontal_wrapped(|ui| {
@@ -91,7 +92,7 @@ impl App {
         let Some(waiting) = self.machining.tp_tools.template_waiting.take() else { return };
         let mut open = true;
         let mut answer = 0;
-        dialog::tool_window(ctx, tr("Missing Layers"), "template-layers", &mut open).default_width(380.0).show(ctx, |ui| {
+        dialog::tool_window(ctx, tr("Missing Layers"), "template-layers", &mut open).default_width(380.0).show_fitting(ctx, |ui| {
             ui.label(tr("This template has toolpaths for layers that this job doesn't have:"));
             for name in &waiting.missing {
                 ui.label(RichText::new(name).strong());

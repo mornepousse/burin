@@ -10,6 +10,7 @@ use crate::project::toolpaths::crossing;
 use crate::project::Doc;
 use crate::ui::app::*;
 use crate::ui::dialog;
+use crate::ui::dialog::FitsTheScreen;
 use crate::ui::drawing::canvas::Camera2d;
 use crate::ui::theme::MUTED;
 use egui::RichText;
@@ -21,7 +22,7 @@ impl Machining {
         }
         let mut open = true;
         let unit = work.doc.job.unit();
-        dialog::tool_window_at(tr("No-go zones"), "no-go-zones", &mut open, egui::Align2::RIGHT_TOP, layout.beside_card(ctx)).default_width(300.0).show(ctx, |ui| {
+        dialog::tool_window_at(tr("No-go zones"), "no-go-zones", &mut open, egui::Align2::RIGHT_TOP, layout.beside_card(ctx)).default_width(300.0).show_fitting(ctx, |ui| {
             ui.spacing_mut().item_spacing.y = 5.0;
             ui.label(RichText::new(tr("Places on the table the machine must keep away from on its fast moves: clamps, fixtures, a jig. Fast moves go round them, the tool's radius and the gap clear.")).size(12.0).color(MUTED()));
             let n = work.doc.no_go.len();

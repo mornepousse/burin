@@ -5,6 +5,7 @@ use crate::i18n::tr;
 use crate::project::{Doc, Vector};
 use crate::ui::app::*;
 use crate::ui::dialog;
+use crate::ui::dialog::FitsTheScreen;
 use crate::{fonts, geom};
 use egui::RichText;
 
@@ -38,7 +39,7 @@ impl ShapeWindows {
         let missing = missing_in(&work.doc);
         let (mut open, mut close) = (!missing.is_empty(), false);
         let mut swap = None;
-        dialog::tool_window(ctx, tr("Missing fonts"), "missing-fonts", &mut open).default_width(400.0).show(ctx, |ui| {
+        dialog::tool_window(ctx, tr("Missing fonts"), "missing-fonts", &mut open).default_width(400.0).show_fitting(ctx, |ui| {
             ui.spacing_mut().item_spacing.y = 6.0;
             ui.label(tr("This computer doesn't have every font of this project. The letters drawn with them are kept, and can be cut as they are. To change their words, choose another font: they are then drawn again."));
             for (font, texts) in &missing {

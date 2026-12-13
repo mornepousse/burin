@@ -3,6 +3,7 @@
 
 use crate::i18n::tr;
 use crate::ui::app::HelpAndKeys;
+use crate::ui::dialog::FitsTheScreen;
 use crate::ui::{dialog, theme};
 use egui::RichText;
 
@@ -86,7 +87,7 @@ impl HelpAndKeys {
     /// The version, how the 3D view is drawn, the licence and where Burin lives.
     pub(super) fn about_window(&mut self, ctx: &egui::Context) {
         let mut open = true;
-        egui::Window::new(crate::i18n::tr("About Burin")).open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
+        egui::Window::new(crate::i18n::tr("About Burin")).open(&mut open).collapsible(false).resizable(false).show_fitting(ctx, |ui| {
             // The version, then how the 3D view is drawn.
             let drawing = crate::ui::startup::drawing_name(&crate::ui::startup::graphics_line(), crate::platform::WEB);
             ui.label(RichText::new(tf!("Burin {} ({})", env!("CARGO_PKG_VERSION"), drawing)).strong().size(16.0));
@@ -106,9 +107,10 @@ impl HelpAndKeys {
             return;
         }
         let mut open = true;
-        dialog::tool_window(ctx, tr("Help Contents"), "help-contents", &mut open).resizable(true).default_size([660.0, 380.0]).show(
-            ctx,
-            |ui| {
+        dialog::tool_window(ctx, tr("Help Contents"), "help-contents", &mut open)
+            .resizable(true)
+            .default_size([660.0, 380.0])
+            .show_fitting(ctx, |ui| {
                 ui.horizontal_top(|ui| {
                     ui.vertical(|ui| {
                         ui.set_width(200.0);
@@ -128,8 +130,7 @@ impl HelpAndKeys {
                         });
                     });
                 });
-            },
-        );
+            });
         self.open = open;
     }
 }

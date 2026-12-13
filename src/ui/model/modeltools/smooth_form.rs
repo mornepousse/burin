@@ -5,6 +5,7 @@ use crate::i18n::tr;
 use crate::model3d::gridtools::smoothed;
 use crate::ui::app::Work;
 use crate::ui::dialog;
+use crate::ui::dialog::FitsTheScreen;
 use crate::ui::model::modeltools::ModelToolsState;
 
 /// How much a smoothed component takes from its softened self, at first: it
@@ -30,7 +31,7 @@ impl ModelToolsState {
         let Some(mut form) = self.smooth else { return };
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
-        dialog::tool_window(ctx, tr("Smooth Components"), "smooth", &mut open).show(ctx, |ui| {
+        dialog::tool_window(ctx, tr("Smooth Components"), "smooth", &mut open).show_fitting(ctx, |ui| {
             ui.horizontal(|ui| {
                 ui.label(tr("Smoothing:"));
                 let mut percent = form.blend * 100.0;

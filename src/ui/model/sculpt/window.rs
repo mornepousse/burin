@@ -7,6 +7,7 @@ use crate::model3d::sculpt::Sculpt;
 use crate::model3d::sculpt::ShapedBrush;
 use crate::model3d::sculpt::{SculptMode, SculptTool};
 use crate::ui::app::{Model3d, Work};
+use crate::ui::dialog::FitsTheScreen;
 use crate::ui::theme::MUTED;
 use crate::ui::{dialog, explain, icon_caps, pictured_pills, Pic};
 
@@ -28,7 +29,7 @@ impl Model3d {
             egui::Align2::LEFT_TOP,
             ctx.content_rect().right_top() + egui::vec2(-300.0, 80.0),
         )
-        .show(ctx, |ui| {
+        .show_fitting(ctx, |ui| {
             ui.set_max_width(260.0);
             tool_choice(ui, &mut s);
             brush_sliders(ui, &mut s, side, unit);

@@ -4,6 +4,7 @@ use crate::cam::rates::MATERIALS;
 use crate::cam::toolpath::{OpKind, Tool};
 use crate::project::{Doc, GROUP_SEPARATOR};
 use crate::ui::app::*;
+use crate::ui::dialog::FitsTheScreen;
 use crate::ui::settings_io::remember_tools;
 use crate::ui::toolpaths::op_cards::{vcarve_can_use, vcarve_clearing_can_use};
 use crate::ui::wide;
@@ -74,7 +75,7 @@ impl Machining {
             .collapsible(false)
             .resizable(false)
             .anchor(egui::Align2::CENTER_CENTER, vec2(0.0, 0.0))
-            .show(ctx, |ui| {
+            .show_fitting(ctx, |ui| {
                 ui.allocate_ui(vec2(600.0, 470.0), |ui| {
                     ui.horizontal_top(|ui| {
                         ui.vertical(|ui| self.tool_list.tool_tree_column(&mut work.notices, ui, &mut tools, chosen, keep_to.as_deref()));

@@ -6,6 +6,7 @@ use crate::model3d::gridtools::{surface_from, texture_grid, TextureForm, TEXTURE
 use crate::model3d::relief::{self, Component, Profile};
 use crate::ui::app::{Model3d, Work};
 use crate::ui::dialog;
+use crate::ui::dialog::FitsTheScreen;
 use crate::ui::model::modeltools::ModelToolsState;
 use crate::ui::theme::MUTED;
 
@@ -70,7 +71,7 @@ impl Model3d {
         let Some(mut form) = self.model_tools.texture else { return };
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
-        dialog::tool_window(ctx, tr("Create Texture Area"), "texture-area", &mut open).show(ctx, |ui| {
+        dialog::tool_window(ctx, tr("Create Texture Area"), "texture-area", &mut open).show_fitting(ctx, |ui| {
             ui.set_max_width(320.0);
             ui.label(egui::RichText::new(tr("The chosen component is repeated inside the chosen closed shapes, or over the whole job. Values are percent of its size.")).size(12.0).color(MUTED()));
             for (label, values, least) in [(tr("Spacing"), &mut form.spacing, TEXTURE_SPACING_LEAST), (tr("Shift every other row or column"), &mut form.shift, 0.0)] {

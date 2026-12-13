@@ -8,6 +8,7 @@ use crate::model3d::sweep::*;
 use crate::project::Doc;
 use crate::ui::app::{Model3d, Work};
 use crate::ui::dialog;
+use crate::ui::dialog::FitsTheScreen;
 use crate::ui::model::modeltools::ModelToolsState;
 use crate::ui::theme::MUTED;
 
@@ -98,7 +99,7 @@ impl Model3d {
             egui::Align2::LEFT_TOP,
             ctx.content_rect().left_top() + egui::vec2(260.0, 90.0),
         )
-        .show(ctx, |ui| {
+        .show_fitting(ctx, |ui| {
             ui.set_max_width(300.0);
             ui.label(
                 egui::RichText::new(tr("Choose the two rails first, then the open cross sections, and click Use Selection."))
@@ -203,7 +204,7 @@ impl Model3d {
             egui::Align2::LEFT_TOP,
             ctx.content_rect().left_top() + egui::vec2(260.0, 90.0),
         )
-        .show(ctx, |ui| {
+        .show_fitting(ctx, |ui| {
             ui.set_max_width(300.0);
             ui.label(
                 egui::RichText::new(tr("Choose the rails first, then the open cross section last, and click Use Selection."))

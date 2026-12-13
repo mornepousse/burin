@@ -4,6 +4,7 @@ use crate::cam::toolpath::{self};
 use crate::i18n::tr;
 use crate::ui::app::*;
 use crate::ui::dialog;
+use crate::ui::dialog::FitsTheScreen;
 use crate::ui::theme::MUTED;
 use egui::RichText;
 
@@ -36,7 +37,7 @@ impl Machining {
         if !visible.contains(&index) {
             index = visible.first().copied().unwrap_or(0);
         }
-        dialog::tool_window(ctx, tr("Start Again From a Cut"), "resume", &mut open).default_width(420.0).show(ctx, |ui| {
+        dialog::tool_window(ctx, tr("Start Again From a Cut"), "resume", &mut open).default_width(420.0).show_fitting(ctx, |ui| {
             ui.label(
                 RichText::new(tr(
                     "After a stop, write a file that starts from one of a toolpath's cuts, then goes on with the toolpaths after it.",

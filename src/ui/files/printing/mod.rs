@@ -11,6 +11,7 @@ use crate::i18n::tr;
 use crate::project::{Doc, Units};
 use crate::ui::app::{ProjectFiles, Work};
 use crate::ui::dialog;
+use crate::ui::dialog::FitsTheScreen;
 use crate::ui::theme::MUTED;
 
 pub(crate) use crate::export::printing::{pdf, Paper, PrintSetup};
@@ -26,7 +27,7 @@ impl ProjectFiles {
         let mut open = true;
         let (_, points) = if work.doc.job.units == crate::project::Units::Mm { ("mm", 72.0 / 25.4) } else { ("in", 72.0) };
         let job = [work.doc.job.width() * points, work.doc.job.height() * points];
-        dialog::tool_window(ctx, tr("Print Setup"), "print-setup", &mut open).show(ctx, |ui| {
+        dialog::tool_window(ctx, tr("Print Setup"), "print-setup", &mut open).show_fitting(ctx, |ui| {
             let setup = &mut self.print_setup;
             egui::Grid::new("print-setup-grid").num_columns(2).spacing([12.0, 8.0]).show(ui, |ui| {
                 ui.label(tr("Paper"));

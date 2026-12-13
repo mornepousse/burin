@@ -1,6 +1,7 @@
 //! The preferences window.
 
 use crate::i18n::Lang;
+use crate::ui::dialog::FitsTheScreen;
 use crate::ui::folders;
 use crate::ui::icons::{self, Icon};
 use crate::ui::keys::{Action, Keys, PrefsState, Shortcut};
@@ -26,7 +27,7 @@ impl HelpAndKeys {
             .default_height(680.0)
             .pivot(Align2::CENTER_CENTER)
             .default_pos(ctx.content_rect().center())
-            .show(ctx, |ui| self.preferences_body(ui));
+            .show_fitting(ctx, |ui| self.preferences_body(ui));
         if !open {
             self.prefs.open = false;
             self.prefs.waiting = None;

@@ -6,6 +6,7 @@ use crate::model3d::relief::{Combine, Component, Profile};
 use crate::project::{Job, Vector};
 use crate::ui::app::Work;
 use crate::ui::dialog;
+use crate::ui::dialog::FitsTheScreen;
 use crate::ui::model::modeltools::ModelToolsState;
 
 /// The Turn and Spin window's choices.
@@ -73,7 +74,7 @@ impl ModelToolsState {
         let mut open = true;
         let (mut apply, mut close) = (false, false);
         let unit = work.doc.job.unit();
-        dialog::tool_window(ctx, tr("Turn and Spin"), "turn-spin", &mut open).show(ctx, |ui| {
+        dialog::tool_window(ctx, tr("Turn and Spin"), "turn-spin", &mut open).show_fitting(ctx, |ui| {
             ui.radio_value(&mut form.turn, true, tr("Turn (rotate) around line from start point to end point"));
             ui.radio_value(&mut form.turn, false, tr("Spin around left end point"));
             ui.checkbox(&mut form.scale_to_height, tr("Scale To Exact Height"));

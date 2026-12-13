@@ -16,6 +16,7 @@ mod sending;
 mod tests;
 
 // Only the tests name this one.
+use crate::ui::dialog::FitsTheScreen;
 pub(super) use sending::mail_link;
 #[cfg(test)]
 pub(super) use sending::relay_answer;
@@ -265,7 +266,7 @@ impl HelpAndKeys {
         let Some(mut form) = self.report.form.take() else { return };
         let details = support::support_text(&work.doc, surface);
         let mut open = true;
-        dialog::tool_window(ctx, tr("Send Feedback"), "feedback", &mut open).resizable(true).default_width(560.0).show(ctx, |ui| {
+        dialog::tool_window(ctx, tr("Send Feedback"), "feedback", &mut open).resizable(true).default_width(560.0).show_fitting(ctx, |ui| {
             feedback_fields(ui, &mut form);
             let body = form.body(&details);
             draft_preview(ui, &body);

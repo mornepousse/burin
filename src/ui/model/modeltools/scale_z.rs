@@ -3,6 +3,7 @@
 use crate::i18n::tr;
 use crate::ui::app::{Model3d, Work};
 use crate::ui::dialog;
+use crate::ui::dialog::FitsTheScreen;
 use crate::ui::theme::MUTED;
 
 impl Model3d {
@@ -36,7 +37,7 @@ impl Model3d {
         let (mut apply, mut cancel) = (false, false);
         let top = work.model.as_ref().map_or(0.0, |m| m.max() as f64);
         let unit = work.doc.job.unit();
-        dialog::tool_window(ctx, tr("Scale Model Z Height"), "scale-z", &mut open).show(ctx, |ui| {
+        dialog::tool_window(ctx, tr("Scale Model Z Height"), "scale-z", &mut open).show_fitting(ctx, |ui| {
             ui.label(tf!("The model's highest point is {} {} now.", crate::cam::toolpath::trim(top), unit));
             ui.horizontal(|ui| {
                 ui.label(tr("New height:"));

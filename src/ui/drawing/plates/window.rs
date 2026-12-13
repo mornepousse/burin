@@ -5,6 +5,7 @@ use crate::formula::{first_line, text_of_file, Separator};
 use crate::i18n::tr;
 use crate::project::series::plates::{counted, Fill};
 use crate::ui::app::*;
+use crate::ui::dialog::FitsTheScreen;
 use crate::ui::drawing::codes::series::{codes_are_chosen, codes_can_be_one_size, one_size_box, try_one_first};
 use crate::ui::theme::{ACCENT, ERROR, MUTED, ON_ACCENT};
 use egui::{Align2, RichText};
@@ -24,7 +25,7 @@ impl App {
             .default_width(720.0)
             .pivot(Align2::CENTER_CENTER)
             .default_pos(ctx.content_rect().center())
-            .show(ctx, |ui| {
+            .show_fitting(ctx, |ui| {
                 ui.columns(2, |cols| {
                     plates_sizes(&self.work, &mut cols[0], &mut f, plate, unit);
                     make = plates_data(&mut self.work, &mut cols[1], &mut f);

@@ -5,6 +5,7 @@
 use crate::cam::toolpath::OpKind;
 use crate::i18n::tr;
 use crate::ui::app::*;
+use crate::ui::dialog::FitsTheScreen;
 use crate::ui::keys::{Action, Keys};
 use crate::ui::theme;
 use egui::{Align2, Key, RichText};
@@ -123,7 +124,7 @@ impl App {
             .resizable(false)
             .fixed_size([460.0, 0.0])
             .anchor(Align2::CENTER_TOP, [0.0, top])
-            .show(ctx, |ui| {
+            .show_fitting(ctx, |ui| {
                 if let Some(clicked) = palette_lines(&mut self.help, ui, &found) {
                     chosen = Some(clicked);
                 }

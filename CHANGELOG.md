@@ -11,6 +11,9 @@ rounds it another way when another radius or kind is set, whoever rounded it: co
 DXF, SVG, PDF and other files, and corners rounded in Burin and then turned or resized, which were left
 as they were before.
 
+**Long windows on small screens.** A window taller than the screen, or than the browser's page in the web
+version, now scrolls, so its bottom and its buttons can always be reached. Windows that fit are as before.
+
 ## 0.18.0 (2026-12-13)
 
 **The web version no longer freezes while it works.** Toolpaths are worked out away from the page, and the 3D

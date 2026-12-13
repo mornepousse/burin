@@ -6,6 +6,7 @@ use crate::fit::FitKind;
 use crate::i18n::tr;
 use crate::project::Units;
 use crate::ui::app::*;
+use crate::ui::dialog::FitsTheScreen;
 use crate::ui::icons::Icon;
 use crate::ui::{dialog, theme};
 use egui::{vec2, RichText, Sense};
@@ -100,7 +101,7 @@ impl App {
         self.shape_windows.curve_fit.refresh_smoothing(&self.work);
         let mut open = true;
         let mut apply = false;
-        dialog::tool_window(ctx, tr("Smooth Shapes"), "curve-fit", &mut open).default_width(360.0).show(ctx, |ui| {
+        dialog::tool_window(ctx, tr("Smooth Shapes"), "curve-fit", &mut open).default_width(360.0).show_fitting(ctx, |ui| {
             self.shape_windows.curve_fit.curve_fit_settings(&self.work, ui);
             ui.add_space(6.0);
             let some = self.shape_windows.curve_fit.smoothing_result(&self.work, ui);

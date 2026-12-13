@@ -5,6 +5,7 @@ use crate::cam::machine_models::{MachineModel, MODELS};
 use crate::i18n::tr;
 use crate::project::MachineProfile;
 use crate::ui::app::*;
+use crate::ui::dialog::FitsTheScreen;
 use crate::ui::icons::Icon;
 use crate::ui::toolpaths::machines::MachinesState;
 use crate::ui::{dialog, theme};
@@ -38,7 +39,7 @@ impl MachineFiles {
     pub(crate) fn machine_setup_window(&mut self, notices: &mut Notices, ctx: &egui::Context) {
         let Some(mut f) = self.machines.setup.take() else { return };
         let (mut open, mut add) = (true, false);
-        dialog::tool_window(ctx, tr("Set up your machine"), "machine-setup", &mut open).default_width(430.0).show(ctx, |ui| {
+        dialog::tool_window(ctx, tr("Set up your machine"), "machine-setup", &mut open).default_width(430.0).show_fitting(ctx, |ui| {
             ui.spacing_mut().item_spacing.y = 6.0;
             match &mut f.machine {
                 None => f.machine = self.machine_choice(ui, &mut f.typed),

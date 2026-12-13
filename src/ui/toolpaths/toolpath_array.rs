@@ -10,6 +10,7 @@ use crate::i18n::tr;
 use crate::project::toolpaths::{ArrayGrid, MOST_ROWS_OR_COLUMNS};
 use crate::project::{Doc, Units};
 use crate::ui::app::*;
+use crate::ui::dialog::FitsTheScreen;
 use crate::ui::drawing::canvas::Camera2d;
 use crate::ui::toolpaths::templates::ToolpathToolsState;
 use crate::ui::{dialog, theme};
@@ -106,7 +107,7 @@ impl App {
             self.layout.beside_card(ctx),
         )
         .default_width(340.0)
-        .show(ctx, |ui| {
+        .show_fitting(ctx, |ui| {
             ui.spacing_mut().item_spacing.y = 5.0;
             crate::ui::icon_caps(ui, crate::ui::icons::Icon::TpProfile, tr("Toolpaths copied (those showing)"));
             if sources.is_empty() {
