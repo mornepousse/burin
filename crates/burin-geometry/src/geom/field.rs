@@ -1,10 +1,14 @@
 //! The distance field: a grid of how far each place is from a shape's outline, and its level lines.
 
+use super::seg_grid::SegGrid;
 use super::{bbox, dist2_seg, simplify_loop, Path, NEAR, P, ROUNDING};
 use std::collections::HashMap;
 
 /// The side, in cells, of the square blocks a distance field is worked out by.
 const FIELD_BLOCK: usize = 8;
+/// From this many segments the nearest are looked up in a grid of them; with fewer, measuring
+/// them all is quicker.
+const GRID_FROM: usize = 4096;
 
 /// A regular grid of signed distances: positive inside the shape, negative outside.
 #[derive(Clone, Debug)]
@@ -36,6 +40,7 @@ impl Field {
         let nx = ((hi[0] - lo[0] + 2.0 * margin) / cell).ceil() as usize + 5;
         let ny = ((hi[1] - lo[1] + 2.0 * margin) / cell).ceil() as usize + 5;
         let segs: Vec<(P, P)> = closed.iter().flat_map(|p| p.segments()).collect();
+        let grid = (segs.len() >= GRID_FROM).then(|| SegGrid::of(&segs, 2.0 * FIELD_BLOCK as f64 * cell));
         let mut d = vec![0f32; nx * ny];
         // One core is left for the window, so it stays alive on a modest computer. Each worker
         // takes whole blocks of rows.
@@ -43,7 +48,7 @@ impl Field {
         let rows_per = ny.div_ceil(FIELD_BLOCK).div_ceil(threads).max(1) * FIELD_BLOCK;
         burin_base::platform::scope(|s| {
             for (ci, chunk) in d.chunks_mut(nx * rows_per).enumerate() {
-                let segs = &segs;
+                let (segs, grid) = (&segs, grid.as_ref());
                 s.spawn(move || {
                     let mut near: Vec<Vec<u32>> = Vec::new();
                     for (r, row) in chunk.chunks_mut(nx).enumerate() {
@@ -52,7 +57,7 @@ impl Field {
                         // The segments that can be nearest somewhere in each block of this band
                         // of rows, worked out from the block's middle once for the whole band.
                         if iy.is_multiple_of(FIELD_BLOCK) {
-                            near = nearest_candidates(segs, x0, y0, cell, nx, iy);
+                            near = nearest_candidates(segs, grid, (x0, y0, cell), nx, iy);
                         }
                         fill_row(row, y, x0, cell, segs, &near);
                     }
@@ -211,21 +216,69 @@ fn saddle_segments(case: u8, centre: bool, [bottom, right, top, left]: [usize; 4
 /// `h` of its middle, so its nearest segment is no further from the middle than the middle's
 /// nearest plus `2h`: every other segment is left out, and the distances found are exactly the
 /// ones measuring against every segment would give.
-fn nearest_candidates(segs: &[(P, P)], x0: f64, y0: f64, cell: f64, nx: usize, iy: usize) -> Vec<Vec<u32>> {
+/// With `grid`, the segments are looked up near each block's middle only: the same ones as
+/// measuring every segment keeps, in the same order.
+fn nearest_candidates(segs: &[(P, P)], grid: Option<&SegGrid>, (x0, y0, cell): (f64, f64, f64), nx: usize, iy: usize) -> Vec<Vec<u32>> {
     let half = FIELD_BLOCK as f64 * cell * std::f64::consts::FRAC_1_SQRT_2;
     let cy = y0 + (iy as f64 + (FIELD_BLOCK - 1) as f64 / 2.0) * cell;
     let mut out = Vec::with_capacity(nx.div_ceil(FIELD_BLOCK));
     let mut far: Vec<f64> = vec![0.0; segs.len()];
+    let mut seen: Vec<u32> = vec![0; segs.len()];
     for bx in 0..nx.div_ceil(FIELD_BLOCK) {
         let c = [x0 + ((bx * FIELD_BLOCK) as f64 + (FIELD_BLOCK - 1) as f64 / 2.0) * cell, cy];
-        let mut nearest = f64::MAX;
-        for (k, (a, b)) in segs.iter().enumerate() {
-            far[k] = dist2_seg(c, *a, *b).sqrt();
-            nearest = nearest.min(far[k]);
-        }
-        // A hair more, so rounding can never leave the nearest out.
+        let Some(grid) = grid else {
+            let mut nearest = f64::MAX;
+            for (k, (a, b)) in segs.iter().enumerate() {
+                far[k] = dist2_seg(c, *a, *b).sqrt();
+                nearest = nearest.min(far[k]);
+            }
+            // A hair more, so rounding can never leave the nearest out.
+            let reach = nearest + 2.0 * half + ROUNDING * (1.0 + nearest);
+            out.push((0..segs.len() as u32).filter(|k| far[*k as usize] <= reach).collect());
+            continue;
+        };
+        let nearest = grid.nearest(c, segs);
         let reach = nearest + 2.0 * half + ROUNDING * (1.0 + nearest);
-        out.push((0..segs.len() as u32).filter(|k| far[*k as usize] <= reach).collect());
+        let near = grid.within(c, reach, &mut seen, bx as u32 + 1).into_iter().filter(|k| {
+            let (a, b) = segs[*k as usize];
+            dist2_seg(c, a, b).sqrt() <= reach
+        });
+        out.push(near.collect());
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_grid_keeps_the_very_segments_measuring_them_all_keeps() {
+        // Small rings scattered at random: thousands of segments, some far from every block.
+        let mut seed = 11u64;
+        let mut next = || {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (seed >> 11) as f64 / (1u64 << 53) as f64
+        };
+        let mut segs = Vec::new();
+        for _ in 0..400 {
+            let (cx, cy, r) = (next() * 300.0, next() * 200.0, 0.5 + next() * 4.0);
+            let pts: Vec<P> = (0..12)
+                .map(|i| {
+                    let a = std::f64::consts::TAU * i as f64 / 12.0;
+                    [cx + r * a.cos(), cy + r * a.sin()]
+                })
+                .collect();
+            segs.extend((0..12).map(|i| (pts[i], pts[(i + 1) % 12])));
+        }
+        assert!(segs.len() >= GRID_FROM);
+        let cell = 0.4;
+        let grid = SegGrid::of(&segs, 2.0 * FIELD_BLOCK as f64 * cell);
+        let (x0, y0, nx) = (-20.0, -20.0, 850);
+        for iy in (0..600).step_by(FIELD_BLOCK * 7) {
+            let all = nearest_candidates(&segs, None, (x0, y0, cell), nx, iy);
+            let by_grid = nearest_candidates(&segs, Some(&grid), (x0, y0, cell), nx, iy);
+            assert_eq!(all, by_grid, "row {iy}");
+        }
+    }
 }

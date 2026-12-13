@@ -35,6 +35,7 @@ mod piece;
 mod recognise;
 pub mod regions;
 mod ring_arcs;
+mod seg_grid;
 mod shapes;
 mod sharp_corners;
 mod tidy;
