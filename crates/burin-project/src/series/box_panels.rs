@@ -81,6 +81,8 @@ fn name(kind: PanelKind) -> &'static str {
         PanelKind::Back => tr_in("box panel", "Back"),
         PanelKind::Left => tr_in("box panel", "Left"),
         PanelKind::Right => tr_in("box panel", "Right"),
+        PanelKind::Lid => tr_in("box panel", "Lid"),
+        PanelKind::LidPlug => tr_in("box panel", "Lid plug"),
     }
 }
 

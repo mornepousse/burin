@@ -448,7 +448,7 @@
 
 == screen boxmaker
   1 left=Job(new) right=List shut shapes=[] from=[382 888] to [384 886] project=cc3c3fa4 shown=ae42
-  2 windows=["Box Maker"] shown=6609
+  2 windows=["Box Maker"] shown=5060
 # Close (if any) + Enter
 # Ctrl+Z
 # Escape

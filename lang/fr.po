@@ -9490,7 +9490,15 @@ msgstr "Fond"
 
 msgctxt "box panel"
 msgid "Top"
+msgstr "Dessus"
+
+msgctxt "box panel"
+msgid "Lid"
 msgstr "Couvercle"
+
+msgctxt "box panel"
+msgid "Lid plug"
+msgstr "Bouchon du couvercle"
 
 msgctxt "box panel"
 msgid "Front"
@@ -9507,3 +9515,15 @@ msgstr "Gauche"
 msgctxt "box panel"
 msgid "Right"
 msgstr "Droite"
+
+msgid "Lid set on top"
+msgstr "Couvercle posé"
+
+msgid "A flat lid, with a plug glued under it that fits inside the box."
+msgstr "Un couvercle plat, avec dessous un bouchon collé qui entre dans la boîte."
+
+msgid "Lid play"
+msgstr "Jeu du couvercle"
+
+msgid "The plug this much smaller than the inside of the box, on each side."
+msgstr "Le bouchon est plus petit que l'intérieur de la boîte d'autant, de chaque côté."

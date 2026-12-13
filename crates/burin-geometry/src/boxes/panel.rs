@@ -17,6 +17,10 @@ pub enum PanelKind {
     Back,
     Left,
     Right,
+    /// A set-on lid.
+    Lid,
+    /// The plug glued under a set-on lid, that fits inside the box.
+    LidPlug,
 }
 
 /// A panel of a box, drawn from its own origin, lying flat.

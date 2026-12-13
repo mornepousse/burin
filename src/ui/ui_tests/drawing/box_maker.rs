@@ -99,3 +99,15 @@ fn the_box_comes_with_its_profile_toolpath_ready() {
     let metric = a.work.doc.job.units == crate::project::Units::Mm;
     assert!((op.tool.in_units(metric).dia - cutter).abs() < 1e-9);
 }
+
+/// A box with its lid set on: seven panels, the lid and its plug named for what they are.
+#[test]
+fn a_set_on_lid_comes_with_its_plug() {
+    let mut a = board_job();
+    a.shape_windows.open_box_maker(&a.work.doc);
+    let mut f = a.shape_windows.box_maker.take().unwrap();
+    f.spec.lid = crate::boxes::Lid::SetOn;
+    make_box(&mut a.work, &f).unwrap();
+    let names: Vec<String> = a.work.doc.pieces().rows().into_iter().map(|r| r.name).collect();
+    assert_eq!(names, ["Bottom", "Front", "Back", "Left", "Right", "Lid", "Lid plug"]);
+}

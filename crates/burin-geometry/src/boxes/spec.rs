@@ -17,6 +17,9 @@ pub enum Lid {
     Closed,
     /// No top: the sides end straight.
     Open,
+    /// The sides end straight, and a loose lid sits on them: a flat panel the size of the box, with a
+    /// plug glued under it that fits inside the box and holds it in place.
+    SetOn,
 }
 
 /// A box to make, in the job's unit.
@@ -32,6 +35,8 @@ pub struct BoxSpec {
     pub finger: f64,
     /// The play left between a finger and its gap, so the panels go together.
     pub play: f64,
+    /// The play left on each side between a set-on lid's plug and the inside of the box.
+    pub lid_play: f64,
     /// The cutter's diameter: inside corners are cleared for it, and no gap is narrower than it.
     pub cutter: f64,
 }
@@ -54,6 +59,7 @@ impl BoxSpec {
         let t = self.thickness;
         match self.measured {
             Measured::Outside => [w, d, h],
+            // A set-on lid sits on top: the height is that of the box under it.
             Measured::Inside => [w + 2.0 * t, d + 2.0 * t, h + if self.lid == Lid::Closed { 2.0 * t } else { t }],
         }
     }
@@ -64,7 +70,8 @@ impl BoxSpec {
         if !self.size.iter().all(|v| sane(*v)) || !sane(self.thickness) || !sane(self.finger) {
             return Err(BoxProblem::NotASize);
         }
-        if !(self.play.is_finite() && self.play >= 0.0 && self.cutter.is_finite() && self.cutter >= 0.0) {
+        let at_least_none = |v: f64| v.is_finite() && v >= 0.0;
+        if ![self.play, self.lid_play, self.cutter].into_iter().all(at_least_none) {
             return Err(BoxProblem::NotASize);
         }
         let [w, d, h] = self.outside();
@@ -95,7 +102,21 @@ impl BoxSpec {
         for kind in [PanelKind::Left, PanelKind::Right] {
             panels.push(Panel::traced(kind, [ly, lz, top(ly), lz], self));
         }
+        if self.lid == Lid::SetOn {
+            panels.extend(self.set_on_lid([w, d])?);
+        }
         Ok(panels)
+    }
+
+    /// A set-on lid for a box `outside` wide and deep: the lid, and the plug under it.
+    fn set_on_lid(&self, outside: [f64; 2]) -> Result<[Panel; 2], BoxProblem> {
+        let t = self.thickness;
+        let plug = outside.map(|v| v - 2.0 * t - 2.0 * self.lid_play);
+        if plug.iter().any(|v| *v <= 0.0) {
+            return Err(BoxProblem::TooSmall);
+        }
+        let plain = |[w, d]: [f64; 2]| [Edge::plain(w, t), Edge::plain(d, t), Edge::plain(w, t), Edge::plain(d, t)];
+        Ok([Panel::traced(PanelKind::Lid, plain(outside), self), Panel::traced(PanelKind::LidPlug, plain(plug), self)])
     }
 
     /// Whether a panel's corner is kept: when both edges meeting there keep their ends.

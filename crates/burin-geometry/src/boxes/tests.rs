@@ -9,6 +9,7 @@ fn spec() -> BoxSpec {
         thickness: 6.0,
         finger: 20.0,
         play: 0.0,
+        lid_play: 0.5,
         cutter: 0.0,
     }
 }
@@ -136,4 +137,23 @@ fn boxes_that_cant_be_made_say_why() {
     assert_eq!(BoxSpec { thickness: 0.0, ..spec() }.panels(), Err(BoxProblem::NotASize));
     assert_eq!(BoxSpec { size: [10.0, 150.0, 100.0], ..spec() }.panels(), Err(BoxProblem::TooSmall));
     assert!(matches!(BoxSpec { finger: 3.0, cutter: 6.0, ..spec() }.panels(), Err(BoxProblem::GapsTooNarrow(_))));
+}
+
+/// A set-on lid: the box is open at the top, and two plain panels come with it: the lid the size of the
+/// box, and the plug that goes inside it with its play all round.
+#[test]
+fn a_set_on_lid_is_a_flat_lid_and_its_plug() {
+    let s = BoxSpec { lid: super::Lid::SetOn, ..spec() };
+    let panels = s.panels().unwrap();
+    use PanelKind::*;
+    let kinds: Vec<PanelKind> = panels.iter().map(|p| p.kind()).collect();
+    assert_eq!(kinds, vec![Bottom, Front, Back, Left, Right, Lid, LidPlug]);
+    let of = |k: PanelKind| panels.iter().find(|p| p.kind() == k).unwrap();
+    assert_eq!(of(Lid).size(), [200.0, 150.0]);
+    assert_eq!(of(Lid).outline().len(), 4);
+    assert_eq!(of(LidPlug).size(), [200.0 - 12.0 - 1.0, 150.0 - 12.0 - 1.0]);
+    // The walls are those of the open box.
+    let open = BoxSpec { lid: super::Lid::Open, ..spec() }.panels().unwrap();
+    assert_eq!(&panels[..5], &open[..]);
+    assert_eq!(BoxSpec { lid_play: 70.0, ..s }.panels(), Err(BoxProblem::TooSmall));
 }

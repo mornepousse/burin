@@ -12,7 +12,8 @@ DXF, SVG, PDF and other files, and corners rounded in Burin and then turned or r
 as they were before.
 
 **Box maker.** Draw › Offset and Repeat › Box maker (or Edit › Box Maker…) draws the panels of a box jointed
-with fingers: give its sizes, inside or outside, closed or open at the top, the board's thickness, the finger
+with fingers: give its sizes, inside or outside, closed, open at the top or with a lid set on it (a flat lid
+with a plug glued under it that fits inside the box, with its own play), the board's thickness, the finger
 width, the play and the cutter. Each edge gets an odd number of fingers, the inside corners are cleared for the
 round cutter, and the panels are put on the sheet on a Box layer, each with its name (Bottom, Front, Left…)
 written in its middle, ready to engrave, the two making a piece called by that name. A profile toolpath that cuts them out then

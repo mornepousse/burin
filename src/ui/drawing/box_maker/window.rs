@@ -69,22 +69,32 @@ fn box_sizes(ui: &mut egui::Ui, f: &mut BoxForm, unit: &str) {
     if let Some(k) = crate::ui::pills(ui, &measured, chosen) {
         f.spec.measured = if k == 0 { Measured::Outside } else { Measured::Inside };
     }
-    let lids = [tr("Closed box"), tr("Open at the top")];
-    if let Some(k) = crate::ui::pills(ui, &lids, usize::from(f.spec.lid == Lid::Open)) {
-        f.spec.lid = if k == 0 { Lid::Closed } else { Lid::Open };
+    let lids = [(Lid::Closed, tr("Closed box")), (Lid::Open, tr("Open at the top")), (Lid::SetOn, tr("Lid set on top"))];
+    let names: Vec<&str> = lids.iter().map(|(_, name)| *name).collect();
+    let chosen = lids.iter().position(|(lid, _)| *lid == f.spec.lid).unwrap_or(0);
+    if let Some(k) = crate::ui::pills(ui, &names, chosen) {
+        f.spec.lid = lids[k].0;
+    }
+    if f.spec.lid == Lid::SetOn {
+        ui.label(RichText::new(tr("A flat lid, with a plug glued under it that fits inside the box.")).size(11.5).color(MUTED()));
     }
 }
 
 /// The board's thickness, the fingers, the play and the cutter.
 fn board_and_cutter(ui: &mut egui::Ui, f: &mut BoxForm, unit: &str) {
+    let set_on = f.spec.lid == Lid::SetOn;
     egui::Grid::new("box-board").num_columns(3).spacing([8.0, 4.0]).show(ui, |ui| {
-        let rows: [(&str, &mut f64, &str); 4] = [
+        let rows: [(&str, &mut f64, &str); 5] = [
             (tr("Board thickness"), &mut f.spec.thickness, tr("Measure the real board: it is rarely what it says.")),
             (tr("Finger width"), &mut f.spec.finger, tr("About this wide; each edge gets an odd number.")),
             (tr("Joint play"), &mut f.spec.play, tr("Fingers this much narrower than their gaps, so the panels go together.")),
             (tr("Cutter diameter"), &mut f.spec.cutter, tr("Inside corners are cleared for it.")),
+            (tr("Lid play"), &mut f.spec.lid_play, tr("The plug this much smaller than the inside of the box, on each side.")),
         ];
-        for (name, value, tip) in rows {
+        for (k, (name, value, tip)) in rows.into_iter().enumerate() {
+            if k == 4 && !set_on {
+                continue;
+            }
             ui.label(name).on_hover_text(tip);
             crate::ui::number(ui, value, 64.0);
             ui.label(unit);
