@@ -104,13 +104,13 @@ impl App {
     /// The five panels of a small box, cut out of one board.
     fn box_starter(&mut self) {
         self.starter_job(300.0, 200.0, 6.0);
-        // The bottom, two sides and two ends, laid out with room for the cutter between.
+        // The bottom, two sides and two ends, laid out 12 mm apart: room for the cutter between.
         let panels = [
-            ([75.0, 140.0], 130.0, 90.0),
-            ([215.0, 160.0], 130.0, 50.0),
-            ([215.0, 95.0], 130.0, 50.0),
-            ([60.0, 45.0], 90.0, 50.0),
-            ([165.0, 45.0], 90.0, 50.0),
+            ([75.0, 145.0], 130.0, 90.0),
+            ([217.0, 165.0], 130.0, 50.0),
+            ([217.0, 103.0], 130.0, 50.0),
+            ([55.0, 40.0], 90.0, 50.0),
+            ([157.0, 40.0], 90.0, 50.0),
         ];
         let ids: Vec<u64> = panels
             .iter()
@@ -139,6 +139,22 @@ mod tests {
                 app.work.doc.toolpaths.iter().map(|t| (t.op.name.clone(), t.moves().len())).collect::<Vec<_>>()
             );
             assert!(app.work.doc.follow_tasks().is_empty(), "{which:?}: no toolpath is behind its shapes");
+            // Shapes side by side leave room between them for the widest cutter, so no two pieces
+            // come out joined; shapes inside others (letters on a plaque) aren't side by side.
+            let widest = app.work.doc.toolpaths.iter().map(|t| t.op.tool.dia).fold(0.0, f64::max);
+            let boxes: Vec<_> = app.work.doc.vectors.iter().filter_map(|v| geom::bbox(v.paths.iter())).collect();
+            for (i, a) in boxes.iter().enumerate() {
+                for b in &boxes[i + 1..] {
+                    let inside = |a: &(geom::P, geom::P), b: &(geom::P, geom::P)| {
+                        a.0[0] <= b.0[0] && a.0[1] <= b.0[1] && a.1[0] >= b.1[0] && a.1[1] >= b.1[1]
+                    };
+                    let apart = (b.0[0] - a.1[0]).max(a.0[0] - b.1[0]).max(b.0[1] - a.1[1]).max(a.0[1] - b.1[1]);
+                    assert!(
+                        inside(a, b) || inside(b, a) || apart > widest,
+                        "{which:?}: {a:?} and {b:?} are {apart} apart, the cutter {widest} wide"
+                    );
+                }
+            }
             // Everything on the material.
             let (lo, hi) = geom::bbox(app.work.doc.vectors.iter().flat_map(|v| v.paths.iter())).unwrap();
             assert!(
