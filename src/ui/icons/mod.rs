@@ -122,9 +122,14 @@ pub(super) fn paint(p: &Painter, rect: Rect, icon: Icon, enabled: bool) {
         | Icon::PlaceOnEarth
         | Icon::Event
         | Icon::Payment => content_icons(&g, icon),
-        Icon::Text | Icon::Code | Icon::SingleLineText | Icon::Measure | Icon::TextCurve | Icon::Dimension | Icon::Trace => {
-            text_icons(&g, icon)
-        }
+        Icon::Text
+        | Icon::Code
+        | Icon::BoxMaker
+        | Icon::SingleLineText
+        | Icon::Measure
+        | Icon::TextCurve
+        | Icon::Dimension
+        | Icon::Trace => text_icons(&g, icon),
         Icon::NodeSharp
         | Icon::NodeSmooth
         | Icon::NodeSmart

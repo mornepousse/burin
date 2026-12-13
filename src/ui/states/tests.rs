@@ -155,6 +155,7 @@ const NAMES: &[&str] = &[
     "zero",
     "material-changed",
     "plates",
+    "boxmaker",
     "allsides",
     "multisided",
     "bottomside",

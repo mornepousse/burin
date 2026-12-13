@@ -1,0 +1,109 @@
+//! What a box is asked to be: its sizes, its board, its fingers and its cutter.
+
+use super::edge::{Corner, Edge, EdgeSide};
+use super::panel::{Panel, PanelKind};
+
+/// Whether the box's sizes are those of its inside or of its outside.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum Measured {
+    Inside,
+    Outside,
+}
+
+/// The top of the box.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum Lid {
+    /// A top panel jointed like the others.
+    Closed,
+    /// No top: the sides end straight.
+    Open,
+}
+
+/// A box to make, in the job's unit.
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct BoxSpec {
+    /// Width (X), depth (Y) and height (Z).
+    pub size: [f64; 3],
+    pub measured: Measured,
+    pub lid: Lid,
+    /// The board's thickness: how deep the fingers go.
+    pub thickness: f64,
+    /// The width wanted for each finger; each edge has an odd number of them, as near this as fits.
+    pub finger: f64,
+    /// The play left between a finger and its gap, so the panels go together.
+    pub play: f64,
+    /// The cutter's diameter: inside corners are cleared for it, and no gap is narrower than it.
+    pub cutter: f64,
+}
+
+/// Why a box can't be made.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum BoxProblem {
+    /// A size, the thickness or the finger width is zero, less, or not a number.
+    NotASize,
+    /// The box is no bigger than two thicknesses of board on one side.
+    TooSmall,
+    /// The gaps between fingers would be narrower than the cutter: the narrowest gap.
+    GapsTooNarrow(f64),
+}
+
+impl BoxSpec {
+    /// The outside sizes: width, depth, height.
+    pub fn outside(&self) -> [f64; 3] {
+        let [w, d, h] = self.size;
+        let t = self.thickness;
+        match self.measured {
+            Measured::Outside => [w, d, h],
+            Measured::Inside => [w + 2.0 * t, d + 2.0 * t, h + if self.lid == Lid::Closed { 2.0 * t } else { t }],
+        }
+    }
+
+    /// The panels of the box, each from its own origin, or why it can't be made.
+    pub fn panels(&self) -> Result<Vec<Panel>, BoxProblem> {
+        let sane = |v: f64| v.is_finite() && v > 0.0;
+        if !self.size.iter().all(|v| sane(*v)) || !sane(self.thickness) || !sane(self.finger) {
+            return Err(BoxProblem::NotASize);
+        }
+        if !(self.play.is_finite() && self.play >= 0.0 && self.cutter.is_finite() && self.cutter >= 0.0) {
+            return Err(BoxProblem::NotASize);
+        }
+        let [w, d, h] = self.outside();
+        let t = self.thickness;
+        if [w, d, h].iter().any(|v| *v <= 2.0 * t) {
+            return Err(BoxProblem::TooSmall);
+        }
+        // One count of fingers for each direction, shared by the two panels along each edge.
+        let along = |length: f64| Edge::fingers(length, t, self.finger);
+        let (x, y, z) = (along(w), along(d), along(h));
+        let narrowest = [x, y, z].iter().map(|e| e.gap(self.play)).fold(f64::MAX, f64::min);
+        if narrowest < self.cutter {
+            return Err(BoxProblem::GapsTooNarrow(narrowest));
+        }
+        let closed = self.lid == Lid::Closed;
+        let top = |e: Edge| if closed { e } else { Edge::plain(e.length(), t) };
+        // Front and back keep the ends of their edges (they own the corners), the bottom and top
+        // keep the ends of the edges they share with the left and right.
+        let (fx, fz, by) = (x.side(EdgeSide::Keeps), z.side(EdgeSide::Keeps), y.side(EdgeSide::Keeps));
+        let (bx, lz, ly) = (x.side(EdgeSide::Gives), z.side(EdgeSide::Gives), y.side(EdgeSide::Gives));
+        let mut panels = vec![Panel::traced(PanelKind::Bottom, [bx, by, bx, by], self)];
+        if closed {
+            panels.push(Panel::traced(PanelKind::Top, [bx, by, bx, by], self));
+        }
+        for kind in [PanelKind::Front, PanelKind::Back] {
+            panels.push(Panel::traced(kind, [fx, fz, top(fx), fz], self));
+        }
+        for kind in [PanelKind::Left, PanelKind::Right] {
+            panels.push(Panel::traced(kind, [ly, lz, top(ly), lz], self));
+        }
+        Ok(panels)
+    }
+
+    /// Whether a panel's corner is kept: when both edges meeting there keep their ends.
+    pub(super) fn corner(before: &Edge, after: &Edge) -> Corner {
+        if before.keeps_ends() && after.keeps_ends() {
+            Corner::Kept
+        } else {
+            Corner::Cut
+        }
+    }
+}

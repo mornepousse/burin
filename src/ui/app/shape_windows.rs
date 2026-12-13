@@ -1,6 +1,7 @@
 //! `ShapeWindows`: the windows about shapes.
 
 use crate::ui::clipart::ClipartState;
+use crate::ui::drawing::box_maker::BoxForm;
 use crate::ui::drawing::codes::CodesState;
 use crate::ui::drawing::curvefit::CurveFitState;
 use crate::ui::drawing::missingfonts::MissingFonts;
@@ -20,6 +21,8 @@ pub(in crate::ui) struct ShapeWindows {
     pub variables_form: Option<VariablesForm>,
     /// The Plates from Data window, when open.
     pub plates: Option<PlatesForm>,
+    /// The Box Maker window, while open.
+    pub box_maker: Option<BoxForm>,
     /// The Missing Fonts window, while open.
     pub missing_fonts: Option<MissingFonts>,
     /// The Fit Curves window.

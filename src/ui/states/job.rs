@@ -173,3 +173,12 @@ pub(super) fn nogo(app: &mut App) {
     ];
     app.machining.no_go_open = true;
 }
+
+pub(super) fn boxmaker(app: &mut App) {
+    app.new_file();
+    app.work.doc.job.units = crate::project::Units::Mm;
+    app.work.doc.job.set_width(600.0);
+    app.work.doc.job.set_height(400.0);
+    app.work.doc.job.set_thickness(6.0);
+    app.shape_windows.open_box_maker(&app.work.doc);
+}

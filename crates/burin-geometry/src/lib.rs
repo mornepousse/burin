@@ -4,6 +4,7 @@
 extern crate burin_base;
 
 pub mod bezier;
+pub mod boxes;
 pub mod clipart;
 pub mod fit;
 pub mod fonts;

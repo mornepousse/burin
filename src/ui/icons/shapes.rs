@@ -136,6 +136,7 @@ pub(super) fn text_icons(g: &Ctx, icon: Icon) {
             g.p.text(g.at(5.0, 3.0), Align2::CENTER_CENTER, "a", FontId::proportional(14.0 * g.s), g.tone(BLACK));
         }
         Icon::Code => code_icon(g),
+        Icon::BoxMaker => box_icon(g),
         Icon::SingleLineText => {
             // An A drawn in three strokes, with the tool's point on the last.
             g.line(&[(-8.0, 9.0), (0.0, -9.0), (8.0, 9.0)], BLACK, 1.4);
@@ -202,6 +203,22 @@ fn code_icon(g: &Ctx) {
     }
     for (x, y) in [(2.0, 2.0), (6.0, 2.0), (4.0, 4.0), (2.0, 6.0), (6.0, 6.0)] {
         g.fill(&square(x, y, 2.0), TEAL);
+    }
+}
+
+/// A box seen from a corner, its front edge cut into fingers.
+fn box_icon(g: &Ctx) {
+    let front = [(-9.0, -2.0), (3.0, -2.0), (3.0, 9.0), (-9.0, 9.0)];
+    let top = [(-9.0, -2.0), (-4.0, -8.0), (8.0, -8.0), (3.0, -2.0)];
+    let side = [(3.0, -2.0), (8.0, -8.0), (8.0, 3.0), (3.0, 9.0)];
+    for (face, tone) in [(front, WOOD), (top, PAPER), (side, WOOD_DARK)] {
+        g.fill(&face, tone);
+        g.closed(&face, INK, 1.0);
+    }
+    // The fingers along the front's upright edge, where it meets the side.
+    for k in 0..3 {
+        let y = -0.5 + k as f32 * 3.6;
+        g.line(&[(3.0, y), (1.2, y), (1.2, y + 1.8), (3.0, y + 1.8)], TEAL, 1.2);
     }
 }
 

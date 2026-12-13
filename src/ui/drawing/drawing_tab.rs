@@ -253,6 +253,10 @@ impl App {
                 if icon_button(ui, Icon::BlockCopy, crate::i18n::tr("Plates from data"), some, false).clicked() {
                     self.shape_windows.open_plates(&mut self.work);
                 }
+                let box_open = self.shape_windows.box_maker.is_some();
+                if icon_button(ui, Icon::BoxMaker, crate::i18n::tr("Box maker: panels jointed with fingers"), true, box_open).clicked() {
+                    self.shape_windows.open_box_maker(&self.work.doc);
+                }
             });
         }
     }

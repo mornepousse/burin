@@ -1,6 +1,7 @@
 //! The drawing: the 2D view, its mouse tools, and the forms that make, change and lay out shapes.
 
 pub(super) mod bitmap;
+pub(super) mod box_maker;
 pub(super) mod bulk;
 pub(super) mod canvas;
 pub(super) mod codes;

@@ -33,6 +33,7 @@ fn every_icon_stays_in_its_square() {
             Spiral,
             Text,
             Code,
+            BoxMaker,
             WebAddress,
             Wifi,
             Contact,

@@ -9403,3 +9403,77 @@ msgstr "En attente du fichier à choisir..."
 
 msgid "Reading the file..."
 msgstr "Lecture du fichier..."
+
+msgid "Box"
+msgstr "Boîte"
+
+msgid "{} panel made."
+msgid_plural "{} panels made."
+msgstr[0] "{} panneau créé."
+msgstr[1] "{} panneaux créés."
+
+msgid "Some go past the sheet: move them or make the sheet bigger."
+msgstr "Certains dépassent de la plaque : déplacez-les ou agrandissez la plaque."
+
+msgid "Every size must be more than zero."
+msgstr "Chaque dimension doit être plus grande que zéro."
+
+msgid "The box is too small for boards this thick."
+msgstr "La boîte est trop petite pour des planches aussi épaisses."
+
+msgid "The gaps between the fingers ({}) would be narrower than the cutter: make the fingers wider."
+msgstr "Les creux entre les doigts ({}) seraient plus étroits que la fraise : élargissez les doigts."
+
+msgid "Box Maker"
+msgstr "Création de boîte"
+
+msgid "Size of the box"
+msgstr "Taille de la boîte"
+
+msgid "Outside sizes"
+msgstr "Dimensions extérieures"
+
+msgid "Inside sizes"
+msgstr "Dimensions intérieures"
+
+msgid "Closed box"
+msgstr "Boîte fermée"
+
+msgid "Open at the top"
+msgstr "Ouverte en haut"
+
+msgid "Board thickness"
+msgstr "Épaisseur de planche"
+
+msgid "Measure the real board: it is rarely what it says."
+msgstr "Mesurez la vraie planche : elle fait rarement l'épaisseur annoncée."
+
+msgid "Finger width"
+msgstr "Largeur des doigts"
+
+msgid "About this wide; each edge gets an odd number."
+msgstr "Environ cette largeur ; chaque arête en reçoit un nombre impair."
+
+msgid "Joint play"
+msgstr "Jeu d'assemblage"
+
+msgid "Fingers this much narrower than their gaps, so the panels go together."
+msgstr "Les doigts sont plus étroits que leurs creux d'autant, pour que les panneaux s'emboîtent."
+
+msgid "Cutter diameter"
+msgstr "Diamètre de la fraise"
+
+msgid "Inside corners are cleared for it."
+msgstr "Les coins intérieurs sont dégagés pour elle."
+
+msgid "Each panel is a shape of its own, on the Box layer: give them a profile toolpath to cut them out."
+msgstr "Chaque panneau est une forme à part, sur le calque Boîte : donnez-leur un parcours de profil pour les découper."
+
+msgid "Make the box"
+msgstr "Créer la boîte"
+
+msgid "Box maker: panels jointed with fingers"
+msgstr "Création de boîte : panneaux assemblés par entailles"
+
+msgid "Box Maker..."
+msgstr "Création de boîte..."

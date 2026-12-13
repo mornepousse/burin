@@ -11,6 +11,12 @@ rounds it another way when another radius or kind is set, whoever rounded it: co
 DXF, SVG, PDF and other files, and corners rounded in Burin and then turned or resized, which were left
 as they were before.
 
+**Box maker.** Draw › Offset and Repeat › Box maker (or Edit › Box Maker…) draws the panels of a box jointed
+with fingers: give its sizes, inside or outside, closed or open at the top, the board's thickness, the finger
+width, the play and the cutter. Each edge gets an odd number of fingers, the inside corners are cleared for the
+round cutter, and the panels are put on the sheet on a Box layer, ready for a profile toolpath. The window
+shows the panels as they will come out.
+
 **Long windows on small screens.** A window taller than the screen, or than the browser's page in the web
 version, now scrolls, so its bottom and its buttons can always be reached. Windows that fit are as before.
 

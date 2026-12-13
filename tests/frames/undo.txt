@@ -1,83 +1,83 @@
 
 == undo and redo
-  1 from=[424 895] to [501 817] shown=968d
-  2 shown=96f1
+  1 from=[424 895] to [501 817] shown=c5f0
+  2 shown=95ed
 # drag [7.8, 3.0] to [8.3, 3.4]
 # ArrowRight
-  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=1/0 dirty=true project=71d6e4e8 shown=dcd4
+  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=1/0 dirty=true project=71d6e4e8 shown=8731
 # ArrowUp
-  1 undo=2/0 project=a13710c7 shown=ea9f
+  1 undo=2/0 project=a13710c7 shown=928a
 # Delete
-  1 shapes=[] undo=3/0 project=172c102c shown=b088
+  1 shapes=[] undo=3/0 project=172c102c shown=7b73
 # Undo
-  1 status="Undid the last change" undo=2/1 project=a13710c7 shown=5b87
+  1 status="Undid the last change" undo=2/1 project=a13710c7 shown=6c2d
 # Undo
   1 undo=1/2 project=71d6e4e8
 # Redo
   1 status="Redid the change" undo=2/1 project=a13710c7
 # Edit
-  2 shown=7736
+  2 shown=c016
 # Undo
   1 status="Undid the last change" undo=1/2 project=71d6e4e8
-  2 shown=5b87
+  2 shown=6c2d
 # Ctrl+Z
-  1 undo=0/3 project=f83859df shown=6025
+  1 undo=0/3 project=f83859df shown=d618
 # Redo + Ctrl+Z
   1 status="Redid the change" undo=1/2 project=71d6e4e8
-  2 shown=5b87
+  2 shown=6c2d
 # Ctrl+Y
   1 undo=2/1 project=a13710c7
 # Ctrl+A
-  1 shapes=[1, 2, 3, 4, 5] shown=398f
+  1 shapes=[1, 2, 3, 4, 5] shown=4f0c
 # Delete + Ctrl+Z
-  1 shapes=[] status="Undid the last change" shown=5b87
+  1 shapes=[] status="Undid the last change" shown=6c2d
 # Ctrl+G
   1 status="Select two or more shapes, or a group, to make a piece."
 # Ctrl+Z
   1 status="Undid the last change" undo=1/2 project=71d6e4e8
 # Select all + Delete
-  1 shapes=[1, 2, 3, 4, 5] shown=e8fd
-  2 shown=658c
+  1 shapes=[1, 2, 3, 4, 5] shown=98c2
+  2 shown=dd6b
 # Ctrl+Z
-  1 undo=0/3 project=f83859df shown=400d
+  1 undo=0/3 project=f83859df shown=c36e
 # Stock & origin...
   1 left=Job undo=0/0 shown=a3ef
   2 shown=9329
 # Tab
 # Cancel
   1 left=none
-  2 shown=b593
+  2 shown=4db7
 # Ctrl+Z
 
 == undo with toolpaths
-  1 shapes=[] toolpath=0 component=1 model=made from=[424 895] to [501 817] project=1689cb43 shown=b036
+  1 shapes=[] toolpath=0 component=1 model=made from=[424 895] to [501 817] project=1689cb43 shown=5eab
 # Delete toolpath
-  1 undo=1/0 dirty=true project=f171a2dd shown=ea57
-  2 shown=c583
+  1 undo=1/0 dirty=true project=f171a2dd shown=09bc
+  2 shown=7cb0
 # Ctrl+Z
-  1 model=old status="Undid the last change" undo=0/1 project=1689cb43 shown=2033
+  1 model=old status="Undid the last change" undo=0/1 project=1689cb43 shown=23d6
 # Preview toolpaths
-  1 right=Preview view=3D model=made shown=7abf
-  2 shown=c9f5
+  1 right=Preview view=3D model=made shown=8c48
+  2 shown=fa83
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=f171a2dd shown=3bef
+  1 status="Redid the change" undo=1/0 project=f171a2dd shown=7d85
 # Ctrl+Z
-  1 status="Undid the last change" undo=0/1 project=1689cb43 shown=c9f5
+  1 status="Undid the last change" undo=0/1 project=1689cb43 shown=fa83
 # F2
-  1 view=2D shown=b8ab
+  1 view=2D shown=d402
 # Ctrl+A
-  1 shapes=[1, 2, 3] shown=7365
-  2 shown=e859
+  1 shapes=[1, 2, 3] shown=f017
+  2 shown=f296
 # ArrowLeft
-  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=1/0 project=a1d41e57 shown=2091
+  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=1/0 project=a1d41e57 shown=9387
   2 behind=2 status="2 toolpaths no longer match their shapes. Use Recalculate when you're ready."
 # Close
   1 right=List
-  2 shown=fa4a
+  2 shown=2b06
 # Recalculate all toolpaths
   1 behind=0 status="Recalculated 3 toolpaths." project=29e419a5
 # Ctrl+Z
-  1 model=old status="Undid the last change" undo=0/1 project=1689cb43 shown=301a
+  1 model=old status="Undid the last change" undo=0/1 project=1689cb43 shown=41d3
 # Ctrl+Z
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=29e419a5 shown=fa4a
+  1 status="Redid the change" undo=1/0 project=29e419a5 shown=2b06

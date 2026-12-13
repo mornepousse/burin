@@ -221,6 +221,9 @@ impl App {
         self.curve_fit_window(ctx);
         self.files.import_notice.import_notice_window(&mut self.work, ctx);
         self.plates_window(ctx);
+        if self.shape_windows.box_maker_window(ctx, &mut self.work) {
+            self.machining.note_changed_shapes(&mut self.work, &self.drawing);
+        }
         self.machining.machine_files.machine_setup_window(&mut self.work.notices, ctx);
         self.help.feedback_window(&self.work, &self.model3d.view.surface, ctx);
         self.help.crash_window(&self.files, ctx);

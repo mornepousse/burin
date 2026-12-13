@@ -1,0 +1,144 @@
+//! The box maker's window: the sizes, the board, the fingers and the cutter, with the panels drawn as
+//! they will be cut.
+
+use super::{make_box, BoxForm};
+use crate::boxes::{Lid, Measured, Panel};
+use crate::i18n::tr;
+use crate::ui::app::*;
+use crate::ui::dialog::FitsTheScreen;
+use crate::ui::theme::{ACCENT, ERROR, MUTED};
+use egui::{pos2, vec2, Align2, RichText, Sense, Stroke};
+
+/// The height of the drawing of the panels, in points.
+const PREVIEW_HEIGHT: f32 = 260.0;
+/// The room between panels in the drawing, in points.
+const PREVIEW_GAP: f32 = 8.0;
+
+impl ShapeWindows {
+    /// The Box Maker window, while open; whether it put a box on the sheet.
+    pub(in crate::ui) fn box_maker_window(&mut self, ctx: &egui::Context, work: &mut Work) -> bool {
+        let Some(mut f) = self.box_maker.take() else { return false };
+        let unit = work.doc.job.unit();
+        let mut open = true;
+        let mut make = false;
+        egui::Window::new(tr("Box Maker"))
+            .id(egui::Id::unique("box-maker"))
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .default_width(420.0)
+            .pivot(Align2::CENTER_CENTER)
+            .default_pos(ctx.content_rect().center())
+            .show_fitting(ctx, |ui| {
+                box_sizes(ui, &mut f, unit);
+                ui.add_space(6.0);
+                board_and_cutter(ui, &mut f, unit);
+                ui.add_space(6.0);
+                make = preview_and_make(ui, &f);
+            });
+        let mut made = false;
+        if make {
+            match make_box(work, &f) {
+                Ok(()) => made = true,
+                Err(why) => f.problem = Some(why),
+            }
+        }
+        if open && !made {
+            self.box_maker = Some(f);
+        }
+        made
+    }
+}
+
+/// The box's three sizes, whether they are inside or outside, and its top.
+fn box_sizes(ui: &mut egui::Ui, f: &mut BoxForm, unit: &str) {
+    ui.label(RichText::new(tr("Size of the box")).strong());
+    let names = [tr("Width"), tr("Depth"), tr("Height")];
+    ui.horizontal(|ui| {
+        for (k, name) in names.iter().enumerate() {
+            ui.label(*name);
+            crate::ui::number(ui, &mut f.spec.size[k], 56.0);
+        }
+        ui.label(unit);
+    });
+    let measured = [tr("Outside sizes"), tr("Inside sizes")];
+    let chosen = usize::from(f.spec.measured == Measured::Inside);
+    if let Some(k) = crate::ui::pills(ui, &measured, chosen) {
+        f.spec.measured = if k == 0 { Measured::Outside } else { Measured::Inside };
+    }
+    let lids = [tr("Closed box"), tr("Open at the top")];
+    if let Some(k) = crate::ui::pills(ui, &lids, usize::from(f.spec.lid == Lid::Open)) {
+        f.spec.lid = if k == 0 { Lid::Closed } else { Lid::Open };
+    }
+}
+
+/// The board's thickness, the fingers, the play and the cutter.
+fn board_and_cutter(ui: &mut egui::Ui, f: &mut BoxForm, unit: &str) {
+    egui::Grid::new("box-board").num_columns(3).spacing([8.0, 4.0]).show(ui, |ui| {
+        let rows: [(&str, &mut f64, &str); 4] = [
+            (tr("Board thickness"), &mut f.spec.thickness, tr("Measure the real board: it is rarely what it says.")),
+            (tr("Finger width"), &mut f.spec.finger, tr("About this wide; each edge gets an odd number.")),
+            (tr("Joint play"), &mut f.spec.play, tr("Fingers this much narrower than their gaps, so the panels go together.")),
+            (tr("Cutter diameter"), &mut f.spec.cutter, tr("Inside corners are cleared for it.")),
+        ];
+        for (name, value, tip) in rows {
+            ui.label(name).on_hover_text(tip);
+            crate::ui::number(ui, value, 64.0);
+            ui.label(unit);
+            ui.end_row();
+        }
+    });
+}
+
+/// The panels drawn as they come out, what is wrong if anything, and the button that makes them.
+fn preview_and_make(ui: &mut egui::Ui, f: &BoxForm) -> bool {
+    match f.spec.panels() {
+        Ok(panels) => draw_panels(ui, &panels),
+        Err(problem) => {
+            ui.label(RichText::new(super::said(problem)).color(ERROR));
+        }
+    }
+    if let Some(why) = &f.problem {
+        ui.label(RichText::new(why).color(ERROR));
+    }
+    ui.label(
+        RichText::new(tr("Each panel is a shape of its own, on the Box layer: give them a profile toolpath to cut them out."))
+            .size(11.5)
+            .color(MUTED()),
+    );
+    ui.add_space(4.0);
+    ui.button(tr("Make the box")).clicked()
+}
+
+/// The panels in two rows, scaled to the window.
+fn draw_panels(ui: &mut egui::Ui, panels: &[Panel]) {
+    let rows: Vec<&[Panel]> = panels.chunks(panels.len().div_ceil(2).max(1)).collect();
+    let row_width = |row: &[Panel]| row.iter().map(|p| p.size()[0]).sum::<f64>();
+    let row_height = |row: &[Panel]| row.iter().map(|p| p.size()[1]).fold(0.0, f64::max);
+    let widest = rows.iter().map(|r| row_width(r)).fold(0.0, f64::max);
+    let tall: f64 = rows.iter().map(|r| row_height(r)).sum();
+    if widest <= 0.0 || tall <= 0.0 {
+        return;
+    }
+    let width = ui.available_width().max(200.0);
+    let most = rows.iter().map(|r| r.len()).max().unwrap_or(1) as f32;
+    let room = [width - PREVIEW_GAP * (most + 1.0), PREVIEW_HEIGHT - PREVIEW_GAP * (rows.len() as f32 + 1.0)];
+    let scale = (room[0] as f64 / widest).min(room[1] as f64 / tall);
+    let used = (tall * scale) as f32 + PREVIEW_GAP * (rows.len() as f32 + 1.0);
+    let (rect, _) = ui.allocate_exact_size(vec2(width, used), Sense::hover());
+    let stroke = Stroke::new(1.2, ACCENT);
+    let mut top = rect.top() + PREVIEW_GAP;
+    for row in rows {
+        let h_row = (row_height(row) * scale) as f32;
+        let mut x = rect.center().x - ((row_width(row) * scale) as f32 + PREVIEW_GAP * (row.len() as f32 - 1.0)) / 2.0;
+        for panel in row {
+            let [w, h] = panel.size();
+            let bottom = top + h_row / 2.0 + (h * scale / 2.0) as f32;
+            let pts: Vec<egui::Pos2> =
+                panel.outline().iter().map(|p| pos2(x + (p[0] * scale) as f32, bottom - (p[1] * scale) as f32)).collect();
+            ui.painter().add(egui::Shape::closed_line(pts, stroke));
+            x += (w * scale) as f32 + PREVIEW_GAP;
+        }
+        top += h_row + PREVIEW_GAP;
+    }
+}

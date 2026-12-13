@@ -184,6 +184,7 @@ const SCREENS: &[Screen] = &[
     ("zero", job::zero),
     ("material-changed", job::material_changed),
     ("plates", job::plates),
+    ("boxmaker", job::boxmaker),
     ("allsides", job::allsides),
     ("multisided", job::multisided),
     ("bottomside", job::bottomside),

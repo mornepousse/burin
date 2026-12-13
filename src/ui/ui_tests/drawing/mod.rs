@@ -10,6 +10,7 @@ use crate::ui::drawing::types::Drag;
 use egui::{Key, Modifiers};
 use egui_kittest::kittest::NodeT;
 
+mod box_maker;
 mod codes;
 mod dimensions;
 mod lines_and_pencil;
