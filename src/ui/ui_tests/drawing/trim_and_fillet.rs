@@ -201,3 +201,36 @@ fn a_rounded_corner_is_put_back_or_changed_by_clicking_it_again() {
     // The other corners are left alone by a click away from any rounded one.
     assert!(!h.state_mut().refillet_at([30.0, 30.0], 0.3, 0.3, FilletKind::DogBone));
 }
+
+/// The person's request: any rounded corner can be put back sharp or rounded another way, not
+/// only those Burin rounded: one read from a file, or one rounded and then turned or resized.
+#[test]
+fn any_rounded_corner_is_put_back_sharp_or_rounded_again() {
+    let mut h = job_with_square([5.0, 5.0]);
+    // A 4 by 4 square from (11, 11) whose corner at (15, 15) a file rounded by 1, in eight pieces.
+    let mut outline = vec![[11.0, 11.0], [15.0, 11.0], [15.0, 14.0]];
+    for k in 1..8 {
+        let a = k as f64 / 8.0 * std::f64::consts::FRAC_PI_2;
+        outline.push([14.0 + a.cos(), 14.0 + a.sin()]);
+    }
+    outline.extend([[14.0, 15.0], [11.0, 15.0]]);
+    let sq = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(outline)], Prim::Free);
+    let pts = |h: &Harness<'static, App>| h.state().work.doc.vectors.iter().find(|v| v.id() == sq).unwrap().paths[0].pts.clone();
+    assert!(h.state().work.doc.fillets.is_empty(), "Burin has no note of this corner");
+    // Another radius set: the corner is rounded that way instead.
+    assert!(h.state_mut().refillet_at([14.7, 14.7], 0.3, 0.5, FilletKind::Normal));
+    let rounded = pts(&h);
+    assert!(rounded.len() > 4 && rounded.iter().all(|p| p[0] <= 15.0 + 1e-9 && p[1] <= 15.0 + 1e-9));
+    assert!(rounded.iter().any(|p| (p[0] - 15.0).abs() < 1e-9 && (p[1] - 14.5).abs() < 1e-6), "rounded by 0.5 now");
+    // Undone in two steps: the new fillet, then the sharpening.
+    h.state_mut().do_undo();
+    assert_eq!(pts(&h).len(), 4, "sharp, before the new fillet");
+    h.state_mut().do_undo();
+    assert_eq!(pts(&h).len(), 12, "the file's corner as it was");
+    // The same radius set: the corner is put back sharp.
+    assert!(h.state_mut().refillet_at([14.7, 14.7], 0.3, 1.0, FilletKind::Normal));
+    assert_eq!(pts(&h), vec![[11.0, 11.0], [15.0, 11.0], [15.0, 15.0], [11.0, 15.0]]);
+    assert_eq!(h.state().work.notices.status, "Corner put back sharp.");
+    // A sharp corner isn't a rounded one: the click finds nothing to put back.
+    assert!(!h.state_mut().refillet_at([15.0, 15.0], 0.3, 1.0, FilletKind::Normal));
+}

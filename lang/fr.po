@@ -4563,6 +4563,9 @@ msgstr "Tous les pas sont à 0 et il n'y a pas de données : les copies seront t
 msgid "Corner put back as it was."
 msgstr "Angle remis comme avant."
 
+msgid "Corner put back sharp."
+msgstr "Angle remis vif."
+
 msgid "Fillet changed."
 msgstr "Congé modifié."
 

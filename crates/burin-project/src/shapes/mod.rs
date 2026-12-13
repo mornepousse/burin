@@ -23,7 +23,7 @@ pub use changing::combined;
 pub use class::Class;
 pub use copies::along;
 pub use envelope::{at_fraction, Envelope};
-pub use fillets::{fillet_preview, FilletPlan};
+pub use fillets::{fillet_preview, FilletPlan, RoundedCornerOf};
 pub use groups::ShapeGroupsMut;
 pub use joined::joined_shapes;
 pub use pieces::{PieceRow, Pieces, PiecesMut};

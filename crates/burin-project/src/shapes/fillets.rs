@@ -2,7 +2,7 @@
 
 use super::Shapes;
 use crate::{FilletMark, Fillets, Sight, Vector};
-use burin_geometry::geom::{self, corner_points, round_corner, FilletKind, P};
+use burin_geometry::geom::{self, corner_points, round_corner, FilletKind, RoundedCorner, P};
 
 /// A fillet worked out: the path's new points, the arc alone, and where it starts and ends.
 pub struct FilletPlan {
@@ -78,10 +78,63 @@ pub fn fillet_preview(
     if let Some(m) = fillets.at(shapes, sight, at, reach) {
         return fillets.preview(shapes, m, at);
     }
+    // Any other rounded corner, from a file or rounded and then turned or resized: its sharp corner.
+    if let Some(found) = RoundedCornerOf::under(shapes, sight, at, reach) {
+        return Some(found.preview(shapes));
+    }
     let (vi, pi, i) = fillet_corner(shapes, sight, at, reach)?;
     let corner = shapes[vi].paths[pi].pts[i];
     let arc = FilletPlan::at(shapes, sight, at, reach, radius, kind).ok().map(|p| p.arc);
     Some((corner, arc))
+}
+
+/// A rounded corner of one of the shapes, found by its shape: whoever rounded it, and however the
+/// shape was moved, turned or resized since.
+pub struct RoundedCornerOf {
+    vi: usize,
+    pi: usize,
+    corner: RoundedCorner,
+}
+
+impl RoundedCornerOf {
+    /// The rounded corner nearest a click at `at`, within `reach`, on a shape that can be picked.
+    pub fn under(shapes: &[Vector], sight: Sight, at: P, reach: f64) -> Option<RoundedCornerOf> {
+        let mut best: Option<(f64, RoundedCornerOf)> = None;
+        for (vi, v) in shapes.iter().enumerate().filter(|(_, v)| sight.can_pick(v)) {
+            for (pi, path) in v.paths.iter().enumerate() {
+                let Some(corner) = RoundedCorner::under(&path.pts, path.closed, at, reach) else { continue };
+                let gap = corner.points(&path.pts).windows(2).map(|w| geom::dist2_seg(at, w[0], w[1])).fold(f64::MAX, f64::min);
+                if best.as_ref().is_none_or(|b| gap < b.0) {
+                    best = Some((gap, RoundedCornerOf { vi, pi, corner }));
+                }
+            }
+        }
+        best.map(|(_, found)| found)
+    }
+
+    /// The radius it is rounded by.
+    pub fn radius(&self) -> f64 {
+        self.corner.radius()
+    }
+
+    /// What putting it back sharp would draw: the sharp corner, and the sides meeting there.
+    fn preview(&self, shapes: &[Vector]) -> (P, Option<Vec<P>>) {
+        let pts = self.corner.points(&shapes[self.vi].paths[self.pi].pts);
+        let sides = match (pts.first(), pts.last()) {
+            (Some(&a), Some(&b)) => Some(vec![a, self.corner.corner(), b]),
+            _ => None,
+        };
+        (self.corner.corner(), sides)
+    }
+
+    /// Puts the corner back sharp. The sharp corner.
+    pub fn sharpen(self, shapes: &mut [Vector]) -> P {
+        let v = &mut shapes[self.vi];
+        let path = &mut v.paths[self.pi];
+        path.pts = self.corner.sharpened(&path.pts);
+        v.forget_drawn_as();
+        self.corner.corner()
+    }
 }
 
 /// The corner a click at `at` takes: the nearest real corner (a turn of more than a few degrees)
