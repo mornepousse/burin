@@ -14,7 +14,8 @@ as they were before.
 **Box maker.** Draw › Offset and Repeat › Box maker (or Edit › Box Maker…) draws the panels of a box jointed
 with fingers: give its sizes, inside or outside, closed or open at the top, the board's thickness, the finger
 width, the play and the cutter. Each edge gets an odd number of fingers, the inside corners are cleared for the
-round cutter, and the panels are put on the sheet on a Box layer. A profile toolpath that cuts them out then
+round cutter, and the panels are put on the sheet on a Box layer, each with its name (Bottom, Front, Left…)
+written in its middle, ready to engrave, the two making a piece called by that name. A profile toolpath that cuts them out then
 opens, set outside them, through the board, with tabs and the box's cutter. The window shows the panels as
 they will come out.
 

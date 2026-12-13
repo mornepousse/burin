@@ -105,6 +105,7 @@ fn preview_and_make(ui: &mut egui::Ui, f: &mut BoxForm) -> bool {
         ui.label(RichText::new(why).color(ERROR));
     }
     ui.label(RichText::new(tr("Each panel is a shape of its own, on the Box layer.")).size(11.5).color(MUTED()));
+    ui.checkbox(&mut f.labels, tr("Write each panel's name on it, to engrave"));
     ui.checkbox(&mut f.profile, tr("Then open a profile toolpath that cuts them out"));
     ui.add_space(4.0);
     ui.button(tr("Make the box")).clicked()

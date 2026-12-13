@@ -76,6 +76,13 @@ impl PiecesMut<'_> {
         self.shapes.put_in_piece(ids, Some(piece));
     }
 
+    /// Makes a piece of these shapes, called `name`.
+    pub(crate) fn make_named(&mut self, ids: &[u64], name: &str) {
+        let piece = self.next_id.take();
+        self.names.insert(piece, name.to_string());
+        self.shapes.put_in_piece(ids, Some(piece));
+    }
+
     /// One shape left alone isn't a piece any more.
     pub fn tidy(&mut self) {
         fn count(v: &Vector, seen: &mut std::collections::HashMap<u64, usize>) {

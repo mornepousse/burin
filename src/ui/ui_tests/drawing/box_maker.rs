@@ -18,9 +18,10 @@ fn board_job() -> App {
 fn the_box_maker_puts_six_panels_on_their_own_layer_in_one_step() {
     let mut a = board_job();
     a.shape_windows.open_box_maker(&a.work.doc);
-    let f = a.shape_windows.box_maker.take().unwrap();
+    let mut f = a.shape_windows.box_maker.take().unwrap();
     assert_eq!(f.spec.thickness, 6.0);
     assert!(f.spec.finger >= 2.0 * f.spec.cutter);
+    f.labels = false;
     make_box(&mut a.work, &f).unwrap();
     assert_eq!(a.work.doc.vectors.len(), 6);
     assert_eq!(a.work.selection.shapes.len(), 6);
@@ -58,7 +59,17 @@ fn the_box_maker_opens_from_the_draw_tab_and_makes_the_box() {
     assert!(h.state().shape_windows.box_maker.is_some());
     click(&mut h, "Make the box");
     assert!(h.state().shape_windows.box_maker.is_none());
-    assert_eq!(h.state().work.doc.vectors.len(), 6);
+    // Each panel and its name, a piece called by it; the panels alone chosen, for their toolpath.
+    let a = h.state();
+    assert_eq!(a.work.doc.vectors.len(), 12);
+    assert_eq!(a.work.selection.shapes.len(), 6);
+    let names: Vec<String> = a.work.doc.pieces().rows().into_iter().map(|r| r.name).collect();
+    assert_eq!(names, ["Bottom", "Top", "Front", "Back", "Left", "Right"]);
+    for row in a.work.doc.pieces().rows() {
+        let [panel, text] = [0, 1].map(|k| a.work.doc.vectors.iter().find(|v| v.id() == row.shapes[k]).unwrap());
+        let ((plo, phi), (tlo, thi)) = (geom::bbox(&panel.paths).unwrap(), geom::bbox(&text.paths).unwrap());
+        assert!(tlo[0] > plo[0] && tlo[1] > plo[1] && thi[0] < phi[0] && thi[1] < phi[1], "{} inside its panel", row.name);
+    }
 }
 
 /// Made with its profile asked for: the toolpath form opens on the panels, outside them, through the

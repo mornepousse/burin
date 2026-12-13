@@ -9480,3 +9480,30 @@ msgstr "Création de boîte : panneaux assemblés par entailles"
 
 msgid "Box Maker..."
 msgstr "Création de boîte..."
+
+msgid "Write each panel's name on it, to engrave"
+msgstr "Écrire le nom de chaque panneau dessus, à graver"
+
+msgctxt "box panel"
+msgid "Bottom"
+msgstr "Fond"
+
+msgctxt "box panel"
+msgid "Top"
+msgstr "Couvercle"
+
+msgctxt "box panel"
+msgid "Front"
+msgstr "Devant"
+
+msgctxt "box panel"
+msgid "Back"
+msgstr "Arrière"
+
+msgctxt "box panel"
+msgid "Left"
+msgstr "Gauche"
+
+msgctxt "box panel"
+msgid "Right"
+msgstr "Droite"

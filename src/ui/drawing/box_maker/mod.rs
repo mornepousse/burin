@@ -59,7 +59,7 @@ pub(in crate::ui) fn make_box(work: &mut Work, f: &BoxForm) -> Result<(), String
     let panels = BoxPanels::laid_out(&f.spec, &work.doc).map_err(said)?;
     work.checkpoint();
     let fits = panels.fits();
-    let made = panels.add_to(&mut work.doc);
+    let made = panels.add_to(&mut work.doc, f.labels);
     let count = made.len();
     work.selection.shapes = made;
     let mut status = tn!(count, "{} panel made.", "{} panels made.", count);
