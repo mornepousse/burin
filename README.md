@@ -32,12 +32,12 @@ Linux · Windows · Browser · English · Français
 | **Finding your way** | A light "workshop" look or a dark one; a colour for each family of tools; **Ctrl+K** to find any command by name; a card giving the selection's position, size and layer, typed in directly; a start screen with drawings of recent projects and models to start from (name plaque, coaster, small box) |
 | **Draw** | Lines, curves, arcs, circles, ellipses, rectangles, polygons, stars, spirals, text (the computer's fonts, bold, italic, alignment, and 38 single-line fonts for engraving), dimensions, sketch constraints |
 | **Edit** | Move, rotate and resize with the mouse (or type an exact value), offset, weld, trim, align, array copies, smooth outlines |
-| **Organise** | Layers, groups, **pieces** (pick one hole without ungrouping, yet the piece moves as one), **several sheets** per job, nesting that adds sheets, turns parts, puts small parts in the holes of big ones, or fills an outline you choose |
+| **Organise** | Layers, groups, **pieces** (pick one hole without ungrouping, yet the piece moves as one), **several sheets** per job, nesting that adds sheets, turns parts, puts small parts in the holes of big ones, or fills an outline you choose; pictures brought in to trace listed under the layers, to hide, find or remove |
 | **Model** | 3D components, imported reliefs, clipart, sculpting, emboss, two-rail sweep, extrude and weave, copy of the visible model, a component's outline, cutting inside or outside shapes, model Z scale |
 | **Machine** | Profile, pocket, drilling, engraving, V-carving, 3D roughing and finishing, prism, texture, moulding, fluting, chamfer |
-| **Prepare** | Ramps, leads in and out, tabs, cutting order, merged toolpaths, reusable toolpath templates, two-tool pockets where the small tool clears what the big one can't reach, **adaptive clearing** (the bit never takes more than its stepover), slowing down in tight corners |
+| **Prepare** | Ramps, leads in and out, tabs, cutting order, merged toolpaths, reusable toolpath templates, two-tool pockets where the small tool clears what the big one can't reach, **adaptive clearing** (the bit never takes more than its stepover), pocket rings spaced evenly up to the middle, optimised groups that choose the order of the cuts and where each starts together, outlines cut right through that end where the most material holds the piece, slowing down in tight corners |
 | **Compute** | A sum in any box (`W/2`, `T-0.1`…), and **document variables** (`{thickness}`): toolpath depths follow them when they change |
-| **Check** | 3D preview of the cut (rapids, plunges and lifts in their own colours), time estimate, **check before cutting** (zero speeds, tool too short, rapids in the material, tabs too thin…), job sheet |
+| **Check** | 3D preview of the cut (rapids, plunges and lifts in their own colours), time estimate, **check before cutting** (zero speeds, tool too short, rapids in the material, tabs too thin, pieces so close that the strip between their cuts is thin or gone, tabs suggested for the pieces that little would hold…), job sheet |
 | **Resume** | After a stop, a file that starts again from a chosen pass of a toolpath |
 | **Write** | Generic G-code, GRBL, Mach3, PlanetCNC, and your own `.pp` post processors |
 | **Exchange** | Reads `.crv3d` projects (shapes, toolpaths, guides, grid, notes) and other programs' G-code, imports SVG, DXF, PDF, Illustrator (.ai), EPS, STL, pictures and circuit boards (Excellon drill files: one layer per drill size; Gerber: copper as outlines, the board edge as lines), exports SVG, EPS, AI, PDF, STL, the parts cut out as STEP solids or as a SolidCraft design you can change (a thickness and a depth parameter, sketches with true arcs), prints through a PDF (paper size, real size over several pages or shrunk to one) |
@@ -122,7 +122,9 @@ What changes compared with the program:
 - **Save** downloads the file: project, machine file, job sheet, picture.
 - No automatic copy of unsaved work, no project backups and no crash reports: a browser doesn't let a
   page write to the disk. Save often.
-- Long computations (the 3D preview of a big job) freeze the page while they run.
+- Toolpaths are worked out away from the page and the 3D picture a little at a time, so the page keeps
+  answering, with its progress bar and a Stop that works. It is still slower than the program.
+- **Send Feedback** works too, through burin.cc, with no account.
 - Settings (language, keys, 3D view) are kept by the browser for this site. On the first visit, the
   language follows the browser's.
 - **Print** downloads the PDF, to print from a PDF reader.
