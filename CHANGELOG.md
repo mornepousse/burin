@@ -4,7 +4,7 @@ What changed for the people who use Burin, newest first. Every version is on the
 [releases page](https://github.com/mornepousse/burin/releases). Only a few real jobs have been
 cut with Burin so far: check every file in a simulator, then run it in the air, before you cut.
 
-## Unreleased
+## 0.19.0 (2026-12-13)
 
 **Any rounded corner put back sharp.** With Create Fillets, a click on a rounded corner puts it back sharp, or
 rounds it another way when another radius or kind is set, whoever rounded it: corners of drawings read from
