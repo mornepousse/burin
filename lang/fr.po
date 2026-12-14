@@ -9775,3 +9775,33 @@ msgid "{} up or across rule no longer meant anything once turned, and was remove
 msgid_plural "{} up or across rules no longer meant anything once turned, and were removed."
 msgstr[0] "{} règle verticale ou horizontale n'avait plus de sens une fois tournée : elle est retirée."
 msgstr[1] "{} règles verticales ou horizontales n'avaient plus de sens une fois tournées : elles sont retirées."
+
+msgid "Update to Burin {}"
+msgstr "Mettre à jour vers Burin {}"
+
+msgid "Downloads it, checks it was signed by the project, and puts it in place of this one for the next start."
+msgstr "La télécharge, vérifie qu'elle est signée par le projet, et la met à la place de celle-ci pour le prochain démarrage."
+
+msgid "Downloading Burin {}..."
+msgstr "Téléchargement de Burin {}..."
+
+msgid "Burin {} is in place: it opens the next time you start Burin."
+msgstr "Burin {} est en place : il s'ouvrira au prochain démarrage de Burin."
+
+msgid "The new version's signature couldn't be downloaded."
+msgstr "La signature de la nouvelle version n'a pas pu être téléchargée."
+
+msgid "The new version couldn't be downloaded."
+msgstr "La nouvelle version n'a pas pu être téléchargée."
+
+msgid "The downloaded file isn't the project's: it was thrown away ({})."
+msgstr "Le fichier téléchargé ne vient pas du projet : il a été jeté ({})."
+
+msgid "signed for another file"
+msgstr "signé pour un autre fichier"
+
+msgid "The new version couldn't replace this one: {}"
+msgstr "La nouvelle version n'a pas pu remplacer celle-ci : {}"
+
+msgid "What's new"
+msgstr "Nouveautés"

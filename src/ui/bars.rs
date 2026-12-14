@@ -221,7 +221,10 @@ pub(super) fn update_notice(ui: &mut Ui, width: f32) {
     }
     crate::ui::update::start(ui.ctx());
     let state = crate::ui::update::state();
-    if let Some((version, page)) = &state.newer {
+    if let Some((version, page)) = state.newer.as_ref().filter(|(v, _)| crate::ui::update::can_install(v)) {
+        ui.add_space(8.0);
+        ui.vertical_centered(|ui| install_notice(ui, version, page, &state.install));
+    } else if let Some((version, page)) = &state.newer {
         ui.add_space(8.0);
         ui.vertical_centered(|ui| {
             let text = tf!("Burin {} is out: download it", version);
@@ -251,6 +254,45 @@ pub(super) fn update_notice(ui: &mut Ui, width: f32) {
                 }
             });
         });
+    }
+}
+
+/// A newer version this copy can put in place of itself: the button that does it, how it goes, and
+/// the page of what's new.
+fn install_notice(ui: &mut Ui, version: &str, page: &str, install: &crate::ui::update::Install) {
+    use crate::ui::update::Install;
+    match install {
+        Install::Idle | Install::Failed(_) => {
+            let text = tf!("Update to Burin {}", version);
+            let button = egui::Button::new(RichText::new(text).strong().size(13.0).color(Color32::WHITE))
+                .fill(theme::ACCENT)
+                .corner_radius(14.0)
+                .min_size(vec2(0.0, 28.0));
+            let response = ui.add(button);
+            let hint =
+                crate::i18n::tr("Downloads it, checks it was signed by the project, and puts it in place of this one for the next start.");
+            label_widget(&response, hint);
+            if response.on_hover_text(hint).clicked() {
+                crate::ui::update::start_install(version, ui.ctx());
+            }
+        }
+        Install::Busy => {
+            ui.horizontal(|ui| {
+                ui.spinner();
+                ui.label(tf!("Downloading Burin {}...", version));
+            });
+        }
+        Install::Done(done) => {
+            ui.label(
+                RichText::new(tf!("Burin {} is in place: it opens the next time you start Burin.", done)).strong().color(theme::ACCENT),
+            );
+        }
+    }
+    if let Install::Failed(why) = install {
+        ui.label(RichText::new(why).size(11.5).color(theme::ERROR));
+    }
+    if ui.link(crate::i18n::tr("What's new")).clicked() {
+        ui.ctx().open_url(egui::OpenUrl::new_tab(page.to_string()));
     }
 }
 

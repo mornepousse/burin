@@ -1,12 +1,29 @@
 //! Whether a newer Burin is out. Burin sends nothing on its own: it asks only once the person has
 //! said yes on the start page (or in the preferences), and then only GitHub's public page of the
 //! project's latest release, by `curl` (on Linux, and on Windows 10 and later), once per start.
-//! Nothing about the person or their work goes with it. The answer shows on the start page.
+//! Nothing about the person or their work goes with it. The answer shows on the start page, and
+//! where this copy can replace itself, a click puts the new version in place (see `install`).
+
+mod install;
 
 use std::sync::Mutex;
 
 /// What is known so far about newer versions, shared with the thread that asks.
-static UPDATE_STATE: Mutex<State> = Mutex::new(State { choice: None, newer: None, started: false, read: false });
+static UPDATE_STATE: Mutex<State> = Mutex::new(State { choice: None, newer: None, install: Install::Idle, started: false, read: false });
+
+/// Where putting the new version in place has got to.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(super) enum Install {
+    /// Not asked for.
+    #[default]
+    Idle,
+    /// Downloading and checking it.
+    Busy,
+    /// In place: the next start is this version.
+    Done(String),
+    /// Why it couldn't be.
+    Failed(String),
+}
 
 /// What is known so far.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -15,6 +32,7 @@ pub(super) struct State {
     pub choice: Option<bool>,
     /// The newest release, when it is newer than this one: its number and its page.
     pub newer: Option<(String, String)>,
+    pub install: Install,
     started: bool,
     read: bool,
 }
@@ -74,6 +92,7 @@ pub(super) fn start(ctx: &egui::Context) {
         }
         s.started = true;
     }
+    install::tidy();
     let ctx = ctx.clone();
     std::thread::spawn(move || {
         // A saved answer in place of GitHub's, to see the notice without a newer release out.
@@ -83,6 +102,33 @@ pub(super) fn start(ctx: &egui::Context) {
             UPDATE_STATE.lock().unwrap_or_else(|e| e.into_inner()).newer = Some((version, page));
             ctx.request_repaint();
         }
+    });
+}
+
+/// Whether this copy can put `version` in place of itself (an AppImage, or the Windows program).
+pub(super) fn can_install(version: &str) -> bool {
+    available() && install::target(version).is_some()
+}
+
+/// Downloads `version`, checks it is the project's, and puts it in place of this copy, away from
+/// the window; the start page follows how it goes.
+pub(super) fn start_install(version: &str, ctx: &egui::Context) {
+    let (Some(repo), Some(target)) = (repository(), install::target(version)) else { return };
+    {
+        let mut s = UPDATE_STATE.lock().unwrap_or_else(|e| e.into_inner());
+        if s.install == Install::Busy {
+            return;
+        }
+        s.install = Install::Busy;
+    }
+    let (version, ctx) = (version.to_string(), ctx.clone());
+    std::thread::spawn(move || {
+        let done = match install::install(&repo, &version, &target) {
+            Ok(()) => Install::Done(version),
+            Err(why) => Install::Failed(why),
+        };
+        UPDATE_STATE.lock().unwrap_or_else(|e| e.into_inner()).install = done;
+        ctx.request_repaint();
     });
 }
 

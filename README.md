@@ -72,8 +72,10 @@ Download the file for your computer from the
 
 ### Windows
 
-Run `Burin-*-windows-x86_64.exe`; there is nothing to install. It isn't signed, so Windows may ask for
-confirmation (`More info > Run anyway`). It has only been tried under Wine and on one Windows 11 PC.
+Run `Burin-*-windows-x86_64-setup.exe`: it installs Burin for you alone (no administrator needed), in
+the Start menu, opening `.burin` files, and removable from Windows' list of programs. Or run
+`Burin-*-windows-x86_64.exe` as it is, with nothing installed. Neither is signed for Windows, so it may
+ask for confirmation (`More info > Run anyway`). It has only been tried under Wine and on one Windows 11 PC.
 
 ### Linux
 
@@ -91,6 +93,14 @@ Or install the package for your system, which puts Burin in the menu and updates
 sudo apt install ./Burin-*-amd64.deb       # Debian, Ubuntu, Mint
 sudo dnf install ./Burin-*-x86_64.rpm      # Fedora (zypper install on openSUSE)
 ```
+
+### Updates
+
+If you allow it, Burin looks for a new version when it starts. The Windows program and the AppImage then
+offer `Update to Burin …` on the start page: the new version is downloaded, checked against the
+project's signature (a file it doesn't match is thrown away), and put in place for the next start.
+AppImage updaters (AppImageUpdate, Gear Lever…) can update the AppImage too. The `.deb` and `.rpm`
+packages show a link to the new version instead; the Mac version too, for now.
 
 ### Mac (Apple Silicon)
 
@@ -145,8 +155,8 @@ The tests open no window, even those that click in the interface. Among them,
 `crates/burin-cam/tests/reference/` writes the machine files of invented jobs and compares them byte for byte
 with the ones kept in `golden/` beside it, so a change that alters the G-code is seen at once.
 
-`release/build.sh` builds the AppImage, the `.exe`, the `.deb` and the `.rpm` into `dist/`. It needs
-only Nix. `release/site.sh` builds the website into `dist-site/`.
+`release/build.sh` builds the AppImage, the `.exe` and its installer, the `.deb` and the `.rpm` into
+`dist/`. It needs only Nix. `release/sign.sh` then signs them with the project's key. `release/site.sh` builds the website into `dist-site/`.
 
 ## If something goes wrong
 

@@ -33,6 +33,8 @@ serde.workspace = true
 serde_json.workspace = true
 ab_glyph.workspace = true
 i_overlay.workspace = true
+# Checks a downloaded update against the project's signature before it replaces Burin.
+minisign-verify = "0.3"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 rfd.workspace = true

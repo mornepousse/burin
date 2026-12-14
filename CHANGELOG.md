@@ -19,6 +19,15 @@ says which rules make it so.
 **Equal on several shapes at once.** Pick three or more lines, or circles, then Equal: each becomes equal
 to the first one picked.
 
+**Updates from Burin itself.** When a new version is out (and you allowed Burin to look), the Windows
+program and the AppImage offer `Update to Burin …` on the start page: the new version is downloaded,
+checked against the project's signature, and put in place for the next start. A file that doesn't match
+the signature is thrown away. The AppImage also carries its update information, for AppImage updaters.
+
+**A Windows installer.** `Burin-…-windows-x86_64-setup.exe` installs Burin for you alone, with no
+administrator needed: in the Start menu, opening `.burin` files, and removable from Windows' list of
+programs. The plain `.exe` is still there.
+
 **Turning a shape keeps its rules.** A rectangle with rules can now be turned, by the form, the handles or
 a typed angle, and stays turned: its level and upright sides become parallel and square to its first side.
 A quarter turn swaps level and upright; fixed points stay where they went.

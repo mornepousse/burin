@@ -77,6 +77,15 @@ sudo apt install ./Burin-*-amd64.deb       # Debian, Ubuntu, Mint
 sudo dnf install ./Burin-*-x86_64.rpm      # Fedora (zypper install sur openSUSE)
 ```
 
+### Mises à jour
+
+Si vous l'autorisez, Burin cherche une nouvelle version à son démarrage. Le programme Windows et
+l'AppImage proposent alors `Mettre à jour vers Burin …` sur la page d'accueil : la nouvelle version est
+téléchargée, vérifiée avec la signature du projet (un fichier qui ne correspond pas est jeté), et mise en
+place pour le prochain démarrage. Les outils de mise à jour d'AppImage (AppImageUpdate, Gear Lever…)
+peuvent aussi mettre l'AppImage à jour. Les paquets `.deb` et `.rpm` montrent un lien vers la nouvelle
+version à la place ; la version Mac aussi, pour l'instant.
+
 ### Mac (Apple Silicon)
 
 Décompressez `Burin-*-macos-arm64.zip` et glissez `Burin.app` dans Applications. Il n'est pas signé par
@@ -99,9 +108,11 @@ dans `environment.systemPackages`.
 
 ### Windows
 
-Lancez `Burin-*-windows-x86_64.exe`, sans installation. Il n'est pas signé : Windows peut demander une
-confirmation (`Informations complémentaires > Exécuter quand même`). Il n'a été essayé que sous Wine et
-sur un PC Windows 11.
+Lancez `Burin-*-windows-x86_64-setup.exe` : il installe Burin pour vous seul (sans droits
+administrateur), dans le menu Démarrer, ouvrant les fichiers `.burin`, et se désinstalle depuis la liste
+des programmes de Windows. Ou lancez `Burin-*-windows-x86_64.exe` tel quel, sans rien installer. Aucun
+des deux n'est signé pour Windows : il peut demander une confirmation (`Informations complémentaires >
+Exécuter quand même`). Il n'a été essayé que sous Wine et sur un PC Windows 11.
 
 ### Depuis le code
 
@@ -116,8 +127,8 @@ Les tests n'ouvrent aucune fenêtre, même ceux qui cliquent dans l'interface.
 Parmi eux, `crates/burin-cam/tests/reference/` écrit les fichiers machine de travaux inventés et les compare octet
 par octet à ceux gardés dans `golden/`, à côté : un changement qui modifie le G-code se voit aussitôt.
 
-`release/build.sh` fabrique l'AppImage, le `.exe`, le `.deb` et le `.rpm` dans `dist/`. Il ne demande
-que Nix. `release/site.sh` fabrique le site web dans `dist-site/`.
+`release/build.sh` fabrique l'AppImage, le `.exe` et son installateur, le `.deb` et le `.rpm` dans
+`dist/`. Il ne demande que Nix. `release/sign.sh` les signe ensuite avec la clé du projet. `release/site.sh` fabrique le site web dans `dist-site/`.
 
 ### Dans un navigateur
 

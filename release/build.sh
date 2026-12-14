@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Makes dist/Burin-<version>-x86_64.AppImage, dist/Burin-<version>-windows-x86_64.exe, and the
-# packages for Debian/Ubuntu (.deb) and Fedora/openSUSE (.rpm).
+# Makes dist/Burin-<version>-x86_64.AppImage (with its .zsync, for AppImage updaters),
+# dist/Burin-<version>-windows-x86_64.exe and its installer (-setup.exe), and the packages for
+# Debian/Ubuntu (.deb) and Fedora/openSUSE (.rpm). Then sign them with release/sign.sh.
 # Needs only Nix with flakes. The tools stay out of the system: Nix keeps them in its store,
 # and the rest goes in /tmp/burin-release (or BURIN_RELEASE_TOOLS).
 set -euo pipefail
@@ -13,7 +14,7 @@ RUNTIME_SHA256=2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
 
 if [ "${1:-}" != --inside ]; then
     exec nix shell nixpkgs#rustup nixpkgs#zig nixpkgs#cargo-zigbuild nixpkgs#squashfsTools \
-        nixpkgs#pkgsCross.mingwW64.buildPackages.binutils nixpkgs#pkgsCross.mingwW64.stdenv.cc nixpkgs#nfpm nixpkgs#llvm \
+        nixpkgs#pkgsCross.mingwW64.buildPackages.binutils nixpkgs#pkgsCross.mingwW64.stdenv.cc nixpkgs#nfpm nixpkgs#llvm nixpkgs#zsync nixpkgs#nsis \
         -c bash "$0" --inside
 fi
 
@@ -69,6 +70,9 @@ rustup run "$RUST" cargo metadata --locked --format-version 1 --filter-platform 
     | python3 -I release/third_party.py > dist/THIRD-PARTY.txt
 
 cp "$WINDOWS" "dist/Burin-$VERSION-windows-x86_64.exe"
+# The same program in an installer: Start menu, .burin files, removed like any other program.
+makensis -V2 -DVERSION="$VERSION" -DEXE="$PWD/dist/Burin-$VERSION-windows-x86_64.exe" -DNOTICES="$PWD/dist/THIRD-PARTY.txt" \
+    -DOUT="$PWD/dist/Burin-$VERSION-windows-x86_64-setup.exe" release/burin.nsi
 
 # An AppImage is a small starter program with a compressed folder right after it.
 RUNTIME=$TOOLS/runtime/runtime-x86_64
@@ -90,8 +94,18 @@ exec "$(dirname "$(readlink -f "$0")")/usr/bin/burin" "$@"
 RUN
 chmod +x "$APPDIR/AppRun"
 mksquashfs "$APPDIR" "$TOOLS/burin.squashfs" -root-owned -noappend -comp zstd -quiet -no-progress
-cat "$RUNTIME" "$TOOLS/burin.squashfs" > "dist/Burin-$VERSION-x86_64.AppImage"
+# Where AppImage tools look for a newer version: written into the runtime, with a .zsync file
+# beside the AppImage so that they download only what changed.
+cp "$RUNTIME" "$TOOLS/runtime-with-update"
+if [ -n "$OWNER_REPO" ]; then
+    python3 -I release/update_info.py "$TOOLS/runtime-with-update" \
+        "gh-releases-zsync|${OWNER_REPO%%/*}|${OWNER_REPO##*/}|latest|Burin-*-x86_64.AppImage.zsync"
+fi
+cat "$TOOLS/runtime-with-update" "$TOOLS/burin.squashfs" > "dist/Burin-$VERSION-x86_64.AppImage"
 chmod +x "dist/Burin-$VERSION-x86_64.AppImage"
+if [ -n "$OWNER_REPO" ]; then
+    (cd dist && zsyncmake -u "Burin-$VERSION-x86_64.AppImage" -o "Burin-$VERSION-x86_64.AppImage.zsync" "Burin-$VERSION-x86_64.AppImage" >/dev/null)
+fi
 
 # The same program as a package the system installs: in the applications menu, opening .burin
 # files, removed like any other. What draws the window is found at run time, so it is only
