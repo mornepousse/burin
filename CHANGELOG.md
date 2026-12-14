@@ -4,6 +4,14 @@ What changed for the people who use Burin, newest first. Every version is on the
 [releases page](https://github.com/mornepousse/burin/releases). Only a few real jobs have been
 cut with Burin so far: check every file in a simulator, then run it in the air, before you cut.
 
+## Unreleased
+
+**Box maker: handles.** A hand hole, rounded at its ends, can be cut near the top of the left and right
+panels, as wide and tall as asked: under the top's board, the lid's plug or a slip-on lid's rim, with wood
+as tall as the hole above it. It is part of the panel's shape, so the profile cuts it out from inside, and
+the panel's name goes under it. The window says when it doesn't fit, or would cross the slots of dividers
+going from side to side.
+
 ## 0.19.1 (2026-12-13)
 
 **Box maker: as many fingers as you want, and screw holes.** The number of fingers is now chosen along the

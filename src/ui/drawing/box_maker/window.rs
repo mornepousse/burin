@@ -39,6 +39,7 @@ impl ShapeWindows {
                 board_and_cutter(ui, &mut f, unit);
                 fingers(ui, &mut f);
                 screws(ui, &mut f, unit);
+                handles(ui, &mut f, unit);
                 dividers(ui, &mut f);
                 ui.add_space(6.0);
                 make = preview_and_make(ui, &mut f);
@@ -171,6 +172,23 @@ fn screws(ui: &mut egui::Ui, f: &mut BoxForm, unit: &str) {
     if f.spec.screws.is_some_and(|d| d <= f.spec.cutter) {
         ui.label(RichText::new(tr("Narrower than the cutter: drilled first, with a toolpath of their own.")).size(11.5).color(MUTED()));
     }
+}
+
+/// Hand holes in the left and right panels, and how big.
+fn handles(ui: &mut egui::Ui, f: &mut BoxForm, unit: &str) {
+    ui.horizontal(|ui| {
+        let mut on = f.spec.handles.is_some();
+        ui.checkbox(&mut on, tr("Handles"))
+            .on_hover_text(tr("A hand hole, rounded at its ends, near the top of the left and right panels."));
+        if on {
+            ui.label(tr("Width"));
+            crate::ui::number(ui, &mut f.handle[0], 56.0);
+            ui.label(tr("Height"));
+            crate::ui::number(ui, &mut f.handle[1], 56.0);
+            ui.label(unit);
+        }
+        f.spec.handles = on.then_some(f.handle);
+    });
 }
 
 /// How many dividers stand inside, each way.

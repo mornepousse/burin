@@ -14,6 +14,8 @@ const FIRST_LID_PLAY_MM: f64 = 0.5;
 const FIRST_LID_HEIGHT_MM: f64 = 30.0;
 /// The finger width to start with, in board thicknesses.
 const FINGER_IN_THICKNESSES: f64 = 3.0;
+/// A hand hole's width and height to start with, in millimetres: room for four fingers.
+const FIRST_HANDLE_MM: [f64; 2] = [90.0, 28.0];
 /// The screw holes' diameter to start with, in millimetres: a 3.5 mm wood screw's clearance hole.
 const FIRST_SCREW_MM: f64 = 3.5;
 
@@ -27,6 +29,8 @@ pub(crate) struct BoxForm {
     pub problem: Option<String>,
     /// The screw holes' diameter, kept while there are none.
     pub screw: f64,
+    /// The hand holes' width and height, kept while there are none.
+    pub handle: [f64; 2],
 }
 
 impl BoxForm {
@@ -49,9 +53,17 @@ impl BoxForm {
             dividers: [0, 0],
             cutter,
             screws: None,
+            handles: None,
         };
         spec.fingers = BoxForm::fingers_wanted(&spec);
-        BoxForm { spec, profile: true, labels: true, problem: None, screw: FIRST_SCREW_MM * per_mm }
+        BoxForm {
+            spec,
+            profile: true,
+            labels: true,
+            problem: None,
+            screw: FIRST_SCREW_MM * per_mm,
+            handle: FIRST_HANDLE_MM.map(|v| v * per_mm),
+        }
     }
 
     /// Finger counts for fingers about three boards wide, and at least two cutters.

@@ -101,6 +101,11 @@ impl Panel {
         }
     }
 
+    /// Cuts a hole of this outline, going clockwise, through it.
+    pub(super) fn cut_hole(&mut self, hole: Vec<P>) {
+        self.holes.push(hole);
+    }
+
     /// Sets where a label can go.
     pub(super) fn set_label_room(&mut self, room: [P; 2]) {
         self.room = room;

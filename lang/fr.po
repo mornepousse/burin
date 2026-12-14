@@ -9611,3 +9611,15 @@ msgstr "Les trous de vis n'ont pas pu être percés : {}"
 
 msgid "The screw holes must be narrower than the board and the fingers: under {}."
 msgstr "Les trous de vis doivent être plus étroits que la planche et les doigts : moins de {}."
+
+msgid "Handles"
+msgstr "Poignées"
+
+msgid "A hand hole, rounded at its ends, near the top of the left and right panels."
+msgstr "Un trou pour la main, arrondi aux deux bouts, en haut des panneaux gauche et droit."
+
+msgid "The handles don't fit in the left and right panels: make them smaller, or taller than the cutter."
+msgstr "Les poignées ne tiennent pas dans les panneaux gauche et droit : faites-les plus petites, ou plus hautes que la fraise."
+
+msgid "The handles would cross the slots of the dividers from side to side: make them narrower, or move those dividers."
+msgstr "Les poignées couperaient les fentes des séparations gauche-droite : faites-les plus étroites, ou changez ces séparations."

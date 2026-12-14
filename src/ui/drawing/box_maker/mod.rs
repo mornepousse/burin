@@ -114,6 +114,12 @@ pub(super) fn said(problem: BoxProblem) -> String {
         BoxProblem::GapsTooNarrow(w) => {
             tf!("The gaps between the fingers ({}) would be narrower than the cutter: take fewer fingers.", crate::cam::toolpath::trim(w))
         }
+        BoxProblem::HandlesDontFit => {
+            tr("The handles don't fit in the left and right panels: make them smaller, or taller than the cutter.").into()
+        }
+        BoxProblem::HandlesOverSlots => {
+            tr("The handles would cross the slots of the dividers from side to side: make them narrower, or move those dividers.").into()
+        }
         BoxProblem::ScrewsTooBig(w) => {
             tf!("The screw holes must be narrower than the board and the fingers: under {}.", crate::cam::toolpath::trim(w))
         }

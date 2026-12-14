@@ -47,6 +47,8 @@ pub struct BoxSpec {
     pub dividers: [usize; 2],
     /// The cutter's diameter: inside corners are cleared for it, and no gap is narrower than it.
     pub cutter: f64,
+    /// A hand hole through the left and right panels, near their top: its width and height.
+    pub handles: Option<[f64; 2]>,
     /// The diameter of a screw hole in the middle of every finger, through it into the end of the
     /// panel it meets; none without.
     pub screws: Option<f64>,
@@ -63,6 +65,10 @@ pub enum BoxProblem {
     GapsTooNarrow(f64),
     /// The slots that hold the dividers would be narrower than the cutter: how wide they are.
     SlotsTooNarrow(f64),
+    /// The hand holes don't fit in the left and right panels, or aren't taller than the cutter.
+    HandlesDontFit,
+    /// The hand holes would cross the slots of the dividers going from side to side.
+    HandlesOverSlots,
     /// The screw holes are as wide as the board or the narrowest finger, or wider: the widest that fits.
     ScrewsTooBig(f64),
 }
@@ -125,6 +131,12 @@ impl BoxSpec {
         if self.dividers.iter().any(|n| *n > 0) {
             super::dividers::add(self, [w, d, h], &mut panels)?;
         }
+        if let Some(size) = self.handles {
+            if !size.iter().all(|v| sane(*v)) {
+                return Err(BoxProblem::NotASize);
+            }
+            super::handles::add(self, size, [w, d, h], &mut panels)?;
+        }
         match self.lid {
             Lid::SetOn => panels.extend(self.set_on_lid([w, d])?),
             Lid::SlipOn => panels.extend(self.slip_on_lid([w, d])?),
@@ -156,6 +168,7 @@ impl BoxSpec {
             measured: Measured::Outside,
             lid: Lid::Open,
             dividers: [0, 0],
+            handles: None,
             fingers: [self.fingers[0], self.fingers[1], BoxSpec::fingers_near(self.lid_height, t, step)],
             ..*self
         };

@@ -7,6 +7,7 @@
 
 mod dividers;
 mod edge;
+mod handles;
 mod panel;
 mod spec;
 

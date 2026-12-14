@@ -15,6 +15,7 @@ fn spec() -> BoxSpec {
         dividers: [0, 0],
         cutter: 0.0,
         screws: None,
+        handles: None,
     }
 }
 
@@ -279,4 +280,48 @@ fn screws_must_fit_in_the_board_and_the_fingers() {
     let thin = BoxSpec { screws: Some(2.5), fingers: [9, 7, 41], ..spec() }.panels();
     assert!(matches!(thin, Err(BoxProblem::ScrewsTooBig(r)) if r < 2.5), "{thin:?}");
     assert!(BoxSpec { screws: Some(0.0), ..spec() }.panels().is_err());
+}
+
+/// A hand hole through the left and right panels, near their top, rounded at its ends; the label
+/// goes under it.
+#[test]
+fn handles_are_hand_holes_near_the_top_of_the_sides() {
+    let panels = BoxSpec { handles: Some([80.0, 25.0]), ..spec() }.panels().unwrap();
+    for p in &panels {
+        let sides = matches!(p.kind(), PanelKind::Left | PanelKind::Right);
+        assert_eq!(p.holes().len(), usize::from(sides), "{:?}", p.kind());
+    }
+    let left = panels.iter().find(|p| p.kind() == PanelKind::Left).unwrap();
+    let hole = &left.holes()[0];
+    let ys: Vec<f64> = hole.iter().map(|p| p[1]).collect();
+    let xs: Vec<f64> = hole.iter().map(|p| p[0]).collect();
+    let top = ys.iter().copied().fold(f64::MIN, f64::max);
+    let bottom = ys.iter().copied().fold(f64::MAX, f64::min);
+    // Under the top's board, a hole's height of wood above it, 25 tall, 80 wide, in the middle.
+    assert!((top - (100.0 - 6.0 - 25.0)).abs() < 1e-6, "{top}");
+    assert!((top - bottom - 25.0).abs() < 1e-6);
+    let (x0, x1) = (xs.iter().copied().fold(f64::MAX, f64::min), xs.iter().copied().fold(f64::MIN, f64::max));
+    assert!((x1 - x0 - 80.0).abs() < 1e-6 && ((x0 + x1) / 2.0 - 75.0).abs() < 1e-6);
+    // Clockwise, as a hole is.
+    assert!(super::handles::turning(hole) < 0.0);
+    assert!(left.label_room()[1][1] <= bottom + 1e-9);
+    // Under a slip-on lid's rim.
+    let slip = BoxSpec { handles: Some([80.0, 20.0]), lid: Lid::SlipOn, ..spec() }.panels().unwrap();
+    let left = slip.iter().find(|p| p.kind() == PanelKind::Left && !p.in_lid()).unwrap();
+    let top = left.holes()[0].iter().map(|p| p[1]).fold(f64::MIN, f64::max);
+    assert!(top <= 100.0 - (30.0 - 6.0) - 20.0 + 1e-6, "{top}");
+    assert!(slip.iter().filter(|p| p.in_lid()).all(|p| p.holes().is_empty()));
+}
+
+#[test]
+fn handles_that_dont_fit_say_why() {
+    let too_wide = BoxSpec { handles: Some([140.0, 25.0]), ..spec() };
+    assert_eq!(too_wide.panels(), Err(BoxProblem::HandlesDontFit));
+    let too_tall = BoxSpec { handles: Some([80.0, 40.0]), ..spec() };
+    assert_eq!(too_tall.panels(), Err(BoxProblem::HandlesDontFit));
+    let thinner_than_the_cutter = BoxSpec { handles: Some([80.0, 5.0]), cutter: 6.0, ..spec() };
+    assert_eq!(thinner_than_the_cutter.panels(), Err(BoxProblem::HandlesDontFit));
+    let over_a_divider = BoxSpec { handles: Some([80.0, 25.0]), dividers: [0, 1], ..spec() };
+    assert_eq!(over_a_divider.panels(), Err(BoxProblem::HandlesOverSlots));
+    assert!(BoxSpec { handles: Some([80.0, 25.0]), dividers: [1, 0], ..spec() }.panels().is_ok());
 }

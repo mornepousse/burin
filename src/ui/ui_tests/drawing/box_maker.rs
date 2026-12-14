@@ -212,3 +212,20 @@ fn wide_screw_holes_are_cut_with_the_profile() {
     let front = a.work.doc.vectors.iter().find(|v| v.id() == a.work.selection.shapes[2]).unwrap();
     assert_eq!(front.paths.len(), 1 + 6 + 6 + 3 + 3);
 }
+
+/// With handles, the left and right panels each have their hand hole in the same shape as their
+/// outline, so the profile cuts it out from inside.
+#[test]
+fn handles_are_cut_out_of_the_sides() {
+    let mut a = board_job();
+    a.shape_windows.open_box_maker(&a.work.doc);
+    let mut f = a.shape_windows.box_maker.take().unwrap();
+    (f.spec.handles, f.spec.cutter) = (Some(f.handle), 6.0);
+    make_box(&mut a.work, &f).unwrap();
+    let rows = a.work.doc.pieces().rows();
+    let paths = |name: &str| {
+        let row = rows.iter().find(|r| r.name == name).unwrap();
+        a.work.doc.vectors.iter().find(|v| v.id() == row.shapes[0]).unwrap().paths.len()
+    };
+    assert_eq!((paths("Left"), paths("Right"), paths("Front"), paths("Bottom")), (2, 2, 1, 1));
+}
