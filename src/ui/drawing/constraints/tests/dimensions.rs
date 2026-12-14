@@ -79,3 +79,40 @@ fn across_and_gap_dimensions_hold_after_a_change() {
     let p = pts(&a, l);
     assert!((geom_line_gap(p[0], p[1], circle_of(&a, d1).0) - 2.5).abs() < 1e-3);
 }
+
+/// The side of a rectangle that stands upright at its left or right.
+fn upright_side(a: &App, id: u64, right: bool) -> Elem {
+    let p = pts(a, id);
+    let n = p.len();
+    let pick = if right { f64::max } else { f64::min };
+    let x = p.iter().map(|q| q[0]).fold(if right { f64::MIN } else { f64::MAX }, pick);
+    let seg = (0..n).find(|&i| (p[i][0] - x).abs() < 1e-9 && (p[(i + 1) % n][0] - x).abs() < 1e-9).unwrap();
+    Elem::Seg { v: id, path: 0, seg }
+}
+
+#[test]
+fn across_and_up_dimensions_join_two_lines_of_two_shapes() {
+    let mut a = app();
+    let square = |a: &mut App, c: P| a.work.doc.add_vector(vec![Path::closed(rect(c, 4.0, 4.0, 0.0))], Prim::Free);
+    let (s1, s2) = (square(&mut a, [3.0, 3.0]), square(&mut a, [12.0, 5.0]));
+    let (right, left) = (upright_side(&a, s1, true), upright_side(&a, s2, false));
+    // Across between a side of each: the gap between the squares, not an angle.
+    assert!(a.make_dimension(&[right, left], DimMode::Horizontal));
+    let c = a.work.doc.constraints.last().unwrap();
+    assert_eq!(c.kind, Kind::DistanceX);
+    assert!((c.value - 5.0).abs() < 1e-6, "{}", c.value);
+    let i = a.work.doc.constraints.len() - 1;
+    assert!(a.set_dimension(i, 8.0));
+    a.maintain_constraints();
+    // Each side moved whole: still upright, and 8 apart.
+    let side_x = |a: &App, e: Elem| {
+        let (p, q) = e.line_in(&a.work.doc).unwrap();
+        assert!((p[0] - q[0]).abs() < 1e-3, "the side stays upright");
+        p[0]
+    };
+    assert!(((side_x(&a, left) - side_x(&a, right)).abs() - 8.0).abs() < 1e-3);
+    // Up between a line and a point works too; the smart mode keeps the angle for two lines.
+    assert!(a.make_dimension(&[right, Elem::Node { v: s2, path: 0, node: 0 }], DimMode::Vertical));
+    assert_eq!(a.work.doc.constraints.last().unwrap().kind, Kind::DistanceY);
+    assert!(Kind::DistanceX.arrange(&[right, left]).is_some(), "the Across tile takes two lines too");
+}

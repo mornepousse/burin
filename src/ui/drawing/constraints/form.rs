@@ -151,7 +151,11 @@ impl RulesState {
                 theme::TEXT(),
             );
             response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, f.smart, crate::i18n::tr("Smart Dimension")));
-            if response.on_hover_text(crate::i18n::tr("Line: length. Circle: diameter. Two points: distance. Two lines: angle.")).clicked()
+            if response
+                .on_hover_text(crate::i18n::tr(
+                    "Line: length. Circle: diameter. Two points: distance. Two lines: angle, or their gap Up or Across.",
+                ))
+                .clicked()
             {
                 f.smart = !f.smart;
                 f.constraint = None;

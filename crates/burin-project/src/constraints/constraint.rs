@@ -133,18 +133,36 @@ impl Constraint {
         x.shift(b, [-n[0] * step - dir[0] * slide, -n[1] * step - dir[1] * slide]);
     }
 
-    /// Sets the distance between two points along one axis.
+    /// The points each end of an axis distance stands for: a point alone, or both ends of a
+    /// line, which then moves whole and keeps its slant. One line alone: its two ends.
+    fn along_ends(&self, x: &Vars, doc: &Doc) -> Option<(Vec<usize>, Vec<usize>)> {
+        let side = |e: Elem| match e {
+            Elem::Seg { .. } => x.seg(e, doc).map(|(a, b)| vec![a, b]),
+            _ => x.point(e).map(|p| vec![p]),
+        };
+        match self.items.as_slice() {
+            [line @ Elem::Seg { .. }] => x.seg(*line, doc).map(|(a, b)| (vec![a], vec![b])),
+            [p, q] => Some((side(*p)?, side(*q)?)),
+            _ => None,
+        }
+    }
+
+    /// Sets the distance between two points, or the middles of two lines, along one axis.
     fn project_distance_along(&self, x: &mut Vars, doc: &Doc) {
-        let Some((a, b)) = self.pair(x, doc) else { return };
+        let Some((a, b)) = self.along_ends(x, doc) else { return };
         let axis = usize::from(self.kind == Kind::DistanceY);
-        let now = x.pts[b][axis] - x.pts[a][axis];
+        let now = mean_along(x, &b, axis) - mean_along(x, &a, axis);
         let side = if now >= 0.0 { 1.0 } else { -1.0 };
-        let total = x.free[a] + x.free[b];
+        let total = mean_free(x, &a) + mean_free(x, &b);
         if total > 0.0 {
             let err = (now - side * self.value) / total;
             let d = if axis == 0 { [err, 0.0] } else { [0.0, err] };
-            x.shift(a, d);
-            x.shift(b, [-d[0], -d[1]]);
+            for &i in &a {
+                x.shift(i, d);
+            }
+            for &i in &b {
+                x.shift(i, [-d[0], -d[1]]);
+            }
         }
     }
 
@@ -282,9 +300,9 @@ impl Constraint {
                 _ => 0.0,
             },
             Kind::Symmetric => self.symmetric_error(x, doc),
-            Kind::DistanceX | Kind::DistanceY => self.pair(x, doc).map_or(0.0, |(a, b)| {
+            Kind::DistanceX | Kind::DistanceY => self.along_ends(x, doc).map_or(0.0, |(a, b)| {
                 let axis = usize::from(self.kind == Kind::DistanceY);
-                ((x.pts[b][axis] - x.pts[a][axis]).abs() - self.value).abs()
+                ((mean_along(x, &b, axis) - mean_along(x, &a, axis)).abs() - self.value).abs()
             }),
             Kind::Radius => match items[0] {
                 Elem::Round { v } => (x.radius[&v].0 - self.value).abs(),
@@ -447,4 +465,14 @@ fn wrap_half_turn(a: f64) -> f64 {
         x -= pi;
     }
     x
+}
+
+/// Where points stand on one axis, on average.
+fn mean_along(x: &Vars, pts: &[usize], axis: usize) -> f64 {
+    pts.iter().map(|&i| x.pts[i][axis]).sum::<f64>() / pts.len().max(1) as f64
+}
+
+/// How free points are to move, on average: a line with both ends free counts as one point.
+fn mean_free(x: &Vars, pts: &[usize]) -> f64 {
+    pts.iter().map(|&i| x.free[i]).sum::<f64>() / pts.len().max(1) as f64
 }

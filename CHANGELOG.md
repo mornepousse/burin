@@ -4,6 +4,13 @@ What changed for the people who use Burin, newest first. Every version is on the
 [releases page](https://github.com/mornepousse/burin/releases). Only a few real jobs have been
 cut with Burin so far: check every file in a simulator, then run it in the air, before you cut.
 
+## Unreleased
+
+**Up and across dimensions between two lines.** With Smart Dimension set to Up or Across, two lines
+(or a line and a point) now get the gap between them along that axis, measured at each line's middle,
+instead of the angle between them. Changing the value moves each line whole, so the side of a square
+stays straight. Along still gives the angle for two lines.
+
 ## 0.20.0 (2026-12-14)
 
 **Box maker: handles.** A hand hole, rounded at its ends, can be cut near the top of the left and right

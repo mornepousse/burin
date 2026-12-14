@@ -16,6 +16,8 @@ pub fn dimension_for(picks: &[Elem], mode: DimMode) -> Option<(Kind, Vec<Elem>)>
     let is_line = |e: Elem| matches!(e, Elem::Seg { .. });
     Some(match picks {
         [e] if is_line(*e) => (linear, vec![*e]),
+        // Up or across: between two lines, or a line and a point, too (a line by its middle).
+        [a, b] if mode != DimMode::Smart => (linear, vec![centre(*a), centre(*b)]),
         [e @ Elem::Round { .. }] => (Kind::Diameter, vec![*e]),
         [a, b] if is_line(*a) && is_line(*b) => (Kind::Angle, vec![*a, *b]),
         [a, b] if is_line(*a) => (Kind::LineDistance, vec![centre(*b), *a]),

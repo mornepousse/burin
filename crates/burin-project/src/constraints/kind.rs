@@ -96,8 +96,8 @@ impl Kind {
             Kind::PointOnLine => burin_base::i18n::tr("Click a point, then a line it should stay on."),
             Kind::PointOnCircle => burin_base::i18n::tr("Click a point, then a circle it should stay on."),
             Kind::Symmetric => burin_base::i18n::tr("Click two points, then the line they mirror across."),
-            Kind::DistanceX => burin_base::i18n::tr("Click two points to set how far apart they are across."),
-            Kind::DistanceY => burin_base::i18n::tr("Click two points to set how far apart they are up and down."),
+            Kind::DistanceX => burin_base::i18n::tr("Click two points or lines to set how far apart they are across."),
+            Kind::DistanceY => burin_base::i18n::tr("Click two points or lines to set how far apart they are up and down."),
             Kind::LineDistance => burin_base::i18n::tr("Click a point, then a line, to set the gap between them."),
             Kind::Radius => burin_base::i18n::tr("Click a circle to set its radius."),
             Kind::Keep => "",
@@ -110,9 +110,9 @@ impl Kind {
             (Kind::Coincident, 0 | 1) => Some(Want::Point),
             (Kind::Concentric, 0 | 1) | (Kind::Diameter | Kind::Radius, 0) => Some(Want::Circle),
             (Kind::Horizontal | Kind::Vertical | Kind::DistanceX | Kind::DistanceY, 0) => Some(Want::PointOrLine),
-            (Kind::Horizontal | Kind::Vertical | Kind::DistanceX | Kind::DistanceY, 1) if !matches!(done[0], Elem::Seg { .. }) => {
-                Some(Want::Point)
-            }
+            (Kind::Horizontal | Kind::Vertical, 1) if !matches!(done[0], Elem::Seg { .. }) => Some(Want::Point),
+            // After a point, a point or a line (by its middle); one line alone is its own length.
+            (Kind::DistanceX | Kind::DistanceY, 1) if !matches!(done[0], Elem::Seg { .. }) => Some(Want::PointOrLine),
             (Kind::Parallel | Kind::Perpendicular | Kind::Angle | Kind::Collinear, 0 | 1) => Some(Want::Line),
             (Kind::PointOnLine | Kind::LineDistance, 0) | (Kind::PointOnCircle, 0) | (Kind::Symmetric, 0 | 1) => Some(Want::Point),
             (Kind::PointOnLine | Kind::LineDistance, 1) | (Kind::Symmetric, 2) => Some(Want::Line),
@@ -162,6 +162,9 @@ impl Kind {
             (Kind::PointOnCircle, 1, 0, 1) => Some(vec![points[0], rounds[0]]),
             (Kind::Symmetric, 2, 1, 0) => Some(vec![points[0], points[1], lines[0]]),
             (Kind::Symmetric, 0, 1, 2) => Some(vec![as_centre(rounds[0]), as_centre(rounds[1]), lines[0]]),
+            (Kind::DistanceX | Kind::DistanceY, 2, 0, 0) | (Kind::DistanceX | Kind::DistanceY, 0, 2, 0) => Some(picks.to_vec()),
+            (Kind::DistanceX | Kind::DistanceY, 1, 1, 0) => Some(picks.to_vec()),
+            (Kind::DistanceX | Kind::DistanceY, 0, 1, 0) => Some(lines),
             (Kind::Fixed, 1, 0, 0) => Some(points),
             (Kind::Fixed, 0, 0, 1) => Some(vec![as_centre(rounds[0])]),
             _ => None,
