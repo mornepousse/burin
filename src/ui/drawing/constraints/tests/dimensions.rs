@@ -226,3 +226,23 @@ fn a_first_size_can_stretch_only_what_it_measures() {
     let p = pts(&a, m);
     assert!(((p[1][0] - p[0][0]) - 2.0).abs() < 1e-6, "the other line kept its length");
 }
+
+#[test]
+fn where_its_text_goes_says_which_way_a_distance_measures() {
+    use crate::project::constraints::{kind_for_label, turn_distance_to_label};
+    let (a, b) = ([0.0, 0.0], [4.0, 3.0]);
+    assert_eq!(kind_for_label(a, b, [2.0, 5.0]), Kind::DistanceX, "above: across");
+    assert_eq!(kind_for_label(a, b, [2.0, -1.0]), Kind::DistanceX, "below: across");
+    assert_eq!(kind_for_label(a, b, [6.0, 1.5]), Kind::DistanceY, "beside: up and down");
+    assert_eq!(kind_for_label(a, b, [2.0, 1.5]), Kind::Distance, "between: straight");
+    assert_eq!(kind_for_label(a, b, [6.0, 6.0]), Kind::Distance, "past a corner: straight");
+    assert_eq!(kind_for_label(a, [4.0, 0.0], [2.0, 5.0]), Kind::Distance, "level points measure straight");
+    let mut app = app();
+    let (d1, d2) = (disc(&mut app, [2.0, 2.0], 0.2), disc(&mut app, [6.0, 5.0], 0.2));
+    assert!(app.make_dimension(&[Elem::Centre { v: d1 }, Elem::Centre { v: d2 }], DimMode::Smart));
+    assert!(turn_distance_to_label(&mut app.work.doc, 0, [4.0, 8.0]));
+    let c = &app.work.doc.constraints[0];
+    assert_eq!(c.kind, Kind::DistanceX);
+    assert!((c.value - 4.0).abs() < 1e-6, "read again from the drawing: {}", c.value);
+    assert!(!turn_distance_to_label(&mut app.work.doc, 0, [4.0, 9.0]), "already across");
+}

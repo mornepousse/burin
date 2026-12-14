@@ -1,7 +1,7 @@
 //! The pointer on the sheet while the sketch form is open, and on the labels of dimensions.
 
 use super::{rule_chips, RulesState};
-use crate::project::constraints::{drag_element, element_at, Want};
+use crate::project::constraints::{drag_element, element_at, turn_distance_to_label, Want};
 use crate::project::Doc;
 use crate::ui::app::{Work, XformForm};
 use crate::ui::drawing::canvas::{PointerNow, View2dState};
@@ -79,6 +79,16 @@ impl RulesState {
                 if let Some(c) = work.doc.constraints.get_mut(index) {
                     c.place[0] += d.x as f64;
                     c.place[1] -= d.y as f64;
+                }
+                // With Alt held, where the text goes says which way a distance between two points
+                // measures; without it, the text only moves.
+                let alt = now.response.ctx.input(|i| i.modifiers.alt);
+                let mut turned = work.doc.clone();
+                if alt && turn_distance_to_label(&mut turned, index, view2d.camera.to_world(p)) {
+                    work.checkpoint();
+                    work.doc = turned;
+                    self.failed_print = None;
+                    work.notices.status = tf!("Now a {}.", work.doc.constraints[index].kind.name().to_lowercase());
                 }
                 view2d.drag = Drag::DimLabel { index, last: p };
             }

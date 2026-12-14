@@ -9828,3 +9828,6 @@ msgid "The first size scaled the drawing ({} shape) by {}."
 msgid_plural "The first size scaled the drawing ({} shapes) by {}."
 msgstr[0] "La première cote a mis le dessin ({} forme) à l'échelle ×{}."
 msgstr[1] "La première cote a mis le dessin ({} formes) à l'échelle ×{}."
+
+msgid "Now a {}."
+msgstr "Devenue : {}."

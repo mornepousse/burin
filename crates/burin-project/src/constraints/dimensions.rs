@@ -3,7 +3,7 @@
 use super::{refresh_references, solve, DimMode, Kind, Pins};
 use crate::{Doc, Elem, Prim, Vector};
 use burin_base::formula::{evaluate, Context};
-use burin_geometry::geom;
+use burin_geometry::geom::{self, P};
 
 /// The dimension that suits what was clicked: its kind, and what it is between.
 pub fn dimension_for(picks: &[Elem], mode: DimMode) -> Option<(Kind, Vec<Elem>)> {
@@ -25,6 +25,46 @@ pub fn dimension_for(picks: &[Elem], mode: DimMode) -> Option<(Kind, Vec<Elem>)>
         [a, b] => (linear, vec![centre(*a), centre(*b)]),
         _ => return None,
     })
+}
+
+/// Which way a distance between two points measures when its text is dragged to `at`, as CAD
+/// programs do: above or below the points, across; beside them, up and down; between them or
+/// past their corners, straight from one to the other. Two points level or upright with each
+/// other only measure straight.
+pub fn kind_for_label(a: P, b: P, at: P) -> Kind {
+    let (lo, hi) = ([a[0].min(b[0]), a[1].min(b[1])], [a[0].max(b[0]), a[1].max(b[1])]);
+    let size = (hi[0] - lo[0]).max(hi[1] - lo[1]);
+    let flat = |d: f64| d <= size * 1e-6;
+    let within_x = (lo[0]..=hi[0]).contains(&at[0]);
+    let within_y = (lo[1]..=hi[1]).contains(&at[1]);
+    match (within_x, within_y) {
+        (true, false) if !flat(hi[0] - lo[0]) && !flat(hi[1] - lo[1]) => Kind::DistanceX,
+        (false, true) if !flat(hi[0] - lo[0]) && !flat(hi[1] - lo[1]) => Kind::DistanceY,
+        _ => Kind::Distance,
+    }
+}
+
+/// Makes distance rule `i` between two points measure the way `kind_for_label` gives for its
+/// text at `at`, its value read again from the drawing. Whether it changed.
+pub fn turn_distance_to_label(doc: &mut Doc, i: usize, at: P) -> bool {
+    let Some(c) = doc.constraints.get(i) else { return false };
+    let points = c.items.len() == 2 && c.items.iter().all(|e| matches!(e, Elem::Node { .. } | Elem::Centre { .. } | Elem::Round { .. }));
+    if !points || !matches!(c.kind, Kind::Distance | Kind::DistanceX | Kind::DistanceY) {
+        return false;
+    }
+    let (Some(a), Some(b)) = (c.items[0].point_in(doc), c.items[1].point_in(doc)) else { return false };
+    let kind = kind_for_label(a, b, at);
+    let taken = doc.constraints.iter().enumerate().any(|(j, o)| j != i && o.kind == kind && o.items.iter().all(|e| c.items.contains(e)));
+    if kind == c.kind || taken {
+        return false;
+    }
+    let mut turned = c.clone();
+    turned.kind = kind;
+    turned.value = turned.measured(doc);
+    turned.formula.clear();
+    turned.place = [0.0, 0.0];
+    doc.constraints[i] = turned;
+    true
 }
 
 /// The shapes that the first size given to dimension `i` would scale as a whole, as CAD programs

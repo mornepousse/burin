@@ -28,6 +28,10 @@ have no size yet scales the whole drawing, keeping its shape, as CAD programs do
 drawing" in the value box to stretch only what is measured. Rectangles and circles drawn to size are left
 as before.
 
+**Alt-drag a distance's text to choose its way.** Dragging the text of a distance between two points with
+Alt held makes it measure across (text above or below them), up and down (beside them) or straight
+(between them), its value read again from the drawing. Without Alt the text only moves, as before.
+
 **Updates from Burin itself.** When a new version is out (and you allowed Burin to look), the Windows
 program and the AppImage offer `Update to Burin …` on the start page: the new version is downloaded,
 checked against the project's signature, and put in place for the next start. A file that doesn't match

@@ -24,7 +24,9 @@ pub use after_edits::{attach_trim_ends, follow_edit, hold_fillet, TrimEnd};
 pub use body::{arc_fit, round_shape};
 pub(crate) use body::{body_of, node_usable, Body};
 pub use constraint::{Constraint, Edge};
-pub use dimensions::{dimension_for, first_dimension_scales, scale_to_dimension, work_out_dimensions};
+pub use dimensions::{
+    dimension_for, first_dimension_scales, kind_for_label, scale_to_dimension, turn_distance_to_label, work_out_dimensions,
+};
 pub use dragging::drag_element;
 pub use element_at::element_at;
 pub use kind::{Kind, RELATIONS};
