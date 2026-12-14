@@ -9666,3 +9666,12 @@ msgstr "Les rainures du couvercle coulissant ({}) seraient plus étroites que la
 msgctxt "box panel"
 msgid "Sliding lid"
 msgstr "Couvercle coulissant"
+
+msgid "Through tenons at the bottom and top"
+msgstr "Tenons traversants au fond et au dessus"
+
+msgid "The walls stand on the bottom with tenons through mortises in it, and the bottom reaches past them all round; the same under a closed top."
+msgstr "Les murs reposent sur le fond avec des tenons qui traversent ses mortaises, et le fond dépasse tout autour ; de même sous un dessus fermé."
+
+msgid "Reaching past"
+msgstr "Débord"

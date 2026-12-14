@@ -38,6 +38,8 @@ pub(crate) struct BoxForm {
     pub handle: [f64; 2],
     /// The bolt's length, kept while there are wood screws.
     pub bolt_length: f64,
+    /// How far the bottom and the top reach past the walls with through tenons, kept while there are none.
+    pub overhang: f64,
 }
 
 impl BoxForm {
@@ -62,6 +64,7 @@ impl BoxForm {
             screws: None,
             handles: None,
             nuts: None,
+            tenons: None,
         };
         spec.fingers = BoxForm::fingers_wanted(&spec);
         BoxForm {
@@ -72,6 +75,7 @@ impl BoxForm {
             screw: FIRST_SCREW_MM * per_mm,
             handle: FIRST_HANDLE_MM.map(|v| v * per_mm),
             bolt_length: FIRST_BOLT_LENGTH_MM * per_mm,
+            overhang: thickness,
         }
     }
 

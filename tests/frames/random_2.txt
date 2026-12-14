@@ -14,350 +14,408 @@
 # "Box maker: panels jointed with fingers"
 # "Draw a QR code or a bar code"
   1 left=Draw(Code)
-  2 windows=["Box Maker"] shown=10c1
+  2 windows=["Box Maker"] shown=cfae
 # drag
 # click the drawing
-  1 left=Draw(Code editing) shapes=[4] undo=1/0 dirty=true project=54093f58 shown=332a
+  1 left=Draw(Code editing) shapes=[4] undo=1/0 dirty=true project=54093f58 shown=cc39
 # click the drawing
-  1 shown=e1d5
+  1 shown=1b79
 # click the drawing
-  1 shapes=[5] undo=2/0 project=20472ae4 shown=e507
+  1 shapes=[5] undo=2/0 project=20472ae4 shown=b39a
 # copy
-  1 copied=1 shown=c173
+  1 copied=1 shown=6c50
   2 (text to the clipboard)
 # type "π"
   1 undo=4/0 project=d33c1a46
-  2 shown=0eb9
-# "3D finishing toolpath"
-  1 right=Op(Finish3D None)
+  2 shown=4950
+# "Write each panel's name on it, to engrave"
+  1 shown=7844
 # type "  7  "
-  1 shown=48f2
 # key Alt+Y
 # key Alt+F1
-# "Edge of the left panel"
+# "3D finishing"
 # click the drawing
-  1 shapes=[6] undo=5/0 project=91840fa0 shown=bd76
-  2 shown=2bbd
-# key Tab + "Draw"
-  1 left=Draw(Code editing) shut from=[288 895] to [365 817] shown=6dbd
+  1 shapes=[6] undo=5/0 project=91840fa0 shown=ff87
+  2 shown=fad6
+# key Tab + "Inside sizes"
 # type "-3"
-# "Stock & origin..." + "Open at the top"
+# "Zoom to job" + "Snap to grid"
 # key H
 # key Escape
-  1 left=none shut
+  1 left=none shown=003d
 # wheel + right click
-  1 shapes=[1] from=[305 864] to [368 801] shown=643a
-# "Conventional"
-  1 shown=0161
-# "Add a sheet of the job's size"
-  1 shapes=[] toolpath=none component=none model=old from=[981 864] to [1043 801] undo=6/0 project=eea2d4cd shown=a1cc
-  2 shown=7155
+  1 shapes=[1] from=[454 864] to [517 801] shown=684a
+# "Paste"
+  1 shapes=[7] handles=Some(1) undo=6/0 project=8bed4a6e shown=8ac3
+# "File"
+  1 shown=2ea1
+  2 shown=89b6
 # key Alt+Equals + cut
-  1 copied=0 shown=68c8
+  1 shapes=[] undo=7/0 project=4cbf94e3 shown=8558
 # paste
+  1 shapes=[8] undo=8/0 project=c6042000 shown=89b6 (text to the clipboard)
 # drag
 # key Home
-# "Zoom to selection" + "Show the 3D model"
-  1 view=3D model=made shown=dbcb
+# "Shapes" + "Text on a curve"
 # key Num5
-  1 shown=d027
-# "Suggest"
+  1 windows=["Box Maker", "Save as Template"] shown=c863
+# "Show the 3D model"
+  1 view=3D shown=39c8
 # key R
-# "Layers"
-  1 left=none tab=Layers shown=c543
+  1 shown=295a
+# "Write each panel's name on it, to engrave"
+  1 shown=b8db
 # drag
 # key Ctrl+Minus
 # wheel
-# "Model" + "Make the box"
-  1 right=Op(Profile None) shapes=[7, 10, 13, 16, 19] status="5 panels made. Some go past the sheet: move them or make the sheet bigger." undo=7/0 project=aff24fe9 shown=ea56
-  2 windows=[] shown=c334
+# "New" + "2D View"
+  1 view=2D shown=e3e4
 # drag
+  3 dragging=true
+  6 shapes=[1, 3] handles=None dragging=false shown=f95c
+  7 shown=f077
 # drag
-# click the drawing + "View along X"
-# "Edge of the left panel"
-# "Show or hide Layer 1"
-  1 project=0de30626
-# "Open"
-  1 leaving=Some(Open)
+  3 dragging=true
+  6 shapes=[2, 3, 4, 5, 8] dragging=false shown=e5af
+# click the drawing + "Cut"
+  1 shapes=[] copied=5 undo=9/0 project=28a9f55f shown=733b
+  2 shown=eb62 (text to the clipboard)
+# "Sketch"
+  1 shown=ce82
+# "Create vector texture"
+  1 left=Xform(WaveTexture)
+# "Edit"
+  1 shown=8ec5
 # key Plus
-  2 shown=fa6e
+  1 shown=e3e7
 # key Delete
-  1 shapes=[] undo=8/0 project=57aaa837 shown=a3ab
-  2 shown=bfa9
 # drag
+  3 dragging=true
+  6 shapes=[1] dragging=false shown=c943
+  7 shown=0730
 # key Shift+G
 # key ArrowUp
-# "Layers" + key N
-  1 leaving=None
-  2 shown=f3ab
-# "Delete layer 2"
-  1 undo=9/0 project=5c9acbb1
-  2 shown=1979
+  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=10/0 project=ac6cb172 shown=ca6c
+# "Photo V-carve toolpath" + key N
+  1 right=Op(Photo None) behind=1 status="1 toolpath no longer matches its shapes. Use Recalculate when you're ready."
+  2 shown=ba5c
+# "Side ruler"
 # key N
+  1 left=none tool=Nodes shown=c657
 # copy
-# "Edit"
+  1 copied=1
+# "Show grid"
+  1 (text to the clipboard)
 # right click
-  1 shown=dcb7
-  2 shown=1979
-# "Show the 3D model"
+# "Save"
 # key D
 # type "12,5"
 # drag
-  4 shown=9cbb
-  5 shown=9254
-  6 shown=2960
-  8 shown=b129
-# "Show the drawing constraints"
-  1 shown=2960
-# drag
-# "Conventional" + type "999999999"
-# "Open"
-  1 leaving=Some(Open)
-  2 shown=b31c
-# right click
-# "View along Y"
-  1 leaving=None
-# drag
-  1 shown=2960
-# "Keep them off corners and curves"
-  1 shown=e181
-# key PageUp + key Alt+Num5
-  1 view=3D side by side from=[1214 680] to [1236 658] shown=b1de
-# type "π"
-# "Add New Layer ..."
-  1 undo=10/0 project=2aff7825 shown=5e29
-  2 shown=b3d8
-# key Space
-# key Backspace + "Select all"
-# "3D View"
-# right click
-  1 view=2D side by side
-  2 from=[683 680] to [705 658] shown=c038
-# click the drawing
-  1 toolpath=0 from=[442 680] to [465 658] status="Working on sheet 1." project=97ad3ef6 shown=587c
-# key Ctrl+F5 + right click
-  1 shown=af38
-  2 shown=6941
-# "Help"
-  1 shown=af38
-# wheel + "Change passes..."
-  1 shown=f145
-  2 windows=["Edit Passes"] shown=51f1
-# "View"
-  2 shown=6fd6
-# drag
   3 dragging=true
   6 dragging=false
-# right click + "0.375"
-  1 shown=cb4d
-  2 shown=f228
-# key Ctrl+F3
-# key Ctrl+F3
-# "Move layer 1"
-# click the drawing + type "100"
-# click the drawing
-# click the drawing
-# "Show or hide Layer 2" + "Open"
-  1 leaving=Some(Open)
-  2 shown=b763
+# "Change..."
+  2 windows=["Box Maker", "Save as Template", "Tool List"] shown=246c
 # drag
+# "New Group" + type "999999999"
+# "End Mill (0.5 inch)"
+  1 shown=8271
+  2 shown=cfc6
+# right click
+  2 shown=cd12
+# "What's shown"
+  1 shown=cfc6
+# drag
+  1 shown=5260
+  3 dragging=true
+  6 dragging=false
+# "Choose the spacing"
+  1 shown=c04f
+  2 shown=2fb3
+# key PageUp + key Alt+Num5
+  1 view=2D side by side from=[366 810] to [416 760] shown=ddc8
+# type "π"
+  1 view=3D side by side shown=a903
+# "End Mill (6.0 mm)"
+  1 from=[936 810] to [986 760] shown=52e9
+  2 shown=a6cb
+# key Space
+# key Backspace + "Show the 3D model"
+  1 shapes=[] behind=0 undo=11/0 project=9e3713f2 shown=f81e
+# "End Mill (0.125 inch)"
+  1 shown=96ff
+# right click
+  1 view=2D side by side shown=e427
+  2 from=[366 810] to [416 760] shown=e71e
+# click the drawing
+  1 shown=9a52
+# key Ctrl+F5 + right click
+# "Import ..."
+# wheel + "Export shapes"
+# ""
+# drag
+# right click + "View"
+  2 shown=05c7
+# key Ctrl+F3
+# key Ctrl+F3
+# "Fit view"
+  1 view=3D side by side
+# click the drawing + type "100"
+  1 view=2D side by side from=[936 810] to [986 760] shown=e427
+# click the drawing
+  1 view=3D side by side from=[366 810] to [416 760] shown=9a52
+# click the drawing
+  1 from=[936 810] to [986 760] shown=e427
+# "End Mill (2.0 mm)" + "A picture"
+  1 shown=2618
+# drag
+  2 view=2D side by side
+  3 from=[366 810] to [416 760] shown=8954
 # key ArrowDown
 # drag
-# "Tile Windows Horizontal"
-  1 leaving=None
-  2 shown=f228
-# "Tile Windows Vertical"
-  1 view=2D from=[455 811] to [502 765] shown=2004
+# "Show the drawing constraints"
+# "View from above"
+  1 view=3D side by side
+  2 from=[936 810] to [986 760] shown=2618
 # key Alt+Y
 # drag
-  3 dragging=true
-  6 dragging=false
+  2 view=2D side by side
+  3 from=[366 810] to [416 760] shown=8954
 # key Shift+F9
 # key D + key N
-  1 tool=Nodes
-# key Num0 + "Edit"
-  2 shown=3278
+  1 tool=Select shown=0847
+# key Num0 + "inches/min"
+  1 view=3D side by side
+  2 from=[936 810] to [986 760] shown=2618
 # copy
+  1 copied=0 shown=5c30
 # right click
-  2 shown=e43f
-# "Help" + key Alt+S
-  1 shown=2004
-  2 shown=5582
+  1 view=2D side by side
+  2 from=[366 810] to [416 760] shown=2cf4
+# "Create vector texture" + key Alt+S
+  1 left=Xform(WaveTexture)
+  2 shown=bb65
 # copy
 # key Shift+N
 # right click + key D
-  2 shown=e43f
-# "+"
-  1 toolpath=none model=old from=[1117 725] to [1148 695] undo=11/0 project=7d7a5560 shown=cef7
-  2 shown=cf7d
-# "2D View"
-# "Snap to grid"
+# "View cube"
+  1 view=3D side by side
+  2 from=[936 810] to [986 760] shown=956a
+# "Export shapes"
+# "Put the lines on a layer"
+  1 shown=4954
 # type "0"
-# "Show or hide Layer 2"
-  1 project=2cd48abd
-# "Show or hide Layer 1"
-  1 project=7fd3b4e2
-# click the drawing + "Add New Layer ..."
-  1 undo=12/0 project=77266661 shown=71b6
-  2 shown=4b3a
+  1 soon=Some(2)
+# "Use This Tool"
+  1 view=2D side by side soon=Some(1) shown=17d1
+  2 soon=Some(0) from=[366 810] to [416 760] windows=["Box Maker", "Save as Template"] shown=4cc1
+# "Choose the spacing"
+  1 shapes=[9] soon=None status="Texture made." undo=12/0 project=b8554140 shown=eb9b
+# click the drawing + "Then open a profile toolpath that cuts them out"
+  1 shown=8526
 # key Alt+Num5
 # key D
-# "Move layer up"
-  1 undo=13/0 project=da64a4bc shown=1cf5
-# type "1/0" + "Layers"
-  1 left=none shut from=[1004 782] to [1045 741] shown=d23b
-# "Follow the 3D model's surface"
-  1 shown=c89c
-# "View"
-# "Zoom to selection"
-  1 shown=21ff
+# "Close"
+  1 left=none
+# type "1/0" + "Through tenons at the bottom and top"
+  1 shown=2ff6
+# "View along Y"
+  1 view=3D side by side shown=2b97
+  2 from=[936 810] to [986 760] shown=a4d9
+# "Tile Windows Horizontal"
+  1 view=3D stacked from=[692 1010] to [734 969]
+# "Draw curve"
+  1 left=Draw(Curve) view=2D stacked shapes=[] from=[692 527] to [734 485] shown=633a
 # type "" + type "1/0"
-  1 shown=c89c
+  1 shown=bba0
 # drag
+  2 shown=ea85
+  4 shown=6ebf
+  5 shown=2b49
+  6 shown=63a7
 # drag
+  2 shown=8a01
+  4 shown=846f
+  5 shown=9054
+  6 shown=8930
 # drag
+  2 shown=bba0
+  7 shown=cb22
 # key Ctrl+Z + key Shift+Plus
 # click the drawing
+  2 shown=12bf
 # key Alt+Tab
 # key C
-  1 left=Draw(Circle) shut tool=Select
-# "Zoom to selection" + key F3
-  1 view=3D model=made shown=0e13
+  1 left=Draw(Circle) shown=0a65
+# "2D View" + key F3
 # right click
-# "Ramp down instead of plunging"
-  1 shown=ae72
-# "0.5"
-  1 shown=7c0a
+# "Handles"
+  1 shown=e44a
+# "Adjust"
+  1 shown=08c2
 # click the drawing
-  1 shown=3c96
-# "3D View"
-# "3D Model"
-  1 left=none tab=Modeling shown=c95a
-# "Save"
-# "Show or hide all components"
-  1 project=73490bcc shown=d2de
+  1 left=Draw(Circle editing) shapes=[10] undo=13/0 project=48bba409 shown=141c
+  2 shown=8a8e
+# "Then open a profile toolpath that cuts them out"
+  1 view=3D stacked shown=20d0
+  2 from=[692 1010] to [734 969] shown=6c3f
+# "Edge of the toolpath panel"
+# "Model"
+  2 shown=1148
+# "Copy"
+  1 copied=1 shown=3616
 # drag
-# "Open"
-  1 leaving=Some(Open)
-  2 shown=36c0
+  1 shown=416d (text to the clipboard)
+  2 view=2D stacked shown=7930
+  3 left=Draw(Circle) dragging=true from=[692 527] to [734 485] shown=78dd
+  4 shown=7958
+  5 shown=93b3
+  6 left=Draw(Circle editing) shapes=[11] dragging=false undo=14/0 project=bf5cd3fb shown=89b7
+  7 shown=4cd1
+# "3D Model"
+  1 left=none tab=Modeling shown=5684
 # click the drawing
-  1 leaving=None
-  2 shown=d2de
-# "View along X"
-# "Change passes..."
-  1 shown=bef9
+  1 handles=Some(1)
+# "3D relief from picture"
+# "3D Shapes"
+  1 shown=f892
 # type "-0"
-# "Place by hand" + copy
-  1 shown=1f94
-  2 shown=2200
-# "Add Zero Plane"
-  1 component=0 status="Added a zero plane under the model: shapes subtracted from it now go below zero." undo=14/0 project=d68a1dab shown=0b66
-  2 shown=2835
+# "Sliding lid" + copy
+  1 shown=0d69
+# "View"
+  2 shown=c4f8
 # type "8*3"
-# "Hollow shape"
-  1 status="Select a closed shape in the 2D view first."
-# "Move Shape 1" + "3D View"
-# "Import a file: drawing, picture or 3D model"
-# "Hollow shape"
-# "Inside" + click the drawing
-# "2D View" + "Finishing pass"
-  1 shown=9ab3
-# "0.125"
+# "Cut"
+  1 shapes=[] undo=15/0 project=00bcf576 shown=22e5
+  2 shown=55d1 (text to the clipboard)
+# "Edge of the left panel" + "3D Model"
+  1 left=none shut from=[556 527] to [598 485] shown=bd77
+# "3D Model"
+  1 left=none from=[692 527] to [734 485] shown=55d1
+# "Help"
+  2 shown=7a41
+# "Handles" + click the drawing
+  1 handles=None
+  2 shown=55d1
+# "Tile Windows Horizontal" + "Slanted"
+  1 shown=5faf
+# "Close window"
+  2 windows=["Save as Template"] shown=2152
 # right click
+  2 shown=aa5c
 # click the drawing
-# "Move component up" + "Show or hide all components"
-  1 project=b2b77f03 shown=9e1c
-# key F2 + "Climb"
-  1 view=2D from=[1117 725] to [1148 695] shown=8d75
-# "Keep them off corners and curves"
-  1 shown=ea37
+  1 shown=2152
+# "A picture" + "New"
+  1 leaving=Some(New)
+# key F2 + "Select"
+  1 shown=9f2d
+# "2D View"
+  1 leaving=None
+  2 shown=2152
 # copy + key Num0
+  1 copied=0 shown=66b9
 # copy
-# "Library"
-  1 tab=Clipart shown=7e36
+# "Show the 3D model"
+  1 view=3D stacked from=[692 1010] to [734 969]
+  2 shown=c33b
 # click the drawing
+  1 view=2D stacked
+  2 from=[692 527] to [734 485] shown=66b9
 # type "3'"
 # type "-3"
 # key H
 # key Ctrl+Escape
-# "Model"
-# "Clear All Passes"
-  1 shown=54b9
-  2 shown=6e6f
+# "View cube"
+  1 view=3D stacked
+# "Edge of the toolpath panel"
+  1 from=[692 1010] to [734 969] shown=c33b
 # key Delete
+  1 component=none undo=16/0 project=1e1ef2df shown=94a5
 # key Ctrl+Tab
 # cut
 # key Backspace
 # key F3
-  1 view=3D shown=5059
 # cut
 # drag
-# "Tabs to hold the part"
-  1 shown=e231
-# "Fit view"
+  2 view=2D stacked
+  3 dragging=true from=[692 527] to [734 485] shown=26ff
+  6 dragging=false
+# "Move and Size"
+  1 shown=653a
+# "Level"
+  1 shown=7a5b
 # type "100"
-# type "  7  " + "Set Last Pass Thickness"
-  1 shown=6f2f
+# type "  7  " + "Show or hide all components"
+  1 project=5a6baf98 shown=47ba
 # key Alt+F2
 # key D
-# "What's shown"
-  2 shown=d51f
+# "Adjust"
+  1 shown=757e
 # click the drawing
-  2 shown=6f2f
+  1 shapes=[9] shown=4cdf
+  2 shown=7a02
 # key Ctrl+A + cut
+  1 shapes=[] copied=3 undo=17/0 project=6b7c7e9a shown=7b42
+  2 (text to the clipboard)
 # drag
-# copy + "Angle"
-  1 shown=ad2d (text to the clipboard)
+  3 dragging=true
+  6 dragging=false
+# copy + "Without perspective"
+  1 view=3D stacked copied=0 shown=757e
+  2 from=[692 1010] to [734 969] shown=ec8f
 # key F9
-# "Clear All Passes"
+# "Save"
 # key Ctrl+D
-  1 tab=Drawing shown=e856
-# "View along Y" + "Export shapes"
-# "Fit view" + "Angled view"
-# "Trim lines"
-  1 left=Xform(Trim) view=2D shown=a770
+  1 tab=Drawing shown=314c
+# "Join vectors" + "The 3D model"
+  1 shown=77c9
+# "Open" + "Tile Windows Horizontal"
+  1 view=3D shown=c31d
+# "View"
 # click the drawing
-  1 shown=5d53
-# "Finishing pass"
-  1 shown=3d4a
+  1 shown=99d2
+  2 shown=c31d
+# "2D View"
+  1 view=2D from=[462 999] to [550 911] shown=2954
 # drag
+  3 dragging=true
+  6 dragging=false
 # key Num1 + key Num1
-# "Clear All Passes"
-# "Inside" + right click
-  2 shown=074a
-# "Show the 3D model"
-  1 view=3D shown=1d79
-  2 shown=a25b
+# "Help"
+  2 shown=497c
+# "Snap to shapes" + right click
+  2 shown=9247
+# "Show model outlines in 2D"
+  2 shown=2954
 # key Shift+ArrowDown
-# "Join what's left when closing"
-  1 shown=3c39
+# "Select"
 # key Backspace
-# "Toolpaths" + "Without perspective"
-# "Angle"
+# "Draw polygon" + "Export shapes"
+  1 status="There are no shapes to export."
+# "Sketch"
+  1 shown=9450
 # key Alt+Enter
 # drag
+  3 dragging=true
+  6 dragging=false
 # right click
 # key Ctrl+Num1 + key Alt+Num0
+  1 shown=a1df
 # key A
+  1 left=Draw(Arc) shown=9173
 # right click
+  1 left=none status="Form closed."
+  2 shown=9450
 # key Shift+Escape
-  1 left=none shown=82a0
-# "Pencil: draw by hand"
-  1 tool=Pencil view=2D shown=e2e0
-  2 shown=0757
+# "Level"
 # key Ctrl+U + key ArrowDown
   1 status="Select a group to ungroup."
 # type "100"
-# "File" + click the drawing
-# "Library"
-  1 tab=Clipart shown=b738
-# "Finishing pass"
-  1 shown=1f04
-# "Shield"
-  1 tool=Select shapes=[22] undo=15/0 project=e2e37db1 shown=2ecc
+# "Snap to shapes" + click the drawing
+# "Edit Shapes"
+  1 shown=e2d1
+# "3D Model"
+  1 tab=Modeling shown=575c
+# "3D View"
+  1 view=3D shown=f9f7
 # drag
-  1 shown=b33a
 # drag
-  3 dragging=true
-  6 shapes=[] dragging=false shown=683c
-  7 shown=1f04

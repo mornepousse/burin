@@ -38,7 +38,7 @@ impl ShapeWindows {
                 box_sizes(ui, &mut f, unit);
                 ui.add_space(6.0);
                 board_and_cutter(ui, &mut f, unit);
-                fingers(ui, &mut f);
+                fingers(ui, &mut f, unit);
                 screws(ui, &mut f, unit);
                 handles(ui, &mut f, unit);
                 dividers(ui, &mut f);
@@ -130,7 +130,7 @@ fn board_and_cutter(ui: &mut egui::Ui, f: &mut BoxForm, unit: &str) {
 }
 
 /// How many fingers on the edges along each size of the box.
-fn fingers(ui: &mut egui::Ui, f: &mut BoxForm) {
+fn fingers(ui: &mut egui::Ui, f: &mut BoxForm, unit: &str) {
     ui.add_space(4.0);
     ui.horizontal(|ui| {
         ui.label(RichText::new(tr("Fingers")).strong())
@@ -138,6 +138,18 @@ fn fingers(ui: &mut egui::Ui, f: &mut BoxForm) {
         if ui.small_button(tr("Suggest")).on_hover_text(tr("Fingers about three boards wide.")).clicked() {
             f.spec.fingers = BoxForm::fingers_wanted(&f.spec);
         }
+    });
+    ui.horizontal(|ui| {
+        let mut on = f.spec.tenons.is_some();
+        ui.checkbox(&mut on, tr("Through tenons at the bottom and top")).on_hover_text(tr(
+            "The walls stand on the bottom with tenons through mortises in it, and the bottom reaches past them all round; the same under a closed top.",
+        ));
+        if on {
+            ui.label(tr("Reaching past"));
+            crate::ui::number(ui, &mut f.overhang, 56.0);
+            ui.label(unit);
+        }
+        f.spec.tenons = on.then_some(f.overhang);
     });
     ui.horizontal(|ui| {
         let ways = [tr("Along the width"), tr("the depth"), tr("the height")];

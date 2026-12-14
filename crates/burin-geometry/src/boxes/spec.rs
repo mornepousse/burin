@@ -59,6 +59,9 @@ pub struct BoxSpec {
     /// With screw holes, a bolt and its nut in each instead of a wood screw: the nut held in a T-shaped
     /// slot in the panel the bolt goes into.
     pub nuts: Option<Nut>,
+    /// Through tenons instead of fingers between the walls and the bottom (and the top): the walls'
+    /// tenons go through mortises in them, and they reach this far past the walls all round.
+    pub tenons: Option<f64>,
 }
 
 /// Why a box can't be made.
@@ -157,23 +160,33 @@ impl BoxSpec {
             }
         }
         let closed = self.lid == Lid::Closed;
+        if self.tenons.is_some_and(|o| !sane(o)) {
+            return Err(BoxProblem::NotASize);
+        }
+        // With tenons, the walls' edges along the bottom and the top leave the corners to the plates.
+        let tenon = |e: Edge| e.side(EdgeSide::Gives).as_tenons();
+        let (low_x, low_y) = if self.tenons.is_some() { (tenon(x), tenon(y)) } else { (x.side(EdgeSide::Keeps), y.side(EdgeSide::Gives)) };
         let top = |e: Edge| if closed { e } else { Edge::plain(e.length(), t) };
         // Front and back keep the ends of their edges (they own the corners), the bottom and top
         // keep the ends of the edges they share with the left and right.
-        let (fx, fz, by) = (x.side(EdgeSide::Keeps), z.side(EdgeSide::Keeps), y.side(EdgeSide::Keeps));
-        let (bx, lz, ly) = (x.side(EdgeSide::Gives), z.side(EdgeSide::Gives), y.side(EdgeSide::Gives));
-        let mut panels = vec![Panel::traced(PanelKind::Bottom, [bx, by, bx, by], self)];
-        if closed {
-            panels.push(Panel::traced(PanelKind::Top, [bx, by, bx, by], self));
+        let (fz, by) = (z.side(EdgeSide::Keeps), y.side(EdgeSide::Keeps));
+        let (bx, lz) = (x.side(EdgeSide::Gives), z.side(EdgeSide::Gives));
+        let plates = if closed { vec![PanelKind::Bottom, PanelKind::Top] } else { vec![PanelKind::Bottom] };
+        let mut panels = Vec::new();
+        for kind in plates {
+            panels.push(match self.tenons {
+                Some(over) => super::tenons::plate(kind, [w, d], [&low_x, &low_y], over, self)?,
+                None => Panel::traced(kind, [bx, by, bx, by], self),
+            });
         }
         if self.lid == Lid::Sliding {
-            panels.extend(self.sliding_walls([w, d, h], [fx, fz, ly, lz])?);
+            panels.extend(self.sliding_walls([w, d, h], [low_x, fz, low_y, lz])?);
         } else {
             for kind in [PanelKind::Front, PanelKind::Back] {
-                panels.push(Panel::traced(kind, [fx, fz, top(fx), fz], self));
+                panels.push(Panel::traced(kind, [low_x, fz, top(low_x), fz], self));
             }
             for kind in [PanelKind::Left, PanelKind::Right] {
-                panels.push(Panel::traced(kind, [ly, lz, top(ly), lz], self));
+                panels.push(Panel::traced(kind, [low_y, lz, top(low_y), lz], self));
             }
         }
         if self.dividers.iter().any(|n| *n > 0) {
@@ -184,6 +197,12 @@ impl BoxSpec {
                 return Err(BoxProblem::NotASize);
             }
             super::handles::add(self, size, [w, d, h], &mut panels)?;
+        }
+        // The plates reaching past the walls were drawn in the box's frame: from their own corner now.
+        if let Some(over) = self.tenons {
+            for plate in panels.iter_mut().filter(|p| matches!(p.kind(), PanelKind::Bottom | PanelKind::Top)) {
+                plate.translate([over, over]);
+            }
         }
         match self.lid {
             Lid::SetOn => panels.extend(self.set_on_lid([w, d])?),
@@ -274,6 +293,7 @@ impl BoxSpec {
             lid: Lid::Open,
             dividers: [0, 0],
             handles: None,
+            tenons: None,
             fingers: [self.fingers[0], self.fingers[1], BoxSpec::fingers_near(self.lid_height, t, step)],
             ..*self
         };

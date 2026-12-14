@@ -17,6 +17,7 @@ fn spec() -> BoxSpec {
         screws: None,
         handles: None,
         nuts: None,
+        tenons: None,
     }
 }
 
@@ -428,4 +429,40 @@ fn the_sliding_lids_walls_fill_the_box_exactly() {
 fn a_sliding_lid_needs_grooves_the_cutter_can_cut() {
     let s = BoxSpec { lid: Lid::Sliding, cutter: 8.0, fingers: [5, 5, 3], ..spec() };
     assert!(matches!(s.panels(), Err(BoxProblem::GroovesTooNarrow(w)) if (w - 6.0).abs() < 1e-9));
+}
+
+/// Through tenons: the walls' tenons fill mortises in the bottom and the top exactly, so without
+/// play the panels fill the box's walls, plus the plates reaching past them all round.
+#[test]
+fn through_tenons_fill_their_mortises() {
+    for lid in [super::Lid::Closed, super::Lid::Open] {
+        let s = BoxSpec { tenons: Some(10.0), lid, ..spec() };
+        let [w, d, h] = s.outside();
+        let t = s.thickness;
+        let inner = (w - 2.0 * t) * (d - 2.0 * t) * if lid == super::Lid::Closed { h - 2.0 * t } else { h - t };
+        let plates = if lid == super::Lid::Closed { 2.0 } else { 1.0 };
+        let past = ((w + 20.0) * (d + 20.0) - w * d) * t * plates;
+        let volume = w * d * h - inner + past;
+        let panels = s.panels().unwrap();
+        // The plates: holes, no edge cut.
+        let bottom = panels.iter().find(|p| p.kind() == PanelKind::Bottom).unwrap();
+        assert_eq!(bottom.size(), [220.0, 170.0]);
+        assert_eq!(bottom.outline().len(), 4);
+        // Every hole: the bottom's area less the mortises.
+        let holes: f64 = bottom.holes().iter().map(|m| area_of(&Path::closed(m.clone())).abs()).sum();
+        let total: f64 =
+            panels.iter().map(|p| (area(p) - p.holes().iter().map(|m| area_of(&Path::closed(m.clone())).abs()).sum::<f64>()) * t).sum();
+        assert!(holes > 0.0);
+        assert!((total - volume).abs() < 1e-6, "{lid:?}: {total} vs {volume}");
+        // Every mortise inside the plate, under a wall.
+        for m in bottom.holes() {
+            for p in m {
+                assert!(p[0] > 10.0 - 1e-9 && p[0] < 210.0 + 1e-9 && p[1] > 10.0 - 1e-9 && p[1] < 160.0 + 1e-9, "{p:?}");
+            }
+        }
+    }
+    // No screw goes in a tenon.
+    let screwed = BoxSpec { tenons: Some(10.0), screws: Some(3.0), ..spec() }.panels().unwrap();
+    let front = screwed.iter().find(|p| p.kind() == PanelKind::Front).unwrap();
+    assert_eq!(front.screws().len(), 3 + 3, "only up the sides, in the fingers of 5");
 }

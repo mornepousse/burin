@@ -271,3 +271,19 @@ fn a_sliding_lid_comes_with_its_grooves_pocketed() {
     assert!(!pocket.moves().is_empty());
     assert_eq!(a.work.selection.shapes.len(), 6, "the panels, for their profile");
 }
+
+/// Through tenons: the bottom is a plate reaching past the walls, its mortises in its own shape, so
+/// the profile cuts them from inside.
+#[test]
+fn through_tenons_make_a_bottom_with_mortises() {
+    let mut a = board_job();
+    a.shape_windows.open_box_maker(&a.work.doc);
+    let mut f = a.shape_windows.box_maker.take().unwrap();
+    (f.spec.tenons, f.spec.cutter, f.spec.lid) = (Some(f.overhang), 3.0, crate::boxes::Lid::Open);
+    make_box(&mut a.work, &f).unwrap();
+    let bottom = a.work.doc.vectors.iter().find(|v| v.id() == a.work.selection.shapes[0]).unwrap();
+    // Around and mortises: 2 x 5 under the front and back (11 fingers), 2 x 4 under the sides (9).
+    assert_eq!(bottom.paths.len(), 1 + 2 * 5 + 2 * 4);
+    let (lo, hi) = geom::bbox(&bottom.paths[..1]).unwrap();
+    assert!(((hi[0] - lo[0]) - 212.0).abs() < 1e-6 && ((hi[1] - lo[1]) - 162.0).abs() < 1e-6);
+}

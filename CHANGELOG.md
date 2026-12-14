@@ -24,6 +24,11 @@ pocket toolpath halfway into the board, made at once with the box's cutter, ahea
 the face up, so the back and the sides are cut inside face up (the right side is drawn from its inside, as
 the others are).
 
+**Box maker: through tenons.** Instead of fingers at the bottom (and under a closed top), the walls can stand
+on it with tenons through mortises, the bottom reaching past them all round as far as asked. The corners
+up the sides keep their fingers. The mortises are part of the bottom's shape, so the profile cuts them from
+inside; no screw goes in a tenon.
+
 ## 0.19.1 (2026-12-13)
 
 **Box maker: as many fingers as you want, and screw holes.** The number of fingers is now chosen along the

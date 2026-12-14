@@ -115,6 +115,20 @@ impl Panel {
         self.grooves.push(groove);
     }
 
+    /// Moves everything on it by `by`.
+    pub(super) fn translate(&mut self, by: P) {
+        let moved = |p: &P| [p[0] + by[0], p[1] + by[1]];
+        self.outline = self.outline.iter().map(moved).collect();
+        for hole in &mut self.holes {
+            *hole = hole.iter().map(moved).collect();
+        }
+        self.screws = self.screws.iter().map(moved).collect();
+        self.room = [moved(&self.room[0]), moved(&self.room[1])];
+        for g in &mut self.grooves {
+            *g = [moved(&g[0]), moved(&g[1])];
+        }
+    }
+
     /// The same panel seen from its other face: turned over from left to right.
     pub(super) fn mirror(&mut self) {
         let w = self.size[0];

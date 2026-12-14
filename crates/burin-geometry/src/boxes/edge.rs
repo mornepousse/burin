@@ -31,23 +31,41 @@ pub(super) struct Edge {
     /// goes on past the shorter one it meets.
     before: f64,
     after: f64,
+    /// Its fingers are tenons through mortises in a plate, not fingers into another panel's gaps: no
+    /// screw or nut goes in them.
+    tenons: bool,
 }
 
 impl Edge {
     /// An edge of `length` between two panels of thickness `t`, cut into `count` fingers and gaps
     /// between the corners, made odd and at least three.
     pub(super) fn counted(length: f64, t: f64, count: usize) -> Edge {
-        Edge { length, t, count: odd(count), side: EdgeSide::Keeps, before: 0.0, after: 0.0 }
+        Edge { length, t, count: odd(count), side: EdgeSide::Keeps, before: 0.0, after: 0.0, tenons: false }
     }
 
     /// A straight edge with nothing to meet, on a board `t` thick.
     pub(super) fn plain(length: f64, t: f64) -> Edge {
-        Edge { length, t, count: 0, side: EdgeSide::Keeps, before: 0.0, after: 0.0 }
+        Edge { length, t, count: 0, side: EdgeSide::Keeps, before: 0.0, after: 0.0, tenons: false }
     }
 
     /// The same edge, seen from the panel on `side`.
     pub(super) fn side(self, side: EdgeSide) -> Edge {
         Edge { side, ..self }
+    }
+
+    /// The same edge, its fingers tenons: through mortises in a plate.
+    pub(super) fn as_tenons(self) -> Edge {
+        Edge { tenons: true, ..self }
+    }
+
+    /// Where this panel's own fingers between the corners are along it, before play.
+    pub(super) fn own_fingers(&self) -> Vec<[f64; 2]> {
+        let step = self.step();
+        let start = self.before + self.t;
+        (0..self.count)
+            .filter(|k| (k % 2 == 0) == (self.side == EdgeSide::Keeps))
+            .map(|k| [start + k as f64 * step, start + (k + 1) as f64 * step])
+            .collect()
     }
 
     /// The same edge, going on straight `before` its jointed part and `after` it.
@@ -94,6 +112,9 @@ impl Edge {
     /// Where along the edge the middle of each of this panel's own fingers between the corners is: a
     /// screw goes through each, into the end of the other panel.
     pub(super) fn screw_spots(&self) -> Vec<f64> {
+        if self.tenons {
+            return Vec::new();
+        }
         let step = self.step();
         (0..self.count)
             .filter(|k| (k % 2 == 0) == (self.side == EdgeSide::Keeps))
@@ -162,7 +183,7 @@ impl Edge {
         let gaps = 1..=self.count;
         for (i, (from, to, depth)) in stretches.into_iter().enumerate() {
             // A nut's slot in the middle of each gap between the corners.
-            let slot = nut.filter(|_| depth > 0.0 && gaps.contains(&i)).map(|n| n.outline((from + to) / 2.0, depth));
+            let slot = nut.filter(|_| depth > 0.0 && !self.tenons && gaps.contains(&i)).map(|n| n.outline((from + to) / 2.0, depth));
             let ends = [[from, depth]].into_iter().chain(slot.into_iter().flatten()).chain([[to, depth]]);
             for p in ends {
                 let same = pts.last().is_some_and(|q| (q[0] - p[0]).abs() < 1e-9 && (q[1] - p[1]).abs() < 1e-9);

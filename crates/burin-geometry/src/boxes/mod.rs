@@ -11,6 +11,7 @@ mod handles;
 mod nut;
 mod panel;
 mod spec;
+mod tenons;
 
 pub use nut::Nut;
 pub use panel::{Panel, PanelKind};
