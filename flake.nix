@@ -18,6 +18,8 @@
         libxi
         libxrandr
         vulkan-loader
+        # The file boxes talk to the desktop portal through libdbus, loaded while running.
+        dbus
       ];
     in
     {
