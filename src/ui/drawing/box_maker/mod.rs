@@ -61,16 +61,16 @@ fn tool_of(doc: &Doc, tool: &Tool, kind: ToolKind, dia: f64) -> Tool {
     }
 }
 
-/// A pocket toolpath halfway into the board in the grooves `grooves`, with the box's cutter, worked
-/// out now: listed before the cut-out.
-fn pocket_grooves(work: &mut Work, f: &BoxForm, grooves: &[u64]) -> Result<(), String> {
+/// A pocket toolpath called `name` in the shapes `ids`, `depth` deep, with an end mill `cutter` wide,
+/// worked out now and added to the list.
+pub(in crate::ui) fn pocket_now(work: &mut Work, name: &str, cutter: f64, depth: f64, ids: &[u64]) -> Result<(), String> {
     let doc = &work.doc;
     let mut op = doc.toolpaths.new_op(OpKind::Pocket, &doc.tools, &doc.job);
-    op.name = tr("Box grooves").into();
-    op.tool = tool_of(doc, &op.tool, ToolKind::EndMill, f.spec.cutter);
-    op.cut_depth = f.spec.thickness / 2.0;
-    op.paths = doc.vectors.op_paths(&op, grooves, doc.model());
-    op.source = doc.vectors.cut_ids(grooves);
+    op.name = name.into();
+    op.tool = tool_of(doc, &op.tool, ToolKind::EndMill, cutter);
+    op.cut_depth = depth;
+    op.paths = doc.vectors.op_paths(&op, ids, doc.model());
+    op.source = doc.vectors.cut_ids(ids);
     let job = JobSize::new(doc.job.width(), doc.job.height(), doc.job.thickness());
     let moves = toolpath::generate(&op, doc.machine_on_job(), &job, None)?;
     let side = doc.side();
@@ -112,7 +112,7 @@ pub(in crate::ui) fn make_box(work: &mut Work, f: &BoxForm) -> Result<(), String
         }
     }
     if !made.grooves.is_empty() {
-        match pocket_grooves(work, f, &made.grooves) {
+        match pocket_now(work, tr("Box grooves"), f.spec.cutter, f.spec.thickness / 2.0, &made.grooves) {
             Ok(()) => status = format!("{status} {}", tr("Cut the back and the sides inside face up: their grooves are pocketed first.")),
             Err(why) => status = format!("{status} {}", tf!("The grooves could not be pocketed: {}", why)),
         }

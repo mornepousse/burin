@@ -9675,3 +9675,53 @@ msgstr "Les murs reposent sur le fond avec des tenons qui traversent ses mortais
 
 msgid "Reaching past"
 msgstr "Débord"
+
+msgid "Butterfly keys across the line where two boards meet"
+msgstr "Clés papillon en travers de la ligne où deux planches se joignent"
+
+msgid "Butterfly Keys..."
+msgstr "Clés papillon..."
+
+msgid "Butterfly Keys"
+msgstr "Clés papillon"
+
+msgid "Butterfly keys"
+msgstr "Clés papillon"
+
+msgid "Select the line where the two boards meet first."
+msgstr "Sélectionnez d'abord la ligne où les deux planches se joignent."
+
+msgid "their pockets cross the joint, and the keys are beside the sheet: move them onto the board you cut them from."
+msgstr "leurs poches traversent le joint, et les clés sont à côté de la feuille : placez-les sur la planche où vous les découpez."
+
+msgid "Butterfly key pockets"
+msgstr "Poches des clés papillon"
+
+msgid "The pockets could not be worked out: {}"
+msgstr "Les poches n'ont pas pu être calculées : {}"
+
+msgid "The waist must be narrower than the ends, or the key won't hold."
+msgstr "La taille doit être plus étroite que les bouts, sinon la clé ne tient pas."
+
+msgid "The waist or the length is too small for the cutter: make the key bigger or take a smaller cutter."
+msgstr "La taille ou la longueur est trop petite pour la fraise : agrandissez la clé ou prenez une fraise plus petite."
+
+msgid "Bow-tie keys across the line chosen, to hold two boards together."
+msgstr "Des clés en nœud papillon en travers de la ligne choisie, pour tenir deux planches ensemble."
+
+msgid "End width"
+msgstr "Largeur des bouts"
+
+msgid "Waist"
+msgstr "Taille"
+
+msgid "Key play"
+msgstr "Jeu de la clé"
+
+msgid "Make the keys"
+msgstr "Créer les clés"
+
+msgid "{} key made"
+msgid_plural "{} keys made"
+msgstr[0] "{} clé faite"
+msgstr[1] "{} clés faites"

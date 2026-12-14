@@ -257,6 +257,11 @@ impl App {
                 if icon_button(ui, Icon::BoxMaker, crate::i18n::tr("Box maker: panels jointed with fingers"), true, box_open).clicked() {
                     self.shape_windows.open_box_maker(&self.work.doc);
                 }
+                let keys_open = self.shape_windows.keys.is_some();
+                let tip = crate::i18n::tr("Butterfly keys across the line where two boards meet");
+                if icon_button(ui, Icon::ButterflyKey, tip, some, keys_open).clicked() {
+                    self.shape_windows.open_keys(&mut self.work);
+                }
             });
         }
     }

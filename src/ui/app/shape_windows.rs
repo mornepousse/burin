@@ -4,6 +4,7 @@ use crate::ui::clipart::ClipartState;
 use crate::ui::drawing::box_maker::BoxForm;
 use crate::ui::drawing::codes::CodesState;
 use crate::ui::drawing::curvefit::CurveFitState;
+use crate::ui::drawing::keys::KeyForm;
 use crate::ui::drawing::missingfonts::MissingFonts;
 use crate::ui::drawing::plates::PlatesForm;
 use crate::ui::drawing::spellcheck::Spelling;
@@ -23,6 +24,8 @@ pub(in crate::ui) struct ShapeWindows {
     pub plates: Option<PlatesForm>,
     /// The Box Maker window, while open.
     pub box_maker: Option<BoxForm>,
+    /// The Butterfly Keys window, while open.
+    pub keys: Option<KeyForm>,
     /// The Missing Fonts window, while open.
     pub missing_fonts: Option<MissingFonts>,
     /// The Fit Curves window.

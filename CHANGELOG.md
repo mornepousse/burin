@@ -29,6 +29,11 @@ on it with tenons through mortises, the bottom reaching past them all round as f
 up the sides keep their fingers. The mortises are part of the bottom's shape, so the profile cuts them from
 inside; no screw goes in a tenon.
 
+**Butterfly keys.** Choose the line where two boards meet and Draw › Butterfly keys puts bow-tie pockets
+across it, the keys themselves beside the sheet (smaller by the play), and a pocket toolpath for them at
+once. Length, end width, waist, depth, play, cutter and how many are set in the window; every corner is
+rounded for the cutter, so the key goes into its pocket.
+
 ## 0.19.1 (2026-12-13)
 
 **Box maker: as many fingers as you want, and screw holes.** The number of fingers is now chosen along the

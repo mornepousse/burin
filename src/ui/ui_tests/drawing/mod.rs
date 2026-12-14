@@ -11,6 +11,7 @@ use egui::{Key, Modifiers};
 use egui_kittest::kittest::NodeT;
 
 mod box_maker;
+mod butterfly_keys;
 mod codes;
 mod dimensions;
 mod lines_and_pencil;

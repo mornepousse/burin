@@ -20,6 +20,7 @@ pub(super) mod fontfiles;
 pub(super) mod fontpick;
 pub(in crate::ui) mod guides;
 pub(super) mod inspector;
+pub(super) mod keys;
 mod layerlist;
 pub(super) mod linetool;
 pub(super) mod measure;

@@ -150,6 +150,9 @@ impl App {
         if entry(ui, "Box Maker...", true, None) {
             self.shape_windows.open_box_maker(&self.work.doc);
         }
+        if entry(ui, "Butterfly Keys...", !self.work.selection.shapes.is_empty(), None) {
+            self.shape_windows.open_keys(&mut self.work);
+        }
         if entry(ui, "Smooth Shapes...", true, None) {
             self.shape_windows.curve_fit.open_curve_fit(&mut self.layout);
         }

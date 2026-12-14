@@ -205,15 +205,15 @@
   6 shown=28d1
 # "3D View"
   1 view=3D model=made shown=12e2
-  2 shown=d820
+  2 shown=0d76
 # drag
 # "Open"
   1 leaving=Some(Open)
-  2 shown=74ec
+  2 shown=b04c
 # "Draw spiral"
   1 leaving=None
 # key Plus + no box
-  1 shown=d820
+  1 shown=0d76
 # "Library"
   1 tab=Clipart shown=cd64
 # key Alt+Space + key Ctrl+R
@@ -252,9 +252,9 @@
 # click the drawing
 # "Edge of the left panel"
 # "Edit"
-  2 shown=282f
+  2 shown=8d4a
 # key Ctrl+ArrowUp + "Tile Windows Vertical"
-  1 view=3D side by side from=[1092 727] to [1123 696] shown=c2c1
+  1 view=3D side by side from=[1092 727] to [1123 696] shown=5712
   2 shown=5210
 # paste
 # key Shift+Z
@@ -280,9 +280,9 @@
 # "Datum BottomRight" + "Draw"
   1 tab=Drawing
 # "Edit"
-  2 shown=f542
+  2 shown=a0e2
 # cut
-  1 shapes=[] copied=1 behind=0 undo=6/0 project=a3460f06 shown=8b1f
+  1 shapes=[] copied=1 behind=0 undo=6/0 project=a3460f06 shown=c8f2
   2 (text to the clipboard)
 # wheel
   1 from=[494 765] to [519 740]
@@ -364,7 +364,7 @@
 # no box
   1 from=[440 -362] to [468 -389]
 # "Edit" + key Num0
-  2 shown=7e74
+  2 shown=5f83
 # no box
 # key Num5
 # "File" + "All"

@@ -186,3 +186,16 @@ pub(super) fn boxmaker(app: &mut App) {
         f.spec.dividers = [2, 1];
     }
 }
+
+/// The Butterfly Keys window, over a line where two boards meet.
+pub(super) fn butterflykeys(app: &mut App) {
+    app.new_file();
+    app.work.doc.job.units = crate::project::Units::Mm;
+    app.work.doc.job.set_width(600.0);
+    app.work.doc.job.set_height(400.0);
+    app.work.doc.job.set_thickness(20.0);
+    let line = vec![crate::geom::Path::open(vec![[100.0, 200.0], [500.0, 200.0]])];
+    let id = app.work.doc.add_vector(line, crate::project::Prim::Free);
+    app.work.selection.shapes = vec![id];
+    app.shape_windows.open_keys(&mut app.work);
+}

@@ -25,6 +25,7 @@ pub(in crate::ui) enum Icon {
     Text,
     Code,
     BoxMaker,
+    ButterflyKey,
     Measure,
     Pencil,
     NodeSharp,

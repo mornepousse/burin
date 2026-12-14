@@ -1,41 +1,41 @@
 
 == copy and paste, no form
-  1 from=[424 895] to [501 817] shown=c5f0
-  2 shown=95ed
+  1 from=[424 895] to [501 817] shown=596d
+  2 shown=d34a
 # Ctrl+C
-  1 copied=2 shown=224e
+  1 copied=2 shown=86ba
   2 (text to the clipboard)
 # Ctrl+V
-  1 shapes=[6, 7] handles=Some(2) undo=1/0 dirty=true project=f8615bb0 shown=0ff2
+  1 shapes=[6, 7] handles=Some(2) undo=1/0 dirty=true project=f8615bb0 shown=3679
 # Ctrl+X
-  1 shapes=[] undo=2/0 project=0e6225cd shown=3948
+  1 shapes=[] undo=2/0 project=0e6225cd shown=ec0e
   2 (text to the clipboard)
 # Ctrl+V
-  1 shapes=[8, 9] undo=3/0 project=87c7b51f shown=0ff2
+  1 shapes=[8, 9] undo=3/0 project=87c7b51f shown=3679
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=2/1 project=0e6225cd shown=355c
+  1 shapes=[] status="Undid the last change" undo=2/1 project=0e6225cd shown=b78a
 # Ctrl+Z
   1 undo=1/2 project=f8615bb0
 # Ctrl+C + Ctrl+V
-  1 copied=0 shown=6c2d
+  1 copied=0 shown=5a26
 # Delete + Ctrl+C
 # Ctrl+V of another program's drawing
-  1 shapes=[8] handles=Some(1) status="Pasted 1 shape from the clipboard's drawing." undo=2/0 project=b860fa9f shown=d1b3
+  1 shapes=[8] handles=Some(1) status="Pasted 1 shape from the clipboard's drawing." undo=2/0 project=b860fa9f shown=6b89
 # Copy
-  1 copied=1 shown=8d9b
+  1 copied=1 shown=0a5d
   2 (text to the clipboard)
 # Paste
   1 shapes=[9] undo=3/0 project=ce6aebdc
 # Cut
-  1 shapes=[] undo=4/0 project=f8bc5ca9 shown=4567
-  2 shown=3948 (text to the clipboard)
+  1 shapes=[] undo=4/0 project=f8bc5ca9 shown=2cc0
+  2 shown=ec0e (text to the clipboard)
 # Paste + Ctrl+Z
-  1 shapes=[10] status="Undid the last change" project=06a8d882 shown=1ed5
-  2 shown=8d9b
+  1 shapes=[10] status="Undid the last change" project=06a8d882 shown=0395
+  2 shown=0a5d
 
 == copy and paste, a form open
-  1 from=[424 895] to [501 817] shown=c5f0
-  2 shown=95ed
+  1 from=[424 895] to [501 817] shown=596d
+  2 shown=d34a
 # Move
   1 left=Xform(Move)
   2 shown=3c59
@@ -71,10 +71,10 @@
   2 shown=f2ca
 
 == copy and paste, a text box
-  1 from=[424 895] to [501 817] shown=c5f0
-  2 shown=95ed
+  1 from=[424 895] to [501 817] shown=596d
+  2 shown=d34a
 # Draw rectangle
-  1 left=Draw(Rect) shapes=[] shown=34b2
+  1 left=Draw(Rect) shapes=[] shown=e773
   2 shown=c89a
 # Ctrl+C
 # Ctrl+V

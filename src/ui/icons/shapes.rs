@@ -137,6 +137,7 @@ pub(super) fn text_icons(g: &Ctx, icon: Icon) {
         }
         Icon::Code => code_icon(g),
         Icon::BoxMaker => box_icon(g),
+        Icon::ButterflyKey => butterfly_icon(g),
         Icon::SingleLineText => {
             // An A drawn in three strokes, with the tool's point on the last.
             g.line(&[(-8.0, 9.0), (0.0, -9.0), (8.0, 9.0)], BLACK, 1.4);
@@ -220,6 +221,17 @@ fn box_icon(g: &Ctx) {
         let y = -0.5 + k as f32 * 3.6;
         g.line(&[(3.0, y), (1.2, y), (1.2, y + 1.8), (3.0, y + 1.8)], TEAL, 1.2);
     }
+}
+
+/// Two boards meeting, a bow-tie key across their joint.
+fn butterfly_icon(g: &Ctx) {
+    for board in [[(-9.0, -7.0), (0.0, -7.0), (0.0, 7.0), (-9.0, 7.0)], [(0.0, -7.0), (9.0, -7.0), (9.0, 7.0), (0.0, 7.0)]] {
+        g.fill(&board, WOOD);
+        g.closed(&board, INK, 1.0);
+    }
+    let key = [(-6.0, -3.5), (0.0, -1.2), (6.0, -3.5), (6.0, 3.5), (0.0, 1.2), (-6.0, 3.5)];
+    g.fill(&key, WOOD_DARK);
+    g.closed(&key, TEAL, 1.2);
 }
 
 fn square(x: f32, y: f32, side: f32) -> [(f32, f32); 4] {

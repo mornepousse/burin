@@ -1,10 +1,10 @@
 
 == 220 random things, seed 1, from "shapes"
-  1 from=[424 895] to [501 817] shown=c5f0
-  2 shown=95ed
+  1 from=[424 895] to [501 817] shown=596d
+  2 shown=d34a
 # click the drawing
-  1 shapes=[] shown=c5f0
-  2 shown=c890
+  1 shapes=[] shown=596d
+  2 shown=17b3
 # "Stock & origin..."
   1 left=Job shown=a2b5
 # "Show shapes"

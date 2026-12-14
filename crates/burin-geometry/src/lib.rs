@@ -9,3 +9,4 @@ pub mod clipart;
 pub mod fit;
 pub mod fonts;
 pub mod geom;
+pub mod keys;

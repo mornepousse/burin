@@ -1,7 +1,7 @@
 
 == Design, shapes
-  1 screen=Work Design from=[577 895] to [654 817] shown=8f9f
-  2 shown=26aa
+  1 screen=Work Design from=[577 895] to [654 817] shown=d998
+  2 shown=83c2
 # Machining
   1 screen=Work Machining from=[594 895] to [671 817] shown=ddcd
 # Toolpath preview
@@ -16,9 +16,9 @@
   1 right=Op(Profile None)
   2 shown=4e8a
 # Design + F3
-  1 screen=Work Design shown=45ed
+  1 screen=Work Design shown=4b9a
 # F2
-  1 view=2D from=[577 895] to [654 817] shown=26aa
+  1 view=2D from=[577 895] to [654 817] shown=83c2
 # C
   1 left=Draw(Circle) shapes=[] shown=2c42
 # F12
@@ -28,7 +28,7 @@
 # Machining + M
   1 screen=Work Design left=Xform(Move) from=[577 895] to [654 817] shown=b424
 # Ctrl+D
-  1 left=none shown=dab8
+  1 left=none shown=ea39
 # Ctrl+L
   1 tab=Layers shown=1d46
 # F11
@@ -56,16 +56,16 @@
   1 view=2D from=[577 895] to [654 817] shown=1d46
 # F2
 # Draw
-  1 tab=Drawing shown=dab8
+  1 tab=Drawing shown=ea39
 # Draw circle
   1 left=Draw(Circle)
   2 shown=2c42
 # Close
   1 left=none
-  2 shown=dab8
+  2 shown=ea39
 
 == Design, sample
-  1 screen=Work Design shapes=[] toolpath=0 component=1 model=made from=[577 895] to [654 817] project=1689cb43 shown=dab8
+  1 screen=Work Design shapes=[] toolpath=0 component=1 model=made from=[577 895] to [654 817] project=1689cb43 shown=ea39
 # Machining
   1 screen=Work Machining from=[594 895] to [671 817] shown=f9c2
 # Toolpath preview
@@ -80,9 +80,9 @@
   1 right=Op(Profile None)
   2 shown=b394
 # Design + F3
-  1 screen=Work Design shown=57ea
+  1 screen=Work Design shown=b42c
 # F2
-  1 view=2D from=[577 895] to [654 817] shown=dab8
+  1 view=2D from=[577 895] to [654 817] shown=ea39
 # C
   1 left=Draw(Circle) shown=2c42
 # F12
@@ -92,7 +92,7 @@
 # Machining + M
   1 screen=Work Design left=Xform(Move) from=[577 895] to [654 817] shown=b424
 # Ctrl+D
-  1 left=none shown=dab8
+  1 left=none shown=ea39
 # Ctrl+L
   1 tab=Layers shown=1d46
 # F11
@@ -120,13 +120,13 @@
   1 view=2D from=[577 895] to [654 817] shown=1d46
 # F2
 # Draw
-  1 tab=Drawing shown=dab8
+  1 tab=Drawing shown=ea39
 # Draw circle
   1 left=Draw(Circle)
   2 shown=2c42
 # Close
   1 left=none
-  2 shown=dab8
+  2 shown=ea39
 
 == Machining, shapes
   1 screen=Work Machining from=[594 895] to [671 817] shown=ddcd
@@ -143,10 +143,10 @@
   1 right=Op(Profile None)
   2 shown=4e8a
 # Design + F3
-  1 screen=Work Design shown=45ed
+  1 screen=Work Design shown=4b9a
 # F2
-  1 view=2D from=[577 895] to [654 817] shown=8f9f
-  2 shown=26aa
+  1 view=2D from=[577 895] to [654 817] shown=d998
+  2 shown=83c2
 # C
   1 left=Draw(Circle) shapes=[] shown=2c42
 # F12
@@ -156,7 +156,7 @@
 # Machining + M
   1 screen=Work Design left=Xform(Move) from=[577 895] to [654 817] shown=b424
 # Ctrl+D
-  1 left=none shown=dab8
+  1 left=none shown=ea39
 # Ctrl+L
   1 tab=Layers shown=1d46
 # F11
@@ -184,13 +184,13 @@
   1 view=2D from=[577 895] to [654 817] shown=1d46
 # F2
 # Draw
-  1 tab=Drawing shown=dab8
+  1 tab=Drawing shown=ea39
 # Draw circle
   1 left=Draw(Circle)
   2 shown=2c42
 # Close
   1 left=none
-  2 shown=dab8
+  2 shown=ea39
 
 == Machining, sample
   1 screen=Work Machining shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=1689cb43 shown=f9c2
@@ -207,9 +207,9 @@
   1 right=Op(Profile None)
   2 shown=b394
 # Design + F3
-  1 screen=Work Design shown=57ea
+  1 screen=Work Design shown=b42c
 # F2
-  1 view=2D from=[577 895] to [654 817] shown=dab8
+  1 view=2D from=[577 895] to [654 817] shown=ea39
 # C
   1 left=Draw(Circle) shown=2c42
 # F12
@@ -219,7 +219,7 @@
 # Machining + M
   1 screen=Work Design left=Xform(Move) from=[577 895] to [654 817] shown=b424
 # Ctrl+D
-  1 left=none shown=dab8
+  1 left=none shown=ea39
 # Ctrl+L
   1 tab=Layers shown=1d46
 # F11
@@ -247,10 +247,10 @@
   1 view=2D from=[577 895] to [654 817] shown=1d46
 # F2
 # Draw
-  1 tab=Drawing shown=dab8
+  1 tab=Drawing shown=ea39
 # Draw circle
   1 left=Draw(Circle)
   2 shown=2c42
 # Close
   1 left=none
-  2 shown=dab8
+  2 shown=ea39

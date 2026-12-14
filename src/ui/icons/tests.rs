@@ -34,6 +34,7 @@ fn every_icon_stays_in_its_square() {
             Text,
             Code,
             BoxMaker,
+            ButterflyKey,
             WebAddress,
             Wifi,
             Contact,

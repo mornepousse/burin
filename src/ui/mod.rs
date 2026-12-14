@@ -227,6 +227,7 @@ impl App {
                 self.machining.start_box_profile(&mut self.work, &mut self.drawing.pictures, &made);
             }
         }
+        self.shape_windows.keys_window(ctx, &mut self.work);
         self.machining.machine_files.machine_setup_window(&mut self.work.notices, ctx);
         self.help.feedback_window(&self.work, &self.model3d.view.surface, ctx);
         self.help.crash_window(&self.files, ctx);
