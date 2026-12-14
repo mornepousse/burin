@@ -9852,3 +9852,6 @@ msgstr "plaque, bord haut"
 
 msgid "sheet, left edge"
 msgstr "plaque, bord gauche"
+
+msgid "Their shapes are gone, so these were saved as they were worked out: {}"
+msgstr "Leurs formes n'existent plus : ces parcours ont été enregistrés tels qu'ils avaient été calculés : {}"

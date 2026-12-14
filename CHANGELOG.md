@@ -19,6 +19,10 @@ relations (parallel, equal…) can be dragged away from what they would cover; a
 **Put the X/Y zero with a click.** With Edit › Move X/Y Zero open, a click on the drawing puts the zero
 there, caught by the corners and points of the shapes.
 
+**A toolpath whose shapes were deleted can be saved.** It used to be refused with a message saying to
+recalculate, which couldn't help; it is now saved as it was worked out, as other programs do, and the
+status line names it. A toolpath whose shapes changed is still refused until recalculated.
+
 **NixOS: the file boxes open.** The flake's Burin couldn't reach the desktop portal (libdbus was missing
 from its libraries), so open, save and import did nothing.
 

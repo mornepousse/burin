@@ -193,7 +193,9 @@ fn a_machine_file_is_refused_when_it_would_cut_the_wrong_thing() {
     assert_eq!(a.output_problem(None), None);
     a.work.doc.toolpaths[0].visible = true;
     a.work.doc.vectors.clear();
-    assert!(a.output_problem(None).is_some_and(|m| m.contains("First")), "its shape has gone");
+    // Its shape has gone: it is saved as it was worked out, and named once written.
+    assert_eq!(a.output_problem(None), None, "its shape has gone");
+    assert!(crate::ui::app::Machining::orphans_note(&a.work.doc, None).is_some_and(|m| m.contains("First")));
     a.work.doc.add_vector(keep, Prim::Free);
     let new_id = a.work.doc.vectors[0].id();
     a.work.doc.toolpaths[0].op.source = vec![new_id];

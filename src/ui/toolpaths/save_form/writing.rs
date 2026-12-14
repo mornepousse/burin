@@ -105,7 +105,11 @@ impl Machining {
             if written.is_ok() {
                 self.machine_files.posts.note_recent();
             }
+            let ok = written.is_ok();
             crate::ui::pieces::report_written(&mut work.notices, &path, written);
+            if let Some(note) = Self::orphans_note(&work.doc, only).filter(|_| ok) {
+                work.notices.status = format!("{} {note}", work.notices.status);
+            }
         }
     }
 }

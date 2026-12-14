@@ -218,3 +218,20 @@ fn group_ungroup_join_and_weld() {
     assert_eq!(b.work.doc.vectors.len(), 1);
     assert!(b.work.doc.vectors[0].paths[0].closed, "a loop of lines closes");
 }
+
+#[test]
+fn a_toolpath_whose_shapes_are_all_gone_is_saved_as_worked_out() {
+    let mut a = working();
+    let one = add_circle(&mut a, [3.0, 3.0], 1.0);
+    let tool = default_tools()[0].clone();
+    let paths = a.work.doc.vectors[0].paths.clone();
+    let mut op = toolpath::blank_op(OpKind::Profile, "One".into(), tool, 0.1, paths);
+    op.source = vec![one];
+    a.keep_calculated(vec![(op, Arc::new(vec![Move { p: [3.0, 3.0, 0.0], rapid: false, join: false }]))], None);
+    a.work.selection.shapes = vec![one];
+    a.work.delete_selected();
+    // Not refused: it is cut as it was worked out, and said once the file is written.
+    assert_eq!(a.output_problem(None), None);
+    let note = crate::ui::app::Machining::orphans_note(&a.work.doc, None).unwrap();
+    assert!(note.contains("One"), "{note}");
+}

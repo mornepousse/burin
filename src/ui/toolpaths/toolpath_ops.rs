@@ -142,6 +142,27 @@ impl Machining {
         WorkedOut::NewToolpath
     }
 
+    /// Whether every shape a toolpath was worked out from has been taken away.
+    fn shapes_all_gone(doc: &Doc, t: &crate::project::Toolpath) -> bool {
+        let shapes = doc.vectors.current_paths();
+        !t.op.source.is_empty() && !t.op.source.iter().any(|id| shapes.contains_key(id))
+    }
+
+    /// The toolpaths going in the file whose shapes are all gone: said once the file is written,
+    /// for they are cut as they were worked out.
+    pub(crate) fn orphans_note(doc: &Doc, only: Option<usize>) -> Option<String> {
+        let (two, face) = (doc.job.two_sided, doc.active_face);
+        let names: Vec<&str> = doc
+            .toolpaths
+            .iter()
+            .enumerate()
+            .filter(|(i, t)| only.map_or(t.visible && (!two || t.face == face), |o| o == *i))
+            .filter(|(_, t)| Self::shapes_all_gone(doc, t))
+            .map(|(_, t)| t.op.name.as_str())
+            .collect();
+        (!names.is_empty()).then(|| tf!("Their shapes are gone, so these were saved as they were worked out: {}", names.join(", ")))
+    }
+
     /// Why this machine file must not be written: it would cut something other than what's on screen.
     pub(crate) fn output_problem(&self, doc: &mut Doc, only: Option<usize>) -> Option<String> {
         if self.stale.all {
@@ -153,11 +174,11 @@ impl Machining {
         let behind: Vec<usize> = doc.follow_tasks().into_iter().map(|(i, _)| i).collect();
         let (two, face) = (doc.job.two_sided, doc.active_face);
         let chosen = |i: usize, t: &Toolpath| only.map_or(t.visible && (!two || t.face == face), |o| o == i);
-        let shapes = doc.vectors.current_paths();
+        // A toolpath whose shapes are all gone is cut as it was worked out, as other programs
+        // do (see orphans_note); one whose shapes changed would cut something else.
         let mut old: Vec<&str> = Vec::new();
         for (i, t) in doc.toolpaths.iter().enumerate().filter(|(i, t)| chosen(*i, t)) {
-            let gone = !t.op.source.is_empty() && !t.op.source.iter().any(|id| shapes.contains_key(id));
-            if gone || behind.contains(&i) {
+            if behind.contains(&i) && !Self::shapes_all_gone(doc, t) {
                 old.push(&t.op.name);
             }
         }
