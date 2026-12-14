@@ -9805,3 +9805,26 @@ msgstr "La nouvelle version n'a pas pu remplacer celle-ci : {}"
 
 msgid "What's new"
 msgstr "Nouveautés"
+
+msgid "Near edge"
+msgstr "Bord proche"
+
+msgid "Far edge"
+msgstr "Bord opposé"
+
+msgid "Measured to {}:"
+msgstr "Mesurée jusqu'à {} :"
+
+msgid "The circles overlap there: a distance to that edge would be below zero."
+msgstr "Les cercles se chevauchent à cet endroit : une distance jusqu'à ce bord serait négative."
+
+msgid "Scale the whole drawing"
+msgstr "Mettre tout le dessin à l'échelle"
+
+msgid "The drawing has no size yet: this first one scales all of it, keeping its shape. Untick to stretch only what is measured."
+msgstr "Le dessin n'a encore aucune taille : cette première cote le met entièrement à l'échelle, sans le déformer. Décochez pour n'étirer que ce qui est mesuré."
+
+msgid "The first size scaled the drawing ({} shape) by {}."
+msgid_plural "The first size scaled the drawing ({} shapes) by {}."
+msgstr[0] "La première cote a mis le dessin ({} forme) à l'échelle ×{}."
+msgstr[1] "La première cote a mis le dessin ({} formes) à l'échelle ×{}."

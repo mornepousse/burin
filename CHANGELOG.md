@@ -19,6 +19,15 @@ says which rules make it so.
 **Equal on several shapes at once.** Pick three or more lines, or circles, then Equal: each becomes equal
 to the first one picked.
 
+**Distances to a circle's edge.** A dimension to a circle still measures to its centre (a click inside a
+hole gives its centre), and its right-click menu now chooses the centre, the near edge or the far edge,
+the drawing staying as it is.
+
+**The first size scales an imported drawing.** The first dimension typed on free or imported shapes that
+have no size yet scales the whole drawing, keeping its shape, as CAD programs do. Untick "Scale the whole
+drawing" in the value box to stretch only what is measured. Rectangles and circles drawn to size are left
+as before.
+
 **Updates from Burin itself.** When a new version is out (and you allowed Burin to look), the Windows
 program and the AppImage offer `Update to Burin …` on the start page: the new version is downloaded,
 checked against the project's signature, and put in place for the next start. A file that doesn't match

@@ -183,6 +183,7 @@ pub fn attach_trim_ends(doc: &mut Doc, pending: Vec<TrimEnd>) {
                 place: [0.0, 0.0],
                 formula: String::new(),
                 driven: false,
+                edges: Vec::new(),
             };
             if !exists && valid.valid(doc) {
                 // Two ends now joined don't also need one to stay on the other's line.
@@ -234,6 +235,7 @@ pub fn hold_fillet(doc: &mut Doc, id: u64, start: P, end: P) {
         place: [0.0, 0.0],
         formula: String::new(),
         driven: false,
+        edges: Vec::new(),
     });
 }
 
@@ -251,6 +253,7 @@ fn keep_pieces_in_line(kept: &mut Vec<Constraint>, splits: Vec<Vec<Elem>>) {
                     place: [0.0, 0.0],
                     formula: String::new(),
                     driven: false,
+                    edges: Vec::new(),
                 });
             }
         }

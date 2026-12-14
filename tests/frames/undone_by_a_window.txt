@@ -87,9 +87,9 @@
   2 shown=bea5
 # click [6.5, 6.0]
   1 picked=0 status="Added the distance rule." undo=1/0 dirty=true project=77353f26
-  2 windows=["Modify"] shown=3a88
+  2 windows=["Modify"] shown=2a65
 # Escape
-  1 left=none status="Dimension cancelled." undo=0/1 project=f83859df shown=38d1
+  1 left=none status="Dimension cancelled." undo=0/1 project=f83859df shown=22eb
   2 windows=[] shown=6317
 # Ctrl+Z
 # Ctrl+Y
@@ -108,7 +108,7 @@
   2 shown=bea5
 # click [6.5, 6.0]
   1 picked=0 status="Added the distance rule." undo=1/0 dirty=true project=77353f26
-  2 windows=["Modify"] shown=3a88
+  2 windows=["Modify"] shown=2a65
 # click [2.0, 1.5]
   1 status="Dimension cancelled." undo=0/1 project=f83859df
   2 windows=[] shown=a7bb
@@ -129,9 +129,9 @@
   2 shown=bea5
 # click [6.5, 6.0]
   1 picked=0 status="Added the distance rule." undo=1/0 dirty=true project=77353f26
-  2 windows=["Modify"] shown=3a88
+  2 windows=["Modify"] shown=2a65
 # Set Value
-  1 undo=2/0
+  1 status="The first size scaled the drawing (1 shape) by 1.0." undo=2/0
   2 windows=[] shown=d99f
 # Ctrl+Z
   1 status="Undid the last change" undo=1/1 shown=260b
@@ -151,7 +151,7 @@
   2 shown=bea5
 # click [6.5, 6.0]
   1 picked=0 status="Added the distance rule." undo=1/0 dirty=true project=77353f26
-  2 windows=["Modify"] shown=3a88
+  2 windows=["Modify"] shown=2a65
 # Ctrl+Z
 # Ctrl+Z
 # Ctrl+Y
@@ -169,7 +169,7 @@
   2 shown=bea5
 # click [6.5, 6.0]
   1 picked=0 status="Added the distance rule." undo=1/0 dirty=true project=77353f26
-  2 windows=["Modify"] shown=3a88
+  2 windows=["Modify"] shown=2a65
 # Undo + Escape
   1 left=none status="Undid the last change" undo=0/1 project=f83859df windows=[] shown=5a26
   2 shown=6317

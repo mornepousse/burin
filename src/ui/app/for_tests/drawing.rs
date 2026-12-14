@@ -142,6 +142,10 @@ impl App {
         self.drawing.rules.make_dimension(&mut self.work, picks, mode)
     }
 
+    pub(in crate::ui) fn set_edge(&mut self, i: usize, at: usize, edge: crate::project::constraints::Edge) {
+        self.drawing.rules.set_edge(&mut self.work, i, at, edge)
+    }
+
     pub(in crate::ui) fn set_dimension(&mut self, i: usize, value: f64) -> bool {
         self.drawing.rules.set_dimension(&mut self.work, &self.drawing.view2d, i, value)
     }

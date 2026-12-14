@@ -3,7 +3,9 @@
 use super::dim_parts::DimParts;
 use super::RulesState;
 use crate::formula::Context;
-use crate::project::constraints::{dimension_for, solve, work_out_dimensions, DimMode, Kind, Pins};
+use crate::project::constraints::{
+    dimension_for, first_dimension_scales, scale_to_dimension, solve, work_out_dimensions, DimMode, Edge, Kind, Pins,
+};
 use crate::project::Elem;
 use crate::ui::app::*;
 use crate::ui::drawing::canvas::View2dState;
@@ -23,6 +25,8 @@ pub(crate) struct DimEdit {
     pub(super) anchor: Option<Elem>,
     /// The dimension the right-click menu is about.
     pub menu: Option<usize>,
+    /// The first size of a drawing stretches only what it measures, instead of scaling the drawing.
+    pub stretch_only: bool,
 }
 
 impl DimEdit {
@@ -37,6 +41,7 @@ impl DimEdit {
         self.just_made = false;
         if let Some(c) = work.doc.constraints.get(i) {
             self.edit = Some(i);
+            self.stretch_only = false;
             let shown = c.shown_value(&work.doc);
             self.text =
                 if c.formula.is_empty() { crate::cam::toolpath::trim((shown * 10_000.0).round() / 10_000.0) } else { c.formula.clone() };
@@ -74,6 +79,12 @@ impl DimEdit {
                 }
                 ui.label(unit);
             });
+            if self.edit.is_some_and(|i| first_dimension_scales(&work.doc, i).is_some()) {
+                let mut whole = !self.stretch_only;
+                ui.checkbox(&mut whole, crate::i18n::tr("Scale the whole drawing"))
+                    .on_hover_text(crate::i18n::tr("The drawing has no size yet: this first one scales all of it, keeping its shape. Untick to stretch only what is measured."));
+                self.stretch_only = !whole;
+            }
             if let Some(why) = &self.error {
                 ui.set_max_width(210.0);
                 ui.colored_label(theme::ERROR, why);
@@ -126,6 +137,51 @@ impl RulesState {
             self.remove_rule(work, i);
             ui.close();
         }
+        self.edge_choices(work, ui, i);
+    }
+
+    /// For each circle a distance reaches: whether it meets its centre, near edge or far edge.
+    fn edge_choices(&self, work: &mut Work, ui: &mut egui::Ui, i: usize) {
+        let Some(c) = work.doc.constraints.get(i).cloned() else { return };
+        for at in 0..c.items.len() {
+            if !c.meets_a_circle(&work.doc, at) {
+                continue;
+            }
+            ui.separator();
+            let shape = work.doc.vectors.label(c.items[at].vector());
+            ui.label(egui::RichText::new(tf!("Measured to {}:", shape)).size(11.5).color(theme::MUTED()));
+            let now = c.edges.get(at).copied().unwrap_or_default();
+            ui.horizontal(|ui| {
+                for (edge, name) in [
+                    (Edge::Centre, crate::i18n::tr("Centre")),
+                    (Edge::Near, crate::i18n::tr("Near edge")),
+                    (Edge::Far, crate::i18n::tr("Far edge")),
+                ] {
+                    if ui.selectable_label(now == edge, name).clicked() && now != edge {
+                        self.set_edge(work, i, at, edge);
+                    }
+                }
+            });
+        }
+    }
+
+    /// Makes a distance meet a circle elsewhere: the drawing stays as it is, the value is read again.
+    pub(in crate::ui) fn set_edge(&self, work: &mut Work, i: usize, at: usize, edge: Edge) {
+        let Some(c) = work.doc.constraints.get(i) else { return };
+        let mut changed = c.clone();
+        changed.edges.resize(changed.items.len(), Edge::Centre);
+        changed.edges[at] = edge;
+        if changed.edges.iter().all(|e| *e == Edge::Centre) {
+            changed.edges.clear();
+        }
+        changed.value = changed.measured(&work.doc);
+        if !changed.driven && changed.value <= 0.0 {
+            work.notices.status = crate::i18n::tr("The circles overlap there: a distance to that edge would be below zero.").into();
+            return;
+        }
+        changed.formula.clear();
+        work.checkpoint();
+        work.doc.constraints[i] = changed;
     }
 
     /// Sets a dimension's value as shown (an angle as seen at its corner); the drawing follows on
@@ -147,6 +203,26 @@ impl RulesState {
         if !value.is_finite() || value < lowest {
             work.notices.status = crate::i18n::tr("A dimension needs a value above zero.").into();
             return false;
+        }
+        // The first size of a drawing that has none scales it whole, as CAD programs do.
+        if !self.dim.stretch_only {
+            if let Some(group) = first_dimension_scales(&work.doc, i) {
+                let mut scaled = work.doc.clone();
+                if let Some(factor) = scale_to_dimension(&mut scaled, &group, i, value) {
+                    work.checkpoint();
+                    work.doc = scaled;
+                    self.failed_print = None;
+                    self.dim.anchor_dimension(work, i);
+                    work.notices.status = tn!(
+                        group.len(),
+                        "The first size scaled the drawing ({} shape) by {}.",
+                        "The first size scaled the drawing ({} shapes) by {}.",
+                        group.len(),
+                        crate::cam::toolpath::trim((factor * 1000.0).round() / 1000.0)
+                    );
+                    return true;
+                }
+            }
         }
         // Try it on a copy first: a value the other rules can't allow is simply refused.
         let mut trial = work.doc.clone();

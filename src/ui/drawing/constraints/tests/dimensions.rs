@@ -155,3 +155,74 @@ fn a_relation_the_rules_already_make_says_which() {
     assert!(!a.add_constraint(Kind::Parallel, &[seg(l), seg(m)]));
     assert!(a.work.notices.status.contains("Horizontal"), "{}", a.work.notices.status);
 }
+
+#[test]
+fn a_distance_can_meet_a_circle_at_its_near_or_far_edge() {
+    let mut a = app();
+    let (d1, d2) = (disc(&mut a, [2.0, 5.0], 1.0), disc(&mut a, [12.0, 5.0], 2.0));
+    // Clicked inside, the circles give their centres: 10 apart.
+    assert!(a.make_dimension(&[Elem::Round { v: d1 }, Elem::Round { v: d2 }], DimMode::Smart));
+    a.drawing.rules.dim.edit = None;
+    assert!((a.work.doc.constraints[0].value - 10.0).abs() < 1e-6);
+    let i = a.work.doc.constraints.len() - 1;
+    assert!(a.work.doc.constraints[i].meets_a_circle(&a.work.doc, 0));
+    // Near edges: the gap between them, nothing moved.
+    a.set_edge(i, 0, Edge::Near);
+    a.set_edge(i, 1, Edge::Near);
+    assert!((a.work.doc.constraints[i].value - 7.0).abs() < 1e-3, "{}", a.work.doc.constraints[i].value);
+    let (p, q) = a.work.doc.constraints[i].ends(&a.work.doc).unwrap();
+    assert!(((q[0] - p[0]).hypot(q[1] - p[1]) - 7.0).abs() < 1e-3, "drawn between the edges: {p:?} {q:?}");
+    // A gap of 9 moves the centres 12 apart.
+    assert!(a.set_dimension(i, 9.0));
+    a.maintain_constraints();
+    let (c1, c2) = (circle_of(&a, d1).0, circle_of(&a, d2).0);
+    assert!(((c2[0] - c1[0]).hypot(c2[1] - c1[1]) - 12.0).abs() < 1e-3);
+    // The far edge of the second: the gap plus its diameter.
+    a.set_edge(i, 1, Edge::Far);
+    assert!((a.work.doc.constraints[i].value - 13.0).abs() < 1e-3, "{}", a.work.doc.constraints[i].value);
+    // It is kept in the project.
+    let text = serde_json::to_string(&a.work.doc.constraints[i]).unwrap();
+    assert!(text.contains("Far"), "{text}");
+}
+
+#[test]
+fn the_first_size_of_an_imported_drawing_scales_it_whole() {
+    let mut a = app();
+    // Two free shapes held together by a rule, as an imported drawing with rules added: no size yet.
+    let l = line(&mut a, [0.0, 0.0], [2.0, 0.0]);
+    let m = line(&mut a, [0.0, 1.0], [2.0, 1.0]);
+    assert!(a.add_constraint(Kind::Parallel, &[seg(l), seg(m)]));
+    assert!(a.make_dimension(&[seg(l)], DimMode::Smart));
+    assert!(a.drawing.rules.dim.edit.is_some());
+    let i = a.work.doc.constraints.len() - 1;
+    assert!(a.set_dimension(i, 4.0));
+    a.maintain_constraints();
+    let len = |a: &App, id| {
+        let p = pts(a, id);
+        (p[1][0] - p[0][0]).hypot(p[1][1] - p[0][1])
+    };
+    assert!((len(&a, l) - 4.0).abs() < 1e-6 && (len(&a, m) - 4.0).abs() < 1e-6, "both scaled by 2");
+    let gap = pts(&a, m)[0][1] - pts(&a, l)[0][1];
+    assert!((gap - 2.0).abs() < 1e-6, "the gap too: {gap}");
+    // Now it has a size: the next dimension stretches only what it measures.
+    assert!(a.make_dimension(&[seg(m)], DimMode::Smart));
+    let j = a.work.doc.constraints.len() - 1;
+    assert!(a.set_dimension(j, 6.0));
+    a.maintain_constraints();
+    assert!((len(&a, l) - 4.0).abs() < 1e-3 && (len(&a, m) - 6.0).abs() < 1e-3);
+}
+
+#[test]
+fn a_first_size_can_stretch_only_what_it_measures() {
+    let mut a = app();
+    let l = line(&mut a, [0.0, 0.0], [2.0, 0.0]);
+    let m = line(&mut a, [0.0, 1.0], [2.0, 1.0]);
+    assert!(a.add_constraint(Kind::Parallel, &[seg(l), seg(m)]));
+    assert!(a.make_dimension(&[seg(l)], DimMode::Smart));
+    a.drawing.rules.dim.stretch_only = true;
+    let i = a.work.doc.constraints.len() - 1;
+    assert!(a.set_dimension(i, 4.0));
+    a.maintain_constraints();
+    let p = pts(&a, m);
+    assert!(((p[1][0] - p[0][0]) - 2.0).abs() < 1e-6, "the other line kept its length");
+}

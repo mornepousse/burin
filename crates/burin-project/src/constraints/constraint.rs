@@ -25,6 +25,30 @@ pub struct Constraint {
     /// its value follows the drawing, but it never moves anything.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub driven: bool,
+    /// For each item that is a circle's centre, where a distance meets that circle: its centre
+    /// (the default, and when this is empty), the edge nearer the other item, or the far edge.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub edges: Vec<Edge>,
+}
+
+/// Where a distance meets a circle.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Edge {
+    #[default]
+    Centre,
+    Near,
+    Far,
+}
+
+impl Edge {
+    /// What it adds to the distance measured from the centre, for a circle of radius `r`.
+    pub fn allowance(self, r: f64) -> f64 {
+        match self {
+            Edge::Centre => 0.0,
+            Edge::Near => -r,
+            Edge::Far => r,
+        }
+    }
 }
 
 impl Constraint {
@@ -35,6 +59,20 @@ impl Constraint {
             [p, q] => Some((x.point(*p)?, x.point(*q)?)),
             _ => None,
         }
+    }
+
+    /// The value counted from circles' centres: the edges chosen taken off.
+    fn centre_value(&self, x: &Vars) -> f64 {
+        let off: f64 = self
+            .edges
+            .iter()
+            .zip(&self.items)
+            .filter_map(|(edge, e)| match e {
+                Elem::Centre { v } | Elem::Round { v } => x.radius.get(v).map(|r| edge.allowance(r.0)),
+                _ => None,
+            })
+            .sum();
+        self.value - off
     }
 
     /// Moves things towards satisfying this rule.
@@ -49,7 +87,7 @@ impl Constraint {
             }
             Kind::PointOnLine | Kind::LineDistance => {
                 let (Some(p), Some(s)) = (x.point(items[0]), x.seg(items[1], doc)) else { return };
-                let target = if self.kind == Kind::LineDistance { self.value } else { 0.0 };
+                let target = if self.kind == Kind::LineDistance { self.centre_value(x) } else { 0.0 };
                 to_line(x, p, s, target);
             }
             Kind::PointOnCircle => {
@@ -100,7 +138,7 @@ impl Constraint {
             }
             [p, q] => {
                 if let (Some(a), Some(b)) = (x.point(*p), x.point(*q)) {
-                    pull(x, a, b, self.value);
+                    pull(x, a, b, self.centre_value(x));
                 }
             }
             _ => {}
@@ -159,7 +197,7 @@ impl Constraint {
         let side = if now >= 0.0 { 1.0 } else { -1.0 };
         let total = mean_free(x, &a) + mean_free(x, &b);
         if total > 0.0 {
-            let err = (now - side * self.value) / total;
+            let err = (now - side * self.centre_value(x)) / total;
             let d = if axis == 0 { [err, 0.0] } else { [0.0, err] };
             for &i in &a {
                 x.shift(i, d);
@@ -306,7 +344,7 @@ impl Constraint {
             Kind::Symmetric => self.symmetric_error(x, doc),
             Kind::DistanceX | Kind::DistanceY => self.along_ends(x, doc).map_or(0.0, |(a, b)| {
                 let axis = usize::from(self.kind == Kind::DistanceY);
-                ((mean_along(x, &b, axis) - mean_along(x, &a, axis)).abs() - self.value).abs()
+                ((mean_along(x, &b, axis) - mean_along(x, &a, axis)).abs() - self.centre_value(x)).abs()
             }),
             Kind::Radius => match items[0] {
                 Elem::Round { v } => (x.radius[&v].0 - self.value).abs(),
@@ -350,7 +388,7 @@ impl Constraint {
         let items = &self.items;
         match (x.point(items[0]), x.seg(items[1], doc)) {
             (Some(p), Some(s)) => {
-                let target = if self.kind == Kind::LineDistance { self.value } else { 0.0 };
+                let target = if self.kind == Kind::LineDistance { self.centre_value(x) } else { 0.0 };
                 (line_gap(x, s, x.pts[p]).0.abs() - target).abs()
             }
             _ => 0.0,
@@ -437,7 +475,7 @@ impl Constraint {
         match self.items.as_slice() {
             [line @ Elem::Seg { .. }] => x.seg(*line, doc).map_or(0.0, |(a, b)| (apart(x, a, b) - self.value).abs()),
             [p, q] => match (x.point(*p), x.point(*q)) {
-                (Some(a), Some(b)) => (apart(x, a, b) - self.value).abs(),
+                (Some(a), Some(b)) => (apart(x, a, b) - self.centre_value(x)).abs(),
                 _ => 0.0,
             },
             _ => 0.0,

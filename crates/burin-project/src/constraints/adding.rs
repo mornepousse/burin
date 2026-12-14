@@ -34,7 +34,16 @@ pub fn with_rule(doc: &Doc, kind: Kind, items: &[Elem]) -> Result<Doc, String> {
     }
     // Keeping a rectangle square may have just made this very rule.
     if !trial.constraints.iter().any(same) {
-        let rule = Constraint { kind, items: items.to_owned(), value, at, place: [0.0, 0.0], formula: String::new(), driven: false };
+        let rule = Constraint {
+            kind,
+            items: items.to_owned(),
+            value,
+            at,
+            place: [0.0, 0.0],
+            formula: String::new(),
+            driven: false,
+            edges: Vec::new(),
+        };
         if is_implied(&trial, &rule) {
             // A dimension the others already set is kept as a reference: shown, never driving.
             if kind.has_value() {

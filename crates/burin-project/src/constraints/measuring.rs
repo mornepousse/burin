@@ -1,6 +1,6 @@
 //! Reading the drawing for the rules: what a dimension measures, and the angle seen at a corner.
 
-use super::{round_shape, Constraint, Kind};
+use super::{round_shape, Constraint, Edge, Kind};
 use crate::{Doc, Elem};
 use burin_geometry::geom::{self, P};
 
@@ -56,8 +56,63 @@ impl Constraint {
         shown
     }
 
-    /// The two points a length dimension measures between.
+    /// The radius of the circle item `i` is the centre of, when a distance meets its edge.
+    fn edge_radius(&self, doc: &Doc, i: usize) -> Option<(Edge, f64)> {
+        let edge = *self.edges.get(i)?;
+        let (Elem::Centre { v } | Elem::Round { v }) = *self.items.get(i)? else { return None };
+        let r = doc.vectors.iter().find(|x| x.id() == v).and_then(round_shape)?.1;
+        (edge != Edge::Centre).then_some((edge, r))
+    }
+
+    /// What this rule measures in the drawing as it stands, circles met at the edges chosen.
+    pub fn measured(&self, doc: &Doc) -> f64 {
+        let off: f64 = (0..self.items.len()).filter_map(|i| self.edge_radius(doc, i)).map(|(e, r)| e.allowance(r)).sum();
+        self.kind.measure(doc, &self.items) + off
+    }
+
+    /// Whether item `i` is a circle's centre, so that a distance may meet its edge instead.
+    pub fn meets_a_circle(&self, doc: &Doc, i: usize) -> bool {
+        matches!(self.kind, Kind::Distance | Kind::DistanceX | Kind::DistanceY | Kind::LineDistance)
+            && self.items.len() == 2
+            && matches!(self.items.get(i), Some(Elem::Centre { v } | Elem::Round { v })
+                if doc.vectors.iter().find(|x| x.id() == *v).and_then(round_shape).is_some())
+    }
+
+    /// The two points a length dimension measures between: at the edges of circles, where chosen.
     pub fn ends(&self, doc: &Doc) -> Option<(P, P)> {
+        let (mut a, mut b) = self.centre_ends(doc)?;
+        let axis = match self.kind {
+            Kind::DistanceX => Some([1.0, 0.0]),
+            Kind::DistanceY => Some([0.0, 1.0]),
+            _ => None,
+        };
+        // Each end moves towards the other (near edge) or away from it (far), by its radius.
+        let towards = |from: P, to: P| -> P {
+            match axis {
+                Some(u) => {
+                    let s = ((to[0] - from[0]) * u[0] + (to[1] - from[1]) * u[1]).signum();
+                    [u[0] * s, u[1] * s]
+                }
+                None => {
+                    let len = (to[0] - from[0]).hypot(to[1] - from[1]).max(geom::NIL);
+                    [(to[0] - from[0]) / len, (to[1] - from[1]) / len]
+                }
+            }
+        };
+        let (da, db) = (towards(a, b), towards(b, a));
+        if let Some((e, r)) = self.edge_radius(doc, 0) {
+            let s = -e.allowance(r);
+            a = [a[0] + da[0] * s, a[1] + da[1] * s];
+        }
+        if let Some((e, r)) = self.edge_radius(doc, 1) {
+            let s = -e.allowance(r);
+            b = [b[0] + db[0] * s, b[1] + db[1] * s];
+        }
+        Some((a, b))
+    }
+
+    /// The two points a length dimension measures between, circles by their centres.
+    fn centre_ends(&self, doc: &Doc) -> Option<(P, P)> {
         Some(match (self.kind, self.items.as_slice()) {
             (Kind::LineDistance, [p, line]) => {
                 let p = p.point_in(doc)?;

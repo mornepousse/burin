@@ -138,6 +138,7 @@ pub fn square_rectangles(doc: &mut Doc, ids: &[u64]) {
                     place: [0.0, 0.0],
                     formula: String::new(),
                     driven: false,
+                    edges: Vec::new(),
                 });
             }
         }
@@ -227,8 +228,7 @@ fn driving(doc: &Doc) -> Vec<Constraint> {
 
 /// The reference dimensions take the values the drawing has now.
 pub fn refresh_references(doc: &mut Doc) {
-    let now: Vec<(usize, f64)> =
-        doc.constraints.iter().enumerate().filter(|(_, c)| c.driven).map(|(i, c)| (i, c.kind.measure(doc, &c.items))).collect();
+    let now: Vec<(usize, f64)> = doc.constraints.iter().enumerate().filter(|(_, c)| c.driven).map(|(i, c)| (i, c.measured(doc))).collect();
     for (i, v) in now {
         doc.constraints[i].value = v;
     }
