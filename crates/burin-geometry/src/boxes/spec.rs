@@ -62,6 +62,9 @@ pub struct BoxSpec {
     /// Through tenons instead of fingers between the walls and the bottom (and the top): the walls'
     /// tenons go through mortises in them, and they reach this far past the walls all round.
     pub tenons: Option<f64>,
+    /// Mitred walls instead of fingers: their upright edges cut at 45° with a V-bit, the bottom in a
+    /// groove. Fingers, screws, nuts, tenons and dividers are then left out.
+    pub mitred: bool,
 }
 
 /// Why a box can't be made.
@@ -87,8 +90,12 @@ pub enum BoxProblem {
     NutSlotsTooNarrow(f64),
     /// The nuts are wider than two fingers: their pockets would meet.
     NutsTooWide,
-    /// The grooves a sliding lid runs in would be narrower than the cutter: how wide they are.
+    /// The grooves a sliding lid or a mitred box's bottom runs in would be narrower than the cutter:
+    /// how wide they are.
     GroovesTooNarrow(f64),
+    /// A mitred box is open, or has a set-on lid: its walls can't hold a closed top, a slip-on lid or a
+    /// sliding one.
+    MitredLid,
     /// The screw holes are as wide as the board or the narrowest finger, or wider: the widest that fits.
     ScrewsTooBig(f64),
 }
@@ -106,6 +113,8 @@ impl BoxSpec {
                     Lid::Closed => 2.0 * t,
                     // The bottom, the sliding lid with its play, and the wood above its groove.
                     Lid::Sliding => 3.0 * t + self.play,
+                    // The bottom in its groove, a board's thickness of wood under it.
+                    Lid::Open | Lid::SetOn if self.mitred => 2.0 * t,
                     Lid::Open | Lid::SetOn | Lid::SlipOn => t,
                 };
                 [w + 2.0 * t, d + 2.0 * t, h + over]
@@ -127,6 +136,19 @@ impl BoxSpec {
         let t = self.thickness;
         if [w, d, h].iter().any(|v| *v <= 2.0 * t) {
             return Err(BoxProblem::TooSmall);
+        }
+        if self.mitred {
+            let mut panels = super::mitred::panels(self, [w, d, h])?;
+            if let Some(size) = self.handles {
+                if !size.iter().all(|v| sane(*v)) {
+                    return Err(BoxProblem::NotASize);
+                }
+                super::handles::add(self, size, [w, d, h], &mut panels)?;
+            }
+            if self.lid == Lid::SetOn {
+                panels.extend(self.set_on_lid([w, d])?);
+            }
+            return Ok(panels);
         }
         // One count of fingers for each direction, shared by the two panels along each edge.
         let [x, y, z] = [0, 1, 2].map(|k| Edge::counted([w, d, h][k], t, self.fingers[k]));
@@ -294,6 +316,7 @@ impl BoxSpec {
             dividers: [0, 0],
             handles: None,
             tenons: None,
+            mitred: false,
             fingers: [self.fingers[0], self.fingers[1], BoxSpec::fingers_near(self.lid_height, t, step)],
             ..*self
         };

@@ -38,10 +38,14 @@ impl ShapeWindows {
                 box_sizes(ui, &mut f, unit);
                 ui.add_space(6.0);
                 board_and_cutter(ui, &mut f, unit);
-                fingers(ui, &mut f, unit);
-                screws(ui, &mut f, unit);
+                if !f.spec.mitred {
+                    fingers(ui, &mut f, unit);
+                    screws(ui, &mut f, unit);
+                }
                 handles(ui, &mut f, unit);
-                dividers(ui, &mut f);
+                if !f.spec.mitred {
+                    dividers(ui, &mut f);
+                }
                 ui.add_space(6.0);
                 make = preview_and_make(ui, &mut f);
             });
@@ -78,6 +82,7 @@ fn box_sizes(ui: &mut egui::Ui, f: &mut BoxForm, unit: &str) {
     if let Some(k) = crate::ui::pills(ui, &measured, chosen) {
         f.spec.measured = if k == 0 { Measured::Outside } else { Measured::Inside };
     }
+    joints(ui, f);
     let lids = [
         (Lid::Closed, tr("Closed box")),
         (Lid::Open, tr("Open at the top")),
@@ -85,6 +90,11 @@ fn box_sizes(ui: &mut egui::Ui, f: &mut BoxForm, unit: &str) {
         (Lid::SlipOn, tr("Lid that slips over")),
         (Lid::Sliding, tr("Sliding lid")),
     ];
+    // A mitred box is open or has a lid set on it.
+    let lids: Vec<(Lid, &str)> = lids.into_iter().filter(|(lid, _)| !f.spec.mitred || matches!(lid, Lid::Open | Lid::SetOn)).collect();
+    if !lids.iter().any(|(lid, _)| *lid == f.spec.lid) {
+        f.spec.lid = Lid::Open;
+    }
     let names: Vec<&str> = lids.iter().map(|(_, name)| *name).collect();
     let chosen = lids.iter().position(|(lid, _)| *lid == f.spec.lid).unwrap_or(0);
     if let Some(k) = crate::ui::pills(ui, &names, chosen) {
@@ -97,6 +107,18 @@ fn box_sizes(ui: &mut egui::Ui, f: &mut BoxForm, unit: &str) {
         Lid::Closed | Lid::Open => None,
     };
     if let Some(about) = about {
+        ui.label(RichText::new(about).size(11.5).color(MUTED()));
+    }
+}
+
+/// How the walls meet: fingers, or mitred with a V-bit.
+fn joints(ui: &mut egui::Ui, f: &mut BoxForm) {
+    let ways = [tr("Fingers"), tr("Mitred at 45°")];
+    if let Some(k) = crate::ui::pills(ui, &ways, usize::from(f.spec.mitred)) {
+        f.spec.mitred = k == 1;
+    }
+    if f.spec.mitred {
+        let about = tr("Each wall's upright edges are cut at 45° with a 90° V-bit, and the bottom sits in a groove. Lay the walls face down edge to edge, tape across the joints, then glue and fold them up: the tape holds the corners while the glue sets.");
         ui.label(RichText::new(about).size(11.5).color(MUTED()));
     }
 }
@@ -300,6 +322,9 @@ fn draw_panels(ui: &mut egui::Ui, panels: &[Panel]) {
             for [lo, hi] in panel.grooves() {
                 let corners = [*lo, [hi[0], lo[1]], *hi, [lo[0], hi[1]]];
                 ui.painter().add(egui::Shape::closed_line(on_screen(&corners), Stroke::new(1.0, MUTED())));
+            }
+            for line in panel.chamfers() {
+                ui.painter().add(egui::Shape::dashed_line(&on_screen(line), Stroke::new(1.0, MUTED()), 3.0, 2.0));
             }
             for s in panel.screws() {
                 ui.painter().circle_filled(on_screen(&[*s])[0], 1.5, ACCENT);

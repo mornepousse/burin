@@ -8,6 +8,7 @@
 mod dividers;
 mod edge;
 mod handles;
+mod mitred;
 mod nut;
 mod panel;
 mod spec;

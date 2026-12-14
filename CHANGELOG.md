@@ -34,6 +34,11 @@ across it, the keys themselves beside the sheet (smaller by the play), and a poc
 once. Length, end width, waist, depth, play, cutter and how many are set in the window; every corner is
 rounded for the cutter, so the key goes into its pocket.
 
+**Box maker: mitred walls.** Instead of fingers, the walls can meet at 45°: their upright edges are cut
+from the inside face by a 90° V-bit a board deep, with a toolpath worked out at once, and the bottom sits
+in a groove near the foot of every wall. Lay the walls face down edge to edge, tape across the joints,
+turn them over, glue and fold them up: the tape holds the corners. Open, or with a set-on lid.
+
 ## 0.19.1 (2026-12-13)
 
 **Box maker: as many fingers as you want, and screw holes.** The number of fingers is now chosen along the

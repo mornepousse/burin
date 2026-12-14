@@ -18,6 +18,7 @@ fn spec() -> BoxSpec {
         handles: None,
         nuts: None,
         tenons: None,
+        mitred: false,
     }
 }
 
@@ -465,4 +466,36 @@ fn through_tenons_fill_their_mortises() {
     let screwed = BoxSpec { tenons: Some(10.0), screws: Some(3.0), ..spec() }.panels().unwrap();
     let front = screwed.iter().find(|p| p.kind() == PanelKind::Front).unwrap();
     assert_eq!(front.screws().len(), 3 + 3, "only up the sides, in the fingers of 5");
+}
+
+/// A mitred box: the bottom and four walls going round, each wall's upright edges chamfered and a
+/// groove for the bottom; with the 45° faces taken off, the walls and the bottom fill the box.
+#[test]
+fn a_mitred_box_has_chamfered_walls_and_a_bottom_in_a_groove() {
+    let s = BoxSpec { mitred: true, lid: super::Lid::Open, ..spec() };
+    let [w, d, h] = s.outside();
+    let t = s.thickness;
+    let panels = s.panels().unwrap();
+    let kinds: Vec<PanelKind> = panels.iter().map(|p| p.kind()).collect();
+    assert_eq!(kinds, [PanelKind::Bottom, PanelKind::Front, PanelKind::Right, PanelKind::Back, PanelKind::Left]);
+    for wall in &panels[1..] {
+        let long = wall.size()[0];
+        assert_eq!(wall.size()[1], h);
+        assert_eq!(wall.outline().len(), 4, "straight edges: the V-bit makes the mitre");
+        assert_eq!(wall.chamfers(), [[[0.0, 0.0], [0.0, h]], [[long, 0.0], [long, h]]]);
+        assert_eq!(wall.grooves(), [[[0.0, t], [long, 2.0 * t + s.play]]]);
+        assert!(wall.screws().is_empty() && wall.holes().is_empty());
+    }
+    // The bottom reaches half a board into each groove, less the play.
+    assert_eq!(panels[0].size(), [w - t - s.play, d - t - s.play]);
+    // Mitred, a wall's volume is its face less two 45° triangles of t by t along its height.
+    let walls: f64 = panels[1..].iter().map(|p| (p.size()[0] * t - t * t) * h).sum();
+    assert!((walls - (w * d - (w - 2.0 * t) * (d - 2.0 * t)) * h).abs() < 1e-6);
+    // Inside sizes add the walls and the wood under the bottom's groove.
+    let inside = BoxSpec { measured: super::Measured::Inside, ..s };
+    assert_eq!(inside.outside(), [s.size[0] + 2.0 * t, s.size[1] + 2.0 * t, s.size[2] + 2.0 * t]);
+    // A set-on lid goes on it; a closed top doesn't.
+    assert!(BoxSpec { lid: super::Lid::SetOn, ..s }.panels().is_ok());
+    assert_eq!(BoxSpec { lid: super::Lid::Closed, ..s }.panels(), Err(BoxProblem::MitredLid));
+    assert!(matches!(BoxSpec { cutter: 20.0, ..s }.panels(), Err(BoxProblem::GroovesTooNarrow(_))));
 }

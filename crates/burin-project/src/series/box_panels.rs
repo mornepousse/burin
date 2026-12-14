@@ -35,6 +35,8 @@ struct Placed {
     drilled: Vec<P>,
     /// Its grooves, to be cut halfway into it: lower and upper corners.
     grooves: Vec<[P; 2]>,
+    /// The lines a V-bit runs along to cut its edges at 45°.
+    chamfers: Vec<[P; 2]>,
 }
 
 /// The shapes a box was made of.
@@ -45,6 +47,8 @@ pub struct MadeBox {
     pub to_drill: Vec<u64>,
     /// The grooves a sliding lid runs in, each a rectangle of its own, to pocket halfway into the board.
     pub grooves: Vec<u64>,
+    /// The lines a 90° V-bit runs along a board deep to mitre the walls, each a line of its own.
+    pub chamfers: Vec<u64>,
 }
 
 impl BoxPanels {
@@ -52,6 +56,8 @@ impl BoxPanels {
     pub fn laid_out(spec: &BoxSpec, doc: &Doc) -> Result<BoxPanels, BoxProblem> {
         let panels = spec.panels()?;
         let gap = if spec.cutter > 0.0 { spec.cutter * GAP_IN_CUTTERS } else { spec.thickness };
+        // A V-bit a board deep reaches a board's thickness past the line it runs on, at each side and end.
+        let gap = if spec.mitred { gap.max(spec.thickness + spec.cutter) } else { gap };
         let (width, height) = (doc.job.width(), doc.job.height());
         let mut at = [gap, gap];
         let mut row_height: f64 = 0.0;
@@ -77,7 +83,8 @@ impl BoxPanels {
             };
             let room = [[lo[0] + at[0], lo[1] + at[1]], [hi[0] + at[0], hi[1] + at[1]]];
             let grooves = panel.grooves().iter().map(|[lo, hi]| [[lo[0] + at[0], lo[1] + at[1]], [hi[0] + at[0], hi[1] + at[1]]]).collect();
-            outlines.push(Placed { name: name(panel), paths, room, drilled, grooves });
+            let chamfers = panel.chamfers().iter().map(|[a, b]| [[a[0] + at[0], a[1] + at[1]], [b[0] + at[0], b[1] + at[1]]]).collect();
+            outlines.push(Placed { name: name(panel), paths, room, drilled, grooves, chamfers });
             at[0] += w + gap;
             row_height = row_height.max(h);
         }
@@ -95,8 +102,9 @@ impl BoxPanels {
         let layer = doc.layer_called(&[tr("Box")]);
         let before = doc.active_layer;
         doc.active_layer = layer;
-        let mut made = MadeBox { panels: Vec::with_capacity(self.outlines.len()), to_drill: Vec::new(), grooves: Vec::new() };
-        for Placed { name, paths, room, drilled, grooves } in self.outlines {
+        let mut made =
+            MadeBox { panels: Vec::with_capacity(self.outlines.len()), to_drill: Vec::new(), grooves: Vec::new(), chamfers: Vec::new() };
+        for Placed { name, paths, room, drilled, grooves, chamfers } in self.outlines {
             let label = labels.then(|| label(name, room));
             let id = doc.add_vector(paths, Prim::Free);
             let mut piece = vec![id];
@@ -112,6 +120,11 @@ impl BoxPanels {
                 let groove = doc.add_vector(rect.paths(), rect);
                 piece.push(groove);
                 made.grooves.push(groove);
+            }
+            for line in chamfers {
+                let chamfer = doc.add_vector(vec![Path::open(line.to_vec())], Prim::Free);
+                piece.push(chamfer);
+                made.chamfers.push(chamfer);
             }
             if let Some(prim) = label {
                 piece.push(doc.add_vector(prim.paths(), prim));

@@ -65,6 +65,7 @@ impl BoxForm {
             handles: None,
             nuts: None,
             tenons: None,
+            mitred: false,
         };
         spec.fingers = BoxForm::fingers_wanted(&spec);
         BoxForm {

@@ -19,6 +19,8 @@ pub(crate) use box_form::BoxForm;
 const THROUGH_MM: f64 = 0.3;
 /// How near a project tool's diameter must be to the box's cutter to be taken for it, in millimetres.
 const SAME_CUTTER_MM: f64 = 0.01;
+/// The V-bit's angle that cuts a mitre: each face at 45°.
+const RIGHT_ANGLE: f64 = 90.0;
 
 impl ShapeWindows {
     pub(in crate::ui) fn open_box_maker(&mut self, doc: &crate::project::Doc) {
@@ -97,6 +99,44 @@ fn drill_screw_holes(work: &mut Work, f: &BoxForm, holes: &[u64]) -> Result<(), 
     Ok(())
 }
 
+/// A 90° V-bit wide enough to go a board `t` deep: one of the project's if it has one, else a new one
+/// a whole millimetre (or so) wider than that.
+fn v_bit_for(doc: &Doc, tool: &Tool, t: f64) -> Tool {
+    let metric = doc.job.units == Units::Mm;
+    let per_mm = if metric { 1.0 } else { 1.0 / 25.4 };
+    let needed = 2.0 * t;
+    let fits = |c: &Tool| {
+        let c = c.in_units(metric);
+        c.kind == ToolKind::VBit && (c.angle - RIGHT_ANGLE).abs() < 1.0 && c.dia >= needed
+    };
+    if let Some(c) = doc.tools.iter().filter(|c| fits(c)).min_by(|a, b| a.dia.total_cmp(&b.dia)) {
+        return c.clone();
+    }
+    let mut c = tool.in_units(metric);
+    c.kind = ToolKind::VBit;
+    c.angle = RIGHT_ANGLE;
+    c.dia = (needed / per_mm + 1.0).ceil() * per_mm;
+    c.name = c.label();
+    c
+}
+
+/// A quick engrave toolpath with a 90° V-bit, a board deep along the lines `chamfers`: the walls'
+/// edges cut at 45°, worked out now and listed before the cut-out.
+fn mitre_now(work: &mut Work, f: &BoxForm, chamfers: &[u64]) -> Result<(), String> {
+    let doc = &work.doc;
+    let mut op = doc.toolpaths.new_op(OpKind::Engrave, &doc.tools, &doc.job);
+    op.name = tr("Box mitres").into();
+    op.tool = v_bit_for(doc, &op.tool, f.spec.thickness);
+    op.cut_depth = f.spec.thickness.min(doc.job.deepest_allowed());
+    op.paths = doc.vectors.op_paths(&op, chamfers, doc.model());
+    op.source = doc.vectors.cut_ids(chamfers);
+    let job = JobSize::new(doc.job.width(), doc.job.height(), doc.job.thickness());
+    let moves = toolpath::generate(&op, doc.machine_on_job(), &job, None)?;
+    let side = doc.side();
+    work.doc.toolpaths.keep_calculated(vec![(op, std::sync::Arc::new(moves))], None, side);
+    Ok(())
+}
+
 /// Puts the box's panels on the sheet, chosen, or says why it can't.
 pub(in crate::ui) fn make_box(work: &mut Work, f: &BoxForm) -> Result<(), String> {
     let panels = BoxPanels::laid_out(&f.spec, &work.doc).map_err(said)?;
@@ -111,9 +151,20 @@ pub(in crate::ui) fn make_box(work: &mut Work, f: &BoxForm) -> Result<(), String
             Err(why) => status = format!("{status} {}", tf!("The screw holes could not be drilled: {}", why)),
         }
     }
+    if !made.chamfers.is_empty() {
+        match mitre_now(work, f, &made.chamfers) {
+            Ok(()) => status = format!("{status} {}", tr("Their edges are cut at 45° first with a V-bit. Lay the walls face down edge to edge in the order they were cut, tape across the joints, turn them over, glue the V's and fold them up round the bottom.")),
+            Err(why) => status = format!("{status} {}", tf!("The mitres could not be worked out: {}", why)),
+        }
+    }
     if !made.grooves.is_empty() {
+        let said = if f.spec.mitred {
+            tr("The bottom's groove is pocketed first.")
+        } else {
+            tr("Cut the back and the sides inside face up: their grooves are pocketed first.")
+        };
         match pocket_now(work, tr("Box grooves"), f.spec.cutter, f.spec.thickness / 2.0, &made.grooves) {
-            Ok(()) => status = format!("{status} {}", tr("Cut the back and the sides inside face up: their grooves are pocketed first.")),
+            Ok(()) => status = format!("{status} {said}"),
             Err(why) => status = format!("{status} {}", tf!("The grooves could not be pocketed: {}", why)),
         }
     }
@@ -153,11 +204,12 @@ pub(super) fn said(problem: BoxProblem) -> String {
         ),
         BoxProblem::NutsTooWide => tr("The nuts are wider than two fingers: take fewer fingers or smaller bolts.").into(),
         BoxProblem::GroovesTooNarrow(w) => tf!(
-            "The grooves for the sliding lid ({}) would be narrower than the cutter: take a smaller cutter.",
+            "The grooves for the sliding lid or the bottom ({}) would be narrower than the cutter: take a smaller cutter.",
             crate::cam::toolpath::trim(w)
         ),
         BoxProblem::ScrewsTooBig(w) => {
             tf!("The screw holes must be narrower than the board and the fingers: under {}.", crate::cam::toolpath::trim(w))
         }
+        BoxProblem::MitredLid => tr("A mitred box is open or has a set-on lid: choose one of those.").into(),
     }
 }

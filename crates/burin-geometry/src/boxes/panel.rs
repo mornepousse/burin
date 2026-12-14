@@ -47,6 +47,8 @@ pub struct Panel {
     screws: Vec<P>,
     /// Grooves cut halfway into it from the face up, each from its lower to its upper corner.
     grooves: Vec<[P; 2]>,
+    /// Lines a 90° V-bit runs along a board deep, its tip on them: the edges cut at 45° for a mitre.
+    chamfers: Vec<[P; 2]>,
 }
 
 impl Panel {
@@ -93,7 +95,17 @@ impl Panel {
     /// A panel of this outline, anticlockwise from its origin, its inside corners cleared for the cutter.
     pub(super) fn shaped(kind: PanelKind, outline: &[P], size: [f64; 2], spec: &BoxSpec) -> Panel {
         let outline = cleared(&straightened(outline), relief(spec));
-        Panel { kind, outline, size, in_lid: false, holes: Vec::new(), room: [[0.0; 2], size], screws: Vec::new(), grooves: Vec::new() }
+        Panel {
+            kind,
+            outline,
+            size,
+            in_lid: false,
+            holes: Vec::new(),
+            room: [[0.0; 2], size],
+            screws: Vec::new(),
+            grooves: Vec::new(),
+            chamfers: Vec::new(),
+        }
     }
 
     /// Cuts rectangular slots through it, `lo` to `hi`, their corners cleared for the cutter.
@@ -115,6 +127,16 @@ impl Panel {
         self.grooves.push(groove);
     }
 
+    /// The lines a 90° V-bit runs along a board deep, its tip on them, from the face up.
+    pub fn chamfers(&self) -> &[[P; 2]] {
+        &self.chamfers
+    }
+
+    /// Adds a line for the V-bit, from one end to the other.
+    pub(super) fn add_chamfer(&mut self, line: [P; 2]) {
+        self.chamfers.push(line);
+    }
+
     /// Moves everything on it by `by`.
     pub(super) fn translate(&mut self, by: P) {
         let moved = |p: &P| [p[0] + by[0], p[1] + by[1]];
@@ -126,6 +148,9 @@ impl Panel {
         self.room = [moved(&self.room[0]), moved(&self.room[1])];
         for g in &mut self.grooves {
             *g = [moved(&g[0]), moved(&g[1])];
+        }
+        for c in &mut self.chamfers {
+            *c = [moved(&c[0]), moved(&c[1])];
         }
     }
 
@@ -143,6 +168,9 @@ impl Panel {
         self.room = [[w - hi[0], lo[1]], [w - lo[0], hi[1]]];
         for g in &mut self.grooves {
             *g = [[w - g[1][0], g[0][1]], [w - g[0][0], g[1][1]]];
+        }
+        for c in &mut self.chamfers {
+            *c = [flip(&c[0]), flip(&c[1])];
         }
     }
 

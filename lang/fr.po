@@ -9660,8 +9660,6 @@ msgstr "Usinez l'arrière et les côtés face intérieure vers le haut : leurs r
 msgid "The grooves could not be pocketed: {}"
 msgstr "Les rainures n'ont pas pu être creusées : {}"
 
-msgid "The grooves for the sliding lid ({}) would be narrower than the cutter: take a smaller cutter."
-msgstr "Les rainures du couvercle coulissant ({}) seraient plus étroites que la fraise : prenez une fraise plus petite."
 
 msgctxt "box panel"
 msgid "Sliding lid"
@@ -9725,3 +9723,27 @@ msgid "{} key made"
 msgid_plural "{} keys made"
 msgstr[0] "{} clé faite"
 msgstr[1] "{} clés faites"
+
+msgid "Mitred at 45°"
+msgstr "Onglet à 45°"
+
+msgid "Each wall's upright edges are cut at 45° with a 90° V-bit, and the bottom sits in a groove. Lay the walls face down edge to edge, tape across the joints, then glue and fold them up: the tape holds the corners while the glue sets."
+msgstr "Les bords verticaux de chaque mur sont taillés à 45° avec une fraise en V de 90°, et le fond tient dans une rainure. Posez les murs bord à bord, face intérieure contre la table, passez du ruban adhésif en travers des joints, puis collez et repliez : le ruban tient les coins pendant que la colle prend."
+
+msgid "Box mitres"
+msgstr "Onglets de la boîte"
+
+msgid "Their edges are cut at 45° first with a V-bit. Lay the walls face down edge to edge in the order they were cut, tape across the joints, turn them over, glue the V's and fold them up round the bottom."
+msgstr "Leurs bords sont d'abord taillés à 45° avec une fraise en V. Posez les murs bord à bord dans l'ordre de la découpe, face intérieure contre la table, passez du ruban adhésif en travers des joints, retournez-les, collez les V et repliez-les autour du fond."
+
+msgid "The mitres could not be worked out: {}"
+msgstr "Les onglets n'ont pas pu être calculés : {}"
+
+msgid "The bottom's groove is pocketed first."
+msgstr "La rainure du fond est évidée en premier."
+
+msgid "A mitred box is open or has a set-on lid: choose one of those."
+msgstr "Une boîte en onglet est ouverte ou a un couvercle posé : choisissez l'un des deux."
+
+msgid "The grooves for the sliding lid or the bottom ({}) would be narrower than the cutter: take a smaller cutter."
+msgstr "Les rainures du couvercle coulissant ou du fond ({}) seraient plus étroites que la fraise : prenez une fraise plus petite."

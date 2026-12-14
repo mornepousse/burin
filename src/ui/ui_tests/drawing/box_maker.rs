@@ -287,3 +287,34 @@ fn through_tenons_make_a_bottom_with_mortises() {
     let (lo, hi) = geom::bbox(&bottom.paths[..1]).unwrap();
     assert!(((hi[0] - lo[0]) - 212.0).abs() < 1e-6 && ((hi[1] - lo[1]) - 162.0).abs() < 1e-6);
 }
+
+/// A mitred box: five panels, the walls' edges cut at 45° by a 90° V-bit a board deep, and the bottom's
+/// groove pocketed, both before the cut-out.
+#[test]
+fn a_mitred_box_chamfers_its_walls_with_a_v_bit() {
+    let mut a = board_job();
+    a.shape_windows.open_box_maker(&a.work.doc);
+    let mut f = a.shape_windows.box_maker.take().unwrap();
+    (f.spec.mitred, f.spec.lid, f.spec.cutter, f.labels) = (true, crate::boxes::Lid::Open, 3.0, false);
+    make_box(&mut a.work, &f).unwrap();
+    assert_eq!(a.work.selection.shapes.len(), 5);
+    let ops: Vec<_> = a.work.doc.toolpaths.iter().map(|t| t.op.kind).collect();
+    assert_eq!(ops, [crate::cam::toolpath::OpKind::Engrave, crate::cam::toolpath::OpKind::Pocket]);
+    let mitres = &a.work.doc.toolpaths[0];
+    assert_eq!(mitres.op.tool.kind, crate::model3d::relief::ToolKind::VBit);
+    assert_eq!(mitres.op.tool.angle, 90.0);
+    assert!(mitres.op.tool.in_units(true).dia >= 12.0);
+    assert_eq!(mitres.op.cut_depth, 6.0);
+    // Eight edges, each a line the V-bit runs down to a board deep.
+    assert!(mitres.moves().iter().any(|m| (m.p[2] + 6.0).abs() < 1e-6));
+    // No V-bit line comes nearer a board's thickness to another panel than its own.
+    let outlines: Vec<_> = a.work.selection.shapes.iter().map(|id| a.work.doc.vectors.iter().find(|v| v.id() == *id).unwrap()).collect();
+    for (i, v) in outlines.iter().enumerate() {
+        let (lo, hi) = geom::bbox(&v.paths).unwrap();
+        for w in &outlines[i + 1..] {
+            let (lo2, hi2) = geom::bbox(&w.paths).unwrap();
+            let apart = (lo2[0] - hi[0]).max(lo[0] - hi2[0]).max(lo2[1] - hi[1]).max(lo[1] - hi2[1]);
+            assert!(apart >= 6.0, "{apart}");
+        }
+    }
+}
