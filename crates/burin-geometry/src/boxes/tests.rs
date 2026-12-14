@@ -371,3 +371,61 @@ fn bolts_and_nuts_that_dont_work_say_why() {
     // Without screw holes, a nut does nothing.
     assert!(BoxSpec { nuts: Some(m4()), ..spec() }.panels().is_ok());
 }
+
+/// A sliding lid: the front stops at the bottom of the groove, the back and the sides go up full
+/// height with a groove near their top, and the lid fits the grooves and reaches the front's face.
+#[test]
+fn a_sliding_lid_runs_in_grooves_over_the_front() {
+    let s = BoxSpec { lid: super::Lid::Sliding, play: 0.2, ..spec() };
+    let panels = s.panels().unwrap();
+    let kinds: Vec<PanelKind> = panels.iter().map(Panel::kind).collect();
+    use PanelKind::*;
+    assert_eq!(kinds, [Bottom, Front, Back, Left, Right, SlidingLid]);
+    let get = |k: PanelKind| panels.iter().find(|p| p.kind() == k).unwrap();
+    // The groove: 6.2 wide, a board under the top.
+    assert_eq!(s.groove(100.0), [100.0 - 12.0 - 0.2, 94.0]);
+    assert!((get(Front).size()[1] - 87.8).abs() < 1e-9);
+    for k in [Back, Left, Right] {
+        assert_eq!(get(k).size()[1], 100.0, "{k:?}");
+        assert_eq!(get(k).grooves().len(), 1, "{k:?}");
+        let [lo, hi] = get(k).grooves()[0];
+        assert!((lo[1] - 87.8).abs() < 1e-9 && (hi[1] - 94.0).abs() < 1e-9, "{k:?}");
+    }
+    assert!(get(Front).grooves().is_empty());
+    // The left's groove is open at its front (x = 0), the right's, drawn from inside, at x = 150.
+    assert!(get(Left).grooves()[0][0][0] < 0.0 && (get(Left).grooves()[0][1][0] - 147.0).abs() < 1e-9);
+    assert!(get(Right).grooves()[0][1][0] > 150.0 && (get(Right).grooves()[0][0][0] - 3.0).abs() < 1e-9);
+    // Above the front's top, the sides go on straight to their front edge.
+    let left = get(Left);
+    assert!(inside(left.outline(), [1.0, 95.0]) && inside(left.outline(), [1.0, 99.0]));
+    let right = get(Right);
+    assert!(inside(right.outline(), [149.0, 95.0]));
+    assert!(super::handles::turning(right.outline()) > 0.0, "still anticlockwise");
+    // The lid: into both side grooves and the back's, out to the front's face.
+    assert_eq!(get(SlidingLid).size(), [200.0 - 6.0 - 0.2, 150.0 - 3.0 - 0.1]);
+    // The walls still fill the box's sides exactly where they meet: the same area as an open box's
+    // walls, less the front's top and plus nothing else.
+    let open = BoxSpec { lid: super::Lid::Open, play: 0.2, ..spec() }.panels().unwrap();
+    let back = |ps: &[Panel]| area(ps.iter().find(|p| p.kind() == Back).unwrap());
+    assert!((back(&panels) - back(&open)).abs() < 1e-6);
+}
+
+/// Without play, the walls and the bottom of a box with a sliding lid fill an open box's walls
+/// exactly, less the front above the groove's bottom: the sides' corners go on up there instead.
+#[test]
+fn the_sliding_lids_walls_fill_the_box_exactly() {
+    let s = BoxSpec { lid: super::Lid::Sliding, ..spec() };
+    let [w, d, h] = s.outside();
+    let t = s.thickness;
+    let low = s.groove(h)[0];
+    let volume = w * d * h - (w - 2.0 * t) * (d - 2.0 * t) * (h - t) - (w - 2.0 * t) * t * (h - low);
+    let panels = s.panels().unwrap();
+    let total: f64 = panels.iter().filter(|p| p.kind() != PanelKind::SlidingLid).map(|p| area(p) * t).sum();
+    assert!((total - volume).abs() < 1e-6, "{total} vs {volume}");
+}
+
+#[test]
+fn a_sliding_lid_needs_grooves_the_cutter_can_cut() {
+    let s = BoxSpec { lid: Lid::Sliding, cutter: 8.0, fingers: [5, 5, 3], ..spec() };
+    assert!(matches!(s.panels(), Err(BoxProblem::GroovesTooNarrow(w)) if (w - 6.0).abs() < 1e-9));
+}

@@ -83,6 +83,7 @@ fn box_sizes(ui: &mut egui::Ui, f: &mut BoxForm, unit: &str) {
         (Lid::Open, tr("Open at the top")),
         (Lid::SetOn, tr("Lid set on top")),
         (Lid::SlipOn, tr("Lid that slips over")),
+        (Lid::Sliding, tr("Sliding lid")),
     ];
     let names: Vec<&str> = lids.iter().map(|(_, name)| *name).collect();
     let chosen = lids.iter().position(|(lid, _)| *lid == f.spec.lid).unwrap_or(0);
@@ -92,6 +93,7 @@ fn box_sizes(ui: &mut egui::Ui, f: &mut BoxForm, unit: &str) {
     let about = match f.spec.lid {
         Lid::SetOn => Some(tr("A flat lid, with a plug glued under it that fits inside the box.")),
         Lid::SlipOn => Some(tr("A shallow box turned over, that fits over the top of the box.")),
+        Lid::Sliding => Some(tr("A flat lid sliding in grooves in the back and the sides, over a lower front. The grooves are cut on the face up: cut those panels inside face up.")),
         Lid::Closed | Lid::Open => None,
     };
     if let Some(about) = about {
@@ -282,6 +284,10 @@ fn draw_panels(ui: &mut egui::Ui, panels: &[Panel]) {
             // The outline, then the slots through it, then the screw holes.
             for line in std::iter::once(panel.outline()).chain(panel.holes().iter().map(Vec::as_slice)) {
                 ui.painter().add(egui::Shape::closed_line(on_screen(line), stroke));
+            }
+            for [lo, hi] in panel.grooves() {
+                let corners = [*lo, [hi[0], lo[1]], *hi, [lo[0], hi[1]]];
+                ui.painter().add(egui::Shape::closed_line(on_screen(&corners), Stroke::new(1.0, MUTED())));
             }
             for s in panel.screws() {
                 ui.painter().circle_filled(on_screen(&[*s])[0], 1.5, ACCENT);

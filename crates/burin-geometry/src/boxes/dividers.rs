@@ -19,6 +19,8 @@ pub(super) fn add(spec: &BoxSpec, outside: [f64; 3], panels: &mut Vec<Panel>) ->
     let height = match spec.lid {
         Lid::Closed | Lid::SetOn => h - 2.0 * t,
         Lid::Open | Lid::SlipOn => h - t,
+        // Up to the bottom of the sliding lid.
+        Lid::Sliding => spec.groove(h)[0] - t,
     };
     let [across, along] = spec.dividers;
     let roomy = |length: f64, n: usize| (length - 2.0 * t) / (n + 1) as f64 > 2.0 * slot;

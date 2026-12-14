@@ -251,3 +251,23 @@ fn bolts_put_t_slots_for_their_nuts_in_the_outlines() {
     let bottom = &a.work.doc.vectors[0];
     assert!(bottom.paths[0].pts.len() > plain + 12 * 16, "{} {plain}", bottom.paths[0].pts.len());
 }
+
+/// A sliding lid: the lid comes as a panel of its own, and the grooves in the back and the sides as
+/// rectangles in their pieces, with a pocket toolpath halfway into the board made at once.
+#[test]
+fn a_sliding_lid_comes_with_its_grooves_pocketed() {
+    let mut a = board_job();
+    a.shape_windows.open_box_maker(&a.work.doc);
+    let mut f = a.shape_windows.box_maker.take().unwrap();
+    (f.spec.lid, f.spec.cutter) = (crate::boxes::Lid::Sliding, 3.0);
+    make_box(&mut a.work, &f).unwrap();
+    let names: Vec<String> = a.work.doc.pieces().rows().into_iter().map(|r| r.name).collect();
+    assert_eq!(names, ["Bottom", "Front", "Back", "Left", "Right", "Sliding lid"]);
+    assert_eq!(a.work.doc.toolpaths.len(), 1);
+    let pocket = &a.work.doc.toolpaths[0];
+    assert_eq!(pocket.op.kind, crate::cam::toolpath::OpKind::Pocket);
+    assert_eq!(pocket.op.cut_depth, 3.0);
+    assert_eq!(pocket.op.source.len(), 3);
+    assert!(!pocket.moves().is_empty());
+    assert_eq!(a.work.selection.shapes.len(), 6, "the panels, for their profile");
+}

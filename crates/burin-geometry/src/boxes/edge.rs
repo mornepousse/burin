@@ -27,18 +27,22 @@ pub(super) struct Edge {
     /// How many fingers and gaps share the edge between its two corners; none on a plain edge.
     count: usize,
     side: EdgeSide,
+    /// A straight stretch with nothing to meet before the jointed part, and after it: where a panel
+    /// goes on past the shorter one it meets.
+    before: f64,
+    after: f64,
 }
 
 impl Edge {
     /// An edge of `length` between two panels of thickness `t`, cut into `count` fingers and gaps
     /// between the corners, made odd and at least three.
     pub(super) fn counted(length: f64, t: f64, count: usize) -> Edge {
-        Edge { length, t, count: odd(count), side: EdgeSide::Keeps }
+        Edge { length, t, count: odd(count), side: EdgeSide::Keeps, before: 0.0, after: 0.0 }
     }
 
     /// A straight edge with nothing to meet, on a board `t` thick.
     pub(super) fn plain(length: f64, t: f64) -> Edge {
-        Edge { length, t, count: 0, side: EdgeSide::Keeps }
+        Edge { length, t, count: 0, side: EdgeSide::Keeps, before: 0.0, after: 0.0 }
     }
 
     /// The same edge, seen from the panel on `side`.
@@ -46,13 +50,29 @@ impl Edge {
         Edge { side, ..self }
     }
 
-    pub(super) fn length(&self) -> f64 {
-        self.length
+    /// The same edge, going on straight `before` its jointed part and `after` it.
+    pub(super) fn extended(self, before: f64, after: f64) -> Edge {
+        Edge { before, after, ..self }
     }
 
-    /// Whether it keeps material at its two ends.
-    pub(super) fn keeps_ends(&self) -> bool {
+    /// Its whole length, straight stretches included.
+    pub(super) fn length(&self) -> f64 {
+        self.before + self.length + self.after
+    }
+
+    /// Whether its jointed part keeps material at its two ends.
+    fn keeps_ends(&self) -> bool {
         self.count == 0 || self.side == EdgeSide::Keeps
+    }
+
+    /// Whether it keeps material where it starts.
+    pub(super) fn keeps_start(&self) -> bool {
+        self.before > 0.0 || self.keeps_ends()
+    }
+
+    /// Whether it keeps material where it ends.
+    pub(super) fn keeps_end(&self) -> bool {
+        self.after > 0.0 || self.keeps_ends()
     }
 
     /// How wide each gap is, with `play` left on it.
@@ -75,7 +95,10 @@ impl Edge {
     /// screw goes through each, into the end of the other panel.
     pub(super) fn screw_spots(&self) -> Vec<f64> {
         let step = self.step();
-        (0..self.count).filter(|k| (k % 2 == 0) == (self.side == EdgeSide::Keeps)).map(|k| self.t + (k as f64 + 0.5) * step).collect()
+        (0..self.count)
+            .filter(|k| (k % 2 == 0) == (self.side == EdgeSide::Keeps))
+            .map(|k| self.before + self.t + (k as f64 + 0.5) * step)
+            .collect()
     }
 
     /// The width of one finger or gap, before play.
@@ -92,7 +115,11 @@ impl Edge {
         // Stretches of the edge, each kept whole (depth 0) or cut to the board's depth.
         let mut stretches: Vec<(f64, f64, f64)> = Vec::new();
         let corner_depth = |c: Corner| if c == Corner::Kept { 0.0 } else { t };
-        stretches.push((0.0, t, corner_depth(start)));
+        // Where it goes on straight, its jointed part ends as its fingers do, not as a corner does.
+        let own = if self.keeps_ends() { 0.0 } else { t };
+        let (start_depth, end_depth) =
+            (if self.before > 0.0 { own } else { corner_depth(start) }, if self.after > 0.0 { own } else { corner_depth(end) });
+        stretches.push((0.0, t, start_depth));
         if self.count == 0 {
             stretches.push((t, self.length - t, 0.0));
         } else {
@@ -102,7 +129,7 @@ impl Edge {
                 stretches.push((t + k as f64 * step, t + (k + 1) as f64 * step, if kept { 0.0 } else { t }));
             }
         }
-        stretches.push((self.length - t, self.length, corner_depth(end)));
+        stretches.push((self.length - t, self.length, end_depth));
         // Play: every kept stretch gives half of it at each side it shares with a cut one.
         let half = play / 2.0;
         for i in 1..stretches.len() {
@@ -118,16 +145,20 @@ impl Edge {
         // A cut corner is the board's thickness in on both edges: the outline turns at (t, t),
         // so it starts or ends at `t` along the edge.
         if let Some(first) = stretches.first_mut() {
-            if start == Corner::Cut {
+            if start == Corner::Cut && self.before <= 0.0 {
                 first.0 = t;
             }
         }
         if let Some(last) = stretches.last_mut() {
-            if end == Corner::Cut {
+            if end == Corner::Cut && self.after <= 0.0 {
                 last.1 = self.length - t;
             }
         }
         let mut pts: Vec<[f64; 2]> = Vec::new();
+        if self.before > 0.0 {
+            pts.push([-self.before, 0.0]);
+            pts.push([0.0, 0.0]);
+        }
         let gaps = 1..=self.count;
         for (i, (from, to, depth)) in stretches.into_iter().enumerate() {
             // A nut's slot in the middle of each gap between the corners.
@@ -139,6 +170,14 @@ impl Edge {
                     pts.push(p);
                 }
             }
+        }
+        if self.after > 0.0 {
+            pts.push([self.length, 0.0]);
+            pts.push([self.length + self.after, 0.0]);
+        }
+        // From the start of its first straight stretch.
+        for p in &mut pts {
+            p[0] += self.before;
         }
         pts
     }

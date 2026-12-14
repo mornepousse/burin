@@ -33,6 +33,8 @@ struct Placed {
     room: [P; 2],
     /// The middles of its screw holes too narrow for the cutter, to be drilled.
     drilled: Vec<P>,
+    /// Its grooves, to be cut halfway into it: lower and upper corners.
+    grooves: Vec<[P; 2]>,
 }
 
 /// The shapes a box was made of.
@@ -41,6 +43,8 @@ pub struct MadeBox {
     pub panels: Vec<u64>,
     /// The screw holes narrower than the cutter, each a circle of its own, to drill.
     pub to_drill: Vec<u64>,
+    /// The grooves a sliding lid runs in, each a rectangle of its own, to pocket halfway into the board.
+    pub grooves: Vec<u64>,
 }
 
 impl BoxPanels {
@@ -72,7 +76,8 @@ impl BoxPanels {
                 middles
             };
             let room = [[lo[0] + at[0], lo[1] + at[1]], [hi[0] + at[0], hi[1] + at[1]]];
-            outlines.push(Placed { name: name(panel), paths, room, drilled });
+            let grooves = panel.grooves().iter().map(|[lo, hi]| [[lo[0] + at[0], lo[1] + at[1]], [hi[0] + at[0], hi[1] + at[1]]]).collect();
+            outlines.push(Placed { name: name(panel), paths, room, drilled, grooves });
             at[0] += w + gap;
             row_height = row_height.max(h);
         }
@@ -90,8 +95,8 @@ impl BoxPanels {
         let layer = doc.layer_called(&[tr("Box")]);
         let before = doc.active_layer;
         doc.active_layer = layer;
-        let mut made = MadeBox { panels: Vec::with_capacity(self.outlines.len()), to_drill: Vec::new() };
-        for Placed { name, paths, room, drilled } in self.outlines {
+        let mut made = MadeBox { panels: Vec::with_capacity(self.outlines.len()), to_drill: Vec::new(), grooves: Vec::new() };
+        for Placed { name, paths, room, drilled, grooves } in self.outlines {
             let label = labels.then(|| label(name, room));
             let id = doc.add_vector(paths, Prim::Free);
             let mut piece = vec![id];
@@ -100,6 +105,13 @@ impl BoxPanels {
                 let hole = doc.add_vector(circle.paths(), circle);
                 piece.push(hole);
                 made.to_drill.push(hole);
+            }
+            for [lo, hi] in grooves {
+                let c = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
+                let rect = Prim::Rect { c, w: hi[0] - lo[0], h: hi[1] - lo[1], corner: 0.0 };
+                let groove = doc.add_vector(rect.paths(), rect);
+                piece.push(groove);
+                made.grooves.push(groove);
             }
             if let Some(prim) = label {
                 piece.push(doc.add_vector(prim.paths(), prim));
@@ -134,6 +146,7 @@ fn name(panel: &Panel) -> &'static str {
         PanelKind::Right => tr_in("box panel", "Right"),
         PanelKind::Lid => tr_in("box panel", "Lid"),
         PanelKind::LidPlug => tr_in("box panel", "Lid plug"),
+        PanelKind::SlidingLid => tr_in("box panel", "Sliding lid"),
         PanelKind::DividerFrontToBack => tr_in("box panel", "Divider, front to back"),
         PanelKind::DividerSideToSide => tr_in("box panel", "Divider, side to side"),
     }

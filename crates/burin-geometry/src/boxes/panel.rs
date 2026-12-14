@@ -21,6 +21,8 @@ pub enum PanelKind {
     Lid,
     /// The plug glued under a set-on lid, that fits inside the box.
     LidPlug,
+    /// A flat lid that slides in grooves in the back and the sides.
+    SlidingLid,
     /// A divider standing across the width, from the front to the back.
     DividerFrontToBack,
     /// A divider standing across the depth, from side to side.
@@ -43,6 +45,8 @@ pub struct Panel {
     room: [P; 2],
     /// The middles of its screw holes.
     screws: Vec<P>,
+    /// Grooves cut halfway into it from the face up, each from its lower to its upper corner.
+    grooves: Vec<[P; 2]>,
 }
 
 impl Panel {
@@ -89,7 +93,7 @@ impl Panel {
     /// A panel of this outline, anticlockwise from its origin, its inside corners cleared for the cutter.
     pub(super) fn shaped(kind: PanelKind, outline: &[P], size: [f64; 2], spec: &BoxSpec) -> Panel {
         let outline = cleared(&straightened(outline), relief(spec));
-        Panel { kind, outline, size, in_lid: false, holes: Vec::new(), room: [[0.0; 2], size], screws: Vec::new() }
+        Panel { kind, outline, size, in_lid: false, holes: Vec::new(), room: [[0.0; 2], size], screws: Vec::new(), grooves: Vec::new() }
     }
 
     /// Cuts rectangular slots through it, `lo` to `hi`, their corners cleared for the cutter.
@@ -98,6 +102,33 @@ impl Panel {
             // Clockwise, so every corner turns the way an inside corner does.
             let hole = [[lo[0], lo[1]], [lo[0], hi[1]], [hi[0], hi[1]], [hi[0], lo[1]]];
             self.holes.push(cleared(&hole, relief(spec)));
+        }
+    }
+
+    /// The grooves cut halfway into it from the face up, each from its lower to its upper corner.
+    pub fn grooves(&self) -> &[[P; 2]] {
+        &self.grooves
+    }
+
+    /// Adds a groove, from its lower to its upper corner.
+    pub(super) fn add_groove(&mut self, groove: [P; 2]) {
+        self.grooves.push(groove);
+    }
+
+    /// The same panel seen from its other face: turned over from left to right.
+    pub(super) fn mirror(&mut self) {
+        let w = self.size[0];
+        let flip = |p: &P| [w - p[0], p[1]];
+        // Turned over, an outline goes round the other way: put back as it went.
+        self.outline = self.outline.iter().rev().map(flip).collect();
+        for hole in &mut self.holes {
+            *hole = hole.iter().rev().map(flip).collect();
+        }
+        self.screws = self.screws.iter().map(flip).collect();
+        let [lo, hi] = self.room;
+        self.room = [[w - hi[0], lo[1]], [w - lo[0], hi[1]]];
+        for g in &mut self.grooves {
+            *g = [[w - g[1][0], g[0][1]], [w - g[0][0], g[1][1]]];
         }
     }
 

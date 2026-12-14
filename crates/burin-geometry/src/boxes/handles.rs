@@ -18,6 +18,7 @@ pub(super) fn add(spec: &BoxSpec, [width, height]: [f64; 2], outside: [f64; 3], 
         Lid::Closed | Lid::SetOn => h - t,
         Lid::Open => h,
         Lid::SlipOn => h - (spec.lid_height - t).max(0.0),
+        Lid::Sliding => spec.groove(h)[0],
     };
     let upper = top - height * ROOM_ABOVE;
     let lower = upper - height;

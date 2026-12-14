@@ -23,6 +23,9 @@ pub enum Lid {
     SetOn,
     /// The sides end straight, and a shallow box turned over fits over their top.
     SlipOn,
+    /// The back and the sides go up past the front, with a groove near their top on their inside face;
+    /// a flat lid slides in the grooves, over the front.
+    Sliding,
 }
 
 /// A box to make, in the job's unit.
@@ -81,6 +84,8 @@ pub enum BoxProblem {
     NutSlotsTooNarrow(f64),
     /// The nuts are wider than two fingers: their pockets would meet.
     NutsTooWide,
+    /// The grooves a sliding lid runs in would be narrower than the cutter: how wide they are.
+    GroovesTooNarrow(f64),
     /// The screw holes are as wide as the board or the narrowest finger, or wider: the widest that fits.
     ScrewsTooBig(f64),
 }
@@ -93,7 +98,15 @@ impl BoxSpec {
         match self.measured {
             Measured::Outside => [w, d, h],
             // A set-on lid sits on top: the height is that of the box under it.
-            Measured::Inside => [w + 2.0 * t, d + 2.0 * t, h + if self.lid == Lid::Closed { 2.0 * t } else { t }],
+            Measured::Inside => {
+                let over = match self.lid {
+                    Lid::Closed => 2.0 * t,
+                    // The bottom, the sliding lid with its play, and the wood above its groove.
+                    Lid::Sliding => 3.0 * t + self.play,
+                    Lid::Open | Lid::SetOn | Lid::SlipOn => t,
+                };
+                [w + 2.0 * t, d + 2.0 * t, h + over]
+            }
         }
     }
 
@@ -153,11 +166,15 @@ impl BoxSpec {
         if closed {
             panels.push(Panel::traced(PanelKind::Top, [bx, by, bx, by], self));
         }
-        for kind in [PanelKind::Front, PanelKind::Back] {
-            panels.push(Panel::traced(kind, [fx, fz, top(fx), fz], self));
-        }
-        for kind in [PanelKind::Left, PanelKind::Right] {
-            panels.push(Panel::traced(kind, [ly, lz, top(ly), lz], self));
+        if self.lid == Lid::Sliding {
+            panels.extend(self.sliding_walls([w, d, h], [fx, fz, ly, lz])?);
+        } else {
+            for kind in [PanelKind::Front, PanelKind::Back] {
+                panels.push(Panel::traced(kind, [fx, fz, top(fx), fz], self));
+            }
+            for kind in [PanelKind::Left, PanelKind::Right] {
+                panels.push(Panel::traced(kind, [ly, lz, top(ly), lz], self));
+            }
         }
         if self.dividers.iter().any(|n| *n > 0) {
             super::dividers::add(self, [w, d, h], &mut panels)?;
@@ -171,9 +188,66 @@ impl BoxSpec {
         match self.lid {
             Lid::SetOn => panels.extend(self.set_on_lid([w, d])?),
             Lid::SlipOn => panels.extend(self.slip_on_lid([w, d])?),
+            Lid::Sliding => self.slide_in([w, d, h], &mut panels),
             Lid::Closed | Lid::Open => {}
         }
         Ok(panels)
+    }
+
+    /// Where a sliding lid's groove runs, from its bottom to its top: a board's thickness of wood above
+    /// it, as wide as the lid with its play.
+    pub(super) fn groove(&self, h: f64) -> [f64; 2] {
+        let t = self.thickness;
+        [h - 2.0 * t - self.play, h - t]
+    }
+
+    /// The front, back, left and right of a box `outside` with a sliding lid: the front as high as the
+    /// bottom of the groove, so the lid slides over it, the others full height, the sides going on
+    /// straight past the front's top. `edges` are the front's along the width and up the height, and
+    /// the sides' along the depth and up the height.
+    fn sliding_walls(&self, [w, d, h]: [f64; 3], [fx, fz, ly, lz]: [Edge; 4]) -> Result<[Panel; 4], BoxProblem> {
+        let t = self.thickness;
+        let [low, _] = self.groove(h);
+        if low <= 3.0 * t {
+            return Err(BoxProblem::TooSmall);
+        }
+        if t + self.play < self.cutter {
+            return Err(BoxProblem::GroovesTooNarrow(t + self.play));
+        }
+        let up_front = Edge::counted(low, t, BoxSpec::fingers_near(low, t, fz.step()));
+        let (front, side) = (up_front.side(EdgeSide::Keeps), up_front.side(EdgeSide::Gives).extended(h - low, 0.0));
+        let (w_top, d_top) = (Edge::plain(w, t), Edge::plain(d, t));
+        // A side's back is its right edge, going up; its front its left, coming down from the top.
+        Ok([
+            Panel::traced(PanelKind::Front, [fx, front, w_top, front], self),
+            Panel::traced(PanelKind::Back, [fx, fz, w_top, fz], self),
+            Panel::traced(PanelKind::Left, [ly, lz, d_top, side], self),
+            Panel::traced(PanelKind::Right, [ly, lz, d_top, side], self),
+        ])
+    }
+
+    /// Cuts the grooves a sliding lid runs in, on the inside of the back and the sides of a box
+    /// `outside`, and adds the lid. The right side is drawn from its inside, as the others are, so
+    /// every groove is on the face up when cut.
+    fn slide_in(&self, [w, d, h]: [f64; 3], panels: &mut Vec<Panel>) {
+        let t = self.thickness;
+        let [low, high] = self.groove(h);
+        // Past the open front, so the cutter clears it whole.
+        let past = self.cutter.max(t);
+        for panel in panels.iter_mut() {
+            match panel.kind() {
+                PanelKind::Left | PanelKind::Right => panel.add_groove([[-past, low], [d - t / 2.0, high]]),
+                PanelKind::Back => panel.add_groove([[t / 2.0, low], [w - t / 2.0, high]]),
+                _ => {}
+            }
+        }
+        for panel in panels.iter_mut().filter(|p| p.kind() == PanelKind::Right) {
+            panel.mirror();
+        }
+        // Into the grooves on both sides and at the back, out to the front's face.
+        let size = [w - t - self.play, d - t / 2.0 - self.play / 2.0];
+        let plain = [Edge::plain(size[0], t), Edge::plain(size[1], t), Edge::plain(size[0], t), Edge::plain(size[1], t)];
+        panels.push(Panel::traced(PanelKind::SlidingLid, plain, self));
     }
 
     /// A set-on lid for a box `outside` wide and deep: the lid, and the plug under it.
@@ -234,7 +308,7 @@ impl BoxSpec {
 
     /// Whether a panel's corner is kept: when both edges meeting there keep their ends.
     pub(super) fn corner(before: &Edge, after: &Edge) -> Corner {
-        if before.keeps_ends() && after.keeps_ends() {
+        if before.keeps_end() && after.keeps_start() {
             Corner::Kept
         } else {
             Corner::Cut

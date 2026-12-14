@@ -9644,3 +9644,25 @@ msgstr "Les fentes des boulons et des écrous ({}) seraient plus étroites que l
 
 msgid "The nuts are wider than two fingers: take fewer fingers or smaller bolts."
 msgstr "Les écrous sont plus larges que deux doigts : mettez moins d'entailles ou des boulons plus petits."
+
+msgid "Sliding lid"
+msgstr "Couvercle coulissant"
+
+msgid "A flat lid sliding in grooves in the back and the sides, over a lower front. The grooves are cut on the face up: cut those panels inside face up."
+msgstr "Un couvercle plat qui glisse dans des rainures de l'arrière et des côtés, au-dessus d'un devant plus bas. Les rainures sont creusées sur la face du dessus : usinez ces panneaux face intérieure vers le haut."
+
+msgid "Box grooves"
+msgstr "Rainures de la boîte"
+
+msgid "Cut the back and the sides inside face up: their grooves are pocketed first."
+msgstr "Usinez l'arrière et les côtés face intérieure vers le haut : leurs rainures sont creusées d'abord."
+
+msgid "The grooves could not be pocketed: {}"
+msgstr "Les rainures n'ont pas pu être creusées : {}"
+
+msgid "The grooves for the sliding lid ({}) would be narrower than the cutter: take a smaller cutter."
+msgstr "Les rainures du couvercle coulissant ({}) seraient plus étroites que la fraise : prenez une fraise plus petite."
+
+msgctxt "box panel"
+msgid "Sliding lid"
+msgstr "Couvercle coulissant"

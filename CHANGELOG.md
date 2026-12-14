@@ -18,6 +18,12 @@ a channel for the bolt and a pocket across it for the nut, in the panel's own ou
 Give the bolt's length; the window says when the bolts are too short or too long, when the slots would be
 narrower than the cutter, or when the nuts would meet.
 
+**Box maker: a sliding lid.** A fourth kind of top: a flat lid that slides in grooves near the top of the
+back and the sides, over a front cut lower, out to the front's face. The grooves come as rectangles with a
+pocket toolpath halfway into the board, made at once with the box's cutter, ahead of the cut-out; they are on
+the face up, so the back and the sides are cut inside face up (the right side is drawn from its inside, as
+the others are).
+
 ## 0.19.1 (2026-12-13)
 
 **Box maker: as many fingers as you want, and screw holes.** The number of fingers is now chosen along the
