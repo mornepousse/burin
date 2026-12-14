@@ -33,7 +33,7 @@
             # Only what the program is built from.
             src = lib.fileset.toSource {
               root = ./.;
-              fileset = lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./build.rs ./lang ./src ./crates ./assets ./release ];
+              fileset = lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./build.rs ./lang ./src ./crates ./assets ./release ./vendor ];
             };
             cargoLock.lockFile = ./Cargo.lock;
 
