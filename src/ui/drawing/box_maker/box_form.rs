@@ -1,6 +1,6 @@
 //! The values of the open box maker.
 
-use crate::boxes::{BoxSpec, Lid, Measured};
+use crate::boxes::{BoxSpec, Lid, Measured, Nut};
 use crate::cam::toolpath::OpKind;
 use crate::project::{Doc, Units};
 
@@ -16,6 +16,11 @@ const FIRST_LID_HEIGHT_MM: f64 = 30.0;
 const FINGER_IN_THICKNESSES: f64 = 3.0;
 /// A hand hole's width and height to start with, in millimetres: room for four fingers.
 const FIRST_HANDLE_MM: [f64; 2] = [90.0, 28.0];
+/// Metric bolts, in millimetres: name, clearance hole, nut across its flats, nut thickness.
+pub(super) const BOLTS_MM: [(&str, f64, f64, f64); 5] =
+    [("M3", 3.4, 5.5, 2.4), ("M4", 4.5, 7.0, 3.2), ("M5", 5.5, 8.0, 4.0), ("M6", 6.6, 10.0, 5.0), ("M8", 9.0, 13.0, 6.5)];
+/// A bolt's length to start with, in millimetres.
+const FIRST_BOLT_LENGTH_MM: f64 = 25.0;
 /// The screw holes' diameter to start with, in millimetres: a 3.5 mm wood screw's clearance hole.
 const FIRST_SCREW_MM: f64 = 3.5;
 
@@ -31,6 +36,8 @@ pub(crate) struct BoxForm {
     pub screw: f64,
     /// The hand holes' width and height, kept while there are none.
     pub handle: [f64; 2],
+    /// The bolt's length, kept while there are wood screws.
+    pub bolt_length: f64,
 }
 
 impl BoxForm {
@@ -54,6 +61,7 @@ impl BoxForm {
             cutter,
             screws: None,
             handles: None,
+            nuts: None,
         };
         spec.fingers = BoxForm::fingers_wanted(&spec);
         BoxForm {
@@ -63,7 +71,16 @@ impl BoxForm {
             problem: None,
             screw: FIRST_SCREW_MM * per_mm,
             handle: FIRST_HANDLE_MM.map(|v| v * per_mm),
+            bolt_length: FIRST_BOLT_LENGTH_MM * per_mm,
         }
+    }
+
+    /// Bolts and nuts of the metric size `BOLTS_MM[k]`, in a job `per_mm` units to the millimetre.
+    pub(in crate::ui) fn take_bolts(&mut self, k: usize, per_mm: f64) {
+        let Some((_, hole, width, thickness)) = BOLTS_MM.get(k) else { return };
+        self.screw = hole * per_mm;
+        self.spec.screws = Some(self.screw);
+        self.spec.nuts = Some(Nut { width: width * per_mm, thickness: thickness * per_mm, length: self.bolt_length });
     }
 
     /// Finger counts for fingers about three boards wide, and at least two cutters.

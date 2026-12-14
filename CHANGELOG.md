@@ -12,6 +12,12 @@ as tall as the hole above it. It is part of the panel's shape, so the profile cu
 the panel's name goes under it. The window says when it doesn't fit, or would cross the slots of dividers
 going from side to side.
 
+**Box maker: bolts with captive nuts.** With screw holes, bolts of a metric size (M3 to M8) can take the
+place of wood screws: the hole takes the bolt's clearance, and every gap gets a T-shaped slot in its middle,
+a channel for the bolt and a pocket across it for the nut, in the panel's own outline so the profile cuts it.
+Give the bolt's length; the window says when the bolts are too short or too long, when the slots would be
+narrower than the cutter, or when the nuts would meet.
+
 ## 0.19.1 (2026-12-13)
 
 **Box maker: as many fingers as you want, and screw holes.** The number of fingers is now chosen along the

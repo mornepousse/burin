@@ -16,6 +16,7 @@ fn spec() -> BoxSpec {
         cutter: 0.0,
         screws: None,
         handles: None,
+        nuts: None,
     }
 }
 
@@ -324,4 +325,49 @@ fn handles_that_dont_fit_say_why() {
     let over_a_divider = BoxSpec { handles: Some([80.0, 25.0]), dividers: [0, 1], ..spec() };
     assert_eq!(over_a_divider.panels(), Err(BoxProblem::HandlesOverSlots));
     assert!(BoxSpec { handles: Some([80.0, 25.0]), dividers: [1, 0], ..spec() }.panels().is_ok());
+}
+
+fn m4() -> Nut {
+    Nut { width: 7.0, thickness: 3.2, length: 20.0 }
+}
+
+/// With bolts and nuts, every gap between the corners has a T-shaped slot in its middle, open at the
+/// gap's bottom, where the other panel's finger and its bolt go: a channel as wide as the hole, and a
+/// pocket across it for the nut.
+#[test]
+fn nuts_sit_in_t_slots_where_the_bolts_come() {
+    // No cutter, so no corner is cleared and the area lost is the slots alone.
+    let s = BoxSpec { screws: Some(4.5), nuts: Some(m4()), cutter: 0.0, ..spec() };
+    let panels = s.panels().unwrap();
+    let plain = spec().panels().unwrap();
+    let front = |ps: &[Panel]| ps.iter().find(|p| p.kind() == PanelKind::Front).unwrap().outline().to_vec();
+    let bottom = |ps: &[Panel]| ps.iter().find(|p| p.kind() == PanelKind::Bottom).unwrap().outline().to_vec();
+    // Each T takes away the channel and the pocket: (20 - 6 + 1.6) x 4.5, plus (7 + 0.0) x 3.2 wider.
+    let one = 15.6 * 4.5 + (7.0 - 4.5) * 3.2;
+    // The front's gaps between the corners: 4 on each 9-finger edge along the width, 2 on each 5 up
+    // the height.
+    let lost = area_of(&Path::closed(front(&plain))) - area_of(&Path::closed(front(&panels)));
+    assert!((lost - 12.0 * one).abs() < 1e-6, "{lost} {}", 12.0 * one);
+    let lost = area_of(&Path::closed(bottom(&plain))) - area_of(&Path::closed(bottom(&panels)));
+    // The bottom: 5 gaps on each edge of 9 (it gives there), 3 on each of 7 (it keeps).
+    assert!((lost - 16.0 * one).abs() < 1e-6, "{lost} {}", 16.0 * one);
+    // The front's bolt holes line up with the bottom's slots: a hole's middle lies in a channel.
+    let f = panels.iter().find(|p| p.kind() == PanelKind::Front).unwrap();
+    let b = panels.iter().find(|p| p.kind() == PanelKind::Bottom).unwrap();
+    for hole in f.screws().iter().filter(|s| s[1] < 6.0) {
+        // In the bottom, just past the gap's bottom on the same side: outside its outline.
+        assert!(!inside(b.outline(), [hole[0], 6.0 + 1.0]), "{hole:?}");
+        assert!(inside(b.outline(), [hole[0] + 3.0, 6.0 + 1.0]), "{hole:?}");
+    }
+}
+
+#[test]
+fn bolts_and_nuts_that_dont_work_say_why() {
+    let with = |nut: Nut, cutter: f64| BoxSpec { screws: Some(4.5), nuts: Some(nut), cutter, ..spec() }.panels();
+    assert!(matches!(with(Nut { length: 10.0, ..m4() }, 3.0), Err(BoxProblem::BoltsTooShort(_))));
+    assert_eq!(with(Nut { length: 80.0, ..m4() }, 3.0), Err(BoxProblem::BoltsTooLong));
+    assert!(matches!(with(m4(), 4.0), Err(BoxProblem::NutSlotsTooNarrow(w)) if (w - 3.2).abs() < 1e-9));
+    assert_eq!(with(Nut { width: 40.0, ..m4() }, 3.0), Err(BoxProblem::NutsTooWide));
+    // Without screw holes, a nut does nothing.
+    assert!(BoxSpec { nuts: Some(m4()), ..spec() }.panels().is_ok());
 }

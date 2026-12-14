@@ -9623,3 +9623,24 @@ msgstr "Les poignées ne tiennent pas dans les panneaux gauche et droit : faites
 
 msgid "The handles would cross the slots of the dividers from side to side: make them narrower, or move those dividers."
 msgstr "Les poignées couperaient les fentes des séparations gauche-droite : faites-les plus étroites, ou changez ces séparations."
+
+msgid "Wood screws"
+msgstr "Vis à bois"
+
+msgid "Bolt length"
+msgstr "Longueur du boulon"
+
+msgid "Under its head. Its nut sits in a T-shaped slot cut into the panel it goes into."
+msgstr "Sous la tête. Son écrou se loge dans une fente en T découpée dans le panneau où il entre."
+
+msgid "The bolts are too short to reach their nut past the finger: take them {} long at least."
+msgstr "Les boulons sont trop courts pour atteindre leur écrou après le doigt : prenez-les d'au moins {}."
+
+msgid "The bolts are so long their slots would go past the middle of a panel: take shorter ones."
+msgstr "Les boulons sont si longs que leurs fentes dépasseraient le milieu d'un panneau : prenez-les plus courts."
+
+msgid "The slots for the bolts and nuts ({}) would be narrower than the cutter: take a smaller cutter or bigger bolts."
+msgstr "Les fentes des boulons et des écrous ({}) seraient plus étroites que la fraise : prenez une fraise plus petite ou des boulons plus gros."
+
+msgid "The nuts are wider than two fingers: take fewer fingers or smaller bolts."
+msgstr "Les écrous sont plus larges que deux doigts : mettez moins d'entailles ou des boulons plus petits."

@@ -1,6 +1,7 @@
 //! The box maker's window: the sizes, the board, the fingers and the cutter, with the panels drawn as
 //! they will be cut.
 
+use super::box_form::BOLTS_MM;
 use super::{make_box, BoxForm};
 use crate::boxes::{Lid, Measured, Panel};
 use crate::i18n::tr;
@@ -169,8 +170,36 @@ fn screws(ui: &mut egui::Ui, f: &mut BoxForm, unit: &str) {
         }
         f.spec.screws = on.then_some(f.screw);
     });
+    if f.spec.screws.is_none() {
+        return;
+    }
+    bolts(ui, f, unit);
     if f.spec.screws.is_some_and(|d| d <= f.spec.cutter) {
         ui.label(RichText::new(tr("Narrower than the cutter: drilled first, with a toolpath of their own.")).size(11.5).color(MUTED()));
+    }
+}
+
+/// Wood screws, or bolts of a metric size with their nut held in a T-shaped slot, and how long.
+fn bolts(ui: &mut egui::Ui, f: &mut BoxForm, unit: &str) {
+    let per_mm = if unit == "mm" { 1.0 } else { 1.0 / 25.4 };
+    let mut names = vec![tr("Wood screws")];
+    names.extend(BOLTS_MM.iter().map(|(name, ..)| *name));
+    // The size whose nut is the one chosen, if any.
+    let chosen = f.spec.nuts.and_then(|n| BOLTS_MM.iter().position(|b| (b.2 * per_mm - n.width).abs() < 1e-6)).map_or(0, |k| k + 1);
+    if let Some(k) = crate::ui::pills(ui, &names, chosen) {
+        match k {
+            0 => f.spec.nuts = None,
+            _ => f.take_bolts(k - 1, per_mm),
+        }
+    }
+    if let Some(nut) = &mut f.spec.nuts {
+        ui.horizontal(|ui| {
+            ui.label(tr("Bolt length"))
+                .on_hover_text(tr("Under its head. Its nut sits in a T-shaped slot cut into the panel it goes into."));
+            crate::ui::number(ui, &mut f.bolt_length, 56.0);
+            ui.label(unit);
+        });
+        nut.length = f.bolt_length;
     }
 }
 

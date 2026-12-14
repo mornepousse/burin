@@ -1,6 +1,7 @@
 //! What a box is asked to be: its sizes, its board, its fingers and its cutter.
 
 use super::edge::{self, Corner, Edge, EdgeSide};
+use super::nut::{Nut, TSlot};
 use super::panel::{Panel, PanelKind};
 
 /// Whether the box's sizes are those of its inside or of its outside.
@@ -52,6 +53,9 @@ pub struct BoxSpec {
     /// The diameter of a screw hole in the middle of every finger, through it into the end of the
     /// panel it meets; none without.
     pub screws: Option<f64>,
+    /// With screw holes, a bolt and its nut in each instead of a wood screw: the nut held in a T-shaped
+    /// slot in the panel the bolt goes into.
+    pub nuts: Option<Nut>,
 }
 
 /// Why a box can't be made.
@@ -69,6 +73,14 @@ pub enum BoxProblem {
     HandlesDontFit,
     /// The hand holes would cross the slots of the dividers going from side to side.
     HandlesOverSlots,
+    /// The bolts are too short to reach past the finger to their nut: how long they must be at least.
+    BoltsTooShort(f64),
+    /// The bolts are so long their slots would go past the middle of a panel.
+    BoltsTooLong,
+    /// The bolts' channel or the nuts' pocket would be narrower than the cutter: the narrower of them.
+    NutSlotsTooNarrow(f64),
+    /// The nuts are wider than two fingers: their pockets would meet.
+    NutsTooWide,
     /// The screw holes are as wide as the board or the narrowest finger, or wider: the widest that fits.
     ScrewsTooBig(f64),
 }
@@ -110,6 +122,25 @@ impl BoxSpec {
             let room = [x, y, z].iter().map(|e| e.finger(self.play)).fold(t, f64::min);
             if d >= room {
                 return Err(BoxProblem::ScrewsTooBig(room));
+            }
+        }
+        if let Some(slot) = self.nut_slot() {
+            let nut = self.nuts.unwrap_or(Nut { width: 0.0, thickness: 0.0, length: 0.0 });
+            if ![nut.width, nut.thickness, nut.length].into_iter().all(sane) {
+                return Err(BoxProblem::NotASize);
+            }
+            if slot.pocket[0] <= 0.0 {
+                return Err(BoxProblem::BoltsTooShort(nut.length - slot.pocket[0]));
+            }
+            if slot.reach + t >= ([w, d, h].into_iter().fold(f64::MAX, f64::min) - 2.0 * t) / 2.0 {
+                return Err(BoxProblem::BoltsTooLong);
+            }
+            let narrowest = (2.0 * slot.channel).min(slot.pocket[1] - slot.pocket[0]);
+            if narrowest < self.cutter {
+                return Err(BoxProblem::NutSlotsTooNarrow(narrowest));
+            }
+            if [x, y, z].iter().any(|e| slot.nut >= e.step()) {
+                return Err(BoxProblem::NutsTooWide);
             }
         }
         let closed = self.lid == Lid::Closed;
@@ -188,6 +219,12 @@ impl BoxSpec {
     /// `width` wide as can be.
     pub fn fingers_for(&self, width: f64) -> [usize; 3] {
         self.outside().map(|l| BoxSpec::fingers_near(l, self.thickness, width))
+    }
+
+    /// The T-shaped slot each nut goes in, when there are bolts and nuts.
+    pub(super) fn nut_slot(&self) -> Option<TSlot> {
+        let (bolt, nut) = (self.screws?, self.nuts?);
+        Some(TSlot::new(&nut, bolt, self.thickness, self.play.max(0.0)))
     }
 
     /// How wide the fingers up the height are, before play.

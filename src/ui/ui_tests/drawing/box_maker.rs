@@ -229,3 +229,25 @@ fn handles_are_cut_out_of_the_sides() {
     };
     assert_eq!((paths("Left"), paths("Right"), paths("Front"), paths("Bottom")), (2, 2, 1, 1));
 }
+
+/// Bolts and nuts of a metric size: the holes take the bolt's clearance, and every gap gets the
+/// T-shaped slot of the nut, in the panel's own outline, so the profile cuts it.
+#[test]
+fn bolts_put_t_slots_for_their_nuts_in_the_outlines() {
+    let mut a = board_job();
+    a.shape_windows.open_box_maker(&a.work.doc);
+    let mut f = a.shape_windows.box_maker.take().unwrap();
+    f.spec.cutter = 3.0;
+    make_box(&mut a.work, &f).unwrap();
+    let plain = a.work.doc.vectors[0].paths[0].pts.len();
+    a.do_undo();
+    // M5: a 5.5 hole, wider than the cutter, so cut with the profile.
+    f.take_bolts(2, 1.0);
+    assert_eq!(f.spec.screws, Some(5.5));
+    let nut = f.spec.nuts.unwrap();
+    assert_eq!((nut.width, nut.thickness, nut.length), (8.0, 4.0, f.bolt_length));
+    make_box(&mut a.work, &f).unwrap();
+    assert!(a.work.doc.toolpaths.is_empty());
+    let bottom = &a.work.doc.vectors[0];
+    assert!(bottom.paths[0].pts.len() > plain + 12 * 16, "{} {plain}", bottom.paths[0].pts.len());
+}

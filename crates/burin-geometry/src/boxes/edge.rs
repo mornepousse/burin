@@ -1,5 +1,7 @@
 //! One edge of a panel: plain, or cut into fingers and gaps that match the edge of the panel it meets.
 
+use super::nut::TSlot;
+
 /// Which of the two panels meeting along an edge has a finger at each end of it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum EdgeSide {
@@ -83,8 +85,9 @@ impl Edge {
 
     /// The edge's outline, as (distance along it, depth into the panel) points, from the corner
     /// it starts at to the one it ends at; a cut corner starts or ends it a thickness in. Fingers
-    /// are `play` narrower than their gaps.
-    pub(super) fn profile(&self, play: f64, start: Corner, end: Corner) -> Vec<[f64; 2]> {
+    /// are `play` narrower than their gaps. With `nut`, a T-shaped slot for a nut goes into the middle of
+    /// each gap between the corners, where the other panel's finger and its bolt go.
+    pub(super) fn profile(&self, play: f64, start: Corner, end: Corner, nut: Option<&TSlot>) -> Vec<[f64; 2]> {
         let t = self.t;
         // Stretches of the edge, each kept whole (depth 0) or cut to the board's depth.
         let mut stretches: Vec<(f64, f64, f64)> = Vec::new();
@@ -125,8 +128,12 @@ impl Edge {
             }
         }
         let mut pts: Vec<[f64; 2]> = Vec::new();
-        for (from, to, depth) in stretches {
-            for p in [[from, depth], [to, depth]] {
+        let gaps = 1..=self.count;
+        for (i, (from, to, depth)) in stretches.into_iter().enumerate() {
+            // A nut's slot in the middle of each gap between the corners.
+            let slot = nut.filter(|_| depth > 0.0 && gaps.contains(&i)).map(|n| n.outline((from + to) / 2.0, depth));
+            let ends = [[from, depth]].into_iter().chain(slot.into_iter().flatten()).chain([[to, depth]]);
+            for p in ends {
                 let same = pts.last().is_some_and(|q| (q[0] - p[0]).abs() < 1e-9 && (q[1] - p[1]).abs() < 1e-9);
                 if !same {
                     pts.push(p);

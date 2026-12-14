@@ -8,9 +8,11 @@
 mod dividers;
 mod edge;
 mod handles;
+mod nut;
 mod panel;
 mod spec;
 
+pub use nut::Nut;
 pub use panel::{Panel, PanelKind};
 pub use spec::{BoxProblem, BoxSpec, Lid, Measured};
 

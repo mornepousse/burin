@@ -120,11 +120,12 @@ impl Panel {
         let ways: [(P, P); 4] =
             [([1.0, 0.0], [0.0, 1.0]), ([0.0, 1.0], [-1.0, 0.0]), ([-1.0, 0.0], [0.0, -1.0]), ([0.0, -1.0], [1.0, 0.0])];
         let mut outline: Vec<P> = Vec::new();
+        let slot = spec.nut_slot();
         for i in 0..4 {
             let start = BoxSpec::corner(&edges[(i + 3) % 4], &edges[i]);
             let end = BoxSpec::corner(&edges[i], &edges[(i + 1) % 4]);
             let (c, (u, v)) = (corners[i], ways[i]);
-            for [along, depth] in edges[i].profile(spec.play, start, end) {
+            for [along, depth] in edges[i].profile(spec.play, start, end, slot.as_ref()) {
                 let p = [c[0] + u[0] * along + v[0] * depth, c[1] + u[1] * along + v[1] * depth];
                 if !outline.last().is_some_and(|q| same(*q, p)) {
                     outline.push(p);
