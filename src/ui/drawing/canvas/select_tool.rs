@@ -283,6 +283,12 @@ impl App {
                     }
                 }
             }
+            if let Drag::Rotate { orig, .. } = &self.drawing.view2d.drag {
+                let ids: Vec<u64> = orig.iter().map(|v| v.id()).collect();
+                if let Some(degrees) = turned_by(orig, &self.work.doc) {
+                    self.work.turn_rules_of(&ids, degrees);
+                }
+            }
             self.drawing.view2d.drag = Drag::None;
         }
     }
@@ -334,4 +340,16 @@ fn move_text_gap(work: &mut Work, id: u64, gap: TextGap, apart: bool, coarse: bo
     work.doc.vectors[i].paths = prim.paths();
     work.doc.vectors[i].set_prim(prim);
     work.dirty = true;
+}
+
+/// How far shapes have turned from how they were: the turn of their first side long enough to tell.
+fn turned_by(orig: &[crate::project::Vector], doc: &crate::project::Doc) -> Option<f64> {
+    orig.iter().find_map(|old| {
+        let now = doc.vectors.iter().find(|v| v.id() == old.id())?;
+        let (a, b) = old.paths.first()?.segments().find(|(a, b)| (b[0] - a[0]).hypot(b[1] - a[1]) > 1e-6)?;
+        let i = old.paths[0].segments().position(|s| s == (a, b))?;
+        let (c, d) = now.paths.first()?.segments().nth(i)?;
+        let turn = (d[1] - c[1]).atan2(d[0] - c[0]) - (b[1] - a[1]).atan2(b[0] - a[0]);
+        Some(turn.to_degrees())
+    })
 }

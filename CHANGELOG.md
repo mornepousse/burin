@@ -11,6 +11,18 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
 instead of the angle between them. Changing the value moves each line whole, so the side of a square
 stays straight. Along still gives the angle for two lines.
 
+**Reference dimensions.** A dimension the other rules already set (the second side of a rectangle, a line
+whose ends are both fixed) is no longer refused: it is kept as a reference, shown in brackets, and its value
+follows the drawing without ever moving it. Burin says which rules set it. A relation that is already true
+says which rules make it so.
+
+**Equal on several shapes at once.** Pick three or more lines, or circles, then Equal: each becomes equal
+to the first one picked.
+
+**Turning a shape keeps its rules.** A rectangle with rules can now be turned, by the form, the handles or
+a typed angle, and stays turned: its level and upright sides become parallel and square to its first side.
+A quarter turn swaps level and upright; fixed points stay where they went.
+
 ## 0.20.0 (2026-12-14)
 
 **Box maker: handles.** A hand hole, rounded at its ends, can be cut near the top of the left and right

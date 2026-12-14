@@ -116,3 +116,42 @@ fn across_and_up_dimensions_join_two_lines_of_two_shapes() {
     assert_eq!(a.work.doc.constraints.last().unwrap().kind, Kind::DistanceY);
     assert!(Kind::DistanceX.arrange(&[right, left]).is_some(), "the Across tile takes two lines too");
 }
+
+#[test]
+fn a_dimension_the_rules_already_set_becomes_a_reference() {
+    let mut a = app();
+    let l = line(&mut a, [1.0, 2.0], [5.0, 2.0]);
+    assert!(a.add_constraint(Kind::Fixed, &[Elem::Node { v: l, path: 0, node: 0 }]));
+    assert!(a.add_constraint(Kind::Fixed, &[Elem::Node { v: l, path: 0, node: 1 }]));
+    // Both ends are held: its length is a reference, not a refusal, and no value box opens.
+    assert!(a.make_dimension(&[seg(l)], DimMode::Smart));
+    let c = a.work.doc.constraints.last().unwrap().clone();
+    assert!(c.driven);
+    assert!((c.value - 4.0).abs() < 1e-6);
+    assert!(a.drawing.rules.dim.edit.is_none());
+    assert!(a.work.notices.status.contains("Fixed"), "it says which rules set it: {}", a.work.notices.status);
+    let i = a.work.doc.constraints.len() - 1;
+    assert!(!a.set_dimension(i, 6.0), "a reference can't be typed");
+    // Without the second fixed end, the line can be stretched: the reference follows, holding nothing.
+    a.work.doc.constraints.remove(1);
+    let Some(v) = a.work.doc.vectors.iter_mut().find(|v| v.id() == l) else { panic!("the line") };
+    v.paths[0].pts[1] = [8.0, 2.0];
+    a.maintain_constraints();
+    let reference = a.work.doc.constraints.iter().find(|c| c.driven).unwrap();
+    assert!((reference.value - 7.0).abs() < 1e-6, "{}", reference.value);
+    // It is still saved and read back as a reference.
+    let text = serde_json::to_string(&a.work.doc.constraints).unwrap();
+    let back: Vec<crate::project::constraints::Constraint> = serde_json::from_str(&text).unwrap();
+    assert!(back.iter().any(|c| c.driven));
+}
+
+#[test]
+fn a_relation_the_rules_already_make_says_which() {
+    let mut a = app();
+    let l = line(&mut a, [1.0, 2.0], [5.0, 2.0]);
+    assert!(a.add_constraint(Kind::Horizontal, &[seg(l)]));
+    let m = line(&mut a, [1.0, 4.0], [5.0, 4.0]);
+    assert!(a.add_constraint(Kind::Horizontal, &[seg(m)]));
+    assert!(!a.add_constraint(Kind::Parallel, &[seg(l), seg(m)]));
+    assert!(a.work.notices.status.contains("Horizontal"), "{}", a.work.notices.status);
+}

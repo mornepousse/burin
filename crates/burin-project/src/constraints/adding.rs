@@ -1,6 +1,6 @@
 //! Adding rules to a drawing, and the drawing meeting them.
 
-use super::{collapses, is_implied, solve, square_rectangles, Constraint, Kind, Pins};
+use super::{collapses, implied_by, is_implied, solve, square_rectangles, Constraint, Kind, Pins};
 use crate::{Doc, Elem};
 
 /// Adds rules for new shapes and lets the drawing meet them, everything else staying put.
@@ -34,9 +34,18 @@ pub fn with_rule(doc: &Doc, kind: Kind, items: &[Elem]) -> Result<Doc, String> {
     }
     // Keeping a rectangle square may have just made this very rule.
     if !trial.constraints.iter().any(same) {
-        let rule = Constraint { kind, items: items.to_owned(), value, at, place: [0.0, 0.0], formula: String::new() };
+        let rule = Constraint { kind, items: items.to_owned(), value, at, place: [0.0, 0.0], formula: String::new(), driven: false };
         if is_implied(&trial, &rule) {
-            return Err(tf!("No need for a {} rule: the others already make this true.", kind.name().to_lowercase()));
+            // A dimension the others already set is kept as a reference: shown, never driving.
+            if kind.has_value() {
+                trial.constraints.push(Constraint { driven: true, ..rule });
+                return Ok(trial);
+            }
+            let by = implied_by(&trial, &rule);
+            if by.is_empty() {
+                return Err(tf!("No need for a {} rule: the others already make this true.", kind.name().to_lowercase()));
+            }
+            return Err(tf!("No need for a {} rule: {} already make this true.", kind.name().to_lowercase(), by.join(", ")));
         }
         let before = trial.clone();
         trial.constraints.push(rule);

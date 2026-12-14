@@ -175,7 +175,15 @@ pub fn attach_trim_ends(doc: &mut Doc, pending: Vec<TrimEnd>) {
         };
         if let Some((kind, items)) = rule {
             let exists = doc.constraints.iter().any(|c| c.kind == kind && c.items == items);
-            let valid = Constraint { kind, items: items.clone(), value: 0.0, at: [0.0, 0.0], place: [0.0, 0.0], formula: String::new() };
+            let valid = Constraint {
+                kind,
+                items: items.clone(),
+                value: 0.0,
+                at: [0.0, 0.0],
+                place: [0.0, 0.0],
+                formula: String::new(),
+                driven: false,
+            };
             if !exists && valid.valid(doc) {
                 // Two ends now joined don't also need one to stay on the other's line.
                 if let (Kind::Coincident, Some(other)) = (kind, items.get(1).copied()) {
@@ -225,6 +233,7 @@ pub fn hold_fillet(doc: &mut Doc, id: u64, start: P, end: P) {
         at,
         place: [0.0, 0.0],
         formula: String::new(),
+        driven: false,
     });
 }
 
@@ -241,6 +250,7 @@ fn keep_pieces_in_line(kept: &mut Vec<Constraint>, splits: Vec<Vec<Elem>>) {
                     at: [0.0, 0.0],
                     place: [0.0, 0.0],
                     formula: String::new(),
+                    driven: false,
                 });
             }
         }

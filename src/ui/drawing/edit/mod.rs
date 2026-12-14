@@ -90,12 +90,14 @@ fn rotate_each(work: &mut Work, f: &XformForm) {
     let items = selection_in_click_order(work);
     for block in blocks(work, &items, None) {
         let c = f.anchor.of_box(block.lo, block.hi);
+        let turned = block.ids.clone();
         let keep = std::mem::replace(&mut work.selection.shapes, block.ids);
         work.map_selected(|p| {
             let (x, y) = (p[0] - c[0], p[1] - c[1]);
             [c[0] + x * k - y * s, c[1] + x * s + y * k]
         });
         work.selection.shapes = keep;
+        work.turn_rules_of(&turned, f.angle);
     }
 }
 
@@ -118,4 +120,6 @@ fn rotate_together(work: &mut Work, f: &XformForm) {
         let (x, y) = (p[0] - c[0], p[1] - c[1]);
         [c[0] + x * k - y * s, c[1] + x * s + y * k]
     });
+    let turned = work.moving_ids();
+    work.turn_rules_of(&turned, f.angle);
 }

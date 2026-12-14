@@ -153,8 +153,9 @@ impl Kind {
             (Kind::Horizontal | Kind::Vertical, 2, 0, 0) => Some(points),
             (Kind::Horizontal | Kind::Vertical, 0, 0, 2) => Some(vec![as_centre(rounds[0]), as_centre(rounds[1])]),
             (Kind::Parallel | Kind::Perpendicular | Kind::Collinear | Kind::Angle, 0, 2, 0) => Some(lines),
-            (Kind::Equal, 0, 2, 0) => Some(lines),
-            (Kind::Equal, 0, 0, 2) => Some(rounds),
+            // Several at once: each made equal to the first.
+            (Kind::Equal, 0, n, 0) if n >= 2 => Some(lines),
+            (Kind::Equal, 0, 0, n) if n >= 2 => Some(rounds),
             (Kind::Tangent, 0, 1, 1) => Some(vec![lines[0], rounds[0]]),
             (Kind::Tangent, 0, 0, 2) => Some(rounds),
             (Kind::Midpoint | Kind::PointOnLine, 1, 1, 0) => Some(vec![points[0], lines[0]]),

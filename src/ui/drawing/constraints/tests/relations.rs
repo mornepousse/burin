@@ -275,3 +275,66 @@ fn horizontal_and_vertical_also_work_on_two_points() {
     assert!(a.add_constraint(Kind::Horizontal, &[Elem::Centre { v: d1 }, Elem::Centre { v: d2 }]));
     assert!((circle_of(&a, d1).0[1] - circle_of(&a, d2).0[1]).abs() < 1e-3);
 }
+
+#[test]
+fn equal_takes_several_lines_at_once() {
+    let mut a = app();
+    let l = line(&mut a, [0.0, 0.0], [4.0, 0.0]);
+    let m = line(&mut a, [0.0, 2.0], [3.0, 2.0]);
+    let n = line(&mut a, [0.0, 4.0], [2.0, 4.0]);
+    let items = Kind::Equal.arrange(&[seg(l), seg(m), seg(n)]).expect("three lines fit Equal");
+    assert!(a.add_constraint(Kind::Equal, &items));
+    assert_eq!(a.work.doc.constraints.iter().filter(|c| c.kind == Kind::Equal).count(), 2);
+    a.maintain_constraints();
+    let len = |a: &App, id| {
+        let p = pts(a, id);
+        (p[1][0] - p[0][0]).hypot(p[1][1] - p[0][1])
+    };
+    assert!((len(&a, m) - len(&a, l)).abs() < 1e-3 && (len(&a, n) - len(&a, l)).abs() < 1e-3);
+    assert!(a.work.notices.status.contains('3'), "{}", a.work.notices.status);
+}
+
+#[test]
+fn a_ruled_rectangle_turned_keeps_its_turn_and_its_shape() {
+    let mut a = app();
+    let r = a
+        .work
+        .doc
+        .add_vector(vec![Path::closed(rect([5.0, 5.0], 6.0, 4.0, 0.0))], Prim::Rect { c: [5.0, 5.0], w: 6.0, h: 4.0, corner: 0.0 });
+    assert!(a.make_dimension(&[Elem::Seg { v: r, path: 0, seg: 0 }], DimMode::Smart));
+    a.drawing.rules.dim.edit = None;
+    let rules_before = a.work.doc.constraints.len();
+    a.work.selection.shapes = vec![r];
+    let mut f = crate::ui::app::XformForm::new(crate::ui::app::Xform::Rotate, &a.work.doc.job);
+    (f.angle, f.pivot) = (30.0, [5.0, 5.0]);
+    a.drawing.in_hand.form = crate::ui::app::LeftForm::Xform(f);
+    a.apply_xform();
+    a.maintain_constraints();
+    assert!(!a.drawing.rules.conflict, "the rules still agree");
+    let p = pts(&a, r);
+    let side = |i: usize| [p[(i + 1) % 4][0] - p[i][0], p[(i + 1) % 4][1] - p[i][1]];
+    let turn = side(0)[1].atan2(side(0)[0]).to_degrees().rem_euclid(90.0);
+    assert!((turn - 30.0).abs() < 1e-3, "still turned 30°: {turn}");
+    let (u, v) = (side(0), side(1));
+    assert!((u[0] * v[0] + u[1] * v[1]).abs() < 1e-6, "its corners are square");
+    assert!(((u[0].hypot(u[1])) - 6.0).abs() < 1e-3, "its dimension still holds");
+    // Its four level and upright sides became three relations to its first side, which say the same.
+    assert_eq!(a.work.doc.constraints.len(), rules_before - 1, "{:?}", a.work.doc.constraints);
+    assert!(a.work.doc.constraints.iter().all(|c| !matches!(c.kind, Kind::Horizontal | Kind::Vertical)));
+}
+
+#[test]
+fn a_quarter_turn_swaps_level_and_upright() {
+    let mut a = app();
+    let l = line(&mut a, [2.0, 2.0], [6.0, 2.0]);
+    assert!(a.add_constraint(Kind::Horizontal, &[seg(l)]));
+    a.work.selection.shapes = vec![l];
+    let mut f = crate::ui::app::XformForm::new(crate::ui::app::Xform::Rotate, &a.work.doc.job);
+    (f.angle, f.pivot) = (90.0, [4.0, 2.0]);
+    a.drawing.in_hand.form = crate::ui::app::LeftForm::Xform(f);
+    a.apply_xform();
+    a.maintain_constraints();
+    assert_eq!(a.work.doc.constraints[0].kind, Kind::Vertical);
+    let p = pts(&a, l);
+    assert!((p[0][0] - p[1][0]).abs() < 1e-9 && (p[0][1] - p[1][1]).abs() > 3.9, "it stays upright: {p:?}");
+}

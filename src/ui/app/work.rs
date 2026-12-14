@@ -99,6 +99,19 @@ impl Work {
         geom::bbox(self.doc.vectors.iter().filter(|v| ids.contains(&v.id())).flat_map(|v| v.paths.iter()))
     }
 
+    /// The rules on shapes just turned by `degrees` turn with them (see `turn_rules`).
+    pub(in crate::ui) fn turn_rules_of(&mut self, ids: &[u64], degrees: f64) {
+        let dropped = crate::project::constraints::turn_rules(&mut self.doc, ids, degrees);
+        if dropped > 0 {
+            self.notices.status = tn!(
+                dropped,
+                "{} up or across rule no longer meant anything once turned, and was removed.",
+                "{} up or across rules no longer meant anything once turned, and were removed.",
+                dropped
+            );
+        }
+    }
+
     /// Reshapes what moves when the selection does: for what turns or flips a piece as one.
     pub(in crate::ui) fn map_moving(&mut self, f: impl Fn(P) -> P) {
         let moving = self.moving_ids();

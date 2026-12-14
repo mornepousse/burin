@@ -5,7 +5,7 @@
 
 use super::canvas::View2dState;
 use super::types::Drag;
-use crate::project::constraints::{definition, fingerprint, holds, solve, Constraint, Pins};
+use crate::project::constraints::{definition, fingerprint, holds, refresh_references, solve, Constraint, Pins};
 use crate::project::Elem;
 use crate::ui::app::*;
 
@@ -71,8 +71,14 @@ impl RulesState {
                 self.defined = definition(&work.doc);
             }
         }
+        // While shapes are being turned, their rules wait: they turn with them when let go.
+        if matches!(view2d.drag, Drag::Rotate { .. }) {
+            return;
+        }
         if holds(&work.doc) {
             self.conflict = false;
+            // Nothing to solve, but the drawing may have moved under its reference dimensions.
+            refresh_references(&mut work.doc);
         } else {
             let print = fingerprint(&work.doc);
             if self.failed_print == Some(print) {

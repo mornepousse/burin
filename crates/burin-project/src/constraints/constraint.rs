@@ -21,6 +21,10 @@ pub struct Constraint {
     /// variable changes the dimension.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub formula: String,
+    /// A reference dimension: the other rules already set it, so it is shown (in brackets) and
+    /// its value follows the drawing, but it never moves anything.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub driven: bool,
 }
 
 impl Constraint {

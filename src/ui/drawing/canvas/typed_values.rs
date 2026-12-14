@@ -38,6 +38,8 @@ impl View2dState {
             Drag::Rotate { centre, orig, .. } => {
                 work.doc.vectors.turn_from(&orig, centre, values[0]);
                 work.notices.status = tf!("Turned {:.1} degrees", values[0]);
+                let ids: Vec<u64> = orig.iter().map(|v| v.id()).collect();
+                work.turn_rules_of(&ids, values[0]);
             }
             Drag::Node { id, path, index, start } => typed_point_move(work, id, path, index, start, &values),
             Drag::Scale { anchor, angle, orig, .. } => {

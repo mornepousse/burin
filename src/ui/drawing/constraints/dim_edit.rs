@@ -104,6 +104,10 @@ impl RulesState {
             return false;
         }
         let i = work.doc.constraints.len() - 1;
+        // A reference follows the drawing: there is no value to type.
+        if work.doc.constraints[i].driven {
+            return true;
+        }
         self.dim.open_dimension(work, i);
         self.dim.just_made = true;
         true
@@ -114,7 +118,7 @@ impl RulesState {
         let Some(c) = work.doc.constraints.get(i) else { return };
         ui.set_min_width(220.0);
         ui.label(egui::RichText::new(c.kind.name()).strong());
-        if worded_button(ui, true, Icon::Edit, crate::i18n::tr("Change the value...")).clicked() {
+        if worded_button(ui, !c.driven, Icon::Edit, crate::i18n::tr("Change the value...")).clicked() {
             self.dim.open_dimension(work, i);
             ui.close();
         }
@@ -134,6 +138,11 @@ impl RulesState {
 
     fn set_rule_value(&mut self, work: &mut Work, view2d: &View2dState, i: usize, value: f64) -> bool {
         let Some(kind) = work.doc.constraints.get(i).map(|c| c.kind) else { return false };
+        if work.doc.constraints[i].driven {
+            work.notices.status =
+                crate::i18n::tr("A reference dimension follows the drawing. Remove one of the rules that set it to change it.").into();
+            return false;
+        }
         let lowest = if kind == Kind::Angle { 0.0 } else { 1e-6 };
         if !value.is_finite() || value < lowest {
             work.notices.status = crate::i18n::tr("A dimension needs a value above zero.").into();

@@ -126,7 +126,12 @@ impl RulesState {
         if ui.add(egui::Label::new(kind.name()).sense(egui::Sense::click())).clicked() {
             self.selected = if self.selected == Some(i) { None } else { Some(i) };
         }
-        if kind.has_value() {
+        if kind.has_value() && work.doc.constraints[i].driven {
+            let shown = work.doc.constraints[i].shown_value(&work.doc);
+            ui.label(format!("({})", crate::cam::toolpath::trim((shown * 10_000.0).round() / 10_000.0)))
+                .on_hover_text(crate::i18n::tr("A reference: the other rules set it, and it follows the drawing."));
+            ui.label(egui::RichText::new(if kind == Kind::Angle { "deg" } else { unit }).color(theme::MUTED()));
+        } else if kind.has_value() {
             // Shown as seen (an angle at its corner), kept as the rule counts it.
             let rule = work.doc.constraints[i].clone();
             let mut shown = rule.shown_value(&work.doc);

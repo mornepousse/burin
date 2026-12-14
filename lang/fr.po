@@ -9747,3 +9747,31 @@ msgstr "Une boîte en onglet est ouverte ou a un couvercle posé : choisissez l'
 
 msgid "The grooves for the sliding lid or the bottom ({}) would be narrower than the cutter: take a smaller cutter."
 msgstr "Les rainures du couvercle coulissant ou du fond ({}) seraient plus étroites que la fraise : prenez une fraise plus petite."
+
+msgid "No need for a {} rule: {} already make this true."
+msgstr "Inutile d'ajouter cette règle ({}) : {} l'assurent déjà."
+
+msgid "The other rules already set this {}: it is kept as a reference, in brackets, following the drawing."
+msgstr "Les autres règles fixent déjà cette cote ({}) : elle est gardée comme cote de référence, entre parenthèses, et suit le dessin."
+
+msgid "{} already set this {}: it is kept as a reference, in brackets, following the drawing."
+msgstr "{} fixent déjà cette cote ({}) : elle est gardée comme cote de référence, entre parenthèses, et suit le dessin."
+
+msgid "A reference dimension follows the drawing. Remove one of the rules that set it to change it."
+msgstr "Une cote de référence suit le dessin. Pour la changer, retirez une des règles qui la fixent."
+
+msgid "A reference: the other rules set it, and it follows the drawing."
+msgstr "Cote de référence : les autres règles la fixent, et elle suit le dessin."
+
+msgid "{} shape made equal."
+msgid_plural "{} shapes made equal to the first one picked."
+msgstr[0] "{} forme rendue égale."
+msgstr[1] "{} formes rendues égales à la première choisie."
+
+msgid "{} shapes made equal to the first one picked; not all: {}"
+msgstr "{} formes rendues égales à la première choisie ; pas toutes : {}"
+
+msgid "{} up or across rule no longer meant anything once turned, and was removed."
+msgid_plural "{} up or across rules no longer meant anything once turned, and were removed."
+msgstr[0] "{} règle verticale ou horizontale n'avait plus de sens une fois tournée : elle est retirée."
+msgstr[1] "{} règles verticales ou horizontales n'avaient plus de sens une fois tournées : elles sont retirées."

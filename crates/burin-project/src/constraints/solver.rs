@@ -20,8 +20,9 @@ pub struct Pins {
 
 /// Applies the rules to the drawing. False, with nothing changed, when they can't all hold.
 pub fn solve(doc: &mut Doc, pins: &Pins) -> bool {
-    let rules = doc.constraints.clone();
+    let rules = driving(doc);
     if rules.is_empty() {
+        refresh_references(doc);
         return true;
     }
     let tol = tolerance(doc);
@@ -29,6 +30,7 @@ pub fn solve(doc: &mut Doc, pins: &Pins) -> bool {
     for _ in 0..1500 {
         if all_hold(&rules, &x, doc, tol) {
             write_back(doc, &x, &rules);
+            refresh_references(doc);
             return true;
         }
         project_all(&rules, &mut x, doc);
@@ -38,7 +40,7 @@ pub fn solve(doc: &mut Doc, pins: &Pins) -> bool {
 
 /// For each shape under a rule: true when the rules leave it no freedom to move.
 pub fn definition(doc: &Doc) -> HashMap<u64, bool> {
-    let rules = &doc.constraints;
+    let rules = &driving(doc);
     let mut out = HashMap::new();
     if rules.is_empty() {
         return out;
@@ -135,6 +137,7 @@ pub fn square_rectangles(doc: &mut Doc, ids: &[u64]) {
                     at: [0.0, 0.0],
                     place: [0.0, 0.0],
                     formula: String::new(),
+                    driven: false,
                 });
             }
         }
@@ -178,7 +181,7 @@ fn this_rule_holds(doc: &Doc, rule: &Constraint) -> bool {
 
 /// Whether the rules already there make this one true anyway, wherever the shapes start from.
 pub(crate) fn is_implied(doc: &Doc, rule: &Constraint) -> bool {
-    if doc.constraints.is_empty() || !this_rule_holds(doc, rule) {
+    if doc.constraints.iter().all(|c| c.driven) || !this_rule_holds(doc, rule) {
         return false;
     }
     // Only rules on these shapes can imply anything about them.
@@ -212,8 +215,42 @@ fn tolerance(doc: &Doc) -> f64 {
 
 pub fn holds(doc: &Doc) -> bool {
     let tol = tolerance(doc) * 2.0;
-    let x = build_vars(doc, &doc.constraints, &Pins::default(), false);
-    all_hold(&doc.constraints, &x, doc, tol)
+    let rules = driving(doc);
+    let x = build_vars(doc, &rules, &Pins::default(), false);
+    all_hold(&rules, &x, doc, tol)
+}
+
+/// The rules that move the drawing: all but the reference dimensions.
+fn driving(doc: &Doc) -> Vec<Constraint> {
+    doc.constraints.iter().filter(|c| !c.driven).cloned().collect()
+}
+
+/// The reference dimensions take the values the drawing has now.
+pub fn refresh_references(doc: &mut Doc) {
+    let now: Vec<(usize, f64)> =
+        doc.constraints.iter().enumerate().filter(|(_, c)| c.driven).map(|(i, c)| (i, c.kind.measure(doc, &c.items))).collect();
+    for (i, v) in now {
+        doc.constraints[i].value = v;
+    }
+}
+
+/// The rules that make `rule` true, as their names and what they tie: each one without which it
+/// would no longer follow. Empty when no single one does (several would each be enough).
+pub fn implied_by(doc: &Doc, rule: &Constraint) -> Vec<String> {
+    let touches = |c: &Constraint| !c.driven && c.items.iter().any(|e| rule.items.iter().any(|r| r.vector() == e.vector()));
+    let candidates: Vec<usize> = doc.constraints.iter().enumerate().filter(|(_, c)| touches(c)).map(|(i, _)| i).take(24).collect();
+    candidates
+        .into_iter()
+        .filter(|&i| {
+            let mut without = doc.clone();
+            without.constraints.remove(i);
+            !is_implied(&without, rule)
+        })
+        .map(|i| {
+            let c = &doc.constraints[i];
+            format!("{} ({})", c.kind.name(), c.targets(doc))
+        })
+        .collect()
 }
 
 pub fn fingerprint(doc: &Doc) -> u64 {

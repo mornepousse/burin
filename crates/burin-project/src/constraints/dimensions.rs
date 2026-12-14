@@ -40,7 +40,7 @@ pub fn work_out_dimensions(doc: &mut Doc, context: &Context, pins: &Pins) -> Res
         .filter(|(_, c)| c.kind == Kind::Angle)
         .filter_map(|(i, c)| c.angle_seen(doc).map(|s| (i, s.1)))
         .collect();
-    for (i, c) in trial.constraints.iter_mut().enumerate().filter(|(_, c)| !c.formula.is_empty() && c.kind.has_value()) {
+    for (i, c) in trial.constraints.iter_mut().enumerate().filter(|(_, c)| !c.formula.is_empty() && c.kind.has_value() && !c.driven) {
         let v = evaluate(&c.formula, context).map_err(|e| tf!("{} ({}): {}", c.kind.name(), c.formula, e.text()))?;
         let v = match as_rule.iter().find(|(k, _)| *k == i) {
             Some((_, sign)) => (sign * v).rem_euclid(180.0),

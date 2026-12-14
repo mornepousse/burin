@@ -68,12 +68,15 @@ fn the_value_box_explains_a_refused_value_and_stays_open() {
 }
 
 #[test]
-fn a_second_dimension_that_follows_from_the_first_is_refused() {
+fn a_second_dimension_that_follows_from_the_first_is_a_reference() {
     let (mut h, id) = sketch_rect();
     let seg = |seg| Elem::Seg { v: id, path: 0, seg };
     assert!(h.state_mut().make_dimension(&[seg(0)], DimMode::Smart));
     h.state_mut().drawing.rules.dim.edit = None;
-    assert!(!h.state_mut().make_dimension(&[seg(2)], DimMode::Smart), "the opposite side can't differ");
+    // The opposite side can't differ: it is shown as a reference, and no value box opens.
+    assert!(h.state_mut().make_dimension(&[seg(2)], DimMode::Smart));
+    assert!(h.state().work.doc.constraints.last().unwrap().driven);
+    assert!(h.state().drawing.rules.dim.edit.is_none());
     // A different direction is real information.
     assert!(h.state_mut().make_dimension(&[seg(1)], DimMode::Smart));
 }

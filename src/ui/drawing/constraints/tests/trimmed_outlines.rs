@@ -258,15 +258,16 @@ fn joined_ends_do_not_keep_a_second_rule_for_the_same_thing() {
 }
 
 #[test]
-fn a_dimension_that_follows_from_the_others_is_refused_and_nothing_changes() {
+fn a_dimension_that_follows_from_the_others_becomes_a_reference_and_nothing_changes() {
     let mut a = app();
     let (_, post) = t_shape(&mut a);
     // The post's height is set by a dimension on its right side; its left side can't differ.
     let left = element_at(&a.work.doc, [4.0, 6.0], 0.05, Want::Line).unwrap();
     let (rules, shape) = (a.work.doc.constraints.len(), all_points(&a, post));
-    assert!(!a.make_dimension(&[left], DimMode::Smart));
-    assert!(a.work.notices.status.contains("already make this true"), "{}", a.work.notices.status);
-    assert_eq!(a.work.doc.constraints.len(), rules);
+    assert!(a.make_dimension(&[left], DimMode::Smart));
+    assert!(a.work.notices.status.contains("reference"), "{}", a.work.notices.status);
+    assert_eq!(a.work.doc.constraints.len(), rules + 1);
+    assert!(a.work.doc.constraints.last().unwrap().driven);
     a.maintain_constraints();
     assert!(!a.drawing.rules.conflict, "nothing turns red");
     assert_eq!(all_points(&a, post), shape);

@@ -208,7 +208,7 @@ impl RulesState {
         if let Some((kind, items)) = apply {
             self.picks.clear();
             // An angle is a value: its box opens to type it.
-            if self.add_constraint(work, kind, &items) && kind.has_value() {
+            if self.add_constraint(work, kind, &items) && kind.has_value() && work.doc.constraints.last().is_some_and(|c| !c.driven) {
                 let i = work.doc.constraints.len() - 1;
                 self.dim.open_dimension(work, i);
                 self.dim.just_made = true;

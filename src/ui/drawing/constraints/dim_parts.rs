@@ -29,6 +29,8 @@ impl DimParts {
 
     fn of_value(camera: &Camera2d, doc: &Doc, c: &Constraint) -> Option<DimParts> {
         let unit_value = crate::cam::toolpath::trim((c.value * 10_000.0).round() / 10_000.0);
+        // A reference dimension, set by the other rules, is shown in brackets.
+        let unit_value = if c.driven { format!("({unit_value})") } else { unit_value };
         let place = vec2(c.place[0] as f32, -c.place[1] as f32) * camera.scale;
         match c.kind {
             Kind::Distance | Kind::DistanceX | Kind::DistanceY | Kind::LineDistance => {
@@ -112,7 +114,8 @@ impl DimParts {
         }
         let middle = start + sweep / 2.0;
         let label = s + vec2(middle.cos(), -middle.sin()) * (radius + 16.0) + place;
-        Some(DimParts { lines, label, text: format!("{:.2}\u{00B0}", c.shown_value(doc)) })
+        let text = format!("{:.2}\u{00B0}", c.shown_value(doc));
+        Some(DimParts { lines, label, text: if c.driven { format!("({text})") } else { text } })
     }
 }
 
