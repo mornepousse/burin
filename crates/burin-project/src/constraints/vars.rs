@@ -11,6 +11,9 @@ use std::collections::HashMap;
 /// Stands where a path's number goes in a point's key, for the centre of a round shape.
 pub(crate) const CENTRE: usize = usize::MAX;
 
+/// Stands where a path's number goes in a point's key, for the sheet's corners.
+const SHEET_PATH: usize = usize::MAX - 1;
+
 pub type Key = (u64, usize, usize);
 
 /// The drawing, reduced to the points and radii the rules can move.
@@ -29,11 +32,16 @@ impl Vars {
         match e {
             Elem::Node { v, path, node } => self.index.get(&(v, path, node)).copied(),
             Elem::Centre { v } | Elem::Round { v } => self.index.get(&(v, CENTRE, 0)).copied(),
-            Elem::Seg { .. } => None,
+            Elem::SheetCorner { corner } => self.index.get(&(crate::elem::SHEET, SHEET_PATH, corner)).copied(),
+            Elem::Seg { .. } | Elem::SheetEdge { .. } => None,
         }
     }
 
     pub fn seg(&self, e: Elem, doc: &Doc) -> Option<(usize, usize)> {
+        if let Elem::SheetEdge { side } = e {
+            let at = |c: usize| self.index.get(&(crate::elem::SHEET, SHEET_PATH, c)).copied();
+            return Some((at(side % 4)?, at((side + 1) % 4)?));
+        }
         let Elem::Seg { v, path, seg } = e else { return None };
         let p = doc.vectors.iter().find(|x| x.id() == v)?.paths.get(path)?;
         let n = p.pts.len();
@@ -106,6 +114,14 @@ pub(crate) fn build_vars(doc: &Doc, rules: &[Constraint], pins: &Pins, snap_fixe
     for id in involved {
         let Some(v) = doc.vectors.iter().find(|v| v.id() == id) else { continue };
         x.add_shape(v, pins);
+    }
+    // The sheet's corners, which the rules measure from but never move.
+    if rules.iter().any(|c| c.items.iter().any(|e| e.on_sheet())) {
+        for (i, p) in crate::elem::sheet_corners(doc).into_iter().enumerate() {
+            x.index.insert((crate::elem::SHEET, SHEET_PATH, i), x.pts.len());
+            x.pts.push(p);
+            x.free.push(0.0);
+        }
     }
     for c in rules.iter().filter(|c| c.kind == Kind::Fixed) {
         if let Some(p) = x.point(c.items[0]) {

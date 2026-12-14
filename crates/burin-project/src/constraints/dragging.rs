@@ -43,6 +43,7 @@ pub fn drag_element(doc: &mut Doc, e: Elem, from: P, to: P) {
             v.set_prim(Prim::Circle { c, r });
             pins.vectors.push(id);
         }
+        Elem::SheetCorner { .. } | Elem::SheetEdge { .. } => return,
     }
     // First with the dragged part exactly under the pointer; failing that, the rules place it
     // as close as they allow. If nothing works it stays where it was.

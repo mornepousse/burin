@@ -64,9 +64,11 @@ pub enum Drag {
         start: P,
     },
     Zoom(Pos2),
+    /// A dimension's text, or a relation's badge, being moved aside.
     DimLabel {
         index: usize,
         last: Pos2,
+        start: Pos2,
     },
     Envelope(usize),
     Guide(usize),

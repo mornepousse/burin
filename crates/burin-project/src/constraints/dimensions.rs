@@ -13,7 +13,7 @@ pub fn dimension_for(picks: &[Elem], mode: DimMode) -> Option<(Kind, Vec<Elem>)>
         DimMode::Horizontal => Kind::DistanceX,
         DimMode::Vertical => Kind::DistanceY,
     };
-    let is_line = |e: Elem| matches!(e, Elem::Seg { .. });
+    let is_line = |e: Elem| matches!(e, Elem::Seg { .. } | Elem::SheetEdge { .. });
     Some(match picks {
         [e] if is_line(*e) => (linear, vec![*e]),
         // Up or across: between two lines, or a line and a point, too (a line by its middle).
@@ -76,7 +76,8 @@ pub fn first_dimension_scales(doc: &Doc, i: usize) -> Option<Vec<u64>> {
     let rule = doc.constraints.get(i)?;
     let length =
         matches!(rule.kind, Kind::Distance | Kind::DistanceX | Kind::DistanceY | Kind::LineDistance | Kind::Diameter | Kind::Radius);
-    if !length || rule.driven {
+    // A distance from the sheet places the drawing: it doesn't size it.
+    if !length || rule.driven || rule.items.iter().any(|e| e.on_sheet()) {
         return None;
     }
     let mut group: Vec<u64> = rule.items.iter().map(|e| e.vector()).collect();

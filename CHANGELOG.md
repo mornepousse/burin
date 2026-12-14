@@ -4,6 +4,24 @@ What changed for the people who use Burin, newest first. Every version is on the
 [releases page](https://github.com/mornepousse/burin/releases). Only a few real jobs have been
 cut with Burin so far: check every file in a simulator, then run it in the air, before you cut.
 
+## Unreleased
+
+**Dimensions from the sheet.** In the rules tool the sheet's corners and sides can be picked like a
+shape's points and lines: a distance from the left side or from a corner places a shape on the sheet,
+the sheet never moving.
+
+**Dimensions in their own colour.** Shapes under rules keep their layer's colour (they no longer turn
+blue); dimensions have their own green, text, arrows and lines. Rules that disagree still show in red.
+
+**Every dimension and badge can be moved aside.** An angle's arc now follows its text, and the badges of
+relations (parallel, equal…) can be dragged away from what they would cover; a click still chooses them.
+
+**Put the X/Y zero with a click.** With Edit › Move X/Y Zero open, a click on the drawing puts the zero
+there, caught by the corners and points of the shapes.
+
+**NixOS: the file boxes open.** The flake's Burin couldn't reach the desktop portal (libdbus was missing
+from its libraries), so open, save and import did nothing.
+
 ## 0.21.0 (2026-12-14)
 
 **Up and across dimensions between two lines.** With Smart Dimension set to Up or Across, two lines

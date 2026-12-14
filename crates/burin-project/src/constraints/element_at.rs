@@ -97,5 +97,16 @@ pub fn element_at(doc: &Doc, at: P, reach: f64, want: Want) -> Option<Elem> {
             Body::Nodes => near.try_points_and_lines(v, at, &wanted),
         }
     }
+    // The sheet's corners and sides, which a shape wins over when both are as near.
+    let corners = crate::elem::sheet_corners(doc);
+    for (i, c) in corners.iter().enumerate() {
+        if wanted.points {
+            near.consider((c[0] - at[0]).hypot(c[1] - at[1]) * 0.6, Elem::SheetCorner { corner: i });
+        }
+        if wanted.lines {
+            let gap = geom::dist2_seg(at, *c, corners[(i + 1) % 4]).sqrt();
+            near.consider(gap * 1.2, Elem::SheetEdge { side: i });
+        }
+    }
     near.best.map(|b| b.1)
 }

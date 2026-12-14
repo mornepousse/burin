@@ -23,6 +23,7 @@ pub(super) fn xform_zero_only(work: &mut Work, ui: &mut Ui, f: &mut XformForm, u
             a corner, the middle, or a point of the selected shapes.",
         );
         note(ui, wording);
+        note(ui, crate::i18n::tr("Or click on the drawing: the zero goes there, caught by the corners and points of the shapes."));
         ui.horizontal(|ui| {
             icon_caps(ui, Icon::Select, crate::i18n::tr("Point of the selection"));
             ui.add_space(12.0);

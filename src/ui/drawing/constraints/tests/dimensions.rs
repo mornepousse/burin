@@ -246,3 +246,33 @@ fn where_its_text_goes_says_which_way_a_distance_measures() {
     assert!((c.value - 4.0).abs() < 1e-6, "read again from the drawing: {}", c.value);
     assert!(!turn_distance_to_label(&mut app.work.doc, 0, [4.0, 9.0]), "already across");
 }
+
+#[test]
+fn a_shape_can_be_placed_from_the_sheet_edge_and_corner() {
+    use crate::project::constraints::{element_at, Want};
+    let mut a = app();
+    let d = disc(&mut a, [3.0, 4.0], 0.5);
+    // A click on the sheet's left side, away from any shape, takes that side.
+    let h = a.work.doc.job.height();
+    let left = element_at(&a.work.doc, [0.05, h * 0.8], 0.5, Want::PointOrLine).unwrap();
+    assert_eq!(left, Elem::SheetEdge { side: 3 });
+    assert_eq!(element_at(&a.work.doc, [0.1, 0.05], 0.5, Want::Point).unwrap(), Elem::SheetCorner { corner: 0 });
+    // From the left side: the circle moves to 20 from it, the sheet stays.
+    assert!(a.make_dimension(&[Elem::Centre { v: d }, left], DimMode::Smart));
+    let i = a.work.doc.constraints.len() - 1;
+    assert!((a.work.doc.constraints[i].value - 3.0).abs() < 1e-6);
+    assert!(a.set_dimension(i, 2.0));
+    a.maintain_constraints();
+    let c = circle_of(&a, d).0;
+    assert!((c[0] - 2.0).abs() < 1e-3 && (c[1] - 4.0).abs() < 1e-3, "{c:?}");
+    // Up from the bottom left corner, picked first: still the circle that moves.
+    assert!(a.make_dimension(&[Elem::SheetCorner { corner: 0 }, Elem::Centre { v: d }], DimMode::Vertical));
+    let j = a.work.doc.constraints.len() - 1;
+    assert!(a.set_dimension(j, 1.5));
+    a.maintain_constraints();
+    let c = circle_of(&a, d).0;
+    assert!((c[0] - 2.0).abs() < 1e-3 && (c[1] - 1.5).abs() < 1e-3, "{c:?}");
+    // It names the sheet, and the first size scaling leaves it alone.
+    assert!(a.work.doc.constraints[j].targets(&a.work.doc).contains("corner 1"));
+    assert!(crate::project::constraints::first_dimension_scales(&a.work.doc, i).is_none());
+}

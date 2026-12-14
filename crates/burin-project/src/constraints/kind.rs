@@ -110,9 +110,11 @@ impl Kind {
             (Kind::Coincident, 0 | 1) => Some(Want::Point),
             (Kind::Concentric, 0 | 1) | (Kind::Diameter | Kind::Radius, 0) => Some(Want::Circle),
             (Kind::Horizontal | Kind::Vertical | Kind::DistanceX | Kind::DistanceY, 0) => Some(Want::PointOrLine),
-            (Kind::Horizontal | Kind::Vertical, 1) if !matches!(done[0], Elem::Seg { .. }) => Some(Want::Point),
+            (Kind::Horizontal | Kind::Vertical, 1) if !matches!(done[0], Elem::Seg { .. } | Elem::SheetEdge { .. }) => Some(Want::Point),
             // After a point, a point or a line (by its middle); one line alone is its own length.
-            (Kind::DistanceX | Kind::DistanceY, 1) if !matches!(done[0], Elem::Seg { .. }) => Some(Want::PointOrLine),
+            (Kind::DistanceX | Kind::DistanceY, 1) if !matches!(done[0], Elem::Seg { .. } | Elem::SheetEdge { .. }) => {
+                Some(Want::PointOrLine)
+            }
             (Kind::Parallel | Kind::Perpendicular | Kind::Angle | Kind::Collinear, 0 | 1) => Some(Want::Line),
             (Kind::PointOnLine | Kind::LineDistance, 0) | (Kind::PointOnCircle, 0) | (Kind::Symmetric, 0 | 1) => Some(Want::Point),
             (Kind::PointOnLine | Kind::LineDistance, 1) | (Kind::Symmetric, 2) => Some(Want::Line),
@@ -125,7 +127,7 @@ impl Kind {
             (Kind::Midpoint, 1) => Some(Want::Line),
             (Kind::Fixed, 0) => Some(Want::Point),
             (Kind::Distance, 0) => Some(Want::PointOrLine),
-            (Kind::Distance, 1) if !matches!(done[0], Elem::Seg { .. }) => Some(Want::Point),
+            (Kind::Distance, 1) if !matches!(done[0], Elem::Seg { .. } | Elem::SheetEdge { .. }) => Some(Want::Point),
             _ => None,
         }
     }
@@ -141,7 +143,7 @@ impl Kind {
     pub fn arrange(self, picks: &[Elem]) -> Option<Vec<Elem>> {
         let is_point = |e: &&Elem| matches!(e, Elem::Node { .. } | Elem::Centre { .. });
         let points: Vec<Elem> = picks.iter().filter(is_point).copied().collect();
-        let lines: Vec<Elem> = picks.iter().filter(|e| matches!(e, Elem::Seg { .. })).copied().collect();
+        let lines: Vec<Elem> = picks.iter().filter(|e| matches!(e, Elem::Seg { .. } | Elem::SheetEdge { .. })).copied().collect();
         let rounds: Vec<Elem> = picks.iter().filter(|e| matches!(e, Elem::Round { .. })).copied().collect();
         let as_centre = |e: Elem| Elem::Centre { v: e.vector() };
         match (self, points.len(), lines.len(), rounds.len()) {

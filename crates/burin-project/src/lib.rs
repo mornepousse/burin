@@ -42,7 +42,7 @@ mod vector;
 
 pub use doc::{Doc, Unreadable, FORMAT};
 pub use draw_form::{DrawForm, DrawKind};
-pub use elem::Elem;
+pub use elem::{sheet_corners, Elem, SHEET};
 pub use fillet_mark::{FilletMark, Fillets};
 pub use guide::Guide;
 pub use history::{History, Step};

@@ -105,15 +105,16 @@ impl DimParts {
         let wrap = |x: f64| (x + std::f64::consts::PI).rem_euclid(std::f64::consts::TAU) - std::f64::consts::PI;
         let start = t1 as f32;
         let sweep = wrap(t2 - t1) as f32;
-        let radius = 34.0;
+        // The arc goes where its text was put: as far from the corner, at least a little way out.
+        let middle = start + sweep / 2.0;
+        let label = s + vec2(middle.cos(), -middle.sin()) * 50.0 + place;
+        let radius = ((label - s).length() - 16.0).max(14.0);
         let at = |t: f32| s + vec2(t.cos(), -t.sin()) * radius;
         let mut lines = Vec::new();
         for i in 0..16 {
             let (t0, t1) = (start + sweep * i as f32 / 16.0, start + sweep * (i + 1) as f32 / 16.0);
             lines.push((at(t0), at(t1)));
         }
-        let middle = start + sweep / 2.0;
-        let label = s + vec2(middle.cos(), -middle.sin()) * (radius + 16.0) + place;
         let text = format!("{:.2}\u{00B0}", c.shown_value(doc));
         Some(DimParts { lines, label, text: if c.driven { format!("({text})") } else { text } })
     }
@@ -121,6 +122,14 @@ impl DimParts {
 
 impl RulesState {
     /// The dimension whose label is under a screen position.
+    /// The dimension text or relation badge under a screen position, to be moved aside.
+    pub(in crate::ui) fn label_or_badge_at(&self, doc: &Doc, camera: &Camera2d, at: egui::Pos2) -> Option<usize> {
+        if !self.shown {
+            return None;
+        }
+        self.dim_at(doc, camera, at).or_else(|| super::rule_chips(camera, doc).into_iter().find(|(_, r)| r.contains(at)).map(|(i, _)| i))
+    }
+
     pub(in crate::ui) fn dim_at(&self, doc: &Doc, camera: &Camera2d, at: egui::Pos2) -> Option<usize> {
         if !self.shown {
             return None;

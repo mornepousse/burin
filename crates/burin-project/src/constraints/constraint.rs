@@ -179,7 +179,7 @@ impl Constraint {
     /// line, which then moves whole and keeps its slant. One line alone: its two ends.
     fn along_ends(&self, x: &Vars, doc: &Doc) -> Option<(Vec<usize>, Vec<usize>)> {
         let side = |e: Elem| match e {
-            Elem::Seg { .. } => x.seg(e, doc).map(|(a, b)| vec![a, b]),
+            Elem::Seg { .. } | Elem::SheetEdge { .. } => x.seg(e, doc).map(|(a, b)| vec![a, b]),
             _ => x.point(e).map(|p| vec![p]),
         };
         match self.items.as_slice() {
@@ -484,12 +484,18 @@ impl Constraint {
 
     pub fn valid(&self, doc: &Doc) -> bool {
         self.items.iter().all(|e| {
+            match *e {
+                Elem::SheetCorner { corner } => return corner < 4,
+                Elem::SheetEdge { side } => return side < 4,
+                _ => {}
+            }
             let Some(v) = doc.vectors.iter().find(|v| v.id() == e.vector()) else { return false };
             match *e {
                 Elem::Node { path, node, .. } => node_usable(v, path, node),
                 Elem::Seg { path, seg, .. } => body_of(v) == Body::Nodes && v.paths.get(path).is_some_and(|p| seg < p.segments().count()),
                 Elem::Centre { .. } => body_of(v) != Body::Nodes,
                 Elem::Round { .. } => matches!(body_of(v), Body::Round | Body::Arc),
+                Elem::SheetCorner { .. } | Elem::SheetEdge { .. } => true,
             }
         })
     }

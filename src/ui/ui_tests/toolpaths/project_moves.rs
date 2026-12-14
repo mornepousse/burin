@@ -284,3 +284,21 @@ fn a_saved_contour_made_from_another_shape_is_told_apart() {
     let hole = Path::closed(crate::geom::circle([50.0, 50.0], 1.0));
     assert!(crate::project::job_file::kept_moves_follow(&[square, hole], &around(0.0), 1.5 + 1.0));
 }
+
+#[test]
+fn a_click_on_the_drawing_puts_the_zero_on_a_caught_corner() {
+    let mut h = job_with_square([5.0, 5.0]);
+    h.state_mut().start_xform(Xform::Move);
+    if let LeftForm::Xform(f) = &mut h.state_mut().drawing.in_hand.form {
+        f.zero_only = true;
+    }
+    h.state_mut().work.selection.shapes.clear();
+    h.run();
+    let (lo, _) = h.state().work.doc.vectors.iter().next().map(|v| crate::geom::bbox(&v.paths).unwrap()).unwrap();
+    // A little off the corner: the corner catches it.
+    let near = h.state().drawing.view2d.camera.to_screen([lo[0] + 0.03, lo[1] - 0.02]);
+    click_at(&mut h, near);
+    let o = h.state().work.doc.job.origin();
+    assert!((o[0] - lo[0]).abs() < 1e-6 && (o[1] - lo[1]).abs() < 1e-6, "{o:?} vs {lo:?}");
+    assert!(h.state().work.selection.shapes.is_empty(), "the click placed the zero, it chose nothing");
+}

@@ -5,6 +5,25 @@ use super::View2dState;
 use crate::ui::app::{DrawingBoard, LeftForm, Work, Xform, XformForm};
 use crate::ui::drawing::types::Drag;
 
+impl View2dState {
+    /// While the X/Y zero's form is open, a click puts the zero there, caught by the corners and
+    /// points of the shapes as any drawing is.
+    fn place_zero(&self, work: &mut Work, now: &PointerNow) {
+        if let Some(p) = now.hover {
+            self.snapped(work, self.camera.to_world(p));
+        }
+        if !now.response.clicked() {
+            return;
+        }
+        let Some(p) = now.pointer else { return };
+        let at = self.snapped(work, self.camera.to_world(p));
+        work.checkpoint();
+        work.doc.job.set_origin(at);
+        let n = |v: f64| crate::cam::toolpath::trim((v * 1000.0).round() / 1000.0);
+        work.notices.status = tf!("X/Y zero put at X {}, Y {}.", n(at[0]), n(at[1]));
+    }
+}
+
 impl DrawingBoard {
     /// The transform forms that work on the drawing area (fillet, trim, distort, rules, dimension).
     /// True when one of them took the pointer.
@@ -31,6 +50,10 @@ impl DrawingBoard {
             }
             Xform::Dimension => {
                 self.view2d.handle_dimension_tool(work, now, &f);
+                true
+            }
+            Xform::Move if f.zero_only => {
+                self.view2d.place_zero(work, now);
                 true
             }
             _ => false,

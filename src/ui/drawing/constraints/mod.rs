@@ -37,6 +37,8 @@ impl DimEdit {
                 Elem::Node { v, path, node } => Pins { node: Some((v, path, node)), ..Pins::default() },
                 Elem::Seg { v, path, seg } => Pins { node: Some((v, path, seg)), ..Pins::default() },
                 Elem::Centre { v } | Elem::Round { v } => Pins { vectors: vec![v], ..Pins::default() },
+                // The sheet never moves: nothing more to hold.
+                Elem::SheetCorner { .. } | Elem::SheetEdge { .. } => Pins::default(),
             };
         }
         match view2d.drag {

@@ -387,3 +387,49 @@ fn a_dimensions_handles_move_its_ends_its_line_and_its_text() {
     }
     assert_eq!(line(&h), before);
 }
+
+#[test]
+fn every_dimension_and_badge_can_be_moved_aside() {
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    let s = h.state_mut();
+    let l = s.work.doc.add_vector(vec![crate::geom::Path::open(vec![[2.0, 5.0], [6.0, 5.0]])], Prim::Free);
+    let m = s.work.doc.add_vector(vec![crate::geom::Path::open(vec![[2.0, 5.0], [4.0, 8.0]])], Prim::Free);
+    let c = s
+        .work
+        .doc
+        .add_vector(vec![crate::geom::Path::closed(crate::geom::circle([9.0, 3.0], 1.0))], Prim::Circle { c: [9.0, 3.0], r: 1.0 });
+    let d = s
+        .work
+        .doc
+        .add_vector(vec![crate::geom::Path::closed(crate::geom::circle([12.0, 4.5], 0.5))], Prim::Circle { c: [12.0, 4.5], r: 0.5 });
+    assert!(s.make_dimension(&[Elem::Seg { v: l, path: 0, seg: 0 }], DimMode::Smart));
+    assert!(s.make_dimension(&[Elem::Seg { v: l, path: 0, seg: 0 }, Elem::Seg { v: m, path: 0, seg: 0 }], DimMode::Smart));
+    assert!(s.make_dimension(&[Elem::Round { v: c }], DimMode::Smart));
+    assert!(s.make_dimension(&[Elem::Centre { v: c }, Elem::Centre { v: d }], DimMode::Smart));
+    assert!(s.make_dimension(&[Elem::Centre { v: c }, Elem::Centre { v: d }], DimMode::Horizontal));
+    s.drawing.rules.dim.edit = None;
+    h.run();
+    for i in 0..h.state().work.doc.constraints.len() {
+        let kind = h.state().work.doc.constraints[i].kind;
+        let before = h.state().dim_parts(&h.state().work.doc.constraints[i]).unwrap();
+        drag(&mut h, before.label, before.label + vec2(25.0, -30.0));
+        h.state_mut().drawing.rules.dim.edit = None;
+        h.run();
+        let after = h.state().dim_parts(&h.state().work.doc.constraints[i]).unwrap();
+        assert!((after.label - before.label - vec2(25.0, -30.0)).length() < 2.0, "{kind:?}: the text follows");
+        let lines_moved = after.lines.iter().zip(&before.lines).any(|(a, b)| (a.0 - b.0).length() > 2.0 || (a.1 - b.1).length() > 2.0);
+        assert!(lines_moved, "{kind:?}: its lines and arrows follow");
+    }
+    // A relation's badge moves aside too, and a click on it still chooses it.
+    assert!(h.state_mut().add_constraint(Kind::Equal, &[Elem::Round { v: c }, Elem::Round { v: d }]));
+    h.run();
+    let rule = h.state().work.doc.constraints.len() - 1;
+    let badge = h.state().rule_chips().into_iter().find(|(n, _)| *n == rule).unwrap().1.center();
+    drag(&mut h, badge, badge + vec2(30.0, 20.0));
+    let moved = h.state().rule_chips().into_iter().find(|(n, _)| *n == rule).unwrap().1.center();
+    assert!((moved - badge - vec2(30.0, 20.0)).length() < 2.0, "{badge:?} -> {moved:?}");
+    click_at(&mut h, moved);
+    assert_eq!(h.state().drawing.rules.selected, Some(rule));
+}

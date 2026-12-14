@@ -105,6 +105,10 @@ fn rule_after_edit(
 
 /// Finds, after an edit, what a rule's element pointed at before it.
 fn find_again(doc: &Doc, before: &[Vector], e: Elem, tol: f64) -> Found {
+    // The sheet stays where it is through any edit of the shapes.
+    if e.on_sheet() {
+        return Found::One(e);
+    }
     let Some(old) = before.iter().find(|v| v.id() == e.vector()) else { return Found::Gone };
     // Its own shape first, then wherever the edit may have moved it.
     // A shape that still exists keeps its own rules: another one may just happen to line up.
@@ -114,6 +118,7 @@ fn find_again(doc: &Doc, before: &[Vector], e: Elem, tol: f64) -> Found {
         Elem::Node { path, node, .. } => point_again(&search, old, path, node, tol),
         Elem::Seg { path, seg, .. } => line_again(&search, old, path, seg, tol),
         Elem::Round { .. } | Elem::Centre { .. } => round_again(doc, &search, old, e, tol),
+        Elem::SheetCorner { .. } | Elem::SheetEdge { .. } => Found::One(e),
     }
 }
 

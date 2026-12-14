@@ -33,7 +33,8 @@ impl DimEdit {
     /// Remembers which end of a dimension stays put when its value changes.
     /// The last thing picked for a rule stays put; the others move to meet it.
     fn anchor_dimension(&mut self, work: &Work, i: usize) {
-        self.anchor = work.doc.constraints.get(i).and_then(|c| c.items.last().copied());
+        // The sheet stays put by itself, so a dimension from it moves the shape.
+        self.anchor = work.doc.constraints.get(i).and_then(|c| c.items.iter().find(|e| e.on_sheet()).or(c.items.last()).copied());
     }
 
     /// Starts typing a new value for a dimension.
@@ -227,7 +228,8 @@ impl RulesState {
         // Try it on a copy first: a value the other rules can't allow is simply refused.
         let mut trial = work.doc.clone();
         trial.constraints[i].value = value;
-        let anchor = trial.constraints[i].items.last().copied();
+        let items = &trial.constraints[i].items;
+        let anchor = items.iter().find(|e| e.on_sheet()).or(items.last()).copied();
         let saved = std::mem::replace(&mut self.dim.anchor, anchor);
         let pins = self.dim.current_pins(work, view2d);
         self.dim.anchor = saved;

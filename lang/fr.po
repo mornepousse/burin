@@ -9831,3 +9831,24 @@ msgstr[1] "La première cote a mis le dessin ({} formes) à l'échelle ×{}."
 
 msgid "Now a {}."
 msgstr "Devenue : {}."
+
+msgid "X/Y zero put at X {}, Y {}."
+msgstr "Zéro X/Y placé en X {}, Y {}."
+
+msgid "Or click on the drawing: the zero goes there, caught by the corners and points of the shapes."
+msgstr "Ou cliquez sur le dessin : le zéro s'y place, accroché aux angles et aux points des formes."
+
+msgid "sheet, corner {}"
+msgstr "plaque, coin {}"
+
+msgid "sheet, bottom edge"
+msgstr "plaque, bord bas"
+
+msgid "sheet, right edge"
+msgstr "plaque, bord droit"
+
+msgid "sheet, top edge"
+msgstr "plaque, bord haut"
+
+msgid "sheet, left edge"
+msgstr "plaque, bord gauche"

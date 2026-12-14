@@ -28,12 +28,8 @@ pub(super) fn paint_vectors(board: &DrawingBoard, work: &Work, painter: &egui::P
         let chosen = all_chosen.has(v.id());
         let piece_mate = !chosen && in_selected_piece.contains(&v.id());
         let colour = work.doc.layers.get(v.layer).map_or([24, 26, 30], |l| l.color);
-        // Lines under rules show how settled they are: blue can still move, red disagrees.
-        let colour = match (board.rules.conflict, board.rules.defined.get(&v.id())) {
-            (true, Some(_)) => [200, 50, 40],
-            (_, Some(false)) => [28, 92, 196],
-            _ => colour,
-        };
+        // Shapes keep their layer's colour under rules; only rules that disagree turn theirs red.
+        let colour = if board.rules.conflict && board.rules.defined.contains_key(&v.id()) { [200, 50, 40] } else { colour };
         let line = Stroke::new(1.0, Color32::from_rgb(colour[0], colour[1], colour[2]));
         let look = if chosen {
             PathLook::Chosen

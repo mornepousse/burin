@@ -148,6 +148,13 @@ impl Constraint {
                 }
                 Elem::Centre { .. } => tf!("{}, centre", shape),
                 Elem::Round { .. } => shape,
+                Elem::SheetCorner { corner } => tf!("sheet, corner {}", corner + 1),
+                Elem::SheetEdge { side } => match side {
+                    0 => burin_base::i18n::tr("sheet, bottom edge").into(),
+                    1 => burin_base::i18n::tr("sheet, right edge").into(),
+                    2 => burin_base::i18n::tr("sheet, top edge").into(),
+                    _ => burin_base::i18n::tr("sheet, left edge").into(),
+                },
             }
         };
         self.items.iter().map(part).collect::<Vec<_>>().join(" · ")

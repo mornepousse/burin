@@ -20,6 +20,8 @@ pub(super) const SHEET_INK: Color32 = Color32::from_rgb(24, 26, 30);
 pub(super) const ON_ACCENT: Color32 = Color32::from_rgb(43, 22, 9);
 /// What is selected on the sheet.
 pub(super) const PICK: Color32 = Color32::from_rgb(222, 38, 120);
+/// Dimensions on the drawing: their text, arrows and lines, apart from the shapes' own colours.
+pub(super) const DIMENSION: Color32 = Color32::from_rgb(0, 132, 96);
 /// Cutting moves over the 3D view.
 pub(super) const CUT: Color32 = Color32::from_rgb(92, 200, 255);
 /// Fast moves above the material, over the 3D view.

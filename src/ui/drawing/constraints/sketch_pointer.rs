@@ -73,7 +73,7 @@ impl RulesState {
         now: &PointerNow,
         trimming: bool,
     ) -> bool {
-        if let Drag::DimLabel { index, last } = view2d.drag {
+        if let Drag::DimLabel { index, last, start } = view2d.drag {
             if let Some(p) = now.pointer {
                 let d = (p - last) / view2d.camera.scale;
                 if let Some(c) = work.doc.constraints.get_mut(index) {
@@ -90,21 +90,33 @@ impl RulesState {
                     self.failed_print = None;
                     work.notices.status = tf!("Now a {}.", work.doc.constraints[index].kind.name().to_lowercase());
                 }
-                view2d.drag = Drag::DimLabel { index, last: p };
+                view2d.drag = Drag::DimLabel { index, last: p, start };
             }
-            if now.response.drag_stopped() {
+            if now.response.drag_stopped() || now.response.clicked() {
                 view2d.drag = Drag::None;
+                // Hardly moved: it was a click. A relation's badge is chosen (or let go).
+                let still = now.pointer.is_none_or(|p| (p - start).length() < 3.0);
+                if still && work.doc.constraints.get(index).is_some_and(|c| !c.kind.has_value()) {
+                    self.selected = if self.selected == Some(index) { None } else { Some(index) };
+                }
             }
             return true;
         }
-        if let Some((i, press)) = now.press.filter(|_| !trimming).and_then(|p| self.dim_at(&work.doc, &view2d.camera, p).map(|i| (i, p))) {
-            view2d.drag = Drag::DimLabel { index: i, last: press };
+        if let Some((i, press)) =
+            now.press.filter(|_| !trimming).and_then(|p| self.label_or_badge_at(&work.doc, &view2d.camera, p).map(|i| (i, p)))
+        {
+            view2d.drag = Drag::DimLabel { index: i, last: press, start: press };
             return true;
         }
         // A click on a dimension opens its value to change it.
         if (now.response.clicked() || now.response.double_clicked()) && !trimming {
             if let Some(i) = now.pointer.and_then(|p| self.dim_at(&work.doc, &view2d.camera, p)) {
                 self.dim.open_dimension(work, i);
+                return true;
+            }
+            // A click on a relation's badge chooses it (or lets it go).
+            if let Some(i) = now.pointer.and_then(|p| self.label_or_badge_at(&work.doc, &view2d.camera, p)) {
+                self.selected = if self.selected == Some(i) { None } else { Some(i) };
                 return true;
             }
         }
