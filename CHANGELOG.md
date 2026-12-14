@@ -39,6 +39,10 @@ from the inside face by a 90° V-bit a board deep, with a toolpath worked out at
 in a groove near the foot of every wall. Lay the walls face down edge to edge, tape across the joints,
 turn them over, glue and fold them up: the tape holds the corners. Open, or with a set-on lid.
 
+**Fixed: a middle click could freeze the window on Linux (Wayland).** A middle click also reads the
+primary selection, to paste it; when the program holding it never answered, Burin waited for ever. It now
+waits a quarter of a second at most, and the click then simply pastes nothing.
+
 ## 0.19.1 (2026-12-13)
 
 **Box maker: as many fingers as you want, and screw holes.** The number of fingers is now chosen along the

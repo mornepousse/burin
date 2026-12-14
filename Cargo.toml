@@ -1,6 +1,8 @@
 # Burin: the program, in src/, and the crates it is made of, in crates/.
 [workspace]
 members = ["crates/*"]
+# Patched copies of other crates: not ours to lint, format or test.
+exclude = ["vendor"]
 # What a plain `cargo build`, `cargo test` or `cargo clippy` is about: everything.
 default-members = [".", "crates/*"]
 
@@ -122,3 +124,7 @@ inherits = "release"
 debug = false
 lto = "fat"
 codegen-units = 1
+
+# A copy with a time limit on clipboard loads: see vendor/README.md.
+[patch.crates-io]
+smithay-clipboard = { path = "vendor/smithay-clipboard" }

@@ -3,11 +3,14 @@ import json
 import sys
 
 meta = json.load(sys.stdin)
-# Burin's own crates have no source: they come from nowhere else.
+# Burin's own crates are the workspace's; the patched copies in vendor/ have no source either, but
+# are someone else's.
 used = {node["id"] for node in meta["resolve"]["nodes"]}
+own = set(meta["workspace_members"])
 print("Burin is built with these open source components, each under its own licence.\n")
-for name, version, licence in sorted((p["name"], p["version"], p.get("license") or "see its own files") for p in meta["packages"] if p["id"] in used and p["source"]):
-    print(f"{name} {version}: {licence}")
+for name, version, licence, source in sorted((p["name"], p["version"], p.get("license") or "see its own files", p["source"]) for p in meta["packages"] if p["id"] in used and p["id"] not in own):
+    patched = "" if source else " (with a small change, in vendor/)"
+    print(f"{name} {version}: {licence}{patched}")
 
 # The single-line fonts carry their notice, which must go with them.
 print("\nSingle-line fonts (assets/fonts/single-line/).\n")
