@@ -4,7 +4,7 @@ What changed for the people who use Burin, newest first. Every version is on the
 [releases page](https://github.com/mornepousse/burin/releases). Only a few real jobs have been
 cut with Burin so far: check every file in a simulator, then run it in the air, before you cut.
 
-## Unreleased
+## 0.21.0 (2026-12-14)
 
 **Up and across dimensions between two lines.** With Smart Dimension set to Up or Across, two lines
 (or a line and a point) now get the gap between them along that axis, measured at each line's middle,
