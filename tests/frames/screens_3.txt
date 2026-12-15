@@ -500,10 +500,10 @@
 
 == screen toolgroups
   1 screen=Work Machining right=Op(Profile None) shapes=[] from=[594 895] to [671 817] project=75765759 shown=2403
-  2 windows=["Tool List"] shown=6b18
+  2 windows=["Tool List"] shown=1542
 # Close (if any) + Enter
   1 right=List
-  2 shown=347b
+  2 shown=d775
 # Ctrl+Z
 # Escape
 # ArrowDown

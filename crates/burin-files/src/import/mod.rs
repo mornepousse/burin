@@ -1,5 +1,5 @@
 //! Files read in from other programs: drawings (DXF, SVG, PDF, plotter files, embroidery stitches),
-//! circuit boards, 3D meshes and whole projects (.crv3d).
+//! circuit boards, 3D meshes, whole projects (.crv3d) and tool libraries.
 
 pub mod base64;
 pub mod crv3d;
@@ -16,6 +16,7 @@ mod size_doubt;
 pub mod svg;
 mod text;
 pub mod threemf;
+pub mod tools;
 
 pub use layered::Layered;
 pub use left_out::{LeftOut, LeftOuts};

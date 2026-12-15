@@ -166,3 +166,30 @@ fn damaged_sums_and_tables() {
         burin_base::formula::read_data(&as_text(b), true);
     });
 }
+
+/// Reads a tool library and adds what it holds to an empty list; None when it can't be read.
+fn tools_in(file: &[u8]) -> Option<Vec<burin_cam::toolpath::Tool>> {
+    let mut list = Vec::new();
+    burin_files::import::tools::read(file, true).ok()?.add_to(&mut list);
+    Some(list)
+}
+
+#[test]
+fn damaged_tool_libraries() {
+    let table = "N°;Nom;Type;Diamètre (mm);Angle;Dents;Passe;Pas;Avance;Plongée;Vitesse de broche;Unité\n\
+                 1;\"Plate; 2 dents\";fraise droite;6,35;;2;3;40 %;1500;500;18000;mm\n\
+                 2;V;fraise en V;12;90°;1;2;0,1;1200;400;16000;pouce\n\
+                 3;Boule;boule;1/4;;2;1;10%;800;200;12000;\"in\"\n";
+    assert_eq!(tools_in(table.as_bytes()).unwrap().len(), 3, "whole, it reads");
+    survives("tool table", table.as_bytes(), true, |b| {
+        tools_in(b);
+    });
+    let library = r#"{"tools": [{"type": "ball end mill", "unit": "millimeters", "description": "Round",
+        "geometry": {"DC": 6, "NOF": 2, "LCF": 20, "TA": 0},
+        "start-values": {"presets": [{"n": 18000, "v_f": 2000, "v_f_plunge": 600, "stepdown": 2, "stepover": 0.6}]}},
+        {"type": "chamfer mill", "unit": "inches", "geometry": {"DC": 0.5, "TA": 45}}]}"#;
+    assert_eq!(tools_in(library.as_bytes()).unwrap().len(), 2, "whole, it reads");
+    survives("tool library", library.as_bytes(), true, |b| {
+        tools_in(b);
+    });
+}

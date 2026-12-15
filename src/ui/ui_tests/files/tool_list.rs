@@ -184,6 +184,40 @@ fn the_tool_list_keeps_to_the_tools_set_for_the_material() {
     assert!(h.query_by_label(&names[2]).is_none(), "the others not");
 }
 
+/// A table of tools from another program comes into the tool list in the unit chosen under Import,
+/// each new cutter a row of its own, and stays with the project after OK.
+#[test]
+fn a_table_of_tools_comes_into_the_tool_list() {
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    h.state_mut().open_tool_list(None);
+    h.run();
+    // The table doesn't say its unit: inches, as chosen under the buttons (the tool's own unit is
+    // on the right, in its form).
+    let left = h.get_all_by_label("inches").map(|n| n.rect().center()).min_by(|a, b| a.x.total_cmp(&b.x)).unwrap();
+    click_at(&mut h, left);
+    h.run();
+    assert!(h.state().machining.tool_list.import_inch);
+    let table = "Name;Type;Diameter;Angle;Feed\nFine V;V-bit;0,375;60;70\nQuarter;end mill;0.25;;100\nThreader;thread mill;0.5;;40\n";
+    let app = h.state_mut();
+    let mut tools = app.machining.tool_list.edit.take().unwrap();
+    let before = tools.len();
+    app.machining.tool_list.take_in(&mut app.work.notices, &mut tools, table.as_bytes());
+    app.machining.tool_list.edit = Some(tools);
+    let status = h.state().work.notices.status.clone();
+    assert!(status.starts_with("1 tool came in."), "{status}");
+    assert!(status.contains("1 already in the list") && status.contains("1 of a kind"), "{status}");
+    h.run();
+    let list = &h.state().machining.tool_list;
+    assert_eq!(list.edit.as_ref().unwrap()[list.index].name, "Fine V", "the first one in is chosen, its form shown");
+    click(&mut h, "OK");
+    let doc = &h.state().work.doc;
+    assert_eq!(doc.tools.len(), before + 1);
+    let fine = doc.tools.iter().find(|t| t.name == "Fine V").unwrap();
+    assert!(!fine.metric && (fine.dia - 0.375).abs() < 1e-9 && (fine.angle - 60.0).abs() < 1e-9);
+}
+
 /// With no job open, the tool database and the post processors can be reached from the start screen.
 #[test]
 fn the_tool_database_opens_with_no_job() {

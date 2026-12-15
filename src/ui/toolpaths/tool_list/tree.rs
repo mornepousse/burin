@@ -62,7 +62,7 @@ impl ToolListState {
         ui.add_space(2.0);
         self.tool_buttons(ui, tools);
         self.tool_new_group(ui);
-        tool_import_export(notices, ui, tools);
+        self.tool_import_export(notices, ui, tools);
     }
 
     /// The folders and tools, each tool a thing to drag; what is dropped on a folder is handed back.
@@ -212,33 +212,6 @@ impl ToolListState {
             }
         }
     }
-}
-
-/// Tool lists read from a file and written to one.
-fn tool_import_export(notices: &mut Notices, ui: &mut Ui, tools: &mut Vec<Tool>) {
-    ui.horizontal(|ui| {
-        if wide(ui, crate::i18n::tr("Import ..."), 106.0).clicked() {
-            if let Some(path) = crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Tool list"), &["json"]).pick_file() {
-                match crate::platform::read_to_string(&path).ok().and_then(|t| serde_json::from_str::<Vec<Tool>>(&t).ok()) {
-                    Some(more) => tools.extend(more),
-                    None => notices.message = Some(tf!("{} is not a tool list.", path.display())),
-                }
-            }
-        }
-        if wide(ui, crate::i18n::tr("Export ..."), 106.0).clicked() {
-            if let Some(path) = crate::platform::FileDialog::new()
-                .add_filter(crate::i18n::tr("Tool list"), &["json"])
-                .set_file_name("tools.json")
-                .save_file()
-            {
-                if let Ok(text) = serde_json::to_string_pretty(&tools) {
-                    if let Err(e) = crate::platform::write(&path, text) {
-                        notices.message = Some(tf!("Could not write {}: {e}", path.display()));
-                    }
-                }
-            }
-        }
-    });
 }
 
 /// Whether a tool is listed: with a material to keep to, only one with its own rates for it.

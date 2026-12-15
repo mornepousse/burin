@@ -17,6 +17,14 @@ meet, with circles, arcs and rectangles, on a layer by pen when there are severa
 embroidery stitch files too (.dst, .pes, .pec): each run of stitches between jumps comes in as an
 open line through its stitches, on a layer by thread colour when there are several.
 
+**Tools of other programs come into the tool list.** Import... in the tool list now reads tables
+of tools (CSV, with commas, semicolons or tabs, columns named in English or in French, decimal
+comma or point) and JSON tool libraries, besides Burin's own lists. Name, kind, diameter, angle,
+flutes, flute length, stepdown, stepover, feed, plunge, spindle speed and number are taken; a file
+that doesn't say its unit is read in the one chosen under the buttons (mm or inches). A cutter the
+list has already is not added twice, and the status says how many tools came in and why others were
+left out.
+
 **Offset both ways.** The offset tool can make an outline outside and one inside at once, and can
 delete the original outline.
 

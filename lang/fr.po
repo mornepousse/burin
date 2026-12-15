@@ -2796,9 +2796,6 @@ msgstr "Copier..."
 msgid "Import ..."
 msgstr "Importer..."
 
-msgid "{} is not a tool list."
-msgstr "{} n'est pas une liste d'outils."
-
 msgid "Export ..."
 msgstr "Exporter..."
 
@@ -9949,3 +9946,52 @@ msgstr "Fermer ce projet"
 
 msgid "Open another project beside these"
 msgstr "Ouvrir un autre projet à côté"
+
+#. Tools of other programs taken into the tool list (import/tools/).
+msgid "This file is not a tool list Burin can read."
+msgstr "Ce fichier n'est pas une liste d'outils que Burin sait lire."
+
+msgid "No table of tools found in this file: its first row must name the columns, a diameter among them."
+msgstr "Aucun tableau d'outils dans ce fichier : sa première ligne doit nommer les colonnes, dont un diamètre."
+
+msgid "No tools found in this file."
+msgstr "Aucun outil dans ce fichier."
+
+msgid "{} flute"
+msgid_plural "{} flutes"
+msgstr[0] "{} dent"
+msgstr[1] "{} dents"
+
+msgid "Corner radius {}"
+msgstr "Rayon de coin {}"
+
+msgid "{} tool came in."
+msgid_plural "{} tools came in."
+msgstr[0] "{} outil importé."
+msgstr[1] "{} outils importés."
+
+msgid "{} already in the list"
+msgid_plural "{} already in the list"
+msgstr[0] "{} déjà dans la liste"
+msgstr[1] "{} déjà dans la liste"
+
+msgid "{} without a usable diameter"
+msgid_plural "{} without a usable diameter"
+msgstr[0] "{} sans diamètre utilisable"
+msgstr[1] "{} sans diamètre utilisable"
+
+msgid "{} V-bit or engraving tool without its angle"
+msgid_plural "{} V-bits or engraving tools without their angle"
+msgstr[0] "{} fraise en V ou à graver sans son angle"
+msgstr[1] "{} fraises en V ou à graver sans leur angle"
+
+msgid "{} of a kind Burin doesn't cut with"
+msgid_plural "{} of kinds Burin doesn't cut with"
+msgstr[0] "{} d'une sorte avec laquelle Burin ne coupe pas"
+msgstr[1] "{} de sortes avec lesquelles Burin ne coupe pas"
+
+msgid "Takes in the tools of a file: a tool list saved by Burin, a table of tools (CSV) or a tool library (JSON). A tool the list has already is not added twice."
+msgstr "Ajoute les outils d'un fichier : une liste d'outils enregistrée par Burin, un tableau d'outils (CSV) ou une bibliothèque d'outils (JSON). Un outil déjà dans la liste n'est pas ajouté deux fois."
+
+msgid "Files without a unit are in"
+msgstr "Fichiers sans unité en"

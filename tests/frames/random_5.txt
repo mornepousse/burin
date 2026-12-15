@@ -350,36 +350,38 @@
   2 from=[805 489] to [841 454] shown=aa25
 # "Tool list"
 # "Fluting toolpath" + "Tile Windows Horizontal"
-  1 view=2D from=[607 896] to [682 821] windows=["Tool List"] shown=2579
-# "View"
-  2 shown=f57d
+  1 view=2D from=[607 896] to [682 821] windows=["Tool List"] shown=7938
+# "Tile Windows Vertical"
+  1 view=2D side by side from=[401 793] to [456 738] shown=2b50
 # click the drawing + click the drawing
-  2 shown=2579
 # click the drawing
 # click the drawing
-# "Fluting toolpath"
-  1 right=Op(Flute None)
+# "Ball Nose"
 # key Ctrl+A
-  1 shown=0ee0
+  1 shown=a5cf
 # key Equals
 # click the drawing + right click
 # paste
-  1 shown=616e
-# "Side ruler" + "Model"
-  1 shown=0ee0
-  2 shown=312b
+# "Save" + "inches/s"
+  1 shown=f013
+  2 shown=b0be
 # cut
-# "Ball Nose (0.0625 inch)" + click the drawing
-  2 shown=0ee0
-# "Ball Nose (3.0 mm)"
+# "End Mill (6.0 mm)" + click the drawing
+# "OK"
+  1 view=3D side by side project=d82c30a7
 # key Shift+M
-# "Save"
+  1 from=[1018 793] to [1072 738] windows=[] shown=9166
+# "Show shapes"
 # key Ctrl+R
 # key C
-  1 screen=Work Design left=Draw(Circle) from=[590 896] to [665 821] shown=3f5e
 # wheel
-# "Show the drawing constraints"
+  1 from=[1081 739] to [1125 696]
+  2 from=[1087 735] to [1130 692]
+  3 from=[1087 734] to [1130 691]
+# "Edit"
 # key Space
+  1 shown=42da
 # right click
-# "Keep for Softwood"
-  1 shown=616e
+  1 view=2D side by side
+# "Toolpath list"
+  1 right=List shut shown=0a6d

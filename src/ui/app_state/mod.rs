@@ -68,6 +68,8 @@ pub(super) struct ToolListState {
     pub open: bool,
     /// How many toolpaths use each row, by its number, as the list was opened.
     pub in_use: Vec<(u64, usize)>,
+    /// A table of tools that doesn't say its unit is in inches, else in millimetres.
+    pub import_inch: bool,
 }
 
 /// The toolpath list: groups folded away, names being typed, a toolpath being dropped.
