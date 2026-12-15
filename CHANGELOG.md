@@ -19,6 +19,14 @@ relations (parallel, equal…) can be dragged away from what they would cover; a
 **Put the X/Y zero with a click.** With Edit › Move X/Y Zero open, a click on the drawing puts the zero
 there, caught by the corners and points of the shapes.
 
+**A tool is one row of the tool list, for every toolpath using it.** A toolpath no longer keeps a
+copy of its tool that can drift from the others: a tool changed in the tool list or in a
+toolpath's form is changed for every toolpath using it, and those are worked out again at once.
+The machine file therefore changes tool only between different rows. The tool list says how many
+toolpaths use a tool and won't delete it while they do. An older project's toolpaths find the row
+set exactly like their tool; a copy set differently becomes a row of its own, named after its
+toolpath, so the difference shows.
+
 **A toolpath whose shapes were deleted can be saved.** It used to be refused with a message saying to
 recalculate, which couldn't help; it is now saved as it was worked out, as other programs do, and the
 status line names it. A toolpath whose shapes changed is still refused until recalculated.

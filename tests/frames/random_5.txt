@@ -25,7 +25,7 @@
 # "Angled view"
 # key S
 # cut
-  1 shapes=[] copied=2 undo=1/0 dirty=true project=172c102c shown=0d76
+  1 shapes=[] copied=2 undo=1/0 dirty=true project=4b90f527 shown=0d76
   2 (text to the clipboard)
 # click the drawing
 # click the drawing + no box
@@ -48,11 +48,11 @@
   1 shown=2de4
   2 shown=b4db
 # drag
-  6 shapes=[6] status="Line drawn." undo=2/0 project=82e45d25 shown=a62a
+  6 shapes=[6] status="Line drawn." undo=2/0 project=bf6b554e shown=a62a
   7 shown=0d64
 # key Y
 # "Cut"
-  1 shapes=[] copied=1 undo=3/0 project=48fe8d55 shown=28d2
+  1 shapes=[] copied=1 undo=3/0 project=6b16f71e shown=28d2
   2 shown=f001 (text to the clipboard)
 # key Shift+Y + "View"
   2 shown=9f67
@@ -69,12 +69,12 @@
 # "Export shapes"
 # key F1
 # drag
-  6 shapes=[7] undo=4/0 project=1a222e29 shown=7fcb
+  6 shapes=[7] undo=4/0 project=10fa0108 shown=7fcb
   7 shown=ee7d
 # drag
-  6 shapes=[8] undo=5/0 project=d670cc4d shown=56ec
+  6 shapes=[8] undo=5/0 project=3c857b4a shown=56ec
 # drag
-  6 shapes=[9] undo=6/0 project=9ab7aadf shown=2e81
+  6 shapes=[9] undo=6/0 project=edcd3c6a shown=2e81
 # wheel + key F5
   1 from=[234 1204] to [354 1085]
 # key Ctrl+PageDown + wheel
@@ -84,17 +84,17 @@
 # key Alt+Plus
 # click the drawing
 # drag
-  6 shapes=[10] status="Closed shape drawn." undo=7/0 project=87b41cb9 shown=9584
+  6 shapes=[10] status="Closed shape drawn." undo=7/0 project=de77643e shown=9584
 # type "abc" + click the drawing
 # drag
-  6 shapes=[11] status="Line drawn." undo=8/0 project=4e94c4d5 shown=d309
+  6 shapes=[11] status="Line drawn." undo=8/0 project=2eb26998 shown=d309
 # "Sheets"
   2 shown=8195
 # type "-3"
-  1 undo=9/0 project=07940d64
+  1 undo=9/0 project=c13c5157
   2 shown=d309
 # drag
-  6 shapes=[12] undo=10/0 project=baeadde4 shown=44ca
+  6 shapes=[12] undo=10/0 project=fa9ad099 shown=44ca
   7 shown=61f2
 # key F11
 # key A
@@ -106,7 +106,7 @@
   1 shown=58d3
 # drag
   1 shown=61f2
-  6 shapes=[13] undo=12/0 project=de9db93d shown=dac9
+  6 shapes=[13] undo=12/0 project=320e44b0 shown=dac9
   7 shown=aab0
 # "Sheets"
   2 shown=adc8
@@ -119,7 +119,7 @@
   1 shown=c177
   2 shown=5a8d
 # key Ctrl+ArrowRight
-  1 status="Moved the selection by 5.0 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=13/0 project=92c802e6 shown=29f8
+  1 status="Moved the selection by 5.0 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=13/0 project=74f5c665 shown=29f8
 # right click + key Equals
 # key Alt+S
 # type "(2+3)*4"
@@ -128,7 +128,7 @@
   1 shown=8738
 # "Show shapes"
 # key Backspace
-  1 shapes=[] undo=14/0 project=eb36dc47 shown=649a
+  1 shapes=[] undo=14/0 project=3c6962f2 shown=649a
 # click the drawing + click the drawing
 # "Library" + "Import a file: drawing, picture or 3D model"
 # "Zoom to job"
@@ -142,17 +142,17 @@
 # "Model"
   1 shown=649a
 # drag
-  6 shapes=[14] status="Line drawn." undo=15/0 project=4305a8f5 shown=3455
+  6 shapes=[14] status="Line drawn." undo=15/0 project=3788ad4a shown=3455
   7 shown=01a8
 # type "-3"
   2 shown=f897
 # "Paste"
-  1 shapes=[15] handles=Some(1) undo=16/0 project=6bda1a06 shown=deff
+  1 shapes=[15] handles=Some(1) undo=16/0 project=577f9e39 shown=deff
 # "Layers"
   1 left=none tab=Layers from=[577 895] to [654 817] shown=0e35
 # key Alt+F11
 # "+" + "Cut"
-  1 shapes=[] undo=17/0 project=6c7778f2 shown=469d
+  1 shapes=[] undo=17/0 project=47da29ed shown=469d
 # type "x"
   1 shown=acbc (text to the clipboard)
 # "Machining"
@@ -163,7 +163,7 @@
 # key Ctrl+Escape
   1 tool=Select
 # "Add a sheet of the job's size"
-  1 model=old from=[1432 895] to [1510 817] undo=18/0 project=65bf19ab
+  1 model=old from=[1432 895] to [1510 817] undo=18/0 project=59584ca6
   2 from=[1004 800] to [1058 746] shown=f560
 # drag
   3 dragging=true
@@ -268,15 +268,15 @@
   1 left=Draw(Spiral) shown=974d
 # key Ctrl+Tab + wheel
 # click the drawing + click the drawing
-  1 left=Draw(Spiral editing) shapes=[16] undo=19/0 project=ce6e5136 shown=313e
+  1 left=Draw(Spiral editing) shapes=[16] undo=19/0 project=c6fc6cf7 shown=313e
 # drag
   1 shown=944f
 # key A
   1 left=Draw(Arc) shapes=[] shown=d23d
 # "Undo"
-  1 model=old status="Undid the last change" undo=18/1 project=65bf19ab shown=8557
+  1 model=old status="Undid the last change" undo=18/1 project=59584ca6 shown=8557
 # click the drawing
-  1 left=Draw(Arc editing) shapes=[16] undo=19/0 project=f9a950c0 shown=b000
+  1 left=Draw(Arc editing) shapes=[16] undo=19/0 project=5677f411 shown=b000
   2 shown=4ce3
 # "Undo" + key ArrowDown
   1 undo=19/1 shown=fcd5
@@ -289,10 +289,10 @@
 # "Drill" + key PageDown
   1 view=2D stacked model=made from=[979 475] to [1013 441] shown=3342
 # "Use This Tool" + key Ctrl+Num0
-  1 view=3D stacked project=c7d7abf9 shown=70d4
+  1 view=3D stacked project=52710fb6 shown=70d4
   2 from=[979 905] to [1013 871] windows=[] shown=f87b
 # cut
-  1 shapes=[] copied=1 undo=20/0 project=7b1ccd89 shown=bd33
+  1 shapes=[] copied=1 undo=20/0 project=95c2e226 shown=bd33
   2 (text to the clipboard)
 # drag
   2 view=2D stacked
@@ -346,14 +346,14 @@
 # key Alt+F5
 # key F9
 # "Lock Layer 1"
-  1 project=d102b85a
+  1 project=40941777
 # "Angled view"
   1 view=3D stacked
   2 shown=bd33
 # "3D Model"
   1 tab=Modeling shown=5214
 # "Sheet 1"
-  1 view=2D stacked from=[787 456] to [813 430] project=58003eef
+  1 view=2D stacked from=[787 456] to [813 430] project=c59046e8
 # right click
   1 view=3D stacked shown=f1e1
   2 shown=7e59
@@ -371,13 +371,13 @@
 # key Ctrl+A
 # key Equals
 # click the drawing + right click
-  1 from=[1075 456] to [1102 430] status="Working on sheet 2." project=d102b85a
+  1 from=[1075 456] to [1102 430] status="Working on sheet 2." project=40941777
 # paste
-  1 shapes=[17] handles=Some(1) undo=21/0 project=c0fdc3ec shown=4e48
+  1 shapes=[17] handles=Some(1) undo=21/0 project=97fd9b9f shown=4e48
 # "Box maker: panels jointed with fingers" + "Copy"
   2 shown=c1e8
 # cut
-  1 shapes=[] undo=22/0 project=4be01dfb shown=7cd2
+  1 shapes=[] undo=22/0 project=9ff07e1e shown=7cd2
   2 (text to the clipboard)
 # "Edit Shapes" + click the drawing
   1 handles=None
@@ -386,7 +386,7 @@
 # key Shift+M
   1 shown=70a2
 # "Add a sheet of the job's size"
-  1 from=[1364 456] to [1391 430] undo=23/0 project=3f6e2c5e
+  1 from=[1364 456] to [1391 430] undo=23/0 project=6de8af91
   2 shown=cbd5
 # key Ctrl+R
 # key C

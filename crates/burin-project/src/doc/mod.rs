@@ -19,6 +19,7 @@ mod levels;
 #[cfg(test)]
 mod saved_tests;
 mod sheets;
+mod tool_rows;
 
 pub use file::{Unreadable, FORMAT};
 
@@ -217,7 +218,7 @@ impl Doc {
 
 impl Default for Doc {
     fn default() -> Self {
-        Doc {
+        let mut doc = Doc {
             job: Job::default(),
             vectors: Shapes::default(),
             piece_names: Default::default(),
@@ -251,6 +252,9 @@ impl Default for Doc {
             no_go: Vec::new(),
             no_go_gap: 0.0,
             cut_material: None,
-        }
+        };
+        // Each row of the tool list its own number.
+        doc.number_tool_rows();
+        doc
     }
 }

@@ -247,6 +247,7 @@ impl App {
             self.work.doc.toolpaths.iter().map(|t| t.moves().len() as u64).sum(),
         );
         self.recalc_question(ctx);
+        crate::ui::toolpaths::tool_rows::keep_in_step(self);
         let made = self.machining.poll_recalc(&mut self.work, &mut self.model3d);
         self.show_worked_out(made);
     }

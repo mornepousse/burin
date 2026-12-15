@@ -9855,3 +9855,18 @@ msgstr "plaque, bord gauche"
 
 msgid "Their shapes are gone, so these were saved as they were worked out: {}"
 msgstr "Leurs formes n'existent plus : ces parcours ont été enregistrés tels qu'ils avaient été calculés : {}"
+
+msgid "Used by {} toolpath: a change here changes it, and it is worked out again."
+msgid_plural "Used by {} toolpaths: a change here changes them all, and they are worked out again."
+msgstr[0] "Utilisée par {} parcours : la modifier ici le modifie, et il est recalculé."
+msgstr[1] "Utilisée par {} parcours : la modifier ici les modifie tous, et ils sont recalculés."
+
+msgid "{} toolpath uses this tool: give it another first."
+msgid_plural "{} toolpaths use this tool: give them another first."
+msgstr[0] "{} parcours utilise cette fraise : donnez-lui-en une autre d'abord."
+msgstr[1] "{} parcours utilisent cette fraise : donnez-leur-en une autre d'abord."
+
+msgid "This tool is also used by {} other toolpath: a change here changes it too."
+msgid_plural "This tool is also used by {} other toolpaths: a change here changes them too."
+msgstr[0] "Cette fraise sert aussi à {} autre parcours : la modifier ici le modifie aussi."
+msgstr[1] "Cette fraise sert aussi à {} autres parcours : la modifier ici les modifie aussi."

@@ -447,6 +447,8 @@ fn one_machine_file_for_each_tool() {
     other.op.name = "Profile other tool".into();
     other.op.tool.dia *= 2.0;
     other.op.tool.name = "Bigger".into();
+    // Another tool is another row of the list.
+    other.op.tool.id = 0;
     h.state_mut().work.doc.toolpaths.extend([same, other]);
     assert_eq!(h.state().tool_files(), vec![vec![0, 1], vec![2]]);
     h.state_mut().machining.right = RightMode::Save;

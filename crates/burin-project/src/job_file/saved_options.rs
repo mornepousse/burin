@@ -74,7 +74,8 @@ pub(super) fn saved_tool(saved: &burin_files::import::crv3d::SavedToolpath) -> T
     let mut tool =
         default_tools().into_iter().find(|t| t.metric && t.kind == relief::ToolKind::EndMill).unwrap_or_else(|| default_tools().remove(0));
     if let Some(t) = &saved.tool {
-        tool.name.clone_from(&t.name);
+        // Names in those files end in a nul.
+        tool.name = t.name.trim_end_matches(char::from(0)).to_string();
         tool.number = t.number;
         tool.dia = t.dia;
         tool.pass_depth = t.pass_depth;

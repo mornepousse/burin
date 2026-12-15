@@ -65,6 +65,8 @@ impl Machining {
         let asked = toolpath::deepest_cut_in(&form, work.doc.job.thickness()) > work.doc.job.deepest_allowed() + crate::geom::SAME;
         let (first, count) = (editing.unwrap_or(work.doc.toolpaths.len()), made.len());
         let made = self.keep_calculated(work, made, editing);
+        // Its tools as the form set them are their rows' now: the other toolpaths follow.
+        work.doc.tools_to_rows(&form);
         warn_of_codes(work);
         if !asked {
             warn_if_too_deep(work, &(first..first + count).collect::<Vec<_>>());

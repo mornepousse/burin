@@ -54,7 +54,8 @@ fn tool_of(doc: &Doc, tool: &Tool, kind: ToolKind, dia: f64) -> Tool {
     match doc.tools.iter().find(|t| same(t)) {
         Some(t) => t.clone(),
         None => {
-            let mut t = tool.in_units(metric);
+            // Another cutter: a row of its own in the tool list, not a change to this one's.
+            let mut t = Tool { id: 0, ..tool.in_units(metric) };
             t.kind = kind;
             t.dia = dia;
             t.name = t.label();
@@ -112,7 +113,7 @@ fn v_bit_for(doc: &Doc, tool: &Tool, t: f64) -> Tool {
     if let Some(c) = doc.tools.iter().filter(|c| fits(c)).min_by(|a, b| a.dia.total_cmp(&b.dia)) {
         return c.clone();
     }
-    let mut c = tool.in_units(metric);
+    let mut c = Tool { id: 0, ..tool.in_units(metric) };
     c.kind = ToolKind::VBit;
     c.angle = RIGHT_ANGLE;
     c.dia = (needed / per_mm + 1.0).ceil() * per_mm;

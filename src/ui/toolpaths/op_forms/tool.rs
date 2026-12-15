@@ -28,6 +28,20 @@ impl Machining {
             }
             self.tp_list.passes_line(ui, op);
             if self.tp_list.edit_passes {
+                // The list's tool: a change here is one for every toolpath using it.
+                let others = doc.toolpaths_using(op.tool.id).saturating_sub(usize::from(self.editing_uses(doc, op)));
+                if others > 0 {
+                    ui.label(
+                        RichText::new(tn!(
+                            others,
+                            "This tool is also used by {} other toolpath: a change here changes it too.",
+                            "This tool is also used by {} other toolpaths: a change here changes them too.",
+                            others
+                        ))
+                        .size(11.5)
+                        .color(theme::MUTED()),
+                    );
+                }
                 tool_numbers(ui, op, unit);
             }
             if op.kind == OpKind::Engrave {
@@ -43,6 +57,14 @@ impl Machining {
                 );
             }
         });
+    }
+}
+
+impl Machining {
+    /// Whether the toolpath this form edits is one of those using its tool's row.
+    fn editing_uses(&self, doc: &Doc, op: &Op) -> bool {
+        let RightMode::Op { editing: Some(i), .. } = &self.right else { return false };
+        doc.toolpaths.get(*i).is_some_and(|t| t.op.tool.id == op.tool.id)
     }
 }
 

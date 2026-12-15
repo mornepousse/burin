@@ -34,6 +34,14 @@ impl Machining {
                 item.op.change_units(k, metric);
             }
         }
+        // Their tools were rows of another project's list: here they find the row set like them,
+        // or become rows of their own.
+        for item in &mut template.toolpaths {
+            let op = &mut item.op;
+            for tool in std::iter::once(&mut op.tool).chain(op.clearance_tool.as_mut()).chain(op.more_clearance.iter_mut()) {
+                tool.id = 0;
+            }
+        }
         let mut missing: Vec<String> = Vec::new();
         for name in template.toolpaths.iter().flat_map(layers_wanted) {
             if !work.doc.layers.iter().any(|l| l.name == *name) && !missing.contains(name) {

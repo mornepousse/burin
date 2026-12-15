@@ -64,6 +64,8 @@ pub(super) struct ToolListState {
     /// The tool list shows only the tools with rates of their own for the job's material.
     pub for_material: bool,
     pub open: bool,
+    /// How many toolpaths use each row, by its number, as the list was opened.
+    pub in_use: Vec<(u64, usize)>,
 }
 
 /// The toolpath list: groups folded away, names being typed, a toolpath being dropped.

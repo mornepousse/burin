@@ -153,13 +153,25 @@ impl ToolListState {
             }
             if wide(ui, crate::i18n::tr("Copy ..."), 68.0).clicked() {
                 if let Some(mut t) = tools.get(self.index).cloned() {
+                    // Another tool, with its own row: the toolpaths stay with the first.
+                    t.id = 0;
                     t.name += crate::i18n::tr(" copy");
                     t.number = tools.iter().map(|t| t.number).max().unwrap_or(0) + 1;
                     tools.push(t);
                     self.index = tools.len() - 1;
                 }
             }
-            if ui.add_enabled(tools.len() > 1, egui::Button::new(crate::i18n::tr("Delete")).min_size(vec2(68.0, 20.0))).clicked() {
+            // A tool toolpaths use stays until they have another.
+            let used = tools.get(self.index).map_or(0, |t| self.used_by(t.id));
+            let delete = ui
+                .add_enabled(tools.len() > 1 && used == 0, egui::Button::new(crate::i18n::tr("Delete")).min_size(vec2(68.0, 20.0)))
+                .on_disabled_hover_text(tn!(
+                    used,
+                    "{} toolpath uses this tool: give it another first.",
+                    "{} toolpaths use this tool: give them another first.",
+                    used
+                ));
+            if delete.clicked() {
                 tools.remove(self.index);
                 self.index = self.index.min(tools.len() - 1);
             }

@@ -84,7 +84,10 @@ impl Doc {
         if stamp.format > FORMAT {
             return Err(Unreadable::Newer { format: stamp.format, written_by: stamp.written_by });
         }
-        serde_json::from_str(text).map_err(|_| Unreadable::NotAProject)
+        let mut doc: Doc = serde_json::from_str(text).map_err(|_| Unreadable::NotAProject)?;
+        // Each toolpath's tool is a row of the tool list: an older file's copies find theirs.
+        let _ = doc.follow_tool_rows();
+        Ok(doc)
     }
 
     /// Takes out the shapes whose numbers nothing could draw (a damaged file), and brings sizes

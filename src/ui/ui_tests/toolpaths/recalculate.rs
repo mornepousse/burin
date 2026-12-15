@@ -280,3 +280,36 @@ fn changing_the_unit_leaves_toolpaths_with_their_shapes() {
     app.work.doc.set_units(Units::Inches);
     assert_eq!(app.work.doc.follow_tasks().len(), 1);
 }
+
+#[test]
+fn a_tool_is_one_row_of_the_list_for_every_toolpath_using_it() {
+    let (mut h, _) = job_with_shape(Prim::Circle { c: [5.0, 5.0], r: 1.0 });
+    for _ in 0..2 {
+        h.state_mut().start_op(crate::cam::toolpath::OpKind::Drill);
+        h.state_mut().calculate_op();
+        h.run();
+    }
+    let ids = |h: &Harness<'static, App>| h.state().work.doc.toolpaths.iter().map(|t| t.op.tool.id).collect::<Vec<_>>();
+    let id = ids(&h)[0];
+    assert!(id != 0 && ids(&h) == [id, id], "both toolpaths use one row: {:?}", ids(&h));
+    // Changed in one toolpath's form: the row changes, and the other toolpath with it.
+    h.state_mut().work.selection.toolpath = Some(0);
+    h.state_mut().edit_toolpath();
+    let slower = h.state().work.doc.toolpaths[0].op.tool.feed / 2.0;
+    if let RightMode::Op { op, .. } = &mut h.state_mut().machining.right {
+        op.tool.feed = slower;
+    }
+    h.state_mut().calculate_op();
+    h.run();
+    h.run();
+    let doc = &h.state().work.doc;
+    assert_eq!(doc.tools.iter().find(|t| t.id == id).unwrap().feed, slower, "the row took it");
+    assert!(doc.toolpaths.iter().all(|t| t.op.tool.feed == slower), "both toolpaths");
+    assert!(h.state().machining.stale.tools_behind.is_empty(), "worked out again");
+    // Changed in the list: both follow.
+    let r = h.state().work.doc.tools.iter().position(|t| t.id == id).unwrap();
+    h.state_mut().work.doc.tools[r].rpm += 1000.0;
+    h.run();
+    let rpm = h.state().work.doc.tools[r].rpm;
+    assert!(h.state().work.doc.toolpaths.iter().all(|t| t.op.tool.rpm == rpm));
+}

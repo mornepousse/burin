@@ -20,8 +20,14 @@ mod tree;
 pub(crate) use tool_form::web_links;
 
 impl ToolListState {
+    /// How many toolpaths use the row with this number.
+    pub(super) fn used_by(&self, id: u64) -> usize {
+        self.in_use.iter().find(|(i, _)| *i == id && id != 0).map_or(0, |(_, n)| *n)
+    }
+
     pub(crate) fn open_tool_list(&mut self, doc: &Doc, target: Option<u8>) {
         self.edit = Some(doc.tools.clone());
+        self.in_use = doc.tools.iter().map(|t| (t.id, doc.toolpaths_using(t.id))).collect();
         self.groups_edit.clone_from(&doc.tool_groups);
         self.group_picked = None;
         self.target = target;
@@ -83,6 +89,19 @@ impl Machining {
                         ui.vertical(|ui| {
                             ui.set_width(350.0);
                             let Some(t) = tools.get_mut(self.tool_list.index) else { return };
+                            // One tool for all of them: a change here is a change in each.
+                            let used = self.tool_list.used_by(t.id);
+                            if used > 0 {
+                                ui.label(
+                                    egui::RichText::new(tn!(
+                                        used,
+                                        "Used by {} toolpath: a change here changes it, and it is worked out again.",
+                                        "Used by {} toolpaths: a change here changes them all, and they are worked out again.",
+                                        used
+                                    ))
+                                    .color(crate::ui::theme::MUTED()),
+                                );
+                            }
                             tool_form(ui, t, &mut chosen, machine.as_deref());
                         });
                     })

@@ -45,6 +45,10 @@ pub struct Tool {
     /// writes it just after its name (0.794 for a 3.175 mm V-bit whose stepover is 0.133).
     #[serde(default, skip_serializing_if = "is_zero_f64")]
     pub clear_step: f64,
+    /// Its row in the project's tool list: every toolpath with this number uses that row's tool,
+    /// so a change to the row is a change for all of them. 0 for a tool in no list yet.
+    #[serde(default, skip_serializing_if = "is_zero_u64")]
+    pub id: u64,
 }
 
 impl Tool {
@@ -138,6 +142,7 @@ pub fn default_tools() -> Vec<Tool> {
             name_values: String::new(),
             group: String::new(),
             clear_step: 0.0,
+            id: 0,
         };
         tool.name = tool.label();
         tool
@@ -163,6 +168,10 @@ pub fn default_tools() -> Vec<Tool> {
         t(VBit, 25.0, 90.0, 6.0, 0.04, 2000.0, 600.0, true, 18),
         t(Drill, 6.0, 0.0, 6.0, 1.0, 800.0, 400.0, true, 19),
     ]
+}
+
+fn is_zero_u64(v: &u64) -> bool {
+    *v == 0
 }
 
 fn is_zero_f64(v: &f64) -> bool {

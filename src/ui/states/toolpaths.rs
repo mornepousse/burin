@@ -357,6 +357,8 @@ pub(super) fn checks(app: &mut App) {
     app.layout.view3d = false;
     app.work.doc.toolpaths[2].op.tool.flute_length = 0.05;
     app.work.doc.toolpaths[2].op.tool.feed = 0.0;
+    // A tool of its own, not the list's.
+    app.work.doc.toolpaths[2].op.tool.id = 0;
     app.machining.checks.open = true;
     app.machining.checks.for_save = Some(None);
 }

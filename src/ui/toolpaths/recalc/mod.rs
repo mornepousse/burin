@@ -75,6 +75,8 @@ pub struct StaleState {
     pub all: bool,
     /// Why the toolpaths should be recalculated, when it isn't the material.
     pub note: Option<String>,
+    /// Toolpaths whose tool's row in the tool list has changed, waiting to be worked out again.
+    pub tools_behind: Vec<usize>,
 }
 
 /// What it takes to work a toolpath out and send it back to the window.

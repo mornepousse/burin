@@ -64,11 +64,15 @@ fn merging_says_why_it_cannot() {
     click(&mut h, "Merge");
     h.get_by_label("Two visible toolpaths at least are needed to merge.");
     h.state_mut().work.doc.toolpaths[1].visible = true;
+    // Another tool: another row of the list.
+    let row = h.state().work.doc.toolpaths[1].op.tool.id;
     h.state_mut().work.doc.toolpaths[1].op.tool.dia *= 2.0;
+    h.state_mut().work.doc.toolpaths[1].op.tool.id = 0;
     h.run();
     click(&mut h, "Merge");
     h.get_by_label("All the toolpaths to merge must use the same tool. The visible ones don't.");
     h.state_mut().work.doc.toolpaths[1].op.tool.dia /= 2.0;
+    h.state_mut().work.doc.toolpaths[1].op.tool.id = row;
     h.state_mut().work.doc.toolpaths[1].clear_moves();
     h.run();
     click(&mut h, "Merge");

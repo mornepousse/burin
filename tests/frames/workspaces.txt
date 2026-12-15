@@ -65,7 +65,7 @@
   2 shown=ea39
 
 == Design, sample
-  1 screen=Work Design shapes=[] toolpath=0 component=1 model=made from=[577 895] to [654 817] project=1689cb43 shown=ea39
+  1 screen=Work Design shapes=[] toolpath=0 component=1 model=made from=[577 895] to [654 817] project=a091c120 shown=ea39
 # Machining
   1 screen=Work Machining from=[594 895] to [671 817] shown=f9c2
 # Toolpath preview
@@ -193,7 +193,7 @@
   2 shown=ea39
 
 == Machining, sample
-  1 screen=Work Machining shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=1689cb43 shown=f9c2
+  1 screen=Work Machining shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=a091c120 shown=f9c2
 # Machining
 # Toolpath preview
   1 right=Preview view=3D shown=cb7e

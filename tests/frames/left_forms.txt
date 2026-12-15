@@ -25,12 +25,12 @@
   1 left=Draw(Circle) shapes=[] shown=e773
   2 shown=d886
 # Enter
-  1 left=Draw(Circle editing) shapes=[6] undo=1/0 dirty=true project=7ca6e29e shown=10ee
+  1 left=Draw(Circle editing) shapes=[6] undo=1/0 dirty=true project=a6c3e757 shown=10ee
   2 shown=108c
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=0/1 project=f83859df shown=c627
+  1 shapes=[] status="Undid the last change" undo=0/1 project=2219edc6 shown=c627
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=7ca6e29e shown=e5f3
+  1 status="Redid the change" undo=1/0 project=a6c3e757 shown=e5f3
 
 == Draw circle: the same frame as Enter
   1 from=[424 895] to [501 817] shown=596d
@@ -89,15 +89,15 @@
   1 left=Draw(Circle) shapes=[] shown=e773
   2 shown=d886
 # click [7.0, 3.8]
-  1 left=Draw(Circle editing) shapes=[6] undo=1/0 dirty=true project=90098220 shown=a118
+  1 left=Draw(Circle editing) shapes=[6] undo=1/0 dirty=true project=5f42f629 shown=a118
   2 shown=1245
 # click [1.0, 1.0]
-  1 shapes=[7] undo=2/0 project=7594a544 shown=5a0c
+  1 shapes=[7] undo=2/0 project=bc6cf143 shown=5a0c
   2 shown=3303
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=1/1 project=90098220 shown=7df5
+  1 shapes=[] status="Undid the last change" undo=1/1 project=5f42f629 shown=7df5
 # Ctrl+Z
-  1 undo=0/2 project=f83859df shown=01e2
+  1 undo=0/2 project=2219edc6 shown=01e2
 
 == Draw circle: another tab
   1 from=[424 895] to [501 817] shown=596d
@@ -191,12 +191,12 @@
   1 left=Draw(Ellipse) shapes=[] shown=e773
   2 shown=243a
 # Enter
-  1 left=Draw(Ellipse editing) shapes=[6] undo=1/0 dirty=true project=a705cf4b shown=0558
+  1 left=Draw(Ellipse editing) shapes=[6] undo=1/0 dirty=true project=d997a7f4 shown=0558
   2 shown=b527
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=0/1 project=f83859df shown=9ccd
+  1 shapes=[] status="Undid the last change" undo=0/1 project=2219edc6 shown=9ccd
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=a705cf4b shown=54a2
+  1 status="Redid the change" undo=1/0 project=d997a7f4 shown=54a2
 
 == Draw ellipse + Enter
   1 from=[424 895] to [501 817] shown=596d
@@ -244,12 +244,12 @@
   1 left=Draw(Rect) shapes=[] shown=e773
   2 shown=c89a
 # Enter
-  1 left=Draw(Rect editing) shapes=[6] undo=1/0 dirty=true project=3ea56040 shown=116c
+  1 left=Draw(Rect editing) shapes=[6] undo=1/0 dirty=true project=344df2c9 shown=116c
   2 shown=ef13
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=0/1 project=f83859df shown=a4db
+  1 shapes=[] status="Undid the last change" undo=0/1 project=2219edc6 shown=a4db
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=3ea56040 shown=2a15
+  1 status="Redid the change" undo=1/0 project=344df2c9 shown=2a15
 
 == Draw rectangle: the same frame as Enter
   1 from=[424 895] to [501 817] shown=596d
@@ -308,15 +308,15 @@
   1 left=Draw(Rect) shapes=[] shown=e773
   2 shown=c89a
 # click [7.0, 3.8]
-  1 left=Draw(Rect editing) shapes=[6] undo=1/0 dirty=true project=89806074 shown=0d5f
+  1 left=Draw(Rect editing) shapes=[6] undo=1/0 dirty=true project=58dfb4f5 shown=0d5f
   2 shown=92ef
 # click [1.0, 1.0]
-  1 shapes=[7] undo=2/0 project=8386f78c shown=85e1
+  1 shapes=[7] undo=2/0 project=b451558b shown=85e1
   2 shown=1244
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=1/1 project=89806074 shown=5d33
+  1 shapes=[] status="Undid the last change" undo=1/1 project=58dfb4f5 shown=5d33
 # Ctrl+Z
-  1 undo=0/2 project=f83859df shown=c7fa
+  1 undo=0/2 project=2219edc6 shown=c7fa
 
 == Draw rectangle: another tab
   1 from=[424 895] to [501 817] shown=596d
@@ -410,12 +410,12 @@
   1 left=Draw(Polygon) shapes=[] shown=e773
   2 shown=c817
 # Enter
-  1 left=Draw(Polygon editing) shapes=[6] undo=1/0 dirty=true project=8a3fcd0e shown=d621
+  1 left=Draw(Polygon editing) shapes=[6] undo=1/0 dirty=true project=726e7767 shown=d621
   2 shown=d0e6
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=0/1 project=f83859df shown=8d3f
+  1 shapes=[] status="Undid the last change" undo=0/1 project=2219edc6 shown=8d3f
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=8a3fcd0e shown=62c4
+  1 status="Redid the change" undo=1/0 project=726e7767 shown=62c4
 
 == Draw polygon + Enter
   1 from=[424 895] to [501 817] shown=596d
@@ -463,12 +463,12 @@
   1 left=Draw(Star) shapes=[] shown=e773
   2 shown=f766
 # Enter
-  1 left=Draw(Star editing) shapes=[6] undo=1/0 dirty=true project=ed7f0922 shown=75e2
+  1 left=Draw(Star editing) shapes=[6] undo=1/0 dirty=true project=541adb93 shown=75e2
   2 shown=886a
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=0/1 project=f83859df shown=071c
+  1 shapes=[] status="Undid the last change" undo=0/1 project=2219edc6 shown=071c
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=ed7f0922 shown=425d
+  1 status="Redid the change" undo=1/0 project=541adb93 shown=425d
 
 == Draw star + Enter
   1 from=[424 895] to [501 817] shown=596d
@@ -674,12 +674,12 @@
   1 left=Draw(Arc) shapes=[] shown=e773
   2 shown=488a
 # Enter
-  1 left=Draw(Arc editing) shapes=[6] undo=1/0 dirty=true project=3ac05509 shown=9ef7
+  1 left=Draw(Arc editing) shapes=[6] undo=1/0 dirty=true project=362f31fa shown=9ef7
   2 shown=e1e3
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=0/1 project=f83859df shown=941c
+  1 shapes=[] status="Undid the last change" undo=0/1 project=2219edc6 shown=941c
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=3ac05509 shown=5cf3
+  1 status="Redid the change" undo=1/0 project=362f31fa shown=5cf3
 
 == Draw arc + Enter
   1 from=[424 895] to [501 817] shown=596d
@@ -885,12 +885,12 @@
   1 left=Draw(Spiral) shapes=[] shown=e773
   2 shown=e65d
 # Enter
-  1 left=Draw(Spiral editing) shapes=[6] undo=1/0 dirty=true project=983f56de shown=35b8
+  1 left=Draw(Spiral editing) shapes=[6] undo=1/0 dirty=true project=65f80a17 shown=35b8
   2 shown=4632
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=0/1 project=f83859df shown=c123
+  1 shapes=[] status="Undid the last change" undo=0/1 project=2219edc6 shown=c123
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=983f56de shown=b36a
+  1 status="Redid the change" undo=1/0 project=65f80a17 shown=b36a
 
 == Draw spiral + Enter
   1 from=[424 895] to [501 817] shown=596d
@@ -938,12 +938,12 @@
   1 left=Draw(Text)
   2 shown=84bb
 # Enter
-  1 left=Draw(Text editing) shapes=[6] undo=1/0 dirty=true project=1d6c452a shown=bb6c
+  1 left=Draw(Text editing) shapes=[6] undo=1/0 dirty=true project=2178b1bb shown=bb6c
   2 shown=b5ce
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=0/1 project=f83859df shown=df84
+  1 shapes=[] status="Undid the last change" undo=0/1 project=2219edc6 shown=df84
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=1d6c452a shown=4af1
+  1 status="Redid the change" undo=1/0 project=2178b1bb shown=4af1
 
 == Draw text: the same frame as Enter
   1 from=[424 895] to [501 817] shown=596d
@@ -1003,15 +1003,15 @@
   1 left=Draw(Text)
   2 shown=84bb
 # click [7.0, 3.8]
-  1 left=Draw(Text editing) shapes=[6] undo=1/0 dirty=true project=f6982041 shown=114b
+  1 left=Draw(Text editing) shapes=[6] undo=1/0 dirty=true project=c6b10692 shown=114b
   2 shown=0e6f
 # click [1.0, 1.0]
-  1 shapes=[7] undo=2/0 project=53cfe788 shown=4eff
+  1 shapes=[7] undo=2/0 project=4e5e3d9f shown=4eff
   2 shown=0b7e
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=1/1 project=f6982041 shown=105e
+  1 shapes=[] status="Undid the last change" undo=1/1 project=c6b10692 shown=105e
 # Ctrl+Z
-  1 undo=0/2 project=f83859df shown=533c
+  1 undo=0/2 project=2219edc6 shown=533c
 
 == Draw text: another tab
   1 from=[424 895] to [501 817] shown=596d
@@ -1105,12 +1105,12 @@
   1 left=Draw(Code) shapes=[] shown=e773
   2 shown=2127
 # Enter
-  1 left=Draw(Code editing) shapes=[6] undo=1/0 dirty=true project=5600dd29 shown=ac8d
+  1 left=Draw(Code editing) shapes=[6] undo=1/0 dirty=true project=7b1b6d9a shown=ac8d
   2 shown=bd4a
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=0/1 project=f83859df shown=ef45
+  1 shapes=[] status="Undid the last change" undo=0/1 project=2219edc6 shown=ef45
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=5600dd29 shown=eb50
+  1 status="Redid the change" undo=1/0 project=7b1b6d9a shown=eb50
 
 == Draw a QR code or a bar code: the same frame as Enter
   1 from=[424 895] to [501 817] shown=596d
@@ -1119,7 +1119,7 @@
   1 left=Draw(Code) shapes=[] shown=e773
   2 shown=2127
 # Close + Enter
-  1 left=Draw(Code editing) shapes=[6] undo=1/0 dirty=true project=5600dd29 shown=ac8d
+  1 left=Draw(Code editing) shapes=[6] undo=1/0 dirty=true project=7b1b6d9a shown=ac8d
   2 shown=bd4a
 
 == Draw a QR code or a bar code: another form
@@ -1169,15 +1169,15 @@
   1 left=Draw(Code) shapes=[] shown=e773
   2 shown=2127
 # click [7.0, 3.8]
-  1 left=Draw(Code editing) shapes=[6] undo=1/0 dirty=true project=b3a3cb3a shown=4b44
+  1 left=Draw(Code editing) shapes=[6] undo=1/0 dirty=true project=dc3f60eb shown=4b44
   2 shown=c7a2
 # click [1.0, 1.0]
-  1 shapes=[7] undo=2/0 project=da79581b shown=7e46
+  1 shapes=[7] undo=2/0 project=cdab4da2 shown=7e46
   2 shown=756e
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=1/1 project=b3a3cb3a shown=e3a8
+  1 shapes=[] status="Undid the last change" undo=1/1 project=dc3f60eb shown=e3a8
 # Ctrl+Z
-  1 undo=0/2 project=f83859df shown=092b
+  1 undo=0/2 project=2219edc6 shown=092b
 
 == Draw a QR code or a bar code: another tab
   1 from=[424 895] to [501 817] shown=596d
@@ -1976,12 +1976,12 @@
   1 left=Xform(Fillet)
   2 shown=e463
 # click [7.0, 3.8]
-  1 undo=1/0 dirty=true project=64bf5845 shown=f98c
+  1 undo=1/0 dirty=true project=a1daf356 shown=f98c
   2 shown=41ed
 # click [1.0, 1.0]
   1 status="Click on a corner of a shape."
 # Ctrl+Z
-  1 status="Undid the last change" undo=0/1 project=f83859df shown=d288
+  1 status="Undid the last change" undo=0/1 project=2219edc6 shown=d288
 # Ctrl+Z
 
 == Create fillets: another tab
@@ -2281,7 +2281,7 @@
   1 left=Xform(Bulk)
   2 shown=4946
 # Close + Q
-  1 left=Draw(Rect editing) shapes=[6] undo=1/0 dirty=true project=3ea56040 shown=116c
+  1 left=Draw(Rect editing) shapes=[6] undo=1/0 dirty=true project=344df2c9 shown=116c
   2 shown=ef13
 # Escape
   1 left=none shown=5946
@@ -2568,11 +2568,11 @@
   1 soon=Some(2)
   2 soon=Some(1) shown=950b
   3 soon=Some(0) shown=272b
-  4 shapes=[6] soon=None status="Texture made." undo=1/0 dirty=true project=b28a67ed shown=11da
+  4 shapes=[6] soon=None status="Texture made." undo=1/0 dirty=true project=5b495596 shown=11da
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=0/1 project=f83859df shown=125a
+  1 shapes=[] status="Undid the last change" undo=0/1 project=2219edc6 shown=125a
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=b28a67ed shown=8af5
+  1 status="Redid the change" undo=1/0 project=5b495596 shown=8af5
 
 == Create vector texture: the same frame as Enter
   1 from=[424 895] to [501 817] shown=596d
@@ -2738,11 +2738,11 @@
   1 soon=Some(2)
   2 soon=Some(1) shown=fdb4
   3 soon=Some(0) shown=8cba
-  4 shapes=[6] soon=None undo=1/0 dirty=true project=105cf0e1 shown=b507
+  4 shapes=[6] soon=None undo=1/0 dirty=true project=fe9bd8b2 shown=b507
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=0/1 project=f83859df shown=b8c1
+  1 shapes=[] status="Undid the last change" undo=0/1 project=2219edc6 shown=b8c1
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=105cf0e1 shown=1373
+  1 status="Redid the change" undo=1/0 project=fe9bd8b2 shown=1373
 
 == Offset: the same frame as Enter
   1 from=[424 895] to [501 817] shown=596d
@@ -2905,12 +2905,12 @@
   1 left=Xform(BlockCopy)
   2 shown=18dd
 # Enter
-  1 shapes=[1, 2, 6, 7, 8, 9, 10, 11] undo=1/0 dirty=true project=0139e539 shown=7c66
+  1 shapes=[1, 2, 6, 7, 8, 9, 10, 11] undo=1/0 dirty=true project=fe525eb4 shown=7c66
   2 shown=8611
 # Ctrl+Z
-  1 shapes=[1, 2] status="Undid the last change" undo=0/1 project=f83859df shown=4fda
+  1 shapes=[1, 2] status="Undid the last change" undo=0/1 project=2219edc6 shown=4fda
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=0139e539 shown=1b53
+  1 status="Redid the change" undo=1/0 project=fe525eb4 shown=1b53
 
 == Array copy: the same frame as Enter
   1 from=[424 895] to [501 817] shown=596d
@@ -3071,12 +3071,12 @@
   1 left=Xform(CircularCopy)
   2 shown=74d6
 # Enter
-  1 shapes=[1, 2, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27] undo=1/0 dirty=true project=c0071dd0 shown=ec46
+  1 shapes=[1, 2, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27] undo=1/0 dirty=true project=3d75ef8d shown=ec46
   2 shown=de2d
 # Ctrl+Z
-  1 shapes=[1, 2] status="Undid the last change" undo=0/1 project=f83859df shown=e3b9
+  1 shapes=[1, 2] status="Undid the last change" undo=0/1 project=2219edc6 shown=e3b9
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=c0071dd0 shown=2a23
+  1 status="Redid the change" undo=1/0 project=3d75ef8d shown=2a23
 
 == Circular copy: the same frame as Enter
   1 from=[424 895] to [501 817] shown=596d
@@ -3237,12 +3237,12 @@
   1 left=Xform(CopyAlong)
   2 shown=7104
 # Enter
-  1 shapes=[6, 7, 8, 9, 10] undo=1/0 dirty=true project=17fb0013 shown=83b7
+  1 shapes=[6, 7, 8, 9, 10] undo=1/0 dirty=true project=3f90c948 shown=83b7
   2 shown=1817
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=0/1 project=f83859df shown=fa3a
+  1 shapes=[] status="Undid the last change" undo=0/1 project=2219edc6 shown=fa3a
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=17fb0013 shown=07d1
+  1 status="Redid the change" undo=1/0 project=3f90c948 shown=07d1
 
 == Copy along vectors: the same frame as Enter
   1 from=[424 895] to [501 817] shown=596d
@@ -3403,12 +3403,12 @@
   1 left=Xform(Nest)
   2 shown=69b6
 # Enter
-  1 status="Nested 2 parts." undo=1/0 dirty=true project=9813bd26 shown=a6dd
+  1 status="Nested 2 parts." undo=1/0 dirty=true project=4b7736ab shown=a6dd
   2 shown=79c2
 # Ctrl+Z
-  1 status="Undid the last change" undo=0/1 project=f83859df shown=eb37
+  1 status="Undid the last change" undo=0/1 project=2219edc6 shown=eb37
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=9813bd26 shown=79c2
+  1 status="Redid the change" undo=1/0 project=4b7736ab shown=79c2
 
 == Nest parts: the same frame as Enter
   1 from=[424 895] to [501 817] shown=596d
@@ -3633,7 +3633,7 @@
   1 picked=1
   2 shown=d44e
 # click [1.0, 1.0]
-  1 picked=0 status="Added the diameter rule." undo=1/0 dirty=true project=34eb2b62
+  1 picked=0 status="Added the diameter rule." undo=1/0 dirty=true project=58ce4845
   2 windows=["Modify"] shown=d189
 # Ctrl+Z
 # Ctrl+Z
@@ -4757,7 +4757,7 @@
   1 left=Xform(Distort)
   2 shown=e6d1
 # Close + Q
-  1 left=Draw(Rect editing) shapes=[6] undo=1/0 dirty=true project=3ea56040 shown=116c
+  1 left=Draw(Rect editing) shapes=[6] undo=1/0 dirty=true project=344df2c9 shown=116c
   2 shown=ef13
 # Escape
   1 left=none shown=5946
