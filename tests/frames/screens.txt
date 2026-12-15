@@ -592,16 +592,16 @@
 
 == screen support
   1 screen=Work Machining right=Preview shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=736837b1 shown=9985
-  2 windows=["Details for Support"] shown=9130
+  2 windows=["Details for Support"] shown=d2af
 # Close (if any) + Enter
   1 right=List
-  2 shown=815d
+  2 shown=ba3a
 # Ctrl+Z
 # Escape
 # ArrowDown
 # Ctrl+Y
 # Ctrl+A + Escape
-  1 shapes=[1, 2, 3] shown=bfdc
+  1 shapes=[1, 2, 3] shown=2381
 
 == screen sample3d
   1 right=Preview view=3D shapes=[] toolpath=0 component=1 model=made carved=true at 3 0 project=425994d4 shown=93bb

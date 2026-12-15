@@ -117,13 +117,19 @@ impl App {
 /// The details, plain text. The start-up log says how the window was opened.
 pub(super) fn support_text(doc: &Doc, surface: &SurfaceState) -> String {
     let moves: usize = doc.toolpaths.iter().map(|t| t.moves().len()).sum();
-    let seconds = |s: Option<f32>| s.map_or("-".to_string(), |s| format!("{s:.1} s"));
-    let log: Vec<String> =
-        crate::ui::startup::previous_log().lines().filter(|l| !l.starts_with("Message box")).map(str::to_string).collect();
+    // In the tests, what changes from one computer or run to another is left out, so the screen
+    // recorded is the same everywhere.
+    let seconds = |s: Option<f32>| s.filter(|_| !cfg!(test)).map_or("-".to_string(), |s| format!("{s:.1} s"));
+    let log: Vec<String> = if cfg!(test) {
+        Vec::new()
+    } else {
+        crate::ui::startup::previous_log().lines().filter(|l| !l.starts_with("Message box")).map(str::to_string).collect()
+    };
+    let system = if cfg!(test) { "System: (the computer)".to_string() } else { crate::ui::startup::system_line() };
     let mut out = format!(
         "Burin {}\n{}\n3D quality: {}\nLast picture: {}\nWhole preview: {}\nJob: {} x {} x {} {:?}, {} shapes, {} toolpaths, {} moves, resolution {}\n",
         env!("CARGO_PKG_VERSION"),
-        crate::ui::startup::system_line(),
+        system,
         surface.quality.name(),
         seconds(surface.picture_seconds),
         seconds(surface.preview_seconds),
