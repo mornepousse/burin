@@ -20,6 +20,7 @@ const FILES: &[(&str, &str)] = &[
     ("ncstudio.pp", include_str!("../../../../assets/posts/ncstudio.pp")),
     ("syntec-mm.pp", include_str!("../../../../assets/posts/syntec-mm.pp")),
     ("syntec-inch.pp", include_str!("../../../../assets/posts/syntec-inch.pp")),
+    ("syntec-60w-e-atc-mm.pp", include_str!("../../../../assets/posts/syntec-60w-e-atc-mm.pp")),
     ("fanuc-mm.pp", include_str!("../../../../assets/posts/fanuc-mm.pp")),
     ("fanuc-inch.pp", include_str!("../../../../assets/posts/fanuc-inch.pp")),
     ("shopbot-mm.pp", include_str!("../../../../assets/posts/shopbot-mm.pp")),
