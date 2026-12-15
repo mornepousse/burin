@@ -48,6 +48,34 @@ fn a_drawing_file_in_an_older_character_set_still_comes_in() {
 }
 
 #[test]
+fn plotter_and_embroidery_files_come_in_through_the_import_button() {
+    let dir = std::env::temp_dir().join(format!("burin-plotter-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let plot = dir.join("sign.plt");
+    std::fs::write(&plot, "IN;SP1;PU0,0;PD400,0,400,400,0,400,0,0;SP2;PU800,0;PD1200,0;PU;").unwrap();
+    let mut stitches = b"LA:SIGN".to_vec();
+    stitches.resize(512, b' ');
+    // Two stitches of a millimetre to the right, then the end.
+    stitches.extend([0x05, 0x00, 0x03, 0x05, 0x00, 0x03, 0x00, 0x00, 0xF3]);
+    let sewn = dir.join("sign.dst");
+    std::fs::write(&sewn, stitches).unwrap();
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    h.state_mut().work.doc.set_units(crate::project::Units::Mm);
+    h.state_mut().import_files(&[plot, sewn]);
+    std::fs::remove_dir_all(&dir).unwrap();
+    let work = &h.state().work;
+    assert_eq!(work.notices.message, None);
+    assert_eq!(work.doc.vectors.len(), 3);
+    let layer = |k: usize| work.doc.layers[work.doc.vectors[k].layer].name.clone();
+    assert_eq!((layer(0), layer(1)), ("Pen 1".to_string(), "Pen 2".to_string()));
+    assert!(work.doc.vectors[0].paths[0].closed && !work.doc.vectors[2].paths[0].closed);
+    let (lo, hi) = crate::geom::bbox(&work.doc.vectors[2].paths).unwrap();
+    assert!((hi[0] - lo[0] - 2.0).abs() < 1e-9, "{lo:?} {hi:?}");
+}
+
+#[test]
 fn a_boards_drill_and_outline_files_come_in_on_layers_of_their_own() {
     let dir = std::env::temp_dir().join(format!("burin-board-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();

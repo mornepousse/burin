@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 /// The pictures Burin reads, by the ends of their names.
 pub(crate) const PICTURES: [&str; 5] = ["png", "jpg", "jpeg", "bmp", "webp"];
 
-/// The drawings, circuit boards apart.
-const DRAWINGS: [&str; 6] = ["svg", "svgz", "dxf", "pdf", "ai", "eps"];
+/// The drawings, circuit boards apart: plotter and cutter files, and embroidery stitches, among them.
+const DRAWINGS: [&str; 12] = ["svg", "svgz", "dxf", "pdf", "ai", "eps", "plt", "hpgl", "hgl", "dst", "pes", "pec"];
 
 /// The 3D models.
 pub(crate) const MODELS: [&str; 3] = ["stl", "obj", "3mf"];

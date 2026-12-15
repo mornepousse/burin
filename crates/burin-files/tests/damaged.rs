@@ -57,6 +57,39 @@ fn damaged_svg_files() {
 }
 
 #[test]
+fn damaged_plotter_files() {
+    let plt = "\x1b.(;\x1b.I81;;17:IN;IP0,0,4000,4000;SC0,100,0,100;SP1;PU10,10;PD20,10,20 20;PR;PD-10,0;PA;PU0,0;SC;SP2;\nPU2000,2000;CI400;PD;AA1600,2000,180,5;AR100,100,-90;PU;ER400,800;EA0,0;RR4,4;DT*;LBlabel*;PE<=_7;LT2;PU;SP0;";
+    assert!(burin_files::import::hpgl::read(plt.as_bytes(), 25.4).unwrap().paths.len() >= 5, "whole, it reads");
+    survives("plotter file", plt.as_bytes(), true, |b| {
+        let _ = burin_files::import::hpgl::read(b, 25.4);
+    });
+}
+
+#[test]
+fn damaged_embroidery_files() {
+    // Stitches of three bytes: a jump, stitches every way, a change of thread, the end.
+    let mut dst = b"LA:STAR".to_vec();
+    dst.resize(512, b' ');
+    dst.extend([
+        0x05, 0x05, 0x83, 0x01, 0x00, 0x03, 0x80, 0x00, 0x03, 0x02, 0x08, 0x07, 0x40, 0x80, 0x23, 0x00, 0x00, 0xC3, 0x10, 0x04, 0x03,
+    ]);
+    dst.extend([0x01, 0x80, 0x03, 0x00, 0x00, 0xF3]);
+    assert_eq!(burin_files::import::embroidery::read(&dst, 25.4).unwrap().paths.len(), 2, "whole, it reads");
+    survives("stitch file", &dst, false, |b| {
+        let _ = burin_files::import::embroidery::read(b, 25.4);
+    });
+    // The block of moves of one or two bytes, behind its header.
+    let mut pes = b"#PES0001".to_vec();
+    pes.extend(16u32.to_le_bytes());
+    pes.resize(16 + 0x210, 0x20);
+    pes.extend([0x90, 100, 0, 20, 0, 0, 20, 108, 0, 0xA0, 5, 0x8F, 0xFF, 0xFE, 0xB0, 1, 0, 98, 9, 9, 0xFF, 0x00]);
+    assert_eq!(burin_files::import::embroidery::read(&pes, 25.4).unwrap().paths.len(), 2, "whole, it reads");
+    survives("stitch block", &pes, false, |b| {
+        let _ = burin_files::import::embroidery::read(b, 25.4);
+    });
+}
+
+#[test]
 fn damaged_circuit_board_files() {
     let drill =
         "M48\nMETRIC,TZ\nT1C0.800\nT2C3.0\n%\nG90\nG05\nT1\nX010000Y010000\nX020000Y010000\nR3X010000\nM25\nX1.0Y9.0\nM01\nM02X4.0\nG91\nX1.0\nG90\nT2\nX5.0Y5.0\nX1.0Y1.0G85X6.0Y1.0\nG00X1Y1\nM15\nG01X5Y5\nG02X9Y9A3\nM16\nM30\n";

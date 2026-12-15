@@ -785,6 +785,27 @@ msgstr "Ce fichier EPS est incomplet."
 msgid "This file is neither a PDF nor a PostScript drawing."
 msgstr "Ce fichier n'est ni un PDF ni un dessin PostScript."
 
+msgid "This file holds no plotter commands Burin knows."
+msgstr "Ce fichier ne contient aucune commande de traceur que Burin connaisse."
+
+msgid "The file gives its drawing in units of its own without saying the paper's size: its size may be wrong."
+msgstr "Le fichier donne son dessin dans ses propres unités sans dire la taille du papier : sa taille peut être fausse."
+
+msgid "Pen {}"
+msgstr "Plume {}"
+
+msgid "Thread colour {}"
+msgstr "Couleur de fil {}"
+
+msgid "This embroidery file is cut short: it holds no stitches."
+msgstr "Ce fichier de broderie est incomplet : il ne contient aucun point."
+
+msgid "This is not an embroidery file Burin can read."
+msgstr "Ce n'est pas un fichier de broderie que Burin sait lire."
+
+msgid "The file ends before its last stitch: what comes before came in."
+msgstr "Le fichier s'arrête avant son dernier point : ce qui précède a été importé."
+
 msgid "No page was found in this PDF file."
 msgstr "Aucune page n'a été trouvée dans ce fichier PDF."
 

@@ -13,7 +13,7 @@ mod entity;
 mod pairs;
 mod placing;
 mod polyline;
-mod round;
+pub(super) mod round;
 mod sections;
 mod spline;
 mod unit;

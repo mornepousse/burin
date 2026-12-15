@@ -11,6 +11,12 @@ screen: each has its tab under the menus, with a dot while it has changes not sa
 tab brings its project back as it was left, undo included; its cross closes it, asking about its
 changes first, and closing the window asks about each tab with changes.
 
+**Plotter and embroidery files can be imported.** The Import button reads cutter and plotter files
+(.plt, .hpgl, .hgl): each line drawn with the pen down comes in as a shape, closed when its ends
+meet, with circles, arcs and rectangles, on a layer by pen when there are several. It reads
+embroidery stitch files too (.dst, .pes, .pec): each run of stitches between jumps comes in as an
+open line through its stitches, on a layer by thread colour when there are several.
+
 **Offset both ways.** The offset tool can make an outline outside and one inside at once, and can
 delete the original outline.
 

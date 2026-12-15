@@ -16,7 +16,7 @@ fn steps_within(sag: f64, r: f64, sweep: f64) -> usize {
 }
 
 /// A whole circle: 128 sides, or more on one so wide that they would stray from it.
-pub(super) fn circle(c: P, r: f64, sag: f64) -> Vec<P> {
+pub(crate) fn circle(c: P, r: f64, sag: f64) -> Vec<P> {
     let n = steps_within(sag, r, TAU).max(SIDES).next_multiple_of(4).min(MOST_STEPS);
     (0..n)
         .map(|k| {
@@ -27,7 +27,7 @@ pub(super) fn circle(c: P, r: f64, sag: f64) -> Vec<P> {
 }
 
 /// An arc from `start` over `sweep`, in degrees.
-pub(super) fn arc(c: P, r: f64, start: f64, sweep: f64, sag: f64) -> Vec<P> {
+pub(crate) fn arc(c: P, r: f64, start: f64, sweep: f64, sag: f64) -> Vec<P> {
     let least = (sweep.abs() * LEAST_STEPS_PER_DEGREE).ceil().max(4.0) as usize;
     let n = steps_within(sag, r, sweep.to_radians()).max(least).min(MOST_STEPS);
     (0..=n)

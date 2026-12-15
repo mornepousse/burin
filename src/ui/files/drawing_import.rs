@@ -1,7 +1,7 @@
 //! Bringing the shapes of a drawing file into the job.
 
 use crate::geom::{self, Path};
-use crate::import::{dxfin, pcbin, pdfin, svg, LeftOut, LeftOuts, SizeDoubt, Weight};
+use crate::import::{dxfin, embroidery, hpgl, pcbin, pdfin, svg, Layered, LeftOut, LeftOuts, SizeDoubt, Weight};
 use crate::project::{Prim, Units};
 use crate::ui::files::import_notice::{FileNotice, ImportNotice};
 use crate::ui::files::importing::ending;
@@ -68,8 +68,8 @@ impl ImportNotice {
 }
 
 impl App {
-    /// Adds the shapes of a drawing (DXF, SVG, PDF, AI, EPS) or a circuit board's drill or Gerber
-    /// file to the job, selected.
+    /// Adds the shapes of a drawing (DXF, SVG, PDF, AI, EPS, a plotter's or an embroidery file) or a
+    /// circuit board's drill or Gerber file to the job, selected.
     pub(crate) fn import_drawing(&mut self, path: &std::path::Path) -> Result<(), String> {
         let bytes = crate::platform::read(path).map_err(|e| tf!("Could not read {}: {e}", path.display()))?;
         let DrawingRead { objects, layers, pictures, mut left_out, mut said, size_doubt, drill } =
@@ -110,7 +110,8 @@ fn is_odd(size: [f64; 2], sheet: [f64; 2]) -> bool {
     long > sheet_long + geom::NEAR || short > sheet_short + geom::NEAR || long < sheet_long * SMALL_PART
 }
 
-/// Reads the file by its kind: a circuit board, a printed page, an SVG, or else a DXF.
+/// Reads the file by its kind: a circuit board, a printed page, an SVG, a plotter's or an
+/// embroidery file, or else a DXF.
 fn read_drawing(path: &std::path::Path, bytes: &[u8], units: Units) -> Result<DrawingRead, String> {
     let metric = units == Units::Mm;
     let per_inch = if metric { 25.4 } else { 1.0 };
@@ -146,6 +147,8 @@ fn read_drawing(path: &std::path::Path, bytes: &[u8], units: Units) -> Result<Dr
             }
             Ok(read)
         }
+        "plt" | "hpgl" | "hgl" => Ok(read_layered(hpgl::read(bytes, per_inch)?)),
+        "dst" | "pes" | "pec" => Ok(read_layered(embroidery::read(bytes, per_inch)?)),
         _ => Ok(read_dxf(dxfin::read(bytes, metric)?)),
     }
 }
@@ -164,6 +167,13 @@ fn read_dxf(d: dxfin::Drawing) -> DrawingRead {
     let layers = if one_layer { Vec::new() } else { d.shapes.iter().map(|s| s.layer.clone()).collect() };
     let objects = d.shapes.into_iter().map(|s| vec![s.path]).collect();
     DrawingRead { objects, layers, left_out: d.left_out, size_doubt: d.size_doubt, ..Default::default() }
+}
+
+/// A plotter's or an embroidery file's lines, each an object of its own, on a layer by pen or
+/// thread when there are several.
+fn read_layered(d: Layered) -> DrawingRead {
+    let objects = d.paths.into_iter().map(|p| vec![p]).collect();
+    DrawingRead { objects, layers: d.layers, left_out: d.left_out, said: d.said, ..Default::default() }
 }
 
 /// Leaves out the objects with impossible numbers, keeping each one's layer beside it. Says how
