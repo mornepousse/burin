@@ -16,10 +16,10 @@ pub(crate) const MOST_UNSEEN_PIXELS: f32 = 1.5;
 
 pub(super) fn paint_toolpaths_2d(camera: &Camera2d, work: &Work, machining: &Machining, painter: &egui::Painter) {
     let view = painter.clip_rect().expand(12.0);
-    // The tabs of the toolpath being set up, while they are put by hand.
+    // The tabs of the toolpath being set up, where they will be, while its form is open.
     if let RightMode::Op { op, .. } = &machining.right {
-        if op.tabs && machining.tp_list.placing_tabs {
-            paint_tabs(camera, painter, op, view);
+        if op.tabs {
+            paint_tabs(camera, painter, op, &crate::cam::toolpath::tabs_to_show(op), view);
         }
         // A moulding being set up: the strip each rail carves, and its profile picked out.
         if op.kind == crate::cam::toolpath::OpKind::Moulding {
@@ -29,7 +29,7 @@ pub(super) fn paint_toolpaths_2d(camera: &Camera2d, work: &Work, machining: &Mac
     for tp in work.doc.toolpaths.iter().filter(|t| t.visible && work.doc.side().has_toolpath(t)) {
         paint_toolpath_lines(camera, painter, tp, view);
         if tp.op.tabs {
-            paint_tabs(camera, painter, &tp.op, view);
+            paint_tabs(camera, painter, &tp.op, &tp.op.tab_spots, view);
         }
         if let Some(i) = tp.moves().iter().position(|m| !m.rapid) {
             let start = tp.moves()[i.saturating_sub(1)].p;

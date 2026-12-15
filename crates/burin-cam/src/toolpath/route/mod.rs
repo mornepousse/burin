@@ -3,7 +3,7 @@
 use super::*;
 pub(super) use starts::*;
 pub(super) use tabs::*;
-pub use tabs::{carry_tabs, nearest_on_paths, spread_tabs};
+pub use tabs::{carry_tabs, nearest_on_paths, spread_tabs, tabs_to_show};
 use walk::*;
 
 mod starts;

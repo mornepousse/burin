@@ -57,6 +57,7 @@ impl Machining {
                 kind_resp.on_hover_text(kind.title());
                 self.toolpath_name(work, ui, i, clicked_edit);
                 allowance_badge(&work.doc, ui, i);
+                tool_badge(&work.doc, ui, i);
             })
             .response;
         self.tp_list.toolpath_row_drop(ui, &row, i, indent);
@@ -312,6 +313,28 @@ fn allowance_badge(doc: &Doc, ui: &mut Ui, i: usize) {
         let badge = ui.label(RichText::new(allowance_short(op.allowance, unit)).size(11.5).color(ACCENT));
         badge.on_hover_text(tf!("Allowance: {}", allowance_says(op.allowance, on, unit)));
     }
+}
+
+/// Its tool, the row of the tool list it uses, after its name, cut to the room left.
+fn tool_badge(doc: &Doc, ui: &mut Ui, i: usize) {
+    let tool = &doc.toolpaths[i].op.tool;
+    let name = if tool.name.trim().is_empty() { tool.label() } else { tool.name.trim().to_string() };
+    let room = ui.available_width();
+    if room < 24.0 {
+        return;
+    }
+    let mut job = egui::text::LayoutJob::simple_singleline(name.clone(), FontId::proportional(11.5), MUTED());
+    job.wrap = egui::text::TextWrapping::truncate_at_width(room);
+    let galley = ui.painter().layout_job(job);
+    let (rect, resp) = ui.allocate_exact_size(galley.size(), Sense::hover());
+    ui.painter().galley(rect.min, galley, MUTED());
+    let others = doc.toolpaths_using(tool.id).saturating_sub(1);
+    let hover = if others == 0 {
+        tf!("Tool: {}", name)
+    } else {
+        tn!(others, "Tool: {} (also used by {} other toolpath)", "Tool: {} (also used by {} other toolpaths)", name, others)
+    };
+    resp.on_hover_text(hover);
 }
 
 /// The board as layers in the carve preview: plain, a painted top, or plies, each layer's

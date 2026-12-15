@@ -48,7 +48,7 @@
   1 shapes=[1] shown=65e5
 
 == screen tee_after
-  1 screen=Work Design left=Xform(Constraints) right=List shut shapes=[] from=[577 895] to [654 817] status="1 rule on the part that changed was removed." undo=7/0 dirty=true project=b80adc76 shown=be51
+  1 screen=Work Design left=Xform(Constraints) right=List shut shapes=[] from=[577 895] to [654 817] status="1 rule on the part that changed was removed." undo=7/0 dirty=true project=39084817 shown=be51
 # Close (if any) + Enter
   1 left=none
   2 shown=077a
@@ -57,7 +57,7 @@
 # Escape
 # ArrowDown
 # Ctrl+Y
-  1 status="Redid the change" undo=7/0 project=b80adc76 shown=077a
+  1 status="Redid the change" undo=7/0 project=39084817 shown=077a
 # Ctrl+A + Escape
   1 shapes=[1, 2] shown=70a8
   2 shown=c94a

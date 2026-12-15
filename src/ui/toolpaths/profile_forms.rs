@@ -41,61 +41,63 @@ impl Machining {
 }
 
 impl ToolpathListState {
-    /// The tabs that hold the part: whether to leave them, how many and how big.
+    /// The tabs that hold the part: whether to leave them, how big, and where: spread by Burin
+    /// or placed by hand on the drawing. The form's tabs show on the drawing either way.
     fn tab_fields(&mut self, ui: &mut Ui, op: &mut toolpath::Op, unit: &str) {
         ui.checkbox(&mut op.tabs, tr("Tabs to hold the part"));
-        if op.tabs {
-            ui.horizontal_wrapped(|ui| {
-                labelled(ui, tr("Length"), 0.0, &mut op.tab_length, 44.0, unit);
-                labelled(ui, tr("Thickness"), 0.0, &mut op.tab_thickness, 44.0, unit);
-            });
-            if op.tab_spots.is_empty() {
-                ui.horizontal(|ui| {
-                    ui.label(tr("Tabs per shape"));
-                    count_box(ui, &mut op.tab_count, 44.0);
-                });
-                ui.checkbox(&mut op.tabs_off_corners, tr("Keep them off corners and curves")).on_hover_text(tr(
-                    "Each tab moves to the nearest straight side, clear of its corners: it holds better and cleans off more easily.",
-                ));
-            } else {
-                ui.label(
-                    RichText::new(tn!(op.tab_spots.len(), "{} tab put on the shapes", "{} tabs put on the shapes", op.tab_spots.len()))
-                        .size(11.5)
-                        .color(MUTED()),
-                );
-            }
-            self.place_tabs_row(ui, op);
+        if !op.tabs {
+            self.placing_tabs = false;
+            return;
         }
-    }
-
-    /// Placing tabs by hand: on the drawing, a click on a shape puts a tab there, a click on a tab
-    /// takes it off, and a tab dragged slides along its shape.
-    fn place_tabs_row(&mut self, ui: &mut Ui, op: &mut toolpath::Op) {
         ui.horizontal_wrapped(|ui| {
-            let label = if self.placing_tabs { tr("Done placing") } else { tr("Place by hand") };
-            if ui
-                .button(label)
-                .on_hover_text(tr("Click a shape to put a tab there, click a tab to take it off, drag a tab to slide it along"))
-                .clicked()
-            {
-                self.placing_tabs = !self.placing_tabs;
-                if self.placing_tabs && op.tab_spots.is_empty() {
-                    op.tab_spots = toolpath::spread_tabs(&op.paths, op.tab_count);
-                }
+            labelled(ui, tr("Length"), 0.0, &mut op.tab_length, 44.0, unit);
+            labelled(ui, tr("Thickness"), 0.0, &mut op.tab_thickness, 44.0, unit);
+        });
+        let by_hand = !op.tab_spots.is_empty();
+        let choices = [(Some(Pic::Icon(Icon::BlockCopy)), tr("Spread by Burin")), (Some(Pic::Icon(Icon::Pencil)), tr("Placed by hand"))];
+        match pictured_pills(ui, &choices, usize::from(by_hand)) {
+            // Starting from where Burin had them, so nothing jumps.
+            Some(1) if !by_hand => {
+                op.tab_spots = toolpath::tabs_to_show(op);
+                self.placing_tabs = true;
             }
-            if !op.tab_spots.is_empty()
-                && ui.button(tr("Spread evenly")).on_hover_text(tr("Back to the number of tabs per shape, spread evenly")).clicked()
-            {
+            Some(0) if by_hand => {
                 op.tab_spots.clear();
                 self.placing_tabs = false;
             }
-        });
+            _ => {}
+        }
+        if op.tab_spots.is_empty() {
+            ui.horizontal(|ui| {
+                ui.label(tr("Tabs per shape"));
+                count_box(ui, &mut op.tab_count, 44.0);
+            });
+            ui.checkbox(&mut op.tabs_off_corners, tr("Keep them off corners and curves")).on_hover_text(tr(
+                "Each tab moves to the nearest straight side, clear of its corners: it holds better and cleans off more easily.",
+            ));
+        } else {
+            self.hand_tabs(ui, op);
+        }
+    }
+
+    /// Tabs placed by hand: how many, the switch that lets clicks on the drawing place them (lit
+    /// while on), and what each click does.
+    fn hand_tabs(&mut self, ui: &mut Ui, op: &toolpath::Op) {
+        ui.label(
+            RichText::new(tn!(op.tab_spots.len(), "{} tab on the shapes", "{} tabs on the shapes", op.tab_spots.len()))
+                .size(11.5)
+                .color(MUTED()),
+        );
+        let label = if self.placing_tabs { tr("Placing on the drawing: click here to stop") } else { tr("Place on the drawing") };
+        if ui.add(egui::Button::new(label).selected(self.placing_tabs)).clicked() {
+            self.placing_tabs = !self.placing_tabs;
+        }
         if self.placing_tabs {
-            ui.label(
-                RichText::new(tr("Click a shape to put a tab there, click a tab to take it off, drag a tab to slide it along"))
-                    .size(11.5)
-                    .color(MUTED()),
-            );
+            for line in
+                [tr("Click on a shape: adds a tab there"), tr("Click on a tab: takes it off"), tr("Drag a tab: slides it along its shape")]
+            {
+                ui.label(RichText::new(format!("• {line}")).size(11.5).color(MUTED()));
+            }
         }
     }
 }

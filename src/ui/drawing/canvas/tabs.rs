@@ -69,9 +69,9 @@ impl View2dState {
 
 /// The tabs put on the drawing, as small bars across the shape where each one stands, its
 /// length along the shape there.
-pub(super) fn paint_tabs(camera: &Camera2d, painter: &egui::Painter, op: &Op, view: Rect) {
+pub(super) fn paint_tabs(camera: &Camera2d, painter: &egui::Painter, op: &Op, spots: &[P], view: Rect) {
     let half = (op.tab_length / 2.0) as f32 * camera.scale;
-    for spot in &op.tab_spots {
+    for spot in spots {
         let c = camera.to_screen(*spot);
         if !view.contains(c) {
             continue;

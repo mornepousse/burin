@@ -1698,23 +1698,6 @@ msgstr "Longueur"
 msgid "Tabs per shape"
 msgstr "Attaches par forme"
 
-msgid "{} tab put on the shapes"
-msgid_plural "{} tabs put on the shapes"
-msgstr[0] "{} attache posée sur les formes"
-msgstr[1] "{} attaches posées sur les formes"
-
-msgid "Done placing"
-msgstr "Terminer la pose"
-
-msgid "Place by hand"
-msgstr "Placer à la main"
-
-msgid "Click a shape to put a tab there, click a tab to take it off, drag a tab to slide it along"
-msgstr "Cliquez sur une forme pour y poser une attache, sur une attache pour l'enlever, glissez une attache pour la déplacer"
-
-msgid "Spread evenly"
-msgstr "Répartir également"
-
 msgid "assembly"
 msgstr "assemblage"
 
@@ -1722,9 +1705,6 @@ msgid "Exported {} part as STEP and STL, in millimetres, into {}, and as an asse
 msgid_plural "Exported {} parts as STEP and STL, in millimetres, into {}, and all of them as one assembly"
 msgstr[0] "{} pièce exportée en STEP et STL, en millimètres, dans {}, et dans un assemblage"
 msgstr[1] "{} pièces exportées en STEP et STL, en millimètres, dans {}, et toutes ensemble dans un assemblage"
-
-msgid "Back to the number of tabs per shape, spread evenly"
-msgstr "Revenir au nombre d'attaches par forme, réparties également"
 
 msgid "Leads"
 msgstr "Entrées et sorties"
@@ -9870,3 +9850,37 @@ msgid "This tool is also used by {} other toolpath: a change here changes it too
 msgid_plural "This tool is also used by {} other toolpaths: a change here changes them too."
 msgstr[0] "Cette fraise sert aussi à {} autre parcours : la modifier ici le modifie aussi."
 msgstr[1] "Cette fraise sert aussi à {} autres parcours : la modifier ici les modifie aussi."
+
+msgid "Tool: {}"
+msgstr "Fraise : {}"
+
+msgid "Tool: {} (also used by {} other toolpath)"
+msgid_plural "Tool: {} (also used by {} other toolpaths)"
+msgstr[0] "Fraise : {} (sert aussi à {} autre parcours)"
+msgstr[1] "Fraise : {} (sert aussi à {} autres parcours)"
+
+msgid "Spread by Burin"
+msgstr "Réparties par Burin"
+
+msgid "Placed by hand"
+msgstr "Placées à la main"
+
+msgid "{} tab on the shapes"
+msgid_plural "{} tabs on the shapes"
+msgstr[0] "{} attache sur les formes"
+msgstr[1] "{} attaches sur les formes"
+
+msgid "Placing on the drawing: click here to stop"
+msgstr "Pose sur le dessin : cliquer ici pour arrêter"
+
+msgid "Place on the drawing"
+msgstr "Poser sur le dessin"
+
+msgid "Click on a shape: adds a tab there"
+msgstr "Clic sur une forme : y ajoute une attache"
+
+msgid "Click on a tab: takes it off"
+msgstr "Clic sur une attache : l'enlève"
+
+msgid "Drag a tab: slides it along its shape"
+msgstr "Glisser une attache : la déplace le long de sa forme"

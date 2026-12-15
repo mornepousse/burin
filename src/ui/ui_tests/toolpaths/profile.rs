@@ -139,8 +139,8 @@ fn a_tab_is_as_long_in_the_carve_as_was_asked() {
     assert!(long < 0.6, "{long}");
 }
 
-/// Tabs put by hand: "Place by hand" starts from the tabs spread
-/// evenly; a click on the shape puts one there, a click on a tab takes it off, and a tab dragged
+/// Tabs put by hand: "Placed by hand" starts from where Burin spread them and lets clicks on
+/// the drawing place them; a click on the shape puts one there, a click on a tab takes it off, and a tab dragged
 /// slides along the shape.
 #[test]
 fn tabs_are_put_on_taken_off_and_slid_by_hand() {
@@ -153,7 +153,8 @@ fn tabs_are_put_on_taken_off_and_slid_by_hand() {
         op.tab_count = 2;
     }
     h.run();
-    click(&mut h, "Place by hand");
+    click(&mut h, "Placed by hand");
+    assert!(h.state().machining.tp_list.placing_tabs, "clicks on the drawing place tabs straight away");
     let spots = |h: &Harness<'static, App>| match &h.state().machining.right {
         RightMode::Op { op, .. } => (op.tab_spots.clone(), op.paths.clone()),
         _ => panic!("the form is open"),

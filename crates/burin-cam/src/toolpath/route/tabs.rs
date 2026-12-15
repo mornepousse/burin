@@ -127,6 +127,24 @@ pub fn spread_tabs(paths: &[Path], count: usize) -> Vec<P> {
     out
 }
 
+/// Where a toolpath's tabs are on its shapes, to show them: those put by hand, or else where
+/// Burin spreads them (kept off corners when asked), measured on the shapes themselves.
+pub fn tabs_to_show(op: &Op) -> Vec<P> {
+    if !op.tab_spots.is_empty() {
+        return op.tab_spots.clone();
+    }
+    let mut out = Vec::new();
+    for path in op.paths.iter().filter(|p| p.closed && p.pts.len() >= 3) {
+        let mut route = path.pts.clone();
+        route.push(path.pts[0]);
+        let total: f64 = route.windows(2).map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum();
+        let even: Vec<f64> = (0..op.tab_count).map(|i| total * (i as f64 + 0.5) / op.tab_count as f64).collect();
+        let stations = if op.tabs_off_corners { off_corners(&path.pts, total, &even, tab_reach(op), op.tool.dia) } else { even };
+        out.extend(stations.into_iter().map(|s| along(&route, s.rem_euclid(total.max(burin_geometry::geom::NIL)))));
+    }
+    out
+}
+
 /// Tabs on shapes `before` carried onto the same shapes changed (`after`): each at the same
 /// piece of its shape and the same share along it when the shape has as many points as before,
 /// else at the same share of the way round it; when the shapes aren't the same number, at the
