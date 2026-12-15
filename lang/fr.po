@@ -3171,11 +3171,11 @@ msgstr "Cliquez sur deux points pour les joindre."
 msgid "Click two circles to share one centre."
 msgstr "Cliquez sur deux cercles pour leur donner le même centre."
 
-msgid "Click a line, or two points, to level them."
-msgstr "Cliquez sur une ligne, ou deux points, pour les mettre à niveau."
+msgid "Click a line, or two points, to level them. A point then a line levels the point with the line's middle."
+msgstr "Cliquez sur une ligne, ou deux points, pour les mettre à niveau. Un point puis une ligne met le point au niveau du milieu de la ligne."
 
-msgid "Click a line, or two points, to line them up vertically."
-msgstr "Cliquez sur une ligne, ou deux points, pour les aligner verticalement."
+msgid "Click a line, or two points, to line them up vertically. A point then a line lines the point up with the line's middle."
+msgstr "Cliquez sur une ligne, ou deux points, pour les aligner verticalement. Un point puis une ligne aligne le point sur le milieu de la ligne."
 
 msgid "Click two lines."
 msgstr "Cliquez sur deux lignes."

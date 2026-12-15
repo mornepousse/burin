@@ -338,3 +338,24 @@ fn a_quarter_turn_swaps_level_and_upright() {
     let p = pts(&a, l);
     assert!((p[0][0] - p[1][0]).abs() < 1e-9 && (p[0][1] - p[1][1]).abs() > 3.9, "it stays upright: {p:?}");
 }
+
+#[test]
+fn a_point_can_be_levelled_with_the_middle_of_a_line() {
+    let mut a = app();
+    let l = line(&mut a, [1.0, 1.0], [5.0, 3.0]);
+    let d = disc(&mut a, [8.0, 6.0], 0.3);
+    // Picked as by hand: a point, then a line.
+    assert_eq!(Kind::Horizontal.want(&[Elem::Centre { v: d }]), Some(crate::project::constraints::Want::PointOrLine));
+    let items = Kind::Horizontal.arrange(&[Elem::Centre { v: d }, seg(l)]).unwrap();
+    assert!(a.add_constraint(Kind::Horizontal, &items));
+    a.maintain_constraints();
+    let p = pts(&a, l);
+    let middle = (p[0][1] + p[1][1]) / 2.0;
+    assert!((circle_of(&a, d).0[1] - middle).abs() < 1e-3, "{} against {middle}", circle_of(&a, d).0[1]);
+    // Vertical: the point under the line's middle.
+    let e = disc(&mut a, [9.0, 9.0], 0.3);
+    assert!(a.add_constraint(Kind::Vertical, &[Elem::Centre { v: e }, seg(l)]));
+    a.maintain_constraints();
+    let p = pts(&a, l);
+    assert!((circle_of(&a, e).0[0] - (p[0][0] + p[1][0]) / 2.0).abs() < 1e-3);
+}

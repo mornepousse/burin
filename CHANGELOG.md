@@ -16,6 +16,9 @@ does, and the tabs show on the drawing as soon as the form is open.
 **Ramps and leads drawn.** The profile form draws the ramp from the side and the lead from above,
 and the drawings follow the values as they are typed.
 
+**Level with a line's middle.** Horizontal and Vertical take a point then a line: the point lines
+up with the line's middle (a hole centred on a side, for example).
+
 **A new material gives every tool its rates.** Choosing the material in the tool list now gives
 each tool with rates kept for it those rates, not only the tool shown; its toolpaths are worked
 out again with OK.

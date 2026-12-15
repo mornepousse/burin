@@ -108,6 +108,7 @@ impl Constraint {
                     pull(x, a, b, 0.0);
                 }
             }
+            Kind::Horizontal | Kind::Vertical if self.to_a_middle() => self.project_to_middle(x, doc),
             Kind::Horizontal | Kind::Vertical => self.project_aligned(x, doc),
             Kind::Parallel | Kind::Perpendicular | Kind::Angle => self.project_angle(x, doc),
             Kind::Equal => self.project_equal(x, doc),
@@ -198,6 +199,29 @@ impl Constraint {
         let total = mean_free(x, &a) + mean_free(x, &b);
         if total > 0.0 {
             let err = (now - side * self.centre_value(x)) / total;
+            let d = if axis == 0 { [err, 0.0] } else { [0.0, err] };
+            for &i in &a {
+                x.shift(i, d);
+            }
+            for &i in &b {
+                x.shift(i, [-d[0], -d[1]]);
+            }
+        }
+    }
+
+    /// Whether a horizontal or vertical rule ties a point to the middle of a line.
+    fn to_a_middle(&self) -> bool {
+        self.items.len() == 2 && self.items.iter().any(|e| matches!(e, Elem::Seg { .. } | Elem::SheetEdge { .. }))
+    }
+
+    /// Puts a point and the middle of a line on one horizontal or vertical line: the point and
+    /// the line's two ends move by the same amount, as their freedom allows.
+    fn project_to_middle(&self, x: &mut Vars, doc: &Doc) {
+        let Some((a, b)) = self.along_ends(x, doc) else { return };
+        let axis = usize::from(self.kind == Kind::Horizontal);
+        let total = mean_free(x, &a) + mean_free(x, &b);
+        if total > 0.0 {
+            let err = (mean_along(x, &b, axis) - mean_along(x, &a, axis)) / total;
             let d = if axis == 0 { [err, 0.0] } else { [0.0, err] };
             for &i in &a {
                 x.shift(i, d);
@@ -354,6 +378,10 @@ impl Constraint {
                 (Some(a), Some(b)) => apart(x, a, b),
                 _ => 0.0,
             },
+            Kind::Horizontal | Kind::Vertical if self.to_a_middle() => self.along_ends(x, doc).map_or(0.0, |(a, b)| {
+                let axis = usize::from(self.kind == Kind::Horizontal);
+                (mean_along(x, &a, axis) - mean_along(x, &b, axis)).abs()
+            }),
             Kind::Horizontal | Kind::Vertical => self.pair(x, doc).map_or(0.0, |(a, b)| {
                 let axis = usize::from(self.kind == Kind::Horizontal);
                 (x.pts[a][axis] - x.pts[b][axis]).abs()

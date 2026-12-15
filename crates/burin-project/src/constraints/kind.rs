@@ -81,8 +81,12 @@ impl Kind {
         match self {
             Kind::Coincident => burin_base::i18n::tr("Click two points to join them."),
             Kind::Concentric => burin_base::i18n::tr("Click two circles to share one centre."),
-            Kind::Horizontal => burin_base::i18n::tr("Click a line, or two points, to level them."),
-            Kind::Vertical => burin_base::i18n::tr("Click a line, or two points, to line them up vertically."),
+            Kind::Horizontal => burin_base::i18n::tr(
+                "Click a line, or two points, to level them. A point then a line levels the point with the line's middle.",
+            ),
+            Kind::Vertical => burin_base::i18n::tr(
+                "Click a line, or two points, to line them up vertically. A point then a line lines the point up with the line's middle.",
+            ),
             Kind::Parallel => burin_base::i18n::tr("Click two lines."),
             Kind::Perpendicular => burin_base::i18n::tr("Click two lines to set them square."),
             Kind::Equal => burin_base::i18n::tr("Click two lines or two circles to make them the same size."),
@@ -110,9 +114,11 @@ impl Kind {
             (Kind::Coincident, 0 | 1) => Some(Want::Point),
             (Kind::Concentric, 0 | 1) | (Kind::Diameter | Kind::Radius, 0) => Some(Want::Circle),
             (Kind::Horizontal | Kind::Vertical | Kind::DistanceX | Kind::DistanceY, 0) => Some(Want::PointOrLine),
-            (Kind::Horizontal | Kind::Vertical, 1) if !matches!(done[0], Elem::Seg { .. } | Elem::SheetEdge { .. }) => Some(Want::Point),
-            // After a point, a point or a line (by its middle); one line alone is its own length.
-            (Kind::DistanceX | Kind::DistanceY, 1) if !matches!(done[0], Elem::Seg { .. } | Elem::SheetEdge { .. }) => {
+            // After a point, a point or a line (by its middle); one line alone is itself (level, or
+            // its own length).
+            (Kind::Horizontal | Kind::Vertical | Kind::DistanceX | Kind::DistanceY, 1)
+                if !matches!(done[0], Elem::Seg { .. } | Elem::SheetEdge { .. }) =>
+            {
                 Some(Want::PointOrLine)
             }
             (Kind::Parallel | Kind::Perpendicular | Kind::Angle | Kind::Collinear, 0 | 1) => Some(Want::Line),
@@ -154,6 +160,9 @@ impl Kind {
             (Kind::Horizontal | Kind::Vertical, 0, 1, 0) => Some(lines),
             (Kind::Horizontal | Kind::Vertical, 2, 0, 0) => Some(points),
             (Kind::Horizontal | Kind::Vertical, 0, 0, 2) => Some(vec![as_centre(rounds[0]), as_centre(rounds[1])]),
+            // A point and the middle of a line.
+            (Kind::Horizontal | Kind::Vertical, 1, 1, 0) => Some(vec![points[0], lines[0]]),
+            (Kind::Horizontal | Kind::Vertical, 0, 1, 1) => Some(vec![as_centre(rounds[0]), lines[0]]),
             (Kind::Parallel | Kind::Perpendicular | Kind::Collinear | Kind::Angle, 0, 2, 0) => Some(lines),
             // Several at once: each made equal to the first.
             (Kind::Equal, 0, n, 0) if n >= 2 => Some(lines),
