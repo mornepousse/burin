@@ -4,7 +4,7 @@ What changed for the people who use Burin, newest first. Every version is on the
 [releases page](https://github.com/mornepousse/burin/releases). Only a few real jobs have been
 cut with Burin so far: check every file in a simulator, then run it in the air, before you cut.
 
-## Unreleased
+## 0.22.0 (2026-12-15)
 
 **Forms keep their last values.** Every transform (offset, fillet, copies in a block…) comes back
 with the values it was last left with, instead of starting again from a share of the board (an
