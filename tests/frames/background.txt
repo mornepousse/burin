@@ -1,64 +1,64 @@
 
 == recalculating, one a frame
-  1 shapes=[] toolpath=0 component=1 model=made from=[424 895] to [501 817] project=a091c120 shown=ed4c
+  1 shapes=[] toolpath=0 component=1 model=made from=[424 895] to [501 817] project=736837b1 shown=6cb6
 # Ctrl+A
-  1 shapes=[1, 2, 3] shown=db35
-  2 shown=4d4d
+  1 shapes=[1, 2, 3] shown=7bb0
+  2 shown=50bb
 # ArrowRight
-  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=1/0 dirty=true project=14ce64bb shown=0bbb
+  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=1/0 dirty=true project=a60aebf6 shown=ec5c
   2 behind=2 status="2 toolpaths no longer match their shapes. Use Recalculate when you're ready."
 # Recalculate all toolpaths
   1 working=true
-  2 shown=5841
-  3 shown=5731
-  4 shown=dd6f
-  5 behind=0 working=false status="Recalculated 3 toolpaths." project=cc511f8f shown=0bbb
+  2 shown=710b
+  3 shown=56cd
+  4 shown=133b
+  5 behind=0 working=false status="Recalculated 3 toolpaths." project=b1a3917a shown=ec5c
 # Ctrl+Z
-  1 model=old status="Undid the last change" undo=0/1 project=a091c120 shown=94f2
+  1 model=old status="Undid the last change" undo=0/1 project=736837b1 shown=5fd9
 # Recalculate all toolpaths
-  1 working=true model=made shown=81f3
-  3 shown=cc93
-  4 shown=13da
-  5 working=false status="Recalculated 3 toolpaths." shown=94f2
+  1 working=true model=made shown=e986
+  3 shown=29a5
+  4 shown=e614
+  5 working=false status="Recalculated 3 toolpaths." shown=5fd9
 
 == new toolpaths, one a frame
-  1 screen=Work Machining from=[594 895] to [671 817] shown=ddcd
+  1 screen=Work Machining from=[594 895] to [671 817] shown=febc
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=35e4
+  2 shown=1293
 # Calculate
   1 working=true model=made
-  2 shown=0088
-  3 right=Preview view=3D toolpath=0 working=false status="2 pieces have little to hold them at the end of their cuts and could come loose: tick Tabs to hold the part, or fix them down." undo=1/0 dirty=true project=2b08ffae shown=4468
+  2 shown=547e
+  3 right=Preview view=3D toolpath=0 working=false status="2 pieces have little to hold them at the end of their cuts and could come loose: tick Tabs to hold the part, or fix them down." undo=1/0 dirty=true project=a226e31f shown=4468
 # F2
   1 view=2D shown=2ee5
 # Toolpath list
-  1 right=List shown=18f1
+  1 right=List shown=5496
 # Pocket toolpath
   1 right=Op(Pocket None)
-  2 shown=1a0a
+  2 shown=f318
 # Calculate
-  1 working=true shown=365f
-  3 right=Preview view=3D toolpath=1 working=false status="Ready" undo=2/0 project=7fcfde97 shown=3911
+  1 working=true shown=7c04
+  3 right=Preview view=3D toolpath=1 working=false status="Ready" undo=2/0 project=75cd8efa shown=3911
 # F2
   1 view=2D shown=3f02
 # Toolpath list
-  1 right=List shown=2845
+  1 right=List shown=90f3
 # Drill toolpath
   1 right=Op(Drill None)
-  2 shown=442b
+  2 shown=90b9
 # Calculate
-  1 working=true shown=0161
-  3 right=Preview view=3D toolpath=2 working=false undo=3/0 project=fd98d781 shown=722a
+  1 working=true shown=4d05
+  3 right=Preview view=3D toolpath=2 working=false undo=3/0 project=99dafb9c shown=722a
 # F2
   1 view=2D shown=c3b0
 # Toolpath list
-  1 right=List shown=5653
+  1 right=List shown=bb64
 # Edit toolpath
   1 right=Op(Drill Some(2))
-  2 shown=442b
+  2 shown=90b9
 # Calculate
-  1 working=true shown=0161
+  1 working=true shown=4d05
   3 right=Preview view=3D working=false undo=4/0 shown=722a
 # Design
   1 screen=Work Design shown=b1cb
@@ -68,52 +68,52 @@
   1 status="Redid the change" undo=4/0 shown=b1cb
 
 == recalculating, by threads
-  1 shapes=[] toolpath=0 component=1 model=made from=[424 895] to [501 817] project=a091c120 shown=ed4c
+  1 shapes=[] toolpath=0 component=1 model=made from=[424 895] to [501 817] project=736837b1 shown=6cb6
 # Ctrl+A
-  1 shapes=[1, 2, 3] shown=db35
-  2 shown=4d4d
+  1 shapes=[1, 2, 3] shown=7bb0
+  2 shown=50bb
 # ArrowRight
-  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=1/0 dirty=true project=14ce64bb shown=0bbb
+  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=1/0 dirty=true project=a60aebf6 shown=ec5c
   2 behind=2 status="2 toolpaths no longer match their shapes. Use Recalculate when you're ready."
 # Recalculate all toolpaths, and wait
-  1 behind=0 status="Recalculated 3 toolpaths." project=cc511f8f
+  1 behind=0 status="Recalculated 3 toolpaths." project=b1a3917a
 # Ctrl+Z
-  1 model=old status="Undid the last change" undo=0/1 project=a091c120 shown=94f2
+  1 model=old status="Undid the last change" undo=0/1 project=736837b1 shown=5fd9
 # Recalculate all toolpaths, and wait
   1 model=made status="Recalculated 3 toolpaths."
 
 == new toolpaths, by threads
-  1 screen=Work Machining from=[594 895] to [671 817] shown=ddcd
+  1 screen=Work Machining from=[594 895] to [671 817] shown=febc
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=35e4
+  2 shown=1293
 # Calculate, and wait
-  1 right=Preview view=3D toolpath=0 model=made status="2 pieces have little to hold them at the end of their cuts and could come loose: tick Tabs to hold the part, or fix them down." undo=1/0 dirty=true project=2b08ffae shown=4468
+  1 right=Preview view=3D toolpath=0 model=made status="2 pieces have little to hold them at the end of their cuts and could come loose: tick Tabs to hold the part, or fix them down." undo=1/0 dirty=true project=a226e31f shown=4468
 # F2
   1 view=2D shown=2ee5
 # Toolpath list
-  1 right=List shown=18f1
+  1 right=List shown=5496
 # Pocket toolpath
   1 right=Op(Pocket None)
-  2 shown=1a0a
+  2 shown=f318
 # Calculate, and wait
-  1 right=Preview view=3D toolpath=1 status="Ready" undo=2/0 project=7fcfde97 shown=3911
+  1 right=Preview view=3D toolpath=1 status="Ready" undo=2/0 project=75cd8efa shown=3911
 # F2
   1 view=2D shown=3f02
 # Toolpath list
-  1 right=List shown=2845
+  1 right=List shown=90f3
 # Drill toolpath
   1 right=Op(Drill None)
-  2 shown=442b
+  2 shown=90b9
 # Calculate, and wait
-  1 right=Preview view=3D toolpath=2 undo=3/0 project=fd98d781 shown=722a
+  1 right=Preview view=3D toolpath=2 undo=3/0 project=99dafb9c shown=722a
 # F2
   1 view=2D shown=c3b0
 # Toolpath list
-  1 right=List shown=5653
+  1 right=List shown=bb64
 # Edit toolpath
   1 right=Op(Drill Some(2))
-  2 shown=442b
+  2 shown=90b9
 # Calculate, and wait
   1 right=Preview view=3D undo=4/0 shown=722a
 # Design
@@ -124,20 +124,20 @@
   1 status="Redid the change" undo=4/0 shown=b1cb
 
 == stopped, and pressed while it works
-  1 shapes=[] toolpath=0 component=1 model=made from=[424 895] to [501 817] project=a091c120 shown=ed4c
+  1 shapes=[] toolpath=0 component=1 model=made from=[424 895] to [501 817] project=736837b1 shown=6cb6
 # Ctrl+A
-  1 shapes=[1, 2, 3] shown=db35
-  2 shown=4d4d
+  1 shapes=[1, 2, 3] shown=7bb0
+  2 shown=50bb
 # Recalculate + Delete
-  1 shapes=[] working=true undo=1/0 dirty=true project=f42c6c9d shown=b865
-  2 shown=1db4
-  3 shown=5d14
+  1 shapes=[] working=true undo=1/0 dirty=true project=cae6a840 shown=eff4
+  2 shown=c12b
+  3 shown=7f22
 # Ctrl+Z
-  1 shown=6c02
-  2 working=false status="Recalculated 3 toolpaths." shown=b865
+  1 shown=3242
+  2 working=false status="Recalculated 3 toolpaths." shown=eff4
 # ArrowRight
 # Recalculate, then Stop
-  1 working=true shown=1db4
+  1 working=true shown=c12b
 # Stop
-  1 working=false status="Stopped after 1 toolpath. The others still have their old moves: Recalculate finishes them." message=Some("Recalculation was cancelled.\n\nPlease check the data for the following toolpaths carefully:\n\nV-Carve 1\nProfile 1") shown=5d14
-  2 windows=["Burin"] shown=3301
+  1 working=false status="Stopped after 1 toolpath. The others still have their old moves: Recalculate finishes them." message=Some("Recalculation was cancelled.\n\nPlease check the data for the following toolpaths carefully:\n\nV-Carve 1\nProfile 1") shown=7f22
+  2 windows=["Burin"] shown=7199

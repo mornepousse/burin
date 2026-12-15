@@ -47,6 +47,8 @@ impl Machining {
                 self.right = RightMode::List;
                 model3d.view.carve.sim = None;
                 self.stale.material_accepted(work, &backup);
+                // Its heights are where the next new job starts.
+                crate::ui::app_state::remember_heights(&work.doc);
                 model3d.view.bump_surface();
             }
             Some(false) => {

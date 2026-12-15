@@ -3,7 +3,7 @@
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
   2 shown=83c2
 # Machining
-  1 screen=Work Machining from=[594 895] to [671 817] shown=ddcd
+  1 screen=Work Machining from=[594 895] to [671 817] shown=febc
 # Toolpath preview
   1 right=Preview view=3D model=made shown=8ac2
 # CNC machines
@@ -11,10 +11,10 @@
 # Machine files
   1 right=Save shown=45fe
 # Toolpath list
-  1 right=List shown=4c50
+  1 right=List shown=b9ce
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=4e8a
+  2 shown=deac
 # Design + F3
   1 screen=Work Design shown=4b9a
 # F2
@@ -22,7 +22,7 @@
 # C
   1 left=Draw(Circle) shapes=[] shown=2c42
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=17ea
+  1 screen=Work Machining from=[594 895] to [671 817] shown=8a94
 # Escape
   1 left=none
 # Machining + M
@@ -34,7 +34,7 @@
 # F11
   1 left=none shut from=[441 895] to [518 817] shown=4f48
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=17ea
+  1 screen=Work Machining from=[594 895] to [671 817] shown=8a94
 # F12
   1 right=Op(Profile None) shut from=[441 895] to [518 817] shown=0d66
 # PageUp
@@ -46,7 +46,7 @@
 # Stock & origin...
   1 left=Job shown=bf5d
 # Machining
-  1 screen=Work Machining right=Op(Profile None) from=[799 475] to [835 438] shown=6cf7
+  1 screen=Work Machining right=Op(Profile None) from=[799 475] to [835 438] shown=1ede
 # Design
   1 screen=Work Design from=[782 475] to [818 438] shown=bf5d
 # OK
@@ -65,9 +65,9 @@
   2 shown=ea39
 
 == Design, sample
-  1 screen=Work Design shapes=[] toolpath=0 component=1 model=made from=[577 895] to [654 817] project=a091c120 shown=ea39
+  1 screen=Work Design shapes=[] toolpath=0 component=1 model=made from=[577 895] to [654 817] project=736837b1 shown=ea39
 # Machining
-  1 screen=Work Machining from=[594 895] to [671 817] shown=f9c2
+  1 screen=Work Machining from=[594 895] to [671 817] shown=75c8
 # Toolpath preview
   1 right=Preview view=3D shown=cb7e
 # CNC machines
@@ -75,10 +75,10 @@
 # Machine files
   1 right=Save shown=ee5c
 # Toolpath list
-  1 right=List shown=b024
+  1 right=List shown=7b31
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=b394
+  2 shown=00c8
 # Design + F3
   1 screen=Work Design shown=b42c
 # F2
@@ -86,7 +86,7 @@
 # C
   1 left=Draw(Circle) shown=2c42
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=aacc
+  1 screen=Work Machining from=[594 895] to [671 817] shown=989c
 # Escape
   1 left=none
 # Machining + M
@@ -98,7 +98,7 @@
 # F11
   1 left=none shut from=[441 895] to [518 817] shown=4f48
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=aacc
+  1 screen=Work Machining from=[594 895] to [671 817] shown=989c
 # F12
   1 right=Op(Profile None) shut from=[441 895] to [518 817] shown=0d66
 # PageUp
@@ -110,7 +110,7 @@
 # Stock & origin...
   1 left=Job shown=bf5d
 # Machining
-  1 screen=Work Machining right=Op(Profile None) from=[799 475] to [835 438] shown=a8b3
+  1 screen=Work Machining right=Op(Profile None) from=[799 475] to [835 438] shown=b1b5
 # Design
   1 screen=Work Design from=[782 475] to [818 438] shown=bf5d
 # OK
@@ -129,7 +129,7 @@
   2 shown=ea39
 
 == Machining, shapes
-  1 screen=Work Machining from=[594 895] to [671 817] shown=ddcd
+  1 screen=Work Machining from=[594 895] to [671 817] shown=febc
 # Machining
 # Toolpath preview
   1 right=Preview view=3D model=made shown=8ac2
@@ -138,10 +138,10 @@
 # Machine files
   1 right=Save shown=45fe
 # Toolpath list
-  1 right=List shown=4c50
+  1 right=List shown=b9ce
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=4e8a
+  2 shown=deac
 # Design + F3
   1 screen=Work Design shown=4b9a
 # F2
@@ -150,7 +150,7 @@
 # C
   1 left=Draw(Circle) shapes=[] shown=2c42
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=17ea
+  1 screen=Work Machining from=[594 895] to [671 817] shown=8a94
 # Escape
   1 left=none
 # Machining + M
@@ -162,7 +162,7 @@
 # F11
   1 left=none shut from=[441 895] to [518 817] shown=4f48
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=17ea
+  1 screen=Work Machining from=[594 895] to [671 817] shown=8a94
 # F12
   1 right=Op(Profile None) shut from=[441 895] to [518 817] shown=0d66
 # PageUp
@@ -174,7 +174,7 @@
 # Stock & origin...
   1 left=Job shown=bf5d
 # Machining
-  1 screen=Work Machining right=Op(Profile None) from=[799 475] to [835 438] shown=6cf7
+  1 screen=Work Machining right=Op(Profile None) from=[799 475] to [835 438] shown=1ede
 # Design
   1 screen=Work Design from=[782 475] to [818 438] shown=bf5d
 # OK
@@ -193,7 +193,7 @@
   2 shown=ea39
 
 == Machining, sample
-  1 screen=Work Machining shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=a091c120 shown=f9c2
+  1 screen=Work Machining shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=736837b1 shown=75c8
 # Machining
 # Toolpath preview
   1 right=Preview view=3D shown=cb7e
@@ -202,10 +202,10 @@
 # Machine files
   1 right=Save shown=ee5c
 # Toolpath list
-  1 right=List shown=b024
+  1 right=List shown=7b31
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=b394
+  2 shown=00c8
 # Design + F3
   1 screen=Work Design shown=b42c
 # F2
@@ -213,7 +213,7 @@
 # C
   1 left=Draw(Circle) shown=2c42
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=aacc
+  1 screen=Work Machining from=[594 895] to [671 817] shown=989c
 # Escape
   1 left=none
 # Machining + M
@@ -225,7 +225,7 @@
 # F11
   1 left=none shut from=[441 895] to [518 817] shown=4f48
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=aacc
+  1 screen=Work Machining from=[594 895] to [671 817] shown=989c
 # F12
   1 right=Op(Profile None) shut from=[441 895] to [518 817] shown=0d66
 # PageUp
@@ -237,7 +237,7 @@
 # Stock & origin...
   1 left=Job shown=bf5d
 # Machining
-  1 screen=Work Machining right=Op(Profile None) from=[799 475] to [835 438] shown=a8b3
+  1 screen=Work Machining right=Op(Profile None) from=[799 475] to [835 438] shown=b1b5
 # Design
   1 screen=Work Design from=[782 475] to [818 438] shown=bf5d
 # OK

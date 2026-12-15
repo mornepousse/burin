@@ -126,8 +126,39 @@ pub(in crate::ui) struct XformForm {
 }
 
 impl XformForm {
+    /// The values and choices of `last`, the same kind's form as last left, in the same unit: not
+    /// what it was pointed at (its centre, the zero, the shapes it was nesting, a rule picked).
+    pub(in crate::ui) fn take_settings(&mut self, last: &XformForm) {
+        if last.kind != self.kind {
+            return;
+        }
+        let kept = XformForm {
+            kind: self.kind,
+            dx: self.dx,
+            dy: self.dy,
+            pivot: self.pivot,
+            zero_only: self.zero_only,
+            shift: self.shift,
+            text: std::mem::take(&mut self.text),
+            curve_share: self.curve_share,
+            nest: std::mem::take(&mut self.nest),
+            constraint: self.constraint,
+            bulk_d: self.bulk_d,
+            bulk_w: self.bulk_w,
+            bulk_h: self.bulk_h,
+            ..last.clone()
+        };
+        *self = kept;
+        // Copies in a block keep their spacing, and a move by so much its distance.
+        if self.kind == Xform::BlockCopy || self.kind == Xform::Move && !last.absolute {
+            (self.dx, self.dy) = (last.dx, last.dy);
+        }
+    }
+
     pub(in crate::ui) fn new(kind: Xform, job: &Job) -> Self {
         let unit = if job.units == Units::Mm { 25.4 } else { 1.0 };
+        // A round 5 mm, or 0.2 inch.
+        let small = if job.units == Units::Mm { 5.0 } else { 0.2 };
         XformForm {
             kind,
             anchor: if kind == Xform::Nest { Datum::BottomLeft } else { Datum::Centre },
@@ -142,7 +173,7 @@ impl XformForm {
             pivot: [job.width() / 2.0, job.height() / 2.0],
             distance: match kind {
                 Xform::Join => 0.0004 * unit,
-                Xform::Fillet => 0.2 * unit,
+                Xform::Fillet | Xform::Offset => small,
                 Xform::Dimension => 0.1 * unit,
                 Xform::CopyAlong => 1.0 * unit,
                 Xform::TextOnCurve => 0.0,

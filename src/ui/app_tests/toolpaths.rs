@@ -164,7 +164,7 @@ fn a_loaded_post_processor_writes_the_machine_file() {
     let text = a.gcode_text_named(None, "plate").unwrap();
     assert!(text.starts_with("(file plate)\n"), "{text}");
     assert!(
-        text.contains("G0 X127.0Y127.0Z5.1\nG1 Z-12.7\n"),
+        text.contains("G0 X127.0Y127.0Z15.0\nG1 Z-12.7\n"),
         "the job's inches become the file's mm, and only what changed is written: {text}"
     );
     assert!(text.trim_end().ends_with("END"));

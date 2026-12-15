@@ -218,7 +218,7 @@ fn a_new_job_starts_in_millimetres_with_mm_tools() {
     click(&mut h, "OK");
     let j = &h.state().work.doc.job;
     assert_eq!((j.units, j.width(), j.height(), j.thickness()), (Units::Mm, 600.0, 400.0, 18.0));
-    assert!((h.state().work.doc.machine.safe_z() - 5.08).abs() < 1e-9);
+    assert!((h.state().work.doc.machine.safe_z() - 15.0).abs() < 1e-9);
     h.state_mut().work.selection.shapes.clear();
     h.get_all_by_label("Toolpaths").last().unwrap().click();
     h.run();

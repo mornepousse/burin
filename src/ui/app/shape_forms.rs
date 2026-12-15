@@ -9,7 +9,7 @@ pub(in crate::ui) struct ShapeForms {
     pub last_draw: Option<DrawKind>,
     /// Each kind of shape's form as last left: its sizes and choices come back the next time (the
     /// person: what is kept for circles, for every shape).
-    pub draw_memory: Vec<DrawForm>,
+    pub draw_memory: Vec<(crate::project::Units, DrawForm)>,
     /// Radius or Diameter, as last chosen in a circle's form: kept from one circle to the next
     /// (the person's report).
     pub circle_use_dia: bool,

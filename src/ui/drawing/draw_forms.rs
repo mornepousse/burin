@@ -92,7 +92,9 @@ impl App {
         self.drawing.in_hand.tool = Tool2::Select;
         let mut form = DrawForm::new(kind, &self.work.doc.job);
         form.use_dia = self.shape_forms.circle_use_dia;
-        if let Some(last) = self.shape_forms.draw_memory.iter().find(|m| m.kind == kind) {
+        // As last left, in a job of this unit: 50 mm aren't 50 inches.
+        let units = self.work.doc.job.units;
+        if let Some((_, last)) = self.shape_forms.draw_memory.iter().find(|(u, m)| *u == units && m.kind == kind) {
             form.take_settings(&last.clone());
         }
         // With one shape of this kind selected, the tool edits it rather than making another.
@@ -183,8 +185,9 @@ impl App {
                 f.points.clone_from(&now.points);
             }
             // Kept for the next time this kind of shape is drawn.
-            self.shape_forms.draw_memory.retain(|m| m.kind != f.kind);
-            self.shape_forms.draw_memory.push(f.clone());
+            let units = self.work.doc.job.units;
+            self.shape_forms.draw_memory.retain(|(u, m)| !(*u == units && m.kind == f.kind));
+            self.shape_forms.draw_memory.push((units, f.clone()));
             self.drawing.in_hand.form = LeftForm::Draw(f);
         }
         if form_buttons(&mut self.drawing, ui, crate::i18n::tr("Apply")) {

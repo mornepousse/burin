@@ -27,6 +27,8 @@ impl App {
             }
             saved.apply(&mut self.work.doc.job);
         }
+        // The heights last set, rather than the first ones again.
+        crate::ui::app_state::use_remembered_heights(&mut self.work.doc);
         self.reset_state();
         self.layout.screen = Screen::Work;
         self.drawing.in_hand.form = LeftForm::Job { backup: None, first: true };

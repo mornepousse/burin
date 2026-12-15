@@ -233,7 +233,9 @@ impl Default for Doc {
             tools: default_tools(),
             tool_groups: Vec::new(),
             toolpaths: Toolpaths::default(),
-            machine: Machine::new(0.2, [0.0, 0.0, 0.8], 0.2),
+            // 15 mm to travel and to slow down from, 25 mm to start and end at: high enough for
+            // clamps, and lowered by the person to suit, rather than raised after a crash.
+            machine: Machine::new(15.0 / 25.4, [0.0, 0.0, 25.0 / 25.4], 15.0 / 25.4),
             next_id: NextId::default(),
             constraints: Vec::new(),
             new_construction: false,

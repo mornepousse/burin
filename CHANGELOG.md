@@ -6,6 +6,14 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
 
 ## Unreleased
 
+**Forms keep their last values.** Every transform (offset, fillet, copies in a block…) comes back
+with the values it was last left with, instead of starting again from a share of the board (an
+offset of 32.5 mm on a 1300 mm board); their first values are a round 5 mm. Shape and transform
+forms remember by unit, so 50 mm never come back as 50 inches.
+
+**Fast moves high enough.** A new job travels and slows down at 15 mm and starts and ends at 25 mm,
+instead of 0.2 mm; the heights confirmed in the Material form are where the next new job starts.
+
 **Dimensions from the sheet.** In the rules tool the sheet's corners and sides can be picked like a
 shape's points and lines: a distance from the left side or from a corner places a shape on the sheet,
 the sheet never moving.

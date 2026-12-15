@@ -220,7 +220,7 @@ fn each_shapes_form_keeps_its_last_sizes_and_choices() {
     let LeftForm::Draw(f) = &h.state().drawing.in_hand.form else { panic!("the rectangle form") };
     assert_eq!((f.w, f.h, f.corner, f.anchor), (30.0, 12.0, 2.0, Datum::BottomLeft));
     // The circle's own settings are its own.
-    let circle = h.state().shape_forms.draw_memory.iter().find(|m| m.kind == crate::project::DrawKind::Circle).unwrap();
+    let circle = h.state().shape_forms.draw_memory.iter().map(|(_, m)| m).find(|m| m.kind == crate::project::DrawKind::Circle).unwrap();
     assert_eq!(circle.anchor, Datum::Centre);
 }
 
@@ -282,4 +282,42 @@ fn an_open_rectangle_form_follows_its_corners_being_dragged() {
     assert!((f.corner - 0.5).abs() < 0.04, "{}", f.corner);
     assert_eq!(f.editing, Some(id));
     assert!(f.formulas.get("corner").is_none_or(|sum| sum.is_empty()), "its sum no longer holds: {:?}", f.formulas);
+}
+
+/// A transform keeps its last values: an offset of 3 comes back 3, not a share of the board;
+/// and a value set in millimetres doesn't come back in an inch job.
+#[test]
+fn a_transform_keeps_its_last_values_in_the_same_unit() {
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    h.state_mut().work.doc.set_units(crate::project::Units::Mm);
+    h.state_mut().start_xform(Xform::Offset);
+    let LeftForm::Xform(f) = &h.state().drawing.in_hand.form else { panic!("the offset form") };
+    assert_eq!(f.distance, 5.0, "a round first value, whatever the board");
+    if let LeftForm::Xform(f) = &mut h.state_mut().drawing.in_hand.form {
+        f.distance = 3.0;
+    }
+    h.run();
+    h.state_mut().drawing.in_hand.form = LeftForm::None;
+    h.state_mut().start_xform(Xform::Fillet);
+    h.run();
+    h.state_mut().start_xform(Xform::Offset);
+    let LeftForm::Xform(f) = &h.state().drawing.in_hand.form else { panic!("the offset form") };
+    assert_eq!(f.distance, 3.0, "as last left");
+    h.state_mut().drawing.in_hand.form = LeftForm::None;
+    h.state_mut().work.doc.set_units(crate::project::Units::Inches);
+    h.state_mut().start_xform(Xform::Offset);
+    let LeftForm::Xform(f) = &h.state().drawing.in_hand.form else { panic!("the offset form") };
+    assert_eq!(f.distance, 0.2, "not 3 inches");
+}
+
+/// A new job's heights: 15 mm to travel at and slow down from, not 0.2 mm.
+#[test]
+fn a_new_job_travels_high_enough() {
+    let mut doc = crate::project::Doc::default();
+    doc.set_units(crate::project::Units::Mm);
+    assert!((doc.machine.safe_z() - 15.0).abs() < 1e-9, "{}", doc.machine.safe_z());
+    assert!((doc.machine.plunge_gap() - 15.0).abs() < 1e-9, "{}", doc.machine.plunge_gap());
+    assert!((doc.machine.home()[2] - 25.0).abs() < 1e-9, "{}", doc.machine.home()[2]);
 }

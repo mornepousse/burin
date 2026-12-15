@@ -19,11 +19,20 @@ pub(in crate::ui) struct ToolInHand {
     /// The texture lines the open Create Vector Texture form would make, kept while its settings
     /// and the shapes stay the same.
     pub wave_preview: Option<(String, Vec<Path>)>,
+    /// Each transform's form as last left, with the unit it was in: its values come back the
+    /// next time, in a job of that unit.
+    pub xform_memory: Vec<(crate::project::Units, super::XformForm)>,
 }
 
 impl Default for ToolInHand {
     fn default() -> Self {
-        ToolInHand { tool: Tool2::Select, form: LeftForm::None, line_tool: Default::default(), wave_preview: None }
+        ToolInHand {
+            tool: Tool2::Select,
+            form: LeftForm::None,
+            line_tool: Default::default(),
+            wave_preview: None,
+            xform_memory: Vec::new(),
+        }
     }
 }
 

@@ -150,7 +150,8 @@ mod tests {
     fn copies_of_a_row_find_it_and_one_set_otherwise_gets_its_own_row() {
         let mut doc = Doc::default();
         let metric = doc.metric();
-        let row = doc.tools[0].in_units(metric);
+        // As in a project written before tools had rows: the toolpaths' tools have no row number.
+        let row = Tool { id: 0, ..doc.tools[0].in_units(metric) };
         let mut slower = row.clone();
         slower.feed /= 2.0;
         let mut d = doc_with(&[row.clone(), row.clone(), slower.clone()]);

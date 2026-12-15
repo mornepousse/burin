@@ -20,16 +20,21 @@ impl ToolInHand {
     /// Opens the form of a transform, filled in to suit what is chosen.
     pub(in crate::ui) fn start_xform(&mut self, work: &Work, layout: &mut WindowLayout, kind: Xform) {
         let mut form = XformForm::new(kind, &work.doc.job);
+        let units = work.doc.job.units;
+        let remembered = self.xform_memory.iter().find(|(u, m)| *u == units && m.kind == kind).map(|(_, m)| m.clone());
+        if let Some(last) = &remembered {
+            form.take_settings(last);
+        }
         if let Some((lo, hi)) = work.selected_bbox() {
             let middle = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
             match kind {
-                Xform::Move => (form.dx, form.dy) = (middle[0], middle[1]),
+                Xform::Move if form.absolute || remembered.is_none() => (form.dx, form.dy) = (middle[0], middle[1]),
                 Xform::Rotate => {
                     let (a, b) = work.moving_bbox().unwrap_or((lo, hi));
                     form.pivot = [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
                 }
                 Xform::CircularCopy => (form.dx, form.dy) = (work.doc.job.width() / 2.0, work.doc.job.height() / 2.0),
-                Xform::BlockCopy => {
+                Xform::BlockCopy if remembered.is_none() => {
                     form.dx = (hi[0] - lo[0]) * 0.25;
                     form.dy = (hi[1] - lo[1]) * 0.25;
                 }
@@ -90,6 +95,11 @@ impl App {
         }
         if matches!(self.drawing.in_hand.form, LeftForm::Xform(_)) {
             self.drawing.in_hand.form = LeftForm::Xform(f.clone());
+            // Kept for the next time this transform is used, in a job of this unit.
+            let units = self.work.doc.job.units;
+            let memory = &mut self.drawing.in_hand.xform_memory;
+            memory.retain(|(u, m)| !(*u == units && m.kind == f.kind));
+            memory.push((units, XformForm { nest: Default::default(), ..f.clone() }));
         }
         self.xform_footer(ui, &f, apply_label, some);
     }

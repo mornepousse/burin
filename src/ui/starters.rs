@@ -33,6 +33,7 @@ impl App {
         self.reset_state();
         self.layout.screen = Screen::Work;
         self.work.doc.set_units(Units::Mm);
+        crate::ui::app_state::use_remembered_heights(&mut self.work.doc);
         self.work.doc.job.set_width(w);
         self.work.doc.job.set_height(h);
         self.work.doc.job.set_thickness(thickness);
