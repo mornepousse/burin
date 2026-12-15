@@ -4,7 +4,7 @@ use super::dim_parts::DimParts;
 use super::RulesState;
 use crate::formula::Context;
 use crate::project::constraints::{
-    dimension_for, first_dimension_scales, scale_to_dimension, solve, work_out_dimensions, DimMode, Edge, Kind, Pins,
+    dimension_for, first_dimension_scales, scale_to_dimension, solve, value_change_pins, work_out_dimensions, DimMode, Edge, Kind,
 };
 use crate::project::Elem;
 use crate::ui::app::*;
@@ -185,15 +185,14 @@ impl RulesState {
         work.doc.constraints[i] = changed;
     }
 
-    /// Sets a dimension's value as shown (an angle as seen at its corner); the drawing follows on
-    /// the next frame.
-    pub(in crate::ui) fn set_dimension(&mut self, work: &mut Work, view2d: &View2dState, i: usize, value: f64) -> bool {
+    /// Sets a dimension's value as shown (an angle as seen at its corner), and the drawing follows.
+    pub(in crate::ui) fn set_dimension(&mut self, work: &mut Work, i: usize, value: f64) -> bool {
         let Some(c) = work.doc.constraints.get(i).cloned() else { return false };
         let value = if c.kind == Kind::Angle && value.is_finite() && value >= 0.0 { c.rule_value(&work.doc, value) } else { value };
-        self.set_rule_value(work, view2d, i, value)
+        self.set_rule_value(work, i, value)
     }
 
-    fn set_rule_value(&mut self, work: &mut Work, view2d: &View2dState, i: usize, value: f64) -> bool {
+    fn set_rule_value(&mut self, work: &mut Work, i: usize, value: f64) -> bool {
         let Some(kind) = work.doc.constraints.get(i).map(|c| c.kind) else { return false };
         if work.doc.constraints[i].driven {
             work.notices.status =
@@ -228,18 +227,19 @@ impl RulesState {
         // Try it on a copy first: a value the other rules can't allow is simply refused.
         let mut trial = work.doc.clone();
         trial.constraints[i].value = value;
-        let items = &trial.constraints[i].items;
-        let anchor = items.iter().find(|e| e.on_sheet()).or(items.last()).copied();
-        let saved = std::mem::replace(&mut self.dim.anchor, anchor);
-        let pins = self.dim.current_pins(work, view2d);
-        self.dim.anchor = saved;
-        if !solve(&mut trial, &pins) && !solve(&mut trial, &Pins::default()) {
+        // The left or lower side stays and the other moves; shapes outside the dimension stay
+        // put unless a rule ties them to it.
+        let solved = value_change_pins(&trial, i).iter().find_map(|pins| {
+            let mut t = trial.clone();
+            solve(&mut t, pins).then_some(t)
+        });
+        let Some(solved) = solved else {
             work.notices.status =
                 tf!("{} can't be {} with the other rules. Remove a rule to free it.", kind.name(), crate::cam::toolpath::trim(value));
             return false;
-        }
+        };
         work.checkpoint();
-        work.doc.constraints[i].value = value;
+        work.doc = solved;
         self.failed_print = None;
         self.dim.anchor_dimension(work, i);
         true
@@ -247,7 +247,7 @@ impl RulesState {
 
     /// Sets dimension `i` to what was typed: a number, or a sum (with the document's variables),
     /// which the dimension keeps. Says why in the box when it can't.
-    fn take_typed_dimension(&mut self, work: &mut Work, view2d: &View2dState, i: usize) {
+    fn take_typed_dimension(&mut self, work: &mut Work, i: usize) {
         let typed = self.dim.text.trim().to_string();
         let sum = crate::formula::is_formula(&typed);
         // A variable named that the document doesn't have yet is made, with the value that
@@ -262,7 +262,7 @@ impl RulesState {
             typed.replace(',', ".").parse::<f64>().map_err(|_| crate::i18n::tr("Type a number, for example 4 or 12.5.").to_string())
         };
         match value {
-            Ok(v) if self.set_dimension(work, view2d, i, v) => {
+            Ok(v) if self.set_dimension(work, i, v) => {
                 if let Some(c) = work.doc.constraints.get_mut(i) {
                     c.formula = if sum { typed } else { String::new() };
                 }
@@ -312,7 +312,7 @@ impl App {
             }
         }
         match done {
-            Some(true) => self.drawing.rules.take_typed_dimension(&mut self.work, &self.drawing.view2d, i),
+            Some(true) => self.drawing.rules.take_typed_dimension(&mut self.work, i),
             Some(false) => {
                 self.drawing.rules.dim.edit = None;
                 self.drawing.rules.dim.error = None;

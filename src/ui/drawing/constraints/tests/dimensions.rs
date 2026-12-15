@@ -276,3 +276,32 @@ fn a_shape_can_be_placed_from_the_sheet_edge_and_corner() {
     assert!(a.work.doc.constraints[j].targets(&a.work.doc).contains("corner 1"));
     assert!(crate::project::constraints::first_dimension_scales(&a.work.doc, i).is_none());
 }
+
+#[test]
+fn a_new_value_moves_the_right_side_and_nothing_else() {
+    let mut a = app();
+    let (left, right, above) = (disc(&mut a, [2.0, 5.0], 0.3), disc(&mut a, [6.0, 5.0], 0.3), disc(&mut a, [2.0, 9.0], 0.3));
+    assert!(a.add_constraint(Kind::Distance, &[Elem::Centre { v: left }, Elem::Centre { v: above }]));
+    // Picked left first: the order doesn't matter, the left one still stays.
+    assert!(a.add_constraint(Kind::Distance, &[Elem::Centre { v: left }, Elem::Centre { v: right }]));
+    assert!(a.set_dimension(1, 6.0));
+    a.maintain_constraints();
+    let near = |p: P, q: P| (p[0] - q[0]).hypot(p[1] - q[1]) < 1e-3;
+    assert!(near(circle_of(&a, left).0, [2.0, 5.0]), "the left one stays: {:?}", circle_of(&a, left).0);
+    assert!(near(circle_of(&a, above).0, [2.0, 9.0]), "a shape outside the dimension stays");
+    assert!(near(circle_of(&a, right).0, [8.0, 5.0]), "the right one moves: {:?}", circle_of(&a, right).0);
+}
+
+#[test]
+fn a_line_grows_from_its_left_end() {
+    let mut a = app();
+    // Drawn right to left: still its left end stays.
+    let l = line(&mut a, [5.0, 2.0], [2.0, 2.0]);
+    assert!(a.make_dimension(&[seg(l)], DimMode::Smart));
+    assert!(a.set_dimension(0, 6.0));
+    a.maintain_constraints();
+    let p = pts(&a, l);
+    let (lo, hi) = if p[0][0] < p[1][0] { (p[0], p[1]) } else { (p[1], p[0]) };
+    assert!((lo[0] - 2.0).abs() < 1e-3 && (lo[1] - 2.0).abs() < 1e-3, "left end stays: {lo:?}");
+    assert!((hi[0] - 8.0).abs() < 1e-3, "grows right: {hi:?}");
+}

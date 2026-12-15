@@ -88,7 +88,7 @@ pub(in crate::ui::states) fn tee_before(app: &mut App) {
 pub(in crate::ui::states) fn tee_after(app: &mut App) {
     let post = joined_tee(app);
     let i = app.work.doc.constraints.iter().position(|c| c.kind == Kind::Distance && c.items.iter().any(|e| e.vector() == post)).unwrap();
-    app.drawing.rules.set_dimension(&mut app.work, &app.drawing.view2d, i, 3.5);
+    app.drawing.rules.set_dimension(&mut app.work, i, 3.5);
     app.work.selection.shapes.clear();
     app.drawing.start_constraint_form(&app.work, &mut app.layout);
 }

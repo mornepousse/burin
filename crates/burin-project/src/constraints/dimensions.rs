@@ -114,9 +114,15 @@ pub fn first_dimension_scales(doc: &Doc, i: usize) -> Option<Vec<u64>> {
 pub fn scale_to_dimension(doc: &mut Doc, group: &[u64], i: usize, value: f64) -> Option<f64> {
     let rule = doc.constraints.get(i)?;
     let now = rule.measured(doc);
-    let stays = match rule.items.last()? {
-        line @ Elem::Seg { .. } => line.line_in(doc)?.0,
-        e => e.point_in(doc)?,
+    // The left (or lower) end stays, as when any dimension changes.
+    let lower = |a: P, b: P| if super::value_pins::first_is_lower(a, b, None) { a } else { b };
+    let stays = match rule.items.as_slice() {
+        [line @ Elem::Seg { .. }] => {
+            let (a, b) = line.line_in(doc)?;
+            lower(a, b)
+        }
+        [p, q] => lower(p.point_in(doc)?, q.point_in(doc)?),
+        items => items.last()?.point_in(doc)?,
     };
     if now <= geom::NIL || value <= 0.0 {
         return None;

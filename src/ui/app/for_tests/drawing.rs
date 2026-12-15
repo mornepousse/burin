@@ -147,7 +147,7 @@ impl App {
     }
 
     pub(in crate::ui) fn set_dimension(&mut self, i: usize, value: f64) -> bool {
-        self.drawing.rules.set_dimension(&mut self.work, &self.drawing.view2d, i, value)
+        self.drawing.rules.set_dimension(&mut self.work, i, value)
     }
 
     pub(in crate::ui) fn maintain_constraints(&mut self) {
