@@ -48,6 +48,10 @@ pub(in crate::ui) struct XformForm {
     pub pivot: P,
     pub distance: f64,
     pub outward: bool,
+    /// An offset drawn both outside and inside, whatever `outward` says.
+    pub offset_both: bool,
+    /// The shapes offset are removed, only their new outlines kept.
+    pub drop_original: bool,
     /// An offset's outline has sharp corners, rather than round ones.
     pub sharp_corners: bool,
     pub cols: usize,
@@ -180,6 +184,8 @@ impl XformForm {
                 _ => job.width().min(job.height()) * 0.025,
             },
             outward: true,
+            offset_both: false,
+            drop_original: false,
             sharp_corners: false,
             cols: 2,
             rows: 2,

@@ -61,7 +61,7 @@ fn all_holes_of_one_size_can_be_resized_from_the_form() {
     h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle(c, r))], Prim::Circle { c, r });
     h.run();
     click(&mut h, "Modify several shapes");
-    click(&mut h, "3 x  Circle, diameter 0.16 inches");
+    click(&mut h, "3 ×  Circle, diameter 0.16 inches");
     assert_eq!(h.state().work.selection.shapes.len(), 3);
     match &mut h.state_mut().drawing.in_hand.form {
         LeftForm::Xform(f) => {
@@ -262,11 +262,11 @@ fn the_shapes_to_cut_are_picked_from_the_toolpath_form() {
     assert_eq!(picked, holes);
     click(&mut h, "Pick by groups of shapes alike");
     // The square's own line picks it alone.
-    let line = h.get_by_label_contains("1 x ").rect().center();
+    let line = h.get_by_label_contains("1 × ").rect().center();
     click_at(&mut h, line);
     assert_eq!(h.state().work.selection.shapes, vec![square]);
     // Shift adds the holes' line, then takes it away again.
-    let holes_line = h.get_by_label_contains("3 x ").rect().center();
+    let holes_line = h.get_by_label_contains("3 × ").rect().center();
     h.event(egui::Event::ModifiersChanged(egui::Modifiers::SHIFT));
     click_at(&mut h, holes_line);
     assert_eq!(h.state().work.selection.shapes.len(), 4);

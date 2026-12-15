@@ -116,8 +116,9 @@ pub(super) fn saved_tool(saved: &burin_files::import::crv3d::SavedToolpath) -> T
         }
         if name.contains("v-bit") || name.contains("v bit") || name.contains("grav") {
             tool.kind = relief::ToolKind::VBit;
-            // Named like "V-Bit (60 deg 12 mm)".
-            let words: Vec<&str> = name.split_whitespace().collect();
+            // Named like "V-Bit (60 deg 12 mm)" or, since Burin shows the sign, "V-Bit (60° 12 mm)".
+            let spaced = name.replace('°', " deg");
+            let words: Vec<&str> = spaced.split_whitespace().collect();
             tool.angle =
                 words.windows(2).find(|w| w[1].starts_with("deg")).and_then(|w| w[0].trim_start_matches('(').parse().ok()).unwrap_or(90.0);
         } else if name.contains("ball") || name.contains("boule") {

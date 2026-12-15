@@ -50,10 +50,11 @@ impl WindowLayout {
         status_line(ui, status_area, &work.notices.status, busy, font.clone());
         let x = rect.right() - 540.0;
         let y = rect.right() - 358.0;
-        if drawing.view2d.grid && !self.view3d {
+        // The grid's spacing where the size of the selection would go: one or the other.
+        if drawing.view2d.grid && !self.view3d && work.selected_bbox().is_none() {
             let unit = work.doc.job.unit();
             p.text(
-                pos2(y + 186.0, rect.center().y),
+                pos2(y, rect.center().y),
                 Align2::LEFT_CENTER,
                 tf!("Grid {} {unit}", toolpath::trim(drawing.view2d.grid_steps().0)),
                 font.clone(),
@@ -72,7 +73,7 @@ impl WindowLayout {
                 p.text(
                     pos2(x, rect.center().y),
                     Align2::LEFT_CENTER,
-                    format!("X: {:.4} Y: {:.4}", cursor[0] - zero[0], cursor[1] - zero[1]),
+                    tf!("X: {}  Y: {}", format!("{:.4}", cursor[0] - zero[0]), format!("{:.4}", cursor[1] - zero[1])),
                     font.clone(),
                     TEXT(),
                 );
@@ -89,7 +90,7 @@ impl WindowLayout {
             p.text(
                 pos2(y, rect.center().y),
                 Align2::LEFT_CENTER,
-                format!("W:{:.4}  H:{:.4}  L:{layer}", hi[0] - lo[0], hi[1] - lo[1]),
+                tf!("W: {}  H: {}  Layer: {layer}", toolpath::trim(hi[0] - lo[0]), toolpath::trim(hi[1] - lo[1])),
                 font,
                 TEXT(),
             );

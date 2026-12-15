@@ -84,7 +84,7 @@ impl Tool2 {
 
 /// The three kinds of point as tiles, the picked points' kind lit; a click gives them that kind.
 fn point_kind_tiles(work: &mut Work, ui: &mut Ui, picked: usize) {
-    ui.label(egui::RichText::new(tr("Kind of point")).strong());
+    crate::ui::small_caps(ui, tr("Kind of point"));
     let current = picked_kind(work);
     let mut chosen = None;
     // The three side by side, whatever the panel's width.

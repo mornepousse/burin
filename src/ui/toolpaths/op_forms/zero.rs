@@ -4,13 +4,13 @@ use crate::project::Datum;
 use crate::ui::app::*;
 use crate::ui::panels::note;
 use crate::ui::theme;
-use crate::ui::{bold, card, labelled};
+use crate::ui::{card, labelled};
 use egui::Ui;
 
 /// Where the machine's X0 Y0 is on the job, and the ways of moving it.
 pub(crate) fn zero_card(work: &mut Work, ui: &mut Ui, anchor: Datum, unit: &str) {
     card(ui, |ui| {
-        bold(ui, crate::i18n::tr("X/Y Zero"));
+        crate::ui::small_caps(ui, crate::i18n::tr("X/Y Zero"));
         ui.spacing_mut().item_spacing.y = 3.0;
         note(ui, crate::i18n::tr("The machine's X0 Y0, measured from the job's bottom left corner."));
         let mut at = work.doc.job.origin();

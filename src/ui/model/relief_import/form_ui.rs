@@ -78,7 +78,7 @@ fn model_laying(work: &mut Work, ui: &mut Ui, f: &mut ReliefForm) {
     let before = f.file.clone();
     card(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 3.0;
-        bold(ui, tr("Side facing up"));
+        crate::ui::small_caps(ui, tr("Side facing up"));
         let sides = [
             (Some(Pic::Icon(Icon::SideTop)), tr("Top")),
             (Some(Pic::Icon(Icon::SideBottom)), tr("Bottom")),
@@ -137,7 +137,7 @@ fn relief_place_and_size(ui: &mut Ui, f: &mut ReliefForm, zero: [f64; 2], unit: 
     ui.spacing_mut().item_spacing.y = 3.0;
     ui.add(egui::Label::new(f.name.as_str()).truncate());
     ui.add_space(2.0);
-    bold(ui, tr("Position and Size"));
+    crate::ui::small_caps(ui, tr("Position and Size"));
     ui.horizontal(|ui| {
         labelled_from(ui, "X", 10.0, &mut f.at[0], zero[0], 52.0, "");
         labelled_from(ui, "Y", 10.0, &mut f.at[1], zero[1], 52.0, "");
@@ -153,7 +153,7 @@ fn relief_place_and_size(ui: &mut Ui, f: &mut ReliefForm, zero: [f64; 2], unit: 
 /// is read, and how much it is smoothed.
 fn relief_height(ui: &mut Ui, f: &mut ReliefForm, unit: &str) {
     ui.spacing_mut().item_spacing.y = 3.0;
-    bold(ui, tr("Height"));
+    crate::ui::small_caps(ui, tr("Height"));
     labelled(ui, tr("Height"), 44.0, &mut f.height, 60.0, unit);
     labelled(ui, tr("Base"), 44.0, &mut f.base, 60.0, unit);
     f.height = f.height.max(0.0);

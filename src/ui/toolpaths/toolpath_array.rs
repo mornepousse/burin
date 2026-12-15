@@ -122,7 +122,13 @@ impl App {
             array_fields(ui, &mut form, unit, sources.len());
             ui.add_space(4.0);
             ui.horizontal(|ui| {
-                if ui.add_enabled(!sources.is_empty(), egui::Button::new(tr("Calculate"))).clicked() {
+                if ui
+                    .add_enabled(
+                        !sources.is_empty(),
+                        egui::Button::new(egui::RichText::new(tr("Calculate")).color(theme::ON_ACCENT).strong()).fill(theme::ACCENT),
+                    )
+                    .clicked()
+                {
                     make = true;
                 }
                 ui.add_space((ui.available_width() - 80.0).max(0.0));

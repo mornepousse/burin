@@ -3,13 +3,13 @@
 use crate::cam::toolpath::{Boundary, Op, OpKind, ProfilePass};
 use crate::ui::theme;
 use crate::ui::toolpaths::allowance::allowance_box;
-use crate::ui::{bold, card, labelled};
+use crate::ui::{card, labelled};
 use egui::Ui;
 
 pub(in crate::ui::toolpaths) fn model_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
     card(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 3.0;
-        bold(ui, crate::i18n::tr("Machining Limit Boundary"));
+        crate::ui::small_caps(ui, crate::i18n::tr("Machining Limit Boundary"));
         ui.radio_value(&mut op.boundary, Boundary::Model, crate::i18n::tr("Model Boundary"));
         ui.radio_value(&mut op.boundary, Boundary::Material, crate::i18n::tr("Material Boundary"));
         ui.radio_value(&mut op.boundary, Boundary::Selected, crate::i18n::tr("Selected Vectors"));
@@ -17,7 +17,7 @@ pub(in crate::ui::toolpaths) fn model_cards(ui: &mut Ui, op: &mut Op, unit: &str
     });
     if op.kind == OpKind::Rough3D {
         card(ui, |ui| {
-            bold(ui, crate::i18n::tr("Machining Allowance"));
+            crate::ui::small_caps(ui, crate::i18n::tr("Machining Allowance"));
             allowance_box(ui, &mut op.allowance, &mut op.formulas.allowance, crate::ui::AllowanceOn::Model, unit);
         });
         roughing_card(ui, op);
@@ -30,7 +30,7 @@ pub(in crate::ui::toolpaths) fn model_cards(ui: &mut Ui, op: &mut Op, unit: &str
 fn roughing_card(ui: &mut Ui, op: &mut Op) {
     card(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 3.0;
-        bold(ui, crate::i18n::tr("Roughing Strategy"));
+        crate::ui::small_caps(ui, crate::i18n::tr("Roughing Strategy"));
         ui.horizontal(|ui| {
             ui.radio_value(&mut op.z_level, true, crate::i18n::tr("Z Level"));
             ui.radio_value(&mut op.z_level, false, crate::i18n::tr("3D Raster"));
@@ -59,7 +59,7 @@ fn roughing_card(ui: &mut Ui, op: &mut Op) {
 fn finishing_card(ui: &mut Ui, op: &mut Op, unit: &str) {
     card(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 3.0;
-        bold(ui, crate::i18n::tr("Area Machine Strategy"));
+        crate::ui::small_caps(ui, crate::i18n::tr("Area Machine Strategy"));
         ui.horizontal(|ui| {
             ui.radio_value(&mut op.raster, false, crate::i18n::tr("Offset"));
             ui.radio_value(&mut op.raster, true, crate::i18n::tr("Raster"));

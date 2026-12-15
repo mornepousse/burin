@@ -117,7 +117,7 @@ impl Model3d {
             swap_or_clear_rails(ui, &mut form);
             sweep_choices(ui, &mut form, unit);
             ui.horizontal(|ui| {
-                apply = ui.button(tr("Apply")).clicked();
+                apply = crate::ui::main_button(ui, tr("Apply")).clicked();
                 close = ui.button(tr("Close")).clicked();
             });
         });
@@ -233,7 +233,7 @@ impl Model3d {
                 });
             });
             ui.horizontal(|ui| {
-                apply = ui.button(tr("Apply")).clicked();
+                apply = crate::ui::main_button(ui, tr("Apply")).clicked();
                 close = ui.button(tr("Close")).clicked();
             });
         });

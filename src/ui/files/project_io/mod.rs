@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 mod fresh;
 mod history;
-mod opening;
+pub(in crate::ui) mod opening;
 
 impl ProjectFiles {
     pub(crate) fn save_to(&mut self, work: &mut Work, path: PathBuf) -> Result<(), String> {

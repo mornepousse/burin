@@ -108,22 +108,28 @@ pub(super) fn xform_fillet(ui: &mut Ui, f: &mut XformForm, unit: &'static str, a
 pub(super) fn xform_offset(ui: &mut Ui, f: &mut XformForm, unit: &'static str) {
     card(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 4.0;
-        if let Some(k) = pictured_pills(
-            ui,
-            &[(Some(Pic::OffsetOut), crate::i18n::tr("Outward")), (Some(Pic::OffsetIn), crate::i18n::tr("Inward"))],
-            if f.outward { 0 } else { 1 },
-        ) {
-            f.outward = k == 0;
+        let side = if f.offset_both {
+            2
+        } else if f.outward {
+            0
+        } else {
+            1
+        };
+        let sides = [
+            (Some(Pic::OffsetOut), crate::i18n::tr("Outward")),
+            (Some(Pic::OffsetIn), crate::i18n::tr("Inward")),
+            (Some(Pic::OffsetBoth), crate::i18n::tr("Both")),
+        ];
+        if let Some(k) = pictured_pills(ui, &sides, side) {
+            f.offset_both = k == 2;
+            f.outward = k != 1;
         }
-        explain(
-            ui,
-            if f.outward { Pic::OffsetOut } else { Pic::OffsetIn },
-            if f.outward {
-                crate::i18n::tr("A new outline around the shape, this far out.")
-            } else {
-                crate::i18n::tr("A new outline inside the shape, this far in.")
-            },
-        );
+        let (pic, says) = match side {
+            0 => (Pic::OffsetOut, crate::i18n::tr("A new outline around the shape, this far out.")),
+            1 => (Pic::OffsetIn, crate::i18n::tr("A new outline inside the shape, this far in.")),
+            _ => (Pic::OffsetBoth, crate::i18n::tr("Two new outlines, one this far out and one this far in.")),
+        };
+        explain(ui, pic, says);
         labelled(ui, crate::i18n::tr("Distance"), theme::LABEL_AUTO, &mut f.distance, theme::FIELD_FORM_WIDE, unit);
         icon_caps(ui, Icon::Fillet, crate::i18n::tr("Corners"));
         if let Some(k) = pictured_pills(
@@ -133,5 +139,6 @@ pub(super) fn xform_offset(ui: &mut Ui, f: &mut XformForm, unit: &'static str) {
         ) {
             f.sharp_corners = k == 1;
         }
+        ui.checkbox(&mut f.drop_original, crate::i18n::tr("Delete the original outline"));
     });
 }

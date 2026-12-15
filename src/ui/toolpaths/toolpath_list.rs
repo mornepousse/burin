@@ -371,7 +371,7 @@ fn board_kind_pills(ui: &mut Ui, layers: &mut BoardLayers, thickness: f64) {
         LayerKind::Laminated => 2,
         LayerKind::Backlit => 3,
     };
-    ui.label(RichText::new(crate::i18n::tr("The board")).size(12.0).color(MUTED()));
+    crate::ui::small_caps(ui, crate::i18n::tr("The board"));
     if let Some(k) = pictured_pills(
         ui,
         &[

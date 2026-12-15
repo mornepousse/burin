@@ -26,9 +26,9 @@ impl App {
         painter.rect_filled(rect, 0.0, theme::WORKSPACE());
         let (w, h) = (self.work.doc.job.width(), self.work.doc.job.height());
         let sheet = Rect::from_two_pos(self.drawing.view2d.camera.to_screen([0.0, 0.0]), self.drawing.view2d.camera.to_screen([w, h]));
-        // Faint lines through the origin, as in the pictures.
+        // Faint lines through the X/Y zero, wherever it has been put.
         let axis = Stroke::new(1.0, theme::CARD());
-        let zero = self.drawing.view2d.camera.to_screen([0.0, 0.0]);
+        let zero = self.drawing.view2d.camera.to_screen(self.work.doc.job.origin());
         painter.line_segment([pos2(rect.left(), zero.y), pos2(rect.right(), zero.y)], axis);
         painter.line_segment([pos2(zero.x, rect.top()), pos2(zero.x, rect.bottom())], axis);
         // The other sheets, greyed beside it.

@@ -230,7 +230,7 @@ fn card_rotation_centre(ui: &mut egui::Ui, card: &mut CardValues) -> (bool, bool
         ui.end_row();
     });
     // One under the other: side by side they'd make the card wider than its place.
-    ui.toggle_value(&mut card.keep_centre, tr("Keep the rotation centre")).on_hover_text(tr("Once moved, the rotation centre stays where it was put when the shape is clicked again, until put back in the middle. Each shape keeps its own."));
+    ui.checkbox(&mut card.keep_centre, tr("Keep the rotation centre")).on_hover_text(tr("Once moved, the rotation centre stays where it was put when the shape is clicked again, until put back in the middle. Each shape keeps its own."));
     if ui
         .add_enabled(card.moved_centre, egui::Button::new(tr("To the middle")))
         .on_hover_text(tr("Put the rotation centre back in the middle of the selection."))

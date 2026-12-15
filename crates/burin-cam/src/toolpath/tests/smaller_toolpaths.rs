@@ -182,7 +182,7 @@ fn engrave_fill_hatches_inside_the_shape() {
 fn prism_reaches_its_depth_limit_and_full_depth_is_computed() {
     let shape = vec![Path::closed(rect([5.0, 5.0], 2.0, 2.0, 0.0))];
     let mut o = op(OpKind::Prism, shape.clone());
-    o.tool = tool("V-Bit (90 deg 1.25 inch)");
+    o.tool = tool("V-Bit (90° 1.25 inch)");
     o.cut_depth = 0.3;
     let lowest = cuts(&generate(&o, M, &J, None).unwrap()).iter().map(|p| p[2]).fold(0.0, f64::min);
     assert!((lowest + 0.3).abs() < 1e-6, "{lowest}");

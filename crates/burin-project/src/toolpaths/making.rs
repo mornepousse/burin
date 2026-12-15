@@ -54,7 +54,13 @@ impl Toolpaths {
             OpKind::Pocket => job.thickness() * 0.5,
             _ => job.thickness(),
         };
-        blank_op(kind, name, tool, depth, Vec::new())
+        let mut op = blank_op(kind, name, tool, depth, Vec::new());
+        // A new profile cuts conventional: the safe choice for plastics, aluminium and a light
+        // machine; climb stays one click away.
+        if kind == OpKind::Profile {
+            op.climb = false;
+        }
+        op
     }
 
     /// Puts newly calculated toolpaths in the list, in place of the one edited if any. Where the

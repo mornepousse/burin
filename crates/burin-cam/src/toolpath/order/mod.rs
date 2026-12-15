@@ -134,6 +134,12 @@ fn walk_level(
     }
 }
 
+/// The order the ticked ways would cut these shapes in, starting from `from`: the numbers a
+/// picture of the order shows, worked out as a cut would be.
+pub fn order_of_shapes(shapes: &[(Vec<P>, bool)], choices: OrderChoices, from: [f64; 3]) -> Vec<usize> {
+    sequence_order(shapes, choices, from)
+}
+
 pub(super) fn best_order(items: Vec<(Vec<P>, bool)>, choices: OrderChoices, from: [f64; 3]) -> Vec<(Vec<P>, bool)> {
     if items.is_empty() {
         return items;

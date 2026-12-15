@@ -1,7 +1,7 @@
 //! Shape editing behind the Drawing tab's forms: transforms, copies, fillets, trimming and more.
 
 use super::curvetextform::set_text_on_curve;
-use super::selection_edit::offset_selected;
+use super::selection_edit::{offset_selected, OffsetSides};
 use super::turnedbox::turned_box;
 use crate::project::TurnedBox;
 use crate::ui::app::*;
@@ -47,7 +47,7 @@ impl DrawingBoard {
             Xform::Rotate if f.each => rotate_each(work, &f),
             Xform::Scale => scale_together(work, &f),
             Xform::Rotate => rotate_together(work, &f),
-            Xform::Offset => offset_selected(work, f.distance, f.outward, f.sharp_corners),
+            Xform::Offset => offset_selected(work, f.distance, OffsetSides::from_form(&f), f.sharp_corners, f.drop_original),
             Xform::BlockCopy => array_copy(work, &mut self.rules, &f, lo, hi),
             Xform::CircularCopy => circular_copy(work, &mut self.rules, &f),
             Xform::CopyAlong => copy_along(work, &f),

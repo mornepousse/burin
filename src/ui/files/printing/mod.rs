@@ -71,7 +71,7 @@ impl ProjectFiles {
             };
             ui.label(egui::RichText::new(note).color(MUTED()));
             ui.add_space(4.0);
-            if ui.button(tr("Print...")).clicked() {
+            if crate::ui::main_button(ui, tr("Print...")).clicked() {
                 self.print_setup_open = false;
                 self.print_drawing(work, ctx);
             }

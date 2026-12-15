@@ -44,7 +44,7 @@ impl Machining {
     pub(super) fn pieces_section(&mut self, work: &mut Work, model3d: &mut Model3d, ui: &mut Ui) {
         ui.add_space(8.0);
         ui.separator();
-        crate::ui::bold(ui, tr("Pieces"));
+        crate::ui::small_caps(ui, tr("Pieces"));
         let rows = work.doc.pieces().rows();
         if rows.is_empty() {
             ui.label(RichText::new(tr("None yet. Select shapes, then use Make Piece in Edit Shapes.")).size(11.5).color(MUTED()));
@@ -188,7 +188,7 @@ impl MachineFiles {
         if rows.is_empty() {
             return;
         }
-        crate::ui::bold(ui, tr("Pieces to cut"));
+        crate::ui::small_caps(ui, tr("Pieces to cut"));
         let shown =
             self.save_piece.and_then(|p| rows.iter().find(|r| r.id == p)).map_or_else(|| tr("All pieces").to_string(), |r| r.name.clone());
         egui::ComboBox::from_id_salt("save_piece").selected_text(shown).width(ui.available_width() - 16.0).show_ui(ui, |ui| {

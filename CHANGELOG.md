@@ -6,6 +6,40 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
 
 ## Unreleased
 
+**Offset both ways.** The offset tool can make an outline outside and one inside at once, and can
+delete the original outline.
+
+**Joining after a trim closes the outline.** "Join what's left when closing" in the trim tool now
+joins the pieces of different shapes whose ends meet, so two overlapping squares trimmed become one
+closed outline.
+
+**Smoothing, more or less.** The smoothing tool has a slider from light to strong.
+
+**A post processor for PlanetCNC with a tool changer** (mm): Z up to the change height, the tool
+change, its length offset, and a 3 s wait for the spindle.
+
+**The LinuxCNC corner tolerance only for LinuxCNC.** The G64 P box shows, and the line is written,
+only with the LinuxCNC post processor; generic files no longer carry it.
+
+**Saving an opened file keeps its name.** A drawing or a project from another program opened in
+Burin offers its own name with .burin, not "project.burin".
+
+**New profiles cut conventional.** A new profile toolpath cuts against the tool's turn, the usual
+choice outside wood; climb is one click away, and existing toolpaths keep theirs.
+
+**The grid and the rulers agree.** In millimetres the rulers are cut in tenths, so their marks fall
+on the grid's lines; the grey axes go through the X/Y zero wherever it is put.
+
+**Rules easier to read.** Shapes under rules keep their layer's colour; small blue points show
+what can still move, and the relation badges are smaller and light.
+
+**Order, start point and corners drawn.** The profile form draws the order the shapes are cut in,
+where each starts and which way it goes, and how an outside corner is turned.
+
+**Tidier wording.** "Outil" for a tool in general in French; the degree sign in tool names on
+screen (machine files keep "deg"); section titles all in small capitals; the window's action always
+orange on the left; one name for the same thing where there were two.
+
 **Changing a dimension moves the right side.** The left (or lower) shape stays and the right (or
 upper) one moves, whatever order the dimension was made in; a line keeps its left (or lower) end
 and grows right or up. Shapes outside the dimension stay where they are unless a rule ties them.

@@ -310,7 +310,13 @@ impl App {
     }
 
     pub(in crate::ui) fn offset_selected(&mut self, distance: f64, outward: bool, sharp: bool) {
-        selection_edit::offset_selected(&mut self.work, distance, outward, sharp)
+        selection_edit::offset_selected(
+            &mut self.work,
+            distance,
+            if outward { selection_edit::OffsetSides::Outward } else { selection_edit::OffsetSides::Inward },
+            sharp,
+            false,
+        )
     }
 
     pub(in crate::ui) fn close_selected(&mut self) {

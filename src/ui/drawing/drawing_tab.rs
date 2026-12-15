@@ -11,7 +11,7 @@ use crate::ui::drawing::{bulk, selection_edit};
 use crate::ui::icons::Icon;
 use crate::ui::keys::{Action, Keys};
 use crate::ui::panels::note;
-use crate::ui::{bold, icon_button, icon_button_saying, icon_row, theme};
+use crate::ui::{icon_button, icon_button_saying, icon_row, theme};
 use egui::{RichText, Sense, Ui};
 
 impl ToolInHand {
@@ -42,7 +42,7 @@ impl View2dState {
         let names: Vec<String> = (0..count).map(|i| work.doc.sheets().name(i)).collect();
         let name = |i: usize| names[i].clone();
         ui.horizontal(|ui| {
-            bold(ui, crate::i18n::tr("Sheet"));
+            crate::ui::small_caps(ui, crate::i18n::tr("Sheet"));
             let mut showing = work.doc.active_sheet as usize;
             egui::ComboBox::from_id_salt("sheet").selected_text(name(showing)).width(90.0).show_ui(ui, |ui| {
                 for i in 0..count {

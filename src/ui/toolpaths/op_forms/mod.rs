@@ -11,7 +11,7 @@ use crate::ui::toolpaths::op_cards::{
     drill_cards, engrave_cards, flute_cards, model_cards, moulding_cards, op_icon, texture_cards, thread_cards,
 };
 use crate::ui::toolpaths::op_forms::depths::op_depths;
-use crate::ui::{bold, card, icon_button, primary, theme, wide};
+use crate::ui::{card, icon_button, primary, theme, wide};
 use egui::{vec2, RichText, Sense, TextEdit, Ui};
 
 mod clearing;
@@ -51,10 +51,8 @@ impl Machining {
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             if op.kind != OpKind::Moulding {
+                // How many are picked is said once, in the card of the shapes to cut.
                 ui.horizontal_wrapped(|ui| {
-                    let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
-                    crate::ui::icons::paint(ui.painter(), r, Icon::Select, true);
-                    ui.label(tn!(work.selection.shapes.len(), "Shapes: {} selected", "Shapes: {} selected", work.selection.shapes.len()));
                     if crate::ui::worded_button(ui, true, Icon::Similar, crate::i18n::tr("Pick by kind..."))
                         .on_hover_text(crate::i18n::tr("Selects shapes by kind, size and layer"))
                         .clicked()
@@ -63,7 +61,7 @@ impl Machining {
                     }
                 });
             } else {
-                note(ui, &tf!("Selected vectors: {}", work.selection.shapes.len()));
+                note(ui, &tn!(work.selection.shapes.len(), "{} shape picked", "{} shapes picked", work.selection.shapes.len()));
             }
             let is_3d = op.kind.uses_model();
             if !is_3d && op.kind != OpKind::Moulding && op.kind != OpKind::Engrave {
@@ -185,7 +183,7 @@ fn shape_group_lines(work: &mut Work, ui: &mut Ui, unit: &str) {
     egui::ScrollArea::vertical().max_height(160.0).id_salt("op_shape_groups_list").show(ui, |ui| {
         for g in &groups {
             let all = g.ids.iter().all(|id| work.selection.shapes.contains(id));
-            let text = format!("{} x  {}", g.ids.len(), g.class.describe(unit));
+            let text = format!("{} ×  {}", g.ids.len(), g.class.describe(unit));
             let icon = match g.class {
                 Class::Circle { .. } => Icon::Circle,
                 Class::Rectangle { .. } => Icon::Rect,
@@ -238,7 +236,7 @@ fn op_head(ui: &mut Ui, op: &mut Op) {
 fn climb_card(ui: &mut Ui, op: &mut Op) {
     card(ui, |ui| {
         ui.horizontal_wrapped(|ui| {
-            bold(ui, crate::i18n::tr_in("what the tool does", "Cut"));
+            crate::ui::small_caps(ui, crate::i18n::tr_in("what the tool does", "Cut"));
             ui.radio_value(&mut op.climb, true, crate::i18n::tr("Climb"));
             ui.radio_value(&mut op.climb, false, crate::i18n::tr("Conventional"));
         });

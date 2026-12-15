@@ -17,6 +17,7 @@ pub use moves::{deepest_move, route_in_file, working_moves, Move};
 pub use op::{blank_op, Op};
 pub use op_kind::OpKind;
 pub use ops::*;
+pub use order::order_of_shapes;
 use order::*;
 pub use order_choices::OrderChoices;
 pub use output::*;

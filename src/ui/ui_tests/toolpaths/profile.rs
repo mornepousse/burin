@@ -114,6 +114,8 @@ fn changing_where_a_toolpath_starts_moves_its_first_cut() {
     h.run();
     click(&mut h, "Start point");
     click(&mut h, "Near a point");
+    // The picture of the start point pushes the spots below the fold.
+    scroll_down_form(&mut h);
     click(&mut h, "Start point 1");
     click(&mut h, "Calculate");
     h.run();
@@ -123,6 +125,7 @@ fn changing_where_a_toolpath_starts_moves_its_first_cut() {
     h.state_mut().edit_toolpath();
     h.run();
     click(&mut h, "Start point");
+    scroll_down_form(&mut h);
     click(&mut h, "Start point 5");
     click(&mut h, "Calculate");
     h.run();

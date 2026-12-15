@@ -290,7 +290,7 @@ fn the_rules_list_says_what_each_rule_ties() {
     h.get_by_label("Circle 1");
     h.get_by_label("Measures");
     h.get_by_label("Relations");
-    assert!(h.get_all_by_label_contains("blue: can still move").count() >= 1);
+    assert!(h.get_all_by_label_contains("blue points: can still move").count() >= 1);
     // The angle rule, among the tiles.
     click(&mut h, Kind::Angle.name());
     assert!(matches!(&h.state().drawing.in_hand.form, LeftForm::Xform(f) if f.constraint == Some(Kind::Angle)));

@@ -133,7 +133,7 @@ impl PicturesState {
         unit: &str,
     ) {
         ui.spacing_mut().item_spacing.y = 3.0;
-        bold(ui, crate::i18n::tr("Bitmap"));
+        crate::ui::small_caps(ui, crate::i18n::tr("Bitmap"));
         self.traced_bitmap_choice(&work.doc, ui);
         self.import_or_remove_bitmap(work, layout, ui, f, has_bitmap);
         let i = self.active;
@@ -208,7 +208,7 @@ impl PicturesState {
     fn bitmap_fading_fields(&self, work: &mut Work, ui: &mut Ui, has_bitmap: bool) {
         let i = self.active;
         ui.horizontal_wrapped(|ui| {
-            bold(ui, crate::i18n::tr("Bitmap"));
+            crate::ui::small_caps(ui, crate::i18n::tr("Bitmap"));
             if ui.add_enabled(has_bitmap, egui::Button::new(crate::i18n::tr("Default Fading"))).clicked() {
                 if let Some(b) = work.doc.bitmaps.get_mut(i) {
                     b.fade = DEFAULT_FADE;
@@ -218,7 +218,7 @@ impl PicturesState {
         slider_ends(ui, crate::i18n::tr("None"), crate::i18n::tr("Full"));
         let mut fade = work.doc.bitmaps.get(i).map_or(DEFAULT_FADE, |b| b.fade);
         if ui
-            .add_enabled(has_bitmap, egui::Slider::new(&mut fade, 0.0..=1.0).custom_formatter(|v, _| format!("{:.0}%", v * 100.0)))
+            .add_enabled(has_bitmap, egui::Slider::new(&mut fade, 0.0..=1.0).custom_formatter(|v, _| format!("{:.0} %", v * 100.0)))
             .changed()
         {
             if let Some(b) = work.doc.bitmaps.get_mut(i) {
@@ -267,7 +267,7 @@ pub(in crate::ui::drawing) fn trace_form(
 /// The second card of the trace form: colour or black and white, and the colours to trace.
 fn trace_colors_card(ui: &mut Ui, f: &mut TraceForm) {
     ui.spacing_mut().item_spacing.y = 3.0;
-    bold(ui, crate::i18n::tr("Type of tracing to use"));
+    crate::ui::small_caps(ui, crate::i18n::tr("Type of tracing to use"));
     ui.radio_value(&mut f.color, true, crate::i18n::tr("Color"));
     ui.radio_value(&mut f.color, false, crate::i18n::tr("Black / White"));
     if f.color {
@@ -282,9 +282,9 @@ fn trace_colors_card(ui: &mut Ui, f: &mut TraceForm) {
         bold(ui, crate::i18n::tr("Threshold"));
         ui.spacing_mut().slider_width = 150.0;
         slider_ends(ui, crate::i18n::tr("Dark"), crate::i18n::tr_in("not dark", "Light"));
-        ui.add(egui::Slider::new(&mut f.threshold, 0.02..=0.98).custom_formatter(|v, _| format!("{:.0}%", v * 100.0)));
+        ui.add(egui::Slider::new(&mut f.threshold, 0.02..=0.98).custom_formatter(|v, _| format!("{:.0} %", v * 100.0)));
     }
-    bold(ui, crate::i18n::tr("Colors to fit vectors to ..."));
+    crate::ui::small_caps(ui, crate::i18n::tr("Colors to fit vectors to ..."));
     match &f.sorted {
         Some(s) => {
             let palette = s.palette.clone();
@@ -324,7 +324,7 @@ fn corner_fit_fields(ui: &mut Ui, f: &mut TraceForm) {
         }
     });
     slider_ends(ui, crate::i18n::tr("Loose"), crate::i18n::tr("Tight"));
-    ui.add(egui::Slider::new(&mut f.corner, 0.0..=1.0).custom_formatter(|v, _| format!("{:.0}%", v * 100.0)));
+    ui.add(egui::Slider::new(&mut f.corner, 0.0..=1.0).custom_formatter(|v, _| format!("{:.0} %", v * 100.0)));
 }
 
 /// The size of the patches a trace ignores, with the button that puts it back as it starts.
@@ -339,13 +339,12 @@ fn noise_filter_fields(ui: &mut Ui, f: &mut TraceForm) {
     ui.add(egui::Slider::new(&mut f.noise, 1.0..=10.0).step_by(1.0).fixed_decimals(0));
 }
 
-/// The Close and Apply buttons at the foot of the trace form: which was clicked.
+/// The Apply and Close buttons at the foot of the trace form, Apply on the left as in every
+/// form: which was clicked.
 fn close_and_apply(ui: &mut Ui, ready: bool) -> (bool, bool) {
     let mut close = false;
     let mut apply = false;
     ui.horizontal(|ui| {
-        close = wide(ui, crate::i18n::tr("Close"), 74.0).clicked();
-        ui.add_space((ui.available_width() - 80.0).max(0.0));
         apply = ui
             .add_enabled(
                 ready,
@@ -354,6 +353,8 @@ fn close_and_apply(ui: &mut Ui, ready: bool) -> (bool, bool) {
                     .min_size(vec2(74.0, 22.0)),
             )
             .clicked();
+        ui.add_space((ui.available_width() - 80.0).max(0.0));
+        close = wide(ui, crate::i18n::tr("Close"), 74.0).clicked();
     });
     (close, apply)
 }

@@ -50,6 +50,9 @@ pub(in crate::ui) struct ProjectFiles {
     pub data_dir: Option<PathBuf>,
     /// New jobs start in millimetres. The tests' numbers are written in inches, so they ask for that.
     pub metric_by_default: bool,
+    /// The name of the file this unsaved project came from (a .crv3d, a drawing), offered when
+    /// it is first saved: `panel.crv3d` is offered as `panel.burin`.
+    pub came_from: Option<String>,
 }
 
 impl Default for ProjectFiles {
@@ -73,6 +76,7 @@ impl Default for ProjectFiles {
             notes_open: false,
             data_dir: None,
             metric_by_default: true,
+            came_from: None,
         }
     }
 }

@@ -28,27 +28,64 @@ pub(in crate::ui) fn align_selected(work: &mut Work, ax: Option<i32>, ay: Option
     work.translate_selected(dx, dy);
 }
 
-/// Draws the outline `distance` outside the selected closed shapes (or inside them), its
-/// corners `sharp` or rounded.
-pub(in crate::ui) fn offset_selected(work: &mut Work, distance: f64, outward: bool, sharp: bool) {
+/// Which side of the shapes an offset draws its outline on.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(in crate::ui) enum OffsetSides {
+    Outward,
+    Inward,
+    Both,
+}
+
+impl OffsetSides {
+    pub(in crate::ui) fn from_form(f: &crate::ui::app::XformForm) -> OffsetSides {
+        match (f.offset_both, f.outward) {
+            (true, _) => OffsetSides::Both,
+            (false, true) => OffsetSides::Outward,
+            (false, false) => OffsetSides::Inward,
+        }
+    }
+
+    /// The signed distances to draw at: out is more, in is less.
+    fn distances(self, distance: f64) -> Vec<f64> {
+        let d = distance.abs();
+        match self {
+            OffsetSides::Outward => vec![d],
+            OffsetSides::Inward => vec![-d],
+            OffsetSides::Both => vec![d, -d],
+        }
+    }
+}
+
+/// Draws the outline `distance` outside the selected closed shapes, inside them or both (one
+/// shape each side), its corners `sharp` or rounded; the shapes offset removed when `drop`.
+pub(in crate::ui) fn offset_selected(work: &mut Work, distance: f64, sides: OffsetSides, sharp: bool, drop: bool) {
     let loops: Vec<Vec<P>> = work.selected_paths().into_iter().filter(|p| p.closed && p.pts.len() >= 3).map(|p| p.pts).collect();
     if loops.is_empty() {
         work.notices.status = crate::i18n::tr("Offset needs a closed shape.").into();
         return;
     }
-    let by = if outward { distance.abs() } else { -distance.abs() };
     // Rounds drawn to a two hundredth of a millimetre.
     let sag = geom::arc_sag(work.doc.job.units == Units::Mm);
-    let loops = crate::geom::regions::grown(&loops, by, sharp, sag);
-    if loops.is_empty() {
+    let outlines: Vec<Vec<Vec<P>>> = sides
+        .distances(distance)
+        .into_iter()
+        .map(|by| crate::geom::regions::grown(&loops, by, sharp, sag))
+        .filter(|l| !l.is_empty())
+        .collect();
+    if outlines.is_empty() {
         work.notices.status = crate::i18n::tr("That offset leaves nothing: try a smaller distance.").into();
         return;
     }
     work.checkpoint();
     let piece = work.doc.vectors.shared_piece(&work.selection.shapes);
-    let id = work.doc.add_vector(loops.into_iter().map(Path::closed).collect(), Prim::Free);
-    work.doc.vectors.put_in_piece(&[id], piece);
-    work.selection.shapes = vec![id];
+    let ids: Vec<u64> = outlines.into_iter().map(|l| work.doc.add_vector(l.into_iter().map(Path::closed).collect(), Prim::Free)).collect();
+    if drop {
+        let gone = std::mem::take(&mut work.selection.shapes);
+        work.doc.vectors.retain(|v| !gone.contains(&v.id()));
+    } else {
+        work.doc.vectors.put_in_piece(&ids, piece);
+    }
+    work.selection.shapes = ids;
 }
 
 pub(in crate::ui) fn close_selected(work: &mut Work) {

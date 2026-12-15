@@ -100,11 +100,11 @@ pub(crate) fn warn_if_too_deep(work: &mut Work, queue: &[usize]) {
     }
     let (unit, thick, board, allowed) =
         (work.doc.job.unit(), work.doc.job.thickness(), work.doc.job.spoil_board(), work.doc.job.deepest_allowed());
-    let what = if board > 0.0 { crate::i18n::tr("the sacrificial board") } else { crate::i18n::tr("the material") };
+    let past = if board > 0.0 { crate::i18n::tr("past the sacrificial board") } else { crate::i18n::tr("past the material") };
     let mut list: Vec<String> = deep
         .iter()
         .take(TOO_DEEP_NAMED)
-        .map(|(name, d)| tf!("{name}: cuts to {} {unit}, {} {unit} past {what}", toolpath::trim(*d), toolpath::trim(*d - allowed)))
+        .map(|(name, d)| tf!("{name}: cuts to {} {unit}, {} {unit} {past}", toolpath::trim(*d), toolpath::trim(*d - allowed)))
         .collect();
     if deep.len() > TOO_DEEP_NAMED {
         list.push(tf!("and {} more", deep.len() - TOO_DEEP_NAMED));

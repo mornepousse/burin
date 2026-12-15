@@ -10,7 +10,7 @@ impl ProjectFiles {
             (Some(p), false) => Some(p.clone()),
             _ => crate::platform::FileDialog::new()
                 .add_filter(crate::i18n::tr("Burin project"), &["burin"])
-                .set_file_name("project.burin")
+                .set_file_name(format!("{}.burin", self.came_from.as_deref().unwrap_or("project")))
                 .save_file(),
         };
         if let Some(path) = target {

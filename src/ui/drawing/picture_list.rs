@@ -2,8 +2,8 @@
 
 use crate::i18n::tr;
 use crate::ui::app::App;
+use crate::ui::icon_button;
 use crate::ui::icons::Icon;
-use crate::ui::{bold, icon_button};
 use egui::Ui;
 
 /// What to do with a picture of the list, once it is drawn.
@@ -22,7 +22,7 @@ impl App {
         }
         ui.add_space(8.0);
         ui.separator();
-        bold(ui, tr("Pictures"));
+        crate::ui::small_caps(ui, tr("Pictures"));
         let mut wanted = None;
         for (i, b) in self.work.doc.bitmaps.iter().enumerate() {
             ui.horizontal(|ui| {

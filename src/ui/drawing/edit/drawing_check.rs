@@ -94,7 +94,7 @@ impl DrawingCheck {
                     let n = self.count(kind);
                     ui.vertical(|ui| {
                         ui.spacing_mut().item_spacing.y = 0.0;
-                        ui.label(RichText::new(format!("{name}: {n}")).strong());
+                        ui.label(RichText::new(tf!("{name}: {n}")).strong());
                         ui.label(RichText::new(what).size(11.0).color(theme::MUTED()));
                     });
                 });

@@ -33,7 +33,7 @@ impl Model3d {
             plane_height_choice(ui, &mut plane, top, unit);
             what_goes_under_choice(ui, &mut with, &others);
             ui.horizontal(|ui| {
-                keep = ui.button(tr("OK")).clicked();
+                keep = crate::ui::main_button(ui, tr("OK")).clicked();
                 cancel = ui.button(tr("Cancel")).clicked();
             });
         });

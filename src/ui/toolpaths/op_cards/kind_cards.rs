@@ -4,7 +4,7 @@ use crate::cam::toolpath::{self, FluteEnds, Op};
 use crate::ui::icons::Icon;
 use crate::ui::panels::note;
 use crate::ui::theme;
-use crate::ui::{bold, card, count_box, labelled, labelled_formula};
+use crate::ui::{card, count_box, labelled, labelled_formula};
 use egui::{RichText, Ui};
 
 pub(in crate::ui::toolpaths) fn drill_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
@@ -129,7 +129,7 @@ pub(in crate::ui::toolpaths) fn thread_cards(ui: &mut Ui, op: &mut Op, unit: &st
 pub(in crate::ui::toolpaths) fn texture_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
     card(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 3.0;
-        bold(ui, crate::i18n::tr("Texture"));
+        crate::ui::small_caps(ui, crate::i18n::tr("Texture"));
         labelled_formula(
             ui,
             crate::i18n::tr("Max. Cut"),
@@ -174,7 +174,7 @@ pub(in crate::ui::toolpaths) fn texture_cards(ui: &mut Ui, op: &mut Op, unit: &s
         );
     });
     card(ui, |ui| {
-        bold(ui, crate::i18n::tr("Boundary Vector Offset"));
+        crate::ui::small_caps(ui, crate::i18n::tr("Boundary Vector Offset"));
         labelled(ui, "", theme::LABEL_INDENT_4, &mut op.boundary_offset, theme::FIELD_FORM_WIDE, unit);
         note(ui, crate::i18n::tr("With no selection, the texture covers the whole job."));
     });

@@ -113,7 +113,7 @@ fn an_empty_flat_clearing_is_dropped_with_a_reason() {
         a.work.select_all();
         a.start_op(OpKind::VCarve);
         let big = a.work.doc.tools.iter().find(|t| t.label() == "End Mill (0.5 inch)").unwrap().clone();
-        let vbit = a.work.doc.tools.iter().find(|t| t.label() == "V-Bit (90 deg 1.25 inch)").unwrap().clone();
+        let vbit = a.work.doc.tools.iter().find(|t| t.label() == "V-Bit (90° 1.25 inch)").unwrap().clone();
         if let RightMode::Op { op, .. } = &mut a.machining.right {
             op.tool = vbit;
             op.flat_depth = flat;

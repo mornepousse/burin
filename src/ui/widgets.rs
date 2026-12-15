@@ -300,6 +300,12 @@ pub(super) fn primary(ui: &mut Ui, label: &str, width: f32) -> egui::Response {
     ui.add_sized([width, 24.0], egui::Button::new(RichText::new(label).color(theme::ON_ACCENT).strong()).fill(ACCENT))
 }
 
+/// The same orange button, as wide as its words: the action of a window, on the left of its
+/// row, the button that closes it in grey on the right.
+pub(super) fn main_button(ui: &mut Ui, label: &str) -> egui::Response {
+    ui.add(egui::Button::new(RichText::new(label).color(theme::ON_ACCENT).strong()).fill(ACCENT))
+}
+
 /// A wide button.
 pub(super) fn wide(ui: &mut Ui, label: &str, width: f32) -> egui::Response {
     ui.add_sized([width, 22.0], egui::Button::new(label))

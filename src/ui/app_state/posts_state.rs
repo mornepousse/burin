@@ -59,11 +59,10 @@ impl PostsState {
         self.loaded.get(k).or_else(|| crate::cam::postp::library::library().get(k - self.loaded.len()))
     }
 
-    /// Whether the chosen entry writes LinuxCNC's corner tolerance (`G64 P`): the plain G-code
-    /// Burin writes itself, or a post processor file with the `[G64]` field.
+    /// Whether the chosen entry writes LinuxCNC's corner tolerance (`G64 P`): only a post
+    /// processor file with the `[G64]` field, the LinuxCNC one; other controllers don't read it.
     pub(in crate::ui) fn takes_blend(&self) -> bool {
-        toolpath::post_takes_blend(self.index)
-            || self.def(self.index).is_some_and(|d| d.blocks.values().flatten().any(|l| l.to_uppercase().contains("[G64]")))
+        self.def(self.index).is_some_and(|d| d.blocks.values().flatten().any(|l| l.to_uppercase().contains("[G64]")))
     }
 
     /// Whether the chosen entry's files use arcs unless the person turns them off.

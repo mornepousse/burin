@@ -73,7 +73,7 @@ impl Model3d {
             });
             form.smoothness = smooth / 100.0;
             ui.horizontal(|ui| {
-                apply = ui.button(tr("Apply")).clicked();
+                apply = crate::ui::main_button(ui, tr("Apply")).clicked();
                 cancel = ui.button(tr("Cancel")).clicked();
             });
         });

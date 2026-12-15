@@ -86,7 +86,7 @@ impl ModelToolsState {
                 });
             });
             ui.horizontal(|ui| {
-                apply = ui.button(tr("Apply")).clicked();
+                apply = crate::ui::main_button(ui, tr("Apply")).clicked();
                 close = ui.button(tr("Close")).clicked();
             });
         });

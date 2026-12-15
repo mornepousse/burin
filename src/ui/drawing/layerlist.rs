@@ -6,7 +6,7 @@ use crate::ui::app::{App, Work};
 use crate::ui::icons::Icon;
 use crate::ui::menus::pictured_row;
 use crate::ui::panels::note;
-use crate::ui::{bold, icon_button, theme, wide};
+use crate::ui::{icon_button, theme, wide};
 use egui::{Stroke, TextEdit, Ui};
 
 /// A layer of the list being dragged: which one.
@@ -56,7 +56,7 @@ impl App {
 /// The list's title, with the buttons that move the active layer up and down.
 fn layers_head(work: &mut Work, ui: &mut Ui, active: usize, count: usize) {
     ui.horizontal(|ui| {
-        bold(ui, tr("Layers List"));
+        crate::ui::small_caps(ui, tr("Layers List"));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if icon_button(ui, Icon::Down, tr("Move layer down"), active + 1 < count, false).clicked() {
                 move_layer(work, active, active + 1);

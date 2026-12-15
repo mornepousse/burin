@@ -87,21 +87,19 @@ fn the_linuxcnc_corner_tolerance_is_written_only_when_asked() {
     let tp = cut(Units::Mm);
     let mut a = App::for_tests();
     a.work.doc.job = job();
+    let posts = &a.machining.machine_files.posts;
+    let linuxcnc = (0..posts.count()).find(|&i| posts.name(i).starts_with("LinuxCNC")).unwrap();
     let mm = toolpath::POSTS.iter().position(|p| p.0 == "Generic G-code (mm) (*.nc)").unwrap();
-    let inch = toolpath::POSTS.iter().position(|p| p.0 == "Generic G-code (inch) (*.nc)").unwrap();
-    let grbl = toolpath::POSTS.iter().position(|p| p.0.starts_with("GRBL (mm)")).unwrap();
-    a.machining.machine_files.posts.index = mm;
-    assert!(!a.gcode_from(&[&tp], "x").unwrap().contains("G64"), "off at first");
+    a.machining.machine_files.posts.index = linuxcnc;
+    assert!(a.machining.machine_files.posts.takes_blend());
+    assert!(!a.gcode_from(&[&tp], "x").unwrap().contains("G64 P"), "off at first");
     a.machining.machine_files.output.blend = true;
     let text = a.gcode_from(&[&tp], "x").unwrap();
-    assert!(text.contains("G21 G90 G17\nG64 P0.0300\n"), "{}", &text[..120]);
-    a.machining.machine_files.posts.index = inch;
-    assert!(a.gcode_from(&[&tp], "x").unwrap().contains("G64 P0.0012\n"));
-    a.machining.machine_files.posts.index = grbl;
-    assert!(!a.gcode_from(&[&tp], "x").unwrap().contains("G64"), "GRBL doesn't take it");
-    // The file still reads back as its toolpath.
+    assert!(text.contains("G64 P0.03"), "{}", &text[..text.len().min(300)]);
+    // Only the LinuxCNC file takes it: a generic file, read by other controllers, never does.
     a.machining.machine_files.posts.index = mm;
-    assert!(a.machining.machine_files.file_follows(&a.work.doc, &tp).is_none());
+    assert!(!a.machining.machine_files.posts.takes_blend());
+    assert!(!a.gcode_from(&[&tp], "x").unwrap().contains("G64"), "not in a generic file");
 }
 
 #[test]

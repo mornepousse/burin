@@ -40,7 +40,8 @@ impl App {
             .show_fitting(ctx, |ui| {
                 ui.spacing_mut().item_spacing.y = 5.0;
                 // On a low screen the fields scroll, and the buttons stay in sight.
-                let most = (ctx.content_rect().height() - ITS_TITLE - f.below).max(LEAST_FIELDS);
+                // Measured from where the window starts, not from the top of the screen.
+                let most = (ctx.content_rect().bottom() - at.y - ITS_TITLE - f.below).max(LEAST_FIELDS);
                 egui::ScrollArea::vertical().max_height(most).min_scrolled_height(most).auto_shrink([false, true]).show(ui, |ui| {
                     var_copy_fields(&self.work, ui, &mut f, unit);
                 });
@@ -49,7 +50,7 @@ impl App {
                 var_copy_texts(&self.work, ui, &mut f);
                 var_copy_summary(ui, &f, has_data, &f.copies.warnings(&self.work.doc, &self.work.chosen_vectors().collect::<Vec<_>>()));
                 ui.horizontal(|ui| {
-                    if ui.button(tr("Make the copies")).clicked() {
+                    if crate::ui::main_button(ui, tr("Make the copies")).clicked() {
                         make = true;
                     }
                     ui.add_space((ui.available_width() - 80.0).max(0.0));

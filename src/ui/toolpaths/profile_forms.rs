@@ -317,6 +317,7 @@ fn order_section(ui: &mut Ui, op: &mut toolpath::Op) {
     op.order_choices = Some(c);
     // Keeping the order of clicks needs the shapes gathered that way.
     op.order = if c.selection { Order::AsDrawn } else { Order::Nearest };
+    super::profile_diagrams::order_diagram(ui, op);
 }
 
 /// Where each shape starts.
@@ -349,6 +350,7 @@ fn start_section(ui: &mut Ui, op: &mut toolpath::Op) {
         Some(2) if chosen != 2 => op.start_at = StartAt::Near(0),
         _ => {}
     }
+    super::profile_diagrams::start_diagram(ui, op);
     let placed = matches!(op.start_at, StartAt::Near(_));
     ui.add_enabled_ui(placed, |ui| {
         let (rect, _) = ui.allocate_exact_size(vec2(96.0, 70.0), Sense::hover());
@@ -377,6 +379,7 @@ fn corners_section(ui: &mut Ui, op: &mut toolpath::Op) {
     ui.add_enabled_ui(op.side == Side::Outside, |ui| {
         ui.checkbox(&mut op.sharp_corners, tr("Sharp external corners"));
     });
+    super::profile_diagrams::corners_diagram(ui, op);
     if op.side != Side::Outside {
         ui.label(RichText::new(tr("Only for cuts on the outside of a shape.")).size(11.5).color(MUTED()));
     } else {

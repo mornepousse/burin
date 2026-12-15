@@ -42,7 +42,7 @@ impl ModelToolsState {
             });
             ui.checkbox(&mut form.keep_empty, tr("Keep empty places empty"));
             ui.horizontal(|ui| {
-                apply = ui.button(tr("OK")).clicked();
+                apply = crate::ui::main_button(ui, tr("OK")).clicked();
                 cancel = ui.button(tr("Cancel")).clicked();
             });
         });

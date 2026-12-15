@@ -47,7 +47,7 @@ impl Model3d {
 impl CarveState {
     /// What the cut areas are coloured with: the board, one colour, or the toolpath's own.
     fn cut_areas(&mut self, work: &mut Work, ui: &mut Ui) {
-        ui.label(RichText::new(tr("Cut areas")).size(12.0).color(MUTED()));
+        crate::ui::small_caps(ui, tr("Cut areas"));
         let chosen = match self.machined {
             Machined::Material => 0,
             Machined::Global => 1,

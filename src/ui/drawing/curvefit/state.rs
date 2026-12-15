@@ -5,6 +5,9 @@ use crate::geom::Path;
 use crate::project::shapes::Smoothing;
 
 const MM_PER_INCH: f64 = 25.4;
+/// The allowed distance at the light and the strong end of the smoothing slider, in millimetres.
+const LIGHTEST_MM: f64 = 0.01;
+const STRONGEST_MM: f64 = 5.0;
 
 /// The Smooth Shapes window: whether it is open, what it makes and how closely, whether sharp
 /// corners stay sharp (turns of more than `corner_angle` degrees), whether lines that touch are
@@ -57,6 +60,18 @@ impl CurveFitState {
 
     pub(super) fn set_tolerance(&mut self, to: f64, metric: bool) {
         self.tolerance_mm = (if metric { to } else { to * MM_PER_INCH }).clamp(0.001, 100.0);
+    }
+
+    /// How strongly it smooths, from 0 (light) to 100 (strong): the allowed distance on a
+    /// scale where each step multiplies it by the same amount.
+    pub(super) fn strength(&self) -> f64 {
+        let t = (self.tolerance_mm.clamp(LIGHTEST_MM, STRONGEST_MM) / LIGHTEST_MM).ln() / (STRONGEST_MM / LIGHTEST_MM).ln();
+        (t * 100.0).round()
+    }
+
+    pub(super) fn set_strength(&mut self, percent: f64) {
+        let t = percent.clamp(0.0, 100.0) / 100.0;
+        self.tolerance_mm = LIGHTEST_MM * (STRONGEST_MM / LIGHTEST_MM).powf(t);
     }
 
     /// The fit asked for, in the job's unit.

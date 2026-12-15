@@ -324,7 +324,7 @@ msgid "Copies round a point"
 msgstr "Copies autour d'un point"
 
 msgid "Held by"
-msgstr "Tenu par"
+msgstr "Point de référence"
 
 msgid "To a place"
 msgstr "En absolu"
@@ -339,7 +339,7 @@ msgid "Everything moves X across and Y up from where it is."
 msgstr "Tout se décale de X en largeur et de Y en hauteur."
 
 msgid "Grows from"
-msgstr "Grandit depuis"
+msgstr "Point de référence"
 
 msgid "Keep the proportions"
 msgstr "Garder les proportions"
@@ -403,10 +403,10 @@ msgid "The middle of the tool follows the line."
 msgstr "Le centre de l'outil suit le trait."
 
 msgid "Climb: the cutter rolls along the wall. A cleaner edge, for a stiff machine."
-msgstr "En avalant : la fraise roule le long de la paroi. Un bord plus net, pour une machine rigide."
+msgstr "En avalant : l'outil roule le long de la paroi. Un bord plus net, pour une machine rigide."
 
 msgid "Conventional: the cutter bites against its way. Gentler on a light machine."
-msgstr "En opposition : la fraise mord contre son avance. Plus doux pour une machine légère."
+msgstr "En opposition : l'outil mord contre son avance. Plus doux pour une machine légère."
 
 msgid "Goes down along the cut in one slope."
 msgstr "Descend le long de la coupe en une seule pente."
@@ -510,7 +510,7 @@ msgstr "Perçage"
 
 #. The toolpath settings, Burin's own wording.
 msgid "A bigger cutter clears first"
-msgstr "Une fraise plus grosse dégrossit d'abord"
+msgstr "Un outil plus gros dégrossit d'abord"
 
 msgid "Clearing"
 msgstr "Évidement"
@@ -638,11 +638,6 @@ msgstr "En {passes} passes"
 
 msgid "Change passes..."
 msgstr "Changer les passes..."
-
-msgid "Shapes: {} selected"
-msgid_plural "Shapes: {} selected"
-msgstr[0] "Formes : {} choisie"
-msgstr[1] "Formes : {} choisies"
 
 msgid "Pick by kind..."
 msgstr "Choisir par type..."
@@ -896,7 +891,7 @@ msgid "Drew the model's section: {} long, {} high at most."
 msgstr "Coupe du modèle dessinée : {} de long, {} de haut au plus."
 
 msgid "Placed by"
-msgstr "Placée par"
+msgstr "Point de référence"
 
 msgid "From the job's zero"
 msgstr "En absolu (depuis le zéro)"
@@ -998,7 +993,7 @@ msgstr "Montrer l'outil"
 
 #. The stock panel, Burin's own layout.
 msgid "Stock & origin"
-msgstr "Matériau & origine"
+msgstr "Matériau et origine"
 
 msgid "Size"
 msgstr "Dimensions"
@@ -1143,7 +1138,7 @@ msgid "Several layers"
 msgstr "Plusieurs calques"
 
 msgid "Find a command ..."
-msgstr "Chercher une commande ..."
+msgstr "Chercher une commande..."
 
 msgid "Nothing has that name."
 msgstr "Aucune commande de ce nom."
@@ -1179,7 +1174,7 @@ msgid "Choose the files to open."
 msgstr "Choisissez les fichiers à ouvrir."
 
 msgid "Choose ..."
-msgstr "Choisir ..."
+msgstr "Choisir..."
 
 msgid "Projects"
 msgstr "Projets"
@@ -1643,7 +1638,7 @@ msgid "Profile"
 msgstr "Profil"
 
 msgid "Round"
-msgstr "Arrondi"
+msgstr "Ronde"
 
 msgctxt "brush"
 msgid "Round"
@@ -1653,7 +1648,7 @@ msgid "Angular"
 msgstr "Angulaire"
 
 msgid "Flat"
-msgstr "Plat"
+msgstr "Plate"
 
 msgid "Combine with the model"
 msgstr "Combiner avec le modèle"
@@ -1720,7 +1715,7 @@ msgstr "Douce"
 
 msgctxt "profile of a 3D shape"
 msgid "Smooth"
-msgstr "Doux"
+msgstr "Lisse"
 
 msgid "Zig Zag"
 msgstr "Zigzag"
@@ -2156,7 +2151,7 @@ msgid "Remove Folder"
 msgstr "Retirer le dossier"
 
 msgid "Add Folder ..."
-msgstr "Ajouter ..."
+msgstr "Ajouter..."
 
 msgid "Files on this computer"
 msgstr "Fichiers de cet ordinateur"
@@ -2165,7 +2160,7 @@ msgid "Bring in a drawing from a DXF file. It lands in the middle of the job."
 msgstr "Importe un dessin depuis un fichier DXF. Il arrive au milieu du projet."
 
 msgid "Import a File ..."
-msgstr "Importer un fichier ..."
+msgstr "Importer un fichier..."
 
 msgid "Layers List"
 msgstr "Liste des calques"
@@ -2231,7 +2226,7 @@ msgid "{} copy"
 msgstr "{} copie"
 
 msgid "Add New Layer ..."
-msgstr "Ajouter un calque ..."
+msgstr "Ajouter un calque..."
 
 msgid "Layer {n}"
 msgstr "Calque {n}"
@@ -2534,7 +2529,7 @@ msgid "Width"
 msgstr "Largeur"
 
 msgid "Keep in place"
-msgstr "Garder en place"
+msgstr "Point de référence"
 
 msgid "Each shape changes around its own point, so holes stay where they are."
 msgstr "Chaque forme change autour de son propre point : les trous restent en place."
@@ -2546,7 +2541,7 @@ msgid "Material"
 msgstr "Matériau"
 
 msgid "Set ..."
-msgstr "Régler ..."
+msgstr "Régler..."
 
 msgid "X/Y zero"
 msgstr "Zéro X/Y"
@@ -2555,7 +2550,7 @@ msgid "Where the machine's X0 Y0 is. Click to change it."
 msgstr "Emplacement du X0 Y0 de la machine. Cliquez pour le changer."
 
 msgid "Safe Z: {}   Home: X{} Y{} Z{}"
-msgstr "Z de sécurité : {}   Origine : X{} Y{} Z{}"
+msgstr "Déplacements rapides à : {}   Origine : X{} Y{} Z{}"
 
 msgid "New Toolpath"
 msgstr "Nouveau parcours"
@@ -2706,7 +2701,7 @@ msgid "Select the closed shapes first."
 msgstr "Sélectionnez d'abord les formes fermées."
 
 msgid "Start Depth"
-msgstr "Prof. de départ"
+msgstr "Profondeur de départ"
 
 msgid "Chamfer"
 msgstr "Chanfrein"
@@ -2724,7 +2719,7 @@ msgid "Stepover"
 msgstr "Pas latéral"
 
 msgid "Spindle"
-msgstr "Broche"
+msgstr "Vitesse de broche"
 
 msgid "Depth / Pressure"
 msgstr "Profondeur / pression"
@@ -2742,10 +2737,7 @@ msgid "Create a 3D shape first"
 msgstr "Créez d'abord une forme 3D"
 
 msgid "Selects shapes by kind, size and layer"
-msgstr "Sélectionne les formes par type, taille et calque"
-
-msgid "Selected vectors: {}"
-msgstr "Tracés sélectionnés : {}"
+msgstr "Sélectionnez les formes par type, taille et calque"
 
 msgid "Tool List"
 msgstr "Liste d'outils"
@@ -2772,22 +2764,22 @@ msgid "Drills"
 msgstr "Forets"
 
 msgid "New ..."
-msgstr "Nouveau ..."
+msgstr "Nouveau..."
 
 msgid "New Tool"
 msgstr "Nouvel outil"
 
 msgid "Copy ..."
-msgstr "Copier ..."
+msgstr "Copier..."
 
 msgid "Import ..."
-msgstr "Importer ..."
+msgstr "Importer..."
 
 msgid "{} is not a tool list."
 msgstr "{} n'est pas une liste d'outils."
 
 msgid "Export ..."
-msgstr "Exporter ..."
+msgstr "Exporter..."
 
 msgid "Name"
 msgstr "Nom"
@@ -2911,7 +2903,7 @@ msgid "3D Raster"
 msgstr "Balayage 3D"
 
 msgid "Profile ..."
-msgstr "Profil ..."
+msgstr "Profil..."
 
 msgid "Area Machine Strategy"
 msgstr "Stratégie d'évidement"
@@ -2950,14 +2942,14 @@ msgid "Back to Corner"
 msgstr "Revenir au coin"
 
 #. Warnings and passes.
-msgid "the sacrificial board"
-msgstr "le martyr"
+msgid "past the sacrificial board"
+msgstr "au-delà du martyr"
 
-msgid "the material"
-msgstr "le matériau"
+msgid "past the material"
+msgstr "au-delà du matériau"
 
-msgid "{name}: cuts to {} {unit}, {} {unit} past {what}"
-msgstr "{name} : coupe à {} {unit}, {} {unit} au-delà de {what}"
+msgid "{name}: cuts to {} {unit}, {} {unit} {past}"
+msgstr "{name} : coupe à {} {unit}, {} {unit} {past}"
 
 msgid "and {} more"
 msgstr "et {} de plus"
@@ -2999,7 +2991,7 @@ msgid "Calculate Anyway"
 msgstr "Calculer quand même"
 
 msgid "Edit Passes"
-msgstr "Modifier les passes"
+msgstr "Changer les passes"
 
 msgid "Total depth"
 msgstr "Profondeur totale"
@@ -3055,7 +3047,7 @@ msgid "Vector Selector"
 msgstr "Sélecteur de tracés"
 
 msgid "Selects shapes by filter. With Associate, the filter is applied again each time the toolpath is calculated."
-msgstr "Sélectionne les formes par filtre. Avec Associer, le filtre est réappliqué à chaque calcul du parcours."
+msgstr "Sélectionnez les formes par filtre. Avec Associer, le filtre est réappliqué à chaque calcul du parcours."
 
 msgid "Selection:"
 msgstr "Sélection :"
@@ -3069,13 +3061,13 @@ msgstr[0] "{n} objet sélectionné"
 msgstr[1] "{n} objets sélectionnés"
 
 msgid "Type of vectors to select ..."
-msgstr "Type de tracés à sélectionner ..."
+msgstr "Type de tracés à sélectionner..."
 
 msgid "Open Vectors"
 msgstr "Tracés ouverts"
 
 msgid "Closed Vectors ..."
-msgstr "Tracés fermés ..."
+msgstr "Tracés fermés..."
 
 msgid "All Closed Vectors"
 msgstr "Tous les tracés fermés"
@@ -3084,13 +3076,13 @@ msgid "Only Circles"
 msgstr "Seulement les cercles"
 
 msgid "Select ALL Circles"
-msgstr "Sélectionner TOUS les cercles"
+msgstr "Sélectionner tous les cercles"
 
 msgid "Select Circles Matching Tool Diameter"
 msgstr "Cercles du diamètre de l'outil"
 
 msgid "Select Circles Matching ..."
-msgstr "Cercles correspondant à ..."
+msgstr "Cercles correspondant à..."
 
 msgid "Circle Diameter"
 msgstr "Diamètre du cercle"
@@ -3102,7 +3094,7 @@ msgid "Associate with toolpath"
 msgstr "Associer au parcours"
 
 msgid "Select vectors on ..."
-msgstr "Sélectionner les tracés sur ..."
+msgstr "Sélectionner les tracés sur..."
 
 msgid "All visible layers"
 msgstr "Tous les calques visibles"
@@ -3708,10 +3700,10 @@ msgid "Circle, diameter {} {unit}"
 msgstr "Cercle, diamètre {} {unit}"
 
 msgid "Rectangle {} x {} {unit}"
-msgstr "Rectangle {} x {} {unit}"
+msgstr "Rectangle {} × {} {unit}"
 
 msgid "Shape {} x {} {unit}"
-msgstr "Forme {} x {} {unit}"
+msgstr "Forme {} × {} {unit}"
 
 msgid "Select one shape first, then its look-alikes can be found."
 msgstr "Sélectionnez d'abord une forme pour trouver ses semblables."
@@ -3785,7 +3777,7 @@ msgid "Bitmap"
 msgstr "Image"
 
 msgid "Import Bitmap ..."
-msgstr "Importer une image ..."
+msgstr "Importer une image..."
 
 msgid "Remove"
 msgstr "Retirer"
@@ -3809,7 +3801,7 @@ msgid "Dark"
 msgstr "Sombre"
 
 msgid "Colors to fit vectors to ..."
-msgstr "Couleurs à vectoriser ..."
+msgstr "Couleurs à vectoriser..."
 
 msgid "No bitmap selected"
 msgstr "Aucune image choisie"
@@ -4445,11 +4437,7 @@ msgstr "{}, côté {}"
 msgid "{}, centre"
 msgstr "{}, centre"
 
-msgid "blue: can still move"
-msgstr "bleu : peut encore bouger"
 
-msgid "own colour: held in place"
-msgstr "sa couleur : tenu en place"
 
 msgid "red: rules disagree"
 msgstr "rouge : règles en conflit"
@@ -4636,7 +4624,7 @@ msgid "Rotation centre (moved)"
 msgstr "Centre de rotation (déplacé)"
 
 msgid "Keep the rotation centre"
-msgstr "Conserver le centre de rotation"
+msgstr "Garder le centre de rotation"
 
 msgid "Once moved, the rotation centre stays where it was put when the shape is clicked again, until put back in the middle. Each shape keeps its own."
 msgstr "Une fois déplacé, le centre de rotation reste où il a été mis quand on clique de nouveau sur la forme, jusqu'à ce qu'il soit remis au milieu. Chaque forme garde le sien."
@@ -4654,7 +4642,7 @@ msgid "A right click on the sheet leaves the form."
 msgstr "Un clic droit sur la feuille quitte le formulaire."
 
 msgid "tool"
-msgstr "fraise"
+msgstr "outil"
 
 msgid "cut"
 msgstr "coupe"
@@ -5047,7 +5035,7 @@ msgid "The carving never gets down to the flat depth ({}): it goes {} deep at mo
 msgstr "La gravure n'atteint jamais la profondeur du fond plat ({}) : elle descend au plus à {}, donc la fraise de dégagement n'a rien à couper. Essayez un fond plat moins profond."
 
 msgid "Clear the whole flat with this end mill"
-msgstr "Vider tout le fond plat avec cette fraise"
+msgstr "Vider tout le fond plat avec cet outil"
 
 msgid "Usually only one ring a radius inside is cut. This clears the flat bottom too: a ring every stepover, until nothing is left. Burin's own extra."
 msgstr "D'habitude, un seul anneau est coupé, à un rayon du bord. Ceci vide aussi le fond plat : un anneau à chaque pas latéral, jusqu'à ce qu'il ne reste rien. Option propre à Burin."
@@ -5431,7 +5419,7 @@ msgid "In the 3D view, drag its handles: the round one for its height, the squar
 msgstr "Dans la vue 3D, glissez ses poignées : la ronde pour la hauteur, la carrée pour la base."
 
 msgid "Hollow"
-msgstr "Creux"
+msgstr "Creuse"
 
 msgid "Own"
 msgstr "À vous"
@@ -5981,7 +5969,7 @@ msgid "Copy Toolpaths in a Grid"
 msgstr "Copier les parcours en grille"
 
 msgid "Toolpath Array {}"
-msgstr "Matrice de parcours {}"
+msgstr "Parcours en grille {}"
 
 msgid "Toolpaths copied (those showing)"
 msgstr "Parcours copiés (ceux qui sont visibles)"
@@ -6273,10 +6261,10 @@ msgid "Split the component in two along the vector."
 msgstr "Composant scindé en deux le long du tracé."
 
 msgid "Import Variables ..."
-msgstr "Importer des variables ..."
+msgstr "Importer des variables..."
 
 msgid "Export Variables ..."
-msgstr "Exporter les variables ..."
+msgstr "Exporter les variables..."
 
 msgid "Variables"
 msgstr "Variables"
@@ -7965,10 +7953,10 @@ msgstr "Chaque zone séparée est ébauchée jusqu'au fond avant la suivante, au
 
 #. V-carve inlays.
 msgid "V-Carve Inlay..."
-msgstr "Incrustation V-Carve..."
+msgstr "Incrustation en gravure en V..."
 
 msgid "V-Carve Inlay"
-msgstr "Incrustation V-Carve"
+msgstr "Incrustation en gravure en V"
 
 msgid "Inlay"
 msgstr "Incrustation"
@@ -8160,22 +8148,22 @@ msgstr "Glissez un outil sur un groupe pour l'y déplacer ; avec Ctrl, c'est une
 
 #. Photo V-carve.
 msgid "Photo V-carve"
-msgstr "V-Carve photo"
+msgstr "Gravure en V photo"
 
 msgid "Photo"
 msgstr "Photo"
 
 msgid "Photo V-carve toolpath"
-msgstr "Parcours de V-Carve photo"
+msgstr "Parcours de gravure en V photo"
 
 msgid "Photo V-Carve..."
-msgstr "V-Carve photo..."
+msgstr "Gravure en V photo..."
 
 msgid "A line every {} {unit}: the deepest grooves just meet."
 msgstr "Une ligne tous les {} {unit} : les sillons les plus profonds se touchent juste."
 
 msgid "A photo V-carve needs a V-bit: its grooves get wider as they go deeper."
-msgstr "Un V-Carve photo demande une fraise en V : ses sillons s'élargissent en descendant."
+msgstr "Une gravure en V photo demande une fraise en V : ses sillons s'élargissent en descendant."
 
 msgid "Choose..."
 msgstr "Choisir..."
@@ -9357,10 +9345,10 @@ msgid "{a} and {b}"
 msgstr "{a} et {b}"
 
 msgid "{who} are too close: nothing will be left between them (near X {x} Y {y}). Cutting the second one can push the first, already free, into the tool."
-msgstr "{who} sont trop proches : il ne restera rien entre elles (vers X {x} Y {y}). La découpe de la seconde peut pousser contre la fraise la première, déjà libre."
+msgstr "{who} sont trop proches : il ne restera rien entre elles (vers X {x} Y {y}). La découpe de la seconde peut pousser la première, déjà libre, contre l'outil."
 
 msgid "{who} are too close: only {strip} {unit} will be left between them (near X {x} Y {y}). Cutting the second one can push the first, already free, into the tool."
-msgstr "{who} sont trop proches : il ne restera que {strip} {unit} entre elles (vers X {x} Y {y}). La découpe de la seconde peut pousser contre la fraise la première, déjà libre."
+msgstr "{who} sont trop proches : il ne restera que {strip} {unit} entre elles (vers X {x} Y {y}). La découpe de la seconde peut pousser la première, déjà libre, contre l'outil."
 
 msgid "{loose} piece has little to hold it at the end of its cut and could come loose: tick Tabs to hold the part, or fix it down."
 msgid_plural "{loose} pieces have little to hold them at the end of their cuts and could come loose: tick Tabs to hold the part, or fix them down."
@@ -9402,7 +9390,7 @@ msgid "The box is too small for boards this thick."
 msgstr "La boîte est trop petite pour des planches aussi épaisses."
 
 msgid "The gaps between the fingers ({}) would be narrower than the cutter: take fewer fingers."
-msgstr "Les creux entre les doigts ({}) seraient plus étroits que la fraise : mettez moins d'entailles."
+msgstr "Les creux entre les doigts ({}) seraient plus étroits que l'outil : mettez moins d'entailles."
 
 msgid "Box Maker"
 msgstr "Création de boîte"
@@ -9441,7 +9429,7 @@ msgid "Fingers this much narrower than their gaps, so the panels go together."
 msgstr "Les doigts sont plus étroits que leurs creux d'autant, pour que les panneaux s'emboîtent."
 
 msgid "Cutter diameter"
-msgstr "Diamètre de la fraise"
+msgstr "Diamètre de l'outil"
 
 msgid "Inside corners are cleared for it."
 msgstr "Les coins intérieurs sont dégagés pour elle."
@@ -9537,7 +9525,7 @@ msgid "Lid right"
 msgstr "Droite du couvercle"
 
 msgid "The slots for the dividers ({}) would be narrower than the cutter: take a smaller cutter or a thicker board."
-msgstr "Les fentes des séparations ({}) seraient plus étroites que la fraise : prenez une fraise plus fine ou une planche plus épaisse."
+msgstr "Les fentes des séparations ({}) seraient plus étroites que l'outil : prenez un outil plus fin ou une planche plus épaisse."
 
 msgid "Dividers"
 msgstr "Séparations"
@@ -9599,7 +9587,7 @@ msgid "A hand hole, rounded at its ends, near the top of the left and right pane
 msgstr "Un trou pour la main, arrondi aux deux bouts, en haut des panneaux gauche et droit."
 
 msgid "The handles don't fit in the left and right panels: make them smaller, or taller than the cutter."
-msgstr "Les poignées ne tiennent pas dans les panneaux gauche et droit : faites-les plus petites, ou plus hautes que la fraise."
+msgstr "Les poignées ne tiennent pas dans les panneaux gauche et droit : faites-les plus petites, ou plus hautes que l'outil."
 
 msgid "The handles would cross the slots of the dividers from side to side: make them narrower, or move those dividers."
 msgstr "Les poignées couperaient les fentes des séparations gauche-droite : faites-les plus étroites, ou changez ces séparations."
@@ -9620,7 +9608,7 @@ msgid "The bolts are so long their slots would go past the middle of a panel: ta
 msgstr "Les boulons sont si longs que leurs fentes dépasseraient le milieu d'un panneau : prenez-les plus courts."
 
 msgid "The slots for the bolts and nuts ({}) would be narrower than the cutter: take a smaller cutter or bigger bolts."
-msgstr "Les fentes des boulons et des écrous ({}) seraient plus étroites que la fraise : prenez une fraise plus petite ou des boulons plus gros."
+msgstr "Les fentes des boulons et des écrous ({}) seraient plus étroites que l'outil : prenez un outil plus petit ou des boulons plus gros."
 
 msgid "The nuts are wider than two fingers: take fewer fingers or smaller bolts."
 msgstr "Les écrous sont plus larges que deux doigts : mettez moins d'entailles ou des boulons plus petits."
@@ -9682,7 +9670,7 @@ msgid "The waist must be narrower than the ends, or the key won't hold."
 msgstr "La taille doit être plus étroite que les bouts, sinon la clé ne tient pas."
 
 msgid "The waist or the length is too small for the cutter: make the key bigger or take a smaller cutter."
-msgstr "La taille ou la longueur est trop petite pour la fraise : agrandissez la clé ou prenez une fraise plus petite."
+msgstr "La taille ou la longueur est trop petite pour l'outil : agrandissez la clé ou prenez un outil plus petit."
 
 msgid "Bow-tie keys across the line chosen, to hold two boards together."
 msgstr "Des clés en nœud papillon en travers de la ligne choisie, pour tenir deux planches ensemble."
@@ -9726,7 +9714,7 @@ msgid "A mitred box is open or has a set-on lid: choose one of those."
 msgstr "Une boîte en onglet est ouverte ou a un couvercle posé : choisissez l'un des deux."
 
 msgid "The grooves for the sliding lid or the bottom ({}) would be narrower than the cutter: take a smaller cutter."
-msgstr "Les rainures du couvercle coulissant ou du fond ({}) seraient plus étroites que la fraise : prenez une fraise plus petite."
+msgstr "Les rainures du couvercle coulissant ou du fond ({}) seraient plus étroites que l'outil : prenez un outil plus petit."
 
 msgid "No need for a {} rule: {} already make this true."
 msgstr "Inutile d'ajouter cette règle ({}) : {} l'assurent déjà."
@@ -9843,21 +9831,21 @@ msgstr[1] "Utilisée par {} parcours : la modifier ici les modifie tous, et ils 
 
 msgid "{} toolpath uses this tool: give it another first."
 msgid_plural "{} toolpaths use this tool: give them another first."
-msgstr[0] "{} parcours utilise cette fraise : donnez-lui-en une autre d'abord."
-msgstr[1] "{} parcours utilisent cette fraise : donnez-leur-en une autre d'abord."
+msgstr[0] "{} parcours utilise cet outil : donnez-lui-en un autre d'abord."
+msgstr[1] "{} parcours utilisent cet outil : donnez-leur-en un autre d'abord."
 
 msgid "This tool is also used by {} other toolpath: a change here changes it too."
 msgid_plural "This tool is also used by {} other toolpaths: a change here changes them too."
-msgstr[0] "Cette fraise sert aussi à {} autre parcours : la modifier ici le modifie aussi."
-msgstr[1] "Cette fraise sert aussi à {} autres parcours : la modifier ici les modifie aussi."
+msgstr[0] "Cet outil sert aussi à {} autre parcours : le modifier ici le modifie aussi."
+msgstr[1] "Cet outil sert aussi à {} autres parcours : le modifier ici les modifie aussi."
 
 msgid "Tool: {}"
-msgstr "Fraise : {}"
+msgstr "Outil : {}"
 
 msgid "Tool: {} (also used by {} other toolpath)"
 msgid_plural "Tool: {} (also used by {} other toolpaths)"
-msgstr[0] "Fraise : {} (sert aussi à {} autre parcours)"
-msgstr[1] "Fraise : {} (sert aussi à {} autres parcours)"
+msgstr[0] "Outil : {} (sert aussi à {} autre parcours)"
+msgstr[1] "Outil : {} (sert aussi à {} autres parcours)"
 
 msgid "Spread by Burin"
 msgstr "Réparties par Burin"
@@ -9902,5 +9890,29 @@ msgstr "pièce"
 
 msgid "{} tool takes its rates for {}."
 msgid_plural "{} tools take their rates for {}."
-msgstr[0] "{} fraise prend ses vitesses pour : {}."
-msgstr[1] "{} fraises prennent leurs vitesses pour : {}."
+msgstr[0] "{} outil prend ses vitesses pour : {}."
+msgstr[1] "{} outils prennent leurs vitesses pour : {}."
+
+msgid "Two new outlines, one this far out and one this far in."
+msgstr "Deux nouveaux contours, l'un à cette distance à l'extérieur, l'autre à l'intérieur."
+
+msgid "Delete the original outline"
+msgstr "Supprimer le tracé d'origine"
+
+msgid "light"
+msgstr "léger"
+
+msgid "strong"
+msgstr "fort"
+
+msgid "blue points: can still move"
+msgstr "points bleus : peut encore bouger"
+
+msgid "W: {}  H: {}  Layer: {layer}"
+msgstr "L : {}  H : {}  Calque : {layer}"
+
+msgid "X: {}  Y: {}"
+msgstr "X : {}  Y : {}"
+
+msgid "{name}: {n}"
+msgstr "{name} : {n}"

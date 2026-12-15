@@ -7,7 +7,7 @@ use crate::ui::app::*;
 use crate::ui::icons::Icon;
 use crate::ui::model::modeltools::CLIP3D_EXTENSION;
 use crate::ui::panels::note;
-use crate::ui::{bold, icon_button, label_widget, theme, wide};
+use crate::ui::{icon_button, label_widget, theme, wide};
 use egui::{vec2, Sense, Stroke, StrokeKind, Ui};
 use std::path::PathBuf;
 
@@ -72,7 +72,7 @@ impl ClipartState {
     /// The folders' heading, with the arrows that move the chosen folder up and down the list.
     fn clip_folder_order(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
-            bold(ui, crate::i18n::tr("Library Folders"));
+            crate::ui::small_caps(ui, crate::i18n::tr("Library Folders"));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let can_down = self.folder >= 1 && self.folder < self.folders.len();
                 if icon_button(ui, Icon::Down, crate::i18n::tr("Move folder down"), can_down, false).clicked() {
@@ -211,7 +211,7 @@ impl App {
     }
 
     fn local_files(&mut self, ui: &mut Ui) {
-        bold(ui, crate::i18n::tr("Files on this computer"));
+        crate::ui::small_caps(ui, crate::i18n::tr("Files on this computer"));
         note(ui, crate::i18n::tr("Bring in a drawing from a DXF file. It lands in the middle of the job."));
         ui.add_space(theme::GAP_GROUP);
         if wide(ui, crate::i18n::tr("Import a File ..."), 130.0).clicked() {

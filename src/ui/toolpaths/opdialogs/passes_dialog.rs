@@ -219,7 +219,7 @@ fn last_pass_row(ui: &mut Ui, d: &mut PassesDialog, [start, total, tool_pass]: [
 
 /// The list filled again: from the tool's pass depth, or as a number of equal passes.
 fn fill_rows(ui: &mut Ui, d: &mut PassesDialog, [start, total, tool_pass]: [f64; 3], unit: &str) {
-    bold(ui, crate::i18n::tr("Fill the list"));
+    crate::ui::small_caps(ui, crate::i18n::tr("Fill the list"));
     let by_depth = passes_by_depth(start, total, tool_pass, d.exact);
     ui.label(
         RichText::new(tn!(

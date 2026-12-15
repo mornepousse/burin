@@ -42,6 +42,15 @@ impl CurveFitState {
         }
         let metric = work.doc.job.units == Units::Mm;
         ui.horizontal(|ui| {
+            ui.label(tr("Smoothing"));
+            ui.label(RichText::new(tr("light")).color(theme::MUTED()));
+            let mut strength = self.strength();
+            if ui.add(egui::Slider::new(&mut strength, 0.0..=100.0).show_value(false)).changed() {
+                self.set_strength(strength);
+            }
+            ui.label(RichText::new(tr("strong")).color(theme::MUTED()));
+        });
+        ui.horizontal(|ui| {
             ui.label(tr("Allowed distance"))
                 .on_hover_text(tr("How far from the points of the shape the result may pass. Larger smooths more."));
             let mut shown = self.tolerance(metric);

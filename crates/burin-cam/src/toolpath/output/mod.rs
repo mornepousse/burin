@@ -26,12 +26,6 @@ pub const POSTS: [(&str, &str, bool); 6] = [
     ("Mach3 (mm) (*.tap)", "tap", true),
 ];
 
-/// Whether the built-in output with this index is plain G-code that LinuxCNC reads: GRBL and
-/// Mach3 don't take `G64 P`.
-pub fn post_takes_blend(index: usize) -> bool {
-    POSTS.get(index).is_some_and(|p| p.0.starts_with("Generic"))
-}
-
 /// Each path's tool with its numbers in the job's unit. A tool says which unit its own numbers
 /// are in, and one kept in inches can sit in a millimetre job (an old or hand-edited file): its
 /// rates written as they stand would be 25.4 times off. Every writer of machine files starts
@@ -102,7 +96,8 @@ pub fn gcode(paths: &[PostPath], post: &PostSettings) -> String {
 /// A name as it can stand inside a G-code comment: LinuxCNC refuses a file with one comment inside
 /// another, and a tool's name often has brackets of its own.
 fn in_comment(name: &str) -> String {
-    name.chars()
+    plain_text(name)
+        .chars()
         .map(|c| match c {
             '(' => '[',
             ')' => ']',
@@ -110,4 +105,10 @@ fn in_comment(name: &str) -> String {
             c => c,
         })
         .collect()
+}
+
+/// A name as a machine file writes it: the degree sign, shown on screen, as " deg", so the
+/// file stays in plain characters every controller reads.
+pub fn plain_text(name: &str) -> String {
+    name.replace('°', " deg")
 }

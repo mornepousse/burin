@@ -1,156 +1,156 @@
 
 == Draw circle: Close
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw circle
-  1 left=Draw(Circle) shapes=[] shown=15dc
-  2 shown=88f1
+  1 left=Draw(Circle) shapes=[] shown=5c86
+  2 shown=f5e1
 # Close
   1 left=none
-  2 shown=7861
+  2 shown=1f85
 
 == Draw circle: Escape
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw circle
-  1 left=Draw(Circle) shapes=[] shown=15dc
-  2 shown=88f1
+  1 left=Draw(Circle) shapes=[] shown=5c86
+  2 shown=f5e1
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Draw circle: Enter, undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw circle
-  1 left=Draw(Circle) shapes=[] shown=15dc
-  2 shown=88f1
+  1 left=Draw(Circle) shapes=[] shown=5c86
+  2 shown=f5e1
 # Enter
-  1 left=Draw(Circle editing) shapes=[6] undo=1/0 dirty=true project=2cb62096 shown=b498
-  2 shown=1367
+  1 left=Draw(Circle editing) shapes=[6] undo=1/0 dirty=true project=a77b0a94 shown=9040
+  2 shown=fcd3
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=0/1 project=e2575d57 shown=0bb3
+  1 shapes=[] status="Undid the last change" undo=0/1 project=41cf1915 shown=16fc
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=2cb62096 shown=2d44
+  1 status="Redid the change" undo=1/0 project=a77b0a94 shown=3a21
 
 == Draw circle: the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw circle
-  1 left=Draw(Circle) shapes=[] shown=15dc
-  2 shown=88f1
+  1 left=Draw(Circle) shapes=[] shown=5c86
+  2 shown=f5e1
 # Close + Enter
   1 left=none
-  2 shown=7861
+  2 shown=1f85
 
 == Draw circle: another form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw circle
-  1 left=Draw(Circle) shapes=[] shown=15dc
-  2 shown=88f1
+  1 left=Draw(Circle) shapes=[] shown=5c86
+  2 shown=f5e1
 # M
-  1 left=Xform(Move) shown=480a
+  1 left=Xform(Move) shown=e44e
 
 == Draw circle: another form, the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw circle
-  1 left=Draw(Circle) shapes=[] shown=15dc
-  2 shown=88f1
+  1 left=Draw(Circle) shapes=[] shown=5c86
+  2 shown=f5e1
 # M + Enter
-  1 left=Xform(Move) shown=480a
+  1 left=Xform(Move) shown=e44e
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Draw circle: Close and another form at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw circle
-  1 left=Draw(Circle) shapes=[] shown=15dc
-  2 shown=88f1
+  1 left=Draw(Circle) shapes=[] shown=5c86
+  2 shown=f5e1
 # Close + Q
-  1 left=none shown=dd82
-  2 shown=7861
+  1 left=none shown=a4f4
+  2 shown=1f85
 # Escape
 
 == Draw circle: Escape and Enter at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw circle
-  1 left=Draw(Circle) shapes=[] shown=15dc
-  2 shown=88f1
+  1 left=Draw(Circle) shapes=[] shown=5c86
+  2 shown=f5e1
 # Escape + Enter
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Draw circle: the drawing, then undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw circle
-  1 left=Draw(Circle) shapes=[] shown=15dc
-  2 shown=88f1
+  1 left=Draw(Circle) shapes=[] shown=5c86
+  2 shown=f5e1
 # click [7.0, 3.8]
-  1 left=Draw(Circle editing) shapes=[6] undo=1/0 dirty=true project=7697fcd0 shown=43f4
-  2 shown=bca2
+  1 left=Draw(Circle editing) shapes=[6] undo=1/0 dirty=true project=504fe856 shown=0ece
+  2 shown=6622
 # click [1.0, 1.0]
-  1 shapes=[7] undo=2/0 project=9bc300b6 shown=7e26
-  2 shown=b97f
+  1 shapes=[7] undo=2/0 project=77b63cd8 shown=99f8
+  2 shown=6d18
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=1/1 project=7697fcd0 shown=244b
+  1 shapes=[] status="Undid the last change" undo=1/1 project=504fe856 shown=c6f7
 # Ctrl+Z
-  1 undo=0/2 project=e2575d57 shown=8085
+  1 undo=0/2 project=41cf1915 shown=8c7d
 
 == Draw circle: another tab
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw circle
-  1 left=Draw(Circle) shapes=[] shown=15dc
-  2 shown=88f1
+  1 left=Draw(Circle) shapes=[] shown=5c86
+  2 shown=f5e1
 # 3D Model
-  1 left=none tab=Modeling shown=f2ac
+  1 left=none tab=Modeling shown=8a5a
 # Ctrl+D
-  1 tab=Drawing shown=7861
+  1 tab=Drawing shown=1f85
 
 == Draw circle: another tab as Apply is pressed
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw circle
-  1 left=Draw(Circle) shapes=[] shown=15dc
-  2 shown=88f1
+  1 left=Draw(Circle) shapes=[] shown=5c86
+  2 shown=f5e1
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=8ca3
+  1 left=none tab=Layers shown=4264
 
 == Draw circle: a toolpath's form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw circle
-  1 left=Draw(Circle) shapes=[] shown=15dc
-  2 shown=88f1
+  1 left=Draw(Circle) shapes=[] shown=5c86
+  2 shown=f5e1
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=efe1
+  2 shown=9f59
 # Close
   1 left=none
-  2 shown=8b22
+  2 shown=7c91
 # Escape
 
 == Draw circle: the nodes
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw circle
-  1 left=Draw(Circle) shapes=[] shown=15dc
-  2 shown=88f1
+  1 left=Draw(Circle) shapes=[] shown=5c86
+  2 shown=f5e1
 # N
-  1 left=none tool=Nodes shown=9a1a
+  1 left=none tool=Nodes shown=8fea
 # Escape
-  1 tool=Select shown=7861
+  1 tool=Select shown=1f85
 # Escape
 
 == Draw circle + Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # in the same frame
-  1 left=Draw(Circle) shapes=[] shown=15dc
-  2 shown=88f1
+  1 left=Draw(Circle) shapes=[] shown=5c86
+  2 shown=f5e1
 
 == Draw circle, from Design
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
@@ -159,51 +159,51 @@
   1 left=Draw(Circle) shapes=[] shown=459a
   2 shown=2c42
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=6fbe
+  1 screen=Work Machining from=[594 895] to [671 817] shown=8b28
 # Design
   1 screen=Work Design from=[577 895] to [654 817] shown=2c42
 # Escape
   1 left=none shown=ea39
 
 == Draw ellipse: Close
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw ellipse
-  1 left=Draw(Ellipse) shapes=[] shown=15dc
-  2 shown=ced0
+  1 left=Draw(Ellipse) shapes=[] shown=5c86
+  2 shown=a7ba
 # Close
   1 left=none
-  2 shown=7861
+  2 shown=1f85
 
 == Draw ellipse: Escape
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw ellipse
-  1 left=Draw(Ellipse) shapes=[] shown=15dc
-  2 shown=ced0
+  1 left=Draw(Ellipse) shapes=[] shown=5c86
+  2 shown=a7ba
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Draw ellipse: Enter, undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw ellipse
-  1 left=Draw(Ellipse) shapes=[] shown=15dc
-  2 shown=ced0
+  1 left=Draw(Ellipse) shapes=[] shown=5c86
+  2 shown=a7ba
 # Enter
-  1 left=Draw(Ellipse editing) shapes=[6] undo=1/0 dirty=true project=970ef981 shown=d0fb
-  2 shown=8c48
+  1 left=Draw(Ellipse editing) shapes=[6] undo=1/0 dirty=true project=13e7fa47 shown=9114
+  2 shown=2178
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=0/1 project=e2575d57 shown=d05b
+  1 shapes=[] status="Undid the last change" undo=0/1 project=41cf1915 shown=8159
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=970ef981 shown=663b
+  1 status="Redid the change" undo=1/0 project=13e7fa47 shown=e569
 
 == Draw ellipse + Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # in the same frame
-  1 left=Draw(Ellipse) shapes=[] shown=15dc
-  2 shown=ced0
+  1 left=Draw(Ellipse) shapes=[] shown=5c86
+  2 shown=a7ba
 
 == Draw ellipse, from Design
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
@@ -212,164 +212,164 @@
   1 left=Draw(Ellipse) shapes=[] shown=459a
   2 shown=c1f6
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=6fbe
+  1 screen=Work Machining from=[594 895] to [671 817] shown=8b28
 # Design
   1 screen=Work Design from=[577 895] to [654 817] shown=c1f6
 # Escape
   1 left=none shown=ea39
 
 == Draw rectangle: Close
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw rectangle
-  1 left=Draw(Rect) shapes=[] shown=15dc
-  2 shown=dd82
+  1 left=Draw(Rect) shapes=[] shown=5c86
+  2 shown=a4f4
 # Close
   1 left=none
-  2 shown=7861
+  2 shown=1f85
 
 == Draw rectangle: Escape
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw rectangle
-  1 left=Draw(Rect) shapes=[] shown=15dc
-  2 shown=dd82
+  1 left=Draw(Rect) shapes=[] shown=5c86
+  2 shown=a4f4
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Draw rectangle: Enter, undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw rectangle
-  1 left=Draw(Rect) shapes=[] shown=15dc
-  2 shown=dd82
+  1 left=Draw(Rect) shapes=[] shown=5c86
+  2 shown=a4f4
 # Enter
-  1 left=Draw(Rect editing) shapes=[6] undo=1/0 dirty=true project=94fdbaf0 shown=b2f4
-  2 shown=7b01
+  1 left=Draw(Rect editing) shapes=[6] undo=1/0 dirty=true project=5b8b4636 shown=3a03
+  2 shown=066a
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=0/1 project=e2575d57 shown=356c
+  1 shapes=[] status="Undid the last change" undo=0/1 project=41cf1915 shown=41a3
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=94fdbaf0 shown=66b7
+  1 status="Redid the change" undo=1/0 project=5b8b4636 shown=7c20
 
 == Draw rectangle: the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw rectangle
-  1 left=Draw(Rect) shapes=[] shown=15dc
-  2 shown=dd82
+  1 left=Draw(Rect) shapes=[] shown=5c86
+  2 shown=a4f4
 # Close + Enter
   1 left=none
-  2 shown=7861
+  2 shown=1f85
 
 == Draw rectangle: another form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw rectangle
-  1 left=Draw(Rect) shapes=[] shown=15dc
-  2 shown=dd82
+  1 left=Draw(Rect) shapes=[] shown=5c86
+  2 shown=a4f4
 # M
-  1 left=Xform(Move) shown=480a
+  1 left=Xform(Move) shown=e44e
 
 == Draw rectangle: another form, the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw rectangle
-  1 left=Draw(Rect) shapes=[] shown=15dc
-  2 shown=dd82
+  1 left=Draw(Rect) shapes=[] shown=5c86
+  2 shown=a4f4
 # M + Enter
-  1 left=Xform(Move) shown=480a
+  1 left=Xform(Move) shown=e44e
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Draw rectangle: Close and another form at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw rectangle
-  1 left=Draw(Rect) shapes=[] shown=15dc
-  2 shown=dd82
+  1 left=Draw(Rect) shapes=[] shown=5c86
+  2 shown=a4f4
 # Close + Q
   1 left=none
-  2 shown=7861
+  2 shown=1f85
 # Escape
 
 == Draw rectangle: Escape and Enter at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw rectangle
-  1 left=Draw(Rect) shapes=[] shown=15dc
-  2 shown=dd82
+  1 left=Draw(Rect) shapes=[] shown=5c86
+  2 shown=a4f4
 # Escape + Enter
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Draw rectangle: the drawing, then undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw rectangle
-  1 left=Draw(Rect) shapes=[] shown=15dc
-  2 shown=dd82
+  1 left=Draw(Rect) shapes=[] shown=5c86
+  2 shown=a4f4
 # click [7.0, 3.8]
-  1 left=Draw(Rect editing) shapes=[6] undo=1/0 dirty=true project=0a05df8c shown=e43a
-  2 shown=2e81
+  1 left=Draw(Rect editing) shapes=[6] undo=1/0 dirty=true project=d5cb7c1a shown=f902
+  2 shown=d61a
 # click [1.0, 1.0]
-  1 shapes=[7] undo=2/0 project=652c553e shown=c13e
-  2 shown=1e94
+  1 shapes=[7] undo=2/0 project=545eeb00 shown=6030
+  2 shown=0e54
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=1/1 project=0a05df8c shown=7328
+  1 shapes=[] status="Undid the last change" undo=1/1 project=d5cb7c1a shown=200d
 # Ctrl+Z
-  1 undo=0/2 project=e2575d57 shown=a888
+  1 undo=0/2 project=41cf1915 shown=71c2
 
 == Draw rectangle: another tab
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw rectangle
-  1 left=Draw(Rect) shapes=[] shown=15dc
-  2 shown=dd82
+  1 left=Draw(Rect) shapes=[] shown=5c86
+  2 shown=a4f4
 # 3D Model
-  1 left=none tab=Modeling shown=f2ac
+  1 left=none tab=Modeling shown=8a5a
 # Ctrl+D
-  1 tab=Drawing shown=7861
+  1 tab=Drawing shown=1f85
 
 == Draw rectangle: another tab as Apply is pressed
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw rectangle
-  1 left=Draw(Rect) shapes=[] shown=15dc
-  2 shown=dd82
+  1 left=Draw(Rect) shapes=[] shown=5c86
+  2 shown=a4f4
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=8ca3
+  1 left=none tab=Layers shown=4264
 
 == Draw rectangle: a toolpath's form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw rectangle
-  1 left=Draw(Rect) shapes=[] shown=15dc
-  2 shown=dd82
+  1 left=Draw(Rect) shapes=[] shown=5c86
+  2 shown=a4f4
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=0ccf
+  2 shown=1d95
 # Close
   1 left=none
-  2 shown=8b22
+  2 shown=7c91
 # Escape
 
 == Draw rectangle: the nodes
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw rectangle
-  1 left=Draw(Rect) shapes=[] shown=15dc
-  2 shown=dd82
+  1 left=Draw(Rect) shapes=[] shown=5c86
+  2 shown=a4f4
 # N
-  1 left=none tool=Nodes shown=9a1a
+  1 left=none tool=Nodes shown=8fea
 # Escape
-  1 tool=Select shown=7861
+  1 tool=Select shown=1f85
 # Escape
 
 == Draw rectangle + Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # in the same frame
-  1 left=Draw(Rect) shapes=[] shown=15dc
-  2 shown=dd82
+  1 left=Draw(Rect) shapes=[] shown=5c86
+  2 shown=a4f4
 
 == Draw rectangle, from Design
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
@@ -378,51 +378,51 @@
   1 left=Draw(Rect) shapes=[] shown=459a
   2 shown=9268
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=6fbe
+  1 screen=Work Machining from=[594 895] to [671 817] shown=8b28
 # Design
   1 screen=Work Design from=[577 895] to [654 817] shown=9268
 # Escape
   1 left=none shown=ea39
 
 == Draw polygon: Close
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw polygon
-  1 left=Draw(Polygon) shapes=[] shown=15dc
-  2 shown=d161
+  1 left=Draw(Polygon) shapes=[] shown=5c86
+  2 shown=edd1
 # Close
   1 left=none
-  2 shown=7861
+  2 shown=1f85
 
 == Draw polygon: Escape
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw polygon
-  1 left=Draw(Polygon) shapes=[] shown=15dc
-  2 shown=d161
+  1 left=Draw(Polygon) shapes=[] shown=5c86
+  2 shown=edd1
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Draw polygon: Enter, undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw polygon
-  1 left=Draw(Polygon) shapes=[] shown=15dc
-  2 shown=d161
+  1 left=Draw(Polygon) shapes=[] shown=5c86
+  2 shown=edd1
 # Enter
-  1 left=Draw(Polygon editing) shapes=[6] undo=1/0 dirty=true project=f4cdd746 shown=0a50
-  2 shown=156e
+  1 left=Draw(Polygon editing) shapes=[6] undo=1/0 dirty=true project=3e22ed64 shown=10ba
+  2 shown=a7ff
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=0/1 project=e2575d57 shown=b6d7
+  1 shapes=[] status="Undid the last change" undo=0/1 project=41cf1915 shown=9bb7
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=f4cdd746 shown=25a1
+  1 status="Redid the change" undo=1/0 project=3e22ed64 shown=68e0
 
 == Draw polygon + Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # in the same frame
-  1 left=Draw(Polygon) shapes=[] shown=15dc
-  2 shown=d161
+  1 left=Draw(Polygon) shapes=[] shown=5c86
+  2 shown=edd1
 
 == Draw polygon, from Design
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
@@ -431,51 +431,51 @@
   1 left=Draw(Polygon) shapes=[] shown=459a
   2 shown=8974
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=6fbe
+  1 screen=Work Machining from=[594 895] to [671 817] shown=8b28
 # Design
   1 screen=Work Design from=[577 895] to [654 817] shown=8974
 # Escape
   1 left=none shown=ea39
 
 == Draw star: Close
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw star
-  1 left=Draw(Star) shapes=[] shown=15dc
-  2 shown=f6cf
+  1 left=Draw(Star) shapes=[] shown=5c86
+  2 shown=cef6
 # Close
   1 left=none
-  2 shown=7861
+  2 shown=1f85
 
 == Draw star: Escape
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw star
-  1 left=Draw(Star) shapes=[] shown=15dc
-  2 shown=f6cf
+  1 left=Draw(Star) shapes=[] shown=5c86
+  2 shown=cef6
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Draw star: Enter, undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw star
-  1 left=Draw(Star) shapes=[] shown=15dc
-  2 shown=f6cf
+  1 left=Draw(Star) shapes=[] shown=5c86
+  2 shown=cef6
 # Enter
-  1 left=Draw(Star editing) shapes=[6] undo=1/0 dirty=true project=00099cc2 shown=bb08
-  2 shown=d2a3
+  1 left=Draw(Star editing) shapes=[6] undo=1/0 dirty=true project=f8471908 shown=8a2d
+  2 shown=bb35
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=0/1 project=e2575d57 shown=51bc
+  1 shapes=[] status="Undid the last change" undo=0/1 project=41cf1915 shown=e051
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=00099cc2 shown=ee38
+  1 status="Redid the change" undo=1/0 project=f8471908 shown=15e7
 
 == Draw star + Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # in the same frame
-  1 left=Draw(Star) shapes=[] shown=15dc
-  2 shown=f6cf
+  1 left=Draw(Star) shapes=[] shown=5c86
+  2 shown=cef6
 
 == Draw star, from Design
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
@@ -484,156 +484,156 @@
   1 left=Draw(Star) shapes=[] shown=459a
   2 shown=4dc4
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=6fbe
+  1 screen=Work Machining from=[594 895] to [671 817] shown=8b28
 # Design
   1 screen=Work Design from=[577 895] to [654 817] shown=4dc4
 # Escape
   1 left=none shown=ea39
 
 == Draw lines: Close
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw lines
-  1 left=Draw(Polyline) shapes=[] shown=15dc
-  2 shown=99e9
+  1 left=Draw(Polyline) shapes=[] shown=5c86
+  2 shown=320e
 # Close
   1 left=none
-  2 shown=7861
+  2 shown=1f85
 
 == Draw lines: Escape
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw lines
-  1 left=Draw(Polyline) shapes=[] shown=15dc
-  2 shown=99e9
+  1 left=Draw(Polyline) shapes=[] shown=5c86
+  2 shown=320e
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Draw lines: Enter, undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw lines
-  1 left=Draw(Polyline) shapes=[] shown=15dc
-  2 shown=99e9
+  1 left=Draw(Polyline) shapes=[] shown=5c86
+  2 shown=320e
 # Enter
 # Ctrl+Z
 # Ctrl+Y
 
 == Draw lines: the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw lines
-  1 left=Draw(Polyline) shapes=[] shown=15dc
-  2 shown=99e9
+  1 left=Draw(Polyline) shapes=[] shown=5c86
+  2 shown=320e
 # Close + Enter
   1 left=none
-  2 shown=7861
+  2 shown=1f85
 
 == Draw lines: another form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw lines
-  1 left=Draw(Polyline) shapes=[] shown=15dc
-  2 shown=99e9
+  1 left=Draw(Polyline) shapes=[] shown=5c86
+  2 shown=320e
 # M
-  1 left=Xform(Move) shown=480a
+  1 left=Xform(Move) shown=e44e
 
 == Draw lines: another form, the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw lines
-  1 left=Draw(Polyline) shapes=[] shown=15dc
-  2 shown=99e9
+  1 left=Draw(Polyline) shapes=[] shown=5c86
+  2 shown=320e
 # M + Enter
-  1 left=Xform(Move) shown=480a
+  1 left=Xform(Move) shown=e44e
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Draw lines: Close and another form at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw lines
-  1 left=Draw(Polyline) shapes=[] shown=15dc
-  2 shown=99e9
+  1 left=Draw(Polyline) shapes=[] shown=5c86
+  2 shown=320e
 # Close + Q
-  1 left=Draw(Rect) shown=dd82
+  1 left=Draw(Rect) shown=a4f4
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Draw lines: Escape and Enter at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw lines
-  1 left=Draw(Polyline) shapes=[] shown=15dc
-  2 shown=99e9
+  1 left=Draw(Polyline) shapes=[] shown=5c86
+  2 shown=320e
 # Escape + Enter
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Draw lines: the drawing, then undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw lines
-  1 left=Draw(Polyline) shapes=[] shown=15dc
-  2 shown=99e9
+  1 left=Draw(Polyline) shapes=[] shown=5c86
+  2 shown=320e
 # click [7.0, 3.8]
-  2 shown=814e
+  2 shown=3520
 # click [1.0, 1.0]
-  2 shown=b098
+  2 shown=e8e6
 # Ctrl+Z
 # Ctrl+Z
 
 == Draw lines: another tab
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw lines
-  1 left=Draw(Polyline) shapes=[] shown=15dc
-  2 shown=99e9
+  1 left=Draw(Polyline) shapes=[] shown=5c86
+  2 shown=320e
 # 3D Model
-  1 left=none tab=Modeling shown=f2ac
+  1 left=none tab=Modeling shown=8a5a
 # Ctrl+D
-  1 tab=Drawing shown=7861
+  1 tab=Drawing shown=1f85
 
 == Draw lines: another tab as Apply is pressed
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw lines
-  1 left=Draw(Polyline) shapes=[] shown=15dc
-  2 shown=99e9
+  1 left=Draw(Polyline) shapes=[] shown=5c86
+  2 shown=320e
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=8ca3
+  1 left=none tab=Layers shown=4264
 
 == Draw lines: a toolpath's form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw lines
-  1 left=Draw(Polyline) shapes=[] shown=15dc
-  2 shown=99e9
+  1 left=Draw(Polyline) shapes=[] shown=5c86
+  2 shown=320e
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=a1e7
+  2 shown=da2d
 # Close
   1 left=none
-  2 shown=8b22
+  2 shown=7c91
 # Escape
 
 == Draw lines: the nodes
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw lines
-  1 left=Draw(Polyline) shapes=[] shown=15dc
-  2 shown=99e9
+  1 left=Draw(Polyline) shapes=[] shown=5c86
+  2 shown=320e
 # N
-  1 left=none tool=Nodes shown=9a1a
+  1 left=none tool=Nodes shown=8fea
 # Escape
-  1 tool=Select shown=7861
+  1 tool=Select shown=1f85
 # Escape
 
 == Draw lines + Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # in the same frame
-  1 left=Draw(Polyline) shapes=[] shown=15dc
-  2 shown=99e9
+  1 left=Draw(Polyline) shapes=[] shown=5c86
+  2 shown=320e
 
 == Draw lines, from Design
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
@@ -642,51 +642,51 @@
   1 left=Draw(Polyline) shapes=[] shown=459a
   2 shown=9041
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=6fbe
+  1 screen=Work Machining from=[594 895] to [671 817] shown=8b28
 # Design
   1 screen=Work Design from=[577 895] to [654 817] shown=9041
 # Escape
   1 left=none shown=ea39
 
 == Draw arc: Close
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw arc
-  1 left=Draw(Arc) shapes=[] shown=15dc
-  2 shown=1074
+  1 left=Draw(Arc) shapes=[] shown=5c86
+  2 shown=2a48
 # Close
   1 left=none
-  2 shown=7861
+  2 shown=1f85
 
 == Draw arc: Escape
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw arc
-  1 left=Draw(Arc) shapes=[] shown=15dc
-  2 shown=1074
+  1 left=Draw(Arc) shapes=[] shown=5c86
+  2 shown=2a48
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Draw arc: Enter, undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw arc
-  1 left=Draw(Arc) shapes=[] shown=15dc
-  2 shown=1074
+  1 left=Draw(Arc) shapes=[] shown=5c86
+  2 shown=2a48
 # Enter
-  1 left=Draw(Arc editing) shapes=[6] undo=1/0 dirty=true project=bb48dd5f shown=8590
-  2 shown=d3df
+  1 left=Draw(Arc editing) shapes=[6] undo=1/0 dirty=true project=0b402eb5 shown=82f5
+  2 shown=29c0
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=0/1 project=e2575d57 shown=0473
+  1 shapes=[] status="Undid the last change" undo=0/1 project=41cf1915 shown=2d83
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=bb48dd5f shown=ce38
+  1 status="Redid the change" undo=1/0 project=0b402eb5 shown=4f15
 
 == Draw arc + Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # in the same frame
-  1 left=Draw(Arc) shapes=[] shown=15dc
-  2 shown=1074
+  1 left=Draw(Arc) shapes=[] shown=5c86
+  2 shown=2a48
 
 == Draw arc, from Design
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
@@ -695,156 +695,156 @@
   1 left=Draw(Arc) shapes=[] shown=459a
   2 shown=e314
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=6fbe
+  1 screen=Work Machining from=[594 895] to [671 817] shown=8b28
 # Design
   1 screen=Work Design from=[577 895] to [654 817] shown=e314
 # Escape
   1 left=none shown=ea39
 
 == Draw curve: Close
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw curve
-  1 left=Draw(Curve) shapes=[] shown=15dc
-  2 shown=24ff
+  1 left=Draw(Curve) shapes=[] shown=5c86
+  2 shown=3c5d
 # Close
   1 left=none
-  2 shown=7861
+  2 shown=1f85
 
 == Draw curve: Escape
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw curve
-  1 left=Draw(Curve) shapes=[] shown=15dc
-  2 shown=24ff
+  1 left=Draw(Curve) shapes=[] shown=5c86
+  2 shown=3c5d
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Draw curve: Enter, undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw curve
-  1 left=Draw(Curve) shapes=[] shown=15dc
-  2 shown=24ff
+  1 left=Draw(Curve) shapes=[] shown=5c86
+  2 shown=3c5d
 # Enter
 # Ctrl+Z
 # Ctrl+Y
 
 == Draw curve: the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw curve
-  1 left=Draw(Curve) shapes=[] shown=15dc
-  2 shown=24ff
+  1 left=Draw(Curve) shapes=[] shown=5c86
+  2 shown=3c5d
 # Close + Enter
   1 left=none
-  2 shown=7861
+  2 shown=1f85
 
 == Draw curve: another form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw curve
-  1 left=Draw(Curve) shapes=[] shown=15dc
-  2 shown=24ff
+  1 left=Draw(Curve) shapes=[] shown=5c86
+  2 shown=3c5d
 # M
-  1 left=Xform(Move) shown=480a
+  1 left=Xform(Move) shown=e44e
 
 == Draw curve: another form, the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw curve
-  1 left=Draw(Curve) shapes=[] shown=15dc
-  2 shown=24ff
+  1 left=Draw(Curve) shapes=[] shown=5c86
+  2 shown=3c5d
 # M + Enter
-  1 left=Xform(Move) shown=480a
+  1 left=Xform(Move) shown=e44e
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Draw curve: Close and another form at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw curve
-  1 left=Draw(Curve) shapes=[] shown=15dc
-  2 shown=24ff
+  1 left=Draw(Curve) shapes=[] shown=5c86
+  2 shown=3c5d
 # Close + Q
-  1 left=Draw(Rect) shown=dd82
+  1 left=Draw(Rect) shown=a4f4
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Draw curve: Escape and Enter at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw curve
-  1 left=Draw(Curve) shapes=[] shown=15dc
-  2 shown=24ff
+  1 left=Draw(Curve) shapes=[] shown=5c86
+  2 shown=3c5d
 # Escape + Enter
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Draw curve: the drawing, then undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw curve
-  1 left=Draw(Curve) shapes=[] shown=15dc
-  2 shown=24ff
+  1 left=Draw(Curve) shapes=[] shown=5c86
+  2 shown=3c5d
 # click [7.0, 3.8]
-  2 shown=fad4
+  2 shown=b5c5
 # click [1.0, 1.0]
-  2 shown=8be6
+  2 shown=c108
 # Ctrl+Z
 # Ctrl+Z
 
 == Draw curve: another tab
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw curve
-  1 left=Draw(Curve) shapes=[] shown=15dc
-  2 shown=24ff
+  1 left=Draw(Curve) shapes=[] shown=5c86
+  2 shown=3c5d
 # 3D Model
-  1 left=none tab=Modeling shown=f2ac
+  1 left=none tab=Modeling shown=8a5a
 # Ctrl+D
-  1 tab=Drawing shown=7861
+  1 tab=Drawing shown=1f85
 
 == Draw curve: another tab as Apply is pressed
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw curve
-  1 left=Draw(Curve) shapes=[] shown=15dc
-  2 shown=24ff
+  1 left=Draw(Curve) shapes=[] shown=5c86
+  2 shown=3c5d
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=8ca3
+  1 left=none tab=Layers shown=4264
 
 == Draw curve: a toolpath's form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw curve
-  1 left=Draw(Curve) shapes=[] shown=15dc
-  2 shown=24ff
+  1 left=Draw(Curve) shapes=[] shown=5c86
+  2 shown=3c5d
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=7117
+  2 shown=3a6c
 # Close
   1 left=none
-  2 shown=8b22
+  2 shown=7c91
 # Escape
 
 == Draw curve: the nodes
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw curve
-  1 left=Draw(Curve) shapes=[] shown=15dc
-  2 shown=24ff
+  1 left=Draw(Curve) shapes=[] shown=5c86
+  2 shown=3c5d
 # N
-  1 left=none tool=Nodes shown=9a1a
+  1 left=none tool=Nodes shown=8fea
 # Escape
-  1 tool=Select shown=7861
+  1 tool=Select shown=1f85
 # Escape
 
 == Draw curve + Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # in the same frame
-  1 left=Draw(Curve) shapes=[] shown=15dc
-  2 shown=24ff
+  1 left=Draw(Curve) shapes=[] shown=5c86
+  2 shown=3c5d
 
 == Draw curve, from Design
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
@@ -853,51 +853,51 @@
   1 left=Draw(Curve) shapes=[] shown=459a
   2 shown=b9aa
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=6fbe
+  1 screen=Work Machining from=[594 895] to [671 817] shown=8b28
 # Design
   1 screen=Work Design from=[577 895] to [654 817] shown=b9aa
 # Escape
   1 left=none shown=ea39
 
 == Draw spiral: Close
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw spiral
-  1 left=Draw(Spiral) shapes=[] shown=15dc
-  2 shown=9d28
+  1 left=Draw(Spiral) shapes=[] shown=5c86
+  2 shown=fb94
 # Close
   1 left=none
-  2 shown=7861
+  2 shown=1f85
 
 == Draw spiral: Escape
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw spiral
-  1 left=Draw(Spiral) shapes=[] shown=15dc
-  2 shown=9d28
+  1 left=Draw(Spiral) shapes=[] shown=5c86
+  2 shown=fb94
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Draw spiral: Enter, undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw spiral
-  1 left=Draw(Spiral) shapes=[] shown=15dc
-  2 shown=9d28
+  1 left=Draw(Spiral) shapes=[] shown=5c86
+  2 shown=fb94
 # Enter
-  1 left=Draw(Spiral editing) shapes=[6] undo=1/0 dirty=true project=0a84d0d6 shown=9173
-  2 shown=4072
+  1 left=Draw(Spiral editing) shapes=[6] undo=1/0 dirty=true project=611da3d4 shown=4b02
+  2 shown=ee0b
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=0/1 project=e2575d57 shown=6c99
+  1 shapes=[] status="Undid the last change" undo=0/1 project=41cf1915 shown=abf5
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=0a84d0d6 shown=a802
+  1 status="Redid the change" undo=1/0 project=611da3d4 shown=1a82
 
 == Draw spiral + Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # in the same frame
-  1 left=Draw(Spiral) shapes=[] shown=15dc
-  2 shown=9d28
+  1 left=Draw(Spiral) shapes=[] shown=5c86
+  2 shown=fb94
 
 == Draw spiral, from Design
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
@@ -906,167 +906,167 @@
   1 left=Draw(Spiral) shapes=[] shown=459a
   2 shown=6db9
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=6fbe
+  1 screen=Work Machining from=[594 895] to [671 817] shown=8b28
 # Design
   1 screen=Work Design from=[577 895] to [654 817] shown=6db9
 # Escape
   1 left=none shown=ea39
 
 == Draw text: Close
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw text
   1 left=Draw(Text)
-  2 shown=40cb
+  2 shown=8c43
 # Close
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Draw text: Escape
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw text
   1 left=Draw(Text)
-  2 shown=40cb
+  2 shown=8c43
 # Escape
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Draw text: Enter, undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw text
   1 left=Draw(Text)
-  2 shown=40cb
+  2 shown=8c43
 # Enter
-  1 left=Draw(Text editing) shapes=[6] undo=1/0 dirty=true project=4296566a shown=a752
-  2 shown=58de
+  1 left=Draw(Text editing) shapes=[6] undo=1/0 dirty=true project=b1a1f990 shown=49e7
+  2 shown=fbf3
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=0/1 project=e2575d57 shown=1ccf
+  1 shapes=[] status="Undid the last change" undo=0/1 project=41cf1915 shown=2a0c
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=4296566a shown=1f9d
+  1 status="Redid the change" undo=1/0 project=b1a1f990 shown=6aac
 
 == Draw text: the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw text
   1 left=Draw(Text)
-  2 shown=40cb
+  2 shown=8c43
 # Close + Enter
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Draw text: another form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw text
   1 left=Draw(Text)
-  2 shown=40cb
+  2 shown=8c43
 # M
-  1 left=Xform(Move) shown=1795
+  1 left=Xform(Move) shown=e088
 
 == Draw text: another form, the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw text
   1 left=Draw(Text)
-  2 shown=40cb
+  2 shown=8c43
 # M + Enter
-  1 left=Xform(Move) undo=1/0 dirty=true shown=1795
-  2 shown=9ce9
+  1 left=Xform(Move) undo=1/0 dirty=true shown=e088
+  2 shown=ebec
 # Escape
-  1 left=none shown=687e
+  1 left=none shown=d397
 
 == Draw text: Close and another form at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw text
   1 left=Draw(Text)
-  2 shown=40cb
+  2 shown=8c43
 # Close + Q
-  1 left=none shapes=[] shown=dd82
-  2 shown=7861
+  1 left=none shapes=[] shown=a4f4
+  2 shown=1f85
 # Escape
 
 == Draw text: Escape and Enter at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw text
   1 left=Draw(Text)
-  2 shown=40cb
+  2 shown=8c43
 # Escape + Enter
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Draw text: the drawing, then undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw text
   1 left=Draw(Text)
-  2 shown=40cb
+  2 shown=8c43
 # click [7.0, 3.8]
-  1 left=Draw(Text editing) shapes=[6] undo=1/0 dirty=true project=430f2637 shown=3d4e
-  2 shown=bdf6
+  1 left=Draw(Text editing) shapes=[6] undo=1/0 dirty=true project=60d808ad shown=7e2a
+  2 shown=6b95
 # click [1.0, 1.0]
-  1 shapes=[7] undo=2/0 project=eb536082 shown=173a
-  2 shown=9a6b
+  1 shapes=[7] undo=2/0 project=3ab6222c shown=ae32
+  2 shown=b493
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=1/1 project=430f2637 shown=8918
+  1 shapes=[] status="Undid the last change" undo=1/1 project=60d808ad shown=80f8
 # Ctrl+Z
-  1 undo=0/2 project=e2575d57 shown=c83e
+  1 undo=0/2 project=41cf1915 shown=68a1
 
 == Draw text: another tab
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw text
   1 left=Draw(Text)
-  2 shown=40cb
+  2 shown=8c43
 # 3D Model
-  1 left=none tab=Modeling shown=c57f
+  1 left=none tab=Modeling shown=4c27
 # Ctrl+D
-  1 tab=Drawing shown=4ee7
+  1 tab=Drawing shown=7436
 
 == Draw text: another tab as Apply is pressed
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw text
   1 left=Draw(Text)
-  2 shown=40cb
+  2 shown=8c43
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=79cb
+  1 left=none tab=Layers shown=7f7c
 
 == Draw text: a toolpath's form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw text
   1 left=Draw(Text)
-  2 shown=40cb
+  2 shown=8c43
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=88f3
+  2 shown=37d0
 # Close
   1 left=none
-  2 shown=b3d7
+  2 shown=816d
 # Escape
-  1 shapes=[] shown=8b22
+  1 shapes=[] shown=7c91
 
 == Draw text: the nodes
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw text
   1 left=Draw(Text)
-  2 shown=40cb
+  2 shown=8c43
 # N
-  1 left=none tool=Nodes shown=64ea
+  1 left=none tool=Nodes shown=1f61
 # Escape
-  1 tool=Select shown=4ee7
+  1 tool=Select shown=7436
 # Escape
-  1 shapes=[] shown=7861
+  1 shapes=[] shown=1f85
 
 == Draw text + Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # in the same frame
   1 left=Draw(Text)
-  2 shown=40cb
+  2 shown=8c43
 
 == Draw text, from Design
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
@@ -1075,161 +1075,161 @@
   1 left=Draw(Text)
   2 shown=b4ac
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=febc
+  1 screen=Work Machining from=[594 895] to [671 817] shown=3b10
 # Design
   1 screen=Work Design from=[577 895] to [654 817] shown=b4ac
 # Escape
   1 left=none shown=83c2
 
 == Draw a QR code or a bar code: Close
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw a QR code or a bar code
-  1 left=Draw(Code) shapes=[] shown=15dc
-  2 shown=125c
+  1 left=Draw(Code) shapes=[] shown=5c86
+  2 shown=c93b
 # Close
 
 == Draw a QR code or a bar code: Escape
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw a QR code or a bar code
-  1 left=Draw(Code) shapes=[] shown=15dc
-  2 shown=125c
+  1 left=Draw(Code) shapes=[] shown=5c86
+  2 shown=c93b
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Draw a QR code or a bar code: Enter, undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw a QR code or a bar code
-  1 left=Draw(Code) shapes=[] shown=15dc
-  2 shown=125c
+  1 left=Draw(Code) shapes=[] shown=5c86
+  2 shown=c93b
 # Enter
-  1 left=Draw(Code editing) shapes=[6] undo=1/0 dirty=true project=374a59ff shown=c0ca
-  2 shown=ae05
+  1 left=Draw(Code editing) shapes=[6] undo=1/0 dirty=true project=bfb15d15 shown=4e13
+  2 shown=065a
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=0/1 project=e2575d57 shown=41d8
+  1 shapes=[] status="Undid the last change" undo=0/1 project=41cf1915 shown=051b
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=374a59ff shown=c775
+  1 status="Redid the change" undo=1/0 project=bfb15d15 shown=ca00
 
 == Draw a QR code or a bar code: the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw a QR code or a bar code
-  1 left=Draw(Code) shapes=[] shown=15dc
-  2 shown=125c
+  1 left=Draw(Code) shapes=[] shown=5c86
+  2 shown=c93b
 # Close + Enter
-  1 left=Draw(Code editing) shapes=[6] undo=1/0 dirty=true project=374a59ff shown=c0ca
-  2 shown=ae05
+  1 left=Draw(Code editing) shapes=[6] undo=1/0 dirty=true project=bfb15d15 shown=4e13
+  2 shown=065a
 
 == Draw a QR code or a bar code: another form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw a QR code or a bar code
-  1 left=Draw(Code) shapes=[] shown=15dc
-  2 shown=125c
+  1 left=Draw(Code) shapes=[] shown=5c86
+  2 shown=c93b
 # M
-  1 left=Xform(Move) shown=480a
+  1 left=Xform(Move) shown=e44e
 
 == Draw a QR code or a bar code: another form, the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw a QR code or a bar code
-  1 left=Draw(Code) shapes=[] shown=15dc
-  2 shown=125c
+  1 left=Draw(Code) shapes=[] shown=5c86
+  2 shown=c93b
 # M + Enter
-  1 left=Xform(Move) shown=480a
+  1 left=Xform(Move) shown=e44e
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Draw a QR code or a bar code: Close and another form at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw a QR code or a bar code
-  1 left=Draw(Code) shapes=[] shown=15dc
-  2 shown=125c
+  1 left=Draw(Code) shapes=[] shown=5c86
+  2 shown=c93b
 # Close + Q
-  1 left=Draw(Rect) shown=dd82
+  1 left=Draw(Rect) shown=a4f4
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Draw a QR code or a bar code: Escape and Enter at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw a QR code or a bar code
-  1 left=Draw(Code) shapes=[] shown=15dc
-  2 shown=125c
+  1 left=Draw(Code) shapes=[] shown=5c86
+  2 shown=c93b
 # Escape + Enter
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Draw a QR code or a bar code: the drawing, then undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw a QR code or a bar code
-  1 left=Draw(Code) shapes=[] shown=15dc
-  2 shown=125c
+  1 left=Draw(Code) shapes=[] shown=5c86
+  2 shown=c93b
 # click [7.0, 3.8]
-  1 left=Draw(Code editing) shapes=[6] undo=1/0 dirty=true project=aeb066ba shown=c3d7
-  2 shown=c402
+  1 left=Draw(Code editing) shapes=[6] undo=1/0 dirty=true project=7a3c8100 shown=4a8a
+  2 shown=54b6
 # click [1.0, 1.0]
-  1 shapes=[7] undo=2/0 project=a3d1dbcb shown=f64a
-  2 shown=b37d
+  1 shapes=[7] undo=2/0 project=dd424e85 shown=9a68
+  2 shown=099b
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=1/1 project=aeb066ba shown=ed77
+  1 shapes=[] status="Undid the last change" undo=1/1 project=7a3c8100 shown=0e5c
 # Ctrl+Z
-  1 undo=0/2 project=e2575d57 shown=e22a
+  1 undo=0/2 project=41cf1915 shown=8f2e
 
 == Draw a QR code or a bar code: another tab
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw a QR code or a bar code
-  1 left=Draw(Code) shapes=[] shown=15dc
-  2 shown=125c
+  1 left=Draw(Code) shapes=[] shown=5c86
+  2 shown=c93b
 # 3D Model
-  1 left=none tab=Modeling shown=f2ac
+  1 left=none tab=Modeling shown=8a5a
 # Ctrl+D
-  1 tab=Drawing shown=7861
+  1 tab=Drawing shown=1f85
 
 == Draw a QR code or a bar code: another tab as Apply is pressed
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw a QR code or a bar code
-  1 left=Draw(Code) shapes=[] shown=15dc
-  2 shown=125c
+  1 left=Draw(Code) shapes=[] shown=5c86
+  2 shown=c93b
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=8ca3
+  1 left=none tab=Layers shown=4264
 
 == Draw a QR code or a bar code: a toolpath's form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw a QR code or a bar code
-  1 left=Draw(Code) shapes=[] shown=15dc
-  2 shown=125c
+  1 left=Draw(Code) shapes=[] shown=5c86
+  2 shown=c93b
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=9860
+  2 shown=e2a7
 # Close
 # Escape
-  1 left=none shown=8b22
+  1 left=none shown=7c91
 
 == Draw a QR code or a bar code: the nodes
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Draw a QR code or a bar code
-  1 left=Draw(Code) shapes=[] shown=15dc
-  2 shown=125c
+  1 left=Draw(Code) shapes=[] shown=5c86
+  2 shown=c93b
 # N
-  1 left=none tool=Nodes shown=9a1a
+  1 left=none tool=Nodes shown=8fea
 # Escape
-  1 tool=Select shown=7861
+  1 tool=Select shown=1f85
 # Escape
 
 == Draw a QR code or a bar code + Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # in the same frame
-  1 left=Draw(Code) shapes=[] shown=15dc
-  2 shown=125c
+  1 left=Draw(Code) shapes=[] shown=5c86
+  2 shown=c93b
 
 == Draw a QR code or a bar code, from Design
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
@@ -1238,161 +1238,161 @@
   1 left=Draw(Code) shapes=[] shown=459a
   2 shown=1058
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=6fbe
+  1 screen=Work Machining from=[594 895] to [671 817] shown=8b28
 # Design
   1 screen=Work Design from=[577 895] to [654 817] shown=1058
 # Escape
   1 left=none shown=ea39
 
 == Text on a curve: Close
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Text on a curve
   1 left=Xform(TextOnCurve)
-  2 shown=399b
+  2 shown=51c8
 # Close
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Text on a curve: Escape
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Text on a curve
   1 left=Xform(TextOnCurve)
-  2 shown=399b
+  2 shown=51c8
 # Escape
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Text on a curve: Enter, undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Text on a curve
   1 left=Xform(TextOnCurve)
-  2 shown=399b
+  2 shown=51c8
 # Enter
   1 status="Select a line of text and the curve to wrap it onto."
 # Ctrl+Z
 # Ctrl+Y
 
 == Text on a curve: the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Text on a curve
   1 left=Xform(TextOnCurve)
-  2 shown=399b
+  2 shown=51c8
 # Close + Enter
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Text on a curve: another form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Text on a curve
   1 left=Xform(TextOnCurve)
-  2 shown=399b
+  2 shown=51c8
 # M
-  1 left=Xform(Move) shown=1795
+  1 left=Xform(Move) shown=e088
 
 == Text on a curve: another form, the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Text on a curve
   1 left=Xform(TextOnCurve)
-  2 shown=399b
+  2 shown=51c8
 # M + Enter
-  1 left=Xform(Move) undo=1/0 dirty=true shown=1795
-  2 shown=9ce9
+  1 left=Xform(Move) undo=1/0 dirty=true shown=e088
+  2 shown=ebec
 # Escape
-  1 left=none shown=687e
+  1 left=none shown=d397
 
 == Text on a curve: Close and another form at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Text on a curve
   1 left=Xform(TextOnCurve)
-  2 shown=399b
+  2 shown=51c8
 # Close + Q
-  1 left=Draw(Rect) shapes=[] shown=dd82
+  1 left=Draw(Rect) shapes=[] shown=a4f4
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Text on a curve: Escape and Enter at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Text on a curve
   1 left=Xform(TextOnCurve)
-  2 shown=399b
+  2 shown=51c8
 # Escape + Enter
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Text on a curve: the drawing, then undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Text on a curve
   1 left=Xform(TextOnCurve)
-  2 shown=399b
+  2 shown=51c8
 # click [7.0, 3.8]
   1 handles=Some(2)
 # click [1.0, 1.0]
-  1 shapes=[] handles=None shown=f7a2
-  2 shown=d6d1
+  1 shapes=[] handles=None shown=83e3
+  2 shown=6ea5
 # Ctrl+Z
 # Ctrl+Z
 
 == Text on a curve: another tab
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Text on a curve
   1 left=Xform(TextOnCurve)
-  2 shown=399b
+  2 shown=51c8
 # 3D Model
-  1 left=none tab=Modeling shown=c57f
+  1 left=none tab=Modeling shown=4c27
 # Ctrl+D
-  1 tab=Drawing shown=4ee7
+  1 tab=Drawing shown=7436
 
 == Text on a curve: another tab as Apply is pressed
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Text on a curve
   1 left=Xform(TextOnCurve)
-  2 shown=399b
+  2 shown=51c8
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=79cb
+  1 left=none tab=Layers shown=7f7c
 
 == Text on a curve: a toolpath's form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Text on a curve
   1 left=Xform(TextOnCurve)
-  2 shown=399b
+  2 shown=51c8
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=b325
+  2 shown=4ef0
 # Close
   1 left=none
-  2 shown=b3d7
+  2 shown=816d
 # Escape
-  1 shapes=[] shown=8b22
+  1 shapes=[] shown=7c91
 
 == Text on a curve: the nodes
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Text on a curve
   1 left=Xform(TextOnCurve)
-  2 shown=399b
+  2 shown=51c8
 # N
-  1 left=none tool=Nodes shown=64ea
+  1 left=none tool=Nodes shown=1f61
 # Escape
-  1 tool=Select shown=4ee7
+  1 tool=Select shown=7436
 # Escape
-  1 shapes=[] shown=7861
+  1 shapes=[] shown=1f85
 
 == Text on a curve + Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # in the same frame
   1 left=Xform(TextOnCurve)
-  2 shown=399b
+  2 shown=51c8
 
 == Text on a curve, from Design
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
@@ -1401,157 +1401,157 @@
   1 left=Xform(TextOnCurve)
   2 shown=ee83
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=febc
+  1 screen=Work Machining from=[594 895] to [671 817] shown=3b10
 # Design
   1 screen=Work Design from=[577 895] to [654 817] shown=ee83
 # Escape
   1 left=none shown=83c2
 
 == Dimensions: Close
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Dimensions
   1 left=Xform(Dimension)
-  2 shown=e471
+  2 shown=5d09
 # Close
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Dimensions: Escape
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Dimensions
   1 left=Xform(Dimension)
-  2 shown=e471
+  2 shown=5d09
 # Escape
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Dimensions: Enter, undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Dimensions
   1 left=Xform(Dimension)
-  2 shown=e471
+  2 shown=5d09
 # Enter
 # Ctrl+Z
 # Ctrl+Y
 
 == Dimensions: the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Dimensions
   1 left=Xform(Dimension)
-  2 shown=e471
+  2 shown=5d09
 # Close + Enter
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Dimensions: another form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Dimensions
   1 left=Xform(Dimension)
-  2 shown=e471
+  2 shown=5d09
 # M
-  1 left=Xform(Move) shown=1795
+  1 left=Xform(Move) shown=e088
 
 == Dimensions: another form, the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Dimensions
   1 left=Xform(Dimension)
-  2 shown=e471
+  2 shown=5d09
 # M + Enter
-  1 left=Xform(Move) undo=1/0 dirty=true shown=1795
-  2 shown=9ce9
+  1 left=Xform(Move) undo=1/0 dirty=true shown=e088
+  2 shown=ebec
 # Escape
-  1 left=none shown=687e
+  1 left=none shown=d397
 
 == Dimensions: Close and another form at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Dimensions
   1 left=Xform(Dimension)
-  2 shown=e471
+  2 shown=5d09
 # Close + Q
-  1 left=Draw(Rect) shapes=[] shown=dd82
+  1 left=Draw(Rect) shapes=[] shown=a4f4
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Dimensions: Escape and Enter at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Dimensions
   1 left=Xform(Dimension)
-  2 shown=e471
+  2 shown=5d09
 # Escape + Enter
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Dimensions: the drawing, then undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Dimensions
   1 left=Xform(Dimension)
-  2 shown=e471
+  2 shown=5d09
 # click [7.0, 3.8]
 # click [1.0, 1.0]
 # Ctrl+Z
 # Ctrl+Z
 
 == Dimensions: another tab
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Dimensions
   1 left=Xform(Dimension)
-  2 shown=e471
+  2 shown=5d09
 # 3D Model
-  1 left=none tab=Modeling shown=c57f
+  1 left=none tab=Modeling shown=4c27
 # Ctrl+D
-  1 tab=Drawing shown=4ee7
+  1 tab=Drawing shown=7436
 
 == Dimensions: another tab as Apply is pressed
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Dimensions
   1 left=Xform(Dimension)
-  2 shown=e471
+  2 shown=5d09
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=79cb
+  1 left=none tab=Layers shown=7f7c
 
 == Dimensions: a toolpath's form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Dimensions
   1 left=Xform(Dimension)
-  2 shown=e471
+  2 shown=5d09
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=ff94
+  2 shown=49a0
 # Close
   1 left=none
-  2 shown=b3d7
+  2 shown=816d
 # Escape
-  1 shapes=[] shown=8b22
+  1 shapes=[] shown=7c91
 
 == Dimensions: the nodes
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Dimensions
   1 left=Xform(Dimension)
-  2 shown=e471
+  2 shown=5d09
 # N
-  1 left=none tool=Nodes shown=64ea
+  1 left=none tool=Nodes shown=1f61
 # Escape
-  1 tool=Select shown=4ee7
+  1 tool=Select shown=7436
 # Escape
-  1 shapes=[] shown=7861
+  1 shapes=[] shown=1f85
 
 == Dimensions + Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # in the same frame
   1 left=Xform(Dimension)
-  2 shown=e471
+  2 shown=5d09
 
 == Dimensions, from Design
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
@@ -1560,98 +1560,98 @@
   1 left=Xform(Dimension)
   2 shown=9d06
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=febc
+  1 screen=Work Machining from=[594 895] to [671 817] shown=3b10
 # Design
   1 screen=Work Design from=[577 895] to [654 817] shown=9d06
 # Escape
   1 left=none shown=83c2
 
 == Trim lines: Close
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Trim lines
   1 left=Xform(Trim)
-  2 shown=e26b
+  2 shown=e675
 # Close
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Trim lines: Escape
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Trim lines
   1 left=Xform(Trim)
-  2 shown=e26b
+  2 shown=e675
 # Escape
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Trim lines: Enter, undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Trim lines
   1 left=Xform(Trim)
-  2 shown=e26b
+  2 shown=e675
 # Enter
 # Ctrl+Z
 # Ctrl+Y
 
 == Trim lines: the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Trim lines
   1 left=Xform(Trim)
-  2 shown=e26b
+  2 shown=e675
 # Close + Enter
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Trim lines: another form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Trim lines
   1 left=Xform(Trim)
-  2 shown=e26b
+  2 shown=e675
 # M
-  1 left=Xform(Move) shown=1795
+  1 left=Xform(Move) shown=e088
 
 == Trim lines: another form, the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Trim lines
   1 left=Xform(Trim)
-  2 shown=e26b
+  2 shown=e675
 # M + Enter
-  1 left=Xform(Move) undo=1/0 dirty=true shown=1795
-  2 shown=9ce9
+  1 left=Xform(Move) undo=1/0 dirty=true shown=e088
+  2 shown=ebec
 # Escape
-  1 left=none shown=687e
+  1 left=none shown=d397
 
 == Trim lines: Close and another form at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Trim lines
   1 left=Xform(Trim)
-  2 shown=e26b
+  2 shown=e675
 # Close + Q
-  1 left=Draw(Rect) shapes=[] shown=dd82
+  1 left=Draw(Rect) shapes=[] shown=a4f4
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Trim lines: Escape and Enter at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Trim lines
   1 left=Xform(Trim)
-  2 shown=e26b
+  2 shown=e675
 # Escape + Enter
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Trim lines: the drawing, then undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Trim lines
   1 left=Xform(Trim)
-  2 shown=e26b
+  2 shown=e675
 # click [7.0, 3.8]
   1 status="That line doesn't cross anything. Hold Shift and click to delete it."
 # click [1.0, 1.0]
@@ -1659,59 +1659,59 @@
 # Ctrl+Z
 
 == Trim lines: another tab
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Trim lines
   1 left=Xform(Trim)
-  2 shown=e26b
+  2 shown=e675
 # 3D Model
-  1 left=none tab=Modeling shown=c57f
+  1 left=none tab=Modeling shown=4c27
 # Ctrl+D
-  1 tab=Drawing shown=4ee7
+  1 tab=Drawing shown=7436
 
 == Trim lines: another tab as Apply is pressed
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Trim lines
   1 left=Xform(Trim)
-  2 shown=e26b
+  2 shown=e675
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=79cb
+  1 left=none tab=Layers shown=7f7c
 
 == Trim lines: a toolpath's form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Trim lines
   1 left=Xform(Trim)
-  2 shown=e26b
+  2 shown=e675
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=cc74
+  2 shown=4c0b
 # Close
   1 left=none
-  2 shown=b3d7
+  2 shown=816d
 # Escape
-  1 shapes=[] shown=8b22
+  1 shapes=[] shown=7c91
 
 == Trim lines: the nodes
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Trim lines
   1 left=Xform(Trim)
-  2 shown=e26b
+  2 shown=e675
 # N
-  1 left=none tool=Nodes shown=64ea
+  1 left=none tool=Nodes shown=1f61
 # Escape
-  1 tool=Select shown=4ee7
+  1 tool=Select shown=7436
 # Escape
-  1 shapes=[] shown=7861
+  1 shapes=[] shown=1f85
 
 == Trim lines + Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # in the same frame
   1 left=Xform(Trim)
-  2 shown=e26b
+  2 shown=e675
 
 == Trim lines, from Design
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
@@ -1720,161 +1720,161 @@
   1 left=Xform(Trim)
   2 shown=f805
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=febc
+  1 screen=Work Machining from=[594 895] to [671 817] shown=3b10
 # Design
   1 screen=Work Design from=[577 895] to [654 817] shown=f805
 # Escape
   1 left=none shown=83c2
 
 == Join vectors: Close
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Join vectors
   1 left=Xform(Join)
-  2 shown=8474
+  2 shown=8b6f
 # Close
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Join vectors: Escape
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Join vectors
   1 left=Xform(Join)
-  2 shown=8474
+  2 shown=8b6f
 # Escape
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Join vectors: Enter, undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Join vectors
   1 left=Xform(Join)
-  2 shown=8474
+  2 shown=8b6f
 # Enter
   1 status="Select open lines to join."
 # Ctrl+Z
 # Ctrl+Y
 
 == Join vectors: the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Join vectors
   1 left=Xform(Join)
-  2 shown=8474
+  2 shown=8b6f
 # Close + Enter
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Join vectors: another form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Join vectors
   1 left=Xform(Join)
-  2 shown=8474
+  2 shown=8b6f
 # M
-  1 left=Xform(Move) shown=1795
+  1 left=Xform(Move) shown=e088
 
 == Join vectors: another form, the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Join vectors
   1 left=Xform(Join)
-  2 shown=8474
+  2 shown=8b6f
 # M + Enter
-  1 left=Xform(Move) undo=1/0 dirty=true shown=1795
-  2 shown=9ce9
+  1 left=Xform(Move) undo=1/0 dirty=true shown=e088
+  2 shown=ebec
 # Escape
-  1 left=none shown=687e
+  1 left=none shown=d397
 
 == Join vectors: Close and another form at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Join vectors
   1 left=Xform(Join)
-  2 shown=8474
+  2 shown=8b6f
 # Close + Q
-  1 left=Draw(Rect) shapes=[] shown=dd82
+  1 left=Draw(Rect) shapes=[] shown=a4f4
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Join vectors: Escape and Enter at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Join vectors
   1 left=Xform(Join)
-  2 shown=8474
+  2 shown=8b6f
 # Escape + Enter
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Join vectors: the drawing, then undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Join vectors
   1 left=Xform(Join)
-  2 shown=8474
+  2 shown=8b6f
 # click [7.0, 3.8]
   1 handles=Some(2)
 # click [1.0, 1.0]
-  1 shapes=[] handles=None shown=104a
-  2 shown=0515
+  1 shapes=[] handles=None shown=ceff
+  2 shown=f266
 # Ctrl+Z
 # Ctrl+Z
 
 == Join vectors: another tab
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Join vectors
   1 left=Xform(Join)
-  2 shown=8474
+  2 shown=8b6f
 # 3D Model
-  1 left=none tab=Modeling shown=c57f
+  1 left=none tab=Modeling shown=4c27
 # Ctrl+D
-  1 tab=Drawing shown=4ee7
+  1 tab=Drawing shown=7436
 
 == Join vectors: another tab as Apply is pressed
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Join vectors
   1 left=Xform(Join)
-  2 shown=8474
+  2 shown=8b6f
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=79cb
+  1 left=none tab=Layers shown=7f7c
 
 == Join vectors: a toolpath's form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Join vectors
   1 left=Xform(Join)
-  2 shown=8474
+  2 shown=8b6f
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=2b9f
+  2 shown=8d63
 # Close
   1 left=none
-  2 shown=b3d7
+  2 shown=816d
 # Escape
-  1 shapes=[] shown=8b22
+  1 shapes=[] shown=7c91
 
 == Join vectors: the nodes
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Join vectors
   1 left=Xform(Join)
-  2 shown=8474
+  2 shown=8b6f
 # N
-  1 left=none tool=Nodes shown=64ea
+  1 left=none tool=Nodes shown=1f61
 # Escape
-  1 tool=Select shown=4ee7
+  1 tool=Select shown=7436
 # Escape
-  1 shapes=[] shown=7861
+  1 shapes=[] shown=1f85
 
 == Join vectors + Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # in the same frame
   1 left=Xform(Join)
-  2 shown=8474
+  2 shown=8b6f
 
 == Join vectors, from Design
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
@@ -1883,161 +1883,161 @@
   1 left=Xform(Join)
   2 shown=f15d
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=febc
+  1 screen=Work Machining from=[594 895] to [671 817] shown=3b10
 # Design
   1 screen=Work Design from=[577 895] to [654 817] shown=f15d
 # Escape
   1 left=none shown=83c2
 
 == Create fillets: Close
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Create fillets
   1 left=Xform(Fillet)
-  2 shown=3489
+  2 shown=3498
 # Close
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Create fillets: Escape
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Create fillets
   1 left=Xform(Fillet)
-  2 shown=3489
+  2 shown=3498
 # Escape
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Create fillets: Enter, undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Create fillets
   1 left=Xform(Fillet)
-  2 shown=3489
+  2 shown=3498
 # Enter
 # Ctrl+Z
 # Ctrl+Y
 
 == Create fillets: the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Create fillets
   1 left=Xform(Fillet)
-  2 shown=3489
+  2 shown=3498
 # Close + Enter
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Create fillets: another form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Create fillets
   1 left=Xform(Fillet)
-  2 shown=3489
+  2 shown=3498
 # M
-  1 left=Xform(Move) shown=1795
+  1 left=Xform(Move) shown=e088
 
 == Create fillets: another form, the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Create fillets
   1 left=Xform(Fillet)
-  2 shown=3489
+  2 shown=3498
 # M + Enter
-  1 left=Xform(Move) undo=1/0 dirty=true shown=1795
-  2 shown=9ce9
+  1 left=Xform(Move) undo=1/0 dirty=true shown=e088
+  2 shown=ebec
 # Escape
-  1 left=none shown=687e
+  1 left=none shown=d397
 
 == Create fillets: Close and another form at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Create fillets
   1 left=Xform(Fillet)
-  2 shown=3489
+  2 shown=3498
 # Close + Q
-  1 left=Draw(Rect) shapes=[] shown=dd82
+  1 left=Draw(Rect) shapes=[] shown=a4f4
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Create fillets: Escape and Enter at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Create fillets
   1 left=Xform(Fillet)
-  2 shown=3489
+  2 shown=3498
 # Escape + Enter
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Create fillets: the drawing, then undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Create fillets
   1 left=Xform(Fillet)
-  2 shown=3489
+  2 shown=3498
 # click [7.0, 3.8]
-  1 undo=1/0 dirty=true project=8cf1b703 shown=ad9c
-  2 shown=5ce2
+  1 undo=1/0 dirty=true project=4a04a411 shown=0f14
+  2 shown=49a4
 # click [1.0, 1.0]
   1 status="Click on a corner of a shape."
 # Ctrl+Z
-  1 status="Undid the last change" undo=0/1 project=e2575d57 shown=0e9d
+  1 status="Undid the last change" undo=0/1 project=41cf1915 shown=c10d
 # Ctrl+Z
 
 == Create fillets: another tab
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Create fillets
   1 left=Xform(Fillet)
-  2 shown=3489
+  2 shown=3498
 # 3D Model
-  1 left=none tab=Modeling shown=c57f
+  1 left=none tab=Modeling shown=4c27
 # Ctrl+D
-  1 tab=Drawing shown=4ee7
+  1 tab=Drawing shown=7436
 
 == Create fillets: another tab as Apply is pressed
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Create fillets
   1 left=Xform(Fillet)
-  2 shown=3489
+  2 shown=3498
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=79cb
+  1 left=none tab=Layers shown=7f7c
 
 == Create fillets: a toolpath's form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Create fillets
   1 left=Xform(Fillet)
-  2 shown=3489
+  2 shown=3498
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=344f
+  2 shown=1702
 # Close
   1 left=none
-  2 shown=b3d7
+  2 shown=816d
 # Escape
-  1 shapes=[] shown=8b22
+  1 shapes=[] shown=7c91
 
 == Create fillets: the nodes
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Create fillets
   1 left=Xform(Fillet)
-  2 shown=3489
+  2 shown=3498
 # N
-  1 left=none tool=Nodes shown=64ea
+  1 left=none tool=Nodes shown=1f61
 # Escape
-  1 tool=Select shown=4ee7
+  1 tool=Select shown=7436
 # Escape
-  1 shapes=[] shown=7861
+  1 shapes=[] shown=1f85
 
 == Create fillets + Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # in the same frame
   1 left=Xform(Fillet)
-  2 shown=3489
+  2 shown=3498
 
 == Create fillets, from Design
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
@@ -2046,160 +2046,160 @@
   1 left=Xform(Fillet)
   2 shown=88c6
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=febc
+  1 screen=Work Machining from=[594 895] to [671 817] shown=3b10
 # Design
   1 screen=Work Design from=[577 895] to [654 817] shown=88c6
 # Escape
   1 left=none shown=83c2
 
 == Vector validator: Close
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Vector validator
   1 left=Xform(Validate)
-  2 shown=1dba
+  2 shown=bd8e
 # Close
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Vector validator: Escape
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Vector validator
   1 left=Xform(Validate)
-  2 shown=1dba
+  2 shown=bd8e
 # Escape
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Vector validator: Enter, undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Vector validator
   1 left=Xform(Validate)
-  2 shown=1dba
+  2 shown=bd8e
 # Enter
 # Ctrl+Z
 # Ctrl+Y
 
 == Vector validator: the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Vector validator
   1 left=Xform(Validate)
-  2 shown=1dba
+  2 shown=bd8e
 # Close + Enter
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Vector validator: another form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Vector validator
   1 left=Xform(Validate)
-  2 shown=1dba
+  2 shown=bd8e
 # M
-  1 left=Xform(Move) shown=1795
+  1 left=Xform(Move) shown=e088
 
 == Vector validator: another form, the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Vector validator
   1 left=Xform(Validate)
-  2 shown=1dba
+  2 shown=bd8e
 # M + Enter
-  1 left=Xform(Move) undo=1/0 dirty=true shown=1795
-  2 shown=9ce9
+  1 left=Xform(Move) undo=1/0 dirty=true shown=e088
+  2 shown=ebec
 # Escape
-  1 left=none shown=687e
+  1 left=none shown=d397
 
 == Vector validator: Close and another form at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Vector validator
   1 left=Xform(Validate)
-  2 shown=1dba
+  2 shown=bd8e
 # Close + Q
-  1 left=Draw(Rect) shapes=[] shown=dd82
+  1 left=Draw(Rect) shapes=[] shown=a4f4
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Vector validator: Escape and Enter at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Vector validator
   1 left=Xform(Validate)
-  2 shown=1dba
+  2 shown=bd8e
 # Escape + Enter
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Vector validator: the drawing, then undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Vector validator
   1 left=Xform(Validate)
-  2 shown=1dba
+  2 shown=bd8e
 # click [7.0, 3.8]
   1 handles=Some(2)
 # click [1.0, 1.0]
-  1 shapes=[] handles=None shown=6d99
-  2 shown=5bda
+  1 shapes=[] handles=None shown=682e
+  2 shown=f4ca
 # Ctrl+Z
 # Ctrl+Z
 
 == Vector validator: another tab
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Vector validator
   1 left=Xform(Validate)
-  2 shown=1dba
+  2 shown=bd8e
 # 3D Model
-  1 left=none tab=Modeling shown=c57f
+  1 left=none tab=Modeling shown=4c27
 # Ctrl+D
-  1 tab=Drawing shown=4ee7
+  1 tab=Drawing shown=7436
 
 == Vector validator: another tab as Apply is pressed
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Vector validator
   1 left=Xform(Validate)
-  2 shown=1dba
+  2 shown=bd8e
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=79cb
+  1 left=none tab=Layers shown=7f7c
 
 == Vector validator: a toolpath's form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Vector validator
   1 left=Xform(Validate)
-  2 shown=1dba
+  2 shown=bd8e
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=d7aa
+  2 shown=1e05
 # Close
   1 left=none
-  2 shown=b3d7
+  2 shown=816d
 # Escape
-  1 shapes=[] shown=8b22
+  1 shapes=[] shown=7c91
 
 == Vector validator: the nodes
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Vector validator
   1 left=Xform(Validate)
-  2 shown=1dba
+  2 shown=bd8e
 # N
-  1 left=none tool=Nodes shown=64ea
+  1 left=none tool=Nodes shown=1f61
 # Escape
-  1 tool=Select shown=4ee7
+  1 tool=Select shown=7436
 # Escape
-  1 shapes=[] shown=7861
+  1 shapes=[] shown=1f85
 
 == Vector validator + Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # in the same frame
   1 left=Xform(Validate)
-  2 shown=1dba
+  2 shown=bd8e
 
 == Vector validator, from Design
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
@@ -2208,493 +2208,493 @@
   1 left=Xform(Validate)
   2 shown=f3ff
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=febc
+  1 screen=Work Machining from=[594 895] to [671 817] shown=3b10
 # Design
   1 screen=Work Design from=[577 895] to [654 817] shown=f3ff
 # Escape
   1 left=none shown=83c2
 
 == Modify several shapes: Close
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Modify several shapes
   1 left=Xform(Bulk)
-  2 shown=34c9
+  2 shown=a5c1
 # Close
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Modify several shapes: Escape
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Modify several shapes
   1 left=Xform(Bulk)
-  2 shown=34c9
+  2 shown=a5c1
 # Escape
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Modify several shapes: Enter, undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Modify several shapes
   1 left=Xform(Bulk)
-  2 shown=34c9
+  2 shown=a5c1
 # Enter
 # Ctrl+Z
 # Ctrl+Y
 
 == Modify several shapes: the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Modify several shapes
   1 left=Xform(Bulk)
-  2 shown=34c9
+  2 shown=a5c1
 # Close + Enter
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Modify several shapes: another form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Modify several shapes
   1 left=Xform(Bulk)
-  2 shown=34c9
+  2 shown=a5c1
 # M
-  1 left=Xform(Move) shown=1795
+  1 left=Xform(Move) shown=e088
 
 == Modify several shapes: another form, the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Modify several shapes
   1 left=Xform(Bulk)
-  2 shown=34c9
+  2 shown=a5c1
 # M + Enter
-  1 left=Xform(Move) undo=1/0 dirty=true shown=1795
-  2 shown=9ce9
+  1 left=Xform(Move) undo=1/0 dirty=true shown=e088
+  2 shown=ebec
 # Escape
-  1 left=none shown=687e
+  1 left=none shown=d397
 
 == Modify several shapes: Close and another form at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Modify several shapes
   1 left=Xform(Bulk)
-  2 shown=34c9
+  2 shown=a5c1
 # Close + Q
-  1 left=Draw(Rect editing) shapes=[6] undo=1/0 dirty=true project=94fdbaf0 shown=b2f4
-  2 shown=7b01
+  1 left=Draw(Rect editing) shapes=[6] undo=1/0 dirty=true project=5b8b4636 shown=3a03
+  2 shown=066a
 # Escape
-  1 left=none shown=c8c8
+  1 left=none shown=ffff
 
 == Modify several shapes: Escape and Enter at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Modify several shapes
   1 left=Xform(Bulk)
-  2 shown=34c9
+  2 shown=a5c1
 # Escape + Enter
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Modify several shapes: the drawing, then undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Modify several shapes
   1 left=Xform(Bulk)
-  2 shown=34c9
+  2 shown=a5c1
 # click [7.0, 3.8]
   1 handles=Some(2)
 # click [1.0, 1.0]
-  1 shapes=[] handles=None shown=0d32
-  2 shown=7ade
+  1 shapes=[] handles=None shown=599e
+  2 shown=9f09
 # Ctrl+Z
 # Ctrl+Z
 
 == Modify several shapes: another tab
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Modify several shapes
   1 left=Xform(Bulk)
-  2 shown=34c9
+  2 shown=a5c1
 # 3D Model
-  1 left=none tab=Modeling shown=c57f
+  1 left=none tab=Modeling shown=4c27
 # Ctrl+D
-  1 tab=Drawing shown=4ee7
+  1 tab=Drawing shown=7436
 
 == Modify several shapes: another tab as Apply is pressed
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Modify several shapes
   1 left=Xform(Bulk)
-  2 shown=34c9
+  2 shown=a5c1
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=79cb
+  1 left=none tab=Layers shown=7f7c
 
 == Modify several shapes: a toolpath's form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Modify several shapes
   1 left=Xform(Bulk)
-  2 shown=34c9
+  2 shown=a5c1
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=ac6c
+  2 shown=ef46
 # Close
   1 left=none
-  2 shown=b3d7
+  2 shown=816d
 # Escape
-  1 shapes=[] shown=8b22
+  1 shapes=[] shown=7c91
 
 == Modify several shapes: the nodes
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Modify several shapes
   1 left=Xform(Bulk)
-  2 shown=34c9
+  2 shown=a5c1
 # N
-  1 left=none tool=Nodes shown=64ea
+  1 left=none tool=Nodes shown=1f61
 # Escape
-  1 tool=Select shown=4ee7
+  1 tool=Select shown=7436
 # Escape
-  1 shapes=[] shown=7861
+  1 shapes=[] shown=1f85
 
 == Modify several shapes + Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # in the same frame
   1 left=Xform(Bulk)
-  2 shown=34c9
+  2 shown=a5c1
 
 == Modify several shapes, from Design
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
   2 shown=83c2
 # Modify several shapes
   1 left=Xform(Bulk)
-  2 shown=4dc9
+  2 shown=83d0
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=febc
+  1 screen=Work Machining from=[594 895] to [671 817] shown=3b10
 # Design
-  1 screen=Work Design from=[577 895] to [654 817] shown=4dc9
+  1 screen=Work Design from=[577 895] to [654 817] shown=83d0
 # Escape
   1 left=none shown=83c2
 
 == Trace bitmap: Close
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Trace bitmap
   1 left=Trace
-  2 shown=dead
+  2 shown=821d
 # Close
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Trace bitmap: Escape
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Trace bitmap
   1 left=Trace
-  2 shown=dead
+  2 shown=821d
 # Escape
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Trace bitmap: Enter, undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Trace bitmap
   1 left=Trace
-  2 shown=dead
+  2 shown=821d
 # Enter
 # Ctrl+Z
 # Ctrl+Y
 
 == Trace bitmap: the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Trace bitmap
   1 left=Trace
-  2 shown=dead
+  2 shown=821d
 # Close + Enter
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Trace bitmap: another form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Trace bitmap
   1 left=Trace
-  2 shown=dead
+  2 shown=821d
 # M
-  1 left=Xform(Move) shown=1795
+  1 left=Xform(Move) shown=e088
 
 == Trace bitmap: another form, the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Trace bitmap
   1 left=Trace
-  2 shown=dead
+  2 shown=821d
 # M + Enter
-  1 left=Xform(Move) undo=1/0 dirty=true shown=1795
-  2 shown=9ce9
+  1 left=Xform(Move) undo=1/0 dirty=true shown=e088
+  2 shown=ebec
 # Escape
-  1 left=none shown=687e
+  1 left=none shown=d397
 
 == Trace bitmap: Close and another form at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Trace bitmap
   1 left=Trace
-  2 shown=dead
+  2 shown=821d
 # Close + Q
-  1 left=Draw(Rect) shapes=[] shown=dd82
+  1 left=Draw(Rect) shapes=[] shown=a4f4
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Trace bitmap: Escape and Enter at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Trace bitmap
   1 left=Trace
-  2 shown=dead
+  2 shown=821d
 # Escape + Enter
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Trace bitmap: the drawing, then undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Trace bitmap
   1 left=Trace
-  2 shown=dead
+  2 shown=821d
 # click [7.0, 3.8]
   1 handles=Some(2)
 # click [1.0, 1.0]
-  1 shapes=[] handles=None shown=8739
-  2 shown=2b01
+  1 shapes=[] handles=None shown=ba12
+  2 shown=c30e
 # Ctrl+Z
 # Ctrl+Z
 
 == Trace bitmap: another tab
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Trace bitmap
   1 left=Trace
-  2 shown=dead
+  2 shown=821d
 # 3D Model
-  1 left=none tab=Modeling shown=c57f
+  1 left=none tab=Modeling shown=4c27
 # Ctrl+D
-  1 tab=Drawing shown=4ee7
+  1 tab=Drawing shown=7436
 
 == Trace bitmap: another tab as Apply is pressed
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Trace bitmap
   1 left=Trace
-  2 shown=dead
+  2 shown=821d
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=79cb
+  1 left=none tab=Layers shown=7f7c
 
 == Trace bitmap: a toolpath's form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Trace bitmap
   1 left=Trace
-  2 shown=dead
+  2 shown=821d
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=e67d
+  2 shown=ecea
 # Close
   1 left=none
-  2 shown=b3d7
+  2 shown=816d
 # Escape
-  1 shapes=[] shown=8b22
+  1 shapes=[] shown=7c91
 
 == Trace bitmap: the nodes
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Trace bitmap
   1 left=Trace
-  2 shown=dead
+  2 shown=821d
 # N
-  1 left=none tool=Nodes shown=64ea
+  1 left=none tool=Nodes shown=1f61
 # Escape
-  1 tool=Select shown=4ee7
+  1 tool=Select shown=7436
 # Escape
-  1 shapes=[] shown=7861
+  1 shapes=[] shown=1f85
 
 == Trace bitmap + Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # in the same frame
   1 left=Trace
-  2 shown=dead
+  2 shown=821d
 
 == Trace bitmap, from Design
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
   2 shown=83c2
 # Trace bitmap
   1 left=Trace
-  2 shown=6a11
+  2 shown=b300
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=febc
+  1 screen=Work Machining from=[594 895] to [671 817] shown=3b10
 # Design
-  1 screen=Work Design from=[577 895] to [654 817] shown=6a11
+  1 screen=Work Design from=[577 895] to [654 817] shown=b300
 # Escape
   1 left=none shown=83c2
 
 == Create vector texture: Close
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Create vector texture
   1 left=Xform(WaveTexture)
-  2 shown=ef82
+  2 shown=81c9
 # Close
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Create vector texture: Escape
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Create vector texture
   1 left=Xform(WaveTexture)
-  2 shown=ef82
+  2 shown=81c9
 # Escape
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Create vector texture: Enter, undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Create vector texture
   1 left=Xform(WaveTexture)
-  2 shown=ef82
+  2 shown=81c9
 # Enter
   1 soon=Some(2)
-  2 soon=Some(1) shown=eda9
-  3 soon=Some(0) shown=cb3c
-  4 shapes=[6] soon=None status="Texture made." undo=1/0 dirty=true project=27f0c03b shown=04db
+  2 soon=Some(1) shown=844f
+  3 soon=Some(0) shown=a587
+  4 shapes=[6] soon=None status="Texture made." undo=1/0 dirty=true project=585aaf69 shown=47ae
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=0/1 project=e2575d57 shown=8518
+  1 shapes=[] status="Undid the last change" undo=0/1 project=41cf1915 shown=bb8e
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=27f0c03b shown=0eb2
+  1 status="Redid the change" undo=1/0 project=585aaf69 shown=90a6
 
 == Create vector texture: the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Create vector texture
   1 left=Xform(WaveTexture)
-  2 shown=ef82
+  2 shown=81c9
 # Close + Enter
   1 left=none soon=Some(2)
-  2 soon=Some(1) shown=4ee7
-  3 soon=Some(0) shown=6b51
-  4 soon=None shown=4ee7
+  2 soon=Some(1) shown=7436
+  3 soon=Some(0) shown=66bb
+  4 soon=None shown=7436
 
 == Create vector texture: another form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Create vector texture
   1 left=Xform(WaveTexture)
-  2 shown=ef82
+  2 shown=81c9
 # M
-  1 left=Xform(Move) shown=1795
+  1 left=Xform(Move) shown=e088
 
 == Create vector texture: another form, the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Create vector texture
   1 left=Xform(WaveTexture)
-  2 shown=ef82
+  2 shown=81c9
 # M + Enter
-  1 left=Xform(Move) undo=1/0 dirty=true shown=1795
-  2 shown=9ce9
+  1 left=Xform(Move) undo=1/0 dirty=true shown=e088
+  2 shown=ebec
 # Escape
-  1 left=none shown=687e
+  1 left=none shown=d397
 
 == Create vector texture: Close and another form at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Create vector texture
   1 left=Xform(WaveTexture)
-  2 shown=ef82
+  2 shown=81c9
 # Close + Q
-  1 left=Draw(Rect) shapes=[] shown=dd82
+  1 left=Draw(Rect) shapes=[] shown=a4f4
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Create vector texture: Escape and Enter at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Create vector texture
   1 left=Xform(WaveTexture)
-  2 shown=ef82
+  2 shown=81c9
 # Escape + Enter
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Create vector texture: the drawing, then undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Create vector texture
   1 left=Xform(WaveTexture)
-  2 shown=ef82
+  2 shown=81c9
 # click [7.0, 3.8]
   1 handles=Some(2)
 # click [1.0, 1.0]
-  1 shapes=[] handles=None shown=190b
-  2 shown=8e8b
+  1 shapes=[] handles=None shown=599e
+  2 shown=f23b
 # Ctrl+Z
 # Ctrl+Z
 
 == Create vector texture: another tab
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Create vector texture
   1 left=Xform(WaveTexture)
-  2 shown=ef82
+  2 shown=81c9
 # 3D Model
-  1 left=none tab=Modeling shown=c57f
+  1 left=none tab=Modeling shown=4c27
 # Ctrl+D
-  1 tab=Drawing shown=4ee7
+  1 tab=Drawing shown=7436
 
 == Create vector texture: another tab as Apply is pressed
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Create vector texture
   1 left=Xform(WaveTexture)
-  2 shown=ef82
+  2 shown=81c9
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=79cb
+  1 left=none tab=Layers shown=7f7c
 
 == Create vector texture: a toolpath's form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Create vector texture
   1 left=Xform(WaveTexture)
-  2 shown=ef82
+  2 shown=81c9
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=3d2f
+  2 shown=be4f
 # Close
   1 left=none
-  2 shown=b3d7
+  2 shown=816d
 # Escape
-  1 shapes=[] shown=8b22
+  1 shapes=[] shown=7c91
 
 == Create vector texture: the nodes
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Create vector texture
   1 left=Xform(WaveTexture)
-  2 shown=ef82
+  2 shown=81c9
 # N
-  1 left=none tool=Nodes shown=64ea
+  1 left=none tool=Nodes shown=1f61
 # Escape
-  1 tool=Select shown=4ee7
+  1 tool=Select shown=7436
 # Escape
-  1 shapes=[] shown=7861
+  1 shapes=[] shown=1f85
 
 == Create vector texture + Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # in the same frame
   1 left=Xform(WaveTexture)
-  2 shown=ef82
+  2 shown=81c9
 
 == Create vector texture, from Design
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
@@ -2703,334 +2703,334 @@
   1 left=Xform(WaveTexture)
   2 shown=e230
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=febc
+  1 screen=Work Machining from=[594 895] to [671 817] shown=3b10
 # Design
   1 screen=Work Design from=[577 895] to [654 817] shown=e230
 # Escape
   1 left=none shown=83c2
 
 == Offset: Close
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Offset
   1 left=Xform(Offset)
-  2 shown=e9a2
+  2 shown=c1e2
 # Close
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Offset: Escape
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Offset
   1 left=Xform(Offset)
-  2 shown=e9a2
+  2 shown=c1e2
 # Escape
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Offset: Enter, undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Offset
   1 left=Xform(Offset)
-  2 shown=e9a2
+  2 shown=c1e2
 # Enter
   1 soon=Some(2)
-  2 soon=Some(1) shown=77dd
-  3 soon=Some(0) shown=0760
-  4 shapes=[6] soon=None undo=1/0 dirty=true project=e47ac627 shown=978f
+  2 soon=Some(1) shown=f6d1
+  3 soon=Some(0) shown=4792
+  4 shapes=[6] soon=None undo=1/0 dirty=true project=c863ed7d shown=6073
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=0/1 project=e2575d57 shown=655f
+  1 shapes=[] status="Undid the last change" undo=0/1 project=41cf1915 shown=ef95
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=e47ac627 shown=c1b8
+  1 status="Redid the change" undo=1/0 project=c863ed7d shown=5bfb
 
 == Offset: the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Offset
   1 left=Xform(Offset)
-  2 shown=e9a2
+  2 shown=c1e2
 # Close + Enter
   1 left=none soon=Some(2)
-  2 soon=Some(1) shown=4ee7
-  3 soon=Some(0) shown=6b51
-  4 soon=None shown=4ee7
+  2 soon=Some(1) shown=7436
+  3 soon=Some(0) shown=66bb
+  4 soon=None shown=7436
 
 == Offset: another form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Offset
   1 left=Xform(Offset)
-  2 shown=e9a2
+  2 shown=c1e2
 # M
-  1 left=Xform(Move) shown=1795
+  1 left=Xform(Move) shown=e088
 
 == Offset: another form, the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Offset
   1 left=Xform(Offset)
-  2 shown=e9a2
+  2 shown=c1e2
 # M + Enter
-  1 left=Xform(Move) undo=1/0 dirty=true shown=1795
-  2 shown=9ce9
+  1 left=Xform(Move) undo=1/0 dirty=true shown=e088
+  2 shown=ebec
 # Escape
-  1 left=none shown=687e
+  1 left=none shown=d397
 
 == Offset: Close and another form at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Offset
   1 left=Xform(Offset)
-  2 shown=e9a2
+  2 shown=c1e2
 # Close + Q
-  1 left=Draw(Rect) shapes=[] shown=dd82
+  1 left=Draw(Rect) shapes=[] shown=a4f4
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Offset: Escape and Enter at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Offset
   1 left=Xform(Offset)
-  2 shown=e9a2
+  2 shown=c1e2
 # Escape + Enter
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Offset: the drawing, then undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Offset
   1 left=Xform(Offset)
-  2 shown=e9a2
+  2 shown=c1e2
 # click [7.0, 3.8]
   1 handles=Some(2)
 # click [1.0, 1.0]
-  1 shapes=[] handles=None shown=f7c7
-  2 shown=85e5
+  1 shapes=[] handles=None shown=bfe1
+  2 shown=4ee7
 # Ctrl+Z
 # Ctrl+Z
 
 == Offset: another tab
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Offset
   1 left=Xform(Offset)
-  2 shown=e9a2
+  2 shown=c1e2
 # 3D Model
-  1 left=none tab=Modeling shown=c57f
+  1 left=none tab=Modeling shown=4c27
 # Ctrl+D
-  1 tab=Drawing shown=4ee7
+  1 tab=Drawing shown=7436
 
 == Offset: another tab as Apply is pressed
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Offset
   1 left=Xform(Offset)
-  2 shown=e9a2
+  2 shown=c1e2
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=79cb
+  1 left=none tab=Layers shown=7f7c
 
 == Offset: a toolpath's form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Offset
   1 left=Xform(Offset)
-  2 shown=e9a2
+  2 shown=c1e2
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=de31
+  2 shown=53ee
 # Close
   1 left=none
-  2 shown=b3d7
+  2 shown=816d
 # Escape
-  1 shapes=[] shown=8b22
+  1 shapes=[] shown=7c91
 
 == Offset: the nodes
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Offset
   1 left=Xform(Offset)
-  2 shown=e9a2
+  2 shown=c1e2
 # N
-  1 left=none tool=Nodes shown=64ea
+  1 left=none tool=Nodes shown=1f61
 # Escape
-  1 tool=Select shown=4ee7
+  1 tool=Select shown=7436
 # Escape
-  1 shapes=[] shown=7861
+  1 shapes=[] shown=1f85
 
 == Offset + Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # in the same frame
   1 left=Xform(Offset)
-  2 shown=e9a2
+  2 shown=c1e2
 
 == Offset, from Design
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
   2 shown=83c2
 # Offset
   1 left=Xform(Offset)
-  2 shown=958d
+  2 shown=71b8
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=febc
+  1 screen=Work Machining from=[594 895] to [671 817] shown=3b10
 # Design
-  1 screen=Work Design from=[577 895] to [654 817] shown=958d
+  1 screen=Work Design from=[577 895] to [654 817] shown=71b8
 # Escape
   1 left=none shown=83c2
 
 == Array copy: Close
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Array copy
   1 left=Xform(BlockCopy)
-  2 shown=d6a1
+  2 shown=3686
 # Close
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Array copy: Escape
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Array copy
   1 left=Xform(BlockCopy)
-  2 shown=d6a1
+  2 shown=3686
 # Escape
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Array copy: Enter, undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Array copy
   1 left=Xform(BlockCopy)
-  2 shown=d6a1
+  2 shown=3686
 # Enter
-  1 shapes=[1, 2, 6, 7, 8, 9, 10, 11] undo=1/0 dirty=true project=18025f33 shown=c62e
-  2 shown=fb3b
+  1 shapes=[1, 2, 6, 7, 8, 9, 10, 11] undo=1/0 dirty=true project=e60d4f75 shown=2da8
+  2 shown=40b1
 # Ctrl+Z
-  1 shapes=[1, 2] status="Undid the last change" undo=0/1 project=e2575d57 shown=a5f1
+  1 shapes=[1, 2] status="Undid the last change" undo=0/1 project=41cf1915 shown=01ff
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=18025f33 shown=16a6
+  1 status="Redid the change" undo=1/0 project=e60d4f75 shown=2d4b
 
 == Array copy: the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Array copy
   1 left=Xform(BlockCopy)
-  2 shown=d6a1
+  2 shown=3686
 # Close + Enter
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Array copy: another form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Array copy
   1 left=Xform(BlockCopy)
-  2 shown=d6a1
+  2 shown=3686
 # M
-  1 left=Xform(Move) shown=1795
+  1 left=Xform(Move) shown=e088
 
 == Array copy: another form, the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Array copy
   1 left=Xform(BlockCopy)
-  2 shown=d6a1
+  2 shown=3686
 # M + Enter
-  1 left=Xform(Move) undo=1/0 dirty=true shown=1795
-  2 shown=9ce9
+  1 left=Xform(Move) undo=1/0 dirty=true shown=e088
+  2 shown=ebec
 # Escape
-  1 left=none shown=687e
+  1 left=none shown=d397
 
 == Array copy: Close and another form at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Array copy
   1 left=Xform(BlockCopy)
-  2 shown=d6a1
+  2 shown=3686
 # Close + Q
-  1 left=Draw(Rect) shapes=[] shown=dd82
+  1 left=Draw(Rect) shapes=[] shown=a4f4
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Array copy: Escape and Enter at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Array copy
   1 left=Xform(BlockCopy)
-  2 shown=d6a1
+  2 shown=3686
 # Escape + Enter
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Array copy: the drawing, then undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Array copy
   1 left=Xform(BlockCopy)
-  2 shown=d6a1
+  2 shown=3686
 # click [7.0, 3.8]
   1 handles=Some(2)
 # click [1.0, 1.0]
-  1 shapes=[] handles=None shown=a10d
-  2 shown=863e
+  1 shapes=[] handles=None shown=24e7
+  2 shown=6c86
 # Ctrl+Z
 # Ctrl+Z
 
 == Array copy: another tab
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Array copy
   1 left=Xform(BlockCopy)
-  2 shown=d6a1
+  2 shown=3686
 # 3D Model
-  1 left=none tab=Modeling shown=c57f
+  1 left=none tab=Modeling shown=4c27
 # Ctrl+D
-  1 tab=Drawing shown=4ee7
+  1 tab=Drawing shown=7436
 
 == Array copy: another tab as Apply is pressed
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Array copy
   1 left=Xform(BlockCopy)
-  2 shown=d6a1
+  2 shown=3686
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=79cb
+  1 left=none tab=Layers shown=7f7c
 
 == Array copy: a toolpath's form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Array copy
   1 left=Xform(BlockCopy)
-  2 shown=d6a1
+  2 shown=3686
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=09b9
+  2 shown=4a4b
 # Close
   1 left=none
-  2 shown=b3d7
+  2 shown=816d
 # Escape
-  1 shapes=[] shown=8b22
+  1 shapes=[] shown=7c91
 
 == Array copy: the nodes
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Array copy
   1 left=Xform(BlockCopy)
-  2 shown=d6a1
+  2 shown=3686
 # N
-  1 left=none tool=Nodes shown=64ea
+  1 left=none tool=Nodes shown=1f61
 # Escape
-  1 tool=Select shown=4ee7
+  1 tool=Select shown=7436
 # Escape
-  1 shapes=[] shown=7861
+  1 shapes=[] shown=1f85
 
 == Array copy + Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # in the same frame
   1 left=Xform(BlockCopy)
-  2 shown=d6a1
+  2 shown=3686
 
 == Array copy, from Design
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
@@ -3039,164 +3039,164 @@
   1 left=Xform(BlockCopy)
   2 shown=0c6d
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=febc
+  1 screen=Work Machining from=[594 895] to [671 817] shown=3b10
 # Design
   1 screen=Work Design from=[577 895] to [654 817] shown=0c6d
 # Escape
   1 left=none shown=83c2
 
 == Circular copy: Close
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Circular copy
   1 left=Xform(CircularCopy)
-  2 shown=c239
+  2 shown=63c5
 # Close
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Circular copy: Escape
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Circular copy
   1 left=Xform(CircularCopy)
-  2 shown=c239
+  2 shown=63c5
 # Escape
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Circular copy: Enter, undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Circular copy
   1 left=Xform(CircularCopy)
-  2 shown=c239
+  2 shown=63c5
 # Enter
-  1 shapes=[1, 2, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27] undo=1/0 dirty=true project=20fb5c2a shown=5bbc
-  2 shown=e11c
+  1 shapes=[1, 2, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27] undo=1/0 dirty=true project=fba4f36c shown=ddfe
+  2 shown=4fe9
 # Ctrl+Z
-  1 shapes=[1, 2] status="Undid the last change" undo=0/1 project=e2575d57 shown=3a05
+  1 shapes=[1, 2] status="Undid the last change" undo=0/1 project=41cf1915 shown=b16c
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=20fb5c2a shown=fa15
+  1 status="Redid the change" undo=1/0 project=fba4f36c shown=1cc4
 
 == Circular copy: the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Circular copy
   1 left=Xform(CircularCopy)
-  2 shown=c239
+  2 shown=63c5
 # Close + Enter
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Circular copy: another form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Circular copy
   1 left=Xform(CircularCopy)
-  2 shown=c239
+  2 shown=63c5
 # M
-  1 left=Xform(Move) shown=1795
+  1 left=Xform(Move) shown=e088
 
 == Circular copy: another form, the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Circular copy
   1 left=Xform(CircularCopy)
-  2 shown=c239
+  2 shown=63c5
 # M + Enter
-  1 left=Xform(Move) undo=1/0 dirty=true shown=1795
-  2 shown=9ce9
+  1 left=Xform(Move) undo=1/0 dirty=true shown=e088
+  2 shown=ebec
 # Escape
-  1 left=none shown=687e
+  1 left=none shown=d397
 
 == Circular copy: Close and another form at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Circular copy
   1 left=Xform(CircularCopy)
-  2 shown=c239
+  2 shown=63c5
 # Close + Q
-  1 left=Draw(Rect) shapes=[] shown=dd82
+  1 left=Draw(Rect) shapes=[] shown=a4f4
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Circular copy: Escape and Enter at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Circular copy
   1 left=Xform(CircularCopy)
-  2 shown=c239
+  2 shown=63c5
 # Escape + Enter
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Circular copy: the drawing, then undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Circular copy
   1 left=Xform(CircularCopy)
-  2 shown=c239
+  2 shown=63c5
 # click [7.0, 3.8]
   1 handles=Some(2)
 # click [1.0, 1.0]
-  1 shapes=[] handles=None shown=2925
-  2 shown=2958
+  1 shapes=[] handles=None shown=047b
+  2 shown=a65b
 # Ctrl+Z
 # Ctrl+Z
 
 == Circular copy: another tab
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Circular copy
   1 left=Xform(CircularCopy)
-  2 shown=c239
+  2 shown=63c5
 # 3D Model
-  1 left=none tab=Modeling shown=c57f
+  1 left=none tab=Modeling shown=4c27
 # Ctrl+D
-  1 tab=Drawing shown=4ee7
+  1 tab=Drawing shown=7436
 
 == Circular copy: another tab as Apply is pressed
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Circular copy
   1 left=Xform(CircularCopy)
-  2 shown=c239
+  2 shown=63c5
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=79cb
+  1 left=none tab=Layers shown=7f7c
 
 == Circular copy: a toolpath's form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Circular copy
   1 left=Xform(CircularCopy)
-  2 shown=c239
+  2 shown=63c5
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=b3b3
+  2 shown=e360
 # Close
   1 left=none
-  2 shown=b3d7
+  2 shown=816d
 # Escape
-  1 shapes=[] shown=8b22
+  1 shapes=[] shown=7c91
 
 == Circular copy: the nodes
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Circular copy
   1 left=Xform(CircularCopy)
-  2 shown=c239
+  2 shown=63c5
 # N
-  1 left=none tool=Nodes shown=64ea
+  1 left=none tool=Nodes shown=1f61
 # Escape
-  1 tool=Select shown=4ee7
+  1 tool=Select shown=7436
 # Escape
-  1 shapes=[] shown=7861
+  1 shapes=[] shown=1f85
 
 == Circular copy + Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # in the same frame
   1 left=Xform(CircularCopy)
-  2 shown=c239
+  2 shown=63c5
 
 == Circular copy, from Design
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
@@ -3205,164 +3205,164 @@
   1 left=Xform(CircularCopy)
   2 shown=65e0
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=febc
+  1 screen=Work Machining from=[594 895] to [671 817] shown=3b10
 # Design
   1 screen=Work Design from=[577 895] to [654 817] shown=65e0
 # Escape
   1 left=none shown=83c2
 
 == Copy along vectors: Close
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Copy along vectors
   1 left=Xform(CopyAlong)
-  2 shown=b921
+  2 shown=2ed7
 # Close
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Copy along vectors: Escape
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Copy along vectors
   1 left=Xform(CopyAlong)
-  2 shown=b921
+  2 shown=2ed7
 # Escape
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Copy along vectors: Enter, undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Copy along vectors
   1 left=Xform(CopyAlong)
-  2 shown=b921
+  2 shown=2ed7
 # Enter
-  1 shapes=[6, 7, 8, 9, 10] undo=1/0 dirty=true project=9ffee13b shown=5d4b
-  2 shown=0072
+  1 shapes=[6, 7, 8, 9, 10] undo=1/0 dirty=true project=e73482a1 shown=e9a6
+  2 shown=0e2d
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=0/1 project=e2575d57 shown=a95a
+  1 shapes=[] status="Undid the last change" undo=0/1 project=41cf1915 shown=0634
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=9ffee13b shown=7183
+  1 status="Redid the change" undo=1/0 project=e73482a1 shown=03b5
 
 == Copy along vectors: the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Copy along vectors
   1 left=Xform(CopyAlong)
-  2 shown=b921
+  2 shown=2ed7
 # Close + Enter
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Copy along vectors: another form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Copy along vectors
   1 left=Xform(CopyAlong)
-  2 shown=b921
+  2 shown=2ed7
 # M
-  1 left=Xform(Move) shown=1795
+  1 left=Xform(Move) shown=e088
 
 == Copy along vectors: another form, the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Copy along vectors
   1 left=Xform(CopyAlong)
-  2 shown=b921
+  2 shown=2ed7
 # M + Enter
-  1 left=Xform(Move) undo=1/0 dirty=true shown=1795
-  2 shown=9ce9
+  1 left=Xform(Move) undo=1/0 dirty=true shown=e088
+  2 shown=ebec
 # Escape
-  1 left=none shown=687e
+  1 left=none shown=d397
 
 == Copy along vectors: Close and another form at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Copy along vectors
   1 left=Xform(CopyAlong)
-  2 shown=b921
+  2 shown=2ed7
 # Close + Q
-  1 left=Draw(Rect) shapes=[] shown=dd82
+  1 left=Draw(Rect) shapes=[] shown=a4f4
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Copy along vectors: Escape and Enter at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Copy along vectors
   1 left=Xform(CopyAlong)
-  2 shown=b921
+  2 shown=2ed7
 # Escape + Enter
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Copy along vectors: the drawing, then undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Copy along vectors
   1 left=Xform(CopyAlong)
-  2 shown=b921
+  2 shown=2ed7
 # click [7.0, 3.8]
   1 handles=Some(2)
 # click [1.0, 1.0]
-  1 shapes=[] handles=None shown=11e9
-  2 shown=8242
+  1 shapes=[] handles=None shown=42fb
+  2 shown=a57e
 # Ctrl+Z
 # Ctrl+Z
 
 == Copy along vectors: another tab
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Copy along vectors
   1 left=Xform(CopyAlong)
-  2 shown=b921
+  2 shown=2ed7
 # 3D Model
-  1 left=none tab=Modeling shown=c57f
+  1 left=none tab=Modeling shown=4c27
 # Ctrl+D
-  1 tab=Drawing shown=4ee7
+  1 tab=Drawing shown=7436
 
 == Copy along vectors: another tab as Apply is pressed
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Copy along vectors
   1 left=Xform(CopyAlong)
-  2 shown=b921
+  2 shown=2ed7
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=79cb
+  1 left=none tab=Layers shown=7f7c
 
 == Copy along vectors: a toolpath's form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Copy along vectors
   1 left=Xform(CopyAlong)
-  2 shown=b921
+  2 shown=2ed7
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=63aa
+  2 shown=3da8
 # Close
   1 left=none
-  2 shown=b3d7
+  2 shown=816d
 # Escape
-  1 shapes=[] shown=8b22
+  1 shapes=[] shown=7c91
 
 == Copy along vectors: the nodes
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Copy along vectors
   1 left=Xform(CopyAlong)
-  2 shown=b921
+  2 shown=2ed7
 # N
-  1 left=none tool=Nodes shown=64ea
+  1 left=none tool=Nodes shown=1f61
 # Escape
-  1 tool=Select shown=4ee7
+  1 tool=Select shown=7436
 # Escape
-  1 shapes=[] shown=7861
+  1 shapes=[] shown=1f85
 
 == Copy along vectors + Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # in the same frame
   1 left=Xform(CopyAlong)
-  2 shown=b921
+  2 shown=2ed7
 
 == Copy along vectors, from Design
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
@@ -3371,164 +3371,164 @@
   1 left=Xform(CopyAlong)
   2 shown=6f46
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=febc
+  1 screen=Work Machining from=[594 895] to [671 817] shown=3b10
 # Design
   1 screen=Work Design from=[577 895] to [654 817] shown=6f46
 # Escape
   1 left=none shown=83c2
 
 == Nest parts: Close
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Nest parts
   1 left=Xform(Nest)
-  2 shown=3c7a
+  2 shown=7341
 # Close
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Nest parts: Escape
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Nest parts
   1 left=Xform(Nest)
-  2 shown=3c7a
+  2 shown=7341
 # Escape
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Nest parts: Enter, undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Nest parts
   1 left=Xform(Nest)
-  2 shown=3c7a
+  2 shown=7341
 # Enter
-  1 status="Nested 2 parts." undo=1/0 dirty=true project=28676596 shown=cc8d
-  2 shown=2452
+  1 status="Nested 2 parts." undo=1/0 dirty=true project=03033430 shown=4cea
+  2 shown=7a13
 # Ctrl+Z
-  1 status="Undid the last change" undo=0/1 project=e2575d57 shown=1ced
+  1 status="Undid the last change" undo=0/1 project=41cf1915 shown=3039
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=28676596 shown=2452
+  1 status="Redid the change" undo=1/0 project=03033430 shown=7a13
 
 == Nest parts: the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Nest parts
   1 left=Xform(Nest)
-  2 shown=3c7a
+  2 shown=7341
 # Close + Enter
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Nest parts: another form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Nest parts
   1 left=Xform(Nest)
-  2 shown=3c7a
+  2 shown=7341
 # M
-  1 left=Xform(Move) shown=1795
+  1 left=Xform(Move) shown=e088
 
 == Nest parts: another form, the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Nest parts
   1 left=Xform(Nest)
-  2 shown=3c7a
+  2 shown=7341
 # M + Enter
-  1 left=Xform(Move) undo=1/0 dirty=true shown=1795
-  2 shown=9ce9
+  1 left=Xform(Move) undo=1/0 dirty=true shown=e088
+  2 shown=ebec
 # Escape
-  1 left=none shown=687e
+  1 left=none shown=d397
 
 == Nest parts: Close and another form at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Nest parts
   1 left=Xform(Nest)
-  2 shown=3c7a
+  2 shown=7341
 # Close + Q
-  1 left=Draw(Rect) shapes=[] shown=dd82
+  1 left=Draw(Rect) shapes=[] shown=a4f4
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Nest parts: Escape and Enter at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Nest parts
   1 left=Xform(Nest)
-  2 shown=3c7a
+  2 shown=7341
 # Escape + Enter
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Nest parts: the drawing, then undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Nest parts
   1 left=Xform(Nest)
-  2 shown=3c7a
+  2 shown=7341
 # click [7.0, 3.8]
   1 handles=Some(2)
 # click [1.0, 1.0]
-  1 shapes=[] handles=None shown=f569
-  2 shown=bd81
+  1 shapes=[] handles=None shown=83f5
+  2 shown=6d0f
 # Ctrl+Z
 # Ctrl+Z
 
 == Nest parts: another tab
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Nest parts
   1 left=Xform(Nest)
-  2 shown=3c7a
+  2 shown=7341
 # 3D Model
-  1 left=none tab=Modeling shown=c57f
+  1 left=none tab=Modeling shown=4c27
 # Ctrl+D
-  1 tab=Drawing shown=4ee7
+  1 tab=Drawing shown=7436
 
 == Nest parts: another tab as Apply is pressed
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Nest parts
   1 left=Xform(Nest)
-  2 shown=3c7a
+  2 shown=7341
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=79cb
+  1 left=none tab=Layers shown=7f7c
 
 == Nest parts: a toolpath's form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Nest parts
   1 left=Xform(Nest)
-  2 shown=3c7a
+  2 shown=7341
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=a831
+  2 shown=94b8
 # Close
   1 left=none
-  2 shown=b3d7
+  2 shown=816d
 # Escape
-  1 shapes=[] shown=8b22
+  1 shapes=[] shown=7c91
 
 == Nest parts: the nodes
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Nest parts
   1 left=Xform(Nest)
-  2 shown=3c7a
+  2 shown=7341
 # N
-  1 left=none tool=Nodes shown=64ea
+  1 left=none tool=Nodes shown=1f61
 # Escape
-  1 tool=Select shown=4ee7
+  1 tool=Select shown=7436
 # Escape
-  1 shapes=[] shown=7861
+  1 shapes=[] shown=1f85
 
 == Nest parts + Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # in the same frame
   1 left=Xform(Nest)
-  2 shown=3c7a
+  2 shown=7341
 
 == Nest parts, from Design
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
@@ -3537,161 +3537,161 @@
   1 left=Xform(Nest)
   2 shown=5376
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=febc
+  1 screen=Work Machining from=[594 895] to [671 817] shown=3b10
 # Design
   1 screen=Work Design from=[577 895] to [654 817] shown=5376
 # Escape
   1 left=none shown=83c2
 
 == Smart dimension: Close
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Smart dimension
   1 left=Xform(Constraints)
-  2 shown=77c9
+  2 shown=cb33
 # Close
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Smart dimension: Escape
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Smart dimension
   1 left=Xform(Constraints)
-  2 shown=77c9
+  2 shown=cb33
 # Escape
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Smart dimension: Enter, undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Smart dimension
   1 left=Xform(Constraints)
-  2 shown=77c9
+  2 shown=cb33
 # Enter
 # Ctrl+Z
 # Ctrl+Y
 
 == Smart dimension: the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Smart dimension
   1 left=Xform(Constraints)
-  2 shown=77c9
+  2 shown=cb33
 # Close + Enter
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Smart dimension: another form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Smart dimension
   1 left=Xform(Constraints)
-  2 shown=77c9
+  2 shown=cb33
 # M
-  1 left=Xform(Move) shown=1795
+  1 left=Xform(Move) shown=e088
 
 == Smart dimension: another form, the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Smart dimension
   1 left=Xform(Constraints)
-  2 shown=77c9
+  2 shown=cb33
 # M + Enter
-  1 left=Xform(Move) undo=1/0 dirty=true shown=1795
-  2 shown=9ce9
+  1 left=Xform(Move) undo=1/0 dirty=true shown=e088
+  2 shown=ebec
 # Escape
-  1 left=none shown=687e
+  1 left=none shown=d397
 
 == Smart dimension: Close and another form at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Smart dimension
   1 left=Xform(Constraints)
-  2 shown=77c9
+  2 shown=cb33
 # Close + Q
-  1 left=Draw(Rect) shapes=[] shown=dd82
+  1 left=Draw(Rect) shapes=[] shown=a4f4
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Smart dimension: Escape and Enter at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Smart dimension
   1 left=Xform(Constraints)
-  2 shown=77c9
+  2 shown=cb33
 # Escape + Enter
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Smart dimension: the drawing, then undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Smart dimension
   1 left=Xform(Constraints)
-  2 shown=77c9
+  2 shown=cb33
 # click [7.0, 3.8]
   1 picked=1
-  2 shown=9a69
+  2 shown=f2dc
 # click [1.0, 1.0]
-  1 picked=0 status="Added the diameter rule." undo=1/0 dirty=true project=416a2c2a
-  2 windows=["Modify"] shown=665c
+  1 picked=0 status="Added the diameter rule." undo=1/0 dirty=true project=c8cea718
+  2 windows=["Modify"] shown=3b16
 # Ctrl+Z
 # Ctrl+Z
 
 == Smart dimension: another tab
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Smart dimension
   1 left=Xform(Constraints)
-  2 shown=77c9
+  2 shown=cb33
 # 3D Model
-  1 left=none tab=Modeling shown=c57f
+  1 left=none tab=Modeling shown=4c27
 # Ctrl+D
-  1 tab=Drawing shown=4ee7
+  1 tab=Drawing shown=7436
 
 == Smart dimension: another tab as Apply is pressed
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Smart dimension
   1 left=Xform(Constraints)
-  2 shown=77c9
+  2 shown=cb33
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=79cb
+  1 left=none tab=Layers shown=7f7c
 
 == Smart dimension: a toolpath's form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Smart dimension
   1 left=Xform(Constraints)
-  2 shown=77c9
+  2 shown=cb33
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=11a9
+  2 shown=0952
 # Close
   1 left=none
-  2 shown=b3d7
+  2 shown=816d
 # Escape
-  1 shapes=[] shown=8b22
+  1 shapes=[] shown=7c91
 
 == Smart dimension: the nodes
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Smart dimension
   1 left=Xform(Constraints)
-  2 shown=77c9
+  2 shown=cb33
 # N
-  1 left=none tool=Nodes shown=64ea
+  1 left=none tool=Nodes shown=1f61
 # Escape
-  1 tool=Select shown=4ee7
+  1 tool=Select shown=7436
 # Escape
-  1 shapes=[] shown=7861
+  1 shapes=[] shown=1f85
 
 == Smart dimension + Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # in the same frame
   1 left=Xform(Constraints)
-  2 shown=77c9
+  2 shown=cb33
 
 == Smart dimension, from Design
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
@@ -3700,161 +3700,161 @@
   1 left=Xform(Constraints)
   2 shown=4f58
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=febc
+  1 screen=Work Machining from=[594 895] to [671 817] shown=3b10
 # Design
   1 screen=Work Design from=[577 895] to [654 817] shown=4f58
 # Escape
   1 left=none shown=83c2
 
 == Drawing constraints: Close
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Drawing constraints
   1 left=Xform(Constraints)
-  2 shown=be6a
+  2 shown=c8b0
 # Close
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Drawing constraints: Escape
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Drawing constraints
   1 left=Xform(Constraints)
-  2 shown=be6a
+  2 shown=c8b0
 # Escape
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Drawing constraints: Enter, undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Drawing constraints
   1 left=Xform(Constraints)
-  2 shown=be6a
+  2 shown=c8b0
 # Enter
 # Ctrl+Z
 # Ctrl+Y
 
 == Drawing constraints: the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Drawing constraints
   1 left=Xform(Constraints)
-  2 shown=be6a
+  2 shown=c8b0
 # Close + Enter
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Drawing constraints: another form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Drawing constraints
   1 left=Xform(Constraints)
-  2 shown=be6a
+  2 shown=c8b0
 # M
-  1 left=Xform(Move) shown=1795
+  1 left=Xform(Move) shown=e088
 
 == Drawing constraints: another form, the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Drawing constraints
   1 left=Xform(Constraints)
-  2 shown=be6a
+  2 shown=c8b0
 # M + Enter
-  1 left=Xform(Move) undo=1/0 dirty=true shown=1795
-  2 shown=9ce9
+  1 left=Xform(Move) undo=1/0 dirty=true shown=e088
+  2 shown=ebec
 # Escape
-  1 left=none shown=687e
+  1 left=none shown=d397
 
 == Drawing constraints: Close and another form at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Drawing constraints
   1 left=Xform(Constraints)
-  2 shown=be6a
+  2 shown=c8b0
 # Close + Q
-  1 left=Draw(Rect) shapes=[] shown=dd82
+  1 left=Draw(Rect) shapes=[] shown=a4f4
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Drawing constraints: Escape and Enter at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Drawing constraints
   1 left=Xform(Constraints)
-  2 shown=be6a
+  2 shown=c8b0
 # Escape + Enter
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Drawing constraints: the drawing, then undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Drawing constraints
   1 left=Xform(Constraints)
-  2 shown=be6a
+  2 shown=c8b0
 # click [7.0, 3.8]
   1 picked=1
-  2 shown=7fae
+  2 shown=1228
 # click [1.0, 1.0]
   1 picked=0
-  2 shown=be6a
+  2 shown=c8b0
 # Ctrl+Z
 # Ctrl+Z
 
 == Drawing constraints: another tab
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Drawing constraints
   1 left=Xform(Constraints)
-  2 shown=be6a
+  2 shown=c8b0
 # 3D Model
-  1 left=none tab=Modeling shown=c57f
+  1 left=none tab=Modeling shown=4c27
 # Ctrl+D
-  1 tab=Drawing shown=4ee7
+  1 tab=Drawing shown=7436
 
 == Drawing constraints: another tab as Apply is pressed
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Drawing constraints
   1 left=Xform(Constraints)
-  2 shown=be6a
+  2 shown=c8b0
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=79cb
+  1 left=none tab=Layers shown=7f7c
 
 == Drawing constraints: a toolpath's form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Drawing constraints
   1 left=Xform(Constraints)
-  2 shown=be6a
+  2 shown=c8b0
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=bb4e
+  2 shown=e416
 # Close
   1 left=none
-  2 shown=b3d7
+  2 shown=816d
 # Escape
-  1 shapes=[] shown=8b22
+  1 shapes=[] shown=7c91
 
 == Drawing constraints: the nodes
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Drawing constraints
   1 left=Xform(Constraints)
-  2 shown=be6a
+  2 shown=c8b0
 # N
-  1 left=none tool=Nodes shown=64ea
+  1 left=none tool=Nodes shown=1f61
 # Escape
-  1 tool=Select shown=4ee7
+  1 tool=Select shown=7436
 # Escape
-  1 shapes=[] shown=7861
+  1 shapes=[] shown=1f85
 
 == Drawing constraints + Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # in the same frame
   1 left=Xform(Constraints)
-  2 shown=be6a
+  2 shown=c8b0
 
 == Drawing constraints, from Design
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
@@ -3863,163 +3863,163 @@
   1 left=Xform(Constraints)
   2 shown=63d2
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=febc
+  1 screen=Work Machining from=[594 895] to [671 817] shown=3b10
 # Design
   1 screen=Work Design from=[577 895] to [654 817] shown=63d2
 # Escape
   1 left=none shown=83c2
 
 == Move: Close
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Move
   1 left=Xform(Move)
-  2 shown=1795
+  2 shown=e088
 # Close
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Move: Escape
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Move
   1 left=Xform(Move)
-  2 shown=1795
+  2 shown=e088
 # Escape
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Move: Enter, undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Move
   1 left=Xform(Move)
-  2 shown=1795
+  2 shown=e088
 # Enter
   1 undo=1/0 dirty=true
-  2 shown=9ce9
+  2 shown=ebec
 # Ctrl+Z
-  1 status="Undid the last change" undo=0/1 shown=f6d1
+  1 status="Undid the last change" undo=0/1 shown=09c7
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 shown=9ce9
+  1 status="Redid the change" undo=1/0 shown=ebec
 
 == Move: the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Move
   1 left=Xform(Move)
-  2 shown=1795
+  2 shown=e088
 # Close + Enter
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Move: another form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Move
   1 left=Xform(Move)
-  2 shown=1795
+  2 shown=e088
 # M
 
 == Move: another form, the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Move
   1 left=Xform(Move)
-  2 shown=1795
+  2 shown=e088
 # M + Enter
   1 undo=1/0 dirty=true
-  2 shown=9ce9
+  2 shown=ebec
 # Escape
-  1 left=none shown=687e
+  1 left=none shown=d397
 
 == Move: Close and another form at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Move
   1 left=Xform(Move)
-  2 shown=1795
+  2 shown=e088
 # Close + Q
-  1 left=Draw(Rect) shapes=[] shown=dd82
+  1 left=Draw(Rect) shapes=[] shown=a4f4
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Move: Escape and Enter at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Move
   1 left=Xform(Move)
-  2 shown=1795
+  2 shown=e088
 # Escape + Enter
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Move: the drawing, then undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Move
   1 left=Xform(Move)
-  2 shown=1795
+  2 shown=e088
 # click [7.0, 3.8]
   1 handles=Some(2)
 # click [1.0, 1.0]
-  1 shapes=[] handles=None shown=c5f8
-  2 shown=d5d6
+  1 shapes=[] handles=None shown=8abe
+  2 shown=7288
 # Ctrl+Z
 # Ctrl+Z
 
 == Move: another tab
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Move
   1 left=Xform(Move)
-  2 shown=1795
+  2 shown=e088
 # 3D Model
-  1 left=none tab=Modeling shown=c57f
+  1 left=none tab=Modeling shown=4c27
 # Ctrl+D
-  1 tab=Drawing shown=4ee7
+  1 tab=Drawing shown=7436
 
 == Move: another tab as Apply is pressed
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Move
   1 left=Xform(Move)
-  2 shown=1795
+  2 shown=e088
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=79cb
+  1 left=none tab=Layers shown=7f7c
 
 == Move: a toolpath's form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Move
   1 left=Xform(Move)
-  2 shown=1795
+  2 shown=e088
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=e049
+  2 shown=a01d
 # Close
   1 left=none
-  2 shown=b3d7
+  2 shown=816d
 # Escape
-  1 shapes=[] shown=8b22
+  1 shapes=[] shown=7c91
 
 == Move: the nodes
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Move
   1 left=Xform(Move)
-  2 shown=1795
+  2 shown=e088
 # N
-  1 left=none tool=Nodes shown=64ea
+  1 left=none tool=Nodes shown=1f61
 # Escape
-  1 tool=Select shown=4ee7
+  1 tool=Select shown=7436
 # Escape
-  1 shapes=[] shown=7861
+  1 shapes=[] shown=1f85
 
 == Move + Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # in the same frame
   1 left=Xform(Move)
-  2 shown=1795
+  2 shown=e088
 
 == Move, from Design
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
@@ -4028,164 +4028,164 @@
   1 left=Xform(Move)
   2 shown=3b14
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=febc
+  1 screen=Work Machining from=[594 895] to [671 817] shown=3b10
 # Design
   1 screen=Work Design from=[577 895] to [654 817] shown=3b14
 # Escape
   1 left=none shown=83c2
 
 == Set size: Close
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Set size
   1 left=Xform(Scale)
-  2 shown=8441
+  2 shown=205a
 # Close
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Set size: Escape
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Set size
   1 left=Xform(Scale)
-  2 shown=8441
+  2 shown=205a
 # Escape
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Set size: Enter, undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Set size
   1 left=Xform(Scale)
-  2 shown=8441
+  2 shown=205a
 # Enter
   1 undo=1/0 dirty=true
-  2 shown=45fd
+  2 shown=22bf
 # Ctrl+Z
-  1 status="Undid the last change" undo=0/1 shown=4443
+  1 status="Undid the last change" undo=0/1 shown=e938
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 shown=45fd
+  1 status="Redid the change" undo=1/0 shown=22bf
 
 == Set size: the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Set size
   1 left=Xform(Scale)
-  2 shown=8441
+  2 shown=205a
 # Close + Enter
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Set size: another form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Set size
   1 left=Xform(Scale)
-  2 shown=8441
+  2 shown=205a
 # M
-  1 left=Xform(Move) shown=1795
+  1 left=Xform(Move) shown=e088
 
 == Set size: another form, the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Set size
   1 left=Xform(Scale)
-  2 shown=8441
+  2 shown=205a
 # M + Enter
-  1 left=Xform(Move) undo=1/0 dirty=true shown=1795
-  2 shown=9ce9
+  1 left=Xform(Move) undo=1/0 dirty=true shown=e088
+  2 shown=ebec
 # Escape
-  1 left=none shown=687e
+  1 left=none shown=d397
 
 == Set size: Close and another form at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Set size
   1 left=Xform(Scale)
-  2 shown=8441
+  2 shown=205a
 # Close + Q
-  1 left=Draw(Rect) shapes=[] shown=dd82
+  1 left=Draw(Rect) shapes=[] shown=a4f4
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Set size: Escape and Enter at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Set size
   1 left=Xform(Scale)
-  2 shown=8441
+  2 shown=205a
 # Escape + Enter
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Set size: the drawing, then undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Set size
   1 left=Xform(Scale)
-  2 shown=8441
+  2 shown=205a
 # click [7.0, 3.8]
   1 handles=Some(2)
 # click [1.0, 1.0]
-  1 shapes=[] handles=None shown=0f07
-  2 shown=0c42
+  1 shapes=[] handles=None shown=cb54
+  2 shown=07fd
 # Ctrl+Z
 # Ctrl+Z
 
 == Set size: another tab
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Set size
   1 left=Xform(Scale)
-  2 shown=8441
+  2 shown=205a
 # 3D Model
-  1 left=none tab=Modeling shown=c57f
+  1 left=none tab=Modeling shown=4c27
 # Ctrl+D
-  1 tab=Drawing shown=4ee7
+  1 tab=Drawing shown=7436
 
 == Set size: another tab as Apply is pressed
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Set size
   1 left=Xform(Scale)
-  2 shown=8441
+  2 shown=205a
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=79cb
+  1 left=none tab=Layers shown=7f7c
 
 == Set size: a toolpath's form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Set size
   1 left=Xform(Scale)
-  2 shown=8441
+  2 shown=205a
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=2586
+  2 shown=a0c8
 # Close
   1 left=none
-  2 shown=b3d7
+  2 shown=816d
 # Escape
-  1 shapes=[] shown=8b22
+  1 shapes=[] shown=7c91
 
 == Set size: the nodes
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Set size
   1 left=Xform(Scale)
-  2 shown=8441
+  2 shown=205a
 # N
-  1 left=none tool=Nodes shown=64ea
+  1 left=none tool=Nodes shown=1f61
 # Escape
-  1 tool=Select shown=4ee7
+  1 tool=Select shown=7436
 # Escape
-  1 shapes=[] shown=7861
+  1 shapes=[] shown=1f85
 
 == Set size + Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # in the same frame
   1 left=Xform(Scale)
-  2 shown=8441
+  2 shown=205a
 
 == Set size, from Design
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
@@ -4194,164 +4194,164 @@
   1 left=Xform(Scale)
   2 shown=797c
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=febc
+  1 screen=Work Machining from=[594 895] to [671 817] shown=3b10
 # Design
   1 screen=Work Design from=[577 895] to [654 817] shown=797c
 # Escape
   1 left=none shown=83c2
 
 == Rotate: Close
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Rotate
   1 left=Xform(Rotate)
-  2 shown=0745
+  2 shown=6067
 # Close
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Rotate: Escape
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Rotate
   1 left=Xform(Rotate)
-  2 shown=0745
+  2 shown=6067
 # Escape
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Rotate: Enter, undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Rotate
   1 left=Xform(Rotate)
-  2 shown=0745
+  2 shown=6067
 # Enter
   1 undo=1/0 dirty=true
-  2 shown=833b
+  2 shown=e277
 # Ctrl+Z
-  1 status="Undid the last change" undo=0/1 shown=62dd
+  1 status="Undid the last change" undo=0/1 shown=0993
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 shown=833b
+  1 status="Redid the change" undo=1/0 shown=e277
 
 == Rotate: the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Rotate
   1 left=Xform(Rotate)
-  2 shown=0745
+  2 shown=6067
 # Close + Enter
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Rotate: another form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Rotate
   1 left=Xform(Rotate)
-  2 shown=0745
+  2 shown=6067
 # M
-  1 left=Xform(Move) shown=1795
+  1 left=Xform(Move) shown=e088
 
 == Rotate: another form, the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Rotate
   1 left=Xform(Rotate)
-  2 shown=0745
+  2 shown=6067
 # M + Enter
-  1 left=Xform(Move) undo=1/0 dirty=true shown=1795
-  2 shown=9ce9
+  1 left=Xform(Move) undo=1/0 dirty=true shown=e088
+  2 shown=ebec
 # Escape
-  1 left=none shown=687e
+  1 left=none shown=d397
 
 == Rotate: Close and another form at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Rotate
   1 left=Xform(Rotate)
-  2 shown=0745
+  2 shown=6067
 # Close + Q
-  1 left=Draw(Rect) shapes=[] shown=dd82
+  1 left=Draw(Rect) shapes=[] shown=a4f4
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Rotate: Escape and Enter at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Rotate
   1 left=Xform(Rotate)
-  2 shown=0745
+  2 shown=6067
 # Escape + Enter
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Rotate: the drawing, then undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Rotate
   1 left=Xform(Rotate)
-  2 shown=0745
+  2 shown=6067
 # click [7.0, 3.8]
   1 handles=Some(2)
 # click [1.0, 1.0]
-  1 shapes=[] handles=None shown=6d25
-  2 shown=d18f
+  1 shapes=[] handles=None shown=9681
+  2 shown=68be
 # Ctrl+Z
 # Ctrl+Z
 
 == Rotate: another tab
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Rotate
   1 left=Xform(Rotate)
-  2 shown=0745
+  2 shown=6067
 # 3D Model
-  1 left=none tab=Modeling shown=c57f
+  1 left=none tab=Modeling shown=4c27
 # Ctrl+D
-  1 tab=Drawing shown=4ee7
+  1 tab=Drawing shown=7436
 
 == Rotate: another tab as Apply is pressed
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Rotate
   1 left=Xform(Rotate)
-  2 shown=0745
+  2 shown=6067
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=79cb
+  1 left=none tab=Layers shown=7f7c
 
 == Rotate: a toolpath's form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Rotate
   1 left=Xform(Rotate)
-  2 shown=0745
+  2 shown=6067
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=f2a2
+  2 shown=6d18
 # Close
   1 left=none
-  2 shown=b3d7
+  2 shown=816d
 # Escape
-  1 shapes=[] shown=8b22
+  1 shapes=[] shown=7c91
 
 == Rotate: the nodes
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Rotate
   1 left=Xform(Rotate)
-  2 shown=0745
+  2 shown=6067
 # N
-  1 left=none tool=Nodes shown=64ea
+  1 left=none tool=Nodes shown=1f61
 # Escape
-  1 tool=Select shown=4ee7
+  1 tool=Select shown=7436
 # Escape
-  1 shapes=[] shown=7861
+  1 shapes=[] shown=1f85
 
 == Rotate + Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # in the same frame
   1 left=Xform(Rotate)
-  2 shown=0745
+  2 shown=6067
 
 == Rotate, from Design
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
@@ -4360,160 +4360,160 @@
   1 left=Xform(Rotate)
   2 shown=cef4
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=febc
+  1 screen=Work Machining from=[594 895] to [671 817] shown=3b10
 # Design
   1 screen=Work Design from=[577 895] to [654 817] shown=cef4
 # Escape
   1 left=none shown=83c2
 
 == Mirror: Close
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Mirror
   1 left=Xform(Mirror)
-  2 shown=cc48
+  2 shown=9b0d
 # Close
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Mirror: Escape
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Mirror
   1 left=Xform(Mirror)
-  2 shown=cc48
+  2 shown=9b0d
 # Escape
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Mirror: Enter, undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Mirror
   1 left=Xform(Mirror)
-  2 shown=cc48
+  2 shown=9b0d
 # Enter
 # Ctrl+Z
 # Ctrl+Y
 
 == Mirror: the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Mirror
   1 left=Xform(Mirror)
-  2 shown=cc48
+  2 shown=9b0d
 # Close + Enter
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Mirror: another form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Mirror
   1 left=Xform(Mirror)
-  2 shown=cc48
+  2 shown=9b0d
 # M
-  1 left=Xform(Move) shown=1795
+  1 left=Xform(Move) shown=e088
 
 == Mirror: another form, the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Mirror
   1 left=Xform(Mirror)
-  2 shown=cc48
+  2 shown=9b0d
 # M + Enter
-  1 left=Xform(Move) undo=1/0 dirty=true shown=1795
-  2 shown=9ce9
+  1 left=Xform(Move) undo=1/0 dirty=true shown=e088
+  2 shown=ebec
 # Escape
-  1 left=none shown=687e
+  1 left=none shown=d397
 
 == Mirror: Close and another form at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Mirror
   1 left=Xform(Mirror)
-  2 shown=cc48
+  2 shown=9b0d
 # Close + Q
-  1 left=Draw(Rect) shapes=[] shown=dd82
+  1 left=Draw(Rect) shapes=[] shown=a4f4
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Mirror: Escape and Enter at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Mirror
   1 left=Xform(Mirror)
-  2 shown=cc48
+  2 shown=9b0d
 # Escape + Enter
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Mirror: the drawing, then undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Mirror
   1 left=Xform(Mirror)
-  2 shown=cc48
+  2 shown=9b0d
 # click [7.0, 3.8]
   1 handles=Some(2)
 # click [1.0, 1.0]
-  1 shapes=[] handles=None shown=80d8
-  2 shown=b8ca
+  1 shapes=[] handles=None shown=f8c1
+  2 shown=28c3
 # Ctrl+Z
 # Ctrl+Z
 
 == Mirror: another tab
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Mirror
   1 left=Xform(Mirror)
-  2 shown=cc48
+  2 shown=9b0d
 # 3D Model
-  1 left=none tab=Modeling shown=c57f
+  1 left=none tab=Modeling shown=4c27
 # Ctrl+D
-  1 tab=Drawing shown=4ee7
+  1 tab=Drawing shown=7436
 
 == Mirror: another tab as Apply is pressed
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Mirror
   1 left=Xform(Mirror)
-  2 shown=cc48
+  2 shown=9b0d
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=79cb
+  1 left=none tab=Layers shown=7f7c
 
 == Mirror: a toolpath's form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Mirror
   1 left=Xform(Mirror)
-  2 shown=cc48
+  2 shown=9b0d
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=1b64
+  2 shown=9feb
 # Close
   1 left=none
-  2 shown=b3d7
+  2 shown=816d
 # Escape
-  1 shapes=[] shown=8b22
+  1 shapes=[] shown=7c91
 
 == Mirror: the nodes
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Mirror
   1 left=Xform(Mirror)
-  2 shown=cc48
+  2 shown=9b0d
 # N
-  1 left=none tool=Nodes shown=64ea
+  1 left=none tool=Nodes shown=1f61
 # Escape
-  1 tool=Select shown=4ee7
+  1 tool=Select shown=7436
 # Escape
-  1 shapes=[] shown=7861
+  1 shapes=[] shown=1f85
 
 == Mirror + Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # in the same frame
   1 left=Xform(Mirror)
-  2 shown=cc48
+  2 shown=9b0d
 
 == Mirror, from Design
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
@@ -4522,160 +4522,160 @@
   1 left=Xform(Mirror)
   2 shown=3e09
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=febc
+  1 screen=Work Machining from=[594 895] to [671 817] shown=3b10
 # Design
   1 screen=Work Design from=[577 895] to [654 817] shown=3e09
 # Escape
   1 left=none shown=83c2
 
 == Alignment tools: Close
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Alignment tools
   1 left=Xform(Align)
-  2 shown=4fce
+  2 shown=3510
 # Close
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Alignment tools: Escape
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Alignment tools
   1 left=Xform(Align)
-  2 shown=4fce
+  2 shown=3510
 # Escape
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Alignment tools: Enter, undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Alignment tools
   1 left=Xform(Align)
-  2 shown=4fce
+  2 shown=3510
 # Enter
 # Ctrl+Z
 # Ctrl+Y
 
 == Alignment tools: the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Alignment tools
   1 left=Xform(Align)
-  2 shown=4fce
+  2 shown=3510
 # Close + Enter
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Alignment tools: another form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Alignment tools
   1 left=Xform(Align)
-  2 shown=4fce
+  2 shown=3510
 # M
-  1 left=Xform(Move) shown=1795
+  1 left=Xform(Move) shown=e088
 
 == Alignment tools: another form, the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Alignment tools
   1 left=Xform(Align)
-  2 shown=4fce
+  2 shown=3510
 # M + Enter
-  1 left=Xform(Move) undo=1/0 dirty=true shown=1795
-  2 shown=9ce9
+  1 left=Xform(Move) undo=1/0 dirty=true shown=e088
+  2 shown=ebec
 # Escape
-  1 left=none shown=687e
+  1 left=none shown=d397
 
 == Alignment tools: Close and another form at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Alignment tools
   1 left=Xform(Align)
-  2 shown=4fce
+  2 shown=3510
 # Close + Q
-  1 left=Draw(Rect) shapes=[] shown=dd82
+  1 left=Draw(Rect) shapes=[] shown=a4f4
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Alignment tools: Escape and Enter at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Alignment tools
   1 left=Xform(Align)
-  2 shown=4fce
+  2 shown=3510
 # Escape + Enter
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Alignment tools: the drawing, then undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Alignment tools
   1 left=Xform(Align)
-  2 shown=4fce
+  2 shown=3510
 # click [7.0, 3.8]
   1 handles=Some(2)
 # click [1.0, 1.0]
-  1 shapes=[] handles=None shown=6a40
-  2 shown=d386
+  1 shapes=[] handles=None shown=ccf1
+  2 shown=932e
 # Ctrl+Z
 # Ctrl+Z
 
 == Alignment tools: another tab
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Alignment tools
   1 left=Xform(Align)
-  2 shown=4fce
+  2 shown=3510
 # 3D Model
-  1 left=none tab=Modeling shown=c57f
+  1 left=none tab=Modeling shown=4c27
 # Ctrl+D
-  1 tab=Drawing shown=4ee7
+  1 tab=Drawing shown=7436
 
 == Alignment tools: another tab as Apply is pressed
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Alignment tools
   1 left=Xform(Align)
-  2 shown=4fce
+  2 shown=3510
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=79cb
+  1 left=none tab=Layers shown=7f7c
 
 == Alignment tools: a toolpath's form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Alignment tools
   1 left=Xform(Align)
-  2 shown=4fce
+  2 shown=3510
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=67bf
+  2 shown=ad5c
 # Close
   1 left=none
-  2 shown=b3d7
+  2 shown=816d
 # Escape
-  1 shapes=[] shown=8b22
+  1 shapes=[] shown=7c91
 
 == Alignment tools: the nodes
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Alignment tools
   1 left=Xform(Align)
-  2 shown=4fce
+  2 shown=3510
 # N
-  1 left=none tool=Nodes shown=64ea
+  1 left=none tool=Nodes shown=1f61
 # Escape
-  1 tool=Select shown=4ee7
+  1 tool=Select shown=7436
 # Escape
-  1 shapes=[] shown=7861
+  1 shapes=[] shown=1f85
 
 == Alignment tools + Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # in the same frame
   1 left=Xform(Align)
-  2 shown=4fce
+  2 shown=3510
 
 == Alignment tools, from Design
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
@@ -4684,161 +4684,161 @@
   1 left=Xform(Align)
   2 shown=a368
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=febc
+  1 screen=Work Machining from=[594 895] to [671 817] shown=3b10
 # Design
   1 screen=Work Design from=[577 895] to [654 817] shown=a368
 # Escape
   1 left=none shown=83c2
 
 == Distort object: Close
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Distort object
   1 left=Xform(Distort)
-  2 shown=f0c8
+  2 shown=7b35
 # Close
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Distort object: Escape
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Distort object
   1 left=Xform(Distort)
-  2 shown=f0c8
+  2 shown=7b35
 # Escape
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Distort object: Enter, undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Distort object
   1 left=Xform(Distort)
-  2 shown=f0c8
+  2 shown=7b35
 # Enter
 # Ctrl+Z
 # Ctrl+Y
 
 == Distort object: the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Distort object
   1 left=Xform(Distort)
-  2 shown=f0c8
+  2 shown=7b35
 # Close + Enter
   1 left=none
-  2 shown=4ee7
+  2 shown=7436
 
 == Distort object: another form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Distort object
   1 left=Xform(Distort)
-  2 shown=f0c8
+  2 shown=7b35
 # M
-  1 left=Xform(Move) shown=1795
+  1 left=Xform(Move) shown=e088
 
 == Distort object: another form, the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Distort object
   1 left=Xform(Distort)
-  2 shown=f0c8
+  2 shown=7b35
 # M + Enter
-  1 left=Xform(Move) undo=1/0 dirty=true shown=1795
-  2 shown=9ce9
+  1 left=Xform(Move) undo=1/0 dirty=true shown=e088
+  2 shown=ebec
 # Escape
-  1 left=none shown=687e
+  1 left=none shown=d397
 
 == Distort object: Close and another form at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Distort object
   1 left=Xform(Distort)
-  2 shown=f0c8
+  2 shown=7b35
 # Close + Q
-  1 left=Draw(Rect editing) shapes=[6] undo=1/0 dirty=true project=94fdbaf0 shown=b2f4
-  2 shown=7b01
+  1 left=Draw(Rect editing) shapes=[6] undo=1/0 dirty=true project=5b8b4636 shown=3a03
+  2 shown=066a
 # Escape
-  1 left=none shown=c8c8
+  1 left=none shown=ffff
 
 == Distort object: Escape and Enter at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Distort object
   1 left=Xform(Distort)
-  2 shown=f0c8
+  2 shown=7b35
 # Escape + Enter
-  1 left=none shown=4ee7
+  1 left=none shown=7436
 
 == Distort object: the drawing, then undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Distort object
   1 left=Xform(Distort)
-  2 shown=f0c8
+  2 shown=7b35
 # click [7.0, 3.8]
   1 handles=Some(2)
 # click [1.0, 1.0]
-  1 shapes=[] handles=None shown=63ce
-  2 shown=38b3
+  1 shapes=[] handles=None shown=2359
+  2 shown=a48d
 # Ctrl+Z
 # Ctrl+Z
 
 == Distort object: another tab
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Distort object
   1 left=Xform(Distort)
-  2 shown=f0c8
+  2 shown=7b35
 # 3D Model
-  1 left=none tab=Modeling shown=c57f
+  1 left=none tab=Modeling shown=4c27
 # Ctrl+D
-  1 tab=Drawing shown=4ee7
+  1 tab=Drawing shown=7436
 
 == Distort object: another tab as Apply is pressed
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Distort object
   1 left=Xform(Distort)
-  2 shown=f0c8
+  2 shown=7b35
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=79cb
+  1 left=none tab=Layers shown=7f7c
 
 == Distort object: a toolpath's form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Distort object
   1 left=Xform(Distort)
-  2 shown=f0c8
+  2 shown=7b35
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=9ce1
+  2 shown=f2dc
 # Close
   1 left=none
-  2 shown=b3d7
+  2 shown=816d
 # Escape
-  1 shapes=[] shown=8b22
+  1 shapes=[] shown=7c91
 
 == Distort object: the nodes
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Distort object
   1 left=Xform(Distort)
-  2 shown=f0c8
+  2 shown=7b35
 # N
-  1 left=none tool=Nodes shown=64ea
+  1 left=none tool=Nodes shown=1f61
 # Escape
-  1 tool=Select shown=4ee7
+  1 tool=Select shown=7436
 # Escape
-  1 shapes=[] shown=7861
+  1 shapes=[] shown=1f85
 
 == Distort object + Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # in the same frame
   1 left=Xform(Distort)
-  2 shown=f0c8
+  2 shown=7b35
 
 == Distort object, from Design
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
@@ -4847,148 +4847,148 @@
   1 left=Xform(Distort)
   2 shown=8748
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=febc
+  1 screen=Work Machining from=[594 895] to [671 817] shown=3b10
 # Design
   1 screen=Work Design from=[577 895] to [654 817] shown=8748
 # Escape
   1 left=none shown=83c2
 
 == Stock & origin...: Close
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Stock & origin...
-  1 left=Job shown=0027
+  1 left=Job shown=5e58
 # Close
   NOTHING TO DO IT WITH
 
 == Stock & origin...: Escape
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Stock & origin...
-  1 left=Job shown=0027
+  1 left=Job shown=5e58
 # Escape
 
 == Stock & origin...: Enter, undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Stock & origin...
-  1 left=Job shown=0027
+  1 left=Job shown=5e58
 # Enter
 # Ctrl+Z
 # Ctrl+Y
 
 == Stock & origin...: the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Stock & origin...
-  1 left=Job shown=0027
+  1 left=Job shown=5e58
 # Close + Enter
 
 == Stock & origin...: another form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Stock & origin...
-  1 left=Job shown=0027
+  1 left=Job shown=5e58
 # M
-  1 left=Xform(Move) shown=1795
+  1 left=Xform(Move) shown=e088
 
 == Stock & origin...: another form, the same frame as Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Stock & origin...
-  1 left=Job shown=0027
+  1 left=Job shown=5e58
 # M + Enter
-  1 left=Xform(Move) undo=1/0 dirty=true shown=1795
-  2 shown=9ce9
+  1 left=Xform(Move) undo=1/0 dirty=true shown=e088
+  2 shown=ebec
 # Escape
-  1 left=none shown=687e
+  1 left=none shown=d397
 
 == Stock & origin...: Close and another form at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Stock & origin...
-  1 left=Job shown=0027
+  1 left=Job shown=5e58
 # Close + Q
-  1 left=Draw(Rect) shapes=[] shown=dd82
+  1 left=Draw(Rect) shapes=[] shown=a4f4
 # Escape
-  1 left=none shown=7861
+  1 left=none shown=1f85
 
 == Stock & origin...: Escape and Enter at once
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Stock & origin...
-  1 left=Job shown=0027
+  1 left=Job shown=5e58
 # Escape + Enter
 
 == Stock & origin...: the drawing, then undo
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Stock & origin...
-  1 left=Job shown=0027
+  1 left=Job shown=5e58
 # click [7.0, 3.8]
   1 handles=Some(2)
 # click [1.0, 1.0]
-  1 shapes=[] handles=None shown=a82e
-  2 shown=4d0f
+  1 shapes=[] handles=None shown=ea19
+  2 shown=dd1c
 # Ctrl+Z
 # Ctrl+Z
 
 == Stock & origin...: another tab
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Stock & origin...
-  1 left=Job shown=0027
+  1 left=Job shown=5e58
 # 3D Model
   1 tab=Modeling
 # Ctrl+D
   1 tab=Drawing
 
 == Stock & origin...: another tab as Apply is pressed
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Stock & origin...
-  1 left=Job shown=0027
+  1 left=Job shown=5e58
 # Apply + Ctrl+L
   1 tab=Layers
 
 == Stock & origin...: a toolpath's form
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Stock & origin...
-  1 left=Job shown=0027
+  1 left=Job shown=5e58
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=ad11
+  2 shown=0b75
 # Close
   1 right=List
-  2 shown=0027
+  2 shown=5e58
 # Escape
 
 == Stock & origin...: the nodes
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # Stock & origin...
-  1 left=Job shown=0027
+  1 left=Job shown=5e58
 # N
-  1 left=none tool=Nodes shown=64ea
+  1 left=none tool=Nodes shown=1f61
 # Escape
-  1 tool=Select shown=4ee7
+  1 tool=Select shown=7436
 # Escape
-  1 shapes=[] shown=7861
+  1 shapes=[] shown=1f85
 
 == Stock & origin... + Enter
-  1 from=[424 895] to [501 817] shown=d7a5
-  2 shown=4ee7
+  1 from=[424 895] to [501 817] shown=60ee
+  2 shown=7436
 # in the same frame
-  1 left=Job shown=0027
+  1 left=Job shown=5e58
 
 == Stock & origin..., from Design
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
   2 shown=83c2
 # Stock & origin...
-  1 left=Job shown=766f
+  1 left=Job shown=cd87
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=febc
+  1 screen=Work Machining from=[594 895] to [671 817] shown=3b10
 # Design
-  1 screen=Work Design from=[577 895] to [654 817] shown=766f
+  1 screen=Work Design from=[577 895] to [654 817] shown=cd87
 # Escape

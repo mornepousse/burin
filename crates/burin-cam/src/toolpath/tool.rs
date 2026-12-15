@@ -56,7 +56,7 @@ impl Tool {
         let unit = if self.metric { "mm" } else { burin_base::i18n::tr("inch") };
         let kind = self.kind.name();
         match self.kind {
-            ToolKind::VBit | ToolKind::Engraving => format!("{kind} ({:.0} deg {} {unit})", self.angle, trim(self.dia)),
+            ToolKind::VBit | ToolKind::Engraving => format!("{kind} ({:.0}° {} {unit})", self.angle, trim(self.dia)),
             _ => format!("{kind} ({} {unit})", trim(self.dia)),
         }
     }

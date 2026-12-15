@@ -62,12 +62,11 @@ impl RulesState {
             });
             // What the lines' colours on the drawing mean: one text that wraps, a coloured dash each.
             let mut key = egui::text::LayoutJob::default();
-            for (colour, words) in [
-                (Color32::from_rgb(70, 130, 230), crate::i18n::tr("blue: can still move")),
-                (theme::TEXT(), crate::i18n::tr("own colour: held in place")),
-                (Color32::from_rgb(220, 70, 60), crate::i18n::tr("red: rules disagree")),
+            for (mark, colour, words) in [
+                ("• ", Color32::from_rgb(40, 120, 235), crate::i18n::tr("blue points: can still move")),
+                ("— ", Color32::from_rgb(220, 70, 60), crate::i18n::tr("red: rules disagree")),
             ] {
-                key.append("— ", 0.0, egui::TextFormat { font_id: egui::FontId::proportional(11.0), color: colour, ..Default::default() });
+                key.append(mark, 0.0, egui::TextFormat { font_id: egui::FontId::proportional(11.0), color: colour, ..Default::default() });
                 key.append(
                     words,
                     0.0,

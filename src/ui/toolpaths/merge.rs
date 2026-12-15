@@ -150,7 +150,7 @@ impl ToolpathToolsState {
                     ui.label(RichText::new(problem).color(theme::ERROR));
                 }
                 ui.add_space(6.0);
-                if ui.button(tr("Merge")).clicked() {
+                if crate::ui::main_button(ui, tr("Merge")).clicked() {
                     merge = true;
                 }
             },

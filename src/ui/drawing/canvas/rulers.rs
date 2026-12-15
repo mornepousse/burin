@@ -8,8 +8,10 @@ use egui::{pos2, vec2, Align2, FontId, Pos2, Rect, Sense, Shape, Stroke, StrokeK
 
 /// How a ruler's marks are drawn: how far apart, and in what ink.
 struct RulerMarks {
-    /// The distance between two small ticks, in job units; every sixteenth tick has a number.
+    /// The distance between two small ticks, in job units.
     minor: f64,
+    /// Every this many ticks has a number: 10 in millimetres, as the grid, 16 in inches.
+    per_number: i64,
     tick: Stroke,
     font: FontId,
     text_c: egui::Color32,
@@ -99,8 +101,18 @@ impl Camera2d {
     }
 }
 
-/// How long tick number `i` is: the longest every sixteenth, shorter at each halving.
-fn tick_len(i: i64) -> f32 {
+/// How long tick number `i` is. In millimetres the ruler is cut in tenths, as the grid is: the
+/// longest every tenth, a middle one at the half. In inches, in sixteenths: shorter at each halving.
+fn tick_len(i: i64, per_number: i64) -> f32 {
+    if per_number == 10 {
+        return if i % 10 == 0 {
+            10.0
+        } else if i % 5 == 0 {
+            6.0
+        } else {
+            3.0
+        };
+    }
     if i % 16 == 0 {
         10.0
     } else if i % 8 == 0 {
@@ -131,8 +143,10 @@ pub(super) fn paint_rulers(view2d: &View2dState, doc: &Doc, ui: &egui::Ui, full:
     painter.line_segment([left.right_top(), left.right_bottom()], edge);
 
     let major = geom::nice_step(170.0 / view2d.camera.scale as f64);
+    let per_number = if doc.job.units == crate::project::Units::Mm { 10 } else { 16 };
     let marks = RulerMarks {
-        minor: major / 16.0,
+        minor: major / per_number as f64,
+        per_number,
         tick: Stroke::new(1.0, if bottom { theme::SHEET_INK } else { theme::FAINT() }),
         font: FontId::proportional(12.0),
         text_c: if bottom { theme::SHEET_INK } else { theme::MUTED() },
@@ -157,10 +171,10 @@ fn paint_top_ruler_marks(camera: &Camera2d, doc: &Doc, painter: &egui::Painter, 
     while i as f64 * minor <= x1 {
         let x = i as f64 * minor;
         let sx = camera.to_screen([x + zero[0], 0.0]).x;
-        if camera.scale as f64 * minor >= 3.0 || i % 16 == 0 {
-            painter.line_segment([pos2(sx, top.bottom() - tick_len(i)), pos2(sx, top.bottom())], marks.tick);
+        if camera.scale as f64 * minor >= 3.0 || i % marks.per_number == 0 {
+            painter.line_segment([pos2(sx, top.bottom() - tick_len(i, marks.per_number)), pos2(sx, top.bottom())], marks.tick);
         }
-        if i % 16 == 0 {
+        if i % marks.per_number == 0 {
             painter.text(pos2(sx + 2.0, top.top() + 1.0), Align2::LEFT_TOP, format!("{x:.1}"), marks.font.clone(), marks.text_c);
         }
         i += 1;
@@ -176,10 +190,10 @@ fn paint_left_ruler_marks(camera: &Camera2d, doc: &Doc, painter: &egui::Painter,
     while i as f64 * minor <= y1 {
         let y = i as f64 * minor;
         let sy = camera.to_screen([0.0, y + zero[1]]).y;
-        if camera.scale as f64 * minor >= 3.0 || i % 16 == 0 {
-            painter.line_segment([pos2(left.right() - tick_len(i), sy), pos2(left.right(), sy)], marks.tick);
+        if camera.scale as f64 * minor >= 3.0 || i % marks.per_number == 0 {
+            painter.line_segment([pos2(left.right() - tick_len(i, marks.per_number), sy), pos2(left.right(), sy)], marks.tick);
         }
-        if i % 16 == 0 {
+        if i % marks.per_number == 0 {
             let galley = painter.layout_no_wrap(format!("{y:.1}"), marks.font.clone(), marks.text_c);
             let at = pos2(left.left() + 2.0, sy - 2.0);
             painter.add(egui::epaint::TextShape::new(at, galley, marks.text_c).with_angle(-std::f32::consts::FRAC_PI_2));

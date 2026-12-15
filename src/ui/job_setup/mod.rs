@@ -63,12 +63,13 @@ impl App {
 
     fn job_setup_buttons(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
-            if wide(ui, tr("Cancel"), 74.0).clicked() {
-                self.cancel_job();
-            }
-            ui.add_space((ui.available_width() - 76.0).max(0.0));
+            // As in every form: the main button on the left, the one that leaves on the right.
             if primary(ui, "OK", 74.0).clicked() {
                 self.confirm_job();
+            }
+            ui.add_space((ui.available_width() - 76.0).max(0.0));
+            if wide(ui, tr("Cancel"), 74.0).clicked() {
+                self.cancel_job();
             }
         });
     }

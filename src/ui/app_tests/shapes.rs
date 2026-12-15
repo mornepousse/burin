@@ -235,3 +235,33 @@ fn a_toolpath_whose_shapes_are_all_gone_is_saved_as_worked_out() {
     let note = crate::ui::app::Machining::orphans_note(&a.work.doc, None).unwrap();
     assert!(note.contains("One"), "{note}");
 }
+
+#[test]
+fn trimming_two_overlapping_squares_then_joining_closes_their_outline() {
+    let mut a = working();
+    for c in [[2.0, 2.0], [3.0, 3.0]] {
+        a.work.doc.add_vector(vec![Path::closed(geom::rect(c, 2.0, 2.0, 0.0))], Prim::Free);
+    }
+    // The two stretches that lie inside the other square, each from one crossing to the next
+    // and round a corner.
+    for at in [[2.5, 3.0], [2.0, 2.5]] {
+        assert!(a.trim_at(at, 0.05, false), "nothing trimmed at {at:?}");
+    }
+    assert!(a.work.doc.vectors.iter().all(|v| v.paths.iter().all(|p| !p.closed)), "what is left is open");
+    a.rejoin_all(0.01);
+    let closed: Vec<_> = a.work.doc.vectors.iter().flat_map(|v| v.paths.iter()).filter(|p| p.closed).collect();
+    assert_eq!(closed.len(), 1, "one closed outline round both squares");
+    assert_eq!(a.work.doc.vectors.iter().map(|v| v.paths.len()).sum::<usize>(), 1);
+}
+
+#[test]
+fn a_zero_put_on_a_corner_stays_when_the_shape_moves_away() {
+    let mut a = working();
+    let id = a.work.doc.add_vector(vec![Path::closed(geom::rect([5.0, 5.0], 4.0, 2.0, 0.0))], Prim::Free);
+    // Put on the rectangle's lower left corner, as a click caught by that corner would.
+    a.work.doc.job.set_origin([3.0, 4.0]);
+    a.work.doc.vectors.translate(&[id], 10.0, 6.0);
+    // It is a place on the sheet, not a point of the shape: it doesn't follow.
+    let zero = a.work.doc.job.origin();
+    assert!((zero[0] - 3.0).abs() < 1e-9 && (zero[1] - 4.0).abs() < 1e-9, "{zero:?}");
+}

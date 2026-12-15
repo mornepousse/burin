@@ -46,6 +46,11 @@ fn move_and_offset_pics(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> boo
                 line(&[&[(0.0, 0.12)][..], &round, &[(0.88, 1.0)]].concat(), s);
             }
         }
+        Pic::OffsetBoth => {
+            rect(0.06, 0.06, 0.94, 0.94, s);
+            rect(0.25, 0.25, 0.75, 0.75, faint);
+            rect(0.42, 0.42, 0.58, 0.58, s);
+        }
         Pic::OffsetOut | Pic::OffsetIn => {
             let (inner, outer) = if pic == Pic::OffsetOut { (faint, s) } else { (s, faint) };
             rect(0.3, 0.3, 0.7, 0.7, if pic == Pic::OffsetOut { faint } else { s });

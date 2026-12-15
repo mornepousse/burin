@@ -221,7 +221,7 @@ fn a_vbit_follows_the_middle_line_into_every_corner() {
 #[test]
 fn vcarve_depth_follows_the_width_of_the_shape() {
     let mut o = op(OpKind::VCarve, vec![Path::closed(rect([5.0, 5.0], 0.4, 4.0, 0.0))]);
-    o.tool = tool("V-Bit (90 deg 1.25 inch)");
+    o.tool = tool("V-Bit (90° 1.25 inch)");
     let cut = cuts(&generate(&o, M, &J, None).unwrap());
     let lowest = cut.iter().map(|p| p[2]).fold(0.0, f64::min);
     // A 90 degree bit reaches half the 0.4 wide shape: 0.2 deep.
@@ -231,7 +231,7 @@ fn vcarve_depth_follows_the_width_of_the_shape() {
 #[test]
 fn vcarve_reaches_the_middle_of_a_thin_stroke() {
     let mut o = op(OpKind::VCarve, vec![Path::closed(rect([5.0, 5.0], 0.07, 3.0, 0.0))]);
-    o.tool = tool("V-Bit (60 deg 0.5 inch)");
+    o.tool = tool("V-Bit (60° 0.5 inch)");
     let cut = cuts(&generate(&o, M, &J, None).unwrap());
     let lowest = cut.iter().map(|p| p[2]).fold(0.0, f64::min);
     // A 60 degree bit in a 0.07 wide stroke: 0.035 / tan(30 degrees) = 0.06 deep.

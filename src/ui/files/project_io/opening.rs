@@ -17,6 +17,7 @@ impl App {
         let notice = FileNotice { said: not_read(&p), ..FileNotice::of(path) };
         self.files.import_notice.add(notice, true);
         self.files.remember(path.to_path_buf());
+        self.files.came_from = file_stem(path);
         Ok(())
     }
 
@@ -60,4 +61,9 @@ impl App {
             self.machining.right = RightMode::List;
         }
     }
+}
+
+/// A file's name without its folder or its ending: `panel` for `…/panel.crv3d`.
+pub(in crate::ui) fn file_stem(path: &std::path::Path) -> Option<String> {
+    path.file_stem().map(|s| s.to_string_lossy().into_owned()).filter(|s| !s.is_empty())
 }

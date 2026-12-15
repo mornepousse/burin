@@ -97,7 +97,7 @@ impl Model3d {
                 });
             }
             ui.horizontal(|ui| {
-                apply = ui.button(tr("Apply")).clicked();
+                apply = crate::ui::main_button(ui, tr("Apply")).clicked();
                 cancel = ui.button(tr("Cancel")).clicked();
             });
         });

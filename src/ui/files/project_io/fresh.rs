@@ -63,6 +63,7 @@ impl App {
         self.drawing.view2d.camera.auto_fit = true;
         self.drawing.view2d.camera.rect = egui::Rect::NOTHING;
         self.work.path = None;
+        self.files.came_from = None;
         self.work.dirty = false;
         self.drawing.measure.line = None;
         self.drawing.distort.envelope = None;

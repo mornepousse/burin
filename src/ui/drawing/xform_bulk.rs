@@ -6,6 +6,7 @@ use super::distort::envelope_check;
 use super::types::EnvelopeKind;
 use super::xform_forms::placing::own_box_choice;
 use super::xform_forms::prefill_bulk;
+use crate::geom::{Path, P};
 use crate::project::shapes::{classify, Class};
 use crate::ui::app::*;
 use crate::ui::drawing::distort::DistortState;
@@ -33,7 +34,7 @@ impl ToolInHand {
             egui::ScrollArea::vertical().max_height(190.0).id_salt("similar_groups").show(ui, |ui| {
                 for g in &groups {
                     let chosen = g.ids.iter().all(|id| work.selection.shapes.contains(id)) && g.ids.len() == work.selection.shapes.len();
-                    let text = format!("{} x  {}", g.ids.len(), g.class.describe(unit));
+                    let text = format!("{} ×  {}", g.ids.len(), g.class.describe(unit));
                     // Each line with a picture of its kind of shape.
                     let icon = match g.class {
                         Class::Circle { .. } => Icon::Circle,
@@ -203,9 +204,13 @@ fn bulk_resize_card(work: &mut Work, ui: &mut Ui, f: &mut XformForm, unit: &str)
     });
 }
 
-/// After trimming, connects the pieces of each shape that still touch.
+/// After trimming, connects the pieces that still touch: within one shape, and between the
+/// shapes of one layer whose open ends meet (what is left of two overlapping shapes trimmed).
 pub(in crate::ui) fn rejoin_all(work: &mut Work, rules: &mut RulesState, tolerance: f64) {
-    rules.keep(work, |work| rejoin_lines(work, tolerance));
+    rules.keep(work, |work| {
+        rejoin_lines(work, tolerance);
+        rejoin_across(work, tolerance);
+    });
 }
 
 /// Joins the lines of each shape made of several, some of them open.
@@ -215,4 +220,50 @@ fn rejoin_lines(work: &mut Work, tolerance: f64) {
             v.paths = crate::geom::join_paths(std::mem::take(&mut v.paths), tolerance);
         }
     }
+}
+
+/// Joins open lines of different shapes, layer by layer, when their ends meet.
+fn rejoin_across(work: &mut Work, tolerance: f64) {
+    let mut layers: Vec<usize> = work.doc.vectors.iter().map(|v| v.layer).collect();
+    layers.sort_unstable();
+    layers.dedup();
+    for layer in layers {
+        let meeting = shapes_whose_ends_meet(work, layer, tolerance);
+        if meeting.len() < 2 {
+            continue;
+        }
+        let paths: Vec<Path> =
+            work.doc.vectors.iter().filter(|v| meeting.contains(&v.id())).flat_map(|v| v.paths.iter().cloned()).collect();
+        let made = work.doc.put_lines_instead(&meeting, crate::geom::join_paths(paths, tolerance));
+        for v in work.doc.vectors.iter_mut().filter(|v| made.contains(&v.id())) {
+            v.layer = layer;
+        }
+    }
+}
+
+/// The shapes of a layer with an open line whose end meets an open end of another shape. Shapes
+/// under rules are left as they are: joined, they would be new shapes and lose their rules; their
+/// trimmed ends are already held together by the rules the trim added.
+fn shapes_whose_ends_meet(work: &Work, layer: usize, tolerance: f64) -> Vec<u64> {
+    let ruled: std::collections::HashSet<u64> = work.doc.constraints.iter().flat_map(|c| c.items.iter().map(|e| e.vector())).collect();
+    let ends: Vec<(u64, P)> = work
+        .doc
+        .vectors
+        .iter()
+        .filter(|v| v.layer == layer && work.doc.sight().can_pick(v) && !ruled.contains(&v.id()))
+        .flat_map(|v| {
+            v.paths
+                .iter()
+                .filter(|p| !p.closed && p.pts.len() >= 2)
+                .flat_map(move |p| [(v.id(), p.pts[0]), (v.id(), p.pts[p.pts.len() - 1])])
+        })
+        .collect();
+    let mut meeting: Vec<u64> = Vec::new();
+    for (i, (a, pa)) in ends.iter().enumerate() {
+        let touches = ends.iter().enumerate().any(|(j, (b, pb))| i != j && a != b && (pa[0] - pb[0]).hypot(pa[1] - pb[1]) <= tolerance);
+        if touches && !meeting.contains(a) {
+            meeting.push(*a);
+        }
+    }
+    meeting
 }

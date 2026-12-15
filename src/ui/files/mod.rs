@@ -10,7 +10,7 @@ pub(super) mod import_notice;
 mod import_size;
 pub(super) mod importing;
 pub(super) mod printing;
-pub(super) mod project_io;
+pub(in crate::ui) mod project_io;
 pub(super) mod projtemplates;
 pub(super) mod recovery;
 pub(super) mod solidcraft_design;

@@ -65,6 +65,10 @@ impl App {
         let end = ending(path);
         let end = end.as_str();
         let name = || path.file_name().map_or_else(String::new, |n| n.to_string_lossy().to_string());
+        // A project never saved takes the name of the first file brought into it.
+        if self.work.path.is_none() && self.files.came_from.is_none() {
+            self.files.came_from = crate::ui::files::project_io::opening::file_stem(path);
+        }
         if DRAWINGS.contains(&end) || crate::import::pcbin::is_board_file(&format!("x.{end}")) {
             self.import_drawing(path)
         } else if PICTURES.contains(&end) {

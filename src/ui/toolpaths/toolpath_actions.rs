@@ -7,7 +7,7 @@ use crate::ui::drawing::bitmap::PicturesState;
 use crate::ui::icons::Icon;
 use crate::ui::panels::note;
 use crate::ui::toolpaths::toolpath_ops::{delete_toolpath, duplicate_toolpath};
-use crate::ui::{bold, icon_button, icon_row, label_widget, theme, wood_block};
+use crate::ui::{icon_button, icon_row, label_widget, theme, wood_block};
 use egui::{vec2, RichText, Sense, Ui};
 
 impl Machining {
@@ -33,7 +33,7 @@ impl Machining {
                     }
                     ui.add_space(theme::GAP_SECTION);
                     ui.vertical(|ui| {
-                        bold(ui, crate::i18n::tr("Material"));
+                        crate::ui::small_caps(ui, crate::i18n::tr("Material"));
                         let size = format!(
                             "{} \u{d7} {} \u{d7} {} {}",
                             toolpath::trim(job.width()),

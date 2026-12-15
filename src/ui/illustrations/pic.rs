@@ -78,6 +78,8 @@ pub(in crate::ui) enum Pic {
     CornersRound,
     CornersSharp,
     OffsetIn,
+    /// An outline drawn both outside and inside the shape.
+    OffsetBoth,
     AlignLeft,
     AlignCentreX,
     AlignRight,

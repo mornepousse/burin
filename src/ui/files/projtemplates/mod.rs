@@ -64,9 +64,9 @@ impl ProjectFiles {
                 }
                 ui.add_space(8.0);
                 ui.horizontal(|ui| {
-                    drop_it = wide(ui, tr("Cancel"), 90.0).clicked();
                     let label = if there { tr("Replace") } else { tr("Save") };
                     ui.add_enabled_ui(place(&name).is_some(), |ui| keep |= crate::ui::primary(ui, label, 100.0).clicked());
+                    drop_it = wide(ui, tr("Cancel"), 90.0).clicked();
                 });
             });
         if keep && place(&name).is_some() {

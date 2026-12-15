@@ -7,7 +7,7 @@ use crate::ui::icons::Icon;
 use crate::ui::model::modeltools::{bake_component, boundary_around_component};
 use crate::ui::model::relief_import::read_model_again;
 use crate::ui::panels::note;
-use crate::ui::{bold, faces, icon_button, theme, worded_button};
+use crate::ui::{faces, icon_button, theme, worded_button};
 use egui::{vec2, Sense, Ui};
 use rows::{component_row, level_row};
 use types::Wanted;
@@ -31,7 +31,7 @@ impl Model3d {
                 }
                 self.model_changed(work);
             }
-            bold(ui, tr("Components"));
+            crate::ui::small_caps(ui, tr("Components"));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if icon_button(ui, Icon::Down, tr("Move component down"), comp, false).clicked() {
                     self.move_component(work, 1);

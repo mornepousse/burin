@@ -6,7 +6,7 @@ use crate::ui::app::*;
 use crate::ui::icons::Icon;
 use crate::ui::panels::note;
 use crate::ui::theme;
-use crate::ui::{bold, card, labelled, labelled_formula, wide};
+use crate::ui::{card, labelled, labelled_formula, wide};
 use egui::{RichText, Ui};
 
 pub(super) fn op_depths(work: &mut Work, ui: &mut Ui, op: &mut Op, unit: &str) {
@@ -156,7 +156,7 @@ fn flute_depth_card(ui: &mut Ui, op: &mut Op, unit: &str) {
 fn chamfer_depth_card(ui: &mut Ui, op: &mut Op, unit: &str) {
     card(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 2.0;
-        bold(ui, crate::i18n::tr("Chamfer"));
+        crate::ui::small_caps(ui, crate::i18n::tr("Chamfer"));
         labelled_formula(
             ui,
             crate::i18n::tr("Start depth"),
