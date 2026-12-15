@@ -66,13 +66,16 @@ impl MachineFiles {
             self.posts.order().into_iter().map(|i| (i, self.posts.name(i), self.posts.is_loaded(i))).collect();
         let recent: Vec<(usize, String)> = self.posts.recent_places().into_iter().map(|i| (i, self.posts.name(i))).collect();
         // The very first time, none is shown chosen: a file for the wrong machine can harm it.
-        let shown = if self.posts.never_chosen {
-            RichText::new(crate::i18n::tr("Choose your machine's format")).color(theme::MUTED())
+        let whole = if self.posts.never_chosen {
+            crate::i18n::tr("Choose your machine's format").to_string()
         } else {
-            RichText::new(self.posts.name(self.posts.index))
+            self.posts.name(self.posts.index)
         };
+        let shown = if self.posts.never_chosen { RichText::new(&whole).color(theme::MUTED()) } else { RichText::new(&whole) };
         let mut picked = false;
-        egui::ComboBox::from_id_salt("post").selected_text(shown).width(ui.available_width() - 8.0).truncate().show_ui(ui, |ui| {
+        // Cut short with three dots in a narrow panel, and whole under the pointer.
+        let list = egui::ComboBox::from_id_salt("post").selected_text(shown).width(ui.available_width() - 8.0).truncate();
+        let list = list.show_ui(ui, |ui| {
             // The ones chosen last first, then the whole list.
             if !recent.is_empty() {
                 ui.label(RichText::new(crate::i18n::tr("Used lately")).size(11.0).color(theme::MUTED()));
@@ -97,6 +100,7 @@ impl MachineFiles {
                 picked |= ui.selectable_value(&mut self.posts.index, *i, name.as_str()).clicked();
             }
         });
+        list.response.on_hover_text(whole);
         if self.posts.never_chosen {
             let wording = crate::i18n::tr(
                 "Pick the format your machine reads before the first file: Burin doesn't \
@@ -123,11 +127,13 @@ impl MachineFiles {
         let names: Vec<String> = self.machines.list.iter().map(|m| m.name.clone()).collect();
         let mut pick = self.machines.chosen;
         let shown = pick.and_then(|i| names.get(i).cloned()).unwrap_or_else(|| crate::i18n::tr("Choose a machine").to_string());
-        egui::ComboBox::from_id_salt("save-machine").selected_text(shown).width(ui.available_width() - 8.0).truncate().show_ui(ui, |ui| {
+        let list = egui::ComboBox::from_id_salt("save-machine").selected_text(shown.as_str()).width(ui.available_width() - 8.0).truncate();
+        let list = list.show_ui(ui, |ui| {
             for (i, name) in names.iter().enumerate() {
                 ui.selectable_value(&mut pick, Some(i), name.as_str());
             }
         });
+        list.response.on_hover_text(shown);
         if let Some(i) = pick.filter(|i| Some(*i) != self.machines.chosen) {
             self.use_machine(notices, i);
         }

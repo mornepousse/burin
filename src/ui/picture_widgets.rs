@@ -24,6 +24,18 @@ pub(super) fn pic_button(ui: &mut Ui, pic: Pic, label: &str) -> egui::Response {
     resp
 }
 
+/// Which way round the cutter goes, as the two pictured pills of the profile's form, with what the
+/// chosen one means under them. Says whether it was changed.
+pub(super) fn direction_pills(ui: &mut Ui, climb: &mut bool) -> bool {
+    let choices = [(Some(Pic::Climb), crate::i18n::tr("Climb")), (Some(Pic::Conventional), crate::i18n::tr("Conventional"))];
+    let picked = pictured_pills(ui, &choices, if *climb { 0 } else { 1 });
+    if let Some(k) = picked {
+        *climb = k == 0;
+    }
+    explain_direction(ui, *climb);
+    picked.is_some()
+}
+
 /// What climb and conventional cutting mean, with their pictures.
 pub(super) fn explain_direction(ui: &mut Ui, climb: bool) {
     if climb {

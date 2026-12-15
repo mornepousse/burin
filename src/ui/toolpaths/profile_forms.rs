@@ -141,14 +141,7 @@ fn profile_side_card(ui: &mut Ui, op: &mut toolpath::Op, unit: &str) {
             },
         );
         icon_caps(ui, Icon::Rotate, tr("Direction"));
-        if let Some(k) = pictured_pills(
-            ui,
-            &[(Some(Pic::Climb), tr("Climb")), (Some(Pic::Conventional), tr("Conventional"))],
-            if op.climb { 0 } else { 1 },
-        ) {
-            op.climb = k == 0;
-        }
-        explain_direction(ui, op.climb);
+        direction_pills(ui, &mut op.climb);
         let on = match op.side {
             Side::Outside => AllowanceOn::Part,
             Side::Inside => AllowanceOn::Hole,

@@ -2891,7 +2891,7 @@ msgid "Toolpath"
 msgstr "Parcours"
 
 msgid "Gap Above Toolpath"
-msgstr "Écart au-dessus du parcours"
+msgstr "Écart au-dessus"
 
 msgid "Machining Limit Boundary"
 msgstr "Limite d'usinage"
@@ -7606,11 +7606,14 @@ msgstr "Fidélité"
 msgid "Accurate"
 msgstr "Précis"
 
-msgid "Close when the ends are within"
-msgstr "Fermer quand les bouts sont à moins de"
+msgid "Near the ends"
+msgstr "Près des bouts"
 
-msgid "Carry on a selected line within"
-msgstr "Prolonger une ligne sélectionnée à moins de"
+msgid "Within so many pixels of an end, the line closes, or the selected line carries on."
+msgstr "À moins de tant de pixels d'un bout, la ligne se ferme, ou la ligne sélectionnée se prolonge."
+
+msgid "Carry the line on"
+msgstr "Prolonger le tracé"
 
 msgid "Click a point to pick it (Shift for more), then drag it or its handles."
 msgstr "Cliquez sur un point pour le choisir (Maj pour en ajouter), puis tirez-le ou tirez ses poignées."
@@ -8363,7 +8366,7 @@ msgid "Lamp"
 msgstr "Lampe"
 
 msgid "Half the light gets through"
-msgstr "La moitié de la lumière passe par"
+msgstr "Moitié de la lumière à"
 
 msgid "Remove this layer"
 msgstr "Enlever cette couche"

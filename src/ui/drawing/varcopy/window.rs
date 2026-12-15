@@ -15,6 +15,13 @@ use egui::{Align2, RichText};
 /// What the window's title and edges take of the screen's height.
 const ITS_TITLE: f32 = 64.0;
 
+/// The status bar at the bottom of the screen, which the window's buttons must stay above, in points.
+const STATUS_BAR: f32 = 24.0;
+
+/// What the part under the fields is thought to take, in points, until it has been measured: more
+/// than it ever does, so the window is first drawn shorter than the screen rather than taller.
+const GUESS_UNDER: f32 = 400.0;
+
 /// The fields are never squeezed under this height.
 const LEAST_FIELDS: f32 = 160.0;
 
@@ -41,7 +48,10 @@ impl App {
                 ui.spacing_mut().item_spacing.y = 5.0;
                 // On a low screen the fields scroll, and the buttons stay in sight.
                 // Measured from where the window starts, not from the top of the screen.
-                let most = (ctx.content_rect().bottom() - at.y - ITS_TITLE - f.below).max(LEAST_FIELDS);
+                // Before the part under the fields has been measured, a guess at it: the window is
+                // never first drawn taller than the screen, which would push it up for good.
+                let under = if f.below > 0.0 { f.below } else { GUESS_UNDER };
+                let most = (ctx.content_rect().bottom() - at.y - ITS_TITLE - STATUS_BAR - under).max(LEAST_FIELDS);
                 egui::ScrollArea::vertical().max_height(most).min_scrolled_height(most).auto_shrink([false, true]).show(ui, |ui| {
                     var_copy_fields(&self.work, ui, &mut f, unit);
                 });

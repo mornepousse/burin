@@ -133,36 +133,36 @@
   2 shown=f790
 # paste
 # cut + "Layers"
-  1 left=none tab=Layers shown=affc
+  1 left=none tab=Layers shown=c97a
 # key Ctrl+F5
 # cut + "Show grid"
-  1 shapes=[] undo=11/0 project=63e1d46c shown=2164
+  1 shapes=[] undo=11/0 project=63e1d46c shown=6c1f
 # key Ctrl+F5
   1 (text to the clipboard)
 # drag
   3 dragging=true
   6 tool=Select dragging=false from=[995 374] to [1073 296]
 # "Tile Windows Horizontal"
-  1 view=2D from=[577 895] to [654 817] shown=c1df
+  1 view=2D from=[577 895] to [654 817] shown=e938
 # "Draw"
   1 tab=Drawing shown=2e1f
 # key Minus
 # "Draw star"
   1 left=Draw(Star)
-  2 shown=2078
+  2 shown=7605
 # key Equals
 # "From the selection"
   1 status="Select the shape to measure from first, then draw."
 # "Toolpaths"
 # "Placed by TopLeft"
-  1 shown=3317
-  2 shown=9a8f
+  1 shown=a4ac
+  2 shown=6b10
 # drag
   3 dragging=true
-  4 shown=0dcf
-  5 shown=284a
-  6 left=Draw(Star editing) shapes=[10] dragging=false undo=12/0 project=90172afb shown=3c30
-  7 shown=fd1c
+  4 shown=4edd
+  5 shown=8108
+  6 left=Draw(Star editing) shapes=[10] dragging=false undo=12/0 project=90172afb shown=7f35
+  7 shown=0a08
 # key Alt+Num1 + wheel
   1 from=[576 880] to [639 818]
   2 from=[576 879] to [638 818]
@@ -170,18 +170,18 @@
 # drag
   1 from=[576 879] to [637 817]
   3 left=Draw(Star) dragging=true
-  4 shown=c405
-  5 shown=405f
-  6 left=Draw(Star editing) shapes=[11] dragging=false undo=13/0 project=898acf60 shown=716c
-  7 shown=0d58
+  4 shown=4c60
+  5 shown=54bc
+  6 left=Draw(Star editing) shapes=[11] dragging=false undo=13/0 project=898acf60 shown=8e24
+  7 shown=cc00
 # "Show shapes"
 # key F2
 # key Ctrl+Plus
-  2 shown=dd9f
+  2 shown=5ccf
 # "From the job's zero"
 # "Machining" + "What's shown"
 # key Shift+X
-  1 shown=a19b
+  1 shown=aca3
 # copy
   2 (text to the clipboard)
 # key Shift+Escape
@@ -199,33 +199,33 @@
 # "Rules"
   2 shown=86fe
 # key Space + "Create vector texture"
-  1 left=Draw(Star) shown=1f4a
+  1 left=Draw(Star) shown=13c3
 # "3D Model" + "Layers"
-  1 left=none tab=Layers shown=7198
+  1 left=none tab=Layers shown=d3d6
 # key Alt+ArrowUp
 # key Alt+S
 # copy
-  1 copied=0 shown=e5cf
+  1 copied=0 shown=a740
 # key Delete
 # click the drawing
-  1 shapes=[1] shown=dfc8
-  2 shown=0516
+  1 shapes=[1] shown=d4e9
+  2 shown=5dc6
 # type "-3" + key Equals
 # drag
 # wheel + key Alt+F2
   1 from=[485 1015] to [561 939]
   2 from=[475 1031] to [553 953]
 # click the drawing
-  1 shapes=[10] shown=40fe
+  1 shapes=[10] shown=f62d
 # type "100"
-  2 shown=a462
+  2 shown=5497
 # "Keep the rotation centre" + "Tile Windows Horizontal"
-  1 view=2D stacked from=[730 432] to [762 400] shown=0bc1
+  1 view=2D stacked from=[730 432] to [762 400] shown=1525
 # "Show the drawing constraints"
 # drag
   3 dragging=true
-  6 shapes=[] dragging=false shown=6409
-  7 shown=718d
+  6 shapes=[] dragging=false shown=063b
+  7 shown=684e
 # drag
   3 dragging=true
   6 dragging=false
@@ -234,31 +234,31 @@
 # "Move layer 1" + key Num0
 # drag
   3 dragging=true
-  6 shapes=[1, 2, 4, 5, 7, 10, 11] dragging=false shown=872b
-  7 shown=baab
+  6 shapes=[1, 2, 4, 5, 7, 10, 11] dragging=false shown=3e14
+  7 shown=b2b5
 # paste
 # "Show shapes" + key Shift+F2
 # key Shift+V + "Edge of the left panel"
-  1 behind=1 status="1 toolpath no longer matches its shapes. Use Recalculate when you're ready." undo=14/0 project=9a7e0610 shown=f068
+  1 behind=1 status="1 toolpath no longer matches its shapes. Use Recalculate when you're ready." undo=14/0 project=9a7e0610 shown=2b4c
 # cut + key V
-  1 shapes=[] copied=7 behind=0 undo=16/0 project=851e6ea5 shown=8b9b
+  1 shapes=[] copied=7 behind=0 undo=16/0 project=851e6ea5 shown=353c
   2 (text to the clipboard)
 # key Ctrl+Z
-  1 behind=1 undo=15/1 project=f3a078a3 shown=9395
+  1 behind=1 undo=15/1 project=f3a078a3 shown=a0a8
 # key Ctrl+F9
 # drag
   3 dragging=true
-  6 shapes=[3, 6, 11] dragging=false shown=ec4f
-  7 shown=053a
+  6 shapes=[3, 6, 11] dragging=false shown=b198
+  7 shown=8ec9
 # key ArrowDown
-  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=16/0 project=7e9e1f33 shown=d658
+  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=16/0 project=7e9e1f33 shown=0fea
   2 behind=2 status="2 toolpaths no longer match their shapes. Use Recalculate when you're ready."
 # key Alt+F5
 # key Ctrl+Num0 + type "π"
-  2 from=[782 475] to [818 438] shown=0d51
+  2 from=[782 475] to [818 438] shown=2c50
 # click the drawing
-  1 shapes=[] shown=bb8f
-  2 shown=2164
+  1 shapes=[] shown=b2a1
+  2 shown=6c1f
 # type "  7  "
 # click the drawing
 # "Lock Layer 1"
@@ -267,15 +267,15 @@
   3 dragging=true
   6 dragging=false
 # key PageDown + click the drawing
-  1 view=2D from=[577 895] to [654 817] shown=c1df
+  1 view=2D from=[577 895] to [654 817] shown=e938
 # click the drawing + type "12,5"
 # right click
-  2 shown=b523
+  2 shown=00bd
 # drag
   3 dragging=true
   6 dragging=false
 # "2D View"
-  2 shown=c1df
+  2 shown=e938
 # wheel + click the drawing
   1 from=[367 939] to [463 843]
 # key Ctrl+Num0 + "Draw"
@@ -420,13 +420,13 @@
   1 tab=Layers shown=1c51
 # "OK"
   1 left=none status="Job changed: some shapes are now outside the job." undo=24/0
-  2 shown=ffdb
+  2 shown=ef5d
 # "Edit"
-  1 shown=7867
-  2 shown=4a14
+  1 shown=bb05
+  2 shown=5ddb
 # "Select all"
   1 behind=3 status="3 toolpaths no longer match their shapes. Use Recalculate when you're ready."
-  2 shown=ffdb
+  2 shown=ef5d
 # drag
   3 dragging=true
   6 dragging=false

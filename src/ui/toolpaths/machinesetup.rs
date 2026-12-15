@@ -11,6 +11,9 @@ use crate::ui::toolpaths::machines::MachinesState;
 use crate::ui::{dialog, theme};
 use egui::RichText;
 
+/// The room kept at the right of the list of machines for its scroll bar, in points.
+const SCROLL_BAR_ROOM: i8 = 14;
+
 /// The window, while open.
 #[derive(Default)]
 pub(crate) struct MachineSetup {
@@ -72,43 +75,46 @@ impl MachineFiles {
             ui.add(egui::TextEdit::singleline(typed).desired_width(ui.available_width() - 8.0).hint_text(tr("a name, a size...")));
         });
         egui::ScrollArea::vertical().max_height(360.0).auto_shrink([false, false]).show(ui, |ui| {
-            let mut maker = "\u{0}";
-            for m in MODELS.iter().filter(|m| m.matches(typed)) {
-                if m.maker != maker {
-                    maker = m.maker;
-                    crate::ui::icon_caps(ui, Icon::Machine, if maker.is_empty() { tr("Sold under many names") } else { maker });
-                }
-                let trim = crate::cam::toolpath::trim;
-                let name = if m.maker.is_empty() { m.name() } else { m.model.to_string() };
-                ui.horizontal(|ui| {
-                    if ui.selectable_label(false, name).clicked() {
-                        picked = Some(profile_of(m));
+            // Room at the right for the scroll bar, so it never runs over the sizes.
+            egui::Frame::new().inner_margin(egui::Margin { right: SCROLL_BAR_ROOM, ..egui::Margin::ZERO }).show(ui, |ui| {
+                let mut maker = "\u{0}";
+                for m in MODELS.iter().filter(|m| m.matches(typed)) {
+                    if m.maker != maker {
+                        maker = m.maker;
+                        crate::ui::icon_caps(ui, Icon::Machine, if maker.is_empty() { tr("Sold under many names") } else { maker });
                     }
-                    ui.label(
-                        RichText::new(format!("{} × {} × {} mm", trim(m.travel[0]), trim(m.travel[1]), trim(m.travel[2])))
-                            .size(11.0)
-                            .color(theme::MUTED()),
-                    );
-                });
-            }
-            let words: Vec<String> = typed.to_lowercase().split_whitespace().map(str::to_string).collect();
-            let posts: Vec<String> = self
-                .posts
-                .order()
-                .into_iter()
-                .map(|k| self.posts.name(k))
-                .filter(|p| words.iter().all(|w| p.to_lowercase().contains(w)))
-                .collect();
-            if !posts.is_empty() {
-                crate::ui::icon_caps(ui, Icon::SaveTp, tr("Another machine, by what drives it"));
-            }
-            for post in posts {
-                if ui.selectable_label(false, &post).clicked() {
-                    // Named after what drives it: "GRBL (mm)" without the kind of file.
-                    let name = post.split(" (*").next().unwrap_or(&post).to_string();
-                    picked = Some(MachineProfile::new(&name, &post));
+                    let trim = crate::cam::toolpath::trim;
+                    let name = if m.maker.is_empty() { m.name() } else { m.model.to_string() };
+                    ui.horizontal(|ui| {
+                        if ui.selectable_label(false, name).clicked() {
+                            picked = Some(profile_of(m));
+                        }
+                        ui.label(
+                            RichText::new(format!("{} × {} × {} mm", trim(m.travel[0]), trim(m.travel[1]), trim(m.travel[2])))
+                                .size(11.0)
+                                .color(theme::MUTED()),
+                        );
+                    });
                 }
-            }
+                let words: Vec<String> = typed.to_lowercase().split_whitespace().map(str::to_string).collect();
+                let posts: Vec<String> = self
+                    .posts
+                    .order()
+                    .into_iter()
+                    .map(|k| self.posts.name(k))
+                    .filter(|p| words.iter().all(|w| p.to_lowercase().contains(w)))
+                    .collect();
+                if !posts.is_empty() {
+                    crate::ui::icon_caps(ui, Icon::SaveTp, tr("Another machine, by what drives it"));
+                }
+                for post in posts {
+                    if ui.selectable_label(false, &post).clicked() {
+                        // Named after what drives it: "GRBL (mm)" without the kind of file.
+                        let name = post.split(" (*").next().unwrap_or(&post).to_string();
+                        picked = Some(MachineProfile::new(&name, &post));
+                    }
+                }
+            });
         });
         picked
     }

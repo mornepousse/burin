@@ -69,8 +69,7 @@
   1 left=Draw(Circle) shapes=[] shown=5c86
   2 shown=f5e1
 # Close + Q
-  1 left=none shown=a4f4
-  2 shown=1f85
+  1 left=none shown=1f85
 # Escape
 
 == Draw circle: Escape and Enter at once
@@ -117,7 +116,7 @@
   1 left=Draw(Circle) shapes=[] shown=5c86
   2 shown=f5e1
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=4264
+  1 left=none tab=Layers shown=eaa5
 
 == Draw circle: a toolpath's form
   1 from=[424 895] to [501 817] shown=60ee
@@ -336,7 +335,7 @@
   1 left=Draw(Rect) shapes=[] shown=5c86
   2 shown=a4f4
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=4264
+  1 left=none tab=Layers shown=eaa5
 
 == Draw rectangle: a toolpath's form
   1 from=[424 895] to [501 817] shown=60ee
@@ -389,7 +388,7 @@
   2 shown=7436
 # Draw polygon
   1 left=Draw(Polygon) shapes=[] shown=5c86
-  2 shown=edd1
+  2 shown=69ca
 # Close
   1 left=none
   2 shown=1f85
@@ -399,7 +398,7 @@
   2 shown=7436
 # Draw polygon
   1 left=Draw(Polygon) shapes=[] shown=5c86
-  2 shown=edd1
+  2 shown=69ca
 # Escape
   1 left=none shown=1f85
 
@@ -408,32 +407,32 @@
   2 shown=7436
 # Draw polygon
   1 left=Draw(Polygon) shapes=[] shown=5c86
-  2 shown=edd1
+  2 shown=69ca
 # Enter
-  1 left=Draw(Polygon editing) shapes=[6] undo=1/0 dirty=true project=3e22ed64 shown=10ba
-  2 shown=a7ff
+  1 left=Draw(Polygon editing) shapes=[6] undo=1/0 dirty=true project=3e22ed64 shown=0f07
+  2 shown=e050
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=0/1 project=41cf1915 shown=9bb7
+  1 shapes=[] status="Undid the last change" undo=0/1 project=41cf1915 shown=b75e
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=3e22ed64 shown=68e0
+  1 status="Redid the change" undo=1/0 project=3e22ed64 shown=336e
 
 == Draw polygon + Enter
   1 from=[424 895] to [501 817] shown=60ee
   2 shown=7436
 # in the same frame
   1 left=Draw(Polygon) shapes=[] shown=5c86
-  2 shown=edd1
+  2 shown=69ca
 
 == Draw polygon, from Design
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
   2 shown=83c2
 # Draw polygon
   1 left=Draw(Polygon) shapes=[] shown=459a
-  2 shown=8974
+  2 shown=ebaf
 # F12
   1 screen=Work Machining from=[594 895] to [671 817] shown=8b28
 # Design
-  1 screen=Work Design from=[577 895] to [654 817] shown=8974
+  1 screen=Work Design from=[577 895] to [654 817] shown=ebaf
 # Escape
   1 left=none shown=ea39
 
@@ -442,7 +441,7 @@
   2 shown=7436
 # Draw star
   1 left=Draw(Star) shapes=[] shown=5c86
-  2 shown=cef6
+  2 shown=ac05
 # Close
   1 left=none
   2 shown=1f85
@@ -452,7 +451,7 @@
   2 shown=7436
 # Draw star
   1 left=Draw(Star) shapes=[] shown=5c86
-  2 shown=cef6
+  2 shown=ac05
 # Escape
   1 left=none shown=1f85
 
@@ -461,32 +460,32 @@
   2 shown=7436
 # Draw star
   1 left=Draw(Star) shapes=[] shown=5c86
-  2 shown=cef6
+  2 shown=ac05
 # Enter
-  1 left=Draw(Star editing) shapes=[6] undo=1/0 dirty=true project=f8471908 shown=8a2d
-  2 shown=bb35
+  1 left=Draw(Star editing) shapes=[6] undo=1/0 dirty=true project=f8471908 shown=8f24
+  2 shown=5159
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=0/1 project=41cf1915 shown=e051
+  1 shapes=[] status="Undid the last change" undo=0/1 project=41cf1915 shown=0a43
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=f8471908 shown=15e7
+  1 status="Redid the change" undo=1/0 project=f8471908 shown=c912
 
 == Draw star + Enter
   1 from=[424 895] to [501 817] shown=60ee
   2 shown=7436
 # in the same frame
   1 left=Draw(Star) shapes=[] shown=5c86
-  2 shown=cef6
+  2 shown=ac05
 
 == Draw star, from Design
   1 screen=Work Design from=[577 895] to [654 817] shown=d998
   2 shown=83c2
 # Draw star
   1 left=Draw(Star) shapes=[] shown=459a
-  2 shown=4dc4
+  2 shown=1646
 # F12
   1 screen=Work Machining from=[594 895] to [671 817] shown=8b28
 # Design
-  1 screen=Work Design from=[577 895] to [654 817] shown=4dc4
+  1 screen=Work Design from=[577 895] to [654 817] shown=1646
 # Escape
   1 left=none shown=ea39
 
@@ -600,7 +599,7 @@
   1 left=Draw(Polyline) shapes=[] shown=5c86
   2 shown=320e
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=4264
+  1 left=none tab=Layers shown=eaa5
 
 == Draw lines: a toolpath's form
   1 from=[424 895] to [501 817] shown=60ee
@@ -811,7 +810,7 @@
   1 left=Draw(Curve) shapes=[] shown=5c86
   2 shown=3c5d
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=4264
+  1 left=none tab=Layers shown=eaa5
 
 == Draw curve: a toolpath's form
   1 from=[424 895] to [501 817] shown=60ee
@@ -983,8 +982,7 @@
   1 left=Draw(Text)
   2 shown=8c43
 # Close + Q
-  1 left=none shapes=[] shown=a4f4
-  2 shown=1f85
+  1 left=none shapes=[] shown=1f85
 # Escape
 
 == Draw text: Escape and Enter at once
@@ -1031,7 +1029,7 @@
   1 left=Draw(Text)
   2 shown=8c43
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=7f7c
+  1 left=none tab=Layers shown=0ab1
 
 == Draw text: a toolpath's form
   1 from=[424 895] to [501 817] shown=60ee
@@ -1197,7 +1195,7 @@
   1 left=Draw(Code) shapes=[] shown=5c86
   2 shown=c93b
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=4264
+  1 left=none tab=Layers shown=eaa5
 
 == Draw a QR code or a bar code: a toolpath's form
   1 from=[424 895] to [501 817] shown=60ee
@@ -1357,7 +1355,7 @@
   1 left=Xform(TextOnCurve)
   2 shown=51c8
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=7f7c
+  1 left=none tab=Layers shown=0ab1
 
 == Text on a curve: a toolpath's form
   1 from=[424 895] to [501 817] shown=60ee
@@ -1516,7 +1514,7 @@
   1 left=Xform(Dimension)
   2 shown=5d09
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=7f7c
+  1 left=none tab=Layers shown=0ab1
 
 == Dimensions: a toolpath's form
   1 from=[424 895] to [501 817] shown=60ee
@@ -1676,7 +1674,7 @@
   1 left=Xform(Trim)
   2 shown=e675
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=7f7c
+  1 left=none tab=Layers shown=0ab1
 
 == Trim lines: a toolpath's form
   1 from=[424 895] to [501 817] shown=60ee
@@ -1839,7 +1837,7 @@
   1 left=Xform(Join)
   2 shown=8b6f
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=7f7c
+  1 left=none tab=Layers shown=0ab1
 
 == Join vectors: a toolpath's form
   1 from=[424 895] to [501 817] shown=60ee
@@ -2002,7 +2000,7 @@
   1 left=Xform(Fillet)
   2 shown=3498
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=7f7c
+  1 left=none tab=Layers shown=0ab1
 
 == Create fillets: a toolpath's form
   1 from=[424 895] to [501 817] shown=60ee
@@ -2164,7 +2162,7 @@
   1 left=Xform(Validate)
   2 shown=bd8e
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=7f7c
+  1 left=none tab=Layers shown=0ab1
 
 == Vector validator: a toolpath's form
   1 from=[424 895] to [501 817] shown=60ee
@@ -2281,8 +2279,7 @@
   1 left=Xform(Bulk)
   2 shown=a5c1
 # Close + Q
-  1 left=Draw(Rect editing) shapes=[6] undo=1/0 dirty=true project=5b8b4636 shown=3a03
-  2 shown=066a
+  1 left=Draw(Rect editing) shapes=[6] undo=1/0 dirty=true project=5b8b4636 shown=066a
 # Escape
   1 left=none shown=ffff
 
@@ -2327,7 +2324,7 @@
   1 left=Xform(Bulk)
   2 shown=a5c1
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=7f7c
+  1 left=none tab=Layers shown=0ab1
 
 == Modify several shapes: a toolpath's form
   1 from=[424 895] to [501 817] shown=60ee
@@ -2489,7 +2486,7 @@
   1 left=Trace
   2 shown=821d
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=7f7c
+  1 left=none tab=Layers shown=0ab1
 
 == Trace bitmap: a toolpath's form
   1 from=[424 895] to [501 817] shown=60ee
@@ -2659,7 +2656,7 @@
   1 left=Xform(WaveTexture)
   2 shown=81c9
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=7f7c
+  1 left=none tab=Layers shown=0ab1
 
 == Create vector texture: a toolpath's form
   1 from=[424 895] to [501 817] shown=60ee
@@ -2829,7 +2826,7 @@
   1 left=Xform(Offset)
   2 shown=c1e2
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=7f7c
+  1 left=none tab=Layers shown=0ab1
 
 == Offset: a toolpath's form
   1 from=[424 895] to [501 817] shown=60ee
@@ -2995,7 +2992,7 @@
   1 left=Xform(BlockCopy)
   2 shown=3686
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=7f7c
+  1 left=none tab=Layers shown=0ab1
 
 == Array copy: a toolpath's form
   1 from=[424 895] to [501 817] shown=60ee
@@ -3161,7 +3158,7 @@
   1 left=Xform(CircularCopy)
   2 shown=63c5
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=7f7c
+  1 left=none tab=Layers shown=0ab1
 
 == Circular copy: a toolpath's form
   1 from=[424 895] to [501 817] shown=60ee
@@ -3327,7 +3324,7 @@
   1 left=Xform(CopyAlong)
   2 shown=2ed7
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=7f7c
+  1 left=none tab=Layers shown=0ab1
 
 == Copy along vectors: a toolpath's form
   1 from=[424 895] to [501 817] shown=60ee
@@ -3493,7 +3490,7 @@
   1 left=Xform(Nest)
   2 shown=7341
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=7f7c
+  1 left=none tab=Layers shown=0ab1
 
 == Nest parts: a toolpath's form
   1 from=[424 895] to [501 817] shown=60ee
@@ -3656,7 +3653,7 @@
   1 left=Xform(Constraints)
   2 shown=cb33
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=7f7c
+  1 left=none tab=Layers shown=0ab1
 
 == Smart dimension: a toolpath's form
   1 from=[424 895] to [501 817] shown=60ee
@@ -3819,7 +3816,7 @@
   1 left=Xform(Constraints)
   2 shown=c8b0
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=7f7c
+  1 left=none tab=Layers shown=0ab1
 
 == Drawing constraints: a toolpath's form
   1 from=[424 895] to [501 817] shown=60ee
@@ -3984,7 +3981,7 @@
   1 left=Xform(Move)
   2 shown=e088
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=7f7c
+  1 left=none tab=Layers shown=0ab1
 
 == Move: a toolpath's form
   1 from=[424 895] to [501 817] shown=60ee
@@ -4150,7 +4147,7 @@
   1 left=Xform(Scale)
   2 shown=205a
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=7f7c
+  1 left=none tab=Layers shown=0ab1
 
 == Set size: a toolpath's form
   1 from=[424 895] to [501 817] shown=60ee
@@ -4316,7 +4313,7 @@
   1 left=Xform(Rotate)
   2 shown=6067
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=7f7c
+  1 left=none tab=Layers shown=0ab1
 
 == Rotate: a toolpath's form
   1 from=[424 895] to [501 817] shown=60ee
@@ -4478,7 +4475,7 @@
   1 left=Xform(Mirror)
   2 shown=9b0d
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=7f7c
+  1 left=none tab=Layers shown=0ab1
 
 == Mirror: a toolpath's form
   1 from=[424 895] to [501 817] shown=60ee
@@ -4640,7 +4637,7 @@
   1 left=Xform(Align)
   2 shown=3510
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=7f7c
+  1 left=none tab=Layers shown=0ab1
 
 == Alignment tools: a toolpath's form
   1 from=[424 895] to [501 817] shown=60ee
@@ -4757,8 +4754,7 @@
   1 left=Xform(Distort)
   2 shown=7b35
 # Close + Q
-  1 left=Draw(Rect editing) shapes=[6] undo=1/0 dirty=true project=5b8b4636 shown=3a03
-  2 shown=066a
+  1 left=Draw(Rect editing) shapes=[6] undo=1/0 dirty=true project=5b8b4636 shown=066a
 # Escape
   1 left=none shown=ffff
 
@@ -4803,7 +4799,7 @@
   1 left=Xform(Distort)
   2 shown=7b35
 # Apply + Ctrl+L
-  1 left=none tab=Layers shown=7f7c
+  1 left=none tab=Layers shown=0ab1
 
 == Distort object: a toolpath's form
   1 from=[424 895] to [501 817] shown=60ee

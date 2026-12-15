@@ -29,7 +29,7 @@
 # drag
 # "3D finishing toolpath"
   1 right=Op(Finish3D None)
-  2 shown=39b7
+  2 shown=768e
 # "View along Y"
 # wheel
 # key Alt+Delete
@@ -140,8 +140,7 @@
 # type "1e9"
   1 undo=3/0 project=88366e98
 # "New"
-  1 left=Job(new) right=List shapes=[] toolpath=none from=[590 896] to [665 821] status="Ready" undo=0/0 dirty=false project=75765759 shown=4016
-  2 shown=a283
+  1 left=Job(new) right=List shapes=[] toolpath=none from=[590 896] to [665 821] status="Ready" undo=0/0 dirty=false project=75765759 shown=a283
 # "View"
   2 shown=54b4
 # "Show Shapes"
@@ -293,8 +292,7 @@
   1 shapes=[1] from=[643 906] to [694 855] shown=7f51
   2 from=[644 906] to [694 855] shown=9b71
 # "Stock & origin..."
-  1 left=Job undo=3/0 shown=77e5
-  2 shown=4363
+  1 left=Job undo=3/0 shown=4363
 # key Equals
 # drag
   3 dragging=true
@@ -346,8 +344,7 @@
   3 dragging=true
   6 dragging=false
 # "Copy Toolpaths in a Grid"
-  2 shown=9312
-  3 windows=["Copy Toolpaths in a Grid"] shown=0438
+  2 windows=["Copy Toolpaths in a Grid"] shown=0438
 # key Alt+F3
 # drag
 # paste
@@ -370,11 +367,11 @@
   1 project=61391aa0 shown=a05a
 # drag
 # "Toolpath preview" + "Machine files"
-  1 right=Save shown=f384
+  1 right=Save shown=ba23
 # key R + right click
 # cut + "Calculate"
-  1 shapes=[] toolpath=3 status="4 copies made in 3 new toolpaths. The toolpaths copied are now hidden, so the file won't cut them twice." undo=8/0 project=7d6d8ee5 shown=dd75
-  2 windows=[] shown=80fa (text to the clipboard)
+  1 shapes=[] toolpath=3 status="4 copies made in 3 new toolpaths. The toolpaths copied are now hidden, so the file won't cut them twice." undo=8/0 project=7d6d8ee5 shown=72ab
+  2 windows=[] shown=5260 (text to the clipboard)
 # no box
 # "Select all"
 # "Import a file: drawing, picture or 3D model"
@@ -384,12 +381,12 @@
 # drag
 # "Show grid" + "Sheets"
 # right click + right click
-  1 shown=c956
-  2 shown=80fa
+  1 shown=3548
+  2 shown=5260
 # drag
 # ""
-  1 project=9417a912 shown=da2a
-  2 shown=0f5b
+  1 project=9417a912 shown=7010
+  2 shown=9d27
 # "Tile Windows Horizontal" + "Profile cut"
 # key Ctrl+Tab
 # "View cube"

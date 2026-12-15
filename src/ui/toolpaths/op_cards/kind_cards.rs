@@ -4,7 +4,7 @@ use crate::cam::toolpath::{self, FluteEnds, Op};
 use crate::ui::icons::Icon;
 use crate::ui::panels::note;
 use crate::ui::theme;
-use crate::ui::{card, count_box, labelled, labelled_formula};
+use crate::ui::{card, labelled, labelled_count, labelled_formula};
 use egui::{RichText, Ui};
 
 pub(in crate::ui::toolpaths) fn drill_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
@@ -111,10 +111,7 @@ pub(in crate::ui::toolpaths) fn thread_cards(ui: &mut Ui, op: &mut Op, unit: &st
         if labelled(ui, crate::i18n::tr("Thread depth"), theme::LABEL_ANGLE_ROWS, &mut depth, theme::FIELD_FORM_WIDER, unit) {
             op.thread_depth = depth.max(0.0);
         }
-        ui.horizontal(|ui| {
-            ui.label(crate::i18n::tr("Passes"));
-            count_box(ui, &mut op.thread_passes, 44.0);
-        });
+        labelled_count(ui, crate::i18n::tr("Passes"), theme::LABEL_ANGLE_ROWS, &mut op.thread_passes, theme::FIELD_FORM_WIDER);
         op.thread_passes = op.thread_passes.max(1);
         ui.checkbox(&mut op.thread_left, crate::i18n::tr("Left-hand thread"));
         let wording = crate::i18n::tr(

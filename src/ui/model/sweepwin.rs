@@ -6,7 +6,7 @@ use crate::i18n::tr;
 use crate::model3d::relief::{Combine, Component, Grid, Profile};
 use crate::model3d::sweep::*;
 use crate::project::Doc;
-use crate::ui::app::{Model3d, Work};
+use crate::ui::app::{Model3d, WindowLayout, Work};
 use crate::ui::dialog;
 use crate::ui::dialog::FitsTheScreen;
 use crate::ui::model::modeltools::ModelToolsState;
@@ -87,40 +87,34 @@ impl Model3d {
         true
     }
 
-    pub(crate) fn sweep_window(&mut self, work: &mut Work, ctx: &egui::Context) {
+    pub(crate) fn sweep_window(&mut self, work: &mut Work, layout: &WindowLayout, ctx: &egui::Context) {
         let Some(mut form) = self.model_tools.sweep.take() else { return };
         let mut open = true;
         let (mut apply, mut close, mut use_selection, mut add_pair) = (false, false, false, false);
         let unit = work.doc.job.unit();
-        dialog::tool_window_at(
-            tr("Two Rail Sweep"),
-            "two-rail-sweep",
-            &mut open,
-            egui::Align2::LEFT_TOP,
-            ctx.content_rect().left_top() + egui::vec2(260.0, 90.0),
-        )
-        .show_fitting(ctx, |ui| {
-            ui.set_max_width(300.0);
-            ui.label(
-                egui::RichText::new(tr("Choose the two rails first, then the open cross sections, and click Use Selection."))
-                    .size(12.0)
-                    .color(MUTED()),
-            );
-            ui.label(tf!("Rail pairs: {}, cross sections: {}", form.rails.len() / 2, form.sections.len()));
-            ui.horizontal(|ui| {
-                use_selection = ui.button(tr("Use Selection")).clicked();
-                add_pair = ui
-                    .button(tr("Add Pair"))
-                    .on_hover_text(tr("Adds the two chosen shapes as another pair of rails, left then right."))
-                    .clicked();
+        dialog::tool_window_at(tr("Two Rail Sweep"), "two-rail-sweep", &mut open, egui::Align2::LEFT_TOP, layout.beside_left_panel(ctx))
+            .show_fitting(ctx, |ui| {
+                ui.set_max_width(300.0);
+                ui.label(
+                    egui::RichText::new(tr("Choose the two rails first, then the open cross sections, and click Use Selection."))
+                        .size(12.0)
+                        .color(MUTED()),
+                );
+                ui.label(tf!("Rail pairs: {}, cross sections: {}", form.rails.len() / 2, form.sections.len()));
+                ui.horizontal(|ui| {
+                    use_selection = ui.button(tr("Use Selection")).clicked();
+                    add_pair = ui
+                        .button(tr("Add Pair"))
+                        .on_hover_text(tr("Adds the two chosen shapes as another pair of rails, left then right."))
+                        .clicked();
+                });
+                swap_or_clear_rails(ui, &mut form);
+                sweep_choices(ui, &mut form, unit);
+                ui.horizontal(|ui| {
+                    apply = crate::ui::main_button(ui, tr("Apply")).clicked();
+                    close = ui.button(tr("Close")).clicked();
+                });
             });
-            swap_or_clear_rails(ui, &mut form);
-            sweep_choices(ui, &mut form, unit);
-            ui.horizontal(|ui| {
-                apply = crate::ui::main_button(ui, tr("Apply")).clicked();
-                close = ui.button(tr("Close")).clicked();
-            });
-        });
         if use_selection {
             sweep_use_selection(work, &mut form);
         }
@@ -192,51 +186,45 @@ impl Model3d {
         true
     }
 
-    pub(crate) fn extrude_window(&mut self, work: &mut Work, ctx: &egui::Context) {
+    pub(crate) fn extrude_window(&mut self, work: &mut Work, layout: &WindowLayout, ctx: &egui::Context) {
         let Some(mut form) = self.model_tools.extrude.take() else { return };
         let mut open = true;
         let (mut apply, mut close, mut use_selection) = (false, false, false);
         let unit = work.doc.job.unit();
-        dialog::tool_window_at(
-            tr("Extrude and Weave"),
-            "extrude-weave",
-            &mut open,
-            egui::Align2::LEFT_TOP,
-            ctx.content_rect().left_top() + egui::vec2(260.0, 90.0),
-        )
-        .show_fitting(ctx, |ui| {
-            ui.set_max_width(300.0);
-            ui.label(
-                egui::RichText::new(tr("Choose the rails first, then the open cross section last, and click Use Selection."))
-                    .size(12.0)
-                    .color(MUTED()),
-            );
-            ui.label(tf!("Rails: {}, cross sections: {}", form.rails.len(), form.sections.len()));
-            ui.horizontal(|ui| {
-                use_selection = ui.button(tr("Use Selection")).clicked();
-                if ui.button(tr("Clear Rails")).clicked() {
-                    form.rails.clear();
-                    form.sections.clear();
+        dialog::tool_window_at(tr("Extrude and Weave"), "extrude-weave", &mut open, egui::Align2::LEFT_TOP, layout.beside_left_panel(ctx))
+            .show_fitting(ctx, |ui| {
+                ui.set_max_width(300.0);
+                ui.label(
+                    egui::RichText::new(tr("Choose the rails first, then the open cross section last, and click Use Selection."))
+                        .size(12.0)
+                        .color(MUTED()),
+                );
+                ui.label(tf!("Rails: {}, cross sections: {}", form.rails.len(), form.sections.len()));
+                ui.horizontal(|ui| {
+                    use_selection = ui.button(tr("Use Selection")).clicked();
+                    if ui.button(tr("Clear Rails")).clicked() {
+                        form.rails.clear();
+                        form.sections.clear();
+                    }
+                });
+                if form.sections.is_empty() {
+                    component_as_cross_section(work, ui);
                 }
-            });
-            if form.sections.is_empty() {
-                component_as_cross_section(work, ui);
-            }
-            ui.checkbox(&mut form.sharp_corners, tr("Create sharp corners"));
-            tiling_choices(ui, &mut form, unit);
-            weave_choices(ui, &mut form);
-            ui.horizontal(|ui| {
-                ui.checkbox(&mut form.exact_height, tr("Scale to exact height"));
-                ui.add_enabled_ui(form.exact_height, |ui| {
-                    crate::ui::number(ui, &mut form.height, 50.0);
-                    ui.label(unit);
+                ui.checkbox(&mut form.sharp_corners, tr("Create sharp corners"));
+                tiling_choices(ui, &mut form, unit);
+                weave_choices(ui, &mut form);
+                ui.horizontal(|ui| {
+                    ui.checkbox(&mut form.exact_height, tr("Scale to exact height"));
+                    ui.add_enabled_ui(form.exact_height, |ui| {
+                        crate::ui::number(ui, &mut form.height, 50.0);
+                        ui.label(unit);
+                    });
+                });
+                ui.horizontal(|ui| {
+                    apply = crate::ui::main_button(ui, tr("Apply")).clicked();
+                    close = ui.button(tr("Close")).clicked();
                 });
             });
-            ui.horizontal(|ui| {
-                apply = crate::ui::main_button(ui, tr("Apply")).clicked();
-                close = ui.button(tr("Close")).clicked();
-            });
-        });
         if use_selection {
             extrude_use_selection(work, &mut form);
         }

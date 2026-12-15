@@ -56,7 +56,16 @@ impl Spelling {
         ui.add(TextEdit::multiline(&mut f.text).desired_rows(2).desired_width(f32::INFINITY));
         self.check_spelling(ui, &mut f.text);
         crate::ui::drawing::fontpick::style_picker(ui, &mut f.text_style, &f.text);
-        labelled_formula(ui, crate::i18n::tr("Height"), 54.0, &mut f.text_height, slot(&mut f.formulas, "text_height"), 54.0, unit);
+        // Flush left, as the style's rows above it.
+        labelled_formula(
+            ui,
+            crate::i18n::tr("Height"),
+            crate::ui::theme::LABEL_AUTO,
+            &mut f.text_height,
+            slot(&mut f.formulas, "text_height"),
+            54.0,
+            unit,
+        );
         // Filling a shape: the selected shapes that aren't this text.
         let target = geom::bbox(
             work.doc
@@ -325,10 +334,7 @@ fn rect_size_fields(ui: &mut Ui, f: &mut DrawForm, unit: &str) {
 
 fn polygon_size_fields(ui: &mut Ui, f: &mut DrawForm, unit: &str) {
     labelled_formula(ui, crate::i18n::tr("Radius"), 54.0, &mut f.r, slot(&mut f.formulas, "r"), 54.0, unit);
-    ui.horizontal(|ui| {
-        ui.label(crate::i18n::tr("Sides"));
-        count_box(ui, &mut f.sides, 54.0);
-    });
+    labelled_count(ui, crate::i18n::tr("Sides"), 54.0, &mut f.sides, 54.0);
     // The length of one side, which sets the radius for the number of sides.
     let mut side = DrawForm::side_of(f.r, f.sides);
     if labelled(ui, crate::i18n::tr("Side length"), 54.0, &mut side, 54.0, unit) && side > 0.0 {
@@ -340,10 +346,7 @@ fn polygon_size_fields(ui: &mut Ui, f: &mut DrawForm, unit: &str) {
 fn star_size_fields(ui: &mut Ui, f: &mut DrawForm, unit: &str) {
     labelled_formula(ui, crate::i18n::tr("Tips at"), 54.0, &mut f.r, slot(&mut f.formulas, "r"), 54.0, unit);
     labelled_formula(ui, crate::i18n::tr("Hollows at"), 54.0, &mut f.inner, slot(&mut f.formulas, "inner"), 54.0, unit);
-    ui.horizontal(|ui| {
-        ui.label(crate::i18n::tr("Points"));
-        count_box(ui, &mut f.sides, 54.0);
-    });
+    labelled_count(ui, crate::i18n::tr("Points"), 54.0, &mut f.sides, 54.0);
 }
 
 fn spiral_size_fields(ui: &mut Ui, f: &mut DrawForm, unit: &str) {
@@ -381,8 +384,11 @@ fn fit_text_row(ui: &mut Ui, f: &mut DrawForm, target: Option<(geom::P, geom::P)
         let fit = ui
             .add_enabled(target.is_some(), egui::Button::new(crate::i18n::tr("Fit to Selected Shape")))
             .on_disabled_hover_text(crate::i18n::tr("Select the shape to fill first."));
-        number(ui, &mut f.fill_percent, 40.0);
-        ui.label("%");
+        // The box and its unit go to the next line together, never apart.
+        ui.horizontal(|ui| {
+            number(ui, &mut f.fill_percent, 40.0);
+            ui.label("%");
+        });
         if fit.clicked() {
             let layout = crate::fonts::BoxLayout {
                 percent: f.fill_percent,

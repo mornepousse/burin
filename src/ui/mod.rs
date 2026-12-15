@@ -219,8 +219,8 @@ impl App {
         self.model3d.sculpt_window(&mut self.work, ctx);
         self.model3d.replace_below_window(&mut self.work, ctx);
         self.model3d.emboss_window(&mut self.work, ctx);
-        self.model3d.sweep_window(&mut self.work, ctx);
-        self.model3d.extrude_window(&mut self.work, ctx);
+        self.model3d.sweep_window(&mut self.work, &self.layout, ctx);
+        self.model3d.extrude_window(&mut self.work, &self.layout, ctx);
         self.model3d.model_tools.slice_model_window(&mut self.work, ctx);
         self.model3d.model_tools.draft_model_window(&mut self.work, ctx);
         self.model3d.model_tools.turn_spin_window(&mut self.work, ctx);

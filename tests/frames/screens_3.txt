@@ -105,8 +105,7 @@
   2 shown=0884
 
 == screen array
-  1 screen=Work Design left=Xform(BlockCopy) shapes=[1] from=[577 895] to [654 817] project=bef0a13d shown=9a89
-  2 shown=bbcf
+  1 screen=Work Design left=Xform(BlockCopy) shapes=[1] from=[577 895] to [654 817] project=bef0a13d shown=bbcf
 # Close (if any) + Enter
   1 left=none
   2 shown=60ac
@@ -130,8 +129,7 @@
   1 shapes=[1] shown=d7d7
 
 == screen code-narrow
-  1 left=Draw(Code editing) right=List shut shapes=[1] from=[355 895] to [357 893] project=0f734d86 shown=ac10
-  2 shown=9a5a
+  1 left=Draw(Code editing) right=List shut shapes=[1] from=[355 895] to [357 893] project=0f734d86 shown=9a5a
 # Close (if any) + Enter
   1 undo=1/0 dirty=true
   2 shown=a24d
@@ -145,8 +143,7 @@
 # Ctrl+A + Escape
 
 == screen code-remarks
-  1 screen=Work Design left=Draw(Code editing) right=List shut shapes=[1] from=[366 895] to [368 893] project=e1088e82 shown=4b88
-  2 shown=ffe4
+  1 screen=Work Design left=Draw(Code editing) right=List shut shapes=[1] from=[366 895] to [368 893] project=e1088e82 shown=ffe4
 # Close (if any) + Enter
   1 undo=1/0 dirty=true
   2 shown=2cdf
@@ -185,8 +182,7 @@
   1 shapes=[1] shown=97ed
 
 == screen varshape
-  1 screen=Work Design left=Draw(Rect editing) right=List shut shapes=[1] from=[577 895] to [654 817] status="1 shape redrawn with the new values." undo=3/0 dirty=true project=042c7f9f shown=0066
-  2 shown=298a
+  1 screen=Work Design left=Draw(Rect editing) right=List shut shapes=[1] from=[577 895] to [654 817] status="1 shape redrawn with the new values." undo=3/0 dirty=true project=042c7f9f shown=298a
 # Close (if any) + Enter
   1 left=none
   2 shown=a5af
@@ -201,8 +197,7 @@
   1 shapes=[1] shown=a5af
 
 == screen guideprops
-  1 screen=Work Machining right=List shut shapes=[] from=[441 895] to [518 817] project=54ededae shown=0d66
-  2 windows=["Guide"] shown=f359
+  1 screen=Work Machining right=List shut shapes=[] from=[441 895] to [518 817] project=54ededae windows=["Guide"] shown=f359
 # Close (if any) + Enter
   2 windows=[] shown=0d66
 # Ctrl+Z
@@ -253,8 +248,7 @@
 # Ctrl+A + Escape
 
 == screen moulding
-  1 right=Op(Moulding None) from=[424 895] to [501 817] project=95e94ff2 shown=3936
-  2 shown=804c
+  1 right=Op(Moulding None) from=[424 895] to [501 817] project=95e94ff2 shown=804c
 # Close (if any) + Enter
   1 right=List
   2 shown=cbe3
@@ -332,8 +326,7 @@
 # Ctrl+A + Escape
 
 == screen profile
-  1 right=Op(Profile None) shapes=[1] from=[424 895] to [501 817] project=bef0a13d shown=68c1
-  2 shown=3225
+  1 right=Op(Profile None) shapes=[1] from=[424 895] to [501 817] project=bef0a13d shown=3225
 # Close (if any) + Enter
   1 right=List
   2 shown=69b5
@@ -372,8 +365,7 @@
   1 shapes=[1] shown=3b10
 
 == screen selector
-  1 right=Op(Profile None) shapes=[1] from=[424 895] to [501 817] project=bef0a13d shown=68c1
-  2 windows=["Vector Selector"] shown=cc56
+  1 right=Op(Profile None) shapes=[1] from=[424 895] to [501 817] project=bef0a13d windows=["Vector Selector"] shown=cc56
 # Close (if any) + Enter
   1 right=List windows=[] shown=3225
   2 shown=69b5
@@ -400,7 +392,7 @@
   1 shapes=[1] shown=8e8c
 
 == screen finishchain
-  1 screen=Work Machining right=Op(Finish3D None) shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=42b44a1a shown=48d7
+  1 screen=Work Machining right=Op(Finish3D None) shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=42b44a1a shown=4892
 # Close (if any) + Enter
   1 right=List
   2 shown=03cb
@@ -437,8 +429,7 @@
   1 shapes=[1] shown=0ede
 
 == screen plates
-  1 screen=Work Design left=Job(new) right=List shut from=[577 895] to [579 893] project=37b630d2 shown=09fb
-  2 windows=["Plates from Data"] shown=3b38
+  1 screen=Work Design left=Job(new) right=List shut from=[577 895] to [579 893] project=37b630d2 windows=["Plates from Data"] shown=3b38
 # Close (if any) + Enter
 # Ctrl+Z
 # Escape
@@ -462,8 +453,7 @@
   1 shapes=[1] shown=5c3d
 
 == screen nestfill
-  1 screen=Work Design left=Xform(Nest) right=List shut from=[577 895] to [654 817] project=8d3f2fc2 shown=a056
-  2 shown=ca26
+  1 screen=Work Design left=Xform(Nest) right=List shut from=[577 895] to [654 817] project=8d3f2fc2 shown=ca26
 # Close (if any) + Enter
   1 left=none
   2 shown=88ce
@@ -499,8 +489,7 @@
   2 shown=06a0
 
 == screen toolgroups
-  1 screen=Work Machining right=Op(Profile None) shapes=[] from=[594 895] to [671 817] project=75765759 shown=2403
-  2 windows=["Tool List"] shown=1542
+  1 screen=Work Machining right=Op(Profile None) shapes=[] from=[594 895] to [671 817] project=75765759 windows=["Tool List"] shown=1542
 # Close (if any) + Enter
   1 right=List
   2 shown=d775
@@ -538,7 +527,7 @@
   1 shapes=[1] shown=69b5
 
 == screen posts
-  1 screen=Work Machining right=Save shapes=[1] toolpath=0 model=made from=[594 895] to [671 817] undo=1/0 dirty=true project=13bcd925 shown=c863
+  1 screen=Work Machining right=Save shapes=[1] toolpath=0 model=made from=[594 895] to [671 817] undo=1/0 dirty=true project=13bcd925 shown=768a
 # Close (if any) + Enter
   1 right=List
   2 shown=be5b
@@ -553,15 +542,14 @@
   1 shapes=[1] shown=4f2f
 
 == screen machinesetup2
-  1 screen=Work Machining right=Machines shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=42b44a1a shown=7ca6
-  2 windows=["Set up your machine"] shown=0c23
+  1 screen=Work Machining right=Machines shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=42b44a1a windows=["Set up your machine"] shown=6a08
 # Close (if any) + Enter
 # Ctrl+Z
 # Escape
 # ArrowDown
 # Ctrl+Y
 # Ctrl+A + Escape
-  1 shapes=[1, 2, 3] shown=4986
+  1 shapes=[1, 2, 3] shown=b35f
 
 == screen importdrill
   1 right=Preview shapes=[4, 5, 6, 7] toolpath=0 component=1 model=made from=[424 895] to [427 892] status="Imported plate.drl. The file doesn't say where the point goes in its numbers: they were taken with 3 digits after it. It is 83.0 × 53.0 mm." undo=1/0 dirty=true project=823ac4d3 shown=3381

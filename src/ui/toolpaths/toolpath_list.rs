@@ -404,12 +404,8 @@ fn backlit_fields(ui: &mut Ui, layers: &mut BoardLayers, unit: &str) {
             ui.label(crate::i18n::tr("Lamp"));
             ui.color_edit_button_srgb(&mut lamp.colour);
         });
-        ui.label(crate::i18n::tr("Half the light gets through"));
-        ui.horizontal(|ui| {
-            crate::ui::number(ui, &mut lamp.thickness, 54.0);
-            lamp.thickness = lamp.thickness.max(0.0);
-            ui.label(unit);
-        });
+        crate::ui::labelled(ui, crate::i18n::tr("Half the light gets through"), theme::LABEL_AUTO, &mut lamp.thickness, 54.0, unit);
+        lamp.thickness = lamp.thickness.max(0.0);
     }
 }
 

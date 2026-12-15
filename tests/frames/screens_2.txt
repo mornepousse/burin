@@ -34,8 +34,7 @@
   1 shapes=[1, 2, 3, 4, 5] shown=d0af
 
 == screen textfit
-  1 screen=Work Design left=Draw(Text) right=List shut shapes=[1] from=[577 895] to [654 817] project=dabd6459 shown=b856
-  2 shown=e106
+  1 screen=Work Design left=Draw(Text) right=List shut shapes=[1] from=[577 895] to [654 817] project=dabd6459 shown=e106
 # Close (if any) + Enter
   1 left=none
   2 shown=65e5
@@ -63,8 +62,7 @@
   2 shown=c94a
 
 == screen editturnedtext
-  1 left=Draw(Text editing) right=List shut shapes=[1] from=[566 895] to [643 817] undo=1/0 dirty=true project=456fb4de shown=1713
-  2 shown=8ba7
+  1 left=Draw(Text editing) right=List shut shapes=[1] from=[566 895] to [643 817] undo=1/0 dirty=true project=456fb4de shown=8ba7
 # Close (if any) + Enter
   1 left=none
   2 shown=1f12
@@ -95,8 +93,7 @@
   1 shapes=[1] shown=2aa3
 
 == screen similar
-  1 screen=Work Design left=Xform(Bulk) shapes=[1, 2, 3, 4] from=[577 895] to [654 817] status="4 similar shapes selected." project=0a060696 shown=51df
-  2 shown=c28f
+  1 screen=Work Design left=Xform(Bulk) shapes=[1, 2, 3, 4] from=[577 895] to [654 817] status="4 similar shapes selected." project=0a060696 shown=c28f
 # Close (if any) + Enter
   1 left=none
   2 shown=0ea4
@@ -123,8 +120,7 @@
   1 shapes=[1] shown=69b5
 
 == screen dimension
-  1 screen=Work Design left=Xform(Dimension) shapes=[1] from=[577 895] to [654 817] project=bef0a13d shown=5263
-  2 shown=55f6
+  1 screen=Work Design left=Xform(Dimension) shapes=[1] from=[577 895] to [654 817] project=bef0a13d shown=55f6
 # Close (if any) + Enter
   1 left=none
   2 shown=60ac
@@ -137,8 +133,7 @@
   1 shapes=[1] shown=60ac
 
 == screen code
-  1 screen=Work Design left=Draw(Code editing) right=List shut shapes=[1] from=[383 895] to [385 893] project=0f734d86 shown=bd2c
-  2 shown=147c
+  1 screen=Work Design left=Draw(Code editing) right=List shut shapes=[1] from=[383 895] to [385 893] project=0f734d86 shown=147c
 # Close (if any) + Enter
   1 undo=1/0 dirty=true
   2 shown=d793
@@ -152,8 +147,7 @@
 # Ctrl+A + Escape
 
 == screen code-contact
-  1 left=Draw(Code editing) right=List shut shapes=[1] from=[355 895] to [357 893] project=0f734d86 shown=3305
-  2 shown=a95b
+  1 left=Draw(Code editing) right=List shut shapes=[1] from=[355 895] to [357 893] project=0f734d86 shown=a95b
 # Close (if any) + Enter
   1 undo=1/0 dirty=true project=d86784cb shown=7d19
   2 shown=88bc
@@ -167,8 +161,7 @@
 # Ctrl+A + Escape
 
 == screen code-search
-  1 screen=Work Design left=Draw(Code editing) right=List shut shapes=[1] from=[366 895] to [368 893] project=0f734d86 shown=882b
-  2 shown=a685
+  1 screen=Work Design left=Draw(Code editing) right=List shut shapes=[1] from=[366 895] to [368 893] project=0f734d86 shown=a685
 # Close (if any) + Enter
   1 undo=1/0 dirty=true
   2 shown=f3ab
@@ -261,7 +254,7 @@
 # Ctrl+A + Escape
 
 == screen thread
-  1 screen=Work Machining right=Op(Thread None) shapes=[1] from=[594 895] to [671 817] project=c68705fa shown=ecfb
+  1 screen=Work Machining right=Op(Thread None) shapes=[1] from=[594 895] to [671 817] project=c68705fa shown=d405
 # Close (if any) + Enter
   1 right=List
   2 shown=3b10
@@ -300,8 +293,7 @@
   1 shapes=[1, 2] shown=378b
 
 == screen turnspin
-  1 screen=Work Design left=Job(new) right=List shut view=3D shapes=[1] component=0 model=made undo=1/0 dirty=true project=e3568ce1 shown=1a75
-  2 windows=["Turn and Spin"] shown=2e50
+  1 screen=Work Design left=Job(new) right=List shut view=3D shapes=[1] component=0 model=made undo=1/0 dirty=true project=e3568ce1 windows=["Turn and Spin"] shown=2e50
 # Close (if any) + Enter
   2 windows=[] shown=1a75
 # Ctrl+Z
@@ -382,8 +374,7 @@
   1 shapes=[1] shown=3b10
 
 == screen passes
-  1 screen=Work Machining right=Op(Profile None) shapes=[1] from=[594 895] to [671 817] project=bef0a13d shown=bf5a
-  2 windows=["Edit Passes"] shown=1a91
+  1 screen=Work Machining right=Op(Profile None) shapes=[1] from=[594 895] to [671 817] project=bef0a13d windows=["Edit Passes"] shown=1a91
 # Close (if any) + Enter
   1 right=List windows=[] shown=bf5a
   2 shown=3b10
@@ -396,23 +387,22 @@
   1 shapes=[1] shown=3b10
 
 == screen savepiece
-  1 right=Save tab=Layers shapes=[] toolpath=0 model=made from=[424 895] to [501 817] undo=2/0 dirty=true project=dad39118 shown=ed8c
+  1 right=Save tab=Layers shapes=[] toolpath=0 model=made from=[424 895] to [501 817] undo=2/0 dirty=true project=dad39118 shown=de30
 # Close (if any) + Enter
   1 right=List
-  2 shown=ab9c
+  2 shown=05b4
 # Ctrl+Z
-  1 toolpath=none model=old status="Undid the last change" undo=1/1 project=33f001a1 shown=f077
+  1 toolpath=none model=old status="Undid the last change" undo=1/1 project=33f001a1 shown=6bd9
 # Escape
 # ArrowDown
 # Ctrl+Y
-  1 status="Redid the change" undo=2/0 project=dad39118 shown=2632
+  1 status="Redid the change" undo=2/0 project=dad39118 shown=0ef9
 # Ctrl+A + Escape
-  1 shapes=[1, 2, 3, 4, 5, 6] shown=3b91
-  2 shown=b4e3
+  1 shapes=[1, 2, 3, 4, 5, 6] shown=72d0
+  2 shown=dc00
 
 == screen toolpatharray
-  1 screen=Work Machining right=Preview shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=42b44a1a shown=c820
-  2 windows=["Copy Toolpaths in a Grid"] shown=52c8
+  1 screen=Work Machining right=Preview shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=42b44a1a windows=["Copy Toolpaths in a Grid"] shown=52c8
 # Close (if any) + Enter
   1 right=List
   2 shown=ec6a
@@ -473,8 +463,7 @@
   1 shapes=[1] shown=7889
 
 == screen nestshape
-  1 left=Xform(Nest) right=List shut shapes=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] from=[382 803] to [437 748] status="Nested 13 parts by shape on 2 sheets." undo=1/0 dirty=true project=ef62dae7 shown=3383
-  2 shown=930b
+  1 left=Xform(Nest) right=List shut shapes=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] from=[382 803] to [437 748] status="Nested 13 parts by shape on 2 sheets." undo=1/0 dirty=true project=ef62dae7 shown=930b
 # Close (if any) + Enter
   1 left=none
   2 shown=8e04
@@ -489,8 +478,7 @@
   1 shapes=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] shown=8e04
 
 == screen nestturn
-  1 screen=Work Design left=Xform(Nest) right=List shut shapes=[1, 2, 3] from=[383 798] to [499 681] status="Nested 3 parts." undo=1/0 dirty=true project=6ac2b8de shown=68d7
-  2 shown=1779
+  1 screen=Work Design left=Xform(Nest) right=List shut shapes=[1, 2, 3] from=[383 798] to [499 681] status="Nested 3 parts." undo=1/0 dirty=true project=6ac2b8de shown=1779
 # Close (if any) + Enter
   1 left=none
   2 shown=f8c7
@@ -505,8 +493,7 @@
   1 shapes=[1, 2, 3] shown=f8c7
 
 == screen tools
-  1 screen=Work Machining right=Op(Profile None) shapes=[] from=[594 895] to [671 817] project=75765759 shown=2403
-  2 windows=["Tool List"] shown=cd00
+  1 screen=Work Machining right=Op(Profile None) shapes=[] from=[594 895] to [671 817] project=75765759 windows=["Tool List"] shown=cd00
 # Close (if any) + Enter
   1 right=List
   2 shown=e141
@@ -520,8 +507,7 @@
   1 right=List shut shapes=[1] from=[566 895] to [643 817] project=bef0a13d shown=ef53
   2 windows=["Find a command"] shown=c1d3
 # Close (if any) + Enter
-  1 screen=Work Machining right=Op(Pocket None) from=[594 895] to [671 817] shown=639d
-  2 windows=[] shown=7001
+  1 screen=Work Machining right=Op(Pocket None) from=[594 895] to [671 817] windows=[] shown=7001
 # Ctrl+Z
 # Escape
   1 shapes=[] shown=f265
@@ -542,7 +528,7 @@
   1 shapes=[1] shown=4425
 
 == screen finish
-  1 screen=Work Machining right=Op(Finish3D None) shapes=[1] from=[594 895] to [671 817] project=bef0a13d shown=77bf
+  1 screen=Work Machining right=Op(Finish3D None) shapes=[1] from=[594 895] to [671 817] project=bef0a13d shown=446a
 # Close (if any) + Enter
   1 right=List
   2 shown=3b10
@@ -567,15 +553,14 @@
   1 shapes=[1] shown=69b5
 
 == screen machinesetup
-  1 screen=Work Machining right=Machines shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=42b44a1a shown=7ca6
-  2 windows=["Set up your machine"] shown=c83e
+  1 screen=Work Machining right=Machines shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=42b44a1a windows=["Set up your machine"] shown=44ea
 # Close (if any) + Enter
 # Ctrl+Z
 # Escape
 # ArrowDown
 # Ctrl+Y
 # Ctrl+A + Escape
-  1 shapes=[1, 2, 3] shown=71ba
+  1 shapes=[1, 2, 3] shown=1b47
 
 == screen import
   1 screen=Work Machining right=Preview shapes=[4] toolpath=0 component=1 model=made from=[594 895] to [597 892] status="Imported plate.dxf. Left out: texts (2), hatchings (1). Texts must be turned into outlines in the program that made the file. The file says its numbers are in inches: they were converted to the job's unit. It is 76.2 × 76.2 mm." undo=1/0 dirty=true project=0e2b627b shown=7669

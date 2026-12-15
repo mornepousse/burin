@@ -134,8 +134,7 @@
   1 shapes=[1, 2] shown=d136
 
 == screen code-bars
-  1 screen=Work Design left=Draw(Code editing) right=List shut shapes=[1] from=[366 895] to [368 893] project=7c5347f1 shown=e8ea
-  2 shown=5209
+  1 screen=Work Design left=Draw(Code editing) right=List shut shapes=[1] from=[366 895] to [368 893] project=7c5347f1 shown=5209
 # Close (if any) + Enter
   1 undo=1/0 dirty=true
   2 shown=e58b
@@ -149,8 +148,7 @@
 # Ctrl+A + Escape
 
 == screen code-copies
-  1 screen=Work Machining right=List shut shapes=[1] from=[246 895] to [248 893] undo=1/0 dirty=true project=60af1acc shown=bbd1
-  2 windows=["Copy with Variables"] shown=41be
+  1 screen=Work Machining right=List shut shapes=[1] from=[246 895] to [248 893] undo=1/0 dirty=true project=60af1acc windows=["Copy with Variables"] shown=970e
 # Close (if any) + Enter
   2 windows=[] shown=bbd1
 # Ctrl+Z
@@ -164,8 +162,7 @@
   1 shapes=[1] shown=bbd1
 
 == screen pencil
-  1 right=List shut tool=Pencil shapes=[1] from=[566 895] to [643 817] status="Line drawn." undo=2/0 dirty=true project=97cc4fee shown=94c5
-  2 shown=0dce
+  1 right=List shut tool=Pencil shapes=[1] from=[566 895] to [643 817] status="Line drawn." undo=2/0 dirty=true project=97cc4fee shown=9694
 # Close (if any) + Enter
   1 tool=Select
   2 shown=5a08
@@ -195,8 +192,7 @@
   1 shapes=[1] shown=62a4
 
 == screen varcopy
-  1 screen=Work Machining right=List shut shapes=[4, 7, 10] from=[441 895] to [518 817] status="3 copies made." undo=4/0 dirty=true project=70a07cb5 shown=bbd1
-  2 windows=["Copy with Variables"] shown=db55
+  1 screen=Work Machining right=List shut shapes=[4, 7, 10] from=[441 895] to [518 817] status="3 copies made." undo=4/0 dirty=true project=70a07cb5 windows=["Copy with Variables"] shown=6f57
 # Close (if any) + Enter
   2 windows=[] shown=bbd1
 # Ctrl+Z
@@ -251,8 +247,7 @@
   1 shapes=[1, 2, 3] shown=5ffd
 
 == screen flute
-  1 right=Op(Flute None) shapes=[1] from=[424 895] to [501 817] project=dc556315 shown=e82d
-  2 shown=8102
+  1 right=Op(Flute None) shapes=[1] from=[424 895] to [501 817] project=dc556315 shown=8102
 # Close (if any) + Enter
   1 right=List
   2 shown=33b4
@@ -367,8 +362,7 @@
   1 shapes=[1] shown=3b10
 
 == screen startat
-  1 right=Op(Profile None) shapes=[1] from=[424 895] to [501 817] project=bef0a13d shown=90b5
-  2 shown=4ccf
+  1 right=Op(Profile None) shapes=[1] from=[424 895] to [501 817] project=bef0a13d shown=4ccf
 # Close (if any) + Enter
   1 right=List
   2 shown=69b5
@@ -381,8 +375,7 @@
   1 shapes=[1] shown=69b5
 
 == screen through
-  1 screen=Work Machining right=Op(Profile None) shapes=[1] from=[594 895] to [671 817] project=bef0a13d shown=ebb4
-  2 windows=["Tool will cut through the material"] shown=25d8
+  1 screen=Work Machining right=Op(Profile None) shapes=[1] from=[594 895] to [671 817] project=bef0a13d windows=["Tool will cut through the material"] shown=25d8
 # Close (if any) + Enter
   1 right=List
   2 shown=6753
@@ -408,8 +401,7 @@
   1 shapes=[1, 2, 3] shown=35f5
 
 == screen inlay
-  1 right=Preview shapes=[2] toolpath=0 component=1 model=made from=[424 895] to [501 817] project=42b44a1a shown=6fef
-  2 windows=["V-Carve Inlay"] shown=306c
+  1 right=Preview shapes=[2] toolpath=0 component=1 model=made from=[424 895] to [501 817] project=42b44a1a windows=["V-Carve Inlay"] shown=306c
 # Close (if any) + Enter
   1 right=List
   2 shown=0c6c
@@ -422,8 +414,7 @@
   1 shapes=[1, 2, 3] shown=a636
 
 == screen origin_set
-  1 screen=Work Design left=Job right=List shut shapes=[1] from=[577 895] to [654 817] project=f1e0a617 shown=9c21
-  2 shown=2c18
+  1 screen=Work Design left=Job right=List shut shapes=[1] from=[577 895] to [654 817] project=f1e0a617 shown=2c18
 # Close (if any) + Enter
 # Ctrl+Z
 # Escape
@@ -447,8 +438,7 @@
   1 shapes=[1] shown=96b4
 
 == screen boxmaker
-  1 left=Job(new) right=List shut shapes=[] from=[382 888] to [384 886] project=40d7f9ce shown=89fa
-  2 windows=["Box Maker"] shown=f34f
+  1 left=Job(new) right=List shut shapes=[] from=[382 888] to [384 886] project=40d7f9ce windows=["Box Maker"] shown=f34f
 # Close (if any) + Enter
 # Ctrl+Z
 # Escape
@@ -468,8 +458,7 @@
   2 shown=31a7
 
 == screen nestoutline
-  1 screen=Work Design left=Xform(Nest) right=List shut shapes=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] from=[577 895] to [654 817] status="Nested 14 parts in the outline." undo=1/0 dirty=true project=f8a0ce5e shown=915c
-  2 shown=3e52
+  1 screen=Work Design left=Xform(Nest) right=List shut shapes=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] from=[577 895] to [654 817] status="Nested 14 parts in the outline." undo=1/0 dirty=true project=f8a0ce5e shown=3e52
 # Close (if any) + Enter
   1 left=none
   2 shown=173e
@@ -484,17 +473,17 @@
   1 shapes=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] shown=173e
 
 == screen sheets
-  1 right=List shut tab=Layers shapes=[] from=[924 777] to [974 727] undo=1/0 dirty=true project=8ef3a003 shown=957c
+  1 right=List shut tab=Layers shapes=[] from=[924 777] to [974 727] undo=1/0 dirty=true project=8ef3a003 shown=c47e
 # Close (if any) + Enter
 # Ctrl+Z
-  1 from=[566 895] to [643 817] status="Undid the last change" undo=0/1 project=a331302e shown=f4d6
+  1 from=[566 895] to [643 817] status="Undid the last change" undo=0/1 project=a331302e shown=ccf9
 # Escape
 # ArrowDown
 # Ctrl+Y
-  1 from=[924 777] to [974 727] status="Redid the change" undo=1/0 project=8ef3a003 shown=957c
+  1 from=[924 777] to [974 727] status="Redid the change" undo=1/0 project=8ef3a003 shown=c47e
 # Ctrl+A + Escape
-  1 shapes=[2, 3, 4] shown=cfbe
-  2 shown=c331
+  1 shapes=[2, 3, 4] shown=7480
+  2 shown=c1ab
 
 == screen coaster
   1 screen=Work Design shapes=[] toolpath=0 model=made from=[577 895] to [584 887] project=6bcfb060 shown=ea39
@@ -519,8 +508,7 @@
   1 shapes=[1] shown=3b10
 
 == screen vcarve
-  1 right=Op(VCarve None) shapes=[1] from=[424 895] to [501 817] project=bef0a13d shown=5a2c
-  2 shown=d829
+  1 right=Op(VCarve None) shapes=[1] from=[424 895] to [501 817] project=bef0a13d shown=d829
 # Close (if any) + Enter
   1 right=List
   2 shown=69b5
@@ -546,17 +534,17 @@
   1 shapes=[1] shown=3b10
 
 == screen machines
-  1 screen=Work Machining right=Machines shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=42b44a1a shown=7ca6
+  1 screen=Work Machining right=Machines shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=42b44a1a shown=4359
 # Close (if any) + Enter
 # Ctrl+Z
 # Escape
 # ArrowDown
 # Ctrl+Y
 # Ctrl+A + Escape
-  1 shapes=[1, 2, 3] shown=29a2
+  1 shapes=[1, 2, 3] shown=d45e
 
 == screen postlib
-  1 right=Save shapes=[] toolpath=0 component=1 model=made from=[424 895] to [501 817] project=42b44a1a shown=930a
+  1 right=Save shapes=[] toolpath=0 component=1 model=made from=[424 895] to [501 817] project=42b44a1a shown=5734
 # Close (if any) + Enter
   1 right=List
   2 shown=36b1

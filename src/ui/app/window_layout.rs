@@ -66,6 +66,17 @@ impl WindowLayout {
         }
     }
 
+    /// Where the windows that open at the top left of the view go: just right of the left panel, so
+    /// they never cover it (their left edge, top).
+    pub(in crate::ui) fn beside_left_panel(&self, ctx: &egui::Context) -> egui::Pos2 {
+        let view = self.view_rect;
+        if view.is_positive() && view.is_finite() {
+            view.left_top() + egui::vec2(12.0, 10.0)
+        } else {
+            ctx.content_rect().left_top() + egui::vec2(330.0, 90.0)
+        }
+    }
+
     /// The 3D view's choices that are kept between sessions.
     pub(in crate::ui) fn view_prefs(&self) -> ViewPrefs {
         ViewPrefs {

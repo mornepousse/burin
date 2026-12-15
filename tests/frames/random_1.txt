@@ -251,7 +251,7 @@
 # "Library" + key End
   1 left=none tab=Clipart shown=93ac
 # "Layers"
-  1 tab=Layers shown=1f48
+  1 tab=Layers shown=97f6
 # "Export shapes"
 # drag
 # "Open"
@@ -304,7 +304,7 @@
 # key Alt+G + "×"
   1 from=[370 877] to [433 814] shown=add7
 # "Layers"
-  1 tab=Layers shown=6b17
+  1 tab=Layers shown=82f9
 # key Ctrl+Equals + type "100"
   2 from=[368 782] to [423 727]
 # key Minus
@@ -330,18 +330,18 @@
   1 view=2D side by side from=[368 782] to [423 727] shown=4d75
 # "Cancel"
   1 left=none project=beb52048 shown=61a7
-  2 shown=00f4
+  2 shown=627d
 # "Show shapes"
 # type "1/0"
 # "View along X"
   1 view=3D side by side
-  2 from=[990 782] to [1045 727] shown=5223
+  2 from=[990 782] to [1045 727] shown=20ba
 # click the drawing
-  1 view=2D side by side shapes=[] shown=8986
-  2 from=[368 782] to [423 727] shown=6b17
+  1 view=2D side by side shapes=[] shown=31c6
+  2 from=[368 782] to [423 727] shown=82f9
 # "Add a sheet of the job's size"
   1 component=none from=[962 782] to [1017 727] undo=20/0 project=cd1d7275
-  2 from=[653 649] to [680 623] shown=dd9f
+  2 from=[653 649] to [680 623] shown=0945
 # key Ctrl+N
   1 left=Job(new) tab=Drawing from=[368 796] to [423 741] status="Ready" undo=0/0 dirty=false project=75765759 shown=b9cc
 # cut

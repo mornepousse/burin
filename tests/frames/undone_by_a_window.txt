@@ -16,41 +16,42 @@
   1 status="Redid the change" undo=3/2 project=c0a96e36 shown=9e77
 
 == copies refused
-  1 right=List shut shapes=[1] from=[566 895] to [643 817] status="Added the fixed rule." undo=4/0 dirty=true project=57a54869 shown=570a
-  2 windows=["Copy with Variables"] shown=4afa
+  1 right=List shut shapes=[1] from=[566 895] to [643 817] status="Added the fixed rule." undo=4/0 dirty=true project=57a54869 windows=["Copy with Variables"] shown=4afa
 # Make the copies
   1 status="Undid the last change" undo=4/1 shown=002e
   2 shown=f8f7
+  3 shown=42e6
 # Ctrl+Z
-  1 undo=3/2 project=c0a96e36 shown=58e4
+  1 undo=3/2 project=c0a96e36 shown=c32e
 # Ctrl+Y
-  1 status="Redid the change" undo=4/1 project=57a54869 shown=f8f7
+  1 status="Redid the change" undo=4/1 project=57a54869 shown=42e6
 # Escape
-  1 shapes=[] shown=d56d
-  2 shown=4796
-  3 shown=b46a
+  1 shapes=[] shown=a7d7
+  2 shown=b46a
+  3 shown=57ff
 
 == copies of a broken sum
-  1 right=List shut shapes=[1] from=[566 895] to [643 817] status="Added the distance rule." undo=2/0 dirty=true project=539e46a3 shown=fa21
-  2 windows=["Copy with Variables"] shown=96ce
+  1 right=List shut shapes=[1] from=[566 895] to [643 817] status="Added the distance rule." undo=2/0 dirty=true project=539e46a3 windows=["Copy with Variables"] shown=96ce
 # Make the copies
   1 status="Undid the last change" undo=2/1 shown=17f9
   2 shown=41b8
 # Ctrl+Z
   1 undo=1/2 project=4a23d95d shown=4dd2
   2 shown=5b9e
+  3 shown=670b
 # Ctrl+Y
-  1 status="Redid the change" undo=2/1 project=539e46a3 shown=27c5
-  2 shown=41b8
+  1 status="Redid the change" undo=2/1 project=539e46a3 shown=e3ce
+  2 shown=f61f
+  3 shown=41b8
 # Escape
   1 shapes=[] shown=8235
   2 shown=b5f3
+  3 shown=9e5e
 
 == varcopy
-  1 right=List shut shapes=[4, 7, 10] from=[566 895] to [643 817] status="3 copies made." undo=4/0 dirty=true project=70a07cb5 shown=1e0c
-  2 windows=["Copy with Variables"] shown=7240
+  1 right=List shut shapes=[4, 7, 10] from=[566 895] to [643 817] status="3 copies made." undo=4/0 dirty=true project=70a07cb5 windows=["Copy with Variables"] shown=2184
 # Make the copies
-  1 shapes=[13, 16, 19, 22, 25, 28, 31, 34, 37] undo=5/0 project=8c6e6c6d shown=16b5
+  1 shapes=[13, 16, 19, 22, 25, 28, 31, 34, 37] undo=5/0 project=8c6e6c6d shown=a09e
   2 windows=[] shown=777c
 # Ctrl+Z
   1 shapes=[] status="Undid the last change" undo=4/1 project=70a07cb5 shown=e3c6

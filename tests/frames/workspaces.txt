@@ -9,7 +9,7 @@
 # CNC machines
   1 right=Machines shown=e29a
 # Machine files
-  1 right=Save shown=dd20
+  1 right=Save shown=bb42
 # Toolpath list
   1 right=List shown=e432
 # Profile toolpath
@@ -30,7 +30,7 @@
 # Ctrl+D
   1 left=none shown=ea39
 # Ctrl+L
-  1 tab=Layers shown=23af
+  1 tab=Layers shown=f418
 # F11
   1 left=none shut from=[441 895] to [518 817] shown=4f48
 # F12
@@ -42,7 +42,7 @@
 # PageDown
   1 view=2D stacked from=[646 475] to [682 438]
 # Design
-  1 screen=Work Design left=none from=[782 475] to [818 438] shown=f99c
+  1 screen=Work Design left=none from=[782 475] to [818 438] shown=f79e
 # Stock & origin...
   1 left=Job shown=d8f5
 # Machining
@@ -51,9 +51,9 @@
   1 screen=Work Design from=[782 475] to [818 438] shown=d8f5
 # OK
   1 left=none
-  2 shown=f99c
+  2 shown=f79e
 # PageDown
-  1 view=2D from=[577 895] to [654 817] shown=23af
+  1 view=2D from=[577 895] to [654 817] shown=f418
 # F2
 # Draw
   1 tab=Drawing shown=ea39
@@ -73,7 +73,7 @@
 # CNC machines
   1 right=Machines shown=b7de
 # Machine files
-  1 right=Save shown=65b6
+  1 right=Save shown=26fa
 # Toolpath list
   1 right=List shown=cd27
 # Profile toolpath
@@ -94,7 +94,7 @@
 # Ctrl+D
   1 left=none shown=ea39
 # Ctrl+L
-  1 tab=Layers shown=23af
+  1 tab=Layers shown=f418
 # F11
   1 left=none shut from=[441 895] to [518 817] shown=4f48
 # F12
@@ -106,7 +106,7 @@
 # PageDown
   1 view=2D stacked from=[646 475] to [682 438]
 # Design
-  1 screen=Work Design left=none from=[782 475] to [818 438] shown=f99c
+  1 screen=Work Design left=none from=[782 475] to [818 438] shown=f79e
 # Stock & origin...
   1 left=Job shown=d8f5
 # Machining
@@ -115,9 +115,9 @@
   1 screen=Work Design from=[782 475] to [818 438] shown=d8f5
 # OK
   1 left=none
-  2 shown=f99c
+  2 shown=f79e
 # PageDown
-  1 view=2D from=[577 895] to [654 817] shown=23af
+  1 view=2D from=[577 895] to [654 817] shown=f418
 # F2
 # Draw
   1 tab=Drawing shown=ea39
@@ -136,7 +136,7 @@
 # CNC machines
   1 right=Machines shown=e29a
 # Machine files
-  1 right=Save shown=dd20
+  1 right=Save shown=bb42
 # Toolpath list
   1 right=List shown=e432
 # Profile toolpath
@@ -158,7 +158,7 @@
 # Ctrl+D
   1 left=none shown=ea39
 # Ctrl+L
-  1 tab=Layers shown=23af
+  1 tab=Layers shown=f418
 # F11
   1 left=none shut from=[441 895] to [518 817] shown=4f48
 # F12
@@ -170,7 +170,7 @@
 # PageDown
   1 view=2D stacked from=[646 475] to [682 438]
 # Design
-  1 screen=Work Design left=none from=[782 475] to [818 438] shown=f99c
+  1 screen=Work Design left=none from=[782 475] to [818 438] shown=f79e
 # Stock & origin...
   1 left=Job shown=d8f5
 # Machining
@@ -179,9 +179,9 @@
   1 screen=Work Design from=[782 475] to [818 438] shown=d8f5
 # OK
   1 left=none
-  2 shown=f99c
+  2 shown=f79e
 # PageDown
-  1 view=2D from=[577 895] to [654 817] shown=23af
+  1 view=2D from=[577 895] to [654 817] shown=f418
 # F2
 # Draw
   1 tab=Drawing shown=ea39
@@ -200,7 +200,7 @@
 # CNC machines
   1 right=Machines shown=b7de
 # Machine files
-  1 right=Save shown=65b6
+  1 right=Save shown=26fa
 # Toolpath list
   1 right=List shown=cd27
 # Profile toolpath
@@ -221,7 +221,7 @@
 # Ctrl+D
   1 left=none shown=ea39
 # Ctrl+L
-  1 tab=Layers shown=23af
+  1 tab=Layers shown=f418
 # F11
   1 left=none shut from=[441 895] to [518 817] shown=4f48
 # F12
@@ -233,7 +233,7 @@
 # PageDown
   1 view=2D stacked from=[646 475] to [682 438]
 # Design
-  1 screen=Work Design left=none from=[782 475] to [818 438] shown=f99c
+  1 screen=Work Design left=none from=[782 475] to [818 438] shown=f79e
 # Stock & origin...
   1 left=Job shown=d8f5
 # Machining
@@ -242,9 +242,9 @@
   1 screen=Work Design from=[782 475] to [818 438] shown=d8f5
 # OK
   1 left=none
-  2 shown=f99c
+  2 shown=f79e
 # PageDown
-  1 view=2D from=[577 895] to [654 817] shown=23af
+  1 view=2D from=[577 895] to [654 817] shown=f418
 # F2
 # Draw
   1 tab=Drawing shown=ea39

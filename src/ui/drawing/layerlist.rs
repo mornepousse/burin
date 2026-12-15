@@ -7,7 +7,7 @@ use crate::ui::icons::Icon;
 use crate::ui::menus::pictured_row;
 use crate::ui::panels::note;
 use crate::ui::{icon_button, theme, wide};
-use egui::{Stroke, TextEdit, Ui};
+use egui::{Stroke, Ui};
 
 /// A layer of the list being dragged: which one.
 struct LayerDrag(usize);
@@ -139,10 +139,9 @@ fn layer_row(work: &mut Work, ui: &mut Ui, i: usize, shapes: usize, wanted: &mut
             let lock = layer_lock_button(work, ui, i);
             whole |= lock;
             whole |= ui.radio_value(&mut work.doc.active_layer, i, "").on_hover_text(tr("Draw on this layer"));
-            // All the room left in the row, keeping some for the delete button. A longer name shows when pointed at.
+            // All the room left in the row, keeping some for the delete button. A longer name ends in three dots.
             let room = (ui.available_width() - if count > 1 { 40.0 } else { 8.0 }).max(34.0);
-            let name = work.doc.layers[i].name.clone();
-            whole |= ui.add(TextEdit::singleline(&mut work.doc.layers[i].name).desired_width(room)).on_hover_text(name);
+            whole |= crate::ui::name_field(ui, &mut work.doc.layers[i].name, room);
             if count > 1 {
                 let bin = icon_button(ui, Icon::Delete, &tf!("Delete layer {}", i + 1), true, false);
                 if bin.clicked() {

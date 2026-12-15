@@ -156,7 +156,7 @@
   1 view=3D stacked from=[753 819] to [784 788]
 # "Prism carve toolpath"
   1 right=Op(Prism None)
-  2 shown=3e1c
+  2 shown=f65f
 # type "x" + key F5
 # type "abc" + "Show the drawing constraints"
 # wheel
@@ -164,14 +164,14 @@
   2 from=[674 894] to [714 854]
 # "What's shown"
 # key Ctrl+G + "Show model outlines in 2D"
-  1 shown=df54
-  2 shown=3e1c
+  1 shown=b29a
+  2 shown=f65f
 # click the drawing
   1 view=2D stacked
-  2 shown=3e51
+  2 shown=16ea
 # "Show the 3D model"
   1 view=3D stacked
-  2 shown=3e1c
+  2 shown=f65f
 # "Select all" + "Design"
   1 screen=Work Design left=Job(new) from=[736 819] to [767 788] shown=e86c
 # key Shift+End
@@ -237,28 +237,28 @@
 # right click + click the drawing
   1 left=none shapes=[8] status="Form closed." undo=8/0 project=6457f408 shown=6097
 # type "abc" + type "-0"
-  1 shown=ddd5
+  1 shown=6ba0
 # key F1
 # "Sheet 1"
 # right click
-  2 shown=5c1b
+  2 shown=90f8
 # "Smooth Shapes"
-  2 shown=ddd5
+  2 shown=6ba0
 # click the drawing
   1 handles=Some(1)
-  2 windows=["Smooth Shapes"] shown=ffff
+  2 windows=["Smooth Shapes"] shown=6b0d
 # "Show the 3D model"
-  1 view=3D shown=addd
-  2 shown=9ebf
+  1 view=3D shown=aae4
+  2 shown=fb08
 # wheel
 # "Zoom to job"
 # "Show shapes"
 # key Shift+C
 # "Copy"
-  1 copied=1 shown=9868
+  1 copied=1 shown=10c2
   2 (text to the clipboard)
 # "+" + "Select all"
-  1 shapes=[1, 2, 3, 5, 6, 7, 8] shown=cf96
+  1 shapes=[1, 2, 3, 5, 6, 7, 8] shown=1a5b
 # "Layers"
   1 left=none shut shown=4f65
 # "Replace the selected shapes"

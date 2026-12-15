@@ -103,9 +103,10 @@ impl MachineFiles {
                         ui.label(RichText::new(tr("in use")).size(11.0).color(theme::ACCENT));
                     }
                 });
+                // Spaces that never break: the size goes to the next line whole, its unit with it.
                 ui.label(
                     RichText::new(format!(
-                        "{}  ·  {} × {} × {} mm",
+                        "{}  ·  {}\u{a0}×\u{a0}{}\u{a0}×\u{a0}{}\u{a0}mm",
                         m.post,
                         crate::cam::toolpath::trim(m.travel[0]),
                         crate::cam::toolpath::trim(m.travel[1]),

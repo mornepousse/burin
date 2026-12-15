@@ -41,8 +41,7 @@
 # Ctrl+Z
   1 undo=0/3 project=41cf1915 shown=d15c
 # Stock & origin...
-  1 left=Job undo=0/0 shown=1a3e
-  2 shown=8643
+  1 left=Job undo=0/0 shown=8643
 # Tab
 # Cancel
   1 left=none

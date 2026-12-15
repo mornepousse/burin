@@ -22,13 +22,16 @@ struct SideView {
 }
 
 impl SideView {
-    /// The scale that fits the sacrificial board, the material and the heights above it in `area`.
-    fn fitting(job: &Job, m: &Machine, area: Rect) -> SideView {
+    /// The scale that fits the sacrificial board, the material and the heights above it in `area`,
+    /// leaving `words` points at the right for the words of the heights.
+    fn fitting(job: &Job, m: &Machine, area: Rect, words: f32) -> SideView {
         let t = job.thickness().max(NEAR);
         let board = job.spoil_board().max(0.0);
         let above = m.safe_z().max(m.plunge_gap()).max(m.home()[2]).max(0.0);
         let total = board + t + above;
-        let room = Rect::from_min_max(area.min + vec2(40.0, 16.0), area.max - vec2(58.0, 12.0));
+        // The boards never narrower than a third of the picture, however long the words.
+        let right = (words + 8.0).min(area.width() * 2.0 / 3.0 - 40.0).max(58.0);
+        let room = Rect::from_min_max(area.min + vec2(40.0, 16.0), area.max - vec2(right, 12.0));
         // The spoil board keeps at least 16 px so it stays visible; the rest is in proportion.
         let band = if board > 0.0 { ((board * room.height() as f64 / total.max(NEAR)) as f32).max(16.0) } else { 0.0 };
         let k = (room.height() - band) as f64 / (t + above).max(NEAR);
@@ -116,6 +119,17 @@ impl SideView {
     }
 }
 
+/// How wide the widest of the words written at the right of the picture is, in points.
+fn widest_words(p: &Painter, job: &Job, m: &Machine, unit: &str) -> f32 {
+    let words = [
+        tf!("travel {}", toolpath::trim(m.safe_z())),
+        tf!("slow {}", toolpath::trim(m.plunge_gap())),
+        tf!("spoil {}", toolpath::trim(job.spoil_board().max(0.0))),
+        format!("{} {unit}", toolpath::trim(job.thickness().max(NEAR))),
+    ];
+    words.into_iter().map(|w| p.layout_no_wrap(w, egui::FontId::proportional(10.5), theme::TEXT()).size().x).fold(0.0, f32::max)
+}
+
 /// The board from the side, in proportion: the sacrificial board under it, the model inside,
 /// the slow-down and travel heights above it as dashed lines, the start point and the zero.
 pub(super) fn heights_picture(work: &Work, ui: &mut Ui) {
@@ -126,7 +140,7 @@ pub(super) fn heights_picture(work: &Work, ui: &mut Ui) {
     let (area, _) = ui.allocate_exact_size(vec2(w, 120.0), Sense::hover());
     let p = ui.painter_at(area);
     p.rect_filled(area, 8.0, theme::CARD());
-    let view = SideView::fitting(job, m, area);
+    let view = SideView::fitting(job, m, area, widest_words(&p, job, m, unit));
     let (l, r, t) = (view.room.left(), view.room.right(), view.t);
     let y = |z: f64| view.y(z);
     if view.board > 0.0 {

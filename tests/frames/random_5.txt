@@ -41,24 +41,24 @@
 # "Pencil: draw by hand"
   1 tool=Pencil
 # "Drawing constraints"
-  1 shown=2de4
+  1 shown=7962
 # right click
-  2 shown=91b1
+  2 shown=e829
 # "Model"
-  1 shown=2de4
-  2 shown=b4db
+  1 shown=7962
+  2 shown=0298
 # drag
-  6 shapes=[6] status="Line drawn." undo=2/0 project=a2e62121 shown=a62a
-  7 shown=0d64
+  6 shapes=[6] status="Line drawn." undo=2/0 project=a2e62121 shown=fde1
+  7 shown=97b8
 # key Y
 # "Cut"
-  1 shapes=[] copied=1 undo=3/0 project=74b54bf1 shown=28d2
-  2 shown=f001 (text to the clipboard)
+  1 shapes=[] copied=1 undo=3/0 project=74b54bf1 shown=defb
+  2 shown=58cf (text to the clipboard)
 # key Shift+Y + "View"
-  2 shown=9f67
+  2 shown=220b
 # type "1" + "Show Shapes"
-  1 shown=a3c7
-  2 shown=f001
+  1 shown=5673
+  2 shown=58cf
 # "Zoom to box" + type "2.5"
 # wheel + key Shift+V
   1 from=[451 994] to [547 898]
@@ -280,42 +280,42 @@
 # "Trace bitmap" + key PageDown
   1 left=Trace view=2D stacked model=made from=[978 489] to [1011 457] shown=5993
 # "Layers" + key Ctrl+Num0
-  1 left=none tab=Layers shown=a97a
+  1 left=none tab=Layers shown=16e3
 # cut
-  1 copied=0 shown=ecdd
+  1 copied=0 shown=bd0c
 # drag
   3 dragging=true
   6 dragging=false
 # "Sheet 2"
 # "×"
-  1 shapes=[4] leaving=Some(CloseTab) from=[788 489] to [824 454] status="Form closed." undo=6/0 project=de3c5e28 shown=6138
-  2 shown=823b
-  3 shown=6cf3
+  1 shapes=[4] leaving=Some(CloseTab) from=[788 489] to [824 454] status="Form closed." undo=6/0 project=de3c5e28 shown=9eb0
+  2 shown=d314
+  3 shown=5c6f
 # type "(2+3)*4"
   1 leaving=None
 # "Model" + key Plus
-  1 shown=823b
+  1 shown=d314
 # "×"
   1 leaving=Some(CloseTab)
 # right click
-  1 shown=6cf3
+  1 shown=5c6f
 # "Zoom to job"
-  1 leaving=None shown=e5a8
-  2 shown=823b
+  1 leaving=None shown=fcfb
+  2 shown=d314
 # "Show toolpaths"
 # "View from above"
-  1 view=3D stacked shown=cac1
-  2 from=[788 905] to [824 870] shown=9ea3
+  1 view=3D stacked shown=79e4
+  2 from=[788 905] to [824 870] shown=e6a7
 # "Undo"
-  1 shapes=[] status="Undid the last change" undo=5/1 project=6aed7d47 shown=2cee
+  1 shapes=[] status="Undid the last change" undo=5/1 project=6aed7d47 shown=c864
 # "Undo" + "Undo"
-  1 undo=4/2 project=0a8891fa shown=435c
+  1 undo=4/2 project=0a8891fa shown=bcbf
 # click the drawing
   1 view=2D stacked
-  2 from=[788 489] to [824 454] shown=f85a
+  2 from=[788 489] to [824 454] shown=870e
 # key D + "Show toolpaths"
 # "Tile Windows Horizontal"
-  1 view=2D from=[590 896] to [665 821] shown=4f1d
+  1 view=2D from=[590 896] to [665 821] shown=719c
 # key Num0
 # drag
   3 dragging=true
@@ -349,11 +349,15 @@
   1 view=2D stacked
   2 from=[805 489] to [841 454] shown=aa25
 # "Tool list"
-# "Fluting toolpath" + "Tile Windows Horizontal"
-  1 view=2D from=[607 896] to [682 821] windows=["Tool List"] shown=7938
-# "Tile Windows Vertical"
-  1 view=2D side by side from=[401 793] to [456 738] shown=2b50
+  1 windows=["Tool List"] shown=2b50
+# "Edge of the toolpath panel" + "View"
+  2 shown=559e
+# "New Group"
+  1 view=3D stacked
+  2 from=[805 905] to [841 870] shown=4e60
 # click the drawing + click the drawing
+  1 view=2D stacked
+  2 from=[805 489] to [841 454] shown=2b50
 # click the drawing
 # click the drawing
 # "Ball Nose"
@@ -362,26 +366,29 @@
 # key Equals
 # click the drawing + right click
 # paste
+  1 shown=f127
 # "Save" + "inches/s"
-  1 shown=f013
-  2 shown=b0be
+  1 view=3D stacked shown=0a5d
+  2 from=[805 905] to [841 870] shown=27b2
 # cut
-# "End Mill (6.0 mm)" + click the drawing
+# "inches/s" + click the drawing
+  1 view=2D stacked
+  2 from=[805 489] to [841 454] shown=b0be
 # "OK"
-  1 view=3D side by side project=d82c30a7
+  1 view=3D stacked project=d82c30a7
 # key Shift+M
-  1 from=[1018 793] to [1072 738] windows=[] shown=9166
+  1 from=[805 905] to [841 870] windows=[] shown=9166
 # "Show shapes"
 # key Ctrl+R
 # key C
 # wheel
-  1 from=[1081 739] to [1125 696]
-  2 from=[1087 735] to [1130 692]
-  3 from=[1087 734] to [1130 691]
+  1 from=[861 871] to [889 842]
+  2 from=[866 868] to [894 840]
+  3 from=[866 867] to [894 840]
 # "Edit"
 # key Space
   1 shown=42da
 # right click
-  1 view=2D side by side
+  1 view=2D stacked
 # "Toolpath list"
   1 right=List shut shown=0a6d

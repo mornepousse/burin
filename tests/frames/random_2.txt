@@ -110,8 +110,7 @@
   3 dragging=true
   6 dragging=false
 # "Make the box"
-  1 right=Op(Profile None) shapes=[8, 11, 14, 17, 20, 23] status="6 panels made. Some go past the sheet: move them or make the sheet bigger." undo=9/0 project=4cf866bc shown=9e59
-  2 windows=[] shown=5b8f
+  1 right=Op(Profile None) shapes=[8, 11, 14, 17, 20, 23] status="6 panels made. Some go past the sheet: move them or make the sheet bigger." undo=9/0 project=4cf866bc windows=[] shown=5b8f
 # drag
 # "Draw" + type "999999999"
   1 undo=10/0
@@ -136,15 +135,15 @@
   2 from=[936 810] to [986 760] shown=2123
 # key Space
 # key Backspace + "Layers"
-  1 left=none tab=Layers shapes=[] undo=12/0 project=ec50f772 shown=e028
+  1 left=none tab=Layers shapes=[] undo=12/0 project=ec50f772 shown=cc01
 # "Show model outlines in 2D"
 # right click
   1 view=2D side by side
-  2 from=[366 810] to [416 760] shown=e829
+  2 from=[366 810] to [416 760] shown=c3bb
 # click the drawing
-  1 shown=e49d
+  1 shown=b5ee
 # key Ctrl+F5 + right click
-  2 shown=e829
+  2 shown=c3bb
 # "3D Model"
   1 tab=Modeling shown=a40e
 # wheel + "Move Shape 1"
@@ -361,22 +360,20 @@
 # "Profile toolpath" + "Rules"
   2 shown=6a84
 # "Sheets" + "Copy with Variables"
-  2 shown=866c
-  3 windows=["Copy with Variables"] shown=c3be
+  2 windows=["Copy with Variables"] shown=c3be
 # "Draw star"
   1 left=Draw(Star) shapes=[] shown=875a
 # click the drawing
-  1 left=Draw(Star editing) shapes=[36] undo=23/0 project=aa089960 shown=4e9e
-  2 shown=9046
+  1 left=Draw(Star editing) shapes=[36] undo=23/0 project=aa089960 shown=1806
 # "View"
 # drag
-  1 shown=3b75
+  1 shown=8a8e
 # key Num1 + key Num1
 # "Placed by TopRight"
-  1 shown=3a22
-  2 shown=0970
+  1 shown=a008
+  2 shown=d2d1
 # "Library" + right click
-  1 left=none shapes=[37] status="Form closed." undo=24/0 project=e6104605 shown=48aa
+  1 left=none shapes=[37] status="Form closed." undo=24/0 project=e6104605 shown=88fa
   2 shown=e066
 # "Fluting toolpath"
   1 right=Op(Flute None)
@@ -397,8 +394,7 @@
 # right click
 # key Ctrl+Num1 + key Alt+Num0
 # key A
-  1 left=Draw(Arc) shapes=[] shown=27fc
-  2 shown=8575
+  1 left=Draw(Arc) shapes=[] shown=8575
 # right click
   1 left=none status="Form closed."
   2 shown=212c

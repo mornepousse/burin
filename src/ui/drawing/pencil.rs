@@ -270,20 +270,15 @@ pub(in crate::ui) fn pencil_panel(board: &mut DrawingBoard, work: &mut Work, ui:
     });
     fade_pictures(work, ui);
     ui.add_space(4.0);
-    ui.label(tr("Close when the ends are within"));
-    ui.horizontal(|ui| {
-        if crate::ui::number(ui, &mut board.pencil.close_px, 40.0) {
-            board.pencil.close_px = board.pencil.close_px.clamp(0.0, 60.0);
-        }
-        ui.label(tr("pixels"));
-    });
-    ui.label(tr("Carry on a selected line within"));
-    ui.horizontal(|ui| {
-        if crate::ui::number(ui, &mut board.pencil.continue_px, 40.0) {
-            board.pencil.continue_px = board.pencil.continue_px.clamp(0.0, 60.0);
-        }
-        ui.label(tr("pixels"));
-    });
+    // Each distance on the line of its wording, the two boxes one under the other.
+    ui.label(egui::RichText::new(tr("Near the ends")).strong())
+        .on_hover_text(tr("Within so many pixels of an end, the line closes, or the selected line carries on."));
+    if crate::ui::labelled(ui, tr("Close the line"), crate::ui::theme::LABEL_AUTO, &mut board.pencil.close_px, 40.0, tr("pixels")) {
+        board.pencil.close_px = board.pencil.close_px.clamp(0.0, 60.0);
+    }
+    if crate::ui::labelled(ui, tr("Carry the line on"), crate::ui::theme::LABEL_AUTO, &mut board.pencil.continue_px, 40.0, tr("pixels")) {
+        board.pencil.continue_px = board.pencil.continue_px.clamp(0.0, 60.0);
+    }
     ui.add_space(4.0);
     ui.label(
         egui::RichText::new(tr(

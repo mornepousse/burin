@@ -155,7 +155,8 @@ pub(super) fn typed_value(text: &str) -> Option<f64> {
 pub(super) fn count_box(ui: &mut Ui, value: &mut usize, width: f32) -> bool {
     let id = ui.next_auto_id();
     let mut text: String = ui.data_mut(|d| d.get_temp::<String>(id)).unwrap_or_else(|| value.to_string());
-    let resp = ui.add(TextEdit::singleline(&mut text).id(id).desired_width(width).margin(vec2(3.0, 1.0)));
+    let fits = width_for(ui, &text, width);
+    let resp = ui.add(TextEdit::singleline(&mut text).id(id).desired_width(fits).margin(vec2(3.0, 1.0)));
     let mut changed = false;
     if resp.has_focus() {
         // A whole number, or a sum worked out and rounded ("8*3" is 24), as in the other boxes.
@@ -204,13 +205,20 @@ fn labelled_row(ui: &mut Ui, label: &str, label_w: f32, width: f32, unit: &str, 
     // A wording longer than its place takes the room it needs, rather than running out of the panel.
     let (needs, gap) = (long(label) + 2.0, ui.spacing().item_spacing.x);
     let tail = gap + width + if unit.is_empty() { 0.0 } else { gap + long(unit) };
-    let above = label_w.max(needs) + tail > ui.available_width() && in_side_panel(ui) && !ui.layout().is_horizontal();
+    let own = label_w.max(needs);
+    let inline = ui.layout().is_horizontal();
+    let fits = |w: f32| w + tail <= ui.available_width() || !in_side_panel(ui) || inline;
+    // The rows one under the other share the widest wording's column, so their boxes line up,
+    // unless that leaves this row no room.
+    let column = if inline { own } else { label_column(ui, label_w, own) };
+    let column = if fits(column) { column } else { own };
+    let above = !fits(own);
     if above && !label.is_empty() {
         ui.label(RichText::new(label).size(12.5).color(TEXT()));
     }
     ui.horizontal(|ui| {
         if !above {
-            let (r, _) = ui.allocate_exact_size(vec2(label_w.max(needs), 18.0), Sense::hover());
+            let (r, _) = ui.allocate_exact_size(vec2(column, 18.0), Sense::hover());
             ui.painter().text(r.right_center() - vec2(1.0, 0.0), Align2::RIGHT_CENTER, label, FontId::proportional(12.5), TEXT());
         }
         let changed = add(ui);
@@ -220,6 +228,27 @@ fn labelled_row(ui: &mut Ui, label: &str, label_w: f32, width: f32, unit: &str, 
         changed
     })
     .inner
+}
+
+/// How wide the wordings of the rows one under the other are drawn: as wide as the widest of them,
+/// `own` included, as they were the frame before. Rows with another `label_w` have a column of their own.
+fn label_column(ui: &Ui, label_w: f32, own: f32) -> f32 {
+    let id = ui.scope_id().with(("label column", label_w.to_bits()));
+    let pass = ui.ctx().cumulative_pass_nr();
+    // The frame it was last drawn in, the widest wording of that frame, and that of the frame before.
+    let (seen, widest, before) = ui.data(|d| d.get_temp::<(u64, f32, f32)>(id)).unwrap_or_default();
+    let (widest, before) = if seen == pass { (widest, before) } else { (0.0, widest) };
+    ui.data_mut(|d| d.insert_temp(id, (pass, widest.max(own), before)));
+    if own > before + 0.5 {
+        // A wording wider than any the frame before: drawn again at once, all lined up.
+        ui.ctx().request_discard("a wider wording in a column");
+    }
+    own.max(before)
+}
+
+/// A labelled box for a whole number (a count), lined up with the labelled number boxes above and below it.
+pub(super) fn labelled_count(ui: &mut Ui, label: &str, label_w: f32, value: &mut usize, width: f32) -> bool {
+    labelled_row(ui, label, label_w, width, "", |ui| count_box(ui, value, width))
 }
 
 /// A slider after its name, or under it in a side panel too narrow for both.
@@ -344,7 +373,8 @@ fn number_box(ui: &mut Ui, value: &mut f64, formula: &mut String, keep: bool, wi
     let id = ui.next_auto_id();
     let resting = if keep && !formula.is_empty() { formula.clone() } else { toolpath::trim(*value) };
     let mut text: String = ui.data_mut(|d| d.get_temp::<String>(id)).unwrap_or(resting);
-    let resp = ui.add(TextEdit::singleline(&mut text).id(id).desired_width(width).margin(vec2(3.0, 1.0)));
+    let fits = width_for(ui, &text, width);
+    let resp = ui.add(TextEdit::singleline(&mut text).id(id).desired_width(fits).margin(vec2(3.0, 1.0)));
     // Reached with Tab (or a click), the whole number is chosen: typing replaces it.
     if resp.gained_focus() {
         let mut state = TextEdit::load_state(ui.ctx(), id).unwrap_or_default();
@@ -398,4 +428,38 @@ fn number_box(ui: &mut Ui, value: &mut f64, formula: &mut String, keep: bool, wi
         }
     }
     changed
+}
+
+/// A box for a name, `width` wide. While it isn't being typed in, a name longer than the box is cut
+/// short with three dots, and whole under the pointer.
+pub(super) fn name_field(ui: &mut Ui, name: &mut String, width: f32) -> egui::Response {
+    let id = ui.next_auto_id();
+    let typing = ui.memory(|m| m.has_focus(id));
+    let font = egui::TextStyle::Body.resolve(ui.style());
+    let colour = ui.visuals().text_color();
+    let mut cut = false;
+    let mut layouter = |ui: &Ui, text: &dyn egui::TextBuffer, room: f32| {
+        let mut job = egui::text::LayoutJob::simple_singleline(text.as_str().to_string(), font.clone(), colour);
+        if !typing {
+            job.wrap = egui::text::TextWrapping::truncate_at_width(room);
+        }
+        let galley = ui.fonts_mut(|f| f.layout_job(job));
+        cut |= galley.elided;
+        galley
+    };
+    let shown = name.clone();
+    let resp = ui.add(TextEdit::singleline(name).id(id).desired_width(width).layouter(&mut layouter));
+    if cut {
+        resp.on_hover_text(shown)
+    } else {
+        resp
+    }
+}
+
+/// A number box's width: `width`, or more when what it holds is longer, so a big number is never cut.
+fn width_for(ui: &Ui, text: &str, width: f32) -> f32 {
+    let font = egui::TextStyle::Body.resolve(ui.style());
+    // The box's margins and the cursor at the end.
+    let words = ui.painter().layout_no_wrap(text.to_string(), font, TEXT()).size().x + 10.0;
+    width.max(words)
 }

@@ -109,7 +109,9 @@ impl App {
         let bar_height = if error.is_some() { 76.0 } else { 44.0 };
         let (form, bar) = full.split_top_bottom_at_y(full.bottom() - bar_height);
         ui.scope_builder(egui::UiBuilder::new().max_rect(form), |ui| {
-            egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
+            // The form ends above the bar: nothing of it is drawn under Calculate and Close.
+            ui.set_clip_rect(form.intersect(ui.clip_rect()));
+            egui::ScrollArea::vertical().auto_shrink(false).max_height(form.height()).show(ui, |ui| {
                 egui::Frame::new().inner_margin(egui::Margin { left: 14, right: 14, top: 6, bottom: 6 }).show(ui, |ui| {
                     ui.set_width(full.width() - 30.0);
                     ui.spacing_mut().item_spacing.y = 6.0;
@@ -235,11 +237,8 @@ fn op_head(ui: &mut Ui, op: &mut Op) {
 /// Which way round the cutter goes, as two plain choices.
 fn climb_card(ui: &mut Ui, op: &mut Op) {
     card(ui, |ui| {
-        ui.horizontal_wrapped(|ui| {
-            crate::ui::small_caps(ui, crate::i18n::tr_in("what the tool does", "Cut"));
-            ui.radio_value(&mut op.climb, true, crate::i18n::tr("Climb"));
-            ui.radio_value(&mut op.climb, false, crate::i18n::tr("Conventional"));
-        });
+        crate::ui::small_caps(ui, crate::i18n::tr_in("what the tool does", "Cut"));
+        crate::ui::direction_pills(ui, &mut op.climb);
     });
 }
 
@@ -247,18 +246,9 @@ fn climb_card(ui: &mut Ui, op: &mut Op) {
 fn chamfer_direction_card(ui: &mut Ui, op: &mut Op) {
     card(ui, |ui| {
         crate::ui::icon_caps(ui, Icon::Rotate, crate::i18n::tr("Direction"));
-        if let Some(k) = crate::ui::pictured_pills(
-            ui,
-            &[
-                (Some(crate::ui::Pic::Climb), crate::i18n::tr("Climb")),
-                (Some(crate::ui::Pic::Conventional), crate::i18n::tr("Conventional")),
-            ],
-            if op.climb { 0 } else { 1 },
-        ) {
-            op.climb = k == 0;
+        if crate::ui::direction_pills(ui, &mut op.climb) {
             op.chamfer_direction = true;
         }
-        crate::ui::explain_direction(ui, op.climb);
         if !op.chamfer_direction {
             ui.label(
                 RichText::new(crate::i18n::tr("For now it goes the way each line was drawn, as in the job file it came from."))
