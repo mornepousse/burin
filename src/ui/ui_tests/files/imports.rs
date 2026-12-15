@@ -48,6 +48,35 @@ fn a_drawing_file_in_an_older_character_set_still_comes_in() {
 }
 
 #[test]
+fn a_metafile_comes_in_through_the_import_button_at_its_size() {
+    let dir = std::env::temp_dir().join(format!("burin-metafile-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    // The header giving a box of two inches by one, 100 units to the inch, then the header.
+    let mut bytes = vec![0xD7, 0xCD, 0xC6, 0x9A, 0, 0, 0, 0, 0, 0, 200, 0, 100, 0, 100, 0, 0, 0, 0, 0, 0, 0];
+    bytes.extend([1, 0, 9, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    // A rectangle filling the box (bottom, right, top, left), an ellipse in it, and the end.
+    for (kind, values) in [(0x041Bu16, [100i16, 200, 0, 0]), (0x0418, [80, 150, 20, 50])] {
+        bytes.extend(7u32.to_le_bytes());
+        bytes.extend(kind.to_le_bytes());
+        values.iter().for_each(|v| bytes.extend(v.to_le_bytes()));
+    }
+    bytes.extend([3, 0, 0, 0, 0, 0]);
+    let file = dir.join("badge.wmf");
+    std::fs::write(&file, bytes).unwrap();
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    h.state_mut().work.doc.set_units(crate::project::Units::Mm);
+    h.state_mut().import_files(&[file]);
+    std::fs::remove_dir_all(&dir).unwrap();
+    let work = &h.state().work;
+    assert_eq!(work.notices.message, None);
+    assert_eq!(work.doc.vectors.len(), 2);
+    let (lo, hi) = crate::geom::bbox(&work.doc.vectors[0].paths).unwrap();
+    assert!((hi[0] - lo[0] - 50.8).abs() < 1e-6 && (hi[1] - lo[1] - 25.4).abs() < 1e-6, "{lo:?} {hi:?}");
+}
+
+#[test]
 fn plotter_and_embroidery_files_come_in_through_the_import_button() {
     let dir = std::env::temp_dir().join(format!("burin-plotter-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();

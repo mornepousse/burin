@@ -65,6 +65,91 @@ fn damaged_plotter_files() {
     });
 }
 
+/// Records of 16 or 32-bit values, each led by its size and number as the metafile of that width
+/// has them.
+fn metafile_records(records: &[(u32, Vec<i32>)], wide: bool) -> Vec<u8> {
+    let mut out = Vec::new();
+    for (kind, values) in records {
+        if wide {
+            out.extend(kind.to_le_bytes());
+            out.extend((8 + 4 * values.len() as u32).to_le_bytes());
+            values.iter().for_each(|v| out.extend(v.to_le_bytes()));
+        } else {
+            out.extend((3 + values.len() as u32).to_le_bytes());
+            out.extend((*kind as u16).to_le_bytes());
+            values.iter().for_each(|v| out.extend((*v as i16).to_le_bytes()));
+        }
+    }
+    out
+}
+
+#[test]
+fn damaged_metafiles() {
+    // The header giving the box and units, the header, then pens, lines, shapes, arcs and a text.
+    let mut wmf = vec![0xD7, 0xCD, 0xC6, 0x9A, 0, 0, 0, 0, 0, 0, 0xA0, 0x05, 0xD0, 0x02, 0xA0, 0x05, 0, 0, 0, 0, 0, 0];
+    wmf.extend([1, 0, 9, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    wmf.extend(metafile_records(
+        &[
+            (0x020C, vec![100, 200]),
+            (0x02FA, vec![0, 1, 0, 0xFF, 0]),
+            (0x012D, vec![0]),
+            (0x0214, vec![0, 0]),
+            (0x0213, vec![50, 50]),
+            (0x0538, vec![2, 3, 3, 0, 0, 10, 0, 10, 10, 20, 20, 30, 20, 30, 30]),
+            (0x041B, vec![100, 200, 0, 0]),
+            (0x061C, vec![9, 9, 100, 200, 0, 0]),
+            (0x0817, vec![0, 0, 50, 200, 100, 200, 0, 0]),
+            (0x001E, vec![]),
+            (0x0127, vec![-1]),
+            (0x0521, vec![2, 0x6968, 0, 0]),
+            (0, vec![]),
+        ],
+        false,
+    ));
+    assert!(burin_files::import::metafile::read(&wmf, 25.4).unwrap().paths.len() >= 5, "whole, it reads");
+    survives("16-bit metafile", &wmf, false, |b| {
+        let _ = burin_files::import::metafile::read(b, 25.4);
+    });
+    let mut header = [0i32; 27];
+    for (k, v) in
+        [(0, 1), (1, 108), (4, 99), (5, 99), (8, 1000), (9, 1000), (10, 0x464D_4520), (18, 1000), (19, 1000), (20, 100), (21, 100)]
+    {
+        header[k] = v;
+    }
+    let world = [1.5f32, 0.2, 0.0, 1.0, 5.0, 0.0].map(|v| v.to_bits() as i32).to_vec();
+    let emf = metafile_records(
+        &[
+            (1, header[2..].to_vec()),
+            (17, vec![8]),
+            (9, vec![10, 10]),
+            (11, vec![100, 100]),
+            (33, vec![]),
+            (35, world),
+            (38, vec![1, 0, 1, 0, 0x00FF]),
+            (37, vec![1]),
+            (86, vec![0, 0, 0, 0, 3, 0, 20, 20 << 16 | 20]),
+            (91, vec![0, 0, 0, 0, 2, 6, 3, 3, 0, 20, 20 << 16 | 20, 40, 60, 60 << 16 | 60]),
+            (59, vec![]),
+            (27, vec![0, 0]),
+            (88, vec![0, 0, 0, 0, 3, 0x0005_0005, 0x000A_0005, 0x000A_000A]),
+            (61, vec![]),
+            (60, vec![]),
+            (63, vec![]),
+            (34, vec![-1]),
+            (44, vec![0, 0, 40, 30, 8, 8]),
+            (47, vec![0, 0, 40, 40, 40, 20, 20, 0]),
+            (55, vec![0, 0, 40, 40, 40, 20, 20, 0]),
+            (84, vec![0; 12]),
+            (14, vec![0, 0, 20]),
+        ],
+        true,
+    );
+    assert!(burin_files::import::metafile::read(&emf, 25.4).unwrap().paths.len() >= 5, "whole, it reads");
+    survives("enhanced metafile", &emf, false, |b| {
+        let _ = burin_files::import::metafile::read(b, 25.4);
+    });
+}
+
 #[test]
 fn damaged_embroidery_files() {
     // Stitches of three bytes: a jump, stitches every way, a change of thread, the end.

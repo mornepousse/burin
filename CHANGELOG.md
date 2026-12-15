@@ -11,6 +11,12 @@ screen: each has its tab under the menus, with a dot while it has changes not sa
 tab brings its project back as it was left, undo included; its cross closes it, asking about its
 changes first, and closing the window asks about each tab with changes.
 
+**Vector metafiles can be imported.** The Import button reads .wmf and .emf drawings: their lines,
+polygons, curves, rectangles (rounded or not), ellipses, arcs, pies and chords come in at the size
+the file gives, the right way up, on a layer by line colour when there are several. Texts and
+pictures in them are left out and counted. A .wmf that doesn't give its size is counted at 1440
+units to the inch, and Burin says so.
+
 **Plotter and embroidery files can be imported.** The Import button reads cutter and plotter files
 (.plt, .hpgl, .hgl): each line drawn with the pen down comes in as a shape, closed when its ends
 meet, with circles, arcs and rectangles, on a layer by pen when there are several. It reads

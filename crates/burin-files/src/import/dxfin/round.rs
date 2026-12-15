@@ -39,7 +39,7 @@ pub(crate) fn arc(c: P, r: f64, start: f64, sweep: f64, sag: f64) -> Vec<P> {
 }
 
 /// An ellipse round `c`, or the part of one from `t0` to `t1`, whose half axes are `major` and `minor`.
-pub(super) fn ellipse(c: P, major: P, minor: P, t0: f64, mut t1: f64, sag: f64) -> Path {
+pub(crate) fn ellipse(c: P, major: P, minor: P, t0: f64, mut t1: f64, sag: f64) -> Path {
     if t1 <= t0 {
         t1 += TAU;
     }

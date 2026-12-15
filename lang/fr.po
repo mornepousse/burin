@@ -797,6 +797,15 @@ msgstr "Plume {}"
 msgid "Thread colour {}"
 msgstr "Couleur de fil {}"
 
+msgid "Pen colour {}"
+msgstr "Couleur de trait {}"
+
+msgid "This is not a metafile Burin can read."
+msgstr "Ce n'est pas un métafichier que Burin sait lire."
+
+msgid "This file keeps its drawing in a newer form Burin doesn't read. Save it again as a plain metafile."
+msgstr "Ce fichier garde son dessin sous une forme plus récente que Burin ne lit pas. Enregistrez-le de nouveau comme métafichier simple."
+
 msgid "This embroidery file is cut short: it holds no stitches."
 msgstr "Ce fichier de broderie est incomplet : il ne contient aucun point."
 
