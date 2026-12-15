@@ -1,7 +1,7 @@
 //! Bringing the shapes of a drawing file into the job.
 
 use crate::geom::{self, Path};
-use crate::import::{dxfin, embroidery, hpgl, metafile, pcbin, pdfin, svg, Layered, LeftOut, LeftOuts, SizeDoubt, Weight};
+use crate::import::{dxfin, embroidery, hpgl, lbrn, metafile, pcbin, pdfin, svg, ImportedText, Layered, LeftOut, LeftOuts, SizeDoubt, Weight};
 use crate::project::{Prim, Units};
 use crate::ui::files::import_notice::{FileNotice, ImportNotice};
 use crate::ui::files::importing::ending;
@@ -18,6 +18,8 @@ struct DrawingRead {
     objects: Vec<Vec<Path>>,
     /// The layer each object goes on, when the file names layers.
     layers: Vec<String>,
+    /// Texts, written again as text shapes.
+    texts: Vec<ImportedText>,
     /// The pictures an SVG holds.
     pictures: Vec<svg::SvgPicture>,
     left_out: LeftOuts,
@@ -72,10 +74,13 @@ impl App {
     /// circuit board's drill or Gerber file to the job, selected.
     pub(crate) fn import_drawing(&mut self, path: &std::path::Path) -> Result<(), String> {
         let bytes = crate::platform::read(path).map_err(|e| tf!("Could not read {}: {e}", path.display()))?;
-        let DrawingRead { objects, layers, pictures, mut left_out, mut said, size_doubt, drill } =
+        let DrawingRead { objects, layers, mut texts, pictures, mut left_out, mut said, size_doubt, drill } =
             read_drawing(path, &bytes, self.work.doc.job.units)?;
-        let (objects, layers, impossible) = sane_objects(objects, &layers);
-        if objects.is_empty() && pictures.is_empty() {
+        let (objects, layers, mut impossible) = sane_objects(objects, &layers);
+        let written = texts.len();
+        texts.retain(ImportedText::is_sane);
+        impossible += written - texts.len();
+        if objects.is_empty() && pictures.is_empty() && texts.is_empty() {
             said.insert(0, tf!("{} has no lines, curves or shapes this program can read.", path.display()));
             said.extend(left_out.sentence());
             return Err(said.join(" "));
@@ -90,6 +95,7 @@ impl App {
         }
         self.work.checkpoint();
         add_imported(&mut self.work, objects, &layers);
+        add_imported_texts(&mut self.work, texts);
         let first_picture = self.work.doc.bitmaps.len();
         left_out.add_some(LeftOut::Picture, self.drawing.pictures.add_svg_pictures(&mut self.work, &pictures, path));
         self.layout.view3d = false;
@@ -110,8 +116,8 @@ fn is_odd(size: [f64; 2], sheet: [f64; 2]) -> bool {
     long > sheet_long + geom::NEAR || short > sheet_short + geom::NEAR || long < sheet_long * SMALL_PART
 }
 
-/// Reads the file by its kind: a circuit board, a printed page, an SVG, a metafile, a plotter's or
-/// an embroidery file, or else a DXF.
+/// Reads the file by its kind: a circuit board, a printed page, an SVG, a metafile, a plotter's, a
+/// laser cutter's or an embroidery file, or else a DXF.
 fn read_drawing(path: &std::path::Path, bytes: &[u8], units: Units) -> Result<DrawingRead, String> {
     let metric = units == Units::Mm;
     let per_inch = if metric { 25.4 } else { 1.0 };
@@ -133,6 +139,8 @@ fn read_drawing(path: &std::path::Path, bytes: &[u8], units: Units) -> Result<Dr
             let masked = d.masked;
             let mut read = DrawingRead {
                 objects: d.objects,
+                layers: d.layers,
+                texts: d.texts,
                 pictures: d.pictures,
                 left_out: d.left_out,
                 size_doubt: d.size_doubt,
@@ -149,6 +157,7 @@ fn read_drawing(path: &std::path::Path, bytes: &[u8], units: Units) -> Result<Dr
         }
         "wmf" | "emf" => Ok(read_layered(metafile::read(bytes, per_inch)?)),
         "plt" | "hpgl" | "hgl" => Ok(read_layered(hpgl::read(bytes, per_inch)?)),
+        "lbrn" | "lbrn2" => Ok(read_layered(lbrn::read(bytes, per_inch)?)),
         "dst" | "pes" | "pec" => Ok(read_layered(embroidery::read(bytes, per_inch)?)),
         _ => Ok(read_dxf(dxfin::read(bytes, metric)?)),
     }
@@ -164,17 +173,20 @@ fn read_board(board: pcbin::Board) -> DrawingRead {
 /// A DXF's layers come in as layers of their own (one of the same name is used); a drawing on one
 /// layer only goes on the active one.
 fn read_dxf(d: dxfin::Drawing) -> DrawingRead {
-    let one_layer = d.shapes.windows(2).all(|w| w[0].layer == w[1].layer);
+    let mut names = d.shapes.iter().map(|s| &s.layer).chain(d.texts.iter().map(|t| &t.layer));
+    let first = names.next();
+    let one_layer = names.all(|name| Some(name) == first);
     let layers = if one_layer { Vec::new() } else { d.shapes.iter().map(|s| s.layer.clone()).collect() };
+    let texts = d.texts.into_iter().map(|t| if one_layer { ImportedText { layer: String::new(), ..t } } else { t }).collect();
     let objects = d.shapes.into_iter().map(|s| vec![s.path]).collect();
-    DrawingRead { objects, layers, left_out: d.left_out, size_doubt: d.size_doubt, ..Default::default() }
+    DrawingRead { objects, layers, texts, left_out: d.left_out, size_doubt: d.size_doubt, ..Default::default() }
 }
 
-/// A metafile's, a plotter's or an embroidery file's lines, each an object of its own, on a layer by
-/// pen or thread when there are several.
+/// A metafile's, a plotter's, a laser cutter's or an embroidery file's lines, each an object of its
+/// own, on a layer by pen, cut or thread when there are several.
 fn read_layered(d: Layered) -> DrawingRead {
     let objects = d.paths.into_iter().map(|p| vec![p]).collect();
-    DrawingRead { objects, layers: d.layers, left_out: d.left_out, said: d.said, ..Default::default() }
+    DrawingRead { objects, layers: d.layers, texts: d.texts, left_out: d.left_out, said: d.said, ..Default::default() }
 }
 
 /// Leaves out the objects with impossible numbers, keeping each one's layer beside it. Says how
@@ -204,18 +216,42 @@ fn add_imported(work: &mut Work, objects: Vec<Vec<Path>>, dxf_layers: &[String])
     work.selection.shapes.clear();
     for (k, paths) in objects.into_iter().enumerate() {
         let id = work.doc.add_vector(paths, Prim::Free);
-        if let Some(name) = dxf_layers.get(k) {
-            let layer = match work.doc.layers.iter().position(|l| &l.name == name) {
-                Some(at) => at,
-                None => {
-                    work.doc.layers.push(crate::project::Layer::named(name));
-                    work.doc.layers.len() - 1
-                }
-            };
-            if let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id() == id) {
-                v.layer = layer;
-            }
-        }
+        put_on_layer(work, id, dxf_layers.get(k).map_or("", String::as_str));
         work.selection.shapes.push(id);
+    }
+}
+
+/// Writes the texts as text shapes, each turned as it was and on its layer, and selects them.
+fn add_imported_texts(work: &mut Work, texts: Vec<ImportedText>) {
+    for t in texts {
+        let style = crate::fonts::TextStyle { align: t.align, ..Default::default() };
+        let upright = Prim::Text { at: t.at, height: t.height, text: t.words, style };
+        let (s, c) = t.angle.to_radians().sin_cos();
+        let at = t.at;
+        let prim = upright.carried(&|p: geom::P| {
+            let d = [p[0] - at[0], p[1] - at[1]];
+            [at[0] + c * d[0] - s * d[1], at[1] + s * d[0] + c * d[1]]
+        });
+        let id = work.doc.add_vector(prim.paths(), prim);
+        put_on_layer(work, id, &t.layer);
+        work.selection.shapes.push(id);
+    }
+}
+
+/// Puts a shape on the layer of this name, made when the project has none; one with no name stays
+/// on the layer it was made on.
+fn put_on_layer(work: &mut Work, id: u64, name: &str) {
+    if name.is_empty() {
+        return;
+    }
+    let layer = match work.doc.layers.iter().position(|l| l.name == name) {
+        Some(at) => at,
+        None => {
+            work.doc.layers.push(crate::project::Layer::named(name));
+            work.doc.layers.len() - 1
+        }
+    };
+    if let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id() == id) {
+        v.layer = layer;
     }
 }

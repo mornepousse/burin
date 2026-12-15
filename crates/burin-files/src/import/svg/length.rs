@@ -7,7 +7,7 @@ const STANDARD_DOTS: f64 = 96.0;
 /// How far in the file a comment may name the program that wrote it, in bytes.
 const HEAD: usize = 2000;
 /// What the attributes of that program are named under.
-const INKSCAPE: &str = "http://www.inkscape.org/namespaces/inkscape";
+pub(super) const INKSCAPE: &str = "http://www.inkscape.org/namespaces/inkscape";
 
 /// How many dots (the unit of a number with none) the program that wrote the file counts in an
 /// inch. The standard says 96; Adobe Illustrator counts 72, and Inkscape counted 90 before its

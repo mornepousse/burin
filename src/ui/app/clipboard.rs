@@ -61,7 +61,9 @@ impl Clipboard {
         };
         let per_inch = if work.doc.job.units == Units::Mm { 25.4 } else { 1.0 };
         match crate::import::svg::read(&svg, per_inch) {
-            Ok(d) if !d.objects.is_empty() => {
+            Ok(mut d) if !d.objects.is_empty() => {
+                // Texts are written only by an import.
+                d.left_out.add_some(crate::import::LeftOut::Text, d.texts.len());
                 work.checkpoint();
                 work.selection.shapes.clear();
                 for paths in d.objects {

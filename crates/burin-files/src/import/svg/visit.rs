@@ -1,11 +1,13 @@
 //! The walk through a drawing's elements: what each draws, where, and what is left out.
 
+use super::length::INKSCAPE;
 use super::matrix::{transform_of, Matrix};
 use super::shape::{element_outlines, is_shape, Units};
 use super::style::Styles;
 use super::types::{Source, SvgDrawing, SvgPicture};
 use super::viewport::{fitted, view_box};
-use crate::import::LeftOut;
+use super::writing::{is_blank, written};
+use crate::import::{ImportedText, LeftOut};
 use burin_geometry::geom::P;
 use roxmltree::Node;
 use std::collections::HashMap;
@@ -42,6 +44,8 @@ pub(super) struct Walk<'a, 'input> {
     /// How closely curves are followed, in job units.
     tolerance: f64,
     drawn: usize,
+    /// The layer being drawn, by name; empty outside layers.
+    layer: String,
     pub(super) out: SvgDrawing,
 }
 
@@ -53,7 +57,7 @@ impl<'a, 'input> Walk<'a, 'input> {
                 ids.entry(id).or_insert(node);
             }
         }
-        Walk { ids, styles: Styles::of(root), tolerance, drawn: 0, out: SvgDrawing::default() }
+        Walk { ids, styles: Styles::of(root), tolerance, drawn: 0, layer: String::new(), out: SvgDrawing::default() }
     }
 
     /// Everything inside `node`.
@@ -81,7 +85,15 @@ impl<'a, 'input> Walk<'a, 'input> {
             ..place
         };
         match node.tag_name().name() {
-            "g" | "a" => self.inside(node, here),
+            "g" => match layer_name(node) {
+                Some(name) => {
+                    let outside = std::mem::replace(&mut self.layer, name);
+                    self.inside(node, here);
+                    self.layer = outside;
+                }
+                None => self.inside(node, here),
+            },
+            "a" => self.inside(node, here),
             "svg" => self.frame(node, node, here),
             "switch" => {
                 if let Some(chosen) = version_drawn(node) {
@@ -93,7 +105,8 @@ impl<'a, 'input> Walk<'a, 'input> {
                 Some(p) if here.visible => self.out.pictures.push(p),
                 _ => self.out.left_out.add(if here.visible { LeftOut::Picture } else { LeftOut::Hidden }),
             },
-            "text" | "flowRoot" | "foreignObject" => self.out.left_out.add(LeftOut::Text),
+            "text" => self.text(node, &here),
+            "flowRoot" | "foreignObject" => self.out.left_out.add(LeftOut::Text),
             name if is_shape(name) => self.shape(node, here),
             _ => {}
         }
@@ -113,6 +126,22 @@ impl<'a, 'input> Walk<'a, 'input> {
         if !done.is_empty() {
             self.out.masked += usize::from(here.masked);
             self.out.objects.push(done);
+            self.out.layers.push(self.layer.clone());
+        }
+    }
+
+    /// A text, written as a text of the job; one with no words is passed over.
+    fn text(&mut self, node: Node, here: &Place) {
+        if is_blank(node) {
+            return;
+        }
+        if !here.visible {
+            self.out.left_out.add(LeftOut::Hidden);
+            return;
+        }
+        match written(node, here, &self.styles) {
+            Some(text) => self.out.texts.push(ImportedText { layer: self.layer.clone(), ..text }),
+            None => self.out.left_out.add(LeftOut::Text),
         }
     }
 
@@ -155,6 +184,16 @@ impl<'a, 'input> Walk<'a, 'input> {
             _ => self.element(original, placed),
         }
     }
+}
+
+/// The name of a group of the drawing's top that its program marks as a layer
+/// (`inkscape:groupmode="layer"`, named by `inkscape:label`, else by its id).
+fn layer_name(group: Node) -> Option<String> {
+    let at_top = group.parent_element().is_some_and(|p| p.parent_element().is_none());
+    if !at_top || group.attribute((INKSCAPE, "groupmode")) != Some("layer") {
+        return None;
+    }
+    Some(group.attribute((INKSCAPE, "label")).or_else(|| group.attribute("id")).unwrap_or("").trim().to_string())
 }
 
 /// An `x` or a `y` (nought when it isn't given).

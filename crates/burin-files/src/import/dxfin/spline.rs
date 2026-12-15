@@ -37,7 +37,7 @@ pub(super) fn dxf_spline(fields: &[(i32, &str)]) -> Option<Path> {
 }
 
 /// Follows a spline along its knots, in steps fine enough for its number of control points.
-fn spline_points(control: &[P], weights: &[f64], knots: &[f64], degree: usize) -> Vec<P> {
+pub(super) fn spline_points(control: &[P], weights: &[f64], knots: &[f64], degree: usize) -> Vec<P> {
     let weight = |i: usize| weights.get(i).copied().filter(|w| *w > 0.0).unwrap_or(1.0);
     let (from, to) = (knots[degree], knots[control.len()]);
     let count = (control.len() * 8).clamp(16, 1024);

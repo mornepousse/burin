@@ -1,6 +1,6 @@
 //! Reading drawings from SVG files, whichever program wrote them: the page's real size and each
 //! program's own dots to the inch (length.rs), frames and how they fit (viewport.rs), style
-//! sheets (style.rs), copies, groups and what is hidden (visit.rs).
+//! sheets (style.rs), copies, groups, layers and what is hidden (visit.rs), texts (writing.rs).
 
 use length::{dots_per_inch, doubt, is_real};
 use matrix::{transform_of, Matrix};
@@ -19,6 +19,7 @@ mod style;
 mod types;
 mod viewport;
 mod visit;
+mod writing;
 
 /// Reads a drawing from its file, packed or not. See `read`.
 pub fn read_file(bytes: &[u8], per_inch: f64) -> Result<SvgDrawing, String> {
@@ -50,6 +51,10 @@ pub fn read(text: &str, per_inch: f64) -> Result<SvgDrawing, String> {
     let mut walk = Walk::new(root, 0.002 * per_inch);
     walk.inside(root, Place::new(m, Units { frame, per_inch: dots }));
     let mut out = walk.out;
+    // Layers only say something when there are several.
+    if out.layers.windows(2).all(|w| w[0] == w[1]) {
+        out.layers.clear();
+    }
     // With no page height to go by, the drawing itself sits on Y = 0.
     if height.is_none() {
         rest_on_zero(&mut out);
@@ -71,6 +76,9 @@ fn rest_on_zero(out: &mut SvgDrawing) {
     }
     for p in &mut out.pictures {
         p.middle[1] -= low;
+    }
+    for t in &mut out.texts {
+        t.at[1] -= low;
     }
 }
 

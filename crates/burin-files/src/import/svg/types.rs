@@ -1,12 +1,16 @@
 //! What an SVG file gives: its outlines and its pictures.
 
-use crate::import::{LeftOuts, SizeDoubt};
+use crate::import::{ImportedText, LeftOuts, SizeDoubt};
 use burin_geometry::geom::{Path, P};
 
 /// What was found in a file: one list of outlines per drawn object.
 #[derive(Debug, Default)]
 pub struct SvgDrawing {
     pub objects: Vec<Vec<Path>>,
+    /// The layer of each object, by name; empty when the drawing has no layers, or one only.
+    pub layers: Vec<String>,
+    /// Texts, each with its layer.
+    pub texts: Vec<ImportedText>,
     /// Text, hidden shapes and other things that don't come in.
     pub left_out: LeftOuts,
     pub pictures: Vec<SvgPicture>,

@@ -1,9 +1,11 @@
 //! One entity of a DXF drawing: its code/value pairs, and the lines it draws.
 
+use super::hatch::hatch_outlines;
 use super::polyline::{is_mesh, polyline_path};
 use super::round;
 use super::spline::dxf_spline;
-use crate::import::LeftOut;
+use super::writing::{line_text, paragraph};
+use crate::import::{ImportedText, LeftOut};
 use burin_geometry::geom::{Path, P};
 
 /// One entity: its kind and its code/value pairs (a POLYLINE with its VERTEX pairs after it).
@@ -57,6 +59,8 @@ pub(super) fn entity_at<'a>(pairs: &[(i32, &'a str)], i: usize) -> (Entity<'a>, 
 /// What an entity of the drawing gives.
 pub(super) enum Drawn {
     Lines(Vec<Path>),
+    /// A text, on no layer yet.
+    Text(Box<ImportedText>),
     LeftOut(LeftOut),
     /// Something that never shows as a line: the window of a printed page, the end of a list.
     Nothing,
@@ -81,6 +85,13 @@ pub(super) fn entity_paths(e: &Entity, sag: f64) -> Drawn {
         "POLYLINE" if is_mesh(e) => Drawn::LeftOut(LeftOut::Solid),
         "LWPOLYLINE" | "POLYLINE" => found(polyline_path(e, sag).map(|path| Path { pts: flipped(path.pts, below), closed: path.closed })),
         "SPLINE" => found(dxf_spline(&e.fields)),
+        // Its boundary loops: the filling isn't cut.
+        "HATCH" => {
+            Some(hatch_outlines(&e.fields, sag)).filter(|loops| !loops.is_empty()).map_or(Drawn::LeftOut(LeftOut::Hatch), Drawn::Lines)
+        }
+        "ATTRIB" if e.num(70, 0.0) as i64 & 1 == 1 => Drawn::LeftOut(LeftOut::Hidden),
+        "TEXT" | "ATTRIB" => written(line_text(e)),
+        "MTEXT" => written(paragraph(e)),
         // Four corners, the last two the other way round; or three, the last given twice.
         "SOLID" | "TRACE" => {
             let mut corners = vec![point(10), point(11), point(13), point(12)];
@@ -91,12 +102,20 @@ pub(super) fn entity_paths(e: &Entity, sag: f64) -> Drawn {
     }
 }
 
+/// A text that has words and a height; left out otherwise.
+fn written(text: Option<ImportedText>) -> Drawn {
+    match text {
+        Some(text) if text.is_sane() => Drawn::Text(Box::new(text)),
+        _ => Drawn::LeftOut(LeftOut::Text),
+    }
+}
+
 /// What an entity that has no lines counts as.
 fn not_drawn(kind: &str) -> Drawn {
     Drawn::LeftOut(match kind {
         "SEQEND" | "VIEWPORT" | "ATTDEF" | "ENDBLK" => return Drawn::Nothing,
-        "TEXT" | "MTEXT" | "ATTRIB" | "RTEXT" | "ARCALIGNEDTEXT" | "ACAD_TABLE" => LeftOut::Text,
-        "HATCH" | "MPOLYGON" => LeftOut::Hatch,
+        "RTEXT" | "ARCALIGNEDTEXT" | "ACAD_TABLE" => LeftOut::Text,
+        "MPOLYGON" => LeftOut::Hatch,
         "DIMENSION" | "ARC_DIMENSION" | "LARGE_RADIAL_DIMENSION" | "LEADER" | "MULTILEADER" | "MLEADER" | "TOLERANCE" => LeftOut::Dimension,
         "IMAGE" | "WIPEOUT" | "OLEFRAME" | "OLE2FRAME" | "PDFUNDERLAY" | "DGNUNDERLAY" | "DWFUNDERLAY" => LeftOut::Picture,
         "POINT" => LeftOut::Point,

@@ -4,7 +4,7 @@ use super::entity::{entity_paths, Drawn, Entity};
 use super::sections::{key, Sections};
 use super::Shape;
 use crate::import::affine::{apply, enlarging, then, Affine};
-use crate::import::{LeftOut, LeftOuts};
+use crate::import::{ImportedText, LeftOut, LeftOuts};
 use burin_geometry::geom::{Path, P};
 
 /// How deep blocks within blocks are followed.
@@ -20,17 +20,18 @@ pub(super) struct Placer<'a> {
     /// How far a curve's steps may stray from it, in the job's unit.
     sag: f64,
     shapes: Vec<Shape>,
+    texts: Vec<ImportedText>,
     left_out: LeftOuts,
     drawn: usize,
 }
 
 impl<'a> Placer<'a> {
     pub(super) fn new(sections: &'a Sections<'a>, sag: f64) -> Placer<'a> {
-        Placer { sections, sag, shapes: Vec::new(), left_out: LeftOuts::default(), drawn: 0 }
+        Placer { sections, sag, shapes: Vec::new(), texts: Vec::new(), left_out: LeftOuts::default(), drawn: 0 }
     }
 
-    pub(super) fn finish(self) -> (Vec<Shape>, LeftOuts) {
-        (self.shapes, self.left_out)
+    pub(super) fn finish(self) -> (Vec<Shape>, Vec<ImportedText>, LeftOuts) {
+        (self.shapes, self.texts, self.left_out)
     }
 
     /// Every entity of the drawing, `scale` times bigger than its numbers. What is drawn on the
@@ -68,17 +69,33 @@ impl<'a> Placer<'a> {
             }
             return;
         }
-        if e.kind == "INSERT" {
-            self.insert(e, m, layer, depth);
-            return;
+        match e.kind {
+            "INSERT" => return self.insert(e, m, layer, depth),
+            "DIMENSION" => return self.dimension(e, m, layer, depth),
+            _ => {}
         }
         match entity_paths(e, self.sag / enlarging(m)) {
             Drawn::Lines(paths) => self.shapes.extend(paths.into_iter().map(|path| {
                 let pts: Vec<P> = path.pts.iter().map(|p| apply(m, *p)).collect();
                 Shape { layer: layer.to_string(), path: Path { pts, closed: path.closed } }
             })),
+            Drawn::Text(text) => self.texts.push(ImportedText { layer: layer.to_string(), ..text.placed(m) }),
             Drawn::LeftOut(kind) => self.left_out.add(kind),
             Drawn::Nothing => {}
+        }
+    }
+
+    /// A dimension, drawn by the block it names: its lines, arrows and words, where they are.
+    fn dimension(&mut self, e: &Entity, m: &Affine, layer: &str, depth: usize) {
+        let sections = self.sections;
+        let block = e.text(2).and_then(|n| sections.blocks.get(&key(n)));
+        let Some(block) = block.filter(|_| depth < DEEPEST_BLOCK) else {
+            self.left_out.add(LeftOut::Dimension);
+            return;
+        };
+        let here = then(&[1.0, 0.0, 0.0, 1.0, -block.base[0], -block.base[1]], m);
+        for inner in &block.entities {
+            self.place(inner, &here, layer, depth + 1);
         }
     }
 

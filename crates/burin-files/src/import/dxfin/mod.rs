@@ -1,15 +1,17 @@
 //! Reading a DXF drawing, from the oldest versions to the newest, as text or in binary: lines,
 //! arcs, circles, ellipses, polylines (with their bulges), filled corners and splines, each with
 //! the layer it is on, and blocks placed by INSERT (moved, scaled, mirrored, turned, in rows and
-//! columns, blocks within blocks), at the size the file's unit says. What is hidden, and what
-//! isn't lines (texts, hatching, dimensions), is left out and counted. Burin's own reader.
+//! columns, blocks within blocks), at the size the file's unit says. Hatchings give the outlines
+//! they fill, dimensions the lines and words of their blocks, texts and paragraphs come in as
+//! texts. What is hidden, and what else isn't lines, is left out and counted. Burin's own reader.
 
-use super::{LeftOuts, SizeDoubt};
+use super::{ImportedText, LeftOuts, SizeDoubt};
 use burin_geometry::geom::Path;
 use placing::Placer;
 use sections::Sections;
 
 mod entity;
+mod hatch;
 mod pairs;
 mod placing;
 mod polyline;
@@ -17,6 +19,7 @@ pub(super) mod round;
 mod sections;
 mod spline;
 mod unit;
+mod writing;
 
 /// A line of the drawing and the DXF layer it is on.
 #[derive(Clone, Debug, PartialEq)]
@@ -29,6 +32,8 @@ pub struct Shape {
 #[derive(Debug)]
 pub struct Drawing {
     pub shapes: Vec<Shape>,
+    /// Texts, each with its layer.
+    pub texts: Vec<ImportedText>,
     pub left_out: LeftOuts,
     /// When the file gives no unit, or another than the job's.
     pub size_doubt: Option<SizeDoubt>,
@@ -47,8 +52,8 @@ pub fn read(bytes: &[u8], metric: bool) -> Result<Drawing, String> {
     let scale = unit.as_ref().map_or(1.0, |u| u.in_job(metric));
     let mut placer = Placer::new(&sections, burin_geometry::geom::arc_sag(metric));
     placer.place_all(scale);
-    let (shapes, left_out) = placer.finish();
-    Ok(Drawing { shapes, left_out, size_doubt: unit::doubt(unit, sections.metric, metric) })
+    let (shapes, texts, left_out) = placer.finish();
+    Ok(Drawing { shapes, texts, left_out, size_doubt: unit::doubt(unit, sections.metric, metric) })
 }
 
 #[cfg(test)]
@@ -57,5 +62,7 @@ mod arcs_in_inches;
 mod tests;
 #[cfg(test)]
 mod tests_curves;
+#[cfg(test)]
+mod tests_texts;
 #[cfg(test)]
 mod try_files;

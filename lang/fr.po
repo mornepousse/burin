@@ -794,6 +794,12 @@ msgstr "Le fichier donne son dessin dans ses propres unités sans dire la taille
 msgid "Pen {}"
 msgstr "Plume {}"
 
+msgid "This laser project can't be read: {e}"
+msgstr "Ce projet de découpe laser ne peut pas être lu : {e}"
+
+msgid "This file is not a laser project Burin can read."
+msgstr "Ce fichier n'est pas un projet de découpe laser que Burin sait lire."
+
 msgid "Thread colour {}"
 msgstr "Couleur de fil {}"
 

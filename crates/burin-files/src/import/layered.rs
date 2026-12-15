@@ -1,15 +1,17 @@
-//! Lines read from a file that draws with several pens or threads: each line, and the layer it goes
-//! on when there are several.
+//! Lines read from a file that draws with several pens, threads or cut layers: each line, and the
+//! layer it goes on when there are several.
 
-use super::LeftOuts;
+use super::{ImportedText, LeftOuts};
 use burin_geometry::geom::Path;
 
-/// What a plotter or embroidery file gave, in the job's units.
+/// What a plotter, embroidery or laser cutter's file gave, in the job's units.
 #[derive(Debug, Default)]
 pub struct Layered {
     pub paths: Vec<Path>,
     /// The layer of each path, by name; empty when the file draws with one pen or thread only.
     pub layers: Vec<String>,
+    /// Texts, each with the layer it is on when there are several.
+    pub texts: Vec<ImportedText>,
     pub left_out: LeftOuts,
     /// What else there is to say of the file.
     pub said: Vec<String>,

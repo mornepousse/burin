@@ -153,16 +153,47 @@ fn lines_polygons_and_rounded_rectangles_are_read() {
 }
 
 #[test]
-fn hidden_things_and_definitions_are_left_out_and_text_is_counted() {
+fn hidden_things_and_definitions_are_left_out_and_text_comes_in() {
     let s = r#"<svg width="100" height="100" viewBox="0 0 100 100">
             <defs><rect width="9" height="9"/></defs>
             <rect width="9" height="9" display="none"/>
-            <g style="display: none"><rect width="9" height="9"/></g>
-            <text x="1" y="1">hello</text>
+            <g style="display: none"><rect width="9" height="9"/><text>gone</text></g>
+            <text x="1" y="1">hello</text><text x="5" y="5">  </text>
             <circle r="5"/></svg>"#;
     let d = read(s, 96.0).unwrap();
     assert_eq!(d.objects.len(), 1);
-    assert_eq!(d.left_out.of(LeftOut::Text), 1);
+    assert_eq!(d.texts.len(), 1);
+    assert_eq!(d.left_out.of(LeftOut::Text), 0);
+    assert_eq!(d.left_out.of(LeftOut::Hidden), 3);
+}
+
+/// Groups of the top marked as layers give their names; a hidden one is left out and counted.
+/// Texts come in where they are written, as tall as their capitals, turned as the drawing turns
+/// them, one line for each part set on a line of its own.
+#[test]
+fn layers_and_texts_of_a_drawing_program_come_in() {
+    let s = r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+            xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" width="100mm" height="100mm" viewBox="0 0 100 100">
+            <style>.big { font-size: 10px }</style>
+            <g inkscape:groupmode="layer" inkscape:label="Cut" id="layer1"><rect x="0" y="0" width="10" height="10"/>
+              <g><circle cx="50" cy="50" r="5"/></g></g>
+            <g inkscape:groupmode="layer" id="layer2" style="text-anchor:middle">
+              <text class="big" x="20" y="90" transform="rotate(-90 20 90)">Name<tspan sodipodi:role="line" x="20" y="102">Second</tspan></text></g>
+            <g inkscape:groupmode="layer" inkscape:label="Notes" style="display:none"><rect width="5" height="5"/><text>x</text></g>
+            <rect x="80" y="80" width="5" height="5"/></svg>"#;
+    let d = read(s, 25.4).unwrap();
+    assert_eq!(d.objects.len(), 3);
+    assert_eq!(d.layers, ["Cut", "Cut", ""]);
+    assert_eq!(d.left_out.of(LeftOut::Hidden), 2);
+    assert_eq!(d.texts.len(), 1);
+    let text = &d.texts[0];
+    assert_eq!((text.words.as_str(), text.layer.as_str()), ("Name\nSecond", "layer2"));
+    assert_eq!(text.align, burin_geometry::fonts::TextAlign::Centre);
+    // 90 down from the top of 100 is 10 up; turned a quarter back in the page, which counts downwards.
+    near(text.at[0], 20.0);
+    near(text.at[1], 10.0);
+    near(text.angle, 90.0);
+    near(text.height, 7.0);
 }
 
 #[test]

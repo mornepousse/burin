@@ -7,9 +7,10 @@ use std::path::{Path, PathBuf};
 /// The pictures Burin reads, by the ends of their names.
 pub(crate) const PICTURES: [&str; 5] = ["png", "jpg", "jpeg", "bmp", "webp"];
 
-/// The drawings, circuit boards apart: vector metafiles, plotter and cutter files, and embroidery
-/// stitches among them.
-const DRAWINGS: [&str; 14] = ["svg", "svgz", "dxf", "pdf", "ai", "eps", "wmf", "emf", "plt", "hpgl", "hgl", "dst", "pes", "pec"];
+/// The drawings, circuit boards apart: vector metafiles, plotter and cutter files, laser cutters'
+/// projects and embroidery stitches among them.
+const DRAWINGS: [&str; 16] =
+    ["svg", "svgz", "dxf", "pdf", "ai", "eps", "wmf", "emf", "plt", "hpgl", "hgl", "lbrn", "lbrn2", "dst", "pes", "pec"];
 
 /// The 3D models.
 pub(crate) const MODELS: [&str; 3] = ["stl", "obj", "3mf"];

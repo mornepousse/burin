@@ -57,6 +57,51 @@ fn damaged_svg_files() {
 }
 
 #[test]
+fn damaged_dxf_hatchings_dimensions_and_texts() {
+    let hatch = "0\nHATCH\n8\nH\n10\n0\n20\n0\n91\n2\n92\n2\n72\n1\n73\n1\n93\n3\n10\n0\n20\n0\n42\n0.5\n10\n9\n20\n0\n42\n0\n10\n0\n20\n9\n42\n0\n97\n0\n92\n1\n93\n4\n72\n1\n10\n0\n20\n0\n11\n5\n21\n0\n72\n2\n10\n5\n20\n1\n40\n1\n50\n270\n51\n90\n73\n0\n72\n3\n10\n3\n20\n2\n11\n2\n21\n0\n40\n0.5\n50\n0\n51\n180\n73\n1\n72\n4\n94\n3\n73\n0\n74\n0\n95\n8\n96\n4\n40\n0\n40\n0\n40\n0\n40\n0\n40\n1\n40\n1\n40\n1\n40\n1\n10\n1\n20\n2\n10\n0\n20\n2\n10\n0\n20\n1\n10\n0\n20\n0\n97\n0\n";
+    let block = "0\nBLOCK\n8\n0\n2\n*D1\n10\n0\n20\n0\n0\nLINE\n8\n0\n10\n0\n20\n0\n11\n30\n21\n0\n0\nMTEXT\n8\n0\n10\n15\n20\n2\n40\n2.5\n71\n8\n3\n{\\fArial;\\S1/2;\n1\n\\P%%c30\\U+00B0}\n0\nENDBLK\n";
+    let texts = "0\nDIMENSION\n8\nD\n2\n*D1\n0\nTEXT\n8\nT\n1\nA%%d\n10\n1\n20\n1\n11\n5\n21\n1\n40\n2\n50\n30\n72\n4\n73\n2\n0\nATTRIB\n8\nT\n1\nB\n10\n0\n20\n0\n40\n1\n74\n3\n";
+    let dxf = format!("0\nSECTION\n2\nBLOCKS\n{block}0\nENDSEC\n0\nSECTION\n2\nENTITIES\n{hatch}{texts}0\nENDSEC\n0\nEOF\n");
+    let whole = burin_files::import::dxfin::read(dxf.as_bytes(), true).unwrap();
+    assert!(whole.shapes.len() >= 3 && whole.texts.len() == 3, "whole, it reads");
+    survives("DXF of hatchings and texts", dxf.as_bytes(), true, |b| {
+        let _ = burin_files::import::dxfin::read(b, true);
+    });
+}
+
+#[test]
+fn damaged_svg_layers_and_texts() {
+    let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="100mm" height="50mm" viewBox="0 0 200 100">
+<style>.t{font-size:12px;text-anchor:end}</style>
+<g inkscape:groupmode="layer" inkscape:label="A"><rect x="1" y="1" width="5" height="5"/><text class="t" x="10 12" y="20" transform="rotate(20)">ab<tspan x="10" y="40" style="font-size:2em">cd</tspan></text></g>
+<g inkscape:groupmode="layer" inkscape:label="B" style="display:none"><circle r="3"/></g><circle cx="50" cy="50" r="4"/></svg>"#;
+    let whole = burin_files::import::svg::read(svg, 25.4).unwrap();
+    assert!(whole.objects.len() == 2 && whole.texts.len() == 1, "whole, it reads");
+    survives("SVG of layers and texts", svg.as_bytes(), true, |b| {
+        let _ = burin_files::import::svg::read_file(b, 25.4);
+    });
+}
+
+#[test]
+fn damaged_laser_projects() {
+    let project = r#"<LightBurnProject><CutSetting type="Cut"><index Value="0"/><name Value="C00"/></CutSetting>
+<Shape Type="Rect" CutIndex="0" W="20" H="10" Cr="2"><XForm>1 0 0 1 10 10</XForm></Shape>
+<Shape Type="Ellipse" CutIndex="1" Rx="5" Ry="3"><XForm>0.5 0.5 -0.5 0.5 40 0</XForm></Shape>
+<Shape Type="Group"><XForm>1 0 0 1 5 5</XForm><Children>
+<Shape Type="Path" CutIndex="2" VertID="1" PrimID="1"><XForm>1 0 0 1 0 0</XForm><VertList>V0 0c0x1c1x1V10 0c0x10c0y5c1x1V10 10c0x1c1x10c1y5</VertList><PrimList>L0 1B1 2L2 0</PrimList></Shape>
+<Shape Type="Path" CutIndex="2" VertID="1" PrimID="1"><XForm>-1 0 0 1 0 0</XForm></Shape>
+</Children></Shape>
+<Shape Type="Path" CutIndex="0"><V vx="0" vy="0"/><V vx="3" vy="0" c0x="3" c0y="2"/><V vx="3" vy="3" c1x="5" c1y="3"/><P T="L" p0="0" p1="1"/><P T="B" p0="1" p1="2"/></Shape>
+<Shape Type="Path" CutIndex="0"><VertList>V0 0V5 0V5 5</VertList><PrimList>LineClosed</PrimList></Shape>
+<Shape Type="Text" CutIndex="1" Str="Hi" H="4" Ah="2"><XForm>1 0 0 1 0 0</XForm></Shape></LightBurnProject>"#;
+    let whole = burin_files::import::lbrn::read(project.as_bytes(), 25.4).unwrap();
+    assert!(whole.paths.len() == 6 && whole.texts.len() == 1, "whole, it reads");
+    survives("laser project", project.as_bytes(), true, |b| {
+        let _ = burin_files::import::lbrn::read(b, 25.4);
+    });
+}
+
+#[test]
 fn damaged_plotter_files() {
     let plt = "\x1b.(;\x1b.I81;;17:IN;IP0,0,4000,4000;SC0,100,0,100;SP1;PU10,10;PD20,10,20 20;PR;PD-10,0;PA;PU0,0;SC;SP2;\nPU2000,2000;CI400;PD;AA1600,2000,180,5;AR100,100,-90;PU;ER400,800;EA0,0;RR4,4;DT*;LBlabel*;PE<=_7;LT2;PU;SP0;";
     assert!(burin_files::import::hpgl::read(plt.as_bytes(), 25.4).unwrap().paths.len() >= 5, "whole, it reads");

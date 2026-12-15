@@ -23,6 +23,15 @@ meet, with circles, arcs and rectangles, on a layer by pen when there are severa
 embroidery stitch files too (.dst, .pes, .pec): each run of stitches between jumps comes in as an
 open line through its stitches, on a layer by thread colour when there are several.
 
+**Drawings of other programs keep their layers and texts.** The Import button reads laser
+cutters' projects (.lbrn, .lbrn2): rectangles, ellipses, paths of lines and curves and groups come
+in where they are placed, each cut layer on a layer of the same name, and texts as text shapes.
+SVG drawings whose program marks layers bring each one in as a layer of the same name; a hidden
+layer is left out and counted. Texts of SVG drawings now come in as text shapes, at their size,
+turned as they were, instead of being left out. DXF drawings bring texts and paragraphs in as text
+shapes on their layers, hatchings as the outlines they fill (the filling itself is not cut), and
+dimensions as their lines, arrows and words.
+
 **Tools of other programs come into the tool list.** Import... in the tool list now reads tables
 of tools (CSV, with commas, semicolons or tabs, columns named in English or in French, decimal
 comma or point) and JSON tool libraries, besides Burin's own lists. Name, kind, diameter, angle,

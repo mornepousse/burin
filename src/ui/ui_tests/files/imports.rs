@@ -18,12 +18,14 @@ fn an_svg_file_comes_in_selected_and_at_its_real_size() {
     let steps = h.state().work.undo.len();
     h.state_mut().import_drawing(&file).unwrap();
     h.run();
-    assert_eq!(h.state().work.doc.vectors.len(), 1);
-    assert_eq!(h.state().work.selection.shapes.len(), 1);
+    // The rectangle, and the text written as a text shape.
+    assert_eq!(h.state().work.doc.vectors.len(), 2);
+    assert_eq!(h.state().work.selection.shapes.len(), 2);
+    assert!(h.state().work.doc.vectors[1].prim().is_text());
     assert_eq!(h.state().work.undo.len(), steps + 1);
     let (lo, hi) = crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap();
     assert!((hi[0] - lo[0] - 1.0).abs() < 1e-6 && (lo[1] - 0.5).abs() < 1e-6, "{lo:?} {hi:?}");
-    assert!(h.state().work.notices.status.contains("Left out: texts (1)"), "{}", h.state().work.notices.status);
+    assert!(!h.state().work.notices.status.contains("Left out"), "{}", h.state().work.notices.status);
     let bad = dir.join("empty.svg");
     std::fs::write(&bad, r#"<svg width="2in" height="2in" viewBox="0 0 2 2"/>"#).unwrap();
     assert!(h.state_mut().import_drawing(&bad).unwrap_err().contains("no lines"));
@@ -102,6 +104,52 @@ fn plotter_and_embroidery_files_come_in_through_the_import_button() {
     assert!(work.doc.vectors[0].paths[0].closed && !work.doc.vectors[2].paths[0].closed);
     let (lo, hi) = crate::geom::bbox(&work.doc.vectors[2].paths).unwrap();
     assert!((hi[0] - lo[0] - 2.0).abs() < 1e-9, "{lo:?} {hi:?}");
+}
+
+/// A laser project, a DXF with a text and a hatching, and a drawing with layers: each shape on its
+/// layer, texts written as text shapes, turned as they were.
+#[test]
+fn laser_projects_drawing_layers_and_texts_come_in_through_the_import_button() {
+    let dir = std::env::temp_dir().join(format!("burin-layers-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let laser = dir.join("tag.lbrn2");
+    std::fs::write(
+        &laser,
+        r#"<LightBurnProject><CutSetting type="Cut"><index Value="0"/><name Value="Edge"/></CutSetting>
+<CutSetting type="Scan"><index Value="1"/><name Value="Mark"/></CutSetting>
+<Shape Type="Rect" CutIndex="0" W="40" H="20" Cr="2"><XForm>1 0 0 1 30 20</XForm></Shape>
+<Shape Type="Text" CutIndex="1" Str="Tag" H="5"><XForm>0 1 -1 0 20 15</XForm></Shape></LightBurnProject>"#,
+    )
+    .unwrap();
+    let drawing = dir.join("plan.svg");
+    std::fs::write(
+        &drawing,
+        r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="100mm" height="100mm" viewBox="0 0 100 100">
+<g inkscape:groupmode="layer" inkscape:label="Holes"><circle cx="10" cy="10" r="3"/></g>
+<g inkscape:groupmode="layer" inkscape:label="Outline"><rect x="0" y="0" width="50" height="50"/></g>
+<g inkscape:groupmode="layer" inkscape:label="Draft" style="display:none"><rect width="5" height="5"/></g></svg>"#,
+    )
+    .unwrap();
+    let dxf = dir.join("label.dxf");
+    let hatch = "0\nHATCH\n8\nFILL\n91\n1\n92\n2\n72\n0\n73\n1\n93\n3\n10\n0\n20\n0\n10\n10\n20\n0\n10\n0\n20\n10\n97\n0\n";
+    let text = "0\nTEXT\n8\nWORDS\n1\nNo 1\n10\n5\n20\n5\n40\n3\n";
+    std::fs::write(&dxf, format!("0\nSECTION\n2\nENTITIES\n{hatch}{text}0\nENDSEC\n0\nEOF\n")).unwrap();
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    h.state_mut().work.doc.set_units(crate::project::Units::Mm);
+    h.state_mut().import_files(&[laser, dxf, drawing]);
+    std::fs::remove_dir_all(&dir).unwrap();
+    let work = &h.state().work;
+    assert_eq!(work.notices.message, None);
+    let layer = |k: usize| work.doc.layers[work.doc.vectors[k].layer].name.as_str();
+    let found: Vec<(&str, bool)> = (0..work.doc.vectors.len()).map(|k| (layer(k), work.doc.vectors[k].prim().is_text())).collect();
+    assert_eq!(found, [("Edge", false), ("Mark", true), ("FILL", false), ("WORDS", true), ("Holes", false), ("Outline", false)]);
+    // The laser text was turned a quarter: it is taller than it is wide.
+    let (lo, hi) = crate::geom::bbox(&work.doc.vectors[1].paths).unwrap();
+    assert!(hi[1] - lo[1] > hi[0] - lo[0], "{lo:?} {hi:?}");
+    assert!(work.doc.vectors[2].paths[0].closed);
+    assert!(work.notices.status.contains("hidden shapes (1)"), "{}", work.notices.status);
 }
 
 #[test]
@@ -412,7 +460,7 @@ fn the_window_about_an_import_opens_only_for_what_matters() {
     assert!(h.state().files.import_notice.any(), "it can still be opened");
     let (h, shown) = imported("real.svg", r#"<svg width="9mm" height="9mm" viewBox="0 0 9 9"><rect width="9" height="9"/></svg>"#);
     assert!(!shown && !h.state().files.import_notice.any());
-    let (_, shown) = imported("words.svg", r#"<svg width="96" height="48"><rect width="96" height="48"/><text>a</text></svg>"#);
+    let (_, shown) = imported("words.svg", r#"<svg width="96" height="48"><rect width="96" height="48"/><flowRoot>a</flowRoot></svg>"#);
     assert!(shown, "something was left out");
     let dxf = |to: f64| format!("0\nSECTION\n2\nENTITIES\n0\nLINE\n8\n0\n10\n0\n20\n0\n11\n{to}\n21\n1\n0\nENDSEC\n0\nEOF\n");
     // The sheet is 254 mm.

@@ -2,8 +2,8 @@
 
 use roxmltree::Node;
 
-/// The properties that decide whether something shows.
-const WANTED: [&str; 4] = ["display", "visibility", "clip-path", "mask"];
+/// The properties that decide whether something shows, and how a text is written.
+const WANTED: [&str; 6] = ["display", "visibility", "clip-path", "mask", "font-size", "text-anchor"];
 
 /// One rule of a style sheet: which elements it is for, and what it says of them.
 struct Rule {
