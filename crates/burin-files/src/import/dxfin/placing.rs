@@ -3,6 +3,7 @@
 use super::entity::{entity_paths, Drawn, Entity};
 use super::sections::{key, Sections};
 use super::Shape;
+use crate::import::affine::{apply, enlarging, then, Affine};
 use crate::import::{LeftOut, LeftOuts};
 use burin_geometry::geom::{Path, P};
 
@@ -12,30 +13,6 @@ const DEEPEST_BLOCK: usize = 8;
 const MOST_COPIES: usize = 10_000;
 /// The most entities drawn, the copies of blocks counted: past it a file is damaged or made to hang programs.
 const MOST_DRAWN: usize = 1_000_000;
-
-/// [a b c d e f]: x' = a x + c y + e, y' = b x + d y + f.
-type Affine = [f64; 6];
-
-fn apply(m: &Affine, p: P) -> P {
-    [m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5]]
-}
-
-/// `inner` then `outer`.
-fn then(inner: &Affine, outer: &Affine) -> Affine {
-    [
-        outer[0] * inner[0] + outer[2] * inner[1],
-        outer[1] * inner[0] + outer[3] * inner[1],
-        outer[0] * inner[2] + outer[2] * inner[3],
-        outer[1] * inner[2] + outer[3] * inner[3],
-        outer[0] * inner[4] + outer[2] * inner[5] + outer[4],
-        outer[1] * inner[4] + outer[3] * inner[5] + outer[5],
-    ]
-}
-
-/// Roughly how much it enlarges.
-fn enlarging(m: &Affine) -> f64 {
-    (m[0] * m[3] - m[1] * m[2]).abs().sqrt().max(burin_geometry::geom::SAME)
-}
 
 /// Draws a file's entities into the job, counting what it leaves out.
 pub(super) struct Placer<'a> {

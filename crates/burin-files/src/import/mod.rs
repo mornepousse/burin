@@ -2,6 +2,7 @@
 //! embroidery stitches),
 //! circuit boards, 3D meshes, whole projects (.crv3d) and tool libraries.
 
+mod affine;
 pub mod base64;
 pub mod crv3d;
 pub mod dxfin;
