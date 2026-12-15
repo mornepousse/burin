@@ -9,7 +9,6 @@ use super::{Layered, LeftOut};
 use burin_base::i18n::tr;
 use burin_geometry::geom::ARC_SAG_MM;
 
-mod affine;
 mod canvas;
 mod emf;
 mod mapping;

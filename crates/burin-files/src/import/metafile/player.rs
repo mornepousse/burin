@@ -1,12 +1,12 @@
 //! Plays a metafile's drawing records, whichever kind of file they come from: the numbers they
 //! give are the drawing's, turned into the job's with the transforms in force.
 
-use super::affine::{apply, mirrors, Affine};
 use super::canvas::Canvas;
 use super::mapping::Mapping;
 use super::objects::{Objects, WHITE};
 use super::shapes::{self, ArcEnd};
 use super::types::{Ink, Object, State};
+use crate::import::affine::{apply, mirrors, Affine};
 use crate::import::{LeftOut, LeftOuts};
 use burin_geometry::geom::{Path, P};
 

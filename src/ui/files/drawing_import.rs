@@ -1,7 +1,9 @@
 //! Bringing the shapes of a drawing file into the job.
 
 use crate::geom::{self, Path};
-use crate::import::{dxfin, embroidery, hpgl, lbrn, metafile, pcbin, pdfin, svg, ImportedText, Layered, LeftOut, LeftOuts, SizeDoubt, Weight};
+use crate::import::{
+    dxfin, embroidery, hpgl, lbrn, metafile, pcbin, pdfin, svg, ImportedText, Layered, LeftOut, LeftOuts, SizeDoubt, Weight,
+};
 use crate::project::{Prim, Units};
 use crate::ui::files::import_notice::{FileNotice, ImportNotice};
 use crate::ui::files::importing::ending;

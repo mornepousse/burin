@@ -2,7 +2,7 @@
 //! viewport (the units it draws in, on the device it was made for), then the device's size. The
 //! device counts down, the job up: the drawing is turned the right way up at the end.
 
-use super::affine::{then, Affine, SAME_PLACE};
+use crate::import::affine::{then, Affine, SAME_PLACE};
 use burin_geometry::geom::P;
 
 /// The mapping modes: device units as they are, the fixed units of five, and two of the file's
@@ -143,8 +143,8 @@ impl Mapping {
 
 #[cfg(test)]
 mod tests {
-    use super::super::affine::apply;
     use super::*;
+    use crate::import::affine::apply;
 
     #[test]
     fn a_window_spread_over_a_frame_is_scaled_and_turned_up() {

@@ -2,7 +2,7 @@
 //! them, worked out in the drawing's numbers and given in the job's, in steps no further than
 //! `sag` from the curve.
 
-use super::affine::{apply, turn, Affine};
+use crate::import::affine::{apply, turn, Affine};
 use crate::import::dxfin::round;
 use burin_geometry::geom::{Path, P};
 use std::f64::consts::{FRAC_PI_2, PI};
@@ -97,8 +97,8 @@ pub(super) fn curve(a: P, b: P, c: P, d: P, sag: f64) -> Vec<P> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::affine::SAME_PLACE;
     use super::*;
+    use crate::import::affine::SAME_PLACE;
 
     #[test]
     fn a_quarter_arc_goes_the_way_it_is_asked() {
