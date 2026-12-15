@@ -21,19 +21,7 @@ impl Machining {
                 finish_all(work, model3d, results, [unchanged, no_shapes], warn, queued, stopped);
                 WorkedOut::Nothing
             }
-            Finish::Calculate { form, editing, tab } => {
-                let first = editing.unwrap_or(work.doc.toolpaths.len());
-                let before = work.doc.toolpaths.len();
-                let made = self.finish_calculate(work, results, form, editing, tab, stopped);
-                // Kept: the others with the old cutter follow, when that was chosen.
-                let kept = work.doc.toolpaths.len() + usize::from(editing.is_some()) - before;
-                if made == WorkedOut::NewToolpath {
-                    self.share_tool_after(work, model3d, first..first + kept);
-                } else {
-                    self.tool_share.then = None;
-                }
-                made
-            }
+            Finish::Calculate { form, editing, tab } => self.finish_calculate(work, results, form, editing, tab, stopped),
         }
     }
 

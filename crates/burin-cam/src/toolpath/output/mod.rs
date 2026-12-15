@@ -75,19 +75,9 @@ pub fn gcode(paths: &[PostPath], post: &PostSettings) -> String {
     for path in &paths {
         let (tool, moves) = (path.tool, path.moves);
         let _ = writeln!(lines.text, "(Toolpath: {})", in_comment(path.name));
-        // The same cutter is the same tool, whatever its copy's name or rates: no stop to change
-        // it, only its new speed when that differs.
-        match current {
-            Some(c) if c.same_tool(tool) => {
-                if (c.rpm - tool.rpm).abs() >= 0.5 {
-                    lines.change_speed(tool.rpm);
-                }
-                current = Some(tool);
-            }
-            _ => {
-                lines.change_tool(tool, &mut at);
-                current = Some(tool);
-            }
+        if current != Some(tool) {
+            lines.change_tool(tool, &mut at);
+            current = Some(tool);
         }
         lines.start_path(moves.first().map_or([0.0; 3], |m| m.p));
         let steps: Vec<Step> = match (post.arcs, path.steps) {

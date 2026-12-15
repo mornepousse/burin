@@ -40,8 +40,6 @@ pub(in crate::ui) struct Machining {
     pub time_open: bool,
     /// The forms show their less used settings too.
     pub show_advanced: bool,
-    /// A tool changed in a form: for this toolpath alone, or for all with that cutter.
-    pub tool_share: crate::ui::toolpaths::tool_share::ToolShare,
 }
 
 impl Default for Machining {
@@ -62,7 +60,6 @@ impl Default for Machining {
             no_go_open: false,
             time_open: false,
             show_advanced: true,
-            tool_share: Default::default(),
         }
     }
 }

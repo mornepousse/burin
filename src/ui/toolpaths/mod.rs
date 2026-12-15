@@ -21,7 +21,6 @@ pub(crate) mod recalc;
 mod save_form;
 pub(crate) mod templates;
 pub(crate) mod tool_list;
-pub(crate) mod tool_share;
 mod toolpath_actions;
 mod toolpath_array;
 mod toolpath_list;

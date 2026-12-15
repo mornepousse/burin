@@ -396,10 +396,7 @@ pub fn render(def: &PostDef, paths: &[PostPath], job: &PostJob, arcs: Option<f64
     let mut w = Writer::new(def, job, &paths);
     let arcs = arcs.filter(|_| def.can_write_arcs());
     for (i, path) in paths.iter().enumerate() {
-        // The same cutter is the same tool, whatever its copy's name or rates: no stop to change
-        // it. Only a new speed the file can't give without a tool change makes one.
-        let same_tool =
-            w.tool.is_some_and(|t| t.same_tool(path.tool) && ((t.rpm - path.tool.rpm).abs() < 0.5 || def.new_segment_sets_speed()));
+        let same_tool = w.tool == Some(path.tool);
         w.tool = Some(path.tool);
         w.path_name = path.name;
         w.path_notes = path.notes;
