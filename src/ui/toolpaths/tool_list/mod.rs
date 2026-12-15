@@ -115,6 +115,14 @@ impl Machining {
         if chosen != chosen_before {
             work.doc.cut_material = Some(MATERIALS[chosen].key().to_string());
             work.dirty = true;
+            // Every row with rates kept for this material takes them, not only the one shown:
+            // with OK, the toolpaths using them are worked out again.
+            let material = MATERIALS[chosen];
+            let took = crate::cam::rates::use_for_all(&mut tools, material, machine.as_deref());
+            if took > 0 {
+                work.notices.status =
+                    tn!(took, "{} tool takes its rates for {}.", "{} tools take their rates for {}.", took, material.name());
+            }
         }
         self.tool_list.tool_list_finish(&mut work.doc, tools, close);
     }

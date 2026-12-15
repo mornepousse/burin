@@ -16,6 +16,10 @@ does, and the tabs show on the drawing as soon as the form is open.
 **Ramps and leads drawn.** The profile form draws the ramp from the side and the lead from above,
 and the drawings follow the values as they are typed.
 
+**A new material gives every tool its rates.** Choosing the material in the tool list now gives
+each tool with rates kept for it those rates, not only the tool shown; its toolpaths are worked
+out again with OK.
+
 **A post processor for the Syntec 60W-e with tool changer** (mm), from one in use on such a
 machine, with a 3 s wait after each spindle start and Z up first at the end.
 

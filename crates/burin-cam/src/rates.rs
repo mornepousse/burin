@@ -108,6 +108,11 @@ pub fn use_for(tool: &mut Tool, material: Material, machine: Option<&str>) -> bo
     true
 }
 
+/// Every tool of a list with rates kept for `material` takes them. How many did.
+pub fn use_for_all(tools: &mut [Tool], material: Material, machine: Option<&str>) -> usize {
+    tools.iter_mut().map(|t| use_for(t, material, machine)).filter(|took| *took).count()
+}
+
 /// What a tool's rates would be: same spindle speed (18000 if none), feed from the chip load, plunge
 /// a third of that, pass depth from the material. In the tool's own unit.
 pub fn suggest(tool: &Tool, material: Material, flutes: u32) -> Tool {
@@ -206,5 +211,18 @@ mod own_rates_tests {
         only.feed = 1.0;
         assert!(!use_for(&mut only, Material::Mdf, Some("Small mill")));
         assert_eq!(only.feed, 1.0);
+    }
+
+    #[test]
+    fn a_new_material_gives_every_tool_its_rates_for_it() {
+        let metric: Vec<Tool> = crate::toolpath::default_tools().into_iter().filter(|t| t.metric).take(3).collect();
+        let mut tools = metric.clone();
+        tools[0].feed = 1111.0;
+        keep_for(&mut tools[0], Material::Mdf, None);
+        tools[2].feed = 3333.0;
+        keep_for(&mut tools[2], Material::Mdf, None);
+        (tools[0].feed, tools[2].feed) = (1.0, 3.0);
+        assert_eq!(use_for_all(&mut tools, Material::Mdf, None), 2);
+        assert_eq!((tools[0].feed, tools[1].feed, tools[2].feed), (1111.0, metric[1].feed, 3333.0), "the one with none kept is left");
     }
 }

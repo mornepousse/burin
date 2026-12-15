@@ -9899,3 +9899,8 @@ msgstr "côté chute"
 
 msgid "part"
 msgstr "pièce"
+
+msgid "{} tool takes its rates for {}."
+msgid_plural "{} tools take their rates for {}."
+msgstr[0] "{} fraise prend ses vitesses pour : {}."
+msgstr[1] "{} fraises prennent leurs vitesses pour : {}."
