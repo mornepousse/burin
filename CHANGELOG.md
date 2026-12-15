@@ -4,6 +4,18 @@ What changed for the people who use Burin, newest first. Every version is on the
 [releases page](https://github.com/mornepousse/burin/releases). Only a few real jobs have been
 cut with Burin so far: check every file in a simulator, then run it in the air, before you cut.
 
+## Unreleased
+
+**Changing a dimension moves the right side.** The left (or lower) shape stays and the right (or
+upper) one moves, whatever order the dimension was made in; a line keeps its left (or lower) end
+and grows right or up. Shapes outside the dimension stay where they are unless a rule ties them.
+
+**Tabs, clearer.** The tabs card offers "Spread by Burin" or "Placed by hand", says what each click
+does, and the tabs show on the drawing as soon as the form is open.
+
+**Each toolpath's tool in the list.** The tool's name follows the toolpath's name; hovering it
+says how many other toolpaths use it.
+
 ## 0.22.0 (2026-12-15)
 
 **Forms keep their last values.** Every transform (offset, fillet, copies in a block…) comes back
