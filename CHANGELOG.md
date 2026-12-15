@@ -6,6 +6,11 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
 
 ## Unreleased
 
+**Several projects open at once.** Opening or starting a project no longer closes the one on the
+screen: each has its tab under the menus, with a dot while it has changes not saved. A click on a
+tab brings its project back as it was left, undo included; its cross closes it, asking about its
+changes first, and closing the window asks about each tab with changes.
+
 **Offset both ways.** The offset tool can make an outline outside and one inside at once, and can
 delete the original outline.
 

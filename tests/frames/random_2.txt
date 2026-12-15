@@ -297,108 +297,121 @@
   1 shapes=[] shown=ba8b
   2 shown=c894
 # "Conventional" + "New"
-  1 leaving=Some(New)
-# key F2 + "Hollow"
-  1 undo=19/0 project=7e0eca45 shown=a6c9
-# "2D View"
-  1 leaving=None
-  2 shown=c894
+  1 left=Job(new) right=List tab=Drawing toolpath=none component=none from=[475 1000] to [560 914] status="Ready" undo=0/0 dirty=false project=75765759 windows=[] shown=c0bc
+# key F2 + "Toolpaths"
+# "Show model outlines in 2D"
 # copy + key Num0
 # copy
-# "What's shown"
-  2 shown=78ea
+# "OK"
+  1 left=none
+  2 shown=77dd
 # click the drawing
-  2 shown=c894
-# type "3'"
-# type "-3"
-# key H
+# no box
+# click the drawing
+# "Show model outlines in 2D"
+# "+"
 # key Ctrl+Escape
-# "Change..."
-# "What's shown"
-  1 windows=["Edit Passes", "Tool List"] shown=7149
-  2 shown=986d
+# "New project •"
+  1 toolpath=0 component=2 status="Form closed." undo=18/0 dirty=true project=b39457d5 shown=0940
+# "Profile 1"
+  1 toolpath=2 shown=0d4c
+  2 shown=2018
 # key Delete
-  1 component=none undo=20/0 project=40bf5246 shown=75e1
 # key Ctrl+Tab
 # cut
 # key Backspace
 # key F3
-  1 view=3D model=made shown=0293
+  1 view=3D model=made shown=6c4a
 # cut
 # drag
-# "Toolpaths"
-  1 shown=5507
-# "Pick by kind..."
-  1 shown=56cd
-  2 windows=["Edit Passes", "Vector Selector", "Tool List"] shown=3310
-# type "100"
-# type "  7  " + "Spread by Burin"
-# key Alt+F2
+# "Help"
+# "Without perspective"
+  1 shown=76b6
+  2 shown=6c4a
+# no box
+# wheel
+# key C
+  1 left=Draw(Circle) shown=a9ef
+# "From the selection"
+  1 status="Select the shape to measure from first, then draw."
 # key D
-# "What's shown"
-  2 shown=b225
+# "Select all"
+  1 shapes=[2, 3, 4, 5, 6, 26, 27, 28, 29, 30, 31, 32, 33] shown=361c
+  2 shown=9ba8
 # click the drawing
-  2 shown=3310
+  1 left=Draw(Circle editing) shapes=[34] undo=19/0 project=a3c210f2 shown=ef35
+  2 shown=0a0a
 # key Ctrl+A + cut
-  1 copied=13 undo=21/0 project=312d5b07 shown=2d9c
+  1 shapes=[] copied=14 undo=20/0 project=fa1f425d shown=e5e4
   2 (text to the clipboard)
 # drag
-# copy + "Associate with toolpath"
-  1 copied=0 shown=4f93
+  3 left=Draw(Circle) dragging=true
+  4 shown=e076
+  5 shown=2af4
+  6 left=Draw(Circle editing) shapes=[35] dragging=false undo=21/0 project=6170f54c shown=4aba
+  7 shown=fe07
+# copy + "×"
+  1 left=none copied=1 shown=8c93
+  2 shown=c034 (text to the clipboard)
 # key F9
-# "0.375"
+  1 undo=22/0 project=0da2d3ef shown=866c
+# "Copy"
+  2 (text to the clipboard)
 # key Ctrl+D
-  1 left=none tab=Drawing shown=0273
-# "Show the drawing in the 3D view, and draw there" + "All visible layers"
-# "3D View" + "Draw polygon"
-  1 left=Draw(Polygon)
-  2 shown=628d
-# "Snap to grid"
+# "Profile toolpath" + "Rules"
+  2 shown=6a84
+# "Sheets" + "Copy with Variables"
+  2 shown=866c
+  3 windows=["Copy with Variables"] shown=c3be
+# "Draw star"
+  1 left=Draw(Star) shapes=[] shown=875a
 # click the drawing
-  1 left=Draw(Polygon editing) shapes=[34] undo=22/0 project=7c8080cf shown=1945
-  2 shown=bdef
-# "Associate with toolpath"
-  1 shown=4fad
+  1 left=Draw(Star editing) shapes=[36] undo=23/0 project=aa089960 shown=4e9e
+  2 shown=9046
+# "View"
 # drag
+  1 shown=3b75
 # key Num1 + key Num1
-# "All visible layers"
-# "View along X" + right click
-  1 left=none shapes=[35] undo=23/0 project=01c682b7 shown=d1ca
-  2 shown=9c55
-# "Draw text"
-  1 left=Draw(Text)
-  2 shown=cc71
+# "Placed by TopRight"
+  1 shown=3a22
+  2 shown=0970
+# "Library" + right click
+  1 left=none shapes=[37] status="Form closed." undo=24/0 project=e6104605 shown=48aa
+  2 shown=e066
+# "Fluting toolpath"
+  1 right=Op(Flute None)
+  2 shown=be93
 # key Shift+ArrowDown
-  1 status="Moved the selection by 0.5 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=24/0 project=b6998833 shown=2566
-# "End Mill (0.5 inch)"
+  1 status="Moved the selection by 0.5 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=25/0 project=a768c93a shown=5dad
+# "Keep proportions"
+  1 shown=3207
 # key Backspace
-  1 shapes=[] undo=25/0 project=f214f570 shown=b0b6
-# "Ball Nose (0.25 inch)" + "2D View"
-  1 view=2D shown=bde4
-# "Hide left panel"
-  1 left=Draw(Text) shut
+  1 shapes=[] undo=26/0 project=820b4da3 shown=fba1
+  2 shown=212c
+# "Draw rectangle" + "Import a file: drawing, picture or 3D model"
+# ""
 # key Alt+Enter
-  1 from=[326 999] to [414 911] shown=e6fc
 # drag
-  3 dragging=true
-  6 dragging=false
+  3 shapes=[36] shown=091d
+  4 shown=a70e
 # right click
 # key Ctrl+Num1 + key Alt+Num0
 # key A
-  1 left=Draw(Arc) shut
+  1 left=Draw(Arc) shapes=[] shown=27fc
+  2 shown=8575
 # right click
+  1 left=none status="Form closed."
+  2 shown=212c
 # key Shift+Escape
-  1 left=none shut
-# "Clear All Passes"
+# "Gap"
 # key Ctrl+U + key ArrowDown
   1 status="Select a group to ungroup."
 # type "100"
-# "Toolpaths" + click the drawing
-# "Conventional"
-# "Zoom to box"
-  1 tool=ZoomBox
-# "Show model outlines in 2D"
-# drag
-# drag
-  3 dragging=true
-  6 tool=Select dragging=false from=[359 972] to [473 857]
+# "Edit Shapes" + click the drawing
+  1 shapes=[35] shown=6ec8
+# "Show the drawing in the 3D view, and draw there"
+  1 shown=d1c7
+# "Move"
+  1 left=Xform(Move) view=2D from=[462 999] to [550 911] shown=862b
+  2 shown=9da4
+# "Snap to grid"

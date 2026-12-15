@@ -255,16 +255,17 @@ fn leaving_unsaved_work_asks_first() {
         .add_vector(vec![crate::geom::Path::closed(crate::geom::circle([3.0, 3.0], 1.0))], Prim::Circle { c: [3.0, 3.0], r: 1.0 });
     h.state_mut().work.checkpoint();
     assert!(h.state().work.has_unsaved_work());
-    h.state_mut().leave_for(Leave::New);
+    // Back to the first screen drops it (a new project would keep it in a tab).
+    h.state_mut().leave_for(Leave::ToStart);
     h.run();
-    assert_eq!(h.state().files.leave, Some(Leave::New));
+    assert_eq!(h.state().files.leave, Some(Leave::ToStart));
     // A form behind it may have its own: the window on top is the last one.
     h.get_all_by_label("Cancel").last().unwrap().click();
     h.run();
     assert_eq!(h.state().files.leave, None);
     assert!(h.state().work.doc.vectors.iter().any(|v| v.id() == id), "cancel keeps it");
 
-    h.state_mut().leave_for(Leave::New);
+    h.state_mut().leave_for(Leave::ToStart);
     h.run();
     click(&mut h, "Don't Save");
     h.run();
@@ -321,13 +322,14 @@ fn a_project_dropped_on_the_window_opens() {
     wrong.run();
     assert!(wrong.state().work.notices.message.as_ref().unwrap().contains("picture.png"));
 
-    // Work not saved is asked about first.
+    // Work not saved isn't lost: it stays in its tab, and the file opens beside it.
     let mut busy = job_with_square([3.0, 3.0]);
     busy.state_mut().work.dirty = true;
     busy.input_mut().dropped_files.push(std::sync::Arc::new(DroppedForTest(saved.clone())));
     busy.run();
-    assert!(busy.state().files.leave.is_some());
-    assert!(busy.state().work.path.is_none());
+    assert!(busy.state().files.leave.is_none());
+    assert_eq!(busy.state().work.path.as_ref(), Some(&saved));
+    assert_eq!(busy.state().files.open.count(), 2);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -429,4 +431,22 @@ fn opening_the_sample_leaves_nothing_to_redo_from_before() {
     assert_eq!(h.state().work.redo.len(), 1);
     h.state_mut().load_sample();
     assert!(h.state().work.redo.is_empty() && h.state().work.undo.is_empty());
+}
+
+#[test]
+fn a_second_project_opens_beside_the_first_in_tabs() {
+    let mut h = job_with_square([5.0, 5.0]);
+    h.state_mut().work.dirty = true;
+    // A new project: the first isn't asked about, it stays in its tab.
+    h.state_mut().leave_for(Leave::New);
+    h.run();
+    assert!(h.state().files.leave.is_none(), "nothing asked");
+    assert!(h.state().work.doc.vectors.is_empty());
+    // Both tabs are there; the first, with its changes, comes back with a click.
+    click(&mut h, "New project •");
+    assert_eq!(h.state().work.doc.vectors.len(), 1);
+    // Its cross asks about its changes before closing it.
+    h.get_all_by_label("×").next().unwrap().click();
+    h.run();
+    assert_eq!(h.state().files.leave, Some(Leave::CloseTab));
 }

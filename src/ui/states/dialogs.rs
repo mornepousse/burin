@@ -7,7 +7,7 @@ use crate::ui::*;
 pub(super) fn unsaved(app: &mut App) {
     app.load_sample();
     app.work.dirty = true;
-    app.leave_for(form_types::Leave::New);
+    app.leave_for(form_types::Leave::ToStart);
 }
 
 /// A drawing imported from a file in inches into a job in millimetres, with words and hatchings in it.

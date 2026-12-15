@@ -53,6 +53,8 @@ pub(in crate::ui) struct ProjectFiles {
     /// The name of the file this unsaved project came from (a .crv3d, a drawing), offered when
     /// it is first saved: `panel.crv3d` is offered as `panel.burin`.
     pub came_from: Option<String>,
+    /// The other projects open at once, one tab each.
+    pub open: super::OpenProjects,
 }
 
 impl Default for ProjectFiles {
@@ -77,6 +79,7 @@ impl Default for ProjectFiles {
             data_dir: None,
             metric_by_default: true,
             came_from: None,
+            open: Default::default(),
         }
     }
 }

@@ -12,6 +12,7 @@ impl App {
         let bytes = crate::platform::read(path).map_err(|e| tf!("Could not open {}: {e}", path.display()))?;
         let p = crate::import::crv3d::read(&bytes)?;
         let (doc, impossible) = doc_from(&p);
+        self.files.keep_in_a_tab(&mut self.work);
         self.show_opened(doc, &p, impossible);
         self.files.import_notice.clear();
         let notice = FileNotice { said: not_read(&p), ..FileNotice::of(path) };

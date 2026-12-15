@@ -38,19 +38,36 @@ impl ProjectFiles {
 
 impl App {
     /// Goes on with this, asking first if unsaved work would be lost.
+    /// Another project opened or started doesn't drop this one: it stays in its tab, so nothing
+    /// is asked.
     pub(crate) fn leave_for(&mut self, leave: Leave) {
-        if self.work.has_unsaved_work() {
+        let kept_in_a_tab = matches!(leave, Leave::New | Leave::Open | Leave::Recent | Leave::Template);
+        if self.work.has_unsaved_work() && !kept_in_a_tab {
             self.files.leave = Some(leave);
-        } else {
-            match leave {
-                Leave::New => self.new_file(),
-                Leave::Open => self.dialog_open(),
-                Leave::ToStart => self.close_project(),
-                Leave::Recent => self.open_recent_wanted(),
-                Leave::Template => self.open_template_wanted(),
-                // Closing is only asked about once the window has been told to close.
-                Leave::Close => {}
+            return;
+        }
+        match leave {
+            Leave::New => {
+                self.files.keep_in_a_tab(&mut self.work);
+                self.new_file();
             }
+            // Kept in its tab once another has really been opened.
+            Leave::Open => self.dialog_open(),
+            Leave::ToStart => self.close_project(),
+            Leave::Recent => self.open_recent_wanted(),
+            Leave::Template => {
+                self.files.keep_in_a_tab(&mut self.work);
+                self.open_template_wanted();
+            }
+            Leave::CloseTab => {
+                if self.files.drop_tab_here(&mut self.work) {
+                    self.after_tab_change();
+                } else {
+                    self.close_project();
+                }
+            }
+            // Closing is only asked about once the window has been told to close.
+            Leave::Close => {}
         }
     }
 
@@ -121,6 +138,13 @@ impl App {
                 Leave::ToStart => self.close_project(),
                 Leave::Recent => self.open_recent_wanted(),
                 Leave::Template => self.open_template_wanted(),
+                Leave::CloseTab => {
+                    if self.files.drop_tab_here(&mut self.work) {
+                        self.after_tab_change();
+                    } else {
+                        self.close_project();
+                    }
+                }
                 Leave::Close => {
                     self.work.dirty = false;
                     ctx.send_viewport_cmd(egui::ViewportCommand::Close);

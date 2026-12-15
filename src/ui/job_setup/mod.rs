@@ -121,7 +121,14 @@ impl App {
                 self.work.model_dirty = true;
                 self.model3d.view.carve.sim = None;
             }
-            LeftForm::Job { first: true, .. } => self.layout.screen = Screen::Start,
+            // A new project given up: the one it was opened beside comes back, if any.
+            LeftForm::Job { first: true, .. } => {
+                if self.files.drop_tab_here(&mut self.work) {
+                    self.after_tab_change();
+                } else {
+                    self.layout.screen = Screen::Start;
+                }
+            }
             other => self.drawing.in_hand.form = other,
         }
     }

@@ -13,6 +13,7 @@ mod file_format;
 mod projects;
 mod samples;
 mod shapes;
+mod tabs;
 mod toolpaths;
 
 fn working() -> App {

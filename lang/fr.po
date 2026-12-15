@@ -9916,3 +9916,15 @@ msgstr "X : {}  Y : {}"
 
 msgid "{name}: {n}"
 msgstr "{name} : {n}"
+
+msgid "New project"
+msgstr "Nouveau projet"
+
+msgid "Show this project"
+msgstr "Afficher ce projet"
+
+msgid "Close this project"
+msgstr "Fermer ce projet"
+
+msgid "Open another project beside these"
+msgstr "Ouvrir un autre projet à côté"

@@ -31,20 +31,15 @@
 # ArrowRight
   1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=1/0 dirty=true project=2cbb9df4 shown=3a16
 # Ctrl+N
-  1 leaving=Some(New)
-  3 shown=c9b7
+  1 left=Job(new) shapes=[] from=[437 896] to [512 821] status="Ready" undo=0/0 dirty=false project=75765759 shown=c0bc
 # Cancel
-  1 leaving=None
-  2 shown=3a16
+  1 left=none shapes=[1, 2] status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=1/0 dirty=true project=2cbb9df4 shown=ff18
+  2 from=[424 895] to [501 817] shown=3a16
 # Escape
   1 shapes=[] shown=05b3
 # Ctrl+S
 # Ctrl+O
-  1 leaving=Some(Open)
-  2 shown=e026
 # Escape
-  1 leaving=None
-  2 shown=05b3
 
 == leaving unsaved work: Don't Save
   1 from=[424 895] to [501 817] shown=60ee
@@ -52,11 +47,9 @@
 # ArrowRight
   1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=1/0 dirty=true project=2cbb9df4 shown=3a16
 # Ctrl+N
-  1 leaving=Some(New)
-  3 shown=c9b7
+  1 left=Job(new) shapes=[] from=[437 896] to [512 821] status="Ready" undo=0/0 dirty=false project=75765759 shown=c0bc
 # Don't Save
-  1 left=Job(new) shapes=[] leaving=None status="Ready" undo=0/0 dirty=false project=75765759 shown=6689
-  2 shown=dd1c
+  NOTHING TO DO IT WITH
 # Escape
 # Ctrl+S
 # Ctrl+O
@@ -68,20 +61,12 @@
 # ArrowRight
   1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=1/0 dirty=true project=2cbb9df4 shown=3a16
 # Ctrl+N
-  1 leaving=Some(New)
-  3 shown=c9b7
+  1 left=Job(new) shapes=[] from=[437 896] to [512 821] status="Ready" undo=0/0 dirty=false project=75765759 shown=c0bc
 # Save
-  1 leaving=None
-  2 shown=3a16
 # Escape
-  1 shapes=[] shown=05b3
 # Ctrl+S
 # Ctrl+O
-  1 leaving=Some(Open)
-  2 shown=e026
 # Escape
-  1 leaving=None
-  2 shown=05b3
 
 == drawing
   1 from=[424 895] to [501 817] shown=60ee

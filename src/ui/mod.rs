@@ -5,6 +5,7 @@ use crate::ui::app::*;
 use crate::ui::drawing::fontpick::OPEN_FONT_LIST;
 use egui::{Frame, Margin, Rect, Ui};
 
+use crate::ui::files::project_tabs::TabClick;
 use crate::ui::illustrations::*;
 use crate::ui::job_setup::*;
 use crate::ui::picture_widgets::*;
@@ -180,9 +181,20 @@ impl App {
         if let Some(filter) = self.shape_forms.open_font_list.take() {
             ctx.data_mut(|d| d.insert_temp(egui::Id::unique(OPEN_FONT_LIST), filter));
         }
-        if ctx.input(|i| i.viewport().close_requested()) && self.work.has_unsaved_work() {
-            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-            self.files.leave = Some(Leave::Close);
+        if ctx.input(|i| i.viewport().close_requested()) {
+            // The project on the screen first, then each tab with changes, brought on the screen
+            // to be asked about.
+            if !self.work.has_unsaved_work() {
+                if let Some(tab) = self.files.open.first_unsaved() {
+                    if self.files.bring_tab(tab, &mut self.work) {
+                        self.after_tab_change();
+                    }
+                }
+            }
+            if self.work.has_unsaved_work() {
+                ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+                self.files.leave = Some(Leave::Close);
+            }
         }
     }
 
@@ -286,6 +298,27 @@ impl App {
             .exact_size(34.0)
             .frame(Frame::new().fill(CHROME()).inner_margin(Margin::symmetric(8, 3)))
             .show(ui, |ui| self.menu_bar(ui));
+        if self.layout.screen == Screen::Work && self.files.open.count() > 1 {
+            let clicked = egui::Panel::top("project-tabs")
+                .exact_size(28.0)
+                .frame(Frame::new().fill(theme::PANEL()).inner_margin(Margin::symmetric(8, 2)))
+                .show(ui, |ui| self.files.tab_row(&self.work, ui));
+            match clicked.inner {
+                Some(TabClick::Show(tab)) => {
+                    if self.files.bring_tab(tab, &mut self.work) {
+                        self.after_tab_change();
+                    }
+                }
+                Some(TabClick::Close(tab)) => {
+                    if self.files.bring_tab(tab, &mut self.work) {
+                        self.after_tab_change();
+                    }
+                    self.leave_for(Leave::CloseTab);
+                }
+                Some(TabClick::OpenAnother) => self.leave_for(Leave::Open),
+                None => {}
+            }
+        }
         if self.layout.screen == Screen::Start {
             self.start_screen(ui);
         } else {

@@ -36,6 +36,8 @@ pub enum Leave {
     Recent,
     /// To a new project from the template in `project_templates`.
     Template,
+    /// The project's tab closes; the one beside it comes on the screen.
+    CloseTab,
 }
 
 /// Both views at once, laid out by the Tile Windows commands.

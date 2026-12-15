@@ -8,7 +8,6 @@ use crate::ui::files::printing::PRINT_SETUP_COMMAND;
 use crate::ui::folders;
 use crate::ui::keys::Action;
 use egui::Ui;
-use std::path::PathBuf;
 
 impl App {
     /// Back to the first screen, with no project open.
@@ -18,12 +17,6 @@ impl App {
         self.layout.screen = Screen::Start;
         self.work.path = None;
         self.work.dirty = false;
-    }
-
-    /// Asks first if there's work to lose, as opening any other project does.
-    fn open_recent(&mut self, path: PathBuf) {
-        self.files.recent_wanted = Some(path);
-        self.leave_for(Leave::Recent);
     }
 
     pub(in crate::ui) fn open_recent_wanted(&mut self) {
@@ -127,7 +120,9 @@ impl App {
                     let name = path.file_name().map_or_else(|| path.display().to_string(), |n| n.to_string_lossy().into_owned());
                     if ui.button(name).on_hover_text(path.display().to_string()).clicked() {
                         ui.close();
-                        self.open_recent(path);
+                        // As opening any other project does.
+                        self.files.recent_wanted = Some(path);
+                        self.leave_for(Leave::Recent);
                     }
                 }
             });

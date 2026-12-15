@@ -578,7 +578,7 @@
   2 shown=4b42
 
 == screen unsaved
-  1 screen=Work Machining right=Preview view=3D shapes=[] toolpath=0 component=1 leaving=Some(New) model=made dirty=true project=42b44a1a shown=22c4
+  1 screen=Work Machining right=Preview view=3D shapes=[] toolpath=0 component=1 leaving=Some(ToStart) model=made dirty=true project=42b44a1a shown=22c4
   2 shown=3108
 # Close (if any) + Enter
   1 leaving=None

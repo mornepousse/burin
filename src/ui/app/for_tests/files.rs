@@ -76,4 +76,22 @@ impl App {
     pub(in crate::ui) fn put_component_on_face(&mut self, i: usize, only_here: bool) {
         faces::put_component_on_face(&mut self.work, i, only_here)
     }
+
+    pub(in crate::ui) fn keep_in_a_tab(&mut self) {
+        self.files.keep_in_a_tab(&mut self.work);
+    }
+
+    pub(in crate::ui) fn go_to_tab(&mut self, tab: usize) {
+        if self.files.bring_tab(tab, &mut self.work) {
+            self.after_tab_change();
+        }
+    }
+
+    pub(in crate::ui) fn close_tab(&mut self) {
+        if self.files.drop_tab_here(&mut self.work) {
+            self.after_tab_change();
+        } else {
+            self.close_project();
+        }
+    }
 }

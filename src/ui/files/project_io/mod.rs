@@ -36,6 +36,13 @@ impl ProjectFiles {
 
 impl App {
     pub(crate) fn open_path(&mut self, path: PathBuf) -> Result<(), String> {
+        // Open already in a tab: that tab comes.
+        if let Some(tab) = self.files.open.tab_of(&path) {
+            if self.files.bring_tab(tab, &mut self.work) {
+                self.after_tab_change();
+            }
+            return Ok(());
+        }
         if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("crv3d") || e.eq_ignore_ascii_case("crv")) {
             return self.open_project(&path);
         }
@@ -44,6 +51,10 @@ impl App {
         let impossible = doc.leave_out_impossible();
         // Notes starting with a dot ask to be read each time the job is opened.
         self.files.notes_open = doc.notes.starts_with('.');
+        // Opened again, the file on the screen is read afresh; any other project keeps its tab.
+        if self.work.path.as_ref() != Some(&path) {
+            self.files.keep_in_a_tab(&mut self.work);
+        }
         self.work.doc = doc;
         self.reset_state();
         self.layout.screen = Screen::Work;
