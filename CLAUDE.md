@@ -1,6 +1,6 @@
 # Working on Burin
 
-Burin is a CAM program in Rust (eframe/egui 0.37): native for Linux, Windows and macOS, and a
+Burin is a CAM program in Rust (eframe/egui 0.38): native for Linux, Windows and macOS, and a
 web version (wasm32). [ARCHITECTURE.md](ARCHITECTURE.md) says how it is put
 together. These rules hold for every change, whoever makes it.
 

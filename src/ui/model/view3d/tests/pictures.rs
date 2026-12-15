@@ -62,7 +62,7 @@ fn a_good_picture_comes_first_unless_the_light_one_is_all_there_is() {
             stages.push(done.key.fine);
             surfaces += usize::from(done.baked.cuts.is_some());
             assert_eq!(
-                (done.picture.size[0], done.picture.size[1]),
+                (done.picture.resolution()[0], done.picture.resolution()[1]),
                 (TEST_VIEW.width() as usize, TEST_VIEW.height() as usize),
                 "never the small picture"
             );

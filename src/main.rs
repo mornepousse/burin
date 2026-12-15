@@ -81,11 +81,11 @@ fn write_png(path: &std::path::Path, image: &egui::ColorImage) -> Result<(), Str
     }
     let mut file = Vec::new();
     {
-        let mut encoder = png::Encoder::new(&mut file, image.size[0] as u32, image.size[1] as u32);
+        let mut encoder = png::Encoder::new(&mut file, image.resolution()[0] as u32, image.resolution()[1] as u32);
         encoder.set_color(png::ColorType::Rgba);
         encoder.set_depth(png::BitDepth::Eight);
         let mut writer = encoder.write_header().map_err(|e| e.to_string())?;
-        let bytes: Vec<u8> = image.pixels.iter().flat_map(|c| [c.r(), c.g(), c.b(), 255]).collect();
+        let bytes: Vec<u8> = image.pixels().iter().flat_map(|c| [c.r(), c.g(), c.b(), 255]).collect();
         writer.write_image_data(&bytes).map_err(|e| e.to_string())?;
     }
     platform::write(path, file).map_err(|e| e.to_string())

@@ -64,7 +64,7 @@ fn relief_preview(ui: &mut Ui, f: &ReliefForm) {
             t
         }
     };
-    let [w, h] = texture.size();
+    let [w, h] = texture.resolution();
     let k = PREVIEW_SIDE / w.max(h) as f32;
     ui.vertical_centered(|ui| {
         let (r, _) = ui.allocate_exact_size(vec2(w as f32 * k, h as f32 * k), egui::Sense::hover());

@@ -399,7 +399,7 @@ fn paint_font_name(ui: &egui::Ui, rect: egui::Rect, left: f32, font: &str, colou
                 );
                 left = name.right() + 5.0;
             }
-            let size = t.size_vec2() / ui.ctx().pixels_per_point();
+            let size = t.resolution_vec2() / ui.ctx().pixels_per_point();
             let shown = egui::vec2(size.x.min((rect.right() - 6.0 - left).max(0.0)), size.y);
             let uv = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(shown.x / size.x.max(1.0), 1.0));
             let at = egui::Rect::from_min_size(egui::pos2(left, rect.center().y - shown.y / 2.0), shown);
@@ -451,10 +451,10 @@ mod tests {
     fn a_fonts_name_is_drawn_in_that_font() {
         let font = FontRef::try_from_slice(epaint_default_fonts::UBUNTU_LIGHT).unwrap();
         let image = name_picture(&font, "Ubuntu", 18.0, 230.0).expect("a picture");
-        assert!(image.size[0] > 30 && image.size[1] >= 18, "{:?}", image.size);
-        assert!(image.pixels.iter().any(|p| p.a() > 200), "the letters show");
+        assert!(image.resolution()[0] > 30 && image.resolution()[1] >= 18, "{:?}", image.resolution());
+        assert!(image.pixels().iter().any(|p| p.a() > 200), "the letters show");
         assert!(name_picture(&font, "\u{E000}\u{E001}", 18.0, 230.0).is_none(), "no letters for it: named plainly");
         let wide = name_picture(&font, &"W".repeat(80), 18.0, 230.0).unwrap();
-        assert!(wide.size[0] <= 230, "cut to the list's width");
+        assert!(wide.resolution()[0] <= 230, "cut to the list's width");
     }
 }

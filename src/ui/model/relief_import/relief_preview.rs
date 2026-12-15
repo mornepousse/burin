@@ -21,7 +21,7 @@ pub(super) fn relief_picture(w: usize, h: usize, heights: &[u16], side: usize) -
             let high = v as f32 / 65535.0;
             let slope = (at(px - 1, py) as f32 - at(px + 1, py) as f32 + at(px, py - 1) as f32 - at(px, py + 1) as f32) / 65535.0;
             let light = (0.25 + 0.5 * high - slope * 1.5).clamp(0.05, 1.0);
-            out.pixels[y * pw + x] = Color32::from_rgb((235.0 * light) as u8, (205.0 * light) as u8, (165.0 * light) as u8);
+            out.pixels_mut()[y * pw + x] = Color32::from_rgb((235.0 * light) as u8, (205.0 * light) as u8, (165.0 * light) as u8);
         }
     }
     out

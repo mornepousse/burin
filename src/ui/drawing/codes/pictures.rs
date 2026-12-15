@@ -41,7 +41,7 @@ impl CodesState {
 
 /// A picture in the middle of a place, on white, or on black when the light parts are cut.
 pub(super) fn paint(ui: &Ui, place: Rect, made: &TextureHandle, inverted: bool) {
-    let size = made.size_vec2() / ui.ctx().pixels_per_point();
+    let size = made.resolution_vec2() / ui.ctx().pixels_per_point();
     let at = Rect::from_center_size(place.center(), size);
     let ground = if inverted { Color32::BLACK } else { Color32::WHITE };
     ui.painter().rect_filled(at.expand(RIM), CornerRadius::same(3), ground);

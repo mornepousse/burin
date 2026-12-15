@@ -283,12 +283,12 @@
 # right click
 # right click
   1 shown=8f3f
-  2 shown=dc37
 # wheel + wheel
 # drag
   3 dragging=true
   6 dragging=false
 # click the drawing
+  1 shown=dc37
 # wheel
   1 from=[518 1029] to [624 924]
 # "Datum BottomLeft"
