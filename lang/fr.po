@@ -9884,3 +9884,18 @@ msgstr "Clic sur une attache : l'enlève"
 
 msgid "Drag a tab: slides it along its shape"
 msgstr "Glisser une attache : la déplace le long de sa forme"
+
+msgid "Top of the board"
+msgstr "Dessus de la planche"
+
+msgid "all the way round"
+msgstr "sur tout le tour"
+
+msgid "one pass: {} {}"
+msgstr "une passe : {} {}"
+
+msgid "waste side"
+msgstr "côté chute"
+
+msgid "part"
+msgstr "pièce"

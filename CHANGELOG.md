@@ -13,6 +13,12 @@ and grows right or up. Shapes outside the dimension stay where they are unless a
 **Tabs, clearer.** The tabs card offers "Spread by Burin" or "Placed by hand", says what each click
 does, and the tabs show on the drawing as soon as the form is open.
 
+**Ramps and leads drawn.** The profile form draws the ramp from the side and the lead from above,
+and the drawings follow the values as they are typed.
+
+**A post processor for the Syntec 60W-e with tool changer** (mm), from one in use on such a
+machine, with a 3 s wait after each spindle start and Z up first at the end.
+
 **Each toolpath's tool in the list.** The tool's name follows the toolpath's name; hovering it
 says how many other toolpaths use it.
 

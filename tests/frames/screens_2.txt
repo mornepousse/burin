@@ -369,7 +369,7 @@
   1 shapes=[1] shown=813c
 
 == screen leads
-  1 screen=Work Machining right=Op(Profile None) shapes=[1] from=[594 895] to [671 817] project=c35d07cf shown=9e29
+  1 screen=Work Machining right=Op(Profile None) shapes=[1] from=[594 895] to [671 817] project=c35d07cf shown=aca3
 # Close (if any) + Enter
   1 right=List
   2 shown=febc
@@ -568,14 +568,14 @@
 
 == screen machinesetup
   1 screen=Work Machining right=Machines shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=736837b1 shown=7ca6
-  2 windows=["Set up your machine"] shown=c5bc
+  2 windows=["Set up your machine"] shown=6502
 # Close (if any) + Enter
 # Ctrl+Z
 # Escape
 # ArrowDown
 # Ctrl+Y
 # Ctrl+A + Escape
-  1 shapes=[1, 2, 3] shown=986c
+  1 shapes=[1, 2, 3] shown=0ea8
 
 == screen import
   1 screen=Work Machining right=Preview shapes=[4] toolpath=0 component=1 model=made from=[594 895] to [597 892] status="Imported plate.dxf. Left out: texts (2), hatchings (1). Texts must be turned into outlines in the program that made the file. The file says its numbers are in inches: they were converted to the job's unit. It is 76.2 × 76.2 mm." undo=1/0 dirty=true project=ab1dac48 shown=dbef

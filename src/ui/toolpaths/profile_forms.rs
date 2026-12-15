@@ -6,6 +6,7 @@ use crate::ui::app::{Machining, ToolpathListState, Work};
 use crate::ui::icons::Icon;
 use crate::ui::theme::{ACCENT, INPUT, LINE, MUTED};
 use crate::ui::toolpaths::allowance::allowance_box;
+use crate::ui::toolpaths::profile_diagrams::{lead_diagram, ramp_diagram};
 use crate::ui::*;
 use egui::{pos2, vec2, Rect, RichText, Sense, Stroke, StrokeKind, Ui};
 
@@ -214,15 +215,13 @@ fn ramp_section(ui: &mut Ui, op: &mut toolpath::Op, unit: &str) {
         ) {
             op.ramp_kind = kinds[k];
         }
-        explain(
-            ui,
-            [Pic::RampSmooth, Pic::RampZigZag, Pic::RampSpiral][kinds.iter().position(|k| *k == op.ramp_kind).unwrap_or(0)],
-            match op.ramp_kind {
-                RampKind::Smooth => tr("Goes down along the cut in one slope."),
-                RampKind::ZigZag => tr("Goes down back and forth over a short stretch."),
-                RampKind::Spiral => tr("Goes down little by little all the way round."),
-            },
-        );
+        let says = match op.ramp_kind {
+            RampKind::Smooth => tr("Goes down along the cut in one slope."),
+            RampKind::ZigZag => tr("Goes down back and forth over a short stretch."),
+            RampKind::Spiral => tr("Goes down little by little all the way round."),
+        };
+        ramp_diagram(ui, op, unit);
+        ui.label(RichText::new(says).size(11.5).color(MUTED()));
         if op.ramp_kind == RampKind::Spiral {
             ui.label(RichText::new(tr("Slopes all the way around each closed shape.")).size(11.5).color(MUTED()));
         } else {
@@ -260,15 +259,13 @@ fn lead_section(ui: &mut Ui, op: &mut toolpath::Op, unit: &str) {
         ) {
             op.lead_circular = k == 1;
         }
-        explain(
-            ui,
-            if op.lead_circular { Pic::LeadCircular } else { Pic::LeadStraight },
-            if op.lead_circular {
-                tr("Curves into the cut: no mark where it starts.")
-            } else {
-                tr("Comes in on a straight line from the waste side.")
-            },
-        );
+        let says = if op.lead_circular {
+            tr("Curves into the cut: no mark where it starts.")
+        } else {
+            tr("Comes in on a straight line from the waste side.")
+        };
+        lead_diagram(ui, op, unit);
+        ui.label(RichText::new(says).size(11.5).color(MUTED()));
         if op.lead_circular {
             labelled(ui, tr("Radius"), 96.0, &mut op.lead_radius, 50.0, unit);
             // How far it reaches: its length, or how far round it turns on the edge.

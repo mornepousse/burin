@@ -16,6 +16,7 @@ pub(in crate::ui) mod op_forms;
 pub(crate) mod opdialogs;
 mod preview_carve;
 mod preview_panel;
+mod profile_diagrams;
 mod profile_forms;
 pub(crate) mod recalc;
 mod save_form;
