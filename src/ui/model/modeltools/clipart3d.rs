@@ -30,7 +30,7 @@ impl Model3d {
         };
         match crate::platform::write(&path, clip3d_text(&work.doc.components)) {
             Ok(()) => work.notices.status = tf!("Exported {}", path.display()),
-            Err(e) => work.notices.message = Some(tr("Failed to write clipart data").to_string() + &format!(" ({}: {e})", path.display())),
+            Err(e) => work.notices.message = Some(tf!("{} ({}: {})", tr("Failed to write clipart data"), path.display(), e)),
         }
     }
 

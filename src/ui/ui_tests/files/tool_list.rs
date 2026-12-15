@@ -97,7 +97,7 @@ fn tool_groups_can_hold_groups() {
     );
     assert!(h.query_by_label("Big").is_some(), "shown inside Roughing");
     click(&mut h, "Big");
-    click(&mut h, "New ...");
+    click(&mut h, "New...");
     let tools = h.state().machining.tool_list.edit.clone().unwrap();
     assert_eq!(tools.last().unwrap().group, "Roughing/Big", "the new tool goes into the chosen group");
 }

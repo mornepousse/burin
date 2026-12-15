@@ -1,6 +1,5 @@
 //! The small reusable widgets: number fields, labelled rows, buttons and cards.
 
-use crate::cam::toolpath;
 use crate::geom;
 use crate::ui::app::*;
 use crate::ui::icons::{self, Icon};
@@ -371,7 +370,9 @@ pub(super) fn worded_button(ui: &mut Ui, enabled: bool, icon: Icon, label: &str)
 
 fn number_box(ui: &mut Ui, value: &mut f64, formula: &mut String, keep: bool, width: f32) -> bool {
     let id = ui.next_auto_id();
-    let resting = if keep && !formula.is_empty() { formula.clone() } else { toolpath::trim(*value) };
+    let context = crate::formula::context();
+    let number = crate::lengths::shown(*value, context.metric);
+    let resting = if keep && !formula.is_empty() { formula.clone() } else { number.clone() };
     let mut text: String = ui.data_mut(|d| d.get_temp::<String>(id)).unwrap_or(resting);
     let fits = width_for(ui, &text, width);
     let resp = ui.add(TextEdit::singleline(&mut text).id(id).desired_width(fits).margin(vec2(3.0, 1.0)));
@@ -381,8 +382,7 @@ fn number_box(ui: &mut Ui, value: &mut f64, formula: &mut String, keep: bool, wi
         state.cursor.set_char_range(Some(egui::text::CCursorRange::select_all_str(&text)));
         TextEdit::store_state(ui.ctx(), id, state);
     }
-    let context = crate::formula::context();
-    let unit = if context.metric { "mm" } else { "in" };
+    let unit = if context.metric { "mm" } else { crate::i18n::tr("inches") };
     let mut changed = false;
     if resp.has_focus() {
         let typed = text.trim();
@@ -411,7 +411,8 @@ fn number_box(ui: &mut Ui, value: &mut f64, formula: &mut String, keep: bool, wi
             // A number past ten kilometres is a typing slip: it would leave the work going for hours.
             if v.abs() > geom::FARTHEST {
                 resp.show_tooltip_text(crate::i18n::tr("That number is too big."));
-            } else if v.is_finite() && v != *value {
+            } else if v.is_finite() && v != *value && typed != number {
+                // The number left as it shows keeps the value it stands for, not rounded to it.
                 *value = v;
                 changed = true;
             }

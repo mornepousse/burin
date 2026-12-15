@@ -46,7 +46,7 @@ impl MeasureState {
             self.line = Some((start, now));
             let d = (now[0] - start[0]).hypot(now[1] - start[1]);
             let angle = (now[1] - start[1]).atan2(now[0] - start[0]).to_degrees();
-            work.notices.status = tf!("Distance {:.4} {}, angle {angle:.1} degrees", d, work.doc.job.unit());
+            work.notices.status = tf!("Distance {} {}, angle {angle:.1} degrees", work.doc.job.shown(d), work.doc.job.unit());
         }
         // A click without moving is no drag: it counts as a press where it was.
         let press = now.press.or_else(|| response.clicked().then_some(pointer).flatten());
@@ -78,7 +78,7 @@ impl MeasureState {
         self.press = None;
         let d = (end[0] - start[0]).hypot(end[1] - start[1]);
         let angle = (end[1] - start[1]).atan2(end[0] - start[0]).to_degrees();
-        work.notices.status = tf!("Distance {:.4} {}, angle {angle:.1} degrees", d, work.doc.job.unit());
+        work.notices.status = tf!("Distance {} {}, angle {angle:.1} degrees", work.doc.job.shown(d), work.doc.job.unit());
         (self.mode == MeasureMode::Section).then_some((start, end))
     }
 

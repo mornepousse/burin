@@ -1,6 +1,6 @@
 
 == a new project, confirmed
-  1 screen=Start Both right=List shut shapes=[] model=made project=75765759 shown=06e3
+  1 screen=Start Both right=List shut shapes=[] model=made project=3b5e2bd2 shown=06e3
 # Start a new project
   1 screen=Work Both left=Job(new) model=old
   2 from=[566 895] to [643 817] shown=9043
@@ -9,7 +9,7 @@
   2 shown=9225
 
 == a new project, given up
-  1 screen=Start Both right=List shut shapes=[] model=made project=75765759 shown=06e3
+  1 screen=Start Both right=List shut shapes=[] model=made project=3b5e2bd2 shown=06e3
 # Start a new project
   1 screen=Work Both left=Job(new) model=old
   2 from=[566 895] to [643 817] shown=9043
@@ -18,7 +18,7 @@
   2 shown=06e3
 
 == a new project, Enter and Escape
-  1 screen=Start Both right=List shut shapes=[] model=made project=75765759 shown=06e3
+  1 screen=Start Both right=List shut shapes=[] model=made project=3b5e2bd2 shown=06e3
 # Start a new project
   1 screen=Work Both left=Job(new) model=old
   2 from=[566 895] to [643 817] shown=9043
@@ -26,28 +26,28 @@
 # Escape
 
 == leaving unsaved work: Cancel
-  1 from=[424 895] to [501 817] shown=60ee
-  2 shown=7436
+  1 from=[424 895] to [501 817] shown=be7c
+  2 shown=e478
 # ArrowRight
-  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=1/0 dirty=true project=2cbb9df4 shown=3a16
+  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=1/0 dirty=true project=51330783 shown=58e5
 # Ctrl+N
-  1 left=Job(new) shapes=[] from=[437 896] to [512 821] status="Ready" undo=0/0 dirty=false project=75765759 shown=c0bc
+  1 left=Job(new) shapes=[] from=[437 896] to [512 821] status="Ready" undo=0/0 dirty=false project=3b5e2bd2 shown=c953
 # Cancel
-  1 left=none shapes=[1, 2] status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=1/0 dirty=true project=2cbb9df4 shown=ff18
-  2 from=[424 895] to [501 817] shown=3a16
+  1 left=none shapes=[1, 2] status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=1/0 dirty=true project=51330783 shown=602f
+  2 from=[424 895] to [501 817] shown=58e5
 # Escape
-  1 shapes=[] shown=05b3
+  1 shapes=[] shown=8428
 # Ctrl+S
 # Ctrl+O
 # Escape
 
 == leaving unsaved work: Don't Save
-  1 from=[424 895] to [501 817] shown=60ee
-  2 shown=7436
+  1 from=[424 895] to [501 817] shown=be7c
+  2 shown=e478
 # ArrowRight
-  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=1/0 dirty=true project=2cbb9df4 shown=3a16
+  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=1/0 dirty=true project=51330783 shown=58e5
 # Ctrl+N
-  1 left=Job(new) shapes=[] from=[437 896] to [512 821] status="Ready" undo=0/0 dirty=false project=75765759 shown=c0bc
+  1 left=Job(new) shapes=[] from=[437 896] to [512 821] status="Ready" undo=0/0 dirty=false project=3b5e2bd2 shown=c953
 # Don't Save
   NOTHING TO DO IT WITH
 # Escape
@@ -56,12 +56,12 @@
 # Escape
 
 == leaving unsaved work: Save
-  1 from=[424 895] to [501 817] shown=60ee
-  2 shown=7436
+  1 from=[424 895] to [501 817] shown=be7c
+  2 shown=e478
 # ArrowRight
-  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=1/0 dirty=true project=2cbb9df4 shown=3a16
+  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=1/0 dirty=true project=51330783 shown=58e5
 # Ctrl+N
-  1 left=Job(new) shapes=[] from=[437 896] to [512 821] status="Ready" undo=0/0 dirty=false project=75765759 shown=c0bc
+  1 left=Job(new) shapes=[] from=[437 896] to [512 821] status="Ready" undo=0/0 dirty=false project=3b5e2bd2 shown=c953
 # Save
 # Escape
 # Ctrl+S
@@ -69,32 +69,32 @@
 # Escape
 
 == drawing
-  1 from=[424 895] to [501 817] shown=60ee
-  2 shown=7436
+  1 from=[424 895] to [501 817] shown=be7c
+  2 shown=e478
 # C
-  1 left=Draw(Circle) shapes=[] shown=f5e1
+  1 left=Draw(Circle) shapes=[] shown=929a
 # drag [5.0, 8.0] to [5.5, 8.5]
   3 dragging=true
-  4 shown=d663
-  5 shown=5d2c
-  6 left=Draw(Circle editing) shapes=[6] dragging=false undo=1/0 dirty=true project=b9555947 shown=fdd9
-  7 shown=fcee
+  4 shown=b065
+  5 shown=c61d
+  6 left=Draw(Circle editing) shapes=[6] dragging=false undo=1/0 dirty=true project=c6a372d4 shown=94f2
+  7 shown=a444
 # Enter
   1 undo=2/0
 # Escape
-  1 left=none shown=7fec
+  1 left=none shown=1f46
 # Q
-  1 left=Draw(Rect) shapes=[] shown=6c38
+  1 left=Draw(Rect) shapes=[] shown=f15b
 # drag [1.0, 8.0] to [2.0, 9.0]
   3 dragging=true
-  4 shown=eb56
-  5 shown=a1f3
-  6 left=Draw(Rect editing) shapes=[7] dragging=false undo=3/0 project=992f6fc2 shown=a732
-  7 shown=24de
+  4 shown=a78d
+  5 shown=3d5d
+  6 left=Draw(Rect editing) shapes=[7] dragging=false undo=3/0 project=69ecde1d shown=2160
+  7 shown=da21
 # Enter
   1 undo=4/0
 # Escape
-  1 left=none shown=47a7
+  1 left=none shown=1006
 # Z
   1 tool=ZoomBox
 # drag [1.0, 1.0] to [6.0, 6.0]
@@ -102,31 +102,31 @@
   6 tool=Select dragging=false from=[242 1077] to [404 914]
 # Enter
 # Escape
-  1 shapes=[] shown=05b3
+  1 shapes=[] shown=8428
 # Draw lines
   1 left=Draw(Polyline)
-  2 shown=d657
+  2 shown=cb1e
 # click [1.0, 5.0]
-  2 shown=da64
+  2 shown=b81c
 # click [2.0, 6.0]
-  2 shown=8d99
+  2 shown=b846
 # Space
-  1 shapes=[8] undo=5/0 project=7ea306ae shown=8b9a
-  2 shown=7393
+  1 shapes=[8] undo=5/0 project=7bf80841 shown=67a7
+  2 shown=e11e
 # click + Escape
-  1 left=none shapes=[] shown=aaa5
-  2 shown=05b3
+  1 left=none shapes=[] shown=1014
+  2 shown=8428
 # N
-  1 tool=Nodes shown=8430
+  1 tool=Nodes shown=af1f
 # drag [5.0, 5.0] to [5.0, 6.0]
 # Ctrl+M
-  1 tool=Measure shown=2384
-  2 shown=4eba
+  1 tool=Measure shown=2524
+  2 shown=847a
 # drag [1.0, 1.0] to [4.0, 5.0]
   3 from=[-896 1077] to [-733 914]
   4 from=[-2033 1077] to [-1870 914]
   5 from=[-3170 1077] to [-3007 914]
-  7 shown=88ef
+  7 shown=e0f6
 # Escape
-  1 tool=Select shown=05b3
+  1 tool=Select shown=8428
 # Escape

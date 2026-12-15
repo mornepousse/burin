@@ -2,7 +2,7 @@
 
 use super::Finding;
 use super::Level;
-use crate::{Job, Toolpath};
+use crate::{Job, Toolpath, Units};
 use burin_base::i18n::tr;
 use burin_cam::toolpath::{self, OpKind};
 use burin_model3d::relief::ToolKind;
@@ -69,7 +69,7 @@ fn check_rates(tool: &toolpath::Tool, said: &mut Said) {
 fn check_depths(tp: &Toolpath, job: &Job, moves: &[toolpath::Move], said: &mut Said) {
     let tool = &tp.op.tool;
     let metric = tool.metric;
-    let unit = if metric { "mm" } else { "in" };
+    let unit = if metric { Units::Mm } else { Units::Inches }.word();
     let tol = same_spot(metric) * 10.0;
     let deepest = toolpath::deepest_move(moves);
     if tool.flute_length > 0.0 && deepest > tool.flute_length + tol {
@@ -127,7 +127,7 @@ fn check_depths(tp: &Toolpath, job: &Job, moves: &[toolpath::Move], said: &mut S
 fn check_moves(tp: &Toolpath, job: &Job, moves: &[toolpath::Move], said: &mut Said) {
     let tool = &tp.op.tool;
     let metric = tool.metric;
-    let unit = if metric { "mm" } else { "in" };
+    let unit = if metric { Units::Mm } else { Units::Inches }.word();
     let tol = same_spot(metric) * 10.0;
     // Fast moves across the material, below its top.
     let mut low_rapids = 0;

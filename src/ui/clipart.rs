@@ -115,7 +115,7 @@ impl ClipartState {
                 self.folder = 0;
                 save_clip_folders(&self.folders);
             }
-            if ui.button(crate::i18n::tr("Add Folder ...")).clicked() {
+            if ui.button(crate::i18n::tr("Add Folder...")).clicked() {
                 if let Some(dir) = crate::platform::FileDialog::new().pick_folder() {
                     self.folders.push(dir);
                     self.folder = self.folders.len();
@@ -214,7 +214,7 @@ impl App {
         crate::ui::small_caps(ui, crate::i18n::tr("Files on this computer"));
         note(ui, crate::i18n::tr("Bring in a drawing from a DXF file. It lands in the middle of the job."));
         ui.add_space(theme::GAP_GROUP);
-        if wide(ui, crate::i18n::tr("Import a File ..."), 130.0).clicked() {
+        if wide(ui, crate::i18n::tr("Import a File..."), 130.0).clicked() {
             self.dialog_import();
         }
     }

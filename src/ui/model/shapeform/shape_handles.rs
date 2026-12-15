@@ -221,7 +221,7 @@ fn knob_text(work: &Work, knob: Knob) -> Option<String> {
         Knob::Height => tf!("Height: {}", format!("{} {unit}", number(c.height))),
         Knob::Base => tf!("Base: {}", format!("{} {unit}", number(c.base))),
         Knob::Tilt => format!("{}°", number(s?.tilt?.angle)),
-        Knob::Fade => format!("{} %", number(s?.fade?.left * 100.0)),
+        Knob::Fade => tf!("{}%", number(s?.fade?.left * 100.0)),
         Knob::Turn => format!("{}°", number(s?.tilt.map(|t| t.dir).or(s?.fade.map(|f| f.dir))?)),
     })
 }

@@ -65,7 +65,7 @@ fn tabs_clipart_and_layers_work() {
     click(&mut h, "Heart");
     assert_eq!(h.state().work.doc.vectors.len(), 1);
     click(&mut h, "Layers");
-    click(&mut h, "Add New Layer ...");
+    click(&mut h, "Add New Layer...");
     assert_eq!(h.state().work.doc.layers.len(), 2);
     assert_eq!(h.state().work.doc.active_layer, 1);
 }

@@ -174,7 +174,7 @@ impl PicturesState {
     /// The buttons that bring a picture in from a file and take the traced one away.
     fn import_or_remove_bitmap(&mut self, work: &mut Work, layout: &mut WindowLayout, ui: &mut Ui, f: &mut TraceForm, has_bitmap: bool) {
         ui.horizontal_wrapped(|ui| {
-            if ui.button(crate::i18n::tr("Import Bitmap ...")).clicked() {
+            if ui.button(crate::i18n::tr("Import Bitmap...")).clicked() {
                 if let Some(path) = crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Picture"), &PICTURES).pick_file() {
                     if let Err(e) = self.import_bitmap(work, layout, &path) {
                         work.notices.message = Some(e);
@@ -218,7 +218,10 @@ impl PicturesState {
         slider_ends(ui, crate::i18n::tr("None"), crate::i18n::tr("Full"));
         let mut fade = work.doc.bitmaps.get(i).map_or(DEFAULT_FADE, |b| b.fade);
         if ui
-            .add_enabled(has_bitmap, egui::Slider::new(&mut fade, 0.0..=1.0).custom_formatter(|v, _| format!("{:.0} %", v * 100.0)))
+            .add_enabled(
+                has_bitmap,
+                egui::Slider::new(&mut fade, 0.0..=1.0).custom_formatter(|v, _| tf!("{}%", format!("{:.0}", v * 100.0))),
+            )
             .changed()
         {
             if let Some(b) = work.doc.bitmaps.get_mut(i) {
@@ -282,9 +285,9 @@ fn trace_colors_card(ui: &mut Ui, f: &mut TraceForm) {
         bold(ui, crate::i18n::tr("Threshold"));
         ui.spacing_mut().slider_width = 150.0;
         slider_ends(ui, crate::i18n::tr("Dark"), crate::i18n::tr_in("not dark", "Light"));
-        ui.add(egui::Slider::new(&mut f.threshold, 0.02..=0.98).custom_formatter(|v, _| format!("{:.0} %", v * 100.0)));
+        ui.add(egui::Slider::new(&mut f.threshold, 0.02..=0.98).custom_formatter(|v, _| tf!("{}%", format!("{:.0}", v * 100.0))));
     }
-    crate::ui::small_caps(ui, crate::i18n::tr("Colors to fit vectors to ..."));
+    crate::ui::small_caps(ui, crate::i18n::tr("Colors to fit vectors to..."));
     match &f.sorted {
         Some(s) => {
             let palette = s.palette.clone();
@@ -324,7 +327,7 @@ fn corner_fit_fields(ui: &mut Ui, f: &mut TraceForm) {
         }
     });
     slider_ends(ui, crate::i18n::tr("Loose"), crate::i18n::tr("Tight"));
-    ui.add(egui::Slider::new(&mut f.corner, 0.0..=1.0).custom_formatter(|v, _| format!("{:.0} %", v * 100.0)));
+    ui.add(egui::Slider::new(&mut f.corner, 0.0..=1.0).custom_formatter(|v, _| tf!("{}%", format!("{:.0}", v * 100.0))));
 }
 
 /// The size of the patches a trace ignores, with the button that puts it back as it starts.

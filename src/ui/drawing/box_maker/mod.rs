@@ -34,11 +34,10 @@ impl Machining {
     pub(in crate::ui) fn start_box_profile(&mut self, work: &mut Work, pictures: &mut PicturesState, f: &BoxForm) {
         self.start_op(work, pictures, OpKind::Profile);
         let job = &work.doc.job;
-        let per_mm = if job.units == Units::Mm { 1.0 } else { 1.0 / 25.4 };
         let RightMode::Op { op, .. } = &mut self.right else { return };
         op.side = Side::Outside;
         op.tabs = true;
-        op.cut_depth = (f.spec.thickness + THROUGH_MM * per_mm).min(job.deepest_allowed());
+        op.cut_depth = (f.spec.thickness + job.units.default_length(THROUGH_MM)).min(job.deepest_allowed());
         op.tool = tool_of(&work.doc, &op.tool, ToolKind::EndMill, f.spec.cutter);
     }
 }
@@ -86,11 +85,10 @@ pub(in crate::ui) fn pocket_now(work: &mut Work, name: &str, cutter: f64, depth:
 fn drill_screw_holes(work: &mut Work, f: &BoxForm, holes: &[u64]) -> Result<(), String> {
     let Some(d) = f.spec.screws else { return Ok(()) };
     let doc = &work.doc;
-    let per_mm = if doc.job.units == Units::Mm { 1.0 } else { 1.0 / 25.4 };
     let mut op = doc.toolpaths.new_op(OpKind::Drill, &doc.tools, &doc.job);
     op.name = tr("Box screw holes").into();
     op.tool = tool_of(doc, &op.tool, ToolKind::Drill, d);
-    op.cut_depth = (f.spec.thickness + THROUGH_MM * per_mm).min(doc.job.deepest_allowed());
+    op.cut_depth = (f.spec.thickness + doc.job.units.default_length(THROUGH_MM)).min(doc.job.deepest_allowed());
     op.paths = doc.vectors.op_paths(&op, holes, doc.model());
     op.source = doc.vectors.cut_ids(holes);
     let job = JobSize::new(doc.job.width(), doc.job.height(), doc.job.thickness());

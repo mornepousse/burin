@@ -62,7 +62,8 @@ impl Model3d {
             ui.horizontal(|ui| {
                 ui.label(tr("Scale Height"));
                 ui.add(
-                    egui::Slider::new(&mut scale, EMBOSS_SCALE_LEAST * 100.0..=EMBOSS_SCALE_MOST * 100.0).suffix(" %").fixed_decimals(0),
+                    egui::Slider::new(&mut scale, EMBOSS_SCALE_LEAST * 100.0..=EMBOSS_SCALE_MOST * 100.0)
+                        .custom_formatter(|v, _| tf!("{}%", format!("{v:.0}"))),
                 );
             });
             form.scale = scale / 100.0;

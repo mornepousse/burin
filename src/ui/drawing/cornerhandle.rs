@@ -124,7 +124,7 @@ fn round_rectangle(board: &mut DrawingBoard, work: &mut Work, id: u64, wanted: f
         }
     }
     let unit = work.doc.job.units.word();
-    work.notices.status = tf!("Corners rounded by {:.3} {}", corner, unit);
+    work.notices.status = tf!("Corners rounded by {} {}", work.doc.job.shown(corner), unit);
     true
 }
 

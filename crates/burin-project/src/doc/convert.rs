@@ -5,11 +5,17 @@ use crate::Units;
 
 use burin_cam::arcs::Step;
 
-use burin_cam::toolpath::Move;
+use burin_cam::toolpath::{Machine, Move};
 
 use burin_geometry::geom::Path;
 
 use std::collections::HashMap;
+
+/// A new job's height to travel at and to slow down from, in millimetres: high enough for clamps,
+/// and lowered by the person to suit, rather than raised after a crash.
+const FIRST_TRAVEL_MM: f64 = 15.0;
+/// A new job's height to start and end at, in millimetres.
+const FIRST_HOME_MM: f64 = 25.0;
 
 impl Doc {
     /// Changes the unit of the job, converting every stored length.
@@ -24,7 +30,7 @@ impl Doc {
         convert_shapes(self, k);
         convert_model(self, k);
         convert_toolpaths(self, k, units == Units::Mm);
-        convert_machine(self, k);
+        convert_machine(self, units, k);
         keep_in_step(self, &in_step);
     }
 }
@@ -98,8 +104,30 @@ fn convert_toolpaths(doc: &mut Doc, k: f64, metric: bool) {
     }
 }
 
-/// The heights fast moves travel at and the home position.
-fn convert_machine(doc: &mut Doc, k: f64) {
+/// A new job's heights in this unit, each a plain number in inches too.
+pub(super) fn first_machine(units: Units) -> Machine {
+    let travel = units.default_length(FIRST_TRAVEL_MM);
+    Machine::new(travel, [0.0, 0.0, units.default_length(FIRST_HOME_MM)], travel)
+}
+
+/// Whether these heights are still a new job's own, in this unit.
+fn first_heights(m: &Machine, units: Units) -> bool {
+    let first = first_machine(units);
+    m.safe_z() == first.safe_z()
+        && m.plunge_gap() == first.plunge_gap()
+        && m.home() == first.home()
+        && m.gap_above() == 0.0
+        && m.gap_below().is_none()
+}
+
+/// The heights fast moves travel at and the home position. Heights still a new job's own become
+/// the new unit's own (15 mm and 0.6 inch, not 15.24 mm), the others are converted.
+fn convert_machine(doc: &mut Doc, units: Units, k: f64) {
+    let before = if units == Units::Mm { Units::Inches } else { Units::Mm };
+    if first_heights(&doc.machine, before) {
+        doc.machine = first_machine(units);
+        return;
+    }
     let (m, home) = (doc.machine, doc.machine.home());
     doc.machine = m
         .with_safe_z(m.safe_z() * k)

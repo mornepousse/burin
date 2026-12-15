@@ -1,39 +1,39 @@
 
 == 220 random things, seed 1, from "shapes"
-  1 from=[424 895] to [501 817] shown=60ee
-  2 shown=7436
+  1 from=[424 895] to [501 817] shown=be7c
+  2 shown=e478
 # click the drawing
-  1 shapes=[] shown=60ee
-  2 shown=1f85
+  1 shapes=[] shown=be7c
+  2 shown=4cc0
 # "Stock & origin..."
-  1 left=Job shown=dd1c
+  1 left=Job shown=5d16
 # "Show shapes"
 # key R + type "8*3"
-  1 left=Xform(Rotate) shown=2b62
+  1 left=Xform(Rotate) shown=0ba8
 # drag
   3 dragging=true
-  6 shapes=[3, 5] dragging=false shown=e00f
-  7 shown=e235
+  6 shapes=[3, 5] dragging=false shown=adc7
+  7 shown=fd14
 # type "(2+3)*4"
 # click the drawing
-  1 shapes=[] shown=a59b
-  2 shown=2b62
+  1 shapes=[] shown=1d81
+  2 shown=0ba8
 # click the drawing
 # key C + "Tile Windows Horizontal"
-  1 left=Draw(Circle) view=2D stacked model=made from=[629 475] to [665 438] shown=e74c
+  1 left=Draw(Circle) view=2D stacked model=made from=[629 475] to [665 438] shown=74a1
 # "Placed by Left" + "Placed by Centre"
 # "Placed by Right"
-  1 shown=ddea
+  1 shown=cb8b
 # "Save"
 # "Placed by Left"
-  1 shown=e029
+  1 shown=9be7
 # type ""
-  1 left=Draw(Circle editing) shapes=[6] undo=1/0 dirty=true project=a77b0a94 shown=b041
-  2 shown=b428
+  1 left=Draw(Circle editing) shapes=[6] undo=1/0 dirty=true project=eff94303 shown=092e
+  2 shown=23cb
 # "Model"
-  2 shown=446a
+  2 shown=c8e0
 # "Placed by Top"
-  2 shown=b428
+  2 shown=23cb
 # type "100"
 # "Hide right panel"
   1 right=List shut
@@ -48,7 +48,7 @@
 # "3D Model"
   1 left=none tab=Modeling from=[834 527] to [876 485] shown=6771
 # key Backspace
-  1 shapes=[] undo=2/0 project=167ebeec shown=3e16
+  1 shapes=[] undo=2/0 project=a2c55e2b shown=3e16
 # no box
 # drag
   3 dragging=true
@@ -58,7 +58,7 @@
   1 copied=2 shown=6c56
   2 (text to the clipboard)
 # key Alt+ArrowUp
-  1 status="Moved the selection by 0.005 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=3/0 project=16519750 shown=06f7
+  1 status="Moved the selection by 0.005 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=3/0 project=c0724577 shown=06f7
 # key Space
   1 left=Draw(Circle) shapes=[] shown=73bf
 # "Without perspective"
@@ -68,9 +68,9 @@
 # copy
   1 copied=0 shown=a39a
 # "Library"
-  1 left=none tab=Clipart shown=a64d
+  1 left=none tab=Clipart shown=06b6
 # "Tile Windows Horizontal"
-  1 view=3D shown=c79d
+  1 view=3D shown=d458
 # "Import a file: drawing, picture or 3D model"
 # click the drawing + key Alt+X
 # "Hide left panel"
@@ -96,29 +96,29 @@
 # no box
 # "Without perspective" + "Help"
 # "Angular shape"
-  1 left=Shape component=0 undo=4/0 project=73d893fa shown=9134
+  1 left=Shape component=0 undo=4/0 project=7e306331 shown=9134
 # key Num1
   1 shown=9c15
 # key Alt+ArrowLeft + "Keep lowest"
-  1 undo=5/0 project=af698091 shown=e387
+  1 undo=5/0 project=a532f986 shown=e387
 # drag
 # "Angular"
 # "Angular"
 # cut + "Select all"
-  1 shapes=[] copied=5 undo=6/0 project=77f07d9c shown=cede
+  1 shapes=[] copied=5 undo=6/0 project=bd55561b shown=cede
 # "Undo"
-  1 status="Undid the last change" undo=5/1 project=af698091 shown=d0ea (text to the clipboard)
+  1 status="Undid the last change" undo=5/1 project=a532f986 shown=d0ea (text to the clipboard)
 # type "0" + right click
 # "Tile Windows Vertical" + "Show shapes"
 # "Show grid"
 # "Add"
-  1 undo=6/0 project=73d893fa shown=3e75
+  1 undo=6/0 project=7e306331 shown=3e75
   2 shown=ed68
 # "Tile Windows Vertical"
   1 view=3D side by side from=[1081 877] to [1145 814] shown=3241
 # key Ctrl+R + key Shift+Minus
 # "Add" + "Smooth"
-  1 undo=7/0 project=8d4ec859
+  1 undo=7/0 project=cb98cdbe
 # key Shift+C
 # "What's shown"
   2 shown=5990
@@ -136,7 +136,7 @@
 # click the drawing
 # "Flat" + "Snap to shapes"
 # "Subtract"
-  1 undo=8/0 project=2588c386 shown=dfe9
+  1 undo=8/0 project=8e835f75 shown=dfe9
 # "Side ruler"
 # key Ctrl+Escape
   1 left=none shown=7a89
@@ -161,7 +161,7 @@
   6 shapes=[2, 4, 5] dragging=false shown=226e
   7 shown=6900
 # "Delete shape"
-  1 component=none undo=9/0 project=16519750 shown=8918
+  1 component=none undo=9/0 project=c0724577 shown=8918
   2 shown=fdab
 # type "(2+3)*4"
 # "Keep proportions"
@@ -177,12 +177,12 @@
 # "Show shapes" + "Tile Windows Horizontal"
   1 view=2D stacked from=[834 527] to [876 485]
 # type "-1e-9"
-  1 view=3D stacked component=0 from=[834 1010] to [876 969] undo=10/0 project=b1851e33 shown=0af1
+  1 view=3D stacked component=0 from=[834 1010] to [876 969] undo=10/0 project=d2399048 shown=0af1
 # "Angular" + "Angular"
 # right click
   1 view=2D stacked shown=8f1e
 # type "8*3"
-  1 component=1 undo=11/0 project=f9088ac3 shown=00ba
+  1 component=1 undo=11/0 project=941edb98 shown=00ba
 # "3D View"
   1 view=3D stacked shown=4040
 # type "2.5"
@@ -191,9 +191,9 @@
 # "Keep lowest"
   1 shown=ffbc
 # key G + key Alt+S
-  1 shapes=[7] undo=12/0 project=11ea6787 shown=fd3a
+  1 shapes=[7] undo=12/0 project=fee42f68 shown=fd3a
 # cut
-  1 shapes=[] copied=1 undo=13/0 project=e7a1b8d5 shown=6b83
+  1 shapes=[] copied=1 undo=13/0 project=4ce12956 shown=6b83
   2 (text to the clipboard)
 # "Edge of the left panel"
 # "Tile Windows Horizontal"
@@ -201,14 +201,14 @@
 # click the drawing
 # drag
 # "Paste"
-  1 shapes=[8] handles=Some(1) undo=14/0 project=43e5142b shown=6eb0
+  1 shapes=[8] handles=Some(1) undo=14/0 project=6f4b9a24 shown=6eb0
 # drag
   1 shown=d3b5
 # key U + key Alt+S
-  1 shapes=[2, 4, 5] undo=15/0 project=53af97a7 shown=7a32
+  1 shapes=[2, 4, 5] undo=15/0 project=d40c9168 shown=7a32
 # key Shift+V
 # paste
-  1 shapes=[9] undo=16/0 project=0b7e4903 shown=d3b5
+  1 shapes=[9] undo=16/0 project=ad7ac082 shown=d3b5
 # "2D View"
   1 view=2D from=[604 999] to [692 911] shown=95ca
 # click the drawing
@@ -222,10 +222,10 @@
 # "Tile Windows Vertical" + "Edge of the left panel"
 # "Export shapes" + key F2
 # "Paste"
-  1 shapes=[10] undo=17/0 project=b8ff3cfe
+  1 shapes=[10] undo=17/0 project=a7171bd7
 # "Open"
 # type "100"
-  1 view=3D component=2 undo=18/0 project=beb52048 shown=d3b5
+  1 view=3D component=2 undo=18/0 project=0fdaec69 shown=d3b5
 # drag
 # "Tile Windows Vertical" + type "-3"
 # cut
@@ -249,9 +249,9 @@
 # "Show the drawing constraints"
 # "Apply"
 # "Library" + key End
-  1 left=none tab=Clipart shown=93ac
+  1 left=none tab=Clipart shown=7e6d
 # "Layers"
-  1 tab=Layers shown=97f6
+  1 tab=Layers shown=395e
 # "Export shapes"
 # drag
 # "Open"
@@ -264,7 +264,7 @@
 # "Stock & origin..."
   1 left=Job view=2D shown=0f64
 # "New"
-  1 left=Job(new) tab=Drawing component=none model=old from=[617 1000] to [702 914] status="Ready" undo=0/0 dirty=false project=75765759 shown=4063
+  1 left=Job(new) tab=Drawing component=none model=old from=[617 1000] to [702 914] status="Ready" undo=0/0 dirty=false project=3b5e2bd2 shown=4063
 # copy
   1 copied=0 shown=dc37
 # "+"
@@ -300,11 +300,11 @@
 # "What's shown" + type "(2+3)*4"
 # "New project"
 # "×"
-  1 left=none component=2 status="Select a closed shape in the 2D view first." undo=18/0 dirty=true project=beb52048 shown=2698
+  1 left=none component=2 status="Select a closed shape in the 2D view first." undo=18/0 dirty=true project=0fdaec69 shown=2698
 # key Alt+G + "×"
   1 from=[370 877] to [433 814] shown=add7
 # "Layers"
-  1 tab=Layers shown=82f9
+  1 tab=Layers shown=1416
 # key Ctrl+Equals + type "100"
   2 from=[368 782] to [423 727]
 # key Minus
@@ -325,38 +325,38 @@
 # type "-0" + "3D View"
   1 view=3D side by side from=[990 782] to [1045 727] shown=401a
 # key ArrowRight
-  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=19/0 project=8a2966c0 shown=ed09
+  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=19/0 project=40402251 shown=ed09
 # "Stock & origin..."
   1 view=2D side by side from=[368 782] to [423 727] shown=4d75
 # "Cancel"
-  1 left=none project=beb52048 shown=61a7
-  2 shown=627d
+  1 left=none project=0fdaec69 shown=61a7
+  2 shown=45de
 # "Show shapes"
 # type "1/0"
 # "View along X"
   1 view=3D side by side
-  2 from=[990 782] to [1045 727] shown=20ba
+  2 from=[990 782] to [1045 727] shown=b759
 # click the drawing
-  1 view=2D side by side shapes=[] shown=31c6
-  2 from=[368 782] to [423 727] shown=82f9
+  1 view=2D side by side shapes=[] shown=b5a1
+  2 from=[368 782] to [423 727] shown=1416
 # "Add a sheet of the job's size"
-  1 component=none from=[962 782] to [1017 727] undo=20/0 project=cd1d7275
-  2 from=[653 649] to [680 623] shown=0945
+  1 component=none from=[962 782] to [1017 727] undo=20/0 project=505e1e92
+  2 from=[653 649] to [680 623] shown=be52
 # key Ctrl+N
-  1 left=Job(new) tab=Drawing from=[368 796] to [423 741] status="Ready" undo=0/0 dirty=false project=75765759 shown=b9cc
+  1 left=Job(new) tab=Drawing from=[368 796] to [423 741] status="Ready" undo=0/0 dirty=false project=3b5e2bd2 shown=b9cc
 # cut
 # "One face"
 # "Edge of the left panel"
 # key Shift+V
 # "Datum Centre"
-  1 project=3a28c026
+  1 project=1e670f59
 # key Ctrl+ArrowDown
 # key S
   1 left=Draw(Spiral) shown=6626
 # "Show model outlines in 2D"
 # key Alt+S
 # "New" + right click
-  1 left=none shapes=[1] status="Form closed." undo=1/0 dirty=true project=0bae552b shown=6d6b
+  1 left=none shapes=[1] status="Form closed." undo=1/0 dirty=true project=cdb6a0d0 shown=6d6b
   2 shown=75a3
 # "Measure distance"
   1 tool=Measure
@@ -364,15 +364,15 @@
 # drag
   2 shown=0f88
   3 status="Click the second point. Escape starts again."
-  4 status="Distance 2.8160 inches, angle 171.0 degrees" shown=3054
+  4 status="Distance 2.816 inches, angle 171.0 degrees" shown=3054
   5 status="Distance 4.2239 inches, angle 171.0 degrees" shown=dde2
   6 shown=8ba3
 # click the drawing
 # drag
   2 shown=f03a
   3 status="Click the second point. Escape starts again."
-  4 status="Distance 6.1340 inches, angle -50.3 degrees" shown=0077
-  5 status="Distance 9.2010 inches, angle -50.3 degrees" shown=7d60
+  4 status="Distance 6.134 inches, angle -50.3 degrees" shown=0077
+  5 status="Distance 9.201 inches, angle -50.3 degrees" shown=7d60
   6 shown=6ed3
 # wheel
   1 from=[357 862] to [425 793]

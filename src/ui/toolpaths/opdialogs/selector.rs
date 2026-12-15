@@ -85,9 +85,9 @@ impl Machining {
 fn kinds_column(ui: &mut Ui, f: &mut VectorFilter, unit: &str) {
     ui.vertical(|ui| {
         ui.set_width(250.0);
-        crate::ui::small_caps(ui, crate::i18n::tr("Type of vectors to select ..."));
+        crate::ui::small_caps(ui, crate::i18n::tr("Type of vectors to select..."));
         ui.checkbox(&mut f.open, crate::i18n::tr("Open Vectors"));
-        ui.checkbox(&mut f.closed, crate::i18n::tr("Closed Vectors ..."));
+        ui.checkbox(&mut f.closed, crate::i18n::tr("Closed Vectors..."));
         ui.add_enabled_ui(f.closed, |ui| {
             ui.indent("closed", |ui| {
                 ui.radio_value(&mut f.only_circles, false, crate::i18n::tr("All Closed Vectors"));
@@ -96,7 +96,7 @@ fn kinds_column(ui: &mut Ui, f: &mut VectorFilter, unit: &str) {
                     ui.indent("circles", |ui| {
                         ui.radio_value(&mut f.circle_match, 0, crate::i18n::tr("Select ALL Circles"));
                         ui.radio_value(&mut f.circle_match, 1, crate::i18n::tr("Select Circles Matching Tool Diameter"));
-                        ui.radio_value(&mut f.circle_match, 2, crate::i18n::tr("Select Circles Matching ..."));
+                        ui.radio_value(&mut f.circle_match, 2, crate::i18n::tr("Select Circles Matching..."));
                         ui.horizontal(|ui| {
                             ui.label(crate::i18n::tr("Circle Diameter"));
                             number(ui, &mut f.diameter, 54.0);
@@ -119,7 +119,7 @@ fn kinds_column(ui: &mut Ui, f: &mut VectorFilter, unit: &str) {
 /// Which layers the filter looks on.
 fn layers_column(ui: &mut Ui, f: &mut VectorFilter, names: &[String]) {
     ui.vertical(|ui| {
-        crate::ui::small_caps(ui, crate::i18n::tr("Select vectors on ..."));
+        crate::ui::small_caps(ui, crate::i18n::tr("Select vectors on..."));
         ui.radio_value(&mut f.visible_layers, true, crate::i18n::tr("All visible layers"));
         ui.radio_value(&mut f.visible_layers, false, crate::i18n::tr("Selected layers only"));
         ui.add_enabled_ui(!f.visible_layers, |ui| {

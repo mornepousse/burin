@@ -153,8 +153,8 @@ fn model_gap_card(work: &mut Work, model3d: &mut Model3d, ui: &mut Ui, unit: &st
             Some(_) => machine.with_gap_below(Some(gap)),
         };
         work.doc.machine = machine;
-        let high = work.model.as_ref().map_or(0.0, |m| m.max() as f64);
-        note(ui, &tf!("Model Thickness  {high:.3} {unit}"));
+        let high = work.doc.job.shown(work.model.as_ref().map_or(0.0, |m| m.max() as f64));
+        note(ui, &tf!("Model Thickness  {high} {unit}"));
         if changed {
             model3d.view.bump_surface();
         }

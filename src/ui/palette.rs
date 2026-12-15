@@ -208,8 +208,7 @@ fn palette_line(keys: &Keys, ui: &mut egui::Ui, command: Command, name: &str, pi
 /// command clicked, if one was.
 fn palette_lines(help: &mut HelpAndKeys, ui: &mut egui::Ui, found: &[(Command, String)]) -> Option<Command> {
     let mut clicked = None;
-    let field =
-        ui.add(egui::TextEdit::singleline(&mut help.palette.query).hint_text(tr("Find a command ...")).desired_width(f32::INFINITY));
+    let field = ui.add(egui::TextEdit::singleline(&mut help.palette.query).hint_text(tr("Find a command...")).desired_width(f32::INFINITY));
     field.request_focus();
     if field.changed() {
         help.palette.pick = 0;

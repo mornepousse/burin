@@ -27,7 +27,7 @@ impl MeasureState {
             painter.text(
                 pb + vec2(8.0, 8.0),
                 Align2::LEFT_TOP,
-                format!("{d:.4}"),
+                crate::lengths::shown(d, crate::formula::metric()),
                 FontId::proportional(12.0),
                 Color32::from_rgb(170, 20, 20),
             );

@@ -47,18 +47,18 @@ impl BoxForm {
     /// toolpath would take.
     pub(super) fn new(doc: &Doc) -> Self {
         let metric = doc.job.units == Units::Mm;
-        let per_mm = if metric { 1.0 } else { 1.0 / 25.4 };
+        let units = doc.job.units;
         let thickness = doc.job.thickness();
         let cutter = doc.toolpaths.new_op(OpKind::Profile, &doc.tools, &doc.job).tool.in_units(metric).dia;
         let mut spec = BoxSpec {
-            size: FIRST_SIZE_MM.map(|v| v * per_mm),
+            size: FIRST_SIZE_MM.map(|v| units.default_length(v)),
             measured: Measured::Outside,
             lid: Lid::Closed,
             thickness,
             fingers: [3; 3],
-            play: FIRST_PLAY_MM * per_mm,
-            lid_play: FIRST_LID_PLAY_MM * per_mm,
-            lid_height: FIRST_LID_HEIGHT_MM * per_mm,
+            play: units.default_length(FIRST_PLAY_MM),
+            lid_play: units.default_length(FIRST_LID_PLAY_MM),
+            lid_height: units.default_length(FIRST_LID_HEIGHT_MM),
             dividers: [0, 0],
             cutter,
             screws: None,
@@ -73,9 +73,9 @@ impl BoxForm {
             profile: true,
             labels: true,
             problem: None,
-            screw: FIRST_SCREW_MM * per_mm,
-            handle: FIRST_HANDLE_MM.map(|v| v * per_mm),
-            bolt_length: FIRST_BOLT_LENGTH_MM * per_mm,
+            screw: units.default_length(FIRST_SCREW_MM),
+            handle: FIRST_HANDLE_MM.map(|v| units.default_length(v)),
+            bolt_length: units.default_length(FIRST_BOLT_LENGTH_MM),
             overhang: thickness,
         }
     }

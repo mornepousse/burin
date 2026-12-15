@@ -10,14 +10,14 @@ impl ToolListState {
     /// Import, Export, and the unit of the tables that don't say theirs.
     pub(super) fn tool_import_export(&mut self, notices: &mut Notices, ui: &mut Ui, tools: &mut Vec<Tool>) {
         ui.horizontal(|ui| {
-            let import = wide(ui, crate::i18n::tr("Import ..."), 106.0).on_hover_text(crate::i18n::tr(
+            let import = wide(ui, crate::i18n::tr("Import..."), 106.0).on_hover_text(crate::i18n::tr(
                 "Takes in the tools of a file: a tool list saved by Burin, a table of tools (CSV) or a tool library (JSON). \
                  A tool the list has already is not added twice.",
             ));
             if import.clicked() {
                 self.import_file(notices, tools);
             }
-            if wide(ui, crate::i18n::tr("Export ..."), 106.0).clicked() {
+            if wide(ui, crate::i18n::tr("Export..."), 106.0).clicked() {
                 export_file(notices, tools);
             }
         });

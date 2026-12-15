@@ -142,7 +142,7 @@ impl ToolListState {
     /// New, Copy and Delete.
     fn tool_buttons(&mut self, ui: &mut Ui, tools: &mut Vec<Tool>) {
         ui.horizontal(|ui| {
-            if wide(ui, crate::i18n::tr("New ..."), 68.0).clicked() {
+            if wide(ui, crate::i18n::tr("New..."), 68.0).clicked() {
                 let mut t = toolpath::default_tools().remove(1);
                 t.name = crate::i18n::tr("New Tool").into();
                 t.number = tools.iter().map(|t| t.number).max().unwrap_or(0) + 1;
@@ -151,7 +151,7 @@ impl ToolListState {
                 tools.push(t);
                 self.index = tools.len() - 1;
             }
-            if wide(ui, crate::i18n::tr("Copy ..."), 68.0).clicked() {
+            if wide(ui, crate::i18n::tr("Copy..."), 68.0).clicked() {
                 if let Some(mut t) = tools.get(self.index).cloned() {
                     // Another tool, with its own row: the toolpaths stay with the first.
                     t.id = 0;

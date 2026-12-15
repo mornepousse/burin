@@ -188,7 +188,7 @@ fn ask_with_button(document: &web_sys::Document, input: web_sys::HtmlInputElemen
         Ok(b)
     };
     let cancel = button(crate::i18n::tr("Cancel"), false)?;
-    let choose = button(crate::i18n::tr("Choose ..."), true)?;
+    let choose = button(crate::i18n::tr("Choose..."), true)?;
     row.append_child(&cancel)?;
     row.append_child(&choose)?;
     card.append_child(&text)?;

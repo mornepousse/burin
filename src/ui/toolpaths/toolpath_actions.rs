@@ -36,15 +36,15 @@ impl Machining {
                         crate::ui::small_caps(ui, crate::i18n::tr("Material"));
                         let size = format!(
                             "{} \u{d7} {} \u{d7} {} {}",
-                            toolpath::trim(job.width()),
-                            toolpath::trim(job.height()),
-                            toolpath::trim(job.thickness()),
+                            job.shown(job.width()),
+                            job.shown(job.height()),
+                            job.shown(job.thickness()),
                             job.unit()
                         );
                         ui.label(RichText::new(size).size(12.0).color(theme::TEXT()));
-                        let text = format!("X0 Y0: {}, {}", toolpath::trim(zero[0]), toolpath::trim(zero[1]));
+                        let text = tf!("X0 Y0: {}, {}", job.shown(zero[0]), job.shown(zero[1]));
                         ui.label(RichText::new(text).size(11.0).color(theme::MUTED()));
-                        if ui.button(crate::i18n::tr("Set ...")).clicked() {
+                        if ui.button(crate::i18n::tr("Set...")).clicked() {
                             self.right = RightMode::Material(Box::new(doc.clone()));
                         }
                     });

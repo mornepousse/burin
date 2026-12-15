@@ -40,7 +40,7 @@ fn pull_dimension(work: &mut Work, pull: &Pull, to: P) -> bool {
     work.doc.vectors[i].dimension = Some(Box::new(mark));
     work.dirty = true;
     let unit = work.doc.job.units.word();
-    work.notices.status = tf!("Dimension: {:.3} {}", span.length(), unit);
+    work.notices.status = tf!("Dimension: {} {}", work.doc.job.shown(span.length()), unit);
     true
 }
 

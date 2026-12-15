@@ -135,7 +135,7 @@ fn plates_data(work: &mut Work, ui: &mut egui::Ui, f: &mut PlatesForm) -> bool {
     }
     let chosen = f.chosen_text.min(f.plates.texts.len().saturating_sub(1));
     for (k, (_, now, _)) in f.plates.texts.iter().enumerate() {
-        if ui.selectable_label(k == chosen, format!("“{now}”")).clicked() {
+        if ui.selectable_label(k == chosen, tf!("“{}”", now)).clicked() {
             f.chosen_text = k;
         }
     }

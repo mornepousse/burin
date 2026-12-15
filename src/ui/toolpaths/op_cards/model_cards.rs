@@ -49,7 +49,7 @@ fn roughing_card(ui: &mut Ui, op: &mut Op) {
             ui.radio_value(&mut op.raster_along_x, false, crate::i18n::tr("Along Y"));
         });
         ui.horizontal(|ui| {
-            ui.label(crate::i18n::tr("Profile ..."));
+            ui.label(crate::i18n::tr("Profile..."));
             profile_combo(ui, &mut op.profile_pass, "rough_profile");
         });
     });

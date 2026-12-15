@@ -11,10 +11,10 @@ use super::*;
 #[test]
 fn what_was_filled_in_goes_to_the_right_blanks() {
     set_language_here(Lang::from_code("fr").unwrap());
-    assert_eq!(fill("Could not read {}: {e}", "Could not read a.svg: gone".into()), "Impossible de lire a.svg : gone");
+    assert_eq!(fill("Could not read {}: {e}", "Could not read a.svg: gone".into()), "Impossible de lire a.svg\u{a0}: gone");
     assert_eq!(
         fill("Some sheets weren't saved:\n\n{}", "Some sheets weren't saved:\n\nb.nc".into()),
-        "Certaines feuilles n'ont pas été enregistrées :\n\nb.nc"
+        "Certaines feuilles n'ont pas été enregistrées\u{a0}:\n\nb.nc"
     );
     // A named blank can change places.
     assert_eq!(
@@ -22,7 +22,7 @@ fn what_was_filled_in_goes_to_the_right_blanks() {
             "Moved the selection by {} {}. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed.",
             "Moved the selection by 1 mm. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed.".into()
         ),
-        "Sélection déplacée de 1 mm. Maj : x10, Ctrl : x100, Alt : x0,1, Ctrl+Maj : distance fixe."
+        "Sélection déplacée de 1 mm. Maj\u{a0}: x10, Ctrl\u{a0}: x100, Alt\u{a0}: x0,1, Ctrl+Maj\u{a0}: distance fixe."
     );
     assert_eq!(tr("Save"), "Enregistrer");
     assert_eq!(tr("Nothing like this is in the table"), "Nothing like this is in the table");

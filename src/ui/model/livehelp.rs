@@ -26,7 +26,7 @@ impl App {
                 let (wide, strong) = (trim((s.diameter * 100.0).round() / 100.0), (s.strength * 100.0).round());
                 say("Drag", s.tool.name().to_string());
                 say("Wheel", tf!("brush size, now {wide} {unit}"));
-                say("Shift+wheel", tf!("strength, now {strong} %"));
+                say("Shift+wheel", tf!("strength, now {strong}%"));
                 if matches!(s.tool, SculptTool::Deposit | SculptTool::Remove) {
                     say("Shift+drag", tr("the opposite").into());
                 }

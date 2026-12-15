@@ -58,11 +58,11 @@ impl Machining {
                 continue;
             }
             if let Some(problem) = self.output_problem(doc, None) {
-                problems.push(format!("{name}: {problem}"));
+                problems.push(tf!("{}: {}", name, problem));
                 continue;
             }
             if let Some(fault) = doc.machine.height_faults().first() {
-                problems.push(format!("{name}: {}", fault.text()));
+                problems.push(tf!("{}: {}", name, fault.text()));
                 continue;
             }
             if let Some(text) = self.machine_files.gcode_text_named(doc, None, &format!("{stem} - {name}")) {
@@ -259,10 +259,7 @@ impl App {
 fn sheet_caption(doc: &Doc, k: usize) -> String {
     let job = doc.sheets().job(k);
     let unit = job.unit();
-    let n = |v: f64| {
-        let s = format!("{v:.2}");
-        s.trim_end_matches('0').trim_end_matches('.').to_string()
-    };
+    let n = |v: f64| job.shown(v);
     format!("{}   {} × {} × {} {}", doc.sheets().name(k), n(job.width()), n(job.height()), n(job.thickness()), unit)
 }
 

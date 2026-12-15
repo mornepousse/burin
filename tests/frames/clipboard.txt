@@ -1,81 +1,81 @@
 
 == copy and paste, no form
-  1 from=[424 895] to [501 817] shown=60ee
-  2 shown=7436
+  1 from=[424 895] to [501 817] shown=be7c
+  2 shown=e478
 # Ctrl+C
-  1 copied=2 shown=7e9c
+  1 copied=2 shown=ffa6
   2 (text to the clipboard)
 # Ctrl+V
-  1 shapes=[6, 7] handles=Some(2) undo=1/0 dirty=true project=f9b72734 shown=8381
+  1 shapes=[6, 7] handles=Some(2) undo=1/0 dirty=true project=a545a397 shown=6957
 # Ctrl+X
-  1 shapes=[] undo=2/0 project=d0025037 shown=7732
+  1 shapes=[] undo=2/0 project=93f6f2d8 shown=c824
   2 (text to the clipboard)
 # Ctrl+V
-  1 shapes=[8, 9] undo=3/0 project=0ce572db shown=8381
+  1 shapes=[8, 9] undo=3/0 project=0c68a10a shown=6957
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=2/1 project=d0025037 shown=fa91
+  1 shapes=[] status="Undid the last change" undo=2/1 project=93f6f2d8 shown=9d2c
 # Ctrl+Z
-  1 undo=1/2 project=f9b72734
+  1 undo=1/2 project=a545a397
 # Ctrl+C + Ctrl+V
-  1 copied=0 shown=13c9
+  1 copied=0 shown=52e6
 # Delete + Ctrl+C
 # Ctrl+V of another program's drawing
-  1 shapes=[8] handles=Some(1) status="Pasted 1 shape from the clipboard's drawing." undo=2/0 project=b63ce783 shown=b43b
+  1 shapes=[8] handles=Some(1) status="Pasted 1 shape from the clipboard's drawing." undo=2/0 project=02d2c72c shown=9e5d
 # Copy
-  1 copied=1 shown=1f8f
+  1 copied=1 shown=3035
   2 (text to the clipboard)
 # Paste
-  1 shapes=[9] undo=3/0 project=1e267f1a
+  1 shapes=[9] undo=3/0 project=9acdd017
 # Cut
-  1 shapes=[] undo=4/0 project=fee778e5 shown=9d94
-  2 shown=7732 (text to the clipboard)
+  1 shapes=[] undo=4/0 project=e56db0bc shown=f35a
+  2 shown=c824 (text to the clipboard)
 # Paste + Ctrl+Z
-  1 shapes=[10] status="Undid the last change" project=37d62c6e shown=477b
-  2 shown=1f8f
+  1 shapes=[10] status="Undid the last change" project=03161187 shown=e010
+  2 shown=3035
 
 == copy and paste, a form open
-  1 from=[424 895] to [501 817] shown=60ee
-  2 shown=7436
+  1 from=[424 895] to [501 817] shown=be7c
+  2 shown=e478
 # Move
   1 left=Xform(Move)
-  2 shown=e088
+  2 shown=8d2b
 # Ctrl+C
-  1 copied=2 shown=c028
+  1 copied=2 shown=e213
   2 (text to the clipboard)
 # Ctrl+V
-  1 shapes=[6, 7] handles=Some(2) undo=1/0 dirty=true project=f9b72734 shown=05d9
+  1 shapes=[6, 7] handles=Some(2) undo=1/0 dirty=true project=a545a397 shown=bc69
 # Ctrl+X
-  1 shapes=[] undo=2/0 project=d0025037 shown=b33b
+  1 shapes=[] undo=2/0 project=93f6f2d8 shown=44d8
   2 (text to the clipboard)
 # Ctrl+V
-  1 shapes=[8, 9] undo=3/0 project=0ce572db shown=05d9
+  1 shapes=[8, 9] undo=3/0 project=0c68a10a shown=bc69
 # Ctrl+Z
-  1 shapes=[] status="Undid the last change" undo=2/1 project=d0025037 shown=3321
+  1 shapes=[] status="Undid the last change" undo=2/1 project=93f6f2d8 shown=8213
 # Ctrl+Z
-  1 undo=1/2 project=f9b72734
+  1 undo=1/2 project=a545a397
 # Ctrl+C + Ctrl+V
-  1 copied=0 shown=c0e8
+  1 copied=0 shown=5945
 # Delete + Ctrl+C
 # Ctrl+V of another program's drawing
-  1 shapes=[8] handles=Some(1) status="Pasted 1 shape from the clipboard's drawing." undo=2/0 project=b63ce783 shown=9394
+  1 shapes=[8] handles=Some(1) status="Pasted 1 shape from the clipboard's drawing." undo=2/0 project=02d2c72c shown=7ec0
 # Copy
-  1 copied=1 shown=38da
+  1 copied=1 shown=1411
   2 (text to the clipboard)
 # Paste
-  1 shapes=[9] undo=3/0 project=1e267f1a
+  1 shapes=[9] undo=3/0 project=9acdd017
 # Cut
-  1 shapes=[] undo=4/0 project=fee778e5 shown=e6b8
-  2 shown=b33b (text to the clipboard)
+  1 shapes=[] undo=4/0 project=e56db0bc shown=6b1f
+  2 shown=44d8 (text to the clipboard)
 # Paste + Ctrl+Z
-  1 shapes=[10] status="Undid the last change" project=37d62c6e shown=1674
-  2 shown=38da
+  1 shapes=[10] status="Undid the last change" project=03161187 shown=5f56
+  2 shown=1411
 
 == copy and paste, a text box
-  1 from=[424 895] to [501 817] shown=60ee
-  2 shown=7436
+  1 from=[424 895] to [501 817] shown=be7c
+  2 shown=e478
 # Draw rectangle
-  1 left=Draw(Rect) shapes=[] shown=5c86
-  2 shown=a4f4
+  1 left=Draw(Rect) shapes=[] shown=c41d
+  2 shown=e214
 # Ctrl+C
 # Ctrl+V
 # Ctrl+X
@@ -85,15 +85,15 @@
 # Ctrl+C + Ctrl+V
 # Delete + Ctrl+C
 # Ctrl+V of another program's drawing
-  1 shapes=[6] handles=Some(1) status="Pasted 1 shape from the clipboard's drawing." undo=1/0 dirty=true project=4943bc60 shown=c6d4
+  1 shapes=[6] handles=Some(1) status="Pasted 1 shape from the clipboard's drawing." undo=1/0 dirty=true project=bf134347 shown=9af9
 # Copy
-  1 copied=1 shown=8334
+  1 copied=1 shown=fdcd
   2 (text to the clipboard)
 # Paste
-  1 shapes=[7] undo=2/0 project=c5715208
+  1 shapes=[7] undo=2/0 project=ffe68be3
 # Cut
-  1 shapes=[] undo=3/0 project=214670a3 shown=2b51
-  2 shown=2721 (text to the clipboard)
+  1 shapes=[] undo=3/0 project=85bb123c shown=7e1e
+  2 shown=fbc1 (text to the clipboard)
 # Paste + Ctrl+Z
-  1 shapes=[8] status="Undid the last change" project=1cd10397 shown=bd7c
-  2 shown=8334
+  1 shapes=[8] status="Undid the last change" project=90f82d18 shown=a0f3
+  2 shown=fdcd

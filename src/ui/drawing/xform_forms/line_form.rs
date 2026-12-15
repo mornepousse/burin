@@ -66,9 +66,10 @@ fn cursor_position_lines(work: &Work, view: &View2dState, ui: &mut Ui, f: &DrawF
         let from = f.points.last().copied().unwrap_or([0.0, 0.0]);
         let (dx, dy) = (c[0] - from[0], c[1] - from[1]);
         let zero = work.doc.job.origin();
-        ui.label(format!("X: {:.4}   Y: {:.4}", c[0] - zero[0], c[1] - zero[1]));
-        ui.label(tf!("Angle: {:.2}   L: {:.4}", dy.atan2(dx).to_degrees(), dx.hypot(dy)));
-        ui.label(format!("dx: {dx:.4}   dy: {dy:.4}"));
+        let job = &work.doc.job;
+        ui.label(tf!("X: {}  Y: {}", job.shown(c[0] - zero[0]), job.shown(c[1] - zero[1])));
+        ui.label(tf!("Angle: {:.2}   L: {}", dy.atan2(dx).to_degrees(), job.shown(dx.hypot(dy))));
+        ui.label(tf!("dx: {}   dy: {}", job.shown(dx), job.shown(dy)));
     } else {
         note(ui, crate::i18n::tr("Move over the sheet to see it here."));
     }

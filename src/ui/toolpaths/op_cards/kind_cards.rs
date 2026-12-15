@@ -89,7 +89,8 @@ pub(in crate::ui::toolpaths) fn flute_cards(ui: &mut Ui, op: &mut Op) {
         let mut share = op.flute_ramp as f32;
         ui.label(crate::i18n::tr("Ramp length"));
         ui.spacing_mut().slider_width = 120.0;
-        if ui.add(egui::Slider::new(&mut share, 1.0..=100.0).step_by(1.0).custom_formatter(|v, _| format!("{v:.0}%"))).changed() {
+        if ui.add(egui::Slider::new(&mut share, 1.0..=100.0).step_by(1.0).custom_formatter(|v, _| tf!("{}%", format!("{v:.0}")))).changed()
+        {
             op.flute_ramp = share as f64;
         }
     });
@@ -150,7 +151,7 @@ pub(in crate::ui::toolpaths) fn texture_cards(ui: &mut Ui, op: &mut Op, unit: &s
         ui.horizontal(|ui| {
             ui.label(crate::i18n::tr("Max Overlap"));
             ui.add(egui::Slider::new(&mut op.tex_variation, 0.0..=0.9).show_value(false));
-            ui.label(format!("{:.0} %", op.tex_variation * 100.0));
+            ui.label(tf!("{}%", format!("{:.0}", op.tex_variation * 100.0)));
         });
         labelled_formula(
             ui,

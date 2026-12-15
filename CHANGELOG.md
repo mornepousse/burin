@@ -6,6 +6,15 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
 
 ## Unreleased
 
+**Numbers and units read the same everywhere.** A length now shows the same way in every box, bar
+and message: three decimals in millimetres, four in inches, the zeros at the end left off (the
+selected shape's card no longer cut a number its status bar showed whole). A unit after a number
+or a box is always the same word ("inches"), and the toolpath checks say it instead of "in". A new
+inch job starts with plain heights (0.6 and 1.0 inch, not 0.5906 and 0.9843), and the box maker,
+the butterfly keys and the wave texture start with plain numbers in inches too; a millimetre job
+keeps its 15 and 25 mm. In French, a space that never breaks a line now stands before « : », « ; »,
+« ? », « ! » and « % » and inside « », and "..." is one character, with no space before it.
+
 **Several projects open at once.** Opening or starting a project no longer closes the one on the
 screen: each has its tab under the menus, with a dot while it has changes not saved. A click on a
 tab brings its project back as it was left, undo included; its cross closes it, asking about its

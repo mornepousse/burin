@@ -17,7 +17,7 @@ pub(super) fn var_copy_said(work: &Work, ui: &mut egui::Ui, f: &VarCopyForm) {
     }
     ui.label(RichText::new(tr("What the first and the last will say:")).size(12.0).color(MUTED()));
     for (first, last) in said.iter().take(TEXTS_SHOWN) {
-        let shown = if first == last { format!("“{first}”") } else { format!("“{first}” … “{last}”") };
+        let shown = if first == last { tf!("“{}”", first) } else { tf!("“{}” … “{}”", first, last) };
         ui.add(egui::Label::new(RichText::new(shown).size(12.0)).truncate());
     }
 }

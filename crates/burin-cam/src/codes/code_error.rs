@@ -80,6 +80,6 @@ fn shown(c: char) -> String {
     if c.is_control() {
         c.escape_default().to_string()
     } else {
-        format!("\"{c}\"")
+        tf!("“{}”", c)
     }
 }

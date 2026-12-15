@@ -16,7 +16,7 @@ pub(super) fn wrong_code(v: &Vector) -> Option<String> {
     v.each(&mut |m| {
         let Some(code) = m.prim().code().filter(|_| wrong.is_none()) else { return };
         let made = code.symbol().and_then(|symbol| symbol.shapes(&code.look));
-        wrong = made.err().map(|why| format!("“{}”: {}", shortened(&code.text), why.text()));
+        wrong = made.err().map(|why| tf!("“{}”: {}", shortened(&code.text), why.text()));
     });
     wrong
 }

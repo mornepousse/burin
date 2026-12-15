@@ -26,10 +26,10 @@ impl KeyForm {
     /// Keys across the joint `joint`, half as deep as the board, with the cutter a new pocket would take.
     pub(super) fn new(doc: &Doc, joint: [P; 2]) -> Self {
         let metric = doc.job.units == Units::Mm;
-        let per_mm = if metric { 1.0 } else { 1.0 / 25.4 };
+        let units = doc.job.units;
         let cutter = doc.toolpaths.new_op(OpKind::Pocket, &doc.tools, &doc.job).tool.in_units(metric).dia;
-        let [length, width, waist] = FIRST_KEY_MM.map(|v| v * per_mm);
-        let key = Butterfly { length, width, waist, play: FIRST_PLAY_MM * per_mm, cutter };
+        let [length, width, waist] = FIRST_KEY_MM.map(|v| units.default_length(v));
+        let key = Butterfly { length, width, waist, play: units.default_length(FIRST_PLAY_MM), cutter };
         let along = ((joint[1][0] - joint[0][0]).powi(2) + (joint[1][1] - joint[0][1]).powi(2)).sqrt();
         // About one key every four key lengths, and at least one.
         let count = ((along / (4.0 * length)).round() as usize).max(1);

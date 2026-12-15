@@ -18,7 +18,7 @@
 //!   exactly, capitals and all. Each is saved as its name and its value.
 //! - The answer shows as `sum = value unit`, to 4 places in inches and 3 in millimetres.
 
-pub use context::{context, set_context, Context, Variable};
+pub use context::{context, metric, set_context, Context, Variable};
 pub use data::{filled, has_marks, outside_marks, placeholders, read_data, DATA_MARK};
 pub use formula_error::FormulaError;
 use parser::Parser;
@@ -127,11 +127,7 @@ fn feet(text: &str) -> String {
 
 /// How the answer shows next to the box.
 pub fn shown(text: &str, value: f64, unit: &str, metric: bool) -> String {
-    if metric {
-        format!("{text} = {value:4.3} {unit}")
-    } else {
-        format!("{text} = {value:4.4} {unit}")
-    }
+    format!("{text} = {} {unit}", crate::lengths::shown(value, metric))
 }
 
 #[cfg(test)]

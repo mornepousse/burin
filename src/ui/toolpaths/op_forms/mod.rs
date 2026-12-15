@@ -85,11 +85,11 @@ impl Machining {
             ui.add(
                 egui::Label::new(
                     RichText::new(tf!(
-                        "Lifts to {} {unit} between cuts; starts and ends at X{:.2} Y{:.2} Z{:.2}.",
-                        toolpath::trim(m.safe_z()),
-                        m.home()[0],
-                        m.home()[1],
-                        m.home()[2]
+                        "Lifts to {} {unit} between cuts; starts and ends at X{} Y{} Z{}.",
+                        work.doc.job.shown(m.safe_z()),
+                        work.doc.job.shown(m.home()[0]),
+                        work.doc.job.shown(m.home()[1]),
+                        work.doc.job.shown(m.home()[2])
                     ))
                     .size(11.0)
                     .color(theme::MUTED()),

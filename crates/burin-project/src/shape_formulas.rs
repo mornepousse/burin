@@ -25,7 +25,7 @@ impl ShapeFormulas {
         if !f.load_shape(v) {
             return Ok(None);
         }
-        let fail = |text: &str, e: formula::FormulaError| format!("{} ({}): {}", kind_label(kind), text, e.text());
+        let fail = |text: &str, e: formula::FormulaError| tf!("{} ({}): {}", kind_label(kind), text, e.text());
         for (key, text) in self.values.iter().filter(|(k, _)| !matches!(k.as_str(), "x" | "y")) {
             let value = formula::evaluate(text, context).map_err(|e| fail(text, e))?;
             f.set_field(key, value);

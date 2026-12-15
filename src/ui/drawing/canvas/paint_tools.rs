@@ -195,7 +195,7 @@ pub(super) fn paint_shape_in_progress(board: &DrawingBoard, work: &Work, bent: O
         let at = board.view2d.camera.to_screen(c) + vec2(14.0, 14.0);
         let zero = work.doc.job.origin();
         let ink = if board.view2d.camera.lens.is_some() { theme::TEXT() } else { Color32::BLACK };
-        let text = format!("X:{:.4}\nY:{:.4}", c[0] - zero[0], c[1] - zero[1]);
+        let text = tf!("X: {}\nY: {}", work.doc.job.shown(c[0] - zero[0]), work.doc.job.shown(c[1] - zero[1]));
         painter.text(at, Align2::LEFT_TOP, text, FontId::proportional(12.0), ink);
     }
 }

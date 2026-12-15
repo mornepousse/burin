@@ -9,7 +9,7 @@ fn material_setup_cancel_restores_values() {
     click(&mut h, "OK");
     h.state_mut().machining.right_open = true;
     h.run();
-    click(&mut h, "Set ...");
+    click(&mut h, "Set...");
     assert!(matches!(h.state().machining.right, RightMode::Material(_)));
     h.state_mut().work.doc.job.set_thickness(2.0);
     h.run();

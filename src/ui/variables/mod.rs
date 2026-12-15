@@ -89,10 +89,10 @@ impl App {
                     }
                     form.rows.push((format!("v{n}"), 0.0));
                 }
-                if ui.button(tr("Import Variables ...")).clicked() {
+                if ui.button(tr("Import Variables...")).clicked() {
                     import_variables(&mut self.work.notices, &mut form.rows);
                 }
-                if ui.add_enabled(!form.rows.is_empty(), egui::Button::new(tr("Export Variables ..."))).clicked() {
+                if ui.add_enabled(!form.rows.is_empty(), egui::Button::new(tr("Export Variables..."))).clicked() {
                     export_variables(&mut self.work.notices, &form.rows);
                 }
             });

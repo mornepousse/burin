@@ -52,7 +52,7 @@ impl MachineFiles {
     /// How to set the material up: its size, the zero, the heights and the machine.
     fn sheet_material(&self, doc: &Doc, out: &mut String, unit: &str) {
         let job = &doc.job;
-        let length = |v: f64| length_said(v, unit);
+        let length = |v: f64| format!("{}{unit}", doc.job.shown(v));
         let machine = doc.machine_on_job();
         out.push_str(&format!("<section><h2>{}</h2><table>\n", escaped(tr("Material setup"))));
         row(out, tr("Material block"), &format!("X {}  Y {}  Z {}", length(job.width()), length(job.height()), length(job.thickness())));
@@ -101,7 +101,7 @@ impl MachineFiles {
 
     /// One toolpath: its tool, its rates and what it leaves.
     fn sheet_toolpath(&self, doc: &Doc, out: &mut String, t: &Toolpath, unit: &str, rapid: f64) {
-        let length = |v: f64| length_said(v, unit);
+        let length = |v: f64| format!("{}{unit}", doc.job.shown(v));
         let seconds = |t: &Toolpath| self.toolpath_seconds(doc, t, rapid);
         let (op, tool) = (&t.op, &t.op.tool);
         let rate = if tool.metric { "mm/min".to_string() } else { format!("{}/min", tr("inch")) };
@@ -183,11 +183,6 @@ fn escaped(text: &str) -> String {
 
 fn row(out: &mut String, label: &str, value: &str) {
     out.push_str(&format!("<tr><th>{}</th><td>{}</td></tr>\n", escaped(label), escaped(value)));
-}
-
-/// A length with its unit, to four decimals at most.
-fn length_said(v: f64, unit: &str) -> String {
-    format!("{}{unit}", (v * 10000.0).round() / 10000.0)
 }
 
 /// Whether a toolpath has moves to speak of.

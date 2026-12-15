@@ -81,8 +81,8 @@ fn names_start_with_a_letter() {
 
 #[test]
 fn the_answer_shows_to_the_places_of_its_unit() {
-    assert_eq!(shown("W/2", 12.0, "in", false), "W/2 = 12.0000 in");
-    assert_eq!(shown("W/2", 300.0, "mm", true), "W/2 = 300.000 mm");
+    assert_eq!(shown("W/2", 12.0, "in", false), "W/2 = 12.0 in");
+    assert_eq!(shown("W/2", 300.0, "mm", true), "W/2 = 300.0 mm");
 }
 
 #[test]

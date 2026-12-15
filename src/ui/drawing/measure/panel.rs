@@ -27,14 +27,14 @@ impl MeasureState {
                 legs_picture(ui, dx, dy);
                 ui.vertical(|ui| {
                     ui.label(RichText::new(tr("Distance")).size(11.0).color(MUTED()));
-                    ui.label(RichText::new(format!("{} {unit}", four_places(d))).size(22.0).strong().color(TEXT()));
+                    ui.label(RichText::new(format!("{} {unit}", length_shown(d))).size(22.0).strong().color(TEXT()));
                 });
             });
             ui.add_space(4.0);
             ui.horizontal(|ui| {
                 tile(ui, tr("Angle"), &format!("{angle:.2}°"));
-                tile(ui, tr("Across (X)"), &four_places(dx));
-                tile(ui, tr("Up (Y)"), &four_places(dy));
+                tile(ui, tr("Across (X)"), &length_shown(dx));
+                tile(ui, tr("Up (Y)"), &length_shown(dy));
             });
         });
         card(ui, |ui| {
@@ -42,7 +42,14 @@ impl MeasureState {
             point_row(ui, tr("From"), [a[0] - zero[0], a[1] - zero[1]]);
             point_row(ui, tr("To"), [b[0] - zero[0], b[1] - zero[1]]);
             if crate::ui::worded_button(ui, true, Icon::Copy, tr("Copy the values")).clicked() {
-                let text = format!("{} {d:.4} {unit}\t{} {angle:.2}\tX {dx:.4}\tY {dy:.4}", tr("Distance"), tr("Angle"));
+                let text = format!(
+                    "{} {} {unit}\t{} {angle:.2}\tX {}\tY {}",
+                    tr("Distance"),
+                    length_shown(d),
+                    tr("Angle"),
+                    length_shown(dx),
+                    length_shown(dy)
+                );
                 ui.ctx().copy_text(text);
                 work.notices.status = tr("The values are on the clipboard.").into();
             }
@@ -101,7 +108,7 @@ pub(in crate::ui) fn measure_panel(board: &mut DrawingBoard, work: &mut Work, ui
         ui.horizontal(|ui| {
             ui.label(RichText::new(tr("Pointer")).size(11.0).color(MUTED()));
             ui.label(
-                RichText::new(format!("X {}   Y {}", four_places(c[0] - zero[0]), four_places(c[1] - zero[1]))).size(11.0).monospace(),
+                RichText::new(format!("X {}   Y {}", length_shown(c[0] - zero[0]), length_shown(c[1] - zero[1]))).size(11.0).monospace(),
             );
         });
     }
@@ -125,13 +132,13 @@ fn outline_card(doc: &Doc, ui: &mut Ui, v: &Vector, pi: usize, unit: &str) {
         icon_caps(ui, Icon::Select, if path.closed { tr("The outline: closed") } else { tr("The outline: open") });
         ui.horizontal(|ui| {
             if path.closed {
-                tile(ui, tr("Area"), &format!("{} {unit}²", four_places(geom::signed_area(&path.pts).abs())));
+                tile(ui, tr("Area"), &format!("{} {unit}²", length_shown(geom::signed_area(&path.pts).abs())));
             }
-            tile(ui, tr("Perimeter"), &four_places(perimeter));
+            tile(ui, tr("Perimeter"), &length_shown(perimeter));
         });
         ui.horizontal(|ui| {
-            tile(ui, tr("Width"), &four_places(hi[0] - lo[0]));
-            tile(ui, tr("Height"), &four_places(hi[1] - lo[1]));
+            tile(ui, tr("Width"), &length_shown(hi[0] - lo[0]));
+            tile(ui, tr("Height"), &length_shown(hi[1] - lo[1]));
             tile(ui, tr("Nodes"), &path.pts.len().to_string());
         });
         let layer = doc.layers.get(v.layer).map_or(String::new(), |l| l.name.clone());
@@ -141,7 +148,7 @@ fn outline_card(doc: &Doc, ui: &mut Ui, v: &Vector, pi: usize, unit: &str) {
             line += &tf!(" · outline {} of {}", pi + 1, outlines);
         }
         if let Prim::Circle { r, .. } = v.prim() {
-            line += &tf!(" · a circle of diameter {}", four_places(r * 2.0));
+            line += &tf!(" · a circle of diameter {}", length_shown(r * 2.0));
         }
         ui.label(RichText::new(line).size(11.0).color(MUTED()));
     });
@@ -159,29 +166,23 @@ fn piece_card(ui: &mut Ui, piece: &Piece, unit: &str, zero: P) {
         icon_caps(ui, pic, kind);
         ui.horizontal(|ui| {
             ui.label(RichText::new(tr("Length")).size(11.0).color(MUTED()));
-            ui.label(RichText::new(format!("{} {unit}", four_places(piece.length))).size(20.0).strong());
+            ui.label(RichText::new(format!("{} {unit}", length_shown(piece.length))).size(20.0).strong());
         });
         point_row(ui, tr("Starts at"), rel(piece.pts[0]));
         point_row(ui, tr("Ends at"), rel(piece.pts[piece.pts.len() - 1]));
         if let PieceKind::Arc { c, r } = piece.kind {
             point_row(ui, tr("Centre"), rel(c));
             ui.horizontal(|ui| {
-                tile(ui, tr("Radius"), &four_places(r));
-                tile(ui, tr("Diameter"), &four_places(r * 2.0));
+                tile(ui, tr("Radius"), &length_shown(r));
+                tile(ui, tr("Diameter"), &length_shown(r * 2.0));
             });
         }
     });
 }
 
-/// A number as the panel shows it: four places, no trailing zeros past one.
-fn four_places(v: f64) -> String {
-    let s = format!("{v:.4}");
-    let t = s.trim_end_matches('0');
-    if t.ends_with('.') {
-        format!("{t}0")
-    } else {
-        t.to_string()
-    }
+/// A length as the panel shows it, as every other place does in the job's unit.
+fn length_shown(v: f64) -> String {
+    crate::lengths::shown(v, crate::formula::metric())
 }
 
 fn hint(ui: &mut Ui, text: &str) {
@@ -202,8 +203,8 @@ fn tile(ui: &mut Ui, name: &str, value: &str) {
 fn point_row(ui: &mut Ui, name: &str, q: P) {
     ui.horizontal(|ui| {
         ui.add_sized(vec2(70.0, 16.0), egui::Label::new(RichText::new(name).size(11.5).color(MUTED())));
-        ui.label(RichText::new(format!("X {}", four_places(q[0]))).monospace());
-        ui.label(RichText::new(format!("Y {}", four_places(q[1]))).monospace());
+        ui.label(RichText::new(format!("X {}", length_shown(q[0]))).monospace());
+        ui.label(RichText::new(format!("Y {}", length_shown(q[1]))).monospace());
     });
 }
 

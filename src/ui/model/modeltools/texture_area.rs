@@ -79,7 +79,7 @@ impl Model3d {
                 for (k, axis) in ["X", "Y"].into_iter().enumerate() {
                     ui.horizontal(|ui| {
                         ui.label(axis);
-                        ui.add(egui::Slider::new(&mut values[k], least..=TEXTURE_MOST).suffix(" %").fixed_decimals(1));
+                        ui.add(egui::Slider::new(&mut values[k], least..=TEXTURE_MOST).custom_formatter(|v, _| tf!("{}%", format!("{v:.1}"))));
                     });
                 }
             }

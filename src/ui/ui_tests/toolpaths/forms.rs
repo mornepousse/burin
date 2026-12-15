@@ -107,7 +107,7 @@ fn the_selector_chooses_by_kind_and_keeps_following_the_drawing() {
     h.run();
     click(&mut h, "Profile toolpath");
     click(&mut h, "Pick by kind...");
-    click(&mut h, "Closed Vectors ...");
+    click(&mut h, "Closed Vectors...");
     assert_eq!(h.state().work.selection.shapes, [hole, plate]);
     click(&mut h, "Only Circles");
     assert_eq!(h.state().work.selection.shapes, [hole], "follows the filters at once");

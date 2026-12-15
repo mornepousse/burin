@@ -67,7 +67,7 @@ pub fn job_fits(m: &MachineProfile, job: &Job, clear: f64, toolpaths: &[&Toolpat
     let mut tools: Vec<&burin_cam::toolpath::Tool> = Vec::new();
     for t in toolpaths {
         let tool = &t.op.tool;
-        out.extend(tool_fits(m, tool).into_iter().map(|said| format!("{}: {said}", t.op.name)));
+        out.extend(tool_fits(m, tool).into_iter().map(|said| tf!("{}: {}", t.op.name, said)));
         if !tools.iter().any(|t| t.same_cutter(tool)) {
             tools.push(tool);
         }

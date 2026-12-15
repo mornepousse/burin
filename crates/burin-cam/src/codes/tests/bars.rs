@@ -164,9 +164,9 @@ fn bar_codes_say_what_they_cannot_hold() {
     burin_base::i18n::set_language_here(burin_base::i18n::Lang::from_code("fr").unwrap());
     assert_eq!(
         refused(CodeKind::Code128, "été").text(),
-        "Le Code 128 accepte les lettres sans accents, les chiffres et les signes courants, pas \"é\"."
+        "Le Code 128 accepte les lettres sans accents, les chiffres et les signes courants, pas «\u{a0}é\u{a0}»."
     );
-    assert_eq!(refused(CodeKind::UpcA, "1").text(), "UPC-A prend 11 chiffres, ou 12 avec le chiffre de contrôle : ici il y en a 1.");
+    assert_eq!(refused(CodeKind::UpcA, "1").text(), "UPC-A prend 11 chiffres, ou 12 avec le chiffre de contrôle\u{a0}: ici il y en a 1.");
     assert_eq!(refused(CodeKind::Ean8, "73513530").text(), "Le dernier chiffre, qui contrôle les autres, devrait être 7, pas 0.");
     burin_base::i18n::set_language_here(burin_base::i18n::Lang::english());
 }

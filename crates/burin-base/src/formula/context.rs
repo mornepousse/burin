@@ -32,3 +32,8 @@ pub fn set_context(context: Context) {
 pub fn context() -> Context {
     CURRENT_CONTEXT.with(|c| c.borrow().clone())
 }
+
+/// Whether the open document counts in millimetres, without a copy of its variables.
+pub fn metric() -> bool {
+    CURRENT_CONTEXT.with(|c| c.borrow().metric)
+}

@@ -79,27 +79,27 @@
 # "Tile Windows Vertical"
   1 view=3D shown=d229
 # "Show the drawing constraints" + "Machining"
-  1 screen=Work Machining shown=ed11
+  1 screen=Work Machining shown=aa96
 # paste
 # cut
-  1 shapes=[] copied=2 undo=2/0 project=89cbc0c8 shown=8de7
+  1 shapes=[] copied=2 undo=2/0 project=2c26e4cf shown=a5d0
 # no box
   1 (text to the clipboard)
 # "Show toolpaths"
 # "Texture toolpath"
   1 right=Op(Texture None)
-  2 shown=cf71
+  2 shown=4549
 # drag
 # wheel + click the drawing
 # "View along Y"
 # paste
-  1 shapes=[6, 7] handles=Some(2) undo=3/0 project=abf25627 shown=e258
+  1 shapes=[6, 7] handles=Some(2) undo=3/0 project=09f79d08 shown=9dd3
 # key Alt+Space
 # "File"
-  2 shown=b14d
+  2 shown=e146
 # right click
 # key V
-  1 shown=e258
+  1 shown=9dd3
 # "Toolpaths"
 # "Toolpath preview"
   1 right=Preview shown=9822
@@ -144,19 +144,19 @@
 # "File"
   1 shown=fc15
 # paste
-  1 shapes=[8, 9] handles=Some(2) undo=4/0 project=4390616f shown=db6d
+  1 shapes=[8, 9] handles=Some(2) undo=4/0 project=79a506a6 shown=db6d
 # "2D View"
-  1 left=Job(new) shut right=List shapes=[] handles=None from=[400 715] to [447 667] undo=0/0 dirty=false project=75765759 shown=69c7
-  2 shown=75aa
+  1 left=Job(new) shut right=List shapes=[] handles=None from=[400 715] to [447 667] undo=0/0 dirty=false project=3b5e2bd2 shown=ba74
+  2 shown=30e3
 # "View along X"
   1 view=3D side by side
-  2 from=[943 715] to [991 667] shown=70f6
+  2 from=[943 715] to [991 667] shown=3e74
 # key Ctrl+R
 # no box + key PageDown
   1 view=3D stacked from=[753 819] to [784 788]
 # "Prism carve toolpath"
   1 right=Op(Prism None)
-  2 shown=f65f
+  2 shown=cada
 # type "x" + key F5
 # type "abc" + "Show the drawing constraints"
 # wheel
@@ -164,19 +164,19 @@
   2 from=[674 894] to [714 854]
 # "What's shown"
 # key Ctrl+G + "Show model outlines in 2D"
-  1 shown=b29a
-  2 shown=f65f
+  1 shown=ec02
+  2 shown=cada
 # click the drawing
   1 view=2D stacked
-  2 shown=16ea
+  2 shown=6341
 # "Show the 3D model"
   1 view=3D stacked
-  2 shown=f65f
+  2 shown=cada
 # "Select all" + "Design"
   1 screen=Work Design left=Job(new) from=[736 819] to [767 788] shown=e86c
 # key Shift+End
 # paste
-  1 shapes=[1, 2] handles=Some(2) undo=1/0 dirty=true project=58adb12e shown=34b2
+  1 shapes=[1, 2] handles=Some(2) undo=1/0 dirty=true project=69aa53ed shown=34b2
 # "Edit" + "View from above"
 # click the drawing
   1 view=2D stacked shapes=[] handles=None
@@ -199,30 +199,30 @@
 # "File"
   2 shown=47b7
 # "Z zero on the machine bed"
-  1 project=87e8da5d
+  1 project=b6ede8a2
 # key C + key ArrowLeft
   1 left=Draw(Circle) tool=Select shown=af6e
 # key Ctrl+PageDown + paste
 # "Show the drawing in the 3D view, and draw there"
   1 view=3D stacked
 # click the drawing
-  1 left=Draw(Circle editing) shapes=[3] from=[736 819] to [767 788] undo=2/0 project=9de042df shown=1c2a
+  1 left=Draw(Circle editing) shapes=[3] from=[736 819] to [767 788] undo=2/0 project=09909328 shown=1c2a
   2 shown=462c
 # drag
   2 view=2D stacked
   3 left=Draw(Circle) dragging=true from=[736 447] to [767 415] shown=a6d0
   4 shown=030b
   5 shown=3c62
-  6 left=Draw(Circle editing) shapes=[4] dragging=false undo=3/0 project=a1b3b268 shown=b94b
+  6 left=Draw(Circle editing) shapes=[4] dragging=false undo=3/0 project=5ffc79d3 shown=b94b
   7 shown=e86f
 # key Delete
-  1 shapes=[] undo=4/0 project=b08c7e36 shown=b07d
+  1 shapes=[] undo=4/0 project=e0cbc611 shown=b07d
 # key ArrowDown
 # "Apply"
-  1 shapes=[5] undo=5/0 project=b6310596 shown=f7db
+  1 shapes=[5] undo=5/0 project=efa45345 shown=f7db
   2 shown=e86f
 # click the drawing
-  1 shapes=[6] undo=6/0 project=9f29ec55 shown=bbb4
+  1 shapes=[6] undo=6/0 project=ae10e112 shown=bbb4
   2 shown=6386
 # "Placed by Centre"
 # "Tile Windows Horizontal"
@@ -231,40 +231,40 @@
   3 left=Draw(Circle) dragging=true
   4 shown=9b88
   5 shown=6f17
-  6 left=Draw(Circle editing) shapes=[7] dragging=false undo=7/0 project=cb417111 shown=467c
+  6 left=Draw(Circle editing) shapes=[7] dragging=false undo=7/0 project=5510bdea shown=467c
   7 shown=af04
 # "Side ruler"
 # right click + click the drawing
-  1 left=none shapes=[8] status="Form closed." undo=8/0 project=6457f408 shown=6097
+  1 left=none shapes=[8] status="Form closed." undo=8/0 project=e98df9a3 shown=6097
 # type "abc" + type "-0"
-  1 shown=6ba0
+  1 shown=7726
 # key F1
 # "Sheet 1"
 # right click
-  2 shown=90f8
+  2 shown=17b7
 # "Smooth Shapes"
-  2 shown=6ba0
+  2 shown=7726
 # click the drawing
   1 handles=Some(1)
-  2 windows=["Smooth Shapes"] shown=6b0d
+  2 windows=["Smooth Shapes"] shown=6dab
 # "Show the 3D model"
-  1 view=3D shown=aae4
-  2 shown=fb08
+  1 view=3D shown=ff3e
+  2 shown=30eb
 # wheel
 # "Zoom to job"
 # "Show shapes"
 # key Shift+C
 # "Copy"
-  1 copied=1 shown=10c2
+  1 copied=1 shown=9376
   2 (text to the clipboard)
 # "+" + "Select all"
-  1 shapes=[1, 2, 3, 5, 6, 7, 8] shown=1a5b
+  1 shapes=[1, 2, 3, 5, 6, 7, 8] shown=71bf
 # "Layers"
   1 left=none shut shown=4f65
 # "Replace the selected shapes"
   1 shown=aab2
 # key Ctrl+X
-  1 shapes=[] copied=7 undo=9/0 project=712aab3a shown=7b97
+  1 shapes=[] copied=7 undo=9/0 project=71425f95 shown=7b97
   2 shown=ad6e (text to the clipboard)
 # right click
   2 shown=728e
@@ -296,7 +296,7 @@
 # "Show toolpaths"
   1 shown=c089
 # "Fixed" + "×"
-  1 left=none shapes=[8, 9] leaving=Some(CloseTab) status="Ready" undo=4/0 project=4390616f shown=a2a2
+  1 left=none shapes=[8, 9] leaving=Some(CloseTab) status="Ready" undo=4/0 project=79a506a6 shown=a2a2
   2 shown=d6e1
 # "Zoom to box" + "Help"
   1 shown=734e
@@ -357,7 +357,7 @@
 # key A
   1 left=Draw(Arc) shown=9613
 # key Shift+S + "New"
-  1 left=Job(new) right=List from=[363 602] to [402 564] status="Ready" undo=0/0 dirty=false project=75765759 shown=6499
+  1 left=Job(new) right=List from=[363 602] to [402 564] status="Ready" undo=0/0 dirty=false project=3b5e2bd2 shown=6499
 # right click
   2 shown=7fc8
 # key R
@@ -392,7 +392,7 @@
 # click the drawing
   2 shown=6746
 # no box + "Add a sheet of the job's size"
-  1 from=[779 602] to [818 564] undo=1/0 dirty=true project=8d99ef42
+  1 from=[779 602] to [818 564] undo=1/0 dirty=true project=f950d4cb
   2 from=[563 510] to [582 491] shown=437b
 # key Z + "Stock & origin..."
   1 left=Job tool=ZoomBox shown=e0b4
@@ -409,19 +409,19 @@
 # key Ctrl+PageDown + key C
   1 left=Draw(Circle) tool=Select shown=9b10
 # key Ctrl+Z + click the drawing
-  1 left=Draw(Circle editing) view=2D side by side shapes=[1] status="Undid the last change" project=3be7da33 shown=ade9
+  1 left=Draw(Circle editing) view=2D side by side shapes=[1] status="Undid the last change" project=bd199e28 shown=ade9
   2 from=[363 602] to [402 564] shown=5d30
 # "Placed by Centre"
 # "×"
   1 left=none shown=4d81
 # paste + "Trace bitmap"
   1 left=Trace shown=3185
-  2 shown=884b
-# "Import Bitmap ..." + key Shift+M
+  2 shown=ec0a
+# "Import Bitmap..." + key Shift+M
 # right click
 # no box
-  1 shown=30a4
+  1 shown=2308
 # click the drawing + copy
-  1 shapes=[] copied=1 shown=c306
-  2 shown=1ad3 (text to the clipboard)
+  1 shapes=[] copied=1 shown=f62e
+  2 shown=e42c (text to the clipboard)
 # key Shift+Equals + "Edge of the left panel"

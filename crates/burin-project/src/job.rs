@@ -174,6 +174,14 @@ impl Job {
     pub fn unit(&self) -> &'static str {
         self.units.word()
     }
+    /// Whether the job counts in millimetres.
+    pub fn metric(&self) -> bool {
+        self.units == Units::Mm
+    }
+    /// A length of this job as the screen shows it.
+    pub fn shown(&self, length: f64) -> String {
+        burin_base::lengths::shown(length, self.metric())
+    }
     fn datum_point(&self) -> P {
         self.datum.of_box([0.0, 0.0], [self.width, self.height])
     }

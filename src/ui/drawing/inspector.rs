@@ -11,6 +11,10 @@ use egui::{pos2, RichText};
 
 /// The card's width, in points.
 const CARD_WIDTH: f32 = 214.0;
+/// The most a column of the card's boxes may take, in points: room for a box of 56 that has grown
+/// to show its whole number, which a grid would otherwise squeeze to the width of its first frame.
+/// The columns of letters (X, Y, W, H) take only their letter, so both boxes of a row fit the card.
+const BOX_ROOM: f32 = 80.0;
 
 /// What the selection's card shows and lets change.
 struct CardValues {
@@ -193,7 +197,7 @@ fn card_place_and_size(ui: &mut egui::Ui, card: &mut CardValues) -> (bool, bool)
     let [long, tall] = card.size_before;
     let keep_ratio = card.keep_ratio;
     let ([x, y], [w, h]) = (&mut card.place, &mut card.size);
-    egui::Grid::new("inspector-grid").num_columns(4).spacing([6.0, 4.0]).show(ui, |ui| {
+    egui::Grid::new("inspector-grid").num_columns(4).spacing([6.0, 4.0]).min_col_width(0.0).max_col_width(BOX_ROOM).show(ui, |ui| {
         ui.label("X");
         moved |= crate::ui::number(ui, x, 56.0);
         ui.label("Y");
@@ -222,7 +226,7 @@ fn card_rotation_centre(ui: &mut egui::Ui, card: &mut CardValues) -> (bool, bool
     let (mut centre_typed, mut to_middle) = (false, false);
     let title = if card.moved_centre { tr("Rotation centre (moved)") } else { tr("Rotation centre") };
     ui.label(RichText::new(title).size(12.0).color(theme::MUTED()));
-    egui::Grid::new("inspector-centre").num_columns(4).spacing([6.0, 4.0]).show(ui, |ui| {
+    egui::Grid::new("inspector-centre").num_columns(4).spacing([6.0, 4.0]).min_col_width(0.0).max_col_width(BOX_ROOM).show(ui, |ui| {
         ui.label("X");
         centre_typed |= crate::ui::number(ui, &mut card.pivot[0], 56.0);
         ui.label("Y");

@@ -73,7 +73,7 @@ impl WindowLayout {
                 p.text(
                     pos2(x, rect.center().y),
                     Align2::LEFT_CENTER,
-                    tf!("X: {}  Y: {}", format!("{:.4}", cursor[0] - zero[0]), format!("{:.4}", cursor[1] - zero[1])),
+                    tf!("X: {}  Y: {}", work.doc.job.shown(cursor[0] - zero[0]), work.doc.job.shown(cursor[1] - zero[1])),
                     font.clone(),
                     TEXT(),
                 );
@@ -90,7 +90,7 @@ impl WindowLayout {
             p.text(
                 pos2(y, rect.center().y),
                 Align2::LEFT_CENTER,
-                tf!("W: {}  H: {}  Layer: {layer}", toolpath::trim(hi[0] - lo[0]), toolpath::trim(hi[1] - lo[1])),
+                tf!("W: {}  H: {}  Layer: {layer}", work.doc.job.shown(hi[0] - lo[0]), work.doc.job.shown(hi[1] - lo[1])),
                 font,
                 TEXT(),
             );
@@ -125,13 +125,8 @@ impl App {
         let some = !self.work.selection.shapes.is_empty();
         // The job's size stays on the far right, however little room is left.
         let job = self.work.doc.job.clone();
-        let text = format!(
-            "{} \u{d7} {} \u{d7} {} {}",
-            toolpath::trim(job.width()),
-            toolpath::trim(job.height()),
-            toolpath::trim(job.thickness()),
-            job.unit()
-        );
+        let text =
+            format!("{} \u{d7} {} \u{d7} {} {}", job.shown(job.width()), job.shown(job.height()), job.shown(job.thickness()), job.unit());
         let galley = ui.painter().layout_no_wrap(text, FontId::proportional(12.5), TEXT());
         let chip_width = galley.size().x + 44.0;
         let (sheet_chip, compact, sheet_width) = sheet_chip_room(&self.work.doc, ui, chip_width);

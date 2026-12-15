@@ -38,7 +38,7 @@ impl MachineFiles {
             return None;
         }
         let at = first.or(missed_at).unwrap_or_default();
-        let unit = if k * mm > 0.5 { "mm" } else { "in" };
+        let unit = if k * mm > 0.5 { Units::Mm } else { Units::Inches }.word();
         Some(Finding {
             level: Level::Danger,
             toolpath: tp.op.name.clone(),

@@ -70,7 +70,7 @@ fn layers_head(work: &mut Work, ui: &mut Ui, active: usize, count: usize) {
 
 /// The buttons that add a layer and put the selection on the active one.
 fn add_and_fill_layer_buttons(work: &mut Work, ui: &mut Ui) {
-    if wide(ui, tr("Add New Layer ..."), ui.available_width() - 16.0).clicked() {
+    if wide(ui, tr("Add New Layer..."), ui.available_width() - 16.0).clicked() {
         work.checkpoint();
         let n = work.doc.layers.len() + 1;
         work.doc.layers.push(Layer::named(&tf!("Layer {n}")));

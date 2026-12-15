@@ -2,7 +2,7 @@
 //! them gives way, and those that little holds at the end of their cut.
 
 use super::{Finding, Level};
-use crate::{Doc, Job, Toolpath, Units};
+use crate::{Doc, Job, Toolpath};
 use burin_base::i18n::tr;
 use burin_cam::toolpath::{cuts_free, trim, OpKind};
 use burin_geometry::geom::{bbox, dist2_seg, inside_even_odd, Path, NEAR, P};
@@ -121,7 +121,7 @@ fn too_close(n: &Between, job: &Job, chosen: &[&Toolpath]) -> Option<Finding> {
         (Some(a), Some(b)) if a != b => tf!("{a} and {b}"),
         _ => tr("Two pieces").to_string(),
     };
-    let unit = if job.units == Units::Mm { "mm" } else { "in" };
+    let unit = job.units.word();
     let origin = job.origin();
     let (x, y) = (trim(rounded(n.place[0] - origin[0])), trim(rounded(n.place[1] - origin[1])));
     let text = if n.strip <= NEAR {
