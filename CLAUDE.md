@@ -136,6 +136,8 @@ states are in the `SCREENS` table (src/ui/states/mod.rs), each with a function o
 
 - Commit author: `mornepousse <48982737+mornepousse@users.noreply.github.com>`.
 - Nothing is pushed or released unless the person asks for it.
+- A release raises only the last number of the version: 0.22.0, then 0.22.1, 0.22.2 … 0.22.13. The
+  middle number goes up only when the person asks for it.
 - At each release, turn "Unreleased" in CHANGELOG.md into the version, and add the version's sample project to testdata/ (see testdata/README.md).
 - When a project saved by this Burin can't be read right by an older one, raise `FORMAT`
   (src/project/doc/file.rs): older versions then refuse it with a clear message instead of losing parts.
