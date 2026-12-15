@@ -105,3 +105,34 @@ fn a_file_without_special_blocks_still_works() {
     assert!(text.contains("G1 X20.0"), "{text}");
     assert!(text.ends_with('\n'));
 }
+
+#[test]
+fn a_copy_of_the_same_cutter_is_no_tool_change() {
+    let a = default_tools()[0].clone();
+    // Another copy of the same cutter: another name, slower, at another speed.
+    let mut copy = a.clone();
+    copy.name = "Copy".into();
+    copy.feed = a.feed / 2.0;
+    copy.rpm = a.rpm + 2000.0;
+    let m = moves();
+    let paths = [
+        PostPath { name: "One", tool: &a, moves: &m, dwell: 0.0, steps: None, notes: "", slow: None },
+        PostPath { name: "Two", tool: &copy, moves: &m, dwell: 0.0, steps: None, notes: "", slow: None },
+    ];
+    // A file whose new toolpath gives the speed: no change, only the new rates.
+    let mut with_speed = def();
+    with_speed.blocks.insert("NEW_SEGMENT".into(), vec!["( Same tool: [TOOLPATH_NAME] )".into(), "[N] [S] M3".into()]);
+    let text = render(&with_speed, &paths, &job(), None);
+    assert!(text.contains("( Same tool: Two )") && !text.contains("( Next: Two )"), "{text}");
+    // This one can't say a new speed without a tool change: it makes one.
+    let no_speed = def();
+    let text = render(&no_speed, &paths, &job(), None);
+    assert!(text.contains("( Next: Two )"), "{text}");
+    // At the same speed, never.
+    copy.rpm = a.rpm;
+    let paths = [
+        PostPath { name: "One", tool: &a, moves: &m, dwell: 0.0, steps: None, notes: "", slow: None },
+        PostPath { name: "Two", tool: &copy, moves: &m, dwell: 0.0, steps: None, notes: "", slow: None },
+    ];
+    assert!(!render(&no_speed, &paths, &job(), None).contains("( Next: Two )"));
+}

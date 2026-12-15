@@ -171,7 +171,7 @@ impl PostsState {
         let own_format = self.index < toolpath::POSTS.len();
         // Burin's own G-code changes tools at the home position: the trip there is part of the
         // route, so that it goes round the no-go zones like every other fast move.
-        let tool_changes_after = |k: usize| chosen.get(k + 1).is_some_and(|next| next.op.tool != chosen[k].op.tool);
+        let tool_changes_after = |k: usize| chosen.get(k + 1).is_some_and(|next| !next.op.tool.same_tool(&chosen[k].op.tool));
         chosen
             .iter()
             .enumerate()

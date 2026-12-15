@@ -47,6 +47,12 @@ impl PostDef {
         self.blocks.contains_key("TOOLCHANGE")
     }
 
+    /// Whether a new toolpath's lines give the spindle speed: then a toolpath with the same
+    /// cutter at another speed needs no tool change, only its new speed.
+    pub(super) fn new_segment_sets_speed(&self) -> bool {
+        self.blocks.get("NEW_SEGMENT").is_some_and(|lines| lines.iter().any(|l| tokens_in(l).iter().any(|t| t == "S")))
+    }
+
     /// Whether the file says how to write arcs both ways round, and how to write their centres:
     /// an arc without a proper centre would send the machine somewhere else entirely.
     pub fn can_write_arcs(&self) -> bool {

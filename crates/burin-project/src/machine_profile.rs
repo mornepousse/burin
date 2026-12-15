@@ -68,7 +68,7 @@ pub fn job_fits(m: &MachineProfile, job: &Job, clear: f64, toolpaths: &[&Toolpat
     for t in toolpaths {
         let tool = &t.op.tool;
         out.extend(tool_fits(m, tool).into_iter().map(|said| format!("{}: {said}", t.op.name)));
-        if !tools.iter().any(|t| t.same_cutter(tool)) {
+        if !tools.iter().any(|t| t.same_tool(tool)) {
             tools.push(tool);
         }
     }

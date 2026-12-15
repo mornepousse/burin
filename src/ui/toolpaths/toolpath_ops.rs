@@ -301,6 +301,14 @@ impl PostsState {
 impl App {
     /// Calculates at once, for what has more to do right after it.
     pub(crate) fn calculate_op(&mut self) {
+        // Its tool changed, and other toolpaths use the same cutter: asked first.
+        let answered = std::mem::take(&mut self.machining.tool_share.answered);
+        if let Some((_, _, others)) =
+            crate::ui::toolpaths::tool_share::changed_tool(&self.machining.right, &self.work.doc).filter(|_| !answered)
+        {
+            self.machining.tool_share.asking = Some(others.len());
+            return;
+        }
         let made = self.machining.start_calculate(&mut self.work, &mut self.model3d, false);
         self.show_worked_out(made);
     }

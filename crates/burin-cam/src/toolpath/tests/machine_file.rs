@@ -274,3 +274,31 @@ fn names_never_put_one_comment_inside_another() {
     }
     assert!(text.contains("(Tool: End Mill [6 mm])"), "{text}");
 }
+
+#[test]
+fn a_copy_of_the_same_cutter_makes_no_stop_in_plain_gcode() {
+    let a = default_tools()[0].clone();
+    let mut copy = a.clone();
+    copy.name = "Copy".into();
+    copy.feed = a.feed / 2.0;
+    copy.rpm = a.rpm + 2000.0;
+    let m = vec![Move { p: [0.0, 0.0, 5.0], rapid: true, join: false }, Move { p: [1.0, 0.0, -1.0], rapid: false, join: false }];
+    let paths = [
+        PostPath { name: "One", tool: &a, moves: &m, dwell: 0.0, steps: None, notes: "", slow: None },
+        PostPath { name: "Two", tool: &copy, moves: &m, dwell: 0.0, steps: None, notes: "", slow: None },
+    ];
+    let settings = PostSettings {
+        inches: false,
+        job_metric: true,
+        origin: [0.0, 0.0],
+        z_shift: 0.0,
+        scale: 1.0,
+        arcs: None,
+        blend: None,
+        home: [0.0, 0.0, 10.0],
+        spin_up: 2.0,
+    };
+    let text = gcode(&paths, &settings);
+    assert_eq!(text.lines().filter(|l| l.starts_with("M0 ")).count(), 1, "one stop, for the first tool:\n{text}");
+    assert!(text.contains(&format!("S{:.0} M3\nG4 P2.00", copy.rpm)), "the new speed, and time to reach it:\n{text}");
+}

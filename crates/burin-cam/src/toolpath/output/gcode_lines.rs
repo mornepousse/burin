@@ -52,6 +52,14 @@ impl<'a> GcodeLines<'a> {
         }
     }
 
+    /// The same cutter at another speed: no stop, the new speed and the time to reach it.
+    pub(super) fn change_speed(&mut self, rpm: f64) {
+        let _ = writeln!(self.text, "S{rpm:.0} M3");
+        if self.post.spin_up > 0.0 {
+            let _ = writeln!(self.text, "G4 P{:.2}", self.post.spin_up);
+        }
+    }
+
     /// A new toolpath starts: its first move names its kind and its rate, and `first` is where it starts.
     pub(super) fn start_path(&mut self, first: [f64; 3]) {
         self.was_rapid = None;

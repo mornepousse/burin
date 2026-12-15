@@ -94,6 +94,13 @@ impl Tool {
             && (self.angle - other.angle).abs() < burin_geometry::geom::NEAR
     }
 
+    /// The same tool in the machine: the same cutter with the same tool number. Copies of one
+    /// cutter differing only in name or rates are one tool; another number is another place in
+    /// a tool changer, or one the file numbers itself.
+    pub fn same_tool(&self, other: &Tool) -> bool {
+        self.same_cutter(other) && self.number == other.number
+    }
+
     /// The same tool with its numbers in millimetres or in inches.
     pub fn in_units(&self, metric: bool) -> Tool {
         let mut t = self.clone();

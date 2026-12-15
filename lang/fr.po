@@ -9855,3 +9855,19 @@ msgstr "plaque, bord gauche"
 
 msgid "Their shapes are gone, so these were saved as they were worked out: {}"
 msgstr "Leurs formes n'existent plus : ces parcours ont été enregistrés tels qu'ils avaient été calculés : {}"
+
+msgid "Change the tool for the other toolpaths too?"
+msgstr "Changer aussi la fraise des autres parcours ?"
+
+msgid "{} other toolpath uses the same cutter. Changed for all, it is worked out again, and the machine file sees one tool."
+msgid_plural "{} other toolpaths use the same cutter. Changed for all, they are worked out again, and the machine file sees one tool."
+msgstr[0] "{} autre parcours utilise la même fraise. Changée pour tous, il est recalculé, et le fichier machine ne voit qu'un seul outil."
+msgstr[1] "{} autres parcours utilisent la même fraise. Changée pour tous, ils sont recalculés, et le fichier machine ne voit qu'un seul outil."
+
+msgid "All {} toolpaths"
+msgid_plural "All {} toolpaths"
+msgstr[0] "Les {} parcours"
+msgstr[1] "Les {} parcours"
+
+msgid "This toolpath only"
+msgstr "Ce parcours seul"

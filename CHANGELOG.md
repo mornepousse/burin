@@ -19,6 +19,15 @@ relations (parallel, equal…) can be dragged away from what they would cover; a
 **Put the X/Y zero with a click.** With Edit › Move X/Y Zero open, a click on the drawing puts the zero
 there, caught by the corners and points of the shapes.
 
+**Copies of one cutter are one tool in the machine file.** Two toolpaths with the same cutter
+(same kind, diameter and angle) no longer make the file stop for a tool change when only their
+name or rates differ: the file gives the new feed and speed and goes on. A file whose new
+toolpath can't give a speed still changes tool when the speed differs.
+
+**Changing a toolpath's tool asks about the others.** When other toolpaths use the same cutter,
+Calculate asks whether the change is for this toolpath only or for all of them; for all, they
+take the new tool and are worked out again.
+
 **A toolpath whose shapes were deleted can be saved.** It used to be refused with a message saying to
 recalculate, which couldn't help; it is now saved as it was worked out, as other programs do, and the
 status line names it. A toolpath whose shapes changed is still refused until recalculated.
