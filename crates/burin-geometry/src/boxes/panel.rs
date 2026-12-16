@@ -1,12 +1,8 @@
 //! One panel of a box: which it is, and its outline with fingers and cleared inside corners.
 
-use super::edge::Edge;
+use super::edge::{relief_radius, Edge};
 use super::spec::BoxSpec;
 use crate::geom::{corner_points, FilletKind, P};
-
-/// How much wider than the cutter the relief at an inside corner is, as a share of its radius
-/// (whatever the job's unit).
-const RELIEF_ROOM: f64 = 0.02;
 
 /// Which panel of the box.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -223,13 +219,9 @@ impl Panel {
     }
 }
 
-/// The radius of the relief at an inside corner: a little wider than the cutter, so it cuts it whole.
+/// The radius of the relief at an inside corner of this box.
 fn relief(spec: &BoxSpec) -> f64 {
-    if spec.cutter > 0.0 {
-        spec.cutter / 2.0 * (1.0 + RELIEF_ROOM)
-    } else {
-        0.0
-    }
+    relief_radius(spec.cutter)
 }
 
 /// Whether two points are one.

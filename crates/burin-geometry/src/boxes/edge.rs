@@ -2,9 +2,13 @@
 
 use super::nut::TSlot;
 
+/// How much wider than the cutter the relief at an inside corner is, as a share of its radius
+/// (whatever the job's unit).
+const RELIEF_ROOM: f64 = 0.02;
+
 /// Which of the two panels meeting along an edge has a finger at each end of it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum EdgeSide {
+pub(crate) enum EdgeSide {
     /// Fingers at the ends, gaps between.
     Keeps,
     /// Gaps at the ends, where the other panel's fingers go.
@@ -13,14 +17,14 @@ pub(super) enum EdgeSide {
 
 /// A panel's corner: kept whole, or cut out where another panel's corner goes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Corner {
+pub(crate) enum Corner {
     Kept,
     Cut,
 }
 
 /// An edge of a panel, from one corner to the next.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) struct Edge {
+pub(crate) struct Edge {
     length: f64,
     /// The board's thickness: how deep the gaps go, and how far in a cut corner starts.
     t: f64,
@@ -39,27 +43,27 @@ pub(super) struct Edge {
 impl Edge {
     /// An edge of `length` between two panels of thickness `t`, cut into `count` fingers and gaps
     /// between the corners, made odd and at least three.
-    pub(super) fn counted(length: f64, t: f64, count: usize) -> Edge {
+    pub(crate) fn counted(length: f64, t: f64, count: usize) -> Edge {
         Edge { length, t, count: odd(count), side: EdgeSide::Keeps, before: 0.0, after: 0.0, tenons: false }
     }
 
     /// A straight edge with nothing to meet, on a board `t` thick.
-    pub(super) fn plain(length: f64, t: f64) -> Edge {
+    pub(crate) fn plain(length: f64, t: f64) -> Edge {
         Edge { length, t, count: 0, side: EdgeSide::Keeps, before: 0.0, after: 0.0, tenons: false }
     }
 
     /// The same edge, seen from the panel on `side`.
-    pub(super) fn side(self, side: EdgeSide) -> Edge {
+    pub(crate) fn side(self, side: EdgeSide) -> Edge {
         Edge { side, ..self }
     }
 
     /// The same edge, its fingers tenons: through mortises in a plate.
-    pub(super) fn as_tenons(self) -> Edge {
+    pub(crate) fn as_tenons(self) -> Edge {
         Edge { tenons: true, ..self }
     }
 
     /// Where this panel's own fingers between the corners are along it, before play.
-    pub(super) fn own_fingers(&self) -> Vec<[f64; 2]> {
+    pub(crate) fn own_fingers(&self) -> Vec<[f64; 2]> {
         let step = self.step();
         let start = self.before + self.t;
         (0..self.count)
@@ -69,12 +73,12 @@ impl Edge {
     }
 
     /// The same edge, going on straight `before` its jointed part and `after` it.
-    pub(super) fn extended(self, before: f64, after: f64) -> Edge {
+    pub(crate) fn extended(self, before: f64, after: f64) -> Edge {
         Edge { before, after, ..self }
     }
 
     /// Its whole length, straight stretches included.
-    pub(super) fn length(&self) -> f64 {
+    pub(crate) fn length(&self) -> f64 {
         self.before + self.length + self.after
     }
 
@@ -84,17 +88,17 @@ impl Edge {
     }
 
     /// Whether it keeps material where it starts.
-    pub(super) fn keeps_start(&self) -> bool {
+    pub(crate) fn keeps_start(&self) -> bool {
         self.before > 0.0 || self.keeps_ends()
     }
 
     /// Whether it keeps material where it ends.
-    pub(super) fn keeps_end(&self) -> bool {
+    pub(crate) fn keeps_end(&self) -> bool {
         self.after > 0.0 || self.keeps_ends()
     }
 
     /// How wide each gap is, with `play` left on it.
-    pub(super) fn gap(&self, play: f64) -> f64 {
+    pub(crate) fn gap(&self, play: f64) -> f64 {
         if self.count == 0 {
             return f64::MAX;
         }
@@ -102,7 +106,7 @@ impl Edge {
     }
 
     /// How wide each finger is, with `play` taken off it.
-    pub(super) fn finger(&self, play: f64) -> f64 {
+    pub(crate) fn finger(&self, play: f64) -> f64 {
         if self.count == 0 {
             return f64::MAX;
         }
@@ -111,7 +115,7 @@ impl Edge {
 
     /// Where along the edge the middle of each of this panel's own fingers between the corners is: a
     /// screw goes through each, into the end of the other panel.
-    pub(super) fn screw_spots(&self) -> Vec<f64> {
+    pub(crate) fn screw_spots(&self) -> Vec<f64> {
         if self.tenons {
             return Vec::new();
         }
@@ -123,7 +127,7 @@ impl Edge {
     }
 
     /// The width of one finger or gap, before play.
-    pub(super) fn step(&self) -> f64 {
+    pub(crate) fn step(&self) -> f64 {
         (self.length - 2.0 * self.t) / self.count.max(1) as f64
     }
 
@@ -131,7 +135,7 @@ impl Edge {
     /// it starts at to the one it ends at; a cut corner starts or ends it a thickness in. Fingers
     /// are `play` narrower than their gaps. With `nut`, a T-shaped slot for a nut goes into the middle of
     /// each gap between the corners, where the other panel's finger and its bolt go.
-    pub(super) fn profile(&self, play: f64, start: Corner, end: Corner, nut: Option<&TSlot>) -> Vec<[f64; 2]> {
+    pub(crate) fn profile(&self, play: f64, start: Corner, end: Corner, nut: Option<&TSlot>) -> Vec<[f64; 2]> {
         let mut stretches = self.stretches(start, end);
         Self::give_play(&mut stretches, play);
         self.cut_corner_ends(&mut stretches, start, end);
@@ -227,11 +231,20 @@ impl Edge {
 
 /// A count of fingers as it can be: odd, so both ends of an edge are alike, and at least three, so the
 /// two panels hold each other.
-pub(super) fn odd(count: usize) -> usize {
+pub(crate) fn odd(count: usize) -> usize {
     let count = count.max(3);
     if count.is_multiple_of(2) {
         count + 1
     } else {
         count
+    }
+}
+
+/// The radius of the relief at an inside corner: a little wider than the cutter, so it cuts it whole.
+pub(crate) fn relief_radius(cutter: f64) -> f64 {
+    if cutter > 0.0 {
+        cutter / 2.0 * (1.0 + RELIEF_ROOM)
+    } else {
+        0.0
     }
 }

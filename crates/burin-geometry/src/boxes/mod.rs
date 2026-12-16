@@ -6,7 +6,7 @@
 //! edges, the fingers of one panel go into the gaps of the other.
 
 mod dividers;
-mod edge;
+pub(crate) mod edge;
 mod handles;
 mod mitred;
 mod nut;

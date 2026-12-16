@@ -14,7 +14,7 @@ pub struct Nut {
 /// The T-shaped slot for one nut, from the bottom of a gap: how far from its middle each side goes,
 /// and how deep, all from the gap's bottom.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) struct TSlot {
+pub(crate) struct TSlot {
     /// Half the width of the channel the bolt goes down.
     pub channel: f64,
     /// Half the width of the pocket the nut sits in.
