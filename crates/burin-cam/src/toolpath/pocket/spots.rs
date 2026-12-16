@@ -1,5 +1,6 @@
 //! Cutting the spots a pocket's passes missed: tucked into a pass that goes by, or one after the other across the floor.
 
+use super::clearance::Clearance;
 use super::*;
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
@@ -23,11 +24,11 @@ type Detour = (usize, f64, P, Vec<P>);
 /// Cuts each spot from the pass at this depth that comes nearest it, out and back on the way round,
 /// when it's within `reach` and the way keeps clear of the walls: corners a ring left are cleaned as
 /// the ring goes by, rather than by crossing the pocket to them afterwards. Returns the spots left for `cut_spots`.
-pub(super) fn tuck_spots(e: &mut Emit, spots: &[P], from: usize, z: f64, field: &Field, centre_at: f64, reach: f64) -> Vec<P> {
-    let clear = |a: P, b: P| keeps_clear(field, centre_at, a, b);
+pub(super) fn tuck_spots(e: &mut Emit, spots: &[P], from: usize, z: f64, room: &Clearance, reach: f64) -> Vec<P> {
+    let clear = |a: P, b: P| room.keeps_clear(a, b);
     let mut detours: Vec<Detour> = Vec::new();
     let mut missed = Vec::new();
-    for (_, row) in spot_rows(spots, 2.0 * centre_at.max(field.cell), &clear) {
+    for (_, row) in spot_rows(spots, 2.0 * room.centre_at().max(room.field().cell), &clear) {
         let order = from_one_end(row);
         let joined = order.windows(2).all(|w| clear(w[0], w[1]));
         match nearest_cut(e, from, z, &order) {
@@ -43,16 +44,6 @@ pub(super) fn tuck_spots(e: &mut Emit, spots: &[P], from: usize, z: f64, field: 
     }
     splice_detours(e, detours, z);
     missed
-}
-
-/// Whether the straight way from `a` to `b` keeps the tool's middle `centre_at` from the walls,
-/// within a tenth of a cell.
-fn keeps_clear(field: &Field, centre_at: f64, a: P, b: P) -> bool {
-    let steps = (((b[0] - a[0]).hypot(b[1] - a[1]) / field.cell).ceil() as usize).max(1);
-    (0..=steps).all(|k| {
-        let t = k as f64 / steps as f64;
-        field.sample(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) >= centre_at - field.cell * 0.1
-    })
 }
 
 /// The spots sorted into rows, each cut in one stroke.
@@ -136,7 +127,7 @@ fn splice_detours(e: &mut Emit, mut detours: Vec<Detour>, z: f64) {
 }
 
 /// Cuts at the spots, staying down between those with a clear way from one to the next.
-pub(super) fn cut_spots(e: &mut Emit, spots: &[P], z: f64, field: &Field, centre_at: f64) {
+pub(super) fn cut_spots(e: &mut Emit, spots: &[P], z: f64, room: &Clearance) {
     if spots.is_empty() {
         return;
     }
@@ -145,7 +136,7 @@ pub(super) fn cut_spots(e: &mut Emit, spots: &[P], z: f64, field: &Field, centre
     let mut at = [last[0], last[1]];
     // Already down in the pocket, when the rings have just been cut at this depth.
     let mut down = (last[2] - z).abs() < burin_geometry::geom::SAME;
-    let clear = |a: P, b: P| keeps_clear(field, centre_at, a, b);
+    let clear = |a: P, b: P| room.keeps_clear(a, b);
     while !left.is_empty() {
         let far = |p: &P| (p[0] - at[0]).hypot(p[1] - at[1]);
         let i = (0..left.len()).min_by(|a, b| far(&left[*a]).total_cmp(&far(&left[*b]))).unwrap_or(0);
@@ -159,7 +150,7 @@ pub(super) fn cut_spots(e: &mut Emit, spots: &[P], z: f64, field: &Field, centre
         } else if clear(at, next) {
             Some(vec![next])
         } else {
-            safe_route(field, at, next, centre_at).map(|r| straighten(at, &r, &clear))
+            safe_route(room.field(), at, next, room.centre_at()).map(|r| straighten(at, &r, &clear))
         };
         match route {
             Some(points) => {

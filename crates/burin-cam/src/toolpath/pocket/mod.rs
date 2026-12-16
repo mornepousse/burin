@@ -2,6 +2,7 @@
 
 use super::*;
 use adaptive::adaptive_pass;
+use clearance::Clearance;
 use leftovers::leftovers_after;
 use rings::Rings;
 use rows::raster_pass;
@@ -21,6 +22,7 @@ pub(super) use adaptive::{adaptive_paths, ADAPTIVE_WALL_SHARE};
 pub(super) use rows::pocket_rows;
 
 mod adaptive;
+mod clearance;
 mod covered;
 mod edge;
 mod grid;
@@ -127,8 +129,9 @@ fn pocket_set(e: &mut Emit, op: &Op) {
         // other tool's share on purpose.
         if !op.rest_only {
             let spots = spots.get_or_insert_with(|| leftovers(&field, op.tool.dia / 2.0, radius, op.allowance, &e.moves[cut_from..]));
-            let missed = tuck_spots(e, spots, depth_from, *z, &field, radius, SPOT_DETOUR_STEPS * step);
-            cut_spots(e, &missed, *z, &field, radius);
+            let room = Clearance::new(&field, radius, toolpath_tolerance(op));
+            let missed = tuck_spots(e, spots, depth_from, *z, &room, SPOT_DETOUR_STEPS * step);
+            cut_spots(e, &missed, *z, &room);
         }
         // Staying down for the next depth, the tool waits here: what comes next lifts if it must.
         let last_depth = zs.last().is_none_or(|l| (l - z).abs() < burin_geometry::geom::NIL);
@@ -152,7 +155,7 @@ fn rest_pass(e: &mut Emit, rings: &Rings, pass: Pass, cut_from: usize, spots: &m
             leftovers_after(field, op.tool.dia / 2.0, radius, op.allowance, &e.moves[cut_from..], Some((big_r, big_r + op.allowance)))
         });
         e.retract();
-        cut_spots(e, rest, pass.z, field, radius);
+        cut_spots(e, rest, pass.z, &Clearance::new(field, radius, toolpath_tolerance(op)));
     }
 }
 

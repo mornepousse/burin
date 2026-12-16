@@ -178,7 +178,6 @@ fn an_adaptive_step_does_not_cut_across_the_corner_of_an_island() {
 /// The strokes through places the passes of a pocket missed keep the tool's radius from the
 /// walls like every other cut.
 #[test]
-#[ignore = "shows a bug: with a large tool a stroke through places the passes missed comes nearer a round island than the tolerance"]
 fn strokes_through_missed_places_keep_off_a_round_island() {
     let mut o = helix_pocket(true, 0.0, &round_an_island(&circle([0.0, 0.0], 2.5)));
     o.tool = tool_near(ToolKind::EndMill, 12.0, true);

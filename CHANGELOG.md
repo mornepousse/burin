@@ -6,6 +6,10 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
 
 ## Unreleased
 
+**A pocket with a large cutter keeps off round islands.** With a large tool, the strokes that go back
+for places the passes missed could come a hundredth of a millimetre or two nearer a round island than
+the tool's radius. They now keep within half the toolpath's tolerance, like the adaptive cuts.
+
 ## 0.22.3 (2026-12-16)
 
 Nothing changes in what Burin does: same windows, same machine files, same saved projects. Inside,
