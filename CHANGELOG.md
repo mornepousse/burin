@@ -6,6 +6,12 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
 
 ## Unreleased
 
+## 0.22.3 (2026-12-16)
+
+Nothing changes in what Burin does: same windows, same machine files, same saved projects. Inside,
+the longest functions are cut into named steps and new tests hold the behaviour of the box maker,
+the toolpath options read from files and the rules of turned shapes.
+
 ## 0.22.2 (2026-12-16)
 
 **The pocket, drilling and engraving forms get the profile form's look.** Each optional choice

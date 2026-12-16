@@ -485,7 +485,7 @@ checksum = "72f5acc6cb2ba439de613abc23857ec3d78374d8ed5ac84e9d11336e87da8649"
 
 [[package]]
 name = "burin"
-version = "0.22.2"
+version = "0.22.3"
 dependencies = [
  "ab_glyph",
  "burin-base",
@@ -513,7 +513,7 @@ dependencies = [
 
 [[package]]
 name = "burin-base"
-version = "0.22.2"
+version = "0.22.3"
 dependencies = [
  "js-sys",
  "rfd",
@@ -527,7 +527,7 @@ dependencies = [
 
 [[package]]
 name = "burin-cam"
-version = "0.22.2"
+version = "0.22.3"
 dependencies = [
  "anyd",
  "burin-base",
@@ -544,7 +544,7 @@ dependencies = [
 
 [[package]]
 name = "burin-files"
-version = "0.22.2"
+version = "0.22.3"
 dependencies = [
  "burin-base",
  "burin-cam",
@@ -559,7 +559,7 @@ dependencies = [
 
 [[package]]
 name = "burin-geometry"
-version = "0.22.2"
+version = "0.22.3"
 dependencies = [
  "ab_glyph",
  "burin-base",
@@ -573,7 +573,7 @@ dependencies = [
 
 [[package]]
 name = "burin-model3d"
-version = "0.22.2"
+version = "0.22.3"
 dependencies = [
  "burin-base",
  "burin-geometry",
@@ -587,7 +587,7 @@ dependencies = [
 
 [[package]]
 name = "burin-project"
-version = "0.22.2"
+version = "0.22.3"
 dependencies = [
  "burin-base",
  "burin-cam",
