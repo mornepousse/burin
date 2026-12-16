@@ -58,26 +58,15 @@ pub struct SavedOptions {
     pub special: bool,
 }
 
-/// The ways of ordering shapes in a setting such as "V1|3|0|2|6|": a version, how many, then each.
-pub(super) fn sequence_list(text: &str) -> Vec<u32> {
-    let mut parts = text.split('|');
-    if parts.next() != Some("V1") {
-        return Vec::new();
-    }
-    let Some(count) = parts.next().and_then(|n| n.parse::<usize>().ok()) else { return Vec::new() };
-    // Codes above the last known one are ignored.
-    parts.take(count).filter_map(|p| p.parse().ok()).filter(|code| *code <= 10).collect()
-}
-
 /// The settings of one toolpath in a file, asked for by name and by what they hold.
-struct Reader<'a> {
+struct SettingReader<'a> {
     settings: &'a [(String, Setting)],
     /// The kind of toolpath the file calls it. The settings of a neighbouring toolpath can be in
     /// reach, so only the names of its own kind count.
     kind: &'a str,
 }
 
-impl<'a> Reader<'a> {
+impl<'a> SettingReader<'a> {
     fn get(&self, name: &str) -> Option<&'a Setting> {
         self.settings.iter().find(|(n, _)| n == name).map(|(_, v)| v)
     }
@@ -112,8 +101,19 @@ impl<'a> Reader<'a> {
     }
 }
 
+/// The ways of ordering shapes in a setting such as "V1|3|0|2|6|": a version, how many, then each.
+pub(super) fn sequence_list(text: &str) -> Vec<u32> {
+    let mut parts = text.split('|');
+    if parts.next() != Some("V1") {
+        return Vec::new();
+    }
+    let Some(count) = parts.next().and_then(|n| n.parse::<usize>().ok()) else { return Vec::new() };
+    // Codes above the last known one are ignored.
+    parts.take(count).filter_map(|p| p.parse().ok()).filter(|code| *code <= 10).collect()
+}
+
 pub(super) fn read_options(settings: &[(String, Setting)], kind: &str) -> SavedOptions {
-    let r = Reader { settings, kind };
+    let r = SettingReader { settings, kind };
     let mut o = SavedOptions::default();
     read_cut_style_and_tabs(&r, &mut o);
     read_ramping(&r, &mut o);
@@ -125,7 +125,7 @@ pub(super) fn read_options(settings: &[(String, Setting)], kind: &str) -> SavedO
     o
 }
 
-fn read_cut_style_and_tabs(r: &Reader, o: &mut SavedOptions) {
+fn read_cut_style_and_tabs(r: &SettingReader, o: &mut SavedOptions) {
     // Checked on the jobs' own moves: 0 turns the way a climb cut does, 1 the other way.
     o.climb = r.whole(if r.is_pocket() { "_pkpdCutDirection" } else { "_ppdCutDirection" }).map(|d| d == 0);
     o.tabs = r.flag("_ppdUseTabs");
@@ -137,7 +137,7 @@ fn read_cut_style_and_tabs(r: &Reader, o: &mut SavedOptions) {
     o.keep_exact = r.flag("_mctddKeepToolStepdown");
 }
 
-fn read_ramping(r: &Reader, o: &mut SavedOptions) {
+fn read_ramping(r: &SettingReader, o: &mut SavedOptions) {
     let pocket = r.is_pocket();
     o.ramp = if pocket { r.flag("_pkpdDoRamping") } else { r.flag("_mcrdDoRamping") };
     o.ramp_kind = if pocket { None } else { r.whole("_mcrdRampingType") };
@@ -148,7 +148,7 @@ fn read_ramping(r: &Reader, o: &mut SavedOptions) {
     o.ramp_on_lead = r.flag("_mcrdRampOnLeadIn");
 }
 
-fn read_leads(r: &Reader, o: &mut SavedOptions) {
+fn read_leads(r: &SettingReader, o: &mut SavedOptions) {
     // The file calls the "add leads" tick by this name.
     o.lead = r.flag("_mcldDoRamping");
     o.lead_circular = r.whole("_mcldLeadType") == Some(1);
@@ -159,14 +159,14 @@ fn read_leads(r: &Reader, o: &mut SavedOptions) {
     o.overcut = r.num("_mcldOvercutDistance");
 }
 
-fn read_last_pass(r: &Reader, o: &mut SavedOptions) {
+fn read_last_pass(r: &SettingReader, o: &mut SavedOptions) {
     o.last_pass = r.flag("lpaDoFullPass");
     o.last_allowance = r.num("lpaAllowance");
     o.last_reverse = r.flag("lpaReverse");
     o.last_thickness = if r.flag("_mctddUseLastPassThickness") { r.num("_mctddLastPassThickness") } else { None };
 }
 
-fn read_start_and_order(r: &Reader, o: &mut SavedOptions) {
+fn read_start_and_order(r: &SettingReader, o: &mut SavedOptions) {
     // Older files spell this one differently; where both are there, the newer spelling counts.
     o.keep_starts = match r.get("_ppdKeepStartPoints") {
         Some(Setting::Flag(v)) => *v,
@@ -183,7 +183,7 @@ fn read_start_and_order(r: &Reader, o: &mut SavedOptions) {
     });
 }
 
-fn read_pocket_and_drill(r: &Reader, o: &mut SavedOptions) {
+fn read_pocket_and_drill(r: &SettingReader, o: &mut SavedOptions) {
     o.peck = r.flag("_dpdPeckDrill");
     o.retract_gap = r.num("_dpdRetractGap");
     o.raster = r.flag("_pkpdDoRaster");
@@ -195,7 +195,7 @@ fn read_pocket_and_drill(r: &Reader, o: &mut SavedOptions) {
     o.area_clear = r.flag("_pkpdUseAreaClearTool");
 }
 
-fn read_special(r: &Reader, o: &mut SavedOptions) {
+fn read_special(r: &SettingReader, o: &mut SavedOptions) {
     o.flat_depth = if r.kind == "VCarveToolpath" && r.flag("_vcpdDoFlatBottom") { r.num("_vcpdFlatDepth") } else { None };
     o.special = if r.is_pocket() {
         r.whole("_pkpdPocketMode").is_some_and(|m| m != 0) || r.flag("_pkpdDoEngraving") || r.flag("_pkpdUseNoseCone")
