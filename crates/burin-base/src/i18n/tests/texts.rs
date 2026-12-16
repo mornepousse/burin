@@ -50,6 +50,7 @@ const FROM_TABLES: &[(&str, usize)] = &[
     ("burin-cam/machine_models.rs", 1),
     ("burin-cam/codes/code_kind.rs", 3),
     ("burin-project/pictures/board_picture.rs", 1),
+    ("burin-project/series/maker_pieces.rs", 1),
     ("ui/clipart.rs", 1),
     ("ui/drawing/fontpick.rs", 1),
     ("ui/help.rs", 2),
