@@ -388,7 +388,7 @@ fn toolpath_notes_and_long_texts_are_read() {
 }
 
 #[test]
-fn settings_that_are_missing_or_of_another_type_leave_every_option_at_its_default() {
+fn no_settings_or_a_text_where_a_number_or_tick_belongs_leave_the_options_at_their_default() {
     for kind in ["Pocket", "Drill", "Profile On", "VCarveToolpath"] {
         assert_eq!(read_options(&[], kind), SavedOptions::default(), "{kind}");
         // Every name present, but holding a text where a number or a tick belongs.
