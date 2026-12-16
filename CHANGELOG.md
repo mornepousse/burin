@@ -13,6 +13,13 @@ pocket's ramp from the side, the hole with the drill's pecks, where it backs up 
 the engraving's outline or fill with its hatching. The order the shapes were picked in is drawn
 too. Adaptive and peck say which materials they suit.
 
+**The 3D roughing, 3D finishing and photo forms show what their settings do.** Small drawings that
+follow the values: where the cutting is kept to (model, material or picked vectors, with the offset),
+the roughing levels numbered in the order they are cut (depth first changes the numbers) or the rows
+that follow the surface, the finishing rings or rows at their angle next to a tool-sized circle for
+the stepover, and the photo's grooves with the spacing between lines. Each optional choice sits in its
+own frame.
+
 **The profile form's pictures always show.** Ramps, leads and corners draw what happens even
 with their box unticked: the tool plunging straight down, going down right on the line, the corner
 rounded.

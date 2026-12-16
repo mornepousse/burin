@@ -29,7 +29,7 @@
 # drag
 # "3D finishing toolpath"
   1 right=Op(Finish3D None)
-  2 shown=1b43
+  2 shown=50ac
 # "View along Y"
 # wheel
 # key Alt+Delete

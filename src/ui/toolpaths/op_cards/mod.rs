@@ -8,7 +8,9 @@ use egui::Ui;
 
 mod kind_cards;
 mod model_cards;
+mod model_diagrams;
 mod photo;
+mod photo_diagrams;
 
 pub(super) use kind_cards::drill_cards;
 pub(super) use kind_cards::engrave_cards;

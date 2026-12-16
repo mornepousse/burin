@@ -293,7 +293,7 @@ pub(super) fn unit_square(r: Rect) -> impl Fn([f64; 2]) -> Pos2 {
 }
 
 /// A box for a drawing, the room inside it to draw in; none when the form is too narrow.
-pub(super) fn diagram_box(ui: &mut Ui) -> Option<(egui::Painter, Rect)> {
+pub(in crate::ui::toolpaths) fn diagram_box(ui: &mut Ui) -> Option<(egui::Painter, Rect)> {
     let width = DIAGRAM_SIZE.x.min(ui.available_width());
     if width < 120.0 {
         return None;

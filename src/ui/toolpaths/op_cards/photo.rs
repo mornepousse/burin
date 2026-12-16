@@ -7,7 +7,8 @@ use crate::ui::drawing::bitmap;
 use crate::ui::drawing::bitmap::PicturesState;
 use crate::ui::files::importing::PICTURES;
 use crate::ui::icons::Icon;
-use crate::ui::{card, labelled, theme};
+use crate::ui::toolpaths::op_cards::photo_diagrams::groove_diagram;
+use crate::ui::{card, framed_group, labelled, theme};
 use egui::{RichText, Ui};
 
 impl PicturesState {
@@ -131,7 +132,9 @@ fn photo_look(ui: &mut Ui, src: &mut PhotoSource, unit: &str) {
     ) {
         src.sketch = k == 1;
     }
-    sketch_fields(ui, src);
+    if src.sketch {
+        framed_group(ui, |ui| sketch_fields(ui, src));
+    }
     if let Some(k) = crate::ui::pictured_pills(
         ui,
         &[
@@ -179,44 +182,51 @@ fn photo_lines_card(ui: &mut Ui, op: &mut Op, unit: &str) {
     card(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 4.0;
         crate::ui::icon_caps(ui, Icon::Grid, crate::i18n::tr("Lines"));
-        let angles = [0.0, 45.0, 90.0];
-        let at = angles.iter().position(|a| (op.raster_angle - a).abs() < crate::geom::NEAR).unwrap_or(3);
-        if let Some(k) = crate::ui::pictured_pills(
-            ui,
-            &[
-                (Some(crate::ui::Pic::LinesAcross), crate::i18n::tr("Level")),
-                (Some(crate::ui::Pic::LinesSlanted), crate::i18n::tr("Slanted")),
-                (Some(crate::ui::Pic::LinesUp), crate::i18n::tr("Upright")),
-            ],
-            at,
-        ) {
-            op.raster_angle = angles[k];
-        }
-        labelled(
-            ui,
-            crate::i18n::tr("Angle"),
-            theme::LABEL_ANGLE_ROWS,
-            &mut op.raster_angle,
-            theme::FIELD_FORM_WIDER,
-            crate::i18n::tr("degrees"),
-        );
+        framed_group(ui, |ui| {
+            let angles = [0.0, 45.0, 90.0];
+            let at = angles.iter().position(|a| (op.raster_angle - a).abs() < crate::geom::NEAR).unwrap_or(3);
+            if let Some(k) = crate::ui::pictured_pills(
+                ui,
+                &[
+                    (Some(crate::ui::Pic::LinesAcross), crate::i18n::tr("Level")),
+                    (Some(crate::ui::Pic::LinesSlanted), crate::i18n::tr("Slanted")),
+                    (Some(crate::ui::Pic::LinesUp), crate::i18n::tr("Upright")),
+                ],
+                at,
+            ) {
+                op.raster_angle = angles[k];
+            }
+            labelled(
+                ui,
+                crate::i18n::tr("Angle"),
+                theme::LABEL_ANGLE_ROWS,
+                &mut op.raster_angle,
+                theme::FIELD_FORM_WIDER,
+                crate::i18n::tr("degrees"),
+            );
+        });
         let sketch = op.photo.as_ref().is_some_and(|p| p.sketch);
         let spacing = if sketch { crate::cam::sketch::spacing_for } else { crate::cam::photo::spacing_for };
-        let auto = spacing(op.cut_depth - op.start_depth, op.tool.angle);
+        let depth = op.cut_depth - op.start_depth;
+        let auto = spacing(depth, op.tool.angle);
         let mut own = op.stepover > 0.0;
-        if ui.checkbox(&mut own, crate::i18n::tr("Choose the spacing")).changed() {
-            op.stepover = if own { auto } else { 0.0 };
-        }
-        if own {
-            labelled(ui, crate::i18n::tr("Spacing"), theme::LABEL_ANGLE_ROWS, &mut op.stepover, theme::FIELD_FORM_WIDER, unit);
-        } else if sketch {
-            ui.label(RichText::new(tf!("A hatching line every {} {unit}.", toolpath::trim(auto))).size(11.5).color(theme::MUTED()));
-        } else {
-            ui.label(
-                RichText::new(tf!("A line every {} {unit}: the deepest grooves just meet.", toolpath::trim(auto)))
-                    .size(11.5)
-                    .color(theme::MUTED()),
-            );
-        }
+        framed_group(ui, |ui| {
+            if ui.checkbox(&mut own, crate::i18n::tr("Choose the spacing")).changed() {
+                op.stepover = if own { auto } else { 0.0 };
+            }
+            if own {
+                labelled(ui, crate::i18n::tr("Spacing"), theme::LABEL_ANGLE_ROWS, &mut op.stepover, theme::FIELD_FORM_WIDER, unit);
+            } else if sketch {
+                ui.label(RichText::new(tf!("A hatching line every {} {unit}.", toolpath::trim(auto))).size(11.5).color(theme::MUTED()));
+            } else {
+                ui.label(
+                    RichText::new(tf!("A line every {} {unit}: the deepest grooves just meet.", toolpath::trim(auto)))
+                        .size(11.5)
+                        .color(theme::MUTED()),
+                );
+            }
+        });
+        // Always drawn, with the spacing as it would be worked out when none is typed.
+        groove_diagram(ui, depth, op.tool.angle, if op.stepover > 0.0 { op.stepover } else { auto }, unit);
     });
 }

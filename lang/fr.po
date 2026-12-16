@@ -10074,3 +10074,39 @@ msgstr "puis remonte un peu"
 
 msgid "pause {} s"
 msgstr "pause de {} s"
+msgid "kept to the model's outline"
+msgstr "limité au contour du modèle"
+
+msgid "all the material"
+msgstr "toute la matière"
+
+msgid "inside the vectors you picked"
+msgstr "à l'intérieur des tracés choisis"
+
+msgid "offset: {} {}"
+msgstr "décalage : {} {}"
+
+msgid "one level: {} {}"
+msgstr "un niveau : {} {}"
+
+msgid "rows along X"
+msgstr "lignes selon X"
+
+msgid "rows along Y"
+msgstr "lignes selon Y"
+
+msgid "top of the board"
+msgstr "dessus de la planche"
+
+msgid "rows at {}°"
+msgstr "lignes à {}°"
+
+msgid "rings"
+msgstr "anneaux"
+
+msgid "stepover"
+msgstr "pas latéral"
+
+msgid "the grooves overlap"
+msgstr "les rainures se chevauchent"
+
