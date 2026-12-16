@@ -10,7 +10,8 @@ use egui::{pos2, vec2, Align2, FontId, Pos2, Rect, Shape, Stroke, Ui};
 /// The material from above, the model on it, and the line the cutting is kept inside.
 pub(super) fn boundary_diagram(ui: &mut Ui, op: &Op, unit: &str) {
     let Some((painter, r)) = diagram_box(ui) else { return };
-    let (centre, rx, ry) = (r.center() + vec2(-24.0, 6.0), 34.0, 17.0);
+    // The model on the left, the words on the right, clear of it.
+    let (centre, rx, ry) = (pos2(r.left() + 42.0, r.center().y + 8.0), 28.0, 14.0);
     painter.rect_filled(r, 2.0, theme::SHEET_INK.gamma_multiply(0.25));
     let ring = |grow: f32| -> Vec<Pos2> {
         (0..=40)
@@ -65,7 +66,8 @@ fn bowl(t: f32) -> f32 {
 /// the order of the cuts numbered, or in rows that follow the surface.
 pub(super) fn rough_diagram(ui: &mut Ui, op: &Op, unit: &str) {
     let Some((painter, r)) = diagram_box(ui) else { return };
-    let top = r.top() + 26.0;
+    // Room above the board for the two lines of words.
+    let top = r.top() + 32.0;
     let depth = r.bottom() - top - 4.0;
     // Two pits of different widths, side by side, with a rim between them.
     let pits = [(r.left() + 4.0, r.left() + 84.0), (r.left() + 112.0, r.right() - 4.0)];
