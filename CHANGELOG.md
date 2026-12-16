@@ -6,6 +6,13 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
 
 ## Unreleased
 
+**The pocket, drilling and engraving forms get the profile form's look.** Each optional choice
+sits in its own frame. A drawing is always shown and follows the values: a pocket from above
+(rings, rows at their angle, adaptive loops, the pass round the wall, the stepover beside it), the
+pocket's ramp from the side, the hole with the drill's pecks, where it backs up to and the pause,
+the engraving's outline or fill with its hatching. The order the shapes were picked in is drawn
+too. Adaptive and peck say which materials they suit.
+
 **The profile form's pictures always show.** Ramps, leads and corners draw what happens even
 with their box unticked: the tool plunging straight down, going down right on the line, the corner
 rounded.

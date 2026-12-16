@@ -4,33 +4,52 @@ use crate::cam::toolpath::{self, FluteEnds, Op};
 use crate::ui::icons::Icon;
 use crate::ui::panels::note;
 use crate::ui::theme;
-use crate::ui::{card, labelled, labelled_count, labelled_formula};
+use crate::ui::toolpaths::clearing_diagrams::engrave_diagram;
+use crate::ui::toolpaths::drill_diagrams::peck_diagram;
+use crate::ui::{card, framed_group, labelled, labelled_count, labelled_formula};
 use egui::{RichText, Ui};
 
 pub(in crate::ui::toolpaths) fn drill_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
     card(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 4.0;
         crate::ui::icon_caps(ui, Icon::TpDrill, crate::i18n::tr("Drilling"));
-        ui.checkbox(&mut op.peck, crate::i18n::tr("Peck: come up to clear the chips"));
-        if op.peck {
-            ui.label(RichText::new(crate::i18n::tr("Between pecks, back up to")).size(12.0).color(theme::MUTED()));
-            if let Some(k) = crate::ui::pills(
-                ui,
-                &[crate::i18n::tr("the start"), crate::i18n::tr("the last peck")],
-                if op.retract_to_start { 0 } else { 1 },
-            ) {
-                op.retract_to_start = k == 0;
+        // Always drawn: the hole with the drill going down it, pecks or not, and the pause at the bottom.
+        peck_diagram(ui, op, unit);
+        framed_group(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 4.0;
+            ui.checkbox(&mut op.peck, crate::i18n::tr("Peck: come up to clear the chips"));
+            ui.add(
+                egui::Label::new(
+                    RichText::new(crate::i18n::tr(
+                        "Suits deep holes and sticky materials (aluminium, plastics); wood often goes through without.",
+                    ))
+                    .size(11.5)
+                    .color(theme::TEXT()),
+                )
+                .wrap(),
+            );
+            if op.peck {
+                ui.label(RichText::new(crate::i18n::tr("Between pecks, back up to")).size(12.0).color(theme::MUTED()));
+                if let Some(k) = crate::ui::pills(
+                    ui,
+                    &[crate::i18n::tr("the start"), crate::i18n::tr("the last peck")],
+                    if op.retract_to_start { 0 } else { 1 },
+                ) {
+                    op.retract_to_start = k == 0;
+                }
+                labelled(ui, crate::i18n::tr("plus a gap of"), theme::LABEL_AUTO, &mut op.retract_gap, theme::FIELD_OPTION, unit);
+                note(ui, &tf!("Each peck goes {} {unit} deeper: the tool's pass depth.", toolpath::trim(op.tool.pass_depth)));
             }
-            labelled(ui, crate::i18n::tr("plus a gap of"), theme::LABEL_AUTO, &mut op.retract_gap, theme::FIELD_OPTION, unit);
-            note(ui, &tf!("Each peck goes {} {unit} deeper: the tool's pass depth.", toolpath::trim(op.tool.pass_depth)));
-        }
-        let mut on = op.dwell > 0.0;
-        if ui.checkbox(&mut on, crate::i18n::tr("Pause at the bottom of each hole")).changed() {
-            op.dwell = if on { 0.5 } else { 0.0 };
-        }
-        if on {
-            labelled(ui, crate::i18n::tr("for"), theme::LABEL_AUTO, &mut op.dwell, theme::FIELD_OPTION, crate::i18n::tr("seconds"));
-        }
+        });
+        framed_group(ui, |ui| {
+            let mut on = op.dwell > 0.0;
+            if ui.checkbox(&mut on, crate::i18n::tr("Pause at the bottom of each hole")).changed() {
+                op.dwell = if on { 0.5 } else { 0.0 };
+            }
+            if on {
+                labelled(ui, crate::i18n::tr("for"), theme::LABEL_AUTO, &mut op.dwell, theme::FIELD_OPTION, crate::i18n::tr("seconds"));
+            }
+        });
     });
 }
 
@@ -45,23 +64,31 @@ pub(in crate::ui::toolpaths) fn engrave_cards(ui: &mut Ui, op: &mut Op, unit: &s
         ) {
             op.fill = k == 1;
         }
+        // Always drawn: the line followed, or the fill with its stepover.
+        engrave_diagram(ui, op, unit);
         if op.fill {
-            labelled(ui, crate::i18n::tr("Stepover"), theme::LABEL_AUTO, &mut op.stepover, theme::FIELD_OPTION, unit);
-            if let Some(k) = crate::ui::pictured_pills(
-                ui,
-                &[(Some(crate::ui::Pic::ClearOffset), crate::i18n::tr("Offset")), (Some(crate::ui::Pic::Hatch), crate::i18n::tr("Hatch"))],
-                usize::from(op.hatch),
-            ) {
-                op.hatch = k == 1;
-            }
-            if op.hatch {
-                ui.horizontal(|ui| {
-                    ui.label(crate::i18n::tr("Rows at"));
-                    crate::ui::number(ui, &mut op.raster_angle, 44.0);
-                    ui.label("°");
-                });
-                ui.checkbox(&mut op.cross_hatch, crate::i18n::tr("Cross Hatch"));
-            }
+            framed_group(ui, |ui| {
+                ui.spacing_mut().item_spacing.y = 4.0;
+                labelled(ui, crate::i18n::tr("Stepover"), theme::LABEL_AUTO, &mut op.stepover, theme::FIELD_OPTION, unit);
+                if let Some(k) = crate::ui::pictured_pills(
+                    ui,
+                    &[
+                        (Some(crate::ui::Pic::ClearOffset), crate::i18n::tr("Offset")),
+                        (Some(crate::ui::Pic::Hatch), crate::i18n::tr("Hatch")),
+                    ],
+                    usize::from(op.hatch),
+                ) {
+                    op.hatch = k == 1;
+                }
+                if op.hatch {
+                    ui.horizontal(|ui| {
+                        ui.label(crate::i18n::tr("Rows at"));
+                        crate::ui::number(ui, &mut op.raster_angle, 44.0);
+                        ui.label("°");
+                    });
+                    ui.checkbox(&mut op.cross_hatch, crate::i18n::tr("Cross Hatch"));
+                }
+            });
         }
     });
 }

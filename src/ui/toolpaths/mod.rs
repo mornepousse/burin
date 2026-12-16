@@ -3,6 +3,8 @@
 
 pub(crate) mod allowance;
 pub(crate) mod checks;
+mod clearing_diagrams;
+mod drill_diagrams;
 mod gcodeimport;
 mod inlay;
 mod jobsheet;
@@ -14,6 +16,7 @@ pub(crate) mod nogo;
 pub(crate) mod op_cards;
 pub(in crate::ui) mod op_forms;
 pub(crate) mod opdialogs;
+mod picked_order_diagram;
 mod preview_carve;
 mod preview_panel;
 mod profile_diagrams;

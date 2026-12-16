@@ -476,3 +476,58 @@ pub(super) fn grouped(app: &mut App) {
     app.layout.view3d = false;
     app.machining.right = RightMode::List;
 }
+
+/// A pocket cleared in rows, the second pass across and a pass round the wall: the drawing's rows,
+/// the angle and the allowance.
+pub(super) fn pocketraster(app: &mut App) {
+    plain_op(app, cam::toolpath::OpKind::Pocket);
+    if let RightMode::Op { op, .. } = &mut app.machining.right {
+        op.raster = true;
+        op.raster_angle = 30.0;
+        op.raster_second = true;
+        op.profile_pass = cam::toolpath::ProfilePass::Last;
+        op.ramp = true;
+    }
+}
+
+/// A drilling with pecks, backing up to the start, and a pause at the bottom.
+pub(super) fn drillpeck(app: &mut App) {
+    plain_op(app, cam::toolpath::OpKind::Drill);
+    if let RightMode::Op { op, .. } = &mut app.machining.right {
+        op.peck = true;
+        op.cut_depth = 1.0;
+        op.tool.pass_depth = 0.25;
+        op.retract_to_start = false;
+        op.retract_gap = 0.05;
+        op.dwell = 0.5;
+    }
+}
+
+/// An engraving filled with hatching, crossed.
+pub(super) fn engravefill(app: &mut App) {
+    plain_op(app, cam::toolpath::OpKind::Engrave);
+    if let RightMode::Op { op, .. } = &mut app.machining.right {
+        op.fill = true;
+        op.hatch = true;
+        op.cross_hatch = true;
+        op.stepover = 0.05;
+    }
+}
+
+/// The form of a kind of cut, started on the sample circle with every option shown.
+fn plain_op(app: &mut App, kind: cam::toolpath::OpKind) {
+    app.new_file();
+    app.confirm_job();
+    samples::circle(app);
+    app.machining.right_open = true;
+    app.machining.show_advanced = true;
+    app.machining.start_op(&mut app.work, &mut app.drawing.pictures, kind);
+}
+
+/// A pocket cleared adaptively: the first ring drawn as loops.
+pub(super) fn pocketadaptive(app: &mut App) {
+    plain_op(app, cam::toolpath::OpKind::Pocket);
+    if let RightMode::Op { op, .. } = &mut app.machining.right {
+        op.adaptive = true;
+    }
+}

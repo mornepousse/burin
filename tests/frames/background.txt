@@ -46,9 +46,9 @@
   1 right=List shown=0ecd
 # Drill toolpath
   1 right=Op(Drill None)
-  2 shown=5617
+  2 shown=c4e3
 # Calculate
-  1 working=true shown=950c
+  1 working=true shown=4073
   3 right=Preview view=3D toolpath=2 working=false undo=3/0 project=13a95ac9 shown=5636
 # F2
   1 view=2D shown=918f
@@ -56,9 +56,9 @@
   1 right=List shown=5d45
 # Edit toolpath
   1 right=Op(Drill Some(2))
-  2 shown=5617
+  2 shown=c4e3
 # Calculate
-  1 working=true shown=950c
+  1 working=true shown=4073
   3 right=Preview view=3D working=false undo=4/0 shown=5636
 # Design
   1 screen=Work Design shown=b1cb
@@ -104,7 +104,7 @@
   1 right=List shown=0ecd
 # Drill toolpath
   1 right=Op(Drill None)
-  2 shown=5617
+  2 shown=c4e3
 # Calculate, and wait
   1 right=Preview view=3D toolpath=2 undo=3/0 project=13a95ac9 shown=5636
 # F2
@@ -113,7 +113,7 @@
   1 right=List shown=5d45
 # Edit toolpath
   1 right=Op(Drill Some(2))
-  2 shown=5617
+  2 shown=c4e3
 # Calculate, and wait
   1 right=Preview view=3D undo=4/0 shown=5636
 # Design

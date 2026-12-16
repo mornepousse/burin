@@ -151,7 +151,7 @@ fn lead_words(op: &Op, unit: &str) -> String {
 
 /// Where the little shapes of the order drawing are, in the order they were drawn, on a square
 /// of side 1 with the tool's start at its bottom left.
-const ORDER_SPOTS: [[f64; 2]; 5] = [[0.8, 0.25], [0.2, 0.75], [0.5, 0.5], [0.22, 0.22], [0.8, 0.78]];
+pub(super) const ORDER_SPOTS: [[f64; 2]; 5] = [[0.8, 0.25], [0.2, 0.75], [0.5, 0.5], [0.22, 0.22], [0.8, 0.78]];
 
 /// The order the shapes are cut in: a few shapes, numbered as the ticked ways would cut them
 /// (worked out as the cut is), the travel between them dashed from the tool's start.
@@ -286,14 +286,14 @@ fn circle_points(c: Pos2, r: f32) -> Vec<Pos2> {
 }
 
 /// From a square of side 1 (y up) to the middle of a drawing's room, as large as it fits.
-fn unit_square(r: Rect) -> impl Fn([f64; 2]) -> Pos2 {
+pub(super) fn unit_square(r: Rect) -> impl Fn([f64; 2]) -> Pos2 {
     let side = r.width().min(r.height());
     let corner = pos2(r.center().x - side / 2.0, r.center().y + side / 2.0);
     move |p: [f64; 2]| corner + vec2(p[0] as f32 * side, -p[1] as f32 * side)
 }
 
 /// A box for a drawing, the room inside it to draw in; none when the form is too narrow.
-fn diagram_box(ui: &mut Ui) -> Option<(egui::Painter, Rect)> {
+pub(super) fn diagram_box(ui: &mut Ui) -> Option<(egui::Painter, Rect)> {
     let width = DIAGRAM_SIZE.x.min(ui.available_width());
     if width < 120.0 {
         return None;
@@ -304,6 +304,6 @@ fn diagram_box(ui: &mut Ui) -> Option<(egui::Painter, Rect)> {
     Some((painter, rect.shrink(DIAGRAM_MARGIN)))
 }
 
-fn round3(v: f64) -> f64 {
+pub(super) fn round3(v: f64) -> f64 {
     (v * 1000.0).round() / 1000.0
 }

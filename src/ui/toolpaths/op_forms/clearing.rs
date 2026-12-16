@@ -6,7 +6,8 @@ use crate::ui::app::*;
 use crate::ui::icons::Icon;
 use crate::ui::theme;
 use crate::ui::toolpaths::allowance::allowance_box;
-use crate::ui::{card, labelled};
+use crate::ui::toolpaths::clearing_diagrams::{pocket_diagram, ramp_straight_diagram};
+use crate::ui::{card, framed_group, labelled};
 use egui::{RichText, Ui};
 
 impl ToolListState {
@@ -125,25 +126,39 @@ impl Machining {
             ui.spacing_mut().item_spacing.y = 4.0;
             crate::ui::icon_caps(ui, Icon::TpPocket, crate::i18n::tr("Clearing"));
             clearing_way(ui, op);
+            // Always drawn: what the rings or rows do with the stepover and the values below.
+            pocket_diagram(ui, op, unit);
+            if op.raster {
+                framed_group(ui, |ui| raster_fields(ui, op, unit));
+            }
             cut_direction(ui, op);
-            raster_fields(ui, op, unit);
             if !op.raster && !op.adaptive {
+                framed_group(ui, |ui| {
+                    let tooltip = crate::i18n::tr(
+                        "Brings the rings a little closer than the stepover, so that they are all the same distance apart and \
+                        the last one falls on the middle of the pocket where it is widest. Burin's own extra.",
+                    );
+                    ui.checkbox(&mut op.even_rings, crate::i18n::tr("Space the passes evenly")).on_hover_text(tooltip);
+                });
+            }
+            framed_group(ui, |ui| {
+                allowance_box(ui, &mut op.allowance, &mut op.formulas.allowance, crate::ui::AllowanceOn::Pocket, unit);
+            });
+            framed_group(ui, |ui| {
+                ui.spacing_mut().item_spacing.y = 4.0;
+                ui.checkbox(&mut op.ramp, crate::i18n::tr("Ramp down instead of plunging"));
+                if op.ramp {
+                    labelled(ui, crate::i18n::tr("over"), theme::LABEL_AUTO, &mut op.ramp_distance, theme::FIELD_OPTION, unit);
+                }
+                ramp_straight_diagram(ui, op, unit);
+            });
+            framed_group(ui, |ui| {
                 let tooltip = crate::i18n::tr(
-                    "Brings the rings a little closer than the stepover, so that they are all the same distance apart and \
-                    the last one falls on the middle of the pocket where it is widest. Burin's own extra.",
+                    "When the way to the next depth's start runs through what was just cleared, \
+                    the tool goes across at that depth and down, instead of lifting: fewer lifts, a shorter time.",
                 );
-                ui.checkbox(&mut op.even_rings, crate::i18n::tr("Space the passes evenly")).on_hover_text(tooltip);
-            }
-            allowance_box(ui, &mut op.allowance, &mut op.formulas.allowance, crate::ui::AllowanceOn::Pocket, unit);
-            ui.checkbox(&mut op.ramp, crate::i18n::tr("Ramp down instead of plunging"));
-            let tooltip = crate::i18n::tr(
-                "When the way to the next depth's start runs through what was just cleared, \
-                the tool goes across at that depth and down, instead of lifting: fewer lifts, a shorter time.",
-            );
-            ui.checkbox(&mut op.fewer_lifts, crate::i18n::tr("Stay down from one depth to the next")).on_hover_text(tooltip);
-            if op.ramp {
-                labelled(ui, crate::i18n::tr("over"), theme::LABEL_AUTO, &mut op.ramp_distance, theme::FIELD_OPTION, unit);
-            }
+                ui.checkbox(&mut op.fewer_lifts, crate::i18n::tr("Stay down from one depth to the next")).on_hover_text(tooltip);
+            });
         });
     }
 }
@@ -186,6 +201,19 @@ fn clearing_way(ui: &mut Ui, op: &mut Op) {
             crate::i18n::tr("Rings that follow the shape, from the middle out.")
         },
     );
+    if op.adaptive {
+        // Where it matters most: a full-width cut in a hard material heats and breaks small cutters.
+        ui.add(
+            egui::Label::new(
+                RichText::new(crate::i18n::tr(
+                    "Suits metals and hard woods, deep pockets and small cutters: less heat, fewer broken tools.",
+                ))
+                .size(11.5)
+                .color(theme::TEXT()),
+            )
+            .wrap(),
+        );
+    }
 }
 
 /// Which way round the cutter goes.

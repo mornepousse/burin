@@ -263,10 +263,13 @@ fn chamfer_direction_card(ui: &mut Ui, op: &mut Op) {
 fn picked_order_card(ui: &mut Ui, op: &mut Op) {
     if matches!(op.kind, OpKind::Pocket | OpKind::Drill | OpKind::VCarve | OpKind::Prism) {
         card(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 4.0;
             let mut by_selection = op.order == toolpath::Order::AsDrawn;
             if ui.checkbox(&mut by_selection, crate::i18n::tr("Cut in the order the shapes were picked")).changed() {
                 op.order = if by_selection { toolpath::Order::AsDrawn } else { toolpath::Order::Nearest };
             }
+            // Drawn either way: ticked, the numbers follow the picking; unticked, the nearest next.
+            crate::ui::toolpaths::picked_order_diagram::picked_order_diagram(ui, op);
         });
     }
 }

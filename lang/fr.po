@@ -10046,3 +10046,31 @@ msgstr "plonge tout droit"
 
 msgid "goes down right on the line"
 msgstr "descend sur le trait"
+
+msgid "the tool follows the line"
+msgstr "l'outil suit le trait"
+
+msgid "stepover: {} {unit}"
+msgstr "pas latéral : {} {unit}"
+
+
+msgid "Suits metals and hard woods, deep pockets and small cutters: less heat, fewer broken tools."
+msgstr "Convient aux métaux et aux bois durs, aux poches profondes et aux petits outils : moins de chaleur, moins d'outils cassés."
+
+msgid "Suits deep holes and sticky materials (aluminium, plastics); wood often goes through without."
+msgstr "Convient aux trous profonds et aux matières collantes (aluminium, plastiques) ; le bois passe souvent sans."
+
+msgid "peck: {} {unit}"
+msgstr "débourrage : {} {unit}"
+
+msgid "down in one go"
+msgstr "descend d'un seul coup"
+
+msgid "then back up to the start"
+msgstr "puis remonte au départ"
+
+msgid "then back up a little"
+msgstr "puis remonte un peu"
+
+msgid "pause {} s"
+msgstr "pause de {} s"
