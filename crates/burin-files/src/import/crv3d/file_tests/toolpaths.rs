@@ -7,7 +7,7 @@ use crate::import::crv3d::layers::read_layers;
 use crate::import::crv3d::objects::find_objects;
 use crate::import::crv3d::read;
 use crate::import::crv3d::samples::*;
-use crate::import::crv3d::saved_options::{read_options, sequence_list};
+use crate::import::crv3d::saved_options::{read_options, sequence_list, SavedOptions};
 use crate::import::crv3d::saved_tool::read_tool;
 use crate::import::crv3d::saved_toolpath::{pass_list, read_toolpaths, sources_ahead_of};
 use crate::import::crv3d::settings::{read_settings, Setting};
@@ -385,4 +385,40 @@ fn toolpath_notes_and_long_texts_are_read() {
     e.extend_from_slice(&3u32.to_le_bytes());
     e.extend_from_slice(&[0xFF, 0xFE, 0xFF, 0x00]);
     assert_eq!(read_settings(&e), vec![("ToolpathNotes".to_string(), Setting::Text(String::new()))]);
+}
+
+#[test]
+fn settings_that_are_missing_or_of_another_type_leave_every_option_at_its_default() {
+    for kind in ["Pocket", "Drill", "Profile On", "VCarveToolpath"] {
+        assert_eq!(read_options(&[], kind), SavedOptions::default(), "{kind}");
+        // Every name present, but holding a text where a number or a tick belongs.
+        let wrong: Vec<(String, Setting)> =
+            ["_ppdUseTabs", "_ppdTabLength", "tabsNumTabs", "_mcrdRampingType", "lpaAllowance", "_pkpdRasterAngle"]
+                .iter()
+                .map(|n| (n.to_string(), Setting::Text("x".into())))
+                .collect();
+        assert_eq!(read_options(&wrong, kind), SavedOptions::default(), "{kind}");
+    }
+}
+
+#[test]
+fn a_pocket_a_drill_and_a_profile_read_their_own_names() {
+    let list = |items: Vec<(&str, Setting)>| -> Vec<(String, Setting)> { items.into_iter().map(|(n, v)| (n.to_string(), v)).collect() };
+    let all = list(vec![
+        ("_pkpdCutDirection", Setting::Whole(0)),
+        ("_ppdCutDirection", Setting::Whole(1)),
+        ("_pkpdDoRamping", Setting::Flag(true)),
+        ("_pkpdRampDistance", Setting::Number(3.0)),
+        ("_mcrdRampingDistance", Setting::Number(4.0)),
+        ("_pkpdUseSelectionOrder", Setting::Flag(true)),
+        ("_vcpdDoFlatBottom", Setting::Flag(true)),
+        ("_vcpdFlatDepth", Setting::Number(0.7)),
+    ]);
+    let pocket = read_options(&all, "Pocket");
+    assert_eq!((pocket.climb, pocket.ramp, pocket.ramp_distance, pocket.selection_order), (Some(true), true, Some(3.0), true));
+    assert_eq!(pocket.flat_depth, None);
+    let profile = read_options(&all, "Profile On");
+    assert_eq!((profile.climb, profile.ramp, profile.ramp_distance, profile.selection_order), (Some(false), false, Some(4.0), false));
+    assert_eq!(read_options(&all, "VCarveToolpath").flat_depth, Some(0.7));
+    assert!(read_options(&list(vec![("_dpdUseSelectionOrder", Setting::Flag(true))]), "Drill").selection_order);
 }
