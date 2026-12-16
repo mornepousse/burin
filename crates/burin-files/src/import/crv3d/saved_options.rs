@@ -69,83 +69,142 @@ pub(super) fn sequence_list(text: &str) -> Vec<u32> {
     parts.take(count).filter_map(|p| p.parse().ok()).filter(|code| *code <= 10).collect()
 }
 
-pub(super) fn read_options(settings: &[(String, Setting)], kind: &str) -> SavedOptions {
-    let get = |name: &str| settings.iter().find(|(n, _)| n == name).map(|(_, v)| v);
-    let flag = |name: &str| matches!(get(name), Some(Setting::Flag(true)));
-    let num = |name: &str| match get(name) {
-        Some(Setting::Number(v)) => Some(*v),
-        _ => None,
-    };
-    let whole = |name: &str| match get(name) {
-        Some(Setting::Whole(v)) => Some(*v),
-        _ => None,
-    };
-    // The settings of a neighbouring toolpath can be in reach, so only its own kind's names count.
-    let pocket = kind == "Pocket";
-    let drill = kind == "Drill";
-    let text = |name: &str| match get(name) {
-        Some(Setting::Text(t)) => Some(t.as_str()),
-        _ => None,
-    };
-    SavedOptions {
-        // Checked on the jobs' own moves: 0 turns the way a climb cut does, 1 the other way.
-        climb: whole(if pocket { "_pkpdCutDirection" } else { "_ppdCutDirection" }).map(|d| d == 0),
-        tabs: flag("_ppdUseTabs"),
-        tab_length: num("_ppdTabLength"),
-        tab_thickness: num("_ppdTabThickness"),
-        tab_count: whole("tabsNumTabs").map(|n| n as usize),
-        ramp: if pocket { flag("_pkpdDoRamping") } else { flag("_mcrdDoRamping") },
-        ramp_kind: if pocket { None } else { whole("_mcrdRampingType") },
-        ramp_distance: if pocket { num("_pkpdRampDistance") } else { num("_mcrdRampingDistance") },
-        ramp_by_angle: !pocket && whole("_mcrdRampingConstraint") == Some(1),
-        ramp_angle: num("_mcrdRampingAngle"),
-        ramp_angle_limit: num("_mcrdRampingAngleMaxDistance"),
-        ramp_on_lead: flag("_mcrdRampOnLeadIn"),
-        // The file calls the "add leads" tick by this name.
-        lead: flag("_mcldDoRamping"),
-        lead_circular: whole("_mcldLeadType") == Some(1),
-        lead_length: num("_mcldLeadLength"),
-        lead_angle: num("_mcldLinearAngle"),
-        lead_radius: num("_mcldCircularRadius"),
-        lead_out: flag("_mcldDoLeadOut"),
-        overcut: num("_mcldOvercutDistance"),
-        last_pass: flag("lpaDoFullPass"),
-        last_allowance: num("lpaAllowance"),
-        last_reverse: flag("lpaReverse"),
-        sharp_corners: flag("_ppdSquareCorners"),
-        // Older files spell this one differently; where both are there, the newer spelling counts.
-        keep_starts: match get("_ppdKeepStartPoints") {
-            Some(Setting::Flag(v)) => *v,
-            _ => flag("_ppdKeepStatrPoints"),
-        },
-        nearest_start: if flag("_ppdUseNearestPoint") { whole("_ppdNearestPointPosition") } else { None },
-        peck: flag("_dpdPeckDrill"),
-        retract_gap: num("_dpdRetractGap"),
-        raster: flag("_pkpdDoRaster"),
-        raster_angle: num("_pkpdRasterAngle"),
-        // Newer files use the longer name; where there's both, it counts.
-        profile_pass: whole("_pkpdProfilePassType").or(whole("_pkpdProfileType")),
-        raster_allowance: num("_pkpdRasterAllowance"),
-        raster_second: flag("_pkpdDo2ndRaster"),
-        last_thickness: if flag("_mctddUseLastPassThickness") { num("_mctddLastPassThickness") } else { None },
-        keep_exact: flag("_mctddKeepToolStepdown"),
-        zigzag_open: flag("_ppdZigZagOpen"),
-        area_clear: flag("_pkpdUseAreaClearTool"),
-        sequence: text("_mcsdSequenceOptions").map_or_else(Vec::new, sequence_list),
-        selection_order: flag(if pocket {
-            "_pkpdUseSelectionOrder"
-        } else if drill {
-            "_dpdUseSelectionOrder"
-        } else {
-            "_ppdUseSelectionOrder"
-        }),
-        flat_depth: if kind == "VCarveToolpath" && flag("_vcpdDoFlatBottom") { num("_vcpdFlatDepth") } else { None },
-        special: if pocket {
-            whole("_pkpdPocketMode").is_some_and(|m| m != 0) || flag("_pkpdDoEngraving") || flag("_pkpdUseNoseCone")
-        } else if kind.starts_with("Profile") {
-            whole("_ppdProfileMode").is_some_and(|m| m != 0) || flag("_ppdDoEngraving") || flag("_ppdUseNoseCone") || flag("_ppdDoFluting")
-        } else {
-            false
-        },
+/// The settings of one toolpath in a file, asked for by name and by what they hold.
+struct Reader<'a> {
+    settings: &'a [(String, Setting)],
+    /// The kind of toolpath the file calls it. The settings of a neighbouring toolpath can be in
+    /// reach, so only the names of its own kind count.
+    kind: &'a str,
+}
+
+impl<'a> Reader<'a> {
+    fn get(&self, name: &str) -> Option<&'a Setting> {
+        self.settings.iter().find(|(n, _)| n == name).map(|(_, v)| v)
     }
+
+    fn flag(&self, name: &str) -> bool {
+        matches!(self.get(name), Some(Setting::Flag(true)))
+    }
+
+    fn num(&self, name: &str) -> Option<f64> {
+        match self.get(name) {
+            Some(Setting::Number(v)) => Some(*v),
+            _ => None,
+        }
+    }
+
+    fn whole(&self, name: &str) -> Option<u32> {
+        match self.get(name) {
+            Some(Setting::Whole(v)) => Some(*v),
+            _ => None,
+        }
+    }
+
+    fn text(&self, name: &str) -> Option<&'a str> {
+        match self.get(name) {
+            Some(Setting::Text(t)) => Some(t.as_str()),
+            _ => None,
+        }
+    }
+
+    fn is_pocket(&self) -> bool {
+        self.kind == "Pocket"
+    }
+}
+
+pub(super) fn read_options(settings: &[(String, Setting)], kind: &str) -> SavedOptions {
+    let r = Reader { settings, kind };
+    let mut o = SavedOptions::default();
+    read_cut_and_tabs(&r, &mut o);
+    read_ramping(&r, &mut o);
+    read_leads(&r, &mut o);
+    read_last_pass(&r, &mut o);
+    read_start_and_order(&r, &mut o);
+    read_pocket_and_drill(&r, &mut o);
+    read_special(&r, &mut o);
+    o
+}
+
+fn read_cut_and_tabs(r: &Reader, o: &mut SavedOptions) {
+    // Checked on the jobs' own moves: 0 turns the way a climb cut does, 1 the other way.
+    o.climb = r.whole(if r.is_pocket() { "_pkpdCutDirection" } else { "_ppdCutDirection" }).map(|d| d == 0);
+    o.tabs = r.flag("_ppdUseTabs");
+    o.tab_length = r.num("_ppdTabLength");
+    o.tab_thickness = r.num("_ppdTabThickness");
+    o.tab_count = r.whole("tabsNumTabs").map(|n| n as usize);
+    o.sharp_corners = r.flag("_ppdSquareCorners");
+    o.zigzag_open = r.flag("_ppdZigZagOpen");
+    o.keep_exact = r.flag("_mctddKeepToolStepdown");
+    o.last_thickness = if r.flag("_mctddUseLastPassThickness") { r.num("_mctddLastPassThickness") } else { None };
+}
+
+fn read_ramping(r: &Reader, o: &mut SavedOptions) {
+    let pocket = r.is_pocket();
+    o.ramp = if pocket { r.flag("_pkpdDoRamping") } else { r.flag("_mcrdDoRamping") };
+    o.ramp_kind = if pocket { None } else { r.whole("_mcrdRampingType") };
+    o.ramp_distance = if pocket { r.num("_pkpdRampDistance") } else { r.num("_mcrdRampingDistance") };
+    o.ramp_by_angle = !pocket && r.whole("_mcrdRampingConstraint") == Some(1);
+    o.ramp_angle = r.num("_mcrdRampingAngle");
+    o.ramp_angle_limit = r.num("_mcrdRampingAngleMaxDistance");
+    o.ramp_on_lead = r.flag("_mcrdRampOnLeadIn");
+}
+
+fn read_leads(r: &Reader, o: &mut SavedOptions) {
+    // The file calls the "add leads" tick by this name.
+    o.lead = r.flag("_mcldDoRamping");
+    o.lead_circular = r.whole("_mcldLeadType") == Some(1);
+    o.lead_length = r.num("_mcldLeadLength");
+    o.lead_angle = r.num("_mcldLinearAngle");
+    o.lead_radius = r.num("_mcldCircularRadius");
+    o.lead_out = r.flag("_mcldDoLeadOut");
+    o.overcut = r.num("_mcldOvercutDistance");
+}
+
+fn read_last_pass(r: &Reader, o: &mut SavedOptions) {
+    o.last_pass = r.flag("lpaDoFullPass");
+    o.last_allowance = r.num("lpaAllowance");
+    o.last_reverse = r.flag("lpaReverse");
+}
+
+fn read_start_and_order(r: &Reader, o: &mut SavedOptions) {
+    // Older files spell this one differently; where both are there, the newer spelling counts.
+    o.keep_starts = match r.get("_ppdKeepStartPoints") {
+        Some(Setting::Flag(v)) => *v,
+        _ => r.flag("_ppdKeepStatrPoints"),
+    };
+    o.nearest_start = if r.flag("_ppdUseNearestPoint") { r.whole("_ppdNearestPointPosition") } else { None };
+    o.sequence = r.text("_mcsdSequenceOptions").map_or_else(Vec::new, sequence_list);
+    o.selection_order = r.flag(if r.is_pocket() {
+        "_pkpdUseSelectionOrder"
+    } else if r.kind == "Drill" {
+        "_dpdUseSelectionOrder"
+    } else {
+        "_ppdUseSelectionOrder"
+    });
+}
+
+fn read_pocket_and_drill(r: &Reader, o: &mut SavedOptions) {
+    o.peck = r.flag("_dpdPeckDrill");
+    o.retract_gap = r.num("_dpdRetractGap");
+    o.raster = r.flag("_pkpdDoRaster");
+    o.raster_angle = r.num("_pkpdRasterAngle");
+    // Newer files use the longer name; where there's both, it counts.
+    o.profile_pass = r.whole("_pkpdProfilePassType").or(r.whole("_pkpdProfileType"));
+    o.raster_allowance = r.num("_pkpdRasterAllowance");
+    o.raster_second = r.flag("_pkpdDo2ndRaster");
+    o.area_clear = r.flag("_pkpdUseAreaClearTool");
+}
+
+fn read_special(r: &Reader, o: &mut SavedOptions) {
+    o.flat_depth = if r.kind == "VCarveToolpath" && r.flag("_vcpdDoFlatBottom") { r.num("_vcpdFlatDepth") } else { None };
+    o.special = if r.is_pocket() {
+        r.whole("_pkpdPocketMode").is_some_and(|m| m != 0) || r.flag("_pkpdDoEngraving") || r.flag("_pkpdUseNoseCone")
+    } else if r.kind.starts_with("Profile") {
+        r.whole("_ppdProfileMode").is_some_and(|m| m != 0)
+            || r.flag("_ppdDoEngraving")
+            || r.flag("_ppdUseNoseCone")
+            || r.flag("_ppdDoFluting")
+    } else {
+        false
+    };
 }
