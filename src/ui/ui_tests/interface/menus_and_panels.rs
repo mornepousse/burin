@@ -124,6 +124,39 @@ fn the_menus_have_all_their_entries() {
     }
 }
 
+/// A window lower than a menu, as on a small screen or one scaled up: the wheel brings its last entries into reach.
+#[test]
+fn a_menu_taller_than_the_window_scrolls() {
+    let tall = 480.0;
+    let mut h = Harness::builder()
+        .with_size(vec2(1200.0, tall))
+        .with_accessibility_check(false)
+        .build_ui_state(|ui, app: &mut App| app.frame(ui), App::for_tests());
+    crate::ui::setup_style(&h.ctx);
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    h.get_all_by_role_and_label(egui::accesskit::Role::Button, "Toolpaths").next().unwrap().click();
+    h.run();
+    let first = h.get_by_label("Profile...").rect();
+    assert!(h.get_by_label("Save Toolpaths...").rect().bottom() > tall, "the menu is taller than the window");
+    h.hover_at(first.center());
+    for _ in 0..12 {
+        h.event(egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta: egui::vec2(0.0, -120.0),
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Wheel,
+            modifiers: Default::default(),
+        });
+        h.run_steps(8);
+    }
+    let last = h.get_by_label("Save Toolpaths...").rect();
+    assert!(last.bottom() <= tall, "the last entry ends at {} in a window {tall} high", last.bottom());
+    h.get_by_label("Save Toolpaths...").click();
+    h.run();
+    assert!(matches!(h.state().machining.right, RightMode::Save));
+}
+
 #[test]
 fn the_icon_is_a_rounded_square_with_clear_corners() {
     let icon = crate::icon();

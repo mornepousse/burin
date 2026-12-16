@@ -26,119 +26,140 @@
 # no box
 # key Shift+Backspace + "Toolpaths"
 # no box
-  1 shown=90c7
-# "Show Toolpaths Tab"
-  1 right=List shut from=[646 475] to [682 438] shown=408c
+  1 shown=cbd8
+# "Toolpaths"
 # no box + click the drawing
-  1 shown=156f
-# "New"
-  1 screen=Work Design left=Job(new) toolpath=none component=none from=[788 489] to [824 454] project=3b5e2bd2 shown=a927
+  1 shown=06c8
+# "V-Carve 1"
+  1 toolpath=1
+  2 shown=289d
 # key Escape
 # key Ctrl+D
-# type "1/0"
-# "inches"
-# key Alt+PageUp
-# "3D View"
-  1 view=3D stacked from=[788 905] to [824 870] shown=abcc
-# cut
-# "Save"
+  1 screen=Work Design from=[782 475] to [818 438] shown=3246
+# no box
+# drag
+  3 dragging=true
+  6 dragging=false
+# key A
+  1 left=Draw(Arc) shown=a4ed
 # click the drawing
-  1 view=2D stacked
-  2 from=[788 489] to [824 454] shown=a927
+  1 left=Draw(Arc editing) shapes=[4] undo=1/0 dirty=true project=520d24ca
+# copy
+  1 copied=1 shown=3c4e
+# click the drawing
+  1 (text to the clipboard)
+# click the drawing
+  1 shapes=[5] undo=2/0 project=17eef285 shown=3bfe
+  2 shown=26d6
 # key F9
+  1 undo=3/0 project=4685030f shown=e9e9
 # key Shift+Tab
 # key Ctrl+Num1
 # click the drawing
+  1 shapes=[6] undo=4/0 project=ce679aaa shown=07e7
+  2 shown=0a43
 # click the drawing
-# "Show the 3D model"
-  1 view=3D stacked from=[788 905] to [824 870]
-  2 shown=abcc
+  1 shapes=[7] undo=5/0 project=5b9335b2 shown=661e
+# "Zoom to box"
+  1 tool=ZoomBox shown=af55
 # drag
-  2 view=2D stacked
-  3 dragging=true from=[788 489] to [824 454] shown=a927
-  6 dragging=false
-# "Edit"
-  2 shown=431f
-# "×"
-  1 left=none toolpath=0 component=1 project=07da6e06 shown=8589
-  2 from=[782 475] to [818 438] shown=3246
-# no box
-# "Import a file: drawing, picture or 3D model"
-# "Draw rectangle" + "Select"
-# "Edge of the left panel"
+  3 left=Draw(Arc) dragging=true
+  4 shown=2329
+  5 shown=343e
+  6 left=Draw(Arc editing) shapes=[8] dragging=false undo=6/0 project=17ea3adb shown=ef38
+  7 shown=389a
+# "Placed by Top"
+  1 shown=8ebc
+# "Show the drawing constraints"
+# type "1e9"
+# right click
+  1 left=none tool=Select status="Form closed."
+# "Snap to grid" + "View from above"
+  1 view=3D stacked shown=ba95
+  2 from=[782 905] to [818 868] shown=955e
+# drag
+  2 view=2D stacked shown=cb73
+  3 dragging=true from=[782 475] to [818 438] shown=e7a8
+  6 shapes=[] dragging=false shown=ba95
+  7 shown=2a1d
+# drag
+  3 dragging=true
+  6 shapes=[1, 4] dragging=false shown=633d
+  7 shown=0b68
 # click the drawing
-# copy
-# click the drawing
-# "Side ruler"
+  1 shapes=[] shown=c2d4
+  2 shown=2a1d
+# "Draw"
+  1 left=none shut from=[646 475] to [682 438] shown=cb93
 # key Alt+Num0
 # key X + wheel
-  1 left=Draw(Text) from=[760 529] to [806 484] shown=dd84
-  2 from=[758 536] to [805 489]
-# "Italic" + "Show the drawing constraints"
+  1 left=Draw(Text) from=[783 480] to [821 442] shown=7d35
+  2 from=[783 480] to [821 443]
+# "Help" + "Design"
 # type "3'"
 # key Plus
 # wheel
-  1 from=[680 456] to [718 419]
+  1 from=[701 412] to [731 382]
 # drag
-  1 from=[698 456] to [735 420]
-  2 from=[700 456] to [737 420]
+  1 from=[718 413] to [748 383]
+  2 from=[720 413] to [750 383]
   3 dragging=true
   6 dragging=false
+# "Edge of the left panel"
 # "Zoom to box"
   1 tool=ZoomBox
-# "Italic"
-  2 shown=d36e
 # cut
+  1 copied=0 shown=a86c
 # key Alt+Minus
 # type "-0"
 # key Alt+F2
 # click the drawing
-  1 left=Draw(Text editing) shapes=[4] undo=1/0 dirty=true project=f87755e3
+  1 left=Draw(Text editing) shapes=[9] undo=7/0 project=c0412c0c shown=eec6
 # click the drawing
-  1 shapes=[5] undo=2/0 project=ca715fbf shown=78c9
+  1 shapes=[10] undo=8/0 project=139302a7 shown=1dc7
 # "Without perspective" + "Snap to shapes"
-  1 shown=9717
+  1 shown=4f07
 # click the drawing
-  1 shapes=[6] undo=3/0 project=aa844779 shown=53d4
-  2 shown=9cdd
+  1 shapes=[11] undo=9/0 project=14a60376 shown=5e8b
+  2 shown=09ea
 # click the drawing
-  1 shapes=[7] undo=4/0 project=7198fcda shown=3d0b
-  2 shown=39b2
+  1 shapes=[12] undo=10/0 project=ab8dee76 shown=0b78
+  2 shown=d118
 # key Shift+F3
 # click the drawing + key ArrowRight
-  1 shapes=[8] status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=6/0 project=da3ff26a shown=7f62
-  2 shown=4696
+  1 shapes=[13] status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=12/0 project=705c7f79 shown=b66a
+  2 shown=4cd7
 # key Alt+Num1
 # type "π" + click the drawing
-  1 shapes=[9] undo=8/0 project=5dc913da shown=5d66
+  1 shapes=[14] undo=14/0 project=0064f7cb shown=5740
 # "Top ruler"
-  1 shown=e0fa
+  1 shown=4411
 # "Centre"
 # copy
-  1 copied=1 shown=2258
+  1 copied=1 shown=10d1
   2 (text to the clipboard)
 # key G
   1 status="Select two or more shapes to group."
 # wheel + type "x"
 # type "  7  "
-  1 undo=9/0 project=fc488a91 shown=6847
+  1 undo=15/0 project=1695631b shown=8c6d
 # drag
   3 left=Draw(Text) dragging=true
-  4 shown=970f
+  4 shown=04d3
   6 dragging=false
 # key Shift+ArrowDown
 # key Tab
 # paste
 # cut + "Layers"
-  1 left=none tab=Layers shown=1d25
+  1 left=none tab=Layers shown=9b09
 # key Ctrl+F5
 # cut + "Show grid"
-  1 shapes=[] undo=10/0 project=9ce26e46 shown=4d9d
+  1 shapes=[] undo=16/0 project=dab087f0 shown=4d9d
 # key Ctrl+F5
   1 (text to the clipboard)
 # drag
   3 dragging=true
-  6 tool=Select dragging=false from=[995 374] to [1073 296]
+  6 tool=Select dragging=false from=[1037 282] to [1100 219]
 # "Tile Windows Horizontal"
   1 view=2D from=[577 895] to [654 817] shown=f3ec
 # "Draw"
@@ -152,13 +173,13 @@
   1 status="Select the shape to measure from first, then draw."
 # "Toolpaths"
 # "Placed by TopLeft"
-  1 shown=a4ac
+  1 shown=ae8a
   2 shown=6b10
 # drag
   3 dragging=true
   4 shown=4edd
   5 shown=8108
-  6 left=Draw(Star editing) shapes=[10] dragging=false undo=11/0 project=fd8f5e25 shown=7f35
+  6 left=Draw(Star editing) shapes=[15] dragging=false undo=17/0 project=a01957de shown=7f35
   7 shown=0a08
 # key Alt+Num1 + wheel
   1 from=[576 880] to [639 818]
@@ -169,7 +190,7 @@
   3 left=Draw(Star) dragging=true
   4 shown=4c60
   5 shown=54bc
-  6 left=Draw(Star editing) shapes=[11] dragging=false undo=12/0 project=e794a66e shown=8e24
+  6 left=Draw(Star editing) shapes=[16] dragging=false undo=18/0 project=8e52a07e shown=8e24
   7 shown=cc00
 # "Show shapes"
 # key F2
@@ -213,7 +234,7 @@
   1 from=[485 1015] to [561 939]
   2 from=[475 1031] to [553 953]
 # click the drawing
-  1 shapes=[10] shown=84fd
+  1 shapes=[15] shown=84fd
 # type "100"
 # "Add New Layer..." + "Draw"
   1 tab=Drawing shown=c14c
@@ -248,7 +269,7 @@
 # type "  7  "
 # click the drawing
 # "Machining"
-  1 screen=Work Machining right=List from=[607 896] to [682 821] shown=9f5d
+  1 screen=Work Machining from=[607 896] to [682 821] shown=9f5d
 # drag
   3 dragging=true
   6 dragging=false
@@ -267,20 +288,17 @@
   6 dragging=false
 # "Toolpaths"
 # drag
-  1 shown=c7b5
+  1 shown=9e28
   3 dragging=true
   6 dragging=false
 # no box + wheel
   1 from=[836 421] to [864 392]
   2 from=[839 414] to [867 387]
-# "Start Again From a Cut..."
-  1 view=3D stacked
+# "Show shapes"
 # key Ctrl+D
-  1 screen=Work Design from=[788 905] to [824 870] shown=5dd5
-  2 windows=["Start Again From a Cut"] shown=3ab3
+  1 screen=Work Design from=[788 489] to [824 454] shown=f424
 # drag
-  2 view=2D stacked
-  3 dragging=true from=[788 489] to [824 454] shown=d223
+  3 dragging=true
   6 dragging=false
 # drag
   3 dragging=true
@@ -295,36 +313,33 @@
 # key Y
   1 from=[568 571] to [625 514]
 # key Ctrl+X
-# "inches"
+# "Show the drawing constraints"
 # drag
   3 dragging=true
   6 dragging=false
-# "Design"
-# "Show the 3D model"
-  1 view=3D stacked
-  2 shown=3ab3
-# "OK" + right click
-  1 view=2D stacked
-  2 shown=5d34
+# "Datum TopRight"
+  1 project=cddd8de1
+# "Sheets"
+  2 shown=1fcd
+# "inches" + right click
+  2 shown=458c
 # type "999999999"
-  2 shown=d223
-# "Show the drawing constraints"
-# "Fit view"
-  1 view=3D stacked
+  2 shown=f424
+# "Library"
+  1 tab=Clipart
+# "One face"
 # click the drawing
-  1 shown=3ab3
 # type "π" + click the drawing
-  1 view=2D stacked
-# "Export shapes"
-  1 status="There are no shapes to export." shown=d223
-# "Side ruler"
-# "View cube" + key F5
-  1 view=3D stacked
-  2 shown=3ab3
+# "Datum BottomRight"
+  1 project=59947787
+# "Zoom to job"
+  1 from=[788 489] to [824 454]
+# "3D View" + key F5
+  1 view=3D stacked from=[788 905] to [824 870] shown=5dd5
 # click the drawing
   1 view=2D stacked
 # key Alt+Z
-  1 shown=d223
+  1 from=[788 489] to [824 454] shown=f424
 # drag
   3 dragging=true
   6 dragging=false
@@ -332,31 +347,37 @@
   3 dragging=true
   6 dragging=false
 # click the drawing
-# "Open"
+# "View cube"
+  1 view=3D stacked
+  2 from=[788 905] to [824 870] shown=5dd5
 # type "3'"
 # key F11
-# "Open"
-# "Layers"
-  1 tab=Layers
+# "2D View"
+  1 view=2D stacked from=[788 489] to [824 454] shown=f424
+# "Toolpaths"
 # key Shift+C
-# key Shift+F11 + "Datum TopRight"
-  1 project=cddd8de1
+  1 shown=283c
+# key Shift+F11 + "Check Before Cutting..."
+  1 view=3D stacked
+  2 from=[788 905] to [824 870] shown=5dd5
 # drag
-  3 dragging=true
+  1 windows=["Check Before Cutting"] shown=13e3
+  2 view=2D stacked
+  3 dragging=true from=[788 489] to [824 454] shown=9626
   6 dragging=false
 # type "1"
 # "Machining"
-  1 screen=Work Machining from=[805 489] to [841 454] shown=831e
+  1 screen=Work Machining from=[805 489] to [841 454] shown=8fec
 # key Alt+Plus
 # "Tile Windows Horizontal"
-  1 view=2D from=[607 896] to [682 821] shown=b623
+  1 view=2D from=[607 896] to [682 821] shown=e652
 # "Zoom to job"
 # "Import a file: drawing, picture or 3D model" + "New"
-  1 right=List tab=Drawing model=old status="Ready" project=3b5e2bd2 shown=12f8
+  1 right=List tab=Drawing model=old project=3b5e2bd2 shown=bcf9
 # click the drawing
 # "V-Carve toolpath"
   1 right=Op(VCarve None)
-  2 shown=de8b
+  2 shown=b53f
 # key Ctrl+U
   1 status="Select a group to ungroup."
 # drag
@@ -367,35 +388,59 @@
 # "Add a sheet of the job's size"
   1 from=[1417 896] to [1492 821] undo=1/0 dirty=true project=f950d4cb
 # "Sheet 1"
-  1 from=[416 814] to [470 760] project=b7851654 shown=7f5b
+  1 from=[416 814] to [470 760] project=b7851654 shown=980b
 # paste + type "-0"
 # "New project •" + key Delete
-  1 left=none shapes=[10] toolpath=0 component=1 from=[607 896] to [682 821] status="Select the shape to measure from first, then draw." undo=12/0 project=e794a66e shown=c44a
-  2 shown=ac1a
-# "Toolpath preview"
-  1 right=Preview view=3D model=made shown=c2c0
-# "Export shapes"
-# "Undo"
-  1 status="Undid the last change" undo=11/1 project=fd8f5e25 shown=c59e
-# "Show the drawing in the 3D view, and draw there" + click the drawing
-# "Show grid"
-# "Show model outlines in 2D"
+  1 left=none shapes=[15] toolpath=1 component=1 from=[607 896] to [682 821] status="Select the shape to measure from first, then draw." undo=18/0 project=8e52a07e shown=f22f
+  2 shown=1c53
+# "Zoom to box"
+  1 tool=ZoomBox
+# "Save"
+# "×"
+  1 leaving=Some(CloseTab)
+# "Zoom to job" + click the drawing
+  1 shown=2121
+# "Machine files"
+  1 leaving=None
+  2 shown=1c53
+# "Zoom to job"
 # copy + click the drawing
-  1 copied=1 shown=114e
-  2 shown=0615 (text to the clipboard)
+  1 copied=1 shown=9fe8 (text to the clipboard)
+  2 (text to the clipboard)
 # drag
-# no box + click the drawing
-# "Hide the toolpath panel" + "New project •"
-  1 shown=114e
-# "3D View" + key Plus
-# no box
+  3 dragging=true
+  6 tool=Select dragging=false from=[167 1204] to [337 1034]
+# type "-3"
+# "Pick by kind..." + "Copy"
+  2 (text to the clipboard)
+# "Paste" + key Plus
+  1 shapes=[17] handles=Some(1) undo=19/0 project=9eb02d76
+# type "8*3"
+# "Zoom to job"
+  1 from=[607 896] to [682 821]
+# drag
+  3 dragging=true
+  6 shapes=[1, 3, 13, 15, 17] handles=None dragging=false
+  7 shown=0447
+# key G + "New project •"
+  1 shapes=[18] undo=20/0 project=37b0e18a shown=9fe8
+# type "-0"
+# "Model"
+  2 shown=2a25
+# "Create Component from..."
+  2 shown=cafc
+# "Slice Model"
+  1 message=Some("The model fits into the material thickness. When the model is no taller than the material, there is no need to slice it.")
+  2 windows=["Check Before Cutting", "Burin"] shown=255a
+# "Cut"
+  1 shapes=[] undo=21/0 project=8f971a64 shown=3fa1
+  2 shown=091e (text to the clipboard)
+# drag
+  3 dragging=true
+  6 shapes=[5, 6, 7] dragging=false
+  7 shown=cea3
 # click the drawing
-# key Shift+Minus
-# "Show the drawing constraints"
-# "View along X"
-# no box
-# key H
-# "Machining"
-# drag
-# key Tab
-# drag
+  1 shapes=[]
+  2 shown=091e
+# paste
+  1 shapes=[19] handles=Some(1) undo=22/0 project=72c8069f shown=255a

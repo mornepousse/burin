@@ -8,6 +8,7 @@ use crate::model3d::sculpt::ShapedBrush;
 use crate::model3d::sculpt::{SculptMode, SculptTool};
 use crate::ui::app::{Model3d, Work};
 use crate::ui::dialog::FitsTheScreen;
+use crate::ui::menus::scrolling_menu;
 use crate::ui::theme::MUTED;
 use crate::ui::{dialog, explain, icon_caps, pictured_pills, Pic};
 
@@ -71,7 +72,7 @@ impl Model3d {
 
 /// The presets: those always there, then the person's own, to choose, keep or delete.
 fn brush_presets(ui: &mut egui::Ui, s: &mut Sculpt, side: f64) {
-    ui.menu_button(tr("Brush presets"), |ui| {
+    scrolling_menu(ui, tr("Brush presets"), |ui| {
         let icon = |t: SculptTool| match t {
             SculptTool::Deposit => crate::ui::icons::Icon::Up,
             SculptTool::Remove => crate::ui::icons::Icon::Down,

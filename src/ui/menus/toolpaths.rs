@@ -1,6 +1,7 @@
 //! The Toolpaths menu.
 
 use super::entry;
+use super::scrolling_menu;
 use crate::cam::toolpath::{OpKind, DRAW_JOINS_COMMAND, DRAW_PLUNGES_COMMAND, DRAW_RETRACTS_COMMAND};
 use crate::i18n::tr;
 use crate::ui::app::*;
@@ -49,22 +50,25 @@ impl App {
     /// The toolpath tab, the tools, recalculating, and how toolpaths are drawn.
     fn toolpath_list_items(&mut self, ui: &mut Ui) {
         ui.checkbox(&mut self.machining.right_open, tr("Show Toolpaths Tab"));
+        if ui.checkbox(&mut self.machining.auto_open_3d, tr("Open 3D View After Calculating")).changed() {
+            let kept = if self.machining.auto_open_3d { "yes" } else { "no" };
+            crate::ui::settings::write(OPEN_3D_AFTER_CALCULATING, kept);
+        }
         if entry(ui, "Tool Database...", true, None) {
             self.machining.tool_list.open_tool_list(&self.work.doc, None);
         }
         if entry(ui, "Recalculate All", true, None) {
             self.machining.recalculate_all(&mut self.work, &mut self.model3d);
         }
-        ui.menu_button(tr("Toolpath Drawing"), |ui| toolpath_drawing_menu(&mut self.machining, &mut self.layout.shown, ui));
-        ui.menu_button(tr("Preview Simulation Quality"), |ui| self.model3d.view.quality_list(ui));
+        scrolling_menu(ui, tr("Toolpath Drawing"), |ui| toolpath_drawing_menu(&mut self.layout.shown, ui));
+        scrolling_menu(ui, tr("Preview Simulation Quality"), |ui| self.model3d.view.quality_list(ui));
     }
 }
 
 /// The Toolpath Drawing sub menu: which moves the views draw.
-fn toolpath_drawing_menu(machining: &mut Machining, shown: &mut ShownState, ui: &mut Ui) {
+fn toolpath_drawing_menu(shown: &mut ShownState, ui: &mut Ui) {
     ui.checkbox(&mut shown.toolpaths, tr("Draw 2D Previews"));
     ui.checkbox(&mut shown.solid_previews, tr("Make 2D Previews Solid"));
-    ui.checkbox(&mut machining.auto_open_3d, tr("Auto Open 3D View"));
     ui.checkbox(&mut shown.rapids, tr("Draw rapid moves"));
     ui.push_id(DRAW_PLUNGES_COMMAND, |ui| {
         ui.checkbox(&mut shown.plunges, tr("Draw plunge moves"));
@@ -79,7 +83,7 @@ fn toolpath_drawing_menu(machining: &mut Machining, shown: &mut ShownState, ui: 
 
 /// Templates, merging, copies, the job sheet and the checks.
 fn toolpath_work_items(machining: &mut Machining, work: &mut Work, ui: &mut Ui) {
-    ui.menu_button(tr("Templates"), |ui| toolpath_templates_menu(machining, work, ui));
+    scrolling_menu(ui, tr("Templates"), |ui| toolpath_templates_menu(machining, work, ui));
     if entry(ui, "Merge Visible Toolpaths", true, None) {
         machining.tp_tools.open_merge_form(&work.doc);
     }

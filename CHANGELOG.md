@@ -6,6 +6,14 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
 
 ## Unreleased
 
+**Calculating a toolpath stays in the view you are in.** Burin no longer jumps to the 3D view and its
+simulation when a toolpath is made. Tick "Open 3D View After Calculating" in the Toolpaths menu to have it
+do so again; the choice is kept.
+
+**Menus taller than the window scroll.** On a small screen, or one scaled up, the last entries of a
+menu (the Toolpaths menu, for one) were cut off at the bottom of the window. A menu now stops at the
+edge and scrolls with the mouse wheel.
+
 **A pocket with a large cutter keeps off round islands.** With a large tool, the strokes that go back
 for places the passes missed could come a hundredth of a millimetre or two nearer a round island than
 the tool's radius. They now keep within half the toolpath's tolerance, like the adaptive cuts.

@@ -5,6 +5,7 @@ use crate::project::Layer;
 use crate::ui::app::{App, Work};
 use crate::ui::icons::Icon;
 use crate::ui::menus::pictured_row;
+use crate::ui::menus::scrolling_menu;
 use crate::ui::panels::note;
 use crate::ui::{icon_button, theme, wide};
 use egui::{Stroke, Ui};
@@ -88,7 +89,7 @@ fn add_and_fill_layer_buttons(work: &mut Work, ui: &mut Ui) {
 
 /// The menu that deletes several layers at once: the empty ones, the hidden ones, or those shown.
 fn delete_several_menu(work: &Work, ui: &mut Ui, count: usize, holds: &[usize], wanted: &mut Option<Wanted>) {
-    ui.menu_button(tr("Delete several layers"), |ui| {
+    scrolling_menu(ui, tr("Delete several layers"), |ui| {
         let pick = |f: &dyn Fn(usize) -> bool| (0..count).filter(|i| f(*i)).collect::<Vec<usize>>();
         let (empty, hidden, seen) =
             (pick(&|i| holds[i] == 0), pick(&|i| !work.doc.layers[i].visible), pick(&|i| work.doc.layers[i].visible));

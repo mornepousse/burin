@@ -18,14 +18,16 @@ mod view;
 
 /// How wide the right-click menu's rows are, so their keys line up on the right.
 const MENU_WIDTH: f32 = 300.0;
+/// How far above the window's bottom edge a menu's list stops, in points.
+const MENU_EDGE: f32 = 8.0;
 
 impl App {
     /// The menus, in order.
     pub(super) fn main_menus(&mut self, ui: &mut Ui, work: bool) {
-        ui.menu_button(tr("File"), |ui| self.file_menu(ui, work));
+        scrolling_menu(ui, tr("File"), |ui| self.file_menu(ui, work));
         // With no job open: the tools and post processors, kept for every job.
         if !work {
-            ui.menu_button(tr("Toolpaths"), |ui| {
+            scrolling_menu(ui, tr("Toolpaths"), |ui| {
                 if entry(ui, "Tool Database...", true, None) {
                     self.machining.tool_list.open_tool_list(&self.work.doc, None);
                 }
@@ -37,13 +39,27 @@ impl App {
             });
         }
         if work {
-            ui.menu_button(tr("Edit"), |ui| self.edit_menu(ui));
-            ui.menu_button(tr("Model"), |ui| self.model_menu(ui));
-            ui.menu_button(tr("Toolpaths"), |ui| self.toolpaths_menu(ui));
-            ui.menu_button(tr("View"), |ui| self.view_menu(ui));
+            scrolling_menu(ui, tr("Edit"), |ui| self.edit_menu(ui));
+            scrolling_menu(ui, tr("Model"), |ui| self.model_menu(ui));
+            scrolling_menu(ui, tr("Toolpaths"), |ui| self.toolpaths_menu(ui));
+            scrolling_menu(ui, tr("View"), |ui| self.view_menu(ui));
         }
-        ui.menu_button(tr("Help"), |ui| help::help_menu(&mut self.help, &mut self.work.notices, ui));
+        scrolling_menu(ui, tr("Help"), |ui| help::help_menu(&mut self.help, &mut self.work.notices, ui));
     }
+}
+
+/// A menu, or a menu inside one: its entries scroll when they are taller than the room the window
+/// leaves below the menu's top, as on a small screen or one scaled up. A menu low down gets half the
+/// window at least, and is moved up to show it.
+pub(in crate::ui) fn scrolling_menu<R>(ui: &mut Ui, title: &str, entries: impl FnOnce(&mut Ui) -> R) {
+    ui.menu_button(title, |ui| {
+        let window = ui.ctx().content_rect();
+        let room = (window.bottom() - MENU_EDGE - ui.next_widget_position().y).max(window.height() / 2.0);
+        // A menu starts at the size of the one before (a guess, the first time): it is given the room
+        // first, so the list can grow to it.
+        ui.set_max_height(room);
+        egui::ScrollArea::vertical().max_height(room).show(ui, entries);
+    });
 }
 
 pub(super) fn pictured_row(ui: &mut Ui, icon: Icon, label: &'static str, key: &str, enabled: bool) -> bool {

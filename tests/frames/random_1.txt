@@ -274,7 +274,7 @@
 # type "8*3"
 # key F2 + "Toolpaths"
 # right click
-  1 shown=64ba
+  1 shown=0f76
   2 shown=8f3f
 # "Zoom to selection" + key F5
   2 shown=dc37

@@ -5,6 +5,7 @@ use crate::project::{Doc, Job, Units};
 use crate::ui::files::projtemplates::TemplateState;
 use crate::ui::icon_button;
 use crate::ui::icons::Icon;
+use crate::ui::menus::scrolling_menu;
 use egui::{vec2, Align2, Sense, Stroke, Ui};
 
 /// The file the sheet sizes the person keeps are in.
@@ -33,7 +34,7 @@ impl TemplateState {
         let now = SheetSize::of(&doc.job);
         let mut chosen: Option<(f64, f64, Option<f64>)> = None;
         let mut keeping = kept.clone();
-        ui.menu_button(tr("Common sizes"), |ui| {
+        scrolling_menu(ui, tr("Common sizes"), |ui| {
             let scale = if units == Units::Mm { 1.0 } else { 25.4 };
             let here: Vec<(usize, &SheetSize)> = kept.iter().enumerate().filter(|(_, s)| s.units == units).collect();
             for (k, s) in &here {

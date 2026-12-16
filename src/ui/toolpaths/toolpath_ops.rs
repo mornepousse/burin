@@ -132,12 +132,13 @@ impl Machining {
         self.right_open = true;
     }
 
-    /// Puts newly calculated toolpaths in the list and shows them.
+    /// Puts newly calculated toolpaths in the list and chooses the first. The preview, with its
+    /// simulation, opens only when the person asked for it after calculating (`auto_open_3d`).
     pub(crate) fn keep_calculated(&mut self, work: &mut Work, results: Vec<(Op, Arc<Vec<Move>>)>, editing: Option<usize>) -> WorkedOut {
         work.checkpoint();
         let side = work.doc.side();
         work.selection.toolpath = Some(work.doc.toolpaths.keep_calculated(results, editing, side));
-        self.right = RightMode::Preview;
+        self.right = if self.auto_open_3d { RightMode::Preview } else { RightMode::List };
         work.notices.status = crate::i18n::tr("Ready").into();
         WorkedOut::NewToolpath
     }
@@ -305,10 +306,11 @@ impl App {
         self.show_worked_out(made);
     }
 
-    /// Goes where a toolpath just made is seen.
+    /// Goes to the 3D view when a toolpath was just made and the person asked for it; otherwise the
+    /// view in use stays.
     pub(in crate::ui) fn show_worked_out(&mut self, made: WorkedOut) {
-        if made == WorkedOut::NewToolpath {
-            self.layout.view3d = self.machining.auto_open_3d;
+        if made == WorkedOut::NewToolpath && self.machining.auto_open_3d {
+            self.layout.view3d = true;
         }
     }
 }

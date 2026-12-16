@@ -6,6 +6,7 @@ use crate::project::Doc;
 use crate::ui::app::{App, ProjectFiles, Screen, Work};
 use crate::ui::dialog::FitsTheScreen;
 use crate::ui::form_types::Leave;
+use crate::ui::menus::scrolling_menu;
 use crate::ui::theme::WARNING;
 use crate::ui::{folders, wide};
 use egui::{Align2, TextEdit, Ui};
@@ -110,7 +111,7 @@ impl App {
         if crate::platform::WEB {
             return;
         }
-        ui.menu_button(tr("New from Template"), |ui| {
+        scrolling_menu(ui, tr("New from Template"), |ui| {
             let found = templates();
             if found.is_empty() {
                 ui.label(tr("None yet: keep a project as a template first."));

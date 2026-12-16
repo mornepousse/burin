@@ -38,7 +38,10 @@ fn from_start_screen_to_a_carved_ring() {
     assert!(matches!(h.state().machining.right, RightMode::Op { .. }));
     click(&mut h, "Calculate");
     assert_eq!(h.state().work.doc.toolpaths.len(), 1);
-    assert!(h.state().layout.view3d, "calculating goes to the 3D view");
+    assert!(!h.state().layout.view3d, "calculating stays in the 2D view");
+    assert!(matches!(h.state().machining.right, RightMode::List));
+    click(&mut h, "Preview toolpaths");
+    assert!(h.state().layout.view3d);
     assert!(matches!(h.state().machining.right, RightMode::Preview));
 
     // Preview it: the disc inside the ring stays, the ring goes through.

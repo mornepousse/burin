@@ -1,6 +1,7 @@
 //! The File menu, and what it does to the project's file: close, reopen, save under the next number.
 
 use super::entry;
+use super::scrolling_menu;
 use crate::i18n::tr;
 use crate::ui::app::*;
 use crate::ui::files::exporting;
@@ -75,8 +76,8 @@ impl App {
     /// Import and Export, and the settings folder.
     fn file_exchange_items(&mut self, ui: &mut Ui, work: bool) {
         ui.add_enabled_ui(work, |ui| {
-            ui.menu_button(tr("Import"), |ui| self.import_menu(ui));
-            ui.menu_button(tr("Export"), |ui| {
+            scrolling_menu(ui, tr("Import"), |ui| self.import_menu(ui));
+            scrolling_menu(ui, tr("Export"), |ui| {
                 for (label, extension) in [("DXF", "dxf"), ("SVG", "svg"), ("EPS", "eps"), ("AI", "ai"), ("PDF", "pdf")] {
                     if entry(ui, label, true, None) {
                         exporting::export_drawing_as(&mut self.work, extension);
@@ -115,7 +116,7 @@ impl App {
     /// The Recent Files sub menu.
     fn recent_files_menu(&mut self, ui: &mut Ui) {
         ui.add_enabled_ui(!self.files.recent.is_empty(), |ui| {
-            ui.menu_button(tr("Recent Files"), |ui| {
+            scrolling_menu(ui, tr("Recent Files"), |ui| {
                 for path in self.files.recent.clone() {
                     let name = path.file_name().map_or_else(|| path.display().to_string(), |n| n.to_string_lossy().into_owned());
                     if ui.button(name).on_hover_text(path.display().to_string()).clicked() {

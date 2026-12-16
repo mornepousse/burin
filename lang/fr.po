@@ -5962,8 +5962,8 @@ msgstr "Dessiner les aperçus 2D"
 msgid "Make 2D Previews Solid"
 msgstr "Aperçus 2D pleins"
 
-msgid "Auto Open 3D View"
-msgstr "Ouvrir la vue 3D automatiquement"
+msgid "Open 3D View After Calculating"
+msgstr "Ouvrir la vue 3D après le calcul"
 
 msgid "Draw rapid moves"
 msgstr "Dessiner les déplacements rapides"

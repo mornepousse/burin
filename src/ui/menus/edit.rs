@@ -1,6 +1,7 @@
 //! The Edit menu and its sub menus, and the selections only it makes.
 
 use super::entry;
+use super::scrolling_menu;
 use crate::formula::DOCUMENT_VARIABLES_COMMAND;
 use crate::i18n::tr;
 use crate::ui::app::*;
@@ -17,8 +18,8 @@ impl App {
         let some = !self.work.selection.shapes.is_empty();
         self.edit_clipboard_items(ui, some);
         ui.separator();
-        ui.menu_button(tr("Selection"), |ui| selection_menu(&mut self.work, &self.help.keys, ui, some));
-        ui.menu_button(tr("Align Selected Objects"), |ui| self.align_menu(ui, some));
+        scrolling_menu(ui, tr("Selection"), |ui| selection_menu(&mut self.work, &self.help.keys, ui, some));
+        scrolling_menu(ui, tr("Align Selected Objects"), |ui| self.align_menu(ui, some));
         ui.separator();
         self.edit_group_items(ui);
         ui.separator();
@@ -123,7 +124,7 @@ impl App {
         ) {
             text_to_curves::text_to_curves(&mut self.work);
         }
-        ui.menu_button(tr("Pieces"), |ui| {
+        scrolling_menu(ui, tr("Pieces"), |ui| {
             let in_piece = groups::selection_in_piece(&self.work);
             if entry(ui, "Make Piece", groups::can_make_piece(&self.work), Some(keys.text(Action::MakePiece))) {
                 groups::make_piece(&mut self.work, &mut self.drawing.rules);
@@ -204,7 +205,7 @@ impl App {
         if entry(ui, "Copy with Variables", !self.work.selection.shapes.is_empty(), None) {
             self.shape_windows.open_var_copy(&mut self.work);
         }
-        ui.menu_button(tr("Snap Options"), |ui| {
+        scrolling_menu(ui, tr("Snap Options"), |ui| {
             ui.checkbox(&mut self.drawing.view2d.snap, tr("Snap to Grid"));
             ui.checkbox(&mut self.drawing.view2d.snap_shapes, tr("Snap to Shapes"))
                 .on_hover_text(tr("Hold Alt to turn it off for a moment."));

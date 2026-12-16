@@ -148,7 +148,7 @@
 # key Ctrl+M
   1 left=none tool=Measure shown=6ce6
 # "Design"
-  1 shown=17b6
+  1 shown=eab7
 # key F5
 # drag
   2 shown=4e02
@@ -233,8 +233,8 @@
 # key Home
 # type "-0"
 # "Toolpaths"
-  2 shown=5a94
-# "Show toolpaths" + "Show grid"
+  2 shown=50e2
+# "Photo V-Carve..." + "Zoom to selection"
   2 shown=a283
 # key Ctrl+X + key Ctrl+Minus
 # key Tab
@@ -338,55 +338,82 @@
   1 status="Recalculated 3 toolpaths."
 # "Toolpaths"
 # key Shift+A
-  1 shown=380f
+  1 shown=ec52
 # drag
   3 dragging=true
   6 dragging=false
-# "Copy Toolpaths in a Grid"
-  2 windows=["Copy Toolpaths in a Grid"] shown=39dd
+# "Texture..."
+  1 right=Op(Texture None) shown=bc27
 # key Alt+F3
 # drag
+  3 dragging=true
+  6 dragging=false
 # paste
-  1 shapes=[5, 6, 7, 8] handles=Some(4) undo=5/0 project=7326b9a0 shown=ccf5
-# "Preview toolpaths"
-  1 right=Preview view=3D shown=3cf2
-  2 shown=f0ed
+  1 shapes=[5, 6, 7, 8] handles=Some(4) undo=5/0 project=7326b9a0 shown=a7f7
+# "Tile Windows Horizontal"
+  1 view=2D stacked from=[629 475] to [663 441] shown=7122
 # key Alt+Num5
 # wheel
-# type "999999999" + "Save picture..."
+  1 from=[573 486] to [615 444]
+  2 from=[566 487] to [609 444]
+# type "999999999" + "Design"
+  1 screen=Work Design left=Job from=[612 475] to [646 441] shown=0686
 # drag
+  3 dragging=true
+  6 shapes=[5] handles=None dragging=false shown=3ded
 # key Shift+End
-# "Export pieces (STEP, STL)..."
+# "Z zero on the machine bed"
+  1 project=3f832861
 # drag
-# type "8*3" + "Show the tool"
-  1 shown=f27e
+# type "8*3" + "Edit"
+  2 shown=7f81
 # click the drawing
-# "Export shapes"
-# "plies"
-  1 project=ec91a585 shown=a05a
+  1 shapes=[] shown=0c4c
+  2 shown=d273
+# "Sheet 2"
+  1 toolpath=none from=[979 475] to [1013 441] project=deca930e
+# "Zoom to selection"
+  1 from=[987 809] to [1043 753]
 # drag
-# "Toolpath preview" + "Machine files"
-  1 right=Save shown=ba23
+  3 dragging=true
+  6 dragging=false
+# "OK" + "Show the drawing in the 3D view, and draw there"
+  1 view=3D stacked
 # key R + right click
-# cut + "Calculate"
-  1 shapes=[] toolpath=3 status="4 copies made in 3 new toolpaths. The toolpaths copied are now hidden, so the file won't cut them twice." undo=7/0 project=f19a2e1c shown=72ab
-  2 windows=[] shown=5260 (text to the clipboard)
-# no box
-# "Select all"
-# "Import a file: drawing, picture or 3D model"
+  1 left=Xform(Rotate) from=[979 905] to [1013 871] shown=1a88
+# cut + "Show model outlines in 2D"
+  1 copied=0 shown=1f45
+  2 shown=0b08
+# type "1/0"
+# "Sheet 2"
+  1 view=2D stacked
+  2 from=[979 475] to [1013 441] shown=39fc
+# key Shift+H + key ArrowLeft
+# "Show model outlines in 2D"
 # click the drawing
 # drag
-# click the drawing
-# drag
-# "Show grid" + "Sheets"
+  3 dragging=true
+  6 dragging=false
+# "2D View" + "View from above"
+  1 view=3D stacked
 # right click + right click
-  1 shown=3548
-  2 shown=5260
+  1 from=[979 905] to [1013 871] shown=0b08
+  2 shown=1f45
 # drag
-# ""
-  1 project=f696dcbb shown=7010
-  2 shown=9d27
-# "Tile Windows Horizontal" + "Profile cut"
+  2 view=2D stacked
+  3 dragging=true from=[979 475] to [1013 441] shown=7079
+  6 dragging=false
+# "Close"
+  1 left=none
+  2 shown=f18b
+# "Select" + "Zoom to selection"
+  1 from=[987 809] to [1043 753]
 # key Ctrl+Tab
-# "View cube"
+# "Show the 3D model"
+  1 view=3D stacked from=[979 905] to [1013 871]
+  2 shown=fad5
 # drag
+  2 view=2D stacked
+  3 dragging=true from=[979 475] to [1013 441] shown=f18b
+  6 dragging=false
+# key Alt+U

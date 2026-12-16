@@ -258,6 +258,8 @@ pub(super) fn open_state(app: &mut App, state: &str) {
     // The numbers below are in inches; only this one shows a new job as it really starts.
     app.files.metric_by_default = state == "millimetres";
     app.machining.background_recalc = false;
+    // The pictures show a toolpath just made in the 3D view, as when the person ticks the option.
+    app.machining.auto_open_3d = true;
     app.model3d.view.surface.in_background = false;
     if state.starts_with("file:") {
         model::open_carved_job(app, state);

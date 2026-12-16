@@ -10,7 +10,7 @@ pub(super) use clipboard::Clipboard;
 pub(super) use drawing_board::DrawingBoard;
 pub(super) use help_and_keys::HelpAndKeys;
 pub(super) use machine_files::MachineFiles;
-pub(super) use machining::Machining;
+pub(super) use machining::{Machining, OPEN_3D_AFTER_CALCULATING};
 pub(super) use model3d::Model3d;
 pub(super) use notices::Notices;
 pub(super) use project_files::ProjectFiles;

@@ -1,6 +1,7 @@
 //! The Model menu.
 
 use super::entry;
+use super::scrolling_menu;
 use crate::i18n::tr;
 use crate::ui::app::*;
 use crate::ui::drawing::distort::DISTORT_COMPONENT_COMMAND;
@@ -52,8 +53,8 @@ impl Model3d {
 impl App {
     pub(super) fn model_menu(&mut self, ui: &mut Ui) {
         let has_model = !self.work.doc.components.is_empty();
-        ui.menu_button(tr("Create Component"), |ui| self.create_component_menu(ui));
-        ui.menu_button(tr("Create Component from..."), |ui| component_from_menu(&mut self.work, &mut self.model3d, ui));
+        scrolling_menu(ui, tr("Create Component"), |ui| self.create_component_menu(ui));
+        scrolling_menu(ui, tr("Create Component from..."), |ui| component_from_menu(&mut self.work, &mut self.model3d, ui));
         ui.separator();
         self.model_file_items(ui, has_model);
         ui.separator();

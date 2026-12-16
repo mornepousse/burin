@@ -1,5 +1,6 @@
 //! The View menu.
 
+use super::scrolling_menu;
 use super::{entry, later};
 use crate::i18n::tr;
 use crate::ui::app::*;
@@ -44,7 +45,7 @@ impl App {
         ui.checkbox(&mut self.layout.shown.vectors, tr("Show Shapes"));
         ui.checkbox(&mut self.layout.shown.toolpaths, tr("Show Toolpaths"));
         ui.checkbox(&mut self.drawing.rules.shown, tr("Show the drawing constraints"));
-        ui.menu_button(tr("Guide Lines"), |ui| self.drawing.guides.guide_lines_menu(&mut self.work, &mut self.drawing.view2d, ui));
+        scrolling_menu(ui, tr("Guide Lines"), |ui| self.drawing.guides.guide_lines_menu(&mut self.work, &mut self.drawing.view2d, ui));
     }
 
     /// What the 3D view draws and how it is lit; a change is kept for next time.
@@ -73,7 +74,7 @@ impl App {
         ui.push_id(SHADOW_SHADING_COMMAND, |ui| {
             ui.checkbox(&mut self.layout.shown.shadows, tr("Use Shadow Shading"));
         });
-        ui.menu_button(tr("3D Quality"), |ui| self.model3d.view.quality_list(ui));
+        scrolling_menu(ui, tr("3D Quality"), |ui| self.model3d.view.quality_list(ui));
     }
 
     /// The two views side by side, one above the other, or one at a time.

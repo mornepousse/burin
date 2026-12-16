@@ -5,6 +5,7 @@ use super::*;
 #[test]
 fn profile_flow_ends_in_preview_with_a_cut_through_ring() {
     let mut a = working();
+    a.machining.auto_open_3d = true;
     add_circle(&mut a, [4.3, 6.0], 1.2);
     a.start_op(OpKind::Profile);
     a.calculate_op();
@@ -18,6 +19,22 @@ fn profile_flow_ends_in_preview_with_a_cut_through_ring() {
     assert_eq!(sim.grid.sample(1.0, 1.0), 0.0, "the sheet is untouched");
     a.model3d.view.undo_preview();
     assert!(a.model3d.view.carve.sim.is_none());
+}
+
+#[test]
+fn calculating_stays_in_the_view_in_use_unless_asked_to_open_the_3d_view() {
+    for in_3d in [false, true] {
+        let mut a = working();
+        assert!(!a.machining.auto_open_3d, "off unless the person ticks it");
+        add_circle(&mut a, [4.3, 6.0], 1.2);
+        a.layout.view3d = in_3d;
+        a.start_op(OpKind::Profile);
+        a.calculate_op();
+        assert_eq!(a.work.doc.toolpaths.len(), 1);
+        assert_eq!(a.layout.view3d, in_3d, "the view in use stays");
+        assert!(matches!(a.machining.right, RightMode::List), "back to the list, no simulation");
+        assert_eq!(a.work.selection.toolpath, Some(0), "the new toolpath is the one chosen");
+    }
 }
 
 #[test]

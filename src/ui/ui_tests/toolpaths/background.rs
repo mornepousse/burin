@@ -21,7 +21,8 @@ fn toolpaths_are_worked_out_away_from_the_window_with_the_same_result() {
     assert!((cut_right_edge(&h) - cut - 1.0).abs() < 0.03);
     assert_eq!(h.state().work.doc.toolpaths[0].op.source, [id]);
     assert!(h.state().work.notices.status.contains("Recalculated 1 toolpath"), "{}", h.state().work.notices.status);
-    // And the form's Calculate, ending in the preview as it should.
+    // And the form's Calculate, ending in the preview when the person asked for it.
+    h.state_mut().machining.auto_open_3d = true;
     h.state_mut().work.selection.toolpath = Some(0);
     h.state_mut().edit_toolpath();
     h.step();

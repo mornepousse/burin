@@ -6,6 +6,10 @@ use crate::ui::toolpaths::checks::ChecksState;
 use crate::ui::toolpaths::recalc::{Running, StaleState};
 use crate::ui::toolpaths::templates::ToolpathToolsState;
 
+/// The setting that keeps whether calculating a toolpath opens the 3D view and its simulation:
+/// "yes" when the person ticked it.
+pub(in crate::ui) const OPEN_3D_AFTER_CALCULATING: &str = "open-3d-after-calculating.txt";
+
 /// Everything about cutting: the panel on the right, the tools, working toolpaths out away from the
 /// window, checking them. Writing them as machine files is `machine_files`. The toolpaths themselves are
 /// in the project (`Work`).
@@ -32,7 +36,8 @@ pub(in crate::ui) struct Machining {
     pub background_recalc: bool,
     /// Working on one thread, as in a browser: long work waits until its progress is on screen.
     pub one_thread: bool,
-    /// Whether calculating a toolpath shows it in the 3D view at once.
+    /// Whether calculating a toolpath opens the 3D view and its simulation. Off unless the person
+    /// ticks it in the Toolpaths menu; kept from one session to the next.
     pub auto_open_3d: bool,
     /// The no-go zones' window.
     pub no_go_open: bool,
@@ -56,7 +61,7 @@ impl Default for Machining {
             stale: Default::default(),
             background_recalc: true,
             one_thread: WEB,
-            auto_open_3d: true,
+            auto_open_3d: crate::ui::settings::read(OPEN_3D_AFTER_CALCULATING).is_some_and(|t| t.trim() == "yes"),
             no_go_open: false,
             time_open: false,
             show_advanced: true,
