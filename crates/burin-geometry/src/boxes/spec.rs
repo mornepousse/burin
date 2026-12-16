@@ -124,7 +124,18 @@ impl BoxSpec {
 
     /// The panels of the box, each from its own origin, or why it can't be made.
     pub fn panels(&self) -> Result<Vec<Panel>, BoxProblem> {
-        let sane = |v: f64| v.is_finite() && v > 0.0;
+        let outside = self.checked_outside()?;
+        if self.mitred {
+            return self.mitred_panels(outside);
+        }
+        // One count of fingers for each direction, shared by the two panels along each edge.
+        let edges = [0, 1, 2].map(|k| Edge::counted(outside[k], self.thickness, self.fingers[k]));
+        self.check_fingers(edges, outside)?;
+        self.jointed_panels(outside, edges)
+    }
+
+    /// The outside sizes, once the typed values are known to be sizes and the box is bigger than its boards.
+    fn checked_outside(&self) -> Result<[f64; 3], BoxProblem> {
         if !self.size.iter().all(|v| sane(*v)) || !sane(self.thickness) || self.screws.is_some_and(|d| !sane(d)) {
             return Err(BoxProblem::NotASize);
         }
@@ -132,32 +143,43 @@ impl BoxSpec {
         if ![self.play, self.lid_play, self.lid_height, self.cutter].into_iter().all(at_least_none) {
             return Err(BoxProblem::NotASize);
         }
-        let [w, d, h] = self.outside();
-        let t = self.thickness;
-        if [w, d, h].iter().any(|v| *v <= 2.0 * t) {
+        let outside = self.outside();
+        if outside.iter().any(|v| *v <= 2.0 * self.thickness) {
             return Err(BoxProblem::TooSmall);
         }
-        if self.mitred {
-            let mut panels = super::mitred::panels(self, [w, d, h])?;
-            if let Some(size) = self.handles {
-                if !size.iter().all(|v| sane(*v)) {
-                    return Err(BoxProblem::NotASize);
-                }
-                super::handles::add(self, size, [w, d, h], &mut panels)?;
-            }
-            if self.lid == Lid::SetOn {
-                panels.extend(self.set_on_lid([w, d])?);
-            }
-            return Ok(panels);
+        Ok(outside)
+    }
+
+    /// The panels of a box whose sides meet in mitres, with its handles and its set-on lid.
+    fn mitred_panels(&self, [w, d, h]: [f64; 3]) -> Result<Vec<Panel>, BoxProblem> {
+        let mut panels = super::mitred::panels(self, [w, d, h])?;
+        self.add_handles([w, d, h], &mut panels)?;
+        if self.lid == Lid::SetOn {
+            panels.extend(self.set_on_lid([w, d])?);
         }
-        // One count of fingers for each direction, shared by the two panels along each edge.
-        let [x, y, z] = [0, 1, 2].map(|k| Edge::counted([w, d, h][k], t, self.fingers[k]));
-        let narrowest = [x, y, z].iter().map(|e| e.gap(self.play)).fold(f64::MAX, f64::min);
+        Ok(panels)
+    }
+
+    /// Adds the handles' cut-outs, if the box has handles and their sizes are sizes.
+    fn add_handles(&self, outside: [f64; 3], panels: &mut [Panel]) -> Result<(), BoxProblem> {
+        if let Some(size) = self.handles {
+            if !size.iter().all(|v| sane(*v)) {
+                return Err(BoxProblem::NotASize);
+            }
+            super::handles::add(self, size, outside, panels)?;
+        }
+        Ok(())
+    }
+
+    /// Whether the fingers (and the screws and nuts that go with them) fit the cutter and each other.
+    fn check_fingers(&self, edges: [Edge; 3], [w, d, h]: [f64; 3]) -> Result<(), BoxProblem> {
+        let t = self.thickness;
+        let narrowest = edges.iter().map(|e| e.gap(self.play)).fold(f64::MAX, f64::min);
         if narrowest < self.cutter {
             return Err(BoxProblem::GapsTooNarrow(narrowest));
         }
         if let Some(d) = self.screws {
-            let room = [x, y, z].iter().map(|e| e.finger(self.play)).fold(t, f64::min);
+            let room = edges.iter().map(|e| e.finger(self.play)).fold(t, f64::min);
             if d >= room {
                 return Err(BoxProblem::ScrewsTooBig(room));
             }
@@ -177,14 +199,42 @@ impl BoxSpec {
             if narrowest < self.cutter {
                 return Err(BoxProblem::NutSlotsTooNarrow(narrowest));
             }
-            if [x, y, z].iter().any(|e| slot.nut >= e.step()) {
+            if edges.iter().any(|e| slot.nut >= e.step()) {
                 return Err(BoxProblem::NutsTooWide);
             }
         }
-        let closed = self.lid == Lid::Closed;
+        Ok(())
+    }
+
+    /// The panels of a box with fingers (or tenons) at its corners: plates, walls, dividers, handles and lid.
+    fn jointed_panels(&self, [w, d, h]: [f64; 3], edges: [Edge; 3]) -> Result<Vec<Panel>, BoxProblem> {
         if self.tenons.is_some_and(|o| !sane(o)) {
             return Err(BoxProblem::NotASize);
         }
+        let mut panels = self.plates_and_walls([w, d, h], edges)?;
+        if self.dividers.iter().any(|n| *n > 0) {
+            super::dividers::add(self, [w, d, h], &mut panels)?;
+        }
+        self.add_handles([w, d, h], &mut panels)?;
+        // The plates reaching past the walls were drawn in the box's frame: from their own corner now.
+        if let Some(over) = self.tenons {
+            for plate in panels.iter_mut().filter(|p| matches!(p.kind(), PanelKind::Bottom | PanelKind::Top)) {
+                plate.translate([over, over]);
+            }
+        }
+        match self.lid {
+            Lid::SetOn => panels.extend(self.set_on_lid([w, d])?),
+            Lid::SlipOn => panels.extend(self.slip_on_lid([w, d])?),
+            Lid::Sliding => self.slide_in([w, d, h], &mut panels),
+            Lid::Closed | Lid::Open => {}
+        }
+        Ok(panels)
+    }
+
+    /// The bottom (and top, when closed) and the four walls, drawn in the box's frame.
+    fn plates_and_walls(&self, [w, d, h]: [f64; 3], [x, y, z]: [Edge; 3]) -> Result<Vec<Panel>, BoxProblem> {
+        let t = self.thickness;
+        let closed = self.lid == Lid::Closed;
         // With tenons, the walls' edges along the bottom and the top leave the corners to the plates.
         let tenon = |e: Edge| e.side(EdgeSide::Gives).as_tenons();
         let (low_x, low_y) = if self.tenons.is_some() { (tenon(x), tenon(y)) } else { (x.side(EdgeSide::Keeps), y.side(EdgeSide::Gives)) };
@@ -210,27 +260,6 @@ impl BoxSpec {
             for kind in [PanelKind::Left, PanelKind::Right] {
                 panels.push(Panel::traced(kind, [low_y, lz, top(low_y), lz], self));
             }
-        }
-        if self.dividers.iter().any(|n| *n > 0) {
-            super::dividers::add(self, [w, d, h], &mut panels)?;
-        }
-        if let Some(size) = self.handles {
-            if !size.iter().all(|v| sane(*v)) {
-                return Err(BoxProblem::NotASize);
-            }
-            super::handles::add(self, size, [w, d, h], &mut panels)?;
-        }
-        // The plates reaching past the walls were drawn in the box's frame: from their own corner now.
-        if let Some(over) = self.tenons {
-            for plate in panels.iter_mut().filter(|p| matches!(p.kind(), PanelKind::Bottom | PanelKind::Top)) {
-                plate.translate([over, over]);
-            }
-        }
-        match self.lid {
-            Lid::SetOn => panels.extend(self.set_on_lid([w, d])?),
-            Lid::SlipOn => panels.extend(self.slip_on_lid([w, d])?),
-            Lid::Sliding => self.slide_in([w, d, h], &mut panels),
-            Lid::Closed | Lid::Open => {}
         }
         Ok(panels)
     }
@@ -357,4 +386,9 @@ impl BoxSpec {
             Corner::Cut
         }
     }
+}
+
+/// Whether a typed value is a size: a finite number above zero.
+fn sane(v: f64) -> bool {
+    v.is_finite() && v > 0.0
 }
