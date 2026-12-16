@@ -7,7 +7,7 @@ use crate::ui::app::*;
 use crate::ui::dialog::FitsTheScreen;
 use crate::ui::toolpaths::templates::ToolpathToolsState;
 use crate::ui::{dialog, theme};
-use egui::RichText;
+use egui::{RichText, Ui};
 use std::sync::Arc;
 
 /// How the cuts are put in order. Kept from one merge to the next.
@@ -110,45 +110,10 @@ impl ToolpathToolsState {
         dialog::tool_window(ctx, tr("Merge Visible Toolpaths"), "merge-toolpaths", &mut open).default_width(380.0).show_fitting(
             ctx,
             |ui| {
-                ui.horizontal(|ui| {
-                    ui.label(tr("Name"));
-                    ui.add(egui::TextEdit::singleline(&mut form.name).desired_width(280.0));
-                });
+                merge_name_row(ui, &mut form.name);
                 ui.add_space(6.0);
-                ui.label(RichText::new(tr("Cutting order")).strong());
-                let c = &mut self.merge_choices;
-                ui.checkbox(&mut c.left_to_right, tr("Left to Right"));
-                ui.checkbox(&mut c.bottom_to_top, tr("Bottom to Top"));
-                ui.checkbox(&mut c.grid, tr("Grid"));
-                ui.checkbox(&mut c.shortest, tr("Shortest Path"));
-                let none = !(c.left_to_right || c.bottom_to_top || c.grid || c.shortest);
-                ui.add_space(6.0);
-                ui.checkbox(&mut c.by_part, tr("Keep each part's cuts together"));
-                if none {
-                    let says = if c.by_part {
-                        "With no order ticked, parts follow the order of the toolpaths."
-                    } else {
-                        "With no order ticked, the order with the least travel is used."
-                    };
-                    ui.label(RichText::new(tr(says)).color(theme::MUTED()));
-                }
-                if !c.by_part {
-                    ui.label(
-                        RichText::new(tr("Warning: cuts can change order, within a toolpath and between toolpaths.")).color(theme::WARNING),
-                    );
-                }
-                if let Some(first) = &rates {
-                    ui.label(
-                        RichText::new(tf!(
-                            "These toolpaths have different feed rates or spindle speeds. The merged toolpath uses those of the first: {}",
-                            first
-                        ))
-                        .color(theme::WARNING),
-                    );
-                }
-                if let Some(problem) = &form.problem {
-                    ui.label(RichText::new(problem).color(theme::ERROR));
-                }
+                merge_order_choices(ui, &mut self.merge_choices);
+                merge_warnings(ui, rates.as_deref(), form.problem.as_deref());
                 ui.add_space(6.0);
                 if crate::ui::main_button(ui, tr("Merge")).clicked() {
                     merge = true;
@@ -164,6 +129,53 @@ impl ToolpathToolsState {
         if open {
             self.merge = Some(form);
         }
+    }
+}
+
+/// The box for the name of the merged toolpath.
+fn merge_name_row(ui: &mut Ui, name: &mut String) {
+    ui.horizontal(|ui| {
+        ui.label(tr("Name"));
+        ui.add(egui::TextEdit::singleline(name).desired_width(280.0));
+    });
+}
+
+/// The ticks for the cutting order and for keeping each part's cuts together, with what they mean.
+fn merge_order_choices(ui: &mut Ui, c: &mut MergeChoices) {
+    ui.label(RichText::new(tr("Cutting order")).strong());
+    ui.checkbox(&mut c.left_to_right, tr("Left to Right"));
+    ui.checkbox(&mut c.bottom_to_top, tr("Bottom to Top"));
+    ui.checkbox(&mut c.grid, tr("Grid"));
+    ui.checkbox(&mut c.shortest, tr("Shortest Path"));
+    let none = !(c.left_to_right || c.bottom_to_top || c.grid || c.shortest);
+    ui.add_space(6.0);
+    ui.checkbox(&mut c.by_part, tr("Keep each part's cuts together"));
+    if none {
+        let says = if c.by_part {
+            "With no order ticked, parts follow the order of the toolpaths."
+        } else {
+            "With no order ticked, the order with the least travel is used."
+        };
+        ui.label(RichText::new(tr(says)).color(theme::MUTED()));
+    }
+    if !c.by_part {
+        ui.label(RichText::new(tr("Warning: cuts can change order, within a toolpath and between toolpaths.")).color(theme::WARNING));
+    }
+}
+
+/// The feed-rate warning, when the toolpaths differ, and the problem the last try ran into.
+fn merge_warnings(ui: &mut Ui, rates: Option<&str>, problem: Option<&str>) {
+    if let Some(first) = rates {
+        ui.label(
+            RichText::new(tf!(
+                "These toolpaths have different feed rates or spindle speeds. The merged toolpath uses those of the first: {}",
+                first
+            ))
+            .color(theme::WARNING),
+        );
+    }
+    if let Some(problem) = problem {
+        ui.label(RichText::new(problem).color(theme::ERROR));
     }
 }
 
