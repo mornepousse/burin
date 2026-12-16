@@ -19,11 +19,11 @@ impl Machining {
         }
         // Each choice in its own framed group, so they stand apart from one another.
         ui.add_space(4.0);
-        group(ui, |ui| {
+        framed_group(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 2.0;
             finishing_pass_fields(ui, op, unit);
         });
-        group(ui, |ui| {
+        framed_group(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 2.0;
             self.tp_list.tab_fields(ui, op, unit);
         });
@@ -35,7 +35,7 @@ impl Machining {
         }
         // The rarer choices, one section open at a time.
         for (i, name) in [tr("Ramps"), tr("Leads"), tr("Order"), tr("Start point"), tr("Corners")].into_iter().enumerate() {
-            let shown = group(ui, |ui| {
+            let shown = framed_group(ui, |ui| {
                 egui::CollapsingHeader::new(RichText::new(name).strong())
                     .id_salt(("op-section", i))
                     .open(Some(*tab == i))
@@ -415,19 +415,4 @@ fn corners_section(ui: &mut Ui, op: &mut toolpath::Op) {
             .color(MUTED()),
         );
     }
-}
-
-/// A framed group of the profile form: a fine border, rounded, with room around it, so each
-/// choice reads apart from the next.
-fn group<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
-    let out = egui::Frame::new()
-        .stroke(Stroke::new(1.0, LINE()))
-        .corner_radius(6.0)
-        .inner_margin(egui::Margin { left: 4, right: 4, top: 2, bottom: 2 })
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            add(ui)
-        });
-    ui.add_space(3.0);
-    out.inner
 }

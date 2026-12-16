@@ -464,3 +464,18 @@ fn width_for(ui: &Ui, text: &str, width: f32) -> f32 {
     let words = ui.painter().layout_no_wrap(text.to_string(), font, TEXT()).size().x + 10.0;
     width.max(words)
 }
+
+/// A framed group of a toolpath form: a fine border, rounded, with room around it, so each
+/// choice reads apart from the next (the finishing pass, the tabs, the ramps...).
+pub(super) fn framed_group<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
+    let out = egui::Frame::new()
+        .stroke(Stroke::new(1.0, LINE()))
+        .corner_radius(6.0)
+        .inner_margin(egui::Margin { left: 4, right: 4, top: 2, bottom: 2 })
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            add(ui)
+        });
+    ui.add_space(3.0);
+    out.inner
+}
