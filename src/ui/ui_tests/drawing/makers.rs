@@ -5,8 +5,8 @@ use super::*;
 use crate::cam::toolpath::OpKind;
 use crate::project::Units;
 
-/// A new project in millimetres, 600 by 400, 18 thick, the Make tab open on the hole pattern.
-fn hole_pattern_open() -> Harness<'static, App> {
+/// A new project in millimetres, 600 by 400, 18 thick, the Make tab open.
+fn make_tab_open() -> Harness<'static, App> {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
@@ -19,8 +19,24 @@ fn hole_pattern_open() -> Harness<'static, App> {
     }
     h.run();
     click(&mut h, "Make");
+    h
+}
+
+/// A new project in millimetres, 600 by 400, 18 thick, the Make tab open on the hole pattern.
+fn hole_pattern_open() -> Harness<'static, App> {
+    let mut h = make_tab_open();
     click(&mut h, "Mechanical Parts");
     click(&mut h, "Hole Pattern");
+    h
+}
+
+/// The same, open on the open-front box, with a cutter of 6.
+fn open_box_open() -> Harness<'static, App> {
+    let mut h = make_tab_open();
+    click(&mut h, "Boxes");
+    click(&mut h, "Open-Front Box");
+    h.state_mut().shape_windows.makers.set_cutter(6.0);
+    h.run();
     h
 }
 
@@ -228,4 +244,98 @@ fn the_settings_stay_inside_the_width_of_a_model_row() {
             assert!(b.rect().right() <= edge + 0.5, "a box reaches {}, past {edge}, in a panel of {left}", b.rect().right());
         }
     }
+}
+
+#[test]
+fn a_model_row_carries_what_it_is_for_those_who_do_not_see_it_painted() {
+    let mut h = make_tab_open();
+    click(&mut h, "Storage");
+    for key in ["compartment_tray", "divider_tray", "slanted_tray"] {
+        let maker = crate::makers::find(key).unwrap();
+        let row = h.get_by_label(maker.name);
+        assert_eq!(row.value().as_deref(), Some(maker.about), "{key}");
+    }
+}
+
+#[test]
+fn a_jointed_model_shows_the_assembly_and_one_with_no_fingers_does_not() {
+    let h = open_box_open();
+    assert!(h.query_by_label("ASSEMBLY").is_some());
+    assert!(h.query_by_label("Screw holes").is_some() && h.query_by_label("Finger width").is_some());
+    let h = hole_pattern_open();
+    assert!(h.query_by_label("ASSEMBLY").is_none());
+    assert!(h.query_by_label("Screw holes").is_none());
+}
+
+#[test]
+fn only_the_models_with_walls_for_handles_offer_them() {
+    let mut h = open_box_open();
+    assert!(h.query_by_label("Hand hole").is_some());
+    // The cabinet-like shelf unit has fingers, and no wall that takes a handle.
+    click(&mut h, "Storage");
+    h.get_by_label("Storage Shelf").scroll_to_me();
+    h.run_steps(8);
+    click(&mut h, "Storage Shelf");
+    assert!(h.query_by_label("Screw holes").is_some());
+    assert!(h.query_by_label("Hand hole").is_none());
+}
+
+#[test]
+fn ticking_screw_holes_puts_drills_on_the_plate_when_placed() {
+    let mut h = open_box_open();
+    assert_eq!(h.state().shape_windows.makers.preview_holes(), 0);
+    click(&mut h, "Screw holes");
+    // Five fingers on the base, six on the back, two on each of the two sides.
+    assert_eq!(h.state().shape_windows.makers.preview_holes(), 15);
+    place(&mut h);
+    let a = h.state();
+    assert_eq!(drilled(a), 15);
+    let drills: Vec<_> = a.work.doc.toolpaths.iter().filter(|t| t.op.kind == OpKind::Drill).collect();
+    assert_eq!(drills.len(), 1);
+    assert!((drills[0].op.tool.in_units(true).dia - 3.5).abs() < 1e-9);
+}
+
+#[test]
+fn bolts_cut_slots_for_their_nuts_and_a_bolt_too_short_is_said() {
+    let mut h = open_box_open();
+    h.state_mut().shape_windows.makers.set_cutter(3.0);
+    click(&mut h, "Screw holes");
+    let before = h.state().shape_windows.makers.preview_holes();
+    click(&mut h, "M4");
+    assert_eq!(h.state().shape_windows.makers.preview_holes(), before, "the same holes");
+    assert!(h.query_all_by_label_contains("narrower than the cutter").count() == 0, "a cutter of 3 goes into the slots");
+    assert!(h.query_by_label("Bolt length").is_some());
+    // The cutter of 6 doesn't go into a pocket 3.6 thick.
+    h.state_mut().shape_windows.makers.set_cutter(6.0);
+    h.run();
+    assert!(h.query_all_by_label_contains("The slots for the bolts and nuts").count() > 0);
+    assert!(h.get_by_label("Place on the Sheet").accesskit_node().is_disabled());
+}
+
+#[test]
+fn a_hand_hole_is_cut_in_the_two_sides() {
+    let mut h = open_box_open();
+    click(&mut h, "Hand hole");
+    assert_eq!(h.state().shape_windows.makers.preview_holes(), 2);
+    click(&mut h, "Raised handle");
+    assert_eq!(h.state().shape_windows.makers.preview_holes(), 2);
+    click(&mut h, "Finger notch");
+    assert_eq!(h.state().shape_windows.makers.preview_holes(), 0);
+    click(&mut h, "No handle");
+    assert_eq!(h.state().shape_windows.makers.preview_holes(), 0);
+}
+
+#[test]
+fn the_assembly_is_remembered_from_one_model_to_another() {
+    let mut h = open_box_open();
+    click(&mut h, "Screw holes");
+    click(&mut h, "Storage");
+    click(&mut h, "Slanted Tray");
+    let ticked = h.get_by_label("Screw holes").accesskit_node().toggled();
+    assert_eq!(ticked, Some(egui::accesskit::Toggled::True));
+    assert!(h.state().shape_windows.makers.preview_holes() > 0);
+    // The model's pictures in the list stay as they were, glued.
+    click(&mut h, "Mechanical Parts");
+    click(&mut h, "Hole Pattern");
+    assert_eq!(h.state().shape_windows.makers.preview_holes(), 12, "no screws on a model with no fingers");
 }

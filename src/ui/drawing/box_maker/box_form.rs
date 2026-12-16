@@ -17,7 +17,7 @@ const FINGER_IN_THICKNESSES: f64 = 3.0;
 /// A hand hole's width and height to start with, in millimetres: room for four fingers.
 const FIRST_HANDLE_MM: [f64; 2] = [90.0, 28.0];
 /// Metric bolts, in millimetres: name, clearance hole, nut across its flats, nut thickness.
-pub(super) const BOLTS_MM: [(&str, f64, f64, f64); 5] =
+pub(in crate::ui) const BOLTS_MM: [(&str, f64, f64, f64); 5] =
     [("M3", 3.4, 5.5, 2.4), ("M4", 4.5, 7.0, 3.2), ("M5", 5.5, 8.0, 4.0), ("M6", 6.6, 10.0, 5.0), ("M8", 9.0, 13.0, 6.5)];
 /// A bolt's length to start with, in millimetres.
 const FIRST_BOLT_LENGTH_MM: f64 = 25.0;

@@ -1,0 +1,187 @@
+//! The Assembly block of the Make tab: screw holes, bolts and nuts, the width of the fingers and the handles,
+//! for every model jointed with fingers. What is chosen is kept in mm, whatever model is open, like the board
+//! and the cutter.
+
+use crate::boxes::Nut;
+use crate::i18n::tr;
+use crate::makers::{Assembly, Handle, Joints, FIRST_BOLT_LENGTH_MM, FIRST_HAND_HOLE_MM, FIRST_NOTCH_MM, FIRST_SCREW_MM};
+use crate::ui::drawing::box_maker::BOLTS_MM;
+use crate::ui::theme::MUTED;
+use egui::{RichText, Ui};
+
+/// The width of a number box, in points.
+const BOX_WIDTH: f32 = 56.0;
+/// The finger width to start with, in boards.
+const FINGER_BOARDS: f64 = 3.0;
+
+/// The handle styles, in the order of their pills.
+const NO_HANDLE: usize = 0;
+const HAND_HOLE: usize = 1;
+const RAISED: usize = 2;
+const NOTCH: usize = 3;
+
+/// What is chosen for the Assembly, in mm.
+pub(super) struct AssemblyForm {
+    screws: bool,
+    screw: f64,
+    /// The place in [`BOLTS_MM`] of the bolts chosen, or wood screws.
+    bolt: Option<usize>,
+    bolt_length: f64,
+    fingers: bool,
+    finger: f64,
+    handle: usize,
+    hand_hole: [f64; 2],
+    notch: [f64; 2],
+}
+
+impl Default for AssemblyForm {
+    /// Glued: no screws, the models' own fingers, no handle, with the sizes to start with when they are asked for.
+    fn default() -> Self {
+        AssemblyForm {
+            screws: false,
+            screw: FIRST_SCREW_MM,
+            bolt: None,
+            bolt_length: FIRST_BOLT_LENGTH_MM,
+            fingers: false,
+            finger: 0.0,
+            handle: NO_HANDLE,
+            hand_hole: FIRST_HAND_HOLE_MM,
+            notch: FIRST_NOTCH_MM,
+        }
+    }
+}
+
+impl AssemblyForm {
+    /// What is chosen, as the models take it.
+    pub(super) fn assembly(&self) -> Assembly {
+        let mut assembly = Assembly::glued();
+        if self.screws {
+            assembly = assembly.with_screws(self.screw);
+        }
+        if let Some((_, _, width, thickness)) = self.bolt.and_then(|k| BOLTS_MM.get(k)) {
+            assembly = assembly.with_bolts(Nut { width: *width, thickness: *thickness, length: self.bolt_length });
+        }
+        if self.fingers {
+            assembly = assembly.with_finger_width(self.finger);
+        }
+        let [width, height] = self.hand_hole;
+        let handle = match self.handle {
+            HAND_HOLE => Handle::HandHole { width, height },
+            RAISED => Handle::Raised { width, height },
+            NOTCH => Handle::Notch { width: self.notch[0], depth: self.notch[1] },
+            _ => Handle::None,
+        };
+        assembly.with_handle(handle)
+    }
+
+    /// The block, for a model jointed in this way: `to_mm` mm to a unit of the job, `thickness` the board's in mm and
+    /// `cutter` the cutter's.
+    pub(super) fn show(&mut self, ui: &mut Ui, joints: Joints, to_mm: f64, unit: &str, [thickness, cutter]: [f64; 2]) {
+        crate::ui::small_caps(ui, tr("Assembly"));
+        self.screw_rows(ui, to_mm, unit, cutter);
+        self.finger_row(ui, to_mm, unit, thickness);
+        if joints.has_handles() {
+            self.handle_rows(ui, to_mm, unit);
+        }
+    }
+
+    /// Screw holes in the fingers, and how wide; wood screws, or bolts of a metric size and how long.
+    fn screw_rows(&mut self, ui: &mut Ui, to_mm: f64, unit: &str, cutter: f64) {
+        ui.horizontal(|ui| {
+            ui.checkbox(&mut self.screws, tr("Screw holes"))
+                .on_hover_text(tr("A hole in the middle of every finger, through it into the end of the panel it meets."));
+            if self.screws {
+                ui.label(tr("Diameter"));
+                length_box(ui, &mut self.screw, to_mm);
+                ui.label(unit);
+            }
+        });
+        if !self.screws {
+            return;
+        }
+        let mut names = vec![tr("Wood screws")];
+        names.extend(BOLTS_MM.iter().map(|(name, ..)| *name));
+        if let Some(k) = crate::ui::pills(ui, &names, self.bolt.map_or(0, |b| b + 1)) {
+            self.bolt = k.checked_sub(1);
+            if let Some((_, hole, ..)) = self.bolt.and_then(|b| BOLTS_MM.get(b)) {
+                self.screw = *hole;
+            }
+        }
+        if self.bolt.is_some() {
+            ui.horizontal(|ui| {
+                ui.label(tr("Bolt length"))
+                    .on_hover_text(tr("Under its head. Its nut sits in a T-shaped slot cut into the panel it goes into."));
+                length_box(ui, &mut self.bolt_length, to_mm);
+                ui.label(unit);
+            });
+        }
+        if self.screw <= cutter {
+            let note = tr("Narrower than the cutter: drilled first, with a toolpath of their own.");
+            ui.label(RichText::new(note).size(11.5).color(MUTED()));
+        }
+    }
+
+    /// The width the fingers are wanted, instead of each model's own count.
+    fn finger_row(&mut self, ui: &mut Ui, to_mm: f64, unit: &str, thickness: f64) {
+        ui.horizontal(|ui| {
+            let was = self.fingers;
+            ui.checkbox(&mut self.fingers, tr("Finger width")).on_hover_text(tr(
+                "Fingers about this wide, as near as the edges let them be. The counts of fingers above are not used then.",
+            ));
+            if self.fingers && !was && self.finger <= 0.0 {
+                self.finger = FINGER_BOARDS * thickness;
+            }
+            if self.fingers {
+                length_box(ui, &mut self.finger, to_mm);
+                ui.label(unit);
+            }
+        });
+    }
+
+    /// The style of the handles on the walls that take them, and its sizes.
+    fn handle_rows(&mut self, ui: &mut Ui, to_mm: f64, unit: &str) {
+        ui.label(RichText::new(tr("Handles")).strong()).on_hover_text(tr("On the walls of the model that take them."));
+        let names = [tr("No handle"), tr("Hand hole"), tr("Raised handle"), tr("Finger notch")];
+        if let Some(k) = crate::ui::pills(ui, &names, self.handle) {
+            self.handle = k;
+        }
+        match self.handle {
+            HAND_HOLE | RAISED => {
+                let tip = if self.handle == HAND_HOLE {
+                    tr("A hand hole, rounded at its ends, near the top of the wall.")
+                } else {
+                    tr("The top of the wall rises in a rounded bump with a hand hole in it; the wall stays full height elsewhere.")
+                };
+                ui.horizontal(|ui| {
+                    ui.label(tr("Width")).on_hover_text(tip);
+                    length_box(ui, &mut self.hand_hole[0], to_mm);
+                    ui.label(tr("Height"));
+                    length_box(ui, &mut self.hand_hole[1], to_mm);
+                    ui.label(unit);
+                });
+            }
+            NOTCH => {
+                ui.horizontal(|ui| {
+                    ui.label(tr("Width")).on_hover_text(tr("A half-round dip in the top of the wall, to pull or lift by."));
+                    length_box(ui, &mut self.notch[0], to_mm);
+                    ui.label(tr("Depth"));
+                    length_box(ui, &mut self.notch[1], to_mm);
+                    ui.label(unit);
+                });
+            }
+            _ => {}
+        }
+        if self.handle != NO_HANDLE {
+            let note = tr("Every inside corner is cleared for the cutter.");
+            ui.label(RichText::new(note).size(11.5).color(MUTED()));
+        }
+    }
+}
+
+/// A box for a length kept in mm, shown in the job's unit.
+fn length_box(ui: &mut Ui, mm: &mut f64, to_mm: f64) {
+    let mut shown = *mm / to_mm;
+    if crate::ui::number(ui, &mut shown, BOX_WIDTH) {
+        *mm = shown * to_mm;
+    }
+}

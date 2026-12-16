@@ -324,15 +324,15 @@
 # "Pivot TopRight"
 # drag
 # "Make"
-  1 left=none tab=Make shown=acab
+  1 left=none tab=Make shown=6607
 # right click
-  2 shown=efd2
+  2 shown=770c
 # key Equals
 # key Alt+Num5
 # paste + key N
-  1 tool=Nodes shown=c628
+  1 tool=Nodes shown=b9e8
 # right click
-  2 shown=acab
+  2 shown=6607
 # paste
 # "Sheets" + key Escape
   1 tool=Select
@@ -370,7 +370,7 @@
 # right click
   1 left=none status="Form closed."
 # type "1"
-  1 shown=b437
+  1 shown=d66a
 # drag
   3 dragging=true
   6 dragging=false

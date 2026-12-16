@@ -81,7 +81,7 @@
 # "Left"
 # type "π"
 # "Make"
-  1 left=none tab=Make shown=318f
+  1 left=none tab=Make shown=49d8
 # key C
   1 left=Draw(Circle) shown=4033
 # key Z
@@ -198,7 +198,7 @@
 # "Snap to grid"
 # "Cancel"
   1 left=none from=[382 817] to [437 762] status="Working on sheet 1." undo=4/0 dirty=true project=576c7594 shown=8d63
-  2 from=[382 803] to [437 748] shown=d517
+  2 from=[382 803] to [437 748] shown=c0f2
 # key G + key Alt+S
   1 status="Select two or more shapes to group."
 # cut

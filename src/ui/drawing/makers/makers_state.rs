@@ -1,11 +1,12 @@
 //! What the Make tab keeps while Burin is open: the family open, the model chosen, the values set
 //! for each model, the board, cutter and play, and the pieces they make.
 
+use super::assembly_form::AssemblyForm;
 use super::preview;
 use super::types::Made;
 use crate::cam::toolpath::OpKind;
 use crate::geom::Path;
-use crate::makers::{self, Common, Family, Maker, MakerProblem, Piece, Values};
+use crate::makers::{self, Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Values};
 use crate::project::{Doc, Units};
 use std::collections::{BTreeMap, HashMap};
 
@@ -27,6 +28,8 @@ pub(in crate::ui) struct MakersState {
     cutter: Option<f64>,
     /// The play left in joints.
     play: f64,
+    /// How the pieces of a model jointed with fingers are put together: screws, bolts, finger width, handles.
+    assembly: AssemblyForm,
     /// Open a profile toolpath that cuts the pieces out, once they are placed.
     profile: bool,
     /// Write each piece's name on it.
@@ -46,6 +49,7 @@ impl Default for MakersState {
             thickness: None,
             cutter: None,
             play: FIRST_PLAY_MM,
+            assembly: AssemblyForm::default(),
             profile: true,
             labels: true,
             thumbnails: HashMap::new(),
@@ -80,13 +84,28 @@ impl MakersState {
         self.values.get_mut(self.chosen?)
     }
 
-    /// The board, the cutter and the play, in mm: those set here, else the job's thickness and the
+    /// The board, the cutter, the play and the assembly, in mm: those set here, else the job's thickness and the
     /// tool a new profile would take.
     pub(super) fn common(&self, doc: &Doc) -> Common {
         let to_mm = mm_per_unit(doc);
         let thickness = self.thickness.unwrap_or_else(|| doc.job.thickness() * to_mm);
         let cutter = self.cutter.unwrap_or_else(|| doc.toolpaths.new_op(OpKind::Profile, &doc.tools, &doc.job).tool.in_units(true).dia);
-        Common::new(thickness, cutter, self.play)
+        Common::new(thickness, cutter, self.play).with_assembly(self.assembly())
+    }
+
+    /// How the pieces are put together: glued for a model not jointed with fingers, whatever was chosen for another.
+    fn assembly(&self) -> Assembly {
+        match self.chosen() {
+            Some(maker) if maker.joints.has_fingers() => self.assembly.assembly(),
+            _ => Assembly::glued(),
+        }
+    }
+
+    /// The Assembly block, when the model chosen is jointed with fingers.
+    pub(super) fn show_assembly(&mut self, ui: &mut egui::Ui, doc: &Doc) {
+        let Some(joints) = self.chosen().map(|m| m.joints).filter(|j| *j != Joints::None) else { return };
+        let common = self.common(doc);
+        self.assembly.show(ui, joints, mm_per_unit(doc), doc.job.unit(), [common.thickness(), common.cutter()]);
     }
 
     pub(super) fn set_thickness(&mut self, mm: f64) {
@@ -141,7 +160,8 @@ impl MakersState {
 
     /// The model's pieces at their start, packed square, for its row: worked out the first time.
     pub(super) fn thumbnail(&mut self, maker: &'static Maker, doc: &Doc) -> &[Path] {
-        let common = self.common(doc);
+        // Glued, whatever was chosen for the model open.
+        let common = self.common(doc).with_assembly(Assembly::glued());
         self.thumbnails.entry(maker.key).or_insert_with(|| {
             let pieces = (maker.build)(&Values::starting(maker.settings), &common).unwrap_or_default();
             preview::drawn(&pieces, preview::PICTURE_ASPECT)

@@ -10560,6 +10560,42 @@ msgstr "Trop court pour deux berceaux de cette planche"
 msgid "The beams are too thin for the cutter"
 msgstr "Les poutres sont trop minces pour la fraise"
 
+msgid "Assembly"
+msgstr "Assemblage"
+
+msgid "Finger width"
+msgstr "Largeur des doigts"
+
+msgid "Fingers about this wide, as near as the edges let them be. The counts of fingers above are not used then."
+msgstr "Des doigts d'environ cette largeur, au plus près que les bords le permettent. Les nombres de doigts ci-dessus ne servent plus alors."
+
+msgid "No handle"
+msgstr "Sans poignée"
+
+msgid "Hand hole"
+msgstr "Trou de main"
+
+msgid "Raised handle"
+msgstr "Poignée surélevée"
+
+msgid "Finger notch"
+msgstr "Encoche"
+
+msgid "On the walls of the model that take them."
+msgstr "Sur les parois du modèle qui en reçoivent."
+
+msgid "A hand hole, rounded at its ends, near the top of the wall."
+msgstr "Un trou pour la main, arrondi aux deux bouts, en haut de la paroi."
+
+msgid "The top of the wall rises in a rounded bump with a hand hole in it; the wall stays full height elsewhere."
+msgstr "Le haut de la paroi monte en une bosse arrondie percée d'un trou pour la main ; ailleurs, la paroi garde toute sa hauteur."
+
+msgid "A half-round dip in the top of the wall, to pull or lift by."
+msgstr "Un creux en demi-rond dans le haut de la paroi, pour tirer ou soulever."
+
+msgid "Every inside corner is cleared for the cutter."
+msgstr "Chaque angle rentrant est dégagé pour la fraise."
+
 msgid "The handle doesn't fit the piece called {}: make it smaller, taller than the cutter, or choose another."
 msgstr "La poignée ne tient pas sur la pièce « {} » : faites-la plus petite, plus haute que la fraise, ou choisissez-en une autre."
 

@@ -26,6 +26,14 @@ their pieces packed into a near-square block, instead of thin white strips with 
 preview of the pieces is always inside the tab, and taller when the tab is narrow; a setting's name wraps
 rather than push its number box out of the tab.
 
+**Screws, bolts and handles on every jointed model.** Under the board and cutter, an Assembly block appears for any
+model whose pieces go together with fingers: screw holes in every finger, as wide as you say, or metric bolts
+with their nut held in a T-shaped slot in the piece they go into; the width the fingers should be, instead of
+each model's own count; and, on the models that have walls for it (the open-front box, the compartment, divider,
+slanted and stepped trays and the card holder), a handle: a hand hole, a raised handle whose bump rises from the
+top of the wall, or a finger notch. What doesn't fit says why. The values are kept from one model to the next, and
+a model left alone is cut exactly as before.
+
 **Calculating a toolpath stays in the view you are in.** Burin no longer jumps to the 3D view and its
 simulation when a toolpath is made. Tick "Open 3D View After Calculating" in the Toolpaths menu to have it
 do so again; the choice is kept.

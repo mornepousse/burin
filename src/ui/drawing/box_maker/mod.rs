@@ -14,6 +14,7 @@ mod box_form;
 mod window;
 
 pub(crate) use box_form::BoxForm;
+pub(in crate::ui) use box_form::BOLTS_MM;
 
 /// How far past the board a cut-out goes, in millimetres, so the panels come free.
 pub(in crate::ui) const THROUGH_MM: f64 = 0.3;

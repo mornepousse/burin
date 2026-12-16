@@ -321,14 +321,14 @@
 # click the drawing
 # key D + "Import a file: drawing, picture or 3D model"
 # "×"
-  1 left=none shapes=[8] leaving=Some(CloseTab) status="Form closed." undo=7/0 project=42506be0 shown=446c
-  2 shown=cc84
+  1 left=none shapes=[8] leaving=Some(CloseTab) status="Form closed." undo=7/0 project=42506be0 shown=eabd
+  2 shown=d21d
 # key Num0
-  1 undo=8/0 project=9ad9c606 shown=2a3b
+  1 undo=8/0 project=9ad9c606 shown=e5c2
 # drag
 # "Storage" + type ""
   1 leaving=None
-  2 shown=3b54
+  2 shown=c9f3
 # key F11 + "Cut"
   1 left=none shut shapes=[] copied=1 from=[842 489] to [875 457] undo=9/0 project=9d2cf970 shown=e501
   2 shown=a704 (text to the clipboard)

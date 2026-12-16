@@ -9,6 +9,7 @@ use crate::ui::app::*;
 use crate::ui::theme::{ERROR, MUTED};
 use egui::{RichText, Ui};
 
+mod assembly_form;
 mod makers_state;
 mod pack;
 mod place;
@@ -25,6 +26,7 @@ impl ShapeWindows {
     pub(in crate::ui) fn make_tab(&mut self, ui: &mut Ui, work: &mut Work) -> Option<Placed> {
         crate::ui::small_caps(ui, tr("Board and cutter"));
         settings_form::common_row(ui, &mut self.makers, &work.doc);
+        self.makers.show_assembly(ui, &work.doc);
         ui.separator();
         tiles::families(ui, &mut self.makers, &work.doc);
         ui.separator();

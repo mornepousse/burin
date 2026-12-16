@@ -129,7 +129,11 @@ fn row(ui: &mut Ui, name: &str, about: &str, picture: Picture, chosen: bool) -> 
     ui.painter().galley(name_at, title.clone(), TEXT());
     ui.painter().galley(name_at + vec2(0.7, 0.0), title.clone(), TEXT());
     ui.painter().galley(pos2(left, top + title.size().y + 2.0), text, MUTED());
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
+    // Read out with its name as the label and what it is as its value: the text is painted, so nothing else says it.
+    resp.widget_info(|| egui::WidgetInfo {
+        current_text_value: Some(about.to_string()),
+        ..egui::WidgetInfo::labeled(egui::Role::Button, true, name)
+    });
     let resp = if cut { resp.on_hover_text(format!("{name}: {about}")) } else { resp };
     resp.clicked()
 }
