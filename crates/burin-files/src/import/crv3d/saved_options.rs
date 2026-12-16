@@ -125,6 +125,7 @@ pub(super) fn read_options(settings: &[(String, Setting)], kind: &str) -> SavedO
     o
 }
 
+/// Reads the cut direction, the tabs, the corners and the stepdown.
 fn read_cut_style_and_tabs(r: &SettingReader, o: &mut SavedOptions) {
     // Checked on the jobs' own moves: 0 turns the way a climb cut does, 1 the other way.
     o.climb = r.whole(if r.is_pocket() { "_pkpdCutDirection" } else { "_ppdCutDirection" }).map(|d| d == 0);
@@ -137,6 +138,7 @@ fn read_cut_style_and_tabs(r: &SettingReader, o: &mut SavedOptions) {
     o.keep_exact = r.flag("_mctddKeepToolStepdown");
 }
 
+/// Reads how the tool ramps into the material.
 fn read_ramping(r: &SettingReader, o: &mut SavedOptions) {
     let pocket = r.is_pocket();
     o.ramp = if pocket { r.flag("_pkpdDoRamping") } else { r.flag("_mcrdDoRamping") };
@@ -148,6 +150,7 @@ fn read_ramping(r: &SettingReader, o: &mut SavedOptions) {
     o.ramp_on_lead = r.flag("_mcrdRampOnLeadIn");
 }
 
+/// Reads the lead-in and lead-out and the overcut.
 fn read_leads(r: &SettingReader, o: &mut SavedOptions) {
     // The file calls the "add leads" tick by this name.
     o.lead = r.flag("_mcldDoRamping");
@@ -159,6 +162,7 @@ fn read_leads(r: &SettingReader, o: &mut SavedOptions) {
     o.overcut = r.num("_mcldOvercutDistance");
 }
 
+/// Reads the last pass and the thickness left for it.
 fn read_last_pass(r: &SettingReader, o: &mut SavedOptions) {
     o.last_pass = r.flag("lpaDoFullPass");
     o.last_allowance = r.num("lpaAllowance");
@@ -166,6 +170,7 @@ fn read_last_pass(r: &SettingReader, o: &mut SavedOptions) {
     o.last_thickness = if r.flag("_mctddUseLastPassThickness") { r.num("_mctddLastPassThickness") } else { None };
 }
 
+/// Reads where the cut starts and the order the shapes are cut in.
 fn read_start_and_order(r: &SettingReader, o: &mut SavedOptions) {
     // Older files spell this one differently; where both are there, the newer spelling counts.
     o.keep_starts = match r.get("_ppdKeepStartPoints") {
@@ -183,6 +188,7 @@ fn read_start_and_order(r: &SettingReader, o: &mut SavedOptions) {
     });
 }
 
+/// Reads the raster rows, the outline pass, the area-clear tool and the peck drilling.
 fn read_pocket_and_drill(r: &SettingReader, o: &mut SavedOptions) {
     o.peck = r.flag("_dpdPeckDrill");
     o.retract_gap = r.num("_dpdRetractGap");
@@ -195,6 +201,7 @@ fn read_pocket_and_drill(r: &SettingReader, o: &mut SavedOptions) {
     o.area_clear = r.flag("_pkpdUseAreaClearTool");
 }
 
+/// Reads the flat bottom of a V-carve and whether the toolpath is made in a way this program cannot do again.
 fn read_special(r: &SettingReader, o: &mut SavedOptions) {
     o.flat_depth = if r.kind == "VCarveToolpath" && r.flag("_vcpdDoFlatBottom") { r.num("_vcpdFlatDepth") } else { None };
     o.special = if r.is_pocket() {

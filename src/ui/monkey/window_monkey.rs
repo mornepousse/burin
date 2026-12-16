@@ -102,6 +102,7 @@ fn window_harness() -> Harness<'static, App> {
     h
 }
 
+/// Moves the pointer to `at` and presses and releases `button` there.
 fn pointer_click(h: &Harness<'static, App>, at: Pos2, button: PointerButton, modifiers: Modifiers) {
     h.event(Event::PointerMoved(at));
     h.event(Event::PointerButton { pos: at, button, pressed: true, modifiers });
@@ -155,6 +156,7 @@ fn spot(dice: &mut Dice, drawing: egui::Rect) -> Pos2 {
     Pos2::new(drawing.min.x + dice.unit() * drawing.width(), drawing.min.y + dice.unit() * drawing.height())
 }
 
+/// Presses one control picked at random from those on screen.
 fn press_a_control(h: &Harness<'static, App>, dice: &mut Dice) -> String {
     let found = controls(h);
     if found.is_empty() {
@@ -165,6 +167,7 @@ fn press_a_control(h: &Harness<'static, App>, dice: &mut Dice) -> String {
     format!("press {role:?} \"{label}\"")
 }
 
+/// Clicks at a random point of the drawing, or drags from one random point to another, with random modifier keys.
 fn click_or_drag_the_drawing(h: &mut Harness<'static, App>, dice: &mut Dice, drawing: egui::Rect) -> String {
     let (from, to) = (spot(dice, drawing), spot(dice, drawing));
     let modifiers = *dice.pick(&[Modifiers::NONE, Modifiers::NONE, Modifiers::SHIFT, Modifiers::COMMAND, Modifiers::ALT]);
@@ -183,6 +186,7 @@ fn click_or_drag_the_drawing(h: &mut Harness<'static, App>, dice: &mut Dice, dra
     format!("drag {from:?} to {to:?} {modifiers:?}")
 }
 
+/// Presses one key from the list, with random modifier keys.
 fn press_a_key(h: &Harness<'static, App>, dice: &mut Dice) -> String {
     let key = *dice.pick(PRESSED_KEYS);
     let modifiers = *dice.pick(&[
@@ -197,6 +201,7 @@ fn press_a_key(h: &Harness<'static, App>, dice: &mut Dice) -> String {
     format!("key {modifiers:?} {key:?}")
 }
 
+/// Types one of the sample texts into a random text box, then sometimes presses Enter.
 fn type_in_a_box(h: &mut Harness<'static, App>, dice: &mut Dice) -> String {
     let boxes: Vec<egui::Rect> =
         h.query_all_by_role(Role::TextInput).map(|n| n.rect()).filter(|r| r.min.x < 1600.0 && r.min.y < 960.0).collect();
@@ -215,6 +220,7 @@ fn type_in_a_box(h: &mut Harness<'static, App>, dice: &mut Dice) -> String {
     format!("type \"{text}\" at {:?}", rect.center())
 }
 
+/// Turns the mouse wheel up or down at a random point of the drawing.
 fn wheel_on_the_drawing(h: &Harness<'static, App>, dice: &mut Dice, drawing: egui::Rect) -> String {
     let at = spot(dice, drawing);
     let delta = vec2(0.0, if dice.below(2) == 0 { 120.0 } else { -120.0 });
@@ -229,6 +235,7 @@ fn wheel_on_the_drawing(h: &Harness<'static, App>, dice: &mut Dice, drawing: egu
     format!("wheel {delta:?} at {at:?}")
 }
 
+/// Right-clicks at a random point of the drawing.
 fn right_click_the_drawing(h: &Harness<'static, App>, dice: &mut Dice, drawing: egui::Rect) -> String {
     let at = spot(dice, drawing);
     pointer_click(h, at, PointerButton::Secondary, Modifiers::NONE);

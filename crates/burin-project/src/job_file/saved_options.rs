@@ -191,6 +191,7 @@ pub(super) fn saved_options(op: &mut Op, o: &SavedOptions) {
     set_raster_and_drill(op, o);
 }
 
+/// Sets the cut direction, the tabs, the corners and the stepdown the file says.
 fn set_cut_style_and_tabs(op: &mut Op, o: &SavedOptions) {
     op.climb = o.climb.unwrap_or(op.climb);
     op.tabs = o.tabs;
@@ -208,6 +209,7 @@ fn set_cut_style_and_tabs(op: &mut Op, o: &SavedOptions) {
     op.keep_exact = o.keep_exact;
 }
 
+/// Sets how the tool ramps into the material.
 fn set_ramp(op: &mut Op, o: &SavedOptions) {
     op.ramp = o.ramp;
     op.ramp_kind = match o.ramp_kind {
@@ -222,6 +224,7 @@ fn set_ramp(op: &mut Op, o: &SavedOptions) {
     op.ramp_on_lead = o.ramp_on_lead;
 }
 
+/// Sets the lead-in and lead-out and the overcut.
 fn set_leads(op: &mut Op, o: &SavedOptions) {
     op.lead = o.lead;
     op.lead_circular = o.lead_circular;
@@ -232,6 +235,7 @@ fn set_leads(op: &mut Op, o: &SavedOptions) {
     op.overcut = o.overcut.unwrap_or(op.overcut);
 }
 
+/// Sets the last pass and the thickness left for it.
 fn set_last_pass(op: &mut Op, o: &SavedOptions) {
     op.last_pass = o.last_pass;
     op.last_allowance = o.last_allowance.unwrap_or(op.last_allowance);
@@ -239,6 +243,7 @@ fn set_last_pass(op: &mut Op, o: &SavedOptions) {
     op.last_thickness = o.last_thickness.unwrap_or(0.0);
 }
 
+/// Sets where the cut starts, kept or nearest a point of the shape's box.
 fn set_start_point(op: &mut Op, o: &SavedOptions) {
     if o.keep_starts {
         op.start_at = toolpath::StartAt::Keep;
@@ -250,6 +255,7 @@ fn set_start_point(op: &mut Op, o: &SavedOptions) {
     }
 }
 
+/// Sets the order the shapes are cut in.
 fn set_order(op: &mut Op, o: &SavedOptions) {
     if o.sequence.is_empty() && !o.selection_order {
         return;
@@ -263,6 +269,7 @@ fn set_order(op: &mut Op, o: &SavedOptions) {
     op.order = if selection { toolpath::Order::AsDrawn } else { toolpath::Order::Nearest };
 }
 
+/// Sets the raster rows, the outline pass and the peck drilling.
 fn set_raster_and_drill(op: &mut Op, o: &SavedOptions) {
     op.peck = o.peck;
     op.retract_gap = o.retract_gap.unwrap_or(op.retract_gap);
