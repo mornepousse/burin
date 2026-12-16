@@ -5,12 +5,18 @@ use super::common::Common;
 use super::piece::Piece;
 use super::problem::MakerProblem;
 use crate::boxes::edge::Edge;
-use crate::boxes::outline::traced;
+use crate::boxes::outline::{traced, traced_trimmed};
+use crate::geom::P;
 
 /// The piece whose four edges, bottom, right, top and left (anticlockwise), are `edges`: their
 /// fingers with the common play, every inside corner cleared for the cutter.
 pub(super) fn jointed(name: &'static str, edges: &[Edge; 4], common: &Common) -> Piece {
     Piece::new(name, traced(edges, common.play(), common.relief()))
+}
+
+/// The same piece with `trim` taken to its outline before its corners are cleared: its top cut slanted, or in stairs.
+pub(super) fn jointed_trimmed(name: &'static str, edges: &[Edge; 4], common: &Common, trim: impl FnOnce(&[P]) -> Vec<P>) -> Piece {
+    Piece::new(name, traced_trimmed(edges, common.play(), common.relief(), trim))
 }
 
 /// Refuses lengths jointed with fingers that are no longer than the board is thick twice over: the

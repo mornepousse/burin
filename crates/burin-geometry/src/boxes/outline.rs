@@ -17,6 +17,12 @@ pub(crate) fn traced(edges: &[Edge; 4], play: f64, relief: f64) -> Vec<P> {
     finished(&jointed(edges, play, None), relief)
 }
 
+/// The same as [`traced`], with `trim` taken to the outline, fingers and all, before its inside corners are
+/// cleared: a panel whose top is cut slanted or in stairs.
+pub(crate) fn traced_trimmed(edges: &[Edge; 4], play: f64, relief: f64, trim: impl FnOnce(&[P]) -> Vec<P>) -> Vec<P> {
+    finished(&trim(&jointed(edges, play, None)), relief)
+}
+
 /// The closed outline of a panel whose four edges are `edges`, its corners not yet cleared: each
 /// edge's fingers with `play`, and with `nut` a T-shaped slot in the middle of each gap.
 pub(super) fn jointed(edges: &[Edge; 4], play: f64, nut: Option<&TSlot>) -> Vec<P> {
@@ -48,7 +54,7 @@ pub(super) fn on_edge(edges: &[Edge; 4], i: usize, [along, depth]: [f64; 2]) -> 
 
 /// The closed anticlockwise outline without its straight-through points, every inside corner cleared
 /// by a relief of radius `relief`.
-pub(super) fn finished(outline: &[P], relief: f64) -> Vec<P> {
+pub(crate) fn finished(outline: &[P], relief: f64) -> Vec<P> {
     cleared(&straightened(outline), relief)
 }
 

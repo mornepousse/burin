@@ -15,6 +15,12 @@ in a grid, in a circle or to mount a fan, and shows only the settings of the pat
 Boxes family, beside the box maker, is a box with no top and no front, its base, back and sides jointed
 with fingers. More will come.
 
+**Trays, boxes and shelves to keep things in.** The Storage family of the Make tab has twelve models: a tray
+cut into compartments by crossing dividers, a tray with loose dividers that slide into grooves, slanted and
+stepped trays, a card holder, a drill bit box with graduated holes, a pen holder, a paint pot box, a storage
+shelf, a spice rack, a tin rack and a bottle stand. Their boards go together with fingers, tabs through
+slots, or half-laps, with the cutter's reliefs already in the corners.
+
 **Calculating a toolpath stays in the view you are in.** Burin no longer jumps to the 3D view and its
 simulation when a toolpath is made. Tick "Open 3D View After Calculating" in the Toolpaths menu to have it
 do so again; the choice is kept.

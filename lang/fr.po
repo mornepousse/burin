@@ -10308,3 +10308,242 @@ msgstr "Traits gravés"
 
 msgid "The engraving could not be worked out: {}"
 msgstr "La gravure n'a pas pu être calculée : {}"
+
+#. Things to make: trays split into compartments.
+msgid "Compartment Tray"
+msgstr "Casier à cases"
+
+msgid "A tray cut into compartments by dividers that cross each other, each slotted into the walls."
+msgstr "Un bac découpé en cases par des séparations qui se croisent, chacune emboîtée dans les parois."
+
+msgid "Compartments across"
+msgstr "Cases en largeur"
+
+msgid "Compartments from front to back"
+msgstr "Cases de l'avant à l'arrière"
+
+msgid "Lengthwise Divider"
+msgstr "Séparation en long"
+
+msgid "Crosswise Divider"
+msgstr "Séparation en travers"
+
+msgid "Divider Tray"
+msgstr "Plateau à séparations"
+
+msgid "A tray with loose dividers that slide into grooves in its sides, with a hole to lift each out by."
+msgstr "Un plateau à séparations libres qui glissent dans des rainures des côtés, avec un trou pour sortir chacune."
+
+msgid "Groove depth"
+msgstr "Profondeur des rainures"
+
+msgid "Grip hole"
+msgstr "Trou de préhension"
+
+msgid "Divider"
+msgstr "Séparation"
+
+msgid "Slanted Tray"
+msgstr "Plateau incliné"
+
+msgid "A row of compartments with a high back and a low front, to pick cards, tokens or small parts from."
+msgstr "Une rangée de cases au dos haut et à l'avant bas, pour y prendre cartes, jetons ou petites pièces."
+
+msgid "Compartments"
+msgstr "Cases"
+
+msgid "Width of a compartment"
+msgstr "Largeur d'une case"
+
+msgid "Back height"
+msgstr "Hauteur à l'arrière"
+
+msgid "Front height"
+msgstr "Hauteur à l'avant"
+
+msgid "Stepped Tray"
+msgstr "Plateau en gradins"
+
+msgid "A row of compartments whose sides go down in stairs towards the front, to see and reach small parts."
+msgstr "Une rangée de cases dont les côtés descendent en gradins vers l'avant, pour voir et attraper les petites pièces."
+
+msgid "Stairs"
+msgstr "Gradins"
+
+msgid "Card Holder"
+msgstr "Présentoir à cartes"
+
+msgid "A shelf for piles of cards or notes side by side: open at the front, its sides sloping down from the back."
+msgstr "Une étagère pour des piles de cartes ou de notes côte à côte : ouverte devant, ses côtés descendent depuis le fond."
+
+msgid "Too many compartments for the tray"
+msgstr "Trop de cases pour le plateau"
+
+msgid "The grooves are too deep for the board"
+msgstr "Les rainures sont trop profondes pour la planche"
+
+msgid "Too many dividers for the tray"
+msgstr "Trop de séparations pour le plateau"
+
+msgid "Floor"
+msgstr "Fond"
+
+#. Things to make: boxes with plates and shelves inside, racks.
+msgid "Drill Bit Box"
+msgstr "Boîte à forets"
+
+msgid "A box for drill bits: shelves with holes that grow from size to size, the sizes engraved on the top shelf."
+msgstr "Une boîte à forets : des étagères percées de trous qui grandissent de taille en taille, les tailles gravées sur l'étagère du haut."
+
+msgid "Shelves"
+msgstr "Étagères"
+
+msgid "Space under each shelf"
+msgstr "Espace sous chaque étagère"
+
+msgid "Sizes"
+msgstr "Tailles"
+
+msgid "Holes for each size"
+msgstr "Trous par taille"
+
+msgid "Smallest hole"
+msgstr "Plus petit trou"
+
+msgid "Growth from one size to the next"
+msgstr "Écart d'une taille à la suivante"
+
+msgid "Top Shelf"
+msgstr "Étagère du haut"
+
+msgid "Shelf"
+msgstr "Étagère"
+
+msgid "The holes don't fit on the shelf"
+msgstr "Les trous ne tiennent pas sur l'étagère"
+
+msgid "The shelves don't fit in the box"
+msgstr "Les étagères ne tiennent pas dans la boîte"
+
+msgid "Pen Holder"
+msgstr "Pot à crayons"
+
+msgid "An open box for pens, with two plates of round holes at two heights to hold them upright."
+msgstr "Une boîte ouverte pour les stylos, avec deux plaques de trous ronds à deux hauteurs pour les tenir droits."
+
+msgid "Top plate below the rim"
+msgstr "Plaque du haut sous le bord"
+
+msgid "Space between the plates"
+msgstr "Espace entre les plaques"
+
+msgid "Pens across"
+msgstr "Stylos en largeur"
+
+msgid "Pens from front to back"
+msgstr "Stylos de l'avant à l'arrière"
+
+msgid "Pen diameter"
+msgstr "Diamètre d'un stylo"
+
+msgid "Cap diameter"
+msgstr "Diamètre d'un capuchon"
+
+msgid "The caps don't fit side by side"
+msgstr "Les capuchons ne tiennent pas côte à côte"
+
+msgid "Paint Pot Box"
+msgstr "Boîte à pots de peinture"
+
+msgid "A box for pots of paint: they stand on the floor and go through holes in a plate near the top."
+msgstr "Une boîte pour des pots de peinture : ils se posent sur le fond et passent dans les trous d'une plaque près du haut."
+
+msgid "Pot height"
+msgstr "Hauteur d'un pot"
+
+msgid "Pot diameter"
+msgstr "Diamètre d'un pot"
+
+msgid "Space between pots"
+msgstr "Espace entre les pots"
+
+msgid "A second plate lower down"
+msgstr "Une deuxième plaque plus bas"
+
+msgid "Rows shifted by half a pot"
+msgstr "Rangées décalées d'un demi-pot"
+
+msgid "Not even one pot fits in the box"
+msgstr "Pas même un pot ne tient dans la boîte"
+
+msgid "Storage Shelf"
+msgstr "Étagère de rangement"
+
+msgid "A shelf unit open at the front, with level shelves between its sides, for boxes and trays to slide into."
+msgstr "Un meuble à étagères ouvert devant, avec des tablettes entre ses côtés, où glisser des boîtes et des bacs."
+
+msgid "Height of a compartment"
+msgstr "Hauteur d'une case"
+
+msgid "Spice Rack"
+msgstr "Étagère à épices"
+
+msgid "A rack for jars of spices: shelves with a round scoop for each jar, open at the front."
+msgstr "Une étagère pour des pots d'épices : des tablettes creusées d'un rond pour chaque pot, ouverte devant."
+
+msgid "Jar diameter"
+msgstr "Diamètre d'un pot"
+
+msgid "Space between jars"
+msgstr "Espace entre les pots"
+
+msgid "Jars on a shelf"
+msgstr "Pots par tablette"
+
+msgid "Height of a jar"
+msgstr "Hauteur d'un pot"
+
+msgid "The jars are deeper than the shelves"
+msgstr "Les pots sont plus larges que les tablettes ne sont profondes"
+
+msgid "Tin Rack"
+msgstr "Étagère à boîtes rondes"
+
+msgid "A rack for round tins: shelves for rows of tins side by side, as many deep as asked, open at the front."
+msgstr "Une étagère pour des boîtes rondes : des tablettes pour des rangées côte à côte, sur la profondeur voulue, ouverte devant."
+
+msgid "Tin diameter"
+msgstr "Diamètre d'une boîte"
+
+msgid "Tin height"
+msgstr "Hauteur d'une boîte"
+
+msgid "Tins across a shelf"
+msgstr "Boîtes en largeur"
+
+msgid "Tins deep"
+msgstr "Boîtes en profondeur"
+
+msgid "Bottle Stand"
+msgstr "Support de bouteilles couchées"
+
+msgid "A stand for bottles lying in a row: two cradles scooped for the bottles, joined by beams that lock into them."
+msgstr "Un support pour des bouteilles couchées en rangée : deux berceaux creusés pour les bouteilles, reliés par des poutres qui s'emboîtent."
+
+msgid "Bottle diameter"
+msgstr "Diamètre d'une bouteille"
+
+msgid "Bottles in a row"
+msgstr "Bouteilles par rangée"
+
+msgid "Scoop depth"
+msgstr "Profondeur du creux"
+
+msgid "Cradle"
+msgstr "Berceau"
+
+msgid "Beam"
+msgstr "Poutre"
+
+msgid "The scoops are deeper than the bottles are wide"
+msgstr "Les creux sont plus profonds que les bouteilles ne sont larges"

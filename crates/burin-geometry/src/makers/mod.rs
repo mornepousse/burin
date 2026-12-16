@@ -18,6 +18,7 @@ mod mechanical;
 mod piece;
 mod problem;
 mod setting;
+mod storage;
 mod values;
 
 pub use catalogue::{catalogue, find, MAKERS};
