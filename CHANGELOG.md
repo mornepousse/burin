@@ -6,6 +6,8 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
 
 ## Unreleased
 
+## 0.22.2 (2026-12-16)
+
 **The pocket, drilling and engraving forms get the profile form's look.** Each optional choice
 sits in its own frame. A drawing is always shown and follows the values: a pocket from above
 (rings, rows at their angle, adaptive loops, the pass round the wall, the stepover beside it), the
