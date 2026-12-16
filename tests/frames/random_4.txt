@@ -69,10 +69,10 @@
   5 from=[485 462] to [519 428]
 # click the drawing + key Alt+End
 # "Adjust"
-  1 shown=1084
+  1 shown=e923
 # "Show the 3D model" + key Alt+D
   1 view=3D stacked
-  2 shown=e899
+  2 shown=d439
 # wheel + "Toolpath preview"
   1 right=Preview shown=cd15
 # "Tile Windows Vertical" + no box

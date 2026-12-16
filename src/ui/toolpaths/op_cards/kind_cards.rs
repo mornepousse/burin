@@ -6,6 +6,9 @@ use crate::ui::panels::note;
 use crate::ui::theme;
 use crate::ui::toolpaths::clearing_diagrams::engrave_diagram;
 use crate::ui::toolpaths::drill_diagrams::peck_diagram;
+use crate::ui::toolpaths::carve_diagrams::{
+    flats_diagram, flute_diagram, moulding_diagram, texture_diagram, thread_diagram, vcarve_diagram, whole_flat_diagram,
+};
 use crate::ui::{card, framed_group, labelled, labelled_count, labelled_formula};
 use egui::{RichText, Ui};
 
@@ -113,13 +116,17 @@ pub(in crate::ui::toolpaths) fn flute_cards(ui: &mut Ui, op: &mut Op) {
         ) {
             op.flute_ends = [FluteEnds::Both, FluteEnds::Start, FluteEnds::End][k];
         }
-        let mut share = op.flute_ramp as f32;
-        ui.label(crate::i18n::tr("Ramp length"));
-        ui.spacing_mut().slider_width = 120.0;
-        if ui.add(egui::Slider::new(&mut share, 1.0..=100.0).step_by(1.0).custom_formatter(|v, _| tf!("{}%", format!("{v:.0}")))).changed()
-        {
-            op.flute_ramp = share as f64;
-        }
+        framed_group(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 4.0;
+            let mut share = op.flute_ramp as f32;
+            ui.label(crate::i18n::tr("Ramp length"));
+            ui.spacing_mut().slider_width = 120.0;
+            let formatter = |v: f64, _: std::ops::RangeInclusive<usize>| tf!("{}%", format!("{v:.0}"));
+            if ui.add(egui::Slider::new(&mut share, 1.0..=100.0).step_by(1.0).custom_formatter(formatter)).changed() {
+                op.flute_ramp = share as f64;
+            }
+            flute_diagram(ui, op);
+        });
     });
 }
 
@@ -134,14 +141,20 @@ pub(in crate::ui::toolpaths) fn thread_cards(ui: &mut Ui, op: &mut Op, unit: &st
         ) {
             op.thread_inside = k == 0;
         }
-        labelled(ui, crate::i18n::tr("Pitch"), theme::LABEL_ANGLE_ROWS, &mut op.thread_pitch, theme::FIELD_FORM_WIDER, unit);
-        let mut depth = toolpath::thread_depth(op);
-        if labelled(ui, crate::i18n::tr("Thread depth"), theme::LABEL_ANGLE_ROWS, &mut depth, theme::FIELD_FORM_WIDER, unit) {
-            op.thread_depth = depth.max(0.0);
-        }
-        labelled_count(ui, crate::i18n::tr("Passes"), theme::LABEL_ANGLE_ROWS, &mut op.thread_passes, theme::FIELD_FORM_WIDER);
-        op.thread_passes = op.thread_passes.max(1);
-        ui.checkbox(&mut op.thread_left, crate::i18n::tr("Left-hand thread"));
+        framed_group(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 4.0;
+            thread_diagram(ui, op, unit);
+            labelled(ui, crate::i18n::tr("Pitch"), theme::LABEL_ANGLE_ROWS, &mut op.thread_pitch, theme::FIELD_FORM_WIDER, unit);
+            let mut depth = toolpath::thread_depth(op);
+            if labelled(ui, crate::i18n::tr("Thread depth"), theme::LABEL_ANGLE_ROWS, &mut depth, theme::FIELD_FORM_WIDER, unit) {
+                op.thread_depth = depth.max(0.0);
+            }
+            labelled_count(ui, crate::i18n::tr("Passes"), theme::LABEL_ANGLE_ROWS, &mut op.thread_passes, theme::FIELD_FORM_WIDER);
+            op.thread_passes = op.thread_passes.max(1);
+        });
+        framed_group(ui, |ui| {
+            ui.checkbox(&mut op.thread_left, crate::i18n::tr("Left-hand thread"));
+        });
         let wording = crate::i18n::tr(
             "Each circle is the thread's outside diameter. A hole must be drilled to the \
             inside diameter first. The depth above says how long the thread is. Use a thread mill whose pitch \
@@ -155,52 +168,63 @@ pub(in crate::ui::toolpaths) fn texture_cards(ui: &mut Ui, op: &mut Op, unit: &s
     card(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 3.0;
         crate::ui::small_caps(ui, crate::i18n::tr("Texture"));
-        labelled_formula(
-            ui,
-            crate::i18n::tr("Max. Cut"),
-            theme::LABEL_TEXTURE_ROWS,
-            &mut op.tex_cut[1],
-            &mut op.formulas.texture_depth,
-            theme::FIELD_FORM_WIDE,
-            unit,
-        );
-        labelled(ui, crate::i18n::tr("Min. Cut"), theme::LABEL_TEXTURE_ROWS, &mut op.tex_cut[0], theme::FIELD_FORM_WIDE, unit);
-        labelled_formula(
-            ui,
-            crate::i18n::tr("Max. Length"),
-            theme::LABEL_TEXTURE_ROWS,
-            &mut op.tex_length[1],
-            &mut op.formulas.texture_length,
-            theme::FIELD_FORM_WIDE,
-            unit,
-        );
-        labelled(ui, crate::i18n::tr("Min. Length"), theme::LABEL_TEXTURE_ROWS, &mut op.tex_length[0], theme::FIELD_FORM_WIDE, unit);
-        ui.horizontal(|ui| {
-            ui.label(crate::i18n::tr("Max Overlap"));
-            ui.add(egui::Slider::new(&mut op.tex_variation, 0.0..=0.9).show_value(false));
-            ui.label(tf!("{}%", format!("{:.0}", op.tex_variation * 100.0)));
+        // The drawing first, always in view: every field below changes it.
+        texture_diagram(ui, op, unit);
+        framed_group(ui, |ui| {
+            labelled_formula(
+                ui,
+                crate::i18n::tr("Max. Cut"),
+                theme::LABEL_TEXTURE_ROWS,
+                &mut op.tex_cut[1],
+                &mut op.formulas.texture_depth,
+                theme::FIELD_FORM_WIDE,
+                unit,
+            );
+            labelled(ui, crate::i18n::tr("Min. Cut"), theme::LABEL_TEXTURE_ROWS, &mut op.tex_cut[0], theme::FIELD_FORM_WIDE, unit);
         });
-        labelled_formula(
-            ui,
-            crate::i18n::tr("Stepover"),
-            theme::LABEL_TEXTURE_ROWS,
-            &mut op.stepover,
-            &mut op.formulas.stepover,
-            theme::FIELD_FORM_WIDE,
-            unit,
-        );
-        labelled(
-            ui,
-            crate::i18n::tr("Angle"),
-            theme::LABEL_TEXTURE_ROWS,
-            &mut op.raster_angle,
-            theme::FIELD_FORM_WIDE,
-            crate::i18n::tr("degrees"),
-        );
+        framed_group(ui, |ui| {
+            labelled_formula(
+                ui,
+                crate::i18n::tr("Max. Length"),
+                theme::LABEL_TEXTURE_ROWS,
+                &mut op.tex_length[1],
+                &mut op.formulas.texture_length,
+                theme::FIELD_FORM_WIDE,
+                unit,
+            );
+            labelled(ui, crate::i18n::tr("Min. Length"), theme::LABEL_TEXTURE_ROWS, &mut op.tex_length[0], theme::FIELD_FORM_WIDE, unit);
+            ui.horizontal(|ui| {
+                ui.label(crate::i18n::tr("Max Overlap"));
+                ui.spacing_mut().slider_width = 70.0;
+                ui.add(egui::Slider::new(&mut op.tex_variation, 0.0..=0.9).show_value(false));
+                ui.label(tf!("{}%", format!("{:.0}", op.tex_variation * 100.0)));
+            });
+        });
+        framed_group(ui, |ui| {
+            labelled_formula(
+                ui,
+                crate::i18n::tr("Stepover"),
+                theme::LABEL_TEXTURE_ROWS,
+                &mut op.stepover,
+                &mut op.formulas.stepover,
+                theme::FIELD_FORM_WIDE,
+                unit,
+            );
+            labelled(
+                ui,
+                crate::i18n::tr("Angle"),
+                theme::LABEL_TEXTURE_ROWS,
+                &mut op.raster_angle,
+                theme::FIELD_FORM_WIDE,
+                crate::i18n::tr("degrees"),
+            );
+        });
     });
     card(ui, |ui| {
         crate::ui::small_caps(ui, crate::i18n::tr("Boundary Vector Offset"));
-        labelled(ui, "", theme::LABEL_INDENT_4, &mut op.boundary_offset, theme::FIELD_FORM_WIDE, unit);
+        framed_group(ui, |ui| {
+            labelled(ui, "", theme::LABEL_INDENT_4, &mut op.boundary_offset, theme::FIELD_FORM_WIDE, unit);
+        });
         note(ui, crate::i18n::tr("With no selection, the texture covers the whole job."));
     });
 }
@@ -226,7 +250,22 @@ pub(in crate::ui::toolpaths) fn moulding_cards(ui: &mut Ui, op: &mut Op, unit: &
     });
     card(ui, |ui| {
         crate::ui::icon_caps(ui, Icon::Measure, crate::i18n::tr("Toolpath"));
-        labelled(ui, crate::i18n::tr("Gap Above Toolpath"), theme::LABEL_GAP_ROWS, &mut op.gap, theme::FIELD_TOOLPATH, unit);
-        labelled(ui, crate::i18n::tr("Stepover"), theme::LABEL_GAP_ROWS, &mut op.stepover, theme::FIELD_TOOLPATH, unit);
+        framed_group(ui, |ui| {
+            moulding_diagram(ui, op, unit);
+            labelled(ui, crate::i18n::tr("Gap Above Toolpath"), theme::LABEL_GAP_ROWS, &mut op.gap, theme::FIELD_TOOLPATH, unit);
+            labelled(ui, crate::i18n::tr("Stepover"), theme::LABEL_GAP_ROWS, &mut op.stepover, theme::FIELD_TOOLPATH, unit);
+        });
     });
+}
+
+/// The pictures of the V-carve's flats, under the cards that set how they are cleared: how the
+/// flat bottoms are gone over (a flat cutter), or what the V-bit's own ring does and doesn't clear.
+pub(in crate::ui::toolpaths) fn vcarve_flat_pictures(ui: &mut Ui, op: &Op, unit: &str) {
+    let flat = op.flat_depth > 0.0;
+    framed_group(ui, |ui| vcarve_diagram(ui, op, unit));
+    if flat && op.clearance_tool.is_some() {
+        framed_group(ui, |ui| flats_diagram(ui, op));
+    } else if flat && op.tool.angle < toolpath::FLAT_TOOL_ANGLE {
+        framed_group(ui, |ui| whole_flat_diagram(ui, op));
+    }
 }

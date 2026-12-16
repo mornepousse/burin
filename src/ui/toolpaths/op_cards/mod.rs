@@ -18,6 +18,7 @@ pub(super) use kind_cards::flute_cards;
 pub(super) use kind_cards::moulding_cards;
 pub(super) use kind_cards::texture_cards;
 pub(super) use kind_cards::thread_cards;
+pub(super) use kind_cards::vcarve_flat_pictures;
 pub(super) use model_cards::model_cards;
 
 /// The kinds of tool a V-Carve can carve with: not an end mill or a drill.

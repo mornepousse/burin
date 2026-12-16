@@ -517,8 +517,8 @@
 # Ctrl+A + Escape
   1 shapes=[1] shown=f7b1
 
-== screen finish
-  1 right=Op(Finish3D None) shapes=[1] from=[424 895] to [501 817] project=28c069f2 shown=1033
+== screen texturecut
+  1 right=Op(Texture None) shapes=[1] from=[424 895] to [501 817] project=28c069f2 shown=4633
 # Close (if any) + Enter
   1 right=List
   2 shown=5499
@@ -530,54 +530,65 @@
 # Ctrl+A + Escape
   1 shapes=[1] shown=5499
 
-== screen machining
-  1 screen=Work Design shapes=[1] from=[577 895] to [654 817] project=28c069f2 shown=63b4
-  2 shown=60ac
-# Close (if any) + Enter
-# Ctrl+Z
-# Escape
-  1 shapes=[] shown=ea39
-# ArrowDown
-# Ctrl+Y
-# Ctrl+A + Escape
-  1 shapes=[1] shown=60ac
-
-== screen machinesetup
-  1 screen=Work Machining right=Machines shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=07da6e06 windows=["Set up your machine"] shown=44ea
-# Close (if any) + Enter
-# Ctrl+Z
-# Escape
-# ArrowDown
-# Ctrl+Y
-# Ctrl+A + Escape
-  1 shapes=[1, 2, 3] shown=1b47
-
-== screen import
-  1 right=Preview shapes=[4] toolpath=0 component=1 model=made from=[424 895] to [427 892] status="Imported plate.dxf. Left out: texts (2), hatchings (1). Texts must be turned into outlines in the program that made the file. The file says its numbers are in inches: they were converted to the job's unit. It is 76.2 × 76.2 mm." undo=1/0 dirty=true project=ea86e01e shown=2a29
-  2 windows=["About the import"] shown=0df3
+== screen engrave
+  1 screen=Work Machining right=Op(Engrave None) shapes=[1] from=[594 895] to [671 817] project=28c069f2 shown=1026
 # Close (if any) + Enter
   1 right=List
-  2 shown=afb2
+  2 shown=7003
 # Ctrl+Z
-  1 shapes=[] model=old status="Undid the last change" undo=0/1 project=36c66aae shown=f98f
-  2 shown=fd94
+# Escape
+  1 shapes=[] shown=2e8e
+# ArrowDown
+# Ctrl+Y
+# Ctrl+A + Escape
+  1 shapes=[1] shown=7003
+
+== screen machines
+  1 screen=Work Machining right=Machines shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=07da6e06 shown=4359
+# Close (if any) + Enter
+# Ctrl+Z
 # Escape
 # ArrowDown
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=ea86e01e shown=7d06
-  2 shown=a5fd
 # Ctrl+A + Escape
-  1 shapes=[1, 2, 3, 4] shown=5294
+  1 shapes=[1, 2, 3] shown=d45e
 
-== screen variables
-  1 screen=Work Machining right=Preview shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=4ca157f4 shown=c820
-  2 windows=["Document Variables"] shown=765d
+== screen postlib
+  1 right=Save shapes=[] toolpath=0 component=1 model=made from=[424 895] to [501 817] project=07da6e06 shown=5734
 # Close (if any) + Enter
   1 right=List
-  2 shown=2725
+  2 shown=17a3
 # Ctrl+Z
 # Escape
 # ArrowDown
 # Ctrl+Y
 # Ctrl+A + Escape
-  1 shapes=[1, 2, 3] shown=5fdd
+  1 shapes=[1, 2, 3] shown=6c09
+  2 shown=8930
+
+== screen preferences
+  1 screen=Work Machining right=Preview shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=07da6e06 shown=c820
+  2 windows=["Preferences"] shown=d94c
+# Close (if any) + Enter
+  1 right=List
+  2 shown=1d0c
+# Ctrl+Z
+  2 shown=4d3c
+# Escape
+# ArrowDown
+  2 shown=003f
+# Ctrl+Y
+# Ctrl+A + Escape
+
+== screen help
+  1 screen=Work Machining right=Preview shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=07da6e06 shown=c820
+  2 windows=["Help Contents"] shown=a5c2
+# Close (if any) + Enter
+  1 right=List
+  2 shown=78af
+# Ctrl+Z
+# Escape
+# ArrowDown
+# Ctrl+Y
+# Ctrl+A + Escape
+  1 shapes=[1, 2, 3] shown=1e6a

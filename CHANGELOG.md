@@ -20,6 +20,12 @@ that follow the surface, the finishing rings or rows at their angle next to a to
 the stepover, and the photo's grooves with the spacing between lines. Each optional choice sits in its
 own frame.
 
+**Pictures and frames in the V-carve, texture, moulding, flute, thread and chamfer forms.** Each
+draws what its numbers do and follows them as they are typed: the V-carve's flats (rings or rows
+at the angle, one ring or the whole flat), the texture's rows and marks, the moulding's passes
+above the profile, the flute's ramps at its ends, the thread's pitch, depth and passes, and the
+chamfer's width and depth. The groups of fields sit in their own frames.
+
 **The profile form's pictures always show.** Ramps, leads and corners draw what happens even
 with their box unticked: the tool plunging straight down, going down right on the line, the corner
 rounded.

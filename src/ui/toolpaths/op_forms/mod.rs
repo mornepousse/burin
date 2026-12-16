@@ -7,8 +7,9 @@ use crate::ui::app::*;
 use crate::ui::drawing::bulk;
 use crate::ui::icons::Icon;
 use crate::ui::panels::note;
+use crate::ui::toolpaths::carve_diagrams::chamfer_diagram;
 use crate::ui::toolpaths::op_cards::{
-    drill_cards, engrave_cards, flute_cards, model_cards, moulding_cards, op_icon, texture_cards, thread_cards,
+    drill_cards, engrave_cards, flute_cards, model_cards, moulding_cards, op_icon, texture_cards, thread_cards, vcarve_flat_pictures,
 };
 use crate::ui::toolpaths::op_forms::depths::op_depths;
 use crate::ui::{card, icon_button, primary, theme, wide};
@@ -152,14 +153,17 @@ impl App {
             OpKind::Pocket => self.machining.pocket_cards(&self.work.doc, ui, op, unit),
             OpKind::Drill => drill_cards(ui, op, unit),
             OpKind::Engrave => engrave_cards(ui, op, unit),
-            OpKind::VCarve => self.machining.tool_list.vcarve_cards(&self.work.doc, ui, op, unit),
+            OpKind::VCarve => {
+                self.machining.tool_list.vcarve_cards(&self.work.doc, ui, op, unit);
+                vcarve_flat_pictures(ui, op, unit);
+            }
             OpKind::Prism => climb_card(ui, op),
             OpKind::Texture => texture_cards(ui, op, unit),
             OpKind::Moulding => moulding_cards(ui, op, unit),
             OpKind::Flute => flute_cards(ui, op),
             OpKind::Thread => thread_cards(ui, op, unit),
             OpKind::Photo => self.drawing.pictures.photo_cards(&mut self.work, &mut self.layout, ui, op, unit),
-            OpKind::Chamfer => chamfer_direction_card(ui, op),
+            OpKind::Chamfer => chamfer_direction_card(ui, op, unit),
             OpKind::Rough3D => {
                 // As in finishing: each only where the larger ones before it couldn't reach.
                 self.machining.tool_list.clearance_card(&self.work.doc, ui, op, crate::i18n::tr("Larger tools rough first"), true);
@@ -243,8 +247,10 @@ fn climb_card(ui: &mut Ui, op: &mut Op) {
 }
 
 /// Which way round a chamfer goes, once chosen.
-fn chamfer_direction_card(ui: &mut Ui, op: &mut Op) {
+fn chamfer_direction_card(ui: &mut Ui, op: &mut Op, unit: &str) {
     card(ui, |ui| {
+        // The bevel the width and the tool make, always in view.
+        crate::ui::framed_group(ui, |ui| chamfer_diagram(ui, op, unit));
         crate::ui::icon_caps(ui, Icon::Rotate, crate::i18n::tr("Direction"));
         if crate::ui::direction_pills(ui, &mut op.climb) {
             op.chamfer_direction = true;

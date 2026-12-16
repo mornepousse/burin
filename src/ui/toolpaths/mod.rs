@@ -2,6 +2,7 @@
 //! carve preview, the tools and machines, and writing the machine files.
 
 pub(crate) mod allowance;
+mod carve_diagrams;
 pub(crate) mod checks;
 mod clearing_diagrams;
 mod drill_diagrams;

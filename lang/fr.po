@@ -10110,3 +10110,61 @@ msgstr "pas latéral"
 msgid "the grooves overlap"
 msgstr "les rainures se chevauchent"
 
+msgid "rows at {}°"
+msgstr "rangées à {}°"
+
+msgid "rings, from the edge inwards"
+msgstr "anneaux, du bord vers le centre"
+
+msgid "rings until nothing is left"
+msgstr "anneaux jusqu'à ce qu'il ne reste rien"
+
+msgid "one ring, a radius inside the edge"
+msgstr "un anneau, à un rayon du bord"
+
+msgid "ramp: {}% of the line"
+msgstr "rampe : {} % du trait"
+
+msgid "hole"
+msgstr "trou"
+
+msgid "post"
+msgstr "tenon"
+
+msgid "pitch {} {unit}"
+msgstr "pas {} {unit}"
+
+msgid "wide {} {unit}"
+msgstr "largeur {} {unit}"
+
+msgid "{} pass"
+msgid_plural "{} passes"
+msgstr[0] "{} passe"
+msgstr[1] "{} passes"
+
+msgid "{}° · rows {} {unit} apart"
+msgstr "{}° · rangées espacées de {} {unit}"
+
+msgid "marks {}-{} {unit} long"
+msgstr "traces de {}-{} {unit} de long"
+
+msgid "cut {}-{} {unit} deep"
+msgstr "coupe de {}-{} {unit} de profondeur"
+
+msgid "{} {unit} above the profile"
+msgstr "{} {unit} au-dessus du profil"
+
+msgid "a pass every {} {unit}"
+msgstr "une passe tous les {} {unit}"
+
+msgid "deep {} {unit}"
+msgstr "prof. {} {unit}"
+
+msgid "V-bit {}°"
+msgstr "fraise en V {}°"
+
+msgid "flat bottom at {} {unit}"
+msgstr "fond plat à {} {unit}"
+
+msgid "a point, deeper where wider"
+msgstr "une pointe, plus profonde si plus large"

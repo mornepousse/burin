@@ -88,6 +88,25 @@ pub(super) fn vcarve(app: &mut App) {
     app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::VCarve);
 }
 
+/// A V-carve with a flat bottom and a flat cutter to clear it, the flats gone over in rows.
+pub(super) fn vcarveflats(app: &mut App) {
+    vcarve(app);
+    if let RightMode::Op { op, .. } = &mut app.machining.right {
+        op.flat_depth = 0.1;
+        let mut flat = op.tool.clone();
+        flat.angle = 0.0;
+        op.clearance_tool = Some(flat);
+        op.raster = true;
+        op.raster_angle = 30.0;
+    }
+}
+
+/// The toolpath of a texture, on a circle.
+pub(super) fn texturecut(app: &mut App) {
+    circle_beside_panel(app);
+    app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Texture);
+}
+
 pub(super) fn rough(app: &mut App) {
     circle_beside_panel(app);
     app.machining.start_op(&mut app.work, &mut app.drawing.pictures, cam::toolpath::OpKind::Rough3D);

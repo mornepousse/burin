@@ -217,6 +217,8 @@ const SCREENS: &[Screen] = &[
     ("material", machines::material),
     ("pocket", machines::pocket),
     ("vcarve", machines::vcarve),
+    ("vcarveflats", machines::vcarveflats),
+    ("texturecut", machines::texturecut),
     ("rough", machines::rough),
     ("finish", machines::finish),
     ("drill", machines::drill),

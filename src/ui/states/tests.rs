@@ -186,6 +186,8 @@ const NAMES: &[&str] = &[
     "material",
     "pocket",
     "vcarve",
+    "vcarveflats",
+    "texturecut",
     "rough",
     "finish",
     "drill",

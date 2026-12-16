@@ -524,8 +524,8 @@
 # Ctrl+A + Escape
   1 shapes=[1] shown=5499
 
-== screen drill
-  1 screen=Work Machining right=Op(Drill None) shapes=[1] from=[594 895] to [671 817] project=28c069f2 shown=6434
+== screen rough
+  1 screen=Work Machining right=Op(Rough3D None) shapes=[1] from=[594 895] to [671 817] project=28c069f2 shown=59ec
 # Close (if any) + Enter
   1 right=List
   2 shown=7003
@@ -537,58 +537,66 @@
 # Ctrl+A + Escape
   1 shapes=[1] shown=7003
 
-== screen posts
-  1 screen=Work Machining right=Save shapes=[1] toolpath=0 model=made from=[594 895] to [671 817] undo=1/0 dirty=true project=d603248f shown=768a
+== screen save
+  1 screen=Work Machining right=Save shapes=[1] from=[594 895] to [671 817] project=28c069f2 shown=5d38
 # Close (if any) + Enter
   1 right=List
-  2 shown=58c1
-# Ctrl+Z
-  1 toolpath=none model=old status="Undid the last change" undo=0/1 project=28c069f2 shown=a074
-# Escape
-  1 shapes=[] shown=8af3
-# ArrowDown
-# Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=d603248f shown=1218
-# Ctrl+A + Escape
-  1 shapes=[1] shown=9b34
-
-== screen machinesetup2
-  1 right=Machines shapes=[] toolpath=0 component=1 model=made from=[424 895] to [501 817] project=07da6e06 windows=["Set up your machine"] shown=ab94
-# Close (if any) + Enter
+  2 shown=7003
 # Ctrl+Z
 # Escape
+  1 shapes=[] shown=2e8e
 # ArrowDown
 # Ctrl+Y
 # Ctrl+A + Escape
-  1 shapes=[1, 2, 3] shown=acfb
-  2 shown=18e8
+  1 shapes=[1] shown=7003
 
-== screen importdrill
-  1 screen=Work Machining right=Preview shapes=[4, 5, 6, 7] toolpath=0 component=1 model=made from=[594 895] to [597 892] status="Imported plate.drl. The file doesn't say where the point goes in its numbers: they were taken with 3 digits after it. It is 83.0 × 53.0 mm." undo=1/0 dirty=true project=96074c74 shown=7669
-  2 windows=["About the import"] shown=55d2
+== screen savemachine
+  1 right=Save shapes=[] toolpath=0 component=1 model=made from=[424 895] to [501 817] project=07da6e06 shown=7268
 # Close (if any) + Enter
   1 right=List
-  2 shown=d1df
+  2 shown=17a3
 # Ctrl+Z
-  1 shapes=[] model=old status="Undid the last change" undo=0/1 project=36c66aae shown=9bc2
-  2 shown=2769
 # Escape
 # ArrowDown
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=96074c74 shown=b0bb
-  2 shown=9e46
 # Ctrl+A + Escape
-  1 shapes=[1, 2, 3, 4, 5, 6, 7] shown=d1df
+  1 shapes=[1, 2, 3] shown=6c09
+  2 shown=8930
 
-== screen printsetup
+== screen unsaved
+  1 screen=Work Machining right=Preview view=3D shapes=[] toolpath=0 component=1 leaving=Some(ToStart) model=made dirty=true project=07da6e06 shown=22c4
+  2 shown=3108
+# Close (if any) + Enter
+  1 leaving=None
+  2 shown=22c4
+# Ctrl+Z
+# Escape
+# ArrowDown
+# Ctrl+Y
+# Ctrl+A + Escape
+  1 shapes=[1, 2, 3] shown=9d55
+
+== screen support
   1 screen=Work Machining right=Preview shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=07da6e06 shown=c820
-  2 windows=["Print Setup"] shown=d9a2
+  2 windows=["Details for Support"] shown=9e9d
 # Close (if any) + Enter
   1 right=List
-  2 shown=b96e
+  2 shown=2bbe
 # Ctrl+Z
 # Escape
 # ArrowDown
 # Ctrl+Y
 # Ctrl+A + Escape
-  1 shapes=[1, 2, 3] shown=1fa2
+  1 shapes=[1, 2, 3] shown=d4ca
+
+== screen sample3d
+  1 right=Preview view=3D shapes=[] toolpath=0 component=1 model=made carved=true at 3 0 project=6b749297 shown=16ed
+# Close (if any) + Enter
+  1 right=List
+  2 shown=2eb8
+# Ctrl+Z
+# Escape
+# ArrowDown
+# Ctrl+Y
+# Ctrl+A + Escape
+  1 shapes=[1, 2, 3] shown=3c59
