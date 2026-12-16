@@ -147,6 +147,13 @@ fn boxes_that_cant_be_made_say_why() {
     assert!(matches!(BoxSpec { fingers: [61, 45, 29], cutter: 6.0, ..spec() }.panels(), Err(BoxProblem::GapsTooNarrow(_))));
 }
 
+/// A box both badly typed (a negative size) and smaller than two boards: the person is told it is not a
+/// size, before it is told it is too small.
+#[test]
+fn a_box_too_small_and_badly_typed_says_not_a_size_first() {
+    assert_eq!(BoxSpec { size: [-5.0, 150.0, 100.0], ..spec() }.panels(), Err(BoxProblem::NotASize));
+}
+
 /// A set-on lid: the box is open at the top, and two plain panels come with it: the lid the size of the
 /// box, and the plug that goes inside it with its play all round.
 #[test]
