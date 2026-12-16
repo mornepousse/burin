@@ -25,8 +25,8 @@ const SETTINGS: &[Setting] = &[
     Setting::count("columns", "Columns", 4, 1, 50),
     Setting::count("rows", "Rows", 3, 1, 50),
     Setting::count("around", "Holes in the circle", 6, 2, 72),
-    Setting::length("fan_spacing", "Fan screw spacing", 105.0, 10.0, 500.0),
-    Setting::length("fan_opening", "Fan opening", 114.0, 10.0, 500.0),
+    Setting::length("fan_spacing", "Fan screw spacing", 50.0, 10.0, 500.0),
+    Setting::length("fan_opening", "Fan opening", 57.0, 10.0, 500.0),
 ];
 
 /// The model, as the catalogue lists it.
@@ -192,19 +192,19 @@ mod tests {
 
     #[test]
     fn a_fan_has_four_screws_and_an_opening() {
-        let plate = made(2, 5.0, &[("width", 140.0), ("height", 140.0)]);
+        let plate = made(2, 5.0, &[]);
         assert_eq!(plate.drills().len(), 4);
         assert_eq!(plate.cuts().len(), 1);
         let opening = &plate.cuts()[0];
         let centre = centre_of(opening);
-        assert!((centre[0] - 70.0).abs() < 1e-6 && (centre[1] - 70.0).abs() < 1e-6);
-        let corners: Vec<[f64; 2]> = plate.drills().iter().map(|(at, _)| [(at[0] - 70.0).abs(), (at[1] - 70.0).abs()]).collect();
-        assert!(corners.iter().all(|c| (c[0] - 52.5).abs() < 1e-9 && (c[1] - 52.5).abs() < 1e-9), "{corners:?}");
+        assert!((centre[0] - 60.0).abs() < 1e-6 && (centre[1] - 40.0).abs() < 1e-6);
+        let corners: Vec<[f64; 2]> = plate.drills().iter().map(|(at, _)| [(at[0] - 60.0).abs(), (at[1] - 40.0).abs()]).collect();
+        assert!(corners.iter().all(|c| (c[0] - 25.0).abs() < 1e-9 && (c[1] - 25.0).abs() < 1e-9), "{corners:?}");
     }
 
     #[test]
     fn a_fan_bigger_than_the_plate_is_refused() {
-        let values = values(&[("pattern", 2.0)]);
+        let values = values(&[("pattern", 2.0), ("fan_spacing", 105.0), ("fan_opening", 114.0)]);
         assert!(matches!(MAKER.pieces(&values, &Common::new(18.0, 6.0, 0.1)), Err(MakerProblem::NoRoom { .. })));
     }
 

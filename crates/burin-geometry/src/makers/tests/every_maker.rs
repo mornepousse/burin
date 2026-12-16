@@ -42,18 +42,39 @@ fn every_maker_builds_at_its_start() {
     }
 }
 
+/// The pieces of a model for these values, each closed, not crossing itself, its outline anticlockwise.
+fn check_pieces(maker: &Maker, values: &Values, at: &str) {
+    let pieces = maker.pieces(values, &common());
+    let Ok(pieces) = pieces else { panic!("{} {at}: {pieces:?}", maker.key) };
+    assert!(!pieces.is_empty(), "{} {at}: no pieces", maker.key);
+    for piece in &pieces {
+        check_loop(maker, "an outline", piece.outline());
+        assert!(signed_area(piece.outline()) > 0.0, "{} {at}: {} turns clockwise", maker.key, piece.name());
+        for cut in piece.cuts() {
+            check_loop(maker, "a cut", cut);
+        }
+        for (pocket, _) in piece.pockets() {
+            check_loop(maker, "a pocket", pocket);
+        }
+    }
+}
+
 #[test]
 fn every_outline_is_closed_and_does_not_cross_itself() {
     for maker in catalogue() {
-        let Ok(pieces) = maker.pieces(&Values::starting(maker.settings), &common()) else { panic!("{}", maker.key) };
-        for piece in &pieces {
-            check_loop(maker, "an outline", piece.outline());
-            assert!(signed_area(piece.outline()) > 0.0, "{}: {} turns clockwise", maker.key, piece.name());
-            for cut in piece.cuts() {
-                check_loop(maker, "a cut", cut);
-            }
-            for (pocket, _) in piece.pockets() {
-                check_loop(maker, "a pocket", pocket);
+        check_pieces(maker, &Values::starting(maker.settings), "at its start");
+    }
+}
+
+#[test]
+fn every_choice_builds_with_the_other_settings_at_their_start() {
+    for maker in catalogue() {
+        for setting in maker.settings {
+            let SettingKind::Choice(choices) = *setting.kind() else { continue };
+            for (k, choice) in choices.iter().enumerate() {
+                let mut values = Values::starting(maker.settings);
+                values.set(setting, k as f64);
+                check_pieces(maker, &values, &format!("with {} at {choice}", setting.key()));
             }
         }
     }
