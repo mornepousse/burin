@@ -1,5 +1,6 @@
 //! A panel's outline from its four edges: each edge's fingers end to end round the panel, then every
-//! inside corner cleared for the cutter.
+//! inside corner cleared for the cutter. The box's panels are traced this way, and so are the jointed
+//! pieces of the things to make.
 
 use super::edge::Edge;
 use super::nut::TSlot;
@@ -8,6 +9,13 @@ use crate::geom::{corner_points, FilletKind, P};
 
 /// Along each of a panel's four edges, bottom, right, top and left, and into the panel from it.
 const WAYS: [(P, P); 4] = [([1.0, 0.0], [0.0, 1.0]), ([0.0, 1.0], [-1.0, 0.0]), ([-1.0, 0.0], [0.0, -1.0]), ([0.0, -1.0], [1.0, 0.0])];
+
+/// The closed outline, anticlockwise from the origin, of a panel whose four edges, bottom, right, top
+/// and left, are `edges`: fingers `play` narrower than their gaps, and every inside corner cleared by
+/// a relief of radius `relief`.
+pub(crate) fn traced(edges: &[Edge; 4], play: f64, relief: f64) -> Vec<P> {
+    finished(&jointed(edges, play, None), relief)
+}
 
 /// The closed outline of a panel whose four edges are `edges`, its corners not yet cleared: each
 /// edge's fingers with `play`, and with `nut` a T-shaped slot in the middle of each gap.

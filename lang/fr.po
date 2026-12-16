@@ -10235,6 +10235,38 @@ msgstr "Le ventilateur ne tient pas entre les marges"
 msgid "The fan's screws run into its opening"
 msgstr "Les vis du ventilateur empiètent sur son ouverture"
 
+#. Why jointed pieces can't be made: the board, and the gaps between their fingers.
+msgid "The board needs a thickness"
+msgstr "La planche doit avoir une épaisseur"
+
+msgid "Too small for the board's thickness"
+msgstr "Trop petit pour l'épaisseur de la planche"
+
+msgid "A gap between fingers"
+msgstr "Un creux entre deux entailles"
+
+#. A thing to make: a box with no top and no front.
+msgid "Open-Front Box"
+msgstr "Boîte ouverte devant"
+
+msgid "A box with no top and no front, jointed with fingers: a tray to slide things into, or a shelf."
+msgstr "Une boîte sans dessus ni devant, assemblée à entailles : un bac où glisser des choses, ou une étagère."
+
+msgid "Measured"
+msgstr "Mesures"
+
+msgid "Fingers along the width"
+msgstr "Entailles sur la largeur"
+
+msgid "Fingers along the depth"
+msgstr "Entailles sur la profondeur"
+
+msgid "Fingers up the height"
+msgstr "Entailles sur la hauteur"
+
+msgid "Side"
+msgstr "Côté"
+
 #. The Make tab: things to make, chosen from tiles, set and placed on the sheet.
 msgid "Make"
 msgstr "Fabriquer"

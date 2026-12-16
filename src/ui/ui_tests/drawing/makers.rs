@@ -170,6 +170,18 @@ fn the_box_tile_opens_the_box_window() {
 }
 
 #[test]
+fn the_boxes_family_lists_the_open_front_box_beside_the_box() {
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    click(&mut h, "Make");
+    click(&mut h, "Boxes");
+    assert!(h.query_by_label("Box").is_some());
+    click(&mut h, "Open-Front Box");
+    assert_eq!(h.state().shape_windows.makers.chosen().map(|m| m.key), Some("open_box"));
+}
+
+#[test]
 fn only_the_settings_of_the_pattern_chosen_are_shown() {
     let mut h = hole_pattern_open();
     assert!(h.query_by_label("Columns").is_some());

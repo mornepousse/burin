@@ -7,10 +7,12 @@
 //! interface's translation where they are shown. Adding a model is one file in its family's folder
 //! and one line in [`MAKERS`].
 
+mod boxes;
 mod catalogue;
 mod checks;
 mod common;
 mod family;
+mod joints;
 mod maker;
 mod mechanical;
 mod piece;

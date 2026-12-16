@@ -11,8 +11,9 @@ router, in families, each with a picture of its pieces. Choose one, set its size
 change as you type; the board, the cutter and the joint play are set once at the top. Place on the
 Sheet puts the pieces on a layer of their own, each named, with toolpaths that drill their holes, and
 opens a profile that cuts them out. One undo takes it all back. The first model is a plate with holes
-in a grid, in a circle or to mount a fan, and shows only the settings of the pattern chosen; the box
-maker opens from the Boxes family. More will come.
+in a grid, in a circle or to mount a fan, and shows only the settings of the pattern chosen. In the
+Boxes family, beside the box maker, is a box with no top and no front, its base, back and sides jointed
+with fingers. More will come.
 
 **Calculating a toolpath stays in the view you are in.** Burin no longer jumps to the 3D view and its
 simulation when a toolpath is made. Tick "Open 3D View After Calculating" in the Toolpaths menu to have it

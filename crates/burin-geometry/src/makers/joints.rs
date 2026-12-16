@@ -1,0 +1,36 @@
+//! Pieces jointed with fingers, as the box edges make them: a piece traced from its four edges, and
+//! the checks that the board leaves room for the fingers and the cutter goes into every gap.
+
+use super::common::Common;
+use super::piece::Piece;
+use super::problem::MakerProblem;
+use crate::boxes::edge::Edge;
+use crate::boxes::outline::traced;
+
+/// The piece whose four edges, bottom, right, top and left (anticlockwise), are `edges`: their
+/// fingers with the common play, every inside corner cleared for the cutter.
+pub(super) fn jointed(name: &'static str, edges: &[Edge; 4], common: &Common) -> Piece {
+    Piece::new(name, traced(edges, common.play(), common.relief()))
+}
+
+/// Refuses lengths jointed with fingers that are no longer than the board is thick twice over: the
+/// corners would take the whole of them. Refuses a board with no thickness.
+pub(super) fn board_fits(lengths: &[f64], common: &Common) -> Result<(), MakerProblem> {
+    let t = common.thickness();
+    if t.is_nan() || t <= 0.0 {
+        return Err(MakerProblem::NoRoom { what: "The board needs a thickness" });
+    }
+    if lengths.iter().any(|l| l.is_nan() || *l <= 2.0 * t) {
+        return Err(MakerProblem::NoRoom { what: "Too small for the board's thickness" });
+    }
+    Ok(())
+}
+
+/// Refuses fingers whose gaps, with the play, are narrower than the cutter.
+pub(super) fn gaps_fit(edges: &[Edge], common: &Common) -> Result<(), MakerProblem> {
+    let narrowest = edges.iter().map(|e| e.gap(common.play())).fold(f64::MAX, f64::min);
+    if narrowest < common.cutter() {
+        return Err(MakerProblem::NarrowerThanCutter { what: "A gap between fingers", width: narrowest });
+    }
+    Ok(())
+}

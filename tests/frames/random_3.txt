@@ -324,58 +324,66 @@
 # "Pivot TopRight"
 # drag
 # "Make"
-  1 left=none tab=Make shown=9c9f
+  1 left=none tab=Make shown=4d43
 # right click
-  2 shown=2591
+  2 shown=36f2
 # key Equals
 # key Alt+Num5
 # paste + key N
-  1 tool=Nodes shown=d279
+  1 tool=Nodes shown=df93
 # right click
-  2 shown=9c9f
+  2 shown=4d43
 # paste
-# "Handles" + key Escape
-  1 tool=Select shown=ae1f
-# "3D View" + copy
-  1 view=3D side by side shown=864f
+# "Tile Windows Vertical" + key Escape
+  1 tool=Select view=2D from=[533 739] to [593 680] shown=c9e5
+# "New project •" + copy
 # key Delete
 # type "1" + "Help"
-  2 shown=a0d9
+  2 shown=f698
 # copy
 # click the drawing
-  1 view=2D side by side
 # key F11
-  1 left=none shut from=[96 722] to [152 666] shown=cf5a
+  1 left=none shut from=[397 739] to [457 680] shown=9be6
 # key ArrowDown
-# "Make the box" + "Outside sizes"
-# key Z + "Close window"
-  1 tool=ZoomBox
-  2 windows=[] shown=df8e
+# "Library" + "Close window"
+  2 windows=[] shown=d004
+# key Z + "×"
+  1 leaving=Some(CloseTab) model=old status="Select a group to ungroup." undo=5/0 project=e1e33a53 shown=42d5
+  2 shown=4715
 # paste
 # click the drawing
+  1 leaving=None
+  2 shown=ce83
 # key Ctrl+Backspace
-# "File"
-  2 shown=f713
-# "New project •" + "Save"
-# "New project •"
-  1 shown=df8e
-# "Sheet 1"
+# "View"
+  2 shown=20b7
+# "Use Shaded Background" + "Sheets"
+# "Help"
+  1 shown=ce83
+  2 shown=74ec
+# "Tile Windows Vertical"
+  1 view=2D side by side model=made from=[96 722] to [152 666] shown=af1f
 # key Ctrl+PageDown + key C
-  1 left=Draw(Circle) tool=Select from=[365 657] to [408 614] shown=6af1
+  1 left=Draw(Circle) from=[365 657] to [408 614] shown=a2fd
 # key Ctrl+Z + click the drawing
-  1 left=Draw(Circle editing) shapes=[3] status="Undid the last change" project=c26959ac shown=b673
-  2 shown=e3cb
-# "Placed by BottomRight"
-  1 shown=88f5
-# "Sheet 1"
-# paste + "Export shapes"
-# "Open" + key Shift+M
+  1 left=Draw(Circle editing) shapes=[12] status="Undid the last change" project=720557ab shown=dfc4
+  2 shown=d35b
+# "Design"
+# "Machining"
+  1 screen=Work Machining right=List from=[398 649] to [440 608] shown=b2c7
+# paste + "Profile toolpath"
+  1 right=Op(Profile None)
+  2 shown=37fd
+# "Show the drawing in the 3D view, and draw there" + key Shift+M
+  1 view=3D side by side
+  2 from=[881 649] to [923 608] shown=5452
 # right click
-  1 left=none status="Form closed."
+  1 left=none view=2D side by side status="Form closed."
 # type "1"
-  1 shown=0a5e
+  1 from=[398 649] to [440 608] shown=37fd
 # drag
   3 dragging=true
-  6 dragging=false
+  6 shapes=[1, 6, 12] dragging=false
+  7 shown=5f6f
 # drag
-# "Pan" + "Show the drawing constraints"
+# "Undo" + "Open"
