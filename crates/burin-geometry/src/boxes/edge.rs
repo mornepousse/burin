@@ -132,8 +132,16 @@ impl Edge {
     /// are `play` narrower than their gaps. With `nut`, a T-shaped slot for a nut goes into the middle of
     /// each gap between the corners, where the other panel's finger and its bolt go.
     pub(super) fn profile(&self, play: f64, start: Corner, end: Corner, nut: Option<&TSlot>) -> Vec<[f64; 2]> {
+        let mut stretches = self.stretches(start, end);
+        Self::give_play(&mut stretches, play);
+        self.cut_corner_ends(&mut stretches, start, end);
+        self.outline(stretches, nut)
+    }
+
+    /// The stretches of the edge, each kept whole (depth 0) or cut to the board's depth, as
+    /// (from, to, depth), before play.
+    fn stretches(&self, start: Corner, end: Corner) -> Vec<(f64, f64, f64)> {
         let t = self.t;
-        // Stretches of the edge, each kept whole (depth 0) or cut to the board's depth.
         let mut stretches: Vec<(f64, f64, f64)> = Vec::new();
         let corner_depth = |c: Corner| if c == Corner::Kept { 0.0 } else { t };
         // Where it goes on straight, its jointed part ends as its fingers do, not as a corner does.
@@ -151,7 +159,11 @@ impl Edge {
             }
         }
         stretches.push((self.length - t, self.length, end_depth));
-        // Play: every kept stretch gives half of it at each side it shares with a cut one.
+        stretches
+    }
+
+    /// Play: every kept stretch gives half of it at each side it shares with a cut one.
+    fn give_play(stretches: &mut [(f64, f64, f64)], play: f64) {
         let half = play / 2.0;
         for i in 1..stretches.len() {
             let (before, after) = (stretches[i - 1].2, stretches[i].2);
@@ -163,8 +175,12 @@ impl Edge {
                 stretches[i].0 += half;
             }
         }
-        // A cut corner is the board's thickness in on both edges: the outline turns at (t, t),
-        // so it starts or ends at `t` along the edge.
+    }
+
+    /// A cut corner is the board's thickness in on both edges: the outline turns at (t, t),
+    /// so it starts or ends at `t` along the edge.
+    fn cut_corner_ends(&self, stretches: &mut [(f64, f64, f64)], start: Corner, end: Corner) {
+        let t = self.t;
         if let Some(first) = stretches.first_mut() {
             if start == Corner::Cut && self.before <= 0.0 {
                 first.0 = t;
@@ -175,6 +191,11 @@ impl Edge {
                 last.1 = self.length - t;
             }
         }
+    }
+
+    /// The outline's points along the `stretches`, with the straight run-ins before and after the
+    /// jointed part, and a nut's slot in the middle of each gap between the corners.
+    fn outline(&self, stretches: Vec<(f64, f64, f64)>, nut: Option<&TSlot>) -> Vec<[f64; 2]> {
         let mut pts: Vec<[f64; 2]> = Vec::new();
         if self.before > 0.0 {
             pts.push([-self.before, 0.0]);
