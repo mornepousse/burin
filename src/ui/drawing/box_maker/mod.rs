@@ -16,7 +16,7 @@ mod window;
 pub(crate) use box_form::BoxForm;
 
 /// How far past the board a cut-out goes, in millimetres, so the panels come free.
-const THROUGH_MM: f64 = 0.3;
+pub(in crate::ui) const THROUGH_MM: f64 = 0.3;
 /// How near a project tool's diameter must be to the box's cutter to be taken for it, in millimetres.
 const SAME_CUTTER_MM: f64 = 0.01;
 /// The V-bit's angle that cuts a mitre: each face at 45°.
@@ -32,18 +32,25 @@ impl Machining {
     /// Opens a profile toolpath for the box's panels, chosen: outside them, through the board, with
     /// tabs, with the box's cutter (a project tool of its diameter when there is one).
     pub(in crate::ui) fn start_box_profile(&mut self, work: &mut Work, pictures: &mut PicturesState, f: &BoxForm) {
+        self.start_cut_out(work, pictures, f.spec.thickness, f.spec.cutter);
+    }
+
+    /// Opens a profile toolpath for the pieces chosen, cut out of a board `thickness` thick, in the
+    /// job's unit: outside them, through the board, with tabs, with an end mill `cutter` wide (a
+    /// project tool of its diameter when there is one).
+    pub(in crate::ui) fn start_cut_out(&mut self, work: &mut Work, pictures: &mut PicturesState, thickness: f64, cutter: f64) {
         self.start_op(work, pictures, OpKind::Profile);
         let job = &work.doc.job;
         let RightMode::Op { op, .. } = &mut self.right else { return };
         op.side = Side::Outside;
         op.tabs = true;
-        op.cut_depth = (f.spec.thickness + job.units.default_length(THROUGH_MM)).min(job.deepest_allowed());
-        op.tool = tool_of(&work.doc, &op.tool, ToolKind::EndMill, f.spec.cutter);
+        op.cut_depth = (thickness + job.units.default_length(THROUGH_MM)).min(job.deepest_allowed());
+        op.tool = tool_of(&work.doc, &op.tool, ToolKind::EndMill, cutter);
     }
 }
 
 /// `tool` when it is of this kind and diameter, else a project tool that is, else `tool` made so.
-fn tool_of(doc: &Doc, tool: &Tool, kind: ToolKind, dia: f64) -> Tool {
+pub(in crate::ui) fn tool_of(doc: &Doc, tool: &Tool, kind: ToolKind, dia: f64) -> Tool {
     let metric = doc.job.units == Units::Mm;
     let per_mm = if metric { 1.0 } else { 1.0 / 25.4 };
     let same = |t: &Tool| t.kind == kind && (t.in_units(metric).dia - dia).abs() < SAME_CUTTER_MM * per_mm;

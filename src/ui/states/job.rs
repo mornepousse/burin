@@ -188,6 +188,20 @@ pub(super) fn boxmaker(app: &mut App) {
 }
 
 /// The Butterfly Keys window, over a line where two boards meet.
+/// The Make tab open on the hole pattern, in a job of millimetres.
+pub(super) fn makers(app: &mut App) {
+    app.new_file();
+    app.work.doc.job.units = crate::project::Units::Mm;
+    app.work.doc.job.set_width(600.0);
+    app.work.doc.job.set_height(400.0);
+    app.work.doc.job.set_thickness(18.0);
+    app.drawing.in_hand.form = LeftForm::None;
+    app.layout.left_tab = crate::ui::app::LeftTab::Make;
+    app.layout.left_open = true;
+    app.shape_windows.makers.open_family(crate::makers::Family::Mechanical);
+    app.shape_windows.makers.choose(crate::makers::find("hole_pattern").unwrap());
+}
+
 pub(super) fn butterflykeys(app: &mut App) {
     app.new_file();
     app.work.doc.job.units = crate::project::Units::Mm;

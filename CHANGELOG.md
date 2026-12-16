@@ -6,6 +6,13 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
 
 ## Unreleased
 
+**A Make tab, for things ready to make.** A fifth tab on the left shows models of things to cut on the
+router, in families, each with a picture of its pieces. Choose one, set its sizes, and see its pieces
+change as you type; the board, the cutter and the joint play are set once at the top. Place on the
+Sheet puts the pieces on a layer of their own, each named, with toolpaths that drill their holes, and
+opens a profile that cuts them out. One undo takes it all back. The first model is a plate with holes
+in a grid, in a circle or to mount a fan; the box maker opens from the Boxes family. More will come.
+
 **Calculating a toolpath stays in the view you are in.** Burin no longer jumps to the 3D view and its
 simulation when a toolpath is made. Tick "Open 3D View After Calculating" in the Toolpaths menu to have it
 do so again; the choice is kept.

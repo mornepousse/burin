@@ -15,6 +15,7 @@ mod butterfly_keys;
 mod codes;
 mod dimensions;
 mod lines_and_pencil;
+mod makers;
 mod missing_fonts;
 mod moving;
 mod nodes;

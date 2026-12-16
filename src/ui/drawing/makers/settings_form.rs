@@ -1,0 +1,95 @@
+//! The forms of the Make tab: the board, cutter and play every model shares, and the settings of
+//! the model chosen, made from its list of settings. Lengths show in the job's unit and are kept in
+//! mm.
+
+use super::makers_state::{mm_per_unit, MakersState};
+use crate::i18n::tr;
+use crate::makers::{Setting, SettingKind, Values};
+use crate::project::Doc;
+use egui::Ui;
+
+/// The width of a number box, in points.
+const BOX_WIDTH: f32 = 64.0;
+
+/// The board's thickness, the cutter's diameter and the play of the joints.
+pub(super) fn common_row(ui: &mut Ui, state: &mut MakersState, doc: &Doc) {
+    let common = state.common(doc);
+    let to_mm = mm_per_unit(doc);
+    let unit = doc.job.unit();
+    egui::Grid::new("makers-common").num_columns(3).spacing([8.0, 4.0]).show(ui, |ui| {
+        let rows = [
+            (tr("Board thickness"), common.thickness(), tr("Measure the real board: it is rarely what it says.")),
+            (tr("Cutter diameter"), common.cutter(), tr("Inside corners are cleared for it.")),
+            (tr("Joint play"), common.play(), tr("Fingers this much narrower than their gaps, so the pieces go together.")),
+        ];
+        for (k, (name, mm, tip)) in rows.into_iter().enumerate() {
+            ui.label(name).on_hover_text(tip);
+            let mut shown = mm / to_mm;
+            if crate::ui::number(ui, &mut shown, BOX_WIDTH) {
+                let mm = shown * to_mm;
+                match k {
+                    0 => state.set_thickness(mm),
+                    1 => state.set_cutter(mm),
+                    _ => state.set_play(mm),
+                }
+            }
+            ui.label(unit);
+            ui.end_row();
+        }
+    });
+}
+
+/// The settings of a model, one row each.
+pub(super) fn settings(ui: &mut Ui, settings: &[Setting], values: &mut Values, doc: &Doc) {
+    let to_mm = mm_per_unit(doc);
+    let unit = doc.job.unit();
+    egui::Grid::new("makers-settings").num_columns(3).spacing([8.0, 4.0]).show(ui, |ui| {
+        for setting in settings {
+            ui.label(tr(setting.label()));
+            setting_row(ui, setting, values, to_mm, unit);
+            ui.end_row();
+        }
+    });
+}
+
+/// The box, pills or check of one setting, and its unit.
+fn setting_row(ui: &mut Ui, setting: &Setting, values: &mut Values, to_mm: f64, unit: &str) {
+    let v = values.get(setting.key());
+    match setting.kind() {
+        SettingKind::Length { .. } => {
+            let mut shown = v / to_mm;
+            if crate::ui::number(ui, &mut shown, BOX_WIDTH) {
+                values.set(setting, shown * to_mm);
+            }
+            ui.label(unit);
+        }
+        SettingKind::Angle { .. } => {
+            let mut shown = v;
+            if crate::ui::number(ui, &mut shown, BOX_WIDTH) {
+                values.set(setting, shown);
+            }
+            ui.label("°");
+        }
+        SettingKind::Count { .. } => {
+            let mut n = values.count(setting.key());
+            if crate::ui::count_box(ui, &mut n, BOX_WIDTH) {
+                values.set(setting, n as f64);
+            }
+            ui.label("");
+        }
+        SettingKind::Check => {
+            let mut on = values.on(setting.key());
+            if ui.checkbox(&mut on, "").changed() {
+                values.set(setting, f64::from(u8::from(on)));
+            }
+            ui.label("");
+        }
+        SettingKind::Choice(choices) => {
+            let names: Vec<&str> = choices.iter().map(|c| tr(c)).collect();
+            if let Some(k) = crate::ui::pills(ui, &names, values.count(setting.key())) {
+                values.set(setting, k as f64);
+            }
+            ui.label("");
+        }
+    }
+}

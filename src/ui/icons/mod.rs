@@ -126,6 +126,7 @@ pub(super) fn paint(p: &Painter, rect: Rect, icon: Icon, enabled: bool) {
         | Icon::Code
         | Icon::BoxMaker
         | Icon::ButterflyKey
+        | Icon::Make
         | Icon::SingleLineText
         | Icon::Measure
         | Icon::TextCurve

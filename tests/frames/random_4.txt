@@ -120,300 +120,281 @@
 # "Animate"
   1 shown=a06e
 # key X
-  1 screen=Work Design left=Draw(Text) tool=Select from=[987 809] to [1043 753] shown=f7f0
-# "Sheet 1"
-  1 toolpath=0 model=old from=[383 809] to [439 753] project=326e9e10
-# "Select all"
-  1 shapes=[1, 2, 3] shown=1f8c
-  2 shown=c20e
-# "Centre"
-  2 shown=23c2
+  1 screen=Work Design left=Draw(Text) tool=Select from=[987 809] to [1043 753] shown=ac12
+# "2D View"
+# "File"
+  2 shown=905b
+# "View"
+  2 shown=4d47
 # key Shift+F9
-# "Normal"
-# "Show model outlines in 2D"
+# "Side ruler"
+  2 shown=ac12
+# "Import a file: drawing, picture or 3D model"
 # key Num0
 # key Minus
-# "Machining" + "Snap to grid"
-# type "  7  " + "Show grid"
-  1 left=Draw(Text editing) shapes=[4] undo=2/0 project=9b5c47fe shown=de77
-  2 shown=9f2f
-# type "1e9"
-# "New"
-  1 left=Job(new) right=List shapes=[] toolpath=none from=[590 896] to [665 821] status="Ready" undo=0/0 dirty=false project=3b5e2bd2 shown=a283
-# "View"
-  2 shown=54b4
-# "Show Shapes"
-  1 shown=0a59
-  2 shown=a283
-# key Ctrl+M
-  1 left=none tool=Measure shown=6ce6
-# "Design"
-  1 shown=eab7
+# "Library" + "Save"
+# type "  7  " + "Draw"
+  1 left=Draw(Text) shut from=[856 876] to [925 808] shown=8a8a
+# no box
+# "Layers"
+  1 left=none tab=Layers from=[987 809] to [1043 753] shown=5f27
+# key Alt+F5 + click the drawing
+# key V + key Ctrl+M
+  1 tool=Measure
+# key Shift+C
 # key F5
 # drag
-  2 shown=4e02
   3 status="Click the second point. Escape starts again."
-  4 status="Distance 5.8674 inches, angle 162.4 degrees" shown=c7c1
-  5 status="Distance 8.8011 inches, angle 162.4 degrees" shown=e00c
-  6 shown=29fb
+  4 status="Distance 7.9057 inches, angle 161.6 degrees"
+  5 status="Distance 11.5434 inches, angle 162.3 degrees"
 # drag
-  2 shown=710e
   3 status="Click the second point. Escape starts again."
-  4 status="Distance 1.2302 inches, angle -153.6 degrees" shown=8496
-  5 status="Distance 1.8453 inches, angle -153.6 degrees" shown=f80a
-  6 shown=7e96
-# wheel + no box
-  1 from=[377 1010] to [470 917]
-  2 from=[353 1023] to [448 928] shown=8b3c
-# "+"
-# "Show the drawing constraints"
-# no box
-# wheel
-  1 from=[567 979] to [644 902]
-# key Alt+F5
-  1 from=[586 975] to [661 900] shown=0a0d
-  2 from=[588 975] to [663 900]
+  4 status="Distance 1.8028 inches, angle -146.3 degrees"
+  5 status="Distance 2.5 inches, angle -143.1 degrees"
+# wheel + type "8*3"
+# type "(2+3)*4"
+  1 project=f915e8ec shown=6006
+  2 shown=20e9
+# type "  7  "
+  1 project=9aa821ed shown=a296
+  2 shown=c4bc
+# type "-1e-9" + right click
+  1 status="Click the second point. Escape starts again."
+  2 status="Distance 0.0 inches, angle 0.0 degrees" shown=29fa
 # drag
-  2 shown=d099
-  3 status="Click the second point. Escape starts again."
-  4 status="Distance 2.4349 inches, angle 163.1 degrees" shown=b80b
-  5 status="Distance 3.6524 inches, angle 163.1 degrees" shown=b906
-  6 shown=530c
+  1 status="Distance 4.0311 inches, angle 119.7 degrees"
 # key Ctrl+V
 # drag
-  2 shown=2fff
-  3 status="Click the second point. Escape starts again."
-  4 status="Distance 3.7891 inches, angle -95.2 degrees" shown=7ee8
-  5 status="Distance 5.6837 inches, angle -95.2 degrees" shown=8475
-  6 shown=8a5e
-# "Zoom to job"
-  1 from=[590 896] to [665 821]
-# "Show toolpaths"
-# "View" + "Two points"
+# "−"
+  1 from=[577 895] to [654 817] undo=2/0 project=ee31b1c3 shown=482f
+  2 shown=fa1d
+# "Move layer 1"
+# "Show the 3D model" + "Show or hide Laye  7  (2+3)*4r 1"
+  1 project=ad7f3aa8
 # key Home + wheel
-  1 from=[549 928] to [642 835]
-  2 from=[544 932] to [639 837] shown=c820
+  1 from=[532 929] to [628 833]
+  2 from=[527 933] to [626 834]
 # click the drawing
-  1 status="Click the second point. Escape starts again." shown=c677
-  2 status="Distance 0.0 inches, angle 180.0 degrees" shown=a547
-  3 shown=ec0c
+  1 from=[527 933] to [625 834] status="Click the second point. Escape starts again."
+  2 status="Distance 0.0 inches, angle 0.0 degrees"
 # click the drawing
-  1 status="Distance 3.7621 inches, angle 150.4 degrees"
+  1 status="Distance 3.6715 inches, angle 150.6 degrees"
 # drag
-  1 shown=e66f
-  2 shown=90bd
   3 status="Click the second point. Escape starts again."
-  4 status="Distance 1.4921 inches, angle 102.7 degrees" shown=07ff
-  5 status="Distance 2.2382 inches, angle 102.7 degrees" shown=5300
-  6 shown=1fb9
-# "File"
-  2 shown=dad8
+  4 status="Distance 1.6125 inches, angle 97.1 degrees"
+  5 status="Distance 2.2361 inches, angle 100.3 degrees"
+# "2D View"
 # drag
-  2 shown=ef2a
   3 status="Click the second point. Escape starts again."
-  4 status="Distance 4.5667 inches, angle -162.9 degrees" shown=c8f6
-  5 status="Distance 6.85 inches, angle -162.9 degrees" shown=1cbd
-  6 shown=dfc0
-# "Save As..."
-  2 shown=467a
-# "Show grid"
-# key Plus + no box
-# "New"
-  1 left=Job(new) tool=Select from=[590 896] to [665 821] status="Ready" shown=a283
-# key Alt+Space + key Ctrl+R
-# type "0.0001"
-# key Ctrl+ArrowUp
-# click the drawing + "Common sizes"
-  2 shown=6b4d
-# "Edit"
-  1 shown=a283
-  2 shown=53d5
-# "Box Maker..." + "Datum BottomLeft"
-  2 shown=a283
-# key Home
+  4 status="Distance 4.3681 inches, angle -164.1 degrees"
+  5 status="Distance 6.7052 inches, angle -162.6 degrees"
+# "Show model outlines in 2D"
+# "Show model outlines in 2D"
+# key Plus + type "-0"
+# wheel
+  1 from=[547 896] to [626 817] shown=b00f
+  2 from=[548 893] to [626 815]
+# "Show shapes" + click the drawing
+  1 from=[549 892] to [627 815] status="Click the second point. Escape starts again."
+  2 status="Distance 0.0 inches, angle 0.0 degrees" shown=fa1d
+# "Show shapes"
+# key Alt+ArrowRight
+# "Show toolpaths"
+# "Move layer 1"
+# "Tile Windows Vertical" + "Help"
+# "Stock & origin..." + "Sheets"
+  1 shown=d253
 # type "-0"
-# "Toolpaths"
-  2 shown=50e2
-# "Photo V-Carve..." + "Zoom to selection"
-  2 shown=a283
+  1 shown=8dea
+# "Lock Laye  7  (2+3)*4r 1"
+  1 project=f629ecc5 shown=b00f
+  2 shown=fa1d
+# "Tile Windows Vertical" + "Sheets"
+  2 shown=8dea
 # key Ctrl+X + key Ctrl+Minus
 # key Tab
-  1 from=[628 1000] to [713 914]
+  1 shown=e129
 # type "12,5"
+  2 shown=b00f
 # type "0.0001"
-  1 project=a4834b8c shown=cdcf
-# "Show the drawing constraints"
+  1 project=15e4efe4 shown=f05b
+  2 shown=5267
+# "Stock & origin..."
+  1 left=Job shown=b6b9
 # type "3'" + type "abc"
 # paste + wheel
-  1 from=[391 1061] to [497 955]
-  2 from=[364 1068] to [472 960]
-  3 from=[362 1069] to [470 960]
-# wheel + "File"
-  2 shown=3e9b
+  1 from=[293 930] to [390 833] status="Distance 10.0578 inches, angle -17.4 degrees"
+  2 from=[264 934] to [363 836]
+  3 from=[261 934] to [360 836]
+# wheel + "Design"
 # drag
-  1 from=[362 1068] to [470 960]
-  3 dragging=true
-  6 dragging=false
+  1 from=[262 934] to [360 836] status="Distance 9.4868 inches, angle 18.4 degrees"
 # click the drawing
-# "mm"
-  1 from=[628 1000] to [631 996] project=ff621ba6 shown=cdcf
-  2 shown=ea62
-# "×"
-  1 left=none shapes=[4] toolpath=0 from=[387 920] to [451 856] status="Select a group to ungroup." undo=2/0 dirty=true project=9b5c47fe shown=974e
-  2 from=[387 906] to [451 842] shown=7a70
-# key Ctrl+ArrowUp + "Pan"
-  1 tool=Pan status="Moved the selection by 5.0 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=3/0 project=ec3a2df7 shown=be84
+  1 status="Click the second point. Escape starts again."
+# "Library"
+  1 tab=Clipart
+# "Tile Windows Vertical"
+  1 view=2D side by side from=[370 883] to [434 818] shown=2065
+# key Ctrl+ArrowUp + "Snap to grid"
 # paste
 # key Shift+Z
 # type "1"
-# "Show the 3D model" + "Offset"
-  1 left=Xform(Offset) tool=Select
+# "3D Model" + "Export shapes"
 # right click
-  1 shapes=[1] shown=71ca
-  2 shown=d8de
+  1 status="Distance 10.6008 inches, angle -169.8 degrees"
+  2 shown=0f2f
 # click the drawing
-  1 shapes=[] toolpath=none from=[1080 906] to [1144 842] status="Working on sheet 2." project=2dcb3bc2 shown=a32a
-  2 shown=c145
+  1 status="Distance 3.759 inches, angle -127.9 degrees" shown=2065
 # click the drawing
+  1 status="Click the second point. Escape starts again."
+  2 status="Distance 0.0 inches, angle 0.0 degrees"
 # key Shift+F2
 # type "-3"
 # key Shift+S
 # click the drawing
-  1 toolpath=0 from=[387 906] to [451 842] status="Working on sheet 1." project=ec3a2df7
+  1 status="Distance 12.0928 inches, angle -116.8 degrees"
 # key ArrowDown
-# "3D View" + "2D View"
-# "Undo"
-  1 status="Undid the last change" undo=2/1 project=9b5c47fe shown=5d1f
+# "What's shown" + "Sheets"
+# "Show the drawing constraints"
+  1 shown=68d1
+  2 shown=2065
 # cut
 # wheel
-  1 from=[642 909] to [694 857]
+  1 from=[494 890] to [546 838]
 # click the drawing
-  1 shapes=[1] from=[643 906] to [694 855] shown=7f51
-  2 from=[644 906] to [694 855] shown=9b71
-# "Stock & origin..."
-  1 left=Job undo=2/0 shown=4363
+  1 from=[494 887] to [545 836] status="Click the second point. Escape starts again."
+  2 status="Distance 0.0 inches, angle -43.3 degrees"
+  3 status="Distance 0.0 inches, angle -55.5 degrees"
+# "Show the 3D model"
+  1 view=3D side by side
+  2 shown=200a
 # key Equals
 # drag
-  3 dragging=true
-  6 shapes=[] dragging=false shown=de14
-  7 shown=6e81
+  1 status="Distance 23.1674 inches, angle -8.8 degrees"
+  2 view=2D side by side
+  3 shown=2065
 # key Ctrl+Num0
-  2 from=[383 809] to [439 753]
 # type "(2+3)*4"
 # key X
 # click the drawing
+  1 status="Click the second point. Escape starts again."
 # key Shift+Delete
-# "Datum BottomLeft"
-# "Z zero on the material surface"
-# "Save"
+  1 status="Distance 0.0 inches, angle 0.0 degrees"
+# "Zoom to selection"
+  1 from=[577 895] to [654 817]
+# "3D View"
+  1 view=3D side by side shown=200a
+# "View"
+  2 shown=50df
 # drag
-  3 dragging=true
-  6 shapes=[1] dragging=false shown=da7b
-  7 shown=4363
+  1 status="Distance 15.6173 inches, angle -43.2 degrees"
+  2 view=2D side by side
+  3 shown=dd1d
 # click the drawing
-  1 shapes=[] shown=de14
-  2 shown=6e81
-# "Stock & origin..."
+  2 shown=2065
+# "Z zero on the machine bed"
+  1 project=f856f3bf
 # click the drawing
-  1 shapes=[2] shown=384e
-  2 shown=dd61
-# "Select all"
-  1 shapes=[1, 2, 3, 4] shown=260e
+  1 status="Click the second point. Escape starts again."
+  2 status="Distance 0.0 inches, angle 0.0 degrees"
+# "Show model outlines in 2D"
 # key F11
-  1 left=Job shut from=[117 876] to [186 808] shown=4fcc
-# "Snap to shapes"
+  1 left=Job shut from=[99 852] to [168 783] shown=d540
+# "Pan"
+  1 tool=Pan
 # key Enter + key PageUp
-  1 view=2D side by side model=made from=[99 686] to [132 653] shown=76fa
+  1 view=2D from=[441 895] to [518 817] shown=739d
 # key PageUp
-  1 view=2D from=[117 876] to [186 808] shown=4fcc
+  1 view=2D side by side from=[99 852] to [168 783] shown=d540
 # key Ctrl+ArrowUp
-  1 status="Moved the selection by 5.0 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=3/0 project=2cda6024 shown=4f57
-  2 behind=2 status="2 toolpaths no longer match their shapes. Use Recalculate when you're ready."
 # drag
-# "Machining" + cut
-  1 screen=Work Machining shapes=[] copied=4 behind=0 from=[416 800] to [470 746] undo=4/0 project=60e52a8c shown=e1a0
-  2 (text to the clipboard)
+  3 from=[216 888] to [285 819]
+  4 from=[332 924] to [401 855]
+  5 from=[449 960] to [518 891]
+# "Snap to grid" + cut
 # no box
-# key Shift+Plus + "Recalculate all toolpaths"
-  1 status="Recalculated 3 toolpaths."
-# "Toolpaths"
+# key Shift+Plus + "Snap to grid"
+# "Design"
+  1 left=Job shown=2065
 # key Shift+A
-  1 shown=ec52
 # drag
-  3 dragging=true
-  6 dragging=false
-# "Texture..."
-  1 right=Op(Texture None) shown=bc27
+  3 from=[440 800] to [509 731]
+  4 from=[431 640] to [500 571]
+  5 from=[422 481] to [491 411]
+# "Layers"
+  1 tab=Layers
 # key Alt+F3
 # drag
-  3 dragging=true
-  6 dragging=false
+  3 from=[401 394] to [470 325]
+  4 from=[381 308] to [450 239]
+  5 from=[360 222] to [429 153]
 # paste
-  1 shapes=[5, 6, 7, 8] handles=Some(4) undo=5/0 project=7326b9a0 shown=a7f7
-# "Tile Windows Horizontal"
-  1 view=2D stacked from=[629 475] to [663 441] shown=7122
+# "Toolpaths"
+  2 shown=6d14
 # key Alt+Num5
 # wheel
-  1 from=[573 486] to [615 444]
-  2 from=[566 487] to [609 444]
-# type "999999999" + "Design"
-  1 screen=Work Design left=Job from=[612 475] to [646 441] shown=0686
+# type "999999999" + "Sheets"
 # drag
-  3 dragging=true
-  6 shapes=[5] handles=None dragging=false shown=3ded
+  1 shown=68d1
+  3 from=[290 228] to [359 159]
+  4 from=[220 234] to [289 165]
+  5 from=[150 241] to [219 172]
 # key Shift+End
-# "Z zero on the machine bed"
-  1 project=3f832861
+# "Layers"
+  1 left=Job shut shown=fe8c
+  2 shown=d540
 # drag
-# type "8*3" + "Edit"
-  2 shown=7f81
-# click the drawing
-  1 shapes=[] shown=0c4c
-  2 shown=d273
-# "Sheet 2"
-  1 toolpath=none from=[979 475] to [1013 441] project=deca930e
-# "Zoom to selection"
-  1 from=[987 809] to [1043 753]
+  3 from=[138 298] to [207 229]
+  4 from=[126 355] to [195 286]
+  5 from=[115 412] to [184 343]
+# no box
 # drag
-  3 dragging=true
-  6 dragging=false
-# "OK" + "Show the drawing in the 3D view, and draw there"
-  1 view=3D stacked
-# key R + right click
-  1 left=Xform(Rotate) from=[979 905] to [1013 871] shown=1a88
-# cut + "Show model outlines in 2D"
-  1 copied=0 shown=1f45
-  2 shown=0b08
+  3 from=[-1 344] to [68 275]
+  4 from=[-117 277] to [-48 208]
+  5 from=[-233 209] to [-164 140]
+# key Ctrl+N
+  1 left=Job(new) shut right=List tab=Drawing tool=Select from=[99 866] to [168 797] status="Ready" undo=0/0 dirty=false project=3b5e2bd2 shown=0889
+# key Z + "Show model outlines in 2D"
+  1 tool=ZoomBox
+# key Ctrl+D
+  1 left=Job(new) from=[368 801] to [424 745] shown=c9da
+# "Import a file: drawing, picture or 3D model"
+# type "1"
+# right click
 # type "1/0"
-# "Sheet 2"
-  1 view=2D stacked
-  2 from=[979 475] to [1013 441] shown=39fc
+  1 shown=357d
+  2 shown=c9da
+# key Alt+Z
+# "View along X"
+  1 view=3D side by side
+  2 from=[1001 801] to [1057 745] shown=6a36
 # key Shift+H + key ArrowLeft
-# "Show model outlines in 2D"
+# "Zoom to job"
 # click the drawing
+  1 view=2D side by side
+  2 from=[368 801] to [424 745] shown=c9da
+# drag
+  3 dragging=true
+  6 tool=Select dragging=false from=[260 810] to [333 738]
+# "Pan" + "Show the 3D model"
+  1 view=3D side by side
+# right click + right click
+  1 view=2D side by side shown=6a36
+  2 shown=357d
 # drag
   3 dragging=true
   6 dragging=false
-# "2D View" + "View from above"
-  1 view=3D stacked
-# right click + right click
-  1 from=[979 905] to [1013 871] shown=0b08
-  2 shown=1f45
-# drag
-  2 view=2D stacked
-  3 dragging=true from=[979 475] to [1013 441] shown=7079
-  6 dragging=false
-# "Close"
-  1 left=none
-  2 shown=f18b
-# "Select" + "Zoom to selection"
-  1 from=[987 809] to [1043 753]
+# "Two faces"
+  1 project=48383c52 shown=6d3b
+  2 shown=9db6
+# "Import a file: drawing, picture or 3D model" + "2D View"
 # key Ctrl+Tab
-# "Show the 3D model"
-  1 view=3D stacked from=[979 905] to [1013 871]
-  2 shown=fad5
+# "Z zero on the material surface"
 # drag
-  2 view=2D stacked
-  3 dragging=true from=[979 475] to [1013 441] shown=f18b
+  3 dragging=true
   6 dragging=false
 # key Alt+U
+# "top to bottom"
+# wheel
+  1 from=[128 913] to [218 822]
+  2 from=[113 924] to [205 832]

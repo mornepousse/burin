@@ -1,0 +1,172 @@
+//! What the Make tab keeps while Burin is open: the family open, the model chosen, the values set
+//! for each model, the board, cutter and play, and the pieces they make.
+
+use super::preview;
+use super::types::Made;
+use crate::cam::toolpath::OpKind;
+use crate::geom::Path;
+use crate::makers::{self, Common, Family, Maker, MakerProblem, Piece, Values};
+use crate::project::{Doc, Units};
+use std::collections::{BTreeMap, HashMap};
+
+/// The play left in joints to start with, in mm: what a router usually needs for a snug fit.
+const FIRST_PLAY_MM: f64 = 0.1;
+
+/// The Make tab's state. Lengths are kept in mm, as the models count; the tab shows them in the
+/// job's unit.
+pub(in crate::ui) struct MakersState {
+    /// The family whose models are shown.
+    family: Family,
+    /// The key of the model chosen, if any.
+    chosen: Option<&'static str>,
+    /// The values set for each model chosen so far, kept while Burin is open.
+    values: BTreeMap<&'static str, Values>,
+    /// The board's thickness, when set here; else the job's.
+    thickness: Option<f64>,
+    /// The cutter's diameter, when set here; else that of a new profile's tool.
+    cutter: Option<f64>,
+    /// The play left in joints.
+    play: f64,
+    /// Open a profile toolpath that cuts the pieces out, once they are placed.
+    profile: bool,
+    /// Write each piece's name on it.
+    labels: bool,
+    /// Each model's pieces at their start, drawn in a row: its tile's picture, worked out once.
+    thumbnails: HashMap<&'static str, Vec<Path>>,
+    /// The chosen model's pieces, and what they were made from.
+    made: Option<Made>,
+}
+
+impl Default for MakersState {
+    fn default() -> Self {
+        MakersState {
+            family: Family::Boxes,
+            chosen: None,
+            values: BTreeMap::new(),
+            thickness: None,
+            cutter: None,
+            play: FIRST_PLAY_MM,
+            profile: true,
+            labels: true,
+            thumbnails: HashMap::new(),
+            made: None,
+        }
+    }
+}
+
+impl MakersState {
+    pub(in crate::ui) fn family(&self) -> Family {
+        self.family
+    }
+
+    /// Shows the models of `family`.
+    pub(in crate::ui) fn open_family(&mut self, family: Family) {
+        self.family = family;
+    }
+
+    /// The model chosen, if any.
+    pub(in crate::ui) fn chosen(&self) -> Option<&'static Maker> {
+        self.chosen.and_then(makers::find)
+    }
+
+    /// Chooses a model: its values as they were left, or at their start the first time.
+    pub(in crate::ui) fn choose(&mut self, maker: &'static Maker) {
+        self.chosen = Some(maker.key);
+        self.values.entry(maker.key).or_insert_with(|| Values::starting(maker.settings));
+    }
+
+    /// The chosen model's values, to change.
+    pub(super) fn values_mut(&mut self) -> Option<&mut Values> {
+        self.values.get_mut(self.chosen?)
+    }
+
+    /// The board, the cutter and the play, in mm: those set here, else the job's thickness and the
+    /// tool a new profile would take.
+    pub(super) fn common(&self, doc: &Doc) -> Common {
+        let to_mm = mm_per_unit(doc);
+        let thickness = self.thickness.unwrap_or_else(|| doc.job.thickness() * to_mm);
+        let cutter = self.cutter.unwrap_or_else(|| doc.toolpaths.new_op(OpKind::Profile, &doc.tools, &doc.job).tool.in_units(true).dia);
+        Common::new(thickness, cutter, self.play)
+    }
+
+    pub(super) fn set_thickness(&mut self, mm: f64) {
+        self.thickness = Some(mm);
+    }
+
+    pub(in crate::ui) fn set_cutter(&mut self, mm: f64) {
+        self.cutter = Some(mm);
+    }
+
+    pub(super) fn set_play(&mut self, mm: f64) {
+        self.play = mm;
+    }
+
+    /// Whether a profile is opened once the pieces are placed, to change.
+    pub(super) fn profile_mut(&mut self) -> &mut bool {
+        &mut self.profile
+    }
+
+    /// Whether each piece gets its name written on it, to change.
+    pub(super) fn labels_mut(&mut self) -> &mut bool {
+        &mut self.labels
+    }
+
+    pub(super) fn profile(&self) -> bool {
+        self.profile
+    }
+
+    pub(super) fn labels(&self) -> bool {
+        self.labels
+    }
+
+    /// The chosen model's pieces, or why it can't make them: worked out again only when the model,
+    /// its values or the board, cutter and play have changed since.
+    pub(super) fn pieces(&mut self, doc: &Doc) -> Option<&Result<Vec<Piece>, MakerProblem>> {
+        let maker = self.chosen()?;
+        let values = self.values.get(maker.key)?;
+        let common = self.common(doc);
+        let same = self.made.as_ref().is_some_and(|m| m.key == maker.key && m.values == *values && m.common == common);
+        if !same {
+            let pieces = maker.pieces(values, &common);
+            self.made = Some(Made { key: maker.key, values: values.clone(), common, pieces });
+        }
+        self.made.as_ref().map(|m| &m.pieces)
+    }
+
+    /// The model's pieces at their start, drawn in a row, for its tile: worked out the first time.
+    pub(super) fn thumbnail(&mut self, maker: &'static Maker, doc: &Doc) -> &[Path] {
+        let common = self.common(doc);
+        self.thumbnails.entry(maker.key).or_insert_with(|| {
+            let pieces = (maker.build)(&Values::starting(maker.settings), &common).unwrap_or_default();
+            preview::drawn(&pieces)
+        })
+    }
+}
+
+/// Test helpers: set a value as typed, count the holes the preview shows.
+#[cfg(test)]
+impl MakersState {
+    /// Sets the chosen model's value of `key`, in mm for a length.
+    pub(in crate::ui) fn set_value(&mut self, key: &str, v: f64) {
+        let Some(maker) = self.chosen() else { return };
+        let Some(setting) = maker.settings.iter().find(|s| s.key() == key) else { return };
+        if let Some(values) = self.values_mut() {
+            values.set(setting, v);
+        }
+    }
+
+    /// The holes, drilled or cut, in the pieces last worked out.
+    pub(in crate::ui) fn preview_holes(&self) -> usize {
+        let Some(Made { pieces: Ok(pieces), .. }) = &self.made else { return 0 };
+        pieces.iter().map(|p| (p.drills().len() + p.cuts().len()) * p.count()).sum()
+    }
+}
+
+/// How many mm one of the job's units is.
+pub(super) fn mm_per_unit(doc: &Doc) -> f64 {
+    if doc.job.units == Units::Mm {
+        1.0
+    } else {
+        crate::formula::MM_PER_INCH
+    }
+}

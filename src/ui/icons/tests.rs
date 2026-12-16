@@ -150,6 +150,7 @@ fn every_icon_stays_in_its_square() {
             Machine,
             TpThread,
             TpPhoto,
+            Make,
         ]
     };
     for icon in shown {

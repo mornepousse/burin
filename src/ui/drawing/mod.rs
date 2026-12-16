@@ -23,6 +23,7 @@ pub(super) mod inspector;
 pub(super) mod keys;
 mod layerlist;
 pub(super) mod linetool;
+pub(super) mod makers;
 pub(super) mod measure;
 pub(super) mod missingfonts;
 pub(super) mod nesting;

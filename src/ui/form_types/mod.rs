@@ -65,6 +65,7 @@ pub(super) enum LeftTab {
     Modeling,
     Clipart,
     Layers,
+    Make,
 }
 
 #[derive(Clone, Debug)]

@@ -112,6 +112,7 @@ impl WindowLayout {
                 (LeftTab::Modeling, Icon::Dome, crate::i18n::tr("3D Model"), theme::HUE_AMBER()),
                 (LeftTab::Clipart, Icon::ImportModel, crate::i18n::tr("Library"), theme::HUE_VIOLET()),
                 (LeftTab::Layers, Icon::Layer, crate::i18n::tr("Layers"), theme::HUE_BLUE()),
+                (LeftTab::Make, Icon::Make, crate::i18n::tr("Make"), theme::HUE_GREEN()),
             ];
             let mut y = whole.top() + 8.0;
             for (tab, icon, label, hue) in specs {
@@ -259,6 +260,11 @@ impl App {
                         LeftTab::Modeling => self.modeling_tab(ui),
                         LeftTab::Clipart => self.clipart_tab(ui),
                         LeftTab::Layers => self.layers_tab(ui),
+                        LeftTab::Make => {
+                            if let Some(placed) = self.shape_windows.make_tab(ui, &mut self.work) {
+                                self.machining.cut_out_placed(&mut self.work, &mut self.drawing, &placed);
+                            }
+                        }
                     }
                 }
             });
@@ -363,5 +369,6 @@ fn left_title(tab: LeftTab) -> &'static str {
         LeftTab::Modeling => crate::i18n::tr("3D Model"),
         LeftTab::Clipart => crate::i18n::tr("Library"),
         LeftTab::Layers => crate::i18n::tr("Layers"),
+        LeftTab::Make => crate::i18n::tr("Make"),
     }
 }

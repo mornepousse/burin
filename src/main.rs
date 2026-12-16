@@ -10,7 +10,7 @@ use burin_base::{formula, i18n, lengths, spelling};
 use burin_cam as cam;
 use burin_cam::codes;
 use burin_files::{export, import};
-use burin_geometry::{bezier, boxes, fit, fonts, geom, keys};
+use burin_geometry::{bezier, boxes, fit, fonts, geom, keys, makers};
 use burin_model3d as model3d;
 use burin_project as project;
 

@@ -190,6 +190,7 @@ const SCREENS: &[Screen] = &[
     ("material-changed", job::material_changed),
     ("plates", job::plates),
     ("boxmaker", job::boxmaker),
+    ("makers", job::makers),
     ("butterflykeys", job::butterflykeys),
     ("allsides", job::allsides),
     ("multisided", job::multisided),

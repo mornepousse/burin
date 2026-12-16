@@ -1,6 +1,6 @@
 //! The icons of the drawing tools: the shapes, and text and measures.
 
-use super::{Ctx, Icon, BLACK, BLUE, INK, PAPER, TEAL, WOOD, WOOD_DARK, YELLOW};
+use super::{Ctx, Icon, BLACK, BLUE, INK, PAPER, SLATE_EDGE, TEAL, WOOD, WOOD_DARK, YELLOW};
 use egui::{Align2, Color32, FontId, StrokeKind};
 
 /// The drawing tools: shapes and curves.
@@ -138,6 +138,7 @@ pub(super) fn text_icons(g: &Ctx, icon: Icon) {
         Icon::Code => code_icon(g),
         Icon::BoxMaker => box_icon(g),
         Icon::ButterflyKey => butterfly_icon(g),
+        Icon::Make => make_icon(g),
         Icon::SingleLineText => {
             // An A drawn in three strokes, with the tool's point on the last.
             g.line(&[(-8.0, 9.0), (0.0, -9.0), (8.0, 9.0)], BLACK, 1.4);
@@ -232,6 +233,18 @@ fn butterfly_icon(g: &Ctx) {
     let key = [(-6.0, -3.5), (0.0, -1.2), (6.0, -3.5), (6.0, 3.5), (0.0, 1.2), (-6.0, 3.5)];
     g.fill(&key, WOOD_DARK);
     g.closed(&key, TEAL, 1.2);
+}
+
+/// A board with two pieces drawn on it, ready to cut out, and a square laid across its corner.
+fn make_icon(g: &Ctx) {
+    let board = [(-10.0, -7.0), (10.0, -7.0), (10.0, 8.0), (-10.0, 8.0)];
+    g.fill(&board, WOOD);
+    g.closed(&board, WOOD_DARK, 1.0);
+    g.closed(&[(-7.5, -4.5), (-1.0, -4.5), (-1.0, 5.5), (-7.5, 5.5)], TEAL, 1.3);
+    g.ring(4.5, 0.5, 3.2, TEAL, 1.3);
+    // The square: a long blade along the top and a short stock down the side.
+    g.fill(&[(-3.0, -10.0), (10.5, -10.0), (10.5, -8.0), (-3.0, -8.0)], SLATE_EDGE);
+    g.fill(&[(8.5, -10.0), (10.5, -10.0), (10.5, -1.0), (8.5, -1.0)], INK);
 }
 
 fn square(x: f32, y: f32, side: f32) -> [(f32, f32); 4] {

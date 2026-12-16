@@ -10234,3 +10234,45 @@ msgstr "Le ventilateur ne tient pas entre les marges"
 
 msgid "The fan's screws run into its opening"
 msgstr "Les vis du ventilateur empiètent sur son ouverture"
+
+#. The Make tab: things to make, chosen from tiles, set and placed on the sheet.
+msgid "Make"
+msgstr "Fabriquer"
+
+msgid "Board and cutter"
+msgstr "Planche et fraise"
+
+msgid "Fingers this much narrower than their gaps, so the pieces go together."
+msgstr "Les doigts sont plus étroits que leurs creux d'autant, pour que les pièces s'emboîtent."
+
+msgid "Nothing to make here yet."
+msgstr "Rien à fabriquer ici pour l'instant."
+
+msgid "Write each piece's name on it"
+msgstr "Écrire le nom de chaque pièce dessus"
+
+msgid "Place on the Sheet"
+msgstr "Poser sur la plaque"
+
+msgid "{} is narrower than the cutter: about {} {} wide. Take a smaller cutter, or make it wider."
+msgstr "{} est plus étroite que la fraise : environ {} {} de large. Prenez une fraise plus petite, ou élargissez-la."
+
+msgid "{} piece made."
+msgid_plural "{} pieces made."
+msgstr[0] "{} pièce créée."
+msgstr[1] "{} pièces créées."
+
+msgid "Drilled holes"
+msgstr "Trous percés"
+
+msgid "The holes could not be drilled: {}"
+msgstr "Les trous n'ont pas pu être percés : {}"
+
+msgid "Pockets"
+msgstr "Poches"
+
+msgid "Engraved lines"
+msgstr "Traits gravés"
+
+msgid "The engraving could not be worked out: {}"
+msgstr "La gravure n'a pas pu être calculée : {}"
