@@ -1,0 +1,95 @@
+//! Every model builds, at its start and at the ends of its settings.
+
+use crate::geom::{segment_cross, signed_area, P};
+use crate::makers::{catalogue, Common, Maker, Setting, SettingKind, Values};
+use std::collections::HashSet;
+
+fn common() -> Common {
+    Common::new(18.0, 6.0, 0.1)
+}
+
+/// The two ends of a setting's range.
+fn ends(setting: &Setting) -> [f64; 2] {
+    match *setting.kind() {
+        SettingKind::Length { min, max } | SettingKind::Angle { min, max } => [min, max],
+        SettingKind::Count { min, max } => [min as f64, max as f64],
+        SettingKind::Check => [0.0, 1.0],
+        SettingKind::Choice(choices) => [0.0, choices.len().saturating_sub(1) as f64],
+    }
+}
+
+/// Whether two lines of a closed loop that don't follow each other meet.
+fn crosses_itself(points: &[P]) -> bool {
+    let n = points.len();
+    (0..n).any(|i| {
+        (i + 2..n).any(|j| {
+            let neighbours = i == 0 && j == n - 1;
+            !neighbours && segment_cross(points[i], points[(i + 1) % n], points[j], points[(j + 1) % n]).is_some()
+        })
+    })
+}
+
+fn check_loop(maker: &Maker, what: &str, points: &[P]) {
+    assert!(points.len() >= 3, "{}: {what} of {} points", maker.key, points.len());
+    assert!(!crosses_itself(points), "{}: {what} crosses itself", maker.key);
+}
+
+#[test]
+fn every_maker_builds_at_its_start() {
+    for maker in catalogue() {
+        let pieces = maker.pieces(&Values::starting(maker.settings), &common());
+        assert!(pieces.as_ref().is_ok_and(|p| !p.is_empty()), "{}: {pieces:?}", maker.key);
+    }
+}
+
+#[test]
+fn every_outline_is_closed_and_does_not_cross_itself() {
+    for maker in catalogue() {
+        let Ok(pieces) = maker.pieces(&Values::starting(maker.settings), &common()) else { panic!("{}", maker.key) };
+        for piece in &pieces {
+            check_loop(maker, "an outline", piece.outline());
+            assert!(signed_area(piece.outline()) > 0.0, "{}: {} turns clockwise", maker.key, piece.name());
+            for cut in piece.cuts() {
+                check_loop(maker, "a cut", cut);
+            }
+            for (pocket, _) in piece.pockets() {
+                check_loop(maker, "a pocket", pocket);
+            }
+        }
+    }
+}
+
+#[test]
+fn every_setting_at_its_ends_gives_pieces_or_a_problem() {
+    for maker in catalogue() {
+        for setting in maker.settings {
+            for end in ends(setting) {
+                let mut values = Values::starting(maker.settings);
+                values.set(setting, end);
+                assert_eq!(values.get(setting.key()), end, "{}: {}", maker.key, setting.key());
+                // Pieces or a problem: either will do, so long as nothing stops.
+                let _ = maker.pieces(&values, &common());
+            }
+        }
+    }
+}
+
+#[test]
+fn keys_are_unique() {
+    let mut makers = HashSet::new();
+    for maker in catalogue() {
+        assert!(makers.insert(maker.key), "two models are {}", maker.key);
+        let mut settings = HashSet::new();
+        for setting in maker.settings {
+            assert!(settings.insert(setting.key()), "{}: two settings are {}", maker.key, setting.key());
+        }
+    }
+}
+
+#[test]
+fn every_maker_has_a_name_and_says_what_it_is() {
+    for maker in catalogue() {
+        assert!(!maker.name.is_empty() && !maker.about.is_empty(), "{}", maker.key);
+        assert!(!maker.settings.is_empty(), "{}", maker.key);
+    }
+}

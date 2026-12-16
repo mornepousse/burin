@@ -39,6 +39,11 @@ const TABLES: &[(&str, &str)] = &[
     ("ui/toolpaths/merge.rs", "merge_window"),
 ];
 
+/// Folders whose every text is shown, looked up where it is shown: the models of things to make,
+/// whose names, settings, pieces and problems are written as data. As in the tables, a text that
+/// starts with a small letter is a key, and one in capitals only is the same in every language.
+const SHOWN_FOLDERS: &[&str] = &["burin-geometry/makers/"];
+
 /// The files that look up texts written somewhere else, with in how many places. The texts are in
 /// the tables above, or their own file has a test for them.
 const FROM_TABLES: &[(&str, usize)] = &[
@@ -121,7 +126,12 @@ fn in_table(source: &Source, name: &str) -> Vec<String> {
             break;
         }
     }
-    texts(&tokens[start..at]).filter(|t| !t.starts_with(char::is_lowercase) && t.contains(char::is_lowercase)).cloned().collect()
+    texts(&tokens[start..at]).filter(|t| is_shown(t)).cloned().collect()
+}
+
+/// Whether a text of a table is shown: not a key in small letters, nor a kind of file in capitals.
+fn is_shown(text: &str) -> bool {
+    !text.starts_with(char::is_lowercase) && text.contains(char::is_lowercase)
 }
 
 /// Every text the program asks the wording of.
@@ -136,6 +146,14 @@ fn every_text() -> Vec<Asked> {
         let found = in_table(source, name);
         assert!(!found.is_empty(), "{path}: no text in {name}");
         asked.extend(found.into_iter().map(|text| Asked { text, path: path.to_string() }));
+    }
+    for folder in SHOWN_FOLDERS {
+        let inside: Vec<&Source> = sources.iter().filter(|s| s.path.starts_with(folder)).collect();
+        let before = asked.len();
+        for source in inside {
+            asked.extend(texts(&source.tokens).filter(|t| is_shown(t)).map(|text| Asked { text: text.clone(), path: source.path.clone() }));
+        }
+        assert!(asked.len() > before, "{folder}: no text");
     }
     asked
 }

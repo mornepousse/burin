@@ -10165,3 +10165,72 @@ msgstr "fond plat à {} {unit}"
 
 msgid "a point, deeper where wider"
 msgstr "une pointe, plus profonde si plus large"
+
+#. The families of things to make.
+msgid "Boxes"
+msgstr "Boîtes"
+
+msgid "Storage"
+msgstr "Rangement"
+
+msgid "On the Wall"
+msgstr "Au mur"
+
+msgid "Mechanical Parts"
+msgstr "Pièces mécaniques"
+
+msgid "Home and Workshop"
+msgstr "Maison et atelier"
+
+msgid "Games"
+msgstr "Jeux"
+
+#. Why a thing to make can't be cut: what is narrower than the cutter.
+msgid "A cut-out"
+msgstr "Une découpe"
+
+msgid "A pocket"
+msgstr "Une poche"
+
+#. A thing to make: a plate with a pattern of holes.
+msgid "Hole Pattern"
+msgstr "Motif de trous"
+
+msgid "A plate with holes in a grid, in a circle, or to mount a fan."
+msgstr "Une platine percée de trous en grille, en cercle, ou pour fixer un ventilateur."
+
+msgid "Plate"
+msgstr "Platine"
+
+msgid "Margin"
+msgstr "Marge"
+
+msgid "Pattern"
+msgstr "Motif"
+
+msgid "Fan"
+msgstr "Ventilateur"
+
+msgid "Hole diameter"
+msgstr "Diamètre des trous"
+
+msgid "Holes in the circle"
+msgstr "Trous sur le cercle"
+
+msgid "Fan screw spacing"
+msgstr "Entraxe des vis du ventilateur"
+
+msgid "Fan opening"
+msgstr "Ouverture du ventilateur"
+
+msgid "The holes don't fit between the margins"
+msgstr "Les trous ne tiennent pas entre les marges"
+
+msgid "Too many holes for the plate"
+msgstr "Trop de trous pour la platine"
+
+msgid "The fan doesn't fit between the margins"
+msgstr "Le ventilateur ne tient pas entre les marges"
+
+msgid "The fan's screws run into its opening"
+msgstr "Les vis du ventilateur empiètent sur son ouverture"

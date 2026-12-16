@@ -1,0 +1,32 @@
+//! Things to make on the router: a catalogue of models, each declaring its settings and building
+//! flat pieces from them, in millimetres, ready to be laid on the sheet.
+//!
+//! A model is a [`Maker`]: a key, a family, a name and a sentence to show, its [`Setting`]s, and a
+//! function that turns the chosen [`Values`] and the [`Common`] board, cutter and play into
+//! [`Piece`]s, or says in a [`MakerProblem`] why it can't. The texts are English and go through the
+//! interface's translation where they are shown. Adding a model is one file in its family's folder
+//! and one line in [`MAKERS`].
+
+mod catalogue;
+mod checks;
+mod common;
+mod family;
+mod maker;
+mod mechanical;
+mod piece;
+mod problem;
+mod setting;
+mod values;
+
+pub use catalogue::{catalogue, find, MAKERS};
+pub use checks::machinable;
+pub use common::Common;
+pub use family::Family;
+pub use maker::Maker;
+pub use piece::Piece;
+pub use problem::MakerProblem;
+pub use setting::{Setting, SettingKind};
+pub use values::Values;
+
+#[cfg(test)]
+mod tests;

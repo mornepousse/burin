@@ -10,3 +10,4 @@ pub mod fit;
 pub mod fonts;
 pub mod geom;
 pub mod keys;
+pub mod makers;
