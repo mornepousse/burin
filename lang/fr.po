@@ -10098,9 +10098,6 @@ msgstr "lignes selon Y"
 msgid "top of the board"
 msgstr "dessus de la planche"
 
-msgid "rows at {}°"
-msgstr "lignes à {}°"
-
 msgid "rings"
 msgstr "anneaux"
 
