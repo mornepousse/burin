@@ -26,7 +26,8 @@ pub(super) fn board_fits(lengths: &[f64], common: &Common) -> Result<(), MakerPr
     Ok(())
 }
 
-/// Refuses fingers whose gaps, with the play, are narrower than the cutter.
+/// Refuses fingers whose gaps, with the play, are narrower than the cutter. Pass the edge of every
+/// jointed direction: one left out is not checked, and nothing says so.
 pub(super) fn gaps_fit(edges: &[Edge], common: &Common) -> Result<(), MakerProblem> {
     let narrowest = edges.iter().map(|e| e.gap(common.play())).fold(f64::MAX, f64::min);
     if narrowest < common.cutter() {

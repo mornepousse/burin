@@ -72,8 +72,8 @@ fn outside(values: &Values, common: &Common) -> [f64; 3] {
 mod tests {
     use super::*;
     use crate::boxes::BoxSpec;
-    use crate::geom::P;
     use crate::makers::find;
+    use crate::makers::tests::fingers::{fingers_at, interlock};
 
     /// The play the tests leave in the joints, in mm.
     const PLAY: f64 = 0.2;
@@ -97,36 +97,6 @@ mod tests {
         let pieces = MAKER.pieces(&values(changes), &common()).unwrap();
         let named = |name: &str| pieces.iter().find(|p| p.name() == name).unwrap().clone();
         [named("Base"), named("Back"), named("Side")]
-    }
-
-    /// The stretches of `outline` lying where its coordinate `across` is `level`, as (from, to) along
-    /// the other coordinate, in order: the fingers of the edge there.
-    fn fingers_at(outline: &[P], across: usize, level: f64) -> Vec<[f64; 2]> {
-        let (along, n) = (1 - across, outline.len());
-        let on = |p: P| (p[across] - level).abs() < 1e-9;
-        let mut found: Vec<[f64; 2]> = (0..n)
-            .map(|i| (outline[i], outline[(i + 1) % n]))
-            .filter(|(a, b)| on(*a) && on(*b))
-            .map(|(a, b)| [a[along].min(b[along]), a[along].max(b[along])])
-            .collect();
-        found.sort_by(|a, b| a[0].total_cmp(&b[0]));
-        found
-    }
-
-    /// The fingers of two mating edges go into each other's gaps: taken together, from one end of the
-    /// joint, `span`, to the other, they come one edge then the other, the play apart. Where the joint
-    /// stops at a third piece's face, the finger there stops half the play short of it.
-    fn interlock(one: &[[f64; 2]], other: &[[f64; 2]], span: [f64; 2]) {
-        let mut all: Vec<([f64; 2], bool)> = one.iter().map(|f| (*f, true)).chain(other.iter().map(|f| (*f, false))).collect();
-        all.sort_by(|a, b| a.0[0].total_cmp(&b.0[0]));
-        assert!(all.len() >= 4, "{all:?}");
-        let near = |a: f64, b: f64| (a - b).abs() < PLAY / 2.0 + 1e-9;
-        assert!(near(all[0].0[0], span[0]) && near(all[all.len() - 1].0[1], span[1]), "{all:?}");
-        for pair in all.windows(2) {
-            let ((before, mine), (after, theirs)) = (pair[0], pair[1]);
-            assert_ne!(mine, theirs, "two fingers of one edge follow each other: {all:?}");
-            assert!((after[0] - before[1] - PLAY).abs() < 1e-9, "not the play apart: {all:?}");
-        }
     }
 
     #[test]
@@ -163,7 +133,7 @@ mod tests {
         assert_eq!(base.size()[0], back.size()[0]);
         // The back's bottom edge, and the base's back edge.
         let (from_back, from_base) = (fingers_at(back.outline(), 1, 0.0), fingers_at(base.outline(), 1, 150.0));
-        interlock(&from_back, &from_base, [0.0, 200.0]);
+        interlock(&from_back, &from_base, [0.0, 200.0], PLAY);
         assert_eq!(from_back.len() + from_base.len(), 7, "the corners go with the back's end fingers");
     }
 
@@ -171,9 +141,9 @@ mod tests {
     fn the_sides_meet_the_base_and_the_back_fingers_facing() {
         let [base, back, side] = made(&[("fingers_depth", 5.0), ("fingers_height", 5.0)]);
         // A side's bottom edge and the base's side edge, from the open front to the back's face.
-        interlock(&fingers_at(side.outline(), 1, 0.0), &fingers_at(base.outline(), 0, 0.0), [0.0, 150.0 - 18.0]);
+        interlock(&fingers_at(side.outline(), 1, 0.0), &fingers_at(base.outline(), 0, 0.0), [0.0, 150.0 - 18.0], PLAY);
         // A side's back edge and the back's side edge, from the bottom up.
-        interlock(&fingers_at(side.outline(), 0, 150.0), &fingers_at(back.outline(), 0, 0.0), [0.0, 100.0]);
+        interlock(&fingers_at(side.outline(), 0, 150.0), &fingers_at(back.outline(), 0, 0.0), [0.0, 100.0], PLAY);
     }
 
     #[test]
@@ -189,6 +159,14 @@ mod tests {
             let start = Values::starting(SETTINGS).count(key);
             assert_eq!(start, BoxSpec::fingers_near(size, 18.0, 3.0 * 18.0), "{key}");
         }
+    }
+
+    #[test]
+    fn an_even_finger_count_is_the_next_odd_one() {
+        let (four, five) = (made(&[("fingers_width", 4.0)]), made(&[("fingers_width", 5.0)]));
+        assert_eq!(four, five);
+        let [base, back, _] = four;
+        assert_eq!(fingers_at(back.outline(), 1, 0.0).len() + fingers_at(base.outline(), 1, 150.0).len(), 5);
     }
 
     #[test]
