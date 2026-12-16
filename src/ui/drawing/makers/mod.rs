@@ -76,19 +76,37 @@ fn chosen_model(ui: &mut Ui, state: &mut MakersState, maker: &'static Maker, wor
     Some(place::place(work, maker, &pieces, &common, state.labels(), state.profile()))
 }
 
-/// Why the model can't be made, in words, a width in the job's unit.
+/// Why the model can't be made, in words, lengths in the job's unit.
 fn said(problem: &MakerProblem, doc: &Doc) -> String {
+    let metric = doc.job.units == crate::project::Units::Mm;
+    let shown = |mm: &f64| crate::lengths::shown(mm / makers_state::mm_per_unit(doc), metric);
     match problem {
-        MakerProblem::NarrowerThanCutter { what, width } => {
-            let metric = doc.job.units == crate::project::Units::Mm;
-            let shown = crate::lengths::shown(width / makers_state::mm_per_unit(doc), metric);
-            tf!(
-                "{} is narrower than the cutter: about {} {} wide. Take a smaller cutter, or make it wider.",
-                tr(what),
-                shown,
-                doc.job.unit()
-            )
-        }
+        MakerProblem::NarrowerThanCutter { what, width } => tf!(
+            "{} is narrower than the cutter: about {} {} wide. Take a smaller cutter, or make it wider.",
+            tr(what),
+            shown(width),
+            doc.job.unit()
+        ),
         MakerProblem::NoRoom { what } => tr(what).to_string(),
+        MakerProblem::ScrewsTooBig { under } => {
+            tf!("The screw holes must be narrower than the board and the fingers: under {}.", shown(under))
+        }
+        MakerProblem::BoltsTooShort { least } => {
+            tf!("The bolts are too short to reach their nut past the finger: take them {} long at least.", shown(least))
+        }
+        MakerProblem::BoltsTooLong => {
+            tr("The bolts are so long their slots would go past the middle of a panel: take shorter ones.").into()
+        }
+        MakerProblem::NutSlotsTooNarrow { width } => tf!(
+            "The slots for the bolts and nuts ({}) would be narrower than the cutter: take a smaller cutter or bigger bolts.",
+            shown(width)
+        ),
+        MakerProblem::NutsTooWide => tr("The nuts are wider than two fingers: take fewer fingers or smaller bolts.").into(),
+        MakerProblem::HandlesDontFit { piece } => {
+            tf!("The handle doesn't fit the piece called {}: make it smaller, taller than the cutter, or choose another.", tr(piece))
+        }
+        MakerProblem::HandlesOverSlots { piece } => {
+            tf!("The handle would cross the slots of the piece called {}: make it narrower, or choose a raised handle.", tr(piece))
+        }
     }
 }

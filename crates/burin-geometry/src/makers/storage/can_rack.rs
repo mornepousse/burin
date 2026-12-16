@@ -2,7 +2,7 @@
 //! as many rows deep as asked, open at the front.
 
 use super::cabinet::Cabinet;
-use crate::makers::{Common, Family, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// How much room is left round each tin, in mm.
 const TIN_ROOM: f64 = 4.0;
@@ -23,6 +23,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     name: "Tin Rack",
     about: "A rack for round tins: shelves for rows of tins side by side, as many deep as asked, open at the front.",
     settings: SETTINGS,
+    joints: Joints::Fingers,
     build,
 };
 

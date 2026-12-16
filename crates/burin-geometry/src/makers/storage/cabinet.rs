@@ -50,7 +50,7 @@ impl Cabinet {
         let rack = Shelves::new(self.width, self.depth, false);
         rack.fit(&levels, height, common)?;
         let frame = Frame::flat([self.width, self.depth, height]).open_front();
-        let mut pieces = rack.slots(Walls::new(&frame, common)?, &levels, common).into_pieces();
+        let mut pieces = rack.slots(Walls::new(&frame, common)?, &levels, common).into_pieces()?;
         if !levels.is_empty() {
             let plate = rack.plate("Shelf", common);
             let outline = self.scoops.iter().fold(plate.outline().to_vec(), |outline, s| without_circle(&outline, s.centre, s.radius));

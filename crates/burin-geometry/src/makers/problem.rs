@@ -8,4 +8,18 @@ pub enum MakerProblem {
     NarrowerThanCutter { what: &'static str, width: f64 },
     /// The settings leave no room, said in a sentence ("Too many holes for the plate").
     NoRoom { what: &'static str },
+    /// The screw holes are as wide as the board or the narrowest finger, or wider: the widest that fits, in mm.
+    ScrewsTooBig { under: f64 },
+    /// The bolts are too short to reach past the finger to their nut: how long they must be at least, in mm.
+    BoltsTooShort { least: f64 },
+    /// The bolts are so long their slots would go past the middle of a piece.
+    BoltsTooLong,
+    /// The bolts' channel or the nuts' pocket would be narrower than the cutter: the narrower of them, in mm.
+    NutSlotsTooNarrow { width: f64 },
+    /// The nuts are wider than two fingers: their pockets would meet.
+    NutsTooWide,
+    /// The handle doesn't fit the piece, which is named, or isn't taller than the cutter.
+    HandlesDontFit { piece: &'static str },
+    /// The handle would cross a slot of the piece, which is named.
+    HandlesOverSlots { piece: &'static str },
 }

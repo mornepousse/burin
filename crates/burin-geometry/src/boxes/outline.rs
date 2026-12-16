@@ -12,15 +12,15 @@ const WAYS: [(P, P); 4] = [([1.0, 0.0], [0.0, 1.0]), ([0.0, 1.0], [-1.0, 0.0]), 
 
 /// The closed outline, anticlockwise from the origin, of a panel whose four edges, bottom, right, top
 /// and left, are `edges`: fingers `play` narrower than their gaps, and every inside corner cleared by
-/// a relief of radius `relief`.
-pub(crate) fn traced(edges: &[Edge; 4], play: f64, relief: f64) -> Vec<P> {
-    finished(&jointed(edges, play, None), relief)
+/// a relief of radius `relief`. With `nut`, a T-shaped slot for a nut goes into the middle of each gap.
+pub(crate) fn traced(edges: &[Edge; 4], play: f64, relief: f64, nut: Option<&TSlot>) -> Vec<P> {
+    finished(&jointed(edges, play, nut), relief)
 }
 
 /// The same as [`traced`], with `trim` taken to the outline, fingers and all, before its inside corners are
 /// cleared: a panel whose top is cut slanted or in stairs.
-pub(crate) fn traced_trimmed(edges: &[Edge; 4], play: f64, relief: f64, trim: impl FnOnce(&[P]) -> Vec<P>) -> Vec<P> {
-    finished(&trim(&jointed(edges, play, None)), relief)
+pub(crate) fn traced_trimmed(edges: &[Edge; 4], play: f64, relief: f64, nut: Option<&TSlot>, trim: impl FnOnce(&[P]) -> Vec<P>) -> Vec<P> {
+    finished(&trim(&jointed(edges, play, nut)), relief)
 }
 
 /// The closed outline of a panel whose four edges are `edges`, its corners not yet cleared: each
@@ -45,7 +45,7 @@ pub(super) fn jointed(edges: &[Edge; 4], play: f64, nut: Option<&TSlot>) -> Vec<
 
 /// The point of the panel whose edges are `edges` that is `along` its edge `i` and `depth` into the
 /// panel from it.
-pub(super) fn on_edge(edges: &[Edge; 4], i: usize, [along, depth]: [f64; 2]) -> P {
+pub(crate) fn on_edge(edges: &[Edge; 4], i: usize, [along, depth]: [f64; 2]) -> P {
     let (w, h) = (edges[0].length(), edges[1].length());
     let corners: [P; 4] = [[0.0, 0.0], [w, 0.0], [w, h], [0.0, h]];
     let (c, (u, v)) = (corners[i % 4], WAYS[i % 4]);

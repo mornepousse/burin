@@ -7,7 +7,7 @@ use super::holes::with_hole;
 use super::shelves::Shelves;
 use super::walls::Walls;
 use crate::geom::P;
-use crate::makers::{Common, Family, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// How far below the rim the top plate's face is, in mm.
 const SINK: f64 = 10.0;
@@ -34,6 +34,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     name: "Paint Pot Box",
     about: "A box for pots of paint: they stand on the floor and go through holes in a plate near the top.",
     settings: SETTINGS,
+    joints: Joints::Fingers,
     build,
 };
 
@@ -55,7 +56,7 @@ fn build(values: &Values, common: &Common) -> Result<Vec<Piece>, MakerProblem> {
         return Err(MakerProblem::NoRoom { what: "Not even one pot fits in the box" });
     }
     let plate = pots.iter().fold(rack.plate("Plate", common), |plate, at| with_hole(plate, [at[0] + t, at[1] + t], pot + POT_ROOM, common));
-    let mut pieces = walls.into_pieces();
+    let mut pieces = walls.into_pieces()?;
     pieces.push(plate.copies(levels.len()));
     Ok(pieces)
 }

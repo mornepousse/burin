@@ -4,11 +4,21 @@ use super::frame::Frame;
 use super::trimmed::below;
 use crate::boxes::edge::{Edge, EdgeSide};
 use crate::boxes::BoxSpec;
+use crate::makers::handles::handled;
 use crate::makers::joints::{board_fits, fingered, gaps_fit, jointed, jointed_trimmed};
 use crate::makers::{Common, MakerProblem, Piece};
 
 /// How wide a finger is, in boards: as near as the number of fingers lets it be.
 const FINGER_BOARDS: f64 = 3.0;
+
+/// The walls of a tray a handle goes on, when the model declares them and the assembly has a handle.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) enum HandleWalls {
+    /// The front, when there is one, and the back.
+    Ends,
+    /// The back only: the front is low, or open.
+    Back,
+}
 
 /// The floor, the walls, and the two sides of a tray, which are alike.
 pub(super) struct Walls {
@@ -16,6 +26,8 @@ pub(super) struct Walls {
     front: Option<Piece>,
     back: Piece,
     side: Piece,
+    handles: Option<HandleWalls>,
+    common: Common,
 }
 
 impl Walls {
@@ -53,7 +65,14 @@ impl Walls {
             front: wall.then(|| jointed("Front", &front, common)),
             back: jointed("Back", &back, common),
             side: side_piece,
+            handles: None,
+            common: *common,
         })
+    }
+
+    /// The same walls, declared to take the assembly's handle on these walls.
+    pub(super) fn with_handles(self, on: HandleWalls) -> Walls {
+        Walls { handles: Some(on), ..self }
     }
 
     /// The floor changed by `change`.
@@ -71,12 +90,22 @@ impl Walls {
         Walls { side: change(self.side), ..self }
     }
 
-    /// The pieces to make: the floor, the front if there is one, the back, and the side twice.
-    pub(super) fn into_pieces(self) -> Vec<Piece> {
+    /// The pieces to make: the floor, the front if there is one, the back, and the side twice. The walls
+    /// declared for handles take them last, once their slots are cut; refused when a handle doesn't fit.
+    pub(super) fn into_pieces(self) -> Result<Vec<Piece>, MakerProblem> {
+        let (mut front, mut back) = (self.front, self.back);
+        match self.handles {
+            Some(HandleWalls::Ends) => {
+                front = front.map(|piece| handled(piece, &self.common)).transpose()?;
+                back = handled(back, &self.common)?;
+            }
+            Some(HandleWalls::Back) => back = handled(back, &self.common)?,
+            None => {}
+        }
         let mut pieces = vec![self.floor];
-        pieces.extend(self.front);
-        pieces.extend([self.back, self.side.copies(2)]);
-        pieces
+        pieces.extend(front);
+        pieces.extend([back, self.side.copies(2)]);
+        Ok(pieces)
     }
 }
 

@@ -10559,3 +10559,9 @@ msgstr "Trop court pour deux berceaux de cette planche"
 
 msgid "The beams are too thin for the cutter"
 msgstr "Les poutres sont trop minces pour la fraise"
+
+msgid "The handle doesn't fit the piece called {}: make it smaller, taller than the cutter, or choose another."
+msgstr "La poignée ne tient pas sur la pièce « {} » : faites-la plus petite, plus haute que la fraise, ou choisissez-en une autre."
+
+msgid "The handle would cross the slots of the piece called {}: make it narrower, or choose a raised handle."
+msgstr "La poignée couperait les fentes de la pièce « {} » : faites-la plus étroite, ou choisissez une poignée surélevée."

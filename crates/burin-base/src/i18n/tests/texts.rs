@@ -53,7 +53,7 @@ const FROM_TABLES: &[(&str, usize)] = &[
     ("burin-project/series/maker_pieces.rs", 1),
     ("ui/clipart.rs", 1),
     ("ui/drawing/fontpick.rs", 1),
-    ("ui/drawing/makers/mod.rs", 4),
+    ("ui/drawing/makers/mod.rs", 6),
     ("ui/drawing/makers/place.rs", 1),
     ("ui/drawing/makers/settings_form.rs", 4),
     ("ui/drawing/makers/tiles.rs", 3),

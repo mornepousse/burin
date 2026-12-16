@@ -29,7 +29,7 @@ impl TSlot {
     /// The slot for `nut` on a bolt through a hole `bolt` wide, in a board `t` thick, with `play`
     /// left round the nut. The bolt goes through the other panel's finger, `t`, then into this one;
     /// the nut sits a nut's thickness short of the bolt's end, and the channel goes half a nut past it.
-    pub(super) fn new(nut: &Nut, bolt: f64, t: f64, play: f64) -> TSlot {
+    pub(crate) fn new(nut: &Nut, bolt: f64, t: f64, play: f64) -> TSlot {
         let into = nut.length - t;
         let start = into - 2.0 * nut.thickness;
         TSlot {
@@ -42,7 +42,7 @@ impl TSlot {
 
     /// The outline of the slot, going along the gap's bottom (`depth` in) past its middle `at`, as
     /// (distance along, depth) points.
-    pub(super) fn outline(&self, at: f64, depth: f64) -> [[f64; 2]; 12] {
+    pub(crate) fn outline(&self, at: f64, depth: f64) -> [[f64; 2]; 12] {
         let (c, n, [a, b], r) = (self.channel, self.nut, self.pocket, self.reach);
         [
             [at - c, depth],

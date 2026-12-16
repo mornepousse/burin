@@ -21,6 +21,12 @@ impl Piece {
         Piece { name, outline, cuts: Vec::new(), pockets: Vec::new(), drills: Vec::new(), engraved: Vec::new(), copies: 1 }
     }
 
+    /// The same piece with another outline: a handle's bump or notch taken into its top.
+    pub(super) fn with_outline(mut self, outline: Vec<P>) -> Piece {
+        self.outline = outline;
+        self
+    }
+
     /// With a cut-out through the board inside it.
     pub fn with_cut(mut self, inner: Vec<P>) -> Piece {
         self.cuts.push(inner);

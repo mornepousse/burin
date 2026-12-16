@@ -5,7 +5,7 @@ use super::frame::Frame;
 use super::holes::with_hole;
 use super::shelves::Shelves;
 use super::walls::Walls;
-use crate::makers::{Common, Family, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// How much wider than a pen its hole is, in mm.
 const PEN_ROOM: f64 = 1.0;
@@ -30,6 +30,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     name: "Pen Holder",
     about: "An open box for pens, with two plates of round holes at two heights to hold them upright.",
     settings: SETTINGS,
+    joints: Joints::Fingers,
     build,
 };
 
@@ -51,7 +52,7 @@ fn build(values: &Values, common: &Common) -> Result<Vec<Piece>, MakerProblem> {
     let plate = (0..columns).flat_map(|i| (0..rows).map(move |j| (i, j))).fold(rack.plate("Plate", common), |plate, (i, j)| {
         with_hole(plate, [t + (i as f64 + 0.5) * cells[0], t + (j as f64 + 0.5) * cells[1]], hole, common)
     });
-    let mut pieces = walls.into_pieces();
+    let mut pieces = walls.into_pieces()?;
     pieces.push(plate.copies(2));
     Ok(pieces)
 }

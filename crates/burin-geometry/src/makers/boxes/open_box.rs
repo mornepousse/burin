@@ -7,8 +7,9 @@
 //! too thick for the sizes and gaps the cutter can't go into.
 
 use crate::boxes::edge::{Edge, EdgeSide};
+use crate::makers::handles::handled;
 use crate::makers::joints::{board_fits, fingered, gaps_fit, jointed};
-use crate::makers::{Common, Family, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// Whether the sizes are those of the inside or of the outside, in the order of the choice.
 const MEASURES: &[&str] = &["Inside", "Outside"];
@@ -35,6 +36,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     name: "Open-Front Box",
     about: "A box with no top and no front, jointed with fingers: a tray to slide things into, or a shelf.",
     settings: SETTINGS,
+    joints: Joints::FingersAndHandles,
     build,
 };
 
@@ -54,8 +56,9 @@ fn build(values: &Values, common: &Common) -> Result<Vec<Piece>, MakerProblem> {
     let base = [open(x), y.side(keeps), x.side(gives), y.side(keeps)];
     let back = [x.side(keeps), z.side(keeps), open(x), z.side(keeps)];
     let side = [y.side(gives), z.side(gives), open(y), open(z)];
-    // The right side is the left one turned over: its fingers, an odd count, are alike from both ends.
-    Ok(vec![jointed("Base", &base, common), jointed("Back", &back, common), jointed("Side", &side, common).copies(2)])
+    // The right side is the left one turned over: its fingers, an odd count, are alike from both ends. The sides take the handles.
+    let side_piece = handled(jointed("Side", &side, common), common)?;
+    Ok(vec![jointed("Base", &base, common), jointed("Back", &back, common), side_piece.copies(2)])
 }
 
 /// The outside width, depth and height: those asked, or with the boards round the inside added, a

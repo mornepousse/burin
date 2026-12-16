@@ -1,6 +1,7 @@
 //! Every model builds, at its start and at the ends of its settings.
 
-use crate::geom::{segment_cross, signed_area, P};
+use crate::geom::{inside_even_odd, signed_area, Path, P};
+use crate::makers::screws::crosses_itself;
 use crate::makers::{catalogue, Common, Maker, Piece, Setting, SettingKind, Values};
 use std::collections::HashSet;
 
@@ -9,7 +10,7 @@ fn common() -> Common {
 }
 
 /// The two ends of a setting's range.
-fn ends(setting: &Setting) -> [f64; 2] {
+pub(super) fn ends(setting: &Setting) -> [f64; 2] {
     match *setting.kind() {
         SettingKind::Length { min, max } | SettingKind::Angle { min, max } => [min, max],
         SettingKind::Count { min, max } => [min as f64, max as f64],
@@ -18,20 +19,9 @@ fn ends(setting: &Setting) -> [f64; 2] {
     }
 }
 
-/// Whether two lines of a closed loop that don't follow each other meet.
-fn crosses_itself(points: &[P]) -> bool {
-    let n = points.len();
-    (0..n).any(|i| {
-        (i + 2..n).any(|j| {
-            let neighbours = i == 0 && j == n - 1;
-            !neighbours && segment_cross(points[i], points[(i + 1) % n], points[j], points[(j + 1) % n]).is_some()
-        })
-    })
-}
-
-fn check_loop(maker: &Maker, what: &str, points: &[P]) {
-    assert!(points.len() >= 3, "{}: {what} of {} points", maker.key, points.len());
-    assert!(!crosses_itself(points), "{}: {what} crosses itself", maker.key);
+fn check_loop(maker: &Maker, what: &str, points: &[P], at: &str) {
+    assert!(points.len() >= 3, "{} {at}: {what} of {} points", maker.key, points.len());
+    assert!(!crosses_itself(points), "{} {at}: {what} crosses itself", maker.key);
 }
 
 #[test]
@@ -49,16 +39,24 @@ fn check_pieces(maker: &Maker, values: &Values, at: &str) {
     check_built(maker, &pieces, at);
 }
 
-fn check_built(maker: &Maker, pieces: &[Piece], at: &str) {
+pub(super) fn check_built(maker: &Maker, pieces: &[Piece], at: &str) {
     assert!(!pieces.is_empty(), "{} {at}: no pieces", maker.key);
     for piece in pieces {
-        check_loop(maker, "an outline", piece.outline());
+        check_loop(maker, "an outline", piece.outline(), at);
         assert!(signed_area(piece.outline()) > 0.0, "{} {at}: {} turns clockwise", maker.key, piece.name());
         for cut in piece.cuts() {
-            check_loop(maker, "a cut", cut);
+            check_loop(maker, "a cut", cut, at);
         }
         for (pocket, _) in piece.pockets() {
-            check_loop(maker, "a pocket", pocket);
+            check_loop(maker, "a pocket", pocket, at);
+        }
+        for (at, _) in piece.drills() {
+            assert!(
+                inside_even_odd([&Path::closed(piece.outline().to_vec())], *at),
+                "{} {at:?}: a drill of {} is off the piece",
+                maker.key,
+                piece.name()
+            );
         }
     }
 }

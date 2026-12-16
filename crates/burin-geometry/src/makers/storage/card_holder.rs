@@ -2,7 +2,7 @@
 //! lower at the front. The dividers go into slots in the floor and in the back.
 
 use super::row_tray::RowTray;
-use crate::makers::{Common, Family, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// The holder's settings; lengths in mm. The width of a compartment is inside, between its dividers.
 const SETTINGS: &[Setting] = &[
@@ -20,6 +20,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     name: "Card Holder",
     about: "A shelf for piles of cards or notes side by side: open at the front, its sides sloping down from the back.",
     settings: SETTINGS,
+    joints: Joints::FingersAndHandles,
     build,
 };
 

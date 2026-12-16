@@ -2,7 +2,7 @@
 //! trays and bins to slide into. Each shelf is held by tabs through slots in the sides and the back.
 
 use super::cabinet::Cabinet;
-use crate::makers::{Common, Family, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// The unit's settings; lengths in mm. The space is the height of each compartment inside.
 const SETTINGS: &[Setting] = &[
@@ -19,6 +19,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     name: "Storage Shelf",
     about: "A shelf unit open at the front, with level shelves between its sides, for boxes and trays to slide into.",
     settings: SETTINGS,
+    joints: Joints::Fingers,
     build,
 };
 

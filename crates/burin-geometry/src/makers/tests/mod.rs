@@ -1,6 +1,7 @@
 //! Tests on the whole catalogue: they hold for every model in it. And the helpers the models' own
 //! tests share.
 
+mod assembly;
 mod checks;
 mod every_maker;
 pub(in crate::makers) mod fingers;

@@ -5,8 +5,32 @@ use super::common::Common;
 use super::family::Family;
 use super::piece::Piece;
 use super::problem::MakerProblem;
+use super::screws::slots_apart;
 use super::setting::Setting;
 use super::values::Values;
+
+/// How a model's pieces are joined, which says what the Assembly options can do to it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Joints {
+    /// Not jointed with fingers: tabs through slots, half-laps, or one flat plate.
+    None,
+    /// Jointed with fingers: screws, bolts and the width of the fingers apply.
+    Fingers,
+    /// Jointed with fingers, and with walls that take a handle.
+    FingersAndHandles,
+}
+
+impl Joints {
+    /// Whether the pieces are jointed with fingers.
+    pub fn has_fingers(self) -> bool {
+        self != Joints::None
+    }
+
+    /// Whether some wall takes a handle.
+    pub fn has_handles(self) -> bool {
+        self == Joints::FingersAndHandles
+    }
+}
 
 /// One model of the catalogue: a row of a table, written as data. Its name, its sentence and its
 /// settings' labels are English, translated where they are shown.
@@ -16,6 +40,7 @@ pub struct Maker {
     pub name: &'static str,
     pub about: &'static str,
     pub settings: &'static [Setting],
+    pub joints: Joints,
     pub build: fn(&Values, &Common) -> Result<Vec<Piece>, MakerProblem>,
 }
 
@@ -24,6 +49,7 @@ impl Maker {
     pub fn pieces(&self, values: &Values, common: &Common) -> Result<Vec<Piece>, MakerProblem> {
         let pieces = (self.build)(values, common)?;
         machinable(&pieces, common)?;
+        slots_apart(&pieces, common)?;
         Ok(pieces)
     }
 }

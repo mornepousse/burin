@@ -4,9 +4,9 @@
 use super::frame::Frame;
 use super::layout::{compartment, dividers_at};
 use super::partition::Partition;
-use super::walls::Walls;
+use super::walls::{HandleWalls, Walls};
 use crate::geom::rect;
-use crate::makers::{Common, Family, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// How far up a divider's ears start, in cutters: clear of the round corner a cutter leaves at the foot of a groove.
 const EAR_START: f64 = 0.5;
@@ -30,6 +30,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     name: "Divider Tray",
     about: "A tray with loose dividers that slide into grooves in its sides, with a hole to lift each out by.",
     settings: SETTINGS,
+    joints: Joints::FingersAndHandles,
     build,
 };
 
@@ -50,7 +51,7 @@ fn build(values: &Values, common: &Common) -> Result<Vec<Piece>, MakerProblem> {
     let grooves: Vec<_> = places.iter().map(|at| rect([*at, (t + h) / 2.0], slot, h - t, 0.0)).collect();
     let deep = groove + common.play();
     let with_grooves = move |piece: Piece| grooves.iter().fold(piece, |piece, groove| piece.with_pocket(groove.clone(), deep));
-    let mut pieces = walls.on_side(with_grooves).into_pieces();
+    let mut pieces = walls.on_side(with_grooves).with_handles(HandleWalls::Ends).into_pieces()?;
     let inner = h - t;
     let length = w - 2.0 * t + 2.0 * groove;
     let ears = [common.cutter() * EAR_START + EAR_CLEARANCE, inner];

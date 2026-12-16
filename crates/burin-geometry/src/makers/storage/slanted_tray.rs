@@ -2,7 +2,7 @@
 //! parts to pick from. The top of its sides is a slope, and the dividers follow it.
 
 use super::row_tray::RowTray;
-use crate::makers::{Common, Family, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// The tray's settings; lengths in mm. The width of a compartment is inside, between its walls.
 const SETTINGS: &[Setting] = &[
@@ -20,6 +20,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     name: "Slanted Tray",
     about: "A row of compartments with a high back and a low front, to pick cards, tokens or small parts from.",
     settings: SETTINGS,
+    joints: Joints::FingersAndHandles,
     build,
 };
 

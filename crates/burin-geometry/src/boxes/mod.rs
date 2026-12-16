@@ -9,7 +9,7 @@ mod dividers;
 pub(crate) mod edge;
 mod handles;
 mod mitred;
-mod nut;
+pub(crate) mod nut;
 pub(crate) mod outline;
 mod panel;
 mod spec;

@@ -6,7 +6,7 @@ use super::holes::with_hole;
 use super::shelves::Shelves;
 use super::walls::Walls;
 use crate::fonts::{text_paths, TextAlign, TextStyle, SINGLE_LINE};
-use crate::makers::{Common, Family, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// How much wider than its size a drill's hole is, in mm: the bit goes in without catching.
 const HOLE_ROOM: f64 = 0.05;
@@ -43,6 +43,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     name: "Drill Bit Box",
     about: "A box for drill bits: shelves with holes that grow from size to size, the sizes engraved on the top shelf.",
     settings: SETTINGS,
+    joints: Joints::Fingers,
     build,
 };
 
@@ -60,7 +61,7 @@ fn build(values: &Values, common: &Common) -> Result<Vec<Piece>, MakerProblem> {
     if layout.biggest + HOLE_WALL > layout.zone.min(layout.pitch) {
         return Err(MakerProblem::NoRoom { what: "The holes don't fit on the shelf" });
     }
-    let mut pieces = walls.into_pieces();
+    let mut pieces = walls.into_pieces()?;
     pieces.push(layout.engraved(layout.drilled(rack.plate("Top Shelf", common), common)));
     if shelves > 1 {
         pieces.push(layout.drilled(rack.plate("Shelf", common), common).copies(shelves - 1));

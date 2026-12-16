@@ -4,7 +4,7 @@
 
 use super::tabbed::{Side, Tabbed};
 use super::trimmed::without_circle;
-use crate::makers::{Common, Family, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// How much wider than a bottle its scoop is, in mm.
 const BOTTLE_ROOM: f64 = 1.0;
@@ -26,6 +26,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     name: "Bottle Stand",
     about: "A stand for bottles lying in a row: two cradles scooped for the bottles, joined by beams that lock into them.",
     settings: SETTINGS,
+    joints: Joints::None,
     build,
 };
 

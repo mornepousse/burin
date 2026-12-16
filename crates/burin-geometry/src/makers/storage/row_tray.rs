@@ -5,7 +5,7 @@ use super::frame::Frame;
 use super::layout::{compartment, dividers_at};
 use super::partition::Partition;
 use super::slot::{slots_along, with_cuts};
-use super::walls::Walls;
+use super::walls::{HandleWalls, Walls};
 use crate::geom::P;
 use crate::makers::{Common, MakerProblem, Piece};
 
@@ -53,7 +53,7 @@ impl RowTray {
         if self.open_front {
             frame = frame.open_front();
         }
-        let walls = Walls::new(&frame, common)?;
+        let walls = Walls::new(&frame, common)?.with_handles(HandleWalls::Back);
         let dividers = self.compartments - 1;
         if compartment(w, t, dividers) < common.cutter() {
             return Err(MakerProblem::NoRoom { what: "Too many compartments for the tray" });
@@ -69,7 +69,7 @@ impl RowTray {
             divider = divider.with_open_front().with_foot(from, to, t);
             walls = walls.on_floor(with_cuts(slots_along(&xs, [from, to], common)));
         }
-        let mut pieces = walls.into_pieces();
+        let mut pieces = walls.into_pieces()?;
         if dividers > 0 {
             pieces.push(divider.piece(common).copies(dividers));
         }

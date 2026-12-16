@@ -1,7 +1,7 @@
 //! A plate with a pattern of holes: a grid, a circle, or the four screws and round opening of a fan.
 
 use crate::geom::{circle, P};
-use crate::makers::{Common, Family, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 use std::f64::consts::{PI, SQRT_2};
 
 /// The patterns, in the order of the choice.
@@ -39,6 +39,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     name: "Hole Pattern",
     about: "A plate with holes in a grid, in a circle, or to mount a fan.",
     settings: SETTINGS,
+    joints: Joints::None,
     build,
 };
 

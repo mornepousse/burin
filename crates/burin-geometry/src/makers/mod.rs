@@ -7,25 +7,29 @@
 //! interface's translation where they are shown. Adding a model is one file in its family's folder
 //! and one line in [`MAKERS`].
 
+mod assembly;
 mod boxes;
 mod catalogue;
 mod checks;
 mod common;
 mod family;
+mod handles;
 mod joints;
 mod maker;
 mod mechanical;
 mod piece;
 mod problem;
+mod screws;
 mod setting;
 mod storage;
 mod values;
 
+pub use assembly::{Assembly, Handle, FIRST_BOLT_LENGTH_MM, FIRST_HAND_HOLE_MM, FIRST_NOTCH_MM, FIRST_SCREW_MM};
 pub use catalogue::{catalogue, find, MAKERS};
 pub use checks::machinable;
 pub use common::Common;
 pub use family::Family;
-pub use maker::Maker;
+pub use maker::{Joints, Maker};
 pub use piece::Piece;
 pub use problem::MakerProblem;
 pub use setting::{Setting, SettingKind};

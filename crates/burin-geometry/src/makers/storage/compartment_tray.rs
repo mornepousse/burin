@@ -8,8 +8,8 @@ use super::frame::Frame;
 use super::layout::{compartment, dividers_at};
 use super::partition::Partition;
 use super::slot::{slots_along, with_cuts};
-use super::walls::Walls;
-use crate::makers::{Common, Family, Maker, MakerProblem, Piece, Setting, Values};
+use super::walls::{HandleWalls, Walls};
+use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// The part of a divider's height, from its bottom, where its end tabs begin and end.
 const TAB_SPAN: [f64; 2] = [0.25, 0.75];
@@ -30,6 +30,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     name: "Compartment Tray",
     about: "A tray cut into compartments by dividers that cross each other, each slotted into the walls.",
     settings: SETTINGS,
+    joints: Joints::FingersAndHandles,
     build,
 };
 
@@ -46,7 +47,8 @@ fn build(values: &Values, common: &Common) -> Result<Vec<Piece>, MakerProblem> {
     let inner = h - t;
     let tab = [inner * TAB_SPAN[0], inner * TAB_SPAN[1]];
     let (across, along) = (slots_along(&xs, [t + tab[0], t + tab[1]], common), slots_along(&ys, [t + tab[0], t + tab[1]], common));
-    let mut pieces = walls.on_ends(with_cuts(across)).on_side(with_cuts(along)).into_pieces();
+    let walls = walls.on_ends(with_cuts(across)).on_side(with_cuts(along)).with_handles(HandleWalls::Ends);
+    let mut pieces = walls.into_pieces()?;
     let top = |length: f64| vec![[0.0, inner], [length, inner]];
     let lengthwise = ys.iter().fold(Partition::new("Lengthwise Divider", d, top(d)), |p, y| p.with_notch_above(*y, inner / 2.0));
     let crosswise = xs.iter().fold(Partition::new("Crosswise Divider", w, top(w)), |p, x| p.with_notch_below(*x, inner / 2.0));
