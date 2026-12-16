@@ -132,84 +132,112 @@ fn act(h: &mut Harness<'static, App>, dice: &mut Dice) -> String {
     } else {
         egui::Rect::from_min_size(Pos2::new(400.0, 100.0), vec2(900.0, 700.0))
     };
-    let spot = |dice: &mut Dice| Pos2::new(drawing.min.x + dice.unit() * drawing.width(), drawing.min.y + dice.unit() * drawing.height());
     let roll = dice.below(100);
     if roll < 42 {
-        let found = controls(h);
-        if found.is_empty() {
-            return "nothing to press".into();
-        }
-        let (role, label, rect) = dice.pick(&found).clone();
-        pointer_click(h, rect.center(), PointerButton::Primary, Modifiers::NONE);
-        return format!("press {role:?} \"{label}\"");
+        press_a_control(h, dice)
+    } else if roll < 56 {
+        click_or_drag_the_drawing(h, dice, drawing)
+    } else if roll < 68 {
+        press_a_key(h, dice)
+    } else if roll < 82 {
+        type_in_a_box(h, dice)
+    } else if roll < 90 {
+        wheel_on_the_drawing(h, dice, drawing)
+    } else if roll < 95 {
+        right_click_the_drawing(h, dice, drawing)
+    } else {
+        undo_then_redo(h)
     }
-    if roll < 56 {
-        let (from, to) = (spot(dice), spot(dice));
-        let modifiers = *dice.pick(&[Modifiers::NONE, Modifiers::NONE, Modifiers::SHIFT, Modifiers::COMMAND, Modifiers::ALT]);
-        if dice.below(2) == 0 {
-            pointer_click(h, from, PointerButton::Primary, modifiers);
-            return format!("click the drawing at {from:?} {modifiers:?}");
-        }
-        h.event(Event::PointerMoved(from));
-        h.event(Event::PointerButton { pos: from, button: PointerButton::Primary, pressed: true, modifiers });
+}
+
+/// A random point of the drawing area.
+fn spot(dice: &mut Dice, drawing: egui::Rect) -> Pos2 {
+    Pos2::new(drawing.min.x + dice.unit() * drawing.width(), drawing.min.y + dice.unit() * drawing.height())
+}
+
+fn press_a_control(h: &Harness<'static, App>, dice: &mut Dice) -> String {
+    let found = controls(h);
+    if found.is_empty() {
+        return "nothing to press".into();
+    }
+    let (role, label, rect) = dice.pick(&found).clone();
+    pointer_click(h, rect.center(), PointerButton::Primary, Modifiers::NONE);
+    format!("press {role:?} \"{label}\"")
+}
+
+fn click_or_drag_the_drawing(h: &mut Harness<'static, App>, dice: &mut Dice, drawing: egui::Rect) -> String {
+    let (from, to) = (spot(dice, drawing), spot(dice, drawing));
+    let modifiers = *dice.pick(&[Modifiers::NONE, Modifiers::NONE, Modifiers::SHIFT, Modifiers::COMMAND, Modifiers::ALT]);
+    if dice.below(2) == 0 {
+        pointer_click(h, from, PointerButton::Primary, modifiers);
+        return format!("click the drawing at {from:?} {modifiers:?}");
+    }
+    h.event(Event::PointerMoved(from));
+    h.event(Event::PointerButton { pos: from, button: PointerButton::Primary, pressed: true, modifiers });
+    h.step();
+    for k in 1..=4 {
+        h.event(Event::PointerMoved(from + (to - from) * (k as f32 / 4.0)));
         h.step();
-        for k in 1..=4 {
-            h.event(Event::PointerMoved(from + (to - from) * (k as f32 / 4.0)));
-            h.step();
-        }
-        h.event(Event::PointerButton { pos: to, button: PointerButton::Primary, pressed: false, modifiers });
-        return format!("drag {from:?} to {to:?} {modifiers:?}");
     }
-    if roll < 68 {
-        let key = *dice.pick(PRESSED_KEYS);
-        let modifiers = *dice.pick(&[
-            Modifiers::NONE,
-            Modifiers::NONE,
-            Modifiers::COMMAND,
-            Modifiers::SHIFT,
-            Modifiers::ALT,
-            Modifiers::COMMAND | Modifiers::SHIFT,
-        ]);
-        h.key_press_modifiers(modifiers, key);
-        return format!("key {modifiers:?} {key:?}");
+    h.event(Event::PointerButton { pos: to, button: PointerButton::Primary, pressed: false, modifiers });
+    format!("drag {from:?} to {to:?} {modifiers:?}")
+}
+
+fn press_a_key(h: &Harness<'static, App>, dice: &mut Dice) -> String {
+    let key = *dice.pick(PRESSED_KEYS);
+    let modifiers = *dice.pick(&[
+        Modifiers::NONE,
+        Modifiers::NONE,
+        Modifiers::COMMAND,
+        Modifiers::SHIFT,
+        Modifiers::ALT,
+        Modifiers::COMMAND | Modifiers::SHIFT,
+    ]);
+    h.key_press_modifiers(modifiers, key);
+    format!("key {modifiers:?} {key:?}")
+}
+
+fn type_in_a_box(h: &mut Harness<'static, App>, dice: &mut Dice) -> String {
+    let boxes: Vec<egui::Rect> =
+        h.query_all_by_role(Role::TextInput).map(|n| n.rect()).filter(|r| r.min.x < 1600.0 && r.min.y < 960.0).collect();
+    if boxes.is_empty() {
+        return "no box to type in".into();
     }
-    if roll < 82 {
-        let boxes: Vec<egui::Rect> =
-            h.query_all_by_role(Role::TextInput).map(|n| n.rect()).filter(|r| r.min.x < 1600.0 && r.min.y < 960.0).collect();
-        if boxes.is_empty() {
-            return "no box to type in".into();
-        }
-        let rect = *dice.pick(&boxes);
-        let text = *dice.pick(TYPED_TEXTS);
-        pointer_click(h, rect.center(), PointerButton::Primary, Modifiers::NONE);
-        h.step();
-        h.key_press_modifiers(Modifiers::COMMAND, Key::A);
-        h.event(Event::Text(text.to_string()));
-        if dice.below(2) == 0 {
-            h.key_press(Key::Enter);
-        }
-        return format!("type \"{text}\" at {:?}", rect.center());
+    let rect = *dice.pick(&boxes);
+    let text = *dice.pick(TYPED_TEXTS);
+    pointer_click(h, rect.center(), PointerButton::Primary, Modifiers::NONE);
+    h.step();
+    h.key_press_modifiers(Modifiers::COMMAND, Key::A);
+    h.event(Event::Text(text.to_string()));
+    if dice.below(2) == 0 {
+        h.key_press(Key::Enter);
     }
-    if roll < 90 {
-        let at = spot(dice);
-        let delta = vec2(0.0, if dice.below(2) == 0 { 120.0 } else { -120.0 });
-        h.event(Event::PointerMoved(at));
-        h.event(Event::MouseWheel {
-            unit: egui::MouseWheelUnit::Point,
-            delta,
-            modifiers: *dice.pick(&[Modifiers::NONE, Modifiers::COMMAND, Modifiers::SHIFT]),
-            phase: egui::TouchPhase::Move,
-            source: egui::MouseWheelSource::Unknown,
-        });
-        return format!("wheel {delta:?} at {at:?}");
-    }
-    if roll < 95 {
-        let at = spot(dice);
-        pointer_click(h, at, PointerButton::Secondary, Modifiers::NONE);
-        return format!("right click at {at:?}");
-    }
-    // Undo then redo must give the same project back. With nothing to undo, redo would bring
-    // back a change undone earlier, as it should: that isn't checked.
+    format!("type \"{text}\" at {:?}", rect.center())
+}
+
+fn wheel_on_the_drawing(h: &Harness<'static, App>, dice: &mut Dice, drawing: egui::Rect) -> String {
+    let at = spot(dice, drawing);
+    let delta = vec2(0.0, if dice.below(2) == 0 { 120.0 } else { -120.0 });
+    h.event(Event::PointerMoved(at));
+    h.event(Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Point,
+        delta,
+        modifiers: *dice.pick(&[Modifiers::NONE, Modifiers::COMMAND, Modifiers::SHIFT]),
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Unknown,
+    });
+    format!("wheel {delta:?} at {at:?}")
+}
+
+fn right_click_the_drawing(h: &Harness<'static, App>, dice: &mut Dice, drawing: egui::Rect) -> String {
+    let at = spot(dice, drawing);
+    pointer_click(h, at, PointerButton::Secondary, Modifiers::NONE);
+    format!("right click at {at:?}")
+}
+
+/// Undo then redo must give the same project back. With nothing to undo, redo would bring
+/// back a change undone earlier, as it should: that isn't checked.
+fn undo_then_redo(h: &mut Harness<'static, App>) -> String {
     if h.state().work.undo.is_empty() {
         return "undo, redo (nothing to undo)".into();
     }
