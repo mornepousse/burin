@@ -3,6 +3,7 @@
 use crate::{Doc, Prim, Vector};
 use burin_cam::arcs::Step;
 use burin_cam::toolpath::{self, default_tools, Move, Op, OpKind, Tool};
+use burin_files::import::crv3d::SavedOptions;
 use burin_geometry::geom::{self, Path};
 use burin_model3d::relief::{self};
 
@@ -180,7 +181,17 @@ pub(super) fn saved_group(
 }
 
 /// Sets a toolpath up the way the file says, so that working it out again gives the same cut.
-pub(super) fn saved_options(op: &mut Op, o: &burin_files::import::crv3d::SavedOptions) {
+pub(super) fn saved_options(op: &mut Op, o: &SavedOptions) {
+    set_cut_and_tabs(op, o);
+    set_ramp(op, o);
+    set_leads(op, o);
+    set_last_pass(op, o);
+    set_start_point(op, o);
+    set_order(op, o);
+    set_raster_and_drill(op, o);
+}
+
+fn set_cut_and_tabs(op: &mut Op, o: &SavedOptions) {
     op.climb = o.climb.unwrap_or(op.climb);
     op.tabs = o.tabs;
     op.zigzag_open = o.zigzag_open;
@@ -192,6 +203,13 @@ pub(super) fn saved_options(op: &mut Op, o: &burin_files::import::crv3d::SavedOp
     op.fewer_lifts = false;
     op.moulding_auto = false;
     op.chamfer_direction = false;
+    op.sharp_corners = o.sharp_corners;
+    op.flat_depth = o.flat_depth.unwrap_or(op.flat_depth);
+    op.last_thickness = o.last_thickness.unwrap_or(0.0);
+    op.keep_exact = o.keep_exact;
+}
+
+fn set_ramp(op: &mut Op, o: &SavedOptions) {
     op.ramp = o.ramp;
     op.ramp_kind = match o.ramp_kind {
         Some(1) => toolpath::RampKind::ZigZag,
@@ -203,6 +221,9 @@ pub(super) fn saved_options(op: &mut Op, o: &burin_files::import::crv3d::SavedOp
     op.ramp_by_angle = o.ramp_by_angle;
     op.ramp_angle = o.ramp_angle.unwrap_or(op.ramp_angle);
     op.ramp_on_lead = o.ramp_on_lead;
+}
+
+fn set_leads(op: &mut Op, o: &SavedOptions) {
     op.lead = o.lead;
     op.lead_circular = o.lead_circular;
     op.lead_distance = o.lead_length.unwrap_or(op.lead_distance);
@@ -210,10 +231,15 @@ pub(super) fn saved_options(op: &mut Op, o: &burin_files::import::crv3d::SavedOp
     op.lead_radius = o.lead_radius.unwrap_or(op.lead_radius);
     op.lead_out = o.lead_out;
     op.overcut = o.overcut.unwrap_or(op.overcut);
+}
+
+fn set_last_pass(op: &mut Op, o: &SavedOptions) {
     op.last_pass = o.last_pass;
     op.last_allowance = o.last_allowance.unwrap_or(op.last_allowance);
     op.last_reverse = o.last_reverse;
-    op.sharp_corners = o.sharp_corners;
+}
+
+fn set_start_point(op: &mut Op, o: &SavedOptions) {
     if o.keep_starts {
         op.start_at = toolpath::StartAt::Keep;
     } else if let Some(place) = o.nearest_start {
@@ -222,24 +248,28 @@ pub(super) fn saved_options(op: &mut Op, o: &burin_files::import::crv3d::SavedOp
             op.start_at = toolpath::StartAt::Near(*spot);
         }
     }
-    op.flat_depth = o.flat_depth.unwrap_or(op.flat_depth);
-    if !o.sequence.is_empty() || o.selection_order {
-        let has = |code: u32| o.sequence.contains(&code);
-        let selection = o.selection_order || has(10);
-        let choices = toolpath::OrderChoices { selection, left_to_right: has(0), bottom_to_top: has(2), grid: has(6), shortest: has(8) };
-        if op.order_choices.is_some() {
-            op.order_choices = Some(choices);
-        }
-        op.order = if selection { toolpath::Order::AsDrawn } else { toolpath::Order::Nearest };
+}
+
+fn set_order(op: &mut Op, o: &SavedOptions) {
+    if o.sequence.is_empty() && !o.selection_order {
+        return;
     }
+    let has = |code: u32| o.sequence.contains(&code);
+    let selection = o.selection_order || has(10);
+    let choices = toolpath::OrderChoices { selection, left_to_right: has(0), bottom_to_top: has(2), grid: has(6), shortest: has(8) };
+    if op.order_choices.is_some() {
+        op.order_choices = Some(choices);
+    }
+    op.order = if selection { toolpath::Order::AsDrawn } else { toolpath::Order::Nearest };
+}
+
+fn set_raster_and_drill(op: &mut Op, o: &SavedOptions) {
     op.peck = o.peck;
     op.retract_gap = o.retract_gap.unwrap_or(op.retract_gap);
     op.raster = o.raster;
     op.raster_angle = o.raster_angle.unwrap_or(op.raster_angle);
     op.raster_allowance = o.raster_allowance.unwrap_or(op.raster_allowance);
     op.raster_second = o.raster_second;
-    op.last_thickness = o.last_thickness.unwrap_or(0.0);
-    op.keep_exact = o.keep_exact;
     op.profile_pass = match o.profile_pass {
         Some(1) => toolpath::ProfilePass::First,
         Some(2) => toolpath::ProfilePass::Last,
@@ -285,7 +315,6 @@ pub(super) fn fast_descents(moves: &[([f64; 3], bool)], gap: f64) -> Vec<([f64; 
 mod tests {
     use super::*;
     use burin_cam::toolpath::{blank_op, Order, OrderChoices, ProfilePass, RampKind, StartAt};
-    use burin_files::import::crv3d::SavedOptions;
 
     /// A profile whose every setting a saved file could touch is away from its blank value.
     fn busy_op() -> Op {
