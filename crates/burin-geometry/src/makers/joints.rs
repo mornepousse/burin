@@ -4,9 +4,10 @@
 use super::common::Common;
 use super::piece::Piece;
 use super::problem::MakerProblem;
-use crate::boxes::edge::Edge;
+use crate::boxes::edge::{odd, Edge};
 use crate::boxes::outline::{traced, traced_trimmed};
 use crate::geom::P;
+use std::f64::consts::FRAC_1_SQRT_2;
 
 /// The piece whose four edges, bottom, right, top and left (anticlockwise), are `edges`: their
 /// fingers with the common play, every inside corner cleared for the cutter.
@@ -32,11 +33,38 @@ pub(super) fn board_fits(lengths: &[f64], common: &Common) -> Result<(), MakerPr
     Ok(())
 }
 
-/// Refuses fingers whose gaps, with the play, are narrower than the cutter. Pass the edge of every
-/// jointed direction: one left out is not checked, and nothing says so.
+/// The narrowest a finger or a gap may be, in mm: the cutter's, and what two reliefs, one in each of its
+/// corners, leave between them. A dog-bone circle reaches its radius and a little more, 1/√2 of it, into the
+/// finger, so two on the two sides of one finger overlap when it is narrower than twice that.
+pub(super) fn narrowest_finger(common: &Common) -> f64 {
+    (2.0 * common.relief() * (1.0 + FRAC_1_SQRT_2)).max(common.cutter())
+}
+
+/// The edge of `length` between boards cut into as many fingers as asked, or fewer, odd, when the fingers or
+/// their gaps would be narrower than [`narrowest_finger`]. Refused when even three won't do.
+pub(super) fn fingered(length: f64, common: &Common, wanted: usize) -> Result<Edge, MakerProblem> {
+    let (t, narrowest) = (common.thickness(), narrowest_finger(common));
+    let mut count = odd(wanted);
+    loop {
+        let edge = Edge::counted(length, t, count);
+        if edge.finger(common.play()).min(edge.gap(common.play())) >= narrowest {
+            return Ok(edge);
+        }
+        if count <= FEWEST_FINGERS {
+            return Err(MakerProblem::NoRoom { what: "Too short for fingers the cutter can cut" });
+        }
+        count -= 2;
+    }
+}
+
+/// The fewest fingers an edge has.
+const FEWEST_FINGERS: usize = 3;
+
+/// Refuses fingers whose gaps or fingers, with the play, are narrower than the cutter can cut. Pass the edge of
+/// every jointed direction: one left out is not checked, and nothing says so.
 pub(super) fn gaps_fit(edges: &[Edge], common: &Common) -> Result<(), MakerProblem> {
-    let narrowest = edges.iter().map(|e| e.gap(common.play())).fold(f64::MAX, f64::min);
-    if narrowest < common.cutter() {
+    let narrowest = edges.iter().map(|e| e.gap(common.play()).min(e.finger(common.play()))).fold(f64::MAX, f64::min);
+    if narrowest < narrowest_finger(common) {
         return Err(MakerProblem::NarrowerThanCutter { what: "A gap between fingers", width: narrowest });
     }
     Ok(())

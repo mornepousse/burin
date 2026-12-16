@@ -144,6 +144,14 @@ mod tests {
     }
 
     #[test]
+    fn a_tray_60_tall_on_a_board_of_18_is_refused_not_drawn_crossing_itself() {
+        // Three fingers of 7.8 mm: the reliefs in their corners would overlap.
+        let refused = MAKER.pieces(&values(&[("height", 60.0)]), &common());
+        assert!(matches!(refused, Err(MakerProblem::NoRoom { .. })), "{refused:?}");
+        assert!(MAKER.pieces(&values(&[("height", 70.0)]), &common()).is_ok());
+    }
+
+    #[test]
     fn a_tray_too_small_for_its_compartments_is_refused() {
         let refused = MAKER.pieces(&values(&[("width", 60.0), ("columns", 12.0)]), &common());
         assert!(matches!(refused, Err(MakerProblem::NoRoom { .. })), "{refused:?}");

@@ -41,8 +41,7 @@ fn build(values: &Values, common: &Common) -> Result<Vec<Piece>, MakerProblem> {
     if centre_y + radius + BEHIND > depth - t {
         return Err(MakerProblem::NoRoom { what: "The jars are deeper than the shelves" });
     }
-    let scoops =
-        (0..jars).map(|k| Scoop { centre: [t + space / 2.0 + (k as f64 + 0.5) * pitch - space / 2.0, centre_y], radius }).collect();
+    let scoops = (0..jars).map(|k| Scoop { centre: [t + (k as f64 + 0.5) * pitch, centre_y], radius }).collect();
     let width = jars as f64 * pitch + 2.0 * t;
     Cabinet::new(width, depth, values.count("shelves"), values.get("height")).with_scoops(scoops).pieces(common)
 }
@@ -79,10 +78,6 @@ mod tests {
     fn the_scoops_take_material_from_the_front_edge() {
         let with_scoops = made(&[]).unwrap();
         let shelf = named(&with_scoops, "Shelf");
-        let plain = crate::makers::storage::storage_shelf::MAKER
-            .pieces(&Values::starting(crate::makers::storage::storage_shelf::MAKER.settings), &common())
-            .unwrap();
-        let _ = plain;
         let area = signed_area(shelf.outline());
         let bounding = shelf.size()[0] * shelf.size()[1];
         assert!(area < bounding - 4.0 * 1000.0, "{area} of {bounding}");

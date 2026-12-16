@@ -5,12 +5,24 @@ use super::frame::Frame;
 use super::holes::with_hole;
 use super::shelves::Shelves;
 use super::walls::Walls;
+use crate::fonts::{text_paths, TextAlign, TextStyle, SINGLE_LINE};
 use crate::makers::{Common, Family, Maker, MakerProblem, Piece, Setting, Values};
 
 /// How much wider than its size a drill's hole is, in mm: the bit goes in without catching.
 const HOLE_ROOM: f64 = 0.05;
 /// How much room is left round a hole, between it and the next or the edge, in mm.
 const HOLE_WALL: f64 = 2.0;
+
+/// The height of the digits engraved for each size, at most, in mm.
+const DIGITS_HEIGHT: f64 = 4.0;
+/// The strip along the front of a shelf kept free of holes for the digits, in mm.
+const DIGITS_ROOM: f64 = 8.0;
+/// How wide a digit is, with its gap, as a share of its height.
+const DIGIT_WIDTH: f64 = 0.85;
+/// The smallest digits worth engraving, in mm.
+const MOST_TINY: f64 = 1.5;
+/// The place in the list of single-line fonts of the one the sizes are written in: the first.
+const DIGITS_FONT: usize = 0;
 
 /// The box's settings; lengths in mm. The shelves are as far apart as the space under each.
 const SETTINGS: &[Setting] = &[
@@ -82,7 +94,7 @@ impl Layout {
             first,
             step,
             zone: inside[0] / sizes as f64,
-            pitch: inside[1] / holes as f64,
+            pitch: (inside[1] - DIGITS_ROOM) / holes as f64,
             biggest: first + step * (sizes - 1) as f64 + HOLE_ROOM,
             inside,
             t,
@@ -94,19 +106,34 @@ impl Layout {
         (0..self.sizes).fold(plate, |plate, k| {
             let dia = self.first + self.step * k as f64 + HOLE_ROOM;
             (0..self.holes).fold(plate, |plate, row| {
-                let at = [self.t + (k as f64 + 0.5) * self.zone, self.t + (row as f64 + 0.5) * self.pitch];
+                let at = [self.t + (k as f64 + 0.5) * self.zone, self.t + DIGITS_ROOM + (row as f64 + 0.5) * self.pitch];
                 with_hole(plate, at, dia, common)
             })
         })
     }
 
-    /// The plate with a line engraved between each two zones.
+    /// The plate with a line engraved between each two zones, and each size written under its holes.
     fn engraved(&self, plate: Piece) -> Piece {
-        (1..self.sizes).fold(plate, |plate, k| {
+        let ruled = (1..self.sizes).fold(plate, |plate, k| {
             let x = self.t + k as f64 * self.zone;
             plate.with_engraving(vec![[x, self.t], [x, self.t + self.inside[1]]])
+        });
+        (0..self.sizes).fold(ruled, |plate, k| {
+            let text = trimmed(self.first + self.step * k as f64);
+            let height = DIGITS_HEIGHT.min(self.zone * 0.9 / (text.len() as f64 * DIGIT_WIDTH));
+            if height < MOST_TINY {
+                return plate;
+            }
+            let style = TextStyle { font: SINGLE_LINE[DIGITS_FONT].name.into(), align: TextAlign::Centre, ..Default::default() };
+            let at = [self.t + (k as f64 + 0.5) * self.zone, self.t + 1.5];
+            text_paths(&text, height, at, &style).into_iter().fold(plate, |plate, path| plate.with_engraving(path.pts))
         })
     }
+}
+
+/// A size written with at most two decimals: 1, 1.5, 2.25.
+fn trimmed(size: f64) -> String {
+    ((size * 100.0).round() / 100.0).to_string()
 }
 
 #[cfg(test)]
@@ -155,9 +182,33 @@ mod tests {
     #[test]
     fn the_top_shelf_has_the_sizes_engraved_and_the_others_do_not() {
         let pieces = made(&[("shelves", 3.0)]).unwrap();
-        assert_eq!(named(&pieces, "Top Shelf").engraved().len(), 4);
+        let engraved = named(&pieces, "Top Shelf").engraved();
+        // Four lines between five zones, and strokes of digits above them.
+        let lines = engraved.iter().filter(|l| l.len() == 2 && (l[0][0] - l[1][0]).abs() < 1e-9).count();
+        assert_eq!(lines, 4);
+        assert!(engraved.len() > lines + 5, "digits: {} strokes", engraved.len() - lines);
         assert!(named(&pieces, "Shelf").engraved().is_empty());
         assert_eq!(named(&pieces, "Shelf").count(), 2);
+    }
+
+    #[test]
+    fn each_size_is_written_in_its_own_zone_under_its_holes() {
+        let pieces = made(&[]).unwrap();
+        let top = named(&pieces, "Top Shelf");
+        let zone = (120.0 - 36.0) / 5.0;
+        let digits: Vec<&Vec<[f64; 2]>> = top.engraved().iter().filter(|l| !(l.len() == 2 && (l[0][0] - l[1][0]).abs() < 1e-9)).collect();
+        for k in 0..5 {
+            let (lo, hi) = (18.0 + k as f64 * zone, 18.0 + (k + 1) as f64 * zone);
+            let inside = digits.iter().filter(|l| l.iter().all(|p| p[0] > lo && p[0] < hi)).count();
+            assert!(inside >= 1, "zone {k} has no digits");
+        }
+        // In the strip kept along the front, under the holes.
+        assert!(digits.iter().flat_map(|l| l.iter()).all(|p| p[1] < 18.0 + DIGITS_ROOM));
+    }
+
+    #[test]
+    fn a_size_is_written_without_useless_noughts() {
+        assert_eq!((trimmed(1.0).as_str(), trimmed(1.5).as_str(), trimmed(2.25).as_str()), ("1", "1.5", "2.25"));
     }
 
     #[test]

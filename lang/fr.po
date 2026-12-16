@@ -10547,3 +10547,12 @@ msgstr "Poutre"
 
 msgid "The scoops are deeper than the bottles are wide"
 msgstr "Les creux sont plus profonds que les bouteilles ne sont larges"
+
+msgid "Too short for fingers the cutter can cut"
+msgstr "Trop court pour des entailles que la fraise peut découper"
+
+msgid "Too short for two cradles of this board"
+msgstr "Trop court pour deux berceaux de cette planche"
+
+msgid "The beams are too thin for the cutter"
+msgstr "Les poutres sont trop minces pour la fraise"

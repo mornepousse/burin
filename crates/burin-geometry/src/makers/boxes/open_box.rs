@@ -7,7 +7,7 @@
 //! too thick for the sizes and gaps the cutter can't go into.
 
 use crate::boxes::edge::{Edge, EdgeSide};
-use crate::makers::joints::{board_fits, gaps_fit, jointed};
+use crate::makers::joints::{board_fits, fingered, gaps_fit, jointed};
 use crate::makers::{Common, Family, Maker, MakerProblem, Piece, Setting, Values};
 
 /// Whether the sizes are those of the inside or of the outside, in the order of the choice.
@@ -16,7 +16,8 @@ const MEASURES: &[&str] = &["Inside", "Outside"];
 const OUTSIDE: usize = 1;
 
 /// The box's settings; lengths in mm. The finger counts start as the box maker's do for this box on
-/// a board of 18: fingers about three boards wide. An even count is taken as the next odd one.
+/// a board of 18: fingers about three boards wide. An even count is taken as the next odd one, and a count whose fingers
+/// would be too narrow to cut is brought down to the most that fit.
 const SETTINGS: &[Setting] = &[
     Setting::length("width", "Width", 200.0, 40.0, 2000.0),
     Setting::length("depth", "Depth", 150.0, 40.0, 2000.0),
@@ -43,8 +44,8 @@ fn build(values: &Values, common: &Common) -> Result<Vec<Piece>, MakerProblem> {
     let [w, d, h] = outside(values, common);
     board_fits(&[w, d, h], common)?;
     let t = common.thickness();
-    let counted = |length: f64, key: &str| Edge::counted(length, t, values.count(key));
-    let (x, y, z) = (counted(w, "fingers_width"), counted(d, "fingers_depth"), counted(h, "fingers_height"));
+    let counted = |length: f64, key: &str| fingered(length, common, values.count(key));
+    let (x, y, z) = (counted(w, "fingers_width")?, counted(d, "fingers_depth")?, counted(h, "fingers_height")?);
     gaps_fit(&[x, y, z], common)?;
     let open = |e: Edge| Edge::plain(e.length(), t);
     let (keeps, gives) = (EdgeSide::Keeps, EdgeSide::Gives);
@@ -170,9 +171,17 @@ mod tests {
     }
 
     #[test]
-    fn gaps_narrower_than_the_cutter_are_refused() {
-        let refused = MAKER.pieces(&values(&[("fingers_width", 51.0)]), &common());
-        assert!(matches!(refused, Err(MakerProblem::NarrowerThanCutter { .. })), "{refused:?}");
+    fn too_many_fingers_are_cut_down_to_those_the_cutter_can_cut() {
+        // 164 mm between the corners: 15 fingers of 10.9 mm are the most that clear two reliefs of a 6 mm cutter.
+        let [base_many, back_many, _] = made(&[("fingers_width", 51.0)]);
+        let [base_most, back_most, _] = made(&[("fingers_width", 15.0)]);
+        assert_eq!((base_many, back_many), (base_most, back_most));
+    }
+
+    #[test]
+    fn a_wall_too_short_for_fingers_the_cutter_can_cut_is_refused() {
+        let refused = MAKER.pieces(&values(&[("height", 60.0)]), &common());
+        assert!(matches!(refused, Err(MakerProblem::NoRoom { .. })), "{refused:?}");
     }
 
     #[test]

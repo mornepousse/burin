@@ -1,7 +1,7 @@
 //! Every model builds, at its start and at the ends of its settings.
 
 use crate::geom::{segment_cross, signed_area, P};
-use crate::makers::{catalogue, Common, Maker, Setting, SettingKind, Values};
+use crate::makers::{catalogue, Common, Maker, Piece, Setting, SettingKind, Values};
 use std::collections::HashSet;
 
 fn common() -> Common {
@@ -46,8 +46,12 @@ fn every_maker_builds_at_its_start() {
 fn check_pieces(maker: &Maker, values: &Values, at: &str) {
     let pieces = maker.pieces(values, &common());
     let Ok(pieces) = pieces else { panic!("{} {at}: {pieces:?}", maker.key) };
+    check_built(maker, &pieces, at);
+}
+
+fn check_built(maker: &Maker, pieces: &[Piece], at: &str) {
     assert!(!pieces.is_empty(), "{} {at}: no pieces", maker.key);
-    for piece in &pieces {
+    for piece in pieces {
         check_loop(maker, "an outline", piece.outline());
         assert!(signed_area(piece.outline()) > 0.0, "{} {at}: {} turns clockwise", maker.key, piece.name());
         for cut in piece.cuts() {
@@ -63,6 +67,22 @@ fn check_pieces(maker: &Maker, values: &Values, at: &str) {
 fn every_outline_is_closed_and_does_not_cross_itself() {
     for maker in catalogue() {
         check_pieces(maker, &Values::starting(maker.settings), "at its start");
+    }
+}
+
+#[test]
+fn what_is_built_with_each_length_and_count_at_its_ends_is_closed_and_does_not_cross_itself() {
+    for maker in catalogue() {
+        for setting in maker.settings.iter().filter(|s| matches!(s.kind(), SettingKind::Length { .. } | SettingKind::Count { .. })) {
+            for end in ends(setting) {
+                let mut values = Values::starting(maker.settings);
+                values.set(setting, end);
+                // A problem is an answer too; only what is built is checked.
+                if let Ok(pieces) = maker.pieces(&values, &common()) {
+                    check_built(maker, &pieces, &format!("with {} at {end}", setting.key()));
+                }
+            }
+        }
     }
 }
 

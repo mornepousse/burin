@@ -36,8 +36,14 @@ fn build(values: &Values, common: &Common) -> Result<Vec<Piece>, MakerProblem> {
     let radius = (bottle + BOTTLE_ROOM) / 2.0;
     let beam = BEAM_BOARDS * t;
     let depth = values.get("depth");
-    if sink >= radius || depth < 4.0 * t || beam / 2.0 + common.cutter() > beam {
+    if sink >= radius {
         return Err(MakerProblem::NoRoom { what: "The scoops are deeper than the bottles are wide" });
+    }
+    if depth < 4.0 * t {
+        return Err(MakerProblem::NoRoom { what: "Too short for two cradles of this board" });
+    }
+    if beam / 2.0 + common.cutter() > beam {
+        return Err(MakerProblem::NoRoom { what: "The beams are too thin for the cutter" });
     }
     let slot = t + common.play();
     let cradle_height = beam + sink;
@@ -109,6 +115,16 @@ mod tests {
         assert!(cradle.outline().iter().any(|p| (p[1] - 18.0).abs() < 1.0 && p[0] > 20.0 && p[0] < 100.0));
         assert!(beam.outline().iter().any(|p| (p[1] - 18.0).abs() < 1.0 && p[0] > 10.0 && p[0] < 70.0));
         assert!(signed_area(cradle.outline()) > 0.0);
+    }
+
+    #[test]
+    fn each_refusal_says_what_is_wrong() {
+        let what = |changes: &[(&str, f64)]| match made(changes) {
+            Err(MakerProblem::NoRoom { what }) => what,
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(what(&[("bottle", 30.0), ("sink", 40.0)]), "The scoops are deeper than the bottles are wide");
+        assert_eq!(what(&[("depth", 40.0)]), "Too short for two cradles of this board");
     }
 
     #[test]

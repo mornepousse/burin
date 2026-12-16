@@ -4,7 +4,7 @@ use super::frame::Frame;
 use super::trimmed::below;
 use crate::boxes::edge::{Edge, EdgeSide};
 use crate::boxes::BoxSpec;
-use crate::makers::joints::{board_fits, gaps_fit, jointed, jointed_trimmed};
+use crate::makers::joints::{board_fits, fingered, gaps_fit, jointed, jointed_trimmed};
 use crate::makers::{Common, MakerProblem, Piece};
 
 /// How wide a finger is, in boards: as near as the number of fingers lets it be.
@@ -30,7 +30,8 @@ impl Walls {
         if frame.has_front_wall() {
             board_fits(&[low], common)?;
         }
-        let (x, y, z, zf) = (fingers(w, common), fingers(d, common), fingers(h, common), fingers(low, common));
+        let (x, y, z) = (fingers(w, common)?, fingers(d, common)?, fingers(h, common)?);
+        let zf = if frame.has_front_wall() { fingers(low, common)? } else { z };
         let jointed_edges = if frame.has_front_wall() { vec![x, y, z, zf] } else { vec![x, y, z] };
         gaps_fit(&jointed_edges, common)?;
         let open = |length: f64| Edge::plain(length, t);
@@ -80,7 +81,7 @@ impl Walls {
 }
 
 /// An edge `length` long with fingers about three boards wide.
-fn fingers(length: f64, common: &Common) -> Edge {
+fn fingers(length: f64, common: &Common) -> Result<Edge, MakerProblem> {
     let t = common.thickness();
-    Edge::counted(length, t, BoxSpec::fingers_near(length, t, FINGER_BOARDS * t))
+    fingered(length, common, BoxSpec::fingers_near(length, t, FINGER_BOARDS * t))
 }
