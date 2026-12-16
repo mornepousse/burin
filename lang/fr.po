@@ -10255,7 +10255,7 @@ msgid "Place on the Sheet"
 msgstr "Poser sur la plaque"
 
 msgid "{} is narrower than the cutter: about {} {} wide. Take a smaller cutter, or make it wider."
-msgstr "{} est plus étroite que la fraise : environ {} {} de large. Prenez une fraise plus petite, ou élargissez-la."
+msgstr "{} : environ {} {} de large, c'est trop étroit pour la fraise. Prenez une fraise plus petite, ou donnez-lui plus de largeur."
 
 msgid "{} piece made."
 msgid_plural "{} pieces made."

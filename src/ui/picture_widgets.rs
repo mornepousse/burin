@@ -6,6 +6,9 @@ use crate::ui::theme::{self, ACCENT, CARD, INPUT, LINE, MUTED, TEXT};
 use crate::ui::*;
 use egui::{pos2, vec2, Align2, FontId, Rect, RichText, Sense, Shape, Stroke, StrokeKind, Ui};
 
+/// The size of the words on a pill.
+const PILL_TEXT_SIZE: f32 = 12.0;
+
 /// A small button with a picture of what it does before its words.
 pub(super) fn pic_button(ui: &mut Ui, pic: Pic, label: &str) -> egui::Response {
     let galley = button_words(ui, label, 36.0, TEXT());
@@ -67,15 +70,27 @@ pub(super) fn pills(ui: &mut Ui, options: &[&str], chosen: usize) -> Option<usiz
     pictured_pills(ui, &plain, chosen)
 }
 
-/// Pills that each show a small picture of what they do before their words.
-pub(super) fn pictured_pills(ui: &mut Ui, options: &[(Option<Pic>, &str)], chosen: usize) -> Option<usize> {
-    let font = FontId::proportional(12.0);
-    let widths: Vec<f32> = options
+/// How wide a row of plain pills is, all on one line.
+pub(super) fn pills_width(ui: &Ui, options: &[&str]) -> f32 {
+    let plain: Vec<(Option<Pic>, &str)> = options.iter().map(|o| (None, *o)).collect();
+    pill_widths(ui, &plain).iter().sum()
+}
+
+/// The width of each pill: its words, its picture if it has one, and room round them.
+fn pill_widths(ui: &Ui, options: &[(Option<Pic>, &str)]) -> Vec<f32> {
+    let font = FontId::proportional(PILL_TEXT_SIZE);
+    options
         .iter()
         .map(|(pic, o)| {
             ui.painter().layout_no_wrap(o.to_string(), font.clone(), TEXT()).size().x + 20.0 + if pic.is_some() { 20.0 } else { 0.0 }
         })
-        .collect();
+        .collect()
+}
+
+/// Pills that each show a small picture of what they do before their words.
+pub(super) fn pictured_pills(ui: &mut Ui, options: &[(Option<Pic>, &str)], chosen: usize) -> Option<usize> {
+    let font = FontId::proportional(PILL_TEXT_SIZE);
+    let widths = pill_widths(ui, options);
     let tall = if options.iter().any(|(p, _)| p.is_some()) { 26.0 } else { 22.0 };
     let room = ui.available_width().max(60.0);
     let mut rows: Vec<Vec<usize>> = vec![Vec::new()];

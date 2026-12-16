@@ -39,20 +39,55 @@ pub(super) fn common_row(ui: &mut Ui, state: &mut MakersState, doc: &Doc) {
     });
 }
 
-/// The settings of a model, one row each.
+/// The settings of a model that apply with the values chosen, one row each: its name in a column as
+/// wide as the longest, then its box, pills or check. Pills too wide for the rest of the row go under
+/// their name, across the tab.
 pub(super) fn settings(ui: &mut Ui, settings: &[Setting], values: &mut Values, doc: &Doc) {
     let to_mm = mm_per_unit(doc);
     let unit = doc.job.unit();
-    egui::Grid::new("makers-settings").num_columns(3).spacing([8.0, 4.0]).show(ui, |ui| {
-        for setting in settings {
-            ui.label(tr(setting.label()));
-            setting_row(ui, setting, values, to_mm, unit);
-            ui.end_row();
+    let shown: Vec<&Setting> = settings.iter().filter(|s| s.applies(values)).collect();
+    let font = egui::TextStyle::Body.resolve(ui.style());
+    let names = shown.iter().map(|s| ui.painter().layout_no_wrap(tr(s.label()).to_string(), font.clone(), egui::Color32::WHITE).size().x);
+    let name_width = names.fold(0.0, f32::max) + ui.spacing().item_spacing.x;
+    for setting in shown {
+        if let SettingKind::Choice(choices) = setting.kind() {
+            let names: Vec<&str> = choices.iter().map(|c| tr(c)).collect();
+            let fits = name_width + crate::ui::pills_width(ui, &names) <= ui.available_width();
+            ui.horizontal(|ui| {
+                name(ui, tr(setting.label()), name_width);
+                if fits {
+                    choice(ui, setting, &names, values);
+                }
+            });
+            if !fits {
+                choice(ui, setting, &names, values);
+            }
+            continue;
         }
+        ui.horizontal(|ui| {
+            name(ui, tr(setting.label()), name_width);
+            setting_row(ui, setting, values, to_mm, unit);
+        });
+    }
+}
+
+/// A setting's name, in a column `width` wide.
+fn name(ui: &mut Ui, text: &str, width: f32) {
+    let height = ui.spacing().interact_size.y;
+    ui.allocate_ui_with_layout(egui::vec2(width, height), egui::Layout::left_to_right(egui::Align::Center), |ui| {
+        ui.set_min_width(width);
+        ui.label(text);
     });
 }
 
-/// The box, pills or check of one setting, and its unit.
+/// The pills of a choice.
+fn choice(ui: &mut Ui, setting: &Setting, names: &[&str], values: &mut Values) {
+    if let Some(k) = crate::ui::pills(ui, names, values.count(setting.key())) {
+        values.set(setting, k as f64);
+    }
+}
+
+/// The box or check of one setting, and its unit.
 fn setting_row(ui: &mut Ui, setting: &Setting, values: &mut Values, to_mm: f64, unit: &str) {
     let v = values.get(setting.key());
     match setting.kind() {
@@ -75,21 +110,14 @@ fn setting_row(ui: &mut Ui, setting: &Setting, values: &mut Values, to_mm: f64, 
             if crate::ui::count_box(ui, &mut n, BOX_WIDTH) {
                 values.set(setting, n as f64);
             }
-            ui.label("");
         }
         SettingKind::Check => {
             let mut on = values.on(setting.key());
             if ui.checkbox(&mut on, "").changed() {
                 values.set(setting, f64::from(u8::from(on)));
             }
-            ui.label("");
         }
-        SettingKind::Choice(choices) => {
-            let names: Vec<&str> = choices.iter().map(|c| tr(c)).collect();
-            if let Some(k) = crate::ui::pills(ui, &names, values.count(setting.key())) {
-                values.set(setting, k as f64);
-            }
-            ui.label("");
-        }
+        // Drawn by `choice`.
+        SettingKind::Choice(_) => {}
     }
 }

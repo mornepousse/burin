@@ -56,16 +56,14 @@ fn chosen_model(ui: &mut Ui, state: &mut MakersState, maker: &'static Maker, wor
         settings_form::settings(ui, maker.settings, values, &work.doc);
     }
     ui.add_space(4.0);
-    let can_place = match state.pieces(&work.doc)? {
-        Ok(pieces) => {
-            preview::show(ui, &preview::drawn(pieces));
-            true
+    let problem = state.pieces(&work.doc)?.as_ref().err().copied();
+    let can_place = problem.is_none();
+    match problem {
+        None => preview::show(ui, state.lines()),
+        Some(problem) => {
+            ui.add(egui::Label::new(RichText::new(said(&problem, &work.doc)).color(ERROR)).wrap());
         }
-        Err(problem) => {
-            ui.add(egui::Label::new(RichText::new(said(problem, &work.doc)).color(ERROR)).wrap());
-            false
-        }
-    };
+    }
     ui.checkbox(state.profile_mut(), tr("Then open a profile toolpath that cuts them out"));
     ui.checkbox(state.labels_mut(), tr("Write each piece's name on it"));
     ui.add_space(4.0);

@@ -114,3 +114,17 @@ fn every_maker_has_a_name_and_says_what_it_is() {
         assert!(!maker.settings.is_empty(), "{}", maker.key);
     }
 }
+
+#[test]
+fn every_condition_names_a_choice_of_its_model() {
+    for maker in catalogue() {
+        for setting in maker.settings {
+            let Some((key, choice)) = setting.condition() else { continue };
+            let named = maker.settings.iter().find(|s| s.key() == key);
+            let Some(SettingKind::Choice(choices)) = named.map(|s| *s.kind()) else {
+                panic!("{}: {} is shown with {key}, which is no choice", maker.key, setting.key());
+            };
+            assert!(choice < choices.len(), "{}: {} is shown with a choice {key} hasn't", maker.key, setting.key());
+        }
+    }
+}

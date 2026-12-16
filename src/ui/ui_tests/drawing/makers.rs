@@ -168,3 +168,14 @@ fn the_box_tile_opens_the_box_window() {
     click(&mut h, "Box");
     assert!(h.state().shape_windows.box_maker.is_some());
 }
+
+#[test]
+fn only_the_settings_of_the_pattern_chosen_are_shown() {
+    let mut h = hole_pattern_open();
+    assert!(h.query_by_label("Columns").is_some());
+    assert!(h.query_by_label("Fan opening").is_none());
+    click(&mut h, "Fan");
+    assert!(h.query_by_label("Fan opening").is_some());
+    assert!(h.query_by_label("Columns").is_none());
+    assert!(h.query_by_label("Hole diameter").is_some(), "the fan's screw holes");
+}

@@ -19,6 +19,8 @@ pub(super) struct Made {
     pub values: Values,
     pub common: Common,
     pub pieces: Result<Vec<Piece>, MakerProblem>,
+    /// The pieces drawn as lines, for the preview; none when they can't be made.
+    pub lines: Vec<Path>,
 }
 
 /// What a tile shows: a model's pieces, an icon, or nothing yet.

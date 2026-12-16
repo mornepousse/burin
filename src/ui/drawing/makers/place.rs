@@ -1,13 +1,13 @@
 //! Placing a model's pieces on the sheet, in one step of undo, with the toolpaths that drill their
 //! holes, pocket their pockets and engrave their lines, worked out at once.
 
+use super::makers_state::mm_per_unit;
 use super::types::Placed;
 use crate::cam::toolpath::{self, JobSize, OpKind};
 use crate::i18n::tr;
 use crate::makers::{Common, Maker, Piece};
 use crate::model3d::relief::ToolKind;
 use crate::project::series::maker_pieces::{MadePieces, MakerPieces};
-use crate::project::Units;
 use crate::ui::app::Work;
 use crate::ui::drawing::box_maker::{pocket_now, tool_of, THROUGH_MM};
 
@@ -17,7 +17,7 @@ const ENGRAVED_MM: f64 = 0.5;
 /// Puts the pieces on the sheet, on a layer called by the model's name, chosen, with their holes
 /// drilled, their pockets and engravings cut, and says so. `profile`: a profile is to be opened next.
 pub(super) fn place(work: &mut Work, maker: &Maker, pieces: &[Piece], common: &Common, labels: bool, profile: bool) -> Placed {
-    let per_mm = if work.doc.job.units == Units::Mm { 1.0 } else { 1.0 / crate::formula::MM_PER_INCH };
+    let per_mm = 1.0 / mm_per_unit(&work.doc);
     let laid = MakerPieces::laid_out(pieces, common, &work.doc);
     work.checkpoint();
     let fits = laid.fits();

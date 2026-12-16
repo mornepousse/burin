@@ -45,3 +45,20 @@ fn counts_and_choices_are_whole() {
     values.set(&settings[1], 1.4);
     assert_eq!((values.count("n"), values.count("c")), (5, 1));
 }
+
+#[test]
+fn a_setting_with_a_condition_applies_only_with_that_choice() {
+    let settings = [
+        Setting::choice("shape", "Shape", &["Round", "Square"], 0),
+        Setting::length("radius", "Radius", 5.0, 1.0, 50.0).only_when("shape", 0),
+        Setting::length("side", "Side", 8.0, 1.0, 50.0).only_when("shape", 1),
+        Setting::length("depth", "Depth", 3.0, 1.0, 50.0),
+    ];
+    let mut values = Values::starting(&settings);
+    let applying = |values: &Values| settings.iter().filter(|s| s.applies(values)).map(|s| s.key()).collect::<Vec<_>>();
+    assert_eq!(applying(&values), ["shape", "radius", "depth"]);
+    values.set(&settings[0], 1.0);
+    assert_eq!(applying(&values), ["shape", "side", "depth"]);
+    // A hidden setting keeps its value.
+    assert_eq!(values.get("radius"), 5.0);
+}

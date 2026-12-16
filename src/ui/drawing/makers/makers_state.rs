@@ -128,9 +128,15 @@ impl MakersState {
         let same = self.made.as_ref().is_some_and(|m| m.key == maker.key && m.values == *values && m.common == common);
         if !same {
             let pieces = maker.pieces(values, &common);
-            self.made = Some(Made { key: maker.key, values: values.clone(), common, pieces });
+            let lines = pieces.as_ref().map_or_else(|_| Vec::new(), |p| preview::drawn(p));
+            self.made = Some(Made { key: maker.key, values: values.clone(), common, pieces, lines });
         }
         self.made.as_ref().map(|m| &m.pieces)
+    }
+
+    /// The pieces last worked out, drawn as lines.
+    pub(super) fn lines(&self) -> &[Path] {
+        self.made.as_ref().map_or(&[], |m| &m.lines)
     }
 
     /// The model's pieces at their start, drawn in a row, for its tile: worked out the first time.
