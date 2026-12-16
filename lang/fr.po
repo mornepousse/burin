@@ -10566,8 +10566,8 @@ msgstr "Assemblage"
 msgid "Finger width"
 msgstr "Largeur des doigts"
 
-msgid "Fingers about this wide, as near as the edges let them be. The counts of fingers above are not used then."
-msgstr "Des doigts d'environ cette largeur, au plus près que les bords le permettent. Les nombres de doigts ci-dessus ne servent plus alors."
+msgid "Fingers about this wide, as near as the edges let them be. The counts of fingers in the settings are not used then."
+msgstr "Des doigts d'environ cette largeur, au plus près que les bords le permettent. Les nombres de doigts des réglages ne servent plus alors."
 
 msgid "No handle"
 msgstr "Sans poignée"
@@ -10601,3 +10601,9 @@ msgstr "La poignée ne tient pas sur la pièce « {} » : faites-la plus petite,
 
 msgid "The handle would cross the slots of the piece called {}: make it narrower, or choose a raised handle."
 msgstr "La poignée couperait les fentes de la pièce « {} » : faites-la plus étroite, ou choisissez une poignée surélevée."
+
+msgid "The slots for the bolts and nuts are only {} {} wide, narrower than the cutter ({} {}): take a cutter of {} {} or less, or other bolts."
+msgstr "Les fentes des boulons et des écrous ne font que {} {} de large, moins que la fraise ({} {}) : prenez une fraise de {} {} au plus, ou d'autres boulons."
+
+msgid "The piece called {} would cross itself: its fingers, slots or handle run into each other. Take fewer fingers, smaller bolts or another handle."
+msgstr "La pièce « {} » se couperait elle-même : ses doigts, ses fentes ou sa poignée se rentrent dedans. Prenez moins de doigts, des boulons plus petits ou une autre poignée."

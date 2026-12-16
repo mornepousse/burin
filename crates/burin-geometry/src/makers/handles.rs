@@ -76,25 +76,57 @@ fn room_of(piece: &Piece, common: &Common, sizes: [f64; 2]) -> Result<(Top, f64)
     Ok((top, bottom))
 }
 
-/// Refuses a handle whose `area` (lower left and upper right corner) comes within a cutter's width of a slot or a
-/// hole of the piece.
-fn clear_of_cuts(piece: &Piece, common: &Common, area: [P; 2]) -> Result<(), MakerProblem> {
-    let near = common.cutter().max(0.0);
-    let meets =
-        |lo: P, hi: P| lo[0] < area[1][0] + near && hi[0] > area[0][0] - near && lo[1] < area[1][1] + near && hi[1] > area[0][1] - near;
-    for cut in piece.cuts() {
-        let (lo, hi) = bounds(cut);
-        if meets(lo, hi) {
-            return Err(MakerProblem::HandlesOverSlots { piece: piece.name() });
+/// The boxes round everything a handle must keep clear of: the slots, holes, and the dips and slots of the
+/// outline: its gaps between fingers and the slots for the nuts. The level top at `top_y` is what the handle
+/// is made in, and is left out.
+fn obstacles(piece: &Piece, top_y: f64) -> Vec<(P, P)> {
+    let mut boxes: Vec<(P, P)> = Vec::new();
+    let outline = piece.outline();
+    for (k, a) in outline.iter().enumerate() {
+        let b = outline[(k + 1) % outline.len()];
+        let (lo, hi) = bounds(&[*a, b]);
+        if lo[1] < top_y - 1e-6 {
+            boxes.push((lo, hi));
         }
+    }
+    for cut in piece.cuts() {
+        boxes.push(bounds(cut));
     }
     for (at, diameter) in piece.drills() {
         let half = diameter / 2.0;
-        if meets([at[0] - half, at[1] - half], [at[0] + half, at[1] + half]) {
-            return Err(MakerProblem::HandlesOverSlots { piece: piece.name() });
-        }
+        boxes.push(([at[0] - half, at[1] - half], [at[0] + half, at[1] + half]));
+    }
+    boxes
+}
+
+/// Whether a box comes within `near` of the `area` (lower left and upper right corner).
+fn comes_near(found: (P, P), area: [P; 2], near: f64) -> bool {
+    let (lo, hi) = found;
+    lo[0] < area[1][0] + near && hi[0] > area[0][0] - near && lo[1] < area[1][1] + near && hi[1] > area[0][1] - near
+}
+
+/// Refuses a handle whose `area` comes within a cutter's width of anything in `obstacles`.
+fn clear_of_cuts(piece: &Piece, common: &Common, area: [P; 2], top_y: f64) -> Result<(), MakerProblem> {
+    let near = common.cutter().max(0.0);
+    let crossed = obstacles(piece, top_y).into_iter().any(|found| comes_near(found, area, near));
+    if crossed {
+        return Err(MakerProblem::HandlesOverSlots { piece: piece.name() });
     }
     Ok(())
+}
+
+/// The top of the highest obstacle that a handle `width` wide, in the middle of the top, would be near if its
+/// top was at `from`: how high the bottom of the handle must start, less a cutter's width.
+fn floor_under(piece: &Piece, common: &Common, x: f64, width: f64, top_y: f64, from: f64) -> f64 {
+    let area = [[x - width / 2.0, f64::MIN / 4.0], [x + width / 2.0, from]];
+    let near = common.cutter().max(0.0);
+    let mut floor = f64::MIN;
+    for found in obstacles(piece, top_y) {
+        if comes_near(found, area, near) {
+            floor = floor.max(found.1[1]);
+        }
+    }
+    floor
 }
 
 /// The lower left and upper right corner of the box round some points.
@@ -133,13 +165,24 @@ fn stadium(centre: P, [width, height]: [f64; 2]) -> Vec<P> {
 fn hand_hole(piece: Piece, common: &Common, [width, height]: [f64; 2]) -> Result<Piece, MakerProblem> {
     let (top, bottom) = room_of(&piece, common, [width, height])?;
     let wood = (height / 2.0).max(common.cutter());
-    let (upper, lower) = (top.y - wood, top.y - wood - height);
+    let (mut upper, mut lower) = (top.y - wood, top.y - wood - height);
     let fits = height > common.cutter() && width >= height && width + height <= top.run() && lower >= bottom + common.thickness() + wood;
     if !fits {
         return Err(MakerProblem::HandlesDontFit { piece: piece.name() });
     }
     let x = top.middle();
-    clear_of_cuts(&piece, common, [[x - width / 2.0, lower], [x + width / 2.0, upper]])?;
+    let area = |lower: f64, upper: f64| [[x - width / 2.0, lower], [x + width / 2.0, upper]];
+    if let Err(blocked) = clear_of_cuts(&piece, common, area(lower, upper), top.y) {
+        // Slots in the way, those of dividers: the hole goes above them, as low as it can, if there is room
+        // for it with a cutter's width of wood above.
+        let highest = top.y - common.cutter() - height;
+        let floor = floor_under(&piece, common, x, width, top.y, highest) + common.cutter().max(0.0);
+        if floor > highest {
+            return Err(blocked);
+        }
+        (lower, upper) = (floor, floor + height);
+        clear_of_cuts(&piece, common, area(lower, upper), top.y)?;
+    }
     Ok(piece.with_cut(stadium([x, (lower + upper) / 2.0], [width, height])))
 }
 
@@ -167,6 +210,7 @@ fn raised(piece: Piece, common: &Common, [width, height]: [f64; 2]) -> Result<Pi
         return Err(MakerProblem::HandlesDontFit { piece: piece.name() });
     }
     let (x, y, round) = (top.middle(), top.y, rise / 2.0);
+    clear_of_cuts(&piece, common, [[x - across / 2.0, y], [x + across / 2.0, y + rise]], y)?;
     let outline = piece.outline();
     let (right_foot, left_foot) = ([x + across / 2.0, y], [x - across / 2.0, y]);
     let (right_side, left_side) = ([right_foot[0], y + rise - round], [left_foot[0], y + rise - round]);
@@ -190,7 +234,7 @@ fn notch(piece: Piece, common: &Common, [width, depth]: [f64; 2]) -> Result<Piec
         return Err(MakerProblem::HandlesDontFit { piece: piece.name() });
     }
     let x = top.middle();
-    clear_of_cuts(&piece, common, [[x - width / 2.0, top.y - depth], [x + width / 2.0, top.y]])?;
+    clear_of_cuts(&piece, common, [[x - width / 2.0, top.y - depth], [x + width / 2.0, top.y]], top.y)?;
     let half = width / 2.0;
     let radius = if depth >= half { half } else { (half * half + depth * depth) / (2.0 * depth) };
     let centre = [x, top.y - depth + radius];

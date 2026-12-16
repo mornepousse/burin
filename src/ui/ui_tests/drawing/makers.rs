@@ -268,6 +268,34 @@ fn a_jointed_model_shows_the_assembly_and_one_with_no_fingers_does_not() {
 }
 
 #[test]
+fn the_assembly_comes_under_the_settings_of_the_model_not_above_the_families() {
+    let h = open_box_open();
+    let assembly = h.get_by_label("ASSEMBLY").rect().top();
+    let families = h.get_by_label("Boxes").rect().top();
+    let list = h.get_by_label("Open-Front Box").rect().top();
+    let settings = h.get_by_label("Width").rect().bottom();
+    assert!(families < list && list < settings && settings <= assembly, "{families} {list} {settings} {assembly}");
+}
+
+/// The text of every number box.
+fn box_values(h: &Harness<'_, App>) -> Vec<String> {
+    let boxes = h.query_all_by_role(egui::accesskit::Role::TextInput);
+    boxes.filter_map(|b| b.value()).collect()
+}
+
+#[test]
+fn going_back_from_bolts_to_wood_screws_brings_back_their_hole() {
+    let mut h = open_box_open();
+    h.state_mut().shape_windows.makers.set_cutter(3.0);
+    click(&mut h, "Screw holes");
+    click(&mut h, "M4");
+    assert!(box_values(&h).iter().any(|v| v == "4.5"), "{:?}", box_values(&h));
+    click(&mut h, "Wood screws");
+    let values = box_values(&h);
+    assert!(values.iter().any(|v| v == "3.5") && !values.iter().any(|v| v == "4.5"), "{values:?}");
+}
+
+#[test]
 fn only_the_models_with_walls_for_handles_offer_them() {
     let mut h = open_box_open();
     assert!(h.query_by_label("Hand hole").is_some());

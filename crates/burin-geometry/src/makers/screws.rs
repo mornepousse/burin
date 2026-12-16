@@ -67,7 +67,7 @@ pub(super) fn fit(edges: &[Edge], common: &Common) -> Result<(), MakerProblem> {
     }
     let narrowest = (2.0 * slot.channel).min(slot.pocket[1] - slot.pocket[0]);
     if narrowest < common.cutter() {
-        return Err(MakerProblem::NutSlotsTooNarrow { width: narrowest });
+        return Err(MakerProblem::NutSlotsTooNarrow { width: narrowest, cutter: common.cutter() });
     }
     // The pocket, wider than the nut, stays within the width of one finger.
     if edges.iter().any(|e| 2.0 * slot.nut >= e.step()) {
@@ -76,11 +76,13 @@ pub(super) fn fit(edges: &[Edge], common: &Common) -> Result<(), MakerProblem> {
     Ok(())
 }
 
-/// Refuses pieces whose outline, with the slots for the nuts, crosses itself: a pocket that goes into the corner of
-/// another edge's fingers. The nuts are too wide for the fingers.
-pub(super) fn slots_apart(pieces: &[Piece], common: &Common) -> Result<(), MakerProblem> {
-    if common.nut_slot().is_some() && pieces.iter().any(|piece| crosses_itself(piece.outline())) {
-        return Err(MakerProblem::NutsTooWide);
+/// Refuses pieces whose outline crosses itself, naming the piece: fingers, slots for nuts or a handle that run
+/// into each other.
+pub(super) fn outlines_clear(pieces: &[Piece]) -> Result<(), MakerProblem> {
+    for piece in pieces {
+        if crosses_itself(piece.outline()) {
+            return Err(MakerProblem::OutlineCrosses { piece: piece.name() });
+        }
     }
     Ok(())
 }

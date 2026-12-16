@@ -15,11 +15,13 @@ pub enum MakerProblem {
     /// The bolts are so long their slots would go past the middle of a piece.
     BoltsTooLong,
     /// The bolts' channel or the nuts' pocket would be narrower than the cutter: the narrower of them, in mm.
-    NutSlotsTooNarrow { width: f64 },
+    NutSlotsTooNarrow { width: f64, cutter: f64 },
     /// The nuts are wider than two fingers: their pockets would meet.
     NutsTooWide,
     /// The handle doesn't fit the piece, which is named, or isn't taller than the cutter.
     HandlesDontFit { piece: &'static str },
     /// The handle would cross a slot of the piece, which is named.
     HandlesOverSlots { piece: &'static str },
+    /// The outline of a piece, which is named, crosses itself: its fingers, slots or handle run into each other.
+    OutlineCrosses { piece: &'static str },
 }

@@ -103,9 +103,8 @@ impl AssemblyForm {
         names.extend(BOLTS_MM.iter().map(|(name, ..)| *name));
         if let Some(k) = crate::ui::pills(ui, &names, self.bolt.map_or(0, |b| b + 1)) {
             self.bolt = k.checked_sub(1);
-            if let Some((_, hole, ..)) = self.bolt.and_then(|b| BOLTS_MM.get(b)) {
-                self.screw = *hole;
-            }
+            // Wood screws start again at the first size; bolts take the hole of their size.
+            self.screw = self.bolt.and_then(|b| BOLTS_MM.get(b)).map_or(FIRST_SCREW_MM, |(_, hole, ..)| *hole);
         }
         if self.bolt.is_some() {
             ui.horizontal(|ui| {
@@ -126,7 +125,7 @@ impl AssemblyForm {
         ui.horizontal(|ui| {
             let was = self.fingers;
             ui.checkbox(&mut self.fingers, tr("Finger width")).on_hover_text(tr(
-                "Fingers about this wide, as near as the edges let them be. The counts of fingers above are not used then.",
+                "Fingers about this wide, as near as the edges let them be. The counts of fingers in the settings are not used then.",
             ));
             if self.fingers && !was && self.finger <= 0.0 {
                 self.finger = FINGER_BOARDS * thickness;

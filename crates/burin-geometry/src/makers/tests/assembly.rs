@@ -136,7 +136,9 @@ fn bolts_that_do_not_work_say_why() {
     assert!(matches!(with(Nut { length: 10.0, ..m4() }, 3.0), Err(MakerProblem::BoltsTooShort { .. })));
     assert_eq!(with(Nut { length: 90.0, ..m4() }, 3.0), Err(MakerProblem::BoltsTooLong));
     // The pocket is 3.2 + 2 x 0.2 thick: a 6 cutter doesn't go into it.
-    assert!(matches!(with(m4(), 6.0), Err(MakerProblem::NutSlotsTooNarrow { width }) if (width - 3.6).abs() < 1e-9));
+    assert!(
+        matches!(with(m4(), 6.0), Err(MakerProblem::NutSlotsTooNarrow { width, cutter }) if (width - 3.6).abs() < 1e-9 && cutter == 6.0 && (width - 3.6).abs() < 1e-9)
+    );
     assert_eq!(with(Nut { width: 60.0, ..m4() }, 3.0), Err(MakerProblem::NutsTooWide));
     assert!(with(m4(), 3.0).is_ok());
 }
@@ -401,4 +403,112 @@ fn the_assembly_is_part_of_what_a_common_is() {
     // Bolts do nothing without screw holes.
     assert_eq!(Assembly::glued().with_bolts(m4()).nut(), None);
     assert_eq!(Assembly::glued().with_screws(3.5).with_bolts(m4()).nut(), Some(m4()));
+}
+
+/// A bolt this long, with the M4 nut, as the assembly of a model.
+fn bolted(length: f64, handle: Handle) -> Assembly {
+    let nut = Nut { length, ..m4() };
+    Assembly::glued().with_screws(M4_HOLE).with_bolts(nut).with_handle(handle)
+}
+
+/// Whether any line of the outline below its top comes within `near` of the box.
+fn outline_meets(outline: &[P], [low, high]: [P; 2], near: f64) -> bool {
+    let top = outline.iter().map(|p| p[1]).fold(f64::MIN, f64::max);
+    (0..outline.len()).any(|k| {
+        let (a, b) = (outline[k], outline[(k + 1) % outline.len()]);
+        let (lo, hi) = bounds(&[a, b]);
+        lo[1] < top - 1e-6 && lo[0] < high[0] + near && hi[0] > low[0] - near && lo[1] < high[1] + near && hi[1] > low[1] - near
+    })
+}
+
+/// A hand hole, a raised handle or a notch never comes within a cutter's width of a slot for a nut or a gap of
+/// the fingers; when one would, the build is refused saying the handle crosses the slots of the piece.
+#[test]
+fn handles_keep_a_cutters_width_from_the_slots_of_the_nuts() {
+    let handles = [
+        Handle::HandHole { width: 90.0, height: 28.0 },
+        Handle::Raised { width: 90.0, height: 28.0 },
+        Handle::Notch { width: 40.0, depth: 20.0 },
+    ];
+    let (mut built_count, mut crossing) = (0, 0);
+    for handle in handles {
+        for (depth, height, length) in [
+            (150.0, 100.0, 25.0),
+            (150.0, 130.0, 40.0),
+            (150.0, 160.0, 40.0),
+            (150.0, 200.0, 40.0),
+            (200.0, 150.0, 25.0),
+            (200.0, 300.0, 30.0),
+        ] {
+            let mut values = values_with("depth", depth);
+            values.set(open_box().settings.iter().find(|s| s.key() == "height").unwrap(), height);
+            let made = open_box().pieces(&values, &common(3.0, bolted(length, handle)));
+            match made {
+                Err(MakerProblem::HandlesOverSlots { piece }) => {
+                    assert_eq!(piece, "Side");
+                    crossing += 1;
+                }
+                Err(_) => {}
+                Ok(pieces) => {
+                    built_count += 1;
+                    let side = named(&pieces, "Side");
+                    let hand_hole = matches!(handle, Handle::HandHole { .. });
+                    for cut in side.cuts().iter().filter(|_| hand_hole) {
+                        assert!(!outline_meets(side.outline(), bounds_pair(cut), 3.0), "{handle:?} {depth} {height} {length}");
+                    }
+                }
+            }
+        }
+    }
+    assert!(built_count > 0, "some handles must still be made");
+    assert!(crossing > 0, "some handles must be refused for the slots");
+}
+
+fn bounds_pair(points: &[P]) -> [P; 2] {
+    let (low, high) = bounds(points);
+    [low, high]
+}
+
+/// A 40 mm bolt's slot in the edge of a 130 mm tall side reaches up to the end of a hand hole: refused, saying so.
+#[test]
+fn a_hand_hole_that_would_meet_a_slot_for_a_nut_is_refused() {
+    let hand_hole = Handle::HandHole { width: 90.0, height: 28.0 };
+    let mut values = values_with("depth", 150.0);
+    values.set(open_box().settings.iter().find(|s| s.key() == "height").unwrap(), 130.0);
+    let made = open_box().pieces(&values, &common(3.0, bolted(40.0, hand_hole)));
+    assert_eq!(made, Err(MakerProblem::HandlesOverSlots { piece: "Side" }));
+    // Without the bolts the same hole is made.
+    let glued = open_box().pieces(&values, &common(3.0, Assembly::glued().with_handle(hand_hole)));
+    assert!(glued.is_ok(), "{glued:?}");
+}
+
+/// The outline of a piece that crosses itself is refused naming the piece, glued as well as bolted.
+#[test]
+fn an_outline_that_crosses_itself_is_refused_whatever_the_assembly() {
+    let crossing = [[0.0, 0.0], [10.0, 10.0], [10.0, 0.0], [0.0, 10.0]];
+    let piece = Piece::new("test piece", crossing.to_vec());
+    assert_eq!(crate::makers::screws::outlines_clear(&[piece]), Err(MakerProblem::OutlineCrosses { piece: "test piece" }));
+    let mut values = values_with("depth", 150.0);
+    values.set(open_box().settings.iter().find(|s| s.key() == "height").unwrap(), 130.0);
+    let bolted_too_wide = open_box().pieces(&values, &common(3.0, bolted(40.0, Handle::None)));
+    assert!(matches!(bolted_too_wide, Err(MakerProblem::OutlineCrosses { piece: "Side" })), "{bolted_too_wide:?}");
+}
+
+/// A tall tray has room above the tabs of its dividers: the hand hole is lifted over them, a cutter's width of
+/// wood below the top, and is made at the first try.
+#[test]
+fn a_hand_hole_goes_above_the_divider_slots_when_the_wall_is_tall_enough() {
+    let tray = find("compartment_tray").unwrap();
+    let hole = with_handle(Handle::HandHole { width: 90.0, height: 28.0 });
+    let mut values = Values::starting(tray.settings);
+    values.set(tray.settings.iter().find(|s| s.key() == "height").unwrap(), 260.0);
+    let pieces = tray.pieces(&values, &hole).unwrap();
+    let front = named(&pieces, "Front");
+    let glued = tray.pieces(&values, &common(6.0, Assembly::glued())).unwrap();
+    let slots = named(&glued, "Front").cuts().len();
+    assert_eq!(front.cuts().len(), slots + 1);
+    let slot_top = named(&glued, "Front").cuts().iter().map(|c| bounds(c).1[1]).fold(f64::MIN, f64::max);
+    let found = front.cuts().iter().map(|c| bounds(c)).max_by(|a, b| a.1[1].total_cmp(&b.1[1])).unwrap();
+    assert!(found.0[1] >= slot_top + 6.0 - 1e-6, "{found:?} over {slot_top}");
+    assert!(found.1[1] <= 260.0 - 6.0 + 1e-6, "{found:?}");
 }

@@ -5,7 +5,7 @@ use super::common::Common;
 use super::family::Family;
 use super::piece::Piece;
 use super::problem::MakerProblem;
-use super::screws::slots_apart;
+use super::screws::outlines_clear;
 use super::setting::Setting;
 use super::values::Values;
 
@@ -49,7 +49,7 @@ impl Maker {
     pub fn pieces(&self, values: &Values, common: &Common) -> Result<Vec<Piece>, MakerProblem> {
         let pieces = (self.build)(values, common)?;
         machinable(&pieces, common)?;
-        slots_apart(&pieces, common)?;
+        outlines_clear(&pieces)?;
         Ok(pieces)
     }
 }
