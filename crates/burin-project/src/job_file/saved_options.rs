@@ -182,7 +182,7 @@ pub(super) fn saved_group(
 
 /// Sets a toolpath up the way the file says, so that working it out again gives the same cut.
 pub(super) fn saved_options(op: &mut Op, o: &SavedOptions) {
-    set_cut_and_tabs(op, o);
+    set_cut_style_and_tabs(op, o);
     set_ramp(op, o);
     set_leads(op, o);
     set_last_pass(op, o);
@@ -191,7 +191,7 @@ pub(super) fn saved_options(op: &mut Op, o: &SavedOptions) {
     set_raster_and_drill(op, o);
 }
 
-fn set_cut_and_tabs(op: &mut Op, o: &SavedOptions) {
+fn set_cut_style_and_tabs(op: &mut Op, o: &SavedOptions) {
     op.climb = o.climb.unwrap_or(op.climb);
     op.tabs = o.tabs;
     op.zigzag_open = o.zigzag_open;
@@ -205,7 +205,6 @@ fn set_cut_and_tabs(op: &mut Op, o: &SavedOptions) {
     op.chamfer_direction = false;
     op.sharp_corners = o.sharp_corners;
     op.flat_depth = o.flat_depth.unwrap_or(op.flat_depth);
-    op.last_thickness = o.last_thickness.unwrap_or(0.0);
     op.keep_exact = o.keep_exact;
 }
 
@@ -237,6 +236,7 @@ fn set_last_pass(op: &mut Op, o: &SavedOptions) {
     op.last_pass = o.last_pass;
     op.last_allowance = o.last_allowance.unwrap_or(op.last_allowance);
     op.last_reverse = o.last_reverse;
+    op.last_thickness = o.last_thickness.unwrap_or(0.0);
 }
 
 fn set_start_point(op: &mut Op, o: &SavedOptions) {

@@ -115,7 +115,7 @@ impl<'a> Reader<'a> {
 pub(super) fn read_options(settings: &[(String, Setting)], kind: &str) -> SavedOptions {
     let r = Reader { settings, kind };
     let mut o = SavedOptions::default();
-    read_cut_and_tabs(&r, &mut o);
+    read_cut_style_and_tabs(&r, &mut o);
     read_ramping(&r, &mut o);
     read_leads(&r, &mut o);
     read_last_pass(&r, &mut o);
@@ -125,7 +125,7 @@ pub(super) fn read_options(settings: &[(String, Setting)], kind: &str) -> SavedO
     o
 }
 
-fn read_cut_and_tabs(r: &Reader, o: &mut SavedOptions) {
+fn read_cut_style_and_tabs(r: &Reader, o: &mut SavedOptions) {
     // Checked on the jobs' own moves: 0 turns the way a climb cut does, 1 the other way.
     o.climb = r.whole(if r.is_pocket() { "_pkpdCutDirection" } else { "_ppdCutDirection" }).map(|d| d == 0);
     o.tabs = r.flag("_ppdUseTabs");
@@ -135,7 +135,6 @@ fn read_cut_and_tabs(r: &Reader, o: &mut SavedOptions) {
     o.sharp_corners = r.flag("_ppdSquareCorners");
     o.zigzag_open = r.flag("_ppdZigZagOpen");
     o.keep_exact = r.flag("_mctddKeepToolStepdown");
-    o.last_thickness = if r.flag("_mctddUseLastPassThickness") { r.num("_mctddLastPassThickness") } else { None };
 }
 
 fn read_ramping(r: &Reader, o: &mut SavedOptions) {
@@ -164,6 +163,7 @@ fn read_last_pass(r: &Reader, o: &mut SavedOptions) {
     o.last_pass = r.flag("lpaDoFullPass");
     o.last_allowance = r.num("lpaAllowance");
     o.last_reverse = r.flag("lpaReverse");
+    o.last_thickness = if r.flag("_mctddUseLastPassThickness") { r.num("_mctddLastPassThickness") } else { None };
 }
 
 fn read_start_and_order(r: &Reader, o: &mut SavedOptions) {
