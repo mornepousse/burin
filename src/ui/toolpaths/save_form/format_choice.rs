@@ -61,6 +61,21 @@ impl MachineFiles {
     /// The list of post processors, with the ones used lately first.
     fn save_post_choice(&mut self, ui: &mut Ui) {
         let before = self.posts.index;
+        let picked = self.post_combo(ui);
+        self.find_machine_hint(ui);
+        if picked || self.posts.index != before {
+            self.posts.never_chosen = false;
+            self.posts.note_recent();
+            self.posts.remember();
+            // Files for some machines use arcs; it can still be turned off below.
+            if self.posts.prefers_arcs() {
+                self.output.arcs = true;
+            }
+        }
+    }
+
+    /// The drop-down of post processors. Says whether one was clicked.
+    fn post_combo(&mut self, ui: &mut Ui) -> bool {
         // Burin's own formats, those that come with it as files, then the person's files.
         let rows: Vec<(usize, String, bool)> =
             self.posts.order().into_iter().map(|i| (i, self.posts.name(i), self.posts.is_loaded(i))).collect();
@@ -101,6 +116,11 @@ impl MachineFiles {
             }
         });
         list.response.on_hover_text(whole);
+        picked
+    }
+
+    /// Until a format is chosen: why none is shown chosen, and the way to the machines.
+    fn find_machine_hint(&mut self, ui: &mut Ui) {
         if self.posts.never_chosen {
             let wording = crate::i18n::tr(
                 "Pick the format your machine reads before the first file: Burin doesn't \
@@ -109,15 +129,6 @@ impl MachineFiles {
             crate::ui::explain(ui, crate::ui::Pic::Icon(Icon::SaveTp), wording);
             if crate::ui::worded_button(ui, true, Icon::Machine, crate::i18n::tr("Find my machine...")).clicked() {
                 self.machines.open_machine_setup();
-            }
-        }
-        if picked || self.posts.index != before {
-            self.posts.never_chosen = false;
-            self.posts.note_recent();
-            self.posts.remember();
-            // Files for some machines use arcs; it can still be turned off below.
-            if self.posts.prefers_arcs() {
-                self.output.arcs = true;
             }
         }
     }
