@@ -1,4 +1,4 @@
-//! The Make tab: families and models in tiles, a model set and seen, its pieces placed with their
+//! The Make tab: families in tiles and models in rows, a model set and seen, its pieces placed with their
 //! toolpaths.
 
 use super::*;
@@ -204,4 +204,28 @@ fn only_the_settings_of_the_pattern_chosen_are_shown() {
     assert!(h.query_by_label("Fan opening").is_some());
     assert!(h.query_by_label("Columns").is_none());
     assert!(h.query_by_label("Hole diameter").is_some(), "the fan's screw holes");
+}
+
+#[test]
+fn the_settings_stay_inside_the_width_of_a_model_row() {
+    for left in [240.0, 272.0] {
+        let mut h = harness();
+        h.state_mut().layout.side_panels.choose(crate::ui::side_panels::PanelSide::Left, left);
+        click(&mut h, "Start a new project");
+        click(&mut h, "OK");
+        click(&mut h, "Make");
+        click(&mut h, "Storage");
+        click(&mut h, "Compartment Tray");
+        // The row is as wide as the tab's room; nothing of the settings goes past it.
+        let edge = h.get_by_label("Compartment Tray").rect().right();
+        for label in ["Width", "Compartments from front to back"] {
+            let right = h.get_by_label(label).rect().right();
+            assert!(right <= edge + 0.5, "{label} reaches {right}, past {edge}, in a panel of {left}");
+        }
+        let boxes: Vec<_> = h.query_all_by_role(egui::accesskit::Role::TextInput).collect();
+        assert!(boxes.len() >= 5, "{} number boxes", boxes.len());
+        for b in boxes {
+            assert!(b.rect().right() <= edge + 0.5, "a box reaches {}, past {edge}, in a panel of {left}", b.rect().right());
+        }
+    }
 }

@@ -10252,6 +10252,9 @@ msgstr "Boîte ouverte devant"
 msgid "A box with no top and no front, jointed with fingers: a tray to slide things into, or a shelf."
 msgstr "Une boîte sans dessus ni devant, assemblée à entailles : un bac où glisser des choses, ou une étagère."
 
+msgid "A box with fingers, lid, dividers, handles and screws."
+msgstr "Une boîte à doigts, avec couvercle, séparations, poignées et vis."
+
 msgid "Measured"
 msgstr "Mesures"
 

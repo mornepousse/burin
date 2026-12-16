@@ -21,6 +21,11 @@ stepped trays, a card holder, a drill bit box with graduated holes, a pen holder
 shelf, a spice rack, a tin rack and a bottle stand. Their boards go together with fingers, tabs through
 slots, or half-laps, with the cutter's reliefs already in the corners.
 
+**The Make tab reads as a list.** Models are rows with a name, a line about what they are and a picture of
+their pieces packed into a near-square block, instead of thin white strips with names cut mid-word. The
+preview of the pieces is always inside the tab, and taller when the tab is narrow; a setting's name wraps
+rather than push its number box out of the tab.
+
 **Calculating a toolpath stays in the view you are in.** Burin no longer jumps to the 3D view and its
 simulation when a toolpath is made. Tick "Open 3D View After Calculating" in the Toolpaths menu to have it
 do so again; the choice is kept.

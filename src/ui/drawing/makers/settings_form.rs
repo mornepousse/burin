@@ -10,6 +10,10 @@ use egui::Ui;
 
 /// The width of a number box, in points.
 const BOX_WIDTH: f32 = 64.0;
+/// The room a unit ("mm", "°") takes after a number box, in points.
+const UNIT_ROOM: f32 = 30.0;
+/// The narrowest a setting's name column is squeezed to, in points.
+const NAME_LEAST: f32 = 60.0;
 
 /// The board's thickness, the cutter's diameter and the play of the joints.
 pub(super) fn common_row(ui: &mut Ui, state: &mut MakersState, doc: &Doc) {
@@ -48,7 +52,10 @@ pub(super) fn settings(ui: &mut Ui, settings: &[Setting], values: &mut Values, d
     let shown: Vec<&Setting> = settings.iter().filter(|s| s.applies(values)).collect();
     let font = egui::TextStyle::Body.resolve(ui.style());
     let names = shown.iter().map(|s| ui.painter().layout_no_wrap(tr(s.label()).to_string(), font.clone(), egui::Color32::WHITE).size().x);
-    let name_width = names.fold(0.0, f32::max) + ui.spacing().item_spacing.x;
+    // The names make a column as wide as the longest, but never so wide that the box and unit are
+    // pushed out of the tab: a long name wraps instead.
+    let room = ui.available_width() - BOX_WIDTH - UNIT_ROOM - 2.0 * ui.spacing().item_spacing.x;
+    let name_width = (names.fold(0.0, f32::max) + ui.spacing().item_spacing.x).min(room.max(NAME_LEAST));
     for setting in shown {
         if let SettingKind::Choice(choices) = setting.kind() {
             let names: Vec<&str> = choices.iter().map(|c| tr(c)).collect();
@@ -71,12 +78,13 @@ pub(super) fn settings(ui: &mut Ui, settings: &[Setting], values: &mut Values, d
     }
 }
 
-/// A setting's name, in a column `width` wide.
+/// A setting's name, in a column `width` wide; longer, it goes on a second line.
 fn name(ui: &mut Ui, text: &str, width: f32) {
     let height = ui.spacing().interact_size.y;
     ui.allocate_ui_with_layout(egui::vec2(width, height), egui::Layout::left_to_right(egui::Align::Center), |ui| {
         ui.set_min_width(width);
-        ui.label(text);
+        ui.set_max_width(width);
+        ui.add(egui::Label::new(text).wrap());
     });
 }
 

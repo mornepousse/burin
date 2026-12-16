@@ -10,6 +10,7 @@ use crate::ui::theme::{ERROR, MUTED};
 use egui::{RichText, Ui};
 
 mod makers_state;
+mod pack;
 mod place;
 mod preview;
 mod settings_form;

@@ -31,7 +31,7 @@ pub(in crate::ui) struct MakersState {
     profile: bool,
     /// Write each piece's name on it.
     labels: bool,
-    /// Each model's pieces at their start, drawn in a row: its tile's picture, worked out once.
+    /// Each model's pieces at their start, packed square: its row's picture, worked out once.
     thumbnails: HashMap<&'static str, Vec<Path>>,
     /// The chosen model's pieces, and what they were made from.
     made: Option<Made>,
@@ -128,7 +128,7 @@ impl MakersState {
         let same = self.made.as_ref().is_some_and(|m| m.key == maker.key && m.values == *values && m.common == common);
         if !same {
             let pieces = maker.pieces(values, &common);
-            let lines = pieces.as_ref().map_or_else(|_| Vec::new(), |p| preview::drawn(p));
+            let lines = pieces.as_ref().map_or_else(|_| Vec::new(), |p| preview::drawn(p, preview::PREVIEW_ASPECT));
             self.made = Some(Made { key: maker.key, values: values.clone(), common, pieces, lines });
         }
         self.made.as_ref().map(|m| &m.pieces)
@@ -139,12 +139,12 @@ impl MakersState {
         self.made.as_ref().map_or(&[], |m| &m.lines)
     }
 
-    /// The model's pieces at their start, drawn in a row, for its tile: worked out the first time.
+    /// The model's pieces at their start, packed square, for its row: worked out the first time.
     pub(super) fn thumbnail(&mut self, maker: &'static Maker, doc: &Doc) -> &[Path] {
         let common = self.common(doc);
         self.thumbnails.entry(maker.key).or_insert_with(|| {
             let pieces = (maker.build)(&Values::starting(maker.settings), &common).unwrap_or_default();
-            preview::drawn(&pieces)
+            preview::drawn(&pieces, preview::PICTURE_ASPECT)
         })
     }
 }
