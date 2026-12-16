@@ -1,8 +1,9 @@
 //! One panel of a box: which it is, and its outline with fingers and cleared inside corners.
 
 use super::edge::{relief_radius, Edge};
+use super::outline;
 use super::spec::BoxSpec;
-use crate::geom::{corner_points, FilletKind, P};
+use crate::geom::P;
 
 /// Which panel of the box.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -90,7 +91,7 @@ impl Panel {
 
     /// A panel of this outline, anticlockwise from its origin, its inside corners cleared for the cutter.
     pub(super) fn shaped(kind: PanelKind, outline: &[P], size: [f64; 2], spec: &BoxSpec) -> Panel {
-        let outline = cleared(&straightened(outline), relief(spec));
+        let outline = outline::finished(outline, relief(spec));
         Panel {
             kind,
             outline,
@@ -109,7 +110,7 @@ impl Panel {
         for [lo, hi] in slots {
             // Clockwise, so every corner turns the way an inside corner does.
             let hole = [[lo[0], lo[1]], [lo[0], hi[1]], [hi[0], hi[1]], [hi[0], lo[1]]];
-            self.holes.push(cleared(&hole, relief(spec)));
+            self.holes.push(outline::cleared(&hole, relief(spec)));
         }
     }
 
@@ -184,34 +185,14 @@ impl Panel {
     /// each edge's fingers, then every inside corner cleared for the cutter.
     pub(super) fn traced(kind: PanelKind, edges: [Edge; 4], spec: &BoxSpec) -> Panel {
         let (w, h) = (edges[0].length(), edges[1].length());
-        let corners: [P; 4] = [[0.0, 0.0], [w, 0.0], [w, h], [0.0, h]];
-        // Along each edge, and into the panel from it.
-        let ways: [(P, P); 4] =
-            [([1.0, 0.0], [0.0, 1.0]), ([0.0, 1.0], [-1.0, 0.0]), ([-1.0, 0.0], [0.0, -1.0]), ([0.0, -1.0], [1.0, 0.0])];
-        let mut outline: Vec<P> = Vec::new();
-        let slot = spec.nut_slot();
-        for i in 0..4 {
-            let start = BoxSpec::corner(&edges[(i + 3) % 4], &edges[i]);
-            let end = BoxSpec::corner(&edges[i], &edges[(i + 1) % 4]);
-            let (c, (u, v)) = (corners[i], ways[i]);
-            for [along, depth] in edges[i].profile(spec.play, start, end, slot.as_ref()) {
-                let p = [c[0] + u[0] * along + v[0] * depth, c[1] + u[1] * along + v[1] * depth];
-                if !outline.last().is_some_and(|q| same(*q, p)) {
-                    outline.push(p);
-                }
-            }
-        }
-        if outline.len() > 1 && outline.first().zip(outline.last()).is_some_and(|(a, b)| same(*a, *b)) {
-            outline.pop();
-        }
+        let outline = outline::jointed(&edges, spec.play, spec.nut_slot().as_ref());
         let mut panel = Panel::shaped(kind, &outline, [w, h], spec);
         if spec.screws.is_some() {
             // Halfway into the board's thickness from the edge: the middle of the other panel's end.
             let depth = spec.thickness / 2.0;
             for (i, edge) in edges.iter().enumerate() {
-                let (c, (u, v)) = (corners[i], ways[i]);
                 for along in edge.screw_spots() {
-                    panel.screws.push([c[0] + u[0] * along + v[0] * depth, c[1] + u[1] * along + v[1] * depth]);
+                    panel.screws.push(outline::on_edge(&edges, i, [along, depth]));
                 }
             }
         }
@@ -222,41 +203,4 @@ impl Panel {
 /// The radius of the relief at an inside corner of this box.
 fn relief(spec: &BoxSpec) -> f64 {
     relief_radius(spec.cutter)
-}
-
-/// Whether two points are one.
-fn same(a: P, b: P) -> bool {
-    (a[0] - b[0]).abs() < 1e-9 && (a[1] - b[1]).abs() < 1e-9
-}
-
-/// The closed outline without the points that lie straight between their neighbours.
-fn straightened(pts: &[P]) -> Vec<P> {
-    let n = pts.len();
-    (0..n)
-        .filter(|&i| {
-            let (a, c, b) = (pts[(i + n - 1) % n], pts[i], pts[(i + 1) % n]);
-            ((c[0] - a[0]) * (b[1] - c[1]) - (c[1] - a[1]) * (b[0] - c[0])).abs() > 1e-9
-        })
-        .map(|i| pts[i])
-        .collect()
-}
-
-/// The closed anticlockwise outline with every inside corner cleared by a dog-bone of radius `r`,
-/// so a round cutter going round the outside leaves the corner square for the finger that goes in.
-fn cleared(pts: &[P], r: f64) -> Vec<P> {
-    let n = pts.len();
-    if r <= 0.0 {
-        return pts.to_vec();
-    }
-    let mut out = Vec::with_capacity(n * 4);
-    for i in 0..n {
-        let (a, c, b) = (pts[(i + n - 1) % n], pts[i], pts[(i + 1) % n]);
-        // Turning right on an anticlockwise outline: an inside corner.
-        let inside = (c[0] - a[0]) * (b[1] - c[1]) - (c[1] - a[1]) * (b[0] - c[0]) < 0.0;
-        match corner_points(a, c, b, r, FilletKind::DogBone, true).filter(|_| inside) {
-            Some(bone) => out.extend(bone),
-            None => out.push(c),
-        }
-    }
-    out
 }

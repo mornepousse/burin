@@ -10,6 +10,7 @@ pub(crate) mod edge;
 mod handles;
 mod mitred;
 mod nut;
+mod outline;
 mod panel;
 mod spec;
 mod tenons;
