@@ -498,7 +498,6 @@ dependencies = [
  "egui",
  "egui_kittest",
  "epaint_default_fonts",
- "i_overlay",
  "image",
  "minisign-verify",
  "png",

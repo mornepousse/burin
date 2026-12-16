@@ -32,7 +32,6 @@ image.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 ab_glyph.workspace = true
-i_overlay.workspace = true
 # Checks a downloaded update against the project's signature before it replaces Burin.
 minisign-verify = "0.3"
 

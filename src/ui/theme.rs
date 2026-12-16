@@ -151,7 +151,7 @@ pub(super) fn save_look() {
 }
 
 /// Menu and status bars, rulers.
-#[allow(non_snake_case)]
+#[allow(non_snake_case, reason = "a colour of the look, named like the constants beside it")]
 pub(super) fn CHROME() -> Color32 {
     if light() {
         Color32::from_rgb(236, 230, 218)
@@ -161,7 +161,7 @@ pub(super) fn CHROME() -> Color32 {
 }
 
 /// Side panels.
-#[allow(non_snake_case)]
+#[allow(non_snake_case, reason = "a colour of the look, named like the constants beside it")]
 pub(super) fn PANEL() -> Color32 {
     if light() {
         Color32::from_rgb(245, 240, 231)
@@ -171,7 +171,7 @@ pub(super) fn PANEL() -> Color32 {
 }
 
 /// Grouped controls on a panel.
-#[allow(non_snake_case)]
+#[allow(non_snake_case, reason = "a colour of the look, named like the constants beside it")]
 pub(super) fn CARD() -> Color32 {
     if light() {
         Color32::from_rgb(251, 247, 239)
@@ -181,7 +181,7 @@ pub(super) fn CARD() -> Color32 {
 }
 
 /// Buttons.
-#[allow(non_snake_case)]
+#[allow(non_snake_case, reason = "a colour of the look, named like the constants beside it")]
 pub(super) fn BUTTON() -> Color32 {
     if light() {
         Color32::from_rgb(230, 222, 207)
@@ -190,7 +190,7 @@ pub(super) fn BUTTON() -> Color32 {
     }
 }
 
-#[allow(non_snake_case)]
+#[allow(non_snake_case, reason = "a colour of the look, named like the constants beside it")]
 pub(super) fn BUTTON_HOVER() -> Color32 {
     if light() {
         Color32::from_rgb(218, 207, 188)
@@ -200,7 +200,7 @@ pub(super) fn BUTTON_HOVER() -> Color32 {
 }
 
 /// Number boxes and lists.
-#[allow(non_snake_case)]
+#[allow(non_snake_case, reason = "a colour of the look, named like the constants beside it")]
 pub(super) fn INPUT() -> Color32 {
     if light() {
         Color32::from_rgb(255, 253, 248)
@@ -209,7 +209,7 @@ pub(super) fn INPUT() -> Color32 {
     }
 }
 
-#[allow(non_snake_case)]
+#[allow(non_snake_case, reason = "a colour of the look, named like the constants beside it")]
 pub(super) fn LINE() -> Color32 {
     if light() {
         Color32::from_rgb(212, 201, 183)
@@ -218,7 +218,7 @@ pub(super) fn LINE() -> Color32 {
     }
 }
 
-#[allow(non_snake_case)]
+#[allow(non_snake_case, reason = "a colour of the look, named like the constants beside it")]
 pub(super) fn TEXT() -> Color32 {
     if light() {
         Color32::from_rgb(23, 19, 15)
@@ -227,7 +227,7 @@ pub(super) fn TEXT() -> Color32 {
     }
 }
 
-#[allow(non_snake_case)]
+#[allow(non_snake_case, reason = "a colour of the look, named like the constants beside it")]
 pub(super) fn MUTED() -> Color32 {
     if light() {
         Color32::from_rgb(96, 84, 70)
@@ -236,7 +236,7 @@ pub(super) fn MUTED() -> Color32 {
     }
 }
 
-#[allow(non_snake_case)]
+#[allow(non_snake_case, reason = "a colour of the look, named like the constants beside it")]
 pub(super) fn FAINT() -> Color32 {
     if light() {
         Color32::from_rgb(142, 128, 112)
@@ -245,7 +245,7 @@ pub(super) fn FAINT() -> Color32 {
     }
 }
 
-#[allow(non_snake_case)]
+#[allow(non_snake_case, reason = "a colour of the look, named like the constants beside it")]
 pub(super) fn ACCENT_SOFT() -> Color32 {
     if light() {
         Color32::from_rgb(255, 226, 196)
@@ -255,7 +255,7 @@ pub(super) fn ACCENT_SOFT() -> Color32 {
 }
 
 /// Around the sheet in the 2D view.
-#[allow(non_snake_case)]
+#[allow(non_snake_case, reason = "a colour of the look, named like the constants beside it")]
 pub(super) fn WORKSPACE() -> Color32 {
     if light() {
         Color32::from_rgb(229, 222, 208)
@@ -264,7 +264,7 @@ pub(super) fn WORKSPACE() -> Color32 {
     }
 }
 
-#[allow(non_snake_case)]
+#[allow(non_snake_case, reason = "a colour of the look, named like the constants beside it")]
 pub(super) fn BACKDROP_TOP() -> Color32 {
     if light() {
         Color32::from_rgb(240, 234, 223)
@@ -273,7 +273,7 @@ pub(super) fn BACKDROP_TOP() -> Color32 {
     }
 }
 
-#[allow(non_snake_case)]
+#[allow(non_snake_case, reason = "a colour of the look, named like the constants beside it")]
 pub(super) fn BACKDROP_BOTTOM() -> Color32 {
     if light() {
         Color32::from_rgb(210, 200, 183)
@@ -287,7 +287,7 @@ pub(super) const GRID_FINE: Color32 = Color32::from_rgb(226, 224, 217);
 /// The bold lines of the grid on the sheet, one in every few.
 pub(super) const GRID_BOLD: Color32 = Color32::from_rgb(194, 192, 184);
 
-#[allow(non_snake_case)]
+#[allow(non_snake_case, reason = "a colour of the look, named like the constants beside it")]
 pub(super) fn GRID_FINE_DARK() -> Color32 {
     if light() {
         Color32::from_rgb(228, 220, 206)
@@ -296,7 +296,7 @@ pub(super) fn GRID_FINE_DARK() -> Color32 {
     }
 }
 
-#[allow(non_snake_case)]
+#[allow(non_snake_case, reason = "a colour of the look, named like the constants beside it")]
 pub(super) fn GRID_BOLD_DARK() -> Color32 {
     if light() {
         Color32::from_rgb(208, 197, 179)
@@ -308,7 +308,7 @@ pub(super) fn GRID_BOLD_DARK() -> Color32 {
 /// A colour for each family of tools, so the panels aren't all one colour on grey: the shapes take
 /// the logo's orange, sketching and 3D the gold of its top face, moving and layers are blue, editing
 /// teal, repeating violet, machine files green. Burin's own.
-#[allow(non_snake_case)]
+#[allow(non_snake_case, reason = "a colour of the look, named like the constants beside it")]
 pub(super) fn HUE_ORANGE() -> Color32 {
     if light() {
         Color32::from_rgb(214, 88, 0)
@@ -317,7 +317,7 @@ pub(super) fn HUE_ORANGE() -> Color32 {
     }
 }
 
-#[allow(non_snake_case)]
+#[allow(non_snake_case, reason = "a colour of the look, named like the constants beside it")]
 pub(super) fn HUE_BLUE() -> Color32 {
     if light() {
         Color32::from_rgb(46, 104, 196)
@@ -326,7 +326,7 @@ pub(super) fn HUE_BLUE() -> Color32 {
     }
 }
 
-#[allow(non_snake_case)]
+#[allow(non_snake_case, reason = "a colour of the look, named like the constants beside it")]
 fn HUE_TEAL() -> Color32 {
     if light() {
         Color32::from_rgb(12, 140, 122)
@@ -335,7 +335,7 @@ fn HUE_TEAL() -> Color32 {
     }
 }
 
-#[allow(non_snake_case)]
+#[allow(non_snake_case, reason = "a colour of the look, named like the constants beside it")]
 pub(super) fn HUE_VIOLET() -> Color32 {
     if light() {
         Color32::from_rgb(122, 82, 206)
@@ -344,7 +344,7 @@ pub(super) fn HUE_VIOLET() -> Color32 {
     }
 }
 
-#[allow(non_snake_case)]
+#[allow(non_snake_case, reason = "a colour of the look, named like the constants beside it")]
 pub(super) fn HUE_AMBER() -> Color32 {
     if light() {
         Color32::from_rgb(168, 106, 0)
@@ -353,7 +353,7 @@ pub(super) fn HUE_AMBER() -> Color32 {
     }
 }
 
-#[allow(non_snake_case)]
+#[allow(non_snake_case, reason = "a colour of the look, named like the constants beside it")]
 pub(super) fn HUE_GREEN() -> Color32 {
     if light() {
         Color32::from_rgb(52, 140, 48)

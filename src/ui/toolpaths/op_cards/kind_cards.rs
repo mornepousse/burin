@@ -4,11 +4,11 @@ use crate::cam::toolpath::{self, FluteEnds, Op};
 use crate::ui::icons::Icon;
 use crate::ui::panels::note;
 use crate::ui::theme;
-use crate::ui::toolpaths::clearing_diagrams::engrave_diagram;
-use crate::ui::toolpaths::drill_diagrams::peck_diagram;
 use crate::ui::toolpaths::carve_diagrams::{
     flats_diagram, flute_diagram, moulding_diagram, texture_diagram, thread_diagram, vcarve_diagram, whole_flat_diagram,
 };
+use crate::ui::toolpaths::clearing_diagrams::engrave_diagram;
+use crate::ui::toolpaths::drill_diagrams::peck_diagram;
 use crate::ui::{card, framed_group, labelled, labelled_count, labelled_formula};
 use egui::{RichText, Ui};
 
