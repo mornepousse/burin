@@ -62,13 +62,7 @@ impl Machining {
     pub(crate) fn tool_list(&mut self, work: &mut Work, ctx: &egui::Context) {
         let Some(mut tools) = self.tool_list.edit.clone() else { return };
         // The material being cut, the job's: chosen in the tool's form, kept with the job.
-        let mut chosen = work
-            .doc
-            .cut_material
-            .as_deref()
-            .and_then(crate::cam::rates::Material::from_key)
-            .and_then(|m| MATERIALS.iter().position(|x| *x == m))
-            .unwrap_or(0);
+        let mut chosen = job_material_index(&work.doc);
         let chosen_before = chosen;
         // The CNC machine in use, whose own rates a tool may keep.
         let machine: Option<String> = self.machine_files.machines.in_use().map(|m| m.name.clone());
@@ -87,24 +81,7 @@ impl Machining {
                     ui.horizontal_top(|ui| {
                         ui.vertical(|ui| self.tool_list.tool_tree_column(&mut work.notices, ui, &mut tools, chosen, keep_to.as_deref()));
                         ui.add_space(10.0);
-                        ui.vertical(|ui| {
-                            ui.set_width(350.0);
-                            let Some(t) = tools.get_mut(self.tool_list.index) else { return };
-                            // One tool for all of them: a change here is a change in each.
-                            let used = self.tool_list.used_by(t.id);
-                            if used > 0 {
-                                ui.label(
-                                    egui::RichText::new(tn!(
-                                        used,
-                                        "Used by {} toolpath: a change here changes it, and it is worked out again.",
-                                        "Used by {} toolpaths: a change here changes them all, and they are worked out again.",
-                                        used
-                                    ))
-                                    .color(crate::ui::theme::MUTED()),
-                                );
-                            }
-                            tool_form(ui, t, &mut chosen, machine.as_deref());
-                        });
+                        ui.vertical(|ui| tool_form_column(&self.tool_list, ui, &mut tools, &mut chosen, machine.as_deref()));
                     })
                 });
                 ui.separator();
@@ -114,16 +91,7 @@ impl Machining {
             close = Some(false);
         }
         if chosen != chosen_before {
-            work.doc.cut_material = Some(MATERIALS[chosen].key().to_string());
-            work.dirty = true;
-            // Every row with rates kept for this material takes them, not only the one shown:
-            // with OK, the toolpaths using them are worked out again.
-            let material = MATERIALS[chosen];
-            let took = crate::cam::rates::use_for_all(&mut tools, material, machine.as_deref());
-            if took > 0 {
-                work.notices.status =
-                    tn!(took, "{} tool takes its rates for {}.", "{} tools take their rates for {}.", took, material.name());
-            }
+            take_material_change(work, &mut tools, chosen, machine.as_deref());
         }
         self.tool_list.tool_list_finish(&mut work.doc, tools, close);
     }
@@ -163,5 +131,47 @@ impl Machining {
             }
         });
         close
+    }
+}
+
+/// The position in `MATERIALS` of the material the job cuts, the first when it has none.
+fn job_material_index(doc: &Doc) -> usize {
+    doc.cut_material
+        .as_deref()
+        .and_then(crate::cam::rates::Material::from_key)
+        .and_then(|m| MATERIALS.iter().position(|x| *x == m))
+        .unwrap_or(0)
+}
+
+/// The right column: how many toolpaths use the picked tool, then its form.
+fn tool_form_column(list: &ToolListState, ui: &mut Ui, tools: &mut [Tool], chosen: &mut usize, machine: Option<&str>) {
+    ui.set_width(350.0);
+    let Some(t) = tools.get_mut(list.index) else { return };
+    // One tool for all of them: a change here is a change in each.
+    let used = list.used_by(t.id);
+    if used > 0 {
+        ui.label(
+            egui::RichText::new(tn!(
+                used,
+                "Used by {} toolpath: a change here changes it, and it is worked out again.",
+                "Used by {} toolpaths: a change here changes them all, and they are worked out again.",
+                used
+            ))
+            .color(crate::ui::theme::MUTED()),
+        );
+    }
+    tool_form(ui, t, chosen, machine);
+}
+
+/// A new material chosen in the form: the job keeps it, and every row takes the rates kept for it.
+fn take_material_change(work: &mut Work, tools: &mut [Tool], chosen: usize, machine: Option<&str>) {
+    work.doc.cut_material = Some(MATERIALS[chosen].key().to_string());
+    work.dirty = true;
+    // Every row with rates kept for this material takes them, not only the one shown:
+    // with OK, the toolpaths using them are worked out again.
+    let material = MATERIALS[chosen];
+    let took = crate::cam::rates::use_for_all(tools, material, machine);
+    if took > 0 {
+        work.notices.status = tn!(took, "{} tool takes its rates for {}.", "{} tools take their rates for {}.", took, material.name());
     }
 }
