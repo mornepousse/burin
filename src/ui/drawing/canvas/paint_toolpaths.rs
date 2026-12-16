@@ -20,6 +20,9 @@ pub(super) fn paint_toolpaths_2d(camera: &Camera2d, work: &Work, machining: &Mac
     if let RightMode::Op { op, .. } = &machining.right {
         if op.tabs {
             paint_tabs(camera, painter, op, &crate::cam::toolpath::tabs_to_show(op), view);
+            if machining.tp_list.placing_tabs {
+                placing_tabs_banner(painter, painter.clip_rect());
+            }
         }
         // A moulding being set up: the strip each rail carves, and its profile picked out.
         if op.kind == crate::cam::toolpath::OpKind::Moulding {
@@ -157,4 +160,18 @@ fn paint_arrows_along(painter: &egui::Painter, p: Pos2, q: Pos2, run: f32, drawn
         along += ARROW_SPACING;
     }
     along - len
+}
+
+/// The words across the top of the drawing while tabs are put by hand, so the mode is plain to see
+/// where the clicks go.
+fn placing_tabs_banner(painter: &egui::Painter, view: egui::Rect) {
+    let words = painter.layout_no_wrap(
+        crate::i18n::tr("Placing tabs: click a shape to add one, a tab to take it off").to_string(),
+        egui::FontId::proportional(14.0),
+        crate::ui::theme::ON_ACCENT,
+    );
+    let at = egui::pos2(view.center().x - words.size().x / 2.0, view.top() + 12.0);
+    let back = egui::Rect::from_min_size(at, words.size()).expand2(egui::vec2(12.0, 6.0));
+    painter.rect_filled(back, 6.0, crate::ui::theme::ACCENT);
+    painter.galley(at, words, crate::ui::theme::ON_ACCENT);
 }

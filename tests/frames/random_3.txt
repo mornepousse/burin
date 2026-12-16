@@ -156,7 +156,7 @@
   1 view=3D stacked from=[753 819] to [784 788]
 # "Prism carve toolpath"
   1 right=Op(Prism None)
-  2 shown=cada
+  2 shown=0039
 # type "x" + key F5
 # type "abc" + "Show the drawing constraints"
 # wheel
@@ -164,14 +164,14 @@
   2 from=[674 894] to [714 854]
 # "What's shown"
 # key Ctrl+G + "Show model outlines in 2D"
-  1 shown=ec02
-  2 shown=cada
+  1 shown=d488
+  2 shown=0039
 # click the drawing
   1 view=2D stacked
-  2 shown=6341
+  2 shown=7162
 # "Show the 3D model"
   1 view=3D stacked
-  2 shown=cada
+  2 shown=0039
 # "Select all" + "Design"
   1 screen=Work Design left=Job(new) from=[736 819] to [767 788] shown=e86c
 # key Shift+End

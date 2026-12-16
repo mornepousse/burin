@@ -36,6 +36,18 @@ impl View2dState {
                 .min_by(|a, b| a.1.total_cmp(&b.1))
                 .map(|(i, _)| i)
         };
+        // The pointer says what a click does: a hand over a tab (slide it, or click it off), a
+        // cross elsewhere (a click on a shape adds one).
+        if let Some(over) = response.hover_pos().map(|p| self.camera.to_world(p)) {
+            let icon = if matches!(drag, Drag::Tab(_)) {
+                egui::CursorIcon::Grabbing
+            } else if nearest_tab(&op.tab_spots, over).is_some() {
+                egui::CursorIcon::Grab
+            } else {
+                egui::CursorIcon::Crosshair
+            };
+            response.ctx.set_cursor_icon(icon);
+        }
         if let Some(at) = press {
             if let Some(i) = nearest_tab(&op.tab_spots, at) {
                 self.drag = Drag::Tab(i);

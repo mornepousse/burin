@@ -17,9 +17,14 @@ impl Machining {
         if !self.show_advanced {
             return;
         }
-        card(ui, |ui| {
+        // Each choice in its own framed group, so they stand apart from one another.
+        ui.add_space(4.0);
+        group(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 2.0;
             finishing_pass_fields(ui, op, unit);
+        });
+        group(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 2.0;
             self.tp_list.tab_fields(ui, op, unit);
         });
         // Open lines: how a line that doesn't close is gone over.
@@ -30,10 +35,12 @@ impl Machining {
         }
         // The rarer choices, one section open at a time.
         for (i, name) in [tr("Ramps"), tr("Leads"), tr("Order"), tr("Start point"), tr("Corners")].into_iter().enumerate() {
-            let shown = egui::CollapsingHeader::new(RichText::new(name).strong())
-                .id_salt(("op-section", i))
-                .open(Some(*tab == i))
-                .show(ui, |ui| profile_section(ui, op, unit, i));
+            let shown = group(ui, |ui| {
+                egui::CollapsingHeader::new(RichText::new(name).strong())
+                    .id_salt(("op-section", i))
+                    .open(Some(*tab == i))
+                    .show(ui, |ui| profile_section(ui, op, unit, i))
+            });
             if shown.header_response.clicked() {
                 *tab = if *tab == i { 99 } else { i };
             }
@@ -45,30 +52,36 @@ impl ToolpathListState {
     /// The tabs that hold the part: whether to leave them, how big, and where: spread by Burin
     /// or placed by hand on the drawing. The form's tabs show on the drawing either way.
     fn tab_fields(&mut self, ui: &mut Ui, op: &mut toolpath::Op, unit: &str) {
-        ui.checkbox(&mut op.tabs, tr("Tabs to hold the part"));
+        // Ticked, the tabs start as none placed by hand: Burin puts none by itself.
+        if ui.checkbox(&mut op.tabs, tr("Tabs to hold the part")).changed() && op.tabs {
+            op.tab_spots.clear();
+            op.tabs_by_hand = true;
+            self.placing_tabs = true;
+        }
         if !op.tabs {
             self.placing_tabs = false;
             return;
         }
-        ui.horizontal_wrapped(|ui| {
-            labelled(ui, tr("Length"), 0.0, &mut op.tab_length, 44.0, unit);
-            labelled(ui, tr("Thickness"), 0.0, &mut op.tab_thickness, 44.0, unit);
-        });
-        let by_hand = !op.tab_spots.is_empty();
+        // One a line: side by side they're wider than the panel in French.
+        labelled(ui, tr("Length"), 96.0, &mut op.tab_length, 50.0, unit);
+        labelled(ui, tr("Thickness"), 96.0, &mut op.tab_thickness, 50.0, unit);
+        let by_hand = op.placed_tabs();
         let choices = [(Some(Pic::Icon(Icon::BlockCopy)), tr("Spread by Burin")), (Some(Pic::Icon(Icon::Pencil)), tr("Placed by hand"))];
         match pictured_pills(ui, &choices, usize::from(by_hand)) {
             // Starting from where Burin had them, so nothing jumps.
             Some(1) if !by_hand => {
                 op.tab_spots = toolpath::tabs_to_show(op);
+                op.tabs_by_hand = true;
                 self.placing_tabs = true;
             }
             Some(0) if by_hand => {
                 op.tab_spots.clear();
+                op.tabs_by_hand = false;
                 self.placing_tabs = false;
             }
             _ => {}
         }
-        if op.tab_spots.is_empty() {
+        if !op.placed_tabs() {
             ui.horizontal(|ui| {
                 ui.label(tr("Tabs per shape"));
                 count_box(ui, &mut op.tab_count, 44.0);
@@ -89,9 +102,21 @@ impl ToolpathListState {
                 .size(11.5)
                 .color(MUTED()),
         );
-        let label = if self.placing_tabs { tr("Placing on the drawing: click here to stop") } else { tr("Place on the drawing") };
-        if ui.add(egui::Button::new(label).selected(self.placing_tabs)).clicked() {
-            self.placing_tabs = !self.placing_tabs;
+        // The mode said in words: on, an orange box saying clicks on the drawing place tabs, with
+        // the button that ends it; off, the button that starts it.
+        if self.placing_tabs {
+            egui::Frame::new().fill(ACCENT.gamma_multiply(0.18)).stroke(Stroke::new(1.5, ACCENT)).corner_radius(6.0).inner_margin(6).show(
+                ui,
+                |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.label(RichText::new(tr("Placing tabs on the drawing")).strong().color(ACCENT));
+                    if ui.button(tr("Done placing tabs")).clicked() {
+                        self.placing_tabs = false;
+                    }
+                },
+            );
+        } else if ui.button(tr("Place tabs on the drawing")).clicked() {
+            self.placing_tabs = true;
         }
         if self.placing_tabs {
             for line in
@@ -199,6 +224,9 @@ fn profile_section(ui: &mut Ui, op: &mut toolpath::Op, unit: &str, section: usiz
 fn ramp_section(ui: &mut Ui, op: &mut toolpath::Op, unit: &str) {
     ui.spacing_mut().item_spacing.y = 2.0;
     ui.checkbox(&mut op.ramp, tr("Ramp down instead of plunging"));
+    if !op.ramp {
+        ramp_diagram(ui, op, unit);
+    }
     if op.ramp {
         let kinds = [RampKind::Smooth, RampKind::ZigZag, RampKind::Spiral];
         if let Some(k) = pictured_pills(
@@ -244,6 +272,9 @@ fn ramp_section(ui: &mut Ui, op: &mut toolpath::Op, unit: &str) {
 fn lead_section(ui: &mut Ui, op: &mut toolpath::Op, unit: &str) {
     ui.spacing_mut().item_spacing.y = 2.0;
     ui.checkbox(&mut op.lead, tr("Come in from the side"));
+    if !op.lead {
+        lead_diagram(ui, op, unit);
+    }
     if op.lead {
         if let Some(k) = pictured_pills(
             ui,
@@ -384,4 +415,19 @@ fn corners_section(ui: &mut Ui, op: &mut toolpath::Op) {
             .color(MUTED()),
         );
     }
+}
+
+/// A framed group of the profile form: a fine border, rounded, with room around it, so each
+/// choice reads apart from the next.
+fn group<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
+    let out = egui::Frame::new()
+        .stroke(Stroke::new(1.0, LINE()))
+        .corner_radius(6.0)
+        .inner_margin(egui::Margin { left: 4, right: 4, top: 2, bottom: 2 })
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            add(ui)
+        });
+    ui.add_space(3.0);
+    out.inner
 }

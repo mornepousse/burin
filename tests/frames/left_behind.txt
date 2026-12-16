@@ -223,23 +223,23 @@
   1 status="Undid the last change" undo=2/1 project=5ab34ca4 shown=bfc7
 
 == the job's size undone
-  1 shapes=[] toolpath=0 component=1 model=made from=[424 895] to [501 817] project=59be00ad shown=17a3
+  1 shapes=[] toolpath=0 component=1 model=made from=[424 895] to [501 817] project=07da6e06 shown=17a3
 # Stock & origin...
   1 left=Job shown=f866
 # mm
-  1 model=old from=[424 895] to [427 892] project=5a0f53a5 shown=6e63
+  1 model=old from=[424 895] to [427 892] project=36c66aae shown=6e63
   2 shown=426c
 # OK
   1 left=none status="Job changed." undo=1/0 dirty=true
   2 shown=46eb
   3 shown=1123
 # Ctrl+Z
-  1 from=[424 895] to [501 817] status="Undid the last change" undo=0/1 project=59be00ad shown=dcd8
+  1 from=[424 895] to [501 817] status="Undid the last change" undo=0/1 project=07da6e06 shown=dcd8
 # Ctrl+Y
-  1 from=[424 895] to [427 892] status="Redid the change" undo=1/0 project=5a0f53a5 shown=1123
+  1 from=[424 895] to [427 892] status="Redid the change" undo=1/0 project=36c66aae shown=1123
 
 == a carving played
-  1 shapes=[] toolpath=0 component=1 model=made from=[424 895] to [501 817] project=59be00ad shown=17a3
+  1 shapes=[] toolpath=0 component=1 model=made from=[424 895] to [501 817] project=07da6e06 shown=17a3
 # Preview toolpaths
   1 right=Preview view=3D shown=9d62
   2 shown=dc8b

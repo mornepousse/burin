@@ -52,6 +52,7 @@ pub fn blank_op(kind: OpKind, name: String, tool: Tool, depth: f64, paths: Vec<P
         thread_left: false,
         depth_first: false,
         tab_spots: Vec::new(),
+        tabs_by_hand: false,
         ramp: false,
         ramp_distance: 1.0 * k,
         lead: false,

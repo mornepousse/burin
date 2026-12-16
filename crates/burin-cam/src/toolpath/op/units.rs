@@ -78,6 +78,7 @@ impl Op {
             chamfer_direction: _,
             depth_first: _,
             tabs_off_corners: _,
+            tabs_by_hand: _,
             ramp: _,
             lead: _,
             lead_by_angle: _,

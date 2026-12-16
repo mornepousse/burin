@@ -38,11 +38,15 @@ pub(super) fn direction_pills(ui: &mut Ui, climb: &mut bool) -> bool {
 
 /// What climb and conventional cutting mean, with their pictures.
 pub(super) fn explain_direction(ui: &mut Ui, climb: bool) {
-    if climb {
+    let suits = if climb {
         explain(ui, Pic::Climb, crate::i18n::tr("Climb: the cutter rolls along the wall. A cleaner edge, for a stiff machine."));
+        crate::i18n::tr("Suits wood, plywood, MDF and plastics, on a stiff machine: a clean edge, less tearing.")
     } else {
         explain(ui, Pic::Conventional, crate::i18n::tr("Conventional: the cutter bites against its way. Gentler on a light machine."));
-    }
+        crate::i18n::tr("Suits aluminium and other metals, hard materials, and machines with play in their screws.")
+    };
+    // The materials each way is for.
+    ui.add(egui::Label::new(RichText::new(suits).size(11.5).color(TEXT())).wrap());
 }
 
 /// The chosen option drawn large, with a sentence on what it does: so a choice can be understood

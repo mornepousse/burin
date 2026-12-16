@@ -6,6 +6,22 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
 
 ## Unreleased
 
+**The profile form's pictures always show.** Ramps, leads and corners draw what happens even
+with their box unticked: the tool plunging straight down, going down right on the line, the corner
+rounded.
+
+**Tabs start with none.** Ticking "Tabs to hold the part" no longer spreads tabs by itself: it
+starts placing them by hand on the drawing, none until a shape is clicked; "Spread by Burin" is
+still there. While placing, an orange box in the form says so with the button that ends it, a
+banner across the drawing says what a click does, and the pointer is a cross (a hand over a tab).
+
+**Each part of the profile form in its frame.** The finishing pass, the tabs, the ramps, leads,
+order, start point and corners each sit in their own frame.
+
+**Climb or conventional, for which materials.** Under the direction, a line says what each one
+suits: climb for wood, plywood, MDF and plastics on a stiff machine, conventional for aluminium
+and other metals, hard materials and machines with play. In French the word is "Conventionnel".
+
 ## 0.22.1 (2026-12-16)
 
 **Numbers and units read the same everywhere.** A length now shows the same way in every box, bar

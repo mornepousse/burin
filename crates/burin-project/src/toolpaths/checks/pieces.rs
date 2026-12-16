@@ -63,7 +63,7 @@ fn pieces_of<'a>(doc: &Doc, toolpath: usize, t: &'a Toolpath) -> Vec<Piece<'a>> 
     debug_assert!(t.op.kind == OpKind::Profile);
     let closed: Vec<&Path> = t.op.paths.iter().filter(|p| p.closed && p.pts.len() > 2).collect();
     let outer = |i: usize| !inside_even_odd(closed.iter().enumerate().filter(|(j, _)| *j != i).map(|(_, p)| *p), closed[i].pts[0]);
-    let tabs = t.op.tabs && (t.op.tab_count > 0 || !t.op.tab_spots.is_empty());
+    let tabs = t.op.tabs && burin_cam::toolpath::tabs_wanted(&t.op);
     let reach = t.op.tool.dia + t.op.allowance;
     (0..closed.len())
         .filter(|i| outer(*i))

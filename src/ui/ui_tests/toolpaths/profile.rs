@@ -51,23 +51,6 @@ fn the_last_pass_cannot_be_removed_and_clearing_leaves_one() {
     assert_eq!(h.state().machining.tp_list.passes_dialog.as_ref().unwrap().list, [thick], "the full depth stays");
 }
 
-/// The pointer over the form, just above its Calculate button, and the wheel turned down, as by hand.
-fn scroll_down_form(h: &mut Harness<'static, App>) {
-    let over = h.get_by_label("Calculate").rect().center() - egui::vec2(0.0, 120.0);
-    h.hover_at(over);
-    for _ in 0..6 {
-        h.event(egui::Event::MouseWheel {
-            unit: egui::MouseWheelUnit::Point,
-            delta: egui::vec2(0.0, -120.0),
-            phase: egui::TouchPhase::Move,
-            source: egui::MouseWheelSource::Wheel,
-            modifiers: Default::default(),
-        });
-        // The scroll glides for a few frames.
-        h.run_steps(8);
-    }
-}
-
 #[test]
 fn every_tab_of_the_profile_form_changes_the_cut() {
     let mut h = job_with_square([5.0, 5.0]);
@@ -76,18 +59,25 @@ fn every_tab_of_the_profile_form_changes_the_cut() {
     click(&mut h, "Profile toolpath");
     h.state_mut().machining.show_advanced = true;
     h.run();
+    // Each choice in its frame: the form is taller than the window, scrolled down as by hand.
     click(&mut h, "Ramp down instead of plunging");
     click(&mut h, "Zig Zag");
+    scroll_down_form(&mut h);
     click(&mut h, "Leads");
+    scroll_down_form(&mut h);
     click(&mut h, "Come in from the side");
     click(&mut h, "Circular");
     // The drawing of the lead makes the form taller: scrolled down to reach what's under it.
     scroll_down_form(&mut h);
     click(&mut h, "Leave the same way");
+    scroll_down_form(&mut h);
     click(&mut h, "Order");
     click(&mut h, "Shortest Path");
+    scroll_down_form(&mut h);
     click(&mut h, "Start point");
+    scroll_down_form(&mut h);
     click(&mut h, "Near a point");
+    scroll_down_form(&mut h);
     click(&mut h, "Start point 5");
     // The form is taller than the window with every part open: scrolled down, as by hand.
     scroll_down_form(&mut h);
@@ -112,7 +102,9 @@ fn changing_where_a_toolpath_starts_moves_its_first_cut() {
     click(&mut h, "Profile toolpath");
     h.state_mut().machining.show_advanced = true;
     h.run();
+    scroll_down_form(&mut h);
     click(&mut h, "Start point");
+    scroll_down_form(&mut h);
     click(&mut h, "Near a point");
     // The picture of the start point pushes the spots below the fold.
     scroll_down_form(&mut h);
@@ -124,6 +116,7 @@ fn changing_where_a_toolpath_starts_moves_its_first_cut() {
     h.state_mut().work.selection.toolpath = Some(0);
     h.state_mut().edit_toolpath();
     h.run();
+    scroll_down_form(&mut h);
     click(&mut h, "Start point");
     scroll_down_form(&mut h);
     click(&mut h, "Start point 5");

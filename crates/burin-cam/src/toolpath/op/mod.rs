@@ -113,6 +113,10 @@ pub struct Op {
     /// None: `tab_count` tabs evenly spaced.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tab_spots: Vec<P>,
+    /// The tabs are only those put on the drawing (`tab_spots`), none until one is put, rather
+    /// than `tab_count` spread by Burin.
+    #[serde(default)]
+    pub tabs_by_hand: bool,
     pub ramp: bool,
     pub ramp_distance: f64,
     pub lead: bool,

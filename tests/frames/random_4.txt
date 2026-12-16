@@ -1,6 +1,6 @@
 
 == 220 random things, seed 4, from "sample"
-  1 screen=Work Machining shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=59be00ad shown=f843
+  1 screen=Work Machining shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=07da6e06 shown=f843
 # click the drawing + key Alt+PageDown
   1 shapes=[2]
 # key Num5
@@ -8,14 +8,14 @@
 # "File"
   2 shown=02ab
 # "Increment and Save" + "Add a sheet of the job's size"
-  1 shapes=[] toolpath=none component=none model=old from=[1432 895] to [1510 817] undo=1/0 dirty=true project=cb5bede6
+  1 shapes=[] toolpath=none component=none model=old from=[1432 895] to [1510 817] undo=1/0 dirty=true project=0422d1bf
 # key Tab
   1 from=[1004 800] to [1058 746] shown=fdd9
 # no box
 # copy + key Shift+F9
 # "Snap to shapes"
 # click the drawing
-  1 toolpath=0 from=[416 800] to [470 746] status="Working on sheet 1." project=c59a89e3
+  1 toolpath=0 from=[416 800] to [470 746] status="Working on sheet 1." project=326e9e10
   2 shown=efe2
 # "2D View"
 # copy
@@ -29,7 +29,7 @@
 # drag
 # "3D finishing toolpath"
   1 right=Op(Finish3D None)
-  2 shown=b755
+  2 shown=1b43
 # "View along Y"
 # wheel
 # key Alt+Delete
@@ -48,18 +48,18 @@
 # "Chamfer toolpath"
   1 right=Op(Chamfer None)
 # key Num0
-  1 shown=7b0c
+  1 shown=989c
 # "CNC machines" + "Tile Windows Horizontal"
-  1 view=3D stacked from=[629 905] to [663 871] shown=c8c3
+  1 view=3D stacked from=[629 905] to [663 871] shown=df1b
 # "Zoom to job" + key Shift+M
 # right click
   1 view=2D stacked
-  2 from=[629 475] to [663 441] shown=a2a6
+  2 from=[629 475] to [663 441] shown=be57
 # key Enter
 # type "12,5" + key Shift+End
-  2 shown=1504
+  2 shown=8beb
 # type "8*3" + click the drawing
-  1 toolpath=none from=[996 475] to [1030 441] status="Working on sheet 2." project=cb5bede6
+  1 toolpath=none from=[996 475] to [1030 441] status="Working on sheet 2." project=0422d1bf
 # type "100" + type "  7  "
 # "Pan"
   1 tool=Pan
@@ -69,10 +69,10 @@
   5 from=[485 462] to [519 428]
 # click the drawing + key Alt+End
 # "Adjust"
-  1 shown=f7aa
+  1 shown=1084
 # "Show the 3D model" + key Alt+D
   1 view=3D stacked
-  2 shown=4afa
+  2 shown=e899
 # wheel + "Toolpath preview"
   1 right=Preview shown=cd15
 # "Tile Windows Vertical" + no box
@@ -122,7 +122,7 @@
 # key X
   1 screen=Work Design left=Draw(Text) tool=Select from=[987 809] to [1043 753] shown=f7f0
 # "Sheet 1"
-  1 toolpath=0 model=old from=[383 809] to [439 753] project=c59a89e3
+  1 toolpath=0 model=old from=[383 809] to [439 753] project=326e9e10
 # "Select all"
   1 shapes=[1, 2, 3] shown=1f8c
   2 shown=c20e
@@ -135,7 +135,7 @@
 # key Minus
 # "Machining" + "Snap to grid"
 # type "  7  " + "Show grid"
-  1 left=Draw(Text editing) shapes=[4] undo=2/0 project=1e3bfcf3 shown=de77
+  1 left=Draw(Text editing) shapes=[4] undo=2/0 project=9b5c47fe shown=de77
   2 shown=9f2f
 # type "1e9"
 # "New"
@@ -259,10 +259,10 @@
   1 from=[628 1000] to [631 996] project=ff621ba6 shown=cdcf
   2 shown=ea62
 # "×"
-  1 left=none shapes=[4] toolpath=0 from=[387 920] to [451 856] status="Select a group to ungroup." undo=2/0 dirty=true project=1e3bfcf3 shown=974e
+  1 left=none shapes=[4] toolpath=0 from=[387 920] to [451 856] status="Select a group to ungroup." undo=2/0 dirty=true project=9b5c47fe shown=974e
   2 from=[387 906] to [451 842] shown=7a70
 # key Ctrl+ArrowUp + "Pan"
-  1 tool=Pan status="Moved the selection by 5.0 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=3/0 project=fc72e288 shown=be84
+  1 tool=Pan status="Moved the selection by 5.0 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=3/0 project=ec3a2df7 shown=be84
 # paste
 # key Shift+Z
 # type "1"
@@ -272,18 +272,18 @@
   1 shapes=[1] shown=71ca
   2 shown=d8de
 # click the drawing
-  1 shapes=[] toolpath=none from=[1080 906] to [1144 842] status="Working on sheet 2." project=88f8e8d7 shown=a32a
+  1 shapes=[] toolpath=none from=[1080 906] to [1144 842] status="Working on sheet 2." project=2dcb3bc2 shown=a32a
   2 shown=c145
 # click the drawing
 # key Shift+F2
 # type "-3"
 # key Shift+S
 # click the drawing
-  1 toolpath=0 from=[387 906] to [451 842] status="Working on sheet 1." project=fc72e288
+  1 toolpath=0 from=[387 906] to [451 842] status="Working on sheet 1." project=ec3a2df7
 # key ArrowDown
 # "3D View" + "2D View"
 # "Undo"
-  1 status="Undid the last change" undo=2/1 project=1e3bfcf3 shown=5d1f
+  1 status="Undid the last change" undo=2/1 project=9b5c47fe shown=5d1f
 # cut
 # wheel
   1 from=[642 909] to [694 857]
@@ -327,11 +327,11 @@
 # key PageUp
   1 view=2D from=[117 876] to [186 808] shown=4fcc
 # key Ctrl+ArrowUp
-  1 status="Moved the selection by 5.0 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=3/0 project=dd183181 shown=4f57
+  1 status="Moved the selection by 5.0 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=3/0 project=2cda6024 shown=4f57
   2 behind=2 status="2 toolpaths no longer match their shapes. Use Recalculate when you're ready."
 # drag
 # "Machining" + cut
-  1 screen=Work Machining shapes=[] copied=4 behind=0 from=[416 800] to [470 746] undo=4/0 project=3928bdd9 shown=e1a0
+  1 screen=Work Machining shapes=[] copied=4 behind=0 from=[416 800] to [470 746] undo=4/0 project=60e52a8c shown=e1a0
   2 (text to the clipboard)
 # no box
 # key Shift+Plus + "Recalculate all toolpaths"
@@ -347,7 +347,7 @@
 # key Alt+F3
 # drag
 # paste
-  1 shapes=[5, 6, 7, 8] handles=Some(4) undo=5/0 project=41a48335 shown=ccf5
+  1 shapes=[5, 6, 7, 8] handles=Some(4) undo=5/0 project=7326b9a0 shown=ccf5
 # "Preview toolpaths"
   1 right=Preview view=3D shown=3cf2
   2 shown=f0ed
@@ -363,13 +363,13 @@
 # click the drawing
 # "Export shapes"
 # "plies"
-  1 project=ae33e556 shown=a05a
+  1 project=ec91a585 shown=a05a
 # drag
 # "Toolpath preview" + "Machine files"
   1 right=Save shown=ba23
 # key R + right click
 # cut + "Calculate"
-  1 shapes=[] toolpath=3 status="4 copies made in 3 new toolpaths. The toolpaths copied are now hidden, so the file won't cut them twice." undo=7/0 project=96c342b6 shown=72ab
+  1 shapes=[] toolpath=3 status="4 copies made in 3 new toolpaths. The toolpaths copied are now hidden, so the file won't cut them twice." undo=7/0 project=f19a2e1c shown=72ab
   2 windows=[] shown=5260 (text to the clipboard)
 # no box
 # "Select all"
@@ -384,7 +384,7 @@
   2 shown=5260
 # drag
 # ""
-  1 project=39515a05 shown=7010
+  1 project=f696dcbb shown=7010
   2 shown=9d27
 # "Tile Windows Horizontal" + "Profile cut"
 # key Ctrl+Tab

@@ -160,6 +160,7 @@ const SCREENS: &[Screen] = &[
     ("order", toolpaths::order),
     ("startat", toolpaths::startat),
     ("corners", toolpaths::corners),
+    ("handtabs", toolpaths::handtabs),
     ("passes", toolpaths::passes),
     ("selector", toolpaths::selector),
     ("through", toolpaths::through),

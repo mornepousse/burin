@@ -57,6 +57,8 @@ fn the_form_windows_hold_still_once_open() {
     let thick = h.state().work.doc.job.thickness();
     profile_on(&mut h, thick + 0.1);
     let place = |h: &Harness<'static, App>, label: &str| h.get_by_label(label).rect();
+    // The button is at the foot of the form, below the fold.
+    scroll_down_form(&mut h);
     click(&mut h, "Pick by kind...");
     let first = place(&h, "Open Vectors");
     h.run();

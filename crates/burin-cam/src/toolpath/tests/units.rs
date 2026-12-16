@@ -61,6 +61,7 @@ fn op_with_every_field_set() -> Op {
     (o.flute_ramp, o.chamfer_width, o.start_depth, o.allowance, o.last_allowance) = (30.0, 1.75, 0.5, 0.2, 0.1);
     (o.tab_length, o.tab_thickness, o.thread_pitch, o.thread_depth) = (6.0, 1.5, 1.5, 0.92);
     o.tab_spots = vec![[10.0, 35.0], [25.0, 20.0]];
+    o.tabs_by_hand = true;
     (o.ramp_distance, o.lead_distance, o.flat_depth, o.raster_angle, o.last_thickness, o.raster_allowance) =
         (12.0, 4.0, 3.0, 33.0, 0.4, 0.3);
     (o.stepover, o.retract_gap, o.dwell, o.boundary_offset, o.gap) = (2.2, 1.1, 0.5, 0.6, 0.05);
@@ -197,7 +198,7 @@ fn settings_change_unit_length_by_length() {
     after.change_units(k, false);
     let (was, is) = (fields(&before), fields(&after));
     // A field kept out of the saved form when empty would escape the checks below.
-    assert_eq!(was.len(), 92, "set every field in `op_with_every_field_set`, and say here whether a new one is a length");
+    assert_eq!(was.len(), 93, "set every field in `op_with_every_field_set`, and say here whether a new one is a length");
     assert_eq!(is.len(), was.len());
     for (name, old) in &was {
         let new = &is[name];

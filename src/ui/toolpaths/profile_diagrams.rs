@@ -24,6 +24,20 @@ pub(super) fn ramp_diagram(ui: &mut Ui, op: &Op, unit: &str) {
     let y = |z: f64| top + (z / depth) as f32 * (bottom - top);
     painter.line_segment([pos2(r.left(), top), pos2(r.right(), top)], Stroke::new(1.0, MUTED()));
     painter.text(pos2(r.left(), top - 2.0), Align2::LEFT_BOTTOM, tr("Top of the board"), FontId::proportional(10.5), MUTED());
+    if !op.ramp {
+        // No ramp: straight down at the start, then along the cut.
+        let at = r.left() + r.width() * 0.3;
+        painter.add(egui::Shape::line(vec![pos2(at, top), pos2(at, y(depth)), pos2(r.right(), y(depth))], Stroke::new(2.0, ACCENT)));
+        painter.text(pos2(at + 6.0, y(depth / 2.0)), Align2::LEFT_CENTER, tr("plunges straight down"), FontId::proportional(11.0), TEXT());
+        painter.text(
+            pos2(r.right(), y(depth) + 3.0),
+            Align2::RIGHT_TOP,
+            tf!("one pass: {} {}", toolpath::trim(round3(depth)), unit),
+            FontId::proportional(10.5),
+            MUTED(),
+        );
+        return;
+    }
     let route: Vec<Pos2> = match op.ramp_kind {
         RampKind::ZigZag => vec![pos2(x(0.0), y(0.0)), pos2(x(length), y(depth / 2.0)), pos2(x(0.0), y(depth)), pos2(r.right(), y(depth))],
         _ => vec![pos2(x(0.0), y(0.0)), pos2(x(length), y(depth)), pos2(r.right(), y(depth))],
@@ -83,6 +97,19 @@ pub(super) fn lead_diagram(ui: &mut Ui, op: &Op, unit: &str) {
     painter.line_segment([pos2(r.left(), start.y), pos2(r.right(), start.y)], Stroke::new(2.0, theme::CUT));
     painter.text(pos2(r.right(), r.top()), Align2::RIGHT_TOP, tr("waste side"), FontId::proportional(10.5), MUTED());
     painter.text(pos2(r.right(), start.y + 2.0), Align2::RIGHT_TOP, tr("part"), FontId::proportional(10.5), MUTED());
+    if !op.lead {
+        // No lead: down onto the line itself, where the cut starts.
+        painter.circle_stroke(start, 6.0, Stroke::new(2.0, ACCENT));
+        painter.circle_filled(start, 3.0, TEXT());
+        painter.text(
+            pos2(r.left(), start.y + 3.0),
+            Align2::LEFT_TOP,
+            tr("goes down right on the line"),
+            FontId::proportional(11.0),
+            TEXT(),
+        );
+        return;
+    }
     let pts: Vec<Pos2> = lead.iter().map(|p| at(*p)).collect();
     painter.add(egui::Shape::line(pts.clone(), Stroke::new(2.0, ACCENT)));
     if op.overcut > 0.0 {
@@ -224,9 +251,6 @@ fn round_the_box_before(p: [f64; 2], lo: [f64; 2], hi: [f64; 2]) -> [f64; 2] {
 /// An outside corner from above: the part in the corner, and the tool's centre going round it,
 /// in an arc or straight into the corner and out.
 pub(super) fn corners_diagram(ui: &mut Ui, op: &Op) {
-    if op.side != Side::Outside {
-        return;
-    }
     let Some((painter, r)) = diagram_box(ui) else { return };
     let at = unit_square(r);
     let (c, tool) = ([0.5, 0.5], 0.16);
@@ -238,7 +262,7 @@ pub(super) fn corners_diagram(ui: &mut Ui, op: &Op) {
     painter.add(egui::Shape::line(vec![at([0.0, c[1]]), at(c), at([c[0], 0.0])], Stroke::new(2.0, theme::CUT)));
     painter.text(at([0.05, 0.08]), Align2::LEFT_BOTTOM, tr("part"), FontId::proportional(10.5), MUTED());
     let mut route = vec![at([0.0, c[1] + tool])];
-    let corner = if op.sharp_corners {
+    let corner = if op.sharp_corners && op.side == Side::Outside {
         route.push(at([c[0] + tool, c[1] + tool]));
         [c[0] + tool, c[1] + tool]
     } else {

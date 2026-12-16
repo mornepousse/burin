@@ -132,6 +132,7 @@ const NAMES: &[&str] = &[
     "order",
     "startat",
     "corners",
+    "handtabs",
     "passes",
     "selector",
     "through",

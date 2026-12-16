@@ -106,6 +106,8 @@ fn the_selector_chooses_by_kind_and_keeps_following_the_drawing() {
     h.get_all_by_label("Toolpaths").last().unwrap().click();
     h.run();
     click(&mut h, "Profile toolpath");
+    // The button is at the foot of the form, below the fold.
+    scroll_down_form(&mut h);
     click(&mut h, "Pick by kind...");
     click(&mut h, "Closed Vectors...");
     assert_eq!(h.state().work.selection.shapes, [hole, plate]);

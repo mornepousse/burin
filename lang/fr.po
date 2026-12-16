@@ -406,7 +406,7 @@ msgid "Climb: the cutter rolls along the wall. A cleaner edge, for a stiff machi
 msgstr "En avalant : l'outil roule le long de la paroi. Un bord plus net, pour une machine rigide."
 
 msgid "Conventional: the cutter bites against its way. Gentler on a light machine."
-msgstr "En opposition : l'outil mord contre son avance. Plus doux pour une machine légère."
+msgstr "Conventionnel : l'outil mord contre son avance. Plus doux pour une machine légère."
 
 msgid "Goes down along the cut in one slope."
 msgstr "Descend le long de la coupe en une seule pente."
@@ -1721,7 +1721,7 @@ msgid "Climb"
 msgstr "En avalant"
 
 msgid "Conventional"
-msgstr "En opposition"
+msgstr "Conventionnel"
 
 msgid "Length"
 msgstr "Longueur"
@@ -9882,11 +9882,7 @@ msgid_plural "{} tabs on the shapes"
 msgstr[0] "{} attache sur les formes"
 msgstr[1] "{} attaches sur les formes"
 
-msgid "Placing on the drawing: click here to stop"
-msgstr "Pose sur le dessin : cliquer ici pour arrêter"
 
-msgid "Place on the drawing"
-msgstr "Poser sur le dessin"
 
 msgid "Click on a shape: adds a tab there"
 msgstr "Clic sur une forme : y ajoute une attache"
@@ -10026,3 +10022,27 @@ msgstr "« {} »"
 
 msgid "“{}” … “{}”"
 msgstr "« {} » … « {} »"
+
+msgid "Suits wood, plywood, MDF and plastics, on a stiff machine: a clean edge, less tearing."
+msgstr "Convient au bois, au contreplaqué, au MDF et aux plastiques, sur une machine rigide : bord net, moins d'arrachements."
+
+msgid "Suits aluminium and other metals, hard materials, and machines with play in their screws."
+msgstr "Convient à l'aluminium et aux autres métaux, aux matières dures, et aux machines qui ont du jeu dans leurs vis."
+
+msgid "Placing tabs: click a shape to add one, a tab to take it off"
+msgstr "Pose des attaches : cliquez sur une forme pour en ajouter une, sur une attache pour l'enlever"
+
+msgid "Placing tabs on the drawing"
+msgstr "Pose des attaches sur le dessin en cours"
+
+msgid "Done placing tabs"
+msgstr "Terminer la pose"
+
+msgid "Place tabs on the drawing"
+msgstr "Poser des attaches sur le dessin"
+
+msgid "plunges straight down"
+msgstr "plonge tout droit"
+
+msgid "goes down right on the line"
+msgstr "descend sur le trait"

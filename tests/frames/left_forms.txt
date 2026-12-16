@@ -126,10 +126,10 @@
   2 shown=929a
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=c8d6
+  2 shown=5898
 # Close
   1 left=none
-  2 shown=a2d8
+  2 shown=16b5
 # Escape
 
 == Draw circle: the nodes
@@ -345,10 +345,10 @@
   2 shown=e214
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=cd56
+  2 shown=6dac
 # Close
   1 left=none
-  2 shown=a2d8
+  2 shown=16b5
 # Escape
 
 == Draw rectangle: the nodes
@@ -609,10 +609,10 @@
   2 shown=a1ba
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=b968
+  2 shown=9a41
 # Close
   1 left=none
-  2 shown=a2d8
+  2 shown=16b5
 # Escape
 
 == Draw lines: the nodes
@@ -820,10 +820,10 @@
   2 shown=7f2e
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=3553
+  2 shown=480a
 # Close
   1 left=none
-  2 shown=a2d8
+  2 shown=16b5
 # Escape
 
 == Draw curve: the nodes
@@ -1039,12 +1039,12 @@
   2 shown=f164
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=f950
+  2 shown=e1a8
 # Close
   1 left=none
-  2 shown=663c
+  2 shown=29d1
 # Escape
-  1 shapes=[] shown=a2d8
+  1 shapes=[] shown=16b5
 
 == Draw text: the nodes
   1 from=[424 895] to [501 817] shown=be7c
@@ -1205,10 +1205,10 @@
   2 shown=779c
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=bb05
+  2 shown=0200
 # Close
 # Escape
-  1 left=none shown=a2d8
+  1 left=none shown=16b5
 
 == Draw a QR code or a bar code: the nodes
   1 from=[424 895] to [501 817] shown=be7c
@@ -1365,12 +1365,12 @@
   2 shown=d3c0
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=d2ae
+  2 shown=19cc
 # Close
   1 left=none
-  2 shown=663c
+  2 shown=29d1
 # Escape
-  1 shapes=[] shown=a2d8
+  1 shapes=[] shown=16b5
 
 == Text on a curve: the nodes
   1 from=[424 895] to [501 817] shown=be7c
@@ -1524,12 +1524,12 @@
   2 shown=640a
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=4af6
+  2 shown=2866
 # Close
   1 left=none
-  2 shown=663c
+  2 shown=29d1
 # Escape
-  1 shapes=[] shown=a2d8
+  1 shapes=[] shown=16b5
 
 == Dimensions: the nodes
   1 from=[424 895] to [501 817] shown=be7c
@@ -1684,12 +1684,12 @@
   2 shown=e156
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=12a5
+  2 shown=ad63
 # Close
   1 left=none
-  2 shown=663c
+  2 shown=29d1
 # Escape
-  1 shapes=[] shown=a2d8
+  1 shapes=[] shown=16b5
 
 == Trim lines: the nodes
   1 from=[424 895] to [501 817] shown=be7c
@@ -1847,12 +1847,12 @@
   2 shown=efd0
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=9cb1
+  2 shown=1f7f
 # Close
   1 left=none
-  2 shown=663c
+  2 shown=29d1
 # Escape
-  1 shapes=[] shown=a2d8
+  1 shapes=[] shown=16b5
 
 == Join vectors: the nodes
   1 from=[424 895] to [501 817] shown=be7c
@@ -2010,12 +2010,12 @@
   2 shown=3e30
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=d6f9
+  2 shown=af15
 # Close
   1 left=none
-  2 shown=663c
+  2 shown=29d1
 # Escape
-  1 shapes=[] shown=a2d8
+  1 shapes=[] shown=16b5
 
 == Create fillets: the nodes
   1 from=[424 895] to [501 817] shown=be7c
@@ -2172,12 +2172,12 @@
   2 shown=a46a
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=8b92
+  2 shown=eebd
 # Close
   1 left=none
-  2 shown=663c
+  2 shown=29d1
 # Escape
-  1 shapes=[] shown=a2d8
+  1 shapes=[] shown=16b5
 
 == Vector validator: the nodes
   1 from=[424 895] to [501 817] shown=be7c
@@ -2334,12 +2334,12 @@
   2 shown=32cb
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=8809
+  2 shown=18d7
 # Close
   1 left=none
-  2 shown=663c
+  2 shown=29d1
 # Escape
-  1 shapes=[] shown=a2d8
+  1 shapes=[] shown=16b5
 
 == Modify several shapes: the nodes
   1 from=[424 895] to [501 817] shown=be7c
@@ -2496,12 +2496,12 @@
   2 shown=ac02
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=447e
+  2 shown=51d1
 # Close
   1 left=none
-  2 shown=663c
+  2 shown=29d1
 # Escape
-  1 shapes=[] shown=a2d8
+  1 shapes=[] shown=16b5
 
 == Trace bitmap: the nodes
   1 from=[424 895] to [501 817] shown=be7c
@@ -2666,12 +2666,12 @@
   2 shown=97de
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=cfd5
+  2 shown=9a6f
 # Close
   1 left=none
-  2 shown=663c
+  2 shown=29d1
 # Escape
-  1 shapes=[] shown=a2d8
+  1 shapes=[] shown=16b5
 
 == Create vector texture: the nodes
   1 from=[424 895] to [501 817] shown=be7c
@@ -2836,12 +2836,12 @@
   2 shown=b134
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=e19d
+  2 shown=8762
 # Close
   1 left=none
-  2 shown=663c
+  2 shown=29d1
 # Escape
-  1 shapes=[] shown=a2d8
+  1 shapes=[] shown=16b5
 
 == Offset: the nodes
   1 from=[424 895] to [501 817] shown=be7c
@@ -3002,12 +3002,12 @@
   2 shown=b470
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=0929
+  2 shown=a172
 # Close
   1 left=none
-  2 shown=663c
+  2 shown=29d1
 # Escape
-  1 shapes=[] shown=a2d8
+  1 shapes=[] shown=16b5
 
 == Array copy: the nodes
   1 from=[424 895] to [501 817] shown=be7c
@@ -3168,12 +3168,12 @@
   2 shown=3023
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=a800
+  2 shown=8b4d
 # Close
   1 left=none
-  2 shown=663c
+  2 shown=29d1
 # Escape
-  1 shapes=[] shown=a2d8
+  1 shapes=[] shown=16b5
 
 == Circular copy: the nodes
   1 from=[424 895] to [501 817] shown=be7c
@@ -3334,12 +3334,12 @@
   2 shown=508a
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=4a65
+  2 shown=934d
 # Close
   1 left=none
-  2 shown=663c
+  2 shown=29d1
 # Escape
-  1 shapes=[] shown=a2d8
+  1 shapes=[] shown=16b5
 
 == Copy along vectors: the nodes
   1 from=[424 895] to [501 817] shown=be7c
@@ -3500,12 +3500,12 @@
   2 shown=ae30
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=8108
+  2 shown=77c0
 # Close
   1 left=none
-  2 shown=663c
+  2 shown=29d1
 # Escape
-  1 shapes=[] shown=a2d8
+  1 shapes=[] shown=16b5
 
 == Nest parts: the nodes
   1 from=[424 895] to [501 817] shown=be7c
@@ -3663,12 +3663,12 @@
   2 shown=2330
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=d797
+  2 shown=8f88
 # Close
   1 left=none
-  2 shown=663c
+  2 shown=29d1
 # Escape
-  1 shapes=[] shown=a2d8
+  1 shapes=[] shown=16b5
 
 == Smart dimension: the nodes
   1 from=[424 895] to [501 817] shown=be7c
@@ -3826,12 +3826,12 @@
   2 shown=4da0
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=57b3
+  2 shown=8cc1
 # Close
   1 left=none
-  2 shown=663c
+  2 shown=29d1
 # Escape
-  1 shapes=[] shown=a2d8
+  1 shapes=[] shown=16b5
 
 == Drawing constraints: the nodes
   1 from=[424 895] to [501 817] shown=be7c
@@ -3991,12 +3991,12 @@
   2 shown=8d2b
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=fe80
+  2 shown=c075
 # Close
   1 left=none
-  2 shown=663c
+  2 shown=29d1
 # Escape
-  1 shapes=[] shown=a2d8
+  1 shapes=[] shown=16b5
 
 == Move: the nodes
   1 from=[424 895] to [501 817] shown=be7c
@@ -4157,12 +4157,12 @@
   2 shown=15c7
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=a339
+  2 shown=8189
 # Close
   1 left=none
-  2 shown=663c
+  2 shown=29d1
 # Escape
-  1 shapes=[] shown=a2d8
+  1 shapes=[] shown=16b5
 
 == Set size: the nodes
   1 from=[424 895] to [501 817] shown=be7c
@@ -4323,12 +4323,12 @@
   2 shown=ef76
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=8829
+  2 shown=7dbf
 # Close
   1 left=none
-  2 shown=663c
+  2 shown=29d1
 # Escape
-  1 shapes=[] shown=a2d8
+  1 shapes=[] shown=16b5
 
 == Rotate: the nodes
   1 from=[424 895] to [501 817] shown=be7c
@@ -4485,12 +4485,12 @@
   2 shown=77b1
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=a3ec
+  2 shown=2552
 # Close
   1 left=none
-  2 shown=663c
+  2 shown=29d1
 # Escape
-  1 shapes=[] shown=a2d8
+  1 shapes=[] shown=16b5
 
 == Mirror: the nodes
   1 from=[424 895] to [501 817] shown=be7c
@@ -4647,12 +4647,12 @@
   2 shown=a807
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=2071
+  2 shown=c432
 # Close
   1 left=none
-  2 shown=663c
+  2 shown=29d1
 # Escape
-  1 shapes=[] shown=a2d8
+  1 shapes=[] shown=16b5
 
 == Alignment tools: the nodes
   1 from=[424 895] to [501 817] shown=be7c
@@ -4809,12 +4809,12 @@
   2 shown=de53
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=5985
+  2 shown=5926
 # Close
   1 left=none
-  2 shown=663c
+  2 shown=29d1
 # Escape
-  1 shapes=[] shown=a2d8
+  1 shapes=[] shown=16b5
 
 == Distort object: the nodes
   1 from=[424 895] to [501 817] shown=be7c
@@ -4954,7 +4954,7 @@
   1 left=Job shown=0246
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=3b1c
+  2 shown=d95d
 # Close
   1 right=List
   2 shown=0246

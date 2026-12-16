@@ -6,7 +6,7 @@ use super::*;
 /// a start `shift` further on than the one they were spaced from (each also a loop before and
 /// after, for one across the start).
 pub(in crate::toolpath) fn tab_spans(pts: &[P], total: f64, op: &Op, shift: f64) -> Vec<(f64, f64)> {
-    let mids: Vec<f64> = if op.tab_spots.is_empty() {
+    let mids: Vec<f64> = if !op.placed_tabs() {
         let even: Vec<f64> = (0..op.tab_count)
             .map(|i| (total * (i as f64 + 0.5) / op.tab_count as f64 - shift).rem_euclid(total.max(burin_geometry::geom::NIL)))
             .collect();
@@ -130,7 +130,7 @@ pub fn spread_tabs(paths: &[Path], count: usize) -> Vec<P> {
 /// Where a toolpath's tabs are on its shapes, to show them: those put by hand, or else where
 /// Burin spreads them (kept off corners when asked), measured on the shapes themselves.
 pub fn tabs_to_show(op: &Op) -> Vec<P> {
-    if !op.tab_spots.is_empty() {
+    if op.placed_tabs() {
         return op.tab_spots.clone();
     }
     let mut out = Vec::new();
@@ -204,6 +204,13 @@ pub fn nearest_on_paths(paths: &[Path], at: P) -> Option<(P, f64)> {
 }
 
 /// Whether a toolpath leaves tabs on its loops: some counted, or some put on the drawing.
-pub(in crate::toolpath) fn tabs_wanted(op: &Op) -> bool {
-    op.tab_count > 0 || !op.tab_spots.is_empty()
+pub fn tabs_wanted(op: &Op) -> bool {
+    !op.tab_spots.is_empty() || (!op.tabs_by_hand && op.tab_count > 0)
+}
+
+impl Op {
+    /// Whether the tabs are those put on the drawing (maybe none yet) rather than spread by Burin.
+    pub fn placed_tabs(&self) -> bool {
+        self.tabs_by_hand || !self.tab_spots.is_empty()
+    }
 }

@@ -75,6 +75,23 @@ fn click(h: &mut Harness<'static, App>, label: &str) {
     h.run();
 }
 
+/// The pointer over the form, just above its Calculate button, and the wheel turned down, as by hand.
+fn scroll_down_form(h: &mut Harness<'static, App>) {
+    let over = h.get_by_label("Calculate").rect().center() - egui::vec2(0.0, 120.0);
+    h.hover_at(over);
+    for _ in 0..6 {
+        h.event(egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta: egui::vec2(0.0, -120.0),
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Wheel,
+            modifiers: Default::default(),
+        });
+        // The scroll glides for a few frames.
+        h.run_steps(8);
+    }
+}
+
 fn drag(h: &mut Harness<'static, App>, from: Pos2, to: Pos2) {
     h.hover_at(from);
     h.run();

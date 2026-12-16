@@ -283,6 +283,19 @@ pub(super) fn corners(app: &mut App) {
     advanced_profile(app, &ProfileScreen { tab: 4, ..Default::default() });
 }
 
+/// Tabs put by hand on the drawing, the pose going on: the orange box in the form, the banner
+/// across the drawing.
+pub(super) fn handtabs(app: &mut App) {
+    advanced_profile(app, &ProfileScreen { tab: 99, ..Default::default() });
+    if let RightMode::Op { op, .. } = &mut app.machining.right {
+        op.tabs = true;
+        // Two tabs put on the sample circle (centre 4.3034, 5.9983, radius 1.2).
+        op.tab_spots = vec![[5.5034, 5.9983], [3.1034, 5.9983]];
+        op.tabs_by_hand = true;
+    }
+    app.machining.tp_list.placing_tabs = true;
+}
+
 pub(super) fn passes(app: &mut App) {
     advanced_profile(app, &ProfileScreen::default());
     if let RightMode::Op { op, .. } = app.machining.right.clone() {

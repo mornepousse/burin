@@ -1,6 +1,6 @@
 
 == 220 random things, seed 6, from "sample"
-  1 screen=Work Machining shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=59be00ad shown=f843
+  1 screen=Work Machining shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=07da6e06 shown=f843
 # key Space
 # no box
 # key PageDown
@@ -60,7 +60,7 @@
 # "Edit"
   2 shown=431f
 # "×"
-  1 left=none toolpath=0 component=1 project=59be00ad shown=8589
+  1 left=none toolpath=0 component=1 project=07da6e06 shown=8589
   2 from=[782 475] to [818 438] shown=3246
 # no box
 # "Import a file: drawing, picture or 3D model"
@@ -93,24 +93,24 @@
 # type "-0"
 # key Alt+F2
 # click the drawing
-  1 left=Draw(Text editing) shapes=[4] undo=1/0 dirty=true project=53121878
+  1 left=Draw(Text editing) shapes=[4] undo=1/0 dirty=true project=f87755e3
 # click the drawing
-  1 shapes=[5] undo=2/0 project=ebcd7d3a shown=78c9
+  1 shapes=[5] undo=2/0 project=ca715fbf shown=78c9
 # "Without perspective" + "Snap to shapes"
   1 shown=9717
 # click the drawing
-  1 shapes=[6] undo=3/0 project=553f30aa shown=53d4
+  1 shapes=[6] undo=3/0 project=aa844779 shown=53d4
   2 shown=9cdd
 # click the drawing
-  1 shapes=[7] undo=4/0 project=69937209 shown=3d0b
+  1 shapes=[7] undo=4/0 project=7198fcda shown=3d0b
   2 shown=39b2
 # key Shift+F3
 # click the drawing + key ArrowRight
-  1 shapes=[8] status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=6/0 project=9f83296f shown=7f62
+  1 shapes=[8] status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=6/0 project=da3ff26a shown=7f62
   2 shown=4696
 # key Alt+Num1
 # type "π" + click the drawing
-  1 shapes=[9] undo=8/0 project=6de4142d shown=5d66
+  1 shapes=[9] undo=8/0 project=5dc913da shown=5d66
 # "Top ruler"
   1 shown=e0fa
 # "Centre"
@@ -121,7 +121,7 @@
   1 status="Select two or more shapes to group."
 # wheel + type "x"
 # type "  7  "
-  1 undo=9/0 project=30728874 shown=6847
+  1 undo=9/0 project=fc488a91 shown=6847
 # drag
   3 left=Draw(Text) dragging=true
   4 shown=970f
@@ -133,7 +133,7 @@
   1 left=none tab=Layers shown=1d25
 # key Ctrl+F5
 # cut + "Show grid"
-  1 shapes=[] undo=10/0 project=d7c5fd79 shown=4d9d
+  1 shapes=[] undo=10/0 project=9ce26e46 shown=4d9d
 # key Ctrl+F5
   1 (text to the clipboard)
 # drag
@@ -158,7 +158,7 @@
   3 dragging=true
   4 shown=4edd
   5 shown=8108
-  6 left=Draw(Star editing) shapes=[10] dragging=false undo=11/0 project=057ccc86 shown=7f35
+  6 left=Draw(Star editing) shapes=[10] dragging=false undo=11/0 project=fd8f5e25 shown=7f35
   7 shown=0a08
 # key Alt+Num1 + wheel
   1 from=[576 880] to [639 818]
@@ -169,7 +169,7 @@
   3 left=Draw(Star) dragging=true
   4 shown=4c60
   5 shown=54bc
-  6 left=Draw(Star editing) shapes=[11] dragging=false undo=12/0 project=69dc1b55 shown=8e24
+  6 left=Draw(Star editing) shapes=[11] dragging=false undo=12/0 project=e794a66e shown=8e24
   7 shown=cc00
 # "Show shapes"
 # key F2
@@ -370,13 +370,13 @@
   1 from=[416 814] to [470 760] project=b7851654 shown=7f5b
 # paste + type "-0"
 # "New project •" + key Delete
-  1 left=none shapes=[10] toolpath=0 component=1 from=[607 896] to [682 821] status="Select the shape to measure from first, then draw." undo=12/0 project=69dc1b55 shown=c44a
+  1 left=none shapes=[10] toolpath=0 component=1 from=[607 896] to [682 821] status="Select the shape to measure from first, then draw." undo=12/0 project=e794a66e shown=c44a
   2 shown=ac1a
 # "Toolpath preview"
   1 right=Preview view=3D model=made shown=c2c0
 # "Export shapes"
 # "Undo"
-  1 status="Undid the last change" undo=11/1 project=057ccc86 shown=c59e
+  1 status="Undid the last change" undo=11/1 project=fd8f5e25 shown=c59e
 # "Show the drawing in the 3D view, and draw there" + click the drawing
 # "Show grid"
 # "Show model outlines in 2D"
