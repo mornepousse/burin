@@ -6,6 +6,8 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
 
 ## Unreleased
 
+## 0.22.1 (2026-12-16)
+
 **Numbers and units read the same everywhere.** A length now shows the same way in every box, bar
 and message: three decimals in millimetres, four in inches, the zeros at the end left off (the
 selected shape's card no longer cut a number its status bar showed whole). A unit after a number
