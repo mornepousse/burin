@@ -111,6 +111,10 @@ shoulders that stop them against the sides. The top of the ramp's slope reaches 
 plate's hole size. The motor bracket leaves the joint's play each side of the motor. A front panel's screw hole that would
 run past the edge is refused.
 
+**Games, put right.** The room between the ramps of the dice tower is a die measured square to the ramp. The dice box refuses
+a die taller than the room under its lid's rim, and its holes take a die turned any way. The star on the Royal Game of Ur's
+rosettes has four points kept a cutter's width apart, and is refused when the cutter's line is too wide for the square.
+
 ## 0.22.3 (2026-12-16)
 
 Nothing changes in what Burin does: same windows, same machine files, same saved projects. Inside,

@@ -12,7 +12,7 @@ use crate::makers::{Common, MakerProblem, Piece};
 const FLOOR_CLEARANCE: f64 = 2.0;
 /// How wide the gap a die falls through is, in dice.
 const FALL_GAP_DICE: f64 = 2.0;
-/// How much room is left over a ramp, under the one above, in dice.
+/// How much room is left over a ramp, under the one above, in dice, measured square to the ramp.
 const ROOM_DICE: f64 = 1.3;
 /// How high the opening at the foot of the front is above the bottom ramp, in dice.
 const OPENING_DICE: f64 = 1.6;
@@ -79,7 +79,8 @@ impl Ramps {
             let rises_to_back = k % 2 == 0;
             let (x_low, x_high) = if rises_to_back { (back_end - run, back_end) } else { (t + slant + play + run, t + slant + play) };
             let mut ramp = Ramp { rises_to_back, x_low, x_high, z_low: 0.0 };
-            ramp.z_low = lowest_above(&list[k - 1], &ramp, t / angle.cos() + ROOM_DICE * die, tangent);
+            // The board is `t` thick square to itself and the room is left square to it too: upright, both are longer.
+            ramp.z_low = lowest_above(&list[k - 1], &ramp, (t + ROOM_DICE * die) / angle.cos(), tangent);
             list.push(ramp);
         }
         let opening_top = first.top_at(t, tangent) + OPENING_DICE * die;
@@ -230,8 +231,27 @@ mod tests {
             let (below, above) = (pair[0], pair[1]);
             let span = [below.span()[0].max(above.span()[0]), below.span()[1].min(above.span()[1])];
             for x in span {
-                let clear = above.top_at(x, tangent) - 18.0 / 25f64.to_radians().cos() - below.top_at(x, tangent);
-                assert!(clear >= ROOM_DICE * 16.0 - 1e-6, "{clear} at {x}");
+                let upright = above.top_at(x, tangent) - 18.0 / 25f64.to_radians().cos() - below.top_at(x, tangent);
+                // Square to the ramp the room is shorter than upright, by the cosine of its slope.
+                let square_to_the_ramp = upright * 25f64.to_radians().cos();
+                assert!(square_to_the_ramp >= ROOM_DICE * 16.0 - 1e-6, "{square_to_the_ramp} at {x}");
+                assert!(square_to_the_ramp >= 16.0, "a die of 16 doesn't pass: {square_to_the_ramp} at {x}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_room_between_ramps_is_a_die_square_to_the_ramp_at_the_steepest_slope_too() {
+        for degrees in [15.0, 25.0, 40.0] {
+            let ramps = Ramps::plan(150.0, 900.0, 3, degrees, 16.0, &common()).unwrap();
+            let angle = f64::to_radians(degrees);
+            for pair in ramps.list.windows(2) {
+                let (below, above) = (pair[0], pair[1]);
+                let span = [below.span()[0].max(above.span()[0]), below.span()[1].min(above.span()[1])];
+                for x in span {
+                    let upright = above.top_at(x, angle.tan()) - 18.0 / angle.cos() - below.top_at(x, angle.tan());
+                    assert!(upright * angle.cos() >= 16.0, "{degrees} degrees: {} at {x}", upright * angle.cos());
+                }
             }
         }
     }

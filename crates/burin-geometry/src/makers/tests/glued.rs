@@ -67,10 +67,10 @@ const GLUED_PIECES: [(&str, u64); 66] = [
     ("drill_gauge", 0xbed02c005a0c33ae),
     ("drill_stand", 0x714fd024792882cb),
     ("spool", 0x4dd16369df6c9406),
-    ("dice_tower", 0xae232620256769b5),
+    ("dice_tower", 0xa668b7d64303d51c),
     ("dice_box", 0x92ce3d12d2d39f06),
     ("block_puzzle", 0xaf9902a18a298aaa),
-    ("royal_game", 0x9eec08ddb919bdfa),
+    ("royal_game", 0x56ea00a2e0482662),
     ("jigsaw", 0x0687408e316c3cd3),
 ];
 

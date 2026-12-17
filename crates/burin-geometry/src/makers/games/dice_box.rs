@@ -11,9 +11,10 @@ use std::f64::consts::FRAC_PI_3;
 const PLATE_EDGE: f64 = 8.0;
 /// How much board is left between two holes, in mm.
 const WEB: f64 = 6.0;
-/// How much wider across the flats a hole is than the die it holds: a cube turned any way in a hexagon needs about
-/// 1.37 times its side.
-const DIE_ROOM: f64 = 1.4;
+/// How much wider across the flats a hole is than the die it holds. The foot of a die is a square, which turned the
+/// best way fits a hexagon 1.37 times its side wide and turned the worst way needs its diagonal, 1.41 times: with
+/// 1.42 a die goes in whichever way it is turned.
+const DIE_ROOM: f64 = 1.42;
 /// The sine of 60 degrees and the square root of three, for the hexagons' size.
 const SIN_60: f64 = 0.866_025_403_784_438_6;
 const SQRT_3: f64 = 1.732_050_807_568_877_2;
@@ -48,6 +49,11 @@ fn build(values: &Values, common: &Common) -> Result<Vec<Piece>, MakerProblem> {
     let layers = values.count("layers");
     if (layers as f64 + 2.0) * t > height {
         return Err(MakerProblem::NoRoom { what: "The box is too low for its plate and the rim of the lid" });
+    }
+    // A die stands on the floor: the inside of the box, less the rim of the lid that goes down into it, must hold it.
+    let under_the_rim = height - 2.0 * t;
+    if under_the_rim < values.get("die") {
+        return Err(MakerProblem::NoRoom { what: "A die is taller than the room under the rim of the lid" });
     }
     let lid_box = LidBox::new([width, depth, height], common)?;
     let rim = lid_box.rim();
@@ -158,6 +164,39 @@ mod tests {
     fn a_die_too_big_for_the_holes_and_a_box_too_low_for_its_layers_are_refused() {
         assert!(matches!(built(&MAKER, &[("die", 30.0)]), Err(MakerProblem::NoRoom { .. })));
         assert!(matches!(built(&MAKER, &[("layers", 4.0)]), Err(MakerProblem::NoRoom { .. })));
+    }
+
+    #[test]
+    fn a_die_taller_than_the_room_under_the_rim_of_the_lid_is_refused() {
+        // On a 21 mm board the room under the rim is 70 - 42 = 28: a die of 28 is held, one of 29 is not.
+        let thick = Common::new(21.0, 4.0, 0.2);
+        let mut values = Values::starting(SETTINGS);
+        for (key, v) in [("width", 400.0), ("depth", 400.0), ("height", 70.0), ("die", 28.0)] {
+            let setting = SETTINGS.iter().find(|s| s.key() == key).unwrap();
+            values.set(setting, v);
+        }
+        let allowed = MAKER.pieces(&values, &thick);
+        assert!(allowed.is_ok(), "{allowed:?}");
+        let die = SETTINGS.iter().find(|s| s.key() == "die").unwrap();
+        values.set(die, 29.0);
+        let refused = MAKER.pieces(&values, &thick);
+        assert!(
+            matches!(refused, Err(MakerProblem::NoRoom { what: "A die is taller than the room under the rim of the lid" })),
+            "{refused:?}"
+        );
+    }
+
+    #[test]
+    fn a_die_the_plate_accepts_turns_any_way_in_its_hole() {
+        // The diagonal of the die's foot is the most a hexagon's width, across its flats, must hold.
+        let mut accepted = 0;
+        for die in 10..=30 {
+            let Ok(pieces) = built(&MAKER, &[("die", die as f64)]) else { continue };
+            let across_flats = size_of(&named(&pieces, "Dice Plate").cuts()[0])[0];
+            assert!(across_flats >= die as f64 * std::f64::consts::SQRT_2, "die {die}: hole {across_flats}");
+            accepted += 1;
+        }
+        assert!(accepted >= 5, "{accepted} sizes of die are accepted");
     }
 
     #[test]

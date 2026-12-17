@@ -1,7 +1,8 @@
 //! The Royal Game of Ur: a board of twenty squares in three rows, with the tokens and the throwing sticks to play
 //! it. The squares are shallow pockets, because a round cutter can't draw a fine line but scoops a flat square
 //! well; the five rosette squares are left raised and have a star engraved on them, a single line the width of the
-//! cutter, which a straight cutter makes without any V bit.
+//! cutter, which a straight cutter makes without any V bit. A line that wide can't draw fine detail: the star has
+//! four points, and its points and hollows are kept a cutter's width apart.
 
 use crate::geom::{circle, rect, star, P};
 use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
@@ -37,9 +38,12 @@ const SQUARES: [[usize; 2]; 20] = [
 const ROSETTES: [[usize; 2]; 5] = [[0, 0], [0, 2], [3, 1], [7, 0], [7, 2]];
 /// How round the corners of the board are, in mm.
 const BOARD_CORNER: f64 = 8.0;
-/// How big a rosette's star is: the points and the hollows between them, as shares of a square.
-const STAR_OUTER: f64 = 0.36;
-const STAR_INNER: f64 = 0.16;
+/// How many points a rosette's star has: no more than a line as wide as the cutter can keep apart.
+const STAR_POINTS: usize = 4;
+/// How big a rosette's star is: the points and the hollows between them, as shares of a square. The hollows are
+/// pushed out when the cutter's line would fill them in.
+const STAR_OUTER: f64 = 0.42;
+const STAR_INNER: f64 = 0.17;
 /// How wide a token is, as a share of a square, and how big the mark engraved on it is, as a share of the token.
 const TOKEN_SHARE: f64 = 0.8;
 const MARK_SHARE: f64 = 0.3;
@@ -77,7 +81,7 @@ fn build(values: &Values, common: &Common) -> Result<Vec<Piece>, MakerProblem> {
     if depth > common.thickness() / 2.0 {
         return Err(MakerProblem::NoRoom { what: "The squares are deeper than half the board" });
     }
-    let mut pieces = vec![board(values)];
+    let mut pieces = vec![board(values, common)?];
     let token = TOKEN_SHARE * square;
     let tokens = values.count("tokens");
     pieces.push(ring_token(token).copies(tokens));
@@ -88,22 +92,37 @@ fn build(values: &Values, common: &Common) -> Result<Vec<Piece>, MakerProblem> {
     Ok(pieces)
 }
 
-/// The board: a plate with a pocket in each square but the rosettes, which have a star engraved on them.
-fn board(values: &Values) -> Piece {
+/// The board: a plate with a pocket in each square but the rosettes, which have a star engraved on them. Refused
+/// when the cutter's line is too wide for the star.
+fn board(values: &Values, common: &Common) -> Result<Piece, MakerProblem> {
     let (square, web, depth, border) = (values.get("square"), values.get("web"), values.get("depth"), values.get("border"));
     let size = [COLUMNS as f64 * square + 2.0 * border, ROWS as f64 * square + 2.0 * border];
     let mut plate = Piece::new("Board", rect([size[0] / 2.0, size[1] / 2.0], size[0], size[1], BOARD_CORNER));
     for place in SQUARES {
         let middle = middle_of_square(place, square, border);
         if ROSETTES.contains(&place) {
-            let mut points = star(middle, STAR_OUTER * square, STAR_INNER * square, 8);
-            points.push(points[0]);
-            plate = plate.with_engraving(points);
+            plate = plate.with_engraving(rosette_star(middle, square, common.cutter())?);
         } else {
             plate = plate.with_pocket(rect(middle, square - web, square - web, 0.0), depth);
         }
     }
-    plate
+    Ok(plate)
+}
+
+/// The line of the star on a rosette square, closed: its points as far out as the square lets them, its hollows far
+/// enough in that two next to each other are a cutter's width apart, so the cutter's line doesn't fill them. Refused
+/// when the points then stand out of the hollows by less than a cutter's width.
+fn rosette_star(middle: P, square: f64, cutter: f64) -> Result<Vec<P>, MakerProblem> {
+    let outer = STAR_OUTER * square;
+    let half_turn_between_points = std::f64::consts::PI / STAR_POINTS as f64;
+    let inner_apart = cutter / (2.0 * half_turn_between_points.sin());
+    let inner = (STAR_INNER * square).max(inner_apart);
+    if outer - inner < cutter {
+        return Err(MakerProblem::NarrowerThanCutter { what: "An arm of a rosette's star", width: (outer - inner).max(0.0) });
+    }
+    let mut points = star(middle, outer, inner, STAR_POINTS);
+    points.push(points[0]);
+    Ok(points)
 }
 
 /// The middle of the square in this column and row, on a board with this border.
@@ -140,7 +159,7 @@ fn stick(square: f64) -> Piece {
 
 #[cfg(test)]
 mod tests {
-    use super::super::made::{bounds, built, middle_of, named, size_of};
+    use super::super::made::{bounds, built, built_with_cutter, middle_of, named, size_of};
     use super::*;
 
     #[test]
@@ -204,6 +223,48 @@ mod tests {
             (middle[0] - middle_of_the_rosette[0]).abs() < 1e-6 && (middle[1] - middle_of_the_rosette[1]).abs() < 1e-6
         });
         assert!(star_there);
+    }
+
+    /// The points of a star's line without its last, which is the first again, and the distance between each point
+    /// and the next but one: from tip to tip, or from hollow to hollow.
+    fn gaps_between_like_points(line: &[P]) -> Vec<f64> {
+        let points = &line[..line.len() - 1];
+        let n = points.len();
+        let mut gaps = Vec::new();
+        for k in 0..n {
+            let (a, b) = (points[k], points[(k + 2) % n]);
+            gaps.push((a[0] - b[0]).hypot(a[1] - b[1]));
+        }
+        gaps
+    }
+
+    #[test]
+    fn the_arms_of_a_rosette_star_are_a_cutters_width_apart_at_the_default_square_size_and_for_a_big_cutter() {
+        for cutter in [6.0, 8.0, 10.0] {
+            let pieces = built_with_cutter(&MAKER, &[], cutter).unwrap();
+            for line in named(&pieces, "Board").engraved() {
+                let gaps = gaps_between_like_points(line);
+                let least = gaps.iter().cloned().fold(f64::MAX, f64::min);
+                assert!(least >= cutter - 1e-9, "cutter {cutter}: points {least} apart");
+            }
+        }
+    }
+
+    #[test]
+    fn the_star_is_scaled_to_the_square_and_has_four_points() {
+        let pieces = built(&MAKER, &[("square", 60.0)]).unwrap();
+        let line = &named(&pieces, "Board").engraved()[0];
+        assert_eq!(line.len(), 2 * STAR_POINTS + 1);
+        let [wide, tall] = size_of(line);
+        assert!((wide - 2.0 * STAR_OUTER * 60.0).abs() < 1e-6 && (tall - 2.0 * STAR_OUTER * 60.0).abs() < 1e-6, "{wide} {tall}");
+        assert!(wide < 60.0, "the star stays inside its square");
+    }
+
+    #[test]
+    fn a_cutter_too_wide_for_the_star_of_a_small_square_is_refused_with_its_width() {
+        let refused = built_with_cutter(&MAKER, &[("square", 40.0)], 12.0);
+        assert!(matches!(refused, Err(MakerProblem::NarrowerThanCutter { what: "An arm of a rosette's star", .. })), "{refused:?}");
+        assert!(built_with_cutter(&MAKER, &[("square", 70.0)], 12.0).is_ok());
     }
 
     #[test]

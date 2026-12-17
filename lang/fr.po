@@ -11862,6 +11862,9 @@ msgstr "Le plateau d'un jeu de course antique à deux joueurs, ses cases creusé
 msgid "The box is too low for its plate and the rim of the lid"
 msgstr "La boîte est trop basse pour sa grille et le rebord du couvercle"
 
+msgid "A die is taller than the room under the rim of the lid"
+msgstr "Un dé est plus haut que la place sous le rebord du couvercle"
+
 msgid "The die doesn't fit in the holes of the plate"
 msgstr "Le dé ne tient pas dans les trous de la grille"
 
@@ -11885,6 +11888,9 @@ msgstr "L'espace sous un tenon"
 
 msgid "The squares are deeper than half the board"
 msgstr "Les cases sont plus profondes que la moitié de la planche"
+
+msgid "An arm of a rosette's star"
+msgstr "Une branche de l'étoile d'une rosace"
 
 msgid "The tower is too shallow for its ramps"
 msgstr "La tour n'est pas assez profonde pour ses rampes"
