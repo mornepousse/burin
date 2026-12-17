@@ -5,7 +5,7 @@ use crate::makers::{catalogue, Common, Values};
 
 /// A fingerprint (FNV-1a, 64 bits) of the pieces each model builds at its start values, 18 mm board, 6 mm
 /// cutter, 0.1 mm play, taken before screws, bolts and handles were added.
-const GLUED_PIECES: [(&str, u64); 51] = [
+const GLUED_PIECES: [(&str, u64); 56] = [
     ("open_box", 0x301ac00de100f01b),
     ("hole_pattern", 0x1918fea58ad900fe),
     ("gear", 0x9e72bfad4b0d28d5),
@@ -57,6 +57,11 @@ const GLUED_PIECES: [(&str, u64); 51] = [
     ("drill_gauge", 0x90ebd14ae787e803),
     ("drill_stand", 0x714fd024792882cb),
     ("spool", 0x4dd16369df6c9406),
+    ("dice_tower", 0xae232620256769b5),
+    ("dice_box", 0x92ce3d12d2d39f06),
+    ("block_puzzle", 0x28af6b7aed40aa74),
+    ("royal_game", 0xe73620cd0d03b1c6),
+    ("jigsaw", 0x0687408e316c3cd3),
 ];
 
 fn fingerprint(text: &str) -> u64 {

@@ -68,10 +68,9 @@ fn the_make_tab_opens_and_lists_the_families() {
         assert!(h.query_by_label(family).is_some(), "{family} is shown");
     }
     // Only the families that have models can be opened.
-    for open in ["Boxes", "Storage", "On the Wall", "Mechanical Parts", "Home and Workshop"] {
+    for open in ["Boxes", "Storage", "On the Wall", "Mechanical Parts", "Home and Workshop", "Games"] {
         assert!(!h.get_by_label(open).accesskit_node().is_disabled(), "{open} opens");
     }
-    assert!(h.get_by_label("Games").accesskit_node().is_disabled(), "Games has nothing yet");
     click(&mut h, "Mechanical Parts");
     assert!(h.query_by_label("Hole Pattern").is_some());
 }
@@ -143,6 +142,21 @@ fn the_mechanical_family_lists_its_models() {
     }
     click(&mut h, "Gear");
     assert_eq!(h.state().shape_windows.makers.chosen().map(|m| m.key), Some("gear"));
+}
+
+#[test]
+fn the_games_family_lists_its_models() {
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    click(&mut h, "Make");
+    click(&mut h, "Games");
+    let names = ["Dice Tower", "Dice Box", "Block Puzzle Pieces", "Royal Game of Ur", "Jigsaw Puzzle"];
+    for name in names {
+        assert!(h.query_by_label(name).is_some(), "{name} is shown");
+    }
+    click(&mut h, "Jigsaw Puzzle");
+    assert_eq!(h.state().shape_windows.makers.chosen().map(|m| m.key), Some("jigsaw"));
 }
 
 #[test]

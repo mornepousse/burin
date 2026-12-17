@@ -1,6 +1,7 @@
 //! The table of every model.
 
 use super::boxes::open_box;
+use super::games::{block_puzzle, dice_box, dice_tower, jigsaw, royal_game};
 use super::home::{
     bird_house, book_stand, clock, coin_bank, desk_sign, drill_gauge, drill_stand, engraving_frame, fat_ball_feeder, laptop_stand,
     leaflet_display, phone_stand, photo_frame, ramp, shadow_box, spool,
@@ -69,6 +70,11 @@ pub static MAKERS: &[Maker] = &[
     drill_gauge::MAKER,
     drill_stand::MAKER,
     spool::MAKER,
+    dice_tower::MAKER,
+    dice_box::MAKER,
+    block_puzzle::MAKER,
+    royal_game::MAKER,
+    jigsaw::MAKER,
 ];
 
 /// The table of every model, by family.

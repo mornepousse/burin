@@ -324,61 +324,66 @@
 # "Pivot TopRight"
 # drag
 # "Make"
-  1 left=none tab=Make shown=540e
+  1 left=none tab=Make shown=a732
 # right click
-  2 shown=325c
+  2 shown=5564
 # key Equals
 # key Alt+Num5
 # paste + key N
-  1 tool=Nodes shown=777b
+  1 tool=Nodes shown=a77b
 # right click
-  2 shown=540e
+  2 shown=a732
 # paste
-# "Outside sizes" + key Escape
+# "Snap to grid" + key Escape
   1 tool=Select
-# "Then open a profile toolpath that cuts them out" + copy
-  1 shown=9a5a
+# "Close window" + copy
+  2 windows=[] shown=966f
 # key Delete
-# type "1" + "Hide left panel"
-  1 left=none shut
-  2 from=[96 722] to [152 666] shown=a050
+# type "1" + "Toolpaths"
+  2 shown=02e6
 # copy
 # click the drawing
-  1 shapes=[3] shown=7c81
 # key F11
-  1 left=none from=[365 657] to [408 614] shown=dc9a
+  1 left=none shut from=[96 722] to [152 666] shown=df8e
 # key ArrowDown
-  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=5/0 project=cec23c22 shown=a3f0
-# "Export shapes" + "Lid set on top"
-# key Z + "Zoom to box"
-  1 tool=ZoomBox
+  1 windows=["Merge Visible Toolpaths"] shown=a46f
+# "Make" + "View along X"
+  1 view=3D side by side
+  2 from=[732 722] to [788 666] shown=dfac
+# key Z + "Draw"
+  1 left=none tab=Drawing from=[865 657] to [908 614] shown=9bf9
 # paste
 # click the drawing
+  1 view=2D side by side
+  2 from=[365 657] to [408 614] shown=e68b
 # key Ctrl+Backspace
-# "On the Wall"
-  1 shown=4160
-# "Handles" + "Snap to shapes"
-# "What's shown"
-  2 shown=5c16
-# "File"
-  1 shown=4160
+# "Measure distance"
+  1 tool=Measure
+  2 shown=08aa
+# "Close" + "Undo"
+  1 status="Undid the last change" undo=3/1 project=9d24aac3 shown=74f1
+# "Bottom to Top"
+  1 shown=daa1
+# "Left to Right"
+  1 shown=1e44
 # key Ctrl+PageDown + key C
-  1 left=Draw(Circle editing) tool=Select shown=8246
+  1 left=Draw(Circle) tool=Select shown=aed6
 # key Ctrl+Z + click the drawing
-  1 status="Undid the last change" undo=4/1 project=9f932ab0 shown=072c
-  2 shown=6675
-# "Print Preview"
-  1 status="The drawing opens as a PDF, laid out as Print Setup says: print it from there."
-  2 shown=c58f
-# "Show the drawing constraints"
-# paste + "Zoom to selection"
-  1 from=[728 276] to [754 250]
-# "From the selection" + key Shift+M
-  1 status="Select the shape to measure from first, then draw."
+  1 left=Draw(Circle editing) shapes=[3] undo=3/0 project=1c39e271 shown=e9f6
+  2 shown=cc03
+# "Angled view"
+  1 view=3D side by side shown=55ad
+  2 from=[865 657] to [908 614] shown=0e52
+# "Model"
+# paste + "Placed by TopRight"
+  1 shown=fcd4
+  2 shown=bb87
+# "File" + key Shift+M
+  2 shown=dd7a
 # right click
-  1 left=none status="Form closed."
+  1 left=none view=2D side by side status="Form closed." shown=3760
 # type "1"
-  1 shown=8b79
+  1 from=[365 657] to [408 614] shown=6cb0
 # drag
 # drag
-# "What's shown" + "Help"
+# "Drawing constraints" + "Show model outlines in 2D"

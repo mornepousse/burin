@@ -44,6 +44,15 @@ panel with a row of round holes, a window and screw holes, and a big panel made 
 Everything is cut flat in the board: a space between two teeth, a groove, a scoop or a wave that the cutter
 can't get into is refused, with how narrow it is, instead of being drawn.
 
+**Games.** The Games family of the Make tab has five models. A dice tower: dice bounce down ramps that slope one way
+then the other and come out into a tray; each ramp is a board set at a slant, held by tabs drawn square to the board
+through slots, so everything is still cut flat. A dice box with a plate of hexagonal holes for seven dice and a lid
+that lifts off, kept in place by a rim. The seven shapes made of four squares, as blocks of glued layers, whole or
+hollow, under the name Block Puzzle Pieces. The Royal Game of Ur: the board with its squares scooped out and its
+rosettes engraved, the tokens and the throwing sticks. A jigsaw puzzle whose knobs are big, because a round
+cutter must go into every neck and under every head; each piece is cut once round and the play sets how they fit.
+A model that would need a living hinge or a bevel is left out.
+
 **The Make tab reads as a list.** Models are rows with a name, a line about what they are and a picture of
 their pieces packed into a near-square block, instead of thin white strips with names cut mid-word. The
 preview of the pieces is always inside the tab, and taller when the tab is narrow; a setting's name wraps

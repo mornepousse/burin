@@ -11735,3 +11735,237 @@ msgstr "Le petit côté du panneau est plus long qu'un morceau"
 
 msgid "Panel"
 msgstr "Panneau"
+
+msgid "A box for seven dice, each in its own hexagonal hole, with a lid that lifts off and a rim that keeps it in place."
+msgstr "Une boîte pour sept dés, chacun dans son trou hexagonal, avec un couvercle qui se soulève et un rebord qui le tient en place."
+
+msgid "A knob"
+msgstr "Un tenon rond"
+
+msgid "A piece of the puzzle is left with no shape"
+msgstr "Une pièce du puzzle ne garde aucune forme"
+
+msgid "A puzzle of pieces with big round knobs that a round cutter can cut, each piece cut once round."
+msgstr "Un puzzle de pièces à gros tenons ronds qu'une fraise ronde peut tailler, chaque pièce détourée en un seul tour."
+
+msgid "A ramp's slot runs into the joints of the side"
+msgstr "La fente d'une rampe tombe sur les assemblages du flanc"
+
+msgid "A socket for a knob"
+msgstr "Un logement pour un tenon rond"
+
+msgid "A tower to roll dice in: they bounce down ramps that slope one way then the other and come out into a tray."
+msgstr "Une tour où lancer les dés : ils rebondissent sur des rampes inclinées tantôt d'un côté, tantôt de l'autre, et sortent dans un bac."
+
+msgid "Block Puzzle Pieces"
+msgstr "Pièces de puzzle en blocs"
+
+msgid "Boards of the plate"
+msgstr "Planches de la grille"
+
+msgid "Border of the board"
+msgstr "Bordure du plateau"
+
+msgid "Bottom Ramp"
+msgstr "Rampe du bas"
+
+msgid "Corner Piece"
+msgstr "Pièce de coin"
+
+msgid "Cross Token"
+msgstr "Pion à croix"
+
+msgid "Depth of the squares"
+msgstr "Profondeur des cases"
+
+msgid "Depth of the tray"
+msgstr "Profondeur du bac"
+
+msgid "Dice Box"
+msgstr "Boîte à dés"
+
+msgid "Dice Plate"
+msgstr "Grille à dés"
+
+msgid "Dice Tower"
+msgstr "Tour à dés"
+
+msgid "Edge Piece"
+msgstr "Pièce de bord"
+
+msgid "Height of the tray that catches the dice (0 for none)"
+msgstr "Hauteur du bac qui reçoit les dés (0 pour aucun)"
+
+msgid "Hole to lift the lid by (0 for none)"
+msgstr "Trou pour soulever le couvercle (0 pour aucun)"
+
+msgid "Inner Piece"
+msgstr "Pièce du milieu"
+
+msgid "Jigsaw Puzzle"
+msgstr "Puzzle à découper"
+
+msgid "Layers of board in a block"
+msgstr "Couches de planche par bloc"
+
+msgid "Lid Rim"
+msgstr "Rebord du couvercle"
+
+msgid "Mirrored L"
+msgstr "L inversé"
+
+msgid "Mirrored S"
+msgstr "S inversé"
+
+msgid "Pieces across"
+msgstr "Pièces en largeur"
+
+msgid "Pieces down"
+msgstr "Pièces en hauteur"
+
+msgid "Ring Token"
+msgstr "Pion à anneau"
+
+msgid "Royal Game of Ur"
+msgstr "Jeu royal d'Ur"
+
+msgid "Sets of pieces"
+msgstr "Jeux de pièces"
+
+msgid "Side of a square"
+msgstr "Côté d'une case"
+
+msgid "Side of the biggest die"
+msgstr "Côté du plus gros dé"
+
+msgid "Size of a piece (the knobs are big: a cutter must go into them)"
+msgstr "Taille d'une pièce (les tenons sont gros : la fraise doit y entrer)"
+
+msgid "Size of the head of a knob (% of a piece)"
+msgstr "Taille de la tête d'un tenon (% d'une pièce)"
+
+msgid "Slope of the ramps"
+msgstr "Pente des rampes"
+
+msgid "Square"
+msgstr "Carré"
+
+msgid "The board of an ancient two-player race game, its squares scooped out and its rosettes engraved, with the tokens and sticks."
+msgstr "Le plateau d'un jeu de course antique à deux joueurs, ses cases creusées et ses rosaces gravées, avec les pions et les bâtons."
+
+msgid "The box is too low for its plate and the rim of the lid"
+msgstr "La boîte est trop basse pour sa grille et le rebord du couvercle"
+
+msgid "The die doesn't fit in the holes of the plate"
+msgstr "Le dé ne tient pas dans les trous de la grille"
+
+msgid "The head of a knob is hardly wider than its neck"
+msgstr "La tête d'un tenon est à peine plus large que son cou"
+
+msgid "The knobs of a piece run into each other"
+msgstr "Les tenons d'une pièce se rejoignent"
+
+msgid "The neck of a knob"
+msgstr "Le cou d'un tenon"
+
+msgid "The seven shapes made of four squares that fit together, as blocks of glued layers, whole or hollow."
+msgstr "Les sept formes de quatre carrés qui s'emboîtent, en blocs de couches collées, pleines ou creuses."
+
+msgid "The slots of two ramps run into each other"
+msgstr "Les fentes de deux rampes se rejoignent"
+
+msgid "The space under a knob"
+msgstr "L'espace sous un tenon"
+
+msgid "The squares are deeper than half the board"
+msgstr "Les cases sont plus profondes que la moitié de la planche"
+
+msgid "The tower is too shallow for its ramps"
+msgstr "La tour n'est pas assez profonde pour ses rampes"
+
+msgid "The tower is too short for its ramps"
+msgstr "La tour n'est pas assez haute pour ses rampes"
+
+msgid "The wall leaves no hollow in the block"
+msgstr "La paroi ne laisse aucun creux dans le bloc"
+
+msgid "The wall round the hollow is too thin"
+msgstr "La paroi autour du creux est trop mince"
+
+msgid "The whole set"
+msgstr "Le jeu complet"
+
+msgid "Throwing Stick"
+msgstr "Bâton à lancer"
+
+msgid "Throwing sticks to make"
+msgstr "Bâtons à lancer à faire"
+
+msgid "Tokens for each player"
+msgstr "Pions par joueur"
+
+msgid "Tray Back"
+msgstr "Fond du bac"
+
+msgid "Tray Floor"
+msgstr "Sol du bac"
+
+msgid "Tray Side"
+msgstr "Flanc du bac"
+
+msgid "Wall"
+msgstr "Paroi"
+
+msgid "Wall round the hollow (0 for whole layers)"
+msgstr "Paroi autour du creux (0 pour des couches pleines)"
+
+msgid "Width of the neck of a knob (% of a piece)"
+msgstr "Largeur du cou d'un tenon (% d'une pièce)"
+
+msgid "Wood between the squares"
+msgstr "Bois entre les cases"
+
+msgid "Straight Layer"
+msgstr "Couche Droit"
+
+msgid "Straight Ring"
+msgstr "Anneau Droit"
+
+msgid "L Layer"
+msgstr "Couche en L"
+
+msgid "L Ring"
+msgstr "Anneau en L"
+
+msgid "Square Layer"
+msgstr "Couche Carré"
+
+msgid "Square Ring"
+msgstr "Anneau Carré"
+
+msgid "S Layer"
+msgstr "Couche en S"
+
+msgid "S Ring"
+msgstr "Anneau en S"
+
+msgid "T Layer"
+msgstr "Couche en T"
+
+msgid "T Ring"
+msgstr "Anneau en T"
+
+msgid "Mirrored L Layer"
+msgstr "Couche en L inversé"
+
+msgid "Mirrored L Ring"
+msgstr "Anneau en L inversé"
+
+msgid "Mirrored S Layer"
+msgstr "Couche en S inversé"
+
+msgid "Mirrored S Ring"
+msgstr "Anneau en S inversé"
+
+msgid "Lid"
+msgstr "Couvercle"

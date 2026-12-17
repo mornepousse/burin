@@ -4,7 +4,7 @@
 
 pub(super) mod bird_house;
 pub(super) mod book_stand;
-mod carcass;
+pub(in crate::makers) mod carcass;
 pub(super) mod clock;
 pub(super) mod coin_bank;
 pub(super) mod desk_sign;

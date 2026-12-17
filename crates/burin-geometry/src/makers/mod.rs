@@ -16,6 +16,7 @@ mod corners;
 mod dovetail;
 mod family;
 mod flat;
+mod games;
 mod handles;
 mod home;
 mod joints;
