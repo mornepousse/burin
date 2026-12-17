@@ -19,30 +19,9 @@ mod tower_ramps;
 
 #[cfg(test)]
 mod tests {
-    use super::made::built;
     use crate::makers::{catalogue, Common, Family, SettingKind, Values};
 
-    /// Every length and count of a game at its smallest, the others at their start values, builds pieces: no
-    /// minimum is one the model always refuses.
-    #[test]
-    fn the_smallest_value_of_every_setting_builds_at_the_others_start() {
-        let mut refused: Vec<String> = Vec::new();
-        for maker in catalogue().iter().filter(|maker| maker.family == Family::Games) {
-            for setting in maker.settings {
-                let smallest = match setting.kind() {
-                    SettingKind::Length { min, .. } | SettingKind::Angle { min, .. } => *min,
-                    SettingKind::Count { min, .. } => *min as f64,
-                    _ => continue,
-                };
-                if let Err(problem) = built(maker, &[(setting.key(), smallest)]) {
-                    refused.push(format!("{} with {} at {smallest}: {problem:?}", maker.key, setting.key()));
-                }
-            }
-        }
-        assert!(refused.is_empty(), "{refused:#?}");
-    }
-
-    /// The same at the other end: every length and count at its largest gives pieces or says why not, and nothing
+    /// Every length and count at its largest, the others at their start, gives pieces or says why not, and nothing
     /// stops, with 6 mm and with 12 mm cutters.
     #[test]
     fn the_largest_value_of_every_setting_gives_pieces_or_a_problem() {

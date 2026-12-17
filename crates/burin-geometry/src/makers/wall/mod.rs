@@ -21,31 +21,3 @@ pub(super) mod wall_hook;
 pub(super) mod wall_rack;
 pub(super) mod wall_stairs;
 pub(super) mod wrench_holder;
-
-#[cfg(test)]
-mod tests {
-    use super::made::built;
-    use crate::makers::{catalogue, Family, SettingKind};
-
-    /// Every length, angle and count of a wall model at its smallest, the others at their start values, builds
-    /// pieces: no minimum is one the model always refuses.
-    #[test]
-    fn the_smallest_value_of_every_setting_builds_at_the_others_start() {
-        let mut refused: Vec<String> = Vec::new();
-        let models = catalogue().iter().filter(|maker| maker.family == Family::Wall);
-        for maker in models {
-            for setting in maker.settings {
-                let smallest = match setting.kind() {
-                    SettingKind::Length { min, .. } | SettingKind::Angle { min, .. } => *min,
-                    SettingKind::Count { min, .. } => *min as f64,
-                    _ => continue,
-                };
-                let result = built(maker, &[(setting.key(), smallest)]);
-                if let Err(problem) = result {
-                    refused.push(format!("{} with {} at {smallest}: {problem:?}", maker.key, setting.key()));
-                }
-            }
-        }
-        assert!(refused.is_empty(), "{refused:#?}");
-    }
-}

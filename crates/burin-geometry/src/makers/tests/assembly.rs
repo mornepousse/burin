@@ -185,7 +185,7 @@ fn a_finger_width_too_narrow_to_cut_is_brought_up_to_what_the_cutter_cuts() {
     for [from, to] in fingers {
         assert!(to - from >= narrowest - 1e-9, "{from} {to}");
     }
-    let too_short = open_box().pieces(&values_with("height", 40.0), &Common::new(18.0, 6.0, PLAY).with_assembly(*common.assembly()));
+    let too_short = open_box().pieces(&values_with("height", 70.0), &Common::new(18.0, 12.0, PLAY).with_assembly(*common.assembly()));
     assert!(matches!(too_short, Err(MakerProblem::NoRoom { .. })), "{too_short:?}");
 }
 

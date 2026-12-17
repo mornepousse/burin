@@ -25,7 +25,7 @@ const SETTINGS: &[Setting] = &[
     Setting::count("columns", "Slots in a row", 4, 2, 10),
     Setting::count("rows", "Rows", 3, 1, 10),
     Setting::length("pitch_x", "Space between slots along a row", 45.0, 30.0, 120.0),
-    Setting::length("pitch_y", "Space between rows", 55.0, 51.25, 150.0),
+    Setting::length("pitch_y", "Space between rows", 55.0, 52.0, 150.0),
     Setting::length("tab", "Height of a hook's tab", 30.0, 12.0, 80.0),
     Setting::count("hooks", "Hooks", 3, 1, 20),
     Setting::length("reach", "Distance of a hook from the board", 55.0, 30.0, 150.0),

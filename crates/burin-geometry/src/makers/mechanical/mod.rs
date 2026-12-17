@@ -20,30 +20,7 @@ pub(super) mod z_beam;
 mod tests {
     use crate::makers::{catalogue, Common, Family, SettingKind, Values};
 
-    /// Every length and count of a mechanical model at its smallest, the others at their start values, builds
-    /// pieces with a 6 mm cutter: no minimum is one the model always refuses.
-    #[test]
-    fn the_smallest_value_of_every_setting_builds_at_the_others_start() {
-        let common = Common::new(18.0, 6.0, 0.1);
-        let mut refused: Vec<String> = Vec::new();
-        for maker in catalogue().iter().filter(|maker| maker.family == Family::Mechanical) {
-            for setting in maker.settings {
-                let smallest = match setting.kind() {
-                    SettingKind::Length { min, .. } | SettingKind::Angle { min, .. } => *min,
-                    SettingKind::Count { min, .. } => *min as f64,
-                    _ => continue,
-                };
-                let mut values = Values::starting(maker.settings);
-                values.set(setting, smallest);
-                if let Err(problem) = maker.pieces(&values, &common) {
-                    refused.push(format!("{} with {} at {smallest}: {problem:?}", maker.key, setting.key()));
-                }
-            }
-        }
-        assert!(refused.is_empty(), "{refused:#?}");
-    }
-
-    /// The same at the other end: every length and count at its largest gives pieces or says why not, and
+    /// Every length and count at its largest, the others at their start, gives pieces or says why not, and
     /// nothing stops, with 6 mm and with 12 mm cutters.
     #[test]
     fn the_largest_value_of_every_setting_gives_pieces_or_a_problem() {

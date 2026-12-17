@@ -8,8 +8,8 @@ use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece
 const SETTINGS: &[Setting] = &[
     Setting::count("compartments", "Compartments", 3, 1, 12),
     Setting::length("each", "Width of a compartment", 68.0, 20.0, 400.0),
-    Setting::length("depth", "Depth", 100.0, 40.0, 600.0),
-    Setting::length("height", "Back height", 90.0, 40.0, 400.0),
+    Setting::length("depth", "Depth", 100.0, 70.0, 600.0),
+    Setting::length("height", "Back height", 90.0, 70.0, 400.0),
     Setting::length("front_height", "Front height", 40.0, 20.0, 400.0),
 ];
 

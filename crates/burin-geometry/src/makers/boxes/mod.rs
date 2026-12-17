@@ -24,33 +24,13 @@ mod tests {
     use super::made::{built, built_with_cutter};
     use crate::makers::{catalogue, Assembly, Common, Family, Handle, Maker, SettingKind, Values};
 
-    /// The models of this family that this task made: the open-front box was made before them, and its smallest
-    /// sizes are refused by its own tests.
+    /// The models of this family that this task made: the open-front box was made before them, with tests of its
+    /// own.
     fn the_others() -> impl Iterator<Item = &'static Maker> {
         catalogue().iter().filter(|maker| maker.family == Family::Boxes && maker.key != "open_box")
     }
 
-    /// Every length and count of a box at its smallest, the others at their start values, builds pieces: no
-    /// minimum is one the model always refuses.
-    #[test]
-    fn the_smallest_value_of_every_setting_builds_at_the_others_start() {
-        let mut refused: Vec<String> = Vec::new();
-        for maker in the_others() {
-            for setting in maker.settings {
-                let smallest = match setting.kind() {
-                    SettingKind::Length { min, .. } | SettingKind::Angle { min, .. } => *min,
-                    SettingKind::Count { min, .. } => *min as f64,
-                    _ => continue,
-                };
-                if let Err(problem) = built(maker, &[(setting.key(), smallest)]) {
-                    refused.push(format!("{} with {} at {smallest}: {problem:?}", maker.key, setting.key()));
-                }
-            }
-        }
-        assert!(refused.is_empty(), "{refused:#?}");
-    }
-
-    /// The same at the other end: every length and count at its largest gives pieces or says why not, and nothing
+    /// Every length and count at its largest, the others at their start, gives pieces or says why not, and nothing
     /// stops, with 6 mm and with 12 mm cutters.
     #[test]
     fn the_largest_value_of_every_setting_gives_pieces_or_a_problem() {

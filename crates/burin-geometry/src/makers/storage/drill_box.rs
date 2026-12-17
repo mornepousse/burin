@@ -26,8 +26,8 @@ const DIGITS_FONT: usize = 0;
 
 /// The box's settings; lengths in mm. The shelves are as far apart as the space under each.
 const SETTINGS: &[Setting] = &[
-    Setting::length("width", "Width", 120.0, 60.0, 1000.0),
-    Setting::length("depth", "Depth", 120.0, 60.0, 1000.0),
+    Setting::length("width", "Width", 120.0, 70.0, 1000.0),
+    Setting::length("depth", "Depth", 120.0, 70.0, 1000.0),
     Setting::count("shelves", "Shelves", 2, 1, 6),
     Setting::length("space", "Space under each shelf", 30.0, 10.0, 300.0),
     Setting::count("sizes", "Sizes", 5, 1, 20),

@@ -13,9 +13,9 @@ const BEAM_BOARDS: f64 = 2.0;
 
 /// The stand's settings; lengths in mm. The scoop depth is how far a bottle sinks into a cradle.
 const SETTINGS: &[Setting] = &[
-    Setting::length("bottle", "Bottle diameter", 80.0, 30.0, 200.0),
+    Setting::length("bottle", "Bottle diameter", 80.0, 40.0, 200.0),
     Setting::count("bottles", "Bottles in a row", 3, 1, 8),
-    Setting::length("depth", "Depth", 80.0, 40.0, 400.0),
+    Setting::length("depth", "Depth", 80.0, 75.0, 400.0),
     Setting::length("sink", "Scoop depth", 20.0, 5.0, 100.0),
 ];
 
@@ -127,7 +127,11 @@ mod tests {
             other => panic!("{other:?}"),
         };
         assert_eq!(what(&[("bottle", 30.0), ("sink", 40.0)]), "The scoops are deeper than the bottles are wide");
-        assert_eq!(what(&[("depth", 40.0)]), "Too short for two cradles of this board");
+        let mut values = Values::starting(SETTINGS);
+        values.set(SETTINGS.iter().find(|s| s.key() == "depth").unwrap(), 75.0);
+        // Four boards of 20 mm are more than 75.
+        let refused = MAKER.pieces(&values, &Common::new(20.0, 6.0, 0.2));
+        assert!(matches!(refused, Err(MakerProblem::NoRoom { what: "Too short for two cradles of this board" })), "{refused:?}");
     }
 
     #[test]

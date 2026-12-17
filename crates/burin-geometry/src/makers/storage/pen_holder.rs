@@ -12,11 +12,11 @@ const PEN_ROOM: f64 = 1.0;
 
 /// The box's settings; lengths in mm. The top plate's drop is from the rim to its top face.
 const SETTINGS: &[Setting] = &[
-    Setting::length("width", "Width", 120.0, 60.0, 600.0),
-    Setting::length("depth", "Depth", 120.0, 60.0, 600.0),
-    Setting::length("height", "Height", 150.0, 60.0, 600.0),
-    Setting::length("drop", "Top plate below the rim", 10.0, 0.0, 200.0),
-    Setting::length("gap", "Space between the plates", 80.0, 20.0, 400.0),
+    Setting::length("width", "Width", 120.0, 100.0, 600.0),
+    Setting::length("depth", "Depth", 120.0, 100.0, 600.0),
+    Setting::length("height", "Height", 150.0, 135.0, 600.0),
+    Setting::length("drop", "Top plate below the rim", 10.0, 7.0, 200.0),
+    Setting::length("gap", "Space between the plates", 80.0, 25.0, 400.0),
     Setting::count("columns", "Pens across", 4, 1, 20),
     Setting::count("rows", "Pens from front to back", 4, 1, 20),
     Setting::length("pen", "Pen diameter", 12.0, 3.0, 60.0),
@@ -113,7 +113,11 @@ mod tests {
 
     #[test]
     fn plates_too_near_each_other_are_refused() {
-        let refused = made(&[("gap", 20.0)]);
+        // The smallest gap leaves room between two plates of 18 mm, not of 24.
+        assert!(made(&[("gap", 25.0)]).is_ok());
+        let mut values = Values::starting(SETTINGS);
+        values.set(SETTINGS.iter().find(|s| s.key() == "gap").unwrap(), 25.0);
+        let refused = MAKER.pieces(&values, &Common::new(24.0, 6.0, 0.2));
         assert!(matches!(refused, Err(MakerProblem::NoRoom { .. })), "{refused:?}");
     }
 }

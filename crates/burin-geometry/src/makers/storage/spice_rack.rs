@@ -18,7 +18,7 @@ const SETTINGS: &[Setting] = &[
     Setting::count("jars", "Jars on a shelf", 4, 1, 12),
     Setting::count("shelves", "Compartments", 3, 1, 10),
     Setting::length("height", "Height of a jar", 70.0, 20.0, 300.0),
-    Setting::length("depth", "Depth", 70.0, 40.0, 400.0),
+    Setting::length("depth", "Depth", 70.0, 70.0, 400.0),
 ];
 
 /// The model, as the catalogue lists it.

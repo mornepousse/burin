@@ -14,7 +14,7 @@ const BEHIND: f64 = 25.0;
 /// The holder's settings; lengths in mm.
 const SETTINGS: &[Setting] = &[
     Setting::count("slots", "Slots", 5, 2, 12),
-    Setting::length("slot_width", "Width of a slot", 10.0, 8.75, 40.0),
+    Setting::length("slot_width", "Width of a slot", 10.0, 9.0, 40.0),
     Setting::length("slot_depth", "Depth of a slot", 60.0, 15.0, 250.0),
     Setting::length("gap", "Board between slots", 20.0, 10.0, 80.0),
     HANG_HOLE,
@@ -72,7 +72,7 @@ mod tests {
 
     #[test]
     fn a_slot_narrower_than_the_cutter_is_refused() {
-        let refused = built_with_cutter(&MAKER, &[("slot_width", 8.75)], 12.0);
+        let refused = built_with_cutter(&MAKER, &[("slot_width", 9.0)], 12.0);
         assert!(matches!(refused, Err(MakerProblem::NarrowerThanCutter { what: "A slot", .. })), "{refused:?}");
     }
 }

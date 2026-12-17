@@ -19,11 +19,11 @@ const EDGE: f64 = 10.0;
 /// The holder's settings; lengths in mm. The first hole is for the narrowest wrench, each next one is a step wider.
 const SETTINGS: &[Setting] = &[
     Setting::count("wrenches", "Wrenches", 5, 3, 12),
-    Setting::length("smallest", "Width of the narrowest wrench", 8.0, 4.25, 40.0),
+    Setting::length("smallest", "Width of the narrowest wrench", 8.0, 4.5, 40.0),
     Setting::length("step", "How much wider each next wrench is", 2.0, 0.0, 10.0),
-    Setting::length("thickness", "Thickness of a wrench", 6.0, 4.25, 20.0),
+    Setting::length("thickness", "Thickness of a wrench", 6.0, 4.5, 20.0),
     Setting::angle("slant", "Slant of the holes", 15.0, 0.0, 60.0),
-    Setting::length("depth", "Depth of the shelf", 60.0, 32.25, 200.0),
+    Setting::length("depth", "Depth of the shelf", 60.0, 33.0, 200.0),
     HANG_HOLE,
     HANG_SINK,
 ];

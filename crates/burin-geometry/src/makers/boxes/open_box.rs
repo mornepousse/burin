@@ -21,9 +21,9 @@ const OUTSIDE: usize = 1;
 /// a board of 18: fingers about three boards wide. An even count is taken as the next odd one, and a count whose fingers
 /// would be too narrow to cut is brought down to the most that fit.
 const SETTINGS: &[Setting] = &[
-    Setting::length("width", "Width", 200.0, 40.0, 2000.0),
-    Setting::length("depth", "Depth", 150.0, 40.0, 2000.0),
-    Setting::length("height", "Height", 100.0, 40.0, 2000.0),
+    Setting::length("width", "Width", 200.0, 70.0, 2000.0),
+    Setting::length("depth", "Depth", 150.0, 70.0, 2000.0),
+    Setting::length("height", "Height", 100.0, 70.0, 2000.0),
     Setting::choice("measured", "Measured", MEASURES, OUTSIDE),
     Setting::count("fingers_width", "Fingers along the width", 3, 3, 51),
     Setting::count("fingers_depth", "Fingers along the depth", 3, 3, 51),
@@ -186,7 +186,8 @@ mod tests {
 
     #[test]
     fn a_wall_too_short_for_fingers_the_cutter_can_cut_is_refused() {
-        let refused = MAKER.pieces(&values(&[("height", 60.0)]), &common());
+        // 34 mm between the boards: a 12 mm cutter's reliefs leave room for no three fingers.
+        let refused = MAKER.pieces(&values(&[("height", 70.0)]), &Common::new(18.0, 12.0, PLAY));
         assert!(matches!(refused, Err(MakerProblem::NoRoom { .. })), "{refused:?}");
     }
 

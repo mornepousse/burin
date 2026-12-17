@@ -15,9 +15,9 @@ const EAR_CLEARANCE: f64 = 0.5;
 
 /// The tray's settings; lengths in mm, the outside sizes of the walls.
 const SETTINGS: &[Setting] = &[
-    Setting::length("width", "Width", 200.0, 60.0, 2000.0),
-    Setting::length("depth", "Depth", 150.0, 60.0, 2000.0),
-    Setting::length("height", "Height", 90.0, 60.0, 600.0),
+    Setting::length("width", "Width", 200.0, 70.0, 2000.0),
+    Setting::length("depth", "Depth", 150.0, 115.0, 2000.0),
+    Setting::length("height", "Height", 90.0, 70.0, 600.0),
     Setting::count("dividers", "Dividers", 3, 1, 20),
     Setting::length("groove", "Groove depth", 6.0, 2.0, 12.0),
     Setting::length("grip", "Grip hole", 30.0, 0.0, 150.0),
