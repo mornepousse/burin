@@ -15,9 +15,9 @@ const FINGER_BOARDS: f64 = 3.0;
 
 /// The bin's settings; lengths in mm, the outside of the bin.
 const SETTINGS: &[Setting] = &[
-    Setting::length("width", "Width", 160.0, 60.0, 800.0),
-    Setting::length("depth", "Depth", 120.0, 60.0, 500.0),
-    Setting::length("height", "Height", 120.0, 60.0, 500.0),
+    Setting::length("width", "Width", 160.0, 96.0, 800.0),
+    Setting::length("depth", "Depth", 120.0, 68.0, 500.0),
+    Setting::length("height", "Height", 120.0, 68.0, 500.0),
     HANG_HOLE,
     HANG_SINK,
 ];
@@ -63,6 +63,7 @@ mod tests {
     use super::super::made::{built, named};
     use super::*;
     use crate::makers::tests::fingers::{fingers_at, interlock};
+    use crate::makers::SettingKind;
 
     #[test]
     fn it_has_a_floor_a_front_a_back_and_two_sides() {
@@ -88,8 +89,20 @@ mod tests {
     }
 
     #[test]
-    fn a_wall_too_narrow_to_hang_is_refused() {
-        let refused = built(&MAKER, &[("width", 90.0)]);
-        assert!(refused.is_err(), "{refused:?}");
+    fn the_smallest_value_of_every_length_builds_at_the_others_start() {
+        for setting in SETTINGS {
+            let SettingKind::Length { min, .. } = *setting.kind() else { continue };
+            let pieces = built(&MAKER, &[(setting.key(), min)]);
+            assert!(pieces.is_ok(), "{} at {min}: {pieces:?}", setting.key());
+        }
+    }
+
+    #[test]
+    fn a_bin_too_narrow_for_its_board_to_hang_is_refused() {
+        // On a thick board the narrowest bin leaves less than the hanging holes need between its edges.
+        let mut values = Values::starting(SETTINGS);
+        values.set(&SETTINGS[0], 96.0);
+        let refused = MAKER.pieces(&values, &Common::new(30.0, 6.0, 0.2));
+        assert!(matches!(refused, Err(MakerProblem::NoRoom { .. })), "{refused:?}");
     }
 }

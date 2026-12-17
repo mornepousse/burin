@@ -10926,8 +10926,14 @@ msgstr "Trous par marche"
 msgid "Wall Stairs"
 msgstr "Gradins muraux"
 
-msgid "Steps for the wall, each reaching out a little further than the one above, with a row of holes for screwdrivers."
-msgstr "Des gradins muraux, chacun avançant un peu plus que celui du dessus, avec une rangée de trous pour des tournevis."
+msgid "Steps for the wall, each reaching out a little further than the one above, with a row of holes for screwdrivers. A blade hangs in the space between two steps, so it must be shorter than that space."
+msgstr "Des gradins muraux, chacun avançant un peu plus que celui du dessus, avec une rangée de trous pour des tournevis. La lame pend dans l'espace entre deux marches : elle doit être plus courte que cet espace."
+
+msgid "Length of the longest blade"
+msgstr "Longueur de la lame la plus longue"
+
+msgid "The blades are longer than the space between steps"
+msgstr "Les lames sont plus longues que l'espace entre les marches"
 
 msgid "The holes don't fit in the strip of a step"
 msgstr "Les trous ne tiennent pas dans la bande d'une marche"
@@ -10939,16 +10945,16 @@ msgid "Too many holes for a step"
 msgstr "Trop de trous pour une marche"
 
 msgid "Wrenches"
-msgstr "Clés"
+msgstr "Clés plates"
 
 msgid "Width of the narrowest wrench"
-msgstr "Largeur de la clé la plus étroite"
+msgstr "Largeur de la clé plate la plus étroite"
 
 msgid "How much wider each next wrench is"
-msgstr "De combien chaque clé suivante est plus large"
+msgstr "De combien chaque clé plate suivante est plus large"
 
 msgid "Thickness of a wrench"
-msgstr "Épaisseur d'une clé"
+msgstr "Épaisseur d'une clé plate"
 
 msgid "Slant of the holes"
 msgstr "Inclinaison des trous"
@@ -10957,7 +10963,7 @@ msgid "Depth of the shelf"
 msgstr "Profondeur de la tablette"
 
 msgid "Wrench Holder"
-msgstr "Porte-clés plates"
+msgstr "Support de clés plates"
 
 msgid "A shelf for the wall with slanted holes, each a little wider than the last, for flat wrenches to stand in."
 msgstr "Une tablette murale à trous inclinés, chacun un peu plus large que le précédent, où ranger des clés plates."

@@ -96,6 +96,11 @@ edge and scrolls with the mouse wheel.
 for places the passes missed could come a hundredth of a millimetre or two nearer a round island than
 the tool's radius. They now keep within half the toolpath's tolerance, like the adaptive cuts.
 
+**On the Wall, put right.** The wall bin's smallest width, depth and height are now sizes it can really be made at
+(96, 68 and 68 mm with a 6 mm cutter and an 18 mm board); they were always refused. The wall stairs have a
+setting for the longest blade, and refuse one longer than the space between steps, since it would rest on the step
+below; that space now starts at 40 mm. The holder for flat wrenches says "flat wrenches" everywhere in French.
+
 ## 0.22.3 (2026-12-16)
 
 Nothing changes in what Burin does: same windows, same machine files, same saved projects. Inside,

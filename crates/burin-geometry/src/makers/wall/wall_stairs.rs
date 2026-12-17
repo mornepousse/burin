@@ -8,7 +8,7 @@ use super::shelf::{blank, slots};
 use crate::makers::storage::holes::with_hole;
 use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
-/// The names of the steps, from the lowest.
+/// The names of the steps, from the lowest. The most steps a staircase has is the length of this table.
 const STEP_NAMES: [&str; 8] = ["Step 1", "Step 2", "Step 3", "Step 4", "Step 5", "Step 6", "Step 7", "Step 8"];
 /// The board left between the end of a step and its first hole, and between a hole and the front edge, in mm.
 const EDGE: f64 = 6.0;
@@ -18,11 +18,12 @@ const SIDES: f64 = 15.0;
 /// The stairs' settings; lengths in mm. The run is how far each step reaches past the one above it.
 const SETTINGS: &[Setting] = &[
     Setting::length("width", "Width", 200.0, 80.0, 800.0),
-    Setting::count("steps", "Steps", 4, 2, 8),
+    Setting::count("steps", "Steps", 4, 2, STEP_NAMES.len()),
     Setting::length("run", "Depth of a step", 35.0, 20.0, 100.0),
-    Setting::length("rise", "Space between steps", 45.0, 25.0, 150.0),
+    Setting::length("rise", "Space between steps", 45.0, 40.0, 150.0),
     Setting::count("holes", "Holes in a step", 4, 1, 12),
     Setting::length("hole", "Hole diameter", 10.0, 3.0, 40.0),
+    Setting::length("blade", "Length of the longest blade", 40.0, 10.0, 150.0),
     HANG_HOLE,
     HANG_SINK,
 ];
@@ -32,7 +33,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     key: "wall_stairs",
     family: Family::Wall,
     name: "Wall Stairs",
-    about: "Steps for the wall, each reaching out a little further than the one above, with a row of holes for screwdrivers.",
+    about: "Steps for the wall, each reaching out a little further than the one above, with a row of holes for screwdrivers. A blade hangs in the space between two steps, so it must be shorter than that space.",
     settings: SETTINGS,
     joints: Joints::None,
     stackable: false,
@@ -46,6 +47,9 @@ fn build(values: &Values, common: &Common) -> Result<Vec<Piece>, MakerProblem> {
     let (steps, holes) = (values.count("steps"), values.count("holes"));
     if run < hole + 2.0 * EDGE {
         return Err(MakerProblem::NoRoom { what: "The holes don't fit in the strip of a step" });
+    }
+    if values.get("blade") > rise {
+        return Err(MakerProblem::NoRoom { what: "The blades are longer than the space between steps" });
     }
     let places = hole_places(width, hole, holes)?;
     let levels: Vec<f64> = (0..steps).map(|k| level(k as f64 * (rise + t))).collect();
@@ -79,6 +83,7 @@ fn hole_places(width: f64, hole: f64, holes: usize) -> Result<Vec<f64>, MakerPro
 mod tests {
     use super::super::made::{built, named};
     use super::*;
+    use crate::makers::SettingKind;
 
     #[test]
     fn each_step_reaches_a_run_further_than_the_one_above() {
@@ -101,6 +106,22 @@ mod tests {
         let pieces = built(&MAKER, &[("steps", 6.0)]).unwrap();
         assert_eq!(named(&pieces, "Back").cuts().len(), 6);
         assert_eq!(pieces.len(), 7);
+    }
+
+    #[test]
+    fn the_most_steps_are_as_many_as_there_are_names() {
+        let setting = SETTINGS.iter().find(|s| s.key() == "steps").unwrap();
+        let SettingKind::Count { max, .. } = *setting.kind() else { panic!("steps is a count") };
+        assert_eq!(max, STEP_NAMES.len());
+        let pieces = built(&MAKER, &[("steps", max as f64)]).unwrap();
+        assert_eq!(pieces.len(), max + 1);
+    }
+
+    #[test]
+    fn a_blade_longer_than_the_space_between_steps_is_refused() {
+        let refused = built(&MAKER, &[("rise", 45.0), ("blade", 46.0)]);
+        assert!(matches!(refused, Err(MakerProblem::NoRoom { what }) if what.contains("blades")), "{refused:?}");
+        assert!(built(&MAKER, &[("rise", 45.0), ("blade", 45.0)]).is_ok());
     }
 
     #[test]

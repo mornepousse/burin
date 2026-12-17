@@ -86,12 +86,17 @@ fn fingerprint(text: &str) -> u64 {
 #[test]
 fn glued_models_build_the_pieces_they_always_built() {
     let common = Common::new(18.0, 6.0, 0.1);
+    let mut changed: Vec<String> = Vec::new();
     for maker in catalogue() {
         let pieces = maker.pieces(&Values::starting(maker.settings), &common);
         let text = format!("{pieces:?}");
         let found = GLUED_PIECES.iter().find(|(key, _)| *key == maker.key);
         let Some((_, wanted)) = found else { panic!("{}: no fingerprint", maker.key) };
-        assert_eq!(fingerprint(&text), *wanted, "{}: its glued pieces changed", maker.key);
+        let now = fingerprint(&text);
+        if now != *wanted {
+            changed.push(format!("{}: its glued pieces changed, now {now:#018x}", maker.key));
+        }
     }
+    assert!(changed.is_empty(), "{changed:#?}");
     assert_eq!(catalogue().len(), GLUED_PIECES.len());
 }
