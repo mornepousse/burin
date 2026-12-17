@@ -324,66 +324,70 @@
 # "Pivot TopRight"
 # drag
 # "Make"
-  1 left=none tab=Make shown=a732
+  1 left=none tab=Make shown=81a3
 # right click
-  2 shown=5564
+  2 shown=62e7
 # key Equals
 # key Alt+Num5
 # paste + key N
-  1 tool=Nodes shown=a77b
+  1 tool=Nodes shown=2cbb
 # right click
-  2 shown=a732
+  2 shown=81a3
 # paste
-# "Snap to grid" + key Escape
-  1 tool=Select
-# "Close window" + copy
-  2 windows=[] shown=966f
+# "Make" + key Escape
+  1 left=none shut tool=Select shown=647c
+# "Machining" + copy
+  1 screen=Work Machining right=List from=[398 649] to [440 608] shown=14c6
 # key Delete
-# type "1" + "Toolpaths"
-  2 shown=02e6
+# type "1" + "Machine files"
+  1 right=Save shown=3260
 # copy
 # click the drawing
+  1 shapes=[3]
 # key F11
-  1 left=none shut from=[96 722] to [152 666] shown=df8e
+  1 screen=Work Design left=none from=[365 657] to [408 614] shown=09cc
 # key ArrowDown
-  1 windows=["Merge Visible Toolpaths"] shown=a46f
-# "Make" + "View along X"
-  1 view=3D side by side
-  2 from=[732 722] to [788 666] shown=dfac
-# key Z + "Draw"
-  1 left=none tab=Drawing from=[865 657] to [908 614] shown=9bf9
+  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=5/0 project=cec23c22 shown=bb20
+# "Then open a profile toolpath that cuts them out" + "Toolpaths"
+  2 shown=9f07
+# key Z + "Show the drawing constraints"
+  1 tool=ZoomBox
+  2 shown=bb20
 # paste
 # click the drawing
-  1 view=2D side by side
-  2 from=[365 657] to [408 614] shown=e68b
 # key Ctrl+Backspace
-# "Measure distance"
-  1 tool=Measure
-  2 shown=08aa
-# "Close" + "Undo"
-  1 status="Undid the last change" undo=3/1 project=9d24aac3 shown=74f1
-# "Bottom to Top"
-  1 shown=daa1
-# "Left to Right"
-  1 shown=1e44
+# "Sheets"
+  2 shown=ec1b
+# "Model" + "New project •"
+# "Layers"
+  1 tab=Layers shown=2439
+# "Cut"
+  1 shapes=[] copied=1 undo=6/0 project=3ad5a1c8 shown=bb11
 # key Ctrl+PageDown + key C
-  1 left=Draw(Circle) tool=Select shown=aed6
+  1 left=Draw(Circle) tool=Select shown=324b (text to the clipboard)
 # key Ctrl+Z + click the drawing
-  1 left=Draw(Circle editing) shapes=[3] undo=3/0 project=1c39e271 shown=e9f6
-  2 shown=cc03
-# "Angled view"
-  1 view=3D side by side shown=55ad
-  2 from=[865 657] to [908 614] shown=0e52
-# "Model"
-# paste + "Placed by TopRight"
-  1 shown=fcd4
-  2 shown=bb87
-# "File" + key Shift+M
-  2 shown=dd7a
+  1 left=Draw(Circle editing) shapes=[4] status="Undid the last change" project=769daa74 shown=316c
+  2 shown=ac81
+# "Show the drawing in the 3D view, and draw there"
+  1 view=3D side by side
+  2 from=[865 657] to [908 614] shown=39a4
+# "Sheets"
+# paste + "Import a file: drawing, picture or 3D model"
+  1 shapes=[5] handles=Some(1) undo=7/0 project=0693de0d shown=5d31
+  2 shown=164c
+# "Lid set on top" + key Shift+M
 # right click
-  1 left=none view=2D side by side status="Form closed." shown=3760
+  1 view=2D side by side
 # type "1"
-  1 from=[365 657] to [408 614] shown=6cb0
+  1 view=3D side by side from=[365 657] to [408 614] shown=c49c
+  2 from=[865 657] to [908 614] shown=164c
 # drag
+  2 view=2D side by side
+  3 left=Draw(Circle) dragging=true from=[365 657] to [408 614] shown=c49c
+  4 shown=061f
+  5 shown=1e5d
+  6 left=Draw(Circle editing) shapes=[6] dragging=false undo=8/0 project=5e157245 shown=2b81
+  7 shown=6323
 # drag
-# "Drawing constraints" + "Show model outlines in 2D"
+# "Snap to shapes" + "Draw"
+  1 left=none tab=Drawing shown=bf5f

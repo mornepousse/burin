@@ -14,7 +14,7 @@ const FINGER_BOARDS: f64 = 3.0;
 
 /// The walls of a tray a handle goes on, when the model declares them and the assembly has a handle.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) enum HandleWalls {
+pub(in crate::makers) enum HandleWalls {
     /// The front, when there is one, and the back.
     Ends,
     /// The back only: the front is low, or open.
@@ -22,7 +22,7 @@ pub(super) enum HandleWalls {
 }
 
 /// The floor, the walls, and the two sides of a tray, which are alike.
-pub(super) struct Walls {
+pub(in crate::makers) struct Walls {
     floor: Piece,
     front: Option<Piece>,
     back: Piece,
@@ -34,7 +34,7 @@ pub(super) struct Walls {
 impl Walls {
     /// The pieces of a tray of this frame: a floor under the four walls, or three when the front is open.
     /// The front and the back keep the ends of their edges, the floor those of its sides'.
-    pub(super) fn new(frame: &Frame, common: &Common) -> Result<Walls, MakerProblem> {
+    pub(in crate::makers) fn new(frame: &Frame, common: &Common) -> Result<Walls, MakerProblem> {
         let [w, d, h] = frame.size();
         let low = frame.front_height();
         let t = common.thickness();
@@ -73,28 +73,28 @@ impl Walls {
     }
 
     /// The same walls, declared to take the assembly's handle on these walls.
-    pub(super) fn with_handles(self, on: HandleWalls) -> Walls {
+    pub(in crate::makers) fn with_handles(self, on: HandleWalls) -> Walls {
         Walls { handles: Some(on), ..self }
     }
 
     /// The floor changed by `change`.
-    pub(super) fn on_floor(self, change: impl Fn(Piece) -> Piece) -> Walls {
+    pub(in crate::makers) fn on_floor(self, change: impl Fn(Piece) -> Piece) -> Walls {
         Walls { floor: change(self.floor), ..self }
     }
 
     /// The front and the back, when there is a front, each changed by `change`.
-    pub(super) fn on_ends(self, change: impl Fn(Piece) -> Piece) -> Walls {
+    pub(in crate::makers) fn on_ends(self, change: impl Fn(Piece) -> Piece) -> Walls {
         Walls { front: self.front.map(&change), back: change(self.back), ..self }
     }
 
     /// The side changed by `change`.
-    pub(super) fn on_side(self, change: impl Fn(Piece) -> Piece) -> Walls {
+    pub(in crate::makers) fn on_side(self, change: impl Fn(Piece) -> Piece) -> Walls {
         Walls { side: change(self.side), ..self }
     }
 
     /// The pieces to make: the floor, the front if there is one, the back, and the side twice. The walls
     /// declared for handles take them last, once their slots are cut; refused when a handle doesn't fit.
-    pub(super) fn into_pieces(self) -> Result<Vec<Piece>, MakerProblem> {
+    pub(in crate::makers) fn into_pieces(self) -> Result<Vec<Piece>, MakerProblem> {
         let (mut front, mut back) = (self.front, self.back);
         match self.handles {
             Some(HandleWalls::Ends) => {

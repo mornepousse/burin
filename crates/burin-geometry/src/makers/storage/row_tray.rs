@@ -15,7 +15,7 @@ const TAB_SPAN: [f64; 2] = [0.25, 0.75];
 /// What a row of compartments is: how many, how wide each is inside, and the outside depth, back height
 /// and front height; with stairs in the top of its sides, or a slope, and a wall at its front or none.
 #[derive(Clone, Copy, Debug)]
-pub(super) struct RowTray {
+pub(in crate::makers) struct RowTray {
     compartments: usize,
     each: f64,
     depth: f64,
@@ -26,27 +26,27 @@ pub(super) struct RowTray {
 }
 
 impl RowTray {
-    pub(super) fn new(compartments: usize, each: f64, depth: f64, height: f64, front_height: f64) -> RowTray {
+    pub(in crate::makers) fn new(compartments: usize, each: f64, depth: f64, height: f64, front_height: f64) -> RowTray {
         RowTray { compartments, each, depth, height, front_height, stairs: 0, open_front: false }
     }
 
     /// The same tray, its sides going down to the front in `stairs` stairs.
-    pub(super) fn in_stairs(self, stairs: usize) -> RowTray {
+    pub(in crate::makers) fn in_stairs(self, stairs: usize) -> RowTray {
         RowTray { stairs, ..self }
     }
 
     /// The same tray with no wall at its front.
-    pub(super) fn open_front(self) -> RowTray {
+    pub(in crate::makers) fn open_front(self) -> RowTray {
         RowTray { open_front: true, ..self }
     }
 
     /// The width of the whole tray outside: its compartments, the dividers between them and the walls.
-    pub(super) fn width(&self, t: f64) -> f64 {
+    pub(in crate::makers) fn width(&self, t: f64) -> f64 {
         self.compartments as f64 * self.each + (self.compartments + 1) as f64 * t
     }
 
     /// The floor, the walls and one divider for each line between two compartments.
-    pub(super) fn pieces(&self, common: &Common) -> Result<Vec<Piece>, MakerProblem> {
+    pub(in crate::makers) fn pieces(&self, common: &Common) -> Result<Vec<Piece>, MakerProblem> {
         let t = common.thickness();
         let w = self.width(t);
         let mut frame = Frame::flat([w, self.depth, self.height]).lowered(self.front_height).in_stairs(self.stairs);

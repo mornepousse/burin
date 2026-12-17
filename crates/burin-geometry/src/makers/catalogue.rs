@@ -1,6 +1,9 @@
 //! The table of every model.
 
-use super::boxes::open_box;
+use super::boxes::{
+    angled_box, drawer, electronics_box, half_box, notes_holder, open_box, polygon_box, sliding_lid_box, stackable_crate, two_part_box,
+    uneven_box,
+};
 use super::games::{block_puzzle, dice_box, dice_tower, jigsaw, royal_game};
 use super::home::{
     bird_house, book_stand, clock, coin_bank, desk_sign, drill_gauge, drill_stand, engraving_frame, fat_ball_feeder, laptop_stand,
@@ -20,6 +23,16 @@ use super::wall::{
 /// Every model, by family.
 pub static MAKERS: &[Maker] = &[
     open_box::MAKER,
+    angled_box::MAKER,
+    polygon_box::MAKER,
+    sliding_lid_box::MAKER,
+    drawer::MAKER,
+    stackable_crate::MAKER,
+    two_part_box::MAKER,
+    half_box::MAKER,
+    uneven_box::MAKER,
+    electronics_box::MAKER,
+    notes_holder::MAKER,
     hole_pattern::MAKER,
     gear::MAKER,
     pulley::MAKER,

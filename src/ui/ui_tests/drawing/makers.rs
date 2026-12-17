@@ -160,6 +160,32 @@ fn the_games_family_lists_its_models() {
 }
 
 #[test]
+fn the_boxes_family_lists_its_models() {
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    click(&mut h, "Make");
+    click(&mut h, "Boxes");
+    let names = [
+        "Box with Angled Ends",
+        "Polygonal Box",
+        "Sliding-Lid Box",
+        "Drawer and Case",
+        "Stackable Crate",
+        "Two-Part Box",
+        "Half Box",
+        "Box with Uneven Heights",
+        "Electronics Box",
+        "Notes Holder",
+    ];
+    for name in names {
+        assert!(h.query_by_label(name).is_some(), "{name} is shown");
+    }
+    click(&mut h, "Drawer and Case");
+    assert_eq!(h.state().shape_windows.makers.chosen().map(|m| m.key), Some("drawer"));
+}
+
+#[test]
 fn a_hole_pattern_is_placed_with_its_toolpaths() {
     let mut h = hole_pattern_open();
     place(&mut h);

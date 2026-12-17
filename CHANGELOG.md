@@ -53,6 +53,16 @@ rosettes engraved, the tokens and the throwing sticks. A jigsaw puzzle whose kno
 cutter must go into every neck and under every head; each piece is cut once round and the play sets how they fit.
 A model that would need a living hinge or a bevel is left out.
 
+**Boxes.** The Boxes family of the Make tab has ten more models next to the box window. A box with angled ends and a
+polygonal box of three to twelve sides: every wall stands by tabs in slots of the floor, and since a flat cut can't
+make a mitre, the walls meet at the inside corners and leave a gap on the outside, which grows as the angle between
+two walls gets sharper. A box whose lid slides in grooves of the two sides, the lid's edges thinned to a tongue that
+runs in the groove with the play. A drawer with its case, fitting with the play on every side. A stackable crate with
+a hand hole in each end. A box in two parts, the lid sliding down over the base. A half box with triangular supports,
+for a bookend or a shelf. A box with four corners of different heights, which has no lid. An electronics box whose
+lid is screwed into blocks in the corners, with holes in the floor. A notes holder with a rounded opening in the front
+of each compartment. Angled finger joints and bevels are left out: everything is cut flat, at right angles.
+
 **The Make tab reads as a list.** Models are rows with a name, a line about what they are and a picture of
 their pieces packed into a near-square block, instead of thin white strips with names cut mid-word. The
 preview of the pieces is always inside the tab, and taller when the tab is narrow; a setting's name wraps

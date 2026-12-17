@@ -11986,3 +11986,234 @@ msgstr "Couche en barre"
 
 msgid "Bar Ring"
 msgstr "Anneau en barre"
+
+msgid "A base and a back at a right angle with triangular supports between them: a bookend, a shelf to hang, a corner to lean things in."
+msgstr "Un socle et un dos à angle droit, avec des appuis triangulaires entre eux : un serre-livres, une étagère à accrocher, un coin où appuyer des choses."
+
+msgid "A box made of a base and a lid that slides down over it, both jointed with fingers."
+msgstr "Une boîte faite d'un fond et d'un couvercle qui descend par-dessus, tous deux assemblés à tenons."
+
+msgid "A box open at the top whose four corners are different heights: each wall slopes from one corner to the next."
+msgstr "Une boîte ouverte dessus dont les quatre coins ont des hauteurs différentes : chaque paroi descend d'un coin au suivant."
+
+msgid "A box open at the top, with a hand hole in each end and feet that drop into the recesses of the crate below."
+msgstr "Une boîte ouverte dessus, avec une poignée découpée à chaque bout et des pieds qui tombent dans les creux de la caisse du dessous."
+
+msgid "A box whose lid slides in over its low front wall, in grooves in the two sides. The lid's edges are thinned to fit the grooves."
+msgstr "Une boîte dont le couvercle coulisse par-dessus sa paroi avant basse, dans des rainures des deux côtés. Les bords du couvercle sont amincis pour entrer dans les rainures."
+
+msgid "A box with one or more compartments for a stack of notes, coasters or cards, with a rounded opening in the front of each to pull them out by."
+msgstr "Une boîte à un ou plusieurs compartiments pour une pile de notes, de sous-verres ou de cartes, avec une ouverture arrondie devant chacun pour les sortir."
+
+msgid "A box with straight long sides and each end cut into several sides. Each wall stands in a slot of the floor; the corners are left open on the outside, as boards can't be mitred in a flat cut."
+msgstr "Une boîte aux longs côtés droits et dont chaque bout est divisé en plusieurs pans. Chaque paroi tient dans une fente du fond ; les angles restent ouverts à l'extérieur, car une coupe à plat ne peut pas faire de coupe d'onglet."
+
+msgid "A box with three to twelve equal sides. Each wall stands in a slot of the floor; the corners are left open on the outside, as boards can't be mitred in a flat cut."
+msgstr "Une boîte de trois à douze côtés égaux. Chaque paroi tient dans une fente du fond ; les angles restent ouverts à l'extérieur, car une coupe à plat ne peut pas faire de coupe d'onglet."
+
+msgid "A case open at the front, and a drawer that slides into it, its front taking the handle."
+msgstr "Un caisson ouvert devant et un tiroir qui y coulisse, sa façade recevant la poignée."
+
+msgid "A closed box with a lid held by four screws into blocks in the corners, and holes in its floor to screw it down."
+msgstr "Une boîte fermée dont le couvercle est tenu par quatre vis dans des blocs aux coins, avec des trous dans le fond pour la visser."
+
+msgid "A wall is too short for its tab"
+msgstr "Une paroi est trop courte pour son tenon"
+
+msgid "Base Floor"
+msgstr "Fond de la base"
+
+msgid "Base Side"
+msgstr "Côté de la base"
+
+msgid "Base Wall"
+msgstr "Paroi de la base"
+
+msgid "Box with Angled Ends"
+msgstr "Boîte à bouts à pans"
+
+msgid "Box with Uneven Heights"
+msgstr "Boîte à hauteurs inégales"
+
+msgid "Case Back"
+msgstr "Dos du caisson"
+
+msgid "Case Plate"
+msgstr "Plateau du caisson"
+
+msgid "Case Side"
+msgstr "Côté du caisson"
+
+msgid "Open top"
+msgstr "Dessus ouvert"
+
+msgid "Closed top"
+msgstr "Dessus fermé"
+
+msgid "Corner Block"
+msgstr "Bloc d'angle"
+
+msgid "Depth of the base"
+msgstr "Profondeur de la base"
+
+msgid "Depth of the opening"
+msgstr "Profondeur de l'ouverture"
+
+msgid "Diameter of the lid screws"
+msgstr "Diamètre des vis du couvercle"
+
+msgid "Drawer and Case"
+msgstr "Tiroir et son caisson"
+
+msgid "Drawer Back"
+msgstr "Dos du tiroir"
+
+msgid "Drawer Floor"
+msgstr "Fond du tiroir"
+
+msgid "Drawer Front"
+msgstr "Façade du tiroir"
+
+msgid "Drawer Side"
+msgstr "Côté du tiroir"
+
+msgid "Electronics Box"
+msgstr "Boîte pour l'électronique"
+
+msgid "End"
+msgstr "Bout"
+
+msgid "End Wall"
+msgstr "Paroi de bout"
+
+msgid "Feet and recesses, so crates stack"
+msgstr "Pieds et creux pour empiler les caisses"
+
+msgid "Floor and Top"
+msgstr "Fond et dessus"
+
+msgid "Half Box"
+msgstr "Demi-boîte"
+
+msgid "Hand holes in the ends"
+msgstr "Poignées découpées aux bouts"
+
+msgid "Height at the back left corner"
+msgstr "Hauteur du coin arrière gauche"
+
+msgid "Height at the back right corner"
+msgstr "Hauteur du coin arrière droit"
+
+msgid "Height at the front left corner"
+msgstr "Hauteur du coin avant gauche"
+
+msgid "Height at the front right corner"
+msgstr "Hauteur du coin avant droit"
+
+msgid "Height of a hand hole"
+msgstr "Hauteur d'une poignée découpée"
+
+msgid "Height of the back"
+msgstr "Hauteur du dos"
+
+msgid "Height of the base"
+msgstr "Hauteur de la base"
+
+msgid "Height of the lid"
+msgstr "Hauteur du couvercle"
+
+msgid "Holes in the floor to screw the box down"
+msgstr "Trous dans le fond pour visser la boîte"
+
+msgid "Hole to slide the lid by (0 for none)"
+msgstr "Trou pour pousser le couvercle (0 pour aucun)"
+
+msgid "Inside length"
+msgstr "Longueur intérieure"
+
+msgid "Inside width"
+msgstr "Largeur intérieure"
+
+msgid "Left Side"
+msgstr "Côté gauche"
+
+msgid "Lid Side"
+msgstr "Côté du couvercle"
+
+msgid "Lid Top"
+msgstr "Dessus du couvercle"
+
+msgid "Lid Wall"
+msgstr "Paroi du couvercle"
+
+msgid "Long Wall"
+msgstr "Paroi longue"
+
+msgid "Notes Holder"
+msgstr "Porte-notes"
+
+msgid "Opening in the front, in percent of the compartment"
+msgstr "Ouverture devant, en pourcentage du compartiment"
+
+msgid "Polygonal Box"
+msgstr "Boîte polygonale"
+
+msgid "Radius to the inside corners"
+msgstr "Rayon jusqu'aux angles intérieurs"
+
+msgid "Right Side"
+msgstr "Côté droit"
+
+msgid "Room between the lid and the base"
+msgstr "Jeu entre le couvercle et la base"
+
+msgid "Room round the drawer"
+msgstr "Jeu autour du tiroir"
+
+msgid "Sides at each end"
+msgstr "Pans à chaque bout"
+
+msgid "Size of the corner blocks"
+msgstr "Taille des blocs d'angle"
+
+msgid "Sliding-Lid Box"
+msgstr "Boîte à couvercle coulissant"
+
+msgid "Stackable Crate"
+msgstr "Caisse empilable à poignées"
+
+msgid "Supports"
+msgstr "Appuis"
+
+msgid "The board is too thin for a groove the cutter can cut"
+msgstr "La planche est trop mince pour une rainure que la fraise puisse faire"
+
+msgid "The box is too short for the sides of its ends"
+msgstr "La boîte est trop courte pour les pans de ses bouts"
+
+msgid "The corner blocks are too big for the box"
+msgstr "Les blocs d'angle sont trop grands pour la boîte"
+
+msgid "The hole is too big for the lid"
+msgstr "Le trou est trop grand pour le couvercle"
+
+msgid "The opening leaves too little wood beside it or under it"
+msgstr "L'ouverture laisse trop peu de bois à côté d'elle ou en dessous"
+
+msgid "The walls are not the lengths the model expects"
+msgstr "Les parois n'ont pas les longueurs que le modèle attend"
+
+msgid "Thin Corner Block"
+msgstr "Bloc d'angle aminci"
+
+msgid "Too many supports for the width"
+msgstr "Trop d'appuis pour la largeur"
+
+msgid "Too small for the tabs of the supports"
+msgstr "Trop petit pour les tenons des appuis"
+
+msgid "Two-Part Box"
+msgstr "Boîte en deux parties"
+
+msgid "Width of a hand hole"
+msgstr "Largeur d'une poignée découpée"

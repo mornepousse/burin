@@ -321,18 +321,17 @@
 # click the drawing
 # key D + "Import a file: drawing, picture or 3D model"
 # "×"
-  1 left=none shapes=[8] leaving=Some(CloseTab) status="Form closed." undo=7/0 project=42506be0 shown=6a92
-  2 shown=b6f2
+  1 left=none shapes=[8] leaving=Some(CloseTab) status="Form closed." undo=7/0 project=42506be0 shown=1508
+  2 shown=f523
 # key Num0
-  1 undo=8/0 project=9ad9c606 shown=c6b1
+  1 undo=8/0 project=9ad9c606 shown=4ffb
 # drag
-# "Cut" + type ""
+# "Toolpaths" + type ""
   1 leaving=None
-  2 shown=0603
-# key F11 + "Draw"
-  1 tab=Drawing shown=d508
-# "Edit"
-  2 shown=0a66
+  2 shown=14b3
+# key F11 + "Design"
+# "Polygonal Box"
+  1 shown=11f0
 # drag
   3 dragging=true
   6 dragging=false
@@ -341,33 +340,34 @@
 # key Alt+X
   1 from=[1074 472] to [1100 446]
 # key Ctrl+ArrowDown
-  1 from=[1075 471] to [1100 446] status="Moved the selection by 5.0 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=9/0 project=3e1a5e91 shown=4851
+  1 from=[1075 471] to [1100 446] status="Moved the selection by 5.0 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=9/0 project=3e1a5e91 shown=fb81
   2 from=[1075 471] to [1101 446]
 # key ArrowRight
-  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=10/0 project=5534ef2a shown=9219
+  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=10/0 project=5534ef2a shown=d99d
 # key Alt+F5
 # key F9
-  1 undo=11/0 project=86349157 shown=9b07
-# "3D Model"
-  1 tab=Modeling shown=dc78
-# "View along X"
-  1 view=3D stacked shown=388e
-  2 shown=fb29
-# "Edit points"
-  1 tool=Nodes view=2D stacked shown=17d1
-# "Circular copy"
-  1 left=Xform(CircularCopy) tool=Select
+  1 undo=11/0 project=86349157 shown=dd48
+# "Zoom to job"
+  1 from=[978 489] to [1011 457]
+# "Add a sheet of the job's size"
+  1 shapes=[] from=[1332 489] to [1364 457] undo=12/0 project=bab3d42a shown=69d7
+  2 from=[1155 489] to [1188 457] shown=d8fe
+# "New project"
+  1 from=[978 489] to [1011 457] status="Ready" undo=1/0 project=e2f8c7a2 shown=4e95
+  2 shown=0d92
+# "View cube"
+  1 view=3D stacked
 # right click
-  1 shown=1664
-  2 shown=0b27
-# "Stock & origin..."
-  1 left=Job shown=ff54
-# "Side ruler" + "Top ruler"
-  1 shown=333a
-# "New"
-  1 left=Job(new) right=List tab=Drawing shapes=[] from=[788 489] to [824 454] status="Ready" undo=0/0 dirty=false project=3b5e2bd2 shown=c0a7
-  2 shown=6646
+  1 from=[978 905] to [1011 873] shown=1274
+  2 shown=2b62
+# "Snap to grid"
+# "Two-Part Box" + "Make"
+  1 left=none shut from=[842 905] to [875 873] shown=28b3
+# "Sheets"
+  2 shown=f26b
 # click the drawing + click the drawing
+  1 view=2D stacked
+  2 from=[842 489] to [875 457] shown=3c7f
 # click the drawing
 # click the drawing
 # "Pan"
@@ -376,20 +376,23 @@
 # key Equals
 # click the drawing + right click
 # paste
-# "Show model outlines in 2D" + "New"
-  1 tool=Select
+# "Show the 3D model" + "Toolpaths"
+  2 shown=bc37
 # cut
-# "Model" + click the drawing
-# "Zoom to job"
+# "Snap to grid" + click the drawing
+  2 shown=3c7f
+# "Make"
+  1 left=none from=[978 489] to [1011 457] shown=0d92
 # key Shift+M
-# "New"
+# "Show toolpaths"
 # key Ctrl+R
 # key C
-  1 left=Draw(Circle) shown=cab6
+  1 left=Draw(Circle) tool=Select shown=809a
 # wheel
-  1 from=[844 455] to [873 426]
-  2 from=[849 452] to [877 424]
-  3 from=[850 451] to [878 424]
-# "Draw"
-  1 left=Draw(Circle) shut shown=81a4
+  1 from=[997 455] to [1024 428]
+  2 from=[999 452] to [1025 426]
+  3 from=[999 451] to [1025 426]
+# "3D Model"
+  1 left=none tab=Modeling shown=4626
 # key Space
+  1 left=Draw(Circle) shown=809a

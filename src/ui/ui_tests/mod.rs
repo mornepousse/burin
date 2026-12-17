@@ -71,6 +71,9 @@ pub(super) fn new_job() -> App {
 }
 
 fn click(h: &mut Harness<'static, App>, label: &str) {
+    // A button far down a long form is out of the window: bring it into view first, as a hand would.
+    h.get_by_label(label).scroll_to_me();
+    h.run_steps(4);
     h.get_by_label(label).click();
     h.run();
 }
