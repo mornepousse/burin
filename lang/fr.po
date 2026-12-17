@@ -11730,6 +11730,9 @@ msgstr "Deux trous se touchent"
 msgid "A hole runs into the window"
 msgstr "Un trou touche la fenêtre"
 
+msgid "A screw hole runs off the edge of the panel"
+msgstr "Un trou de vis dépasse le bord du panneau"
+
 msgid "Panel in Parts"
 msgstr "Panneau en morceaux"
 

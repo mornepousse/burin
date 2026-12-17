@@ -10,7 +10,7 @@ use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting,
 const EDGE: f64 = 12.0;
 /// The wood left between two holes, or between a hole and the window, at the least, in mm.
 const BETWEEN: f64 = 4.0;
-/// How far under a round hole its engraved line is, and how far the line runs past each side of the hole, in mm.
+/// How far under a round hole its engraved line is, in mm; the line is as wide as the hole.
 const LINE_UNDER: f64 = 4.0;
 
 /// The panel's settings; lengths in mm. A window of 0 is left out, and so are the round holes when there are none.
@@ -49,9 +49,10 @@ struct Layout {
 fn build(values: &Values, common: &Common) -> Result<Vec<Piece>, MakerProblem> {
     let size = [values.get("width"), values.get("height")];
     let layout = layout_of(values, size)?;
-    layout.check_apart(&screws(values, size))?;
+    let screws = screws(values, size)?;
+    layout.check_apart(&screws)?;
     let mut panel = Piece::new("Front Panel", vec![[0.0, 0.0], [size[0], 0.0], size, [0.0, size[1]]]);
-    for (at, dia) in layout.round.iter().chain(screws(values, size).iter()) {
+    for (at, dia) in layout.round.iter().chain(screws.iter()) {
         panel = with_hole(panel, *at, *dia, common);
     }
     if let Some((at, window)) = layout.window {
@@ -91,19 +92,23 @@ fn layout_of(values: &Values, size: [f64; 2]) -> Result<Layout, MakerProblem> {
     Ok(Layout { round, window: window_place })
 }
 
-/// The screw holes in the corners, when asked: each with its centre and diameter.
-fn screws(values: &Values, size: [f64; 2]) -> Vec<(P, f64)> {
+/// The screw holes in the corners, when asked: each with its centre and diameter. Refused when a hole would
+/// run past the edge of the panel.
+fn screws(values: &Values, size: [f64; 2]) -> Result<Vec<(P, f64)>, MakerProblem> {
     if !values.on("corners") {
-        return Vec::new();
+        return Ok(Vec::new());
     }
     let (dia, edge) = (values.get("screw"), values.get("screw_edge"));
+    if dia / 2.0 >= edge {
+        return Err(MakerProblem::NoRoom { what: "A screw hole runs off the edge of the panel" });
+    }
     let (far_x, far_y) = (size[0] - edge, size[1] - edge);
-    [[edge, edge], [far_x, edge], [far_x, far_y], [edge, far_y]].into_iter().map(|at| (at, dia)).collect()
+    Ok([[edge, edge], [far_x, edge], [far_x, far_y], [edge, far_y]].into_iter().map(|at| (at, dia)).collect())
 }
 
 impl Layout {
-    /// Refuses a round hole or a screw hole that runs into another, into the window, or off the panel, or a row that
-    /// leaves no room for the engraved lines under it.
+    /// Refuses a round hole or a screw hole that runs into another or into the window. A screw hole that runs off
+    /// the panel is refused where the screws are placed.
     fn check_apart(&self, screws: &[(P, f64)]) -> Result<(), MakerProblem> {
         let all: Vec<(P, f64)> = self.round.iter().chain(screws.iter()).copied().collect();
         for (k, (at, dia)) in all.iter().enumerate() {
@@ -174,6 +179,24 @@ mod tests {
         assert!(matches!(made(&[("holes", 12.0)]), Err(MakerProblem::NoRoom { .. })));
         assert!(matches!(made(&[("window_width", 190.0)]), Err(MakerProblem::NoRoom { .. })));
         assert!(matches!(made(&[("window_height", 80.0)]), Err(MakerProblem::NoRoom { .. })));
+    }
+
+    #[test]
+    fn a_screw_hole_that_runs_past_the_edge_of_the_panel_is_refused() {
+        let refused = made(&[("screw", 12.0), ("screw_edge", 4.0)]);
+        assert!(matches!(refused, Err(MakerProblem::NoRoom { what: "A screw hole runs off the edge of the panel" })), "{refused:?}");
+        // The hole just touching the edge is refused too; one with wood left beside it is made.
+        assert!(made(&[("screw", 8.0), ("screw_edge", 4.0)]).is_err());
+        assert!(made(&[("screw", 7.0), ("screw_edge", 4.0)]).is_ok());
+        // Without the screw holes, their size does not matter.
+        assert!(made(&[("screw", 12.0), ("screw_edge", 4.0), ("corners", 0.0)]).is_ok());
+    }
+
+    #[test]
+    fn the_engraved_line_is_as_wide_as_its_hole() {
+        let panel = made(&[("holes", 1.0), ("hole", 14.0)]).unwrap().remove(0);
+        let line = &panel.engraved()[0];
+        assert!((line[1][0] - line[0][0] - 14.0).abs() < 1e-9, "{line:?}");
     }
 
     #[test]

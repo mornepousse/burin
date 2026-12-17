@@ -46,8 +46,9 @@ pub(in crate::makers) const MAKER: Maker = Maker {
 fn build(values: &Values, common: &Common) -> Result<Vec<Piece>, MakerProblem> {
     let frame = Frame::for_bracket(values.count("motor"));
     let t = common.thickness();
-    // The motor goes between the gussets and against the back plate, with a board's room in front of it.
-    let (width, depth, height) = (frame.face() + 2.0 * t, frame.face() + 2.0 * t, values.get("height"));
+    // The motor goes between the gussets, with the joint's play on each side of its square face, and against the
+    // back plate, with a board's room in front of it.
+    let (width, depth, height) = (frame.face() + 2.0 * t + 2.0 * common.play(), frame.face() + 2.0 * t, values.get("height"));
     board_fits(&[width, depth, height], common)?;
     let counted = |length: f64, key: &str| fingered(length, common, values.count(key));
     let (x, y, z) = (counted(width, "fingers_width")?, counted(depth, "fingers_depth")?, counted(height, "fingers_height")?);
@@ -145,20 +146,29 @@ mod tests {
     fn the_plate_is_the_motor_s_face_with_a_board_on_each_side_and_has_its_four_screws_and_boss() {
         let pieces = made(&[]).unwrap();
         let plate = named(&pieces, "Motor Plate");
-        assert_eq!(plate.size(), [42.3 + 36.0, 42.3 + 36.0]);
+        assert_eq!(plate.size(), [42.3 + 36.0 + 2.0 * PLAY, 42.3 + 36.0]);
         // The boss opening is cut, the four screw holes of 3.4 are drilled.
         assert_eq!(plate.cuts().len(), 1);
         assert_eq!(plate.drills().len(), 4);
-        let middle = (42.3 + 36.0) / 2.0;
+        let middle = [(42.3 + 36.0 + 2.0 * PLAY) / 2.0, (42.3 + 36.0) / 2.0];
         assert!(plate.drills().iter().all(|([x, y], dia)| (*dia - 3.4).abs() < 1e-9
-            && ((x - middle).abs() - 15.5).abs() < 1e-9
-            && ((y - middle).abs() - 15.5).abs() < 1e-9));
+            && ((x - middle[0]).abs() - 15.5).abs() < 1e-9
+            && ((y - middle[1]).abs() - 15.5).abs() < 1e-9));
     }
 
     #[test]
     fn a_bigger_motor_gives_a_bigger_plate() {
         let pieces = made(&[("motor", 1.0)]).unwrap();
-        assert_eq!(named(&pieces, "Motor Plate").size(), [56.4 + 36.0, 56.4 + 36.0]);
+        assert_eq!(named(&pieces, "Motor Plate").size(), [56.4 + 36.0 + 2.0 * PLAY, 56.4 + 36.0]);
+    }
+
+    #[test]
+    fn the_gussets_leave_the_joint_s_play_on_each_side_of_the_motors_square() {
+        for (motor, face) in [(0.0, 42.3), (1.0, 56.4)] {
+            let pieces = made(&[("motor", motor)]).unwrap();
+            let between_gussets = named(&pieces, "Motor Plate").size()[0] - 2.0 * 18.0;
+            assert!((between_gussets - (face + 2.0 * PLAY)).abs() < 1e-9, "{between_gussets}");
+        }
     }
 
     #[test]
@@ -175,13 +185,31 @@ mod tests {
     fn the_plate_the_back_and_the_gussets_meet_with_fingers_facing() {
         let pieces = made(&[("height", 200.0), ("fingers_height", 9.0)]).unwrap();
         let (plate, back, gusset) = (named(&pieces, "Motor Plate"), named(&pieces, "Back Plate"), named(&pieces, "Gusset"));
-        let size = plate.size()[0];
+        let size = plate.size()[1];
         // Three fingers across the 78.3 between them: one of the plate's and two of the back's, apart.
         let (from_plate, from_back) = (fingers_at(plate.outline(), 1, size), fingers_at(back.outline(), 1, 0.0));
         assert_eq!((from_plate.len(), from_back.len()), (1, 2));
         assert!(from_back[0][1] < from_plate[0][0] && from_plate[0][1] < from_back[1][0]);
         let height = back.size()[1];
         interlock(&fingers_at(gusset.outline(), 0, size), &fingers_at(back.outline(), 0, 0.0), [0.0, height], PLAY);
+    }
+
+    #[test]
+    fn the_plate_and_the_gusset_interlock_along_their_joint() {
+        // A thin board and a fine cutter, so that the joint has fingers enough to follow each other.
+        let board = 6.0;
+        let mut values = Values::starting(SETTINGS);
+        let depth_fingers = SETTINGS.iter().find(|s| s.key() == "fingers_depth").unwrap();
+        values.set(depth_fingers, 9.0);
+        let pieces = MAKER.pieces(&values, &Common::new(board, 2.0, PLAY)).unwrap();
+        let (plate, gusset) = (named(&pieces, "Motor Plate"), named(&pieces, "Gusset"));
+        let [width, depth] = plate.size();
+        // The plate's side edge, which runs along its depth, against the foot of the gusset: their fingers come one
+        // after the other. The joint ends a board short of the plate's depth, where the back plate stands.
+        let from_plate = fingers_at(plate.outline(), 0, width);
+        let from_gusset = fingers_at(gusset.outline(), 1, 0.0);
+        assert!(from_plate.len() >= 2 && from_gusset.len() >= 2, "{from_plate:?} {from_gusset:?}");
+        interlock(&from_plate, &from_gusset, [0.0, depth - board], PLAY);
     }
 
     #[test]

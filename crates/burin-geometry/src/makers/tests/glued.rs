@@ -24,7 +24,7 @@ const GLUED_PIECES: [(&str, u64); 66] = [
     ("wavy_knob", 0x466b593b4d4063d1),
     ("l_beam", 0xb5669fa179876f8f),
     ("z_beam", 0xf26b13f3188a12df),
-    ("motor_mount", 0xd72ddbe16cdc4e8c),
+    ("motor_mount", 0x1987b5cf014da516),
     ("front_panel", 0xe7a4be8727d7e6a3),
     ("joined_panel", 0x47d6f4767494c0f2),
     ("compartment_tray", 0xa5a8d7e8eb0dad4a),

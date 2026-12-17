@@ -107,6 +107,10 @@ made without a gable. The drill gauge's plate is as wide as its longest label, a
 cut, down to 1 mm. The shadow box's back panel is held by tabs through slots in the walls. The laptop stand's braces have
 shoulders that stop them against the sides. The top of the ramp's slope reaches the height of the step whatever its slope.
 
+**Mechanical parts, put right.** A stepper motor's holes on the plate with holes are the size its frame needs, not the
+plate's hole size. The motor bracket leaves the joint's play each side of the motor. A front panel's screw hole that would
+run past the edge is refused.
+
 ## 0.22.3 (2026-12-16)
 
 Nothing changes in what Burin does: same windows, same machine files, same saved projects. Inside,

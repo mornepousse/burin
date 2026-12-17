@@ -38,6 +38,7 @@ fn build(values: &Values, common: &Common) -> Result<Vec<Piece>, MakerProblem> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::geom::P;
     use crate::makers::find;
 
     /// The pieces at the start but for these.
@@ -79,10 +80,60 @@ mod tests {
         assert!(matches!(refused, Err(MakerProblem::NoRoom { .. })), "{refused:?}");
     }
 
+    /// How far a point is from the nearest edge of an outline.
+    fn distance_to(outline: &[P], point: P) -> f64 {
+        let mut nearest = f64::MAX;
+        for k in 0..outline.len() {
+            let (a, b) = (outline[k], outline[(k + 1) % outline.len()]);
+            let along = [b[0] - a[0], b[1] - a[1]];
+            let length_squared = along[0] * along[0] + along[1] * along[1];
+            let share = if length_squared > 0.0 {
+                (((point[0] - a[0]) * along[0] + (point[1] - a[1]) * along[1]) / length_squared).clamp(0.0, 1.0)
+            } else {
+                0.0
+            };
+            let closest = [a[0] + share * along[0], a[1] + share * along[1]];
+            nearest = nearest.min((point[0] - closest[0]).hypot(point[1] - closest[1]));
+        }
+        nearest
+    }
+
     #[test]
     fn the_parts_join_along_dovetails_the_width_of_the_panel_across() {
         let parts = made(&[]).unwrap();
         let tails = parts.iter().filter(|p| p.outline().len() > 8).count();
         assert!(tails >= parts.len() - 1, "{tails}");
+    }
+
+    /// The tails of the first part go into the sockets of the second without overlapping them, and with no more
+    /// room than the joint's play: the tip of each tail and the middle of each of its sides are a play from the wood
+    /// of the other part, at most. A thin cutter keeps the reliefs of the corners from reaching those places.
+    #[test]
+    fn a_tail_is_no_further_from_its_socket_than_the_play() {
+        let play = 0.1;
+        let pieces = MAKER.pieces(&Values::starting(SETTINGS), &Common::new(18.0, 1.0, play)).unwrap();
+        assert_eq!(pieces.len(), 2);
+        let (first, second) = (&pieces[0], &pieces[1]);
+        let joint_starts = second.outline().iter().map(|p| p[0]).fold(f64::MAX, f64::min);
+        let tails_end = first.outline().iter().map(|p| p[0]).fold(f64::MIN, f64::max);
+        let tail_tips: Vec<P> = first.outline().iter().filter(|p| (p[0] - tails_end).abs() < 1e-9).copied().collect();
+        assert!(tail_tips.len() >= 2, "{tail_tips:?}");
+        for tip in &tail_tips {
+            let gap = distance_to(second.outline(), *tip);
+            assert!(gap > 0.0 && gap <= play + 1e-9, "a tail's tip is {gap} from its socket");
+        }
+        let mut sides = 0;
+        for (k, a) in first.outline().iter().enumerate() {
+            let b = first.outline()[(k + 1) % first.outline().len()];
+            // A side of a tail is slanted and long; the short slanted pieces are the arcs of the reliefs.
+            let slanted = (a[0] - b[0]).abs() > 1e-6 && (a[1] - b[1]).abs() > 1e-6 && (a[0] - b[0]).hypot(a[1] - b[1]) > 3.0;
+            if slanted && a[0] >= joint_starts && b[0] >= joint_starts {
+                let middle = [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
+                let gap = distance_to(second.outline(), middle);
+                assert!(gap > 0.0 && gap <= play + 1e-9, "the side of a tail is {gap} from its socket");
+                sides += 1;
+            }
+        }
+        assert!(sides >= 2, "{sides} slanted sides of tails found");
     }
 }

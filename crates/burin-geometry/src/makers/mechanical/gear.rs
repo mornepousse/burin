@@ -14,8 +14,9 @@ const MATING: usize = 1;
 const RIM_ROOM: f64 = 4.0;
 
 /// The gear's settings; lengths in mm. The tooth size is the pitch circle's diameter divided by the number of teeth,
-/// so two gears with the same one turn together. A space between teeth at its root is about as wide as the tooth
-/// size, so 6 is the smallest a cutter of 6 can cut.
+/// so two gears with the same one turn together. Whether the cutter reaches the root of every space between teeth
+/// is checked on the profile itself (see `GearProfile`): 6 is the smallest tooth size a cutter of 6 passes, for every
+/// number of teeth from 10 to 60.
 const SETTINGS: &[Setting] = &[
     Setting::length("module", "Tooth size (pitch diameter per tooth)", 6.0, 6.0, 14.0),
     Setting::count("teeth", "Teeth", 16, 10, 60),
@@ -117,11 +118,14 @@ mod tests {
         let tips = tips(&gear, 66.0);
         // A tooth has a point at its middle on the tip circle, and two at the corners of its top: three each.
         assert_eq!(tips.len(), 20 * 3);
-        let middles: Vec<f64> = tips.iter().map(|a| a / (TAU / 20.0)).filter(|k| (k - k.round()).abs() < 1e-6).collect();
+        let mut middles: Vec<f64> = tips.iter().copied().filter(|a| (a / (TAU / 20.0) - (a / (TAU / 20.0)).round()).abs() < 1e-6).collect();
         assert_eq!(middles.len(), 20);
-        // The pitch on the pitch circle: its radius times the angle between two teeth.
-        let pitch = 60.0 * TAU / 20.0;
-        assert!((pitch - std::f64::consts::PI * 6.0).abs() < 1e-9);
+        // The pitch measured on the piece: the pitch circle's radius times the angle from one tooth to the next.
+        middles.sort_by(|a, b| a.total_cmp(b));
+        for pair in middles.windows(2) {
+            let pitch = 60.0 * (pair[1] - pair[0]);
+            assert!((pitch - std::f64::consts::PI * 6.0).abs() < 1e-6, "{pitch}");
+        }
     }
 
     #[test]

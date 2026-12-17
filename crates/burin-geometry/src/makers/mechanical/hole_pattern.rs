@@ -20,8 +20,8 @@ const MOTOR: usize = 3;
 /// drilled.
 const ROOM_TO_CUT: f64 = 0.1;
 
-/// The plate's settings; lengths in mm. The hole diameter is that of every pattern's holes, the fan's
-/// screws included; the others apply to their pattern only.
+/// The plate's settings; lengths in mm. The hole diameter is that of the holes of the grid and the circle and
+/// of the fan's screws; the motor's screws have the hole their frame gives. The others apply to their pattern only.
 const SETTINGS: &[Setting] = &[
     Setting::length("width", "Width", 120.0, 60.0, 1200.0),
     Setting::length("height", "Height", 80.0, 60.0, 1200.0),
@@ -53,10 +53,11 @@ fn build(values: &Values, common: &Common) -> Result<Vec<Piece>, MakerProblem> {
     let size = [values.get("width"), values.get("height")];
     let margin = values.get("margin");
     let inside = [size[0] - 2.0 * margin, size[1] - 2.0 * margin];
-    let hole = values.get("hole");
+    let pattern = values.count("pattern");
+    let hole = if pattern == MOTOR { Frame::chosen(values.count("motor")).screw_hole() } else { values.get("hole") };
     let mut plate = Piece::new("Plate", vec![[0.0, 0.0], [size[0], 0.0], size, [0.0, size[1]]]);
     let centre = [size[0] / 2.0, size[1] / 2.0];
-    let spots = match values.count("pattern") {
+    let spots = match pattern {
         CIRCLE => in_a_circle(centre, inside, hole, values.count("around"))?,
         FAN => {
             let (spots, opening) = for_a_fan(centre, inside, hole, values)?;
@@ -253,6 +254,22 @@ mod tests {
         assert_eq!(plate.cuts().len(), 1);
         let opening = size_of(&plate.cuts()[0]);
         assert!((opening[0] - 23.0).abs() < 0.01, "{opening:?}");
+    }
+
+    #[test]
+    fn the_motor_pattern_drills_each_frames_own_screw_hole_whatever_the_hole_setting_says() {
+        for (motor, screw_hole) in [(0.0, 2.7), (1.0, 3.4), (2.0, 3.4), (3.0, 5.2)] {
+            let plate = made(3, 5.0, &[("motor", motor)]);
+            assert_eq!(plate.drills().len() + plate.cuts().len() - 1, 4);
+            let holes: Vec<f64> = plate.drills().iter().map(|(_, dia)| *dia).collect();
+            assert!(holes.iter().all(|dia| (*dia - screw_hole).abs() < 1e-9), "motor {motor}: {holes:?}");
+        }
+    }
+
+    #[test]
+    fn the_hole_setting_still_sets_the_fan_screws_and_the_grid_holes() {
+        assert!(made(2, 4.0, &[]).drills().iter().all(|(_, dia)| *dia == 4.0));
+        assert!(made(0, 4.0, &[]).drills().iter().all(|(_, dia)| *dia == 4.0));
     }
 
     #[test]
