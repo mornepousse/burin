@@ -1,17 +1,21 @@
 //! A piece's geometry as plain data, to be turned, cut in two and made a piece again.
 
+use super::dovetail::Row;
 use super::piece::Piece;
 use crate::geom::P;
 
 /// What a piece is made of, without its name and its count: the outline anticlockwise and what is inside it.
 #[derive(Debug, Clone, PartialEq)]
 pub(super) struct Flat {
-    pub(super) outline: Vec<P>,
-    pub(super) cuts: Vec<Vec<P>>,
-    pub(super) pockets: Vec<(Vec<P>, f64)>,
-    pub(super) drills: Vec<(P, f64)>,
-    pub(super) engraved: Vec<Vec<P>>,
+    outline: Vec<P>,
+    cuts: Vec<Vec<P>>,
+    pockets: Vec<(Vec<P>, f64)>,
+    drills: Vec<(P, f64)>,
+    engraved: Vec<Vec<P>>,
 }
+
+/// How near two lengths may be and be the same, in mm.
+const SAME_MM: f64 = 1e-9;
 
 /// A closed line as seen with its two axes swapped: the same shape mirrored, turning the other way round, so the
 /// points are taken in the other order to turn as they did.
@@ -24,6 +28,11 @@ fn swapped(points: &[P]) -> Vec<P> {
 }
 
 impl Flat {
+    /// An outline with nothing inside it.
+    fn bare(outline: Vec<P>) -> Flat {
+        Flat { outline, cuts: Vec::new(), pockets: Vec::new(), drills: Vec::new(), engraved: Vec::new() }
+    }
+
     /// The geometry of `piece`.
     pub(super) fn of(piece: &Piece) -> Flat {
         Flat {
@@ -83,6 +92,67 @@ impl Flat {
         spans.extend(self.drills.iter().map(|(at, dia)| [at[0] - dia / 2.0, at[0] + dia / 2.0]));
         spans.extend(self.engraved.iter().map(|line| of(line)));
         spans
+    }
+
+    /// Where the piece's bottom and top are across `band` when they are straight and level through all of it and
+    /// nothing else comes into it: no other line of the outline, no cut, pocket, hole or engraving.
+    pub(super) fn straight_between(&self, band: [f64; 2]) -> Option<[f64; 2]> {
+        let n = self.outline.len();
+        let (mut bottom, mut top) = (None, None);
+        for k in 0..n {
+            let (a, b) = (self.outline[k], self.outline[(k + 1) % n]);
+            let (low, high) = (a[0].min(b[0]), a[0].max(b[0]));
+            if low >= band[1] || high <= band[0] {
+                continue;
+            }
+            let level = (a[1] - b[1]).abs() < SAME_MM && low <= band[0] && high >= band[1];
+            match (level, b[0] > a[0]) {
+                (true, true) if bottom.is_none() => bottom = Some(a[1]),
+                (true, false) if top.is_none() => top = Some(a[1]),
+                _ => return None,
+            }
+        }
+        let meets = self.inner_spans().iter().any(|span| span[0] < band[1] && span[1] > band[0]);
+        match (bottom, top) {
+            (Some(low), Some(high)) if high > low && !meets => Some([low, high]),
+            _ => None,
+        }
+    }
+
+    /// The points of the outline from number `from` to number `to`, going round, both included.
+    fn between(&self, from: usize, to: usize) -> Vec<P> {
+        let n = self.outline.len();
+        let mut points = Vec::new();
+        let mut at = from % n;
+        loop {
+            points.push(self.outline[at]);
+            if at == to % n {
+                return points;
+            }
+            at = (at + 1) % n;
+        }
+    }
+
+    /// The piece cut at the row: what is before it with the tails, and what is after it with the sockets. Its cuts,
+    /// pockets, holes and engravings go to the part they are in.
+    pub(super) fn cut_at(&self, row: &Row) -> (Flat, Flat) {
+        let n = self.outline.len();
+        let tails = row.tails();
+        let (foot, head) = (tails[0], tails[tails.len() - 1]);
+        let level = |k: usize, y: f64| {
+            let (a, b) = (self.outline[k], self.outline[(k + 1) % n]);
+            (a[1] - y).abs() < SAME_MM && (b[1] - y).abs() < SAME_MM && a[0].min(b[0]) <= foot[0] && a[0].max(b[0]) >= foot[0]
+        };
+        let bottom = (0..n).find(|k| level(*k, foot[1]) && self.outline[(k + 1) % n][0] > self.outline[*k][0]);
+        let top = (0..n).find(|k| level(*k, head[1]) && self.outline[(k + 1) % n][0] < self.outline[*k][0]);
+        let (bottom, top) = (bottom.unwrap_or(0), top.unwrap_or(0));
+        let mut before_outline = self.between(top + 1, bottom);
+        before_outline.extend(tails);
+        let mut after_outline = self.between(bottom + 1, top);
+        after_outline.extend(row.sockets());
+        let (mut before, mut after) = (Flat::bare(before_outline), Flat::bare(after_outline));
+        self.share_inside(foot[0], &mut before, &mut after);
+        (before, after)
     }
 
     /// The part of the inner features whose middle is before `at` along the first axis, and the rest.

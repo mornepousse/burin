@@ -35,7 +35,7 @@ top of the wall, or a finger notch. What doesn't fit says why. The values are ke
 a model left alone is cut exactly as before.
 
 **Stackable models, and pieces longer than the sheet.** Two more choices in the Assembly block of the Make tab. Stackable
-(on the open-front box, the compartment, divider, slanted and stepped trays, the paint box and the pen holder) gives
+(on the open-front box, the compartment and divider trays, the paint box and the pen holder) gives
 the walls feet under them and matching recesses in their tops, so a second identical model sits in the first and can't
 slide; the feet are two boards long and half a board deep, with sloped sides, and the recesses leave the joint play. Split
 pieces longer than cuts any piece longer than the length you give (the sheet's longer side to start) across, into parts

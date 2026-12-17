@@ -120,6 +120,9 @@ fn said(problem: &MakerProblem, doc: &Doc) -> String {
             "The piece called {} would cross itself: its fingers, slots or handle run into each other. Take fewer fingers, smaller bolts or another handle.",
             tr(piece)
         ),
+        MakerProblem::RaisedHandleStacks => {
+            tr("A raised handle sticks up above the top: stacked boxes would rest on it. Choose another handle or untick Stackable.").into()
+        }
         MakerProblem::SplitBlocked { piece } => tf!(
             "The piece called {} can't be split: no line across it is free of holes, slots, pockets and fingers. Take another length to split at, or other settings.",
             tr(piece)

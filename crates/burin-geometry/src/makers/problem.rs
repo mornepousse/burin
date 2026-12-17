@@ -24,6 +24,8 @@ pub enum MakerProblem {
     HandlesOverSlots { piece: &'static str },
     /// The outline of a piece, which is named, crosses itself: its fingers, slots or handle run into each other.
     OutlineCrosses { piece: &'static str },
+    /// A raised handle sticks up above the top of the walls, so a model stacked on this one would rest on it.
+    RaisedHandleStacks,
     /// The piece, which is named, is longer than the limit and has no line across it free of holes, pockets, slots
     /// and fingers where it can be cut for dovetails.
     SplitBlocked { piece: &'static str },

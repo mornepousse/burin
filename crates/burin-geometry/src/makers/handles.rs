@@ -61,6 +61,7 @@ impl Top {
 pub(super) fn handled(piece: Piece, common: &Common) -> Result<Piece, MakerProblem> {
     match common.assembly().handle() {
         Handle::None => Ok(piece),
+        Handle::Raised { .. } if common.assembly().stackable() => Err(MakerProblem::RaisedHandleStacks),
         Handle::HandHole { width, height } => hand_hole(piece, common, [width, height]),
         Handle::Raised { width, height } => raised(piece, common, [width, height]),
         Handle::Notch { width, depth } => notch(piece, common, [width, depth]),

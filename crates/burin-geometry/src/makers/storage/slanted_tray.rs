@@ -21,7 +21,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     about: "A row of compartments with a high back and a low front, to pick cards, tokens or small parts from.",
     settings: SETTINGS,
     joints: Joints::FingersAndHandles,
-    stackable: true,
+    stackable: false,
     build,
 };
 

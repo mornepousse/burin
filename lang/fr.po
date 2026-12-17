@@ -10640,3 +10640,6 @@ msgstr "Couper les pièces plus longues que"
 
 msgid "A piece longer than this is cut across its length into parts joined by a row of dovetails, to fit a smaller sheet. The cut goes where the piece is straight."
 msgstr "Une pièce plus longue que cela est coupée en travers en parties réunies par une rangée de queues d'aronde, pour tenir sur une plaque plus petite. La coupe passe là où la pièce est droite."
+
+msgid "A raised handle sticks up above the top: stacked boxes would rest on it. Choose another handle or untick Stackable."
+msgstr "Une poignée surélevée dépasse du haut : les boîtes empilées reposeraient dessus. Choisissez une autre poignée ou décochez Empilable."

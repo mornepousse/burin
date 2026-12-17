@@ -188,3 +188,28 @@ fn a_wall_with_fingers_shorter_than_two_boards_gets_a_shorter_foot_not_under_a_b
         assert!(foot[1] - foot[0] < 2.0 * T && foot[1] - foot[0] > 0.0, "{bottoms:?}");
     }
 }
+
+#[test]
+fn a_raised_handle_is_refused_with_stackable_and_the_other_handles_still_build() {
+    use crate::makers::Handle;
+    let with = |handle| Common::new(T, 6.0, PLAY).with_assembly(Assembly::glued().with_stackable(true).with_handle(handle));
+    // A deep box: the recess in the middle of a side's top leaves two level stretches, each long enough for a hand hole.
+    let mut values = Values::starting(open_box().settings);
+    values.set(open_box().settings.iter().find(|s| s.key() == "depth").unwrap(), 500.0);
+    let raised = open_box().pieces(&values, &with(Handle::Raised { width: 90.0, height: 28.0 }));
+    assert_eq!(raised, Err(MakerProblem::RaisedHandleStacks));
+    for handle in [Handle::HandHole { width: 90.0, height: 28.0 }, Handle::Notch { width: 40.0, depth: 20.0 }] {
+        let built = open_box().pieces(&values, &with(handle));
+        assert!(built.is_ok(), "{handle:?}: {built:?}");
+    }
+    // Without Stackable the raised handle is as it was.
+    let plain = Common::new(T, 6.0, PLAY).with_assembly(Assembly::glued().with_handle(Handle::Raised { width: 90.0, height: 28.0 }));
+    assert!(open_box().pieces(&values, &plain).is_ok());
+}
+
+#[test]
+fn the_slanted_and_stepped_trays_do_not_stack() {
+    for key in ["slanted_tray", "stepped_tray"] {
+        assert!(!find(key).unwrap().stackable, "{key}");
+    }
+}

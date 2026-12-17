@@ -10,7 +10,6 @@ use super::dovetail::{Dovetail, Row};
 use super::flat::Flat;
 use super::piece::Piece;
 use super::problem::MakerProblem;
-use crate::geom::P;
 use std::sync::Mutex;
 
 /// How far the line may move from where it would be, as a share of the piece's length.
@@ -78,7 +77,7 @@ fn parts_of(whole: Flat, piece: &Piece, limit: f64, common: &Common) -> Result<V
             return Err(MakerProblem::NoRoom { what: "The length to split at is too short for the dovetails" });
         }
         let row = line_for(&rest, total, limit, &dovetail, common, piece.name())?;
-        let (first, others) = cut_at(&rest, &row);
+        let (first, others) = rest.cut_at(&row);
         parts.push(first);
         rest = others;
     }
@@ -113,7 +112,7 @@ fn line_for(
                 if at < lowest || at > highest {
                     continue;
                 }
-                let Some(range) = straight_between(rest, [at - margin, at + reach + margin]) else { continue };
+                let Some(range) = rest.straight_between([at - margin, at + reach + margin]) else { continue };
                 match dovetail.row(range, at) {
                     Some(row) => return Ok(row),
                     None => too_narrow = true,
@@ -123,68 +122,6 @@ fn line_for(
         }
     }
     Err(if too_narrow { MakerProblem::SplitTooNarrow { piece: name } } else { MakerProblem::SplitBlocked { piece: name } })
-}
-
-/// Where the piece's bottom and top are across `band` when they are straight and level through all of it and nothing
-/// else comes into it: no other line of the outline, no cut, pocket, hole or engraving.
-fn straight_between(flat: &Flat, band: [f64; 2]) -> Option<[f64; 2]> {
-    let n = flat.outline.len();
-    let (mut bottom, mut top) = (None, None);
-    for k in 0..n {
-        let (a, b) = (flat.outline[k], flat.outline[(k + 1) % n]);
-        let (low, high) = (a[0].min(b[0]), a[0].max(b[0]));
-        if low >= band[1] || high <= band[0] {
-            continue;
-        }
-        let level = (a[1] - b[1]).abs() < SAME_MM && low <= band[0] && high >= band[1];
-        match (level, b[0] > a[0]) {
-            (true, true) if bottom.is_none() => bottom = Some(a[1]),
-            (true, false) if top.is_none() => top = Some(a[1]),
-            _ => return None,
-        }
-    }
-    let meets = flat.inner_spans().iter().any(|span| span[0] < band[1] && span[1] > band[0]);
-    match (bottom, top) {
-        (Some(low), Some(high)) if high > low && !meets => Some([low, high]),
-        _ => None,
-    }
-}
-
-/// The points of the outline from number `from` to number `to`, going round, both included.
-fn between(outline: &[P], from: usize, to: usize) -> Vec<P> {
-    let n = outline.len();
-    let mut points = Vec::new();
-    let mut at = from % n;
-    loop {
-        points.push(outline[at]);
-        if at == to % n {
-            return points;
-        }
-        at = (at + 1) % n;
-    }
-}
-
-/// The piece cut at the row: what is before it with the tails, and what is after it with the sockets. Its cuts, pockets,
-/// holes and engravings go to the part they are in.
-fn cut_at(rest: &Flat, row: &Row) -> (Flat, Flat) {
-    let n = rest.outline.len();
-    let tails = row.tails();
-    let (foot, head) = (tails[0], tails[tails.len() - 1]);
-    let level = |k: usize, y: f64| {
-        let (a, b) = (rest.outline[k], rest.outline[(k + 1) % n]);
-        (a[1] - y).abs() < SAME_MM && (b[1] - y).abs() < SAME_MM && a[0].min(b[0]) <= foot[0] && a[0].max(b[0]) >= foot[0]
-    };
-    let bottom = (0..n).find(|k| level(*k, foot[1]) && rest.outline[(k + 1) % n][0] > rest.outline[*k][0]);
-    let top = (0..n).find(|k| level(*k, head[1]) && rest.outline[(k + 1) % n][0] < rest.outline[*k][0]);
-    let (bottom, top) = (bottom.unwrap_or(0), top.unwrap_or(0));
-    let mut before_outline = between(&rest.outline, top + 1, bottom);
-    before_outline.extend(tails);
-    let mut after_outline = between(&rest.outline, bottom + 1, top);
-    after_outline.extend(row.sockets());
-    let empty = |outline: Vec<P>| Flat { outline, cuts: Vec::new(), pockets: Vec::new(), drills: Vec::new(), engraved: Vec::new() };
-    let (mut before, mut after) = (empty(before_outline), empty(after_outline));
-    rest.share_inside(foot[0], &mut before, &mut after);
-    (before, after)
 }
 
 /// The name of part `number` of `total` of the piece called `name`: the piece's name, the word part and the place.
