@@ -10587,8 +10587,8 @@ msgstr "La poignée couperait les fentes de la pièce « {} » : faites-la plus 
 msgid "The slots for the bolts and nuts are only {} {} wide, narrower than the cutter ({} {}): take a cutter of {} {} or less, or other bolts."
 msgstr "Les fentes des boulons et des écrous ne font que {} {} de large, moins que la fraise ({} {}) : prenez une fraise de {} {} au plus, ou d'autres boulons."
 
-msgid "The piece called {} would cross itself: its fingers, slots or handle run into each other. Take fewer fingers, smaller bolts or another handle."
-msgstr "La pièce « {} » se couperait elle-même : ses doigts, ses fentes ou sa poignée se rentrent dedans. Prenez moins de doigts, des boulons plus petits ou une autre poignée."
+msgid "The piece called {} would cross itself: two of its edges run into each other. Change the settings that bring them together."
+msgstr "La pièce « {} » se couperait elle-même : deux de ses bords se rentrent dedans. Changez les réglages qui les rapprochent."
 
 msgid "The piece called {} can't be split: no line across it is free of holes, slots, pockets and fingers. Take another length to split at, or other settings."
 msgstr "La pièce « {} » ne peut pas être coupée en parties : aucune ligne qui la traverse n'est libre de trous, de fentes, de poches et de doigts. Prenez une autre longueur de coupe, ou d'autres réglages."

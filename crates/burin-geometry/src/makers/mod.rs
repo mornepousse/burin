@@ -35,7 +35,7 @@ mod wall;
 pub use assembly::{Assembly, Handle, FIRST_BOLT_LENGTH_MM, FIRST_HAND_HOLE_MM, FIRST_NOTCH_MM, FIRST_SCREW_MM};
 pub use catalogue::{catalogue, find, MAKERS};
 pub use checks::machinable;
-pub use common::Common;
+pub use common::{within, Common, BOARD_MM, CUTTER_MM, PLAY_MM};
 pub use family::Family;
 pub use maker::{Joints, Maker};
 pub use piece::Piece;

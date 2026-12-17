@@ -3,6 +3,7 @@
 
 mod assembly;
 mod checks;
+mod common;
 mod every_maker;
 pub(in crate::makers) mod fingers;
 mod glued;

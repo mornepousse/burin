@@ -106,7 +106,7 @@ fn said(problem: &MakerProblem, doc: &Doc) -> String {
             tf!("The handle doesn't fit the piece called {}: make it smaller, taller than the cutter, or choose another.", tr(piece))
         }
         MakerProblem::OutlineCrosses { piece } => tf!(
-            "The piece called {} would cross itself: its fingers, slots or handle run into each other. Take fewer fingers, smaller bolts or another handle.",
+            "The piece called {} would cross itself: two of its edges run into each other. Change the settings that bring them together.",
             tr(piece)
         ),
         MakerProblem::RaisedHandleStacks => {

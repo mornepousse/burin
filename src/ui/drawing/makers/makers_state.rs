@@ -6,7 +6,7 @@ use super::preview;
 use super::types::Made;
 use crate::cam::toolpath::OpKind;
 use crate::geom::Path;
-use crate::makers::{self, Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Values};
+use crate::makers::{self, within, Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Values, BOARD_MM, CUTTER_MM, PLAY_MM};
 use crate::project::{Doc, Units};
 use std::collections::{BTreeMap, HashMap};
 
@@ -134,16 +134,19 @@ impl MakersState {
         self.assembly.show(ui, maker, to_mm, doc.job.unit(), [common.thickness(), common.cutter(), sheet]);
     }
 
-    pub(super) fn set_thickness(&mut self, mm: f64) {
-        self.thickness = Some(mm);
+    /// The board's thickness, in mm, brought within the boards a model takes.
+    pub(in crate::ui) fn set_thickness(&mut self, mm: f64) {
+        self.thickness = Some(within(mm, BOARD_MM));
     }
 
+    /// The cutter's diameter, in mm, brought within the cutters a model takes.
     pub(in crate::ui) fn set_cutter(&mut self, mm: f64) {
-        self.cutter = Some(mm);
+        self.cutter = Some(within(mm, CUTTER_MM));
     }
 
-    pub(super) fn set_play(&mut self, mm: f64) {
-        self.play = mm;
+    /// The play of the joints, in mm, brought within what a joint takes.
+    pub(in crate::ui) fn set_play(&mut self, mm: f64) {
+        self.play = within(mm, PLAY_MM);
     }
 
     /// Whether each piece gets its name written on it, to change.
