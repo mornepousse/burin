@@ -120,6 +120,13 @@ fn said(problem: &MakerProblem, doc: &Doc) -> String {
             "The piece called {} would cross itself: its fingers, slots or handle run into each other. Take fewer fingers, smaller bolts or another handle.",
             tr(piece)
         ),
+        MakerProblem::SplitBlocked { piece } => tf!(
+            "The piece called {} can't be split: no line across it is free of holes, slots, pockets and fingers. Take another length to split at, or other settings.",
+            tr(piece)
+        ),
+        MakerProblem::SplitTooNarrow { piece } => {
+            tf!("The piece called {} is too narrow across for dovetails the cutter can cut: split it at a longer length, or take a smaller cutter.", tr(piece))
+        }
         MakerProblem::HandlesOverSlots { piece } => {
             tf!("The handle would cross the slots of the piece called {}: make it narrower, or choose a raised handle.", tr(piece))
         }

@@ -4,8 +4,9 @@
 use crate::{Doc, Prim, Units};
 use burin_base::formula::MM_PER_INCH;
 use burin_base::i18n::tr;
+use burin_base::tf;
 use burin_geometry::geom::{self, Path, P};
-use burin_geometry::makers::{Common, Piece};
+use burin_geometry::makers::{self, Common, Piece};
 
 /// How far apart the pieces are, and from the sheet's edges, in cutter diameters: room for the
 /// cutter to go round each one.
@@ -119,7 +120,7 @@ impl Placed {
 
     /// Puts this copy in the project, on the layer worked on, noting its shapes in `made`.
     fn add_to(self, doc: &mut Doc, labels: bool, made: &mut MadePieces) {
-        let name = tr(self.name);
+        let name = shown_name(self.name);
         let outline = doc.add_vector(self.cut, Prim::Free);
         let mut piece = vec![outline];
         made.outlines.push(outline);
@@ -140,12 +141,20 @@ impl Placed {
             made.engravings.push(engraving);
         }
         if labels {
-            let prim = label(name, self.room);
+            let prim = label(&name, self.room);
             piece.push(doc.add_vector(prim.paths(), prim));
         }
         if piece.len() > 1 {
-            doc.pieces_mut().make_named(&piece, name);
+            doc.pieces_mut().make_named(&piece, &name);
         }
+    }
+}
+
+/// A piece's name in the current language; a part of a split piece is the piece's name and its place: "Side part 1/2".
+fn shown_name(name: &'static str) -> String {
+    match makers::part_of(name) {
+        Some((piece, place)) => tf!("{} part {}", tr(piece), place),
+        None => tr(name).to_string(),
     }
 }
 

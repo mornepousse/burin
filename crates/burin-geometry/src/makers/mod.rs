@@ -12,7 +12,10 @@ mod boxes;
 mod catalogue;
 mod checks;
 mod common;
+mod corners;
+mod dovetail;
 mod family;
+mod flat;
 mod handles;
 mod joints;
 mod maker;
@@ -21,6 +24,7 @@ mod piece;
 mod problem;
 mod screws;
 mod setting;
+mod split;
 mod stackable;
 mod storage;
 mod values;
@@ -34,6 +38,7 @@ pub use maker::{Joints, Maker};
 pub use piece::Piece;
 pub use problem::MakerProblem;
 pub use setting::{Setting, SettingKind};
+pub use split::part_of;
 pub use values::Values;
 
 #[cfg(test)]

@@ -105,7 +105,9 @@ impl MakersState {
     pub(super) fn show_assembly(&mut self, ui: &mut egui::Ui, doc: &Doc) {
         let Some(maker) = self.chosen().filter(|m| m.joints != Joints::None) else { return };
         let common = self.common(doc);
-        self.assembly.show(ui, maker, mm_per_unit(doc), doc.job.unit(), [common.thickness(), common.cutter()]);
+        let to_mm = mm_per_unit(doc);
+        let sheet = doc.job.width().max(doc.job.height()) * to_mm;
+        self.assembly.show(ui, maker, to_mm, doc.job.unit(), [common.thickness(), common.cutter(), sheet]);
     }
 
     pub(super) fn set_thickness(&mut self, mm: f64) {
@@ -185,6 +187,11 @@ impl MakersState {
     pub(in crate::ui) fn preview_pieces(&self) -> Vec<(&'static str, [f64; 2])> {
         let Some(Made { pieces: Ok(pieces), .. }) = &self.made else { return Vec::new() };
         pieces.iter().map(|p| (p.name(), p.size())).collect()
+    }
+
+    /// The length pieces are split at when the box is ticked, in mm.
+    pub(in crate::ui) fn split_length_mm(&self) -> f64 {
+        self.assembly.split_length_mm()
     }
 
     /// The holes, drilled or cut, in the pieces last worked out.

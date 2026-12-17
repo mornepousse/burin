@@ -386,3 +386,28 @@ fn only_the_models_that_can_stack_offer_it_and_ticking_it_puts_feet_under_the_wa
     assert!(h.query_by_label("Screw holes").is_some());
     assert!(h.query_by_label("Stackable").is_none());
 }
+
+#[test]
+fn splitting_starts_at_the_sheets_longer_side_and_cuts_the_long_pieces_into_parts() {
+    let mut h = open_box_open();
+    click(&mut h, "Storage");
+    h.get_by_label("Storage Shelf").scroll_to_me();
+    h.run_steps(8);
+    click(&mut h, "Storage Shelf");
+    h.state_mut().shape_windows.makers.set_value("width", 900.0);
+    h.run();
+    let names = |h: &Harness<'static, App>| -> Vec<&'static str> {
+        h.state().shape_windows.makers.preview_pieces().into_iter().map(|(n, _)| n).collect()
+    };
+    assert!(!names(&h).iter().any(|n| n.contains(" part ")));
+    h.get_by_label("Split pieces longer than").scroll_to_me();
+    h.run_steps(8);
+    click(&mut h, "Split pieces longer than");
+    // The sheet is 600 by 400.
+    assert_eq!(h.state().shape_windows.makers.split_length_mm(), 600.0);
+    assert!(names(&h).contains(&"Floor part 1/2"), "{:?}", names(&h));
+    h.get_by_label("Split pieces longer than").scroll_to_me();
+    h.run_steps(8);
+    click(&mut h, "Split pieces longer than");
+    assert!(!names(&h).iter().any(|n| n.contains(" part ")));
+}

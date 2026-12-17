@@ -13,6 +13,8 @@ use egui::{RichText, Ui};
 const BOX_WIDTH: f32 = 56.0;
 /// The finger width to start with, in boards.
 const FINGER_BOARDS: f64 = 3.0;
+/// The length to split pieces at when the sheet's size is not known, in mm.
+const FIRST_SPLIT_MM: f64 = 600.0;
 
 /// The handle styles, in the order of their pills.
 const NO_HANDLE: usize = 0;
@@ -33,6 +35,9 @@ pub(super) struct AssemblyForm {
     hand_hole: [f64; 2],
     notch: [f64; 2],
     stackable: bool,
+    split: bool,
+    /// The length pieces are split at, in mm; none yet until the box is first ticked.
+    split_length: f64,
 }
 
 impl Default for AssemblyForm {
@@ -49,6 +54,8 @@ impl Default for AssemblyForm {
             hand_hole: FIRST_HAND_HOLE_MM,
             notch: FIRST_NOTCH_MM,
             stackable: false,
+            split: false,
+            split_length: 0.0,
         }
     }
 }
@@ -76,18 +83,22 @@ impl AssemblyForm {
         if self.stackable {
             assembly = assembly.with_stackable(true);
         }
+        if self.split {
+            assembly = assembly.with_split_longer_than(self.split_length);
+        }
         assembly.with_handle(handle)
     }
 
     /// The block, for a model jointed in this way: `to_mm` mm to a unit of the job, `thickness` the board's in mm,
-    /// and `cutter` the cutter's.
-    pub(super) fn show(&mut self, ui: &mut Ui, maker: &Maker, to_mm: f64, unit: &str, [thickness, cutter]: [f64; 2]) {
+    /// `cutter` the cutter's, and `sheet` the longer side of the job's sheet in mm.
+    pub(super) fn show(&mut self, ui: &mut Ui, maker: &Maker, to_mm: f64, unit: &str, [thickness, cutter, sheet]: [f64; 3]) {
         crate::ui::small_caps(ui, tr("Assembly"));
         self.screw_rows(ui, to_mm, unit, cutter);
         self.finger_row(ui, to_mm, unit, thickness);
         if maker.stackable {
             self.stackable_row(ui);
         }
+        self.split_row(ui, to_mm, unit, sheet);
         if maker.joints.has_handles() {
             self.handle_rows(ui, to_mm, unit);
         }
@@ -98,6 +109,24 @@ impl AssemblyForm {
         ui.checkbox(&mut self.stackable, tr("Stackable")).on_hover_text(tr(
             "Feet under the walls and matching recesses in their tops: an identical model put on this one sits in them and can't slide.",
         ));
+    }
+
+    /// Pieces longer than a length cut across into parts joined by dovetails.
+    fn split_row(&mut self, ui: &mut Ui, to_mm: f64, unit: &str, sheet: f64) {
+        let was = self.split;
+        ui.checkbox(&mut self.split, tr("Split pieces longer than")).on_hover_text(tr(
+            "A piece longer than this is cut across its length into parts joined by a row of dovetails, to fit a smaller sheet. The cut goes where the piece is straight.",
+        ));
+        if self.split && !was && self.split_length <= 0.0 {
+            self.split_length = if sheet > 0.0 { sheet } else { FIRST_SPLIT_MM };
+        }
+        if self.split {
+            // On a line of its own: beside the label it would run out of the tab.
+            ui.horizontal(|ui| {
+                length_box(ui, &mut self.split_length, to_mm);
+                ui.label(unit);
+            });
+        }
     }
 
     /// Screw holes in the fingers, and how wide; wood screws, or bolts of a metric size and how long.
@@ -189,6 +218,14 @@ impl AssemblyForm {
             let note = tr("Every inside corner is cleared for the cutter.");
             ui.label(RichText::new(note).size(11.5).color(MUTED()));
         }
+    }
+}
+
+/// Test helper: what was chosen.
+#[cfg(test)]
+impl AssemblyForm {
+    pub(super) fn split_length_mm(&self) -> f64 {
+        self.split_length
     }
 }
 

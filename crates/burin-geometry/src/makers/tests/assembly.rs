@@ -299,7 +299,7 @@ fn every_maker_builds_with_screws_bolts_handles_and_fingers_of_a_width_asked() {
         ),
         (6.0, Assembly::glued().with_screws(5.5).with_handle(Handle::Raised { width: 90.0, height: 28.0 }), false),
         (6.0, Assembly::glued().with_finger_width(30.0).with_handle(Handle::Notch { width: 40.0, depth: 20.0 }), false),
-        (6.0, Assembly::glued().with_stackable(true), true),
+        (6.0, Assembly::glued().with_stackable(true).with_split_longer_than(250.0), true),
         (3.0, Assembly::glued().with_stackable(true).with_screws(3.5).with_handle(Handle::HandHole { width: 90.0, height: 28.0 }), true),
     ];
     let mut built_with_bolts = 0;

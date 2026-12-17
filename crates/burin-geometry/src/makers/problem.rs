@@ -24,4 +24,9 @@ pub enum MakerProblem {
     HandlesOverSlots { piece: &'static str },
     /// The outline of a piece, which is named, crosses itself: its fingers, slots or handle run into each other.
     OutlineCrosses { piece: &'static str },
+    /// The piece, which is named, is longer than the limit and has no line across it free of holes, pockets, slots
+    /// and fingers where it can be cut for dovetails.
+    SplitBlocked { piece: &'static str },
+    /// The piece, which is named, is too narrow across for even one dovetail the cutter can cut.
+    SplitTooNarrow { piece: &'static str },
 }

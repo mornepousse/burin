@@ -40,12 +40,14 @@ pub struct Assembly {
     handle: Handle,
     /// Walls with feet at their bottom and recesses at their top, so an identical model sits on this one.
     stackable: bool,
+    /// Pieces longer than this, in mm, are cut across their length into parts joined by dovetails.
+    split_longer_than: Option<f64>,
 }
 
 impl Assembly {
     /// Glued: no screws, no handles, the fingers as the model makes them.
     pub const fn glued() -> Assembly {
-        Assembly { screws: None, nut: None, finger_width: None, handle: Handle::None, stackable: false }
+        Assembly { screws: None, nut: None, finger_width: None, handle: Handle::None, stackable: false, split_longer_than: None }
     }
 
     /// The same with a screw hole of this diameter in every finger.
@@ -73,6 +75,11 @@ impl Assembly {
         Assembly { stackable, ..self }
     }
 
+    /// The same with the pieces longer than `length` mm cut into parts joined by dovetails.
+    pub fn with_split_longer_than(self, length: f64) -> Assembly {
+        Assembly { split_longer_than: Some(length), ..self }
+    }
+
     pub fn screws(&self) -> Option<f64> {
         self.screws
     }
@@ -95,5 +102,10 @@ impl Assembly {
     /// Whether the walls take feet and recesses.
     pub fn stackable(&self) -> bool {
         self.stackable
+    }
+
+    /// The length, in mm, above which a piece is split, when asked.
+    pub fn split_longer_than(&self) -> Option<f64> {
+        self.split_longer_than
     }
 }

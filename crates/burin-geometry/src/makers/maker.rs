@@ -7,6 +7,7 @@ use super::piece::Piece;
 use super::problem::MakerProblem;
 use super::screws::outlines_clear;
 use super::setting::Setting;
+use super::split::split_long_pieces;
 use super::stackable::slots_clear;
 use super::values::Values;
 
@@ -53,7 +54,8 @@ impl Maker {
         // Feet and recesses only where the model says it can stack.
         let assembly = common.assembly().with_stackable(common.assembly().stackable() && self.stackable);
         let common = &common.with_assembly(assembly);
-        let pieces = (self.build)(values, common)?;
+        let built = (self.build)(values, common)?;
+        let pieces = split_long_pieces(built, common)?;
         machinable(&pieces, common)?;
         outlines_clear(&pieces)?;
         slots_clear(&pieces, common)?;

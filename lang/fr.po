@@ -10608,8 +10608,14 @@ msgstr "Les fentes des boulons et des écrous ne font que {} {} de large, moins 
 msgid "The piece called {} would cross itself: its fingers, slots or handle run into each other. Take fewer fingers, smaller bolts or another handle."
 msgstr "La pièce « {} » se couperait elle-même : ses doigts, ses fentes ou sa poignée se rentrent dedans. Prenez moins de doigts, des boulons plus petits ou une autre poignée."
 
+msgid "The piece called {} can't be split: no line across it is free of holes, slots, pockets and fingers. Take another length to split at, or other settings."
+msgstr "La pièce « {} » ne peut pas être coupée en parties : aucune ligne qui la traverse n'est libre de trous, de fentes, de poches et de doigts. Prenez une autre longueur de coupe, ou d'autres réglages."
 
+msgid "The piece called {} is too narrow across for dovetails the cutter can cut: split it at a longer length, or take a smaller cutter."
+msgstr "La pièce « {} » est trop étroite pour des queues d'aronde que la fraise peut découper : coupez-la à une plus grande longueur, ou prenez une fraise plus petite."
 
+msgid "{} part {}"
+msgstr "{} partie {}"
 
 msgid "A recess"
 msgstr "Un évidement"
@@ -10620,6 +10626,8 @@ msgstr "Pas de place pour les pieds et les évidements entre les doigts"
 msgid "The recesses of the walls run into a slot or a hole"
 msgstr "Les évidements des parois tombent sur une fente ou un trou"
 
+msgid "The length to split at is too short for the dovetails"
+msgstr "La longueur de coupe est trop courte pour les queues d'aronde"
 
 msgid "Stackable"
 msgstr "Empilable"
@@ -10627,4 +10635,8 @@ msgstr "Empilable"
 msgid "Feet under the walls and matching recesses in their tops: an identical model put on this one sits in them and can't slide."
 msgstr "Des pieds sous les parois et des évidements assortis dans leur haut : un modèle identique posé dessus s'y loge et ne peut pas glisser."
 
+msgid "Split pieces longer than"
+msgstr "Couper les pièces plus longues que"
 
+msgid "A piece longer than this is cut across its length into parts joined by a row of dovetails, to fit a smaller sheet. The cut goes where the piece is straight."
+msgstr "Une pièce plus longue que cela est coupée en travers en parties réunies par une rangée de queues d'aronde, pour tenir sur une plaque plus petite. La coupe passe là où la pièce est droite."
