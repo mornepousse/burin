@@ -6,83 +6,61 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
 
 ## Unreleased
 
-**A Make tab, for things ready to make.** A fifth tab on the left shows models of things to cut on the
-router, in families, each with a picture of its pieces. Choose one, set its sizes, and see its pieces
-change as you type; the board, the cutter and the joint play are set once at the top. Place on the
-Sheet puts the pieces on a layer of their own, each named, with toolpaths that drill their holes, and
-opens a profile that cuts them out. One undo takes it all back. The first model is a plate with holes
-in a grid, in a circle or to mount a fan, and shows only the settings of the pattern chosen. In the
-Boxes family, beside the box maker, is a box with no top and no front, its base, back and sides jointed
-with fingers. More will come.
+**A Make tab, for things ready to make.** A fifth tab on the left holds a catalogue of things to cut on the router,
+in six families, each model a row with its name, a line about what it is and a picture of its pieces. Choose a model
+and the list folds to it, with its settings, its pieces drawn as you type and the Place on the Sheet button right
+under it; "Show all models" brings the list back. The board's thickness, the cutter's diameter and the joint play are
+set once at the top, in the job's unit, and kept from one model to the next. Place on the Sheet lays the pieces in
+rows from the corner of the sheet, each named, in one step of undo, and makes no toolpath: each kind of shape goes on
+a layer of its own, called by the model's name, so you choose the toolpath for each: the outlines with their
+cut-outs, the holes to drill (a layer for each diameter), the pockets (a layer for each depth, the depth in its
+name), the engraving and the pieces' names. What can't be made says why and greys the button: a gap the cutter can't
+get into, a hole too big for its plate, a size too small for the board.
 
-**Trays, boxes and shelves to keep things in.** The Storage family of the Make tab has twelve models: a tray
-cut into compartments by crossing dividers, a tray with loose dividers that slide into grooves, slanted and
-stepped trays, a card holder, a drill bit box with graduated holes, a pen holder, a paint pot box, a storage
-shelf, a spice rack, a tin rack and a bottle stand. Their boards go together with fingers, tabs through
-slots, or half-laps, with the cutter's reliefs already in the corners.
+- **Storage**: a tray cut into compartments by crossing dividers, a tray with loose dividers sliding in grooves, a
+  slanted tray, a stepped tray, a card holder, a drill bit box with graduated holes, a pen holder, a paint pot box, a
+  storage shelf, a spice rack, a tin rack and a bottle stand.
+- **On the Wall**: a key holder, a coat hook, a chisel and file holder, a bar for pliers, a holder for flat wrenches,
+  a roll holder, an open shelf rack with lips, a shelf with open slots for tools, steps with holes for screwdrivers,
+  a pegboard with hooks that fit its slots, a bin to screw to the wall and a seat for a caliper. Each has two screw
+  holes near the top of its back, with a pocket for the screw head if you want one.
+- **Home and Workshop**: a bird house, a feeder for fat balls, a desk sign, a photo frame with a mat, a frame for an
+  engraved plate, a book stand, a laptop stand, a phone stand, a leaflet display, a shadow box for lit paper layers,
+  a clock face with its marks and numbers engraved, a coin bank like a safe, a ramp over a step, a drill gauge, a
+  stand for drills and a spool.
+- **Mechanical Parts**: a plate with holes in a grid, in a circle, for a fan or for a stepper motor (28, 35, 42 or
+  57 mm), a gear with straight teeth and the one that turns with it, a pulley for a toothed belt with its flanges, a
+  knob with scoops round its edge and a wavy knob, an L beam and a Z or U beam, a bracket for a stepper motor, a front
+  panel with round holes, a window and screw holes, and a big panel made of parts joined by dovetails.
+- **Games**: a dice tower whose ramps slope one way then the other, a dice box with a plate of hexagonal holes and a
+  lid kept in place by a rim, the seven shapes of four squares as blocks of glued layers, the Royal Game of Ur with
+  its board, tokens and throwing sticks, and a jigsaw puzzle whose knobs are big enough for a round cutter.
+- **Boxes**, next to the box window: a box with no top and no front, a box with angled ends, a polygonal box of
+  three to twelve sides, a box whose lid slides in grooves, a drawer with its case, a stackable crate with a hand
+  hole in each end, a box in two parts whose lid slides down over the base, a half box with triangular supports, a
+  box with four corners of different heights, an electronics box whose lid screws into corner blocks, and a notes
+  holder.
 
-**Things to hang on the wall.** The On the Wall family of the Make tab has twelve models: a key holder, a coat
-hook, a chisel and file holder, a bar for pliers, a holder for flat wrenches, a roll holder, an open shelf rack
-with lips, a shelf with open slots for tools, steps with holes for screwdrivers, a pegboard with hooks that fit
-its slots, a bin to screw to the wall, and a seat for a caliper. Every model has two screw holes near the top
-of its back, as wide as you say, with a pocket for each screw head if you want one. The bin is jointed with fingers
-and takes the Assembly options; its level top lets a second bin stand on it.
+**Assembly options for every model jointed with fingers.** Under the model's settings, an Assembly block offers screw
+holes in every finger, as wide as you say, or metric bolts with their nut held in a T-shaped slot; the width the
+fingers should be, instead of each model's own count; and, on the walls that take one, a handle: a hand hole, a raised
+handle whose bump rises from the top of the wall, or a finger notch. Stackable gives the walls feet under them and
+matching recesses in their tops, so a second identical model sits in the first and can't slide; it is offered on the
+open-front box, the compartment and divider trays, the pen holder, the paint box, the crate and the wall bin. The crate
+starts stacked with its hand holes, and the Assembly takes them off like any other. Split pieces longer than cuts any
+piece longer than the length you give (the sheet's longer side to start) into parts joined by a row of dovetails, named
+"Side part 1/2", where the piece is straight. The choices are kept from one model to the next, and a model left glued is
+cut as it always was.
 
-**For the house and the workshop.** The Home and Workshop family of the Make tab has sixteen models: a bird house, a
-feeder for fat balls, a desk sign, a photo frame with a mat, a frame for an engraved plate, a book stand, a laptop
-stand, a phone stand, a leaflet display, a shadow box for lit paper layers, a clock face with its marks and numbers
-engraved, a coin bank like a safe, a ramp over a step, a drill gauge, a stand for drills of several heights and a
-spool. Nothing is cut at an angle: a roof or a board that leans lies on a slope and is held by tabs through slots,
-and the boxes are jointed with fingers at right angles. Pocket and engraving are used for recesses and writing.
+**What the Make tab doesn't do.** Everything is cut flat with an end mill, at right angles: no V-bit, no angled finger
+joints, no bevels; a roof or a board that leans lies on a slope and is held by tabs through slots drawn square to it.
+The angled and polygonal boxes meet at the inside corners and leave a gap on the outside, which grows as the angle
+between two walls gets sharper.
 
-**Mechanical parts.** The Mechanical Parts family of the Make tab has ten models: the plate with holes, which now
-also takes the screws and round opening of a stepper motor (28, 35, 42 or 57 mm across), a gear with straight
-teeth and if you want a second one that turns with it, a pulley for a toothed belt with its flanges, a knob with
-scoops round its edge and a wavy knob, each with its bolt hole and a pocket for the bolt head, an L beam and a Z or
-U beam jointed with fingers, a bracket for a stepper motor with a slotted back plate and two gussets, a front
-panel with a row of round holes, a window and screw holes, and a big panel made of parts joined by dovetails.
-Everything is cut flat in the board: a space between two teeth, a groove, a scoop or a wave that the cutter
-can't get into is refused, with how narrow it is, instead of being drawn.
-
-**Games.** The Games family of the Make tab has five models. A dice tower: dice bounce down ramps that slope one way
-then the other and come out into a tray; each ramp is a board set at a slant, held by tabs drawn square to the board
-through slots, so everything is still cut flat. A dice box with a plate of hexagonal holes for seven dice and a lid
-that lifts off, kept in place by a rim. The seven shapes made of four squares, as blocks of glued layers, whole or
-hollow, under the name Block Puzzle Pieces. The Royal Game of Ur: the board with its squares scooped out and its
-rosettes engraved, the tokens and the throwing sticks. A jigsaw puzzle whose knobs are big, because a round
-cutter must go into every neck and under every head; each piece is cut once round and the play sets how they fit.
-A model that would need a living hinge or a bevel is left out.
-
-**Boxes.** The Boxes family of the Make tab has ten more models next to the box window. A box with angled ends and a
-polygonal box of three to twelve sides: every wall stands by tabs in slots of the floor, and since a flat cut can't
-make a mitre, the walls meet at the inside corners and leave a gap on the outside, which grows as the angle between
-two walls gets sharper. A box whose lid slides in grooves of the two sides, the lid's edges thinned to a tongue that
-runs in the groove with the play. A drawer with its case, fitting with the play on every side. A stackable crate with
-a hand hole in each end. A box in two parts, the lid sliding down over the base. A half box with triangular supports,
-for a bookend or a shelf. A box with four corners of different heights, which has no lid. An electronics box whose
-lid is screwed into blocks in the corners, with holes in the floor. A notes holder with a rounded opening in the front
-of each compartment. Angled finger joints and bevels are left out: everything is cut flat, at right angles.
-
-**The Make tab reads as a list.** Models are rows with a name, a line about what they are and a picture of
-their pieces packed into a near-square block, instead of thin white strips with names cut mid-word. The
-preview of the pieces is always inside the tab, and taller when the tab is narrow; a setting's name wraps
-rather than push its number box out of the tab.
-
-**Screws, bolts and handles on every jointed model.** Under the board and cutter, an Assembly block appears for any
-model whose pieces go together with fingers: screw holes in every finger, as wide as you say, or metric bolts
-with their nut held in a T-shaped slot in the piece they go into; the width the fingers should be, instead of
-each model's own count; and, on the models that have walls for it (the open-front box, the compartment, divider,
-slanted and stepped trays and the card holder), a handle: a hand hole, a raised handle whose bump rises from the
-top of the wall, or a finger notch. What doesn't fit says why. The values are kept from one model to the next, and
-a model left alone is cut exactly as before.
-
-**Stackable models, and pieces longer than the sheet.** Two more choices in the Assembly block of the Make tab. Stackable
-(on the open-front box, the compartment and divider trays, the paint box and the pen holder) gives
-the walls feet under them and matching recesses in their tops, so a second identical model sits in the first and can't
-slide; the feet are two boards long and half a board deep, with sloped sides, and the recesses leave the joint play. Split
-pieces longer than cuts any piece longer than the length you give (the sheet's longer side to start) across, into parts
-joined by a row of dovetails in the plane of the board, named "Side part 1/2": the cut goes where the piece is straight,
-and it is refused, naming the piece, when no line across it is free of holes, slots and fingers. Both are off to start with.
+**The box window makes no toolpath either.** Make the box puts its panels on the sheet with each kind of shape on a
+layer of its own, like the Make tab: the outlines, the screw holes too narrow for the cutter (a layer for each
+diameter), the grooves (a pocket layer with their depth), the mitre lines a 90° V-bit follows, and the names. The
+option to open a profile afterwards is gone; you make the toolpaths you want from the layers.
 
 **Calculating a toolpath stays in the view you are in.** Burin no longer jumps to the 3D view and its
 simulation when a toolpath is made. Tick "Open 3D View After Calculating" in the Toolpaths menu to have it
@@ -95,27 +73,6 @@ edge and scrolls with the mouse wheel.
 **A pocket with a large cutter keeps off round islands.** With a large tool, the strokes that go back
 for places the passes missed could come a hundredth of a millimetre or two nearer a round island than
 the tool's radius. They now keep within half the toolpath's tolerance, like the adaptive cuts.
-
-**On the Wall, put right.** The wall bin's smallest width, depth and height are now sizes it can really be made at
-(96, 68 and 68 mm with a 6 mm cutter and an 18 mm board); they were always refused, as were the smallest values of
-settings of the wall hook, the holders for chisels, pliers, flat wrenches, rolls and slotted tools, the wall stairs, the
-pegboard and the caliper holder: each now starts at a value that builds with a 6 mm cutter. The wall stairs have a
-setting for the longest blade, and refuse one longer than the space between steps and a board. The holder for flat
-wrenches says "flat wrenches" everywhere in French.
-
-**For the house and the workshop, put right.** The photo frame's mat is a layer of its own in front of the spacer, so the
-photograph keeps the whole depth of its opening. A bird house whose wall has no top corners is refused instead of being
-made without a gable. The drill gauge's plate is as wide as its longest label, and its smallest size is any the cutter can
-cut, down to 1 mm. The shadow box's back panel is held by tabs through slots in the walls, behind the layers. The laptop stand's braces have
-shoulders that stop them against the sides. The ramp's wall is lower, so the slope board rests on it and its top reaches the height of the step whatever its slope.
-
-**Mechanical parts, put right.** A stepper motor's holes on the plate with holes are the size its frame needs, not the
-plate's hole size. The motor bracket leaves the joint's play each side of the motor. A front panel's screw hole that would
-run past the edge is refused.
-
-**Games, put right.** The room between the ramps of the dice tower is a die measured square to the ramp. The dice box refuses
-a die taller than the room under its lid's rim, and its holes take a die turned any way. The star on the Royal Game of Ur's
-rosettes has four points kept a cutter's width apart, and is refused when the cutter's line is too wide for the square.
 
 ## 0.22.3 (2026-12-16)
 
