@@ -28,8 +28,11 @@ mod tabbed_edge;
 
 #[cfg(test)]
 mod tests {
-    use super::made::built;
-    use crate::makers::{catalogue, Family, SettingKind};
+    use super::made::{built, built_with_cutter};
+    use crate::makers::{catalogue, Family, MakerProblem, SettingKind};
+
+    /// A cutter thin enough for the narrowest slot of a model at its smallest setting, in mm.
+    const THIN_CUTTER: f64 = 1.0;
 
     /// Every length and count of a home model at its smallest, the others at their start values, builds
     /// pieces: no minimum is one the model always refuses.
@@ -45,7 +48,10 @@ mod tests {
                     _ => continue,
                 };
                 let result = built(maker, &[(setting.key(), smallest)]);
-                if let Err(problem) = result {
+                // A size the 6 mm cutter cannot cut is not one the model always refuses: a thin cutter makes it.
+                let thin_cutter = built_with_cutter(maker, &[(setting.key(), smallest)], THIN_CUTTER);
+                let cutter_only = matches!(result, Err(MakerProblem::NarrowerThanCutter { .. })) && thin_cutter.is_ok();
+                if let (Err(problem), false) = (result, cutter_only) {
                     refused.push(format!("{} with {} at {smallest}: {problem:?}", maker.key, setting.key()));
                 }
             }

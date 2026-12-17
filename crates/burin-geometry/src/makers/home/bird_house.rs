@@ -10,6 +10,7 @@ use crate::makers::joints::{jointed, jointed_trimmed};
 use crate::makers::storage::holes::with_hole;
 use crate::makers::storage::slot::slot;
 use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use std::cell::Cell;
 use std::f64::consts::SQRT_2;
 
 /// How much board is left round the entrance hole, between it and an edge or the floor, in mm.
@@ -49,11 +50,25 @@ fn build(values: &Values, common: &Common) -> Result<Vec<Piece>, MakerProblem> {
     if hole / 2.0 > w / 2.0 - t - HOLE_MARGIN || hole_at - hole / 2.0 < t + HOLE_MARGIN || hole_at + hole / 2.0 > h - HOLE_MARGIN {
         return Err(MakerProblem::NoRoom { what: "The entrance hole doesn't fit in the front" });
     }
-    let gable = |name: &'static str| jointed_trimmed(name, &carcass.wall(), common, |outline| gabled(outline, w, t));
-    let front = with_hole(gable("Front"), [w / 2.0, hole_at], hole, common);
+    let gable = |name: &'static str| -> Result<Piece, MakerProblem> {
+        // La découpe reçoit un contour et rend un contour : le refus est gardé ici, puis rendu.
+        let refusal: Cell<Option<MakerProblem>> = Cell::new(None);
+        let wall = jointed_trimmed(name, &carcass.wall(), common, |outline| match gabled(outline, w, t) {
+            Ok(with_gable) => with_gable,
+            Err(problem) => {
+                refusal.set(Some(problem));
+                outline.to_vec()
+            }
+        });
+        match refusal.take() {
+            Some(problem) => Err(problem),
+            None => Ok(wall),
+        }
+    };
+    let front = with_hole(gable("Front")?, [w / 2.0, hole_at], hole, common);
     let floor = jointed("Floor", &carcass.floor(), common);
     let sides = jointed("Side", &carcass.side(), common).copies(2);
-    let mut pieces = vec![floor, front, gable("Back"), sides];
+    let mut pieces = vec![floor, front, gable("Back")?, sides];
     pieces.extend(roof_boards(values, common));
     Ok(pieces)
 }
@@ -64,7 +79,8 @@ fn slope_of(width: f64) -> f64 {
 }
 
 /// The outline of a wall with its gable on top: the top corners joined by two slopes, each with its tab.
-fn gabled(outline: &[P], width: f64, t: f64) -> Vec<P> {
+/// Refused when the wall's top corners are not in its outline, in the order a gable needs.
+fn gabled(outline: &[P], width: f64, t: f64) -> Result<Vec<P>, MakerProblem> {
     let highest = outline.iter().map(|p| p[1]).fold(f64::MIN, f64::max);
     let on_top = |p: &P| (p[1] - highest).abs() < 1e-9;
     let top_points: Vec<P> = outline.iter().filter(|p| on_top(p)).copied().collect();
@@ -75,9 +91,10 @@ fn gabled(outline: &[P], width: f64, t: f64) -> Vec<P> {
     let near = |p: &P, to: P| (p[0] - to[0]).abs() < 1e-9 && (p[1] - to[1]).abs() < 1e-9;
     let at_right = outline.iter().position(|p| near(p, right));
     let at_left = outline.iter().position(|p| near(p, left));
-    let (Some(from), Some(to)) = (at_right, at_left) else { return outline.to_vec() };
+    let no_gable = MakerProblem::NoRoom { what: "The wall has no top corners to put a gable on" };
+    let (Some(from), Some(to)) = (at_right, at_left) else { return Err(no_gable) };
     if to <= from {
-        return outline.to_vec();
+        return Err(no_gable);
     }
     let slope = slope_of(width);
     let tab = [slope * TAB_FROM, slope * TAB_TO];
@@ -85,7 +102,7 @@ fn gabled(outline: &[P], width: f64, t: f64) -> Vec<P> {
     gabled.extend(with_tab(right, apex, tab, t));
     gabled.extend(with_tab(apex, left, tab, t));
     gabled.extend_from_slice(&outline[to..]);
-    gabled
+    Ok(gabled)
 }
 
 /// The two roof boards: one reaches over the ridge by a board's thickness, so the other ends against it.
@@ -149,6 +166,27 @@ mod tests {
         assert!((cap[0] - roof[0] - 18.0).abs() < 1e-9);
         assert!((roof[0] - (25.0 + 140.0 / SQRT_2)).abs() < 1e-9, "{roof:?}");
         assert!((roof[1] - 200.0).abs() < 1e-9, "{roof:?}");
+    }
+
+    #[test]
+    fn a_wall_without_its_top_corners_is_refused_a_gable() {
+        let without_corners = [[0.0, 0.0], [100.0, 0.0], [100.0, 50.0], [50.0, 60.0], [0.0, 50.0]];
+        let refused = gabled(&without_corners, 100.0, 18.0);
+        assert!(matches!(refused, Err(MakerProblem::NoRoom { .. })), "{refused:?}");
+    }
+
+    #[test]
+    fn a_wall_with_its_top_corners_in_the_wrong_order_is_refused_a_gable() {
+        let turned_about = [[0.0, 50.0], [100.0, 50.0], [100.0, 0.0], [0.0, 0.0]];
+        let refused = gabled(&turned_about, 100.0, 18.0);
+        assert!(matches!(refused, Err(MakerProblem::NoRoom { .. })), "{refused:?}");
+    }
+
+    #[test]
+    fn a_wall_with_its_top_corners_gets_a_gable() {
+        let square = [[0.0, 0.0], [100.0, 0.0], [100.0, 50.0], [0.0, 50.0]];
+        let gabled = gabled(&square, 100.0, 18.0).unwrap();
+        assert!(gabled.iter().any(|p| (p[0] - 50.0).abs() < 1e-9 && (p[1] - 100.0).abs() < 1e-9), "{gabled:?}");
     }
 
     #[test]

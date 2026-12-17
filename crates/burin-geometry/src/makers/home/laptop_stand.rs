@@ -1,7 +1,7 @@
 //! A stand that tilts a laptop: two sides, each one flat profile whose top slopes up from a lip at the front,
-//! and two braces that go through slots in both sides to hold them apart.
+//! and two braces that hold them apart: the tab at each end of a brace goes through a slot in a side, and a shoulder
+//! above the tab stops the brace against the inner face of the side.
 
-use super::plates::rectangle;
 use crate::boxes::outline::finished;
 use crate::geom::P;
 use crate::makers::storage::slot::slot;
@@ -11,6 +11,8 @@ use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting,
 const EDGE: f64 = 6.0;
 /// The shortest a brace may be, in mm.
 const BRACE_LEAST: f64 = 10.0;
+/// How much taller a brace is than its tabs, above them: the shoulder that stops it against a side, in mm.
+const SHOULDER: f64 = 4.0;
 /// Where the two braces stand along the slope, as shares of its length from the front.
 const BRACES_AT: [f64; 2] = [0.45, 0.9];
 
@@ -89,16 +91,22 @@ fn build(values: &Values, common: &Common) -> Result<Vec<Piece>, MakerProblem> {
     if brace < BRACE_LEAST || places[1] + half + EDGE > profile.end {
         return Err(MakerProblem::NoRoom { what: "The sides are too low for the braces" });
     }
+    let tab = brace - SHOULDER;
     let mut side = Piece::new("Side", profile.outline(common.relief()));
     for at in places {
-        side = side.with_cut(slot(
-            [at, EDGE + common.play() / 2.0 + brace / 2.0],
-            [t + common.play(), brace + common.play()],
-            common.relief(),
-        ));
+        side = side.with_cut(slot([at, EDGE + common.play() / 2.0 + tab / 2.0], [t + common.play(), tab + common.play()], common.relief()));
     }
     let width = values.get("width");
-    Ok(vec![side.copies(2), Piece::new("Brace", rectangle(width, brace)).copies(2)])
+    Ok(vec![side.copies(2), braced(width, brace, tab, common).copies(2)])
+}
+
+/// A brace as long as the stand is wide: a body of `brace` tall between the sides and, at each end, a tab of
+/// the board's thickness and `tab` tall that goes through a side, flush with its outside. The body stands
+/// a shoulder taller than the tabs, so it stops against the sides.
+fn braced(width: f64, brace: f64, tab: f64, common: &Common) -> Piece {
+    let t = common.thickness();
+    let outline = vec![[0.0, 0.0], [width, 0.0], [width, tab], [width - t, tab], [width - t, brace], [t, brace], [t, tab], [0.0, tab]];
+    Piece::new("Brace", finished(&outline, common.relief()))
 }
 
 #[cfg(test)]
@@ -118,6 +126,22 @@ mod tests {
     fn a_brace_is_as_long_as_the_stand_is_wide() {
         let pieces = built(&MAKER, &[("width", 340.0)]).unwrap();
         assert_eq!(size_of(named(&pieces, "Brace").outline())[0], 340.0);
+    }
+
+    #[test]
+    fn a_brace_has_a_tab_at_each_end_and_a_shoulder_that_stops_it_against_the_sides() {
+        let pieces = built(&MAKER, &[("width", 300.0)]).unwrap();
+        let brace = named(&pieces, "Brace").outline();
+        let tall = size_of(brace)[1];
+        let tab = tall - SHOULDER;
+        // At each end, over the thickness of a board, the brace is only as tall as its tab.
+        let height_at = |x: f64| brace.iter().filter(|p| (p[0] - x).abs() < 1e-9).map(|p| p[1]).fold(f64::MIN, f64::max);
+        assert!((height_at(0.0) - tab).abs() < 1e-9 && (height_at(300.0) - tab).abs() < 1e-9);
+        // Between the sides, it is the full height, and the shoulder faces are a board in from each end.
+        assert!((height_at(18.0) - tall).abs() < 1e-9 && (height_at(282.0) - tall).abs() < 1e-9);
+        // The slot a side has for it is as tall as the tab, not the body: the body cannot go through.
+        let slot_tall = size_of(&named(&pieces, "Side").cuts()[0])[1];
+        assert!(slot_tall < tall && slot_tall >= tab, "{slot_tall} {tab} {tall}");
     }
 
     #[test]

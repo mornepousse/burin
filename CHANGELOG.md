@@ -101,6 +101,12 @@ the tool's radius. They now keep within half the toolpath's tolerance, like the 
 setting for the longest blade, and refuse one longer than the space between steps, since it would rest on the step
 below; that space now starts at 40 mm. The holder for flat wrenches says "flat wrenches" everywhere in French.
 
+**For the house and the workshop, put right.** The photo frame's mat is a layer of its own in front of the spacer, so the
+photograph keeps the whole depth of its opening. A bird house whose wall has no top corners is refused instead of being
+made without a gable. The drill gauge's plate is as wide as its longest label, and its smallest size is any the cutter can
+cut, down to 1 mm. The shadow box's back panel is held by tabs through slots in the walls. The laptop stand's braces have
+shoulders that stop them against the sides. The top of the ramp's slope reaches the height of the step whatever its slope.
+
 ## 0.22.3 (2026-12-16)
 
 Nothing changes in what Burin does: same windows, same machine files, same saved projects. Inside,

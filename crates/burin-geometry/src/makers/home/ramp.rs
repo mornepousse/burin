@@ -81,7 +81,14 @@ impl Layout {
         self.run.hypot(self.height)
     }
 
-    /// How high above the ground the top of the slope board is at the high end: the step's height.
+    /// How long the slope board is: the slanting edge, and a little more at the high end. The board's end is cut
+    /// square across it, so its top corner is lower than the top of the board over the edge's end by
+    /// `t sin² / cos`; the extra length `t tan` lifts that corner to the step's height, right at the wall.
+    fn slope_board(&self) -> f64 {
+        self.slope() + self.thickness * self.height / self.run
+    }
+
+    /// How high above the ground the top of the slope board is at the high end, over the end of the edge.
     fn top_at_high_end(&self) -> f64 {
         self.height + self.thickness / self.cos
     }
@@ -111,7 +118,11 @@ fn build(values: &Values, common: &Common) -> Result<Vec<Piece>, MakerProblem> {
     };
     // The wall goes from the ground to the step's top; its tab is only as long as the triangle is tall.
     let wall = board("Ramp Wall", values.get("rise"), layout.height, layout.height / 2.0);
-    Ok(vec![triangle(&layout, common).copies(triangles), wall, board("Ramp Slope", layout.slope(), layout.slope(), layout.slope() / 2.0)])
+    Ok(vec![
+        triangle(&layout, common).copies(triangles),
+        wall,
+        board("Ramp Slope", layout.slope_board(), layout.slope(), layout.slope() / 2.0),
+    ])
 }
 
 /// A rib: a triangle with a tab on its upright edge and one on its slanting edge. It stands on the ground.
@@ -130,6 +141,13 @@ fn triangle(layout: &Layout, common: &Common) -> Piece {
 mod tests {
     use super::super::made::{built, named, size_of};
     use super::*;
+
+    /// Where the top corner of the slope board's high end is: how far along the ground and how high.
+    fn high_corner(layout: &Layout) -> P {
+        let sin = layout.height / layout.slope();
+        let extra = layout.slope_board() - layout.slope();
+        [layout.run - layout.thickness * sin + extra * layout.cos, layout.height + layout.thickness * layout.cos + extra * sin]
+    }
 
     #[test]
     fn it_makes_two_sides_and_each_rib_asked_as_triangles() {
@@ -156,6 +174,34 @@ mod tests {
     }
 
     #[test]
+    fn the_top_corner_of_the_slope_board_meets_the_step_at_the_wall_for_every_rise_and_run_in_range() {
+        let common = Common::new(18.0, 6.0, 0.2);
+        let (rises, runs) = ([60.0, 100.0, 300.0], [60.0, 100.0, 300.0, 1200.0]);
+        let mut checked = 0;
+        for rise in rises {
+            for run in runs {
+                let Ok(layout) = Layout::of(rise, run, &common) else { continue };
+                let corner = high_corner(&layout);
+                assert!((corner[1] - rise).abs() < 1e-6, "{rise}/{run}: corner at {corner:?}");
+                assert!((corner[0] - run).abs() < 1e-6, "{rise}/{run}: corner at {corner:?}");
+                checked += 1;
+            }
+        }
+        assert!(checked >= 6, "only {checked} of the range's ends build");
+    }
+
+    #[test]
+    fn the_ends_of_the_range_either_build_or_are_refused_with_a_reason() {
+        for (rise, run) in [(60.0, 60.0), (60.0, 1200.0), (300.0, 60.0), (300.0, 1200.0), (100.0, 100.0)] {
+            let pieces = built(&MAKER, &[("rise", rise), ("run", run)]);
+            assert!(
+                pieces.is_ok() || matches!(pieces, Err(MakerProblem::NoRoom { .. } | MakerProblem::NarrowerThanCutter { .. })),
+                "{pieces:?}"
+            );
+        }
+    }
+
+    #[test]
     fn the_low_end_is_one_board_high_not_a_floor_and_a_board() {
         let common = Common::new(18.0, 6.0, 0.2);
         let layout = Layout::of(80.0, 300.0, &common).unwrap();
@@ -176,12 +222,14 @@ mod tests {
     }
 
     #[test]
-    fn the_wall_is_as_tall_as_the_step_and_the_slope_as_long_as_the_slanting_edge() {
+    fn the_wall_is_as_tall_as_the_step_and_the_slope_a_little_longer_than_the_slanting_edge() {
         let pieces = built(&MAKER, &[("rise", 80.0), ("run", 400.0), ("width", 150.0)]).unwrap();
         assert_eq!(size_of(named(&pieces, "Ramp Wall").outline()), [150.0, 80.0]);
         let common = Common::new(18.0, 6.0, 0.2);
         let layout = Layout::of(80.0, 400.0, &common).unwrap();
-        assert!((size_of(named(&pieces, "Ramp Slope").outline())[1] - layout.slope()).abs() < 1e-9);
+        let slope_board = size_of(named(&pieces, "Ramp Slope").outline())[1];
+        assert!((slope_board - layout.slope_board()).abs() < 1e-9);
+        assert!(slope_board > layout.slope());
     }
 
     #[test]

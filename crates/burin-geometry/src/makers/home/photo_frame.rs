@@ -1,5 +1,6 @@
 //! A frame for a photograph, in layers glued together: the front with its window, a mat with a smaller one
-//! if asked, a spacer whose opening holds the photograph, and the back. A stand, a triangle with a tab through
+//! if asked, a spacer whose opening holds the photograph, and the back. The mat is a layer as big as the front,
+//! in front of the spacer, so the whole depth of the spacer's opening is left to the photograph. A stand, a triangle with a tab through
 //! a slot in the back, props the frame leaning back.
 
 use super::plates::{rectangle, with_window};
@@ -51,8 +52,7 @@ fn build(values: &Values, common: &Common) -> Result<Vec<Piece>, MakerProblem> {
         if narrow[0] < common.cutter() || narrow[1] < common.cutter() || values.get("mat_width") <= overlap {
             return Err(MakerProblem::NoRoom { what: "The mat is too wide, or not wider than the front's edge" });
         }
-        let mat = Piece::new("Mat", rectangle(width, height));
-        pieces.push(with_window(mat, [width / 2.0, height / 2.0], narrow, common));
+        pieces.push(layer("Mat", narrow));
     }
     pieces.push(layer("Spacer", [width + PHOTO_ROOM, height + PHOTO_ROOM]));
     let stand = Prop::new(outer[1] * STAND_SHARE, values.get("lean"));
@@ -96,6 +96,21 @@ mod tests {
         // The reliefs at the corners reach a little past each opening.
         assert!((front[0] - 90.0).abs() < 3.0 && (front[1] - 120.0).abs() < 3.0, "{front:?}");
         assert!((mat[0] - 76.0).abs() < 3.0 && (mat[1] - 106.0).abs() < 3.0, "{mat:?}");
+    }
+
+    #[test]
+    fn the_mat_is_a_layer_in_front_of_the_spacer_so_the_photograph_has_the_depth_of_the_opening() {
+        let pieces = built(&MAKER, &[("width", 100.0), ("height", 130.0), ("frame", 20.0)]).unwrap();
+        let names: Vec<_> = pieces.iter().map(Piece::name).collect();
+        assert_eq!(names, ["Front", "Mat", "Spacer", "Back", "Stand"]);
+        let mat = named(&pieces, "Mat");
+        let opening = size_of(&named(&pieces, "Spacer").cuts()[0]);
+        // The mat is as big as the other layers: it cannot sit inside the spacer's opening.
+        assert_eq!(size_of(mat.outline()), [140.0, 170.0]);
+        assert!(size_of(mat.outline())[0] > opening[0] && size_of(mat.outline())[1] > opening[1]);
+        // The mat's window is smaller than the photograph, so the mat hides its edge from the front.
+        let window = size_of(&mat.cuts()[0]);
+        assert!(window[0] < 100.0 && window[1] < 130.0, "{window:?}");
     }
 
     #[test]

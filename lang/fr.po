@@ -10995,6 +10995,9 @@ msgstr "Une boîte à entrée ronde et un toit de deux planches posées sur les 
 msgid "The entrance hole doesn't fit in the front"
 msgstr "Le trou d'entrée ne tient pas dans la façade"
 
+msgid "The wall has no top corners to put a gable on"
+msgstr "La paroi n'a pas ses coins du haut pour recevoir un pignon"
+
 msgid "Roof"
 msgstr "Toit"
 
