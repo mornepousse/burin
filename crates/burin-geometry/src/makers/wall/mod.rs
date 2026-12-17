@@ -11,7 +11,7 @@ pub(super) mod key_holder;
 mod made;
 pub(super) mod pegboard;
 pub(super) mod pliers_holder;
-mod rib;
+pub(in crate::makers) mod rib;
 pub(super) mod roll_holder;
 mod room;
 mod shelf;

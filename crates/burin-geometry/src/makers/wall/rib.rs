@@ -9,7 +9,7 @@ use crate::makers::{Common, Piece};
 /// A board standing on its edge. Its body is drawn as seen from the side: along the distance from the wall
 /// and the height, anticlockwise, from the bottom of the edge against the wall to the top of it. The tab
 /// is that whole edge, a board thick, put through the back.
-pub(super) struct Rib {
+pub(in crate::makers) struct Rib {
     name: &'static str,
     body: Vec<P>,
     foot: Option<Foot>,
@@ -24,13 +24,13 @@ struct Foot {
 }
 
 impl Rib {
-    pub(super) fn new(name: &'static str, body: Vec<P>) -> Rib {
+    pub(in crate::makers) fn new(name: &'static str, body: Vec<P>) -> Rib {
         Rib { name, body, foot: None }
     }
 
     /// The same board with an L-shaped tab: a foot behind the back board, `depth` deep and hanging `drop` below the tab.
     /// Pushed through its slot and let down by `drop`, the foot is behind the wood under the slot and holds the board in.
-    pub(super) fn with_foot(self, depth: f64, drop: f64) -> Rib {
+    pub(in crate::makers) fn with_foot(self, depth: f64, drop: f64) -> Rib {
         Rib { foot: Some(Foot { depth, drop }), ..self }
     }
 
@@ -45,12 +45,12 @@ impl Rib {
     }
 
     /// How tall the slot in the back is: the tab with the play, and room to let the foot down.
-    pub(super) fn slot_height(&self, common: &Common) -> f64 {
+    pub(in crate::makers) fn slot_height(&self, common: &Common) -> f64 {
         self.back_height() + self.drop() + common.play()
     }
 
     /// The height of the edge against the wall.
-    pub(super) fn back_height(&self) -> f64 {
+    pub(in crate::makers) fn back_height(&self) -> f64 {
         let (first, last) = (self.body.first(), self.body.last());
         match (first, last) {
             (Some(bottom), Some(top)) => top[1] - bottom[1],
@@ -59,7 +59,7 @@ impl Rib {
     }
 
     /// The height of the whole body.
-    pub(super) fn height(&self) -> f64 {
+    pub(in crate::makers) fn height(&self) -> f64 {
         let low = self.body.iter().map(|p| p[1]).fold(f64::MAX, f64::min);
         let high = self.body.iter().map(|p| p[1]).fold(f64::MIN, f64::max);
         high - low
@@ -81,12 +81,12 @@ impl Rib {
     }
 
     /// The piece, its inside corners cleared for the cutter.
-    pub(super) fn piece(&self, common: &Common) -> Piece {
+    pub(in crate::makers) fn piece(&self, common: &Common) -> Piece {
         Piece::new(self.name, finished(&self.points(common), common.relief()))
     }
 
     /// Where a point of the body, as drawn from the wall, is on the piece.
-    pub(super) fn on_piece(&self, point: P, common: &Common) -> P {
+    pub(in crate::makers) fn on_piece(&self, point: P, common: &Common) -> P {
         let t = common.thickness();
         let low = self.body.iter().map(|p| p[1]).fold(f64::MAX, f64::min);
         [point[0] + t + self.foot_depth(), point[1] - low]
@@ -94,7 +94,7 @@ impl Rib {
 
     /// The slot in the back for the tab, `at` along the back, the foot of the edge against the wall at
     /// `base` up the back: a board wide and as tall as the edge, with the play and the room for the foot.
-    pub(super) fn slot_in_back(&self, at: f64, base: f64, common: &Common) -> Vec<P> {
+    pub(in crate::makers) fn slot_in_back(&self, at: f64, base: f64, common: &Common) -> Vec<P> {
         let size = [common.thickness() + common.play(), self.slot_height(common)];
         slot([at, base + (self.back_height() + self.drop()) / 2.0], size, common.relief())
     }

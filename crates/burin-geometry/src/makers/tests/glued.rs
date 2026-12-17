@@ -5,7 +5,7 @@ use crate::makers::{catalogue, Common, Values};
 
 /// A fingerprint (FNV-1a, 64 bits) of the pieces each model builds at its start values, 18 mm board, 6 mm
 /// cutter, 0.1 mm play, taken before screws, bolts and handles were added.
-const GLUED_PIECES: [(&str, u64); 26] = [
+const GLUED_PIECES: [(&str, u64); 42] = [
     ("open_box", 0x301ac00de100f01b),
     ("hole_pattern", 0x1918fea58ad900fe),
     ("compartment_tray", 0xa5a8d7e8eb0dad4a),
@@ -32,6 +32,22 @@ const GLUED_PIECES: [(&str, u64); 26] = [
     ("pegboard", 0x89928a930b8c9429),
     ("wall_bin", 0xad7b404f241b1adb),
     ("caliper_holder", 0x61df80ab87aa4805),
+    ("bird_house", 0x511d1eab93071941),
+    ("fat_ball_feeder", 0x7b1c645b165e79f3),
+    ("desk_sign", 0x9c3524347ffb9078),
+    ("photo_frame", 0xb6e82b19be902404),
+    ("engraving_frame", 0x4ea07739dc4e05f1),
+    ("book_stand", 0xc6d4e1550e2b79c9),
+    ("laptop_stand", 0x26fe308c6770cb40),
+    ("phone_stand", 0x1192ab9b265206e8),
+    ("leaflet_display", 0xff141f39453ec70c),
+    ("shadow_box", 0x3edc0365e606c63d),
+    ("clock", 0xcd3ace2bd4b6eeb7),
+    ("coin_bank", 0x9a886f262665c483),
+    ("ramp", 0xb490fb25d9c98a52),
+    ("drill_gauge", 0x90ebd14ae787e803),
+    ("drill_stand", 0x714fd024792882cb),
+    ("spool", 0x4dd16369df6c9406),
 ];
 
 fn fingerprint(text: &str) -> u64 {

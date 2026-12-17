@@ -321,79 +321,73 @@
 # click the drawing
 # key D + "Import a file: drawing, picture or 3D model"
 # "×"
-  1 left=none shapes=[8] leaving=Some(CloseTab) status="Form closed." undo=7/0 project=42506be0 shown=1d5a
-  2 shown=3608
+  1 left=none shapes=[8] leaving=Some(CloseTab) status="Form closed." undo=7/0 project=42506be0 shown=8662
+  2 shown=b3ac
 # key Num0
-  1 undo=8/0 project=9ad9c606 shown=3fc8
+  1 undo=8/0 project=9ad9c606 shown=45ac
 # drag
-# "On the Wall" + type ""
+# "Pan" + type ""
   1 leaving=None
-  2 shown=8b5a
-# key F11 + "Zoom to selection"
-  1 left=none shut from=[-264 1686] to [-38 1460] shown=9dbe
-# "Snap to shapes"
+  2 shown=5017
+# key F11 + "×"
+  1 left=none shut from=[842 489] to [875 457] shown=9dbe
+  2 from=[843 475] to [877 441] shown=acf8
+# "Sheet 1"
+  1 shapes=[] from=[476 475] to [510 441] project=0cf5b343 shown=f9c0
+  2 shown=7d61
 # drag
   3 dragging=true
   6 dragging=false
 # wheel
-  1 from=[59 1437] to [241 1255]
+  1 from=[655 458] to [682 431]
 # key Alt+X
-  1 from=[88 1415] to [266 1237]
+  1 from=[671 457] to [698 430]
 # key Ctrl+ArrowDown
-  1 from=[90 1413] to [268 1235] status="Moved the selection by 5.0 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=9/0 project=3e1a5e91 shown=37da
-  2 from=[91 1412] to [268 1235]
+  1 from=[673 456] to [699 430]
 # key ArrowRight
-  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=10/0 project=5534ef2a shown=2216
 # key Alt+F5
 # key F9
-  1 undo=11/0 project=86349157 shown=3bef
-# "Layers"
-  1 left=none tab=Layers shown=0f96
-# "View cube"
-  1 view=3D stacked shown=ba96
-  2 shown=aca6
-# "3D View"
-# "Select all"
-  1 shapes=[] shown=c120
-# right click
-  1 view=2D stacked shown=67ee
-  2 shown=9275
-# "2D View"
-# "Layers" + "Show the drawing in the 3D view, and draw there"
-  1 view=3D stacked shown=d039
-  2 shown=67ee
+# "Show grid"
+# "Side ruler"
 # "Show model outlines in 2D"
+# "Side ruler"
+# right click
+  2 shown=cc72
+# "View from above"
+  1 view=3D stacked
+# "Export shapes" + "3D Model"
+  1 left=none tab=Modeling shown=3699
+# "Edge of the left panel"
 # click the drawing + click the drawing
   1 view=2D stacked
-  2 shown=d039
+  2 shown=fdff
 # click the drawing
 # click the drawing
-# "Show the 3D model"
-  1 view=3D stacked
+  1 from=[961 456] to [988 430] status="Working on sheet 2." project=9ad9c606
+# "3D Model"
+  1 left=none shut shown=7d61
 # key Ctrl+A
-  1 shown=67ee
 # key Equals
 # click the drawing + right click
-  1 view=2D stacked
 # paste
-  1 shown=9275
-# "Zoom to selection" + "Sheet 2"
-  2 shown=d039
+  1 shown=cc72
+# "2D View" + "Side ruler"
+  2 shown=7d61
 # cut
-# "Sheets" + click the drawing
-# "Tile Windows Vertical"
-  1 view=2D side by side from=[659 666] to [686 639]
+# "Side ruler" + click the drawing
+# "Fit view"
+  1 view=3D stacked
 # key Shift+M
-# "File"
-  2 shown=ad83
+  1 shown=6ffa
+# "What's shown"
+  2 shown=4f91
 # key Ctrl+R
 # key C
-  1 left=Draw(Circle) shown=d4a2
 # wheel
-  1 from=[667 637] to [689 616]
-  2 from=[668 635] to [689 614]
-  3 from=[668 635] to [689 613]
-# "Zoom to job"
-  1 from=[659 666] to [686 639]
+  1 from=[962 508] to [984 486]
+  2 from=[962 512] to [983 491]
+  3 from=[962 513] to [983 492]
+# "Model"
+  1 shown=6ffa
 # key Space
-  1 shown=4961
+  1 shown=8125

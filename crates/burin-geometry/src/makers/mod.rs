@@ -17,6 +17,7 @@ mod dovetail;
 mod family;
 mod flat;
 mod handles;
+mod home;
 mod joints;
 mod maker;
 mod mechanical;

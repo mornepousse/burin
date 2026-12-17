@@ -28,6 +28,13 @@ its slots, a bin to screw to the wall, and a seat for a caliper. Every model has
 of its back, as wide as you say, with a pocket for each screw head if you want one. The bin is jointed with fingers
 and takes the Assembly options; its level top lets a second bin stand on it.
 
+**For the house and the workshop.** The Home and Workshop family of the Make tab has sixteen models: a bird house, a
+feeder for fat balls, a desk sign, a photo frame with a mat, a frame for an engraved plate, a book stand, a laptop
+stand, a phone stand, a leaflet display, a shadow box for lit paper layers, a clock face with its marks and numbers
+engraved, a coin bank like a safe, a ramp over a step, a drill gauge, a stand for drills of several heights and a
+spool. Nothing is cut at an angle: a roof or a board that leans lies on a slope and is held by tabs through slots,
+and the boxes are jointed with fingers at right angles. Pocket and engraving are used for recesses and writing.
+
 **The Make tab reads as a list.** Models are rows with a name, a line about what they are and a picture of
 their pieces packed into a near-square block, instead of thin white strips with names cut mid-word. The
 preview of the pieces is always inside the tab, and taller when the tab is narrow; a setting's name wraps

@@ -10970,3 +10970,491 @@ msgstr "La tablette n'est pas assez profonde pour les trous inclinés"
 
 msgid "Batten"
 msgstr "Tasseau"
+
+msgid "Height of the walls"
+msgstr "Hauteur des parois"
+
+msgid "Entrance hole diameter"
+msgstr "Diamètre du trou d'entrée"
+
+msgid "Height of the hole above the floor"
+msgstr "Hauteur du trou au-dessus du fond"
+
+msgid "Roof overhang"
+msgstr "Débord du toit"
+
+msgid "Bird House"
+msgstr "Nichoir"
+
+msgid "A box with a round entrance and a roof of two boards on the gables, each held by tabs through slots."
+msgstr "Une boîte à entrée ronde et un toit de deux planches posées sur les pignons, chacune tenue par des tenons dans des fentes."
+
+msgid "The entrance hole doesn't fit in the front"
+msgstr "Le trou d'entrée ne tient pas dans la façade"
+
+msgid "Roof"
+msgstr "Toit"
+
+msgid "Roof Cap"
+msgstr "Toit couvrant le faîte"
+
+msgid "Length of the rest"
+msgstr "Longueur de l'appui"
+
+msgid "Angle from the table"
+msgstr "Angle avec la table"
+
+msgid "Height under the shelf"
+msgstr "Hauteur sous la tablette"
+
+msgid "Book Stand"
+msgstr "Pupitre à livre"
+
+msgid "A stand for a book or a file: a tilted rest and a shelf at a right angle to it, held by two sides."
+msgstr "Un pupitre pour un livre ou un classeur : un appui incliné et une tablette à angle droit avec lui, tenus par deux flancs."
+
+msgid "Rest"
+msgstr "Appui"
+
+msgid "Radius of the clock"
+msgstr "Rayon de l'horloge"
+
+msgid "Length of the longest hand"
+msgstr "Longueur de la plus longue aiguille"
+
+msgid "Hole for the hands' axle"
+msgstr "Trou pour l'axe des aiguilles"
+
+msgid "Length of an hour mark"
+msgstr "Longueur d'un repère d'heure"
+
+msgid "Length of a minute mark"
+msgstr "Longueur d'un repère de minute"
+
+msgid "Numbers"
+msgstr "Chiffres"
+
+msgid "No numbers"
+msgstr "Sans chiffres"
+
+msgid "Arabic numbers"
+msgstr "Chiffres arabes"
+
+msgid "Roman numbers"
+msgstr "Chiffres romains"
+
+msgid "Depth of the legs"
+msgstr "Profondeur des pattes"
+
+msgid "Clock"
+msgstr "Horloge"
+
+msgid "A round face for a clock movement, with the marks and numbers engraved and two legs to stand it up."
+msgstr "Un cadran rond pour un mouvement d'horloge, avec les repères et les chiffres gravés et deux pattes pour le tenir debout."
+
+msgid "The hands are too long for the clock"
+msgstr "Les aiguilles sont trop longues pour l'horloge"
+
+msgid "Face"
+msgstr "Cadran"
+
+msgid "The legs don't fit between the dial and the rim"
+msgstr "Les pattes ne tiennent pas entre le cadran et le bord"
+
+msgid "Leg"
+msgstr "Patte"
+
+msgid "Length of the coin slot"
+msgstr "Longueur de la fente à pièces"
+
+msgid "Width of the coin slot"
+msgstr "Largeur de la fente à pièces"
+
+msgid "Diameter of the latch's pin"
+msgstr "Diamètre de l'axe du loquet"
+
+msgid "Coin Bank"
+msgstr "Tirelire coffre-fort"
+
+msgid "A coin bank like a safe: a box with a slot in its top and a door on the front held by a latch that turns on a dowel, with a dial engraved on it."
+msgstr "Une tirelire en forme de coffre-fort : une boîte avec une fente dans le dessus et une porte devant, tenue par un loquet qui tourne sur un tourillon, avec un cadran gravé dessus."
+
+msgid "The door and the latch don't fit on the front"
+msgstr "La porte et le loquet ne tiennent pas sur la façade"
+
+msgid "Top Plate"
+msgstr "Plaque du dessus"
+
+msgid "Door"
+msgstr "Porte"
+
+msgid "Latch"
+msgstr "Loquet"
+
+msgid "Angle from the desk"
+msgstr "Angle avec le bureau"
+
+msgid "Engrave a border"
+msgstr "Graver un cadre"
+
+msgid "Desk Sign"
+msgstr "Plaque de bureau"
+
+msgid "A plate for a name or a message that leans back on two stands, each held by a tab through a slot in the plate."
+msgstr "Une plaque pour un nom ou un message, penchée en arrière sur deux béquilles, chacune tenue par un tenon dans une fente de la plaque."
+
+msgid "The plate is too narrow for two stands"
+msgstr "La plaque est trop étroite pour deux béquilles"
+
+msgid "Stand"
+msgstr "Béquille"
+
+msgid "Smallest size"
+msgstr "Plus petite taille"
+
+msgid "Length of a step"
+msgstr "Longueur d'un palier"
+
+msgid "Drill Gauge"
+msgstr "Jauge de forets"
+
+msgid "A plate with a slot that widens by steps, with the size of each step engraved beside it, to measure a drill bit."
+msgstr "Une plaque avec une fente qui s'élargit par paliers, la taille de chaque palier gravée à côté, pour mesurer un foret."
+
+msgid "The smallest size"
+msgstr "La plus petite taille"
+
+msgid "A step of the gauge"
+msgstr "Un palier de la jauge"
+
+msgid "Gauge"
+msgstr "Jauge"
+
+msgid "Depth of a row"
+msgstr "Profondeur d'un rang"
+
+msgid "Height of the first row"
+msgstr "Hauteur du premier rang"
+
+msgid "Height each row climbs"
+msgstr "Hauteur gagnée à chaque rang"
+
+msgid "Drill Stand"
+msgstr "Porte-forets à hauteurs"
+
+msgid "A stand for drills with rows that grow taller towards the back, so the handles stand out in steps."
+msgstr "Un porte-forets dont les rangs sont de plus en plus hauts vers l'arrière, pour que les manches dépassent par paliers."
+
+msgid "A row is too low for its tabs"
+msgstr "Un rang est trop bas pour ses tenons"
+
+msgid "The stand is too narrow"
+msgstr "Le porte-forets est trop étroit"
+
+msgid "Visible width"
+msgstr "Largeur visible"
+
+msgid "Visible height"
+msgstr "Hauteur visible"
+
+msgid "Thickness of the engraved plate"
+msgstr "Épaisseur de la plaque gravée"
+
+msgid "Room round the plate"
+msgstr "Jeu autour de la plaque"
+
+msgid "Width of the frame"
+msgstr "Largeur du cadre"
+
+msgid "How it is shown"
+msgstr "Présentation"
+
+msgid "Standing"
+msgstr "Posé"
+
+msgid "Hanging"
+msgstr "Accroché"
+
+msgid "Engraving Frame"
+msgstr "Cadre à gravure"
+
+msgid "A frame that holds a thin engraved plate in a recess behind its window; it leans on a stand or hangs."
+msgstr "Un cadre qui tient une fine plaque gravée dans un logement derrière sa fenêtre ; il s'appuie sur une béquille ou s'accroche."
+
+msgid "The engraved plate is too thick for the board"
+msgstr "La plaque gravée est trop épaisse pour la planche"
+
+msgid "Diameter of a fat ball"
+msgstr "Diamètre d'une boule de graisse"
+
+msgid "Diameter of a pole"
+msgstr "Diamètre d'un barreau"
+
+msgid "Width of the balcony"
+msgstr "Largeur du balcon"
+
+msgid "Height of the rail"
+msgstr "Hauteur du rebord"
+
+msgid "Drain hole in the floor"
+msgstr "Trou d'évacuation dans le fond"
+
+msgid "Hanging holes"
+msgstr "Trous de suspension"
+
+msgid "Fat Ball Feeder"
+msgstr "Mangeoire à boules de graisse"
+
+msgid "A feeder for fat balls with four poles, a rail round the floor and a flat roof that lifts off to fill it; hung by a cord through two holes in the ceiling."
+msgstr "Une mangeoire à boules de graisse avec quatre barreaux, un rebord autour du fond et un toit plat qu'on soulève pour la remplir ; elle se suspend par une cordelette passée dans deux trous du plafond."
+
+msgid "The balcony is too narrow for the rail and the poles"
+msgstr "Le balcon est trop étroit pour le rebord et les barreaux"
+
+msgid "Ceiling"
+msgstr "Plafond"
+
+msgid "Plug"
+msgstr "Bouchon"
+
+msgid "Rail"
+msgstr "Rebord"
+
+msgid "Rail End"
+msgstr "Bout de rebord"
+
+msgid "Depth of the laptop"
+msgstr "Profondeur de l'ordinateur"
+
+msgid "Thickness of the laptop"
+msgstr "Épaisseur de l'ordinateur"
+
+msgid "Tilt of the keyboard"
+msgstr "Inclinaison du clavier"
+
+msgid "Height at the front"
+msgstr "Hauteur à l'avant"
+
+msgid "Width of the stand"
+msgstr "Largeur du support"
+
+msgid "Laptop Stand"
+msgstr "Support d'ordinateur portable"
+
+msgid "A stand that tilts a laptop on two sloping sides with a lip at the front, held apart by two braces."
+msgstr "Un support qui incline un ordinateur portable sur deux flancs en pente avec un rebord à l'avant, tenus écartés par deux entretoises."
+
+msgid "The sides are too low for the braces"
+msgstr "Les flancs sont trop bas pour les entretoises"
+
+msgid "Brace"
+msgstr "Entretoise"
+
+msgid "Radius of the top corners"
+msgstr "Rayon des coins du haut"
+
+msgid "Leaflet Display"
+msgstr "Présentoir à dépliants"
+
+msgid "An upright plate with a shelf through a slot to hold leaflets, standing on two feet."
+msgstr "Une plaque debout avec une tablette passée dans une fente pour tenir des dépliants, posée sur deux pieds."
+
+msgid "The display is too narrow for its feet and its shelf"
+msgstr "Le présentoir est trop étroit pour ses pieds et sa tablette"
+
+msgid "Foot"
+msgstr "Pied"
+
+msgid "Width of the phone"
+msgstr "Largeur du téléphone"
+
+msgid "Height of the phone"
+msgstr "Hauteur du téléphone"
+
+msgid "Thickness of the phone"
+msgstr "Épaisseur du téléphone"
+
+msgid "Lean from upright"
+msgstr "Inclinaison par rapport à la verticale"
+
+msgid "Plate under the phone"
+msgstr "Plaque sous le téléphone"
+
+msgid "Gap between the supports"
+msgstr "Espace entre les taquets"
+
+msgid "Phone Stand"
+msgstr "Support de téléphone"
+
+msgid "A plate that holds a phone leaning back, on two supports with a gap for the charging cable."
+msgstr "Une plaque qui tient un téléphone penché en arrière, sur deux taquets qui laissent passer le câble de charge."
+
+msgid "Support"
+msgstr "Taquet"
+
+msgid "Photograph width"
+msgstr "Largeur de la photo"
+
+msgid "Photograph height"
+msgstr "Hauteur de la photo"
+
+msgid "Edge of the photograph the front covers"
+msgstr "Bord de la photo caché par le devant"
+
+msgid "Mat"
+msgstr "Passe-partout"
+
+msgid "No mat"
+msgstr "Sans passe-partout"
+
+msgid "With a mat"
+msgstr "Avec passe-partout"
+
+msgid "Width of the mat"
+msgstr "Largeur du passe-partout"
+
+msgid "Photo Frame"
+msgstr "Cadre photo"
+
+msgid "A frame in layers for a photograph, with a mat if you like and a stand at the back that leans it."
+msgstr "Un cadre en couches pour une photo, avec un passe-partout si l'on veut et une béquille au dos qui l'incline."
+
+msgid "The mat is too wide, or not wider than the front's edge"
+msgstr "Le passe-partout est trop large, ou pas plus large que le bord caché par le devant"
+
+msgid "Spacer"
+msgstr "Cale"
+
+msgid "A tab"
+msgstr "Un tenon"
+
+msgid "Height of the step"
+msgstr "Hauteur de la marche"
+
+msgid "Length of the ramp"
+msgstr "Longueur de la rampe"
+
+msgid "Ribs between the sides"
+msgstr "Nervures entre les flancs"
+
+msgid "Ramp"
+msgstr "Rampe"
+
+msgid "A ramp over a step: triangles on edge standing on the ground, a wall and a sloping board on top, each held by tabs through slots."
+msgstr "Une rampe pour franchir une marche : des triangles sur chant posés au sol, un mur et une planche en pente par-dessus, chacun tenu par des tenons dans des fentes."
+
+msgid "Too many ribs for the width"
+msgstr "Trop de nervures pour la largeur"
+
+msgid "Ramp Wall"
+msgstr "Mur de la rampe"
+
+msgid "Ramp Slope"
+msgstr "Pente de la rampe"
+
+msgid "Ramp Rib"
+msgstr "Nervure de la rampe"
+
+msgid "Width of the frames"
+msgstr "Largeur des cadres"
+
+msgid "Extra depth for the light"
+msgstr "Profondeur en plus pour la lumière"
+
+msgid "Shadow Box"
+msgstr "Cadre lumineux"
+
+msgid "The case for layers of paper cut-outs lit from behind: a front with a window, walls, a frame for each layer and a back panel."
+msgstr "Le caisson de couches de papier découpé éclairées par derrière : un devant à fenêtre, des parois, un cadre pour chaque couche et un panneau arrière."
+
+msgid "The frames leave no window"
+msgstr "Les cadres ne laissent pas de fenêtre"
+
+msgid "Front Plate"
+msgstr "Plaque avant"
+
+msgid "Layer Frame"
+msgstr "Cadre de couche"
+
+msgid "Wide Wall"
+msgstr "Paroi large"
+
+msgid "Tall Wall"
+msgstr "Paroi haute"
+
+msgid "Back Panel"
+msgstr "Panneau arrière"
+
+msgid "Diameter of the flanges"
+msgstr "Diamètre des flasques"
+
+msgid "Diameter of the barrel"
+msgstr "Diamètre du fût"
+
+msgid "Diameter of the axle hole"
+msgstr "Diamètre du trou d'axe"
+
+msgid "Space between the flanges"
+msgstr "Espace entre les flasques"
+
+msgid "Sides of the barrel"
+msgstr "Côtés du fût"
+
+msgid "Spool"
+msgstr "Bobine"
+
+msgid "A spool for thread, wire or cable: two round flanges and a barrel of boards, each held by tabs through slots."
+msgstr "Une bobine pour du fil ou du câble : deux flasques rondes et un fût de planches, chacune tenue par des tenons dans des fentes."
+
+msgid "The axle hole is too big for the barrel"
+msgstr "Le trou d'axe est trop grand pour le fût"
+
+msgid "The flanges are too small for the barrel"
+msgstr "Les flasques sont trop petites pour le fût"
+
+msgid "Flange"
+msgstr "Flasque"
+
+msgid "Barrel Board"
+msgstr "Planche du fût"
+
+msgid "Row Board 1"
+msgstr "Planche de rang 1"
+
+msgid "Row Board 2"
+msgstr "Planche de rang 2"
+
+msgid "Row Board 3"
+msgstr "Planche de rang 3"
+
+msgid "Row Board 4"
+msgstr "Planche de rang 4"
+
+msgid "Row Board 5"
+msgstr "Planche de rang 5"
+
+msgid "Row Board 6"
+msgstr "Planche de rang 6"
+
+msgid "Row Board 7"
+msgstr "Planche de rang 7"
+
+msgid "Row Board 8"
+msgstr "Planche de rang 8"
+
+msgid "Row Board 9"
+msgstr "Planche de rang 9"
+msgid "A tab of the barrel"
+msgstr "Un tenon du fût"
+
+msgid "A tab of the ramp's wall"
+msgstr "Un tenon du mur de la rampe"
+
+msgid "The ramp doesn't climb"
+msgstr "La rampe ne monte pas"
+
+msgid "A tab of the foot"
+msgstr "Un tenon du pied"
+
+msgid "The ceiling's rim is too narrow for the hanging holes"
+msgstr "Le bord du plafond est trop étroit pour les trous de suspension"

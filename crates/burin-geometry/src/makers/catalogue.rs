@@ -1,6 +1,10 @@
 //! The table of every model.
 
 use super::boxes::open_box;
+use super::home::{
+    bird_house, book_stand, clock, coin_bank, desk_sign, drill_gauge, drill_stand, engraving_frame, fat_ball_feeder, laptop_stand,
+    leaflet_display, phone_stand, photo_frame, ramp, shadow_box, spool,
+};
 use super::maker::Maker;
 use super::mechanical::hole_pattern;
 use super::storage::{
@@ -40,6 +44,22 @@ pub static MAKERS: &[Maker] = &[
     pegboard::MAKER,
     wall_bin::MAKER,
     caliper_holder::MAKER,
+    bird_house::MAKER,
+    fat_ball_feeder::MAKER,
+    desk_sign::MAKER,
+    photo_frame::MAKER,
+    engraving_frame::MAKER,
+    book_stand::MAKER,
+    laptop_stand::MAKER,
+    phone_stand::MAKER,
+    leaflet_display::MAKER,
+    shadow_box::MAKER,
+    clock::MAKER,
+    coin_bank::MAKER,
+    ramp::MAKER,
+    drill_gauge::MAKER,
+    drill_stand::MAKER,
+    spool::MAKER,
 ];
 
 /// The table of every model, by family.

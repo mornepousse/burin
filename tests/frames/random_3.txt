@@ -324,59 +324,61 @@
 # "Pivot TopRight"
 # drag
 # "Make"
-  1 left=none tab=Make shown=bbff
+  1 left=none tab=Make shown=540e
 # right click
-  2 shown=97ea
+  2 shown=325c
 # key Equals
 # key Alt+Num5
 # paste + key N
-  1 tool=Nodes shown=d4d2
+  1 tool=Nodes shown=777b
 # right click
-  2 shown=bbff
+  2 shown=540e
 # paste
-# "+" + key Escape
+# "Outside sizes" + key Escape
   1 tool=Select
-# "View along Y" + copy
-  1 view=3D side by side
-  2 shown=e7a3
+# "Then open a profile toolpath that cuts them out" + copy
+  1 shown=9a5a
 # key Delete
-# type "1" + "Lid set on top"
-  1 shown=7573
+# type "1" + "Hide left panel"
+  1 left=none shut
+  2 from=[96 722] to [152 666] shown=a050
 # copy
 # click the drawing
-  1 view=2D side by side
+  1 shapes=[3] shown=7c81
 # key F11
-  1 left=none shut from=[96 722] to [152 666] shown=8ae5
+  1 left=none from=[365 657] to [408 614] shown=dc9a
 # key ArrowDown
-# "Make the box" + "Outside sizes"
-# key Z + "Close window"
+  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=5/0 project=cec23c22 shown=a3f0
+# "Export shapes" + "Lid set on top"
+# key Z + "Zoom to box"
   1 tool=ZoomBox
-  2 windows=[] shown=df8e
 # paste
 # click the drawing
 # key Ctrl+Backspace
+# "On the Wall"
+  1 shown=4160
+# "Handles" + "Snap to shapes"
+# "What's shown"
+  2 shown=5c16
 # "File"
-  2 shown=f713
-# "New project •" + "Save"
-# "New project •"
-  1 shown=df8e
-# "Sheet 1"
+  1 shown=4160
 # key Ctrl+PageDown + key C
-  1 left=Draw(Circle) tool=Select from=[365 657] to [408 614] shown=6af1
+  1 left=Draw(Circle editing) tool=Select shown=8246
 # key Ctrl+Z + click the drawing
-  1 left=Draw(Circle editing) shapes=[3] status="Undid the last change" project=c26959ac shown=b673
-  2 shown=e3cb
-# "Placed by BottomRight"
-  1 shown=88f5
-# "Sheet 1"
-# paste + "Export shapes"
-# "Open" + key Shift+M
+  1 status="Undid the last change" undo=4/1 project=9f932ab0 shown=072c
+  2 shown=6675
+# "Print Preview"
+  1 status="The drawing opens as a PDF, laid out as Print Setup says: print it from there."
+  2 shown=c58f
+# "Show the drawing constraints"
+# paste + "Zoom to selection"
+  1 from=[728 276] to [754 250]
+# "From the selection" + key Shift+M
+  1 status="Select the shape to measure from first, then draw."
 # right click
   1 left=none status="Form closed."
 # type "1"
-  1 shown=343c
+  1 shown=8b79
 # drag
-  3 dragging=true
-  6 dragging=false
 # drag
-# "Hide left panel" + "Edge of the left panel"
+# "What's shown" + "Help"
