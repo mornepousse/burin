@@ -21,6 +21,13 @@ stepped trays, a card holder, a drill bit box with graduated holes, a pen holder
 shelf, a spice rack, a tin rack and a bottle stand. Their boards go together with fingers, tabs through
 slots, or half-laps, with the cutter's reliefs already in the corners.
 
+**Things to hang on the wall.** The On the Wall family of the Make tab has twelve models: a key holder, a coat
+hook, a chisel and file holder, a bar for pliers, a holder for flat wrenches, a roll holder, an open shelf rack
+with lips, a shelf with open slots for tools, steps with holes for screwdrivers, a pegboard with hooks that fit
+its slots, a bin to screw to the wall, and a seat for a caliper. Every model has two screw holes near the top
+of its back, as wide as you say, with a pocket for each screw head if you want one. The bin is jointed with fingers
+and takes the Assembly options; its level top lets a second bin stand on it.
+
 **The Make tab reads as a list.** Models are rows with a name, a line about what they are and a picture of
 their pieces packed into a near-square block, instead of thin white strips with names cut mid-word. The
 preview of the pieces is always inside the tab, and taller when the tab is narrow; a setting's name wraps

@@ -10643,3 +10643,327 @@ msgstr "Une pièce plus longue que cela est coupée en travers en parties réuni
 
 msgid "A raised handle sticks up above the top: stacked boxes would rest on it. Choose another handle or untick Stackable."
 msgstr "Une poignée surélevée dépasse du haut : les boîtes empilées reposeraient dessus. Choisissez une autre poignée ou décochez Empilable."
+
+msgid "Width of the beam"
+msgstr "Largeur de la lame"
+
+msgid "Thickness of the beam"
+msgstr "Épaisseur de la lame"
+
+msgid "Depth of the seat"
+msgstr "Profondeur du siège"
+
+msgid "Height of the cheeks"
+msgstr "Hauteur des joues"
+
+msgid "Height of the seat"
+msgstr "Hauteur du siège"
+
+msgid "Caliper Holder"
+msgstr "Support de pied à coulisse"
+
+msgid "A seat for the wall with a slot for a caliper's beam, between two cheeks that keep it from swinging."
+msgstr "Un siège mural avec une fente pour la lame d'un pied à coulisse, entre deux joues qui l'empêchent de balancer."
+
+msgid "The seat is too shallow for the beam"
+msgstr "Le siège n'est pas assez profond pour la lame"
+
+msgid "The cheeks are too low for the seat"
+msgstr "Les joues sont trop basses pour le siège"
+
+msgid "Cheek"
+msgstr "Joue"
+
+msgid "Seat"
+msgstr "Siège"
+
+msgid "Width of a tool"
+msgstr "Largeur d'un outil"
+
+msgid "Thickness of a tool"
+msgstr "Épaisseur d'un outil"
+
+msgid "Board between tools"
+msgstr "Planche entre les outils"
+
+msgid "Depth of a shelf"
+msgstr "Profondeur d'une tablette"
+
+msgid "Space between the two shelves"
+msgstr "Espace entre les deux tablettes"
+
+msgid "Chisel Holder"
+msgstr "Porte-ciseaux à bois"
+
+msgid "Two shelves on the wall with matching rectangular holes, for chisels, files and screwdrivers to stand in."
+msgstr "Deux tablettes murales aux trous rectangulaires assortis, où poser des ciseaux à bois, des limes et des tournevis."
+
+msgid "The shelf is too shallow for the tools"
+msgstr "La tablette n'est pas assez profonde pour les outils"
+
+msgid "Hanging screw hole"
+msgstr "Trou des vis d'accrochage"
+
+msgid "Sink the screw heads"
+msgstr "Noyer les têtes de vis"
+
+msgid "The board is too narrow to hang"
+msgstr "La planche est trop étroite pour être accrochée"
+
+msgid "The hanging holes run into a slot or an edge"
+msgstr "Les trous d'accrochage tombent sur une fente ou sur un bord"
+
+msgid "The hooks are too near each other"
+msgstr "Les crochets sont trop près les uns des autres"
+
+msgid "Hooks"
+msgstr "Crochets"
+
+msgid "Space from hook to hook"
+msgstr "Espace de crochet à crochet"
+
+msgid "Distance from the wall"
+msgstr "Distance au mur"
+
+msgid "Thickness of the arm"
+msgstr "Épaisseur du bras"
+
+msgid "Height of the lip above the arm"
+msgstr "Hauteur du bec au-dessus du bras"
+
+msgid "Width of the lip"
+msgstr "Largeur du bec"
+
+msgid "Key Holder"
+msgstr "Porte-clés"
+
+msgid "A board for the wall with a row of small hooks, each an arm with a lip at its end, for keys."
+msgstr "Une planche murale avec une rangée de petits crochets, chacun un bras avec un bec au bout, pour les clés."
+
+msgid "A notch"
+msgstr "Une encoche"
+
+msgid "Hook"
+msgstr "Crochet"
+
+msgid "Slots in a row"
+msgstr "Fentes par rangée"
+
+msgid "Space between slots along a row"
+msgstr "Espace entre les fentes d'une rangée"
+
+msgid "Space between rows"
+msgstr "Espace entre les rangées"
+
+msgid "Height of a hook's tab"
+msgstr "Hauteur du tenon d'un crochet"
+
+msgid "Distance of a hook from the board"
+msgstr "Distance d'un crochet à la planche"
+
+msgid "Height of a hook's lip"
+msgstr "Hauteur du bec d'un crochet"
+
+msgid "Pegboard with Hooks"
+msgstr "Panneau perforé à crochets"
+
+msgid "A board for the wall with rows of slots, and hooks that can be put in any of them to hang tools."
+msgstr "Une planche murale à rangées de fentes, et des crochets à mettre dans n'importe laquelle pour suspendre des outils."
+
+msgid "The slots are too near each other"
+msgstr "Les fentes sont trop près les unes des autres"
+
+msgid "Pliers"
+msgstr "Pinces"
+
+msgid "Space between pliers"
+msgstr "Espace entre les pinces"
+
+msgid "Width of a notch"
+msgstr "Largeur d'une encoche"
+
+msgid "Depth of a notch"
+msgstr "Profondeur d'une encoche"
+
+msgid "Distance from the wall to the bar"
+msgstr "Distance du mur à la barre"
+
+msgid "Height of the bar"
+msgstr "Hauteur de la barre"
+
+msgid "Pliers Holder"
+msgstr "Barre à pinces"
+
+msgid "A bar held away from the wall by two brackets, with a notch in its top for each pair of pliers to hang by."
+msgstr "Une barre tenue loin du mur par deux supports, avec une encoche dans son haut pour accrocher chaque pince."
+
+msgid "The notches don't fit the bar"
+msgstr "Les encoches ne tiennent pas dans la barre"
+
+msgid "The brackets are too short for the bar"
+msgstr "Les supports sont trop courts pour la barre"
+
+msgid "Bracket"
+msgstr "Support"
+
+msgid "Bar"
+msgstr "Barre"
+
+msgid "Width of the roll"
+msgstr "Largeur du rouleau"
+
+msgid "Diameter of the roll"
+msgstr "Diamètre du rouleau"
+
+msgid "Diameter of the dowel"
+msgstr "Diamètre du tourillon"
+
+msgid "Roll Holder"
+msgstr "Support de rouleau"
+
+msgid "Two arms for the wall with a notch for a dowel, to hold a roll of kitchen paper or tape."
+msgstr "Deux bras muraux avec une encoche pour un tourillon, pour tenir un rouleau de papier de cuisine ou de ruban."
+
+msgid "Arm"
+msgstr "Bras"
+
+msgid "Slots"
+msgstr "Fentes"
+
+msgid "Width of a slot"
+msgstr "Largeur d'une fente"
+
+msgid "Depth of a slot"
+msgstr "Profondeur d'une fente"
+
+msgid "Board between slots"
+msgstr "Planche entre les fentes"
+
+msgid "Slotted Holder"
+msgstr "Support à fentes"
+
+msgid "A shelf for the wall with slots open at its front, for saws, brushes and tools that hang by their handles."
+msgstr "Une tablette murale à fentes ouvertes devant, pour des scies, des pinceaux et des outils suspendus par leur manche."
+
+msgid "A slot"
+msgstr "Une fente"
+
+msgid "Wall Bin"
+msgstr "Bac mural"
+
+msgid "An open bin to screw to the wall for screws, brushes or tools; its level top lets a second one stand on it."
+msgstr "Un bac ouvert à visser au mur pour des vis, des pinceaux ou des outils ; son haut plat laisse un second bac se poser dessus."
+
+msgid "Height of the arm at the wall"
+msgstr "Hauteur du bras au mur"
+
+msgid "How much the arm's underside rises"
+msgstr "De combien le dessous du bras monte"
+
+msgid "Wall Hook"
+msgstr "Crochet mural"
+
+msgid "A board for the wall with a few strong hooks for coats and bags: an arm sloping up to a lip."
+msgstr "Une planche murale avec quelques crochets solides pour manteaux et sacs : un bras qui monte en pente jusqu'à un bec."
+
+msgid "The arm is too thin where its lip starts"
+msgstr "Le bras est trop mince là où son bec commence"
+
+msgid "Space between shelves"
+msgstr "Espace entre les tablettes"
+
+msgid "Height of the front lip"
+msgstr "Hauteur du rebord de devant"
+
+msgid "Wall Rack"
+msgstr "Étagère murale"
+
+msgid "Open shelves for the wall, each with a low lip along its front, for jars and small things."
+msgstr "Des tablettes murales ouvertes, chacune avec un rebord bas le long de son devant, pour des pots et des petites choses."
+
+msgid "The lip is taller than the space between shelves"
+msgstr "Le rebord est plus haut que l'espace entre les tablettes"
+
+msgid "The shelf is too shallow for its lip"
+msgstr "La tablette n'est pas assez profonde pour son rebord"
+
+msgid "Lip"
+msgstr "Rebord"
+
+msgid "Step 1"
+msgstr "Marche 1"
+
+msgid "Step 2"
+msgstr "Marche 2"
+
+msgid "Step 3"
+msgstr "Marche 3"
+
+msgid "Step 4"
+msgstr "Marche 4"
+
+msgid "Step 5"
+msgstr "Marche 5"
+
+msgid "Step 6"
+msgstr "Marche 6"
+
+msgid "Step 7"
+msgstr "Marche 7"
+
+msgid "Step 8"
+msgstr "Marche 8"
+
+msgid "Steps"
+msgstr "Marches"
+
+msgid "Depth of a step"
+msgstr "Profondeur d'une marche"
+
+msgid "Space between steps"
+msgstr "Espace entre les marches"
+
+msgid "Holes in a step"
+msgstr "Trous par marche"
+
+msgid "Wall Stairs"
+msgstr "Gradins muraux"
+
+msgid "Steps for the wall, each reaching out a little further than the one above, with a row of holes for screwdrivers."
+msgstr "Des gradins muraux, chacun avançant un peu plus que celui du dessus, avec une rangée de trous pour des tournevis."
+
+msgid "The holes don't fit in the strip of a step"
+msgstr "Les trous ne tiennent pas dans la bande d'une marche"
+
+msgid "The holes don't fit across a step"
+msgstr "Les trous ne tiennent pas dans la largeur d'une marche"
+
+msgid "Too many holes for a step"
+msgstr "Trop de trous pour une marche"
+
+msgid "Wrenches"
+msgstr "Clés"
+
+msgid "Width of the narrowest wrench"
+msgstr "Largeur de la clé la plus étroite"
+
+msgid "How much wider each next wrench is"
+msgstr "De combien chaque clé suivante est plus large"
+
+msgid "Thickness of a wrench"
+msgstr "Épaisseur d'une clé"
+
+msgid "Slant of the holes"
+msgstr "Inclinaison des trous"
+
+msgid "Depth of the shelf"
+msgstr "Profondeur de la tablette"
+
+msgid "Wrench Holder"
+msgstr "Porte-clés plates"
+
+msgid "A shelf for the wall with slanted holes, each a little wider than the last, for flat wrenches to stand in."
+msgstr "Une tablette murale à trous inclinés, chacun un peu plus large que le précédent, où ranger des clés plates."
+
+msgid "The shelf is too shallow for the slanted holes"
+msgstr "La tablette n'est pas assez profonde pour les trous inclinés"

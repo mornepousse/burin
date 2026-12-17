@@ -7,6 +7,10 @@ use super::storage::{
     bottle_stack, can_rack, card_holder, compartment_tray, divider_tray, drill_box, paint_box, pen_holder, slanted_tray, spice_rack,
     stepped_tray, storage_shelf,
 };
+use super::wall::{
+    caliper_holder, chisel_holder, key_holder, pegboard, pliers_holder, roll_holder, slotted_holder, wall_bin, wall_hook, wall_rack,
+    wall_stairs, wrench_holder,
+};
 
 /// Every model, by family.
 pub static MAKERS: &[Maker] = &[
@@ -24,6 +28,18 @@ pub static MAKERS: &[Maker] = &[
     spice_rack::MAKER,
     can_rack::MAKER,
     bottle_stack::MAKER,
+    key_holder::MAKER,
+    wall_hook::MAKER,
+    chisel_holder::MAKER,
+    pliers_holder::MAKER,
+    wrench_holder::MAKER,
+    roll_holder::MAKER,
+    wall_rack::MAKER,
+    slotted_holder::MAKER,
+    wall_stairs::MAKER,
+    pegboard::MAKER,
+    wall_bin::MAKER,
+    caliper_holder::MAKER,
 ];
 
 /// The table of every model, by family.

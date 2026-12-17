@@ -321,76 +321,79 @@
 # click the drawing
 # key D + "Import a file: drawing, picture or 3D model"
 # "×"
-  1 left=none shapes=[8] leaving=Some(CloseTab) status="Form closed." undo=7/0 project=42506be0 shown=eabd
-  2 shown=d21d
+  1 left=none shapes=[8] leaving=Some(CloseTab) status="Form closed." undo=7/0 project=42506be0 shown=1d5a
+  2 shown=3608
 # key Num0
-  1 undo=8/0 project=9ad9c606 shown=e5c2
+  1 undo=8/0 project=9ad9c606 shown=3fc8
 # drag
-# "Storage" + type ""
+# "On the Wall" + type ""
   1 leaving=None
-  2 shown=c9f3
-# key F11 + "Cut"
-  1 left=none shut shapes=[] copied=1 from=[842 489] to [875 457] undo=9/0 project=9d2cf970 shown=e501
-  2 shown=a704 (text to the clipboard)
-# "Edit"
-  2 shown=19c7
+  2 shown=8b5a
+# key F11 + "Zoom to selection"
+  1 left=none shut from=[-264 1686] to [-38 1460] shown=9dbe
+# "Snap to shapes"
 # drag
+  3 dragging=true
+  6 dragging=false
 # wheel
-  1 from=[950 473] to [977 447]
+  1 from=[59 1437] to [241 1255]
 # key Alt+X
-  1 from=[960 472] to [986 446]
+  1 from=[88 1415] to [266 1237]
 # key Ctrl+ArrowDown
-  1 from=[961 471] to [987 446]
+  1 from=[90 1413] to [268 1235] status="Moved the selection by 5.0 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=9/0 project=3e1a5e91 shown=37da
+  2 from=[91 1412] to [268 1235]
 # key ArrowRight
+  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=10/0 project=5534ef2a shown=2216
 # key Alt+F5
 # key F9
-# "3D Model"
-  1 left=none tab=Modeling shown=829d
-# "Export shapes"
-  1 shown=f9b3
-# "Without perspective"
-  1 view=3D stacked
-  2 shown=7ff8
-# "+"
+  1 undo=11/0 project=86349157 shown=3bef
+# "Layers"
+  1 left=none tab=Layers shown=0f96
+# "View cube"
+  1 view=3D stacked shown=ba96
+  2 shown=aca6
+# "3D View"
+# "Select all"
+  1 shapes=[] shown=c120
 # right click
-  1 view=2D stacked
-  2 shown=7f03
-# "New project"
-  1 from=[978 489] to [1011 457] status="Ready" undo=1/0 project=e2f8c7a2 shown=1ad0
-# "Paste" + "Tile Windows Horizontal"
-  1 view=2D from=[987 823] to [1043 767] shown=5f62
-# "Draw"
-  1 tab=Drawing shown=564d
+  1 view=2D stacked shown=67ee
+  2 shown=9275
+# "2D View"
+# "Layers" + "Show the drawing in the 3D view, and draw there"
+  1 view=3D stacked shown=d039
+  2 shown=67ee
+# "Show model outlines in 2D"
 # click the drawing + click the drawing
+  1 view=2D stacked
+  2 shown=d039
 # click the drawing
 # click the drawing
-# "Open"
+# "Show the 3D model"
+  1 view=3D stacked
 # key Ctrl+A
+  1 shown=67ee
 # key Equals
 # click the drawing + right click
+  1 view=2D stacked
 # paste
-  1 shapes=[1] handles=Some(1) undo=2/0 project=644e7524 shown=271e
-# "Butterfly keys across the line where two boards meet" + "Rules"
-  1 shown=0945
-  2 shown=12e4
+  1 shown=9275
+# "Zoom to selection" + "Sheet 2"
+  2 shown=d039
 # cut
-  1 shapes=[] undo=3/0 project=38b38913 shown=143f
-  2 (text to the clipboard)
-# "Angle" + click the drawing
-  1 handles=None
-  2 shown=564d
-# "Sketch"
-  1 shown=29c9
+# "Sheets" + click the drawing
+# "Tile Windows Vertical"
+  1 view=2D side by side from=[659 666] to [686 639]
 # key Shift+M
-# "Show shapes"
+# "File"
+  2 shown=ad83
 # key Ctrl+R
 # key C
-  1 left=Draw(Circle) shown=df77
+  1 left=Draw(Circle) shown=d4a2
 # wheel
-  1 from=[1005 764] to [1050 718]
-  2 from=[1006 758] to [1051 714]
-  3 from=[1007 758] to [1051 714]
-# "New project •"
-  1 left=none model=old from=[987 823] to [1043 767] status="Form closed." undo=9/0 project=9d2cf970 shown=08f8
+  1 from=[667 637] to [689 616]
+  2 from=[668 635] to [689 614]
+  3 from=[668 635] to [689 613]
+# "Zoom to job"
+  1 from=[659 666] to [686 639]
 # key Space
-  1 left=Draw(Circle) shown=a2b9
+  1 shown=4961

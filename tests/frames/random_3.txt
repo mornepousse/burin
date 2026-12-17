@@ -324,25 +324,29 @@
 # "Pivot TopRight"
 # drag
 # "Make"
-  1 left=none tab=Make shown=6607
+  1 left=none tab=Make shown=bbff
 # right click
-  2 shown=770c
+  2 shown=97ea
 # key Equals
 # key Alt+Num5
 # paste + key N
-  1 tool=Nodes shown=b9e8
+  1 tool=Nodes shown=d4d2
 # right click
-  2 shown=6607
+  2 shown=bbff
 # paste
-# "Sheets" + key Escape
+# "+" + key Escape
   1 tool=Select
-# "Top ruler" + copy
+# "View along Y" + copy
+  1 view=3D side by side
+  2 shown=e7a3
 # key Delete
-# type "1" + "Mitred at 45°"
+# type "1" + "Lid set on top"
+  1 shown=7573
 # copy
 # click the drawing
+  1 view=2D side by side
 # key F11
-  1 left=none shut from=[96 722] to [152 666] shown=647c
+  1 left=none shut from=[96 722] to [152 666] shown=8ae5
 # key ArrowDown
 # "Make the box" + "Outside sizes"
 # key Z + "Close window"
@@ -370,9 +374,9 @@
 # right click
   1 left=none status="Form closed."
 # type "1"
-  1 shown=d66a
+  1 shown=343c
 # drag
   3 dragging=true
   6 dragging=false
 # drag
-# "Snap to shapes" + "Show grid"
+# "Hide left panel" + "Edge of the left panel"

@@ -76,11 +76,14 @@ pub(super) fn fit(edges: &[Edge], common: &Common) -> Result<(), MakerProblem> {
     Ok(())
 }
 
-/// Refuses pieces whose outline crosses itself, naming the piece: fingers, slots for nuts or a handle that run
-/// into each other.
+/// Refuses pieces whose outline, or the outline of a cut-out or a pocket in them, crosses itself, naming the
+/// piece: fingers, slots for nuts or a handle that run into each other, a slot too narrow for its reliefs.
 pub(super) fn outlines_clear(pieces: &[Piece]) -> Result<(), MakerProblem> {
     for piece in pieces {
-        if crosses_itself(piece.outline()) {
+        let pockets = piece.pockets().iter().map(|(pocket, _)| pocket);
+        let inner = piece.cuts().iter().chain(pockets);
+        let outline_crosses = crosses_itself(piece.outline());
+        if outline_crosses || inner.into_iter().any(|points| crosses_itself(points)) {
             return Err(MakerProblem::OutlineCrosses { piece: piece.name() });
         }
     }

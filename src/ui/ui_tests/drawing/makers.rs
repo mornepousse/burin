@@ -68,10 +68,10 @@ fn the_make_tab_opens_and_lists_the_families() {
         assert!(h.query_by_label(family).is_some(), "{family} is shown");
     }
     // Only the families that have models can be opened.
-    for open in ["Boxes", "Storage", "Mechanical Parts"] {
+    for open in ["Boxes", "Storage", "On the Wall", "Mechanical Parts"] {
         assert!(!h.get_by_label(open).accesskit_node().is_disabled(), "{open} opens");
     }
-    for empty in ["On the Wall", "Home and Workshop", "Games"] {
+    for empty in ["Home and Workshop", "Games"] {
         assert!(h.get_by_label(empty).accesskit_node().is_disabled(), "{empty} has nothing yet");
     }
     click(&mut h, "Mechanical Parts");
@@ -90,6 +90,21 @@ fn the_storage_family_lists_its_models() {
     }
     click(&mut h, "Compartment Tray");
     assert_eq!(h.state().shape_windows.makers.chosen().map(|m| m.key), Some("compartment_tray"));
+}
+
+#[test]
+fn the_wall_family_lists_its_models() {
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    click(&mut h, "Make");
+    click(&mut h, "On the Wall");
+    for name in ["Key Holder", "Wall Hook", "Chisel Holder", "Pliers Holder", "Wall Rack", "Wall Stairs", "Pegboard with Hooks", "Wall Bin"]
+    {
+        assert!(h.query_by_label(name).is_some(), "{name} is shown");
+    }
+    click(&mut h, "Key Holder");
+    assert_eq!(h.state().shape_windows.makers.chosen().map(|m| m.key), Some("key_holder"));
 }
 
 #[test]

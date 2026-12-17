@@ -28,6 +28,7 @@ mod split;
 mod stackable;
 mod storage;
 mod values;
+mod wall;
 
 pub use assembly::{Assembly, Handle, FIRST_BOLT_LENGTH_MM, FIRST_HAND_HOLE_MM, FIRST_NOTCH_MM, FIRST_SCREW_MM};
 pub use catalogue::{catalogue, find, MAKERS};
