@@ -15,9 +15,9 @@ const EDGE: f64 = 10.0;
 
 /// The holder's settings; lengths in mm. The tool's width and thickness are those of its blade.
 const SETTINGS: &[Setting] = &[
-    Setting::count("tools", "Tools", 5, 1, 12),
+    Setting::count("tools", "Tools", 5, 2, 12),
     Setting::length("tool_width", "Width of a tool", 20.0, 6.0, 80.0),
-    Setting::length("tool_thickness", "Thickness of a tool", 8.0, 3.0, 30.0),
+    Setting::length("tool_thickness", "Thickness of a tool", 8.0, 4.25, 30.0),
     Setting::length("gap", "Board between tools", 12.0, 8.0, 60.0),
     Setting::length("depth", "Depth of a shelf", 50.0, 30.0, 200.0),
     Setting::length("space", "Space between the two shelves", 80.0, 30.0, 300.0),
@@ -80,7 +80,7 @@ mod tests {
 
     #[test]
     fn a_tool_thinner_than_the_cutter_is_refused() {
-        let refused = built(&MAKER, &[("tool_thickness", 3.0)]);
+        let refused = built_with_cutter(&MAKER, &[("tool_thickness", 4.25)], 8.0);
         assert!(matches!(refused, Err(MakerProblem::NarrowerThanCutter { .. })), "{refused:?}");
     }
 

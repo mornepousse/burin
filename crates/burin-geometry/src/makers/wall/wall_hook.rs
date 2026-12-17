@@ -15,7 +15,7 @@ const SETTINGS: &[Setting] = &[
     Setting::count("hooks", "Hooks", 2, 1, 6),
     Setting::length("pitch", "Space from hook to hook", 100.0, 60.0, 300.0),
     Setting::length("reach", "Distance from the wall", 90.0, 40.0, 250.0),
-    Setting::length("arm", "Height of the arm at the wall", 45.0, 20.0, 120.0),
+    Setting::length("arm", "Height of the arm at the wall", 45.0, 24.75, 120.0),
     Setting::length("slope", "How much the arm's underside rises", 20.0, 5.0, 80.0),
     Setting::length("lip", "Height of the lip above the arm", 40.0, 15.0, 120.0),
     Setting::length("lip_width", "Width of the lip", 24.0, 12.0, 60.0),

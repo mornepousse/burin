@@ -21,9 +21,9 @@ const ABOVE_SEAT: f64 = 10.0;
 /// The holder's settings; lengths in mm. The seat height is from the bottom of the cheeks to the underside of the seat.
 const SETTINGS: &[Setting] = &[
     Setting::length("beam_width", "Width of the beam", 20.0, 10.0, 60.0),
-    Setting::length("beam_thickness", "Thickness of the beam", 8.0, 2.0, 20.0),
+    Setting::length("beam_thickness", "Thickness of the beam", 8.0, 4.25, 20.0),
     Setting::length("depth", "Depth of the seat", 50.0, 30.0, 150.0),
-    Setting::length("cheek", "Height of the cheeks", 80.0, 40.0, 250.0),
+    Setting::length("cheek", "Height of the cheeks", 80.0, 68.0, 250.0),
     Setting::length("seat", "Height of the seat", 40.0, 10.0, 200.0),
     HANG_HOLE,
     HANG_SINK,
@@ -97,7 +97,7 @@ mod tests {
 
     #[test]
     fn cheeks_lower_than_the_seat_are_refused() {
-        let refused = built(&MAKER, &[("cheek", 40.0), ("seat", 40.0)]);
+        let refused = built(&MAKER, &[("cheek", 70.0), ("seat", 70.0)]);
         assert!(matches!(refused, Err(MakerProblem::NoRoom { .. })), "{refused:?}");
     }
 

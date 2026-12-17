@@ -97,9 +97,11 @@ for places the passes missed could come a hundredth of a millimetre or two neare
 the tool's radius. They now keep within half the toolpath's tolerance, like the adaptive cuts.
 
 **On the Wall, put right.** The wall bin's smallest width, depth and height are now sizes it can really be made at
-(96, 68 and 68 mm with a 6 mm cutter and an 18 mm board); they were always refused. The wall stairs have a
-setting for the longest blade, and refuse one longer than the space between steps, since it would rest on the step
-below; that space now starts at 40 mm. The holder for flat wrenches says "flat wrenches" everywhere in French.
+(96, 68 and 68 mm with a 6 mm cutter and an 18 mm board); they were always refused, as were the smallest values of
+settings of the wall hook, the holders for chisels, pliers, flat wrenches, rolls and slotted tools, the wall stairs, the
+pegboard and the caliper holder: each now starts at a value that builds with a 6 mm cutter. The wall stairs have a
+setting for the longest blade, and refuse one longer than the space between steps and a board. The holder for flat
+wrenches says "flat wrenches" everywhere in French.
 
 **For the house and the workshop, put right.** The photo frame's mat is a layer of its own in front of the spacer, so the
 photograph keeps the whole depth of its opening. A bird house whose wall has no top corners is refused instead of being
