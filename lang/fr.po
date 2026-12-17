@@ -9458,12 +9458,6 @@ msgstr "Diamètre de l'outil"
 msgid "Inside corners are cleared for it."
 msgstr "Les coins intérieurs sont dégagés pour elle."
 
-msgid "Each panel is a shape of its own, on the Box layer."
-msgstr "Chaque panneau est une forme à part, sur le calque Boîte."
-
-msgid "Then open a profile toolpath that cuts them out"
-msgstr "Puis ouvrir un parcours de profil qui les découpe"
-
 msgid "Make the box"
 msgstr "Créer la boîte"
 
@@ -9589,18 +9583,6 @@ msgstr "Trous de vis"
 msgid "A hole in the middle of every finger, through it into the end of the panel it meets."
 msgstr "Un trou au milieu de chaque doigt : la vis le traverse et entre dans le chant du panneau qu'il rejoint."
 
-msgid "Narrower than the cutter: drilled first, with a toolpath of their own."
-msgstr "Plus étroits que la fraise : percés d'abord, avec leur propre parcours."
-
-msgid "Box screw holes"
-msgstr "Trous de vis de la boîte"
-
-msgid "The screw holes are drilled first, with their own toolpath."
-msgstr "Les trous de vis sont percés d'abord, avec leur propre parcours."
-
-msgid "The screw holes could not be drilled: {}"
-msgstr "Les trous de vis n'ont pas pu être percés : {}"
-
 msgid "The screw holes must be narrower than the board and the fingers: under {}."
 msgstr "Les trous de vis doivent être plus étroits que la planche et les doigts : moins de {}."
 
@@ -9642,15 +9624,6 @@ msgstr "Couvercle coulissant"
 
 msgid "A flat lid sliding in grooves in the back and the sides, over a lower front. The grooves are cut on the face up: cut those panels inside face up."
 msgstr "Un couvercle plat qui glisse dans des rainures de l'arrière et des côtés, au-dessus d'un devant plus bas. Les rainures sont creusées sur la face du dessus : usinez ces panneaux face intérieure vers le haut."
-
-msgid "Box grooves"
-msgstr "Rainures de la boîte"
-
-msgid "Cut the back and the sides inside face up: their grooves are pocketed first."
-msgstr "Usinez l'arrière et les côtés face intérieure vers le haut : leurs rainures sont creusées d'abord."
-
-msgid "The grooves could not be pocketed: {}"
-msgstr "Les rainures n'ont pas pu être creusées : {}"
 
 
 msgctxt "box panel"
@@ -9721,18 +9694,6 @@ msgstr "Onglet à 45°"
 
 msgid "Each wall's upright edges are cut at 45° with a 90° V-bit, and the bottom sits in a groove. Lay the walls face down edge to edge, tape across the joints, then glue and fold them up: the tape holds the corners while the glue sets."
 msgstr "Les bords verticaux de chaque mur sont taillés à 45° avec une fraise en V de 90°, et le fond tient dans une rainure. Posez les murs bord à bord, face intérieure contre la table, passez du ruban adhésif en travers des joints, puis collez et repliez : le ruban tient les coins pendant que la colle prend."
-
-msgid "Box mitres"
-msgstr "Onglets de la boîte"
-
-msgid "Their edges are cut at 45° first with a V-bit. Lay the walls face down edge to edge in the order they were cut, tape across the joints, turn them over, glue the V's and fold them up round the bottom."
-msgstr "Leurs bords sont d'abord taillés à 45° avec une fraise en V. Posez les murs bord à bord dans l'ordre de la découpe, face intérieure contre la table, passez du ruban adhésif en travers des joints, retournez-les, collez les V et repliez-les autour du fond."
-
-msgid "The mitres could not be worked out: {}"
-msgstr "Les onglets n'ont pas pu être calculés : {}"
-
-msgid "The bottom's groove is pocketed first."
-msgstr "La rainure du fond est évidée en premier."
 
 msgid "A mitred box is open or has a set-on lid: choose one of those."
 msgstr "Une boîte en onglet est ouverte ou a un couvercle posé : choisissez l'un des deux."
@@ -10283,6 +10244,42 @@ msgstr "Rien à fabriquer ici pour l'instant."
 msgid "Show all models"
 msgstr "Voir tous les modèles"
 
+msgid "{}: Outlines"
+msgstr "{} : Contours"
+
+msgid "{}: Holes {} {}"
+msgstr "{} : Trous {} {}"
+
+msgid "{}: Pockets {} {}"
+msgstr "{} : Poches {} {}"
+
+msgid "{}: Engraving"
+msgstr "{} : Gravure"
+
+msgid "{}: Mitre lines"
+msgstr "{} : Lignes d'onglet"
+
+msgid "{}: Names"
+msgstr "{} : Noms"
+
+msgid "Each kind of shape is on a layer of its own: make their toolpaths from them."
+msgstr "Chaque sorte de forme est sur un calque à part : créez-en les parcours."
+
+msgid "Cut the mitre lines first, a board deep with a 90° V-bit. Lay the walls face down edge to edge in the order they were cut, tape across the joints, turn them over, glue the V's and fold them up round the bottom."
+msgstr "Taillez d'abord les lignes d'onglet, sur toute l'épaisseur de la planche, avec une fraise en V à 90°. Posez les murs bord à bord dans l'ordre de la découpe, face intérieure contre la table, passez du ruban adhésif en travers des joints, retournez-les, collez les V et repliez-les autour du fond."
+
+msgid "Pocket the bottom's groove first, half a board deep."
+msgstr "Creusez d'abord la rainure du fond, sur une demi-épaisseur de planche."
+
+msgid "Pocket the grooves first, half a board deep, and cut the back and the sides inside face up."
+msgstr "Creusez d'abord les rainures, sur une demi-épaisseur de planche, et usinez l'arrière et les côtés face intérieure vers le haut."
+
+msgid "Each panel is a shape of its own. The outlines, the holes, the grooves, the mitre lines and the names each go on a layer of their own, to make their toolpaths from."
+msgstr "Chaque panneau est une forme à part. Les contours, les trous, les rainures, les lignes d'onglet et les noms vont chacun sur un calque à part, pour en créer les parcours."
+
+msgid "Narrower than the cutter: they go on a layer of their own, to drill."
+msgstr "Plus étroits que la fraise : ils vont sur un calque à part, pour être percés."
+
 msgid "Write each piece's name on it"
 msgstr "Écrire le nom de chaque pièce dessus"
 
@@ -10296,21 +10293,6 @@ msgid "{} piece made."
 msgid_plural "{} pieces made."
 msgstr[0] "{} pièce créée."
 msgstr[1] "{} pièces créées."
-
-msgid "Drilled holes"
-msgstr "Trous percés"
-
-msgid "The holes could not be drilled: {}"
-msgstr "Les trous n'ont pas pu être percés : {}"
-
-msgid "Pockets"
-msgstr "Poches"
-
-msgid "Engraved lines"
-msgstr "Traits gravés"
-
-msgid "The engraving could not be worked out: {}"
-msgstr "La gravure n'a pas pu être calculée : {}"
 
 #. Things to make: trays split into compartments.
 msgid "Compartment Tray"

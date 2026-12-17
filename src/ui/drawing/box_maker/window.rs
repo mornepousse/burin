@@ -20,9 +20,9 @@ const FINGER_LIMIT: usize = 199;
 const PREVIEW_GAP: f32 = 8.0;
 
 impl ShapeWindows {
-    /// The Box Maker window, while open; what was asked for when it has just put a box on the sheet.
-    pub(in crate::ui) fn box_maker_window(&mut self, ctx: &egui::Context, work: &mut Work) -> Option<BoxForm> {
-        let mut f = self.box_maker.take()?;
+    /// The Box Maker window, while open; whether it has just put a box on the sheet.
+    pub(in crate::ui) fn box_maker_window(&mut self, ctx: &egui::Context, work: &mut Work) -> bool {
+        let Some(mut f) = self.box_maker.take() else { return false };
         let unit = work.doc.job.unit();
         let mut open = true;
         let mut make = false;
@@ -56,13 +56,10 @@ impl ShapeWindows {
                 Err(why) => f.problem = Some(why),
             }
         }
-        if made {
-            return Some(f);
-        }
-        if open {
+        if !made && open {
             self.box_maker = Some(f);
         }
-        None
+        made
     }
 }
 
@@ -211,7 +208,7 @@ fn screws(ui: &mut egui::Ui, f: &mut BoxForm, unit: &str) {
     }
     bolts(ui, f, unit);
     if f.spec.screws.is_some_and(|d| d <= f.spec.cutter) {
-        ui.label(RichText::new(tr("Narrower than the cutter: drilled first, with a toolpath of their own.")).size(11.5).color(MUTED()));
+        ui.label(RichText::new(tr("Narrower than the cutter: they go on a layer of their own, to drill.")).size(11.5).color(MUTED()));
     }
 }
 
@@ -281,9 +278,8 @@ fn preview_and_make(ui: &mut egui::Ui, f: &mut BoxForm) -> bool {
     if let Some(why) = &f.problem {
         ui.label(RichText::new(why).color(ERROR));
     }
-    ui.label(RichText::new(tr("Each panel is a shape of its own, on the Box layer.")).size(11.5).color(MUTED()));
+    ui.label(RichText::new(tr("Each panel is a shape of its own. The outlines, the holes, the grooves, the mitre lines and the names each go on a layer of their own, to make their toolpaths from.")).size(11.5).color(MUTED()));
     ui.checkbox(&mut f.labels, tr("Write each panel's name on it, to engrave"));
-    ui.checkbox(&mut f.profile, tr("Then open a profile toolpath that cuts them out"));
     ui.add_space(4.0);
     ui.button(tr("Make the box")).clicked()
 }

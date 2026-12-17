@@ -466,7 +466,7 @@
   1 shapes=[1] shown=b2ee
 
 == screen boxmaker
-  1 screen=Work Design left=Job(new) right=List shut shapes=[] from=[383 895] to [385 893] project=b4f36e91 windows=["Box Maker"] shown=b8c2
+  1 screen=Work Design left=Job(new) right=List shut shapes=[] from=[383 895] to [385 893] project=b4f36e91 windows=["Box Maker"] shown=abf6
 # Close (if any) + Enter
 # Ctrl+Z
 # Escape

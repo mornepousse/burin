@@ -32,8 +32,6 @@ pub(in crate::ui) struct MakersState {
     play: f64,
     /// How the pieces of a model jointed with fingers are put together: screws, bolts, finger width, handles.
     assembly: AssemblyForm,
-    /// Open a profile toolpath that cuts the pieces out, once they are placed.
-    profile: bool,
     /// Write each piece's name on it.
     labels: bool,
     /// Each model's pieces at their start, packed square: its row's picture, worked out once.
@@ -53,7 +51,6 @@ impl Default for MakersState {
             cutter: None,
             play: FIRST_PLAY_MM,
             assembly: AssemblyForm::default(),
-            profile: true,
             labels: true,
             thumbnails: HashMap::new(),
             made: None,
@@ -149,18 +146,9 @@ impl MakersState {
         self.play = mm;
     }
 
-    /// Whether a profile is opened once the pieces are placed, to change.
-    pub(super) fn profile_mut(&mut self) -> &mut bool {
-        &mut self.profile
-    }
-
     /// Whether each piece gets its name written on it, to change.
     pub(super) fn labels_mut(&mut self) -> &mut bool {
         &mut self.labels
-    }
-
-    pub(super) fn profile(&self) -> bool {
-        self.profile
     }
 
     pub(super) fn labels(&self) -> bool {

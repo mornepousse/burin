@@ -260,11 +260,7 @@ impl App {
                         LeftTab::Modeling => self.modeling_tab(ui),
                         LeftTab::Clipart => self.clipart_tab(ui),
                         LeftTab::Layers => self.layers_tab(ui),
-                        LeftTab::Make => {
-                            if let Some(placed) = self.shape_windows.make_tab(ui, &mut self.work) {
-                                self.machining.cut_out_placed(&mut self.work, &mut self.drawing, &placed);
-                            }
-                        }
+                        LeftTab::Make => self.shape_windows.make_tab(ui, &mut self.work),
                     }
                 }
             });

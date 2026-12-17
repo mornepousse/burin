@@ -3,6 +3,7 @@
 use super::*;
 use crate::geom;
 use crate::ui::drawing::box_maker::make_box;
+use crate::ui::ui_tests::drawing::makers::on_layer;
 
 /// A job in millimetres, 600 by 400, 6 thick.
 fn board_job() -> App {
@@ -15,7 +16,7 @@ fn board_job() -> App {
 }
 
 #[test]
-fn the_box_maker_puts_six_panels_on_their_own_layer_in_one_step() {
+fn the_box_maker_puts_six_panels_on_the_outlines_layer_in_one_step() {
     let mut a = board_job();
     a.shape_windows.open_box_maker(&a.work.doc);
     let mut f = a.shape_windows.box_maker.take().unwrap();
@@ -27,7 +28,7 @@ fn the_box_maker_puts_six_panels_on_their_own_layer_in_one_step() {
     assert_eq!(a.work.doc.vectors.len(), 6);
     assert_eq!(a.work.selection.shapes.len(), 6);
     let layer = a.work.doc.vectors[0].layer;
-    assert_eq!(a.work.doc.layers[layer].name, "Box");
+    assert_eq!(a.work.doc.layers[layer].name, "Box: Outlines");
     assert!(a.work.doc.vectors.iter().all(|v| v.layer == layer && v.paths.len() == 1 && v.paths[0].closed));
     // On the sheet, and none on another.
     for v in a.work.doc.vectors.iter() {
@@ -73,32 +74,24 @@ fn the_box_maker_opens_from_the_draw_tab_and_makes_the_box() {
     }
 }
 
-/// Made with its profile asked for: the toolpath form opens on the panels, outside them, through the
-/// board, with tabs and the box's cutter.
+/// Made from the window: no toolpath, no toolpath form; the panels on the outlines layer and their names on theirs,
+/// all taken back by one undo, layers too.
 #[test]
-fn the_box_comes_with_its_profile_toolpath_ready() {
+fn the_box_makes_no_toolpath_and_puts_each_kind_of_shape_on_its_layer() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
+    let layers = h.state().work.doc.layers.len();
     click(&mut h, "Box maker: panels jointed with fingers");
-    // A cutter half as wide as the one the project's profile would take: that one is used, made to measure.
-    let (thickness, cutter) = {
-        let f = h.state_mut().shape_windows.box_maker.as_mut().unwrap();
-        f.spec.cutter /= 2.0;
-        (f.spec.thickness, f.spec.cutter)
-    };
-    h.run();
+    assert!(h.query_by_label("Then open a profile toolpath that cuts them out").is_none());
     click(&mut h, "Make the box");
-    let a = h.state();
-    assert_eq!(a.work.selection.shapes.len(), 6);
-    let RightMode::Op { op, .. } = &a.machining.right else { panic!("no toolpath form open") };
-    assert_eq!(op.kind, crate::cam::toolpath::OpKind::Profile);
-    assert_eq!(op.side, crate::cam::toolpath::Side::Outside);
-    assert!(op.tabs);
-    // Through the board, no deeper than the job allows (it has no spoil board to cut into).
-    assert!(op.cut_depth >= thickness.min(a.work.doc.job.deepest_allowed()) - 1e-9);
-    let metric = a.work.doc.job.units == crate::project::Units::Mm;
-    assert!((op.tool.in_units(metric).dia - cutter).abs() < 1e-9);
+    let a = h.state_mut();
+    assert!(a.work.doc.toolpaths.is_empty());
+    assert!(!matches!(a.machining.right, RightMode::Op { .. }), "no toolpath form opened");
+    assert_eq!((on_layer(a, "Box: Outlines"), on_layer(a, "Box: Names")), (6, 6));
+    assert!(a.work.notices.status.contains("make their toolpaths"), "{}", a.work.notices.status);
+    a.do_undo();
+    assert!(a.work.doc.vectors.is_empty() && a.work.doc.layers.len() == layers);
 }
 
 /// A box with its lid set on: seven panels, the lid and its plug named for what they are.
@@ -142,35 +135,15 @@ fn dividers_come_with_the_slots_that_hold_them() {
     assert!(bottom.paths.len() > 1 && bottom.paths.iter().all(|p| p.closed));
 }
 
-/// The profile that opens with a box cuts its slots from inside them: the cutter's centre goes round
-/// within each slot, and round the outside of the panel.
+/// Screw holes narrower than the cutter: a circle each, in its panel's piece, on a layer of their diameter to drill.
 #[test]
-fn the_profile_cuts_the_slots_from_inside() {
-    let mut a = board_job();
-    a.work.doc.job.set_width(900.0);
-    a.shape_windows.open_box_maker(&a.work.doc);
-    let mut f = a.shape_windows.box_maker.take().unwrap();
-    (f.spec.dividers, f.spec.cutter) = ([1, 0], 3.0);
-    make_box(&mut a.work, &f).unwrap();
-    a.machining.start_box_profile(&mut a.work, &mut a.drawing.pictures, &f);
-    a.calculate_op();
-    let moves = a.work.doc.toolpaths.last().unwrap().moves();
-    let bottom = a.work.doc.vectors.iter().find(|v| v.id() == a.work.selection.shapes[0]).unwrap();
-    let (lo, hi) = geom::bbox(&bottom.paths[1..2]).unwrap();
-    let within = |p: [f64; 3]| p[0] > lo[0] && p[0] < hi[0] && p[1] > lo[1] && p[1] < hi[1];
-    assert!(moves.iter().any(|m| !m.rapid && m.p[2] < 0.0 && within(m.p)), "the slot is cut from inside");
-}
-
-/// Screw holes narrower than the cutter: a circle each, in its panel's piece, and a drilling toolpath
-/// through them all with a drill of their size, made at once.
-#[test]
-fn small_screw_holes_are_drilled_with_their_own_toolpath() {
+fn small_screw_holes_go_on_a_layer_of_their_own_to_drill() {
     let mut a = board_job();
     a.shape_windows.open_box_maker(&a.work.doc);
     let mut f = a.shape_windows.box_maker.take().unwrap();
     (f.spec.cutter, f.spec.screws) = (6.0, Some(3.0));
     make_box(&mut a.work, &f).unwrap();
-    assert_eq!(a.work.selection.shapes.len(), 6, "the panels are chosen, for their profile");
+    assert_eq!(a.work.selection.shapes.len(), 6, "the panels are chosen");
     let holes: Vec<u64> = a
         .work
         .doc
@@ -181,25 +154,14 @@ fn small_screw_holes_are_drilled_with_their_own_toolpath() {
         .collect();
     // Every finger of every edge: four edges of 11, of 9 and of 5.
     assert_eq!(holes.len(), 4 * 11 + 4 * 9 + 4 * 5);
+    assert_eq!(on_layer(&a, "Box: Holes 3.0 mm"), holes.len());
     let rows = a.work.doc.pieces().rows();
     assert!(holes.iter().all(|h| rows.iter().any(|r| r.shapes.contains(h))), "each hole moves with its panel");
-    assert_eq!(a.work.doc.toolpaths.len(), 1);
-    let drill = &a.work.doc.toolpaths[0];
-    assert_eq!(drill.op.kind, crate::cam::toolpath::OpKind::Drill);
-    assert_eq!(drill.op.tool.kind, crate::model3d::relief::ToolKind::Drill);
-    assert!((drill.op.tool.in_units(true).dia - 3.0).abs() < 1e-9);
-    assert!(drill.op.cut_depth >= 6.0);
-    let plunges = drill.moves().windows(2).filter(|w| w[1].p[2] < 0.0 && w[0].p[2] >= 0.0).count();
-    assert_eq!(plunges, holes.len());
-    // The profile then comes after it in the list.
-    a.machining.start_box_profile(&mut a.work, &mut a.drawing.pictures, &f);
-    a.calculate_op();
-    assert_eq!(a.work.doc.toolpaths.len(), 2);
-    assert_eq!(a.work.doc.toolpaths[1].op.kind, crate::cam::toolpath::OpKind::Profile);
+    assert!(a.work.doc.toolpaths.is_empty());
 }
 
 /// Screw holes wider than the cutter are cut from inside by the panels' profile: they are part of
-/// each panel's shape, and no drilling toolpath is made.
+/// each panel's shape, on the outlines layer.
 #[test]
 fn wide_screw_holes_are_cut_with_the_profile() {
     let mut a = board_job();
@@ -253,9 +215,9 @@ fn bolts_put_t_slots_for_their_nuts_in_the_outlines() {
 }
 
 /// A sliding lid: the lid comes as a panel of its own, and the grooves in the back and the sides as
-/// rectangles in their pieces, with a pocket toolpath halfway into the board made at once.
+/// rectangles in their pieces, on a layer that says they are pocketed halfway into the board.
 #[test]
-fn a_sliding_lid_comes_with_its_grooves_pocketed() {
+fn a_sliding_lid_comes_with_its_grooves_on_a_pocket_layer() {
     let mut a = board_job();
     a.shape_windows.open_box_maker(&a.work.doc);
     let mut f = a.shape_windows.box_maker.take().unwrap();
@@ -263,13 +225,9 @@ fn a_sliding_lid_comes_with_its_grooves_pocketed() {
     make_box(&mut a.work, &f).unwrap();
     let names: Vec<String> = a.work.doc.pieces().rows().into_iter().map(|r| r.name).collect();
     assert_eq!(names, ["Bottom", "Front", "Back", "Left", "Right", "Sliding lid"]);
-    assert_eq!(a.work.doc.toolpaths.len(), 1);
-    let pocket = &a.work.doc.toolpaths[0];
-    assert_eq!(pocket.op.kind, crate::cam::toolpath::OpKind::Pocket);
-    assert_eq!(pocket.op.cut_depth, 3.0);
-    assert_eq!(pocket.op.source.len(), 3);
-    assert!(!pocket.moves().is_empty());
-    assert_eq!(a.work.selection.shapes.len(), 6, "the panels, for their profile");
+    assert_eq!(on_layer(&a, "Box: Pockets 3.0 mm"), 3);
+    assert!(a.work.doc.toolpaths.is_empty());
+    assert_eq!(a.work.selection.shapes.len(), 6, "the panels");
 }
 
 /// Through tenons: the bottom is a plate reaching past the walls, its mortises in its own shape, so
@@ -288,25 +246,20 @@ fn through_tenons_make_a_bottom_with_mortises() {
     assert!(((hi[0] - lo[0]) - 212.0).abs() < 1e-6 && ((hi[1] - lo[1]) - 162.0).abs() < 1e-6);
 }
 
-/// A mitred box: five panels, the walls' edges cut at 45° by a 90° V-bit a board deep, and the bottom's
-/// groove pocketed, both before the cut-out.
+/// A mitred box: five panels, the lines a 90° V-bit follows a board deep to cut the walls' edges at 45° on a layer of
+/// their own, and the bottom's groove on its pocket layer; no toolpath.
 #[test]
-fn a_mitred_box_chamfers_its_walls_with_a_v_bit() {
+fn a_mitred_box_puts_its_mitre_lines_on_a_layer_of_their_own() {
     let mut a = board_job();
     a.shape_windows.open_box_maker(&a.work.doc);
     let mut f = a.shape_windows.box_maker.take().unwrap();
     (f.spec.mitred, f.spec.lid, f.spec.cutter, f.labels) = (true, crate::boxes::Lid::Open, 3.0, false);
     make_box(&mut a.work, &f).unwrap();
     assert_eq!(a.work.selection.shapes.len(), 5);
-    let ops: Vec<_> = a.work.doc.toolpaths.iter().map(|t| t.op.kind).collect();
-    assert_eq!(ops, [crate::cam::toolpath::OpKind::Engrave, crate::cam::toolpath::OpKind::Pocket]);
-    let mitres = &a.work.doc.toolpaths[0];
-    assert_eq!(mitres.op.tool.kind, crate::model3d::relief::ToolKind::VBit);
-    assert_eq!(mitres.op.tool.angle, 90.0);
-    assert!(mitres.op.tool.in_units(true).dia >= 12.0);
-    assert_eq!(mitres.op.cut_depth, 6.0);
-    // Eight edges, each a line the V-bit runs down to a board deep.
-    assert!(mitres.moves().iter().any(|m| (m.p[2] + 6.0).abs() < 1e-6));
+    assert!(a.work.doc.toolpaths.is_empty());
+    assert!(on_layer(&a, "Box: Mitre lines") >= 8, "{}", on_layer(&a, "Box: Mitre lines"));
+    assert!(on_layer(&a, "Box: Pockets 3.0 mm") >= 1, "the bottom's groove");
+    assert!(a.work.notices.status.contains("90° V-bit"), "{}", a.work.notices.status);
     // No V-bit line comes nearer a board's thickness to another panel than its own.
     let outlines: Vec<_> = a.work.selection.shapes.iter().map(|id| a.work.doc.vectors.iter().find(|v| v.id() == *id).unwrap()).collect();
     for (i, v) in outlines.iter().enumerate() {

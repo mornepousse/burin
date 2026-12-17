@@ -1,14 +1,14 @@
 //! The box maker: a box of panels jointed with fingers, made from its sizes, its board and the
-//! cutter, and put on the sheet ready to be cut out.
+//! cutter, and put on the sheet, each kind of shape on a layer of its own for the person to make
+//! its toolpaths from.
 
 use crate::boxes::BoxProblem;
-use crate::cam::toolpath::{self, JobSize, OpKind, Side, Tool};
+use crate::cam::toolpath::{self, JobSize, OpKind, Tool};
 use crate::i18n::tr;
 use crate::model3d::relief::ToolKind;
 use crate::project::series::box_panels::BoxPanels;
 use crate::project::{Doc, Units};
 use crate::ui::app::*;
-use crate::ui::drawing::bitmap::PicturesState;
 
 mod box_form;
 mod window;
@@ -16,37 +16,12 @@ mod window;
 pub(crate) use box_form::BoxForm;
 pub(in crate::ui) use box_form::BOLTS_MM;
 
-/// How far past the board a cut-out goes, in millimetres, so the panels come free.
-pub(in crate::ui) const THROUGH_MM: f64 = 0.3;
 /// How near a project tool's diameter must be to the box's cutter to be taken for it, in millimetres.
 const SAME_CUTTER_MM: f64 = 0.01;
-/// The V-bit's angle that cuts a mitre: each face at 45°.
-const RIGHT_ANGLE: f64 = 90.0;
 
 impl ShapeWindows {
     pub(in crate::ui) fn open_box_maker(&mut self, doc: &crate::project::Doc) {
         self.box_maker = Some(BoxForm::new(doc));
-    }
-}
-
-impl Machining {
-    /// Opens a profile toolpath for the box's panels, chosen: outside them, through the board, with
-    /// tabs, with the box's cutter (a project tool of its diameter when there is one).
-    pub(in crate::ui) fn start_box_profile(&mut self, work: &mut Work, pictures: &mut PicturesState, f: &BoxForm) {
-        self.start_cut_out(work, pictures, f.spec.thickness, f.spec.cutter);
-    }
-
-    /// Opens a profile toolpath for the pieces chosen, cut out of a board `thickness` thick, in the
-    /// job's unit: outside them, through the board, with tabs, with an end mill `cutter` wide (a
-    /// project tool of its diameter when there is one).
-    pub(in crate::ui) fn start_cut_out(&mut self, work: &mut Work, pictures: &mut PicturesState, thickness: f64, cutter: f64) {
-        self.start_op(work, pictures, OpKind::Profile);
-        let job = &work.doc.job;
-        let RightMode::Op { op, .. } = &mut self.right else { return };
-        op.side = Side::Outside;
-        op.tabs = true;
-        op.cut_depth = (thickness + job.units.default_length(THROUGH_MM)).min(job.deepest_allowed());
-        op.tool = tool_of(&work.doc, &op.tool, ToolKind::EndMill, cutter);
     }
 }
 
@@ -88,63 +63,7 @@ pub(in crate::ui) fn pocket_now(work: &mut Work, name: &str, cutter: f64, depth:
     Ok(())
 }
 
-/// A drilling toolpath through the screw holes `holes`, through the board, worked out now: listed
-/// before the cut-out, so the holes are drilled while the panels are still held.
-fn drill_screw_holes(work: &mut Work, f: &BoxForm, holes: &[u64]) -> Result<(), String> {
-    let Some(d) = f.spec.screws else { return Ok(()) };
-    let doc = &work.doc;
-    let mut op = doc.toolpaths.new_op(OpKind::Drill, &doc.tools, &doc.job);
-    op.name = tr("Box screw holes").into();
-    op.tool = tool_of(doc, &op.tool, ToolKind::Drill, d);
-    op.cut_depth = (f.spec.thickness + doc.job.units.default_length(THROUGH_MM)).min(doc.job.deepest_allowed());
-    op.paths = doc.vectors.op_paths(&op, holes, doc.model());
-    op.source = doc.vectors.cut_ids(holes);
-    let job = JobSize::new(doc.job.width(), doc.job.height(), doc.job.thickness());
-    let moves = toolpath::generate(&op, doc.machine_on_job(), &job, None)?;
-    let side = doc.side();
-    work.doc.toolpaths.keep_calculated(vec![(op, std::sync::Arc::new(moves))], None, side);
-    Ok(())
-}
-
-/// A 90° V-bit wide enough to go a board `t` deep: one of the project's if it has one, else a new one
-/// a whole millimetre (or so) wider than that.
-fn v_bit_for(doc: &Doc, tool: &Tool, t: f64) -> Tool {
-    let metric = doc.job.units == Units::Mm;
-    let per_mm = if metric { 1.0 } else { 1.0 / 25.4 };
-    let needed = 2.0 * t;
-    let fits = |c: &Tool| {
-        let c = c.in_units(metric);
-        c.kind == ToolKind::VBit && (c.angle - RIGHT_ANGLE).abs() < 1.0 && c.dia >= needed
-    };
-    if let Some(c) = doc.tools.iter().filter(|c| fits(c)).min_by(|a, b| a.dia.total_cmp(&b.dia)) {
-        return c.clone();
-    }
-    let mut c = Tool { id: 0, ..tool.in_units(metric) };
-    c.kind = ToolKind::VBit;
-    c.angle = RIGHT_ANGLE;
-    c.dia = (needed / per_mm + 1.0).ceil() * per_mm;
-    c.name = c.label();
-    c
-}
-
-/// A quick engrave toolpath with a 90° V-bit, a board deep along the lines `chamfers`: the walls'
-/// edges cut at 45°, worked out now and listed before the cut-out.
-fn mitre_now(work: &mut Work, f: &BoxForm, chamfers: &[u64]) -> Result<(), String> {
-    let doc = &work.doc;
-    let mut op = doc.toolpaths.new_op(OpKind::Engrave, &doc.tools, &doc.job);
-    op.name = tr("Box mitres").into();
-    op.tool = v_bit_for(doc, &op.tool, f.spec.thickness);
-    op.cut_depth = f.spec.thickness.min(doc.job.deepest_allowed());
-    op.paths = doc.vectors.op_paths(&op, chamfers, doc.model());
-    op.source = doc.vectors.cut_ids(chamfers);
-    let job = JobSize::new(doc.job.width(), doc.job.height(), doc.job.thickness());
-    let moves = toolpath::generate(&op, doc.machine_on_job(), &job, None)?;
-    let side = doc.side();
-    work.doc.toolpaths.keep_calculated(vec![(op, std::sync::Arc::new(moves))], None, side);
-    Ok(())
-}
-
-/// Puts the box's panels on the sheet, chosen, or says why it can't.
+/// Puts the box's panels on the sheet, chosen, each kind of shape on its layer, or says why it can't.
 pub(in crate::ui) fn make_box(work: &mut Work, f: &BoxForm) -> Result<(), String> {
     let panels = BoxPanels::laid_out(&f.spec, &work.doc).map_err(said)?;
     work.checkpoint();
@@ -152,28 +71,17 @@ pub(in crate::ui) fn make_box(work: &mut Work, f: &BoxForm) -> Result<(), String
     let made = panels.add_to(&mut work.doc, f.labels);
     let count = made.panels.len();
     let mut status = tn!(count, "{} panel made.", "{} panels made.", count);
-    if !made.to_drill.is_empty() {
-        match drill_screw_holes(work, f, &made.to_drill) {
-            Ok(()) => status = format!("{status} {}", tr("The screw holes are drilled first, with their own toolpath.")),
-            Err(why) => status = format!("{status} {}", tf!("The screw holes could not be drilled: {}", why)),
-        }
-    }
+    status = format!("{status} {}", tr("Each kind of shape is on a layer of its own: make their toolpaths from them."));
     if !made.chamfers.is_empty() {
-        match mitre_now(work, f, &made.chamfers) {
-            Ok(()) => status = format!("{status} {}", tr("Their edges are cut at 45° first with a V-bit. Lay the walls face down edge to edge in the order they were cut, tape across the joints, turn them over, glue the V's and fold them up round the bottom.")),
-            Err(why) => status = format!("{status} {}", tf!("The mitres could not be worked out: {}", why)),
-        }
+        status = format!("{status} {}", tr("Cut the mitre lines first, a board deep with a 90° V-bit. Lay the walls face down edge to edge in the order they were cut, tape across the joints, turn them over, glue the V's and fold them up round the bottom."));
     }
     if !made.grooves.is_empty() {
         let said = if f.spec.mitred {
-            tr("The bottom's groove is pocketed first.")
+            tr("Pocket the bottom's groove first, half a board deep.")
         } else {
-            tr("Cut the back and the sides inside face up: their grooves are pocketed first.")
+            tr("Pocket the grooves first, half a board deep, and cut the back and the sides inside face up.")
         };
-        match pocket_now(work, tr("Box grooves"), f.spec.cutter, f.spec.thickness / 2.0, &made.grooves) {
-            Ok(()) => status = format!("{status} {said}"),
-            Err(why) => status = format!("{status} {}", tf!("The grooves could not be pocketed: {}", why)),
-        }
+        status = format!("{status} {said}");
     }
     work.selection.shapes = made.panels;
     if !fits {

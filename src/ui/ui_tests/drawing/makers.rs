@@ -2,7 +2,6 @@
 //! toolpaths.
 
 use super::*;
-use crate::cam::toolpath::OpKind;
 use crate::project::Units;
 
 /// A new project in millimetres, 600 by 400, 18 thick, the Make tab open.
@@ -52,9 +51,10 @@ fn named_pieces(a: &App, name: &str) -> usize {
     a.work.doc.pieces().rows().into_iter().filter(|r| r.name == name).count()
 }
 
-/// The circles drilled by the project's drilling toolpaths.
-fn drilled(a: &App) -> usize {
-    a.work.doc.toolpaths.iter().filter(|t| t.op.kind == OpKind::Drill).map(|t| t.op.source.len()).sum()
+/// The shapes on the layer called `name`.
+pub(super) fn on_layer(a: &App, name: &str) -> usize {
+    let Some(layer) = a.work.doc.layers.iter().position(|l| l.name == name) else { return 0 };
+    a.work.doc.vectors.iter().filter(|v| v.layer == layer).count()
 }
 
 #[test]
@@ -186,25 +186,20 @@ fn the_boxes_family_lists_its_models() {
 }
 
 #[test]
-fn a_hole_pattern_is_placed_with_its_toolpaths() {
+fn a_hole_pattern_is_placed_on_a_layer_for_each_kind_of_shape_and_no_toolpath() {
     let mut h = hole_pattern_open();
     place(&mut h);
     let a = h.state();
-    let layer = a.work.doc.layers.iter().position(|l| l.name == "Hole Pattern").expect("a layer for the model");
-    assert!(a.work.doc.vectors.iter().all(|v| v.layer == layer));
+    assert_eq!(on_layer(a, "Hole Pattern: Outlines"), 1);
+    // Holes of 5 with a cutter of 6: circles to drill, on a layer of their diameter.
+    assert_eq!(on_layer(a, "Hole Pattern: Holes 5.0 mm"), 12);
+    assert_eq!(on_layer(a, "Hole Pattern: Names"), 1);
+    assert_eq!(a.work.doc.vectors.len(), 14, "every shape on one of those layers");
     assert_eq!(named_pieces(a, "Plate"), 1);
-    // Holes of 5 with a cutter of 6: drilled, with one toolpath, through the board.
-    let drills: Vec<_> = a.work.doc.toolpaths.iter().filter(|t| t.op.kind == OpKind::Drill).collect();
-    assert_eq!(drills.len(), 1);
-    assert!((drills[0].op.tool.in_units(true).dia - 5.0).abs() < 1e-9);
-    assert!(drills[0].op.cut_depth >= 18.0f64.min(a.work.doc.job.deepest_allowed()) - 1e-9);
-    assert_eq!(drilled(a), 12);
-    // The plate is chosen and its profile is open, outside it, through, with tabs.
+    assert!(a.work.doc.toolpaths.is_empty(), "the person makes the toolpaths");
+    assert!(!matches!(a.machining.right, RightMode::Op { .. }), "no toolpath form opened");
+    // The plate is chosen.
     assert_eq!(a.work.selection.shapes.len(), 1);
-    let RightMode::Op { op, .. } = &a.machining.right else { panic!("no profile open") };
-    assert_eq!(op.kind, OpKind::Profile);
-    assert_eq!(op.side, Side::Outside);
-    assert!(op.tabs);
     assert!(a.work.notices.status.contains("1 piece made."), "{}", a.work.notices.status);
 }
 
@@ -217,23 +212,23 @@ fn changing_a_setting_changes_the_preview() {
     h.run();
     assert_eq!(h.state().shape_windows.makers.preview_holes(), 6);
     place(&mut h);
-    assert_eq!(drilled(h.state()), 6);
+    assert_eq!(on_layer(h.state(), "Hole Pattern: Holes 5.0 mm"), 6);
 }
 
 #[test]
 fn one_undo_takes_everything_back() {
     let mut h = hole_pattern_open();
     place(&mut h);
-    assert!(!h.state().work.doc.vectors.is_empty() && !h.state().work.doc.toolpaths.is_empty());
-    // Away from the profile's form, so the key goes to the drawing.
-    h.state_mut().machining.right = RightMode::List;
-    h.run();
+    let layers = h.state().work.doc.layers.len();
+    assert!(!h.state().work.doc.vectors.is_empty() && on_layer(h.state(), "Hole Pattern: Outlines") == 1);
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
     h.run();
     let a = h.state();
     assert!(a.work.doc.vectors.is_empty(), "{} shapes left", a.work.doc.vectors.len());
-    assert!(a.work.doc.toolpaths.is_empty(), "{} toolpaths left", a.work.doc.toolpaths.len());
     assert!(a.work.doc.pieces().rows().is_empty());
+    let names: Vec<&str> = a.work.doc.layers.iter().map(|l| l.name.as_str()).collect();
+    assert!(!names.iter().any(|n| n.starts_with("Hole Pattern")), "the layers made go too: {names:?}");
+    assert!(a.work.doc.layers.len() < layers);
 }
 
 #[test]
@@ -260,6 +255,8 @@ fn an_inch_job_shows_inches_and_places_inches() {
     let (lo, hi) = crate::geom::bbox(&plate.paths).unwrap();
     assert!((hi[0] - lo[0] - 120.0 / 25.4).abs() < 1e-6, "{} wide", hi[0] - lo[0]);
     assert!((hi[1] - lo[1] - 80.0 / 25.4).abs() < 1e-6, "{} tall", hi[1] - lo[1]);
+    // The holes' layer says their diameter in inches.
+    assert_eq!(on_layer(a, "Hole Pattern: Holes 0.1969 inches"), 12);
 }
 
 #[test]
@@ -409,7 +406,7 @@ fn only_the_models_with_walls_for_handles_offer_them() {
 }
 
 #[test]
-fn ticking_screw_holes_puts_drills_on_the_plate_when_placed() {
+fn ticking_screw_holes_puts_their_circles_on_a_layer_of_their_own_when_placed() {
     let mut h = open_box_open();
     assert_eq!(h.state().shape_windows.makers.preview_holes(), 0);
     click(&mut h, "Screw holes");
@@ -417,10 +414,8 @@ fn ticking_screw_holes_puts_drills_on_the_plate_when_placed() {
     assert_eq!(h.state().shape_windows.makers.preview_holes(), 15);
     place(&mut h);
     let a = h.state();
-    assert_eq!(drilled(a), 15);
-    let drills: Vec<_> = a.work.doc.toolpaths.iter().filter(|t| t.op.kind == OpKind::Drill).collect();
-    assert_eq!(drills.len(), 1);
-    assert!((drills[0].op.tool.in_units(true).dia - 3.5).abs() < 1e-9);
+    assert_eq!(on_layer(a, "Open-Front Box: Holes 3.5 mm"), 15);
+    assert!(a.work.doc.toolpaths.is_empty());
 }
 
 #[test]

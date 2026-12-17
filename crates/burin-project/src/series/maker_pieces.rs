@@ -1,6 +1,8 @@
 //! The pieces a model of things to make has built, laid on the sheet: each copy its own shapes, in
-//! rows from the sheet's corner, on a layer of their own, in the job's unit.
+//! rows from the sheet's corner, each kind of shape on a layer of its own, in the job's unit.
 
+use super::kind_layers::KindLayers;
+use super::types::ShapeKind;
 use crate::{Doc, Prim, Units};
 use burin_base::formula::MM_PER_INCH;
 use burin_base::i18n::tr;
@@ -15,8 +17,6 @@ const GAP_IN_CUTTERS: f64 = 2.0;
 const LABEL_HEIGHT: f64 = 0.12;
 /// How wide a piece's label may be, as a share of the piece's width.
 const LABEL_WIDTH: f64 = 0.6;
-/// How close two diameters or depths may be, in the job's unit, and still be cut as one.
-const SAME_SIZE: f64 = 1e-9;
 
 /// The pieces of a model, each copy where it goes on the sheet, in the job's unit.
 pub struct MakerPieces {
@@ -39,18 +39,6 @@ struct Placed {
     pockets: Vec<(Path, f64)>,
     /// Its engraved lines.
     engraved: Vec<Path>,
-}
-
-/// The shapes the pieces were made of, in the job's unit.
-pub struct MadePieces {
-    /// One per copy of a piece: its outline, with its cuts through the board.
-    pub outlines: Vec<u64>,
-    /// By diameter: the circles to drill.
-    pub drills: Vec<(f64, Vec<u64>)>,
-    /// By depth: the outlines to pocket.
-    pub pockets: Vec<(f64, Vec<u64>)>,
-    /// The lines to engrave.
-    pub engravings: Vec<u64>,
 }
 
 impl MakerPieces {
@@ -83,19 +71,14 @@ impl MakerPieces {
         self.fits
     }
 
-    /// Puts the pieces in the project, on a layer called `layer`. Each copy, its holes, pockets and
-    /// engravings make a piece called by its translated name; with `labels`, the name is written in
-    /// its middle.
-    pub fn add_to(self, doc: &mut Doc, layer: &str, labels: bool) -> MadePieces {
-        let layer = doc.layer_called(&[layer]);
-        let before = doc.active_layer;
-        doc.active_layer = layer;
-        let mut made = MadePieces { outlines: Vec::new(), drills: Vec::new(), pockets: Vec::new(), engravings: Vec::new() };
-        for placed in self.placed {
-            placed.add_to(doc, labels, &mut made);
-        }
-        doc.active_layer = before;
-        made
+    /// Puts the pieces in the project, each kind of shape on its layer, the layers called after `model`. Each copy,
+    /// its holes, pockets and engravings make a piece called by its translated name; with `labels`, the name is
+    /// written in its middle. The outlines, one per copy, with the cuts through the board.
+    pub fn add_to(self, doc: &mut Doc, model: &str, labels: bool) -> Vec<u64> {
+        let layers = KindLayers::new(doc, model);
+        let outlines = self.placed.into_iter().map(|placed| placed.add_to(doc, &layers, labels)).collect();
+        layers.done(doc);
+        outlines
     }
 }
 
@@ -118,35 +101,29 @@ impl Placed {
         }
     }
 
-    /// Puts this copy in the project, on the layer worked on, noting its shapes in `made`.
-    fn add_to(self, doc: &mut Doc, labels: bool, made: &mut MadePieces) {
+    /// Puts this copy in the project, each shape on the layer of its kind; its outline.
+    fn add_to(self, doc: &mut Doc, layers: &KindLayers, labels: bool) -> u64 {
         let name = shown_name(self.name);
-        let outline = doc.add_vector(self.cut, Prim::Free);
+        let outline = layers.add(doc, ShapeKind::Outline, self.cut, Prim::Free);
         let mut piece = vec![outline];
-        made.outlines.push(outline);
         for (c, dia) in self.drills {
             let circle = Prim::Circle { c, r: dia / 2.0 };
-            let hole = doc.add_vector(circle.paths(), circle);
-            piece.push(hole);
-            by_size(&mut made.drills, dia, hole);
+            piece.push(layers.add(doc, ShapeKind::Hole(dia), circle.paths(), circle));
         }
         for (path, depth) in self.pockets {
-            let pocket = doc.add_vector(vec![path], Prim::Free);
-            piece.push(pocket);
-            by_size(&mut made.pockets, depth, pocket);
+            piece.push(layers.add(doc, ShapeKind::Pocket(depth), vec![path], Prim::Free));
         }
         for line in self.engraved {
-            let engraving = doc.add_vector(vec![line], Prim::Free);
-            piece.push(engraving);
-            made.engravings.push(engraving);
+            piece.push(layers.add(doc, ShapeKind::Engraving, vec![line], Prim::Free));
         }
         if labels {
             let prim = label(&name, self.room);
-            piece.push(doc.add_vector(prim.paths(), prim));
+            piece.push(layers.add(doc, ShapeKind::Label, prim.paths(), prim));
         }
         if piece.len() > 1 {
             doc.pieces_mut().make_named(&piece, &name);
         }
+        outline
     }
 }
 
@@ -155,14 +132,6 @@ fn shown_name(name: &'static str) -> String {
     match makers::part_of(name) {
         Some((piece, place)) => tf!("{} part {}", tr(piece), place),
         None => tr(name).to_string(),
-    }
-}
-
-/// Adds `id` to the list of its size, a new one when no list has that size.
-fn by_size(lists: &mut Vec<(f64, Vec<u64>)>, size: f64, id: u64) {
-    match lists.iter_mut().find(|(s, _)| (s - size).abs() < SAME_SIZE) {
-        Some((_, ids)) => ids.push(id),
-        None => lists.push((size, vec![id])),
     }
 }
 

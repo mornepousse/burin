@@ -331,8 +331,8 @@
   2 shown=14b3
 # key F11 + "Design"
 # "Polygonal Box"
-  1 shown=11f0
-  2 shown=fe7b
+  1 shown=587d
+  2 shown=76f4
 # drag
   3 dragging=true
   6 dragging=false
@@ -341,24 +341,24 @@
 # key Alt+X
   1 from=[1074 472] to [1100 446]
 # key Ctrl+ArrowDown
-  1 from=[1075 471] to [1100 446] status="Moved the selection by 5.0 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=9/0 project=3e1a5e91 shown=00de
+  1 from=[1075 471] to [1100 446] status="Moved the selection by 5.0 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=9/0 project=3e1a5e91 shown=4b55
   2 from=[1075 471] to [1101 446]
 # key ArrowRight
-  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=10/0 project=5534ef2a shown=e598
+  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=10/0 project=5534ef2a shown=33cd
 # key Alt+F5
 # key F9
-  1 undo=11/0 project=86349157 shown=179b
+  1 undo=11/0 project=86349157 shown=0881
 # "Toolpaths"
 # "Zoom to selection"
-  1 from=[-164 1650] to [62 1424] shown=47fb
-  2 shown=179b
+  1 from=[-164 1650] to [62 1424] shown=4f3b
+  2 shown=0881
 # "Sheet 1"
-  1 shapes=[] from=[-2603 1650] to [-2377 1424] project=61e5f808 shown=e2f0
-  2 shown=a46d
+  1 shapes=[] from=[-2603 1650] to [-2377 1424] project=61e5f808 shown=555f
+  2 shown=3fbe
 # "Model"
 # right click
-  1 shown=8056
-  2 shown=b6a3
+  1 shown=5aa4
+  2 shown=3f48
 # "Sheet 2"
   1 from=[-164 1650] to [62 1424] project=86349157
 # "Show the drawing constraints" + "Library"

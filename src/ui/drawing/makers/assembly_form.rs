@@ -171,7 +171,7 @@ impl AssemblyForm {
             });
         }
         if self.screw <= cutter {
-            let note = tr("Narrower than the cutter: drilled first, with a toolpath of their own.");
+            let note = tr("Narrower than the cutter: they go on a layer of their own, to drill.");
             ui.label(RichText::new(note).size(11.5).color(MUTED()));
         }
     }

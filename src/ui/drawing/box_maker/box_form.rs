@@ -27,8 +27,6 @@ const FIRST_SCREW_MM: f64 = 3.5;
 #[derive(Clone, Debug)]
 pub(crate) struct BoxForm {
     pub spec: BoxSpec,
-    /// Open a profile toolpath that cuts the panels out, once they are made.
-    pub profile: bool,
     /// Write each panel's name in its middle, and make a piece of the two called by that name.
     pub labels: bool,
     pub problem: Option<String>,
@@ -70,7 +68,6 @@ impl BoxForm {
         spec.fingers = BoxForm::fingers_wanted(&spec);
         BoxForm {
             spec,
-            profile: true,
             labels: true,
             problem: None,
             screw: units.default_length(FIRST_SCREW_MM),

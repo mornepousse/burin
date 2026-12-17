@@ -1,6 +1,8 @@
 //! A box of jointed panels put on the sheet: each panel a shape, in rows from the sheet's corner,
-//! on a layer of its own.
+//! each kind of shape on a layer of its own.
 
+use super::kind_layers::KindLayers;
+use super::types::ShapeKind;
 use crate::{Doc, Prim};
 use burin_base::i18n::{tr, tr_in};
 use burin_geometry::boxes::{BoxProblem, BoxSpec, Panel, PanelKind};
@@ -20,6 +22,8 @@ pub struct BoxPanels {
     outlines: Vec<Placed>,
     /// The radius of the holes to drill.
     drill: f64,
+    /// How deep the grooves go: half the board.
+    groove_depth: f64,
     /// Whether they all lie within the sheet.
     fits: bool,
 }
@@ -37,6 +41,42 @@ struct Placed {
     grooves: Vec<[P; 2]>,
     /// The lines a V-bit runs along to cut its edges at 45°.
     chamfers: Vec<[P; 2]>,
+}
+
+impl Placed {
+    /// Puts this panel in the project, each shape on the layer of its kind, noting them in `made`: holes of radius
+    /// `drill`, grooves `groove_depth` deep.
+    fn add_to(self, doc: &mut Doc, layers: &KindLayers, labels: bool, [drill, groove_depth]: [f64; 2], made: &mut MadeBox) {
+        let Placed { name, paths, room, drilled, grooves, chamfers } = self;
+        let id = layers.add(doc, ShapeKind::Outline, paths, Prim::Free);
+        let mut piece = vec![id];
+        for c in drilled {
+            let circle = Prim::Circle { c, r: drill };
+            let hole = layers.add(doc, ShapeKind::Hole(2.0 * drill), circle.paths(), circle);
+            piece.push(hole);
+            made.to_drill.push(hole);
+        }
+        for [lo, hi] in grooves {
+            let c = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
+            let rect = Prim::Rect { c, w: hi[0] - lo[0], h: hi[1] - lo[1], corner: 0.0 };
+            let groove = layers.add(doc, ShapeKind::Pocket(groove_depth), rect.paths(), rect);
+            piece.push(groove);
+            made.grooves.push(groove);
+        }
+        for line in chamfers {
+            let chamfer = layers.add(doc, ShapeKind::Mitre, vec![Path::open(line.to_vec())], Prim::Free);
+            piece.push(chamfer);
+            made.chamfers.push(chamfer);
+        }
+        if labels {
+            let prim = label(name, room);
+            piece.push(layers.add(doc, ShapeKind::Label, prim.paths(), prim));
+        }
+        if piece.len() > 1 {
+            doc.pieces_mut().make_named(&piece, name);
+        }
+        made.panels.push(id);
+    }
 }
 
 /// The shapes a box was made of.
@@ -88,7 +128,7 @@ impl BoxPanels {
             at[0] += w + gap;
             row_height = row_height.max(h);
         }
-        Ok(BoxPanels { outlines, drill, fits })
+        Ok(BoxPanels { outlines, drill, groove_depth: spec.thickness / 2.0, fits })
     }
 
     /// Whether every panel lies within the sheet.
@@ -96,45 +136,18 @@ impl BoxPanels {
         self.fits
     }
 
-    /// Puts the panels in the project, on the box layer. With `labels`, each has its name written in
-    /// its middle; the panel, its name and its holes to drill make a piece called by that name.
+    /// Puts the panels in the project, each kind of shape on its layer, the layers called after the box. With
+    /// `labels`, each has its name written in its middle; the panel, its name and its holes, grooves and mitre lines
+    /// make a piece called by that name.
     pub fn add_to(self, doc: &mut Doc, labels: bool) -> MadeBox {
-        let layer = doc.layer_called(&[tr("Box")]);
-        let before = doc.active_layer;
-        doc.active_layer = layer;
+        let layers = KindLayers::new(doc, tr("Box"));
         let mut made =
             MadeBox { panels: Vec::with_capacity(self.outlines.len()), to_drill: Vec::new(), grooves: Vec::new(), chamfers: Vec::new() };
-        for Placed { name, paths, room, drilled, grooves, chamfers } in self.outlines {
-            let label = labels.then(|| label(name, room));
-            let id = doc.add_vector(paths, Prim::Free);
-            let mut piece = vec![id];
-            for c in drilled {
-                let circle = Prim::Circle { c, r: self.drill };
-                let hole = doc.add_vector(circle.paths(), circle);
-                piece.push(hole);
-                made.to_drill.push(hole);
-            }
-            for [lo, hi] in grooves {
-                let c = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
-                let rect = Prim::Rect { c, w: hi[0] - lo[0], h: hi[1] - lo[1], corner: 0.0 };
-                let groove = doc.add_vector(rect.paths(), rect);
-                piece.push(groove);
-                made.grooves.push(groove);
-            }
-            for line in chamfers {
-                let chamfer = doc.add_vector(vec![Path::open(line.to_vec())], Prim::Free);
-                piece.push(chamfer);
-                made.chamfers.push(chamfer);
-            }
-            if let Some(prim) = label {
-                piece.push(doc.add_vector(prim.paths(), prim));
-            }
-            if piece.len() > 1 {
-                doc.pieces_mut().make_named(&piece, name);
-            }
-            made.panels.push(id);
+        let (drill, groove_depth) = (self.drill, self.groove_depth);
+        for placed in self.outlines {
+            placed.add_to(doc, &layers, labels, [drill, groove_depth], &mut made);
         }
-        doc.active_layer = before;
+        layers.done(doc);
         made
     }
 }

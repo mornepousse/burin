@@ -4,14 +4,6 @@ use crate::geom::Path;
 use crate::makers::{Common, MakerProblem, Piece, Values};
 use crate::ui::icons::Icon;
 
-/// What the Make tab has just put on the sheet asks next: a profile that cuts the pieces out, when
-/// `profile`, of a board `thickness` thick with an end mill `cutter` wide, in the job's unit.
-pub(in crate::ui) struct Placed {
-    pub profile: bool,
-    pub thickness: f64,
-    pub cutter: f64,
-}
-
 /// The pieces a model made, or why it couldn't, and what from: worked out again only when the
 /// model, its values or the board, cutter and play change.
 pub(super) struct Made {

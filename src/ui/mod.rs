@@ -233,11 +233,8 @@ impl App {
         self.curve_fit_window(ctx);
         self.files.import_notice.import_notice_window(&mut self.work, ctx);
         self.plates_window(ctx);
-        if let Some(made) = self.shape_windows.box_maker_window(ctx, &mut self.work) {
+        if self.shape_windows.box_maker_window(ctx, &mut self.work) {
             self.machining.note_changed_shapes(&mut self.work, &self.drawing);
-            if made.profile {
-                self.machining.start_box_profile(&mut self.work, &mut self.drawing.pictures, &made);
-            }
         }
         self.shape_windows.keys_window(ctx, &mut self.work);
         self.machining.machine_files.machine_setup_window(&mut self.work.notices, ctx);

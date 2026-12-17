@@ -19,11 +19,10 @@ mod tiles;
 mod types;
 
 pub(in crate::ui) use makers_state::MakersState;
-pub(in crate::ui) use types::Placed;
 
 impl ShapeWindows {
-    /// The Make tab. What it has just put on the sheet, if anything, and what that asks next.
-    pub(in crate::ui) fn make_tab(&mut self, ui: &mut Ui, work: &mut Work) -> Option<Placed> {
+    /// The Make tab.
+    pub(in crate::ui) fn make_tab(&mut self, ui: &mut Ui, work: &mut Work) {
         crate::ui::small_caps(ui, tr("Board and cutter"));
         settings_form::common_row(ui, &mut self.makers, &work.doc);
         ui.separator();
@@ -31,27 +30,17 @@ impl ShapeWindows {
         ui.separator();
         if tiles::models(ui, &mut self.makers, &work.doc) {
             self.open_box_maker(&work.doc);
-            return None;
+            return;
         }
-        let maker = self.makers.chosen()?;
+        let Some(maker) = self.makers.chosen() else { return };
         ui.separator();
-        chosen_model(ui, &mut self.makers, maker, work)
-    }
-}
-
-impl Machining {
-    /// After pieces are placed: the toolpaths' shapes noted, and their profile opened when asked.
-    pub(in crate::ui) fn cut_out_placed(&mut self, work: &mut Work, drawing: &mut DrawingBoard, placed: &Placed) {
-        self.note_changed_shapes(work, drawing);
-        if placed.profile {
-            self.start_cut_out(work, &mut drawing.pictures, placed.thickness, placed.cutter);
-        }
+        chosen_model(ui, &mut self.makers, maker, work);
     }
 }
 
 /// The model chosen: its name and what it is, its settings, its assembly, its pieces drawn, and the button that
 /// places them.
-fn chosen_model(ui: &mut Ui, state: &mut MakersState, maker: &'static Maker, work: &mut Work) -> Option<Placed> {
+fn chosen_model(ui: &mut Ui, state: &mut MakersState, maker: &'static Maker, work: &mut Work) {
     crate::ui::bold(ui, tr(maker.name));
     ui.add(egui::Label::new(RichText::new(tr(maker.about)).size(11.5).color(MUTED())).wrap());
     if let Some(values) = state.values_mut() {
@@ -60,7 +49,8 @@ fn chosen_model(ui: &mut Ui, state: &mut MakersState, maker: &'static Maker, wor
     ui.add_space(4.0);
     state.show_assembly(ui, &work.doc);
     ui.add_space(4.0);
-    let problem = state.pieces(&work.doc)?.as_ref().err().copied();
+    let Some(made) = state.pieces(&work.doc) else { return };
+    let problem = made.as_ref().err().copied();
     let can_place = problem.is_none();
     match problem {
         None => preview::show(ui, state.lines()),
@@ -68,15 +58,14 @@ fn chosen_model(ui: &mut Ui, state: &mut MakersState, maker: &'static Maker, wor
             ui.add(egui::Label::new(RichText::new(said(&problem, &work.doc)).color(ERROR)).wrap());
         }
     }
-    ui.checkbox(state.profile_mut(), tr("Then open a profile toolpath that cuts them out"));
     ui.checkbox(state.labels_mut(), tr("Write each piece's name on it"));
     ui.add_space(4.0);
     if !ui.add_enabled(can_place, egui::Button::new(tr("Place on the Sheet"))).clicked() {
-        return None;
+        return;
     }
-    let pieces = state.pieces(&work.doc)?.clone().ok()?;
+    let Some(Ok(pieces)) = state.pieces(&work.doc).cloned() else { return };
     let common = state.common(&work.doc);
-    Some(place::place(work, maker, &pieces, &common, state.labels(), state.profile()))
+    place::place(work, maker, &pieces, &common, state.labels());
 }
 
 /// Why the model can't be made, in words, lengths in the job's unit.

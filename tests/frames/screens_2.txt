@@ -469,7 +469,7 @@
   1 shapes=[1] shown=0eac
 
 == screen makers
-  1 right=List shut tab=Make shapes=[] from=[382 888] to [384 886] project=69bdd322 shown=0b5a
+  1 right=List shut tab=Make shapes=[] from=[382 888] to [384 886] project=69bdd322 shown=2392
 # Close (if any) + Enter
 # Ctrl+Z
 # Escape
