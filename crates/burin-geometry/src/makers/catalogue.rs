@@ -6,7 +6,7 @@ use super::home::{
     leaflet_display, phone_stand, photo_frame, ramp, shadow_box, spool,
 };
 use super::maker::Maker;
-use super::mechanical::hole_pattern;
+use super::mechanical::{concave_knob, front_panel, gear, hole_pattern, joined_panel, l_beam, motor_mount, pulley, wavy_knob, z_beam};
 use super::storage::{
     bottle_stack, can_rack, card_holder, compartment_tray, divider_tray, drill_box, paint_box, pen_holder, slanted_tray, spice_rack,
     stepped_tray, storage_shelf,
@@ -20,6 +20,15 @@ use super::wall::{
 pub static MAKERS: &[Maker] = &[
     open_box::MAKER,
     hole_pattern::MAKER,
+    gear::MAKER,
+    pulley::MAKER,
+    concave_knob::MAKER,
+    wavy_knob::MAKER,
+    l_beam::MAKER,
+    z_beam::MAKER,
+    motor_mount::MAKER,
+    front_panel::MAKER,
+    joined_panel::MAKER,
     compartment_tray::MAKER,
     divider_tray::MAKER,
     slanted_tray::MAKER,

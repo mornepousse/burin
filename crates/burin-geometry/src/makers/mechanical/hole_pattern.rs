@@ -1,17 +1,20 @@
-//! A plate with a pattern of holes: a grid, a circle, or the four screws and round opening of a fan.
+//! A plate with a pattern of holes: a grid, a circle, or the four screws and round opening of a fan or a stepper motor.
 
+use super::motor_frame::{Frame, FRAME_NAMES, USUAL_FRAME};
 use crate::geom::{circle, P};
 use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 use std::f64::consts::{PI, SQRT_2};
 
 /// The patterns, in the order of the choice.
-const PATTERNS: &[&str] = &["Grid", "Circle", "Fan"];
+const PATTERNS: &[&str] = &["Grid", "Circle", "Fan", "Motor"];
 /// The place of the grid in [`PATTERNS`].
 const GRID: usize = 0;
 /// The place of the circle in [`PATTERNS`].
 const CIRCLE: usize = 1;
 /// The place of the fan in [`PATTERNS`].
 const FAN: usize = 2;
+/// The place of the stepper motor in [`PATTERNS`].
+const MOTOR: usize = 3;
 
 /// How much wider than the cutter a hole must be to be cut round with it, in mm; a narrower one is
 /// drilled.
@@ -20,8 +23,8 @@ const ROOM_TO_CUT: f64 = 0.1;
 /// The plate's settings; lengths in mm. The hole diameter is that of every pattern's holes, the fan's
 /// screws included; the others apply to their pattern only.
 const SETTINGS: &[Setting] = &[
-    Setting::length("width", "Width", 120.0, 20.0, 1200.0),
-    Setting::length("height", "Height", 80.0, 20.0, 1200.0),
+    Setting::length("width", "Width", 120.0, 60.0, 1200.0),
+    Setting::length("height", "Height", 80.0, 60.0, 1200.0),
     Setting::length("margin", "Margin", 10.0, 0.0, 200.0),
     Setting::choice("pattern", "Pattern", PATTERNS, 0),
     Setting::length("hole", "Hole diameter", 5.0, 1.0, 100.0),
@@ -30,6 +33,7 @@ const SETTINGS: &[Setting] = &[
     Setting::count("around", "Holes in the circle", 6, 2, 72).only_when("pattern", CIRCLE),
     Setting::length("fan_spacing", "Fan screw spacing", 50.0, 10.0, 500.0).only_when("pattern", FAN),
     Setting::length("fan_opening", "Fan opening", 57.0, 10.0, 500.0).only_when("pattern", FAN),
+    Setting::choice("motor", "Motor size", FRAME_NAMES, USUAL_FRAME).only_when("pattern", MOTOR),
 ];
 
 /// The model, as the catalogue lists it.
@@ -37,7 +41,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     key: "hole_pattern",
     family: Family::Mechanical,
     name: "Hole Pattern",
-    about: "A plate with holes in a grid, in a circle, or to mount a fan.",
+    about: "A plate with holes in a grid, in a circle, or to mount a fan or a stepper motor.",
     settings: SETTINGS,
     joints: Joints::None,
     stackable: false,
@@ -56,6 +60,11 @@ fn build(values: &Values, common: &Common) -> Result<Vec<Piece>, MakerProblem> {
         CIRCLE => in_a_circle(centre, inside, hole, values.count("around"))?,
         FAN => {
             let (spots, opening) = for_a_fan(centre, inside, hole, values)?;
+            plate = plate.with_cut(circle(centre, opening / 2.0));
+            spots
+        }
+        MOTOR => {
+            let (spots, opening) = for_a_motor(centre, inside, hole, values)?;
             plate = plate.with_cut(circle(centre, opening / 2.0));
             spots
         }
@@ -117,11 +126,33 @@ fn in_a_circle(centre: P, inside: [f64; 2], hole: f64, count: usize) -> Result<V
 /// diameter of its opening.
 fn for_a_fan(centre: P, inside: [f64; 2], hole: f64, values: &Values) -> Result<(Vec<P>, f64), MakerProblem> {
     let (spacing, opening) = (values.get("fan_spacing"), values.get("fan_opening"));
+    let complaints = ["The fan doesn't fit between the margins", "The fan's screws run into its opening"];
+    four_screws_round_an_opening(centre, inside, hole, [spacing, opening], complaints)
+}
+
+/// The centres of a stepper motor's four screws, at the corners of the square its frame gives, and the diameter of
+/// the opening for its boss.
+fn for_a_motor(centre: P, inside: [f64; 2], hole: f64, values: &Values) -> Result<(Vec<P>, f64), MakerProblem> {
+    let frame = Frame::chosen(values.count("motor"));
+    let complaints = ["The motor doesn't fit between the margins", "The motor's screws run into its opening"];
+    four_screws_round_an_opening(centre, inside, hole, [frame.spacing(), frame.opening()], complaints)
+}
+
+/// The centres of four screws `spacing` apart at the corners of a square round the middle, and the diameter of
+/// the round opening between them; refused with the first sentence when they don't fit between the margins, and with
+/// the second when a screw runs into the opening.
+fn four_screws_round_an_opening(
+    centre: P,
+    inside: [f64; 2],
+    hole: f64,
+    [spacing, opening]: [f64; 2],
+    [too_big, too_close]: [&'static str; 2],
+) -> Result<(Vec<P>, f64), MakerProblem> {
     if (spacing + hole).max(opening) > inside[0].min(inside[1]) {
-        return Err(MakerProblem::NoRoom { what: "The fan doesn't fit between the margins" });
+        return Err(MakerProblem::NoRoom { what: too_big });
     }
     if (opening + hole) / 2.0 >= spacing / SQRT_2 {
-        return Err(MakerProblem::NoRoom { what: "The fan's screws run into its opening" });
+        return Err(MakerProblem::NoRoom { what: too_close });
     }
     let half = spacing / 2.0;
     let corners = [[-half, -half], [half, -half], [half, half], [-half, half]];
@@ -149,6 +180,12 @@ mod tests {
         let pieces = MAKER.pieces(&values(&all), &Common::new(18.0, 6.0, 0.1)).unwrap();
         assert_eq!(pieces.len(), 1);
         pieces.into_iter().next().unwrap()
+    }
+
+    fn size_of(points: &[[f64; 2]]) -> [f64; 2] {
+        let low = |axis: usize| points.iter().map(|p| p[axis]).fold(f64::MAX, f64::min);
+        let high = |axis: usize| points.iter().map(|p| p[axis]).fold(f64::MIN, f64::max);
+        [high(0) - low(0), high(1) - low(1)]
     }
 
     fn centre_of(points: &[[f64; 2]]) -> [f64; 2] {
@@ -205,6 +242,30 @@ mod tests {
         assert!((centre[0] - 60.0).abs() < 1e-6 && (centre[1] - 40.0).abs() < 1e-6);
         let corners: Vec<[f64; 2]> = plate.drills().iter().map(|(at, _)| [(at[0] - 60.0).abs(), (at[1] - 40.0).abs()]).collect();
         assert!(corners.iter().all(|c| (c[0] - 25.0).abs() < 1e-9 && (c[1] - 25.0).abs() < 1e-9), "{corners:?}");
+    }
+
+    #[test]
+    fn a_stepper_motor_has_four_screws_at_the_frame_s_spacing_and_an_opening_for_its_boss() {
+        let plate = made(3, 3.4, &[]);
+        assert_eq!(plate.drills().len(), 4);
+        let corners: Vec<[f64; 2]> = plate.drills().iter().map(|(at, _)| [(at[0] - 60.0).abs(), (at[1] - 40.0).abs()]).collect();
+        assert!(corners.iter().all(|c| (c[0] - 15.5).abs() < 1e-9 && (c[1] - 15.5).abs() < 1e-9), "{corners:?}");
+        assert_eq!(plate.cuts().len(), 1);
+        let opening = size_of(&plate.cuts()[0]);
+        assert!((opening[0] - 23.0).abs() < 0.01, "{opening:?}");
+    }
+
+    #[test]
+    fn a_bigger_frame_has_its_screws_farther_apart() {
+        let (small, big) = (made(3, 3.4, &[("motor", 0.0)]), made(3, 3.4, &[("motor", 3.0)]));
+        let reach = |plate: &Piece| plate.drills().iter().map(|(at, _)| (at[0] - 60.0).abs()).fold(0.0, f64::max);
+        assert!((reach(&small) - 11.5).abs() < 1e-9 && (reach(&big) - 23.55).abs() < 1e-9);
+    }
+
+    #[test]
+    fn a_motor_bigger_than_the_plate_is_refused() {
+        let values = values(&[("pattern", 3.0), ("width", 50.0), ("motor", 3.0)]);
+        assert!(matches!(MAKER.pieces(&values, &Common::new(18.0, 6.0, 0.1)), Err(MakerProblem::NoRoom { .. })));
     }
 
     #[test]

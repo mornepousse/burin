@@ -5,9 +5,18 @@ use crate::makers::{catalogue, Common, Values};
 
 /// A fingerprint (FNV-1a, 64 bits) of the pieces each model builds at its start values, 18 mm board, 6 mm
 /// cutter, 0.1 mm play, taken before screws, bolts and handles were added.
-const GLUED_PIECES: [(&str, u64); 42] = [
+const GLUED_PIECES: [(&str, u64); 51] = [
     ("open_box", 0x301ac00de100f01b),
     ("hole_pattern", 0x1918fea58ad900fe),
+    ("gear", 0x9e72bfad4b0d28d5),
+    ("pulley", 0x0e3a23e2de0598f7),
+    ("concave_knob", 0xc4943ca0c8d96d1c),
+    ("wavy_knob", 0x466b593b4d4063d1),
+    ("l_beam", 0xb5669fa179876f8f),
+    ("z_beam", 0xf26b13f3188a12df),
+    ("motor_mount", 0xd72ddbe16cdc4e8c),
+    ("front_panel", 0xe7a4be8727d7e6a3),
+    ("joined_panel", 0x47d6f4767494c0f2),
     ("compartment_tray", 0xa5a8d7e8eb0dad4a),
     ("divider_tray", 0x2bde5ed12472d09a),
     ("slanted_tray", 0x0655823423247d38),

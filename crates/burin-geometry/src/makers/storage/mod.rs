@@ -22,5 +22,5 @@ pub(super) mod spice_rack;
 pub(super) mod stepped_tray;
 pub(super) mod storage_shelf;
 pub(in crate::makers) mod tabbed;
-mod trimmed;
+pub(in crate::makers) mod trimmed;
 mod walls;

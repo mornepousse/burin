@@ -35,6 +35,15 @@ engraved, a coin bank like a safe, a ramp over a step, a drill gauge, a stand fo
 spool. Nothing is cut at an angle: a roof or a board that leans lies on a slope and is held by tabs through slots,
 and the boxes are jointed with fingers at right angles. Pocket and engraving are used for recesses and writing.
 
+**Mechanical parts.** The Mechanical Parts family of the Make tab has ten models: the plate with holes, which now
+also takes the screws and round opening of a stepper motor (28, 35, 42 or 57 mm across), a gear with straight
+teeth and if you want a second one that turns with it, a pulley for a toothed belt with its flanges, a knob with
+scoops round its edge and a wavy knob, each with its bolt hole and a pocket for the bolt head, an L beam and a Z or
+U beam jointed with fingers, a bracket for a stepper motor with a slotted back plate and two gussets, a front
+panel with a row of round holes, a window and screw holes, and a big panel made of parts joined by dovetails.
+Everything is cut flat in the board: a space between two teeth, a groove, a scoop or a wave that the cutter
+can't get into is refused, with how narrow it is, instead of being drawn.
+
 **The Make tab reads as a list.** Models are rows with a name, a line about what they are and a picture of
 their pieces packed into a near-square block, instead of thin white strips with names cut mid-word. The
 preview of the pieces is always inside the tab, and taller when the tab is narrow; a setting's name wraps

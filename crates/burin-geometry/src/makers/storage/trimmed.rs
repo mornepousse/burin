@@ -11,7 +11,7 @@ const SNAP: f64 = 1e-4;
 
 /// The outline with everything above the `profile` taken off: a line from left to right, as
 /// (along, height) points. The largest piece left, anticlockwise; the outline itself if nothing is.
-pub(super) fn below(outline: &[P], profile: &[P]) -> Vec<P> {
+pub(in crate::makers) fn below(outline: &[P], profile: &[P]) -> Vec<P> {
     let (Some(first), Some(last)) = (profile.first(), profile.last()) else { return outline.to_vec() };
     let top = outline.iter().map(|p| p[1]).fold(f64::MIN, f64::max) + BEYOND;
     let mut region = vec![[first[0] - BEYOND, first[1]]];

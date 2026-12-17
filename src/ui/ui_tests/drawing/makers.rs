@@ -120,6 +120,32 @@ fn the_home_family_lists_its_models() {
 }
 
 #[test]
+fn the_mechanical_family_lists_its_models() {
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    click(&mut h, "Make");
+    click(&mut h, "Mechanical Parts");
+    let names = [
+        "Hole Pattern",
+        "Gear",
+        "Toothed Pulley",
+        "Scooped Knob",
+        "Wavy Knob",
+        "L Beam",
+        "Z or U Beam",
+        "Stepper Motor Mount",
+        "Front Panel",
+        "Panel in Parts",
+    ];
+    for name in names {
+        assert!(h.query_by_label(name).is_some(), "{name} is shown");
+    }
+    click(&mut h, "Gear");
+    assert_eq!(h.state().shape_windows.makers.chosen().map(|m| m.key), Some("gear"));
+}
+
+#[test]
 fn a_hole_pattern_is_placed_with_its_toolpaths() {
     let mut h = hole_pattern_open();
     place(&mut h);
@@ -243,10 +269,17 @@ fn only_the_settings_of_the_pattern_chosen_are_shown() {
     let mut h = hole_pattern_open();
     assert!(h.query_by_label("Columns").is_some());
     assert!(h.query_by_label("Fan opening").is_none());
+    // The form is under the family's rows: scrolled to before a pill of it is clicked.
+    h.get_by_label("Fan").scroll_to_me();
+    h.run_steps(8);
     click(&mut h, "Fan");
     assert!(h.query_by_label("Fan opening").is_some());
     assert!(h.query_by_label("Columns").is_none());
     assert!(h.query_by_label("Hole diameter").is_some(), "the fan's screw holes");
+    assert!(h.query_by_label("Motor size").is_none());
+    click(&mut h, "Motor");
+    assert!(h.query_by_label("Motor size").is_some());
+    assert!(h.query_by_label("Fan opening").is_none());
 }
 
 #[test]

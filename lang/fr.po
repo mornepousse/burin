@@ -10196,9 +10196,6 @@ msgstr "Une poche"
 msgid "Hole Pattern"
 msgstr "Motif de trous"
 
-msgid "A plate with holes in a grid, in a circle, or to mount a fan."
-msgstr "Une platine percée de trous en grille, en cercle, ou pour fixer un ventilateur."
-
 msgid "Plate"
 msgstr "Platine"
 
@@ -11458,3 +11455,283 @@ msgstr "Un tenon du pied"
 
 msgid "The ceiling's rim is too narrow for the hanging holes"
 msgstr "Le bord du plafond est trop étroit pour les trous de suspension"
+
+#. Things to make: the mechanical parts, from the gear to the panel in parts.
+msgid "A gear with straight teeth, and if you want a second one that turns with it. The teeth are cut flat in the board."
+msgstr "Un engrenage à dents droites, et si vous voulez un second qui tourne avec lui. Les dents sont taillées à plat dans la planche."
+
+msgid "Mating Gear"
+msgstr "Engrenage associé"
+
+msgid "Tooth size (pitch diameter per tooth)"
+msgstr "Taille des dents (diamètre primitif par dent)"
+
+msgid "Teeth"
+msgstr "Dents"
+
+msgid "Axle hole"
+msgstr "Trou d'axe"
+
+msgid "Second gear"
+msgstr "Second engrenage"
+
+msgid "No second gear"
+msgstr "Pas de second engrenage"
+
+msgid "A mating gear"
+msgstr "Un engrenage associé"
+
+msgid "Teeth of the second gear"
+msgstr "Dents du second engrenage"
+
+msgid "A space between teeth"
+msgstr "Un creux entre deux dents"
+
+msgid "The teeth are too big for so few of them"
+msgstr "Les dents sont trop grandes pour si peu de dents"
+
+msgid "The axle hole is too big for the gear"
+msgstr "Le trou d'axe est trop grand pour l'engrenage"
+
+msgid "Toothed Pulley"
+msgstr "Poulie crantée"
+
+msgid "A pulley for a toothed belt of a coarse pitch, with a flange on each side if you want them."
+msgstr "Une poulie pour une courroie crantée à pas large, avec un flasque de chaque côté si vous voulez."
+
+msgid "Belt pitch (for coarse belts or small cutters)"
+msgstr "Pas de la courroie (pour courroies à gros pas ou petites fraises)"
+
+msgid "Belt teeth round the pulley"
+msgstr "Crans de la courroie sur le tour de la poulie"
+
+msgid "Flange rim beyond the teeth"
+msgstr "Dépassement des flasques au-delà des crans"
+
+msgid "Pulley"
+msgstr "Poulie"
+
+msgid "A groove for a belt tooth"
+msgstr "Une gorge pour un cran de courroie"
+
+msgid "The axle hole is too big for the pulley"
+msgstr "Le trou d'axe est trop grand pour la poulie"
+
+msgid "Scooped Knob"
+msgstr "Bouton à creux"
+
+msgid "A round knob with scoops round its edge to grip it by, and a hole for a bolt with a pocket for its head."
+msgstr "Un bouton rond avec des creux sur son bord pour le saisir, et un trou pour un boulon avec un logement pour sa tête."
+
+msgid "Diameter of the knob"
+msgstr "Diamètre du bouton"
+
+msgid "Scoops"
+msgstr "Creux"
+
+msgid "Share of the rim the scoops take (%)"
+msgstr "Part du bord prise par les creux (%)"
+
+msgid "Angle between the rim and a scoop"
+msgstr "Angle entre le bord et un creux"
+
+msgid "Bolt hole"
+msgstr "Trou du boulon"
+
+msgid "Width of the bolt head (0 for no pocket)"
+msgstr "Largeur de la tête du boulon (0 sans logement)"
+
+msgid "Depth of the pocket for the head"
+msgstr "Profondeur du logement de la tête"
+
+msgid "Knob"
+msgstr "Bouton"
+
+msgid "A scoop of the knob"
+msgstr "Un creux du bouton"
+
+msgid "The scoops don't fit the rim at this angle"
+msgstr "Les creux ne tiennent pas sur le bord avec cet angle"
+
+msgid "The bolt hole is too big for the knob"
+msgstr "Le trou du boulon est trop grand pour le bouton"
+
+msgid "The bolt head must be wider than the bolt hole"
+msgstr "La tête du boulon doit être plus large que son trou"
+
+msgid "The pocket for the bolt head is as deep as the board"
+msgstr "Le logement de la tête du boulon est aussi profond que la planche"
+
+msgid "The bolt head doesn't fit in the knob"
+msgstr "La tête du boulon ne tient pas dans le bouton"
+
+msgid "Wavy Knob"
+msgstr "Bouton ondulé"
+
+msgid "A round knob with a wavy edge to grip it by, and a hole for a bolt with a pocket for its head."
+msgstr "Un bouton rond au bord ondulé pour le saisir, et un trou pour un boulon avec un logement pour sa tête."
+
+msgid "Depth of the waves"
+msgstr "Profondeur des ondulations"
+
+msgid "A dip of the knob"
+msgstr "Un creux d'ondulation du bouton"
+
+msgid "L Beam"
+msgstr "Cornière en L"
+
+msgid "Two boards jointed with fingers at a right angle: an angle bracket, as long as you want."
+msgstr "Deux planches assemblées à entailles à angle droit : une cornière, aussi longue que vous voulez."
+
+msgid "First leg (outside)"
+msgstr "Premier côté (extérieur)"
+
+msgid "Second leg (outside)"
+msgstr "Second côté (extérieur)"
+
+msgid "Length of the beam"
+msgstr "Longueur de la poutre"
+
+msgid "Fingers along the beam"
+msgstr "Entailles sur la longueur"
+
+msgid "First Leg"
+msgstr "Premier côté"
+
+msgid "Second Leg"
+msgstr "Second côté"
+
+msgid "Z or U Beam"
+msgstr "Profilé en Z ou en U"
+
+msgid "Three boards jointed with fingers at right angles: put the legs on opposite sides of the web for a Z, on the same side for a U."
+msgstr "Trois planches assemblées à entailles à angle droit : mettez les côtés de part et d'autre de l'âme pour un Z, du même côté pour un U."
+
+msgid "Web (outside)"
+msgstr "Âme (extérieur)"
+
+msgid "Web"
+msgstr "Âme"
+
+msgid "Motor"
+msgstr "Moteur"
+
+msgid "28 mm (size 11)"
+msgstr "28 mm (taille 11)"
+
+msgid "35 mm (size 14)"
+msgstr "35 mm (taille 14)"
+
+msgid "42 mm (size 17)"
+msgstr "42 mm (taille 17)"
+
+msgid "57 mm (size 23)"
+msgstr "57 mm (taille 23)"
+
+msgid "Motor size"
+msgstr "Taille du moteur"
+
+msgid "The motor doesn't fit between the margins"
+msgstr "Le moteur ne tient pas entre les marges"
+
+msgid "The motor's screws run into its opening"
+msgstr "Les vis du moteur empiètent sur son ouverture"
+
+msgid "A plate with holes in a grid, in a circle, or to mount a fan or a stepper motor."
+msgstr "Une platine percée de trous en grille, en cercle, ou pour fixer un ventilateur ou un moteur pas à pas."
+
+msgid "Stepper Motor Mount"
+msgstr "Support de moteur pas à pas"
+
+msgid "A bracket for a stepper motor, jointed with fingers: a plate for the motor, a back plate with slots to fix it by, and two gussets."
+msgstr "Un support pour un moteur pas à pas, assemblé à entailles : une platine pour le moteur, une plaque arrière à fentes pour le fixer, et deux goussets."
+
+msgid "Height of the back plate"
+msgstr "Hauteur de la plaque arrière"
+
+msgid "Length of the fixing slots"
+msgstr "Longueur des fentes de fixation"
+
+msgid "Width of the fixing slots"
+msgstr "Largeur des fentes de fixation"
+
+msgid "Motor Plate"
+msgstr "Platine du moteur"
+
+msgid "Back Plate"
+msgstr "Plaque arrière"
+
+msgid "Gusset"
+msgstr "Gousset"
+
+msgid "The fixing slots don't fit side by side"
+msgstr "Les fentes de fixation ne tiennent pas côte à côte"
+
+msgid "A fixing slot can't be shorter than it is wide"
+msgstr "Une fente de fixation ne peut pas être plus courte que large"
+
+msgid "The fixing slots are too long for the back plate"
+msgstr "Les fentes de fixation sont trop longues pour la plaque arrière"
+
+msgid "The back plate is too low for the gussets"
+msgstr "La plaque arrière est trop basse pour les goussets"
+
+msgid "Front Panel"
+msgstr "Façade percée"
+
+msgid "A flat panel for the front of a box of electronics: a row of round holes, a window, and screw holes in the corners."
+msgstr "Un panneau plat pour la façade d'un boîtier électronique : une rangée de trous ronds, une fenêtre, et des trous de vis aux coins."
+
+msgid "Round holes in a row"
+msgstr "Trous ronds en rangée"
+
+msgid "Diameter of the round holes"
+msgstr "Diamètre des trous ronds"
+
+msgid "Engrave a line under each round hole"
+msgstr "Graver un trait sous chaque trou rond"
+
+msgid "Width of the window (0 for none)"
+msgstr "Largeur de la fenêtre (0 sans fenêtre)"
+
+msgid "Height of the window"
+msgstr "Hauteur de la fenêtre"
+
+msgid "Screw holes in the corners"
+msgstr "Trous de vis aux coins"
+
+msgid "Diameter of the screw holes"
+msgstr "Diamètre des trous de vis"
+
+msgid "Distance of the screw holes from the edge"
+msgstr "Distance des trous de vis au bord"
+
+msgid "The window doesn't fit in the panel"
+msgstr "La fenêtre ne tient pas dans le panneau"
+
+msgid "The round holes don't fit in the panel"
+msgstr "Les trous ronds ne tiennent pas dans le panneau"
+
+msgid "Too many round holes for the panel"
+msgstr "Trop de trous ronds pour le panneau"
+
+msgid "Two holes run into each other"
+msgstr "Deux trous se touchent"
+
+msgid "A hole runs into the window"
+msgstr "Un trou touche la fenêtre"
+
+msgid "Panel in Parts"
+msgstr "Panneau en morceaux"
+
+msgid "A panel bigger than your board, made of parts joined by dovetails along their edges."
+msgstr "Un panneau plus grand que votre planche, fait de morceaux assemblés par des queues d'aronde sur leurs bords."
+
+msgid "Longest part"
+msgstr "Morceau le plus long"
+
+msgid "The shorter side of the panel is longer than a part"
+msgstr "Le petit côté du panneau est plus long qu'un morceau"
+
+msgid "Panel"
+msgstr "Panneau"
