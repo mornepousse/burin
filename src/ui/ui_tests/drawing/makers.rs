@@ -6,7 +6,7 @@ use crate::cam::toolpath::OpKind;
 use crate::project::Units;
 
 /// A new project in millimetres, 600 by 400, 18 thick, the Make tab open.
-fn make_tab_open() -> Harness<'static, App> {
+pub(super) fn make_tab_open() -> Harness<'static, App> {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");

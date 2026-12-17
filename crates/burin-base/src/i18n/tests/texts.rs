@@ -56,7 +56,7 @@ const FROM_TABLES: &[(&str, usize)] = &[
     ("ui/drawing/makers/mod.rs", 9),
     ("ui/drawing/makers/place.rs", 1),
     ("ui/drawing/makers/settings_form.rs", 4),
-    ("ui/drawing/makers/tiles.rs", 3),
+    ("ui/drawing/makers/tiles.rs", 5),
     ("ui/help.rs", 2),
     ("ui/job_setup/mod.rs", 3),
     ("ui/job_setup/stock_picture.rs", 2),

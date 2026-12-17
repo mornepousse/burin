@@ -48,9 +48,16 @@ pub(super) fn families(ui: &mut Ui, state: &mut MakersState, doc: &Doc) {
     });
 }
 
-/// The models of the family open, one row each; the box first among the boxes. Says whether the box
-/// was clicked.
+/// The models of the family open, one row each; the box first among the boxes. Once a model is chosen, only its
+/// row, with a button that brings the others back. Says whether the box was clicked.
 pub(super) fn models(ui: &mut Ui, state: &mut MakersState, doc: &Doc) -> bool {
+    if let Some(maker) = state.chosen().filter(|_| state.folded()) {
+        row(ui, tr(maker.name), tr(maker.about), Picture::Lines(state.thumbnail(maker, doc)), true);
+        if ui.button(tr("Show all models")).clicked() {
+            state.unfold();
+        }
+        return false;
+    }
     let family = state.family();
     let mut the_box = false;
     if family == Family::Boxes {

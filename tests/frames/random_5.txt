@@ -332,6 +332,7 @@
 # key F11 + "Design"
 # "Polygonal Box"
   1 shown=11f0
+  2 shown=fe7b
 # drag
   3 dragging=true
   6 dragging=false
@@ -340,59 +341,62 @@
 # key Alt+X
   1 from=[1074 472] to [1100 446]
 # key Ctrl+ArrowDown
-  1 from=[1075 471] to [1100 446] status="Moved the selection by 5.0 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=9/0 project=3e1a5e91 shown=fb81
+  1 from=[1075 471] to [1100 446] status="Moved the selection by 5.0 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=9/0 project=3e1a5e91 shown=00de
   2 from=[1075 471] to [1101 446]
 # key ArrowRight
-  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=10/0 project=5534ef2a shown=d99d
+  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=10/0 project=5534ef2a shown=e598
 # key Alt+F5
 # key F9
-  1 undo=11/0 project=86349157 shown=dd48
-# "Zoom to job"
-  1 from=[978 489] to [1011 457]
-# "Add a sheet of the job's size"
-  1 shapes=[] from=[1332 489] to [1364 457] undo=12/0 project=bab3d42a shown=69d7
-  2 from=[1155 489] to [1188 457] shown=d8fe
-# "New project"
-  1 from=[978 489] to [1011 457] status="Ready" undo=1/0 project=e2f8c7a2 shown=4e95
-  2 shown=0d92
-# "View cube"
-  1 view=3D stacked
+  1 undo=11/0 project=86349157 shown=179b
+# "Toolpaths"
+# "Zoom to selection"
+  1 from=[-164 1650] to [62 1424] shown=47fb
+  2 shown=179b
+# "Sheet 1"
+  1 shapes=[] from=[-2603 1650] to [-2377 1424] project=61e5f808 shown=e2f0
+  2 shown=a46d
+# "Model"
 # right click
-  1 from=[978 905] to [1011 873] shown=1274
-  2 shown=2b62
-# "Snap to grid"
-# "Two-Part Box" + "Make"
-  1 left=none shut from=[842 905] to [875 873] shown=28b3
-# "Sheets"
-  2 shown=f26b
+  1 shown=8056
+  2 shown=b6a3
+# "Sheet 2"
+  1 from=[-164 1650] to [62 1424] project=86349157
+# "Show the drawing constraints" + "Library"
+  1 tab=Clipart shown=fb28
+# "View along X"
+  1 view=3D stacked
+  2 shown=84b3
 # click the drawing + click the drawing
   1 view=2D stacked
-  2 from=[842 489] to [875 457] shown=3c7f
+  2 shown=fb28
 # click the drawing
 # click the drawing
-# "Pan"
-  1 tool=Pan
+# "Zoom to box"
+  1 tool=ZoomBox
 # key Ctrl+A
 # key Equals
 # click the drawing + right click
 # paste
-# "Show the 3D model" + "Toolpaths"
-  2 shown=bc37
+  1 shown=da3c
+# "What's shown" + "Add a sheet of the job's size"
+  1 from=[2275 1650] to [2501 1424] undo=12/0 project=bab3d42a
+  2 shown=1804
 # cut
-# "Snap to grid" + click the drawing
-  2 shown=3c7f
-# "Make"
-  1 left=none from=[978 489] to [1011 457] shown=0d92
+# "Show toolpaths" + click the drawing
+# "View cube"
+  1 view=3D stacked
 # key Shift+M
-# "Show toolpaths"
+  1 shown=c6a4
+# "Add a sheet of the job's size"
+  1 view=2D stacked from=[4714 1650] to [4939 1424] undo=13/0 project=d20c0a35
+  2 shown=0306
 # key Ctrl+R
 # key C
-  1 left=Draw(Circle) tool=Select shown=809a
+  1 left=Draw(Circle) tool=Select shown=5c7e
 # wheel
-  1 from=[997 455] to [1024 428]
-  2 from=[999 452] to [1025 426]
-  3 from=[999 451] to [1025 426]
-# "3D Model"
-  1 left=none tab=Modeling shown=4626
+  1 from=[4007 1390] to [4189 1208]
+  2 from=[3945 1367] to [4123 1189]
+  3 from=[3938 1364] to [4116 1187]
+# "Edit"
 # key Space
-  1 left=Draw(Circle) shown=809a
+  1 shown=68d3

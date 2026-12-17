@@ -18,8 +18,10 @@ const FIRST_PLAY_MM: f64 = 0.1;
 pub(in crate::ui) struct MakersState {
     /// The family whose models are shown.
     family: Family,
-    /// The key of the model chosen, if any.
+    /// The key of the model chosen, if any: always one of the family open.
     chosen: Option<&'static str>,
+    /// The family's list shows only the chosen model's row, so its settings come right under it.
+    folded: bool,
     /// The values set for each model chosen so far, kept while Burin is open.
     values: BTreeMap<&'static str, Values>,
     /// The board's thickness, when set here; else the job's.
@@ -45,6 +47,7 @@ impl Default for MakersState {
         MakersState {
             family: Family::Boxes,
             chosen: None,
+            folded: false,
             values: BTreeMap::new(),
             thickness: None,
             cutter: None,
@@ -63,9 +66,14 @@ impl MakersState {
         self.family
     }
 
-    /// Shows the models of `family`.
+    /// Shows the models of `family`; a model chosen in another family is let go, so its settings don't stay under
+    /// a list it is not in.
     pub(in crate::ui) fn open_family(&mut self, family: Family) {
         self.family = family;
+        if self.chosen().is_some_and(|m| m.family != family) {
+            self.chosen = None;
+            self.folded = false;
+        }
     }
 
     /// The model chosen, if any.
@@ -73,10 +81,21 @@ impl MakersState {
         self.chosen.and_then(makers::find)
     }
 
-    /// Chooses a model: its values as they were left, or at their start the first time.
+    /// Chooses a model: its values as they were left, or at their start the first time. The list folds to its row.
     pub(in crate::ui) fn choose(&mut self, maker: &'static Maker) {
         self.chosen = Some(maker.key);
+        self.folded = true;
         self.values.entry(maker.key).or_insert_with(|| Values::starting(maker.settings));
+    }
+
+    /// Whether the list shows only the chosen model.
+    pub(super) fn folded(&self) -> bool {
+        self.folded && self.chosen.is_some()
+    }
+
+    /// Shows every model of the family again, the chosen one still chosen.
+    pub(super) fn unfold(&mut self) {
+        self.folded = false;
     }
 
     /// The chosen model's values, to change.

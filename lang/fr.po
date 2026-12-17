@@ -10280,6 +10280,9 @@ msgstr "Les doigts sont plus étroits que leurs creux d'autant, pour que les pi�
 msgid "Nothing to make here yet."
 msgstr "Rien à fabriquer ici pour l'instant."
 
+msgid "Show all models"
+msgstr "Voir tous les modèles"
+
 msgid "Write each piece's name on it"
 msgstr "Écrire le nom de chaque pièce dessus"
 
