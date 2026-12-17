@@ -10767,8 +10767,8 @@ msgstr "Hauteur du bec d'un crochet"
 msgid "Pegboard with Hooks"
 msgstr "Panneau perforé à crochets"
 
-msgid "A board for the wall with rows of slots, and hooks that can be put in any of them to hang tools."
-msgstr "Une planche murale à rangées de fentes, et des crochets à mettre dans n'importe laquelle pour suspendre des outils."
+msgid "A board for the wall, stood off it on two battens, with rows of slots and hooks that catch behind it, to hang tools."
+msgstr "Une planche murale, tenue à distance du mur par deux tasseaux, avec des rangées de fentes et des crochets qui s'accrochent derrière, pour suspendre des outils."
 
 msgid "The slots are too near each other"
 msgstr "Les fentes sont trop près les unes des autres"
@@ -10967,3 +10967,6 @@ msgstr "Une tablette murale à trous inclinés, chacun un peu plus large que le 
 
 msgid "The shelf is too shallow for the slanted holes"
 msgstr "La tablette n'est pas assez profonde pour les trous inclinés"
+
+msgid "Batten"
+msgstr "Tasseau"

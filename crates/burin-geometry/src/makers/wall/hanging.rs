@@ -62,6 +62,11 @@ impl Hanging {
         Ok(hung)
     }
 
+    /// The piece with one through hole of the hanging screws' diameter at `spot`.
+    pub(super) fn through(&self, piece: Piece, spot: P, common: &Common) -> Piece {
+        with_hole(piece, spot, self.hole, common)
+    }
+
     /// Whether a hole at `spot`, with its pocket, is wholly inside the outline and away from the cuts.
     fn is_clear(&self, piece: &Piece, spot: P) -> bool {
         let reach = if self.sink { self.hole } else { self.hole / 2.0 } + KEEP_CLEAR;

@@ -3,14 +3,13 @@
 
 use super::back::{level, Back};
 use super::hanging::{Hanging, HANG_HOLE, HANG_SINK};
+use super::room::hole_for_tool;
 use super::shelf::{blank, slots};
 use crate::boxes::outline::finished;
 use crate::geom::P;
 use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
-/// How much bigger than the wrench its hole is, across and along, in mm.
-const WRENCH_ROOM: f64 = 1.0;
-/// The relief at the corners of a hole: none, a wrench needs no square corner.
+/// The relief at the corners of a hole: none, the hole is made bigger so that the cutter's round corners leave room.
 const NO_RELIEF: f64 = 0.0;
 /// The board left between holes, and at each end of the shelf, in mm.
 const BETWEEN: f64 = 10.0;
@@ -58,10 +57,10 @@ fn turned_extent(size: [f64; 2], angle: f64) -> [f64; 2] {
 
 /// The back and the shelf with its holes.
 fn build(values: &Values, common: &Common) -> Result<Vec<Piece>, MakerProblem> {
-    let (smallest, step, thickness) = (values.get("smallest"), values.get("step"), values.get("thickness") + WRENCH_ROOM);
+    let (smallest, step, thickness) = (values.get("smallest"), values.get("step"), values.get("thickness"));
     let (angle, depth) = (values.get("slant").to_radians(), values.get("depth"));
     let count = values.count("wrenches");
-    let sizes: Vec<[f64; 2]> = (0..count).map(|k| [smallest + k as f64 * step + WRENCH_ROOM, thickness]).collect();
+    let sizes: Vec<[f64; 2]> = (0..count).map(|k| hole_for_tool([smallest + k as f64 * step, thickness], common)).collect();
     let mut cursor = BETWEEN;
     let mut centres = Vec::new();
     for size in &sizes {
@@ -83,7 +82,7 @@ fn build(values: &Values, common: &Common) -> Result<Vec<Piece>, MakerProblem> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::made::{built, named};
+    use super::super::made::{built, built_with_cutter, named, size_of, tool_seats};
     use super::*;
 
     #[test]
@@ -117,5 +116,15 @@ mod tests {
     fn holes_that_do_not_fit_the_depth_when_slanted_are_refused() {
         let refused = built(&MAKER, &[("depth", 30.0), ("slant", 60.0), ("smallest", 40.0)]);
         assert!(matches!(refused, Err(MakerProblem::NoRoom { .. })), "{refused:?}");
+    }
+
+    #[test]
+    fn a_square_wrench_of_the_size_asked_seats_in_its_hole_with_a_small_and_a_big_cutter() {
+        for cutter in [6.0, 12.0] {
+            let changes = [("smallest", 20.0), ("thickness", 20.0), ("slant", 0.0), ("wrenches", 2.0), ("depth", 70.0)];
+            let pieces = built_with_cutter(&MAKER, &changes, cutter).unwrap();
+            let hole = size_of(&named(&pieces, "Shelf").cuts()[0]);
+            assert!(tool_seats(hole, [20.0, 20.0], cutter / 2.0), "cutter {cutter}: hole {hole:?}");
+        }
     }
 }

@@ -39,7 +39,7 @@ impl Back {
     }
 
     /// How tall the board is: a margin under what it holds and a band above it for the screws.
-    fn height(&self) -> f64 {
+    pub(super) fn height(&self) -> f64 {
         BOTTOM_MARGIN + self.content + TOP_BAND
     }
 

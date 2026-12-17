@@ -22,16 +22,16 @@ const GLUED_PIECES: [(&str, u64); 26] = [
     ("bottle_stack", 0xdc725c784af066cd),
     ("key_holder", 0xb7425b663332e541),
     ("wall_hook", 0xe5b159766525a294),
-    ("chisel_holder", 0x83fdc22279858d90),
+    ("chisel_holder", 0xa7e4881e11ffcba7),
     ("pliers_holder", 0x525602c3270f216b),
-    ("wrench_holder", 0x1be830db0081dd64),
+    ("wrench_holder", 0xfae2ae4134131f65),
     ("roll_holder", 0x0d62ccfd2371e6b5),
     ("wall_rack", 0x39fbda52a946f6e0),
     ("slotted_holder", 0x57bbe478c3b084b0),
     ("wall_stairs", 0xbbeea6e6443b7e14),
-    ("pegboard", 0xde8b362f175aae3c),
+    ("pegboard", 0x89928a930b8c9429),
     ("wall_bin", 0xad7b404f241b1adb),
-    ("caliper_holder", 0xb2fe4093532d2925),
+    ("caliper_holder", 0x61df80ab87aa4805),
 ];
 
 fn fingerprint(text: &str) -> u64 {

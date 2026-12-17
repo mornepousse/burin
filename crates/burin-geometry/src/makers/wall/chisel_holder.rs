@@ -3,13 +3,12 @@
 
 use super::back::{level, Back};
 use super::hanging::{Hanging, HANG_HOLE, HANG_SINK};
+use super::room::hole_for_tool;
 use super::shelf::{blank, slots};
 use crate::makers::storage::slot::slot;
 use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
-/// How much bigger than the tool its hole is, across and along, in mm.
-const TOOL_ROOM: f64 = 1.0;
-/// The relief at a hole's corners: none, a tool needs no square corner.
+/// The relief at a hole's corners: none, the hole is made bigger so that the cutter's round corners leave room.
 const NO_RELIEF: f64 = 0.0;
 /// The board left between a hole and the front of a shelf or the back, in mm.
 const EDGE: f64 = 10.0;
@@ -41,7 +40,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
 /// The back and the shelf, made twice.
 fn build(values: &Values, common: &Common) -> Result<Vec<Piece>, MakerProblem> {
     let t = common.thickness();
-    let (tool_width, tool_thickness) = (values.get("tool_width") + TOOL_ROOM, values.get("tool_thickness") + TOOL_ROOM);
+    let [tool_width, tool_thickness] = hole_for_tool([values.get("tool_width"), values.get("tool_thickness")], common);
     let (gap, depth, space) = (values.get("gap"), values.get("depth"), values.get("space"));
     let count = values.count("tools");
     if depth < tool_thickness + 2.0 * EDGE {
@@ -60,7 +59,7 @@ fn build(values: &Values, common: &Common) -> Result<Vec<Piece>, MakerProblem> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::made::{built, named};
+    use super::super::made::{built, built_with_cutter, named, size_of, tool_seats};
     use super::*;
 
     #[test]
@@ -75,12 +74,23 @@ mod tests {
     #[test]
     fn the_shelves_are_wide_enough_for_the_tools_and_the_board_between() {
         let pieces = built(&MAKER, &[("tools", 3.0), ("tool_width", 25.0), ("gap", 10.0)]).unwrap();
-        assert_eq!(named(&pieces, "Shelf").size()[0], 3.0 * 26.0 + 4.0 * 10.0);
+        let hole = hole_for_tool([25.0, 8.0], &Common::new(18.0, 6.0, 0.2));
+        assert_eq!(named(&pieces, "Shelf").size()[0], 3.0 * hole[0] + 4.0 * 10.0);
     }
 
     #[test]
-    fn a_tool_wider_than_the_cutter_makes_a_hole_the_cutter_can_cut() {
+    fn a_tool_thinner_than_the_cutter_is_refused() {
         let refused = built(&MAKER, &[("tool_thickness", 3.0)]);
         assert!(matches!(refused, Err(MakerProblem::NarrowerThanCutter { .. })), "{refused:?}");
+    }
+
+    #[test]
+    fn a_square_tool_of_the_size_asked_seats_in_its_hole_with_a_small_and_a_big_cutter() {
+        for cutter in [6.0, 12.0] {
+            let changes = [("tool_width", 30.0), ("tool_thickness", 20.0)];
+            let pieces = built_with_cutter(&MAKER, &changes, cutter).unwrap();
+            let hole = size_of(&named(&pieces, "Shelf").cuts()[0]);
+            assert!(tool_seats(hole, [30.0, 20.0], cutter / 2.0), "cutter {cutter}: hole {hole:?}");
+        }
     }
 }

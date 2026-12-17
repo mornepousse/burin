@@ -4,13 +4,12 @@
 use super::back::{level, Back, SIDE};
 use super::hanging::{Hanging, HANG_HOLE, HANG_SINK};
 use super::rib::Rib;
+use super::room::hole_for_tool;
 use super::shelf::{blank, slots};
 use crate::makers::storage::slot::slot;
 use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
-/// How much bigger than the beam its slot is, across and along, in mm.
-const BEAM_ROOM: f64 = 1.0;
-/// The relief at the corners of the beam's slot: none, a beam needs no square corner.
+/// The relief at the corners of the beam's slot: none, the slot is made bigger so that the cutter's round corners leave room.
 const NO_RELIEF: f64 = 0.0;
 /// The board left each side of the slot, between it and a cheek, in mm.
 const BESIDE: f64 = 15.0;
@@ -45,7 +44,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
 /// The back, the cheek made twice, and the seat.
 fn build(values: &Values, common: &Common) -> Result<Vec<Piece>, MakerProblem> {
     let (t, play) = (common.thickness(), common.play());
-    let (beam, thickness) = (values.get("beam_width") + BEAM_ROOM, values.get("beam_thickness") + BEAM_ROOM);
+    let [beam, thickness] = hole_for_tool([values.get("beam_width"), values.get("beam_thickness")], common);
     let (depth, cheek_height, seat) = (values.get("depth"), values.get("cheek"), values.get("seat"));
     if depth < thickness + 2.0 * EDGE {
         return Err(MakerProblem::NoRoom { what: "The seat is too shallow for the beam" });
@@ -77,7 +76,7 @@ fn slots_between(seat_width: f64, centre: f64, at: f64, common: &Common) -> Vec<
 
 #[cfg(test)]
 mod tests {
-    use super::super::made::{built, named};
+    use super::super::made::{built, built_with_cutter, named, size_of, tool_seats};
     use super::*;
 
     #[test]
@@ -91,13 +90,31 @@ mod tests {
     #[test]
     fn the_seat_fits_between_the_cheeks() {
         let pieces = built(&MAKER, &[("beam_width", 30.0)]).unwrap();
-        // The beam, a millimetre of room, and a board and a half each side: 31 + 30.
-        assert!((named(&pieces, "Seat").size()[0] - (31.0 + 30.0 - 0.2)).abs() < 1e-6);
+        // The beam's hole, and the board left each side of it, less the play.
+        let hole = hole_for_tool([30.0, 8.0], &Common::new(18.0, 6.0, 0.2));
+        assert!((named(&pieces, "Seat").size()[0] - (hole[0] + 2.0 * BESIDE - 0.2)).abs() < 1e-6);
     }
 
     #[test]
     fn cheeks_lower_than_the_seat_are_refused() {
         let refused = built(&MAKER, &[("cheek", 40.0), ("seat", 40.0)]);
         assert!(matches!(refused, Err(MakerProblem::NoRoom { .. })), "{refused:?}");
+    }
+
+    #[test]
+    fn a_square_beam_of_the_size_asked_seats_in_its_slot_with_a_small_and_a_big_cutter() {
+        for cutter in [6.0, 12.0] {
+            let changes = [("beam_width", 30.0), ("beam_thickness", 20.0), ("depth", 60.0)];
+            let pieces = built_with_cutter(&MAKER, &changes, cutter).unwrap();
+            let hole = size_of(&named(&pieces, "Seat").cuts()[0]);
+            assert!(tool_seats(hole, [30.0, 20.0], cutter / 2.0), "cutter {cutter}: hole {hole:?}");
+        }
+    }
+
+    #[test]
+    fn the_beam_at_the_start_values_seats_too() {
+        let pieces = built(&MAKER, &[]).unwrap();
+        let hole = size_of(&named(&pieces, "Seat").cuts()[0]);
+        assert!(tool_seats(hole, [20.0, 8.0], 3.0), "{hole:?}");
     }
 }
