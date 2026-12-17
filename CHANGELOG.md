@@ -4,7 +4,7 @@ What changed for the people who use Burin, newest first. Every version is on the
 [releases page](https://github.com/mornepousse/burin/releases). Only a few real jobs have been
 cut with Burin so far: check every file in a simulator, then run it in the air, before you cut.
 
-## Unreleased
+## 0.22.4 (2026-12-17)
 
 **A Make tab, for things ready to make.** A fifth tab on the left holds a catalogue of things to cut on the router,
 in six families, each model a row with its name, a line about what it is and a picture of its pieces. Choose a model
