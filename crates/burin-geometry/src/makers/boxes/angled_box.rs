@@ -3,7 +3,7 @@
 
 use super::footprint::{end_side, ends_take, Footprint};
 use super::polygon_walls::{PolygonWalls, CLOSED, TOPS};
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// The box's settings; lengths in mm, measured inside the walls.
 const SETTINGS: &[Setting] = &[
@@ -23,6 +23,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::None,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

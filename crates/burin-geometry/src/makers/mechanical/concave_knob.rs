@@ -5,7 +5,7 @@
 use super::cutter_reach::tightest_hollow;
 use super::knob_centre::KnobCentre;
 use crate::geom::P;
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 use std::f64::consts::{PI, TAU};
 
 /// How many straight lines a stretch of the round rim is drawn with, per scoop.
@@ -37,6 +37,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::None,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

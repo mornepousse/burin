@@ -7,7 +7,7 @@ use crate::geom::P;
 use crate::makers::home::carcass::fingers;
 use crate::makers::joints::{board_fits, gaps_fit, jointed};
 use crate::makers::storage::slot::slot;
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// Where a support's tab starts and ends along each of its two legs, as shares of the leg.
 const TAB_FROM: f64 = 1.0 / 3.0;
@@ -31,6 +31,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::Fingers,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

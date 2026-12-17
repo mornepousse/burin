@@ -7,7 +7,7 @@ use crate::makers::joints::narrowest_finger;
 use crate::makers::storage::slot::slot;
 use crate::makers::storage::tabbed::{Side, Tabbed};
 use crate::makers::wall::rib::Rib;
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 use std::f64::consts::FRAC_PI_2;
 
 /// How far the foot's slot is from the side of the upright and from its bottom, in mm.
@@ -38,6 +38,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::None,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

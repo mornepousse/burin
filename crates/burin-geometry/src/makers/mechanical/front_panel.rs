@@ -4,7 +4,7 @@
 use crate::geom::P;
 use crate::makers::storage::holes::with_hole;
 use crate::makers::storage::slot::slot;
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// How far the round holes and the window are from the edge of the panel, in mm.
 const EDGE: f64 = 12.0;
@@ -36,6 +36,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::None,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

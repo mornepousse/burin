@@ -6,7 +6,7 @@ use super::hanging::{Hanging, HANG_HOLE, HANG_SINK};
 use super::room::cutter_fits;
 use super::shelf::{blank, slots};
 use crate::makers::storage::tabbed::Side;
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// The board left behind the end of the slots, in mm.
 const BEHIND: f64 = 25.0;
@@ -30,6 +30,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::None,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

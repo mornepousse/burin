@@ -1,5 +1,5 @@
-//! Glued, with the default Assembly, every model builds exactly the pieces it built before the assembly
-//! options existed.
+//! With the Assembly it starts with (glued for all but the crate, which starts stacked with hand holes), every model
+//! builds exactly the pieces it built before the assembly options existed.
 
 use crate::makers::{catalogue, Common, Values};
 
@@ -85,9 +85,9 @@ fn fingerprint(text: &str) -> u64 {
 
 #[test]
 fn glued_models_build_the_pieces_they_always_built() {
-    let common = Common::new(18.0, 6.0, 0.1);
     let mut changed: Vec<String> = Vec::new();
     for maker in catalogue() {
+        let common = Common::new(18.0, 6.0, 0.1).with_assembly(maker.assembly);
         let pieces = maker.pieces(&Values::starting(maker.settings), &common);
         let text = format!("{pieces:?}");
         let found = GLUED_PIECES.iter().find(|(key, _)| *key == maker.key);

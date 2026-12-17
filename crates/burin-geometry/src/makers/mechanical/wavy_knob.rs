@@ -4,7 +4,7 @@
 use super::cutter_reach::tightest_hollow;
 use super::knob_centre::KnobCentre;
 use crate::geom::P;
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 use std::f64::consts::TAU;
 
 /// How many straight lines a wave is drawn with: an even number, so a point is at the top of each wave and at the
@@ -30,6 +30,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::None,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

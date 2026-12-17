@@ -6,7 +6,7 @@
 use super::cutter_reach::disc_is_clear;
 use crate::geom::{circle, P};
 use crate::makers::storage::holes::with_hole;
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 use std::f64::consts::TAU;
 
 /// How far under the belt's pitch line the top of the pulley is, as a share of the pitch.
@@ -39,6 +39,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::None,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

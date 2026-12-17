@@ -6,7 +6,7 @@ use super::back::{level, Back, SIDE};
 use super::hanging::{Hanging, HANG_HOLE, HANG_SINK};
 use super::rib::Rib;
 use super::room::cutter_fits;
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// How much wider than the dowel the notch is, in mm.
 const AXLE_ROOM: f64 = 1.0;
@@ -37,6 +37,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::None,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

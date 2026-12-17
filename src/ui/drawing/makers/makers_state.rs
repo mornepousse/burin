@@ -81,11 +81,19 @@ impl MakersState {
         self.chosen.and_then(makers::find)
     }
 
-    /// Chooses a model: its values as they were left, or at their start the first time. The list folds to its row.
+    /// Chooses a model: its values as they were left, or at their start the first time, when the Assembly also takes
+    /// what the model starts with. The list folds to its row.
     pub(in crate::ui) fn choose(&mut self, maker: &'static Maker) {
         self.chosen = Some(maker.key);
         self.folded = true;
-        self.values.entry(maker.key).or_insert_with(|| Values::starting(maker.settings));
+        if self.values.contains_key(maker.key) {
+            return;
+        }
+        self.values.insert(maker.key, Values::starting(maker.settings));
+        // The first time, the Assembly takes what the model starts with, when it is not glued.
+        if maker.assembly != Assembly::glued() {
+            self.assembly.begin_with(&maker.assembly);
+        }
     }
 
     /// Whether the list shows only the chosen model.
@@ -181,8 +189,8 @@ impl MakersState {
 
     /// The model's pieces at their start, packed square, for its row: worked out the first time.
     pub(super) fn thumbnail(&mut self, maker: &'static Maker, doc: &Doc) -> &[Path] {
-        // Glued, whatever was chosen for the model open.
-        let common = self.common(doc).with_assembly(Assembly::glued());
+        // As the model starts, whatever was chosen for the model open.
+        let common = self.common(doc).with_assembly(maker.assembly);
         self.thumbnails.entry(maker.key).or_insert_with(|| {
             let pieces = (maker.build)(&Values::starting(maker.settings), &common).unwrap_or_default();
             preview::drawn(&pieces, preview::PICTURE_ASPECT)

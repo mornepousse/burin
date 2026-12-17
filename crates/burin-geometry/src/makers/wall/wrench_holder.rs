@@ -7,7 +7,7 @@ use super::room::hole_for_tool;
 use super::shelf::{blank, slots};
 use crate::boxes::outline::finished;
 use crate::geom::P;
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// The relief at the corners of a hole: none, the hole is made bigger so that the cutter's round corners leave room.
 const NO_RELIEF: f64 = 0.0;
@@ -37,6 +37,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::None,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

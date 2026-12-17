@@ -9,7 +9,7 @@ use super::layout::{compartment, dividers_at};
 use super::partition::Partition;
 use super::slot::{slots_along, with_cuts};
 use super::walls::{HandleWalls, Walls};
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// The part of a divider's height, from its bottom, where its end tabs begin and end.
 const TAB_SPAN: [f64; 2] = [0.25, 0.75];
@@ -32,6 +32,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::FingersAndHandles,
     stackable: true,
+    assembly: Assembly::glued(),
     build,
 };
 

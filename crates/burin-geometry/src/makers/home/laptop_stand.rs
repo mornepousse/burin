@@ -5,7 +5,7 @@
 use crate::boxes::outline::finished;
 use crate::geom::P;
 use crate::makers::storage::slot::slot;
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// How much board is left between a brace's slot and the edge of the side, in mm.
 const EDGE: f64 = 6.0;
@@ -35,6 +35,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::None,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

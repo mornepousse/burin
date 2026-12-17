@@ -4,7 +4,7 @@
 
 use super::plates::rectangle;
 use super::prop::Prop;
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// How far the slot of a stand is from the side of the plate, in mm.
 const SIDE_MARGIN: f64 = 15.0;
@@ -28,6 +28,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::None,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

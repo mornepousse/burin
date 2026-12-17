@@ -10,7 +10,7 @@ use super::plates::rectangle;
 use crate::geom::{circle, P};
 use crate::makers::joints::jointed;
 use crate::makers::storage::holes::with_hole;
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 use std::f64::consts::SQRT_2;
 
 /// How much wider than the ball the opening in the ceiling is, in mm.
@@ -50,6 +50,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::Fingers,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

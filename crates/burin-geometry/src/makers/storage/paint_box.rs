@@ -7,7 +7,7 @@ use super::holes::with_hole;
 use super::shelves::Shelves;
 use super::walls::Walls;
 use crate::geom::P;
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// How far below the rim the top plate's face is, in mm.
 const SINK: f64 = 10.0;
@@ -36,6 +36,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::Fingers,
     stackable: true,
+    assembly: Assembly::glued(),
     build,
 };
 

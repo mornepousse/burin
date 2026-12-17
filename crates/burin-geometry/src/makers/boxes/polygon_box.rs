@@ -6,7 +6,7 @@
 
 use super::footprint::Footprint;
 use super::polygon_walls::{PolygonWalls, CLOSED, TOPS};
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// The box's settings; lengths in mm. The radius is from the middle to an inside corner.
 const SETTINGS: &[Setting] = &[
@@ -25,6 +25,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::None,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

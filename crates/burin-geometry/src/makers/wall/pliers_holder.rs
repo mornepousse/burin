@@ -8,7 +8,7 @@ use super::rib::Rib;
 use super::room::cutter_fits;
 use crate::makers::storage::slot::slot;
 use crate::makers::storage::tabbed::{Side, Tabbed};
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// The board left between the bar and the end of a bracket, in mm.
 const BAR_EDGE: f64 = 10.0;
@@ -36,6 +36,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::None,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

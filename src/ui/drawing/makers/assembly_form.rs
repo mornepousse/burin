@@ -89,6 +89,18 @@ impl AssemblyForm {
         assembly.with_handle(handle)
     }
 
+    /// Starts from what a model is first made with: its stacking and its handle, with their sizes; the rest stays
+    /// as chosen.
+    pub(super) fn begin_with(&mut self, start: &Assembly) {
+        self.stackable |= start.stackable();
+        match start.handle() {
+            Handle::None => {}
+            Handle::HandHole { width, height } => (self.handle, self.hand_hole) = (HAND_HOLE, [width, height]),
+            Handle::Raised { width, height } => (self.handle, self.hand_hole) = (RAISED, [width, height]),
+            Handle::Notch { width, depth } => (self.handle, self.notch) = (NOTCH, [width, depth]),
+        }
+    }
+
     /// The block, for a model jointed in this way: `to_mm` mm to a unit of the job, `thickness` the board's in mm,
     /// `cutter` the cutter's, and `sheet` the longer side of the job's sheet in mm.
     pub(super) fn show(&mut self, ui: &mut Ui, maker: &Maker, to_mm: f64, unit: &str, [thickness, cutter, sheet]: [f64; 3]) {

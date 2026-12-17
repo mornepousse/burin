@@ -4,7 +4,7 @@
 use crate::geom::P;
 use crate::makers::storage::row_tray::RowTray;
 use crate::makers::storage::trimmed::below;
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 use std::f64::consts::FRAC_PI_2;
 
 /// How many points a quarter circle of an opening's corner is drawn with.
@@ -30,6 +30,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::FingersAndHandles,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

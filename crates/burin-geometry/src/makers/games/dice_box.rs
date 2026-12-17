@@ -4,7 +4,7 @@
 
 use super::lid_box::LidBox;
 use crate::geom::{polygon, P};
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 use std::f64::consts::FRAC_PI_3;
 
 /// How much board is left between the holes and the edge of the plate, in mm.
@@ -39,6 +39,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::Fingers,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

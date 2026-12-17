@@ -2,7 +2,7 @@
 //! as many rows deep as asked, open at the front.
 
 use super::cabinet::Cabinet;
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// How much room is left round each tin, in mm.
 const TIN_ROOM: f64 = 4.0;
@@ -25,6 +25,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::Fingers,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

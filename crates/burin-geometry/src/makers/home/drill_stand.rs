@@ -5,7 +5,7 @@
 use crate::geom::P;
 use crate::makers::storage::slot::slot;
 use crate::makers::storage::tabbed::{Side, Tabbed};
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// The names of the boards between the compartments, from the front.
 const BOARD_NAMES: [&str; 9] =
@@ -39,6 +39,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::None,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

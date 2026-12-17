@@ -8,7 +8,7 @@ use super::tower_ramps::Ramps;
 use crate::boxes::edge::{Edge, EdgeSide};
 use crate::makers::home::carcass::fingers;
 use crate::makers::joints::{board_fits, gaps_fit, jointed};
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// The tower's settings; lengths in mm, the outside of the walls. The ramps take the height there is, so the dice
 /// have the same room between them; a tower too short or too shallow for them is refused. A tray of 0 is left out.
@@ -32,6 +32,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::Fingers,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

@@ -2,7 +2,7 @@
 //! the panel. The dovetails are cut in the board's plane. The panel is cut in parts along its longer side.
 
 use crate::makers::split::split_long_pieces;
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// The panel's settings; lengths in mm. No part is longer than the longest part, tails and all.
 const SETTINGS: &[Setting] = &[
@@ -20,6 +20,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::None,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

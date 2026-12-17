@@ -5,7 +5,7 @@ use super::hanging::{Hanging, HANG_HOLE, HANG_SINK};
 use super::hook_row::ribs_in_a_row;
 use super::rib::Rib;
 use super::room::cutter_fits;
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// The thinnest the arm may be where its lip starts, in mm.
 const THINNEST_ARM: f64 = 10.0;
@@ -32,6 +32,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::None,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

@@ -10,7 +10,7 @@ use crate::boxes::outline::finished;
 use crate::geom::P;
 use crate::makers::joints::jointed;
 use crate::makers::storage::slot::slot;
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// The smallest window the frames leave, across or up, in mm.
 const WINDOW_LEAST: f64 = 30.0;
@@ -41,6 +41,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::Fingers,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

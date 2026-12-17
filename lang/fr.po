@@ -12107,17 +12107,11 @@ msgstr "Bout"
 msgid "End Wall"
 msgstr "Paroi de bout"
 
-msgid "Feet and recesses, so crates stack"
-msgstr "Pieds et creux pour empiler les caisses"
-
 msgid "Floor and Top"
 msgstr "Fond et dessus"
 
 msgid "Half Box"
 msgstr "Demi-boîte"
-
-msgid "Hand holes in the ends"
-msgstr "Poignées découpées aux bouts"
 
 msgid "Height at the back left corner"
 msgstr "Hauteur du coin arrière gauche"
@@ -12130,9 +12124,6 @@ msgstr "Hauteur du coin avant gauche"
 
 msgid "Height at the front right corner"
 msgstr "Hauteur du coin avant droit"
-
-msgid "Height of a hand hole"
-msgstr "Hauteur d'une poignée découpée"
 
 msgid "Height of the back"
 msgstr "Hauteur du dos"
@@ -12235,6 +12226,3 @@ msgstr "Trop petit pour les tenons des appuis"
 
 msgid "Two-Part Box"
 msgstr "Boîte en deux parties"
-
-msgid "Width of a hand hole"
-msgstr "Largeur d'une poignée découpée"

@@ -2,7 +2,7 @@
 //! lower at the front. The dividers go into slots in the floor and in the back.
 
 use super::row_tray::RowTray;
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// The holder's settings; lengths in mm. The width of a compartment is inside, between its dividers.
 const SETTINGS: &[Setting] = &[
@@ -22,6 +22,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::FingersAndHandles,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

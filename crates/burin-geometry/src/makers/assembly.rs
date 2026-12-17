@@ -66,12 +66,12 @@ impl Assembly {
     }
 
     /// The same with this handle on the walls that have one.
-    pub fn with_handle(self, handle: Handle) -> Assembly {
+    pub const fn with_handle(self, handle: Handle) -> Assembly {
         Assembly { handle, ..self }
     }
 
     /// The same with feet and recesses on the walls of a model that declares it can stack.
-    pub fn with_stackable(self, stackable: bool) -> Assembly {
+    pub const fn with_stackable(self, stackable: bool) -> Assembly {
         Assembly { stackable, ..self }
     }
 

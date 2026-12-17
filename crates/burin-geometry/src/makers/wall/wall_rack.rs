@@ -6,7 +6,7 @@ use super::hanging::{Hanging, HANG_HOLE, HANG_SINK};
 use super::shelf::{blank, slots};
 use crate::makers::storage::slot::slot;
 use crate::makers::storage::tabbed::{Side, Tabbed};
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// How far the lip stands back from the front edge of its shelf, in mm.
 const LIP_INSET: f64 = 5.0;
@@ -35,6 +35,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::None,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

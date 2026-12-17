@@ -6,7 +6,7 @@ use super::layout::{compartment, dividers_at};
 use super::partition::Partition;
 use super::walls::{HandleWalls, Walls};
 use crate::geom::rect;
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// How far up a divider's ears start, in cutters: clear of the round corner a cutter leaves at the foot of a groove.
 const EAR_START: f64 = 0.5;
@@ -32,6 +32,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::FingersAndHandles,
     stackable: true,
+    assembly: Assembly::glued(),
     build,
 };
 

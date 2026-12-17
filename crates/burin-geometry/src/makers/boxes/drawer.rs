@@ -6,7 +6,7 @@ use crate::boxes::edge::{Edge, EdgeSide};
 use crate::makers::handles::handled;
 use crate::makers::home::carcass::{fingers, Carcass};
 use crate::makers::joints::{board_fits, gaps_fit, jointed};
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// The settings; lengths in mm, the outside of the case. The room is what is left between the drawer and the case on
 /// every side; it is never less than the play of the joints.
@@ -26,6 +26,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::FingersAndHandles,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

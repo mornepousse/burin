@@ -1,5 +1,6 @@
 //! One model of the catalogue.
 
+use super::assembly::Assembly;
 use super::checks::machinable;
 use super::common::Common;
 use super::family::Family;
@@ -45,6 +46,9 @@ pub struct Maker {
     pub joints: Joints,
     /// Whether the walls can take feet and recesses, so that an identical model sits on this one.
     pub stackable: bool,
+    /// The Assembly the tab starts with the first time the model is chosen: glued for most, stacked with hand holes
+    /// for the crate. A model's own settings never repeat an Assembly option.
+    pub assembly: Assembly,
     pub build: fn(&Values, &Common) -> Result<Vec<Piece>, MakerProblem>,
 }
 

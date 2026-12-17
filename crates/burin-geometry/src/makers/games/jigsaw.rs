@@ -6,7 +6,7 @@
 use super::jigsaw_grid::Grid;
 use super::jigsaw_knob::Knob;
 use crate::geom::P;
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// How long the neck of a knob is, as a share of a piece's size.
 const NECK_LENGTH_SHARE: f64 = 0.1;
@@ -30,6 +30,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::None,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

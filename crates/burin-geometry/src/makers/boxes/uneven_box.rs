@@ -8,7 +8,7 @@ use crate::geom::P;
 use crate::makers::home::carcass::fingers;
 use crate::makers::joints::{board_fits, gaps_fit, jointed, jointed_trimmed};
 use crate::makers::storage::trimmed::below;
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// The names of the four walls, from the front, anticlockwise seen from above: the front, the right side, the back and
 /// the left side.
@@ -34,6 +34,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::Fingers,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

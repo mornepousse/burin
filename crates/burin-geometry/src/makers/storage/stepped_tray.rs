@@ -2,7 +2,7 @@
 //! is in the compartments can be seen and reached from the front.
 
 use super::row_tray::RowTray;
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// The tray's settings; lengths in mm. The width of a compartment is inside, between its walls.
 const SETTINGS: &[Setting] = &[
@@ -23,6 +23,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::FingersAndHandles,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

@@ -8,7 +8,7 @@ use crate::boxes::BoxSpec;
 use crate::makers::handles::handled;
 use crate::makers::joints::{board_fits, fingered, gaps_fit, jointed};
 use crate::makers::stackable::walled;
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// How wide a finger is, in boards: as near as the number of fingers lets it be.
 const FINGER_BOARDS: f64 = 3.0;
@@ -31,6 +31,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::FingersAndHandles,
     stackable: true,
+    assembly: Assembly::glued(),
     build,
 };
 

@@ -16,6 +16,7 @@ mod codes;
 mod dimensions;
 mod lines_and_pencil;
 mod makers;
+mod makers_crate;
 mod makers_list;
 mod missing_fonts;
 mod moving;

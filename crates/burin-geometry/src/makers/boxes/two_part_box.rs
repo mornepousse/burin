@@ -4,7 +4,7 @@
 use super::room::room_round;
 use crate::makers::home::carcass::Carcass;
 use crate::makers::joints::jointed;
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// The settings; lengths in mm. The width and the depth are those of the lid, the outside of the whole box; the base
 /// is as much smaller as the lid's walls and the room need.
@@ -25,6 +25,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::Fingers,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

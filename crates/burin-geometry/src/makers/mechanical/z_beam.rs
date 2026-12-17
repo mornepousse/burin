@@ -3,7 +3,7 @@
 
 use crate::boxes::edge::{Edge, EdgeSide};
 use crate::makers::joints::{board_fits, fingered, gaps_fit, jointed};
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// The beam's settings; lengths in mm.
 const SETTINGS: &[Setting] = &[
@@ -24,6 +24,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::Fingers,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

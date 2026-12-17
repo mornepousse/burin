@@ -114,10 +114,6 @@ fn glued_and_not_stackable_are_what_they_were() {
         if !maker.stackable {
             assert_eq!(asked, maker.pieces(&values, &plain), "{}", maker.key);
         } else if let Ok(pieces) = asked {
-            // A model whose assembly is always stacked has no flat version to differ from.
-            if maker.key == "stackable_crate" {
-                continue;
-            }
             let flat = maker.pieces(&values, &plain).unwrap();
             assert_ne!(pieces, flat, "{}: stackable changed nothing", maker.key);
         }

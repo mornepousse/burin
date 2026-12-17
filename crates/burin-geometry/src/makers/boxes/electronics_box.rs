@@ -5,7 +5,7 @@ use crate::geom::rect;
 use crate::makers::home::carcass::Carcass;
 use crate::makers::joints::jointed;
 use crate::makers::storage::holes::with_hole;
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// How thin the thinned board of a block may be, in mm: any less and it is made of two boards, sharing what is left.
 const THINNEST_SHIM: f64 = 3.0;
@@ -41,6 +41,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::Fingers,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

@@ -9,7 +9,7 @@ use crate::geom::circle;
 use crate::makers::joints::{board_fits, fingered, gaps_fit, jointed, jointed_trimmed};
 use crate::makers::storage::holes::with_hole;
 use crate::makers::storage::trimmed::below;
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// How far a fixing slot is from the side of the back plate's flat part, and from its ends, in mm.
 const SLOT_EDGE_ROOM: f64 = 3.0;
@@ -38,6 +38,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::Fingers,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

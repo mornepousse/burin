@@ -5,7 +5,7 @@ use super::plates::{rectangle, with_window};
 use super::prop::Prop;
 use crate::makers::storage::holes::with_hole;
 use crate::makers::storage::slot::slot;
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// How much of the plate's edge the front covers, all round, in mm.
 const LEDGE: f64 = 6.0;
@@ -42,6 +42,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::None,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

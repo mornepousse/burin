@@ -6,7 +6,7 @@ use super::plates::rectangle;
 use super::tabbed_edge::with_tab;
 use crate::geom::P;
 use crate::makers::storage::slot::slot;
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// How far from the end of the rest or the shelf the side's tab is, in mm.
 const SIDE_MARGIN: f64 = 12.0;
@@ -32,6 +32,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::None,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

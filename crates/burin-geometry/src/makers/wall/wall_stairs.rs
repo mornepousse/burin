@@ -6,7 +6,7 @@ use super::back::{level, Back};
 use super::hanging::{Hanging, HANG_HOLE, HANG_SINK};
 use super::shelf::{blank, slots};
 use crate::makers::storage::holes::with_hole;
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// The names of the steps, from the lowest. The most steps a staircase has is the length of this table.
 const STEP_NAMES: [&str; 8] = ["Step 1", "Step 2", "Step 3", "Step 4", "Step 5", "Step 6", "Step 7", "Step 8"];
@@ -37,6 +37,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::None,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

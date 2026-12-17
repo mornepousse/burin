@@ -3,7 +3,7 @@
 
 use super::gear_profile::GearProfile;
 use crate::makers::storage::holes::with_hole;
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// The choices of a second gear, in order.
 const SECOND_GEARS: &[&str] = &["No second gear", "A mating gear"];
@@ -34,6 +34,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::None,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

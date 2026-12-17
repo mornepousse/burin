@@ -4,7 +4,7 @@
 
 use super::tabbed::{Side, Tabbed};
 use super::trimmed::without_circle;
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// How much wider than a bottle its scoop is, in mm.
 const BOTTLE_ROOM: f64 = 1.0;
@@ -28,6 +28,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::None,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

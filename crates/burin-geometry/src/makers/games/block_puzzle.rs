@@ -5,7 +5,7 @@
 use super::block_shape::{moved_in, BlockShape, SHAPES};
 use crate::boxes::outline::finished;
 use crate::geom::regions::shrunk;
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// The choices of what to make: each shape, then all of them.
 const CHOICES: &[&str] =
@@ -36,6 +36,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::None,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

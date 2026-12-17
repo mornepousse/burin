@@ -6,7 +6,7 @@ use super::holes::with_hole;
 use super::shelves::Shelves;
 use super::walls::Walls;
 use crate::fonts::{text_paths, TextAlign, TextStyle, SINGLE_LINE};
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// How much wider than its size a drill's hole is, in mm: the bit goes in without catching.
 const HOLE_ROOM: f64 = 0.05;
@@ -45,6 +45,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::Fingers,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

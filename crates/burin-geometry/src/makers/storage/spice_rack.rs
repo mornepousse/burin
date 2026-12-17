@@ -2,7 +2,7 @@
 //! tabs through slots in the sides and the back, open at the front.
 
 use super::cabinet::{Cabinet, Scoop};
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// How far behind the front edge a scoop's centre is, as a share of its radius: the jar sits in more than half of it.
 const SCOOP_BACK: f64 = 0.3;
@@ -30,6 +30,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::Fingers,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

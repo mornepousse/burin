@@ -5,7 +5,7 @@ use super::back::{level, Back};
 use super::hanging::{Hanging, HANG_HOLE, HANG_SINK, INSET};
 use super::rib::Rib;
 use super::room::cutter_fits;
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// The least wood left between two slots, in mm.
 const WEB: f64 = 6.0;
@@ -43,6 +43,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::None,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

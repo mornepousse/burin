@@ -10,7 +10,7 @@ use crate::boxes::edge::{Edge, EdgeSide};
 use crate::makers::handles::handled;
 use crate::makers::joints::{board_fits, fingered, gaps_fit, jointed};
 use crate::makers::stackable::walled;
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// Whether the sizes are those of the inside or of the outside, in the order of the choice.
 const MEASURES: &[&str] = &["Inside", "Outside"];
@@ -39,6 +39,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::FingersAndHandles,
     stackable: true,
+    assembly: Assembly::glued(),
     build,
 };
 

@@ -10,7 +10,7 @@ use crate::geom::rect;
 use crate::makers::storage::frame::Frame;
 use crate::makers::storage::holes::with_hole;
 use crate::makers::storage::walls::{HandleWalls, Walls};
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// How wide the groove is at least, in boards: a third of the board, or the cutter and a little room when that is more.
 const GROOVE_WIDTH_BOARDS: f64 = 1.0 / 3.0;
@@ -44,6 +44,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::FingersAndHandles,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 

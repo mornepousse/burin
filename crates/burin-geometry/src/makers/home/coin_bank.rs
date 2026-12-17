@@ -11,7 +11,7 @@ use crate::geom::{circle, P};
 use crate::makers::joints::jointed;
 use crate::makers::storage::holes::with_hole;
 use crate::makers::storage::slot::slot;
-use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
+use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 use std::f64::consts::TAU;
 
 /// How much of the front the opening takes, across and up.
@@ -61,6 +61,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     settings: SETTINGS,
     joints: Joints::Fingers,
     stackable: false,
+    assembly: Assembly::glued(),
     build,
 };
 
