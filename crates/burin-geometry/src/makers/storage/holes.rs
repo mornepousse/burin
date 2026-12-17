@@ -8,7 +8,7 @@ use crate::makers::{Common, Piece};
 const ROOM_TO_CUT: f64 = 0.1;
 
 /// The piece with a hole at `at` of diameter `dia`.
-pub(super) fn with_hole(piece: Piece, at: P, dia: f64, common: &Common) -> Piece {
+pub(in crate::makers) fn with_hole(piece: Piece, at: P, dia: f64, common: &Common) -> Piece {
     if dia > common.cutter() + ROOM_TO_CUT {
         piece.with_cut(circle(at, dia / 2.0))
     } else {

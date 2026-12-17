@@ -6,7 +6,7 @@ use crate::geom::P;
 
 /// A side of a rectangle, in the order its outline goes round it, anticlockwise.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Side {
+pub(in crate::makers) enum Side {
     Bottom,
     Right,
     Top,
@@ -22,43 +22,43 @@ type Feature = (f64, f64, f64);
 
 /// A rectangle, its body, with tabs and notches along its sides.
 #[derive(Clone, Debug)]
-pub(super) struct Tabbed {
+pub(in crate::makers) struct Tabbed {
     size: [f64; 2],
     features: [Vec<Feature>; 4],
 }
 
 impl Tabbed {
     /// A plain body this wide and tall.
-    pub(super) fn new(width: f64, height: f64) -> Tabbed {
+    pub(in crate::makers) fn new(width: f64, height: f64) -> Tabbed {
         Tabbed { size: [width, height], features: [Vec::new(), Vec::new(), Vec::new(), Vec::new()] }
     }
 
     /// With a tab on `side`, from `from` to `to` along it and standing `depth` out.
-    pub(super) fn tab(mut self, side: Side, from: f64, to: f64, depth: f64) -> Tabbed {
+    pub(in crate::makers) fn tab(mut self, side: Side, from: f64, to: f64, depth: f64) -> Tabbed {
         self.features[side as usize].push((from.min(to), from.max(to), depth));
         self
     }
 
     /// With a notch in `side`, from `from` to `to` along it and going `depth` in.
-    pub(super) fn notch(mut self, side: Side, from: f64, to: f64, depth: f64) -> Tabbed {
+    pub(in crate::makers) fn notch(mut self, side: Side, from: f64, to: f64, depth: f64) -> Tabbed {
         self.features[side as usize].push((from.min(to), from.max(to), -depth));
         self
     }
 
     /// How far the body is from the left and from the bottom of the whole piece: the deepest tabs there.
-    pub(super) fn origin(&self) -> P {
+    pub(in crate::makers) fn origin(&self) -> P {
         let deepest = |side: Side| self.features[side as usize].iter().map(|f| f.2).fold(0.0, f64::max);
         [deepest(Side::Left), deepest(Side::Bottom)]
     }
 
     /// The closed anticlockwise outline, from the bottom left of the whole piece, every inside corner
     /// cleared by a relief of radius `relief`.
-    pub(super) fn outline(&self, relief: f64) -> Vec<P> {
+    pub(in crate::makers) fn outline(&self, relief: f64) -> Vec<P> {
         finished(&self.corners(), relief)
     }
 
     /// The closed anticlockwise outline with its inside corners not yet cleared.
-    pub(super) fn corners(&self) -> Vec<P> {
+    pub(in crate::makers) fn corners(&self) -> Vec<P> {
         let mut pts = Vec::new();
         for side in SIDES {
             pts.push(self.at(side, 0.0, 0.0, true));
