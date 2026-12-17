@@ -20,6 +20,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     about: "A shelf unit open at the front, with level shelves between its sides, for boxes and trays to slide into.",
     settings: SETTINGS,
     joints: Joints::Fingers,
+    stackable: false,
     build,
 };
 

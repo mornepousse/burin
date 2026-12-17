@@ -6,6 +6,7 @@ use crate::boxes::edge::{Edge, EdgeSide};
 use crate::boxes::BoxSpec;
 use crate::makers::handles::handled;
 use crate::makers::joints::{board_fits, fingered, gaps_fit, jointed, jointed_trimmed};
+use crate::makers::stackable::walled;
 use crate::makers::{Common, MakerProblem, Piece};
 
 /// How wide a finger is, in boards: as near as the number of fingers lets it be.
@@ -55,15 +56,16 @@ impl Walls {
         let front_edge = if wall { zf.side(gives).extended(h - low, 0.0) } else { open(h) };
         let side = [y.side(gives), z.side(gives), open(d), front_edge];
         let top = frame.top(t);
+        // A slanted or stepped side has no level top for a recess: only the level walls take feet.
         let side_piece = if frame.is_level() {
-            jointed("Side", &side, common)
+            walled("Side", &side, common)?
         } else {
             jointed_trimmed("Side", &side, common, |outline| below(outline, &top))
         };
         Ok(Walls {
             floor: jointed("Floor", &floor, common),
-            front: wall.then(|| jointed("Front", &front, common)),
-            back: jointed("Back", &back, common),
+            front: if wall { Some(walled("Front", &front, common)?) } else { None },
+            back: walled("Back", &back, common)?,
             side: side_piece,
             handles: None,
             common: *common,

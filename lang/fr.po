@@ -10607,3 +10607,24 @@ msgstr "Les fentes des boulons et des écrous ne font que {} {} de large, moins 
 
 msgid "The piece called {} would cross itself: its fingers, slots or handle run into each other. Take fewer fingers, smaller bolts or another handle."
 msgstr "La pièce « {} » se couperait elle-même : ses doigts, ses fentes ou sa poignée se rentrent dedans. Prenez moins de doigts, des boulons plus petits ou une autre poignée."
+
+
+
+
+msgid "A recess"
+msgstr "Un évidement"
+
+msgid "No room for the feet and recesses between the fingers"
+msgstr "Pas de place pour les pieds et les évidements entre les doigts"
+
+msgid "The recesses of the walls run into a slot or a hole"
+msgstr "Les évidements des parois tombent sur une fente ou un trou"
+
+
+msgid "Stackable"
+msgstr "Empilable"
+
+msgid "Feet under the walls and matching recesses in their tops: an identical model put on this one sits in them and can't slide."
+msgstr "Des pieds sous les parois et des évidements assortis dans leur haut : un modèle identique posé dessus s'y loge et ne peut pas glisser."
+
+

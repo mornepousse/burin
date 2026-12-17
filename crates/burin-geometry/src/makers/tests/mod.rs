@@ -6,4 +6,5 @@ mod checks;
 mod every_maker;
 pub(in crate::makers) mod fingers;
 mod glued;
+mod stackable;
 mod values;

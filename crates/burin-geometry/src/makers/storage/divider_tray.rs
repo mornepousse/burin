@@ -31,6 +31,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     about: "A tray with loose dividers that slide into grooves in its sides, with a hole to lift each out by.",
     settings: SETTINGS,
     joints: Joints::FingersAndHandles,
+    stackable: true,
     build,
 };
 

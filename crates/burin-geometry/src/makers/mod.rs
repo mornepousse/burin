@@ -21,6 +21,7 @@ mod piece;
 mod problem;
 mod screws;
 mod setting;
+mod stackable;
 mod storage;
 mod values;
 

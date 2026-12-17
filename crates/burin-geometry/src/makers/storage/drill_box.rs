@@ -44,6 +44,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     about: "A box for drill bits: shelves with holes that grow from size to size, the sizes engraved on the top shelf.",
     settings: SETTINGS,
     joints: Joints::Fingers,
+    stackable: false,
     build,
 };
 

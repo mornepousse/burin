@@ -31,6 +31,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     about: "A tray cut into compartments by dividers that cross each other, each slotted into the walls.",
     settings: SETTINGS,
     joints: Joints::FingersAndHandles,
+    stackable: true,
     build,
 };
 

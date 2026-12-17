@@ -29,6 +29,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     about: "A rack for jars of spices: shelves with a round scoop for each jar, open at the front.",
     settings: SETTINGS,
     joints: Joints::Fingers,
+    stackable: false,
     build,
 };
 

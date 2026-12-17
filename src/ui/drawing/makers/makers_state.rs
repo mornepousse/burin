@@ -103,9 +103,9 @@ impl MakersState {
 
     /// The Assembly block, when the model chosen is jointed with fingers.
     pub(super) fn show_assembly(&mut self, ui: &mut egui::Ui, doc: &Doc) {
-        let Some(joints) = self.chosen().map(|m| m.joints).filter(|j| *j != Joints::None) else { return };
+        let Some(maker) = self.chosen().filter(|m| m.joints != Joints::None) else { return };
         let common = self.common(doc);
-        self.assembly.show(ui, joints, mm_per_unit(doc), doc.job.unit(), [common.thickness(), common.cutter()]);
+        self.assembly.show(ui, maker, mm_per_unit(doc), doc.job.unit(), [common.thickness(), common.cutter()]);
     }
 
     pub(super) fn set_thickness(&mut self, mm: f64) {
@@ -179,6 +179,12 @@ impl MakersState {
         if let Some(values) = self.values_mut() {
             values.set(setting, v);
         }
+    }
+
+    /// The names of the pieces last worked out, and how long and how tall each is, in mm.
+    pub(in crate::ui) fn preview_pieces(&self) -> Vec<(&'static str, [f64; 2])> {
+        let Some(Made { pieces: Ok(pieces), .. }) = &self.made else { return Vec::new() };
+        pieces.iter().map(|p| (p.name(), p.size())).collect()
     }
 
     /// The holes, drilled or cut, in the pieces last worked out.

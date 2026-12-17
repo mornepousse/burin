@@ -40,6 +40,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     about: "A plate with holes in a grid, in a circle, or to mount a fan.",
     settings: SETTINGS,
     joints: Joints::None,
+    stackable: false,
     build,
 };
 

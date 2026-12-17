@@ -24,6 +24,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     about: "A rack for round tins: shelves for rows of tins side by side, as many deep as asked, open at the front.",
     settings: SETTINGS,
     joints: Joints::Fingers,
+    stackable: false,
     build,
 };
 

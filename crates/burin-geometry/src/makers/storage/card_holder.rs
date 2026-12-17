@@ -21,6 +21,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     about: "A shelf for piles of cards or notes side by side: open at the front, its sides sloping down from the back.",
     settings: SETTINGS,
     joints: Joints::FingersAndHandles,
+    stackable: false,
     build,
 };
 

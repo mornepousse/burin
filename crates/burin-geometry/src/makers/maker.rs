@@ -7,6 +7,7 @@ use super::piece::Piece;
 use super::problem::MakerProblem;
 use super::screws::outlines_clear;
 use super::setting::Setting;
+use super::stackable::slots_clear;
 use super::values::Values;
 
 /// How a model's pieces are joined, which says what the Assembly options can do to it.
@@ -41,15 +42,21 @@ pub struct Maker {
     pub about: &'static str,
     pub settings: &'static [Setting],
     pub joints: Joints,
+    /// Whether the walls can take feet and recesses, so that an identical model sits on this one.
+    pub stackable: bool,
     pub build: fn(&Values, &Common) -> Result<Vec<Piece>, MakerProblem>,
 }
 
 impl Maker {
     /// The pieces for these values, refused when the cutter can't cut them: what the interface asks.
     pub fn pieces(&self, values: &Values, common: &Common) -> Result<Vec<Piece>, MakerProblem> {
+        // Feet and recesses only where the model says it can stack.
+        let assembly = common.assembly().with_stackable(common.assembly().stackable() && self.stackable);
+        let common = &common.with_assembly(assembly);
         let pieces = (self.build)(values, common)?;
         machinable(&pieces, common)?;
         outlines_clear(&pieces)?;
+        slots_clear(&pieces, common)?;
         Ok(pieces)
     }
 }

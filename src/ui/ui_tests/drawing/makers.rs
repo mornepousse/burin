@@ -367,3 +367,22 @@ fn the_assembly_is_remembered_from_one_model_to_another() {
     click(&mut h, "Hole Pattern");
     assert_eq!(h.state().shape_windows.makers.preview_holes(), 12, "no screws on a model with no fingers");
 }
+
+#[test]
+fn only_the_models_that_can_stack_offer_it_and_ticking_it_puts_feet_under_the_walls() {
+    let mut h = open_box_open();
+    assert!(h.query_by_label("Stackable").is_some());
+    let height_of = |h: &Harness<'static, App>, name: &str| {
+        h.state().shape_windows.makers.preview_pieces().into_iter().find(|(n, _)| *n == name).map(|(_, size)| size[1])
+    };
+    assert_eq!(height_of(&h, "Back"), Some(100.0));
+    click(&mut h, "Stackable");
+    // The feet are half a board deep, below the floor line.
+    assert_eq!(height_of(&h, "Back"), Some(109.0));
+    click(&mut h, "Storage");
+    h.get_by_label("Storage Shelf").scroll_to_me();
+    h.run_steps(8);
+    click(&mut h, "Storage Shelf");
+    assert!(h.query_by_label("Screw holes").is_some());
+    assert!(h.query_by_label("Stackable").is_none());
+}

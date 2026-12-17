@@ -31,6 +31,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     about: "An open box for pens, with two plates of round holes at two heights to hold them upright.",
     settings: SETTINGS,
     joints: Joints::Fingers,
+    stackable: true,
     build,
 };
 

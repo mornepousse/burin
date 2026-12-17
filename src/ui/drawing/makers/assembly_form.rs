@@ -4,7 +4,7 @@
 
 use crate::boxes::Nut;
 use crate::i18n::tr;
-use crate::makers::{Assembly, Handle, Joints, FIRST_BOLT_LENGTH_MM, FIRST_HAND_HOLE_MM, FIRST_NOTCH_MM, FIRST_SCREW_MM};
+use crate::makers::{Assembly, Handle, Maker, FIRST_BOLT_LENGTH_MM, FIRST_HAND_HOLE_MM, FIRST_NOTCH_MM, FIRST_SCREW_MM};
 use crate::ui::drawing::box_maker::BOLTS_MM;
 use crate::ui::theme::MUTED;
 use egui::{RichText, Ui};
@@ -32,6 +32,7 @@ pub(super) struct AssemblyForm {
     handle: usize,
     hand_hole: [f64; 2],
     notch: [f64; 2],
+    stackable: bool,
 }
 
 impl Default for AssemblyForm {
@@ -47,6 +48,7 @@ impl Default for AssemblyForm {
             handle: NO_HANDLE,
             hand_hole: FIRST_HAND_HOLE_MM,
             notch: FIRST_NOTCH_MM,
+            stackable: false,
         }
     }
 }
@@ -71,18 +73,31 @@ impl AssemblyForm {
             NOTCH => Handle::Notch { width: self.notch[0], depth: self.notch[1] },
             _ => Handle::None,
         };
+        if self.stackable {
+            assembly = assembly.with_stackable(true);
+        }
         assembly.with_handle(handle)
     }
 
-    /// The block, for a model jointed in this way: `to_mm` mm to a unit of the job, `thickness` the board's in mm and
-    /// `cutter` the cutter's.
-    pub(super) fn show(&mut self, ui: &mut Ui, joints: Joints, to_mm: f64, unit: &str, [thickness, cutter]: [f64; 2]) {
+    /// The block, for a model jointed in this way: `to_mm` mm to a unit of the job, `thickness` the board's in mm,
+    /// and `cutter` the cutter's.
+    pub(super) fn show(&mut self, ui: &mut Ui, maker: &Maker, to_mm: f64, unit: &str, [thickness, cutter]: [f64; 2]) {
         crate::ui::small_caps(ui, tr("Assembly"));
         self.screw_rows(ui, to_mm, unit, cutter);
         self.finger_row(ui, to_mm, unit, thickness);
-        if joints.has_handles() {
+        if maker.stackable {
+            self.stackable_row(ui);
+        }
+        if maker.joints.has_handles() {
             self.handle_rows(ui, to_mm, unit);
         }
+    }
+
+    /// Feet under the walls and recesses in their tops, so an identical model sits on this one.
+    fn stackable_row(&mut self, ui: &mut Ui) {
+        ui.checkbox(&mut self.stackable, tr("Stackable")).on_hover_text(tr(
+            "Feet under the walls and matching recesses in their tops: an identical model put on this one sits in them and can't slide.",
+        ));
     }
 
     /// Screw holes in the fingers, and how wide; wood screws, or bolts of a metric size and how long.

@@ -27,6 +27,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     about: "A stand for bottles lying in a row: two cradles scooped for the bottles, joined by beams that lock into them.",
     settings: SETTINGS,
     joints: Joints::None,
+    stackable: false,
     build,
 };
 

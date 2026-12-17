@@ -34,6 +34,12 @@ slanted and stepped trays and the card holder), a handle: a hand hole, a raised 
 top of the wall, or a finger notch. What doesn't fit says why. The values are kept from one model to the next, and
 a model left alone is cut exactly as before.
 
+**Stackable models.** A new choice in the Assembly block of the Make tab, on the open-front box, the compartment, divider,
+slanted and stepped trays, the paint box and the pen holder: Stackable gives the walls feet under them and matching
+recesses in their tops, so a second identical model sits in the first and can't slide. The feet are two boards long (less
+where the fingers are shorter) and half a board deep, with sloped sides, and the recesses leave the joint play; every inside
+corner is cleared for the cutter. Off to start with.
+
 **Calculating a toolpath stays in the view you are in.** Burin no longer jumps to the 3D view and its
 simulation when a toolpath is made. Tick "Open 3D View After Calculating" in the Toolpaths menu to have it
 do so again; the choice is kept.

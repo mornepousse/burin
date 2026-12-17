@@ -38,12 +38,14 @@ pub struct Assembly {
     /// How wide the fingers should be, when asked; else as wide as each model makes them.
     finger_width: Option<f64>,
     handle: Handle,
+    /// Walls with feet at their bottom and recesses at their top, so an identical model sits on this one.
+    stackable: bool,
 }
 
 impl Assembly {
     /// Glued: no screws, no handles, the fingers as the model makes them.
     pub const fn glued() -> Assembly {
-        Assembly { screws: None, nut: None, finger_width: None, handle: Handle::None }
+        Assembly { screws: None, nut: None, finger_width: None, handle: Handle::None, stackable: false }
     }
 
     /// The same with a screw hole of this diameter in every finger.
@@ -66,6 +68,11 @@ impl Assembly {
         Assembly { handle, ..self }
     }
 
+    /// The same with feet and recesses on the walls of a model that declares it can stack.
+    pub fn with_stackable(self, stackable: bool) -> Assembly {
+        Assembly { stackable, ..self }
+    }
+
     pub fn screws(&self) -> Option<f64> {
         self.screws
     }
@@ -81,5 +88,12 @@ impl Assembly {
 
     pub fn handle(&self) -> Handle {
         self.handle
+    }
+}
+
+impl Assembly {
+    /// Whether the walls take feet and recesses.
+    pub fn stackable(&self) -> bool {
+        self.stackable
     }
 }

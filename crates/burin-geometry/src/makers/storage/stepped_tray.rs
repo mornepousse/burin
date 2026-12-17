@@ -22,6 +22,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     about: "A row of compartments whose sides go down in stairs towards the front, to see and reach small parts.",
     settings: SETTINGS,
     joints: Joints::FingersAndHandles,
+    stackable: true,
     build,
 };
 

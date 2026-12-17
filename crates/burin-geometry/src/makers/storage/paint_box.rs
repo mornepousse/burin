@@ -35,6 +35,7 @@ pub(in crate::makers) const MAKER: Maker = Maker {
     about: "A box for pots of paint: they stand on the floor and go through holes in a plate near the top.",
     settings: SETTINGS,
     joints: Joints::Fingers,
+    stackable: true,
     build,
 };
 

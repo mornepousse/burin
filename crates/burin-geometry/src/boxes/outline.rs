@@ -64,7 +64,7 @@ fn same(a: P, b: P) -> bool {
 }
 
 /// The closed outline without the points that lie straight between their neighbours.
-fn straightened(pts: &[P]) -> Vec<P> {
+pub(crate) fn straightened(pts: &[P]) -> Vec<P> {
     let n = pts.len();
     (0..n)
         .filter(|&i| {
