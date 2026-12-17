@@ -19,7 +19,8 @@ const WINDOW_LEAST: f64 = 30.0;
 const TAB_FROM: f64 = 1.0 / 3.0;
 const TAB_TO: f64 = 2.0 / 3.0;
 
-/// How far in from the open back the middle of the panel's slot is, in boards: the panel is one board in.
+/// How far in from the open back the middle of the panel's slot is, in boards: the panel is one board in, with a
+/// board of wall behind it.
 const PANEL_AT: f64 = 1.5;
 
 /// The box's settings; lengths in mm. A layer takes a board's thickness; the extra depth is room for the light.
@@ -47,7 +48,8 @@ pub(in crate::makers) const MAKER: Maker = Maker {
 fn build(values: &Values, common: &Common) -> Result<Vec<Piece>, MakerProblem> {
     let t = common.thickness();
     let (width, height, layers) = (values.get("width"), values.get("height"), values.count("layers"));
-    let depth = layers as f64 * t + values.get("extra");
+    // The front plate, the frames, the room for the light, the panel and a board of wall behind it, and the play.
+    let depth = (layers as f64 + 3.0) * t + values.get("extra") + common.play();
     let frame = values.get("frame");
     let carcass = Carcass::new([width, height, depth], true, common)?;
     let window = [width - 2.0 * (t + frame), height - 2.0 * (t + frame)];
@@ -102,8 +104,8 @@ mod tests {
     #[test]
     fn the_walls_are_as_deep_as_the_layers_and_the_extra() {
         let pieces = built(&MAKER, &[("layers", 4.0), ("extra", 30.0), ("width", 200.0), ("height", 260.0)]).unwrap();
-        assert_eq!(size_of(named(&pieces, "Wide Wall").outline()), [200.0, 4.0 * 18.0 + 30.0]);
-        assert_eq!(size_of(named(&pieces, "Tall Wall").outline()), [260.0, 4.0 * 18.0 + 30.0]);
+        assert_eq!(size_of(named(&pieces, "Wide Wall").outline()), [200.0, 7.0 * 18.0 + 30.0 + 0.2]);
+        assert_eq!(size_of(named(&pieces, "Tall Wall").outline()), [260.0, 7.0 * 18.0 + 30.0 + 0.2]);
     }
 
     #[test]
@@ -136,7 +138,24 @@ mod tests {
             let middle_x = (xs.iter().cloned().fold(f64::MIN, f64::max) + xs.iter().cloned().fold(f64::MAX, f64::min)) / 2.0;
             let middle_y = (ys.iter().cloned().fold(f64::MIN, f64::max) + ys.iter().cloned().fold(f64::MAX, f64::min)) / 2.0;
             assert!((middle_x - length / 2.0).abs() < 1e-6, "{name}: {middle_x}");
-            assert!((middle_y - (4.0 * 18.0 + 30.0 - 27.0)).abs() < 1e-6, "{name}: {middle_y}");
+            assert!((middle_y - (7.0 * 18.0 + 30.0 + 0.2 - 27.0)).abs() < 1e-6, "{name}: {middle_y}");
+        }
+    }
+
+    #[test]
+    fn the_back_panel_is_held_behind_every_layer_frame() {
+        for layers in [3.0, 7.0, 20.0] {
+            let pieces = built(&MAKER, &[("layers", layers), ("extra", 20.0)]).unwrap();
+            // The front plate takes the first board, then one board for each layer frame, then the room for the light.
+            let frames_end = (layers + 1.0) * 18.0;
+            for name in ["Wide Wall", "Tall Wall"] {
+                let cut = &named(&pieces, name).cuts()[0];
+                let slot_starts = cut.iter().map(|p| p[1]).fold(f64::MAX, f64::min);
+                assert!(slot_starts >= frames_end, "{layers} layers, {name}: the panel starts at {slot_starts}");
+                let wall_depth = named(&pieces, name).size()[1];
+                let slot_ends = cut.iter().map(|p| p[1]).fold(f64::MIN, f64::max);
+                assert!(slot_ends < wall_depth, "{layers} layers, {name}: the slot is past the wall's edge");
+            }
         }
     }
 

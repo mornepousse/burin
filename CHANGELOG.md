@@ -106,8 +106,8 @@ wrenches says "flat wrenches" everywhere in French.
 **For the house and the workshop, put right.** The photo frame's mat is a layer of its own in front of the spacer, so the
 photograph keeps the whole depth of its opening. A bird house whose wall has no top corners is refused instead of being
 made without a gable. The drill gauge's plate is as wide as its longest label, and its smallest size is any the cutter can
-cut, down to 1 mm. The shadow box's back panel is held by tabs through slots in the walls. The laptop stand's braces have
-shoulders that stop them against the sides. The top of the ramp's slope reaches the height of the step whatever its slope.
+cut, down to 1 mm. The shadow box's back panel is held by tabs through slots in the walls, behind the layers. The laptop stand's braces have
+shoulders that stop them against the sides. The ramp's wall is lower, so the slope board rests on it and its top reaches the height of the step whatever its slope.
 
 **Mechanical parts, put right.** A stepper motor's holes on the plate with holes are the size its frame needs, not the
 plate's hole size. The motor bracket leaves the joint's play each side of the motor. A front panel's screw hole that would
