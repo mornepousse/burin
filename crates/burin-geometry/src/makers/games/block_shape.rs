@@ -14,7 +14,7 @@ pub(super) struct BlockShape {
 
 /// The shapes in the order of the choice that names them.
 pub(super) const SHAPES: [BlockShape; 7] = [
-    BlockShape { cells: [[0, 0], [1, 0], [2, 0], [3, 0]], solid_name: "Straight Layer", ring_name: "Straight Ring" },
+    BlockShape { cells: [[0, 0], [1, 0], [2, 0], [3, 0]], solid_name: "Bar Layer", ring_name: "Bar Ring" },
     BlockShape { cells: [[0, 0], [1, 0], [2, 0], [0, 1]], solid_name: "L Layer", ring_name: "L Ring" },
     BlockShape { cells: [[0, 0], [1, 0], [2, 0], [2, 1]], solid_name: "Mirrored L Layer", ring_name: "Mirrored L Ring" },
     BlockShape { cells: [[0, 0], [1, 0], [0, 1], [1, 1]], solid_name: "Square Layer", ring_name: "Square Ring" },

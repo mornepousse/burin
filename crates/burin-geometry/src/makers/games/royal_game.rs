@@ -34,7 +34,7 @@ const SQUARES: [[usize; 2]; 20] = [
     [7, 2],
 ];
 /// The squares with a rosette, as (column, row).
-const ROSETTES: [[usize; 2]; 5] = [[0, 0], [0, 2], [3, 1], [6, 0], [6, 2]];
+const ROSETTES: [[usize; 2]; 5] = [[0, 0], [0, 2], [3, 1], [7, 0], [7, 2]];
 /// How round the corners of the board are, in mm.
 const BOARD_CORNER: f64 = 8.0;
 /// How big a rosette's star is: the points and the hollows between them, as shares of a square.
@@ -181,6 +181,9 @@ mod tests {
         assert_eq!(column(20.0 + 5.5 * 50.0), 1);
         assert_eq!(column(20.0 + 1.5 * 50.0), 3);
         assert_eq!(column(20.0 + 0.5 * 50.0), 1, "two of its three squares are rosettes");
+        // The rosettes of the small block are on the outer corners, at the far end of the board.
+        assert_eq!(column(20.0 + 6.5 * 50.0), 3);
+        assert_eq!(column(20.0 + 7.5 * 50.0), 1, "two of its three squares are rosettes");
     }
 
     #[test]

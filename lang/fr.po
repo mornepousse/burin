@@ -11811,11 +11811,7 @@ msgstr "Couches de planche par bloc"
 msgid "Lid Rim"
 msgstr "Rebord du couvercle"
 
-msgid "Mirrored L"
-msgstr "L inversé"
 
-msgid "Mirrored S"
-msgstr "S inversé"
 
 msgid "Pieces across"
 msgstr "Pièces en largeur"
@@ -11847,8 +11843,6 @@ msgstr "Taille de la tête d'un tenon (% d'une pièce)"
 msgid "Slope of the ramps"
 msgstr "Pente des rampes"
 
-msgid "Square"
-msgstr "Carré"
 
 msgid "The board of an ancient two-player race game, its squares scooped out and its rosettes engraved, with the tokens and sticks."
 msgstr "Le plateau d'un jeu de course antique à deux joueurs, ses cases creusées et ses rosaces gravées, avec les pions et les bâtons."
@@ -11925,11 +11919,7 @@ msgstr "Largeur du cou d'un tenon (% d'une pièce)"
 msgid "Wood between the squares"
 msgstr "Bois entre les cases"
 
-msgid "Straight Layer"
-msgstr "Couche Droit"
 
-msgid "Straight Ring"
-msgstr "Anneau Droit"
 
 msgid "L Layer"
 msgstr "Couche en L"
@@ -11938,10 +11928,10 @@ msgid "L Ring"
 msgstr "Anneau en L"
 
 msgid "Square Layer"
-msgstr "Couche Carré"
+msgstr "Couche carrée"
 
 msgid "Square Ring"
-msgstr "Anneau Carré"
+msgstr "Anneau carré"
 
 msgid "S Layer"
 msgstr "Couche en S"
@@ -11969,3 +11959,30 @@ msgstr "Anneau en S inversé"
 
 msgid "Lid"
 msgstr "Couvercle"
+
+msgid "Bar Block"
+msgstr "Bloc en barre"
+
+msgid "L Block"
+msgstr "Bloc en L"
+
+msgid "Mirrored L Block"
+msgstr "Bloc en L inversé"
+
+msgid "Square Block"
+msgstr "Bloc carré"
+
+msgid "S Block"
+msgstr "Bloc en S"
+
+msgid "T Block"
+msgstr "Bloc en T"
+
+msgid "Mirrored S Block"
+msgstr "Bloc en S inversé"
+
+msgid "Bar Layer"
+msgstr "Couche en barre"
+
+msgid "Bar Ring"
+msgstr "Anneau en barre"

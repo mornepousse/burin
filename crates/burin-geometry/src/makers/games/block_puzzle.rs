@@ -8,7 +8,8 @@ use crate::geom::regions::shrunk;
 use crate::makers::{Common, Family, Joints, Maker, MakerProblem, Piece, Setting, Values};
 
 /// The choices of what to make: each shape, then all of them.
-const CHOICES: &[&str] = &["Straight", "L", "Mirrored L", "Square", "S", "T", "Mirrored S", "The whole set"];
+const CHOICES: &[&str] =
+    &["Bar Block", "L Block", "Mirrored L Block", "Square Block", "S Block", "T Block", "Mirrored S Block", "The whole set"];
 /// The place of the whole set in [`CHOICES`].
 const WHOLE_SET: usize = 7;
 
@@ -111,11 +112,47 @@ mod tests {
     #[test]
     fn a_ring_has_the_hollow_the_wall_leaves() {
         let pieces = built(&MAKER, &[("shape", 0.0), ("square", 50.0), ("wall", 12.0)]).unwrap();
-        let ring = named(&pieces, "Straight Ring");
+        let ring = named(&pieces, "Bar Ring");
         assert_eq!(ring.cuts().len(), 1);
         let [wide, high] = size_of(&ring.cuts()[0]);
         assert!((wide - (200.0 - 0.2 - 24.0)).abs() < 0.5 && (high - (50.0 - 0.2 - 24.0)).abs() < 0.5, "{wide} {high}");
-        assert!(named(&pieces, "Straight Layer").cuts().is_empty());
+        assert!(named(&pieces, "Bar Layer").cuts().is_empty());
+    }
+
+    /// Every shape's name, and its layer's and ring's, has its own French wording in the file, found once and with
+    /// agreement, and none of them is a word another family already uses ("Straight" is "Droite", a line, there).
+    #[test]
+    fn every_shape_and_layer_name_has_its_own_french_wording() {
+        let po = include_str!("../../../../../lang/fr.po");
+        let wording_of = |name: &str| {
+            let line = format!("msgid \"{name}\"\n");
+            let found: Vec<_> = po.match_indices(&line).collect();
+            assert_eq!(found.len(), 1, "{name} has one entry");
+            let after = &po[found[0].0 + line.len()..];
+            let msgstr = after.lines().next().unwrap_or_default();
+            let wording = msgstr.trim_start_matches("msgstr \"").trim_end_matches('"').to_string();
+            assert!(!wording.is_empty(), "{name} is translated");
+            wording
+        };
+        let mut names: Vec<&str> = CHOICES.to_vec();
+        for shape in &SHAPES {
+            names.push(shape.solid_name());
+            names.push(shape.ring_name());
+        }
+        for name in names {
+            let wording = wording_of(name);
+            for wrong in ["Droit ", "Droite", "Couche Carré", "Anneau Carré"] {
+                assert!(!wording.contains(wrong), "{name}: {wording}");
+            }
+        }
+        assert_eq!(wording_of("Bar Block"), "Bloc en barre");
+        assert_eq!(wording_of("Bar Layer"), "Couche en barre");
+        assert_eq!(wording_of("Square Layer"), "Couche carrée");
+        assert_eq!(wording_of("Square Ring"), "Anneau carré");
+        assert_eq!(wording_of("Square Block"), "Bloc carré");
+        for name in ["Straight", "Square", "L", "S", "T", "Mirrored L", "Mirrored S"] {
+            assert!(!CHOICES.contains(&name), "{name} belongs to other families' wording");
+        }
     }
 
     #[test]
