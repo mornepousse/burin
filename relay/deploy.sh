@@ -8,8 +8,13 @@
 # namespace, binding LIMITS, so that every copy of the relay shares them: this script finds the
 # namespace "$NAME-limits" or makes it (the key needs Workers KV Storage: Edit). RELAY_NO_KV=1 leaves it
 # out, and the relay then counts per running copy only, which stops little.
-# Optionally RELAY_BURST_ID=<any whole number> adds a Rate Limiting binding BURST (3 reports a minute
-# per network); it is a plain number of your choice, nothing to create.
+# These counts are approximate: KV is read, then written (two reports at once can both pass) and it is
+# eventually consistent (another data centre may see an old count for a short while). So a limit can be
+# overshot a little. And a few networks can fill the total for everybody: the effect is only that
+# reports are delayed until the next hour or day, never lost mail or a flood.
+# A Rate Limiting binding BURST (3 reports a minute per network) is added too, with the fixed
+# namespace id 4210 (a plain number, nothing to create). RELAY_BURST_ID=<whole number> chooses another
+# id; RELAY_NO_BURST=1 leaves the binding out.
 # The address comes from a file kept off the repository (.backup/report-email); it must be a
 # verified destination of the zone's Email Routing, and Email Routing must be on.
 set -uo pipefail
@@ -56,7 +61,8 @@ r = d.get("result")
 if want == "zone":
     print(r[0]["id"] if r else "")
 elif want.startswith("kv:"):
-    print(next((x["id"] for x in r or [] if x.get("title") == want[3:]), ""))
+    # The id of the store with that title; "-" when this page is empty (no more pages); "" otherwise.
+    print(next((x["id"] for x in r or [] if x.get("title") == want[3:]), "" if r else "-"))
 elif want == "id":
     print(r["id"])
 elif want == "routes":
@@ -95,8 +101,17 @@ routes=$(curl -sS "$API/zones/$zone_id/workers/routes" -H "@$AUTH_FILE" | answer
 kv_id=
 if [ "${RELAY_NO_KV:-}" != 1 ]; then
     echo "   Looking for the counts' store $NAME-limits..."
-    kv_id=$(curl -sS "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/storage/kv/namespaces?per_page=100" -H "@$AUTH_FILE" | answer "kv:$NAME-limits") \
-        || fail "can't read the KV stores (the key needs Workers KV Storage: Edit; or RELAY_NO_KV=1 to go without)"
+    # The list comes in pages of 100: read them until the store is found or the pages end.
+    for page in $(seq 1 50); do
+        found=$(curl -sS "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/storage/kv/namespaces?per_page=100&page=$page" -H "@$AUTH_FILE" \
+            | answer "kv:$NAME-limits") \
+            || fail "can't read the KV stores (the key needs Workers KV Storage: Edit; or RELAY_NO_KV=1 to go without)"
+        case "$found" in
+            "") ;;
+            "-") break ;;
+            *) kv_id=$found; break ;;
+        esac
+    done
     if [ -z "$kv_id" ] && [ "${DRY_RUN:-}" != 1 ]; then
         kv_id=$(curl -sS -X POST "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/storage/kv/namespaces" -H "@$AUTH_FILE" -H "Content-Type: application/json" \
             --data "{\"title\":\"$NAME-limits\"}" | answer id) || fail "the KV store wasn't made"
@@ -108,12 +123,12 @@ case "$kv_id" in *[!0-9a-f]*) fail "odd KV store id" ;; esac
 limit_bindings=
 [ -n "$kv_id" ] && limit_bindings=",
              {\"type\":\"kv_namespace\",\"name\":\"LIMITS\",\"namespace_id\":\"$kv_id\"}"
-case "${RELAY_BURST_ID:-}" in
-    "") ;;
-    *[!0-9]*) fail "RELAY_BURST_ID must be a whole number" ;;
-    *) limit_bindings="$limit_bindings,
-             {\"type\":\"ratelimit\",\"name\":\"BURST\",\"namespace_id\":\"$RELAY_BURST_ID\",\"simple\":{\"limit\":3,\"period\":60}}" ;;
-esac
+burst_id=${RELAY_BURST_ID:-4210}
+case "$burst_id" in *[!0-9]* | "") fail "RELAY_BURST_ID must be a whole number" ;; esac
+if [ "${RELAY_NO_BURST:-}" != 1 ]; then
+    limit_bindings="$limit_bindings,
+             {\"type\":\"ratelimit\",\"name\":\"BURST\",\"namespace_id\":\"$burst_id\",\"simple\":{\"limit\":3,\"period\":60}}"
+fi
 
 if [ "${DRY_RUN:-}" = 1 ]; then
     echo "Would upload the Worker $NAME (mail from $FROM to the address in $REPORT_FILE)."
