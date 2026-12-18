@@ -3792,6 +3792,9 @@ msgstr "Cette image est vide."
 msgid "The picture {file} can't be found."
 msgstr "L'image {file} est introuvable."
 
+msgid "The picture {} isn't shown: {}"
+msgstr "L'image {} n'est pas affichée : {}"
+
 msgid "Nothing to trace with these settings. Tick a colour, or lower the noise filter."
 msgstr "Rien à vectoriser avec ces réglages. Cochez une couleur, ou baissez le filtre de bruit."
 
