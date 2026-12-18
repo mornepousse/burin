@@ -293,8 +293,8 @@ fn a_long_form_drawn_again_and_again_stops_at_the_work_limit() {
 }
 
 #[test]
-fn layers_looked_up_again_and_again_in_long_resources_stop_at_the_work_limit() {
-    // Each marked part looks its layer up through resources padded to 50 kB.
+fn layers_looked_up_again_and_again_in_long_resources_are_looked_through_once() {
+    // Each marked part looks its layer up through resources padded to 50 kB: once is enough.
     let padding = "/Pad 0 ".repeat(7_000);
     let marks = "/OC /L BDC EMC\n".repeat(20_000);
     let file = page(
@@ -305,7 +305,63 @@ fn layers_looked_up_again_and_again_in_long_resources_stop_at_the_work_limit() {
     );
     let started = std::time::Instant::now();
     let d = read(&file, 1.0).unwrap();
-    assert!(d.left_out.of(LeftOut::TooMany) > 0, "{:?}", d.left_out);
+    assert_eq!(d.left_out.of(LeftOut::TooMany), 0, "{:?}", d.left_out);
+    assert!(started.elapsed().as_secs() < 2, "{:?}", started.elapsed());
+}
+
+#[test]
+fn a_set_of_layers_with_a_long_list_is_read_once_for_all_its_marks() {
+    // One set naming 200 000 layers, its parts marked 2 000 times: the list was read at each mark.
+    let members = "8 0 R ".repeat(200_000);
+    let marks = "/OC /L BDC EMC\n".repeat(2_000);
+    let file = page(
+        "/MediaBox [0 0 9 9] /Resources << /Properties << /L 7 0 R >> >>",
+        "",
+        &marks,
+        &[(7, format!("<< /Type /OCMD /OCGs [{members}] >>")), (8, "<< /Type /OCG >>".into())],
+    );
+    let started = std::time::Instant::now();
+    read(&file, 1.0).unwrap();
+    assert!(started.elapsed().as_secs() < 2, "{:?}", started.elapsed());
+}
+
+#[test]
+fn a_picture_with_a_long_description_drawn_again_and_again_is_looked_at_once() {
+    // A picture whose own description runs to 2 MB, drawn 2 000 times.
+    let padding = "/Pad 0 ".repeat(300_000);
+    let draws = "/I Do\n".repeat(2_000);
+    let file = page(
+        "/MediaBox [0 0 9 9] /Resources << /XObject << /I 5 0 R >> >>",
+        "",
+        &draws,
+        &[(5, stream(&format!("{padding} /Subtype /Image"), "x"))],
+    );
+    let started = std::time::Instant::now();
+    let d = read(&file, 1.0).unwrap();
+    assert!(d.left_out.of(LeftOut::Picture) > 0, "{:?}", d.left_out);
+    assert!(started.elapsed().as_secs() < 2, "{:?}", started.elapsed());
+}
+
+#[test]
+fn a_page_drawing_many_things_from_a_long_list_reads_whole() {
+    // As a drawing program writes a busy plan: 6 000 pictures and a form in one list of
+    // about 100 kB, the pictures drawn 50 000 times in all and the form 5 000 times.
+    let mut list: String = (0..6_000).map(|k| format!("/Im{k} 6 0 R ")).collect();
+    list.push_str("/Fm 5 0 R ");
+    let mut draws: String = (0..50_000).map(|k| format!("/Im{} Do\n", k % 6_000)).collect();
+    draws.push_str(&"/Fm Do\n".repeat(5_000));
+    draws.push_str("1 0 0 1 3 3 cm /Fm Do\n");
+    let file = page(
+        &format!("/MediaBox [0 0 9 9] /Resources << /XObject << {list}>> >>"),
+        "",
+        &draws,
+        &[(5, stream("/Subtype /Form", "0 0 1 1 re S")), (6, stream("/Subtype /Image", "x"))],
+    );
+    let started = std::time::Instant::now();
+    let d = read(&file, 72.0).unwrap();
+    assert_eq!(d.left_out.of(LeftOut::TooMany), 0, "{:?}", d.left_out);
+    let (_, hi) = burin_geometry::geom::bbox(d.objects.iter().flatten()).unwrap();
+    assert!((hi[0] - 4.0).abs() < 1e-9, "the last form is drawn too: {hi:?}");
     assert!(started.elapsed().as_secs() < 2, "{:?}", started.elapsed());
 }
 

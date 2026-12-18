@@ -1,5 +1,6 @@
 //! A PDF's objects: found in the file, unpacked, and what their dictionaries say.
 
+use super::commands::is_delimiter;
 use super::find;
 use super::streams::stream_data;
 use crate::import::budget_local::Budget;
@@ -193,4 +194,41 @@ pub(super) fn refs_in(text: &[u8]) -> Vec<u32> {
     let s = String::from_utf8_lossy(text).replace(['[', ']'], " ");
     let t: Vec<&str> = s.split_whitespace().collect();
     (0..t.len().saturating_sub(2)).filter(|&k| t[k + 2] == "R").filter_map(|k| t[k].parse().ok()).collect()
+}
+
+/// Each name of a dictionary that refers to an object ("/Name n g R"), as first said: read once,
+/// then looked up by name.
+pub(super) fn named_refs(text: &[u8]) -> HashMap<Vec<u8>, u32> {
+    let mut named = HashMap::new();
+    for w in words_of(text).windows(4) {
+        let [name, number, generation, r] = w else { continue };
+        if !name.starts_with(b"/") || *r != b"R" || generation.is_empty() || !generation.iter().all(u8::is_ascii_digit) {
+            continue;
+        }
+        if let Some(n) = std::str::from_utf8(number).ok().and_then(|s| s.parse().ok()) {
+            named.entry(name.to_vec()).or_insert(n);
+        }
+    }
+    named
+}
+
+/// The words of some text: names with their slash, other delimiters on their own.
+fn words_of(text: &[u8]) -> Vec<&[u8]> {
+    let mut words = Vec::new();
+    let mut i = 0;
+    while i < text.len() {
+        if text[i].is_ascii_whitespace() {
+            i += 1;
+            continue;
+        }
+        let from = i;
+        i += 1;
+        if text[from] == b'/' || !is_delimiter(text[from]) {
+            while i < text.len() && !is_delimiter(text[i]) {
+                i += 1;
+            }
+        }
+        words.push(&text[from..i]);
+    }
+    words
 }

@@ -17,16 +17,32 @@ const HIGHEST: usize = 16;
 const MOST_PAGES: usize = 100_000;
 
 /// A PDF's objects, the layers that are hidden in it, what its streams may still unpack to, and
-/// the forms already unpacked (none for one that couldn't be).
+/// what was already looked up in it, so that drawing a thing again reads nothing again.
 struct Pdf<'a> {
     bytes: &'a [u8],
     objects: HashMap<u32, Object>,
     hidden: HashSet<u32>,
     budget: RefCell<Budget>,
-    forms: RefCell<HashMap<u32, Option<Rc<[u8]>>>>,
-    /// The resources of each form, looked up once.
-    form_resources: RefCell<HashMap<u32, Option<Rc<[u8]>>>>,
+    /// What each object drawn by `Do` is.
+    kinds: RefCell<HashMap<u32, Kind>>,
+    /// Whether each layer or set of layers is hidden.
+    layers: RefCell<HashMap<u32, bool>>,
+    /// The objects some resources name under a key, by the resources' place and the key.
+    names: RefCell<HashMap<(usize, &'static [u8]), Names>>,
 }
+
+/// What an object drawn by `Do` is, looked at once however often it is drawn.
+#[derive(Clone)]
+enum Kind {
+    Hidden,
+    Picture,
+    /// A form: its content unpacked (none if it couldn't be), its matrix, its own resources.
+    Form(Option<Rc<[u8]>>, [f64; 6], Option<Rc<[u8]>>),
+    Other,
+}
+
+/// Some resources, kept so their place stays theirs, and the objects they name under a key.
+type Names = (Rc<[u8]>, HashMap<Vec<u8>, u32>);
 
 pub(super) fn read_pdf(bytes: &[u8], scale: f64, sag: f64) -> Result<Drawing, String> {
     let mut objects = objects_of(bytes);
@@ -38,7 +54,15 @@ pub(super) fn read_pdf(bytes: &[u8], scale: f64, sag: f64) -> Result<Drawing, St
     let root = root_of(bytes, &objects);
     let hidden = root.map_or_else(HashSet::new, |r| hidden_layers(&objects, &r.text));
     let pages = pages_of(&objects, root);
-    let pdf = Pdf { bytes, hidden, objects, budget: RefCell::new(budget), forms: RefCell::default(), form_resources: RefCell::default() };
+    let pdf = Pdf {
+        bytes,
+        hidden,
+        objects,
+        budget: RefCell::new(budget),
+        kinds: RefCell::default(),
+        layers: RefCell::default(),
+        names: RefCell::default(),
+    };
     let Some(&page) = pages.first() else {
         return Err(tr("No page was found in this PDF file.").into());
     };
@@ -163,54 +187,75 @@ impl Pdf<'_> {
 
     /// Whether a layer is hidden, or a set of layers with none shown.
     fn layer_hidden(&self, layer: u32) -> bool {
+        if let Some(&hidden) = self.layers.borrow().get(&layer) {
+            return hidden;
+        }
         let members = self.objects.get(&layer).map_or_else(Vec::new, |o| dict_refs(&o.text, b"/OCGs"));
-        self.hidden.contains(&layer) || (!members.is_empty() && members.iter().all(|m| self.hidden.contains(m)))
+        let hidden = self.hidden.contains(&layer) || (!members.is_empty() && members.iter().all(|m| self.hidden.contains(m)));
+        self.layers.borrow_mut().insert(layer, hidden);
+        hidden
+    }
+
+    /// The number of the object called `name` under `key` in some resources. What is read to
+    /// list them the first time is taken from `work`.
+    fn named(&self, resources: &Rc<[u8]>, key: &'static [u8], name: &[u8], work: &mut Budget) -> Option<u32> {
+        let at = (Rc::as_ptr(resources) as *const u8 as usize, key);
+        let mut names = self.names.borrow_mut();
+        let (_, named) = names.entry(at).or_insert_with(|| (resources.clone(), listed(&self.objects, resources, key, work)));
+        named.get(name).copied()
+    }
+
+    /// What the object `number` is, looked at the first time it is drawn.
+    fn kind(&self, number: u32) -> Kind {
+        if let Some(kind) = self.kinds.borrow().get(&number) {
+            return kind.clone();
+        }
+        let kind = self.objects.get(&number).map_or(Kind::Other, |o| self.kind_of(o));
+        self.kinds.borrow_mut().insert(number, kind.clone());
+        kind
+    }
+
+    fn kind_of(&self, o: &Object) -> Kind {
+        if dict_ref(&o.text, b"/OC").is_some_and(|layer| self.layer_hidden(layer)) {
+            return Kind::Hidden;
+        }
+        if has_name(&o.text, b"/Subtype", b"/Image") {
+            return Kind::Picture;
+        }
+        if !has_name(&o.text, b"/Subtype", b"/Form") {
+            return Kind::Other;
+        }
+        let m = dict_array(&self.objects, &o.text, b"/Matrix").and_then(|m| m.try_into().ok()).unwrap_or([1.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
+        let inner = resolve_dict(&self.objects, &o.text, b"/Resources").map(Rc::from);
+        let content = stream_data(self.bytes, o, &mut self.budget.borrow_mut()).map(Rc::from);
+        Kind::Form(content, m, inner)
     }
 }
 
 impl Document for Pdf<'_> {
     fn found(&self, name: &[u8], resources: &Rc<[u8]>, work: &mut Budget) -> Option<Found> {
-        let xobjects = looked_up(&self.objects, resources, b"/XObject", work)?;
-        let number = dict_ref(&xobjects, name)?;
-        let o = self.objects.get(&number)?;
-        if dict_ref(&o.text, b"/OC").is_some_and(|layer| self.layer_hidden(layer)) {
-            return Some(Found::Hidden);
+        let number = self.named(resources, b"/XObject", name, work)?;
+        match self.kind(number) {
+            Kind::Hidden => Some(Found::Hidden),
+            Kind::Picture => Some(Found::Picture),
+            Kind::Form(content, m, inner) => Some(Found::Form(content?, m, inner.unwrap_or_else(|| resources.clone()))),
+            Kind::Other => None,
         }
-        if has_name(&o.text, b"/Subtype", b"/Image") {
-            return Some(Found::Picture);
-        }
-        if !has_name(&o.text, b"/Subtype", b"/Form") {
-            return None;
-        }
-        let m = dict_array(&self.objects, &o.text, b"/Matrix").and_then(|m| m.try_into().ok()).unwrap_or([1.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
-        let inner = self
-            .form_resources
-            .borrow_mut()
-            .entry(number)
-            .or_insert_with(|| resolve_dict(&self.objects, &o.text, b"/Resources").map(Rc::from))
-            .clone();
-        let content = self
-            .forms
-            .borrow_mut()
-            .entry(number)
-            .or_insert_with(|| stream_data(self.bytes, o, &mut self.budget.borrow_mut()).map(Rc::from))
-            .clone();
-        Some(Found::Form(content?, m, inner.unwrap_or_else(|| resources.clone())))
     }
 
-    fn hidden(&self, name: &[u8], resources: &[u8], work: &mut Budget) -> bool {
-        looked_up(&self.objects, resources, b"/Properties", work)
-            .and_then(|p| dict_ref(&p, name))
-            .is_some_and(|layer| self.layer_hidden(layer))
+    fn hidden(&self, name: &[u8], resources: &Rc<[u8]>, work: &mut Budget) -> bool {
+        self.named(resources, b"/Properties", name, work).is_some_and(|layer| self.layer_hidden(layer))
     }
 }
 
-/// The dictionary under `key` in some resources, what is read to find it taken from `work`:
-/// the resources, then the dictionary found. None once `work` is spent.
-fn looked_up(objects: &HashMap<u32, Object>, resources: &[u8], key: &[u8], work: &mut Budget) -> Option<Vec<u8>> {
+/// The objects named in the dictionary under `key` in some resources, what is read to find them
+/// taken from `work`: the resources, then the dictionary found. Empty once `work` is spent.
+fn listed(objects: &HashMap<u32, Object>, resources: &[u8], key: &[u8], work: &mut Budget) -> HashMap<Vec<u8>, u32> {
     if !work.take(resources.len()) {
-        return None;
+        return HashMap::new();
     }
-    let found = resolve_dict(objects, resources, key)?;
-    work.take(found.len()).then_some(found)
+    match resolve_dict(objects, resources, key) {
+        Some(found) if work.take(found.len()) => named_refs(&found),
+        _ => HashMap::new(),
+    }
 }
