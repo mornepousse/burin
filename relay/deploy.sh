@@ -25,7 +25,12 @@ NAME=${RELAY_NAME:-burin-relay}
 FROM=${RELAY_FROM:-reports@$ZONE}
 REPORT_FILE=${BURIN_REPORT_EMAIL_FILE:-.backup/report-email}
 API=https://api.cloudflare.com/client/v4
-AUTH="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+# The key goes to curl through a file only this user can read (curl -H @file), never on its command
+# line, where every other user of the computer can see it in the list of programs running.
+AUTH_FILE=$(umask 077; mktemp)
+meta=
+trap 'rm -f "$AUTH_FILE" "$meta"' EXIT
+printf 'Authorization: Bearer %s\n' "$CLOUDFLARE_API_TOKEN" > "$AUTH_FILE"
 
 fail() { echo "STOPPED: $*" >&2; exit 1; }
 # Reads a Cloudflare answer on stdin: prints the errors and fails, or prints the field asked for.
@@ -55,13 +60,13 @@ TO=$(tr -d ' \n' < "$REPORT_FILE")
 
 echo "1. Checking the key..."
 # An account's key (cfat_...) or a user's key.
-curl -sS "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/verify" -H "$AUTH" | answer ok >/dev/null 2>&1 \
-    || curl -sS "$API/user/tokens/verify" -H "$AUTH" | answer ok >/dev/null \
+curl -sS "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/verify" -H "@$AUTH_FILE" | answer ok >/dev/null 2>&1 \
+    || curl -sS "$API/user/tokens/verify" -H "@$AUTH_FILE" | answer ok >/dev/null \
     || fail "the key isn't accepted"
 echo "   ok"
 
 echo "2. Finding $ZONE..."
-zone_id=$(curl -sS "$API/zones?name=$ZONE" -H "$AUTH" | answer zone) || fail "can't read the zone"
+zone_id=$(curl -sS "$API/zones?name=$ZONE" -H "@$AUTH_FILE" | answer zone) || fail "can't read the zone"
 [ -n "$zone_id" ] || fail "$ZONE isn't on this account"
 echo "   ok"
 
@@ -75,7 +80,7 @@ if ! grep -q 'mx.cloudflare.net' <<< "$mx"; then
 fi
 
 pattern="$ZONE/api/report"
-routes=$(curl -sS "$API/zones/$zone_id/workers/routes" -H "$AUTH" | answer routes) || fail "can't read the routes"
+routes=$(curl -sS "$API/zones/$zone_id/workers/routes" -H "@$AUTH_FILE" | answer routes) || fail "can't read the routes"
 
 if [ "${DRY_RUN:-}" = 1 ]; then
     echo "Would upload the Worker $NAME (mail from $FROM to the address in $REPORT_FILE)."
@@ -84,16 +89,14 @@ if [ "${DRY_RUN:-}" = 1 ]; then
 fi
 
 echo "3. Uploading the Worker $NAME..."
-meta=$(mktemp)
-chmod 600 "$meta"
-trap 'rm -f "$meta"' EXIT
+meta=$(umask 077; mktemp)
 cat > "$meta" <<EOF
 {"main_module":"worker.js","compatibility_date":"2026-11-01","observability":{"enabled":true},
  "bindings":[{"type":"send_email","name":"MAIL"},
              {"type":"plain_text","name":"REPORT_FROM","text":"$FROM"},
              {"type":"secret_text","name":"REPORT_TO","text":"$TO"}]}
 EOF
-curl -sS -X PUT "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$NAME" -H "$AUTH" \
+curl -sS -X PUT "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$NAME" -H "@$AUTH_FILE" \
     -F "metadata=@$meta;type=application/json" \
     -F "worker.js=@relay/worker.js;type=application/javascript+module" | answer ok >/dev/null \
     || fail "the Worker wasn't uploaded (is Email Routing on for $ZONE?)"
@@ -103,7 +106,7 @@ echo "4. Route $pattern..."
 if grep -qxF "$pattern" <<< "$routes"; then
     echo "   already there"
 else
-    curl -sS -X POST "$API/zones/$zone_id/workers/routes" -H "$AUTH" -H "Content-Type: application/json" \
+    curl -sS -X POST "$API/zones/$zone_id/workers/routes" -H "@$AUTH_FILE" -H "Content-Type: application/json" \
         --data "{\"pattern\":\"$pattern\",\"script\":\"$NAME\"}" | answer ok >/dev/null \
         || fail "the route wasn't added"
     echo "   ok"
