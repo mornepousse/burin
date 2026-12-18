@@ -8,11 +8,11 @@ fn raster_rows_ramp_in_when_asked_and_plunge_otherwise() {
     let mut o = op(OpKind::Pocket, vec![Path::closed(rect([5.0, 5.0], 3.0, 2.0, 0.0))]);
     o.raster = true;
     o.profile_pass = ProfilePass::None;
-    let plain = generate(&o, M, &J, None).unwrap();
+    let plain = generate(&o, M, &SHEET, None).unwrap();
     assert!(plunges(&plain) > 0);
     o.ramp = true;
     o.ramp_distance = 0.5;
-    let ramped = generate(&o, M, &J, None).unwrap();
+    let ramped = generate(&o, M, &SHEET, None).unwrap();
     assert_eq!(plunges(&ramped), 0, "every depth comes down a slope");
     let lowest = |m: &[Move]| m.iter().map(|m| m.p[2]).fold(0.0, f64::min);
     assert!((lowest(&ramped) - lowest(&plain)).abs() < 1e-9);
@@ -36,9 +36,9 @@ fn a_second_raster_crosses_the_first() {
     o.raster = true;
     o.raster_angle = 0.0;
     o.profile_pass = ProfilePass::None;
-    let once = generate(&o, M, &J, None).unwrap();
+    let once = generate(&o, M, &SHEET, None).unwrap();
     o.raster_second = true;
-    let twice = generate(&o, M, &J, None).unwrap();
+    let twice = generate(&o, M, &SHEET, None).unwrap();
     let long = |m: &[Move], along_x: bool| {
         m.windows(2)
             .filter(|w| {
@@ -78,7 +78,7 @@ fn pocket_raster_at_an_angle_stays_in_the_shape() {
     o.raster = true;
     o.raster_angle = 45.0;
     o.profile_pass = ProfilePass::None;
-    let cut = cuts(&generate(&o, M, &J, None).unwrap());
+    let cut = cuts(&generate(&o, M, &SHEET, None).unwrap());
     assert!(cut.iter().filter(|p| p[2] < 0.0).all(|p| (p[0] - 5.0).abs() < 1.38 && (p[1] - 5.0).abs() < 1.38));
     let near_middle = cut.windows(2).any(|w| {
         w[0][2] < 0.0 && w[1][2] < 0.0 && burin_geometry::geom::dist2_seg([5.0, 5.0], [w[0][0], w[0][1]], [w[1][0], w[1][1]]) < 0.04
@@ -93,7 +93,7 @@ fn raster_rows_are_linked_by_joins() {
     let mut o = op(OpKind::Pocket, vec![Path::closed(rect([5.0, 5.0], 3.0, 3.0, 0.0))]);
     o.raster = true;
     o.profile_pass = ProfilePass::None;
-    let m = generate(&o, M, &J, None).unwrap();
+    let m = generate(&o, M, &SHEET, None).unwrap();
     let joins: Vec<usize> = (1..m.len()).filter(|&i| m[i].join).collect();
     assert!(joins.len() >= 3, "{} joins", joins.len());
     for i in joins {
@@ -101,7 +101,7 @@ fn raster_rows_are_linked_by_joins() {
         assert_eq!(move_kind(m[i - 1].p, &m[i]), MoveKind::Join);
     }
     // Without them a fast move takes their place, or a cut: nothing else is marked.
-    let plain = generate(&op(OpKind::Profile, vec![Path::closed(rect([5.0, 5.0], 3.0, 3.0, 0.0))]), M, &J, None).unwrap();
+    let plain = generate(&op(OpKind::Profile, vec![Path::closed(rect([5.0, 5.0], 3.0, 3.0, 0.0))]), M, &SHEET, None).unwrap();
     assert!(plain.iter().all(|m| !m.join));
 }
 
@@ -115,7 +115,7 @@ fn raster_rows_follow_the_edge_to_the_next_row() {
     o.raster = true;
     o.raster_angle = 0.0;
     o.profile_pass = ProfilePass::None;
-    let m = generate(&o, M, &J, None).unwrap();
+    let m = generate(&o, M, &SHEET, None).unwrap();
     let radius = o.tool.dia / 2.0;
     let wall = |p: [f64; 3]| {
         (0..u.len())
@@ -157,7 +157,7 @@ fn raster_rows_end_exactly_on_their_outline() {
     o.raster = true;
     o.profile_pass = ProfilePass::Last;
     o.raster_allowance = 0.56;
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     let clear = 3.175 / 2.0 + 0.56;
     let (left, right) = (30.0 + clear, 70.0 - clear);
     // Every end of a row across (a cut along x at depth) on the left or right of the clipped box.
@@ -183,7 +183,7 @@ fn a_raster_pocket_goes_row_to_row_without_lifting() {
     o.raster = true;
     o.raster_angle = 0.0;
     o.profile_pass = ProfilePass::None;
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     let cut_rows: Vec<&Move> = moves.iter().filter(|m| !m.rapid).collect();
     let first_cut = moves.iter().position(|m| !m.rapid).unwrap();
     let first_lift = moves[first_cut..].iter().position(|m| m.rapid).unwrap() + first_cut;
@@ -220,7 +220,7 @@ fn raster_rows_stop_short_of_the_outline_pass_by_the_allowance() {
         o.raster_angle = 0.0;
         o.profile_pass = pass;
         o.raster_allowance = allowance;
-        let moves = generate(&o, M, &J, None).unwrap();
+        let moves = generate(&o, M, &SHEET, None).unwrap();
         // The first cut along a row, before any outline.
         let w =
             moves.windows(2).find(|w| !w[1].rapid && (w[1].p[0] - w[0].p[0]).abs() > 1.0 && (w[1].p[1] - w[0].p[1]).abs() < 1e-9).unwrap();
@@ -240,7 +240,7 @@ fn a_raster_pocket_lifts_rather_than_cross_an_island() {
     o.raster = true;
     o.raster_angle = 0.0;
     o.profile_pass = ProfilePass::None;
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     let r = o.tool.dia / 2.0;
     let in_island = |p: [f64; 3]| (p[0] - 20.0).abs() < 5.0 + r - 0.05 && (p[1] - 20.0).abs() < 5.0 + r - 0.05;
     for w in moves.windows(2).filter(|w| !w[1].rapid && w[1].p[2] < 0.0) {

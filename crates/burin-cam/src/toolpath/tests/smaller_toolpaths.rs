@@ -24,7 +24,7 @@ fn chamfer_op() -> Op {
 
 #[test]
 fn a_flute_eases_in_and_out_and_reaches_depth_in_the_middle() {
-    let cut = cuts(&generate(&flute_op(FluteEnds::Both), M, &J, None).unwrap());
+    let cut = cuts(&generate(&flute_op(FluteEnds::Both), M, &SHEET, None).unwrap());
     let depth_near = |x: f64| cut.iter().min_by(|a, b| (a[0] - x).abs().total_cmp(&(b[0] - x).abs())).unwrap()[2];
     assert!(depth_near(1.0).abs() < 1e-9, "starts at the surface: {}", depth_near(1.0));
     assert!(depth_near(9.0).abs() < 1e-9, "ends at the surface: {}", depth_near(9.0));
@@ -36,10 +36,10 @@ fn a_flute_eases_in_and_out_and_reaches_depth_in_the_middle() {
 
 #[test]
 fn a_flute_can_ramp_at_one_end_only() {
-    let start = cuts(&generate(&flute_op(FluteEnds::Start), M, &J, None).unwrap());
+    let start = cuts(&generate(&flute_op(FluteEnds::Start), M, &SHEET, None).unwrap());
     assert!(start.first().unwrap()[2].abs() < 1e-9, "shallow at the start");
     assert!((start.last().unwrap()[2] + 0.2).abs() < 1e-9, "full depth at the end");
-    let end = cuts(&generate(&flute_op(FluteEnds::End), M, &J, None).unwrap());
+    let end = cuts(&generate(&flute_op(FluteEnds::End), M, &SHEET, None).unwrap());
     assert!((end.first().unwrap()[2] + 0.2).abs() < 1e-9, "full depth at the start");
     assert!(end.last().unwrap()[2].abs() < 1e-9, "shallow at the end");
 }
@@ -48,7 +48,7 @@ fn a_flute_can_ramp_at_one_end_only() {
 fn a_deep_flute_takes_several_passes() {
     let mut o = flute_op(FluteEnds::Both);
     o.tool.pass_depth = 0.1;
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     let lowest_per_pass: Vec<f64> =
         moves.split(|m| m.rapid).filter(|run| !run.is_empty()).map(|run| run.iter().map(|m| m.p[2]).fold(0.0, f64::min)).collect();
     assert_eq!(lowest_per_pass.len(), 2, "{lowest_per_pass:?}");
@@ -59,7 +59,7 @@ fn a_deep_flute_takes_several_passes() {
 fn flute_depth_must_go_down() {
     let mut o = flute_op(FluteEnds::Both);
     o.cut_depth = 0.0;
-    assert!(generate(&o, M, &J, None).unwrap_err().contains("deeper"));
+    assert!(generate(&o, M, &SHEET, None).unwrap_err().contains("deeper"));
 }
 
 #[test]
@@ -67,7 +67,7 @@ fn a_chamfer_goes_as_deep_as_the_v_bit_needs_for_its_width() {
     let o = chamfer_op();
     // A 90 degree bit is as deep as it is wide on each side.
     assert!((chamfer_depth(&o) - 0.2).abs() < 1e-9);
-    let cut = cuts(&generate(&o, M, &J, None).unwrap());
+    let cut = cuts(&generate(&o, M, &SHEET, None).unwrap());
     let low = cut.iter().map(|p| p[2]).fold(0.0, f64::min);
     assert!((low + 0.2).abs() < 1e-9, "{low}");
     // The tip stays on the line.
@@ -84,20 +84,20 @@ fn a_chamfer_goes_as_deep_as_the_v_bit_needs_for_its_width() {
 fn a_chamfer_refuses_what_it_cannot_cut() {
     let mut flat = chamfer_op();
     flat.tool.kind = ToolKind::EndMill;
-    assert!(generate(&flat, M, &J, None).unwrap_err().contains("V-bit"));
+    assert!(generate(&flat, M, &SHEET, None).unwrap_err().contains("V-bit"));
     let mut wide = chamfer_op();
     wide.chamfer_width = 0.6;
-    assert!(generate(&wide, M, &J, None).unwrap_err().contains("at most"));
+    assert!(generate(&wide, M, &SHEET, None).unwrap_err().contains("at most"));
     let mut none = chamfer_op();
     none.chamfer_width = 0.0;
-    assert!(generate(&none, M, &J, None).unwrap_err().contains("above zero"));
+    assert!(generate(&none, M, &SHEET, None).unwrap_err().contains("above zero"));
 }
 
 #[test]
 fn a_chamfer_deeper_than_one_pass_steps_down() {
     let mut o = chamfer_op();
     o.tool.pass_depth = 0.1;
-    let cut = cuts(&generate(&o, M, &J, None).unwrap());
+    let cut = cuts(&generate(&o, M, &SHEET, None).unwrap());
     assert!(cut.iter().any(|p| (p[2] + 0.1).abs() < 1e-9));
     assert!(cut.iter().any(|p| (p[2] + 0.2).abs() < 1e-9));
 }
@@ -112,7 +112,7 @@ fn a_chamfer_goes_round_its_edges_the_chosen_way() {
     let mut o = chamfer_op();
     o.paths = vec![outer, Path::closed(hole)];
     let turning = |o: &Op| -> Vec<f64> {
-        let moves = generate(o, M, &J, None).unwrap();
+        let moves = generate(o, M, &SHEET, None).unwrap();
         let mut loops: Vec<Vec<P>> = Vec::new();
         for m in moves.iter() {
             if m.rapid {
@@ -139,7 +139,7 @@ fn a_thread_is_milled_a_pitch_a_turn() {
     let mut o = blank_op(OpKind::Thread, "t".into(), tool("End Mill (0.125 inch)"), 0.25, vec![Path::closed(circle([5.0, 5.0], 0.25))]);
     o.tool.dia = 0.2;
     (o.thread_pitch, o.thread_passes, o.thread_inside) = (1.0 / 16.0, 2, true);
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     let cut: Vec<[f64; 3]> = moves.iter().filter(|m| !m.rapid).map(|m| m.p).collect();
     let dist = |p: &[f64; 3]| (p[0] - 5.0).hypot(p[1] - 5.0);
     let outermost = cut.iter().map(dist).fold(0.0, f64::max);
@@ -155,13 +155,13 @@ fn a_thread_is_milled_a_pitch_a_turn() {
     // Left-hand: the other way round.
     o.thread_left = true;
     let left: Vec<[f64; 3]> =
-        generate(&o, M, &J, None).unwrap().iter().filter(|m| !m.rapid && (dist(&m.p) - 0.15).abs() < 1e-9).map(|m| m.p).collect();
+        generate(&o, M, &SHEET, None).unwrap().iter().filter(|m| !m.rapid && (dist(&m.p) - 0.15).abs() < 1e-9).map(|m| m.p).collect();
     let turned =
         ((left[18][1] - 5.0).atan2(left[18][0] - 5.0) - (left[0][1] - 5.0).atan2(left[0][0] - 5.0)).rem_euclid(std::f64::consts::TAU);
     assert!((turned - 3.0 * std::f64::consts::FRAC_PI_2).abs() < 1e-6, "clockwise: {turned}");
     // A tool too wide for the hole is refused with the size it needs.
     o.tool.dia = 0.5;
-    assert!(generate(&o, M, &J, None).unwrap_err().contains("too wide"));
+    assert!(generate(&o, M, &SHEET, None).unwrap_err().contains("too wide"));
 }
 
 #[test]
@@ -172,7 +172,7 @@ fn engrave_fill_hatches_inside_the_shape() {
     o.fill = true;
     o.hatch = true;
     o.cross_hatch = true;
-    let cut = cuts(&generate(&o, M, &J, None).unwrap());
+    let cut = cuts(&generate(&o, M, &SHEET, None).unwrap());
     assert!(cut.len() > 40);
     assert!(cut.iter().all(|p| (p[0] - 5.0).abs() <= 1.01 && (p[1] - 5.0).abs() <= 1.01));
     assert!(cut.iter().all(|p| (p[2] + 0.01).abs() < 1e-9));
@@ -184,7 +184,7 @@ fn prism_reaches_its_depth_limit_and_full_depth_is_computed() {
     let mut o = op(OpKind::Prism, shape.clone());
     o.tool = tool("V-Bit (90° 1.25 inch)");
     o.cut_depth = 0.3;
-    let lowest = cuts(&generate(&o, M, &J, None).unwrap()).iter().map(|p| p[2]).fold(0.0, f64::min);
+    let lowest = cuts(&generate(&o, M, &SHEET, None).unwrap()).iter().map(|p| p[2]).fold(0.0, f64::min);
     assert!((lowest + 0.3).abs() < 1e-6, "{lowest}");
     assert!((widest_inside(&shape) - 1.0).abs() < 0.02);
 }
@@ -194,7 +194,7 @@ fn texture_makes_shallow_strokes_inside_its_depth_range() {
     let mut o = op(OpKind::Texture, vec![Path::closed(rect([5.0, 5.0], 4.0, 4.0, 0.0))]);
     o.tool = tool("Ball Nose (0.25 inch)");
     o.stepover = 0.1;
-    let cut = cuts(&generate(&o, M, &J, None).unwrap());
+    let cut = cuts(&generate(&o, M, &SHEET, None).unwrap());
     let lowest = cut.iter().map(|p| p[2]).fold(0.0, f64::min);
     assert!(lowest < -0.05 && lowest >= -o.tex_cut[1] - 1e-9, "{lowest}");
     assert!(cut.iter().all(|p| (p[0] - 5.0).abs() <= 2.0 && (p[1] - 5.0).abs() <= 2.0));

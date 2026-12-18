@@ -21,7 +21,7 @@ fn a_wider_bend_in_a_band_gets_a_stroke_along_its_middle() {
         o.stepover = 2.96;
         o.cut_depth = 3.0;
         o.tool.pass_depth = 3.0;
-        generate(&o, M, &J, None).unwrap().iter().filter(|m| !m.rapid && m.p[2] < 0.0).map(|m| m.p).collect::<Vec<_>>()
+        generate(&o, M, &SHEET, None).unwrap().iter().filter(|m| !m.rapid && m.p[2] < 0.0).map(|m| m.p).collect::<Vec<_>>()
     };
     // A strip 6 mm wide: one ring 1.59 mm in clears it all, and nothing runs along the middle.
     let strip = plain(vec![[0.0, 0.0], [40.0, 0.0], [40.0, 6.0], [0.0, 6.0]]);
@@ -37,7 +37,7 @@ fn a_wider_bend_in_a_band_gets_a_stroke_along_its_middle() {
 fn rest_only_pocket_only_cuts_the_wall() {
     let mut o = op(OpKind::Pocket, vec![Path::closed(rect([5.0, 5.0], 3.0, 3.0, 0.0))]);
     o.rest_only = true;
-    let cut = cuts(&generate(&o, M, &J, None).unwrap());
+    let cut = cuts(&generate(&o, M, &SHEET, None).unwrap());
     assert!(cut.iter().filter(|p| p[2] < 0.0).all(|p| (p[0] - 5.0).abs().max((p[1] - 5.0).abs()) > 1.3));
 }
 
@@ -50,7 +50,7 @@ fn a_lobe_the_next_ring_misses_is_cut_along_its_middle() {
     let shape = vec![[0.0, 0.0], [30.0, 0.0], [30.0, 2.0], [45.0, 6.0], [30.0, 10.0], [30.0, 12.0], [0.0, 12.0]];
     let mut o = pocket_of(vec![Path::closed(shape.clone())], 3.175, 0.94);
     o.cut_depth = 1.0;
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     let field = Field::build(&o.paths, o.tool.dia, 400).unwrap();
     let r = 3.175 / 2.0;
     // Somewhere in the nose further from the walls than the first ring's reach is reached.
@@ -87,7 +87,7 @@ fn a_pocket_leaves_nothing_a_tool_could_reach() {
     {
         for stepover in [0.4, 0.6, 0.9] {
             let o = pocket_of(vec![path.clone()], 3.175, stepover);
-            let moves = generate(&o, M, &J, None).unwrap();
+            let moves = generate(&o, M, &SHEET, None).unwrap();
             let left = left_in(&o, &moves);
             assert!(left.is_empty(), "{name} at {stepover}: {} spots such as {:?}", left.len(), left.first());
         }
@@ -99,7 +99,7 @@ fn the_spots_cut_stay_clear_of_the_walls_at_every_depth() {
     let mut o = pocket_of(vec![bent_band(9.0)], 3.175, 0.9);
     o.cut_depth = 3.0;
     o.tool.pass_depth = 1.0;
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     for m in moves.iter().filter(|m| !m.rapid) {
         let d = distance_to_path([m.p[0], m.p[1]], &o.paths[0]);
         assert!(d >= 3.175 / 2.0 - 0.03, "into the wall at {:?}: {d}", m.p);
@@ -132,7 +132,7 @@ fn nothing_extra_is_cut_where_the_passes_already_cleared_everything() {
 fn a_pocket_for_the_rest_of_a_larger_tool_adds_nothing() {
     let mut o = pocket_of(vec![bent_band(9.0)], 3.175, 0.9);
     o.rest_only = true;
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     let plunges = moves.windows(2).filter(|w| w[0].rapid && !w[1].rapid).count();
     assert_eq!(plunges, 1, "only the wall");
 }
@@ -141,17 +141,17 @@ fn a_pocket_for_the_rest_of_a_larger_tool_adds_nothing() {
 fn long_slanted_slots_beside_each_other_each_get_a_fine_grid() {
     // Their boxes all overlap, but their lines are far apart.
     let slot = |x: f64| Path::closed(vec![[x, 0.0], [x + 400.0, 300.0], [x + 396.0, 305.0], [x - 4.0, 5.0]]);
-    let paths = vec![slot(0.0), slot(40.0), slot(80.0)];
+    let paths = vec![slot(10.0), slot(50.0), slot(90.0)];
     assert_eq!(regions(&paths, 7.0, true).len(), 3);
     let o = pocket_of(paths, 3.175, 0.9);
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     assert!(left_in(&o, &moves).is_empty());
     // An island in the middle of a pocket stays with it, whatever the distance.
     let plate = Path::closed(rect([100.0, 100.0], 180.0, 180.0, 0.0));
     let island = Path::closed(circle([100.0, 100.0], 5.0));
     assert_eq!(regions(&[plate.clone(), island.clone()], 7.0, true).len(), 1);
     let o = pocket_of(vec![plate, island], 3.175, 0.4);
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     for m in moves.iter().filter(|m| !m.rapid) {
         assert!((m.p[0] - 100.0).hypot(m.p[1] - 100.0) >= 5.0 + 3.175 / 2.0 - 0.05, "into the island at {:?}", m.p);
     }
@@ -165,7 +165,7 @@ fn even_a_thin_sliver_in_a_bend_is_cleared() {
     let mut outline: Vec<P> = (0..=90).map(|k| curve(30.0, k as f64 / 90.0 * std::f64::consts::FRAC_PI_2)).collect();
     outline.extend((0..=90).rev().map(|k| curve(30.0 - 6.6, k as f64 / 90.0 * std::f64::consts::FRAC_PI_2)));
     let o = pocket_of(vec![Path::closed(outline)], 3.175, 0.94);
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     let field = Field::build_to(&o.paths, o.tool.dia, 900, o.tool.dia / 64.0).unwrap();
     let cuts: Vec<P> = moves
         .windows(2)
@@ -199,9 +199,9 @@ fn the_small_tool_clears_what_the_large_one_could_not_reach() {
     let mut big = o.tool.clone();
     big.dia = 1.0;
     o.clearance_tool = Some(big);
-    let with_rest = generate(&o, M, &J, None).unwrap().to_vec();
+    let with_rest = generate(&o, M, &SHEET, None).unwrap().to_vec();
     o.clearance_tool = None;
-    let wall_only = generate(&o, M, &J, None).unwrap().to_vec();
+    let wall_only = generate(&o, M, &SHEET, None).unwrap().to_vec();
     // The slot's middle line: the wall pass alone stays 0.0625 from the walls and can't reach it.
     let near_mid = |moves: &[Move]| moves.iter().any(|m| !m.rapid && (m.p[0] - 2.0).abs() < 0.12 && m.p[1] > 4.8 && m.p[1] < 6.5);
     assert!(!near_mid(&wall_only));
@@ -239,11 +239,11 @@ fn a_chain_of_clearing_tools_leaves_each_only_what_the_one_before_missed() {
     };
     let mut middle = o.clone();
     (middle.tool, middle.clearance_tool, middle.more_clearance, middle.rest_only) = (tool(0.375), Some(tool(1.0)), Vec::new(), true);
-    assert!(near_mid(&generate(&middle, M, &J, None).unwrap()), "the middle tool clears the slot");
+    assert!(near_mid(&generate(&middle, M, &SHEET, None).unwrap()), "the middle tool clears the slot");
     // The toolpath's own tool after both: the slot is already cleared, so only its wall.
     o.rest_only = true;
-    assert!(!near_mid(&generate(&o, M, &J, None).unwrap()), "the small tool leaves the slot's middle alone");
+    assert!(!near_mid(&generate(&o, M, &SHEET, None).unwrap()), "the small tool leaves the slot's middle alone");
     // With only the big one before it, the small tool would clear the slot itself.
     o.more_clearance.clear();
-    assert!(near_mid(&generate(&o, M, &J, None).unwrap()));
+    assert!(near_mid(&generate(&o, M, &SHEET, None).unwrap()));
 }

@@ -65,6 +65,7 @@ impl Machining {
         let asked = toolpath::deepest_cut_in(&form, work.doc.job.thickness()) > work.doc.job.deepest_allowed() + crate::geom::SAME;
         let (first, count) = (editing.unwrap_or(work.doc.toolpaths.len()), made.len());
         let made = self.keep_calculated(work, made, editing);
+        say_left_out(work, &form);
         // Its tools as the form set them are their rows' now: the other toolpaths follow.
         work.doc.tools_to_rows(&form);
         warn_of_codes(work);
@@ -73,6 +74,14 @@ impl Machining {
         }
         warn_of_pieces(work, &(first..first + count).collect::<Vec<_>>());
         made
+    }
+}
+
+/// Says which shapes outside the material were left out: at once, and again in the checks.
+fn say_left_out(work: &mut Work, form: &toolpath::Op) {
+    let size = toolpath::JobSize::new(work.doc.job.width(), work.doc.job.height(), work.doc.job.thickness());
+    if let Some(note) = toolpath::left_out_note(form, &size) {
+        work.notices.status = note;
     }
 }
 

@@ -13,7 +13,7 @@ use burin_geometry::geom::{circle, rect};
 /// - every other cut does, within the toolpath's tolerance.
 fn helix_faults(o: &Op) -> Vec<String> {
     let (d, clear) = (o.tool.dia, o.tool.dia / 2.0 + o.allowance);
-    let (moves, mut out) = made_and_checked(o, M, &J, None);
+    let (moves, mut out) = made_and_checked(o, M, &SHEET, None);
     let field = pocket_field(o);
     let (middle, r) = adaptive_helix(&field, &o.paths, d / 2.0, clear);
     let room = o.paths.iter().map(|s| distance_to_path(middle, s)).fold(f64::MAX, f64::min) - clear;
@@ -70,7 +70,7 @@ fn adaptive_clearing_comes_down_in_a_helix_with_ramping_on() {
     o.adaptive = true;
     o.ramp = true;
     o.ramp_kind = RampKind::Spiral;
-    let moves = generate(&o, M, &J, None).unwrap().to_vec();
+    let moves = generate(&o, M, &SHEET, None).unwrap().to_vec();
     // The first cut into the material, at each depth, goes down sideways round the helix.
     let downs: Vec<&[Move]> = moves.windows(2).filter(|w| !w[1].rapid && w[1].p[2] < w[0].p[2] - 1e-9 && w[1].p[2] < -1e-9).collect();
     let first = downs.first().unwrap();

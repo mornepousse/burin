@@ -190,3 +190,42 @@ fn a_loaded_post_processor_writes_the_machine_file() {
     assert_eq!(a.machining.machine_files.posts.index, 0, "falls back to a built-in format");
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+/// A profile on a circle in the 10 inch material and one past its right edge cuts only the first,
+/// says so at once and in the checks, and cuts the second again once the material is wide enough.
+#[test]
+fn a_shape_outside_the_material_waits_until_the_material_grows() {
+    let mut a = working();
+    let inside = add_circle(&mut a, [3.0, 5.0], 1.0);
+    let outside = add_circle(&mut a, [13.0, 5.0], 1.0);
+    a.work.selection.shapes = vec![inside, outside];
+    a.start_op(OpKind::Profile);
+    a.calculate_op();
+    assert_eq!(a.work.doc.toolpaths.len(), 1);
+    let near = |a: &App, x: f64| a.work.doc.toolpaths[0].moves().iter().any(|m| !m.rapid && (m.p[0] - x).hypot(m.p[1] - 5.0) < 1.5);
+    assert!(near(&a, 3.0) && !near(&a, 13.0), "only the shape in the material is cut");
+    assert!(a.work.notices.status.starts_with("1 shape outside the material is left out."), "{}", a.work.notices.status);
+    let said: Vec<String> = crate::ui::toolpaths::checks::check_all(&a, Some(0)).into_iter().map(|f| f.text).collect();
+    assert!(said.iter().any(|t| t == "1 shape outside the material is left out."), "{said:?}");
+    assert!(!said.iter().any(|t| t.contains("cutting move")), "not said twice: {said:?}");
+    assert_eq!(a.work.doc.toolpaths[0].op.paths.len(), 2, "the shape stays on the toolpath");
+    a.work.doc.job.set_width(20.0);
+    a.recalculate_all();
+    assert!(near(&a, 3.0) && near(&a, 13.0), "the shape is cut again");
+    let said = crate::ui::toolpaths::checks::check_all(&a, Some(0));
+    assert!(!said.iter().any(|f| f.text.contains("outside the material")), "{said:?}");
+}
+
+/// With every shape outside the material, the form says why and no toolpath is made.
+#[test]
+fn a_toolpath_with_every_shape_outside_the_material_is_not_made() {
+    let mut a = working();
+    add_circle(&mut a, [5.0, 12.0], 1.0);
+    a.start_op(OpKind::Pocket);
+    a.calculate_op();
+    match &a.machining.right {
+        RightMode::Op { error: Some(e), .. } => assert!(e.contains("outside the material"), "{e}"),
+        other => panic!("expected an explanation, got {other:?}"),
+    }
+    assert!(a.work.doc.toolpaths.is_empty());
+}

@@ -10,6 +10,7 @@ use emit::*;
 pub use formulas::Formulas;
 pub use height_fault::HeightFault;
 pub use held::{cuts_free, ends_where_held, Held};
+pub use in_material::{left_out_note, none_in_material, shapes_outside};
 pub use job::{JobSize, Machine};
 use leads::*;
 use model::*;
@@ -41,6 +42,7 @@ mod emit;
 mod formulas;
 mod height_fault;
 mod held;
+mod in_material;
 mod job;
 mod leads;
 mod model;
@@ -88,9 +90,13 @@ pub fn trim(v: f64) -> String {
     }
 }
 
-/// Builds the moves of a cutting path; returns an explanation when it can't be made.
+/// Builds the moves of a cutting path, leaving out the shapes outside the material; returns an
+/// explanation when it can't be made.
 pub fn generate(op: &Op, machine: Machine, job: &JobSize, model: Option<&Grid>) -> Result<Vec<Move>, String> {
     refuse_bad_numbers(op, &machine)?;
+    // Shapes outside the material are left out; they stay on the toolpath for when it grows.
+    let kept = in_material::within_material(op, job)?;
+    let op: &Op = &kept;
     refuse_bad_selection(op, model)?;
     refuse_bad_kind_settings(op)?;
     let top = model.map_or(0.0, |g| machine.model_top(job.thickness(), g.max() as f64));

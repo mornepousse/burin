@@ -7,6 +7,7 @@ use burin_geometry::geom::{circle, rect};
 mod adaptive;
 mod adaptive_helix;
 mod drilling;
+mod in_material;
 mod leads;
 mod machine_file;
 mod order;
@@ -29,8 +30,10 @@ mod vcarve_flat;
 
 const M: Machine = Machine::new(0.2, [0.0, 0.0, 0.8], 0.2);
 const J: JobSize = JobSize::new(10.0, 10.0, 0.5);
-/// Material thick enough for a carving never to reach its bottom.
-const THICK: JobSize = JobSize::new(10.0, 10.0, 50.0);
+/// As `J`, wide enough for the shapes drawn in millimetres: shapes outside the material are left out.
+const SHEET: JobSize = JobSize::new(2000.0, 2000.0, 0.5);
+/// Material thick enough for a carving never to reach its bottom, and wide enough for any shape.
+const THICK: JobSize = JobSize::new(1000.0, 1000.0, 50.0);
 
 /// What a toolpath is checked against: its machine, its tool, how far below the top of the
 /// material it may cut, and whether its heights follow a 3D model (fast moves then come down to
@@ -276,7 +279,7 @@ fn made_and_checked(o: &Op, m: Machine, job: &JobSize, model: Option<&Grid>) -> 
 
 /// The toolpath, which must be safe to run.
 fn safe(o: &Op) -> Vec<Move> {
-    let (moves, found) = made_and_checked(o, M, &J, None);
+    let (moves, found) = made_and_checked(o, M, &SHEET, None);
     assert!(found.is_empty(), "{} faults, the first: {}", found.len(), found[0]);
     moves
 }

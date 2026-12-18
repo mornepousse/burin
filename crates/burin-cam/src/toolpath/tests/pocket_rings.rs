@@ -6,7 +6,7 @@ use burin_geometry::geom::{circle, rect};
 #[test]
 fn pocket_covers_the_middle_and_keeps_off_the_wall() {
     let o = op(OpKind::Pocket, vec![Path::closed(rect([5.0, 5.0], 3.0, 3.0, 0.0))]);
-    let cut = cuts(&generate(&o, M, &J, None).unwrap());
+    let cut = cuts(&generate(&o, M, &SHEET, None).unwrap());
     let d_centre = cut.iter().filter(|p| p[2] < 0.0).map(|p| (p[0] - 5.0).abs().max((p[1] - 5.0).abs())).fold(9.0, f64::min);
     assert!(d_centre < 0.2, "gets near the centre ({d_centre})");
     for p in cut.iter().filter(|p| p[2] < 0.0) {
@@ -21,12 +21,12 @@ fn a_pocket_cuts_a_hole_just_as_wide_as_the_tool() {
     let mut o = op(OpKind::Pocket, vec![Path::closed(circle([5.0, 5.0], 0.0))]);
     let r = o.tool.dia / 2.0;
     o.paths = vec![Path::closed(circle([5.0, 5.0], r))];
-    let cuts: Vec<[f64; 3]> = generate(&o, M, &J, None).unwrap().iter().filter(|m| !m.rapid && m.p[2] < 0.0).map(|m| m.p).collect();
+    let cuts: Vec<[f64; 3]> = generate(&o, M, &SHEET, None).unwrap().iter().filter(|m| !m.rapid && m.p[2] < 0.0).map(|m| m.p).collect();
     assert!(!cuts.is_empty(), "the hole is cut");
     assert!(cuts.iter().all(|p| (p[0] - 5.0).hypot(p[1] - 5.0) < r * 0.05), "in its middle");
     // A hole a little narrower than the tool isn't: nothing fits.
     o.paths = vec![Path::closed(circle([5.0, 5.0], r * 0.9))];
-    assert!(generate(&o, M, &J, None).is_err());
+    assert!(generate(&o, M, &SHEET, None).is_err());
 }
 
 /// A round pocket whose last ring leaves its middle uncut, more than the tool's radius past the
@@ -40,7 +40,7 @@ fn a_round_pocket_ends_with_a_plunge_in_its_middle() {
     o.stepover = 2.96;
     o.cut_depth = 3.0;
     o.tool.pass_depth = 3.0;
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     let cuts: Vec<&Move> = moves.iter().filter(|m| m.p[2] < 0.0).collect();
     let last = cuts.last().unwrap();
     assert!((last.p[0] - 20.0).hypot(last.p[1] - 20.0) < 0.1, "it ends in the middle: {:?}", last.p);
@@ -63,7 +63,7 @@ fn a_pocket_stays_down_from_one_depth_to_the_next() {
     o.cut_depth = 0.375;
     o.tool.pass_depth = 0.125;
     let lifts = |o: &Op| {
-        let moves = generate(o, M, &J, None).unwrap();
+        let moves = generate(o, M, &SHEET, None).unwrap();
         moves.windows(2).filter(|w| w[1].rapid && w[1].p[2] > w[0].p[2] + 1e-9 && w[0].p[2] < 0.0).count()
     };
     o.fewer_lifts = false;
@@ -72,7 +72,7 @@ fn a_pocket_stays_down_from_one_depth_to_the_next() {
     let after = lifts(&o);
     assert!(after + 2 <= before, "two lifts fewer for three depths: {after} vs {before}");
     // Every depth still reaches the bottom.
-    let lowest = cuts(&generate(&o, M, &J, None).unwrap()).iter().map(|p| p[2]).fold(0.0, f64::min);
+    let lowest = cuts(&generate(&o, M, &SHEET, None).unwrap()).iter().map(|p| p[2]).fold(0.0, f64::min);
     assert!((lowest + 0.375).abs() < 1e-9, "{lowest}");
 }
 
@@ -94,7 +94,7 @@ fn a_curved_strip_pocket_keeps_off_the_walls_and_lifts_once_per_depth() {
     }));
     let strip = Path::closed(pts);
     let o = op(OpKind::Pocket, vec![strip.clone()]);
-    let m = generate(&o, M, &J, None).unwrap();
+    let m = generate(&o, M, &SHEET, None).unwrap();
     let r = o.tool.dia / 2.0;
     let walls: Vec<(P, P)> = (0..strip.pts.len()).map(|i| (strip.pts[i], strip.pts[(i + 1) % strip.pts.len()])).collect();
     let mut closest = f64::MAX;
@@ -136,7 +136,7 @@ fn ring_pockets_finish_a_branch_before_lifting_to_the_next() {
         [0.0, 30.0],
     ]);
     let o = op(OpKind::Pocket, vec![shape]);
-    let m = generate(&o, M, &J, None).unwrap();
+    let m = generate(&o, M, &SHEET, None).unwrap();
     let radius = o.tool.dia / 2.0;
     let field = Field::build(&o.paths, o.tool.dia, 400).unwrap();
     let mut levels: Vec<f64> = m.iter().filter(|x| !x.rapid && x.p[2] < -1e-9).map(|x| x.p[2]).collect();
@@ -162,7 +162,7 @@ fn ring_pockets_reach_their_corners_without_lifting() {
     let mut o = op(OpKind::Pocket, shapes);
     // A wide stepover leaves the corners between rings.
     o.stepover = o.tool.dia * 0.85;
-    let m = generate(&o, M, &J, None).unwrap();
+    let m = generate(&o, M, &SHEET, None).unwrap();
     let radius = o.tool.dia / 2.0;
     let field = Field::build(&o.paths, o.tool.dia, 400).unwrap();
     let mut levels: Vec<f64> = m.iter().filter(|x| !x.rapid && x.p[2] < -1e-9).map(|x| x.p[2]).collect();
@@ -192,7 +192,7 @@ fn a_long_slot_barely_wider_than_the_tool_is_still_cut() {
     o.tool.dia = 3.125;
     o.tool.pass_depth = 100.0;
     o.cut_depth = 3.0;
-    let c = cuts(&generate(&o, M, &J, None).unwrap());
+    let c = cuts(&generate(&o, M, &SHEET, None).unwrap());
     for (x, y) in [(50.0, 400.0), (190.0, 900.0)] {
         let along: Vec<_> = c.iter().filter(|p| (p[0] - x).abs() < 0.2).collect();
         let top = along.iter().map(|p| p[1]).fold(f64::MIN, f64::max);
@@ -215,7 +215,7 @@ fn a_round_pocket_ends_with_its_small_middle_ring() {
         })
         .collect();
     let o = pocket_of(vec![Path::closed(ring)], 3.175, 0.4);
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     let near: Vec<f64> =
         moves.iter().filter(|m| !m.rapid && m.p[2] < -1e-6).map(|m| (m.p[0] - c[0]).hypot(m.p[1] - c[1])).filter(|d| *d < 1.0).collect();
     assert!(near.iter().any(|d| (d - 0.2125).abs() < 0.03), "no ring 0.21 from the middle: {:?}", &near[..near.len().min(8)]);
@@ -234,7 +234,7 @@ fn a_hole_hardly_wider_than_the_tool_gets_its_one_ring() {
         })
         .collect();
     let o = pocket_of(vec![Path::closed(ring)], 3.175, 0.4);
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     let cut: Vec<[f64; 3]> = moves.iter().filter(|m| !m.rapid && m.p[2] < -1e-6).map(|m| m.p).collect();
     let far = cut.iter().map(|p| (p[0] - c[0]).hypot(p[1] - c[1])).fold(0.0, f64::max);
     assert!((far - 0.2125).abs() < 0.03, "the furthest cut is {far:.3} from the middle: {:?}", &cut[..cut.len().min(6)]);
@@ -248,7 +248,7 @@ fn a_ring_meets_an_islands_ring_at_a_sharp_corner() {
     let outer = Path::closed(rect([60.0, 50.0], 90.0, 70.0, 0.0));
     let island = Path::closed(circle([40.0, 50.0], 10.0));
     let o = pocket_of(vec![outer, island], 6.0, 0.4);
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     let near = moves.iter().filter(|m| !m.rapid).map(|m| (m.p[0] - 37.0).hypot(m.p[1] - 27.6)).fold(f64::MAX, f64::min);
     assert!(near < 0.05, "the corner is cut {near} short");
 }
@@ -260,7 +260,7 @@ fn a_ring_meets_an_islands_ring_at_a_sharp_corner() {
 fn a_wide_stepover_reaches_into_the_corners() {
     let mut o = pocket_of(vec![Path::closed(rect([50.0, 50.0], 40.0, 20.0, 0.0))], 3.175, 0.94);
     o.cut_depth = 1.0;
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     let r = 3.175 / 2.0;
     let step = 3.175 * 0.94;
     // The corner of the second ring, and where its ear ends: 3.18 in from both walls.
@@ -301,7 +301,7 @@ fn a_ring_with_no_width_is_not_cut() {
         [120.0, 45.0],
     ];
     let o = pocket_of(vec![Path::closed(shape)], 6.0, 0.4);
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     let along_middle = moves.windows(2).filter(|w| !w[1].rapid).filter(|w| {
         let mid = [(w[0].p[0] + w[1].p[0]) / 2.0, (w[0].p[1] + w[1].p[1]) / 2.0];
         (w[0].p[1] - w[1].p[1]).abs() < 0.01
@@ -321,7 +321,7 @@ fn a_ring_with_no_width_is_not_cut() {
 fn a_ring_pocket_starts_on_the_side_of_the_shape_start() {
     let first_cut = |pts: Vec<P>| {
         let o = pocket_of(vec![Path::closed(pts)], 3.0, 0.4);
-        let moves = generate(&o, M, &J, None).unwrap();
+        let moves = generate(&o, M, &SHEET, None).unwrap();
         let c = cuts(&moves);
         c[0]
     };
@@ -340,10 +340,10 @@ fn a_pocket_stays_down_from_ring_to_ring_and_within_its_walls() {
     // One way down for each of the two depths, not one for each ring; staying down from one
     // depth to the next, only the first comes from above.
     o.fewer_lifts = false;
-    let lifting = generate(&o, M, &J, None).unwrap();
+    let lifting = generate(&o, M, &SHEET, None).unwrap();
     assert_eq!(lifting.windows(2).filter(|w| w[0].rapid && !w[1].rapid).count(), 2);
     o.fewer_lifts = true;
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     let plunges = moves.windows(2).filter(|w| w[0].rapid && !w[1].rapid).count();
     assert_eq!(plunges, 1);
     for m in moves.iter().filter(|m| !m.rapid) {
@@ -371,7 +371,7 @@ fn a_pocket_lifts_rather_than_cross_an_island() {
         [0.0, 40.0],
     ];
     let o = pocket_of(vec![Path::closed(shape)], 6.0, 0.4);
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     for w in moves.windows(2).filter(|w| !w[1].rapid) {
         let mid = [(w[0].p[0] + w[1].p[0]) / 2.0, (w[0].p[1] + w[1].p[1]) / 2.0];
         assert!(distance_to_path(mid, &o.paths[0]) >= 3.0 - 0.05, "cutting into the neck at {mid:?}");

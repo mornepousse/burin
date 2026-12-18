@@ -28,7 +28,7 @@ fn the_order_with_the_least_travel_of_those_ticked_is_used() {
     o.side = Side::On;
     o.order_choices = Some(OrderChoices { selection: false, left_to_right: true, bottom_to_top: true, grid: false, shortest: false });
     let order = |o: &Op| -> Vec<i64> {
-        let c = cuts(&generate(o, M, &J, None).unwrap());
+        let c = cuts(&generate(o, M, &SHEET, None).unwrap());
         let mut out: Vec<i64> = Vec::new();
         for p in c {
             let row = (p[1] / 3.0).round() as i64;
@@ -50,9 +50,9 @@ fn nothing_ticked_tries_the_same_three_as_the_default() {
     o.cut_depth = 0.1;
     o.side = Side::On;
     o.order_choices = Some(OrderChoices::default());
-    let usual = cuts(&generate(&o, M, &J, None).unwrap());
+    let usual = cuts(&generate(&o, M, &SHEET, None).unwrap());
     o.order_choices = Some(OrderChoices { selection: false, left_to_right: false, bottom_to_top: false, grid: false, shortest: false });
-    assert_eq!(cuts(&generate(&o, M, &J, None).unwrap()), usual);
+    assert_eq!(cuts(&generate(&o, M, &SHEET, None).unwrap()), usual);
 }
 
 #[test]
@@ -92,7 +92,7 @@ fn a_grid_goes_on_to_the_nearest_cell_each_time() {
     o.cut_depth = 0.1;
     o.side = Side::On;
     o.order_choices = Some(OrderChoices { selection: false, left_to_right: false, bottom_to_top: false, grid: true, shortest: false });
-    let c = cuts(&generate(&o, M, &J, None).unwrap());
+    let c = cuts(&generate(&o, M, &SHEET, None).unwrap());
     let mut seq: Vec<(i64, i64)> = Vec::new();
     for p in c {
         let k = ((p[0] / 2.0).round() as i64, (p[1] / 2.5).round() as i64);
@@ -126,7 +126,7 @@ fn a_worked_out_loop_starts_level_with_the_start_of_its_shape() {
     o.cut_depth = 0.1;
     o.side = Side::Outside;
     o.start_at = StartAt::Keep;
-    let first = cuts(&generate(&o, M, &J, None).unwrap())[0];
+    let first = cuts(&generate(&o, M, &SHEET, None).unwrap())[0];
     assert!((first[0] - 70.125).abs() < 0.01 && (first[1] - 50.0).abs() < 1e-6, "{first:?}");
 }
 
@@ -136,13 +136,13 @@ fn holes_are_cut_before_the_part_around_them() {
     o.tool.pass_depth = 10.0;
     o.cut_depth = 0.25;
     o.side = Side::On;
-    let c = cuts(&generate(&o, M, &J, None).unwrap());
+    let c = cuts(&generate(&o, M, &SHEET, None).unwrap());
     let near_middle = |p: &[f64; 3]| (p[0] - 5.0).abs() < 1.0 && (p[1] - 5.0).abs() < 1.0;
     assert!(near_middle(&c[0]), "the hole first: {:?}", c[0]);
     assert!(!near_middle(c.last().unwrap()));
     // Whatever order the shapes are chosen in.
     o.order_choices = Some(OrderChoices { selection: true, left_to_right: false, bottom_to_top: false, grid: false, shortest: false });
-    let c = cuts(&generate(&o, M, &J, None).unwrap());
+    let c = cuts(&generate(&o, M, &SHEET, None).unwrap());
     assert!(near_middle(&c[0]));
 }
 
@@ -153,7 +153,7 @@ fn worked_out_outlines_follow_the_order_shapes_were_clicked() {
     o.cut_depth = 0.25;
     o.side = Side::Outside;
     o.order_choices = Some(OrderChoices { selection: true, left_to_right: false, bottom_to_top: false, grid: false, shortest: false });
-    let c = cuts(&generate(&o, M, &J, None).unwrap());
+    let c = cuts(&generate(&o, M, &SHEET, None).unwrap());
     let mut seq: Vec<i64> = Vec::new();
     for p in c {
         let k = (p[0] / 3.0).round() as i64;
@@ -172,9 +172,9 @@ fn with_several_orders_ticked_the_travel_is_short() {
     o.cut_depth = 1.0;
     o.side = Side::On;
     o.order_choices = Some(OrderChoices { selection: false, left_to_right: true, bottom_to_top: false, grid: false, shortest: false });
-    let left_to_right = rapid_travel(&generate(&o, M, &J, None).unwrap());
+    let left_to_right = rapid_travel(&generate(&o, M, &SHEET, None).unwrap());
     o.order_choices = Some(OrderChoices::default());
-    let several = rapid_travel(&generate(&o, M, &J, None).unwrap());
+    let several = rapid_travel(&generate(&o, M, &SHEET, None).unwrap());
     assert!(several < left_to_right * 0.6, "{several} against {left_to_right}");
     // Each block is finished before going on to the next, near enough a tour of the four.
     assert!(several < 1900.0, "{several}");
@@ -188,7 +188,8 @@ fn a_single_order_ticked_is_kept_to() {
     o.cut_depth = 1.0;
     o.side = Side::On;
     o.order_choices = Some(OrderChoices { selection: false, left_to_right: true, bottom_to_top: false, grid: false, shortest: false });
-    let starts: Vec<f64> = generate(&o, M, &J, None).unwrap().windows(2).filter(|w| w[0].rapid && !w[1].rapid).map(|w| w[1].p[0]).collect();
+    let starts: Vec<f64> =
+        generate(&o, M, &SHEET, None).unwrap().windows(2).filter(|w| w[0].rapid && !w[1].rapid).map(|w| w[1].p[0]).collect();
     assert!(starts.windows(2).all(|w| w[1] >= w[0] - 6.1), "left to right, whatever the travel: {starts:?}");
 }
 
@@ -262,7 +263,7 @@ fn what_is_inside_another_stays_first_however_short_the_way() {
     o.tool.pass_depth = 10.0;
     o.cut_depth = 1.0;
     o.side = Side::On;
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     let starts: Vec<[f64; 3]> = moves.windows(2).filter(|w| w[0].rapid && !w[1].rapid).map(|w| w[1].p).collect();
     // The plate's outline is cut after all sixteen squares it holds.
     let plate_at = starts.iter().position(|p| (p[0] - 35.0).abs() > 34.9 || (p[1] - 35.0).abs() > 34.9).unwrap();
@@ -297,7 +298,7 @@ fn each_chosen_point_moves_the_start_of_a_shape() {
     let spots = [[10.0, 60.0], [50.0, 60.0], [90.0, 60.0], [90.0, 50.0], [90.0, 40.0], [50.0, 40.0], [10.0, 40.0], [10.0, 50.0]];
     for (i, spot) in spots.iter().enumerate() {
         o.start_at = StartAt::Near(i as u8);
-        let first = cuts(&generate(&o, M, &J, None).unwrap())[0];
+        let first = cuts(&generate(&o, M, &SHEET, None).unwrap())[0];
         assert!((first[0] - spot[0]).abs() < 1e-6 && (first[1] - spot[1]).abs() < 1e-6, "{i}: {first:?}");
     }
 }
@@ -309,9 +310,9 @@ fn an_open_line_starts_from_the_end_nearer_the_chosen_point() {
     o.cut_depth = 0.1;
     o.side = Side::On;
     o.start_at = StartAt::Near(7);
-    assert!((cuts(&generate(&o, M, &J, None).unwrap())[0][0] - 10.0).abs() < 1e-6, "left");
+    assert!((cuts(&generate(&o, M, &SHEET, None).unwrap())[0][0] - 10.0).abs() < 1e-6, "left");
     o.start_at = StartAt::Near(3);
-    assert!((cuts(&generate(&o, M, &J, None).unwrap())[0][0] - 90.0).abs() < 1e-6, "right");
+    assert!((cuts(&generate(&o, M, &SHEET, None).unwrap())[0][0] - 90.0).abs() < 1e-6, "right");
 }
 
 #[test]
@@ -324,11 +325,11 @@ fn leads_leave_the_start_where_it_is_unless_a_point_is_chosen() {
     o.lead = true;
     o.lead_distance = 1.0;
     o.start_at = StartAt::Optimize;
-    let optimised = generate(&o, M, &J, None).unwrap();
+    let optimised = generate(&o, M, &SHEET, None).unwrap();
     o.start_at = StartAt::Keep;
-    assert_eq!(cuts(&optimised), cuts(&generate(&o, M, &J, None).unwrap()));
+    assert_eq!(cuts(&optimised), cuts(&generate(&o, M, &SHEET, None).unwrap()));
     o.start_at = StartAt::Near(5);
-    assert_ne!(cuts(&optimised), cuts(&generate(&o, M, &J, None).unwrap()));
+    assert_ne!(cuts(&optimised), cuts(&generate(&o, M, &SHEET, None).unwrap()));
 }
 
 #[test]
@@ -348,7 +349,7 @@ fn a_kept_start_point_stays_kept() {
     o.cut_depth = 0.1;
     o.side = Side::On;
     o.start_at = StartAt::Keep;
-    let first = cuts(&generate(&o, M, &J, None).unwrap())[0];
+    let first = cuts(&generate(&o, M, &SHEET, None).unwrap())[0];
     assert!(path.iter().any(|p| (p[0] - first[0]).abs() < 1e-9 && (p[1] - first[1]).abs() < 1e-9), "{first:?}");
 }
 
@@ -361,10 +362,10 @@ fn open_lines_start_from_the_nearer_end_when_either_way_is_ticked() {
     o.order_choices = None;
     o.tool.pass_depth = 10.0;
     // Between the lines: the trips out from home and back left out.
-    let travel = |o: &Op| rapid_travel(working_moves(&generate(o, M, &J, None).unwrap()));
+    let travel = |o: &Op| rapid_travel(working_moves(&generate(o, M, &SHEET, None).unwrap()));
     let drawn = travel(&o);
     o.open_either_way = true;
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     let second_start = moves.iter().filter(|m| !m.rapid && m.p[2] < 0.0 && (m.p[1] - 2.0).abs() < 1e-9).map(|m| m.p[0]).next().unwrap();
     assert!((second_start - 4.0).abs() < 1e-9, "the second line from its end at x = 4, not 8: {second_start}");
     assert!(travel(&o) < drawn - 3.0, "{} against {drawn}", travel(&o));

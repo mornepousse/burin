@@ -50,7 +50,7 @@ fn run_gcode(text: &str) -> Vec<[f64; 3]> {
 
 fn profile_output(arcs: Option<f64>, origin: [f64; 2]) -> (String, Vec<Move>, Op) {
     let o = op(OpKind::Profile, vec![Path::closed(circle([5.0, 5.0], 1.2)), Path::closed(rect([2.0, 2.0], 1.0, 1.0, 0.0))]);
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     let text = gcode(
         &[PostPath { name: "p", tool: &o.tool, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: None }],
         &PostSettings {
@@ -71,7 +71,7 @@ fn profile_output(arcs: Option<f64>, origin: [f64; 2]) -> (String, Vec<Move>, Op
 #[test]
 fn gcode_uses_units_origin_and_z_shift() {
     let o = op(OpKind::Drill, vec![Path::closed(circle([2.0, 3.0], 0.2))]);
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     let t = o.tool.clone();
     let text = gcode(
         &[PostPath { name: "Drill 1", tool: &t, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: None }],
@@ -162,7 +162,7 @@ fn a_file_only_goes_home_at_its_very_start_and_end() {
         o.side = Side::On;
         o
     };
-    let moves = generate(&o([5.0, 5.0]), M, &J, None).unwrap();
+    let moves = generate(&o([5.0, 5.0]), M, &SHEET, None).unwrap();
     assert_eq!(moves[0].p, M.home(), "a toolpath on its own starts at home");
     assert_eq!(moves[moves.len() - 1].p, M.home(), "and ends there");
     let working = working_moves(&moves);
@@ -195,7 +195,7 @@ fn a_tool_is_changed_at_home_and_the_spindle_given_time_to_start() {
     let routes: Vec<Vec<Move>> = ops
         .iter()
         .enumerate()
-        .map(|(k, o)| route_in_file(&generate(o, m, &J, None).unwrap(), None, home, k == 0, k + 1 == ops.len()).0)
+        .map(|(k, o)| route_in_file(&generate(o, m, &SHEET, None).unwrap(), None, home, k == 0, k + 1 == ops.len()).0)
         .collect();
     let paths: Vec<PostPath> = ops
         .iter()
@@ -233,7 +233,7 @@ fn a_tool_is_changed_at_home_and_the_spindle_given_time_to_start() {
     assert!(!plain.contains("G4"), "{plain}");
     assert_eq!(plain.lines().count() + 2, lines.len());
     // A route that already ends at home is not sent there twice.
-    let (ended, _) = route_in_file(&generate(&ops[1], m, &J, None).unwrap(), None, home, false, true);
+    let (ended, _) = route_in_file(&generate(&ops[1], m, &SHEET, None).unwrap(), None, home, false, true);
     let mut twice = paths.clone();
     twice[1].moves = &ended;
     assert_eq!(gcode(&twice, &settings(0.0)).matches(at_home).count(), 3);
@@ -244,7 +244,7 @@ fn names_never_put_one_comment_inside_another() {
     let mut o = op(OpKind::Profile, vec![Path::closed(rect([10.0, 10.0], 4.0, 4.0, 0.0))]);
     o.tool.name = "End Mill (6 mm)".into();
     o.name = "Outside (top)".into();
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     let path = PostPath { name: &o.name, tool: &o.tool, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: None };
     let text = gcode(
         &[path],

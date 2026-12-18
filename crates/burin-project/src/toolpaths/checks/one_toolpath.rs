@@ -35,6 +35,7 @@ pub fn check_toolpath(tp: &Toolpath, job: &Job, machine: &toolpath::Machine) -> 
     let moves = toolpath::working_moves(tp.moves());
 
     check_rates(&tp.op.tool, &mut said);
+    check_shapes(tp, job, &mut said);
     check_depths(tp, job, moves, &mut said);
 
     check_moves(tp, job, moves, &mut said);
@@ -62,6 +63,14 @@ fn check_rates(tool: &toolpath::Tool, said: &mut Said) {
     if tool.rpm <= 0.0 && !matches!(tool.kind, ToolKind::Drill) {
         said.say(Level::Danger, tr("The spindle speed is 0.").into());
     }
+}
+
+/// Shapes outside the material, left out of the cut. With all of them out it was not calculated
+/// again: its moves are from before, when they fitted.
+fn check_shapes(tp: &Toolpath, job: &Job, said: &mut Said) {
+    let size = toolpath::JobSize::new(job.width(), job.height(), job.thickness());
+    let Some(note) = toolpath::left_out_note(&tp.op, &size) else { return };
+    said.say(if toolpath::none_in_material(&tp.op, &size) { Level::Danger } else { Level::Check }, note);
 }
 
 /// How deep it goes: past the tool's cutting length, past the board, a carving held back, passes

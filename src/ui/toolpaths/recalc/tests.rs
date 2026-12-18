@@ -10,7 +10,7 @@ fn many_toolpaths() -> App {
     a.new_file();
     a.confirm_job();
     for k in 0..8 {
-        let (x, y) = (1.5 + (k % 4) as f64 * 2.6, 2.0 + (k / 4) as f64 * 4.0);
+        let (x, y) = (1.5 + (k % 4) as f64 * 2.4, 2.0 + (k / 4) as f64 * 4.0);
         let prim = if k % 2 == 0 { Prim::Circle { c: [x, y], r: 1.0 } } else { Prim::Rect { c: [x, y], w: 2.0, h: 3.0, corner: 0.2 } };
         let id = a.work.doc.add_vector(prim.paths(), prim);
         a.work.selection.shapes = vec![id];
