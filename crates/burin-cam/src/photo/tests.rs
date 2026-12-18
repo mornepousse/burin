@@ -68,3 +68,45 @@ fn a_picture_on_the_network_is_not_asked_for() {
     let why = shades(r"\\server\share\p.png").unwrap_err();
     assert!(why.contains("network"), "{why}");
 }
+
+/// A small PNG file saying it is `w` by `h` grey pixels, with only the start of their data.
+fn png_header(w: u32, h: u32) -> Vec<u8> {
+    let crc = |bytes: &[u8]| {
+        let mut c = 0xffff_ffffu32;
+        for b in bytes {
+            c ^= u32::from(*b);
+            for _ in 0..8 {
+                c = if c & 1 == 1 { 0xedb8_8320 ^ (c >> 1) } else { c >> 1 };
+            }
+        }
+        !c
+    };
+    let mut ihdr = b"IHDR".to_vec();
+    ihdr.extend_from_slice(&w.to_be_bytes());
+    ihdr.extend_from_slice(&h.to_be_bytes());
+    ihdr.extend_from_slice(&[8, 0, 0, 0, 0]);
+    let idat = b"IDAT\x78\x9c\x03\x00".to_vec();
+    let mut out = b"\x89PNG\r\n\x1a\n".to_vec();
+    out.extend_from_slice(&13u32.to_be_bytes());
+    out.extend_from_slice(&ihdr);
+    out.extend_from_slice(&crc(&ihdr).to_be_bytes());
+    out.extend_from_slice(&4u32.to_be_bytes());
+    out.extend_from_slice(&idat);
+    out.extend_from_slice(&crc(&idat).to_be_bytes());
+    out.extend_from_slice(&0u32.to_be_bytes());
+    out.extend_from_slice(b"IEND");
+    out.extend_from_slice(&crc(b"IEND").to_be_bytes());
+    out
+}
+
+/// A small file can say its picture is huge: it is refused from what it says, before the memory is taken.
+#[test]
+fn a_picture_saying_it_is_huge_is_refused_before_it_is_decoded() {
+    for (w, h) in [(100_000, 100_000), (20_000, 8_000), (40_000, 10)] {
+        let why = Shades::decode(&png_header(w, h)).unwrap_err();
+        assert!(why.contains("too large"), "{w} by {h}: {why}");
+    }
+    // An ordinary size is not refused for its size (this one has no pixels, so it can't be read).
+    let why = Shades::decode(&png_header(4000, 3000)).unwrap_err();
+    assert!(!why.contains("too large"), "{why}");
+}

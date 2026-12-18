@@ -31,7 +31,7 @@ impl BoardPicture {
 
     /// The picture from a file, made small enough to go in a project.
     pub fn of(name: String, bytes: &[u8], wide: f64) -> Result<BoardPicture, String> {
-        let read = image::load_from_memory(bytes).map_err(|e| tf!("Could not read this picture: {e}"))?;
+        let read = burin_cam::picture_file::decode_picture(bytes)?;
         let small = if read.width().max(read.height()) > MOST_PIXELS { read.thumbnail(MOST_PIXELS, MOST_PIXELS) } else { read };
         let mut out = std::io::Cursor::new(Vec::new());
         small.to_rgb8().write_to(&mut out, image::ImageFormat::Jpeg).map_err(|e| tf!("Could not read this picture: {e}"))?;

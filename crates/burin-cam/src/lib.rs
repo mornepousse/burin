@@ -11,6 +11,7 @@ pub mod gcodein;
 pub mod machine_models;
 pub mod nest;
 pub mod photo;
+pub mod picture_file;
 pub mod postp;
 pub mod rates;
 pub mod sketch;

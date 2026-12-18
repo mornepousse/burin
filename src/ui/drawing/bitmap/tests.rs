@@ -387,3 +387,18 @@ fn a_picture_kept_in_the_project_is_shown_without_reading_its_name() {
     a.work.doc.bitmaps.push(kept);
     assert!(a.bitmap_image(0).is_some());
 }
+
+/// A small PNG that says it is 100 000 pixels square is refused before its pixels are made.
+#[test]
+fn a_picture_saying_it_is_huge_is_refused() {
+    let mut bytes = Vec::new();
+    let mut enc = png::Encoder::new(&mut bytes, 100_000, 100_000);
+    enc.set_color(png::ColorType::Grayscale);
+    enc.set_depth(png::BitDepth::Eight);
+    let mut writer = enc.write_header().unwrap();
+    // The start of compressed pixels only: what is said of the size is what matters.
+    writer.write_chunk(png::chunk::IDAT, &[0x78, 0x9c, 0x03, 0x00]).unwrap();
+    drop(writer);
+    let why = Image::decode(&bytes).unwrap_err();
+    assert!(why.contains("too large"), "{why}");
+}
