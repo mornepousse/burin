@@ -1,7 +1,7 @@
 //! Entities placed in the drawing: on their layer, and through the INSERTs of the blocks they are in.
 
 use super::entity::{draws_nothing, entity_paths, Drawn, Entity};
-use super::sections::{key, Sections};
+use super::sections::{key, layer_name, Sections};
 use super::Shape;
 use crate::import::affine::{apply, enlarging, then, Affine};
 use crate::import::{Budget, ImportedText, LeftOut, LeftOuts};
@@ -56,16 +56,17 @@ impl<'a> Placer<'a> {
     /// An entity's lines placed through `m`, on its own layer (one on layer 0 within a block takes
     /// the INSERT's, as the DXF format says), blocks followed.
     fn place(&mut self, e: &Entity, m: &Affine, outer_layer: &str, depth: usize) {
+        // Each copy goes through the entity's pairs again, whatever it draws.
+        if !self.budget.take_work(e.weight) {
+            self.left_out.add(LeftOut::TooBig);
+            return;
+        }
         if self.drawn >= MOST_DRAWN {
             self.left_out.add(LeftOut::TooMany);
             return;
         }
         self.drawn += 1;
-        if self.budget.is_used_up() {
-            self.left_out.add(LeftOut::TooBig);
-            return;
-        }
-        let own = e.text(8).unwrap_or("0");
+        let own = layer_name(e.text(8).unwrap_or("0"));
         let layer = if own == "0" || own.is_empty() { outer_layer } else { own };
         let frozen = self.sections.frozen.contains(&key(layer));
         // Invisible itself (60); an INSERT on a layer only turned off still shows its block's other layers.
@@ -127,6 +128,10 @@ impl<'a> Placer<'a> {
             self.left_out.add(LeftOut::Missing);
             return;
         };
+        // An empty block draws nothing, however many times it is placed.
+        if block.entities.is_empty() {
+            return;
+        }
         if depth >= DEEPEST_BLOCK {
             self.left_out.add(LeftOut::TooMany);
             return;
@@ -140,7 +145,7 @@ impl<'a> Placer<'a> {
         for r in 0..rows.min(MOST_COPIES) {
             for c in 0..cols.min(MOST_COPIES / rows.max(1)) {
                 // Past the allowance the copies left are not gone through one by one.
-                if self.budget.is_used_up() {
+                if !self.budget.take_work(1) {
                     self.left_out.add(LeftOut::TooBig);
                     return;
                 }

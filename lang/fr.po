@@ -1265,7 +1265,7 @@ msgid "copies of copies, too many to draw"
 msgstr "copies de copies, trop nombreuses pour être dessinées"
 
 msgid "shapes and texts past the most one file may give"
-msgstr "formes et textes au-delà de ce qu'un fichier peut donner"
+msgstr "formes et textes en trop pour un seul fichier"
 
 msgid "other things"
 msgstr "autres éléments"

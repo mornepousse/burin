@@ -2,6 +2,10 @@
 
 use burin_geometry::geom::{smooth_curve, Path, NEAR, NIL, P};
 
+/// The highest degree of a spline that is followed: drawings use 2, 3 or 5; one past this is
+/// damaged or made to hang the reading.
+const HIGHEST_DEGREE: usize = 25;
+
 /// Reads a DXF spline: its control points when it has them, otherwise the points it passes through.
 pub(super) fn dxf_spline(fields: &[(i32, &str)]) -> Option<Path> {
     let num = |s: &str| s.parse::<f64>().unwrap_or(0.0);
@@ -20,7 +24,9 @@ pub(super) fn dxf_spline(fields: &[(i32, &str)]) -> Option<Path> {
             _ => {}
         }
     }
-    let mut pts = if control.len() > degree && knots.len() == control.len() + degree + 1 {
+    let mut pts = if degree > HIGHEST_DEGREE {
+        return None;
+    } else if control.len() > degree && knots.len() == control.len() + degree + 1 && knots.windows(2).all(|w| w[0] <= w[1]) {
         spline_points(&control, &weights, &knots, degree)
     } else if fit.len() >= 2 {
         smooth_curve(&fit)
@@ -36,15 +42,17 @@ pub(super) fn dxf_spline(fields: &[(i32, &str)]) -> Option<Path> {
     Some(Path { pts, closed })
 }
 
-/// Follows a spline along its knots, in steps fine enough for its number of control points.
+/// Follows a spline along its knots, in steps fine enough for its number of control points. The
+/// knots go up, never down.
 pub(super) fn spline_points(control: &[P], weights: &[f64], knots: &[f64], degree: usize) -> Vec<P> {
     let weight = |i: usize| weights.get(i).copied().filter(|w| *w > 0.0).unwrap_or(1.0);
     let (from, to) = (knots[degree], knots[control.len()]);
     let count = (control.len() * 8).clamp(16, 1024);
     let mut out = Vec::with_capacity(count + 1);
+    // The span only goes forward, as `t` does.
+    let mut span = degree;
     for s in 0..=count {
         let t = from + (to - from) * s as f64 / count as f64;
-        let mut span = degree;
         while span + 1 < control.len() && knots[span + 1] <= t {
             span += 1;
         }

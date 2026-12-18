@@ -1,32 +1,43 @@
-//! How much one reading of a file may make: points of outlines, and bytes of words, layer names
-//! and pictures, every copy of a block or of a `use` counted, all of the file together. A file
-//! made to fill the memory stops at it: the reader asks before it makes something, leaves out
-//! what is refused and says so (`LeftOut::TooBig`). Any reader can keep one.
+//! How much one reading of a file may make and do: points of outlines; bytes of words, layer
+//! names and pictures; and work, the bytes of the file gone through. Every copy of a block or of a
+//! `use` is counted, all of the file together. A file made to fill the memory or to hang stops at
+//! it: the reader asks before it makes or goes through something, leaves out what is refused and
+//! says so (`LeftOut::TooBig`). Any reader can keep one.
 
-/// The most points one file gives, copies counted: 20 million points take 320 MB. Ordinary
+/// The points one file may give, copies counted: 20 million points take 320 MB. Ordinary
 /// drawings, even large ones, make well under a million.
-const MOST_POINTS: usize = 20_000_000;
-/// The most bytes of words, layer names and pictures one file gives, copies counted: as much as
-/// the largest text an SVG file may unpack to, so that only copies can pass it.
-const MOST_BYTES: usize = 300_000_000;
+const POINT_ALLOWANCE: usize = 20_000_000;
+/// The bytes of words, layer names and pictures one file may give, copies counted: three times
+/// the largest text an SVG file may unpack to.
+const BYTE_ALLOWANCE: usize = 300_000_000;
+/// The bytes of the file a reading may go through, copies counted each time: a few seconds' work.
+/// A reader that goes through each part of an ordinary file once or twice stays far below it.
+const WORK_ALLOWANCE: usize = 600_000_000;
 
 /// What is left of one file's allowance.
 #[derive(Debug)]
 pub(crate) struct Budget {
     points: usize,
     bytes: usize,
+    work: usize,
     used_up: bool,
 }
 
 impl Budget {
     /// The allowance of one file.
     pub(crate) fn for_one_file() -> Budget {
-        Budget::with(MOST_POINTS, MOST_BYTES)
+        Budget::with(POINT_ALLOWANCE, BYTE_ALLOWANCE).working(WORK_ALLOWANCE)
     }
 
-    /// An allowance of so many points and bytes.
+    /// An allowance of so many points and bytes, and as much work as one file's.
     pub(crate) fn with(points: usize, bytes: usize) -> Budget {
-        Budget { points, bytes, used_up: false }
+        Budget { points, bytes, work: WORK_ALLOWANCE, used_up: false }
+    }
+
+    /// The same allowance with so much work.
+    #[must_use]
+    pub(crate) fn working(self, work: usize) -> Budget {
+        Budget { work, ..self }
     }
 
     /// Takes `n` points if they are left, before they are made; false when they aren't, and then
@@ -38,6 +49,16 @@ impl Budget {
     /// Takes `n` bytes if they are left; as `take_points`.
     pub(crate) fn take_bytes(&mut self, n: usize) -> bool {
         Self::take(&mut self.bytes, n, &mut self.used_up)
+    }
+
+    /// Takes `n` bytes of work, before the file's bytes are gone through; as `take_points`.
+    pub(crate) fn take_work(&mut self, n: usize) -> bool {
+        Self::take(&mut self.work, n, &mut self.used_up)
+    }
+
+    /// Uses the allowance up: the reader has found the file made to hang it, and makes nothing more.
+    pub(crate) fn use_up(&mut self) {
+        self.used_up = true;
     }
 
     /// Whether something has been refused already: loops that make copies stop then.
@@ -71,6 +92,11 @@ mod tests {
         assert!(!b.take_points(3));
         assert!(b.is_used_up());
         // Once one thing is refused, the rest is too: a drawing is not cut into holes.
+        assert!(!b.take_points(1));
+        let mut b = Budget::with(10, 5).working(3);
+        assert!(b.take_work(3) && !b.take_work(1) && !b.take_bytes(1));
+        let mut b = Budget::with(10, 5);
+        b.use_up();
         assert!(!b.take_points(1));
     }
 }

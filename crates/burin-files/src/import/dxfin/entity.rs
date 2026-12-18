@@ -8,10 +8,15 @@ use super::writing::{line_text, paragraph};
 use crate::import::{Budget, ImportedText, LeftOut};
 use burin_geometry::geom::{Path, P};
 
+/// What a pair costs to go through besides its value, in bytes: its code and its place.
+const PAIR_WEIGHT: usize = 8;
+
 /// One entity: its kind and its code/value pairs (a POLYLINE with its VERTEX pairs after it).
 pub(super) struct Entity<'a> {
     pub(super) kind: &'a str,
     pub(super) fields: Vec<(i32, &'a str)>,
+    /// How much going through it once costs, in bytes of the file: its pairs.
+    pub(super) weight: usize,
 }
 
 impl Entity<'_> {
@@ -53,7 +58,8 @@ pub(super) fn entity_at<'a>(pairs: &[(i32, &'a str)], i: usize) -> (Entity<'a>, 
             j += 1;
         }
     }
-    (Entity { kind, fields }, j)
+    let weight = fields.iter().map(|f| PAIR_WEIGHT + f.1.len()).sum::<usize>() + PAIR_WEIGHT;
+    (Entity { kind, fields, weight }, j)
 }
 
 /// What an entity of the drawing gives.
