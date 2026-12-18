@@ -15,7 +15,7 @@ impl Shades {
     /// From a picture's file content; a transparent pixel counts as white. Big pictures are
     /// reduced, as no groove can show more than about a thousand points across.
     pub fn decode(bytes: &[u8]) -> Result<Shades, String> {
-        let picture = image::load_from_memory(bytes).map_err(|e| tf!("Could not read this picture: {e}"))?;
+        let picture = crate::picture_file::decode_picture(bytes)?;
         let picture = if picture.width().max(picture.height()) > 1200 { picture.thumbnail(1200, 1200) } else { picture };
         let rgba = picture.to_rgba8();
         let (w, h) = (rgba.width() as usize, rgba.height() as usize);

@@ -6,6 +6,7 @@
 
 pub use clock::{now_strings, seconds_now};
 pub use file_dialog::FileDialog;
+pub use named_file::{read_named, LARGEST_MODEL_BYTES, LARGEST_PICTURE_BYTES, LARGEST_TEXT_BYTES};
 pub use web_time::{Instant, SystemTime, UNIX_EPOCH};
 
 use std::io;
@@ -15,6 +16,7 @@ use std::process::{Command, Stdio};
 
 mod clock;
 mod file_dialog;
+mod named_file;
 pub mod places;
 #[cfg(test)]
 mod tests;

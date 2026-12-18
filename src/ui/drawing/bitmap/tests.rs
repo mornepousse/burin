@@ -314,3 +314,91 @@ fn pictures_load_from_files_and_bad_files_are_explained() {
     assert!(a.bitmap_image(0).is_none());
     assert!(a.work.notices.status.contains("can't be found"));
 }
+
+/// A picture as a project names it, with no pixels kept in the project.
+fn named_picture(file: &str) -> BitmapRef {
+    BitmapRef { name: "named".into(), file: file.into(), at: [0.0, 0.0], width: 1.0, fade: 0.5, visible: true, angle: 0.0, data: None }
+}
+
+#[test]
+fn a_picture_on_the_network_shows_as_missing_and_says_why() {
+    let mut a = App::for_tests();
+    a.new_file();
+    a.work.doc.bitmaps.push(named_picture(r"\\server\share\a.png"));
+    assert!(a.bitmap_image(0).is_none());
+    assert!(a.work.notices.status.contains("network"), "{}", a.work.notices.status);
+}
+
+/// Opens the pipe to write into it from time to time, after a while, so that a reader stuck on it goes
+/// on (and the test fails instead of waiting for ever). Stops once the pipe is gone.
+#[cfg(unix)]
+fn free_stuck_readers_after_a_while(pipe: std::path::PathBuf) {
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_secs(5));
+        while std::fs::OpenOptions::new().write(true).open(&pipe).is_ok() {}
+    });
+}
+
+/// A project whose picture and photo carving name a pipe opens, paints and works out its toolpaths
+/// without waiting for the pipe.
+#[cfg(unix)]
+#[test]
+fn a_project_whose_pictures_name_a_pipe_opens_without_waiting() {
+    let dir = std::env::temp_dir().join(format!("burin-pipe-project-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("ball.png");
+    crate::ui::states::invented_picture().save(&file).unwrap();
+    let mut a = App::for_tests();
+    a.new_file();
+    a.confirm_job();
+    a.import_bitmap(&file).unwrap();
+    a.start_op(OpKind::Photo);
+    a.calculate_op();
+    assert_eq!(a.work.doc.toolpaths.len(), 1, "{:?}", a.machining.right);
+    // Its picture is then said to be a pipe, as a hostile project would.
+    let pipe = dir.join("pipe.png");
+    assert!(std::process::Command::new("mkfifo").arg(&pipe).status().unwrap().success());
+    let named = pipe.display().to_string();
+    a.work.doc.bitmaps[0].file = named.clone();
+    let tp = &mut a.work.doc.toolpaths[0];
+    tp.clear_moves();
+    tp.op.photo.as_mut().unwrap().file = named;
+    let project = dir.join("pipe.burin");
+    a.save_to(project.clone()).unwrap();
+    free_stuck_readers_after_a_while(pipe);
+    let started = std::time::Instant::now();
+    let mut b = App::for_tests();
+    b.open_path(project).unwrap();
+    assert!(b.work.doc.toolpaths[0].moves().is_empty(), "no picture, no grooves");
+    assert!(b.bitmap_image(0).is_none());
+    assert!(b.work.notices.status.contains("ordinary"), "{}", b.work.notices.status);
+    assert!(started.elapsed() < std::time::Duration::from_secs(4), "waited on the pipe");
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_picture_kept_in_the_project_is_shown_without_reading_its_name() {
+    let mut a = App::for_tests();
+    a.new_file();
+    let mut kept = named_picture(r"\\server\share\a.png");
+    let mut png = Vec::new();
+    crate::ui::states::invented_picture().write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
+    kept.data = Some(Arc::new(png));
+    a.work.doc.bitmaps.push(kept);
+    assert!(a.bitmap_image(0).is_some());
+}
+
+/// A small PNG that says it is 100 000 pixels square is refused before its pixels are made.
+#[test]
+fn a_picture_saying_it_is_huge_is_refused() {
+    let mut bytes = Vec::new();
+    let mut enc = png::Encoder::new(&mut bytes, 100_000, 100_000);
+    enc.set_color(png::ColorType::Grayscale);
+    enc.set_depth(png::BitDepth::Eight);
+    let mut writer = enc.write_header().unwrap();
+    // The start of compressed pixels only: what is said of the size is what matters.
+    writer.write_chunk(png::chunk::IDAT, &[0x78, 0x9c, 0x03, 0x00]).unwrap();
+    drop(writer);
+    let why = Image::decode(&bytes).unwrap_err();
+    assert!(why.contains("too large"), "{why}");
+}

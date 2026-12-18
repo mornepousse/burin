@@ -238,7 +238,7 @@ impl PostDef {
         let loader = move |name: &str| -> Option<String> {
             let dir = dir.as_ref()?;
             let file = Path::new(name).file_name()?;
-            burin_base::platform::read(dir.join(file)).ok().map(|b| decode(&b))
+            burin_base::platform::read_named(dir.join(file), burin_base::platform::LARGEST_TEXT_BYTES).ok().map(|b| decode(&b))
         };
         let mut def = PostDef::parse(&decode(&bytes), &loader)?;
         def.source = Some(path.to_path_buf());

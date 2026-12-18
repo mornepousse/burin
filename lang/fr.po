@@ -3789,8 +3789,14 @@ msgstr "Impossible de lire cette image : {e}"
 msgid "This picture is empty."
 msgstr "Cette image est vide."
 
+msgid "This picture is too large: {} by {} pixels."
+msgstr "Cette image est trop grande : {} sur {} pixels."
+
 msgid "The picture {file} can't be found."
 msgstr "L'image {file} est introuvable."
+
+msgid "The picture {} isn't shown: {}"
+msgstr "L'image {} n'est pas affichée : {}"
 
 msgid "Nothing to trace with these settings. Tick a colour, or lower the noise filter."
 msgstr "Rien à vectoriser avec ces réglages. Cochez une couleur, ou baissez le filtre de bruit."
@@ -4070,6 +4076,15 @@ msgstr "[{t}] reste vide."
 
 msgid "Could not read it: {e}"
 msgstr "Lecture impossible : {e}"
+
+msgid "It names a place on the network or a device, not a file on this computer."
+msgstr "Il désigne un emplacement sur le réseau ou un périphérique, pas un fichier de cet ordinateur."
+
+msgid "It isn't an ordinary file."
+msgstr "Ce n'est pas un fichier ordinaire."
+
+msgid "It is larger than {} MB."
+msgstr "Il dépasse {} Mo."
 
 #. Preferences.
 msgid "Preferences..."

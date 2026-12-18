@@ -18,7 +18,7 @@ impl Image {
 
     /// The pixels of a picture's file.
     pub fn decode(bytes: &[u8]) -> Result<Image, String> {
-        let decoded = image::load_from_memory(bytes).map_err(|e| tf!("Could not read this picture: {e}"))?.to_rgba8();
+        let decoded = burin_cam::picture_file::decode_picture(bytes)?.to_rgba8();
         let (w, h) = (decoded.width() as usize, decoded.height() as usize);
         if w == 0 || h == 0 {
             return Err(burin_base::i18n::tr("This picture is empty.").into());
