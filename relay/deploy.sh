@@ -4,6 +4,12 @@
 #   CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... relay/deploy.sh
 # Run without them, it asks for the key and the account id (any shell, fish too).
 # With DRY_RUN=1 it only reads: checks the key, finds the zone and says what it would do.
+# The relay's counts (reports per network, per hour and per day, for everybody) are kept in a Workers KV
+# namespace, binding LIMITS, so that every copy of the relay shares them: this script finds the
+# namespace "$NAME-limits" or makes it (the key needs Workers KV Storage: Edit). RELAY_NO_KV=1 leaves it
+# out, and the relay then counts per running copy only, which stops little.
+# Optionally RELAY_BURST_ID=<any whole number> adds a Rate Limiting binding BURST (3 reports a minute
+# per network); it is a plain number of your choice, nothing to create.
 # The address comes from a file kept off the repository (.backup/report-email); it must be a
 # verified destination of the zone's Email Routing, and Email Routing must be on.
 set -uo pipefail
@@ -49,6 +55,10 @@ if not d.get("success"):
 r = d.get("result")
 if want == "zone":
     print(r[0]["id"] if r else "")
+elif want.startswith("kv:"):
+    print(next((x["id"] for x in r or [] if x.get("title") == want[3:]), ""))
+elif want == "id":
+    print(r["id"])
 elif want == "routes":
     print("\n".join(x.get("pattern", "") for x in r or []))
 ' "$1"
@@ -82,6 +92,29 @@ fi
 pattern="$ZONE/api/report"
 routes=$(curl -sS "$API/zones/$zone_id/workers/routes" -H "@$AUTH_FILE" | answer routes) || fail "can't read the routes"
 
+kv_id=
+if [ "${RELAY_NO_KV:-}" != 1 ]; then
+    echo "   Looking for the counts' store $NAME-limits..."
+    kv_id=$(curl -sS "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/storage/kv/namespaces?per_page=100" -H "@$AUTH_FILE" | answer "kv:$NAME-limits") \
+        || fail "can't read the KV stores (the key needs Workers KV Storage: Edit; or RELAY_NO_KV=1 to go without)"
+    if [ -z "$kv_id" ] && [ "${DRY_RUN:-}" != 1 ]; then
+        kv_id=$(curl -sS -X POST "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/storage/kv/namespaces" -H "@$AUTH_FILE" -H "Content-Type: application/json" \
+            --data "{\"title\":\"$NAME-limits\"}" | answer id) || fail "the KV store wasn't made"
+    fi
+else
+    echo "   WARNING: no KV store: the relay will count reports per running copy only, which stops little."
+fi
+case "$kv_id" in *[!0-9a-f]*) fail "odd KV store id" ;; esac
+limit_bindings=
+[ -n "$kv_id" ] && limit_bindings=",
+             {\"type\":\"kv_namespace\",\"name\":\"LIMITS\",\"namespace_id\":\"$kv_id\"}"
+case "${RELAY_BURST_ID:-}" in
+    "") ;;
+    *[!0-9]*) fail "RELAY_BURST_ID must be a whole number" ;;
+    *) limit_bindings="$limit_bindings,
+             {\"type\":\"ratelimit\",\"name\":\"BURST\",\"namespace_id\":\"$RELAY_BURST_ID\",\"simple\":{\"limit\":3,\"period\":60}}" ;;
+esac
+
 if [ "${DRY_RUN:-}" = 1 ]; then
     echo "Would upload the Worker $NAME (mail from $FROM to the address in $REPORT_FILE)."
     if grep -qxF "$pattern" <<< "$routes"; then echo "The route $pattern is already there."; else echo "Would add the route $pattern."; fi
@@ -94,7 +127,7 @@ cat > "$meta" <<EOF
 {"main_module":"worker.js","compatibility_date":"2026-11-01","observability":{"enabled":true},
  "bindings":[{"type":"send_email","name":"MAIL"},
              {"type":"plain_text","name":"REPORT_FROM","text":"$FROM"},
-             {"type":"secret_text","name":"REPORT_TO","text":"$TO"}]}
+             {"type":"secret_text","name":"REPORT_TO","text":"$TO"}$limit_bindings]}
 EOF
 curl -sS -X PUT "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$NAME" -H "@$AUTH_FILE" \
     -F "metadata=@$meta;type=application/json" \
