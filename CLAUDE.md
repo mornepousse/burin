@@ -124,6 +124,37 @@ states are in the `SCREENS` table (src/ui/states/mod.rs), each with a function o
 - Nothing outside crates/burin-base/src/i18n/ asks which language it is in order to choose a wording.
 - Interface text is for people who don't code: plain words, no jargon.
 
+## Files and data from elsewhere
+
+A file someone sends, a project from the internet, a request reaching the relay: anything Burin did not
+write itself is written by someone who may want to harm the person using it. A security review found
+each rule below broken at least once.
+
+- Text read from a file (a toolpath's or tool's name, a note, a layer name) is data. Before it goes into
+  a line-based output (a machine file, a script, a mail), it goes through one shared cleaning function:
+  line breaks and other control characters become spaces, and the output's comment marks are made
+  harmless. A line break in a name must never start a machine command.
+- A reader's limit counts what it makes (points, bytes, copies, all of the file together), never only
+  what it reads (entities, objects). It is checked before the memory is taken. Nested copies (blocks,
+  `use`, inserts) multiply: count the product. A reader that stops at its limit says what it left out.
+- No loop over a file's parts may grow with the square of the file: no full rescan per item.
+- Slicing with offsets read from a file is checked first (`get`, never `[a..b]` on a file's numbers).
+- A path stored in a project or an imported file is not opened as it is: no network or device path
+  (`\\server\share`, `\\?\`, `/dev/…`), a regular file only, its size capped. Prefer the bytes kept in the
+  project. Nothing is read from such a path before the person asks for it.
+- Another program is started by its full path, never by a bare name (Windows looks first in the
+  program's own folder).
+- A temporary file is created new (`create_new`) in a folder of its own that only this user can open,
+  with a name nobody can guess, and removed when done. Never a fixed name in a shared `/tmp`.
+- A secret (a token, a key) never goes on a command line, where other users of the computer see it:
+  through a file only its owner can read, or standard input.
+- What leaves the computer (problem reports) carries no name of the person's files, layers or pieces.
+- A check that compares Burin's output with what it should be compares every move, rapid ones too.
+- The relay is open to the whole internet: limits are shared by all its instances, count by network
+  (IPv6 by /64), have a total per hour and per day, and the relay answers only Burin's own pages.
+- A new reader or writer comes with a test that feeds it a small hostile file (a huge copy count, a
+  name with a line break, a path to a device) and checks that Burin stays up and the output stays clean.
+
 ## Privacy
 
 - No real customer job, file name or person's name in code, tests or test files. Test shapes
