@@ -3,6 +3,7 @@
 use super::commands::Commands;
 use super::find;
 use super::postscript::ShortNames;
+use crate::import::local_budget::Budget;
 use crate::import::{LeftOut, LeftOuts};
 use burin_geometry::geom::{Path, P};
 
@@ -11,6 +12,13 @@ const DEEPEST_FORM: usize = 6;
 
 /// The most forms drawn, copies counted.
 const MOST_FORMS: usize = 20_000;
+/// The most points made from one file, copies kept by `gsave` counted: beyond, it is damaged
+/// or made to fill the memory.
+#[cfg(not(test))]
+pub(super) const MOST_POINTS: usize = 20_000_000;
+/// Smaller in tests, so a hostile file reaches it quickly.
+#[cfg(test)]
+pub(super) const MOST_POINTS: usize = 1_000_000;
 /// The most of the drawing's state kept to be brought back.
 const MOST_SAVED: usize = 10_000;
 
@@ -24,8 +32,9 @@ pub(super) trait Document {
 
 /// What `Do` draws.
 pub(super) enum Found {
-    /// A form: its content, its matrix, and its own resources.
-    Form(Vec<u8>, [f64; 6], Vec<u8>),
+    /// A form: its content (unpacked once however often it is drawn), its matrix, and its own
+    /// resources.
+    Form(std::rc::Rc<[u8]>, [f64; 6], Vec<u8>),
     Picture,
     /// Something on a hidden layer.
     Hidden,
@@ -52,6 +61,14 @@ struct Pen {
     at: P,
     /// The pen has been put somewhere since the path began.
     placed: bool,
+    /// Points of the path were refused by the budget: it is left out whole.
+    cut: bool,
+}
+
+impl Pen {
+    fn points(&self) -> usize {
+        self.path.iter().map(|p| p.pts.len()).sum::<usize>() + self.current.len()
+    }
 }
 
 /// Follows a page's drawing commands, with the transforms in force.
@@ -73,6 +90,8 @@ pub(super) struct Painter {
     unseen_text: bool,
     /// The block of text in hand has been counted.
     text_counted: bool,
+    /// The points that may still be made, copies of the path kept by `gsave` counted.
+    budget: Budget,
 }
 
 impl Painter {
@@ -91,7 +110,18 @@ impl Painter {
             short_names: ShortNames::default(),
             unseen_text: false,
             text_counted: false,
+            budget: Budget::new(MOST_POINTS),
         }
+    }
+
+    /// Takes room for `n` more points of the path; false, the path then left out, when there
+    /// is none.
+    fn room(&mut self, n: usize) -> bool {
+        if self.budget.take(n) {
+            return true;
+        }
+        self.pen.cut = true;
+        false
     }
 
     /// Counts something left out, or hidden.
@@ -119,20 +149,29 @@ impl Painter {
     }
 
     fn line_to(&mut self, q: P) {
-        if self.pen.current.is_empty() {
-            self.pen.current.push(self.place(self.pen.at[0], self.pen.at[1]));
+        let from = std::mem::replace(&mut self.pen.at, q);
+        let first = usize::from(self.pen.current.is_empty());
+        if !self.room(1 + first) {
+            return;
+        }
+        if first == 1 {
+            self.pen.current.push(self.place(from[0], from[1]));
         }
         self.pen.current.push(self.place(q[0], q[1]));
-        self.pen.at = q;
     }
 
     fn curve_to(&mut self, c1: P, c2: P, end: P) {
-        if self.pen.current.is_empty() {
-            self.pen.current.push(self.place(self.pen.at[0], self.pen.at[1]));
-        }
         let (a, b, c, d) =
             (self.place(self.pen.at[0], self.pen.at[1]), self.place(c1[0], c1[1]), self.place(c2[0], c2[1]), self.place(end[0], end[1]));
         let n = burin_geometry::bezier::steps_within(a, b, c, d, self.sag).clamp(2, 400);
+        let first = usize::from(self.pen.current.is_empty());
+        if !self.room(n + first) {
+            self.pen.at = end;
+            return;
+        }
+        if first == 1 {
+            self.pen.current.push(a);
+        }
         for k in 1..=n {
             let t = k as f64 / n as f64;
             let u = 1.0 - t;
@@ -147,7 +186,11 @@ impl Painter {
     /// The path painted, or dropped.
     fn paint(&mut self, filled: bool, keep: bool) {
         self.end_subpath(filled);
-        let path = std::mem::take(&mut self.pen).path;
+        let pen = std::mem::take(&mut self.pen);
+        if keep && pen.cut {
+            return self.left_out.add(LeftOut::TooMany);
+        }
+        let path = pen.path;
         if !keep || path.is_empty() {
             return;
         }
@@ -272,9 +315,12 @@ impl Painter {
 
     /// Keeps the transform to bring it back, and in PostScript the path.
     fn save(&mut self, with_path: bool) {
-        if self.saved.len() < MOST_SAVED {
-            self.saved.push((self.ctm, with_path.then(|| self.pen.clone())));
+        if self.saved.len() >= MOST_SAVED {
+            return;
         }
+        // The copy of the path is counted as made: one past the budget leaves the path out.
+        let pen = with_path.then(|| if self.room(self.pen.points()) { self.pen.clone() } else { Pen { cut: true, ..Pen::default() } });
+        self.saved.push((self.ctm, pen));
     }
 
     /// The commands that keep, bring back and change the transform. False for any other.
@@ -388,6 +434,9 @@ impl Painter {
     /// A rectangle, whole, from its corner.
     fn rectangle(&mut self, x: f64, y: f64, w: f64, h: f64) {
         self.end_subpath(false);
+        if !self.room(4) {
+            return;
+        }
         self.pen.current = vec![self.place(x, y), self.place(x + w, y), self.place(x + w, y + h), self.place(x, y + h)];
         self.end_subpath(true);
         self.pen.at = [x, y];
@@ -403,13 +452,19 @@ impl Painter {
         let sweep = if clockwise { -turn } else { turn }.to_radians();
         let at = |t: f64| [c[0] + r * t.cos(), c[1] + r * t.sin()];
         let start = from.to_radians();
+        let size = (self.ctm[0] * self.ctm[3] - self.ctm[1] * self.ctm[2]).abs().sqrt() * r.abs();
+        let steps = ((sweep.abs() * (size / (8.0 * self.sag)).sqrt()).ceil() as usize).clamp(8, 4096);
+        // Not worked out at all when its points can't all be kept.
+        if self.budget.left() < steps + 2 {
+            self.room(steps + 2);
+            self.pen.at = at(start + sweep);
+            return;
+        }
         if self.pen.placed {
             self.line_to(at(start));
         } else {
             self.move_to(at(start));
         }
-        let size = (self.ctm[0] * self.ctm[3] - self.ctm[1] * self.ctm[2]).abs().sqrt() * r.abs();
-        let steps = ((sweep.abs() * (size / (8.0 * self.sag)).sqrt()).ceil() as usize).clamp(8, 4096);
         for k in 1..=steps {
             self.line_to(at(start + sweep * k as f64 / steps as f64));
         }

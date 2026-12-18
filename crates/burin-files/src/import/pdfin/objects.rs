@@ -2,6 +2,7 @@
 
 use super::find;
 use super::streams::stream_data;
+use crate::import::local_budget::Budget;
 use std::collections::HashMap;
 
 /// Objects read in at most.
@@ -26,7 +27,10 @@ pub(super) fn objects_of(bytes: &[u8]) -> HashMap<u32, Object> {
         let Some((num, _)) = number_pair_before(bytes, at) else { continue };
         let body_start = at + 4;
         let end = find(bytes, b"endobj", body_start).unwrap_or(bytes.len());
-        let stream = find(bytes, b"stream", body_start).filter(|s| *s < end && !bytes[..*s].ends_with(b"end")).map(|s| {
+        // Looked for within the object only: an object with no stream doesn't send the search
+        // on to the end of the file each time.
+        let within = &bytes[..end];
+        let stream = find(within, b"stream", body_start).filter(|s| !bytes[..*s].ends_with(b"end")).map(|s| {
             let mut from = s + 6;
             if bytes.get(from) == Some(&b'\r') {
                 from += 1;
@@ -34,7 +38,7 @@ pub(super) fn objects_of(bytes: &[u8]) -> HashMap<u32, Object> {
             if bytes.get(from) == Some(&b'\n') {
                 from += 1;
             }
-            let to = find(bytes, b"endstream", from).filter(|e| *e <= end).unwrap_or(end);
+            let to = find(within, b"endstream", from).unwrap_or(end);
             (from, to)
         });
         let text_end = stream.map_or(end, |(from, _)| from);
@@ -44,22 +48,31 @@ pub(super) fn objects_of(bytes: &[u8]) -> HashMap<u32, Object> {
     objects
 }
 
-/// Adds the objects packed in object streams.
-pub(super) fn unpack_object_streams(bytes: &[u8], objects: &mut HashMap<u32, Object>) {
+/// Adds the objects packed in object streams. Each takes its place after the one before, as the
+/// packs are written: objects said to lie over one another are not copied again and again.
+pub(super) fn unpack_object_streams(bytes: &[u8], objects: &mut HashMap<u32, Object>, budget: &mut Budget) {
     let mut packs: Vec<Object> = objects.values().filter(|o| has_name(&o.text, b"/Type", b"/ObjStm")).cloned().collect();
     // The last written first: an object changed since is in a later one.
     packs.sort_by_key(|o| std::cmp::Reverse(o.stream));
     for o in packs {
-        let Some(data) = stream_data(bytes, &o) else { continue };
+        let Some(data) = stream_data(bytes, &o, budget) else { continue };
         let count = dict_number(&o.text, b"/N").unwrap_or(0.0) as usize;
         let first = dict_number(&o.text, b"/First").unwrap_or(0.0) as usize;
         let head = String::from_utf8_lossy(data.get(..first.min(data.len())).unwrap_or(&[])).to_string();
         let nums: Vec<usize> = head.split_whitespace().filter_map(|t| t.parse().ok()).collect();
+        let mut taken_to = 0;
         for k in 0..count.min(nums.len() / 2) {
+            if objects.len() >= MOST_OBJECTS {
+                return;
+            }
             let (num, off) = (nums[2 * k] as u32, nums[2 * k + 1]);
             let next = if 2 * k + 3 < nums.len() { nums[2 * k + 3] } else { data.len().saturating_sub(first) };
+            if off < taken_to {
+                continue;
+            }
             if let Some(text) = data.get(first.saturating_add(off)..first.saturating_add(next).min(data.len())) {
-                objects.entry(num).or_insert(Object { text: text.to_vec(), stream: None });
+                taken_to = next;
+                objects.entry(num).or_insert_with(|| Object { text: text.to_vec(), stream: None });
             }
         }
     }

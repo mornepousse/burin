@@ -3,33 +3,40 @@
 use super::layers::hidden_layers;
 use super::objects::*;
 use super::painter::{Document, Found, Painter};
-use super::streams::stream_data;
+use super::streams::{stream_data, MOST_UNPACKED_IN_ALL};
 use super::{dedupe, find, Drawing};
+use crate::import::local_budget::Budget;
 use burin_base::i18n::tr;
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 
 /// How far up the tree of pages what a page doesn't say itself is looked for.
 const HIGHEST: usize = 16;
 /// The most pages looked at.
 const MOST_PAGES: usize = 100_000;
 
-/// A PDF's objects, and the layers that are hidden in it.
+/// A PDF's objects, the layers that are hidden in it, what its streams may still unpack to, and
+/// the forms already unpacked (none for one that couldn't be).
 struct Pdf<'a> {
     bytes: &'a [u8],
     objects: HashMap<u32, Object>,
     hidden: HashSet<u32>,
+    budget: RefCell<Budget>,
+    forms: RefCell<HashMap<u32, Option<Rc<[u8]>>>>,
 }
 
 pub(super) fn read_pdf(bytes: &[u8], scale: f64, sag: f64) -> Result<Drawing, String> {
     let mut objects = objects_of(bytes);
-    unpack_object_streams(bytes, &mut objects);
+    let mut budget = Budget::new(MOST_UNPACKED_IN_ALL);
+    unpack_object_streams(bytes, &mut objects, &mut budget);
     if is_locked(bytes, &objects) {
         return Err(tr("This PDF file is protected by a password or a lock: save it again without one.").into());
     }
     let root = root_of(bytes, &objects);
     let hidden = root.map_or_else(HashSet::new, |r| hidden_layers(&objects, &r.text));
     let pages = pages_of(&objects, root);
-    let pdf = Pdf { bytes, hidden, objects };
+    let pdf = Pdf { bytes, hidden, objects, budget: RefCell::new(budget), forms: RefCell::new(HashMap::new()) };
     let Some(&page) = pages.first() else {
         return Err(tr("No page was found in this PDF file.").into());
     };
@@ -138,7 +145,7 @@ impl Pdf<'_> {
             streams = refs_in(&list.text);
         }
         for o in streams.iter().filter_map(|r| self.objects.get(r)) {
-            match stream_data(self.bytes, o) {
+            match stream_data(self.bytes, o, &mut self.budget.borrow_mut()) {
                 Some(data) => {
                     content.extend_from_slice(&data);
                     content.push(b'\n');
@@ -160,7 +167,8 @@ impl Pdf<'_> {
 impl Document for Pdf<'_> {
     fn found(&self, name: &[u8], resources: &[u8]) -> Option<Found> {
         let xobjects = resolve_dict(&self.objects, resources, b"/XObject")?;
-        let o = self.objects.get(&dict_ref(&xobjects, name)?)?;
+        let number = dict_ref(&xobjects, name)?;
+        let o = self.objects.get(&number)?;
         if dict_ref(&o.text, b"/OC").is_some_and(|layer| self.layer_hidden(layer)) {
             return Some(Found::Hidden);
         }
@@ -172,7 +180,13 @@ impl Document for Pdf<'_> {
         }
         let m = dict_array(&self.objects, &o.text, b"/Matrix").and_then(|m| m.try_into().ok()).unwrap_or([1.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
         let inner = resolve_dict(&self.objects, &o.text, b"/Resources");
-        Some(Found::Form(stream_data(self.bytes, o)?, m, inner.unwrap_or_else(|| resources.to_vec())))
+        let content = self
+            .forms
+            .borrow_mut()
+            .entry(number)
+            .or_insert_with(|| stream_data(self.bytes, o, &mut self.budget.borrow_mut()).map(Rc::from))
+            .clone();
+        Some(Found::Form(content?, m, inner.unwrap_or_else(|| resources.to_vec())))
     }
 
     fn hidden(&self, name: &[u8], resources: &[u8]) -> bool {
