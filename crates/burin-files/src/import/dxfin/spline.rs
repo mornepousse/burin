@@ -2,8 +2,8 @@
 
 use burin_geometry::geom::{smooth_curve, Path, NEAR, NIL, P};
 
-/// The highest degree of a spline that is followed: drawings use 2, 3 or 5; one past this is
-/// damaged or made to hang the reading.
+/// The highest degree of a spline whose control points are followed: drawings use 2, 3 or 5; one
+/// past this is damaged or made to hang the reading.
 const HIGHEST_DEGREE: usize = 25;
 
 /// Reads a DXF spline: its control points when it has them, otherwise the points it passes through.
@@ -24,9 +24,12 @@ pub(super) fn dxf_spline(fields: &[(i32, &str)]) -> Option<Path> {
             _ => {}
         }
     }
-    let mut pts = if degree > HIGHEST_DEGREE {
-        return None;
-    } else if control.len() > degree && knots.len() == control.len() + degree + 1 && knots.windows(2).all(|w| w[0] <= w[1]) {
+    // A degree past the highest leaves the control points aside, not the points it passes through.
+    let followed = degree <= HIGHEST_DEGREE
+        && control.len() > degree
+        && knots.len() == control.len() + degree + 1
+        && knots.windows(2).all(|w| w[0] <= w[1]);
+    let mut pts = if followed {
         spline_points(&control, &weights, &knots, degree)
     } else if fit.len() >= 2 {
         smooth_curve(&fit)

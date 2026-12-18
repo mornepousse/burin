@@ -75,6 +75,22 @@ fn a_spline_of_a_huge_degree_is_left_out() {
     assert_eq!(d.left_out.of(LeftOut::Other), 1);
 }
 
+/// A spline of a degree no drawing has, but with the points it passes through: it is drawn
+/// through them, its control points left aside.
+#[test]
+fn a_spline_of_a_huge_degree_with_points_to_pass_through_is_drawn_through_them() {
+    let degree = 5000;
+    let control = "10\n0\n20\n0\n".repeat(degree + 1);
+    let knots = "40\n0\n".repeat(2 * degree + 2);
+    let fit = "11\n0\n21\n0\n11\n10\n21\n5\n11\n20\n21\n0\n";
+    for wanted in [format!("{knots}{control}{fit}"), fit.to_string()] {
+        let d = read(dxf("", &format!("0\nSPLINE\n8\n0\n71\n{degree}\n{wanted}")).as_bytes(), true).unwrap();
+        assert_eq!(d.shapes.len(), 1, "{:?}", d.left_out);
+        let pts = &d.shapes[0].path.pts;
+        assert!(pts.len() >= 3 && pts.iter().all(|p| p[0] >= -1.0 && p[0] <= 21.0), "{pts:?}");
+    }
+}
+
 /// An entity of many pairs that draws nothing, copied a million times.
 #[test]
 fn copies_of_an_entity_of_many_pairs_stop_at_the_allowance() {
