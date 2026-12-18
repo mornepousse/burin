@@ -2,17 +2,11 @@
 //! files made new inside it. Never a fixed name in the shared temporary folder, where another user of
 //! the computer could have put a link or a file of their own first.
 
-use std::collections::hash_map::RandomState;
-use std::hash::{BuildHasher, Hasher};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// How many times a new name is tried before giving up: a name that exists already is somebody else's.
 const TRIES: usize = 64;
-
-/// How many folders this run has made so far (a count), mixed into every name.
-static MADE: AtomicUsize = AtomicUsize::new(0);
 
 /// Makes a new folder in the temporary folder, named `prefix` and 32 random hexadecimal digits, that only
 /// this user can open (mode 0700 where there is such a thing). A name already taken is never reused.
@@ -26,7 +20,7 @@ pub fn private_folder(prefix: &str) -> io::Result<PathBuf> {
     };
     let mut last = io::Error::new(io::ErrorKind::AlreadyExists, "no free folder name");
     for _ in 0..TRIES {
-        let folder = std::env::temp_dir().join(format!("{prefix}-{}", random_digits()));
+        let folder = std::env::temp_dir().join(format!("{prefix}-{}", random_digits()?));
         match builder.create(&folder) {
             Ok(()) => return Ok(folder),
             Err(e) if e.kind() == io::ErrorKind::AlreadyExists => last = e,
@@ -46,20 +40,18 @@ pub fn write_new(path: &Path, contents: &[u8]) -> io::Result<()> {
     options.open(path)?.write_all(contents)
 }
 
-/// 128 random bits as hexadecimal: the system's random seed (new for every `RandomState`), the time,
-/// the process and a count.
-fn random_digits() -> String {
-    let count = MADE.fetch_add(1, Ordering::Relaxed);
-    let nanos = web_time::SystemTime::now().duration_since(web_time::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
-    let part = |salt: u64| {
-        let mut hasher = RandomState::new().build_hasher();
-        hasher.write_u64(salt);
-        hasher.write_u128(nanos);
-        hasher.write_u32(std::process::id());
-        hasher.write_usize(count);
-        hasher.finish()
-    };
-    format!("{:016x}{:016x}", part(1), part(2))
+/// 128 random bits from the system's random source, as hexadecimal.
+#[cfg(not(target_arch = "wasm32"))]
+fn random_digits() -> io::Result<String> {
+    let mut bytes = [0u8; 16];
+    getrandom::fill(&mut bytes).map_err(|e| io::Error::other(e.to_string()))?;
+    Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
+}
+
+/// A browser has no folders to make.
+#[cfg(target_arch = "wasm32")]
+fn random_digits() -> io::Result<String> {
+    Err(io::Error::new(io::ErrorKind::Unsupported, "no temporary folders in a browser"))
 }
 
 #[cfg(test)]
