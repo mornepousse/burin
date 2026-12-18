@@ -36,12 +36,12 @@
   const message = document.getElementById("message");
   message.textContent = here.loading;
   try {
-    const glue = "./burin.js?v=e1a27affe5d6";
+    const glue = "./burin.js?v=a054a7755e7f";
     const { default: init, start } = await import(glue);
     // Compiled once: the page and its worker each run it.
-    const wasm = fetch("./burin_bg.wasm?v=e1a27affe5d6");
+    const wasm = fetch("./burin_bg.wasm?v=a054a7755e7f");
     const module = await WebAssembly.compileStreaming(wasm)
-      .catch(async () => WebAssembly.compile(await (await fetch("./burin_bg.wasm?v=e1a27affe5d6")).arrayBuffer()));
+      .catch(async () => WebAssembly.compile(await (await fetch("./burin_bg.wasm?v=a054a7755e7f")).arrayBuffer()));
     await init({ module_or_path: module });
     startWorker(module, new URL(glue, location.href).href);
     start("burin");
@@ -59,7 +59,7 @@
     const back = [];
     const begin = () => {
       try {
-        worker = new Worker("./worker.js?v=e1a27affe5d6", { type: "module" });
+        worker = new Worker("./worker.js?v=a054a7755e7f", { type: "module" });
       } catch (e) {
         window.burinWorkSend = () => false;
         return;
