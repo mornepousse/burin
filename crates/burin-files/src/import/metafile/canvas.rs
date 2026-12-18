@@ -51,7 +51,7 @@ impl Canvas {
     /// No more points can be made: what is still to come is left out without being worked out.
     pub(super) fn full(&mut self) -> bool {
         if self.budget.is_used_up() {
-            self.left_out.add(LeftOut::TooMany);
+            self.left_out.add(LeftOut::TooBig);
         }
         self.budget.is_used_up()
     }
@@ -101,7 +101,7 @@ impl Canvas {
     pub(super) fn end_figure(&mut self, closed: bool, ink: Ink) {
         let pts = std::mem::take(&mut self.figure);
         if std::mem::take(&mut self.figure_cut) {
-            self.left_out.add(LeftOut::TooMany);
+            self.left_out.add(LeftOut::TooBig);
             return;
         }
         if pts.len() < 2 {
@@ -115,7 +115,7 @@ impl Canvas {
     /// its points are past the budget.
     pub(super) fn shape(&mut self, path: Path, filled: bool, ink: Ink) {
         if !self.budget.take_points(path.pts.len()) {
-            self.left_out.add(LeftOut::TooMany);
+            self.left_out.add(LeftOut::TooBig);
             return;
         }
         self.keep(path, filled, ink);

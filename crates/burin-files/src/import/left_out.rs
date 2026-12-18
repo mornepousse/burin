@@ -20,7 +20,7 @@ pub enum LeftOut {
     Solid,
     /// More copies of copies than Burin draws.
     TooMany,
-    /// Past the most points or text one file may give (`Budget`).
+    /// Past the most points, text or work one file may give (`Budget`).
     TooBig,
     Other,
 }

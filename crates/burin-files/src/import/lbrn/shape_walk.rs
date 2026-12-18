@@ -68,8 +68,12 @@ impl ShapeWalk {
     }
 
     fn shape(&mut self, node: Node, outer: &Affine, depth: usize) {
-        if depth >= DEEPEST || self.drawn >= MOST_DRAWN || self.points.is_used_up() || self.copied.is_used_up() {
+        if depth >= DEEPEST {
             self.left_out.add(LeftOut::TooMany);
+            return;
+        }
+        if self.drawn >= MOST_DRAWN || self.points.is_used_up() || self.copied.is_used_up() {
+            self.left_out.add(LeftOut::TooBig);
             return;
         }
         self.drawn += 1;
@@ -107,7 +111,7 @@ impl ShapeWalk {
     fn add(&mut self, layer: i64, paths: Vec<Path>, m: &Affine) {
         for path in paths {
             if !self.points.take_points(path.pts.len()) {
-                return self.left_out.add(LeftOut::TooMany);
+                return self.left_out.add(LeftOut::TooBig);
             }
             let pts = path.pts.iter().map(|p| apply(m, *p)).collect();
             self.lines.push((layer, Path { pts, closed: path.closed }));
@@ -116,15 +120,15 @@ impl ShapeWalk {
 
     /// A path of lines and curves: its lists its own, or those of the path it copies.
     fn path(&mut self, node: Node, m: &Affine, layer: i64) {
-        let Some(vertices) = self.vertices_of(node) else { return self.left_out.add(LeftOut::TooMany) };
-        let Some(pieces) = self.pieces_of(node, vertices.len()) else { return self.left_out.add(LeftOut::TooMany) };
+        let Some(vertices) = self.vertices_of(node) else { return self.left_out.add(LeftOut::TooBig) };
+        let Some(pieces) = self.pieces_of(node, vertices.len()) else { return self.left_out.add(LeftOut::TooBig) };
         let placed: Vec<Vertex> = vertices
             .iter()
             .map(|v| Vertex { at: apply(m, v.at), out: v.out.map(|p| apply(m, p)), back: v.back.map(|p| apply(m, p)) })
             .collect();
         let found = outlines(&placed, &pieces, self.tolerance, &mut self.points);
         if self.points.is_used_up() {
-            self.left_out.add(LeftOut::TooMany);
+            self.left_out.add(LeftOut::TooBig);
         } else if found.is_empty() {
             self.left_out.add(LeftOut::Other);
         }

@@ -210,12 +210,12 @@ fn a_file_of_endless_curves_stops_at_the_point_limit() {
     // Each curve of about 20 bytes is followed in 400 steps.
     let curves = "0 0 9e9 9e9 1 1 curveto\n".repeat(5_000);
     let d = read(format!("%!PS\n0 0 moveto\n{curves}stroke\n").as_bytes(), 25.4).unwrap();
-    assert!(d.left_out.of(LeftOut::TooMany) > 0, "{:?}", d.left_out);
+    assert!(d.left_out.of(LeftOut::TooBig) > 0, "{:?}", d.left_out);
     assert!(points_of(&d) <= painter::POINT_BUDGET);
     // Arcs of a huge radius: 4096 steps each.
     let arcs = "0 0 9e9 0 360 arc\n".repeat(500);
     let d = read(format!("%!PS\n{arcs}stroke\n").as_bytes(), 25.4).unwrap();
-    assert!(d.left_out.of(LeftOut::TooMany) > 0, "{:?}", d.left_out);
+    assert!(d.left_out.of(LeftOut::TooBig) > 0, "{:?}", d.left_out);
     assert!(points_of(&d) <= painter::POINT_BUDGET);
 }
 
@@ -224,7 +224,7 @@ fn copies_of_a_long_path_kept_by_gsave_count_against_the_point_limit() {
     let curves = "0 0 9e9 9e9 1 1 curveto\n".repeat(500);
     let saves = "gsave\n".repeat(10);
     let d = read(format!("%!PS\n0 0 moveto\n{curves}{saves}stroke\n").as_bytes(), 25.4).unwrap();
-    assert!(d.left_out.of(LeftOut::TooMany) > 0, "{:?}", d.left_out);
+    assert!(d.left_out.of(LeftOut::TooBig) > 0, "{:?}", d.left_out);
 }
 
 #[test]
@@ -288,7 +288,7 @@ fn a_long_form_drawn_again_and_again_stops_at_the_work_limit() {
     let file = page("/MediaBox [0 0 9 9] /Resources << /XObject << /A 5 0 R >> >>", "", &draws, &[(5, stream("/Subtype /Form", &form))]);
     let started = std::time::Instant::now();
     let d = read(&file, 1.0).unwrap();
-    assert!(d.left_out.of(LeftOut::TooMany) > 0, "{:?}", d.left_out);
+    assert!(d.left_out.of(LeftOut::TooBig) > 0, "{:?}", d.left_out);
     assert!(started.elapsed().as_secs() < 2, "{:?}", started.elapsed());
 }
 
@@ -305,7 +305,7 @@ fn layers_looked_up_again_and_again_in_long_resources_are_looked_through_once() 
     );
     let started = std::time::Instant::now();
     let d = read(&file, 1.0).unwrap();
-    assert_eq!(d.left_out.of(LeftOut::TooMany), 0, "{:?}", d.left_out);
+    assert_eq!(d.left_out.of(LeftOut::TooBig), 0, "{:?}", d.left_out);
     assert!(started.elapsed().as_secs() < 2, "{:?}", started.elapsed());
 }
 
@@ -360,6 +360,7 @@ fn a_page_drawing_many_things_from_a_long_list_reads_whole() {
     let started = std::time::Instant::now();
     let d = read(&file, 72.0).unwrap();
     assert_eq!(d.left_out.of(LeftOut::TooMany), 0, "{:?}", d.left_out);
+    assert_eq!(d.left_out.of(LeftOut::TooBig), 0, "{:?}", d.left_out);
     let (_, hi) = burin_geometry::geom::bbox(d.objects.iter().flatten()).unwrap();
     assert!((hi[0] - 4.0).abs() < 1e-9, "the last form is drawn too: {hi:?}");
     assert!(started.elapsed().as_secs() < 2, "{:?}", started.elapsed());
@@ -381,6 +382,6 @@ fn gsave_after_gsave_of_a_long_path_does_not_count_it_again_each_time() {
     let saves = "gsave\n".repeat(10_000);
     let started = std::time::Instant::now();
     let d = read(format!("%!PS\n{pieces}{saves}stroke\n").as_bytes(), 25.4).unwrap();
-    assert!(d.left_out.of(LeftOut::TooMany) > 0, "{:?}", d.left_out);
+    assert!(d.left_out.of(LeftOut::TooBig) > 0, "{:?}", d.left_out);
     assert!(started.elapsed().as_secs() < 2, "{:?}", started.elapsed());
 }

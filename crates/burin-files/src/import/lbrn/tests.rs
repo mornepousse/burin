@@ -87,7 +87,7 @@ fn a_path_of_endless_curve_pieces_stops_at_the_point_limit() {
     let read = read(project.as_bytes(), 25.4).unwrap();
     let points: usize = read.paths.iter().map(|p| p.pts.len()).sum();
     assert!(points <= shape_walk::POINT_BUDGET, "{points}");
-    assert!(read.left_out.of(LeftOut::TooMany) > 0, "{:?}", read.left_out);
+    assert!(read.left_out.of(LeftOut::TooBig) > 0, "{:?}", read.left_out);
 }
 
 #[test]
@@ -99,5 +99,5 @@ fn copies_of_a_long_list_of_pieces_stop_at_the_copy_limit() {
         r#"<LightBurnProject><Shape Type="Path" CutIndex="0" VertID="1" PrimID="1"><VertList>V0 0V1 0</VertList><PrimList>{pieces}</PrimList></Shape>{copies}</LightBurnProject>"#
     );
     let read = read(project.as_bytes(), 25.4).unwrap();
-    assert!(read.left_out.of(LeftOut::TooMany) > 0, "{:?}", read.left_out);
+    assert!(read.left_out.of(LeftOut::TooBig) > 0, "{:?}", read.left_out);
 }

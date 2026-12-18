@@ -197,7 +197,7 @@ impl Painter {
         self.end_subpath(filled);
         let pen = std::mem::take(&mut self.pen);
         if keep && pen.cut {
-            return self.left_out.add(LeftOut::TooMany);
+            return self.left_out.add(LeftOut::TooBig);
         }
         let path = pen.path;
         if !keep || path.is_empty() {
@@ -455,8 +455,8 @@ impl Painter {
     /// once. Whether it is spent.
     fn stop_if_worn_out(&mut self) -> bool {
         let spent = self.work.is_used_up();
-        if spent && self.left_out.of(LeftOut::TooMany) == 0 {
-            self.left_out.add(LeftOut::TooMany);
+        if spent && self.left_out.of(LeftOut::TooBig) == 0 {
+            self.left_out.add(LeftOut::TooBig);
         }
         spent
     }
