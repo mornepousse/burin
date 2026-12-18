@@ -141,7 +141,7 @@ each rule below broken at least once.
 - Slicing with offsets read from a file is checked first (`get`, never `[a..b]` on a file's numbers).
 - A path stored in a project or an imported file is not opened as it is: no network or device path
   (`\\server\share`, `\\?\`, `/dev/…`), a regular file only, its size capped. Prefer the bytes kept in the
-  project. Nothing is read from such a path before the person asks for it.
+  project. All such reads go through `platform::read_named`.
 - Another program is started by its full path, never by a bare name (Windows looks first in the
   program's own folder).
 - A temporary file is created new (`create_new`) in a folder of its own that only this user can open,
