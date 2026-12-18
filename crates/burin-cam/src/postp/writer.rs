@@ -3,7 +3,7 @@
 use super::fields::tokens_in;
 use super::{PostDef, PostJob};
 use crate::arcs::Step;
-use crate::toolpath::{Move, PostPath, Tool};
+use crate::toolpath::{one_line, Move, PostPath, Tool};
 use std::collections::HashMap;
 
 /// What the last line written was, as far as the choice of the next block goes.
@@ -199,7 +199,7 @@ impl Writer<'_> {
             }
             _ => String::new(),
         };
-        self.substituted(&text)
+        in_one_comment(&self.substituted(&one_line(&text)))
     }
 
     /// Text fields go through the file's own list of characters to change.
@@ -208,16 +208,11 @@ impl Writer<'_> {
     }
 
     /// One line of notes. They're the person's own words and usually land inside a G-code comment:
-    /// a bracket closing it early would turn the rest of the line into a command. So a file with no
-    /// list of its own still gets these two changed.
+    /// a bracket closing it early would turn the rest of the line into a command. So brackets the
+    /// file's own list left are changed too.
     fn note(&self, text: &str) -> String {
         let line = note_lines(text).get(self.note_line).copied().unwrap_or("");
-        let done = self.substituted(line);
-        if self.def.substitute.is_empty() {
-            done.replace('(', "[").replace(')', "]")
-        } else {
-            done
-        }
+        self.substituted(&one_line(line)).replace('(', "[").replace(')', "]")
     }
 
     /// How many times a line of the file has to be written, for the notes in it or the list of the tools.
@@ -467,6 +462,21 @@ fn steps_of(path: &PostPath, arcs: Option<f64>) -> Vec<Step> {
         (Some(_), Some(exact)) => exact.to_vec(),
         (Some(tol), None) => crate::arcs::fit_arcs(moves, tol),
         _ => moves.iter().map(|m| Step::Straight(*m)).collect(),
+    }
+}
+
+/// A name or other text field as it can stand inside a comment of the line: it must not close the
+/// comment early, nor open one that swallows the rest. Brackets the file's own list left are
+/// changed, all but one group at the very end, `End Mill (3 mm)`, which some machines' own files
+/// have: whatever reads it, nothing of the name can be left outside the comment.
+fn in_one_comment(text: &str) -> String {
+    let opens = text.matches('(').count();
+    let closes = text.matches(')').count();
+    let one_group_at_end = opens == 1 && closes == 1 && text.ends_with(')') && text.find('(') < text.find(')');
+    if one_group_at_end || opens + closes == 0 {
+        text.to_string()
+    } else {
+        text.replace('(', "[").replace(')', "]")
     }
 }
 

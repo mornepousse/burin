@@ -152,3 +152,20 @@ fn files_that_are_not_tool_lists_say_so() {
     assert!(read(b"[]", true).unwrap().tools().is_empty());
     assert!(read(b"name,diameter\n", true).is_err(), "names, and no tool");
 }
+
+#[test]
+fn a_line_break_in_a_tools_name_is_a_space() {
+    // A table: a quoted cell may hold a line break.
+    let csv = "Name,Type,Diameter\n\"Six\nG0 Z-30\",Flat End Mill,6\n";
+    let read_csv = read(csv.as_bytes(), true).unwrap();
+    assert_eq!(read_csv.tools()[0].name, "Six G0 Z-30");
+    // A library of another program.
+    let json = "{\"data\": [{\"type\": \"flat end mill\", \"unit\": \"millimeters\", \"description\": \"Six\\r\\nG0\\u2028Z-30\\u0085\", \"geometry\": {\"DC\": 6}}]}";
+    assert_eq!(read(json.as_bytes(), true).unwrap().tools()[0].name, "Six  G0 Z-30", "trimmed at its end");
+    // Burin's own list.
+    let mut own = burin_cam::toolpath::default_tools();
+    own.truncate(1);
+    own[0].name = "Six\nG0 Z-30\t(x)".into();
+    let text = serde_json::to_string(&own).unwrap();
+    assert_eq!(read(text.as_bytes(), true).unwrap().tools()[0].name, "Six G0 Z-30 (x)");
+}

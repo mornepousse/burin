@@ -24,7 +24,11 @@ pub fn read(bytes: &[u8], metric_when_unsaid: bool) -> Result<ToolsRead, String>
     let start = text.trim_start();
     if start.starts_with('[') || start.starts_with('{') {
         // Burin's own tool list first: it keeps everything a tool has.
-        if let Ok(own) = serde_json::from_str::<Vec<Tool>>(start) {
+        if let Ok(mut own) = serde_json::from_str::<Vec<Tool>>(start) {
+            // A name goes into machine files: no line break of the file's own reaches them.
+            for tool in &mut own {
+                tool.name = burin_cam::toolpath::one_line(&tool.name);
+            }
             return Ok(ToolsRead::new(own, Vec::new()));
         }
         let value: serde_json::Value =

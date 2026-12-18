@@ -56,8 +56,10 @@ pub(super) fn read_tool(d: &[u8]) -> Option<SavedTool> {
             // The same bytes turn up by chance elsewhere, with numbers no tool would have.
             if (SMALLEST_TOOL..1000.0).contains(&dia) && pass >= 0.0 && len < 200 {
                 if let Some(raw) = d.get(at + 56..at + 56 + len) {
-                    // The file's own text ends in a zero, which must not reach a machine file.
+                    // The file's own text ends in a zero, which must not reach a machine file, nor
+                    // must a line break in it.
                     let name: String = raw.iter().take_while(|b| **b != 0).map(|b| *b as char).collect();
+                    let name = burin_cam::toolpath::one_line(&name);
                     let tip = (f32_at(d, i + 8)? * k as f32, f32_at(d, i + 12)? * k as f32);
                     // Just after the name, the stepover it clears with between V-carve
                     // passes (every saved tool has one: 0.794 for a 3.175 mm V-bit).
