@@ -4,6 +4,20 @@ What changed for the people who use Burin, newest first. Every version is on the
 [releases page](https://github.com/mornepousse/burin/releases). Only a few real jobs have been
 cut with Burin so far: check every file in a simulator, then run it in the air, before you cut.
 
+## Unreleased
+
+**Safer with files from elsewhere.** A security review of everything Burin reads from outside found ways a crafted
+file or project could harm a job or the computer, and all of them are fixed:
+- A toolpath, tool or file name can no longer add lines to a machine file: line breaks become spaces, brackets that
+  would close the comment become `[ ]`, and a name a LinuxCNC machine would act on (like `MSG,` or `LOGOPEN`) gets a
+  `_` in front. The check after saving now also catches a fast move that goes lower than the toolpath ever does.
+- A project can no longer make Burin read from a network or device path; pictures and models it names are read only
+  as ordinary files of a sane size, and a picture that can't be shown now says why.
+- DXF, SVG, PDF, AI, EPS, metafile, laser project, circuit board, OBJ and project files that would hang Burin or
+  use up all memory are read up to a limit and say what was left out. Ordinary files read as before.
+- On Windows, updates, reports and Show folder start only the system's own programs. Print files go to a private
+  folder, removed when Burin closes, and crash reports no longer carry file or layer names.
+
 ## 0.22.4 (2026-12-17)
 
 **A Make tab, for things ready to make.** A fifth tab on the left holds a catalogue of things to cut on the router,
