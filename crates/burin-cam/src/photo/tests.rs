@@ -60,3 +60,11 @@ fn the_spacing_lets_the_deepest_grooves_meet() {
     assert!((spacing_for(0.1, 90.0) - 0.2).abs() < 1e-9);
     assert!((spacing_for(0.1, 60.0) - 0.2 * (30f64).to_radians().tan()).abs() < 1e-9);
 }
+
+/// A project names the picture: one on another computer is not asked for (on Windows, asking
+/// hands the person's password check to that computer).
+#[test]
+fn a_picture_on_the_network_is_not_asked_for() {
+    let why = shades(r"\\server\share\p.png").unwrap_err();
+    assert!(why.contains("network"), "{why}");
+}
