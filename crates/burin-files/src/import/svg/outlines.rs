@@ -2,6 +2,7 @@
 
 use super::matrix::Matrix;
 use super::scan::Scan;
+use crate::import::Budget;
 use burin_geometry::geom::{Path, P};
 
 /// The most steps of one curve: enough for one metres long.
@@ -16,18 +17,35 @@ struct Pen {
     quad_ctrl: Option<P>,
 }
 
-/// Collects outlines in the file's own coordinates and hands them over transformed.
-pub(super) struct Outlines {
+/// Collects outlines in the file's own coordinates and hands them over transformed. Every point
+/// is taken from the reading's allowance before it is made; past it the outlines stop, and the
+/// caller leaves them out.
+pub(super) struct Outlines<'b> {
     m: Matrix,
     /// Curves are followed to about this distance, in job units.
     tolerance: f64,
+    budget: &'b mut Budget,
     pub(super) done: Vec<Path>,
-    pub(super) current: Vec<P>,
+    current: Vec<P>,
 }
 
-impl Outlines {
-    pub(super) fn new(m: Matrix, tolerance: f64) -> Self {
-        Outlines { m, tolerance, done: Vec::new(), current: Vec::new() }
+impl<'b> Outlines<'b> {
+    pub(super) fn new(m: Matrix, tolerance: f64, budget: &'b mut Budget) -> Self {
+        Outlines { m, tolerance, budget, done: Vec::new(), current: Vec::new() }
+    }
+
+    /// A point of the outline in hand, if the allowance has room for it.
+    pub(super) fn put(&mut self, p: P) {
+        if self.budget.take_points(1) {
+            self.current.push(p);
+        }
+    }
+
+    /// Points of the outline in hand, if the allowance has room for all of them.
+    pub(super) fn put_all(&mut self, pts: &[P]) {
+        if self.budget.take_points(pts.len()) {
+            self.current.extend_from_slice(pts);
+        }
     }
 
     fn steps(&self, length: f64) -> usize {
@@ -57,6 +75,9 @@ impl Outlines {
     fn cubic(&mut self, a: P, b: P, c: P, d: P) {
         let d1 = |p: P, q: P| (p[0] - q[0]).hypot(p[1] - q[1]);
         let n = self.steps(d1(a, b) + d1(b, c) + d1(c, d));
+        if !self.budget.take_points(n) {
+            return;
+        }
         for i in 1..=n {
             let t = i as f64 / n as f64;
             let u = 1.0 - t;
@@ -76,7 +97,7 @@ impl Outlines {
         rx = rx.abs();
         ry = ry.abs();
         if rx < burin_geometry::geom::NIL || ry < burin_geometry::geom::NIL {
-            self.current.push(to);
+            self.put(to);
             return;
         }
         let (s, c) = angle.to_radians().sin_cos();
@@ -104,6 +125,9 @@ impl Outlines {
             turn -= std::f64::consts::TAU;
         }
         let n = self.steps(turn.abs() * rx.max(ry)).max(8);
+        if !self.budget.take_points(n) {
+            return;
+        }
         for i in 1..=n {
             let t = start + turn * i as f64 / n as f64;
             let (px, py) = (rx * t.cos(), ry * t.sin());
@@ -139,7 +163,7 @@ impl Outlines {
             }
             // A broken file keeps what was read before the fault; so does a step that read nothing
             // (numbers after a Z, which takes none), or it would go round for ever.
-            if ok.is_none() || scan.at == was_at {
+            if ok.is_none() || scan.at == was_at || self.budget.is_used_up() {
                 break;
             }
         }
@@ -182,27 +206,27 @@ impl Outlines {
                 if !self.current.is_empty() {
                     self.finish(false);
                 }
-                self.current.push(p);
+                self.put(p);
                 pen.at = p;
                 pen.start = p;
             }
             b'L' => {
                 let p = point(scan, base)?;
                 self.begin_if_needed(pen.at);
-                self.current.push(p);
+                self.put(p);
                 pen.at = p;
             }
             b'H' => {
                 let x = scan.number()? + base[0];
                 self.begin_if_needed(pen.at);
                 pen.at = [x, pen.at[1]];
-                self.current.push(pen.at);
+                self.put(pen.at);
             }
             b'V' => {
                 let y = scan.number()? + base[1];
                 self.begin_if_needed(pen.at);
                 pen.at = [pen.at[0], y];
-                self.current.push(pen.at);
+                self.put(pen.at);
             }
             _ => return None,
         }
@@ -239,12 +263,15 @@ impl Outlines {
 
     fn begin_if_needed(&mut self, at: P) {
         if self.current.is_empty() {
-            self.current.push(at);
+            self.put(at);
         }
     }
 
     pub(super) fn ellipse(&mut self, c: P, rx: f64, ry: f64) {
         let n = self.steps(std::f64::consts::TAU * rx.max(ry)).max(12) * 2;
+        if !self.budget.take_points(n) {
+            return;
+        }
         for i in 0..n {
             let t = std::f64::consts::TAU * i as f64 / n as f64;
             self.current.push([c[0] + rx * t.cos(), c[1] + ry * t.sin()]);
@@ -255,16 +282,16 @@ impl Outlines {
     pub(super) fn rectangle(&mut self, x: f64, y: f64, w: f64, h: f64, rx: f64, ry: f64) {
         let (rx, ry) = (rx.min(w / 2.0), ry.min(h / 2.0));
         if rx <= 0.0 || ry <= 0.0 {
-            self.current.extend([[x, y], [x + w, y], [x + w, y + h], [x, y + h]]);
+            self.put_all(&[[x, y], [x + w, y], [x + w, y + h], [x, y + h]]);
         } else {
-            self.current.push([x + rx, y]);
-            self.current.push([x + w - rx, y]);
+            self.put([x + rx, y]);
+            self.put([x + w - rx, y]);
             self.arc([x + w - rx, y], rx, ry, 0.0, false, true, [x + w, y + ry]);
-            self.current.push([x + w, y + h - ry]);
+            self.put([x + w, y + h - ry]);
             self.arc([x + w, y + h - ry], rx, ry, 0.0, false, true, [x + w - rx, y + h]);
-            self.current.push([x + rx, y + h]);
+            self.put([x + rx, y + h]);
             self.arc([x + rx, y + h], rx, ry, 0.0, false, true, [x, y + h - ry]);
-            self.current.push([x, y + ry]);
+            self.put([x, y + ry]);
             self.arc([x, y + ry], rx, ry, 0.0, false, true, [x + rx, y]);
         }
         self.finish(true);

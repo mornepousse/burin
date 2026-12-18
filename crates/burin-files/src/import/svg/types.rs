@@ -1,6 +1,7 @@
 //! What an SVG file gives: its outlines and its pictures.
 
 use crate::import::{ImportedText, LeftOuts, SizeDoubt};
+use burin_geometry::fonts::TextAlign;
 use burin_geometry::geom::{Path, P};
 
 /// What was found in a file: one list of outlines per drawn object.
@@ -37,4 +38,12 @@ pub struct SvgPicture {
     pub size: [f64; 2],
     /// Turned anticlockwise, in degrees.
     pub angle: f64,
+}
+
+/// What a text of the drawing says and how it is set, the same wherever it is copied.
+pub(super) struct Lettering {
+    pub(super) words: String,
+    /// The size of its font, in dots.
+    pub(super) size: f64,
+    pub(super) align: TextAlign,
 }

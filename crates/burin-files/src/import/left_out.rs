@@ -20,6 +20,8 @@ pub enum LeftOut {
     Solid,
     /// More copies of copies than Burin draws.
     TooMany,
+    /// Past the most points or text one file may give (`Budget`).
+    TooBig,
     Other,
 }
 
@@ -36,6 +38,7 @@ impl LeftOut {
             LeftOut::Missing => tr("copies of shapes the file doesn't hold"),
             LeftOut::Solid => tr("3D shapes"),
             LeftOut::TooMany => tr("copies of copies, too many to draw"),
+            LeftOut::TooBig => tr("shapes and texts past the most one file may give"),
             LeftOut::Other => tr("other things"),
         }
     }

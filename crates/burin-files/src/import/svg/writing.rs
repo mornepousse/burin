@@ -2,8 +2,9 @@
 //! they are set.
 
 use super::length::length;
+use super::place::Place;
 use super::style::Styles;
-use super::visit::Place;
+use super::types::Lettering;
 use crate::import::ImportedText;
 use burin_geometry::fonts::TextAlign;
 use roxmltree::Node;
@@ -13,21 +14,11 @@ const CAPITALS: f64 = 0.7;
 /// The size of a font no style gives, in dots.
 const PLAIN_SIZE: f64 = 16.0;
 
-/// Whether a text has no words to write.
-pub(super) fn is_blank(node: Node) -> bool {
-    words_of(node).is_empty()
-}
-
-/// A text where the drawing places it: its words, at the size and the alignment its style
-/// gives, from the place its first line starts.
-pub(super) fn written(node: Node, here: &Place, styles: &Styles) -> Option<ImportedText> {
-    let words = words_of(node);
-    let first = node.children().find(|n| n.has_tag_name("tspan")).unwrap_or(node);
-    let units = &here.units;
-    let x = units.across(node, "x").or_else(|| units.across(first, "x")).unwrap_or(0.0);
-    let y = units.up(node, "y").or_else(|| units.up(first, "y")).unwrap_or(0.0);
+/// What a text says, and the size and the alignment its style gives, in dots (`per_inch` to the inch).
+pub(super) fn lettering(node: Node, styles: &Styles, per_inch: f64) -> Lettering {
+    let first = first_line(node);
     let size = inherited(first, styles, "font-size")
-        .and_then(|v| length(&v, PLAIN_SIZE, units.per_inch))
+        .and_then(|v| length(&v, PLAIN_SIZE, per_inch))
         .filter(|s| *s > 0.0 && s.is_finite())
         .unwrap_or(PLAIN_SIZE);
     let align = match inherited(first, styles, "text-anchor").as_deref() {
@@ -35,8 +26,23 @@ pub(super) fn written(node: Node, here: &Place, styles: &Styles) -> Option<Impor
         Some("end") => TextAlign::Right,
         _ => TextAlign::Left,
     };
-    let text = ImportedText::new(words, [x, y], size * CAPITALS, align).placed(&here.m.0);
+    Lettering { words: words_of(node), size, align }
+}
+
+/// A text where the drawing places it: its words, at the size and the alignment its style
+/// gives, from the place its first line starts.
+pub(super) fn written(node: Node, here: &Place, lettering: &Lettering) -> Option<ImportedText> {
+    let first = first_line(node);
+    let units = &here.units;
+    let x = units.across(node, "x").or_else(|| units.across(first, "x")).unwrap_or(0.0);
+    let y = units.up(node, "y").or_else(|| units.up(first, "y")).unwrap_or(0.0);
+    let text = ImportedText::new(lettering.words.clone(), [x, y], lettering.size * CAPITALS, lettering.align).placed(&here.m.0);
     text.is_sane().then_some(text)
+}
+
+/// The part of a text that sets its first line: its first `tspan`, or the text itself.
+fn first_line<'a, 'input>(node: Node<'a, 'input>) -> Node<'a, 'input> {
+    node.children().find(|n| n.has_tag_name("tspan")).unwrap_or(node)
 }
 
 /// What the element or the nearest of those round it says of a property.

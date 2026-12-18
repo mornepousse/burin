@@ -1,7 +1,8 @@
 //! A polyline of a drawing, with its bowed sides.
 
 use super::entity::Entity;
-use burin_geometry::geom::{unbow, Path, P};
+use crate::import::Budget;
+use burin_geometry::geom::{bow_points, Path, P};
 
 /// Flags of a POLYLINE that is a 3D mesh or a 3D body of faces, not a line.
 const MESH: i64 = 16 | 64;
@@ -27,15 +28,38 @@ pub(super) fn is_mesh(e: &Entity) -> bool {
     e.kind == "POLYLINE" && flags(header_of(e)) & MESH != 0
 }
 
-/// A polyline with its bowed sides drawn in steps within `sag` of them; none with fewer than two points.
-pub(super) fn polyline_path(e: &Entity, sag: f64) -> Option<Path> {
+/// A polyline with its bowed sides drawn in steps within `sag` of them; none with fewer than two
+/// points. Its points are taken from `budget` as they are made.
+pub(super) fn polyline_path(e: &Entity, sag: f64, budget: &mut Budget) -> Option<Path> {
     let header = header_of(e);
     let corners = if e.kind == "POLYLINE" { vertices(&e.fields[header.len()..]) } else { light_corners(header) };
     if corners.pts.len() < 2 {
         return None;
     }
     let closed = flags(header) & 1 == 1;
-    Some(Path { pts: unbow(&corners.pts, &corners.bulges, closed, sag), closed })
+    Some(Path { pts: unbow_within(&corners.pts, &corners.bulges, closed, sag, budget), closed })
+}
+
+/// The corners with each bowed side between them in steps (`geom::unbow`), every side taken from
+/// `budget` before it is kept: it stops at the first one refused.
+pub(super) fn unbow_within(pts: &[P], bulges: &[f64], closed: bool, sag: f64, budget: &mut Budget) -> Vec<P> {
+    let n = pts.len();
+    if !budget.take_points(n) {
+        return Vec::new();
+    }
+    let mut out = Vec::with_capacity(n);
+    for i in 0..n {
+        out.push(pts[i]);
+        if i + 1 == n && !closed {
+            break;
+        }
+        let side = bow_points(pts[i], pts[(i + 1) % n], bulges.get(i).copied().unwrap_or(0.0), sag);
+        if !budget.take_points(side.len()) {
+            break;
+        }
+        out.extend(side);
+    }
+    out
 }
 
 /// The polyline's own pairs: for the old kind, those before its first VERTEX.

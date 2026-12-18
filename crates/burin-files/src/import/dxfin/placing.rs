@@ -1,10 +1,10 @@
 //! Entities placed in the drawing: on their layer, and through the INSERTs of the blocks they are in.
 
-use super::entity::{entity_paths, Drawn, Entity};
-use super::sections::{key, Sections};
+use super::entity::{draws_nothing, entity_paths, Drawn, Entity};
+use super::sections::{key, layer_name, Sections};
 use super::Shape;
 use crate::import::affine::{apply, enlarging, then, Affine};
-use crate::import::{ImportedText, LeftOut, LeftOuts};
+use crate::import::{Budget, ImportedText, LeftOut, LeftOuts};
 use burin_geometry::geom::{Path, P};
 
 /// How deep blocks within blocks are followed.
@@ -23,11 +23,13 @@ pub(super) struct Placer<'a> {
     texts: Vec<ImportedText>,
     left_out: LeftOuts,
     drawn: usize,
+    /// What may still be made: points, words and layer names, all copies counted.
+    budget: Budget,
 }
 
 impl<'a> Placer<'a> {
-    pub(super) fn new(sections: &'a Sections<'a>, sag: f64) -> Placer<'a> {
-        Placer { sections, sag, shapes: Vec::new(), texts: Vec::new(), left_out: LeftOuts::default(), drawn: 0 }
+    pub(super) fn new(sections: &'a Sections<'a>, sag: f64, budget: Budget) -> Placer<'a> {
+        Placer { sections, sag, shapes: Vec::new(), texts: Vec::new(), left_out: LeftOuts::default(), drawn: 0, budget }
     }
 
     pub(super) fn finish(self) -> (Vec<Shape>, Vec<ImportedText>, LeftOuts) {
@@ -54,17 +56,22 @@ impl<'a> Placer<'a> {
     /// An entity's lines placed through `m`, on its own layer (one on layer 0 within a block takes
     /// the INSERT's, as the DXF format says), blocks followed.
     fn place(&mut self, e: &Entity, m: &Affine, outer_layer: &str, depth: usize) {
+        // Each copy goes through the entity's pairs again, whatever it draws.
+        if !self.budget.take_work(e.weight) {
+            self.left_out.add(LeftOut::TooBig);
+            return;
+        }
         if self.drawn >= MOST_DRAWN {
             self.left_out.add(LeftOut::TooMany);
             return;
         }
         self.drawn += 1;
-        let own = e.text(8).unwrap_or("0");
+        let own = layer_name(e.text(8).unwrap_or("0"));
         let layer = if own == "0" || own.is_empty() { outer_layer } else { own };
         let frozen = self.sections.frozen.contains(&key(layer));
         // Invisible itself (60); an INSERT on a layer only turned off still shows its block's other layers.
         if frozen || e.num(60, 0.0) == 1.0 || (e.kind != "INSERT" && self.sections.off.contains(&key(layer))) {
-            if !matches!(entity_paths(e, 1.0), Drawn::Nothing) {
+            if !draws_nothing(e.kind) {
                 self.left_out.add(LeftOut::Hidden);
             }
             return;
@@ -74,15 +81,30 @@ impl<'a> Placer<'a> {
             "DIMENSION" => return self.dimension(e, m, layer, depth),
             _ => {}
         }
-        match entity_paths(e, self.sag / enlarging(m)) {
-            Drawn::Lines(paths) => self.shapes.extend(paths.into_iter().map(|path| {
-                let pts: Vec<P> = path.pts.iter().map(|p| apply(m, *p)).collect();
-                Shape { layer: layer.to_string(), path: Path { pts, closed: path.closed } }
-            })),
-            Drawn::Text(text) => self.texts.push(ImportedText { layer: layer.to_string(), ..text.placed(m) }),
+        match entity_paths(e, self.sag / enlarging(m), &mut self.budget) {
+            Drawn::Lines(paths) => self.lines(paths, m, layer),
+            Drawn::Text(text) => {
+                if self.budget.take_bytes(text.words.len() + layer.len()) {
+                    self.texts.push(ImportedText { layer: layer.to_string(), ..text.placed(m) });
+                } else {
+                    self.left_out.add(LeftOut::TooBig);
+                }
+            }
             Drawn::LeftOut(kind) => self.left_out.add(kind),
             Drawn::Nothing => {}
         }
+    }
+
+    /// An entity's lines placed through `m`, each with its layer's name, which is counted too.
+    fn lines(&mut self, paths: Vec<Path>, m: &Affine, layer: &str) {
+        if !self.budget.take_bytes(layer.len().saturating_mul(paths.len())) {
+            self.left_out.add(LeftOut::TooBig);
+            return;
+        }
+        self.shapes.extend(paths.into_iter().map(|path| {
+            let pts: Vec<P> = path.pts.iter().map(|p| apply(m, *p)).collect();
+            Shape { layer: layer.to_string(), path: Path { pts, closed: path.closed } }
+        }));
     }
 
     /// A dimension, drawn by the block it names: its lines, arrows and words, where they are.
@@ -106,6 +128,10 @@ impl<'a> Placer<'a> {
             self.left_out.add(LeftOut::Missing);
             return;
         };
+        // An empty block draws nothing, however many times it is placed.
+        if block.entities.is_empty() {
+            return;
+        }
         if depth >= DEEPEST_BLOCK {
             self.left_out.add(LeftOut::TooMany);
             return;
@@ -118,6 +144,11 @@ impl<'a> Placer<'a> {
         let mirror: Affine = [if e.seen_from_below() { -1.0 } else { 1.0 }, 0.0, 0.0, 1.0, 0.0, 0.0];
         for r in 0..rows.min(MOST_COPIES) {
             for c in 0..cols.min(MOST_COPIES / rows.max(1)) {
+                // Past the allowance the copies left are not gone through one by one.
+                if !self.budget.take_work(1) {
+                    self.left_out.add(LeftOut::TooBig);
+                    return;
+                }
                 // Moved to the block's base, scaled, then the copy's place in the rows, turned, then moved.
                 let (dx, dy) = (c as f64 * col_step, r as f64 * row_step);
                 let local: Affine = [sx, 0.0, 0.0, sy, -block.base[0] * sx + dx, -block.base[1] * sy + dy];

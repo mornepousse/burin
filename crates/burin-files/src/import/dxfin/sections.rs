@@ -3,6 +3,9 @@
 use super::entity::{entity_at, Block, Entity};
 use std::collections::{HashMap, HashSet};
 
+/// The longest name of a layer or a block, in letters, as the DXF format allows.
+const LONGEST_NAME: usize = 255;
+
 /// What the sections of a DXF file hold that the drawing is made from. Names of layers and blocks
 /// are the same in small and big letters: they are kept here in big ones.
 #[derive(Default)]
@@ -88,5 +91,14 @@ impl<'a> Sections<'a> {
 
 /// A layer's or a block's name, the same in small and big letters.
 pub(super) fn key(name: &str) -> String {
-    name.to_uppercase()
+    layer_name(name).to_uppercase()
+}
+
+/// A name as it is kept: no longer than the DXF format allows, cut there when a file gives a
+/// longer one.
+pub(super) fn layer_name(name: &str) -> &str {
+    match name.char_indices().nth(LONGEST_NAME) {
+        Some((cut, _)) => name.get(..cut).unwrap_or(name),
+        None => name,
+    }
 }

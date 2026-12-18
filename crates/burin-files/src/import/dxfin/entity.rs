@@ -5,13 +5,18 @@ use super::polyline::{is_mesh, polyline_path};
 use super::round;
 use super::spline::dxf_spline;
 use super::writing::{line_text, paragraph};
-use crate::import::{ImportedText, LeftOut};
+use crate::import::{Budget, ImportedText, LeftOut};
 use burin_geometry::geom::{Path, P};
+
+/// What a pair costs to go through besides its value, in bytes: its code and its place.
+const PAIR_WEIGHT: usize = 8;
 
 /// One entity: its kind and its code/value pairs (a POLYLINE with its VERTEX pairs after it).
 pub(super) struct Entity<'a> {
     pub(super) kind: &'a str,
     pub(super) fields: Vec<(i32, &'a str)>,
+    /// How much going through it once costs, in bytes of the file: its pairs.
+    pub(super) weight: usize,
 }
 
 impl Entity<'_> {
@@ -53,7 +58,8 @@ pub(super) fn entity_at<'a>(pairs: &[(i32, &'a str)], i: usize) -> (Entity<'a>, 
             j += 1;
         }
     }
-    (Entity { kind, fields }, j)
+    let weight = fields.iter().map(|f| PAIR_WEIGHT + f.1.len()).sum::<usize>() + PAIR_WEIGHT;
+    (Entity { kind, fields, weight }, j)
 }
 
 /// What an entity of the drawing gives.
@@ -66,13 +72,46 @@ pub(super) enum Drawn {
     Nothing,
 }
 
-/// An entity's own lines, where it is drawn (before any block's placing), its curves within `sag`.
-pub(super) fn entity_paths(e: &Entity, sag: f64) -> Drawn {
+/// An entity's own lines, where it is drawn (before any block's placing), its curves within `sag`,
+/// their points taken from `budget` before they are kept: past it, the entity is left out whole.
+pub(super) fn entity_paths(e: &Entity, sag: f64, budget: &mut Budget) -> Drawn {
+    let drawn = match e.kind {
+        // Made side by side or edge by edge, each taken as it comes.
+        "LWPOLYLINE" | "POLYLINE" if !is_mesh(e) => {
+            let below = e.seen_from_below();
+            found(polyline_path(e, sag, budget).map(|path| Path { pts: flipped(path.pts, below), closed: path.closed }))
+        }
+        "HATCH" => Some(hatch_outlines(&e.fields, sag, budget))
+            .filter(|loops| !loops.is_empty())
+            .map_or(Drawn::LeftOut(LeftOut::Hatch), Drawn::Lines),
+        // One piece, no longer than a curve's most steps: made, then taken before it is kept.
+        _ => match one_piece(e, sag) {
+            Drawn::Lines(paths) if !budget.take_points(paths.iter().map(|p| p.pts.len()).sum()) => Drawn::Nothing,
+            drawn => drawn,
+        },
+    };
+    if budget.is_used_up() {
+        return Drawn::LeftOut(LeftOut::TooBig);
+    }
+    drawn
+}
+
+/// Whether an entity of this kind never shows as a line.
+pub(super) fn draws_nothing(kind: &str) -> bool {
+    matches!(kind, "SEQEND" | "VIEWPORT" | "ATTDEF" | "ENDBLK")
+}
+
+/// Lines or a polyline found, or left out.
+fn found(path: Option<Path>) -> Drawn {
+    path.map_or(Drawn::LeftOut(LeftOut::Other), |path| Drawn::Lines(vec![path]))
+}
+
+/// The lines of an entity that is one piece, or what it is when it has none.
+fn one_piece(e: &Entity, sag: f64) -> Drawn {
     // Drawn seen from below (extrusion 0, 0, -1): its x is mirrored.
     let below = e.seen_from_below();
     let point = |x: i32| [e.num(x, 0.0), e.num(x + 10, 0.0)];
     let one = |path: Path| Drawn::Lines(vec![path]);
-    let found = |path: Option<Path>| path.map_or(Drawn::LeftOut(LeftOut::Other), one);
     match e.kind {
         "LINE" => one(Path::open(vec![point(10), point(11)])),
         "CIRCLE" => one(Path::closed(flipped(round::circle(point(10), e.num(40, 0.0), sag), below))),
@@ -83,12 +122,7 @@ pub(super) fn entity_paths(e: &Entity, sag: f64) -> Drawn {
         }
         "ELLIPSE" => one(ellipse_path(e, sag)),
         "POLYLINE" if is_mesh(e) => Drawn::LeftOut(LeftOut::Solid),
-        "LWPOLYLINE" | "POLYLINE" => found(polyline_path(e, sag).map(|path| Path { pts: flipped(path.pts, below), closed: path.closed })),
         "SPLINE" => found(dxf_spline(&e.fields)),
-        // Its boundary loops: the filling isn't cut.
-        "HATCH" => {
-            Some(hatch_outlines(&e.fields, sag)).filter(|loops| !loops.is_empty()).map_or(Drawn::LeftOut(LeftOut::Hatch), Drawn::Lines)
-        }
         "ATTRIB" if e.num(70, 0.0) as i64 & 1 == 1 => Drawn::LeftOut(LeftOut::Hidden),
         "TEXT" | "ATTRIB" => written(line_text(e)),
         "MTEXT" => written(paragraph(e)),
@@ -112,8 +146,10 @@ fn written(text: Option<ImportedText>) -> Drawn {
 
 /// What an entity that has no lines counts as.
 fn not_drawn(kind: &str) -> Drawn {
+    if draws_nothing(kind) {
+        return Drawn::Nothing;
+    }
     Drawn::LeftOut(match kind {
-        "SEQEND" | "VIEWPORT" | "ATTDEF" | "ENDBLK" => return Drawn::Nothing,
         "RTEXT" | "ARCALIGNEDTEXT" | "ACAD_TABLE" => LeftOut::Text,
         "MPOLYGON" => LeftOut::Hatch,
         "DIMENSION" | "ARC_DIMENSION" | "LARGE_RADIAL_DIMENSION" | "LEADER" | "MULTILEADER" | "MLEADER" | "TOLERANCE" => LeftOut::Dimension,

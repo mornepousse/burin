@@ -1264,6 +1264,9 @@ msgstr "formes 3D"
 msgid "copies of copies, too many to draw"
 msgstr "copies de copies, trop nombreuses pour être dessinées"
 
+msgid "shapes and texts past the most one file may give"
+msgstr "formes et textes en trop pour un seul fichier"
+
 msgid "other things"
 msgstr "autres éléments"
 
@@ -4052,6 +4055,9 @@ msgstr "La taille du matériau de ce projet est illisible."
 
 msgid "This SVG file can't be read: {e}"
 msgstr "Ce fichier SVG est illisible : {e}"
+
+msgid "This SVG file can't be read: it is made to grow far past its own size when read."
+msgstr "Ce fichier SVG est illisible : il est fait pour grossir bien au-delà de sa taille à la lecture."
 
 msgid "This file is not an SVG drawing."
 msgstr "Ce fichier n'est pas un dessin SVG."

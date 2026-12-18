@@ -2,17 +2,24 @@
 //! program's own dots to the inch (length.rs), frames and how they fit (viewport.rs), style
 //! sheets (style.rs), copies, groups, layers and what is hidden (visit.rs), texts (writing.rs).
 
+use crate::import::Budget;
 use length::{dots_per_inch, doubt, is_real};
 use matrix::{transform_of, Matrix};
+use place::Place;
 use shape::Units;
 pub use types::{Source, SvgDrawing, SvgPicture};
 use viewport::{fitted, page_size, view_box};
-use visit::{Place, Walk};
+use visit::Walk;
 
+mod element_memo;
+mod entities;
 mod file;
+mod groups;
 mod length;
 mod matrix;
 mod outlines;
+mod picture;
+mod place;
 mod scan;
 mod shape;
 mod style;
@@ -20,6 +27,10 @@ mod types;
 mod viewport;
 mod visit;
 mod writing;
+
+/// How many nodes (elements, texts, comments) a drawing may hold: a drawing of 100 MB holds a
+/// few million at most; past it the file is made to fill the memory.
+const NODE_ALLOWANCE: u32 = 5_000_000;
 
 /// Reads a drawing from its file, packed or not. See `read`.
 pub fn read_file(bytes: &[u8], per_inch: f64) -> Result<SvgDrawing, String> {
@@ -29,7 +40,14 @@ pub fn read_file(bytes: &[u8], per_inch: f64) -> Result<SvgDrawing, String> {
 /// Reads a drawing, at its real size in job units (`per_inch` is 1 for inches, 25.4 for mm).
 /// The bottom of the drawing's page lands on Y = 0, as SVG counts downward from the top.
 pub fn read(text: &str, per_inch: f64) -> Result<SvgDrawing, String> {
-    let options = roxmltree::ParsingOptions { allow_dtd: true, ..Default::default() };
+    read_within(text, per_inch, Budget::for_one_file())
+}
+
+/// `read`, making no more than `budget` allows.
+fn read_within(text: &str, per_inch: f64, budget: Budget) -> Result<SvgDrawing, String> {
+    // Entities are let through for the names programs give their namespaces, and checked first.
+    entities::check(text)?;
+    let options = roxmltree::ParsingOptions { allow_dtd: true, nodes_limit: NODE_ALLOWANCE, ..Default::default() };
     let doc = roxmltree::Document::parse_with_options(text, options).map_err(|e| tf!("This SVG file can't be read: {e}"))?;
     let root = doc.root_element();
     if root.tag_name().name() != "svg" {
@@ -48,7 +66,7 @@ pub fn read(text: &str, per_inch: f64) -> Result<SvgDrawing, String> {
     if let Some(t) = root.attribute("transform") {
         m = m.then_inner(transform_of(t));
     }
-    let mut walk = Walk::new(root, 0.002 * per_inch);
+    let mut walk = Walk::new(root, 0.002 * per_inch, budget);
     walk.inside(root, Place::new(m, Units { frame, per_inch: dots }));
     let mut out = walk.out;
     // Layers only say something when there are several.
@@ -84,3 +102,5 @@ fn rest_on_zero(out: &mut SvgDrawing) {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_hostile;
