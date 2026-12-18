@@ -5,6 +5,7 @@
 mod affine;
 pub mod base64;
 mod budget;
+mod budget_local;
 pub mod crv3d;
 pub mod dxfin;
 pub mod embroidery;

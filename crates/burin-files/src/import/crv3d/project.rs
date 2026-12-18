@@ -43,4 +43,7 @@ pub struct Project {
     pub look: Option<String>,
     /// The job's notes (`Notes` among the document's settings).
     pub notes: String,
+    /// Part of the file went past what is read of one (its groups too many or too deep): some
+    /// groups or the shapes they hold may be missing.
+    pub cut_short: bool,
 }

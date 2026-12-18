@@ -1,9 +1,15 @@
 //! Tests of the PDF and PostScript reader.
 
 use super::objects::Object;
-use super::streams::{a85_decoded, hex_decoded, stream_data};
+use super::streams::{a85_decoded, hex_decoded, UNPACKED_BYTES_BUDGET};
 use super::*;
+use crate::import::budget_local::Budget;
 use crate::import::LeftOut;
+
+/// A stream's bytes, its filters undone, with the whole budget of a file.
+fn stream_data(bytes: &[u8], o: &Object) -> Option<Vec<u8>> {
+    super::streams::stream_data(bytes, o, &mut Budget::new(UNPACKED_BYTES_BUDGET))
+}
 
 /// A PDF as a drawing program writes one, its page content compressed: a rectangle stroked and
 /// a circle-ish curve filled, under a transform that turns points into a page of 72 per inch.
@@ -47,7 +53,7 @@ fn filter_chains_are_undone_in_order() {
     let hex: String = packed.iter().map(|b| format!("{b:02X}")).collect::<String>() + ">";
     let o = Object { text: b"<< /Length 9 /Filter [/ASCIIHexDecode /FlateDecode ] >>".to_vec(), stream: Some((0, hex.len())) };
     assert_eq!(stream_data(hex.as_bytes(), &o).unwrap(), content);
-    assert_eq!(a85_decoded(b"<~87cURD]i,\"Ebo80~>").unwrap(), b"Hello World!");
+    assert_eq!(a85_decoded(b"<~87cURD]i,\"Ebo80~>", usize::MAX).unwrap(), b"Hello World!");
     assert_eq!(hex_decoded(b"48 65 6C6C6F>"), b"Hello");
 }
 
@@ -192,4 +198,133 @@ fn an_eps_files_own_names_moves_and_arcs_are_followed() {
     // The path filled inside gsave is still there to be stroked: one shape.
     let d = read(&eps("0 0 moveto 9 0 rlineto 0 9 rlineto closepath gsave fill grestore stroke (words) show"), 1.0).unwrap();
     assert_eq!((d.objects.len(), d.left_out.of(LeftOut::Text)), (1, 1));
+}
+
+/// How many points a drawing holds, all its shapes together.
+fn points_of(d: &Drawing) -> usize {
+    d.objects.iter().flatten().map(|p| p.pts.len()).sum()
+}
+
+#[test]
+fn a_file_of_endless_curves_stops_at_the_point_limit() {
+    // Each curve of about 20 bytes is followed in 400 steps.
+    let curves = "0 0 9e9 9e9 1 1 curveto\n".repeat(5_000);
+    let d = read(format!("%!PS\n0 0 moveto\n{curves}stroke\n").as_bytes(), 25.4).unwrap();
+    assert!(d.left_out.of(LeftOut::TooMany) > 0, "{:?}", d.left_out);
+    assert!(points_of(&d) <= painter::POINT_BUDGET);
+    // Arcs of a huge radius: 4096 steps each.
+    let arcs = "0 0 9e9 0 360 arc\n".repeat(500);
+    let d = read(format!("%!PS\n{arcs}stroke\n").as_bytes(), 25.4).unwrap();
+    assert!(d.left_out.of(LeftOut::TooMany) > 0, "{:?}", d.left_out);
+    assert!(points_of(&d) <= painter::POINT_BUDGET);
+}
+
+#[test]
+fn copies_of_a_long_path_kept_by_gsave_count_against_the_point_limit() {
+    let curves = "0 0 9e9 9e9 1 1 curveto\n".repeat(500);
+    let saves = "gsave\n".repeat(10);
+    let d = read(format!("%!PS\n0 0 moveto\n{curves}{saves}stroke\n").as_bytes(), 25.4).unwrap();
+    assert!(d.left_out.of(LeftOut::TooMany) > 0, "{:?}", d.left_out);
+}
+
+#[test]
+fn run_lengths_undone_again_and_again_stop_at_the_unpacked_limit() {
+    // Two bytes that each run-length pass makes 64 times longer: six passes would be 137 GB.
+    for passes in [4, 6] {
+        let filters = "/RL ".repeat(passes);
+        let mut file = page("/MediaBox [0 0 9 9]", "", "0 0 9 9 re S", &[]);
+        let at = find(&file, b"4 0 obj", 0).unwrap();
+        let end = find(&file, b"endobj", at).unwrap();
+        let packed = format!("4 0 obj\n<< /Filter [{filters}] /Length 2 >>\nstream\n\u{81}\u{81}\nendstream\n");
+        // The two bytes as they are, not as UTF-8.
+        let packed: Vec<u8> = packed.chars().map(|c| c as u32 as u8).collect();
+        file.splice(at..end, packed);
+        let started = std::time::Instant::now();
+        let d = read(&file, 1.0).unwrap();
+        assert!(d.said.iter().any(|s| s.contains("couldn't be unpacked")), "{passes}: {:?}", d.said);
+        assert!(started.elapsed().as_secs() < 10);
+    }
+}
+
+#[test]
+fn objects_packed_over_one_another_are_copied_once() {
+    // A pack whose objects each say they reach to its end: each copy would be the whole pack.
+    let body = "0 ".repeat(50_000);
+    let count = 2_000;
+    let head: String = (0..count).map(|k| format!("{} {} ", 10 + k, if k % 2 == 0 { 0 } else { body.len() })).collect();
+    let data = format!("{head}{body}");
+    let pack = format!("<< /Type /ObjStm /N {count} /First {} /Length {} >>\nstream\n{data}\nendstream", head.len(), data.len());
+    let file = pdf_of(&[(5, pack)]);
+    let mut objects = objects::objects_of(&file);
+    objects::unpack_object_streams(&file, &mut objects, &mut Budget::new(UNPACKED_BYTES_BUDGET));
+    let copied: usize = objects.values().map(|o| o.text.len()).sum();
+    assert!(copied < 2 * file.len(), "{copied} bytes copied from a file of {}", file.len());
+}
+
+#[test]
+fn objects_with_no_stream_are_found_without_reading_to_the_end_each_time() {
+    let body: String = (0..30_000).map(|k| format!("{k} 0 obj\n<< /K {k} >>\nendobj\n")).collect();
+    let file = format!("%PDF-1.4\n{body}");
+    let started = std::time::Instant::now();
+    assert_eq!(objects::objects_of(file.as_bytes()).len(), 30_000);
+    assert!(started.elapsed().as_secs() < 2, "{:?}", started.elapsed());
+}
+
+#[test]
+fn the_streams_of_a_file_together_stop_at_the_unpacked_limit() {
+    // Each stream alone is under the limit of one stream; all of them together are not.
+    let run = vec![0x81u8, 0x81];
+    let o = Object { text: b"<< /Filter [/RL /RL] >>".to_vec(), stream: Some((0, 2)) };
+    let mut budget = Budget::new(UNPACKED_BYTES_BUDGET);
+    let read: Vec<bool> = (0..1_000).map(|_| super::streams::stream_data(&run, &o, &mut budget).is_some()).collect();
+    assert!(read[0] && !read[999], "the first is read, the last is not");
+}
+
+#[test]
+fn a_long_form_drawn_again_and_again_stops_at_the_work_limit() {
+    // A form of nothing but `q Q`, drawn a thousand times: each time all of it was read again.
+    let form = "q Q\n".repeat(100_000);
+    let draws = "/A Do\n".repeat(1_000);
+    let file = page("/MediaBox [0 0 9 9] /Resources << /XObject << /A 5 0 R >> >>", "", &draws, &[(5, stream("/Subtype /Form", &form))]);
+    let started = std::time::Instant::now();
+    let d = read(&file, 1.0).unwrap();
+    assert!(d.left_out.of(LeftOut::TooMany) > 0, "{:?}", d.left_out);
+    assert!(started.elapsed().as_secs() < 2, "{:?}", started.elapsed());
+}
+
+#[test]
+fn layers_looked_up_again_and_again_in_long_resources_stop_at_the_work_limit() {
+    // Each marked part looks its layer up through resources padded to 50 kB.
+    let padding = "/Pad 0 ".repeat(7_000);
+    let marks = "/OC /L BDC EMC\n".repeat(20_000);
+    let file = page(
+        &format!("/MediaBox [0 0 9 9] /Resources << {padding} /Properties << /L 7 0 R >> >>"),
+        "",
+        &marks,
+        &[(7, "<< /Type /OCG >>".into())],
+    );
+    let started = std::time::Instant::now();
+    let d = read(&file, 1.0).unwrap();
+    assert!(d.left_out.of(LeftOut::TooMany) > 0, "{:?}", d.left_out);
+    assert!(started.elapsed().as_secs() < 2, "{:?}", started.elapsed());
+}
+
+#[test]
+fn inline_pictures_with_no_end_are_passed_over_once() {
+    let content = "BI\n".repeat(100_000);
+    let started = std::time::Instant::now();
+    let d = read(&page("/MediaBox [0 0 9 9]", "", &content, &[]), 1.0).unwrap();
+    assert_eq!(d.left_out.of(LeftOut::Picture), 1);
+    assert!(started.elapsed().as_secs() < 2, "{:?}", started.elapsed());
+}
+
+#[test]
+fn gsave_after_gsave_of_a_long_path_does_not_count_it_again_each_time() {
+    // A path of many short pieces: counting it means going through each.
+    let pieces = "0 0 moveto 1 1 lineto\n".repeat(450_000);
+    let saves = "gsave\n".repeat(10_000);
+    let started = std::time::Instant::now();
+    let d = read(format!("%!PS\n{pieces}{saves}stroke\n").as_bytes(), 25.4).unwrap();
+    assert!(d.left_out.of(LeftOut::TooMany) > 0, "{:?}", d.left_out);
+    assert!(started.elapsed().as_secs() < 2, "{:?}", started.elapsed());
 }

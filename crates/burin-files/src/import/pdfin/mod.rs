@@ -63,17 +63,29 @@ fn find(hay: &[u8], needle: &[u8], from: usize) -> Option<usize> {
     hay[from..].windows(needle.len()).position(|w| w == needle).map(|p| p + from)
 }
 
-/// Removes repeated shapes: a page often fills a path, then strokes the same path again.
+/// Removes repeated shapes: a page often fills a path, then strokes the same path again. Each
+/// shape is known by a hash of its points, compared in full only with those of the same hash, so
+/// no second copy of the drawing is made.
 fn dedupe(objects: Vec<Vec<Path>>) -> Vec<Vec<Path>> {
-    let mut seen = std::collections::HashSet::new();
-    objects
-        .into_iter()
-        .filter(|o| {
-            let key: Vec<(i64, i64)> =
-                o.iter().flat_map(|p| p.pts.iter()).map(|q| ((q[0] * 1e4).round() as i64, (q[1] * 1e4).round() as i64)).collect();
-            seen.insert(key)
-        })
-        .collect()
+    use std::hash::{BuildHasher, Hash, Hasher};
+    let hashing = std::collections::hash_map::RandomState::new();
+    let mut seen: std::collections::HashMap<u64, Vec<usize>> = std::collections::HashMap::new();
+    let mut kept: Vec<Vec<Path>> = Vec::new();
+    for o in objects {
+        let mut h = hashing.build_hasher();
+        key(&o).for_each(|k| k.hash(&mut h));
+        let same = seen.entry(h.finish()).or_default();
+        if !same.iter().any(|&i| key(&kept[i]).eq(key(&o))) {
+            same.push(kept.len());
+            kept.push(o);
+        }
+    }
+    kept
+}
+
+/// A shape's points, rounded, as shapes are told apart.
+fn key(o: &[Path]) -> impl Iterator<Item = (i64, i64)> + '_ {
+    o.iter().flat_map(|p| p.pts.iter()).map(|q| ((q[0] * 1e4).round() as i64, (q[1] * 1e4).round() as i64))
 }
 
 #[cfg(test)]

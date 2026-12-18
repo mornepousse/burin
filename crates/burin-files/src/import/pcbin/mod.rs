@@ -8,6 +8,9 @@ use burin_geometry::geom::Path;
 use drill::read_drill;
 use gerber::read_gerber;
 
+/// Digits a number's format is taken to have at most, before or after its point.
+const DIGITS_KEPT: usize = 30;
+
 mod aperture;
 mod block;
 mod drill;
@@ -71,6 +74,8 @@ pub fn read_drill_again(name: &str, text: &str, per_mm: f64, choice: usize) -> B
 /// A whole number written with or without its point: `digits` whole digits and `decimals` after,
 /// with the leading zeros left out (`lead_omitted`) or the trailing ones.
 fn coordinate(text: &str, digits: usize, decimals: usize, lead_omitted: bool) -> Option<f64> {
+    // A format of more digits than any number has, as a damaged file may say, counts as that many.
+    let (digits, decimals) = (digits.min(DIGITS_KEPT), decimals.min(DIGITS_KEPT));
     if text.contains('.') {
         return text.parse().ok();
     }

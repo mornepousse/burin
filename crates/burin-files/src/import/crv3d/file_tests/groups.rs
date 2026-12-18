@@ -39,7 +39,7 @@ fn a_group_counts_as_the_shapes_inside_it_in_old_and_new_records() {
         let objects = find_objects(&d, &[[1; 16]]);
         let kinds: Vec<_> = objects.iter().map(|o| (o.mark[0], o.children)).collect();
         assert_eq!(kinds, [(0xA0, Some(2)), (0xB0, None), (0xB1, None), (0xB2, None)], "version {version}");
-        let members = group_members(&objects);
+        let members = group_members(&objects).0;
         assert_eq!(members[&[0xA0; 16]], [[0xB0; 16], [0xB1; 16]], "the third is outside it");
         // Another layer's mark is not a layer of this drawing, so nothing here is an object.
         assert!(find_objects(&d, &[[2; 16]]).is_empty());
@@ -57,7 +57,7 @@ fn the_groups_on_the_sheet_are_read_with_what_is_inside_them() {
     d.extend(object(7, 0xB2, 1, None, false));
     d.extend(object(7, 0xB3, 1, None, false));
     let objects = find_objects(&d, &[[1; 16]]);
-    let tree = group_tree(&objects, &|m| (*m == [1; 16]).then_some(4));
+    let tree = group_tree(&objects, &|m| (*m == [1; 16]).then_some(4)).0;
     let shape = |n: u8| SavedItem::Shape([n; 16]);
     let inner = SavedGroup { layer: Some(4), items: vec![shape(0xB0), shape(0xB1)] };
     assert_eq!(
@@ -75,7 +75,7 @@ fn a_group_inside_a_group_gives_all_its_shapes() {
     d.extend(object(7, 0xB0, 1, None, false));
     d.extend(object(7, 0xB1, 1, None, false));
     d.extend(object(7, 0xB2, 1, None, false));
-    let members = group_members(&find_objects(&d, &[[1; 16]]));
+    let members = group_members(&find_objects(&d, &[[1; 16]])).0;
     assert_eq!(members[&[0xA0; 16]], [[0xB0; 16], [0xB1; 16], [0xB2; 16]]);
     assert_eq!(members[&[0xA1; 16]], [[0xB0; 16], [0xB1; 16]]);
 }

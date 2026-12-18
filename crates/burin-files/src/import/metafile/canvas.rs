@@ -2,14 +2,20 @@
 //! force, or gathered into a path that is drawn when the file says so.
 
 use super::types::Ink;
+use crate::import::budget_local::Budget;
 use crate::import::{LeftOut, LeftOuts};
 use burin_geometry::geom::{Path, P, SAME};
 
-/// The most points kept from one file: beyond, it is damaged or far beyond a drawing to cut.
-const MOST_POINTS: usize = 20_000_000;
+/// The points made from one file, gathered or drawn: beyond, it is damaged or made to fill
+/// the memory.
+#[cfg(not(test))]
+const POINT_BUDGET: usize = 20_000_000;
+/// Smaller in tests, so a hostile file reaches it quickly.
+#[cfg(test)]
+const POINT_BUDGET: usize = 1_000_000;
 
 /// The lines drawn, each with its colour, and the figure and path in hand.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub(super) struct Canvas {
     /// The figure being drawn from one point to the next.
     figure: Vec<P>,
@@ -19,11 +25,37 @@ pub(super) struct Canvas {
     gathered: Vec<Path>,
     /// The lines drawn, each with its colour.
     lines: Vec<(usize, Path)>,
-    points: usize,
+    /// The points that may still be made, counted as they come into the figure, the path being
+    /// gathered or the lines: a path gathered and never drawn counts too.
+    budget: Budget,
+    /// The figure in hand lost points to the budget: it is left out whole.
+    figure_cut: bool,
     left_out: LeftOuts,
 }
 
+impl Default for Canvas {
+    fn default() -> Self {
+        Canvas {
+            figure: Vec::new(),
+            gathering: None,
+            gathered: Vec::new(),
+            lines: Vec::new(),
+            budget: Budget::new(POINT_BUDGET),
+            figure_cut: false,
+            left_out: LeftOuts::default(),
+        }
+    }
+}
+
 impl Canvas {
+    /// No more points can be made: what is still to come is left out without being worked out.
+    pub(super) fn full(&mut self) -> bool {
+        if self.budget.spent() {
+            self.left_out.add(LeftOut::TooMany);
+        }
+        self.budget.spent()
+    }
+
     pub(super) fn leave_out(&mut self, kind: LeftOut) {
         self.left_out.add(kind);
     }
@@ -34,15 +66,33 @@ impl Canvas {
         (self.lines, self.left_out)
     }
 
+    /// How many more points may be made.
+    pub(super) fn room_left(&self) -> usize {
+        self.budget.left()
+    }
+
+    /// The figure in hand couldn't be made whole: it is left out when it ends.
+    pub(super) fn cut_figure(&mut self) {
+        self.figure_cut = true;
+    }
+
     /// Goes on with the figure in hand to these points, starting it at `from`.
     pub(super) fn extend(&mut self, from: P, pts: impl IntoIterator<Item = P>) {
         if self.figure.is_empty() {
-            self.figure.push(from);
+            self.keep_in_figure(from);
         }
         for p in pts {
             if self.figure.last() != Some(&p) {
-                self.figure.push(p);
+                self.keep_in_figure(p);
             }
+        }
+    }
+
+    fn keep_in_figure(&mut self, p: P) {
+        if self.budget.take(1) {
+            self.figure.push(p);
+        } else {
+            self.figure_cut = true;
         }
     }
 
@@ -50,15 +100,29 @@ impl Canvas {
     /// meet is closed.
     pub(super) fn end_figure(&mut self, closed: bool, ink: Ink) {
         let pts = std::mem::take(&mut self.figure);
+        if std::mem::take(&mut self.figure_cut) {
+            self.left_out.add(LeftOut::TooMany);
+            return;
+        }
         if pts.len() < 2 {
             return;
         }
         let path = closed_if_ends_meet(pts, closed);
-        self.shape(path, false, ink);
+        self.keep(path, false, ink);
     }
 
-    /// A shape of its own: into the path being gathered, or drawn, filled or not.
+    /// A shape of its own: into the path being gathered, or drawn, filled or not; left out when
+    /// its points are past the budget.
     pub(super) fn shape(&mut self, path: Path, filled: bool, ink: Ink) {
+        if !self.budget.take(path.pts.len()) {
+            self.left_out.add(LeftOut::TooMany);
+            return;
+        }
+        self.keep(path, filled, ink);
+    }
+
+    /// A shape whose points are counted: into the path being gathered, or drawn.
+    fn keep(&mut self, path: Path, filled: bool, ink: Ink) {
         match &mut self.gathering {
             Some(figures) => figures.push(path),
             None => self.draw(path, filled, ink),
@@ -98,6 +162,7 @@ impl Canvas {
     /// Forgets the path gathered or being gathered: it only clips, or is given up.
     pub(super) fn drop_path(&mut self) {
         self.figure.clear();
+        self.figure_cut = false;
         self.gathering = None;
         self.gathered.clear();
     }
@@ -111,11 +176,6 @@ impl Canvas {
             return;
         };
         if path.pts.len() < 2 {
-            return;
-        }
-        self.points += path.pts.len();
-        if self.points > MOST_POINTS {
-            self.left_out.add(LeftOut::TooMany);
             return;
         }
         self.lines.push(((colour & 0x00FF_FFFF) as usize, path));

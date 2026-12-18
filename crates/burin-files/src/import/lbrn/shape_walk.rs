@@ -4,6 +4,7 @@ use super::lists::{pieces_of_elements, pieces_of_text, vertices_of_elements, ver
 use super::outlines::outlines;
 use super::types::{Piece, Vertex};
 use crate::import::affine::{apply, then, Affine};
+use crate::import::budget_local::Budget;
 use crate::import::{ImportedText, LeftOut, LeftOuts};
 use burin_geometry::fonts::TextAlign;
 use burin_geometry::geom::{self, Path};
@@ -14,6 +15,18 @@ use std::collections::HashMap;
 const DEEPEST: usize = 64;
 /// The most shapes drawn: past it a file is damaged or made to hang programs.
 const MOST_DRAWN: usize = 300_000;
+
+/// The points made from one file: beyond, it is damaged or made to fill the memory.
+#[cfg(not(test))]
+pub(super) const POINT_BUDGET: usize = 20_000_000;
+/// Smaller in tests, so a hostile file reaches it quickly.
+#[cfg(test)]
+pub(super) const POINT_BUDGET: usize = 1_000_000;
+/// The points and pieces taken at most from the lists of other paths, all copies together.
+#[cfg(not(test))]
+const COPIED_ENTRY_BUDGET: usize = 20_000_000;
+#[cfg(test)]
+const COPIED_ENTRY_BUDGET: usize = 100_000;
 
 /// Draws a project's shapes, each with the number of its cut layer.
 pub(super) struct ShapeWalk {
@@ -26,6 +39,10 @@ pub(super) struct ShapeWalk {
     pub(super) texts: Vec<(i64, ImportedText)>,
     pub(super) left_out: LeftOuts,
     drawn: usize,
+    /// The points that may still be made, all shapes together.
+    points: Budget,
+    /// The points and pieces that may still be taken from other paths' lists.
+    copied: Budget,
 }
 
 impl ShapeWalk {
@@ -38,6 +55,8 @@ impl ShapeWalk {
             texts: Vec::new(),
             left_out: LeftOuts::default(),
             drawn: 0,
+            points: Budget::new(POINT_BUDGET),
+            copied: Budget::new(COPIED_ENTRY_BUDGET),
         }
     }
 
@@ -49,7 +68,7 @@ impl ShapeWalk {
     }
 
     fn shape(&mut self, node: Node, outer: &Affine, depth: usize) {
-        if depth >= DEEPEST || self.drawn >= MOST_DRAWN {
+        if depth >= DEEPEST || self.drawn >= MOST_DRAWN || self.points.spent() || self.copied.spent() {
             self.left_out.add(LeftOut::TooMany);
             return;
         }
@@ -87,6 +106,9 @@ impl ShapeWalk {
     /// The shape's lines placed by `m`, on its layer.
     fn add(&mut self, layer: i64, paths: Vec<Path>, m: &Affine) {
         for path in paths {
+            if !self.points.take(path.pts.len()) {
+                return self.left_out.add(LeftOut::TooMany);
+            }
             let pts = path.pts.iter().map(|p| apply(m, *p)).collect();
             self.lines.push((layer, Path { pts, closed: path.closed }));
         }
@@ -94,47 +116,54 @@ impl ShapeWalk {
 
     /// A path of lines and curves: its lists its own, or those of the path it copies.
     fn path(&mut self, node: Node, m: &Affine, layer: i64) {
-        let vertices = self.vertices_of(node);
-        let pieces = self.pieces_of(node, vertices.len());
+        let Some(vertices) = self.vertices_of(node) else { return self.left_out.add(LeftOut::TooMany) };
+        let Some(pieces) = self.pieces_of(node, vertices.len()) else { return self.left_out.add(LeftOut::TooMany) };
         let placed: Vec<Vertex> = vertices
             .iter()
             .map(|v| Vertex { at: apply(m, v.at), out: v.out.map(|p| apply(m, p)), back: v.back.map(|p| apply(m, p)) })
             .collect();
-        let found = outlines(&placed, &pieces, self.tolerance);
-        if found.is_empty() {
+        let found = outlines(&placed, &pieces, self.tolerance, &mut self.points);
+        if self.points.spent() {
+            self.left_out.add(LeftOut::TooMany);
+        } else if found.is_empty() {
             self.left_out.add(LeftOut::Other);
         }
         self.lines.extend(found.into_iter().map(|p| (layer, p)));
     }
 
-    fn vertices_of(&mut self, node: Node) -> Vec<Vertex> {
+    /// The path's points: its own, or a copy of another path's, counted against what may be
+    /// copied. None when the copy is past it.
+    fn vertices_of(&mut self, node: Node) -> Option<Vec<Vertex>> {
         let id = node.attribute("VertID").unwrap_or("").to_string();
         let own = match node.children().find(|n| n.has_tag_name("VertList")) {
             Some(list) => vertices_of_text(list.text().unwrap_or("")),
             None => vertices_of_elements(node),
         };
         if own.is_empty() {
-            return self.vertices.get(&id).cloned().unwrap_or_default();
+            let copy = self.vertices.get(&id).map_or(&[][..], Vec::as_slice);
+            return self.copied.take(copy.len()).then(|| copy.to_vec());
         }
         if !id.is_empty() {
             self.vertices.insert(id, own.clone());
         }
-        own
+        Some(own)
     }
 
-    fn pieces_of(&mut self, node: Node, count: usize) -> Vec<Piece> {
+    /// The path's pieces: its own, or a copy of another path's, counted as the points are.
+    fn pieces_of(&mut self, node: Node, count: usize) -> Option<Vec<Piece>> {
         let id = node.attribute("PrimID").unwrap_or("").to_string();
         let own = match node.children().find(|n| n.has_tag_name("PrimList")) {
             Some(list) => pieces_of_text(list.text().unwrap_or(""), count),
             None => pieces_of_elements(node),
         };
         if own.is_empty() {
-            return self.pieces.get(&id).cloned().unwrap_or_default();
+            let copy = self.pieces.get(&id).map_or(&[][..], Vec::as_slice);
+            return self.copied.take(copy.len()).then(|| copy.to_vec());
         }
         if !id.is_empty() {
             self.pieces.insert(id, own.clone());
         }
-        own
+        Some(own)
     }
 
     /// A text: its words, as tall as it says, its line starting where it is placed.

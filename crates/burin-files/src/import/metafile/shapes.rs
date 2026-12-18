@@ -82,9 +82,14 @@ pub(super) fn arc(m: &Affine, b: [P; 2], start: P, end: P, growing: bool, how: A
     }
 }
 
+/// How many points a cubic curve is followed in.
+pub(super) fn curve_steps(a: P, b: P, c: P, d: P, sag: f64) -> usize {
+    burin_geometry::bezier::steps_within(a, b, c, d, sag).clamp(2, 400)
+}
+
 /// The points of a cubic curve from `a`, through its controls to `d`, `a` left out.
 pub(super) fn curve(a: P, b: P, c: P, d: P, sag: f64) -> Vec<P> {
-    let n = burin_geometry::bezier::steps_within(a, b, c, d, sag).clamp(2, 400);
+    let n = curve_steps(a, b, c, d, sag);
     (1..=n)
         .map(|k| {
             let t = k as f64 / n as f64;

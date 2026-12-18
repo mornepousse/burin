@@ -76,3 +76,28 @@ fn what_is_not_a_laser_project_is_refused() {
     assert!(read(b"<svg/>", 25.4).is_err());
     assert!(read(b"not xml at all", 25.4).is_err());
 }
+
+#[test]
+fn a_path_of_endless_curve_pieces_stops_at_the_point_limit() {
+    // Each 4-byte curve piece over 20 m is followed in 500 steps.
+    let pieces = "B0 1".repeat(5_000);
+    let project = format!(
+        r#"<LightBurnProject><Shape Type="Path" CutIndex="0"><VertList>V0 0V20000 0</VertList><PrimList>{pieces}</PrimList></Shape></LightBurnProject>"#
+    );
+    let read = read(project.as_bytes(), 25.4).unwrap();
+    let points: usize = read.paths.iter().map(|p| p.pts.len()).sum();
+    assert!(points <= shape_walk::POINT_BUDGET, "{points}");
+    assert!(read.left_out.of(LeftOut::TooMany) > 0, "{:?}", read.left_out);
+}
+
+#[test]
+fn copies_of_a_long_list_of_pieces_stop_at_the_copy_limit() {
+    // One path holding a long list of pieces that draw nothing, then many 50-byte copies of it.
+    let pieces = "L5 6".repeat(5_000);
+    let copies = r#"<Shape Type="Path" CutIndex="0" VertID="1" PrimID="1"/>"#.repeat(500);
+    let project = format!(
+        r#"<LightBurnProject><Shape Type="Path" CutIndex="0" VertID="1" PrimID="1"><VertList>V0 0V1 0</VertList><PrimList>{pieces}</PrimList></Shape>{copies}</LightBurnProject>"#
+    );
+    let read = read(project.as_bytes(), 25.4).unwrap();
+    assert!(read.left_out.of(LeftOut::TooMany) > 0, "{:?}", read.left_out);
+}
