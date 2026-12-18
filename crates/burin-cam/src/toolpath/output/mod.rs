@@ -96,15 +96,28 @@ pub fn gcode(paths: &[PostPath], post: &PostSettings) -> String {
 /// A name as it can stand inside a G-code comment: LinuxCNC refuses a file with one comment inside
 /// another, and a tool's name often has brackets of its own.
 fn in_comment(name: &str) -> String {
-    plain_text(name)
+    one_line(&plain_text(name))
         .chars()
         .map(|c| match c {
             '(' => '[',
             ')' => ']',
-            '\n' | '\r' => ' ',
             c => c,
         })
         .collect()
+}
+
+/// Text read from a file (a name, a note) as it can go into one line of a line-based output: every
+/// line break and other control character becomes a space. A name comes from whoever wrote the
+/// file it was read from; a line break in it would start a line of its own, and in a machine file
+/// that line is a command the machine runs.
+pub fn one_line(text: &str) -> String {
+    text.chars().map(|c| if breaks_line(c) { ' ' } else { c }).collect()
+}
+
+/// Whether a character can end a line or is a control character: the ASCII ones and DEL, the C1
+/// ones (next line among them), and the Unicode line and paragraph separators.
+fn breaks_line(c: char) -> bool {
+    c.is_control() || matches!(c, '\u{2028}' | '\u{2029}')
 }
 
 /// A name as a machine file writes it: the degree sign, shown on screen, as " deg", so the

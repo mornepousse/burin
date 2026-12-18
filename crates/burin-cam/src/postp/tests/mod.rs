@@ -6,6 +6,7 @@ use super::*;
 use crate::toolpath::{default_tools, Move, PostPath, Tool};
 
 mod arcs;
+mod hostile_names;
 mod planetcnc;
 mod remembering;
 mod writing;

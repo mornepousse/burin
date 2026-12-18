@@ -3,7 +3,7 @@
 use super::fields::tokens_in;
 use super::{PostDef, PostJob};
 use crate::arcs::Step;
-use crate::toolpath::{Move, PostPath, Tool};
+use crate::toolpath::{one_line, Move, PostPath, Tool};
 use std::collections::HashMap;
 
 /// What the last line written was, as far as the choice of the next block goes.
@@ -126,12 +126,13 @@ impl Writer<'_> {
         place.map_or(f64::from(tool.number), |i| i as f64 + 1.0)
     }
 
-    /// A field of a line, `[X]`, or `[X!]` to have it written even when it hasn't changed.
-    fn field(&mut self, token: &str) -> String {
+    /// A field of a line, `[X]`, or `[X!]` to have it written even when it hasn't changed. `after`
+    /// is what the line has after the field.
+    fn field(&mut self, token: &str, after: &str) -> String {
         let (token, forced) = token.strip_suffix('!').map_or((token, false), |t| (t, true));
         match self.number(token) {
             Some(value) => self.number_field(token, value, forced),
-            None => self.text_field(token),
+            None => self.text_field(token, after),
         }
     }
 
@@ -163,17 +164,18 @@ impl Writer<'_> {
         text
     }
 
-    /// A field that is text: a name, a date, the notes, or one of Burin's own.
-    fn text_field(&self, token: &str) -> String {
+    /// A field that is text: a name, a date, the notes, or one of Burin's own. `after` is what the
+    /// line has after the field.
+    fn text_field(&self, token: &str, after: &str) -> String {
         let tool = self.tool;
         let text = match token {
             "FILE_NOTES" => return self.note(self.job.notes),
             "TOOL_NOTES" => return self.note(tool.map_or("", |t| t.notes.as_str())),
             "TOOLPATH_NOTES" => return self.note(self.path_notes),
-            "TP_FILENAME" | "PATHNAME" => self.job.file_name.to_string(),
+            "TP_FILENAME" | "PATHNAME" => crate::toolpath::plain_text(self.job.file_name),
             "TP_DIR" => String::new(),
             "TP_EXT" => self.def.extension.clone(),
-            "TOOLPATH_NAME" | "TOOLPATHS_OUTPUT" => self.path_name.to_string(),
+            "TOOLPATH_NAME" | "TOOLPATHS_OUTPUT" => crate::toolpath::plain_text(self.path_name),
             "TOOLNAME" | "TOOL_NAME" => tool.map_or(String::new(), |t| crate::toolpath::plain_text(&t.name)),
             "LIST_TOOLNAME" => self.tools.get(self.note_line).map_or(String::new(), |t| crate::toolpath::plain_text(&t.name)),
             "TOOL_DIAMETER" => tool.map_or(String::new(), |t| format!("{:.3}", t.dia * self.job.scale)),
@@ -199,7 +201,8 @@ impl Writer<'_> {
             }
             _ => String::new(),
         };
-        self.substituted(&text)
+        // The file's own list first: whatever it changes a character to, the cleaning comes after.
+        not_acted_on(in_one_comment(one_line(&self.substituted(&text)), after))
     }
 
     /// Text fields go through the file's own list of characters to change.
@@ -208,16 +211,11 @@ impl Writer<'_> {
     }
 
     /// One line of notes. They're the person's own words and usually land inside a G-code comment:
-    /// a bracket closing it early would turn the rest of the line into a command. So a file with no
-    /// list of its own still gets these two changed.
+    /// a bracket closing it early would turn the rest of the line into a command. So brackets the
+    /// file's own list left are changed too.
     fn note(&self, text: &str) -> String {
         let line = note_lines(text).get(self.note_line).copied().unwrap_or("");
-        let done = self.substituted(line);
-        if self.def.substitute.is_empty() {
-            done.replace('(', "[").replace(')', "]")
-        } else {
-            done
-        }
+        not_acted_on(one_line(&self.substituted(line)).replace('(', "[").replace(')', "]"))
     }
 
     /// How many times a line of the file has to be written, for the notes in it or the list of the tools.
@@ -248,7 +246,7 @@ impl Writer<'_> {
                     let after = &rest[start + 1..];
                     match after.find(']') {
                         Some(end) => {
-                            text.push_str(&self.field(&after[..end].trim().to_uppercase()));
+                            text.push_str(&self.field(&after[..end].trim().to_uppercase(), &after[end + 1..]));
                             rest = &after[end + 1..];
                         }
                         None => {
@@ -467,6 +465,39 @@ fn steps_of(path: &PostPath, arcs: Option<f64>) -> Vec<Step> {
         (Some(_), Some(exact)) => exact.to_vec(),
         (Some(tol), None) => crate::arcs::fit_arcs(moves, tol),
         _ => moves.iter().map(|m| Step::Straight(*m)).collect(),
+    }
+}
+
+/// A name or other text field as it can stand inside a comment of the line, `after` being what
+/// the line has after it: it must not close the comment early, nor open one that swallows the
+/// rest. Brackets the file's own list left are changed, all but one group that ends the text when no
+/// other field comes after it on the line, `(End Mill (3 mm))`, as some machines' own files have
+/// it: a machine that ends the comment at that group's bracket then finds only the file's own
+/// words after it, never another name.
+fn in_one_comment(text: String, after: &str) -> String {
+    let opens = text.matches('(').count();
+    let closes = text.matches(')').count();
+    let one_group_at_end = opens == 1 && closes == 1 && text.ends_with(')') && text.find('(') < text.find(')');
+    if opens + closes == 0 || (one_group_at_end && !after.contains('[')) {
+        text
+    } else {
+        text.replace('(', "[").replace(')', "]")
+    }
+}
+
+/// The words that make some machines act on a comment that starts with them: show it, write it to
+/// a file, open or empty a file, run a script, stop.
+const ACTED_ON: [&str; 13] =
+    ["msg", "debug", "print", "log", "logopen", "logappend", "logclose", "py", "pyrun", "pyreload", "abort", "probeopen", "probeclose"];
+
+/// Text that may start a comment, with a mark in front when its first word is one a machine acts
+/// on, so that it stays only words.
+fn not_acted_on(text: String) -> String {
+    let word = text.trim_start().chars().take_while(char::is_ascii_alphabetic).collect::<String>().to_lowercase();
+    if ACTED_ON.contains(&word.as_str()) {
+        format!("_{text}")
+    } else {
+        text
     }
 }
 

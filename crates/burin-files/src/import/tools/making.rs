@@ -37,7 +37,7 @@ pub(super) fn tool_from(row: &Row, metric_when_unsaid: bool) -> Result<Tool, Lef
     tool.flute_length = positive(row, Field::FluteLength).unwrap_or(0.0);
     tool.number = positive(row, Field::Number).filter(|n| *n <= LARGEST_NUMBER).map_or(0, |n| n.round() as u32);
     tool.notes = notes(row);
-    tool.name = row.text(Field::Name).map_or_else(|| tool.label(), str::to_string);
+    tool.name = row.text(Field::Name).map_or_else(|| tool.label(), burin_cam::toolpath::one_line);
     Ok(tool)
 }
 

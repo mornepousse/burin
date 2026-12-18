@@ -106,8 +106,9 @@ impl<'a> Stream<'a> {
             Some(Setting::Number(v)) => *v,
             _ => 0.0,
         };
+        // The name goes into machine files: no line break of the file's own reaches them.
         let name = match find("ToolpathName") {
-            Some(Setting::Text(t)) => t.clone(),
+            Some(Setting::Text(t)) => burin_cam::toolpath::one_line(t),
             _ => format!("Toolpath {nth}"),
         };
         let kind = match find("ToolpathType") {

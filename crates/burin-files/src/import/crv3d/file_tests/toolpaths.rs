@@ -422,3 +422,24 @@ fn a_pocket_a_drill_and_a_profile_read_their_own_names() {
     assert_eq!(read_options(&all, "VCarveToolpath").flat_depth, Some(0.7));
     assert!(read_options(&list(vec![("_dpdUseSelectionOrder", Setting::Flag(true))]), "Drill").selection_order);
 }
+
+#[test]
+fn line_breaks_in_saved_names_become_spaces() {
+    let utf16 = |s: &str| -> Vec<u8> {
+        let mut r = vec![0xFF, 0xFE, 0xFF, s.encode_utf16().count() as u8];
+        r.extend(s.encode_utf16().flat_map(u16::to_le_bytes));
+        r
+    };
+    let mut d = toolpath_stream(&[0x42; 16]);
+    // The tool's name, as long as the sample's so the record stays whole.
+    let at = d.windows(8).position(|w| w == b"Fraise 3").unwrap();
+    d[at..at + 8].copy_from_slice(b"F\nG0 Z-9");
+    // The toolpath's name, with breaks of several kinds.
+    let (old, new) = (utf16("Contour \u{e9}"), utf16("Contour\r\nG0 Z-40\u{2028}x"));
+    let at = d.windows(old.len()).position(|w| w == old.as_slice()).unwrap();
+    d.splice(at..at + old.len(), new);
+    let list = read_toolpaths(&d);
+    let t = &list[0];
+    assert_eq!(t.name, "Contour  G0 Z-40 x");
+    assert_eq!(t.tool.as_ref().unwrap().name, "F G0 Z-9");
+}
