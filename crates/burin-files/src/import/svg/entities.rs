@@ -6,21 +6,37 @@
 use burin_base::i18n::tr;
 use std::collections::HashMap;
 
-/// The most bytes the entities of a drawing may add to it when they are written out, all their
+/// How many bytes the entities of a drawing may add to it when they are written out, all their
 /// uses together. Namespace names add a few hundred.
-const MOST_ADDED: usize = 10_000_000;
+const GROWTH_ALLOWANCE: usize = 1_000_000;
+
+/// How a DOCTYPE goes on: it ends, so many bytes from its start, or its internal subset begins there.
+enum Doctype {
+    Ends(usize),
+    Subset(usize),
+}
 
 /// Refuses a drawing whose entities hold markup or other entities, or would add more than
-/// `MOST_ADDED` bytes in all.
+/// `GROWTH_ALLOWANCE` bytes in all. Each part of the text is gone through once.
 pub(super) fn check(text: &str) -> Result<(), String> {
     let mut declared: Vec<(&str, &str)> = Vec::new();
-    for (at, _) in text.match_indices("<!DOCTYPE") {
-        let Some(subset) = text.get(at..).and_then(internal_subset) else { continue };
-        for declaration in declarations(subset) {
-            if let Some(rest) = declaration.strip_prefix("<!ENTITY") {
-                declared.push(entity(rest).ok_or_else(refused)?);
+    let mut from = 0;
+    while let Some(at) = text.get(from..).and_then(|t| t.find("<!DOCTYPE")).map(|found| from + found) {
+        let rest = text.get(at..).unwrap_or("");
+        from = at
+            + match doctype(rest) {
+                Doctype::Ends(end) => end,
+                Doctype::Subset(start) => {
+                    let (found, used) = declarations(rest.get(start..).unwrap_or(""));
+                    for declaration in found {
+                        if let Some(rest) = declaration.strip_prefix("<!ENTITY") {
+                            declared.push(entity(rest).ok_or_else(refused)?);
+                        }
+                    }
+                    start + used
+                }
             }
-        }
+            .max(1);
     }
     if declared.is_empty() {
         return Ok(());
@@ -29,7 +45,7 @@ pub(super) fn check(text: &str) -> Result<(), String> {
     let added = declared
         .iter()
         .fold(0usize, |sum, (name, value)| sum.saturating_add(uses.get(name).copied().unwrap_or(0).saturating_mul(value.len())));
-    if added > MOST_ADDED {
+    if added > GROWTH_ALLOWANCE {
         return Err(refused());
     }
     Ok(())
@@ -39,31 +55,31 @@ fn refused() -> String {
     tr("This SVG file can't be read: it is made to grow far past its own size when read.").into()
 }
 
-/// The part between `[` and `]` of a DOCTYPE starting `text`; none when it has none.
-fn internal_subset(text: &str) -> Option<&str> {
+/// Where the DOCTYPE starting `text` ends, or where its internal subset (after `[`) begins.
+fn doctype(text: &str) -> Doctype {
     let mut quote = None;
     for (i, c) in text.char_indices() {
         match (quote, c) {
             (Some(q), c) if c == q => quote = None,
             (Some(_), _) => {}
             (None, '"' | '\'') => quote = Some(c),
-            (None, '>') => return None,
-            (None, '[') => return text.get(i + 1..),
+            (None, '>') => return Doctype::Ends(i + 1),
+            (None, '[') => return Doctype::Subset(i + 1),
             _ => {}
         }
     }
-    None
+    Doctype::Ends(text.len())
 }
 
 /// The declarations of an internal subset, each from its `<!` to its `>`, up to the `]` that ends
-/// the subset. Comments and processing instructions are passed over.
-fn declarations(subset: &str) -> Vec<&str> {
+/// the subset, and how far they went. Comments and processing instructions are passed over.
+fn declarations(subset: &str) -> (Vec<&str>, usize) {
     let mut out = Vec::new();
     let mut rest = subset;
     loop {
         rest = rest.trim_start();
         if rest.is_empty() || rest.starts_with(']') {
-            return out;
+            return (out, subset.len() - rest.len());
         }
         let end = if rest.starts_with("<!--") {
             rest.find("-->").map(|e| e + 3)
@@ -77,7 +93,7 @@ fn declarations(subset: &str) -> Vec<&str> {
             // A parameter entity's use, or something else: passed over up to the next mark.
             rest.get(1..).and_then(|r| r.find(['<', ']'])).map(|e| e + 1)
         };
-        let Some(next) = end.and_then(|e| rest.get(e..)) else { return out };
+        let Some(next) = end.and_then(|e| rest.get(e..)) else { return (out, subset.len()) };
         rest = next;
     }
 }

@@ -1,15 +1,17 @@
 //! The walk through a drawing's elements: what each draws, where, and what is left out.
 
-use super::groups::{drawn_inside, layer_name, version_drawn};
-use super::matrix::{transform_of, Matrix};
+use super::element_memo::ElementMemo;
+use super::groups::layer_name;
+use super::matrix::Matrix;
 use super::picture::{picture, size_at};
+use super::place::Place;
 use super::shape::{element_outlines, is_shape, Units};
 use super::style::Styles;
 use super::types::SvgDrawing;
 use super::viewport::{fitted, view_box};
-use super::writing::{is_blank, written};
+use super::writing::written;
 use crate::import::{Budget, ImportedText, LeftOut};
-use roxmltree::{Node, NodeId};
+use roxmltree::Node;
 use std::collections::HashMap;
 
 /// How deep groups within groups are followed.
@@ -18,27 +20,9 @@ const DEEPEST: usize = 100;
 const DEEPEST_COPY: usize = 12;
 /// The most elements drawn, copies counted: past it a file is damaged or made to hang programs.
 const MOST_DRAWN: usize = 300_000;
-/// The most elements gone through, copies counted, whatever they draw: ten times as many as are
-/// drawn. Copies of a group of many empty elements would hang the reading otherwise.
-const MOST_VISITED: usize = 3_000_000;
-
-/// Where an element is drawn.
-#[derive(Clone, Copy)]
-pub(super) struct Place {
-    pub(super) m: Matrix,
-    /// The frame it is in: its size, for percentages.
-    pub(super) units: Units,
-    masked: bool,
-    visible: bool,
-    depth: usize,
-    copies: usize,
-}
-
-impl Place {
-    pub(super) fn new(m: Matrix, units: Units) -> Place {
-        Place { m, units, masked: false, visible: true, depth: 0, copies: 0 }
-    }
-}
+/// How many elements may be gone through, copies counted, whatever they draw: ten times as many
+/// as are drawn. Copies of a group of many empty elements would hang the reading otherwise.
+const VISIT_ALLOWANCE: usize = 3_000_000;
 
 /// Draws a document's elements.
 pub(super) struct Walk<'a, 'input> {
@@ -50,8 +34,8 @@ pub(super) struct Walk<'a, 'input> {
     visited: usize,
     /// What may still be made: points, words, pictures and layer names, all copies counted.
     budget: Budget,
-    /// How many shapes each hidden element holds, counted once, not again for each copy.
-    hidden_inside: HashMap<NodeId, usize>,
+    /// What is worked out once for an element, not again for each copy.
+    memo: ElementMemo<'a, 'input>,
     /// The layer being drawn, by name; empty outside layers.
     layer: String,
     pub(super) out: SvgDrawing,
@@ -72,7 +56,7 @@ impl<'a, 'input> Walk<'a, 'input> {
             drawn: 0,
             visited: 0,
             budget,
-            hidden_inside: HashMap::new(),
+            memo: ElementMemo::default(),
             layer: String::new(),
             out: SvgDrawing::default(),
         }
@@ -85,7 +69,7 @@ impl<'a, 'input> Walk<'a, 'input> {
             return;
         }
         for child in node.children().filter(Node::is_element) {
-            if self.visited >= MOST_VISITED {
+            if self.visited >= VISIT_ALLOWANCE {
                 self.out.left_out.add(LeftOut::TooMany);
                 return;
             }
@@ -95,18 +79,14 @@ impl<'a, 'input> Walk<'a, 'input> {
     }
 
     fn element(&mut self, node: Node<'a, 'input>, place: Place) {
-        let says = |property: &str| self.styles.of_element(node, property);
-        if says("display").as_deref() == Some("none") {
-            let count = *self.hidden_inside.entry(node.id()).or_insert_with(|| drawn_inside(node));
-            self.out.left_out.add_some(LeftOut::Hidden, count);
+        if !self.budget.take_work(ElementMemo::weight(node)) {
+            self.out.left_out.add(LeftOut::TooBig);
             return;
         }
-        let masks = |property: &str| says(property).is_some_and(|v| v != "none");
-        let here = Place {
-            m: node.attribute("transform").map_or(place.m, |t| place.m.then_inner(transform_of(t))),
-            masked: place.masked || masks("clip-path") || masks("mask"),
-            visible: says("visibility").map_or(place.visible, |v| v == "visible" || v == "inherit" && place.visible),
-            ..place
+        let Some(here) = self.place_of(node, place) else {
+            let count = self.memo.hidden(node);
+            self.out.left_out.add_some(LeftOut::Hidden, count);
+            return;
         };
         match node.tag_name().name() {
             "g" => match layer_name(node) {
@@ -120,7 +100,7 @@ impl<'a, 'input> Walk<'a, 'input> {
             "a" => self.inside(node, here),
             "svg" => self.frame(node, node, here),
             "switch" => {
-                if let Some(chosen) = version_drawn(node) {
+                if let Some(chosen) = self.memo.version(node) {
                     self.element(chosen, Place { depth: here.depth + 1, ..here });
                 }
             }
@@ -131,6 +111,25 @@ impl<'a, 'input> Walk<'a, 'input> {
             name if is_shape(name) => self.shape(node, here),
             _ => {}
         }
+    }
+
+    /// Where an element is drawn, as its style and its transform say; none when it isn't
+    /// (`display: none`). Style sheets too long to try use the allowance up.
+    fn place_of(&mut self, node: Node, place: Place) -> Option<Place> {
+        let says = |property: &str| self.styles.of_element(node, property);
+        let shown = says("display").as_deref() != Some("none");
+        let masks = |property: &str| says(property).is_some_and(|v| v != "none");
+        let here = shown.then(|| Place {
+            masked: place.masked || masks("clip-path") || masks("mask"),
+            visible: says("visibility").map_or(place.visible, |v| v == "visible" || v == "inherit" && place.visible),
+            ..place
+        });
+        if self.styles.is_worn_out() {
+            self.budget.use_up();
+        }
+        let here = here?;
+        let m = self.memo.transform(node).map_or(place.m, |t| place.m.then_inner(t));
+        Some(Place { m, ..here })
     }
 
     fn shape(&mut self, node: Node, here: Place) {
@@ -182,19 +181,26 @@ impl<'a, 'input> Walk<'a, 'input> {
             self.out.left_out.add(LeftOut::TooBig);
             return;
         }
-        if is_blank(node) {
+        let lettering = self.memo.lettering(node, &self.styles, here.units.per_inch);
+        let words = lettering.words.len();
+        // Its words are gone through again for each copy, blank or not.
+        if !self.budget.take_work(words) {
+            self.out.left_out.add(LeftOut::TooBig);
+            return;
+        }
+        if words == 0 {
             return;
         }
         if !here.visible {
             self.out.left_out.add(LeftOut::Hidden);
             return;
         }
-        let words: usize = node.descendants().filter(Node::is_text).filter_map(|n| n.text()).map(str::len).sum();
         if !self.budget.take_bytes(words + self.layer.len()) {
             self.out.left_out.add(LeftOut::TooBig);
             return;
         }
-        match written(node, here, &self.styles) {
+        let lettering = self.memo.lettering(node, &self.styles, here.units.per_inch);
+        match written(node, here, lettering) {
             Some(text) => self.out.texts.push(ImportedText { layer: self.layer.clone(), ..text }),
             None => self.out.left_out.add(LeftOut::Text),
         }

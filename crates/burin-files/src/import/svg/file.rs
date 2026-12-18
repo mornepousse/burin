@@ -3,7 +3,7 @@
 use burin_base::i18n::tr;
 
 /// The most an unpacked drawing may take, in bytes: past it the file is damaged or made to fill the memory.
-const MOST_TEXT: usize = 300_000_000;
+const MOST_TEXT: usize = 100_000_000;
 
 /// The drawing's text.
 pub(super) fn text_of(bytes: &[u8]) -> Result<String, String> {

@@ -5,11 +5,13 @@
 use crate::import::Budget;
 use length::{dots_per_inch, doubt, is_real};
 use matrix::{transform_of, Matrix};
+use place::Place;
 use shape::Units;
 pub use types::{Source, SvgDrawing, SvgPicture};
 use viewport::{fitted, page_size, view_box};
-use visit::{Place, Walk};
+use visit::Walk;
 
+mod element_memo;
 mod entities;
 mod file;
 mod groups;
@@ -17,6 +19,7 @@ mod length;
 mod matrix;
 mod outlines;
 mod picture;
+mod place;
 mod scan;
 mod shape;
 mod style;
@@ -24,6 +27,10 @@ mod types;
 mod viewport;
 mod visit;
 mod writing;
+
+/// How many nodes (elements, texts, comments) a drawing may hold: a drawing of 100 MB holds a
+/// few million at most; past it the file is made to fill the memory.
+const NODE_ALLOWANCE: u32 = 5_000_000;
 
 /// Reads a drawing from its file, packed or not. See `read`.
 pub fn read_file(bytes: &[u8], per_inch: f64) -> Result<SvgDrawing, String> {
@@ -40,7 +47,7 @@ pub fn read(text: &str, per_inch: f64) -> Result<SvgDrawing, String> {
 fn read_within(text: &str, per_inch: f64, budget: Budget) -> Result<SvgDrawing, String> {
     // Entities are let through for the names programs give their namespaces, and checked first.
     entities::check(text)?;
-    let options = roxmltree::ParsingOptions { allow_dtd: true, ..Default::default() };
+    let options = roxmltree::ParsingOptions { allow_dtd: true, nodes_limit: NODE_ALLOWANCE, ..Default::default() };
     let doc = roxmltree::Document::parse_with_options(text, options).map_err(|e| tf!("This SVG file can't be read: {e}"))?;
     let root = doc.root_element();
     if root.tag_name().name() != "svg" {

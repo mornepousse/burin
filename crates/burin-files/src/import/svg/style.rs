@@ -3,13 +3,17 @@
 use roxmltree::{Node, NodeId};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
+use std::rc::Rc;
 
 /// The properties that decide whether something shows, and how a text is written.
 const WANTED: [&str; 6] = ["display", "visibility", "clip-path", "mask", "font-size", "text-anchor"];
-/// The most rules tried against elements in one reading, all lookups together: a few seconds'
-/// work. Ordinary drawings try a few rules per element, far fewer; a sheet made to hang Burin
-/// is no longer looked at past it.
-const MOST_TRIES: usize = 300_000_000;
+/// How many rules may be tried against elements in one reading, all lookups together: well under
+/// a second's work. Ordinary drawings try a few rules per element, a few million in all; past it
+/// the sheet is made to hang Burin, and the reading stops.
+const RULE_TRY_ALLOWANCE: usize = 30_000_000;
+/// The longest value of a property that is kept, in bytes: those that matter here are a word, a
+/// size or a link to a clip. A longer one is passed over, so that it is never copied.
+const LONGEST_VALUE: usize = 256;
 /// A `style` attribute longer than this, in bytes, is read once and kept, not again for each
 /// copy of its element.
 const LONG_STYLE: usize = 256;
@@ -19,19 +23,19 @@ struct Rule {
     tag: String,
     id: String,
     classes: Vec<String>,
-    said: Vec<(String, String)>,
+    /// What the block says, shared by all of its selectors.
+    said: Rc<[(String, String)]>,
 }
 
 impl Rule {
     /// The rule of a plain selector (`path`, `.cut`, `#a`, `g.cut`); none for one that goes by
     /// what surrounds the element.
-    fn of(selector: &str, said: &[(String, String)]) -> Option<Rule> {
-        // `said` holds each wanted property once at most: a copy for each selector is small.
+    fn of(selector: &str, said: &Rc<[(String, String)]>) -> Option<Rule> {
         let selector = selector.trim();
         if selector.is_empty() || selector.contains([' ', '>', '+', '~', ':', '[']) {
             return None;
         }
-        let mut rule = Rule { tag: String::new(), id: String::new(), classes: Vec::new(), said: said.to_vec() };
+        let mut rule = Rule { tag: String::new(), id: String::new(), classes: Vec::new(), said: Rc::clone(said) };
         // Each piece starts with its sign; the one with none is the kind of element.
         let mut rest = selector;
         while let Some(first) = rest.chars().next() {
@@ -110,7 +114,14 @@ impl Styles {
     /// an attribute, the first that says.
     pub(super) fn of_element(&self, node: Node, property: &str) -> Option<String> {
         let own = node.attribute("style").and_then(|s| self.own_style(node, s, property));
-        own.or_else(|| self.of_sheets(node, property)).or_else(|| node.attribute(property).map(|v| v.trim().to_string()))
+        own.or_else(|| self.of_sheets(node, property))
+            .or_else(|| node.attribute(property).map(str::trim).filter(|v| v.len() <= LONGEST_VALUE).map(str::to_string))
+    }
+
+    /// Whether the sheets have been tried so much that the drawing is made to hang Burin: they are
+    /// no longer looked at, and the reading stops.
+    pub(super) fn is_worn_out(&self) -> bool {
+        self.tries.get() >= RULE_TRY_ALLOWANCE
     }
 
     /// What the element's own `style` says of a property; a long one read once only.
@@ -125,7 +136,7 @@ impl Styles {
     /// What the style sheets say of a property of the element: the last of the rules that name
     /// it most closely.
     fn of_sheets(&self, node: Node, property: &str) -> Option<String> {
-        if self.rules.is_empty() || self.tries.get() >= MOST_TRIES {
+        if self.rules.is_empty() || self.is_worn_out() {
             return None;
         }
         let mut maybe: Vec<usize> = self.any.clone();
@@ -156,8 +167,10 @@ fn found(said: &[(String, String)], property: &str) -> Option<String> {
 fn declarations(text: &str) -> Vec<(String, String)> {
     text.split(';')
         .filter_map(|d| d.split_once(':'))
+        // Nothing long is copied: the wanted names are short, and so are the values kept.
+        .filter(|(name, value)| name.len() <= LONGEST_VALUE && value.len() <= 2 * LONGEST_VALUE)
         .map(|(name, value)| (name.trim().to_ascii_lowercase(), value.replace("!important", "").trim().to_string()))
-        .filter(|d| WANTED.contains(&d.0.as_str()))
+        .filter(|d| WANTED.contains(&d.0.as_str()) && d.1.len() <= LONGEST_VALUE)
         .collect()
 }
 
@@ -177,7 +190,7 @@ fn add_rules(sheet: &str, rules: &mut Vec<Rule>) {
         // Inside an @media block the selector follows a second brace.
         let Some((before, body)) = part.rsplit_once('{') else { continue };
         let selectors = before.rsplit('{').next().unwrap_or(before);
-        let said = last_of_each(declarations(body));
+        let said: Rc<[(String, String)]> = last_of_each(declarations(body)).into();
         if !said.is_empty() && !before.contains("@media print") {
             rules.extend(selectors.split(',').filter_map(|s| Rule::of(s, &said)));
         }

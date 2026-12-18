@@ -1,8 +1,8 @@
 //! The pictures of a drawing, and where they are.
 
+use super::place::Place;
 use super::shape::Units;
 use super::types::{Source, SvgPicture};
-use super::visit::Place;
 use burin_geometry::geom::P;
 use roxmltree::Node;
 
