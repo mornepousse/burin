@@ -9,27 +9,20 @@ use std::borrow::Cow;
 /// drawn right on the edge stays.
 const ON_THE_EDGE_MM: f64 = 0.01;
 
-/// Where in `op.paths` the shapes are that stick out of the material, even in part. Only the
+/// Where in `op.paths` the outlines are that stick out of the material, even in part. Only the
 /// shape's own outline counts: a cutter going past the edge by its radius is not looked at here.
 pub fn shapes_outside(op: &Op, job: &JobSize) -> Vec<usize> {
+    op.paths.iter().enumerate().filter(|(_, path)| sticks_out(op, path, job)).map(|(i, _)| i).collect()
+}
+
+/// Whether one outline of the toolpath's kind has a point outside the material, past the edge.
+pub fn sticks_out(op: &Op, path: &Path, job: &JobSize) -> bool {
     if !placed_on_material(op.kind) {
-        return Vec::new();
+        return false;
     }
     let edge = if op.tool.metric { ON_THE_EDGE_MM } else { ON_THE_EDGE_MM / 25.4 };
     let inside = |p: &[f64; 2]| p[0] >= -edge && p[1] >= -edge && p[0] <= job.width() + edge && p[1] <= job.height() + edge;
-    op.paths.iter().enumerate().filter(|(_, path)| !path.pts.iter().all(inside)).map(|(i, _)| i).collect()
-}
-
-/// What to tell the person about the shapes left out, if any: how many, or that all are.
-pub fn left_out_note(op: &Op, job: &JobSize) -> Option<String> {
-    let outside = shapes_outside(op, job).len();
-    if outside == 0 {
-        None
-    } else if none_in_material(op, job) {
-        Some(every_shape_outside())
-    } else {
-        Some(tn!(outside, "{} shape outside the material is left out.", "{} shapes outside the material are left out.", outside))
-    }
+    !path.pts.iter().all(inside)
 }
 
 /// Whether every shape of the toolpath is left out, so that it can't be made.
@@ -66,7 +59,7 @@ fn kept_paths(op: &Op, job: &JobSize) -> Vec<Path> {
 }
 
 /// Said when none of the toolpath's shapes is in the material.
-fn every_shape_outside() -> String {
+pub fn every_shape_outside() -> String {
     burin_base::i18n::tr(
         "All its shapes are outside the material, so there is nothing to cut. Make the material bigger, or move the shapes onto it.",
     )

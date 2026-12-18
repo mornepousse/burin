@@ -6,8 +6,9 @@
 
 use super::is_zero;
 
+use crate::Job;
 use burin_cam::arcs::Step;
-use burin_cam::toolpath::{Move, Op};
+use burin_cam::toolpath::{self, JobSize, Move, Op};
 
 use serde::{Deserialize, Serialize};
 
@@ -105,6 +106,12 @@ impl Toolpath {
     }
 
     /// No moves until it is worked out again; kept moves stay kept.
+    /// Whether every one of its shapes lies outside `job`, its sheet's material: it cuts nothing
+    /// until the material grows or the shapes come onto it.
+    pub fn off_material(&self, job: &Job) -> bool {
+        toolpath::none_in_material(&self.op, &JobSize::new(job.width(), job.height(), job.thickness()))
+    }
+
     pub fn clear_moves(&mut self) {
         self.moves = Arc::default();
     }

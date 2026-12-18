@@ -1,4 +1,4 @@
-//! Tests of shapes outside the material: left out of the cut, and said.
+//! Tests of shapes outside the material: left out of the cut.
 
 use super::*;
 use burin_geometry::geom::{circle, rect};
@@ -11,8 +11,7 @@ fn all_near(moves: &[Move], c: P, r: f64) -> bool {
     cuts(moves).iter().all(|p| (p[0] - c[0]).hypot(p[1] - c[1]) <= r)
 }
 
-/// A circle inside the 10 by 10 material, one past its right edge: only the inside one is cut, and
-/// the note says one was left out.
+/// A circle inside the 10 by 10 material, one past its right edge: only the inside one is cut.
 #[test]
 fn a_shape_outside_the_material_is_left_out() {
     for kind in [OpKind::Profile, OpKind::Pocket, OpKind::Drill, OpKind::Engrave, OpKind::VCarve] {
@@ -24,7 +23,6 @@ fn a_shape_outside_the_material_is_left_out() {
         assert!(!cuts(&moves).is_empty(), "{kind:?}");
         assert!(all_near(&moves, [3.0, 5.0], 1.5), "{kind:?} cuts only the shape inside");
         assert_eq!(shapes_outside(&o, &TEN_THICK), vec![1], "{kind:?}");
-        assert_eq!(left_out_note(&o, &TEN_THICK).as_deref(), Some("1 shape outside the material is left out."));
         assert_eq!(o.paths.len(), 2, "the toolpath keeps both shapes");
     }
 }
@@ -35,7 +33,8 @@ fn with_every_shape_outside_no_toolpath_is_made() {
     let o = op(OpKind::Profile, vec![Path::closed(circle([-3.0, 5.0], 1.0)), Path::closed(circle([5.0, 12.0], 1.0))]);
     let why = generate(&o, M, &J, None).unwrap_err();
     assert!(why.contains("outside the material"), "{why}");
-    assert_eq!(left_out_note(&o, &J).as_deref(), Some(why.as_str()));
+    assert_eq!(why, every_shape_outside());
+    assert!(none_in_material(&o, &J));
     // A texture with no shapes in the material doesn't spread over all of it instead.
     let mut t = op(OpKind::Texture, vec![Path::closed(rect([15.0, 5.0], 4.0, 4.0, 0.0))]);
     t.tool = tool("Ball Nose (0.25 inch)");
@@ -49,7 +48,7 @@ fn a_shape_on_the_edge_stays() {
     let square = Path::closed(rect([2.0, 2.0], 4.0, 4.0, 0.0));
     let o = op(OpKind::Profile, vec![square]);
     assert!(shapes_outside(&o, &J).is_empty());
-    assert_eq!(left_out_note(&o, &J), None);
+    assert!(!none_in_material(&o, &J));
     let moves = generate(&o, M, &J, None).unwrap();
     assert!(cuts(&moves).iter().any(|p| p[0] < 0.0), "the cutter goes past the edge, outside the shape");
 }
@@ -63,7 +62,7 @@ fn a_bigger_material_takes_the_shape_back() {
     let wide = JobSize::new(20.0, 10.0, 0.5);
     let big = generate(&o, M, &wide, None).unwrap();
     assert!(cuts(&big).iter().any(|p| (p[0] - 12.0).hypot(p[1] - 5.0) <= 1.5), "the shape is cut again");
-    assert_eq!(left_out_note(&o, &wide), None);
+    assert!(shapes_outside(&o, &wide).is_empty());
 }
 
 /// A hole of a shape left out goes with it, rather than being cut alone.

@@ -3,7 +3,7 @@
 //! the person decides, once told.
 
 use crate::i18n::tr;
-use crate::project::toolpaths::{check_codes, check_pieces, check_toolpath, Finding, Level};
+use crate::project::toolpaths::{check_codes, check_left_out, check_pieces, check_toolpath, Finding, Level};
 use crate::project::{Doc, Toolpath};
 use crate::ui::app::*;
 
@@ -25,9 +25,14 @@ impl MachineFiles {
             .iter()
             .enumerate()
             // The same toolpaths as the file: the visible ones of the side shown, or one.
-            .filter(|(i, t)| only.map_or(t.visible && doc.side().has_toolpath(t), |o| o == *i) && !t.moves().is_empty())
+            .filter(|(i, t)| only.map_or(t.visible && doc.side().has_toolpath(t), |o| o == *i))
             .flat_map(|(_, t)| {
-                let mut found = check_toolpath(t, &doc.job, &machine);
+                // Each toolpath against its own sheet's material.
+                let mut found = check_left_out(doc, t);
+                if t.moves().is_empty() {
+                    return found;
+                }
+                found.extend(check_toolpath(t, doc.sheets().job(t.sheet as usize), &machine));
                 found.extend(check_codes(doc, t));
                 found.extend(self.file_follows(doc, t));
                 found

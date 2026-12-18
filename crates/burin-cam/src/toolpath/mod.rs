@@ -10,7 +10,7 @@ use emit::*;
 pub use formulas::Formulas;
 pub use height_fault::HeightFault;
 pub use held::{cuts_free, ends_where_held, Held};
-pub use in_material::{left_out_note, none_in_material, shapes_outside};
+pub use in_material::{every_shape_outside, none_in_material, shapes_outside, sticks_out};
 pub use job::{JobSize, Machine};
 use leads::*;
 use model::*;
