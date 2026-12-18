@@ -134,13 +134,15 @@ impl PicturesState {
 }
 
 /// A picture's pixels read from the file a project names, which the project's maker chose: refused
-/// when it isn't an ordinary file on this computer, without asking the system for it.
+/// when it isn't an ordinary file on this computer, without asking the system for it. Said missing
+/// only when it is; otherwise the reason it isn't shown (too large, not a picture, refused) is said.
 fn read_named_picture(file: &str) -> Result<Image, String> {
-    match crate::platform::read_named(file, crate::platform::LARGEST_PICTURE_BYTES) {
-        Ok(bytes) => Image::decode(&bytes).map_err(|_| tf!("The picture {file} can't be found.")),
-        Err(e) if e.kind() == std::io::ErrorKind::InvalidInput => Err(tf!("The picture {} isn't shown: {}", file, e)),
-        Err(_) => Err(tf!("The picture {file} can't be found.")),
-    }
+    let bytes = match crate::platform::read_named(file, crate::platform::LARGEST_PICTURE_BYTES) {
+        Ok(bytes) => bytes,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Err(tf!("The picture {file} can't be found.")),
+        Err(e) => return Err(tf!("The picture {} isn't shown: {}", file, e)),
+    };
+    Image::decode(&bytes).map_err(|why| tf!("The picture {} isn't shown: {}", file, why))
 }
 
 /// The project's own pictures, ready for the toolpaths that carve them.

@@ -388,9 +388,8 @@ fn a_picture_kept_in_the_project_is_shown_without_reading_its_name() {
     assert!(a.bitmap_image(0).is_some());
 }
 
-/// A small PNG that says it is 100 000 pixels square is refused before its pixels are made.
-#[test]
-fn a_picture_saying_it_is_huge_is_refused() {
+/// A small PNG that says it is 100 000 pixels square.
+fn huge_png() -> Vec<u8> {
     let mut bytes = Vec::new();
     let mut enc = png::Encoder::new(&mut bytes, 100_000, 100_000);
     enc.set_color(png::ColorType::Grayscale);
@@ -399,6 +398,31 @@ fn a_picture_saying_it_is_huge_is_refused() {
     // The start of compressed pixels only: what is said of the size is what matters.
     writer.write_chunk(png::chunk::IDAT, &[0x78, 0x9c, 0x03, 0x00]).unwrap();
     drop(writer);
-    let why = Image::decode(&bytes).unwrap_err();
+    bytes
+}
+
+/// A small PNG that says it is 100 000 pixels square is refused before its pixels are made.
+#[test]
+fn a_picture_saying_it_is_huge_is_refused() {
+    let why = Image::decode(&huge_png()).unwrap_err();
     assert!(why.contains("too large"), "{why}");
+}
+
+/// A picture a project names that is there but can't be shown says why, not that it is missing.
+#[test]
+fn a_named_picture_that_cant_be_shown_says_why() {
+    let dir = std::env::temp_dir().join(format!("burin-named-picture-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let (huge, broken) = (dir.join("huge.png"), dir.join("broken.png"));
+    std::fs::write(&huge, huge_png()).unwrap();
+    std::fs::write(&broken, "not a picture").unwrap();
+    for (file, why) in [(&huge, "too large"), (&broken, "Could not read")] {
+        let mut a = App::for_tests();
+        a.new_file();
+        a.work.doc.bitmaps.push(named_picture(&file.display().to_string()));
+        assert!(a.bitmap_image(0).is_none());
+        let said = &a.work.notices.status;
+        assert!(said.contains(why) && !said.contains("can't be found"), "{said}");
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
 }
