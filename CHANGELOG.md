@@ -4,7 +4,7 @@ What changed for the people who use Burin, newest first. Every version is on the
 [releases page](https://github.com/mornepousse/burin/releases). Only a few real jobs have been
 cut with Burin so far: check every file in a simulator, then run it in the air, before you cut.
 
-## Unreleased
+## 0.22.5 (2026-12-18)
 
 **Safer with files from elsewhere.** A security review of everything Burin reads from outside found ways a crafted
 file or project could harm a job or the computer, and all of them are fixed:
