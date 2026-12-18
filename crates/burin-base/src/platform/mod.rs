@@ -6,6 +6,7 @@
 
 pub use clock::{now_strings, seconds_now};
 pub use file_dialog::FileDialog;
+pub use private_folder::{private_folder, write_new};
 pub use web_time::{Instant, SystemTime, UNIX_EPOCH};
 
 use std::io;
@@ -17,6 +18,7 @@ mod clock;
 mod curl_path;
 mod file_dialog;
 pub mod places;
+mod private_folder;
 #[cfg(test)]
 mod tests;
 #[cfg(target_arch = "wasm32")]

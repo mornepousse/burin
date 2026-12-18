@@ -3,9 +3,6 @@
 use serde_json::Value;
 use std::path::PathBuf;
 
-/// How many designs this run has written so far (a count): it names each one's own temporary folder.
-static DESIGNS_WRITTEN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-
 /// SolidCraft's command line, when it is on this computer: the AppImage the desktop starts (kept
 /// up to date by SolidCraft itself), else a `solidcraft-cli` that still runs (an AppImage's
 /// launcher can outlive the AppImage it was written for once SolidCraft is updated), else the
@@ -35,15 +32,17 @@ pub fn program() -> Option<PathBuf> {
 /// Replays `script` into a SolidCraft design at `target`, with SolidCraft's command line.
 pub fn write_design(script: &Value, target: &std::path::Path) -> Result<(), String> {
     let mut command = command_line().ok_or_else(|| burin_base::i18n::tr("SolidCraft isn't on this computer.").to_string())?;
-    // A folder of its own, even with two built at once.
-    let folder = std::env::temp_dir().join(format!(
-        "burin-solidcraft-{}-{}",
-        std::process::id(),
-        DESIGNS_WRITTEN.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
-    ));
-    std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+    // A folder made new for this design, that only this user can open, even with two built at once.
+    let folder = burin_base::platform::private_folder("burin-solidcraft").map_err(|e| e.to_string())?;
+    let result = run_in(&mut command, &folder, script, target);
+    let _ = std::fs::remove_dir_all(&folder);
+    result
+}
+
+/// Writes the script as a new file in `folder` and has SolidCraft replay it into `target`.
+fn run_in(command: &mut std::process::Command, folder: &std::path::Path, script: &Value, target: &std::path::Path) -> Result<(), String> {
     let file = folder.join("parts.json");
-    std::fs::write(&file, serde_json::to_vec_pretty(script).unwrap_or_default()).map_err(|e| e.to_string())?;
+    burin_base::platform::write_new(&file, &serde_json::to_vec_pretty(script).unwrap_or_default()).map_err(|e| e.to_string())?;
     let out = command
         .arg("run")
         .arg(&file)
@@ -53,7 +52,6 @@ pub fn write_design(script: &Value, target: &std::path::Path) -> Result<(), Stri
         .stdin(std::process::Stdio::null())
         .output()
         .map_err(|e| e.to_string())?;
-    let _ = std::fs::remove_dir_all(&folder);
     if out.status.success() && target.is_file() {
         Ok(())
     } else {
@@ -124,4 +122,25 @@ fn app_image() -> Option<PathBuf> {
         .collect();
     found.sort_by_key(|p| std::fs::metadata(p).and_then(|m| m.modified()).ok());
     found.pop()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Another user planted `parts.json` as a link to a file of the person: the script is never written
+    /// through it, and SolidCraft is never started on it.
+    #[test]
+    #[cfg(unix)]
+    fn a_planted_link_in_the_folder_is_not_written_through() {
+        let folder = burin_base::platform::private_folder("burin-test-solidcraft").unwrap();
+        let precious = folder.join("precious.txt");
+        std::fs::write(&precious, "keep me").unwrap();
+        std::os::unix::fs::symlink(&precious, folder.join("parts.json")).unwrap();
+        let mut command = std::process::Command::new("/nonexistent/solidcraft-never-started");
+        let answer = run_in(&mut command, &folder, &serde_json::json!({"commands": []}), &folder.join("out.sc"));
+        assert!(answer.is_err());
+        assert_eq!(std::fs::read_to_string(&precious).unwrap(), "keep me");
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
 }
