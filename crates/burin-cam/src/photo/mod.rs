@@ -68,7 +68,7 @@ pub(super) fn shades(file: &str) -> Result<Arc<Shades>, String> {
     let bytes = match own {
         Some(own) => own,
         None => Arc::new(
-            burin_base::platform::read_named(file, burin_base::platform::PICTURE_MOST_BYTES)
+            burin_base::platform::read_named(file, burin_base::platform::LARGEST_PICTURE_BYTES)
                 .map_err(|e| tf!("Could not read the picture {file}: {e}"))?,
         ),
     };

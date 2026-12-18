@@ -14,13 +14,13 @@ use std::path::Path;
 /// The largest picture read from a name in a project, in bytes: 256 MB, several times a large
 /// photo's file (a 100 million pixel picture kept without compression is 300 MB, but nobody places
 /// such a file behind a drawing), and small enough that a mistaken file can't use up the memory.
-pub const PICTURE_MOST_BYTES: u64 = 256 << 20;
+pub const LARGEST_PICTURE_BYTES: u64 = 256 << 20;
 /// The largest 3D model read again from a name in a project, in bytes: 1 GB, about twenty million
 /// triangles in a binary file, far more than the height map it is laid into can show.
-pub const MODEL_MOST_BYTES: u64 = 1 << 30;
+pub const LARGEST_MODEL_BYTES: u64 = 1 << 30;
 /// The largest text file read from a name in another file (a machine file's settings that build on
 /// another's), in bytes: 16 MB, thousands of times the size of such a file.
-pub const TEXT_MOST_BYTES: u64 = 16 << 20;
+pub const LARGEST_TEXT_BYTES: u64 = 16 << 20;
 
 /// The names Windows keeps for its devices: a file of that name, whatever its ending and folder, is
 /// the device, not a file.
@@ -45,18 +45,18 @@ pub fn read_named(path: impl AsRef<Path>, most_bytes: u64) -> io::Result<Vec<u8>
 
 /// Whether a name points somewhere other than a file on this computer's own disks: two separators
 /// first (`\\server\share`, `//server/share`, `\\?\…`, `\\.\…`), the system's `\??\`, or on Windows a
-/// device's name. Read from the text only, without asking the system anything (asking is already
-/// going there). Windows takes `/` as `\`, so both are checked on every computer: a project made on
-/// one is opened on the other.
-pub fn names_another_place(text: &str) -> bool {
-    let separator = |c: char| c == '\\' || c == '/';
-    let mut start = text.chars();
-    let (first, second) = (start.next(), start.next());
-    if first.is_some_and(separator) && second.is_some_and(separator) {
-        return true;
+/// device's name, with any spaces before it left aside. Read from the text only, without asking the
+/// system anything (asking is already going there). Windows takes `/` as `\`, so both are checked on
+/// every computer: a project made on one is opened on the other.
+fn names_another_place(text: &str) -> bool {
+    let text = text.trim_start();
+    let separator = |c: &char| *c == '\\' || *c == '/';
+    let start: Vec<char> = text.chars().take(4).collect();
+    match start.as_slice() {
+        [a, b, ..] if separator(a) && separator(b) => true,
+        [a, '?', '?', d] if separator(a) && separator(d) => true,
+        _ => cfg!(windows) && is_windows_device(text),
     }
-    let system = text.get(..4).is_some_and(|s| s.starts_with(separator) && &s[1..3] == "??" && s.ends_with(separator));
-    system || cfg!(windows) && is_windows_device(text)
 }
 
 /// Whether the last part of a name is one Windows keeps for a device (`NUL`, `COM1`, `con.png`…).
@@ -81,13 +81,24 @@ fn read_ordinary_file(path: &Path, most_bytes: u64) -> io::Result<Vec<u8>> {
     if before.len() > most_bytes {
         return Err(too_large(most_bytes));
     }
-    let file = std::fs::File::open(path)?;
+    let file = open_without_waiting(path)?;
     if !file.metadata()?.is_file() {
         return Err(not_a_file());
     }
     let mut bytes = Vec::with_capacity(usize::try_from(before.len()).unwrap_or(0));
     file.take(most_bytes.saturating_add(1)).read_to_end(&mut bytes)?;
     Ok(bytes)
+}
+
+/// Opens a file to read it. On Unix without waiting: a pipe put in its place after it was looked at
+/// would otherwise keep Burin waiting for someone to write into it.
+#[cfg(not(target_arch = "wasm32"))]
+fn open_without_waiting(path: &Path) -> io::Result<std::fs::File> {
+    let mut options = std::fs::OpenOptions::new();
+    options.read(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::custom_flags(&mut options, libc::O_NONBLOCK);
+    options.open(path)
 }
 
 fn refused(why: &str) -> io::Error {
@@ -129,7 +140,7 @@ mod tests {
             "/??/C:/pictures/a.png",
         ] {
             assert!(names_another_place(name), "{name}");
-            let why = read_named(name, PICTURE_MOST_BYTES).unwrap_err();
+            let why = read_named(name, LARGEST_PICTURE_BYTES).unwrap_err();
             assert_eq!(why.kind(), io::ErrorKind::InvalidInput, "{name}");
             assert!(why.to_string().contains("network"), "{name}: {why}");
         }
@@ -146,8 +157,20 @@ mod tests {
             "./a.png",
             r"\pictures\a.png",
             "?a.png",
+            "/aé/x",
+            "/Téléchargements/a.png",
+            "/é??/a.png",
+            "é",
+            "",
         ] {
             assert!(!names_another_place(name), "{name}");
+        }
+    }
+
+    #[test]
+    fn spaces_before_a_network_name_do_not_hide_it() {
+        for name in [" \\\\server\\share\\a.png", "\u{a0}\\\\server\\share\\a.png", "\t//server/share/a.png", "  \\??\\C:\\a.png"] {
+            assert!(names_another_place(name), "{name:?}");
         }
     }
 
@@ -166,18 +189,18 @@ mod tests {
         let folder = folder("ordinary");
         let file = folder.join("a.png");
         std::fs::write(&file, b"some bytes").unwrap();
-        assert_eq!(read_named(&file, PICTURE_MOST_BYTES).unwrap(), b"some bytes");
+        assert_eq!(read_named(&file, LARGEST_PICTURE_BYTES).unwrap(), b"some bytes");
         assert_eq!(read_named(&file, 10).unwrap(), b"some bytes", "exactly as large as allowed");
         let why = read_named(&file, 9).unwrap_err();
         assert!(why.to_string().contains("larger"), "{why}");
-        assert_eq!(read_named(folder.join("gone.png"), PICTURE_MOST_BYTES).unwrap_err().kind(), io::ErrorKind::NotFound);
+        assert_eq!(read_named(folder.join("gone.png"), LARGEST_PICTURE_BYTES).unwrap_err().kind(), io::ErrorKind::NotFound);
         std::fs::remove_dir_all(&folder).unwrap();
     }
 
     #[test]
     fn a_folder_is_not_read() {
         let folder = folder("folder");
-        assert!(read_named(&folder, PICTURE_MOST_BYTES).unwrap_err().to_string().contains("ordinary"));
+        assert!(read_named(&folder, LARGEST_PICTURE_BYTES).unwrap_err().to_string().contains("ordinary"));
         std::fs::remove_dir_all(&folder).unwrap();
     }
 
@@ -185,9 +208,29 @@ mod tests {
     #[test]
     fn devices_are_refused_without_reading_them() {
         for device in ["/dev/zero", "/dev/null", "/dev/urandom"] {
-            let why = read_named(device, PICTURE_MOST_BYTES).unwrap_err();
+            let why = read_named(device, LARGEST_PICTURE_BYTES).unwrap_err();
             assert!(why.to_string().contains("ordinary"), "{device}: {why}");
         }
+    }
+
+    /// A pipe put in place of a file after it was looked at is opened without waiting, then refused.
+    #[cfg(unix)]
+    #[test]
+    fn a_pipe_is_opened_without_waiting() {
+        let folder = folder("pipe-open");
+        let pipe = folder.join("a.png");
+        assert!(std::process::Command::new("mkfifo").arg(&pipe).status().unwrap().success());
+        let (send, got) = std::sync::mpsc::channel();
+        let asked = pipe.clone();
+        std::thread::spawn(move || {
+            send.send(open_without_waiting(&asked).map(|f| f.metadata().unwrap().is_file()).map_err(|e| e.to_string()))
+        });
+        let opened = got.recv_timeout(std::time::Duration::from_secs(5));
+        if opened.is_err() {
+            std::thread::spawn(move || drop(std::fs::OpenOptions::new().write(true).open(&pipe)));
+        }
+        assert_eq!(opened.expect("it opens at once"), Ok(false), "open, and seen not to be a file");
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 
     /// A pipe nobody writes into: opening it to read would wait for ever.
@@ -200,7 +243,7 @@ mod tests {
         assert!(made.success());
         let (send, got) = std::sync::mpsc::channel();
         let asked = pipe.clone();
-        std::thread::spawn(move || send.send(read_named(&asked, PICTURE_MOST_BYTES).map_err(|e| e.to_string())));
+        std::thread::spawn(move || send.send(read_named(&asked, LARGEST_PICTURE_BYTES).map_err(|e| e.to_string())));
         let read = got.recv_timeout(std::time::Duration::from_secs(5));
         if read.is_err() {
             // Let the stuck reader go before failing.

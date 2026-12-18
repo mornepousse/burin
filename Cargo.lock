@@ -516,6 +516,7 @@ name = "burin-base"
 version = "0.22.4"
 dependencies = [
  "js-sys",
+ "libc",
  "rfd",
  "serde",
  "serde_json",

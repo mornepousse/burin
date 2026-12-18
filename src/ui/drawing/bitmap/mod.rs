@@ -87,7 +87,7 @@ impl PicturesState {
                         && crate::ui::files::importing::PICTURES.contains(&crate::ui::files::importing::ending(file).as_str());
                     svg.parent()
                         .filter(|_| beside)
-                        .and_then(|folder| crate::platform::read_named(folder.join(file), crate::platform::PICTURE_MOST_BYTES).ok())
+                        .and_then(|folder| crate::platform::read_named(folder.join(file), crate::platform::LARGEST_PICTURE_BYTES).ok())
                 }
             };
             let placed = bytes.is_some_and(|b| self.add_own_picture(work, &tf!("{} picture {}", name, k + 1), b, p));
@@ -136,7 +136,7 @@ impl PicturesState {
 /// A picture's pixels read from the file a project names, which the project's maker chose: refused
 /// when it isn't an ordinary file on this computer, without asking the system for it.
 fn read_named_picture(file: &str) -> Result<Image, String> {
-    match crate::platform::read_named(file, crate::platform::PICTURE_MOST_BYTES) {
+    match crate::platform::read_named(file, crate::platform::LARGEST_PICTURE_BYTES) {
         Ok(bytes) => Image::decode(&bytes).map_err(|_| tf!("The picture {file} can't be found.")),
         Err(e) if e.kind() == std::io::ErrorKind::InvalidInput => Err(tf!("The picture {} isn't shown: {}", file, e)),
         Err(_) => Err(tf!("The picture {file} can't be found.")),
