@@ -5,9 +5,9 @@ use burin_geometry::geom::rect;
 
 #[test]
 fn empty_selection_is_explained() {
-    assert!(generate(&op(OpKind::Profile, vec![]), M, &J, None).unwrap_err().contains("Select"));
+    assert!(generate(&op(OpKind::Profile, vec![]), M, &SHEET, None).unwrap_err().contains("Select"));
     let open = op(OpKind::Pocket, vec![Path::open(vec![[0.0, 0.0], [1.0, 1.0]])]);
-    assert!(generate(&open, M, &J, None).unwrap_err().contains("closed"));
+    assert!(generate(&open, M, &SHEET, None).unwrap_err().contains("closed"));
 }
 
 #[test]
@@ -63,9 +63,9 @@ fn settings_nothing_could_be_cut_with_are_refused() {
     let refused = |change: &dyn Fn(&mut Op)| {
         let mut o = good();
         change(&mut o);
-        generate(&o, M, &J, None).unwrap_err()
+        generate(&o, M, &SHEET, None).unwrap_err()
     };
-    assert!(generate(&good(), M, &J, None).is_ok());
+    assert!(generate(&good(), M, &SHEET, None).is_ok());
     assert!(refused(&|o| o.paths[0].pts[1][0] = f64::NAN).contains("impossible numbers"));
     assert!(refused(&|o| o.paths[0].pts[1][1] = 1e300).contains("impossible numbers"));
     assert!(refused(&|o| o.cut_depth = 1e12).contains("impossible numbers"));
@@ -90,12 +90,12 @@ fn settings_nothing_could_be_cut_with_are_refused() {
 #[test]
 fn heights_that_would_drag_through_the_material_are_refused() {
     let good = op(OpKind::Profile, vec![Path::closed(rect([5.0, 5.0], 2.0, 2.0, 0.0))]);
-    assert!(generate(&good, M, &J, None).is_ok());
+    assert!(generate(&good, M, &SHEET, None).is_ok());
     assert!(M.height_faults().is_empty());
     // Home level with the clearance height is fine.
     let level = M.with_home([0.0, 0.0, M.safe_z()]);
-    assert!(generate(&good, level, &J, None).is_ok());
-    let refused = |m: Machine| generate(&good, m, &J, None).unwrap_err();
+    assert!(generate(&good, level, &SHEET, None).is_ok());
+    let refused = |m: Machine| generate(&good, m, &SHEET, None).unwrap_err();
     assert!(refused(M.with_safe_z(0.0)).contains("clearance height is at or below"));
     assert!(refused(M.with_safe_z(-0.1)).contains("clearance height is at or below"));
     assert!(refused(M.with_home([0.0, 0.0, 0.1])).contains("home position is lower"));
@@ -122,7 +122,7 @@ fn numbers_the_work_would_never_end_with_are_refused_at_once() {
     // Worked out aside, so a calculation that doesn't end fails this test instead of stopping it.
     let answer = |o: Op| -> Result<usize, String> {
         let (tell, told) = std::sync::mpsc::channel();
-        std::thread::spawn(move || tell.send(generate(&o, M, &J, None).map(|moves| moves.len())));
+        std::thread::spawn(move || tell.send(generate(&o, M, &SHEET, None).map(|moves| moves.len())));
         told.recv_timeout(std::time::Duration::from_secs(20)).unwrap_or_else(|_| Err("still working after 20 seconds".into()))
     };
     let with = |kind: OpKind, side: f64, change: &dyn Fn(&mut Op)| {
@@ -240,11 +240,11 @@ fn a_machine_with_unsafe_heights_is_still_read_and_tells_its_faults() {
     let m: Machine = serde_json::from_str(saved).unwrap();
     assert_eq!(m.height_faults(), vec![HeightFault::ClearanceInMaterial, HeightFault::HomeBelowClearance]);
     let good = op(OpKind::Profile, vec![Path::closed(rect([5.0, 5.0], 2.0, 2.0, 0.0))]);
-    assert!(generate(&good, m, &J, None).unwrap_err().contains("clearance height is at or below"));
+    assert!(generate(&good, m, &SHEET, None).unwrap_err().contains("clearance height is at or below"));
     assert_eq!(serde_json::to_string(&m).unwrap(), saved);
     // Mended through the only way there is to change one, it cuts.
     let mended = m.with_safe_z(5.0).with_home([0.0, 0.0, 20.0]);
-    assert!(mended.height_faults().is_empty() && generate(&good, mended, &J, None).is_ok());
+    assert!(mended.height_faults().is_empty() && generate(&good, mended, &SHEET, None).is_ok());
     assert_eq!(
         serde_json::to_string(&mended).unwrap(),
         r#"{"safe_z":5.0,"home":[0.0,0.0,20.0],"plunge_gap":2.0,"gap_above":0.0,"gap_below":null}"#

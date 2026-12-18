@@ -2,11 +2,13 @@
 //! machine.
 
 mod codes;
+mod left_out;
 mod one_toolpath;
 mod pieces;
 mod strays;
 
 pub use codes::check_codes;
+pub use left_out::{check_left_out, left_out_note};
 pub use one_toolpath::check_toolpath;
 pub use pieces::check_pieces;
 pub use strays::strays;

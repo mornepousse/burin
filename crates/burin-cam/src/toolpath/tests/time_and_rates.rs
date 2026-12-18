@@ -152,7 +152,7 @@ fn time_a_large_pocket() {
         let mut o = op(OpKind::Pocket, shapes.clone());
         o.raster = raster;
         let start = std::time::Instant::now();
-        let moves = generate(&o, M, &J, None).unwrap();
+        let moves = generate(&o, M, &SHEET, None).unwrap();
         let mut h = std::collections::hash_map::DefaultHasher::new();
         for m in &moves {
             std::hash::Hash::hash(&m.p.map(f64::to_bits), &mut h);

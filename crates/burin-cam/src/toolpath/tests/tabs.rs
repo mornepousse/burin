@@ -13,7 +13,7 @@ fn tabs_leave_material_at_the_right_height() {
     let mut o = op(OpKind::Profile, vec![Path::closed(circle([5.0, 5.0], 2.0))]);
     o.tabs = true;
     o.tab_thickness = 0.125;
-    let cut = cuts(&generate(&o, M, &J, None).unwrap());
+    let cut = cuts(&generate(&o, M, &SHEET, None).unwrap());
     let at_tab = cut.iter().filter(|p| (p[2] + 0.375).abs() < 1e-9).count();
     let at_full = cut.iter().filter(|p| (p[2] + 0.5).abs() < 1e-9).count();
     assert!(at_tab > 4, "tab tops cut at depth minus thickness ({at_tab})");
@@ -57,7 +57,7 @@ fn a_tab_keeps_its_whole_length_after_the_width_of_the_tool() {
     o.tab_count = 4;
     o.tab_length = 0.5;
     o.tab_thickness = 0.1;
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     let top = -(o.cut_depth - o.tab_thickness);
     // The lengths the tool travels at the top of a tab.
     let (mut spans, mut run) = (Vec::new(), 0.0);
@@ -91,7 +91,7 @@ fn ramps_and_overcuts_leave_the_tabs_standing() {
         o.ramp_kind = kind;
         o.ramp_distance = 100.0;
         o.overcut = 100.0;
-        let c = cuts(&generate(&o, M, &J, None).unwrap());
+        let c = cuts(&generate(&o, M, &SHEET, None).unwrap());
         // A square of 4 from its corner, with a tab in the middle of each side.
         let spot = |p: &[f64; 3]| {
             let (dx, dy) = ((p[0] - 5.0).abs(), (p[1] - 5.0).abs());
@@ -115,7 +115,7 @@ fn tabs_put_on_the_drawing_stand_where_they_were_put() {
     o.tab_length = 0.5;
     o.tab_thickness = 0.1;
     o.tab_spots = vec![[5.0, 3.0], [3.0, 3.2]];
-    let c = cuts(&generate(&o, M, &J, None).unwrap());
+    let c = cuts(&generate(&o, M, &SHEET, None).unwrap());
     let up: Vec<&[f64; 3]> = c.iter().filter(|p| (p[2] + 0.4).abs() < 1e-9).collect();
     assert!(!up.is_empty());
     let tab_reach = o.tab_length + o.tool.dia;

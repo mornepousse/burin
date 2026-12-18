@@ -76,7 +76,7 @@ fn a_lead_into_a_small_hole_is_shortened_or_left_out() {
         o
     };
     let far_from_centre = |o: &Op| {
-        let moves = generate(o, M, &J, None).unwrap();
+        let moves = generate(o, M, &SHEET, None).unwrap();
         let c = cuts(&moves);
         (c[0][0] - 20.0).hypot(c[0][1] - 20.0)
     };
@@ -98,11 +98,11 @@ fn a_lead_into_a_small_hole_is_shortened_or_left_out() {
 #[test]
 fn a_lead_comes_in_from_the_waste_side() {
     // Starting at the middle of the top edge.
-    let moves = generate(&lead_op(Side::Outside), M, &J, None).unwrap();
+    let moves = generate(&lead_op(Side::Outside), M, &SHEET, None).unwrap();
     let c = cuts(&moves);
     let lead_start = c[0];
     assert!(lead_start[1] > 7.125 + 0.25, "from above the top, outside the part: {lead_start:?}");
-    let moves = generate(&lead_op(Side::Inside), M, &J, None).unwrap();
+    let moves = generate(&lead_op(Side::Inside), M, &SHEET, None).unwrap();
     let lead_start = cuts(&moves)[0];
     assert!(lead_start[1] < 6.875 - 0.25, "from below the top edge, inside it: {lead_start:?}");
 }
@@ -110,12 +110,12 @@ fn a_lead_comes_in_from_the_waste_side() {
 #[test]
 fn a_straight_lead_at_90_is_square_and_at_0_runs_along_the_cut() {
     let mut o = lead_op(Side::Outside);
-    let c = cuts(&generate(&o, M, &J, None).unwrap());
+    let c = cuts(&generate(&o, M, &SHEET, None).unwrap());
     let (a, b) = (c[0], c[1]);
     assert!((a[0] - b[0]).abs() < 1e-3, "straight down onto the edge: {a:?} {b:?}");
     assert!(((a[1] - b[1]).abs() - 0.5).abs() < 1e-3);
     o.lead_angle = 0.0;
-    let c = cuts(&generate(&o, M, &J, None).unwrap());
+    let c = cuts(&generate(&o, M, &SHEET, None).unwrap());
     assert!((c[0][1] - c[1][1]).abs() < 1e-3, "in line with the edge: {:?} {:?}", c[0], c[1]);
 }
 
@@ -125,7 +125,7 @@ fn a_circular_lead_is_tangent_to_the_cut() {
     o.lead_circular = true;
     o.lead_radius = 0.5;
     o.lead_distance = 0.75;
-    let c = cuts(&generate(&o, M, &J, None).unwrap());
+    let c = cuts(&generate(&o, M, &SHEET, None).unwrap());
     // Several points on the arc, all the radius from one centre above the edge.
     let start_of_cut = c.iter().position(|p| (p[1] - 7.125).abs() < 1e-3 && (p[0] - 5.0).abs() < 1e-3).unwrap();
     assert!(start_of_cut >= 3, "{start_of_cut}");
@@ -140,7 +140,7 @@ fn a_lead_out_and_an_overcut_carry_on_past_the_start() {
     let mut o = lead_op(Side::Outside);
     o.overcut = 0.3;
     o.lead_out = true;
-    let c = cuts(&generate(&o, M, &J, None).unwrap());
+    let c = cuts(&generate(&o, M, &SHEET, None).unwrap());
     let start = c[1];
     let last_visit = c.iter().rposition(|p| (p[0] - start[0]).abs() < 1e-3 && (p[1] - start[1]).abs() < 1e-3).unwrap();
     let after = &c[last_visit + 1..];

@@ -190,3 +190,107 @@ fn a_loaded_post_processor_writes_the_machine_file() {
     assert_eq!(a.machining.machine_files.posts.index, 0, "falls back to a built-in format");
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+/// A profile on a circle in the 10 inch material and one past its right edge cuts only the first,
+/// says so at once and in the checks, and cuts the second again once the material is wide enough.
+#[test]
+fn a_shape_outside_the_material_waits_until_the_material_grows() {
+    let mut a = working();
+    let inside = add_circle(&mut a, [3.0, 5.0], 1.0);
+    let outside = add_circle(&mut a, [13.0, 5.0], 1.0);
+    a.work.selection.shapes = vec![inside, outside];
+    a.start_op(OpKind::Profile);
+    a.calculate_op();
+    assert_eq!(a.work.doc.toolpaths.len(), 1);
+    let near = |a: &App, x: f64| a.work.doc.toolpaths[0].moves().iter().any(|m| !m.rapid && (m.p[0] - x).hypot(m.p[1] - 5.0) < 1.5);
+    assert!(near(&a, 3.0) && !near(&a, 13.0), "only the shape in the material is cut");
+    assert!(a.work.notices.status.starts_with("1 shape outside the material is left out."), "{}", a.work.notices.status);
+    let said: Vec<String> = crate::ui::toolpaths::checks::check_all(&a, Some(0)).into_iter().map(|f| f.text).collect();
+    assert!(said.iter().any(|t| t == "1 shape outside the material is left out."), "{said:?}");
+    assert!(!said.iter().any(|t| t.contains("cutting move")), "not said twice: {said:?}");
+    assert_eq!(a.work.doc.toolpaths[0].op.paths.len(), 2, "the shape stays on the toolpath");
+    a.work.doc.job.set_width(20.0);
+    a.recalculate_all();
+    assert!(near(&a, 3.0) && near(&a, 13.0), "the shape is cut again");
+    let said = crate::ui::toolpaths::checks::check_all(&a, Some(0));
+    assert!(!said.iter().any(|f| f.text.contains("outside the material")), "{said:?}");
+}
+
+/// With every shape outside the material, the form says why and no toolpath is made.
+#[test]
+fn a_toolpath_with_every_shape_outside_the_material_is_not_made() {
+    let mut a = working();
+    add_circle(&mut a, [5.0, 12.0], 1.0);
+    a.start_op(OpKind::Pocket);
+    a.calculate_op();
+    match &a.machining.right {
+        RightMode::Op { error: Some(e), .. } => assert!(e.contains("outside the material"), "{e}"),
+        other => panic!("expected an explanation, got {other:?}"),
+    }
+    assert!(a.work.doc.toolpaths.is_empty());
+}
+
+/// When the material shrinks so that all of a toolpath's shapes are outside it, Recalculate leaves
+/// it with no moves (those it had would cut outside) and says why; the machine file has nothing of
+/// it. Once the material is big enough again, it cuts again.
+#[test]
+fn a_toolpath_whose_shapes_all_leave_the_material_cuts_nothing_until_they_are_back() {
+    let mut a = working();
+    add_circle(&mut a, [3.0, 5.0], 0.2);
+    a.start_op(OpKind::Drill);
+    a.calculate_op();
+    add_circle(&mut a, [8.0, 5.0], 1.0);
+    a.start_op(OpKind::Profile);
+    a.calculate_op();
+    assert!(!a.work.doc.toolpaths[1].moves().is_empty());
+    a.work.doc.job.set_width(6.0);
+    a.recalculate_all();
+    let name = a.work.doc.toolpaths[1].op.name.clone();
+    assert!(a.work.doc.toolpaths[1].moves().is_empty(), "the old moves cut outside the material");
+    assert_eq!(a.work.doc.toolpaths[1].op.paths.len(), 1, "the shape stays on the toolpath");
+    assert!(a.work.notices.status.contains(&format!("{name}: All its shapes are outside the material")), "{}", a.work.notices.status);
+    assert!(a.work.notices.message.is_none(), "not a failure: {:?}", a.work.notices.message);
+    let said = crate::ui::toolpaths::checks::check_all(&a, None);
+    assert!(said.iter().any(|f| f.toolpath == name && f.text.starts_with("All its shapes are outside the material")), "{said:?}");
+    assert_eq!(a.output_problem(None), None, "the other toolpaths can still be saved");
+    assert_eq!(a.gcode_text(None), a.gcode_text(Some(0)), "nothing of it in the machine file");
+    a.work.doc.job.set_width(10.0);
+    a.recalculate_all();
+    assert!(a.work.doc.toolpaths[1].moves().iter().any(|m| !m.rapid && (m.p[0] - 8.0).hypot(m.p[1] - 5.0) < 1.5), "cut again");
+}
+
+/// Each sheet's toolpaths are judged by that sheet's material, not the one showing: a shape that
+/// fits the wider second sheet stays cut while the narrower first one shows.
+#[test]
+fn each_sheet_s_toolpaths_are_judged_by_its_own_material() {
+    let mut a = working();
+    a.add_sheet();
+    a.work.doc.job.set_width(20.0);
+    add_circle(&mut a, [13.0, 5.0], 1.0);
+    a.start_op(OpKind::Profile);
+    a.calculate_op();
+    let cuts_it = |a: &App| a.work.doc.toolpaths[0].moves().iter().any(|m| !m.rapid && (m.p[0] - 13.0).hypot(m.p[1] - 5.0) < 1.5);
+    assert!(cuts_it(&a));
+    a.show_sheet(0);
+    assert_eq!(a.work.doc.job.width(), 10.0);
+    a.recalculate_all();
+    assert!(cuts_it(&a), "kept: the second sheet is 20 wide");
+    let said = crate::ui::toolpaths::checks::check_all(&a, Some(0));
+    assert!(!said.iter().any(|f| f.text.contains("outside the material")), "{said:?}");
+    a.show_sheet(1);
+    a.recalculate_all();
+    assert!(cuts_it(&a));
+}
+
+/// A shape of several outlines, as a text is, counts once when it is left out.
+#[test]
+fn a_shape_of_several_outlines_left_out_counts_once() {
+    let mut a = working();
+    let inside = add_circle(&mut a, [3.0, 5.0], 1.0);
+    let square = |x: f64| Path::closed(geom::rect([x, 5.0], 1.0, 1.0, 0.0));
+    let word = a.work.doc.add_vector(vec![square(12.0), square(14.0)], Prim::Free);
+    a.work.selection.shapes = vec![inside, word];
+    a.start_op(OpKind::Pocket);
+    a.calculate_op();
+    assert!(a.work.notices.status.starts_with("1 shape outside the material is left out."), "{}", a.work.notices.status);
+}

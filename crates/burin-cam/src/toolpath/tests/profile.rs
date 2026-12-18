@@ -10,7 +10,7 @@ fn circle_at(c: P, r: f64) -> Path {
 #[test]
 fn outside_profile_runs_at_tool_radius_and_reaches_full_depth() {
     let o = op(OpKind::Profile, vec![Path::closed(circle([5.0, 5.0], 1.2))]);
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     let cut = cuts(&moves);
     let lowest = cut.iter().map(|p| p[2]).fold(0.0, f64::min);
     assert!((lowest + 0.5).abs() < 1e-9, "reaches the depth, got {lowest}");
@@ -26,14 +26,14 @@ fn outside_profile_runs_at_tool_radius_and_reaches_full_depth() {
 fn inside_profile_stays_inside_and_directions_follow_climb() {
     let mut o = op(OpKind::Profile, vec![Path::closed(rect([5.0, 5.0], 4.0, 4.0, 0.0))]);
     o.side = Side::Inside;
-    let cut = cuts(&generate(&o, M, &J, None).unwrap());
+    let cut = cuts(&generate(&o, M, &SHEET, None).unwrap());
     for p in cut.iter().filter(|p| p[2] < 0.0) {
         assert!(p[0] > 3.1 && p[0] < 6.9 && p[1] > 3.1 && p[1] < 6.9, "{p:?}");
     }
     // Climb inside runs counter-clockwise; outside runs clockwise.
     let area_of = |o: &Op| {
         let c: Vec<P> =
-            cuts(&generate(o, M, &J, None).unwrap()).iter().filter(|p| (p[2] + 0.125).abs() < 1e-9).map(|p| [p[0], p[1]]).collect();
+            cuts(&generate(o, M, &SHEET, None).unwrap()).iter().filter(|p| (p[2] + 0.125).abs() < 1e-9).map(|p| [p[0], p[1]]).collect();
         signed_area(&c)
     };
     assert!(area_of(&o) > 0.0);
@@ -49,7 +49,7 @@ fn sharp_corners_reach_the_true_corner_of_the_offset() {
     o.tool.pass_depth = 10.0;
     o.cut_depth = 0.25;
     o.side = Side::Outside;
-    let far = |o: &Op| cuts(&generate(o, M, &J, None).unwrap()).iter().map(|p| (p[0] - 5.0).hypot(p[1] - 5.0)).fold(0.0, f64::max);
+    let far = |o: &Op| cuts(&generate(o, M, &SHEET, None).unwrap()).iter().map(|p| (p[0] - 5.0).hypot(p[1] - 5.0)).fold(0.0, f64::max);
     let round = far(&o);
     o.sharp_corners = true;
     let sharp = far(&o);
@@ -69,13 +69,13 @@ fn an_open_line_can_be_cut_there_and_back_without_lifting() {
     o.tool.pass_depth = 0.25;
     o.cut_depth = 0.75;
     let start = |m: &[Move]| m.iter().filter(|m| !m.rapid && m.p[2] < -1e-9).map(|m| m.p).collect::<Vec<_>>();
-    let one_way = generate(&o, M, &J, None).unwrap();
+    let one_way = generate(&o, M, &SHEET, None).unwrap();
     let (first, last) = (start(&one_way)[0], *start(&one_way).last().unwrap());
     assert!((first[0] - last[0]).abs() > 5.0, "each pass goes the same way: {first:?} {last:?}");
     assert!(one_way.iter().filter(|m| m.rapid).count() > 4, "and lifts to go back");
 
     o.zigzag_open = true;
-    let both = generate(&o, M, &J, None).unwrap();
+    let both = generate(&o, M, &SHEET, None).unwrap();
     let cuts = start(&both);
     let at_depth = |z: f64| cuts.iter().filter(|p| (p[2] - z).abs() < 1e-9).map(|p| p[0]).collect::<Vec<_>>();
     assert_eq!(*at_depth(-0.25).last().unwrap(), 8.0);
@@ -93,9 +93,9 @@ fn a_closed_shape_is_not_cut_there_and_back() {
     o.side = Side::Outside;
     o.tool.pass_depth = 0.25;
     o.cut_depth = 0.75;
-    let plain = generate(&o, M, &J, None).unwrap();
+    let plain = generate(&o, M, &SHEET, None).unwrap();
     o.zigzag_open = true;
-    assert_eq!(generate(&o, M, &J, None).unwrap(), plain);
+    assert_eq!(generate(&o, M, &SHEET, None).unwrap(), plain);
 }
 
 #[test]
@@ -107,7 +107,7 @@ fn square_corners_give_way_where_they_would_cut_into_the_part() {
     o.cut_depth = 0.25;
     o.side = Side::Outside;
     o.sharp_corners = true;
-    let c = cuts(&generate(&o, M, &J, None).unwrap());
+    let c = cuts(&generate(&o, M, &SHEET, None).unwrap());
     for p in &c {
         assert!(distance_to_path([p[0], p[1]], &o.paths[0]) > 0.125 - 0.01, "into the part at {p:?}");
     }
@@ -117,7 +117,7 @@ fn square_corners_give_way_where_they_would_cut_into_the_part() {
     o.cut_depth = 0.25;
     o.side = Side::Outside;
     o.sharp_corners = true;
-    let c = cuts(&generate(&o, M, &J, None).unwrap());
+    let c = cuts(&generate(&o, M, &SHEET, None).unwrap());
     for p in &c {
         for s in &o.paths {
             assert!(distance_to_path([p[0], p[1]], s) > 0.125 - 0.01, "into a neighbour at {p:?}");
@@ -137,7 +137,7 @@ fn small_holes_on_a_big_sheet_are_all_cut() {
     o.tool.pass_depth = 100.0;
     o.cut_depth = 3.0;
     o.side = Side::Inside;
-    let c = cuts(&generate(&o, M, &J, None).unwrap());
+    let c = cuts(&generate(&o, M, &SHEET, None).unwrap());
     for h in &holes {
         let b = bbox([h]).unwrap();
         let (x, y) = ((b.0[0] + b.1[0]) / 2.0, (b.0[1] + b.1[1]) / 2.0);
@@ -158,7 +158,7 @@ fn inside_means_the_material_between_a_shape_and_a_far_hole_within_it() {
     o.tool.pass_depth = 100.0;
     o.cut_depth = 1.0;
     o.side = Side::Inside;
-    let c = cuts(&generate(&o, M, &J, None).unwrap());
+    let c = cuts(&generate(&o, M, &SHEET, None).unwrap());
     let around: Vec<_> = c.iter().filter(|p| (p[0] - 500.0).hypot(p[1] - 500.0) < 50.0).collect();
     assert!(!around.is_empty());
     for p in around {
@@ -166,7 +166,7 @@ fn inside_means_the_material_between_a_shape_and_a_far_hole_within_it() {
     }
     assert!(c.iter().any(|p| (p[0] - 949.0).abs() < 0.02), "and inside the plate's edge");
     o.side = Side::Outside;
-    let c = cuts(&generate(&o, M, &J, None).unwrap());
+    let c = cuts(&generate(&o, M, &SHEET, None).unwrap());
     let around: Vec<_> = c.iter().filter(|p| (p[0] - 500.0).hypot(p[1] - 500.0) < 50.0).collect();
     for p in around {
         assert!(((p[0] - 500.0).hypot(p[1] - 500.0) - 4.0).abs() < 0.03, "{p:?}");
@@ -182,7 +182,7 @@ fn close_neighbours_still_share_their_outline() {
     o.cut_depth = 1.0;
     o.side = Side::Outside;
     // Only one run around both, not one around each.
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     let plunges = moves.windows(2).filter(|w| w[0].rapid && !w[1].rapid).count();
     assert_eq!(plunges, 1);
 }
@@ -199,7 +199,7 @@ fn on_a_closed_line_turns_with_the_cut_direction() {
         o.cut_depth = 0.1;
         o.side = Side::On;
         let turning = |o: &Op| {
-            let c = cuts(&generate(o, M, &J, None).unwrap());
+            let c = cuts(&generate(o, M, &SHEET, None).unwrap());
             signed_area(&c.iter().map(|p| [p[0], p[1]]).collect::<Vec<_>>()) > 0.0
         };
         o.climb = true;

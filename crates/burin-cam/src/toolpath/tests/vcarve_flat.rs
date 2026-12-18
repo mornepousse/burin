@@ -10,7 +10,7 @@ fn vcarve_with_an_end_mill_follows_the_outline_once_at_the_flat_depth() {
     let mut o = op(OpKind::VCarve, vec![Path::closed(rect([5.0, 5.0], 2.0, 1.0, 0.0))]);
     assert!(o.tool.angle < FLAT_TOOL_ANGLE);
     o.flat_depth = 0.1;
-    let m = generate(&o, M, &J, None).unwrap();
+    let m = generate(&o, M, &SHEET, None).unwrap();
     let cut: Vec<[f64; 3]> = m.iter().filter(|m| !m.rapid && m.p[2] < 0.0).map(|m| m.p).collect();
     assert!(!cut.is_empty());
     assert!(cut.iter().all(|p| (p[2] + 0.1).abs() < 1e-9), "all at the flat depth");
@@ -37,7 +37,7 @@ fn vcarve_end_mill_adds_rings_only_where_the_clearing_tool_cannot_go() {
         let mut ct = o.tool.clone();
         ct.dia = o.tool.dia * 1.6;
         o.clearance_tool = Some(ct);
-        generate(&o, M, &J, None).unwrap().windows(2).filter(|w| w[1].rapid && !w[0].rapid).count()
+        generate(&o, M, &SHEET, None).unwrap().windows(2).filter(|w| w[1].rapid && !w[0].rapid).count()
     };
     let o = op(OpKind::VCarve, vec![]);
     let (r, step) = (o.tool.dia / 2.0, o.tool.dia * o.tool.stepover);
@@ -56,10 +56,10 @@ fn vcarve_end_mill_adds_rings_only_where_the_clearing_tool_cannot_go() {
 fn vcarve_with_an_end_mill_clears_the_flat_when_asked() {
     let mut o = op(OpKind::VCarve, vec![Path::closed(rect([5.0, 5.0], 4.0, 4.0, 0.0))]);
     o.flat_depth = 0.1;
-    let lifts = |o: &Op| generate(o, M, &J, None).unwrap().windows(2).filter(|w| w[1].rapid && !w[0].rapid).count();
+    let lifts = |o: &Op| generate(o, M, &SHEET, None).unwrap().windows(2).filter(|w| w[1].rapid && !w[0].rapid).count();
     assert_eq!(lifts(&o), 1);
     o.clear_flat = true;
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     let rings = moves.windows(2).filter(|w| w[1].rapid && !w[0].rapid).count();
     let step = o.tool.dia * o.tool.stepover;
     let expected = ((2.0 - o.tool.dia / 2.0) / step).ceil() as usize;

@@ -9,7 +9,7 @@ fn hand_set_passes_are_used_only_for_the_depth_they_were_set_for() {
     o.cut_depth = 0.5;
     o.passes = vec![0.1, 0.3, 0.5];
     let z: std::collections::BTreeSet<i64> =
-        cuts(&generate(&o, M, &J, None).unwrap()).iter().map(|p| (p[2] * 1000.0).round() as i64).collect();
+        cuts(&generate(&o, M, &SHEET, None).unwrap()).iter().map(|p| (p[2] * 1000.0).round() as i64).collect();
     assert!(z.contains(&-100) && z.contains(&-300) && z.contains(&-500), "{z:?}");
     assert_eq!(pass_list(&o), [0.1, 0.3, 0.5]);
     // Changing the depth afterwards goes back to the tool's own passes.
@@ -91,7 +91,7 @@ fn a_separate_last_pass_finishes_each_shape_before_the_next() {
     o.cut_depth = 0.75;
     o.last_pass = true;
     o.last_allowance = 0.05;
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     let cuts: Vec<[f64; 3]> = moves.iter().filter(|m| !m.rapid && m.p[2] < -1e-9).map(|m| m.p).collect();
     let shape = |p: &[f64; 3]| if p[0] < 20.0 { 0 } else { 1 };
     // All of one shape, then all of the other.
@@ -124,7 +124,7 @@ fn the_finish_follows_the_rough_loop_without_a_lift() {
     o.cut_depth = 0.75;
     o.last_pass = true;
     o.last_allowance = 0.05;
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     let first = moves.iter().position(|m| !m.rapid && m.p[2] < -1e-9).unwrap();
     let bottom = moves.iter().position(|m| (m.p[2] + 0.75).abs() < 1e-9).unwrap();
     assert!(moves[first..bottom].iter().all(|m| !m.rapid && m.p[2] < -1e-9), "stays in the cut: {:?}", &moves[first..=bottom]);
@@ -136,7 +136,7 @@ fn the_finish_follows_the_rough_loop_without_a_lift() {
     // A ramp or a lead brings its own way in, so the tool lifts first.
     o.ramp = true;
     o.ramp_distance = 0.5;
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     let bottom = moves.iter().position(|m| (m.p[2] + 0.75).abs() < 1e-9).unwrap();
     assert!(moves[..bottom].iter().rev().take_while(|m| m.p[2] < 1e-9).count() < bottom);
     assert!(moves[..bottom].iter().rev().any(|m| m.rapid));
@@ -155,14 +155,14 @@ fn the_finish_starts_where_the_tool_is_and_can_run_the_other_way() {
             moves.iter().filter(|m| !m.rapid && ((m.p[2] + 0.5).abs() < 1e-9) == at_bottom && m.p[2] < -1e-9).map(|m| m.p).collect();
         (0..pts.len()).map(|i| pts[i][0] * pts[(i + 1) % pts.len()][1] - pts[(i + 1) % pts.len()][0] * pts[i][1]).sum::<f64>()
     };
-    let same = generate(&o, M, &J, None).unwrap();
+    let same = generate(&o, M, &SHEET, None).unwrap();
     assert!(area(&same, false) * area(&same, true) > 0.0, "same way round");
     // The way across is no longer than the allowance plus the gap to the nearest corner point.
     let bottom = same.iter().position(|m| (m.p[2] + 0.5).abs() < 1e-9).unwrap();
     let (a, b) = (same[bottom - 2].p, same[bottom - 1].p);
     assert!((a[0] - b[0]).hypot(a[1] - b[1]) < 0.2, "{a:?} {b:?}");
     o.last_reverse = true;
-    let back = generate(&o, M, &J, None).unwrap();
+    let back = generate(&o, M, &SHEET, None).unwrap();
     assert!(area(&back, false) * area(&back, true) < 0.0, "the other way round");
 }
 
@@ -176,7 +176,7 @@ fn a_whole_way_ramp_takes_the_rough_loop_to_the_last_depth_too() {
     o.last_allowance = 0.05;
     o.ramp = true;
     o.ramp_kind = RampKind::Spiral;
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     let r = o.tool.dia / 2.0;
     let gap = |p: &[f64; 3]| ((p[0] - 10.0).abs() - 2.0).max(0.0).hypot(((p[1] - 10.0).abs() - 2.0).max(0.0)) - r;
     let at_bottom: Vec<f64> = moves.iter().filter(|m| !m.rapid && (m.p[2] + 0.5).abs() < 1e-9).map(|m| gap(&m.p)).collect();
@@ -190,10 +190,10 @@ fn no_allowance_means_no_separate_last_pass() {
     o.side = Side::Outside;
     o.tool.pass_depth = 0.25;
     o.cut_depth = 0.5;
-    let plain = generate(&o, M, &J, None).unwrap();
+    let plain = generate(&o, M, &SHEET, None).unwrap();
     o.last_pass = true;
     o.last_allowance = 0.0;
-    assert_eq!(generate(&o, M, &J, None).unwrap().len(), plain.len());
+    assert_eq!(generate(&o, M, &SHEET, None).unwrap().len(), plain.len());
 }
 
 #[test]
@@ -202,10 +202,10 @@ fn with_one_pass_a_separate_last_pass_changes_nothing() {
     o.side = Side::Outside;
     o.tool.pass_depth = 10.0;
     o.cut_depth = 0.25;
-    let plain = generate(&o, M, &J, None).unwrap();
+    let plain = generate(&o, M, &SHEET, None).unwrap();
     o.last_pass = true;
     o.last_allowance = 0.05;
-    assert_eq!(generate(&o, M, &J, None).unwrap(), plain);
+    assert_eq!(generate(&o, M, &SHEET, None).unwrap(), plain);
 }
 
 #[test]
@@ -216,7 +216,7 @@ fn a_single_pass_with_a_separate_last_pass_is_just_the_finish() {
     o.cut_depth = 0.25;
     o.last_pass = true;
     o.last_allowance = 0.05;
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     let r = o.tool.dia / 2.0;
     assert!(moves.iter().filter(|m| !m.rapid && m.p[2] < -1e-9).all(|m| (((m.p[0] - 10.0).abs() - 2.0)
         .max(0.0)

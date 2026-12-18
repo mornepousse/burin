@@ -16,7 +16,7 @@ fn ramp_descends_gradually() {
     let mut o = op(OpKind::Profile, vec![Path::closed(circle([5.0, 5.0], 2.0))]);
     o.ramp = true;
     o.ramp_distance = 2.0;
-    let cut = cuts(&generate(&o, M, &J, None).unwrap());
+    let cut = cuts(&generate(&o, M, &SHEET, None).unwrap());
     let between = cut.iter().filter(|p| p[2] < -0.01 && p[2] > -0.12).count();
     assert!(between > 3, "the first pass goes down along the way ({between})");
 }
@@ -29,7 +29,7 @@ fn a_ramp_can_be_set_by_angle_and_a_spiral_goes_all_the_way_round() {
     o.ramp_by_angle = true;
     o.ramp_angle = 45.0;
     // At 45 degrees, half an inch down takes half an inch along.
-    let c = first_cut(&generate(&o, M, &J, None).unwrap());
+    let c = first_cut(&generate(&o, M, &SHEET, None).unwrap());
     let at = |x: f64, c: &[[f64; 3]]| c.iter().find(|p| (p[0] - x).abs() < 1e-9 && p[2] > -0.5 + 1e-9).is_some();
     assert!(c.iter().any(|p| (p[2] + 0.5).abs() < 1e-9));
     assert!(!at(9.9, &c));
@@ -38,7 +38,7 @@ fn a_ramp_can_be_set_by_angle_and_a_spiral_goes_all_the_way_round() {
     // Spiral: only at the end of the whole way round does it reach full depth.
     o.ramp_by_angle = false;
     o.ramp_kind = RampKind::Spiral;
-    let c = first_cut(&generate(&o, M, &J, None).unwrap());
+    let c = first_cut(&generate(&o, M, &SHEET, None).unwrap());
     let first_full = c.iter().position(|p| (p[2] + 0.5).abs() < 1e-9).unwrap();
     // The corners passed on the way down are all still shallower.
     let corners_on_the_way =
@@ -54,7 +54,7 @@ fn a_zig_zag_goes_down_forward_and_back_before_cutting() {
     o.ramp_distance = 1.0;
     o.ramp_kind = RampKind::ZigZag;
     o.start_at = StartAt::Keep;
-    let c = first_cut(&generate(&o, M, &J, None).unwrap());
+    let c = first_cut(&generate(&o, M, &SHEET, None).unwrap());
     // Start at the first point at the top; 1 along at half depth; back at full depth.
     let start = c[0];
     let turn = c.iter().position(|p| (p[2] + 0.25).abs() < 1e-9).expect("half way down");
@@ -71,7 +71,7 @@ fn a_ramp_can_run_down_the_lead() {
     o.lead_circular = true;
     o.lead_radius = 0.5;
     o.lead_distance = 0.75;
-    let c = cuts(&generate(&o, M, &J, None).unwrap());
+    let c = cuts(&generate(&o, M, &SHEET, None).unwrap());
     assert!(c[0][2].abs() < 1e-9, "starts at the surface: {:?}", c[0]);
     let start = c.iter().position(|p| (p[1] - 7.125).abs() < 1e-3 && (p[0] - 5.0).abs() < 1e-3).unwrap();
     assert!((c[start][2] + 0.25).abs() < 1e-9, "at depth when it reaches the cut");
@@ -86,7 +86,7 @@ fn a_zig_zag_on_the_lead_goes_most_of_the_way_along_it_and_back() {
     o.ramp_kind = RampKind::ZigZag;
     o.lead_circular = false;
     o.lead_distance = 0.8;
-    let c = cuts(&generate(&o, M, &J, None).unwrap());
+    let c = cuts(&generate(&o, M, &SHEET, None).unwrap());
     let first = c[0];
     assert!(first[2].abs() < 1e-9, "starts at the surface: {first:?}");
     let turn = c[1];
@@ -119,7 +119,7 @@ fn ramps_stay_on_the_loop_and_follow_on_from_pass_to_pass() {
         o.ramp_kind = kind;
         o.ramp_distance = 5.0;
         o.overcut = 0.0;
-        let c = cuts(&generate(&o, M, &J, None).unwrap());
+        let c = cuts(&generate(&o, M, &SHEET, None).unwrap());
         // Every point on the square, and every move along one of its sides.
         assert!(c.iter().all(on_square), "{kind:?} left the loop");
         assert!(c.windows(2).all(|w| (w[0][0] - w[1][0]).abs() < 1e-9 || (w[0][1] - w[1][1]).abs() < 1e-9), "{kind:?} cut across");

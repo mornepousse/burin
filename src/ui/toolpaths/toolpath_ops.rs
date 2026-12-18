@@ -193,7 +193,7 @@ impl Machining {
             .toolpaths
             .iter()
             .enumerate()
-            .filter(|(i, t)| chosen(*i, t) && t.moves().is_empty())
+            .filter(|(i, t)| chosen(*i, t) && t.moves().is_empty() && !off_material(doc, t))
             .map(|(_, t)| t.op.name.as_str())
             .collect();
         if !empty.is_empty() {
@@ -237,6 +237,7 @@ impl MachineFiles {
             .enumerate()
             .filter(|(i, t)| only.map_or(t.visible && doc.side().has_toolpath(t), |o| o == *i))
             .map(|(_, t)| t)
+            .filter(|t| !off_material(doc, t))
             .collect();
         // Starting again after a stop: the toolpaths before go, and that one starts from its cut.
         if let Some((from, cut)) = self.resume.from {
@@ -329,4 +330,10 @@ pub(super) fn delete_toolpath(work: &mut Work) {
     work.checkpoint();
     work.doc.toolpaths.remove(i);
     work.selection.toolpath = (!work.doc.toolpaths.is_empty()).then(|| i.min(work.doc.toolpaths.len() - 1));
+}
+
+/// Whether a toolpath cuts nothing because all its shapes are outside its sheet's material: it is
+/// left out of the machine file, and the checks say why.
+fn off_material(doc: &Doc, t: &Toolpath) -> bool {
+    t.moves().is_empty() && t.off_material(doc.sheets().job(t.sheet as usize))
 }

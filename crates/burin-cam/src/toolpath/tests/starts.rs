@@ -77,7 +77,7 @@ fn a_piece_cut_free_ends_where_the_material_holds_it() {
         (o.side, o.cut_depth, o.start_at, o.allowance, o.tabs) = (Side::Outside, 0.5, StartAt::Optimize, 0.0, false);
         (o.tool.dia, o.order) = (0.25, Order::AsDrawn);
         change(&mut o);
-        let all = cuts_of(&generate(&o, M, &J, None).unwrap(), 0);
+        let all = cuts_of(&generate(&o, M, &SHEET, None).unwrap(), 0);
         let last = &all[all.len() - 1].moves;
         last[last.len() - 1].p[0] < 4.5
     };

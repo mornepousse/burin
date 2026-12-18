@@ -6688,6 +6688,14 @@ msgid_plural "{} cutting moves are outside the material."
 msgstr[0] "{} mouvement de coupe est hors de la matière."
 msgstr[1] "{} mouvements de coupe sont hors de la matière."
 
+msgid "{} shape outside the material is left out."
+msgid_plural "{} shapes outside the material are left out."
+msgstr[0] "{} forme hors de la matière est laissée de côté."
+msgstr[1] "{} formes hors de la matière sont laissées de côté."
+
+msgid "All its shapes are outside the material, so there is nothing to cut. Make the material bigger, or move the shapes onto it."
+msgstr "Toutes ses formes sont hors de la matière : il n'y a rien à usiner. Agrandissez la matière, ou placez les formes dessus."
+
 msgid "The clearance height is at or below the top of the material."
 msgstr "La hauteur de dégagement est au niveau du dessus de la matière, ou en dessous."
 

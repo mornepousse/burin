@@ -15,7 +15,7 @@ fn kinds_of(moves: &[Move]) -> [usize; 5] {
 #[test]
 fn drill_goes_to_centres_at_depth() {
     let o = op(OpKind::Drill, vec![Path::closed(circle([2.0, 3.0], 0.2)), Path::closed(circle([7.0, 8.0], 0.2))]);
-    let cut = cuts(&generate(&o, M, &J, None).unwrap());
+    let cut = cuts(&generate(&o, M, &SHEET, None).unwrap());
     assert_eq!(cut.len(), 2);
     assert!((cut[0][0] - 2.0).abs() < 1e-6 && (cut[0][2] + 0.5).abs() < 1e-9);
     assert!((cut[1][1] - 8.0).abs() < 1e-6);
@@ -32,7 +32,7 @@ fn drill_comes_down_fast_to_the_plunge_gap() {
         o.peck = peck;
         o.retract_gap = retract;
         o.tool.pass_depth = 0.2;
-        let moves = generate(&o, m, &J, None).unwrap();
+        let moves = generate(&o, m, &SHEET, None).unwrap();
         // No hole is drilled at the plunge rate from the safe height.
         assert!(moves.windows(2).all(|w| w[1].rapid || w[0].p[2] < 1.0 - 1e-9), "peck {peck}: a slow move from the safe height");
         assert!(
@@ -48,7 +48,7 @@ fn peck_drilling_goes_down_in_steps_with_dwell_in_the_file() {
     o.peck = true;
     o.retract_gap = 0.05;
     o.dwell = 0.5;
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     let zs: Vec<f64> = cuts(&moves).iter().map(|p| p[2]).collect();
     assert_eq!(zs, vec![-0.125, -0.25, -0.375, -0.5]);
     let text = gcode(

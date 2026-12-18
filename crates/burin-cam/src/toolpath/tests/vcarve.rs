@@ -124,7 +124,7 @@ fn a_v_carve_in_inches_keeps_to_its_material() {
     assert!((deepest_move(&moves) - 0.6).abs() < 0.01, "{}", deepest_move(&moves));
     assert_eq!(carve_held(&o, &moves, 0.75), None);
     assert!(carve_below_point(&o, &moves).is_some_and(|(_, cone)| (cone - 0.25).abs() < 1e-9));
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     assert!((deepest_move(&moves) - 0.5).abs() < 1e-9, "{}", deepest_move(&moves));
     assert_eq!(carve_held(&o, &moves, 0.5), Some(0.5));
     assert!((deepest_cut_in(&o, 0.5) - 0.5).abs() < 1e-9 && deepest_cut(&o) > 0.55);
@@ -132,7 +132,7 @@ fn a_v_carve_in_inches_keeps_to_its_material() {
     asked.flat_depth = 0.5;
     assert!(moves == generate(&asked, M, &thick, None).unwrap(), "cut as with that flat depth");
     o.start_depth = 0.1;
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     assert!((deepest_move(&moves) - 0.5).abs() < 1e-9, "from 0.1 down: {}", deepest_move(&moves));
     assert_eq!(carve_held(&o, &moves, 0.5), Some(0.4));
 }
@@ -160,7 +160,7 @@ fn a_v_carve_with_a_clearing_tool_never_goes_through_the_material() {
 fn a_v_carve_with_an_end_mill_never_goes_through_the_material() {
     let mut o = op(OpKind::VCarve, vec![Path::closed(rect([5.0, 5.0], 2.0, 1.0, 0.0))]);
     o.flat_depth = 0.8;
-    let moves = generate(&o, M, &J, None).unwrap();
+    let moves = generate(&o, M, &SHEET, None).unwrap();
     assert!((deepest_move(&moves) - 0.5).abs() < 1e-9, "{}", deepest_move(&moves));
     assert_eq!(carve_held(&o, &moves, 0.5), Some(0.5));
     assert!((carve_depth(&o, 0.5) - 0.5).abs() < 1e-9 && (deepest_cut(&o) - 0.8).abs() < 1e-9);
@@ -203,7 +203,7 @@ fn a_vbit_follows_the_middle_line_into_every_corner() {
     o.tool.angle = 60.0;
     o.tool.pass_depth = 20.0;
     o.flat_depth = 0.0;
-    let cuts: Vec<[f64; 3]> = generate(&o, M, &J, None).unwrap().iter().filter(|m| !m.rapid && m.p[2] < 0.0).map(|m| m.p).collect();
+    let cuts: Vec<[f64; 3]> = generate(&o, M, &SHEET, None).unwrap().iter().filter(|m| !m.rapid && m.p[2] < 0.0).map(|m| m.p).collect();
     for c in [[10.0, 10.0], [20.0, 10.0], [20.0, 20.0], [10.0, 20.0]] {
         let near = cuts.iter().map(|p| (p[0] - c[0]).hypot(p[1] - c[1])).fold(f64::MAX, f64::min);
         assert!(near < 0.6, "into the corner {c:?}: {near}");
@@ -222,7 +222,7 @@ fn a_vbit_follows_the_middle_line_into_every_corner() {
 fn vcarve_depth_follows_the_width_of_the_shape() {
     let mut o = op(OpKind::VCarve, vec![Path::closed(rect([5.0, 5.0], 0.4, 4.0, 0.0))]);
     o.tool = tool("V-Bit (90° 1.25 inch)");
-    let cut = cuts(&generate(&o, M, &J, None).unwrap());
+    let cut = cuts(&generate(&o, M, &SHEET, None).unwrap());
     let lowest = cut.iter().map(|p| p[2]).fold(0.0, f64::min);
     // A 90 degree bit reaches half the 0.4 wide shape: 0.2 deep.
     assert!(lowest < -0.15 && lowest > -0.21, "{lowest}");
@@ -232,7 +232,7 @@ fn vcarve_depth_follows_the_width_of_the_shape() {
 fn vcarve_reaches_the_middle_of_a_thin_stroke() {
     let mut o = op(OpKind::VCarve, vec![Path::closed(rect([5.0, 5.0], 0.07, 3.0, 0.0))]);
     o.tool = tool("V-Bit (60° 0.5 inch)");
-    let cut = cuts(&generate(&o, M, &J, None).unwrap());
+    let cut = cuts(&generate(&o, M, &SHEET, None).unwrap());
     let lowest = cut.iter().map(|p| p[2]).fold(0.0, f64::min);
     // A 60 degree bit in a 0.07 wide stroke: 0.035 / tan(30 degrees) = 0.06 deep.
     assert!(lowest < -0.045 && lowest > -0.0615, "{lowest}");

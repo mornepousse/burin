@@ -12,7 +12,7 @@ use burin_geometry::geom::{circle, rect};
 ///   which the strokes through places the passes missed allow themselves (see
 ///   `strokes_through_missed_places_keep_off_a_round_island`).
 fn adaptive_faults(o: &Op) -> Vec<String> {
-    let (moves, mut out) = made_and_checked(o, M, &J, None);
+    let (moves, mut out) = made_and_checked(o, M, &SHEET, None);
     let (d, clear, limit) = (o.tool.dia, o.tool.dia / 2.0 + o.allowance, toolpath_tolerance(o));
     let field = pocket_field(o);
     let entry = o.ramp.then(|| adaptive_helix(&field, &o.paths, d / 2.0, clear));
@@ -51,7 +51,7 @@ fn adaptive_clearing_clears_the_pocket_without_heavy_bites() {
     let mut o = op(OpKind::Pocket, vec![Path::closed(rect([5.0, 5.0], 3.0, 2.0, 0.0))]);
     o.tool.dia = 0.25;
     o.adaptive = true;
-    let moves = generate(&o, M, &J, None).unwrap().to_vec();
+    let moves = generate(&o, M, &SHEET, None).unwrap().to_vec();
     let cut = cuts(&moves);
     // It reaches the whole floor: every point well inside is passed near by the cutter.
     for (x, y) in [(5.0, 5.0), (4.0, 4.4), (6.2, 5.6), (3.8, 5.7), (6.3, 4.3)] {
@@ -69,7 +69,7 @@ fn adaptive_clearing_clears_the_pocket_without_heavy_bites() {
     let plain = {
         let mut q = o.clone();
         q.adaptive = false;
-        cuts(&generate(&q, M, &J, None).unwrap()).len()
+        cuts(&generate(&q, M, &SHEET, None).unwrap()).len()
     };
     assert!(cut.len() > plain);
 }
@@ -101,11 +101,11 @@ fn an_adaptive_pocket_too_narrow_for_its_tool_is_refused() {
     let mut o = op(OpKind::Pocket, vec![Path::closed(rect([5.0, 5.0], 3.0, 0.2, 0.0))]);
     o.adaptive = true;
     assert!(adaptive_paths(&pocket_field(&o), walls_of(&o), 0.125, 0.125, 0.1, true, None).is_empty());
-    assert!(generate(&o, M, &J, None).unwrap_err().contains("too wide"));
+    assert!(generate(&o, M, &SHEET, None).unwrap_err().contains("too wide"));
     // With an allowance that leaves no room either.
     o.paths = vec![Path::closed(rect([5.0, 5.0], 3.0, 0.3, 0.0))];
     o.allowance = 0.05;
-    assert!(generate(&o, M, &J, None).unwrap_err().contains("too wide"));
+    assert!(generate(&o, M, &SHEET, None).unwrap_err().contains("too wide"));
 }
 
 /// A hole hardly wider than the tool: coming down in its middle takes all there is, so the
@@ -185,7 +185,7 @@ fn strokes_through_missed_places_keep_off_a_round_island() {
     o.paths =
         round_an_island(&circle([0.0, 0.0], 2.5)).iter().map(|s| Path::closed(s.iter().map(|p| [p[0] * d, p[1] * d]).collect())).collect();
     (o.stepover, o.ramp, o.cut_depth, o.tool.pass_depth) = (0.1 * d, false, d / 2.0, d / 2.0);
-    let (moves, _) = made_and_checked(&o, M, &J, None);
+    let (moves, _) = made_and_checked(&o, M, &SHEET, None);
     let worst = moves.windows(2).map(|w| wall_shortfall(w[0].p, &w[1], &o.paths, d / 2.0)).fold(0.0, f64::max);
     assert!(worst <= toolpath_tolerance(&o), "a cut {worst} nearer the island than the tool's radius");
 }
@@ -218,7 +218,7 @@ fn an_adaptive_pocket_keeps_off_every_corner_of_its_walls_and_islands() {
                 o.allowance = [0.0, 0.02][turn % 2] * d;
                 let found = adaptive_faults(&o);
                 assert!(found.is_empty(), "{name}, a tool of {d} (metric {metric}), stepover {}: {}", o.stepover, found[0]);
-                let left = left_in(&o, &generate(&o, M, &J, None).unwrap());
+                let left = left_in(&o, &generate(&o, M, &SHEET, None).unwrap());
                 assert!(left.is_empty(), "{name}, a tool of {d} (metric {metric}): {} places left, the first {:?}", left.len(), left[0]);
             }
         }

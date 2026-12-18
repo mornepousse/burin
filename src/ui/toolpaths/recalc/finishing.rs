@@ -2,6 +2,7 @@
 
 use super::{Finish, Outcome, WorkedOut};
 use crate::cam::toolpath::{self};
+use crate::project::toolpaths::left_out_note;
 use crate::ui::app::*;
 use crate::ui::toolpaths::checks::{warn_of_codes, warn_of_pieces};
 use crate::ui::toolpaths::opdialogs::warn_if_too_deep;
@@ -65,6 +66,7 @@ impl Machining {
         let asked = toolpath::deepest_cut_in(&form, work.doc.job.thickness()) > work.doc.job.deepest_allowed() + crate::geom::SAME;
         let (first, count) = (editing.unwrap_or(work.doc.toolpaths.len()), made.len());
         let made = self.keep_calculated(work, made, editing);
+        say_left_out(work);
         // Its tools as the form set them are their rows' now: the other toolpaths follow.
         work.doc.tools_to_rows(&form);
         warn_of_codes(work);
@@ -73,6 +75,15 @@ impl Machining {
         }
         warn_of_pieces(work, &(first..first + count).collect::<Vec<_>>());
         made
+    }
+}
+
+/// Says which shapes outside the material the toolpath just kept left out: at once, and again in
+/// the checks.
+fn say_left_out(work: &mut Work) {
+    let note = work.selection.toolpath.and_then(|i| work.doc.toolpaths.get(i)).and_then(|tp| left_out_note(&work.doc, tp));
+    if let Some(note) = note {
+        work.notices.status = note;
     }
 }
 
@@ -92,8 +103,9 @@ fn finish_all(
     results.sort_by_key(|(at, _, _)| *at);
     let tried = results.len();
     let reached: Vec<String> = results.iter().map(|(_, op, _)| op.name.clone()).collect();
-    let failed: Vec<String> = results.iter().filter(|(_, _, r)| r.is_err()).map(|(_, op, _)| op.name.clone()).collect();
-    let done = keep_results(work, model3d, results);
+    let errors: Vec<String> = results.iter().filter(|(_, _, r)| r.is_err()).map(|(_, op, _)| op.name.clone()).collect();
+    let (done, off) = keep_results(work, model3d, results);
+    let failed: Vec<String> = errors.into_iter().filter(|name| !off.contains(name)).collect();
     let mut told = tn!(done, "Recalculated {done} toolpath.", "Recalculated {done} toolpaths.");
     if unchanged > 0 {
         told += &tn!(
@@ -105,8 +117,13 @@ fn finish_all(
     if no_shapes > 0 {
         told += &tn!(no_shapes, " {no_shapes} can't follow the drawing: a shape it was made from has gone, or it is a V-carve. Edit it to choose its shapes.", " {no_shapes} can't follow the drawing: a shape they were made from has gone, or they are V-carves. Edit them to choose their shapes.");
     }
-    if tried > done {
-        told += &tn!(tried - done, " {} could not be recalculated.", " {} could not be recalculated.", tried - done);
+    if tried > done + off.len() {
+        let left = tried - done - off.len();
+        told += &tn!(left, " {} could not be recalculated.", " {} could not be recalculated.", left);
+    }
+    // Those whose shapes are all outside the material now cut nothing, said as Calculate says it.
+    for name in &off {
+        told += &format!(" {}", tf!("{}: {}", name, toolpath::every_shape_outside()));
     }
     if stopped {
         told = tn!(
@@ -157,23 +174,31 @@ fn warn_of_failures(notices: &mut Notices, failed: Vec<String>, reached: &[Strin
     });
 }
 
-/// Puts new moves on the toolpaths, and the settings they were made with.
-fn keep_results(work: &mut Work, model3d: &mut Model3d, results: Vec<Outcome>) -> usize {
-    let mut done = 0;
+/// Puts new moves on the toolpaths, and the settings they were made with. How many were made, and
+/// the names of those left with no moves because all their shapes are outside the material: the
+/// moves they had would cut there.
+fn keep_results(work: &mut Work, model3d: &mut Model3d, results: Vec<Outcome>) -> (usize, Vec<String>) {
+    let (mut done, mut off) = (0, Vec::new());
+    let size = toolpath::JobSize::new(work.doc.job.width(), work.doc.job.height(), work.doc.job.thickness());
     for (at, op, result) in results {
+        let Some(tp) = work.doc.toolpaths.get_mut(at) else { continue };
         match result {
             Ok(moves) => {
-                let Some(tp) = work.doc.toolpaths.get_mut(at) else { continue };
                 tp.op = op;
                 tp.set_calculated(moves);
                 done += 1;
+            }
+            Err(_) if toolpath::none_in_material(&op, &size) => {
+                tp.op = op;
+                tp.set_calculated(Vec::new());
+                off.push(tp.op.name.clone());
             }
             Err(_) => work.notices.status = tf!("{} no longer fits its shapes. Check its tool.", op.name),
         }
     }
     // What was carved in the preview was carved with the old moves.
-    if done > 0 {
+    if done + off.len() > 0 {
         model3d.view.reset_preview();
     }
-    done
+    (done, off)
 }

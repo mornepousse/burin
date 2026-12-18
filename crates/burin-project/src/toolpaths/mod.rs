@@ -19,7 +19,7 @@ mod optimized;
 mod route;
 
 pub use array::{ArrayGrid, MOST_ROWS_OR_COLUMNS};
-pub use checks::{check_codes, check_pieces, check_toolpath, strays, Finding, Level};
+pub use checks::{check_codes, check_left_out, check_pieces, check_toolpath, left_out_note, strays, Finding, Level};
 pub use clearing::{clearing_ops, empty_flat_clearing};
 pub use groups::{ToolpathGroups, ToolpathGroupsMut};
 pub use no_go::{crossing, cuts_inside, detour, way_round};

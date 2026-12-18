@@ -33,7 +33,7 @@ fn three_d_finish_follows_the_model() {
     let mut rough = op(OpKind::Rough3D, vec![]);
     rough.allowance = 0.02;
     assert!(!cuts(&generate(&rough, M, &J, Some(&model)).unwrap()).is_empty());
-    assert!(generate(&rough, M, &J, None).is_err());
+    assert!(generate(&rough, M, &SHEET, None).is_err());
 }
 
 /// 3D finishing after a larger tool, as the person asked: the smaller ball nose only works
@@ -153,13 +153,13 @@ fn moulding_follows_the_cross_section_along_the_rail() {
     let mut o = op(OpKind::Moulding, vec![rail, profile]);
     o.tool = tool("Ball Nose (0.125 inch)");
     o.stepover = 0.1;
-    let cut = cuts(&generate(&o, M, &J, None).unwrap());
+    let cut = cuts(&generate(&o, M, &SHEET, None).unwrap());
     let lowest = cut.iter().map(|p| p[2]).fold(0.0, f64::min);
     assert!((lowest + 0.25).abs() < 0.03, "edges are lowest: {lowest}");
     let middle = cut.iter().filter(|p| (p[1] - 5.0).abs() < 0.06).map(|p| p[2]).fold(-9.0, f64::max);
     assert!(middle > -0.03, "the crown is at the top: {middle}");
     let alone = op(OpKind::Moulding, vec![Path::open(vec![[1.0, 5.0], [9.0, 5.0]])]);
-    assert!(generate(&alone, M, &J, None).unwrap_err().contains("rail"));
+    assert!(generate(&alone, M, &SHEET, None).unwrap_err().contains("rail"));
 }
 
 #[test]
@@ -203,9 +203,9 @@ fn a_moulding_finds_its_profile_whatever_order_the_shapes_were_picked_in() {
     o.moulding_auto = true;
     // Picked the usual way round, the same moves either way.
     o.paths = vec![rail, profile];
-    let auto = generate(&o, M, &J, None).unwrap();
+    let auto = generate(&o, M, &SHEET, None).unwrap();
     o.moulding_auto = false;
-    assert_eq!(generate(&o, M, &J, None).unwrap(), auto);
+    assert_eq!(generate(&o, M, &SHEET, None).unwrap(), auto);
     // The strip: the rail's two edges, half the profile's 0.6 width either side.
     let band = moulding_band(&o);
     assert_eq!(band.len(), 1);
@@ -256,7 +256,7 @@ fn a_photo_carving_keeps_to_its_depth_and_its_shape() {
     assert!(cuts(&sketch).iter().all(|p| (p[0] - 5.0).hypot(p[1] - 5.0) <= 2.5 + 0.05));
     o.photo.as_mut().unwrap().sketch = false;
     // What it needs.
-    assert!(generate(&o, M, &J, None).unwrap_err().contains("3D shape"));
+    assert!(generate(&o, M, &SHEET, None).unwrap_err().contains("3D shape"));
     let mut flat = o.clone();
     flat.tool.kind = ToolKind::EndMill;
     assert!(generate(&flat, M, &J, Some(&model)).unwrap_err().contains("V-bit"));
