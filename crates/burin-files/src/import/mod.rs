@@ -12,6 +12,7 @@ mod imported_text;
 mod layered;
 pub mod lbrn;
 mod left_out;
+mod local_budget;
 pub mod metafile;
 pub mod model;
 pub mod obj;

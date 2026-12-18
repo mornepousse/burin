@@ -116,6 +116,9 @@ impl Player {
 
     /// Curves from where the pen is, by three points each: two controls and the end.
     pub(super) fn curves_to(&mut self, pts: &[P]) {
+        if self.canvas.full() {
+            return;
+        }
         let mut from = self.at;
         let mut line = Vec::new();
         for [c1, c2, end] in pts.as_chunks::<3>().0.iter().map(|c| c.map(|p| self.place(p))) {
@@ -163,17 +166,26 @@ impl Player {
     }
 
     pub(super) fn round_rectangle(&mut self, b: [P; 2], corner: P) {
+        if self.canvas.full() {
+            return;
+        }
         let path = shapes::round_rectangle(&self.state.mapping.affine(), b, corner, self.sag);
         self.filled_shape(Some(path));
     }
 
     pub(super) fn ellipse(&mut self, b: [P; 2]) {
+        if self.canvas.full() {
+            return;
+        }
         let path = shapes::ellipse(&self.state.mapping.affine(), b, self.sag);
         self.filled_shape(path);
     }
 
     /// An arc, a pie or a chord: the part of the ellipse in a box between two lines from its centre.
     pub(super) fn arc(&mut self, b: [P; 2], start: P, end: P, how: ArcEnd) {
+        if self.canvas.full() {
+            return;
+        }
         let m = self.state.mapping.affine();
         let path = shapes::arc(&m, b, start, end, self.growing(&m), how, self.sag);
         if how == ArcEnd::Open {
@@ -188,6 +200,9 @@ impl Player {
 
     /// An arc that the pen draws from where it is, by a line to its start; the pen ends at its end.
     pub(super) fn arc_to(&mut self, b: [P; 2], start: P, end: P) {
+        if self.canvas.full() {
+            return;
+        }
         let m = self.state.mapping.affine();
         if let Some(path) = shapes::arc(&m, b, start, end, self.growing(&m), ArcEnd::Open, self.sag) {
             let from = self.at;

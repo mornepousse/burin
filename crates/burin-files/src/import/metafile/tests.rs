@@ -206,3 +206,16 @@ fn what_is_no_metafile_is_refused() {
     assert!(read(b"not a drawing at all", 25.4).is_err());
     assert!(read(&[], 25.4).is_err());
 }
+
+#[test]
+fn a_path_gathered_and_never_drawn_stops_at_the_point_limit() {
+    // A path begun, then rounded rectangles so wide that each is 16,000 points, never drawn: the
+    // points are counted as they are gathered, not only when the path is drawn.
+    let huge = (44, w(&[-2_000_000_000, -2_000_000_000, 2_000_000_000, 2_000_000_000, 2_000_000_000, 2_000_000_000]));
+    let records: Vec<(u32, Vec<u32>)> = std::iter::once((59, vec![])).chain(std::iter::repeat_n(huge, 400)).collect();
+    let started = std::time::Instant::now();
+    let d = read_mm(&emf(&records));
+    assert!(d.paths.is_empty());
+    assert!(d.left_out.of(LeftOut::TooMany) > 0, "{:?}", d.left_out);
+    assert!(started.elapsed().as_secs() < 10);
+}
