@@ -11,6 +11,7 @@ use self::material::read_material;
 use self::objects::find_objects;
 use self::saved_toolpath::read_toolpaths;
 use self::sheet::Sheet;
+use super::local_budget;
 
 mod bytes;
 mod compound;
@@ -50,6 +51,9 @@ pub use saved_toolpath::SavedToolpath;
 /// The most bytes a project's 3D model takes when there is nothing in it (about 4,600 in the
 /// user's files).
 const EMPTY_MODEL: usize = 20_000;
+/// The most shapes the toolpaths may name, the groups they name counted by their shapes, all
+/// toolpaths together: past it the file is damaged or made to fill the memory.
+const MOST_SOURCES: usize = 5_000_000;
 
 /// Reads what it can from a project file. An error says why nothing could be read.
 pub fn read(bytes: &[u8]) -> Result<Project, String> {
@@ -69,24 +73,28 @@ pub fn read(bytes: &[u8]) -> Result<Project, String> {
     let found = read_layers(&d);
     let layer_marks: Vec<[u8; 16]> = found.iter().map(|(_, m, _)| *m).collect();
     let objects = find_objects(&d, &layer_marks);
-    let sheet = Sheet { d: &d, found: &found, objects: &objects };
+    let sheet = Sheet::new(&d, &found, &objects);
     let mut drawn = sheet.outlines();
     let texts = sheet.texts(&mut drawn);
     let mut used = used_layers(&found, &mut drawn.shapes);
     let mut toolpaths = file.stream("Toolpaths", "ToolpathData").map_or_else(Vec::new, |t| read_toolpaths(&t));
     // A toolpath can name a whole group: it means the shapes in it.
     let groups = group_members(&objects);
+    // A group named again and again is not copied past the budget: it then stays as its own mark.
+    let mut budget = local_budget::Budget::new(MOST_SOURCES);
     for t in &mut toolpaths {
-        t.sources = t.sources.iter().flat_map(|s| groups.get(s).cloned().unwrap_or_else(|| vec![*s])).collect();
+        t.sources =
+            t.sources.iter().flat_map(|s| groups.get(s).filter(|g| budget.take(g.len())).cloned().unwrap_or_else(|| vec![*s])).collect();
     }
+    let already: std::collections::HashSet<&[u8; 16]> = drawn.marks.iter().collect();
     let wanted: std::collections::BTreeSet<[u8; 16]> = toolpaths
         .iter()
         .flat_map(|t| t.sources.iter().copied())
         .chain(groups.values().flatten().copied())
-        .filter(|m| *m != [0; 16] && !drawn.marks.contains(m))
+        .filter(|m| *m != [0; 16] && !already.contains(m))
         .collect();
     sheet.named_shapes(wanted, &mut drawn, &mut used);
-    let layer_of = |mark: &[u8; 16]| found.iter().position(|(_, m, _)| m == mark).map(|p| used.map[p]).filter(|l| *l != usize::MAX);
+    let layer_of = |mark: &[u8; 16]| sheet.layer_marked(mark).and_then(|p| used.map.get(p).copied()).filter(|l| *l != usize::MAX);
     let tree = group_tree(&objects, &layer_of);
     Ok(Project {
         inches: material.inches,

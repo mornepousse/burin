@@ -5,6 +5,7 @@ use super::objects::Object;
 use super::outline::{contour_body, outline_at, outline_spans_at, tabs_after};
 use super::text_blocks::text_blocks;
 use burin_geometry::geom::{Path, P};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 /// The shapes read so far, each with its layer, and its mark and tabs at the same place in theirs.
 #[derive(Default)]
@@ -14,29 +15,51 @@ pub(super) struct Drawn {
     pub(super) tabs: Vec<Vec<P>>,
 }
 
-/// The drawing's stream, with the layers and the objects found in it.
+/// The drawing's stream, with the layers and the objects found in it, each layer's and object's
+/// mark leading to the first of them that has it.
 pub(super) struct Sheet<'a> {
-    pub(super) d: &'a [u8],
-    pub(super) found: &'a [FoundLayer],
-    pub(super) objects: &'a [Object],
+    d: &'a [u8],
+    found: &'a [FoundLayer],
+    objects: &'a [Object],
+    layer_of_mark: HashMap<[u8; 16], usize>,
+    object_of_mark: HashMap<[u8; 16], usize>,
 }
 
-impl Sheet<'_> {
+/// Where each mark is first met in a list.
+fn first_of<T>(list: &[T], mark: impl Fn(&T) -> [u8; 16]) -> HashMap<[u8; 16], usize> {
+    let mut first = HashMap::new();
+    for (k, item) in list.iter().enumerate() {
+        first.entry(mark(item)).or_insert(k);
+    }
+    first
+}
+
+impl<'a> Sheet<'a> {
+    pub(super) fn new(d: &'a [u8], found: &'a [FoundLayer], objects: &'a [Object]) -> Self {
+        let layer_of_mark = first_of(found, |f| f.1);
+        let object_of_mark = first_of(objects, |o| o.mark);
+        Sheet { d, found, objects, layer_of_mark, object_of_mark }
+    }
+
+    /// The number of the first layer with this mark.
+    pub(super) fn layer_marked(&self, mark: &[u8; 16]) -> Option<usize> {
+        self.layer_of_mark.get(mark).copied()
+    }
+
     /// The layer of what is written at `at`: the one whose mark comes just before, else the last
     /// layer written before it.
     fn layer_for(&self, at: usize) -> usize {
-        let window = &self.d[at.saturating_sub(220)..at];
-        self.found
-            .iter()
-            .position(|(_, mark, _)| window_has(window, mark))
-            .or_else(|| self.found.iter().rposition(|(place, _, _)| *place < at))
-            .unwrap_or(0)
+        let window = self.d.get(at.saturating_sub(220)..at).unwrap_or(&[]);
+        // The first layer, in the drawing's order, whose mark is anywhere in the window.
+        let marked = window.windows(16).filter_map(|w| self.layer_of_mark.get(w)).min().copied();
+        // The layers are found in the order they are written.
+        marked.or_else(|| self.found.partition_point(|(place, _, _)| *place < at).checked_sub(1)).unwrap_or(0)
     }
 
     /// The mark of the shape whose outline is at `i`, on the layer numbered `layer`.
     fn outline_mark(&self, layer: usize, i: usize) -> [u8; 16] {
         // A shape's own mark comes just before the mark of its layer.
-        let window = &self.d[i.saturating_sub(220)..i];
+        let window = self.d.get(i.saturating_sub(220)..i).unwrap_or(&[]);
         let by_layer = self
             .found
             .get(layer)
@@ -86,7 +109,7 @@ impl Sheet<'_> {
     /// Text, kept as text blocks: each letter's outlines are placed along the block's base line.
     /// Gives the marks of the blocks taken.
     pub(super) fn texts(&self, drawn: &mut Drawn) -> Vec<[u8; 16]> {
-        let (found, objects) = (self.found, self.objects);
+        let objects = self.objects;
         let mut texts = Vec::new();
         for (mark, layer_mark, paths, at) in text_blocks(self.d) {
             // A text with no layer of its own is a dimension's number (or its own words),
@@ -95,11 +118,7 @@ impl Sheet<'_> {
             // One held by nothing found is left out.
             let holder =
                 || objects.partition_point(|o| o.at < at).checked_sub(1).map(|k| &objects[k]).filter(|o| at - o.at < 400).map(|o| o.layer);
-            let Some(layer) = found
-                .iter()
-                .position(|(_, m, _)| *m == layer_mark)
-                .or_else(|| holder().and_then(|l| found.iter().position(|(_, m, _)| *m == l)))
-            else {
+            let Some(layer) = self.layer_marked(&layer_mark).or_else(|| holder().and_then(|l| self.layer_marked(&l))) else {
                 continue;
             };
             texts.push(mark);
@@ -116,20 +135,34 @@ impl Sheet<'_> {
     /// comes twice, with six bytes between, then the outline; others have the mark once, six
     /// bytes, then the outline's class tag directly. Taken only when a toolpath or a group names
     /// them (`wanted`), so the toolpath previews kept in the same stream stay out.
-    pub(super) fn named_shapes(&self, wanted: std::collections::BTreeSet<[u8; 16]>, drawn: &mut Drawn, used: &mut UsedLayers) {
+    pub(super) fn named_shapes(&self, wanted: BTreeSet<[u8; 16]>, drawn: &mut Drawn, used: &mut UsedLayers) {
         let (d, found) = (self.d, self.found);
+        // Where each wanted mark is written, found in one pass along the stream.
+        let mut places: HashMap<[u8; 16], Vec<usize>> = HashMap::new();
+        let looked_for: HashSet<&[u8]> = wanted.iter().map(|m| m.as_slice()).collect();
+        for (p, w) in d.windows(16).enumerate() {
+            if looked_for.contains(w) {
+                if let Ok(m) = <[u8; 16]>::try_from(w) {
+                    places.entry(m).or_default().push(p);
+                }
+            }
+        }
         for mark in wanted {
             let mut from = 0;
-            while let Some(p) = d[from..].windows(16).position(|w| w == mark).map(|p| p + from) {
+            for &p in places.get(&mark).map_or(&[][..], Vec::as_slice) {
+                // Each place is taken after the one before has been passed, as a search would.
+                if p < from {
+                    continue;
+                }
                 from = p + 16;
                 let doubled = (d.get(p + 22..p + 38) == Some(mark.as_slice())).then(|| contour_body(d, p + 38)).flatten();
                 let Some(body) = doubled.or_else(|| contour_body(d, p + 22)) else { continue };
                 if let Some((path, _)) = outline_at(d, body) {
                     let layer = self
-                        .objects
-                        .iter()
-                        .find(|o| o.mark == mark)
-                        .and_then(|o| found.iter().position(|(_, m, _)| *m == o.layer))
+                        .object_of_mark
+                        .get(&mark)
+                        .and_then(|k| self.objects.get(*k))
+                        .and_then(|o| self.layer_marked(&o.layer))
                         .unwrap_or_else(|| self.layer_for(p));
                     if used.map.get(layer).is_none_or(|l| *l == usize::MAX) {
                         if let Some(slot) = used.map.get_mut(layer) {
@@ -148,8 +181,4 @@ impl Sheet<'_> {
             }
         }
     }
-}
-
-fn window_has(window: &[u8], mark: &[u8; 16]) -> bool {
-    window.windows(16).any(|w| w == mark)
 }

@@ -4,6 +4,7 @@ use std::io::Write;
 
 mod drawing;
 mod groups;
+mod hostile;
 mod texts;
 mod toolpaths;
 

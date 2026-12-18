@@ -1,6 +1,10 @@
 //! The drawing objects found in the vectors' stream.
 
 use super::bytes::{u16_at, u32_at};
+use std::collections::HashSet;
+
+/// The marks objects may carry as their layer's, looked up at once however many there are.
+type Layers = HashSet<[u8; 16]>;
 
 /// A drawing object as the file records it: its own mark, then its layer's, then eight zeros.
 pub(super) struct Object {
@@ -20,7 +24,7 @@ fn record_after(d: &[u8], at: usize) -> Option<usize> {
     (u16_at(d, at)? & 0x8000 != 0).then_some(at + 2)
 }
 
-fn is_object(d: &[u8], at: usize, layers: &[[u8; 16]]) -> bool {
+fn is_object(d: &[u8], at: usize, layers: &Layers) -> bool {
     matches!(u32_at(d, at), Some(7 | 8))
         && d.get(at + 36..at + 44) == Some(&[0u8; 8][..])
         && d.get(at + 20..at + 36).and_then(|m| <[u8; 16]>::try_from(m).ok()).is_some_and(|m| layers.contains(&m))
@@ -41,30 +45,29 @@ fn in_group_head(d: &[u8], at: usize) -> bool {
 pub(super) fn find_objects(d: &[u8], layers: &[[u8; 16]]) -> Vec<Object> {
     // A group's first shape may carry, where the layer's mark goes, a mark that is no layer's
     // (`in_group_head`): those marks count as layers too, then everything is read again.
-    let mut extra: Vec<[u8; 16]> = Vec::new();
-    for o in objects_with(d, layers) {
+    let layers: Layers = layers.iter().copied().collect();
+    let mut extra = Layers::new();
+    for o in objects_with(d, &layers) {
         let Some(after) = group_count_at(d, o.at) else { continue };
         let Some(r) = record_after(d, after.1) else { continue };
-        if !is_object(d, r, layers)
+        if !is_object(d, r, &layers)
             && matches!(u32_at(d, r), Some(7 | 8))
             && d.get(r + 36..r + 44) == Some(&[0u8; 8][..])
             && in_group_head(d, r)
         {
             if let Some(m) = d.get(r + 20..r + 36).and_then(|m| <[u8; 16]>::try_from(m).ok()) {
-                if !extra.contains(&m) {
-                    extra.push(m);
-                }
+                extra.insert(m);
             }
         }
     }
     if extra.is_empty() {
-        return objects_with(d, layers);
+        return objects_with(d, &layers);
     }
-    let all: Vec<[u8; 16]> = layers.iter().copied().chain(extra).collect();
+    let all: Layers = layers.into_iter().chain(extra).collect();
     objects_with(d, &all)
 }
 
-fn objects_with(d: &[u8], layers: &[[u8; 16]]) -> Vec<Object> {
+fn objects_with(d: &[u8], layers: &Layers) -> Vec<Object> {
     let mut out = Vec::new();
     let mut at = 0;
     while at + 44 <= d.len() {
