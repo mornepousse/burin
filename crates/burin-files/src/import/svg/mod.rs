@@ -45,8 +45,9 @@ pub fn read(text: &str, per_inch: f64) -> Result<SvgDrawing, String> {
 
 /// `read`, making no more than `budget` allows.
 fn read_within(text: &str, per_inch: f64, budget: Budget) -> Result<SvgDrawing, String> {
-    // Entities are let through for the names programs give their namespaces, and checked first.
-    entities::check(text)?;
+    // Entities are let through for the names programs give their namespaces; any other is dropped first.
+    let text = entities::check(text)?;
+    let text: &str = &text;
     let options = roxmltree::ParsingOptions { allow_dtd: true, nodes_limit: NODE_ALLOWANCE, ..Default::default() };
     let doc = roxmltree::Document::parse_with_options(text, options).map_err(|e| tf!("This SVG file can't be read: {e}"))?;
     let root = doc.root_element();

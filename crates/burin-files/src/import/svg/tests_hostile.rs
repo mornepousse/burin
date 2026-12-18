@@ -88,14 +88,19 @@ fn a_style_sheet_of_many_selectors_and_declarations_reads_quickly() {
     assert_eq!(d.objects.len(), 1);
 }
 
-/// Entities written out within entities, a few kilobytes asking for gigabytes: refused.
+/// Entities written out within entities, a few kilobytes asking for gigabytes: the ones made of
+/// others or of markup are dropped, and their uses with them. Plain ones that grow too much: refused.
 #[test]
 fn entities_that_grow_past_a_drawing_are_refused() {
     let a = "<g/>".repeat(1000);
     let b = "&a;".repeat(250);
     let uses = "&b;".repeat(10_000);
-    let svg = format!(r#"<?xml version="1.0"?><!DOCTYPE svg [<!ENTITY a "{a}"><!ENTITY b "{b}">]><svg width="9" height="9">{uses}</svg>"#);
-    assert!(read(&svg, 1.0).is_err());
+    let svg = format!(
+        r#"<?xml version="1.0"?><!DOCTYPE svg [<!ENTITY a "{a}"><!ENTITY b "{b}">]><svg width="9" height="9">{uses}<circle r="1"/></svg>"#
+    );
+    let started = std::time::Instant::now();
+    assert_eq!(read(&svg, 1.0).unwrap().objects.len(), 1);
+    assert!(started.elapsed().as_secs() < 2, "{:?}", started.elapsed());
     // Plain ones, used a very great many times, are refused too.
     let plain = "x".repeat(10_000);
     let uses = "&p;".repeat(100_000);
@@ -114,6 +119,24 @@ fn short_entities_of_namespaces_still_read() {
         ]>
         <svg xmlns="&ns_svg;" xmlns:xlink="&ns_xlink;" width="9" height="9"><circle r="1"/></svg>"#;
     assert_eq!(read(svg, 1.0).unwrap().objects.len(), 1);
+}
+
+/// An entity holding a `%`, `&` or `<`, or a parameter entity, is dropped on its own: the rest of the
+/// drawing still reads, the other entities with it.
+#[test]
+fn an_entity_that_is_not_plain_is_dropped_and_the_drawing_still_reads() {
+    let svg = r#"<?xml version="1.0"?>
+        <!DOCTYPE svg [
+            <!ENTITY w "100%">
+            <!ENTITY % p "<!ENTITY q 'x'>">
+            %p;
+            <!ENTITY inner "&w;">
+            <!ENTITY mark '<g/>'>
+            <!ENTITY ns_svg "http://www.w3.org/2000/svg">
+        ]>
+        <svg xmlns="&ns_svg;" width="9" height="9"><text>&w;&p;&inner;&mark;</text><circle r="1"/></svg>"#;
+    let d = read(svg, 1.0).unwrap();
+    assert_eq!(d.objects.len(), 1, "{:?}", d.left_out);
 }
 
 /// Many selectors sharing one long value, in a sheet and in an element's own style.
