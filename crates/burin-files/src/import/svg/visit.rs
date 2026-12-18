@@ -1,15 +1,15 @@
 //! The walk through a drawing's elements: what each draws, where, and what is left out.
 
-use super::length::INKSCAPE;
+use super::groups::{drawn_inside, layer_name, version_drawn};
 use super::matrix::{transform_of, Matrix};
+use super::picture::{picture, size_at};
 use super::shape::{element_outlines, is_shape, Units};
 use super::style::Styles;
-use super::types::{Source, SvgDrawing, SvgPicture};
+use super::types::SvgDrawing;
 use super::viewport::{fitted, view_box};
 use super::writing::{is_blank, written};
-use crate::import::{ImportedText, LeftOut};
-use burin_geometry::geom::P;
-use roxmltree::Node;
+use crate::import::{Budget, ImportedText, LeftOut};
+use roxmltree::{Node, NodeId};
 use std::collections::HashMap;
 
 /// How deep groups within groups are followed.
@@ -18,6 +18,9 @@ const DEEPEST: usize = 100;
 const DEEPEST_COPY: usize = 12;
 /// The most elements drawn, copies counted: past it a file is damaged or made to hang programs.
 const MOST_DRAWN: usize = 300_000;
+/// The most elements gone through, copies counted, whatever they draw: ten times as many as are
+/// drawn. Copies of a group of many empty elements would hang the reading otherwise.
+const MOST_VISITED: usize = 3_000_000;
 
 /// Where an element is drawn.
 #[derive(Clone, Copy)]
@@ -44,20 +47,35 @@ pub(super) struct Walk<'a, 'input> {
     /// How closely curves are followed, in job units.
     tolerance: f64,
     drawn: usize,
+    visited: usize,
+    /// What may still be made: points, words, pictures and layer names, all copies counted.
+    budget: Budget,
+    /// How many shapes each hidden element holds, counted once, not again for each copy.
+    hidden_inside: HashMap<NodeId, usize>,
     /// The layer being drawn, by name; empty outside layers.
     layer: String,
     pub(super) out: SvgDrawing,
 }
 
 impl<'a, 'input> Walk<'a, 'input> {
-    pub(super) fn new(root: Node<'a, 'input>, tolerance: f64) -> Walk<'a, 'input> {
+    pub(super) fn new(root: Node<'a, 'input>, tolerance: f64, budget: Budget) -> Walk<'a, 'input> {
         let mut ids = HashMap::new();
         for node in root.descendants() {
             if let Some(id) = node.attribute("id") {
                 ids.entry(id).or_insert(node);
             }
         }
-        Walk { ids, styles: Styles::of(root), tolerance, drawn: 0, layer: String::new(), out: SvgDrawing::default() }
+        Walk {
+            ids,
+            styles: Styles::of(root),
+            tolerance,
+            drawn: 0,
+            visited: 0,
+            budget,
+            hidden_inside: HashMap::new(),
+            layer: String::new(),
+            out: SvgDrawing::default(),
+        }
     }
 
     /// Everything inside `node`.
@@ -67,6 +85,11 @@ impl<'a, 'input> Walk<'a, 'input> {
             return;
         }
         for child in node.children().filter(Node::is_element) {
+            if self.visited >= MOST_VISITED {
+                self.out.left_out.add(LeftOut::TooMany);
+                return;
+            }
+            self.visited += 1;
             self.element(child, Place { depth: place.depth + 1, ..place });
         }
     }
@@ -74,7 +97,8 @@ impl<'a, 'input> Walk<'a, 'input> {
     fn element(&mut self, node: Node<'a, 'input>, place: Place) {
         let says = |property: &str| self.styles.of_element(node, property);
         if says("display").as_deref() == Some("none") {
-            self.out.left_out.add_some(LeftOut::Hidden, drawn_inside(node));
+            let count = *self.hidden_inside.entry(node.id()).or_insert_with(|| drawn_inside(node));
+            self.out.left_out.add_some(LeftOut::Hidden, count);
             return;
         }
         let masks = |property: &str| says(property).is_some_and(|v| v != "none");
@@ -101,10 +125,7 @@ impl<'a, 'input> Walk<'a, 'input> {
                 }
             }
             "use" => self.copy(node, here),
-            "image" => match picture(node, &here) {
-                Some(p) if here.visible => self.out.pictures.push(p),
-                _ => self.out.left_out.add(if here.visible { LeftOut::Picture } else { LeftOut::Hidden }),
-            },
+            "image" => self.image(node, &here),
             "text" => self.text(node, &here),
             "flowRoot" | "foreignObject" => self.out.left_out.add(LeftOut::Text),
             name if is_shape(name) => self.shape(node, here),
@@ -122,7 +143,15 @@ impl<'a, 'input> Walk<'a, 'input> {
             return;
         }
         self.drawn += 1;
-        let done = element_outlines(node, here.m, self.tolerance, &here.units);
+        if self.budget.is_used_up() {
+            self.out.left_out.add(LeftOut::TooBig);
+            return;
+        }
+        let done = element_outlines(node, here.m, self.tolerance, &here.units, &mut self.budget);
+        if self.budget.is_used_up() || !self.budget.take_bytes(self.layer.len()) {
+            self.out.left_out.add(LeftOut::TooBig);
+            return;
+        }
         if !done.is_empty() {
             self.out.masked += usize::from(here.masked);
             self.out.objects.push(done);
@@ -130,13 +159,39 @@ impl<'a, 'input> Walk<'a, 'input> {
         }
     }
 
+    /// A picture, its bytes taken from the allowance before they are read.
+    fn image(&mut self, node: Node, here: &Place) {
+        if !here.visible {
+            self.out.left_out.add(LeftOut::Hidden);
+            return;
+        }
+        let link = node.attributes().find(|a| a.name() == "href").map_or(0, |a| a.value().len());
+        if !self.budget.take_bytes(link) {
+            self.out.left_out.add(LeftOut::TooBig);
+            return;
+        }
+        match picture(node, here) {
+            Some(p) => self.out.pictures.push(p),
+            None => self.out.left_out.add(LeftOut::Picture),
+        }
+    }
+
     /// A text, written as a text of the job; one with no words is passed over.
     fn text(&mut self, node: Node, here: &Place) {
+        if self.budget.is_used_up() {
+            self.out.left_out.add(LeftOut::TooBig);
+            return;
+        }
         if is_blank(node) {
             return;
         }
         if !here.visible {
             self.out.left_out.add(LeftOut::Hidden);
+            return;
+        }
+        let words: usize = node.descendants().filter(Node::is_text).filter_map(|n| n.text()).map(str::len).sum();
+        if !self.budget.take_bytes(words + self.layer.len()) {
+            self.out.left_out.add(LeftOut::TooBig);
             return;
         }
         match written(node, here, &self.styles) {
@@ -184,56 +239,4 @@ impl<'a, 'input> Walk<'a, 'input> {
             _ => self.element(original, placed),
         }
     }
-}
-
-/// The name of a group of the drawing's top that its program marks as a layer
-/// (`inkscape:groupmode="layer"`, named by `inkscape:label`, else by its id).
-fn layer_name(group: Node) -> Option<String> {
-    let at_top = group.parent_element().is_some_and(|p| p.parent_element().is_none());
-    if !at_top || group.attribute((INKSCAPE, "groupmode")) != Some("layer") {
-        return None;
-    }
-    Some(group.attribute((INKSCAPE, "label")).or_else(|| group.attribute("id")).unwrap_or("").trim().to_string())
-}
-
-/// An `x` or a `y` (nought when it isn't given).
-fn size_at(units: &Units, node: Node, name: &str) -> f64 {
-    if name == "x" { units.across(node, name) } else { units.up(node, name) }.unwrap_or(0.0)
-}
-
-/// The version of a `switch` that is drawn: the first that asks for nothing special.
-fn version_drawn<'a, 'input>(switch: Node<'a, 'input>) -> Option<Node<'a, 'input>> {
-    let mut versions = switch.children().filter(|n| n.is_element() && n.tag_name().name() != "foreignObject");
-    let first = versions.clone().next();
-    versions.find(|n| !n.has_attribute("requiredExtensions") && !n.has_attribute("systemLanguage")).or(first)
-}
-
-/// How many shapes a hidden element holds.
-fn drawn_inside(node: Node) -> usize {
-    node.descendants().filter(|n| matches!(n.tag_name().name(), "use" | "image" | "text") || is_shape(n.tag_name().name())).count()
-}
-
-/// A picture: what's inside the file, or the name of the file it's in.
-fn picture(node: Node, here: &Place) -> Option<SvgPicture> {
-    let link = node.attributes().find(|a| a.name() == "href")?.value().trim();
-    let source = match link.strip_prefix("data:") {
-        Some(data) => {
-            let (kind, text) = data.split_once(',')?;
-            Source::Inside(crate::import::base64::decode(text).filter(|_| kind.ends_with("base64"))?)
-        }
-        // Nothing is fetched from the web.
-        None if link.contains("://") => return None,
-        None => Source::File(link.to_string()),
-    };
-    let units = &here.units;
-    let (x, y) = (size_at(units, node, "x"), size_at(units, node, "y"));
-    let (w, h) = (units.across(node, "width")?, units.up(node, "height")?);
-    if w <= 0.0 || h <= 0.0 {
-        return None;
-    }
-    let (o, right, down) = (here.m.apply([x, y]), here.m.apply([x + w, y]), here.m.apply([x, y + h]));
-    let way = |p: P| [p[0] - o[0], p[1] - o[1]];
-    let (right, down) = (way(right), way(down));
-    let size = [right[0].hypot(right[1]), down[0].hypot(down[1])];
-    Some(SvgPicture { source, middle: here.m.apply([x + w / 2.0, y + h / 2.0]), size, angle: right[1].atan2(right[0]).to_degrees() })
 }

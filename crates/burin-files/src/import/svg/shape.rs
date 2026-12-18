@@ -4,6 +4,7 @@ use super::length::length;
 use super::matrix::Matrix;
 use super::outlines::Outlines;
 use super::scan::numbers;
+use crate::import::Budget;
 use burin_geometry::geom::Path;
 use roxmltree::Node;
 
@@ -43,9 +44,10 @@ pub(super) fn is_shape(name: &str) -> bool {
 }
 
 /// The outlines one element draws: a path, a rectangle, a circle, an ellipse, a line, a polyline
-/// or a polygon. None for anything else.
-pub(super) fn element_outlines(node: Node, here: Matrix, tolerance: f64, units: &Units) -> Vec<Path> {
-    let mut shape = Outlines::new(here, tolerance);
+/// or a polygon. None for anything else. Its points are taken from `budget`: when it runs out, what
+/// is given is part of the element only, and the caller leaves it out.
+pub(super) fn element_outlines(node: Node, here: Matrix, tolerance: f64, units: &Units, budget: &mut Budget) -> Vec<Path> {
+    let mut shape = Outlines::new(here, tolerance, budget);
     let across = |name: &str| units.across(node, name).unwrap_or(0.0);
     let up = |name: &str| units.up(node, name).unwrap_or(0.0);
     let name = node.tag_name().name();
@@ -72,13 +74,12 @@ pub(super) fn element_outlines(node: Node, here: Matrix, tolerance: f64, units: 
             }
         }
         "line" => {
-            shape.current.push([across("x1"), up("y1")]);
-            shape.current.push([across("x2"), up("y2")]);
+            shape.put_all(&[[across("x1"), up("y1")], [across("x2"), up("y2")]]);
             shape.finish(false);
         }
         "polyline" | "polygon" => {
             let v = numbers(node.attribute("points").unwrap_or(""));
-            shape.current.extend_from_slice(v.as_chunks::<2>().0);
+            shape.put_all(v.as_chunks::<2>().0);
             shape.finish(name == "polygon");
         }
         _ => {}

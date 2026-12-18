@@ -2,6 +2,7 @@
 //! program's own dots to the inch (length.rs), frames and how they fit (viewport.rs), style
 //! sheets (style.rs), copies, groups, layers and what is hidden (visit.rs), texts (writing.rs).
 
+use crate::import::Budget;
 use length::{dots_per_inch, doubt, is_real};
 use matrix::{transform_of, Matrix};
 use shape::Units;
@@ -9,10 +10,13 @@ pub use types::{Source, SvgDrawing, SvgPicture};
 use viewport::{fitted, page_size, view_box};
 use visit::{Place, Walk};
 
+mod entities;
 mod file;
+mod groups;
 mod length;
 mod matrix;
 mod outlines;
+mod picture;
 mod scan;
 mod shape;
 mod style;
@@ -29,6 +33,13 @@ pub fn read_file(bytes: &[u8], per_inch: f64) -> Result<SvgDrawing, String> {
 /// Reads a drawing, at its real size in job units (`per_inch` is 1 for inches, 25.4 for mm).
 /// The bottom of the drawing's page lands on Y = 0, as SVG counts downward from the top.
 pub fn read(text: &str, per_inch: f64) -> Result<SvgDrawing, String> {
+    read_within(text, per_inch, Budget::for_one_file())
+}
+
+/// `read`, making no more than `budget` allows.
+fn read_within(text: &str, per_inch: f64, budget: Budget) -> Result<SvgDrawing, String> {
+    // Entities are let through for the names programs give their namespaces, and checked first.
+    entities::check(text)?;
     let options = roxmltree::ParsingOptions { allow_dtd: true, ..Default::default() };
     let doc = roxmltree::Document::parse_with_options(text, options).map_err(|e| tf!("This SVG file can't be read: {e}"))?;
     let root = doc.root_element();
@@ -48,7 +59,7 @@ pub fn read(text: &str, per_inch: f64) -> Result<SvgDrawing, String> {
     if let Some(t) = root.attribute("transform") {
         m = m.then_inner(transform_of(t));
     }
-    let mut walk = Walk::new(root, 0.002 * per_inch);
+    let mut walk = Walk::new(root, 0.002 * per_inch, budget);
     walk.inside(root, Place::new(m, Units { frame, per_inch: dots }));
     let mut out = walk.out;
     // Layers only say something when there are several.
@@ -84,3 +95,5 @@ fn rest_on_zero(out: &mut SvgDrawing) {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_hostile;

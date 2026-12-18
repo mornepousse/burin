@@ -1,9 +1,18 @@
 //! What a drawing's style sheets and style attributes say of an element.
 
-use roxmltree::Node;
+use roxmltree::{Node, NodeId};
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 
 /// The properties that decide whether something shows, and how a text is written.
 const WANTED: [&str; 6] = ["display", "visibility", "clip-path", "mask", "font-size", "text-anchor"];
+/// The most rules tried against elements in one reading, all lookups together: a few seconds'
+/// work. Ordinary drawings try a few rules per element, far fewer; a sheet made to hang Burin
+/// is no longer looked at past it.
+const MOST_TRIES: usize = 300_000_000;
+/// A `style` attribute longer than this, in bytes, is read once and kept, not again for each
+/// copy of its element.
+const LONG_STYLE: usize = 256;
 
 /// One rule of a style sheet: which elements it is for, and what it says of them.
 struct Rule {
@@ -17,6 +26,7 @@ impl Rule {
     /// The rule of a plain selector (`path`, `.cut`, `#a`, `g.cut`); none for one that goes by
     /// what surrounds the element.
     fn of(selector: &str, said: &[(String, String)]) -> Option<Rule> {
+        // `said` holds each wanted property once at most: a copy for each selector is small.
         let selector = selector.trim();
         if selector.is_empty() || selector.contains([' ', '>', '+', '~', ':', '[']) {
             return None;
@@ -51,8 +61,20 @@ impl Rule {
     }
 }
 
-/// The rules of a drawing's style sheets.
-pub(super) struct Styles(Vec<Rule>);
+/// The rules of a drawing's style sheets, found by the id, the classes or the kind of element
+/// they name, so that an element is tried only against the rules that may be for it.
+pub(super) struct Styles {
+    rules: Vec<Rule>,
+    by_id: HashMap<String, Vec<usize>>,
+    by_class: HashMap<String, Vec<usize>>,
+    by_tag: HashMap<String, Vec<usize>>,
+    /// Rules for any element (`*`).
+    any: Vec<usize>,
+    /// Rules tried, and classes looked up, so far.
+    tries: Cell<usize>,
+    /// Long `style` attributes already read, by element.
+    long_styles: RefCell<HashMap<NodeId, Vec<(String, String)>>>,
+}
 
 impl Styles {
     pub(super) fn of(root: Node) -> Styles {
@@ -62,19 +84,67 @@ impl Styles {
                 add_rules(&without_comments(text), &mut rules);
             }
         }
-        Styles(rules)
+        let mut styles = Styles {
+            rules: Vec::new(),
+            by_id: HashMap::new(),
+            by_class: HashMap::new(),
+            by_tag: HashMap::new(),
+            any: Vec::new(),
+            tries: Cell::new(0),
+            long_styles: RefCell::new(HashMap::new()),
+        };
+        for (k, rule) in rules.iter().enumerate() {
+            let at = |map: &mut HashMap<String, Vec<usize>>, key: &str| map.entry(key.to_string()).or_default().push(k);
+            match rule.classes.first() {
+                _ if !rule.id.is_empty() => at(&mut styles.by_id, &rule.id),
+                Some(class) => at(&mut styles.by_class, class),
+                None if !rule.tag.is_empty() => at(&mut styles.by_tag, &rule.tag),
+                None => styles.any.push(k),
+            }
+        }
+        styles.rules = rules;
+        styles
     }
 
     /// What is said of a property of this element itself: by its `style`, the style sheets, or
     /// an attribute, the first that says.
     pub(super) fn of_element(&self, node: Node, property: &str) -> Option<String> {
-        let own = node.attribute("style").and_then(|s| found(&declarations(s), property));
-        own.or_else(|| {
-            let rules = self.0.iter().filter(|r| r.is_for(node) && found(&r.said, property).is_some());
-            // The last of those as close.
-            found(&rules.max_by_key(|r| r.closeness())?.said, property)
-        })
-        .or_else(|| node.attribute(property).map(|v| v.trim().to_string()))
+        let own = node.attribute("style").and_then(|s| self.own_style(node, s, property));
+        own.or_else(|| self.of_sheets(node, property)).or_else(|| node.attribute(property).map(|v| v.trim().to_string()))
+    }
+
+    /// What the element's own `style` says of a property; a long one read once only.
+    fn own_style(&self, node: Node, style: &str, property: &str) -> Option<String> {
+        if style.len() <= LONG_STYLE {
+            return found(&declarations(style), property);
+        }
+        let mut kept = self.long_styles.borrow_mut();
+        found(kept.entry(node.id()).or_insert_with(|| last_of_each(declarations(style))), property)
+    }
+
+    /// What the style sheets say of a property of the element: the last of the rules that name
+    /// it most closely.
+    fn of_sheets(&self, node: Node, property: &str) -> Option<String> {
+        if self.rules.is_empty() || self.tries.get() >= MOST_TRIES {
+            return None;
+        }
+        let mut maybe: Vec<usize> = self.any.clone();
+        let mut add = |map: &HashMap<String, Vec<usize>>, key: &str| maybe.extend(map.get(key).into_iter().flatten());
+        add(&self.by_tag, node.tag_name().name());
+        if let Some(id) = node.attribute("id") {
+            add(&self.by_id, id);
+        }
+        let mut classes = 0;
+        for class in node.attribute("class").unwrap_or("").split_whitespace() {
+            add(&self.by_class, class);
+            classes += 1;
+        }
+        maybe.sort_unstable();
+        maybe.dedup();
+        self.tries.set(self.tries.get() + classes + maybe.len());
+        let rules = maybe.iter().filter_map(|k| self.rules.get(*k)).filter(|r| r.is_for(node) && found(&r.said, property).is_some());
+        // The last of those as close.
+        found(&rules.max_by_key(|r| r.closeness())?.said, property)
     }
 }
 
@@ -91,12 +161,23 @@ fn declarations(text: &str) -> Vec<(String, String)> {
         .collect()
 }
 
+/// The declarations with only the last of each property kept, which is the one that counts: a
+/// block saying the same thing thousands of times holds it once.
+fn last_of_each(said: Vec<(String, String)>) -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = Vec::new();
+    for d in said {
+        out.retain(|o| o.0 != d.0);
+        out.push(d);
+    }
+    out
+}
+
 fn add_rules(sheet: &str, rules: &mut Vec<Rule>) {
     for part in sheet.split('}') {
         // Inside an @media block the selector follows a second brace.
         let Some((before, body)) = part.rsplit_once('{') else { continue };
         let selectors = before.rsplit('{').next().unwrap_or(before);
-        let said = declarations(body);
+        let said = last_of_each(declarations(body));
         if !said.is_empty() && !before.contains("@media print") {
             rules.extend(selectors.split(',').filter_map(|s| Rule::of(s, &said)));
         }
