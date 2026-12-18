@@ -2,6 +2,13 @@
 
 use burin_model3d::mesh::Triangle;
 
+/// The most triangles read, as for 3MF files.
+#[cfg(not(test))]
+const MOST_TRIANGLES: usize = 20_000_000;
+/// Smaller in tests, so a hostile file reaches it quickly.
+#[cfg(test)]
+const MOST_TRIANGLES: usize = 100_000;
+
 /// The triangles of an OBJ file; a face with more corners is cut into triangles from its first.
 pub fn parse_obj(text: &str) -> Vec<Triangle> {
     let mut points: Vec<[f32; 3]> = Vec::new();
@@ -26,6 +33,9 @@ pub fn parse_obj(text: &str) -> Vec<Triangle> {
                     })
                     .collect();
                 for k in 2..corners.len() {
+                    if out.len() >= MOST_TRIANGLES {
+                        return out;
+                    }
                     out.push([corners[0], corners[k - 1], corners[k]]);
                 }
             }
@@ -45,5 +55,12 @@ mod tests {
         let tris = parse_obj(text);
         assert_eq!(tris.len(), 2);
         assert_eq!(tris[1], [[0.0, 0.0, 0.0], [1.0, 1.0, 0.0], [0.0, 1.0, 0.0]]);
+    }
+
+    #[test]
+    fn a_face_of_endless_corners_stops_at_the_triangle_limit() {
+        // Two bytes a corner, each a triangle of 36 bytes.
+        let text = format!("v 0 0 0\nv 1 0 0\nv 1 1 0\nf{}\n", " 1".repeat(3 * MOST_TRIANGLES));
+        assert_eq!(parse_obj(&text).len(), MOST_TRIANGLES);
     }
 }
