@@ -141,6 +141,7 @@ impl<'a> Commands<'a> {
     }
 }
 
-fn is_delimiter(c: u8) -> bool {
+/// Whether a byte ends a word or a name.
+pub(super) fn is_delimiter(c: u8) -> bool {
     c.is_ascii_whitespace() || matches!(c, b'(' | b')' | b'<' | b'>' | b'[' | b']' | b'{' | b'}' | b'/' | b'%')
 }

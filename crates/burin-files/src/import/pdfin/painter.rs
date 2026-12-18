@@ -20,9 +20,8 @@ pub(super) const POINT_BUDGET: usize = 20_000_000;
 /// Smaller in tests, so a hostile file reaches it quickly.
 #[cfg(test)]
 pub(super) const POINT_BUDGET: usize = 1_000_000;
-/// The bytes read again to draw forms and look things up in resources, each time counted: a
-/// long form drawn many times, or long resources looked through at every mark, would otherwise
-/// take hours.
+/// The bytes read again to draw forms, each time counted, and to look through resources, once
+/// for each: a long form drawn many times would otherwise take hours.
 #[cfg(not(test))]
 const WORK_BYTES_BUDGET: usize = 2_000_000_000;
 /// Smaller in tests, so a hostile file reaches it quickly.
@@ -31,13 +30,13 @@ const WORK_BYTES_BUDGET: usize = 20_000_000;
 /// The most of the drawing's state kept to be brought back.
 const MOST_SAVED: usize = 10_000;
 
-/// What a page's drawing draws with, kept beside it in the file. Each look-up takes what it
-/// reads from `work`, and finds nothing once it is spent.
+/// What a page's drawing draws with, kept beside it in the file. Resources looked through the
+/// first time take what is read from `work`; nothing is found once it is spent.
 pub(super) trait Document {
     /// What `Do` draws, by its name among the resources given.
     fn found(&self, name: &[u8], resources: &Rc<[u8]>, work: &mut Budget) -> Option<Found>;
     /// Whether the layer of this name is hidden.
-    fn hidden(&self, name: &[u8], resources: &[u8], work: &mut Budget) -> bool;
+    fn hidden(&self, name: &[u8], resources: &Rc<[u8]>, work: &mut Budget) -> bool;
 }
 
 /// What `Do` draws.
@@ -57,7 +56,7 @@ impl Document for NoDocument {
     fn found(&self, _: &[u8], _: &Rc<[u8]>, _: &mut Budget) -> Option<Found> {
         None
     }
-    fn hidden(&self, _: &[u8], _: &[u8], _: &mut Budget) -> bool {
+    fn hidden(&self, _: &[u8], _: &Rc<[u8]>, _: &mut Budget) -> bool {
         false
     }
 }
@@ -436,8 +435,8 @@ impl Painter {
         if self.depth >= DEEPEST_FORM || self.forms_drawn >= MOST_FORMS {
             return self.left_out.add(LeftOut::TooMany);
         }
-        // The form is read again in full, its resources looked through again.
-        if !self.work.take(content.len() + inner.len()) {
+        // The form is read again in full; its resources are looked through once, on first use.
+        if !self.work.take(content.len()) {
             self.stop_if_worn_out();
             return;
         }
