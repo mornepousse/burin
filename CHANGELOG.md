@@ -4,7 +4,7 @@ What changed for the people who use Burin, newest first. Every version is on the
 [releases page](https://github.com/mornepousse/burin/releases). Only a few real jobs have been
 cut with Burin so far: check every file in a simulator, then run it in the air, before you cut.
 
-## Unreleased
+## 0.22.6 (2026-12-18)
 
 **No toolpath cuts outside the material.** Shapes that stick out of the material, even in part, are left out
 when a toolpath is calculated, and Burin says how many. A toolpath whose shapes are all outside cuts nothing and is
