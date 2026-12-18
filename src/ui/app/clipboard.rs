@@ -100,7 +100,12 @@ impl Clipboard {
             let original = v.id();
             work.doc.renumber(&mut v);
             pairs.push((original, v.id()));
-            v.layer = work.doc.active_layer;
+            // Each shape stays on its own layer (the person's report: a selection over several
+            // layers came back on one). A layer gone or locked since the copy gives the active one.
+            let kept = work.doc.layers.get(v.layer).is_some_and(|l| !l.locked);
+            if !kept {
+                v.layer = work.doc.active_layer;
+            }
             // Pasted onto the sheet and side showing, wherever it was copied from.
             v.sheet = work.doc.active_sheet;
             v.face = work.doc.active_face;

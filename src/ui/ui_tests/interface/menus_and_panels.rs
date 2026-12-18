@@ -290,6 +290,26 @@ fn a_right_click_opens_a_menu_of_what_the_shape_can_do() {
     assert_eq!(h.state().work.doc.vectors.len(), 3, "pasted from the menu");
 }
 
+/// The person's ask: the right-click menu puts the chosen shape on another layer, and one undo
+/// puts it back.
+#[test]
+fn the_right_click_menu_moves_the_shape_to_another_layer() {
+    let mut h = job_with_square([5.0, 5.0]);
+    h.state_mut().work.doc.layers.push(crate::project::Layer::named("Holes"));
+    h.run();
+    let at = h.state().drawing.view2d.camera.to_screen([6.0, 5.0]);
+    right_click_at(&mut h, at);
+    h.get_all_by_label("Move to Layer").last().unwrap().hover();
+    h.run();
+    h.run();
+    h.get_all_by_label("Holes").last().unwrap().click();
+    h.run();
+    h.run();
+    assert_eq!(h.state().work.doc.vectors[0].layer, 1, "on the layer picked");
+    click(&mut h, "Undo");
+    assert_eq!(h.state().work.doc.vectors[0].layer, 0, "one undo puts it back");
+}
+
 /// The person's requests: the rules in one menu with the sketch tools, and the rotation centre on
 /// the selected shape's card, kept when asked and put back in the middle with a button.
 #[test]

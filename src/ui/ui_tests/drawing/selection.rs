@@ -244,6 +244,35 @@ fn a_pasted_copy_is_ready_to_move() {
     assert_eq!(crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap(), original, "the original stays");
 }
 
+/// The person's report: shapes copied from several layers were all pasted on the active one.
+/// Each copy keeps its own layer; one whose layer is gone goes on the active layer.
+#[test]
+fn a_pasted_copy_keeps_each_shapes_layer() {
+    let mut h = job_with_square([5.0, 5.0]);
+    let other = {
+        let doc = &mut h.state_mut().work.doc;
+        doc.layers.push(crate::project::Layer::named("Holes"));
+        let other = doc.layers.len() - 1;
+        let id = doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([1.0, 1.0], 1.0, 1.0, 0.0))], Prim::Free);
+        doc.vectors.iter_mut().find(|v| v.id() == id).unwrap().layer = other;
+        other
+    };
+    let all: Vec<u64> = h.state().work.doc.vectors.iter().map(|v| v.id()).collect();
+    h.state_mut().work.selection.shapes = all;
+    h.state_mut().copy_selected();
+    h.state_mut().work.doc.active_layer = 0;
+    h.state_mut().paste();
+    h.run();
+    let layers: Vec<usize> = h.state().work.doc.vectors[2..].iter().map(|v| v.layer).collect();
+    assert_eq!(layers, vec![0, other], "each copy on its shape's layer");
+    // A copy whose layer is gone, or locked, goes on the active layer.
+    h.state_mut().work.doc.layers[other].locked = true;
+    h.state_mut().paste();
+    h.run();
+    let layers: Vec<usize> = h.state().work.doc.vectors[4..].iter().map(|v| v.layer).collect();
+    assert_eq!(layers, vec![0, 0], "a locked layer gives the active one");
+}
+
 /// The person's report: opening the rules window made the selected shape's card disappear. The
 /// card stays, and the windows of that corner open beside it rather than over it.
 #[test]

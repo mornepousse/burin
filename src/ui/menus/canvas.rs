@@ -25,6 +25,10 @@ impl App {
             ui.separator();
         }
         let chosen = shape_rows(ui, &self.work, self.drawing.in_hand.tool, self.clipboard.held() > 0, &self.help.keys);
+        if some && self.work.doc.layers.len() > 1 {
+            ui.separator();
+            layer_menu(ui, &mut self.work);
+        }
         let mut to_other = false;
         if self.work.doc.job.two_sided {
             to_other = pictured_row(ui, Icon::SideBottom, tr("Copy to the other face"), "", some);
@@ -44,6 +48,26 @@ impl App {
             self.help.palette.action = Some(action);
             ui.ctx().request_repaint();
         }
+    }
+}
+
+/// The menu that puts the chosen shapes on another layer (the person's ask): each layer by name,
+/// the one they share ticked; a locked layer can't take them.
+fn layer_menu(ui: &mut Ui, work: &mut Work) {
+    let shared = work.shared_layer();
+    let mut picked = None;
+    super::scrolling_menu(ui, tr("Move to Layer"), |ui| {
+        for (i, layer) in work.doc.layers.iter().enumerate() {
+            let row = ui.add_enabled(!layer.locked, egui::Button::selectable(shared == Some(i), &layer.name));
+            if row.clicked() {
+                picked = Some(i);
+                ui.close();
+            }
+        }
+    });
+    if let Some(l) = picked.filter(|l| Some(*l) != shared) {
+        work.checkpoint();
+        work.put_selected_on_layer(l);
     }
 }
 

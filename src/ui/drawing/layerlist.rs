@@ -80,10 +80,7 @@ fn add_and_fill_layer_buttons(work: &mut Work, ui: &mut Ui) {
     let some = !work.selection.shapes.is_empty();
     if ui.add_enabled(some, egui::Button::new(tr("Move Selection to Active Layer"))).clicked() {
         work.checkpoint();
-        let layer = work.doc.active_layer;
-        for v in work.doc.vectors.iter_mut().filter(|v| work.selection.shapes.contains(&v.id())) {
-            v.layer = layer;
-        }
+        work.put_selected_on_layer(work.doc.active_layer);
     }
 }
 

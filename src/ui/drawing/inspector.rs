@@ -79,7 +79,7 @@ impl ShapeForms {
         let sides = box_turned(work).filter(|_| alone).unwrap_or(TurnedBox { angle: 0.0, lo, hi });
         let (long, tall) = (sides.hi[0] - sides.lo[0], sides.hi[1] - sides.lo[1]);
         let layers: Vec<String> = work.doc.layers.iter().map(|l| l.name.clone()).collect();
-        let shared_layer = shared_layer(work);
+        let shared_layer = work.shared_layer();
         let mut card = self.card_values(work, (lo, hi), zero, [long, tall], shared_layer);
         let mut typed = CardChanges::default();
         let count = work.selection.shapes.len();
@@ -111,7 +111,7 @@ impl ShapeForms {
             size_from_card(work, &sides, card.size_before, card.size);
         }
         if let Some(l) = card.layer.filter(|l| Some(*l) != shared_layer) {
-            selection_to_layer(work, l);
+            work.put_selected_on_layer(l);
         }
     }
 
@@ -140,28 +140,12 @@ impl ShapeForms {
     }
 }
 
-/// The layer all the selected shapes are on, when they share one.
-fn shared_layer(work: &Work) -> Option<usize> {
-    let mut found = work.chosen_vectors().map(|v| v.layer);
-    let first = found.next();
-    first.filter(|f| found.all(|l| l == *f))
-}
-
 /// Gives the selection the size typed in the card, from its own box's corner.
 fn size_from_card(work: &mut Work, sides: &TurnedBox, [long, tall]: [f64; 2], [w, h]: [f64; 2]) {
     let sx = if long > crate::geom::SAME && w > crate::geom::SAME { w / long } else { 1.0 };
     let sy = if tall > crate::geom::SAME && h > crate::geom::SAME { h / tall } else { 1.0 };
     let at = sides.lo;
     work.map_moving(sides.along(|p| [at[0] + (p[0] - at[0]) * sx, at[1] + (p[1] - at[1]) * sy]));
-    work.dirty = true;
-}
-
-/// Puts the selected shapes on the layer chosen in the card.
-fn selection_to_layer(work: &mut Work, l: usize) {
-    let ids = work.selection.shapes.clone();
-    for v in work.doc.vectors.iter_mut().filter(|v| ids.contains(&v.id())) {
-        v.layer = l;
-    }
     work.dirty = true;
 }
 

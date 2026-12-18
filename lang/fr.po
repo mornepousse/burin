@@ -12235,3 +12235,6 @@ msgstr "Trop petit pour les tenons des appuis"
 
 msgid "Two-Part Box"
 msgstr "Boîte en deux parties"
+
+msgid "Move to Layer"
+msgstr "Mettre sur le calque"

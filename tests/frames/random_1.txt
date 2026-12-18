@@ -321,7 +321,7 @@
 # right click
   2 shown=5e00
 # "Make the box"
-  1 shapes=[17, 27, 37, 49, 61, 67] status="6 panels made. Each kind of shape is on a layer of its own: make their toolpaths from them. Some go past the sheet: move them or make the sheet bigger." undo=6/0 project=d0d1c13a shown=d005
+  1 shapes=[17, 27, 37, 49, 61, 67] status="6 panels made. Each kind of shape is on a layer of its own: make their toolpaths from them. Some go past the sheet: move them or make the sheet bigger." undo=6/0 project=d0d1c13a shown=a4c5
   2 windows=["Merge Visible Toolpaths"] shown=f731
 # "Z zero on the machine bed" + type "(2+3)*4"
 # "Import a file: drawing, picture or 3D model"

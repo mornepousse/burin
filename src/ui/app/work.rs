@@ -120,6 +120,22 @@ impl Work {
         self.selection.shapes = keep;
     }
 
+    /// The layer all the selected shapes are on, when they share one.
+    pub(in crate::ui) fn shared_layer(&self) -> Option<usize> {
+        let mut found = self.chosen_vectors().map(|v| v.layer);
+        let first = found.next();
+        first.filter(|f| found.all(|l| l == *f))
+    }
+
+    /// Puts the selected shapes on layer `l`. The caller makes the undo step.
+    pub(in crate::ui) fn put_selected_on_layer(&mut self, l: usize) {
+        let ids = &self.selection.shapes;
+        for v in self.doc.vectors.iter_mut().filter(|v| ids.contains(&v.id())) {
+            v.layer = l;
+        }
+        self.dirty = true;
+    }
+
     pub(in crate::ui) fn translate_selected(&mut self, dx: f64, dy: f64) {
         let ids = self.moving_ids();
         self.doc.vectors.translate(&ids, dx, dy);
