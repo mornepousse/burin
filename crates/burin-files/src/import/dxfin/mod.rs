@@ -5,7 +5,7 @@
 //! they fill, dimensions the lines and words of their blocks, texts and paragraphs come in as
 //! texts. What is hidden, and what else isn't lines, is left out and counted. Burin's own reader.
 
-use super::{ImportedText, LeftOuts, SizeDoubt};
+use super::{Budget, ImportedText, LeftOuts, SizeDoubt};
 use burin_geometry::geom::Path;
 use placing::Placer;
 use sections::Sections;
@@ -43,6 +43,11 @@ pub struct Drawing {
 /// job's unit (`metric`: millimetres, else inches). Curves are drawn as closely on the part in
 /// either (`geom::arc_sag`).
 pub fn read(bytes: &[u8], metric: bool) -> Result<Drawing, String> {
+    read_within(bytes, metric, Budget::for_one_file())
+}
+
+/// `read`, making no more than `budget` allows.
+fn read_within(bytes: &[u8], metric: bool, budget: Budget) -> Result<Drawing, String> {
     if bytes.starts_with(b"AC10") {
         return Err(burin_base::i18n::tr("This is a DWG file, which Burin can't read: save the drawing as DXF instead.").into());
     }
@@ -50,7 +55,7 @@ pub fn read(bytes: &[u8], metric: bool) -> Result<Drawing, String> {
     let sections = Sections::of(&pairs::of(&text));
     let unit = unit::Unit::of_code(sections.unit_code);
     let scale = unit.as_ref().map_or(1.0, |u| u.in_job(metric));
-    let mut placer = Placer::new(&sections, burin_geometry::geom::arc_sag(metric));
+    let mut placer = Placer::new(&sections, burin_geometry::geom::arc_sag(metric), budget);
     placer.place_all(scale);
     let (shapes, texts, left_out) = placer.finish();
     Ok(Drawing { shapes, texts, left_out, size_doubt: unit::doubt(unit, sections.metric, metric) })
@@ -62,6 +67,8 @@ mod arcs_in_inches;
 mod tests;
 #[cfg(test)]
 mod tests_curves;
+#[cfg(test)]
+mod tests_hostile;
 #[cfg(test)]
 mod tests_texts;
 #[cfg(test)]

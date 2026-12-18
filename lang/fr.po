@@ -1264,6 +1264,9 @@ msgstr "formes 3D"
 msgid "copies of copies, too many to draw"
 msgstr "copies de copies, trop nombreuses pour être dessinées"
 
+msgid "shapes and texts past the most one file may give"
+msgstr "formes et textes au-delà de ce qu'un fichier peut donner"
+
 msgid "other things"
 msgstr "autres éléments"
 

@@ -1,9 +1,11 @@
 //! The outlines a hatching fills: each of its boundary loops as a closed shape, the filling itself
 //! left out.
 
+use super::polyline::unbow_within;
 use super::round;
 use super::spline::spline_points;
-use burin_geometry::geom::{unbow, Path, P};
+use crate::import::Budget;
+use burin_geometry::geom::{Path, P};
 
 /// The most loops, edges or points one hatching may hold: past it the file is damaged.
 const MOST: usize = 100_000;
@@ -44,14 +46,15 @@ impl Cursor<'_, '_> {
     }
 }
 
-/// The closed outlines of a hatching's boundary loops, curves within `sag`.
-pub(super) fn hatch_outlines(fields: &[(i32, &str)], sag: f64) -> Vec<Path> {
+/// The closed outlines of a hatching's boundary loops, curves within `sag`, each piece taken from
+/// `budget` before it is kept: it stops at the first one refused.
+pub(super) fn hatch_outlines(fields: &[(i32, &str)], sag: f64, budget: &mut Budget) -> Vec<Path> {
     let mut cursor = Cursor { fields, at: 0 };
     let loops = cursor.count(91);
     let mut out = Vec::new();
     for _ in 0..loops {
-        let Some(kind) = cursor.find(92) else { break };
-        let mut pts = if kind as i64 & 2 != 0 { polyline_loop(&mut cursor, sag) } else { edges_loop(&mut cursor, sag) };
+        let Some(kind) = cursor.find(92).filter(|_| !budget.is_used_up()) else { break };
+        let mut pts = if kind as i64 & 2 != 0 { polyline_loop(&mut cursor, sag, budget) } else { edges_loop(&mut cursor, sag, budget) };
         pts.dedup_by(|a, b| (a[0] - b[0]).hypot(a[1] - b[1]) < burin_geometry::geom::SAME);
         if pts.len() > 3 && pts.first() == pts.last() {
             pts.pop();
@@ -64,7 +67,7 @@ pub(super) fn hatch_outlines(fields: &[(i32, &str)], sag: f64) -> Vec<Path> {
 }
 
 /// A loop given as a polyline: its corners, and how far each side bows out when it says so.
-fn polyline_loop(cursor: &mut Cursor, sag: f64) -> Vec<P> {
+fn polyline_loop(cursor: &mut Cursor, sag: f64, budget: &mut Budget) -> Vec<P> {
     let bowed = cursor.find(72).is_some_and(|b| b != 0.0);
     // Whether it is closed: a loop always is.
     cursor.take(73);
@@ -75,11 +78,11 @@ fn polyline_loop(cursor: &mut Cursor, sag: f64) -> Vec<P> {
         corners.push(p);
         bulges.push(if bowed { cursor.take(42).unwrap_or(0.0) } else { 0.0 });
     }
-    unbow(&corners, &bulges, true, sag)
+    unbow_within(&corners, &bulges, true, sag, budget)
 }
 
 /// A loop given as edges: lines, arcs, parts of ellipses and splines, end to end.
-fn edges_loop(cursor: &mut Cursor, sag: f64) -> Vec<P> {
+fn edges_loop(cursor: &mut Cursor, sag: f64, budget: &mut Budget) -> Vec<P> {
     let count = cursor.count(93);
     let mut pts: Vec<P> = Vec::new();
     for _ in 0..count {
@@ -91,7 +94,7 @@ fn edges_loop(cursor: &mut Cursor, sag: f64) -> Vec<P> {
             4 => spline_edge(cursor),
             _ => None,
         };
-        let Some(edge) = edge else { break };
+        let Some(edge) = edge.filter(|edge| budget.take_points(edge.len())) else { break };
         pts.extend(edge);
     }
     pts

@@ -4,6 +4,7 @@
 
 mod affine;
 pub mod base64;
+mod budget;
 pub mod crv3d;
 pub mod dxfin;
 pub mod embroidery;
@@ -23,6 +24,7 @@ mod text;
 pub mod threemf;
 pub mod tools;
 
+pub(crate) use budget::Budget;
 pub use imported_text::ImportedText;
 pub use layered::Layered;
 pub use left_out::{LeftOut, LeftOuts};
