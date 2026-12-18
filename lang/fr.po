@@ -4071,6 +4071,15 @@ msgstr "[{t}] reste vide."
 msgid "Could not read it: {e}"
 msgstr "Lecture impossible : {e}"
 
+msgid "It names a place on the network or a device, not a file on this computer."
+msgstr "Il désigne un emplacement sur le réseau ou un périphérique, pas un fichier de cet ordinateur."
+
+msgid "It isn't an ordinary file."
+msgstr "Ce n'est pas un fichier ordinaire."
+
+msgid "It is larger than {} MB."
+msgstr "Il dépasse {} Mo."
+
 #. Preferences.
 msgid "Preferences..."
 msgstr "Préférences…"
