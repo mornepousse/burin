@@ -1,5 +1,6 @@
-//! Where the computer's `curl` is: always a full path where there is a known one, never a bare name
-//! (Windows would look in the program's own folder first, and a planted `curl.exe` there would run).
+//! Where the computer's own programs are (`curl`, the file window): always a full path where there is a
+//! known one, never a bare name (Windows would look in the program's own folder first, and a planted
+//! `curl.exe` or `explorer.exe` there would run).
 
 use std::path::{Path, PathBuf};
 
