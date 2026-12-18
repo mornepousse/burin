@@ -72,7 +72,9 @@ pub(super) fn begin_session() {
     let _ = STARTED_AT.set(Instant::now());
 }
 
-/// Notes something the person did: the name of a command, nothing they typed.
+/// Notes something the person did: the name of a command or the kind of control, one of Burin's own
+/// words. Never a name from the job (a file, a layer, a piece, a level) and nothing they typed: the
+/// report may leave the computer.
 pub(super) fn note(action: &str) {
     if let Ok(mut recent) = RECENT_ACTION_NAMES.lock() {
         if recent.len() == RECENT_ACTIONS {
@@ -249,7 +251,7 @@ pub(super) fn mark_seen(reports: &mut [Report]) {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn base_report(kind: &str, message: &str, location: &str) -> Report {
+pub(super) fn base_report(kind: &str, message: &str, location: &str) -> Report {
     let recent = RECENT_ACTION_NAMES.try_lock().map(|r| r.iter().cloned().collect()).unwrap_or_default();
     Report {
         format: REPORT_FORMAT.to_string(),

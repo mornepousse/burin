@@ -280,15 +280,23 @@ pub(super) fn button_words(ui: &Ui, text: &str, beside: f32, colour: Color32) ->
     ui.painter().layout(text.to_string(), FontId::proportional(12.0), colour, room)
 }
 
+/// A tool icon. Its tip may carry a name from the job (a layer, a piece, a picture's file), so the
+/// crash report is told only which icon was pressed, never the tip.
 pub(super) fn icon_button(ui: &mut Ui, icon: Icon, tip: &str, enabled: bool, active: bool) -> egui::Response {
-    icon_button_saying(ui, icon, tip, tip, enabled, active)
+    icon_button_noting(ui, icon, &format!("{icon:?} icon"), tip, tip, enabled, active)
 }
 
-/// The same, with more to say when the pointer rests on it than what it's called.
-pub(super) fn icon_button_saying(ui: &mut Ui, icon: Icon, name: &str, tip: &str, enabled: bool, active: bool) -> egui::Response {
+/// The same, with more to say when the pointer rests on it than what it's called. Its name is one of
+/// Burin's own fixed texts, so the crash report can be told it.
+pub(super) fn icon_button_saying(ui: &mut Ui, icon: Icon, name: &'static str, tip: &str, enabled: bool, active: bool) -> egui::Response {
+    icon_button_noting(ui, icon, name, name, tip, enabled, active)
+}
+
+/// An icon button; `noted` is all that the crash report is told when it is pressed.
+fn icon_button_noting(ui: &mut Ui, icon: Icon, noted: &str, name: &str, tip: &str, enabled: bool, active: bool) -> egui::Response {
     let (rect, resp) = ui.allocate_exact_size(vec2(ICON_SIDE, ICON_SIDE), if enabled { Sense::click() } else { Sense::hover() });
     if resp.clicked() {
-        crate::ui::crash::note(name);
+        crate::ui::crash::note(noted);
     }
     if active {
         ui.painter().rect_filled(rect, 7.0, theme::ACCENT_SOFT());

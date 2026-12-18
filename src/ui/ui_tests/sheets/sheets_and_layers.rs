@@ -195,3 +195,21 @@ fn a_toolpath_moves_to_another_sheet() {
     h.state_mut().do_undo();
     assert_eq!(h.state().work.doc.toolpaths[0].sheet, 0);
 }
+
+/// A name the person typed for a layer must never reach a crash report, which may be sent away.
+#[test]
+fn a_layer_name_never_reaches_the_crash_report() {
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    click(&mut h, "Layers");
+    click(&mut h, "Add New Layer...");
+    h.state_mut().work.doc.layers[1].name = "Zq-Client-Kitchen".into();
+    h.run();
+    click(&mut h, "Lock Zq-Client-Kitchen");
+    click(&mut h, "Show or hide Zq-Client-Kitchen");
+    assert!(h.state().work.doc.layers[1].locked, "the click reached the padlock");
+    let text = crate::ui::crash::base_report("Crash", "boom", "a.rs:1:1").text();
+    assert!(text.contains("Last actions"), "{text}");
+    assert!(!text.contains("Zq-Client-Kitchen"), "{text}");
+}
