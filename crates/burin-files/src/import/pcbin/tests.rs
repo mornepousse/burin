@@ -254,3 +254,35 @@ fn a_drill_file_with_no_number_format_says_so() {
         }
     }
 }
+
+/// How many points a board holds, all its objects together.
+fn points_of(b: &Board) -> usize {
+    b.objects.iter().flat_map(|o| o.1.iter()).map(|p| p.pts.len()).sum()
+}
+
+#[test]
+fn an_outline_of_endless_round_arcs_stops_at_the_point_limit() {
+    // Each whole circle of a metre is drawn in 256 steps from a command of about 20 bytes.
+    let arcs = "X0Y0I1000000000J0D01*\n".repeat(6_000);
+    let text = format!("%FSLAX46Y46*%\n%MOMM*%\n%ADD10C,0.1*%\nD10*\nG75*\nG03*\nX0Y0D02*\n{arcs}M02*\n");
+    let started = std::time::Instant::now();
+    let b = read("plate.gko", &text, 1.0);
+    assert!(points_of(&b) <= gerber::MOST_POINTS, "{}", points_of(&b));
+    assert!(!b.notes.is_empty(), "what was left out is said");
+    assert!(started.elapsed().as_secs() < 10, "{:?}", started.elapsed());
+}
+
+#[test]
+fn a_drill_file_with_endless_digits_or_drill_sizes_stays_quick() {
+    // A number format of more digits than any number has.
+    let text = ";FILE_FORMAT=18446744073709551615:18446744073709551615\nM48\nMETRIC\nT1C0.8\n%\nT1\nX1Y1\nM30\n";
+    let _ = read("x.drl", text, 1.0);
+    // Every hole drilled with a drill of its own: each size looked again through every hole.
+    let tools: String = (1..=60_000).map(|t| format!("T{t}C0.1\n")).collect();
+    let holes: String = (1..=60_000).map(|t| format!("T{t}\nX{t}Y1\n")).collect();
+    let text = format!("M48\nMETRIC,TZ\n{tools}%\n{holes}M30\n");
+    let started = std::time::Instant::now();
+    let b = read("x.drl", &text, 1.0);
+    assert_eq!(b.objects.len(), 60_000);
+    assert!(started.elapsed().as_secs() < 2, "{:?}", started.elapsed());
+}

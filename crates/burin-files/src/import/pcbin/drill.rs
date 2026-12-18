@@ -2,10 +2,11 @@
 
 use super::loops::{arc_points, combine, round, stadium};
 use super::{coordinate, stem_of, Board, ROUNDNESS_MM};
+use crate::import::local_budget::Budget;
 use crate::import::{SizeDoubt, Weight};
 use burin_geometry::geom::{Path, P};
 use i_overlay::core::overlay_rule::OverlayRule;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 /// How numbers may be written, when the file doesn't say: digits before the point and after it,
 /// the usual one first.
@@ -15,6 +16,9 @@ const INCH_FORMATS: [(usize, usize); 3] = [(2, 4), (3, 3), (1, 5)];
 const MOST_REPEATS: usize = 10_000;
 /// The most holes of a file.
 const MOST_HOLES: usize = 500_000;
+/// The most points made from one file, slots routed and the circles of holes together: beyond,
+/// it is damaged or made to fill the memory.
+const MOST_POINTS: usize = 20_000_000;
 
 /// Where the reading of a drill file stands: how its numbers are written, its drill sizes, the
 /// tool in hand, and the holes and slots found so far.
@@ -44,6 +48,8 @@ struct Drill {
     /// The holes of a pattern to be repeated, first and last, and how far its last copy went.
     pattern: Option<(usize, usize)>,
     pattern_shift: P,
+    /// The points that may still be made.
+    budget: Budget,
 }
 
 impl Drill {
@@ -68,6 +74,7 @@ impl Drill {
             words: false,
             pattern: None,
             pattern_shift: [0.0, 0.0],
+            budget: Budget::new(MOST_POINTS),
         }
     }
 
@@ -285,9 +292,12 @@ impl Drill {
             Some(r) => round_centre(self.at, p, r, clockwise),
             None => [self.at[0] + self.number(upper, 'I').unwrap_or(0.0), self.at[1] + self.number(upper, 'J').unwrap_or(0.0)],
         });
-        match centre {
-            Some(c) => self.route.extend(arc_points(self.at, p, c, clockwise, ROUNDNESS_MM * self.per_mm)),
-            None => self.route.push(p),
+        let line = match centre {
+            Some(c) => arc_points(self.at, p, c, clockwise, ROUNDNESS_MM * self.per_mm),
+            None => vec![p],
+        };
+        if self.budget.take(line.len()) {
+            self.route.extend(line);
         }
     }
 
@@ -301,31 +311,52 @@ impl Drill {
     }
 
     /// What was read, as circles and slots on a layer per drill size named after `stem`.
-    fn finish(self, stem: &str, tol: f64) -> Board {
+    fn finish(mut self, stem: &str, tol: f64) -> Board {
         let size_doubt = self.doubt();
-        let (per_mm, holes, slots) = (self.per_mm, self.holes, self.slots);
+        let per_mm = self.per_mm;
         let mut unknown_tool = 0usize;
-        let mut sizes: Vec<u32> = holes.iter().map(|h| h.0).chain(slots.iter().map(|s| s.0)).collect();
-        sizes.sort();
-        sizes.dedup();
+        // The holes and slots of each drill size, the smallest number first, each in its order.
+        let mut by_tool: BTreeMap<u32, (Vec<P>, Vec<Vec<P>>)> = BTreeMap::new();
+        for (t, c) in std::mem::take(&mut self.holes) {
+            by_tool.entry(t).or_default().0.push(c);
+        }
+        for (t, line) in std::mem::take(&mut self.slots) {
+            by_tool.entry(t).or_default().1.push(line);
+        }
         let mut board = Board { size_doubt, ..Default::default() };
-        for t in sizes {
+        for (t, (holes, slots)) in by_tool {
             let Some(&d) = self.tools.get(&t) else {
-                unknown_tool += holes.iter().filter(|h| h.0 == t).count() + slots.iter().filter(|s| s.0 == t).count();
+                unknown_tool += holes.len() + slots.len();
                 continue;
             };
             let r = d * per_mm / 2.0;
             let layer = format!("{stem} {}", size_name(d, per_mm));
-            for (_, c) in holes.iter().filter(|h| h.0 == t) {
-                board.objects.push((layer.clone(), vec![Path::closed(round(*c, r, tol))]));
+            for c in holes {
+                let circle = round(c, r, tol);
+                if self.budget.take(circle.len()) {
+                    board.objects.push((layer.clone(), vec![Path::closed(circle)]));
+                }
             }
             let slot_layer = tf!("{} slots {}", stem, size_name(d, per_mm));
-            for (_, line) in slots.iter().filter(|s| s.0 == t) {
-                let loops: Vec<Vec<P>> = line.windows(2).map(|w| stadium(w[0], w[1], 2.0 * r, tol)).collect();
+            for line in slots {
+                let mut loops: Vec<Vec<P>> = Vec::new();
+                for w in line.windows(2) {
+                    let band = stadium(w[0], w[1], 2.0 * r, tol);
+                    if !self.budget.take(band.len()) {
+                        break;
+                    }
+                    loops.push(band);
+                }
+                if self.budget.spent() {
+                    continue;
+                }
                 for l in combine(&[], &loops, OverlayRule::Union) {
                     board.objects.push((slot_layer.clone(), vec![Path::closed(l)]));
                 }
             }
+        }
+        if self.budget.spent() {
+            board.notes.push(burin_base::i18n::tr("The file draws more than Burin can take in: part of it was left out.").to_string());
         }
         if unknown_tool > 0 {
             board.notes.push(tn!(

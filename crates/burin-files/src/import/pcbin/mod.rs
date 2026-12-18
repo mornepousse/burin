@@ -70,7 +70,12 @@ pub fn read_drill_again(name: &str, text: &str, per_mm: f64, choice: usize) -> B
 
 /// A whole number written with or without its point: `digits` whole digits and `decimals` after,
 /// with the leading zeros left out (`lead_omitted`) or the trailing ones.
+/// The most digits a number's format is taken to have, before or after its point.
+const MOST_DIGITS: usize = 30;
+
 fn coordinate(text: &str, digits: usize, decimals: usize, lead_omitted: bool) -> Option<f64> {
+    // A format of more digits than any number has, as a damaged file may say, counts as that many.
+    let (digits, decimals) = (digits.min(MOST_DIGITS), decimals.min(MOST_DIGITS));
     if text.contains('.') {
         return text.parse().ok();
     }

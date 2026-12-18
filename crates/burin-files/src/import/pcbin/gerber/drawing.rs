@@ -46,16 +46,26 @@ impl Gerber {
     }
 
     /// A drawing move (D01): a region's side, or a line and the band the aperture leaves along it.
+    /// Each point is taken from the budget before it is kept; past it, the move is left out.
     pub(super) fn draw(&mut self, target: &Target, unit: f64) {
+        if self.budget.spent() {
+            return;
+        }
         let (at, next) = (self.at, target.next);
         // The points the move goes through, after `at`.
         let path: Vec<P> =
             if self.mode == 1 { vec![next] } else { arc_points(at, next, self.arc_centre(next, target.offset), self.mode == 2, self.tol) };
         if self.region {
+            if !self.budget.take(path.len() + usize::from(self.contour.is_empty())) {
+                return;
+            }
             if self.contour.is_empty() {
                 self.contour.push(at);
             }
             self.contour.extend(path);
+            return;
+        }
+        if !self.budget.take(path.len() + 1) {
             return;
         }
         // Each move on its own, joined at the end (programs draw some twice).
@@ -66,14 +76,24 @@ impl Gerber {
         let Some(ap) = self.aperture_in_hand(unit) else { return };
         let mut from = at;
         for p in path {
-            self.batch.extend(ap.stroke(from, p, self.tol));
+            let band = ap.stroke(from, p, self.tol);
+            if !self.budget.take(points(&band)) {
+                return;
+            }
+            self.batch.extend(band);
             from = p;
         }
     }
 
     /// A flash (D03): the aperture's shape put down at `next`.
     pub(super) fn flash(&mut self, next: P, unit: f64) {
+        if self.budget.spent() {
+            return;
+        }
         let Some(ap) = self.aperture_in_hand(unit) else { return };
+        if !self.budget.take(points(&ap.loops) + ap.loops.len()) {
+            return;
+        }
         if self.outline {
             // A flash on an outline file is a hole or a mark: kept as its outline.
             for l in ap.loops {
@@ -120,6 +140,9 @@ impl Gerber {
                 "{} lines or pads are drawn with a pen the file doesn't give: check that nothing is missing.",
                 self.no_aperture
             ));
+        }
+        if self.budget.spent() {
+            board.notes.push(burin_base::i18n::tr("The file draws more than Burin can take in: part of it was left out.").to_string());
         }
         if self.old_settings {
             board.notes.push(burin_base::i18n::tr("The file moves, scales or reverses its whole drawing the old way, which Burin doesn't follow: check its size and place.").to_string());

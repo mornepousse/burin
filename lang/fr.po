@@ -7265,6 +7265,9 @@ msgstr[1] "{} traits ou pastilles sont dessinés avec une plume que le fichier n
 msgid "The file moves, scales or reverses its whole drawing the old way, which Burin doesn't follow: check its size and place."
 msgstr "Le fichier déplace, agrandit ou inverse tout son dessin à l'ancienne manière, que Burin ne suit pas : vérifiez sa taille et sa place."
 
+msgid "The file draws more than Burin can take in: part of it was left out."
+msgstr "Le fichier dessine plus que Burin ne peut en prendre : une partie a été laissée de côté."
+
 #. Reports sent straight to the author through the relay.
 msgid "Report a Problem..."
 msgstr "Signaler un problème…"
