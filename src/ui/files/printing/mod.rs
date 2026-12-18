@@ -17,6 +17,7 @@ use crate::ui::theme::MUTED;
 mod print_folder;
 
 pub(crate) use crate::export::printing::{pdf, Paper, PrintSetup};
+#[cfg(not(target_arch = "wasm32"))]
 pub(crate) use print_folder::remove_print_folder;
 
 /// The Print Setup command.

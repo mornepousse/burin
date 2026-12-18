@@ -26,7 +26,8 @@ pub(crate) fn write_print_pdf(bytes: &[u8]) -> std::io::Result<PathBuf> {
     }
 }
 
-/// Removes the printed PDFs and their folder: Burin is closing.
+/// Removes the printed PDFs and their folder: Burin is closing (a window of a computer; a page has none).
+#[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn remove_print_folder() {
     let taken = FOLDER.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take();
     if let Some(folder) = taken {

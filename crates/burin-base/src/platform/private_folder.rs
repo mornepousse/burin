@@ -17,9 +17,13 @@ static MADE: AtomicUsize = AtomicUsize::new(0);
 /// Makes a new folder in the temporary folder, named `prefix` and 32 random hexadecimal digits, that only
 /// this user can open (mode 0700 where there is such a thing). A name already taken is never reused.
 pub fn private_folder(prefix: &str) -> io::Result<PathBuf> {
-    let mut builder = std::fs::DirBuilder::new();
+    let builder = std::fs::DirBuilder::new();
     #[cfg(unix)]
-    std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
+    let builder = {
+        let mut builder = builder;
+        std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
+        builder
+    };
     let mut last = io::Error::new(io::ErrorKind::AlreadyExists, "no free folder name");
     for _ in 0..TRIES {
         let folder = std::env::temp_dir().join(format!("{prefix}-{}", random_digits()));
