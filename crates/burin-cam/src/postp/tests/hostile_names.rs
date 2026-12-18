@@ -82,5 +82,69 @@ fn ordinary_names_are_written_as_they_are() {
     let paths = [PostPath { name: "Contour extérieur 90°", tool: &tool, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: None }];
     let out = render(planetcnc, &paths, &job(), None);
     assert!(out.contains("(End Mill (3 mm))"), "{out}");
-    assert!(out.contains("(Contour extérieur 90°)"), "{out}");
+    assert!(out.contains("(Contour extérieur 90 deg)"), "the degree sign in plain letters, as for tools: {out}");
+}
+
+/// A machine file of the kind a person writes for their own machine: no list of characters to
+/// change, and two names in one comment.
+const OWN_POST: &str = "POST_NAME = \"Own\"\nFILE_EXTENSION = \"nc\"\nbegin HEADER\n\"( [TOOLPATH_NAME] [TOOLNAME] )\"\n\"([TOOLPATH_NAME])\"\n\"; [TOOLNAME]\"\nbegin RAPID_MOVE\n\"G0 [X] [Y] [Z]\"\nbegin FEED_MOVE\n\"G1 [X] [Y] [Z]\"\nbegin FOOTER\n\"M30\"\n";
+
+fn written_with(def: &PostDef, path_name: &str, tool_name: &str) -> String {
+    let mut tool = default_tools().into_iter().find(|t| t.metric).unwrap();
+    tool.name = tool_name.into();
+    let moves = moves();
+    let paths = [PostPath { name: path_name, tool: &tool, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: None }];
+    render(def, &paths, &job(), None)
+}
+
+#[test]
+fn a_bracket_group_is_kept_only_where_the_comment_ends_after_it() {
+    let def = PostDef::parse(OWN_POST, &|_| None).unwrap();
+    let out = written_with(&def, "x(y)", "G0 Z-30");
+    for line in out.lines() {
+        assert!(!live_part(line).contains("-30"), "{line:?}\n{out}");
+    }
+    assert!(out.contains("( x[y] G0 Z-30 )"), "{out}");
+    assert!(out.contains("(x(y))"), "a group just before the comment's end stays: {out}");
+}
+
+/// Words that make LinuxCNC act on a comment: show it, write it to a file, open a file.
+const ACTIVE_WORDS: [&str; 13] =
+    ["msg", "debug", "print", "log", "logopen", "logappend", "logclose", "py", "pyrun", "pyreload", "abort", "probeopen", "probeclose"];
+
+/// Whether a comment of the line starts with one of the words LinuxCNC acts on.
+fn has_active_comment(line: &str) -> bool {
+    line.split('(').skip(1).any(|after| {
+        let word: String = after.trim_start().chars().take_while(char::is_ascii_alphabetic).collect::<String>().to_lowercase();
+        ACTIVE_WORDS.contains(&word.as_str())
+    })
+}
+
+#[test]
+fn a_name_cannot_make_a_comment_the_machine_acts_on() {
+    let linuxcnc = library().iter().find(|d| d.name == "LinuxCNC (*.ngc)").unwrap();
+    for (path, tool) in [("LOGOPEN,/tmp/x", "  msg,hello"), ("Debug, here", "PROBEOPEN f"), ("py,import os", "abort,stop")] {
+        let notes = format!("{path}\nLOGAPPEND,x");
+        let moves = moves();
+        let mut t = default_tools().into_iter().find(|t| t.metric).unwrap();
+        t.name = tool.into();
+        let paths = [PostPath { name: path, tool: &t, moves: &moves, dwell: 0.0, steps: None, notes: &notes, slow: None }];
+        for def in [linuxcnc, &PostDef::parse(OWN_POST, &|_| None).unwrap()] {
+            let out = render(def, &paths, &PostJob { notes: &notes, file_name: "logclose,f", ..job() }, None);
+            for line in out.lines() {
+                assert!(!has_active_comment(line), "{}: {line:?}\n{out}", def.name);
+            }
+        }
+    }
+    // An ordinary name that only starts like one of the words is left alone.
+    let out = written_with(linuxcnc, "Pyramid", "Logo bit");
+    assert!(out.contains("Pyramid") && out.contains("Logo bit"), "{out}");
+}
+
+#[test]
+fn a_list_of_characters_to_change_cannot_put_a_line_break_back() {
+    let text = OWN_POST.replace("POST_NAME", "SUBSTITUTE = \"x[10]\"\nPOST_NAME");
+    let def = PostDef::parse(&text, &|_| None).unwrap();
+    let out = written_with(&def, "axG0 Z-40", "6 mm");
+    assert!(!out.lines().any(|l| l.trim_start().starts_with("G0 Z-40")), "{out}");
 }
