@@ -14,6 +14,9 @@ pub struct Read {
     pub metric: Option<bool>,
     /// Lines with something Burin doesn't follow, such as a work offset or a canned cycle.
     pub skipped: Vec<String>,
+    /// The first of the moves whose height is known: those before it come ahead of any height the
+    /// file gives, so their Z is only where reading started.
+    pub height_known_from: usize,
 }
 
 /// What the machine has been told so far, as a file is read line by line.
@@ -27,6 +30,9 @@ struct Reading {
     metric: Option<bool>,
     moves: Vec<Move>,
     skipped: Vec<String>,
+    /// Whether the file has given a height yet.
+    height_known: bool,
+    height_known_from: Option<usize>,
 }
 
 impl Reading {
@@ -39,6 +45,14 @@ impl Reading {
         let said = self.said_by(raw, &w);
         if !said.has_axis {
             return;
+        }
+        // A move in the machine's own positions, or by way of its home: where it ends isn't
+        // somewhere on the work.
+        if w.iter().any(|(letter, v)| *letter == 'G' && [28.0, 30.0, 53.0].contains(v)) {
+            return;
+        }
+        if self.height_known && self.height_known_from.is_none() {
+            self.height_known_from = Some(self.moves.len());
         }
         match self.motion {
             0 => self.moves.push(Move { p: said.target, rapid: true, join: false }),
@@ -74,6 +88,7 @@ impl Reading {
                     };
                     target[k] = if self.absolute { v } else { at[k] + v };
                     has_axis = true;
+                    self.height_known |= k == 2 && self.absolute;
                 }
                 ('I', v) => i = Some(v),
                 ('J', v) => j = Some(v),
@@ -93,7 +108,8 @@ impl Reading {
             (i, j, _) if self.centres_absolute => Some([i.unwrap_or(at[0]), j.unwrap_or(at[1])]),
             (i, j, _) => Some([at[0] + i.unwrap_or(0.0), at[1] + j.unwrap_or(0.0)]),
         };
-        let tolerance = if self.metric == Some(false) { ARC_TOLERANCE_MM / 25.4 } else { ARC_TOLERANCE_MM };
+        // A file that doesn't say its unit may be in inches: close enough for either.
+        let tolerance = if self.metric == Some(true) { ARC_TOLERANCE_MM } else { ARC_TOLERANCE_MM / 25.4 };
         match centre {
             Some(c) => self.moves.extend(arc_points(at, target, c, clockwise, tolerance).into_iter().map(|p| Move {
                 p,
@@ -125,11 +141,14 @@ pub fn read(text: &str) -> Read {
         metric: None,
         moves: Vec::new(),
         skipped: Vec::new(),
+        height_known: false,
+        height_known_from: None,
     };
     for raw in text.lines() {
         reading.line(raw);
     }
-    Read { moves: reading.moves, metric: reading.metric, skipped: reading.skipped }
+    let height_known_from = reading.height_known_from.unwrap_or(reading.moves.len());
+    Read { moves: reading.moves, metric: reading.metric, skipped: reading.skipped, height_known_from }
 }
 
 /// The centre of an arc given by its radius: a negative radius takes the long way round.
@@ -225,6 +244,16 @@ mod tests {
         assert!(r.skipped.is_empty());
         assert_eq!(read("G20\nG0X1Y2").metric, Some(false));
         assert_eq!(read("G28 X0\nG0 X1").skipped, ["G28 X0"]);
+    }
+
+    #[test]
+    fn moves_in_the_machines_own_positions_and_heights_not_yet_given_are_told() {
+        let r = read("G0 X5 Y5\nG0 Z5\nG53 G0 Z-10\nG28 G91 Z0\nG90\nG1 Z-1");
+        let points: Vec<[f64; 3]> = r.moves.iter().map(|m| m.p).collect();
+        assert_eq!(points, [[5.0, 5.0, 0.0], [5.0, 5.0, 5.0], [5.0, 5.0, -1.0]], "no move to a machine position");
+        assert_eq!(r.height_known_from, 1, "the first move's height is only where reading started");
+        assert_eq!(read("G0 X1 Y1 Z1").height_known_from, 0);
+        assert_eq!(read("G0 X1").height_known_from, 1);
     }
 
     #[test]

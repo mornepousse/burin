@@ -63,10 +63,7 @@ fn every_machine_file_reads_back_as_its_toolpath() {
             a.work.doc.job = job_in(units);
             (a.work.doc.job.datum, a.work.doc.job.z_on_bed) = (datum, on_bed);
             let tp = cut(units);
-            let planetcnc = (0..a.machining.machine_files.posts.count())
-                .find(|i| a.machining.machine_files.posts.name(*i).starts_with("PlanetCNC"))
-                .unwrap();
-            for post in (0..toolpath::POSTS.len()).chain([planetcnc]) {
+            for post in 0..a.machining.machine_files.posts.count() {
                 for arcs in [false, true] {
                     a.machining.machine_files.posts.index = post;
                     a.machining.machine_files.output.arcs = arcs;
@@ -276,13 +273,16 @@ fn a_fast_move_the_toolpath_does_not_make_is_caught_in_its_file() {
     let f = |p: [f64; 3]| Move { p, rapid: false, join: false };
     let path =
         [r([0.0, 0.0, 20.0]), r([0.0, 0.0, 5.0]), f([0.0, 0.0, -2.0]), f([50.0, 0.0, -2.0]), f([50.0, 50.0, -2.0]), r([50.0, 50.0, 20.0])];
-    let path = super::file_follows::Expected { cuts: path.to_vec(), ways: path.to_vec() };
+    let path = super::file_follows::Expected { cuts: path.to_vec(), lowest_fast: 5.0 };
     let file = "G21 G90\nG0 X0 Y0 Z20\nG0 Z5\nG1 Z-2 F100\nG1 X50\nG1 Y50\nG0 Z20\n";
     let read = crate::cam::gcodein::read(file);
-    assert_eq!(super::file_follows::file_strays(&read.moves, &path, 0.2).0, 0, "the file as written");
+    assert_eq!(super::file_follows::file_strays(&read, &path, 0.2).0, 0, "the file as written");
+    // The trips home a machine file adds of its own, above the work, are not strays.
+    let read = crate::cam::gcodein::read(&format!("G21 G90\nG0 Z40\nG0 X-10 Y-10\n{}G0 Z40\nG0 X0 Y0\n", &file[8..]));
+    assert_eq!(super::file_follows::file_strays(&read, &path, 0.2).0, 0, "with trips home");
     // A line slipped in, as a name with a line break once could: a fast plunge into the work.
     let read = crate::cam::gcodein::read(&file.replace("G1 X50\n", "G1 X50\nG0 Z-40\nG0 Z-2\n"));
-    let (count, at) = super::file_follows::file_strays(&read.moves, &path, 0.2);
+    let (count, at) = super::file_follows::file_strays(&read, &path, 0.2);
     assert!(count > 0, "the fast move down is caught");
     assert!((at[2] + 40.0).abs() < 1e-6, "{at:?}");
 }

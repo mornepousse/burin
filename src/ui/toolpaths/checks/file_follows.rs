@@ -29,10 +29,21 @@ impl MachineFiles {
                 .map(|m| toolpath::Move { p: [(m.p[0] - origin[0]) * k, (m.p[1] - origin[1]) * k, (m.p[2] + z_shift) * k], ..*m })
                 .collect()
         };
-        let expected = Expected { cuts: in_file(tp.moves()), ways: in_file(&written_from) };
+        let cuts = in_file(tp.moves());
+        // The file's own trips to the machine's home and its clearance height are fast moves too.
+        let machine = doc.machine_on_job();
+        let own = [machine.home(), [0.0, 0.0, machine.safe_z()]].map(|p| toolpath::Move { p, rapid: true, join: false });
+        let lowest_fast = cuts
+            .iter()
+            .chain(&in_file(&written_from))
+            .chain(&in_file(&own))
+            .filter(|m| m.rapid)
+            .map(|m| m.p[2])
+            .fold(f64::INFINITY, f64::min);
+        let expected = Expected { cuts, lowest_fast };
         let mm = if doc.job.units == Units::Mm { 1.0 } else { 1.0 / 25.4 };
         let limit = FILE_STRAY_MM * mm * k;
-        let (count, at) = file_strays(&read.moves, &expected, limit);
+        let (count, at) = file_strays(&read, &expected, limit);
         if count == 0 {
             return None;
         }
@@ -54,21 +65,25 @@ impl MachineFiles {
     }
 }
 
-/// What the machine file should follow: the toolpath as it is, and the moves the file was written
-/// from (the same, with the ways in and out the file takes to and from the machine's home).
+/// What the machine file should follow: the toolpath as it is, and how low its fast moves go, the
+/// ways in and out the file is written with counted. The trips to and from the machine's home a
+/// machine file adds of its own are not among the toolpath's moves, but they stay above that.
 pub(super) struct Expected {
     pub cuts: Vec<toolpath::Move>,
-    pub ways: Vec<toolpath::Move>,
+    pub lowest_fast: f64,
 }
 
 /// How many points of the file read back stray from the toolpath, and the first of them: every
-/// place the file cuts that the toolpath doesn't, every place it goes fast that the file wasn't
-/// written to (a fast move slipped in can plunge into the work), then every place the toolpath
-/// cuts that the file misses.
-pub(super) fn file_strays(read: &[toolpath::Move], expected: &Expected, limit: f64) -> (usize, [f64; 3]) {
-    let points = |moves: &[toolpath::Move], rapid: bool| moves.iter().filter(|m| m.rapid == rapid).map(|m| m.p).collect::<Vec<_>>();
-    let (wrong, first) = strays(&points(read, false), &expected.cuts, limit);
-    let (wrong_fast, first_fast) = strays(&points(read, true), &expected.ways, limit);
-    let (missed, missed_at) = strays(&points(&expected.cuts, false), read, limit);
-    (wrong + wrong_fast + missed, first.or(first_fast).or(missed_at).unwrap_or_default())
+/// place the file cuts that the toolpath doesn't, every fast move that goes lower than the
+/// toolpath's own ever do (a fast move slipped in can plunge into the work), then every place the
+/// toolpath cuts that the file misses.
+/// A fast move ahead of any height the file gives is at a height not known, and isn't judged.
+pub(super) fn file_strays(file: &crate::cam::gcodein::Read, expected: &Expected, limit: f64) -> (usize, [f64; 3]) {
+    let read = file.moves.as_slice();
+    let cut_points = |moves: &[toolpath::Move]| moves.iter().filter(|m| !m.rapid).map(|m| m.p).collect::<Vec<_>>();
+    let (wrong, first) = strays(&cut_points(read), &expected.cuts, limit);
+    let too_low: Vec<[f64; 3]> =
+        read.iter().skip(file.height_known_from).filter(|m| m.rapid && m.p[2] < expected.lowest_fast - limit).map(|m| m.p).collect();
+    let (missed, missed_at) = strays(&cut_points(&expected.cuts), read, limit);
+    (wrong + too_low.len() + missed, first.or(too_low.first().copied()).or(missed_at).unwrap_or_default())
 }
