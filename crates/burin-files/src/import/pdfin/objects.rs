@@ -2,7 +2,7 @@
 
 use super::find;
 use super::streams::stream_data;
-use crate::import::local_budget::Budget;
+use crate::import::budget_local::Budget;
 use std::collections::HashMap;
 
 /// Objects read in at most.

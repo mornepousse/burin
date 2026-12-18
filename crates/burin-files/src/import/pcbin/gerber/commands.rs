@@ -35,7 +35,7 @@ impl Gerber {
             old_settings: false,
             flashes: 0,
             regions: 0,
-            budget: Budget::new(MOST_POINTS),
+            budget: Budget::new(POINT_BUDGET),
         }
     }
 

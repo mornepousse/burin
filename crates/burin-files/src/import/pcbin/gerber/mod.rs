@@ -4,7 +4,7 @@ use super::aperture::{aperture_of, Aperture};
 use super::block::{copied, places, Block, Use};
 use super::loops::{anticlockwise, arc_points, combine, moved};
 use super::{coordinate, ending, stem_of, Board, ROUNDNESS_MM};
-use crate::import::local_budget::Budget;
+use crate::import::budget_local::Budget;
 use burin_geometry::geom::{signed_area, Path, P};
 use i_overlay::core::overlay_rule::OverlayRule;
 use std::collections::HashMap;
@@ -15,13 +15,13 @@ mod drawing;
 /// Gerber endings that mean the board's outline.
 const OUTLINE_ENDINGS: &[&str] = &["gko", "gm1", "gml", "gm"];
 
-/// The most points made from one file, lines, outlines and copies together: beyond, it is
+/// The points made from one file, lines, outlines and copies together: beyond, it is
 /// damaged or made to fill the memory.
 #[cfg(not(test))]
-pub(super) const MOST_POINTS: usize = 20_000_000;
+pub(super) const POINT_BUDGET: usize = 20_000_000;
 /// Smaller in tests, so a hostile file reaches it quickly.
 #[cfg(test)]
-pub(super) const MOST_POINTS: usize = 1_000_000;
+pub(super) const POINT_BUDGET: usize = 1_000_000;
 
 /// How deep parts drawn on their own go one in another.
 const DEEPEST_BLOCK: usize = 8;
@@ -151,12 +151,12 @@ fn is_set(numbers: &str, usual: f64) -> bool {
     numbers.split(|c: char| c.is_ascii_alphabetic()).filter_map(|n| n.trim().parse::<f64>().ok()).any(|n| n != 0.0 && n != usual)
 }
 
-/// How what is drawn dark, or clear, joins what the file has drawn so far.
 /// How many points loops hold together.
 fn points(loops: &[Vec<P>]) -> usize {
     loops.iter().map(Vec::len).sum()
 }
 
+/// How what is drawn dark, or clear, joins what the file has drawn so far.
 fn polarity_rule(dark: bool) -> OverlayRule {
     if dark {
         OverlayRule::Union

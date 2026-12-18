@@ -17,19 +17,17 @@ pub(super) fn read_settings(d: &[u8]) -> Vec<(String, Setting)> {
     let mut i = 0;
     while i + 4 < d.len() {
         if let Some((name, after)) = name_at(d, i) {
-            {
-                let value = match u32_at(d, after) {
-                    Some(0) => f64_at(d, after + 4).map(|v| (Setting::Number(v), after + 12)),
-                    Some(1) => u32_at(d, after + 4).map(|v| (Setting::Whole(v), after + 8)),
-                    Some(2) => d.get(after + 4).map(|v| (Setting::Flag(*v != 0), after + 5)),
-                    Some(3) => text_at(d, after + 4).map(|(t, e)| (Setting::Text(t), e)),
-                    _ => None,
-                };
-                if let Some((v, e)) = value {
-                    out.push((name, v));
-                    i = e;
-                    continue;
-                }
+            let value = match u32_at(d, after) {
+                Some(0) => f64_at(d, after + 4).map(|v| (Setting::Number(v), after + 12)),
+                Some(1) => u32_at(d, after + 4).map(|v| (Setting::Whole(v), after + 8)),
+                Some(2) => d.get(after + 4).map(|v| (Setting::Flag(*v != 0), after + 5)),
+                Some(3) => text_at(d, after + 4).map(|(t, e)| (Setting::Text(t), e)),
+                _ => None,
+            };
+            if let Some((v, e)) = value {
+                out.push((name, v));
+                i = e;
+                continue;
             }
         }
         i += 1;

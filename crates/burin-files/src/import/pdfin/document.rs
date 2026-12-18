@@ -3,9 +3,9 @@
 use super::layers::hidden_layers;
 use super::objects::*;
 use super::painter::{Document, Found, Painter};
-use super::streams::{stream_data, MOST_UNPACKED_IN_ALL};
+use super::streams::{stream_data, UNPACKED_BYTES_BUDGET};
 use super::{dedupe, find, Drawing};
-use crate::import::local_budget::Budget;
+use crate::import::budget_local::Budget;
 use burin_base::i18n::tr;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -24,11 +24,13 @@ struct Pdf<'a> {
     hidden: HashSet<u32>,
     budget: RefCell<Budget>,
     forms: RefCell<HashMap<u32, Option<Rc<[u8]>>>>,
+    /// The resources of each form, looked up once.
+    form_resources: RefCell<HashMap<u32, Option<Rc<[u8]>>>>,
 }
 
 pub(super) fn read_pdf(bytes: &[u8], scale: f64, sag: f64) -> Result<Drawing, String> {
     let mut objects = objects_of(bytes);
-    let mut budget = Budget::new(MOST_UNPACKED_IN_ALL);
+    let mut budget = Budget::new(UNPACKED_BYTES_BUDGET);
     unpack_object_streams(bytes, &mut objects, &mut budget);
     if is_locked(bytes, &objects) {
         return Err(tr("This PDF file is protected by a password or a lock: save it again without one.").into());
@@ -36,7 +38,7 @@ pub(super) fn read_pdf(bytes: &[u8], scale: f64, sag: f64) -> Result<Drawing, St
     let root = root_of(bytes, &objects);
     let hidden = root.map_or_else(HashSet::new, |r| hidden_layers(&objects, &r.text));
     let pages = pages_of(&objects, root);
-    let pdf = Pdf { bytes, hidden, objects, budget: RefCell::new(budget), forms: RefCell::new(HashMap::new()) };
+    let pdf = Pdf { bytes, hidden, objects, budget: RefCell::new(budget), forms: RefCell::default(), form_resources: RefCell::default() };
     let Some(&page) = pages.first() else {
         return Err(tr("No page was found in this PDF file.").into());
     };
@@ -55,8 +57,10 @@ pub(super) fn read_pdf(bytes: &[u8], scale: f64, sag: f64) -> Result<Drawing, St
         said.push(tr("Part of this file couldn't be unpacked: check that nothing is missing.").into());
     }
     let mut painter = Painter::new(pdf.page_matrix(page, scale), sag);
-    painter.resources =
-        pdf.inherited(page, b"/Resources").and_then(|o| resolve_dict(&pdf.objects, &o.text, b"/Resources")).unwrap_or_default();
+    painter.resources = pdf
+        .inherited(page, b"/Resources")
+        .and_then(|o| resolve_dict(&pdf.objects, &o.text, b"/Resources"))
+        .map_or_else(|| Rc::from([]), Rc::from);
     painter.run(&content, false, &pdf);
     Ok(Drawing { objects: dedupe(painter.objects), left_out: painter.left_out, said })
 }
@@ -165,8 +169,8 @@ impl Pdf<'_> {
 }
 
 impl Document for Pdf<'_> {
-    fn found(&self, name: &[u8], resources: &[u8]) -> Option<Found> {
-        let xobjects = resolve_dict(&self.objects, resources, b"/XObject")?;
+    fn found(&self, name: &[u8], resources: &Rc<[u8]>, work: &mut Budget) -> Option<Found> {
+        let xobjects = looked_up(&self.objects, resources, b"/XObject", work)?;
         let number = dict_ref(&xobjects, name)?;
         let o = self.objects.get(&number)?;
         if dict_ref(&o.text, b"/OC").is_some_and(|layer| self.layer_hidden(layer)) {
@@ -179,19 +183,34 @@ impl Document for Pdf<'_> {
             return None;
         }
         let m = dict_array(&self.objects, &o.text, b"/Matrix").and_then(|m| m.try_into().ok()).unwrap_or([1.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
-        let inner = resolve_dict(&self.objects, &o.text, b"/Resources");
+        let inner = self
+            .form_resources
+            .borrow_mut()
+            .entry(number)
+            .or_insert_with(|| resolve_dict(&self.objects, &o.text, b"/Resources").map(Rc::from))
+            .clone();
         let content = self
             .forms
             .borrow_mut()
             .entry(number)
             .or_insert_with(|| stream_data(self.bytes, o, &mut self.budget.borrow_mut()).map(Rc::from))
             .clone();
-        Some(Found::Form(content?, m, inner.unwrap_or_else(|| resources.to_vec())))
+        Some(Found::Form(content?, m, inner.unwrap_or_else(|| resources.clone())))
     }
 
-    fn hidden(&self, name: &[u8], resources: &[u8]) -> bool {
-        resolve_dict(&self.objects, resources, b"/Properties")
+    fn hidden(&self, name: &[u8], resources: &[u8], work: &mut Budget) -> bool {
+        looked_up(&self.objects, resources, b"/Properties", work)
             .and_then(|p| dict_ref(&p, name))
             .is_some_and(|layer| self.layer_hidden(layer))
     }
+}
+
+/// The dictionary under `key` in some resources, what is read to find it taken from `work`:
+/// the resources, then the dictionary found. None once `work` is spent.
+fn looked_up(objects: &HashMap<u32, Object>, resources: &[u8], key: &[u8], work: &mut Budget) -> Option<Vec<u8>> {
+    if !work.take(resources.len()) {
+        return None;
+    }
+    let found = resolve_dict(objects, resources, key)?;
+    work.take(found.len()).then_some(found)
 }

@@ -2,17 +2,17 @@
 //! force, or gathered into a path that is drawn when the file says so.
 
 use super::types::Ink;
-use crate::import::local_budget::Budget;
+use crate::import::budget_local::Budget;
 use crate::import::{LeftOut, LeftOuts};
 use burin_geometry::geom::{Path, P, SAME};
 
-/// The most points made from one file, gathered or drawn: beyond, it is damaged or made to fill
+/// The points made from one file, gathered or drawn: beyond, it is damaged or made to fill
 /// the memory.
 #[cfg(not(test))]
-const MOST_POINTS: usize = 20_000_000;
+const POINT_BUDGET: usize = 20_000_000;
 /// Smaller in tests, so a hostile file reaches it quickly.
 #[cfg(test)]
-const MOST_POINTS: usize = 1_000_000;
+const POINT_BUDGET: usize = 1_000_000;
 
 /// The lines drawn, each with its colour, and the figure and path in hand.
 #[derive(Debug)]
@@ -40,7 +40,7 @@ impl Default for Canvas {
             gathering: None,
             gathered: Vec::new(),
             lines: Vec::new(),
-            budget: Budget::new(MOST_POINTS),
+            budget: Budget::new(POINT_BUDGET),
             figure_cut: false,
             left_out: LeftOuts::default(),
         }
@@ -64,6 +64,16 @@ impl Canvas {
     pub(super) fn finish(mut self, ink: Ink) -> (Vec<(usize, Path)>, LeftOuts) {
         self.end_figure(false, ink);
         (self.lines, self.left_out)
+    }
+
+    /// How many more points may be made.
+    pub(super) fn room_left(&self) -> usize {
+        self.budget.left()
+    }
+
+    /// The figure in hand couldn't be made whole: it is left out when it ends.
+    pub(super) fn cut_figure(&mut self) {
+        self.figure_cut = true;
     }
 
     /// Goes on with the figure in hand to these points, starting it at `from`.

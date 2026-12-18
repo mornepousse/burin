@@ -48,10 +48,10 @@ fn groups_inside_groups_without_end_stay_quick_small_and_shallow() {
     let objects = find_objects(&d, &[[1; 16]]);
     assert_eq!(objects.len(), 2 * n as usize);
     let started = Instant::now();
-    let members = group_members(&objects);
+    let members = group_members(&objects).0;
     let listed: usize = members.values().map(Vec::len).sum();
-    assert!(listed <= crate::import::crv3d::groups::MOST_LISTED, "{listed}");
-    let tree = group_tree(&objects, &|_| None);
+    assert!(listed <= crate::import::crv3d::groups::LISTED_SHAPE_BUDGET, "{listed}");
+    let tree = group_tree(&objects, &|_| None).0;
     let deepest = tree.iter().map(|g| depth(&SavedItem::Group(g.clone()))).max().unwrap_or(0);
     assert!(deepest <= crate::import::crv3d::groups::DEEPEST + 1, "{deepest}");
     assert!(started.elapsed().as_secs() < 2, "{:?}", started.elapsed());
@@ -67,9 +67,9 @@ fn groups_saying_they_hold_a_million_shapes_stay_quick() {
     d.extend(object(n, None, false));
     let objects = find_objects(&d, &[[1; 16]]);
     let started = Instant::now();
-    let members = group_members(&objects);
+    let members = group_members(&objects).0;
     assert_eq!(members.len(), n as usize);
-    let _: Vec<SavedGroup> = group_tree(&objects, &|_| None);
+    let _: Vec<SavedGroup> = group_tree(&objects, &|_| None).0;
     assert!(started.elapsed().as_secs() < 2, "{:?}", started.elapsed());
 }
 
@@ -114,4 +114,19 @@ fn many_wanted_marks_are_found_in_one_pass() {
     sheet.named_shapes((0..n).map(mark).collect(), &mut drawn, &mut used);
     assert!(drawn.shapes.is_empty());
     assert!(started.elapsed().as_secs() < 2, "{:?}", started.elapsed());
+}
+
+#[test]
+fn a_project_whose_groups_go_past_the_limits_says_so() {
+    use crate::import::crv3d::samples::{compound, layer, material};
+    let n = 3_000u32;
+    let mut d = layer(&[1; 16], "Cut", [0, 0, 0]);
+    for k in 0..n {
+        d.extend(object(k, Some(2), true));
+    }
+    for k in 0..n {
+        d.extend(object(n + k, None, false));
+    }
+    let p = crate::import::crv3d::read(&compound(&material([0.0; 3], [100.0, 100.0, 10.0], 0), &d)).unwrap();
+    assert!(p.cut_short, "what was left out is said");
 }

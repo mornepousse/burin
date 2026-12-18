@@ -2,7 +2,7 @@
 
 use super::loops::{arc_points, combine, round, stadium};
 use super::{coordinate, stem_of, Board, ROUNDNESS_MM};
-use crate::import::local_budget::Budget;
+use crate::import::budget_local::Budget;
 use crate::import::{SizeDoubt, Weight};
 use burin_geometry::geom::{Path, P};
 use i_overlay::core::overlay_rule::OverlayRule;
@@ -16,9 +16,13 @@ const INCH_FORMATS: [(usize, usize); 3] = [(2, 4), (3, 3), (1, 5)];
 const MOST_REPEATS: usize = 10_000;
 /// The most holes of a file.
 const MOST_HOLES: usize = 500_000;
-/// The most points made from one file, slots routed and the circles of holes together: beyond,
-/// it is damaged or made to fill the memory.
-const MOST_POINTS: usize = 20_000_000;
+/// The points made from one file, slots routed and the circles of holes together: beyond, it is
+/// damaged or made to fill the memory.
+#[cfg(not(test))]
+const POINT_BUDGET: usize = 20_000_000;
+/// Smaller in tests, so a hostile file reaches it quickly.
+#[cfg(test)]
+const POINT_BUDGET: usize = 1_000_000;
 
 /// Where the reading of a drill file stands: how its numbers are written, its drill sizes, the
 /// tool in hand, and the holes and slots found so far.
@@ -74,7 +78,7 @@ impl Drill {
             words: false,
             pattern: None,
             pattern_shift: [0.0, 0.0],
-            budget: Budget::new(MOST_POINTS),
+            budget: Budget::new(POINT_BUDGET),
         }
     }
 
@@ -310,6 +314,20 @@ impl Drill {
         self.guessed.then(|| SizeDoubt::new(said, Weight::Real, choices.to_vec(), 10f64.powi(before as i32)))
     }
 
+    /// The bands a drill of radius `r` leaves along a routed line, each taken from the budget
+    /// before it is kept; none once the budget is spent.
+    fn bands(&mut self, line: &[P], r: f64, tol: f64) -> Option<Vec<Vec<P>>> {
+        let mut loops: Vec<Vec<P>> = Vec::new();
+        for w in line.windows(2) {
+            let band = stadium(w[0], w[1], 2.0 * r, tol);
+            if !self.budget.take(band.len()) {
+                return None;
+            }
+            loops.push(band);
+        }
+        Some(loops)
+    }
+
     /// What was read, as circles and slots on a layer per drill size named after `stem`.
     fn finish(mut self, stem: &str, tol: f64) -> Board {
         let size_doubt = self.doubt();
@@ -339,17 +357,7 @@ impl Drill {
             }
             let slot_layer = tf!("{} slots {}", stem, size_name(d, per_mm));
             for line in slots {
-                let mut loops: Vec<Vec<P>> = Vec::new();
-                for w in line.windows(2) {
-                    let band = stadium(w[0], w[1], 2.0 * r, tol);
-                    if !self.budget.take(band.len()) {
-                        break;
-                    }
-                    loops.push(band);
-                }
-                if self.budget.spent() {
-                    continue;
-                }
+                let Some(loops) = self.bands(&line, r, tol) else { continue };
                 for l in combine(&[], &loops, OverlayRule::Union) {
                     board.objects.push((slot_layer.clone(), vec![Path::closed(l)]));
                 }

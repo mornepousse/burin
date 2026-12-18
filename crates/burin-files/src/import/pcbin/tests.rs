@@ -267,7 +267,7 @@ fn an_outline_of_endless_round_arcs_stops_at_the_point_limit() {
     let text = format!("%FSLAX46Y46*%\n%MOMM*%\n%ADD10C,0.1*%\nD10*\nG75*\nG03*\nX0Y0D02*\n{arcs}M02*\n");
     let started = std::time::Instant::now();
     let b = read("plate.gko", &text, 1.0);
-    assert!(points_of(&b) <= gerber::MOST_POINTS, "{}", points_of(&b));
+    assert!(points_of(&b) <= gerber::POINT_BUDGET, "{}", points_of(&b));
     assert!(!b.notes.is_empty(), "what was left out is said");
     assert!(started.elapsed().as_secs() < 10, "{:?}", started.elapsed());
 }
@@ -285,4 +285,14 @@ fn a_drill_file_with_endless_digits_or_drill_sizes_stays_quick() {
     let b = read("x.drl", &text, 1.0);
     assert_eq!(b.objects.len(), 60_000);
     assert!(started.elapsed().as_secs() < 2, "{:?}", started.elapsed());
+}
+
+#[test]
+fn a_drill_file_of_huge_holes_stops_at_the_point_limit() {
+    // A drill a kilometre wide: each hole is a circle of 256 points.
+    let holes: String = (0..5_000).map(|k| format!("X{k}Y1\n")).collect();
+    let text = format!("M48\nMETRIC,TZ\nT1C1000000.0\n%\nT1\n{holes}M30\n");
+    let b = read("x.drl", &text, 1.0);
+    assert!(points_of(&b) <= 1_000_000, "{}", points_of(&b));
+    assert!(!b.notes.is_empty(), "what was left out is said");
 }

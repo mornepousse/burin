@@ -48,7 +48,7 @@ fn unfound_sources() {
                 println!("  mark is shape {k}: n {} closed {} box {lo:?} {hi:?}", p.shapes[k].1.pts.len(), p.shapes[k].1.closed);
             }
         }
-        for (g, members) in group_members(&objects) {
+        for (g, members) in group_members(&objects).0 {
             if members.iter().any(|m| m.as_slice() == want.as_slice()) {
                 println!("  in group {:02x?}", &g[..4]);
             }

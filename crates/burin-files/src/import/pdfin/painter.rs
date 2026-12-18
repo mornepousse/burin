@@ -3,38 +3,48 @@
 use super::commands::Commands;
 use super::find;
 use super::postscript::ShortNames;
-use crate::import::local_budget::Budget;
+use crate::import::budget_local::Budget;
 use crate::import::{LeftOut, LeftOuts};
 use burin_geometry::geom::{Path, P};
+use std::rc::Rc;
 
 /// How deep forms within forms are followed.
 const DEEPEST_FORM: usize = 6;
 
 /// The most forms drawn, copies counted.
 const MOST_FORMS: usize = 20_000;
-/// The most points made from one file, copies kept by `gsave` counted: beyond, it is damaged
-/// or made to fill the memory.
+/// The points made from one file, copies kept by `gsave` counted: beyond, it is damaged or made
+/// to fill the memory.
 #[cfg(not(test))]
-pub(super) const MOST_POINTS: usize = 20_000_000;
+pub(super) const POINT_BUDGET: usize = 20_000_000;
 /// Smaller in tests, so a hostile file reaches it quickly.
 #[cfg(test)]
-pub(super) const MOST_POINTS: usize = 1_000_000;
+pub(super) const POINT_BUDGET: usize = 1_000_000;
+/// The bytes read again to draw forms and look things up in resources, each time counted: a
+/// long form drawn many times, or long resources looked through at every mark, would otherwise
+/// take hours.
+#[cfg(not(test))]
+const WORK_BYTES_BUDGET: usize = 2_000_000_000;
+/// Smaller in tests, so a hostile file reaches it quickly.
+#[cfg(test)]
+const WORK_BYTES_BUDGET: usize = 20_000_000;
 /// The most of the drawing's state kept to be brought back.
 const MOST_SAVED: usize = 10_000;
 
-/// What a page's drawing draws with, kept beside it in the file.
+/// What a page's drawing draws with, kept beside it in the file. Each look-up takes what it
+/// reads from `work`, and finds nothing once it is spent.
 pub(super) trait Document {
     /// What `Do` draws, by its name among the resources given.
-    fn found(&self, name: &[u8], resources: &[u8]) -> Option<Found>;
+    fn found(&self, name: &[u8], resources: &Rc<[u8]>, work: &mut Budget) -> Option<Found>;
     /// Whether the layer of this name is hidden.
-    fn hidden(&self, name: &[u8], resources: &[u8]) -> bool;
+    fn hidden(&self, name: &[u8], resources: &[u8], work: &mut Budget) -> bool;
 }
 
 /// What `Do` draws.
 pub(super) enum Found {
     /// A form: its content (unpacked once however often it is drawn), its matrix, and its own
     /// resources.
-    Form(std::rc::Rc<[u8]>, [f64; 6], Vec<u8>),
+    Form(Rc<[u8]>, [f64; 6], Rc<[u8]>),
     Picture,
     /// Something on a hidden layer.
     Hidden,
@@ -44,10 +54,10 @@ pub(super) enum Found {
 pub(super) struct NoDocument;
 
 impl Document for NoDocument {
-    fn found(&self, _: &[u8], _: &[u8]) -> Option<Found> {
+    fn found(&self, _: &[u8], _: &Rc<[u8]>, _: &mut Budget) -> Option<Found> {
         None
     }
-    fn hidden(&self, _: &[u8], _: &[u8]) -> bool {
+    fn hidden(&self, _: &[u8], _: &[u8], _: &mut Budget) -> bool {
         false
     }
 }
@@ -63,12 +73,8 @@ struct Pen {
     placed: bool,
     /// Points of the path were refused by the budget: it is left out whole.
     cut: bool,
-}
-
-impl Pen {
-    fn points(&self) -> usize {
-        self.path.iter().map(|p| p.pts.len()).sum::<usize>() + self.current.len()
-    }
+    /// The points the path holds, counted as they are made.
+    points: usize,
 }
 
 /// Follows a page's drawing commands, with the transforms in force.
@@ -80,7 +86,7 @@ pub(super) struct Painter {
     pen: Pen,
     pub(super) objects: Vec<Vec<Path>>,
     pub(super) left_out: LeftOuts,
-    pub(super) resources: Vec<u8>,
+    pub(super) resources: Rc<[u8]>,
     depth: usize,
     forms_drawn: usize,
     /// The marked parts open, each with whether it is on a hidden layer.
@@ -92,6 +98,8 @@ pub(super) struct Painter {
     text_counted: bool,
     /// The points that may still be made, copies of the path kept by `gsave` counted.
     budget: Budget,
+    /// The bytes that may still be read again for forms and look-ups.
+    work: Budget,
 }
 
 impl Painter {
@@ -103,14 +111,15 @@ impl Painter {
             pen: Pen::default(),
             objects: Vec::new(),
             left_out: LeftOuts::default(),
-            resources: Vec::new(),
+            resources: Rc::from([]),
             depth: 0,
             forms_drawn: 0,
             marked: Vec::new(),
             short_names: ShortNames::default(),
             unseen_text: false,
             text_counted: false,
-            budget: Budget::new(MOST_POINTS),
+            budget: Budget::new(POINT_BUDGET),
+            work: Budget::new(WORK_BYTES_BUDGET),
         }
     }
 
@@ -118,6 +127,7 @@ impl Painter {
     /// is none.
     fn room(&mut self, n: usize) -> bool {
         if self.budget.take(n) {
+            self.pen.points += n;
             return true;
         }
         self.pen.cut = true;
@@ -205,7 +215,7 @@ impl Painter {
     /// definitions) and knows PostScript's and Illustrator's names for the same commands.
     pub(super) fn run(&mut self, data: &[u8], postscript: bool, document: &dyn Document) {
         let mut text = Commands::new(data);
-        while text.i < data.len() {
+        while text.i < data.len() && !self.work.spent() {
             if text.skip() {
                 if let Some((name, body)) = text.procedure.take().filter(|_| postscript) {
                     self.short_names.define(&name, body);
@@ -222,9 +232,8 @@ impl Painter {
             }
             // Inline pictures: skipped up to their end.
             if word == b"BI" && !postscript {
-                if let Some(e) = find(data, b"EI", text.i) {
-                    text.i = e + 2;
-                }
+                // With no end, the rest is the picture: searched once, not again at each `BI`.
+                text.i = find(data, b"EI", text.i).map_or(data.len(), |e| e + 2);
                 self.leave_out(LeftOut::Picture);
                 text.done();
                 continue;
@@ -304,7 +313,11 @@ impl Painter {
     /// The start and the end of a marked part, which may be on a hidden layer.
     fn layer(&mut self, word: &[u8], text: &Commands, document: &dyn Document) {
         match word {
-            b"BDC" => self.marked.push(text.name_before == b"/OC" && document.hidden(&text.last_name, &self.resources)),
+            b"BDC" => {
+                let hidden = text.name_before == b"/OC" && document.hidden(&text.last_name, &self.resources, &mut self.work);
+                self.stop_if_worn_out();
+                self.marked.push(hidden);
+            }
             b"BMC" => self.marked.push(false),
             b"EMC" => {
                 self.marked.pop();
@@ -319,7 +332,14 @@ impl Painter {
             return;
         }
         // The copy of the path is counted as made: one past the budget leaves the path out.
-        let pen = with_path.then(|| if self.room(self.pen.points()) { self.pen.clone() } else { Pen { cut: true, ..Pen::default() } });
+        let pen = with_path.then(|| {
+            if self.budget.take(self.pen.points) {
+                self.pen.clone()
+            } else {
+                self.pen.cut = true;
+                Pen { cut: true, ..Pen::default() }
+            }
+        });
         self.saved.push((self.ctm, pen));
     }
 
@@ -403,7 +423,11 @@ impl Painter {
 
     /// `Do`: what is called `name` drawn in place, a form under its own matrix and resources.
     fn form(&mut self, name: &[u8], document: &dyn Document) {
-        let (content, m, inner) = match document.found(name, &self.resources) {
+        let found = document.found(name, &self.resources, &mut self.work);
+        if self.stop_if_worn_out() {
+            return;
+        }
+        let (content, m, inner) = match found {
             Some(Found::Form(content, m, inner)) => (content, m, inner),
             Some(Found::Picture) => return self.leave_out(LeftOut::Picture),
             Some(Found::Hidden) => return self.left_out.add(LeftOut::Hidden),
@@ -411,6 +435,11 @@ impl Painter {
         };
         if self.depth >= DEEPEST_FORM || self.forms_drawn >= MOST_FORMS {
             return self.left_out.add(LeftOut::TooMany);
+        }
+        // The form is read again in full, its resources looked through again.
+        if !self.work.take(content.len() + inner.len()) {
+            self.stop_if_worn_out();
+            return;
         }
         self.forms_drawn += 1;
         let (saved_ctm, saved_res, open) = (self.ctm, std::mem::replace(&mut self.resources, inner), self.marked.len());
@@ -421,6 +450,16 @@ impl Painter {
         self.ctm = saved_ctm;
         self.resources = saved_res;
         self.marked.truncate(open);
+    }
+
+    /// Once the bytes read again are spent, what the page draws from there is left out, said
+    /// once. Whether it is spent.
+    fn stop_if_worn_out(&mut self) -> bool {
+        let spent = self.work.spent();
+        if spent && self.left_out.of(LeftOut::TooMany) == 0 {
+            self.left_out.add(LeftOut::TooMany);
+        }
+        spent
     }
 
     /// The pen put somewhere without drawing.

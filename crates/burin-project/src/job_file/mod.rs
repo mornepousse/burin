@@ -61,6 +61,9 @@ pub fn not_read(p: &Project) -> Vec<String> {
     if p.job_type == 2 {
         said.push(tr("It is a rotary job, which Burin doesn't have: it opens as a flat one."));
     }
+    if p.cut_short {
+        said.push(tr("Its groups go beyond what Burin reads: some groups, or the shapes their toolpaths cut, may be missing."));
+    }
     said.into_iter().map(str::to_string).collect()
 }
 

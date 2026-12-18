@@ -219,3 +219,17 @@ fn a_path_gathered_and_never_drawn_stops_at_the_point_limit() {
     assert!(d.left_out.of(LeftOut::TooMany) > 0, "{:?}", d.left_out);
     assert!(started.elapsed().as_secs() < 10);
 }
+
+#[test]
+fn a_record_of_endless_curves_stops_at_the_point_limit() {
+    // One record of 10,000 curves of 400 steps each: made only while there is room for them.
+    let corner = [-2_000_000_000, 2_000_000_000];
+    let mut values = w(&[0, 0, 0, 0, 1 + 3 * 10_000, 0, 0]);
+    for k in 0..30_000 {
+        values.extend(w(&[corner[k % 2], corner[(k + 1) % 2]]));
+    }
+    let d = read_mm(&emf(&[(2, values)]));
+    let points: usize = d.paths.iter().map(|p| p.pts.len()).sum();
+    assert!(points <= 1_000_000, "{points}");
+    assert!(d.left_out.of(LeftOut::TooMany) > 0, "{:?}", d.left_out);
+}

@@ -3,6 +3,10 @@
 use super::bytes::{u16_at, u32_at};
 use std::collections::HashSet;
 
+#[cfg(test)]
+#[path = "compound_tests.rs"]
+mod tests;
+
 /// Sector numbers from this one up are marks (end of chain, free, table), not places in the file.
 const FIRST_SECTOR_MARK: u32 = 0xFFFF_FFFC;
 
@@ -19,9 +23,9 @@ pub(super) struct Compound<'a> {
 }
 
 impl<'a> Compound<'a> {
-    fn sector_data(bytes: &'a [u8], size: usize, index: u32) -> Option<&'a [u8]> {
+    fn sector_data(bytes: &[u8], size: usize, index: u32) -> Option<&[u8]> {
         // A sector past the end of a cut-short file reads as empty: what remains may still be whole.
-        let from = (index as usize + 1).checked_mul(size)?;
+        let from = (index as usize).checked_add(1)?.checked_mul(size)?;
         Some(bytes.get(from..from.saturating_add(size).min(bytes.len())).unwrap_or(&[]))
     }
 
@@ -57,10 +61,22 @@ impl<'a> Compound<'a> {
         let dir_start = u32_at(bytes, 48)?;
         let cutoff = u32_at(bytes, 56)? as u64;
         let mini_fat_start = u32_at(bytes, 60)?;
+        let fat = Self::fat(bytes, sector, Self::fat_sectors(bytes, sector)?)?;
+        let entries = Self::entries(&Self::chained(bytes, sector, &fat, dir_start)?)?;
+        let mini = match entries.first() {
+            Some(Some(root)) => Self::chained(bytes, sector, &fat, root.start)?,
+            _ => Vec::new(),
+        };
+        let mini_fat = words(&Self::chained(bytes, sector, &fat, mini_fat_start)?);
+        Some(Compound { bytes, sector, mini_sector, cutoff, fat, mini_fat, mini, entries })
+    }
+
+    /// The sectors holding the table of sectors: those the header names, then those of the
+    /// extended table. That table has no more sectors than the file, and none twice.
+    fn fat_sectors(bytes: &[u8], sector: usize) -> Option<Vec<u32>> {
         let mut difat_at = u32_at(bytes, 68)?;
         let difat_count = u32_at(bytes, 72)?;
         let mut fat_sectors: Vec<u32> = (0..109).filter_map(|i| u32_at(bytes, 76 + i * 4)).collect();
-        // The extended table has no more sectors than the file, and none twice.
         let file_sectors = bytes.len() / sector + 1;
         let mut difat_seen = HashSet::new();
         for _ in 0..(difat_count as usize).min(file_sectors) {
@@ -68,24 +84,38 @@ impl<'a> Compound<'a> {
                 break;
             }
             let s = Self::sector_data(bytes, sector, difat_at)?;
-            let words: Vec<u32> = s.as_chunks::<4>().0.iter().map(|c| u32::from_le_bytes(*c)).collect();
+            let words = words(s);
             let (next, rest) = words.split_last()?;
             fat_sectors.extend_from_slice(rest);
             difat_at = *next;
         }
-        let words = |s: &[u8]| s.as_chunks::<4>().0.iter().map(|c| u32::from_le_bytes(*c)).collect::<Vec<u32>>();
+        Some(fat_sectors)
+    }
+
+    /// The table of sectors. A sector of it named twice is read once: the table is never longer
+    /// than the file.
+    fn fat(bytes: &[u8], sector: usize, fat_sectors: Vec<u32>) -> Option<Vec<u32>> {
         let mut fat = Vec::new();
-        // A sector of the table named twice is read once: the table is never longer than the file.
         let mut fat_seen = HashSet::new();
         for s in fat_sectors.into_iter().filter(|s| *s < FIRST_SECTOR_MARK) {
             if fat_seen.insert(s) {
                 fat.extend(words(Self::sector_data(bytes, sector, s)?));
             }
         }
-        let mut directory = Vec::new();
-        for s in Self::chain(&fat, dir_start) {
-            directory.extend_from_slice(Self::sector_data(bytes, sector, s)?);
+        Some(fat)
+    }
+
+    /// The bytes of the sectors chained from `start`, in order.
+    fn chained(bytes: &[u8], sector: usize, fat: &[u32], start: u32) -> Option<Vec<u8>> {
+        let mut out = Vec::new();
+        for s in Self::chain(fat, start) {
+            out.extend_from_slice(Self::sector_data(bytes, sector, s)?);
         }
+        Some(out)
+    }
+
+    /// The directory's entries, none where an entry's name can't be.
+    fn entries(directory: &[u8]) -> Option<Vec<Option<Entry>>> {
         let mut entries = Vec::new();
         for e in directory.as_chunks::<128>().0 {
             let len = u16_at(e, 64)? as usize;
@@ -104,17 +134,7 @@ impl<'a> Compound<'a> {
                 size: u32_at(e, 120)? as u64,
             }));
         }
-        let mut mini = Vec::new();
-        if let Some(Some(root)) = entries.first() {
-            for s in Self::chain(&fat, root.start) {
-                mini.extend_from_slice(Self::sector_data(bytes, sector, s)?);
-            }
-        }
-        let mut mini_fat = Vec::new();
-        for s in Self::chain(&fat, mini_fat_start) {
-            mini_fat.extend(words(Self::sector_data(bytes, sector, s)?));
-        }
-        Some(Compound { bytes, sector, mini_sector, cutoff, fat, mini_fat, mini, entries })
+        Some(entries)
     }
 
     /// Looks for a name among the siblings under `node`, which are kept as a tree: the left
@@ -179,82 +199,7 @@ struct Entry {
     size: u64,
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    const END: u32 = 0xFFFF_FFFE;
-    const NONE: u32 = 0xFFFF_FFFF;
-
-    fn put(b: &mut [u8], at: usize, v: u32) {
-        b[at..at + 4].copy_from_slice(&v.to_le_bytes());
-    }
-
-    /// A header of 512-byte sectors, its table's sectors given, the directory at `dir`.
-    fn header(fat: &[u32], dir: u32, difat: (u32, u32)) -> Vec<u8> {
-        let mut h = vec![0u8; 512];
-        h[..8].copy_from_slice(&[0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1]);
-        h[30..32].copy_from_slice(&9u16.to_le_bytes());
-        h[32..34].copy_from_slice(&6u16.to_le_bytes());
-        put(&mut h, 48, dir);
-        put(&mut h, 56, 4096);
-        put(&mut h, 60, END);
-        put(&mut h, 68, difat.0);
-        put(&mut h, 72, difat.1);
-        for i in 0..109 {
-            put(&mut h, 76 + i * 4, fat.get(i).copied().unwrap_or(NONE));
-        }
-        h
-    }
-
-    fn entry(name: &str, kind: u8, child: u32, start: u32, size: u32) -> Vec<u8> {
-        let mut e = vec![0u8; 128];
-        let units: Vec<u16> = name.encode_utf16().collect();
-        for (i, u) in units.iter().enumerate() {
-            e[i * 2..i * 2 + 2].copy_from_slice(&u.to_le_bytes());
-        }
-        e[64..66].copy_from_slice(&((units.len() as u16 + 1) * 2).to_le_bytes());
-        e[66] = kind;
-        put(&mut e, 68, NONE);
-        put(&mut e, 72, NONE);
-        put(&mut e, 76, child);
-        put(&mut e, 116, start);
-        put(&mut e, 120, size);
-        e
-    }
-
-    #[test]
-    fn a_table_of_sectors_that_loops_on_itself_stays_the_size_of_the_file() {
-        // One sector of the extended table, naming sector 0 127 times, then itself as the next,
-        // said to be followed 2000 times.
-        let mut bytes = header(&[], END, (0, 2000));
-        let mut sector = vec![0u8; 512];
-        put(&mut sector, 508, 0);
-        bytes.extend(sector);
-        let started = std::time::Instant::now();
-        let c = Compound::open(&bytes).unwrap();
-        assert!(c.fat.len() * 4 <= bytes.len(), "a table of {} entries from {} bytes", c.fat.len(), bytes.len());
-        assert!(started.elapsed().as_secs() < 2);
-    }
-
-    #[test]
-    fn a_stream_whose_sectors_loop_is_read_once_round() {
-        // Sector 0 the table, 1 the directory, 2 the stream, which goes on to itself.
-        let mut bytes = header(&[0], 1, (END, 0));
-        let mut fat = vec![0u8; 512];
-        for (k, v) in [0xFFFF_FFFD, END, 2].into_iter().chain(std::iter::repeat_n(NONE, 125)).enumerate() {
-            put(&mut fat, k * 4, v);
-        }
-        bytes.extend(fat);
-        let mut dir = Vec::new();
-        dir.extend(entry("Root Entry", 5, 1, END, 0));
-        dir.extend(entry("VectorData", 1, 2, 0, 0));
-        dir.extend(entry("2dDataV2", 2, NONE, 2, 0x7FFF_FFFF));
-        dir.resize(512, 0);
-        bytes.extend(dir);
-        bytes.extend(vec![7u8; 512]);
-        let c = Compound::open(&bytes).unwrap();
-        let s = c.stream("VectorData", "2dDataV2").unwrap();
-        assert!(s.len() <= bytes.len(), "a stream of {} bytes from {} bytes", s.len(), bytes.len());
-    }
+/// Little-endian 32-bit words, as the tables hold them.
+fn words(s: &[u8]) -> Vec<u32> {
+    s.as_chunks::<4>().0.iter().map(|c| u32::from_le_bytes(*c)).collect()
 }

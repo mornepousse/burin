@@ -1,18 +1,18 @@
 //! The groups of shapes on the sheet.
 
 use super::objects::Object;
-use crate::import::local_budget::Budget;
+use crate::import::budget_local::Budget;
 use std::collections::HashMap;
 
 /// How deep groups within groups are kept as such: deeper, a group's shapes come in as one list.
 pub(super) const DEEPEST: usize = 64;
-/// The most shapes looked at to list what the groups hold, all groups together: past it the file
-/// is damaged or made to fill the memory.
+/// The shapes looked at to list what the groups hold, all groups together: past it the file is
+/// damaged or made to fill the memory.
 #[cfg(not(test))]
-pub(super) const MOST_LISTED: usize = 5_000_000;
+pub(super) const LISTED_SHAPE_BUDGET: usize = 5_000_000;
 /// Smaller in tests, so a hostile file reaches it quickly.
 #[cfg(test)]
-pub(super) const MOST_LISTED: usize = 100_000;
+pub(super) const LISTED_SHAPE_BUDGET: usize = 100_000;
 
 /// A group of shapes in the drawing, on its layer if the file says which.
 #[derive(Clone, Debug, PartialEq)]
@@ -51,10 +51,10 @@ fn ends(objects: &[Object]) -> Vec<usize> {
 
 /// The shapes under each group, however deep: those among the objects its part of the list
 /// holds. The objects looked at are counted, all groups together; the groups past the count
-/// say nothing of their shapes.
-pub(super) fn group_members(objects: &[Object]) -> HashMap<[u8; 16], Vec<[u8; 16]>> {
+/// say nothing of their shapes, and then the second value is true.
+pub(super) fn group_members(objects: &[Object]) -> (HashMap<[u8; 16], Vec<[u8; 16]>>, bool) {
     let end = ends(objects);
-    let mut budget = Budget::new(MOST_LISTED);
+    let mut budget = Budget::new(LISTED_SHAPE_BUDGET);
     let mut members = HashMap::new();
     for (k, object) in objects.iter().enumerate() {
         if object.children.is_some() {
@@ -65,7 +65,7 @@ pub(super) fn group_members(objects: &[Object]) -> HashMap<[u8; 16], Vec<[u8; 16
             members.insert(object.mark, shapes_among(inside).collect());
         }
     }
-    members
+    (members, budget.spent())
 }
 
 fn shapes_among(objects: &[Object]) -> impl Iterator<Item = [u8; 16]> + '_ {
@@ -73,10 +73,12 @@ fn shapes_among(objects: &[Object]) -> impl Iterator<Item = [u8; 16]> + '_ {
 }
 
 /// The groups on the sheet: those not inside another. The objects a group owns follow it in
-/// order. Deeper than `DEEPEST`, a group holds its shapes as one list.
-pub(super) fn group_tree(objects: &[Object], layer_of: &dyn Fn(&[u8; 16]) -> Option<usize>) -> Vec<SavedGroup> {
+/// order. Deeper than `DEEPEST`, a group holds its shapes as one list, and then the second value
+/// is true.
+pub(super) fn group_tree(objects: &[Object], layer_of: &dyn Fn(&[u8; 16]) -> Option<usize>) -> (Vec<SavedGroup>, bool) {
     let end = ends(objects);
-    let item = |k: usize, depth: usize| item_at(objects, &end, k, depth, layer_of);
+    let flattened = std::cell::Cell::new(false);
+    let item = |k: usize, depth: usize| item_at(objects, &end, k, depth, layer_of, &flattened);
     let mut groups = Vec::new();
     let mut k = 0;
     while let Some((found, next)) = item(k, 0) {
@@ -85,7 +87,7 @@ pub(super) fn group_tree(objects: &[Object], layer_of: &dyn Fn(&[u8; 16]) -> Opt
         }
         k = next;
     }
-    groups
+    (groups, flattened.get())
 }
 
 /// The object at `k` as an item of the tree, and where the next one starts.
@@ -95,6 +97,7 @@ fn item_at(
     k: usize,
     depth: usize,
     layer_of: &dyn Fn(&[u8; 16]) -> Option<usize>,
+    flattened: &std::cell::Cell<bool>,
 ) -> Option<(SavedItem, usize)> {
     let object = objects.get(k)?;
     let Some(count) = object.children else {
@@ -102,13 +105,14 @@ fn item_at(
     };
     let layer = layer_of(&object.layer);
     if depth >= DEEPEST {
+        flattened.set(true);
         let items = shapes_among(objects.get(k + 1..end[k]).unwrap_or(&[])).map(SavedItem::Shape).collect();
         return Some((SavedItem::Group(SavedGroup { layer, items }), end[k]));
     }
     let mut items = Vec::new();
     let mut next = k + 1;
     for _ in 0..count {
-        let Some((inner, after)) = item_at(objects, end, next, depth + 1, layer_of) else { break };
+        let Some((inner, after)) = item_at(objects, end, next, depth + 1, layer_of, flattened) else { break };
         items.push(inner);
         next = after;
     }

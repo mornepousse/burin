@@ -121,7 +121,15 @@ impl Player {
         }
         let mut from = self.at;
         let mut line = Vec::new();
+        // Each curve's points are made only when there is room for them.
+        let mut room = self.canvas.room_left();
         for [c1, c2, end] in pts.as_chunks::<3>().0.iter().map(|c| c.map(|p| self.place(p))) {
+            let n = shapes::curve_steps(from, c1, c2, end, self.sag);
+            if n > room {
+                self.canvas.cut_figure();
+                break;
+            }
+            room -= n;
             line.extend(shapes::curve(from, c1, c2, end, self.sag));
             from = end;
         }

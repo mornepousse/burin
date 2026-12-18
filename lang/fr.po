@@ -1351,6 +1351,9 @@ msgstr "Son modèle 3D n'est pas lu : seuls son dessin et ses parcours sont arr
 msgid "It is a rotary job, which Burin doesn't have: it opens as a flat one."
 msgstr "C'est un travail rotatif, que Burin n'a pas : il s'ouvre comme un travail à plat."
 
+msgid "Its groups go beyond what Burin reads: some groups, or the shapes their toolpaths cut, may be missing."
+msgstr "Ses groupes vont au-delà de ce que Burin lit : des groupes, ou des formes que ses parcours découpent, peuvent manquer."
+
 msgid "This packed SVG file is damaged."
 msgstr "Ce fichier SVG compressé est abîmé."
 

@@ -1,7 +1,7 @@
 //! A path's pieces joined into outlines, its curves followed in steps.
 
 use super::types::{Piece, Vertex};
-use crate::import::local_budget::Budget;
+use crate::import::budget_local::Budget;
 use burin_geometry::geom::{Path, P};
 
 /// The most steps one curve is followed in.

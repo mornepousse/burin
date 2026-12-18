@@ -11,7 +11,8 @@ use self::material::read_material;
 use self::objects::find_objects;
 use self::saved_toolpath::read_toolpaths;
 use self::sheet::Sheet;
-use super::local_budget;
+use super::budget_local;
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 mod bytes;
 mod compound;
@@ -51,9 +52,9 @@ pub use saved_toolpath::SavedToolpath;
 /// The most bytes a project's 3D model takes when there is nothing in it (about 4,600 in the
 /// user's files).
 const EMPTY_MODEL: usize = 20_000;
-/// The most shapes the toolpaths may name, the groups they name counted by their shapes, all
+/// The shapes the toolpaths may name, the groups they name counted by their shapes, all
 /// toolpaths together: past it the file is damaged or made to fill the memory.
-const MOST_SOURCES: usize = 5_000_000;
+const SOURCE_BUDGET: usize = 5_000_000;
 
 /// Reads what it can from a project file. An error says why nothing could be read.
 pub fn read(bytes: &[u8]) -> Result<Project, String> {
@@ -65,11 +66,7 @@ pub fn read(bytes: &[u8]) -> Result<Project, String> {
     let material = read_material(&size)?;
     // The document's own data: its notes and guide lines. Older files may not have it.
     let document = file.stream("VectorData", "DocumentData").unwrap_or_default();
-    let (guides_shown, guides) = read_guides(&document);
-    let snap_grid = read_snap_grid(&document);
     let model = file.stream("ModelObjects", "ObjectData").unwrap_or_default();
-    let look = read_look(&model);
-    let notes = read_notes(&document);
     let found = read_layers(&d);
     let layer_marks: Vec<[u8; 16]> = found.iter().map(|(_, m, _)| *m).collect();
     let objects = find_objects(&d, &layer_marks);
@@ -78,24 +75,12 @@ pub fn read(bytes: &[u8]) -> Result<Project, String> {
     let texts = sheet.texts(&mut drawn);
     let mut used = used_layers(&found, &mut drawn.shapes);
     let mut toolpaths = file.stream("Toolpaths", "ToolpathData").map_or_else(Vec::new, |t| read_toolpaths(&t));
-    // A toolpath can name a whole group: it means the shapes in it.
-    let groups = group_members(&objects);
-    // A group named again and again is not copied past the budget: it then stays as its own mark.
-    let mut budget = local_budget::Budget::new(MOST_SOURCES);
-    for t in &mut toolpaths {
-        t.sources =
-            t.sources.iter().flat_map(|s| groups.get(s).filter(|g| budget.take(g.len())).cloned().unwrap_or_else(|| vec![*s])).collect();
-    }
-    let already: std::collections::HashSet<&[u8; 16]> = drawn.marks.iter().collect();
-    let wanted: std::collections::BTreeSet<[u8; 16]> = toolpaths
-        .iter()
-        .flat_map(|t| t.sources.iter().copied())
-        .chain(groups.values().flatten().copied())
-        .filter(|m| *m != [0; 16] && !already.contains(m))
-        .collect();
-    sheet.named_shapes(wanted, &mut drawn, &mut used);
+    let (groups, members_cut) = group_members(&objects);
+    let sources_cut = !name_shapes_of_groups(&mut toolpaths, &groups);
+    sheet.named_shapes(wanted(&toolpaths, &groups, &drawn.marks), &mut drawn, &mut used);
     let layer_of = |mark: &[u8; 16]| sheet.layer_marked(mark).and_then(|p| used.map.get(p).copied()).filter(|l| *l != usize::MAX);
-    let tree = group_tree(&objects, &layer_of);
+    let (tree, flattened) = group_tree(&objects, &layer_of);
+    let (guides_shown, guides) = read_guides(&document);
     Ok(Project {
         inches: material.inches,
         has_model: model.len() > EMPTY_MODEL,
@@ -113,10 +98,33 @@ pub fn read(bytes: &[u8]) -> Result<Project, String> {
         toolpaths,
         guides,
         guides_shown,
-        snap_grid,
-        look,
-        notes,
+        snap_grid: read_snap_grid(&document),
+        look: read_look(&model),
+        notes: read_notes(&document),
+        cut_short: members_cut || sources_cut || flattened,
     })
+}
+
+/// A toolpath can name a whole group: it means the shapes in it. A group named again and again
+/// is not copied past the budget: it then stays as its own mark. False when one did.
+fn name_shapes_of_groups(toolpaths: &mut [SavedToolpath], groups: &HashMap<[u8; 16], Vec<[u8; 16]>>) -> bool {
+    let mut budget = budget_local::Budget::new(SOURCE_BUDGET);
+    for t in toolpaths {
+        t.sources =
+            t.sources.iter().flat_map(|s| groups.get(s).filter(|g| budget.take(g.len())).cloned().unwrap_or_else(|| vec![*s])).collect();
+    }
+    !budget.spent()
+}
+
+/// The shapes named by toolpaths and groups that are not drawn yet.
+fn wanted(toolpaths: &[SavedToolpath], groups: &HashMap<[u8; 16], Vec<[u8; 16]>>, drawn: &[[u8; 16]]) -> BTreeSet<[u8; 16]> {
+    let already: HashSet<&[u8; 16]> = drawn.iter().collect();
+    toolpaths
+        .iter()
+        .flat_map(|t| t.sources.iter().copied())
+        .chain(groups.values().flatten().copied())
+        .filter(|m| *m != [0; 16] && !already.contains(m))
+        .collect()
 }
 
 /// The name the program's tests know the sample files by.

@@ -1,7 +1,7 @@
 //! A PDF stream's bytes, its filters undone: Flate, LZW, run lengths, hexadecimal and ASCII85.
 
 use super::objects::{after_key, Object};
-use crate::import::local_budget::Budget;
+use crate::import::budget_local::Budget;
 
 /// The most a stream may take after any of its filters, in bytes: past it the file is damaged or
 /// made to fill the memory.
@@ -10,12 +10,14 @@ const MOST_UNPACKED: usize = 300_000_000;
 /// Smaller in tests, so a hostile file reaches it quickly.
 #[cfg(test)]
 const MOST_UNPACKED: usize = 1_000_000;
-/// The most all the streams of a file may unpack to together, in bytes, what each filter of a
-/// chain gives counted.
-#[cfg(not(test))]
-pub(super) const MOST_UNPACKED_IN_ALL: usize = 600_000_000;
+/// What all the streams of a file may unpack to together, in bytes, what each filter of a chain
+/// gives counted. Less in the web version, whose memory is a few gigabytes at best.
+#[cfg(all(not(test), not(target_arch = "wasm32")))]
+pub(super) const UNPACKED_BYTES_BUDGET: usize = 600_000_000;
+#[cfg(all(not(test), target_arch = "wasm32"))]
+pub(super) const UNPACKED_BYTES_BUDGET: usize = 200_000_000;
 #[cfg(test)]
-pub(super) const MOST_UNPACKED_IN_ALL: usize = 3_000_000;
+pub(super) const UNPACKED_BYTES_BUDGET: usize = 3_000_000;
 /// LZW's codes past the 256 plain bytes: one empties its table, one ends the stream.
 const LZW_CLEAR: usize = 256;
 const LZW_END: usize = 257;

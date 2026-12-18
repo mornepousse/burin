@@ -4,7 +4,7 @@ use super::lists::{pieces_of_elements, pieces_of_text, vertices_of_elements, ver
 use super::outlines::outlines;
 use super::types::{Piece, Vertex};
 use crate::import::affine::{apply, then, Affine};
-use crate::import::local_budget::Budget;
+use crate::import::budget_local::Budget;
 use crate::import::{ImportedText, LeftOut, LeftOuts};
 use burin_geometry::fonts::TextAlign;
 use burin_geometry::geom::{self, Path};
@@ -16,17 +16,17 @@ const DEEPEST: usize = 64;
 /// The most shapes drawn: past it a file is damaged or made to hang programs.
 const MOST_DRAWN: usize = 300_000;
 
-/// The most points made from one file: beyond, it is damaged or made to fill the memory.
+/// The points made from one file: beyond, it is damaged or made to fill the memory.
 #[cfg(not(test))]
-pub(super) const MOST_POINTS: usize = 20_000_000;
+pub(super) const POINT_BUDGET: usize = 20_000_000;
 /// Smaller in tests, so a hostile file reaches it quickly.
 #[cfg(test)]
-pub(super) const MOST_POINTS: usize = 1_000_000;
-/// The most points and pieces taken from the lists of other paths, all copies together.
+pub(super) const POINT_BUDGET: usize = 1_000_000;
+/// The points and pieces taken at most from the lists of other paths, all copies together.
 #[cfg(not(test))]
-const MOST_COPIED: usize = 20_000_000;
+const COPIED_ENTRY_BUDGET: usize = 20_000_000;
 #[cfg(test)]
-const MOST_COPIED: usize = 100_000;
+const COPIED_ENTRY_BUDGET: usize = 100_000;
 
 /// Draws a project's shapes, each with the number of its cut layer.
 pub(super) struct ShapeWalk {
@@ -55,8 +55,8 @@ impl ShapeWalk {
             texts: Vec::new(),
             left_out: LeftOuts::default(),
             drawn: 0,
-            points: Budget::new(MOST_POINTS),
-            copied: Budget::new(MOST_COPIED),
+            points: Budget::new(POINT_BUDGET),
+            copied: Budget::new(COPIED_ENTRY_BUDGET),
         }
     }
 

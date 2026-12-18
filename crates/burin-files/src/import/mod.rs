@@ -4,6 +4,7 @@
 
 mod affine;
 pub mod base64;
+mod budget_local;
 pub mod crv3d;
 pub mod dxfin;
 pub mod embroidery;
@@ -12,7 +13,6 @@ mod imported_text;
 mod layered;
 pub mod lbrn;
 mod left_out;
-mod local_budget;
 pub mod metafile;
 pub mod model;
 pub mod obj;
