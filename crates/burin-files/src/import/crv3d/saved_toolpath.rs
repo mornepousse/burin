@@ -7,6 +7,10 @@ use super::saved_tool::{read_tool, SavedTool};
 use super::settings::{read_settings, Setting};
 use burin_cam::arcs::Step;
 
+/// How far, in bytes, settings that are not right after their group are looked for on each side
+/// of their head.
+const SETTINGS_REACH: usize = 40_000;
+
 /// A toolpath as the project saved it, moves included.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SavedToolpath {
@@ -72,13 +76,13 @@ impl<'a> Stream<'a> {
         self.owner[k].map_or_else(Vec::new, |index| {
             // Some settings, the name among them, come just ahead of the type.
             if self.follows[k] {
-                return read_settings(&d[g.end..next]);
+                return read_settings(d.get(g.end..next).unwrap_or(&[]));
             }
             let head = heads[index];
-            let mut found = read_settings(&d[head..next.min(head + 40_000)]);
+            let mut found = read_settings(d.get(head..next.min(head + SETTINGS_REACH)).unwrap_or(&[]));
             // Nearest first, and only back to where the toolpath before it ended.
-            let back = if k > 0 { groups[k - 1].end.min(head) } else { head.saturating_sub(40_000) };
-            let mut earlier = read_settings(&d[back.max(head.saturating_sub(40_000))..head]);
+            let back = if k > 0 { groups[k - 1].end.min(head) } else { head.saturating_sub(SETTINGS_REACH) };
+            let mut earlier = read_settings(d.get(back.max(head.saturating_sub(SETTINGS_REACH))..head).unwrap_or(&[]));
             earlier.reverse();
             found.extend(earlier);
             found
@@ -174,10 +178,12 @@ pub(super) fn sources_ahead_of(d: &[u8], from: usize, head: usize) -> Vec<[u8; 1
     Vec::new()
 }
 
-/// Finds the shapes a group says it came from, written just ahead of its size.
-fn group_sources(d: &[u8], size_at: usize) -> (usize, Vec<[u8; 16]>) {
+/// Finds the shapes a group says it came from, written just ahead of its size and after `floor`,
+/// where the group before it ended. A list that would reach back past there is none: the group
+/// then starts at its size, so no group starts before the one ahead of it ends.
+fn group_sources(d: &[u8], size_at: usize, floor: usize) -> (usize, Vec<[u8; 16]>) {
     for n in 0..20_000usize {
-        let Some(start) = size_at.checked_sub(9 + n * 16) else { break };
+        let Some(start) = size_at.checked_sub(9 + n * 16).filter(|s| *s >= floor) else { break };
         if d[start..start + 5] == [2, 0, 0, 0, 0] && u32_at(d, start + 5) == Some(n as u32) {
             let marks = d[start + 9..size_at].as_chunks::<16>().0.to_vec();
             return (start, marks);
@@ -194,7 +200,8 @@ fn find_groups(d: &[u8]) -> Vec<Group> {
         if d[i + 4..i + 8] == [9, 0, 0, 0] && matches!(u32_at(d, i + 32), Some(0x20 | 0x58 | 0x28)) {
             if let Some(total) = u32_at(d, i).map(|t| t as usize).filter(|t| *t >= 28 && i + 8 + *t <= d.len() + 28) {
                 if let Some((stored, end)) = read_moves(d, i + 4, total) {
-                    let (start, sources) = group_sources(d, i);
+                    let floor = groups.last().map_or(0, |g: &Group| g.end);
+                    let (start, sources) = group_sources(d, i, floor);
                     groups.push(Group { start, sources, stored, end });
                     i = end;
                     continue;
@@ -214,7 +221,7 @@ pub(super) fn read_toolpaths(d: &[u8]) -> Vec<SavedToolpath> {
     let mut seen: Vec<Option<usize>> = Vec::new();
     let mut before = 0;
     for (k, g) in stream.groups.iter().enumerate() {
-        let tool = read_tool(&d[before..g.start]);
+        let tool = read_tool(d.get(before..g.start).unwrap_or(&[]));
         before = g.end;
         // Further groups of the same toolpath carry on from the one before.
         if k > 0 && stream.owner[k].is_some() && seen.last() == Some(&stream.owner[k]) {
@@ -232,18 +239,26 @@ pub(super) fn read_toolpaths(d: &[u8]) -> Vec<SavedToolpath> {
 
 /// Which settings go with each group, and whether they follow it. A group's own settings
 /// follow it directly. Settings with a tool between them and the group belong to the toolpath
-/// that starts there.
+/// that starts there. The heads are in the order of the stream, so each is found by halving.
 fn settings_owners(d: &[u8], groups: &[Group], heads: &[usize]) -> (Vec<Option<usize>>, Vec<bool>) {
     let mut owner: Vec<Option<usize>> = Vec::with_capacity(groups.len());
     let mut follows: Vec<bool> = Vec::with_capacity(groups.len());
+    // The heads a group before has taken as the settings following it.
+    let mut claimed = vec![false; heads.len()];
     for (k, g) in groups.iter().enumerate() {
         let next = groups.get(k + 1).map_or(d.len(), |n| n.start);
         // Parts of a pocket say nothing about their shapes, and never have settings of their own.
         let whole = !g.sources.is_empty();
-        let after = heads.iter().position(|h| *h >= g.end && *h < next).filter(|i| whole && read_tool(&d[g.end..heads[*i]]).is_none());
+        let first_after = heads.partition_point(|h| *h < g.end);
+        let after = heads
+            .get(first_after)
+            .filter(|h| whole && **h < next && read_tool(d.get(g.end..**h).unwrap_or(&[])).is_none())
+            .map(|_| first_after);
         follows.push(after.is_some());
-        let claimed = |i: usize| owner.iter().zip(&follows).any(|(o, f): (&Option<usize>, &bool)| *o == Some(i) && *f);
-        let earlier = heads.iter().rposition(|h| *h < g.start).filter(|i| !claimed(*i));
+        let earlier = heads.partition_point(|h| *h < g.start).checked_sub(1).filter(|i| !claimed[*i]);
+        if let Some(i) = after {
+            claimed[i] = true;
+        }
         owner.push(after.or(earlier));
     }
     (owner, follows)

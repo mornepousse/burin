@@ -3,6 +3,7 @@
 use crate::import::crv3d::groups::{group_members, group_tree, SavedGroup, SavedItem};
 use crate::import::crv3d::layers::UsedLayers;
 use crate::import::crv3d::objects::find_objects;
+use crate::import::crv3d::saved_toolpath::read_toolpaths;
 use crate::import::crv3d::sheet::{Drawn, Sheet};
 use std::time::Instant;
 
@@ -24,6 +25,17 @@ fn object(mark: u32, count: Option<u32>, next_is_object: bool) -> Vec<u8> {
         r.extend_from_slice(&[0, 0]);
     }
     r
+}
+
+/// The smallest group of stored moves: its size, the first record (at home), then one move home.
+fn bare_group() -> Vec<u8> {
+    let mut g = 32u32.to_le_bytes().to_vec();
+    g.extend_from_slice(&9u32.to_le_bytes());
+    g.extend((0..6).flat_map(|_| 20.0f32.to_le_bytes()));
+    g.extend_from_slice(&0x20u32.to_le_bytes());
+    g.extend_from_slice(&10u32.to_le_bytes());
+    g.extend((0..6).flat_map(|_| 20.0f32.to_le_bytes()));
+    g
 }
 
 fn depth(item: &SavedItem) -> usize {
@@ -129,4 +141,42 @@ fn a_project_whose_groups_go_past_the_limits_says_so() {
     }
     let p = crate::import::crv3d::read(&compound(&material([0.0; 3], [100.0, 100.0, 10.0], 0), &d)).unwrap();
     assert!(p.cut_short, "what was left out is said");
+}
+
+#[test]
+fn many_toolpaths_find_their_settings_without_a_scan_each_time() {
+    // A hundred thousand toolpaths, each its settings' head, its shape and a group of moves: every
+    // group looked through all the heads and all the groups before it.
+    let n = 100_000;
+    let mut d = Vec::new();
+    for k in 0..n as u32 {
+        d.extend(super::text_bytes("ToolpathType"));
+        d.extend_from_slice(&[2, 0, 0, 0, 0, 1, 0, 0, 0]);
+        d.extend_from_slice(&k.to_le_bytes());
+        d.extend_from_slice(&[0xEE; 12]);
+        d.extend(bare_group());
+    }
+    let started = Instant::now();
+    let list = read_toolpaths(&d);
+    assert_eq!(list.len(), n);
+    assert!(started.elapsed().as_secs() < 2, "{:?}", started.elapsed());
+}
+
+#[test]
+fn a_group_whose_shapes_seem_to_start_before_the_one_before_it_is_read_without_a_crash() {
+    // A list of shapes at the very start whose count reaches the second group's size: that group
+    // then seemed to start before the settings of the first, and reading them went backwards.
+    let mut d = vec![2, 0, 0, 0, 0];
+    d.extend_from_slice(&7u32.to_le_bytes());
+    d.resize(16, 0);
+    d.extend(super::text_bytes("ToolpathType"));
+    d.resize(48, 0);
+    d.extend(bare_group());
+    d.resize(121, 0);
+    assert_eq!((d.len() - 9) / 16, 7);
+    d.extend(bare_group());
+    d.extend_from_slice(&[0; 40]);
+    let list = read_toolpaths(&d);
+    assert_eq!(list.len(), 1, "the second group carries on the first");
+    assert!(list[0].sources.is_empty());
 }
