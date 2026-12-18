@@ -214,7 +214,9 @@ fn relief_form(job: &Job, name: String, is_picture: bool, w: usize, h: usize, he
 pub(crate) fn read_model_again(work: &mut Work, i: usize) {
     let Some(c) = work.doc.components.get(i) else { return };
     let Some((how, old)) = c.file.clone().zip(c.surface.clone()) else { return };
-    let read = crate::platform::read(Path::new(&how.file)).map_err(|e| tf!("Could not read {}: {e}", how.file));
+    // The project names the file: whoever made it chose where it points.
+    let read = crate::platform::read_named(Path::new(&how.file), crate::platform::MODEL_MOST_BYTES)
+        .map_err(|e| tf!("Could not read {}: {e}", how.file));
     let view = read.and_then(|bytes| {
         let tris = parse_model(&how.file, &bytes)?;
         laid_view(&tris, &mesh::pieces(&tris), &how, MOST_GRID_SIDE)

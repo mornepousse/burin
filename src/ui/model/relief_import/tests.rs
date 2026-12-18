@@ -117,6 +117,19 @@ fn a_models_file_is_read_again_the_same_way() {
     assert!(a.work.notices.message.take().is_some_and(|m| m.contains("Could not read")));
 }
 
+/// The project names the model's file: one on another computer is not asked for, even when asked to read it again.
+#[test]
+fn a_model_on_the_network_is_not_read_again() {
+    let mut a = app();
+    a.open_model_bytes("demo.stl".into(), &binary(&pyramid())).unwrap();
+    let LeftForm::Relief(f) = a.drawing.in_hand.form.clone() else { panic!("the form is open") };
+    a.apply_relief(&f);
+    a.work.doc.components[0].file = Some(Box::new(ModelFile { file: r"\\server\share\m.stl".into(), ..Default::default() }));
+    a.read_model_again(0);
+    let said = a.work.notices.message.take().unwrap_or_default();
+    assert!(said.contains("network"), "{said}");
+}
+
 #[test]
 fn a_model_taller_than_the_material_starts_at_the_material_thickness() {
     let mut a = app();
