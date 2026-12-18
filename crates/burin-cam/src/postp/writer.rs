@@ -169,9 +169,9 @@ impl Writer<'_> {
     fn text_field(&self, token: &str, after: &str) -> String {
         let tool = self.tool;
         let text = match token {
-            "FILE_NOTES" => return self.note(self.job.notes),
-            "TOOL_NOTES" => return self.note(tool.map_or("", |t| t.notes.as_str())),
-            "TOOLPATH_NOTES" => return self.note(self.path_notes),
+            "FILE_NOTES" => return self.note(self.job.notes, after),
+            "TOOL_NOTES" => return self.note(tool.map_or("", |t| t.notes.as_str()), after),
+            "TOOLPATH_NOTES" => return self.note(self.path_notes, after),
             "TP_FILENAME" | "PATHNAME" => crate::toolpath::plain_text(self.job.file_name),
             "TP_DIR" => String::new(),
             "TP_EXT" => self.def.extension.clone(),
@@ -202,7 +202,7 @@ impl Writer<'_> {
             _ => String::new(),
         };
         // The file's own list first: whatever it changes a character to, the cleaning comes after.
-        not_acted_on(in_one_comment(one_line(&self.substituted(&text)), after))
+        not_acted_on(in_one_comment(one_line(&self.substituted(&text)), after), after)
     }
 
     /// Text fields go through the file's own list of characters to change.
@@ -212,10 +212,10 @@ impl Writer<'_> {
 
     /// One line of notes. They're the person's own words and usually land inside a G-code comment:
     /// a bracket closing it early would turn the rest of the line into a command. So brackets the
-    /// file's own list left are changed too.
-    fn note(&self, text: &str) -> String {
+    /// file's own list left are changed too. `after` is what the line has after the field.
+    fn note(&self, text: &str, after: &str) -> String {
         let line = note_lines(text).get(self.note_line).copied().unwrap_or("");
-        not_acted_on(one_line(&self.substituted(line)).replace('(', "[").replace(')', "]"))
+        not_acted_on(one_line(&self.substituted(line)).replace('(', "[").replace(')', "]"), after)
     }
 
     /// How many times a line of the file has to be written, for the notes in it or the list of the tools.
@@ -485,16 +485,25 @@ fn in_one_comment(text: String, after: &str) -> String {
     }
 }
 
-/// The words that make some machines act on a comment that starts with them: show it, write it to
-/// a file, open or empty a file, run a script, stop.
-const ACTED_ON: [&str; 13] =
-    ["msg", "debug", "print", "log", "logopen", "logappend", "logclose", "py", "pyrun", "pyreload", "abort", "probeopen", "probeclose"];
+/// Words that make some machines act on a comment that starts with them and a comma: show it, write
+/// it to a file, stop. Ordinary words, so a name that only starts with one is left alone.
+const ACTED_ON_WITH_COMMA: [&str; 4] = ["debug", "print", "log", "abort"];
 
-/// Text that may start a comment, with a mark in front when its first word is one a machine acts
-/// on, so that it stays only words.
-fn not_acted_on(text: String) -> String {
-    let word = text.trim_start().chars().take_while(char::is_ascii_alphabetic).collect::<String>().to_lowercase();
-    if ACTED_ON.contains(&word.as_str()) {
+/// Words a machine acts on at the start of a comment that are no ordinary words, some taking no comma
+/// (`LOGCLOSE`, `PROBEOPEN file`): open or empty a file, run a script, show a message. Guarded whatever
+/// follows them.
+const ACTED_ON_ANY_WAY: [&str; 9] = ["msg", "logopen", "logappend", "logclose", "py", "pyrun", "pyreload", "probeopen", "probeclose"];
+
+/// Text that may start a comment, `after` being what the line has after it, with a mark in front when
+/// it starts with a word a machine acts on: one of [`ACTED_ON_ANY_WAY`], or one of
+/// [`ACTED_ON_WITH_COMMA`] with a comma after it (spaces allowed before the comma), in the text or,
+/// when the text is only that word, in what comes after it on the line.
+fn not_acted_on(text: String, after: &str) -> String {
+    let start = text.trim_start();
+    let word = start.chars().take_while(char::is_ascii_alphanumeric).collect::<String>().to_lowercase();
+    let rest = start.get(word.len()..).unwrap_or("").trim_start();
+    let next_is_comma = rest.starts_with(',') || (rest.is_empty() && after.trim_start().starts_with([',', '[']));
+    if ACTED_ON_ANY_WAY.contains(&word.as_str()) || (ACTED_ON_WITH_COMMA.contains(&word.as_str()) && next_is_comma) {
         format!("_{text}")
     } else {
         text

@@ -108,23 +108,34 @@ fn a_bracket_group_is_kept_only_where_the_comment_ends_after_it() {
     assert!(out.contains("(x(y))"), "a group just before the comment's end stays: {out}");
 }
 
-/// Words that make LinuxCNC act on a comment: show it, write it to a file, open a file.
-const ACTIVE_WORDS: [&str; 13] =
-    ["msg", "debug", "print", "log", "logopen", "logappend", "logclose", "py", "pyrun", "pyreload", "abort", "probeopen", "probeclose"];
+/// Words that make LinuxCNC act on a comment when a comma follows them: show it, write it to a file.
+const COMMA_WORDS: [&str; 4] = ["debug", "print", "log", "abort"];
 
-/// Whether a comment of the line starts with one of the words LinuxCNC acts on.
+/// Words that are no ordinary words: counted as acted on whatever follows them, as some take no comma
+/// (`(PROBEOPEN file)`, `(LOGCLOSE)`).
+const ANY_WAY_WORDS: [&str; 9] = ["msg", "logopen", "logappend", "logclose", "py", "pyrun", "pyreload", "probeopen", "probeclose"];
+
+/// Whether a comment of the line starts with one of the words LinuxCNC acts on, read broadly: spaces
+/// before the word, and spaces before its comma, are allowed.
 fn has_active_comment(line: &str) -> bool {
     line.split('(').skip(1).any(|after| {
-        let word: String = after.trim_start().chars().take_while(char::is_ascii_alphabetic).collect::<String>().to_lowercase();
-        ACTIVE_WORDS.contains(&word.as_str())
+        let after = after.trim_start();
+        let word: String = after.chars().take_while(char::is_ascii_alphanumeric).collect::<String>().to_lowercase();
+        let rest = after[word.len()..].trim_start();
+        ANY_WAY_WORDS.contains(&word.as_str()) || (COMMA_WORDS.contains(&word.as_str()) && rest.starts_with(','))
     })
 }
+
+/// A machine file of its own with a name followed by a comma in the file's own words.
+const COMMA_POST: &str = "POST_NAME = \"Comma\"\nFILE_EXTENSION = \"nc\"\nbegin HEADER\n\"([TOOLPATH_NAME], [TOOLNAME])\"\nbegin RAPID_MOVE\n\"G0 [X] [Y] [Z]\"\nbegin FEED_MOVE\n\"G1 [X] [Y] [Z]\"\nbegin FOOTER\n\"M30\"\n";
 
 #[test]
 fn a_name_cannot_make_a_comment_the_machine_acts_on() {
     let linuxcnc = library().iter().find(|d| d.name == "LinuxCNC (*.ngc)").unwrap();
-    for (path, tool) in [("LOGOPEN,/tmp/x", "  msg,hello"), ("Debug, here", "PROBEOPEN f"), ("py,import os", "abort,stop")] {
-        let notes = format!("{path}\nLOGAPPEND,x");
+    let cases =
+        [("LOGOPEN,/tmp/x", "  msg,hello"), ("Debug, here", "PROBEOPEN f"), ("py,import os", "abort,stop"), (" Debug ,x", "Print\t,y")];
+    for (path, tool) in cases {
+        let notes = format!("{path}\nLOGAPPEND,x\nlogclose");
         let moves = moves();
         let mut t = default_tools().into_iter().find(|t| t.metric).unwrap();
         t.name = tool.into();
@@ -136,9 +147,15 @@ fn a_name_cannot_make_a_comment_the_machine_acts_on() {
             }
         }
     }
-    // An ordinary name that only starts like one of the words is left alone.
+    // A plain word that is followed by a comma only in the file's own words is guarded too.
+    let comma = PostDef::parse(COMMA_POST, &|_| None).unwrap();
+    let out = written_with(&comma, "Print", "Debug ");
+    assert!(!out.lines().any(has_active_comment), "{out}");
+    // Ordinary names are left alone: a word a machine acts on needs a comma after it.
     let out = written_with(linuxcnc, "Pyramid", "Logo bit");
     assert!(out.contains("Pyramid") && out.contains("Logo bit"), "{out}");
+    let out = written_with(linuxcnc, "Print frame", "Debug test");
+    assert!(out.contains("Print frame") && out.contains("Debug test") && !out.contains("_Print") && !out.contains("_Debug"), "{out}");
 }
 
 #[test]
