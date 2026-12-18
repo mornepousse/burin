@@ -125,7 +125,10 @@ pub(super) fn without_paths(text: &str) -> String {
         let starts_word = i == 0 || chars[i - 1].is_whitespace() || "'\"`([{<=,;".contains(chars[i - 1]);
         if starts_word && path_starts_at(&chars[i..]) {
             out.push_str("<path>");
-            while i < chars.len() && !chars[i].is_whitespace() && !"'\"`)]}>,;".contains(chars[i]) {
+            // A path may hold spaces: it runs to the quote or bracket that closes the one before it,
+            // else to the end of the line.
+            let closing = if i == 0 { None } else { closer_of(chars[i - 1]) };
+            while i < chars.len() && chars[i] != '\n' && Some(chars[i]) != closing {
                 i += 1;
             }
         } else {
@@ -134,6 +137,19 @@ pub(super) fn without_paths(text: &str) -> String {
         }
     }
     out
+}
+
+/// The quote or bracket that closes `opener`, if it is one.
+#[cfg(not(target_arch = "wasm32"))]
+fn closer_of(opener: char) -> Option<char> {
+    match opener {
+        '\'' | '"' | '`' => Some(opener),
+        '(' => Some(')'),
+        '[' => Some(']'),
+        '{' => Some('}'),
+        '<' => Some('>'),
+        _ => None,
+    }
 }
 
 /// Whether an absolute path begins here.
