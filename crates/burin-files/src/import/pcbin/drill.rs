@@ -16,14 +16,6 @@ const INCH_FORMATS: [(usize, usize); 3] = [(2, 4), (3, 3), (1, 5)];
 const MOST_REPEATS: usize = 10_000;
 /// The most holes of a file.
 const MOST_HOLES: usize = 500_000;
-/// The points made from one file, slots routed and the circles of holes together: beyond, it is
-/// damaged or made to fill the memory.
-#[cfg(not(test))]
-const POINT_BUDGET: usize = 20_000_000;
-/// Smaller in tests, so a hostile file reaches it quickly.
-#[cfg(test)]
-const POINT_BUDGET: usize = 1_000_000;
-
 /// Where the reading of a drill file stands: how its numbers are written, its drill sizes, the
 /// tool in hand, and the holes and slots found so far.
 struct Drill {
@@ -78,7 +70,7 @@ impl Drill {
             words: false,
             pattern: None,
             pattern_shift: [0.0, 0.0],
-            budget: Budget::of_points(POINT_BUDGET),
+            budget: Budget::points_of_one_file(),
         }
     }
 

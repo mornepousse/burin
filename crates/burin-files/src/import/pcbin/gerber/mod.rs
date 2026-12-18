@@ -15,14 +15,6 @@ mod drawing;
 /// Gerber endings that mean the board's outline.
 const OUTLINE_ENDINGS: &[&str] = &["gko", "gm1", "gml", "gm"];
 
-/// The points made from one file, lines, outlines and copies together: beyond, it is
-/// damaged or made to fill the memory.
-#[cfg(not(test))]
-pub(super) const POINT_BUDGET: usize = 20_000_000;
-/// Smaller in tests, so a hostile file reaches it quickly.
-#[cfg(test)]
-pub(super) const POINT_BUDGET: usize = 1_000_000;
-
 /// How deep parts drawn on their own go one in another.
 const DEEPEST_BLOCK: usize = 8;
 

@@ -6,14 +6,6 @@ use crate::import::Budget;
 use crate::import::{LeftOut, LeftOuts};
 use burin_geometry::geom::{Path, P, SAME};
 
-/// The points made from one file, gathered or drawn: beyond, it is damaged or made to fill
-/// the memory.
-#[cfg(not(test))]
-const POINT_BUDGET: usize = 20_000_000;
-/// Smaller in tests, so a hostile file reaches it quickly.
-#[cfg(test)]
-const POINT_BUDGET: usize = 1_000_000;
-
 /// The lines drawn, each with its colour, and the figure and path in hand.
 #[derive(Debug)]
 pub(super) struct Canvas {
@@ -40,7 +32,7 @@ impl Default for Canvas {
             gathering: None,
             gathered: Vec::new(),
             lines: Vec::new(),
-            budget: Budget::of_points(POINT_BUDGET),
+            budget: Budget::points_of_one_file(),
             figure_cut: false,
             left_out: LeftOuts::default(),
         }

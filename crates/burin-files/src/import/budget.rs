@@ -10,6 +10,12 @@
 /// The points one file may give, copies counted: 20 million points take 320 MB. Ordinary
 /// drawings, even large ones, make well under a million.
 const POINT_ALLOWANCE: usize = 20_000_000;
+/// The points of a reader whose only limit is points (`points_of_one_file`): the same as one file's.
+#[cfg(not(test))]
+pub(crate) const POINTS_ONLY_ALLOWANCE: usize = POINT_ALLOWANCE;
+/// Smaller in this crate's tests, so a hostile file reaches it quickly.
+#[cfg(test)]
+pub(crate) const POINTS_ONLY_ALLOWANCE: usize = 1_000_000;
 /// The bytes of words, layer names and pictures one file may give, copies counted: three times
 /// the largest text an SVG file may unpack to.
 const BYTE_ALLOWANCE: usize = 300_000_000;
@@ -39,6 +45,11 @@ impl Budget {
     /// An allowance of so many points and bytes, and as much work as one file's.
     pub(crate) fn with(points: usize, bytes: usize) -> Budget {
         Budget { points, bytes, work: WORK_ALLOWANCE, items: NO_LIMIT, used_up: false }
+    }
+
+    /// The points one file may give, and nothing else counted: for a reader whose only limit is points.
+    pub(crate) fn points_of_one_file() -> Budget {
+        Budget::of_points(POINTS_ONLY_ALLOWANCE)
     }
 
     /// An allowance of `n` points, and of nothing else.

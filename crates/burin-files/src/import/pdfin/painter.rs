@@ -13,13 +13,6 @@ const DEEPEST_FORM: usize = 6;
 
 /// The most forms drawn, copies counted.
 const MOST_FORMS: usize = 20_000;
-/// The points made from one file, copies kept by `gsave` counted: beyond, it is damaged or made
-/// to fill the memory.
-#[cfg(not(test))]
-pub(super) const POINT_BUDGET: usize = 20_000_000;
-/// Smaller in tests, so a hostile file reaches it quickly.
-#[cfg(test)]
-pub(super) const POINT_BUDGET: usize = 1_000_000;
 /// The bytes read again to draw forms, each time counted, and to look through resources, once
 /// for each: a long form drawn many times would otherwise take hours.
 #[cfg(not(test))]
@@ -117,7 +110,7 @@ impl Painter {
             short_names: ShortNames::default(),
             unseen_text: false,
             text_counted: false,
-            budget: Budget::of_points(POINT_BUDGET),
+            budget: Budget::points_of_one_file(),
             work: Budget::of_work(WORK_BYTES_BUDGET),
         }
     }

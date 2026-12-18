@@ -35,7 +35,7 @@ impl Gerber {
             old_settings: false,
             flashes: 0,
             regions: 0,
-            budget: Budget::of_points(POINT_BUDGET),
+            budget: Budget::points_of_one_file(),
         }
     }
 

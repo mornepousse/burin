@@ -267,7 +267,7 @@ fn an_outline_of_endless_round_arcs_stops_at_the_point_limit() {
     let text = format!("%FSLAX46Y46*%\n%MOMM*%\n%ADD10C,0.1*%\nD10*\nG75*\nG03*\nX0Y0D02*\n{arcs}M02*\n");
     let started = std::time::Instant::now();
     let b = read("plate.gko", &text, 1.0);
-    assert!(points_of(&b) <= gerber::POINT_BUDGET, "{}", points_of(&b));
+    assert!(points_of(&b) <= crate::import::budget::POINTS_ONLY_ALLOWANCE, "{}", points_of(&b));
     assert!(!b.notes.is_empty(), "what was left out is said");
     assert!(started.elapsed().as_secs() < 10, "{:?}", started.elapsed());
 }

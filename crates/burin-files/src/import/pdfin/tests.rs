@@ -211,12 +211,12 @@ fn a_file_of_endless_curves_stops_at_the_point_limit() {
     let curves = "0 0 9e9 9e9 1 1 curveto\n".repeat(5_000);
     let d = read(format!("%!PS\n0 0 moveto\n{curves}stroke\n").as_bytes(), 25.4).unwrap();
     assert!(d.left_out.of(LeftOut::TooBig) > 0, "{:?}", d.left_out);
-    assert!(points_of(&d) <= painter::POINT_BUDGET);
+    assert!(points_of(&d) <= crate::import::budget::POINTS_ONLY_ALLOWANCE);
     // Arcs of a huge radius: 4096 steps each.
     let arcs = "0 0 9e9 0 360 arc\n".repeat(500);
     let d = read(format!("%!PS\n{arcs}stroke\n").as_bytes(), 25.4).unwrap();
     assert!(d.left_out.of(LeftOut::TooBig) > 0, "{:?}", d.left_out);
-    assert!(points_of(&d) <= painter::POINT_BUDGET);
+    assert!(points_of(&d) <= crate::import::budget::POINTS_ONLY_ALLOWANCE);
 }
 
 #[test]
