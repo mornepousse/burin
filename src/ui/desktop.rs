@@ -110,6 +110,7 @@ impl Program {
 impl eframe::App for Program {
     /// Closing normally: nothing to get back next time.
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        crate::ui::files::printing::remove_print_folder();
         if let (Some(data), None, false) = (&self.app.files.data_dir, &self.app.files.unsaved.found, self.app.files.unsaved.left) {
             recovery::remove(data);
         }
