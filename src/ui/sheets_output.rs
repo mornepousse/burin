@@ -40,6 +40,12 @@ impl MachineFiles {
 
     /// The machine file's text for these toolpaths.
     pub(super) fn gcode_from(&self, doc: &Doc, chosen: &[&Toolpath], file_name: &str) -> Option<String> {
+        self.gcode_and_moves(doc, chosen, file_name).map(|(text, _)| text)
+    }
+
+    /// The machine file's text for these toolpaths, and the moves it was written from, in the
+    /// job's space: the toolpaths' own with the ways between them the file takes.
+    pub(super) fn gcode_and_moves(&self, doc: &Doc, chosen: &[&Toolpath], file_name: &str) -> Option<(String, Vec<toolpath::Move>)> {
         if chosen.is_empty() {
             return None;
         }
@@ -56,10 +62,11 @@ impl MachineFiles {
         let routes = routes_round_no_go(doc, chosen, routes);
         let routes = self.output.routes_slowed_at_corners(chosen, routes);
         let items = post_paths(chosen, &routes);
+        let moves = items.iter().flat_map(|i| i.moves.iter().copied()).collect();
         if let Some(def) = self.posts.def(self.posts.index) {
-            return Some(self.post_processor_text(doc, def, &items, machine, file_name));
+            return Some((self.post_processor_text(doc, def, &items, machine, file_name), moves));
         }
-        Some(self.own_gcode_text(doc, &items, machine))
+        Some((self.own_gcode_text(doc, &items, machine), moves))
     }
 
     /// The file as a post processor's own file writes it.

@@ -17,41 +17,58 @@ impl MachineFiles {
         if self.resume.from.is_some() {
             return None;
         }
-        let text = self.gcode_from(doc, &[tp], &tp.op.name)?;
+        let (text, written_from) = self.gcode_and_moves(doc, &[tp], &tp.op.name)?;
         let read = crate::cam::gcodein::read(&text);
         if !read.moves.iter().any(|m| !m.rapid) {
             return None;
         }
         let (origin, z_shift, k) = self.posts.output_space(doc);
-        let expected: Vec<toolpath::Move> = tp
-            .moves()
-            .iter()
-            .map(|m| toolpath::Move { p: [(m.p[0] - origin[0]) * k, (m.p[1] - origin[1]) * k, (m.p[2] + z_shift) * k], ..*m })
-            .collect();
+        let in_file = |moves: &[toolpath::Move]| -> Vec<toolpath::Move> {
+            moves
+                .iter()
+                .map(|m| toolpath::Move { p: [(m.p[0] - origin[0]) * k, (m.p[1] - origin[1]) * k, (m.p[2] + z_shift) * k], ..*m })
+                .collect()
+        };
+        let expected = Expected { cuts: in_file(tp.moves()), ways: in_file(&written_from) };
         let mm = if doc.job.units == Units::Mm { 1.0 } else { 1.0 / 25.4 };
         let limit = FILE_STRAY_MM * mm * k;
-        let cuts = |moves: &[toolpath::Move]| moves.iter().filter(|m| !m.rapid).map(|m| m.p).collect::<Vec<_>>();
-        // Where the file cuts that the toolpath doesn't go, then what the toolpath cuts that the file misses.
-        let (wrong, first) = strays(&cuts(&read.moves), &expected, limit);
-        let (missed, missed_at) = strays(&cuts(&expected), &read.moves, limit);
-        if wrong + missed == 0 {
+        let (count, at) = file_strays(&read.moves, &expected, limit);
+        if count == 0 {
             return None;
         }
-        let at = first.or(missed_at).unwrap_or_default();
         let unit = if k * mm > 0.5 { Units::Mm } else { Units::Inches }.word();
         Some(Finding {
             level: Level::Danger,
             toolpath: tp.op.name.clone(),
             text: tn!(
-                wrong + missed,
+                count,
                 "Read back, its machine file strays more than {} {unit} from the toolpath at {} point, near X{} Y{} Z{}: the machine wouldn't cut what the toolpath shows. Don't run it; save it with another machine, or without arcs.",
                 "Read back, its machine file strays more than {} {unit} from the toolpath at {} points, the first near X{} Y{} Z{}: the machine wouldn't cut what the toolpath shows. Don't run it; save it with another machine, or without arcs.",
                 toolpath::trim(limit),
-                wrong + missed,
+                count,
                 toolpath::trim(at[0]),
                 toolpath::trim(at[1]),
                 toolpath::trim(at[2])
             ),
         })
     }
+}
+
+/// What the machine file should follow: the toolpath as it is, and the moves the file was written
+/// from (the same, with the ways in and out the file takes to and from the machine's home).
+pub(super) struct Expected {
+    pub cuts: Vec<toolpath::Move>,
+    pub ways: Vec<toolpath::Move>,
+}
+
+/// How many points of the file read back stray from the toolpath, and the first of them: every
+/// place the file cuts that the toolpath doesn't, every place it goes fast that the file wasn't
+/// written to (a fast move slipped in can plunge into the work), then every place the toolpath
+/// cuts that the file misses.
+pub(super) fn file_strays(read: &[toolpath::Move], expected: &Expected, limit: f64) -> (usize, [f64; 3]) {
+    let points = |moves: &[toolpath::Move], rapid: bool| moves.iter().filter(|m| m.rapid == rapid).map(|m| m.p).collect::<Vec<_>>();
+    let (wrong, first) = strays(&points(read, false), &expected.cuts, limit);
+    let (wrong_fast, first_fast) = strays(&points(read, true), &expected.ways, limit);
+    let (missed, missed_at) = strays(&points(&expected.cuts, false), read, limit);
+    (wrong + wrong_fast + missed, first.or(first_fast).or(missed_at).unwrap_or_default())
 }

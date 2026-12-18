@@ -269,3 +269,20 @@ fn calculating_pieces_too_close_says_so() {
     let said = work.notices.message.unwrap();
     assert!(said.contains("too close") && said.contains("Tabs"), "{said}");
 }
+
+#[test]
+fn a_fast_move_the_toolpath_does_not_make_is_caught_in_its_file() {
+    let r = |p: [f64; 3]| Move { p, rapid: true, join: false };
+    let f = |p: [f64; 3]| Move { p, rapid: false, join: false };
+    let path =
+        [r([0.0, 0.0, 20.0]), r([0.0, 0.0, 5.0]), f([0.0, 0.0, -2.0]), f([50.0, 0.0, -2.0]), f([50.0, 50.0, -2.0]), r([50.0, 50.0, 20.0])];
+    let path = super::file_follows::Expected { cuts: path.to_vec(), ways: path.to_vec() };
+    let file = "G21 G90\nG0 X0 Y0 Z20\nG0 Z5\nG1 Z-2 F100\nG1 X50\nG1 Y50\nG0 Z20\n";
+    let read = crate::cam::gcodein::read(file);
+    assert_eq!(super::file_follows::file_strays(&read.moves, &path, 0.2).0, 0, "the file as written");
+    // A line slipped in, as a name with a line break once could: a fast plunge into the work.
+    let read = crate::cam::gcodein::read(&file.replace("G1 X50\n", "G1 X50\nG0 Z-40\nG0 Z-2\n"));
+    let (count, at) = super::file_follows::file_strays(&read.moves, &path, 0.2);
+    assert!(count > 0, "the fast move down is caught");
+    assert!((at[2] + 40.0).abs() < 1e-6, "{at:?}");
+}
