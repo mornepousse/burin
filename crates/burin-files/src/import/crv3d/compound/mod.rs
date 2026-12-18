@@ -3,10 +3,6 @@
 use super::bytes::{u16_at, u32_at};
 use std::collections::HashSet;
 
-#[cfg(test)]
-#[path = "compound_tests.rs"]
-mod tests;
-
 /// Sector numbers from this one up are marks (end of chain, free, table), not places in the file.
 const FIRST_SECTOR_MARK: u32 = 0xFFFF_FFFC;
 
@@ -203,3 +199,6 @@ struct Entry {
 fn words(s: &[u8]) -> Vec<u32> {
     s.as_chunks::<4>().0.iter().map(|c| u32::from_le_bytes(*c)).collect()
 }
+
+#[cfg(test)]
+mod tests;
