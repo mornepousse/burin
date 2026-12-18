@@ -118,6 +118,11 @@ pub fn create_folder(path: impl AsRef<Path>) -> io::Result<()> {
     std::fs::create_dir_all(path)
 }
 
+/// The program that shows a folder in the computer's own file window, by its full path on Windows.
+pub fn file_window_program() -> PathBuf {
+    system_programs::file_window_here()
+}
+
 /// Runs the computer's `curl` with these options, giving it `input` to send: whether it worked and
 /// what it answered, or nothing when it can't be run (a browser runs no programs).
 pub fn curl(options: &[&str], input: &[u8]) -> Option<(bool, String)> {

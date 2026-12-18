@@ -11,16 +11,30 @@ const UNIX_PLACES: [&str; 5] =
 /// Where Windows is when the computer does not say.
 const WINDOWS_FOLDER: &str = "C:\\Windows";
 
-/// The program to start for `curl`. On Windows, the one in the system's own folder (`system_root` is
-/// what the computer calls its Windows folder, if it says; anything that is not a full drive path is
-/// ignored). Elsewhere, the first of the usual places where a file `exists`; when none is, the bare
-/// name, which those systems look up only in the folders of the search path.
+/// The program to start for `curl`. On Windows, the one in the system's own folder (see
+/// [`windows_folder`]). Elsewhere, the first of the usual places where a file `exists`; when none is, the
+/// bare name, which those systems look up only in the folders of the search path.
 pub(super) fn curl_program(windows: bool, system_root: Option<&str>, exists: impl Fn(&Path) -> bool) -> PathBuf {
     if windows {
-        let root = system_root.map(|r| r.trim_end_matches(['\\', '/'])).filter(|r| is_drive_path(r)).unwrap_or(WINDOWS_FOLDER);
-        return PathBuf::from(format!("{root}\\System32\\curl.exe"));
+        return PathBuf::from(format!("{}\\System32\\curl.exe", windows_folder(system_root)));
     }
     UNIX_PLACES.iter().map(Path::new).find(|p| exists(p)).map_or_else(|| PathBuf::from("curl"), Path::to_path_buf)
+}
+
+/// The program that shows a folder in the computer's own file window. On Windows, `explorer.exe` in the
+/// system's own folder (see [`windows_folder`]). Elsewhere `xdg-open`, which those systems look up only in
+/// the folders of the search path.
+pub(super) fn file_window_program(windows: bool, system_root: Option<&str>) -> PathBuf {
+    if windows {
+        return PathBuf::from(format!("{}\\explorer.exe", windows_folder(system_root)));
+    }
+    PathBuf::from("xdg-open")
+}
+
+/// Windows's own folder: `system_root`, what the computer calls it, when it is a full drive path
+/// (anything else is ignored), else the usual place.
+fn windows_folder(system_root: Option<&str>) -> &str {
+    system_root.map(|r| r.trim_end_matches(['\\', '/'])).filter(|r| is_drive_path(r)).unwrap_or(WINDOWS_FOLDER)
 }
 
 /// True for `C:\something`: a drive letter and a full path, not a relative or network one.
@@ -33,6 +47,12 @@ fn is_drive_path(path: &str) -> bool {
 pub(super) fn curl_here() -> PathBuf {
     let root = std::env::var("SystemRoot").ok();
     curl_program(cfg!(windows), root.as_deref(), Path::is_file)
+}
+
+/// The program to start to show a folder in the computer's file window.
+pub(super) fn file_window_here() -> PathBuf {
+    let root = std::env::var("SystemRoot").ok();
+    file_window_program(cfg!(windows), root.as_deref())
 }
 
 #[cfg(test)]
@@ -54,6 +74,15 @@ mod tests {
             assert_eq!(p, PathBuf::from("C:\\Windows\\System32\\curl.exe"), "{odd:?}");
             assert!(p.is_absolute() || p.to_string_lossy().starts_with("C:\\"));
         }
+    }
+
+    #[test]
+    fn windows_shows_folders_with_the_system_folders_explorer_by_full_path() {
+        assert_eq!(file_window_program(true, Some("D:\\Win\\")), PathBuf::from("D:\\Win\\explorer.exe"));
+        for odd in [None, Some(""), Some("explorer"), Some("\\\\server\\share")] {
+            assert_eq!(file_window_program(true, odd), PathBuf::from("C:\\Windows\\explorer.exe"), "{odd:?}");
+        }
+        assert_eq!(file_window_program(false, None), PathBuf::from("xdg-open"));
     }
 
     #[test]

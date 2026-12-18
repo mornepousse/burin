@@ -77,8 +77,7 @@ pub(in crate::ui) fn show_folder(notices: &mut Notices, folder: &std::path::Path
     }
     // One that can't be made is said just below, when it can't be shown.
     let _ = crate::platform::create_folder(folder);
-    let shower = if cfg!(windows) { "explorer" } else { "xdg-open" };
-    if let Err(e) = std::process::Command::new(shower).arg(folder).spawn() {
+    if let Err(e) = std::process::Command::new(crate::platform::file_window_program()).arg(folder).spawn() {
         notices.message = Some(tf!("Could not open {}: {e}", folder.display()));
     }
 }
