@@ -72,7 +72,9 @@ pub(super) fn begin_session() {
     let _ = STARTED_AT.set(Instant::now());
 }
 
-/// Notes something the person did: the name of a command, nothing they typed.
+/// Notes something the person did: the name of a command or the kind of control, one of Burin's own
+/// words. Never a name from the job (a file, a layer, a piece, a level) and nothing they typed: the
+/// report may leave the computer.
 pub(super) fn note(action: &str) {
     if let Ok(mut recent) = RECENT_ACTION_NAMES.lock() {
         if recent.len() == RECENT_ACTIONS {
@@ -110,6 +112,56 @@ pub(super) fn without_home(text: &str) -> String {
         }
     }
     out
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+/// Every absolute path in `text` (`/…`, `~/…`, `C:\…`, `\\server\…`) becomes `<path>`: a panic's message
+/// may quote a file of the person, and the report can be sent away.
+pub(super) fn without_paths(text: &str) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let mut out = String::with_capacity(text.len());
+    let mut i = 0;
+    while i < chars.len() {
+        let starts_word = i == 0 || chars[i - 1].is_whitespace() || "'\"`([{<=,;".contains(chars[i - 1]);
+        if starts_word && path_starts_at(&chars[i..]) {
+            out.push_str("<path>");
+            // A path may hold spaces: it runs to the quote or bracket that closes the one before it,
+            // else to the end of the line.
+            let closing = if i == 0 { None } else { closer_of(chars[i - 1]) };
+            while i < chars.len() && chars[i] != '\n' && Some(chars[i]) != closing {
+                i += 1;
+            }
+        } else {
+            out.push(chars[i]);
+            i += 1;
+        }
+    }
+    out
+}
+
+/// The quote or bracket that closes `opener`, if it is one.
+#[cfg(not(target_arch = "wasm32"))]
+fn closer_of(opener: char) -> Option<char> {
+    match opener {
+        '\'' | '"' | '`' => Some(opener),
+        '(' => Some(')'),
+        '[' => Some(']'),
+        '{' => Some('}'),
+        '<' => Some('>'),
+        _ => None,
+    }
+}
+
+/// Whether an absolute path begins here.
+#[cfg(not(target_arch = "wasm32"))]
+fn path_starts_at(c: &[char]) -> bool {
+    let next = |n: usize| c.get(n).copied().unwrap_or(' ');
+    match c[0] {
+        '/' => !next(1).is_whitespace(),
+        '~' => matches!(next(1), '/' | '\\'),
+        '\\' => next(1) == '\\',
+        d => d.is_ascii_alphabetic() && next(1) == ':' && matches!(next(2), '\\' | '/'),
+    }
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -249,13 +301,13 @@ pub(super) fn mark_seen(reports: &mut [Report]) {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn base_report(kind: &str, message: &str, location: &str) -> Report {
+pub(super) fn base_report(kind: &str, message: &str, location: &str) -> Report {
     let recent = RECENT_ACTION_NAMES.try_lock().map(|r| r.iter().cloned().collect()).unwrap_or_default();
     Report {
         format: REPORT_FORMAT.to_string(),
         kind: kind.to_string(),
         signature: signature(kind, location, message),
-        message: without_home(message),
+        message: without_paths(&without_home(message)),
         location: without_home(location),
         version: env!("CARGO_PKG_VERSION").to_string(),
         system: crate::ui::startup::system_line(),
@@ -314,7 +366,7 @@ fn died_last_time(log: &str, version: &str) -> Option<Report> {
         format: REPORT_FORMAT.to_string(),
         kind: "unclean_exit".to_string(),
         signature: signature("unclean_exit", &location, &message),
-        message: without_home(&message),
+        message: without_paths(&without_home(&message)),
         location,
         last_step: without_home(&last),
         version: version.to_string(),

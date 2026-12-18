@@ -109,3 +109,21 @@ fn the_text_of_a_report_is_readable() {
     }
     assert_eq!(report(&"long ".repeat(50)).headline().chars().count(), 93);
 }
+
+#[test]
+fn a_panic_message_keeps_no_path() {
+    for (said, kept) in [
+        ("could not open '/home/ann/Mes Documents/Client X/plan.dxf': no such file", "could not open '<path>': no such file"),
+        ("could not open /home/ann/Mes Documents/Client X/plan.dxf", "could not open <path>"),
+        ("failed (C:\\Users\\ann\\Mes Documents\\Client X\\a.dxf) twice", "failed (<path>) twice"),
+        ("failed C:\\Users\\ann\\Mes Documents\\a.dxf", "failed <path>"),
+        ("error at \"\\\\srv\\share\\Client X\\x.dxf\" now", "error at \"<path>\" now"),
+        ("line one ~/Client X/p.dxf\nline two 1/2 https://burin.cc/app", "line one <path>\nline two 1/2 https://burin.cc/app"),
+    ] {
+        let out = without_paths(said);
+        assert_eq!(out, kept);
+        assert!(!out.contains("Client") && !out.contains("Documents") && !out.contains("ann"), "{out}");
+    }
+    let r = base_report("Crash", "failed on /tmp/Secret-Client/plan.dxf", "src/a.rs:1:1");
+    assert!(!r.text().contains("Secret-Client"), "{}", r.text());
+}

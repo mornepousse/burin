@@ -14,7 +14,11 @@ use crate::ui::dialog;
 use crate::ui::dialog::FitsTheScreen;
 use crate::ui::theme::MUTED;
 
+mod print_folder;
+
 pub(crate) use crate::export::printing::{pdf, Paper, PrintSetup};
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) use print_folder::remove_print_folder;
 
 /// The Print Setup command.
 pub(crate) const PRINT_SETUP_COMMAND: u32 = 57606;
@@ -102,15 +106,14 @@ impl ProjectFiles {
             }
             return;
         }
-        let file = std::env::temp_dir().join(format!("burin-print-{}.pdf", std::process::id()));
-        match crate::platform::write(&file, bytes) {
-            Ok(()) => {
+        match print_folder::write_print_pdf(&bytes) {
+            Ok(file) => {
                 let address = file.to_string_lossy().replace('\\', "/").replace(' ', "%20");
                 let slash = if address.starts_with('/') { "" } else { "/" };
                 ctx.open_url(egui::OpenUrl::new_tab(format!("file://{slash}{address}")));
                 work.notices.status = tr("The drawing opens as a PDF, laid out as Print Setup says: print it from there.").into();
             }
-            Err(e) => work.notices.message = Some(tf!("Could not write {}: {e}", file.display())),
+            Err(e) => work.notices.message = Some(tf!("Could not write {}: {e}", "PDF")),
         }
     }
 }

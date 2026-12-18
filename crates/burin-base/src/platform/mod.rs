@@ -7,6 +7,7 @@
 pub use clock::{now_strings, seconds_now};
 pub use file_dialog::FileDialog;
 pub use named_file::{read_named, LARGEST_MODEL_BYTES, LARGEST_PICTURE_BYTES, LARGEST_TEXT_BYTES};
+pub use private_folder::{private_folder, write_new};
 pub use web_time::{Instant, SystemTime, UNIX_EPOCH};
 
 use std::io;
@@ -15,9 +16,11 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 mod clock;
+mod curl_path;
 mod file_dialog;
 mod named_file;
 pub mod places;
+mod private_folder;
 #[cfg(test)]
 mod tests;
 #[cfg(target_arch = "wasm32")]
@@ -118,7 +121,7 @@ pub fn create_folder(path: impl AsRef<Path>) -> io::Result<()> {
 /// Runs the computer's `curl` with these options, giving it `input` to send: whether it worked and
 /// what it answered, or nothing when it can't be run (a browser runs no programs).
 pub fn curl(options: &[&str], input: &[u8]) -> Option<(bool, String)> {
-    let mut command = Command::new("curl");
+    let mut command = Command::new(curl_path::curl_here());
     command.args(["-A", concat!("Burin/", env!("CARGO_PKG_VERSION"))]).args(options);
     #[cfg(windows)]
     {
