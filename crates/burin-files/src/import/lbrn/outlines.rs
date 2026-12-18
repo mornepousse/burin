@@ -1,7 +1,7 @@
 //! A path's pieces joined into outlines, its curves followed in steps.
 
 use super::types::{Piece, Vertex};
-use crate::import::budget_local::Budget;
+use crate::import::Budget;
 use burin_geometry::geom::{Path, P};
 
 /// The most steps one curve is followed in.
@@ -21,7 +21,7 @@ pub(super) fn outlines(vertices: &[Vertex], pieces: &[Piece], tolerance: f64, bu
         let (Some(from), Some(to)) = (vertices.get(a), vertices.get(b)) else { continue };
         if a != last {
             finish(&mut done, &mut current, false);
-            if !budget.take(1) {
+            if !budget.take_points(1) {
                 return done;
             }
             current.push(from.at);
@@ -29,14 +29,14 @@ pub(super) fn outlines(vertices: &[Vertex], pieces: &[Piece], tolerance: f64, bu
         }
         match piece {
             Piece::Line(..) => {
-                if !budget.take(1) {
+                if !budget.take_points(1) {
                     return done;
                 }
                 current.push(to.at);
             }
             Piece::Curve(..) => {
                 let (c1, c2) = (from.out.unwrap_or(from.at), to.back.unwrap_or(to.at));
-                if !budget.take(steps(from.at, c1, c2, to.at, tolerance)) {
+                if !budget.take_points(steps(from.at, c1, c2, to.at, tolerance)) {
                     return done;
                 }
                 current.extend(cubic(from.at, c1, c2, to.at, tolerance));

@@ -35,7 +35,7 @@ impl Gerber {
             old_settings: false,
             flashes: 0,
             regions: 0,
-            budget: Budget::new(POINT_BUDGET),
+            budget: Budget::of_points(POINT_BUDGET),
         }
     }
 
@@ -133,12 +133,12 @@ impl Gerber {
         match block.becomes {
             Use::Copies { columns, rows, step } => {
                 let all = copied(&area, columns, rows, step);
-                if self.budget.take(points(&all)) {
+                if self.budget.take_points(points(&all)) {
                     self.acc = combine(&self.acc, &all, OverlayRule::Union);
                 }
                 let own: Vec<Vec<P>> = self.lines[from..].to_vec();
                 let copies = places(columns, rows, step).count().saturating_sub(1);
-                if self.budget.take(points(&own).saturating_mul(copies)) {
+                if self.budget.take_points(points(&own).saturating_mul(copies)) {
                     for at in places(columns, rows, step).skip(1) {
                         self.lines.extend(own.iter().map(|l| moved(l, at)));
                     }

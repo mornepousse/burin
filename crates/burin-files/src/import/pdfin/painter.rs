@@ -3,7 +3,7 @@
 use super::commands::Commands;
 use super::find;
 use super::postscript::ShortNames;
-use crate::import::budget_local::Budget;
+use crate::import::Budget;
 use crate::import::{LeftOut, LeftOuts};
 use burin_geometry::geom::{Path, P};
 use std::rc::Rc;
@@ -117,15 +117,15 @@ impl Painter {
             short_names: ShortNames::default(),
             unseen_text: false,
             text_counted: false,
-            budget: Budget::new(POINT_BUDGET),
-            work: Budget::new(WORK_BYTES_BUDGET),
+            budget: Budget::of_points(POINT_BUDGET),
+            work: Budget::of_work(WORK_BYTES_BUDGET),
         }
     }
 
     /// Takes room for `n` more points of the path; false, the path then left out, when there
     /// is none.
     fn room(&mut self, n: usize) -> bool {
-        if self.budget.take(n) {
+        if self.budget.take_points(n) {
             self.pen.points += n;
             return true;
         }
@@ -214,7 +214,7 @@ impl Painter {
     /// definitions) and knows PostScript's and Illustrator's names for the same commands.
     pub(super) fn run(&mut self, data: &[u8], postscript: bool, document: &dyn Document) {
         let mut text = Commands::new(data);
-        while text.i < data.len() && !self.work.spent() {
+        while text.i < data.len() && !self.work.is_used_up() {
             if text.skip() {
                 if let Some((name, body)) = text.procedure.take().filter(|_| postscript) {
                     self.short_names.define(&name, body);
@@ -332,7 +332,7 @@ impl Painter {
         }
         // The copy of the path is counted as made: one past the budget leaves the path out.
         let pen = with_path.then(|| {
-            if self.budget.take(self.pen.points) {
+            if self.budget.take_points(self.pen.points) {
                 self.pen.clone()
             } else {
                 self.pen.cut = true;
@@ -436,7 +436,7 @@ impl Painter {
             return self.left_out.add(LeftOut::TooMany);
         }
         // The form is read again in full; its resources are looked through once, on first use.
-        if !self.work.take(content.len()) {
+        if !self.work.take_work(content.len()) {
             self.stop_if_worn_out();
             return;
         }
@@ -454,7 +454,7 @@ impl Painter {
     /// Once the bytes read again are spent, what the page draws from there is left out, said
     /// once. Whether it is spent.
     fn stop_if_worn_out(&mut self) -> bool {
-        let spent = self.work.spent();
+        let spent = self.work.is_used_up();
         if spent && self.left_out.of(LeftOut::TooMany) == 0 {
             self.left_out.add(LeftOut::TooMany);
         }
@@ -493,7 +493,7 @@ impl Painter {
         let size = (self.ctm[0] * self.ctm[3] - self.ctm[1] * self.ctm[2]).abs().sqrt() * r.abs();
         let steps = ((sweep.abs() * (size / (8.0 * self.sag)).sqrt()).ceil() as usize).clamp(8, 4096);
         // Not worked out at all when its points can't all be kept.
-        if self.budget.left() < steps + 2 {
+        if self.budget.points_left() < steps + 2 {
             self.room(steps + 2);
             self.pen.at = at(start + sweep);
             return;

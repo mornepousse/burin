@@ -4,7 +4,7 @@ use super::lists::{pieces_of_elements, pieces_of_text, vertices_of_elements, ver
 use super::outlines::outlines;
 use super::types::{Piece, Vertex};
 use crate::import::affine::{apply, then, Affine};
-use crate::import::budget_local::Budget;
+use crate::import::Budget;
 use crate::import::{ImportedText, LeftOut, LeftOuts};
 use burin_geometry::fonts::TextAlign;
 use burin_geometry::geom::{self, Path};
@@ -55,8 +55,8 @@ impl ShapeWalk {
             texts: Vec::new(),
             left_out: LeftOuts::default(),
             drawn: 0,
-            points: Budget::new(POINT_BUDGET),
-            copied: Budget::new(COPIED_ENTRY_BUDGET),
+            points: Budget::of_points(POINT_BUDGET),
+            copied: Budget::of_items(COPIED_ENTRY_BUDGET),
         }
     }
 
@@ -68,7 +68,7 @@ impl ShapeWalk {
     }
 
     fn shape(&mut self, node: Node, outer: &Affine, depth: usize) {
-        if depth >= DEEPEST || self.drawn >= MOST_DRAWN || self.points.spent() || self.copied.spent() {
+        if depth >= DEEPEST || self.drawn >= MOST_DRAWN || self.points.is_used_up() || self.copied.is_used_up() {
             self.left_out.add(LeftOut::TooMany);
             return;
         }
@@ -106,7 +106,7 @@ impl ShapeWalk {
     /// The shape's lines placed by `m`, on its layer.
     fn add(&mut self, layer: i64, paths: Vec<Path>, m: &Affine) {
         for path in paths {
-            if !self.points.take(path.pts.len()) {
+            if !self.points.take_points(path.pts.len()) {
                 return self.left_out.add(LeftOut::TooMany);
             }
             let pts = path.pts.iter().map(|p| apply(m, *p)).collect();
@@ -123,7 +123,7 @@ impl ShapeWalk {
             .map(|v| Vertex { at: apply(m, v.at), out: v.out.map(|p| apply(m, p)), back: v.back.map(|p| apply(m, p)) })
             .collect();
         let found = outlines(&placed, &pieces, self.tolerance, &mut self.points);
-        if self.points.spent() {
+        if self.points.is_used_up() {
             self.left_out.add(LeftOut::TooMany);
         } else if found.is_empty() {
             self.left_out.add(LeftOut::Other);
@@ -141,7 +141,7 @@ impl ShapeWalk {
         };
         if own.is_empty() {
             let copy = self.vertices.get(&id).map_or(&[][..], Vec::as_slice);
-            return self.copied.take(copy.len()).then(|| copy.to_vec());
+            return self.copied.take_items(copy.len()).then(|| copy.to_vec());
         }
         if !id.is_empty() {
             self.vertices.insert(id, own.clone());
@@ -158,7 +158,7 @@ impl ShapeWalk {
         };
         if own.is_empty() {
             let copy = self.pieces.get(&id).map_or(&[][..], Vec::as_slice);
-            return self.copied.take(copy.len()).then(|| copy.to_vec());
+            return self.copied.take_items(copy.len()).then(|| copy.to_vec());
         }
         if !id.is_empty() {
             self.pieces.insert(id, own.clone());

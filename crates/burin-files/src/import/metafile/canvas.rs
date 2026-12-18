@@ -2,7 +2,7 @@
 //! force, or gathered into a path that is drawn when the file says so.
 
 use super::types::Ink;
-use crate::import::budget_local::Budget;
+use crate::import::Budget;
 use crate::import::{LeftOut, LeftOuts};
 use burin_geometry::geom::{Path, P, SAME};
 
@@ -40,7 +40,7 @@ impl Default for Canvas {
             gathering: None,
             gathered: Vec::new(),
             lines: Vec::new(),
-            budget: Budget::new(POINT_BUDGET),
+            budget: Budget::of_points(POINT_BUDGET),
             figure_cut: false,
             left_out: LeftOuts::default(),
         }
@@ -50,10 +50,10 @@ impl Default for Canvas {
 impl Canvas {
     /// No more points can be made: what is still to come is left out without being worked out.
     pub(super) fn full(&mut self) -> bool {
-        if self.budget.spent() {
+        if self.budget.is_used_up() {
             self.left_out.add(LeftOut::TooMany);
         }
-        self.budget.spent()
+        self.budget.is_used_up()
     }
 
     pub(super) fn leave_out(&mut self, kind: LeftOut) {
@@ -68,7 +68,7 @@ impl Canvas {
 
     /// How many more points may be made.
     pub(super) fn room_left(&self) -> usize {
-        self.budget.left()
+        self.budget.points_left()
     }
 
     /// The figure in hand couldn't be made whole: it is left out when it ends.
@@ -89,7 +89,7 @@ impl Canvas {
     }
 
     fn keep_in_figure(&mut self, p: P) {
-        if self.budget.take(1) {
+        if self.budget.take_points(1) {
             self.figure.push(p);
         } else {
             self.figure_cut = true;
@@ -114,7 +114,7 @@ impl Canvas {
     /// A shape of its own: into the path being gathered, or drawn, filled or not; left out when
     /// its points are past the budget.
     pub(super) fn shape(&mut self, path: Path, filled: bool, ink: Ink) {
-        if !self.budget.take(path.pts.len()) {
+        if !self.budget.take_points(path.pts.len()) {
             self.left_out.add(LeftOut::TooMany);
             return;
         }

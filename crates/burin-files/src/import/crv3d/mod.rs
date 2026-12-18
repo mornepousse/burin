@@ -11,7 +11,7 @@ use self::material::read_material;
 use self::objects::find_objects;
 use self::saved_toolpath::read_toolpaths;
 use self::sheet::Sheet;
-use super::budget_local;
+use super::Budget;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 mod bytes;
@@ -108,12 +108,15 @@ pub fn read(bytes: &[u8]) -> Result<Project, String> {
 /// A toolpath can name a whole group: it means the shapes in it. A group named again and again
 /// is not copied past the budget: it then stays as its own mark. False when one did.
 fn name_shapes_of_groups(toolpaths: &mut [SavedToolpath], groups: &HashMap<[u8; 16], Vec<[u8; 16]>>) -> bool {
-    let mut budget = budget_local::Budget::new(SOURCE_BUDGET);
+    let mut budget = Budget::of_items(SOURCE_BUDGET);
     for t in toolpaths {
-        t.sources =
-            t.sources.iter().flat_map(|s| groups.get(s).filter(|g| budget.take(g.len())).cloned().unwrap_or_else(|| vec![*s])).collect();
+        t.sources = t
+            .sources
+            .iter()
+            .flat_map(|s| groups.get(s).filter(|g| budget.take_items(g.len())).cloned().unwrap_or_else(|| vec![*s]))
+            .collect();
     }
-    !budget.spent()
+    !budget.is_used_up()
 }
 
 /// The shapes named by toolpaths and groups that are not drawn yet.

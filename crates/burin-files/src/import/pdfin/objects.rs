@@ -3,7 +3,7 @@
 use super::commands::is_delimiter;
 use super::find;
 use super::streams::stream_data;
-use crate::import::budget_local::Budget;
+use crate::import::Budget;
 use std::collections::HashMap;
 
 /// Objects read in at most.

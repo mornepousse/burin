@@ -1,7 +1,7 @@
 //! A PDF stream's bytes, its filters undone: Flate, LZW, run lengths, hexadecimal and ASCII85.
 
 use super::objects::{after_key, Object};
-use crate::import::budget_local::Budget;
+use crate::import::Budget;
 
 /// The most a stream may take after any of its filters, in bytes: past it the file is damaged or
 /// made to fill the memory.
@@ -33,7 +33,7 @@ pub(super) fn stream_data(bytes: &[u8], o: &Object, budget: &mut Budget) -> Opti
     let mut data = bytes.get(from..to)?.to_vec();
     for filter in filters(&o.text) {
         // Each filter stops a little past this, so a stream made to grow is given up early.
-        let most = MOST_UNPACKED.min(budget.left());
+        let most = MOST_UNPACKED.min(budget.bytes_left());
         data = match filter.as_str() {
             "FlateDecode" | "Fl" => inflated(&data, most)?,
             "LZWDecode" | "LZW" => lzw_decoded(&data, most),
@@ -42,7 +42,7 @@ pub(super) fn stream_data(bytes: &[u8], o: &Object, budget: &mut Budget) -> Opti
             "ASCII85Decode" | "A85" => a85_decoded(&data, most)?,
             _ => return None,
         };
-        if data.len() > MOST_UNPACKED || !budget.take(data.len()) {
+        if data.len() > MOST_UNPACKED || !budget.take_bytes(data.len()) {
             return None;
         }
     }

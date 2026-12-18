@@ -5,7 +5,7 @@ use super::objects::*;
 use super::painter::{Document, Found, Painter};
 use super::streams::{stream_data, UNPACKED_BYTES_BUDGET};
 use super::{dedupe, find, Drawing};
-use crate::import::budget_local::Budget;
+use crate::import::Budget;
 use burin_base::i18n::tr;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -46,7 +46,7 @@ type Names = (Rc<[u8]>, HashMap<Vec<u8>, u32>);
 
 pub(super) fn read_pdf(bytes: &[u8], scale: f64, sag: f64) -> Result<Drawing, String> {
     let mut objects = objects_of(bytes);
-    let mut budget = Budget::new(UNPACKED_BYTES_BUDGET);
+    let mut budget = Budget::of_bytes(UNPACKED_BYTES_BUDGET);
     unpack_object_streams(bytes, &mut objects, &mut budget);
     if is_locked(bytes, &objects) {
         return Err(tr("This PDF file is protected by a password or a lock: save it again without one.").into());
@@ -251,11 +251,11 @@ impl Document for Pdf<'_> {
 /// The objects named in the dictionary under `key` in some resources, what is read to find them
 /// taken from `work`: the resources, then the dictionary found. Empty once `work` is spent.
 fn listed(objects: &HashMap<u32, Object>, resources: &[u8], key: &[u8], work: &mut Budget) -> HashMap<Vec<u8>, u32> {
-    if !work.take(resources.len()) {
+    if !work.take_work(resources.len()) {
         return HashMap::new();
     }
     match resolve_dict(objects, resources, key) {
-        Some(found) if work.take(found.len()) => named_refs(&found),
+        Some(found) if work.take_work(found.len()) => named_refs(&found),
         _ => HashMap::new(),
     }
 }

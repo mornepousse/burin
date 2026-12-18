@@ -3,12 +3,12 @@
 use super::objects::Object;
 use super::streams::{a85_decoded, hex_decoded, UNPACKED_BYTES_BUDGET};
 use super::*;
-use crate::import::budget_local::Budget;
+use crate::import::Budget;
 use crate::import::LeftOut;
 
 /// A stream's bytes, its filters undone, with the whole budget of a file.
 fn stream_data(bytes: &[u8], o: &Object) -> Option<Vec<u8>> {
-    super::streams::stream_data(bytes, o, &mut Budget::new(UNPACKED_BYTES_BUDGET))
+    super::streams::stream_data(bytes, o, &mut Budget::of_bytes(UNPACKED_BYTES_BUDGET))
 }
 
 /// A PDF as a drawing program writes one, its page content compressed: a rectangle stroked and
@@ -256,7 +256,7 @@ fn objects_packed_over_one_another_are_copied_once() {
     let pack = format!("<< /Type /ObjStm /N {count} /First {} /Length {} >>\nstream\n{data}\nendstream", head.len(), data.len());
     let file = pdf_of(&[(5, pack)]);
     let mut objects = objects::objects_of(&file);
-    objects::unpack_object_streams(&file, &mut objects, &mut Budget::new(UNPACKED_BYTES_BUDGET));
+    objects::unpack_object_streams(&file, &mut objects, &mut Budget::of_bytes(UNPACKED_BYTES_BUDGET));
     let copied: usize = objects.values().map(|o| o.text.len()).sum();
     assert!(copied < 2 * file.len(), "{copied} bytes copied from a file of {}", file.len());
 }
@@ -275,7 +275,7 @@ fn the_streams_of_a_file_together_stop_at_the_unpacked_limit() {
     // Each stream alone is under the limit of one stream; all of them together are not.
     let run = vec![0x81u8, 0x81];
     let o = Object { text: b"<< /Filter [/RL /RL] >>".to_vec(), stream: Some((0, 2)) };
-    let mut budget = Budget::new(UNPACKED_BYTES_BUDGET);
+    let mut budget = Budget::of_bytes(UNPACKED_BYTES_BUDGET);
     let read: Vec<bool> = (0..1_000).map(|_| super::streams::stream_data(&run, &o, &mut budget).is_some()).collect();
     assert!(read[0] && !read[999], "the first is read, the last is not");
 }

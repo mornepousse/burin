@@ -48,7 +48,7 @@ impl Gerber {
     /// A drawing move (D01): a region's side, or a line and the band the aperture leaves along it.
     /// Each point is taken from the budget before it is kept; past it, the move is left out.
     pub(super) fn draw(&mut self, target: &Target, unit: f64) {
-        if self.budget.spent() {
+        if self.budget.is_used_up() {
             return;
         }
         let (at, next) = (self.at, target.next);
@@ -56,7 +56,7 @@ impl Gerber {
         let path: Vec<P> =
             if self.mode == 1 { vec![next] } else { arc_points(at, next, self.arc_centre(next, target.offset), self.mode == 2, self.tol) };
         if self.region {
-            if !self.budget.take(path.len() + usize::from(self.contour.is_empty())) {
+            if !self.budget.take_points(path.len() + usize::from(self.contour.is_empty())) {
                 return;
             }
             if self.contour.is_empty() {
@@ -65,7 +65,7 @@ impl Gerber {
             self.contour.extend(path);
             return;
         }
-        if !self.budget.take(path.len() + 1) {
+        if !self.budget.take_points(path.len() + 1) {
             return;
         }
         // Each move on its own, joined at the end (programs draw some twice).
@@ -77,7 +77,7 @@ impl Gerber {
         let mut from = at;
         for p in path {
             let band = ap.stroke(from, p, self.tol);
-            if !self.budget.take(points(&band)) {
+            if !self.budget.take_points(points(&band)) {
                 return;
             }
             self.batch.extend(band);
@@ -87,11 +87,11 @@ impl Gerber {
 
     /// A flash (D03): the aperture's shape put down at `next`.
     pub(super) fn flash(&mut self, next: P, unit: f64) {
-        if self.budget.spent() {
+        if self.budget.is_used_up() {
             return;
         }
         let Some(ap) = self.aperture_in_hand(unit) else { return };
-        if !self.budget.take(points(&ap.loops) + ap.loops.len()) {
+        if !self.budget.take_points(points(&ap.loops) + ap.loops.len()) {
             return;
         }
         if self.outline {
@@ -141,7 +141,7 @@ impl Gerber {
                 self.no_aperture
             ));
         }
-        if self.budget.spent() {
+        if self.budget.is_used_up() {
             board.notes.push(burin_base::i18n::tr("The file draws more than Burin can take in: part of it was left out.").to_string());
         }
         if self.old_settings {

@@ -1,7 +1,7 @@
 //! The groups of shapes on the sheet.
 
 use super::objects::Object;
-use crate::import::budget_local::Budget;
+use crate::import::Budget;
 use std::collections::HashMap;
 
 /// How deep groups within groups are kept as such: deeper, a group's shapes come in as one list.
@@ -54,18 +54,18 @@ fn ends(objects: &[Object]) -> Vec<usize> {
 /// say nothing of their shapes, and then the second value is true.
 pub(super) fn group_members(objects: &[Object]) -> (HashMap<[u8; 16], Vec<[u8; 16]>>, bool) {
     let end = ends(objects);
-    let mut budget = Budget::new(LISTED_SHAPE_BUDGET);
+    let mut budget = Budget::of_items(LISTED_SHAPE_BUDGET);
     let mut members = HashMap::new();
     for (k, object) in objects.iter().enumerate() {
         if object.children.is_some() {
             let inside = objects.get(k + 1..end[k]).unwrap_or(&[]);
-            if !budget.take(inside.len()) {
+            if !budget.take_items(inside.len()) {
                 break;
             }
             members.insert(object.mark, shapes_among(inside).collect());
         }
     }
-    (members, budget.spent())
+    (members, budget.is_used_up())
 }
 
 fn shapes_among(objects: &[Object]) -> impl Iterator<Item = [u8; 16]> + '_ {

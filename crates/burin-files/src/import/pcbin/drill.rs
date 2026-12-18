@@ -2,7 +2,7 @@
 
 use super::loops::{arc_points, combine, round, stadium};
 use super::{coordinate, stem_of, Board, ROUNDNESS_MM};
-use crate::import::budget_local::Budget;
+use crate::import::Budget;
 use crate::import::{SizeDoubt, Weight};
 use burin_geometry::geom::{Path, P};
 use i_overlay::core::overlay_rule::OverlayRule;
@@ -78,7 +78,7 @@ impl Drill {
             words: false,
             pattern: None,
             pattern_shift: [0.0, 0.0],
-            budget: Budget::new(POINT_BUDGET),
+            budget: Budget::of_points(POINT_BUDGET),
         }
     }
 
@@ -300,7 +300,7 @@ impl Drill {
             Some(c) => arc_points(self.at, p, c, clockwise, ROUNDNESS_MM * self.per_mm),
             None => vec![p],
         };
-        if self.budget.take(line.len()) {
+        if self.budget.take_points(line.len()) {
             self.route.extend(line);
         }
     }
@@ -320,7 +320,7 @@ impl Drill {
         let mut loops: Vec<Vec<P>> = Vec::new();
         for w in line.windows(2) {
             let band = stadium(w[0], w[1], 2.0 * r, tol);
-            if !self.budget.take(band.len()) {
+            if !self.budget.take_points(band.len()) {
                 return None;
             }
             loops.push(band);
@@ -351,7 +351,7 @@ impl Drill {
             let layer = format!("{stem} {}", size_name(d, per_mm));
             for c in holes {
                 let circle = round(c, r, tol);
-                if self.budget.take(circle.len()) {
+                if self.budget.take_points(circle.len()) {
                     board.objects.push((layer.clone(), vec![Path::closed(circle)]));
                 }
             }
@@ -363,7 +363,7 @@ impl Drill {
                 }
             }
         }
-        if self.budget.spent() {
+        if self.budget.is_used_up() {
             board.notes.push(burin_base::i18n::tr("The file draws more than Burin can take in: part of it was left out.").to_string());
         }
         if unknown_tool > 0 {

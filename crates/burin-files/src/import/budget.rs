@@ -3,6 +3,9 @@
 //! `use` is counted, all of the file together. A file made to fill the memory or to hang stops at
 //! it: the reader asks before it makes or goes through something, leaves out what is refused and
 //! says so (`LeftOut::TooBig`). Any reader can keep one.
+//!
+//! A reader that counts only one thing keeps an allowance of that kind alone (`of_points`,
+//! `of_bytes`, `of_work`, `of_items`); the other kinds are then not limited by it.
 
 /// The points one file may give, copies counted: 20 million points take 320 MB. Ordinary
 /// drawings, even large ones, make well under a million.
@@ -13,6 +16,8 @@ const BYTE_ALLOWANCE: usize = 300_000_000;
 /// The bytes of the file a reading may go through, copies counted each time: a few seconds' work.
 /// A reader that goes through each part of an ordinary file once or twice stays far below it.
 const WORK_ALLOWANCE: usize = 600_000_000;
+/// An allowance that is never reached: the kinds a single-kind budget does not count.
+const NO_LIMIT: usize = usize::MAX;
 
 /// What is left of one file's allowance.
 #[derive(Debug)]
@@ -20,6 +25,8 @@ pub(crate) struct Budget {
     points: usize,
     bytes: usize,
     work: usize,
+    /// Things of a reader's own (shapes listed, entries copied), counted one by one.
+    items: usize,
     used_up: bool,
 }
 
@@ -31,7 +38,31 @@ impl Budget {
 
     /// An allowance of so many points and bytes, and as much work as one file's.
     pub(crate) fn with(points: usize, bytes: usize) -> Budget {
-        Budget { points, bytes, work: WORK_ALLOWANCE, used_up: false }
+        Budget { points, bytes, work: WORK_ALLOWANCE, items: NO_LIMIT, used_up: false }
+    }
+
+    /// An allowance of `n` points, and of nothing else.
+    pub(crate) fn of_points(n: usize) -> Budget {
+        Budget { points: n, ..Budget::unlimited() }
+    }
+
+    /// An allowance of `n` bytes, and of nothing else.
+    pub(crate) fn of_bytes(n: usize) -> Budget {
+        Budget { bytes: n, ..Budget::unlimited() }
+    }
+
+    /// An allowance of `n` bytes of work, and of nothing else.
+    pub(crate) fn of_work(n: usize) -> Budget {
+        Budget { work: n, ..Budget::unlimited() }
+    }
+
+    /// An allowance of `n` things of the reader's own, and of nothing else.
+    pub(crate) fn of_items(n: usize) -> Budget {
+        Budget { items: n, ..Budget::unlimited() }
+    }
+
+    fn unlimited() -> Budget {
+        Budget { points: NO_LIMIT, bytes: NO_LIMIT, work: NO_LIMIT, items: NO_LIMIT, used_up: false }
     }
 
     /// The same allowance with so much work.
@@ -54,6 +85,29 @@ impl Budget {
     /// Takes `n` bytes of work, before the file's bytes are gone through; as `take_points`.
     pub(crate) fn take_work(&mut self, n: usize) -> bool {
         Self::take(&mut self.work, n, &mut self.used_up)
+    }
+
+    /// Takes `n` things of the reader's own; as `take_points`.
+    pub(crate) fn take_items(&mut self, n: usize) -> bool {
+        Self::take(&mut self.items, n, &mut self.used_up)
+    }
+
+    /// The points left to make: none once something has been refused.
+    pub(crate) fn points_left(&self) -> usize {
+        if self.used_up {
+            0
+        } else {
+            self.points
+        }
+    }
+
+    /// The bytes left to make; as `points_left`.
+    pub(crate) fn bytes_left(&self) -> usize {
+        if self.used_up {
+            0
+        } else {
+            self.bytes
+        }
     }
 
     /// Uses the allowance up: the reader has found the file made to hang it, and makes nothing more.
@@ -98,5 +152,23 @@ mod tests {
         let mut b = Budget::with(10, 5);
         b.use_up();
         assert!(!b.take_points(1));
+    }
+
+    #[test]
+    fn a_single_kind_budget_is_spent_by_the_first_take_too_big() {
+        let mut b = Budget::of_items(10);
+        assert!(b.take_items(4) && b.take_items(6));
+        assert!(!b.is_used_up());
+        assert!(!b.take_items(1));
+        assert!(b.is_used_up());
+        // Once spent, even a small take is refused, and nothing is left.
+        let mut b = Budget::of_points(10);
+        assert!(!b.take_points(11) && !b.take_points(1));
+        assert_eq!(b.points_left(), 0);
+        // The other kinds are not limited by it.
+        let mut b = Budget::of_bytes(10);
+        assert!(b.take_points(usize::MAX / 2) && b.take_work(usize::MAX / 2) && b.bytes_left() == 10);
+        let mut b = Budget::of_work(3);
+        assert!(b.take_work(3) && !b.take_work(1));
     }
 }
