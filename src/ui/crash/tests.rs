@@ -109,3 +109,12 @@ fn the_text_of_a_report_is_readable() {
     }
     assert_eq!(report(&"long ".repeat(50)).headline().chars().count(), 93);
 }
+
+#[test]
+fn a_panic_message_keeps_no_path() {
+    let said = without_paths("could not open '/home/ann/Clients/kitchen.burin': no such file (C:\\Users\\ann\\a_b.dxf) \\\\srv\\share\\x.dxf at ~/p/q 1/2 and https://burin.cc/app");
+    assert_eq!(said, "could not open '<path>': no such file (<path>) <path> at <path> 1/2 and https://burin.cc/app");
+    assert!(!said.contains("kitchen") && !said.contains("ann"));
+    let r = base_report("Crash", "failed on /tmp/Secret-Client/plan.dxf", "src/a.rs:1:1");
+    assert!(!r.text().contains("Secret-Client"), "{}", r.text());
+}

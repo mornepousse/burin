@@ -115,6 +115,40 @@ pub(super) fn without_home(text: &str) -> String {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
+/// Every absolute path in `text` (`/…`, `~/…`, `C:\…`, `\\server\…`) becomes `<path>`: a panic's message
+/// may quote a file of the person, and the report can be sent away.
+pub(super) fn without_paths(text: &str) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let mut out = String::with_capacity(text.len());
+    let mut i = 0;
+    while i < chars.len() {
+        let starts_word = i == 0 || chars[i - 1].is_whitespace() || "'\"`([{<=,;".contains(chars[i - 1]);
+        if starts_word && path_starts_at(&chars[i..]) {
+            out.push_str("<path>");
+            while i < chars.len() && !chars[i].is_whitespace() && !"'\"`)]}>,;".contains(chars[i]) {
+                i += 1;
+            }
+        } else {
+            out.push(chars[i]);
+            i += 1;
+        }
+    }
+    out
+}
+
+/// Whether an absolute path begins here.
+#[cfg(not(target_arch = "wasm32"))]
+fn path_starts_at(c: &[char]) -> bool {
+    let next = |n: usize| c.get(n).copied().unwrap_or(' ');
+    match c[0] {
+        '/' => !next(1).is_whitespace(),
+        '~' => matches!(next(1), '/' | '\\'),
+        '\\' => next(1) == '\\',
+        d => d.is_ascii_alphabetic() && next(1) == ':' && matches!(next(2), '\\' | '/'),
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 /// A panic's backtrace with the machinery of panicking left out.
 fn clean_frames(raw: &str) -> Vec<String> {
     let mut frames: Vec<String> = Vec::new();
@@ -257,7 +291,7 @@ pub(super) fn base_report(kind: &str, message: &str, location: &str) -> Report {
         format: REPORT_FORMAT.to_string(),
         kind: kind.to_string(),
         signature: signature(kind, location, message),
-        message: without_home(message),
+        message: without_paths(&without_home(message)),
         location: without_home(location),
         version: env!("CARGO_PKG_VERSION").to_string(),
         system: crate::ui::startup::system_line(),
@@ -316,7 +350,7 @@ fn died_last_time(log: &str, version: &str) -> Option<Report> {
         format: REPORT_FORMAT.to_string(),
         kind: "unclean_exit".to_string(),
         signature: signature("unclean_exit", &location, &message),
-        message: without_home(&message),
+        message: without_paths(&without_home(&message)),
         location,
         last_step: without_home(&last),
         version: version.to_string(),
