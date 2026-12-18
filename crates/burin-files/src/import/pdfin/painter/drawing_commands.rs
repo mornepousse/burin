@@ -1,211 +1,24 @@
-//! The painter: follows a page's drawing commands and keeps the paths they paint.
+//! The drawing commands of a page, PostScript's and PDF's, each read and acted on.
 
-use super::commands::Commands;
-use super::find;
-use super::postscript::ShortNames;
-use crate::import::Budget;
-use crate::import::{LeftOut, LeftOuts};
-use burin_geometry::geom::{Path, P};
-use std::rc::Rc;
+use super::document::{Document, Found};
+use super::types::Pen;
+use super::Painter;
+use crate::import::pdfin::commands::Commands;
+use crate::import::pdfin::find;
+use crate::import::LeftOut;
 
 /// How deep forms within forms are followed.
 const DEEPEST_FORM: usize = 6;
 
 /// The most forms drawn, copies counted.
 const MOST_FORMS: usize = 20_000;
-/// The bytes read again to draw forms, each time counted, and to look through resources, once
-/// for each: a long form drawn many times would otherwise take hours.
-#[cfg(not(test))]
-const WORK_BYTES_BUDGET: usize = 2_000_000_000;
-/// Smaller in tests, so a hostile file reaches it quickly.
-#[cfg(test)]
-const WORK_BYTES_BUDGET: usize = 20_000_000;
 /// The most of the drawing's state kept to be brought back.
 const MOST_SAVED: usize = 10_000;
 
-/// What a page's drawing draws with, kept beside it in the file. Resources looked through the
-/// first time take what is read from `work`; nothing is found once it is spent.
-pub(super) trait Document {
-    /// What `Do` draws, by its name among the resources given.
-    fn found(&self, name: &[u8], resources: &Rc<[u8]>, work: &mut Budget) -> Option<Found>;
-    /// Whether the layer of this name is hidden.
-    fn hidden(&self, name: &[u8], resources: &Rc<[u8]>, work: &mut Budget) -> bool;
-}
-
-/// What `Do` draws.
-pub(super) enum Found {
-    /// A form: its content (unpacked once however often it is drawn), its matrix, and its own
-    /// resources.
-    Form(Rc<[u8]>, [f64; 6], Rc<[u8]>),
-    Picture,
-    /// Something on a hidden layer.
-    Hidden,
-}
-
-/// PostScript keeps nothing beside its drawing.
-pub(super) struct NoDocument;
-
-impl Document for NoDocument {
-    fn found(&self, _: &[u8], _: &Rc<[u8]>, _: &mut Budget) -> Option<Found> {
-        None
-    }
-    fn hidden(&self, _: &[u8], _: &Rc<[u8]>, _: &mut Budget) -> bool {
-        false
-    }
-}
-
-/// The path being drawn: its outlines done, the one in hand, and the pen.
-#[derive(Clone, Default)]
-struct Pen {
-    path: Vec<Path>,
-    current: Vec<P>,
-    start: P,
-    at: P,
-    /// The pen has been put somewhere since the path began.
-    placed: bool,
-    /// Points of the path were refused by the budget: it is left out whole.
-    cut: bool,
-    /// The points the path holds, counted as they are made.
-    points: usize,
-}
-
-/// Follows a page's drawing commands, with the transforms in force.
-pub(super) struct Painter {
-    /// How far a step drawn for a curve may stray from it, in the job's unit.
-    sag: f64,
-    ctm: [f64; 6],
-    saved: Vec<([f64; 6], Option<Pen>)>,
-    pen: Pen,
-    pub(super) objects: Vec<Vec<Path>>,
-    pub(super) left_out: LeftOuts,
-    pub(super) resources: Rc<[u8]>,
-    depth: usize,
-    forms_drawn: usize,
-    /// The marked parts open, each with whether it is on a hidden layer.
-    marked: Vec<bool>,
-    short_names: ShortNames,
-    /// Text that doesn't show: the words under a scanned page.
-    unseen_text: bool,
-    /// The block of text in hand has been counted.
-    text_counted: bool,
-    /// The points that may still be made, copies of the path kept by `gsave` counted.
-    budget: Budget,
-    /// The bytes that may still be read again for forms and look-ups.
-    work: Budget,
-}
-
 impl Painter {
-    pub(super) fn new(ctm: [f64; 6], sag: f64) -> Painter {
-        Painter {
-            sag,
-            ctm,
-            saved: Vec::new(),
-            pen: Pen::default(),
-            objects: Vec::new(),
-            left_out: LeftOuts::default(),
-            resources: Rc::from([]),
-            depth: 0,
-            forms_drawn: 0,
-            marked: Vec::new(),
-            short_names: ShortNames::default(),
-            unseen_text: false,
-            text_counted: false,
-            budget: Budget::points_of_one_file(),
-            work: Budget::of_work(WORK_BYTES_BUDGET),
-        }
-    }
-
-    /// Takes room for `n` more points of the path; false, the path then left out, when there
-    /// is none.
-    fn room(&mut self, n: usize) -> bool {
-        if self.budget.take_points(n) {
-            self.pen.points += n;
-            return true;
-        }
-        self.pen.cut = true;
-        false
-    }
-
-    /// Counts something left out, or hidden.
-    fn leave_out(&mut self, kind: LeftOut) {
-        let hidden = self.marked.contains(&true);
-        self.left_out.add(if hidden { LeftOut::Hidden } else { kind });
-    }
-
-    fn place(&self, x: f64, y: f64) -> P {
-        let m = self.ctm;
-        [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]
-    }
-
-    fn end_subpath(&mut self, closed: bool) {
-        if self.pen.current.len() >= 2 {
-            let mut pts = std::mem::take(&mut self.pen.current);
-            let ends_at_start =
-                pts.len() > 2 && (pts[0][0] - pts[pts.len() - 1][0]).hypot(pts[0][1] - pts[pts.len() - 1][1]) < burin_geometry::geom::SAME;
-            if ends_at_start {
-                pts.pop();
-            }
-            self.pen.path.push(if closed || ends_at_start { Path::closed(pts) } else { Path::open(pts) });
-        }
-        self.pen.current.clear();
-    }
-
-    fn line_to(&mut self, q: P) {
-        let from = std::mem::replace(&mut self.pen.at, q);
-        let first = usize::from(self.pen.current.is_empty());
-        if !self.room(1 + first) {
-            return;
-        }
-        if first == 1 {
-            self.pen.current.push(self.place(from[0], from[1]));
-        }
-        self.pen.current.push(self.place(q[0], q[1]));
-    }
-
-    fn curve_to(&mut self, c1: P, c2: P, end: P) {
-        let (a, b, c, d) =
-            (self.place(self.pen.at[0], self.pen.at[1]), self.place(c1[0], c1[1]), self.place(c2[0], c2[1]), self.place(end[0], end[1]));
-        let n = burin_geometry::bezier::steps_within(a, b, c, d, self.sag).clamp(2, 400);
-        let first = usize::from(self.pen.current.is_empty());
-        if !self.room(n + first) {
-            self.pen.at = end;
-            return;
-        }
-        if first == 1 {
-            self.pen.current.push(a);
-        }
-        for k in 1..=n {
-            let t = k as f64 / n as f64;
-            let u = 1.0 - t;
-            let w = [u * u * u, 3.0 * u * u * t, 3.0 * u * t * t, t * t * t];
-            self.pen
-                .current
-                .push([w[0] * a[0] + w[1] * b[0] + w[2] * c[0] + w[3] * d[0], w[0] * a[1] + w[1] * b[1] + w[2] * c[1] + w[3] * d[1]]);
-        }
-        self.pen.at = end;
-    }
-
-    /// The path painted, or dropped.
-    fn paint(&mut self, filled: bool, keep: bool) {
-        self.end_subpath(filled);
-        let pen = std::mem::take(&mut self.pen);
-        if keep && pen.cut {
-            return self.left_out.add(LeftOut::TooBig);
-        }
-        let path = pen.path;
-        if !keep || path.is_empty() {
-            return;
-        }
-        if self.marked.contains(&true) {
-            self.left_out.add(LeftOut::Hidden);
-        } else {
-            self.objects.push(path);
-        }
-    }
-
     /// Runs drawing commands. `postscript` skips what lies between braces (procedure
     /// definitions) and knows PostScript's and Illustrator's names for the same commands.
-    pub(super) fn run(&mut self, data: &[u8], postscript: bool, document: &dyn Document) {
+    pub(in crate::import::pdfin) fn run(&mut self, data: &[u8], postscript: bool, document: &dyn Document) {
         let mut text = Commands::new(data);
         while text.i < data.len() && !self.work.is_used_up() {
             if text.skip() {
@@ -452,53 +265,6 @@ impl Painter {
             self.left_out.add(LeftOut::TooBig);
         }
         spent
-    }
-
-    /// The pen put somewhere without drawing.
-    fn move_to(&mut self, p: P) {
-        self.end_subpath(false);
-        self.pen.at = p;
-        self.pen.start = p;
-        self.pen.placed = true;
-    }
-
-    /// A rectangle, whole, from its corner.
-    fn rectangle(&mut self, x: f64, y: f64, w: f64, h: f64) {
-        self.end_subpath(false);
-        if !self.room(4) {
-            return;
-        }
-        self.pen.current = vec![self.place(x, y), self.place(x + w, y), self.place(x + w, y + h), self.place(x, y + h)];
-        self.end_subpath(true);
-        self.pen.at = [x, y];
-        self.pen.start = self.pen.at;
-        self.pen.placed = true;
-    }
-
-    /// An arc round `c` between two angles in degrees, joined by a line to where the pen is.
-    fn arc(&mut self, c: P, r: f64, from: f64, to: f64, clockwise: bool) {
-        // Round the right way: as many turns on as it takes.
-        let turn = if clockwise { (from - to).rem_euclid(360.0) } else { (to - from).rem_euclid(360.0) };
-        let turn = if turn == 0.0 && from != to { 360.0 } else { turn };
-        let sweep = if clockwise { -turn } else { turn }.to_radians();
-        let at = |t: f64| [c[0] + r * t.cos(), c[1] + r * t.sin()];
-        let start = from.to_radians();
-        let size = (self.ctm[0] * self.ctm[3] - self.ctm[1] * self.ctm[2]).abs().sqrt() * r.abs();
-        let steps = ((sweep.abs() * (size / (8.0 * self.sag)).sqrt()).ceil() as usize).clamp(8, 4096);
-        // Not worked out at all when its points can't all be kept.
-        if self.budget.points_left() < steps + 2 {
-            self.room(steps + 2);
-            self.pen.at = at(start + sweep);
-            return;
-        }
-        if self.pen.placed {
-            self.line_to(at(start));
-        } else {
-            self.move_to(at(start));
-        }
-        for k in 1..=steps {
-            self.line_to(at(start + sweep * k as f64 / steps as f64));
-        }
     }
 }
 
