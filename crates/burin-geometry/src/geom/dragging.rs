@@ -2,19 +2,29 @@
 
 use super::P;
 
-/// A corner's new place when the shape keeps its proportions: the shorter way wins.
+/// The least scale a corner is let down to, so a shape pulled onto its anchor keeps a hair of its
+/// size (and its proportions) and can grow back; at zero it could not.
+const LEAST_SCALE: f64 = 1e-4;
+
+/// A corner's new place when the shape keeps its proportions. One scale for both ways, worked out
+/// from the size the shape had when the pull began (`start` to `anchor`): the way that would need
+/// the smaller scale leads, so the shape stays inside the pointer's box. The scale follows the
+/// pointer without a leap, whichever way leads. Past the anchor the shape is mirrored on that way.
+/// A shape with no width (or no height) follows the other way's scale and keeps it so.
 pub fn keep_proportions(start: P, now: P, anchor: P) -> P {
-    let (x0, y0) = (start[0] - anchor[0], start[1] - anchor[1]);
-    let aspect = (x0 / y0).abs();
-    let nudge = |d: f64| if d == 0.0 { 0.001 } else { d };
-    let (dx, dy) = (nudge(now[0] - anchor[0]), nudge(now[1] - anchor[1]));
-    let (mut w, mut h) = (dx.abs(), dy.abs());
-    if h <= w {
-        w = h * aspect;
-    } else {
-        h = w / aspect;
-    }
-    [anchor[0] + w.copysign(dx), anchor[1] + h.copysign(dy)]
+    let (x0, y0) = ((start[0] - anchor[0]).abs(), (start[1] - anchor[1]).abs());
+    let (dx, dy) = ((now[0] - anchor[0]).abs(), (now[1] - anchor[1]).abs());
+    let ways = [(x0, dx), (y0, dy)].into_iter().filter(|(size, _)| *size > 0.0);
+    let Some(scale) = ways.map(|(size, pulled)| pulled / size).min_by(f64::total_cmp) else {
+        return anchor;
+    };
+    let scale = scale.max(LEAST_SCALE);
+    // A pointer exactly level with the anchor goes the way the shape already lies.
+    let side = |pulled: f64, was: f64| if pulled < 0.0 || (pulled == 0.0 && was < 0.0) { -1.0 } else { 1.0 };
+    [
+        anchor[0] + x0 * scale * side(now[0] - anchor[0], start[0] - anchor[0]),
+        anchor[1] + y0 * scale * side(now[1] - anchor[1], start[1] - anchor[1]),
+    ]
 }
 
 /// How far a point has gone round the centre, in degrees. With `steps`, to the nearest 15.
