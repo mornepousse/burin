@@ -138,6 +138,9 @@ impl XformForm {
         }
         let kept = XformForm {
             kind: self.kind,
+            // The size form opens at the size the shapes have: a percentage of other shapes means nothing here.
+            sx: self.sx,
+            sy: self.sy,
             dx: self.dx,
             dy: self.dy,
             pivot: self.pivot,

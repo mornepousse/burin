@@ -57,6 +57,17 @@ impl DrawingBoard {
             Xform::WaveTexture => make_wave_texture(work, &f),
             _ => {}
         }
+        if f.kind == Xform::Scale {
+            self.size_form_at_new_size();
+        }
+    }
+
+    /// Once the size is given, the form shows the shapes as they now are, at 100 %: its boxes show the
+    /// size just given, and applying again changes nothing rather than growing them once more.
+    fn size_form_at_new_size(&mut self) {
+        if let LeftForm::Xform(form) = &mut self.in_hand.form {
+            (form.sx, form.sy) = (100.0, 100.0);
+        }
     }
 }
 
