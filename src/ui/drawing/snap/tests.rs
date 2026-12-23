@@ -165,3 +165,50 @@ fn guides_follow_a_change_of_units_and_saving() {
     a.work.doc.set_units(Units::Mm);
     assert!((a.work.doc.guides[0].at - 50.8).abs() < 1e-9);
 }
+
+/// The person's report: on very small shapes the pointer was held on the grid. Alt frees it from
+/// the grid too, not only from the shapes and guides.
+#[test]
+fn holding_alt_frees_the_pointer_from_the_grid() {
+    let mut a = app();
+    a.drawing.view2d.snap = true;
+    a.drawing.view2d.grid_spacing = 1.0;
+    a.drawing.view2d.camera.scale = 5.0;
+    near(a.snapped([1.234, 2.345]), 1.0, 2.0);
+    a.drawing.view2d.snap_held_off = true;
+    near(a.snapped([1.234, 2.345]), 1.234, 2.345);
+}
+
+/// A set grid spacing, zoomed in until one step is wide on the screen, is cut finer (halves,
+/// fifths, tenths... of it) so small shapes can still be drawn on the grid; zoomed out it is the
+/// spacing set.
+#[test]
+fn a_set_grid_is_cut_finer_when_zoomed_in() {
+    let mut a = app();
+    a.work.doc.job.units = Units::Mm;
+    a.drawing.view2d.grid_spacing = 10.0;
+    a.drawing.view2d.camera.scale = 3.0;
+    assert_eq!(a.drawing.view2d.grid_steps().0, 10.0, "30 pixels a step: as set");
+    a.drawing.view2d.camera.scale = 50.0;
+    let step = a.drawing.view2d.grid_steps().0;
+    assert!(step <= 1.0 && step * 50.0 >= 8.0, "{step}");
+    assert!(((10.0 / step).round() - 10.0 / step).abs() < 1e-9, "{step} goes into the set spacing");
+    assert_eq!(a.drawing.view2d.grid_steps().1, 10.0, "the set spacing stays the bold lines");
+    a.drawing.view2d.snap = true;
+    let zero = a.work.doc.job.origin();
+    let p = a.snapped([zero[0] + 3.33, zero[1] + 4.44]);
+    let on = |v: f64| (((v / step).round() * step) - v).abs() < 1e-9;
+    assert!(on(p[0] - zero[0]) && on(p[1] - zero[1]) && (p[0] - zero[0] - 3.33).abs() < step, "{p:?}");
+}
+
+/// With no spacing set, the grid follows the zoom, a step 8 pixels or more apart (the person
+/// found 16 too coarse).
+#[test]
+fn the_grid_that_follows_the_zoom_is_fine() {
+    let mut a = app();
+    for scale in [3.0, 50.0, 500.0] {
+        a.drawing.view2d.camera.scale = scale;
+        let fine = geom::nice_step(8.0 / scale as f64);
+        assert_eq!(a.drawing.view2d.grid_steps(), (fine, fine * 5.0));
+    }
+}

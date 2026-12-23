@@ -38,9 +38,9 @@ impl View2dState {
         let Some(p) = p else { return };
         let world = self.camera.to_world(p);
         let (step, zero) = (self.grid_steps().0, work.doc.job.origin());
-        let snap = self.snap;
+        let snap = self.snap && !self.snap_held_off;
         // It catches on the points of the shapes and of the sheet (corners, middles, centres,
-        // crossings) as it goes over them; otherwise on the grid when that is on.
+        // crossings) as it goes over them; otherwise on the grid when that is on and Alt isn't held.
         let hit = self
             .smart_snap(work, world)
             .filter(|h| matches!(h.kind, SnapKind::Point | SnapKind::Center | SnapKind::Middle | SnapKind::Crossing));

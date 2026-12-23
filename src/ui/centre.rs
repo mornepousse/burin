@@ -152,7 +152,7 @@ impl App {
             let rect = Rect::from_min_size(pos2(x, tools_y), vec2(step.min(24.0), 24.0));
             let resp = ui
                 .interact(rect, ui.scope_id().with(("toolbar", i)), if enabled { Sense::click() } else { Sense::hover() })
-                .on_hover_text(tip);
+                .on_hover_text(hover_tip(icon, tip));
             if active {
                 ui.painter().rect_filled(rect, 6.0, theme::ACCENT_SOFT());
             } else if enabled && resp.hovered() {
@@ -160,6 +160,14 @@ impl App {
             }
             icons::paint(ui.painter(), rect.shrink(1.0), icon, enabled);
             resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, tip));
+            if icon == Icon::Grid {
+                icons::set_tint(None);
+                let (units, unit) = (self.work.doc.job.units, self.work.doc.job.unit());
+                egui::Popup::menu(&resp).width(250.0).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
+                    crate::ui::drawing::canvas::grid_menu(&mut self.drawing.view2d, ui, units, unit);
+                });
+                icons::set_tint(Some(theme::HUE_BLUE()));
+            }
             if icon == Icon::Eye {
                 icons::set_tint(None);
                 egui::Popup::menu(&resp).width(270.0).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
@@ -182,7 +190,6 @@ impl App {
             Icon::Snap => self.drawing.view2d.snap = !self.drawing.view2d.snap,
             Icon::SnapShapes => self.drawing.view2d.snap_shapes = !self.drawing.view2d.snap_shapes,
             Icon::SnapObjects => self.layout.shown.model2d = !self.layout.shown.model2d,
-            Icon::Grid => self.drawing.view2d.grid = !self.drawing.view2d.grid,
             Icon::Pan => self.drawing.in_hand.tool = if self.drawing.in_hand.tool == Tool2::Pan { Tool2::Select } else { Tool2::Pan },
             Icon::ZoomBox => {
                 self.drawing.in_hand.tool = if self.drawing.in_hand.tool == Tool2::ZoomBox { Tool2::Select } else { Tool2::ZoomBox }
@@ -257,6 +264,15 @@ fn layer_menu(doc: &mut Doc, ui: &mut Ui) {
     shown.response.on_hover_text(name);
 }
 
+/// What the pointer over a view tool says, when it says more than the tool's name.
+fn hover_tip(icon: Icon, name: &'static str) -> &'static str {
+    match icon {
+        Icon::Snap => crate::i18n::tr("Snap to grid (hold Alt to move freely)"),
+        Icon::Grid => crate::i18n::tr("Grid: show it, snap to it, its spacing"),
+        _ => name,
+    }
+}
+
 /// The view toolbar: each tool's icon, its hint, whether it can be used and is on, and the room it takes.
 fn view_tool_items(layout: &WindowLayout, drawing: &DrawingBoard) -> [(Icon, &'static str, bool, bool, f32); 15] {
     let view3d = layout.view3d;
@@ -264,7 +280,7 @@ fn view_tool_items(layout: &WindowLayout, drawing: &DrawingBoard) -> [(Icon, &'s
         (Icon::Snap, crate::i18n::tr("Snap to grid"), true, drawing.view2d.snap, 27.0),
         (Icon::SnapShapes, crate::i18n::tr("Snap to shapes"), !view3d, drawing.view2d.snap_shapes, 27.0),
         (Icon::SnapObjects, crate::i18n::tr("Show model outlines in 2D"), true, layout.shown.model2d, 27.0),
-        (Icon::Grid, crate::i18n::tr("Show grid"), true, drawing.view2d.grid, 34.0),
+        (Icon::Grid, crate::i18n::tr("Grid settings"), true, drawing.view2d.grid, 34.0),
         (Icon::Pan, crate::i18n::tr("Pan"), !view3d, drawing.in_hand.tool == Tool2::Pan, 27.0),
         (Icon::ZoomBox, crate::i18n::tr("Zoom to box"), !view3d, drawing.in_hand.tool == Tool2::ZoomBox, 27.0),
         (Icon::ZoomFit, crate::i18n::tr("Zoom to job"), true, false, 27.0),

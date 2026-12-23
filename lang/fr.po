@@ -1868,8 +1868,8 @@ msgstr "Accrocher aux formes"
 msgid "Show model outlines in 2D"
 msgstr "Afficher les contours du modèle en 2D"
 
-msgid "Show grid"
-msgstr "Afficher la grille"
+msgid "Grid settings"
+msgstr "Réglages de la grille"
 
 msgid "Pan"
 msgstr "Déplacer la vue"
@@ -12255,3 +12255,18 @@ msgstr "Dégagements d'angle (os de chien)"
 
 msgid "A round cutter can't cut a square inside corner: a dog-bone goes past it, so the finger that goes in fits to the end. Untick for a laser, or to square the corners by hand."
 msgstr "Une fraise ronde ne coupe pas un angle rentrant carré : un os de chien passe au-delà, pour que le doigt qui s'y emboîte aille jusqu'au bout. Décochez pour un laser, ou pour équarrir les angles à la main."
+
+msgid "Snap to grid (hold Alt to move freely)"
+msgstr "Accrocher à la grille (maintenir Alt pour bouger librement)"
+
+msgid "Grid: show it, snap to it, its spacing"
+msgstr "Grille : l'afficher, s'y accrocher, son pas"
+
+msgid "Hold Alt to move freely."
+msgstr "Maintenir Alt pour bouger librement."
+
+msgid "Auto"
+msgstr "Auto"
+
+msgid "Step now: {} {unit}"
+msgstr "Pas actuel : {} {unit}"

@@ -8,17 +8,18 @@ fn the_grid_button_turns_on_a_grid_with_real_contrast() {
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
     assert!(!h.state().drawing.view2d.grid);
-    click(&mut h, "Show grid");
+    click(&mut h, "Grid settings");
+    click(&mut h, "Show Grid");
     assert!(h.state().drawing.view2d.grid);
     let (fine, bold) = h.state().drawing.view2d.grid_steps();
     assert!(fine > 0.0 && (bold / fine - 5.0).abs() < 1e-9);
-    assert!(fine * h.state().drawing.view2d.camera.scale as f64 >= 16.0, "fine lines are far enough apart to see");
+    assert!(fine * h.state().drawing.view2d.camera.scale as f64 >= 8.0, "fine lines are far enough apart to see");
     let gap = |a: egui::Color32, b: egui::Color32| (a.r() as i32 - b.r() as i32).abs();
     use crate::ui::theme::*;
     assert!(gap(GRID_FINE, SHEET) >= 15, "fine lines stand out from the sheet");
     assert!(gap(GRID_BOLD, SHEET) >= 40, "bold lines stand out more");
     assert!(gap(GRID_BOLD_DARK(), WORKSPACE()) >= 20, "and around the sheet too");
-    click(&mut h, "Show grid");
+    click(&mut h, "Show Grid");
     assert!(!h.state().drawing.view2d.grid);
 }
 
@@ -134,8 +135,8 @@ fn locked_guides_stay_where_they_are() {
     assert_eq!(h.state().guide_at(at), None);
 }
 
-/// A set grid spacing is what pointer positions snap to, whatever the zoom; 0 goes back to
-/// following the zoom.
+/// A set grid spacing is what pointer positions snap to (until zoomed in so far that it is cut
+/// finer); 0 goes back to following the zoom.
 #[test]
 fn a_set_grid_spacing_is_snapped_to() {
     let mut h = job_with_square([5.0, 5.0]);
@@ -143,6 +144,7 @@ fn a_set_grid_spacing_is_snapped_to() {
     h.state_mut().drawing.view2d.snap_shapes = false;
     h.state_mut().drawing.view2d.guides_shown = false;
     h.state_mut().drawing.view2d.grid_spacing = 0.75;
+    h.state_mut().drawing.view2d.camera.scale = 20.0;
     let p = h.state().snapped([1.1, 2.0]);
     let zero = h.state().work.doc.job.origin();
     let on = |v: f64, z: f64| (((v - z) / 0.75).round() * 0.75 + z - v).abs() < 1e-9;
@@ -250,4 +252,76 @@ fn a_moved_shape_catches_by_its_centre_wherever_it_was_grabbed() {
     drag(&mut h, from, to);
     let c = centre(&h);
     assert!((c[0] - target[0]).abs() < 1e-9 && (c[1] - target[1]).abs() < 1e-9, "{c:?} vs {target:?}");
+}
+
+/// A millimetre job looking at a box 4 mm wide around (50, 50), so one millimetre is wide on the
+/// screen, with the rectangle tool in hand.
+fn zoomed_in_on_a_small_spot() -> Harness<'static, App> {
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    h.state_mut().work.doc.job.units = crate::project::Units::Mm;
+    h.state_mut().work.doc.job.set_width(100.0);
+    h.state_mut().work.doc.job.set_height(100.0);
+    h.state_mut().drawing.view2d.snap_shapes = false;
+    h.state_mut().drawing.view2d.guides_shown = false;
+    h.run();
+    let rect = h.state().drawing.view2d.camera.rect;
+    h.state_mut().drawing.view2d.camera.fit_box([48.0, 48.0], [52.0, 52.0], rect);
+    h.state_mut().start_draw(crate::project::DrawKind::Rect);
+    h.run();
+    h
+}
+
+/// The width and height of the last shape drawn.
+fn last_size(h: &Harness<'static, App>) -> [f64; 2] {
+    let v = h.state().work.doc.vectors.last().expect("a shape");
+    let (lo, hi) = crate::geom::bbox(&v.paths).expect("its box");
+    [hi[0] - lo[0], hi[1] - lo[1]]
+}
+
+/// The person's report: very small shapes were held on the grid. A drag with the grid's snap off
+/// makes the size dragged (0.4 mm), not a whole millimetre; with it on, the size goes by the grid's
+/// step at this zoom, never forced up to 1 mm.
+#[test]
+fn small_shapes_can_be_drawn_by_dragging() {
+    let mut h = zoomed_in_on_a_small_spot();
+    h.state_mut().drawing.view2d.snap = false;
+    let cam = |h: &Harness<'static, App>, p: [f64; 2]| h.state().drawing.view2d.camera.to_screen(p);
+    let (a, b) = (cam(&h, [50.0, 50.0]), cam(&h, [50.4, 50.6]));
+    drag(&mut h, a, b);
+    let [w, ht] = last_size(&h);
+    assert!((w - 0.4).abs() < 0.03 && (ht - 0.6).abs() < 0.03, "snap off: {w} x {ht}");
+    h.state_mut().drawing.view2d.snap = true;
+    let step = h.state().drawing.view2d.grid_steps().0;
+    assert!(step < 0.5, "the grid is fine at this zoom: {step}");
+    h.state_mut().start_draw(crate::project::DrawKind::Rect);
+    h.run();
+    let zero = h.state().work.doc.job.origin();
+    let (a, b) = (cam(&h, [zero[0] + 50.0, zero[1] + 50.0]), cam(&h, [zero[0] + 50.0 + 2.0 * step, zero[1] + 50.0 + step]));
+    drag(&mut h, a, b);
+    let [w, ht] = last_size(&h);
+    assert!((w - 2.0 * step).abs() < 1e-6 && (ht - step).abs() < 1e-6, "snap on: {w} x {ht}, step {step}");
+}
+
+/// The person asked for the grid to be adjustable at the top: the Grid button opens its
+/// settings; a quick value sets the spacing the pointer snaps to, Auto goes back to the zoom.
+#[test]
+fn the_grid_button_opens_its_spacing() {
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    h.state_mut().work.doc.job.units = crate::project::Units::Mm;
+    h.state_mut().drawing.view2d.camera.scale = 3.0;
+    h.run();
+    click(&mut h, "Grid settings");
+    assert!(!h.state().drawing.view2d.grid, "opening the settings changes nothing");
+    click(&mut h, "Show Grid");
+    assert!(h.state().drawing.view2d.grid);
+    click(&mut h, "5 mm");
+    assert_eq!(h.state().drawing.view2d.grid_spacing, 5.0);
+    h.state_mut().drawing.view2d.camera.scale = 3.0;
+    assert_eq!(h.state().drawing.view2d.grid_steps().0, 5.0, "the step snapped to");
+    click(&mut h, "Auto");
+    assert_eq!(h.state().drawing.view2d.grid_spacing, 0.0);
 }
