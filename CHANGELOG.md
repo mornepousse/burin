@@ -4,6 +4,29 @@ What changed for the people who use Burin, newest first. Every version is on the
 [releases page](https://github.com/mornepousse/burin/releases). Only a few real jobs have been
 cut with Burin so far: check every file in a simulator, then run it in the air, before you cut.
 
+## Unreleased
+
+**Small shapes are no longer held by the grid.** Alt frees the pointer from the grid too, while drawing, moving,
+sizing or moving points; a shape drawn by dragging follows the grid step of the zoom instead of whole millimetres,
+so it can be smaller than 1 mm; a set grid spacing gets finer when zoomed in, and the grid that follows the zoom is
+twice as fine. The Grid button at the top opens the grid's settings: show it, snap to it, its spacing and quick
+values.
+
+**Shift lines a point up.** In Edit points, holding Shift while dragging a point lines it up across or up with the
+shape's other points, with a dashed guide.
+
+**Alt-drag makes a copy.** Holding Alt and dragging a shape leaves it in place and moves a copy, on the same layer;
+one undo takes the copy away.
+
+**A cross at the top of the side forms** closes them, as their bottom button does (Cancel where there is one).
+
+**Make tab: no minimums on the models jointed with fingers**, only what the geometry needs: a value too small to
+build is kept and the model says why. **Corner reliefs (dog-bones) can be turned off**, in the Make tab's assembly
+options and in the box window, for square inside corners (laser, or squared by hand).
+
+**Set size keeps the proportions with percentages.** A height percentage typed with the proportions kept stays,
+the form shows the real size after Apply instead of growing the shape again, and it opens at 100 %.
+
 ## 0.22.6 (2026-12-18)
 
 **No toolpath cuts outside the material.** Shapes that stick out of the material, even in part, are left out
