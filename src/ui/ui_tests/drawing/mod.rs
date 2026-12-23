@@ -14,6 +14,7 @@ mod box_maker;
 mod butterfly_keys;
 mod codes;
 mod dimensions;
+mod keep_proportions;
 mod lines_and_pencil;
 mod makers;
 mod makers_common;

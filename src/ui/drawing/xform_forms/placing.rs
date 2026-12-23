@@ -111,29 +111,37 @@ pub(super) fn xform_scale(work: &mut Work, ui: &mut Ui, f: &mut XformForm, unit:
         // Two boxes side by side: both smaller in a narrow panel.
         let tight = if ui.available_width() < 236.0 { 10.0 } else { 0.0 };
         let (field, percent) = (theme::FIELD_FORM_WIDE - tight, theme::FIELD_PERCENT - tight);
-        let mut w = size[0] * f.sx / 100.0;
-        ui.horizontal(|ui| {
-            if labelled(ui, crate::i18n::tr("Width"), theme::LABEL_SIZE_FORM, &mut w, field, unit) && size[0] > 0.0 {
-                f.sx = w / size[0] * 100.0;
-            }
-            labelled(ui, "", theme::LABEL_INDENT_2, &mut f.sx, percent, "%");
-        });
-        if f.keep_ratio {
+        // Whichever box is typed in, its side's percentage is worked out from the typed number in full,
+        // and with the proportions kept the other side takes that same percentage: never the other way
+        // round, or the box being typed in would go back to what it was.
+        if size_row(ui, crate::i18n::tr("Width"), size[0], &mut f.sx, [field, percent], unit) && f.keep_ratio {
             f.sy = f.sx;
         }
-        let mut h = size[1] * f.sy / 100.0;
-        ui.horizontal(|ui| {
-            if labelled(ui, crate::i18n::tr("Height"), theme::LABEL_SIZE_FORM, &mut h, field, unit) && size[1] > 0.0 {
-                f.sy = h / size[1] * 100.0;
-                if f.keep_ratio {
-                    f.sx = f.sy;
-                }
-            }
-            labelled(ui, "", theme::LABEL_INDENT_2, &mut f.sy, percent, "%");
-        });
+        if size_row(ui, crate::i18n::tr("Height"), size[1], &mut f.sy, [field, percent], unit) && f.keep_ratio {
+            f.sx = f.sy;
+        }
         ui.checkbox(&mut f.keep_ratio, crate::i18n::tr("Keep the proportions"));
+        if f.keep_ratio {
+            // Ticked again after the sides were given different percentages: the height follows the width.
+            f.sy = f.sx;
+        }
         ui.checkbox(&mut f.each, crate::i18n::tr("Each shape on its own"));
     });
+}
+
+/// One side's row of the size form: its length, and its percentage of the `side` it has now. Says
+/// whether either was typed.
+fn size_row(ui: &mut Ui, name: &str, side: f64, percentage: &mut f64, [field, percent]: [f32; 2], unit: &str) -> bool {
+    let mut length = side * *percentage / 100.0;
+    ui.horizontal(|ui| {
+        let mut typed = false;
+        if labelled(ui, name, theme::LABEL_SIZE_FORM, &mut length, field, unit) && side > 0.0 {
+            *percentage = length / side * 100.0;
+            typed = true;
+        }
+        typed | labelled(ui, "", theme::LABEL_INDENT_2, percentage, percent, "%")
+    })
+    .inner
 }
 
 /// The settings of Xform::Rotate.
