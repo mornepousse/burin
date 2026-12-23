@@ -6,16 +6,16 @@
   1 shapes=[] shown=e5c5
 # Smart dimension
   1 left=Xform(Constraints)
-  2 shown=c601
+  2 shown=1e15
 # click [7.0, 5.0]
   1 picked=1
-  2 shown=35e2
+  2 shown=b088
 # Close
   1 left=none picked=0
   2 shown=e5c5
 # Drawing constraints
   1 left=Xform(Constraints)
-  2 shown=c601
+  2 shown=1e15
 
 == trouble found: Close
   1 from=[424 895] to [501 817] shown=8866
@@ -24,10 +24,10 @@
   1 shapes=[] shown=e5c5
 # Vector validator
   1 left=Xform(Validate)
-  2 shown=c272
+  2 shown=8552
 # Look for problems
   1 issues=1 status="Found 1 issue."
-  2 shown=79e0
+  2 shown=d9e9
 # Close
   1 left=none issues=0
   2 shown=e5c5
@@ -37,10 +37,10 @@
   2 shown=768b
 # Distort object
   1 left=Xform(Distort)
-  2 shown=00a0
+  2 shown=9e25
 # Apply
-  1 envelope=true status="Distortion applied." undo=1/0 dirty=true project=16bf9a0f shown=519a
-  2 shown=33e7
+  1 envelope=true status="Distortion applied." undo=1/0 dirty=true project=16bf9a0f shown=0bc4
+  2 shown=b914
 # drag [4.0, 3.75] to [4.5, 4.5]
 # Close
   1 left=none envelope=false
@@ -55,15 +55,15 @@
   1 shapes=[] shown=e5c5
 # Smart dimension
   1 left=Xform(Constraints)
-  2 shown=c601
+  2 shown=1e15
 # click [7.0, 5.0]
   1 picked=1
-  2 shown=35e2
+  2 shown=b088
 # Escape
   1 left=none picked=0 shown=e5c5
 # Drawing constraints
   1 left=Xform(Constraints)
-  2 shown=c601
+  2 shown=1e15
 
 == trouble found: Escape
   1 from=[424 895] to [501 817] shown=8866
@@ -72,10 +72,10 @@
   1 shapes=[] shown=e5c5
 # Vector validator
   1 left=Xform(Validate)
-  2 shown=c272
+  2 shown=8552
 # Look for problems
   1 issues=1 status="Found 1 issue."
-  2 shown=79e0
+  2 shown=d9e9
 # Escape
   1 left=none shown=e5c5
 
@@ -84,10 +84,10 @@
   2 shown=768b
 # Distort object
   1 left=Xform(Distort)
-  2 shown=00a0
+  2 shown=9e25
 # Apply
-  1 envelope=true status="Distortion applied." undo=1/0 dirty=true project=16bf9a0f shown=519a
-  2 shown=33e7
+  1 envelope=true status="Distortion applied." undo=1/0 dirty=true project=16bf9a0f shown=0bc4
+  2 shown=b914
 # drag [4.0, 3.75] to [4.5, 4.5]
 # Escape
   1 left=none shown=8a42
@@ -101,12 +101,12 @@
   1 shapes=[] shown=e5c5
 # Smart dimension
   1 left=Xform(Constraints)
-  2 shown=c601
+  2 shown=1e15
 # click [7.0, 5.0]
   1 picked=1
-  2 shown=35e2
+  2 shown=b088
 # M
-  1 left=Xform(Move) shown=5acf
+  1 left=Xform(Move) shown=04aa
 # Drawing constraints
   NOTHING TO DO IT WITH
 
@@ -117,27 +117,27 @@
   1 shapes=[] shown=e5c5
 # Vector validator
   1 left=Xform(Validate)
-  2 shown=c272
+  2 shown=8552
 # Look for problems
   1 issues=1 status="Found 1 issue."
-  2 shown=79e0
+  2 shown=d9e9
 # M
-  1 left=Xform(Move) shown=5acf
+  1 left=Xform(Move) shown=04aa
 
 == an envelope: another form
   1 from=[424 895] to [501 817] shown=8866
   2 shown=768b
 # Distort object
   1 left=Xform(Distort)
-  2 shown=00a0
+  2 shown=9e25
 # Apply
-  1 envelope=true status="Distortion applied." undo=1/0 dirty=true project=16bf9a0f shown=519a
-  2 shown=33e7
+  1 envelope=true status="Distortion applied." undo=1/0 dirty=true project=16bf9a0f shown=0bc4
+  2 shown=b914
 # drag [4.0, 3.75] to [4.5, 4.5]
 # M
-  1 left=Xform(Move) shown=c359
+  1 left=Xform(Move) shown=136f
 # Ctrl+Z
-  1 envelope=false status="Undid the last change" undo=0/1 project=5f74c4f2 shown=2d73
+  1 envelope=false status="Undid the last change" undo=0/1 project=5f74c4f2 shown=b939
 
 == something picked: another tab
   1 from=[424 895] to [501 817] shown=8866
@@ -146,17 +146,17 @@
   1 shapes=[] shown=e5c5
 # Smart dimension
   1 left=Xform(Constraints)
-  2 shown=c601
+  2 shown=1e15
 # click [7.0, 5.0]
   1 picked=1
-  2 shown=35e2
+  2 shown=b088
 # 3D Model
   1 left=none tab=Modeling shown=80ab
 # Ctrl+D
   1 tab=Drawing shown=e5c5
 # Drawing constraints
   1 left=Xform(Constraints) picked=0
-  2 shown=c601
+  2 shown=1e15
 
 == trouble found: another tab
   1 from=[424 895] to [501 817] shown=8866
@@ -165,10 +165,10 @@
   1 shapes=[] shown=e5c5
 # Vector validator
   1 left=Xform(Validate)
-  2 shown=c272
+  2 shown=8552
 # Look for problems
   1 issues=1 status="Found 1 issue."
-  2 shown=79e0
+  2 shown=d9e9
 # 3D Model
   1 left=none tab=Modeling shown=80ab
 # Ctrl+D
@@ -179,10 +179,10 @@
   2 shown=768b
 # Distort object
   1 left=Xform(Distort)
-  2 shown=00a0
+  2 shown=9e25
 # Apply
-  1 envelope=true status="Distortion applied." undo=1/0 dirty=true project=16bf9a0f shown=519a
-  2 shown=33e7
+  1 envelope=true status="Distortion applied." undo=1/0 dirty=true project=16bf9a0f shown=0bc4
+  2 shown=b914
 # drag [4.0, 3.75] to [4.5, 4.5]
 # 3D Model
   1 left=none tab=Modeling shown=2f2d
@@ -196,39 +196,39 @@
   2 shown=768b
 # Distort object
   1 left=Xform(Distort)
-  2 shown=00a0
+  2 shown=9e25
 # Apply
-  1 envelope=true status="Distortion applied." undo=1/0 dirty=true project=16bf9a0f shown=519a
-  2 shown=33e7
+  1 envelope=true status="Distortion applied." undo=1/0 dirty=true project=16bf9a0f shown=0bc4
+  2 shown=b914
 # Ctrl+Z
-  1 envelope=false status="Undid the last change" undo=0/1 project=5f74c4f2 shown=4906
+  1 envelope=false status="Undid the last change" undo=0/1 project=5f74c4f2 shown=4811
 
 == a rule chosen, Ctrl+Z
-  1 left=Xform(Constraints) right=List shut shapes=[1] rule=Some(0) from=[566 895] to [643 817] status="Added the distance rule." undo=2/0 dirty=true project=5ab34ca4 shown=09c5
-  2 shown=e230
+  1 left=Xform(Constraints) right=List shut shapes=[1] rule=Some(0) from=[566 895] to [643 817] status="Added the distance rule." undo=2/0 dirty=true project=5ab34ca4 shown=d101
+  2 shown=902e
 # Ctrl+Z
-  1 rule=None status="Undid the last change" undo=1/1 project=f8b5f9e2 shown=9c9f
+  1 rule=None status="Undid the last change" undo=1/1 project=f8b5f9e2 shown=d431
 # Delete
-  1 shapes=[] undo=2/0 project=f06f352e shown=35ae
+  1 shapes=[] undo=2/0 project=f06f352e shown=8e9a
 # Ctrl+Z
-  1 undo=1/1 project=f8b5f9e2 shown=8e99
+  1 undo=1/1 project=f8b5f9e2 shown=e533
 
 == a rule chosen, Ctrl+Y
-  1 left=Xform(Constraints) right=List shut shapes=[1] rule=Some(0) from=[566 895] to [643 817] status="Added the distance rule." undo=2/0 dirty=true project=5ab34ca4 shown=09c5
-  2 shown=e230
+  1 left=Xform(Constraints) right=List shut shapes=[1] rule=Some(0) from=[566 895] to [643 817] status="Added the distance rule." undo=2/0 dirty=true project=5ab34ca4 shown=d101
+  2 shown=902e
 # Ctrl+Y
 # Delete
-  1 rule=None undo=3/0 project=f8b5f9e2 shown=1a52
+  1 rule=None undo=3/0 project=f8b5f9e2 shown=8611
 # Ctrl+Z
-  1 status="Undid the last change" undo=2/1 project=5ab34ca4 shown=2660
+  1 status="Undid the last change" undo=2/1 project=5ab34ca4 shown=5b52
 
 == the job's size undone
   1 shapes=[] toolpath=0 component=1 model=made from=[424 895] to [501 817] project=07da6e06 shown=556b
 # Stock & origin...
-  1 left=Job shown=9d47
+  1 left=Job shown=85b2
 # mm
-  1 model=old from=[424 895] to [427 892] project=36c66aae shown=5e69
-  2 shown=0caf
+  1 model=old from=[424 895] to [427 892] project=36c66aae shown=8737
+  2 shown=6c13
 # OK
   1 left=none status="Job changed." undo=1/0 dirty=true
   2 shown=5ccd
@@ -242,9 +242,9 @@
   1 shapes=[] toolpath=0 component=1 model=made from=[424 895] to [501 817] project=07da6e06 shown=556b
 # Preview toolpaths
   1 right=Preview view=3D shown=bd05
-  2 shown=335f
+  2 shown=f586
 # Carve it
-  1 carved=true at 0 0 shown=f371
+  1 carved=true at 0 0 shown=d69a
   2 carved=true at 0 11688
   3 carved=true at 0 23376
 # Back to start
@@ -260,7 +260,7 @@
   1 carved=true at 1 0
 # Undo last
   1 carved=false at 0 0
-  2 shown=335f
+  2 shown=f586
 # Start over
   NOTHING TO DO IT WITH
 
@@ -268,16 +268,16 @@
   1 from=[424 895] to [501 817] shown=8866
   2 shown=768b
 # M + Delete
-  1 left=Xform(Move) shapes=[] undo=1/0 dirty=true project=9c7cac8f shown=b88f
+  1 left=Xform(Move) shapes=[] undo=1/0 dirty=true project=9c7cac8f shown=f711
 # Ctrl+Z
-  1 status="Undid the last change" undo=0/1 project=5f74c4f2 shown=aab4
+  1 status="Undid the last change" undo=0/1 project=5f74c4f2 shown=f70e
 # Ctrl+A
-  1 shapes=[1, 2, 3, 4, 5] shown=477e
+  1 shapes=[1, 2, 3, 4, 5] shown=9fac
 # R + Escape
-  1 left=Xform(Rotate) shown=0ac7
+  1 left=Xform(Rotate) shown=00d8
 # Ctrl+Z
 # Ctrl+A
 # N + M
-  1 left=Xform(Move) shown=db10
+  1 left=Xform(Move) shown=5c04
 # Ctrl+Z
 # Ctrl+A

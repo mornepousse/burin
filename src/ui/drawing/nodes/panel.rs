@@ -16,7 +16,7 @@ use egui::{vec2, Align2, FontId, Sense, Stroke, StrokeKind, Ui};
 
 impl DrawingBoard {
     pub(in crate::ui) fn nodes_panel(&mut self, work: &mut Work, fit: &CurveFitState, ui: &mut Ui) {
-        nodes_panel_head(ui);
+        let closing = nodes_panel_head(ui);
         ui.add_space(6.0);
         let picked = live_picked_nodes(work).len();
         point_kind_tiles(work, ui, picked);
@@ -30,7 +30,7 @@ impl DrawingBoard {
         ui.add_space(6.0);
         ui.horizontal(|ui| {
             ui.add_space((ui.available_width() - 80.0).max(0.0));
-            if crate::ui::wide(ui, tr("Close"), 74.0).clicked() {
+            if crate::ui::wide(ui, tr("Close"), 74.0).clicked() || closing {
                 self.leave_nodes(work);
             }
         });
@@ -149,14 +149,16 @@ fn node_buttons(work: &mut Work, ui: &mut Ui, picked: usize) {
     });
 }
 
-/// The head of the node tool's panel: its icon and name, and how points are picked.
-fn nodes_panel_head(ui: &mut Ui) {
-    ui.horizontal(|ui| {
+/// The head of the node tool's panel: its icon and name, and how points are picked. Whether its
+/// cross was clicked.
+fn nodes_panel_head(ui: &mut Ui) -> bool {
+    let closing = crate::ui::head_with_close(ui, |ui| {
         let (r, _) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::hover());
         crate::ui::icons::paint(ui.painter(), r, Icon::Nodes, true);
         crate::ui::bold_sized(ui, tr("Edit points"), 15.0, crate::ui::theme::TEXT());
     });
     ui.label(egui::RichText::new(tr("Click a point to pick it (Shift for more), then drag it or its handles.")).color(MUTED()));
+    closing
 }
 
 /// How points are added, taken away, picked together and moved, in words.

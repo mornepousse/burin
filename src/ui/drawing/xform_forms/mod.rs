@@ -57,7 +57,7 @@ impl App {
         let (icon, title) = xform_title(f.kind);
         let title = if f.zero_only { crate::i18n::tr("X/Y Zero") } else { title };
         // Burin's own head: the tool's icon, large, and its name.
-        ui.horizontal(|ui| {
+        let closing = crate::ui::head_with_close(ui, |ui| {
             let (r, _) = ui.allocate_exact_size(vec2(30.0, 30.0), Sense::hover());
             crate::ui::icons::paint(ui.painter(), r, icon, true);
             crate::ui::bold_sized(ui, title, 15.0, theme::TEXT());
@@ -101,11 +101,12 @@ impl App {
             memory.retain(|(u, m)| !(*u == units && m.kind == f.kind));
             memory.push((units, XformForm { nest: Default::default(), ..f.clone() }));
         }
-        self.xform_footer(ui, &f, apply_label, some);
+        self.xform_footer(ui, &f, apply_label, some, closing);
     }
 
-    /// The foot of an Xform form: the Apply and Close buttons, or the Close button alone.
-    fn xform_footer(&mut self, ui: &mut Ui, f: &XformForm, apply_label: Option<&'static str>, some: bool) {
+    /// The foot of an Xform form: the Apply and Close buttons, or the Close button alone. `closing`:
+    /// the cross at the form's top was clicked, which closes it as Close does.
+    fn xform_footer(&mut self, ui: &mut Ui, f: &XformForm, apply_label: Option<&'static str>, some: bool, closing: bool) {
         match apply_label {
             Some(label) => {
                 let enabled = some || f.kind == Xform::WaveTexture;
@@ -114,7 +115,7 @@ impl App {
                         ui.spinner();
                         ui.label(crate::i18n::tr("Working it out..."));
                     });
-                } else if apply_close(&mut self.drawing, ui, label, enabled) {
+                } else if apply_close(&mut self.drawing, ui, label, enabled, closing) {
                     if matches!(f.kind, Xform::Offset | Xform::WaveTexture) {
                         // Said first, then worked out two frames later, once the window shows it.
                         self.shape_forms.busy_apply = Some(2);
@@ -127,7 +128,7 @@ impl App {
             None => {
                 ui.horizontal(|ui| {
                     ui.add_space((ui.available_width() - 80.0).max(0.0));
-                    if wide(ui, crate::i18n::tr("Close"), 74.0).clicked() {
+                    if wide(ui, crate::i18n::tr("Close"), 74.0).clicked() || closing {
                         if f.kind == Xform::Trim && f.rejoin {
                             rejoin_all(&mut self.work, &mut self.drawing.rules, f.distance.min(0.01));
                         }
@@ -180,7 +181,7 @@ pub(super) fn prefill_bulk(work: &Work, f: &mut XformForm) {
     }
 }
 
-fn apply_close(board: &mut DrawingBoard, ui: &mut Ui, apply: &str, enabled: bool) -> bool {
+fn apply_close(board: &mut DrawingBoard, ui: &mut Ui, apply: &str, enabled: bool, closing: bool) -> bool {
     // Enter applies.
     let mut pressed = enabled && crate::ui::drawing::draw_forms::enter_applies(board, ui);
     ui.horizontal(|ui| {
@@ -191,7 +192,7 @@ fn apply_close(board: &mut DrawingBoard, ui: &mut Ui, apply: &str, enabled: bool
             )
             .clicked();
         ui.add_space((ui.available_width() - 80.0).max(0.0));
-        if wide(ui, crate::i18n::tr("Close"), 74.0).clicked() {
+        if wide(ui, crate::i18n::tr("Close"), 74.0).clicked() || closing {
             board.in_hand.form = LeftForm::None;
         }
     });

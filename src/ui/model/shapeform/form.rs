@@ -42,7 +42,7 @@ impl App {
             f = ShapeForm::of(&self.work.doc.components[i], i);
         }
         let before = editing.map(|i| self.work.doc.components[i].clone());
-        ui.horizontal(|ui| {
+        let closing = crate::ui::head_with_close(ui, |ui| {
             let (r, _) = ui.allocate_exact_size(vec2(30.0, 30.0), Sense::hover());
             icons::paint(ui.painter(), r, Icon::Dome, true);
             bold_sized(ui, if editing.is_some() { tr("Changing a 3D shape") } else { tr("3D shape") }, 15.0, theme::TEXT());
@@ -67,14 +67,14 @@ impl App {
         }
         self.drawing.in_hand.form = LeftForm::Shape(f.clone());
         let (Some(i), Some(before)) = (editing, before) else {
-            if draw_forms::form_buttons(&mut self.drawing, ui, tr("Apply")) {
+            if draw_forms::form_buttons(&mut self.drawing, ui, tr("Apply"), closing) {
                 self.model3d.add_component(&mut self.work, &mut self.layout, f);
             }
             return;
         };
         self.model3d.change_shape_live(&mut self.work, ui, i, &before, &f);
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
-            if crate::ui::wide(ui, tr("Close"), 74.0).clicked() {
+            if crate::ui::wide(ui, tr("Close"), 74.0).clicked() || closing {
                 self.drawing.in_hand.form = LeftForm::None;
             }
         });

@@ -84,6 +84,11 @@ pub(super) fn edit_icons(g: &Ctx, icon: Icon) {
         Icon::Collapse => {
             g.line(&[(3.0, -5.0), (-3.0, 0.0), (3.0, 5.0)], Color32::WHITE, 2.0);
         }
+        Icon::CloseForm => {
+            // A cross: what closes a form.
+            g.line(&[(-6.0, -6.0), (6.0, 6.0)], BLACK, 2.0);
+            g.line(&[(6.0, -6.0), (-6.0, 6.0)], BLACK, 2.0);
+        }
         Icon::Validate => {
             g.ring(0.0, 0.0, 8.5, BLUE, 1.4);
             g.line(&[(-5.0, 0.0), (-1.0, 5.0), (6.0, -6.0)], Color32::from_rgb(110, 210, 130), 2.2);

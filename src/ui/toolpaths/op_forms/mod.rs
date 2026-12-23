@@ -107,6 +107,7 @@ impl App {
         let unit = self.work.doc.job.unit();
         self.machining.take_picked_tool(&self.work.doc, &mut op);
         let mut action = 0;
+        let mut closing = false;
         let bar_height = if error.is_some() { 76.0 } else { 44.0 };
         let (form, bar) = full.split_top_bottom_at_y(full.bottom() - bar_height);
         ui.scope_builder(egui::UiBuilder::new().max_rect(form), |ui| {
@@ -116,7 +117,7 @@ impl App {
                 egui::Frame::new().inner_margin(egui::Margin { left: 14, right: 14, top: 6, bottom: 6 }).show(ui, |ui| {
                     ui.set_width(full.width() - 30.0);
                     ui.spacing_mut().item_spacing.y = 6.0;
-                    op_head(ui, &mut op);
+                    closing = op_head(ui, &mut op);
                     if !matches!(op.kind, OpKind::Rough3D | OpKind::Finish3D) {
                         op_shapes(&mut self.work, ui, unit);
                     }
@@ -132,6 +133,10 @@ impl App {
         ui.scope_builder(egui::UiBuilder::new().max_rect(bar), |ui| {
             action = op_bar(ui, bar, error.as_deref());
         });
+        // The cross at the form's top closes it as Close does.
+        if closing && action == 0 {
+            action = 2;
+        }
         if matches!(self.machining.right, RightMode::Op { .. }) {
             error = if action == 0 { error } else { None };
             self.machining.right = RightMode::Op { op: Box::new(op), editing, tab, error };
@@ -219,10 +224,10 @@ fn shape_group_lines(work: &mut Work, ui: &mut Ui, unit: &str) {
     });
 }
 
-/// The head of the form: the kind of cut and the toolpath's name.
-fn op_head(ui: &mut Ui, op: &mut Op) {
+/// The head of the form: the kind of cut and the toolpath's name. Whether its cross was clicked.
+fn op_head(ui: &mut Ui, op: &mut Op) -> bool {
     // Burin's own head: what kind of cut, small, then its name as the title.
-    ui.horizontal(|ui| {
+    crate::ui::head_with_close(ui, |ui| {
         let (r, _) = ui.allocate_exact_size(vec2(34.0, 34.0), Sense::hover());
         crate::ui::icons::paint(ui.painter(), r, op_icon(op.kind), true);
         ui.vertical(|ui| {
@@ -235,7 +240,7 @@ fn op_head(ui: &mut Ui, op: &mut Op) {
                     .hint_text(crate::i18n::tr("Name")),
             );
         });
-    });
+    })
 }
 
 /// Which way round the cutter goes, as two plain choices.

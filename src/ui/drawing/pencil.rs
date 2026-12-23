@@ -244,7 +244,7 @@ fn fade_pictures(work: &mut Work, ui: &mut Ui) {
 }
 
 pub(in crate::ui) fn pencil_panel(board: &mut DrawingBoard, work: &mut Work, ui: &mut Ui) {
-    ui.horizontal(|ui| {
+    let closing = crate::ui::head_with_close(ui, |ui| {
         let (r, _) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::hover());
         crate::ui::icons::paint(ui.painter(), r, Icon::Pencil, true);
         crate::ui::bold_sized(ui, tr("Pencil"), 15.0, crate::ui::theme::TEXT());
@@ -290,7 +290,7 @@ pub(in crate::ui) fn pencil_panel(board: &mut DrawingBoard, work: &mut Work, ui:
     ui.add_space(6.0);
     ui.horizontal(|ui| {
         ui.add_space((ui.available_width() - 80.0).max(0.0));
-        if crate::ui::wide(ui, tr("Close"), 74.0).clicked() {
+        if crate::ui::wide(ui, tr("Close"), 74.0).clicked() || closing {
             board.pencil.stroke.clear();
             board.in_hand.tool = Tool2::Select;
         }

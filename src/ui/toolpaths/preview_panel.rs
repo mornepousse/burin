@@ -115,7 +115,7 @@ impl App {
         Frame::new().inner_margin(Margin { left: 12, right: 12, top: 8, bottom: 6 }).show(ui, |ui| {
             ui.set_width(width - 24.0);
             ui.spacing_mut().item_spacing.y = 6.0;
-            preview_head(ui);
+            let closing = preview_head(ui);
             self.carve_controls(ui);
             player_bar(&mut self.model3d, &self.work.doc, ui);
             self.model3d.preview_buttons(&mut self.work, &mut self.files, ui);
@@ -133,7 +133,7 @@ impl App {
             ui.add_space(4.0);
             ui.horizontal(|ui| {
                 ui.add_space((ui.available_width() - 80.0).max(0.0));
-                if wide(ui, tr("Close"), 74.0).clicked() {
+                if wide(ui, tr("Close"), 74.0).clicked() || closing {
                     self.machining.right = RightMode::List;
                 }
             });
@@ -200,12 +200,13 @@ fn carve_scope(selection: &Selection, ui: &mut Ui, two: bool) -> usize {
 }
 
 /// The simulation's title.
-fn preview_head(ui: &mut Ui) {
-    ui.horizontal(|ui| {
+/// The panel's title. Whether its cross was clicked.
+fn preview_head(ui: &mut Ui) -> bool {
+    head_with_close(ui, |ui| {
         let (r, _) = ui.allocate_exact_size(vec2(22.0, 22.0), Sense::hover());
         icons::paint(ui.painter(), r, Icon::Preview, true);
         bold_sized(ui, tr("Simulation"), 15.0, TEXT());
-    });
+    })
 }
 
 /// The big button that starts carving, with a play mark before its words.

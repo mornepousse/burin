@@ -41,7 +41,7 @@ impl App {
         Frame::new().fill(PANEL()).corner_radius(6).inner_margin(Margin::same(6)).show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.spacing_mut().item_spacing.y = 6.0;
-            job_setup_head(ui);
+            let closing = job_setup_head(ui);
             stock_picture::stock_picture(&mut self.work.doc, ui);
             // Size, in one row, with the units beside it.
             let mut size_changed = job_size_row(&mut self.work.doc, ui);
@@ -51,7 +51,7 @@ impl App {
             job_faces_rows(&mut self.work, ui);
             job_more_settings(&mut self.work, ui);
             ui.add_space(4.0);
-            self.job_setup_buttons(ui);
+            self.job_setup_buttons(ui, closing);
             if size_changed {
                 self.drawing.view2d.camera.auto_fit = true;
                 self.drawing.view2d.camera.rect = Rect::NOTHING;
@@ -61,14 +61,15 @@ impl App {
         });
     }
 
-    fn job_setup_buttons(&mut self, ui: &mut Ui) {
+    /// OK and Cancel. `closing`: the cross at the form's top was clicked, which cancels as Cancel does.
+    fn job_setup_buttons(&mut self, ui: &mut Ui, closing: bool) {
         ui.horizontal(|ui| {
             // As in every form: the main button on the left, the one that leaves on the right.
             if primary(ui, "OK", 74.0).clicked() {
                 self.confirm_job();
             }
             ui.add_space((ui.available_width() - 76.0).max(0.0));
-            if wide(ui, tr("Cancel"), 74.0).clicked() {
+            if wide(ui, tr("Cancel"), 74.0).clicked() || closing {
                 self.cancel_job();
             }
         });
@@ -168,12 +169,13 @@ pub(super) fn zero_marker(p: &egui::Painter, at: egui::Pos2) {
 }
 
 /// The title of the stock and origin form.
-fn job_setup_head(ui: &mut Ui) {
-    ui.horizontal(|ui| {
+/// The form's title, with the cross that cancels it: whether that was clicked.
+fn job_setup_head(ui: &mut Ui) -> bool {
+    head_with_close(ui, |ui| {
         let (r, _) = ui.allocate_exact_size(vec2(22.0, 22.0), Sense::hover());
         icons::paint(ui.painter(), r, Icon::JobSetup, true);
         bold_sized(ui, tr("Stock & origin"), 15.0, TEXT());
-    });
+    })
 }
 
 /// Width, depth and thickness side by side. True when a size was changed.

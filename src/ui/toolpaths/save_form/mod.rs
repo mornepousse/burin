@@ -15,18 +15,19 @@ impl Machining {
         egui::Frame::new().inner_margin(egui::Margin::symmetric(12, 8)).show(ui, |ui| {
             ui.set_width(width - 24.0);
             ui.spacing_mut().item_spacing.y = 6.0;
-            save_head(ui);
+            let closing = save_head(ui);
             let has_rows = self.machine_files.save_inputs(work, ui);
             let by_machine = self.save_machine_pick(&mut work.notices, ui);
             self.machine_files.save_format_notes(work, ui);
             self.machine_files.save_post_files(&mut work.notices, ui, by_machine);
             self.machine_files.save_options(ui);
-            self.save_buttons(work, model3d, ui, has_rows);
+            self.save_buttons(work, model3d, ui, has_rows, closing);
         });
     }
 
-    /// The buttons that write the files, and Close.
-    fn save_buttons(&mut self, work: &mut Work, model3d: &mut Model3d, ui: &mut Ui, has_rows: bool) {
+    /// The buttons that write the files, and Close. `closing`: the cross at the form's top was
+    /// clicked, which closes it as Close does.
+    fn save_buttons(&mut self, work: &mut Work, model3d: &mut Model3d, ui: &mut Ui, has_rows: bool, closing: bool) {
         ui.add_space(theme::GAP_SECTION);
         // Nothing is written for a machine nobody chose.
         let for_a_machine = self.machine_files.machines.in_use().is_some() || !self.machine_files.posts.never_chosen;
@@ -65,7 +66,7 @@ impl Machining {
         }
         ui.horizontal(|ui| {
             ui.add_space((ui.available_width() - 80.0).max(0.0));
-            if wide(ui, crate::i18n::tr("Close"), 74.0).clicked() {
+            if wide(ui, crate::i18n::tr("Close"), 74.0).clicked() || closing {
                 self.right = RightMode::List;
             }
         });
@@ -151,10 +152,11 @@ impl MachineFiles {
 }
 
 /// The title of the machine file form.
-fn save_head(ui: &mut Ui) {
-    ui.horizontal(|ui| {
+/// The form's title. Whether its cross was clicked.
+fn save_head(ui: &mut Ui) -> bool {
+    crate::ui::head_with_close(ui, |ui| {
         let (r, _) = ui.allocate_exact_size(vec2(22.0, 22.0), egui::Sense::hover());
         crate::ui::icons::paint(ui.painter(), r, Icon::SaveTp, true);
         crate::ui::bold_sized(ui, crate::i18n::tr("Machine file"), 15.0, theme::TEXT());
-    });
+    })
 }

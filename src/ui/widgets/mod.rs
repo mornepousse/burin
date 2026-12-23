@@ -7,7 +7,10 @@ use crate::ui::theme::{self, ACCENT, LINE, MUTED, TEXT};
 use egui::{pos2, vec2, Align2, Color32, FontId, Frame, Margin, Rect, RichText, Sense, Stroke, TextEdit, Ui};
 use number_box::number_box;
 
+mod form_head;
 mod number_box;
+
+pub(super) use form_head::head_with_close;
 
 /// The most a typed whole number can be (a count). No count Burin asks for needs more than this; more
 /// would only keep it busy for hours.
