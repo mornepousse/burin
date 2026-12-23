@@ -20,9 +20,14 @@ one undo takes the copy away.
 
 **A cross at the top of the side forms** closes them, as their bottom button does (Cancel where there is one).
 
-**Make tab: no minimums on the models jointed with fingers**, only what the geometry needs: a value too small to
-build is kept and the model says why. **Corner reliefs (dog-bones) can be turned off**, in the Make tab's assembly
-options and in the box window, for square inside corners (laser, or squared by hand).
+**Make tab: no minimums**, only what the geometry needs, on every model: a value too small to build is kept and
+the model says why. **Corner reliefs (dog-bones) can be turned off**, next to the cutter for every model and in the
+box window, for square inside corners (laser, or squared by hand).
+
+**Shapes drawn by dragging take the exact size** when snapping to the grid is off.
+
+**Keeping proportions with a corner handle follows the pointer smoothly**: on long thin shapes it could stick or
+jump.
 
 **Set size keeps the proportions with percentages.** A height percentage typed with the proportions kept stays,
 the form shows the real size after Apply instead of growing the shape again, and it opens at 100 %.
