@@ -18,12 +18,12 @@ const BRACES_AT: [f64; 2] = [0.45, 0.9];
 
 /// The stand's settings; lengths in mm. The depth is the laptop's, along the slope it lies on.
 const SETTINGS: &[Setting] = &[
-    Setting::length("depth", "Depth of the laptop", 250.0, 200.0, 450.0),
-    Setting::length("laptop", "Thickness of the laptop", 10.0, 4.0, 40.0),
-    Setting::angle("tilt", "Tilt of the keyboard", 15.0, 10.0, 35.0),
-    Setting::length("front", "Height at the front", 15.0, 10.0, 60.0),
-    Setting::length("lip", "Width of the lip", 12.0, 8.0, 40.0),
-    Setting::length("width", "Width of the stand", 300.0, 150.0, 800.0),
+    Setting::length("depth", "Depth of the laptop", 250.0, 0.1, 450.0),
+    Setting::length("laptop", "Thickness of the laptop", 10.0, 0.1, 40.0),
+    Setting::angle("tilt", "Tilt of the keyboard", 15.0, 1.0, 35.0),
+    Setting::length("front", "Height at the front", 15.0, 0.1, 60.0),
+    Setting::length("lip", "Width of the lip", 12.0, 0.1, 40.0),
+    Setting::length("width", "Width of the stand", 300.0, 0.1, 800.0),
 ];
 
 /// The model, as the catalogue lists it.

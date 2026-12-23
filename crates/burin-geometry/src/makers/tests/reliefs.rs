@@ -4,7 +4,7 @@
 use crate::boxes::{BoxSpec, Lid, Measured};
 use crate::geom::P;
 use crate::makers::joints::narrowest_finger;
-use crate::makers::{catalogue, find, Assembly, Common, Piece, Values};
+use crate::makers::{catalogue, find, Assembly, Common, Maker, Piece, Values};
 
 /// The cutter the tests take, in mm.
 const CUTTER: f64 = 6.0;
@@ -76,14 +76,96 @@ fn with_reliefs_ticked_every_model_draws_as_before() {
     }
 }
 
+/// The models with no inside corner to clear: round holes, teeth and scoops, flat plates and the like. The box changes
+/// nothing in them.
+const UNAFFECTED: &[&str] = &["hole_pattern", "gear", "pulley", "concave_knob", "wavy_knob", "drill_gauge", "royal_game", "jigsaw"];
+
+/// The models made of straight sides at right angles only, once the corners are left sharp: no arc of a dog-bone is left
+/// anywhere in them, in an outline, a slot, a pocket or a cut-out.
+const SQUARE_WHEN_SHARP: &[&str] = &[
+    "open_box",
+    "drawer",
+    "two_part_box",
+    "electronics_box",
+    "l_beam",
+    "z_beam",
+    "compartment_tray",
+    "stepped_tray",
+    "drill_box",
+    "storage_shelf",
+    "can_rack",
+    "key_holder",
+    "chisel_holder",
+    "pliers_holder",
+    "roll_holder",
+    "wall_rack",
+    "slotted_holder",
+    "pegboard",
+    "wall_bin",
+    "caliper_holder",
+    "shadow_box",
+    "drill_stand",
+];
+
+/// The points of every outline, cut-out and pocket of the pieces.
+fn points(pieces: &[Piece]) -> usize {
+    let loops = |p: &Piece| {
+        p.outline().len() + p.cuts().iter().map(Vec::len).sum::<usize>() + p.pockets().iter().map(|(l, _)| l.len()).sum::<usize>()
+    };
+    pieces.iter().map(loops).sum()
+}
+
+fn all_loops_square(pieces: &[Piece]) -> bool {
+    pieces
+        .iter()
+        .all(|p| all_square(p.outline()) && p.cuts().iter().all(|c| all_square(c)) && p.pockets().iter().all(|(l, _)| all_square(l)))
+}
+
+fn built(maker: &Maker, reliefs: bool) -> Vec<Piece> {
+    let values = Values::starting(maker.settings);
+    let pieces = maker.pieces(&values, &common(maker.assembly.with_reliefs(reliefs)));
+    let Ok(pieces) = pieces else { panic!("{} with reliefs {reliefs}: {pieces:?}", maker.key) };
+    pieces
+}
+
 #[test]
-fn every_jointed_model_builds_without_reliefs_at_its_start() {
-    for maker in catalogue().iter().filter(|m| m.joints.has_fingers()) {
-        let values = Values::starting(maker.settings);
-        let sharp = maker.pieces(&values, &common(maker.assembly.with_reliefs(false)));
-        let Ok(pieces) = sharp else { panic!("{}: {sharp:?}", maker.key) };
-        super::every_maker::check_built(maker, &pieces, "without reliefs");
+fn every_model_builds_without_reliefs_at_its_start() {
+    for maker in catalogue() {
+        super::every_maker::check_built(maker, &built(maker, false), "without reliefs");
     }
+}
+
+/// Unticked, every model that clears inside corners draws fewer points: its dog-bones are gone, and the models with no
+/// corner to clear are as they were.
+#[test]
+fn without_reliefs_every_model_that_had_them_draws_fewer_points() {
+    for maker in catalogue() {
+        let (relieved, sharp) = (built(maker, true), built(maker, false));
+        if UNAFFECTED.contains(&maker.key) {
+            assert_eq!(relieved, sharp, "{} has nothing to clear", maker.key);
+        } else {
+            assert!(points(&sharp) < points(&relieved), "{}: {} points sharp, {} relieved", maker.key, points(&sharp), points(&relieved));
+        }
+    }
+}
+
+#[test]
+fn without_reliefs_the_square_models_have_square_inside_corners_everywhere() {
+    for key in SQUARE_WHEN_SHARP {
+        let Some(maker) = find(key) else { panic!("no {key}") };
+        assert!(all_loops_square(&built(maker, false)), "{key} still has a dog-bone");
+        assert!(!all_loops_square(&built(maker, true)), "{key} has none ticked");
+    }
+}
+
+/// The tab-and-slot and flat models too: unticked, a slot is a plain rectangle, as wide and as long as it is made.
+#[test]
+fn without_reliefs_a_slot_of_a_model_without_fingers_is_a_plain_rectangle() {
+    let Some(rack) = find("wall_rack") else { panic!("no wall rack") };
+    assert!(!rack.joints.has_fingers());
+    let slots = |pieces: &[Piece]| pieces.iter().flat_map(|p| p.cuts().iter().map(Vec::len).collect::<Vec<_>>()).collect::<Vec<_>>();
+    assert!(slots(&built(rack, false)).iter().all(|n| *n == 4), "a slot with more than four corners");
+    assert!(slots(&built(rack, true)).iter().all(|n| *n > 4), "a slot without its dog-bones");
 }
 
 /// The box maker's box, unticked: its panels' outlines and slots run square.

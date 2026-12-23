@@ -24,9 +24,9 @@ const RIM_ROOM: f64 = 4.0;
 /// The pulley's settings; lengths in mm. The pitch is the distance between two teeth of the belt. A flange rim of 0
 /// leaves the flanges out.
 const SETTINGS: &[Setting] = &[
-    Setting::length("pitch", "Belt pitch (for coarse belts or small cutters)", 15.0, 10.0, 40.0),
-    Setting::count("teeth", "Belt teeth round the pulley", 20, 12, 60),
-    Setting::length("axle", "Axle hole", 10.0, 3.0, 100.0),
+    Setting::length("pitch", "Belt pitch (for coarse belts or small cutters)", 15.0, 0.1, 40.0),
+    Setting::count("teeth", "Belt teeth round the pulley", 20, 1, 60),
+    Setting::length("axle", "Axle hole", 10.0, 0.1, 100.0),
     Setting::length("rim", "Flange rim beyond the teeth", 5.0, 0.0, 40.0),
 ];
 

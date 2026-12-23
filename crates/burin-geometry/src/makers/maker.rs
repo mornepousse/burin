@@ -1,7 +1,7 @@
 //! One model of the catalogue.
 
 use super::assembly::Assembly;
-use super::checks::machinable;
+use super::checks::{machinable, sound};
 use super::common::Common;
 use super::family::Family;
 use super::piece::Piece;
@@ -59,6 +59,7 @@ impl Maker {
         let assembly = common.assembly().with_stackable(common.assembly().stackable() && self.stackable);
         let common = &common.with_assembly(assembly);
         let built = (self.build)(values, common)?;
+        sound(&built)?;
         let pieces = split_long_pieces(built, common)?;
         machinable(&pieces, common)?;
         outlines_clear(&pieces)?;

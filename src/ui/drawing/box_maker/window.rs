@@ -147,7 +147,7 @@ fn board_and_cutter(ui: &mut egui::Ui, f: &mut BoxForm, unit: &str) {
         }
     });
     ui.checkbox(&mut f.spec.reliefs, tr("Corner reliefs (dog-bones)")).on_hover_text(tr(
-        "A round cutter can't cut a square inside corner: a dog-bone goes past it, so the finger that goes in fits to the end. Untick for a laser, or to square the corners by hand.",
+        "A round cutter can't cut a square inside corner: a dog-bone goes past it, so the part that goes in fits to the end. Untick for a laser, or to square the corners by hand.",
     ));
 }
 

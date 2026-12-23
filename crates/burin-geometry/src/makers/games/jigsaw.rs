@@ -14,11 +14,11 @@ const NECK_LENGTH_SHARE: f64 = 0.1;
 /// The puzzle's settings. The neck and the knob are shares of a piece's size, in hundredths; a piece smaller than
 /// a cutter's neck needs is refused, with how narrow the neck would be.
 const SETTINGS: &[Setting] = &[
-    Setting::count("columns", "Pieces across", 4, 2, 8),
-    Setting::count("rows", "Pieces down", 3, 2, 8),
-    Setting::length("size", "Size of a piece (the knobs are big: a cutter must go into them)", 80.0, 60.0, 200.0),
-    Setting::count("knob", "Size of the head of a knob (% of a piece)", 26, 22, 34),
-    Setting::count("neck", "Width of the neck of a knob (% of a piece)", 14, 10, 20),
+    Setting::count("columns", "Pieces across", 4, 1, 8),
+    Setting::count("rows", "Pieces down", 3, 1, 8),
+    Setting::length("size", "Size of a piece (the knobs are big: a cutter must go into them)", 80.0, 0.1, 200.0),
+    Setting::count("knob", "Size of the head of a knob (% of a piece)", 26, 1, 34),
+    Setting::count("neck", "Width of the neck of a knob (% of a piece)", 14, 1, 20),
 ];
 
 /// The model, as the catalogue lists it.

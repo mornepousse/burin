@@ -15,7 +15,8 @@ const UNIT_ROOM: f32 = 30.0;
 /// The narrowest a setting's name column is squeezed to, in points.
 const NAME_LEAST: f32 = 60.0;
 
-/// The board's thickness, the cutter's diameter and the play of the joints.
+/// The board's thickness, the cutter's diameter and the play of the joints, and whether the inside corners are cleared
+/// for the cutter.
 pub(super) fn common_row(ui: &mut Ui, state: &mut MakersState, doc: &Doc) {
     let common = state.common(doc);
     let to_mm = mm_per_unit(doc);
@@ -41,6 +42,10 @@ pub(super) fn common_row(ui: &mut Ui, state: &mut MakersState, doc: &Doc) {
             ui.end_row();
         }
     });
+    // Next to the cutter it is about, and for every model: any with a slot, a tab or a cut-out has inside corners.
+    ui.checkbox(state.reliefs_mut(), tr("Corner reliefs (dog-bones)")).on_hover_text(tr(
+        "A round cutter can't cut a square inside corner: a dog-bone goes past it, so the part that goes in fits to the end. Untick for a laser, or to square the corners by hand.",
+    ));
 }
 
 /// The settings of a model that apply with the values chosen, one row each: its name in a column as

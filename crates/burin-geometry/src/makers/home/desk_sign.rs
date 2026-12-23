@@ -13,9 +13,9 @@ const BORDER_MARGIN: f64 = 5.0;
 
 /// The sign's settings; lengths in mm. The height is the plate's, up its slope.
 const SETTINGS: &[Setting] = &[
-    Setting::length("width", "Width", 150.0, 80.0, 500.0),
-    Setting::length("height", "Height", 80.0, 50.0, 300.0),
-    Setting::angle("angle", "Angle from the desk", 60.0, 30.0, 80.0),
+    Setting::length("width", "Width", 150.0, 0.1, 500.0),
+    Setting::length("height", "Height", 80.0, 0.1, 300.0),
+    Setting::angle("angle", "Angle from the desk", 60.0, 1.0, 80.0),
     Setting::check("border", "Engrave a border", true),
 ];
 

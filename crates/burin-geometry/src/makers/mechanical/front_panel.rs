@@ -15,16 +15,16 @@ const LINE_UNDER: f64 = 4.0;
 
 /// The panel's settings; lengths in mm. A window of 0 is left out, and so are the round holes when there are none.
 const SETTINGS: &[Setting] = &[
-    Setting::length("width", "Width", 200.0, 120.0, 1000.0),
-    Setting::length("height", "Height", 100.0, 90.0, 600.0),
+    Setting::length("width", "Width", 200.0, 0.1, 1000.0),
+    Setting::length("height", "Height", 100.0, 0.1, 600.0),
     Setting::count("holes", "Round holes in a row", 3, 0, 12),
-    Setting::length("hole", "Diameter of the round holes", 14.0, 4.0, 60.0),
+    Setting::length("hole", "Diameter of the round holes", 14.0, 0.1, 60.0),
     Setting::check("lines", "Engrave a line under each round hole", true),
     Setting::length("window_width", "Width of the window (0 for none)", 80.0, 0.0, 800.0),
     Setting::length("window_height", "Height of the window", 30.0, 0.0, 400.0),
     Setting::check("corners", "Screw holes in the corners", true),
-    Setting::length("screw", "Diameter of the screw holes", 4.5, 2.0, 12.0),
-    Setting::length("screw_edge", "Distance of the screw holes from the edge", 8.0, 4.0, 30.0),
+    Setting::length("screw", "Diameter of the screw holes", 4.5, 0.1, 12.0),
+    Setting::length("screw_edge", "Distance of the screw holes from the edge", 8.0, 0.1, 30.0),
 ];
 
 /// The model, as the catalogue lists it.

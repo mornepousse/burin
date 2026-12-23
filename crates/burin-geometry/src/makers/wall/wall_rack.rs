@@ -17,11 +17,11 @@ const LONGEST_TAB: f64 = 60.0;
 
 /// The rack's settings; lengths in mm. The space is the height between a shelf's top and the underside of the next.
 const SETTINGS: &[Setting] = &[
-    Setting::length("width", "Width", 300.0, 100.0, 1200.0),
-    Setting::length("depth", "Depth of a shelf", 90.0, 40.0, 300.0),
+    Setting::length("width", "Width", 300.0, 0.1, 1200.0),
+    Setting::length("depth", "Depth of a shelf", 90.0, 0.1, 300.0),
     Setting::count("shelves", "Shelves", 3, 1, 8),
-    Setting::length("space", "Space between shelves", 110.0, 40.0, 400.0),
-    Setting::length("lip", "Height of the front lip", 25.0, 10.0, 100.0),
+    Setting::length("space", "Space between shelves", 110.0, 0.1, 400.0),
+    Setting::length("lip", "Height of the front lip", 25.0, 0.1, 100.0),
     HANG_HOLE,
     HANG_SINK,
 ];

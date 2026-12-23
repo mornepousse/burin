@@ -17,13 +17,13 @@ const SIDES: f64 = 15.0;
 
 /// The stairs' settings; lengths in mm. The run is how far each step reaches past the one above it.
 const SETTINGS: &[Setting] = &[
-    Setting::length("width", "Width", 200.0, 88.0, 800.0),
-    Setting::count("steps", "Steps", 4, 2, STEP_NAMES.len()),
-    Setting::length("run", "Depth of a step", 35.0, 22.0, 100.0),
-    Setting::length("rise", "Space between steps", 45.0, 25.0, 150.0),
+    Setting::length("width", "Width", 200.0, 0.1, 800.0),
+    Setting::count("steps", "Steps", 4, 1, STEP_NAMES.len()),
+    Setting::length("run", "Depth of a step", 35.0, 0.1, 100.0),
+    Setting::length("rise", "Space between steps", 45.0, 0.1, 150.0),
     Setting::count("holes", "Holes in a step", 4, 1, 12),
-    Setting::length("hole", "Hole diameter", 10.0, 3.0, 40.0),
-    Setting::length("blade", "Length of the longest blade", 40.0, 10.0, 150.0),
+    Setting::length("hole", "Hole diameter", 10.0, 0.1, 40.0),
+    Setting::length("blade", "Length of the longest blade", 40.0, 0.1, 150.0),
     HANG_HOLE,
     HANG_SINK,
 ];

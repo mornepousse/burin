@@ -7,10 +7,10 @@ use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece
 
 /// The box's settings; lengths in mm, measured inside the walls.
 const SETTINGS: &[Setting] = &[
-    Setting::length("width", "Inside length", 240.0, 100.0, 1200.0),
-    Setting::length("depth", "Inside width", 120.0, 80.0, 600.0),
-    Setting::length("height", "Height of the walls", 90.0, 30.0, 600.0),
-    Setting::count("end_sides", "Sides at each end", 3, 2, 8),
+    Setting::length("width", "Inside length", 240.0, 0.1, 1200.0),
+    Setting::length("depth", "Inside width", 120.0, 0.1, 600.0),
+    Setting::length("height", "Height of the walls", 90.0, 0.1, 600.0),
+    Setting::count("end_sides", "Sides at each end", 3, 1, 8),
     Setting::choice("top", "Top", TOPS, 0),
 ];
 

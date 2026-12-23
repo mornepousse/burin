@@ -19,12 +19,12 @@ const LIP_WIDTH: f64 = 8.0;
 
 /// The stand's settings; lengths in mm. The lean is counted from upright.
 const SETTINGS: &[Setting] = &[
-    Setting::length("width", "Width of the phone", 75.0, 50.0, 120.0),
-    Setting::length("height", "Height of the phone", 145.0, 80.0, 250.0),
-    Setting::length("depth", "Thickness of the phone", 12.0, 6.0, 30.0),
-    Setting::angle("lean", "Lean from upright", 25.0, 10.0, 50.0),
-    Setting::length("margin", "Plate under the phone", 30.0, 20.0, 80.0),
-    Setting::length("gap", "Gap between the supports", 20.0, 10.0, 60.0),
+    Setting::length("width", "Width of the phone", 75.0, 0.1, 120.0),
+    Setting::length("height", "Height of the phone", 145.0, 0.1, 250.0),
+    Setting::length("depth", "Thickness of the phone", 12.0, 0.1, 30.0),
+    Setting::angle("lean", "Lean from upright", 25.0, 1.0, 50.0),
+    Setting::length("margin", "Plate under the phone", 30.0, 0.1, 80.0),
+    Setting::length("gap", "Gap between the supports", 20.0, 0.1, 60.0),
 ];
 
 /// The model, as the catalogue lists it.

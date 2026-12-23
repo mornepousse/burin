@@ -373,7 +373,7 @@
 # click the drawing
 # "Close the form"
   1 left=none from=[382 817] to [437 762] status="Working on sheet 1." undo=11/0 dirty=true project=40ab0b46 shown=4b3a
-  2 from=[382 803] to [437 748] shown=222c
+  2 from=[382 803] to [437 748] shown=c886
 # key Ctrl+N
   1 left=Job(new) right=List shut tab=Drawing from=[579 896] to [654 821] status="Ready" undo=0/0 dirty=false project=3b5e2bd2 shown=2725
 # cut

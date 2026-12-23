@@ -254,42 +254,39 @@
 # drag
   1 shown=5089
 # "Make"
-  1 tab=Make shown=a399
+  1 tab=Make shown=80e0
 # click the drawing
   1 view=2D stacked
-  2 shown=210a
-# "Stock & origin..."
-  1 left=Job undo=0/0 shown=5704
-# "File"
-  1 shown=9823
+  2 shown=6819
+# "Edit"
+# "Hide left panel"
+  1 left=none shut shown=5e48
 # type "-0"
-  1 shown=ed24
-# "Z zero on the material surface" + copy
-  1 shown=9823
-# "Draw"
-  1 tab=Drawing
+  1 from=[556 527] to [598 485] shown=1bca
+# "What's shown" + copy
+  2 shown=cc4e
+# "Sheets"
+  1 shown=1bca
+  2 shown=4fb5
 # type "8*3"
-# "Fit view"
-  1 view=3D stacked
-  2 from=[692 1010] to [734 969] shown=8b40
-# "Library" + "Datum Centre"
-  1 project=1e670f59
-# "Z zero on the material surface"
-# "View cube"
-# "Without perspective" + click the drawing
-  1 view=2D stacked
-  2 from=[692 527] to [734 485] shown=9823
+# "Snap to grid"
+  1 shown=1bca
+# "View along Y" + "Library"
+  1 left=none tab=Clipart from=[692 527] to [734 485] shown=1ef0
+# "Save"
+# "2D View"
+# "Zoom to job" + click the drawing
 # "Model" + "Tile Windows Horizontal"
-  1 view=2D from=[462 999] to [550 911] shown=1998
+  1 view=2D from=[462 999] to [550 911] shown=3050
 # "2D View"
 # right click
-  2 shown=fae5
+  2 shown=4176
 # click the drawing
-  1 shown=1998
+  1 shown=3050
 # "Zoom to selection" + "Zoom to box"
   1 tool=ZoomBox
 # key F2 + "New"
-  1 left=Job(new) right=List tool=Select model=old from=[475 1000] to [560 914] status="Ready" dirty=false project=3b5e2bd2 shown=d3e2
+  1 left=Job(new) right=List tab=Drawing tool=Select model=old from=[475 1000] to [560 914] status="Ready" undo=0/0 dirty=false shown=d3e2
 # "Datum Centre"
   1 project=1e670f59 shown=5d33
 # copy + key Num0
@@ -338,20 +335,20 @@
 # "Draw polygon"
   1 left=Draw(Polygon) view=2D from=[462 999] to [550 911] shown=df77
 # click the drawing
-  1 left=Draw(Polygon editing) shapes=[1] undo=1/0 dirty=true project=46b463e0 shown=6877
+  1 left=Draw(Polygon editing) shapes=[1] undo=1/0 dirty=true project=0bd64eef shown=86dc
 # "Placed by TopLeft"
-  1 shown=8633
+  1 shown=051c
 # drag
   3 left=Draw(Polygon) dragging=true
-  4 shown=1922
-  5 shown=828f
-  6 left=Draw(Polygon editing) shapes=[2] dragging=false undo=2/0 project=fc389353 shown=955c
-  7 shown=89be
+  4 shown=5c42
+  5 shown=7424
+  6 left=Draw(Polygon editing) shapes=[2] dragging=false undo=2/0 project=14b02e77 shown=8900
+  7 shown=70fe
 # key Num1 + key Num1
 # "Edge of the left panel"
 # "as the board" + right click
-  1 left=none shapes=[3] status="Form closed." undo=3/0 project=edaf34f6 shown=2953
-  2 shown=4976
+  1 left=none shapes=[3] status="Form closed." undo=3/0 project=136ed204 shown=5836
+  2 shown=5a9c
 # "New"
   1 left=Job(new) right=List shapes=[] model=old from=[475 1000] to [560 914] status="Ready" undo=0/0 dirty=false project=3b5e2bd2 shown=f54a
   2 shown=22fc
@@ -360,10 +357,10 @@
 # key Backspace
 # "New project" + "Save"
 # "×"
-  1 left=none shapes=[3] leaving=Some(CloseTab) status="Form closed." undo=3/0 dirty=true project=edaf34f6 shown=4825
+  1 left=none shapes=[3] leaving=Some(CloseTab) status="Form closed." undo=3/0 dirty=true project=136ed204 shown=e01f
 # key Alt+Enter
-  1 shown=f498
-  2 shown=2aa3
+  1 shown=234e
+  2 shown=42f1
 # drag
 # right click
 # key Ctrl+Num1 + key Alt+Num0
@@ -377,20 +374,20 @@
 # key Ctrl+U + key ArrowDown
   1 status="Select a group to ungroup."
 # type "100"
-  1 left=Draw(Arc editing) shapes=[4] undo=4/0 project=2df63548 shown=d79f
+  1 left=Draw(Arc editing) shapes=[4] undo=4/0 project=b9f748a2 shown=d79f
   2 shown=6e2d
 # "Make" + click the drawing
-  1 shapes=[5] undo=5/0 project=a6213c35 shown=7e4f
+  1 shapes=[5] undo=5/0 project=e70b1dba shown=9beb
 # "Undo"
-  1 shapes=[] status="Undid the last change" undo=4/1 project=2df63548 shown=da8c
+  1 shapes=[] status="Undid the last change" undo=4/1 project=b9f748a2 shown=829f
 # "From the selection"
-  1 shown=71f7
+  1 shown=6315
 # "Placed by TopLeft"
-  1 shown=f501
+  1 shown=6a4b
 # drag
-  1 shown=40d2
+  1 shown=10bb
   3 left=Draw(Arc) dragging=true
-  4 shown=56a1
-  5 shown=3bbd
-  6 left=Draw(Arc editing) shapes=[5] dragging=false undo=5/0 project=8e0bf235 shown=d9be
-  7 shown=1d15
+  4 shown=22a6
+  5 shown=42f0
+  6 left=Draw(Arc editing) shapes=[5] dragging=false undo=5/0 project=9705de3a shown=bd2c
+  7 shown=fa4a

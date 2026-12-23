@@ -33,13 +33,13 @@ const ROMAN_NUMBERS: usize = 2;
 
 /// The clock's settings; lengths in mm.
 const SETTINGS: &[Setting] = &[
-    Setting::length("radius", "Radius of the clock", 100.0, 100.0, 300.0),
-    Setting::length("hands", "Length of the longest hand", 70.0, 30.0, 280.0),
-    Setting::length("axle", "Hole for the hands' axle", 8.0, 3.0, 20.0),
-    Setting::length("hour_mark", "Length of an hour mark", 8.0, 3.0, 30.0),
-    Setting::length("minute_mark", "Length of a minute mark", 4.0, 2.0, 15.0),
+    Setting::length("radius", "Radius of the clock", 100.0, 0.1, 300.0),
+    Setting::length("hands", "Length of the longest hand", 70.0, 0.1, 280.0),
+    Setting::length("axle", "Hole for the hands' axle", 8.0, 0.1, 20.0),
+    Setting::length("hour_mark", "Length of an hour mark", 8.0, 0.1, 30.0),
+    Setting::length("minute_mark", "Length of a minute mark", 4.0, 0.1, 15.0),
     Setting::choice("numbers", "Numbers", &["No numbers", "Arabic numbers", "Roman numbers"], 1),
-    Setting::length("legs", "Depth of the legs", 50.0, 20.0, 150.0),
+    Setting::length("legs", "Depth of the legs", 50.0, 0.1, 150.0),
 ];
 
 /// The model, as the catalogue lists it.

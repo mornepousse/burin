@@ -20,11 +20,11 @@ const ABOVE_SEAT: f64 = 10.0;
 
 /// The holder's settings; lengths in mm. The seat height is from the bottom of the cheeks to the underside of the seat.
 const SETTINGS: &[Setting] = &[
-    Setting::length("beam_width", "Width of the beam", 20.0, 10.0, 60.0),
-    Setting::length("beam_thickness", "Thickness of the beam", 8.0, 4.5, 20.0),
-    Setting::length("depth", "Depth of the seat", 50.0, 30.0, 150.0),
-    Setting::length("cheek", "Height of the cheeks", 80.0, 68.0, 250.0),
-    Setting::length("seat", "Height of the seat", 40.0, 10.0, 200.0),
+    Setting::length("beam_width", "Width of the beam", 20.0, 0.1, 60.0),
+    Setting::length("beam_thickness", "Thickness of the beam", 8.0, 0.1, 20.0),
+    Setting::length("depth", "Depth of the seat", 50.0, 0.1, 150.0),
+    Setting::length("cheek", "Height of the cheeks", 80.0, 0.1, 250.0),
+    Setting::length("seat", "Height of the seat", 40.0, 0.1, 200.0),
     HANG_HOLE,
     HANG_SINK,
 ];

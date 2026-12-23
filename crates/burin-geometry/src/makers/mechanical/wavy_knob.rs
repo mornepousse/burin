@@ -13,12 +13,12 @@ const WAVE_STEPS: usize = 32;
 
 /// The knob's settings; lengths in mm. The depth is how far the bottom of a dip is under the top of a wave.
 const SETTINGS: &[Setting] = &[
-    Setting::length("diameter", "Diameter of the knob", 60.0, 40.0, 200.0),
-    Setting::count("waves", "Waves", 10, 6, 40),
-    Setting::length("depth", "Depth of the waves", 2.0, 1.0, 10.0),
-    Setting::length("bolt", "Bolt hole", 6.0, 3.0, 40.0),
+    Setting::length("diameter", "Diameter of the knob", 60.0, 0.1, 200.0),
+    Setting::count("waves", "Waves", 10, 1, 40),
+    Setting::length("depth", "Depth of the waves", 2.0, 0.1, 10.0),
+    Setting::length("bolt", "Bolt hole", 6.0, 0.1, 40.0),
     Setting::length("head", "Width of the bolt head (0 for no pocket)", 10.0, 0.0, 60.0),
-    Setting::length("head_depth", "Depth of the pocket for the head", 6.0, 1.0, 17.0),
+    Setting::length("head_depth", "Depth of the pocket for the head", 6.0, 0.1, 17.0),
 ];
 
 /// The model, as the catalogue lists it.

@@ -23,16 +23,16 @@ const ROOM_TO_CUT: f64 = 0.1;
 /// The plate's settings; lengths in mm. The hole diameter is that of the holes of the grid and the circle and
 /// of the fan's screws; the motor's screws have the hole their frame gives. The others apply to their pattern only.
 const SETTINGS: &[Setting] = &[
-    Setting::length("width", "Width", 120.0, 60.0, 1200.0),
-    Setting::length("height", "Height", 80.0, 60.0, 1200.0),
+    Setting::length("width", "Width", 120.0, 0.1, 1200.0),
+    Setting::length("height", "Height", 80.0, 0.1, 1200.0),
     Setting::length("margin", "Margin", 10.0, 0.0, 200.0),
     Setting::choice("pattern", "Pattern", PATTERNS, 0),
-    Setting::length("hole", "Hole diameter", 5.0, 1.0, 100.0),
+    Setting::length("hole", "Hole diameter", 5.0, 0.1, 100.0),
     Setting::count("columns", "Columns", 4, 1, 50).only_when("pattern", GRID),
     Setting::count("rows", "Rows", 3, 1, 50).only_when("pattern", GRID),
-    Setting::count("around", "Holes in the circle", 6, 2, 72).only_when("pattern", CIRCLE),
-    Setting::length("fan_spacing", "Fan screw spacing", 50.0, 10.0, 500.0).only_when("pattern", FAN),
-    Setting::length("fan_opening", "Fan opening", 57.0, 10.0, 500.0).only_when("pattern", FAN),
+    Setting::count("around", "Holes in the circle", 6, 1, 72).only_when("pattern", CIRCLE),
+    Setting::length("fan_spacing", "Fan screw spacing", 50.0, 0.1, 500.0).only_when("pattern", FAN),
+    Setting::length("fan_opening", "Fan opening", 57.0, 0.1, 500.0).only_when("pattern", FAN),
     Setting::choice("motor", "Motor size", FRAME_NAMES, USUAL_FRAME).only_when("pattern", MOTOR),
 ];
 

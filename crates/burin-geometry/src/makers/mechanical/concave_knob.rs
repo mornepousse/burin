@@ -19,13 +19,13 @@ const MOST_TURN_DEGREES: f64 = 85.0;
 /// The knob's settings; lengths in mm. The share is how much of the rim, in hundredths, the scoops take; the angle
 /// is how sharply a scoop leaves the rim, higher for a deeper scoop.
 const SETTINGS: &[Setting] = &[
-    Setting::length("diameter", "Diameter of the knob", 60.0, 30.0, 200.0),
-    Setting::count("scoops", "Scoops", 6, 3, 12),
-    Setting::count("share", "Share of the rim the scoops take (%)", 60, 30, 90),
-    Setting::angle("angle", "Angle between the rim and a scoop", 70.0, 30.0, 85.0),
-    Setting::length("bolt", "Bolt hole", 6.0, 3.0, 40.0),
+    Setting::length("diameter", "Diameter of the knob", 60.0, 0.1, 200.0),
+    Setting::count("scoops", "Scoops", 6, 1, 12),
+    Setting::count("share", "Share of the rim the scoops take (%)", 60, 1, 90),
+    Setting::angle("angle", "Angle between the rim and a scoop", 70.0, 1.0, 85.0),
+    Setting::length("bolt", "Bolt hole", 6.0, 0.1, 40.0),
     Setting::length("head", "Width of the bolt head (0 for no pocket)", 10.0, 0.0, 60.0),
-    Setting::length("head_depth", "Depth of the pocket for the head", 6.0, 1.0, 17.0),
+    Setting::length("head_depth", "Depth of the pocket for the head", 6.0, 0.1, 17.0),
 ];
 
 /// The model, as the catalogue lists it.

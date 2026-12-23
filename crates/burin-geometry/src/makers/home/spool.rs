@@ -17,11 +17,11 @@ const TAB_SHARE: f64 = 0.5;
 
 /// The spool's settings; lengths in mm. The inner diameter is across the corners of the barrel.
 const SETTINGS: &[Setting] = &[
-    Setting::length("outer", "Diameter of the flanges", 200.0, 130.0, 600.0),
-    Setting::length("inner", "Diameter of the barrel", 80.0, 70.0, 300.0),
-    Setting::length("axle", "Diameter of the axle hole", 40.0, 8.0, 200.0),
-    Setting::length("height", "Space between the flanges", 100.0, 30.0, 400.0),
-    Setting::count("sides", "Sides of the barrel", 8, 5, 12),
+    Setting::length("outer", "Diameter of the flanges", 200.0, 0.1, 600.0),
+    Setting::length("inner", "Diameter of the barrel", 80.0, 0.1, 300.0),
+    Setting::length("axle", "Diameter of the axle hole", 40.0, 0.1, 200.0),
+    Setting::length("height", "Space between the flanges", 100.0, 0.1, 400.0),
+    Setting::count("sides", "Sides of the barrel", 8, 3, 12),
 ];
 
 /// The model, as the catalogue lists it.

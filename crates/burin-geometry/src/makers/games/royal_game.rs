@@ -55,11 +55,11 @@ const STICK_LENGTH_SQUARES: f64 = 3.0;
 
 /// The game's settings; lengths in mm. The squares are pockets the depth asked, no more than half the board.
 const SETTINGS: &[Setting] = &[
-    Setting::length("square", "Side of a square", 45.0, 40.0, 70.0),
-    Setting::length("web", "Wood between the squares", 6.0, 4.0, 12.0),
-    Setting::length("depth", "Depth of the squares", 2.0, 1.0, 6.0),
-    Setting::length("border", "Border of the board", 14.0, 10.0, 40.0),
-    Setting::count("tokens", "Tokens for each player", 7, 3, 10),
+    Setting::length("square", "Side of a square", 45.0, 0.1, 70.0),
+    Setting::length("web", "Wood between the squares", 6.0, 0.1, 12.0),
+    Setting::length("depth", "Depth of the squares", 2.0, 0.1, 6.0),
+    Setting::length("border", "Border of the board", 14.0, 0.1, 40.0),
+    Setting::count("tokens", "Tokens for each player", 7, 1, 10),
     Setting::check("sticks", "Throwing sticks to make", true),
 ];
 
