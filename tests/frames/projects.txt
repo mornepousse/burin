@@ -75,21 +75,21 @@
   1 left=Draw(Circle) shapes=[] shown=a7f6
 # drag [5.0, 8.0] to [5.5, 8.5]
   3 dragging=true
-  4 shown=5f88
-  5 shown=c5d4
-  6 left=Draw(Circle editing) shapes=[6] dragging=false undo=1/0 dirty=true project=c6a372d4 shown=eee1
-  7 shown=058e
+  4 shown=b42b
+  5 shown=da44
+  6 left=Draw(Circle editing) shapes=[6] dragging=false undo=1/0 dirty=true project=d2dad3d9 shown=53d0
+  7 shown=08b9
 # Enter
   1 undo=2/0
 # Escape
-  1 left=none shown=c310
+  1 left=none shown=97b8
 # Q
   1 left=Draw(Rect) shapes=[] shown=91f3
 # drag [1.0, 8.0] to [2.0, 9.0]
   3 dragging=true
-  4 shown=379e
-  5 shown=e2ab
-  6 left=Draw(Rect editing) shapes=[7] dragging=false undo=3/0 project=69ecde1d shown=30d6
+  4 shown=3121
+  5 shown=1559
+  6 left=Draw(Rect editing) shapes=[7] dragging=false undo=3/0 project=1100fa34 shown=30d6
   7 shown=7abd
 # Enter
   1 undo=4/0
@@ -111,7 +111,7 @@
 # click [2.0, 6.0]
   2 shown=7ba1
 # Space
-  1 shapes=[8] undo=5/0 project=7bf80841 shown=35bc
+  1 shapes=[8] undo=5/0 project=ac9cd512 shown=35bc
   2 shown=5fbc
 # click + Escape
   1 left=none shapes=[] shown=4eaf

@@ -260,16 +260,16 @@
 # drag
   1 shown=845c
   3 left=Draw(Spiral) dragging=true
-  6 left=Draw(Spiral editing) shapes=[17] dragging=false undo=9/0 project=34ed9876
+  6 left=Draw(Spiral editing) shapes=[17] dragging=false undo=9/0 project=fa548b74
 # key A
   1 left=Draw(Arc) shapes=[] shown=58be
 # "Machine files"
   1 right=Save shown=a999
 # click the drawing
-  1 left=Draw(Arc editing) shapes=[18] undo=10/0 project=40f02841
+  1 left=Draw(Arc editing) shapes=[18] undo=10/0 project=4a5737eb
   2 shown=cd87
 # "Grid settings" + key ArrowDown
-  1 undo=11/0 project=7ea36c75
+  1 undo=11/0 project=f389fc47
   2 shown=b40f
 # right click
   1 left=none status="Form closed."
@@ -277,9 +277,9 @@
 # "Tile Windows Vertical"
   1 view=2D side by side from=[774 600] to [791 582]
 # paste + "Toolpath list"
-  1 right=List shapes=[19] handles=Some(1) undo=12/0 project=069d9ba0 shown=845c
+  1 right=List shapes=[19] handles=Some(1) undo=12/0 project=febfe2ea shown=845c
 # "Add a sheet of the job's size" + key PageDown
-  1 view=3D stacked shapes=[] from=[1546 475] to [1580 441] undo=13/0 project=e4d09a3f
+  1 view=3D stacked shapes=[] from=[1546 475] to [1580 441] undo=13/0 project=c28530a9
 # "What's shown" + key Ctrl+Num0
   1 from=[1281 866] to [1308 839] shown=5a9f
   2 shown=1c9b
@@ -317,7 +317,7 @@
 # key D + "CNC machines"
   1 right=Machines shown=1084
 # "Add a sheet of the job's size"
-  1 from=[1569 436] to [1596 409] undo=14/0 project=635d687a
+  1 from=[1569 436] to [1596 409] undo=14/0 project=fdf897ac
   2 from=[1335 406] to [1357 385] shown=0089
 # key Num0
 # drag
@@ -342,7 +342,7 @@
 # key Alt+F5
 # key F9
 # "Undo"
-  1 status="Undid the last change" undo=13/1 project=e4d09a3f shown=53da
+  1 status="Undid the last change" undo=13/1 project=c28530a9 shown=53da
 # "Show shapes"
   1 shown=f120
 # "CNC machines"
