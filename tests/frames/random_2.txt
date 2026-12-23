@@ -340,9 +340,9 @@
   1 shown=051c
 # drag
   3 left=Draw(Polygon) dragging=true
-  4 shown=5c42
-  5 shown=7424
-  6 left=Draw(Polygon editing) shapes=[2] dragging=false undo=2/0 project=14b02e77 shown=8900
+  4 shown=c6f4
+  5 shown=328b
+  6 left=Draw(Polygon editing) shapes=[2] dragging=false undo=2/0 project=14b02e77 shown=055a
   7 shown=70fe
 # key Num1 + key Num1
 # "Edge of the left panel"
@@ -387,7 +387,7 @@
 # drag
   1 shown=10bb
   3 left=Draw(Arc) dragging=true
-  4 shown=22a6
-  5 shown=42f0
-  6 left=Draw(Arc editing) shapes=[5] dragging=false undo=5/0 project=9705de3a shown=bd2c
-  7 shown=fa4a
+  4 shown=7873
+  5 shown=a270
+  6 left=Draw(Arc editing) shapes=[5] dragging=false undo=5/0 project=64907350 shown=e2b0
+  7 shown=80d1
