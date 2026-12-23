@@ -107,7 +107,8 @@ impl View2dState {
         (guide, slant)
     }
 
-    /// Where the pointer ends up: on what it catches, otherwise on the grid if that is on.
+    /// Where the pointer ends up: on what it catches, otherwise on the grid if that is on. Alt
+    /// lets it go free of both.
     pub(crate) fn snapped(&self, work: &Work, w: P) -> P {
         let hit = self.smart_snap(work, w);
         self.snap_hit.set(hit);
@@ -120,7 +121,7 @@ impl View2dState {
                 _ => [false, false],
             };
         }
-        if self.snap {
+        if self.snap && !self.snap_held_off {
             // On the grid, which counts from the X/Y zero.
             let (step, zero) = (self.grid_steps().0, work.doc.job.origin());
             for axis in 0..2 {

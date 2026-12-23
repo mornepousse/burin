@@ -11,6 +11,7 @@ mod camera;
 mod dashes;
 mod draw_tools;
 mod grid;
+mod grid_settings;
 pub(in crate::ui) mod handles;
 mod nodes_tool;
 mod paint_shapes;
@@ -33,6 +34,7 @@ mod tests;
 
 pub(crate) use camera::Camera2d;
 pub(crate) use dashes::dashed_within;
+pub(in crate::ui) use grid_settings::{grid_menu, grid_spacing_field};
 pub(crate) use paint_toolpaths::{off_to_one_side, MOST_UNSEEN_PIXELS};
 pub(in crate::ui) use picking::visible_vectors;
 pub(in crate::ui::drawing) use pointer::PointerNow;

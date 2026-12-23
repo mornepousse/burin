@@ -1865,8 +1865,8 @@ msgstr "Accrocher aux formes"
 msgid "Show model outlines in 2D"
 msgstr "Afficher les contours du modèle en 2D"
 
-msgid "Show grid"
-msgstr "Afficher la grille"
+msgid "Grid settings"
+msgstr "Réglages de la grille"
 
 msgid "Pan"
 msgstr "Déplacer la vue"
@@ -12246,3 +12246,18 @@ msgstr "Boîte en deux parties"
 
 msgid "Move to Layer"
 msgstr "Mettre sur le calque"
+
+msgid "Snap to grid (hold Alt to move freely)"
+msgstr "Accrocher à la grille (maintenir Alt pour bouger librement)"
+
+msgid "Grid: show it, snap to it, its spacing"
+msgstr "Grille : l'afficher, s'y accrocher, son pas"
+
+msgid "Hold Alt to move freely."
+msgstr "Maintenir Alt pour bouger librement."
+
+msgid "Auto"
+msgstr "Auto"
+
+msgid "Step now: {} {unit}"
+msgstr "Pas actuel : {} {unit}"

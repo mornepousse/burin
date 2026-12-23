@@ -36,12 +36,7 @@ impl App {
             ui.ctx().request_repaint();
         }
         ui.checkbox(&mut self.drawing.view2d.grid, tr("Show Grid"));
-        ui.horizontal(|ui| {
-            ui.label(tr("Grid Spacing")).on_hover_text(tr("0 follows the zoom."));
-            crate::ui::number(ui, &mut self.drawing.view2d.grid_spacing, 50.0);
-            self.drawing.view2d.grid_spacing = self.drawing.view2d.grid_spacing.max(0.0);
-            ui.label(self.work.doc.job.unit());
-        });
+        crate::ui::drawing::canvas::grid_spacing_field(&mut self.drawing.view2d, ui, self.work.doc.job.unit());
         ui.checkbox(&mut self.layout.shown.vectors, tr("Show Shapes"));
         ui.checkbox(&mut self.layout.shown.toolpaths, tr("Show Toolpaths"));
         ui.checkbox(&mut self.drawing.rules.shown, tr("Show the drawing constraints"));
