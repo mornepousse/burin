@@ -282,6 +282,37 @@ fn corners_keep_proportions_unless_alt_is_held() {
     }
 }
 
+/// A long thin shape (100 x 5) pulled by its corner along a diagonal that crosses the place where
+/// the pointer's own distances swap: the corner must follow without a jump, and the proportions stay
+/// exact. (Choosing the leading side by pointer distance gave a leap from 198 to 10 wide there.)
+#[test]
+fn a_long_thin_shape_pulled_by_its_corner_follows_smoothly_in_proportion() {
+    let (start, anchor) = ([100.0, 5.0], [0.0, 0.0]);
+    let mut last: Option<[f64; 2]> = None;
+    for k in 0..=2000 {
+        let t = k as f64 * 0.01;
+        let got = keep_proportions(start, [20.0 - t, t], anchor);
+        assert!((got[0] / got[1] - 20.0).abs() < 1e-9 * 20.0, "ratio at {t}: {got:?}");
+        if let Some(before) = last {
+            let jump = (got[0] - before[0]).hypot(got[1] - before[1]);
+            assert!(jump < 0.5, "a leap of {jump} at {t}: {before:?} to {got:?}");
+        }
+        last = Some(got);
+    }
+    // Only the more limiting side counts, so the shape stays inside the pointer's box.
+    let got = keep_proportions(start, [50.0, 4.0], anchor);
+    assert!((got[0] - 50.0).abs() < 1e-9 && (got[1] - 2.5).abs() < 1e-9, "{got:?}");
+    // Dragged on to the other side of the anchor: mirrored on that axis, still in proportion.
+    let got = keep_proportions(start, [-50.0, 4.0], anchor);
+    assert!((got[0] + 50.0).abs() < 1e-9 && (got[1] - 2.5).abs() < 1e-9, "{got:?}");
+    // At the anchor itself: a hair of the shape stays (never zero, so it can come back), in proportion.
+    let got = keep_proportions(start, anchor, anchor);
+    assert!(got[0] > 0.0 && got[1] > 0.0 && (got[0] / got[1] - 20.0).abs() < 1e-6, "{got:?}");
+    // A shape with no height keeps no height and follows the width.
+    let got = keep_proportions([10.0, 0.0], [4.0, 3.0], anchor);
+    assert!((got[0] - 4.0).abs() < 1e-9 && got[1] == 0.0, "{got:?}");
+}
+
 #[test]
 fn dragging_a_turning_handle_turns_the_selection_about_its_centre() {
     let mut h = job_with_square([5.0, 5.0]);

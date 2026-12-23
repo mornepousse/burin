@@ -186,9 +186,9 @@
   2 shown=5832
 # drag
   3 left=Draw(Circle) dragging=true
-  4 shown=dac3
-  5 shown=9f73
-  6 left=Draw(Circle editing) shapes=[8] dragging=false undo=3/0 project=b822a15c shown=f689
+  4 shown=e303
+  5 shown=f2ef
+  6 left=Draw(Circle editing) shapes=[8] dragging=false undo=3/0 project=b822a15c shown=c372
   7 shown=09d1
 # key Delete
   1 shapes=[] undo=4/0 project=488d4544 shown=e777

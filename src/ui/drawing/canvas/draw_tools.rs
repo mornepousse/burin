@@ -3,26 +3,20 @@
 use super::pointer::PointerNow;
 use super::View2dState;
 use crate::geom::{self, P};
-use crate::project::{DrawKind, Job};
+use crate::project::DrawKind;
 use crate::ui::app::{DrawingBoard, LeftForm, ToolInHand, Work};
 use crate::ui::drawing::codes::CodesState;
 use crate::ui::drawing::types::Drag;
 use egui::Pos2;
 
 /// The step a dragged size goes by. With the grid's snap on, the grid's step at this zoom (the
-/// one the pointer snaps to); off, whole millimetres (sixteenths of an inch), so no 4.973 comes of
-/// a drag, but finer when zoomed in so far that the grid following the zoom has a finer step:
-/// very small shapes can be drawn. Never forced up to a whole millimetre (the person was held on it).
-/// Alt, which lets the pointer go free of snapping, lets the size go free too.
-fn drag_size_step(job: &Job, view2d: &View2dState) -> f64 {
-    if view2d.snap_held_off {
-        return 0.0;
+/// one the pointer snaps to); with it off, none: the size is completely free, as with Alt held.
+fn drag_size_step(view2d: &View2dState) -> f64 {
+    if view2d.snap && !view2d.snap_held_off {
+        view2d.grid_steps().0
+    } else {
+        0.0
     }
-    if view2d.snap {
-        return view2d.grid_steps().0;
-    }
-    let whole: f64 = if job.units == crate::project::Units::Mm { 1.0 } else { 0.0625 };
-    whole.min(super::view2d_state::zoom_grid_step(view2d.camera.scale))
 }
 
 impl ToolInHand {
@@ -53,8 +47,8 @@ impl ToolInHand {
     }
 
     /// The form's shape takes the size dragged, from `start` to `now`.
-    fn size_form_by_drag(&mut self, job: &Job, view2d: &View2dState, start: P, now: P) {
-        let step = drag_size_step(job, view2d);
+    fn size_form_by_drag(&mut self, view2d: &View2dState, start: P, now: P) {
+        let step = drag_size_step(view2d);
         let whole = |v: f64| if step > 0.0 { (v / step).round() * step } else { v };
         let use_dia = matches!(&self.form, LeftForm::Draw(f) if f.use_dia);
         if let LeftForm::Draw(f) = &mut self.form {
@@ -182,7 +176,7 @@ impl DrawingBoard {
         if let (Drag::Draw { start }, Some(p)) = (&self.view2d.drag, pointer) {
             let start = *start;
             let to = self.view2d.snapped(work, self.view2d.camera.to_world(p));
-            self.in_hand.size_form_by_drag(&work.doc.job, &self.view2d, start, to);
+            self.in_hand.size_form_by_drag(&self.view2d, start, to);
             if response.drag_stopped() {
                 self.view2d.drag = Drag::None;
                 let valid = match &self.in_hand.form {

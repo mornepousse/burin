@@ -210,9 +210,9 @@
   1 undo=10/0
 # drag
   3 left=Draw(Arc) dragging=true
-  4 shown=b260
-  5 shown=155e
-  6 left=Draw(Arc editing) shapes=[10] dragging=false undo=11/0 project=f2c20b40 shown=7d04
+  4 shown=f9c5
+  5 shown=0b8f
+  6 left=Draw(Arc editing) shapes=[10] dragging=false undo=11/0 project=f2c20b40 shown=1822
   7 shown=e216
 # wheel + key Alt+F2
   1 from=[902 830] to [963 769]
@@ -227,47 +227,47 @@
   2 shown=e071
 # drag
   3 left=Draw(Arc) dragging=true
-  4 shown=799b
-  5 shown=387d
-  6 left=Draw(Arc editing) shapes=[12] dragging=false undo=13/0 project=4d913e96 shown=d945
-  7 shown=9e68
+  4 shown=0580
+  5 shown=0dad
+  6 left=Draw(Arc editing) shapes=[12] dragging=false undo=13/0 project=0da14460 shown=31f7
+  7 shown=59eb
 # drag
   3 left=Draw(Arc) dragging=true
-  4 shown=8f5c
-  5 shown=b9dc
-  6 left=Draw(Arc editing) shapes=[13] dragging=false undo=14/0 project=13b2c838 shown=a664
-  7 shown=8d3a
+  4 shown=533f
+  5 shown=4889
+  6 left=Draw(Arc editing) shapes=[13] dragging=false undo=14/0 project=b59c8904 shown=a8f7
+  7 shown=367f
 # type "0"
   1 undo=15/0
 # click the drawing
-  1 shapes=[14] undo=16/0 project=af5a5222 shown=0ae3
-  2 shown=574f
+  1 shapes=[14] undo=16/0 project=def65564 shown=3c5f
+  2 shown=881f
 # "Draw" + key Num0
-  1 left=none tab=Drawing shown=f5d7
+  1 left=none tab=Drawing shown=4a88
 # drag
 # paste
 # "Circular copy" + key Shift+F2
   1 left=Xform(CircularCopy)
-  2 shown=3da7
+  2 shown=45fd
 # key Shift+V + "Tile Windows Horizontal"
-  1 view=2D stacked model=made from=[904 432] to [934 402] shown=2730
+  1 view=2D stacked model=made from=[904 432] to [934 402] shown=33d4
 # cut + key V
-  1 shapes=[] copied=1 undo=17/0 project=cd6b79f3 shown=dbc2
+  1 shapes=[] copied=1 undo=17/0 project=c594368f shown=dbc2
   2 (text to the clipboard)
 # key Ctrl+Z
-  1 status="Undid the last change" undo=16/1 project=af5a5222 shown=50ea
+  1 status="Undid the last change" undo=16/1 project=def65564 shown=50ea
 # key Ctrl+F9
 # drag
   3 dragging=true
-  6 shapes=[10, 11, 12, 13, 14] dragging=false shown=20fe
-  7 shown=6836
+  6 shapes=[10, 11, 12, 13, 14] dragging=false shown=703e
+  7 shown=1e32
 # key ArrowDown
-  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=17/0 project=15846037 shown=368b
+  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=17/0 project=9922ad0d shown=4b68
 # key Alt+F5
 # key Ctrl+Num0 + type "π"
   2 from=[979 475] to [1013 441]
 # click the drawing
-  1 shapes=[] toolpath=0 from=[612 475] to [646 441] status="Working on sheet 1." project=323e8828 shown=5696
+  1 shapes=[] toolpath=0 from=[612 475] to [646 441] status="Working on sheet 1." project=d78a0ede shown=5696
   2 shown=dbc2
 # type "  7  "
 # click the drawing
@@ -279,7 +279,7 @@
 # key PageDown + click the drawing
   1 view=2D from=[416 800] to [470 746] shown=d262
 # click the drawing + no box
-  1 toolpath=none model=old from=[1004 800] to [1058 746] status="Working on sheet 2." project=15846037
+  1 toolpath=none model=old from=[1004 800] to [1058 746] status="Working on sheet 2." project=9922ad0d
   2 shown=75e3
 # "Export shapes"
 # "Chamfer toolpath"
@@ -307,8 +307,8 @@
   6 dragging=false
 # drag
   3 dragging=true
-  6 shapes=[10, 11, 12, 13, 14] dragging=false shown=3bee
-  7 shown=9034
+  6 shapes=[10, 11, 12, 13, 14] dragging=false shown=e505
+  7 shown=35e9
 # wheel
   1 from=[991 883] to [1061 814]
   2 from=[992 891] to [1063 820]
@@ -375,7 +375,7 @@
 # click the drawing
   1 view=2D stacked shown=de6f
 # "Add a sheet of the job's size"
-  1 view=3D stacked from=[1345 475] to [1379 441] undo=18/0 project=714df7ca shown=fcad
+  1 view=3D stacked from=[1345 475] to [1379 441] undo=18/0 project=ded50cd8 shown=fcad
   2 from=[1162 905] to [1196 871] shown=af4d
 # key Ctrl+U
   1 status="Select a group to ungroup."
@@ -384,7 +384,7 @@
   3 dragging=true from=[1162 475] to [1196 441] shown=9f64
   6 dragging=false
 # click the drawing
-  1 toolpath=0 from=[428 475] to [462 441] status="Working on sheet 1." project=76fd6a8a
+  1 toolpath=0 from=[428 475] to [462 441] status="Working on sheet 1." project=44af607c
 # no box
 # drag
   3 dragging=true
@@ -396,7 +396,7 @@
   2 shown=f7b8
 # no box
 # key M + "Add a sheet of the job's size"
-  1 left=Xform(Move) view=2D stacked toolpath=none from=[1529 905] to [1563 871] undo=19/0 project=f9738715 shown=3a54
+  1 left=Xform(Move) view=2D stacked toolpath=none from=[1529 905] to [1563 871] undo=19/0 project=c1d581fb shown=3a54
   2 from=[1273 440] to [1300 412] shown=fd50
 # "Draw"
   1 left=none tab=Drawing shown=b6f9
@@ -411,48 +411,48 @@
   1 view=3D stacked
   2 from=[1273 870] to [1300 842] shown=95e3
 # copy + click the drawing
-  1 left=Draw(Polygon editing) view=2D stacked shapes=[15] undo=20/0 project=50f02c14 shown=b54b
+  1 left=Draw(Polygon editing) view=2D stacked shapes=[15] undo=20/0 project=6764304e shown=b54b
   2 from=[1273 440] to [1300 412] shown=8907
 # drag
   3 left=Draw(Polygon) dragging=true
-  4 shown=1158
-  5 shown=5682
-  6 left=Draw(Polygon editing) shapes=[16] dragging=false undo=21/0 project=b1830634 shown=5ad2
-  7 shown=cf08
+  4 shown=9745
+  5 shown=05c5
+  6 left=Draw(Polygon editing) shapes=[16] dragging=false undo=21/0 project=2e4e9d33 shown=6551
+  7 shown=291e
 # type "-3"
   1 undo=22/0
 # "Sheet 4" + "Placed by Right"
-  1 shown=30e6
+  1 shown=4d3f
 # "Export shapes" + key Plus
 # type "8*3"
 # "Placed by Right"
 # drag
   3 left=Draw(Polygon) dragging=true
-  4 shown=9a0c
-  5 shown=cdb8
-  6 left=Draw(Polygon editing) shapes=[17] dragging=false undo=23/0 project=18ab74ca shown=5801
-  7 shown=f916
+  4 shown=6820
+  5 shown=571d
+  6 left=Draw(Polygon editing) shapes=[17] dragging=false undo=23/0 project=b5c0db40 shown=c775
+  7 shown=3b0d
 # key G + "Show the 3D model"
   1 view=3D stacked from=[1273 870] to [1300 842] status="Select two or more shapes to group."
-  2 shown=42d7
+  2 shown=9183
 # type "-0"
   1 undo=24/0
 # "Copy"
-  1 copied=1 shown=df26
+  1 copied=1 shown=53e0
   2 (text to the clipboard)
 # "Show toolpaths"
 # "What's shown"
-  2 shown=3fcc
+  2 shown=5f87
 # "Cut"
-  1 shapes=[] undo=25/0 project=ae6566b5 shown=4fb1
-  2 shown=6fce (text to the clipboard)
+  1 shapes=[] undo=25/0 project=aa577e96 shown=549e
+  2 shown=5571 (text to the clipboard)
 # drag
   2 view=2D stacked
-  3 left=Draw(Polygon) dragging=true from=[1273 440] to [1300 412] shown=0df7
-  4 shown=6320
-  5 shown=fa2e
-  6 left=Draw(Polygon editing) shapes=[18] dragging=false undo=26/0 project=9be6a267 shown=2230
-  7 shown=b05b
+  3 left=Draw(Polygon) dragging=true from=[1273 440] to [1300 412] shown=9f10
+  4 shown=2503
+  5 shown=12f3
+  6 left=Draw(Polygon editing) shapes=[18] dragging=false undo=26/0 project=82253727 shown=00ab
+  7 shown=7731
 # click the drawing
-  1 shapes=[19] undo=27/0 project=bf65b77d shown=b0cd
-  2 shown=1718
+  1 shapes=[19] undo=27/0 project=f142dfb9 shown=eae4
+  2 shown=f7d7
