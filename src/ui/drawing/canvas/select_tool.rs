@@ -90,7 +90,8 @@ impl Camera2d {
 
 impl View2dState {
     /// A press: on a handle of `frame`, the chosen shapes' box, it starts resizing or turning, on the selection moving it, elsewhere a box.
-    fn begin_select_drag(&mut self, work: &mut Work, frame: Option<TurnedBox>, p: Pos2) {
+    /// With Alt held (`alt`), a press on a shape moves a copy of the selection instead.
+    fn begin_select_drag(&mut self, work: &mut Work, frame: Option<TurnedBox>, p: Pos2, alt: bool) {
         // The handle's own place, not its place on screen turned back: the screen rounds it, and a side
         // handle a hair off its anchor would be taken for a corner and stretch the shape a million times.
         let handle =
@@ -113,16 +114,30 @@ impl View2dState {
         {
             self.drag = Drag::RotateCentre;
         } else {
-            self.press_off_the_handles(work, p);
+            self.press_off_the_handles(work, p, alt);
         }
     }
 
     /// A press away from the handles: it chooses a shape, starts moving the selection, or starts a box.
-    fn press_off_the_handles(&mut self, work: &mut Work, p: Pos2) {
+    /// With Alt, on a shape it moves a copy of the selection.
+    fn press_off_the_handles(&mut self, work: &mut Work, p: Pos2, alt: bool) {
         // Dragging from inside a shape that isn't selected draws a box, so the shapes
         // within a panel can be selected without moving the panel.
         let hit = self.camera.pick_edge(work, p).or_else(|| self.camera.pick(work, p).filter(|id| work.selection.shapes.contains(id)));
         match hit {
+            // Alt held on a shape (chosen first if it wasn't): a copy of the selection, made exactly
+            // where it is as a paste makes it, is what the drag moves; the original stays. One undo
+            // takes the copy away. Only a drag gets here: an Alt-click copies nothing. Alt still
+            // holds snapping off, so the copy moves free.
+            Some(id) if alt => {
+                if !work.selection.shapes.contains(&id) {
+                    work.selection.shapes = vec![id];
+                }
+                let items = work.chosen_vectors().cloned().collect();
+                work.add_copies_in_place(items);
+                let at = self.camera.to_world(p);
+                self.drag = Drag::Move { last: at, start: at };
+            }
             // A shape not selected yet is only selected by the first press, even if the
             // pointer then moves: it takes a second press to move it, so a shape isn't
             // moved by mistake while choosing it (seen by the person).
@@ -258,7 +273,8 @@ impl App {
         }
         if let Some(p) = press {
             let frame = handle_box(&self.work);
-            self.drawing.view2d.begin_select_drag(&mut self.work, frame, p);
+            let alt = response.ctx.input(|i| i.modifiers.alt);
+            self.drawing.view2d.begin_select_drag(&mut self.work, frame, p, alt);
         }
         if self.drawing.view2d.typed_value(&mut self.work, &response.ctx) {
             return;
