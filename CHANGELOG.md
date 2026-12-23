@@ -4,7 +4,7 @@ What changed for the people who use Burin, newest first. Every version is on the
 [releases page](https://github.com/mornepousse/burin/releases). Only a few real jobs have been
 cut with Burin so far: check every file in a simulator, then run it in the air, before you cut.
 
-## Unreleased
+## 0.22.7 (2026-12-23)
 
 **Small shapes are no longer held by the grid.** Alt frees the pointer from the grid too, while drawing, moving,
 sizing or moving points; a shape drawn by dragging follows the grid step of the zoom instead of whole millimetres,
