@@ -41,7 +41,7 @@
 # Ctrl+Z
   1 undo=0/3 project=5f74c4f2 shown=ab26
 # Stock & origin...
-  1 left=Job undo=0/0 shown=5f0d
+  1 left=Job undo=0/0 shown=08c7
 # Tab
 # Cancel
   1 left=none
@@ -57,18 +57,18 @@
   1 model=old status="Undid the last change" undo=0/1 project=07da6e06 shown=b0b6
 # Preview toolpaths
   1 right=Preview view=3D model=made shown=caac
-  2 shown=79fe
+  2 shown=709d
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=5531c8ef shown=cdbd
+  1 status="Redid the change" undo=1/0 project=5531c8ef shown=b40d
 # Ctrl+Z
-  1 status="Undid the last change" undo=0/1 project=07da6e06 shown=79fe
+  1 status="Undid the last change" undo=0/1 project=07da6e06 shown=709d
 # F2
-  1 view=2D shown=081e
+  1 view=2D shown=be17
 # Ctrl+A
-  1 shapes=[1, 2, 3] shown=6bf9
-  2 shown=4b8c
+  1 shapes=[1, 2, 3] shown=e095
+  2 shown=4f5f
 # ArrowLeft
-  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=1/0 project=12081342 shown=3094
+  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=1/0 project=12081342 shown=19de
   2 behind=2 status="2 toolpaths no longer match their shapes. Use Recalculate when you're ready."
 # Close
   1 right=List

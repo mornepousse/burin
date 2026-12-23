@@ -25,41 +25,41 @@
   1 screen=Work Machining from=[594 895] to [671 817] shown=eab8
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=b37c
+  2 shown=8259
 # Calculate
   1 working=true model=made
-  2 shown=a8bc
-  3 right=Preview view=3D toolpath=0 working=false status="2 pieces have little to hold them at the end of their cuts and could come loose: tick Tabs to hold the part, or fix them down." undo=1/0 dirty=true project=68b6f03e shown=dbff
+  2 shown=310c
+  3 right=Preview view=3D toolpath=0 working=false status="2 pieces have little to hold them at the end of their cuts and could come loose: tick Tabs to hold the part, or fix them down." undo=1/0 dirty=true project=68b6f03e shown=e6ec
 # F2
-  1 view=2D shown=ee97
+  1 view=2D shown=16b1
 # Toolpath list
   1 right=List shown=be21
 # Pocket toolpath
   1 right=Op(Pocket None)
-  2 shown=f43f
+  2 shown=88d9
 # Calculate
-  1 working=true shown=a2b6
-  3 right=Preview view=3D toolpath=1 working=false status="Ready" undo=2/0 project=a6032c6c shown=cfee
+  1 working=true shown=9a85
+  3 right=Preview view=3D toolpath=1 working=false status="Ready" undo=2/0 project=a6032c6c shown=8d88
 # F2
-  1 view=2D shown=2c5f
+  1 view=2D shown=05d8
 # Toolpath list
   1 right=List shown=9ed1
 # Drill toolpath
   1 right=Op(Drill None)
-  2 shown=8854
+  2 shown=ac14
 # Calculate
-  1 working=true shown=84de
-  3 right=Preview view=3D toolpath=2 working=false undo=3/0 project=13a95ac9 shown=d4af
+  1 working=true shown=21ad
+  3 right=Preview view=3D toolpath=2 working=false undo=3/0 project=13a95ac9 shown=eefc
 # F2
-  1 view=2D shown=73cd
+  1 view=2D shown=6ee9
 # Toolpath list
   1 right=List shown=b26f
 # Edit toolpath
   1 right=Op(Drill Some(2))
-  2 shown=8854
+  2 shown=ac14
 # Calculate
-  1 working=true shown=84de
-  3 right=Preview view=3D working=false undo=4/0 shown=d4af
+  1 working=true shown=21ad
+  3 right=Preview view=3D working=false undo=4/0 shown=eefc
 # Design
   1 screen=Work Design shown=db1f
 # Ctrl+Z
@@ -86,36 +86,36 @@
   1 screen=Work Machining from=[594 895] to [671 817] shown=eab8
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=b37c
+  2 shown=8259
 # Calculate, and wait
-  1 right=Preview view=3D toolpath=0 model=made status="2 pieces have little to hold them at the end of their cuts and could come loose: tick Tabs to hold the part, or fix them down." undo=1/0 dirty=true project=68b6f03e shown=dbff
+  1 right=Preview view=3D toolpath=0 model=made status="2 pieces have little to hold them at the end of their cuts and could come loose: tick Tabs to hold the part, or fix them down." undo=1/0 dirty=true project=68b6f03e shown=e6ec
 # F2
-  1 view=2D shown=ee97
+  1 view=2D shown=16b1
 # Toolpath list
   1 right=List shown=be21
 # Pocket toolpath
   1 right=Op(Pocket None)
-  2 shown=f43f
+  2 shown=88d9
 # Calculate, and wait
-  1 right=Preview view=3D toolpath=1 status="Ready" undo=2/0 project=a6032c6c shown=cfee
+  1 right=Preview view=3D toolpath=1 status="Ready" undo=2/0 project=a6032c6c shown=8d88
 # F2
-  1 view=2D shown=2c5f
+  1 view=2D shown=05d8
 # Toolpath list
   1 right=List shown=9ed1
 # Drill toolpath
   1 right=Op(Drill None)
-  2 shown=8854
+  2 shown=ac14
 # Calculate, and wait
-  1 right=Preview view=3D toolpath=2 undo=3/0 project=13a95ac9 shown=d4af
+  1 right=Preview view=3D toolpath=2 undo=3/0 project=13a95ac9 shown=eefc
 # F2
-  1 view=2D shown=73cd
+  1 view=2D shown=6ee9
 # Toolpath list
   1 right=List shown=b26f
 # Edit toolpath
   1 right=Op(Drill Some(2))
-  2 shown=8854
+  2 shown=ac14
 # Calculate, and wait
-  1 right=Preview view=3D undo=4/0 shown=d4af
+  1 right=Preview view=3D undo=4/0 shown=eefc
 # Design
   1 screen=Work Design shown=db1f
 # Ctrl+Z

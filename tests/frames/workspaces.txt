@@ -5,28 +5,28 @@
 # Machining
   1 screen=Work Machining from=[594 895] to [671 817] shown=eab8
 # Toolpath preview
-  1 right=Preview view=3D model=made shown=2c3d
+  1 right=Preview view=3D model=made shown=53ca
 # CNC machines
   1 right=Machines shown=085b
 # Machine files
-  1 right=Save shown=16bf
+  1 right=Save shown=b132
 # Toolpath list
   1 right=List shown=777c
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=a629
+  2 shown=a111
 # Design + F3
   1 screen=Work Design shown=3bd2
 # F2
   1 view=2D from=[577 895] to [654 817] shown=9254
 # C
-  1 left=Draw(Circle) shapes=[] shown=c6ad
+  1 left=Draw(Circle) shapes=[] shown=e06b
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=ff5d
+  1 screen=Work Machining from=[594 895] to [671 817] shown=f9fe
 # Escape
   1 left=none
 # Machining + M
-  1 screen=Work Design left=Xform(Move) from=[577 895] to [654 817] shown=5c9b
+  1 screen=Work Design left=Xform(Move) from=[577 895] to [654 817] shown=a188
 # Ctrl+D
   1 left=none shown=e1db
 # Ctrl+L
@@ -34,7 +34,7 @@
 # F11
   1 left=none shut from=[441 895] to [518 817] shown=0d25
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=ff5d
+  1 screen=Work Machining from=[594 895] to [671 817] shown=f9fe
 # F12
   1 right=Op(Profile None) shut from=[441 895] to [518 817] shown=12f1
 # PageUp
@@ -44,11 +44,11 @@
 # Design
   1 screen=Work Design left=none from=[782 475] to [818 438] shown=e302
 # Stock & origin...
-  1 left=Job shown=9222
+  1 left=Job shown=5cc2
 # Machining
-  1 screen=Work Machining right=Op(Profile None) from=[799 475] to [835 438] shown=6086
+  1 screen=Work Machining right=Op(Profile None) from=[799 475] to [835 438] shown=f522
 # Design
-  1 screen=Work Design from=[782 475] to [818 438] shown=9222
+  1 screen=Work Design from=[782 475] to [818 438] shown=5cc2
 # OK
   1 left=none
   2 shown=e302
@@ -59,7 +59,7 @@
   1 tab=Drawing shown=e1db
 # Draw circle
   1 left=Draw(Circle)
-  2 shown=c6ad
+  2 shown=e06b
 # Close
   1 left=none
   2 shown=e1db
@@ -69,28 +69,28 @@
 # Machining
   1 screen=Work Machining from=[594 895] to [671 817] shown=509f
 # Toolpath preview
-  1 right=Preview view=3D shown=3206
+  1 right=Preview view=3D shown=374e
 # CNC machines
   1 right=Machines shown=9c51
 # Machine files
-  1 right=Save shown=a591
+  1 right=Save shown=bdf4
 # Toolpath list
   1 right=List shown=8918
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=657d
+  2 shown=7ff8
 # Design + F3
   1 screen=Work Design shown=62c0
 # F2
   1 view=2D from=[577 895] to [654 817] shown=e1db
 # C
-  1 left=Draw(Circle) shown=c6ad
+  1 left=Draw(Circle) shown=e06b
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=1f9c
+  1 screen=Work Machining from=[594 895] to [671 817] shown=2c5c
 # Escape
   1 left=none
 # Machining + M
-  1 screen=Work Design left=Xform(Move) from=[577 895] to [654 817] shown=5c9b
+  1 screen=Work Design left=Xform(Move) from=[577 895] to [654 817] shown=a188
 # Ctrl+D
   1 left=none shown=e1db
 # Ctrl+L
@@ -98,7 +98,7 @@
 # F11
   1 left=none shut from=[441 895] to [518 817] shown=0d25
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=1f9c
+  1 screen=Work Machining from=[594 895] to [671 817] shown=2c5c
 # F12
   1 right=Op(Profile None) shut from=[441 895] to [518 817] shown=12f1
 # PageUp
@@ -108,11 +108,11 @@
 # Design
   1 screen=Work Design left=none from=[782 475] to [818 438] shown=e302
 # Stock & origin...
-  1 left=Job shown=9222
+  1 left=Job shown=5cc2
 # Machining
-  1 screen=Work Machining right=Op(Profile None) from=[799 475] to [835 438] shown=32ed
+  1 screen=Work Machining right=Op(Profile None) from=[799 475] to [835 438] shown=3aa2
 # Design
-  1 screen=Work Design from=[782 475] to [818 438] shown=9222
+  1 screen=Work Design from=[782 475] to [818 438] shown=5cc2
 # OK
   1 left=none
   2 shown=e302
@@ -123,7 +123,7 @@
   1 tab=Drawing shown=e1db
 # Draw circle
   1 left=Draw(Circle)
-  2 shown=c6ad
+  2 shown=e06b
 # Close
   1 left=none
   2 shown=e1db
@@ -132,29 +132,29 @@
   1 screen=Work Machining from=[594 895] to [671 817] shown=eab8
 # Machining
 # Toolpath preview
-  1 right=Preview view=3D model=made shown=2c3d
+  1 right=Preview view=3D model=made shown=53ca
 # CNC machines
   1 right=Machines shown=085b
 # Machine files
-  1 right=Save shown=16bf
+  1 right=Save shown=b132
 # Toolpath list
   1 right=List shown=777c
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=a629
+  2 shown=a111
 # Design + F3
   1 screen=Work Design shown=3bd2
 # F2
   1 view=2D from=[577 895] to [654 817] shown=2dd6
   2 shown=9254
 # C
-  1 left=Draw(Circle) shapes=[] shown=c6ad
+  1 left=Draw(Circle) shapes=[] shown=e06b
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=ff5d
+  1 screen=Work Machining from=[594 895] to [671 817] shown=f9fe
 # Escape
   1 left=none
 # Machining + M
-  1 screen=Work Design left=Xform(Move) from=[577 895] to [654 817] shown=5c9b
+  1 screen=Work Design left=Xform(Move) from=[577 895] to [654 817] shown=a188
 # Ctrl+D
   1 left=none shown=e1db
 # Ctrl+L
@@ -162,7 +162,7 @@
 # F11
   1 left=none shut from=[441 895] to [518 817] shown=0d25
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=ff5d
+  1 screen=Work Machining from=[594 895] to [671 817] shown=f9fe
 # F12
   1 right=Op(Profile None) shut from=[441 895] to [518 817] shown=12f1
 # PageUp
@@ -172,11 +172,11 @@
 # Design
   1 screen=Work Design left=none from=[782 475] to [818 438] shown=e302
 # Stock & origin...
-  1 left=Job shown=9222
+  1 left=Job shown=5cc2
 # Machining
-  1 screen=Work Machining right=Op(Profile None) from=[799 475] to [835 438] shown=6086
+  1 screen=Work Machining right=Op(Profile None) from=[799 475] to [835 438] shown=f522
 # Design
-  1 screen=Work Design from=[782 475] to [818 438] shown=9222
+  1 screen=Work Design from=[782 475] to [818 438] shown=5cc2
 # OK
   1 left=none
   2 shown=e302
@@ -187,7 +187,7 @@
   1 tab=Drawing shown=e1db
 # Draw circle
   1 left=Draw(Circle)
-  2 shown=c6ad
+  2 shown=e06b
 # Close
   1 left=none
   2 shown=e1db
@@ -196,28 +196,28 @@
   1 screen=Work Machining shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=07da6e06 shown=509f
 # Machining
 # Toolpath preview
-  1 right=Preview view=3D shown=3206
+  1 right=Preview view=3D shown=374e
 # CNC machines
   1 right=Machines shown=9c51
 # Machine files
-  1 right=Save shown=a591
+  1 right=Save shown=bdf4
 # Toolpath list
   1 right=List shown=8918
 # Profile toolpath
   1 right=Op(Profile None)
-  2 shown=657d
+  2 shown=7ff8
 # Design + F3
   1 screen=Work Design shown=62c0
 # F2
   1 view=2D from=[577 895] to [654 817] shown=e1db
 # C
-  1 left=Draw(Circle) shown=c6ad
+  1 left=Draw(Circle) shown=e06b
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=1f9c
+  1 screen=Work Machining from=[594 895] to [671 817] shown=2c5c
 # Escape
   1 left=none
 # Machining + M
-  1 screen=Work Design left=Xform(Move) from=[577 895] to [654 817] shown=5c9b
+  1 screen=Work Design left=Xform(Move) from=[577 895] to [654 817] shown=a188
 # Ctrl+D
   1 left=none shown=e1db
 # Ctrl+L
@@ -225,7 +225,7 @@
 # F11
   1 left=none shut from=[441 895] to [518 817] shown=0d25
 # F12
-  1 screen=Work Machining from=[594 895] to [671 817] shown=1f9c
+  1 screen=Work Machining from=[594 895] to [671 817] shown=2c5c
 # F12
   1 right=Op(Profile None) shut from=[441 895] to [518 817] shown=12f1
 # PageUp
@@ -235,11 +235,11 @@
 # Design
   1 screen=Work Design left=none from=[782 475] to [818 438] shown=e302
 # Stock & origin...
-  1 left=Job shown=9222
+  1 left=Job shown=5cc2
 # Machining
-  1 screen=Work Machining right=Op(Profile None) from=[799 475] to [835 438] shown=32ed
+  1 screen=Work Machining right=Op(Profile None) from=[799 475] to [835 438] shown=3aa2
 # Design
-  1 screen=Work Design from=[782 475] to [818 438] shown=9222
+  1 screen=Work Design from=[782 475] to [818 438] shown=5cc2
 # OK
   1 left=none
   2 shown=e302
@@ -250,7 +250,7 @@
   1 tab=Drawing shown=e1db
 # Draw circle
   1 left=Draw(Circle)
-  2 shown=c6ad
+  2 shown=e06b
 # Close
   1 left=none
   2 shown=e1db

@@ -61,18 +61,18 @@
   1 status="Undid the last change" undo=4/1 project=65e63608 shown=cddf
 
 == variables
-  1 right=Preview shapes=[] toolpath=0 component=1 model=made from=[424 895] to [501 817] project=4ca157f4 shown=1e99
-  2 windows=["Document Variables"] shown=ba7b
+  1 right=Preview shapes=[] toolpath=0 component=1 model=made from=[424 895] to [501 817] project=4ca157f4 shown=fb6f
+  2 windows=["Document Variables"] shown=90f9
 # OK
-  1 undo=1/0 dirty=true shown=ae2a
-  2 windows=[] shown=d14d
+  1 undo=1/0 dirty=true shown=c440
+  2 windows=[] shown=b6e8
 # Ctrl+Z
-  1 model=old status="Undid the last change" undo=0/1 shown=081e
+  1 model=old status="Undid the last change" undo=0/1 shown=be17
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 shown=d14d
+  1 status="Redid the change" undo=1/0 shown=b6e8
 # Undo + Escape
-  1 status="Undid the last change" undo=0/1 shown=8b15
-  2 shown=081e
+  1 status="Undid the last change" undo=0/1 shown=488d
+  2 shown=be17
 
 == a dimension just made: Escape
   1 from=[424 895] to [501 817] shown=cb3d
@@ -81,13 +81,13 @@
   1 shapes=[] shown=5236
 # Smart dimension
   1 left=Xform(Constraints)
-  2 shown=5aa1
+  2 shown=957e
 # click [7.0, 5.0]
   1 picked=1
-  2 shown=2203
+  2 shown=66d6
 # click [6.5, 6.0]
   1 picked=0 status="Added the distance rule." undo=1/0 dirty=true project=8cb8c173
-  2 windows=["Modify"] shown=6214
+  2 windows=["Modify"] shown=5193
 # Escape
   1 left=none status="Dimension cancelled." undo=0/1 project=5f74c4f2 shown=c8a2
   2 windows=[] shown=7bed
@@ -102,19 +102,19 @@
   1 shapes=[] shown=5236
 # Smart dimension
   1 left=Xform(Constraints)
-  2 shown=5aa1
+  2 shown=957e
 # click [7.0, 5.0]
   1 picked=1
-  2 shown=2203
+  2 shown=66d6
 # click [6.5, 6.0]
   1 picked=0 status="Added the distance rule." undo=1/0 dirty=true project=8cb8c173
-  2 windows=["Modify"] shown=6214
+  2 windows=["Modify"] shown=5193
 # click [2.0, 1.5]
   1 status="Dimension cancelled." undo=0/1 project=5f74c4f2
-  2 windows=[] shown=7859
+  2 windows=[] shown=b89d
 # Ctrl+Z
 # Ctrl+Y
-  1 status="Redid the change" undo=1/0 project=8cb8c173 shown=1f2b
+  1 status="Redid the change" undo=1/0 project=8cb8c173 shown=c50f
 
 == a dimension just made: Set Value
   1 from=[424 895] to [501 817] shown=cb3d
@@ -123,20 +123,20 @@
   1 shapes=[] shown=5236
 # Smart dimension
   1 left=Xform(Constraints)
-  2 shown=5aa1
+  2 shown=957e
 # click [7.0, 5.0]
   1 picked=1
-  2 shown=2203
+  2 shown=66d6
 # click [6.5, 6.0]
   1 picked=0 status="Added the distance rule." undo=1/0 dirty=true project=8cb8c173
-  2 windows=["Modify"] shown=6214
+  2 windows=["Modify"] shown=5193
 # Set Value
   1 status="The first size scaled the drawing (1 shape) by 1.0." undo=2/0
-  2 windows=[] shown=1f2b
+  2 windows=[] shown=c50f
 # Ctrl+Z
-  1 status="Undid the last change" undo=1/1 shown=d211
+  1 status="Undid the last change" undo=1/1 shown=8a95
 # Ctrl+Y
-  1 status="Redid the change" undo=2/0 shown=1f2b
+  1 status="Redid the change" undo=2/0 shown=c50f
 
 == a dimension just made: Ctrl+Z
   1 from=[424 895] to [501 817] shown=cb3d
@@ -145,13 +145,13 @@
   1 shapes=[] shown=5236
 # Smart dimension
   1 left=Xform(Constraints)
-  2 shown=5aa1
+  2 shown=957e
 # click [7.0, 5.0]
   1 picked=1
-  2 shown=2203
+  2 shown=66d6
 # click [6.5, 6.0]
   1 picked=0 status="Added the distance rule." undo=1/0 dirty=true project=8cb8c173
-  2 windows=["Modify"] shown=6214
+  2 windows=["Modify"] shown=5193
 # Ctrl+Z
 # Ctrl+Z
 # Ctrl+Y
@@ -163,13 +163,13 @@
   1 shapes=[] shown=5236
 # Smart dimension
   1 left=Xform(Constraints)
-  2 shown=5aa1
+  2 shown=957e
 # click [7.0, 5.0]
   1 picked=1
-  2 shown=2203
+  2 shown=66d6
 # click [6.5, 6.0]
   1 picked=0 status="Added the distance rule." undo=1/0 dirty=true project=8cb8c173
-  2 windows=["Modify"] shown=6214
+  2 windows=["Modify"] shown=5193
 # Undo + Escape
   1 left=none status="Undid the last change" undo=0/1 project=5f74c4f2 windows=[] shown=3053
   2 shown=7bed
