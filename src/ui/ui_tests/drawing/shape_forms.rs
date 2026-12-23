@@ -156,9 +156,9 @@ fn a_shape_is_placed_by_a_corner_from_the_selection_and_enter_draws_it() {
 
 /// The person's report: a circle given as a diameter stays so for the next circle; a click
 /// places a circle of the form's size there (holes on a square's corners, one click each); a
-/// dragged circle's size goes by whole millimetres (its diameter, when given as one).
+/// dragged circle's size is free of any rounding with the grid's snap off.
 #[test]
-fn circles_keep_the_diameter_go_down_with_a_click_and_drag_to_whole_sizes() {
+fn circles_keep_the_diameter_go_down_with_a_click_and_drag_to_free_sizes() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
@@ -191,13 +191,44 @@ fn circles_keep_the_diameter_go_down_with_a_click_and_drag_to_whole_sizes() {
         let (lo, hi) = crate::geom::bbox(&v.paths).unwrap();
         assert!(((lo[0] + hi[0]) / 2.0 - at[0]).abs() < 0.5 && (hi[0] - lo[0] - 5.0).abs() < 0.01, "{lo:?} {hi:?}");
     }
-    // A dragged one: 2.3 out makes 4.6 across, taken as 5.
+    // A dragged one: 2.3 out makes 4.6 across, as dragged (snap is off).
     let (a, b) = (h.state().drawing.view2d.camera.to_screen([100.0, 150.0]), h.state().drawing.view2d.camera.to_screen([102.3, 150.0]));
     drag(&mut h, a, b);
     let v = h.state().work.doc.vectors.last().unwrap();
     let (lo, hi) = crate::geom::bbox(&v.paths).unwrap();
     assert_eq!(h.state().work.doc.vectors.len(), 3);
-    assert!((hi[0] - lo[0] - 5.0).abs() < 0.01, "a whole diameter: {}", hi[0] - lo[0]);
+    assert!((hi[0] - lo[0] - 4.6).abs() < 0.01, "a free diameter: {}", hi[0] - lo[0]);
+}
+
+/// A dragged circle's radius, from a project of 200 mm with the snap as given.
+fn dragged_radius(snap: bool, by: f64) -> (f64, f64) {
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    h.state_mut().work.doc.job.units = crate::project::Units::Mm;
+    h.state_mut().work.doc.job.set_width(200.0);
+    h.state_mut().work.doc.job.set_height(200.0);
+    h.state_mut().drawing.view2d.camera.auto_fit = true;
+    h.state_mut().drawing.view2d.camera.rect = egui::Rect::NOTHING;
+    h.state_mut().drawing.view2d.snap = snap;
+    h.state_mut().start_draw(crate::project::DrawKind::Circle);
+    h.run();
+    let step = h.state().drawing.view2d.grid_steps().0;
+    let (a, b) =
+        (h.state().drawing.view2d.camera.to_screen([100.0, 100.0]), h.state().drawing.view2d.camera.to_screen([100.0 + by, 100.0]));
+    drag(&mut h, a, b);
+    let (lo, hi) = crate::geom::bbox(&h.state().work.doc.vectors.last().unwrap().paths).unwrap();
+    ((hi[0] - lo[0]) / 2.0, step)
+}
+
+/// The person's wish: with the grid's snap off a dragged size is completely free (no whole
+/// millimetres, like holding Alt); with it on, it goes by the grid's step.
+#[test]
+fn a_dragged_size_is_free_with_snap_off_and_on_the_step_with_snap_on() {
+    let (free, _) = dragged_radius(false, 23.37);
+    assert!((free - 23.37).abs() < 0.05 && (free - free.round()).abs() > 0.1, "free: {free}");
+    let (snapped, step) = dragged_radius(true, 23.37);
+    assert!(step > 0.0 && ((snapped / step) - (snapped / step).round()).abs() < 1e-6, "{snapped} on the step {step}");
 }
 
 /// Every kind of shape keeps its form's sizes and choices for the next time: a rectangle drawn
