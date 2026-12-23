@@ -32,13 +32,13 @@ const POLE_DEPTH_SHARE: f64 = 0.5;
 
 /// The feeder's settings; lengths in mm.
 const SETTINGS: &[Setting] = &[
-    Setting::length("ball", "Diameter of a fat ball", 75.0, 40.0, 120.0),
-    Setting::length("pole", "Diameter of a pole", 8.0, 6.0, 20.0),
-    Setting::length("rail", "Width of the balcony", 25.0, 22.0, 60.0),
-    Setting::length("rail_height", "Height of the rail", 80.0, 70.0, 160.0),
-    Setting::length("overhang", "Roof overhang", 25.0, 5.0, 80.0),
+    Setting::length("ball", "Diameter of a fat ball", 75.0, 0.1, 120.0),
+    Setting::length("pole", "Diameter of a pole", 8.0, 0.1, 20.0),
+    Setting::length("rail", "Width of the balcony", 25.0, 0.1, 60.0),
+    Setting::length("rail_height", "Height of the rail", 80.0, 0.1, 160.0),
+    Setting::length("overhang", "Roof overhang", 25.0, 0.1, 80.0),
     Setting::length("drain", "Drain hole in the floor", 5.0, 0.0, 20.0),
-    Setting::length("hook", "Hanging holes", 6.0, 3.0, 12.0),
+    Setting::length("hook", "Hanging holes", 6.0, 0.1, 12.0),
 ];
 
 /// The model, as the catalogue lists it.

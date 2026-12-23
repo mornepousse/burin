@@ -12,15 +12,15 @@ const PEN_ROOM: f64 = 1.0;
 
 /// The box's settings; lengths in mm. The top plate's drop is from the rim to its top face.
 const SETTINGS: &[Setting] = &[
-    Setting::length("width", "Width", 120.0, 100.0, 600.0),
-    Setting::length("depth", "Depth", 120.0, 100.0, 600.0),
-    Setting::length("height", "Height", 150.0, 135.0, 600.0),
-    Setting::length("drop", "Top plate below the rim", 10.0, 7.0, 200.0),
-    Setting::length("gap", "Space between the plates", 80.0, 25.0, 400.0),
+    Setting::length("width", "Width", 120.0, 0.1, 600.0),
+    Setting::length("depth", "Depth", 120.0, 0.1, 600.0),
+    Setting::length("height", "Height", 150.0, 0.1, 600.0),
+    Setting::length("drop", "Top plate below the rim", 10.0, 0.1, 200.0),
+    Setting::length("gap", "Space between the plates", 80.0, 0.1, 400.0),
     Setting::count("columns", "Pens across", 4, 1, 20),
     Setting::count("rows", "Pens from front to back", 4, 1, 20),
-    Setting::length("pen", "Pen diameter", 12.0, 3.0, 60.0),
-    Setting::length("cap", "Cap diameter", 16.0, 3.0, 80.0),
+    Setting::length("pen", "Pen diameter", 12.0, 0.1, 60.0),
+    Setting::length("cap", "Cap diameter", 16.0, 0.1, 80.0),
 ];
 
 /// The model, as the catalogue lists it.

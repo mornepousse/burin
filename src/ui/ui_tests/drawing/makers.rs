@@ -30,7 +30,7 @@ fn hole_pattern_open() -> Harness<'static, App> {
 }
 
 /// The same, open on the open-front box, with a cutter of 6.
-fn open_box_open() -> Harness<'static, App> {
+pub(super) fn open_box_open() -> Harness<'static, App> {
     let mut h = make_tab_open();
     click(&mut h, "Boxes");
     click(&mut h, "Open-Front Box");

@@ -18,11 +18,11 @@ const HEX_ROW: f64 = 0.866_025_403_784_438_6;
 
 /// The box's settings; lengths in mm.
 const SETTINGS: &[Setting] = &[
-    Setting::length("width", "Width", 150.0, 70.0, 1000.0),
-    Setting::length("depth", "Depth", 150.0, 70.0, 1000.0),
-    Setting::length("pot_height", "Pot height", 50.0, 50.0, 400.0),
-    Setting::length("pot", "Pot diameter", 30.0, 8.0, 200.0),
-    Setting::length("space", "Space between pots", 10.0, 2.0, 100.0),
+    Setting::length("width", "Width", 150.0, 0.1, 1000.0),
+    Setting::length("depth", "Depth", 150.0, 0.1, 1000.0),
+    Setting::length("pot_height", "Pot height", 50.0, 0.1, 400.0),
+    Setting::length("pot", "Pot diameter", 30.0, 0.1, 200.0),
+    Setting::length("space", "Space between pots", 10.0, 0.1, 100.0),
     Setting::check("lower_plate", "A second plate lower down", false),
     Setting::check("hexagonal", "Rows shifted by half a pot", false),
 ];

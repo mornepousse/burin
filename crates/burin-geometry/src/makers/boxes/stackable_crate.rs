@@ -10,9 +10,9 @@ use crate::makers::{Assembly, Common, Family, Handle, Joints, Maker, MakerProble
 /// The crate's settings; lengths in mm, the outside of its walls. The hand holes are in the two ends, the walls across
 /// the width; they and the feet come from the Assembly, which starts stacked with hand holes.
 const SETTINGS: &[Setting] = &[
-    Setting::length("length", "Length", 360.0, 150.0, 1500.0),
-    Setting::length("width", "Width", 260.0, 230.0, 1000.0),
-    Setting::length("height", "Height", 150.0, 120.0, 600.0),
+    Setting::length("length", "Length", 360.0, 0.1, 1500.0),
+    Setting::length("width", "Width", 260.0, 0.1, 1000.0),
+    Setting::length("height", "Height", 150.0, 0.1, 600.0),
 ];
 
 /// The Assembly a crate starts with: feet and recesses, and a hand hole in each end.

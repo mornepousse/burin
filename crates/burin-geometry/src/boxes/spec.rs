@@ -65,6 +65,10 @@ pub struct BoxSpec {
     /// Mitred walls instead of fingers: their upright edges cut at 45° with a V-bit, the bottom in a
     /// groove. Fingers, screws, nuts, tenons and dividers are then left out.
     pub mitred: bool,
+    /// Every inside corner cleared by a dog-bone for the cutter; without, left sharp, for a laser or a corner
+    /// squared by hand. A box saved before the choice was there has them.
+    #[serde(default = "cleared_corners")]
+    pub reliefs: bool,
 }
 
 /// Why a box can't be made.
@@ -386,6 +390,11 @@ impl BoxSpec {
             Corner::Cut
         }
     }
+}
+
+/// What a box saved without the choice of its corners takes: cleared by dog-bones, as boxes were then.
+fn cleared_corners() -> bool {
+    true
 }
 
 /// Whether a typed value is a size: a finite number above zero.

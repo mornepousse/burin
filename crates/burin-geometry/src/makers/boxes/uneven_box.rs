@@ -17,12 +17,12 @@ const WALLS: [&str; 4] = ["Front", "Right Side", "Back", "Left Side"];
 /// The settings; lengths in mm, the outside of the walls. The corners are named from above: the front left one, then
 /// anticlockwise.
 const SETTINGS: &[Setting] = &[
-    Setting::length("width", "Width", 200.0, 80.0, 1000.0),
-    Setting::length("depth", "Depth", 150.0, 80.0, 1000.0),
-    Setting::length("height_0", "Height at the front left corner", 80.0, 80.0, 600.0),
-    Setting::length("height_1", "Height at the front right corner", 100.0, 80.0, 600.0),
-    Setting::length("height_2", "Height at the back right corner", 140.0, 80.0, 600.0),
-    Setting::length("height_3", "Height at the back left corner", 110.0, 80.0, 600.0),
+    Setting::length("width", "Width", 200.0, 0.1, 1000.0),
+    Setting::length("depth", "Depth", 150.0, 0.1, 1000.0),
+    Setting::length("height_0", "Height at the front left corner", 80.0, 0.1, 600.0),
+    Setting::length("height_1", "Height at the front right corner", 100.0, 0.1, 600.0),
+    Setting::length("height_2", "Height at the back right corner", 140.0, 0.1, 600.0),
+    Setting::length("height_3", "Height at the back left corner", 110.0, 0.1, 600.0),
 ];
 
 /// The model, as the catalogue lists it.

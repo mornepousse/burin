@@ -200,7 +200,11 @@ impl Panel {
     }
 }
 
-/// The radius of the relief at an inside corner of this box.
+/// The radius of the relief at an inside corner of this box; none when its corners are left sharp.
 fn relief(spec: &BoxSpec) -> f64 {
-    relief_radius(spec.cutter)
+    if spec.reliefs {
+        relief_radius(spec.cutter)
+    } else {
+        0.0
+    }
 }

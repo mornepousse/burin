@@ -13,12 +13,12 @@ const BEHIND: f64 = 6.0;
 
 /// The rack's settings; lengths in mm.
 const SETTINGS: &[Setting] = &[
-    Setting::length("jar", "Jar diameter", 55.0, 15.0, 200.0),
-    Setting::length("space", "Space between jars", 10.0, 2.0, 100.0),
+    Setting::length("jar", "Jar diameter", 55.0, 0.1, 200.0),
+    Setting::length("space", "Space between jars", 10.0, 0.1, 100.0),
     Setting::count("jars", "Jars on a shelf", 4, 1, 12),
     Setting::count("shelves", "Compartments", 3, 1, 10),
-    Setting::length("height", "Height of a jar", 70.0, 20.0, 300.0),
-    Setting::length("depth", "Depth", 70.0, 70.0, 400.0),
+    Setting::length("height", "Height of a jar", 70.0, 0.1, 300.0),
+    Setting::length("depth", "Depth", 70.0, 0.1, 400.0),
 ];
 
 /// The model, as the catalogue lists it.

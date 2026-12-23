@@ -22,7 +22,7 @@ const POINTS_ROUND: usize = 16;
 const KEEP_CLEAR: f64 = 1.0;
 
 /// The hole for a hanging screw, a setting of every model on the wall.
-pub(super) const HANG_HOLE: Setting = Setting::length("hang", "Hanging screw hole", 5.0, 3.0, 12.0);
+pub(super) const HANG_HOLE: Setting = Setting::length("hang", "Hanging screw hole", 5.0, 0.1, 12.0);
 /// Whether each screw head sinks into a pocket of its own.
 pub(super) const HANG_SINK: Setting = Setting::check("sink", "Sink the screw heads", false);
 

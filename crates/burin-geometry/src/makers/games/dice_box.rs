@@ -22,10 +22,10 @@ const SQRT_3: f64 = 1.732_050_807_568_877_2;
 /// The box's settings; lengths in mm, the outside of the box. The holes are as big as the plate lets them be, and
 /// the die is the biggest one the set has: the holes are refused when they can't hold it.
 const SETTINGS: &[Setting] = &[
-    Setting::length("width", "Width", 150.0, 140.0, 400.0),
-    Setting::length("depth", "Depth", 150.0, 140.0, 400.0),
-    Setting::length("height", "Height of the walls", 80.0, 70.0, 250.0),
-    Setting::length("die", "Side of the biggest die", 16.0, 10.0, 30.0),
+    Setting::length("width", "Width", 150.0, 0.1, 400.0),
+    Setting::length("depth", "Depth", 150.0, 0.1, 400.0),
+    Setting::length("height", "Height of the walls", 80.0, 0.1, 250.0),
+    Setting::length("die", "Side of the biggest die", 16.0, 0.1, 30.0),
     Setting::count("layers", "Boards of the plate", 1, 1, 4),
     Setting::length("grip", "Hole to lift the lid by (0 for none)", 24.0, 0.0, 60.0),
 ];

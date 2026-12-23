@@ -27,8 +27,8 @@ pub enum Handle {
     Notch { width: f64, depth: f64 },
 }
 
-/// How the pieces are put together. `Assembly::default()` is glued: no screws, no handles, and the
-/// fingers as wide as each model makes them.
+/// How the pieces are put together. `Assembly::default()` is glued: no screws, no handles, the
+/// fingers as wide as each model makes them, and every inside corner cleared by a dog-bone.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Assembly {
     /// The diameter of a hole in the middle of every finger, through it into the end of the piece it meets.
@@ -42,12 +42,23 @@ pub struct Assembly {
     stackable: bool,
     /// Pieces longer than this, in mm, are cut across their length into parts joined by dovetails.
     split_longer_than: Option<f64>,
+    /// The inside corners left sharp, without the dog-bones that clear them for a round cutter: for a laser, or a
+    /// corner squared by hand.
+    sharp_corners: bool,
 }
 
 impl Assembly {
-    /// Glued: no screws, no handles, the fingers as the model makes them.
+    /// Glued: no screws, no handles, the fingers as the model makes them, the inside corners cleared.
     pub const fn glued() -> Assembly {
-        Assembly { screws: None, nut: None, finger_width: None, handle: Handle::None, stackable: false, split_longer_than: None }
+        Assembly {
+            screws: None,
+            nut: None,
+            finger_width: None,
+            handle: Handle::None,
+            stackable: false,
+            split_longer_than: None,
+            sharp_corners: false,
+        }
     }
 
     /// The same with a screw hole of this diameter in every finger.
@@ -107,5 +118,15 @@ impl Assembly {
     /// The length, in mm, above which a piece is split, when asked.
     pub fn split_longer_than(&self) -> Option<f64> {
         self.split_longer_than
+    }
+
+    /// The same with every inside corner cleared by a dog-bone for the cutter, or, with `false`, left sharp.
+    pub const fn with_reliefs(self, on: bool) -> Assembly {
+        Assembly { sharp_corners: !on, ..self }
+    }
+
+    /// Whether the inside corners are cleared by dog-bones for the cutter.
+    pub fn reliefs(&self) -> bool {
+        !self.sharp_corners
     }
 }

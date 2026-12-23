@@ -7,10 +7,10 @@ use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece
 /// The tray's settings; lengths in mm. The width of a compartment is inside, between its walls.
 const SETTINGS: &[Setting] = &[
     Setting::count("compartments", "Compartments", 4, 1, 12),
-    Setting::length("each", "Width of a compartment", 40.0, 10.0, 400.0),
-    Setting::length("depth", "Depth", 160.0, 70.0, 1000.0),
-    Setting::length("height", "Back height", 140.0, 70.0, 600.0),
-    Setting::length("front_height", "Front height", 80.0, 70.0, 600.0),
+    Setting::length("each", "Width of a compartment", 40.0, 0.1, 400.0),
+    Setting::length("depth", "Depth", 160.0, 0.1, 1000.0),
+    Setting::length("height", "Back height", 140.0, 0.1, 600.0),
+    Setting::length("front_height", "Front height", 80.0, 0.1, 600.0),
     Setting::count("stairs", "Stairs", 2, 1, 8),
 ];
 
