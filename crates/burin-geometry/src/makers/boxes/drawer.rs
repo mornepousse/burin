@@ -11,9 +11,9 @@ use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece
 /// The settings; lengths in mm, the outside of the case. The room is what is left between the drawer and the case on
 /// every side; it is never less than the play of the joints.
 const SETTINGS: &[Setting] = &[
-    Setting::length("width", "Width", 200.0, 120.0, 1000.0),
-    Setting::length("depth", "Depth", 200.0, 120.0, 1000.0),
-    Setting::length("height", "Height", 150.0, 120.0, 600.0),
+    Setting::length("width", "Width", 200.0, 0.1, 1000.0),
+    Setting::length("depth", "Depth", 200.0, 0.1, 1000.0),
+    Setting::length("height", "Height", 150.0, 0.1, 600.0),
     Setting::length("room", "Room round the drawer", 0.5, 0.1, 3.0),
 ];
 

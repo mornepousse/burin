@@ -7,10 +7,10 @@ use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece
 
 /// The beam's settings; lengths in mm.
 const SETTINGS: &[Setting] = &[
-    Setting::length("first", "First leg (outside)", 60.0, 40.0, 1000.0),
-    Setting::length("web", "Web (outside)", 100.0, 50.0, 1000.0),
-    Setting::length("second", "Second leg (outside)", 60.0, 40.0, 1000.0),
-    Setting::length("length", "Length of the beam", 300.0, 80.0, 2000.0),
+    Setting::length("first", "First leg (outside)", 60.0, 0.1, 1000.0),
+    Setting::length("web", "Web (outside)", 100.0, 0.1, 1000.0),
+    Setting::length("second", "Second leg (outside)", 60.0, 0.1, 1000.0),
+    Setting::length("length", "Length of the beam", 300.0, 0.1, 2000.0),
     Setting::count("fingers", "Fingers along the beam", 5, 3, 51),
 ];
 

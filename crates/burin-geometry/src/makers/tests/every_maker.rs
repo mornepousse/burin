@@ -129,8 +129,10 @@ fn built_with(maker: &Maker, setting: &Setting, v: f64, cutter: f64) -> Result<V
     maker.pieces(&values, &Common::new(18.0, cutter, 0.1).with_assembly(maker.assembly))
 }
 
-/// Every length, angle and count of every model at its smallest, the others at their start, builds pieces on an
-/// 18 mm board with a 6 mm cutter, put together as the model starts: no minimum is one the model always refuses. The
+/// Every length, angle and count of every model not jointed with fingers at its smallest, the others at their start,
+/// builds pieces on an 18 mm board with a 6 mm cutter, put together as the model starts: no minimum is one the model
+/// always refuses. A jointed model's settings go down to what the geometry needs, so at their smallest it may say why
+/// it can't build instead (`what_is_built_with_each_length_and_count_at_its_ends…` checks what it builds). The
 /// only exceptions are named in [`CUTTER_ONLY`], and each of them builds with a thin cutter. The largest values are
 /// not asked to build with the others at their start (a hole pattern's 50 columns need a wider plate); they give
 /// pieces or a problem, as `every_setting_at_its_ends_gives_pieces_or_a_problem` checks.
@@ -138,7 +140,7 @@ fn built_with(maker: &Maker, setting: &Setting, v: f64, cutter: f64) -> Result<V
 fn the_smallest_value_of_every_setting_builds_at_the_others_start() {
     let mut refused: Vec<String> = Vec::new();
     let mut excused: HashSet<(&str, &str)> = HashSet::new();
-    for maker in catalogue() {
+    for maker in catalogue().iter().filter(|m| !m.joints.has_fingers()) {
         for setting in maker.settings.iter().filter(|s| !matches!(s.kind(), SettingKind::Check | SettingKind::Choice(_))) {
             let [smallest, _] = ends(setting);
             let result = built_with(maker, setting, smallest, 6.0);

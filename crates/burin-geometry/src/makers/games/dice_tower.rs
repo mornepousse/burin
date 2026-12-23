@@ -13,14 +13,14 @@ use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece
 /// The tower's settings; lengths in mm, the outside of the walls. The ramps take the height there is, so the dice
 /// have the same room between them; a tower too short or too shallow for them is refused. A tray of 0 is left out.
 const SETTINGS: &[Setting] = &[
-    Setting::length("width", "Width", 120.0, 90.0, 300.0),
-    Setting::length("depth", "Depth", 150.0, 130.0, 300.0),
-    Setting::length("height", "Height", 300.0, 260.0, 800.0),
-    Setting::length("die", "Side of the biggest die", 16.0, 10.0, 30.0),
+    Setting::length("width", "Width", 120.0, 0.1, 300.0),
+    Setting::length("depth", "Depth", 150.0, 0.1, 300.0),
+    Setting::length("height", "Height", 300.0, 0.1, 800.0),
+    Setting::length("die", "Side of the biggest die", 16.0, 0.1, 30.0),
     Setting::count("ramps", "Ramps", 3, 1, 8),
-    Setting::angle("slope", "Slope of the ramps", 25.0, 15.0, 40.0),
+    Setting::angle("slope", "Slope of the ramps", 25.0, 1.0, 40.0),
     Setting::length("tray", "Height of the tray that catches the dice (0 for none)", 70.0, 0.0, 200.0),
-    Setting::length("tray_depth", "Depth of the tray", 120.0, 70.0, 300.0),
+    Setting::length("tray_depth", "Depth of the tray", 120.0, 0.1, 300.0),
 ];
 
 /// The model, as the catalogue lists it.

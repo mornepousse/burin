@@ -24,11 +24,11 @@ const OVERRUN_CUTTERS: f64 = 1.0;
 
 /// The settings; lengths in mm, the outside of the box without its lid.
 const SETTINGS: &[Setting] = &[
-    Setting::length("width", "Width", 160.0, 100.0, 800.0),
-    Setting::length("depth", "Depth", 110.0, 100.0, 800.0),
-    Setting::length("height", "Height of the walls", 90.0, 80.0, 400.0),
-    Setting::length("block", "Size of the corner blocks", 26.0, 20.0, 40.0),
-    Setting::length("screw", "Diameter of the lid screws", 3.5, 2.0, 6.0),
+    Setting::length("width", "Width", 160.0, 0.1, 800.0),
+    Setting::length("depth", "Depth", 110.0, 0.1, 800.0),
+    Setting::length("height", "Height of the walls", 90.0, 0.1, 400.0),
+    Setting::length("block", "Size of the corner blocks", 26.0, 0.1, 40.0),
+    Setting::length("screw", "Diameter of the lid screws", 3.5, 0.1, 6.0),
     Setting::check("mounting", "Holes in the floor to screw the box down", true),
 ];
 

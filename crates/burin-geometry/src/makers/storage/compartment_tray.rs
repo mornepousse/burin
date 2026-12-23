@@ -16,9 +16,9 @@ const TAB_SPAN: [f64; 2] = [0.25, 0.75];
 
 /// The tray's settings; lengths in mm, the outside sizes of the walls.
 const SETTINGS: &[Setting] = &[
-    Setting::length("width", "Width", 200.0, 90.0, 2000.0),
-    Setting::length("depth", "Depth", 150.0, 70.0, 2000.0),
-    Setting::length("height", "Height", 90.0, 70.0, 600.0),
+    Setting::length("width", "Width", 200.0, 0.1, 2000.0),
+    Setting::length("depth", "Depth", 150.0, 0.1, 2000.0),
+    Setting::length("height", "Height", 90.0, 0.1, 600.0),
     Setting::count("columns", "Compartments across", 3, 1, 12),
     Setting::count("rows", "Compartments from front to back", 2, 1, 12),
 ];

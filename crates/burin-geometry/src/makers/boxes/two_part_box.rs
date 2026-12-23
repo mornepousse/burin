@@ -9,10 +9,10 @@ use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece
 /// The settings; lengths in mm. The width and the depth are those of the lid, the outside of the whole box; the base
 /// is as much smaller as the lid's walls and the room need.
 const SETTINGS: &[Setting] = &[
-    Setting::length("width", "Width", 200.0, 120.0, 1000.0),
-    Setting::length("depth", "Depth", 150.0, 120.0, 1000.0),
-    Setting::length("base_height", "Height of the base", 80.0, 80.0, 600.0),
-    Setting::length("lid_height", "Height of the lid", 80.0, 80.0, 600.0),
+    Setting::length("width", "Width", 200.0, 0.1, 1000.0),
+    Setting::length("depth", "Depth", 150.0, 0.1, 1000.0),
+    Setting::length("base_height", "Height of the base", 80.0, 0.1, 600.0),
+    Setting::length("lid_height", "Height of the lid", 80.0, 0.1, 600.0),
     Setting::length("room", "Room between the lid and the base", 0.4, 0.1, 3.0),
 ];
 

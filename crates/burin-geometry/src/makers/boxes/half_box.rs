@@ -15,9 +15,9 @@ const TAB_TO: f64 = 2.0 / 3.0;
 
 /// The settings; lengths in mm, the outside of the plates.
 const SETTINGS: &[Setting] = &[
-    Setting::length("width", "Width", 200.0, 100.0, 1000.0),
-    Setting::length("depth", "Depth of the base", 150.0, 90.0, 600.0),
-    Setting::length("height", "Height of the back", 150.0, 90.0, 600.0),
+    Setting::length("width", "Width", 200.0, 0.1, 1000.0),
+    Setting::length("depth", "Depth of the base", 150.0, 0.1, 600.0),
+    Setting::length("height", "Height of the back", 150.0, 0.1, 600.0),
     Setting::count("supports", "Supports", 2, 1, 8),
 ];
 

@@ -20,9 +20,9 @@ const BETWEEN_SLOTS: f64 = 2.0;
 /// The bracket's settings; lengths in mm. The motor's size gives the plate's, and the holes in it.
 const SETTINGS: &[Setting] = &[
     Setting::choice("motor", "Motor size", BRACKET_FRAME_NAMES, 0),
-    Setting::length("height", "Height of the back plate", 100.0, 80.0, 600.0),
-    Setting::length("slot_length", "Length of the fixing slots", 30.0, 15.0, 300.0),
-    Setting::length("slot_width", "Width of the fixing slots", 8.0, 7.0, 30.0),
+    Setting::length("height", "Height of the back plate", 100.0, 0.1, 600.0),
+    Setting::length("slot_length", "Length of the fixing slots", 30.0, 0.1, 300.0),
+    Setting::length("slot_width", "Width of the fixing slots", 8.0, 0.1, 30.0),
     Setting::count("fingers_width", "Fingers along the width", 3, 3, 51),
     Setting::count("fingers_depth", "Fingers along the depth", 3, 3, 51),
     Setting::count("fingers_height", "Fingers up the height", 3, 3, 51),

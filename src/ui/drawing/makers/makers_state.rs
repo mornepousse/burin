@@ -212,6 +212,17 @@ impl MakersState {
         self.assembly.split_length_mm()
     }
 
+    /// The chosen model's value of `key`, in mm for a length.
+    pub(in crate::ui) fn value(&self, key: &str) -> f64 {
+        self.chosen.and_then(|k| self.values.get(k)).map_or(f64::NAN, |values| values.get(key))
+    }
+
+    /// The points of the outlines of the pieces last worked out.
+    pub(in crate::ui) fn preview_points(&self) -> usize {
+        let Some(Made { pieces: Ok(pieces), .. }) = &self.made else { return 0 };
+        pieces.iter().map(|p| p.outline().len()).sum()
+    }
+
     /// The holes, drilled or cut, in the pieces last worked out.
     pub(in crate::ui) fn preview_holes(&self) -> usize {
         let Some(Made { pieces: Ok(pieces), .. }) = &self.made else { return 0 };

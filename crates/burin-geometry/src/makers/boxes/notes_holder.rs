@@ -14,11 +14,11 @@ const QUARTER_POINTS: usize = 12;
 /// width, in percent.
 const SETTINGS: &[Setting] = &[
     Setting::count("compartments", "Compartments", 1, 1, 8),
-    Setting::length("each", "Width of a compartment", 90.0, 40.0, 400.0),
-    Setting::length("depth", "Depth", 90.0, 80.0, 600.0),
-    Setting::length("height", "Height", 90.0, 80.0, 600.0),
-    Setting::count("opening", "Opening in the front, in percent of the compartment", 50, 10, 90),
-    Setting::length("opening_depth", "Depth of the opening", 40.0, 10.0, 300.0),
+    Setting::length("each", "Width of a compartment", 90.0, 0.1, 400.0),
+    Setting::length("depth", "Depth", 90.0, 0.1, 600.0),
+    Setting::length("height", "Height", 90.0, 0.1, 600.0),
+    Setting::count("opening", "Opening in the front, in percent of the compartment", 50, 1, 90),
+    Setting::length("opening_depth", "Depth of the opening", 40.0, 0.1, 300.0),
 ];
 
 /// The model, as the catalogue lists it.

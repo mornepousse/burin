@@ -21,11 +21,11 @@ const TAB_TO: f64 = 2.0 / 3.0;
 
 /// The house's settings; lengths in mm, the outside of the walls. The height is of the walls, without the gable.
 const SETTINGS: &[Setting] = &[
-    Setting::length("width", "Width", 140.0, 100.0, 400.0),
-    Setting::length("depth", "Depth", 140.0, 100.0, 400.0),
-    Setting::length("height", "Height of the walls", 180.0, 150.0, 500.0),
-    Setting::length("hole", "Entrance hole diameter", 32.0, 20.0, 60.0),
-    Setting::length("hole_height", "Height of the hole above the floor", 80.0, 30.0, 300.0),
+    Setting::length("width", "Width", 140.0, 0.1, 400.0),
+    Setting::length("depth", "Depth", 140.0, 0.1, 400.0),
+    Setting::length("height", "Height of the walls", 180.0, 0.1, 500.0),
+    Setting::length("hole", "Entrance hole diameter", 32.0, 0.1, 60.0),
+    Setting::length("hole_height", "Height of the hole above the floor", 80.0, 0.1, 300.0),
     Setting::length("overhang", "Roof overhang", 30.0, 0.0, 120.0),
 ];
 

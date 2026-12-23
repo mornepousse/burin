@@ -19,6 +19,7 @@ mod makers;
 mod makers_common;
 mod makers_crate;
 mod makers_list;
+mod makers_reliefs;
 mod missing_fonts;
 mod moving;
 mod nodes;

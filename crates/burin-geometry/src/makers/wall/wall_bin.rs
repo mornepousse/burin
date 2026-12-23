@@ -15,9 +15,9 @@ const FINGER_BOARDS: f64 = 3.0;
 
 /// The bin's settings; lengths in mm, the outside of the bin.
 const SETTINGS: &[Setting] = &[
-    Setting::length("width", "Width", 160.0, 96.0, 800.0),
-    Setting::length("depth", "Depth", 120.0, 68.0, 500.0),
-    Setting::length("height", "Height", 120.0, 68.0, 500.0),
+    Setting::length("width", "Width", 160.0, 0.1, 800.0),
+    Setting::length("depth", "Depth", 120.0, 0.1, 500.0),
+    Setting::length("height", "Height", 120.0, 0.1, 500.0),
     HANG_HOLE,
     HANG_SINK,
 ];
@@ -64,7 +64,6 @@ mod tests {
     use super::super::made::{built, named};
     use super::*;
     use crate::makers::tests::fingers::{fingers_at, interlock};
-    use crate::makers::SettingKind;
 
     #[test]
     fn it_has_a_floor_a_front_a_back_and_two_sides() {
@@ -89,12 +88,12 @@ mod tests {
         interlock(&back, &side, [0.0, 300.0], 0.2);
     }
 
+    /// The smallest bin it once was limited to, 96 wide, 68 deep and tall, still builds.
     #[test]
-    fn the_smallest_value_of_every_length_builds_at_the_others_start() {
-        for setting in SETTINGS {
-            let SettingKind::Length { min, .. } = *setting.kind() else { continue };
-            let pieces = built(&MAKER, &[(setting.key(), min)]);
-            assert!(pieces.is_ok(), "{} at {min}: {pieces:?}", setting.key());
+    fn the_smallest_bin_it_once_took_builds() {
+        for (key, v) in [("width", 96.0), ("depth", 68.0), ("height", 68.0)] {
+            let pieces = built(&MAKER, &[(key, v)]);
+            assert!(pieces.is_ok(), "{key} at {v}: {pieces:?}");
         }
     }
 

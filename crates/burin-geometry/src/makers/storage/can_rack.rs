@@ -9,8 +9,8 @@ const TIN_ROOM: f64 = 4.0;
 
 /// The rack's settings; lengths in mm.
 const SETTINGS: &[Setting] = &[
-    Setting::length("tin", "Tin diameter", 75.0, 25.0, 300.0),
-    Setting::length("tin_height", "Tin height", 110.0, 20.0, 400.0),
+    Setting::length("tin", "Tin diameter", 75.0, 0.1, 300.0),
+    Setting::length("tin_height", "Tin height", 110.0, 0.1, 400.0),
     Setting::count("across", "Tins across a shelf", 4, 1, 12),
     Setting::count("deep", "Tins deep", 2, 1, 6),
     Setting::count("shelves", "Shelves", 3, 1, 8),

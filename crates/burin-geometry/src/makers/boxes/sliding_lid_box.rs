@@ -28,9 +28,9 @@ const GRIP_MARGIN: f64 = 12.0;
 
 /// The box's settings; lengths in mm, the outside of the walls. The grip hole is 0 for none.
 const SETTINGS: &[Setting] = &[
-    Setting::length("width", "Width", 150.0, 100.0, 1000.0),
-    Setting::length("depth", "Depth", 200.0, 100.0, 1000.0),
-    Setting::length("height", "Height", 110.0, 90.0, 600.0),
+    Setting::length("width", "Width", 150.0, 0.1, 1000.0),
+    Setting::length("depth", "Depth", 200.0, 0.1, 1000.0),
+    Setting::length("height", "Height", 110.0, 0.1, 600.0),
     Setting::length("grip", "Hole to slide the lid by (0 for none)", 24.0, 0.0, 60.0),
 ];
 

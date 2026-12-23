@@ -19,6 +19,7 @@ fn spec() -> BoxSpec {
         nuts: None,
         tenons: None,
         mitred: false,
+        reliefs: true,
     }
 }
 

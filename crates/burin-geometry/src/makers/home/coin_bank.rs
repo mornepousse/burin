@@ -44,12 +44,12 @@ const DIAL_SHARE: f64 = 0.3;
 
 /// The bank's settings; lengths in mm, the outside of the box.
 const SETTINGS: &[Setting] = &[
-    Setting::length("width", "Width", 160.0, 140.0, 400.0),
-    Setting::length("depth", "Depth", 120.0, 100.0, 400.0),
-    Setting::length("height", "Height", 200.0, 190.0, 400.0),
-    Setting::length("slot_length", "Length of the coin slot", 40.0, 20.0, 120.0),
-    Setting::length("slot_width", "Width of the coin slot", 12.0, 12.0, 24.0),
-    Setting::length("pin", "Diameter of the latch's pin", 8.0, 6.0, 12.0),
+    Setting::length("width", "Width", 160.0, 0.1, 400.0),
+    Setting::length("depth", "Depth", 120.0, 0.1, 400.0),
+    Setting::length("height", "Height", 200.0, 0.1, 400.0),
+    Setting::length("slot_length", "Length of the coin slot", 40.0, 0.1, 120.0),
+    Setting::length("slot_width", "Width of the coin slot", 12.0, 0.1, 24.0),
+    Setting::length("pin", "Diameter of the latch's pin", 8.0, 0.1, 12.0),
 ];
 
 /// The model, as the catalogue lists it.

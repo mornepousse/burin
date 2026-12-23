@@ -6,10 +6,10 @@ use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece
 
 /// The unit's settings; lengths in mm. The space is the height of each compartment inside.
 const SETTINGS: &[Setting] = &[
-    Setting::length("width", "Width", 300.0, 80.0, 2000.0),
-    Setting::length("depth", "Depth", 200.0, 80.0, 1000.0),
+    Setting::length("width", "Width", 300.0, 0.1, 2000.0),
+    Setting::length("depth", "Depth", 200.0, 0.1, 1000.0),
     Setting::count("compartments", "Compartments", 3, 1, 10),
-    Setting::length("space", "Height of a compartment", 80.0, 30.0, 600.0),
+    Setting::length("space", "Height of a compartment", 80.0, 0.1, 600.0),
 ];
 
 /// The model, as the catalogue lists it.

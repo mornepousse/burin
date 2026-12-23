@@ -39,8 +39,9 @@ pub(super) fn board_fits(lengths: &[f64], common: &Common) -> Result<(), MakerPr
 }
 
 /// The narrowest a finger or a gap may be, in mm: the cutter's, and what two reliefs, one in each of its
-/// corners, leave between them. A dog-bone circle reaches its radius and a little more, 1/√2 of it, into the
-/// finger, so two on the two sides of one finger overlap when it is narrower than twice that.
+/// corners, leave between them (nothing, when the corners are left sharp). A dog-bone circle reaches its radius
+/// and a little more, 1/√2 of it, into the finger, so two on the two sides of one finger overlap when it is
+/// narrower than twice that.
 pub(super) fn narrowest_finger(common: &Common) -> f64 {
     (2.0 * common.relief() * (1.0 + FRAC_1_SQRT_2)).max(common.cutter())
 }

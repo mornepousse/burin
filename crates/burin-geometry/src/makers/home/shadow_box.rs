@@ -25,10 +25,10 @@ const PANEL_AT: f64 = 1.5;
 
 /// The box's settings; lengths in mm. A layer takes a board's thickness; the extra depth is room for the light.
 const SETTINGS: &[Setting] = &[
-    Setting::length("width", "Width", 200.0, 100.0, 500.0),
-    Setting::length("height", "Height", 260.0, 100.0, 600.0),
-    Setting::count("layers", "Layers", 7, 3, 20),
-    Setting::length("frame", "Width of the frames", 12.0, 6.0, 40.0),
+    Setting::length("width", "Width", 200.0, 0.1, 500.0),
+    Setting::length("height", "Height", 260.0, 0.1, 600.0),
+    Setting::count("layers", "Layers", 7, 1, 20),
+    Setting::length("frame", "Width of the frames", 12.0, 0.1, 40.0),
     Setting::length("extra", "Extra depth for the light", 20.0, 0.0, 100.0),
 ];
 

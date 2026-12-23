@@ -53,9 +53,14 @@ impl Common {
         &self.assembly
     }
 
-    /// The radius of the relief cut at an inside corner for this cutter.
+    /// The radius of the relief cut at an inside corner for this cutter; none when the assembly leaves the corners
+    /// sharp.
     pub fn relief(&self) -> f64 {
-        relief_radius(self.cutter)
+        if self.assembly.reliefs() {
+            relief_radius(self.cutter)
+        } else {
+            0.0
+        }
     }
 
     /// The T-shaped slot each nut goes in, in the middle of every gap, when there are bolts and nuts.

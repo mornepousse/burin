@@ -12246,3 +12246,9 @@ msgstr "Boîte en deux parties"
 
 msgid "Move to Layer"
 msgstr "Mettre sur le calque"
+
+msgid "Corner reliefs (dog-bones)"
+msgstr "Dégagements d'angle (os de chien)"
+
+msgid "A round cutter can't cut a square inside corner: a dog-bone goes past it, so the finger that goes in fits to the end. Untick for a laser, or to square the corners by hand."
+msgstr "Une fraise ronde ne coupe pas un angle rentrant carré : un os de chien passe au-delà, pour que le doigt qui s'y emboîte aille jusqu'au bout. Décochez pour un laser, ou pour équarrir les angles à la main."

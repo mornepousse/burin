@@ -120,7 +120,7 @@ fn joints(ui: &mut egui::Ui, f: &mut BoxForm) {
     }
 }
 
-/// The board's thickness, the fingers, the play and the cutter.
+/// The board's thickness, the play, the cutter and the lid's sizes, and whether the inside corners are cleared.
 fn board_and_cutter(ui: &mut egui::Ui, f: &mut BoxForm, unit: &str) {
     let lid = f.spec.lid;
     egui::Grid::new("box-board").num_columns(3).spacing([8.0, 4.0]).show(ui, |ui| {
@@ -146,6 +146,9 @@ fn board_and_cutter(ui: &mut egui::Ui, f: &mut BoxForm, unit: &str) {
             ui.end_row();
         }
     });
+    ui.checkbox(&mut f.spec.reliefs, tr("Corner reliefs (dog-bones)")).on_hover_text(tr(
+        "A round cutter can't cut a square inside corner: a dog-bone goes past it, so the finger that goes in fits to the end. Untick for a laser, or to square the corners by hand.",
+    ));
 }
 
 /// How many fingers on the edges along each size of the box.
