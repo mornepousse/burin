@@ -1,12 +1,22 @@
 //! Drawing the point that caught the pointer.
 
-use crate::project::snap::SnapKind;
+use crate::geom::P;
+use crate::project::snap::{SnapHit, SnapKind};
+use crate::project::Prim;
 use crate::ui::app::{DrawingBoard, LeftForm, Work};
+use crate::ui::drawing::canvas::Camera2d;
 use crate::ui::drawing::types::Drag;
 use egui::{pos2, vec2, Color32, FontId, Painter, Pos2, Rect, Shape, Stroke};
 
 /// Shows what the pointer is catching on, while drawing or dragging.
 pub(in crate::ui::drawing) fn paint_snap(board: &DrawingBoard, work: &Work, painter: &Painter) {
+    let colour = Color32::from_rgb(235, 120, 20);
+    // A point of a shape held with Shift: what it lines up with on its own shape.
+    if let Some((held, along)) = held_point_lined_up(&board.view2d.drag, work) {
+        let hit = SnapHit { at: held, kind: SnapKind::Aligned, along };
+        paint_hit(&board.view2d.camera, painter, hit, colour);
+        return;
+    }
     let drawing = matches!(board.in_hand.form, LeftForm::Draw(_));
     let dragging = matches!(
         board.view2d.drag,
@@ -27,12 +37,34 @@ pub(in crate::ui::drawing) fn paint_snap(board: &DrawingBoard, work: &Work, pain
     }
     let Some(cursor) = board.view2d.cursor else { return };
     let Some(hit) = board.view2d.smart_snap(work, cursor) else { return };
-    let colour = Color32::from_rgb(235, 120, 20);
+    paint_hit(&board.view2d.camera, painter, hit, colour);
+}
+
+/// The point the node tool is dragging and what it is lined up with, when Shift lines it up.
+fn held_point_lined_up(drag: &Drag, work: &Work) -> Option<(P, [Option<P>; 2])> {
+    let (id, lined_up) = match drag {
+        Drag::Node { id, lined_up, .. } | Drag::Handle { id, lined_up, .. } => (*id, *lined_up),
+        _ => return None,
+    };
+    if lined_up == [None, None] {
+        return None;
+    }
+    let v = work.doc.vectors.iter().find(|v| v.id() == id)?;
+    let held = match (drag, v.prim()) {
+        (Drag::Handle { anchor, .. }, Prim::Bezier { anchors, .. }) => anchors.get(*anchor)?.at,
+        (Drag::Node { path, index, .. }, _) => *v.paths.get(*path)?.pts.get(*index)?,
+        _ => return None,
+    };
+    Some((held, lined_up))
+}
+
+/// Draws a catch: dashed lines from what it lines up with, its mark and its name.
+fn paint_hit(camera: &Camera2d, painter: &Painter, hit: SnapHit, colour: Color32) {
     let stroke = Stroke::new(1.6, colour);
-    let at = board.view2d.camera.to_screen(hit.at);
+    let at = camera.to_screen(hit.at);
     for from in hit.along.iter().flatten() {
         painter.extend(crate::ui::drawing::canvas::dashed_within(
-            &[board.view2d.camera.to_screen(*from), at],
+            &[camera.to_screen(*from), at],
             Stroke::new(1.0, colour),
             4.0,
             3.0,

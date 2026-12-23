@@ -13,7 +13,7 @@ fn a_value_typed_while_dragging_a_point_places_it() {
     let start = point(&h);
     // Dragged a little up so far: 0.75 puts it exactly that far up from where it was.
     h.state_mut().work.doc.vectors[0].paths[0].pts[0] = [start[0], start[1] + 0.2];
-    h.state_mut().drawing.view2d.drag = Drag::Node { id, path: 0, index: 0, start };
+    h.state_mut().drawing.view2d.drag = Drag::Node { id, path: 0, index: 0, start, lined_up: [None, None] };
     h.input_mut().events.push(egui::Event::Text("0.75".into()));
     h.run();
     h.key_press(egui::Key::Enter);
@@ -23,7 +23,7 @@ fn a_value_typed_while_dragging_a_point_places_it() {
     assert!(matches!(h.state().drawing.view2d.drag, Drag::None));
     // Two values: by that much each way from where it was.
     let start = point(&h);
-    h.state_mut().drawing.view2d.drag = Drag::Node { id, path: 0, index: 0, start };
+    h.state_mut().drawing.view2d.drag = Drag::Node { id, path: 0, index: 0, start, lined_up: [None, None] };
     h.input_mut().events.push(egui::Event::Text("-1,0.5".into()));
     h.run();
     h.key_press(egui::Key::Enter);
@@ -324,4 +324,82 @@ fn a_shape_form_leads_straight_to_its_points() {
         matches!(h.state().work.doc.vectors[0].prim(), Prim::Bezier { .. })
             && h.state().drawing.in_hand.tool == crate::ui::app::Tool2::Nodes
     );
+}
+
+/// Drags a point from `from` to `to` (screen), Shift held after the press when `shift`; also what the
+/// drag was lined up with just before it was let go.
+fn drag_point_holding(h: &mut Harness<'static, App>, from: egui::Pos2, to: egui::Pos2, shift: bool) -> [Option<[f64; 2]>; 2] {
+    h.hover_at(from);
+    h.run();
+    h.drag_at(from);
+    h.run();
+    if shift {
+        h.event(egui::Event::ModifiersChanged(Modifiers::SHIFT));
+    }
+    h.hover_at(from + (to - from) * 0.5);
+    h.run();
+    h.hover_at(to);
+    h.run();
+    let lined = match h.state().drawing.view2d.drag {
+        Drag::Node { lined_up, .. } | Drag::Handle { lined_up, .. } => lined_up,
+        _ => panic!("still dragging a point"),
+    };
+    h.drop_at(to);
+    h.run();
+    h.event(egui::Event::ModifiersChanged(Modifiers::NONE));
+    h.run();
+    lined
+}
+
+/// The person's request: a point dragged with Shift lines up with the other points of its shape.
+#[test]
+fn shift_lines_a_dragged_point_up_with_the_others_of_its_shape() {
+    for shift in [false, true] {
+        // A square from 2 to 4 each way; its corner at 2,2 taken to just right of x = 4, low down.
+        let mut h = job_with_square([3.0, 3.0]);
+        h.state_mut().drawing.view2d.snap = false;
+        h.state_mut().drawing.in_hand.tool = crate::ui::app::Tool2::Nodes;
+        h.run();
+        let from = h.state().drawing.view2d.camera.to_screen([2.0, 2.0]);
+        let to = h.state().drawing.view2d.camera.to_screen([4.0, 1.0]) + egui::vec2(2.0, 0.0);
+        let lined = drag_point_holding(&mut h, from, to, shift);
+        let now = h.state().work.doc.vectors[0].paths[0].pts[0];
+        if shift {
+            assert_eq!(now[0], 4.0, "{now:?}");
+            assert!(lined[0].is_some_and(|p| p[0] == 4.0) && lined[1].is_none(), "{lined:?}");
+        } else {
+            assert!(now[0] > 4.0 + 1e-6, "no Shift, no lining up: {now:?}");
+            assert_eq!(lined, [None, None]);
+        }
+        assert!((now[1] - 1.0).abs() < 0.05, "{now:?}");
+    }
+}
+
+/// The same for a curve's anchor: it lines up with the curve's other anchors.
+#[test]
+fn shift_lines_a_curve_anchor_up_with_the_others() {
+    for shift in [false, true] {
+        let mut h = harness();
+        click(&mut h, "Start a new project");
+        click(&mut h, "OK");
+        h.state_mut().drawing.view2d.snap = false;
+        let anchors = crate::bezier::through(&[[2.0, 2.0], [4.0, 4.0], [6.0, 2.0]], false);
+        let prim = Prim::Bezier { anchors, closed: false };
+        let id = h.state_mut().work.doc.add_vector(prim.paths(), prim);
+        h.state_mut().work.selection.shapes = vec![id];
+        h.state_mut().drawing.in_hand.tool = crate::ui::app::Tool2::Nodes;
+        h.run();
+        let from = h.state().drawing.view2d.camera.to_screen([6.0, 2.0]);
+        let to = h.state().drawing.view2d.camera.to_screen([4.0, 1.0]) + egui::vec2(2.0, 0.0);
+        let lined = drag_point_holding(&mut h, from, to, shift);
+        let Prim::Bezier { anchors, .. } = h.state().work.doc.vectors[0].prim() else { panic!("still a curve") };
+        let now = anchors[2].at;
+        if shift {
+            assert_eq!(now[0], 4.0, "{now:?}");
+            assert!(lined[0].is_some_and(|p| p == [4.0, 4.0]) && lined[1].is_none(), "{lined:?}");
+        } else {
+            assert!(now[0] > 4.0 + 1e-6, "{now:?}");
+            assert_eq!(lined, [None, None]);
+        }
+    }
 }

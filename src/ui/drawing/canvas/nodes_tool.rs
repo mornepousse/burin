@@ -1,9 +1,10 @@
 //! The Nodes tool: picking and dragging the points of shapes, and a curve's anchors and handles.
 
 use super::{Camera2d, View2dState};
+use crate::geom::P;
 use crate::project::Prim;
 use crate::ui::app::{Selection, Work};
-use crate::ui::drawing::nodes::{picks, stretch};
+use crate::ui::drawing::nodes::{line_up, picks, stretch};
 use crate::ui::drawing::types::Drag;
 use egui::{Pos2, Rect};
 
@@ -102,16 +103,22 @@ impl Camera2d {
 }
 
 impl View2dState {
-    /// Moves the held part (shape, anchor, which part of it) of a curve to the pointer.
-    fn drag_curve_part(&self, work: &mut Work, response: &egui::Response, (id, k, part): (u64, usize, u8), p: Pos2) {
+    /// Moves the held part (shape, anchor, which part of it) of a curve to the pointer; an anchor
+    /// with Shift lined up with the curve's other anchors. What it lined up with.
+    fn drag_curve_part(&self, work: &mut Work, response: &egui::Response, (id, k, part): (u64, usize, u8), p: Pos2) -> [Option<P>; 2] {
         let world = self.snapped(work, self.camera.to_world(p));
         // Alt breaks a smooth anchor's handles apart.
-        let alt = response.ctx.input(|i| i.modifiers.alt);
+        let (alt, shift) = response.ctx.input(|i| (i.modifiers.alt, i.modifiers.shift));
         // The other points picked on the same curve move along with the one held.
         let along: Vec<usize> = if part == 0 && work.selection.picked_nodes.contains(&(id, k)) {
             work.selection.picked_nodes.iter().filter(|n| n.0 == id && n.1 != k).map(|n| n.1).collect()
         } else {
             Vec::new()
+        };
+        let (world, lined) = if shift && !alt && part == 0 {
+            line_up::line_up_anchor(work, id, k, &along, world, line_up::LINE_UP_REACH_PX / self.camera.scale as f64)
+        } else {
+            (world, [None, None])
         };
         if let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id() == id) {
             if let Some((anchors, closed)) = v.curve_mut() {
@@ -129,6 +136,7 @@ impl View2dState {
             }
             v.paths = v.prim().paths();
         }
+        lined
     }
 
     /// A press on a point of a plain shape starts dragging the nearest one.
@@ -148,16 +156,19 @@ impl View2dState {
         if let Some((_, id, path, index)) = best {
             work.checkpoint();
             let start = work.doc.vectors.iter().find(|v| v.id() == id).map_or([0.0, 0.0], |v| v.paths[path].pts[index]);
-            self.drag = Drag::Node { id, path, index, start };
+            self.drag = Drag::Node { id, path, index, start, lined_up: [None, None] };
         }
     }
 
     /// The drags on a curve follow the pointer: a point or a handle, the box that picks points, a
     /// stretch of line. True when one of them is under way.
     fn follow_curve_drags(&mut self, work: &mut Work, response: &egui::Response, pointer: Option<Pos2>) -> bool {
-        if let (Drag::Handle { id, anchor, part }, Some(p)) = (&self.drag, pointer) {
+        if let (Drag::Handle { id, anchor, part, .. }, Some(p)) = (&self.drag, pointer) {
             let (id, k, part) = (*id, *anchor, *part);
-            self.drag_curve_part(work, response, (id, k, part), p);
+            let lined = self.drag_curve_part(work, response, (id, k, part), p);
+            if let Drag::Handle { lined_up, .. } = &mut self.drag {
+                *lined_up = lined;
+            }
             if response.drag_stopped() {
                 self.drag = Drag::None;
             }
@@ -274,7 +285,7 @@ impl View2dState {
                 work.selection.pick_node(id, anchor, shift);
             }
             work.checkpoint();
-            self.drag = Drag::Handle { id, anchor, part };
+            self.drag = Drag::Handle { id, anchor, part, lined_up: [None, None] };
         } else if let Some((id, k)) = self.camera.plain_point_at(work, p) {
             let shift = response.ctx.input(|i| i.modifiers.shift);
             work.selection.pick_node(id, k, shift);
@@ -282,7 +293,8 @@ impl View2dState {
     }
 
     /// A plain shape's point held and dragged goes where the pointer is, snapped, with the other
-    /// points picked on the same shape; let go, the drag ends.
+    /// points picked on the same shape; with Shift, lined up with the shape's other points. Let go,
+    /// the drag ends.
     fn follow_point_drag(&mut self, work: &mut Work, response: &egui::Response, pointer: Option<Pos2>) {
         if let (Drag::Node { id, path, index, .. }, Some(p)) = (&self.drag, pointer) {
             let (id, path, index) = (*id, *path, *index);
@@ -293,6 +305,15 @@ impl View2dState {
             } else {
                 Vec::new()
             };
+            // Alt holds all catching off, this too.
+            let (world, lined) = if response.ctx.input(|i| i.modifiers.shift && !i.modifiers.alt) {
+                line_up::line_up_point(work, id, (path, index), &along, world, line_up::LINE_UP_REACH_PX / self.camera.scale as f64)
+            } else {
+                (world, [None, None])
+            };
+            if let Drag::Node { lined_up, .. } = &mut self.drag {
+                *lined_up = lined;
+            }
             if let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id() == id) {
                 let was = v.paths[path].pts[index];
                 for k in along {
