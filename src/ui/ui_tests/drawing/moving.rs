@@ -476,3 +476,79 @@ fn a_turned_shape_keeps_its_own_box() {
     h.state_mut().work.map_selected(|p| [p[0] * 2.0, p[1]]);
     assert_eq!(h.state().work.doc.vectors[0].turn, 0.0);
 }
+
+/// The square of `job_with_square` with a second layer made and the square put on it, its handles
+/// on, snapping off; and a point on its left side with one 2 units to the right of it, on screen.
+fn square_on_a_second_layer() -> (Harness<'static, App>, u64, Pos2, Pos2) {
+    let mut h = job_with_square([5.0, 5.0]);
+    h.state_mut().drawing.view2d.snap = false;
+    h.state_mut().work.doc.layers.push(crate::project::Layer::named("Second"));
+    let layer = h.state().work.doc.layers.len() - 1;
+    h.state_mut().work.doc.vectors[0].layer = layer;
+    let id = h.state().work.doc.vectors[0].id();
+    h.state_mut().work.selection.handles_on = Some(vec![id]);
+    h.run();
+    let (lo, hi) = crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap();
+    let y = (lo[1] + hi[1]) / 2.0;
+    let camera = &h.state().drawing.view2d.camera;
+    let (from, to) = (camera.to_screen([lo[0], y]), camera.to_screen([lo[0] + 2.0, y]));
+    (h, id, from, to)
+}
+
+#[test]
+fn alt_drag_moves_a_copy_and_leaves_the_shape() {
+    let (mut h, id, from, to) = square_on_a_second_layer();
+    let original = h.state().work.doc.vectors[0].clone();
+    h.event(egui::Event::ModifiersChanged(Modifiers::ALT));
+    drag(&mut h, from, to);
+    h.event(egui::Event::ModifiersChanged(Modifiers::NONE));
+    h.run();
+    let doc = &h.state().work.doc;
+    assert_eq!(doc.vectors.len(), 2, "a copy made");
+    assert_eq!(doc.vectors[0].id(), id);
+    assert_eq!(doc.vectors[0].paths, original.paths, "the original stays where it was");
+    let copy = &doc.vectors[1];
+    assert_eq!(copy.layer, original.layer, "the copy on the original's layer");
+    let moved = crate::geom::bbox(&copy.paths).unwrap().0[0] - crate::geom::bbox(&original.paths).unwrap().0[0];
+    assert!((moved - 2.0).abs() < 0.05, "the copy is what moved: {moved}");
+    assert_eq!(h.state().work.selection.shapes, vec![copy.id()], "the copy is chosen");
+    h.key_press_modifiers(Modifiers::COMMAND, Key::Z);
+    h.run();
+    let doc = &h.state().work.doc;
+    assert_eq!(doc.vectors.len(), 1, "one undo takes the copy away");
+    assert_eq!(doc.vectors[0].paths, original.paths);
+}
+
+#[test]
+fn alt_click_makes_no_copy_and_a_plain_drag_only_moves() {
+    let (mut h, _, from, to) = square_on_a_second_layer();
+    h.event(egui::Event::ModifiersChanged(Modifiers::ALT));
+    click_at(&mut h, from);
+    h.event(egui::Event::ModifiersChanged(Modifiers::NONE));
+    h.run();
+    assert_eq!(h.state().work.doc.vectors.len(), 1, "a click makes no copy");
+    let id = h.state().work.doc.vectors[0].id();
+    h.state_mut().work.selection.shapes = vec![id];
+    h.state_mut().work.selection.handles_on = Some(vec![id]);
+    h.run();
+    let x = square_left(&h);
+    drag(&mut h, from, to);
+    assert_eq!(h.state().work.doc.vectors.len(), 1, "no copy without Alt");
+    assert!((square_left(&h) - x - 2.0).abs() < 0.05, "moved");
+}
+
+#[test]
+fn alt_drag_copies_a_shape_not_chosen_yet() {
+    let (mut h, id, from, to) = square_on_a_second_layer();
+    h.state_mut().work.selection.shapes.clear();
+    h.state_mut().work.selection.handles_on = None;
+    h.run();
+    h.event(egui::Event::ModifiersChanged(Modifiers::ALT));
+    drag(&mut h, from, to);
+    h.event(egui::Event::ModifiersChanged(Modifiers::NONE));
+    h.run();
+    let doc = &h.state().work.doc;
+    assert_eq!(doc.vectors.len(), 2);
+    assert_eq!(doc.vectors[0].id(), id);
+    assert!((crate::geom::bbox(&doc.vectors[1].paths).unwrap().0[0] - square_left(&h) - 2.0).abs() < 0.05);
+}

@@ -90,33 +90,9 @@ impl Clipboard {
         if self.shapes.is_empty() {
             return;
         }
-        work.checkpoint();
         // The copy goes exactly where the original is, to be moved from there by a known
-        // distance (the person's way: copy, paste, move in relative).
-        let items = self.shapes.clone();
-        work.selection.shapes.clear();
-        let mut pairs = Vec::new();
-        for mut v in items {
-            let original = v.id();
-            work.doc.renumber(&mut v);
-            pairs.push((original, v.id()));
-            // Each shape stays on its own layer (the person's report: a selection over several
-            // layers came back on one). A layer gone or locked since the copy gives the active one.
-            let kept = work.doc.layers.get(v.layer).is_some_and(|l| !l.locked);
-            if !kept {
-                v.layer = work.doc.active_layer;
-            }
-            // Pasted onto the sheet and side showing, wherever it was copied from.
-            v.sheet = work.doc.active_sheet;
-            v.face = work.doc.active_face;
-            work.selection.shapes.push(v.id());
-            work.doc.vectors.push(v);
-        }
-        let pasted = work.selection.shapes.clone();
-        work.doc.pieces_mut().sort_out_copies(&pasted);
-        work.doc.join_copies_to_toolpaths(&pairs);
-        // The copy comes selected with its handles showing, ready to be moved or sized, as the
-        // second click on a shape gives (seen by the person).
-        work.selection.handles_on = Some(work.selection.shapes.clone());
+        // distance (the person's way: copy, paste, move in relative). It comes selected with its
+        // handles showing, as the second click on a shape gives (seen by the person).
+        work.add_copies_in_place(self.shapes.clone());
     }
 }

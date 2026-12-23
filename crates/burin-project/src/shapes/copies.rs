@@ -22,6 +22,30 @@ impl Doc {
         made
     }
 
+    /// Copies of `items` put exactly where they are, as a paste or an Alt-drag makes them: each a
+    /// number of its own, on its own layer (the person's report: a selection over several layers came
+    /// back on one), or the active one when that layer is gone or locked; on the sheet and side
+    /// showing; in pieces and toolpaths as their originals are. The copies' numbers.
+    pub fn paste_copies(&mut self, items: Vec<Vector>) -> Vec<u64> {
+        let mut made = Vec::new();
+        let mut pairs = Vec::new();
+        for mut v in items {
+            let original = v.id();
+            self.renumber(&mut v);
+            pairs.push((original, v.id()));
+            if !self.layers.get(v.layer).is_some_and(|l| !l.locked) {
+                v.layer = self.active_layer;
+            }
+            v.sheet = self.active_sheet;
+            v.face = self.active_face;
+            made.push(v.id());
+            self.vectors.push(v);
+        }
+        self.pieces_mut().sort_out_copies(&made);
+        self.join_copies_to_toolpaths(&pairs);
+        made
+    }
+
     /// A new circle on `layer`, on the side and sheet being worked on. Gives its number.
     pub fn add_circle_at(&mut self, c: P, r: f64, layer: usize) -> u64 {
         let id = self.new_id();

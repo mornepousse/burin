@@ -70,6 +70,14 @@ impl Work {
         self.selection.shapes = self.doc.vectors.iter().filter(|v| self.doc.sight().can_pick(v)).map(|v| v.id()).collect();
     }
 
+    /// Copies of `items` made exactly where they are (a paste, an Alt-drag), as one step of undo:
+    /// they become the selection, with their handles showing, ready to be moved or sized.
+    pub(in crate::ui) fn add_copies_in_place(&mut self, items: Vec<Vector>) {
+        self.checkpoint();
+        self.selection.shapes = self.doc.paste_copies(items);
+        self.selection.handles_on = Some(self.selection.shapes.clone());
+    }
+
     pub(in crate::ui) fn delete_selected(&mut self) {
         if self.selection.shapes.is_empty() {
             return;
