@@ -21,9 +21,9 @@ const TAB_TO: f64 = 2.0 / 3.0;
 
 /// The ramp's settings; lengths in mm. The width is the step's.
 const SETTINGS: &[Setting] = &[
-    Setting::length("width", "Width", 120.0, 100.0, 1000.0),
-    Setting::length("rise", "Height of the step", 80.0, 60.0, 300.0),
-    Setting::length("run", "Length of the ramp", 300.0, 60.0, 1200.0),
+    Setting::length("width", "Width", 120.0, 0.1, 1000.0),
+    Setting::length("rise", "Height of the step", 80.0, 0.1, 300.0),
+    Setting::length("run", "Length of the ramp", 300.0, 0.1, 1200.0),
     Setting::count("ribs", "Ribs between the sides", 1, 0, 10),
 ];
 

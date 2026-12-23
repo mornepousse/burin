@@ -23,10 +23,10 @@ const FLOOR_TAB_SHARE: f64 = 0.5;
 
 /// The stand's settings; lengths in mm. The first row's height is of its board above the floor.
 const SETTINGS: &[Setting] = &[
-    Setting::length("width", "Width", 150.0, 80.0, 600.0),
-    Setting::count("rows", "Rows", 4, 2, 8),
-    Setting::length("row_depth", "Depth of a row", 30.0, 20.0, 120.0),
-    Setting::length("first", "Height of the first row", 40.0, 30.0, 300.0),
+    Setting::length("width", "Width", 150.0, 0.1, 600.0),
+    Setting::count("rows", "Rows", 4, 1, 8),
+    Setting::length("row_depth", "Depth of a row", 30.0, 0.1, 120.0),
+    Setting::length("first", "Height of the first row", 40.0, 0.1, 300.0),
     Setting::length("climb", "Height each row climbs", 15.0, 0.0, 80.0),
 ];
 

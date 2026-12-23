@@ -18,11 +18,11 @@ const RIM_ROOM: f64 = 4.0;
 /// is checked on the profile itself (see `GearProfile`): 6 is the smallest tooth size a cutter of 6 passes, for every
 /// number of teeth from 10 to 60.
 const SETTINGS: &[Setting] = &[
-    Setting::length("module", "Tooth size (pitch diameter per tooth)", 6.0, 6.0, 14.0),
-    Setting::count("teeth", "Teeth", 16, 10, 60),
-    Setting::length("axle", "Axle hole", 10.0, 3.0, 100.0),
+    Setting::length("module", "Tooth size (pitch diameter per tooth)", 6.0, 0.1, 14.0),
+    Setting::count("teeth", "Teeth", 16, 1, 60),
+    Setting::length("axle", "Axle hole", 10.0, 0.1, 100.0),
     Setting::choice("second", "Second gear", SECOND_GEARS, MATING),
-    Setting::count("mate_teeth", "Teeth of the second gear", 24, 10, 60).only_when("second", MATING),
+    Setting::count("mate_teeth", "Teeth of the second gear", 24, 1, 60).only_when("second", MATING),
 ];
 
 /// The model, as the catalogue lists it.

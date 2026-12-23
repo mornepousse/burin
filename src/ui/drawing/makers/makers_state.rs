@@ -30,6 +30,8 @@ pub(in crate::ui) struct MakersState {
     cutter: Option<f64>,
     /// The play left in joints.
     play: f64,
+    /// Every inside corner cleared by a dog-bone for the cutter, for every model; else left sharp.
+    reliefs: bool,
     /// How the pieces of a model jointed with fingers are put together: screws, bolts, finger width, handles.
     assembly: AssemblyForm,
     /// Write each piece's name on it.
@@ -50,6 +52,7 @@ impl Default for MakersState {
             thickness: None,
             cutter: None,
             play: FIRST_PLAY_MM,
+            reliefs: true,
             assembly: AssemblyForm::default(),
             labels: true,
             thumbnails: HashMap::new(),
@@ -118,11 +121,18 @@ impl MakersState {
     }
 
     /// How the pieces are put together: glued for a model not jointed with fingers, whatever was chosen for another.
+    /// The corners are cleared or left sharp for every model.
     fn assembly(&self) -> Assembly {
-        match self.chosen() {
+        let put_together = match self.chosen() {
             Some(maker) if maker.joints.has_fingers() => self.assembly.assembly(),
             _ => Assembly::glued(),
-        }
+        };
+        put_together.with_reliefs(self.reliefs)
+    }
+
+    /// The box that clears the inside corners with dog-bones, to change.
+    pub(super) fn reliefs_mut(&mut self) -> &mut bool {
+        &mut self.reliefs
     }
 
     /// The Assembly block, when the model chosen is jointed with fingers.
@@ -131,7 +141,7 @@ impl MakersState {
         let common = self.common(doc);
         let to_mm = mm_per_unit(doc);
         let sheet = doc.job.width().max(doc.job.height()) * to_mm;
-        self.assembly.show(ui, maker, to_mm, doc.job.unit(), [common.thickness(), common.cutter(), sheet]);
+        self.assembly.show(ui, maker, to_mm, doc.job.unit(), [common.thickness(), common.cutter(), sheet], self.reliefs);
     }
 
     /// The board's thickness, in mm, brought within the boards a model takes.

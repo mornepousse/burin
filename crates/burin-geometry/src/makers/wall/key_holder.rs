@@ -11,11 +11,11 @@ use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece
 /// part that rises at its end.
 const SETTINGS: &[Setting] = &[
     Setting::count("hooks", "Hooks", 5, 1, 12),
-    Setting::length("pitch", "Space from hook to hook", 35.0, 28.0, 120.0),
-    Setting::length("reach", "Distance from the wall", 45.0, 25.0, 150.0),
-    Setting::length("arm", "Thickness of the arm", 25.0, 12.0, 60.0),
-    Setting::length("lip", "Height of the lip above the arm", 25.0, 8.0, 80.0),
-    Setting::length("lip_width", "Width of the lip", 15.0, 10.0, 40.0),
+    Setting::length("pitch", "Space from hook to hook", 35.0, 0.1, 120.0),
+    Setting::length("reach", "Distance from the wall", 45.0, 0.1, 150.0),
+    Setting::length("arm", "Thickness of the arm", 25.0, 0.1, 60.0),
+    Setting::length("lip", "Height of the lip above the arm", 25.0, 0.1, 80.0),
+    Setting::length("lip_width", "Width of the lip", 15.0, 0.1, 40.0),
     HANG_HOLE,
     HANG_SINK,
 ];

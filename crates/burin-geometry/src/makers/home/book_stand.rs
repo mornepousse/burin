@@ -16,11 +16,11 @@ const TAB_TO: f64 = 2.0 / 3.0;
 
 /// The stand's settings; lengths in mm. The rest's length is up its slope, the depth is the book's.
 const SETTINGS: &[Setting] = &[
-    Setting::length("width", "Width", 297.0, 120.0, 600.0),
-    Setting::length("length", "Length of the rest", 210.0, 80.0, 400.0),
-    Setting::length("depth", "Depth of the shelf", 40.0, 10.0, 120.0),
-    Setting::angle("lean", "Angle from the table", 75.0, 50.0, 85.0),
-    Setting::length("under", "Height under the shelf", 25.0, 10.0, 100.0),
+    Setting::length("width", "Width", 297.0, 0.1, 600.0),
+    Setting::length("length", "Length of the rest", 210.0, 0.1, 400.0),
+    Setting::length("depth", "Depth of the shelf", 40.0, 0.1, 120.0),
+    Setting::angle("lean", "Angle from the table", 75.0, 1.0, 85.0),
+    Setting::length("under", "Height under the shelf", 25.0, 0.1, 100.0),
 ];
 
 /// The model, as the catalogue lists it.

@@ -16,10 +16,10 @@ const DIGITS_SHARE: f64 = 0.6;
 /// The gauge's settings; lengths in mm. The sizes are the width of the slot at each step, counted from the
 /// narrowest, at the bottom.
 const SETTINGS: &[Setting] = &[
-    Setting::length("smallest", "Smallest size", 6.5, 1.0, 30.0),
+    Setting::length("smallest", "Smallest size", 6.5, 0.1, 30.0),
     Setting::length("growth", "Growth from one size to the next", 0.5, 0.1, 5.0),
-    Setting::count("sizes", "Sizes", 12, 2, 24),
-    Setting::length("step", "Length of a step", 12.0, 6.0, 40.0),
+    Setting::count("sizes", "Sizes", 12, 1, 24),
+    Setting::length("step", "Length of a step", 12.0, 0.1, 40.0),
 ];
 
 /// The model, as the catalogue lists it.

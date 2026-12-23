@@ -21,8 +21,8 @@ const ARC_STEP: f64 = 0.5;
 /// The pieces' settings; lengths in mm. A wall of 0 makes every layer whole.
 const SETTINGS: &[Setting] = &[
     Setting::choice("shape", "Shape", CHOICES, WHOLE_SET),
-    Setting::length("square", "Side of a square", 40.0, 30.0, 100.0),
-    Setting::count("layers", "Layers of board in a block", 3, 2, 8),
+    Setting::length("square", "Side of a square", 40.0, 0.1, 100.0),
+    Setting::count("layers", "Layers of board in a block", 3, 1, 8),
     Setting::length("wall", "Wall round the hollow (0 for whole layers)", 10.0, 0.0, 30.0),
     Setting::count("sets", "Sets of pieces", 1, 1, 4),
 ];

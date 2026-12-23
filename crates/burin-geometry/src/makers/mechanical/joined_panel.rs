@@ -6,9 +6,9 @@ use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece
 
 /// The panel's settings; lengths in mm. No part is longer than the longest part, tails and all.
 const SETTINGS: &[Setting] = &[
-    Setting::length("width", "Width", 500.0, 100.0, 3000.0),
-    Setting::length("height", "Height", 250.0, 100.0, 3000.0),
-    Setting::length("part", "Longest part", 300.0, 250.0, 1200.0),
+    Setting::length("width", "Width", 500.0, 0.1, 3000.0),
+    Setting::length("height", "Height", 250.0, 0.1, 3000.0),
+    Setting::length("part", "Longest part", 300.0, 0.1, 1200.0),
 ];
 
 /// The model, as the catalogue lists it.

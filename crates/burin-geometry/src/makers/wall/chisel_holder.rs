@@ -15,12 +15,12 @@ const EDGE: f64 = 10.0;
 
 /// The holder's settings; lengths in mm. The tool's width and thickness are those of its blade.
 const SETTINGS: &[Setting] = &[
-    Setting::count("tools", "Tools", 5, 2, 12),
-    Setting::length("tool_width", "Width of a tool", 20.0, 6.0, 80.0),
-    Setting::length("tool_thickness", "Thickness of a tool", 8.0, 4.5, 30.0),
-    Setting::length("gap", "Board between tools", 12.0, 8.0, 60.0),
-    Setting::length("depth", "Depth of a shelf", 50.0, 30.0, 200.0),
-    Setting::length("space", "Space between the two shelves", 80.0, 30.0, 300.0),
+    Setting::count("tools", "Tools", 5, 1, 12),
+    Setting::length("tool_width", "Width of a tool", 20.0, 0.1, 80.0),
+    Setting::length("tool_thickness", "Thickness of a tool", 8.0, 0.1, 30.0),
+    Setting::length("gap", "Board between tools", 12.0, 0.1, 60.0),
+    Setting::length("depth", "Depth of a shelf", 50.0, 0.1, 200.0),
+    Setting::length("space", "Space between the two shelves", 80.0, 0.1, 300.0),
     HANG_HOLE,
     HANG_SINK,
 ];

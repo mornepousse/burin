@@ -22,14 +22,14 @@ const DROP_SHARE: f64 = 0.5;
 
 /// The board's settings; lengths in mm. The tab is the height of a hook's tab, so of a slot.
 const SETTINGS: &[Setting] = &[
-    Setting::count("columns", "Slots in a row", 4, 2, 10),
+    Setting::count("columns", "Slots in a row", 4, 1, 10),
     Setting::count("rows", "Rows", 3, 1, 10),
-    Setting::length("pitch_x", "Space between slots along a row", 45.0, 30.0, 120.0),
-    Setting::length("pitch_y", "Space between rows", 55.0, 52.0, 150.0),
-    Setting::length("tab", "Height of a hook's tab", 30.0, 12.0, 80.0),
+    Setting::length("pitch_x", "Space between slots along a row", 45.0, 0.1, 120.0),
+    Setting::length("pitch_y", "Space between rows", 55.0, 0.1, 150.0),
+    Setting::length("tab", "Height of a hook's tab", 30.0, 0.1, 80.0),
     Setting::count("hooks", "Hooks", 3, 1, 20),
-    Setting::length("reach", "Distance of a hook from the board", 55.0, 30.0, 150.0),
-    Setting::length("lip", "Height of a hook's lip", 20.0, 8.0, 60.0),
+    Setting::length("reach", "Distance of a hook from the board", 55.0, 0.1, 150.0),
+    Setting::length("lip", "Height of a hook's lip", 20.0, 0.1, 60.0),
     HANG_HOLE,
     HANG_SINK,
 ];

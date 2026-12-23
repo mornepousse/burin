@@ -21,9 +21,9 @@ const UNDER_NOTCH: f64 = 24.0;
 
 /// The holder's settings; lengths in mm. The roll's width is the space between the two arms.
 const SETTINGS: &[Setting] = &[
-    Setting::length("roll_width", "Width of the roll", 100.0, 30.0, 400.0),
-    Setting::length("roll_diameter", "Diameter of the roll", 120.0, 50.0, 300.0),
-    Setting::length("axle", "Diameter of the dowel", 14.0, 8.0, 40.0),
+    Setting::length("roll_width", "Width of the roll", 100.0, 0.1, 400.0),
+    Setting::length("roll_diameter", "Diameter of the roll", 120.0, 0.1, 300.0),
+    Setting::length("axle", "Diameter of the dowel", 14.0, 0.1, 40.0),
     HANG_HOLE,
     HANG_SINK,
 ];

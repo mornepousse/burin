@@ -2,16 +2,8 @@
 
 use crate::geom::{inside_even_odd, signed_area, Path, P};
 use crate::makers::screws::crosses_itself;
-use crate::makers::{catalogue, Common, Maker, MakerProblem, Piece, Setting, SettingKind, Values};
+use crate::makers::{catalogue, Common, Maker, Piece, Setting, SettingKind, Values};
 use std::collections::HashSet;
-
-/// A cutter thin enough for the narrowest cut any model makes at the smallest of its settings, in mm.
-const THIN_CUTTER: f64 = 1.0;
-
-/// The (model, setting) pairs whose smallest value a 6 mm cutter can't cut, though a thinner one can, and why the
-/// range still goes there.
-const CUTTER_ONLY: &[(&str, &str, &str)] =
-    &[("drill_gauge", "smallest", "the gauge measures small drills too: its smallest size is any the cutter can cut, down to 1 mm")];
 
 fn common() -> Common {
     Common::new(18.0, 6.0, 0.1)
@@ -118,47 +110,6 @@ fn every_setting_at_its_ends_gives_pieces_or_a_problem() {
                 let _ = maker.pieces(&values, &common());
             }
         }
-    }
-}
-
-/// What a model builds with one setting at `v` and the others at their start, put together as it starts, on an
-/// 18 mm board with this cutter.
-fn built_with(maker: &Maker, setting: &Setting, v: f64, cutter: f64) -> Result<Vec<Piece>, MakerProblem> {
-    let mut values = Values::starting(maker.settings);
-    values.set(setting, v);
-    maker.pieces(&values, &Common::new(18.0, cutter, 0.1).with_assembly(maker.assembly))
-}
-
-/// Every length, angle and count of every model not jointed with fingers at its smallest, the others at their start,
-/// builds pieces on an 18 mm board with a 6 mm cutter, put together as the model starts: no minimum is one the model
-/// always refuses. A jointed model's settings go down to what the geometry needs, so at their smallest it may say why
-/// it can't build instead (`what_is_built_with_each_length_and_count_at_its_ends…` checks what it builds). The
-/// only exceptions are named in [`CUTTER_ONLY`], and each of them builds with a thin cutter. The largest values are
-/// not asked to build with the others at their start (a hole pattern's 50 columns need a wider plate); they give
-/// pieces or a problem, as `every_setting_at_its_ends_gives_pieces_or_a_problem` checks.
-#[test]
-fn the_smallest_value_of_every_setting_builds_at_the_others_start() {
-    let mut refused: Vec<String> = Vec::new();
-    let mut excused: HashSet<(&str, &str)> = HashSet::new();
-    for maker in catalogue().iter().filter(|m| !m.joints.has_fingers()) {
-        for setting in maker.settings.iter().filter(|s| !matches!(s.kind(), SettingKind::Check | SettingKind::Choice(_))) {
-            let [smallest, _] = ends(setting);
-            let result = built_with(maker, setting, smallest, 6.0);
-            let allowed = CUTTER_ONLY.iter().any(|(m, s, _)| *m == maker.key && *s == setting.key());
-            let cutter_only =
-                matches!(result, Err(MakerProblem::NarrowerThanCutter { .. })) && built_with(maker, setting, smallest, THIN_CUTTER).is_ok();
-            match result {
-                Err(_) if allowed && cutter_only => {
-                    excused.insert((maker.key, setting.key()));
-                }
-                Err(problem) => refused.push(format!("{} with {} at {smallest}: {problem:?}", maker.key, setting.key())),
-                Ok(_) => {}
-            }
-        }
-    }
-    assert!(refused.is_empty(), "{refused:#?}");
-    for (maker, setting, _) in CUTTER_ONLY {
-        assert!(excused.contains(&(*maker, *setting)), "{maker} {setting} is excused a refusal it no longer has");
     }
 }
 

@@ -62,19 +62,19 @@
 # "Placed by Bottom" + "Import a file: drawing, picture or 3D model"
 # drag
   3 left=Draw(Rect) dragging=true
-  4 shown=4537
-  5 shown=688e
-  6 left=Draw(Rect editing) shapes=[8] dragging=false undo=3/0 project=dccec1e4 shown=19d5
-  7 shown=4539
+  4 shown=191c
+  5 shown=0c5b
+  6 left=Draw(Rect editing) shapes=[8] dragging=false undo=3/0 project=9f7312d3 shown=681a
+  7 shown=0d89
 # copy
-  1 copied=1 shown=158f
+  1 copied=1 shown=d07e
   2 (text to the clipboard)
 # "Placed by Top"
-  1 shown=d4dc
+  1 shown=5250
 # "Layers"
-  1 left=none tab=Layers shown=951a
+  1 left=none tab=Layers shown=364b
 # "Show or hide Layer 1"
-  1 project=bff44bc1
+  1 project=979a3e4c
 # click the drawing + key Alt+X
   1 shapes=[] shown=8d0a
 # "Grid settings"
@@ -90,7 +90,7 @@
 # drag
 # wheel
 # "Show or hide Layer 1"
-  1 project=dccec1e4
+  1 project=9f7312d3
 # type "π"
 # "Edge of the toolpath panel"
 # key C
@@ -104,7 +104,7 @@
 # "3D View"
 # key Space + key Num1
 # "+"
-  1 from=[1410 999] to [1498 911] undo=4/0 project=d7db5f01
+  1 from=[1410 999] to [1498 911] undo=4/0 project=9c9ee038
   2 shown=cc5b
 # "Library"
   1 tab=Clipart shown=9447
@@ -132,7 +132,7 @@
   1 shown=2240 (text to the clipboard)
 # drag
 # "Heart"
-  1 view=2D shapes=[9] from=[921 830] to [971 780] undo=5/0 project=9fc4489c shown=faba
+  1 view=2D shapes=[9] from=[921 830] to [971 780] undo=5/0 project=f78582a3 shown=faba
   2 shown=1b4a
 # click the drawing
 # "Cross" + "Draw"
@@ -155,7 +155,7 @@
   1 shown=5043
 # click the drawing
 # type "-0" + "Join letters that touch"
-  1 left=Draw(Text editing) shapes=[10] undo=6/0 project=b62d0fe6 shown=9969
+  1 left=Draw(Text editing) shapes=[10] undo=6/0 project=9d2cfae9 shown=9969
   2 shown=70fa
 # "Close"
   1 left=none
@@ -178,30 +178,30 @@
   1 shown=959a
 # drag
   3 dragging=true
-  4 shown=e867
-  5 shown=2ac0
-  6 left=Draw(Arc editing) shapes=[11] dragging=false undo=7/0 project=345ad04c shown=86fb
-  7 shown=2126
+  4 shown=9f96
+  5 shown=079b
+  6 left=Draw(Arc editing) shapes=[11] dragging=false undo=7/0 project=6f69a0f6 shown=50f7
+  7 shown=f5a7
 # "Layers"
-  1 left=none tab=Layers shown=642f
+  1 left=none tab=Layers shown=49f6
 # "Snap to grid" + "Snap to grid"
 # type "-1e-9"
 # "OK" + "Side ruler"
 # right click
 # type "8*3"
-  1 shown=4196
+  1 shown=7133
 # "Side ruler"
-  1 shown=642f
+  1 shown=49f6
 # type "2.5"
 # "Help"
-  2 shown=d0d9
+  2 shown=1018
 # "End Mill (0.25 inch)"
-  1 shown=69db
-  2 shown=5791
+  1 shown=7843
+  2 shown=3fb5
 # key G + key Alt+S
   1 status="Select two or more shapes to group."
 # cut
-  1 shapes=[] copied=1 undo=8/0 project=60201f83 shown=fb32
+  1 shapes=[] copied=1 undo=8/0 project=6199b130 shown=fb32
   2 (text to the clipboard)
 # "End Mill (0.25 inch)"
 # "Stock & origin..."
@@ -217,28 +217,28 @@
   1 status="Select a group to ungroup."
 # key Shift+V
 # paste
-  1 shapes=[1] handles=Some(1) undo=1/0 dirty=true project=cb9d8655 shown=5ce2
+  1 shapes=[1] handles=Some(1) undo=1/0 dirty=true project=582129f4 shown=c9c4
 # "Close window"
-  2 windows=["Document Variables"] shown=17d9
+  2 windows=["Document Variables"] shown=882e
 # click the drawing
 # "File"
-  2 shown=6038
+  2 shown=acde
 # "Paste" + "Exit"
-  2 shown=17d9
+  2 shown=882e
 # "Zoom to selection"
-  1 from=[794 561] to [815 540]
+  1 from=[793 561] to [815 540]
 # key Ctrl+Home + "Drill toolpath"
   1 right=Op(Drill None)
 # "Zoom to box" + "Tool list"
-  1 shown=ba04
+  1 shown=488c
 # "Peck: come up to clear the chips" + key F2
-  1 shown=0b4b
+  1 shown=d385
 # "Datum Centre"
-  1 project=ab78e556 shown=7bd4
+  1 project=8360cdeb shown=523f
 # "×"
   1 leaving=Some(CloseTab)
 # type "100"
-  1 shown=b9d7
+  1 shown=c2df
 # drag
 # "Copy" + type "-3"
   1 leaving=None
@@ -276,7 +276,7 @@
   3 dragging=true
   6 dragging=false
 # "Close the form"
-  1 left=none from=[921 844] to [971 794] status="Select two or more shapes to group." undo=8/0 project=60201f83 shown=beac
+  1 left=none from=[921 844] to [971 794] status="Select two or more shapes to group." undo=8/0 project=6199b130 shown=beac
   2 from=[921 830] to [971 780] shown=cd70
 # drag
   3 dragging=true
@@ -303,7 +303,7 @@
 # key Ctrl+Home + click the drawing
 # type "8*3"
 # key F2 + "Leaf"
-  1 shapes=[12] undo=9/0 project=75506744 shown=52db
+  1 shapes=[12] undo=9/0 project=d57962a5 shown=52db
 # right click
   1 shown=2511
 # "Open" + key F5
@@ -316,7 +316,7 @@
   3 dragging=true
   6 dragging=false
 # click the drawing
-  1 shapes=[] from=[380 830] to [430 780] status="Working on sheet 1." project=430d71e1 shown=4172
+  1 shapes=[] from=[380 830] to [430 780] status="Working on sheet 1." project=31d68a76 shown=4172
   2 shown=0034
 # wheel
   1 from=[257 820] to [319 758]
@@ -330,11 +330,11 @@
 # "Edge of the left panel" + type "(2+3)*4"
 # "Show the 3D model"
 # "Flower"
-  1 view=2D shapes=[13] undo=10/0 project=e87511fd shown=fbbf
+  1 view=2D shapes=[13] undo=10/0 project=7cdade1c shown=fbbf
 # key Alt+G + "Sheets"
   1 shown=a481
 # "Gear"
-  1 shapes=[14] undo=11/0 project=0637b7c9 shown=a497
+  1 shapes=[14] undo=11/0 project=40ab0b46 shown=a497
 # key Ctrl+Equals + type "100"
   1 shown=0f81
   2 shown=67f4
@@ -372,13 +372,13 @@
   2 from=[579 896] to [654 821] shown=2725
 # click the drawing
 # "Close the form"
-  1 left=none from=[382 817] to [437 762] status="Working on sheet 1." undo=11/0 dirty=true project=0637b7c9 shown=4b3a
-  2 from=[382 803] to [437 748] shown=222c
+  1 left=none from=[382 817] to [437 762] status="Working on sheet 1." undo=11/0 dirty=true project=40ab0b46 shown=4b3a
+  2 from=[382 803] to [437 748] shown=c886
 # key Ctrl+N
   1 left=Job(new) right=List shut tab=Drawing from=[579 896] to [654 821] status="Ready" undo=0/0 dirty=false project=3b5e2bd2 shown=2725
 # cut
 # "×"
-  1 left=none leaving=Some(CloseTab) from=[382 817] to [437 762] status="Working on sheet 1." undo=11/0 dirty=true project=0637b7c9 shown=ad13
+  1 left=none leaving=Some(CloseTab) from=[382 817] to [437 762] status="Working on sheet 1." undo=11/0 dirty=true project=40ab0b46 shown=ad13
 # "×"
   1 shown=80c6
 # key Shift+V
@@ -399,7 +399,7 @@
   3 dragging=true
   6 dragging=false
 # click the drawing
-  1 from=[976 817] to [1031 762] status="Working on sheet 2." project=f81e496c
+  1 from=[976 817] to [1031 762] status="Working on sheet 2." project=c4f35035
 # drag
   3 dragging=true
   6 dragging=false

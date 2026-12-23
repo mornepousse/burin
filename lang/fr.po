@@ -12253,8 +12253,8 @@ msgstr "Mettre sur le calque"
 msgid "Corner reliefs (dog-bones)"
 msgstr "Dégagements d'angle (os de chien)"
 
-msgid "A round cutter can't cut a square inside corner: a dog-bone goes past it, so the finger that goes in fits to the end. Untick for a laser, or to square the corners by hand."
-msgstr "Une fraise ronde ne coupe pas un angle rentrant carré : un os de chien passe au-delà, pour que le doigt qui s'y emboîte aille jusqu'au bout. Décochez pour un laser, ou pour équarrir les angles à la main."
+msgid "A round cutter can't cut a square inside corner: a dog-bone goes past it, so the part that goes in fits to the end. Untick for a laser, or to square the corners by hand."
+msgstr "Une fraise ronde ne coupe pas un angle rentrant carré : un os de chien passe au-delà, pour que la pièce qui s'y emboîte aille jusqu'au bout. Décochez pour un laser, ou pour équarrir les angles à la main."
 
 msgid "Snap to grid (hold Alt to move freely)"
 msgstr "Accrocher à la grille (maintenir Alt pour bouger librement)"
@@ -12270,3 +12270,6 @@ msgstr "Auto"
 
 msgid "Step now: {} {unit}"
 msgstr "Pas actuel : {} {unit}"
+
+msgid "These sizes leave no room for the pieces: make them larger."
+msgstr "Ces dimensions ne laissent pas de place aux pièces : agrandissez-les."

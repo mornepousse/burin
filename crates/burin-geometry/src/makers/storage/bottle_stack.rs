@@ -13,10 +13,10 @@ const BEAM_BOARDS: f64 = 2.0;
 
 /// The stand's settings; lengths in mm. The scoop depth is how far a bottle sinks into a cradle.
 const SETTINGS: &[Setting] = &[
-    Setting::length("bottle", "Bottle diameter", 80.0, 40.0, 200.0),
+    Setting::length("bottle", "Bottle diameter", 80.0, 0.1, 200.0),
     Setting::count("bottles", "Bottles in a row", 3, 1, 8),
-    Setting::length("depth", "Depth", 80.0, 75.0, 400.0),
-    Setting::length("sink", "Scoop depth", 20.0, 5.0, 100.0),
+    Setting::length("depth", "Depth", 80.0, 0.1, 400.0),
+    Setting::length("sink", "Scoop depth", 20.0, 0.1, 100.0),
 ];
 
 /// The model, as the catalogue lists it.

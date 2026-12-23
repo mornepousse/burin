@@ -4,7 +4,7 @@ use super::common::Common;
 use super::piece::Piece;
 use super::problem::MakerProblem;
 use crate::geom::regions::shrunk;
-use crate::geom::P;
+use crate::geom::{signed_area, P};
 
 /// How finely the round corners of a shrunk outline are drawn, as a share of their radius: only
 /// whether anything is left matters here.
@@ -50,4 +50,22 @@ fn deepest_inset(outline: &[P], most: f64) -> f64 {
         }
     }
     fits
+}
+
+/// Refuses pieces that are no pieces: an outline of fewer than three points, with a point that is not a number, or
+/// turning clockwise or flat, as when sizes so small leave nothing to cut. A model says why when it knows; this is for
+/// the sizes it has no sentence for.
+pub fn sound(pieces: &[Piece]) -> Result<(), MakerProblem> {
+    let loops_are_sound = |piece: &Piece| {
+        let cuts = piece.cuts().iter().map(Vec::as_slice);
+        let pockets = piece.pockets().iter().map(|(pocket, _)| pocket.as_slice());
+        cuts.chain(pockets).all(|points| points.len() >= 3 && points.iter().all(|p| p.iter().all(|v| v.is_finite())))
+    };
+    let outline_is_sound =
+        |outline: &[P]| outline.len() >= 3 && outline.iter().all(|p| p.iter().all(|v| v.is_finite())) && signed_area(outline) > 0.0;
+    if pieces.iter().all(|piece| outline_is_sound(piece.outline()) && loops_are_sound(piece)) {
+        Ok(())
+    } else {
+        Err(MakerProblem::NoRoom { what: "These sizes leave no room for the pieces: make them larger." })
+    }
 }

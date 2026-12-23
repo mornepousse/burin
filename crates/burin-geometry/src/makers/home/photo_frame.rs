@@ -17,13 +17,13 @@ const STAND_SHARE: f64 = 0.6;
 /// The frame's settings; lengths in mm. The overlap is how far the front covers the edge of the photograph,
 /// the mat's width how far the mat does.
 const SETTINGS: &[Setting] = &[
-    Setting::length("width", "Photograph width", 100.0, 40.0, 400.0),
-    Setting::length("height", "Photograph height", 150.0, 40.0, 400.0),
-    Setting::length("frame", "Width of the frame", 25.0, 12.0, 80.0),
-    Setting::length("overlap", "Edge of the photograph the front covers", 6.0, 2.0, 20.0),
+    Setting::length("width", "Photograph width", 100.0, 0.1, 400.0),
+    Setting::length("height", "Photograph height", 150.0, 0.1, 400.0),
+    Setting::length("frame", "Width of the frame", 25.0, 0.1, 80.0),
+    Setting::length("overlap", "Edge of the photograph the front covers", 6.0, 0.1, 20.0),
     Setting::choice("mat", "Mat", &["No mat", "With a mat"], 1),
-    Setting::length("mat_width", "Width of the mat", 15.0, 8.0, 60.0).only_when("mat", WITH_MAT),
-    Setting::angle("lean", "Angle from the table", 75.0, 45.0, 80.0),
+    Setting::length("mat_width", "Width of the mat", 15.0, 0.1, 60.0).only_when("mat", WITH_MAT),
+    Setting::angle("lean", "Angle from the table", 75.0, 1.0, 80.0),
 ];
 
 /// The model, as the catalogue lists it.

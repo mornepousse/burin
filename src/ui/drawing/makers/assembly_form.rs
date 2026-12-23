@@ -1,5 +1,5 @@
-//! The Assembly block of the Make tab: screw holes, bolts and nuts, the width of the fingers, the dog-bones in
-//! the inside corners and the handles, for every model jointed with fingers. What is chosen is kept in mm,
+//! The Assembly block of the Make tab: screw holes, bolts and nuts, the width of the fingers and the handles, for
+//! every model jointed with fingers. What is chosen is kept in mm,
 //! whatever model is open, like the board and the cutter.
 
 use crate::boxes::Nut;
@@ -38,13 +38,10 @@ pub(super) struct AssemblyForm {
     split: bool,
     /// The length pieces are split at, in mm; none yet until the box is first ticked.
     split_length: f64,
-    /// Every inside corner cleared by a dog-bone for the cutter; else left sharp.
-    reliefs: bool,
 }
 
 impl Default for AssemblyForm {
-    /// Glued: no screws, the models' own fingers, the corners cleared, no handle, with the sizes to start with when
-    /// they are asked for.
+    /// Glued: no screws, the models' own fingers, no handle, with the sizes to start with when they are asked for.
     fn default() -> Self {
         AssemblyForm {
             screws: false,
@@ -59,7 +56,6 @@ impl Default for AssemblyForm {
             stackable: false,
             split: false,
             split_length: 0.0,
-            reliefs: true,
         }
     }
 }
@@ -90,7 +86,7 @@ impl AssemblyForm {
         if self.split {
             assembly = assembly.with_split_longer_than(self.split_length);
         }
-        assembly.with_handle(handle).with_reliefs(self.reliefs)
+        assembly.with_handle(handle)
     }
 
     /// Starts from what a model is first made with: its stacking and its handle, with their sizes; the rest stays
@@ -106,26 +102,19 @@ impl AssemblyForm {
     }
 
     /// The block, for a model jointed in this way: `to_mm` mm to a unit of the job, `thickness` the board's in mm,
-    /// `cutter` the cutter's, and `sheet` the longer side of the job's sheet in mm.
-    pub(super) fn show(&mut self, ui: &mut Ui, maker: &Maker, to_mm: f64, unit: &str, [thickness, cutter, sheet]: [f64; 3]) {
+    /// `cutter` the cutter's, and `sheet` the longer side of the job's sheet in mm; `reliefs` whether the inside corners
+    /// are cleared, which the handles' note says.
+    pub(super) fn show(&mut self, ui: &mut Ui, maker: &Maker, to_mm: f64, unit: &str, [thickness, cutter, sheet]: [f64; 3], reliefs: bool) {
         crate::ui::small_caps(ui, tr("Assembly"));
         self.screw_rows(ui, to_mm, unit, cutter);
         self.finger_row(ui, to_mm, unit, thickness);
-        self.reliefs_row(ui);
         if maker.stackable {
             self.stackable_row(ui);
         }
         self.split_row(ui, to_mm, unit, sheet);
         if maker.joints.has_handles() {
-            self.handle_rows(ui, to_mm, unit);
+            self.handle_rows(ui, to_mm, unit, reliefs);
         }
-    }
-
-    /// The dog-bones in the inside corners, or sharp corners.
-    fn reliefs_row(&mut self, ui: &mut Ui) {
-        ui.checkbox(&mut self.reliefs, tr("Corner reliefs (dog-bones)")).on_hover_text(tr(
-            "A round cutter can't cut a square inside corner: a dog-bone goes past it, so the finger that goes in fits to the end. Untick for a laser, or to square the corners by hand.",
-        ));
     }
 
     /// Feet under the walls and recesses in their tops, so an identical model sits on this one.
@@ -206,7 +195,7 @@ impl AssemblyForm {
     }
 
     /// The style of the handles on the walls that take them, and its sizes.
-    fn handle_rows(&mut self, ui: &mut Ui, to_mm: f64, unit: &str) {
+    fn handle_rows(&mut self, ui: &mut Ui, to_mm: f64, unit: &str, reliefs: bool) {
         ui.label(RichText::new(tr("Handles")).strong()).on_hover_text(tr("On the walls of the model that take them."));
         let names = [tr("No handle"), tr("Hand hole"), tr("Raised handle"), tr("Finger notch")];
         if let Some(k) = crate::ui::pills(ui, &names, self.handle) {
@@ -238,7 +227,7 @@ impl AssemblyForm {
             }
             _ => {}
         }
-        if self.handle != NO_HANDLE && self.reliefs {
+        if self.handle != NO_HANDLE && reliefs {
             let note = tr("Every inside corner is cleared for the cutter.");
             ui.label(RichText::new(note).size(11.5).color(MUTED()));
         }

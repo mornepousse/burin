@@ -11,8 +11,8 @@ use crate::makers::{Assembly, Common, Family, Joints, Maker, MakerProblem, Piece
 /// The box's settings; lengths in mm. The radius is from the middle to an inside corner.
 const SETTINGS: &[Setting] = &[
     Setting::count("sides", "Sides", 8, 3, 12),
-    Setting::length("radius", "Radius to the inside corners", 90.0, 40.0, 600.0),
-    Setting::length("height", "Height of the walls", 90.0, 30.0, 600.0),
+    Setting::length("radius", "Radius to the inside corners", 90.0, 0.1, 600.0),
+    Setting::length("height", "Height of the walls", 90.0, 0.1, 600.0),
     Setting::choice("top", "Top", TOPS, 0),
 ];
 

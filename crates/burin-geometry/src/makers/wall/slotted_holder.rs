@@ -13,10 +13,10 @@ const BEHIND: f64 = 25.0;
 
 /// The holder's settings; lengths in mm.
 const SETTINGS: &[Setting] = &[
-    Setting::count("slots", "Slots", 5, 2, 12),
-    Setting::length("slot_width", "Width of a slot", 10.0, 9.0, 40.0),
-    Setting::length("slot_depth", "Depth of a slot", 60.0, 15.0, 250.0),
-    Setting::length("gap", "Board between slots", 20.0, 10.0, 80.0),
+    Setting::count("slots", "Slots", 5, 1, 12),
+    Setting::length("slot_width", "Width of a slot", 10.0, 0.1, 40.0),
+    Setting::length("slot_depth", "Depth of a slot", 60.0, 0.1, 250.0),
+    Setting::length("gap", "Board between slots", 20.0, 0.1, 80.0),
     HANG_HOLE,
     HANG_SINK,
 ];

@@ -23,9 +23,9 @@ const QUARTER_STEPS: usize = 12;
 
 /// The display's settings; lengths in mm.
 const SETTINGS: &[Setting] = &[
-    Setting::length("width", "Width", 150.0, 120.0, 400.0),
-    Setting::length("height", "Height", 200.0, 180.0, 500.0),
-    Setting::length("depth", "Depth of the shelf", 40.0, 20.0, 120.0),
+    Setting::length("width", "Width", 150.0, 0.1, 400.0),
+    Setting::length("height", "Height", 200.0, 0.1, 500.0),
+    Setting::length("depth", "Depth of the shelf", 40.0, 0.1, 120.0),
     Setting::length("radius", "Radius of the top corners", 8.0, 0.0, 30.0),
 ];
 

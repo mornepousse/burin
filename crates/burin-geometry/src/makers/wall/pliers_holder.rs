@@ -18,11 +18,11 @@ const WOOD_LEFT: f64 = 10.0;
 /// The holder's settings; lengths in mm. The space is from the middle of one notch to the middle of the next.
 const SETTINGS: &[Setting] = &[
     Setting::count("pliers", "Pliers", 4, 1, 10),
-    Setting::length("space", "Space between pliers", 60.0, 30.0, 150.0),
-    Setting::length("notch", "Width of a notch", 14.0, 9.0, 40.0),
-    Setting::length("notch_depth", "Depth of a notch", 20.0, 8.0, 60.0),
-    Setting::length("reach", "Distance from the wall to the bar", 70.0, 40.0, 200.0),
-    Setting::length("bar", "Height of the bar", 60.0, 30.0, 150.0),
+    Setting::length("space", "Space between pliers", 60.0, 0.1, 150.0),
+    Setting::length("notch", "Width of a notch", 14.0, 0.1, 40.0),
+    Setting::length("notch_depth", "Depth of a notch", 20.0, 0.1, 60.0),
+    Setting::length("reach", "Distance from the wall to the bar", 70.0, 0.1, 200.0),
+    Setting::length("bar", "Height of the bar", 60.0, 0.1, 150.0),
     HANG_HOLE,
     HANG_SINK,
 ];

@@ -24,13 +24,13 @@ const STANDING: usize = 0;
 
 /// The frame's settings; lengths in mm. The visible part is the window, the plate is bigger.
 const SETTINGS: &[Setting] = &[
-    Setting::length("width", "Visible width", 100.0, 40.0, 400.0),
-    Setting::length("height", "Visible height", 100.0, 40.0, 400.0),
-    Setting::length("plate", "Thickness of the engraved plate", 5.0, 1.0, 12.0),
-    Setting::length("room", "Room round the plate", 1.0, 0.5, 5.0),
-    Setting::length("frame", "Width of the frame", 15.0, 10.0, 60.0),
+    Setting::length("width", "Visible width", 100.0, 0.1, 400.0),
+    Setting::length("height", "Visible height", 100.0, 0.1, 400.0),
+    Setting::length("plate", "Thickness of the engraved plate", 5.0, 0.1, 12.0),
+    Setting::length("room", "Room round the plate", 1.0, 0.1, 5.0),
+    Setting::length("frame", "Width of the frame", 15.0, 0.1, 60.0),
     Setting::choice("mount", "How it is shown", &["Standing", "Hanging"], 0),
-    Setting::angle("lean", "Angle from the table", 75.0, 45.0, 80.0).only_when("mount", STANDING),
+    Setting::angle("lean", "Angle from the table", 75.0, 1.0, 80.0).only_when("mount", STANDING),
 ];
 
 /// The model, as the catalogue lists it.
