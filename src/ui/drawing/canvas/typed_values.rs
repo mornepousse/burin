@@ -41,7 +41,7 @@ impl View2dState {
                 let ids: Vec<u64> = orig.iter().map(|v| v.id()).collect();
                 work.turn_rules_of(&ids, values[0]);
             }
-            Drag::Node { id, path, index, start } => typed_point_move(work, id, path, index, start, &values),
+            Drag::Node { id, path, index, start, .. } => typed_point_move(work, id, path, index, start, &values),
             Drag::Scale { anchor, angle, orig, .. } => {
                 let (sx, sy) = match values.as_slice() {
                     [x, y] => (x / 100.0, y / 100.0),

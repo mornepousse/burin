@@ -38,12 +38,16 @@ pub enum Drag {
         path: usize,
         index: usize,
         start: P,
+        /// The other points of the shape it is lined up with, across and up, while Shift is held.
+        lined_up: [Option<P>; 2],
     },
     /// An anchor (`part` 0) or one of its handles (1 back, 2 on) of a curve being dragged.
     Handle {
         id: u64,
         anchor: usize,
         part: u8,
+        /// The other anchors of the curve it is lined up with, across and up, while Shift is held.
+        lined_up: [Option<P>; 2],
     },
     Draw {
         start: P,

@@ -12,6 +12,7 @@ use picks::{live_picked_nodes, move_picked_nodes, pickable_points};
 
 pub(in crate::ui) mod curves;
 pub(in crate::ui) mod joining;
+pub(in crate::ui) mod line_up;
 mod panel;
 pub(in crate::ui) mod part;
 pub(in crate::ui) mod picks;
