@@ -106,6 +106,7 @@ pub(in crate::ui) enum Icon {
     Rewind,
     Pin,
     Collapse,
+    CloseForm,
     Doc,
     Folder,
     Sample,

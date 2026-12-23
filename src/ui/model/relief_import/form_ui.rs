@@ -21,7 +21,8 @@ type KeptPreview = Option<(usize, bool, egui::TextureHandle)>;
 impl App {
     pub(crate) fn relief_form_ui(&mut self, ui: &mut Ui, mut f: ReliefForm) {
         let title = if f.is_picture { tr("3D Relief from Picture") } else { tr("Import 3D Model") };
-        title_card(ui, if f.is_picture { Icon::ReliefPicture } else { Icon::ImportModel }, title);
+        let icon = if f.is_picture { Icon::ReliefPicture } else { Icon::ImportModel };
+        let closing = crate::ui::head_with_close(ui, |ui| title_card(ui, icon, title));
         let unit = self.work.doc.job.unit();
         let zero = self.work.doc.job.origin();
         relief_preview(ui, &f);
@@ -42,7 +43,7 @@ impl App {
                 );
             });
         }
-        if draw_forms::form_buttons(&mut self.drawing, ui, tr("Apply")) {
+        if draw_forms::form_buttons(&mut self.drawing, ui, tr("Apply"), closing) {
             self.apply_relief(&f);
         } else if matches!(self.drawing.in_hand.form, LeftForm::Relief(_)) {
             self.drawing.in_hand.form = LeftForm::Relief(Box::new(f));

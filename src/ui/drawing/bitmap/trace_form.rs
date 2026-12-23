@@ -240,7 +240,7 @@ pub(in crate::ui::drawing) fn trace_form(
 ) {
     board.pictures.refresh_sorting(work, &mut f);
     let has_bitmap = work.doc.bitmaps.get(board.pictures.active).is_some();
-    title_card(ui, Icon::Trace, crate::i18n::tr("Trace Bitmap"));
+    let closing = crate::ui::head_with_close(ui, |ui| title_card(ui, Icon::Trace, crate::i18n::tr("Trace Bitmap")));
     let unit = work.doc.job.unit();
     card(ui, |ui| board.pictures.trace_bitmap_card(work, layout, ui, &mut f, has_bitmap, unit));
     card(ui, |ui| trace_colors_card(ui, &mut f));
@@ -255,6 +255,7 @@ pub(in crate::ui::drawing) fn trace_form(
         work.notices.status = tn!(f.preview.len(), "{} outline would be made.", "{} outlines would be made.", f.preview.len());
     }
     let (close, apply) = close_and_apply(ui, ready);
+    let close = close || closing;
     if apply && board.pictures.apply_trace(work, &f) > 0 {
         f.preview = Arc::new(Vec::new());
     }

@@ -95,6 +95,7 @@ pub(super) fn paint(p: &Painter, rect: Rect, icon: Icon, enabled: bool) {
         | Icon::Edit
         | Icon::Pin
         | Icon::Collapse
+        | Icon::CloseForm
         | Icon::Validate
         | Icon::Eye
         | Icon::EyeOff

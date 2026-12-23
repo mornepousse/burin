@@ -76,7 +76,7 @@ impl MeasureState {
 pub(in crate::ui) fn measure_panel(board: &mut DrawingBoard, work: &mut Work, ui: &mut Ui) {
     let unit = work.doc.job.unit();
     let zero = work.doc.job.origin();
-    ui.horizontal(|ui| {
+    let closing = crate::ui::head_with_close(ui, |ui| {
         let (r, _) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::hover());
         crate::ui::icons::paint(ui.painter(), r, Icon::Measure, true);
         crate::ui::bold_sized(ui, tr("Measure and inspect"), 15.0, TEXT());
@@ -115,7 +115,7 @@ pub(in crate::ui) fn measure_panel(board: &mut DrawingBoard, work: &mut Work, ui
     ui.add_space(4.0);
     ui.horizontal(|ui| {
         ui.add_space((ui.available_width() - 80.0).max(0.0));
-        if crate::ui::wide(ui, tr("Close"), 74.0).clicked() {
+        if crate::ui::wide(ui, tr("Close"), 74.0).clicked() || closing {
             board.in_hand.tool = Tool2::Select;
             board.measure.line = None;
             board.measure.inspected = None;

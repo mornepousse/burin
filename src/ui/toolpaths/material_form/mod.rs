@@ -19,7 +19,10 @@ impl Machining {
             egui::Frame::new().inner_margin(egui::Margin::symmetric(14, 8)).show(ui, |ui| {
                 ui.set_width(width - 30.0);
                 ui.spacing_mut().item_spacing.y = 6.0;
-                material_head(&work.doc, ui);
+                if material_head(&work.doc, ui) {
+                    // The cross at the top puts everything back, as Cancel does.
+                    close = Some(false);
+                }
                 heights_picture(work, ui);
                 board_card(&mut work.doc, ui, unit);
                 material_zero_card(&mut work.doc, ui);
@@ -61,11 +64,11 @@ impl Machining {
     }
 }
 
-/// The form's title, and which sheet it speaks of when there are several.
-fn material_head(doc: &Doc, ui: &mut Ui) {
+/// The form's title, and which sheet it speaks of when there are several. Whether its cross was clicked.
+fn material_head(doc: &Doc, ui: &mut Ui) -> bool {
     // Burin's own layout: the board seen from the side with every height drawn on it,
     // then the settings under icon headings.
-    ui.horizontal(|ui| {
+    let closing = crate::ui::head_with_close(ui, |ui| {
         let (r, _) = ui.allocate_exact_size(vec2(30.0, 30.0), Sense::hover());
         crate::ui::icons::paint(ui.painter(), r, Icon::JobSetup, true);
         crate::ui::bold_sized(ui, crate::i18n::tr("Board and heights"), 15.0, theme::TEXT());
@@ -74,6 +77,7 @@ fn material_head(doc: &Doc, ui: &mut Ui) {
         let says = tf!("Sheet {} of {}: its material and origin are its own.", doc.active_sheet as usize + 1, doc.sheets().count());
         ui.label(egui::RichText::new(says).color(theme::ACCENT));
     }
+    closing
 }
 
 /// The board: its thickness and the sacrificial board under it.

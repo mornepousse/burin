@@ -1,6 +1,6 @@
 
 == screen job
-  1 left=Job(new) right=List shut shapes=[] from=[566 895] to [643 817] project=3b5e2bd2 shown=e8eb
+  1 left=Job(new) right=List shut shapes=[] from=[566 895] to [643 817] project=3b5e2bd2 shown=64ac
 # Close (if any) + Enter
 # Ctrl+Z
 # Escape
@@ -9,8 +9,8 @@
 # Ctrl+A + Escape
 
 == screen circle
-  1 screen=Work Design left=Draw(Circle) shapes=[1] from=[577 895] to [654 817] project=28c069f2 shown=ff43
-  2 shown=6290
+  1 screen=Work Design left=Draw(Circle) shapes=[1] from=[577 895] to [654 817] project=28c069f2 shown=755e
+  2 shown=f6a3
 # Close (if any) + Enter
   1 left=none
   2 shown=5296
@@ -34,7 +34,7 @@
   1 shapes=[1] shown=d7d7
 
 == screen upright
-  1 left=Draw(Text) right=List shut shapes=[] from=[566 895] to [643 817] project=efdcbcf3 shown=4cda
+  1 left=Draw(Text) right=List shut shapes=[] from=[566 895] to [643 817] project=efdcbcf3 shown=4871
 # Close (if any) + Enter
   1 left=none
   2 shown=1b32
@@ -47,7 +47,7 @@
   2 shown=a058
 
 == screen tee_before
-  1 screen=Work Design left=Xform(Constraints) right=List shut shapes=[] from=[577 895] to [654 817] status="1 rule on the part that changed was removed." undo=6/0 dirty=true project=1dff54dc shown=d54a
+  1 screen=Work Design left=Xform(Constraints) right=List shut shapes=[] from=[577 895] to [654 817] status="1 rule on the part that changed was removed." undo=6/0 dirty=true project=1dff54dc shown=889c
 # Close (if any) + Enter
   1 left=none
   2 shown=c012
@@ -62,7 +62,7 @@
   2 shown=0e2d
 
 == screen editpolygon
-  1 screen=Work Design left=Draw(Polygon editing) right=List shut shapes=[1] from=[577 895] to [654 817] project=68c56c29 shown=e7a0
+  1 screen=Work Design left=Draw(Polygon editing) right=List shut shapes=[1] from=[577 895] to [654 817] project=68c56c29 shown=7571
 # Close (if any) + Enter
   1 left=none
   2 shown=15f0
@@ -75,8 +75,8 @@
   1 shapes=[1] shown=15f0
 
 == screen distort
-  1 left=Xform(Distort) right=List shut shapes=[1] from=[566 895] to [643 817] project=21880be3 shown=102b
-  2 shown=162a
+  1 left=Xform(Distort) right=List shut shapes=[1] from=[566 895] to [643 817] project=21880be3 shown=8585
+  2 shown=9be2
 # Close (if any) + Enter
   1 left=none
   2 shown=75a3
@@ -89,7 +89,7 @@
   1 shapes=[1] shown=75a3
 
 == screen sketch
-  1 screen=Work Design left=Xform(Constraints) right=List shut shapes=[] from=[577 895] to [654 817] status="Added the point on line rule." undo=6/0 dirty=true project=bc1a7498 shown=9f68
+  1 screen=Work Design left=Xform(Constraints) right=List shut shapes=[] from=[577 895] to [654 817] status="Added the point on line rule." undo=6/0 dirty=true project=bc1a7498 shown=eaf9
 # Close (if any) + Enter
   1 left=none
   2 shown=ffca
@@ -104,8 +104,8 @@
   2 shown=6085
 
 == screen move
-  1 screen=Work Design left=Xform(Move) shapes=[1] from=[577 895] to [654 817] project=28c069f2 shown=4fc4
-  2 shown=4012
+  1 screen=Work Design left=Xform(Move) shapes=[1] from=[577 895] to [654 817] project=28c069f2 shown=3cd0
+  2 shown=3a77
 # Close (if any) + Enter
   1 left=none
   2 shown=5296
@@ -118,8 +118,8 @@
   1 shapes=[1] shown=5296
 
 == screen validate
-  1 left=Xform(Validate) shapes=[1] from=[424 895] to [501 817] status="Found 0 issues." project=28c069f2 shown=4eed
-  2 shown=9fc2
+  1 left=Xform(Validate) shapes=[1] from=[424 895] to [501 817] status="Found 0 issues." project=28c069f2 shown=c3c0
+  2 shown=e632
 # Close (if any) + Enter
   1 left=none
   2 shown=8116
@@ -132,7 +132,7 @@
   1 shapes=[1] shown=8116
 
 == screen text-on-curve
-  1 screen=Work Design left=Xform(TextOnCurve) right=List shut shapes=[2] from=[577 895] to [654 817] undo=1/0 dirty=true project=50578d19 shown=c66b
+  1 screen=Work Design left=Xform(TextOnCurve) right=List shut shapes=[2] from=[577 895] to [654 817] undo=1/0 dirty=true project=50578d19 shown=fd4c
 # Close (if any) + Enter
   1 left=none
   2 shown=be5b
@@ -147,7 +147,7 @@
   1 shapes=[1, 2] shown=7c86
 
 == screen code-wrong
-  1 screen=Work Design left=Draw(Code editing) right=List shut shapes=[1] from=[366 895] to [368 893] project=29a0bfbe shown=0cf5
+  1 screen=Work Design left=Draw(Code editing) right=List shut shapes=[1] from=[366 895] to [368 893] project=29a0bfbe shown=1bb6
 # Close (if any) + Enter
   1 left=none
   2 shown=d22f
@@ -160,12 +160,12 @@
   1 shapes=[1] shown=d22f
 
 == screen code-list
-  1 left=Draw(Code editing) right=List shut shapes=[1] from=[382 888] to [384 886] project=0f734d86 shown=d168
+  1 left=Draw(Code editing) right=List shut shapes=[1] from=[382 888] to [384 886] project=0f734d86 shown=75aa
 # Close (if any) + Enter
   1 undo=1/0 dirty=true
-  2 shown=0fbf
+  2 shown=ea4b
 # Ctrl+Z
-  1 status="Undid the last change" undo=0/1 shown=bf5c
+  1 status="Undid the last change" undo=0/1 shown=5be6
 # Escape
   1 left=none shown=c892
 # ArrowDown
@@ -174,8 +174,8 @@
 # Ctrl+A + Escape
 
 == screen anchors
-  1 screen=Work Design right=List shut tool=Nodes shapes=[1] from=[577 895] to [654 817] status="Line drawn." undo=1/0 dirty=true project=e51a66b3 shown=fcb9
-  2 shown=8adc
+  1 screen=Work Design right=List shut tool=Nodes shapes=[1] from=[577 895] to [654 817] status="Line drawn." undo=1/0 dirty=true project=e51a66b3 shown=0cc9
+  2 shown=028e
 # Close (if any) + Enter
   1 tool=Select
   2 shown=029c
@@ -189,9 +189,9 @@
   1 shapes=[1] shown=029c
 
 == screen shapeform
-  1 screen=Work Design left=Shape right=List shut tab=Modeling shapes=[1] from=[577 895] to [654 817] project=c9a74d35 shown=0305
+  1 screen=Work Design left=Shape right=List shut tab=Modeling shapes=[1] from=[577 895] to [654 817] project=c9a74d35 shown=5ea5
 # Close (if any) + Enter
-  1 left=none view=3D component=0 model=made undo=1/0 dirty=true project=5c4de3b2 shown=92a7
+  1 left=none view=3D component=0 model=made undo=1/0 dirty=true project=5c4de3b2 shown=fd10
   2 shown=e5a1
 # Ctrl+Z
   1 component=none status="Undid the last change" undo=0/1 project=c9a74d35 shown=7f2b
@@ -217,9 +217,9 @@
   2 shown=8a80
 
 == screen modelimport
-  1 screen=Work Design left=Relief right=List shut tab=Modeling shapes=[] from=[577 895] to [654 817] project=3b5e2bd2 shown=5d38
+  1 screen=Work Design left=Relief right=List shut tab=Modeling shapes=[] from=[577 895] to [654 817] project=3b5e2bd2 shown=492d
 # Close (if any) + Enter
-  1 left=none view=3D component=0 model=made status="Added escalier.stl as a 3D shape." undo=1/0 dirty=true project=43cee6f4 shown=27a1
+  1 left=none view=3D component=0 model=made status="Added escalier.stl as a 3D shape." undo=1/0 dirty=true project=43cee6f4 shown=9be1
   2 shown=ebb5
 # Ctrl+Z
   1 component=none status="Undid the last change" undo=0/1 project=3b5e2bd2 shown=a7d9
@@ -256,7 +256,7 @@
   1 shapes=[1] shown=cb55
 
 == screen chamfer
-  1 screen=Work Machining right=Op(Chamfer None) shapes=[1] from=[594 895] to [671 817] project=dc5b6c7a shown=fb2f
+  1 screen=Work Machining right=Op(Chamfer None) shapes=[1] from=[594 895] to [671 817] project=dc5b6c7a shown=89a8
 # Close (if any) + Enter
   1 right=List
   2 shown=7003
@@ -269,7 +269,7 @@
   1 shapes=[1] shown=7003
 
 == screen sharp3dfar
-  1 screen=Work Machining right=Preview view=3D shapes=[] toolpath=2 model=made carved=true at 3 0 undo=3/0 dirty=true project=49660a3f shown=9a20
+  1 screen=Work Machining right=Preview view=3D shapes=[] toolpath=2 model=made carved=true at 3 0 undo=3/0 dirty=true project=49660a3f shown=1fa5
 # Close (if any) + Enter
   1 right=List
   2 shown=8d9f
@@ -283,7 +283,7 @@
   1 shapes=[1, 2, 3] shown=29fa
 
 == screen wavetexture
-  1 left=Xform(WaveTexture) right=List shut shapes=[] from=[436 895] to [439 892] project=3bb355fb shown=8625
+  1 left=Xform(WaveTexture) right=List shut shapes=[] from=[436 895] to [439 892] project=3bb355fb shown=2462
 # Close (if any) + Enter
   1 left=none soon=Some(2)
   2 soon=Some(1) shown=1b32
@@ -298,7 +298,7 @@
   2 shown=fd96
 
 == screen stacked
-  1 screen=Work Machining right=Preview view=2D stacked shapes=[] toolpath=0 component=1 model=made from=[799 475] to [835 438] project=07da6e06 shown=40ce
+  1 screen=Work Machining right=Preview view=2D stacked shapes=[] toolpath=0 component=1 model=made from=[799 475] to [835 438] project=07da6e06 shown=d2e3
 # Close (if any) + Enter
   1 right=List
   2 shown=06c8
@@ -310,8 +310,8 @@
   1 shapes=[1, 2, 3] shown=0d2d
 
 == screen slicemodel
-  1 screen=Work Machining right=Preview shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=b4d6b08b shown=c820
-  2 windows=["Slice Model"] shown=d98f
+  1 screen=Work Machining right=Preview shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=b4d6b08b shown=80f0
+  2 windows=["Slice Model"] shown=32a6
 # Close (if any) + Enter
   1 right=List
   2 shown=756b
@@ -323,7 +323,7 @@
   1 shapes=[1, 2, 3] shown=7fe6
 
 == screen shadows
-  1 right=Preview view=3D shapes=[] toolpath=0 component=1 model=made carved=true at 3 0 project=6b749297 shown=483d
+  1 right=Preview view=3D shapes=[] toolpath=0 component=1 model=made carved=true at 3 0 project=6b749297 shown=51e7
 # Close (if any) + Enter
   1 right=List
   2 shown=c06a
@@ -335,7 +335,7 @@
   1 shapes=[1, 2, 3] shown=e5c9
 
 == screen restpocket
-  1 screen=Work Machining right=Preview view=3D shapes=[] toolpath=1 model=made carved=true at 2 0 undo=1/0 dirty=true project=93aeac97 shown=fc7c
+  1 screen=Work Machining right=Preview view=3D shapes=[] toolpath=1 model=made carved=true at 2 0 undo=1/0 dirty=true project=93aeac97 shown=44a4
 # Close (if any) + Enter
   1 right=List
   2 shown=0f00
@@ -349,7 +349,7 @@
   1 shapes=[1] shown=7985
 
 == screen 3d
-  1 screen=Work Machining right=Preview view=3D shapes=[1] toolpath=0 model=made undo=1/0 dirty=true project=d603248f shown=25db
+  1 screen=Work Machining right=Preview view=3D shapes=[1] toolpath=0 model=made undo=1/0 dirty=true project=d603248f shown=7e92
 # Close (if any) + Enter
   1 right=List
   2 shown=eaba
@@ -364,7 +364,7 @@
   1 shapes=[1] shown=7255
 
 == screen ramp
-  1 right=Op(Profile None) shapes=[1] from=[424 895] to [501 817] project=28c069f2 shown=1093
+  1 right=Op(Profile None) shapes=[1] from=[424 895] to [501 817] project=28c069f2 shown=08a8
 # Close (if any) + Enter
   1 right=List
   2 shown=8116
@@ -377,7 +377,7 @@
   1 shapes=[1] shown=8116
 
 == screen corners
-  1 screen=Work Machining right=Op(Profile None) shapes=[1] from=[594 895] to [671 817] project=28c069f2 shown=e567
+  1 screen=Work Machining right=Op(Profile None) shapes=[1] from=[594 895] to [671 817] project=28c069f2 shown=e4d9
 # Close (if any) + Enter
   1 right=List
   2 shown=7003
@@ -390,7 +390,7 @@
   1 shapes=[1] shown=7003
 
 == screen drillpeck
-  1 screen=Work Machining right=Op(Drill None) shapes=[1] from=[594 895] to [671 817] project=28c069f2 shown=a4f1
+  1 screen=Work Machining right=Op(Drill None) shapes=[1] from=[594 895] to [671 817] project=28c069f2 shown=6da4
 # Close (if any) + Enter
   1 right=List
   2 shown=7003
@@ -403,7 +403,7 @@
   1 shapes=[1] shown=7003
 
 == screen through
-  1 right=Op(Profile None) shapes=[1] from=[424 895] to [501 817] project=28c069f2 windows=["Tool will cut through the material"] shown=87e6
+  1 right=Op(Profile None) shapes=[1] from=[424 895] to [501 817] project=28c069f2 windows=["Tool will cut through the material"] shown=e6a3
 # Close (if any) + Enter
   1 right=List
   2 shown=5591
@@ -416,8 +416,8 @@
   1 shapes=[1] shown=5591
 
 == screen missinglayers
-  1 screen=Work Machining right=Preview shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=07da6e06 shown=c820
-  2 windows=["Missing Layers"] shown=9ab2
+  1 screen=Work Machining right=Preview shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=07da6e06 shown=80f0
+  2 windows=["Missing Layers"] shown=a9bd
 # Close (if any) + Enter
   1 right=List
   2 shown=367b
@@ -429,7 +429,7 @@
   1 shapes=[1, 2, 3] shown=bc58
 
 == screen inlay
-  1 screen=Work Machining right=Preview shapes=[2] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=07da6e06 windows=["V-Carve Inlay"] shown=74c0
+  1 screen=Work Machining right=Preview shapes=[2] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=07da6e06 windows=["V-Carve Inlay"] shown=43b7
 # Close (if any) + Enter
   1 right=List
   2 shown=a251
@@ -442,12 +442,12 @@
   1 shapes=[1, 2, 3] shown=a251
 
 == screen origin_set
-  1 left=Job right=List shut shapes=[1] from=[566 895] to [643 817] project=0713bda4 shown=d490
+  1 left=Job right=List shut shapes=[1] from=[566 895] to [643 817] project=0713bda4 shown=4f70
 # Close (if any) + Enter
 # Ctrl+Z
 # Escape
 # ArrowDown
-  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=1/0 dirty=true project=facde5c2 shown=49b3
+  1 status="Moved the selection by 0.05 inches. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed." undo=1/0 dirty=true project=facde5c2 shown=69bb
 # Ctrl+Y
 # Ctrl+A + Escape
 
@@ -466,7 +466,7 @@
   1 shapes=[1] shown=b2ee
 
 == screen boxmaker
-  1 screen=Work Design left=Job(new) right=List shut shapes=[] from=[383 895] to [385 893] project=b4f36e91 windows=["Box Maker"] shown=abf6
+  1 screen=Work Design left=Job(new) right=List shut shapes=[] from=[383 895] to [385 893] project=b4f36e91 windows=["Box Maker"] shown=5363
 # Close (if any) + Enter
 # Ctrl+Z
 # Escape
@@ -475,7 +475,7 @@
 # Ctrl+A + Escape
 
 == screen multisided
-  1 right=Preview view=3D shapes=[] toolpath=1 model=made undo=2/0 dirty=true project=52d744ae shown=d15f
+  1 right=Preview view=3D shapes=[] toolpath=1 model=made undo=2/0 dirty=true project=52d744ae shown=f2ab
 # Close (if any) + Enter
   1 right=List
   2 shown=386e
@@ -489,7 +489,7 @@
   1 shapes=[1] shown=98c4
 
 == screen nestfill
-  1 screen=Work Design left=Xform(Nest) right=List shut from=[577 895] to [654 817] project=e3a24b25 shown=b005
+  1 screen=Work Design left=Xform(Nest) right=List shut from=[577 895] to [654 817] project=e3a24b25 shown=b805
 # Close (if any) + Enter
   1 left=none
   2 shown=a665
@@ -525,7 +525,7 @@
   2 shown=fc14
 
 == screen toolgroups
-  1 screen=Work Machining right=Op(Profile None) shapes=[] from=[594 895] to [671 817] project=3b5e2bd2 windows=["Tool List"] shown=54af
+  1 screen=Work Machining right=Op(Profile None) shapes=[] from=[594 895] to [671 817] project=3b5e2bd2 windows=["Tool List"] shown=3449
 # Close (if any) + Enter
   1 right=List
   2 shown=60f0
@@ -536,7 +536,7 @@
 # Ctrl+A + Escape
 
 == screen pocket
-  1 screen=Work Machining right=Op(Pocket None) shapes=[1] from=[594 895] to [671 817] project=28c069f2 shown=1571
+  1 screen=Work Machining right=Op(Pocket None) shapes=[1] from=[594 895] to [671 817] project=28c069f2 shown=0bde
 # Close (if any) + Enter
   1 right=List
   2 shown=7003
@@ -549,7 +549,7 @@
   1 shapes=[1] shown=7003
 
 == screen rough
-  1 right=Op(Rough3D None) shapes=[1] from=[424 895] to [501 817] project=28c069f2 shown=480d
+  1 right=Op(Rough3D None) shapes=[1] from=[424 895] to [501 817] project=28c069f2 shown=2c68
 # Close (if any) + Enter
   1 right=List
   2 shown=8116
@@ -562,7 +562,7 @@
   1 shapes=[1] shown=8116
 
 == screen save
-  1 screen=Work Machining right=Save shapes=[1] from=[594 895] to [671 817] project=28c069f2 shown=5d38
+  1 screen=Work Machining right=Save shapes=[1] from=[594 895] to [671 817] project=28c069f2 shown=6691
 # Close (if any) + Enter
   1 right=List
   2 shown=7003
@@ -575,7 +575,7 @@
   1 shapes=[1] shown=7003
 
 == screen savemachine
-  1 screen=Work Machining right=Save shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=07da6e06 shown=fecd
+  1 screen=Work Machining right=Save shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=07da6e06 shown=5b84
 # Close (if any) + Enter
   1 right=List
   2 shown=f843
@@ -587,21 +587,21 @@
   1 shapes=[1, 2, 3] shown=7e0f
 
 == screen unsaved
-  1 right=Preview view=3D shapes=[] toolpath=0 component=1 leaving=Some(ToStart) model=made dirty=true project=07da6e06 shown=335f
-  2 shown=e82e
+  1 right=Preview view=3D shapes=[] toolpath=0 component=1 leaving=Some(ToStart) model=made dirty=true project=07da6e06 shown=f586
+  2 shown=b372
 # Close (if any) + Enter
   1 leaving=None
-  2 shown=335f
+  2 shown=f586
 # Ctrl+Z
 # Escape
 # ArrowDown
 # Ctrl+Y
 # Ctrl+A + Escape
-  1 shapes=[1, 2, 3] shown=7459
+  1 shapes=[1, 2, 3] shown=a9a3
 
 == screen support
-  1 screen=Work Machining right=Preview shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=07da6e06 shown=c820
-  2 windows=["Details for Support"] shown=9e9d
+  1 screen=Work Machining right=Preview shapes=[] toolpath=0 component=1 model=made from=[594 895] to [671 817] project=07da6e06 shown=80f0
+  2 windows=["Details for Support"] shown=e479
 # Close (if any) + Enter
   1 right=List
   2 shown=2bbe
@@ -613,7 +613,7 @@
   1 shapes=[1, 2, 3] shown=d4ca
 
 == screen sample3d
-  1 screen=Work Machining right=Preview view=3D shapes=[] toolpath=0 component=1 model=made carved=true at 3 0 project=6b749297 shown=0127
+  1 screen=Work Machining right=Preview view=3D shapes=[] toolpath=0 component=1 model=made carved=true at 3 0 project=6b749297 shown=0273
 # Close (if any) + Enter
   1 right=List
   2 shown=0dbc

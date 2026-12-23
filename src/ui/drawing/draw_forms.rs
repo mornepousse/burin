@@ -150,7 +150,7 @@ impl App {
         if let Some(v) = edited.filter(|v| *v.prim() != *f.loaded) {
             f.load_shape(v);
         }
-        draw_form_head(ui, f.kind, editing);
+        let closing = draw_form_head(ui, f.kind, editing);
         let unit = self.work.doc.job.unit();
         if f.kind == DrawKind::Code {
             self.shape_windows.codes.code_preview(ui, &f.code);
@@ -183,11 +183,12 @@ impl App {
             self.drawing.in_hand.form_to_nodes(&mut self.work);
             return;
         }
-        self.draw_form_keep(ui, f);
+        self.draw_form_keep(ui, f, closing);
     }
 
     /// Keeps the typed values for the next time this kind of shape is drawn, then applies them.
-    fn draw_form_keep(&mut self, ui: &mut Ui, mut f: DrawForm) {
+    /// `closing`: the cross at the form's top was clicked.
+    fn draw_form_keep(&mut self, ui: &mut Ui, mut f: DrawForm, closing: bool) {
         let same_kind = matches!(&self.drawing.in_hand.form, LeftForm::Draw(now) if now.kind == f.kind);
         if same_kind {
             if let LeftForm::Draw(now) = &self.drawing.in_hand.form {
@@ -199,7 +200,7 @@ impl App {
             self.shape_forms.draw_memory.push((units, f.clone()));
             self.drawing.in_hand.form = LeftForm::Draw(f);
         }
-        if form_buttons(&mut self.drawing, ui, crate::i18n::tr("Apply")) {
+        if form_buttons(&mut self.drawing, ui, crate::i18n::tr("Apply"), closing) {
             self.drawing.apply_draw(&mut self.work, &mut self.shape_windows.codes);
         }
     }
@@ -297,7 +298,8 @@ fn slot<'a>(sums: &'a mut std::collections::BTreeMap<String, String>, key: &str)
 }
 
 /// The shape's icon and name at the head of its form, and whether a shape is being changed.
-fn draw_form_head(ui: &mut Ui, kind: DrawKind, editing: bool) {
+/// Whether its cross was clicked.
+fn draw_form_head(ui: &mut Ui, kind: DrawKind, editing: bool) -> bool {
     let (icon, name) = match kind {
         DrawKind::Circle => (Icon::Circle, crate::i18n::tr("Circle")),
         DrawKind::Ellipse => (Icon::Ellipse, crate::i18n::tr("Ellipse")),
@@ -311,14 +313,14 @@ fn draw_form_head(ui: &mut Ui, kind: DrawKind, editing: bool) {
         DrawKind::Text => (Icon::Text, crate::i18n::tr("Text")),
         DrawKind::Code => (Icon::Code, crate::i18n::tr("Code")),
     };
-    ui.horizontal(|ui| {
+    head_with_close(ui, |ui| {
         let (r, _) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::hover());
         icons::paint(ui.painter(), r, icon, true);
         bold_sized(ui, name, 15.0, TEXT());
         if editing {
             ui.label(RichText::new(crate::i18n::tr("changing it")).size(11.0).color(ACCENT));
         }
-    });
+    })
 }
 
 fn ellipse_size_fields(ui: &mut Ui, f: &mut DrawForm, unit: &str) {
@@ -462,12 +464,14 @@ pub(super) fn enter_applies(board: &DrawingBoard, ui: &Ui) -> bool {
     ui.input(|i| i.key_pressed(egui::Key::Enter) && !i.modifiers.shift && !i.modifiers.alt && (i.modifiers.command || !multiline))
 }
 
-pub(in crate::ui) fn form_buttons(board: &mut DrawingBoard, ui: &mut Ui, apply: &str) -> bool {
+/// The Apply and Close buttons at a form's foot: whether it is applied. `closing`: the cross at the
+/// form's top was clicked, which closes it as Close does.
+pub(in crate::ui) fn form_buttons(board: &mut DrawingBoard, ui: &mut Ui, apply: &str, closing: bool) -> bool {
     let mut pressed = enter_applies(board, ui);
     ui.horizontal(|ui| {
         pressed |= primary(ui, apply, 74.0).clicked();
         ui.add_space((ui.available_width() - 80.0).max(0.0));
-        if wide(ui, crate::i18n::tr("Close"), 74.0).clicked() {
+        if wide(ui, crate::i18n::tr("Close"), 74.0).clicked() || closing {
             board.in_hand.form = LeftForm::None;
         }
     });

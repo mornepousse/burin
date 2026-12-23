@@ -12,7 +12,7 @@ impl ToolInHand {
     /// The form of the Lines and Curve tools.
     pub(in crate::ui::drawing) fn line_form(&mut self, work: &mut Work, view2d: &View2dState, ui: &mut Ui, mut f: DrawForm) {
         let icon = if f.kind == DrawKind::Curve { Icon::Curve } else { Icon::Lines };
-        line_form_head(ui, f.kind, icon);
+        let closing = line_form_head(ui, f.kind, icon);
         let last = f.points.last().copied();
         // A box being typed in when Enter comes: Enter then adds the point typed (the person: Enter
         // in a form must make what it says); the keyboard's own Enter, with no box, ends the line.
@@ -35,7 +35,7 @@ impl ToolInHand {
         }
         ui.horizontal(|ui| {
             ui.add_space((ui.available_width() - 80.0).max(0.0));
-            if wide(ui, crate::i18n::tr("Close"), 74.0).clicked() {
+            if wide(ui, crate::i18n::tr("Close"), 74.0).clicked() || closing {
                 self.form = LeftForm::None;
             }
         });
@@ -75,9 +75,9 @@ fn cursor_position_lines(work: &Work, view: &View2dState, ui: &mut Ui, f: &DrawF
     }
 }
 
-/// The head of the line form: the tool's icon, large, and its name.
-fn line_form_head(ui: &mut Ui, kind: DrawKind, icon: Icon) {
-    ui.horizontal(|ui| {
+/// The head of the line form: the tool's icon, large, and its name. Whether its cross was clicked.
+fn line_form_head(ui: &mut Ui, kind: DrawKind, icon: Icon) -> bool {
+    crate::ui::head_with_close(ui, |ui| {
         let (r, _) = ui.allocate_exact_size(vec2(30.0, 30.0), Sense::hover());
         crate::ui::icons::paint(ui.painter(), r, icon, true);
         crate::ui::bold_sized(
@@ -86,7 +86,7 @@ fn line_form_head(ui: &mut Ui, kind: DrawKind, icon: Icon) {
             15.0,
             theme::TEXT(),
         );
-    });
+    })
 }
 
 /// The boxes that say where the next point goes, three ways. Says which were typed in: the

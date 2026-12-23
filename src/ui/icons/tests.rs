@@ -117,6 +117,7 @@ fn every_icon_stays_in_its_square() {
             Rewind,
             Pin,
             Collapse,
+            CloseForm,
             Doc,
             Folder,
             Sample,
